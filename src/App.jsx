@@ -46,6 +46,9 @@ const MAX_PARTIDOS_POR_IMPORTACION = 80;
 const MAX_EQUIPOS_CLASIFICACION = 30;
 const TTL_SINCRONIZACION_MS = 6 * 60 * 60 * 1000;
 
+const URL_PARTIDOS_FUTBUTEO_CLUB =
+  'https://futbuteo.com/valencia/equipo/c-d-rafael-altamira-picanya';
+
 const REDES_SOCIALES_CLUB = [
   {
     nombre: 'Facebook Oficial',
@@ -90,7 +93,7 @@ const CATEGORIAS_VISIBLES_CLUB = [
   'Promoción Valenta ♀'
 ];
 
-const FUENTES_CATEGORIAS_CLUB = [
+const FUENTES_CLASIFICACION_CLUB = [
   {
     categoria: 'Benjamín ♂',
     url: 'https://www.elbalondelacomunitat.es/competicion/905431808/grupo/905431813/clasificacion'
@@ -1474,12 +1477,12 @@ export default function App() {
   const [showForm, setShowForm] = useState(false);
   const [mostrarPegarClasificacion, setMostrarPegarClasificacion] = useState(false);
   const [textoPegadoClasificacion, setTextoPegadoClasificacion] = useState('');
-  const [fuentesSincronizacion] = useState(() => {
-    const guardadas = leerListaLocal('cdra_fuentes_categorias', []);
+  const [fuentesClasificacion] = useState(() => {
+    const guardadas = leerListaLocal('cdra_fuentes_clasificacion', []);
     if (!Array.isArray(guardadas) || guardadas.length === 0) {
-      return FUENTES_CATEGORIAS_CLUB;
+      return FUENTES_CLASIFICACION_CLUB;
     }
-    return FUENTES_CATEGORIAS_CLUB.map((base) => {
+    return FUENTES_CLASIFICACION_CLUB.map((base) => {
       if (CATEGORIAS_FUENTES_FIJAS.has(normalizarCategoria(base.categoria))) {
         return base;
       }
@@ -2809,98 +2812,66 @@ export default function App() {
   const sincronizarPartidosDesdeWebs = async (mostrarAvisoResultado = true) => {
     setSincronizandoUrls(true);
     const catActual = categoriaActiva || CATEGORIAS_VISIBLES_CLUB[0];
-    const fuenteActiva = fuentesSincronizacion.find(
-      (f) => normalizarCategoria(f.categoria) === normalizarCategoria(catActual)
-    );
-    const fuentesObjetivo = fuenteActiva ? [fuenteActiva] : [];
 
     try {
       let partidosDetectados = [];
-      let clasifDetectada = [];
       let huboRespuestaEndpoint = false;
       let motivosError = [];
 
-      if (fuentesObjetivo.length > 0) {
-        try {
-          const resp = await fetch('/api/sincronizar-partidos', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              categoriaActiva: catActual,
-              urls: fuentesObjetivo.map((f) => f.url),
-              fuentes: fuentesObjetivo
-            })
-          });
-          if (resp.ok) {
-            const data = await resp.json();
-            if (data && data.ok) {
-              huboRespuestaEndpoint = true;
-              partidosDetectados = Array.isArray(data.partidos)
-                ? data.partidos
-                    .filter((item) => {
-                      const detectadaItem = detectarCategoriaImportada(
+      try {
+        const resp = await fetch('/api/sincronizar-partidos', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tipo: 'partidos',
+            categoriaActiva: catActual,
+            url: URL_PARTIDOS_FUTBUTEO_CLUB,
+            urls: [URL_PARTIDOS_FUTBUTEO_CLUB]
+          })
+        });
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data && data.ok) {
+            huboRespuestaEndpoint = true;
+            partidosDetectados = Array.isArray(data.partidos)
+              ? data.partidos
+                  .filter((item) => {
+                    const detectadaItem = detectarCategoriaImportada(
+                      `${item?.categoria || ''} ${item?.local || ''} ${item?.visitante || ''}`,
+                      ''
+                    );
+                    return (
+                      !detectadaItem ||
+                      normalizarCategoria(detectadaItem) === normalizarCategoria(catActual)
+                    );
+                  })
+                  .map((item) => ({
+                    ...item,
+                    categoria:
+                      detectarCategoriaImportada(
                         `${item?.categoria || ''} ${item?.local || ''} ${item?.visitante || ''}`,
                         ''
-                      );
-                      return (
-                        !detectadaItem ||
-                        normalizarCategoria(detectadaItem) === normalizarCategoria(catActual)
-                      );
-                    })
-                    .map((item) => ({
-                      ...item,
-                      categoria:
-                        detectarCategoriaImportada(
-                          `${item?.categoria || ''} ${item?.local || ''} ${item?.visitante || ''}`,
-                          ''
-                        ) || catActual
-                    }))
-                : [];
-              clasifDetectada = Array.isArray(data.clasificacion)
-                ? data.clasificacion
-                    .filter((item) => {
-                      const catItem = normalizarCategoria(item?.categoria || '');
-                      return !catItem || catItem === normalizarCategoria(catActual);
-                    })
-                    .map((item) => ({
-                      ...item,
-                      categoria: catActual
-                    }))
-                : [];
-              if (Array.isArray(data.errores) && data.errores.length > 0) {
-                motivosError = data.errores.map((e) => e.motivo).filter(Boolean);
-              }
+                      ) || catActual
+                  }))
+              : [];
+            if (Array.isArray(data.errores) && data.errores.length > 0) {
+              motivosError = data.errores.map((e) => e.motivo).filter(Boolean);
             }
+          }
+        }
+      } catch {
+      }
+
+      if (!huboRespuestaEndpoint || partidosDetectados.length === 0) {
+        try {
+          const r = await fetch(URL_PARTIDOS_FUTBUTEO_CLUB);
+          if (r.ok) {
+            const cuerpo = await r.text();
+            partidosDetectados = cuerpo.trim().startsWith('<')
+              ? parsearPartidosDesdeHtml(cuerpo, catActual)
+              : parsearPartidosDesdeTexto(cuerpo, catActual);
           }
         } catch {
-        }
-
-        if (!huboRespuestaEndpoint || partidosDetectados.length === 0) {
-          for (const fuente of fuentesObjetivo) {
-            try {
-              const r = await fetch(fuente.url);
-              if (!r.ok) continue;
-              const cuerpo = await r.text();
-              const extraidos = cuerpo.trim().startsWith('<')
-                ? parsearPartidosDesdeHtml(cuerpo, catActual)
-                : parsearPartidosDesdeTexto(cuerpo, catActual);
-              if (extraidos.length > 0) {
-                partidosDetectados = [...partidosDetectados, ...extraidos];
-              }
-              if (clasifDetectada.length === 0) {
-                const extraidaClasif = parsearClasificacionDesdeTexto(
-                  cuerpo.trim().startsWith('<') && typeof DOMParser !== 'undefined'
-                    ? new DOMParser().parseFromString(cuerpo, 'text/html').body?.innerText || ''
-                    : cuerpo,
-                  catActual
-                );
-                if (extraidaClasif.length > 0) {
-                  clasifDetectada = [...clasifDetectada, ...extraidaClasif];
-                }
-              }
-            } catch {
-            }
-          }
         }
       }
 
@@ -2936,33 +2907,27 @@ export default function App() {
 
       const { eliminadosFechas, eliminadosDuplicados } = await sanearPartidosInterno(listaResultante);
 
-      let clasifActualizadaCount = 0;
-      if (clasifDetectada.length > 0) {
-        clasifActualizadaCount = await registrarClasificacionSinDuplicar(clasifDetectada, catActual);
-      }
-
       if (mostrarAvisoResultado) {
         const partesResumen = [];
-        if (añadidos > 0) partesResumen.push(`${añadidos} partido(s) nuevo(s)`);
-        if (actualizados > 0) partesResumen.push(`${actualizados} partido(s) actualizado(s)`);
-        if (clasifActualizadaCount > 0) partesResumen.push(`${clasifActualizadaCount} fila(s) de clasificación`);
+        if (añadidos > 0) partesResumen.push(`${añadidos} partido(s) nuevo(s) desde Futbuteo`);
+        if (actualizados > 0) partesResumen.push(`${actualizados} partido(s) actualizado(s) desde Futbuteo`);
         if (eliminadosDuplicados > 0) partesResumen.push(`${eliminadosDuplicados} duplicado(s) limpio(s)`);
         if (eliminadosFechas > 0) partesResumen.push(`${eliminadosFechas} sin rival/categoría limpio(s)`);
 
         const avisoBloqueos =
-          motivosError.length > 0 && añadidos === 0 && actualizados === 0 && clasifActualizadaCount === 0
-            ? `\nNota: la web ha devuelto aviso (${motivosError.join(', ')}).`
+          motivosError.length > 0 && añadidos === 0 && actualizados === 0
+            ? `\nNota: Futbuteo ha devuelto aviso (${motivosError.join(', ')}).`
             : '';
 
         if (partesResumen.length > 0) {
           alert(`${catActual}: ${partesResumen.join(' · ')}.${avisoBloqueos}`);
         } else {
-          alert(`${catActual} al día y limpio: sin duplicados ni novedades.${avisoBloqueos}`);
+          alert(`${catActual} al día desde Futbuteo: sin duplicados ni novedades.${avisoBloqueos}`);
         }
       }
     } catch {
       if (mostrarAvisoResultado) {
-        alert('No se pudo completar la sincronización automática en este momento.');
+        alert('No se pudo completar la sincronización de partidos desde Futbuteo en este momento.');
       }
     } finally {
       setSincronizandoUrls(false);
@@ -2975,7 +2940,7 @@ export default function App() {
     setSincronizandoUrls(true);
 
     try {
-      const fuenteActiva = fuentesSincronizacion.find(
+      const fuenteActiva = fuentesClasificacion.find(
         (f) => normalizarCategoria(f.categoria) === normalizarCategoria(catDestino)
       );
 
@@ -2987,7 +2952,9 @@ export default function App() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
+              tipo: 'clasificacion',
               categoriaActiva: catDestino,
+              url: fuenteActiva.url,
               urls: [fuenteActiva.url],
               fuentes: [fuenteActiva]
             })
@@ -3271,14 +3238,7 @@ export default function App() {
       }
     }
 
-    const equiposClasificacionCategoria = new Set(
-      clasificacion
-        .filter((c) => normalizarCategoria(c.categoria) === catNorm)
-        .map((c) => normalizarNombreEquipoClasificacion(c.equipo))
-        .filter(Boolean)
-    );
-
-    const filtradosConTabla = conRespaldoDemo.filter((p) => {
+    return conRespaldoDemo.filter((p) => {
       const localDec = decodificarEntidadesHtml(p.local || '');
       const visitanteDec = decodificarEntidadesHtml(p.visitante || '');
       const rival =
@@ -3305,49 +3265,9 @@ export default function App() {
         return false;
       }
 
-      const coincideCategoria = catExplicitaNorm === catNorm || catInferidaNorm === catNorm;
-      if (!coincideCategoria) return false;
-
-      if (
-        equiposClasificacionCategoria.size > 0 &&
-        !/rival por confirmar/i.test(rival)
-      ) {
-        const rivalNorm = normalizarNombreEquipoClasificacion(rival);
-        if (rivalNorm && rivalNorm !== 'cd_rafael_altamira') {
-          return equiposClasificacionCategoria.has(rivalNorm);
-        }
-      }
-
-      return true;
-    });
-
-    if (filtradosConTabla.length > 0) {
-      return filtradosConTabla;
-    }
-
-    return conRespaldoDemo.filter((p) => {
-      const localDec = decodificarEntidadesHtml(p.local || '');
-      const visitanteDec = decodificarEntidadesHtml(p.visitante || '');
-      const rival =
-        esEquipoClubAltamira(localDec) && !esEquipoClubAltamira(visitanteDec)
-          ? visitanteDec
-          : esEquipoClubAltamira(visitanteDec) && !esEquipoClubAltamira(localDec)
-          ? localDec
-          : visitanteDec;
-      if (!esRivalValido(rival)) return false;
-
-      const catExplicitaNorm = normalizarCategoria(p.categoria);
-      const catInferidaNorm = normalizarCategoria(
-        detectarCategoriaImportada(
-          `${p.categoria || ''} ${localDec} ${visitanteDec} ${p.resultado || ''}`,
-          ''
-        )
-      );
-      if (catInferidaNorm && catInferidaNorm !== catNorm) return false;
-      if (catExplicitaNorm && catExplicitaNorm !== catNorm && !catInferidaNorm) return false;
       return catExplicitaNorm === catNorm || catInferidaNorm === catNorm;
     });
-  }, [partidos, clasificacion, categoriaActiva]);
+  }, [partidos, categoriaActiva]);
 
   const { proximos: partidosProximos, jugados: partidosJugados } = useMemo(
     () => separarPartidosProximosYJugados(partidosFiltradosPorCategoria),
@@ -3355,8 +3275,12 @@ export default function App() {
   );
 
   const partidoModal = useMemo(
-    () => partidos.find((p) => p.id === partidoSeleccionadoId) || null,
-    [partidos, partidoSeleccionadoId]
+    () =>
+      partidos.find((p) => String(p.id) === String(partidoSeleccionadoId)) ||
+      partidosFiltradosPorCategoria.find((p) => String(p.id) === String(partidoSeleccionadoId)) ||
+      DEMO_PARTIDOS.find((p) => String(p.id) === String(partidoSeleccionadoId)) ||
+      null,
+    [partidos, partidosFiltradosPorCategoria, partidoSeleccionadoId]
   );
 
   const goleadoresOrdenados = useMemo(
@@ -4126,7 +4050,7 @@ export default function App() {
                 className="btn-rsvp"
                 disabled={sincronizandoUrls || refrescandoDatos}
                 onClick={() => sincronizarPartidosDesdeWebs(true)}
-                title="Actualizar partidos y clasificación de la categoría activa"
+                title="Actualizar partidos desde Futbuteo para la categoría activa"
               >
                 <RefreshCw size={14} />
                 {sincronizandoUrls || refrescandoDatos ? 'Actualizando...' : 'Actualizar'}
