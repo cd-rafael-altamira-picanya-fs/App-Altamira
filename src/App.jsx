@@ -101,7 +101,7 @@ const FUENTES_CATEGORIAS_CLUB = [
   },
   {
     categoria: 'Alevín ♂',
-    url: 'https://futbuteo.com/valencia/club/team_panel/c-d-rafael-altamira-picanya-a-alevin-futbol-sala-escolar-grup-4-valencia#tabla'
+    url: 'https://www.elbalondelacomunitat.es/competicion/905431795/grupo/905431799/clasificacion'
   },
   {
     categoria: 'Copa Valenta ♀',
@@ -635,14 +635,25 @@ function extraerEstadisticasFilaClasificacion(nums) {
   }
 
   if (nums.length >= 8) {
-    pts = nums[0];
-    pj = nums[1];
-    pg = nums[2];
-    pe = nums[3];
-    pp = nums[4];
-    gf = nums[5];
-    gc = nums[6];
-    dif = nums[7];
+    if (nums[0] >= nums[1] + nums[2] + nums[3] && nums[7] >= 0) {
+      pj = nums[0];
+      pg = nums[1];
+      pe = nums[2];
+      pp = nums[3];
+      gf = nums[4];
+      gc = nums[5];
+      dif = nums[6];
+      pts = nums[7];
+    } else {
+      pts = nums[0];
+      pj = nums[1];
+      pg = nums[2];
+      pe = nums[3];
+      pp = nums[4];
+      gf = nums[5];
+      gc = nums[6];
+      dif = nums[7];
+    }
   } else if (nums.length === 7) {
     pj = nums[0];
     pg = nums[1];
@@ -1374,7 +1385,10 @@ export default function App() {
       return FUENTES_CATEGORIAS_CLUB;
     }
     return FUENTES_CATEGORIAS_CLUB.map((base) => {
-      if (normalizarCategoria(base.categoria) === normalizarCategoria('Promoción Valenta ♀')) {
+      if (
+        normalizarCategoria(base.categoria) === normalizarCategoria('Promoción Valenta ♀') ||
+        normalizarCategoria(base.categoria) === normalizarCategoria('Alevín ♂')
+      ) {
         return base;
       }
       const coincidente = guardadas.find(
