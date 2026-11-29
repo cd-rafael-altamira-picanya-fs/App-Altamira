@@ -98,7 +98,7 @@ function extraerClasificacionDesdeHtml(html, categoriaActiva) {
     vistas.add(clave);
 
     filas.push({
-      categoria: categoriaActiva || 'Promoción Valenta ♀',
+      categoria: categoriaActiva || 'Juvenil ♂',
       pos,
       equipo,
       pj,
@@ -135,11 +135,11 @@ export default async function handler(req, res) {
       const urlLimpia = String(urlRaw || '').trim();
       if (!urlLimpia) continue;
 
-      let origenUrl = 'https://solofutsal.es/';
+      let origenUrl = 'https://www.elbalondelacomunitat.es/';
       try {
         origenUrl = `${new URL(urlLimpia).origin}/`;
       } catch {
-        origenUrl = 'https://solofutsal.es/';
+        origenUrl = 'https://www.elbalondelacomunitat.es/';
       }
 
       const variantes = Array.from(new Set([urlLimpia.split('#')[0], urlLimpia].filter(Boolean)));
