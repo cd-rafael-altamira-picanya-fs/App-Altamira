@@ -98,7 +98,7 @@ function extraerClasificacionDesdeHtml(html, categoriaActiva) {
     vistas.add(clave);
 
     filas.push({
-      categoria: categoriaActiva || 'Juvenil ♂',
+      categoria: categoriaActiva || 'Benjamín ♂',
       pos,
       equipo,
       pj,
