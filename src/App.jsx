@@ -235,7 +235,7 @@ function esFraseOResiduoNoEquipo(texto) {
     .trim()
     .toLowerCase();
 
-  if (!limpio || limpio.length < 3) return true;
+  if (!limpio || limpio.length < 2) return true;
   if (/^[ab]$/.test(limpio)) return true;
 
   const frasesInvalidas = new Set([
@@ -267,7 +267,6 @@ function esFraseOResiduoNoEquipo(texto) {
 function esTextoFechaOJornada(texto) {
   const t = decodificarEntidadesHtml(texto).trim();
   if (!t) return true;
-  if (esFraseOResiduoNoEquipo(t)) return true;
   if (REGEX_DIA_FECHA_LARGA.test(t)) return true;
   if (REGEX_SOLO_JORNADA.test(t)) return true;
   if (/^\d{1,2}[/-]\d{1,2}([/-]\d{2,4})?(\s+([01]?\d|2[0-3]):[0-5]\d)?$/.test(t)) return true;
@@ -289,11 +288,6 @@ function esRivalValido(rival) {
 }
 
 function detectarCategoriaImportada(texto, categoriaForzada = '') {
-  if (categoriaForzada && String(categoriaForzada).trim()) {
-    const forz = String(categoriaForzada).trim();
-    if (!/^senior\b/i.test(forz)) return forz;
-  }
-
   const raw = decodificarEntidadesHtml(texto);
   const tLimpio = raw
     .toLowerCase()
@@ -329,6 +323,11 @@ function detectarCategoriaImportada(texto, categoriaForzada = '') {
     tLimpio.includes('maguen alfafar')
   ) {
     return 'Promoción Valenta ♀';
+  }
+
+  if (categoriaForzada && String(categoriaForzada).trim()) {
+    const forz = String(categoriaForzada).trim();
+    if (!/^senior\b/i.test(forz)) return forz;
   }
 
   return '';
@@ -2378,22 +2377,6 @@ export default function App() {
     }
   };
 
-  const obtenerClavesEquiposCategoria = useCallback(
-    (catNombre) => {
-      const catNorm = normalizarCategoria(catNombre || '');
-      const fuenteClasif = clasificacion.length > 0 ? clasificacion : DEMO_CLASIFICACION;
-      const claves = new Set();
-      for (const item of fuenteClasif) {
-        if (normalizarCategoria(item?.categoria) === catNorm) {
-          const k = normalizarNombreEquipoClasificacion(item?.equipo || '');
-          if (k) claves.add(k);
-        }
-      }
-      return claves;
-    },
-    [clasificacion]
-  );
-
   const registrarPartidosSinDuplicar = async (candidatos, listaBase = partidos, categoriaObjetivo = '') => {
     let listaTrabajo = [...listaBase];
     const indicePorClave = new Map();
@@ -2406,7 +2389,6 @@ export default function App() {
     });
 
     const catObjetivoNorm = normalizarCategoria(categoriaObjetivo || '');
-    const clavesClasifObjetivo = catObjetivoNorm ? obtenerClavesEquiposCategoria(categoriaObjetivo) : new Set();
     const nuevosParaAlta = [];
     const actualizadosFirestore = [];
     let procesados = 0;
@@ -2471,21 +2453,19 @@ export default function App() {
           : pabellonCalculado;
 
       const resultadoNormalizado = normalizarMarcadorPartido(cand.resultado || 'VS');
-      const categoriaFinal = detectarCategoriaImportada(
+      const categoriaExplicita = detectarCategoriaImportada(
         cand.categoriaTexto || `${localFinal} ${visitanteFinal} ${resultadoNormalizado}`,
-        categoriaObjetivo || cand.categoria || ''
+        ''
       );
+      const categoriaFinal =
+        categoriaExplicita ||
+        (categoriaObjetivo && !/^senior\b/i.test(categoriaObjetivo)
+          ? categoriaObjetivo
+          : detectarCategoriaImportada(cand.categoria || '', ''));
 
       if (!categoriaFinal) continue;
       if (catObjetivoNorm && normalizarCategoria(categoriaFinal) !== catObjetivoNorm) {
         continue;
-      }
-
-      if (clavesClasifObjetivo.size > 0) {
-        const claveRival = normalizarNombreEquipoClasificacion(rivalLimpio);
-        if (!claveRival || !clavesClasifObjetivo.has(claveRival)) {
-          continue;
-        }
       }
 
       const itemLimpio = {
@@ -2858,12 +2838,22 @@ export default function App() {
               partidosDetectados = Array.isArray(data.partidos)
                 ? data.partidos
                     .filter((item) => {
-                      const catItem = normalizarCategoria(item?.categoria || '');
-                      return !catItem || catItem === normalizarCategoria(catActual);
+                      const detectadaItem = detectarCategoriaImportada(
+                        `${item?.categoria || ''} ${item?.local || ''} ${item?.visitante || ''}`,
+                        ''
+                      );
+                      return (
+                        !detectadaItem ||
+                        normalizarCategoria(detectadaItem) === normalizarCategoria(catActual)
+                      );
                     })
                     .map((item) => ({
                       ...item,
-                      categoria: catActual
+                      categoria:
+                        detectarCategoriaImportada(
+                          `${item?.categoria || ''} ${item?.local || ''} ${item?.visitante || ''}`,
+                          ''
+                        ) || catActual
                     }))
                 : [];
               clasifDetectada = Array.isArray(data.clasificacion)
@@ -3269,10 +3259,19 @@ export default function App() {
   const partidosFiltradosPorCategoria = useMemo(() => {
     const catActual = categoriaActiva || CATEGORIAS_VISIBLES_CLUB[0];
     const catNorm = normalizarCategoria(catActual);
-    const fuentePartidos = partidos.length > 0 ? partidos : DEMO_PARTIDOS;
-    const clavesClasifCategoria = obtenerClavesEquiposCategoria(catActual);
+    const fuenteBase = partidos.length > 0 ? partidos : DEMO_PARTIDOS;
 
-    const partidosDeCategoria = fuentePartidos.filter((p) => {
+    const conRespaldoDemo = [...fuenteBase];
+    for (const demoP of DEMO_PARTIDOS) {
+      const existeMismaCat = conRespaldoDemo.some(
+        (p) => normalizarCategoria(p.categoria) === normalizarCategoria(demoP.categoria)
+      );
+      if (!existeMismaCat) {
+        conRespaldoDemo.push(demoP);
+      }
+    }
+
+    return conRespaldoDemo.filter((p) => {
       const localDec = decodificarEntidadesHtml(p.local || '');
       const visitanteDec = decodificarEntidadesHtml(p.visitante || '');
       const rival = esEquipoClubAltamira(localDec) && !esEquipoClubAltamira(visitanteDec)
@@ -3284,33 +3283,14 @@ export default function App() {
       if (!esRivalValido(rival)) return false;
 
       const catPartido = normalizarCategoria(p.categoria);
-      return (
-        catPartido === catNorm ||
-        ((!catPartido || catPartido.startsWith('senior')) &&
-          normalizarCategoria(
-            detectarCategoriaImportada(`${localDec} ${visitanteDec} ${p.resultado || ''}`, '')
-          ) === catNorm)
+      if (catPartido === catNorm) return true;
+
+      const inferida = normalizarCategoria(
+        detectarCategoriaImportada(`${p.categoria || ''} ${localDec} ${visitanteDec} ${p.resultado || ''}`, '')
       );
+      return inferida === catNorm;
     });
-
-    if (clavesClasifCategoria.size === 0) {
-      return partidosDeCategoria;
-    }
-
-    const coincidentesClasif = partidosDeCategoria.filter((p) => {
-      const localDec = decodificarEntidadesHtml(p.local || '');
-      const visitanteDec = decodificarEntidadesHtml(p.visitante || '');
-      const rival = esEquipoClubAltamira(localDec) && !esEquipoClubAltamira(visitanteDec)
-        ? visitanteDec
-        : esEquipoClubAltamira(visitanteDec) && !esEquipoClubAltamira(localDec)
-        ? localDec
-        : visitanteDec;
-      const claveRival = normalizarNombreEquipoClasificacion(rival);
-      return Boolean(claveRival && clavesClasifCategoria.has(claveRival));
-    });
-
-    return coincidentesClasif.length > 0 ? coincidentesClasif : partidosDeCategoria;
-  }, [partidos, categoriaActiva, obtenerClavesEquiposCategoria]);
+  }, [partidos, categoriaActiva]);
 
   const { proximos: partidosProximos, jugados: partidosJugados } = useMemo(
     () => separarPartidosProximosYJugados(partidosFiltradosPorCategoria),
