@@ -15,7 +15,6 @@ import {
 } from 'firebase/firestore';
 import {
   Calendar,
-  Users,
   Bell,
   Shield,
   MapPin,
@@ -110,7 +109,7 @@ const FUENTES_CATEGORIAS_CLUB = [
   },
   {
     categoria: 'Promoción Valenta ♀',
-    url: 'https://futbuteo.com/valencia/club/team_panel/c-d-rafael-altamira-picanya-a-liga-provincial-promocion-valenta-futbol-sala-grup-2-valencia#tabla'
+    url: 'https://solofutsal.es/liga-autonomica-femenina-comunidad-valenciana-grupo-2/clasificacion'
   }
 ];
 
@@ -1359,11 +1358,19 @@ export default function App() {
   const [mostrarPegarClasificacion, setMostrarPegarClasificacion] = useState(false);
   const [textoPegadoClasificacion, setTextoPegadoClasificacion] = useState('');
   const [fuentesSincronizacion] = useState(() => {
-    const guardadas = leerListaLocal('cdra_fuentes_categorias', FUENTES_CATEGORIAS_CLUB);
-    if (Array.isArray(guardadas) && guardadas.length > 0 && guardadas[0]?.url) {
-      return guardadas;
+    const guardadas = leerListaLocal('cdra_fuentes_categorias', []);
+    if (!Array.isArray(guardadas) || guardadas.length === 0) {
+      return FUENTES_CATEGORIAS_CLUB;
     }
-    return FUENTES_CATEGORIAS_CLUB;
+    return FUENTES_CATEGORIAS_CLUB.map((base) => {
+      if (normalizarCategoria(base.categoria) === normalizarCategoria('Promoción Valenta ♀')) {
+        return base;
+      }
+      const coincidente = guardadas.find(
+        (g) => g?.url && normalizarCategoria(g.categoria) === normalizarCategoria(base.categoria)
+      );
+      return coincidente ? { ...base, url: coincidente.url } : base;
+    });
   });
   const [sincronizandoUrls, setSincronizandoUrls] = useState(false);
   const [escudoCargado, setEscudoCargado] = useState(true);
@@ -2597,7 +2604,7 @@ export default function App() {
 
     if (filasDetectadas.length === 0) {
       alert(
-        'No se han detectado filas de clasificación. Copia la tabla desde Futbuteo (posición, equipo y números) y pégala en el cuadro.'
+        'No se han detectado filas de clasificación. Copia la tabla de clasificación (posición, equipo y números) y pégala en el cuadro.'
       );
       return;
     }
@@ -2836,6 +2843,7 @@ export default function App() {
 
       let clasifDetectada = [];
       let debugInfo = null;
+      let errorInfo = null;
 
       if (fuenteActiva) {
         try {
@@ -2851,6 +2859,7 @@ export default function App() {
           if (resp.ok) {
             const data = await resp.json();
             debugInfo = Array.isArray(data?.diagnostico) ? data.diagnostico[0] : null;
+            errorInfo = Array.isArray(data?.errores) && data.errores.length > 0 ? data.errores[0] : null;
             if (data && data.ok && Array.isArray(data.clasificacion)) {
               clasifDetectada = data.clasificacion.map((item) => ({
                 ...item,
@@ -2869,10 +2878,12 @@ export default function App() {
       } else {
         await cargarDatosUnaVez(true, false);
         const detalle = debugInfo
-          ? ` (HTML: ${debugInfo.htmlLength} bytes, filas <tr>: ${debugInfo.trCount})`
+          ? ` (HTML: ${debugInfo.htmlLength} bytes, filas <tr>: ${debugInfo.trCount}, extraídas: ${debugInfo.filasExtraidas})`
+          : errorInfo
+          ? ` (${errorInfo.motivo})`
           : '';
         alert(
-          `Futbuteo no ha devuelto filas en la respuesta directa para ${catDestino}${detalle}. Pulsa "+ Pegar tabla" para pegar la clasificación copiada desde Futbuteo.`
+          `No se han podido extraer filas de clasificación automáticamente en ${catDestino}${detalle}. Puedes usar "+ Pegar tabla" o probar con otra fuente con tabla numérica.`
         );
       }
     } finally {
@@ -3927,7 +3938,7 @@ export default function App() {
                     type="button"
                     className="btn-rsvp"
                     onClick={() => setMostrarPegarClasificacion((prev) => !prev)}
-                    title="Pegar tabla copiada desde Futbuteo"
+                    title="Pegar tabla de clasificación"
                   >
                     <ClipboardPaste size={14} />
                     + Pegar tabla
@@ -3954,7 +3965,7 @@ export default function App() {
                   Pegar tabla de clasificación · <TextoConSignoGenero texto={categoriaActiva} />
                 </div>
                 <div className="info-card-sub">
-                  Copia las filas de la clasificación desde Futbuteo en tu móvil y pégalas aquí debajo:
+                  Copia las filas de la clasificación en tu móvil y pégalas aquí debajo:
                 </div>
                 <textarea
                   rows="7"
@@ -4348,23 +4359,34 @@ export default function App() {
         {tab === 'perfil' && (
           <div>
             <div className="section-header">
-              <h2 className="section-title"><User size={19} /> Perfiles del Club</h2>
+              <h2 className="section-title"><User size={19} /> Mi Perfil y Usuarios</h2>
               <button type="button" className="btn-rsvp" onClick={handleCerrarSesion}>
-                <LogOut size={13} /> Cerrar sesión
+                <LogOut size={14} /> Cerrar sesión
               </button>
             </div>
 
             <div className="subtabs">
-              <button className={`subtab ${perfilSubtab === 'mi-perfil' ? 'active' : ''}`} onClick={() => setPerfilSubtab('mi-perfil')}>
-                Mi Perfil
+              <button
+                type="button"
+                className={`subtab ${perfilSubtab === 'mi-perfil' ? 'active' : ''}`}
+                onClick={() => setPerfilSubtab('mi-perfil')}
+              >
+                Mi perfil
               </button>
-              <button className={`subtab ${perfilSubtab === 'companeros' ? 'active' : ''}`} onClick={() => setPerfilSubtab('companeros')}>
-                Perfiles ({totalPerfilesVisibles})
+              <button
+                type="button"
+                className={`subtab ${perfilSubtab === 'usuarios' ? 'active' : ''}`}
+                onClick={() => {
+                  setPerfilSubtab('usuarios');
+                  cargarPerfilesSiToca(true);
+                }}
+              >
+                Usuarios del club ({totalPerfilesVisibles})
               </button>
             </div>
 
             {perfilSubtab === 'mi-perfil' && (
-              <>
+              <div>
                 <TarjetaMiPerfil
                   perfil={perfil}
                   sinDorsalUsuarioActual={sinDorsalUsuarioActual}
@@ -4372,165 +4394,168 @@ export default function App() {
                 />
 
                 {isAdmin && (
-                  <form className="card admin-panel-form" onSubmit={handleCrearPerfilEspecialDirectiva}>
-                    <div className="section-title admin-panel-title">
-                      <UserPlus size={17} /> Entrenador y 2º Entrenador ({perfilesEspecialesCreados.length}/{MAX_PERFILES_ESPECIALES_DIRECTIVA})
+                  <div className="card form-box">
+                    <div className="info-card-title">
+                      Perfiles especiales sin dorsal ({perfilesEspecialesCreados.length}/{MAX_PERFILES_ESPECIALES_DIRECTIVA})
                     </div>
-                    <p className="admin-panel-help">
-                      No llevan dorsal; su rol y categoría es Entrenador o 2º Entrenador.
-                    </p>
-                    <select
-                      className="field-input"
-                      value={nuevoPerfilEspecial.rolEspecial}
-                      onChange={(e) => setNuevoPerfilEspecial({ ...nuevoPerfilEspecial, rolEspecial: e.target.value })}
-                    >
-                      {ROLES_ESPECIALES_DIRECTIVA.map((r) => (
-                        <option key={r.value} value={r.value}>{r.label}</option>
-                      ))}
-                    </select>
-                    <input
-                      placeholder="Nombre o seudónimo *"
-                      className="field-input"
-                      value={nuevoPerfilEspecial.nombre}
-                      onChange={(e) => setNuevoPerfilEspecial({ ...nuevoPerfilEspecial, nombre: e.target.value })}
-                      required
-                    />
-                    <input
-                      type="password"
-                      placeholder="Contraseña o PIN (mín. 4 caracteres) *"
-                      className="field-input"
-                      value={nuevoPerfilEspecial.pinUsuario}
-                      onChange={(e) => setNuevoPerfilEspecial({ ...nuevoPerfilEspecial, pinUsuario: e.target.value })}
-                      required
-                    />
-                    <div className="special-avatar-row">
-                      <AvatarCircular
-                        src={nuevoPerfilEspecial.foto}
-                        alt="Foto perfil especial"
-                        letra={nuevoPerfilEspecial.nombre?.[0] || 'E'}
-                        tamano={48}
+                    <div className="info-card-sub">
+                      Crea hasta 4 perfiles de entrenadores o reservas de directiva sin número de dorsal.
+                    </div>
+                    <form onSubmit={handleCrearPerfilEspecialDirectiva} className="edit-aviso-form">
+                      <select
+                        className="field-input"
+                        value={nuevoPerfilEspecial.rolEspecial}
+                        onChange={(e) =>
+                          setNuevoPerfilEspecial({ ...nuevoPerfilEspecial, rolEspecial: e.target.value })
+                        }
+                      >
+                        {ROLES_ESPECIALES_DIRECTIVA.map((r) => (
+                          <option key={r.value} value={r.value}>
+                            {r.label}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        className="field-input"
+                        placeholder="Nombre o seudónimo *"
+                        value={nuevoPerfilEspecial.nombre}
+                        onChange={(e) =>
+                          setNuevoPerfilEspecial({ ...nuevoPerfilEspecial, nombre: e.target.value })
+                        }
+                        required
                       />
-                      <label className="btn-rsvp file-upload-label">
-                        <Camera size={14} /> Foto (opcional)
-                        <input
-                          type="file"
-                          accept="image/*"
-                          className="file-input-hidden"
-                          onChange={(e) =>
-                            procesarFotoCircular(e.target.files[0], (dataUrl) =>
-                              setNuevoPerfilEspecial({ ...nuevoPerfilEspecial, foto: dataUrl })
-                            )
-                          }
-                        />
-                      </label>
-                    </div>
-                    <button type="submit" className="btn-primary">Crear Perfil sin Dorsal</button>
-                  </form>
+                      <input
+                        type="password"
+                        className="field-input"
+                        placeholder="Contraseña o PIN (mín. 4) *"
+                        value={nuevoPerfilEspecial.pinUsuario}
+                        onChange={(e) =>
+                          setNuevoPerfilEspecial({ ...nuevoPerfilEspecial, pinUsuario: e.target.value })
+                        }
+                        required
+                      />
+                      <button type="submit" className="btn-primary">
+                        Crear perfil especial
+                      </button>
+                    </form>
+                  </div>
                 )}
 
                 {isAdmin && (
-                  <form className="card admin-panel-form" onSubmit={handleCambiarPinDirectiva}>
-                    <div className="section-title admin-panel-title">
-                      <KeyRound size={17} /> Cambiar PIN de Directiva
+                  <form className="card form-box" onSubmit={handleCambiarPinDirectiva}>
+                    <div className="info-card-title">Seguridad de Directiva</div>
+                    <div className="info-card-sub">
+                      Cambia el PIN de acceso de Directiva cuando lo necesites.
                     </div>
                     <input
                       type="password"
-                      placeholder="PIN actual de directiva"
                       className="field-input"
+                      placeholder="PIN actual de directiva *"
                       value={pinDirActualInput}
                       onChange={(e) => setPinDirActualInput(e.target.value)}
                       required
                     />
                     <input
                       type="password"
-                      placeholder="Nuevo PIN de directiva (mín. 4 caracteres)"
                       className="field-input"
+                      placeholder="Nuevo PIN de directiva (mín. 4) *"
                       value={pinDirNuevoInput}
                       onChange={(e) => setPinDirNuevoInput(e.target.value)}
                       required
                     />
                     <input
                       type="password"
-                      placeholder="Confirmar nuevo PIN de directiva"
                       className="field-input"
+                      placeholder="Confirmar nuevo PIN de directiva *"
                       value={pinDirConfirmInput}
                       onChange={(e) => setPinDirConfirmInput(e.target.value)}
                       required
                     />
-                    <div className="pin-form-actions">
-                      <button type="submit" className="btn-primary pin-submit-flex">Actualizar PIN Directiva</button>
-                      <button type="button" className="btn-rsvp" onClick={handleRestablecerPinDirectiva}>Restablecer 1980</button>
+                    <div className="edit-aviso-actions">
+                      <button type="submit" className="btn-primary">
+                        Guardar nuevo PIN
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-rsvp"
+                        onClick={handleRestablecerPinDirectiva}
+                      >
+                        Restablecer ({PIN_DIRECTIVA_INICIAL})
+                      </button>
                     </div>
                   </form>
                 )}
-              </>
+              </div>
             )}
 
-            {perfilSubtab === 'companeros' && (
+            {perfilSubtab === 'usuarios' && (
               <div>
-                {totalPerfilesVisibles === 0 ? (
+                {directivasVisibles.length > 0 && (
+                  <div style={{ marginBottom: 12 }}>
+                    <div className="info-card-title" style={{ marginBottom: 6 }}>
+                      Directiva
+                    </div>
+                    {directivasVisibles.map((item) => renderFilaPerfil(item))}
+                  </div>
+                )}
+
+                {entrenadoresVisibles.length > 0 && (
+                  <div style={{ marginBottom: 12 }}>
+                    <div className="info-card-title" style={{ marginBottom: 6 }}>
+                      Cuerpo técnico y perfiles especiales
+                    </div>
+                    {entrenadoresVisibles.map((item) => renderFilaPerfil(item))}
+                  </div>
+                )}
+
+                <div className="subtabs">
+                  <button
+                    type="button"
+                    className={`subtab ${generoPerfilesTab === 'masculina' ? 'active' : ''}`}
+                    onClick={() => setGeneroPerfilesTab('masculina')}
+                  >
+                    Masculina ♂ ({usuariosMasculinosOrdenados.length})
+                  </button>
+                  <button
+                    type="button"
+                    className={`subtab ${generoPerfilesTab === 'femenina' ? 'active' : ''}`}
+                    onClick={() => setGeneroPerfilesTab('femenina')}
+                  >
+                    Femenina ♀ ({usuariosFemeninosOrdenados.length})
+                  </button>
+                </div>
+
+                {usuariosPorGeneroActual.length === 0 ? (
                   <div className="card empty-state-card">
-                    Aún no hay perfiles completados en el club.
+                    No hay perfiles registrados en esta sección.
                   </div>
                 ) : (
-                  <>
-                    {directivasVisibles.map((item) => renderFilaPerfil(item))}
-                    {entrenadoresVisibles.map((item) => renderFilaPerfil(item))}
-
-                    <div className="subtabs gender-subtabs">
-                      <button
-                        type="button"
-                        className={`subtab ${generoPerfilesTab === 'masculina' ? 'active' : ''}`}
-                        onClick={() => setGeneroPerfilesTab('masculina')}
-                      >
-                        Plantilla masculina ({usuariosMasculinosOrdenados.length})
-                      </button>
-                      <button
-                        type="button"
-                        className={`subtab ${generoPerfilesTab === 'femenina' ? 'active' : ''}`}
-                        onClick={() => setGeneroPerfilesTab('femenina')}
-                      >
-                        Plantilla femenina ({usuariosFemeninosOrdenados.length})
-                      </button>
-                    </div>
-
-                    {usuariosPorGeneroActual.length === 0 ? (
-                      <div className="card empty-state-card">
-                        No hay usuarios en {generoPerfilesTab === 'femenina' ? 'plantilla femenina' : 'plantilla masculina'}.
-                      </div>
-                    ) : (
-                      usuariosPorGeneroActual.map((item) => renderFilaPerfil(item))
-                    )}
-                  </>
+                  usuariosPorGeneroActual.map((item) => renderFilaPerfil(item))
                 )}
               </div>
             )}
           </div>
         )}
-
-        <div className="status-pill">
-          {firebaseOk ? '● Sincronizado con Firebase' : '○ Modo local activo'} · Creado por {NOMBRE_CREADOR_APP}
-        </div>
       </main>
 
       {renderModalPartido()}
 
       <nav className="bottom-nav">
-        <button className={`nav-item ${tab === 'partidos' ? 'active' : ''}`} onClick={() => { setTab('partidos'); setShowForm(false); setEditandoAvisoId(null); }}>
-          <Calendar size={20} />
-          <span>Partidos</span>
+        <button className={`nav-btn ${tab === 'partidos' ? 'active' : ''}`} onClick={() => { setTab('partidos'); setShowForm(false); setEditandoAvisoId(null); }}>
+          <Calendar />
+          Partidos
         </button>
-        <button className={`nav-item ${tab === 'liga' ? 'active' : ''}`} onClick={() => { setTab('liga'); setShowForm(false); setEditandoAvisoId(null); }}>
-          <Trophy size={20} />
-          <span>Liga/Goles</span>
+        <button className={`nav-btn ${tab === 'liga' ? 'active' : ''}`} onClick={() => { setTab('liga'); setShowForm(false); setEditandoAvisoId(null); }}>
+          <Trophy />
+          Liga/Goles
         </button>
-        <button className={`nav-item ${tab === 'plantilla' ? 'active' : ''}`} onClick={() => { setTab('plantilla'); setShowForm(false); setEditandoAvisoId(null); }}>
-          <Users size={20} />
-          <span>Plantilla</span>
+        <button className={`nav-btn ${tab === 'plantilla' ? 'active' : ''}`} onClick={() => { setTab('plantilla'); setShowForm(false); setEditandoAvisoId(null); }}>
+          <Shield />
+          Plantilla
         </button>
-        <button className={`nav-item ${tab === 'avisos' ? 'active' : ''}`} onClick={() => { setTab('avisos'); setShowForm(false); setEditandoAvisoId(null); }}>
-          <Bell size={20} />
-          <span>Avisos</span>
+        <button className={`nav-btn ${tab === 'avisos' ? 'active' : ''}`} onClick={() => { setTab('avisos'); setShowForm(false); setEditandoAvisoId(null); }}>
+          <Bell />
+          Avisos
         </button>
       </nav>
     </div>
