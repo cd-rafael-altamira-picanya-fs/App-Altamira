@@ -117,6 +117,45 @@ const REGEX_FECHA_TEXTO = /\b(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})\b/;
 const REGEX_DIA_FECHA_LARGA = /^(lunes|martes|miercoles|miércoles|jueves|viernes|sabado|sábado|domingo)\s*,?\s*\d{1,2}\s+(de\s+)?[a-záéíóú]{3,}(\s+de\s+\d{4})?$/i;
 const REGEX_SOLO_JORNADA = /^jornada\s*\d+(\s*\([^)]*\))?$/i;
 
+function decodificarEntidadesHtml(texto) {
+  let str = String(texto || '');
+  if (!str.includes('&')) return str;
+
+  str = str
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCharCode(parseInt(dec, 10)))
+    .replace(/&apos;/gi, "'")
+    .replace(/&quot;/gi, '"')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&aacute;/g, 'á')
+    .replace(/&eacute;/g, 'é')
+    .replace(/&iacute;/g, 'í')
+    .replace(/&oacute;/g, 'ó')
+    .replace(/&uacute;/g, 'ú')
+    .replace(/&ntilde;/g, 'ñ')
+    .replace(/&Aacute;/g, 'Á')
+    .replace(/&Eacute;/g, 'É')
+    .replace(/&Iacute;/g, 'Í')
+    .replace(/&Oacute;/g, 'Ó')
+    .replace(/&Uacute;/g, 'Ú')
+    .replace(/&Ntilde;/g, 'Ñ');
+
+  if (typeof document !== 'undefined' && str.includes('&')) {
+    try {
+      const el = document.createElement('textarea');
+      el.innerHTML = str;
+      str = el.value;
+    } catch {
+      // Mantener reemplazo manual si falla textarea
+    }
+  }
+
+  return str;
+}
+
 function guardarLocalSeguro(clave, valor) {
   try {
     const serializado = typeof valor === 'string' ? valor : JSON.stringify(valor);
@@ -290,7 +329,7 @@ function extraerFechaDeTexto(texto) {
 }
 
 function limpiarNombreRival(texto) {
-  let limpio = String(texto || '')
+  let limpio = decodificarEntidadesHtml(texto)
     .replace(/\bJornada\s*\d+\s*\([^)]*\)/gi, '')
     .replace(/\bJornada\s*\d+\b/gi, '')
     .replace(/\b\d{1,2}[/-]\d{1,2}[/-]\d{2,4}\b/g, '')
@@ -335,7 +374,7 @@ function normalizarMarcadorPartido(valor) {
 }
 
 function parsearPartidosDesdeTexto(textoCrudo, categoriaForzada = '') {
-  const lineas = String(textoCrudo || '')
+  const lineas = decodificarEntidadesHtml(textoCrudo)
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean);
@@ -552,7 +591,7 @@ function esLineaSoloNumerosEstadistica(linea) {
 function sanearNombreEquipoTabla(entrada) {
   const partes = Array.isArray(entrada) ? entrada : [String(entrada || '')];
   const filtradas = partes
-    .flatMap((p) => String(p || '').split(/\r?\n/))
+    .flatMap((p) => decodificarEntidadesHtml(p).split(/\r?\n/))
     .map((p) =>
       p
         .replace(/^forma\s+\d+\s+/i, '')
@@ -690,7 +729,7 @@ function extraerEstadisticasFilaClasificacion(nums) {
 }
 
 function parsearClasificacionDesdeTexto(textoCrudo, categoriaForzada = '') {
-  const lineas = String(textoCrudo || '')
+  const lineas = decodificarEntidadesHtml(textoCrudo)
     .replace(/\s*\|\s*/g, '\t')
     .split(/\r?\n/)
     .map((l) => l.trim())
@@ -1563,8 +1602,12 @@ export default function App() {
   };
 
   const guardarClasificacionLocal = (lista) => {
-    setClasificacion(lista);
-    guardarLocalSeguro('cdra_clasificacion_local', lista);
+    const saneada = (lista || []).map((item) => ({
+      ...item,
+      equipo: sanearNombreEquipoTabla([item?.equipo])
+    }));
+    setClasificacion(saneada);
+    guardarLocalSeguro('cdra_clasificacion_local', saneada);
   };
 
   const guardarPlantillaLocal = (lista) => {
@@ -1645,7 +1688,14 @@ export default function App() {
         guardarLocalSeguro('cdra_partidos_local', docsPartidos);
       }
 
-      const docsClasif = snapClasif.docs.map((d) => ({ id: d.id, ...d.data() }));
+      const docsClasif = snapClasif.docs.map((d) => {
+        const rawData = d.data();
+        return {
+          id: d.id,
+          ...rawData,
+          equipo: sanearNombreEquipoTabla([rawData?.equipo])
+        };
+      });
       setClasificacion(docsClasif);
       guardarLocalSeguro('cdra_clasificacion_local', docsClasif);
 
@@ -2462,30 +2512,117 @@ export default function App() {
   const registrarClasificacionSinDuplicar = async (candidatos, categoriaPorDefecto = '') => {
     const catNormObjetivo = normalizarCategoria(categoriaPorDefecto || '');
     let listaTrabajo = [...clasificacion];
+    const filasPreviasCategoria = catNormObjetivo
+      ? listaTrabajo.filter((item) => normalizarCategoria(item.categoria) === catNormObjetivo)
+      : [];
 
     if (catNormObjetivo && candidatos.length > 0) {
       const escudosPrevios = new Map();
-      listaTrabajo.forEach((item) => {
-        if (normalizarCategoria(item.categoria) === catNormObjetivo && item.escudo) {
+      filasPreviasCategoria.forEach((item) => {
+        if (item.escudo) {
           escudosPrevios.set(normalizarNombreEquipoClasificacion(item.equipo), item.escudo);
         }
       });
 
-      listaTrabajo = listaTrabajo.filter((item) => {
-        const mismaCat = normalizarCategoria(item.categoria) === catNormObjetivo;
-        const esDemo = /^c_?[a-z]*_?\d+$/i.test(String(item.id || ''));
-        return !(mismaCat && esDemo);
+      listaTrabajo = listaTrabajo.filter(
+        (item) => normalizarCategoria(item.categoria) !== catNormObjetivo
+      );
+
+      const mapaExistentes = new Map();
+      const nuevosConId = [];
+
+      for (let i = 0; i < candidatos.length; i++) {
+        if (nuevosConId.length >= MAX_EQUIPOS_CLASIFICACION) break;
+        const cand = candidatos[i];
+        const nombreEq = sanearNombreEquipoTabla([String(cand.equipo || '').trim()]);
+        const catEq = cand.categoria || categoriaPorDefecto || CATEGORIAS_VISIBLES_CLUB[0];
+        const itemClave = { categoria: catEq, equipo: nombreEq };
+        const claveEq = normalizarClaveClasificacion(itemClave);
+        if (!nombreEq || !claveEq) continue;
+        if (mapaExistentes.has(claveEq)) continue;
+
+        const gf = Number(cand.gf || 0);
+        const gc = Number(cand.gc || 0);
+        const posCalculada = Number(cand.pos || i + 1);
+        const filaNormalizada = {
+          categoria: catEq,
+          pos: posCalculada,
+          equipo: nombreEq,
+          pts: Number(cand.pts || 0),
+          pj: Number(cand.pj || 0),
+          pg: Number(cand.pg || 0),
+          pe: Number(cand.pe || 0),
+          pp: Number(cand.pp || 0),
+          gf,
+          gc,
+          dif: calcularDifClasificacion(gf, gc, cand.dif),
+          escudo: cand.escudo || escudosPrevios.get(normalizarNombreEquipoClasificacion(nombreEq)) || ''
+        };
+
+        const nuevoDoc = {
+          id: `eq_sync_${Date.now()}_${nuevosConId.length}`,
+          ...filaNormalizada
+        };
+        nuevosConId.push(nuevoDoc);
+        listaTrabajo.push(nuevoDoc);
+        mapaExistentes.set(claveEq, true);
+      }
+
+      if (nuevosConId.length === 0) return 0;
+
+      let ordenada = [...listaTrabajo].sort((a, b) => {
+        const posA = Number(a.pos || 0);
+        const posB = Number(b.pos || 0);
+        if (posA > 0 && posB > 0 && posA !== posB) {
+          return posA - posB;
+        }
+        if (Number(b.pts || 0) !== Number(a.pts || 0)) {
+          return Number(b.pts || 0) - Number(a.pts || 0);
+        }
+        const difA = calcularDifClasificacion(a.gf, a.gc, a.dif);
+        const difB = calcularDifClasificacion(b.gf, b.gc, b.dif);
+        if (difB !== difA) return difB - difA;
+        return Number(b.gf || 0) - Number(a.gf || 0);
       });
 
-      listaTrabajo = listaTrabajo.map((item) => {
-        if (normalizarCategoria(item.categoria) === catNormObjetivo && !item.escudo) {
-          const eqKey = normalizarNombreEquipoClasificacion(item.equipo);
-          if (escudosPrevios.has(eqKey)) {
-            return { ...item, escudo: escudosPrevios.get(eqKey) };
+      guardarClasificacionLocal(ordenada);
+      guardarLocalSeguro('cdra_last_sync_at', String(Date.now()));
+
+      if (firebaseOk) {
+        const tareas = [];
+        for (const previa of filasPreviasCategoria) {
+          if (
+            previa?.id &&
+            !/^c_?[a-z]*_?\d+$/i.test(String(previa.id)) &&
+            !String(previa.id).startsWith('eq_sync_')
+          ) {
+            tareas.push(deleteDoc(doc(db, 'clasificacion', String(previa.id))).catch(() => {}));
           }
         }
-        return item;
-      });
+        const startIdxNuevos = tareas.length;
+        for (const nuevo of nuevosConId) {
+          const { id: _idTmp, ...datosSinId } = nuevo;
+          tareas.push(addDoc(collection(db, 'clasificacion'), datosSinId));
+        }
+        if (tareas.length > 0) {
+          const settled = await Promise.allSettled(tareas);
+          let huboIdReal = false;
+          const mapaIds = new Map();
+          nuevosConId.forEach((n, i) => {
+            const r = settled[startIdxNuevos + i];
+            if (r?.status === 'fulfilled' && r.value?.id) {
+              mapaIds.set(n.id, r.value.id);
+              huboIdReal = true;
+            }
+          });
+          if (huboIdReal) {
+            ordenada = ordenada.map((c) => (mapaIds.has(c.id) ? { ...c, id: mapaIds.get(c.id) } : c));
+            guardarClasificacionLocal(ordenada);
+          }
+        }
+      }
+
+      return nuevosConId.length;
     }
 
     const mapaExistentes = new Map();
@@ -2567,53 +2704,6 @@ export default function App() {
 
     guardarClasificacionLocal(ordenada);
     guardarLocalSeguro('cdra_last_sync_at', String(Date.now()));
-
-    if (firebaseOk) {
-      const tareas = [];
-
-      for (const act of actualizadosFirestore) {
-        if (act?.id && !/^c_?[a-z]*_?\d+$/i.test(act.id) && !String(act.id).startsWith('eq_sync_')) {
-          tareas.push(
-            updateDoc(doc(db, 'clasificacion', act.id), {
-              categoria: act.categoria,
-              pos: act.pos,
-              equipo: act.equipo,
-              pts: act.pts,
-              pj: act.pj,
-              pg: act.pg,
-              pe: act.pe,
-              pp: act.pp,
-              gf: act.gf,
-              gc: act.gc,
-              dif: act.dif
-            }).catch(() => {})
-          );
-        }
-      }
-
-      const startIdxNuevos = tareas.length;
-      for (const nuevo of nuevosConId) {
-        const { id: _idTmp, ...datosSinId } = nuevo;
-        tareas.push(addDoc(collection(db, 'clasificacion'), datosSinId));
-      }
-
-      if (tareas.length > 0) {
-        const settled = await Promise.allSettled(tareas);
-        let huboIdReal = false;
-        const mapaIds = new Map();
-        nuevosConId.forEach((n, i) => {
-          const r = settled[startIdxNuevos + i];
-          if (r?.status === 'fulfilled' && r.value?.id) {
-            mapaIds.set(n.id, r.value.id);
-            huboIdReal = true;
-          }
-        });
-        if (huboIdReal) {
-          ordenada = ordenada.map((c) => (mapaIds.has(c.id) ? { ...c, id: mapaIds.get(c.id) } : c));
-          guardarClasificacionLocal(ordenada);
-        }
-      }
-    }
 
     return nuevosConId.length + actualizadosFirestore.length;
   };
