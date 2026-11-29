@@ -1,12 +1,22 @@
-function limpiarEtiquetasHtml(html) {
-  return String(html || '')
-    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&')
+function decodificarEntidades(texto) {
+  return String(texto || '')
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCharCode(parseInt(dec, 10)))
+    .replace(/&apos;/gi, "'")
     .replace(/&quot;/gi, '"')
-    .replace(/&#39;/gi, "'")
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&nbsp;/gi, ' ');
+}
+
+function limpiarEtiquetasHtml(html) {
+  return decodificarEntidades(
+    String(html || '')
+      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ')
+  )
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -39,15 +49,51 @@ function extraerClasificacionDesdeHtml(html, categoriaActiva) {
 
     if (numeros.length < 2) continue;
 
-    const pj = numeros[0] ?? 0;
-    const pg = numeros.length >= 7 ? (numeros[1] ?? 0) : 0;
-    const pe = numeros.length >= 7 ? (numeros[2] ?? 0) : 0;
-    const pp = numeros.length >= 7 ? (numeros[3] ?? 0) : 0;
-    const gf = numeros.length >= 7 ? (numeros[4] ?? 0) : (numeros[2] ?? 0);
-    const gc = numeros.length >= 7 ? (numeros[5] ?? 0) : (numeros[3] ?? 0);
-    const pts = numeros.length >= 7 ? (numeros[6] ?? 0) : (numeros[1] ?? 0);
+    let pj = 0;
+    let pg = 0;
+    let pe = 0;
+    let pp = 0;
+    let gf = 0;
+    let gc = 0;
+    let pts = 0;
 
-    const clave = `${pos}_${equipo.toLowerCase()}`;
+    if (numeros.length >= 8) {
+      if (numeros[0] >= numeros[1] + numeros[2] + numeros[3]) {
+        pj = numeros[0] ?? 0;
+        pg = numeros[1] ?? 0;
+        pe = numeros[2] ?? 0;
+        pp = numeros[3] ?? 0;
+        gf = numeros[4] ?? 0;
+        gc = numeros[5] ?? 0;
+        pts = numeros[7] ?? 0;
+      } else {
+        pts = numeros[0] ?? 0;
+        pj = numeros[1] ?? 0;
+        pg = numeros[2] ?? 0;
+        pe = numeros[3] ?? 0;
+        pp = numeros[4] ?? 0;
+        gf = numeros[5] ?? 0;
+        gc = numeros[6] ?? 0;
+      }
+    } else if (numeros.length === 7) {
+      pj = numeros[0] ?? 0;
+      pg = numeros[1] ?? 0;
+      pe = numeros[2] ?? 0;
+      pp = numeros[3] ?? 0;
+      gf = numeros[4] ?? 0;
+      gc = numeros[5] ?? 0;
+      pts = numeros[6] ?? 0;
+    } else if (numeros.length >= 4) {
+      pj = numeros[0] ?? 0;
+      pts = numeros[1] ?? 0;
+      gf = numeros[2] ?? 0;
+      gc = numeros[3] ?? 0;
+    } else {
+      pj = numeros[0] ?? 0;
+      pts = numeros[1] ?? 0;
+    }
+
+    const clave = equipo.toLowerCase();
     if (vistas.has(clave)) continue;
     vistas.add(clave);
 
