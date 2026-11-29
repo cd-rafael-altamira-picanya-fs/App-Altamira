@@ -55,26 +55,18 @@ function extraerClasificacionDesdeHtml(html, categoriaActiva) {
     let pp = 0;
     let gf = 0;
     let gc = 0;
+    let dif = 0;
     let pts = 0;
 
     if (numeros.length >= 8) {
-      if (numeros[0] >= numeros[1] + numeros[2] + numeros[3]) {
-        pj = numeros[0] ?? 0;
-        pg = numeros[1] ?? 0;
-        pe = numeros[2] ?? 0;
-        pp = numeros[3] ?? 0;
-        gf = numeros[4] ?? 0;
-        gc = numeros[5] ?? 0;
-        pts = numeros[7] ?? 0;
-      } else {
-        pts = numeros[0] ?? 0;
-        pj = numeros[1] ?? 0;
-        pg = numeros[2] ?? 0;
-        pe = numeros[3] ?? 0;
-        pp = numeros[4] ?? 0;
-        gf = numeros[5] ?? 0;
-        gc = numeros[6] ?? 0;
-      }
+      pj = numeros[0] ?? 0;
+      pg = numeros[1] ?? 0;
+      pe = numeros[2] ?? 0;
+      pp = numeros[3] ?? 0;
+      gf = numeros[4] ?? 0;
+      gc = numeros[5] ?? 0;
+      dif = numeros[6] ?? (gf - gc);
+      pts = numeros[7] ?? 0;
     } else if (numeros.length === 7) {
       pj = numeros[0] ?? 0;
       pg = numeros[1] ?? 0;
@@ -83,14 +75,17 @@ function extraerClasificacionDesdeHtml(html, categoriaActiva) {
       gf = numeros[4] ?? 0;
       gc = numeros[5] ?? 0;
       pts = numeros[6] ?? 0;
+      dif = gf - gc;
     } else if (numeros.length >= 4) {
       pj = numeros[0] ?? 0;
       pts = numeros[1] ?? 0;
       gf = numeros[2] ?? 0;
       gc = numeros[3] ?? 0;
+      dif = gf - gc;
     } else {
       pj = numeros[0] ?? 0;
       pts = numeros[1] ?? 0;
+      dif = gf - gc;
     }
 
     const clave = equipo.toLowerCase();
@@ -108,7 +103,7 @@ function extraerClasificacionDesdeHtml(html, categoriaActiva) {
       gf,
       gc,
       pts,
-      dif: gf - gc
+      dif
     });
   }
 
