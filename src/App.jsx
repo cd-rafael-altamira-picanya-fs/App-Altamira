@@ -97,7 +97,7 @@ const FUENTES_CATEGORIAS_CLUB = [
   },
   {
     categoria: 'Juvenil ♂',
-    url: 'https://futbuteo.com/valencia/club/team_panel/c-d-rafael-altamira-picanya-a-2a-regional-juvenil-futbol-sala-grup-3-valencia#tabla'
+    url: 'https://www.elbalondelacomunitat.es/competicion/905431683/grupo/905431686/clasificacion'
   },
   {
     categoria: 'Alevín ♂',
@@ -112,6 +112,12 @@ const FUENTES_CATEGORIAS_CLUB = [
     url: 'https://solofutsal.es/liga-autonomica-femenina-comunidad-valenciana-grupo-2/clasificacion'
   }
 ];
+
+const CATEGORIAS_FUENTES_FIJAS = new Set([
+  'promocion valenta',
+  'alevin',
+  'juvenil'
+]);
 
 const REGEX_FECHA_TEXTO = /\b(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})\b/;
 const REGEX_DIA_FECHA_LARGA = /^(lunes|martes|miercoles|miércoles|jueves|viernes|sabado|sábado|domingo)\s*,?\s*\d{1,2}\s+(de\s+)?[a-záéíóú]{3,}(\s+de\s+\d{4})?$/i;
@@ -1424,10 +1430,7 @@ export default function App() {
       return FUENTES_CATEGORIAS_CLUB;
     }
     return FUENTES_CATEGORIAS_CLUB.map((base) => {
-      if (
-        normalizarCategoria(base.categoria) === normalizarCategoria('Promoción Valenta ♀') ||
-        normalizarCategoria(base.categoria) === normalizarCategoria('Alevín ♂')
-      ) {
+      if (CATEGORIAS_FUENTES_FIJAS.has(normalizarCategoria(base.categoria))) {
         return base;
       }
       const coincidente = guardadas.find(
