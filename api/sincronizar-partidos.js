@@ -52,7 +52,7 @@ function extraerClasificacionDesdeHtml(html, categoriaActiva) {
     vistas.add(clave);
 
     filas.push({
-      categoria: categoriaActiva || 'Juvenil ♂',
+      categoria: categoriaActiva || 'Promoción Valenta ♀',
       pos,
       equipo,
       pj,
@@ -89,9 +89,16 @@ export default async function handler(req, res) {
       const urlLimpia = String(urlRaw || '').trim();
       if (!urlLimpia) continue;
 
-      const variantes = Array.from(new Set([urlLimpia, urlLimpia.split('#')[0]].filter(Boolean)));
+      let origenUrl = 'https://solofutsal.es/';
+      try {
+        origenUrl = `${new URL(urlLimpia).origin}/`;
+      } catch {
+        origenUrl = 'https://solofutsal.es/';
+      }
+
+      const variantes = Array.from(new Set([urlLimpia.split('#')[0], urlLimpia].filter(Boolean)));
       let mejorHtml = '';
-      let mejorUrl = '';
+      let mejorUrl = urlLimpia;
 
       for (const objetivo of variantes) {
         try {
@@ -100,7 +107,7 @@ export default async function handler(req, res) {
               'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
               'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
               'Accept-Language': 'es-ES,es;q=0.9,en;q=0.8',
-              'Referer': 'https://futbuteo.com/'
+              'Referer': origenUrl
             }
           });
           if (resp.ok) {
