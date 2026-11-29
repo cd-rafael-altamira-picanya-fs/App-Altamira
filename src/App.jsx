@@ -620,6 +620,64 @@ function formatearDif(dif) {
   return n > 0 ? `+${n}` : `${n}`;
 }
 
+function extraerEstadisticasFilaClasificacion(nums) {
+  let pj = 0;
+  let pts = 0;
+  let pg = 0;
+  let pe = 0;
+  let pp = 0;
+  let gf = 0;
+  let gc = 0;
+  let dif = null;
+
+  if (!nums || nums.length < 2) {
+    return { pj, pts, pg, pe, pp, gf, gc, dif: 0 };
+  }
+
+  if (nums.length >= 8) {
+    pts = nums[0];
+    pj = nums[1];
+    pg = nums[2];
+    pe = nums[3];
+    pp = nums[4];
+    gf = nums[5];
+    gc = nums[6];
+    dif = nums[7];
+  } else if (nums.length === 7) {
+    pj = nums[0];
+    pg = nums[1];
+    pe = nums[2];
+    pp = nums[3];
+    gf = nums[4];
+    gc = nums[5];
+    pts = nums[6];
+    dif = gf - gc;
+  } else if (nums.length >= 4) {
+    pj = nums[0] ?? 0;
+    pts = nums[1] ?? 0;
+    gf = nums[2] ?? 0;
+    gc = nums[3] ?? 0;
+    dif = gf - gc;
+  } else {
+    pj = nums[0] ?? 0;
+    pts = nums[1] ?? 0;
+    gf = nums[2] ?? 0;
+    gc = 0;
+    dif = gf - gc;
+  }
+
+  return {
+    pj,
+    pts,
+    pg,
+    pe,
+    pp,
+    gf,
+    gc,
+    dif: calcularDifClasificacion(gf, gc, dif)
+  };
+}
+
 function parsearClasificacionDesdeTexto(textoCrudo, categoriaForzada = '') {
   const lineas = String(textoCrudo || '')
     .replace(/\s*\|\s*/g, '\t')
@@ -636,59 +694,12 @@ function parsearClasificacionDesdeTexto(textoCrudo, categoriaForzada = '') {
     const nombreFinal = sanearNombreEquipoTabla(lineasNombrePendientes);
 
     if (nombreFinal.length >= 2 && !/^\d+$/.test(nombreFinal)) {
-      let pts = 0;
-      let pj = 0;
-      let pg = 0;
-      let pe = 0;
-      let pp = 0;
-      let gf = 0;
-      let gc = 0;
-      let dif = null;
-
-      if (nums.length >= 8) {
-        pts = nums[0];
-        pj = nums[1];
-        pg = nums[2];
-        pe = nums[3];
-        pp = nums[4];
-        gf = nums[5];
-        gc = nums[6];
-        dif = nums[7];
-      } else if (nums.length === 7) {
-        pj = nums[0];
-        pg = nums[1];
-        pe = nums[2];
-        pp = nums[3];
-        gf = nums[4];
-        gc = nums[5];
-        pts = nums[6];
-        dif = gf - gc;
-      } else if (nums.length >= 4) {
-        pj = nums[0] ?? 0;
-        pts = nums[1] ?? 0;
-        gf = nums[2] ?? 0;
-        gc = nums[3] ?? 0;
-        dif = gf - gc;
-      } else {
-        pj = nums[0] ?? 0;
-        pts = nums[1] ?? 0;
-        gf = nums[2] ?? 0;
-        gc = 0;
-        dif = gf - gc;
-      }
-
+      const stats = extraerEstadisticasFilaClasificacion(nums);
       equipos.push({
         categoria: categoriaForzada || '',
         pos: posExplicita || posPendiente || equipos.length + 1,
         equipo: nombreFinal,
-        pts,
-        pj,
-        pg,
-        pe,
-        pp,
-        gf,
-        gc,
-        dif: calcularDifClasificacion(gf, gc, dif)
+        ...stats
       });
     }
 
@@ -2474,8 +2485,9 @@ export default function App() {
     const nuevosConId = [];
     const actualizadosFirestore = [];
 
-    for (const cand of candidatos) {
+    for (let i = 0; i < candidatos.length; i++) {
       if (nuevosConId.length >= MAX_EQUIPOS_CLASIFICACION) break;
+      const cand = candidatos[i];
       const nombreEq = sanearNombreEquipoTabla([String(cand.equipo || '').trim()]);
       const catEq = cand.categoria || categoriaPorDefecto || CATEGORIAS_VISIBLES_CLUB[0];
       const itemClave = { categoria: catEq, equipo: nombreEq };
@@ -2484,9 +2496,10 @@ export default function App() {
 
       const gf = Number(cand.gf || 0);
       const gc = Number(cand.gc || 0);
+      const posCalculada = Number(cand.pos || i + 1);
       const filaNormalizada = {
         categoria: catEq,
-        pos: Number(cand.pos || listaTrabajo.length + nuevosConId.length + 1),
+        pos: posCalculada,
         equipo: nombreEq,
         pts: Number(cand.pts || 0),
         pj: Number(cand.pj || 0),
@@ -2524,6 +2537,11 @@ export default function App() {
     if (nuevosConId.length === 0 && actualizadosFirestore.length === 0) return 0;
 
     let ordenada = [...listaTrabajo].sort((a, b) => {
+      const posA = Number(a.pos || 0);
+      const posB = Number(b.pos || 0);
+      if (posA > 0 && posB > 0 && posA !== posB) {
+        return posA - posB;
+      }
       if (Number(b.pts || 0) !== Number(a.pts || 0)) {
         return Number(b.pts || 0) - Number(a.pts || 0);
       }
@@ -2531,17 +2549,6 @@ export default function App() {
       const difB = calcularDifClasificacion(b.gf, b.gc, b.dif);
       if (difB !== difA) return difB - difA;
       return Number(b.gf || 0) - Number(a.gf || 0);
-    });
-
-    const contadoresPorCat = new Map();
-    ordenada = ordenada.map((fila) => {
-      const catKey = normalizarCategoria(fila.categoria || '');
-      const siguientePos = (contadoresPorCat.get(catKey) || 0) + 1;
-      contadoresPorCat.set(catKey, siguientePos);
-      return {
-        ...fila,
-        pos: fila.pos ? Number(fila.pos) : siguientePos
-      };
     });
 
     guardarClasificacionLocal(ordenada);
@@ -3083,6 +3090,11 @@ export default function App() {
     );
 
     return [...filtradas].sort((a, b) => {
+      const posA = Number(a.pos || 0);
+      const posB = Number(b.pos || 0);
+      if (posA > 0 && posB > 0 && posA !== posB) {
+        return posA - posB;
+      }
       if (Number(b.pts || 0) !== Number(a.pts || 0)) {
         return Number(b.pts || 0) - Number(a.pts || 0);
       }
