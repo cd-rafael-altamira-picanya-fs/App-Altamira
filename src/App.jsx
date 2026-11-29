@@ -128,35 +128,40 @@ function decodificarEntidadesHtml(texto) {
   let str = String(texto || '');
   if (!str.includes('&')) return str;
 
-  str = str
-    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
-    .replace(/&#(\d+);/g, (_, dec) => String.fromCharCode(parseInt(dec, 10)))
-    .replace(/&apos;/gi, "'")
-    .replace(/&quot;/gi, '"')
-    .replace(/&amp;/gi, '&')
-    .replace(/&lt;/gi, '<')
-    .replace(/&gt;/gi, '>')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&aacute;/gi, 'á')
-    .replace(/&eacute;/gi, 'é')
-    .replace(/&iacute;/gi, 'í')
-    .replace(/&oacute;/gi, 'ó')
-    .replace(/&uacute;/gi, 'ú')
-    .replace(/&ntilde;/gi, 'ñ')
-    .replace(/&Aacute;/gi, 'Á')
-    .replace(/&Eacute;/gi, 'É')
-    .replace(/&Iacute;/gi, 'Í')
-    .replace(/&Oacute;/gi, 'Ó')
-    .replace(/&Uacute;/gi, 'Ú')
-    .replace(/&Ntilde;/gi, 'Ñ');
+  for (let i = 0; i < 4; i++) {
+    const antes = str;
+    str = str
+      .replace(/&#x([0-9a-fA-F]+);?/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+      .replace(/&#(\d+);?/g, (_, dec) => String.fromCharCode(parseInt(dec, 10)))
+      .replace(/&apos;/gi, "'")
+      .replace(/&quot;/gi, '"')
+      .replace(/&amp;/gi, '&')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&aacute;/gi, 'á')
+      .replace(/&eacute;/gi, 'é')
+      .replace(/&iacute;/gi, 'í')
+      .replace(/&oacute;/gi, 'ó')
+      .replace(/&uacute;/gi, 'ú')
+      .replace(/&ntilde;/gi, 'ñ')
+      .replace(/&Aacute;/gi, 'Á')
+      .replace(/&Eacute;/gi, 'É')
+      .replace(/&Iacute;/gi, 'Í')
+      .replace(/&Oacute;/gi, 'Ó')
+      .replace(/&Uacute;/gi, 'Ú')
+      .replace(/&Ntilde;/gi, 'Ñ');
 
-  if (typeof document !== 'undefined' && str.includes('&')) {
-    try {
-      const el = document.createElement('textarea');
-      el.innerHTML = str;
-      str = el.value;
-    } catch {
+    if (typeof document !== 'undefined' && str.includes('&')) {
+      try {
+        const el = document.createElement('textarea');
+        el.innerHTML = str;
+        str = el.value;
+      } catch {
+      }
     }
+
+    if (str === antes || !str.includes('&')) break;
   }
 
   return str;
@@ -193,8 +198,8 @@ function normalizarEdad(edad) {
 }
 
 function obtenerUrlGoogleMapsPabellon(pabellonTexto, rivalTexto = '') {
-  const limpio = String(pabellonTexto || '').trim();
-  const rivalLimpio = String(rivalTexto || '').trim();
+  const limpio = decodificarEntidadesHtml(pabellonTexto).trim();
+  const rivalLimpio = decodificarEntidadesHtml(rivalTexto).trim();
 
   if (!limpio || /pabell[oó]n municipal picanya/i.test(limpio)) {
     const destinoCasa = 'Pabellón Municipal de Picanya, Picanya, Valencia';
@@ -223,19 +228,46 @@ function obtenerUrlGoogleMapsPabellon(pabellonTexto, rivalTexto = '') {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(consulta)}`;
 }
 
-function esNombreInvalidoOResidual(texto) {
-  const limpio = String(texto || '')
+function esFraseOResiduoNoEquipo(texto) {
+  const limpio = decodificarEntidadesHtml(texto)
     .replace(/["'’]/g, '')
-    .trim();
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+
   if (!limpio || limpio.length < 3) return true;
-  if (/^[ab]$/i.test(limpio)) return true;
+  if (/^[ab]$/.test(limpio)) return true;
+
+  const frasesInvalidas = new Set([
+    'contra',
+    'vs',
+    'en el campo de',
+    'en campo de',
+    'visita a',
+    'visita al',
+    'campo de',
+    'pabellon de',
+    'pabellón de',
+    'polideportivo de',
+    'próximamente',
+    'proximamente',
+    'por confirmar',
+    'rival por confirmar',
+    'descansa'
+  ]);
+
+  if (frasesInvalidas.has(limpio)) return true;
+  if (/^(contra|visita a|visita al|en el campo de|en campo de|campo de)\b/i.test(limpio)) {
+    return true;
+  }
+
   return false;
 }
 
 function esTextoFechaOJornada(texto) {
-  const t = String(texto || '').trim();
+  const t = decodificarEntidadesHtml(texto).trim();
   if (!t) return true;
-  if (esNombreInvalidoOResidual(t)) return true;
+  if (esFraseOResiduoNoEquipo(t)) return true;
   if (REGEX_DIA_FECHA_LARGA.test(t)) return true;
   if (REGEX_SOLO_JORNADA.test(t)) return true;
   if (/^\d{1,2}[/-]\d{1,2}([/-]\d{2,4})?(\s+([01]?\d|2[0-3]):[0-5]\d)?$/.test(t)) return true;
@@ -252,12 +284,8 @@ function esTextoFechaOJornada(texto) {
 }
 
 function esRivalValido(rival) {
-  const lim = String(rival || '').trim();
-  return (
-    !esNombreInvalidoOResidual(lim) &&
-    !esTextoFechaOJornada(lim) &&
-    !/^(próximamente|proximamente|por confirmar|rival por confirmar)$/i.test(lim)
-  );
+  const lim = decodificarEntidadesHtml(rival).trim();
+  return !esFraseOResiduoNoEquipo(lim) && !esTextoFechaOJornada(lim);
 }
 
 function detectarCategoriaImportada(texto, categoriaForzada = '') {
@@ -266,7 +294,7 @@ function detectarCategoriaImportada(texto, categoriaForzada = '') {
     if (!/^senior\b/i.test(forz)) return forz;
   }
 
-  const raw = String(texto || '');
+  const raw = decodificarEntidadesHtml(texto);
   const tLimpio = raw
     .toLowerCase()
     .normalize('NFD')
@@ -303,11 +331,11 @@ function detectarCategoriaImportada(texto, categoriaForzada = '') {
     return 'Promoción Valenta ♀';
   }
 
-  return 'Benjamín ♂';
+  return '';
 }
 
 function extraerFechaDeTexto(texto) {
-  const str = String(texto || '');
+  const str = decodificarEntidadesHtml(texto);
   const horaMatch = str.match(/\b([01]?\d|2[0-3]):[0-5]\d\b/);
 
   const matchFecha = str.match(REGEX_FECHA_TEXTO);
@@ -342,8 +370,8 @@ function limpiarNombreRival(texto) {
     .replace(/\s{2,}/g, ' ')
     .trim();
 
-  if (esNombreInvalidoOResidual(limpio) || esTextoFechaOJornada(limpio)) {
-    return 'Rival por confirmar';
+  if (esFraseOResiduoNoEquipo(limpio) || esTextoFechaOJornada(limpio)) {
+    return '';
   }
 
   const low = limpio.toLowerCase();
@@ -353,22 +381,19 @@ function limpiarNombreRival(texto) {
     low.includes('fútbol sala') ||
     low.includes('futbol sala') ||
     low.includes('grup ') ||
-    low.includes('grupo ') ||
-    low === 'próximamente' ||
-    low === 'proximamente' ||
-    low === 'por confirmar'
+    low.includes('grupo ')
   ) {
-    return 'Rival por confirmar';
+    return '';
   }
   return limpio;
 }
 
 function esEquipoClubAltamira(nombre) {
-  return /rafael altamira|picanya/i.test(String(nombre || ''));
+  return /rafael altamira|picanya/i.test(decodificarEntidadesHtml(nombre));
 }
 
 function normalizarMarcadorPartido(valor) {
-  const limpio = String(valor || '').trim();
+  const limpio = decodificarEntidadesHtml(valor).trim();
   if (!limpio || /^vs$/i.test(limpio)) return 'VS';
   const matchMarcador = limpio.match(/(\d+)\s*[-–:]\s*(\d+)/);
   if (matchMarcador) {
@@ -442,7 +467,7 @@ function parsearPartidosDesdeTexto(textoCrudo, categoriaForzada = '') {
 
       const clubLocal = 'C.D. Rafael Altamira FS';
       let local = clubLocal;
-      let visitante = 'Rival por confirmar';
+      let visitante = '';
       let esFuera = false;
 
       if (izqEsAltamira && !derEsAltamira) {
@@ -454,12 +479,14 @@ function parsearPartidosDesdeTexto(textoCrudo, categoriaForzada = '') {
         visitante = clubLocal;
         esFuera = true;
       } else {
-        local = clubLocal;
-        visitante = 'Rival por confirmar';
-        esFuera = false;
+        continue;
       }
 
-      const rivalParaPabellon = esFuera ? local : visitante;
+      const rivalCandidato = esFuera ? local : visitante;
+      if (!esRivalValido(rivalCandidato)) {
+        continue;
+      }
+
       const fechaBase = fechaEnLinea || fechaActual;
       const fechaCompleta =
         hora && !fechaBase.includes(hora) ? `${fechaBase} · ${hora}` : fechaBase;
@@ -473,13 +500,16 @@ function parsearPartidosDesdeTexto(textoCrudo, categoriaForzada = '') {
         resultadoDetectado = normalizarMarcadorPartido(partesGuion[2]);
       }
 
+      const catDetectada = detectarCategoriaImportada(`${linea} ${jornadaActual}`, categoriaForzada);
+      if (!catDetectada) continue;
+
       resultados.push({
-        categoria: detectarCategoriaImportada(`${linea} ${jornadaActual}`, categoriaForzada),
+        categoria: catDetectada,
         local,
         visitante,
         fecha: fechaCompleta,
         pabellon: esFuera
-          ? `Pabellón visitante (${rivalParaPabellon})`
+          ? `Pabellón visitante (${rivalCandidato})`
           : 'Pabellón Municipal Picanya',
         resultado: resultadoDetectado
       });
@@ -519,11 +549,17 @@ function parsearPartidosDesdeTexto(textoCrudo, categoriaForzada = '') {
       continue;
     }
 
-    const rival = limpiarNombreRival(candidatoRival || 'Rival por confirmar');
+    const rival = limpiarNombreRival(candidatoRival || '');
+    if (!esRivalValido(rival)) {
+      continue;
+    }
+
+    const categoria = detectarCategoriaImportada(`${linea} ${jornadaActual}`, categoriaForzada);
+    if (!categoria) continue;
+
     const clubLocal = 'C.D. Rafael Altamira FS';
     const local = esFuera ? rival : clubLocal;
     const visitante = esFuera ? clubLocal : rival;
-    const categoria = detectarCategoriaImportada(`${linea} ${jornadaActual}`, categoriaForzada);
     const fechaBase = fechaEnLinea || fechaActual;
     const fechaCompleta =
       hora && !fechaBase.includes(hora) ? `${fechaBase} · ${hora}` : fechaBase;
@@ -573,7 +609,7 @@ function normalizarNombreEquipoClasificacion(nombre) {
 }
 
 function esLineaCabeceraOEscudo(linea) {
-  const t = String(linea || '').trim();
+  const t = decodificarEntidadesHtml(linea).trim();
   if (!t) return true;
   if (/^escudo\s+de\b/i.test(t)) return true;
   if (/^#?\s*equipo\s+(pts|pj|pg)\b/i.test(t)) return true;
@@ -599,7 +635,7 @@ function sanearNombreEquipoTabla(entrada) {
   const filtradas = partes
     .flatMap((p) => decodificarEntidadesHtml(p).split(/\r?\n/))
     .map((p) =>
-      p
+      decodificarEntidadesHtml(p)
         .replace(/^forma\s+\d+\s+/i, '')
         .replace(/^escudo\s+de\s+/i, '')
         .trim()
@@ -633,7 +669,7 @@ function sanearNombreEquipoTabla(entrada) {
     unido = `${unido} ${sinPosYEscudo}`;
   }
 
-  let limpio = unido.replace(/\s{2,}/g, ' ').trim();
+  let limpio = decodificarEntidadesHtml(unido).replace(/\s{2,}/g, ' ').trim();
 
   const mitad = Math.floor(limpio.length / 2);
   if (limpio.length >= 10) {
@@ -738,7 +774,7 @@ function parsearClasificacionDesdeTexto(textoCrudo, categoriaForzada = '') {
     if (!nums || nums.length < 2) return;
     const nombreFinal = sanearNombreEquipoTabla(lineasNombrePendientes);
 
-    if (nombreFinal.length >= 2 && !/^\d+$/.test(nombreFinal)) {
+    if (nombreFinal.length >= 2 && !/^\d+$/.test(nombreFinal) && !esFraseOResiduoNoEquipo(nombreFinal)) {
       const stats = extraerEstadisticasFilaClasificacion(nums);
       equipos.push({
         categoria: categoriaForzada || '',
@@ -839,7 +875,7 @@ function normalizarEquipoClave(nombre) {
 }
 
 function normalizarFechaClave(fechaStr) {
-  const raw = String(fechaStr || '').trim();
+  const raw = decodificarEntidadesHtml(fechaStr).trim();
   const m = raw.match(REGEX_FECHA_TEXTO);
   if (m) {
     const d = m[1].padStart(2, '0');
@@ -877,7 +913,9 @@ function normalizarClaveClasificacion(item) {
 }
 
 function obtenerMarcaTiempoPartido(partido) {
-  const textoCompleto = `${partido?.fecha || ''} ${partido?.local || ''} ${partido?.visitante || ''}`.trim();
+  const textoCompleto = decodificarEntidadesHtml(
+    `${partido?.fecha || ''} ${partido?.local || ''} ${partido?.visitante || ''}`
+  ).trim();
   if (!textoCompleto) return Number.MAX_SAFE_INTEGER;
 
   const horaMatch = textoCompleto.match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
@@ -1600,8 +1638,16 @@ export default function App() {
   };
 
   const guardarPartidosLocal = (lista) => {
-    setPartidos(lista);
-    guardarLocalSeguro('cdra_partidos_local', lista);
+    const saneada = (lista || []).map((p) => ({
+      ...p,
+      local: decodificarEntidadesHtml(p?.local || ''),
+      visitante: decodificarEntidadesHtml(p?.visitante || ''),
+      fecha: decodificarEntidadesHtml(p?.fecha || ''),
+      pabellon: decodificarEntidadesHtml(p?.pabellon || ''),
+      resultado: normalizarMarcadorPartido(p?.resultado || 'VS')
+    }));
+    setPartidos(saneada);
+    guardarLocalSeguro('cdra_partidos_local', saneada);
   };
 
   const guardarClasificacionLocal = (lista) => {
@@ -1684,7 +1730,18 @@ export default function App() {
       guardarLocalSeguro('cdra_last_sync_at', ahoraSync);
 
       if (!snapPartidos.empty) {
-        const docsPartidos = snapPartidos.docs.map((d) => ({ id: d.id, ...d.data() }));
+        const docsPartidos = snapPartidos.docs.map((d) => {
+          const raw = d.data();
+          return {
+            id: d.id,
+            ...raw,
+            local: decodificarEntidadesHtml(raw?.local || ''),
+            visitante: decodificarEntidadesHtml(raw?.visitante || ''),
+            fecha: decodificarEntidadesHtml(raw?.fecha || ''),
+            pabellon: decodificarEntidadesHtml(raw?.pabellon || ''),
+            resultado: normalizarMarcadorPartido(raw?.resultado || 'VS')
+          };
+        });
         partidosCargados = docsPartidos;
         setPartidos(docsPartidos);
         guardarLocalSeguro('cdra_partidos_local', docsPartidos);
@@ -2307,7 +2364,7 @@ export default function App() {
     }
   };
 
-  const registrarPartidosSinDuplicar = async (candidatos, listaBase = partidos) => {
+  const registrarPartidosSinDuplicar = async (candidatos, listaBase = partidos, categoriaObjetivo = '') => {
     let listaTrabajo = [...listaBase];
     const indicePorClave = new Map();
 
@@ -2318,6 +2375,7 @@ export default function App() {
       }
     });
 
+    const catObjetivoNorm = normalizarCategoria(categoriaObjetivo || '');
     const nuevosParaAlta = [];
     const actualizadosFirestore = [];
     let procesados = 0;
@@ -2325,8 +2383,8 @@ export default function App() {
     for (const cand of candidatos) {
       if (procesados >= MAX_PARTIDOS_POR_IMPORTACION) break;
 
-      const localCrudo = String(cand.local || '').trim();
-      const visitanteCrudo = String(cand.visitante || '').trim();
+      const localCrudo = decodificarEntidadesHtml(cand.local || '').trim();
+      const visitanteCrudo = decodificarEntidadesHtml(cand.visitante || '').trim();
 
       if (/^descansa(-\d+)?$/i.test(localCrudo) || /^descansa(-\d+)?$/i.test(visitanteCrudo)) {
         continue;
@@ -2339,7 +2397,7 @@ export default function App() {
         continue;
       }
 
-      const fechaCandidata = String(cand.fecha || '').trim();
+      const fechaCandidata = decodificarEntidadesHtml(cand.fecha || '').trim();
       const fechaDetectada =
         (fechaCandidata && !/^(próximamente|proximamente|por confirmar)$/i.test(fechaCandidata)
           ? fechaCandidata
@@ -2348,7 +2406,7 @@ export default function App() {
         fechaCandidata ||
         'Por confirmar';
 
-      let rivalLimpio = 'Rival por confirmar';
+      let rivalLimpio = '';
       if (esLocalAltamira && visitanteCrudo && !esVisitanteAltamira) {
         rivalLimpio = limpiarNombreRival(visitanteCrudo);
       } else if (esVisitanteAltamira && localCrudo && !esLocalAltamira) {
@@ -2373,18 +2431,24 @@ export default function App() {
         ? `Pabellón visitante (${rivalLimpio})`
         : 'Pabellón Municipal Picanya';
 
+      const pabellonDecod = decodificarEntidadesHtml(cand.pabellon || '').trim();
       const pabellonFinal =
-        cand.pabellon &&
-        !esTextoFechaOJornada(cand.pabellon) &&
-        !(juegaFuera && /pabell[oó]n municipal picanya/i.test(cand.pabellon))
-          ? cand.pabellon
+        pabellonDecod &&
+        !esTextoFechaOJornada(pabellonDecod) &&
+        !(juegaFuera && /pabell[oó]n municipal picanya/i.test(pabellonDecod))
+          ? pabellonDecod
           : pabellonCalculado;
 
       const resultadoNormalizado = normalizarMarcadorPartido(cand.resultado || 'VS');
       const categoriaFinal = detectarCategoriaImportada(
         cand.categoriaTexto || `${localFinal} ${visitanteFinal} ${resultadoNormalizado}`,
-        cand.categoria || ''
+        categoriaObjetivo || cand.categoria || ''
       );
+
+      if (!categoriaFinal) continue;
+      if (catObjetivoNorm && normalizarCategoria(categoriaFinal) !== catObjetivoNorm) {
+        continue;
+      }
 
       const itemLimpio = {
         categoria: categoriaFinal,
@@ -2408,7 +2472,7 @@ export default function App() {
         const resultadoFinal =
           resultadoNormalizado !== 'VS' ? resultadoNormalizado : resultadoAnterior;
 
-        const fechaAnterior = String(actual?.fecha || '').trim();
+        const fechaAnterior = decodificarEntidadesHtml(actual?.fecha || '').trim();
         const fechaFinal =
           fechaDetectada &&
           !/^(próximamente|proximamente|por confirmar)$/i.test(fechaDetectada) &&
@@ -2420,7 +2484,9 @@ export default function App() {
         const cambioDetectado =
           resultadoFinal !== resultadoAnterior ||
           fechaFinal !== fechaAnterior ||
-          (pabellonFinal && pabellonFinal !== actual?.pabellon) ||
+          decodificarEntidadesHtml(actual?.local || '') !== localFinal ||
+          decodificarEntidadesHtml(actual?.visitante || '') !== visitanteFinal ||
+          (pabellonFinal && pabellonFinal !== decodificarEntidadesHtml(actual?.pabellon || '')) ||
           (categoriaFinal &&
             normalizarCategoria(categoriaFinal) !== normalizarCategoria(actual?.categoria));
 
@@ -2542,10 +2608,10 @@ export default function App() {
         if (nuevosConId.length >= MAX_EQUIPOS_CLASIFICACION) break;
         const cand = candidatos[i];
         const nombreEq = sanearNombreEquipoTabla([String(cand.equipo || '').trim()]);
-        const catEq = cand.categoria || categoriaPorDefecto || CATEGORIAS_VISIBLES_CLUB[0];
+        const catEq = categoriaPorDefecto || cand.categoria || CATEGORIAS_VISIBLES_CLUB[0];
         const itemClave = { categoria: catEq, equipo: nombreEq };
         const claveEq = normalizarClaveClasificacion(itemClave);
-        if (!nombreEq || !claveEq) continue;
+        if (!nombreEq || !claveEq || esFraseOResiduoNoEquipo(nombreEq)) continue;
         if (mapaExistentes.has(claveEq)) continue;
 
         const gf = Number(cand.gf || 0);
@@ -2628,87 +2694,7 @@ export default function App() {
       return nuevosConId.length;
     }
 
-    const mapaExistentes = new Map();
-    listaTrabajo.forEach((item, idx) => {
-      const k = normalizarClaveClasificacion(item);
-      if (k && !mapaExistentes.has(k)) {
-        mapaExistentes.set(k, idx);
-      }
-    });
-
-    const nuevosConId = [];
-    const actualizadosFirestore = [];
-
-    for (let i = 0; i < candidatos.length; i++) {
-      if (nuevosConId.length >= MAX_EQUIPOS_CLASIFICACION) break;
-      const cand = candidatos[i];
-      const nombreEq = sanearNombreEquipoTabla([String(cand.equipo || '').trim()]);
-      const catEq = cand.categoria || categoriaPorDefecto || CATEGORIAS_VISIBLES_CLUB[0];
-      const itemClave = { categoria: catEq, equipo: nombreEq };
-      const claveEq = normalizarClaveClasificacion(itemClave);
-      if (!nombreEq || !claveEq) continue;
-
-      const gf = Number(cand.gf || 0);
-      const gc = Number(cand.gc || 0);
-      const posCalculada = Number(cand.pos || i + 1);
-      const filaNormalizada = {
-        categoria: catEq,
-        pos: posCalculada,
-        equipo: nombreEq,
-        pts: Number(cand.pts ?? 0),
-        pj: Number(cand.pj ?? 0),
-        pg: Number(cand.pg ?? 0),
-        pe: Number(cand.pe ?? 0),
-        pp: Number(cand.pp ?? 0),
-        gf,
-        gc,
-        dif: calcularDifClasificacion(gf, gc, cand.dif),
-        escudo: cand.escudo || ''
-      };
-
-      if (mapaExistentes.has(claveEq)) {
-        const idxExist = mapaExistentes.get(claveEq);
-        const actual = listaTrabajo[idxExist];
-        const filaAct = {
-          ...actual,
-          ...filaNormalizada,
-          escudo: filaNormalizada.escudo || actual.escudo || ''
-        };
-        listaTrabajo[idxExist] = filaAct;
-        actualizadosFirestore.push(filaAct);
-        continue;
-      }
-
-      const nuevoDoc = {
-        id: `eq_sync_${Date.now()}_${nuevosConId.length}`,
-        ...filaNormalizada
-      };
-      nuevosConId.push(nuevoDoc);
-      listaTrabajo.push(nuevoDoc);
-      mapaExistentes.set(claveEq, listaTrabajo.length - 1);
-    }
-
-    if (nuevosConId.length === 0 && actualizadosFirestore.length === 0) return 0;
-
-    let ordenada = [...listaTrabajo].sort((a, b) => {
-      const posA = Number(a.pos || 0);
-      const posB = Number(b.pos || 0);
-      if (posA > 0 && posB > 0 && posA !== posB) {
-        return posA - posB;
-      }
-      if (Number(b.pts || 0) !== Number(a.pts || 0)) {
-        return Number(b.pts || 0) - Number(a.pts || 0);
-      }
-      const difA = calcularDifClasificacion(a.gf, a.gc, a.dif);
-      const difB = calcularDifClasificacion(b.gf, b.gc, b.dif);
-      if (difB !== difA) return difB - difA;
-      return Number(b.gf || 0) - Number(a.gf || 0);
-    });
-
-    guardarClasificacionLocal(ordenada);
-    guardarLocalSeguro('cdra_last_sync_at', String(Date.now()));
-
-    return nuevosConId.length + actualizadosFirestore.length;
+    return 0;
   };
 
   const handleGuardarClasificacionPegada = async (e) => {
@@ -2756,14 +2742,22 @@ export default function App() {
     const descartadosPorFechaORival = [];
 
     for (const p of listaEntrada) {
-      const rival = esEquipoClubAltamira(p.local) && !esEquipoClubAltamira(p.visitante)
-        ? p.visitante
-        : esEquipoClubAltamira(p.visitante) && !esEquipoClubAltamira(p.local)
-        ? p.local
-        : p.visitante;
+      const localDec = decodificarEntidadesHtml(p.local || '');
+      const visitanteDec = decodificarEntidadesHtml(p.visitante || '');
+      const rival = esEquipoClubAltamira(localDec) && !esEquipoClubAltamira(visitanteDec)
+        ? visitanteDec
+        : esEquipoClubAltamira(visitanteDec) && !esEquipoClubAltamira(localDec)
+        ? localDec
+        : visitanteDec;
 
       if (esRivalValido(rival)) {
-        partidosSinFechasComoRival.push(p);
+        partidosSinFechasComoRival.push({
+          ...p,
+          local: localDec,
+          visitante: visitanteDec,
+          fecha: decodificarEntidadesHtml(p.fecha || ''),
+          pabellon: decodificarEntidadesHtml(p.pabellon || '')
+        });
       } else {
         descartadosPorFechaORival.push(p);
       }
@@ -2832,16 +2826,26 @@ export default function App() {
             if (data && data.ok) {
               huboRespuestaEndpoint = true;
               partidosDetectados = Array.isArray(data.partidos)
-                ? data.partidos.map((item) => ({
-                    ...item,
-                    categoria: item?.categoria || catActual
-                  }))
+                ? data.partidos
+                    .filter((item) => {
+                      const catItem = normalizarCategoria(item?.categoria || '');
+                      return !catItem || catItem === normalizarCategoria(catActual);
+                    })
+                    .map((item) => ({
+                      ...item,
+                      categoria: catActual
+                    }))
                 : [];
               clasifDetectada = Array.isArray(data.clasificacion)
-                ? data.clasificacion.map((item) => ({
-                    ...item,
-                    categoria: item?.categoria || catActual
-                  }))
+                ? data.clasificacion
+                    .filter((item) => {
+                      const catItem = normalizarCategoria(item?.categoria || '');
+                      return !catItem || catItem === normalizarCategoria(catActual);
+                    })
+                    .map((item) => ({
+                      ...item,
+                      categoria: catActual
+                    }))
                 : [];
               if (Array.isArray(data.errores) && data.errores.length > 0) {
                 motivosError = data.errores.map((e) => e.motivo).filter(Boolean);
@@ -2857,10 +2861,9 @@ export default function App() {
               const r = await fetch(fuente.url);
               if (!r.ok) continue;
               const cuerpo = await r.text();
-              const catFuente = fuente.categoria || catActual;
               const extraidos = cuerpo.trim().startsWith('<')
-                ? parsearPartidosDesdeHtml(cuerpo, catFuente)
-                : parsearPartidosDesdeTexto(cuerpo, catFuente);
+                ? parsearPartidosDesdeHtml(cuerpo, catActual)
+                : parsearPartidosDesdeTexto(cuerpo, catActual);
               if (extraidos.length > 0) {
                 partidosDetectados = [...partidosDetectados, ...extraidos];
               }
@@ -2869,7 +2872,7 @@ export default function App() {
                   cuerpo.trim().startsWith('<') && typeof DOMParser !== 'undefined'
                     ? new DOMParser().parseFromString(cuerpo, 'text/html').body?.innerText || ''
                     : cuerpo,
-                  catFuente
+                  catActual
                 );
                 if (extraidaClasif.length > 0) {
                   clasifDetectada = [...clasifDetectada, ...extraidaClasif];
@@ -2894,19 +2897,21 @@ export default function App() {
         if (/^senior\b/i.test(catPartido) || !catPartido.trim()) {
           const inferida = detectarCategoriaImportada(
             `${p.local || ''} ${p.visitante || ''} ${p.resultado || ''}`,
-            catActual
+            ''
           );
+          const destino = inferida || CATEGORIAS_VISIBLES_CLUB[0];
           if (firebaseOk && p?.id && !String(p.id).startsWith('demo') && !String(p.id).startsWith('sync_')) {
-            updateDoc(doc(db, 'partidos', p.id), { categoria: inferida }).catch(() => {});
+            updateDoc(doc(db, 'partidos', p.id), { categoria: destino }).catch(() => {});
           }
-          return { ...p, categoria: inferida };
+          return { ...p, categoria: destino };
         }
         return p;
       });
 
       const { añadidos, actualizados, listaResultante } = await registrarPartidosSinDuplicar(
         partidosDetectados,
-        baseCorregida
+        baseCorregida,
+        catActual
       );
 
       const { eliminadosFechas, eliminadosDuplicados } = await sanearPartidosInterno(listaResultante);
@@ -2974,10 +2979,15 @@ export default function App() {
             debugInfo = Array.isArray(data?.diagnostico) ? data.diagnostico[0] : null;
             errorInfo = Array.isArray(data?.errores) && data.errores.length > 0 ? data.errores[0] : null;
             if (data && data.ok && Array.isArray(data.clasificacion)) {
-              clasifDetectada = data.clasificacion.map((item) => ({
-                ...item,
-                categoria: item?.categoria || catDestino
-              }));
+              clasifDetectada = data.clasificacion
+                .filter((item) => {
+                  const catItem = normalizarCategoria(item?.categoria || '');
+                  return !catItem || catItem === normalizarCategoria(catDestino);
+                })
+                .map((item) => ({
+                  ...item,
+                  categoria: catDestino
+                }));
             }
           }
         } catch {
@@ -3167,11 +3177,21 @@ export default function App() {
     const catNorm = normalizarCategoria(categoriaActiva || CATEGORIAS_VISIBLES_CLUB[0]);
     const fuentePartidos = partidos.length > 0 ? partidos : DEMO_PARTIDOS;
     return fuentePartidos.filter((p) => {
+      const localDec = decodificarEntidadesHtml(p.local || '');
+      const visitanteDec = decodificarEntidadesHtml(p.visitante || '');
+      const rival = esEquipoClubAltamira(localDec) && !esEquipoClubAltamira(visitanteDec)
+        ? visitanteDec
+        : esEquipoClubAltamira(visitanteDec) && !esEquipoClubAltamira(localDec)
+        ? localDec
+        : visitanteDec;
+
+      if (!esRivalValido(rival)) return false;
+
       const catPartido = normalizarCategoria(p.categoria);
       if (catPartido === catNorm) return true;
       if (!catPartido || catPartido.startsWith('senior')) {
         const inferida = normalizarCategoria(
-          detectarCategoriaImportada(`${p.local || ''} ${p.visitante || ''} ${p.resultado || ''}`, '')
+          detectarCategoriaImportada(`${localDec} ${visitanteDec} ${p.resultado || ''}`, '')
         );
         return inferida === catNorm;
       }
@@ -3185,7 +3205,18 @@ export default function App() {
       (c) => normalizarCategoria(c.categoria) === catNorm
     );
 
-    return [...filtradas].sort((a, b) => {
+    const vistas = new Set();
+    const unicas = [];
+    for (const fila of filtradas) {
+      const nombreLimpio = sanearNombreEquipoTabla([fila.equipo]);
+      if (!nombreLimpio || esFraseOResiduoNoEquipo(nombreLimpio)) continue;
+      const clave = normalizarNombreEquipoClasificacion(nombreLimpio);
+      if (!clave || vistas.has(clave)) continue;
+      vistas.add(clave);
+      unicas.push({ ...fila, equipo: nombreLimpio });
+    }
+
+    return unicas.sort((a, b) => {
       const posA = Number(a.pos || 0);
       const posB = Number(b.pos || 0);
       if (posA > 0 && posB > 0 && posA !== posB) {
@@ -3295,23 +3326,28 @@ export default function App() {
     const marcadorVisible = normalizarMarcadorPartido(p.resultado || 'VS');
     const esMarcadorJugado = marcadorVisible !== 'VS' || yaJugado;
 
+    const localDec = decodificarEntidadesHtml(p.local || '');
+    const visitanteDec = decodificarEntidadesHtml(p.visitante || '');
+    const fechaDec = decodificarEntidadesHtml(p.fecha || '');
+    const pabellonDec = decodificarEntidadesHtml(p.pabellon || '');
+
     const fechaRescatada =
-      (p.fecha && !/^(próximamente|proximamente|por confirmar)$/i.test(String(p.fecha).trim())
-        ? String(p.fecha).trim()
+      (fechaDec && !/^(próximamente|proximamente|por confirmar)$/i.test(fechaDec.trim())
+        ? fechaDec.trim()
         : '') ||
-      extraerFechaDeTexto(`${p.fecha || ''} ${p.local || ''} ${p.visitante || ''}`) ||
+      extraerFechaDeTexto(`${fechaDec} ${localDec} ${visitanteDec}`) ||
       'Por confirmar';
 
-    const localTexto = esTextoFechaOJornada(p.local) ? 'Rival por confirmar' : p.local;
-    const visitanteTexto = esTextoFechaOJornada(p.visitante) ? 'Rival por confirmar' : p.visitante;
+    const localTexto = esTextoFechaOJornada(localDec) ? 'Rival por confirmar' : localDec;
+    const visitanteTexto = esTextoFechaOJornada(visitanteDec) ? 'Rival por confirmar' : visitanteDec;
     const juegaFueraTarjeta =
       esEquipoClubAltamira(visitanteTexto) && !esEquipoClubAltamira(localTexto);
     const rivalTarjeta = juegaFueraTarjeta ? localTexto : visitanteTexto;
     const pabellonBase =
-      p.pabellon &&
-      !esTextoFechaOJornada(p.pabellon) &&
-      !(juegaFueraTarjeta && /pabell[oó]n municipal picanya/i.test(p.pabellon))
-        ? String(p.pabellon)
+      pabellonDec &&
+      !esTextoFechaOJornada(pabellonDec) &&
+      !(juegaFueraTarjeta && /pabell[oó]n municipal picanya/i.test(pabellonDec))
+        ? pabellonDec
         : juegaFueraTarjeta
         ? `Pabellón visitante (${rivalTarjeta})`
         : 'Pabellón Municipal Picanya';
