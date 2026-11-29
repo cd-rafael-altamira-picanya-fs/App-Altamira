@@ -2513,7 +2513,7 @@ export default function App() {
         const fechaAnterior = decodificarEntidadesHtml(actual?.fecha || '').trim();
         const fechaFinal =
           fechaDetectada &&
-          !/^(próximamente|proximamente|por confirmar)$/i.test(fechaDetectada) &&
+          !/^(próximamente|proximamente|por confirmar)$/i.test(fechaCandidata) &&
           (fechaDetectada.length >= fechaAnterior.length ||
             /^(próximamente|proximamente|por confirmar)$/i.test(fechaAnterior))
             ? fechaDetectada
@@ -2793,15 +2793,6 @@ export default function App() {
         continue;
       }
 
-      const clavesClasif = obtenerClavesEquiposCategoria(p.categoria);
-      if (clavesClasif.size > 0) {
-        const claveRival = normalizarNombreEquipoClasificacion(rival);
-        if (!claveRival || !clavesClasif.has(claveRival)) {
-          descartadosPorFechaORival.push(p);
-          continue;
-        }
-      }
-
       partidosSinFechasComoRival.push({
         ...p,
         local: localDec,
@@ -2825,17 +2816,8 @@ export default function App() {
       }
     }
 
-    const listaFinal = partidosLimpios.length > 0 ? partidosLimpios : DEMO_PARTIDOS;
+    const listaFinal = partidosLimpios.length > 0 ? partidosLimpios : listaEntrada;
     guardarPartidosLocal(listaFinal);
-
-    const aBorrar = [...descartadosPorFechaORival, ...duplicadosEliminados];
-    if (firebaseOk && aBorrar.length > 0) {
-      await Promise.allSettled(
-        aBorrar
-          .filter((item) => !/^(demo|c|p|a|m)\d+$/.test(item.id) && !String(item.id).startsWith('demo_'))
-          .map((item) => deleteDoc(doc(db, 'partidos', item.id)))
-      );
-    }
 
     return {
       partidosLimpios: listaFinal,
@@ -3290,7 +3272,7 @@ export default function App() {
     const fuentePartidos = partidos.length > 0 ? partidos : DEMO_PARTIDOS;
     const clavesClasifCategoria = obtenerClavesEquiposCategoria(catActual);
 
-    return fuentePartidos.filter((p) => {
+    const partidosDeCategoria = fuentePartidos.filter((p) => {
       const localDec = decodificarEntidadesHtml(p.local || '');
       const visitanteDec = decodificarEntidadesHtml(p.visitante || '');
       const rival = esEquipoClubAltamira(localDec) && !esEquipoClubAltamira(visitanteDec)
@@ -3302,24 +3284,32 @@ export default function App() {
       if (!esRivalValido(rival)) return false;
 
       const catPartido = normalizarCategoria(p.categoria);
-      const coincideCategoria =
+      return (
         catPartido === catNorm ||
         ((!catPartido || catPartido.startsWith('senior')) &&
           normalizarCategoria(
             detectarCategoriaImportada(`${localDec} ${visitanteDec} ${p.resultado || ''}`, '')
-          ) === catNorm);
-
-      if (!coincideCategoria) return false;
-
-      if (clavesClasifCategoria.size > 0) {
-        const claveRival = normalizarNombreEquipoClasificacion(rival);
-        if (!claveRival || !clavesClasifCategoria.has(claveRival)) {
-          return false;
-        }
-      }
-
-      return true;
+          ) === catNorm)
+      );
     });
+
+    if (clavesClasifCategoria.size === 0) {
+      return partidosDeCategoria;
+    }
+
+    const coincidentesClasif = partidosDeCategoria.filter((p) => {
+      const localDec = decodificarEntidadesHtml(p.local || '');
+      const visitanteDec = decodificarEntidadesHtml(p.visitante || '');
+      const rival = esEquipoClubAltamira(localDec) && !esEquipoClubAltamira(visitanteDec)
+        ? visitanteDec
+        : esEquipoClubAltamira(visitanteDec) && !esEquipoClubAltamira(localDec)
+        ? localDec
+        : visitanteDec;
+      const claveRival = normalizarNombreEquipoClasificacion(rival);
+      return Boolean(claveRival && clavesClasifCategoria.has(claveRival));
+    });
+
+    return coincidentesClasif.length > 0 ? coincidentesClasif : partidosDeCategoria;
   }, [partidos, categoriaActiva, obtenerClavesEquiposCategoria]);
 
   const { proximos: partidosProximos, jugados: partidosJugados } = useMemo(
