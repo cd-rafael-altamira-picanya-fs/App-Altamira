@@ -42,7 +42,7 @@ const NOMBRE_CREADOR_APP = '@dagakol';
 const PIN_INICIAL_OBLIGATORIO = '1234';
 const PIN_DIRECTIVA_INICIAL = '1980';
 const MAX_PERFILES_ESPECIALES_DIRECTIVA = 4;
-const MAX_PARTIDOS_POR_IMPORTACION = 80;
+const MAX_PARTIDOS_POR_IMPORTACION = 120;
 const MAX_EQUIPOS_CLASIFICACION = 30;
 const TTL_SINCRONIZACION_MS = 6 * 60 * 60 * 1000;
 
@@ -123,9 +123,63 @@ const CATEGORIAS_FUENTES_FIJAS = new Set([
   'benjamin'
 ]);
 
+const MESES_NUM_A_NOMBRE = {
+  '01': 'ene',
+  '02': 'feb',
+  '03': 'mar',
+  '04': 'abr',
+  '05': 'may',
+  '06': 'jun',
+  '07': 'jul',
+  '08': 'ago',
+  '09': 'sep',
+  '10': 'oct',
+  '11': 'nov',
+  '12': 'dic'
+};
+
+const MESES_NOMBRE_A_IDX = {
+  ene: 0,
+  enero: 0,
+  feb: 1,
+  febrero: 1,
+  mar: 2,
+  marzo: 2,
+  abr: 3,
+  abril: 3,
+  may: 4,
+  mayo: 4,
+  jun: 5,
+  junio: 5,
+  jul: 6,
+  julio: 6,
+  ago: 7,
+  agosto: 7,
+  sep: 8,
+  sept: 8,
+  septiembre: 8,
+  setiembre: 8,
+  oct: 9,
+  octubre: 9,
+  nov: 10,
+  noviembre: 10,
+  dic: 11,
+  diciembre: 11
+};
+
 const REGEX_FECHA_TEXTO = /\b(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})\b/;
-const REGEX_DIA_FECHA_LARGA = /^(lunes|martes|miercoles|miércoles|jueves|viernes|sabado|sábado|domingo)\s*,?\s*\d{1,2}\s+(de\s+)?[a-záéíóú]{3,}(\s+de\s+\d{4})?$/i;
+const REGEX_DIA_FECHA_LARGA =
+  /^(lunes|martes|miercoles|miércoles|jueves|viernes|sabado|sábado|domingo|lun|mar|mié|mie|jue|vie|sáb|sab|dom)\s*,?\s*\d{1,2}\s+(de\s+)?[a-záéíóú]{3,}(\s+de\s+\d{4})?$/i;
 const REGEX_SOLO_JORNADA = /^jornada\s*\d+(\s*\([^)]*\))?$/i;
+
+function inferirAnioTemporadaPorMes(mesIdx, anioExplicito = null) {
+  if (anioExplicito && !Number.isNaN(Number(anioExplicito))) {
+    const a = Number(anioExplicito);
+    return a < 100 ? 2000 + a : a;
+  }
+  // Temporada 2026-2027: oct-dic -> 2026; ene-ago -> 2027
+  return mesIdx >= 9 ? 2026 : 2027;
+}
 
 function decodificarEntidadesHtml(texto) {
   let str = String(texto || '');
@@ -239,11 +293,13 @@ function esFraseOResiduoNoEquipo(texto) {
     .toLowerCase();
 
   if (!limpio || limpio.length < 2) return true;
-  if (/^[ab]$/.test(limpio)) return true;
+  if (/^[a-z]{1,2}$/.test(limpio)) return true;
 
   const frasesInvalidas = new Set([
     'contra',
     'vs',
+    'casa',
+    'fuera',
     'en el campo de',
     'en campo de',
     'visita a',
@@ -256,7 +312,11 @@ function esFraseOResiduoNoEquipo(texto) {
     'proximamente',
     'por confirmar',
     'rival por confirmar',
-    'descansa'
+    'descansa',
+    'próximos partidos',
+    'proximos partidos',
+    'últimos resultados',
+    'ultimos resultados'
   ]);
 
   if (frasesInvalidas.has(limpio)) return true;
@@ -272,13 +332,23 @@ function esTextoFechaOJornada(texto) {
   if (!t) return true;
   if (REGEX_DIA_FECHA_LARGA.test(t)) return true;
   if (REGEX_SOLO_JORNADA.test(t)) return true;
-  if (/^\d{1,2}[/-]\d{1,2}([/-]\d{2,4})?(\s+([01]?\d|2[0-3]):[0-5]\d)?$/.test(t)) return true;
+  if (/^\d{1,2}[/-]\d{1,2}([/-]\d{2,4})?(\s*[·|-]?\s*([01]?\d|2[0-3]):[0-5]\d)?$/.test(t)) {
+    return true;
+  }
   const low = t.toLowerCase();
-  const tieneMes = /\b(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|ene|feb|mar|abr|may|jun|jul|ago|sep|sept|oct|nov|dic)\b/.test(low);
-  const tieneDiaSemana = /\b(lunes|martes|miercoles|miércoles|jueves|viernes|sabado|sábado|domingo)\b/.test(low);
+  const tieneMes =
+    /\b(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|ene|feb|mar|abr|may|jun|jul|ago|sep|sept|oct|nov|dic)\b/.test(
+      low
+    );
+  const tieneDiaSemana =
+    /\b(lunes|martes|miercoles|miércoles|jueves|viernes|sabado|sábado|domingo|lun|mar|mié|mie|jue|vie|sáb|sab|dom)\b/.test(
+      low
+    );
   if (
     (tieneMes || tieneDiaSemana) &&
-    !/\b(c\.?d\.?|c\.?f\.?s?\.?|f\.?s\.?|futsal|club|sport|atletico|atlético|union|unión|valencia|picanya|torrent|maristas|salesianos)\b/i.test(low)
+    !/\b(c\.?d\.?|c\.?f\.?s?\.?|f\.?s\.?|futsal|club|sport|atletico|atlético|union|unión|valencia|picanya|torrent|maristas|salesianos)\b/i.test(
+      low
+    )
   ) {
     return true;
   }
@@ -288,6 +358,26 @@ function esTextoFechaOJornada(texto) {
 function esRivalValido(rival) {
   const lim = decodificarEntidadesHtml(rival).trim();
   return !esFraseOResiduoNoEquipo(lim) && !esTextoFechaOJornada(lim);
+}
+
+function esLineaCompeticion(linea) {
+  const norm = decodificarEntidadesHtml(linea)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+
+  if (!norm) return false;
+  return (
+    norm.includes('futbol sala') ||
+    norm.includes('liga provincial') ||
+    norm.includes('regional') ||
+    norm.includes('nostra copa') ||
+    norm.includes('promocion') ||
+    norm.includes('valenta') ||
+    /\bgrup\s*\d+\b/.test(norm) ||
+    /\bgrupo\s*\d+\b/.test(norm)
+  );
 }
 
 function detectarCategoriaImportada(texto, categoriaForzada = '') {
@@ -339,6 +429,7 @@ function detectarCategoriaImportada(texto, categoriaForzada = '') {
 function extraerFechaDeTexto(texto) {
   const str = decodificarEntidadesHtml(texto);
   const horaMatch = str.match(/\b([01]?\d|2[0-3]):[0-5]\d\b/);
+  const hora = horaMatch ? horaMatch[0] : '';
 
   const matchFecha = str.match(REGEX_FECHA_TEXTO);
   if (matchFecha) {
@@ -346,17 +437,27 @@ function extraerFechaDeTexto(texto) {
     const mes = matchFecha[2].padStart(2, '0');
     let anio = matchFecha[3];
     if (anio.length === 2) anio = `20${anio}`;
-    return horaMatch ? `${dia}-${mes}-${anio} · ${horaMatch[0]}` : `${dia}-${mes}-${anio}`;
+    return hora ? `${dia}-${mes}-${anio} · ${hora}` : `${dia}-${mes}-${anio}`;
   }
 
-  const matchDiaMes = str.match(/\b(\d{1,2})\s+de\s+([a-záéíóú]+)(?:\s+de\s+(\d{4}))?\b/i);
-  if (matchDiaMes) {
-    const base = `${matchDiaMes[1]} de ${matchDiaMes[2].toLowerCase()}${matchDiaMes[3] ? ` de ${matchDiaMes[3]}` : ''}`;
-    return horaMatch ? `${base} · ${horaMatch[0]}` : base;
+  const matchDiaMesTexto = str.match(
+    /\b(\d{1,2})\s+(?:de\s+)?(ene|enero|feb|febrero|mar|marzo|abr|abril|may|mayo|jun|junio|jul|julio|ago|agosto|sep|sept|septiembre|setiembre|oct|octubre|nov|noviembre|dic|diciembre)(?:\s+(?:de\s+)?(\d{2,4}))?\b/i
+  );
+  if (matchDiaMesTexto) {
+    const dia = matchDiaMesTexto[1].padStart(2, '0');
+    const mesClave = matchDiaMesTexto[2]
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    const mesIdx = MESES_NOMBRE_A_IDX[mesClave];
+    const mesNum = mesIdx !== undefined ? String(mesIdx + 1).padStart(2, '0') : '01';
+    const anio = inferirAnioTemporadaPorMes(mesIdx ?? 0, matchDiaMesTexto[3] || null);
+    const base = `${dia}-${mesNum}-${anio}`;
+    return hora ? `${base} · ${hora}` : base;
   }
 
   if (esTextoFechaOJornada(str)) {
-    return horaMatch ? `${str.trim()} · ${horaMatch[0]}` : str.trim();
+    return hora && !str.includes(hora) ? `${str.trim()} · ${hora}` : str.trim();
   }
 
   return '';
@@ -372,19 +473,12 @@ function limpiarNombreRival(texto) {
     .replace(/\s{2,}/g, ' ')
     .trim();
 
-  if (esFraseOResiduoNoEquipo(limpio) || esTextoFechaOJornada(limpio)) {
+  if (esFraseOResiduoNoEquipo(limpio) || esTextoFechaOJornada(limpio) || esLineaCompeticion(limpio)) {
     return '';
   }
 
   const low = limpio.toLowerCase();
-  if (
-    !limpio ||
-    low.includes('futsal') ||
-    low.includes('fútbol sala') ||
-    low.includes('futbol sala') ||
-    low.includes('grup ') ||
-    low.includes('grupo ')
-  ) {
+  if (!limpio || low.includes('grup ') || low.includes('grupo ')) {
     return '';
   }
   return limpio;
@@ -410,176 +504,221 @@ function parsearPartidosDesdeTexto(textoCrudo, categoriaForzada = '') {
     .map((l) => l.trim())
     .filter(Boolean);
 
-  let fechaActual = 'Por confirmar';
-  let jornadaActual = '';
   const resultados = [];
+  let seccionActual = 'proximos'; // 'proximos' | 'jugados'
+  let fechaActual = '';
+  let horaActual = '';
+  let competicionActual = '';
+  let localidadActual = '';
+  let equiposEnBloque = [];
+  let golesEnBloque = [];
 
-  const regexDiaEncabezado = /^(LUNES|MARTES|MIERCOLES|MIÉRCOLES|JUEVES|VIERNES|SABADO|SÁBADO|DOMINGO)\s*,?\s*\d{1,2}\s+(DE\s+)?[A-ZÁÉÍÓÚ]{3,}/i;
+  const regexDiaEncabezado =
+    /^(LUNES|MARTES|MIERCOLES|MIÉRCOLES|JUEVES|VIERNES|SABADO|SÁBADO|DOMINGO|LUN|MAR|MIÉ|MIE|JUE|VIE|SÁB|SAB|DOM)\s*,?\s*\d{1,2}\s+(DE\s+)?[A-ZÁÉÍÓÚ]{3,}/i;
   const regexJornadaEncabezado = /^Jornada\s*\d+/i;
 
-  for (const linea of lineas) {
+  const cerrarBloqueSiHayPartido = () => {
+    if (equiposEnBloque.length < 2) {
+      equiposEnBloque = [];
+      golesEnBloque = [];
+      return;
+    }
+
+    const eq1 = equiposEnBloque[0];
+    const eq2 = equiposEnBloque[1];
+    const eq1EsAltamira = esEquipoClubAltamira(eq1);
+    const eq2EsAltamira = esEquipoClubAltamira(eq2);
+
+    if (!eq1EsAltamira && !eq2EsAltamira) {
+      equiposEnBloque = [];
+      golesEnBloque = [];
+      return;
+    }
+
+    const clubLocal = 'C.D. Rafael Altamira FS';
+    let esFuera = false;
+    let rival = '';
+
+    if (eq1EsAltamira && !eq2EsAltamira) {
+      rival = limpiarNombreRival(eq2);
+      esFuera = localidadActual === 'FUERA' ? true : false;
+    } else if (eq2EsAltamira && !eq1EsAltamira) {
+      rival = limpiarNombreRival(eq1);
+      esFuera = localidadActual === 'CASA' ? false : true;
+    } else {
+      equiposEnBloque = [];
+      golesEnBloque = [];
+      return;
+    }
+
+    if (!esRivalValido(rival)) {
+      equiposEnBloque = [];
+      golesEnBloque = [];
+      return;
+    }
+
+    const fechaBase = fechaActual || 'Por confirmar';
+    const fechaCompleta =
+      horaActual && !fechaBase.includes(horaActual)
+        ? `${fechaBase} · ${horaActual}`
+        : fechaBase;
+
+    let resultadoDetectado = 'VS';
+    if (golesEnBloque.length >= 2) {
+      const g1 = golesEnBloque[0];
+      const g2 = golesEnBloque[1];
+      resultadoDetectado = `${g1} - ${g2}`;
+    } else if (seccionActual === 'jugados') {
+      resultadoDetectado = 'VS';
+    }
+
+    const catDetectada = detectarCategoriaImportada(
+      `${competicionActual} ${eq1} ${eq2}`,
+      categoriaForzada
+    );
+
+    if (catDetectada) {
+      resultados.push({
+        categoria: catDetectada,
+        local: esFuera ? rival : clubLocal,
+        visitante: esFuera ? clubLocal : rival,
+        fecha: fechaCompleta,
+        pabellon: esFuera
+          ? `Pabellón visitante (${rival})`
+          : 'Pabellón Municipal Picanya',
+        resultado: resultadoDetectado
+      });
+    }
+
+    equiposEnBloque = [];
+    golesEnBloque = [];
+    localidadActual = '';
+  };
+
+  for (let i = 0; i < lineas.length; i++) {
+    const linea = lineas[i];
+
+    if (/^pr[oó]ximos partidos$/i.test(linea)) {
+      cerrarBloqueSiHayPartido();
+      seccionActual = 'proximos';
+      continue;
+    }
+
+    if (/^[uú]ltimos resultados$/i.test(linea)) {
+      cerrarBloqueSiHayPartido();
+      seccionActual = 'jugados';
+      continue;
+    }
+
+    if (
+      /^cartel del finde\b/i.test(linea) ||
+      /^solo para el club$/i.test(linea) ||
+      /^\d+\s+equipos?$/i.test(linea) ||
+      linea === '‹' ||
+      linea === '›'
+    ) {
+      continue;
+    }
+
+    if (/^(CASA|FUERA)$/i.test(linea)) {
+      localidadActual = linea.toUpperCase();
+      cerrarBloqueSiHayPartido();
+      continue;
+    }
+
+    if (/^\d{1,2}$/.test(linea)) {
+      if (equiposEnBloque.length >= 2 && golesEnBloque.length < 2) {
+        golesEnBloque.push(Number(linea));
+        if (golesEnBloque.length === 2) {
+          cerrarBloqueSiHayPartido();
+        }
+      }
+      continue;
+    }
+
+    if (/^[A-ZÁÉÍÓÚÑ]{1,2}$/.test(linea)) {
+      continue;
+    }
+
+    if (/^([01]?\d|2[0-3]):[0-5]\d$/.test(linea)) {
+      if (equiposEnBloque.length >= 2) cerrarBloqueSiHayPartido();
+      horaActual = linea;
+      continue;
+    }
+
     if (regexJornadaEncabezado.test(linea)) {
+      if (equiposEnBloque.length >= 2) cerrarBloqueSiHayPartido();
       const numJornada = linea.match(/^Jornada\s*\d+/i)?.[0] || linea;
-      jornadaActual = numJornada;
       const fechaEnJornada = extraerFechaDeTexto(linea);
       fechaActual = fechaEnJornada ? `${fechaEnJornada} (${numJornada})` : numJornada;
       continue;
     }
 
-    if (regexDiaEncabezado.test(linea)) {
-      fechaActual = linea
-        .toLowerCase()
-        .replace(/\b\w/g, (c) => c.toUpperCase());
+    if (regexDiaEncabezado.test(linea) || esTextoFechaOJornada(linea)) {
+      if (equiposEnBloque.length >= 2) cerrarBloqueSiHayPartido();
+      const fExtraida = extraerFechaDeTexto(linea);
+      fechaActual = fExtraida || linea;
+      const horaEnLinea = linea.match(/\b([01]?\d|2[0-3]):[0-5]\d\b/);
+      if (horaEnLinea) horaActual = horaEnLinea[0];
       continue;
     }
 
-    const horaMatch = linea.match(/\b([01]?\d|2[0-3]):[0-5]\d\b/);
-    const hora = horaMatch ? horaMatch[0] : '';
-    const fechaEnLinea = extraerFechaDeTexto(linea);
-    const marcadorEnLineaMatch = linea.match(/(?:^|\s)(\d{1,2})\s*[-–]\s*(\d{1,2})(?:\s|$)/);
-
-    if (
-      !linea.includes('-') &&
-      !linea.includes('–') &&
-      !linea.includes('—') &&
-      !/\bvs\.?\b/i.test(linea) &&
-      (fechaEnLinea || hora) &&
-      !esEquipoClubAltamira(linea)
-    ) {
-      const base = fechaEnLinea || fechaActual;
-      fechaActual = hora && !base.includes(hora) ? `${base} · ${hora}` : base;
+    if (esLineaCompeticion(linea)) {
+      if (equiposEnBloque.length >= 2) cerrarBloqueSiHayPartido();
+      competicionActual = linea;
       continue;
     }
 
     const partesGuion = linea.split(/\s+(?:-|–|—|vs\.?)\s+/i).map((s) => s.trim()).filter(Boolean);
     if (partesGuion.length >= 2) {
+      cerrarBloqueSiHayPartido();
       const eqIzq = partesGuion[0];
       const eqDer = partesGuion[1];
-
-      if (/^descansa(-\d+)?$/i.test(eqIzq) || /^descansa(-\d+)?$/i.test(eqDer)) {
-        continue;
+      if (!/^descansa(-\d+)?$/i.test(eqIzq) && !/^descansa(-\d+)?$/i.test(eqDer)) {
+        const izqAlt = esEquipoClubAltamira(eqIzq);
+        const derAlt = esEquipoClubAltamira(eqDer);
+        if (izqAlt || derAlt) {
+          const clubLocal = 'C.D. Rafael Altamira FS';
+          const esFuera = derAlt && !izqAlt;
+          const rival = limpiarNombreRival(esFuera ? eqIzq : eqDer);
+          const cat = detectarCategoriaImportada(
+            `${competicionActual} ${linea}`,
+            categoriaForzada
+          );
+          if (rival && esRivalValido(rival) && cat) {
+            const marcadorMatch = linea.match(/(?:^|\s)(\d{1,2})\s*[-–:]\s*(\d{1,2})(?:\s|$)/);
+            const fechaBase = fechaActual || 'Por confirmar';
+            const fechaCompleta =
+              horaActual && !fechaBase.includes(horaActual)
+                ? `${fechaBase} · ${horaActual}`
+                : fechaBase;
+            resultados.push({
+              categoria: cat,
+              local: esFuera ? rival : clubLocal,
+              visitante: esFuera ? clubLocal : rival,
+              fecha: fechaCompleta,
+              pabellon: esFuera
+                ? `Pabellón visitante (${rival})`
+                : 'Pabellón Municipal Picanya',
+              resultado: marcadorMatch
+                ? `${marcadorMatch[1]} - ${marcadorMatch[2]}`
+                : 'VS'
+            });
+          }
+        }
       }
-
-      const izqEsAltamira = esEquipoClubAltamira(eqIzq);
-      const derEsAltamira = esEquipoClubAltamira(eqDer);
-
-      if (!izqEsAltamira && !derEsAltamira) {
-        continue;
-      }
-
-      const clubLocal = 'C.D. Rafael Altamira FS';
-      let local = clubLocal;
-      let visitante = '';
-      let esFuera = false;
-
-      if (izqEsAltamira && !derEsAltamira) {
-        local = clubLocal;
-        visitante = limpiarNombreRival(eqDer);
-        esFuera = false;
-      } else if (derEsAltamira && !izqEsAltamira) {
-        local = limpiarNombreRival(eqIzq);
-        visitante = clubLocal;
-        esFuera = true;
-      } else {
-        continue;
-      }
-
-      const rivalCandidato = esFuera ? local : visitante;
-      if (!esRivalValido(rivalCandidato)) {
-        continue;
-      }
-
-      const fechaBase = fechaEnLinea || fechaActual;
-      const fechaCompleta =
-        hora && !fechaBase.includes(hora) ? `${fechaBase} · ${hora}` : fechaBase;
-
-      let resultadoDetectado = 'VS';
-      if (marcadorEnLineaMatch) {
-        const g1 = marcadorEnLineaMatch[1];
-        const g2 = marcadorEnLineaMatch[2];
-        resultadoDetectado = esFuera ? `${g2} - ${g1}` : `${g1} - ${g2}`;
-      } else if (partesGuion[2]) {
-        resultadoDetectado = normalizarMarcadorPartido(partesGuion[2]);
-      }
-
-      const catDetectada = detectarCategoriaImportada(`${linea} ${jornadaActual}`, categoriaForzada);
-      if (!catDetectada) continue;
-
-      resultados.push({
-        categoria: catDetectada,
-        local,
-        visitante,
-        fecha: fechaCompleta,
-        pabellon: esFuera
-          ? `Pabellón visitante (${rivalCandidato})`
-          : 'Pabellón Municipal Picanya',
-        resultado: resultadoDetectado
-      });
       continue;
     }
 
-    const esFuera = /\bFUERA\b/i.test(linea);
-    const segmentos = linea
-      .split(/\s*(?:\||·| en )\s*/i)
-      .map((s) => s.trim())
-      .filter(Boolean);
-
-    const candidatoRival = segmentos.find((seg) => {
-      const sLow = seg.toLowerCase();
-      if (/^([01]?\d|2[0-3]):[0-5]\d$/.test(seg)) return false;
-      if (/^(casa|fuera)$/i.test(seg)) return false;
-      if (/^descansa(-\d+)?$/i.test(seg)) return true;
-      if (regexDiaEncabezado.test(seg) || regexJornadaEncabezado.test(seg) || esTextoFechaOJornada(seg)) return false;
-      if (esEquipoClubAltamira(seg)) return false;
-      if (
-        sLow.includes('fútbol sala') ||
-        sLow.includes('futbol sala') ||
-        sLow.includes('regional') ||
-        sLow.includes('provincial') ||
-        sLow.includes('promoción') ||
-        sLow.includes('promocion') ||
-        sLow.includes('valenta') ||
-        sLow.includes('copa') ||
-        sLow.includes('grup ')
-      ) {
-        return false;
+    if (!esFraseOResiduoNoEquipo(linea)) {
+      if (equiposEnBloque.length >= 2) {
+        cerrarBloqueSiHayPartido();
       }
-      return seg.length >= 2;
-    });
-
-    if (candidatoRival && /^descansa(-\d+)?$/i.test(candidatoRival)) {
-      continue;
+      equiposEnBloque.push(linea);
     }
-
-    const rival = limpiarNombreRival(candidatoRival || '');
-    if (!esRivalValido(rival)) {
-      continue;
-    }
-
-    const categoria = detectarCategoriaImportada(`${linea} ${jornadaActual}`, categoriaForzada);
-    if (!categoria) continue;
-
-    const clubLocal = 'C.D. Rafael Altamira FS';
-    const local = esFuera ? rival : clubLocal;
-    const visitante = esFuera ? clubLocal : rival;
-    const fechaBase = fechaEnLinea || fechaActual;
-    const fechaCompleta =
-      hora && !fechaBase.includes(hora) ? `${fechaBase} · ${hora}` : fechaBase;
-    const pabellon = esFuera
-      ? `Pabellón visitante (${rival})`
-      : 'Pabellón Municipal Picanya';
-
-    resultados.push({
-      categoria,
-      local,
-      visitante,
-      fecha: fechaCompleta,
-      pabellon,
-      resultado: marcadorEnLineaMatch
-        ? `${marcadorEnLineaMatch[1]} - ${marcadorEnLineaMatch[2]}`
-        : 'VS'
-    });
   }
+
+  cerrarBloqueSiHayPartido();
 
   return resultados;
 }
@@ -886,6 +1025,22 @@ function normalizarFechaClave(fechaStr) {
     if (a.length === 2) a = `20${a}`;
     return `${d}-${mes}-${a}`;
   }
+
+  const mMesTexto = raw.match(
+    /\b(\d{1,2})\s+(?:de\s+)?(ene|enero|feb|febrero|mar|marzo|abr|abril|may|mayo|jun|junio|jul|julio|ago|agosto|sep|sept|septiembre|setiembre|oct|octubre|nov|noviembre|dic|diciembre)(?:\s+(?:de\s+)?(\d{2,4}))?\b/i
+  );
+  if (mMesTexto) {
+    const d = mMesTexto[1].padStart(2, '0');
+    const mesClave = mMesTexto[2]
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    const mesIdx = MESES_NOMBRE_A_IDX[mesClave];
+    const mesNum = mesIdx !== undefined ? String(mesIdx + 1).padStart(2, '0') : '01';
+    const anio = inferirAnioTemporadaPorMes(mesIdx ?? 0, mMesTexto[3] || null);
+    return `${d}-${mesNum}-${anio}`;
+  }
+
   return raw
     .toLowerCase()
     .normalize('NFD')
@@ -932,6 +1087,23 @@ function obtenerMarcaTiempoPartido(partido) {
     if (anio < 100) anio += 2000;
     const d = new Date(anio, mes, dia, horas, minutos, 0);
     if (!Number.isNaN(d.getTime())) return d.getTime();
+  }
+
+  const fechaMesTextoMatch = textoCompleto.match(
+    /\b(\d{1,2})\s+(?:de\s+)?(ene|enero|feb|febrero|mar|marzo|abr|abril|may|mayo|jun|junio|jul|julio|ago|agosto|sep|sept|septiembre|setiembre|oct|octubre|nov|noviembre|dic|diciembre)(?:\s+(?:de\s+)?(\d{2,4}))?\b/i
+  );
+  if (fechaMesTextoMatch) {
+    const dia = Number(fechaMesTextoMatch[1]);
+    const mesClave = fechaMesTextoMatch[2]
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    const mesIdx = MESES_NOMBRE_A_IDX[mesClave];
+    if (mesIdx !== undefined) {
+      const anio = inferirAnioTemporadaPorMes(mesIdx, fechaMesTextoMatch[3] || null);
+      const d = new Date(anio, mesIdx, dia, horas, minutos, 0);
+      if (!Number.isNaN(d.getTime())) return d.getTime();
+    }
   }
 
   return Number.MAX_SAFE_INTEGER;
@@ -1729,7 +1901,7 @@ export default function App() {
     let partidosCargados = partidos;
     try {
       const peticiones = [
-        getDocs(query(collection(db, 'partidos'), orderBy('createdAt', 'desc'), limit(80))),
+        getDocs(query(collection(db, 'partidos'), orderBy('createdAt', 'desc'), limit(120))),
         getDocs(query(collection(db, 'clasificacion'), orderBy('pts', 'desc'), limit(MAX_EQUIPOS_CLASIFICACION))),
         getDocs(query(collection(db, 'plantilla'), orderBy('createdAt', 'asc'), limit(25))),
         getDocs(query(collection(db, 'avisos'), orderBy('createdAt', 'desc'), limit(8)))
@@ -2384,27 +2556,29 @@ export default function App() {
 
   const handleGuardarPartidosPegados = async (e) => {
     e.preventDefault();
-    const catDestino = categoriaActiva || CATEGORIAS_VISIBLES_CLUB[0];
-    const detectados = parsearPartidosDesdeTexto(textoPegadoPartidos, catDestino);
+    const catRespaldo = categoriaActiva || CATEGORIAS_VISIBLES_CLUB[0];
+    // No pasamos categoría forzada estricta para que cada bloque vaya a su categoría real
+    const detectados = parsearPartidosDesdeTexto(textoPegadoPartidos, catRespaldo);
 
     if (detectados.length === 0) {
       alert(
-        'No se han detectado partidos válidos en el texto pegado. Incluye el rival y "Rafael Altamira" o "Picanya" (por ejemplo: 06-12-2026 · 18:00 | C.D. Rafael Altamira Picanya - Rival FS).'
+        'No se han detectado partidos válidos en el texto pegado. Incluye el rival y "Rafael Altamira" o "Picanya".'
       );
       return;
     }
 
     setSincronizandoUrls(true);
     try {
-      const { añadidos, actualizados } = await registrarPartidosSinDuplicar(
+      const { añadidos, actualizados, listaResultante } = await registrarPartidosSinDuplicar(
         detectados,
         partidos,
-        catDestino
+        ''
       );
+      await sanearPartidosInterno(listaResultante);
       setTextoPegadoPartidos('');
       setMostrarPegarPartidos(false);
       alert(
-        `${catDestino}: ${añadidos} partido(s) nuevo(s) y ${actualizados} actualizado(s).`
+        `Importación completada: ${añadidos} partido(s) nuevo(s) y ${actualizados} actualizado(s) repartidos por categorías.`
       );
     } finally {
       setSincronizandoUrls(false);
@@ -2488,14 +2662,14 @@ export default function App() {
 
       const resultadoNormalizado = normalizarMarcadorPartido(cand.resultado || 'VS');
       const categoriaExplicita = detectarCategoriaImportada(
-        cand.categoriaTexto || `${localFinal} ${visitanteFinal} ${resultadoNormalizado}`,
+        cand.categoria || cand.categoriaTexto || `${localFinal} ${visitanteFinal} ${resultadoNormalizado}`,
         ''
       );
       const categoriaFinal =
         categoriaExplicita ||
         (categoriaObjetivo && !/^senior\b/i.test(categoriaObjetivo)
           ? categoriaObjetivo
-          : detectarCategoriaImportada(cand.categoria || '', ''));
+          : CATEGORIAS_VISIBLES_CLUB[0]);
 
       if (!categoriaFinal) continue;
       if (catObjetivoNorm && normalizarCategoria(categoriaFinal) !== catObjetivoNorm) {
@@ -2865,25 +3039,14 @@ export default function App() {
           if (data && data.ok) {
             huboRespuestaEndpoint = true;
             partidosDetectados = Array.isArray(data.partidos)
-              ? data.partidos
-                  .filter((item) => {
-                    const detectadaItem = detectarCategoriaImportada(
+              ? data.partidos.map((item) => ({
+                  ...item,
+                  categoria:
+                    detectarCategoriaImportada(
                       `${item?.categoria || ''} ${item?.local || ''} ${item?.visitante || ''}`,
                       ''
-                    );
-                    return (
-                      !detectadaItem ||
-                      normalizarCategoria(detectadaItem) === normalizarCategoria(catActual)
-                    );
-                  })
-                  .map((item) => ({
-                    ...item,
-                    categoria:
-                      detectarCategoriaImportada(
-                        `${item?.categoria || ''} ${item?.local || ''} ${item?.visitante || ''}`,
-                        ''
-                      ) || catActual
-                  }))
+                    ) || catActual
+                }))
               : [];
             if (Array.isArray(data.errores) && data.errores.length > 0) {
               motivosError = data.errores.map((e) => e.motivo).filter(Boolean);
@@ -2933,7 +3096,7 @@ export default function App() {
       const { añadidos, actualizados, listaResultante } = await registrarPartidosSinDuplicar(
         partidosDetectados,
         baseCorregida,
-        catActual
+        ''
       );
 
       const { eliminadosFechas, eliminadosDuplicados } = await sanearPartidosInterno(listaResultante);
@@ -2951,9 +3114,9 @@ export default function App() {
             : '';
 
         if (partesResumen.length > 0) {
-          alert(`${catActual}: ${partesResumen.join(' · ')}.${avisoBloqueos}`);
+          alert(`Partidos repartidos por categorías: ${partesResumen.join(' · ')}.${avisoBloqueos}`);
         } else {
-          alert(`${catActual} al día desde Futbuteo: sin duplicados ni novedades.${avisoBloqueos}`);
+          alert(`Partidos al día por categorías: sin duplicados ni novedades.${avisoBloqueos}`);
         }
       }
     } catch {
@@ -4081,7 +4244,7 @@ export default function App() {
                   type="button"
                   className="btn-rsvp"
                   onClick={() => setMostrarPegarPartidos((prev) => !prev)}
-                  title="Pegar partidos a mano para la categoría activa"
+                  title="Pegar partidos y repartir por categorías"
                 >
                   <ClipboardPaste size={14} />
                   + Pegar partidos
@@ -4091,7 +4254,7 @@ export default function App() {
                   className="btn-rsvp"
                   disabled={sincronizandoUrls || refrescandoDatos}
                   onClick={() => sincronizarPartidosDesdeWebs(true)}
-                  title="Actualizar partidos desde Futbuteo para la categoría activa"
+                  title="Actualizar partidos desde Futbuteo para todas las categorías"
                 >
                   <RefreshCw size={14} />
                   {sincronizandoUrls || refrescandoDatos ? 'Actualizando...' : 'Actualizar'}
@@ -4104,10 +4267,10 @@ export default function App() {
             {mostrarPegarPartidos && (
               <form className="card form-box" onSubmit={handleGuardarPartidosPegados}>
                 <div className="info-card-title">
-                  Pegar partidos · <TextoConSignoGenero texto={categoriaActiva} />
+                  Pegar partidos · Reparto automático por categoría
                 </div>
                 <div className="info-card-sub">
-                  Pega un partido por línea (se actualizarán automáticamente si ya existen y llega marcador o fecha):
+                  Pega próximos partidos y últimos resultados: cada partido se enviará a su pestaña de categoría (si no indica categoría, irá a <TextoConSignoGenero texto={categoriaActiva} />):
                 </div>
                 <textarea
                   rows="6"
