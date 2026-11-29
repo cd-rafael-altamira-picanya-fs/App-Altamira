@@ -31,6 +31,10 @@ function limpiarEtiquetasHtml(html) {
     .trim();
 }
 
+function esEquipoClub(nombre) {
+  return /rafael altamira|picanya/i.test(decodificarEntidades(nombre));
+}
+
 function extraerClasificacionDesdeHtml(html, categoriaActiva) {
   const filas = [];
   const vistas = new Set();
@@ -123,6 +127,112 @@ function extraerClasificacionDesdeHtml(html, categoriaActiva) {
   return filas;
 }
 
+function extraerPartidosDesdeHtml(html, categoriaActiva) {
+  const partidos = [];
+  const vistas = new Set();
+  const catFinal = categoriaActiva || 'Benjamín ♂';
+  const clubNombre = 'C.D. Rafael Altamira FS';
+
+  const textoConSaltos = decodificarEntidades(
+    String(html || '')
+      .replace(/<script[\s\S]*?<\/script>/gi, '\n')
+      .replace(/<style[\s\S]*?<\/style>/gi, '\n')
+      .replace(/<\/(tr|li|div|p|h1|h2|h3|h4|td|th|section|article)>/gi, '\n')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<[^>]+>/g, ' ')
+  );
+
+  const lineas = textoConSaltos
+    .split(/\r?\n/)
+    .map((l) => l.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+
+  let fechaActual = 'Por confirmar';
+
+  for (let i = 0; i < lineas.length; i++) {
+    const linea = lineas[i];
+    const fechaMatch = linea.match(/\b(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})\b/);
+    const horaMatch = linea.match(/\b([01]?\d|2[0-3]):[0-5]\d\b/);
+    if (fechaMatch || /^jornada\s*\d+/i.test(linea)) {
+      const f = fechaMatch ? fechaMatch[1] : linea;
+      fechaActual = horaMatch ? `${f} · ${horaMatch[0]}` : f;
+    }
+
+    if (!esEquipoClub(linea)) continue;
+
+    const ventana = [lineas[i - 1] || '', linea, lineas[i + 1] || ''].join(' | ');
+    const partes = linea.split(/\s+(?:-|–|—|vs\.?)\s+/i).map((s) => s.trim()).filter(Boolean);
+
+    let rival = '';
+    let juegaFuera = false;
+
+    if (partes.length >= 2) {
+      const izq = partes[0];
+      const der = partes[1];
+      if (/descansa/i.test(izq) || /descansa/i.test(der)) continue;
+
+      if (esEquipoClub(izq) && !esEquipoClub(der)) {
+        rival = der;
+        juegaFuera = false;
+      } else if (esEquipoClub(der) && !esEquipoClub(izq)) {
+        rival = izq;
+        juegaFuera = true;
+      }
+    }
+
+    if (!rival) {
+      const candidatoVecino = [lineas[i - 1], lineas[i + 1]].find(
+        (c) =>
+          c &&
+          c.length >= 3 &&
+          c.length <= 70 &&
+          !esEquipoClub(c) &&
+          !/descansa/i.test(c) &&
+          !/^\d{1,2}[/-]\d{1,2}([/-]\d{2,4})?$/.test(c) &&
+          !/^([01]?\d|2[0-3]):[0-5]\d$/.test(c) &&
+          !/^jornada\s*\d+/i.test(c)
+      );
+      if (candidatoVecino) {
+        rival = candidatoVecino.trim();
+        juegaFuera = i > 0 && /fuera|visitante/i.test(lineas[i - 1]);
+      }
+    }
+
+    if (!rival || rival.length < 3 || /^\d+$/.test(rival)) continue;
+
+    const marcadorMatch = ventana.match(/(?:^|\s)(\d{1,2})\s*[-–:]\s*(\d{1,2})(?:\s|$)/);
+    const resultado = marcadorMatch ? `${marcadorMatch[1]} - ${marcadorMatch[2]}` : 'VS';
+    const fechaVentanaMatch = ventana.match(/\b(\d{1,2}[/-]\d{1,2}[/-]\d{2,4})\b/);
+    const horaVentanaMatch = ventana.match(/\b([01]?\d|2[0-3]):[0-5]\d\b/);
+    const fechaPartido = fechaVentanaMatch
+      ? horaVentanaMatch
+        ? `${fechaVentanaMatch[1]} · ${horaVentanaMatch[0]}`
+        : fechaVentanaMatch[1]
+      : fechaActual;
+
+    const local = juegaFuera ? rival : clubNombre;
+    const visitante = juegaFuera ? clubNombre : rival;
+    const pabellon = juegaFuera
+      ? `Pabellón visitante (${rival})`
+      : 'Pabellón Municipal Picanya';
+
+    const clave = `${catFinal.toLowerCase()}|${local.toLowerCase()}|${visitante.toLowerCase()}|${fechaPartido.toLowerCase()}`;
+    if (vistas.has(clave)) continue;
+    vistas.add(clave);
+
+    partidos.push({
+      categoria: catFinal,
+      local,
+      visitante,
+      fecha: fechaPartido,
+      pabellon,
+      resultado
+    });
+  }
+
+  return partidos;
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ ok: false, error: 'Método no permitido' });
@@ -182,20 +292,26 @@ export default async function handler(req, res) {
 
       const trCount = (mejorHtml.match(/<tr[\s\S]*?<\/tr>/gi) || []).length;
       const extraidas = extraerClasificacionDesdeHtml(mejorHtml, categoriaActiva);
+      const partidosExtraidos = extraerPartidosDesdeHtml(mejorHtml, categoriaActiva);
+
       diagnostico.push({
         url: mejorUrl,
         htmlLength: mejorHtml.length,
         trCount,
-        filasExtraidas: extraidas.length
+        filasExtraidas: extraidas.length,
+        partidosExtraidos: partidosExtraidos.length
       });
 
       for (const fila of extraidas) {
         clasificacion.push(fila);
       }
+      for (const partido of partidosExtraidos) {
+        partidos.push(partido);
+      }
     }
 
     return res.status(200).json({
-      ok: clasificacion.length > 0 || errores.length === 0,
+      ok: clasificacion.length > 0 || partidos.length > 0 || errores.length === 0,
       partidos,
       clasificacion,
       errores,
