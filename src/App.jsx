@@ -681,33 +681,23 @@ function extraerEstadisticasFilaClasificacion(nums) {
   }
 
   if (nums.length >= 8) {
-    if (nums[0] >= nums[1] + nums[2] + nums[3] && nums[7] >= 0) {
-      pj = nums[0];
-      pg = nums[1];
-      pe = nums[2];
-      pp = nums[3];
-      gf = nums[4];
-      gc = nums[5];
-      dif = nums[6];
-      pts = nums[7];
-    } else {
-      pts = nums[0];
-      pj = nums[1];
-      pg = nums[2];
-      pe = nums[3];
-      pp = nums[4];
-      gf = nums[5];
-      gc = nums[6];
-      dif = nums[7];
-    }
+    // Formato estándar: PJ, G/PG, E/PE, P/PP, GF, GC, DG/Dif, PTS
+    pj = nums[0] ?? 0;
+    pg = nums[1] ?? 0;
+    pe = nums[2] ?? 0;
+    pp = nums[3] ?? 0;
+    gf = nums[4] ?? 0;
+    gc = nums[5] ?? 0;
+    dif = nums[6] ?? (gf - gc);
+    pts = nums[7] ?? 0;
   } else if (nums.length === 7) {
-    pj = nums[0];
-    pg = nums[1];
-    pe = nums[2];
-    pp = nums[3];
-    gf = nums[4];
-    gc = nums[5];
-    pts = nums[6];
+    pj = nums[0] ?? 0;
+    pg = nums[1] ?? 0;
+    pe = nums[2] ?? 0;
+    pp = nums[3] ?? 0;
+    gf = nums[4] ?? 0;
+    gc = nums[5] ?? 0;
+    pts = nums[6] ?? 0;
     dif = gf - gc;
   } else if (nums.length >= 4) {
     pj = nums[0] ?? 0;
@@ -2552,11 +2542,11 @@ export default function App() {
           categoria: catEq,
           pos: posCalculada,
           equipo: nombreEq,
-          pts: Number(cand.pts || 0),
-          pj: Number(cand.pj || 0),
-          pg: Number(cand.pg || 0),
-          pe: Number(cand.pe || 0),
-          pp: Number(cand.pp || 0),
+          pts: Number(cand.pts ?? 0),
+          pj: Number(cand.pj ?? 0),
+          pg: Number(cand.pg ?? 0),
+          pe: Number(cand.pe ?? 0),
+          pp: Number(cand.pp ?? 0),
           gf,
           gc,
           dif: calcularDifClasificacion(gf, gc, cand.dif),
@@ -2656,11 +2646,11 @@ export default function App() {
         categoria: catEq,
         pos: posCalculada,
         equipo: nombreEq,
-        pts: Number(cand.pts || 0),
-        pj: Number(cand.pj || 0),
-        pg: Number(cand.pg || 0),
-        pe: Number(cand.pe || 0),
-        pp: Number(cand.pp || 0),
+        pts: Number(cand.pts ?? 0),
+        pj: Number(cand.pj ?? 0),
+        pg: Number(cand.pg ?? 0),
+        pe: Number(cand.pe ?? 0),
+        pp: Number(cand.pp ?? 0),
         gf,
         gc,
         dif: calcularDifClasificacion(gf, gc, cand.dif),
@@ -4089,7 +4079,7 @@ export default function App() {
                 </div>
                 <textarea
                   rows="7"
-                  placeholder={'1 C.D. Corbera Lambert... 9 8 1 0 59 10 25\n2 F.S. Picassent \'B\' 9 7 1 1 50 23 22'}
+                  placeholder={"1 Col. Trinitarias Valencia 'A' 4 0 4 0 0 0 0 0\n2 Col. Santo Villanueva (Agustinos) 'A' 4 0 4 0 0 0 0 0"}
                   value={textoPegadoClasificacion}
                   onChange={(e) => setTextoPegadoClasificacion(e.target.value)}
                   required
@@ -4125,11 +4115,11 @@ export default function App() {
                 </div>
               ) : (
                 <div className="card table-wrap league-table-wrap">
-                  <table className="league-table">
+                  <table className="league-table" style={{ minWidth: '540px' }}>
                     <thead>
                       <tr>
                         <th className="col-pos">#</th>
-                        <th className="col-team">Equipo</th>
+                        <th className="col-team" style={{ minWidth: '175px' }}>Equipo</th>
                         <th className="col-stat">PJ</th>
                         <th className="col-stat">PG</th>
                         <th className="col-stat">PE</th>
@@ -4152,7 +4142,7 @@ export default function App() {
                             <td className="col-pos col-pos-bold">
                               {c.pos || idx + 1}
                             </td>
-                            <td className="col-team">
+                            <td className="col-team" style={{ minWidth: '175px', maxWidth: '240px' }}>
                               <div className="team-cell-inner">
                                 <AvatarCircular
                                   src={c.escudo}
