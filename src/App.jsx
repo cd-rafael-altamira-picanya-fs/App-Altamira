@@ -3278,7 +3278,7 @@ export default function App() {
         .filter(Boolean)
     );
 
-    return conRespaldoDemo.filter((p) => {
+    const filtradosConTabla = conRespaldoDemo.filter((p) => {
       const localDec = decodificarEntidadesHtml(p.local || '');
       const visitanteDec = decodificarEntidadesHtml(p.visitante || '');
       const rival =
@@ -3319,6 +3319,33 @@ export default function App() {
       }
 
       return true;
+    });
+
+    if (filtradosConTabla.length > 0) {
+      return filtradosConTabla;
+    }
+
+    return conRespaldoDemo.filter((p) => {
+      const localDec = decodificarEntidadesHtml(p.local || '');
+      const visitanteDec = decodificarEntidadesHtml(p.visitante || '');
+      const rival =
+        esEquipoClubAltamira(localDec) && !esEquipoClubAltamira(visitanteDec)
+          ? visitanteDec
+          : esEquipoClubAltamira(visitanteDec) && !esEquipoClubAltamira(localDec)
+          ? localDec
+          : visitanteDec;
+      if (!esRivalValido(rival)) return false;
+
+      const catExplicitaNorm = normalizarCategoria(p.categoria);
+      const catInferidaNorm = normalizarCategoria(
+        detectarCategoriaImportada(
+          `${p.categoria || ''} ${localDec} ${visitanteDec} ${p.resultado || ''}`,
+          ''
+        )
+      );
+      if (catInferidaNorm && catInferidaNorm !== catNorm) return false;
+      if (catExplicitaNorm && catExplicitaNorm !== catNorm && !catInferidaNorm) return false;
+      return catExplicitaNorm === catNorm || catInferidaNorm === catNorm;
     });
   }, [partidos, clasificacion, categoriaActiva]);
 
