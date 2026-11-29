@@ -137,18 +137,18 @@ function decodificarEntidadesHtml(texto) {
     .replace(/&lt;/gi, '<')
     .replace(/&gt;/gi, '>')
     .replace(/&nbsp;/gi, ' ')
-    .replace(/&aacute;/g, 'á')
-    .replace(/&eacute;/g, 'é')
-    .replace(/&iacute;/g, 'í')
-    .replace(/&oacute;/g, 'ó')
-    .replace(/&uacute;/g, 'ú')
-    .replace(/&ntilde;/g, 'ñ')
-    .replace(/&Aacute;/g, 'Á')
-    .replace(/&Eacute;/g, 'É')
-    .replace(/&Iacute;/g, 'Í')
-    .replace(/&Oacute;/g, 'Ó')
-    .replace(/&Uacute;/g, 'Ú')
-    .replace(/&Ntilde;/g, 'Ñ');
+    .replace(/&aacute;/gi, 'á')
+    .replace(/&eacute;/gi, 'é')
+    .replace(/&iacute;/gi, 'í')
+    .replace(/&oacute;/gi, 'ó')
+    .replace(/&uacute;/gi, 'ú')
+    .replace(/&ntilde;/gi, 'ñ')
+    .replace(/&Aacute;/gi, 'Á')
+    .replace(/&Eacute;/gi, 'É')
+    .replace(/&Iacute;/gi, 'Í')
+    .replace(/&Oacute;/gi, 'Ó')
+    .replace(/&Uacute;/gi, 'Ú')
+    .replace(/&Ntilde;/gi, 'Ñ');
 
   if (typeof document !== 'undefined' && str.includes('&')) {
     try {
@@ -156,7 +156,6 @@ function decodificarEntidadesHtml(texto) {
       el.innerHTML = str;
       str = el.value;
     } catch {
-      // Mantener reemplazo manual si falla textarea
     }
   }
 
@@ -168,7 +167,6 @@ function guardarLocalSeguro(clave, valor) {
     const serializado = typeof valor === 'string' ? valor : JSON.stringify(valor);
     localStorage.setItem(clave, serializado);
   } catch {
-    // Evita fallos si localStorage alcanza su límite o está restringido
   }
 }
 
@@ -180,7 +178,6 @@ function leerListaLocal(clave, respaldo) {
       if (Array.isArray(parsed)) return parsed;
     }
   } catch {
-    // Ignorar error de lectura local
   }
   return respaldo;
 }
@@ -579,7 +576,9 @@ function esLineaCabeceraOEscudo(linea) {
   const t = String(linea || '').trim();
   if (!t) return true;
   if (/^escudo\s+de\b/i.test(t)) return true;
-  if (/^#?\s*equipo\s+(pts|pj)\b/i.test(t)) return true;
+  if (/^#?\s*equipo\s+(pts|pj|pg)\b/i.test(t)) return true;
+  if (/desliza la tabla/i.test(t)) return true;
+  if (/^(g\s+victoria|e\s+empate|p\s+derrota|qué se juega)/i.test(t)) return true;
   if (
     /^(pts|pj|pg|pe|pp|gf|gc|dif|forma|g|e|p)\b/i.test(t) &&
     !/[a-z]{4,}/i.test(t.replace(/\b(pts|pj|pg|pe|pp|gf|gc|dif|forma)\b/gi, ''))
@@ -681,7 +680,6 @@ function extraerEstadisticasFilaClasificacion(nums) {
   }
 
   if (nums.length >= 8) {
-    // Formato estándar: PJ, G/PG, E/PE, P/PP, GF, GC, DG/Dif, PTS
     pj = nums[0] ?? 0;
     pg = nums[1] ?? 0;
     pe = nums[2] ?? 0;
@@ -730,7 +728,7 @@ function parsearClasificacionDesdeTexto(textoCrudo, categoriaForzada = '') {
     .replace(/\s*\|\s*/g, '\t')
     .split(/\r?\n/)
     .map((l) => l.trim())
-    .filter(Boolean);
+    .filter((l) => l && !esLineaCabeceraOEscudo(l));
 
   const equipos = [];
   let posPendiente = null;
@@ -787,10 +785,8 @@ function parsearClasificacionDesdeTexto(textoCrudo, categoriaForzada = '') {
     }
 
     if (/^\d{1,2}\.?$/.test(limpiaForma)) {
-      if (lineasNombrePendientes.length > 0) {
-        lineasNombrePendientes = [];
-      }
       posPendiente = Number(limpiaForma.replace('.', ''));
+      lineasNombrePendientes = [];
       continue;
     }
 
@@ -809,6 +805,20 @@ function parsearClasificacionDesdeTexto(textoCrudo, categoriaForzada = '') {
         posPendiente = posNum;
         lineasNombrePendientes = [equipoNombre];
         finalizarFilaConNumeros(nums, posNum);
+        continue;
+      }
+    }
+
+    const matchSinPos = limpiaForma.match(/^(.+?)\s+([+-]?\d+(?:\s+[+-]?\d+){2,8})$/);
+    if (matchSinPos) {
+      const equipoNombre = sanearNombreEquipoTabla([
+        ...lineasNombrePendientes,
+        matchSinPos[1]
+      ]);
+      const nums = matchSinPos[2].trim().split(/\s+/).map(Number);
+      if (equipoNombre.length >= 2 && nums.length >= 3) {
+        lineasNombrePendientes = [equipoNombre];
+        finalizarFilaConNumeros(nums, posPendiente);
         continue;
       }
     }
@@ -1564,7 +1574,6 @@ export default function App() {
           setAvisosSubtab('avisos');
         };
       } catch {
-        // Fallback visual en pantalla si el navegador bloquea la llamada directa
       }
     }
   }, []);
@@ -1637,7 +1646,6 @@ export default function App() {
         guardarLocalSeguro('cdra_perfiles_club', limpia);
       }
     } catch {
-      // Mantiene datos locales
     }
   }, []);
 
@@ -1684,10 +1692,20 @@ export default function App() {
 
       const docsClasif = snapClasif.docs.map((d) => {
         const rawData = d.data();
+        const gf = Number(rawData?.gf || 0);
+        const gc = Number(rawData?.gc || 0);
         return {
           id: d.id,
           ...rawData,
-          equipo: sanearNombreEquipoTabla([rawData?.equipo])
+          equipo: sanearNombreEquipoTabla([rawData?.equipo]),
+          pts: Number(rawData?.pts ?? 0),
+          pj: Number(rawData?.pj ?? 0),
+          pg: Number(rawData?.pg ?? 0),
+          pe: Number(rawData?.pe ?? 0),
+          pp: Number(rawData?.pp ?? 0),
+          gf,
+          gc,
+          dif: calcularDifClasificacion(gf, gc, rawData?.dif)
         };
       });
       setClasificacion(docsClasif);
@@ -1815,7 +1833,6 @@ export default function App() {
       try {
         await setDoc(doc(db, 'plantilla', idJugador), jugadorDoc, { merge: true });
       } catch {
-        // Mantiene respaldo local
       }
     }
   };
@@ -1858,7 +1875,6 @@ export default function App() {
       try {
         await setDoc(doc(db, 'perfiles', idDoc), registroPublico, { merge: true });
       } catch {
-        // Mantiene respaldo local
       }
     }
 
@@ -2154,7 +2170,6 @@ export default function App() {
       try {
         await setDoc(doc(db, 'perfiles', idDoc), registroEspecial, { merge: true });
       } catch {
-        // Mantiene respaldo local
       }
     }
 
@@ -2275,7 +2290,6 @@ export default function App() {
       try {
         await updateDoc(doc(db, 'partidos', partido.id), { asistentes: nuevaLista });
       } catch {
-        // Mantiene respaldo local
       }
     }
   };
@@ -2289,7 +2303,6 @@ export default function App() {
       try {
         await updateDoc(doc(db, 'plantilla', jugador.id), { goles: nuevosGoles });
       } catch {
-        // Mantiene respaldo local
       }
     }
   };
@@ -2585,11 +2598,7 @@ export default function App() {
       if (firebaseOk) {
         const tareas = [];
         for (const previa of filasPreviasCategoria) {
-          if (
-            previa?.id &&
-            !/^c_?[a-z]*_?\d+$/i.test(String(previa.id)) &&
-            !String(previa.id).startsWith('eq_sync_')
-          ) {
+          if (previa?.id && !/^c_?[a-z]*_?\d+$/i.test(String(previa.id))) {
             tareas.push(deleteDoc(doc(db, 'clasificacion', String(previa.id))).catch(() => {}));
           }
         }
@@ -2737,7 +2746,6 @@ export default function App() {
         try {
           await updateDoc(doc(db, 'clasificacion', equipoItem.id), { escudo: dataUrl });
         } catch {
-          // Mantiene respaldo local
         }
       }
     });
@@ -2841,7 +2849,6 @@ export default function App() {
             }
           }
         } catch {
-          // Si no existe endpoint /api/sincronizar-partidos, probamos lectura directa
         }
 
         if (!huboRespuestaEndpoint || partidosDetectados.length === 0) {
@@ -2857,17 +2864,18 @@ export default function App() {
               if (extraidos.length > 0) {
                 partidosDetectados = [...partidosDetectados, ...extraidos];
               }
-              const extraidaClasif = parsearClasificacionDesdeTexto(
-                cuerpo.trim().startsWith('<') && typeof DOMParser !== 'undefined'
-                  ? new DOMParser().parseFromString(cuerpo, 'text/html').body?.innerText || ''
-                  : cuerpo,
-                catFuente
-              );
-              if (extraidaClasif.length > 0) {
-                clasifDetectada = [...clasifDetectada, ...extraidaClasif];
+              if (clasifDetectada.length === 0) {
+                const extraidaClasif = parsearClasificacionDesdeTexto(
+                  cuerpo.trim().startsWith('<') && typeof DOMParser !== 'undefined'
+                    ? new DOMParser().parseFromString(cuerpo, 'text/html').body?.innerText || ''
+                    : cuerpo,
+                  catFuente
+                );
+                if (extraidaClasif.length > 0) {
+                  clasifDetectada = [...clasifDetectada, ...extraidaClasif];
+                }
               }
             } catch {
-              // Bloqueo CORS o carga dinámica en cliente
             }
           }
         }
@@ -2973,7 +2981,6 @@ export default function App() {
             }
           }
         } catch {
-          // Si falla la petición, refrescamos desde Firebase/estado actual
         }
       }
 
@@ -2981,14 +2988,13 @@ export default function App() {
         const procesados = await registrarClasificacionSinDuplicar(clasifDetectada, catDestino);
         alert(`¡Clasificación actualizada (${procesados} equipo(s)) en ${catDestino}!`);
       } else {
-        await cargarDatosUnaVez(true, false);
         const detalle = debugInfo
           ? ` (HTML: ${debugInfo.htmlLength} bytes, filas <tr>: ${debugInfo.trCount}, extraídas: ${debugInfo.filasExtraidas})`
           : errorInfo
           ? ` (${errorInfo.motivo})`
           : '';
         alert(
-          `No se han podido extraer filas de clasificación automáticamente en ${catDestino}${detalle}. Puedes usar "+ Pegar tabla" o probar con otra fuente con tabla numérica.`
+          `No se han podido extraer filas de clasificación automáticamente en ${catDestino}${detalle}. Puedes usar "+ Pegar tabla" para pegarla directamente.`
         );
       }
     } finally {
@@ -3024,7 +3030,6 @@ export default function App() {
         avisosVistosRef.current.add(ref.id);
         guardarAvisosLocal(actualizada.map((a) => (a.id === idTemporal ? { ...a, id: ref.id } : a)));
       } catch {
-        // Mantiene respaldo local
       }
     }
   };
@@ -3073,7 +3078,6 @@ export default function App() {
       try {
         await updateDoc(doc(db, 'avisos', avisoId), cambios);
       } catch {
-        // Mantiene respaldo local
       }
     }
   };
@@ -3113,7 +3117,6 @@ export default function App() {
       try {
         await deleteDoc(doc(db, col, String(id)));
       } catch {
-        // Eliminado localmente
       }
     }
   };
@@ -3141,12 +3144,7 @@ export default function App() {
     if (firebaseOk) {
       await Promise.allSettled(
         filasDeCategoria
-          .filter(
-            (item) =>
-              item?.id &&
-              !/^c_?[a-z]*_?\d+$/i.test(String(item.id)) &&
-              !String(item.id).startsWith('eq_sync_')
-          )
+          .filter((item) => item?.id && !/^c_?[a-z]*_?\d+$/i.test(String(item.id)))
           .map((item) => deleteDoc(doc(db, 'clasificacion', String(item.id))))
       );
     }
