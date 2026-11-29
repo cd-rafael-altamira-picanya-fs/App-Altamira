@@ -3271,26 +3271,56 @@ export default function App() {
       }
     }
 
+    const equiposClasificacionCategoria = new Set(
+      clasificacion
+        .filter((c) => normalizarCategoria(c.categoria) === catNorm)
+        .map((c) => normalizarNombreEquipoClasificacion(c.equipo))
+        .filter(Boolean)
+    );
+
     return conRespaldoDemo.filter((p) => {
       const localDec = decodificarEntidadesHtml(p.local || '');
       const visitanteDec = decodificarEntidadesHtml(p.visitante || '');
-      const rival = esEquipoClubAltamira(localDec) && !esEquipoClubAltamira(visitanteDec)
-        ? visitanteDec
-        : esEquipoClubAltamira(visitanteDec) && !esEquipoClubAltamira(localDec)
-        ? localDec
-        : visitanteDec;
+      const rival =
+        esEquipoClubAltamira(localDec) && !esEquipoClubAltamira(visitanteDec)
+          ? visitanteDec
+          : esEquipoClubAltamira(visitanteDec) && !esEquipoClubAltamira(localDec)
+          ? localDec
+          : visitanteDec;
 
       if (!esRivalValido(rival)) return false;
 
-      const catPartido = normalizarCategoria(p.categoria);
-      if (catPartido === catNorm) return true;
-
-      const inferida = normalizarCategoria(
-        detectarCategoriaImportada(`${p.categoria || ''} ${localDec} ${visitanteDec} ${p.resultado || ''}`, '')
+      const catExplicitaNorm = normalizarCategoria(p.categoria);
+      const catInferidaNorm = normalizarCategoria(
+        detectarCategoriaImportada(
+          `${p.categoria || ''} ${localDec} ${visitanteDec} ${p.resultado || ''}`,
+          ''
+        )
       );
-      return inferida === catNorm;
+
+      if (catInferidaNorm && catInferidaNorm !== catNorm) {
+        return false;
+      }
+      if (catExplicitaNorm && catExplicitaNorm !== catNorm && !catInferidaNorm) {
+        return false;
+      }
+
+      const coincideCategoria = catExplicitaNorm === catNorm || catInferidaNorm === catNorm;
+      if (!coincideCategoria) return false;
+
+      if (
+        equiposClasificacionCategoria.size > 0 &&
+        !/rival por confirmar/i.test(rival)
+      ) {
+        const rivalNorm = normalizarNombreEquipoClasificacion(rival);
+        if (rivalNorm && rivalNorm !== 'cd_rafael_altamira') {
+          return equiposClasificacionCategoria.has(rivalNorm);
+        }
+      }
+
+      return true;
     });
-  }, [partidos, categoriaActiva]);
+  }, [partidos, clasificacion, categoriaActiva]);
 
   const { proximos: partidosProximos, jugados: partidosJugados } = useMemo(
     () => separarPartidosProximosYJugados(partidosFiltradosPorCategoria),
