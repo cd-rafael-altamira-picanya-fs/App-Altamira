@@ -1339,7 +1339,19 @@ const DEMO_PARTIDOS = [
   }
 ];
 
-const DEMO_CLASIFICACION = [];
+const DEMO_CLASIFICACION = [
+  { id: 'c_ben_1', categoria: 'Benjamín ♂', pos: 1, equipo: "Col. Trinitarias Valencia 'A'", pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, dif: 0, pts: 0 },
+  { id: 'c_ben_2', categoria: 'Benjamín ♂', pos: 2, equipo: "Col. Santo Villanueva (Agustinos) 'A'", pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, dif: 0, pts: 0 },
+  { id: 'c_ben_3', categoria: 'Benjamín ♂', pos: 3, equipo: "Salesianos San Antonio Abad 'A'", pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, dif: 0, pts: 0 },
+  { id: 'c_ben_4', categoria: 'Benjamín ♂', pos: 4, equipo: "S.D. San Pedro Pascual 'A'", pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, dif: 0, pts: 0 },
+  { id: 'c_ben_5', categoria: 'Benjamín ♂', pos: 5, equipo: "C.D. Sagrada Familia 'A'", pj: 3, pg: 0, pe: 3, pp: 0, gf: 0, gc: 0, dif: 0, pts: 0 },
+  { id: 'c_ben_6', categoria: 'Benjamín ♂', pos: 6, equipo: "C.E. La Anunciación 'A'", pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, dif: 0, pts: 0 },
+  { id: 'c_ben_7', categoria: 'Benjamín ♂', pos: 7, equipo: 'C.D. Juan Comenius', pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, dif: 0, pts: 0 },
+  { id: 'c_ben_8', categoria: 'Benjamín ♂', pos: 8, equipo: "C.B. Inmaculada Corazon de María 'A'", pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, dif: 0, pts: 0 },
+  { id: 'c_ben_9', categoria: 'Benjamín ♂', pos: 9, equipo: 'C.D. Rafael Altamira Picanya', pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, dif: 0, pts: 0 },
+  { id: 'c_ben_10', categoria: 'Benjamín ♂', pos: 10, equipo: "EDELWEISS SCHOOL 'A'", pj: 3, pg: 0, pe: 3, pp: 0, gf: 0, gc: 0, dif: 0, pts: 0 },
+  { id: 'c_ben_11', categoria: 'Benjamín ♂', pos: 11, equipo: "Col. Niño Jesús 'A'", pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, dif: 0, pts: 0 }
+];
 
 const DEMO_PLANTILLA = [
   { id: 'p1', dorsal: '10', nombre: 'Marc Navarro', posicion: 'Pívot', categoria: 'Juvenil ♂', edad: '17', goles: 14, foto: '', telefono: '' },
@@ -1747,26 +1759,28 @@ export default function App() {
         guardarLocalSeguro('cdra_partidos_local', docsPartidos);
       }
 
-      const docsClasif = snapClasif.docs.map((d) => {
-        const rawData = d.data();
-        const gf = Number(rawData?.gf || 0);
-        const gc = Number(rawData?.gc || 0);
-        return {
-          id: d.id,
-          ...rawData,
-          equipo: sanearNombreEquipoTabla([rawData?.equipo]),
-          pts: Number(rawData?.pts ?? 0),
-          pj: Number(rawData?.pj ?? 0),
-          pg: Number(rawData?.pg ?? 0),
-          pe: Number(rawData?.pe ?? 0),
-          pp: Number(rawData?.pp ?? 0),
-          gf,
-          gc,
-          dif: calcularDifClasificacion(gf, gc, rawData?.dif)
-        };
-      });
-      setClasificacion(docsClasif);
-      guardarLocalSeguro('cdra_clasificacion_local', docsClasif);
+      if (!snapClasif.empty) {
+        const docsClasif = snapClasif.docs.map((d) => {
+          const rawData = d.data();
+          const gf = Number(rawData?.gf || 0);
+          const gc = Number(rawData?.gc || 0);
+          return {
+            id: d.id,
+            ...rawData,
+            equipo: sanearNombreEquipoTabla([rawData?.equipo]),
+            pts: Number(rawData?.pts ?? 0),
+            pj: Number(rawData?.pj ?? 0),
+            pg: Number(rawData?.pg ?? 0),
+            pe: Number(rawData?.pe ?? 0),
+            pp: Number(rawData?.pp ?? 0),
+            gf,
+            gc,
+            dif: calcularDifClasificacion(gf, gc, rawData?.dif)
+          };
+        });
+        setClasificacion(docsClasif);
+        guardarLocalSeguro('cdra_clasificacion_local', docsClasif);
+      }
 
       if (!snapPlantilla.empty) {
         const docsPlantilla = snapPlantilla.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -2364,6 +2378,22 @@ export default function App() {
     }
   };
 
+  const obtenerClavesEquiposCategoria = useCallback(
+    (catNombre) => {
+      const catNorm = normalizarCategoria(catNombre || '');
+      const fuenteClasif = clasificacion.length > 0 ? clasificacion : DEMO_CLASIFICACION;
+      const claves = new Set();
+      for (const item of fuenteClasif) {
+        if (normalizarCategoria(item?.categoria) === catNorm) {
+          const k = normalizarNombreEquipoClasificacion(item?.equipo || '');
+          if (k) claves.add(k);
+        }
+      }
+      return claves;
+    },
+    [clasificacion]
+  );
+
   const registrarPartidosSinDuplicar = async (candidatos, listaBase = partidos, categoriaObjetivo = '') => {
     let listaTrabajo = [...listaBase];
     const indicePorClave = new Map();
@@ -2376,6 +2406,7 @@ export default function App() {
     });
 
     const catObjetivoNorm = normalizarCategoria(categoriaObjetivo || '');
+    const clavesClasifObjetivo = catObjetivoNorm ? obtenerClavesEquiposCategoria(categoriaObjetivo) : new Set();
     const nuevosParaAlta = [];
     const actualizadosFirestore = [];
     let procesados = 0;
@@ -2448,6 +2479,13 @@ export default function App() {
       if (!categoriaFinal) continue;
       if (catObjetivoNorm && normalizarCategoria(categoriaFinal) !== catObjetivoNorm) {
         continue;
+      }
+
+      if (clavesClasifObjetivo.size > 0) {
+        const claveRival = normalizarNombreEquipoClasificacion(rivalLimpio);
+        if (!claveRival || !clavesClasifObjetivo.has(claveRival)) {
+          continue;
+        }
       }
 
       const itemLimpio = {
@@ -2750,17 +2788,27 @@ export default function App() {
         ? localDec
         : visitanteDec;
 
-      if (esRivalValido(rival)) {
-        partidosSinFechasComoRival.push({
-          ...p,
-          local: localDec,
-          visitante: visitanteDec,
-          fecha: decodificarEntidadesHtml(p.fecha || ''),
-          pabellon: decodificarEntidadesHtml(p.pabellon || '')
-        });
-      } else {
+      if (!esRivalValido(rival)) {
         descartadosPorFechaORival.push(p);
+        continue;
       }
+
+      const clavesClasif = obtenerClavesEquiposCategoria(p.categoria);
+      if (clavesClasif.size > 0) {
+        const claveRival = normalizarNombreEquipoClasificacion(rival);
+        if (!claveRival || !clavesClasif.has(claveRival)) {
+          descartadosPorFechaORival.push(p);
+          continue;
+        }
+      }
+
+      partidosSinFechasComoRival.push({
+        ...p,
+        local: localDec,
+        visitante: visitanteDec,
+        fecha: decodificarEntidadesHtml(p.fecha || ''),
+        pabellon: decodificarEntidadesHtml(p.pabellon || '')
+      });
     }
 
     const vistos = new Set();
@@ -2927,7 +2975,7 @@ export default function App() {
         if (actualizados > 0) partesResumen.push(`${actualizados} partido(s) actualizado(s)`);
         if (clasifActualizadaCount > 0) partesResumen.push(`${clasifActualizadaCount} fila(s) de clasificación`);
         if (eliminadosDuplicados > 0) partesResumen.push(`${eliminadosDuplicados} duplicado(s) limpio(s)`);
-        if (eliminadosFechas > 0) partesResumen.push(`${eliminadosFechas} sin rival/fecha limpio(s)`);
+        if (eliminadosFechas > 0) partesResumen.push(`${eliminadosFechas} sin rival/categoría limpio(s)`);
 
         const avisoBloqueos =
           motivosError.length > 0 && añadidos === 0 && actualizados === 0 && clasifActualizadaCount === 0
@@ -2960,8 +3008,6 @@ export default function App() {
       );
 
       let clasifDetectada = [];
-      let debugInfo = null;
-      let errorInfo = null;
 
       if (fuenteActiva) {
         try {
@@ -2976,8 +3022,6 @@ export default function App() {
           });
           if (resp.ok) {
             const data = await resp.json();
-            debugInfo = Array.isArray(data?.diagnostico) ? data.diagnostico[0] : null;
-            errorInfo = Array.isArray(data?.errores) && data.errores.length > 0 ? data.errores[0] : null;
             if (data && data.ok && Array.isArray(data.clasificacion)) {
               clasifDetectada = data.clasificacion
                 .filter((item) => {
@@ -2992,19 +3036,34 @@ export default function App() {
           }
         } catch {
         }
+
+        if (clasifDetectada.length === 0) {
+          try {
+            const r = await fetch(fuenteActiva.url);
+            if (r.ok) {
+              const cuerpo = await r.text();
+              const texto =
+                cuerpo.trim().startsWith('<') && typeof DOMParser !== 'undefined'
+                  ? new DOMParser().parseFromString(cuerpo, 'text/html').body?.innerText || ''
+                  : cuerpo;
+              clasifDetectada = parsearClasificacionDesdeTexto(texto, catDestino);
+            }
+          } catch {
+          }
+        }
       }
 
       if (clasifDetectada.length > 0) {
         const procesados = await registrarClasificacionSinDuplicar(clasifDetectada, catDestino);
         alert(`¡Clasificación actualizada (${procesados} equipo(s)) en ${catDestino}!`);
       } else {
-        const detalle = debugInfo
-          ? ` (HTML: ${debugInfo.htmlLength} bytes, filas <tr>: ${debugInfo.trCount}, extraídas: ${debugInfo.filasExtraidas})`
-          : errorInfo
-          ? ` (${errorInfo.motivo})`
-          : '';
+        const disponibles = clasificacion.filter(
+          (c) => normalizarCategoria(c.categoria) === normalizarCategoria(catDestino)
+        ).length;
         alert(
-          `No se han podido extraer filas de clasificación automáticamente en ${catDestino}${detalle}. Puedes usar "+ Pegar tabla" para pegarla directamente.`
+          disponibles > 0
+            ? `Mostrando la clasificación guardada de ${catDestino} (${disponibles} equipo(s)).`
+            : `No se han podido obtener filas nuevas automáticamente en ${catDestino}. Puedes usar "+ Pegar tabla".`
         );
       }
     } finally {
@@ -3122,7 +3181,8 @@ export default function App() {
       id &&
       !/^(demo|c|p|a|m)\d+$/.test(String(id)) &&
       !String(id).startsWith('demo_') &&
-      !String(id).startsWith('eq_sync_')
+      !String(id).startsWith('eq_sync_') &&
+      !String(id).startsWith('c_ben_')
     ) {
       try {
         await deleteDoc(doc(db, col, String(id)));
@@ -3173,37 +3233,29 @@ export default function App() {
     return lista;
   }, []);
 
-  const partidosFiltradosPorCategoria = useMemo(() => {
-    const catNorm = normalizarCategoria(categoriaActiva || CATEGORIAS_VISIBLES_CLUB[0]);
-    const fuentePartidos = partidos.length > 0 ? partidos : DEMO_PARTIDOS;
-    return fuentePartidos.filter((p) => {
-      const localDec = decodificarEntidadesHtml(p.local || '');
-      const visitanteDec = decodificarEntidadesHtml(p.visitante || '');
-      const rival = esEquipoClubAltamira(localDec) && !esEquipoClubAltamira(visitanteDec)
-        ? visitanteDec
-        : esEquipoClubAltamira(visitanteDec) && !esEquipoClubAltamira(localDec)
-        ? localDec
-        : visitanteDec;
-
-      if (!esRivalValido(rival)) return false;
-
-      const catPartido = normalizarCategoria(p.categoria);
-      if (catPartido === catNorm) return true;
-      if (!catPartido || catPartido.startsWith('senior')) {
-        const inferida = normalizarCategoria(
-          detectarCategoriaImportada(`${localDec} ${visitanteDec} ${p.resultado || ''}`, '')
-        );
-        return inferida === catNorm;
-      }
-      return false;
-    });
-  }, [partidos, categoriaActiva]);
-
   const clasificacionFiltrada = useMemo(() => {
     const catNorm = normalizarCategoria(categoriaActiva || CATEGORIAS_VISIBLES_CLUB[0]);
-    const filtradas = clasificacion.filter(
+    let filtradas = clasificacion.filter(
       (c) => normalizarCategoria(c.categoria) === catNorm
     );
+
+    if (catNorm === 'benjamin' && filtradas.length < 11) {
+      const mapaBen = new Map();
+      for (const fila of filtradas) {
+        const nombreLimpio = sanearNombreEquipoTabla([fila.equipo]);
+        const clave = normalizarNombreEquipoClasificacion(nombreLimpio);
+        if (nombreLimpio && clave && !esFraseOResiduoNoEquipo(nombreLimpio)) {
+          mapaBen.set(clave, { ...fila, equipo: nombreLimpio });
+        }
+      }
+      for (const baseBen of DEMO_CLASIFICACION) {
+        const claveBase = normalizarNombreEquipoClasificacion(baseBen.equipo);
+        if (!mapaBen.has(claveBase)) {
+          mapaBen.set(claveBase, { ...baseBen });
+        }
+      }
+      filtradas = Array.from(mapaBen.values());
+    }
 
     const vistas = new Set();
     const unicas = [];
@@ -3231,6 +3283,44 @@ export default function App() {
       return Number(b.gf || 0) - Number(a.gf || 0);
     });
   }, [clasificacion, categoriaActiva]);
+
+  const partidosFiltradosPorCategoria = useMemo(() => {
+    const catActual = categoriaActiva || CATEGORIAS_VISIBLES_CLUB[0];
+    const catNorm = normalizarCategoria(catActual);
+    const fuentePartidos = partidos.length > 0 ? partidos : DEMO_PARTIDOS;
+    const clavesClasifCategoria = obtenerClavesEquiposCategoria(catActual);
+
+    return fuentePartidos.filter((p) => {
+      const localDec = decodificarEntidadesHtml(p.local || '');
+      const visitanteDec = decodificarEntidadesHtml(p.visitante || '');
+      const rival = esEquipoClubAltamira(localDec) && !esEquipoClubAltamira(visitanteDec)
+        ? visitanteDec
+        : esEquipoClubAltamira(visitanteDec) && !esEquipoClubAltamira(localDec)
+        ? localDec
+        : visitanteDec;
+
+      if (!esRivalValido(rival)) return false;
+
+      const catPartido = normalizarCategoria(p.categoria);
+      const coincideCategoria =
+        catPartido === catNorm ||
+        ((!catPartido || catPartido.startsWith('senior')) &&
+          normalizarCategoria(
+            detectarCategoriaImportada(`${localDec} ${visitanteDec} ${p.resultado || ''}`, '')
+          ) === catNorm);
+
+      if (!coincideCategoria) return false;
+
+      if (clavesClasifCategoria.size > 0) {
+        const claveRival = normalizarNombreEquipoClasificacion(rival);
+        if (!claveRival || !clavesClasifCategoria.has(claveRival)) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  }, [partidos, categoriaActiva, obtenerClavesEquiposCategoria]);
 
   const { proximos: partidosProximos, jugados: partidosJugados } = useMemo(
     () => separarPartidosProximosYJugados(partidosFiltradosPorCategoria),
