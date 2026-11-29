@@ -44,7 +44,10 @@ function extraerClasificacionDesdeHtml(html, categoriaActiva) {
 
     const numeros = celdas
       .slice(2)
-      .map((val) => Number(String(val).replace(/[^\d+-]/g, '')))
+      .map((val) => {
+        const matchNum = String(val || '').trim().match(/^[+-]?\d+/);
+        return matchNum ? Number(matchNum[0]) : Number.NaN;
+      })
       .filter((n) => !Number.isNaN(n));
 
     if (numeros.length < 2) continue;
