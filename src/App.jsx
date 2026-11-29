@@ -123,21 +123,6 @@ const CATEGORIAS_FUENTES_FIJAS = new Set([
   'benjamin'
 ]);
 
-const MESES_NUM_A_NOMBRE = {
-  '01': 'ene',
-  '02': 'feb',
-  '03': 'mar',
-  '04': 'abr',
-  '05': 'may',
-  '06': 'jun',
-  '07': 'jul',
-  '08': 'ago',
-  '09': 'sep',
-  '10': 'oct',
-  '11': 'nov',
-  '12': 'dic'
-};
-
 const MESES_NOMBRE_A_IDX = {
   ene: 0,
   enero: 0,
@@ -177,7 +162,6 @@ function inferirAnioTemporadaPorMes(mesIdx, anioExplicito = null) {
     const a = Number(anioExplicito);
     return a < 100 ? 2000 + a : a;
   }
-  // Temporada 2026-2027: oct-dic -> 2026; ene-ago -> 2027
   return mesIdx >= 9 ? 2026 : 2027;
 }
 
@@ -294,6 +278,7 @@ function esFraseOResiduoNoEquipo(texto) {
 
   if (!limpio || limpio.length < 2) return true;
   if (/^[a-z]{1,2}$/.test(limpio)) return true;
+  if (/^\d+\s+equipos?$/i.test(limpio)) return true;
 
   const frasesInvalidas = new Set([
     'contra',
@@ -316,10 +301,15 @@ function esFraseOResiduoNoEquipo(texto) {
     'próximos partidos',
     'proximos partidos',
     'últimos resultados',
-    'ultimos resultados'
+    'ultimos resultados',
+    'solo para el club',
+    'cartel del finde para el tablón',
+    'cartel del finde para el tablon',
+    'cartel del finde'
   ]);
 
   if (frasesInvalidas.has(limpio)) return true;
+  if (limpio.includes('cartel del finde') || limpio.includes('solo para el club')) return true;
   if (/^(contra|visita a|visita al|en el campo de|en campo de|campo de)\b/i.test(limpio)) {
     return true;
   }
@@ -358,6 +348,25 @@ function esTextoFechaOJornada(texto) {
 function esRivalValido(rival) {
   const lim = decodificarEntidadesHtml(rival).trim();
   return !esFraseOResiduoNoEquipo(lim) && !esTextoFechaOJornada(lim);
+}
+
+function esRivalOCategoriaFemenina(texto) {
+  const limpio = decodificarEntidadesHtml(texto)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+  return (
+    /\bvalenta\b/.test(limpio) ||
+    /\bfem\b/.test(limpio) ||
+    /\bfemenin[oa]\b/.test(limpio) ||
+    /santa ana algemesi/.test(limpio) ||
+    /inter marjal/.test(limpio) ||
+    /maristas cullera/.test(limpio) ||
+    /maguen alfafar/.test(limpio) ||
+    /l'olleria/.test(limpio) ||
+    /c\.?f\.?s\.?f\.?\s+alianca/.test(limpio)
+  );
 }
 
 function esLineaCompeticion(linea) {
@@ -410,10 +419,7 @@ function detectarCategoriaImportada(texto, categoriaForzada = '') {
   if (
     tLimpio.includes('promocion') ||
     tLimpio.includes('valenta') ||
-    tLimpio.includes('maristas cullera') ||
-    tLimpio.includes('inter marjal') ||
-    tLimpio.includes("l'olleria") ||
-    tLimpio.includes('maguen alfafar')
+    esRivalOCategoriaFemenina(raw)
   ) {
     return 'Promoción Valenta ♀';
   }
@@ -505,7 +511,7 @@ function parsearPartidosDesdeTexto(textoCrudo, categoriaForzada = '') {
     .filter(Boolean);
 
   const resultados = [];
-  let seccionActual = 'proximos'; // 'proximos' | 'jugados'
+  let seccionActual = 'proximos';
   let fechaActual = '';
   let horaActual = '';
   let competicionActual = '';
@@ -2557,7 +2563,6 @@ export default function App() {
   const handleGuardarPartidosPegados = async (e) => {
     e.preventDefault();
     const catRespaldo = categoriaActiva || CATEGORIAS_VISIBLES_CLUB[0];
-    // No pasamos categoría forzada estricta para que cada bloque vaya a su categoría real
     const detectados = parsearPartidosDesdeTexto(textoPegadoPartidos, catRespaldo);
 
     if (detectados.length === 0) {
@@ -3420,6 +3425,7 @@ export default function App() {
   const partidosFiltradosPorCategoria = useMemo(() => {
     const catActual = categoriaActiva || CATEGORIAS_VISIBLES_CLUB[0];
     const catNorm = normalizarCategoria(catActual);
+    const esCatFemenina = catActual.includes('♀');
     const fuenteBase = partidos.length > 0 ? partidos : DEMO_PARTIDOS;
 
     const conRespaldoDemo = [...fuenteBase];
@@ -3444,13 +3450,16 @@ export default function App() {
 
       if (!esRivalValido(rival)) return false;
 
+      const textoPartido = `${p.categoria || ''} ${localDec} ${visitanteDec} ${p.pabellon || ''}`;
+      const esFemeninoDetectado = esRivalOCategoriaFemenina(textoPartido);
+
+      if (!esCatFemenina && esFemeninoDetectado) {
+        return false;
+      }
+
+      const catInferida = detectarCategoriaImportada(textoPartido, '');
       const catExplicitaNorm = normalizarCategoria(p.categoria);
-      const catInferidaNorm = normalizarCategoria(
-        detectarCategoriaImportada(
-          `${p.categoria || ''} ${localDec} ${visitanteDec} ${p.resultado || ''}`,
-          ''
-        )
-      );
+      const catInferidaNorm = normalizarCategoria(catInferida);
 
       if (catInferidaNorm && catInferidaNorm !== catNorm) {
         return false;
