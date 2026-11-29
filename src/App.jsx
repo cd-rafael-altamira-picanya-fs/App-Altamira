@@ -1475,6 +1475,8 @@ export default function App() {
   const [firebaseOk, setFirebaseOk] = useState(false);
   const [refrescandoDatos, setRefrescandoDatos] = useState(false);
   const [showForm, setShowForm] = useState(false);
+  const [mostrarPegarPartidos, setMostrarPegarPartidos] = useState(false);
+  const [textoPegadoPartidos, setTextoPegadoPartidos] = useState('');
   const [mostrarPegarClasificacion, setMostrarPegarClasificacion] = useState(false);
   const [textoPegadoClasificacion, setTextoPegadoClasificacion] = useState('');
   const [fuentesClasificacion] = useState(() => {
@@ -2377,6 +2379,35 @@ export default function App() {
         await updateDoc(doc(db, 'plantilla', jugador.id), { goles: nuevosGoles });
       } catch {
       }
+    }
+  };
+
+  const handleGuardarPartidosPegados = async (e) => {
+    e.preventDefault();
+    const catDestino = categoriaActiva || CATEGORIAS_VISIBLES_CLUB[0];
+    const detectados = parsearPartidosDesdeTexto(textoPegadoPartidos, catDestino);
+
+    if (detectados.length === 0) {
+      alert(
+        'No se han detectado partidos válidos en el texto pegado. Incluye el rival y "Rafael Altamira" o "Picanya" (por ejemplo: 06-12-2026 · 18:00 | C.D. Rafael Altamira Picanya - Rival FS).'
+      );
+      return;
+    }
+
+    setSincronizandoUrls(true);
+    try {
+      const { añadidos, actualizados } = await registrarPartidosSinDuplicar(
+        detectados,
+        partidos,
+        catDestino
+      );
+      setTextoPegadoPartidos('');
+      setMostrarPegarPartidos(false);
+      alert(
+        `${catDestino}: ${añadidos} partido(s) nuevo(s) y ${actualizados} actualizado(s).`
+      );
+    } finally {
+      setSincronizandoUrls(false);
     }
   };
 
@@ -4045,19 +4076,60 @@ export default function App() {
           <div>
             <div className="section-header">
               <h2 className="section-title"><Calendar size={19} /> Partidos y Asistencia</h2>
-              <button
-                type="button"
-                className="btn-rsvp"
-                disabled={sincronizandoUrls || refrescandoDatos}
-                onClick={() => sincronizarPartidosDesdeWebs(true)}
-                title="Actualizar partidos desde Futbuteo para la categoría activa"
-              >
-                <RefreshCw size={14} />
-                {sincronizandoUrls || refrescandoDatos ? 'Actualizando...' : 'Actualizar'}
-              </button>
+              <div className="section-header-actions">
+                <button
+                  type="button"
+                  className="btn-rsvp"
+                  onClick={() => setMostrarPegarPartidos((prev) => !prev)}
+                  title="Pegar partidos a mano para la categoría activa"
+                >
+                  <ClipboardPaste size={14} />
+                  + Pegar partidos
+                </button>
+                <button
+                  type="button"
+                  className="btn-rsvp"
+                  disabled={sincronizandoUrls || refrescandoDatos}
+                  onClick={() => sincronizarPartidosDesdeWebs(true)}
+                  title="Actualizar partidos desde Futbuteo para la categoría activa"
+                >
+                  <RefreshCw size={14} />
+                  {sincronizandoUrls || refrescandoDatos ? 'Actualizando...' : 'Actualizar'}
+                </button>
+              </div>
             </div>
 
             {renderSelectorCategorias()}
+
+            {mostrarPegarPartidos && (
+              <form className="card form-box" onSubmit={handleGuardarPartidosPegados}>
+                <div className="info-card-title">
+                  Pegar partidos · <TextoConSignoGenero texto={categoriaActiva} />
+                </div>
+                <div className="info-card-sub">
+                  Pega un partido por línea (se actualizarán automáticamente si ya existen y llega marcador o fecha):
+                </div>
+                <textarea
+                  rows="6"
+                  placeholder={"06-12-2026 · 18:00 | C.D. Rafael Altamira Picanya - Rival FS\n13-12-2026 · 10:30 | Rival FS - C.D. Rafael Altamira Picanya | 2 - 4"}
+                  value={textoPegadoPartidos}
+                  onChange={(e) => setTextoPegadoPartidos(e.target.value)}
+                  required
+                />
+                <div className="edit-aviso-actions">
+                  <button type="submit" className="btn-primary" disabled={sincronizandoUrls}>
+                    {sincronizandoUrls ? 'Guardando...' : 'Guardar partidos'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-rsvp"
+                    onClick={() => setMostrarPegarPartidos(false)}
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </form>
+            )}
 
             <div className="subtabs">
               <button
