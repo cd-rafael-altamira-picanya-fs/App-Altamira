@@ -93,7 +93,7 @@ const CATEGORIAS_VISIBLES_CLUB = [
 const FUENTES_CATEGORIAS_CLUB = [
   {
     categoria: 'Benjamín ♂',
-    url: 'https://futbuteo.com/valencia/club/team_panel/c-d-rafael-altamira-picanya-benjamin-futbol-sala-escolar-grup-4-valencia#tabla'
+    url: 'https://www.elbalondelacomunitat.es/competicion/905431808/grupo/905431813/clasificacion'
   },
   {
     categoria: 'Juvenil ♂',
@@ -116,7 +116,8 @@ const FUENTES_CATEGORIAS_CLUB = [
 const CATEGORIAS_FUENTES_FIJAS = new Set([
   'promocion valenta',
   'alevin',
-  'juvenil'
+  'juvenil',
+  'benjamin'
 ]);
 
 const REGEX_FECHA_TEXTO = /\b(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})\b/;
@@ -305,7 +306,7 @@ function detectarCategoriaImportada(texto, categoriaForzada = '') {
     return 'Promoción Valenta ♀';
   }
 
-  return 'Juvenil ♂';
+  return 'Benjamín ♂';
 }
 
 function extraerFechaDeTexto(texto) {
