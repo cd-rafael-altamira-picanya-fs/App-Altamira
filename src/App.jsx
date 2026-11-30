@@ -1,6 +1,3 @@
-
-Icono de JSX
-App_v2
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { db } from './firebase';
 import {
@@ -1286,7 +1283,6 @@ export default function App() {
     setIsAdmin(false);
     setShowForm(false);
     setEditandoAvisoId(null);
-    setPartidoSeleccionadoId(null);
     setForzarOnboarding(false);
     setModoRegistroJugador(false);
     setIdentificadorLoginInput('');
@@ -2613,4 +2609,3 @@ export default function App() {
     </div>
   );
 }
-Procesados y analizados en código
