@@ -41,6 +41,10 @@ const PIN_DIRECTIVA_INICIAL = '1980';
 const MAX_PERFILES_ESPECIALES_DIRECTIVA = 4;
 const TTL_SINCRONIZACION_MS = 6 * 60 * 60 * 1000;
 
+const URL_FFCV_EQUIPO =
+  'https://ffcv.es/competiciones/equipos/equipo.php?cod_equipo=904778052&returnTo=https%3A%2F%2Fffcv.es%2Fcompeticiones%2Fapi%2Fclubes%2Fclub.php%3Fcod_club%3D2614%26returnTo%3Dhttps%253A%252F%252Fffcv.es%252Fcompeticiones%252Fequipos%252Fequipo.php%253Fcod_equipo%253D26848%2526returnTo%253Dhttps%25253A%25252F%25252Fffcv.es%25252Fcompeticiones%25252Fapi%25252Fclubes%25252Fclub.php%25253Fcod_club%25253D2614';
+const ENDPOINT_SINCRONIZAR_PARTIDOS = '/api/sincronizar-partidos';
+
 const REDES_SOCIALES_CLUB = [
   {
     nombre: 'Facebook Oficial',
@@ -331,6 +335,131 @@ function obtenerClaveUnicaPerfil(item) {
     return `jugador:${nombreSlug}:${catSlug}:${dorsalSlug}`;
   }
   return `id:${item?.id || `${nombreSlug}_${dorsalSlug}`}`;
+}
+
+function clavePartido(pt, categoriaRespaldo = 'Benjamín ♂') {
+  if (pt?.id) return String(pt.id).trim();
+  const cat = normalizarCategoria(pt?.categoria || categoriaRespaldo);
+  const fecha = String(pt?.fecha || '').trim();
+  const rival = slugBase(pt?.rival || '');
+  return `pt_${cat}_${fecha}_${rival}`;
+}
+
+function parsearFechaDDMMYYYY(fechaStr) {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(fechaStr || '').trim());
+  if (!match) return null;
+  const dia = Number(match[1]);
+  const mes = Number(match[2]) - 1;
+  const anio = Number(match[3]);
+  const dt = new Date(anio, mes, dia, 23, 59, 59);
+  return Number.isNaN(dt.getTime()) ? null : dt;
+}
+
+function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
+  const listaActual = Array.isArray(actuales) ? actuales : [];
+  const listaEntrante = Array.isArray(entrantes) ? entrantes : [];
+  const ahora = new Date();
+
+  const mapaActual = new Map();
+  for (const pt of listaActual) {
+    if (!pt || typeof pt !== 'object') continue;
+    mapaActual.set(clavePartido(pt, categoriaActiva), pt);
+  }
+
+  let nuevosCount = 0;
+  let pasadosAJugadosCount = 0;
+  const vistos = new Set();
+  const fusion = [];
+
+  for (const raw of listaEntrante) {
+    if (!raw || typeof raw !== 'object') continue;
+    const cat = raw.categoria || categoriaActiva || 'Benjamín ♂';
+    const rival = String(raw.rival || 'Rival por confirmar').trim();
+    const condicion = String(raw.condicion || 'Local').trim();
+    const fecha = String(raw.fecha || 'Por confirmar').trim();
+    const hora = String(raw.hora || '').trim();
+    const pabellon = String(raw.pabellon || 'Por confirmar (FFCV)').trim();
+    const id = String(raw.id || clavePartido({ ...raw, categoria: cat }, cat)).trim();
+
+    const previo = mapaActual.get(id);
+    if (!previo) nuevosCount += 1;
+
+    const resultadoEntrante = String(raw.resultado || '').trim();
+    const resultadoPrevio = String(previo?.resultado || '').trim();
+    const fechaDt = parsearFechaDDMMYYYY(fecha);
+    const yaDisputadoPorFecha = Boolean(fechaDt && fechaDt.getTime() < ahora.getTime());
+    const esDescanso = condicion === 'Descanso' || rival.toLowerCase() === 'descansa';
+
+    const estadoFinal =
+      raw.estado === 'jugados' ||
+      esDescanso ||
+      Boolean(resultadoEntrante) ||
+      (previo?.estado === 'por-jugar' && (Boolean(resultadoPrevio) || yaDisputadoPorFecha))
+        ? 'jugados'
+        : raw.estado || previo?.estado || 'por-jugar';
+
+    if (previo?.estado !== 'jugados' && estadoFinal === 'jugados') {
+      pasadosAJugadosCount += 1;
+    }
+
+    const resultadoFinal =
+      resultadoEntrante ||
+      resultadoPrevio ||
+      (esDescanso ? 'Descansa' : estadoFinal === 'jugados' ? '0 - 0' : '');
+
+    const asistenciaFinal =
+      previo?.asistencia && typeof previo.asistencia === 'object'
+        ? previo.asistencia
+        : raw.asistencia && typeof raw.asistencia === 'object'
+        ? raw.asistencia
+        : {};
+
+    vistos.add(id);
+    fusion.push({
+      ...(previo || {}),
+      ...raw,
+      id,
+      categoria: cat,
+      rival,
+      condicion,
+      fecha,
+      hora,
+      pabellon,
+      estado: estadoFinal,
+      ...(estadoFinal === 'jugados' ? { resultado: resultadoFinal } : {}),
+      asistencia: asistenciaFinal
+    });
+  }
+
+  for (const previo of listaActual) {
+    if (!previo || typeof previo !== 'object') continue;
+    const id = clavePartido(previo, categoriaActiva);
+    if (vistos.has(id)) continue;
+
+    const fechaDt = parsearFechaDDMMYYYY(previo.fecha);
+    const yaDisputadoPorFecha = Boolean(fechaDt && fechaDt.getTime() < ahora.getTime());
+    const tieneResultado = Boolean(String(previo.resultado || '').trim());
+    const estadoFinal =
+      previo.estado === 'jugados' ||
+      (previo.estado === 'por-jugar' && (tieneResultado || yaDisputadoPorFecha))
+        ? 'jugados'
+        : 'por-jugar';
+
+    if (previo.estado !== 'jugados' && estadoFinal === 'jugados') {
+      pasadosAJugadosCount += 1;
+    }
+
+    fusion.push({
+      ...previo,
+      id,
+      estado: estadoFinal,
+      ...(estadoFinal === 'jugados'
+        ? { resultado: String(previo.resultado || '').trim() || '0 - 0' }
+        : {})
+    });
+  }
+
+  return { partidos: fusion, nuevosCount, pasadosAJugadosCount };
 }
 
 function AvatarCircular({ src, alt, letra, tamano = 48 }) {
@@ -783,26 +912,7 @@ export default function App() {
     ])
   );
 
-  const marcarAsistenciaPartido = (partidoId, estadoAsis) => {
-    const claveUsr = miClavePerfil || 'usuario_actual';
-    const nombreUsr = perfil?.nombre || 'Jugador';
-    const baseLista = Array.isArray(partidosLista) ? partidosLista : [];
-    const actualizada = baseLista.map((pt) => {
-      if (!pt || pt.id !== partidoId) return pt;
-      const asistenciaPrevia =
-        pt.asistencia && typeof pt.asistencia === 'object' ? pt.asistencia : {};
-      return {
-        ...pt,
-        asistencia: {
-          ...asistenciaPrevia,
-          [claveUsr]: { nombre: nombreUsr, estado: estadoAsis }
-        }
-      };
-    });
-    setPartidosLista(actualizada);
-    guardarLocalSeguro('cdra_partidos_local_ffcv_v2', actualizada);
-  };
-
+  const [actualizandoPartidosFfcv, setActualizandoPartidosFfcv] = useState(false);
   const [ligaSubtab, setLigaSubtab] = useState('tabla');
   const [avisosSubtab, setAvisosSubtab] = useState('avisos');
   const [perfilSubtab, setPerfilSubtab] = useState('mi-perfil');
@@ -913,6 +1023,70 @@ export default function App() {
   useEffect(() => {
     plantillaLenRef.current = plantilla.length;
   }, [plantilla.length]);
+
+  const miIdPerfil = crearIdPerfil(perfil.nombre, perfil.dorsal, perfil.correo || '', perfil.rol || '');
+  const miClavePerfil = obtenerClaveUnicaPerfil({ ...perfil, id: miIdPerfil });
+
+  const marcarAsistenciaPartido = (partidoId, estadoAsis) => {
+    const claveUsr = miClavePerfil || 'usuario_actual';
+    const nombreUsr = perfil?.nombre || 'Jugador';
+    const baseLista = Array.isArray(partidosLista) ? partidosLista : [];
+    const actualizada = baseLista.map((pt) => {
+      if (!pt || pt.id !== partidoId) return pt;
+      const asistenciaPrevia =
+        pt.asistencia && typeof pt.asistencia === 'object' ? pt.asistencia : {};
+      return {
+        ...pt,
+        asistencia: {
+          ...asistenciaPrevia,
+          [claveUsr]: { nombre: nombreUsr, estado: estadoAsis }
+        }
+      };
+    });
+    setPartidosLista(actualizada);
+    guardarLocalSeguro('cdra_partidos_local_ffcv_v2', actualizada);
+  };
+
+  const sincronizarPartidosDesdeFfcv = useCallback(async () => {
+    setActualizandoPartidosFfcv(true);
+    try {
+      const resp = await fetch(ENDPOINT_SINCRONIZAR_PARTIDOS, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: URL_FFCV_EQUIPO,
+          categoria: categoriaActiva
+        })
+      });
+
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || data?.ok === false) {
+        throw new Error(
+          data?.error ||
+            (Array.isArray(data?.errores) && data.errores[0]) ||
+            `HTTP ${resp.status}`
+        );
+      }
+
+      const entrantes = Array.isArray(data?.partidos) ? data.partidos : [];
+      const fusion = fusionarPartidosFfcv(partidosLista, entrantes, categoriaActiva);
+      setPartidosLista(fusion.partidos);
+      guardarLocalSeguro('cdra_partidos_local_ffcv_v2', fusion.partidos);
+
+      alert(
+        `Actualizado desde FFCV: ${fusion.nuevosCount} partido(s) nuevo(s) y ${fusion.pasadosAJugadosCount} movido(s) a Jugados.`
+      );
+    } catch (err) {
+      const fusionLocal = fusionarPartidosFfcv(partidosLista, [], categoriaActiva);
+      setPartidosLista(fusionLocal.partidos);
+      guardarLocalSeguro('cdra_partidos_local_ffcv_v2', fusionLocal.partidos);
+      alert(
+        `No se pudo consultar FFCV (${err?.message || 'error de red'}); se aplicó la revisión local.`
+      );
+    } finally {
+      setActualizandoPartidosFfcv(false);
+    }
+  }, [categoriaActiva, partidosLista]);
 
   const dispararNotificacionMovilAviso = useCallback((avisoObj) => {
     if (!avisoObj) return;
@@ -1734,9 +1908,6 @@ export default function App() {
     [plantilla]
   );
 
-  const miIdPerfil = crearIdPerfil(perfil.nombre, perfil.dorsal, perfil.correo || '', perfil.rol || '');
-  const miClavePerfil = obtenerClaveUnicaPerfil({ ...perfil, id: miIdPerfil });
-
   const {
     directivasVisibles,
     entrenadoresVisibles,
@@ -2302,11 +2473,11 @@ export default function App() {
               <button
                 type="button"
                 className="btn-rsvp"
-                title="Actualizar partidos y datos desde Firebase"
-                onClick={() => cargarDatosUnaVez(true, true)}
-                disabled={refrescandoDatos}
+                title="Actualizar partidos desde la FFCV"
+                onClick={sincronizarPartidosDesdeFfcv}
+                disabled={actualizandoPartidosFfcv}
               >
-                <RefreshCw size={14} /> {refrescandoDatos ? 'Actualizando...' : 'Actualizar'}
+                <RefreshCw size={14} /> {actualizandoPartidosFfcv ? 'Actualizando...' : 'Actualizar'}
               </button>
             </div>
 
