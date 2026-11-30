@@ -48,6 +48,9 @@ const URL_PARTIDO_J3_FFCV =
 const COORDENADAS_PABELLONES_FFCV = {
   'polideportivo de picanya pista techada': '39.445978,-0.442227',
   'polideportivo municipal de picanya': '39.445978,-0.442227',
+  'colegio publico juan comenius': 'C. San Pancracio, 33, La Zaidía, 46009 Valencia',
+  'colegio público juan comenius': 'C. San Pancracio, 33, La Zaidía, 46009 Valencia',
+  'c.d. juan comenius': 'C. San Pancracio, 33, La Zaidía, 46009 Valencia',
   'colegio salesianos san antonio abad pista 2':
     'Colegio Salesianos San Antonio Abad Pista 2, Valencia',
   'pabellon el vedat': 'Pabellón El Vedat, Torrent, Valencia',
@@ -137,8 +140,9 @@ const PARTIDOS_BASE_FFCV = [
     condicion: 'Visitante',
     fecha: '19/12/2026',
     hora: '10:00',
-    pabellon: 'Por confirmar (FFCV · Jornada 6)',
-    urlMapa: '',
+    pabellon: 'Colegio Publico Juan Comenius',
+    urlMapa:
+      'https://www.google.com/maps/search/?api=1&query=C.%20San%20Pancracio%2C%2033%2C%20La%20Zaid%C3%ADa%2C%2046009%20Valencia',
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -431,6 +435,10 @@ const UBICACIONES_POR_FECHA_FFCV = {
   '12/12/2026': {
     pabellon: 'Polideportivo de Picanya Pista Techada',
     urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  '19/12/2026': {
+    pabellon: 'Colegio Publico Juan Comenius',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Publico Juan Comenius')
   }
 };
 
