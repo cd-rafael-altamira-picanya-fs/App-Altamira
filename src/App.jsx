@@ -1027,6 +1027,25 @@ export default function App() {
   const miIdPerfil = crearIdPerfil(perfil.nombre, perfil.dorsal, perfil.correo || '', perfil.rol || '');
   const miClavePerfil = obtenerClaveUnicaPerfil({ ...perfil, id: miIdPerfil });
 
+  const { totalPorJugarCategoria, totalJugadosCategoria } = useMemo(() => {
+    const listaSegura = Array.isArray(partidosLista) ? partidosLista : [];
+    const catNorm = normalizarCategoria(categoriaActiva || '');
+    let porJugar = 0;
+    let jugados = 0;
+
+    for (const pt of listaSegura) {
+      if (!pt || typeof pt !== 'object') continue;
+      if (normalizarCategoria(pt.categoria || '') !== catNorm) continue;
+      if (pt.estado === 'jugados') jugados += 1;
+      else if (pt.estado === 'por-jugar') porJugar += 1;
+    }
+
+    return {
+      totalPorJugarCategoria: porJugar,
+      totalJugadosCategoria: jugados
+    };
+  }, [partidosLista, categoriaActiva]);
+
   const marcarAsistenciaPartido = (partidoId, estadoAsis) => {
     const claveUsr = miClavePerfil || 'usuario_actual';
     const nombreUsr = perfil?.nombre || 'Jugador';
@@ -2489,14 +2508,14 @@ export default function App() {
                 className={`subtab ${partidosSubtab === 'por-jugar' ? 'active' : ''}`}
                 onClick={() => setPartidosSubtab('por-jugar')}
               >
-                Por jugar
+                Por jugar ({totalPorJugarCategoria})
               </button>
               <button
                 type="button"
                 className={`subtab ${partidosSubtab === 'jugados' ? 'active' : ''}`}
                 onClick={() => setPartidosSubtab('jugados')}
               >
-                Jugados
+                Jugados ({totalJugadosCategoria})
               </button>
             </div>
 
