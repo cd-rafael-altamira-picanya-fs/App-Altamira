@@ -40,7 +40,6 @@ const PIN_INICIAL_OBLIGATORIO = '1234';
 const PIN_DIRECTIVA_INICIAL = '1980';
 const MAX_PERFILES_ESPECIALES_DIRECTIVA = 4;
 const TTL_SINCRONIZACION_MS = 6 * 60 * 60 * 1000;
-const CLAVE_STORAGE_PARTIDOS = 'cdra_partidos_local_ffcv_v3';
 
 const URLS_FFCV_POR_CATEGORIA = {
   'Benjamín ♂':
@@ -380,39 +379,16 @@ function normalizarListaPersonasActa(lista) {
     .filter(Boolean);
 }
 
-function normalizarPlantillaPartido(rawPlantilla) {
-  if (!rawPlantilla || typeof rawPlantilla !== 'object') return null;
-  const guardametas = normalizarListaPersonasActa(rawPlantilla.guardametas);
-  const cierres = normalizarListaPersonasActa(rawPlantilla.cierres);
-  const alas = normalizarListaPersonasActa(rawPlantilla.alas);
-  const pivots = normalizarListaPersonasActa(rawPlantilla.pivots);
-  const otrosTecnicos = normalizarListaPersonasActa(rawPlantilla.otrosTecnicos);
-  const delegados = normalizarListaPersonasActa(rawPlantilla.delegados);
-  const titulares = normalizarListaPersonasActa(rawPlantilla.titulares);
-  const suplentes = normalizarListaPersonasActa(rawPlantilla.suplentes);
-  const cuerpoTecnico = normalizarListaPersonasActa(rawPlantilla.cuerpoTecnico);
-
-  const totalItems =
-    guardametas.length +
-    cierres.length +
-    alas.length +
-    pivots.length +
-    otrosTecnicos.length +
-    delegados.length +
-    titulares.length +
-    suplentes.length +
-    cuerpoTecnico.length;
-
-  if (totalItems === 0) return null;
-
+function normalizarActaEquipo(rawActa) {
+  if (!rawActa || typeof rawActa !== 'object') return null;
+  const titulares = normalizarListaPersonasActa(rawActa.titulares);
+  const suplentes = normalizarListaPersonasActa(rawActa.suplentes);
+  const cuerpoTecnico = normalizarListaPersonasActa(rawActa.cuerpoTecnico);
+  if (titulares.length === 0 && suplentes.length === 0 && cuerpoTecnico.length === 0) {
+    return null;
+  }
   return {
-    sistema: String(rawPlantilla.sistema || '1-1-2-1').trim(),
-    guardametas,
-    cierres,
-    alas,
-    pivots,
-    otrosTecnicos,
-    delegados,
+    sistema: String(rawActa.sistema || '1-1-2-1').trim(),
     titulares,
     suplentes,
     cuerpoTecnico
@@ -475,15 +451,13 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
         ? raw.asistencia
         : {};
 
-    const plantillaLocalFinal =
+    const actaLocalEntrante =
       estadoFinal === 'jugados' && !esDescanso
-        ? normalizarPlantillaPartido(raw.plantillaLocal) ||
-          normalizarPlantillaPartido(previo?.plantillaLocal)
+        ? normalizarActaEquipo(raw.actaLocal) || normalizarActaEquipo(previo?.actaLocal)
         : null;
-    const plantillaVisitanteFinal =
+    const actaVisitanteEntrante =
       estadoFinal === 'jugados' && !esDescanso
-        ? normalizarPlantillaPartido(raw.plantillaVisitante) ||
-          normalizarPlantillaPartido(previo?.plantillaVisitante)
+        ? normalizarActaEquipo(raw.actaVisitante) || normalizarActaEquipo(previo?.actaVisitante)
         : null;
 
     vistos.add(id);
@@ -491,26 +465,16 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
       ...(previo || {}),
       ...raw,
       id,
-      codPartido: String(raw.codPartido || previo?.codPartido || '').trim(),
       categoria: cat,
       rival,
       condicion,
       fecha,
       hora,
-      pabellon:
-        raw.pabellon && !/^por confirmar/i.test(String(raw.pabellon).trim())
-          ? String(raw.pabellon).trim()
-          : previo?.pabellon && !/^por confirmar/i.test(String(previo.pabellon).trim())
-          ? String(previo.pabellon).trim()
-          : pabellon,
-      posLocal: estadoFinal === 'jugados' ? String(raw.posLocal || previo?.posLocal || '').trim() : '',
-      posVisitante:
-        estadoFinal === 'jugados' ? String(raw.posVisitante || previo?.posVisitante || '').trim() : '',
-      arbitro: estadoFinal === 'jugados' ? String(raw.arbitro || previo?.arbitro || '').trim() : '',
+      pabellon,
       estado: estadoFinal,
       resultado: estadoFinal === 'jugados' ? resultadoPropio : '',
-      plantillaLocal: estadoFinal === 'jugados' ? plantillaLocalFinal : null,
-      plantillaVisitante: estadoFinal === 'jugados' ? plantillaVisitanteFinal : null,
+      actaLocal: estadoFinal === 'jugados' ? actaLocalEntrante : null,
+      actaVisitante: estadoFinal === 'jugados' ? actaVisitanteEntrante : null,
       asistencia: asistenciaFinal
     });
   }
@@ -540,13 +504,13 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
             ? 'Descansa'
             : resultadoPrevio
           : '',
-      plantillaLocal:
+      actaLocal:
         estadoFinal === 'jugados' && !esDescanso
-          ? normalizarPlantillaPartido(previo.plantillaLocal)
+          ? normalizarActaEquipo(previo.actaLocal)
           : null,
-      plantillaVisitante:
+      actaVisitante:
         estadoFinal === 'jugados' && !esDescanso
-          ? normalizarPlantillaPartido(previo.plantillaVisitante)
+          ? normalizarActaEquipo(previo.actaVisitante)
           : null
     });
   }
@@ -659,8 +623,8 @@ function FilaJugadorAlineacion({ jugador, mostrarDorsal = true }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 11, minWidth: 0 }}>
         <div
           style={{
-            width: 44,
-            height: 44,
+            width: 42,
+            height: 42,
             borderRadius: '9999px',
             overflow: 'hidden',
             backgroundColor: '#e2e8f0',
@@ -741,37 +705,6 @@ function FilaJugadorAlineacion({ jugador, mostrarDorsal = true }) {
   );
 }
 
-function BloqueDemarcacion({ titulo, icono, personas, mostrarDorsal = true }) {
-  if (!Array.isArray(personas) || personas.length === 0) return null;
-  return (
-    <div style={{ marginBottom: 16 }}>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 7,
-          fontSize: 14.5,
-          fontWeight: 800,
-          color: '#0f172a',
-          marginBottom: 9
-        }}
-      >
-        {icono && <span>{icono}</span>}
-        <span>{titulo} :</span>
-      </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {personas.map((persona, i) => (
-          <FilaJugadorAlineacion
-            key={`${titulo}_${i}_${persona.nombre || i}`}
-            jugador={persona}
-            mostrarDorsal={mostrarDorsal}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function PantallaDetallePartidoSeleccionado({
   partido,
   escudoCargado,
@@ -786,14 +719,17 @@ function PantallaDetallePartidoSeleccionado({
   const rival = String(partido?.rival || '');
   const esDescanso = condicion === 'Descanso' || rival.toLowerCase() === 'descansa';
 
-  const plantillaLocal =
-    esPartidoJugado && !esDescanso ? normalizarPlantillaPartido(partido?.plantillaLocal) : null;
-  const plantillaVisitante =
-    esPartidoJugado && !esDescanso ? normalizarPlantillaPartido(partido?.plantillaVisitante) : null;
+  const actaLocal = esPartidoJugado && !esDescanso ? normalizarActaEquipo(partido?.actaLocal) : null;
+  const actaVisitante = esPartidoJugado && !esDescanso ? normalizarActaEquipo(partido?.actaVisitante) : null;
+  const tieneActaDisponible = Boolean(actaLocal || actaVisitante);
 
   useEffect(() => {
     if (!partido) return;
-    setSeccionActiva('info');
+    if (partido.estado === 'jugados' && (normalizarActaEquipo(partido.actaLocal) || normalizarActaEquipo(partido.actaVisitante))) {
+      setSeccionActiva('alineaciones');
+    } else {
+      setSeccionActiva('info');
+    }
     setEquipoAlineacionTab('local');
   }, [partido]);
 
@@ -826,10 +762,11 @@ function PantallaDetallePartidoSeleccionado({
 
   const competicionTitulo = `Campionat ${String(partido.categoria || categoriaActiva || 'Benjamín ♂').replace(/[♂♀]/g, '').trim()} Futsal Escolar - Grup - 4`;
 
-  const plantillaActual =
-    equipoAlineacionTab === 'visitante' && plantillaVisitante
-      ? plantillaVisitante
-      : plantillaLocal;
+  const datosLocal = actaLocal;
+  const datosVisitante = actaVisitante;
+
+  const alineacionActual =
+    equipoAlineacionTab === 'visitante' && datosVisitante ? datosVisitante : datosLocal;
   const nombreEquipoActual =
     equipoAlineacionTab === 'visitante' && equipoVisitante ? equipoVisitante : equipoLocal;
 
@@ -1118,208 +1055,9 @@ function PantallaDetallePartidoSeleccionado({
         </div>
 
         <div style={{ padding: 14 }}>
-          {seccionActiva === 'info' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {pabellonTexto && (
-                <div
-                  style={{
-                    backgroundColor: '#ffffff',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: 14,
-                    padding: '12px 14px',
-                    color: '#0f172a',
-                    boxShadow: '0 2px 10px rgba(15, 23, 42, 0.05)'
-                  }}
-                >
-                  <div style={{ fontSize: 14, fontWeight: 800 }}>📍 {pabellonTexto}</div>
-                  <div style={{ fontSize: 12.5, color: '#64748b', marginTop: 2 }}>
-                    {competicionTitulo}
-                  </div>
-                </div>
-              )}
-
-              <div
-                style={{
-                  backgroundColor: '#ffffff',
-                  border: '1px solid #e2e8f0',
-                  borderRadius: 14,
-                  padding: '12px 14px',
-                  color: '#0f172a',
-                  boxShadow: '0 2px 10px rgba(15, 23, 42, 0.05)'
-                }}
-              >
-                <div style={{ fontSize: 13.5, fontWeight: 700, color: '#1e293b' }}>
-                  📅 {partido.fecha || 'Por confirmar'}
-                  {jornadaTexto ? ` · ${jornadaTexto}` : ''}
-                </div>
-                {partido.hora && (
-                  <div style={{ fontSize: 13.5, fontWeight: 700, color: '#0f172a', marginTop: 6 }}>
-                    🕒 {partido.hora}
-                  </div>
-                )}
-              </div>
-
-              {esPartidoJugado && (partido.posLocal || partido.posVisitante) && (
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                  <div
-                    style={{
-                      backgroundColor: '#e0ecff',
-                      border: '1px solid #bfdbfe',
-                      borderRadius: 12,
-                      padding: '10px 12px',
-                      fontSize: 12.5,
-                      fontWeight: 700,
-                      color: '#0f172a',
-                      lineHeight: 1.35
-                    }}
-                  >
-                    {equipoLocal} : {partido.posLocal}
-                  </div>
-                  {equipoVisitante && (
-                    <div
-                      style={{
-                        backgroundColor: '#e0ecff',
-                        border: '1px solid #bfdbfe',
-                        borderRadius: 12,
-                        padding: '10px 12px',
-                        fontSize: 12.5,
-                        fontWeight: 700,
-                        color: '#0f172a',
-                        lineHeight: 1.35
-                      }}
-                    >
-                      {equipoVisitante} : {partido.posVisitante}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {esPartidoJugado && partido.arbitro && (
-                <div
-                  style={{
-                    backgroundColor: '#ffffff',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: 14,
-                    padding: '12px 14px',
-                    boxShadow: '0 2px 10px rgba(15, 23, 42, 0.05)'
-                  }}
-                >
-                  <div style={{ fontSize: 14, fontWeight: 800, color: '#0f172a', marginBottom: 8 }}>
-                    whistle · Equipo arbitral
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <span
-                      style={{
-                        backgroundColor: '#06b6d4',
-                        color: '#ffffff',
-                        fontSize: 12,
-                        fontWeight: 800,
-                        padding: '5px 10px',
-                        borderRadius: 8
-                      }}
-                    >
-                      Árbitro principal
-                    </span>
-                    <span style={{ fontSize: 13.5, fontWeight: 700, color: '#0f172a' }}>
-                      {partido.arbitro}
-                    </span>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {seccionActiva === 'plantillas' && esPartidoJugado && !esDescanso && (
-            <>
-              {!plantillaLocal && !plantillaVisitante ? (
-                <div
-                  style={{
-                    backgroundColor: '#ffffff',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: 16,
-                    padding: 16,
-                    color: '#475569',
-                    fontSize: 13.5,
-                    textAlign: 'center',
-                    boxShadow: '0 4px 16px rgba(15, 23, 42, 0.06)'
-                  }}
-                >
-                  Sin plantilla cargada en el acta de este partido.
-                </div>
-              ) : (
-                <>
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: equipoVisitante ? '1fr 1fr' : '1fr',
-                      gap: 8,
-                      marginBottom: 12
-                    }}
-                  >
-                    {plantillaLocal && (
-                      <button
-                        type="button"
-                        onClick={() => setEquipoAlineacionTab('local')}
-                        style={{
-                          backgroundColor: equipoAlineacionTab === 'local' ? '#07154b' : '#ffffff',
-                          color: equipoAlineacionTab === 'local' ? '#ffffff' : '#334155',
-                          border: '1px solid #cbd5e1',
-                          borderRadius: 12,
-                          padding: '10px',
-                          fontSize: 12.5,
-                          fontWeight: 800,
-                          cursor: 'pointer'
-                        }}
-                      >
-                        {equipoLocal}
-                      </button>
-                    )}
-                    {equipoVisitante && plantillaVisitante && (
-                      <button
-                        type="button"
-                        onClick={() => setEquipoAlineacionTab('visitante')}
-                        style={{
-                          backgroundColor: equipoAlineacionTab === 'visitante' ? '#07154b' : '#ffffff',
-                          color: equipoAlineacionTab === 'visitante' ? '#ffffff' : '#334155',
-                          border: '1px solid #cbd5e1',
-                          borderRadius: 12,
-                          padding: '10px',
-                          fontSize: 12.5,
-                          fontWeight: 800,
-                          cursor: 'pointer'
-                        }}
-                      >
-                        {equipoVisitante}
-                      </button>
-                    )}
-                  </div>
-
-                  {plantillaActual && (
-                    <div
-                      style={{
-                        backgroundColor: '#ffffff',
-                        border: '1px solid #e2e8f0',
-                        borderRadius: 16,
-                        padding: '14px 12px',
-                        boxShadow: '0 4px 16px rgba(15, 23, 42, 0.06)'
-                      }}
-                    >
-                      <BloqueDemarcacion titulo="Guardametas" icono="⚽" personas={plantillaActual.guardametas} mostrarDorsal={true} />
-                      <BloqueDemarcacion titulo="Cierres" icono="➖" personas={plantillaActual.cierres} mostrarDorsal={true} />
-                      <BloqueDemarcacion titulo="Alas" icono="✈️" personas={plantillaActual.alas} mostrarDorsal={true} />
-                      <BloqueDemarcacion titulo="Pivots" icono="🎯" personas={plantillaActual.pivots} mostrarDorsal={true} />
-                      <BloqueDemarcacion titulo="Otros Técnicos" icono="🛠️" personas={plantillaActual.otrosTecnicos} mostrarDorsal={false} />
-                      <BloqueDemarcacion titulo="Delegados" icono="📋" personas={plantillaActual.delegados} mostrarDorsal={false} />
-                    </div>
-                  )}
-                </>
-              )}
-            </>
-          )}
-
           {seccionActiva === 'alineaciones' && esPartidoJugado && !esDescanso && (
             <>
-              {!plantillaLocal && !plantillaVisitante ? (
+              {!tieneActaDisponible ? (
                 <div
                   style={{
                     backgroundColor: '#ffffff',
@@ -1340,89 +1078,210 @@ function PantallaDetallePartidoSeleccionado({
                     style={{
                       display: 'grid',
                       gridTemplateColumns: equipoVisitante ? '1fr 1fr' : '1fr',
-                      gap: 8,
-                      marginBottom: 12
+                      gap: 10,
+                      marginBottom: 14
                     }}
                   >
-                    {plantillaLocal && (
+                    {datosLocal && (
                       <button
                         type="button"
                         onClick={() => setEquipoAlineacionTab('local')}
                         style={{
-                          backgroundColor: equipoAlineacionTab === 'local' ? '#ffffff' : '#f1f5f9',
-                          color: '#0f172a',
-                          border:
-                            equipoAlineacionTab === 'local'
-                              ? '1px solid #cbd5e1'
-                              : '1px solid #e2e8f0',
+                          backgroundColor: '#ffffff',
+                          border: '1px solid #e2e8f0',
                           borderBottom:
                             equipoAlineacionTab === 'local'
                               ? '3px solid #f97316'
-                              : '1px solid #e2e8f0',
+                              : '3px solid transparent',
                           borderRadius: 12,
-                          padding: '10px',
-                          fontSize: 12.5,
-                          fontWeight: 800,
-                          cursor: 'pointer'
+                          padding: '11px 10px',
+                          cursor: 'pointer',
+                          boxShadow: '0 2px 10px rgba(15, 23, 42, 0.06)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          gap: 4
                         }}
                       >
-                        <div>{equipoLocal}</div>
-                        <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
-                          ({plantillaLocal.sistema || '1-1-2-1'})
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <EscudoEquipoDetalle nombreEquipo={equipoLocal} escudoCargado={escudoCargado} tamano={20} />
+                          <span
+                            style={{
+                              fontSize: 12.5,
+                              fontWeight: 800,
+                              color: equipoAlineacionTab === 'local' ? '#ea580c' : '#334155',
+                              lineHeight: 1.2
+                            }}
+                          >
+                            {equipoLocal}
+                          </span>
                         </div>
+                        {datosLocal.sistema && (
+                          <span style={{ fontSize: 11.5, color: '#64748b', fontWeight: 600 }}>
+                            ({datosLocal.sistema})
+                          </span>
+                        )}
                       </button>
                     )}
-                    {equipoVisitante && plantillaVisitante && (
+
+                    {equipoVisitante && datosVisitante && (
                       <button
                         type="button"
                         onClick={() => setEquipoAlineacionTab('visitante')}
                         style={{
-                          backgroundColor: equipoAlineacionTab === 'visitante' ? '#ffffff' : '#f1f5f9',
-                          color: '#0f172a',
-                          border:
-                            equipoAlineacionTab === 'visitante'
-                              ? '1px solid #cbd5e1'
-                              : '1px solid #e2e8f0',
+                          backgroundColor: '#ffffff',
+                          border: '1px solid #e2e8f0',
                           borderBottom:
                             equipoAlineacionTab === 'visitante'
                               ? '3px solid #f97316'
-                              : '1px solid #e2e8f0',
+                              : '3px solid transparent',
                           borderRadius: 12,
-                          padding: '10px',
-                          fontSize: 12.5,
-                          fontWeight: 800,
-                          cursor: 'pointer'
+                          padding: '11px 10px',
+                          cursor: 'pointer',
+                          boxShadow: '0 2px 10px rgba(15, 23, 42, 0.06)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          gap: 4
                         }}
                       >
-                        <div>{equipoVisitante}</div>
-                        <div style={{ fontSize: 11, color: '#64748b', marginTop: 2 }}>
-                          ({plantillaVisitante.sistema || '1-1-2-1'})
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <EscudoEquipoDetalle nombreEquipo={equipoVisitante} escudoCargado={escudoCargado} tamano={20} />
+                          <span
+                            style={{
+                              fontSize: 12.5,
+                              fontWeight: 800,
+                              color: equipoAlineacionTab === 'visitante' ? '#ea580c' : '#334155',
+                              lineHeight: 1.2
+                            }}
+                          >
+                            {equipoVisitante}
+                          </span>
                         </div>
+                        {datosVisitante.sistema && (
+                          <span style={{ fontSize: 11.5, color: '#64748b', fontWeight: 600 }}>
+                            ({datosVisitante.sistema})
+                          </span>
+                        )}
                       </button>
                     )}
                   </div>
 
-                  {plantillaActual && (
+                  {alineacionActual && (
                     <div
                       style={{
                         backgroundColor: '#ffffff',
                         border: '1px solid #e2e8f0',
                         borderRadius: 16,
-                        padding: '14px 12px',
+                        padding: '16px 14px',
                         boxShadow: '0 4px 16px rgba(15, 23, 42, 0.06)'
                       }}
                     >
-                      <div style={{ fontSize: 18, fontWeight: 900, color: '#0f172a', marginBottom: 12 }}>
-                        {nombreEquipoActual}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
+                        <EscudoEquipoDetalle nombreEquipo={nombreEquipoActual} escudoCargado={escudoCargado} tamano={36} />
+                        <h4
+                          style={{
+                            margin: 0,
+                            fontSize: 17,
+                            fontWeight: 900,
+                            color: nombreEquipoActual === NOMBRE_CLUB_APP ? '#0f172a' : '#dc2626',
+                            lineHeight: 1.2
+                          }}
+                        >
+                          {nombreEquipoActual}
+                        </h4>
                       </div>
-                      <BloqueDemarcacion titulo="Titulares" icono="" personas={plantillaActual.titulares} mostrarDorsal={true} />
-                      <BloqueDemarcacion titulo="Suplentes" icono="=" personas={plantillaActual.suplentes} mostrarDorsal={true} />
-                      <BloqueDemarcacion titulo="Cuerpo técnico" icono="" personas={plantillaActual.cuerpoTecnico} mostrarDorsal={false} />
+
+                      {alineacionActual.titulares.length > 0 && (
+                        <>
+                          <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a', marginBottom: 10 }}>
+                            Titulares
+                          </div>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
+                            {alineacionActual.titulares.map((jug, i) => (
+                              <FilaJugadorAlineacion key={`tit_${i}`} jugador={jug} mostrarDorsal={true} />
+                            ))}
+                          </div>
+                        </>
+                      )}
+
+                      {alineacionActual.suplentes.length > 0 && (
+                        <>
+                          <div
+                            style={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 8,
+                              fontSize: 15,
+                              fontWeight: 800,
+                              color: '#0f172a',
+                              marginBottom: 10
+                            }}
+                          >
+                            <span style={{ color: '#0284c7', fontWeight: 900 }}>=</span>
+                            <span>Suplentes</span>
+                          </div>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
+                            {alineacionActual.suplentes.map((jug, i) => (
+                              <FilaJugadorAlineacion key={`sup_${i}`} jugador={jug} mostrarDorsal={true} />
+                            ))}
+                          </div>
+                        </>
+                      )}
+
+                      {alineacionActual.cuerpoTecnico.length > 0 && (
+                        <>
+                          <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a', marginBottom: 10 }}>
+                            Cuerpo técnico
+                          </div>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                            {alineacionActual.cuerpoTecnico.map((miembro, i) => (
+                              <FilaJugadorAlineacion key={`ct_${i}`} jugador={miembro} mostrarDorsal={false} />
+                            ))}
+                          </div>
+                        </>
+                      )}
                     </div>
                   )}
                 </>
               )}
             </>
+          )}
+
+          {seccionActiva === 'info' && (
+            <div
+              style={{
+                backgroundColor: '#ffffff',
+                border: '1px solid #e2e8f0',
+                borderRadius: 16,
+                padding: 16,
+                color: '#0f172a',
+                boxShadow: '0 4px 16px rgba(15, 23, 42, 0.06)'
+              }}
+            >
+              <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 10 }}>
+                Información del partido
+              </div>
+              <div style={{ fontSize: 13.5, color: '#334155', marginBottom: 6 }}>
+                <strong>Competición:</strong> {competicionTitulo}
+              </div>
+              <div style={{ fontSize: 13.5, color: '#334155', marginBottom: 6 }}>
+                <strong>Fecha y jornada:</strong> {[fechaCorta, jornadaTexto].filter(Boolean).join(' · ') || 'Por confirmar'}
+              </div>
+              {partido.hora && (
+                <div style={{ fontSize: 13.5, color: '#334155', marginBottom: 6 }}>
+                  <strong>Hora:</strong> {partido.hora}
+                </div>
+              )}
+              {pabellonTexto && (
+                <div style={{ fontSize: 13.5, color: '#334155', marginBottom: 6 }}>
+                  <strong>Instalación:</strong> {pabellonTexto}
+                </div>
+              )}
+              <div style={{ fontSize: 13.5, color: '#334155' }}>
+                <strong>Estado:</strong> {esPartidoJugado ? 'Jugado' : 'Por jugar'} · {condicion}
+              </div>
+            </div>
           )}
 
           {seccionActiva === 'clasificacion' && esPartidoJugado && (
@@ -1439,6 +1298,37 @@ function PantallaDetallePartidoSeleccionado({
               }}
             >
               Clasificación del grupo disponible al sincronizar con la FFCV.
+            </div>
+          )}
+
+          {seccionActiva === 'plantillas' && esPartidoJugado && (
+            <div
+              style={{
+                backgroundColor: '#ffffff',
+                border: '1px solid #e2e8f0',
+                borderRadius: 16,
+                padding: 16,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 10,
+                boxShadow: '0 4px 16px rgba(15, 23, 42, 0.06)'
+              }}
+            >
+              {alineacionActual &&
+              [...alineacionActual.titulares, ...alineacionActual.suplentes].length > 0 ? (
+                <>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a' }}>
+                    Convocados · {nombreEquipoActual}
+                  </div>
+                  {[...alineacionActual.titulares, ...alineacionActual.suplentes].map((jug, i) => (
+                    <FilaJugadorAlineacion key={`conv_${i}`} jugador={jug} mostrarDorsal={true} />
+                  ))}
+                </>
+              ) : (
+                <div style={{ color: '#475569', fontSize: 13.5, textAlign: 'center' }}>
+                  Sin plantilla cargada en el acta de este partido.
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -1652,100 +1542,55 @@ export default function App() {
   const [partidosSubtab, setPartidosSubtab] = useState('por-jugar');
   const [partidoSeleccionadoDetalle, setPartidoSeleccionadoDetalle] = useState(null);
   const [partidosLista, setPartidosLista] = useState(() =>
-    leerListaLocal(CLAVE_STORAGE_PARTIDOS, [
+    leerListaLocal('cdra_partidos_local_ffcv_v2', [
       {
         id: 'ffcv_ben_j1',
-        codPartido: '26577306',
         categoria: 'Benjamín ♂',
         estado: 'jugados',
         rival: "Col. Trinitarias Valencia 'A'",
         condicion: 'Local',
         fecha: '07/11/2026',
-        hora: '10:00',
-        pabellon: 'Polideportivo de Picanya Pista Techada',
-        posLocal: 'Posición 10° · 0 pts',
-        posVisitante: 'Posición 2° · 0 pts',
-        arbitro: 'Pablo Gonzalez',
+        hora: '',
+        pabellon: 'Polideportivo de Picanya Pista Techada · Jornada 1',
         resultado: '0 - 0',
-        plantillaLocal: {
+        actaLocal: {
           sistema: '1-1-2-1',
-          guardametas: [
-            { nombre: 'SANCHEZ GUILLEM, LUCAS', posicion: 'Portero/a', dorsal: '23', foto: '' }
-          ],
-          cierres: [
-            { nombre: 'ACERO BENITEZ, MARC', posicion: 'Cierre', dorsal: '7', foto: '' },
-            { nombre: 'MORENO LOPEZ. GAEL', posicion: 'Cierre', dorsal: '31', foto: '' }
-          ],
-          alas: [
-            { nombre: 'HERRERO ANGEL, JAVIER', posicion: 'Alas', dorsal: '4', foto: '' },
-            { nombre: 'ZABALA ABAD, CHRISTOPHER', posicion: 'Alas', dorsal: '8', foto: '' },
-            { nombre: 'PEREZ PASCUAL, PAULA', posicion: 'Alas', dorsal: '12', foto: '' },
-            { nombre: 'CHITA , ADRIAN', posicion: 'Alas', dorsal: '19', foto: '' }
-          ],
-          pivots: [
-            { nombre: 'FERNANDEZ CALZADO, ADAY', posicion: 'Pivot', dorsal: '2', foto: '' },
-            { nombre: 'RODRIGUEZ BURDEUS, THIAGO', posicion: 'Pivot', dorsal: '6', foto: '' },
-            { nombre: 'LAZARO FERNANDEZ, MATEO', posicion: 'Pivot', dorsal: '10', foto: '' }
-          ],
-          otrosTecnicos: [
-            { nombre: 'LÁZARO LOPÉZ, JOSÉ', posicion: 'Otro Técnico', dorsal: '', foto: '' }
-          ],
-          delegados: [
-            { nombre: 'ANGEL LOZANO, JOSE ANGEL', posicion: 'Delegado', dorsal: '', foto: '' }
-          ],
           titulares: [
-            { nombre: 'SANCHEZ GUILLEM, LUCAS', posicion: 'Portero/a', dorsal: '18', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
-            { nombre: 'HERRERO ANGEL, JAVIER', posicion: 'Pivot', dorsal: '4', badge: 'C', badgeColor: '#f97316', foto: '' },
-            { nombre: 'ACERO BENITEZ, MARC', posicion: 'Alas', dorsal: '7', foto: '' },
-            { nombre: 'LAZARO FERNANDEZ, MATEO', posicion: 'Cierre', dorsal: '10', foto: '' },
-            { nombre: 'PEREZ PASCUAL, PAULA', posicion: 'Alas', dorsal: '12', foto: '' }
+            { nombre: 'SANCHEZ G...', posicion: 'Portero/a', dorsal: '18', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+            { nombre: 'HERRERO AN...', posicion: 'Pivot', dorsal: '4', badge: 'C', badgeColor: '#f97316', foto: '' },
+            { nombre: 'ACERO BENITEZ, ...', posicion: 'Alas', dorsal: '7', foto: '' },
+            { nombre: 'LAZARO FERNAN...', posicion: 'Cierre', dorsal: '10', foto: '' },
+            { nombre: 'PEREZ PASCUAL,...', posicion: 'Alas', dorsal: '12', foto: '' }
           ],
           suplentes: [
-            { nombre: 'RODRIGUEZ BURDEUS, THIAGO', posicion: 'Alas', dorsal: '6', foto: '' },
-            { nombre: 'ZABALA ABAD, CHRISTOPHER', posicion: 'Alas', dorsal: '8', foto: '' },
+            { nombre: 'RODRIGUEZ BURD...', posicion: 'Alas', dorsal: '6', foto: '' },
+            { nombre: 'ZABALA ABAD, C...', posicion: 'Alas', dorsal: '8', foto: '' },
             { nombre: 'CHITA, ADRIAN', posicion: 'Pivot', dorsal: '19', foto: '' },
-            { nombre: 'MORENO LOPEZ, GAEL', posicion: 'Cierre', dorsal: '31', foto: '' }
+            { nombre: 'MORENO LOPEZ,...', posicion: 'Cierre', dorsal: '31', foto: '' }
           ],
           cuerpoTecnico: [
             { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
             { nombre: 'LÁZARO LOPÉZ, JOSÉ', posicion: 'Delegado de Campo', dorsal: '', foto: '' }
           ]
         },
-        plantillaVisitante: {
+        actaVisitante: {
           sistema: '1-1-2-1',
-          guardametas: [
-            { nombre: 'ARRIBAS SAEZ, JOSE', posicion: 'Portero/a', dorsal: '21', foto: '' }
-          ],
-          cierres: [
-            { nombre: 'VASQUEZ LANCHE, LUCAS JAVIER', posicion: 'Cierre', dorsal: '18', foto: '' }
-          ],
-          alas: [
-            { nombre: 'DIMITROV , PLAMEN PLAMENOV', posicion: 'Alas', dorsal: '9', foto: '' },
-            { nombre: 'ELVIAS FAYOS, ALEJANDRA', posicion: 'Alas', dorsal: '12', foto: '' }
-          ],
-          pivots: [
-            { nombre: 'FABREGAT MILLET, DANIEL', posicion: 'Pivot', dorsal: '7', foto: '' }
-          ],
-          otrosTecnicos: [],
-          delegados: [
-            { nombre: 'MERCADER BAUDES, MANUEL', posicion: 'Delegado', dorsal: '', foto: '' }
-          ],
           titulares: [
-            { nombre: 'ARRIBAS SAEZ, JOSE', posicion: 'Portero/a', dorsal: '21', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
-            { nombre: 'FRANCES BOLUMAR, PAULA', posicion: 'Cierre', dorsal: '10', foto: '' },
-            { nombre: 'ELVIAS FAYOS, ALEJANDRA', posicion: 'Alas', dorsal: '12', foto: '' },
-            { nombre: 'VALIENTE SANZ, VICENT', posicion: 'Alas', dorsal: '19', badge: 'C', badgeColor: '#f97316', foto: '' },
-            { nombre: 'GARCIA GAONA, MATEO', posicion: 'Pivot', dorsal: '22', foto: '' }
+            { nombre: 'ARRIBAS S...', posicion: 'Portero/a', dorsal: '21', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+            { nombre: 'FRANCES BOLU...', posicion: 'Cierre', dorsal: '10', foto: '' },
+            { nombre: 'ELVIAS FAYOS, A...', posicion: 'Alas', dorsal: '12', foto: '' },
+            { nombre: 'VALIENTE SA...', posicion: 'Alas', dorsal: '19', badge: 'C', badgeColor: '#f97316', foto: '' },
+            { nombre: 'GARCIA GAONA, ...', posicion: 'Pivot', dorsal: '22', foto: '' }
           ],
           suplentes: [
-            { nombre: 'FABREGAT MILLET, DANIEL', posicion: 'Pivot', dorsal: '7', foto: '' },
-            { nombre: 'FLORES VACA, ELIAS', posicion: 'Sin posición', dorsal: '8', foto: '' },
-            { nombre: 'DIMITROV, PLAMEN PLAMENOV', posicion: 'Alas', dorsal: '9', foto: '' },
-            { nombre: 'VASQUEZ LANCHE, LUCAS JAVIER', posicion: 'Cierre', dorsal: '18', foto: '' }
+            { nombre: 'FABREGAT MILLET...', posicion: 'Alas', dorsal: '7', foto: '' },
+            { nombre: 'FLORES VACA, EL...', posicion: 'Alas', dorsal: '8', foto: '' },
+            { nombre: 'DIMITROV, PLAM...', posicion: 'Pivot', dorsal: '9', foto: '' },
+            { nombre: 'VASQUEZ LANCH...', posicion: 'Cierre', dorsal: '18', foto: '' }
           ],
           cuerpoTecnico: [
             { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
-            { nombre: 'MERCADER BAUDES, MANUEL', posicion: 'Delegado Visitante', dorsal: '', foto: '' }
+            { nombre: 'MERCADER BAUDES, M...', posicion: 'Delegado Visitante', dorsal: '', foto: '' }
           ]
         }
       },
@@ -1759,2025 +1604,1886 @@ export default function App() {
         hora: '',
         pabellon: 'Jornada 2 · Descansa',
         resultado: 'Descansa',
-        plantillaLocal: null,
-        plantillaVisitante: null
+        actaLocal: null,
+        actaVisitante: null
+      },
+      {
+        id: 'ffcv_ben_j3',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "S.D. San Pedro Pascual 'A'",
+        condicion: 'Local',
+        fecha: '21/11/2026',
+        hora: '',
+        pabellon: 'Por confirmar (FFCV · Jornada 3)',
+        resultado: '',
+        actaLocal: null,
+        actaVisitante: null
+      },
+      {
+        id: 'ffcv_ben_j4',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "Salesianos San Antonio Abad 'A'",
+        condicion: 'Visitante',
+        fecha: '27/11/2026',
+        hora: '',
+        pabellon: 'Por confirmar (FFCV · Jornada 4)',
+        resultado: '',
+        actaLocal: null,
+        actaVisitante: null
+      },
+      {
+        id: 'ffcv_ben_j5',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "Col. Santo Villanueva (Agustinos) 'A'",
+        condicion: 'Local',
+        fecha: '12/12/2026',
+        hora: '10:45',
+        pabellon: 'Por confirmar (FFCV · Jornada 5)',
+        resultado: '',
+        actaLocal: null,
+        actaVisitante: null,
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j6',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: 'C.D. Juan Comenius',
+        condicion: 'Visitante',
+        fecha: '19/12/2026',
+        hora: '10:00',
+        pabellon: 'Por confirmar (FFCV · Jornada 6)',
+        resultado: '',
+        actaLocal: null,
+        actaVisitante: null,
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j7',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "Col. Niño Jesús 'A'",
+        condicion: 'Visitante',
+        fecha: '08/01/2027',
+        hora: '18:00',
+        pabellon: 'Por confirmar (FFCV · Jornada 7)',
+        resultado: '',
+        actaLocal: null,
+        actaVisitante: null,
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j8',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "C.B. Inmaculada Corazon de María 'A'",
+        condicion: 'Local',
+        fecha: '16/01/2027',
+        hora: '10:45',
+        pabellon: 'Por confirmar (FFCV · Jornada 8)',
+        resultado: '',
+        actaLocal: null,
+        actaVisitante: null,
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j9',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "C.E. La Anunciación 'A'",
+        condicion: 'Visitante',
+        fecha: '23/01/2027',
+        hora: '09:00',
+        pabellon: 'Por confirmar (FFCV · Jornada 9)',
+        resultado: '',
+        actaLocal: null,
+        actaVisitante: null,
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j10',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "C.D. Sagrada Familia 'A'",
+        condicion: 'Local',
+        fecha: '30/01/2027',
+        hora: '10:45',
+        pabellon: 'Por confirmar (FFCV · Jornada 10)',
+        resultado: '',
+        actaLocal: null,
+        actaVisitante: null,
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j11',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "EDELWEISS SCHOOL 'A'",
+        condicion: 'Visitante',
+        fecha: '06/02/2027',
+        hora: '09:00',
+        pabellon: 'Por confirmar (FFCV · Jornada 11)',
+        resultado: '',
+        actaLocal: null,
+        actaVisitante: null,
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j12',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "Col. Trinitarias Valencia 'A'",
+        condicion: 'Visitante',
+        fecha: '13/02/2027',
+        hora: '11:15',
+        pabellon: 'Por confirmar (FFCV · Jornada 12)',
+        resultado: '',
+        actaLocal: null,
+        actaVisitante: null,
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j13',
+        categoria: 'Benjamín ♂',
+        estado: 'jugados',
+        rival: 'Descansa',
+        condicion: 'Descanso',
+        fecha: '20/02/2027',
+        hora: '10:45',
+        pabellon: 'Jornada 13 · Descansa',
+        resultado: 'Descansa',
+        actaLocal: null,
+        actaVisitante: null
+      },
+      {
+        id: 'ffcv_ben_j14',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "S.D. San Pedro Pascual 'A'",
+        condicion: 'Visitante',
+        fecha: '26/02/2027',
+        hora: '18:00',
+        pabellon: 'Por confirmar (FFCV · Jornada 14)',
+        resultado: '',
+        actaLocal: null,
+        actaVisitante: null,
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j15',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "Salesianos San Antonio Abad 'A'",
+        condicion: 'Local',
+        fecha: '06/03/2027',
+        hora: '10:45',
+        pabellon: 'Por confirmar (FFCV · Jornada 15)',
+        resultado: '',
+        actaLocal: null,
+        actaVisitante: null,
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j16',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "Col. Santo Villanueva (Agustinos) 'A'",
+        condicion: 'Visitante',
+        fecha: '12/03/2027',
+        hora: '18:00',
+        pabellon: 'Por confirmar (FFCV · Jornada 16)',
+        resultado: '',
+        actaLocal: null,
+        actaVisitante: null,
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j17',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: 'C.D. Juan Comenius',
+        condicion: 'Local',
+        fecha: '10/04/2027',
+        hora: '10:45',
+        pabellon: 'Por confirmar (FFCV · Jornada 17)',
+        resultado: '',
+        actaLocal: null,
+        actaVisitante: null,
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j18',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "Col. Niño Jesús 'A'",
+        condicion: 'Local',
+        fecha: '17/04/2027',
+        hora: '10:45',
+        pabellon: 'Por confirmar (FFCV · Jornada 18)',
+        resultado: '',
+        actaLocal: null,
+        actaVisitante: null,
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j19',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "C.B. Inmaculada Corazon de María 'A'",
+        condicion: 'Visitante',
+        fecha: '24/04/2027',
+        hora: '09:00',
+        pabellon: 'Por confirmar (FFCV · Jornada 19)',
+        resultado: '',
+        actaLocal: null,
+        actaVisitante: null,
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j20',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "C.E. La Anunciación 'A'",
+        condicion: 'Local',
+        fecha: '08/05/2027',
+        hora: '10:45',
+        pabellon: 'Por confirmar (FFCV · Jornada 20)',
+        resultado: '',
+        actaLocal: null,
+        actaVisitante: null,
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j21',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "C.D. Sagrada Familia 'A'",
+        condicion: 'Visitante',
+        fecha: '14/05/2027',
+        hora: '18:00',
+        pabellon: 'Por confirmar (FFCV · Jornada 21)',
+        resultado: '',
+        actaLocal: null,
+        actaVisitante: null,
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j22',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "EDELWEISS SCHOOL 'A'",
+        condicion: 'Local',
+        fecha: '22/05/2027',
+        hora: '10:45',
+        pabellon: 'Por confirmar (FFCV · Jornada 22)',
+        resultado: '',
+        actaLocal: null,
+        actaVisitante: null,
+        asistencia: {}
       }
     ])
   );
-  const [sincronizandoFfcv, setSincronizandoFfcv] = useState(false);
-  const [estadoSincronizacion, setEstadoSincronizacion] = useState('');
-  const sincronizacionEnCursoRef = useRef(false);
 
-  const [nuevoRival, setNuevoRival] = useState('');
-  const [nuevaCondicion, setNuevaCondicion] = useState('Local');
-  const [nuevaFecha, setNuevaFecha] = useState('');
-  const [nuevaHora, setNuevaHora] = useState('');
-  const [nuevoPabellon, setNuevoPabellon] = useState('');
-
+  const [actualizandoPartidosFfcv, setActualizandoPartidosFfcv] = useState(false);
+  const [ligaSubtab, setLigaSubtab] = useState('tabla');
   const [avisosSubtab, setAvisosSubtab] = useState('avisos');
-  const [avisos, setAvisos] = useState(() => leerListaLocal('cdra_avisos_local', DEMO_AVISOS));
-  const [tituloAviso, setTituloAviso] = useState('');
-  const [mensajeAviso, setMensajeAviso] = useState('');
-  const [urgenteAviso, setUrgenteAviso] = useState(false);
-  const [editandoAvisoId, setEditandoAvisoId] = useState(null);
-  const [editTituloAviso, setEditTituloAviso] = useState('');
-  const [editMensajeAviso, setEditMensajeAviso] = useState('');
-  const [editUrgenteAviso, setEditUrgenteAviso] = useState(false);
+  const [perfilSubtab, setPerfilSubtab] = useState('mi-perfil');
+  const [generoPerfilesTab, setGeneroPerfilesTab] = useState('masculina');
+  const [isAdmin, setIsAdmin] = useState(() => localStorage.getItem('cdra_admin_activa') === '1');
+  const [firebaseOk, setFirebaseOk] = useState(false);
+  const [refrescandoDatos, setRefrescandoDatos] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+  const [escudoCargado, setEscudoCargado] = useState(true);
 
-  const [plantilla, setPlantilla] = useState(() => leerListaLocal('cdra_plantilla_local', DEMO_PLANTILLA));
-  const [jugadoresRegistrados, setJugadoresRegistrados] = useState(() =>
-    deduplicarPerfilesLista(leerListaLocal('cdra_jugadores_registrados_local', []))
-  );
+  const [permisoNotifMovil, setPermisoNotifMovil] = useState(() => {
+    if (typeof window !== 'undefined' && 'Notification' in window) {
+      return Notification.permission;
+    }
+    return 'default';
+  });
+  const [alertaAvisoEntrante, setAlertaAvisoEntrante] = useState(null);
+  const avisosVistosRef = useRef(new Set());
+  const inicializadoAvisosRef = useRef(false);
+  const nombreUsuarioActualRef = useRef('');
+
+  const [pinDirectiva, setPinDirectiva] = useState(() => {
+    return localStorage.getItem('cdra_pin_directiva') || PIN_DIRECTIVA_INICIAL;
+  });
+  const [pinDirActualInput, setPinDirActualInput] = useState('');
+  const [pinDirNuevoInput, setPinDirNuevoInput] = useState('');
+  const [pinDirConfirmInput, setPinDirConfirmInput] = useState('');
 
   const [perfil, setPerfil] = useState(() => {
-    try {
-      const saved = localStorage.getItem('cdra_perfil_usuario');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        return {
-          ...parsed,
-          telefono: limpiarTelefono(parsed?.telefono || ''),
-          edad: normalizarEdad(parsed?.edad || '')
+    const saved = localStorage.getItem('cdra_perfil');
+    return saved
+      ? JSON.parse(saved)
+      : {
+          nombre: '',
+          correo: '',
+          rol: 'Jugador',
+          categoria: '',
+          dorsal: '',
+          telefono: '',
+          edad: '',
+          foto: '',
+          pinUsuario: '',
+          esReservaDirectiva: false
         };
-      }
-    } catch {
-    }
-    return null;
   });
 
-  const [sesionIniciada, setSesionIniciada] = useState(() => localStorage.getItem('cdra_sesion_activa') === '1');
-  const [modoAcceso, setModoAcceso] = useState('login');
-  const [loginNombre, setLoginNombre] = useState('');
-  const [loginDorsal, setLoginDorsal] = useState('');
-  const [loginCategoria, setLoginCategoria] = useState('');
-  const [loginRol, setLoginRol] = useState('Jugador');
-  const [loginPin, setLoginPin] = useState('');
-  const [errorAcceso, setErrorAcceso] = useState('');
-  const [recuperarAbierto, setRecuperarAbierto] = useState(false);
-  const [recNombre, setRecNombre] = useState('');
-  const [recDorsal, setRecDorsal] = useState('');
-  const [recTelefono, setRecTelefono] = useState('');
-  const [recNuevoPin, setRecNuevoPin] = useState('');
-  const [recConfirmPin, setRecConfirmPin] = useState('');
-  const [recMensaje, setRecMensaje] = useState('');
+  useEffect(() => {
+    nombreUsuarioActualRef.current = (perfil?.nombre || '').trim().toLowerCase();
+  }, [perfil?.nombre]);
 
-  const [regNombre, setRegNombre] = useState('');
-  const [regDorsal, setRegDorsal] = useState('');
-  const [regCategoria, setRegCategoria] = useState('');
-  const [regEdad, setRegEdad] = useState('');
-  const [regRol, setRegRol] = useState('Jugador');
-  const [regTelefono, setRegTelefono] = useState('');
-  const [regPin, setRegPin] = useState('');
-  const [regFoto, setRegFoto] = useState('');
-
-  const [modalEditarAbierto, setModalEditarAbierto] = useState(false);
-  const [editNombre, setEditNombre] = useState('');
-  const [editDorsal, setEditDorsal] = useState('');
-  const [editCategoria, setEditCategoria] = useState('');
-  const [editEdad, setEditEdad] = useState('');
-  const [editTelefono, setEditTelefono] = useState('');
-  const [editPin, setEditPin] = useState('');
-  const [editFoto, setEditFoto] = useState('');
-
-  const [esDirectivaDesbloqueada, setEsDirectivaDesbloqueada] = useState(
-    () => localStorage.getItem('cdra_directiva_auth') === '1'
+  const [perfilesClub, setPerfilesClub] = useState(() =>
+    deduplicarPerfilesLista(leerListaLocal('cdra_perfiles_club', []))
   );
-  const [pinDirectivaGuardado, setPinDirectivaGuardado] = useState(
-    () => localStorage.getItem('cdra_pin_directiva') || PIN_DIRECTIVA_INICIAL
-  );
-  const [modalPinAbierto, setModalPinAbierto] = useState(false);
-  const [pinInput, setPinInput] = useState('');
-  const [errorPin, setErrorPin] = useState('');
-  const [cambiarPinAbierto, setCambiarPinAbierto] = useState(false);
-  const [pinActualInput, setPinActualInput] = useState('');
-  const [nuevoPinInput, setNuevoPinInput] = useState('');
-  const [confirmPinInput, setConfirmPinInput] = useState('');
-  const [mensajeCambioPin, setMensajeCambioPin] = useState('');
 
-  const [nuevoJugadorNombre, setNuevoJugadorNombre] = useState('');
-  const [nuevoJugadorDorsal, setNuevoJugadorDorsal] = useState('');
-  const [nuevoJugadorPosicion, setNuevoJugadorPosicion] = useState('Jugador');
-  const [nuevoJugadorCategoria, setNuevoJugadorCategoria] = useState('Juvenil ♂');
-  const [nuevoJugadorEdad, setNuevoJugadorEdad] = useState('');
-  const [nuevoJugadorTelefono, setNuevoJugadorTelefono] = useState('');
-  const [nuevoJugadorFoto, setNuevoJugadorFoto] = useState('');
-  const [mensajeGestionPlantilla, setMensajeGestionPlantilla] = useState('');
-  const [editandoJugadorId, setEditandoJugadorId] = useState(null);
-  const [editJugNombre, setEditJugNombre] = useState('');
-  const [editJugDorsal, setEditJugDorsal] = useState('');
-  const [editJugPosicion, setEditJugPosicion] = useState('');
-  const [editJugCategoria, setEditJugCategoria] = useState('');
-  const [editJugEdad, setEditJugEdad] = useState('');
-  const [editJugTelefono, setEditJugTelefono] = useState('');
-  const [editJugGoles, setEditJugGoles] = useState(0);
-  const [editJugFoto, setEditJugFoto] = useState('');
-  const [perfilesEspecialesDirectiva, setPerfilesEspecialesDirectiva] = useState(() =>
-    leerListaLocal('cdra_perfiles_especiales_directiva', [])
-  );
-  const [especialRolSeleccionado, setEspecialRolSeleccionado] = useState('Entrenador');
-  const [especialNombreInput, setEspecialNombreInput] = useState('');
-  const [especialTelefonoInput, setEspecialTelefonoInput] = useState('');
-  const [especialFotoInput, setEspecialFotoInput] = useState('');
-  const [mensajeEspecialDirectiva, setMensajeEspecialDirectiva] = useState('');
-  const [escudoCargado, setEscudoCargado] = useState(true);
-  const [busquedaPlantilla, setBusquedaPlantilla] = useState('');
-  const [filtroCategoriaPlantilla, setFiltroCategoriaPlantilla] = useState('TODAS');
-  const [filtroGeneroPlantilla, setFiltroGeneroPlantilla] = useState('TODOS');
-  const [menuPerfilAbierto, setMenuPerfilAbierto] = useState(false);
-
-  const [resultadosPorPartido, setResultadosPorPartido] = useState(() => {
-    try {
-      const saved = localStorage.getItem('cdra_resultados_partidos');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed && typeof parsed === 'object') return parsed;
-      }
-    } catch {
-    }
-    return {};
+  const [sesionIniciada, setSesionIniciada] = useState(() => {
+    return localStorage.getItem('cdra_sesion_activa') === '1';
   });
-  const [editandoResultadoId, setEditandoResultadoId] = useState(null);
-  const [resultadoInput, setResultadoInput] = useState('');
-  const [errorResultado, setErrorResultado] = useState('');
-  const [notificacionesActivas, setNotificacionesActivas] = useState(false);
-  const [bannerAviso, setBannerAviso] = useState(null);
-  const [alertaEntrenamiento, setAlertaEntrenamiento] = useState(null);
-  const avisosConocidosRef = useRef(new Set());
-  const cargaInicialAvisosRef = useRef(true);
 
-  const esUsuarioDirectiva = useMemo(
-    () => esDirectiva(perfil) || esDirectiva({ rol: loginRol }),
-    [perfil, loginRol]
-  );
+  const [identificadorLoginInput, setIdentificadorLoginInput] = useState('');
+  const [pinLoginInput, setPinLoginInput] = useState('');
+  const [modoRegistroJugador, setModoRegistroJugador] = useState(false);
+  const [forzarOnboarding, setForzarOnboarding] = useState(false);
 
-  const esUsuarioEntrenador = useMemo(() => esEntrenador(perfil), [perfil]);
-  const puedeGestionarPlantilla = esDirectivaDesbloqueada || esUsuarioDirectiva || esUsuarioEntrenador;
-  const sinDorsalUsuarioActual = useMemo(
-    () => esRolSinDorsal(perfil?.rol) || Boolean(perfil?.esReservaDirectiva),
-    [perfil]
-  );
+  const [formNombre, setFormNombre] = useState(perfil.nombre || '');
+  const [formCorreo, setFormCorreo] = useState(perfil.correo || '');
+  const [formRol, setFormRol] = useState(perfil.rol || 'Jugador');
+  const [formCategoria, setFormCategoria] = useState(perfil.categoria || '');
+  const [formDorsal, setFormDorsal] = useState(perfil.dorsal === '0' ? '' : (perfil.dorsal || ''));
+  const [formTelefono, setFormTelefono] = useState(perfil.telefono || '');
+  const [formEdad, setFormEdad] = useState(perfil.edad || '');
+  const [formFoto, setFormFoto] = useState(perfil.foto || '');
+  const [formPinNuevo, setFormPinNuevo] = useState(perfil.pinUsuario || '');
+  const [formPinConfirm, setFormPinConfirm] = useState(perfil.pinUsuario || '');
 
-  const mostrarBannerTemporal = useCallback((titulo, cuerpo) => {
-    setBannerAviso({ titulo, cuerpo });
-  }, []);
+  const [nuevoPerfilEspecial, setNuevoPerfilEspecial] = useState({
+    rolEspecial: 'Entrenador',
+    nombre: '',
+    pinUsuario: '',
+    foto: ''
+  });
 
-  const dispararNotificacionNativa = useCallback(
-    (titulo, cuerpo, tag = 'cdra-aviso') => {
-      mostrarBannerTemporal(titulo, cuerpo);
-      if (typeof window === 'undefined' || !('Notification' in window)) return;
-      if (Notification.permission !== 'granted') return;
-      try {
-        if (navigator.serviceWorker && navigator.serviceWorker.ready) {
-          navigator.serviceWorker.ready
-            .then((reg) => {
-              if (reg && typeof reg.showNotification === 'function') {
-                reg.showNotification(titulo, {
-                  body: cuerpo,
-                  icon: '/escudo.png',
-                  badge: '/escudo.png',
-                  tag,
-                  renotify: true
-                });
-              } else {
-                new Notification(titulo, { body: cuerpo, icon: '/escudo.png', tag });
-              }
-            })
-            .catch(() => {
-              try {
-                new Notification(titulo, { body: cuerpo, icon: '/escudo.png', tag });
-              } catch {
-              }
-            });
-        } else {
-          new Notification(titulo, { body: cuerpo, icon: '/escudo.png', tag });
+  const rolActual = String(perfil?.rol || '').toLowerCase();
+  const puedeVerTelefonosPrivados =
+    Boolean(isAdmin) ||
+    rolActual.includes('entrenador') ||
+    rolActual.includes('directiva');
+  const puedeGestionarAlaYGoles =
+    Boolean(isAdmin) ||
+    rolActual.includes('entrenador') ||
+    rolActual.includes('directiva');
+  const puedePublicarAvisos =
+    Boolean(isAdmin) ||
+    rolActual.includes('entrenador') ||
+    rolActual.includes('directiva');
+  const sinDorsalUsuarioActual = esRolSinDorsal(perfil?.rol);
+
+  const [plantilla, setPlantilla] = useState(() => leerListaLocal('cdra_plantilla_local', DEMO_PLANTILLA));
+  const [avisos, setAvisos] = useState(() => leerListaLocal('cdra_avisos_local', DEMO_AVISOS));
+  const [editandoAvisoId, setEditandoAvisoId] = useState(null);
+  const [formEdicionAviso, setFormEdicionAviso] = useState({
+    titulo: '',
+    mensaje: '',
+    urgente: false
+  });
+
+  const plantillaLenRef = useRef(plantilla.length);
+
+  useEffect(() => {
+    plantillaLenRef.current = plantilla.length;
+  }, [plantilla.length]);
+
+  const miIdPerfil = crearIdPerfil(perfil.nombre, perfil.dorsal, perfil.correo || '', perfil.rol || '');
+  const miClavePerfil = obtenerClaveUnicaPerfil({ ...perfil, id: miIdPerfil });
+
+  const { totalPorJugarCategoria, totalJugadosCategoria } = useMemo(() => {
+    const listaSegura = Array.isArray(partidosLista) ? partidosLista : [];
+    const catNorm = normalizarCategoria(categoriaActiva || '');
+    let porJugar = 0;
+    let jugados = 0;
+
+    for (const pt of listaSegura) {
+      if (!pt || typeof pt !== 'object') continue;
+      if (normalizarCategoria(pt.categoria || '') !== catNorm) continue;
+      if (pt.estado === 'jugados') jugados += 1;
+      else if (pt.estado === 'por-jugar') porJugar += 1;
+    }
+
+    return {
+      totalPorJugarCategoria: porJugar,
+      totalJugadosCategoria: jugados
+    };
+  }, [partidosLista, categoriaActiva]);
+
+  const marcarAsistenciaPartido = (partidoId, estadoAsis) => {
+    const claveUsr = miClavePerfil || 'usuario_actual';
+    const nombreUsr = perfil?.nombre || 'Jugador';
+    const baseLista = Array.isArray(partidosLista) ? partidosLista : [];
+    const actualizada = baseLista.map((pt) => {
+      if (!pt || pt.id !== partidoId) return pt;
+      const asistenciaPrevia =
+        pt.asistencia && typeof pt.asistencia === 'object' ? pt.asistencia : {};
+      return {
+        ...pt,
+        asistencia: {
+          ...asistenciaPrevia,
+          [claveUsr]: { nombre: nombreUsr, estado: estadoAsis }
         }
-      } catch {
-      }
-    },
-    [mostrarBannerTemporal]
-  );
-
-  const activarNotificaciones = async () => {
-    if (typeof window === 'undefined' || !('Notification' in window)) {
-      mostrarBannerTemporal('Avisos en la app', 'Tu navegador no soporta notificaciones del sistema, pero verás las alertas aquí dentro.');
-      return;
-    }
-    if (Notification.permission === 'granted') {
-      setNotificacionesActivas(true);
-      dispararNotificacionNativa(
-        NOMBRE_CLUB_APP,
-        'Las notificaciones de avisos y entrenamientos ya están activas.',
-        'cdra-test'
-      );
-      return;
-    }
-    try {
-      const permiso = await Notification.requestPermission();
-      if (permiso === 'granted') {
-        setNotificacionesActivas(true);
-        dispararNotificacionNativa(
-          NOMBRE_CLUB_APP,
-          '¡Notificaciones activadas! Te avisaremos de novedades y entrenamientos.',
-          'cdra-activadas'
-        );
-      } else {
-        setNotificacionesActivas(false);
-        mostrarBannerTemporal(
-          'Permiso pendiente',
-          'Si activas las notificaciones en los ajustes del navegador también recibirás alertas fuera de la app.'
-        );
-      }
-    } catch {
-      mostrarBannerTemporal('Aviso', 'No se pudo solicitar el permiso de notificación en este dispositivo.');
-    }
+      };
+    });
+    setPartidosLista(actualizada);
+    guardarLocalSeguro('cdra_partidos_local_ffcv_v2', actualizada);
   };
 
-  useEffect(() => {
-    if (typeof window !== 'undefined' && 'Notification' in window) {
-      setNotificacionesActivas(Notification.permission === 'granted');
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!bannerAviso) return;
-    const timer = setTimeout(() => setBannerAviso(null), 6500);
-    return () => clearTimeout(timer);
-  }, [bannerAviso]);
-
-  useEffect(() => {
-    const comprobarEntrenamientos = () => {
-      const ahora = new Date();
-      const dia = ahora.getDay();
-      const minutosActuales = ahora.getHours() * 60 + ahora.getMinutes();
-
-      let franjaHoy = null;
-      if (dia === 1 || dia === 3) {
-        franjaHoy = {
-          titulo: 'Entrenamiento hoy · Lunes / Miércoles',
-          horario: '18:30 - 20:00',
-          categorias: 'Juvenil / Cadete ♂ / ♀',
-          inicioMin: 18 * 60 + 30,
-          finMin: 20 * 60
-        };
-      } else if (dia === 2 || dia === 4) {
-        franjaHoy = {
-          titulo: 'Entrenamiento hoy · Martes / Jueves',
-          horario: '17:30 - 18:45',
-          categorias: 'Alevín / Benjamín ♂ / ♀',
-          inicioMin: 17 * 60 + 30,
-          finMin: 18 * 60 + 45
-        };
-      }
-
-      if (!franjaHoy) {
-        setAlertaEntrenamiento(null);
-        return;
-      }
-
-      const enPrevia = minutosActuales >= franjaHoy.inicioMin - 120 && minutosActuales < franjaHoy.inicioMin;
-      const enCurso = minutosActuales >= franjaHoy.inicioMin && minutosActuales <= franjaHoy.finMin;
-
-      if (enPrevia || enCurso) {
-        const estadoTexto = enCurso ? '¡EN JUEGO / ENTRENANDO AHORA!' : '¡HOY TOCA ENTRENO!';
-        setAlertaEntrenamiento({
-          ...franjaHoy,
-          estadoTexto
-        });
-
-        const claveHoy = `entreno_${ahora.toISOString().slice(0, 10)}_${enCurso ? 'curso' : 'previa'}`;
-        if (!localStorage.getItem(claveHoy)) {
-          localStorage.setItem(claveHoy, '1');
-          dispararNotificacionNativa(
-            `${estadoTexto} · ${franjaHoy.horario}`,
-            `${franjaHoy.categorias} en Pabellón Municipal de Picanya.`,
-            claveHoy
-          );
-        }
-      } else {
-        setAlertaEntrenamiento(null);
-      }
-    };
-
-    comprobarEntrenamientos();
-    const intervalo = setInterval(comprobarEntrenamientos, 60000);
-    return () => clearInterval(intervalo);
-  }, [dispararNotificacionNativa]);
-
-  const sincronizarPartidosDesdeFfcv = useCallback(
-    async ({ forzar = false, silencioso = false } = {}) => {
-      if (sincronizacionEnCursoRef.current) return;
-      const urlFfcvCategoria = URLS_FFCV_POR_CATEGORIA[categoriaActiva] || URL_FFCV_EQUIPO;
-      const claveUltimaSync = `cdra_ultima_sync_ffcv_${slugBase(categoriaActiva || 'benjamin')}`;
-      const ultimaSync = Number(localStorage.getItem(claveUltimaSync) || '0');
-      const dentroDeTtl = !forzar && ultimaSync > 0 && Date.now() - ultimaSync < TTL_SINCRONIZACION_MS;
-
-      if (dentroDeTtl) {
-        if (!silencioso) {
-          setEstadoSincronizacion(`Partidos (${categoriaActiva}) al día con la FFCV.`);
-        }
-        return;
-      }
-
-      sincronizacionEnCursoRef.current = true;
-      setSincronizandoFfcv(true);
-      if (!silencioso) {
-        setEstadoSincronizacion(`Actualizando partidos (${categoriaActiva}) desde la FFCV...`);
-      }
-
-      try {
-        const endpointConCategoria = `${ENDPOINT_SINCRONIZAR_PARTIDOS}?url=${encodeURIComponent(
-          urlFfcvCategoria
-        )}&categoria=${encodeURIComponent(categoriaActiva)}`;
-        const resp = await fetch(endpointConCategoria, {
-          method: 'GET',
-          headers: { Accept: 'application/json' }
-        });
-        if (!resp.ok) {
-          throw new Error(`HTTP ${resp.status}`);
-        }
-        const data = await resp.json();
-        const partidosFfcv = Array.isArray(data?.partidos) ? data.partidos : [];
-
-        if (partidosFfcv.length === 0) {
-          if (!silencioso) {
-            setEstadoSincronizacion(
-              'No se recibieron partidos nuevos de la FFCV; se mantienen los guardados.'
-            );
-          }
-          return;
-        }
-
-        let resumenCambio = '';
-        setPartidosLista((prev) => {
-          const otrosCategorias = prev.filter(
-            (pt) => normalizarCategoria(pt?.categoria || 'Benjamín ♂') !== normalizarCategoria(categoriaActiva)
-          );
-          const deEstaCategoria = prev.filter(
-            (pt) => normalizarCategoria(pt?.categoria || 'Benjamín ♂') === normalizarCategoria(categoriaActiva)
-          );
-          const { partidos: fusionCategoria, nuevosCount, pasadosAJugadosCount } = fusionarPartidosFfcv(
-            deEstaCategoria,
-            partidosFfcv,
-            categoriaActiva
-          );
-          guardarLocalSeguro(claveUltimaSync, String(Date.now()));
-
-          if (nuevosCount > 0 || pasadosAJugadosCount > 0) {
-            resumenCambio = `FFCV (${categoriaActiva}): +${nuevosCount} partido(s), ${pasadosAJugadosCount} pasado(s) a Jugados.`;
-          } else {
-            resumenCambio = `Partidos (${categoriaActiva}) sincronizados con la FFCV.`;
-          }
-          return [...otrosCategorias, ...fusionCategoria];
-        });
-
-        if (!silencioso && resumenCambio) {
-          setEstadoSincronizacion(resumenCambio);
-        }
-      } catch {
-        if (!silencioso) {
-          setEstadoSincronizacion(
-            'Sin conexión directa con la FFCV ahora mismo; se muestran los partidos guardados.'
-          );
-        }
-      } finally {
-        sincronizacionEnCursoRef.current = false;
-        setSincronizandoFfcv(false);
-      }
-    },
-    [categoriaActiva]
-  );
-
-  useEffect(() => {
-    guardarLocalSeguro(CLAVE_STORAGE_PARTIDOS, partidosLista);
-  }, [partidosLista]);
-
-  useEffect(() => {
-    if (!sesionIniciada) return;
-    sincronizarPartidosDesdeFfcv({ forzar: false, silencioso: true });
-  }, [sesionIniciada, categoriaActiva, sincronizarPartidosDesdeFfcv]);
-
-  useEffect(() => {
-    guardarLocalSeguro('cdra_avisos_local', avisos);
-  }, [avisos]);
-
-  useEffect(() => {
-    guardarLocalSeguro('cdra_plantilla_local', plantilla);
-  }, [plantilla]);
-
-  useEffect(() => {
-    guardarLocalSeguro('cdra_jugadores_registrados_local', jugadoresRegistrados);
-  }, [jugadoresRegistrados]);
-
-  useEffect(() => {
-    guardarLocalSeguro('cdra_perfiles_especiales_directiva', perfilesEspecialesDirectiva);
-  }, [perfilesEspecialesDirectiva]);
-
-  useEffect(() => {
-    guardarLocalSeguro('cdra_resultados_partidos', resultadosPorPartido);
-  }, [resultadosPorPartido]);
-
-  useEffect(() => {
-    if (perfil) {
-      guardarLocalSeguro('cdra_perfil_usuario', perfil);
-    }
-  }, [perfil]);
-
-  const cargarDatosIniciales = useCallback(async () => {
+  const sincronizarPartidosDesdeFfcv = useCallback(async () => {
+    setActualizandoPartidosFfcv(true);
+    const urlCategoria = URLS_FFCV_POR_CATEGORIA[categoriaActiva] || URL_FFCV_EQUIPO;
     try {
-      const snapCfg = await getDocs(query(collection(db, 'configuracion'), limit(10)));
-      snapCfg.forEach((d) => {
-        if (d.id === 'directiva' && d.data()?.pin) {
-          setPinDirectivaGuardado(String(d.data().pin));
-          guardarLocalSeguro('cdra_pin_directiva', String(d.data().pin));
-        }
+      const resp = await fetch(ENDPOINT_SINCRONIZAR_PARTIDOS, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: urlCategoria,
+          categoria: categoriaActiva
+        })
       });
-    } catch {
-    }
 
-    try {
-      const qAvisos = query(collection(db, 'avisos'), orderBy('createdAt', 'desc'), limit(30));
-      const snapAvisos = await getDocs(qAvisos);
-      if (!snapAvisos.empty) {
-        const lista = snapAvisos.docs.map((d) => ({ id: d.id, ...d.data() }));
-        setAvisos(lista);
-
-        const idsActuales = lista.map((a) => String(a.id));
-        if (cargaInicialAvisosRef.current) {
-          avisosConocidosRef.current = new Set(idsActuales);
-          cargaInicialAvisosRef.current = false;
-        } else {
-          const nuevos = lista.filter((a) => !avisosConocidosRef.current.has(String(a.id)));
-          idsActuales.forEach((id) => avisosConocidosRef.current.add(id));
-          if (nuevos.length > 0) {
-            const primero = nuevos[0];
-            dispararNotificacionNativa(
-              primero.urgente ? `🚨 URGENTE: ${primero.titulo}` : `📢 Nuevo aviso: ${primero.titulo}`,
-              primero.mensaje || 'Hay un nuevo aviso publicado en el club.',
-              `aviso_${primero.id}`
-            );
-          }
-        }
-      } else {
-        cargaInicialAvisosRef.current = false;
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || data?.ok === false) {
+        throw new Error(
+          data?.error ||
+            (Array.isArray(data?.errores) && data.errores[0]) ||
+            `HTTP ${resp.status}`
+        );
       }
-    } catch {
-      cargaInicialAvisosRef.current = false;
-    }
 
-    try {
-      const snapJug = await getDocs(query(collection(db, 'jugadores'), limit(100)));
-      if (!snapJug.empty) {
-        const listaJug = snapJug.docs.map((d) => ({
-          id: d.id,
-          ...d.data(),
-          telefono: limpiarTelefono(d.data()?.telefono || ''),
-          edad: normalizarEdad(d.data()?.edad || '')
-        }));
-        const unicos = deduplicarPerfilesLista(listaJug);
-        setJugadoresRegistrados(unicos);
-        setPlantilla((prev) => {
-          const prevMap = new Map(prev.map((item) => [String(item.id), item]));
-          const base = unicos
-            .filter((j) => !esRolSinDorsal(j.rol))
-            .map((j) => {
-              const anterior = prevMap.get(String(j.id));
-              return {
-                id: j.id,
-                dorsal: j.dorsal || '0',
-                nombre: j.nombre || 'Jugador',
-                posicion: j.posicion || j.rol || 'Jugador',
-                categoria: j.categoria || 'Juvenil ♂',
-                edad: normalizarEdad(j.edad || anterior?.edad || ''),
-                goles: typeof j.goles === 'number' ? j.goles : anterior?.goles || 0,
-                foto: j.foto || anterior?.foto || '',
-                telefono: limpiarTelefono(j.telefono || anterior?.telefono || '')
-              };
-            });
-          return base.length > 0 ? base : prev;
-        });
-      }
-    } catch {
-    }
-  }, [dispararNotificacionNativa]);
+      const entrantes = Array.isArray(data?.partidos) ? data.partidos : [];
+      const fusion = fusionarPartidosFfcv(partidosLista, entrantes, categoriaActiva);
+      setPartidosLista(fusion.partidos);
+      guardarLocalSeguro('cdra_partidos_local_ffcv_v2', fusion.partidos);
 
-  useEffect(() => {
-    if (!sesionIniciada) return;
-    cargarDatosIniciales();
-    const intervaloAvisos = setInterval(() => {
-      cargarDatosIniciales();
-    }, 25000);
-    return () => clearInterval(intervalo);
-  }, [sesionIniciada, cargarDatosIniciales]);
-
-  const registrarJugadorEnCatalogo = async (datosJugador) => {
-    const dorsalLimpio = esRolSinDorsal(datosJugador.rol)
-      ? ''
-      : normalizarDorsal(datosJugador.dorsal || '0') || '0';
-    const telefonoLimpio = limpiarTelefono(datosJugador.telefono || '');
-    const edadLimpia = normalizarEdad(datosJugador.edad || '');
-    const idDoc = crearIdPerfil(
-      datosJugador.nombre,
-      dorsalLimpio,
-      datosJugador.correo || '',
-      datosJugador.rol || ''
-    );
-    const registro = {
-      id: idDoc,
-      nombre: datosJugador.nombre.trim(),
-      dorsal: dorsalLimpio,
-      rol: datosJugador.rol || 'Jugador',
-      posicion: datosJugador.posicion || datosJugador.rol || 'Jugador',
-      categoria: datosJugador.categoria || '',
-      edad: edadLimpia,
-      telefono: telefonoLimpio,
-      pinUsuario: datosJugador.pinUsuario || PIN_INICIAL_OBLIGATORIO,
-      foto: datosJugador.foto || '',
-      goles: typeof datosJugador.goles === 'number' ? datosJugador.goles : 0
-    };
-
-    setJugadoresRegistrados((prev) => {
-      const filtrados = prev.filter(
-        (j) => j.id !== idDoc && obtenerClaveUnicaPerfil(j) !== obtenerClaveUnicaPerfil(registro)
+      alert(
+        `Actualizado desde FFCV: ${fusion.nuevosCount} partido(s) nuevo(s) y ${fusion.pasadosAJugadosCount} movido(s) a Jugados.`
       );
-      return deduplicarPerfilesLista([registro, ...filtrados]);
+    } catch (err) {
+      const fusionLocal = fusionarPartidosFfcv(partidosLista, [], categoriaActiva);
+      setPartidosLista(fusionLocal.partidos);
+      guardarLocalSeguro('cdra_partidos_local_ffcv_v2', fusionLocal.partidos);
+      alert(
+        `No se pudo consultar FFCV (${err?.message || 'error de red'}); se aplicó la revisión local.`
+      );
+    } finally {
+      setActualizandoPartidosFfcv(false);
+    }
+  }, [categoriaActiva, partidosLista]);
+
+  const dispararNotificacionMovilAviso = useCallback((avisoObj) => {
+    if (!avisoObj) return;
+    setAlertaAvisoEntrante({
+      id: avisoObj.id || `noti_${Date.now()}`,
+      titulo: avisoObj.titulo || 'Nuevo aviso del club',
+      mensaje: avisoObj.mensaje || '',
+      urgente: Boolean(avisoObj.urgente),
+      autor: avisoObj.autor || 'Directiva / Entrenador'
     });
 
-    if (!esRolSinDorsal(registro.rol)) {
-      setPlantilla((prev) => {
-        const existe = prev.some(
-          (p) =>
-            String(p.id) === String(idDoc) ||
-            (normalizarDorsal(p.dorsal) === normalizarDorsal(registro.dorsal) &&
-              normalizarCategoria(p.categoria) === normalizarCategoria(registro.categoria) &&
-              slugBase(p.nombre) === slugBase(registro.nombre))
-        );
-        if (existe) {
-          return prev.map((p) => {
-            const coincide =
-              String(p.id) === String(idDoc) ||
-              (normalizarDorsal(p.dorsal) === normalizarDorsal(registro.dorsal) &&
-                normalizarCategoria(p.categoria) === normalizarCategoria(registro.categoria) &&
-                slugBase(p.nombre) === slugBase(registro.nombre));
-            if (!coincide) return p;
-            return {
-              ...p,
-              dorsal: registro.dorsal,
-              nombre: registro.nombre,
-              posicion: registro.posicion || p.posicion,
-              categoria: registro.categoria || p.categoria,
-              edad: registro.edad || p.edad || '',
-              foto: registro.foto || p.foto || '',
-              telefono: registro.telefono || p.telefono || ''
-            };
-          });
-        }
-        return [
-          {
-            id: idDoc,
-            dorsal: registro.dorsal,
-            nombre: registro.nombre,
-            posicion: registro.posicion || 'Jugador',
-            categoria: registro.categoria || 'Juvenil ♂',
-            edad: registro.edad || '',
-            goles: registro.goles || 0,
-            foto: registro.foto || '',
-            telefono: registro.telefono || ''
-          },
-          ...prev
-        ];
-      });
+    if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+      try {
+        const prefijo = avisoObj.urgente ? '🚨 URGENTE · ' : '🔔 ';
+        const noti = new Notification(`${prefijo}${avisoObj.titulo || 'Aviso C.D. Rafael Altamira'}`, {
+          body: `${avisoObj.mensaje || ''}${avisoObj.autor ? ` (${avisoObj.autor})` : ''}`,
+          icon: '/escudo.png',
+          tag: avisoObj.id || `aviso_${Date.now()}`
+        });
+        noti.onclick = () => {
+          window.focus();
+          setTab('avisos');
+          setAvisosSubtab('avisos');
+        };
+      } catch {
+      }
     }
+  }, []);
 
+  const solicitarPermisoNotificacionesMovil = async () => {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      alert('Este navegador no soporta notificaciones nativas del sistema, pero verás las alertas destacadas dentro de la app.');
+      return;
+    }
     try {
-      await setDoc(doc(db, 'jugadores', idDoc), registro, { merge: true });
+      const resultado = await Notification.requestPermission();
+      setPermisoNotifMovil(resultado);
+      if (resultado === 'granted') {
+        new Notification(NOMBRE_CLUB_APP, {
+          body: 'Notificaciones activadas. Te avisaremos cuando haya un aviso nuevo.',
+          icon: '/escudo.png'
+        });
+      } else if (resultado === 'denied') {
+        alert('Has bloqueado las notificaciones del navegador. Puedes activarlas en los ajustes del sitio en tu móvil.');
+      }
+    } catch {
+      alert('No se pudo solicitar el permiso de notificaciones en este dispositivo.');
+    }
+  };
+
+  const guardarPlantillaLocal = (lista) => {
+    setPlantilla(lista);
+    guardarLocalSeguro('cdra_plantilla_local', lista);
+  };
+
+  const guardarAvisosLocal = (lista) => {
+    setAvisos(lista);
+    guardarLocalSeguro('cdra_avisos_local', lista);
+  };
+
+  const guardarPerfilesLocal = (lista) => {
+    const limpia = deduplicarPerfilesLista(lista);
+    setPerfilesClub(limpia);
+    guardarLocalSeguro('cdra_perfiles_club', limpia);
+  };
+
+  const cargarPerfilesSiToca = useCallback(async (forzar = false) => {
+    const ahora = Date.now();
+    const ultimaSyncPerfiles = Number(localStorage.getItem('cdra_last_sync_perfiles_at') || '0');
+    if (!forzar && ahora - ultimaSyncPerfiles < TTL_SINCRONIZACION_MS) {
+      return;
+    }
+    try {
+      const snapPerfiles = await getDocs(query(collection(db, 'perfiles'), limit(25)));
+      setFirebaseOk(true);
+      guardarLocalSeguro('cdra_last_sync_perfiles_at', String(Date.now()));
+      if (!snapPerfiles.empty) {
+        const docsPerfiles = snapPerfiles.docs.map((d) => ({ id: d.id, ...d.data() }));
+        const limpia = deduplicarPerfilesLista(docsPerfiles);
+        setPerfilesClub(limpia);
+        guardarLocalSeguro('cdra_perfiles_club', limpia);
+      }
     } catch {
     }
-    return registro;
-  };
+  }, []);
 
-  const buscarPerfilExistente = ({ nombre, dorsal, categoria, rol }) => {
-    const nombreNorm = slugBase(nombre);
-    const dorsalNorm = normalizarDorsal(dorsal);
-    const catNorm = normalizarCategoria(categoria);
-    const rolNorm = String(rol || '').trim().toLowerCase();
+  const cargarDatosUnaVez = useCallback(async (forzar = false, incluirPerfiles = false) => {
+    const ahora = Date.now();
+    const ultimaSync = Number(localStorage.getItem('cdra_last_sync_at') || '0');
+    const tieneDatosLocales = plantillaLenRef.current > 0;
 
-    const candidatos = deduplicarPerfilesLista([
-      ...(perfil ? [perfil] : []),
-      ...jugadoresRegistrados,
-      ...perfilesEspecialesDirectiva,
-      ...plantilla.map((p) => ({
-        id: p.id,
-        nombre: p.nombre,
-        dorsal: p.dorsal,
-        categoria: p.categoria,
-        edad: p.edad || '',
-        rol: p.posicion || 'Jugador',
-        telefono: p.telefono || '',
-        foto: p.foto || ''
-      }))
-    ]);
-
-    return (
-      candidatos.find((item) => {
-        const itemNombre = slugBase(item.nombre);
-        const itemDorsal = normalizarDorsal(item.dorsal);
-        const itemCat = normalizarCategoria(item.categoria);
-        const itemRol = String(item.rol || item.posicion || '').trim().toLowerCase();
-
-        if (esRolSinDorsal(rolNorm) || esRolSinDorsal(itemRol)) {
-          const coincideNombre = nombreNorm && itemNombre === nombreNorm;
-          const coincideRol = rolNorm && (itemRol.includes(rolNorm) || rolNorm.includes(itemRol));
-          return coincideNombre || (coincideRol && !nombreNorm);
-        }
-
-        const coincideNombre = nombreNorm && itemNombre === nombreNorm;
-        const coincideDorsalYCat =
-          dorsalNorm &&
-          itemDorsal === dorsalNorm &&
-          (!catNorm || !itemCat || catNorm === itemCat);
-
-        if (nombreNorm && dorsalNorm) {
-          return coincideNombre && coincideDorsalYCat;
-        }
-        return coincideNombre || coincideDorsalYCat;
-      }) || null
-    );
-  };
-
-  const handleAccesoUsuario = async (e) => {
-    e.preventDefault();
-    setErrorAcceso('');
-
-    const pinLimpio = pinInput.trim();
-    if (!pinLimpio || pinLimpio.length < 4) {
-      setErrorAcceso('Introduce tu contraseña o PIN (mínimo 4 caracteres).');
+    if (!forzar && tieneDatosLocales && ahora - ultimaSync < TTL_SINCRONIZACION_MS) {
+      setFirebaseOk(true);
+      if (incluirPerfiles) {
+        await cargarPerfilesSiToca(false);
+      }
       return;
     }
 
-    if (modoAcceso === 'login') {
-      const nombreLimpio = loginNombre.trim();
-      const dorsalLimpio = normalizarDorsal(loginDorsal);
-      const esStaff = esRolSinDorsal(loginRol);
+    setRefrescandoDatos(true);
+    try {
+      const peticiones = [
+        getDocs(query(collection(db, 'plantilla'), orderBy('createdAt', 'asc'), limit(25))),
+        getDocs(query(collection(db, 'avisos'), orderBy('createdAt', 'desc'), limit(8)))
+      ];
+      if (incluirPerfiles || forzar) {
+        peticiones.push(getDocs(query(collection(db, 'perfiles'), limit(25))));
+      }
 
-      if (!nombreLimpio && !dorsalLimpio) {
-        setErrorAcceso('Introduce tu nombre o tu dorsal para iniciar sesión.');
+      const resultados = await Promise.all(peticiones);
+      const [snapPlantilla, snapAvisos, snapPerfiles] = resultados;
+
+      setFirebaseOk(true);
+      const ahoraSync = String(Date.now());
+      guardarLocalSeguro('cdra_last_sync_at', ahoraSync);
+
+      if (!snapPlantilla.empty) {
+        const docsPlantilla = snapPlantilla.docs.map((d) => ({ id: d.id, ...d.data() }));
+        setPlantilla(docsPlantilla);
+        guardarLocalSeguro('cdra_plantilla_local', docsPlantilla);
+      }
+
+      if (!snapAvisos.empty) {
+        const docsAvisos = snapAvisos.docs.map((d) => ({ id: d.id, ...d.data() }));
+        setAvisos(docsAvisos);
+        guardarLocalSeguro('cdra_avisos_local', docsAvisos);
+
+        if (!inicializadoAvisosRef.current) {
+          docsAvisos.forEach((item) => avisosVistosRef.current.add(item.id));
+          inicializadoAvisosRef.current = true;
+        } else {
+          const nuevosAvisos = docsAvisos.filter((item) => !avisosVistosRef.current.has(item.id));
+          docsAvisos.forEach((item) => avisosVistosRef.current.add(item.id));
+          if (nuevosAvisos.length > 0) {
+            const ultimo = nuevosAvisos[0];
+            const autorActual = nombreUsuarioActualRef.current;
+            const autorAviso = (ultimo.autor || '').trim().toLowerCase();
+            if (!autorActual || !autorAviso || autorActual !== autorAviso) {
+              dispararNotificacionMovilAviso(ultimo);
+            }
+          }
+        }
+      }
+
+      if (snapPerfiles) {
+        guardarLocalSeguro('cdra_last_sync_perfiles_at', ahoraSync);
+        if (!snapPerfiles.empty) {
+          const docsPerfiles = snapPerfiles.docs.map((d) => ({ id: d.id, ...d.data() }));
+          const limpia = deduplicarPerfilesLista(docsPerfiles);
+          setPerfilesClub(limpia);
+          guardarLocalSeguro('cdra_perfiles_club', limpia);
+        }
+      }
+    } catch {
+      setFirebaseOk(false);
+    } finally {
+      setRefrescandoDatos(false);
+    }
+  }, [cargarPerfilesSiToca, dispararNotificacionMovilAviso]);
+
+  useEffect(() => {
+    if (sesionIniciada && tab === 'perfil') {
+      cargarPerfilesSiToca(false);
+    }
+  }, [sesionIniciada, tab, cargarPerfilesSiToca]);
+
+  const existeDorsalEnCategoria = (dorsalCandidato, categoriaCandidata, idAExcluir = '', nombreAExcluir = '') => {
+    const dNorm = normalizarDorsal(dorsalCandidato);
+    const cNorm = normalizarCategoria(categoriaCandidata);
+    if (!dNorm || dNorm === '0' || !cNorm) return false;
+
+    const nombreExcluido = String(nombreAExcluir || '').trim().toLowerCase();
+
+    const chocaEnPerfiles = perfilesClub.some((item) => {
+      if (esRolSinDorsal(item.rol)) return false;
+      if (idAExcluir && item.id === idAExcluir) return false;
+      if (nombreExcluido && item.nombre && item.nombre.trim().toLowerCase() === nombreExcluido) {
+        return false;
+      }
+      return mismaCategoriaYDorsal(dNorm, cNorm, item.dorsal, item.categoria);
+    });
+
+    if (chocaEnPerfiles) return true;
+
+    const idJugadorExcluido = idAExcluir ? `reg_${idAExcluir}` : '';
+    const chocaEnPlantilla = plantilla.some((jug) => {
+      if (idJugadorExcluido && jug.id === idJugadorExcluido) return false;
+      if (nombreExcluido && jug.nombre && jug.nombre.trim().toLowerCase() === nombreExcluido) {
+        return false;
+      }
+      return mismaCategoriaYDorsal(dNorm, cNorm, jug.dorsal, jug.categoria);
+    });
+
+    if (chocaEnPlantilla) return true;
+
+    if (perfil && !esRolSinDorsal(perfil.rol) && perfil.nombre) {
+      const idPerfilActivo = crearIdPerfil(perfil.nombre, perfil.dorsal, perfil.correo || '', perfil.rol || '');
+      const mismoUsuario =
+        (idAExcluir && idPerfilActivo === idAExcluir) ||
+        (nombreExcluido && perfil.nombre.trim().toLowerCase() === nombreExcluido);
+      if (!mismoUsuario && mismaCategoriaYDorsal(dNorm, cNorm, perfil.dorsal, perfil.categoria)) {
+        return true;
+      }
+    }
+
+    return false;
+  };
+
+  const sincronizarJugadorEnPlantilla = async (perfilDatos, incluirFoto = true) => {
+    if (esRolSinDorsal(perfilDatos.rol)) return;
+    const idJugador = `reg_${crearIdPerfil(perfilDatos.nombre, perfilDatos.dorsal, perfilDatos.correo || '', perfilDatos.rol || '')}`;
+    const telefonoLimpio = limpiarTelefono(perfilDatos.telefono);
+    const edadLimpia = normalizarEdad(perfilDatos.edad);
+    const existente = plantilla.find((j) => j.id === idJugador);
+    const jugadorDoc = {
+      dorsal: String(perfilDatos.dorsal).trim(),
+      nombre: perfilDatos.nombre.trim(),
+      posicion: existente?.posicion || 'Sin asignar',
+      categoria: perfilDatos.categoria || '',
+      telefono: telefonoLimpio,
+      edad: edadLimpia,
+      goles: existente?.goles ?? 0,
+      ...(incluirFoto ? { foto: perfilDatos.foto || '' } : {}),
+      createdAt: serverTimestamp()
+    };
+
+    const sinDuplicado = plantilla.filter((j) => j.id !== idJugador);
+    const nuevaPlantilla = [
+      ...sinDuplicado,
+      { id: idJugador, ...jugadorDoc, foto: perfilDatos.foto || existente?.foto || '' }
+    ];
+    guardarPlantillaLocal(nuevaPlantilla);
+
+    if (firebaseOk) {
+      try {
+        await setDoc(doc(db, 'plantilla', idJugador), jugadorDoc, { merge: true });
+      } catch {
+      }
+    }
+  };
+
+  const sincronizarPerfilEnClub = async (perfilDatos, fotoAnterior = '') => {
+    const esEspecial = esRolSinDorsal(perfilDatos.rol);
+    const dorsalRaw = String(perfilDatos.dorsal || '').trim();
+    const dorsalLimpio = (esEspecial || dorsalRaw === '0') ? '' : dorsalRaw;
+    const categoriaLimpia = esEspecial ? (perfilDatos.rol || 'Entrenador') : (perfilDatos.categoria || '');
+    const telefonoLimpio = limpiarTelefono(perfilDatos.telefono);
+    const edadLimpia = esEspecial ? '' : normalizarEdad(perfilDatos.edad);
+    const idDoc = crearIdPerfil(perfilDatos.nombre, dorsalLimpio, perfilDatos.correo || '', perfilDatos.rol || '');
+    const fotoNueva = perfilDatos.foto || '';
+    const fotoHaCambiado = fotoNueva !== (fotoAnterior || '');
+
+    const registroPublico = {
+      id: idDoc,
+      nombre: perfilDatos.nombre.trim(),
+      correo: (perfilDatos.correo || '').trim().toLowerCase(),
+      rol: perfilDatos.rol || 'Jugador',
+      categoria: categoriaLimpia,
+      dorsal: dorsalLimpio,
+      telefono: telefonoLimpio,
+      edad: edadLimpia,
+      ...(fotoHaCambiado ? { foto: fotoNueva } : {}),
+      pinUsuario: perfilDatos.pinUsuario || '',
+      esReservaDirectiva: Boolean(perfilDatos.esReservaDirectiva || esEspecial),
+      tipoSlot: perfilDatos.tipoSlot || (esEspecial ? perfilDatos.rol : ''),
+      actualizadoEn: serverTimestamp()
+    };
+
+    const claveNueva = obtenerClaveUnicaPerfil(registroPublico);
+    const sinDuplicado = perfilesClub.filter(
+      (item) => item.id !== idDoc && obtenerClaveUnicaPerfil(item) !== claveNueva
+    );
+    const nuevaLista = [{ ...registroPublico, foto: fotoNueva }, ...sinDuplicado];
+    guardarPerfilesLocal(nuevaLista);
+
+    if (firebaseOk) {
+      try {
+        await setDoc(doc(db, 'perfiles', idDoc), registroPublico, { merge: true });
+      } catch {
+      }
+    }
+
+    if (!esEspecial) {
+      await sincronizarJugadorEnPlantilla(
+        {
+          ...perfilDatos,
+          dorsal: dorsalLimpio,
+          categoria: categoriaLimpia,
+          telefono: telefonoLimpio,
+          edad: edadLimpia
+        },
+        fotoHaCambiado
+      );
+    }
+  };
+
+  const handleIniciarSesion = (e) => {
+    e.preventDefault();
+    const idRaw = identificadorLoginInput.trim();
+    const idIntroducido = idRaw.toLowerCase();
+    const pinIntroducido = pinLoginInput.trim();
+
+    if (!pinIntroducido) {
+      alert('Introduce tu contraseña o PIN.');
+      return;
+    }
+
+    const candidatos = deduplicarPerfilesLista([
+      ...perfilesClub,
+      ...(perfil && perfil.nombre ? [perfil] : [])
+    ]);
+
+    const coincidenciaIdentidad = idIntroducido
+      ? candidatos.find((item) => {
+          const nombreMatch = item.nombre && item.nombre.trim().toLowerCase() === idIntroducido;
+          const correoMatch = item.correo && item.correo.trim().toLowerCase() === idIntroducido;
+          return nombreMatch || correoMatch;
+        })
+      : null;
+
+    const esPinDirectivaValido =
+      pinIntroducido === pinDirectiva || pinIntroducido === PIN_DIRECTIVA_INICIAL;
+
+    if (coincidenciaIdentidad) {
+      const esCuentaDirectiva =
+        coincidenciaIdentidad.rol === 'Directiva' ||
+        coincidenciaIdentidad.nombre.trim().toLowerCase() === 'directiva';
+
+      const pinGuardadoUsuario = String(coincidenciaIdentidad.pinUsuario || '').trim();
+      const pinCoincide = esCuentaDirectiva
+        ? (pinGuardadoUsuario === pinIntroducido || esPinDirectivaValido)
+        : pinGuardadoUsuario === pinIntroducido;
+
+      if (!pinCoincide) {
+        alert('La contraseña o PIN no coincide con ese nombre o seudónimo.');
         return;
       }
 
-      if (!esStaff && !loginCategoria) {
-        setErrorAcceso('Selecciona tu categoría para iniciar sesión.');
-        return;
-      }
-
-      const encontrado = buscarPerfilExistente({
-        nombre: nombreLimpio,
-        dorsal: dorsalLimpio,
-        categoria: loginCategoria,
-        rol: loginRol
-      });
-
-      const esDirectivaLogin = esDirectiva({ rol: loginRol, nombre: nombreLimpio });
-      const pinEsperado =
-        encontrado?.pinUsuario ||
-        (esDirectivaLogin ? pinDirectivaGuardado : PIN_INICIAL_OBLIGATORIO);
-
-      if (pinLimpio !== String(pinEsperado).trim()) {
-        setErrorAcceso(
-          `Contraseña incorrecta. Si es tu primer acceso, usa "${
-            esDirectivaLogin ? pinDirectivaGuardado : PIN_INICIAL_OBLIGATORIO
-          }" o pulsa "¿Olvidaste tu contraseña?".`
-        );
-        return;
-      }
-
-      const perfilSesion = {
-        id:
-          encontrado?.id ||
-          crearIdPerfil(
-            nombreLimpio || (esDirectivaLogin ? 'Directiva' : 'Jugador'),
-            dorsalLimpio,
-            '',
-            loginRol
-          ),
-        nombre: nombreLimpio || encontrado?.nombre || (esDirectivaLogin ? 'Directiva' : 'Jugador'),
-        dorsal: esStaff ? '' : dorsalLimpio || encontrado?.dorsal || '',
-        categoria: loginCategoria || encontrado?.categoria || (esDirectivaLogin ? 'Directiva' : 'Juvenil ♂'),
-        edad: normalizarEdad(encontrado?.edad || ''),
-        rol: encontrado?.rol || loginRol || 'Jugador',
-        telefono: limpiarTelefono(encontrado?.telefono || ''),
-        pinUsuario: pinLimpio,
-        foto: encontrado?.foto || ''
+      const esEspecial = esRolSinDorsal(coincidenciaIdentidad.rol);
+      const dorsalItem = String(coincidenciaIdentidad.dorsal || '').trim();
+      const perfilRecuperado = {
+        nombre: coincidenciaIdentidad.nombre || idRaw,
+        correo: coincidenciaIdentidad.correo || (idIntroducido.includes('@') ? idIntroducido : ''),
+        rol: esCuentaDirectiva ? 'Directiva' : (coincidenciaIdentidad.rol || 'Jugador'),
+        categoria: esCuentaDirectiva
+          ? 'Directiva'
+          : esEspecial
+          ? (coincidenciaIdentidad.rol || 'Entrenador')
+          : (coincidenciaIdentidad.categoria || ''),
+        dorsal: (esCuentaDirectiva || esEspecial || dorsalItem === '0') ? '' : dorsalItem,
+        telefono: limpiarTelefono(coincidenciaIdentidad.telefono || ''),
+        edad: (esCuentaDirectiva || esEspecial) ? '' : normalizarEdad(coincidenciaIdentidad.edad || ''),
+        foto: coincidenciaIdentidad.foto || '',
+        pinUsuario: pinGuardadoUsuario || pinIntroducido,
+        esReservaDirectiva: Boolean(coincidenciaIdentidad.esReservaDirectiva || esEspecial),
+        tipoSlot: coincidenciaIdentidad.tipoSlot || ''
       };
 
-      setPerfil(perfilSesion);
-      guardarLocalSeguro('cdra_perfil_usuario', perfilSesion);
-      setSesionIniciada(true);
+      setPerfil(perfilRecuperado);
+      guardarLocalSeguro('cdra_perfil', perfilRecuperado);
       guardarLocalSeguro('cdra_sesion_activa', '1');
-
-      if (esDirectivaLogin) {
-        setEsDirectivaDesbloqueada(true);
-        guardarLocalSeguro('cdra_directiva_auth', '1');
+      if (esCuentaDirectiva) {
+        guardarLocalSeguro('cdra_admin_activa', '1');
+      } else {
+        localStorage.removeItem('cdra_admin_activa');
       }
+      setIsAdmin(esCuentaDirectiva);
+      setSesionIniciada(true);
+      const completo = esCuentaDirectiva || perfilJugadorCompleto(perfilRecuperado);
+      setForzarOnboarding(!completo);
+      setPinLoginInput('');
+      if (completo) {
+        irAAvisosAlEntrar();
+      }
+      return;
+    }
 
-      await registrarJugadorEnCatalogo(perfilSesion);
+    if (esPinDirectivaValido && (!idIntroducido || idIntroducido === 'directiva')) {
+      const perfilDir = {
+        nombre: idRaw || 'Directiva',
+        correo: '',
+        rol: 'Directiva',
+        categoria: 'Directiva',
+        dorsal: '',
+        telefono: '',
+        edad: '',
+        foto: '',
+        pinUsuario: pinIntroducido,
+        esReservaDirectiva: false
+      };
+      setPerfil(perfilDir);
+      guardarLocalSeguro('cdra_perfil', perfilDir);
+      guardarLocalSeguro('cdra_sesion_activa', '1');
+      guardarLocalSeguro('cdra_admin_activa', '1');
+      setIsAdmin(true);
+      setSesionIniciada(true);
+      setForzarOnboarding(false);
+      setPinLoginInput('');
       irAAvisosAlEntrar();
       return;
     }
 
-    const nombreReg = regNombre.trim();
-    const dorsalReg = normalizarDorsal(regDorsal);
-    const telefonoReg = limpiarTelefono(regTelefono);
-    const edadReg = normalizarEdad(regEdad);
-    const esStaffReg = esRolSinDorsal(regRol);
-
-    if (!nombreReg || nombreReg.length < 2) {
-      setErrorAcceso('Escribe tu nombre completo para registrarte.');
-      return;
-    }
-    if (!esStaffReg) {
-      if (!dorsalReg || dorsalReg === '0') {
-        setErrorAcceso('Introduce un dorsal válido (mayor que 0) para registrarte.');
-        return;
-      }
-      if (!regCategoria) {
-        setErrorAcceso('Selecciona tu categoría para registrarte.');
-        return;
-      }
-      if (!edadReg) {
-        setErrorAcceso('Introduce tu edad (entre 1 y 99 años) para registrarte.');
-        return;
-      }
-      if (telefonoReg.length < 6) {
-        setErrorAcceso('Introduce un número de teléfono válido para registrarte.');
-        return;
-      }
-    }
-
-    const duplicado = jugadoresRegistrados.find((j) => {
-      if (esStaffReg) {
-        return slugBase(j.nombre) === slugBase(nombreReg) && esRolSinDorsal(j.rol);
-      }
-      return mismaCategoriaYDorsal(j.dorsal, j.categoria, dorsalReg, regCategoria);
-    });
-
-    if (duplicado) {
-      setErrorAcceso(
-        `Ya existe un usuario registrado con el dorsal #${dorsalReg} en ${regCategoria} (${duplicado.nombre}). Usa "Iniciar sesión" o cambia de dorsal.`
-      );
+    if (!idIntroducido) {
+      alert('Introduce tu nombre o seudónimo.');
       return;
     }
 
-    const nuevoPerfil = {
-      id: crearIdPerfil(nombreReg, dorsalReg, '', regRol),
-      nombre: nombreReg,
-      dorsal: esStaffReg ? '' : dorsalReg,
-      categoria: regCategoria || (esStaffReg ? regRol : 'Juvenil ♂'),
-      edad: esStaffReg ? '' : edadReg,
-      rol: regRol || 'Jugador',
-      telefono: telefonoReg,
-      pinUsuario: pinLimpio,
-      foto: regFoto || ''
-    };
-
-    setPerfil(nuevoPerfil);
-    guardarLocalSeguro('cdra_perfil_usuario', nuevoPerfil);
-    setSesionIniciada(true);
-    guardarLocalSeguro('cdra_sesion_activa', '1');
-
-    if (esDirectiva(nuevoPerfil)) {
-      setEsDirectivaDesbloqueada(true);
-      guardarLocalSeguro('cdra_directiva_auth', '1');
+    if (pinIntroducido === PIN_INICIAL_OBLIGATORIO) {
+      const perfilInicial = {
+        nombre: idRaw,
+        correo: idIntroducido.includes('@') ? idIntroducido : '',
+        rol: 'Jugador',
+        categoria: '',
+        dorsal: '',
+        telefono: '',
+        edad: '',
+        foto: '',
+        pinUsuario: '',
+        esReservaDirectiva: false
+      };
+      setPerfil(perfilInicial);
+      setFormNombre(perfilInicial.nombre);
+      setFormCorreo(perfilInicial.correo);
+      setFormRol('Jugador');
+      setFormCategoria('');
+      setFormDorsal('');
+      setFormTelefono('');
+      setFormEdad('');
+      setFormFoto('');
+      setFormPinNuevo('');
+      setFormPinConfirm('');
+      guardarLocalSeguro('cdra_perfil', perfilInicial);
+      guardarLocalSeguro('cdra_sesion_activa', '1');
+      localStorage.removeItem('cdra_admin_activa');
+      setIsAdmin(false);
+      setSesionIniciada(true);
+      setForzarOnboarding(true);
+      setPinLoginInput('');
+      return;
     }
 
-    await registrarJugadorEnCatalogo(nuevoPerfil);
-    irAAvisosAlEntrar();
+    alert('No se encontró ese usuario. Puedes registrarte como jugador o usar el PIN inicial 1234.');
   };
 
-  const handleRecuperarPassword = async (e) => {
+  const handleGuardarConfiguracionObligatoria = async (e) => {
     e.preventDefault();
-    setRecMensaje('');
+    const nombreLimpio = formNombre.trim();
+    const correoLimpio = formCorreo.trim().toLowerCase();
+    const esEspecial = esRolSinDorsal(formRol);
+    const dorsalRaw = String(formDorsal || '').trim();
+    const dorsalLimpio = (esEspecial || dorsalRaw === '0') ? '' : dorsalRaw;
+    const categoriaLimpia = esEspecial ? (formRol || 'Entrenador') : String(formCategoria).trim();
+    const telefonoLimpio = limpiarTelefono(formTelefono);
+    const edadLimpia = esEspecial ? '' : normalizarEdad(formEdad);
+    const pinLimpio = formPinNuevo.trim();
 
-    const nombreLimpio = recNombre.trim();
-    const dorsalLimpio = normalizarDorsal(recDorsal);
-    const telefonoLimpio = limpiarTelefono(recTelefono);
-    const nuevoPinLimpio = recNuevoPin.trim();
-    const confirmPinLimpio = recConfirmPin.trim();
-
-    if (!nombreLimpio && !dorsalLimpio) {
-      setRecMensaje('Introduce tu nombre o tu dorsal.');
+    if (nombreLimpio.length < 2) {
+      alert('El campo Nombre / Seudónimo * es obligatorio.');
       return;
     }
-    if (nuevoPinLimpio.length < 4) {
-      setRecMensaje('La nueva contraseña debe tener al menos 4 caracteres.');
+    if (!esEspecial && !dorsalLimpio) {
+      alert('El campo Dorsal * es obligatorio (y distinto de 0).');
       return;
     }
-    if (nuevoPinLimpio !== confirmPinLimpio) {
-      setRecMensaje('La nueva contraseña y su confirmación no coinciden.');
+    if (!esEspecial && !categoriaLimpia) {
+      alert('El campo Categoría * es obligatorio.');
+      return;
+    }
+    if (!esEspecial && telefonoLimpio.length < 6) {
+      alert('El campo Teléfono * es obligatorio para la ficha del club (mínimo 6 dígitos).');
+      return;
+    }
+    if (!esEspecial && !edadLimpia) {
+      alert('El campo Edad * es obligatorio (entre 1 y 99 años).');
+      return;
+    }
+    const idActualPerfil = perfil?.nombre
+      ? crearIdPerfil(perfil.nombre, perfil.dorsal, perfil.correo || '', perfil.rol || '')
+      : '';
+    if (
+      !esEspecial &&
+      existeDorsalEnCategoria(dorsalLimpio, categoriaLimpia, idActualPerfil, perfil?.nombre || '')
+    ) {
+      alert(`ERROR: Ya existe un jugador con el dorsal #${dorsalLimpio} en ${categoriaLimpia}. No puede haber dos dorsales iguales en la misma categoría.`);
+      return;
+    }
+    if (pinLimpio.length < 4 || pinLimpio === PIN_INICIAL_OBLIGATORIO) {
+      alert('El campo Contraseña / PIN * es obligatorio (mínimo 4 caracteres y distinto de 1234).');
+      return;
+    }
+    if (pinLimpio !== formPinConfirm.trim()) {
+      alert('La confirmación de la contraseña / PIN no coincide.');
       return;
     }
 
-    const objetivo = buscarPerfilExistente({
-      nombre: nombreLimpio,
-      dorsal: dorsalLimpio,
-      categoria: '',
-      rol: ''
-    });
-
-    if (objetivo?.telefono && telefonoLimpio && limpiarTelefono(objetivo.telefono) !== telefonoLimpio) {
-      setRecMensaje('El teléfono no coincide con el registrado en ese perfil.');
-      return;
-    }
-
+    const fotoAnterior = perfil?.foto || '';
     const perfilActualizado = {
-      id: objetivo?.id || crearIdPerfil(nombreLimpio || 'Usuario', dorsalLimpio),
-      nombre: nombreLimpio || objetivo?.nombre || 'Usuario',
-      dorsal: dorsalLimpio || objetivo?.dorsal || '',
-      categoria: objetivo?.categoria || 'Juvenil ♂',
-      edad: normalizarEdad(objetivo?.edad || ''),
-      rol: objetivo?.rol || 'Jugador',
-      telefono: telefonoLimpio || limpiarTelefono(objetivo?.telefono || ''),
-      pinUsuario: nuevoPinLimpio,
-      foto: objetivo?.foto || ''
+      nombre: nombreLimpio,
+      correo: correoLimpio,
+      rol: esEspecial ? formRol : 'Jugador',
+      categoria: categoriaLimpia,
+      dorsal: dorsalLimpio,
+      telefono: telefonoLimpio,
+      edad: edadLimpia,
+      foto: formFoto || '',
+      pinUsuario: pinLimpio,
+      esReservaDirectiva: esEspecial
     };
 
-    await registrarJugadorEnCatalogo(perfilActualizado);
-    if (perfil && obtenerClaveUnicaPerfil(perfil) === obtenerClaveUnicaPerfil(perfilActualizado)) {
-      setPerfil(perfilActualizado);
-      guardarLocalSeguro('cdra_perfil_usuario', perfilActualizado);
+    setPerfil(perfilActualizado);
+    guardarLocalSeguro('cdra_perfil', perfilActualizado);
+    guardarLocalSeguro('cdra_sesion_activa', '1');
+    if (!esEspecial) {
+      localStorage.removeItem('cdra_admin_activa');
+      setIsAdmin(false);
+    }
+    setForzarOnboarding(false);
+    setModoRegistroJugador(false);
+    setSesionIniciada(true);
+    irAAvisosAlEntrar();
+    await sincronizarPerfilEnClub(perfilActualizado, fotoAnterior);
+    alert('¡Perfil guardado correctamente!');
+  };
+
+  const handleCrearPerfilEspecialDirectiva = async (e) => {
+    e.preventDefault();
+    const perfilesEspecialesActuales = deduplicarPerfilesLista(
+      perfilesClub.filter((p) => p.esReservaDirectiva || esRolSinDorsal(p.rol))
+    );
+    if (perfilesEspecialesActuales.length >= MAX_PERFILES_ESPECIALES_DIRECTIVA) {
+      alert('Ya has creado el máximo de 4 perfiles especiales. Borra uno si quieres crear otro.');
+      return;
     }
 
-    setLoginNombre(perfilActualizado.nombre);
-    setLoginDorsal(perfilActualizado.dorsal);
-    setPinInput(nuevoPinLimpio);
-    setRecMensaje('Contraseña restablecida. Ya puedes iniciar sesión con tu nueva contraseña.');
-    setRecNuevoPin('');
-    setRecConfirmPin('');
+    const nombreLimpio = nuevoPerfilEspecial.nombre.trim();
+    const pinLimpio = nuevoPerfilEspecial.pinUsuario.trim();
+    const rolElegido = nuevoPerfilEspecial.rolEspecial || 'Entrenador';
+
+    if (nombreLimpio.length < 2) {
+      alert('Escribe el nombre o seudónimo del perfil.');
+      return;
+    }
+    if (pinLimpio.length < 4) {
+      alert('Escribe una contraseña o PIN de al menos 4 caracteres.');
+      return;
+    }
+
+    const idDoc = crearIdPerfil(nombreLimpio, '', '', rolElegido);
+    const registroEspecial = {
+      id: idDoc,
+      nombre: nombreLimpio,
+      correo: '',
+      rol: rolElegido,
+      categoria: rolElegido,
+      dorsal: '',
+      telefono: '',
+      edad: '',
+      foto: nuevoPerfilEspecial.foto || '',
+      pinUsuario: pinLimpio,
+      esReservaDirectiva: true,
+      tipoSlot: rolElegido,
+      actualizadoEn: serverTimestamp()
+    };
+
+    const claveNueva = obtenerClaveUnicaPerfil(registroEspecial);
+    const nuevaLista = [
+      registroEspecial,
+      ...perfilesClub.filter((item) => item.id !== idDoc && obtenerClaveUnicaPerfil(item) !== claveNueva)
+    ];
+    guardarPerfilesLocal(nuevaLista);
+    if (firebaseOk) {
+      try {
+        await setDoc(doc(db, 'perfiles', idDoc), registroEspecial, { merge: true });
+      } catch {
+      }
+    }
+
+    setNuevoPerfilEspecial({
+      rolEspecial: '2º Entrenador',
+      nombre: '',
+      pinUsuario: '',
+      foto: ''
+    });
+    alert(`Perfil de ${rolElegido} creado correctamente sin dorsal.`);
   };
 
   const handleCerrarSesion = () => {
+    localStorage.removeItem('cdra_sesion_activa');
+    localStorage.removeItem('cdra_admin_activa');
     setSesionIniciada(false);
-    guardarLocalSeguro('cdra_sesion_activa', '0');
-    setMenuPerfilAbierto(false);
-    setPinInput('');
-    setErrorAcceso('');
-    setModoAcceso('login');
+    setIsAdmin(false);
+    setShowForm(false);
+    setEditandoAvisoId(null);
+    setForzarOnboarding(false);
+    setModoRegistroJugador(false);
+    setIdentificadorLoginInput('');
+    setPinLoginInput('');
   };
 
   const handleAbrirEditarPerfil = () => {
-    setEditNombre(perfil?.nombre || '');
-    setEditDorsal(perfil?.dorsal || '');
-    setEditCategoria(perfil?.categoria || 'Juvenil ♂');
-    setEditEdad(normalizarEdad(perfil?.edad || ''));
-    setEditTelefono(limpiarTelefono(perfil?.telefono || ''));
-    setEditPin(perfil?.pinUsuario || '');
-    setEditFoto(perfil?.foto || '');
-    setModalEditarAbierto(true);
+    const dorsalActual = String(perfil.dorsal || '').trim();
+    setFormNombre(perfil.nombre || '');
+    setFormCorreo(perfil.correo || '');
+    setFormRol(perfil.rol || 'Jugador');
+    setFormCategoria(perfil.categoria || '');
+    setFormDorsal(dorsalActual === '0' ? '' : dorsalActual);
+    setFormTelefono(perfil.telefono || '');
+    setFormEdad(perfil.edad || '');
+    setFormFoto(perfil.foto || '');
+    setFormPinNuevo(perfil.pinUsuario || '');
+    setFormPinConfirm(perfil.pinUsuario || '');
+    setForzarOnboarding(true);
   };
 
-  const handleGuardarPerfil = async (e) => {
+  const handleCambiarPinDirectiva = (e) => {
     e.preventDefault();
-    const nombreLimpio = editNombre.trim();
-    const dorsalLimpio = sinDorsalUsuarioActual ? '' : normalizarDorsal(editDorsal);
-    const telefonoLimpio = limpiarTelefono(editTelefono);
-    const edadLimpia = sinDorsalUsuarioActual ? '' : normalizarEdad(editEdad);
-    const pinLimpio = (editPin || perfil?.pinUsuario || PIN_INICIAL_OBLIGATORIO).trim();
-
-    if (!nombreLimpio) return;
-
-    if (!sinDorsalUsuarioActual) {
-      if (!dorsalLimpio || dorsalLimpio === '0') {
-        alert('Introduce un dorsal válido (mayor que 0).');
-        return;
-      }
-      if (!editCategoria) {
-        alert('Selecciona tu categoría.');
-        return;
-      }
-      if (!edadLimpia) {
-        alert('Introduce una edad válida (entre 1 y 99 años).');
-        return;
-      }
-      if (telefonoLimpio.length < 6) {
-        alert('Introduce un teléfono válido.');
-        return;
-      }
-      const choque = jugadoresRegistrados.find(
-        (j) =>
-          obtenerClaveUnicaPerfil(j) !== obtenerClaveUnicaPerfil(perfil) &&
-          mismaCategoriaYDorsal(j.dorsal, j.categoria, dorsalLimpio, editCategoria)
-      );
-      if (choque) {
-        alert(
-          `El dorsal #${dorsalLimpio} ya está ocupado en ${editCategoria} por ${choque.nombre}. Elige otro dorsal.`
-        );
-        return;
-      }
-    }
-
-    if (pinLimpio.length < 4) {
-      alert('La contraseña debe tener al menos 4 caracteres.');
+    if (pinDirActualInput !== pinDirectiva && pinDirActualInput !== PIN_DIRECTIVA_INICIAL) {
+      alert('El PIN actual de directiva no es correcto');
       return;
     }
-
-    const actualizado = {
-      ...perfil,
-      id: crearIdPerfil(nombreLimpio, dorsalLimpio, '', perfil?.rol || ''),
-      nombre: nombreLimpio,
-      dorsal: dorsalLimpio,
-      categoria: sinDorsalUsuarioActual ? perfil?.categoria || perfil?.rol : editCategoria,
-      edad: edadLimpia,
-      telefono: telefonoLimpio,
-      pinUsuario: pinLimpio,
-      foto: editFoto
-    };
-
-    setPerfil(actualizado);
-    guardarLocalSeguro('cdra_perfil_usuario', actualizado);
-    await registrarJugadorEnCatalogo(actualizado);
-    setModalEditarAbierto(false);
-  };
-
-  const handleSolicitarDirectiva = () => {
-    if (esDirectivaDesbloqueada) {
-      setEsDirectivaDesbloqueada(false);
-      guardarLocalSeguro('cdra_directiva_auth', '0');
-      setCambiarPinAbierto(false);
+    if (pinDirNuevoInput.trim().length < 4) {
+      alert('El nuevo PIN de directiva debe tener al menos 4 caracteres');
       return;
     }
-    setPinInput('');
-    setErrorPin('');
-    setModalPinAbierto(true);
+    if (pinDirNuevoInput !== pinDirConfirmInput) {
+      alert('La confirmación del nuevo PIN de directiva no coincide');
+      return;
+    }
+    const nuevoPin = pinDirNuevoInput.trim();
+    guardarLocalSeguro('cdra_pin_directiva', nuevoPin);
+    setPinDirectiva(nuevoPin);
+    setPinDirActualInput('');
+    setPinDirNuevoInput('');
+    setPinDirConfirmInput('');
+    alert('PIN de directiva actualizado correctamente');
   };
 
-  const handleVerificarPinDirectiva = (e) => {
-    e.preventDefault();
-    if (pinInput.trim() === pinDirectivaGuardado.trim()) {
-      setEsDirectivaDesbloqueada(true);
-      guardarLocalSeguro('cdra_directiva_auth', '1');
-      setModalPinAbierto(false);
-      setPinInput('');
-      setErrorPin('');
+  const handleRestablecerPinDirectiva = () => {
+    guardarLocalSeguro('cdra_pin_directiva', PIN_DIRECTIVA_INICIAL);
+    setPinDirectiva(PIN_DIRECTIVA_INICIAL);
+    setPinDirActualInput('');
+    setPinDirNuevoInput('');
+    setPinDirConfirmInput('');
+    alert(`PIN de directiva restablecido a ${PIN_DIRECTIVA_INICIAL}`);
+  };
+
+  const [nuevoAviso, setNuevoAviso] = useState({
+    titulo: '',
+    mensaje: '',
+    urgente: false
+  });
+
+  useEffect(() => {
+    if (!sesionIniciada) return;
+    cargarDatosUnaVez(false, false);
+  }, [sesionIniciada, cargarDatosUnaVez]);
+
+  const toggleAdmin = () => {
+    if (isAdmin) {
+      localStorage.removeItem('cdra_admin_activa');
+      setIsAdmin(false);
+      setShowForm(false);
+      setEditandoAvisoId(null);
+      return;
+    }
+    const pin = window.prompt('Introduce el PIN de Directiva:');
+    if (pin === null) return;
+    if (pin === pinDirectiva || pin === PIN_DIRECTIVA_INICIAL) {
+      if (pin === PIN_DIRECTIVA_INICIAL && pinDirectiva !== PIN_DIRECTIVA_INICIAL) {
+        guardarLocalSeguro('cdra_pin_directiva', PIN_DIRECTIVA_INICIAL);
+        setPinDirectiva(PIN_DIRECTIVA_INICIAL);
+      }
+      guardarLocalSeguro('cdra_admin_activa', '1');
+      setIsAdmin(true);
     } else {
-      setErrorPin('PIN de directiva incorrecto.');
+      alert('PIN de directiva incorrecto');
     }
   };
 
-  const handleCambiarPinDirectiva = async (e) => {
-    e.preventDefault();
-    setMensajeCambioPin('');
-    if (pinActualInput.trim() !== pinDirectivaGuardado.trim()) {
-      setMensajeCambioPin('El PIN actual no es correcto.');
-      return;
+  const sumarGol = async (jugador, delta) => {
+    if (!puedeGestionarAlaYGoles) return;
+    const nuevosGoles = Math.max(0, Number(jugador.goles || 0) + delta);
+    const actualizada = plantilla.map((j) => (j.id === jugador.id ? { ...j, goles: nuevosGoles } : j));
+    guardarPlantillaLocal(actualizada);
+    if (firebaseOk && !jugador.id.startsWith('p')) {
+      try {
+        await updateDoc(doc(db, 'plantilla', jugador.id), { goles: nuevosGoles });
+      } catch {
+      }
     }
-    if (nuevoPinInput.trim().length < 4) {
-      setMensajeCambioPin('El nuevo PIN debe tener al menos 4 caracteres.');
-      return;
-    }
-    if (nuevoPinInput.trim() !== confirmPinInput.trim()) {
-      setMensajeCambioPin('La confirmación del nuevo PIN no coincide.');
-      return;
-    }
-    const pinNuevoLimpio = nuevoPinInput.trim();
-    setPinDirectivaGuardado(pinNuevoLimpio);
-    guardarLocalSeguro('cdra_pin_directiva', pinNuevoLimpio);
-    try {
-      await setDoc(doc(db, 'configuracion', 'directiva'), { pin: pinNuevoLimpio }, { merge: true });
-    } catch {
-    }
-    setPinActualInput('');
-    setNuevoPinInput('');
-    setConfirmPinInput('');
-    setMensajeCambioPin('PIN de directiva actualizado correctamente.');
   };
 
-  const handleAgregarJugadorPlantilla = async (e) => {
+  const handleAddAviso = async (e) => {
     e.preventDefault();
-    setMensajeGestionPlantilla('');
-    if (!puedeGestionarPlantilla) return;
-
-    const nombreLimpio = nuevoJugadorNombre.trim();
-    const dorsalLimpio = normalizarDorsal(nuevoJugadorDorsal);
-    const telefonoLimpio = limpiarTelefono(nuevoJugadorTelefono);
-    const edadLimpia = normalizarEdad(nuevoJugadorEdad);
-    const posicionLimpia = nuevoJugadorPosicion.trim() || 'Jugador';
-    const categoriaLimpia = nuevoJugadorCategoria || 'Juvenil ♂';
-
-    if (!nombreLimpio || nombreLimpio.length < 2) {
-      setMensajeGestionPlantilla('Escribe el nombre del jugador.');
+    if (!puedePublicarAvisos) {
+      alert('Solo Directiva o un entrenador pueden publicar avisos.');
       return;
     }
-    if (!dorsalLimpio || dorsalLimpio === '0') {
-      setMensajeGestionPlantilla('Indica un dorsal válido (mayor que 0).');
-      return;
-    }
+    if (!nuevoAviso.titulo || !nuevoAviso.mensaje) return;
 
-    const duplicado = plantilla.find((p) =>
-      mismaCategoriaYDorsal(p.dorsal, p.categoria, dorsalLimpio, categoriaLimpia)
-    );
-    if (duplicado) {
-      setMensajeGestionPlantilla(
-        `El dorsal #${dorsalLimpio} ya está asignado en ${categoriaLimpia} a ${duplicado.nombre}.`
-      );
-      return;
-    }
-
-    const idJugador = crearIdPerfil(nombreLimpio, dorsalLimpio, '', posicionLimpia);
-    const nuevoMiembro = {
-      id: idJugador,
-      dorsal: dorsalLimpio,
-      nombre: nombreLimpio,
-      posicion: posicionLimpia,
-      categoria: categoriaLimpia,
-      edad: edadLimpia,
-      goles: 0,
-      foto: nuevoJugadorFoto || '',
-      telefono: telefonoLimpio
+    const autorAviso = perfil.nombre || (isAdmin ? 'Directiva' : perfil.rol || 'Entrenador');
+    const item = {
+      ...nuevoAviso,
+      autor: autorAviso,
+      rolAutor: isAdmin ? 'Directiva' : (perfil.rol || 'Entrenador'),
+      createdAt: serverTimestamp()
     };
+    const idTemporal = `av_${Date.now()}`;
+    avisosVistosRef.current.add(idTemporal);
+    const actualizada = [{ id: idTemporal, ...item }, ...avisos];
+    guardarAvisosLocal(actualizada);
+    setShowForm(false);
+    setNuevoAviso({ titulo: '', mensaje: '', urgente: false });
 
-    setPlantilla((prev) => [nuevoMiembro, ...prev]);
-    await registrarJugadorEnCatalogo({
-      ...nuevoMiembro,
-      rol: posicionLimpia,
-      pinUsuario: PIN_INICIAL_OBLIGATORIO
+    if (firebaseOk) {
+      try {
+        const ref = await addDoc(collection(db, 'avisos'), item);
+        avisosVistosRef.current.add(ref.id);
+        guardarAvisosLocal(actualizada.map((a) => (a.id === idTemporal ? { ...a, id: ref.id } : a)));
+      } catch {
+      }
+    }
+  };
+
+  const handleIniciarEdicionAviso = (aviso) => {
+    if (!puedePublicarAvisos) return;
+    setShowForm(false);
+    setEditandoAvisoId(aviso.id);
+    setFormEdicionAviso({
+      titulo: aviso.titulo || '',
+      mensaje: aviso.mensaje || '',
+      urgente: Boolean(aviso.urgente)
     });
-
-    setNuevoJugadorNombre('');
-    setNuevoJugadorDorsal('');
-    setNuevoJugadorPosicion('Jugador');
-    setNuevoJugadorEdad('');
-    setNuevoJugadorTelefono('');
-    setNuevoJugadorFoto('');
-    setMensajeGestionPlantilla(`Jugador #${dorsalLimpio} (${nombreLimpio}) añadido a la plantilla.`);
   };
 
-  const handleIniciarEdicionJugador = (jug) => {
-    if (!puedeGestionarPlantilla) return;
-    setEditandoJugadorId(jug.id);
-    setEditJugNombre(jug.nombre || '');
-    setEditJugDorsal(normalizarDorsal(jug.dorsal || ''));
-    setEditJugPosicion(jug.posicion || 'Jugador');
-    setEditJugCategoria(jug.categoria || 'Juvenil ♂');
-    setEditJugEdad(normalizarEdad(jug.edad || ''));
-    setEditJugTelefono(limpiarTelefono(jug.telefono || ''));
-    setEditJugGoles(typeof jug.goles === 'number' ? jug.goles : 0);
-    setEditJugFoto(jug.foto || '');
-    setMensajeGestionPlantilla('');
+  const handleCancelarEdicionAviso = () => {
+    setEditandoAvisoId(null);
+    setFormEdicionAviso({ titulo: '', mensaje: '', urgente: false });
   };
 
-  const handleGuardarEdicionJugador = async (e, idOriginal) => {
+  const handleGuardarEdicionAviso = async (e, avisoId) => {
     e.preventDefault();
-    if (!puedeGestionarPlantilla) return;
-
-    const nombreLimpio = editJugNombre.trim();
-    const dorsalLimpio = normalizarDorsal(editJugDorsal);
-    const telefonoLimpio = limpiarTelefono(editJugTelefono);
-    const edadLimpia = normalizarEdad(editJugEdad);
-    const posicionLimpia = editJugPosicion.trim() || 'Jugador';
-    const categoriaLimpia = editJugCategoria || 'Juvenil ♂';
-
-    if (!nombreLimpio || nombreLimpio.length < 2) {
-      setMensajeGestionPlantilla('El nombre del jugador debe tener al menos 2 caracteres.');
+    if (!puedePublicarAvisos) {
+      alert('Solo Directiva o un entrenador pueden editar avisos.');
       return;
     }
-    if (!dorsalLimpio || dorsalLimpio === '0') {
-      setMensajeGestionPlantilla('Indica un dorsal válido (mayor que 0).');
+    const tituloLimpio = String(formEdicionAviso.titulo || '').trim();
+    const mensajeLimpio = String(formEdicionAviso.mensaje || '').trim();
+    if (!tituloLimpio || !mensajeLimpio) {
+      alert('El título y el mensaje del aviso son obligatorios.');
       return;
     }
 
-    const choque = plantilla.find(
-      (p) =>
-        String(p.id) !== String(idOriginal) &&
-        mismaCategoriaYDorsal(p.dorsal, p.categoria, dorsalLimpio, categoriaLimpia)
-    );
-    if (choque) {
-      setMensajeGestionPlantilla(
-        `El dorsal #${dorsalLimpio} ya pertenece a ${choque.nombre} en ${categoriaLimpia}.`
-      );
-      return;
-    }
-
-    const jugadorActualizado = {
-      id: idOriginal,
-      nombre: nombreLimpio,
-      dorsal: dorsalLimpio,
-      posicion: posicionLimpia,
-      categoria: categoriaLimpia,
-      edad: edadLimpia,
-      telefono: telefonoLimpio,
-      goles: Number(editJugGoles) >= 0 ? Number(editJugGoles) : 0,
-      foto: editJugFoto || ''
-    };
-
-    setPlantilla((prev) =>
-      prev.map((p) => (String(p.id) === String(idOriginal) ? { ...p, ...jugadorActualizado } : p))
-    );
-
-    setJugadoresRegistrados((prev) =>
-      prev.map((j) =>
-        String(j.id) === String(idOriginal) ||
-        (slugBase(j.nombre) === slugBase(nombreLimpio) &&
-          normalizarCategoria(j.categoria) === normalizarCategoria(categoriaLimpia))
-          ? {
-              ...j,
-              nombre: nombreLimpio,
-              dorsal: dorsalLimpio,
-              posicion: posicionLimpia,
-              categoria: categoriaLimpia,
-              edad: edadLimpia || j.edad || '',
-              telefono: telefonoLimpio || j.telefono || '',
-              foto: editJugFoto || j.foto || ''
-            }
-          : j
-      )
-    );
-
-    try {
-      await setDoc(
-        doc(db, 'jugadores', String(idOriginal)),
-        {
-          nombre: nombreLimpio,
-          dorsal: dorsalLimpio,
-          posicion: posicionLimpia,
-          rol: posicionLimpia,
-          categoria: categoriaLimpia,
-          edad: edadLimpia,
-          telefono: telefonoLimpio,
-          goles: jugadorActualizado.goles,
-          foto: editJugFoto || ''
-        },
-        { merge: true }
-      );
-    } catch {
-    }
-
-    setEditandoJugadorId(null);
-    setMensajeGestionPlantilla(`Datos de ${nombreLimpio} (#${dorsalLimpio}) actualizados.`);
-  };
-
-  const handleEliminarJugadorPlantilla = async (jug) => {
-    if (!puedeGestionarPlantilla) return;
-    if (!window.confirm(`¿Eliminar a ${jug.nombre} (#${jug.dorsal}) de la plantilla?`)) return;
-
-    setPlantilla((prev) => prev.filter((p) => String(p.id) !== String(jug.id)));
-    setJugadoresRegistrados((prev) =>
-      prev.filter(
-        (j) =>
-          String(j.id) !== String(jug.id) &&
-          !(
-            slugBase(j.nombre) === slugBase(jug.nombre) &&
-            normalizarDorsal(j.dorsal) === normalizarDorsal(jug.dorsal) &&
-            normalizarCategoria(j.categoria) === normalizarCategoria(jug.categoria)
-          )
-      )
-    );
-    if (editandoJugadorId === jug.id) {
-      setEditandoJugadorId(null);
-    }
-
-    try {
-      await deleteDoc(doc(db, 'jugadores', String(jug.id)));
-    } catch {
-    }
-    setMensajeGestionPlantilla(`Jugador ${jug.nombre} eliminado de la plantilla.`);
-  };
-
-  const handleGuardarPerfilEspecialDirectiva = async (e) => {
-    e.preventDefault();
-    setMensajeEspecialDirectiva('');
-    if (!esDirectivaDesbloqueada) return;
-
-    const nombreLimpio = especialNombreInput.trim();
-    const telefonoLimpio = limpiarTelefono(especialTelefonoInput);
-    if (!nombreLimpio || nombreLimpio.length < 2) {
-      setMensajeEspecialDirectiva('Escribe el nombre para este perfil especial de directiva.');
-      return;
-    }
-
-    const rolObj =
-      ROLES_ESPECIALES_DIRECTIVA.find((r) => r.value === especialRolSeleccionado) ||
-      ROLES_ESPECIALES_DIRECTIVA[0];
-    const idEspecial = `dir_esp_${slugBase(rolObj.value)}`;
-
-    const existeYa = perfilesEspecialesDirectiva.some((item) => item.id === idEspecial);
-    if (!existeYa && perfilesEspecialesDirectiva.length >= MAX_PERFILES_ESPECIALES_DIRECTIVA) {
-      setMensajeEspecialDirectiva(
-        `Solo se permiten ${MAX_PERFILES_ESPECIALES_DIRECTIVA} perfiles especiales de directiva en total.`
-      );
-      return;
-    }
-
-    const nuevoEspecial = {
-      id: idEspecial,
-      nombre: nombreLimpio,
-      rol: rolObj.value,
-      categoria: rolObj.label,
-      dorsal: '',
-      telefono: telefonoLimpio,
-      foto: especialFotoInput || '',
-      pinUsuario: pinDirectivaGuardado,
-      esReservaDirectiva: true
-    };
-
-    setPerfilesEspecialesDirectiva((prev) => {
-      const sinEste = prev.filter((item) => item.id !== idEspecial);
-      return [nuevoEspecial, ...sinEste].slice(0, MAX_PERFILES_ESPECIALES_DIRECTIVA);
-    });
-
-    await registrarJugadorEnCatalogo(nuevoEspecial);
-    setEspecialNombreInput('');
-    setEspecialTelefonoInput('');
-    setEspecialFotoInput('');
-    setMensajeEspecialDirectiva(
-      `Perfil "${rolObj.label}" (${nombreLimpio}) guardado (${Math.min(
-        perfilesEspecialesDirectiva.length + (existeYa ? 0 : 1),
-        MAX_PERFILES_ESPECIALES_DIRECTIVA
-      )}/${MAX_PERFILES_ESPECIALES_DIRECTIVA}).`
-    );
-  };
-
-  const handleEliminarPerfilEspecialDirectiva = async (idEspecial) => {
-    if (!esDirectivaDesbloqueada) return;
-    setPerfilesEspecialesDirectiva((prev) => prev.filter((item) => item.id !== idEspecial));
-    setJugadoresRegistrados((prev) => prev.filter((j) => j.id !== idEspecial));
-    try {
-      await deleteDoc(doc(db, 'jugadores', String(idEspecial)));
-    } catch {
-    }
-    setMensajeEspecialDirectiva('Perfil especial eliminado.');
-  };
-
-  const handlePublicarAviso = async (e) => {
-    e.preventDefault();
-    if (!esDirectivaDesbloqueada || !tituloAviso.trim() || !mensajeAviso.trim()) return;
-    const tituloLimpio = tituloAviso.trim();
-    const mensajeLimpio = mensajeAviso.trim();
-    const nuevo = {
-      id: `av_${Date.now()}`,
+    const cambios = {
       titulo: tituloLimpio,
       mensaje: mensajeLimpio,
-      urgente: urgenteAviso,
-      autor: perfil?.nombre || 'Directiva',
-      createdAt: Date.now()
+      urgente: Boolean(formEdicionAviso.urgente)
     };
-    avisosConocidosRef.current.add(String(nuevo.id));
-    setAvisos((prev) => [nuevo, ...prev]);
-    setTituloAviso('');
-    setMensajeAviso('');
-    setUrgenteAviso(false);
 
-    dispararNotificacionNativa(
-      urgenteAviso ? `🚨 URGENTE: ${tituloLimpio}` : `📢 Nuevo aviso: ${tituloLimpio}`,
-      mensajeLimpio,
-      `aviso_${nuevo.id}`
-    );
-
-    try {
-      await addDoc(collection(db, 'avisos'), {
-        titulo: tituloLimpio,
-        mensaje: mensajeLimpio,
-        urgente: urgenteAviso,
-        autor: perfil?.nombre || 'Directiva',
-        createdAt: serverTimestamp()
-      });
-    } catch {
-    }
-  };
-
-  const handleIniciarEdicionAviso = (av) => {
-    if (!esDirectivaDesbloqueada) return;
-    setEditandoAvisoId(av.id);
-    setEditTituloAviso(av.titulo || '');
-    setEditMensajeAviso(av.mensaje || '');
-    setEditUrgenteAviso(Boolean(av.urgente));
-  };
-
-  const handleGuardarEdicionAviso = async (e, idAviso) => {
-    e.preventDefault();
-    if (!esDirectivaDesbloqueada || !editTituloAviso.trim() || !editMensajeAviso.trim()) return;
-    const tituloLimpio = editTituloAviso.trim();
-    const mensajeLimpio = editMensajeAviso.trim();
-
-    setAvisos((prev) =>
-      prev.map((a) =>
-        String(a.id) === String(idAviso)
-          ? { ...a, titulo: tituloLimpio, mensaje: mensajeLimpio, urgente: editUrgenteAviso }
-          : a
-      )
-    );
+    const actualizada = avisos.map((a) => (a.id === avisoId ? { ...a, ...cambios } : a));
+    guardarAvisosLocal(actualizada);
     setEditandoAvisoId(null);
+    setFormEdicionAviso({ titulo: '', mensaje: '', urgente: false });
 
-    try {
-      await updateDoc(doc(db, 'avisos', String(idAviso)), {
-        titulo: tituloLimpio,
-        mensaje: mensajeLimpio,
-        urgente: editUrgenteAviso
-      });
-    } catch {
+    if (firebaseOk && !/^a\d+$/.test(String(avisoId || ''))) {
+      try {
+        await updateDoc(doc(db, 'avisos', avisoId), cambios);
+      } catch {
+      }
     }
   };
 
-  const handleBorrarAviso = async (id) => {
-    if (!esDirectivaDesbloqueada) return;
-    setAvisos((prev) => prev.filter((a) => String(a.id) !== String(id)));
-    if (editandoAvisoId === id) setEditandoAvisoId(null);
-    try {
-      await deleteDoc(doc(db, 'avisos', String(id)));
-    } catch {
+  const handleDelete = async (col, id) => {
+    if (col === 'avisos' && editandoAvisoId === id) {
+      handleCancelarEdicionAviso();
+    }
+    if (col === 'plantilla') {
+      guardarPlantillaLocal(plantilla.filter((x) => x.id !== id));
+    } else if (col === 'avisos') {
+      guardarAvisosLocal(avisos.filter((x) => x.id !== id));
+    } else if (col === 'perfiles') {
+      const objetivo = perfilesClub.find((x) => x.id === id);
+      const claveObjetivo = objetivo ? obtenerClaveUnicaPerfil(objetivo) : '';
+      guardarPerfilesLocal(
+        perfilesClub.filter(
+          (x) => x.id !== id && (!claveObjetivo || obtenerClaveUnicaPerfil(x) !== claveObjetivo)
+        )
+      );
+    }
+
+    if (
+      firebaseOk &&
+      id &&
+      !/^(demo|c|p|a|m)\d+$/.test(String(id)) &&
+      !String(id).startsWith('demo_')
+    ) {
+      try {
+        await deleteDoc(doc(db, col, String(id)));
+      } catch {
+      }
     }
   };
 
-  const handleCrearPartido = (e) => {
-    e.preventDefault();
-    if (!esDirectivaDesbloqueada || !nuevoRival.trim()) return;
-    const fechaFinal = nuevaFecha.trim() || 'Por confirmar';
-    const horaFinal = nuevaHora.trim() || 'Por confirmar';
-    const pabellonFinal = nuevoPabellon.trim() || 'Pabellón Municipal de Picanya';
-    const nuevo = {
-      id: `pt_${Date.now()}`,
-      categoria: categoriaActiva,
-      estado: 'por-jugar',
-      rival: nuevoRival.trim(),
-      condicion: nuevaCondicion,
-      fecha: fechaFinal,
-      hora: horaFinal,
-      pabellon: pabellonFinal,
-      resultado: '',
-      plantillaLocal: null,
-      plantillaVisitante: null
-    };
-    setPartidosLista((prev) => [nuevo, ...prev]);
-    setNuevoRival('');
-    setNuevaFecha('');
-    setNuevaHora('');
-    setNuevoPabellon('');
-    setPartidosSubtab('por-jugar');
-  };
-
-  const handleBorrarPartido = (idPartido) => {
-    if (!esDirectivaDesbloqueada) return;
-    if (!window.confirm('¿Eliminar este partido?')) return;
-    setPartidosLista((prev) => prev.filter((pt) => pt.id !== idPartido));
-    setResultadosPorPartido((prev) => {
-      const copia = { ...prev };
-      delete copia[idPartido];
-      return copia;
-    });
-    if (editandoResultadoId === idPartido) {
-      setEditandoResultadoId(null);
-      setResultadoInput('');
-      setErrorResultado('');
+  const categoriasDisponibles = useMemo(() => {
+    const vistas = new Set();
+    const lista = [];
+    for (const cat of CATEGORIAS_VISIBLES_CLUB) {
+      const norm = normalizarCategoria(cat);
+      if (norm && !vistas.has(norm) && !norm.startsWith('senior')) {
+        vistas.add(norm);
+        lista.push(cat);
+      }
     }
-  };
+    return lista;
+  }, []);
 
-  const handleIniciarEdicionResultado = (pt) => {
-    if (!esDirectivaDesbloqueada) return;
-    setEditandoResultadoId(pt.id);
-    setResultadoInput(resultadosPorPartido[pt.id] || pt.resultado || '');
-    setErrorResultado('');
-  };
-
-  const handleGuardarResultadoPartido = (e, partidoObj) => {
-    e.preventDefault();
-    if (!esDirectivaDesbloqueada) return;
-    const limpio = resultadoInput.trim();
-    if (!limpio) {
-      setErrorResultado('Introduce un resultado válido (ej. 4 - 2) o "Descansa".');
-      return;
-    }
-    setResultadosPorPartido((prev) => ({
-      ...prev,
-      [partidoObj.id]: limpio
-    }));
-    setPartidosLista((prev) =>
-      prev.map((pt) =>
-        pt.id === partidoObj.id
-          ? {
-              ...pt,
-              estado: 'jugados',
-              resultado: limpio
-            }
-          : pt
-      )
-    );
-    setEditandoResultadoId(null);
-    setResultadoInput('');
-    setErrorResultado('');
-    setPartidosSubtab('jugados');
-  };
-
-  const partidosCategoriaActual = useMemo(
-    () =>
-      partidosLista.filter(
-        (pt) => normalizarCategoria(pt?.categoria || 'Benjamín ♂') === normalizarCategoria(categoriaActiva)
-      ),
-    [partidosLista, categoriaActiva]
+  const goleadoresOrdenados = useMemo(
+    () => [...plantilla].sort((a, b) => Number(b.goles || 0) - Number(a.goles || 0)),
+    [plantilla]
   );
 
-  const partidosPorJugar = useMemo(
-    () => partidosCategoriaActual.filter((pt) => pt.estado !== 'jugados'),
-    [partidosCategoriaActual]
-  );
-
-  const partidosJugados = useMemo(
-    () => partidosCategoriaActual.filter((pt) => pt.estado === 'jugados'),
-    [partidosCategoriaActual]
-  );
-
-  const listaPlantillaUnificada = useMemo(() => {
+  const {
+    directivasVisibles,
+    entrenadoresVisibles,
+    usuariosMasculinosOrdenados,
+    usuariosFemeninosOrdenados,
+    totalPerfilesVisibles
+  } = useMemo(() => {
     const mapa = new Map();
-
-    const agregar = (item, origen) => {
-      if (!item || (!item.nombre && !item.dorsal && !item.foto && !item.rol)) return;
-      const dorsalLimpio = esRolSinDorsal(item.rol) ? '' : normalizarDorsal(item.dorsal || '');
-      const rolLimpio = item.posicion || item.rol || 'Jugador';
-      const catLimpia = item.categoria || (esRolSinDorsal(rolLimpio) ? rolLimpio : 'Juvenil ♂');
-      const edadLimpia = normalizarEdad(item.edad || '');
-      const candidato = {
-        id: item.id || crearIdPerfil(item.nombre, dorsalLimpio, '', rolLimpio),
-        dorsal: dorsalLimpio,
-        nombre: item.nombre || 'Sin nombre',
-        posicion: rolLimpio,
-        categoria: catLimpia,
-        edad: edadLimpia,
-        goles: typeof item.goles === 'number' ? item.goles : 0,
-        foto: item.foto || '',
-        telefono: limpiarTelefono(item.telefono || ''),
-        esStaff: esRolSinDorsal(rolLimpio) || Boolean(item.esReservaDirectiva),
-        origen
+    for (const p of deduplicarPerfilesLista(perfilesClub)) {
+      if (p.nombre || p.dorsal || p.foto || p.rol) {
+        mapa.set(obtenerClaveUnicaPerfil(p), p);
+      }
+    }
+    if (perfil.nombre || perfil.dorsal || perfil.foto || perfil.rol) {
+      const dorsalPerfil = String(perfil.dorsal || '').trim();
+      const perfilActualObj = {
+        id: miIdPerfil,
+        nombre: perfil.nombre || 'Sin nombre',
+        correo: perfil.correo || '',
+        rol: perfil.rol || 'Jugador',
+        categoria: esRolSinDorsal(perfil.rol) ? (perfil.rol || 'Entrenador') : (perfil.categoria || 'Sin categoría'),
+        dorsal: (esRolSinDorsal(perfil.rol) || dorsalPerfil === '0') ? '' : dorsalPerfil,
+        telefono: limpiarTelefono(perfil.telefono || ''),
+        edad: esRolSinDorsal(perfil.rol) ? '' : normalizarEdad(perfil.edad || ''),
+        foto: perfil.foto || '',
+        esReservaDirectiva: Boolean(perfil.esReservaDirectiva)
       };
+      const prev = mapa.get(miClavePerfil);
+      mapa.set(miClavePerfil, {
+        ...(prev || {}),
+        ...perfilActualObj,
+        foto: perfilActualObj.foto || prev?.foto || ''
+      });
+    }
 
-      const clave = obtenerClaveUnicaPerfil(candidato);
-      const existente = mapa.get(clave);
-      if (!existente) {
-        mapa.set(clave, candidato);
-      } else {
-        mapa.set(clave, {
-          ...existente,
-          id: existente.id || candidato.id,
-          nombre: candidato.nombre || existente.nombre,
-          dorsal: candidato.dorsal || existente.dorsal,
-          posicion: candidato.posicion || existente.posicion,
-          categoria: candidato.categoria || existente.categoria,
-          edad: candidato.edad || existente.edad || '',
-          goles: Math.max(existente.goles || 0, candidato.goles || 0),
-          foto: candidato.foto || existente.foto || '',
-          telefono: candidato.telefono || existente.telefono || '',
-          esStaff: existente.esStaff || candidato.esStaff
-        });
-      }
+    const todos = Array.from(mapa.values());
+    const directivas = todos.filter((item) => esDirectiva(item));
+    const entrenadores = todos.filter((item) => !esDirectiva(item) && esStaffPrioritario(item));
+    const restoUsuarios = todos.filter((item) => !esDirectiva(item) && !esStaffPrioritario(item));
+
+    const femeninos = restoUsuarios
+      .filter((item) => esPerfilFemenino(item))
+      .sort((a, b) =>
+        String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es', {
+          sensitivity: 'base'
+        })
+      );
+
+    const masculinos = restoUsuarios
+      .filter((item) => !esPerfilFemenino(item))
+      .sort((a, b) =>
+        String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es', {
+          sensitivity: 'base'
+        })
+      );
+
+    return {
+      directivasVisibles: directivas,
+      entrenadoresVisibles: entrenadores,
+      usuariosMasculinosOrdenados: masculinos,
+      usuariosFemeninosOrdenados: femeninos,
+      totalPerfilesVisibles: todos.length
     };
+  }, [perfilesClub, perfil, miIdPerfil, miClavePerfil]);
 
-    for (const p of plantilla) agregar(p, 'plantilla');
-    for (const j of jugadoresRegistrados) agregar(j, 'registrado');
-    for (const esp of perfilesEspecialesDirectiva) agregar(esp, 'especial');
-    if (perfil && perfil.nombre) {
-      agregar(
-        {
-          id: perfil.id,
-          dorsal: sinDorsalUsuarioActual ? '' : perfil.dorsal,
-          nombre: perfil.nombre,
-          posicion: perfil.rol || 'Jugador',
-          categoria: perfil.categoria || 'Juvenil ♂',
-          edad: perfil.edad || '',
-          foto: perfil.foto || '',
-          telefono: perfil.telefono || ''
-        },
-        'perfil'
-      );
-    }
+  const usuariosPorGeneroActual =
+    generoPerfilesTab === 'femenina'
+      ? usuariosFemeninosOrdenados
+      : usuariosMasculinosOrdenados;
 
-    return Array.from(mapa.values()).sort((a, b) => {
-      const aStaff = esStaffPrioritario({ rol: a.posicion, categoria: a.categoria });
-      const bStaff = esStaffPrioritario({ rol: b.posicion, categoria: b.categoria });
-      if (aStaff !== bStaff) return aStaff ? -1 : 1;
+  const renderSelectorCategorias = () => (
+    <div className="category-bar">
+      {categoriasDisponibles.map((cat) => {
+        const activa = normalizarCategoria(categoriaActiva) === normalizarCategoria(cat);
+        return (
+          <button
+            key={cat}
+            type="button"
+            className={`subtab category-pill ${activa ? 'active' : ''}`}
+            onClick={() => seleccionarCategoria(cat)}
+          >
+            <TextoConSignoGenero texto={cat} />
+          </button>
+        );
+      })}
+    </div>
+  );
 
-      const numA = parseInt(normalizarDorsal(a.dorsal), 10);
-      const numB = parseInt(normalizarDorsal(b.dorsal), 10);
-      if (!Number.isNaN(numA) && !Number.isNaN(numB) && numA !== numB) {
-        return numA - numB;
-      }
-      return String(a.nombre).localeCompare(String(b.nombre), 'es');
-    });
-  }, [
-    plantilla,
-    jugadoresRegistrados,
-    perfilesEspecialesDirectiva,
-    perfil,
-    sinDorsalUsuarioActual
-  ]);
-
-  const categoriasDisponiblesFiltro = useMemo(() => {
-    const setCats = new Set(CATEGORIAS_CLUB);
-    for (const item of listaPlantillaUnificada) {
-      if (item.categoria && !esRolSinDorsal(item.categoria)) {
-        setCats.add(item.categoria);
-      }
-    }
-    return Array.from(setCats);
-  }, [listaPlantillaUnificada]);
-
-  const plantillaFiltrada = useMemo(() => {
-    const q = busquedaPlantilla.trim().toLowerCase();
-    return listaPlantillaUnificada.filter((jug) => {
-      const esStaffItem = esStaffPrioritario({ rol: jug.posicion, categoria: jug.categoria });
-
-      if (filtroGeneroPlantilla === 'FEMENINO' && !esPerfilFemenino(jug)) {
-        return false;
-      }
-      if (filtroGeneroPlantilla === 'MASCULINO' && esPerfilFemenino(jug)) {
-        return false;
-      }
-
-      if (filtroCategoriaPlantilla !== 'TODAS') {
-        if (filtroCategoriaPlantilla === 'STAFF') {
-          if (!esStaffItem) return false;
-        } else {
-          if (esStaffItem) return false;
-          if (normalizarCategoria(jug.categoria) !== normalizarCategoria(filtroCategoriaPlantilla)) {
-            return false;
-          }
-        }
-      }
-
-      if (!q) return true;
-      const dorsalSinHash = normalizarDorsal(jug.dorsal).toLowerCase();
-      return (
-        String(jug.nombre || '').toLowerCase().includes(q) ||
-        String(jug.posicion || '').toLowerCase().includes(q) ||
-        String(jug.categoria || '').toLowerCase().includes(q) ||
-        dorsalSinHash.includes(q.replace(/^#/, ''))
-      );
-    });
-  }, [
-    listaPlantillaUnificada,
-    busquedaPlantilla,
-    filtroCategoriaPlantilla,
-    filtroGeneroPlantilla
-  ]);
-
-  if (!sesionIniciada || !perfil) {
+  const renderFilaPerfil = (item) => {
+    const esEspecialItem = esRolSinDorsal(item.rol);
+    const dorsalItem = String(item.dorsal || '').trim();
+    const telefonoItem = limpiarTelefono(item.telefono || '');
+    const edadItem = normalizarEdad(item.edad || '');
+    const esUsuarioActual = obtenerClaveUnicaPerfil(item) === miClavePerfil;
     return (
-      <div className="app-shell acceso-shell">
-        <div className="acceso-card">
-          <div className="acceso-header">
-            {escudoCargado && (
-              <img
-                src="/escudo.png"
-                alt={NOMBRE_CLUB_APP}
-                className="acceso-escudo"
-                onError={() => setEscudoCargado(false)}
-              />
+      <div key={obtenerClaveUnicaPerfil(item)} className="card player-row">
+        <div className="player-info">
+          <div className="player-avatar-col">
+            <AvatarCircular src={item.foto} alt={item.nombre} letra={item.nombre?.[0] || 'U'} tamano={46} />
+            {!esEspecialItem && dorsalItem && dorsalItem !== '0' && (
+              <span className="player-dorsal-label">#{dorsalItem}</span>
             )}
-            <div className="acceso-titulo">{NOMBRE_CLUB_APP}</div>
-            <div className="acceso-subtitulo">
-              Acceso privado para jugadores, cuerpo técnico y directiva · {NOMBRE_CREADOR_APP}
+          </div>
+          <div>
+            <div className="player-name">
+              {item.nombre} {esUsuarioActual ? '(Tú)' : ''}
             </div>
-          </div>
-
-          <div className="acceso-tabs">
-            <button
-              type="button"
-              className={`acceso-tab ${modoAcceso === 'login' ? 'activo' : ''}`}
-              onClick={() => {
-                setModoAcceso('login');
-                setErrorAcceso('');
-              }}
-            >
-              Iniciar sesión
-            </button>
-            <button
-              type="button"
-              className={`acceso-tab ${modoAcceso === 'registro' ? 'activo' : ''}`}
-              onClick={() => {
-                setModoAcceso('registro');
-                setErrorAcceso('');
-              }}
-            >
-              Registrarse
-            </button>
-          </div>
-
-          {modoAcceso === 'login' ? (
-            <form onSubmit={handleAccesoUsuario} className="acceso-form">
-              <label className="campo-label">Rol en el club</label>
-              <select
-                className="campo-input"
-                value={loginRol}
-                onChange={(e) => {
-                  const nuevoRol = e.target.value;
-                  setLoginRol(nuevoRol);
-                  if (esRolSinDorsal(nuevoRol)) {
-                    setLoginDorsal('');
-                  }
-                }}
-              >
-                <option value="Jugador">Jugador / Jugadora</option>
-                <option value="Entrenador">Entrenador</option>
-                <option value="2º Entrenador">2º Entrenador</option>
-                <option value="Directiva">Directiva</option>
-              </select>
-
-              <label className="campo-label">Nombre o apodo</label>
-              <input
-                type="text"
-                className="campo-input"
-                placeholder={
-                  esRolSinDorsal(loginRol)
-                    ? 'Ej. Carlos / Directiva'
-                    : 'Ej. Marc Navarro'
-                }
-                value={loginNombre}
-                onChange={(e) => setLoginNombre(e.target.value)}
-              />
-
-              {!esRolSinDorsal(loginRol) && (
+            <div className="player-sub">
+              {esEspecialItem ? (
+                <TextoConSignoGenero texto={item.categoria || item.rol} />
+              ) : (
                 <>
-                  <label className="campo-label">Dorsal</label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    className="campo-input"
-                    placeholder="Ej. 10"
-                    value={loginDorsal}
-                    onChange={(e) => setLoginDorsal(e.target.value)}
-                  />
-
-                  <label className="campo-label">Categoría *</label>
-                  <SelectorCategoriaYGenero
-                    valorActual={loginCategoria}
-                    onChangeValor={setLoginCategoria}
-                  />
+                  {item.rol} · <TextoConSignoGenero texto={item.categoria || 'Sin categoría'} />
+                  {edadItem ? ` · ${edadItem} años` : ''}
                 </>
               )}
+            </div>
+            {puedeVerTelefonosPrivados && !esEspecialItem && telefonoItem && (
+              <div className="player-phone">
+                <a href={`tel:${telefonoItem}`} className="player-phone-link">
+                  <Phone size={12} /> {telefonoItem}
+                </a>
+              </div>
+            )}
+          </div>
+        </div>
+        {isAdmin && (
+          <button className="btn-danger" onClick={() => handleDelete('perfiles', item.id)}>
+            <Trash2 size={14} />
+          </button>
+        )}
+      </div>
+    );
+  };
 
-              <label className="campo-label">Contraseña o PIN</label>
+  const perfilesEspecialesCreados = deduplicarPerfilesLista(
+    perfilesClub.filter((p) => p.esReservaDirectiva || esRolSinDorsal(p.rol))
+  );
+
+  if (!sesionIniciada) {
+    return (
+      <div>
+        <header className="header">
+          {escudoCargado ? (
+            <img
+              src="/escudo.png"
+              alt={`Escudo ${NOMBRE_CLUB_APP}`}
+              className="escudo-img"
+              onError={() => setEscudoCargado(false)}
+            />
+          ) : (
+            <div className="badge-escudo">CDRA</div>
+          )}
+          <div className="header-content">
+            <h1>{NOMBRE_CLUB_APP}</h1>
+            <p>Picanya Fútbol Sala · Acceso del Club</p>
+          </div>
+        </header>
+
+        <main className="container">
+          {!modoRegistroJugador ? (
+            <form className="card auth-card" onSubmit={handleIniciarSesion}>
+              <div className="section-title">
+                <Lock size={19} /> Iniciar Sesión
+              </div>
+              <p className="auth-help">
+                Entra con tu <strong>nombre o seudónimo</strong> y tu <strong>contraseña / PIN</strong> (o usa el PIN inicial <strong>1234</strong> para configurar un perfil nuevo).
+              </p>
+              <input
+                type="text"
+                placeholder="Nombre o seudónimo *"
+                className="auth-input auth-input-lg"
+                value={identificadorLoginInput}
+                onChange={(e) => setIdentificadorLoginInput(e.target.value)}
+              />
               <input
                 type="password"
-                className="campo-input"
-                placeholder={`Contraseña (por defecto: ${
-                  esDirectiva({ rol: loginRol, nombre: loginNombre })
-                    ? pinDirectivaGuardado
-                    : PIN_INICIAL_OBLIGATORIO
-                })`}
-                value={pinInput}
-                onChange={(e) => setPinInput(e.target.value)}
+                placeholder="Contraseña o PIN * (inicio: 1234)"
+                className="auth-input auth-input-lg"
+                value={pinLoginInput}
+                onChange={(e) => setPinLoginInput(e.target.value)}
                 required
               />
-
-              {errorAcceso && <div className="acceso-error">{errorAcceso}</div>}
-
-              <button type="submit" className="btn-primary acceso-submit">
-                Entrar al club
-              </button>
-
+              <button type="submit" className="btn-primary">Entrar</button>
               <button
                 type="button"
-                className="btn-link-recuperar"
+                className="btn-rsvp auth-secondary-btn"
                 onClick={() => {
-                  setRecuperarAbierto((prev) => !prev);
-                  setRecMensaje('');
-                  setRecNombre(loginNombre);
-                  setRecDorsal(loginDorsal);
+                  setModoRegistroJugador(true);
+                  setFormNombre('');
+                  setFormDorsal('');
+                  setFormCategoria('');
+                  setFormTelefono('');
+                  setFormEdad('');
+                  setFormFoto('');
+                  setFormPinNuevo('');
+                  setFormPinConfirm('');
                 }}
               >
-                ¿Olvidaste tu contraseña? Restablecerla aquí
+                <UserPlus size={14} /> Registrarse como Jugador
               </button>
-
-              {recuperarAbierto && (
-                <div className="recuperar-box">
-                  <div className="recuperar-titulo">Restablecer contraseña</div>
-                  <input
-                    type="text"
-                    className="campo-input"
-                    placeholder="Tu nombre"
-                    value={recNombre}
-                    onChange={(e) => setRecNombre(e.target.value)}
-                  />
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    className="campo-input"
-                    placeholder="Tu dorsal (si aplica)"
-                    value={recDorsal}
-                    onChange={(e) => setRecDorsal(e.target.value)}
-                  />
-                  <input
-                    type="tel"
-                    className="campo-input"
-                    placeholder="Teléfono registrado (opcional)"
-                    value={recTelefono}
-                    onChange={(e) => setRecTelefono(e.target.value)}
-                  />
-                  <input
-                    type="password"
-                    className="campo-input"
-                    placeholder="Nueva contraseña (mín. 4 caracteres)"
-                    value={recNuevoPin}
-                    onChange={(e) => setRecNuevoPin(e.target.value)}
-                  />
-                  <input
-                    type="password"
-                    className="campo-input"
-                    placeholder="Repite la nueva contraseña"
-                    value={recConfirmPin}
-                    onChange={(e) => setRecConfirmPin(e.target.value)}
-                  />
-                  {recMensaje && <div className="recuperar-mensaje">{recMensaje}</div>}
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    onClick={handleRecuperarPassword}
-                  >
-                    Guardar nueva contraseña
-                  </button>
-                </div>
-              )}
             </form>
           ) : (
-            <form onSubmit={handleAccesoUsuario} className="acceso-form">
-              <label className="campo-label">Nombre y apellidos *</label>
-              <input
-                type="text"
-                className="campo-input"
-                placeholder="Ej. Lucía Navarro"
-                value={regNombre}
-                onChange={(e) => setRegNombre(e.target.value)}
-                required
-              />
+            <form className="card auth-card auth-card-register" onSubmit={handleGuardarConfiguracionObligatoria}>
+              <div className="section-title">
+                <UserPlus size={19} /> Registro de Jugador
+              </div>
+              <p className="auth-note">
+                Los campos con * son obligatorios. La foto es <strong>opcional</strong>. Tu teléfono solo será visible para Directiva y entrenadores.
+              </p>
 
-              <label className="campo-label">Rol *</label>
-              <select
-                className="campo-input"
-                value={regRol}
-                onChange={(e) => {
-                  const r = e.target.value;
-                  setRegRol(r);
-                  if (esRolSinDorsal(r)) setRegDorsal('');
-                }}
+              <div className="avatar-upload-box">
+                <AvatarCircular
+                  src={formFoto}
+                  alt="Vista previa"
+                  letra={formNombre?.[0] || 'J'}
+                  tamano={72}
+                />
+                <div className="avatar-dorsal-preview">
+                  Dorsal: #{formDorsal || '-'}
+                </div>
+                <label className="btn-primary file-upload-label">
+                  <Camera size={15} /> Subir foto (opcional)
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="file-input-hidden"
+                    onChange={(e) => procesarFotoCircular(e.target.files[0], (dataUrl) => setFormFoto(dataUrl))}
+                  />
+                </label>
+              </div>
+
+              <div className="field-group">
+                <label className="field-label">Nombre o seudónimo *</label>
+                <input
+                  className="field-input"
+                  placeholder="Ej. Dani o Daniel López *"
+                  value={formNombre}
+                  onChange={(e) => setFormNombre(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="field-group">
+                <label className="field-label">Número de dorsal *</label>
+                <input
+                  className="field-input"
+                  placeholder="Ej. 10 *"
+                  value={formDorsal}
+                  onChange={(e) => setFormDorsal(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="field-group">
+                <label className="field-label">Edad *</label>
+                <input
+                  type="number"
+                  min="1"
+                  max="99"
+                  className="field-input"
+                  placeholder="Ej. 16 *"
+                  value={formEdad}
+                  onChange={(e) => setFormEdad(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="field-group">
+                <label className="field-label">Teléfono de contacto (ficha del club) *</label>
+                <input
+                  type="tel"
+                  className="field-input"
+                  placeholder="Ej. 600123456 *"
+                  value={formTelefono}
+                  onChange={(e) => setFormTelefono(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="field-group">
+                <label className="field-label">Equipo / Categoría *</label>
+                <SelectorCategoriaYGenero
+                  valorActual={formCategoria}
+                  onChangeValor={(val) => setFormCategoria(val)}
+                />
+              </div>
+
+              <div className="field-group">
+                <label className="field-label">Contraseña / PIN personal (mín. 4 caracteres) *</label>
+                <input
+                  type="password"
+                  className="field-input"
+                  placeholder="Tu contraseña o PIN *"
+                  value={formPinNuevo}
+                  onChange={(e) => setFormPinNuevo(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="field-group">
+                <label className="field-label">Confirmar contraseña / PIN *</label>
+                <input
+                  type="password"
+                  className="field-input"
+                  placeholder="Repite tu contraseña o PIN *"
+                  value={formPinConfirm}
+                  onChange={(e) => setFormPinConfirm(e.target.value)}
+                  required
+                />
+              </div>
+
+              <button type="submit" className="btn-primary">Completar Registro y Entrar</button>
+              <button
+                type="button"
+                className="btn-rsvp auth-secondary-btn"
+                onClick={() => setModoRegistroJugador(false)}
               >
-                <option value="Jugador">Jugador / Jugadora</option>
-                <option value="Entrenador">Entrenador</option>
-                <option value="2º Entrenador">2º Entrenador</option>
-                <option value="Directiva">Directiva</option>
-              </select>
-
-              {!esRolSinDorsal(regRol) && (
-                <>
-                  <label className="campo-label">Dorsal *</label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    className="campo-input"
-                    placeholder="Ej. 8"
-                    value={regDorsal}
-                    onChange={(e) => setRegDorsal(e.target.value)}
-                    required
-                  />
-
-                  <label className="campo-label">Categoría *</label>
-                  <SelectorCategoriaYGenero
-                    valorActual={regCategoria}
-                    onChangeValor={setRegCategoria}
-                  />
-
-                  <label className="campo-label">Edad *</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="99"
-                    className="campo-input"
-                    placeholder="Ej. 16"
-                    value={regEdad}
-                    onChange={(e) => setRegEdad(e.target.value)}
-                    required
-                  />
-
-                  <label className="campo-label">Teléfono de contacto *</label>
-                  <input
-                    type="tel"
-                    className="campo-input"
-                    placeholder="Ej. 600123123"
-                    value={regTelefono}
-                    onChange={(e) => setRegTelefono(e.target.value)}
-                    required
-                  />
-                </>
-              )}
-
-              <label className="campo-label">Crea tu contraseña o PIN *</label>
-              <input
-                type="password"
-                className="campo-input"
-                placeholder="Mínimo 4 caracteres"
-                value={regPin}
-                onChange={(e) => setRegPin(e.target.value)}
-                required
-              />
-
-              <label className="campo-label">Foto de perfil (opcional)</label>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) =>
-                  procesarFotoCircular(e.target.files?.[0], (fotoData) => setRegFoto(fotoData))
-                }
-              />
-
-              {errorAcceso && <div className="acceso-error">{errorAcceso}</div>}
-
-              <button type="submit" className="btn-primary acceso-submit">
-                Crear cuenta y entrar
+                Volver a Iniciar Sesión
               </button>
             </form>
           )}
-        </div>
+        </main>
       </div>
     );
   }
 
-  const dorsalPerfilLimpio = String(perfil?.dorsal || '').trim();
-  const mostrarDorsalCabecera =
-    !sinDorsalUsuarioActual && dorsalPerfilLimpio !== '' && dorsalPerfilLimpio !== '0';
-
-  return (
-    <div className="app-shell">
-      <header className="topbar">
-        <div className="brand-wrap">
-          {escudoCargado && (
+  if (forzarOnboarding || (!sinDorsalUsuarioActual && !perfilJugadorCompleto(perfil))) {
+    const editandoEspecial = esRolSinDorsal(formRol);
+    return (
+      <div>
+        <header className="header">
+          {escudoCargado ? (
             <img
               src="/escudo.png"
-              alt={NOMBRE_CLUB_APP}
-              className="club-escudo-img"
+              alt={`Escudo ${NOMBRE_CLUB_APP}`}
+              className="escudo-img"
               onError={() => setEscudoCargado(false)}
             />
+          ) : (
+            <div className="badge-escudo">CDRA</div>
           )}
-          <div>
-            <div className="brand-title">{NOMBRE_CLUB_APP}</div>
-            <div className="brand-subtitle">
-              Club de Fútbol Sala · <TextoConSignoGenero texto={perfil.categoria || 'Club'} /> ·{' '}
-              {NOMBRE_CREADOR_APP}
+          <div className="header-content">
+            <h1>{NOMBRE_CLUB_APP}</h1>
+            <div className="header-actions">
+              <button type="button" className="admin-btn" onClick={handleCerrarSesion}>
+                <LogOut size={14} /> Salir
+              </button>
             </div>
+            <p className="header-usuario">
+              {editandoEspecial ? `Perfil de ${formRol}` : 'Configuración del jugador'}
+            </p>
           </div>
-        </div>
+        </header>
 
-        <div className="header-actions">
-          <button
-            type="button"
-            className="btn-noti"
-            onClick={activarNotificaciones}
-            title="Activar o probar notificaciones"
-          >
-            <Bell size={14} />
-            <span>{notificacionesActivas ? 'Avisos ON' : 'Avisos'}</span>
-          </button>
+        <main className="container">
+          <form className="card onboarding-form" onSubmit={handleGuardarConfiguracionObligatoria}>
+            <div className="section-title">
+              <KeyRound size={19} /> {editandoEspecial ? `Editar Perfil (${formRol})` : 'Completa tu Perfil de Jugador'}
+            </div>
 
-          <div className="perfil-menu-container">
+            <div className="avatar-upload-box">
+              <AvatarCircular
+                src={formFoto}
+                alt="Vista previa"
+                letra={formNombre?.[0] || 'U'}
+                tamano={72}
+              />
+              {!editandoEspecial && (
+                <div className="avatar-dorsal-preview">
+                  Dorsal: #{formDorsal || '-'}
+                </div>
+              )}
+              <label className="btn-primary file-upload-label">
+                <Camera size={15} /> Subir foto (opcional)
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="file-input-hidden"
+                  onChange={(e) => procesarFotoCircular(e.target.files[0], (dataUrl) => setFormFoto(dataUrl))}
+                />
+              </label>
+            </div>
+
+            <div className="field-group">
+              <label className="field-label">Nombre o seudónimo *</label>
+              <input
+                className="field-input"
+                placeholder="Nombre o seudónimo *"
+                value={formNombre}
+                onChange={(e) => setFormNombre(e.target.value)}
+                required
+              />
+            </div>
+
+            {!editandoEspecial && (
+              <>
+                <div className="field-group">
+                  <label className="field-label">Número de dorsal *</label>
+                  <input
+                    className="field-input"
+                    placeholder="Ej. 10 *"
+                    value={formDorsal}
+                    onChange={(e) => setFormDorsal(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="field-group">
+                  <label className="field-label">Edad *</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="99"
+                    className="field-input"
+                    placeholder="Ej. 16 *"
+                    value={formEdad}
+                    onChange={(e) => setFormEdad(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="field-group">
+                  <label className="field-label">Teléfono de contacto (ficha del club) *</label>
+                  <input
+                    type="tel"
+                    className="field-input"
+                    placeholder="Ej. 600123456 *"
+                    value={formTelefono}
+                    onChange={(e) => setFormTelefono(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="field-group">
+                  <label className="field-label">Equipo / Categoría *</label>
+                  <SelectorCategoriaYGenero
+                    valorActual={formCategoria}
+                    onChangeValor={(val) => setFormCategoria(val)}
+                  />
+                </div>
+              </>
+            )}
+
+            <div className="field-group">
+              <label className="field-label">Contraseña / PIN personal (mín. 4, distinto de 1234) *</label>
+              <input
+                type="password"
+                className="field-input"
+                placeholder="Nueva contraseña o PIN *"
+                value={formPinNuevo}
+                onChange={(e) => setFormPinNuevo(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="field-group">
+              <label className="field-label">Confirmar contraseña / PIN *</label>
+              <input
+                type="password"
+                className="field-input"
+                placeholder="Repite tu contraseña o PIN *"
+                value={formPinConfirm}
+                onChange={(e) => setFormPinConfirm(e.target.value)}
+                required
+              />
+            </div>
+
+            <button type="submit" className="btn-primary">Guardar y Entrar a la App</button>
+          </form>
+        </main>
+      </div>
+    );
+  }
+
+  const dorsalCabecera = String(perfil?.dorsal || '').trim();
+  const mostrarDorsalCabecera = !sinDorsalUsuarioActual && dorsalCabecera !== '' && dorsalCabecera !== '0';
+  const etiquetaUsuarioCabecera = formatearEtiquetaUsuarioCabecera(
+    perfil,
+    mostrarDorsalCabecera,
+    dorsalCabecera
+  );
+
+  return (
+    <div>
+      <PantallaDetallePartidoSeleccionado
+        partido={partidoSeleccionadoDetalle}
+        escudoCargado={escudoCargado}
+        categoriaActiva={categoriaActiva}
+        onCerrar={() => setPartidoSeleccionadoDetalle(null)}
+      />
+
+      <header className="header">
+        {escudoCargado ? (
+          <img
+            src="/escudo.png"
+            alt={`Escudo ${NOMBRE_CLUB_APP}`}
+            className="escudo-img"
+            onError={() => setEscudoCargado(false)}
+          />
+        ) : (
+          <div className="badge-escudo">CDRA</div>
+        )}
+
+        <div className="header-content">
+          <h1>{NOMBRE_CLUB_APP}</h1>
+
+          <div className="header-actions">
             <button
               type="button"
-              className="user-chip user-chip-btn"
-              onClick={() => setMenuPerfilAbierto((prev) => !prev)}
-              title="Opciones de cuenta y sesión"
+              className="admin-btn"
+              title="Sincronizar datos desde Firebase"
+              onClick={() => cargarDatosUnaVez(true, true)}
+              disabled={refrescandoDatos}
             >
-              <AvatarCircular
-                src={perfil.foto}
-                alt={perfil.nombre || 'Foto de perfil'}
-                letra={perfil.nombre?.[0] || 'U'}
-                tamano={32}
-              />
-              <span>
-                {formatearEtiquetaUsuarioCabecera(
-                  perfil,
-                  mostrarDorsalCabecera,
-                  dorsalPerfilLimpio
-                )}
-              </span>
+              <RefreshCw size={14} /> {refrescandoDatos ? '...' : 'Sync'}
             </button>
-
-            {menuPerfilAbierto && (
-              <div className="perfil-menu-dropdown">
-                <button
-                  type="button"
-                  className="perfil-menu-item"
-                  onClick={() => {
-                    setMenuPerfilAbierto(false);
-                    handleAbrirEditarPerfil();
-                  }}
-                >
-                  <User size={14} />
-                  <span>Editar mi perfil y contraseña</span>
-                </button>
-                <button
-                  type="button"
-                  className="perfil-menu-item perfil-menu-logout"
-                  onClick={handleCerrarSesion}
-                >
-                  <LogOut size={14} />
-                  <span>Cerrar sesión</span>
-                </button>
-              </div>
-            )}
+            <button
+              type="button"
+              className="admin-btn"
+              onClick={() => {
+                setTab('perfil');
+                setShowForm(false);
+                setEditandoAvisoId(null);
+              }}
+            >
+              <User size={14} /> Perfil
+            </button>
+            <button
+              type="button"
+              className={`admin-btn ${isAdmin ? 'active' : ''}`}
+              onClick={toggleAdmin}
+            >
+              {isAdmin ? <Unlock size={14} /> : <Lock size={14} />}
+              {isAdmin ? 'Directiva' : 'PIN'}
+            </button>
           </div>
 
-          <button
-            type="button"
-            className={`btn-directiva ${esDirectivaDesbloqueada ? 'activa' : ''}`}
-            onClick={handleSolicitarDirectiva}
-          >
-            {esDirectivaDesbloqueada ? <Unlock size={14} /> : <Lock size={14} />}
-            <span>{esDirectivaDesbloqueada ? 'Directiva ON' : 'Directiva'}</span>
-          </button>
+          <p className="header-usuario">{etiquetaUsuarioCabecera}</p>
         </div>
       </header>
 
-      {bannerAviso && (
-        <div className="banner-aviso-flotante" role="status">
-          <div>
-            <div className="banner-aviso-titulo">{bannerAviso.titulo}</div>
-            <div className="banner-aviso-cuerpo">{bannerAviso.cuerpo}</div>
-          </div>
-          <button
-            type="button"
-            className="banner-aviso-cerrar"
-            onClick={() => setBannerAviso(null)}
-            aria-label="Cerrar aviso"
-          >
-            ✕
-          </button>
-        </div>
-      )}
-
-      {alertaEntrenamiento && (
-        <div className="alerta-entreno-box">
-          <div className="alerta-entreno-badge">{alertaEntrenamiento.estadoTexto}</div>
-          <div className="alerta-entreno-texto">
-            <strong>{alertaEntrenamiento.titulo}</strong> · {alertaEntrenamiento.horario} ·{' '}
-            <TextoConSignoGenero texto={alertaEntrenamiento.categorias} />
-          </div>
-        </div>
-      )}
-
-      <main className="main-content">
-        {tab === 'partidos' && (
-          <section>
-            <div className="section-header-row">
-              <h2>Partidos</h2>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => sincronizarPartidosDesdeFfcv({ forzar: true, silencioso: false })}
-                  disabled={sincronizandoFfcv}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                >
-                  <RefreshCw size={14} />
-                  <span>{sincronizandoFfcv ? 'Actualizando...' : 'Actualizar'}</span>
-                </button>
-                <a
-                  href={URLS_FFCV_POR_CATEGORIA[categoriaActiva] || URL_FFCV_EQUIPO}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-secondary"
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    textDecoration: 'none'
-                  }}
-                >
-                  <ExternalLink size={14} />
-                  <span>FFCV</span>
-                </a>
-              </div>
-            </div>
-
-            <div className="subtabs" style={{ marginBottom: 10 }}>
-              {CATEGORIAS_VISIBLES_CLUB.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  className={`subtab ${
-                    normalizarCategoria(categoriaActiva) === normalizarCategoria(cat) ? 'active' : ''
-                  }`}
-                  onClick={() => seleccionarCategoria(cat)}
-                >
-                  <TextoConSignoGenero texto={cat} />
-                </button>
-              ))}
-            </div>
-
-            {estadoSincronizacion && (
-              <div
-                className="card"
-                style={{
-                  padding: '8px 12px',
-                  marginBottom: 10,
-                  fontSize: 12.5,
-                  color: 'var(--muted)'
-                }}
+      <main className="container">
+        {alertaAvisoEntrante && (
+          <div className={`card alert-banner ${alertaAvisoEntrante.urgente ? 'is-urgent' : 'is-normal'}`}>
+            <div className="alert-banner-top">
+              <span className={`tag ${alertaAvisoEntrante.urgente ? 'urgent' : ''}`}>
+                {alertaAvisoEntrante.urgente ? '🚨 Aviso Urgente' : '🔔 Nuevo Aviso del Club'}
+              </span>
+              <button
+                type="button"
+                className="alert-banner-close"
+                onClick={() => setAlertaAvisoEntrante(null)}
               >
-                {estadoSincronizacion}
-              </div>
-            )}
+                ✕
+              </button>
+            </div>
+            <div className="alert-banner-title">{alertaAvisoEntrante.titulo}</div>
+            <div className="alert-banner-body">{alertaAvisoEntrante.mensaje}</div>
+            <div className="alert-banner-author">
+              Publicado por {alertaAvisoEntrante.autor}
+            </div>
+          </div>
+        )}
+
+        {tab === 'partidos' && (
+          <div>
+            <div className="section-header">
+              <h2 className="section-title"><Calendar size={19} /> Partidos y Asistencia</h2>
+              <button
+                type="button"
+                className="btn-rsvp"
+                title="Actualizar partidos desde la FFCV"
+                onClick={sincronizarPartidosDesdeFfcv}
+                disabled={actualizandoPartidosFfcv}
+              >
+                <RefreshCw size={14} /> {actualizandoPartidosFfcv ? 'Actualizando...' : 'Actualizar'}
+              </button>
+            </div>
+
+            {renderSelectorCategorias()}
 
             <div className="subtabs">
               <button
@@ -3785,252 +3491,309 @@ export default function App() {
                 className={`subtab ${partidosSubtab === 'por-jugar' ? 'active' : ''}`}
                 onClick={() => setPartidosSubtab('por-jugar')}
               >
-                Por jugar ({partidosPorJugar.length})
+                Por jugar ({totalPorJugarCategoria})
               </button>
               <button
                 type="button"
                 className={`subtab ${partidosSubtab === 'jugados' ? 'active' : ''}`}
                 onClick={() => setPartidosSubtab('jugados')}
               >
-                Jugados ({partidosJugados.length})
+                Jugados ({totalJugadosCategoria})
               </button>
             </div>
 
-            {esDirectivaDesbloqueada && (
-              <form className="card form-grid" onSubmit={handleCrearPartido}>
-                <h3>Añadir partido ({categoriaActiva})</h3>
-                <input
-                  type="text"
-                  placeholder="Equipo rival"
-                  value={nuevoRival}
-                  onChange={(e) => setNuevoRival(e.target.value)}
-                  required
-                />
-                <select value={nuevaCondicion} onChange={(e) => setNuevaCondicion(e.target.value)}>
-                  <option value="Local">Local</option>
-                  <option value="Visitante">Visitante</option>
-                </select>
-                <input
-                  type="text"
-                  placeholder="Fecha (ej. 15/11/2026)"
-                  value={nuevaFecha}
-                  onChange={(e) => setNuevaFecha(e.target.value)}
-                />
-                <input
-                  type="text"
-                  placeholder="Hora (ej. 18:00)"
-                  value={nuevaHora}
-                  onChange={(e) => setNuevaHora(e.target.value)}
-                />
-                <input
-                  type="text"
-                  placeholder="Pabellón"
-                  value={nuevoPabellon}
-                  onChange={(e) => setNuevoPabellon(e.target.value)}
-                />
-                <button type="submit" className="btn-primary">
-                  Guardar partido
-                </button>
-              </form>
-            )}
+            {(() => {
+              const listaSegura = Array.isArray(partidosLista) ? partidosLista : [];
+              const filtrados = listaSegura.filter(
+                (pt) =>
+                  pt &&
+                  typeof pt === 'object' &&
+                  normalizarCategoria(pt.categoria || '') === normalizarCategoria(categoriaActiva || '') &&
+                  String(pt.estado || '') === partidosSubtab
+              );
+              const claveUsr = miClavePerfil || 'usuario_actual';
 
-            <div className="cards-list">
-              {(partidosSubtab === 'por-jugar' ? partidosPorJugar : partidosJugados).length === 0 ? (
-                <div className="card" style={{ padding: 16, textAlign: 'center', color: 'var(--muted)' }}>
-                  No hay partidos en {partidosSubtab === 'por-jugar' ? 'Por jugar' : 'Jugados'} para{' '}
-                  <TextoConSignoGenero texto={categoriaActiva} />.
-                </div>
-              ) : (
-                (partidosSubtab === 'por-jugar' ? partidosPorJugar : partidosJugados).map((pt) => {
-                  const esJugado = pt.estado === 'jugados';
-                  const resultadoMostrado = esJugado
-                    ? resultadosPorPartido[pt.id] || pt.resultado || ''
+              if (filtrados.length === 0) {
+                return (
+                  <div className="card empty-state-card">
+                    No hay partidos {partidosSubtab === 'por-jugar' ? 'por jugar' : 'jugados'} en{' '}
+                    <TextoConSignoGenero texto={categoriaActiva} />.
+                  </div>
+                );
+              }
+
+              return filtrados.map((pt, idx) => {
+                const asistenciaObj =
+                  pt?.asistencia && typeof pt.asistencia === 'object' ? pt.asistencia : {};
+                const miEstadoAsis = asistenciaObj?.[claveUsr]?.estado || '';
+                const confirmadosCount = Object.values(asistenciaObj).filter(
+                  (v) => v && typeof v === 'object' && v.estado === 'si'
+                ).length;
+                const condicionSegura = String(pt?.condicion || 'Local');
+                const rivalSeguro = String(pt?.rival || 'Rival por confirmar');
+                const fechaSegura = String(pt?.fecha || 'Por confirmar');
+                const horaSegura = String(pt?.hora || 'Por confirmar');
+                const pabellonSegura = String(pt?.pabellon || 'Por confirmar');
+                const resultadoPropioTarjeta =
+                  partidosSubtab === 'jugados' && esMarcadorValidoPartido(pt?.resultado)
+                    ? String(pt.resultado).trim()
                     : '';
-                  const esDescanso =
-                    pt.condicion === 'Descanso' || String(pt.rival || '').toLowerCase() === 'descansa';
 
-                  return (
-                    <div
-                      key={pt.id}
-                      className="card partido-card"
-                      onClick={() => setPartidoSeleccionadoDetalle(pt)}
-                      style={{ cursor: 'pointer' }}
-                    >
-                      <div className="partido-top">
-                        <span className="badge">
-                          {esDescanso ? 'Descansa' : pt.condicion} ·{' '}
-                          <TextoConSignoGenero texto={pt.categoria || categoriaActiva} />
-                        </span>
-                        <span className="fecha-txt">
-                          {pt.fecha}
-                          {pt.hora ? ` · ${pt.hora}` : ''}
-                        </span>
-                      </div>
-                      <div className="partido-rival">
-                        {esDescanso
-                          ? `${NOMBRE_CLUB_APP} · Descansa`
-                          : pt.condicion === 'Visitante'
-                          ? `${pt.rival} vs ${NOMBRE_CLUB_APP}`
-                          : `${NOMBRE_CLUB_APP} vs ${pt.rival}`}
-                      </div>
-                      <div className="partido-pabellon">📍 {pt.pabellon}</div>
-
-                      {esJugado && resultadoMostrado && (
-                        <div className="resultado-box">
-                          <span>Resultado:</span>
-                          <strong>{resultadoMostrado}</strong>
-                        </div>
-                      )}
-
-                      {esDirectivaDesbloqueada && (
-                        <div className="partido-acciones" onClick={(e) => e.stopPropagation()}>
-                          {editandoResultadoId === pt.id ? (
-                            <form
-                              className="resultado-form"
-                              onSubmit={(e) => handleGuardarResultadoPartido(e, pt)}
-                            >
-                              <input
-                                type="text"
-                                placeholder="Ej. 4 - 2"
-                                value={resultadoInput}
-                                onChange={(e) => setResultadoInput(e.target.value)}
-                                required
-                              />
-                              <button type="submit" className="btn-primary btn-sm">
-                                Guardar resultado
-                              </button>
-                              <button
-                                type="button"
-                                className="btn-secondary btn-sm"
-                                onClick={() => {
-                                  setEditandoResultadoId(null);
-                                  setErrorResultado('');
-                                }}
-                              >
-                                Cancelar
-                              </button>
-                            </form>
-                          ) : (
-                            <button
-                              type="button"
-                              className="btn-secondary btn-sm"
-                              onClick={() => handleIniciarEdicionResultado(pt)}
-                            >
-                              {resultadoMostrado ? 'Editar resultado' : 'Poner resultado'}
-                            </button>
-                          )}
-
-                          <button
-                            type="button"
-                            className="btn-danger-sm"
-                            onClick={() => handleBorrarPartido(pt.id)}
-                          >
-                            <Trash2 size={14} />
-                            <span>Borrar</span>
-                          </button>
-                        </div>
-                      )}
-
-                      {errorResultado && editandoResultadoId === pt.id && (
-                        <div className="error-txt">{errorResultado}</div>
+                return (
+                  <div
+                    key={pt?.id || `pt_${idx}`}
+                    className="card"
+                    onClick={() => setPartidoSeleccionadoDetalle(pt)}
+                    style={{ cursor: 'pointer' }}
+                  >
+                    <div className="aviso-card-top">
+                      <span className="tag">
+                        {condicionSegura} · <TextoConSignoGenero texto={pt?.categoria || categoriaActiva} />
+                      </span>
+                      {resultadoPropioTarjeta && (
+                        <span className="tag result">{resultadoPropioTarjeta}</span>
                       )}
                     </div>
-                  );
-                })
-              )}
+                    <h3 className="aviso-heading">
+                      {condicionSegura === 'Descanso' || rivalSeguro === 'Descansa'
+                        ? `Descansa · ${NOMBRE_CLUB_APP}`
+                        : condicionSegura === 'Local'
+                        ? `${NOMBRE_CLUB_APP} vs ${rivalSeguro}`
+                        : `${rivalSeguro} vs ${NOMBRE_CLUB_APP}`}
+                    </h3>
+                    <p className="aviso-body">
+                      📅 {fechaSegura}{horaSegura && horaSegura !== 'Por confirmar' ? ` · 🕒 ${horaSegura}` : ''} · 📍 {pabellonSegura}
+                    </p>
+                    {partidosSubtab === 'por-jugar' && (
+                      <div
+                        className="edit-aviso-actions"
+                        style={{ marginTop: 10 }}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <button
+                          type="button"
+                          className={`btn-rsvp ${miEstadoAsis === 'si' ? 'yes active' : ''}`}
+                          onClick={() => marcarAsistenciaPartido(pt.id, 'si')}
+                        >
+                          Asisto
+                        </button>
+                        <button
+                          type="button"
+                          className={`btn-rsvp ${miEstadoAsis === 'no' ? 'active' : ''}`}
+                          onClick={() => marcarAsistenciaPartido(pt.id, 'no')}
+                        >
+                          No asisto
+                        </button>
+                        <span style={{ fontSize: 12, color: 'var(--muted)', marginLeft: 'auto' }}>
+                          Confirmados: {confirmadosCount}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                );
+              });
+            })()}
+          </div>
+        )}
+
+        {tab === 'liga' && (
+          <div>
+            <div className="section-header">
+              <h2 className="section-title"><Trophy size={19} /> Clasificación y Goles</h2>
             </div>
-          </section>
+
+            {ligaSubtab === 'tabla' && renderSelectorCategorias()}
+
+            <div className="subtabs">
+              <button className={`subtab ${ligaSubtab === 'tabla' ? 'active' : ''}`} onClick={() => setLigaSubtab('tabla')}>
+                Tabla de Liga
+              </button>
+              <button className={`subtab ${ligaSubtab === 'goles' ? 'active' : ''}`} onClick={() => setLigaSubtab('goles')}>
+                Pichichi / Goles
+              </button>
+            </div>
+
+            {ligaSubtab === 'tabla' && (
+              <div className="card empty-state-card">
+                Clasificación de <TextoConSignoGenero texto={categoriaActiva} /> vacía y lista para configurar desde cero.
+              </div>
+            )}
+
+            {ligaSubtab === 'goles' && (
+              <div>
+                {goleadoresOrdenados.map((j, idx) => (
+                  <div key={j.id} className="card player-row">
+                    <div className="player-info">
+                      <div className="player-avatar-col">
+                        <AvatarCircular src={j.foto} alt={j.nombre} letra={j.nombre?.[0] || 'J'} tamano={46} />
+                        {j.dorsal && j.dorsal !== '0' && (
+                          <span className="player-dorsal-label">#{j.dorsal}</span>
+                        )}
+                      </div>
+                      <div>
+                        <div className="player-name">
+                          {idx + 1}º · {j.nombre}
+                        </div>
+                        <div className="player-sub">
+                          <TextoConSignoGenero texto={j.categoria} />
+                          {puedeGestionarAlaYGoles && j.posicion && j.posicion !== 'Sin asignar' ? ` · ${j.posicion}` : ''}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="goal-controls">
+                      <span className="tag result"><Award size={12} className="goal-award-icon" /> {j.goles || 0}</span>
+                      {puedeGestionarAlaYGoles && (
+                        <>
+                          <button className="btn-rsvp" onClick={() => sumarGol(j, -1)}>-</button>
+                          <button className="btn-rsvp yes" onClick={() => sumarGol(j, 1)}>+</button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {tab === 'plantilla' && (
+          <div>
+            <div className="section-header">
+              <h2 className="section-title"><Shield size={19} /> Equipos y Plantilla</h2>
+            </div>
+
+            {plantilla.map((j) => {
+              const telJugador = limpiarTelefono(j.telefono || '');
+              const edadJugador = normalizarEdad(j.edad || '');
+              return (
+                <div key={j.id} className="card player-row">
+                  <div className="player-info">
+                    <div className="player-avatar-col">
+                      <AvatarCircular src={j.foto} alt={j.nombre} letra={j.nombre?.[0] || 'J'} tamano={46} />
+                      {j.dorsal && j.dorsal !== '0' && (
+                        <span className="player-dorsal-label">#{j.dorsal}</span>
+                      )}
+                    </div>
+                    <div>
+                      <div className="player-name">{j.nombre}</div>
+                      <div className="player-sub">
+                        <TextoConSignoGenero texto={j.categoria} />
+                        {edadJugador ? ` · ${edadJugador} años` : ''}
+                        {puedeGestionarAlaYGoles && j.posicion && j.posicion !== 'Sin asignar' ? ` · ${j.posicion}` : ''}
+                        {puedeGestionarAlaYGoles ? ` · ${j.goles || 0} goles` : ''}
+                      </div>
+                      {puedeVerTelefonosPrivados && telJugador && (
+                        <div className="player-phone">
+                          <a href={`tel:${telJugador}`} className="player-phone-link">
+                            <Phone size={12} /> {telJugador}
+                          </a>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  {isAdmin && (
+                    <button className="btn-danger" onClick={() => handleDelete('plantilla', j.id)}>
+                      <Trash2 size={14} />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         )}
 
         {tab === 'avisos' && (
-          <section>
-            <div className="section-header-row">
-              <h2>Avisos y Club</h2>
+          <div>
+            <div className="section-header">
+              <h2 className="section-title"><Bell size={19} /> Club y Avisos</h2>
+              <div className="section-header-actions">
+                {permisoNotifMovil !== 'granted' && (
+                  <button type="button" className="btn-rsvp" onClick={solicitarPermisoNotificacionesMovil}>
+                    <Bell size={14} /> Activar alertas móvil
+                  </button>
+                )}
+                {puedePublicarAvisos && avisosSubtab === 'avisos' && (
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => {
+                      setShowForm(!showForm);
+                      setEditandoAvisoId(null);
+                    }}
+                  >
+                    + Aviso
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="subtabs">
-              <button
-                type="button"
-                className={`subtab ${avisosSubtab === 'avisos' ? 'active' : ''}`}
-                onClick={() => setAvisosSubtab('avisos')}
-              >
+              <button className={`subtab ${avisosSubtab === 'avisos' ? 'active' : ''}`} onClick={() => setAvisosSubtab('avisos')}>
                 Avisos
               </button>
-              <button
-                type="button"
-                className={`subtab ${avisosSubtab === 'club' ? 'active' : ''}`}
-                onClick={() => setAvisosSubtab('club')}
-              >
-                Club
+              <button className={`subtab ${avisosSubtab === 'pistas' ? 'active' : ''}`} onClick={() => setAvisosSubtab('pistas')}>
+                Pabellones, Horarios y Redes
               </button>
             </div>
 
-            {avisosSubtab === 'avisos' ? (
+            {avisosSubtab === 'avisos' && (
               <>
-                {esDirectivaDesbloqueada && (
-                  <form className="card form-grid" onSubmit={handlePublicarAviso}>
-                    <h3>Publicar nuevo aviso</h3>
-                    <input
-                      type="text"
-                      placeholder="Título del aviso"
-                      value={tituloAviso}
-                      onChange={(e) => setTituloAviso(e.target.value)}
-                      required
-                    />
-                    <textarea
-                      rows={3}
-                      placeholder="Escribe el mensaje para el club..."
-                      value={mensajeAviso}
-                      onChange={(e) => setMensajeAviso(e.target.value)}
-                      required
-                    />
-                    <label className="check-row">
-                      <input
-                        type="checkbox"
-                        checked={urgenteAviso}
-                        onChange={(e) => setUrgenteAviso(e.target.checked)}
-                      />
-                      <span>Marcar como urgente</span>
+                {puedePublicarAvisos && showForm && (
+                  <form className="form-box" onSubmit={handleAddAviso}>
+                    <input placeholder="Título del aviso *" required value={nuevoAviso.titulo} onChange={(e) => setNuevoAviso({ ...nuevoAviso, titulo: e.target.value })} />
+                    <textarea rows="3" placeholder="Mensaje para jugadores y familias *" required value={nuevoAviso.mensaje} onChange={(e) => setNuevoAviso({ ...nuevoAviso, mensaje: e.target.value })} />
+                    <label className="checkbox-inline">
+                      <input type="checkbox" className="checkbox-auto" checked={nuevoAviso.urgente} onChange={(e) => setNuevoAviso({ ...nuevoAviso, urgente: e.target.checked })} />
+                      Marcar como Urgente
                     </label>
-                    <button type="submit" className="btn-primary">
-                      Publicar aviso
-                    </button>
+                    <button type="submit" className="btn-primary">Publicar Aviso</button>
                   </form>
                 )}
 
-                <div className="cards-list">
-                  {avisos.map((av) => (
-                    <article key={av.id} className={`card aviso-card ${av.urgente ? 'urgente' : ''}`}>
-                      {editandoAvisoId === av.id && esDirectivaDesbloqueada ? (
-                        <form className="form-grid" onSubmit={(e) => handleGuardarEdicionAviso(e, av.id)}>
+                {avisos.map((a) => {
+                  const estaEditando = editandoAvisoId === a.id && puedePublicarAvisos;
+                  return (
+                    <div key={a.id} className="card">
+                      {estaEditando ? (
+                        <form
+                          onSubmit={(e) => handleGuardarEdicionAviso(e, a.id)}
+                          className="edit-aviso-form"
+                        >
+                          <div className="edit-aviso-title">
+                            Editar aviso
+                          </div>
                           <input
-                            type="text"
-                            value={editTituloAviso}
-                            onChange={(e) => setEditTituloAviso(e.target.value)}
+                            placeholder="Título del aviso *"
+                            className="field-input"
+                            value={formEdicionAviso.titulo}
+                            onChange={(e) => setFormEdicionAviso({ ...formEdicionAviso, titulo: e.target.value })}
                             required
                           />
                           <textarea
-                            rows={3}
-                            value={editMensajeAviso}
-                            onChange={(e) => setEditMensajeAviso(e.target.value)}
+                            rows="3"
+                            placeholder="Mensaje para jugadores y familias *"
+                            className="field-input"
+                            value={formEdicionAviso.mensaje}
+                            onChange={(e) => setFormEdicionAviso({ ...formEdicionAviso, mensaje: e.target.value })}
                             required
                           />
-                          <label className="check-row">
+                          <label className="checkbox-inline">
                             <input
                               type="checkbox"
-                              checked={editUrgenteAviso}
-                              onChange={(e) => setEditUrgenteAviso(e.target.checked)}
+                              className="checkbox-auto"
+                              checked={formEdicionAviso.urgente}
+                              onChange={(e) => setFormEdicionAviso({ ...formEdicionAviso, urgente: e.target.checked })}
                             />
-                            <span>Marcar como urgente</span>
+                            Marcar como Urgente
                           </label>
-                          <div style={{ display: 'flex', gap: 8 }}>
-                            <button type="submit" className="btn-primary btn-sm">
+                          <div className="edit-aviso-actions">
+                            <button type="submit" className="btn-primary">
                               Guardar cambios
                             </button>
                             <button
                               type="button"
-                              className="btn-secondary btn-sm"
-                              onClick={() => setEditandoAvisoId(null)}
+                              className="btn-rsvp"
+                              onClick={handleCancelarEdicionAviso}
                             >
                               Cancelar
                             </button>
@@ -4038,708 +3801,296 @@ export default function App() {
                         </form>
                       ) : (
                         <>
-                          <div className="aviso-top">
-                            <span className={`badge ${av.urgente ? 'badge-urgente' : ''}`}>
-                              {av.urgente ? 'URGENTE' : 'AVISO'}
+                          <div className="aviso-card-top">
+                            <span className={`tag ${a.urgente ? 'urgent' : ''}`}>
+                              {a.urgente ? 'Urgente' : 'Comunicado'}
                             </span>
-                            <span className="autor-txt">{av.autor || 'Directiva'}</span>
-                            {esDirectivaDesbloqueada && (
-                              <div style={{ display: 'flex', gap: 6 }}>
-                                <button
-                                  type="button"
-                                  className="btn-secondary btn-sm"
-                                  onClick={() => handleIniciarEdicionAviso(av)}
-                                  title="Editar aviso"
-                                >
-                                  <Pencil size={13} />
-                                  <span>Editar</span>
-                                </button>
-                                <button
-                                  type="button"
-                                  className="btn-danger-sm"
-                                  onClick={() => handleBorrarAviso(av.id)}
-                                  title="Borrar aviso"
-                                >
-                                  <Trash2 size={14} />
-                                </button>
+                            {(puedePublicarAvisos || isAdmin) && (
+                              <div className="aviso-card-actions">
+                                {puedePublicarAvisos && (
+                                  <button
+                                    type="button"
+                                    className="btn-rsvp"
+                                    title="Editar aviso"
+                                    onClick={() => handleIniciarEdicionAviso(a)}
+                                  >
+                                    <Pencil size={13} /> Editar
+                                  </button>
+                                )}
+                                {isAdmin && (
+                                  <button className="btn-danger" onClick={() => handleDelete('avisos', a.id)}>
+                                    <Trash2 size={14} />
+                                  </button>
+                                )}
                               </div>
                             )}
                           </div>
-                          <h3>{av.titulo}</h3>
-                          <p>{av.mensaje}</p>
+                          <h3 className="aviso-heading">{a.titulo}</h3>
+                          <p className="aviso-body">{a.mensaje}</p>
                         </>
                       )}
-                    </article>
-                  ))}
-                </div>
+                    </div>
+                  );
+                })}
               </>
-            ) : (
-              <div className="cards-list">
+            )}
+
+            {avisosSubtab === 'pistas' && (
+              <div>
                 <div className="card">
-                  <h3>Redes sociales oficiales del club</h3>
-                  <p className="subtexto-card">
-                    Sigue toda la actualidad de <strong>{NOMBRE_CLUB_APP}</strong> en sus canales oficiales:
-                  </p>
-                  <div className="redes-grid">
+                  <div className="info-card-title">
+                    Redes Sociales del Club
+                  </div>
+                  <div className="info-card-sub">
+                    Sigue toda la actividad, fotos y resultados oficiales
+                  </div>
+                  <div className="social-links-stack">
                     {REDES_SOCIALES_CLUB.map((red) => (
                       <a
                         key={red.nombre}
                         href={red.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="red-social-card"
-                        style={{ '--color-red': red.color }}
+                        className="btn-primary social-link-btn"
+                        style={{ backgroundColor: red.color }}
                       >
-                        <div className="red-social-nombre">{red.nombre}</div>
-                        <div className="red-social-detalle">{red.detalle}</div>
-                        <div className="red-social-link">Abrir enlace ↗</div>
+                        <span>
+                          <TextoConSignoGenero texto={red.nombre} />
+                        </span>
+                        <ExternalLink size={14} />
                       </a>
                     ))}
                   </div>
                 </div>
 
-                <div className="card">
-                  <h3>Pabellones y ubicaciones</h3>
-                  {PABELLONES.map((pab) => (
-                    <div key={pab.nombre} className="info-item">
-                      <div>
-                        <div className="info-titulo">{pab.nombre}</div>
-                        <div className="info-sub">{pab.zona}</div>
-                      </div>
-                      <a href={pab.mapa} target="_blank" rel="noopener noreferrer" className="btn-link">
-                        <Navigation size={14} />
-                        <span>Ver mapa</span>
-                      </a>
+                {PABELLONES.map((pb) => (
+                  <div key={pb.nombre} className="card">
+                    <div className="info-card-title">{pb.nombre}</div>
+                    <div className="info-card-sub">{pb.zona}</div>
+                    <a
+                      href={pb.mapa}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="btn-primary maps-link-btn"
+                    >
+                      <Navigation size={14} /> Abrir en Maps
+                    </a>
+                  </div>
+                ))}
+
+                {ENTRENOS.map((en) => (
+                  <div key={en.categoria} className="card">
+                    <div className="training-cat">
+                      <TextoConSignoGenero texto={en.categoria} />
                     </div>
-                  ))}
-                </div>
-
-                <div className="card">
-                  <h3>Horarios habituales de entrenamiento</h3>
-                  {ENTRENOS.map((ent) => (
-                    <div key={ent.categoria} className="info-item">
-                      <div>
-                        <div className="info-titulo">
-                          <TextoConSignoGenero texto={ent.categoria} />
-                        </div>
-                        <div className="info-sub">{ent.dias}</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="card">
-                  <h3>Seguridad y acceso de directiva</h3>
-                  <p className="subtexto-card">
-                    Cambia el PIN de directiva cuando lo necesites. Se guarda en el dispositivo y en el club.
-                  </p>
-                  {!esDirectivaDesbloqueada ? (
-                    <button type="button" className="btn-primary" onClick={handleSolicitarDirectiva}>
-                      Desbloquear modo directiva para cambiar PIN
-                    </button>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        className="btn-secondary"
-                        onClick={() => {
-                          setCambiarPinAbierto((prev) => !prev);
-                          setMensajeCambioPin('');
-                        }}
-                      >
-                        <KeyRound size={15} />
-                        <span>{cambiarPinAbierto ? 'Ocultar cambio de PIN' : 'Cambiar PIN de directiva'}</span>
-                      </button>
-
-                      {cambiarPinAbierto && (
-                        <form className="form-grid pin-change-form" onSubmit={handleCambiarPinDirectiva}>
-                          <input
-                            type="password"
-                            placeholder="PIN actual"
-                            value={pinActualInput}
-                            onChange={(e) => setPinActualInput(e.target.value)}
-                            required
-                          />
-                          <input
-                            type="password"
-                            placeholder="Nuevo PIN (mín. 4 caracteres)"
-                            value={nuevoPinInput}
-                            onChange={(e) => setNuevoPinInput(e.target.value)}
-                            required
-                          />
-                          <input
-                            type="password"
-                            placeholder="Confirmar nuevo PIN"
-                            value={confirmPinInput}
-                            onChange={(e) => setConfirmPinInput(e.target.value)}
-                            required
-                          />
-                          {mensajeCambioPin && <div className="info-msg">{mensajeCambioPin}</div>}
-                          <button type="submit" className="btn-primary">
-                            Guardar nuevo PIN
-                          </button>
-                        </form>
-                      )}
-                    </>
-                  )}
-                </div>
+                    <div className="training-days">{en.dias}</div>
+                  </div>
+                ))}
               </div>
             )}
-          </section>
-        )}
-
-        {tab === 'plantilla' && (
-          <section>
-            <div className="section-header-row">
-              <h2>Plantilla del Club</h2>
-            </div>
-
-            {puedeGestionarPlantilla && (
-              <form className="card form-grid" onSubmit={handleAgregarJugadorPlantilla}>
-                <h3>Añadir jugador a la plantilla</h3>
-                <input
-                  type="text"
-                  placeholder="Nombre y apellidos del jugador *"
-                  value={nuevoJugadorNombre}
-                  onChange={(e) => setNuevoJugadorNombre(e.target.value)}
-                  required
-                />
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  placeholder="Dorsal (ej. 14) *"
-                  value={nuevoJugadorDorsal}
-                  onChange={(e) => setNuevoJugadorDorsal(e.target.value)}
-                  required
-                />
-                <input
-                  type="text"
-                  placeholder="Posición (ej. Pívot, Ala, Cierre, Portero)"
-                  value={nuevoJugadorPosicion}
-                  onChange={(e) => setNuevoJugadorPosicion(e.target.value)}
-                />
-                <SelectorCategoriaYGenero
-                  valorActual={nuevoJugadorCategoria}
-                  onChangeValor={setNuevoJugadorCategoria}
-                />
-                <input
-                  type="number"
-                  min="1"
-                  max="99"
-                  placeholder="Edad (opcional)"
-                  value={nuevoJugadorEdad}
-                  onChange={(e) => setNuevoJugadorEdad(e.target.value)}
-                />
-                <input
-                  type="tel"
-                  placeholder="Teléfono (opcional)"
-                  value={nuevoJugadorTelefono}
-                  onChange={(e) => setNuevoJugadorTelefono(e.target.value)}
-                />
-                <label className="campo-label">Foto del jugador (opcional)</label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) =>
-                    procesarFotoCircular(e.target.files?.[0], (fotoData) =>
-                      setNuevoJugadorFoto(fotoData)
-                    )
-                  }
-                />
-                {mensajeGestionPlantilla && (
-                  <div className="info-msg">{mensajeGestionPlantilla}</div>
-                )}
-                <button type="submit" className="btn-primary">
-                  <UserPlus size={15} />
-                  <span>Añadir a plantilla</span>
-                </button>
-              </form>
-            )}
-
-            {esDirectivaDesbloqueada && (
-              <form className="card form-grid" onSubmit={handleGuardarPerfilEspecialDirectiva}>
-                <h3>
-                  Perfiles especiales de directiva ({perfilesEspecialesDirectiva.length}/
-                  {MAX_PERFILES_ESPECIALES_DIRECTIVA})
-                </h3>
-                <select
-                  value={especialRolSeleccionado}
-                  onChange={(e) => setEspecialRolSeleccionado(e.target.value)}
-                >
-                  {ROLES_ESPECIALES_DIRECTIVA.map((r) => (
-                    <option key={r.value} value={r.value}>
-                      {r.label}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  type="text"
-                  placeholder="Nombre de quien ocupa este puesto *"
-                  value={especialNombreInput}
-                  onChange={(e) => setEspecialNombreInput(e.target.value)}
-                  required
-                />
-                <input
-                  type="tel"
-                  placeholder="Teléfono (opcional)"
-                  value={especialTelefonoInput}
-                  onChange={(e) => setEspecialTelefonoInput(e.target.value)}
-                />
-                <label className="campo-label">Foto (opcional)</label>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={(e) =>
-                    procesarFotoCircular(e.target.files?.[0], (fotoData) =>
-                      setEspecialFotoInput(fotoData)
-                    )
-                  }
-                />
-                {mensajeEspecialDirectiva && (
-                  <div className="info-msg">{mensajeEspecialDirectiva}</div>
-                )}
-                <button type="submit" className="btn-primary">
-                  Guardar perfil especial
-                </button>
-
-                {perfilesEspecialesDirectiva.length > 0 && (
-                  <div className="cards-list" style={{ marginTop: 6 }}>
-                    {perfilesEspecialesDirectiva.map((esp) => (
-                      <div key={esp.id} className="info-item">
-                        <div>
-                          <div className="info-titulo">
-                            {esp.nombre} · <strong>{esp.rol}</strong>
-                          </div>
-                          {esp.telefono && <div className="info-sub">Tel: {esp.telefono}</div>}
-                        </div>
-                        <button
-                          type="button"
-                          className="btn-danger-sm"
-                          onClick={() => handleEliminarPerfilEspecialDirectiva(esp.id)}
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </form>
-            )}
-
-            <div className="card" style={{ marginBottom: 12 }}>
-              <div className="form-grid" style={{ gap: 8 }}>
-                <input
-                  type="text"
-                  placeholder="Buscar por nombre, dorsal, categoría o puesto..."
-                  value={busquedaPlantilla}
-                  onChange={(e) => setBusquedaPlantilla(e.target.value)}
-                />
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                  <select
-                    value={filtroCategoriaPlantilla}
-                    onChange={(e) => setFiltroCategoriaPlantilla(e.target.value)}
-                  >
-                    <option value="TODAS">Todas las categorías</option>
-                    <option value="STAFF">Cuerpo técnico y directiva</option>
-                    {categoriasDisponiblesFiltro.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
-
-                  <select
-                    value={filtroGeneroPlantilla}
-                    onChange={(e) => setFiltroGeneroPlantilla(e.target.value)}
-                  >
-                    <option value="TODOS">Masculino y Femenino</option>
-                    <option value="MASCULINO">Solo Masculino (♂)</option>
-                    <option value="FEMENINO">Solo Femenino (♀)</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            <div className="cards-list">
-              {plantillaFiltrada.map((jug) => {
-                const esStaffItem = esStaffPrioritario({
-                  rol: jug.posicion,
-                  categoria: jug.categoria
-                });
-                const dorsalLimpio = normalizarDorsal(jug.dorsal);
-                const mostrarDorsal = !esStaffItem && dorsalLimpio && dorsalLimpio !== '0';
-                const estaEditando = editandoJugadorId === jug.id && puedeGestionarPlantilla;
-
-                return (
-                  <div key={jug.id} className="card jugador-card">
-                    <AvatarCircular
-                      src={jug.foto}
-                      alt={jug.nombre}
-                      letra={jug.nombre?.[0] || 'J'}
-                      tamano={48}
-                    />
-                    <div className="jugador-info" style={{ flex: 1, minWidth: 0 }}>
-                      {estaEditando ? (
-                        <form
-                          className="form-grid"
-                          style={{ marginTop: 4 }}
-                          onSubmit={(e) => handleGuardarEdicionJugador(e, jug.id)}
-                        >
-                          <input
-                            type="text"
-                            value={editJugNombre}
-                            onChange={(e) => setEditJugNombre(e.target.value)}
-                            placeholder="Nombre"
-                            required
-                          />
-                          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              value={editJugDorsal}
-                              onChange={(e) => setEditJugDorsal(e.target.value)}
-                              placeholder="Dorsal"
-                              required
-                            />
-                            <input
-                              type="number"
-                              min="1"
-                              max="99"
-                              value={editJugEdad}
-                              onChange={(e) => setEditJugEdad(e.target.value)}
-                              placeholder="Edad"
-                            />
-                          </div>
-                          <input
-                            type="text"
-                            value={editJugPosicion}
-                            onChange={(e) => setEditJugPosicion(e.target.value)}
-                            placeholder="Posición"
-                          />
-                          <SelectorCategoriaYGenero
-                            valorActual={editJugCategoria}
-                            onChangeValor={setEditJugCategoria}
-                          />
-                          <input
-                            type="tel"
-                            value={editJugTelefono}
-                            onChange={(e) => setEditJugTelefono(e.target.value)}
-                            placeholder="Teléfono"
-                          />
-                          <input
-                            type="number"
-                            min="0"
-                            value={editJugGoles}
-                            onChange={(e) => setEditJugGoles(e.target.value)}
-                            placeholder="Goles"
-                          />
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={(e) =>
-                              procesarFotoCircular(e.target.files?.[0], (fotoData) =>
-                                setEditJugFoto(fotoData)
-                              )
-                            }
-                          />
-                          <div style={{ display: 'flex', gap: 8 }}>
-                            <button type="submit" className="btn-primary btn-sm">
-                              Guardar
-                            </button>
-                            <button
-                              type="button"
-                              className="btn-secondary btn-sm"
-                              onClick={() => setEditandoJugadorId(null)}
-                            >
-                              Cancelar
-                            </button>
-                          </div>
-                        </form>
-                      ) : (
-                        <>
-                          <div className="jugador-nombre">
-                            {mostrarDorsal && <span className="dorsal-tag">#{dorsalLimpio}</span>}{' '}
-                            <strong>{jug.nombre}</strong>
-                          </div>
-                          <div className="jugador-meta">
-                            {jug.posicion} · <TextoConSignoGenero texto={jug.categoria} />
-                            {jug.edad ? ` · ${jug.edad} años` : ''}
-                          </div>
-                          {jug.telefono && (
-                            <div className="jugador-tel">
-                              <Phone size={12} />
-                              <span>{jug.telefono}</span>
-                            </div>
-                          )}
-                        </>
-                      )}
-                    </div>
-
-                    {!estaEditando && (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                        {!esStaffItem && (
-                          <div className="goles-badge" title="Goles">
-                            <Award size={14} />
-                            <span>{jug.goles || 0}</span>
-                          </div>
-                        )}
-                        {puedeGestionarPlantilla && (
-                          <>
-                            <button
-                              type="button"
-                              className="btn-secondary btn-sm"
-                              onClick={() => handleIniciarEdicionJugador(jug)}
-                              title="Editar jugador"
-                            >
-                              <Pencil size={13} />
-                            </button>
-                            <button
-                              type="button"
-                              className="btn-danger-sm"
-                              onClick={() => handleEliminarJugadorPlantilla(jug)}
-                              title="Eliminar jugador"
-                            >
-                              <Trash2 size={14} />
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
+          </div>
         )}
 
         {tab === 'perfil' && (
-          <section>
-            <div className="section-header-row">
-              <h2>Mi Perfil</h2>
-              <button type="button" className="btn-secondary btn-sm" onClick={handleCerrarSesion}>
-                <LogOut size={14} />
-                <span>Cerrar sesión</span>
+          <div>
+            <div className="section-header">
+              <h2 className="section-title"><User size={19} /> Mi Perfil y Usuarios</h2>
+              <button type="button" className="btn-rsvp" onClick={handleCerrarSesion}>
+                <LogOut size={14} /> Cerrar sesión
               </button>
             </div>
 
-            <TarjetaMiPerfil
-              perfil={perfil}
-              sinDorsalUsuarioActual={sinDorsalUsuarioActual}
-              handleAbrirEditarPerfil={handleAbrirEditarPerfil}
-            />
-
-            <div className="card" style={{ marginTop: 12 }}>
-              <h3>Completa tu ficha del club</h3>
-              <p className="subtexto-card">
-                Mantén al día tu foto, dorsal, categoría, edad, teléfono y contraseña para que figuren correctamente en la plantilla del club.
-              </p>
-              <div className="info-item">
-                <div>
-                  <div className="info-titulo">Estado de tu ficha</div>
-                  <div className="info-sub">
-                    {perfilJugadorCompleto(perfil)
-                      ? 'Ficha completa y sincronizada'
-                      : 'Revisa que tengas dorsal, categoría, edad, teléfono y contraseña'}
-                  </div>
-                </div>
-              </div>
+            <div className="subtabs">
+              <button
+                type="button"
+                className={`subtab ${perfilSubtab === 'mi-perfil' ? 'active' : ''}`}
+                onClick={() => setPerfilSubtab('mi-perfil')}
+              >
+                Mi perfil
+              </button>
+              <button
+                type="button"
+                className={`subtab ${perfilSubtab === 'usuarios' ? 'active' : ''}`}
+                onClick={() => {
+                  setPerfilSubtab('usuarios');
+                  cargarPerfilesSiToca(true);
+                }}
+              >
+                Usuarios del club ({totalPerfilesVisibles})
+              </button>
             </div>
-          </section>
+
+            {perfilSubtab === 'mi-perfil' && (
+              <div>
+                <TarjetaMiPerfil
+                  perfil={perfil}
+                  sinDorsalUsuarioActual={sinDorsalUsuarioActual}
+                  handleAbrirEditarPerfil={handleAbrirEditarPerfil}
+                />
+
+                {isAdmin && (
+                  <div className="card form-box">
+                    <div className="info-card-title">
+                      Perfiles especiales sin dorsal ({perfilesEspecialesCreados.length}/{MAX_PERFILES_ESPECIALES_DIRECTIVA})
+                    </div>
+                    <div className="info-card-sub">
+                      Crea hasta 4 perfiles de entrenadores o reservas de directiva sin número de dorsal.
+                    </div>
+                    <form onSubmit={handleCrearPerfilEspecialDirectiva} className="edit-aviso-form">
+                      <select
+                        className="field-input"
+                        value={nuevoPerfilEspecial.rolEspecial}
+                        onChange={(e) =>
+                          setNuevoPerfilEspecial({ ...nuevoPerfilEspecial, rolEspecial: e.target.value })
+                        }
+                      >
+                        {ROLES_ESPECIALES_DIRECTIVA.map((r) => (
+                          <option key={r.value} value={r.value}>
+                            {r.label}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        className="field-input"
+                        placeholder="Nombre o seudónimo *"
+                        value={nuevoPerfilEspecial.nombre}
+                        onChange={(e) =>
+                          setNuevoPerfilEspecial({ ...nuevoPerfilEspecial, nombre: e.target.value })
+                        }
+                        required
+                      />
+                      <input
+                        type="password"
+                        className="field-input"
+                        placeholder="Contraseña o PIN (mín. 4) *"
+                        value={nuevoPerfilEspecial.pinUsuario}
+                        onChange={(e) =>
+                          setNuevoPerfilEspecial({ ...nuevoPerfilEspecial, pinUsuario: e.target.value })
+                        }
+                        required
+                      />
+                      <button type="submit" className="btn-primary">
+                        Crear perfil especial
+                      </button>
+                    </form>
+                  </div>
+                )}
+
+                {isAdmin && (
+                  <form className="card form-box" onSubmit={handleCambiarPinDirectiva}>
+                    <div className="info-card-title">Seguridad de Directiva</div>
+                    <div className="info-card-sub">
+                      Cambia el PIN de acceso de Directiva cuando lo necesites.
+                    </div>
+                    <input
+                      type="password"
+                      className="field-input"
+                      placeholder="PIN actual de directiva *"
+                      value={pinDirActualInput}
+                      onChange={(e) => setPinDirActualInput(e.target.value)}
+                      required
+                    />
+                    <input
+                      type="password"
+                      className="field-input"
+                      placeholder="Nuevo PIN de directiva (mín. 4) *"
+                      value={pinDirNuevoInput}
+                      onChange={(e) => setPinDirNuevoInput(e.target.value)}
+                      required
+                    />
+                    <input
+                      type="password"
+                      className="field-input"
+                      placeholder="Confirmar nuevo PIN de directiva *"
+                      value={pinDirConfirmInput}
+                      onChange={(e) => setPinDirConfirmInput(e.target.value)}
+                      required
+                    />
+                    <div className="edit-aviso-actions">
+                      <button type="submit" className="btn-primary">
+                        Guardar nuevo PIN
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-rsvp"
+                        onClick={handleRestablecerPinDirectiva}
+                      >
+                        Restablecer ({PIN_DIRECTIVA_INICIAL})
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+            )}
+
+            {perfilSubtab === 'usuarios' && (
+              <div>
+                {directivasVisibles.length > 0 && (
+                  <div style={{ marginBottom: 12 }}>
+                    <div className="info-card-title" style={{ marginBottom: 6 }}>
+                      Directiva
+                    </div>
+                    {directivasVisibles.map((item) => renderFilaPerfil(item))}
+                  </div>
+                )}
+
+                {entrenadoresVisibles.length > 0 && (
+                  <div style={{ marginBottom: 12 }}>
+                    <div className="info-card-title" style={{ marginBottom: 6 }}>
+                      Cuerpo técnico y perfiles especiales
+                    </div>
+                    {entrenadoresVisibles.map((item) => renderFilaPerfil(item))}
+                  </div>
+                )}
+
+                <div className="subtabs">
+                  <button
+                    type="button"
+                    className={`subtab ${generoPerfilesTab === 'masculina' ? 'active' : ''}`}
+                    onClick={() => setGeneroPerfilesTab('masculina')}
+                  >
+                    Masculina ♂ ({usuariosMasculinosOrdenados.length})
+                  </button>
+                  <button
+                    type="button"
+                    className={`subtab ${generoPerfilesTab === 'femenina' ? 'active' : ''}`}
+                    onClick={() => setGeneroPerfilesTab('femenina')}
+                  >
+                    Femenina ♀ ({usuariosFemeninosOrdenados.length})
+                  </button>
+                </div>
+
+                {usuariosPorGeneroActual.length === 0 ? (
+                  <div className="card empty-state-card">
+                    No hay perfiles registrados en esta sección.
+                  </div>
+                ) : (
+                  usuariosPorGeneroActual.map((item) => renderFilaPerfil(item))
+                )}
+              </div>
+            )}
+          </div>
         )}
       </main>
 
       <nav className="bottom-nav">
-        <button
-          type="button"
-          className={`nav-item ${tab === 'partidos' ? 'active' : ''}`}
-          onClick={() => setTab('partidos')}
-        >
-          <Calendar size={20} />
-          <span>Partidos</span>
+        <button className={`nav-btn ${tab === 'partidos' ? 'active' : ''}`} onClick={() => { setTab('partidos'); setShowForm(false); setEditandoAvisoId(null); }}>
+          <Calendar />
+          Partidos
         </button>
-
-        <button
-          type="button"
-          className={`nav-item ${tab === 'avisos' ? 'active' : ''}`}
-          onClick={() => setTab('avisos')}
-        >
-          <Bell size={20} />
-          <span>Avisos</span>
+        <button className={`nav-btn ${tab === 'liga' ? 'active' : ''}`} onClick={() => { setTab('liga'); setShowForm(false); setEditandoAvisoId(null); }}>
+          <Trophy />
+          Liga/Goles
         </button>
-
-        <button
-          type="button"
-          className={`nav-item ${tab === 'plantilla' ? 'active' : ''}`}
-          onClick={() => setTab('plantilla')}
-        >
-          <Trophy size={20} />
-          <span>Plantilla</span>
+        <button className={`nav-btn ${tab === 'plantilla' ? 'active' : ''}`} onClick={() => { setTab('plantilla'); setShowForm(false); setEditandoAvisoId(null); }}>
+          <Shield />
+          Plantilla
         </button>
-
-        <button
-          type="button"
-          className={`nav-item ${tab === 'perfil' ? 'active' : ''}`}
-          onClick={() => setTab('perfil')}
-        >
-          <Shield size={20} />
-          <span>Perfil</span>
+        <button className={`nav-btn ${tab === 'avisos' ? 'active' : ''}`} onClick={() => { setTab('avisos'); setShowForm(false); setEditandoAvisoId(null); }}>
+          <Bell />
+          Avisos
         </button>
       </nav>
-
-      {partidoSeleccionadoDetalle && (
-        <PantallaDetallePartidoSeleccionado
-          partido={partidoSeleccionadoDetalle}
-          escudoCargado={escudoCargado}
-          categoriaActiva={categoriaActiva}
-          onCerrar={() => setPartidoSeleccionadoDetalle(null)}
-        />
-      )}
-
-      {modalPinAbierto && (
-        <div className="modal-backdrop">
-          <div className="modal-card">
-            <h3>Acceso Directiva</h3>
-            <p>Introduce el PIN de directiva para activar los controles de gestión.</p>
-            <form onSubmit={handleVerificarPinDirectiva} className="form-grid">
-              <input
-                type="password"
-                placeholder="PIN de directiva"
-                value={pinInput}
-                onChange={(e) => setPinInput(e.target.value)}
-                autoFocus
-                required
-              />
-              {errorPin && <div className="error-txt">{errorPin}</div>}
-              <div className="modal-actions">
-                <button type="submit" className="btn-primary">
-                  Desbloquear
-                </button>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => {
-                    setModalPinAbierto(false);
-                    setErrorPin('');
-                  }}
-                >
-                  Cancelar
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {modalEditarAbierto && (
-        <div className="modal-backdrop">
-          <div className="modal-card">
-            <h3>Editar mi perfil</h3>
-            <form onSubmit={handleGuardarPerfil} className="form-grid">
-              <label className="campo-label">Nombre y apellidos</label>
-              <input
-                type="text"
-                placeholder="Tu nombre"
-                value={editNombre}
-                onChange={(e) => setEditNombre(e.target.value)}
-                required
-              />
-
-              {!sinDorsalUsuarioActual && (
-                <>
-                  <label className="campo-label">Dorsal</label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    placeholder="Dorsal (ej. 10)"
-                    value={editDorsal}
-                    onChange={(e) => setEditDorsal(e.target.value)}
-                    required
-                  />
-
-                  <label className="campo-label">Categoría</label>
-                  <SelectorCategoriaYGenero
-                    valorActual={editCategoria}
-                    onChangeValor={setEditCategoria}
-                  />
-
-                  <label className="campo-label">Edad</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="99"
-                    placeholder="Edad (ej. 16)"
-                    value={editEdad}
-                    onChange={(e) => setEditEdad(e.target.value)}
-                    required
-                  />
-
-                  <label className="campo-label">Teléfono</label>
-                  <input
-                    type="tel"
-                    placeholder="Teléfono de contacto"
-                    value={editTelefono}
-                    onChange={(e) => setEditTelefono(e.target.value)}
-                    required
-                  />
-                </>
-              )}
-
-              <label className="campo-label">Contraseña o PIN</label>
-              <input
-                type="password"
-                placeholder="Nueva contraseña (mín. 4 caracteres)"
-                value={editPin}
-                onChange={(e) => setEditPin(e.target.value)}
-                required
-              />
-
-              <label className="campo-label">Foto de perfil</label>
-              <div className="foto-picker-row">
-                <AvatarCircular
-                  src={editFoto}
-                  alt={editNombre || 'Foto de perfil'}
-                  letra={editNombre?.[0] || 'U'}
-                  tamano={48}
-                />
-                <label className="btn-secondary btn-foto-label">
-                  <Camera size={15} />
-                  <span>Elegir foto</span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    style={{ display: 'none' }}
-                    onChange={(e) =>
-                      procesarFotoCircular(e.target.files?.[0], (fotoData) => setEditFoto(fotoData))
-                    }
-                  />
-                </label>
-                {editFoto && (
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    onClick={() => setEditFoto('')}
-                  >
-                    Quitar
-                  </button>
-                )}
-              </div>
-
-              <div className="modal-actions">
-                <button type="submit" className="btn-primary">
-                  Guardar
-                </button>
-                <button
-                  type="button"
-                  className="btn-secondary"
-                  onClick={() => setModalEditarAbierto(false)}
-                >
-                  Cancelar
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
