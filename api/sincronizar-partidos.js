@@ -9,6 +9,14 @@ const DIRECCIONES_POR_INSTALACION = {
   'c.d. juan comenius': 'C. San Pancracio, 33, La Zaidía, 46009 Valencia',
   'colegio salesianos san antonio abad pista 2':
     'Colegio Salesianos San Antonio Abad Pista 2, Valencia',
+  'colegio nino jesus': 'Colegio Niño Jesús, Valencia',
+  'colegio niño jesús': 'Colegio Niño Jesús, Valencia',
+  'colegio c.e. la anunciacion': 'Colegio La Anunciación, Valencia',
+  'colegio edelweiss school': 'Colegio Edelweiss School, Valencia',
+  'polideportivo deportivo parque de benicalap': 'Polideportivo Parque de Benicalap, Valencia',
+  'polideportivo parque de benicalap': 'Polideportivo Parque de Benicalap, Valencia',
+  'colegio san pedro pascual pista a': 'Colegio San Pedro Pascual, Valencia',
+  'colegio agustinos pista 2': 'Colegio Santo Villanueva Agustinos, Valencia',
   'pabellon el vedat': 'Pabellón El Vedat, Torrent, Valencia',
   'pabellón el vedat': 'Pabellón El Vedat, Torrent, Valencia'
 };
@@ -39,7 +47,7 @@ function limpiarNombreInstalacion(raw) {
   texto = texto.replace(/^por confirmar\s*\([^)]*\)\s*/i, '').trim();
   texto = texto.replace(/·\s*jornada\s*\d+.*$/i, '').trim();
   texto = texto.replace(/^\(?\s*ffcv\s*·\s*jornada\s*\d+\s*\)?$/i, '').trim();
-  if (/^por confirmar$/i.test(texto) || /^descansa$/i.test(texto)) return '';
+  if (/^por confirmar$/i.test(texto) \vert{}\vert{} /^descansa$/i.test(texto)) return '';
   return texto;
 }
 
@@ -100,6 +108,9 @@ async function fetchHtmlFfcv(url) {
   return resp.text();
 }
 
+const PATRON_INSTALACION_FFCV =
+  /\b((?:Polideportivo(?:\s+deportivo|\s+Municipal)?|Pabell[oó]n(?:\s+Municipal)?|Colegio(?:\s+P[uú]blico|\s+C\.E\.)?|Col\.?|Poliesportiu|Pavell[oó]|Pista(?:\s+Techada)?|Campo(?:\s+Municipal)?|Complejo\s+Deportivo|Instalaci[oó]n)\s+[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9.'\-\s]{3,65})/i;
+
 function extraerDatosDeFichaPartidoHtml(htmlPartido) {
   const sinScripts = String(htmlPartido || '')
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
@@ -119,18 +130,15 @@ function extraerDatosDeFichaPartidoHtml(htmlPartido) {
     .replace(/<[^>]+>/g, ' ');
   const limpio = limpiarTextoHtml(textoPlano);
 
-  const patronInstalacion =
-    /\b((?:Polideportivo(?:\s+Municipal)?|Pabell[oó]n(?:\s+Municipal)?|Colegio(?:\s+P[uú]blico)?|Col\.?|Poliesportiu|Pavell[oó]|Pista(?:\s+Techada)?|Campo(?:\s+Municipal)?|Complejo\s+Deportivo|Instalaci[oó]n)\s+[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9.'\-\s]{3,65})/i;
-
   let pabellon = '';
   for (const link of enlaces) {
-    if (patronInstalacion.test(link.texto)) {
+    if (PATRON_INSTALACION_FFCV.test(link.texto)) {
       pabellon = limpiarNombreInstalacion(link.texto);
       break;
     }
   }
   if (!pabellon) {
-    const mPab = patronInstalacion.exec(limpio);
+    const mPab = PATRON_INSTALACION_FFCV.exec(limpio);
     if (mPab) {
       pabellon = limpiarNombreInstalacion(mPab[1]);
     }
@@ -164,9 +172,6 @@ function extraerEnlacesPartidosCercaDeFecha(htmlEquipo, fechaStr, urlBase) {
   let pabellon = '';
   let urlMapaCandidata = '';
 
-  const patronInstalacion =
-    /\b((?:Polideportivo(?:\s+Municipal)?|Pabell[oó]n(?:\s+Municipal)?|Colegio(?:\s+P[uú]blico)?|Col\.?|Poliesportiu|Pavell[oó]|Pista(?:\s+Techada)?|Campo(?:\s+Municipal)?|Complejo\s+Deportivo|Instalaci[oó]n)\s+[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9.'\-\s]{3,65})/i;
-
   let m;
   while ((m = regexEnlace.exec(tramo)) !== null) {
     const absUrl = resolverUrlAbsolutaFfcv(m[1], urlBase);
@@ -175,9 +180,16 @@ function extraerEnlacesPartidosCercaDeFecha(htmlEquipo, fechaStr, urlBase) {
     if (!urlPartido && /partido\.php/i.test(absUrl)) {
       urlPartido = absUrl;
     }
-    if (!pabellon && patronInstalacion.test(texto)) {
+    if (!pabellon && PATRON_INSTALACION_FFCV.test(texto)) {
       pabellon = limpiarNombreInstalacion(texto);
       urlMapaCandidata = absUrl;
+    }
+  }
+
+  if (!urlPartido) {
+    const codMatch = /cod_partido=(\d+)/i.exec(tramo);
+    if (codMatch) {
+      urlPartido = `https://ffcv.es/competiciones/partidos/partido.php?cod_partido=${codMatch[1]}`;
     }
   }
 
@@ -193,6 +205,42 @@ const UBICACIONES_CAPTURAS_FFCV = {
   '19/12/2026': {
     pabellon: 'Colegio Publico Juan Comenius',
     urlMapa: construirUrlGoogleMaps('Colegio Publico Juan Comenius')
+  },
+  '08/01/2027': {
+    pabellon: 'Colegio Niño Jesús',
+    urlMapa: construirUrlGoogleMaps('Colegio Niño Jesús')
+  },
+  '16/01/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada')
+  },
+  '23/01/2027': {
+    pabellon: 'Colegio C.E. La Anunciacion',
+    urlMapa: construirUrlGoogleMaps('Colegio C.E. La Anunciacion')
+  },
+  '30/01/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada')
+  },
+  '06/02/2027': {
+    pabellon: 'Colegio Edelweiss School',
+    urlMapa: construirUrlGoogleMaps('Colegio Edelweiss School')
+  },
+  '13/02/2027': {
+    pabellon: 'Polideportivo deportivo Parque de Benicalap',
+    urlMapa: construirUrlGoogleMaps('Polideportivo deportivo Parque de Benicalap')
+  },
+  '26/02/2027': {
+    pabellon: 'Colegio San Pedro Pascual Pista A',
+    urlMapa: construirUrlGoogleMaps('Colegio San Pedro Pascual Pista A')
+  },
+  '06/03/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada')
+  },
+  '12/03/2027': {
+    pabellon: 'Colegio Agustinos Pista 2',
+    urlMapa: construirUrlGoogleMaps('Colegio Agustinos Pista 2')
   }
 };
 
@@ -266,52 +314,6 @@ const ACTAS_CAPTURAS_FFCV = {
       cuerpoTecnico: [
         { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
         { nombre: 'LÁZARO LOPÉZ, JOSÉ', posicion: 'Delegado de Campo', dorsal: '', foto: '' }
-      ],
-      plantillaGrupos: [
-        {
-          titulo: 'Guardametas',
-          jugadores: [
-            { nombre: 'SANCHEZ GUILLEM, LUCAS', posicion: 'Portero/a', dorsal: '23', foto: '' }
-          ]
-        },
-        {
-          titulo: 'Cierres',
-          jugadores: [
-            { nombre: 'ACERO BENITEZ, MARC', posicion: 'Cierre', dorsal: '7', foto: '' },
-            { nombre: 'MORENO LOPEZ. GAEL', posicion: 'Cierre', dorsal: '31', foto: '' }
-          ]
-        },
-        {
-          titulo: 'Alas',
-          jugadores: [
-            { nombre: 'HERRERO ANGEL, JAVIER', posicion: 'Alas', dorsal: '4', foto: '' },
-            { nombre: 'ZABALA ABAD, CHRISTOPHER', posicion: 'Alas', dorsal: '8', foto: '' },
-            { nombre: 'PEREZ PASCUAL, PAULA', posicion: 'Alas', dorsal: '12', foto: '' },
-            { nombre: 'CHITA , ADRIAN', posicion: 'Alas', dorsal: '19', foto: '' }
-          ]
-        },
-        {
-          titulo: 'Pivots',
-          jugadores: [
-            { nombre: 'FERNANDEZ CALZADO, ADAY', posicion: 'Pivot', dorsal: '2', foto: '' },
-            { nombre: 'RODRIGUEZ BURDEUS, THIAGO', posicion: 'Pivot', dorsal: '6', foto: '' },
-            { nombre: 'LAZARO FERNANDEZ, MATEO', posicion: 'Pivot', dorsal: '10', foto: '' }
-          ]
-        },
-        {
-          titulo: 'Otros Técnicos',
-          mostrarDorsal: false,
-          jugadores: [
-            { nombre: 'LÁZARO LOPÉZ, JOSÉ', posicion: 'Otros Técnicos', dorsal: '', foto: '' }
-          ]
-        },
-        {
-          titulo: 'Delegados',
-          mostrarDorsal: false,
-          jugadores: [
-            { nombre: 'ANGEL LOZANO, JOSE ANGEL', posicion: 'Delegados', dorsal: '', foto: '' }
-          ]
-        }
       ]
     },
     actaVisitante: {
@@ -330,36 +332,6 @@ const ACTAS_CAPTURAS_FFCV = {
       ],
       cuerpoTecnico: [
         { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' }
-      ],
-      plantillaGrupos: [
-        {
-          titulo: 'Guardametas',
-          jugadores: [
-            { nombre: 'CLEMA...', posicion: 'Portero/a', dorsal: '1', foto: '' },
-            { nombre: 'ZIELIKOV, R...', posicion: 'Portero/a', dorsal: '26', foto: '' }
-          ]
-        },
-        {
-          titulo: 'Cierres',
-          jugadores: [
-            { nombre: 'REINA MACIAN, ...', posicion: 'Cierre', dorsal: '10', foto: '' }
-          ]
-        },
-        {
-          titulo: 'Alas',
-          jugadores: [
-            { nombre: 'BENITA DE PONTHI...', posicion: 'Alas', dorsal: '8', foto: '' },
-            { nombre: 'MENGÓ CORNEJ...', posicion: 'Alas', dorsal: '12', foto: '' },
-            { nombre: 'LÓPEZ SÁNCHEZ, ...', posicion: 'Alas', dorsal: '6', foto: '' },
-            { nombre: 'MILLER BRIA, AL...', posicion: 'Alas', dorsal: '24', foto: '' }
-          ]
-        },
-        {
-          titulo: 'Pivots',
-          jugadores: [
-            { nombre: 'HERNÁNDEZ MA...', posicion: 'Pivot', dorsal: '20', foto: '' }
-          ]
-        }
       ]
     }
   },
@@ -385,52 +357,6 @@ const ACTAS_CAPTURAS_FFCV = {
       cuerpoTecnico: [
         { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
         { nombre: 'LÁZARO LOPÉZ, JOSÉ', posicion: 'Delegado de Campo', dorsal: '', foto: '' }
-      ],
-      plantillaGrupos: [
-        {
-          titulo: 'Guardametas',
-          jugadores: [
-            { nombre: 'SANCHEZ GUILLEM, LUCAS', posicion: 'Portero/a', dorsal: '23', foto: '' }
-          ]
-        },
-        {
-          titulo: 'Cierres',
-          jugadores: [
-            { nombre: 'ACERO BENITEZ, MARC', posicion: 'Cierre', dorsal: '7', foto: '' },
-            { nombre: 'MORENO LOPEZ. GAEL', posicion: 'Cierre', dorsal: '31', foto: '' }
-          ]
-        },
-        {
-          titulo: 'Alas',
-          jugadores: [
-            { nombre: 'HERRERO ANGEL, JAVIER', posicion: 'Alas', dorsal: '4', foto: '' },
-            { nombre: 'ZABALA ABAD, CHRISTOPHER', posicion: 'Alas', dorsal: '8', foto: '' },
-            { nombre: 'PEREZ PASCUAL, PAULA', posicion: 'Alas', dorsal: '12', foto: '' },
-            { nombre: 'CHITA , ADRIAN', posicion: 'Alas', dorsal: '19', foto: '' }
-          ]
-        },
-        {
-          titulo: 'Pivots',
-          jugadores: [
-            { nombre: 'FERNANDEZ CALZADO, ADAY', posicion: 'Pivot', dorsal: '2', foto: '' },
-            { nombre: 'RODRIGUEZ BURDEUS, THIAGO', posicion: 'Pivot', dorsal: '6', foto: '' },
-            { nombre: 'LAZARO FERNANDEZ, MATEO', posicion: 'Pivot', dorsal: '10', foto: '' }
-          ]
-        },
-        {
-          titulo: 'Otros Técnicos',
-          mostrarDorsal: false,
-          jugadores: [
-            { nombre: 'LÁZARO LOPÉZ, JOSÉ', posicion: 'Otros Técnicos', dorsal: '', foto: '' }
-          ]
-        },
-        {
-          titulo: 'Delegados',
-          mostrarDorsal: false,
-          jugadores: [
-            { nombre: 'ANGEL LOZANO, JOSE ANGEL', posicion: 'Delegados', dorsal: '', foto: '' }
-          ]
-        }
       ]
     },
     actaVisitante: {
@@ -451,49 +377,6 @@ const ACTAS_CAPTURAS_FFCV = {
       cuerpoTecnico: [
         { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
         { nombre: 'MERCADER BAUDES, M...', posicion: 'Delegado Visitante', dorsal: '', foto: '' }
-      ],
-      plantillaGrupos: [
-        {
-          titulo: 'Guardametas',
-          jugadores: [
-            { nombre: 'ARRIBAS SAEZ, JOSE', posicion: 'Portero/a', dorsal: '21', foto: '' }
-          ]
-        },
-        {
-          titulo: 'Cierres',
-          jugadores: [
-            { nombre: 'VASQUEZ LANCHE, LUCAS JAVIER', posicion: 'Cierre', dorsal: '18', foto: '' }
-          ]
-        },
-        {
-          titulo: 'Alas',
-          jugadores: [
-            { nombre: 'DIMITROV , PLAMEN PLAMENOV', posicion: 'Alas', dorsal: '9', foto: '' },
-            { nombre: 'ELVIAS FAYOS, ALEJANDRA', posicion: 'Alas', dorsal: '12', foto: '' }
-          ]
-        },
-        {
-          titulo: 'Pivots',
-          jugadores: [
-            { nombre: 'FABREGAT MILLET, DANIEL', posicion: 'Pivot', dorsal: '7', foto: '' }
-          ]
-        },
-        {
-          titulo: 'Sin posición',
-          jugadores: [
-            { nombre: 'FLORES VACA, ELIAS', posicion: 'Sin posición', dorsal: '8', foto: '' },
-            { nombre: 'FRANCES BOLUMAR, PAULA', posicion: 'Sin posición', dorsal: '10', foto: '' },
-            { nombre: 'VALIENTE SANZ, VICENT', posicion: 'Sin posición', dorsal: '19', foto: '' },
-            { nombre: 'GARCIA GAONA, MATEO', posicion: 'Sin posición', dorsal: '22', foto: '' }
-          ]
-        },
-        {
-          titulo: 'Delegados',
-          mostrarDorsal: false,
-          jugadores: [
-            { nombre: 'MERCADER BAUDES, MANUEL', posicion: 'Delegados', dorsal: '', foto: '' }
-          ]
-        }
       ]
     }
   }
