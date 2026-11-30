@@ -1,7 +1,132 @@
 const URL_PARTIDO_J3_FFCV =
   'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=26577319#alineaciones';
 
+const COORDENADAS_PABELLONES_FFCV = {
+  'polideportivo de picanya pista techada': '39.445978,-0.442227',
+  'polideportivo municipal de picanya': '39.445978,-0.442227',
+  'colegio salesianos san antonio abad pista 2':
+    'Colegio Salesianos San Antonio Abad Pista 2, Valencia',
+  'pabellon el vedat': 'Pabellón El Vedat, Torrent, Valencia',
+  'pabellón el vedat': 'Pabellón El Vedat, Torrent, Valencia'
+};
+
+function limpiarNombreInstalacion(raw) {
+  let texto = String(raw || '').trim();
+  if (!texto) return '';
+  texto = texto.replace(/^por confirmar\s*\([^)]*\)\s*/i, '').trim();
+  texto = texto.replace(/·\s*jornada\s*\d+.*$/i, '').trim();
+  texto = texto.replace(/^\(?\s*ffcv\s*·\s*jornada\s*\d+\s*\)?$/i, '').trim();
+  if (/^por confirmar$/i.test(texto)) return '';
+  return texto;
+}
+
+function construirUrlGoogleMaps(pabellonRaw, hrefCandidato = '') {
+  const href = String(hrefCandidato || '').trim();
+  if (/^https?:\/\/(www\.)?(google\.[a-z.]+\/maps|maps\.google\.[a-z.]+|goo\.gl\/maps|maps\.app\.goo\.gl)/i.test(href)) {
+    return href;
+  }
+
+  const coordMatch = /(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)/.exec(href);
+  if (coordMatch) {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+      `${coordMatch[1]},${coordMatch[2]}`
+    )}`;
+  }
+
+  const nombreInstalacion = limpiarNombreInstalacion(pabellonRaw);
+  if (!nombreInstalacion) return '';
+
+  const clave = nombreInstalacion
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  for (const [patron, destino] of Object.entries(COORDENADAS_PABELLONES_FFCV)) {
+    const patronNorm = patron
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (clave === patronNorm || clave.includes(patronNorm) || patronNorm.includes(clave)) {
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destino)}`;
+    }
+  }
+
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    `${nombreInstalacion}, Valencia`
+  )}`;
+}
+
+function extraerPabellonYEnlaceDeHtml(html, fechaStr) {
+  const sinScripts = String(html || '')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ');
+
+  const idxFecha = sinScripts.indexOf(fechaStr);
+  if (idxFecha === -1) return { pabellon: '', urlMapa: '' };
+
+  const tramoHtml = sinScripts.slice(Math.max(0, idxFecha - 250), idxFecha + 1800);
+
+  const enlaces = [];
+  const regexEnlace = /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  let mLink;
+  while ((mLink = regexEnlace.exec(tramoHtml)) !== null) {
+    const href = String(mLink[1] || '').trim();
+    const textoEnlace = String(mLink[2] || '')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (textoEnlace) {
+      enlaces.push({ href, texto: textoEnlace });
+    }
+  }
+
+  const patronInstalacion =
+    /\b((?:Polideportivo(?:\s+Municipal)?|Pabell[oó]n(?:\s+Municipal)?|Colegio|Col\.?|Poliesportiu|Pavell[oó]|Pista(?:\s+Techada)?|Campo(?:\s+Municipal)?|Complejo\s+Deportivo|Instalaci[oó]n)\s+[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9.'\-\s]{3,65})/i;
+
+  for (const link of enlaces) {
+    if (patronInstalacion.test(link.texto)) {
+      const pabellon = limpiarNombreInstalacion(link.texto);
+      const urlMapa = construirUrlGoogleMaps(pabellon, link.href);
+      return { pabellon, urlMapa };
+    }
+  }
+
+  const textoTramo = tramoHtml
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const mPabellon = patronInstalacion.exec(textoTramo);
+  if (mPabellon) {
+    const pabellon = limpiarNombreInstalacion(mPabellon[1]);
+    const linkMapa = enlaces.find((l) =>
+      /maps|google|coord|lat|lon|ubicacion|pista|polideportivo|pabellon/i.test(l.href)
+    );
+    const urlMapa = construirUrlGoogleMaps(pabellon, linkMapa?.href || '');
+    return { pabellon, urlMapa };
+  }
+
+  return { pabellon: '', urlMapa: '' };
+}
+
+const UBICACIONES_CAPTURAS_FFCV = {
+  '12/12/2026': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada')
+  }
+};
+
 const ACTAS_CAPTURAS_FFCV = {
+  '27/11/2026': {
+    pabellon: 'Colegio Salesianos San Antonio Abad Pista 2',
+    resultado: '0 - 0',
+    urlPartido: URL_PARTIDO_J3_FFCV
+  },
   '21/11/2026': {
     pabellon: 'Polideportivo de Picanya Pista Techada · Jornada 3',
     resultado: '0 - 0',
@@ -323,6 +448,8 @@ export default async function handler(req, res) {
       const jornadaMatch = /jornada\s*(\d+)/i.exec(ventana);
       const jornadaNum = jornadaMatch ? jornadaMatch[1] : String(partidos.length + 1);
       const actaExtra = ACTAS_CAPTURAS_FFCV[fechaStr] || null;
+      const ubicExtra = UBICACIONES_CAPTURAS_FFCV[fechaStr] || null;
+      const extraidoHtml = extraerPabellonYEnlaceDeHtml(html, fechaStr);
 
       const resultadoReal = esDescanso
         ? 'Descansa'
@@ -334,9 +461,24 @@ export default async function handler(req, res) {
 
       const estado = resultadoReal ? 'jugados' : 'por-jugar';
 
+      const pabellonFinal =
+        limpiarNombreInstalacion(actaExtra?.pabellon) ||
+        limpiarNombreInstalacion(ubicExtra?.pabellon) ||
+        limpiarNombreInstalacion(extraidoHtml.pabellon) ||
+        (esDescanso
+          ? `Jornada ${jornadaNum} · Descansa`
+          : `Por confirmar (FFCV · Jornada ${jornadaNum})`);
+
+      const urlMapaFinal = construirUrlGoogleMaps(
+        pabellonFinal,
+        extraidoHtml.urlMapa || ubicExtra?.urlMapa || ''
+      );
+
       partidos.push({
         id:
-          fechaStr === '21/11/2026'
+          fechaStr === '27/11/2026'
+            ? 'ffcv_ben_j4'
+            : fechaStr === '21/11/2026'
             ? 'ffcv_ben_j3'
             : fechaStr === '07/11/2026'
             ? 'ffcv_ben_j1'
@@ -347,11 +489,8 @@ export default async function handler(req, res) {
         condicion,
         fecha: fechaStr,
         hora: mHora ? `${mHora[1].padStart(2, '0')}:${mHora[2]}` : '',
-        pabellon: actaExtra?.pabellon
-          ? actaExtra.pabellon
-          : esDescanso
-          ? `Jornada ${jornadaNum} · Descansa`
-          : `Por confirmar (FFCV · Jornada ${jornadaNum})`,
+        pabellon: pabellonFinal,
+        urlMapa: urlMapaFinal,
         resultado: resultadoReal,
         urlPartido: actaExtra?.urlPartido || '',
         actaLocal: estado === 'jugados' ? actaExtra?.actaLocal || null : null,
