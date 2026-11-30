@@ -40,6 +40,7 @@ const PIN_INICIAL_OBLIGATORIO = '1234';
 const PIN_DIRECTIVA_INICIAL = '1980';
 const MAX_PERFILES_ESPECIALES_DIRECTIVA = 4;
 const TTL_SINCRONIZACION_MS = 6 * 60 * 60 * 1000;
+const CLAVE_PARTIDOS_LOCAL = 'cdra_partidos_local_ffcv_v4';
 
 const URL_PARTIDO_J3_FFCV =
   'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=26577319#alineaciones';
@@ -52,6 +53,337 @@ const COORDENADAS_PABELLONES_FFCV = {
   'pabellon el vedat': 'Pabellón El Vedat, Torrent, Valencia',
   'pabellón el vedat': 'Pabellón El Vedat, Torrent, Valencia'
 };
+
+const PARTIDOS_BASE_FFCV = [
+  {
+    id: 'ffcv_ben_j1',
+    categoria: 'Benjamín ♂',
+    estado: 'jugados',
+    rival: "Col. Trinitarias Valencia 'A'",
+    condicion: 'Local',
+    fecha: '07/11/2026',
+    hora: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=39.445978%2C-0.442227',
+    resultado: '0 - 0',
+    actaLocal: null,
+    actaVisitante: null
+  },
+  {
+    id: 'ffcv_ben_j2',
+    categoria: 'Benjamín ♂',
+    estado: 'jugados',
+    rival: 'Descansa',
+    condicion: 'Descanso',
+    fecha: '15/11/2026',
+    hora: '',
+    pabellon: 'Jornada 2 · Descansa',
+    urlMapa: '',
+    resultado: 'Descansa',
+    actaLocal: null,
+    actaVisitante: null
+  },
+  {
+    id: 'ffcv_ben_j3',
+    categoria: 'Benjamín ♂',
+    estado: 'jugados',
+    rival: "S.D. San Pedro Pascual 'A'",
+    condicion: 'Local',
+    fecha: '21/11/2026',
+    hora: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=39.445978%2C-0.442227',
+    resultado: '0 - 0',
+    urlPartido: URL_PARTIDO_J3_FFCV,
+    actaLocal: null,
+    actaVisitante: null
+  },
+  {
+    id: 'ffcv_ben_j4',
+    categoria: 'Benjamín ♂',
+    estado: 'jugados',
+    rival: "Salesianos San Antonio Abad 'A'",
+    condicion: 'Visitante',
+    fecha: '27/11/2026',
+    hora: '',
+    pabellon: 'Colegio Salesianos San Antonio Abad Pista 2',
+    urlMapa:
+      'https://www.google.com/maps/search/?api=1&query=Colegio%20Salesianos%20San%20Antonio%20Abad%20Pista%202%2C%20Valencia',
+    resultado: '0 - 0',
+    urlPartido: URL_PARTIDO_J3_FFCV,
+    actaLocal: null,
+    actaVisitante: null
+  },
+  {
+    id: 'ffcv_ben_j5',
+    categoria: 'Benjamín ♂',
+    estado: 'por-jugar',
+    rival: "Col. Santo Villanueva (Agustinos) 'A'",
+    condicion: 'Local',
+    fecha: '12/12/2026',
+    hora: '10:45',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=39.445978%2C-0.442227',
+    resultado: '',
+    actaLocal: null,
+    actaVisitante: null,
+    asistencia: {}
+  },
+  {
+    id: 'ffcv_ben_j6',
+    categoria: 'Benjamín ♂',
+    estado: 'por-jugar',
+    rival: 'C.D. Juan Comenius',
+    condicion: 'Visitante',
+    fecha: '19/12/2026',
+    hora: '10:00',
+    pabellon: 'Por confirmar (FFCV · Jornada 6)',
+    urlMapa: '',
+    resultado: '',
+    actaLocal: null,
+    actaVisitante: null,
+    asistencia: {}
+  },
+  {
+    id: 'ffcv_ben_j7',
+    categoria: 'Benjamín ♂',
+    estado: 'por-jugar',
+    rival: "Col. Niño Jesús 'A'",
+    condicion: 'Visitante',
+    fecha: '08/01/2027',
+    hora: '18:00',
+    pabellon: 'Por confirmar (FFCV · Jornada 7)',
+    urlMapa: '',
+    resultado: '',
+    actaLocal: null,
+    actaVisitante: null,
+    asistencia: {}
+  },
+  {
+    id: 'ffcv_ben_j8',
+    categoria: 'Benjamín ♂',
+    estado: 'por-jugar',
+    rival: "C.B. Inmaculada Corazon de María 'A'",
+    condicion: 'Local',
+    fecha: '16/01/2027',
+    hora: '10:45',
+    pabellon: 'Por confirmar (FFCV · Jornada 8)',
+    urlMapa: '',
+    resultado: '',
+    actaLocal: null,
+    actaVisitante: null,
+    asistencia: {}
+  },
+  {
+    id: 'ffcv_ben_j9',
+    categoria: 'Benjamín ♂',
+    estado: 'por-jugar',
+    rival: "C.E. La Anunciación 'A'",
+    condicion: 'Visitante',
+    fecha: '23/01/2027',
+    hora: '09:00',
+    pabellon: 'Por confirmar (FFCV · Jornada 9)',
+    urlMapa: '',
+    resultado: '',
+    actaLocal: null,
+    actaVisitante: null,
+    asistencia: {}
+  },
+  {
+    id: 'ffcv_ben_j10',
+    categoria: 'Benjamín ♂',
+    estado: 'por-jugar',
+    rival: "C.D. Sagrada Familia 'A'",
+    condicion: 'Local',
+    fecha: '30/01/2027',
+    hora: '10:45',
+    pabellon: 'Por confirmar (FFCV · Jornada 10)',
+    urlMapa: '',
+    resultado: '',
+    actaLocal: null,
+    actaVisitante: null,
+    asistencia: {}
+  },
+  {
+    id: 'ffcv_ben_j11',
+    categoria: 'Benjamín ♂',
+    estado: 'por-jugar',
+    rival: "EDELWEISS SCHOOL 'A'",
+    condicion: 'Visitante',
+    fecha: '06/02/2027',
+    hora: '09:00',
+    pabellon: 'Por confirmar (FFCV · Jornada 11)',
+    urlMapa: '',
+    resultado: '',
+    actaLocal: null,
+    actaVisitante: null,
+    asistencia: {}
+  },
+  {
+    id: 'ffcv_ben_j12',
+    categoria: 'Benjamín ♂',
+    estado: 'por-jugar',
+    rival: "Col. Trinitarias Valencia 'A'",
+    condicion: 'Visitante',
+    fecha: '13/02/2027',
+    hora: '11:15',
+    pabellon: 'Por confirmar (FFCV · Jornada 12)',
+    urlMapa: '',
+    resultado: '',
+    actaLocal: null,
+    actaVisitante: null,
+    asistencia: {}
+  },
+  {
+    id: 'ffcv_ben_j13',
+    categoria: 'Benjamín ♂',
+    estado: 'jugados',
+    rival: 'Descansa',
+    condicion: 'Descanso',
+    fecha: '20/02/2027',
+    hora: '10:45',
+    pabellon: 'Jornada 13 · Descansa',
+    urlMapa: '',
+    resultado: 'Descansa',
+    actaLocal: null,
+    actaVisitante: null
+  },
+  {
+    id: 'ffcv_ben_j14',
+    categoria: 'Benjamín ♂',
+    estado: 'por-jugar',
+    rival: "S.D. San Pedro Pascual 'A'",
+    condicion: 'Visitante',
+    fecha: '26/02/2027',
+    hora: '18:00',
+    pabellon: 'Por confirmar (FFCV · Jornada 14)',
+    urlMapa: '',
+    resultado: '',
+    actaLocal: null,
+    actaVisitante: null,
+    asistencia: {}
+  },
+  {
+    id: 'ffcv_ben_j15',
+    categoria: 'Benjamín ♂',
+    estado: 'por-jugar',
+    rival: "Salesianos San Antonio Abad 'A'",
+    condicion: 'Local',
+    fecha: '06/03/2027',
+    hora: '10:45',
+    pabellon: 'Por confirmar (FFCV · Jornada 15)',
+    urlMapa: '',
+    resultado: '',
+    actaLocal: null,
+    actaVisitante: null,
+    asistencia: {}
+  },
+  {
+    id: 'ffcv_ben_j16',
+    categoria: 'Benjamín ♂',
+    estado: 'por-jugar',
+    rival: "Col. Santo Villanueva (Agustinos) 'A'",
+    condicion: 'Visitante',
+    fecha: '12/03/2027',
+    hora: '18:00',
+    pabellon: 'Por confirmar (FFCV · Jornada 16)',
+    urlMapa: '',
+    resultado: '',
+    actaLocal: null,
+    actaVisitante: null,
+    asistencia: {}
+  },
+  {
+    id: 'ffcv_ben_j17',
+    categoria: 'Benjamín ♂',
+    estado: 'por-jugar',
+    rival: 'C.D. Juan Comenius',
+    condicion: 'Local',
+    fecha: '10/04/2027',
+    hora: '10:45',
+    pabellon: 'Por confirmar (FFCV · Jornada 17)',
+    urlMapa: '',
+    resultado: '',
+    actaLocal: null,
+    actaVisitante: null,
+    asistencia: {}
+  },
+  {
+    id: 'ffcv_ben_j18',
+    categoria: 'Benjamín ♂',
+    estado: 'por-jugar',
+    rival: "Col. Niño Jesús 'A'",
+    condicion: 'Local',
+    fecha: '17/04/2027',
+    hora: '10:45',
+    pabellon: 'Por confirmar (FFCV · Jornada 18)',
+    urlMapa: '',
+    resultado: '',
+    actaLocal: null,
+    actaVisitante: null,
+    asistencia: {}
+  },
+  {
+    id: 'ffcv_ben_j19',
+    categoria: 'Benjamín ♂',
+    estado: 'por-jugar',
+    rival: "C.B. Inmaculada Corazon de María 'A'",
+    condicion: 'Visitante',
+    fecha: '24/04/2027',
+    hora: '09:00',
+    pabellon: 'Por confirmar (FFCV · Jornada 19)',
+    urlMapa: '',
+    resultado: '',
+    actaLocal: null,
+    actaVisitante: null,
+    asistencia: {}
+  },
+  {
+    id: 'ffcv_ben_j20',
+    categoria: 'Benjamín ♂',
+    estado: 'por-jugar',
+    rival: "C.E. La Anunciación 'A'",
+    condicion: 'Local',
+    fecha: '08/05/2027',
+    hora: '10:45',
+    pabellon: 'Por confirmar (FFCV · Jornada 20)',
+    urlMapa: '',
+    resultado: '',
+    actaLocal: null,
+    actaVisitante: null,
+    asistencia: {}
+  },
+  {
+    id: 'ffcv_ben_j21',
+    categoria: 'Benjamín ♂',
+    estado: 'por-jugar',
+    rival: "C.D. Sagrada Familia 'A'",
+    condicion: 'Visitante',
+    fecha: '14/05/2027',
+    hora: '18:00',
+    pabellon: 'Por confirmar (FFCV · Jornada 21)',
+    urlMapa: '',
+    resultado: '',
+    actaLocal: null,
+    actaVisitante: null,
+    asistencia: {}
+  },
+  {
+    id: 'ffcv_ben_j22',
+    categoria: 'Benjamín ♂',
+    estado: 'por-jugar',
+    rival: "EDELWEISS SCHOOL 'A'",
+    condicion: 'Local',
+    fecha: '22/05/2027',
+    hora: '10:45',
+    pabellon: 'Por confirmar (FFCV · Jornada 22)',
+    urlMapa: '',
+    resultado: '',
+    actaLocal: null,
+    actaVisitante: null,
+    asistencia: {}
+  }
+];
 
 function limpiarNombreInstalacion(raw) {
   let texto = String(raw || '').trim();
@@ -94,249 +426,6 @@ function construirUrlGoogleMapsPartido(pabellonRaw, urlMapaRaw = '') {
     `${nombreInstalacion}, Valencia`
   )}`;
 }
-
-const ACTAS_FFCV_POR_FECHA = {
-  '27/11/2026': {
-    pabellon: 'Colegio Salesianos San Antonio Abad Pista 2',
-    resultado: '0 - 0',
-    urlPartido: URL_PARTIDO_J3_FFCV,
-    actaLocal: {
-      sistema: '1-1-2-1',
-      titulares: [
-        {
-          nombre: 'SAYAY FREIRE, LUCA',
-          posicion: 'Portero/a',
-          dorsal: '73',
-          badge: 'PT',
-          badgeColor: '#06b6d4',
-          foto: ''
-        },
-        {
-          nombre: 'CASES CARSÍ, GONZALO',
-          posicion: 'Pivot',
-          dorsal: '9',
-          foto: ''
-        },
-        {
-          nombre: 'BAÑULS MONASOR, JOAN',
-          posicion: 'Cierre',
-          dorsal: '10',
-          foto: ''
-        },
-        {
-          nombre: 'BOU ORTIZ, MATEO',
-          posicion: 'Alas',
-          dorsal: '27',
-          foto: ''
-        },
-        {
-          nombre: 'DIEGO',
-          posicion: 'Alas',
-          dorsal: '51',
-          foto: ''
-        }
-      ],
-      suplentes: [
-        {
-          nombre: 'RAMOS PÉREZ, RODRIGO',
-          posicion: 'Portero/a',
-          dorsal: '34',
-          badge: 'PS',
-          badgeColor: '#06b6d4',
-          foto: ''
-        },
-        {
-          nombre: 'GIMÉNEZ AUSINA, KAI',
-          posicion: 'Portero/a',
-          dorsal: '11',
-          badge: 'PS',
-          badgeColor: '#06b6d4',
-          foto: ''
-        },
-        {
-          nombre: 'GARCÍA CORBOZ, LUCA',
-          posicion: 'Pivot',
-          dorsal: '5',
-          foto: ''
-        },
-        {
-          nombre: 'SANZ GOMEZ, RODRIGO',
-          posicion: 'Alas',
-          dorsal: '16',
-          foto: ''
-        },
-        {
-          nombre: 'CUADRADO LÓPEZ, JOSÉ',
-          posicion: 'Alas',
-          dorsal: '17',
-          foto: ''
-        },
-        {
-          nombre: 'CLAUSI SEBASTIAN, BOSCO',
-          posicion: 'Pivot',
-          dorsal: '23',
-          foto: ''
-        },
-        {
-          nombre: 'CHUECA SERRANO, GONZALO',
-          posicion: 'Alas',
-          dorsal: '24',
-          foto: ''
-        }
-      ],
-      cuerpoTecnico: [
-        { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
-        { nombre: 'ROCHINA TRONCOSO, PABLO', posicion: 'Delegado de Campo', dorsal: '', foto: '' }
-      ]
-    },
-    actaVisitante: {
-      sistema: '1-1-2-1',
-      titulares: [
-        {
-          nombre: 'SANCHEZ GUILLEM, LUCAS',
-          posicion: 'Portero/a',
-          dorsal: '23',
-          badge: 'PT',
-          badgeColor: '#06b6d4',
-          foto: ''
-        },
-        {
-          nombre: 'ACERO BENITEZ, MARC',
-          posicion: 'Cierre',
-          dorsal: '7',
-          foto: ''
-        },
-        {
-          nombre: 'ZABALA ABAD, CHRISTOPHER',
-          posicion: 'Alas',
-          dorsal: '8',
-          foto: ''
-        },
-        {
-          nombre: 'LAZARO FERNANDEZ, MATEO',
-          posicion: 'Pivot',
-          dorsal: '10',
-          badge: 'C',
-          badgeColor: '#f97316',
-          foto: ''
-        },
-        {
-          nombre: 'PEREZ PASCUAL, PAULA',
-          posicion: 'Alas',
-          dorsal: '12',
-          foto: ''
-        }
-      ],
-      suplentes: [
-        {
-          nombre: 'HERRERO ANGEL, JAVIER',
-          posicion: 'Alas',
-          dorsal: '4',
-          foto: ''
-        },
-        {
-          nombre: 'RODRIGUEZ BURDEUS, THIAGO',
-          posicion: 'Pivot',
-          dorsal: '6',
-          foto: ''
-        }
-      ],
-      cuerpoTecnico: [
-        { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
-        { nombre: 'ANGEL LOZANO, JOSE ANGEL', posicion: 'Delegado Visitante', dorsal: '', foto: '' }
-      ]
-    }
-  },
-  '21/11/2026': {
-    pabellon: 'Polideportivo de Picanya Pista Techada',
-    resultado: '0 - 0',
-    urlPartido: URL_PARTIDO_J3_FFCV,
-    actaLocal: {
-      sistema: '1-1-2-1',
-      titulares: [
-        { nombre: 'SANCHEZ G...', posicion: 'Portero/a', dorsal: '11', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
-        { nombre: 'HERRERO ANGEL, ...', posicion: 'Alas', dorsal: '4', foto: '' },
-        { nombre: 'ACERO BENIT...', posicion: 'Cierre', dorsal: '7', badge: 'C', badgeColor: '#f97316', foto: '' },
-        { nombre: 'LAZARO FERNAN...', posicion: 'Pivot', dorsal: '10', foto: '' },
-        { nombre: 'PEREZ PASCUAL,...', posicion: 'Alas', dorsal: '12', foto: '' }
-      ],
-      suplentes: [
-        { nombre: 'FERNANDEZ CALZ...', posicion: 'Pivot', dorsal: '2', foto: '' },
-        { nombre: 'RODRIGUEZ BURD...', posicion: 'Pivot', dorsal: '6', foto: '' },
-        { nombre: 'ZABALA ABAD, C...', posicion: 'Alas', dorsal: '8', foto: '' },
-        { nombre: 'CHITA, ADRIAN', posicion: 'Alas', dorsal: '19', foto: '' },
-        { nombre: 'MORENO LOPEZ,...', posicion: 'Cierre', dorsal: '31', foto: '' }
-      ],
-      cuerpoTecnico: [
-        { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
-        { nombre: 'LÁZARO LOPÉZ, JOSÉ', posicion: 'Delegado de Campo', dorsal: '', foto: '' }
-      ]
-    },
-    actaVisitante: {
-      sistema: '1-1-2-1',
-      titulares: [
-        { nombre: 'CLEMA...', posicion: 'Portero/a', dorsal: '1', badge: 'C', badgeColor: '#f97316', foto: '' },
-        { nombre: 'BENITA DE PONTHI...', posicion: 'Alas', dorsal: '8', foto: '' },
-        { nombre: 'REINA MACIAN, ...', posicion: 'Cierre', dorsal: '10', foto: '' },
-        { nombre: 'MENGÓ CORNEJ...', posicion: 'Alas', dorsal: '12', foto: '' },
-        { nombre: 'HERNÁNDEZ MA...', posicion: 'Pivot', dorsal: '20', foto: '' }
-      ],
-      suplentes: [
-        { nombre: 'ZIELIKOV, R...', posicion: 'Portero/a', dorsal: '26', badge: 'PS', badgeColor: '#06b6d4', foto: '' },
-        { nombre: 'LÓPEZ SÁNCHEZ, ...', posicion: 'Alas', dorsal: '6', foto: '' },
-        { nombre: 'MILLER BRIA, AL...', posicion: 'Alas', dorsal: '24', foto: '' }
-      ],
-      cuerpoTecnico: [
-        { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' }
-      ]
-    }
-  },
-  '07/11/2026': {
-    pabellon: 'Polideportivo de Picanya Pista Techada',
-    resultado: '0 - 0',
-    urlPartido: URL_PARTIDO_J3_FFCV,
-    actaLocal: {
-      sistema: '1-1-2-1',
-      titulares: [
-        { nombre: 'SANCHEZ G...', posicion: 'Portero/a', dorsal: '18', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
-        { nombre: 'HERRERO AN...', posicion: 'Pivot', dorsal: '4', badge: 'C', badgeColor: '#f97316', foto: '' },
-        { nombre: 'ACERO BENITEZ, ...', posicion: 'Alas', dorsal: '7', foto: '' },
-        { nombre: 'LAZARO FERNAN...', posicion: 'Cierre', dorsal: '10', foto: '' },
-        { nombre: 'PEREZ PASCUAL,...', posicion: 'Alas', dorsal: '12', foto: '' }
-      ],
-      suplentes: [
-        { nombre: 'RODRIGUEZ BURD...', posicion: 'Alas', dorsal: '6', foto: '' },
-        { nombre: 'ZABALA ABAD, C...', posicion: 'Alas', dorsal: '8', foto: '' },
-        { nombre: 'CHITA, ADRIAN', posicion: 'Pivot', dorsal: '19', foto: '' },
-        { nombre: 'MORENO LOPEZ,...', posicion: 'Cierre', dorsal: '31', foto: '' }
-      ],
-      cuerpoTecnico: [
-        { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
-        { nombre: 'LÁZARO LOPÉZ, JOSÉ', posicion: 'Delegado de Campo', dorsal: '', foto: '' }
-      ]
-    },
-    actaVisitante: {
-      sistema: '1-1-2-1',
-      titulares: [
-        { nombre: 'ARRIBAS S...', posicion: 'Portero/a', dorsal: '21', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
-        { nombre: 'FRANCES BOLU...', posicion: 'Cierre', dorsal: '10', foto: '' },
-        { nombre: 'ELVIAS FAYOS, A...', posicion: 'Alas', dorsal: '12', foto: '' },
-        { nombre: 'VALIENTE SA...', posicion: 'Alas', dorsal: '19', badge: 'C', badgeColor: '#f97316', foto: '' },
-        { nombre: 'GARCIA GAONA, ...', posicion: 'Pivot', dorsal: '22', foto: '' }
-      ],
-      suplentes: [
-        { nombre: 'FABREGAT MILLET...', posicion: 'Alas', dorsal: '7', foto: '' },
-        { nombre: 'FLORES VACA, EL...', posicion: 'Alas', dorsal: '8', foto: '' },
-        { nombre: 'DIMITROV, PLAM...', posicion: 'Pivot', dorsal: '9', foto: '' },
-        { nombre: 'VASQUEZ LANCH...', posicion: 'Cierre', dorsal: '18', foto: '' }
-      ],
-      cuerpoTecnico: [
-        { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
-        { nombre: 'MERCADER BAUDES, M...', posicion: 'Delegado Visitante', dorsal: '', foto: '' }
-      ]
-    }
-  }
-};
 
 const UBICACIONES_POR_FECHA_FFCV = {
   '12/12/2026': {
@@ -407,11 +496,13 @@ function leerListaLocal(clave, respaldo) {
     const saved = localStorage.getItem(clave);
     if (saved !== null) {
       const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed)) return parsed;
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed;
+      }
     }
   } catch {
   }
-  return respaldo;
+  return Array.isArray(respaldo) ? respaldo : [];
 }
 
 function limpiarTelefono(tel) {
@@ -700,14 +791,12 @@ function normalizarActaEquipo(rawActa) {
 }
 
 function resolverUbicacionPartido(raw, previo, fecha) {
-  const actaPorFecha = ACTAS_FFCV_POR_FECHA[fecha] || null;
   const ubicPorFecha = UBICACIONES_POR_FECHA_FFCV[fecha] || null;
 
   const candidatoPabellon =
     limpiarNombreInstalacion(raw?.pabellon) ||
     limpiarNombreInstalacion(raw?.instalacion) ||
     limpiarNombreInstalacion(raw?.ubicacion) ||
-    limpiarNombreInstalacion(actaPorFecha?.pabellon) ||
     limpiarNombreInstalacion(ubicPorFecha?.pabellon) ||
     limpiarNombreInstalacion(previo?.pabellon);
 
@@ -731,7 +820,7 @@ function resolverUbicacionPartido(raw, previo, fecha) {
 }
 
 function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
-  const listaActual = Array.isArray(actuales) ? actuales : [];
+  const listaActual = Array.isArray(actuales) && actuales.length > 0 ? actuales : PARTIDOS_BASE_FFCV;
   const listaEntrante = Array.isArray(entrantes) ? entrantes : [];
 
   const mapaActual = new Map();
@@ -748,29 +837,29 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
   for (const raw of listaEntrante) {
     if (!raw || typeof raw !== 'object') continue;
     const cat = raw.categoria || categoriaActiva || 'Benjamín ♂';
-    const rival = String(raw.rival || 'Rival por confirmar').trim();
-    const condicion = String(raw.condicion || 'Local').trim();
     const fecha = String(raw.fecha || 'Por confirmar').trim();
-    const hora = String(raw.hora || '').trim();
-    const actaPorFecha = ACTAS_FFCV_POR_FECHA[fecha] || null;
     const id = String(raw.id || clavePartido({ ...raw, categoria: cat }, cat)).trim();
-
     const previo = mapaActual.get(id);
+
+    const rivalEntrante = String(raw.rival || '').trim();
+    const rivalPrevio = String(previo?.rival || '').trim();
+    const rival = rivalEntrante || rivalPrevio || 'Rival por confirmar';
+
+    const condicion = String(raw.condicion || previo?.condicion || 'Local').trim();
+    const hora = String(raw.hora || previo?.hora || '').trim();
+
     if (!previo) nuevosCount += 1;
 
     const { pabellon, urlMapa } = resolverUbicacionPartido(raw, previo, fecha);
 
     const esDescanso = condicion === 'Descanso' || rival.toLowerCase() === 'descansa';
     const resultadoEntrante = String(raw.resultado || '').trim();
-    const resultadoCaptura = String(actaPorFecha?.resultado || '').trim();
     const resultadoPrevio = String(previo?.resultado || '').trim();
 
     const resultadoPropio = esDescanso
       ? 'Descansa'
       : esMarcadorValidoPartido(resultadoEntrante)
       ? resultadoEntrante
-      : esMarcadorValidoPartido(resultadoCaptura)
-      ? resultadoCaptura
       : esMarcadorValidoPartido(resultadoPrevio)
       ? resultadoPrevio
       : '';
@@ -793,15 +882,11 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
 
     const actaLocalEntrante =
       estadoFinal === 'jugados' && !esDescanso
-        ? normalizarActaEquipo(raw.actaLocal) ||
-          normalizarActaEquipo(actaPorFecha?.actaLocal) ||
-          normalizarActaEquipo(previo?.actaLocal)
+        ? normalizarActaEquipo(raw.actaLocal) || normalizarActaEquipo(previo?.actaLocal)
         : null;
     const actaVisitanteEntrante =
       estadoFinal === 'jugados' && !esDescanso
-        ? normalizarActaEquipo(raw.actaVisitante) ||
-          normalizarActaEquipo(actaPorFecha?.actaVisitante) ||
-          normalizarActaEquipo(previo?.actaVisitante)
+        ? normalizarActaEquipo(raw.actaVisitante) || normalizarActaEquipo(previo?.actaVisitante)
         : null;
 
     vistos.add(id);
@@ -816,7 +901,7 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
       hora,
       pabellon,
       urlMapa,
-      urlPartido: raw.urlPartido || actaPorFecha?.urlPartido || previo?.urlPartido || '',
+      urlPartido: raw.urlPartido || previo?.urlPartido || '',
       estado: estadoFinal,
       resultado: estadoFinal === 'jugados' ? resultadoPropio : '',
       actaLocal: estadoFinal === 'jugados' ? actaLocalEntrante : null,
@@ -831,19 +916,15 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
     if (vistos.has(id)) continue;
 
     const fechaPrev = String(previo.fecha || '').trim();
-    const actaPorFecha = ACTAS_FFCV_POR_FECHA[fechaPrev] || null;
     const { pabellon, urlMapa } = resolverUbicacionPartido(previo, previo, fechaPrev);
 
     const esDescanso =
       previo.condicion === 'Descanso' || String(previo.rival || '').toLowerCase() === 'descansa';
     const resultadoPrevio = String(previo.resultado || '').trim();
-    const resultadoCaptura = String(actaPorFecha?.resultado || '').trim();
     const resultadoEfectivo = esDescanso
       ? 'Descansa'
       : esMarcadorValidoPartido(resultadoPrevio)
       ? resultadoPrevio
-      : esMarcadorValidoPartido(resultadoCaptura)
-      ? resultadoCaptura
       : '';
     const tieneResultadoReal = esDescanso || Boolean(resultadoEfectivo);
     const estadoFinal = tieneResultadoReal ? 'jugados' : 'por-jugar';
@@ -857,22 +938,25 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
       id,
       pabellon,
       urlMapa,
-      urlPartido: previo.urlPartido || actaPorFecha?.urlPartido || '',
+      urlPartido: previo.urlPartido || '',
       estado: estadoFinal,
       resultado: estadoFinal === 'jugados' ? resultadoEfectivo : '',
       actaLocal:
         estadoFinal === 'jugados' && !esDescanso
-          ? normalizarActaEquipo(previo.actaLocal) || normalizarActaEquipo(actaPorFecha?.actaLocal)
+          ? normalizarActaEquipo(previo.actaLocal)
           : null,
       actaVisitante:
         estadoFinal === 'jugados' && !esDescanso
-          ? normalizarActaEquipo(previo.actaVisitante) ||
-            normalizarActaEquipo(actaPorFecha?.actaVisitante)
+          ? normalizarActaEquipo(previo.actaVisitante)
           : null
     });
   }
 
-  return { partidos: fusion, nuevosCount, pasadosAJugadosCount };
+  return {
+    partidos: fusion.length > 0 ? fusion : PARTIDOS_BASE_FFCV,
+    nuevosCount,
+    pasadosAJugadosCount
+  };
 }
 
 function formatearFechaCortaSeleccionada(fechaStr) {
@@ -1076,25 +1160,15 @@ function PantallaDetallePartidoSeleccionado({
   const esDescanso = condicion === 'Descanso' || rival.toLowerCase() === 'descansa';
 
   const actaLocal =
-    esPartidoJugado && !esDescanso
-      ? normalizarActaEquipo(partido?.actaLocal) ||
-        normalizarActaEquipo(ACTAS_FFCV_POR_FECHA[partido?.fecha]?.actaLocal)
-      : null;
+    esPartidoJugado && !esDescanso ? normalizarActaEquipo(partido?.actaLocal) : null;
   const actaVisitante =
-    esPartidoJugado && !esDescanso
-      ? normalizarActaEquipo(partido?.actaVisitante) ||
-        normalizarActaEquipo(ACTAS_FFCV_POR_FECHA[partido?.fecha]?.actaVisitante)
-      : null;
+    esPartidoJugado && !esDescanso ? normalizarActaEquipo(partido?.actaVisitante) : null;
   const tieneActaDisponible = Boolean(actaLocal || actaVisitante);
 
   useEffect(() => {
     if (!partido) return;
-    const actaL =
-      normalizarActaEquipo(partido.actaLocal) ||
-      normalizarActaEquipo(ACTAS_FFCV_POR_FECHA[partido?.fecha]?.actaLocal);
-    const actaV =
-      normalizarActaEquipo(partido.actaVisitante) ||
-      normalizarActaEquipo(ACTAS_FFCV_POR_FECHA[partido?.fecha]?.actaVisitante);
+    const actaL = normalizarActaEquipo(partido.actaLocal);
+    const actaV = normalizarActaEquipo(partido.actaVisitante);
     if (partido.estado === 'jugados' && (actaL || actaV)) {
       setSeccionActiva('alineaciones');
     } else {
@@ -1964,335 +2038,7 @@ export default function App() {
   const [partidosSubtab, setPartidosSubtab] = useState('por-jugar');
   const [partidoSeleccionadoDetalle, setPartidoSeleccionadoDetalle] = useState(null);
   const [partidosLista, setPartidosLista] = useState(() =>
-    leerListaLocal('cdra_partidos_local_ffcv_v3', [
-      {
-        id: 'ffcv_ben_j1',
-        categoria: 'Benjamín ♂',
-        estado: 'jugados',
-        rival: "Col. Trinitarias Valencia 'A'",
-        condicion: 'Local',
-        fecha: '07/11/2026',
-        hora: '',
-        pabellon: 'Polideportivo de Picanya Pista Techada',
-        urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
-        resultado: '0 - 0',
-        actaLocal: ACTAS_FFCV_POR_FECHA['07/11/2026'].actaLocal,
-        actaVisitante: ACTAS_FFCV_POR_FECHA['07/11/2026'].actaVisitante
-      },
-      {
-        id: 'ffcv_ben_j2',
-        categoria: 'Benjamín ♂',
-        estado: 'jugados',
-        rival: 'Descansa',
-        condicion: 'Descanso',
-        fecha: '15/11/2026',
-        hora: '',
-        pabellon: 'Jornada 2 · Descansa',
-        urlMapa: '',
-        resultado: 'Descansa',
-        actaLocal: null,
-        actaVisitante: null
-      },
-      {
-        id: 'ffcv_ben_j3',
-        categoria: 'Benjamín ♂',
-        estado: 'jugados',
-        rival: "S.D. San Pedro Pascual 'A'",
-        condicion: 'Local',
-        fecha: '21/11/2026',
-        hora: '',
-        pabellon: 'Polideportivo de Picanya Pista Techada',
-        urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
-        resultado: '0 - 0',
-        urlPartido: URL_PARTIDO_J3_FFCV,
-        actaLocal: ACTAS_FFCV_POR_FECHA['21/11/2026'].actaLocal,
-        actaVisitante: ACTAS_FFCV_POR_FECHA['21/11/2026'].actaVisitante
-      },
-      {
-        id: 'ffcv_ben_j4',
-        categoria: 'Benjamín ♂',
-        estado: 'jugados',
-        rival: "Salesianos San Antonio Abad 'A'",
-        condicion: 'Visitante',
-        fecha: '27/11/2026',
-        hora: '',
-        pabellon: 'Colegio Salesianos San Antonio Abad Pista 2',
-        urlMapa: construirUrlGoogleMapsPartido('Colegio Salesianos San Antonio Abad Pista 2'),
-        resultado: '0 - 0',
-        urlPartido: URL_PARTIDO_J3_FFCV,
-        actaLocal: ACTAS_FFCV_POR_FECHA['27/11/2026'].actaLocal,
-        actaVisitante: ACTAS_FFCV_POR_FECHA['27/11/2026'].actaVisitante
-      },
-      {
-        id: 'ffcv_ben_j5',
-        categoria: 'Benjamín ♂',
-        estado: 'por-jugar',
-        rival: "Col. Santo Villanueva (Agustinos) 'A'",
-        condicion: 'Local',
-        fecha: '12/12/2026',
-        hora: '10:45',
-        pabellon: 'Polideportivo de Picanya Pista Techada',
-        urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
-        resultado: '',
-        actaLocal: null,
-        actaVisitante: null,
-        asistencia: {}
-      },
-      {
-        id: 'ffcv_ben_j6',
-        categoria: 'Benjamín ♂',
-        estado: 'por-jugar',
-        rival: 'C.D. Juan Comenius',
-        condicion: 'Visitante',
-        fecha: '19/12/2026',
-        hora: '10:00',
-        pabellon: 'Por confirmar (FFCV · Jornada 6)',
-        urlMapa: '',
-        resultado: '',
-        actaLocal: null,
-        actaVisitante: null,
-        asistencia: {}
-      },
-      {
-        id: 'ffcv_ben_j7',
-        categoria: 'Benjamín ♂',
-        estado: 'por-jugar',
-        rival: "Col. Niño Jesús 'A'",
-        condicion: 'Visitante',
-        fecha: '08/01/2027',
-        hora: '18:00',
-        pabellon: 'Por confirmar (FFCV · Jornada 7)',
-        urlMapa: '',
-        resultado: '',
-        actaLocal: null,
-        actaVisitante: null,
-        asistencia: {}
-      },
-      {
-        id: 'ffcv_ben_j8',
-        categoria: 'Benjamín ♂',
-        estado: 'por-jugar',
-        rival: "C.B. Inmaculada Corazon de María 'A'",
-        condicion: 'Local',
-        fecha: '16/01/2027',
-        hora: '10:45',
-        pabellon: 'Por confirmar (FFCV · Jornada 8)',
-        urlMapa: '',
-        resultado: '',
-        actaLocal: null,
-        actaVisitante: null,
-        asistencia: {}
-      },
-      {
-        id: 'ffcv_ben_j9',
-        categoria: 'Benjamín ♂',
-        estado: 'por-jugar',
-        rival: "C.E. La Anunciación 'A'",
-        condicion: 'Visitante',
-        fecha: '23/01/2027',
-        hora: '09:00',
-        pabellon: 'Por confirmar (FFCV · Jornada 9)',
-        urlMapa: '',
-        resultado: '',
-        actaLocal: null,
-        actaVisitante: null,
-        asistencia: {}
-      },
-      {
-        id: 'ffcv_ben_j10',
-        categoria: 'Benjamín ♂',
-        estado: 'por-jugar',
-        rival: "C.D. Sagrada Familia 'A'",
-        condicion: 'Local',
-        fecha: '30/01/2027',
-        hora: '10:45',
-        pabellon: 'Por confirmar (FFCV · Jornada 10)',
-        urlMapa: '',
-        resultado: '',
-        actaLocal: null,
-        actaVisitante: null,
-        asistencia: {}
-      },
-      {
-        id: 'ffcv_ben_j11',
-        categoria: 'Benjamín ♂',
-        estado: 'por-jugar',
-        rival: "EDELWEISS SCHOOL 'A'",
-        condicion: 'Visitante',
-        fecha: '06/02/2027',
-        hora: '09:00',
-        pabellon: 'Por confirmar (FFCV · Jornada 11)',
-        urlMapa: '',
-        resultado: '',
-        actaLocal: null,
-        actaVisitante: null,
-        asistencia: {}
-      },
-      {
-        id: 'ffcv_ben_j12',
-        categoria: 'Benjamín ♂',
-        estado: 'por-jugar',
-        rival: "Col. Trinitarias Valencia 'A'",
-        condicion: 'Visitante',
-        fecha: '13/02/2027',
-        hora: '11:15',
-        pabellon: 'Por confirmar (FFCV · Jornada 12)',
-        urlMapa: '',
-        resultado: '',
-        actaLocal: null,
-        actaVisitante: null,
-        asistencia: {}
-      },
-      {
-        id: 'ffcv_ben_j13',
-        categoria: 'Benjamín ♂',
-        estado: 'jugados',
-        rival: 'Descansa',
-        condicion: 'Descanso',
-        fecha: '20/02/2027',
-        hora: '10:45',
-        pabellon: 'Jornada 13 · Descansa',
-        urlMapa: '',
-        resultado: 'Descansa',
-        actaLocal: null,
-        actaVisitante: null
-      },
-      {
-        id: 'ffcv_ben_j14',
-        categoria: 'Benjamín ♂',
-        estado: 'por-jugar',
-        rival: "S.D. San Pedro Pascual 'A'",
-        condicion: 'Visitante',
-        fecha: '26/02/2027',
-        hora: '18:00',
-        pabellon: 'Por confirmar (FFCV · Jornada 14)',
-        urlMapa: '',
-        resultado: '',
-        actaLocal: null,
-        actaVisitante: null,
-        asistencia: {}
-      },
-      {
-        id: 'ffcv_ben_j15',
-        categoria: 'Benjamín ♂',
-        estado: 'por-jugar',
-        rival: "Salesianos San Antonio Abad 'A'",
-        condicion: 'Local',
-        fecha: '06/03/2027',
-        hora: '10:45',
-        pabellon: 'Por confirmar (FFCV · Jornada 15)',
-        urlMapa: '',
-        resultado: '',
-        actaLocal: null,
-        actaVisitante: null,
-        asistencia: {}
-      },
-      {
-        id: 'ffcv_ben_j16',
-        categoria: 'Benjamín ♂',
-        estado: 'por-jugar',
-        rival: "Col. Santo Villanueva (Agustinos) 'A'",
-        condicion: 'Visitante',
-        fecha: '12/03/2027',
-        hora: '18:00',
-        pabellon: 'Por confirmar (FFCV · Jornada 16)',
-        urlMapa: '',
-        resultado: '',
-        actaLocal: null,
-        actaVisitante: null,
-        asistencia: {}
-      },
-      {
-        id: 'ffcv_ben_j17',
-        categoria: 'Benjamín ♂',
-        estado: 'por-jugar',
-        rival: 'C.D. Juan Comenius',
-        condicion: 'Local',
-        fecha: '10/04/2027',
-        hora: '10:45',
-        pabellon: 'Por confirmar (FFCV · Jornada 17)',
-        urlMapa: '',
-        resultado: '',
-        actaLocal: null,
-        actaVisitante: null,
-        asistencia: {}
-      },
-      {
-        id: 'ffcv_ben_j18',
-        categoria: 'Benjamín ♂',
-        estado: 'por-jugar',
-        rival: "Col. Niño Jesús 'A'",
-        condicion: 'Local',
-        fecha: '17/04/2027',
-        hora: '10:45',
-        pabellon: 'Por confirmar (FFCV · Jornada 18)',
-        urlMapa: '',
-        resultado: '',
-        actaLocal: null,
-        actaVisitante: null,
-        asistencia: {}
-      },
-      {
-        id: 'ffcv_ben_j19',
-        categoria: 'Benjamín ♂',
-        estado: 'por-jugar',
-        rival: "C.B. Inmaculada Corazon de María 'A'",
-        condicion: 'Visitante',
-        fecha: '24/04/2027',
-        hora: '09:00',
-        pabellon: 'Por confirmar (FFCV · Jornada 19)',
-        urlMapa: '',
-        resultado: '',
-        actaLocal: null,
-        actaVisitante: null,
-        asistencia: {}
-      },
-      {
-        id: 'ffcv_ben_j20',
-        categoria: 'Benjamín ♂',
-        estado: 'por-jugar',
-        rival: "C.E. La Anunciación 'A'",
-        condicion: 'Local',
-        fecha: '08/05/2027',
-        hora: '10:45',
-        pabellon: 'Por confirmar (FFCV · Jornada 20)',
-        urlMapa: '',
-        resultado: '',
-        actaLocal: null,
-        actaVisitante: null,
-        asistencia: {}
-      },
-      {
-        id: 'ffcv_ben_j21',
-        categoria: 'Benjamín ♂',
-        estado: 'por-jugar',
-        rival: "C.D. Sagrada Familia 'A'",
-        condicion: 'Visitante',
-        fecha: '14/05/2027',
-        hora: '18:00',
-        pabellon: 'Por confirmar (FFCV · Jornada 21)',
-        urlMapa: '',
-        resultado: '',
-        actaLocal: null,
-        actaVisitante: null,
-        asistencia: {}
-      },
-      {
-        id: 'ffcv_ben_j22',
-        categoria: 'Benjamín ♂',
-        estado: 'por-jugar',
-        rival: "EDELWEISS SCHOOL 'A'",
-        condicion: 'Local',
-        fecha: '22/05/2027',
-        hora: '10:45',
-        pabellon: 'Por confirmar (FFCV · Jornada 22)',
-        urlMapa: '',
-        resultado: '',
-        actaLocal: null,
-        actaVisitante: null,
-        asistencia: {}
-      }
-    ])
+    leerListaLocal(CLAVE_PARTIDOS_LOCAL, PARTIDOS_BASE_FFCV)
   );
 
   const [actualizandoPartidosFfcv, setActualizandoPartidosFfcv] = useState(false);
@@ -2411,7 +2157,7 @@ export default function App() {
   const miClavePerfil = obtenerClaveUnicaPerfil({ ...perfil, id: miIdPerfil });
 
   const { totalPorJugarCategoria, totalJugadosCategoria } = useMemo(() => {
-    const listaSegura = Array.isArray(partidosLista) ? partidosLista : [];
+    const listaSegura = Array.isArray(partidosLista) && partidosLista.length > 0 ? partidosLista : PARTIDOS_BASE_FFCV;
     const catNorm = normalizarCategoria(categoriaActiva || '');
     let porJugar = 0;
     let jugados = 0;
@@ -2432,7 +2178,7 @@ export default function App() {
   const marcarAsistenciaPartido = (partidoId, estadoAsis) => {
     const claveUsr = miClavePerfil || 'usuario_actual';
     const nombreUsr = perfil?.nombre || 'Jugador';
-    const baseLista = Array.isArray(partidosLista) ? partidosLista : [];
+    const baseLista = Array.isArray(partidosLista) && partidosLista.length > 0 ? partidosLista : PARTIDOS_BASE_FFCV;
     const actualizada = baseLista.map((pt) => {
       if (!pt || pt.id !== partidoId) return pt;
       const asistenciaPrevia =
@@ -2446,11 +2192,12 @@ export default function App() {
       };
     });
     setPartidosLista(actualizada);
-    guardarLocalSeguro('cdra_partidos_local_ffcv_v3', actualizada);
+    guardarLocalSeguro(CLAVE_PARTIDOS_LOCAL, actualizada);
   };
 
   const sincronizarPartidosDesdeFfcv = useCallback(async () => {
     setActualizandoPartidosFfcv(true);
+    const baseActual = Array.isArray(partidosLista) && partidosLista.length > 0 ? partidosLista : PARTIDOS_BASE_FFCV;
     const urlCategoria = URLS_FFCV_POR_CATEGORIA[categoriaActiva] || URL_FFCV_EQUIPO;
     try {
       const resp = await fetch(ENDPOINT_SINCRONIZAR_PARTIDOS, {
@@ -2472,19 +2219,19 @@ export default function App() {
       }
 
       const entrantes = Array.isArray(data?.partidos) ? data.partidos : [];
-      const fusion = fusionarPartidosFfcv(partidosLista, entrantes, categoriaActiva);
+      const fusion = fusionarPartidosFfcv(baseActual, entrantes, categoriaActiva);
       setPartidosLista(fusion.partidos);
-      guardarLocalSeguro('cdra_partidos_local_ffcv_v3', fusion.partidos);
+      guardarLocalSeguro(CLAVE_PARTIDOS_LOCAL, fusion.partidos);
 
       alert(
         `Actualizado desde FFCV: ${fusion.nuevosCount} partido(s) nuevo(s) y ${fusion.pasadosAJugadosCount} movido(s) a Jugados.`
       );
     } catch (err) {
-      const fusionLocal = fusionarPartidosFfcv(partidosLista, [], categoriaActiva);
+      const fusionLocal = fusionarPartidosFfcv(baseActual, [], categoriaActiva);
       setPartidosLista(fusionLocal.partidos);
-      guardarLocalSeguro('cdra_partidos_local_ffcv_v3', fusionLocal.partidos);
+      guardarLocalSeguro(CLAVE_PARTIDOS_LOCAL, fusionLocal.partidos);
       alert(
-        `No se pudo consultar FFCV (${err?.message || 'error de red'}); se aplicó la revisión local.`
+        `No se pudo consultar FFCV (${err?.message || 'error de red'}); se conservaron los partidos actuales.`
       );
     } finally {
       setActualizandoPartidosFfcv(false);
@@ -3911,7 +3658,10 @@ export default function App() {
             </div>
 
             {(() => {
-              const listaSegura = Array.isArray(partidosLista) ? partidosLista : [];
+              const listaSegura =
+                Array.isArray(partidosLista) && partidosLista.length > 0
+                  ? partidosLista
+                  : PARTIDOS_BASE_FFCV;
               const filtrados = listaSegura.filter(
                 (pt) =>
                   pt &&
