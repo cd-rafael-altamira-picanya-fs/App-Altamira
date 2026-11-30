@@ -17,6 +17,9 @@ const DIRECCIONES_POR_INSTALACION = {
   'polideportivo parque de benicalap': 'Polideportivo Parque de Benicalap, Valencia',
   'colegio san pedro pascual pista a': 'Colegio San Pedro Pascual, Valencia',
   'colegio agustinos pista 2': 'Colegio Santo Villanueva Agustinos, Valencia',
+  'colegio inmaculado corazon de maria a': 'Colegio Inmaculado Corazón de María, Valencia',
+  'colegio inmaculado corazón de maría a': 'Colegio Inmaculado Corazón de María, Valencia',
+  'colegio sagrada familia': 'Colegio Sagrada Familia, Valencia',
   'pabellon el vedat': 'Pabellón El Vedat, Torrent, Valencia',
   'pabellón el vedat': 'Pabellón El Vedat, Torrent, Valencia'
 };
@@ -47,7 +50,7 @@ function limpiarNombreInstalacion(raw) {
   texto = texto.replace(/^por confirmar\s*\([^)]*\)\s*/i, '').trim();
   texto = texto.replace(/·\s*jornada\s*\d+.*$/i, '').trim();
   texto = texto.replace(/^\(?\s*ffcv\s*·\s*jornada\s*\d+\s*\)?$/i, '').trim();
-  if (/^por confirmar$/i.test(texto) \vert{}\vert{} /^descansa$/i.test(texto)) return '';
+  if (/^por confirmar$/i.test(texto) || /^descansa$/i.test(texto)) return '';
   return texto;
 }
 
@@ -241,6 +244,30 @@ const UBICACIONES_CAPTURAS_FFCV = {
   '12/03/2027': {
     pabellon: 'Colegio Agustinos Pista 2',
     urlMapa: construirUrlGoogleMaps('Colegio Agustinos Pista 2')
+  },
+  '10/04/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada')
+  },
+  '17/04/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada')
+  },
+  '24/04/2027': {
+    pabellon: 'Colegio Inmaculado Corazón de María A',
+    urlMapa: construirUrlGoogleMaps('Colegio Inmaculado Corazón de María A')
+  },
+  '08/05/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada')
+  },
+  '14/05/2027': {
+    pabellon: 'Colegio Sagrada Familia',
+    urlMapa: construirUrlGoogleMaps('Colegio Sagrada Familia')
+  },
+  '22/05/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada')
   }
 };
 
