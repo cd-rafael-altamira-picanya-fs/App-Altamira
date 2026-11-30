@@ -579,112 +579,55 @@ export default function App() {
     guardarLocalSeguro('cdra_categoria_activa', valida);
   };
 
-  const [partidosSubtab, setPartidosSubtab] = useState('jugados');
+  const [partidosSubtab, setPartidosSubtab] = useState('por-jugar');
   const [partidosLista, setPartidosLista] = useState(() =>
-    leerListaLocal('cdra_partidos_local_v2', [
+    leerListaLocal('cdra_partidos_local', [
       {
-        id: 'ffcv_ben_j1',
-        jornada: 'Jornada 1',
-        categoria: 'Benjamín ♂',
-        estado: 'jugados',
-        rival: "Col. Trinitarias Valencia 'A'",
-        condicion: 'Local',
-        fecha: '07/11/2026',
-        hora: 'Por confirmar',
-        pabellon: 'Por confirmar',
-        resultado: '',
-        descansa: false,
-        asistencia: {}
-      },
-      {
-        id: 'ffcv_ben_j2',
-        jornada: 'Jornada 2',
-        categoria: 'Benjamín ♂',
-        estado: 'jugados',
-        rival: 'Descansa',
-        condicion: 'Descansa',
-        fecha: '15/11/2026',
-        hora: '',
-        pabellon: '',
-        resultado: 'Descansa',
-        descansa: true,
-        asistencia: {}
-      },
-      {
-        id: 'ffcv_ben_j3',
-        jornada: 'Jornada 3',
-        categoria: 'Benjamín ♂',
-        estado: 'jugados',
-        rival: "S.D. San Pedro Pascual 'A'",
-        condicion: 'Local',
-        fecha: '21/11/2026',
-        hora: 'Por confirmar',
-        pabellon: 'Por confirmar',
-        resultado: '',
-        descansa: false,
-        asistencia: {}
-      },
-      {
-        id: 'ffcv_ben_j4',
-        jornada: 'Jornada 4',
-        categoria: 'Benjamín ♂',
-        estado: 'jugados',
-        rival: "Salesianos San Antonio Abad 'A'",
-        condicion: 'Visitante',
-        fecha: '27/11/2026',
-        hora: 'Por confirmar',
-        pabellon: 'Por confirmar',
-        resultado: '',
-        descansa: false,
-        asistencia: {}
-      },
-      {
-        id: 'ffcv_ben_j5',
-        jornada: 'Jornada 5',
+        id: 'pj_ben_1',
         categoria: 'Benjamín ♂',
         estado: 'por-jugar',
-        rival: 'Por confirmar (FFCV)',
+        rival: 'C.F.S. Picanya',
         condicion: 'Local',
-        fecha: '04/12/2026',
-        hora: 'Por confirmar',
+        fecha: '05/12/2026',
+        hora: '10:00',
         pabellon: 'Pabellón Municipal de Picanya',
-        resultado: '',
-        descansa: false,
         asistencia: {}
       },
       {
-        id: 'ffcv_ben_j6',
-        jornada: 'Jornada 6',
+        id: 'pj_ben_2',
         categoria: 'Benjamín ♂',
         estado: 'por-jugar',
-        rival: 'Por confirmar (FFCV)',
+        rival: 'U.D. Torrent F.S.',
         condicion: 'Visitante',
         fecha: '12/12/2026',
-        hora: 'Por confirmar',
-        pabellon: 'Por confirmar',
-        resultado: '',
-        descansa: false,
+        hora: '11:15',
+        pabellon: 'Pabellón El Vedat',
         asistencia: {}
+      },
+      {
+        id: 'pj_ben_3',
+        categoria: 'Benjamín ♂',
+        estado: 'jugados',
+        rival: 'C.D. Paiporta F.S.',
+        condicion: 'Local',
+        fecha: '21/11/2026',
+        hora: '09:30',
+        pabellon: 'Pabellón Municipal de Picanya',
+        resultado: '5 - 3'
+      },
+      {
+        id: 'pj_ben_4',
+        categoria: 'Benjamín ♂',
+        estado: 'jugados',
+        rival: 'F.S. Alaquàs',
+        condicion: 'Visitante',
+        fecha: '14/11/2026',
+        hora: '10:30',
+        pabellon: 'Polideportivo El Bovalar',
+        resultado: '4 - 4'
       }
     ])
   );
-  const [mostrarFormPartido, setMostrarFormPartido] = useState(false);
-  const [nuevoPartido, setNuevoPartido] = useState({
-    jornada: '',
-    rival: '',
-    condicion: 'Local',
-    estado: 'por-jugar',
-    fecha: '',
-    hora: '',
-    pabellon: '',
-    resultado: '',
-    descansa: false
-  });
-
-  const guardarPartidosActualizados = (actualizada) => {
-    setPartidosLista(actualizada);
-    guardarLocalSeguro('cdra_partidos_local_v2', actualizada);
-  };
 
   const marcarAsistenciaPartido = (partidoId, estadoAsis) => {
     const claveUsr = miClavePerfil || 'usuario_actual';
@@ -699,74 +642,8 @@ export default function App() {
         }
       };
     });
-    guardarPartidosActualizados(actualizada);
-  };
-
-  const handleActualizarResultadoPartido = (partidoId, resultadoActual = '') => {
-    if (!puedeGestionarAlaYGoles) return;
-    const nuevoRes = window.prompt('Introduce el resultado del partido (ej. 4 - 2):', resultadoActual);
-    if (nuevoRes === null) return;
-    const limp = nuevoRes.trim();
-    const actualizada = partidosLista.map((pt) =>
-      pt.id === partidoId
-        ? {
-            ...pt,
-            resultado: limp,
-            estado: limp ? 'jugados' : pt.estado
-          }
-        : pt
-    );
-    guardarPartidosActualizados(actualizada);
-  };
-
-  const handleAlternarEstadoPartido = (partidoId) => {
-    if (!puedeGestionarAlaYGoles) return;
-    const actualizada = partidosLista.map((pt) => {
-      if (pt.id !== partidoId || pt.descansa) return pt;
-      const siguienteEstado = pt.estado === 'por-jugar' ? 'jugados' : 'por-jugar';
-      return { ...pt, estado: siguienteEstado };
-    });
-    guardarPartidosActualizados(actualizada);
-  };
-
-  const handleCrearPartido = (e) => {
-    e.preventDefault();
-    if (!puedeGestionarAlaYGoles) return;
-    const esDescanso = Boolean(nuevoPartido.descansa);
-    const rivalLimpio = esDescanso ? 'Descansa' : String(nuevoPartido.rival || '').trim();
-    if (!rivalLimpio) {
-      alert('Indica el equipo rival o marca Descansa.');
-      return;
-    }
-    const partidoCreado = {
-      id: `pt_${Date.now()}`,
-      jornada: String(nuevoPartido.jornada || '').trim(),
-      categoria: categoriaActiva,
-      estado: esDescanso ? 'jugados' : nuevoPartido.estado,
-      rival: rivalLimpio,
-      condicion: esDescanso ? 'Descansa' : nuevoPartido.condicion,
-      fecha: String(nuevoPartido.fecha || '').trim() || 'Por confirmar',
-      hora: esDescanso ? '' : (String(nuevoPartido.hora || '').trim() || 'Por confirmar'),
-      pabellon: esDescanso ? '' : (String(nuevoPartido.pabellon || '').trim() || 'Por confirmar'),
-      resultado: esDescanso ? 'Descansa' : String(nuevoPartido.resultado || '').trim(),
-      descansa: esDescanso,
-      asistencia: {}
-    };
-    const actualizada = [...partidosLista, partidoCreado];
-    guardarPartidosActualizados(actualizada);
-    setPartidosSubtab(partidoCreado.estado);
-    setMostrarFormPartido(false);
-    setNuevoPartido({
-      jornada: '',
-      rival: '',
-      condicion: 'Local',
-      estado: 'por-jugar',
-      fecha: '',
-      hora: '',
-      pabellon: '',
-      resultado: '',
-      descansa: false
-    });
+    setPartidosLista(actualizada);
+    guardarLocalSeguro('cdra_partidos_local', actualizada);
   };
   const [ligaSubtab, setLigaSubtab] = useState('tabla');
   const [avisosSubtab, setAvisosSubtab] = useState('avisos');
@@ -2264,84 +2141,9 @@ export default function App() {
           <div>
             <div className="section-header">
               <h2 className="section-title"><Calendar size={19} /> Partidos y Asistencia</h2>
-              {puedeGestionarAlaYGoles && (
-                <button
-                  type="button"
-                  className="btn-primary"
-                  onClick={() => setMostrarFormPartido(!mostrarFormPartido)}
-                >
-                  {mostrarFormPartido ? 'Cerrar' : '+ Partido'}
-                </button>
-              )}
             </div>
 
             {renderSelectorCategorias()}
-
-            {puedeGestionarAlaYGoles && mostrarFormPartido && (
-              <form className="form-box" onSubmit={handleCrearPartido}>
-                <input
-                  placeholder="Jornada (ej. Jornada 5)"
-                  value={nuevoPartido.jornada}
-                  onChange={(e) => setNuevoPartido({ ...nuevoPartido, jornada: e.target.value })}
-                />
-                <label className="checkbox-inline">
-                  <input
-                    type="checkbox"
-                    className="checkbox-auto"
-                    checked={nuevoPartido.descansa}
-                    onChange={(e) => setNuevoPartido({ ...nuevoPartido, descansa: e.target.checked })}
-                  />
-                  Jornada de descanso (Descansa)
-                </label>
-                {!nuevoPartido.descansa && (
-                  <>
-                    <input
-                      placeholder="Equipo rival *"
-                      required
-                      value={nuevoPartido.rival}
-                      onChange={(e) => setNuevoPartido({ ...nuevoPartido, rival: e.target.value })}
-                    />
-                    <select
-                      className="field-input"
-                      value={nuevoPartido.condicion}
-                      onChange={(e) => setNuevoPartido({ ...nuevoPartido, condicion: e.target.value })}
-                    >
-                      <option value="Local">Local</option>
-                      <option value="Visitante">Visitante</option>
-                    </select>
-                    <select
-                      className="field-input"
-                      value={nuevoPartido.estado}
-                      onChange={(e) => setNuevoPartido({ ...nuevoPartido, estado: e.target.value })}
-                    >
-                      <option value="por-jugar">Por jugar</option>
-                      <option value="jugados">Jugado</option>
-                    </select>
-                    <input
-                      placeholder="Resultado (ej. 4 - 2, opcional)"
-                      value={nuevoPartido.resultado}
-                      onChange={(e) => setNuevoPartido({ ...nuevoPartido, resultado: e.target.value })}
-                    />
-                    <input
-                      placeholder="Hora (ej. 10:00)"
-                      value={nuevoPartido.hora}
-                      onChange={(e) => setNuevoPartido({ ...nuevoPartido, hora: e.target.value })}
-                    />
-                    <input
-                      placeholder="Pabellón"
-                      value={nuevoPartido.pabellon}
-                      onChange={(e) => setNuevoPartido({ ...nuevoPartido, pabellon: e.target.value })}
-                    />
-                  </>
-                )}
-                <input
-                  placeholder="Fecha (ej. 05/12/2026)"
-                  value={nuevoPartido.fecha}
-                  onChange={(e) => setNuevoPartido({ ...nuevoPartido, fecha: e.target.value })}
-                />
-                <button type="submit" className="btn-primary">Guardar partido</button>
-              </form>
-            )}
 
             <div className="subtabs">
               <button
@@ -2361,13 +2163,10 @@ export default function App() {
             </div>
 
             {(() => {
-              const listaSegura = Array.isArray(partidosLista) ? partidosLista : [];
-              const filtrados = listaSegura.filter(
+              const filtrados = partidosLista.filter(
                 (pt) =>
-                  pt &&
-                  typeof pt === 'object' &&
-                  normalizarCategoria(pt.categoria || '') === normalizarCategoria(categoriaActiva || '') &&
-                  String(pt.estado || '') === partidosSubtab
+                  normalizarCategoria(pt.categoria) === normalizarCategoria(categoriaActiva) &&
+                  pt.estado === partidosSubtab
               );
               const claveUsr = miClavePerfil || 'usuario_actual';
 
@@ -2380,47 +2179,31 @@ export default function App() {
                 );
               }
 
-              return filtrados.map((pt, idx) => {
-                const asistenciaObj =
-                  pt?.asistencia && typeof pt.asistencia === 'object' ? pt.asistencia : {};
-                const miEstadoAsis = asistenciaObj?.[claveUsr]?.estado || '';
-                const confirmadosCount = Object.values(asistenciaObj).filter(
-                  (v) => v && typeof v === 'object' && v.estado === 'si'
+              return filtrados.map((pt) => {
+                const miEstadoAsis = pt.asistencia?.[claveUsr]?.estado || '';
+                const confirmadosCount = Object.values(pt.asistencia || {}).filter(
+                  (v) => v?.estado === 'si'
                 ).length;
-                const esDescanso = Boolean(pt?.descansa);
-                const condicionSegura = String(pt?.condicion || 'Local');
-                const rivalSeguro = String(pt?.rival || 'Rival por confirmar');
-                const fechaSegura = String(pt?.fecha || 'Por confirmar');
-                const horaSegura = String(pt?.hora || 'Por confirmar');
-                const pabellonSegura = String(pt?.pabellon || 'Por confirmar');
-                const resultadoSeguro = String(pt?.resultado || '');
-                const etiquetaEtapa = [pt?.jornada, condicionSegura].filter(Boolean).join(' · ');
 
                 return (
-                  <div key={pt?.id || `pt_${idx}`} className="card">
+                  <div key={pt.id} className="card">
                     <div className="aviso-card-top">
                       <span className="tag">
-                        {etapaEtapa || condicionSegura} · <TextoConSignoGenero texto={pt?.categoria || categoriaActiva} />
+                        {pt.condicion} · <TextoConSignoGenero texto={pt.categoria} />
                       </span>
-                      {partidosSubtab === 'jugados' && (
-                        <span className="tag result">
-                          {esDescanso ? 'Descansa' : (resultadoSeguro || 'Sin resultado')}
-                        </span>
+                      {partidosSubtab === 'jugados' && pt.resultado && (
+                        <span className="tag result">{pt.resultado}</span>
                       )}
                     </div>
                     <h3 className="aviso-heading">
-                      {esDescanso
-                        ? `Descansa · ${NOMBRE_CLUB_APP}`
-                        : condicionSegura === 'Local'
-                        ? `${NOMBRE_CLUB_APP} vs ${rivalSeguro}`
-                        : `${rivalSeguro} vs ${NOMBRE_CLUB_APP}`}
+                      {pt.condicion === 'Local'
+                        ? `${NOMBRE_CLUB_APP} vs ${pt.rival}`
+                        : `${pt.rival} vs ${NOMBRE_CLUB_APP}`}
                     </h3>
                     <p className="aviso-body">
-                      {esDescanso
-                        ? `📅 ${fechaSegura}`
-                        : `📅 ${fechaSegura} · 🕒 ${horaSegura} · 📍 ${pabellonSegura}`}
+                      📅 {pt.fecha} · 🕒 {pt.hora} · 📍 {pt.pabellon}
                     </p>
-                    {partidosSubtab === 'por-jugar' && !esDescanso && (
+                    {partidosSubtab === 'por-jugar' && (
                       <div className="edit-aviso-actions" style={{ marginTop: 10 }}>
                         <button
                           type="button"
@@ -2439,24 +2222,6 @@ export default function App() {
                         <span style={{ fontSize: 12, color: 'var(--muted)', marginLeft: 'auto' }}>
                           Confirmados: {confirmadosCount}
                         </span>
-                      </div>
-                    )}
-                    {puedeGestionarAlaYGoles && !esDescanso && (
-                      <div className="edit-aviso-actions" style={{ marginTop: 10 }}>
-                        <button
-                          type="button"
-                          className="btn-rsvp"
-                          onClick={() => handleActualizarResultadoPartido(pt.id, resultadoSeguro)}
-                        >
-                          {resultadoSeguro ? 'Editar resultado' : '+ Añadir resultado'}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-rsvp"
-                          onClick={() => handleAlternarEstadoPartido(pt.id)}
-                        >
-                          Mover a {pt?.estado === 'por-jugar' ? 'Jugados' : 'Por jugar'}
-                        </button>
                       </div>
                     )}
                   </div>
