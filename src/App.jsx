@@ -41,9 +41,104 @@ const PIN_DIRECTIVA_INICIAL = '1980';
 const MAX_PERFILES_ESPECIALES_DIRECTIVA = 4;
 const TTL_SINCRONIZACION_MS = 6 * 60 * 60 * 1000;
 
+const URL_PARTIDO_J3_FFCV =
+  'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=26577319#alineaciones';
+
+const ACTAS_FFCV_POR_FECHA = {
+  '21/11/2026': {
+    pabellon: 'Polideportivo de Picanya Pista Techada · Jornada 3',
+    resultado: '0 - 0',
+    urlPartido: URL_PARTIDO_J3_FFCV,
+    actaLocal: {
+      sistema: '1-1-2-1',
+      titulares: [
+        { nombre: 'SANCHEZ G...', posicion: 'Portero/a', dorsal: '11', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+        { nombre: 'HERRERO ANGEL, ...', posicion: 'Alas', dorsal: '4', foto: '' },
+        { nombre: 'ACERO BENIT...', posicion: 'Cierre', dorsal: '7', badge: 'C', badgeColor: '#f97316', foto: '' },
+        { nombre: 'LAZARO FERNAN...', posicion: 'Pivot', dorsal: '10', foto: '' },
+        { nombre: 'PEREZ PASCUAL,...', posicion: 'Alas', dorsal: '12', foto: '' }
+      ],
+      suplentes: [
+        { nombre: 'FERNANDEZ CALZ...', posicion: 'Pivot', dorsal: '2', foto: '' },
+        { nombre: 'RODRIGUEZ BURD...', posicion: 'Pivot', dorsal: '6', foto: '' },
+        { nombre: 'ZABALA ABAD, C...', posicion: 'Alas', dorsal: '8', foto: '' },
+        { nombre: 'CHITA, ADRIAN', posicion: 'Alas', dorsal: '19', foto: '' },
+        { nombre: 'MORENO LOPEZ,...', posicion: 'Cierre', dorsal: '31', foto: '' }
+      ],
+      cuerpoTecnico: [
+        { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
+        { nombre: 'LÁZARO LOPÉZ, JOSÉ', posicion: 'Delegado de Campo', dorsal: '', foto: '' }
+      ]
+    },
+    actaVisitante: {
+      sistema: '1-1-2-1',
+      titulares: [
+        { nombre: 'CLEMA...', posicion: 'Portero/a', dorsal: '1', badge: 'C', badgeColor: '#f97316', foto: '' },
+        { nombre: 'BENITA DE PONTHI...', posicion: 'Alas', dorsal: '8', foto: '' },
+        { nombre: 'REINA MACIAN, ...', posicion: 'Cierre', dorsal: '10', foto: '' },
+        { nombre: 'MENGÓ CORNEJ...', posicion: 'Alas', dorsal: '12', foto: '' },
+        { nombre: 'HERNÁNDEZ MA...', posicion: 'Pivot', dorsal: '20', foto: '' }
+      ],
+      suplentes: [
+        { nombre: 'ZIELIKOV, R...', posicion: 'Portero/a', dorsal: '26', badge: 'PS', badgeColor: '#06b6d4', foto: '' },
+        { nombre: 'LÓPEZ SÁNCHEZ, ...', posicion: 'Alas', dorsal: '6', foto: '' },
+        { nombre: 'MILLER BRIA, AL...', posicion: 'Alas', dorsal: '24', foto: '' }
+      ],
+      cuerpoTecnico: [
+        { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' }
+      ]
+    }
+  },
+  '07/11/2026': {
+    pabellon: 'Polideportivo de Picanya Pista Techada · Jornada 1',
+    resultado: '0 - 0',
+    urlPartido: URL_PARTIDO_J3_FFCV,
+    actaLocal: {
+      sistema: '1-1-2-1',
+      titulares: [
+        { nombre: 'SANCHEZ G...', posicion: 'Portero/a', dorsal: '18', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+        { nombre: 'HERRERO AN...', posicion: 'Pivot', dorsal: '4', badge: 'C', badgeColor: '#f97316', foto: '' },
+        { nombre: 'ACERO BENITEZ, ...', posicion: 'Alas', dorsal: '7', foto: '' },
+        { nombre: 'LAZARO FERNAN...', posicion: 'Cierre', dorsal: '10', foto: '' },
+        { nombre: 'PEREZ PASCUAL,...', posicion: 'Alas', dorsal: '12', foto: '' }
+      ],
+      suplentes: [
+        { nombre: 'RODRIGUEZ BURD...', posicion: 'Alas', dorsal: '6', foto: '' },
+        { nombre: 'ZABALA ABAD, C...', posicion: 'Alas', dorsal: '8', foto: '' },
+        { nombre: 'CHITA, ADRIAN', posicion: 'Pivot', dorsal: '19', foto: '' },
+        { nombre: 'MORENO LOPEZ,...', posicion: 'Cierre', dorsal: '31', foto: '' }
+      ],
+      cuerpoTecnico: [
+        { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
+        { nombre: 'LÁZARO LOPÉZ, JOSÉ', posicion: 'Delegado de Campo', dorsal: '', foto: '' }
+      ]
+    },
+    actaVisitante: {
+      sistema: '1-1-2-1',
+      titulares: [
+        { nombre: 'ARRIBAS S...', posicion: 'Portero/a', dorsal: '21', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+        { nombre: 'FRANCES BOLU...', posicion: 'Cierre', dorsal: '10', foto: '' },
+        { nombre: 'ELVIAS FAYOS, A...', posicion: 'Alas', dorsal: '12', foto: '' },
+        { nombre: 'VALIENTE SA...', posicion: 'Alas', dorsal: '19', badge: 'C', badgeColor: '#f97316', foto: '' },
+        { nombre: 'GARCIA GAONA, ...', posicion: 'Pivot', dorsal: '22', foto: '' }
+      ],
+      suplentes: [
+        { nombre: 'FABREGAT MILLET...', posicion: 'Alas', dorsal: '7', foto: '' },
+        { nombre: 'FLORES VACA, EL...', posicion: 'Alas', dorsal: '8', foto: '' },
+        { nombre: 'DIMITROV, PLAM...', posicion: 'Pivot', dorsal: '9', foto: '' },
+        { nombre: 'VASQUEZ LANCH...', posicion: 'Cierre', dorsal: '18', foto: '' }
+      ],
+      cuerpoTecnico: [
+        { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
+        { nombre: 'MERCADER BAUDES, M...', posicion: 'Delegado Visitante', dorsal: '', foto: '' }
+      ]
+    }
+  }
+};
+
 const URLS_FFCV_POR_CATEGORIA = {
   'Benjamín ♂':
-    'https://ffcv.es/competiciones/equipos/equipo.php?cod_equipo=904778052&returnTo=https%3A%2F%2Fffcv.es%2Fcompeticiones%2Fapi%2Fclubes%2Fclub.php%3Fcod_club%3D2614%26returnTo%3Dhttps%253A%252F%252Fffcv.es%252Fcompeticiones%252Fequipos%252Fequipo.php%253Fcod_equipo%253D26848%2526returnTo%253Dhttps%25253A%25252F%25252Fffcv.es%25252Fcompeticiones%25252Fapi%25252Fclubes%25252Fclub.php%25253Fcod_club%25253D2614'
+    'https://ffcv.es/competiciones/equipos/equipo.php?cod_equipo=904778052&returnTo=https%3A%2F%2Fffcv.es%2Fcompeticiones%2Fapi%2Fclubes%2Fclub.php%3Fcod_club%3D2614%26returnTo%3Dhttps%253A%252F%252Fffcv.es%252Fcompeticiones%252Fequipos%252Fequipo.php%253Fcod_equipo%253D26848%2526returnTo%3Dhttps%25253A%25252F%25252Fffcv.es%25252Fcompeticiones%25252Fapi%25252Fclubes%25252Fclub.php%25253Fcod_club%25253D2614'
 };
 const URL_FFCV_EQUIPO = URLS_FFCV_POR_CATEGORIA['Benjamín ♂'];
 const ENDPOINT_SINCRONIZAR_PARTIDOS = '/api/sincronizar-partidos';
@@ -417,20 +512,27 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
     const condicion = String(raw.condicion || 'Local').trim();
     const fecha = String(raw.fecha || 'Por confirmar').trim();
     const hora = String(raw.hora || '').trim();
-    const pabellon = String(raw.pabellon || 'Por confirmar (FFCV)').trim();
+    const actaPorFecha = ACTAS_FFCV_POR_FECHA[fecha] || null;
     const id = String(raw.id || clavePartido({ ...raw, categoria: cat }, cat)).trim();
 
     const previo = mapaActual.get(id);
     if (!previo) nuevosCount += 1;
 
+    const pabellon = String(
+      raw.pabellon || actaPorFecha?.pabellon || previo?.pabellon || 'Por confirmar (FFCV)'
+    ).trim();
+
     const esDescanso = condicion === 'Descanso' || rival.toLowerCase() === 'descansa';
     const resultadoEntrante = String(raw.resultado || '').trim();
+    const resultadoCaptura = String(actaPorFecha?.resultado || '').trim();
     const resultadoPrevio = String(previo?.resultado || '').trim();
 
     const resultadoPropio = esDescanso
       ? 'Descansa'
       : esMarcadorValidoPartido(resultadoEntrante)
       ? resultadoEntrante
+      : esMarcadorValidoPartido(resultadoCaptura)
+      ? resultadoCaptura
       : esMarcadorValidoPartido(resultadoPrevio)
       ? resultadoPrevio
       : '';
@@ -453,11 +555,15 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
 
     const actaLocalEntrante =
       estadoFinal === 'jugados' && !esDescanso
-        ? normalizarActaEquipo(raw.actaLocal) || normalizarActaEquipo(previo?.actaLocal)
+        ? normalizarActaEquipo(raw.actaLocal) ||
+          normalizarActaEquipo(actaPorFecha?.actaLocal) ||
+          normalizarActaEquipo(previo?.actaLocal)
         : null;
     const actaVisitanteEntrante =
       estadoFinal === 'jugados' && !esDescanso
-        ? normalizarActaEquipo(raw.actaVisitante) || normalizarActaEquipo(previo?.actaVisitante)
+        ? normalizarActaEquipo(raw.actaVisitante) ||
+          normalizarActaEquipo(actaPorFecha?.actaVisitante) ||
+          normalizarActaEquipo(previo?.actaVisitante)
         : null;
 
     vistos.add(id);
@@ -471,6 +577,7 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
       fecha,
       hora,
       pabellon,
+      urlPartido: raw.urlPartido || actaPorFecha?.urlPartido || previo?.urlPartido || '',
       estado: estadoFinal,
       resultado: estadoFinal === 'jugados' ? resultadoPropio : '',
       actaLocal: estadoFinal === 'jugados' ? actaLocalEntrante : null,
@@ -484,10 +591,20 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
     const id = clavePartido(previo, categoriaActiva);
     if (vistos.has(id)) continue;
 
+    const fechaPrev = String(previo.fecha || '').trim();
+    const actaPorFecha = ACTAS_FFCV_POR_FECHA[fechaPrev] || null;
     const esDescanso =
       previo.condicion === 'Descanso' || String(previo.rival || '').toLowerCase() === 'descansa';
     const resultadoPrevio = String(previo.resultado || '').trim();
-    const tieneResultadoReal = esDescanso || esMarcadorValidoPartido(resultadoPrevio);
+    const resultadoCaptura = String(actaPorFecha?.resultado || '').trim();
+    const resultadoEfectivo = esDescanso
+      ? 'Descansa'
+      : esMarcadorValidoPartido(resultadoPrevio)
+      ? resultadoPrevio
+      : esMarcadorValidoPartido(resultadoCaptura)
+      ? resultadoCaptura
+      : '';
+    const tieneResultadoReal = esDescanso || Boolean(resultadoEfectivo);
     const estadoFinal = tieneResultadoReal ? 'jugados' : 'por-jugar';
 
     if (previo.estado !== 'jugados' && estadoFinal === 'jugados') {
@@ -497,20 +614,18 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
     fusion.push({
       ...previo,
       id,
+      pabellon: actaPorFecha?.pabellon || previo.pabellon,
+      urlPartido: previo.urlPartido || actaPorFecha?.urlPartido || '',
       estado: estadoFinal,
-      resultado:
-        estadoFinal === 'jugados'
-          ? esDescanso
-            ? 'Descansa'
-            : resultadoPrevio
-          : '',
+      resultado: estadoFinal === 'jugados' ? resultadoEfectivo : '',
       actaLocal:
         estadoFinal === 'jugados' && !esDescanso
-          ? normalizarActaEquipo(previo.actaLocal)
+          ? normalizarActaEquipo(previo.actaLocal) || normalizarActaEquipo(actaPorFecha?.actaLocal)
           : null,
       actaVisitante:
         estadoFinal === 'jugados' && !esDescanso
-          ? normalizarActaEquipo(previo.actaVisitante)
+          ? normalizarActaEquipo(previo.actaVisitante) ||
+            normalizarActaEquipo(actaPorFecha?.actaVisitante)
           : null
     });
   }
@@ -571,14 +686,15 @@ function EscudoEquipoDetalle({ nombreEquipo, escudoCargado, tamano = 42 }) {
     );
   }
 
-  const iniciales = String(nombreEquipo || 'EQ')
-    .replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9\s]/g, '')
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((p) => p[0])
-    .join('')
-    .toUpperCase() || 'EQ';
+  const iniciales =
+    String(nombreEquipo || 'EQ')
+      .replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9\s]/g, '')
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((p) => p[0])
+      .join('')
+      .toUpperCase() || 'EQ';
 
   return (
     <div
@@ -719,13 +835,27 @@ function PantallaDetallePartidoSeleccionado({
   const rival = String(partido?.rival || '');
   const esDescanso = condicion === 'Descanso' || rival.toLowerCase() === 'descansa';
 
-  const actaLocal = esPartidoJugado && !esDescanso ? normalizarActaEquipo(partido?.actaLocal) : null;
-  const actaVisitante = esPartidoJugado && !esDescanso ? normalizarActaEquipo(partido?.actaVisitante) : null;
+  const actaLocal =
+    esPartidoJugado && !esDescanso
+      ? normalizarActaEquipo(partido?.actaLocal) ||
+        normalizarActaEquipo(ACTAS_FFCV_POR_FECHA[partido?.fecha]?.actaLocal)
+      : null;
+  const actaVisitante =
+    esPartidoJugado && !esDescanso
+      ? normalizarActaEquipo(partido?.actaVisitante) ||
+        normalizarActaEquipo(ACTAS_FFCV_POR_FECHA[partido?.fecha]?.actaVisitante)
+      : null;
   const tieneActaDisponible = Boolean(actaLocal || actaVisitante);
 
   useEffect(() => {
     if (!partido) return;
-    if (partido.estado === 'jugados' && (normalizarActaEquipo(partido.actaLocal) || normalizarActaEquipo(partido.actaVisitante))) {
+    const actaL =
+      normalizarActaEquipo(partido.actaLocal) ||
+      normalizarActaEquipo(ACTAS_FFCV_POR_FECHA[partido?.fecha]?.actaLocal);
+    const actaV =
+      normalizarActaEquipo(partido.actaVisitante) ||
+      normalizarActaEquipo(ACTAS_FFCV_POR_FECHA[partido?.fecha]?.actaVisitante);
+    if (partido.estado === 'jugados' && (actaL || actaV)) {
       setSeccionActiva('alineaciones');
     } else {
       setSeccionActiva('info');
@@ -760,7 +890,11 @@ function PantallaDetallePartidoSeleccionado({
     ? resultadoPropio.split(/\s*-\s*/)
     : null;
 
-  const competicionTitulo = `Campionat ${String(partido.categoria || categoriaActiva || 'Benjamín ♂').replace(/[♂♀]/g, '').trim()} Futsal Escolar - Grup - 4`;
+  const competicionTitulo = `Campionat ${String(
+    partido.categoria || categoriaActiva || 'Benjamín ♂'
+  )
+    .replace(/[♂♀]/g, '')
+    .trim()} Futsal Escolar - Grup - 4`;
 
   const datosLocal = actaLocal;
   const datosVisitante = actaVisitante;
@@ -1617,6 +1751,7 @@ export default function App() {
         hora: '',
         pabellon: 'Por confirmar (FFCV · Jornada 3)',
         resultado: '',
+        urlPartido: URL_PARTIDO_J3_FFCV,
         actaLocal: null,
         actaVisitante: null
       },
