@@ -580,6 +580,71 @@ export default function App() {
   };
 
   const [partidosSubtab, setPartidosSubtab] = useState('por-jugar');
+  const [partidosLista, setPartidosLista] = useState(() =>
+    leerListaLocal('cdra_partidos_local', [
+      {
+        id: 'pj_ben_1',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: 'C.F.S. Picanya',
+        condicion: 'Local',
+        fecha: '05/12/2026',
+        hora: '10:00',
+        pabellon: 'Pabellón Municipal de Picanya',
+        asistencia: {}
+      },
+      {
+        id: 'pj_ben_2',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: 'U.D. Torrent F.S.',
+        condicion: 'Visitante',
+        fecha: '12/12/2026',
+        hora: '11:15',
+        pabellon: 'Pabellón El Vedat',
+        asistencia: {}
+      },
+      {
+        id: 'pj_ben_3',
+        categoria: 'Benjamín ♂',
+        estado: 'jugados',
+        rival: 'C.D. Paiporta F.S.',
+        condicion: 'Local',
+        fecha: '21/11/2026',
+        hora: '09:30',
+        pabellon: 'Pabellón Municipal de Picanya',
+        resultado: '5 - 3'
+      },
+      {
+        id: 'pj_ben_4',
+        categoria: 'Benjamín ♂',
+        estado: 'jugados',
+        rival: 'F.S. Alaquàs',
+        condicion: 'Visitante',
+        fecha: '14/11/2026',
+        hora: '10:30',
+        pabellon: 'Polideportivo El Bovalar',
+        resultado: '4 - 4'
+      }
+    ])
+  );
+
+  const marcarAsistenciaPartido = (partidoId, estadoAsis) => {
+    const claveUsr = miClavePerfil || 'usuario_actual';
+    const nombreUsr = perfil?.nombre || 'Jugador';
+    const actualizada = partidosLista.map((pt) => {
+      if (pt.id !== partidoId) return pt;
+      return {
+        ...pt,
+        asistencia: {
+          ...(pt.asistencia || {}),
+          [claveUsr]: { nombre: nombreUsr, estado: estadoAsis }
+        }
+      };
+    });
+    setPartidosLista(actualizada);
+    guardarLocalSeguro('cdra_partidos_local', actualizada);
+  };
   const [ligaSubtab, setLigaSubtab] = useState('tabla');
   const [avisosSubtab, setAvisosSubtab] = useState('avisos');
   const [perfilSubtab, setPerfilSubtab] = useState('mi-perfil');
@@ -2097,17 +2162,72 @@ export default function App() {
               </button>
             </div>
 
-            {partidosSubtab === 'por-jugar' && (
-              <div className="card empty-state-card">
-                Partidos por jugar de <TextoConSignoGenero texto={categoriaActiva} /> · Lista para configurar desde cero.
-              </div>
-            )}
+            {(() => {
+              const filtrados = partidosLista.filter(
+                (pt) =>
+                  normalizarCategoria(pt.categoria) === normalizarCategoria(categoriaActiva) &&
+                  pt.estado === partidosSubtab
+              );
+              const claveUsr = miClavePerfil || 'usuario_actual';
 
-            {partidosSubtab === 'jugados' && (
-              <div className="card empty-state-card">
-                Partidos jugados de <TextoConSignoGenero texto={categoriaActiva} /> · Lista para configurar desde cero.
-              </div>
-            )}
+              if (filtrados.length === 0) {
+                return (
+                  <div className="card empty-state-card">
+                    No hay partidos {partidosSubtab === 'por-jugar' ? 'por jugar' : 'jugados'} en{' '}
+                    <TextoConSignoGenero texto={categoriaActiva} />.
+                  </div>
+                );
+              }
+
+              return filtrados.map((pt) => {
+                const miEstadoAsis = pt.asistencia?.[claveUsr]?.estado || '';
+                const confirmadosCount = Object.values(pt.asistencia || {}).filter(
+                  (v) => v?.estado === 'si'
+                ).length;
+
+                return (
+                  <div key={pt.id} className="card">
+                    <div className="aviso-card-top">
+                      <span className="tag">
+                        {pt.condicion} · <TextoConSignoGenero texto={pt.categoria} />
+                      </span>
+                      {partidosSubtab === 'jugados' && pt.resultado && (
+                        <span className="tag result">{pt.resultado}</span>
+                      )}
+                    </div>
+                    <h3 className="aviso-heading">
+                      {pt.condicion === 'Local'
+                        ? `${NOMBRE_CLUB_APP} vs ${pt.rival}`
+                        : `${pt.rival} vs ${NOMBRE_CLUB_APP}`}
+                    </h3>
+                    <p className="aviso-body">
+                      📅 {pt.fecha} · 🕒 {pt.hora} · 📍 {pt.pabellon}
+                    </p>
+                    {partidosSubtab === 'por-jugar' && (
+                      <div className="edit-aviso-actions" style={{ marginTop: 10 }}>
+                        <button
+                          type="button"
+                          className={`btn-rsvp ${miEstadoAsis === 'si' ? 'yes active' : ''}`}
+                          onClick={() => marcarAsistenciaPartido(pt.id, 'si')}
+                        >
+                          Asisto
+                        </button>
+                        <button
+                          type="button"
+                          className={`btn-rsvp ${miEstadoAsis === 'no' ? 'active' : ''}`}
+                          onClick={() => marcarAsistenciaPartido(pt.id, 'no')}
+                        >
+                          No asisto
+                        </button>
+                        <span style={{ fontSize: 12, color: 'var(--muted)', marginLeft: 'auto' }}>
+                          Confirmados: {confirmadosCount}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                );
+              });
+            })()}
           </div>
         )}
 
