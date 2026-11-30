@@ -45,6 +45,157 @@ const URL_PARTIDO_J3_FFCV =
   'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=26577319#alineaciones';
 
 const ACTAS_FFCV_POR_FECHA = {
+  '27/11/2026': {
+    pabellon: 'Colegio Salesianos San Antonio Abad Pista 2 · Jornada 4',
+    resultado: '0 - 0',
+    urlPartido: URL_PARTIDO_J3_FFCV,
+    actaLocal: {
+      sistema: '1-1-2-1',
+      titulares: [
+        {
+          nombre: 'SAYAY FREIRE, LUCA',
+          posicion: 'Portero/a',
+          dorsal: '73',
+          badge: 'PT',
+          badgeColor: '#06b6d4',
+          foto: ''
+        },
+        {
+          nombre: 'CASES CARSÍ, GONZALO',
+          posicion: 'Pivot',
+          dorsal: '9',
+          foto: ''
+        },
+        {
+          nombre: 'BAÑULS MONASOR, JOAN',
+          posicion: 'Cierre',
+          dorsal: '10',
+          foto: ''
+        },
+        {
+          nombre: 'BOU ORTIZ, MATEO',
+          posicion: 'Alas',
+          dorsal: '27',
+          foto: ''
+        },
+        {
+          nombre: 'DIEGO',
+          posicion: 'Alas',
+          dorsal: '51',
+          foto: ''
+        }
+      ],
+      suplentes: [
+        {
+          nombre: 'RAMOS PÉREZ, RODRIGO',
+          posicion: 'Portero/a',
+          dorsal: '34',
+          badge: 'PS',
+          badgeColor: '#06b6d4',
+          foto: ''
+        },
+        {
+          nombre: 'GIMÉNEZ AUSINA, KAI',
+          posicion: 'Portero/a',
+          dorsal: '11',
+          badge: 'PS',
+          badgeColor: '#06b6d4',
+          foto: ''
+        },
+        {
+          nombre: 'GARCÍA CORBOZ, LUCA',
+          posicion: 'Pivot',
+          dorsal: '5',
+          foto: ''
+        },
+        {
+          nombre: 'SANZ GOMEZ, RODRIGO',
+          posicion: 'Alas',
+          dorsal: '16',
+          foto: ''
+        },
+        {
+          nombre: 'CUADRADO LÓPEZ, JOSÉ',
+          posicion: 'Alas',
+          dorsal: '17',
+          foto: ''
+        },
+        {
+          nombre: 'CLAUSI SEBASTIAN, BOSCO',
+          posicion: 'Pivot',
+          dorsal: '23',
+          foto: ''
+        },
+        {
+          nombre: 'CHUECA SERRANO, GONZALO',
+          posicion: 'Alas',
+          dorsal: '24',
+          foto: ''
+        }
+      ],
+      cuerpoTecnico: [
+        { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
+        { nombre: 'ROCHINA TRONCOSO, PABLO', posicion: 'Delegado de Campo', dorsal: '', foto: '' }
+      ]
+    },
+    actaVisitante: {
+      sistema: '1-1-2-1',
+      titulares: [
+        {
+          nombre: 'SANCHEZ GUILLEM, LUCAS',
+          posicion: 'Portero/a',
+          dorsal: '23',
+          badge: 'PT',
+          badgeColor: '#06b6d4',
+          foto: ''
+        },
+        {
+          nombre: 'ACERO BENITEZ, MARC',
+          posicion: 'Cierre',
+          dorsal: '7',
+          foto: ''
+        },
+        {
+          nombre: 'ZABALA ABAD, CHRISTOPHER',
+          posicion: 'Alas',
+          dorsal: '8',
+          foto: ''
+        },
+        {
+          nombre: 'LAZARO FERNANDEZ, MATEO',
+          posicion: 'Pivot',
+          dorsal: '10',
+          badge: 'C',
+          badgeColor: '#f97316',
+          foto: ''
+        },
+        {
+          nombre: 'PEREZ PASCUAL, PAULA',
+          posicion: 'Alas',
+          dorsal: '12',
+          foto: ''
+        }
+      ],
+      suplentes: [
+        {
+          nombre: 'HERRERO ANGEL, JAVIER',
+          posicion: 'Alas',
+          dorsal: '4',
+          foto: ''
+        },
+        {
+          nombre: 'RODRIGUEZ BURDEUS, THIAGO',
+          posicion: 'Pivot',
+          dorsal: '6',
+          foto: ''
+        }
+      ],
+      cuerpoTecnico: [
+        { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
+        { nombre: 'ANGEL LOZANO, JOSE ANGEL', posicion: 'Delegado Visitante', dorsal: '', foto: '' }
+      ]
+    }
+  },
   '21/11/2026': {
     pabellon: 'Polideportivo de Picanya Pista Techada · Jornada 3',
     resultado: '0 - 0',
@@ -138,7 +289,7 @@ const ACTAS_FFCV_POR_FECHA = {
 
 const URLS_FFCV_POR_CATEGORIA = {
   'Benjamín ♂':
-    'https://ffcv.es/competiciones/equipos/equipo.php?cod_equipo=904778052&returnTo=https%3A%2F%2Fffcv.es%2Fcompeticiones%2Fapi%2Fclubes%2Fclub.php%3Fcod_club%3D2614%26returnTo%3Dhttps%253A%252F%252Fffcv.es%252Fcompeticiones%252Fequipos%252Fequipo.php%253Fcod_equipo%253D26848%2526returnTo%3Dhttps%25253A%25252F%25252Fffcv.es%25252Fcompeticiones%25252Fapi%25252Fclubes%25252Fclub.php%25253Fcod_club%25253D2614'
+    'https://ffcv.es/competiciones/equipos/equipo.php?cod_equipo=904778052&returnTo=https%3A%2F%2Fffcv.es%2Fcompeticiones%2Fapi%2Fclubes%2Fclub.php%3Fcod_club%3D2614%26returnTo%3Dhttps%253A%252F%252Fffcv.es%252Fcompeticiones%252Fequipos%252Fequipo.php%253Fcod_equipo%253D26848%2526returnTo%253Dhttps%25253A%25252F%25252Fffcv.es%25252Fcompeticiones%25252Fapi%25252Fclubes%25252Fclub.php%25253Fcod_club%25253D2614'
 };
 const URL_FFCV_EQUIPO = URLS_FFCV_POR_CATEGORIA['Benjamín ♂'];
 const ENDPOINT_SINCRONIZAR_PARTIDOS = '/api/sincronizar-partidos';
@@ -1687,46 +1838,8 @@ export default function App() {
         hora: '',
         pabellon: 'Polideportivo de Picanya Pista Techada · Jornada 1',
         resultado: '0 - 0',
-        actaLocal: {
-          sistema: '1-1-2-1',
-          titulares: [
-            { nombre: 'SANCHEZ G...', posicion: 'Portero/a', dorsal: '18', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
-            { nombre: 'HERRERO AN...', posicion: 'Pivot', dorsal: '4', badge: 'C', badgeColor: '#f97316', foto: '' },
-            { nombre: 'ACERO BENITEZ, ...', posicion: 'Alas', dorsal: '7', foto: '' },
-            { nombre: 'LAZARO FERNAN...', posicion: 'Cierre', dorsal: '10', foto: '' },
-            { nombre: 'PEREZ PASCUAL,...', posicion: 'Alas', dorsal: '12', foto: '' }
-          ],
-          suplentes: [
-            { nombre: 'RODRIGUEZ BURD...', posicion: 'Alas', dorsal: '6', foto: '' },
-            { nombre: 'ZABALA ABAD, C...', posicion: 'Alas', dorsal: '8', foto: '' },
-            { nombre: 'CHITA, ADRIAN', posicion: 'Pivot', dorsal: '19', foto: '' },
-            { nombre: 'MORENO LOPEZ,...', posicion: 'Cierre', dorsal: '31', foto: '' }
-          ],
-          cuerpoTecnico: [
-            { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
-            { nombre: 'LÁZARO LOPÉZ, JOSÉ', posicion: 'Delegado de Campo', dorsal: '', foto: '' }
-          ]
-        },
-        actaVisitante: {
-          sistema: '1-1-2-1',
-          titulares: [
-            { nombre: 'ARRIBAS S...', posicion: 'Portero/a', dorsal: '21', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
-            { nombre: 'FRANCES BOLU...', posicion: 'Cierre', dorsal: '10', foto: '' },
-            { nombre: 'ELVIAS FAYOS, A...', posicion: 'Alas', dorsal: '12', foto: '' },
-            { nombre: 'VALIENTE SA...', posicion: 'Alas', dorsal: '19', badge: 'C', badgeColor: '#f97316', foto: '' },
-            { nombre: 'GARCIA GAONA, ...', posicion: 'Pivot', dorsal: '22', foto: '' }
-          ],
-          suplentes: [
-            { nombre: 'FABREGAT MILLET...', posicion: 'Alas', dorsal: '7', foto: '' },
-            { nombre: 'FLORES VACA, EL...', posicion: 'Alas', dorsal: '8', foto: '' },
-            { nombre: 'DIMITROV, PLAM...', posicion: 'Pivot', dorsal: '9', foto: '' },
-            { nombre: 'VASQUEZ LANCH...', posicion: 'Cierre', dorsal: '18', foto: '' }
-          ],
-          cuerpoTecnico: [
-            { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
-            { nombre: 'MERCADER BAUDES, M...', posicion: 'Delegado Visitante', dorsal: '', foto: '' }
-          ]
-        }
+        actaLocal: ACTAS_FFCV_POR_FECHA['07/11/2026'].actaLocal,
+        actaVisitante: ACTAS_FFCV_POR_FECHA['07/11/2026'].actaVisitante
       },
       {
         id: 'ffcv_ben_j2',
@@ -1744,29 +1857,30 @@ export default function App() {
       {
         id: 'ffcv_ben_j3',
         categoria: 'Benjamín ♂',
-        estado: 'por-jugar',
+        estado: 'jugados',
         rival: "S.D. San Pedro Pascual 'A'",
         condicion: 'Local',
         fecha: '21/11/2026',
         hora: '',
-        pabellon: 'Por confirmar (FFCV · Jornada 3)',
-        resultado: '',
+        pabellon: 'Polideportivo de Picanya Pista Techada · Jornada 3',
+        resultado: '0 - 0',
         urlPartido: URL_PARTIDO_J3_FFCV,
-        actaLocal: null,
-        actaVisitante: null
+        actaLocal: ACTAS_FFCV_POR_FECHA['21/11/2026'].actaLocal,
+        actaVisitante: ACTAS_FFCV_POR_FECHA['21/11/2026'].actaVisitante
       },
       {
         id: 'ffcv_ben_j4',
         categoria: 'Benjamín ♂',
-        estado: 'por-jugar',
+        estado: 'jugados',
         rival: "Salesianos San Antonio Abad 'A'",
         condicion: 'Visitante',
         fecha: '27/11/2026',
         hora: '',
-        pabellon: 'Por confirmar (FFCV · Jornada 4)',
-        resultado: '',
-        actaLocal: null,
-        actaVisitante: null
+        pabellon: 'Colegio Salesianos San Antonio Abad Pista 2 · Jornada 4',
+        resultado: '0 - 0',
+        urlPartido: URL_PARTIDO_J3_FFCV,
+        actaLocal: ACTAS_FFCV_POR_FECHA['27/11/2026'].actaLocal,
+        actaVisitante: ACTAS_FFCV_POR_FECHA['27/11/2026'].actaVisitante
       },
       {
         id: 'ffcv_ben_j5',
