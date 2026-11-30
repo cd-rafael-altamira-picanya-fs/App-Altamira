@@ -581,50 +581,248 @@ export default function App() {
 
   const [partidosSubtab, setPartidosSubtab] = useState('por-jugar');
   const [partidosLista, setPartidosLista] = useState(() =>
-    leerListaLocal('cdra_partidos_local', [
+    leerListaLocal('cdra_partidos_local_ffcv_v2', [
       {
-        id: 'pj_ben_1',
-        categoria: 'Benjamín ♂',
-        estado: 'por-jugar',
-        rival: 'C.F.S. Picanya',
-        condicion: 'Local',
-        fecha: '05/12/2026',
-        hora: '10:00',
-        pabellon: 'Pabellón Municipal de Picanya',
-        asistencia: {}
-      },
-      {
-        id: 'pj_ben_2',
-        categoria: 'Benjamín ♂',
-        estado: 'por-jugar',
-        rival: 'U.D. Torrent F.S.',
-        condicion: 'Visitante',
-        fecha: '12/12/2026',
-        hora: '11:15',
-        pabellon: 'Pabellón El Vedat',
-        asistencia: {}
-      },
-      {
-        id: 'pj_ben_3',
+        id: 'ffcv_ben_j1',
         categoria: 'Benjamín ♂',
         estado: 'jugados',
-        rival: 'C.D. Paiporta F.S.',
+        rival: "Col. Trinitarias Valencia 'A'",
+        condicion: 'Local',
+        fecha: '07/11/2026',
+        hora: '',
+        pabellon: 'Por confirmar (FFCV · Jornada 1)',
+        resultado: '0 - 0'
+      },
+      {
+        id: 'ffcv_ben_j2',
+        categoria: 'Benjamín ♂',
+        estado: 'jugados',
+        rival: 'Descansa',
+        condicion: 'Descanso',
+        fecha: '15/11/2026',
+        hora: '',
+        pabellon: 'Jornada 2 · Descansa',
+        resultado: 'Descansa'
+      },
+      {
+        id: 'ffcv_ben_j3',
+        categoria: 'Benjamín ♂',
+        estado: 'jugados',
+        rival: "S.D. San Pedro Pascual 'A'",
         condicion: 'Local',
         fecha: '21/11/2026',
-        hora: '09:30',
-        pabellon: 'Pabellón Municipal de Picanya',
-        resultado: '5 - 3'
+        hora: '',
+        pabellon: 'Por confirmar (FFCV · Jornada 3)',
+        resultado: '0 - 0'
       },
       {
-        id: 'pj_ben_4',
+        id: 'ffcv_ben_j4',
         categoria: 'Benjamín ♂',
         estado: 'jugados',
-        rival: 'F.S. Alaquàs',
+        rival: "Salesianos San Antonio Abad 'A'",
         condicion: 'Visitante',
-        fecha: '14/11/2026',
-        hora: '10:30',
-        pabellon: 'Polideportivo El Bovalar',
-        resultado: '4 - 4'
+        fecha: '27/11/2026',
+        hora: '',
+        pabellon: 'Por confirmar (FFCV · Jornada 4)',
+        resultado: '0 - 0'
+      },
+      {
+        id: 'ffcv_ben_j5',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "Col. Santo Villanueva (Agustinos) 'A'",
+        condicion: 'Local',
+        fecha: '12/12/2026',
+        hora: '10:45',
+        pabellon: 'Por confirmar (FFCV · Jornada 5)',
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j6',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: 'C.D. Juan Comenius',
+        condicion: 'Visitante',
+        fecha: '19/12/2026',
+        hora: '10:00',
+        pabellon: 'Por confirmar (FFCV · Jornada 6)',
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j7',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "Col. Niño Jesús 'A'",
+        condicion: 'Visitante',
+        fecha: '08/01/2027',
+        hora: '18:00',
+        pabellon: 'Por confirmar (FFCV · Jornada 7)',
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j8',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "C.B. Inmaculada Corazon de María 'A'",
+        condicion: 'Local',
+        fecha: '16/01/2027',
+        hora: '10:45',
+        pabellon: 'Por confirmar (FFCV · Jornada 8)',
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j9',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "C.E. La Anunciación 'A'",
+        condicion: 'Visitante',
+        fecha: '23/01/2027',
+        hora: '09:00',
+        pabellon: 'Por confirmar (FFCV · Jornada 9)',
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j10',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "C.D. Sagrada Familia 'A'",
+        condicion: 'Local',
+        fecha: '30/01/2027',
+        hora: '10:45',
+        pabellon: 'Por confirmar (FFCV · Jornada 10)',
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j11',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "EDELWEISS SCHOOL 'A'",
+        condicion: 'Visitante',
+        fecha: '06/02/2027',
+        hora: '09:00',
+        pabellon: 'Por confirmar (FFCV · Jornada 11)',
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j12',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "Col. Trinitarias Valencia 'A'",
+        condicion: 'Visitante',
+        fecha: '13/02/2027',
+        hora: '11:15',
+        pabellon: 'Por confirmar (FFCV · Jornada 12)',
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j13',
+        categoria: 'Benjamín ♂',
+        estado: 'jugados',
+        rival: 'Descansa',
+        condicion: 'Descanso',
+        fecha: '20/02/2027',
+        hora: '10:45',
+        pabellon: 'Jornada 13 · Descansa',
+        resultado: 'Descansa'
+      },
+      {
+        id: 'ffcv_ben_j14',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "S.D. San Pedro Pascual 'A'",
+        condicion: 'Visitante',
+        fecha: '26/02/2027',
+        hora: '18:00',
+        pabellon: 'Por confirmar (FFCV · Jornada 14)',
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j15',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "Salesianos San Antonio Abad 'A'",
+        condicion: 'Local',
+        fecha: '06/03/2027',
+        hora: '10:45',
+        pabellon: 'Por confirmar (FFCV · Jornada 15)',
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j16',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "Col. Santo Villanueva (Agustinos) 'A'",
+        condicion: 'Visitante',
+        fecha: '12/03/2027',
+        hora: '18:00',
+        pabellon: 'Por confirmar (FFCV · Jornada 16)',
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j17',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: 'C.D. Juan Comenius',
+        condicion: 'Local',
+        fecha: '10/04/2027',
+        hora: '10:45',
+        pabellon: 'Por confirmar (FFCV · Jornada 17)',
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j18',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "Col. Niño Jesús 'A'",
+        condicion: 'Local',
+        fecha: '17/04/2027',
+        hora: '10:45',
+        pabellon: 'Por confirmar (FFCV · Jornada 18)',
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j19',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "C.B. Inmaculada Corazon de María 'A'",
+        condicion: 'Visitante',
+        fecha: '24/04/2027',
+        hora: '09:00',
+        pabellon: 'Por confirmar (FFCV · Jornada 19)',
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j20',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "C.E. La Anunciación 'A'",
+        condicion: 'Local',
+        fecha: '08/05/2027',
+        hora: '10:45',
+        pabellon: 'Por confirmar (FFCV · Jornada 20)',
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j21',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "C.D. Sagrada Familia 'A'",
+        condicion: 'Visitante',
+        fecha: '14/05/2027',
+        hora: '18:00',
+        pabellon: 'Por confirmar (FFCV · Jornada 21)',
+        asistencia: {}
+      },
+      {
+        id: 'ffcv_ben_j22',
+        categoria: 'Benjamín ♂',
+        estado: 'por-jugar',
+        rival: "EDELWEISS SCHOOL 'A'",
+        condicion: 'Local',
+        fecha: '22/05/2027',
+        hora: '10:45',
+        pabellon: 'Por confirmar (FFCV · Jornada 22)',
+        asistencia: {}
       }
     ])
   );
@@ -632,18 +830,21 @@ export default function App() {
   const marcarAsistenciaPartido = (partidoId, estadoAsis) => {
     const claveUsr = miClavePerfil || 'usuario_actual';
     const nombreUsr = perfil?.nombre || 'Jugador';
-    const actualizada = partidosLista.map((pt) => {
-      if (pt.id !== partidoId) return pt;
+    const baseLista = Array.isArray(partidosLista) ? partidosLista : [];
+    const actualizada = baseLista.map((pt) => {
+      if (!pt || pt.id !== partidoId) return pt;
+      const asistenciaPrevia =
+        pt.asistencia && typeof pt.asistencia === 'object' ? pt.asistencia : {};
       return {
         ...pt,
         asistencia: {
-          ...(pt.asistencia || {}),
+          ...asistenciaPrevia,
           [claveUsr]: { nombre: nombreUsr, estado: estadoAsis }
         }
       };
     });
     setPartidosLista(actualizada);
-    guardarLocalSeguro('cdra_partidos_local', actualizada);
+    guardarLocalSeguro('cdra_partidos_local_ffcv_v2', actualizada);
   };
   const [ligaSubtab, setLigaSubtab] = useState('tabla');
   const [avisosSubtab, setAvisosSubtab] = useState('avisos');
@@ -2163,10 +2364,13 @@ export default function App() {
             </div>
 
             {(() => {
-              const filtrados = partidosLista.filter(
+              const listaSegura = Array.isArray(partidosLista) ? partidosLista : [];
+              const filtrados = listaSegura.filter(
                 (pt) =>
-                  normalizarCategoria(pt.categoria) === normalizarCategoria(categoriaActiva) &&
-                  pt.estado === partidosSubtab
+                  pt &&
+                  typeof pt === 'object' &&
+                  normalizarCategoria(pt.categoria || '') === normalizarCategoria(categoriaActiva || '') &&
+                  String(pt.estado || '') === partidosSubtab
               );
               const claveUsr = miClavePerfil || 'usuario_actual';
 
@@ -2179,29 +2383,39 @@ export default function App() {
                 );
               }
 
-              return filtrados.map((pt) => {
-                const miEstadoAsis = pt.asistencia?.[claveUsr]?.estado || '';
-                const confirmadosCount = Object.values(pt.asistencia || {}).filter(
-                  (v) => v?.estado === 'si'
+              return filtrados.map((pt, idx) => {
+                const asistenciaObj =
+                  pt?.asistencia && typeof pt.asistencia === 'object' ? pt.asistencia : {};
+                const miEstadoAsis = asistenciaObj?.[claveUsr]?.estado || '';
+                const confirmadosCount = Object.values(asistenciaObj).filter(
+                  (v) => v && typeof v === 'object' && v.estado === 'si'
                 ).length;
+                const condicionSegura = String(pt?.condicion || 'Local');
+                const rivalSeguro = String(pt?.rival || 'Rival por confirmar');
+                const fechaSegura = String(pt?.fecha || 'Por confirmar');
+                const horaSegura = String(pt?.hora || 'Por confirmar');
+                const pabellonSegura = String(pt?.pabellon || 'Por confirmar');
+                const resultadoSeguro = String(pt?.resultado || '');
 
                 return (
-                  <div key={pt.id} className="card">
+                  <div key={pt?.id || `pt_${idx}`} className="card">
                     <div className="aviso-card-top">
                       <span className="tag">
-                        {pt.condicion} · <TextoConSignoGenero texto={pt.categoria} />
+                        {condicionSegura} · <TextoConSignoGenero texto={pt?.categoria || categoriaActiva} />
                       </span>
-                      {partidosSubtab === 'jugados' && pt.resultado && (
-                        <span className="tag result">{pt.resultado}</span>
+                      {partidosSubtab === 'jugados' && resultadoSeguro && (
+                        <span className="tag result">{resultadoSeguro}</span>
                       )}
                     </div>
                     <h3 className="aviso-heading">
-                      {pt.condicion === 'Local'
-                        ? `${NOMBRE_CLUB_APP} vs ${pt.rival}`
-                        : `${pt.rival} vs ${NOMBRE_CLUB_APP}`}
+                      {condicionSegura === 'Descanso' || rivalSeguro === 'Descansa'
+                        ? `Descansa · ${NOMBRE_CLUB_APP}`
+                        : condicionSegura === 'Local'
+                        ? `${NOMBRE_CLUB_APP} vs ${rivalSeguro}`
+                        : `${rivalSeguro} vs ${NOMBRE_CLUB_APP}`}
                     </h3>
                     <p className="aviso-body">
-                      📅 {pt.fecha} · 🕒 {pt.hora} · 📍 {pt.pabellon}
+                      📅 {fechaSegura}{horaSegura && horaSegura !== 'Por confirmar' ? ` · 🕒 ${horaSegura}` : ''} · 📍 {pabellonSegura}
                     </p>
                     {partidosSubtab === 'por-jugar' && (
                       <div className="edit-aviso-actions" style={{ marginTop: 10 }}>
