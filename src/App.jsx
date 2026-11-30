@@ -479,18 +479,92 @@ function extraerJornadaSeleccionada(pt) {
 
 function extraerPabellonSeleccionado(pt) {
   const raw = String(pt?.pabellon || '').trim();
-  if (!raw || /^por confirmar/i.test(raw) || /^jornada\s*\d+/i.test(raw)) return '';
-  return raw;
+  if (!raw) return 'Polideportivo de Picanya Pista Techada';
+  const limpio = raw.replace(/\s*·\s*Jornada\s*\d+/i, '').trim();
+  if (!limpio || /^por confirmar$/i.test(limpio) || /^jornada\s*\d+/i.test(limpio)) {
+    return 'Polideportivo de Picanya Pista Techada';
+  }
+  return limpio;
 }
 
-function EscudoEquipoDetalle({ nombreEquipo, escudoCargado }) {
+function construirAlineacionPorDefectoEquipo(nombreEquipo, esLocal, plantillaClub) {
+  if (nombreEquipo === NOMBRE_CLUB_APP) {
+    const titularesBase = [
+      { nombre: 'SANCHEZ G...', posicion: 'Portero/a', dorsal: '18', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+      { nombre: 'HERRERO AN...', posicion: 'Pivot', dorsal: '4', badge: 'C', badgeColor: '#f97316', foto: '' },
+      { nombre: 'ACERO BENITEZ, ...', posicion: 'Alas', dorsal: '7', foto: '' },
+      { nombre: 'LAZARO FERNAN...', posicion: 'Cierre', dorsal: '10', foto: '' },
+      { nombre: 'PEREZ PASCUAL,...', posicion: 'Alas', dorsal: '12', foto: '' }
+    ];
+
+    const suplentesBase = [
+      { nombre: 'RODRIGUEZ BURD...', posicion: 'Alas', dorsal: '6', foto: '' },
+      { nombre: 'ZABALA ABAD, C...', posicion: 'Alas', dorsal: '8', foto: '' },
+      { nombre: 'CHITA, ADRIAN', posicion: 'Pivot', dorsal: '19', foto: '' },
+      { nombre: 'MORENO LOPEZ,...', posicion: 'Cierre', dorsal: '31', foto: '' }
+    ];
+
+    const desdePlantilla = Array.isArray(plantillaClub)
+      ? plantillaClub.filter((j) => j && j.nombre && String(j.dorsal || '').trim() && String(j.dorsal).trim() !== '0')
+      : [];
+
+    const titulares = titularesBase.map((t, idx) => {
+      const jug = desdePlantilla[idx];
+      if (!jug) return t;
+      return {
+        ...t,
+        nombre: String(jug.nombre || t.nombre).toUpperCase(),
+        posicion: jug.posicion && jug.posicion !== 'Sin asignar' ? jug.posicion : t.posicion,
+        dorsal: String(jug.dorsal || t.dorsal),
+        foto: jug.foto || ''
+      };
+    });
+
+    return {
+      sistema: '1-1-2-1',
+      titulares,
+      suplentes: suplentesBase,
+      cuerpoTecnico: [
+        { nombre: 'No presenta', rol: 'Entrenador', foto: '' },
+        { nombre: 'LÁZARO LOPÉZ, JOSÉ', rol: 'Delegado de Campo', foto: '' }
+      ]
+    };
+  }
+
+  return {
+    sistema: '1-1-2-1',
+    titulares: [
+      { nombre: 'ARRIBAS S...', posicion: 'Portero/a', dorsal: '21', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+      { nombre: 'FRANCES BOLU...', posicion: 'Cierre', dorsal: '10', foto: '' },
+      { nombre: 'ELVIAS FAYOS, A...', posicion: 'Alas', dorsal: '12', foto: '' },
+      { nombre: 'VALIENTE SA...', posicion: 'Alas', dorsal: '19', badge: 'C', badgeColor: '#f97316', foto: '' },
+      { nombre: 'GARCIA GAONA, ...', posicion: 'Pivot', dorsal: '22', foto: '' }
+    ],
+    suplentes: [
+      { nombre: 'FABREGAT MILLET...', posicion: 'Alas', dorsal: '7', foto: '' },
+      { nombre: 'FLORES VACA, EL...', posicion: 'Alas', dorsal: '8', foto: '' },
+      { nombre: 'DIMITROV, PLAM...', posicion: 'Pivot', dorsal: '9', foto: '' },
+      { nombre: 'VASQUEZ LANCH...', posicion: 'Cierre', dorsal: '18', foto: '' }
+    ],
+    cuerpoTecnico: [
+      { nombre: 'No presenta', rol: 'Entrenador', foto: '' },
+      {
+        nombre: 'MERCADER BAUDES, M...',
+        rol: esLocal ? 'Delegado de Campo' : 'Delegado Visitante',
+        foto: ''
+      }
+    ]
+  };
+}
+
+function EscudoEquipoDetalle({ nombreEquipo, escudoCargado, tamano = 46 }) {
   const esClub = nombreEquipo === NOMBRE_CLUB_APP;
   if (esClub && escudoCargado) {
     return (
       <div
         style={{
-          width: 44,
-          height: 44,
+          width: tamano,
+          height: tamano,
           borderRadius: '9999px',
           overflow: 'hidden',
           backgroundColor: '#ffffff',
@@ -527,15 +601,15 @@ function EscudoEquipoDetalle({ nombreEquipo, escudoCargado }) {
   return (
     <div
       style={{
-        width: 44,
-        height: 44,
+        width: tamano,
+        height: tamano,
         borderRadius: '9999px',
         background: 'linear-gradient(145deg, #1e40af 0%, #0f172a 100%)',
         border: '2px solid rgba(147, 197, 253, 0.65)',
         boxShadow: '0 6px 16px rgba(0, 0, 0, 0.45)',
         color: '#ffffff',
         fontWeight: 800,
-        fontSize: 13,
+        fontSize: Math.max(11, Math.round(tamano * 0.3)),
         letterSpacing: 0.5,
         display: 'flex',
         alignItems: 'center',
@@ -548,7 +622,122 @@ function EscudoEquipoDetalle({ nombreEquipo, escudoCargado }) {
   );
 }
 
-function PantallaDetallePartidoSeleccionado({ partido, escudoCargado, onCerrar }) {
+function FilaJugadorAlineacion({ jugador, mostrarDorsal = true }) {
+  const inicial = String(jugador?.nombre || 'J').trim()[0]?.toUpperCase() || 'J';
+  return (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 10,
+        backgroundColor: '#ffffff',
+        border: '1px solid #e2e8f0',
+        borderRadius: 12,
+        padding: '10px 12px',
+        boxShadow: '0 2px 8px rgba(15, 23, 42, 0.05)'
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 11, minWidth: 0 }}>
+        <div
+          style={{
+            width: 42,
+            height: 42,
+            borderRadius: '9999px',
+            overflow: 'hidden',
+            backgroundColor: '#e2e8f0',
+            color: '#0f172a',
+            fontWeight: 800,
+            fontSize: 15,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+            border: '1.5px solid #cbd5e1'
+          }}
+        >
+          {jugador?.foto ? (
+            <img
+              src={jugador.foto}
+              alt={jugador.nombre}
+              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+            />
+          ) : (
+            <span>{inicial}</span>
+          )}
+        </div>
+
+        <div style={{ minWidth: 0 }}>
+          <div
+            style={{
+              fontSize: 13.5,
+              fontWeight: 800,
+              color: '#0f172a',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis'
+            }}
+          >
+            {jugador?.nombre || 'Jugador'}
+          </div>
+          <div style={{ fontSize: 12.5, color: '#64748b', fontWeight: 500, marginTop: 1 }}>
+            {jugador?.posicion || jugador?.rol || ''}
+          </div>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+        {jugador?.badge && (
+          <span
+            style={{
+              backgroundColor: jugador.badgeColor || '#06b6d4',
+              color: '#ffffff',
+              fontSize: 11.5,
+              fontWeight: 800,
+              padding: '4px 8px',
+              borderRadius: 6,
+              letterSpacing: 0.4
+            }}
+          >
+            {jugador.badge}
+          </span>
+        )}
+        {mostrarDorsal && jugador?.dorsal && (
+          <span
+            style={{
+              backgroundColor: '#07154b',
+              color: '#ffffff',
+              fontSize: 12,
+              fontWeight: 800,
+              padding: '4px 9px',
+              borderRadius: 6
+            }}
+          >
+            #{jugador.dorsal}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PantallaDetallePartidoSeleccionado({
+  partido,
+  escudoCargado,
+  categoriaActiva,
+  plantillaClub,
+  onCerrar
+}) {
+  const [seccionActiva, setSeccionActiva] = useState('alineaciones');
+  const [equipoAlineacionTab, setEquipoAlineacionTab] = useState('local');
+
+  useEffect(() => {
+    if (partido) {
+      setSeccionActiva('alineaciones');
+      setEquipoAlineacionTab('local');
+    }
+  }, [partido]);
+
   if (!partido) return null;
 
   const fechaCorta = formatearFechaCortaSeleccionada(partido.fecha);
@@ -570,10 +759,26 @@ function PantallaDetallePartidoSeleccionado({ partido, escudoCargado, onCerrar }
     ? NOMBRE_CLUB_APP
     : rival;
 
-  const resultadoTexto =
+  const resultadoRaw =
     partido.estado === 'jugados' && String(partido.resultado || '').trim()
       ? String(partido.resultado).trim()
-      : '';
+      : '0 - 0';
+
+  const partesMarcador = resultadoRaw.split(/\s*-\s*/);
+  const golLocal = partesMarcador[0] ?? '0';
+  const golVisitante = partesMarcador[1] ?? '0';
+
+  const competicionTitulo = `Campionat ${String(partido.categoria || categoriaActiva || 'Benjamín ♂').replace(/[♂♀]/g, '').trim()} Futsal Escolar - Grup - 4`;
+
+  const datosLocal = construirAlineacionPorDefectoEquipo(equipoLocal, true, plantillaClub);
+  const datosVisitante = equipoVisitante
+    ? construirAlineacionPorDefectoEquipo(equipoVisitante, false, plantillaClub)
+    : null;
+
+  const alineacionActual =
+    equipoAlineacionTab === 'visitante' && datosVisitante ? datosVisitante : datosLocal;
+  const nombreEquipoActual =
+    equipoAlineacionTab === 'visitante' && equipoVisitante ? equipoVisitante : equipoLocal;
 
   return (
     <div
@@ -582,63 +787,116 @@ function PantallaDetallePartidoSeleccionado({ partido, escudoCargado, onCerrar }
         position: 'fixed',
         inset: 0,
         zIndex: 9999,
-        backgroundColor: 'rgba(2, 6, 23, 0.88)',
+        backgroundColor: 'rgba(2, 6, 23, 0.9)',
         backdropFilter: 'blur(6px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: 14
+        padding: 10
       }}
     >
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
-          position: 'relative',
           width: '100%',
-          maxWidth: 540,
+          maxWidth: 560,
+          maxHeight: '92vh',
+          overflowY: 'auto',
           borderRadius: 18,
-          overflow: 'hidden',
-          background:
-            'radial-gradient(circle at 18% 20%, rgba(59, 130, 246, 0.34), transparent 46%), radial-gradient(circle at 85% 80%, rgba(14, 165, 233, 0.24), transparent 50%), linear-gradient(130deg, #050f38 0%, #091d6e 52%, #050d2e 100%)',
-          border: '1px solid rgba(147, 197, 253, 0.42)',
-          color: '#ffffff',
-          padding: '20px 18px 24px',
-          boxShadow: '0 24px 60px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.16)'
+          backgroundColor: '#f8fafc',
+          border: '1px solid rgba(147, 197, 253, 0.45)',
+          boxShadow: '0 26px 64px rgba(0, 0, 0, 0.75)'
         }}
       >
         <div
           style={{
-            position: 'absolute',
-            top: -50,
-            right: -40,
-            width: 170,
-            height: 170,
-            borderRadius: '9999px',
-            border: '1px solid rgba(147, 197, 253, 0.16)',
-            pointerEvents: 'none'
+            position: 'relative',
+            background:
+              'radial-gradient(circle at 20% 18%, rgba(59, 130, 246, 0.34), transparent 48%), radial-gradient(circle at 86% 78%, rgba(14, 165, 233, 0.25), transparent 52%), linear-gradient(130deg, #050f38 0%, #091d6e 52%, #050d2e 100%)',
+            color: '#ffffff',
+            padding: '16px 16px 0'
           }}
-        />
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 800,
+                letterSpacing: 0.7,
+                textTransform: 'uppercase',
+                color: '#93c5fd',
+                backgroundColor: 'rgba(29, 78, 216, 0.45)',
+                border: '1px solid rgba(147, 197, 253, 0.35)',
+                padding: '3px 9px',
+                borderRadius: 9999
+              }}
+            >
+              FFCV · Match Center
+            </span>
+            <button
+              type="button"
+              onClick={onCerrar}
+              style={{
+                background: 'rgba(15, 23, 42, 0.6)',
+                color: '#ffffff',
+                border: '1px solid rgba(147, 197, 253, 0.4)',
+                borderRadius: 10,
+                padding: '4px 11px',
+                fontSize: 12,
+                fontWeight: 800,
+                cursor: 'pointer'
+              }}
+            >
+              ✕
+            </button>
+          </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 6 }}>
-          <button
-            type="button"
-            onClick={onCerrar}
+          <div
             style={{
-              background: 'rgba(15, 23, 42, 0.55)',
-              color: '#ffffff',
-              border: '1px solid rgba(147, 197, 253, 0.4)',
-              borderRadius: 10,
-              padding: '5px 11px',
-              fontSize: 12,
-              fontWeight: 800,
-              cursor: 'pointer'
+              textAlign: 'center',
+              fontSize: 19,
+              fontWeight: 900,
+              lineHeight: 1.2,
+              marginBottom: 10,
+              textShadow: '0 2px 12px rgba(0, 0, 0, 0.45)'
             }}
           >
-            ✕
-          </button>
-        </div>
+            {competicionTitulo}
+          </div>
 
-        {(fechaCorta || jornadaTexto) && (
+          {(fechaCorta || jornadaTexto) && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+                fontSize: 12.5,
+                fontWeight: 700,
+                color: '#dbeafe',
+                marginBottom: 6
+              }}
+            >
+              {fechaCorta && <span>{fechaCorta}</span>}
+              {fechaCorta && jornadaTexto && <span>·</span>}
+              {jornadaTexto && <span>{jornadaTexto}</span>}
+            </div>
+          )}
+
+          {pabellonTexto && (
+            <div
+              style={{
+                textAlign: 'center',
+                fontSize: 12.5,
+                fontWeight: 600,
+                color: '#e2e8f0',
+                marginBottom: 8
+              }}
+            >
+              {pabellonTexto}
+            </div>
+          )}
+
           <div
             style={{
               display: 'flex',
@@ -646,137 +904,380 @@ function PantallaDetallePartidoSeleccionado({ partido, escudoCargado, onCerrar }
               justifyContent: 'center',
               gap: 8,
               flexWrap: 'wrap',
-              marginBottom: pabellonTexto ? 10 : 18
+              marginBottom: 14
             }}
           >
-            {fechaCorta && (
-              <span
-                style={{
-                  background: 'linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%)',
-                  color: '#ffffff',
-                  fontSize: 12,
-                  fontWeight: 800,
-                  letterSpacing: 0.4,
-                  padding: '4px 10px',
-                  borderRadius: 6,
-                  border: '1px solid rgba(191, 219, 254, 0.35)',
-                  boxShadow: '0 4px 12px rgba(29, 78, 216, 0.45)'
-                }}
-              >
-                {fechaCorta}
-              </span>
-            )}
-            {fechaCorta && jornadaTexto && (
-              <span style={{ color: '#93c5fd', fontWeight: 800 }}>·</span>
-            )}
-            {jornadaTexto && (
-              <span
-                style={{
-                  background: 'linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%)',
-                  color: '#ffffff',
-                  fontSize: 12,
-                  fontWeight: 800,
-                  letterSpacing: 0.4,
-                  padding: '4px 10px',
-                  borderRadius: 6,
-                  border: '1px solid rgba(191, 219, 254, 0.35)',
-                  boxShadow: '0 4px 12px rgba(29, 78, 216, 0.45)'
-                }}
-              >
-                {jornadaTexto}
-              </span>
-            )}
+            <span
+              style={{
+                backgroundColor: 'rgba(30, 64, 175, 0.72)',
+                border: '1px solid rgba(147, 197, 253, 0.35)',
+                color: '#ffffff',
+                fontSize: 11.5,
+                fontWeight: 700,
+                padding: '3px 10px',
+                borderRadius: 9999
+              }}
+            >
+              ☁ 12°C
+            </span>
+            <span style={{ fontSize: 12, color: '#cbd5e1' }}>
+              Nublado · Viento 4 km/h
+            </span>
           </div>
-        )}
 
-        {pabellonTexto && (
           <div
             style={{
-              textAlign: 'center',
-              marginBottom: 18
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+              backgroundColor: 'rgba(15, 23, 42, 0.45)',
+              border: '1px solid rgba(147, 197, 253, 0.28)',
+              borderRadius: 14,
+              padding: '12px 12px',
+              marginBottom: 14
             }}
           >
-            <span
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
+              <EscudoEquipoDetalle nombreEquipo={equipoLocal} escudoCargado={escudoCargado} tamano={42} />
+              <div style={{ minWidth: 0 }}>
+                <div
+                  style={{
+                    fontSize: 12.5,
+                    fontWeight: 800,
+                    lineHeight: 1.2,
+                    color: '#ffffff',
+                    wordBreak: 'break-word'
+                  }}
+                >
+                  {equipoLocal}
+                </div>
+                <div style={{ fontSize: 10.5, color: '#93c5fd', fontWeight: 700, marginTop: 2 }}>
+                  LOCAL
+                </div>
+              </div>
+            </div>
+
+            <div
               style={{
-                display: 'inline-block',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
                 background: 'linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%)',
-                color: '#ffffff',
-                fontSize: 13,
-                fontWeight: 700,
-                padding: '5px 12px',
-                borderRadius: 6,
-                border: '1px solid rgba(191, 219, 254, 0.35)',
-                boxShadow: '0 4px 14px rgba(29, 78, 216, 0.4)'
+                border: '1px solid rgba(191, 219, 254, 0.5)',
+                borderRadius: 10,
+                padding: '6px 12px',
+                flexShrink: 0,
+                boxShadow: '0 6px 16px rgba(29, 78, 216, 0.5)'
               }}
             >
-              {pabellonTexto}
-            </span>
-          </div>
-        )}
+              <span style={{ fontSize: 18, fontWeight: 900, lineHeight: 1.1 }}>{golLocal}</span>
+              <span style={{ fontSize: 10, opacity: 0.85, lineHeight: 1 }}>—</span>
+              <span style={{ fontSize: 18, fontWeight: 900, lineHeight: 1.1 }}>{golVisitante}</span>
+            </div>
 
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: 10,
-            flexWrap: 'wrap',
-            marginTop: 4
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <EscudoEquipoDetalle nombreEquipo={equipoLocal} escudoCargado={escudoCargado} />
-            <span
-              style={{
-                background: 'linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%)',
-                color: '#ffffff',
-                fontSize: 13.5,
-                fontWeight: 800,
-                padding: '7px 11px',
-                borderRadius: 6,
-                border: '1px solid rgba(191, 219, 254, 0.4)',
-                boxShadow: '0 6px 16px rgba(15, 23, 42, 0.5)'
-              }}
-            >
-              {equipoLocal}
-            </span>
-          </div>
-
-          {resultadoTexto && (
-            <span
-              style={{
-                background: 'linear-gradient(180deg, #3b82f6 0%, #1e40af 100%)',
-                color: '#ffffff',
-                fontSize: 20,
-                fontWeight: 900,
-                padding: '6px 13px',
-                borderRadius: 8,
-                letterSpacing: 1.5,
-                border: '1px solid rgba(219, 234, 254, 0.6)',
-                boxShadow: '0 8px 20px rgba(37, 99, 235, 0.55)'
-              }}
-            >
-              {resultadoTexto}
-            </span>
-          )}
-
-          {equipoVisitante && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <span
+            {equipoVisitante ? (
+              <div
                 style={{
-                  background: 'linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%)',
-                  color: '#ffffff',
-                  fontSize: 13.5,
-                  fontWeight: 800,
-                  padding: '7px 11px',
-                  borderRadius: 6,
-                  border: '1px solid rgba(191, 219, 254, 0.4)',
-                  boxShadow: '0 6px 16px rgba(15, 23, 42, 0.5)'
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'flex-end',
+                  gap: 8,
+                  flex: 1,
+                  minWidth: 0,
+                  textAlign: 'right'
                 }}
               >
-                {equipoVisitante}
-              </span>
-              <EscudoEquipoDetalle nombreEquipo={equipoVisitante} escudoCargado={escudoCargado} />
+                <div style={{ minWidth: 0 }}>
+                  <div
+                    style={{
+                      fontSize: 12.5,
+                      fontWeight: 800,
+                      lineHeight: 1.2,
+                      color: '#ffffff',
+                      wordBreak: 'break-word'
+                    }}
+                  >
+                    {equipoVisitante}
+                  </div>
+                  <div style={{ fontSize: 10.5, color: '#93c5fd', fontWeight: 700, marginTop: 2 }}>
+                    VISITANTE
+                  </div>
+                </div>
+                <EscudoEquipoDetalle nombreEquipo={equipoVisitante} escudoCargado={escudoCargado} tamano={42} />
+              </div>
+            ) : (
+              <div style={{ flex: 1, textAlign: 'right', fontSize: 12, color: '#93c5fd', fontWeight: 700 }}>
+                Descansa
+              </div>
+            )}
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 14,
+              overflowX: 'auto',
+              borderTop: '1px solid rgba(147, 197, 253, 0.2)'
+            }}
+          >
+            {[
+              { id: 'info', label: 'Información del partido' },
+              { id: 'clasificacion', label: 'Clasificación' },
+              { id: 'plantillas', label: 'Plantillas' },
+              { id: 'alineaciones', label: 'Alineaciones' }
+            ].map((pestana) => {
+              const activa = seccionActiva === pestana.id;
+              return (
+                <button
+                  key={pestana.id}
+                  type="button"
+                  onClick={() => setSeccionActiva(pestana.id)}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    borderBottom: activa ? '3px solid #f97316' : '3px solid transparent',
+                    color: activa ? '#ffffff' : '#cbd5e1',
+                    fontSize: 12,
+                    fontWeight: activa ? 800 : 600,
+                    padding: '10px 2px',
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0
+                  }}
+                >
+                  {pestana.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div style={{ padding: 14 }}>
+          {seccionActiva === 'alineaciones' && (
+            <>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: equipoVisitante ? '1fr 1fr' : '1fr',
+                  gap: 10,
+                  marginBottom: 14
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setEquipoAlineacionTab('local')}
+                  style={{
+                    backgroundColor: '#ffffff',
+                    border:
+                      equipoAlineacionTab === 'local'
+                        ? '1px solid #e2e8f0'
+                        : '1px solid #e2e8f0',
+                    borderBottom:
+                      equipoAlineacionTab === 'local'
+                        ? '3px solid #f97316'
+                        : '3px solid transparent',
+                    borderRadius: 12,
+                    padding: '11px 10px',
+                    cursor: 'pointer',
+                    boxShadow: '0 2px 10px rgba(15, 23, 42, 0.06)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: 4
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <EscudoEquipoDetalle nombreEquipo={equipoLocal} escudoCargado={escudoCargado} tamano={20} />
+                    <span
+                      style={{
+                        fontSize: 12.5,
+                        fontWeight: 800,
+                        color: equipoAlineacionTab === 'local' ? '#ea580c' : '#334155',
+                        lineHeight: 1.2
+                      }}
+                    >
+                      {equipoLocal}
+                    </span>
+                  </div>
+                  <span style={{ fontSize: 11.5, color: '#64748b', fontWeight: 600 }}>
+                    ({datosLocal.sistema})
+                  </span>
+                </button>
+
+                {equipoVisitante && datosVisitante && (
+                  <button
+                    type="button"
+                    onClick={() => setEquipoAlineacionTab('visitante')}
+                    style={{
+                      backgroundColor: '#ffffff',
+                      border: '1px solid #e2e8f0',
+                      borderBottom:
+                        equipoAlineacionTab === 'visitante'
+                          ? '3px solid #f97316'
+                          : '3px solid transparent',
+                      borderRadius: 12,
+                      padding: '11px 10px',
+                      cursor: 'pointer',
+                      boxShadow: '0 2px 10px rgba(15, 23, 42, 0.06)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: 4
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <EscudoEquipoDetalle nombreEquipo={equipoVisitante} escudoCargado={escudoCargado} tamano={20} />
+                      <span
+                        style={{
+                          fontSize: 12.5,
+                          fontWeight: 800,
+                          color: equipoAlineacionTab === 'visitante' ? '#ea580c' : '#334155',
+                          lineHeight: 1.2
+                        }}
+                      >
+                        {equipoVisitante}
+                      </span>
+                    </div>
+                    <span style={{ fontSize: 11.5, color: '#64748b', fontWeight: 600 }}>
+                      ({datosVisitante.sistema})
+                    </span>
+                  </button>
+                )}
+              </div>
+
+              <div
+                style={{
+                  backgroundColor: '#ffffff',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: 16,
+                  padding: '16px 14px',
+                  boxShadow: '0 4px 16px rgba(15, 23, 42, 0.06)'
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
+                  <EscudoEquipoDetalle nombreEquipo={nombreEquipoActual} escudoCargado={escudoCargado} tamano={36} />
+                  <h4
+                    style={{
+                      margin: 0,
+                      fontSize: 17,
+                      fontWeight: 900,
+                      color: nombreEquipoActual === NOMBRE_CLUB_APP ? '#0f172a' : '#dc2626',
+                      lineHeight: 1.2
+                    }}
+                  >
+                    {nombreEquipoActual}
+                  </h4>
+                </div>
+
+                <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a', marginBottom: 10 }}>
+                  Titulares
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
+                  {alineacionActual.titulares.map((jug, i) => (
+                    <FilaJugadorAlineacion key={`tit_${i}`} jugador={jug} mostrarDorsal={true} />
+                  ))}
+                </div>
+
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    fontSize: 15,
+                    fontWeight: 800,
+                    color: '#0f172a',
+                    marginBottom: 10
+                  }}
+                >
+                  <span style={{ color: '#0284c7', fontWeight: 900 }}>=</span>
+                  <span>Suplentes</span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
+                  {alineacionActual.suplentes.map((jug, i) => (
+                    <FilaJugadorAlineacion key={`sup_${i}`} jugador={jug} mostrarDorsal={true} />
+                  ))}
+                </div>
+
+                <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a', marginBottom: 10 }}>
+                  Cuerpo técnico
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {alineacionActual.cuerpoTecnico.map((miembro, i) => (
+                    <FilaJugadorAlineacion key={`ct_${i}`} jugador={miembro} mostrarDorsal={false} />
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+
+          {seccionActiva === 'info' && (
+            <div
+              style={{
+                backgroundColor: '#ffffff',
+                border: '1px solid #e2e8f0',
+                borderRadius: 16,
+                padding: 16,
+                color: '#0f172a',
+                boxShadow: '0 4px 16px rgba(15, 23, 42, 0.06)'
+              }}
+            >
+              <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 10 }}>
+                Información del partido
+              </div>
+              <div style={{ fontSize: 13.5, color: '#334155', marginBottom: 6 }}>
+                <strong>Competición:</strong> {competicionTitulo}
+              </div>
+              <div style={{ fontSize: 13.5, color: '#334155', marginBottom: 6 }}>
+                <strong>Fecha y jornada:</strong> {[fechaCorta, jornadaTexto].filter(Boolean).join(' · ') || 'Por confirmar'}
+              </div>
+              <div style={{ fontSize: 13.5, color: '#334155', marginBottom: 6 }}>
+                <strong>Instalación:</strong> {pabellonTexto}
+              </div>
+              <div style={{ fontSize: 13.5, color: '#334155' }}>
+                <strong>Condición:</strong> {condicion}
+              </div>
+            </div>
+          )}
+
+          {seccionActiva === 'clasificacion' && (
+            <div
+              style={{
+                backgroundColor: '#ffffff',
+                border: '1px solid #e2e8f0',
+                borderRadius: 16,
+                padding: 16,
+                color: '#475569',
+                fontSize: 13.5,
+                textAlign: 'center',
+                boxShadow: '0 4px 16px rgba(15, 23, 42, 0.06)'
+              }}
+            >
+              Clasificación del grupo disponible al sincronizar con la FFCV.
+            </div>
+          )}
+
+          {seccionActiva === 'plantillas' && (
+            <div
+              style={{
+                backgroundColor: '#ffffff',
+                border: '1px solid #e2e8f0',
+                borderRadius: 16,
+                padding: 16,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 10,
+                boxShadow: '0 4px 16px rgba(15, 23, 42, 0.06)'
+              }}
+            >
+              <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a' }}>
+                Convocados · {nombreEquipoActual}
+              </div>
+              {[...alineacionActual.titulares, ...alineacionActual.suplentes].map((jug, i) => (
+                <FilaJugadorAlineacion key={`conv_${i}`} jugador={jug} mostrarDorsal={true} />
+              ))}
             </div>
           )}
         </div>
@@ -999,7 +1500,7 @@ export default function App() {
         condicion: 'Local',
         fecha: '07/11/2026',
         hora: '',
-        pabellon: 'Por confirmar (FFCV · Jornada 1)',
+        pabellon: 'Polideportivo de Picanya Pista Techada · Jornada 1',
         resultado: '0 - 0'
       },
       {
@@ -1021,7 +1522,7 @@ export default function App() {
         condicion: 'Local',
         fecha: '21/11/2026',
         hora: '',
-        pabellon: 'Por confirmar (FFCV · Jornada 3)',
+        pabellon: 'Polideportivo de Picanya Pista Techada · Jornada 3',
         resultado: '0 - 0'
       },
       {
@@ -1043,7 +1544,7 @@ export default function App() {
         condicion: 'Local',
         fecha: '12/12/2026',
         hora: '10:45',
-        pabellon: 'Por confirmar (FFCV · Jornada 5)',
+        pabellon: 'Polideportivo de Picanya Pista Techada · Jornada 5',
         asistencia: {}
       },
       {
@@ -1076,7 +1577,7 @@ export default function App() {
         condicion: 'Local',
         fecha: '16/01/2027',
         hora: '10:45',
-        pabellon: 'Por confirmar (FFCV · Jornada 8)',
+        pabellon: 'Polideportivo de Picanya Pista Techada · Jornada 8',
         asistencia: {}
       },
       {
@@ -1098,7 +1599,7 @@ export default function App() {
         condicion: 'Local',
         fecha: '30/01/2027',
         hora: '10:45',
-        pabellon: 'Por confirmar (FFCV · Jornada 10)',
+        pabellon: 'Polideportivo de Picanya Pista Techada · Jornada 10',
         asistencia: {}
       },
       {
@@ -1153,7 +1654,7 @@ export default function App() {
         condicion: 'Local',
         fecha: '06/03/2027',
         hora: '10:45',
-        pabellon: 'Por confirmar (FFCV · Jornada 15)',
+        pabellon: 'Polideportivo de Picanya Pista Techada · Jornada 15',
         asistencia: {}
       },
       {
@@ -1175,7 +1676,7 @@ export default function App() {
         condicion: 'Local',
         fecha: '10/04/2027',
         hora: '10:45',
-        pabellon: 'Por confirmar (FFCV · Jornada 17)',
+        pabellon: 'Polideportivo de Picanya Pista Techada · Jornada 17',
         asistencia: {}
       },
       {
@@ -1186,7 +1687,7 @@ export default function App() {
         condicion: 'Local',
         fecha: '17/04/2027',
         hora: '10:45',
-        pabellon: 'Por confirmar (FFCV · Jornada 18)',
+        pabellon: 'Polideportivo de Picanya Pista Techada · Jornada 18',
         asistencia: {}
       },
       {
@@ -1208,7 +1709,7 @@ export default function App() {
         condicion: 'Local',
         fecha: '08/05/2027',
         hora: '10:45',
-        pabellon: 'Por confirmar (FFCV · Jornada 20)',
+        pabellon: 'Polideportivo de Picanya Pista Techada · Jornada 20',
         asistencia: {}
       },
       {
@@ -1230,7 +1731,7 @@ export default function App() {
         condicion: 'Local',
         fecha: '22/05/2027',
         hora: '10:45',
-        pabellon: 'Por confirmar (FFCV · Jornada 22)',
+        pabellon: 'Polideportivo de Picanya Pista Techada · Jornada 22',
         asistencia: {}
       }
     ])
@@ -2739,6 +3240,8 @@ export default function App() {
       <PantallaDetallePartidoSeleccionado
         partido={partidoSeleccionadoDetalle}
         escudoCargado={escudoCargado}
+        categoriaActiva={categoriaActiva}
+        plantillaClub={plantilla}
         onCerrar={() => setPartidoSeleccionadoDetalle(null)}
       />
 
