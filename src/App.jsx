@@ -2361,10 +2361,13 @@ export default function App() {
             </div>
 
             {(() => {
-              const filtrados = partidosLista.filter(
+              const listaSegura = Array.isArray(partidosLista) ? partidosLista : [];
+              const filtrados = listaSegura.filter(
                 (pt) =>
-                  normalizarCategoria(pt.categoria) === normalizarCategoria(categoriaActiva) &&
-                  pt.estado === partidosSubtab
+                  pt &&
+                  typeof pt === 'object' &&
+                  normalizarCategoria(pt.categoria || '') === normalizarCategoria(categoriaActiva || '') &&
+                  String(pt.estado || '') === partidosSubtab
               );
               const claveUsr = miClavePerfil || 'usuario_actual';
 
@@ -2377,37 +2380,45 @@ export default function App() {
                 );
               }
 
-              return filtrados.map((pt) => {
-                const miEstadoAsis = pt.asistencia?.[claveUsr]?.estado || '';
-                const confirmadosCount = Object.values(pt.asistencia || {}).filter(
-                  (v) => v?.estado === 'si'
+              return filtrados.map((pt, idx) => {
+                const asistenciaObj =
+                  pt?.asistencia && typeof pt.asistencia === 'object' ? pt.asistencia : {};
+                const miEstadoAsis = asistenciaObj?.[claveUsr]?.estado || '';
+                const confirmadosCount = Object.values(asistenciaObj).filter(
+                  (v) => v && typeof v === 'object' && v.estado === 'si'
                 ).length;
-                const esDescanso = Boolean(pt.descansa);
-                const etiquetaEtapa = [pt.jornada, pt.condicion].filter(Boolean).join(' · ');
+                const esDescanso = Boolean(pt?.descansa);
+                const condicionSegura = String(pt?.condicion || 'Local');
+                const rivalSeguro = String(pt?.rival || 'Rival por confirmar');
+                const fechaSegura = String(pt?.fecha || 'Por confirmar');
+                const horaSegura = String(pt?.hora || 'Por confirmar');
+                const pabellonSegura = String(pt?.pabellon || 'Por confirmar');
+                const resultadoSeguro = String(pt?.resultado || '');
+                const etiquetaEtapa = [pt?.jornada, condicionSegura].filter(Boolean).join(' · ');
 
                 return (
-                  <div key={pt.id} className="card">
+                  <div key={pt?.id || `pt_${idx}`} className="card">
                     <div className="aviso-card-top">
                       <span className="tag">
-                        {etapaEtapa || pt.condicion} · <TextoConSignoGenero texto={pt.categoria} />
+                        {etapaEtapa || condicionSegura} · <TextoConSignoGenero texto={pt?.categoria || categoriaActiva} />
                       </span>
                       {partidosSubtab === 'jugados' && (
                         <span className="tag result">
-                          {esDescanso ? 'Descansa' : (pt.resultado || 'Sin resultado')}
+                          {esDescanso ? 'Descansa' : (resultadoSeguro || 'Sin resultado')}
                         </span>
                       )}
                     </div>
                     <h3 className="aviso-heading">
                       {esDescanso
                         ? `Descansa · ${NOMBRE_CLUB_APP}`
-                        : pt.condicion === 'Local'
-                        ? `${NOMBRE_CLUB_APP} vs ${pt.rival}`
-                        : `${pt.rival} vs ${NOMBRE_CLUB_APP}`}
+                        : condicionSegura === 'Local'
+                        ? `${NOMBRE_CLUB_APP} vs ${rivalSeguro}`
+                        : `${rivalSeguro} vs ${NOMBRE_CLUB_APP}`}
                     </h3>
                     <p className="aviso-body">
                       {esDescanso
-                        ? `📅 ${pt.fecha}`
-                        : `📅 ${pt.fecha} · 🕒 ${pt.hora || 'Por confirmar'} · 📍 ${pt.pabellon || 'Por confirmar'}`}
+                        ? `📅 ${fechaSegura}`
+                        : `📅 ${fechaSegura} · 🕒 ${horaSegura} · 📍 ${pabellonSegura}`}
                     </p>
                     {partidosSubtab === 'por-jugar' && !esDescanso && (
                       <div className="edit-aviso-actions" style={{ marginTop: 10 }}>
@@ -2435,16 +2446,16 @@ export default function App() {
                         <button
                           type="button"
                           className="btn-rsvp"
-                          onClick={() => handleActualizarResultadoPartido(pt.id, pt.resultado || '')}
+                          onClick={() => handleActualizarResultadoPartido(pt.id, resultadoSeguro)}
                         >
-                          {pt.resultado ? 'Editar resultado' : '+ Añadir resultado'}
+                          {resultadoSeguro ? 'Editar resultado' : '+ Añadir resultado'}
                         </button>
                         <button
                           type="button"
                           className="btn-rsvp"
                           onClick={() => handleAlternarEstadoPartido(pt.id)}
                         >
-                          Mover a {pt.estado === 'por-jugar' ? 'Jugados' : 'Por jugar'}
+                          Mover a {pt?.estado === 'por-jugar' ? 'Jugados' : 'Por jugar'}
                         </button>
                       </div>
                     )}
