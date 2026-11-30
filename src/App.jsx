@@ -44,9 +44,60 @@ const TTL_SINCRONIZACION_MS = 6 * 60 * 60 * 1000;
 const URL_PARTIDO_J3_FFCV =
   'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=26577319#alineaciones';
 
+const COORDENADAS_PABELLONES_FFCV = {
+  'polideportivo de picanya pista techada': '39.445978,-0.442227',
+  'polideportivo municipal de picanya': '39.445978,-0.442227',
+  'colegio salesianos san antonio abad pista 2':
+    'Colegio Salesianos San Antonio Abad Pista 2, Valencia',
+  'pabellon el vedat': 'Pabellón El Vedat, Torrent, Valencia',
+  'pabellón el vedat': 'Pabellón El Vedat, Torrent, Valencia'
+};
+
+function limpiarNombreInstalacion(raw) {
+  let texto = String(raw || '').trim();
+  if (!texto) return '';
+  texto = texto.replace(/^por confirmar\s*\([^)]*\)\s*/i, '').trim();
+  texto = texto.replace(/·\s*jornada\s*\d+.*$/i, '').trim();
+  texto = texto.replace(/^\(?\s*ffcv\s*·\s*jornada\s*\d+\s*\)?$/i, '').trim();
+  if (/^por confirmar$/i.test(texto)) return '';
+  return texto;
+}
+
+function construirUrlGoogleMapsPartido(pabellonRaw, urlMapaRaw = '') {
+  const urlDirecta = String(urlMapaRaw || '').trim();
+  if (/^https?:\/\//i.test(urlDirecta)) {
+    return urlDirecta;
+  }
+
+  const nombreInstalacion = limpiarNombreInstalacion(pabellonRaw);
+  if (!nombreInstalacion) return '';
+
+  const clave = nombreInstalacion
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  for (const [patron, destino] of Object.entries(COORDENADAS_PABELLONES_FFCV)) {
+    const patronNorm = patron
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (clave === patronNorm || clave.includes(patronNorm) || patronNorm.includes(clave)) {
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destino)}`;
+    }
+  }
+
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    `${nombreInstalacion}, Valencia`
+  )}`;
+}
+
 const ACTAS_FFCV_POR_FECHA = {
   '27/11/2026': {
-    pabellon: 'Colegio Salesianos San Antonio Abad Pista 2 · Jornada 4',
+    pabellon: 'Colegio Salesianos San Antonio Abad Pista 2',
     resultado: '0 - 0',
     urlPartido: URL_PARTIDO_J3_FFCV,
     actaLocal: {
@@ -197,7 +248,7 @@ const ACTAS_FFCV_POR_FECHA = {
     }
   },
   '21/11/2026': {
-    pabellon: 'Polideportivo de Picanya Pista Techada · Jornada 3',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
     resultado: '0 - 0',
     urlPartido: URL_PARTIDO_J3_FFCV,
     actaLocal: {
@@ -241,7 +292,7 @@ const ACTAS_FFCV_POR_FECHA = {
     }
   },
   '07/11/2026': {
-    pabellon: 'Polideportivo de Picanya Pista Techada · Jornada 1',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
     resultado: '0 - 0',
     urlPartido: URL_PARTIDO_J3_FFCV,
     actaLocal: {
@@ -284,6 +335,13 @@ const ACTAS_FFCV_POR_FECHA = {
         { nombre: 'MERCADER BAUDES, M...', posicion: 'Delegado Visitante', dorsal: '', foto: '' }
       ]
     }
+  }
+};
+
+const UBICACIONES_POR_FECHA_FFCV = {
+  '12/12/2026': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
   }
 };
 
@@ -641,6 +699,37 @@ function normalizarActaEquipo(rawActa) {
   };
 }
 
+function resolverUbicacionPartido(raw, previo, fecha) {
+  const actaPorFecha = ACTAS_FFCV_POR_FECHA[fecha] || null;
+  const ubicPorFecha = UBICACIONES_POR_FECHA_FFCV[fecha] || null;
+
+  const candidatoPabellon =
+    limpiarNombreInstalacion(raw?.pabellon) ||
+    limpiarNombreInstalacion(raw?.instalacion) ||
+    limpiarNombreInstalacion(raw?.ubicacion) ||
+    limpiarNombreInstalacion(actaPorFecha?.pabellon) ||
+    limpiarNombreInstalacion(ubicPorFecha?.pabellon) ||
+    limpiarNombreInstalacion(previo?.pabellon);
+
+  const candidatoUrlMapa =
+    raw?.urlMapa ||
+    raw?.ubicacionUrl ||
+    raw?.urlUbicacion ||
+    ubicPorFecha?.urlMapa ||
+    previo?.urlMapa ||
+    '';
+
+  const urlMapa = construirUrlGoogleMapsPartido(candidatoPabellon, candidatoUrlMapa);
+  const pabellonMostrar =
+    candidatoPabellon ||
+    String(raw?.pabellon || previo?.pabellon || 'Por confirmar (FFCV)').trim();
+
+  return {
+    pabellon: pabellonMostrar,
+    urlMapa
+  };
+}
+
 function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
   const listaActual = Array.isArray(actuales) ? actuales : [];
   const listaEntrante = Array.isArray(entrantes) ? entrantes : [];
@@ -669,9 +758,7 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
     const previo = mapaActual.get(id);
     if (!previo) nuevosCount += 1;
 
-    const pabellon = String(
-      raw.pabellon || actaPorFecha?.pabellon || previo?.pabellon || 'Por confirmar (FFCV)'
-    ).trim();
+    const { pabellon, urlMapa } = resolverUbicacionPartido(raw, previo, fecha);
 
     const esDescanso = condicion === 'Descanso' || rival.toLowerCase() === 'descansa';
     const resultadoEntrante = String(raw.resultado || '').trim();
@@ -728,6 +815,7 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
       fecha,
       hora,
       pabellon,
+      urlMapa,
       urlPartido: raw.urlPartido || actaPorFecha?.urlPartido || previo?.urlPartido || '',
       estado: estadoFinal,
       resultado: estadoFinal === 'jugados' ? resultadoPropio : '',
@@ -744,6 +832,8 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
 
     const fechaPrev = String(previo.fecha || '').trim();
     const actaPorFecha = ACTAS_FFCV_POR_FECHA[fechaPrev] || null;
+    const { pabellon, urlMapa } = resolverUbicacionPartido(previo, previo, fechaPrev);
+
     const esDescanso =
       previo.condicion === 'Descanso' || String(previo.rival || '').toLowerCase() === 'descansa';
     const resultadoPrevio = String(previo.resultado || '').trim();
@@ -765,7 +855,8 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
     fusion.push({
       ...previo,
       id,
-      pabellon: actaPorFecha?.pabellon || previo.pabellon,
+      pabellon,
+      urlMapa,
       urlPartido: previo.urlPartido || actaPorFecha?.urlPartido || '',
       estado: estadoFinal,
       resultado: estadoFinal === 'jugados' ? resultadoEfectivo : '',
@@ -800,9 +891,7 @@ function extraerJornadaSeleccionada(pt) {
 }
 
 function extraerPabellonSeleccionado(pt) {
-  const raw = String(pt?.pabellon || '').trim();
-  if (!raw || /^por confirmar/i.test(raw) || /^jornada\s*\d+/i.test(raw)) return '';
-  return raw;
+  return limpiarNombreInstalacion(pt?.pabellon);
 }
 
 function EscudoEquipoDetalle({ nombreEquipo, escudoCargado, tamano = 42 }) {
@@ -1019,6 +1108,10 @@ function PantallaDetallePartidoSeleccionado({
   const fechaCorta = formatearFechaCortaSeleccionada(partido.fecha);
   const jornadaTexto = extraerJornadaSeleccionada(partido);
   const pabellonTexto = extraerPabellonSeleccionado(partido);
+  const urlGoogleMaps = construirUrlGoogleMapsPartido(
+    pabellonTexto || partido.pabellon,
+    partido.urlMapa || UBICACIONES_POR_FECHA_FFCV[partido.fecha]?.urlMapa || ''
+  );
 
   const equipoLocal = esDescanso
     ? NOMBRE_CLUB_APP
@@ -1174,12 +1267,30 @@ function PantallaDetallePartidoSeleccionado({
               style={{
                 textAlign: 'center',
                 fontSize: 12.5,
-                fontWeight: 600,
+                fontWeight: 700,
                 color: '#e2e8f0',
                 marginBottom: 10
               }}
             >
-              {pabellonTexto}
+              {urlGoogleMaps ? (
+                <a
+                  href={urlGoogleMaps}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    color: '#93c5fd',
+                    textDecoration: 'underline',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4
+                  }}
+                >
+                  <span>{pabellonTexto}</span>
+                  <ExternalLink size={12} />
+                </a>
+              ) : (
+                <span>{pabellonTexto}</span>
+              )}
             </div>
           )}
 
@@ -1558,14 +1669,40 @@ function PantallaDetallePartidoSeleccionado({
                   <strong>Hora:</strong> {partido.hora}
                 </div>
               )}
-              {pabellonTexto && (
-                <div style={{ fontSize: 13.5, color: '#334155', marginBottom: 6 }}>
-                  <strong>Instalación:</strong> {pabellonTexto}
-                </div>
-              )}
-              <div style={{ fontSize: 13.5, color: '#334155' }}>
+              <div style={{ fontSize: 13.5, color: '#334155', marginBottom: 8 }}>
+                <strong>Instalación:</strong>{' '}
+                {pabellonTexto ? (
+                  urlGoogleMaps ? (
+                    <a
+                      href={urlGoogleMaps}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: '#1d4ed8', fontWeight: 700, textDecoration: 'underline' }}
+                    >
+                      {pabellonTexto}
+                    </a>
+                  ) : (
+                    pabellonTexto
+                  )
+                ) : (
+                  'Por confirmar'
+                )}
+              </div>
+              <div style={{ fontSize: 13.5, color: '#334155', marginBottom: urlGoogleMaps ? 12 : 0 }}>
                 <strong>Estado:</strong> {esPartidoJugado ? 'Jugado' : 'Por jugar'} · {condicion}
               </div>
+
+              {urlGoogleMaps && (
+                <a
+                  href={urlGoogleMaps}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-primary maps-link-btn"
+                  style={{ width: '100%', justifyContent: 'center' }}
+                >
+                  <Navigation size={14} /> Cómo llegar en Google Maps
+                </a>
+              )}
             </div>
           )}
 
@@ -1742,7 +1879,7 @@ const PABELLONES = [
   {
     nombre: 'Pabellón Municipal de Picanya',
     zona: 'Picanya · Sede principal',
-    mapa: 'https://www.google.com/maps/search/?api=1&query=Pabellon+Municipal+Picanya'
+    mapa: 'https://www.google.com/maps/search/?api=1&query=39.445978,-0.442227'
   },
   {
     nombre: 'Pabellón El Vedat',
@@ -1827,7 +1964,7 @@ export default function App() {
   const [partidosSubtab, setPartidosSubtab] = useState('por-jugar');
   const [partidoSeleccionadoDetalle, setPartidoSeleccionadoDetalle] = useState(null);
   const [partidosLista, setPartidosLista] = useState(() =>
-    leerListaLocal('cdra_partidos_local_ffcv_v2', [
+    leerListaLocal('cdra_partidos_local_ffcv_v3', [
       {
         id: 'ffcv_ben_j1',
         categoria: 'Benjamín ♂',
@@ -1836,7 +1973,8 @@ export default function App() {
         condicion: 'Local',
         fecha: '07/11/2026',
         hora: '',
-        pabellon: 'Polideportivo de Picanya Pista Techada · Jornada 1',
+        pabellon: 'Polideportivo de Picanya Pista Techada',
+        urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
         resultado: '0 - 0',
         actaLocal: ACTAS_FFCV_POR_FECHA['07/11/2026'].actaLocal,
         actaVisitante: ACTAS_FFCV_POR_FECHA['07/11/2026'].actaVisitante
@@ -1850,6 +1988,7 @@ export default function App() {
         fecha: '15/11/2026',
         hora: '',
         pabellon: 'Jornada 2 · Descansa',
+        urlMapa: '',
         resultado: 'Descansa',
         actaLocal: null,
         actaVisitante: null
@@ -1862,7 +2001,8 @@ export default function App() {
         condicion: 'Local',
         fecha: '21/11/2026',
         hora: '',
-        pabellon: 'Polideportivo de Picanya Pista Techada · Jornada 3',
+        pabellon: 'Polideportivo de Picanya Pista Techada',
+        urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
         resultado: '0 - 0',
         urlPartido: URL_PARTIDO_J3_FFCV,
         actaLocal: ACTAS_FFCV_POR_FECHA['21/11/2026'].actaLocal,
@@ -1876,7 +2016,8 @@ export default function App() {
         condicion: 'Visitante',
         fecha: '27/11/2026',
         hora: '',
-        pabellon: 'Colegio Salesianos San Antonio Abad Pista 2 · Jornada 4',
+        pabellon: 'Colegio Salesianos San Antonio Abad Pista 2',
+        urlMapa: construirUrlGoogleMapsPartido('Colegio Salesianos San Antonio Abad Pista 2'),
         resultado: '0 - 0',
         urlPartido: URL_PARTIDO_J3_FFCV,
         actaLocal: ACTAS_FFCV_POR_FECHA['27/11/2026'].actaLocal,
@@ -1890,7 +2031,8 @@ export default function App() {
         condicion: 'Local',
         fecha: '12/12/2026',
         hora: '10:45',
-        pabellon: 'Por confirmar (FFCV · Jornada 5)',
+        pabellon: 'Polideportivo de Picanya Pista Techada',
+        urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
         resultado: '',
         actaLocal: null,
         actaVisitante: null,
@@ -1905,6 +2047,7 @@ export default function App() {
         fecha: '19/12/2026',
         hora: '10:00',
         pabellon: 'Por confirmar (FFCV · Jornada 6)',
+        urlMapa: '',
         resultado: '',
         actaLocal: null,
         actaVisitante: null,
@@ -1919,6 +2062,7 @@ export default function App() {
         fecha: '08/01/2027',
         hora: '18:00',
         pabellon: 'Por confirmar (FFCV · Jornada 7)',
+        urlMapa: '',
         resultado: '',
         actaLocal: null,
         actaVisitante: null,
@@ -1933,6 +2077,7 @@ export default function App() {
         fecha: '16/01/2027',
         hora: '10:45',
         pabellon: 'Por confirmar (FFCV · Jornada 8)',
+        urlMapa: '',
         resultado: '',
         actaLocal: null,
         actaVisitante: null,
@@ -1947,6 +2092,7 @@ export default function App() {
         fecha: '23/01/2027',
         hora: '09:00',
         pabellon: 'Por confirmar (FFCV · Jornada 9)',
+        urlMapa: '',
         resultado: '',
         actaLocal: null,
         actaVisitante: null,
@@ -1961,6 +2107,7 @@ export default function App() {
         fecha: '30/01/2027',
         hora: '10:45',
         pabellon: 'Por confirmar (FFCV · Jornada 10)',
+        urlMapa: '',
         resultado: '',
         actaLocal: null,
         actaVisitante: null,
@@ -1975,6 +2122,7 @@ export default function App() {
         fecha: '06/02/2027',
         hora: '09:00',
         pabellon: 'Por confirmar (FFCV · Jornada 11)',
+        urlMapa: '',
         resultado: '',
         actaLocal: null,
         actaVisitante: null,
@@ -1989,6 +2137,7 @@ export default function App() {
         fecha: '13/02/2027',
         hora: '11:15',
         pabellon: 'Por confirmar (FFCV · Jornada 12)',
+        urlMapa: '',
         resultado: '',
         actaLocal: null,
         actaVisitante: null,
@@ -2003,6 +2152,7 @@ export default function App() {
         fecha: '20/02/2027',
         hora: '10:45',
         pabellon: 'Jornada 13 · Descansa',
+        urlMapa: '',
         resultado: 'Descansa',
         actaLocal: null,
         actaVisitante: null
@@ -2016,6 +2166,7 @@ export default function App() {
         fecha: '26/02/2027',
         hora: '18:00',
         pabellon: 'Por confirmar (FFCV · Jornada 14)',
+        urlMapa: '',
         resultado: '',
         actaLocal: null,
         actaVisitante: null,
@@ -2030,6 +2181,7 @@ export default function App() {
         fecha: '06/03/2027',
         hora: '10:45',
         pabellon: 'Por confirmar (FFCV · Jornada 15)',
+        urlMapa: '',
         resultado: '',
         actaLocal: null,
         actaVisitante: null,
@@ -2044,6 +2196,7 @@ export default function App() {
         fecha: '12/03/2027',
         hora: '18:00',
         pabellon: 'Por confirmar (FFCV · Jornada 16)',
+        urlMapa: '',
         resultado: '',
         actaLocal: null,
         actaVisitante: null,
@@ -2058,6 +2211,7 @@ export default function App() {
         fecha: '10/04/2027',
         hora: '10:45',
         pabellon: 'Por confirmar (FFCV · Jornada 17)',
+        urlMapa: '',
         resultado: '',
         actaLocal: null,
         actaVisitante: null,
@@ -2072,6 +2226,7 @@ export default function App() {
         fecha: '17/04/2027',
         hora: '10:45',
         pabellon: 'Por confirmar (FFCV · Jornada 18)',
+        urlMapa: '',
         resultado: '',
         actaLocal: null,
         actaVisitante: null,
@@ -2086,6 +2241,7 @@ export default function App() {
         fecha: '24/04/2027',
         hora: '09:00',
         pabellon: 'Por confirmar (FFCV · Jornada 19)',
+        urlMapa: '',
         resultado: '',
         actaLocal: null,
         actaVisitante: null,
@@ -2100,6 +2256,7 @@ export default function App() {
         fecha: '08/05/2027',
         hora: '10:45',
         pabellon: 'Por confirmar (FFCV · Jornada 20)',
+        urlMapa: '',
         resultado: '',
         actaLocal: null,
         actaVisitante: null,
@@ -2114,6 +2271,7 @@ export default function App() {
         fecha: '14/05/2027',
         hora: '18:00',
         pabellon: 'Por confirmar (FFCV · Jornada 21)',
+        urlMapa: '',
         resultado: '',
         actaLocal: null,
         actaVisitante: null,
@@ -2128,6 +2286,7 @@ export default function App() {
         fecha: '22/05/2027',
         hora: '10:45',
         pabellon: 'Por confirmar (FFCV · Jornada 22)',
+        urlMapa: '',
         resultado: '',
         actaLocal: null,
         actaVisitante: null,
@@ -2287,7 +2446,7 @@ export default function App() {
       };
     });
     setPartidosLista(actualizada);
-    guardarLocalSeguro('cdra_partidos_local_ffcv_v2', actualizada);
+    guardarLocalSeguro('cdra_partidos_local_ffcv_v3', actualizada);
   };
 
   const sincronizarPartidosDesdeFfcv = useCallback(async () => {
@@ -2315,7 +2474,7 @@ export default function App() {
       const entrantes = Array.isArray(data?.partidos) ? data.partidos : [];
       const fusion = fusionarPartidosFfcv(partidosLista, entrantes, categoriaActiva);
       setPartidosLista(fusion.partidos);
-      guardarLocalSeguro('cdra_partidos_local_ffcv_v2', fusion.partidos);
+      guardarLocalSeguro('cdra_partidos_local_ffcv_v3', fusion.partidos);
 
       alert(
         `Actualizado desde FFCV: ${fusion.nuevosCount} partido(s) nuevo(s) y ${fusion.pasadosAJugadosCount} movido(s) a Jugados.`
@@ -2323,7 +2482,7 @@ export default function App() {
     } catch (err) {
       const fusionLocal = fusionarPartidosFfcv(partidosLista, [], categoriaActiva);
       setPartidosLista(fusionLocal.partidos);
-      guardarLocalSeguro('cdra_partidos_local_ffcv_v2', fusionLocal.partidos);
+      guardarLocalSeguro('cdra_partidos_local_ffcv_v3', fusionLocal.partidos);
       alert(
         `No se pudo consultar FFCV (${err?.message || 'error de red'}); se aplicó la revisión local.`
       );
@@ -3782,7 +3941,9 @@ export default function App() {
                 const rivalSeguro = String(pt?.rival || 'Rival por confirmar');
                 const fechaSegura = String(pt?.fecha || 'Por confirmar');
                 const horaSegura = String(pt?.hora || 'Por confirmar');
-                const pabellonSegura = String(pt?.pabellon || 'Por confirmar');
+                const pabellonLimpio = extraerPabellonSeleccionado(pt);
+                const pabellonSegura =
+                  pabellonLimpio || String(pt?.pabellon || 'Por confirmar').trim();
                 const resultadoPropioTarjeta =
                   partidosSubtab === 'jugados' && esMarcadorValidoPartido(pt?.resultado)
                     ? String(pt.resultado).trim()
