@@ -1,3 +1,6 @@
+
+Icono de JSX
+App_v2
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { db } from './firebase';
 import {
@@ -579,6 +582,7 @@ export default function App() {
     guardarLocalSeguro('cdra_categoria_activa', valida);
   };
 
+  const [partidosSubtab, setPartidosSubtab] = useState('por-jugar');
   const [ligaSubtab, setLigaSubtab] = useState('tabla');
   const [avisosSubtab, setAvisosSubtab] = useState('avisos');
   const [perfilSubtab, setPerfilSubtab] = useState('mi-perfil');
@@ -2080,9 +2084,34 @@ export default function App() {
 
             {renderSelectorCategorias()}
 
-            <div className="card empty-state-card">
-              Sección de <TextoConSignoGenero texto={categoriaActiva} /> vacía y lista para configurar desde cero.
+            <div className="subtabs">
+              <button
+                type="button"
+                className={`subtab ${partidosSubtab === 'por-jugar' ? 'active' : ''}`}
+                onClick={() => setPartidosSubtab('por-jugar')}
+              >
+                Por jugar
+              </button>
+              <button
+                type="button"
+                className={`subtab ${partidosSubtab === 'jugados' ? 'active' : ''}`}
+                onClick={() => setPartidosSubtab('jugados')}
+              >
+                Jugados
+              </button>
             </div>
+
+            {partidosSubtab === 'por-jugar' && (
+              <div className="card empty-state-card">
+                Partidos por jugar de <TextoConSignoGenero texto={categoriaActiva} /> · Lista para configurar desde cero.
+              </div>
+            )}
+
+            {partidosSubtab === 'jugados' && (
+              <div className="card empty-state-card">
+                Partidos jugados de <TextoConSignoGenero texto={categoriaActiva} /> · Lista para configurar desde cero.
+              </div>
+            )}
           </div>
         )}
 
@@ -2584,3 +2613,4 @@ export default function App() {
     </div>
   );
 }
+Procesados y analizados en código
