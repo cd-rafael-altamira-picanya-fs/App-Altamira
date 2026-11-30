@@ -483,6 +483,71 @@ function extraerPabellonSeleccionado(pt) {
   return raw;
 }
 
+function EscudoEquipoDetalle({ nombreEquipo, escudoCargado }) {
+  const esClub = nombreEquipo === NOMBRE_CLUB_APP;
+  if (esClub && escudoCargado) {
+    return (
+      <div
+        style={{
+          width: 44,
+          height: 44,
+          borderRadius: '9999px',
+          overflow: 'hidden',
+          backgroundColor: '#ffffff',
+          border: '2px solid rgba(191, 219, 254, 0.9)',
+          boxShadow: '0 6px 18px rgba(0, 0, 0, 0.45)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexShrink: 0
+        }}
+      >
+        <img
+          src="/escudo.png"
+          alt={nombreEquipo}
+          style={{
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover'
+          }}
+        />
+      </div>
+    );
+  }
+
+  const iniciales = String(nombreEquipo || 'EQ')
+    .replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9\s]/g, '')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0])
+    .join('')
+    .toUpperCase() || 'EQ';
+
+  return (
+    <div
+      style={{
+        width: 44,
+        height: 44,
+        borderRadius: '9999px',
+        background: 'linear-gradient(145deg, #1e40af 0%, #0f172a 100%)',
+        border: '2px solid rgba(147, 197, 253, 0.65)',
+        boxShadow: '0 6px 16px rgba(0, 0, 0, 0.45)',
+        color: '#ffffff',
+        fontWeight: 800,
+        fontSize: 13,
+        letterSpacing: 0.5,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexShrink: 0
+      }}
+    >
+      {iniciales}
+    </div>
+  );
+}
+
 function PantallaDetallePartidoSeleccionado({ partido, escudoCargado, onCerrar }) {
   if (!partido) return null;
 
@@ -518,6 +583,7 @@ function PantallaDetallePartidoSeleccionado({ partido, escudoCargado, onCerrar }
         inset: 0,
         zIndex: 9999,
         backgroundColor: 'rgba(2, 6, 23, 0.88)',
+        backdropFilter: 'blur(6px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -527,29 +593,44 @@ function PantallaDetallePartidoSeleccionado({ partido, escudoCargado, onCerrar }
       <div
         onClick={(e) => e.stopPropagation()}
         style={{
+          position: 'relative',
           width: '100%',
-          maxWidth: 520,
-          borderRadius: 14,
+          maxWidth: 540,
+          borderRadius: 18,
           overflow: 'hidden',
-          background: 'linear-gradient(125deg, #071347 0%, #0a1f73 55%, #06103a 100%)',
-          border: '1px solid rgba(147, 197, 253, 0.35)',
+          background:
+            'radial-gradient(circle at 18% 20%, rgba(59, 130, 246, 0.34), transparent 46%), radial-gradient(circle at 85% 80%, rgba(14, 165, 233, 0.24), transparent 50%), linear-gradient(130deg, #050f38 0%, #091d6e 52%, #050d2e 100%)',
+          border: '1px solid rgba(147, 197, 253, 0.42)',
           color: '#ffffff',
-          padding: '18px 16px 20px',
-          boxShadow: '0 20px 45px rgba(0, 0, 0, 0.55)'
+          padding: '20px 18px 24px',
+          boxShadow: '0 24px 60px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.16)'
         }}
       >
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 4 }}>
+        <div
+          style={{
+            position: 'absolute',
+            top: -50,
+            right: -40,
+            width: 170,
+            height: 170,
+            borderRadius: '9999px',
+            border: '1px solid rgba(147, 197, 253, 0.16)',
+            pointerEvents: 'none'
+          }}
+        />
+
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 6 }}>
           <button
             type="button"
             onClick={onCerrar}
             style={{
-              background: 'rgba(255,255,255,0.14)',
+              background: 'rgba(15, 23, 42, 0.55)',
               color: '#ffffff',
-              border: '1px solid rgba(255,255,255,0.28)',
-              borderRadius: 8,
-              padding: '4px 10px',
+              border: '1px solid rgba(147, 197, 253, 0.4)',
+              borderRadius: 10,
+              padding: '5px 11px',
               fontSize: 12,
-              fontWeight: 700,
+              fontWeight: 800,
               cursor: 'pointer'
             }}
           >
@@ -565,35 +646,41 @@ function PantallaDetallePartidoSeleccionado({ partido, escudoCargado, onCerrar }
               justifyContent: 'center',
               gap: 8,
               flexWrap: 'wrap',
-              marginBottom: 8
+              marginBottom: pabellonTexto ? 10 : 18
             }}
           >
             {fechaCorta && (
               <span
                 style={{
-                  backgroundColor: '#1d4ed8',
+                  background: 'linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%)',
                   color: '#ffffff',
                   fontSize: 12,
-                  fontWeight: 700,
-                  padding: '3px 8px',
-                  borderRadius: 4
+                  fontWeight: 800,
+                  letterSpacing: 0.4,
+                  padding: '4px 10px',
+                  borderRadius: 6,
+                  border: '1px solid rgba(191, 219, 254, 0.35)',
+                  boxShadow: '0 4px 12px rgba(29, 78, 216, 0.45)'
                 }}
               >
                 {fechaCorta}
               </span>
             )}
             {fechaCorta && jornadaTexto && (
-              <span style={{ color: '#93c5fd', fontWeight: 700 }}>·</span>
+              <span style={{ color: '#93c5fd', fontWeight: 800 }}>·</span>
             )}
             {jornadaTexto && (
               <span
                 style={{
-                  backgroundColor: '#1d4ed8',
+                  background: 'linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%)',
                   color: '#ffffff',
                   fontSize: 12,
-                  fontWeight: 700,
-                  padding: '3px 8px',
-                  borderRadius: 4
+                  fontWeight: 800,
+                  letterSpacing: 0.4,
+                  padding: '4px 10px',
+                  borderRadius: 6,
+                  border: '1px solid rgba(191, 219, 254, 0.35)',
+                  boxShadow: '0 4px 12px rgba(29, 78, 216, 0.45)'
                 }}
               >
                 {jornadaTexto}
@@ -606,18 +693,20 @@ function PantallaDetallePartidoSeleccionado({ partido, escudoCargado, onCerrar }
           <div
             style={{
               textAlign: 'center',
-              marginBottom: 14
+              marginBottom: 18
             }}
           >
             <span
               style={{
                 display: 'inline-block',
-                backgroundColor: '#1d4ed8',
+                background: 'linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%)',
                 color: '#ffffff',
                 fontSize: 13,
-                fontWeight: 600,
-                padding: '4px 10px',
-                borderRadius: 4
+                fontWeight: 700,
+                padding: '5px 12px',
+                borderRadius: 6,
+                border: '1px solid rgba(191, 219, 254, 0.35)',
+                boxShadow: '0 4px 14px rgba(29, 78, 216, 0.4)'
               }}
             >
               {pabellonTexto}
@@ -632,32 +721,21 @@ function PantallaDetallePartidoSeleccionado({ partido, escudoCargado, onCerrar }
             justifyContent: 'center',
             gap: 10,
             flexWrap: 'wrap',
-            marginTop: 6
+            marginTop: 4
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            {equipoLocal === NOMBRE_CLUB_APP && escudoCargado && (
-              <img
-                src="/escudo.png"
-                alt={NOMBRE_CLUB_APP}
-                style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: '9999px',
-                  objectFit: 'cover',
-                  border: '2px solid #ffffff',
-                  backgroundColor: '#ffffff'
-                }}
-              />
-            )}
+            <EscudoEquipoDetalle nombreEquipo={equipoLocal} escudoCargado={escudoCargado} />
             <span
               style={{
-                backgroundColor: '#1d4ed8',
+                background: 'linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%)',
                 color: '#ffffff',
-                fontSize: 13,
-                fontWeight: 700,
-                padding: '5px 9px',
-                borderRadius: 4
+                fontSize: 13.5,
+                fontWeight: 800,
+                padding: '7px 11px',
+                borderRadius: 6,
+                border: '1px solid rgba(191, 219, 254, 0.4)',
+                boxShadow: '0 6px 16px rgba(15, 23, 42, 0.5)'
               }}
             >
               {equipoLocal}
@@ -667,13 +745,15 @@ function PantallaDetallePartidoSeleccionado({ partido, escudoCargado, onCerrar }
           {resultadoTexto && (
             <span
               style={{
-                backgroundColor: '#1d4ed8',
+                background: 'linear-gradient(180deg, #3b82f6 0%, #1e40af 100%)',
                 color: '#ffffff',
-                fontSize: 18,
-                fontWeight: 800,
-                padding: '4px 10px',
-                borderRadius: 4,
-                letterSpacing: 1
+                fontSize: 20,
+                fontWeight: 900,
+                padding: '6px 13px',
+                borderRadius: 8,
+                letterSpacing: 1.5,
+                border: '1px solid rgba(219, 234, 254, 0.6)',
+                boxShadow: '0 8px 20px rgba(37, 99, 235, 0.55)'
               }}
             >
               {resultadoTexto}
@@ -684,30 +764,19 @@ function PantallaDetallePartidoSeleccionado({ partido, escudoCargado, onCerrar }
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <span
                 style={{
-                  backgroundColor: '#1d4ed8',
+                  background: 'linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%)',
                   color: '#ffffff',
-                  fontSize: 13,
-                  fontWeight: 700,
-                  padding: '5px 9px',
-                  borderRadius: 4
+                  fontSize: 13.5,
+                  fontWeight: 800,
+                  padding: '7px 11px',
+                  borderRadius: 6,
+                  border: '1px solid rgba(191, 219, 254, 0.4)',
+                  boxShadow: '0 6px 16px rgba(15, 23, 42, 0.5)'
                 }}
               >
                 {equipoVisitante}
               </span>
-              {equipoVisitante === NOMBRE_CLUB_APP && escudoCargado && (
-                <img
-                  src="/escudo.png"
-                  alt={NOMBRE_CLUB_APP}
-                  style={{
-                    width: 34,
-                    height: 34,
-                    borderRadius: '9999px',
-                    objectFit: 'cover',
-                    border: '2px solid #ffffff',
-                    backgroundColor: '#ffffff'
-                  }}
-                />
-              )}
+              <EscudoEquipoDetalle nombreEquipo={equipoVisitante} escudoCargado={escudoCargado} />
             </div>
           )}
         </div>
