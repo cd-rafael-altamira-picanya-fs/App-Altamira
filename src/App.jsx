@@ -2241,11 +2241,11 @@ export default function App() {
             <button
               type="button"
               className="admin-btn"
-              title="Actualizar datos desde Firebase"
+              title="Sincronizar datos desde Firebase"
               onClick={() => cargarDatosUnaVez(true, true)}
               disabled={refrescandoDatos}
             >
-              <RefreshCw size={14} /> {refrescandoDatos ? '...' : 'Actualizar'}
+              <RefreshCw size={14} /> {refrescandoDatos ? '...' : 'Sync'}
             </button>
             <button
               type="button"
