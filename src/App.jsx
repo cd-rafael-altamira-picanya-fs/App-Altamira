@@ -2299,6 +2299,15 @@ export default function App() {
           <div>
             <div className="section-header">
               <h2 className="section-title"><Calendar size={19} /> Partidos y Asistencia</h2>
+              <button
+                type="button"
+                className="btn-rsvp"
+                title="Actualizar partidos y datos desde Firebase"
+                onClick={() => cargarDatosUnaVez(true, true)}
+                disabled={refrescandoDatos}
+              >
+                <RefreshCw size={14} /> {refrescandoDatos ? 'Actualizando...' : 'Actualizar'}
+              </button>
             </div>
 
             {renderSelectorCategorias()}
