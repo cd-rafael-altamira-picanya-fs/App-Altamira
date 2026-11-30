@@ -462,6 +462,260 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
   return { partidos: fusion, nuevosCount, pasadosAJugadosCount };
 }
 
+function formatearFechaCortaSeleccionada(fechaStr) {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(fechaStr || '').trim());
+  if (!match) return String(fechaStr || '').trim();
+  const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const dia = String(Number(match[1])).padStart(2, '0');
+  const mes = meses[Number(match[2]) - 1] || match[2];
+  return `${dia} ${mes}`;
+}
+
+function extraerJornadaSeleccionada(pt) {
+  const texto = `${pt?.pabellon || ''} ${pt?.id || ''}`;
+  const match = /jornada\s*(\d+)/i.exec(texto) || /_j(\d+)/i.exec(texto);
+  return match ? `Jornada ${match[1]}` : '';
+}
+
+function extraerPabellonSeleccionado(pt) {
+  const raw = String(pt?.pabellon || '').trim();
+  if (!raw || /^por confirmar/i.test(raw) || /^jornada\s*\d+/i.test(raw)) return '';
+  return raw;
+}
+
+function PantallaDetallePartidoSeleccionado({ partido, escudoCargado, onCerrar }) {
+  if (!partido) return null;
+
+  const fechaCorta = formatearFechaCortaSeleccionada(partido.fecha);
+  const jornadaTexto = extraerJornadaSeleccionada(partido);
+  const pabellonTexto = extraerPabellonSeleccionado(partido);
+  const condicion = String(partido.condicion || 'Local');
+  const rival = String(partido.rival || '');
+  const esDescanso = condicion === 'Descanso' || rival.toLowerCase() === 'descansa';
+
+  const equipoLocal = esDescanso
+    ? NOMBRE_CLUB_APP
+    : condicion === 'Visitante'
+    ? rival
+    : NOMBRE_CLUB_APP;
+
+  const equipoVisitante = esDescanso
+    ? ''
+    : condicion === 'Visitante'
+    ? NOMBRE_CLUB_APP
+    : rival;
+
+  const resultadoTexto =
+    partido.estado === 'jugados' && String(partido.resultado || '').trim()
+      ? String(partido.resultado).trim()
+      : '';
+
+  return (
+    <div
+      onClick={onCerrar}
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 9999,
+        backgroundColor: 'rgba(2, 6, 23, 0.88)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 14
+      }}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          width: '100%',
+          maxWidth: 520,
+          borderRadius: 14,
+          overflow: 'hidden',
+          background: 'linear-gradient(125deg, #071347 0%, #0a1f73 55%, #06103a 100%)',
+          border: '1px solid rgba(147, 197, 253, 0.35)',
+          color: '#ffffff',
+          padding: '18px 16px 20px',
+          boxShadow: '0 20px 45px rgba(0, 0, 0, 0.55)'
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 4 }}>
+          <button
+            type="button"
+            onClick={onCerrar}
+            style={{
+              background: 'rgba(255,255,255,0.14)',
+              color: '#ffffff',
+              border: '1px solid rgba(255,255,255,0.28)',
+              borderRadius: 8,
+              padding: '4px 10px',
+              fontSize: 12,
+              fontWeight: 700,
+              cursor: 'pointer'
+            }}
+          >
+            ✕
+          </button>
+        </div>
+
+        {(fechaCorta || jornadaTexto) && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+              flexWrap: 'wrap',
+              marginBottom: 8
+            }}
+          >
+            {fechaCorta && (
+              <span
+                style={{
+                  backgroundColor: '#1d4ed8',
+                  color: '#ffffff',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  padding: '3px 8px',
+                  borderRadius: 4
+                }}
+              >
+                {fechaCorta}
+              </span>
+            )}
+            {fechaCorta && jornadaTexto && (
+              <span style={{ color: '#93c5fd', fontWeight: 700 }}>·</span>
+            )}
+            {jornadaTexto && (
+              <span
+                style={{
+                  backgroundColor: '#1d4ed8',
+                  color: '#ffffff',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  padding: '3px 8px',
+                  borderRadius: 4
+                }}
+              >
+                {jornadaTexto}
+              </span>
+            )}
+          </div>
+        )}
+
+        {pabellonTexto && (
+          <div
+            style={{
+              textAlign: 'center',
+              marginBottom: 14
+            }}
+          >
+            <span
+              style={{
+                display: 'inline-block',
+                backgroundColor: '#1d4ed8',
+                color: '#ffffff',
+                fontSize: 13,
+                fontWeight: 600,
+                padding: '4px 10px',
+                borderRadius: 4
+              }}
+            >
+              {pabellonTexto}
+            </span>
+          </div>
+        )}
+
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 10,
+            flexWrap: 'wrap',
+            marginTop: 6
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {equipoLocal === NOMBRE_CLUB_APP && escudoCargado && (
+              <img
+                src="/escudo.png"
+                alt={NOMBRE_CLUB_APP}
+                style={{
+                  width: 34,
+                  height: 34,
+                  borderRadius: '9999px',
+                  objectFit: 'cover',
+                  border: '2px solid #ffffff',
+                  backgroundColor: '#ffffff'
+                }}
+              />
+            )}
+            <span
+              style={{
+                backgroundColor: '#1d4ed8',
+                color: '#ffffff',
+                fontSize: 13,
+                fontWeight: 700,
+                padding: '5px 9px',
+                borderRadius: 4
+              }}
+            >
+              {equipoLocal}
+            </span>
+          </div>
+
+          {resultadoTexto && (
+            <span
+              style={{
+                backgroundColor: '#1d4ed8',
+                color: '#ffffff',
+                fontSize: 18,
+                fontWeight: 800,
+                padding: '4px 10px',
+                borderRadius: 4,
+                letterSpacing: 1
+              }}
+            >
+              {resultadoTexto}
+            </span>
+          )}
+
+          {equipoVisitante && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span
+                style={{
+                  backgroundColor: '#1d4ed8',
+                  color: '#ffffff',
+                  fontSize: 13,
+                  fontWeight: 700,
+                  padding: '5px 9px',
+                  borderRadius: 4
+                }}
+              >
+                {equipoVisitante}
+              </span>
+              {equipoVisitante === NOMBRE_CLUB_APP && escudoCargado && (
+                <img
+                  src="/escudo.png"
+                  alt={NOMBRE_CLUB_APP}
+                  style={{
+                    width: 34,
+                    height: 34,
+                    borderRadius: '9999px',
+                    objectFit: 'cover',
+                    border: '2px solid #ffffff',
+                    backgroundColor: '#ffffff'
+                  }}
+                />
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function AvatarCircular({ src, alt, letra, tamano = 48 }) {
   return (
     <div
@@ -665,6 +919,7 @@ export default function App() {
   };
 
   const [partidosSubtab, setPartidosSubtab] = useState('por-jugar');
+  const [partidoSeleccionadoDetalle, setPartidoSeleccionadoDetalle] = useState(null);
   const [partidosLista, setPartidosLista] = useState(() =>
     leerListaLocal('cdra_partidos_local_ffcv_v2', [
       {
@@ -2412,6 +2667,12 @@ export default function App() {
 
   return (
     <div>
+      <PantallaDetallePartidoSeleccionado
+        partido={partidoSeleccionadoDetalle}
+        escudoCargado={escudoCargado}
+        onCerrar={() => setPartidoSeleccionadoDetalle(null)}
+      />
+
       <header className="header">
         {escudoCargado ? (
           <img
@@ -2554,7 +2815,12 @@ export default function App() {
                 const resultadoSeguro = String(pt?.resultado || '');
 
                 return (
-                  <div key={pt?.id || `pt_${idx}`} className="card">
+                  <div
+                    key={pt?.id || `pt_${idx}`}
+                    className="card"
+                    onClick={() => setPartidoSeleccionadoDetalle(pt)}
+                    style={{ cursor: 'pointer' }}
+                  >
                     <div className="aviso-card-top">
                       <span className="tag">
                         {condicionSegura} · <TextoConSignoGenero texto={pt?.categoria || categoriaActiva} />
@@ -2574,7 +2840,11 @@ export default function App() {
                       📅 {fechaSegura}{horaSegura && horaSegura !== 'Por confirmar' ? ` · 🕒 ${horaSegura}` : ''} · 📍 {pabellonSegura}
                     </p>
                     {partidosSubtab === 'por-jugar' && (
-                      <div className="edit-aviso-actions" style={{ marginTop: 10 }}>
+                      <div
+                        className="edit-aviso-actions"
+                        style={{ marginTop: 10 }}
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <button
                           type="button"
                           className={`btn-rsvp ${miEstadoAsis === 'si' ? 'yes active' : ''}`}
