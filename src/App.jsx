@@ -40,7 +40,7 @@ const PIN_INICIAL_OBLIGATORIO = '1234';
 const PIN_DIRECTIVA_INICIAL = '1980';
 const MAX_PERFILES_ESPECIALES_DIRECTIVA = 4;
 const TTL_SINCRONIZACION_MS = 6 * 60 * 60 * 1000;
-const CLAVE_PARTIDOS_LOCAL = 'cdra_partidos_local_ffcv_v8';
+const CLAVE_PARTIDOS_LOCAL = 'cdra_partidos_local_ffcv_v6';
 
 const URL_PARTIDO_J3_FFCV =
   'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=26577319#alineaciones';
@@ -53,8 +53,132 @@ const COORDENADAS_PABELLONES_FFCV = {
   'c.d. juan comenius': 'C. San Pancracio, 33, La Zaidía, 46009 Valencia',
   'colegio salesianos san antonio abad pista 2':
     'Colegio Salesianos San Antonio Abad Pista 2, Valencia',
+  'colegio nino jesus': 'Colegio Niño Jesús, Valencia',
+  'colegio niño jesús': 'Colegio Niño Jesús, Valencia',
+  'colegio c.e. la anunciacion': 'Colegio La Anunciación, Valencia',
+  'colegio edelweiss school': 'Colegio Edelweiss School, Valencia',
+  'polideportivo deportivo parque de benicalap': 'Polideportivo Parque de Benicalap, Valencia',
+  'polideportivo parque de benicalap': 'Polideportivo Parque de Benicalap, Valencia',
+  'colegio san pedro pascual pista a': 'Colegio San Pedro Pascual, Valencia',
+  'colegio agustinos pista 2': 'Colegio Santo Villanueva Agustinos, Valencia',
+  'colegio inmaculado corazon de maria a': 'Colegio Inmaculado Corazón de María, Valencia',
+  'colegio inmaculado corazón de maría a': 'Colegio Inmaculado Corazón de María, Valencia',
+  'colegio sagrada familia': 'Colegio Sagrada Familia, Valencia',
   'pabellon el vedat': 'Pabellón El Vedat, Torrent, Valencia',
   'pabellón el vedat': 'Pabellón El Vedat, Torrent, Valencia'
+};
+
+function limpiarNombreInstalacion(raw) {
+  let texto = String(raw || '').trim();
+  if (!texto) return '';
+  texto = texto.replace(/^por confirmar\s*\([^)]*\)\s*/i, '').trim();
+  texto = texto.replace(/·\s*jornada\s*\d+.*$/i, '').trim();
+  texto = texto.replace(/^\(?\s*ffcv\s*·\s*jornada\s*\d+\s*\)?$/i, '').trim();
+  if (/^por confirmar$/i.test(texto)) return '';
+  return texto;
+}
+
+function construirUrlGoogleMapsPartido(pabellonRaw, urlMapaRaw = '') {
+  const urlDirecta = String(urlMapaRaw || '').trim();
+  if (/^https?:\/\//i.test(urlDirecta)) {
+    return urlDirecta;
+  }
+
+  const nombreInstalacion = limpiarNombreInstalacion(pabellonRaw);
+  if (!nombreInstalacion) return '';
+
+  const clave = nombreInstalacion
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  for (const [patron, destino] of Object.entries(COORDENADAS_PABELLONES_FFCV)) {
+    const patronNorm = patron
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (clave === patronNorm || clave.includes(patronNorm) || patronNorm.includes(clave)) {
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destino)}`;
+    }
+  }
+
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    `${nombreInstalacion}, Valencia`
+  )}`;
+}
+
+const UBICACIONES_POR_FECHA_FFCV = {
+  '12/12/2026': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  '19/12/2026': {
+    pabellon: 'Colegio Publico Juan Comenius',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Publico Juan Comenius')
+  },
+  '08/01/2027': {
+    pabellon: 'Colegio Niño Jesús',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Niño Jesús')
+  },
+  '16/01/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  '23/01/2027': {
+    pabellon: 'Colegio C.E. La Anunciacion',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio C.E. La Anunciacion')
+  },
+  '30/01/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  '06/02/2027': {
+    pabellon: 'Colegio Edelweiss School',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Edelweiss School')
+  },
+  '13/02/2027': {
+    pabellon: 'Polideportivo deportivo Parque de Benicalap',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo deportivo Parque de Benicalap')
+  },
+  '26/02/2027': {
+    pabellon: 'Colegio San Pedro Pascual Pista A',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio San Pedro Pascual Pista A')
+  },
+  '06/03/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  '12/03/2027': {
+    pabellon: 'Colegio Agustinos Pista 2',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Agustinos Pista 2')
+  },
+  '10/04/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  '17/04/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  '24/04/2027': {
+    pabellon: 'Colegio Inmaculado Corazón de María A',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Inmaculado Corazón de María A')
+  },
+  '08/05/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  '14/05/2027': {
+    pabellon: 'Colegio Sagrada Familia',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Sagrada Familia')
+  },
+  '22/05/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  }
 };
 
 const PARTIDOS_BASE_FFCV = [
@@ -126,7 +250,7 @@ const PARTIDOS_BASE_FFCV = [
     fecha: '12/12/2026',
     hora: '10:45',
     pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: 'https://www.google.com/maps/search/?api=1&query=39.445978%2C-0.442227',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -141,8 +265,7 @@ const PARTIDOS_BASE_FFCV = [
     fecha: '19/12/2026',
     hora: '10:00',
     pabellon: 'Colegio Publico Juan Comenius',
-    urlMapa:
-      'https://www.google.com/maps/search/?api=1&query=C.%20San%20Pancracio%2C%2033%2C%20La%20Zaid%C3%ADa%2C%2046009%20Valencia',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Publico Juan Comenius'),
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -156,8 +279,8 @@ const PARTIDOS_BASE_FFCV = [
     condicion: 'Visitante',
     fecha: '08/01/2027',
     hora: '18:00',
-    pabellon: 'Por confirmar (FFCV · Jornada 7)',
-    urlMapa: '',
+    pabellon: 'Colegio Niño Jesús',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Niño Jesús'),
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -171,8 +294,8 @@ const PARTIDOS_BASE_FFCV = [
     condicion: 'Local',
     fecha: '16/01/2027',
     hora: '10:45',
-    pabellon: 'Por confirmar (FFCV · Jornada 8)',
-    urlMapa: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -186,8 +309,8 @@ const PARTIDOS_BASE_FFCV = [
     condicion: 'Visitante',
     fecha: '23/01/2027',
     hora: '09:00',
-    pabellon: 'Por confirmar (FFCV · Jornada 9)',
-    urlMapa: '',
+    pabellon: 'Colegio C.E. La Anunciacion',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio C.E. La Anunciacion'),
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -201,8 +324,8 @@ const PARTIDOS_BASE_FFCV = [
     condicion: 'Local',
     fecha: '30/01/2027',
     hora: '10:45',
-    pabellon: 'Por confirmar (FFCV · Jornada 10)',
-    urlMapa: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -216,8 +339,8 @@ const PARTIDOS_BASE_FFCV = [
     condicion: 'Visitante',
     fecha: '06/02/2027',
     hora: '09:00',
-    pabellon: 'Por confirmar (FFCV · Jornada 11)',
-    urlMapa: '',
+    pabellon: 'Colegio Edelweiss School',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Edelweiss School'),
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -231,8 +354,8 @@ const PARTIDOS_BASE_FFCV = [
     condicion: 'Visitante',
     fecha: '13/02/2027',
     hora: '11:15',
-    pabellon: 'Por confirmar (FFCV · Jornada 12)',
-    urlMapa: '',
+    pabellon: 'Polideportivo deportivo Parque de Benicalap',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo deportivo Parque de Benicalap'),
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -260,8 +383,8 @@ const PARTIDOS_BASE_FFCV = [
     condicion: 'Visitante',
     fecha: '26/02/2027',
     hora: '18:00',
-    pabellon: 'Por confirmar (FFCV · Jornada 14)',
-    urlMapa: '',
+    pabellon: 'Colegio San Pedro Pascual Pista A',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio San Pedro Pascual Pista A'),
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -275,8 +398,8 @@ const PARTIDOS_BASE_FFCV = [
     condicion: 'Local',
     fecha: '06/03/2027',
     hora: '10:45',
-    pabellon: 'Por confirmar (FFCV · Jornada 15)',
-    urlMapa: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -290,8 +413,8 @@ const PARTIDOS_BASE_FFCV = [
     condicion: 'Visitante',
     fecha: '12/03/2027',
     hora: '18:00',
-    pabellon: 'Por confirmar (FFCV · Jornada 16)',
-    urlMapa: '',
+    pabellon: 'Colegio Agustinos Pista 2',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Agustinos Pista 2'),
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -305,8 +428,8 @@ const PARTIDOS_BASE_FFCV = [
     condicion: 'Local',
     fecha: '10/04/2027',
     hora: '10:45',
-    pabellon: 'Por confirmar (FFCV · Jornada 17)',
-    urlMapa: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -320,8 +443,8 @@ const PARTIDOS_BASE_FFCV = [
     condicion: 'Local',
     fecha: '17/04/2027',
     hora: '10:45',
-    pabellon: 'Por confirmar (FFCV · Jornada 18)',
-    urlMapa: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -335,8 +458,8 @@ const PARTIDOS_BASE_FFCV = [
     condicion: 'Visitante',
     fecha: '24/04/2027',
     hora: '09:00',
-    pabellon: 'Por confirmar (FFCV · Jornada 19)',
-    urlMapa: '',
+    pabellon: 'Colegio Inmaculado Corazón de María A',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Inmaculado Corazón de María A'),
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -350,8 +473,8 @@ const PARTIDOS_BASE_FFCV = [
     condicion: 'Local',
     fecha: '08/05/2027',
     hora: '10:45',
-    pabellon: 'Por confirmar (FFCV · Jornada 20)',
-    urlMapa: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -365,8 +488,8 @@ const PARTIDOS_BASE_FFCV = [
     condicion: 'Visitante',
     fecha: '14/05/2027',
     hora: '18:00',
-    pabellon: 'Por confirmar (FFCV · Jornada 21)',
-    urlMapa: '',
+    pabellon: 'Colegio Sagrada Familia',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Sagrada Familia'),
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -380,67 +503,14 @@ const PARTIDOS_BASE_FFCV = [
     condicion: 'Local',
     fecha: '22/05/2027',
     hora: '10:45',
-    pabellon: 'Por confirmar (FFCV · Jornada 22)',
-    urlMapa: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
     asistencia: {}
   }
 ];
-
-function limpiarNombreInstalacion(raw) {
-  let texto = String(raw || '').trim();
-  if (!texto) return '';
-  texto = texto.replace(/^por confirmar\s*\([^)]*\)\s*/i, '').trim();
-  texto = texto.replace(/·\s*jornada\s*\d+.*$/i, '').trim();
-  texto = texto.replace(/^\(?\s*ffcv\s*·\s*jornada\s*\d+\s*\)?$/i, '').trim();
-  if (/^por confirmar$/i.test(texto)) return '';
-  return texto;
-}
-
-function construirUrlGoogleMapsPartido(pabellonRaw, urlMapaRaw = '') {
-  const urlDirecta = String(urlMapaRaw || '').trim();
-  if (/^https?:\/\//i.test(urlDirecta)) {
-    return urlDirecta;
-  }
-
-  const nombreInstalacion = limpiarNombreInstalacion(pabellonRaw);
-  if (!nombreInstalacion) return '';
-
-  const clave = nombreInstalacion
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-  for (const [patron, destino] of Object.entries(COORDENADAS_PABELLONES_FFCV)) {
-    const patronNorm = patron
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/\s+/g, ' ')
-      .trim();
-    if (clave === patronNorm || clave.includes(patronNorm) || patronNorm.includes(clave)) {
-      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destino)}`;
-    }
-  }
-
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    `${nombreInstalacion}, Valencia`
-  )}`;
-}
-
-const UBICACIONES_POR_FECHA_FFCV = {
-  '12/12/2026': {
-    pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
-  },
-  '19/12/2026': {
-    pabellon: 'Colegio Publico Juan Comenius',
-    urlMapa: construirUrlGoogleMapsPartido('Colegio Publico Juan Comenius')
-  }
-};
 
 const URLS_FFCV_POR_CATEGORIA = {
   'Benjamín ♂':
@@ -800,13 +870,14 @@ function normalizarActaEquipo(rawActa) {
 
 function resolverUbicacionPartido(raw, previo, fecha) {
   const ubicPorFecha = UBICACIONES_POR_FECHA_FFCV[fecha] || null;
+  const pabellonPrevioLimpio = limpiarNombreInstalacion(previo?.pabellon);
 
   const candidatoPabellon =
     limpiarNombreInstalacion(raw?.pabellon) ||
     limpiarNombreInstalacion(raw?.instalacion) ||
     limpiarNombreInstalacion(raw?.ubicacion) ||
     limpiarNombreInstalacion(ubicPorFecha?.pabellon) ||
-    limpiarNombreInstalacion(previo?.pabellon);
+    pabellonPrevioLimpio;
 
   const candidatoUrlMapa =
     raw?.urlMapa ||
@@ -2239,7 +2310,7 @@ export default function App() {
       setPartidosLista(fusionLocal.partidos);
       guardarLocalSeguro(CLAVE_PARTIDOS_LOCAL, fusionLocal.partidos);
       alert(
-        `No se pudo consultar FFCV (${err?.message || 'error de red'}); se conservaron los partidos actuales.`
+        `No se pudo consultar FFCV (${err?.message || 'error de red'}); se aplicaron las ubicaciones conocidas y partidos actuales.`
       );
     } finally {
       setActualizandoPartidosFfcv(false);
