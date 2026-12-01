@@ -40,7 +40,7 @@ const PIN_INICIAL_OBLIGATORIO = '1234';
 const PIN_DIRECTIVA_INICIAL = '1980';
 const MAX_PERFILES_ESPECIALES_DIRECTIVA = 4;
 const TTL_SINCRONIZACION_MS = 6 * 60 * 60 * 1000;
-const CLAVE_PARTIDOS_LOCAL = 'cdra_partidos_local_ffcv_v6';
+const CLAVE_PARTIDOS_LOCAL = 'cdra_partidos_local_ffcv_v7';
 
 const URL_PARTIDO_J3_FFCV =
   'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=26577319#alineaciones';
@@ -514,7 +514,9 @@ const PARTIDOS_BASE_FFCV = [
 
 const URLS_FFCV_POR_CATEGORIA = {
   'Benjamín ♂':
-    'https://ffcv.es/competiciones/equipos/equipo.php?cod_equipo=904778052&returnTo=https%3A%2F%2Fffcv.es%2Fcompeticiones%2Fapi%2Fclubes%2Fclub.php%3Fcod_club%3D2614%26returnTo%3Dhttps%253A%252F%252Fffcv.es%252Fcompeticiones%252Fequipos%252Fequipo.php%253Fcod_equipo%253D26848%2526returnTo%253Dhttps%25253A%25252F%25252Fffcv.es%25252Fcompeticiones%25252Fapi%25252Fclubes%25252Fclub.php%25253Fcod_club%25253D2614'
+    'https://ffcv.es/competiciones/equipos/equipo.php?cod_equipo=904778052&returnTo=https%3A%2F%2Fffcv.es%2Fcompeticiones%2Fapi%2Fclubes%2Fclub.php%3Fcod_club%3D2614%26returnTo%3Dhttps%253A%252F%252Fffcv.es%252Fcompeticiones%252Fequipos%252Fequipo.php%253Fcod_equipo%253D26848%2526returnTo%3Dhttps%25253A%25252F%25252Fffcv.es%25252Fcompeticiones%25252Fapi%25252Fclubes%25252Fclub.php%25253Fcod_club%25253D2614',
+  'Alevín ♂':
+    'https://ffcv.es/competiciones/equipos/equipo.php?cod_equipo=28929097&returnTo=https%3A%2F%2Fffcv.es%2Fcompeticiones%2Fapi%2Fclubes%2Fclub.php%3Fcod_club%3D2614'
 };
 const URL_FFCV_EQUIPO = URLS_FFCV_POR_CATEGORIA['Benjamín ♂'];
 const ENDPOINT_SINCRONIZAR_PARTIDOS = '/api/sincronizar-partidos';
@@ -2303,7 +2305,7 @@ export default function App() {
       guardarLocalSeguro(CLAVE_PARTIDOS_LOCAL, fusion.partidos);
 
       alert(
-        `Actualizado desde FFCV: ${fusion.nuevosCount} partido(s) nuevo(s) y ${fusion.pasadosAJugadosCount} movido(s) a Jugados.`
+        `Actualizado desde FFCV (${categoriaActiva}): ${fusion.nuevosCount} partido(s) nuevo(s) y ${fusion.pasadosAJugadosCount} movido(s) a Jugados.`
       );
     } catch (err) {
       const fusionLocal = fusionarPartidosFfcv(baseActual, [], categoriaActiva);
