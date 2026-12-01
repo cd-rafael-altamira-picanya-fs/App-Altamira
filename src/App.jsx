@@ -40,7 +40,7 @@ const PIN_INICIAL_OBLIGATORIO = '1234';
 const PIN_DIRECTIVA_INICIAL = '1980';
 const MAX_PERFILES_ESPECIALES_DIRECTIVA = 4;
 const TTL_SINCRONIZACION_MS = 6 * 60 * 60 * 1000;
-const CLAVE_PARTIDOS_LOCAL = 'cdra_partidos_local_ffcv_v5';
+const CLAVE_PARTIDOS_LOCAL = 'cdra_partidos_local_ffcv_v6';
 
 const URL_PARTIDO_J3_FFCV =
   'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=26577319#alineaciones';
@@ -61,6 +61,9 @@ const COORDENADAS_PABELLONES_FFCV = {
   'polideportivo parque de benicalap': 'Polideportivo Parque de Benicalap, Valencia',
   'colegio san pedro pascual pista a': 'Colegio San Pedro Pascual, Valencia',
   'colegio agustinos pista 2': 'Colegio Santo Villanueva Agustinos, Valencia',
+  'colegio inmaculado corazon de maria a': 'Colegio Inmaculado Corazón de María, Valencia',
+  'colegio inmaculado corazón de maría a': 'Colegio Inmaculado Corazón de María, Valencia',
+  'colegio sagrada familia': 'Colegio Sagrada Familia, Valencia',
   'pabellon el vedat': 'Pabellón El Vedat, Torrent, Valencia',
   'pabellón el vedat': 'Pabellón El Vedat, Torrent, Valencia'
 };
@@ -151,6 +154,30 @@ const UBICACIONES_POR_FECHA_FFCV = {
   '12/03/2027': {
     pabellon: 'Colegio Agustinos Pista 2',
     urlMapa: construirUrlGoogleMapsPartido('Colegio Agustinos Pista 2')
+  },
+  '10/04/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  '17/04/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  '24/04/2027': {
+    pabellon: 'Colegio Inmaculado Corazón de María A',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Inmaculado Corazón de María A')
+  },
+  '08/05/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  '14/05/2027': {
+    pabellon: 'Colegio Sagrada Familia',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Sagrada Familia')
+  },
+  '22/05/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
   }
 };
 
@@ -401,8 +428,8 @@ const PARTIDOS_BASE_FFCV = [
     condicion: 'Local',
     fecha: '10/04/2027',
     hora: '10:45',
-    pabellon: 'Por confirmar (FFCV · Jornada 17)',
-    urlMapa: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -416,8 +443,8 @@ const PARTIDOS_BASE_FFCV = [
     condicion: 'Local',
     fecha: '17/04/2027',
     hora: '10:45',
-    pabellon: 'Por confirmar (FFCV · Jornada 18)',
-    urlMapa: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -431,8 +458,8 @@ const PARTIDOS_BASE_FFCV = [
     condicion: 'Visitante',
     fecha: '24/04/2027',
     hora: '09:00',
-    pabellon: 'Por confirmar (FFCV · Jornada 19)',
-    urlMapa: '',
+    pabellon: 'Colegio Inmaculado Corazón de María A',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Inmaculado Corazón de María A'),
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -446,8 +473,8 @@ const PARTIDOS_BASE_FFCV = [
     condicion: 'Local',
     fecha: '08/05/2027',
     hora: '10:45',
-    pabellon: 'Por confirmar (FFCV · Jornada 20)',
-    urlMapa: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -461,8 +488,8 @@ const PARTIDOS_BASE_FFCV = [
     condicion: 'Visitante',
     fecha: '14/05/2027',
     hora: '18:00',
-    pabellon: 'Por confirmar (FFCV · Jornada 21)',
-    urlMapa: '',
+    pabellon: 'Colegio Sagrada Familia',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Sagrada Familia'),
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -476,8 +503,8 @@ const PARTIDOS_BASE_FFCV = [
     condicion: 'Local',
     fecha: '22/05/2027',
     hora: '10:45',
-    pabellon: 'Por confirmar (FFCV · Jornada 22)',
-    urlMapa: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
