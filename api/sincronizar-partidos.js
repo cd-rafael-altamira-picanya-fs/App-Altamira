@@ -50,7 +50,7 @@ function limpiarNombreInstalacion(raw) {
   texto = texto.replace(/^por confirmar\s*\([^)]*\)\s*/i, '').trim();
   texto = texto.replace(/·\s*jornada\s*\d+.*$/i, '').trim();
   texto = texto.replace(/^\(?\s*ffcv\s*·\s*jornada\s*\d+\s*\)?$/i, '').trim();
-  if (/^por confirmar$/i.test(texto) || /^descansa$/i.test(texto)) return '';
+  if (/^por confirmar$/i.test(texto) \vert{}\vert{} /^descansa$/i.test(texto)) return '';
   return texto;
 }
 
