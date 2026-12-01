@@ -1,6 +1,12 @@
 const URL_PARTIDO_J3_FFCV =
   'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=26577319#alineaciones';
 
+const URL_EQUIPO_BENJAMIN_FFCV =
+  'https://ffcv.es/competiciones/equipos/equipo.php?cod_equipo=904778052&returnTo=https%3A%2F%2Fffcv.es%2Fcompeticiones%2Fapi%2Fclubes%2Fclub.php%3Fcod_club%3D2614%26returnTo%3Dhttps%253A%252F%252Fffcv.es%252Fcompeticiones%252Fequipos%252Fequipo.php%253Fcod_equipo%253D26848%2526returnTo%3Dhttps%25253A%25252F%25252Fffcv.es%25252Fcompeticiones%25252Fapi%25252Fclubes%25252Fclub.php%25253Fcod_club%25253D2614';
+
+const URL_EQUIPO_ALEVIN_FFCV =
+  'https://ffcv.es/competiciones/equipos/equipo.php?cod_equipo=28929097&returnTo=https%3A%2F%2Fffcv.es%2Fcompeticiones%2Fapi%2Fclubes%2Fclub.php%3Fcod_club%3D2614';
+
 const DIRECCIONES_POR_INSTALACION = {
   'polideportivo de picanya pista techada': '39.445978,-0.442227',
   'polideportivo municipal de picanya': '39.445978,-0.442227',
@@ -50,7 +56,7 @@ function limpiarNombreInstalacion(raw) {
   texto = texto.replace(/^por confirmar\s*\([^)]*\)\s*/i, '').trim();
   texto = texto.replace(/·\s*jornada\s*\d+.*$/i, '').trim();
   texto = texto.replace(/^\(?\s*ffcv\s*·\s*jornada\s*\d+\s*\)?$/i, '').trim();
-  if (/^por confirmar$/i.test(texto) \vert{}\vert{} /^descansa$/i.test(texto)) return '';
+  if (/^por confirmar$/i.test(texto) || /^descansa$/i.test(texto)) return '';
   return texto;
 }
 
@@ -200,214 +206,232 @@ function extraerEnlacesPartidosCercaDeFecha(htmlEquipo, fechaStr, urlBase) {
   return { urlPartido, pabellon, urlMapa };
 }
 
-const UBICACIONES_CAPTURAS_FFCV = {
-  '12/12/2026': {
-    pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada')
+const UBICACIONES_CAPTURAS_POR_CATEGORIA = {
+  'benjamin ♂': {
+    '12/12/2026': {
+      pabellon: 'Polideportivo de Picanya Pista Techada',
+      urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada')
+    },
+    '19/12/2026': {
+      pabellon: 'Colegio Publico Juan Comenius',
+      urlMapa: construirUrlGoogleMaps('Colegio Publico Juan Comenius')
+    },
+    '08/01/2027': {
+      pabellon: 'Colegio Niño Jesús',
+      urlMapa: construirUrlGoogleMaps('Colegio Niño Jesús')
+    },
+    '16/01/2027': {
+      pabellon: 'Polideportivo de Picanya Pista Techada',
+      urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada')
+    },
+    '23/01/2027': {
+      pabellon: 'Colegio C.E. La Anunciacion',
+      urlMapa: construirUrlGoogleMaps('Colegio C.E. La Anunciacion')
+    },
+    '30/01/2027': {
+      pabellon: 'Polideportivo de Picanya Pista Techada',
+      urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada')
+    },
+    '06/02/2027': {
+      pabellon: 'Colegio Edelweiss School',
+      urlMapa: construirUrlGoogleMaps('Colegio Edelweiss School')
+    },
+    '13/02/2027': {
+      pabellon: 'Polideportivo deportivo Parque de Benicalap',
+      urlMapa: construirUrlGoogleMaps('Polideportivo deportivo Parque de Benicalap')
+    },
+    '26/02/2027': {
+      pabellon: 'Colegio San Pedro Pascual Pista A',
+      urlMapa: construirUrlGoogleMaps('Colegio San Pedro Pascual Pista A')
+    },
+    '06/03/2027': {
+      pabellon: 'Polideportivo de Picanya Pista Techada',
+      urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada')
+    },
+    '12/03/2027': {
+      pabellon: 'Colegio Agustinos Pista 2',
+      urlMapa: construirUrlGoogleMaps('Colegio Agustinos Pista 2')
+    },
+    '10/04/2027': {
+      pabellon: 'Polideportivo de Picanya Pista Techada',
+      urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada')
+    },
+    '17/04/2027': {
+      pabellon: 'Polideportivo de Picanya Pista Techada',
+      urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada')
+    },
+    '24/04/2027': {
+      pabellon: 'Colegio Inmaculado Corazón de María A',
+      urlMapa: construirUrlGoogleMaps('Colegio Inmaculado Corazón de María A')
+    },
+    '08/05/2027': {
+      pabellon: 'Polideportivo de Picanya Pista Techada',
+      urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada')
+    },
+    '14/05/2027': {
+      pabellon: 'Colegio Sagrada Familia',
+      urlMapa: construirUrlGoogleMaps('Colegio Sagrada Familia')
+    },
+    '22/05/2027': {
+      pabellon: 'Polideportivo de Picanya Pista Techada',
+      urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada')
+    }
   },
-  '19/12/2026': {
-    pabellon: 'Colegio Publico Juan Comenius',
-    urlMapa: construirUrlGoogleMaps('Colegio Publico Juan Comenius')
-  },
-  '08/01/2027': {
-    pabellon: 'Colegio Niño Jesús',
-    urlMapa: construirUrlGoogleMaps('Colegio Niño Jesús')
-  },
-  '16/01/2027': {
-    pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada')
-  },
-  '23/01/2027': {
-    pabellon: 'Colegio C.E. La Anunciacion',
-    urlMapa: construirUrlGoogleMaps('Colegio C.E. La Anunciacion')
-  },
-  '30/01/2027': {
-    pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada')
-  },
-  '06/02/2027': {
-    pabellon: 'Colegio Edelweiss School',
-    urlMapa: construirUrlGoogleMaps('Colegio Edelweiss School')
-  },
-  '13/02/2027': {
-    pabellon: 'Polideportivo deportivo Parque de Benicalap',
-    urlMapa: construirUrlGoogleMaps('Polideportivo deportivo Parque de Benicalap')
-  },
-  '26/02/2027': {
-    pabellon: 'Colegio San Pedro Pascual Pista A',
-    urlMapa: construirUrlGoogleMaps('Colegio San Pedro Pascual Pista A')
-  },
-  '06/03/2027': {
-    pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada')
-  },
-  '12/03/2027': {
-    pabellon: 'Colegio Agustinos Pista 2',
-    urlMapa: construirUrlGoogleMaps('Colegio Agustinos Pista 2')
-  },
-  '10/04/2027': {
-    pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada')
-  },
-  '17/04/2027': {
-    pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada')
-  },
-  '24/04/2027': {
-    pabellon: 'Colegio Inmaculado Corazón de María A',
-    urlMapa: construirUrlGoogleMaps('Colegio Inmaculado Corazón de María A')
-  },
-  '08/05/2027': {
-    pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada')
-  },
-  '14/05/2027': {
-    pabellon: 'Colegio Sagrada Familia',
-    urlMapa: construirUrlGoogleMaps('Colegio Sagrada Familia')
-  },
-  '22/05/2027': {
-    pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada')
-  }
+  'alevin ♂': {}
 };
 
-const ACTAS_CAPTURAS_FFCV = {
-  '27/11/2026': {
-    pabellon: 'Colegio Salesianos San Antonio Abad Pista 2',
-    resultado: '0 - 0',
-    urlPartido: URL_PARTIDO_J3_FFCV,
-    actaLocal: {
-      sistema: '1-1-2-1',
-      titulares: [
-        { nombre: 'SAYAY FREIRE, LUCA', posicion: 'Portero/a', dorsal: '73', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
-        { nombre: 'CASES CARSÍ, GONZALO', posicion: 'Pivot', dorsal: '9', foto: '' },
-        { nombre: 'BAÑULS MONASOR, JOAN', posicion: 'Cierre', dorsal: '10', foto: '' },
-        { nombre: 'BOU ORTIZ, MATEO', posicion: 'Alas', dorsal: '27', foto: '' },
-        { nombre: 'DIEGO', posicion: 'Alas', dorsal: '51', foto: '' }
-      ],
-      suplentes: [
-        { nombre: 'RAMOS PÉREZ, RODRIGO', posicion: 'Portero/a', dorsal: '34', badge: 'PS', badgeColor: '#06b6d4', foto: '' },
-        { nombre: 'GIMÉNEZ AUSINA, KAI', posicion: 'Portero/a', dorsal: '11', badge: 'PS', badgeColor: '#06b6d4', foto: '' },
-        { nombre: 'GARCÍA CORBOZ, LUCA', posicion: 'Pivot', dorsal: '5', foto: '' },
-        { nombre: 'SANZ GOMEZ, RODRIGO', posicion: 'Alas', dorsal: '16', foto: '' },
-        { nombre: 'CUADRADO LÓPEZ, JOSÉ', posicion: 'Alas', dorsal: '17', foto: '' },
-        { nombre: 'CLAUSI SEBASTIAN, BOSCO', posicion: 'Pivot', dorsal: '23', foto: '' },
-        { nombre: 'CHUECA SERRANO, GONZALO', posicion: 'Alas', dorsal: '24', foto: '' }
-      ],
-      cuerpoTecnico: [
-        { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
-        { nombre: 'ROCHINA TRONCOSO, PABLO', posicion: 'Delegado de Campo', dorsal: '', foto: '' }
-      ]
+const ACTAS_CAPTURAS_POR_CATEGORIA = {
+  'benjamin ♂': {
+    '27/11/2026': {
+      pabellon: 'Colegio Salesianos San Antonio Abad Pista 2',
+      resultado: '0 - 0',
+      urlPartido: URL_PARTIDO_J3_FFCV,
+      actaLocal: {
+        sistema: '1-1-2-1',
+        titulares: [
+          { nombre: 'SAYAY FREIRE, LUCA', posicion: 'Portero/a', dorsal: '73', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+          { nombre: 'CASES CARSÍ, GONZALO', posicion: 'Pivot', dorsal: '9', foto: '' },
+          { nombre: 'BAÑULS MONASOR, JOAN', posicion: 'Cierre', dorsal: '10', foto: '' },
+          { nombre: 'BOU ORTIZ, MATEO', posicion: 'Alas', dorsal: '27', foto: '' },
+          { nombre: 'DIEGO', posicion: 'Alas', dorsal: '51', foto: '' }
+        ],
+        suplentes: [
+          { nombre: 'RAMOS PÉREZ, RODRIGO', posicion: 'Portero/a', dorsal: '34', badge: 'PS', badgeColor: '#06b6d4', foto: '' },
+          { nombre: 'GIMÉNEZ AUSINA, KAI', posicion: 'Portero/a', dorsal: '11', badge: 'PS', badgeColor: '#06b6d4', foto: '' },
+          { nombre: 'GARCÍA CORBOZ, LUCA', posicion: 'Pivot', dorsal: '5', foto: '' },
+          { nombre: 'SANZ GOMEZ, RODRIGO', posicion: 'Alas', dorsal: '16', foto: '' },
+          { nombre: 'CUADRADO LÓPEZ, JOSÉ', posicion: 'Alas', dorsal: '17', foto: '' },
+          { nombre: 'CLAUSI SEBASTIAN, BOSCO', posicion: 'Pivot', dorsal: '23', foto: '' },
+          { nombre: 'CHUECA SERRANO, GONZALO', posicion: 'Alas', dorsal: '24', foto: '' }
+        ],
+        cuerpoTecnico: [
+          { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
+          { nombre: 'ROCHINA TRONCOSO, PABLO', posicion: 'Delegado de Campo', dorsal: '', foto: '' }
+        ]
+      },
+      actaVisitante: {
+        sistema: '1-1-2-1',
+        titulares: [
+          { nombre: 'SANCHEZ GUILLEM, LUCAS', posicion: 'Portero/a', dorsal: '23', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+          { nombre: 'ACERO BENITEZ, MARC', posicion: 'Cierre', dorsal: '7', foto: '' },
+          { nombre: 'ZABALA ABAD, CHRISTOPHER', posicion: 'Alas', dorsal: '8', foto: '' },
+          { nombre: 'LAZARO FERNANDEZ, MATEO', posicion: 'Pivot', dorsal: '10', badge: 'C', badgeColor: '#f97316', foto: '' },
+          { nombre: 'PEREZ PASCUAL, PAULA', posicion: 'Alas', dorsal: '12', foto: '' }
+        ],
+        suplentes: [
+          { nombre: 'HERRERO ANGEL, JAVIER', posicion: 'Alas', dorsal: '4', foto: '' },
+          { nombre: 'RODRIGUEZ BURDEUS, THIAGO', posicion: 'Pivot', dorsal: '6', foto: '' }
+        ],
+        cuerpoTecnico: [
+          { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
+          { nombre: 'ANGEL LOZANO, JOSE ANGEL', posicion: 'Delegado Visitante', dorsal: '', foto: '' }
+        ]
+      }
     },
-    actaVisitante: {
-      sistema: '1-1-2-1',
-      titulares: [
-        { nombre: 'SANCHEZ GUILLEM, LUCAS', posicion: 'Portero/a', dorsal: '23', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
-        { nombre: 'ACERO BENITEZ, MARC', posicion: 'Cierre', dorsal: '7', foto: '' },
-        { nombre: 'ZABALA ABAD, CHRISTOPHER', posicion: 'Alas', dorsal: '8', foto: '' },
-        { nombre: 'LAZARO FERNANDEZ, MATEO', posicion: 'Pivot', dorsal: '10', badge: 'C', badgeColor: '#f97316', foto: '' },
-        { nombre: 'PEREZ PASCUAL, PAULA', posicion: 'Alas', dorsal: '12', foto: '' }
-      ],
-      suplentes: [
-        { nombre: 'HERRERO ANGEL, JAVIER', posicion: 'Alas', dorsal: '4', foto: '' },
-        { nombre: 'RODRIGUEZ BURDEUS, THIAGO', posicion: 'Pivot', dorsal: '6', foto: '' }
-      ],
-      cuerpoTecnico: [
-        { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
-        { nombre: 'ANGEL LOZANO, JOSE ANGEL', posicion: 'Delegado Visitante', dorsal: '', foto: '' }
-      ]
+    '21/11/2026': {
+      pabellon: 'Polideportivo de Picanya Pista Techada · Jornada 3',
+      resultado: '0 - 0',
+      urlPartido: URL_PARTIDO_J3_FFCV,
+      actaLocal: {
+        sistema: '1-1-2-1',
+        titulares: [
+          { nombre: 'SANCHEZ G...', posicion: 'Portero/a', dorsal: '11', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+          { nombre: 'HERRERO ANGEL, ...', posicion: 'Alas', dorsal: '4', foto: '' },
+          { nombre: 'ACERO BENIT...', posicion: 'Cierre', dorsal: '7', badge: 'C', badgeColor: '#f97316', foto: '' },
+          { nombre: 'LAZARO FERNAN...', posicion: 'Pivot', dorsal: '10', foto: '' },
+          { nombre: 'PEREZ PASCUAL,...', posicion: 'Alas', dorsal: '12', foto: '' }
+        ],
+        suplentes: [
+          { nombre: 'FERNANDEZ CALZ...', posicion: 'Pivot', dorsal: '2', foto: '' },
+          { nombre: 'RODRIGUEZ BURD...', posicion: 'Pivot', dorsal: '6', foto: '' },
+          { nombre: 'ZABALA ABAD, C...', posicion: 'Alas', dorsal: '8', foto: '' },
+          { nombre: 'CHITA, ADRIAN', posicion: 'Alas', dorsal: '19', foto: '' },
+          { nombre: 'MORENO LOPEZ,...', posicion: 'Cierre', dorsal: '31', foto: '' }
+        ],
+        cuerpoTecnico: [
+          { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
+          { nombre: 'LÁZARO LOPÉZ, JOSÉ', posicion: 'Delegado de Campo', dorsal: '', foto: '' }
+        ]
+      },
+      actaVisitante: {
+        sistema: '1-1-2-1',
+        titulares: [
+          { nombre: 'CLEMA...', posicion: 'Portero/a', dorsal: '1', badge: 'C', badgeColor: '#f97316', foto: '' },
+          { nombre: 'BENITA DE PONTHI...', posicion: 'Alas', dorsal: '8', foto: '' },
+          { nombre: 'REINA MACIAN, ...', posicion: 'Cierre', dorsal: '10', foto: '' },
+          { nombre: 'MENGÓ CORNEJ...', posicion: 'Alas', dorsal: '12', foto: '' },
+          { nombre: 'HERNÁNDEZ MA...', posicion: 'Pivot', dorsal: '20', foto: '' }
+        ],
+        suplentes: [
+          { nombre: 'ZIELIKOV, R...', posicion: 'Portero/a', dorsal: '26', badge: 'PS', badgeColor: '#06b6d4', foto: '' },
+          { nombre: 'LÓPEZ SÁNCHEZ, ...', posicion: 'Alas', dorsal: '6', foto: '' },
+          { nombre: 'MILLER BRIA, AL...', posicion: 'Alas', dorsal: '24', foto: '' }
+        ],
+        cuerpoTecnico: [
+          { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' }
+        ]
+      }
+    },
+    '07/11/2026': {
+      pabellon: 'Polideportivo de Picanya Pista Techada · Jornada 1',
+      resultado: '0 - 0',
+      urlPartido: URL_PARTIDO_J3_FFCV,
+      actaLocal: {
+        sistema: '1-1-2-1',
+        titulares: [
+          { nombre: 'SANCHEZ G...', posicion: 'Portero/a', dorsal: '18', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+          { nombre: 'HERRERO AN...', posicion: 'Pivot', dorsal: '4', badge: 'C', badgeColor: '#f97316', foto: '' },
+          { nombre: 'ACERO BENITEZ, ...', posicion: 'Alas', dorsal: '7', foto: '' },
+          { nombre: 'LAZARO FERNAN...', posicion: 'Cierre', dorsal: '10', foto: '' },
+          { nombre: 'PEREZ PASCUAL,...', posicion: 'Alas', dorsal: '12', foto: '' }
+        ],
+        suplentes: [
+          { nombre: 'RODRIGUEZ BURD...', posicion: 'Alas', dorsal: '6', foto: '' },
+          { nombre: 'ZABALA ABAD, C...', posicion: 'Alas', dorsal: '8', foto: '' },
+          { nombre: 'CHITA, ADRIAN', posicion: 'Pivot', dorsal: '19', foto: '' },
+          { nombre: 'MORENO LOPEZ,...', posicion: 'Cierre', dorsal: '31', foto: '' }
+        ],
+        cuerpoTecnico: [
+          { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
+          { nombre: 'LÁZARO LOPÉZ, JOSÉ', posicion: 'Delegado de Campo', dorsal: '', foto: '' }
+        ]
+      },
+      actaVisitante: {
+        sistema: '1-1-2-1',
+        titulares: [
+          { nombre: 'ARRIBAS S...', posicion: 'Portero/a', dorsal: '21', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+          { nombre: 'FRANCES BOLU...', posicion: 'Cierre', dorsal: '10', foto: '' },
+          { nombre: 'ELVIAS FAYOS, A...', posicion: 'Alas', dorsal: '12', foto: '' },
+          { nombre: 'VALIENTE SA...', posicion: 'Alas', dorsal: '19', badge: 'C', badgeColor: '#f97316', foto: '' },
+          { nombre: 'GARCIA GAONA, ...', posicion: 'Pivot', dorsal: '22', foto: '' }
+        ],
+        suplentes: [
+          { nombre: 'FABREGAT MILLET...', posicion: 'Alas', dorsal: '7', foto: '' },
+          { nombre: 'FLORES VACA, EL...', posicion: 'Alas', dorsal: '8', foto: '' },
+          { nombre: 'DIMITROV, PLAM...', posicion: 'Pivot', dorsal: '9', foto: '' },
+          { nombre: 'VASQUEZ LANCH...', posicion: 'Cierre', dorsal: '18', foto: '' }
+        ],
+        cuerpoTecnico: [
+          { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
+          { nombre: 'MERCADER BAUDES, M...', posicion: 'Delegado Visitante', dorsal: '', foto: '' }
+        ]
+      }
     }
   },
-  '21/11/2026': {
-    pabellon: 'Polideportivo de Picanya Pista Techada · Jornada 3',
-    resultado: '0 - 0',
-    urlPartido: URL_PARTIDO_J3_FFCV,
-    actaLocal: {
-      sistema: '1-1-2-1',
-      titulares: [
-        { nombre: 'SANCHEZ G...', posicion: 'Portero/a', dorsal: '11', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
-        { nombre: 'HERRERO ANGEL, ...', posicion: 'Alas', dorsal: '4', foto: '' },
-        { nombre: 'ACERO BENIT...', posicion: 'Cierre', dorsal: '7', badge: 'C', badgeColor: '#f97316', foto: '' },
-        { nombre: 'LAZARO FERNAN...', posicion: 'Pivot', dorsal: '10', foto: '' },
-        { nombre: 'PEREZ PASCUAL,...', posicion: 'Alas', dorsal: '12', foto: '' }
-      ],
-      suplentes: [
-        { nombre: 'FERNANDEZ CALZ...', posicion: 'Pivot', dorsal: '2', foto: '' },
-        { nombre: 'RODRIGUEZ BURD...', posicion: 'Pivot', dorsal: '6', foto: '' },
-        { nombre: 'ZABALA ABAD, C...', posicion: 'Alas', dorsal: '8', foto: '' },
-        { nombre: 'CHITA, ADRIAN', posicion: 'Alas', dorsal: '19', foto: '' },
-        { nombre: 'MORENO LOPEZ,...', posicion: 'Cierre', dorsal: '31', foto: '' }
-      ],
-      cuerpoTecnico: [
-        { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
-        { nombre: 'LÁZARO LOPÉZ, JOSÉ', posicion: 'Delegado de Campo', dorsal: '', foto: '' }
-      ]
-    },
-    actaVisitante: {
-      sistema: '1-1-2-1',
-      titulares: [
-        { nombre: 'CLEMA...', posicion: 'Portero/a', dorsal: '1', badge: 'C', badgeColor: '#f97316', foto: '' },
-        { nombre: 'BENITA DE PONTHI...', posicion: 'Alas', dorsal: '8', foto: '' },
-        { nombre: 'REINA MACIAN, ...', posicion: 'Cierre', dorsal: '10', foto: '' },
-        { nombre: 'MENGÓ CORNEJ...', posicion: 'Alas', dorsal: '12', foto: '' },
-        { nombre: 'HERNÁNDEZ MA...', posicion: 'Pivot', dorsal: '20', foto: '' }
-      ],
-      suplentes: [
-        { nombre: 'ZIELIKOV, R...', posicion: 'Portero/a', dorsal: '26', badge: 'PS', badgeColor: '#06b6d4', foto: '' },
-        { nombre: 'LÓPEZ SÁNCHEZ, ...', posicion: 'Alas', dorsal: '6', foto: '' },
-        { nombre: 'MILLER BRIA, AL...', posicion: 'Alas', dorsal: '24', foto: '' }
-      ],
-      cuerpoTecnico: [
-        { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' }
-      ]
-    }
-  },
-  '07/11/2026': {
-    pabellon: 'Polideportivo de Picanya Pista Techada · Jornada 1',
-    resultado: '0 - 0',
-    urlPartido: URL_PARTIDO_J3_FFCV,
-    actaLocal: {
-      sistema: '1-1-2-1',
-      titulares: [
-        { nombre: 'SANCHEZ G...', posicion: 'Portero/a', dorsal: '18', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
-        { nombre: 'HERRERO AN...', posicion: 'Pivot', dorsal: '4', badge: 'C', badgeColor: '#f97316', foto: '' },
-        { nombre: 'ACERO BENITEZ, ...', posicion: 'Alas', dorsal: '7', foto: '' },
-        { nombre: 'LAZARO FERNAN...', posicion: 'Cierre', dorsal: '10', foto: '' },
-        { nombre: 'PEREZ PASCUAL,...', posicion: 'Alas', dorsal: '12', foto: '' }
-      ],
-      suplentes: [
-        { nombre: 'RODRIGUEZ BURD...', posicion: 'Alas', dorsal: '6', foto: '' },
-        { nombre: 'ZABALA ABAD, C...', posicion: 'Alas', dorsal: '8', foto: '' },
-        { nombre: 'CHITA, ADRIAN', posicion: 'Pivot', dorsal: '19', foto: '' },
-        { nombre: 'MORENO LOPEZ,...', posicion: 'Cierre', dorsal: '31', foto: '' }
-      ],
-      cuerpoTecnico: [
-        { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
-        { nombre: 'LÁZARO LOPÉZ, JOSÉ', posicion: 'Delegado de Campo', dorsal: '', foto: '' }
-      ]
-    },
-    actaVisitante: {
-      sistema: '1-1-2-1',
-      titulares: [
-        { nombre: 'ARRIBAS S...', posicion: 'Portero/a', dorsal: '21', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
-        { nombre: 'FRANCES BOLU...', posicion: 'Cierre', dorsal: '10', foto: '' },
-        { nombre: 'ELVIAS FAYOS, A...', posicion: 'Alas', dorsal: '12', foto: '' },
-        { nombre: 'VALIENTE SA...', posicion: 'Alas', dorsal: '19', badge: 'C', badgeColor: '#f97316', foto: '' },
-        { nombre: 'GARCIA GAONA, ...', posicion: 'Pivot', dorsal: '22', foto: '' }
-      ],
-      suplentes: [
-        { nombre: 'FABREGAT MILLET...', posicion: 'Alas', dorsal: '7', foto: '' },
-        { nombre: 'FLORES VACA, EL...', posicion: 'Alas', dorsal: '8', foto: '' },
-        { nombre: 'DIMITROV, PLAM...', posicion: 'Pivot', dorsal: '9', foto: '' },
-        { nombre: 'VASQUEZ LANCH...', posicion: 'Cierre', dorsal: '18', foto: '' }
-      ],
-      cuerpoTecnico: [
-        { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
-        { nombre: 'MERCADER BAUDES, M...', posicion: 'Delegado Visitante', dorsal: '', foto: '' }
-      ]
-    }
-  }
+  'alevin ♂': {}
 };
+
+function resolverUrlEquipoFfcv(urlRaw, categoriaRaw) {
+  const catClave = normalizarClave(categoriaRaw);
+  const urlLimpia = String(urlRaw || '').trim();
+  if (urlLimpia.startsWith('https://ffcv.es/')) {
+    return urlLimpia;
+  }
+  if (catClave.includes('alevin')) {
+    return URL_EQUIPO_ALEVIN_FFCV;
+  }
+  return URL_EQUIPO_BENJAMIN_FFCV;
+}
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -416,11 +440,26 @@ export default async function handler(req, res) {
 
   try {
     const { url, categoria = 'Benjamín ♂' } = req.body || {};
-    if (!url || typeof url !== 'string' || !url.startsWith('https://ffcv.es/')) {
+    const urlObjetivo = resolverUrlEquipoFfcv(url, categoria);
+    if (!urlObjetivo || !urlObjetivo.startsWith('https://ffcv.es/')) {
       return res.status(400).json({ ok: false, error: 'URL de FFCV no válida' });
     }
 
-    const html = await fetchHtmlFfcv(url);
+    const catClave = normalizarClave(categoria);
+    const ubicacionesCat =
+      UBICACIONES_CAPTURAS_POR_CATEGORIA[catClave] ||
+      (catClave.includes('alevin')
+        ? UBICACIONES_CAPTURAS_POR_CATEGORIA['alevin ♂']
+        : UBICACIONES_CAPTURAS_POR_CATEGORIA['benjamin ♂']) ||
+      {};
+    const actasCat =
+      ACTAS_CAPTURAS_POR_CATEGORIA[catClave] ||
+      (catClave.includes('alevin')
+        ? ACTAS_CAPTURAS_POR_CATEGORIA['alevin ♂']
+        : ACTAS_CAPTURAS_POR_CATEGORIA['benjamin ♂']) ||
+      {};
+
+    const html = await fetchHtmlFfcv(urlObjetivo);
     const textoPlano = html
       .replace(/<script[\s\S]*?<\/script>/gi, ' ')
       .replace(/<style[\s\S]*?<\/style>/gi, ' ')
@@ -461,9 +500,9 @@ export default async function handler(req, res) {
 
       const jornadaMatch = /jornada\s*(\d+)/i.exec(ventana);
       const jornadaNum = jornadaMatch ? jornadaMatch[1] : String(candidatos.length + 1);
-      const actaExtra = ACTAS_CAPTURAS_FFCV[fechaStr] || null;
-      const ubicExtra = UBICACIONES_CAPTURAS_FFCV[fechaStr] || null;
-      const enlacesCerca = extraerEnlacesPartidosCercaDeFecha(html, fechaStr, url);
+      const actaExtra = actasCat[fechaStr] || null;
+      const ubicExtra = ubicacionesCat[fechaStr] || null;
+      const enlacesCerca = extraerEnlacesPartidosCercaDeFecha(html, fechaStr, urlObjetivo);
 
       candidatos.push({
         id: `ffcv_${String(categoria).toLowerCase().replace(/[^a-z0-9]+/g, '_')}_j${jornadaNum}`,
