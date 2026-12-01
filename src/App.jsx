@@ -1,197 +1,60 @@
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import {
-  Calendar,
-  Trophy,
-  Shield,
-  Bell,
-  RefreshCw,
-  User,
-  Lock,
-  Unlock,
-  LogOut,
-  UserPlus,
-  KeyRound,
-  Camera,
-  Phone,
-  Trash2,
-  Pencil,
-  Award,
-  ExternalLink,
-  Navigation
-} from 'lucide-react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { db } from './firebase';
 import {
   collection,
-  doc,
-  getDocs,
-  setDoc,
   addDoc,
-  updateDoc,
   deleteDoc,
+  doc,
+  updateDoc,
+  setDoc,
+  getDocs,
   query,
   orderBy,
   limit,
   serverTimestamp
 } from 'firebase/firestore';
-import { db } from './firebase';
+import {
+  Calendar,
+  Bell,
+  Shield,
+  Trash2,
+  Trophy,
+  Lock,
+  Unlock,
+  User,
+  Award,
+  Camera,
+  KeyRound,
+  Navigation,
+  LogOut,
+  UserPlus,
+  Phone,
+  RefreshCw,
+  ExternalLink,
+  Pencil
+} from 'lucide-react';
 
-const NOMBRE_CLUB_APP = 'C.D. Rafael Altamira';
-const NOMBRE_CREADOR_APP = 'Javier Gómez';
-const PIN_DIRECTIVA_INICIAL = '2026';
+const NOMBRE_CLUB_APP = 'C.D. Rafael Altamira Picanya';
+const NOMBRE_CREADOR_APP = '@dagakol';
 const PIN_INICIAL_OBLIGATORIO = '1234';
-const TTL_SINCRONIZACION_MS = 1000 * 60 * 5;
+const PIN_DIRECTIVA_INICIAL = '1980';
 const MAX_PERFILES_ESPECIALES_DIRECTIVA = 4;
-
+const TTL_SINCRONIZACION_MS = 6 * 60 * 60 * 1000;
 const CLAVE_PARTIDOS_LOCAL = 'cdra_partidos_local_ffcv_v8';
-const ENDPOINT_SINCRONIZAR_PARTIDOS = '/api/sincronizar-partidos';
-const URL_FFCV_EQUIPO =
-  'https://ffcv.es/np/public/competiciones/equipos/42068674/partidos';
+
 const URL_PARTIDO_J3_FFCV =
-  'https://ffcv.es/np/public/competiciones/partidos/42068674/3/42068674_03_0001';
+  'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=26577319#alineaciones';
 
-const CATEGORIAS_VISIBLES_CLUB = [
-  'Benjamín ♂',
-  'Alevín ♂',
-  'Infantil ♂',
-  'Cadete ♂',
-  'Juvenil ♂',
-  'Benjamín ♀',
-  'Alevín ♀',
-  'Infantil ♀',
-  'Cadete ♀',
-  'Juvenil ♀'
-];
-
-const URLS_FFCV_POR_CATEGORIA = {
-  'Benjamín ♂': URL_FFCV_EQUIPO,
-  'Alevín ♂': URL_FFCV_EQUIPO,
-  'Infantil ♂': URL_FFCV_EQUIPO,
-  'Cadete ♂': URL_FFCV_EQUIPO,
-  'Juvenil ♂': URL_FFCV_EQUIPO,
-  'Benjamín ♀': URL_FFCV_EQUIPO,
-  'Alevín ♀': URL_FFCV_EQUIPO,
-  'Infantil ♀': URL_FFCV_EQUIPO,
-  'Cadete ♀': URL_FFCV_EQUIPO,
-  'Juvenil ♀': URL_FFCV_EQUIPO
-};
-
-const ROLES_ESPECIALES_DIRECTIVA = [
-  { value: 'Entrenador', label: 'Entrenador (sin dorsal)' },
-  { value: '2º Entrenador', label: '2º Entrenador (sin dorsal)' },
-  { value: 'Delegado', label: 'Delegado (sin dorsal)' },
-  { value: 'Directiva', label: 'Directiva / Reserva (sin dorsal)' }
-];
-
-const REDES_SOCIALES_CLUB = [
-  {
-    nombre: 'Instagram del Club',
-    url: 'https://www.instagram.com/',
-    color: '#db2777'
-  },
-  {
-    nombre: 'TikTok del Club',
-    url: 'https://www.tiktok.com/',
-    color: '#0f172a'
-  },
-  {
-    nombre: 'X / Twitter del Club',
-    url: 'https://x.com/',
-    color: '#1d4ed8'
-  }
-];
-
-function construirUrlGoogleMapsPartido(pabellon, urlMapaExistente = '') {
-  const mapaLimpio = String(urlMapaExistente || '').trim();
-  if (/^https?:\/\//i.test(mapaLimpio)) return mapaLimpio;
-  const lugar = String(pabellon || '').trim();
-  if (!lugar || /descansa|por confirmar/i.test(lugar)) return '';
-  const lugarSinJornada = lugar.replace(/^jornada\s*\d+\s*·\s*/i, '').trim();
-  if (!lugarSinJornada) return '';
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    `${lugarSinJornada} Valencia`
-  )}`;
-}
-
-const UBICACIONES_POR_FECHA_FFCV = {
-  '07/11/2026': {
-    pabellon: 'Jornada 1 · Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
-  },
-  '15/11/2026': {
-    pabellon: 'Jornada 2 · Descansa',
-    urlMapa: ''
-  },
-  '21/11/2026': {
-    pabellon: 'Jornada 3 · Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
-  },
-  '27/11/2026': {
-    pabellon: 'Jornada 4 · Colegio Salesianos San Antonio Abad Pista 2',
-    urlMapa: construirUrlGoogleMapsPartido('Colegio Salesianos San Antonio Abad Pista 2')
-  },
-  '12/12/2026': {
-    pabellon: 'Jornada 5 · Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
-  },
-  '19/12/2026': {
-    pabellon: 'Jornada 6 · Colegio Publico Juan Comenius',
-    urlMapa: construirUrlGoogleMapsPartido('Colegio Publico Juan Comenius')
-  },
-  '08/01/2027': {
-    pabellon: 'Jornada 7 · Colegio Niño Jesús',
-    urlMapa: construirUrlGoogleMapsPartido('Colegio Niño Jesús')
-  },
-  '16/01/2027': {
-    pabellon: 'Jornada 8 · Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
-  },
-  '23/01/2027': {
-    pabellon: 'Jornada 9 · Colegio C.E. La Anunciacion',
-    urlMapa: construirUrlGoogleMapsPartido('Colegio C.E. La Anunciacion')
-  },
-  '30/01/2027': {
-    pabellon: 'Jornada 10 · Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
-  },
-  '06/02/2027': {
-    pabellon: 'Jornada 11 · Colegio Edelweiss School',
-    urlMapa: construirUrlGoogleMapsPartido('Colegio Edelweiss School')
-  },
-  '13/02/2027': {
-    pabellon: 'Jornada 12 · Polideportivo deportivo Parque de Benicalap',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo deportivo Parque de Benicalap')
-  },
-  '20/02/2027': {
-    pabellon: 'Jornada 13 · Descansa',
-    urlMapa: ''
-  },
-  '26/02/2027': {
-    pabellon: 'Jornada 14 · Colegio San Pedro Pascual Pista A',
-    urlMapa: construirUrlGoogleMapsPartido('Colegio San Pedro Pascual Pista A')
-  },
-  '06/03/2027': {
-    pabellon: 'Jornada 15 · Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
-  },
-  '12/03/2027': {
-    pabellon: 'Jornada 16 · Colegio Agustinos Pista 2',
-    urlMapa: construirUrlGoogleMapsPartido('Colegio Agustinos Pista 2')
-  },
-  '10/04/2027': {
-    pabellon: 'Jornada 17 · Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
-  },
-  '17/04/2027': {
-    pabellon: 'Jornada 18 · Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
-  },
-  '24/04/2027': {
-    pabellon: 'Jornada 19 · Colegio Inmaculado Corazón de María A',
-    urlMapa: construirUrlGoogleMapsPartido('Colegio Inmaculado Corazón de María A')
-  },
-  '08/05/2027': {
-    pabellon: 'Jornada 20 · Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
-  }
+const COORDENADAS_PABELLONES_FFCV = {
+  'polideportivo de picanya pista techada': '39.445978,-0.442227',
+  'polideportivo municipal de picanya': '39.445978,-0.442227',
+  'colegio publico juan comenius': 'C. San Pancracio, 33, La Zaidía, 46009 Valencia',
+  'colegio público juan comenius': 'C. San Pancracio, 33, La Zaidía, 46009 Valencia',
+  'c.d. juan comenius': 'C. San Pancracio, 33, La Zaidía, 46009 Valencia',
+  'colegio salesianos san antonio abad pista 2':
+    'Colegio Salesianos San Antonio Abad Pista 2, Valencia',
+  'pabellon el vedat': 'Pabellón El Vedat, Torrent, Valencia',
+  'pabellón el vedat': 'Pabellón El Vedat, Torrent, Valencia'
 };
 
 const PARTIDOS_BASE_FFCV = [
@@ -203,8 +66,8 @@ const PARTIDOS_BASE_FFCV = [
     condicion: 'Local',
     fecha: '07/11/2026',
     hora: '',
-    pabellon: 'Jornada 1 · Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=39.445978%2C-0.442227',
     resultado: '0 - 0',
     actaLocal: null,
     actaVisitante: null
@@ -231,8 +94,8 @@ const PARTIDOS_BASE_FFCV = [
     condicion: 'Local',
     fecha: '21/11/2026',
     hora: '',
-    pabellon: 'Jornada 3 · Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=39.445978%2C-0.442227',
     resultado: '0 - 0',
     urlPartido: URL_PARTIDO_J3_FFCV,
     actaLocal: null,
@@ -246,8 +109,9 @@ const PARTIDOS_BASE_FFCV = [
     condicion: 'Visitante',
     fecha: '27/11/2026',
     hora: '',
-    pabellon: 'Jornada 4 · Colegio Salesianos San Antonio Abad Pista 2',
-    urlMapa: construirUrlGoogleMapsPartido('Colegio Salesianos San Antonio Abad Pista 2'),
+    pabellon: 'Colegio Salesianos San Antonio Abad Pista 2',
+    urlMapa:
+      'https://www.google.com/maps/search/?api=1&query=Colegio%20Salesianos%20San%20Antonio%20Abad%20Pista%202%2C%20Valencia',
     resultado: '0 - 0',
     urlPartido: URL_PARTIDO_J3_FFCV,
     actaLocal: null,
@@ -260,9 +124,9 @@ const PARTIDOS_BASE_FFCV = [
     rival: "Col. Santo Villanueva (Agustinos) 'A'",
     condicion: 'Local',
     fecha: '12/12/2026',
-    hora: '09:30',
-    pabellon: 'Jornada 5 · Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
+    hora: '10:45',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=39.445978%2C-0.442227',
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -272,12 +136,13 @@ const PARTIDOS_BASE_FFCV = [
     id: 'ffcv_ben_j6',
     categoria: 'Benjamín ♂',
     estado: 'por-jugar',
-    rival: "C.D. Juan Comenius 'A'",
+    rival: 'C.D. Juan Comenius',
     condicion: 'Visitante',
     fecha: '19/12/2026',
-    hora: '11:00',
-    pabellon: 'Jornada 6 · Colegio Publico Juan Comenius',
-    urlMapa: construirUrlGoogleMapsPartido('Colegio Publico Juan Comenius'),
+    hora: '10:00',
+    pabellon: 'Colegio Publico Juan Comenius',
+    urlMapa:
+      'https://www.google.com/maps/search/?api=1&query=C.%20San%20Pancracio%2C%2033%2C%20La%20Zaid%C3%ADa%2C%2046009%20Valencia',
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -290,9 +155,9 @@ const PARTIDOS_BASE_FFCV = [
     rival: "Col. Niño Jesús 'A'",
     condicion: 'Visitante',
     fecha: '08/01/2027',
-    hora: '19:00',
-    pabellon: 'Jornada 7 · Colegio Niño Jesús',
-    urlMapa: construirUrlGoogleMapsPartido('Colegio Niño Jesús'),
+    hora: '18:00',
+    pabellon: 'Por confirmar (FFCV · Jornada 7)',
+    urlMapa: '',
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -305,9 +170,9 @@ const PARTIDOS_BASE_FFCV = [
     rival: "C.B. Inmaculada Corazon de María 'A'",
     condicion: 'Local',
     fecha: '16/01/2027',
-    hora: '09:30',
-    pabellon: 'Jornada 8 · Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
+    hora: '10:45',
+    pabellon: 'Por confirmar (FFCV · Jornada 8)',
+    urlMapa: '',
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -320,9 +185,9 @@ const PARTIDOS_BASE_FFCV = [
     rival: "C.E. La Anunciación 'A'",
     condicion: 'Visitante',
     fecha: '23/01/2027',
-    hora: '10:00',
-    pabellon: 'Jornada 9 · Colegio C.E. La Anunciacion',
-    urlMapa: construirUrlGoogleMapsPartido('Colegio C.E. La Anunciacion'),
+    hora: '09:00',
+    pabellon: 'Por confirmar (FFCV · Jornada 9)',
+    urlMapa: '',
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -335,9 +200,9 @@ const PARTIDOS_BASE_FFCV = [
     rival: "C.D. Sagrada Familia 'A'",
     condicion: 'Local',
     fecha: '30/01/2027',
-    hora: '09:30',
-    pabellon: 'Jornada 10 · Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
+    hora: '10:45',
+    pabellon: 'Por confirmar (FFCV · Jornada 10)',
+    urlMapa: '',
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -350,9 +215,9 @@ const PARTIDOS_BASE_FFCV = [
     rival: "EDELWEISS SCHOOL 'A'",
     condicion: 'Visitante',
     fecha: '06/02/2027',
-    hora: '11:00',
-    pabellon: 'Jornada 11 · Colegio Edelweiss School',
-    urlMapa: construirUrlGoogleMapsPartido('Colegio Edelweiss School'),
+    hora: '09:00',
+    pabellon: 'Por confirmar (FFCV · Jornada 11)',
+    urlMapa: '',
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -365,9 +230,9 @@ const PARTIDOS_BASE_FFCV = [
     rival: "Col. Trinitarias Valencia 'A'",
     condicion: 'Visitante',
     fecha: '13/02/2027',
-    hora: '10:00',
-    pabellon: 'Jornada 12 · Polideportivo deportivo Parque de Benicalap',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo deportivo Parque de Benicalap'),
+    hora: '11:15',
+    pabellon: 'Por confirmar (FFCV · Jornada 12)',
+    urlMapa: '',
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -380,7 +245,7 @@ const PARTIDOS_BASE_FFCV = [
     rival: 'Descansa',
     condicion: 'Descanso',
     fecha: '20/02/2027',
-    hora: '09:30',
+    hora: '10:45',
     pabellon: 'Jornada 13 · Descansa',
     urlMapa: '',
     resultado: 'Descansa',
@@ -394,9 +259,9 @@ const PARTIDOS_BASE_FFCV = [
     rival: "S.D. San Pedro Pascual 'A'",
     condicion: 'Visitante',
     fecha: '26/02/2027',
-    hora: '19:00',
-    pabellon: 'Jornada 14 · Colegio San Pedro Pascual Pista A',
-    urlMapa: construirUrlGoogleMapsPartido('Colegio San Pedro Pascual Pista A'),
+    hora: '18:00',
+    pabellon: 'Por confirmar (FFCV · Jornada 14)',
+    urlMapa: '',
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -409,9 +274,9 @@ const PARTIDOS_BASE_FFCV = [
     rival: "Salesianos San Antonio Abad 'A'",
     condicion: 'Local',
     fecha: '06/03/2027',
-    hora: '09:30',
-    pabellon: 'Jornada 15 · Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
+    hora: '10:45',
+    pabellon: 'Por confirmar (FFCV · Jornada 15)',
+    urlMapa: '',
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -424,9 +289,9 @@ const PARTIDOS_BASE_FFCV = [
     rival: "Col. Santo Villanueva (Agustinos) 'A'",
     condicion: 'Visitante',
     fecha: '12/03/2027',
-    hora: '19:00',
-    pabellon: 'Jornada 16 · Colegio Agustinos Pista 2',
-    urlMapa: construirUrlGoogleMapsPartido('Colegio Agustinos Pista 2'),
+    hora: '18:00',
+    pabellon: 'Por confirmar (FFCV · Jornada 16)',
+    urlMapa: '',
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -436,12 +301,12 @@ const PARTIDOS_BASE_FFCV = [
     id: 'ffcv_ben_j17',
     categoria: 'Benjamín ♂',
     estado: 'por-jugar',
-    rival: "C.D. Juan Comenius 'A'",
+    rival: 'C.D. Juan Comenius',
     condicion: 'Local',
     fecha: '10/04/2027',
-    hora: '09:30',
-    pabellon: 'Jornada 17 · Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
+    hora: '10:45',
+    pabellon: 'Por confirmar (FFCV · Jornada 17)',
+    urlMapa: '',
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -454,9 +319,9 @@ const PARTIDOS_BASE_FFCV = [
     rival: "Col. Niño Jesús 'A'",
     condicion: 'Local',
     fecha: '17/04/2027',
-    hora: '09:30',
-    pabellon: 'Jornada 18 · Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
+    hora: '10:45',
+    pabellon: 'Por confirmar (FFCV · Jornada 18)',
+    urlMapa: '',
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -469,9 +334,9 @@ const PARTIDOS_BASE_FFCV = [
     rival: "C.B. Inmaculada Corazon de María 'A'",
     condicion: 'Visitante',
     fecha: '24/04/2027',
-    hora: '10:15',
-    pabellon: 'Jornada 19 · Colegio Inmaculado Corazón de María A',
-    urlMapa: construirUrlGoogleMapsPartido('Colegio Inmaculado Corazón de María A'),
+    hora: '09:00',
+    pabellon: 'Por confirmar (FFCV · Jornada 19)',
+    urlMapa: '',
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -484,9 +349,39 @@ const PARTIDOS_BASE_FFCV = [
     rival: "C.E. La Anunciación 'A'",
     condicion: 'Local',
     fecha: '08/05/2027',
-    hora: '09:30',
-    pabellon: 'Jornada 20 · Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
+    hora: '10:45',
+    pabellon: 'Por confirmar (FFCV · Jornada 20)',
+    urlMapa: '',
+    resultado: '',
+    actaLocal: null,
+    actaVisitante: null,
+    asistencia: {}
+  },
+  {
+    id: 'ffcv_ben_j21',
+    categoria: 'Benjamín ♂',
+    estado: 'por-jugar',
+    rival: "C.D. Sagrada Familia 'A'",
+    condicion: 'Visitante',
+    fecha: '14/05/2027',
+    hora: '18:00',
+    pabellon: 'Por confirmar (FFCV · Jornada 21)',
+    urlMapa: '',
+    resultado: '',
+    actaLocal: null,
+    actaVisitante: null,
+    asistencia: {}
+  },
+  {
+    id: 'ffcv_ben_j22',
+    categoria: 'Benjamín ♂',
+    estado: 'por-jugar',
+    rival: "EDELWEISS SCHOOL 'A'",
+    condicion: 'Local',
+    fecha: '22/05/2027',
+    hora: '10:45',
+    pabellon: 'Por confirmar (FFCV · Jornada 22)',
+    urlMapa: '',
     resultado: '',
     actaLocal: null,
     actaVisitante: null,
@@ -494,285 +389,128 @@ const PARTIDOS_BASE_FFCV = [
   }
 ];
 
-function esMarcadorValidoPartido(valor) {
-  const s = String(valor || '').trim();
-  if (!s) return false;
-  if (/descansa|aplazado|suspendido|por confirmar|sin dato/i.test(s)) return false;
-  return /^\d+\s*-\s*\d+$/.test(s);
+function limpiarNombreInstalacion(raw) {
+  let texto = String(raw || '').trim();
+  if (!texto) return '';
+  texto = texto.replace(/^por confirmar\s*\([^)]*\)\s*/i, '').trim();
+  texto = texto.replace(/·\s*jornada\s*\d+.*$/i, '').trim();
+  texto = texto.replace(/^\(?\s*ffcv\s*·\s*jornada\s*\d+\s*\)?$/i, '').trim();
+  if (/^por confirmar$/i.test(texto)) return '';
+  return texto;
 }
 
-function esResultadoFinalizadoFfcv(valor) {
-  const s = String(valor || '').trim();
-  if (!s) return false;
-  if (/descansa|finalizado|jugado|cerrado/i.test(s)) return true;
-  return /^\d+\s*-\s*\d+$/.test(s);
-}
-
-function normalizarClavePartidoFfcv(pt) {
-  const cat = normalizarCategoria(pt?.categoria || '');
-  const fecha = String(pt?.fecha || '').trim().toLowerCase();
-  const rival = String(pt?.rival || '').trim().toLowerCase();
-  const cond = String(pt?.condicion || '').trim().toLowerCase();
-  const jMatch = String(pt?.pabellon || '').match(/jornada\s*\d+/i);
-  const jornada = jMatch ? jMatch[0].toLowerCase().replace(/\s+/g, '') : '';
-  if (jornada) return `${cat}|${jornada}`;
-  return `${cat}|${fecha}|${cond}|${rival}`;
-}
-
-function fusionarPartidosFfcv(actuales, entrantes, categoriaFiltro = '') {
-  const listaActual = Array.isArray(actuales) ? actuales : [];
-  const listaEntrante = Array.isArray(entrantes) ? entrantes : [];
-  const mapaPorClave = new Map();
-  let nuevosCount = 0;
-  let pasadosAJugadosCount = 0;
-
-  for (const pt of listaActual) {
-    if (!pt || typeof pt !== 'object') continue;
-    const ubicacionConocida = UBICACIONES_POR_FECHA_FFCV[pt.fecha];
-    const pabellonFinal =
-      ubicacionConocida?.pabellon || pt.pabellon || 'Por confirmar';
-    const urlMapaFinal = construirUrlGoogleMapsPartido(
-      pabellonFinal,
-      ubicacionConocida?.urlMapa || pt.urlMapa || ''
-    );
-    const resultadoLimpiado =
-      pt.estado === 'jugados' && esMarcadorValidoPartido(pt.resultado)
-        ? String(pt.resultado).trim()
-        : pt.estado === 'jugados' && /descansa/i.test(String(pt.rival || pt.resultado || ''))
-        ? 'Descansa'
-        : '';
-
-    mapaPorClave.set(normalizarClavePartidoFfcv(pt), {
-      ...pt,
-      pabellon: pabellonFinal,
-      urlMapa: urlMapaFinal,
-      resultado: resultadoLimpiado,
-      asistencia: pt.asistencia && typeof pt.asistencia === 'object' ? pt.asistencia : {}
-    });
+function construirUrlGoogleMapsPartido(pabellonRaw, urlMapaRaw = '') {
+  const urlDirecta = String(urlMapaRaw || '').trim();
+  if (/^https?:\/\//i.test(urlDirecta)) {
+    return urlDirecta;
   }
 
-  for (const ent of listaEntrante) {
-    if (!ent || typeof ent !== 'object') continue;
-    const catEnt = ent.categoria || categoriaFiltro || 'Benjamín ♂';
-    const candidatoBase = {
-      ...ent,
-      categoria: catEnt
-    };
-    const clave = normalizarClavePartidoFfcv(candidatoBase);
-    const previo = mapaPorClave.get(clave);
+  const nombreInstalacion = limpiarNombreInstalacion(pabellonRaw);
+  if (!nombreInstalacion) return '';
 
-    const ubicacionConocida = UBICACIONES_POR_FECHA_FFCV[candidatoBase.fecha];
-    const pabellonEntrante =
-      ubicacionConocida?.pabellon ||
-      candidatoBase.pabellon ||
-      previo?.pabellon ||
-      'Por confirmar';
-    const urlMapaEntrante = construirUrlGoogleMapsPartido(
-      pabellonEntrante,
-      ubicacionConocida?.urlMapa || candidatoBase.urlMapa || previo?.urlMapa || ''
-    );
-
-    const marcadorEntrante = esMarcadorValidoPartido(candidatoBase.resultado)
-      ? String(candidatoBase.resultado).trim()
-      : '';
-    const marcadorPrevio = esMarcadorValidoPartido(previo?.resultado)
-      ? String(previo.resultado).trim()
-      : '';
-    const esDescanso =
-      candidatoBase.condicion === 'Descanso' ||
-      /descansa/i.test(String(candidatoBase.rival || candidatoBase.resultado || ''));
-
-    const estaJugado =
-      candidatoBase.estado === 'jugados' ||
-      previo?.estado === 'jugados' ||
-      esDescanso ||
-      esResultadoFinalizadoFfcv(candidatoBase.resultado) ||
-      Boolean(marcadorPrevio);
-
-    if (!previo) {
-      nuevosCount += 1;
-    } else if (previo.estado !== 'jugados' && estaJugado) {
-      pasadosAJugadosCount += 1;
-    }
-
-    mapaPorClave.set(clave, {
-      ...(previo || {}),
-      ...candidatoBase,
-      id: previo?.id || candidatoBase.id || `ffcv_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      estado: estaJugado ? 'jugados' : 'por-jugar',
-      pabellon: pabellonEntrante,
-      urlMapa: urlMapaEntrante,
-      resultado: estaJugado
-        ? marcadorEntrante || marcadorPrevio || (esDescanso ? 'Descansa' : '')
-        : '',
-      asistencia:
-        previo?.asistencia && typeof previo.asistencia === 'object'
-          ? previo.asistencia
-          : candidatoBase.asistencia && typeof candidatoBase.asistencia === 'object'
-          ? candidatoBase.asistencia
-          : {}
-    });
-  }
-
-  const partidos = Array.from(mapaPorClave.values());
-  return { partidos, nuevosCount, pasadosAJugadosCount };
-}
-
-function normalizarCategoria(cat) {
-  return String(cat || '')
+  const clave = nombreInstalacion
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[♂♀]/g, '')
-    .replace(/\b(masculino|femenino|masc|fem)\b/g, '')
-    .replace(/[^a-z0-9]/g, '')
+    .replace(/\s+/g, ' ')
     .trim();
-}
 
-function esCategoriaFemenina(cat) {
-  const s = String(cat || '').toLowerCase();
-  return s.includes('♀') || s.includes('femenin') || /\bfem\b/.test(s);
-}
-
-function esPerfilFemenino(item) {
-  return esCategoriaFemenina(item?.categoria) || esCategoriaFemenina(item?.rol);
-}
-
-function esDirectiva(item) {
-  const rol = String(item?.rol || '').toLowerCase();
-  const cat = String(item?.categoria || '').toLowerCase();
-  const nombre = String(item?.nombre || '').toLowerCase();
-  return rol.includes('directiva') || cat.includes('directiva') || nombre === 'directiva';
-}
-
-function esStaffPrioritario(item) {
-  const rol = String(item?.rol || '').toLowerCase();
-  const cat = String(item?.categoria || '').toLowerCase();
-  return (
-    rol.includes('entrenador') ||
-    cat.includes('entrenador') ||
-    rol.includes('delegado') ||
-    cat.includes('delegado')
-  );
-}
-
-function esRolSinDorsal(rol) {
-  const r = String(rol || '').toLowerCase();
-  return (
-    r.includes('entrenador') ||
-    r.includes('delegado') ||
-    r.includes('directiva')
-  );
-}
-
-function formatearEtiquetaUsuarioCabecera(perfilObj, mostrarDorsal, dorsalTexto) {
-  const nombre = String(perfilObj?.nombre || '').trim();
-  const rol = String(perfilObj?.rol || '').trim();
-  if (esRolSinDorsal(rol)) {
-    return `${nombre || rol} · ${rol}`;
-  }
-  const catLimpia = String(perfilObj?.categoria || '').replace(/[♂♀]/g, '').trim();
-  return `${nombre}${mostrarDorsal ? ` #${dorsalTexto}` : ''}${catLimpia ? ` · ${catLimpia}` : ''}`;
-}
-
-function TextoConSignoGenero({ texto }) {
-  const s = String(texto || '');
-  if (!s) return null;
-  const partes = s.split(/([♂♀])/g);
-  return (
-    <>
-      {partes.map((parte, i) => {
-        if (parte === '♂') {
-          return (
-            <span key={i} className="genero-simbolo genero-masc">
-              ♂
-            </span>
-          );
-        }
-        if (parte === '♀') {
-          return (
-            <span key={i} className="genero-simbolo genero-fem">
-              ♀
-            </span>
-          );
-        }
-        return <React.Fragment key={i}>{parte}</React.Fragment>;
-      })}
-    </>
-  );
-}
-
-function SelectorCategoriaYGenero({ valorActual, onChangeValor }) {
-  const bases = ['Benjamín', 'Alevín', 'Infantil', 'Cadete', 'Juvenil'];
-
-  const detectarBase = (val) => {
-    const norm = normalizarCategoria(val);
-    const match = bases.find((b) => norm.startsWith(normalizarCategoria(b)));
-    return match || 'Juvenil';
-  };
-
-  const detectarGenero = (val) => (esCategoriaFemenina(val) ? '♀' : '♂');
-
-  const [baseSel, setBaseSel] = useState(() => detectarBase(valorActual));
-  const [generoSel, setGeneroSel] = useState(() => detectarGenero(valorActual));
-
-  useEffect(() => {
-    if (valorActual) {
-      setBaseSel(detectarBase(valorActual));
-      setGeneroSel(detectarGenero(valorActual));
+  for (const [patron, destino] of Object.entries(COORDENADAS_PABELLONES_FFCV)) {
+    const patronNorm = patron
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (clave === patronNorm || clave.includes(patronNorm) || patronNorm.includes(clave)) {
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(destino)}`;
     }
-  }, [valorActual]);
+  }
 
-  const emitirCambio = (nuevaBase, nuevoGenero) => {
-    onChangeValor(`${nuevaBase} ${nuevoGenero}`);
-  };
-
-  return (
-    <div className="cat-gender-picker">
-      <select
-        className="field-input"
-        value={baseSel}
-        onChange={(e) => {
-          const b = e.target.value;
-          setBaseSel(b);
-          emitirCambio(b, generoSel);
-        }}
-      >
-        {bases.map((b) => (
-          <option key={b} value={b}>
-            {b}
-          </option>
-        ))}
-      </select>
-
-      <div className="gender-toggle-group">
-        <button
-          type="button"
-          className={`gender-choice-btn masc ${generoSel === '♂' ? 'active' : ''}`}
-          onClick={() => {
-            setGeneroSel('♂');
-            emitirCambio(baseSel, '♂');
-          }}
-        >
-          ♂ Masc
-        </button>
-        <button
-          type="button"
-          className={`gender-choice-btn fem ${generoSel === '♀' ? 'active' : ''}`}
-          onClick={() => {
-            setGeneroSel('♀');
-            emitirCambio(baseSel, '♀');
-          }}
-        >
-          ♀ Fem
-        </button>
-      </div>
-    </div>
-  );
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    `${nombreInstalacion}, Valencia`
+  )}`;
 }
 
-function normalizarDorsal(d) {
-  return String(d || '').replace(/[^a-zA-Z0-9]/g, '').trim().toLowerCase();
+const UBICACIONES_POR_FECHA_FFCV = {
+  '12/12/2026': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  '19/12/2026': {
+    pabellon: 'Colegio Publico Juan Comenius',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Publico Juan Comenius')
+  }
+};
+
+const URLS_FFCV_POR_CATEGORIA = {
+  'Benjamín ♂':
+    'https://ffcv.es/competiciones/equipos/equipo.php?cod_equipo=904778052&returnTo=https%3A%2F%2Fffcv.es%2Fcompeticiones%2Fapi%2Fclubes%2Fclub.php%3Fcod_club%3D2614%26returnTo%3Dhttps%253A%252F%252Fffcv.es%252Fcompeticiones%252Fequipos%252Fequipo.php%253Fcod_equipo%253D26848%2526returnTo%253Dhttps%25253A%25252F%25252Fffcv.es%25252Fcompeticiones%25252Fapi%25252Fclubes%25252Fclub.php%25253Fcod_club%25253D2614'
+};
+const URL_FFCV_EQUIPO = URLS_FFCV_POR_CATEGORIA['Benjamín ♂'];
+const ENDPOINT_SINCRONIZAR_PARTIDOS = '/api/sincronizar-partidos';
+
+const REDES_SOCIALES_CLUB = [
+  {
+    nombre: 'Facebook Oficial',
+    detalle: 'Noticias, fotos y actualidad del club',
+    url: 'https://www.facebook.com/share/1EGbswnnTm/',
+    color: '#1877F2'
+  },
+  {
+    nombre: 'Instagram Oficial',
+    detalle: 'Resultados, crónicas y día a día',
+    url: 'https://www.instagram.com/altamirapicanyafsf?dmpr=MWV4c3F2YnpnYmxxag==',
+    color: '#E1306C'
+  },
+  {
+    nombre: 'Instagram Femenino',
+    detalle: 'Sección femenina · C.D. Rafael Altamira',
+    url: 'https://www.instagram.com/altamirapicanya2020?avpt=a2t3eDA5Y3F1d3li',
+    color: '#db2777'
+  }
+];
+
+const CATEGORIAS_BASE = [
+  'Juvenil',
+  'Cadete',
+  'Infantil',
+  'Alevín',
+  'Benjamín',
+  'Prebenjamín'
+];
+
+const CATEGORIAS_CLUB = [
+  ...CATEGORIAS_BASE.flatMap((cat) => [`${cat} ♂`, `${cat} ♀`]),
+  'Promoción Valenta ♀'
+];
+
+const CATEGORIAS_VISIBLES_CLUB = [
+  'Benjamín ♂',
+  'Juvenil ♂',
+  'Alevín ♂',
+  'Promoción Valenta ♀'
+];
+
+function guardarLocalSeguro(clave, valor) {
+  try {
+    const serializado = typeof valor === 'string' ? valor : JSON.stringify(valor);
+    localStorage.setItem(clave, serializado);
+  } catch {
+  }
+}
+
+function leerListaLocal(clave, respaldo) {
+  try {
+    const saved = localStorage.getItem(clave);
+    if (saved !== null) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        return parsed;
+      }
+    }
+  } catch {
+  }
+  return Array.isArray(respaldo) ? respaldo : [];
 }
 
 function limpiarTelefono(tel) {
@@ -780,208 +518,515 @@ function limpiarTelefono(tel) {
 }
 
 function normalizarEdad(edad) {
-  const n = parseInt(String(edad || '').replace(/\D/g, ''), 10);
-  if (!Number.isFinite(n) || n < 1 || n > 99) return '';
-  return String(n);
+  const num = Number(String(edad ?? '').trim());
+  if (!Number.isInteger(num) || num < 1 || num > 99) return '';
+  return String(num);
+}
+
+function formatearEtiquetaUsuarioCabecera(perfilObj, mostrarDorsal, dorsalValor) {
+  const nombre = String(perfilObj?.nombre || '').trim();
+  const rol = String(perfilObj?.rol || '').trim();
+  const esDir =
+    rol.toLowerCase() === 'directiva' ||
+    nombre.toLowerCase() === 'directiva';
+
+  if (esDir) {
+    return 'Directiva';
+  }
+
+  if (mostrarDorsal) {
+    return `${nombre} · #${dorsalValor}`;
+  }
+
+  if (rol && rol.toLowerCase() !== nombre.toLowerCase()) {
+    return `${nombre} · ${rol}`;
+  }
+
+  return nombre || rol || 'Usuario';
+}
+
+function TextoConSignoGenero({ texto }) {
+  if (!texto) return null;
+  const partes = String(texto).split(/(♀|♂)/g);
+  return (
+    <>
+      {partes.map((parte, idx) => {
+        if (parte === '♀') {
+          return (
+            <span key={idx} className="signo-mujer">
+              ♀
+            </span>
+          );
+        }
+        if (parte === '♂') {
+          return (
+            <span key={idx} className="signo-hombre">
+              ♂
+            </span>
+          );
+        }
+        return <React.Fragment key={idx}>{parte}</React.Fragment>;
+      })}
+    </>
+  );
+}
+
+function SelectorCategoriaYGenero({ valorActual, onChangeValor }) {
+  const textoActual = String(valorActual || '');
+  const generoActual = textoActual.endsWith('♀')
+    ? '♀'
+    : textoActual.endsWith('♂')
+    ? '♂'
+    : '';
+  const baseActual = CATEGORIAS_BASE.find((c) => textoActual.startsWith(c)) || '';
+
+  const seleccionar = (nuevaBase, nuevoGenero) => {
+    const baseElegida = nuevaBase || baseActual || 'Juvenil';
+    const generoElegido = nuevoGenero || generoActual || '♂';
+    onChangeValor(`${baseElegida} ${generoElegido}`);
+  };
+
+  return (
+    <div style={{ marginTop: 4 }}>
+      <select
+        style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid var(--border)' }}
+        value={valorActual}
+        onChange={(e) => onChangeValor(e.target.value)}
+        required
+      >
+        <option value="">Selecciona tu categoría *</option>
+        {CATEGORIAS_CLUB.map((cat) => (
+          <option key={cat} value={cat}>{cat}</option>
+        ))}
+      </select>
+
+      <div className="selector-genero-grid">
+        <button
+          type="button"
+          className={`btn-genero ${generoActual === '♂' ? 'activo-hombre' : ''}`}
+          onClick={() => seleccionar(baseActual, '♂')}
+        >
+          <span>{baseActual || 'Categoría'}</span>
+          <span className="signo-hombre">♂</span>
+        </button>
+        <button
+          type="button"
+          className={`btn-genero ${generoActual === '♀' ? 'activo-mujer' : ''}`}
+          onClick={() => seleccionar(baseActual, '♀')}
+        >
+          <span>{baseActual || 'Categoría'}</span>
+          <span className="signo-mujer">♀</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const ROLES_ESPECIALES_DIRECTIVA = [
+  { value: 'Entrenador', label: 'Entrenador' },
+  { value: '2º Entrenador', label: '2º Entrenador' },
+  { value: 'Reserva Directiva 1', label: 'Reserva Directiva 1' },
+  { value: 'Reserva Directiva 2', label: 'Reserva Directiva 2' }
+];
+
+function esDirectiva(perfilItem) {
+  const r = String(perfilItem?.rol || perfilItem?.categoria || '').toLowerCase();
+  return r.includes('directiva');
+}
+
+function esEntrenador(perfilItem) {
+  const r = String(perfilItem?.rol || perfilItem?.categoria || '').toLowerCase();
+  return r.includes('entrenador');
+}
+
+function esStaffPrioritario(perfilItem) {
+  return esDirectiva(perfilItem) || esEntrenador(perfilItem) || Boolean(perfilItem?.esReservaDirectiva);
+}
+
+function esPerfilFemenino(perfilItem) {
+  const cat = String(perfilItem?.categoria || '').trim().toLowerCase();
+  const nombre = String(perfilItem?.nombre || '').trim().toLowerCase();
+  if (cat.endsWith('♀') || cat.includes('femenin') || cat.includes('valenta')) return true;
+  if (cat.endsWith('♂') || cat.includes('masculin')) return false;
+  if (nombre.includes('femenin')) return true;
+  return false;
+}
+
+function esRolSinDorsal(rol) {
+  const r = String(rol || '').toLowerCase();
+  return r.includes('entrenador') || r.includes('directiva') || r.includes('reserva');
+}
+
+function normalizarCategoria(cat) {
+  return String(cat || '')
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[♂♀]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function normalizarDorsal(dorsal) {
+  return String(dorsal || '')
+    .trim()
+    .replace(/^#/, '')
+    .replace(/^0+(?=\d)/, '');
 }
 
 function mismaCategoriaYDorsal(dorsalA, catA, dorsalB, catB) {
-  const dA = normalizarDorsal(dorsalA);
-  const dB = normalizarDorsal(dorsalB);
-  if (!dA || !dB || dA === '0' || dB === '0') return false;
-  if (dA !== dB) return false;
-  const cA = normalizarCategoria(catA);
-  const cB = normalizarCategoria(catB);
-  if (!cA || !cB) return false;
-  return cA === cB;
+  const d1 = normalizarDorsal(dorsalA);
+  const d2 = normalizarDorsal(dorsalB);
+  if (!d1 || !d2 || d1 === '0' || d2 === '0' || d1 !== d2) return false;
+
+  const c1 = normalizarCategoria(catA);
+  const c2 = normalizarCategoria(catB);
+  if (!c1 || !c2) return false;
+
+  return c1 === c2;
 }
 
-function crearIdPerfil(nombre, dorsal, correo = '', rol = '') {
-  const nom = String(nombre || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-  const dor = esRolSinDorsal(rol) ? '' : normalizarDorsal(dorsal);
-  const cor = String(correo || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
-  if (nom && dor && dor !== '0') return `p_${nom}_d${dor}`;
-  if (nom) return `p_${nom}`;
-  if (cor) return `p_${cor}`;
-  return `p_d${dor || 'sin_dorsal'}`;
-}
-
-function obtenerClaveUnicaPerfil(item) {
-  const nombreNorm = String(item?.nombre || '').trim().toLowerCase();
-  const rolNorm = String(item?.rol || '').trim().toLowerCase();
-  if (nombreNorm === 'directiva' || rolNorm === 'directiva') {
-    return 'directiva_unica';
-  }
-  if (nombreNorm) {
-    return `nombre:${nombreNorm}`;
-  }
-  const correoNorm = String(item?.correo || '').trim().toLowerCase();
-  if (correoNorm) {
-    return `correo:${correoNorm}`;
-  }
-  return crearIdPerfil(item?.nombre, item?.dorsal, item?.correo, item?.rol);
-}
-
-function guardarLocalSeguro(clave, valor) {
-  try {
-    const texto = typeof valor === 'string' ? valor : JSON.stringify(valor);
-    localStorage.setItem(clave, texto);
-  } catch {
-  }
-}
-
-function leerListaLocal(clave, respaldo = []) {
-  try {
-    const raw = localStorage.getItem(clave);
-    if (!raw) return respaldo;
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : respaldo;
-  } catch {
-    return respaldo;
-  }
-}
-
-function procesarFotoCircular(file, onProcesada) {
+function procesarFotoCircular(file, callback) {
   if (!file) return;
-  if (!file.type.startsWith('image/')) {
-    alert('Por favor selecciona una imagen válida (JPG, PNG, WEBP).');
-    return;
-  }
   const reader = new FileReader();
   reader.onload = (ev) => {
     const img = new Image();
     img.onload = () => {
-      const size = 240;
       const canvas = document.createElement('canvas');
+      const size = 96;
       canvas.width = size;
       canvas.height = size;
       const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, size, size);
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
-      ctx.closePath();
-      ctx.clip();
-
-      const scale = Math.max(size / img.width, size / img.height);
-      const w = img.width * scale;
-      const h = img.height * scale;
-      const x = (size - w) / 2;
-      const y = (size - h) / 2;
-      ctx.drawImage(img, x, y, w, h);
-      ctx.restore();
-
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
-      onProcesada(dataUrl);
+      const minSide = Math.min(img.width, img.height);
+      const sx = (img.width - minSide) / 2;
+      const sy = (img.height - minSide) / 2;
+      ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+      callback(canvas.toDataURL('image/jpeg', 0.5));
     };
     img.src = ev.target.result;
   };
   reader.readAsDataURL(file);
 }
 
-function formatearFechaCortaSeleccionada(fechaStr) {
-  const s = String(fechaStr || '').trim();
-  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
-  if (!m) return s;
-  const mesesCortos = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-  const dia = String(parseInt(m[1], 10));
-  const idxMes = parseInt(m[2], 10) - 1;
-  const anio = m[3].slice(-2);
-  if (idxMes < 0 || idxMes > 11) return s;
-  return `${dia} ${mesesCortos[idxMes]} ${anio}`;
+function slugBase(texto) {
+  return String(texto || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_|_$/g, '');
 }
 
-function extraerJornadaSeleccionada(partido) {
-  const fuentes = [partido?.pabellon, partido?.jornada, partido?.id];
-  for (const src of fuentes) {
-    const m = /jornada\s*(\d+)/i.exec(String(src || '')) || /\bj(\d+)\b/i.exec(String(src || ''));
-    if (m) return `Jornada ${m[1]}`;
+function crearIdPerfil(nombre, dorsal, correo = '', rol = '') {
+  const esEspecial = esRolSinDorsal(rol) || esRolSinDorsal(dorsal);
+  const nombreSlug = slugBase(nombre);
+  if (esEspecial) {
+    const rolSlug = slugBase(esRolSinDorsal(rol) ? rol : dorsal) || 'staff';
+    return `${nombreSlug || 'usuario'}_${rolSlug}`;
   }
-  return '';
+  const dorsalSlug = normalizarDorsal(dorsal) || 'sin_dorsal';
+  return `${nombreSlug || 'usuario'}_${dorsalSlug}`;
 }
 
-function extraerPabellonSeleccionado(partido) {
-  const raw = String(partido?.pabellon || '').trim();
-  if (!raw || /^descansa$/i.test(raw)) return '';
-  const sinJornada = raw.replace(/^jornada\s*\d+\s*·\s*/i, '').trim();
-  if (!sinJornada || /^descansa$/i.test(sinJornada)) return '';
-  return sinJornada;
-}
-
-function normalizarJugadorActa(item, esCuerpoTecnico = false) {
-  if (!item) return null;
-  if (typeof item === 'string') {
-    const limpio = item.trim();
-    if (!limpio) return null;
-    return { nombre: limpio, dorsal: '', rol: esCuerpoTecnico ? 'Entrenador' : '' };
+function obtenerClaveUnicaPerfil(item) {
+  const nombreSlug = slugBase(item?.nombre);
+  if (esRolSinDorsal(item?.rol) || item?.esReservaDirectiva) {
+    const rolSlug = slugBase(item?.rol || item?.categoria || 'staff');
+    return `staff:${nombreSlug}:${rolSlug}`;
   }
-  const nombre = String(item.nombre || item.jugador || item.name || '').trim();
-  if (!nombre) return null;
-  const dorsal = String(item.dorsal ?? item.numero ?? '').trim();
-  const rol = String(item.rol || item.cargo || item.posicion || '').trim();
-  return { nombre, dorsal, rol };
+  const dorsalSlug = normalizarDorsal(item?.dorsal) || 'sin_dorsal';
+  const catSlug = slugBase(item?.categoria || '');
+  if (nombreSlug && catSlug) {
+    return `jugador:${nombreSlug}:${catSlug}:${dorsalSlug}`;
+  }
+  return `id:${item?.id || `${nombreSlug}_${dorsalSlug}`}`;
 }
 
-function normalizarActaEquipo(acta) {
-  if (!acta || typeof acta !== 'object') return null;
-  const titulares = Array.isArray(acta.titulares)
-    ? acta.titulares.map((j) => normalizarJugadorActa(j, false)).filter(Boolean)
-    : [];
-  const suplentes = Array.isArray(acta.suplentes)
-    ? acta.suplentes.map((j) => normalizarJugadorActa(j, false)).filter(Boolean)
-    : [];
-  const cuerpoTecnico = Array.isArray(acta.cuerpoTecnico || acta.entrenadores)
-    ? (acta.cuerpoTecnico || acta.entrenadores)
-        .map((m) => normalizarJugadorActa(m, true))
-        .filter(Boolean)
-    : [];
-  const sistema = String(acta.sistema || acta.formacion || '').trim();
-  if (
-    titulares.length === 0 &&
-    suplentes.length === 0 &&
-    cuerpoTecnico.length === 0 &&
-    !sistema
-  ) {
+function clavePartido(pt, categoriaRespaldo = 'Benjamín ♂') {
+  if (pt?.id) return String(pt.id).trim();
+  const cat = normalizarCategoria(pt?.categoria || categoriaRespaldo);
+  const fecha = String(pt?.fecha || '').trim();
+  const rival = slugBase(pt?.rival || '');
+  return `pt_${cat}_${fecha}_${rival}`;
+}
+
+function esMarcadorValidoPartido(resStr) {
+  const limpio = String(resStr || '').trim();
+  if (!limpio) return false;
+  if (limpio.toLowerCase() === 'descansa') return true;
+  return /^\d+\s*-\s*\d+$/.test(limpio);
+}
+
+function normalizarListaPersonasActa(lista) {
+  if (!Array.isArray(lista)) return [];
+  return lista
+    .map((p) => {
+      if (!p || typeof p !== 'object') return null;
+      const nombre = String(p.nombre || '').trim();
+      const posicion = String(p.posicion || p.rol || '').trim();
+      const dorsal = String(p.dorsal || '').trim();
+      const badge = String(p.badge || '').trim();
+      const badgeColor = String(p.badgeColor || '').trim();
+      const foto = String(p.foto || '').trim();
+      if (!nombre && !posicion && !dorsal) return null;
+      return {
+        nombre,
+        posicion,
+        dorsal,
+        ...(badge ? { badge } : {}),
+        ...(badgeColor ? { badgeColor } : {}),
+        foto
+      };
+    })
+    .filter(Boolean);
+}
+
+function normalizarActaEquipo(rawActa) {
+  if (!rawActa || typeof rawActa !== 'object') return null;
+  const titulares = normalizarListaPersonasActa(rawActa.titulares);
+  const suplentes = normalizarListaPersonasActa(rawActa.suplentes);
+  const cuerpoTecnico = normalizarListaPersonasActa(rawActa.cuerpoTecnico);
+  if (titulares.length === 0 && suplentes.length === 0 && cuerpoTecnico.length === 0) {
     return null;
   }
-  return { titulares, suplentes, cuerpoTecnico, sistema };
+  return {
+    sistema: String(rawActa.sistema || '1-1-2-1').trim(),
+    titulares,
+    suplentes,
+    cuerpoTecnico
+  };
 }
 
-function EscudoEquipoDetalle({ nombreEquipo, escudoCargado, tamano = 38 }) {
-  const [errorImg, setErrorImg] = useState(false);
-  const esClubPropio =
-    String(nombreEquipo || '').toLowerCase().includes('rafael altamira') ||
-    String(nombreEquipo || '').toLowerCase().includes('picanya');
+function resolverUbicacionPartido(raw, previo, fecha) {
+  const ubicPorFecha = UBICACIONES_POR_FECHA_FFCV[fecha] || null;
 
-  if (esClubPropio && escudoCargado && !errorImg) {
+  const candidatoPabellon =
+    limpiarNombreInstalacion(raw?.pabellon) ||
+    limpiarNombreInstalacion(raw?.instalacion) ||
+    limpiarNombreInstalacion(raw?.ubicacion) ||
+    limpiarNombreInstalacion(ubicPorFecha?.pabellon) ||
+    limpiarNombreInstalacion(previo?.pabellon);
+
+  const candidatoUrlMapa =
+    raw?.urlMapa ||
+    raw?.ubicacionUrl ||
+    raw?.urlUbicacion ||
+    ubicPorFecha?.urlMapa ||
+    previo?.urlMapa ||
+    '';
+
+  const urlMapa = construirUrlGoogleMapsPartido(candidatoPabellon, candidatoUrlMapa);
+  const pabellonMostrar =
+    candidatoPabellon ||
+    String(raw?.pabellon || previo?.pabellon || 'Por confirmar (FFCV)').trim();
+
+  return {
+    pabellon: pabellonMostrar,
+    urlMapa
+  };
+}
+
+function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
+  const listaActual = Array.isArray(actuales) && actuales.length > 0 ? actuales : PARTIDOS_BASE_FFCV;
+  const listaEntrante = Array.isArray(entrantes) ? entrantes : [];
+
+  const mapaActual = new Map();
+  for (const pt of listaActual) {
+    if (!pt || typeof pt !== 'object') continue;
+    mapaActual.set(clavePartido(pt, categoriaActiva), pt);
+  }
+
+  let nuevosCount = 0;
+  let pasadosAJugadosCount = 0;
+  const vistos = new Set();
+  const fusion = [];
+
+  for (const raw of listaEntrante) {
+    if (!raw || typeof raw !== 'object') continue;
+    const cat = raw.categoria || categoriaActiva || 'Benjamín ♂';
+    const fecha = String(raw.fecha || 'Por confirmar').trim();
+    const id = String(raw.id || clavePartido({ ...raw, categoria: cat }, cat)).trim();
+    const previo = mapaActual.get(id);
+
+    const rivalEntrante = String(raw.rival || '').trim();
+    const rivalPrevio = String(previo?.rival || '').trim();
+    const rival = rivalEntrante || rivalPrevio || 'Rival por confirmar';
+
+    const condicion = String(raw.condicion || previo?.condicion || 'Local').trim();
+    const hora = String(raw.hora || previo?.hora || '').trim();
+
+    if (!previo) nuevosCount += 1;
+
+    const { pabellon, urlMapa } = resolverUbicacionPartido(raw, previo, fecha);
+
+    const esDescanso = condicion === 'Descanso' || rival.toLowerCase() === 'descansa';
+    const resultadoEntrante = String(raw.resultado || '').trim();
+    const resultadoPrevio = String(previo?.resultado || '').trim();
+
+    const resultadoPropio = esDescanso
+      ? 'Descansa'
+      : esMarcadorValidoPartido(resultadoEntrante)
+      ? resultadoEntrante
+      : esMarcadorValidoPartido(resultadoPrevio)
+      ? resultadoPrevio
+      : '';
+
+    const estadoFinal =
+      esDescanso || Boolean(resultadoPropio) || raw.estado === 'jugados'
+        ? 'jugados'
+        : 'por-jugar';
+
+    if (previo?.estado !== 'jugados' && estadoFinal === 'jugados') {
+      pasadosAJugadosCount += 1;
+    }
+
+    const asistenciaFinal =
+      previo?.asistencia && typeof previo.asistencia === 'object'
+        ? previo.asistencia
+        : raw.asistencia && typeof raw.asistencia === 'object'
+        ? raw.asistencia
+        : {};
+
+    const actaLocalEntrante =
+      estadoFinal === 'jugados' && !esDescanso
+        ? normalizarActaEquipo(raw.actaLocal) || normalizarActaEquipo(previo?.actaLocal)
+        : null;
+    const actaVisitanteEntrante =
+      estadoFinal === 'jugados' && !esDescanso
+        ? normalizarActaEquipo(raw.actaVisitante) || normalizarActaEquipo(previo?.actaVisitante)
+        : null;
+
+    vistos.add(id);
+    fusion.push({
+      ...(previo || {}),
+      ...raw,
+      id,
+      categoria: cat,
+      rival,
+      condicion,
+      fecha,
+      hora,
+      pabellon,
+      urlMapa,
+      urlPartido: raw.urlPartido || previo?.urlPartido || '',
+      estado: estadoFinal,
+      resultado: estadoFinal === 'jugados' ? resultadoPropio : '',
+      actaLocal: estadoFinal === 'jugados' ? actaLocalEntrante : null,
+      actaVisitante: estadoFinal === 'jugados' ? actaVisitanteEntrante : null,
+      asistencia: asistenciaFinal
+    });
+  }
+
+  for (const previo of listaActual) {
+    if (!previo || typeof previo !== 'object') continue;
+    const id = clavePartido(previo, categoriaActiva);
+    if (vistos.has(id)) continue;
+
+    const fechaPrev = String(previo.fecha || '').trim();
+    const { pabellon, urlMapa } = resolverUbicacionPartido(previo, previo, fechaPrev);
+
+    const esDescanso =
+      previo.condicion === 'Descanso' || String(previo.rival || '').toLowerCase() === 'descansa';
+    const resultadoPrevio = String(previo.resultado || '').trim();
+    const resultadoEfectivo = esDescanso
+      ? 'Descansa'
+      : esMarcadorValidoPartido(resultadoPrevio)
+      ? resultadoPrevio
+      : '';
+    const tieneResultadoReal = esDescanso || Boolean(resultadoEfectivo);
+    const estadoFinal = tieneResultadoReal ? 'jugados' : 'por-jugar';
+
+    if (previo.estado !== 'jugados' && estadoFinal === 'jugados') {
+      pasadosAJugadosCount += 1;
+    }
+
+    fusion.push({
+      ...previo,
+      id,
+      pabellon,
+      urlMapa,
+      urlPartido: previo.urlPartido || '',
+      estado: estadoFinal,
+      resultado: estadoFinal === 'jugados' ? resultadoEfectivo : '',
+      actaLocal:
+        estadoFinal === 'jugados' && !esDescanso
+          ? normalizarActaEquipo(previo.actaLocal)
+          : null,
+      actaVisitante:
+        estadoFinal === 'jugados' && !esDescanso
+          ? normalizarActaEquipo(previo.actaVisitante)
+          : null
+    });
+  }
+
+  return {
+    partidos: fusion.length > 0 ? fusion : PARTIDOS_BASE_FFCV,
+    nuevosCount,
+    pasadosAJugadosCount
+  };
+}
+
+function formatearFechaCortaSeleccionada(fechaStr) {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(fechaStr || '').trim());
+  if (!match) return String(fechaStr || '').trim();
+  const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const dia = String(Number(match[1])).padStart(2, '0');
+  const mes = meses[Number(match[2]) - 1] || match[2];
+  return `${dia} ${mes}`;
+}
+
+function extraerJornadaSeleccionada(pt) {
+  const texto = `${pt?.pabellon || ''} ${pt?.id || ''}`;
+  const match = /jornada\s*(\d+)/i.exec(texto) || /_j(\d+)/i.exec(texto);
+  return match ? `Jornada ${match[1]}` : '';
+}
+
+function extraerPabellonSeleccionado(pt) {
+  return limpiarNombreInstalacion(pt?.pabellon);
+}
+
+function EscudoEquipoDetalle({ nombreEquipo, escudoCargado, tamano = 42 }) {
+  const esClub = nombreEquipo === NOMBRE_CLUB_APP;
+  if (esClub && escudoCargado) {
     return (
-      <img
-        src="/escudo.png"
-        alt={nombreEquipo}
-        onError={() => setErrorImg(true)}
+      <div
         style={{
           width: tamano,
           height: tamano,
           borderRadius: '9999px',
-          objectFit: 'cover',
+          overflow: 'hidden',
           backgroundColor: '#ffffff',
-          border: '2px solid rgba(255,255,255,0.85)',
+          border: '2px solid rgba(191, 219, 254, 0.9)',
+          boxShadow: '0 6px 18px rgba(0, 0, 0, 0.45)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
           flexShrink: 0
         }}
-      />
+      >
+        <img
+          src="/escudo.png"
+          alt={nombreEquipo}
+          style={{
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover'
+          }}
+        />
+      </div>
     );
   }
 
   const iniciales =
     String(nombreEquipo || 'EQ')
-      .replace(/[^a-zA-Z0-9ÁÉÍÓÚÜÑáéíóúüñ\s]/g, ' ')
+      .replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9\s]/g, '')
       .trim()
       .split(/\s+/)
-      .filter(Boolean)
       .slice(0, 2)
-      .map((p) => p[0].toUpperCase())
-      .join('') || 'EQ';
+      .map((p) => p[0])
+      .join('')
+      .toUpperCase() || 'EQ';
 
   return (
     <div
@@ -989,14 +1034,16 @@ function EscudoEquipoDetalle({ nombreEquipo, escudoCargado, tamano = 38 }) {
         width: tamano,
         height: tamano,
         borderRadius: '9999px',
-        background: 'linear-gradient(145deg, #1e3a8a 0%, #0f172a 100%)',
-        color: '#ffffff',
+        background: 'linear-gradient(145deg, #1e40af 0%, #0f172a 100%)',
         border: '2px solid rgba(147, 197, 253, 0.65)',
-        display: 'inline-flex',
+        boxShadow: '0 6px 16px rgba(0, 0, 0, 0.45)',
+        color: '#ffffff',
+        fontWeight: 800,
+        fontSize: Math.max(11, Math.round(tamano * 0.3)),
+        letterSpacing: 0.5,
+        display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        fontWeight: 800,
-        fontSize: Math.max(11, Math.round(tamano * 0.34)),
         flexShrink: 0
       }}
     >
@@ -1006,6 +1053,7 @@ function EscudoEquipoDetalle({ nombreEquipo, escudoCargado, tamano = 38 }) {
 }
 
 function FilaJugadorAlineacion({ jugador, mostrarDorsal = true }) {
+  const inicial = String(jugador?.nombre || 'J').trim()[0]?.toUpperCase() || 'J';
   return (
     <div
       style={{
@@ -1013,54 +1061,94 @@ function FilaJugadorAlineacion({ jugador, mostrarDorsal = true }) {
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 10,
-        backgroundColor: '#f1f5f9',
-        borderRadius: 10,
-        padding: '10px 12px'
+        backgroundColor: '#ffffff',
+        border: '1px solid #e2e8f0',
+        borderRadius: 12,
+        padding: '10px 12px',
+        boxShadow: '0 2px 8px rgba(15, 23, 42, 0.05)'
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-        {mostrarDorsal && jugador.dorsal && (
-          <span
+      <div style={{ display: 'flex', alignItems: 'center', gap: 11, minWidth: 0 }}>
+        <div
+          style={{
+            width: 42,
+            height: 42,
+            borderRadius: '9999px',
+            overflow: 'hidden',
+            backgroundColor: '#e2e8f0',
+            color: '#0f172a',
+            fontWeight: 800,
+            fontSize: 15,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+            border: '1.5px solid #cbd5e1'
+          }}
+        >
+          {jugador?.foto ? (
+            <img
+              src={jugador.foto}
+              alt={jugador.nombre}
+              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+            />
+          ) : (
+            <span>{inicial}</span>
+          )}
+        </div>
+
+        <div style={{ minWidth: 0 }}>
+          <div
             style={{
-              minWidth: 24,
-              textAlign: 'right',
               fontSize: 13.5,
-              fontWeight: 700,
-              color: '#334155',
-              flexShrink: 0
+              fontWeight: 800,
+              color: '#0f172a',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis'
             }}
           >
-            {jugador.dorsal}
+            {jugador?.nombre || ''}
+          </div>
+          {jugador?.posicion && (
+            <div style={{ fontSize: 12.5, color: '#64748b', fontWeight: 500, marginTop: 1 }}>
+              {jugador.posicion}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+        {jugador?.badge && (
+          <span
+            style={{
+              backgroundColor: jugador.badgeColor || '#06b6d4',
+              color: '#ffffff',
+              fontSize: 11.5,
+              fontWeight: 800,
+              padding: '4px 8px',
+              borderRadius: 6,
+              letterSpacing: 0.4
+            }}
+          >
+            {jugador.badge}
           </span>
         )}
-        <span
-          style={{
-            fontSize: 14,
-            fontWeight: 500,
-            color: '#0f172a',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap'
-          }}
-        >
-          {jugador.nombre}
-        </span>
+        {mostrarDorsal && jugador?.dorsal && (
+          <span
+            style={{
+              backgroundColor: '#07154b',
+              color: '#ffffff',
+              fontSize: 12,
+              fontWeight: 800,
+              padding: '4px 9px',
+              borderRadius: 6
+            }}
+          >
+            #{jugador.dorsal}
+          </span>
+        )}
       </div>
-      {jugador.rol && (
-        <span
-          style={{
-            fontSize: 11.5,
-            fontWeight: 600,
-            color: '#475569',
-            backgroundColor: '#e2e8f0',
-            borderRadius: 9999,
-            padding: '2px 8px',
-            flexShrink: 0
-          }}
-        >
-          {jugador.rol}
-        </span>
-      )}
     </div>
   );
 }
@@ -2144,14 +2232,14 @@ export default function App() {
       guardarLocalSeguro(CLAVE_PARTIDOS_LOCAL, fusion.partidos);
 
       alert(
-        `Actualizado desde FFCV (${categoriaActiva}): ${fusion.nuevosCount} partido(s) nuevo(s) y ${fusion.pasadosAJugadosCount} movido(s) a Jugados.`
+        `Actualizado desde FFCV: ${fusion.nuevosCount} partido(s) nuevo(s) y ${fusion.pasadosAJugadosCount} movido(s) a Jugados.`
       );
     } catch (err) {
       const fusionLocal = fusionarPartidosFfcv(baseActual, [], categoriaActiva);
       setPartidosLista(fusionLocal.partidos);
       guardarLocalSeguro(CLAVE_PARTIDOS_LOCAL, fusionLocal.partidos);
       alert(
-        `No se pudo consultar FFCV (${err?.message || 'error de red'}); se aplicaron las ubicaciones conocidas y partidos actuales.`
+        `No se pudo consultar FFCV (${err?.message || 'error de red'}); se conservaron los partidos actuales.`
       );
     } finally {
       setActualizandoPartidosFfcv(false);
@@ -4173,101 +4261,4 @@ export default function App() {
       </nav>
     </div>
   );
-}
-```[cite: 23, 24, 25, 26, 27, 28, 29, 30]
-
----
-
-### 2. Endpoint `/api/sincronizar-partidos` (archivo del servidor / función backend)
-
-```javascript
-export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ ok: false, error: 'Método no permitido' });
-  }
-
-  try {
-    const { url, categoria = 'Benjamín ♂' } = req.body || {};
-    if (!url || !/^https?:\/\/(www\.)?ffcv\.es\//i.test(url)) {
-      return res.status(400).json({ ok: false, error: 'URL de FFCV no válida' });
-    }
-
-    const htmlResp = await fetch(url, {
-      headers: {
-        'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-        Accept: 'text/html,application/xhtml+xml'
-      }
-    });
-
-    if (!htmlResp.ok) {
-      throw new Error(`FFCV respondió con estado ${htmlResp.status}`);
-    }
-
-    const html = await htmlResp.text();
-    const textoPlano = html
-      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
-
-    const meses = {
-      enero: '01',
-      febrero: '02',
-      marzo: '03',
-      abril: '04',
-      mayo: '05',
-      junio: '06',
-      julio: '07',
-      agosto: '08',
-      septiembre: '09',
-      octubre: '10',
-      noviembre: '11',
-      diciembre: '12'
-    };
-
-    const slugCat = String(categoria)
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '_')
-      .replace(/^_|_$/g, '');
-
-    const partidos = [];
-    const regexJornada =
-      /(\d{1,2}\s+de\s+[a-záéíóú]+\s+de\s+\d{4})\s*·\s*Jornada\s*(\d+)/gi;
-
-    let match;
-    while ((match = regexJornada.exec(textoPlano)) !== null) {
-      const fechaTexto = match[1].toLowerCase();
-      const jornadaNum = match[2];
-      const fMatch = /(\d{1,2})\s+de\s+([a-záéíóú]+)\s+de\s+(\d{4})/.exec(fechaTexto);
-      const fechaFormateada = fMatch
-        ? `${String(fMatch[1]).padStart(2, '0')}/${meses[fMatch[2]] || '01'}/${fMatch[3]}`
-        : fechaTexto;
-
-      const fragmento = textoPlano.slice(match.index, match.index + 260);
-      const horaMatch = /(\d{2}:\d{2})\s*h\./.exec(fragmento);
-      const esDescansa = /descansa/i.test(fragmento);
-      const esFinalizado = /finalizado/i.test(fragmento);
-
-      partidos.push({
-        id: `ffcv_${slugCat}_j${jornadaNum}`,
-        categoria,
-        estado: esDescansa || esFinalizado ? 'jugados' : 'por-jugar',
-        rival: esDescansa ? 'Descansa' : 'Consultar detalle FFCV',
-        condicion: esDescansa ? 'Descanso' : 'Local',
-        fecha: fechaFormateada,
-        hora: horaMatch ? horaMatch[1] : '',
-        pabellon: `Jornada ${jornadaNum}`,
-        resultado: esDescansa ? 'Descansa' : esFinalizado ? '0 - 0' : ''
-      });
-    }
-
-    return res.status(200).json({ ok: true, partidos });
-  } catch (error) {
-    return res.status(500).json({
-      ok: false,
-      error: error?.message || 'Error al sincronizar con FFCV'
-    });
-  }
 }
