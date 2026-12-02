@@ -800,6 +800,430 @@ function esEquipoAltamira(nombre) {
   );
 }
 
+
+const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
+  {
+    id: 'ffcv_905540140_juvenil_j1',
+    categoria: 'Juvenil ♂',
+    estado: 'jugados',
+    rival: "C.D. Alameda 'B'",
+    condicion: 'Visitante',
+    fecha: '18/09/2026',
+    hora: '',
+    pabellon: 'Jornada 1 · FFCV',
+    urlMapa: '',
+    resultado: '4 - 2'
+  },
+  {
+    id: 'ffcv_905540140_juvenil_j2',
+    categoria: 'Juvenil ♂',
+    estado: 'jugados',
+    rival: "Alaquàs C.F.S. 'B'",
+    condicion: 'Local',
+    fecha: '26/09/2026',
+    hora: '',
+    pabellon: 'Jornada 2 · FFCV',
+    urlMapa: '',
+    resultado: '0 - 4'
+  },
+  {
+    id: 'ffcv_905540140_juvenil_j3',
+    categoria: 'Juvenil ♂',
+    estado: 'jugados',
+    rival: "C.D. Futsal Hispànic Fuensanta 'B'",
+    condicion: 'Visitante',
+    fecha: '04/10/2026',
+    hora: '',
+    pabellon: 'Jornada 3 · FFCV',
+    urlMapa: '',
+    resultado: '2 - 1'
+  },
+  {
+    id: 'ffcv_905540140_juvenil_j4',
+    categoria: 'Juvenil ♂',
+    estado: 'jugados',
+    rival: 'F.S. Sueca',
+    condicion: 'Local',
+    fecha: '17/10/2026',
+    hora: '',
+    pabellon: 'Jornada 4 · FFCV',
+    urlMapa: '',
+    resultado: '2 - 3'
+  },
+  {
+    id: 'ffcv_905540140_juvenil_j5',
+    categoria: 'Juvenil ♂',
+    estado: 'jugados',
+    rival: "C.F.S. At. Massanassa 'A'",
+    condicion: 'Local',
+    fecha: '24/10/2026',
+    hora: '',
+    pabellon: 'Jornada 5 · FFCV',
+    urlMapa: '',
+    resultado: '3 - 4'
+  },
+  {
+    id: 'ffcv_905540140_juvenil_j6',
+    categoria: 'Juvenil ♂',
+    estado: 'jugados',
+    rival: "Alzira F.S. Autal 'B'",
+    condicion: 'Visitante',
+    fecha: '15/11/2026',
+    hora: '',
+    pabellon: 'Jornada 6 · FFCV',
+    urlMapa: '',
+    resultado: '5 - 0'
+  },
+  {
+    id: 'ffcv_905540140_juvenil_j7',
+    categoria: 'Juvenil ♂',
+    estado: 'jugados',
+    rival: "C.D. Corbera Lambert Logística y Gestión Port. 'A'",
+    condicion: 'Local',
+    fecha: '07/11/2026',
+    hora: '',
+    pabellon: 'Jornada 7 · FFCV',
+    urlMapa: '',
+    resultado: '3 - 11'
+  },
+  {
+    id: 'ffcv_905540140_juvenil_j8',
+    categoria: 'Juvenil ♂',
+    estado: 'jugados',
+    rival: 'Font de la Figuera C.F.',
+    condicion: 'Visitante',
+    fecha: '14/11/2026',
+    hora: '',
+    pabellon: 'Jornada 8 · FFCV',
+    urlMapa: '',
+    resultado: '4 - 1'
+  },
+  {
+    id: 'ffcv_905540140_juvenil_j9',
+    categoria: 'Juvenil ♂',
+    estado: 'jugados',
+    rival: 'C.B. Inmaculada Corazon de María',
+    condicion: 'Local',
+    fecha: '21/11/2026',
+    hora: '',
+    pabellon: 'Jornada 9 · FFCV',
+    urlMapa: '',
+    resultado: '4 - 5'
+  },
+  {
+    id: 'ffcv_905540140_juvenil_j10',
+    categoria: 'Juvenil ♂',
+    estado: 'jugados',
+    rival: "C.F.S. Aliança Quart de Poblet 'A'",
+    condicion: 'Visitante',
+    fecha: '28/11/2026',
+    hora: '',
+    pabellon: 'Jornada 10 · FFCV',
+    urlMapa: '',
+    resultado: '2 - 1'
+  },
+  {
+    id: 'ffcv_905540140_juvenil_j11',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: "C.D. Senabre 'B'",
+    condicion: 'Local',
+    fecha: '12/12/2026',
+    hora: '12:00',
+    pabellon: 'Jornada 11 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_905540140_juvenil_j12',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: "F.S. Picassent 'B'",
+    condicion: 'Visitante',
+    fecha: '19/12/2026',
+    hora: '12:00',
+    pabellon: 'Jornada 12 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_905540140_juvenil_j13',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: 'Santa Ana Algemesí C.D.',
+    condicion: 'Local',
+    fecha: '09/01/2027',
+    hora: '12:00',
+    pabellon: 'Jornada 13 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_905540140_juvenil_j14',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: "C.F.S. Futsacar 'A'",
+    condicion: 'Visitante',
+    fecha: '17/01/2027',
+    hora: '11:15',
+    pabellon: 'Jornada 14 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_905540140_juvenil_j15',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: 'Inter Montesa F.S.',
+    condicion: 'Local',
+    fecha: '23/01/2027',
+    hora: '12:00',
+    pabellon: 'Jornada 15 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_905540140_juvenil_j16',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: "C.D. Alameda 'B'",
+    condicion: 'Local',
+    fecha: '30/01/2027',
+    hora: '12:00',
+    pabellon: 'Jornada 16 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_905540140_juvenil_j17',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: "Alaquàs C.F.S. 'B'",
+    condicion: 'Visitante',
+    fecha: '06/02/2027',
+    hora: '20:00',
+    pabellon: 'Jornada 17 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_905540140_juvenil_j18',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: "C.D. Futsal Hispànic Fuensanta 'B'",
+    condicion: 'Local',
+    fecha: '13/02/2027',
+    hora: '12:00',
+    pabellon: 'Jornada 18 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_905540140_juvenil_j19',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: 'F.S. Sueca',
+    condicion: 'Visitante',
+    fecha: '20/02/2027',
+    hora: '12:00',
+    pabellon: 'Jornada 19 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_905540140_juvenil_j20',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: "C.F.S. At. Massanassa 'A'",
+    condicion: 'Visitante',
+    fecha: '28/02/2027',
+    hora: '10:00',
+    pabellon: 'Jornada 20 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_905540140_juvenil_j21',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: "Alzira F.S. Autal 'B'",
+    condicion: 'Local',
+    fecha: '06/03/2027',
+    hora: '12:00',
+    pabellon: 'Jornada 21 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_905540140_juvenil_j22',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: "C.D. Corbera Lambert Logística y Gestión Port. 'A'",
+    condicion: 'Visitante',
+    fecha: '13/03/2027',
+    hora: '12:00',
+    pabellon: 'Jornada 22 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_905540140_juvenil_j23',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: 'Font de la Figuera C.F.',
+    condicion: 'Local',
+    fecha: '03/04/2027',
+    hora: '12:00',
+    pabellon: 'Jornada 23 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_905540140_juvenil_j24',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: 'C.B. Inmaculada Corazon de María',
+    condicion: 'Visitante',
+    fecha: '10/04/2027',
+    hora: '10:15',
+    pabellon: 'Jornada 24 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_905540140_juvenil_j25',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: "C.F.S. Aliança Quart de Poblet 'A'",
+    condicion: 'Local',
+    fecha: '17/04/2027',
+    hora: '12:00',
+    pabellon: 'Jornada 25 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_905540140_juvenil_j26',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: "C.D. Senabre 'B'",
+    condicion: 'Visitante',
+    fecha: '24/04/2027',
+    hora: '11:00',
+    pabellon: 'Jornada 26 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_905540140_juvenil_j27',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: "F.S. Picassent 'B'",
+    condicion: 'Local',
+    fecha: '01/05/2027',
+    hora: '12:00',
+    pabellon: 'Jornada 27 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_905540140_juvenil_j28',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: 'Santa Ana Algemesí C.D.',
+    condicion: 'Visitante',
+    fecha: '08/05/2027',
+    hora: '16:00',
+    pabellon: 'Jornada 28 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_905540140_juvenil_j29',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: "C.F.S. Futsacar 'A'",
+    condicion: 'Local',
+    fecha: '15/05/2027',
+    hora: '12:00',
+    pabellon: 'Jornada 29 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_905540140_juvenil_j30',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: 'Inter Montesa F.S.',
+    condicion: 'Visitante',
+    fecha: '22/05/2027',
+    hora: '16:45',
+    pabellon: 'Jornada 30 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  }
+];
+
+function combinarConCalendarioBase(basePartidos, partidosDetectados, categoria, urlOrigen) {
+  const baseLista = basePartidos.map((pt) => ({
+    ...pt,
+    categoria: categoria || pt.categoria,
+    urlMapa: construirUrlGoogleMaps(pt.pabellon, pt.urlMapa),
+    urlPartido: '',
+    urlOrigen: urlOrigen || '',
+    actaLocal: null,
+    actaVisitante: null
+  }));
+
+  if (!Array.isArray(partidosDetectados) || partidosDetectados.length === 0) {
+    return baseLista;
+  }
+
+  const porFecha = new Map();
+  for (const pt of partidosDetectados) {
+    if (pt?.fecha) porFecha.set(String(pt.fecha).trim(), pt);
+  }
+
+  const combinados = baseLista.map((basePt) => {
+    const det = porFecha.get(basePt.fecha);
+    if (!det) return basePt;
+
+    const rivalLimpio =
+      det.rival && !/^rival por confirmar$/i.test(String(det.rival).trim())
+        ? det.rival
+        : basePt.rival;
+    const condicionLimpia = det.condicion || basePt.condicion;
+    const horaLimpia = det.hora || basePt.hora;
+    const pabellonLimpio =
+      det.pabellon && !/^por confirmar/i.test(String(det.pabellon).trim())
+        ? det.pabellon
+        : basePt.pabellon;
+    const resultadoLimpio = det.resultado || basePt.resultado;
+    const estadoLimpio = resultadoLimpio ? 'jugados' : basePt.estado;
+
+    return {
+      ...basePt,
+      ...det,
+      rival: rivalLimpio,
+      condicion: condicionLimpia,
+      hora: horaLimpia,
+      pabellon: pabellonLimpio,
+      urlMapa: construirUrlGoogleMaps(pabellonLimpio, det.urlMapa || basePt.urlMapa),
+      resultado: resultadoLimpio,
+      estado: estadoLimpio
+    };
+  });
+
+  const fechasBase = new Set(baseLista.map((p) => p.fecha));
+  for (const det of partidosDetectados) {
+    if (det?.fecha && !fechasBase.has(String(det.fecha).trim())) {
+      combinados.push(det);
+    }
+  }
+
+  return combinados;
+}
+
 function parsearHtmlEquipo(html, urlUsada, categoria, sufijoEquipo, aplicarDatosBaseBenajmin) {
   const textoPlano = String(html || '')
     .replace(/<!--[\s\S]*?-->/g, ' ')
@@ -1021,7 +1445,9 @@ export default async function handler(req, res) {
 
     const partidosFinales =
       codEquipoMatch?.[1] === '28929097'
-        ? combinarConCalendarioAlevin(partidos, categoria, urlExitosa)
+        ? combinarConCalendarioBase(PARTIDOS_ALEVIN_CAPTURAS_FFCV, partidos, categoria, urlExitosa)
+        : codEquipoMatch?.[1] === '905540140'
+        ? combinarConCalendarioBase(PARTIDOS_JUVENIL_CAPTURAS_FFCV, partidos, categoria, urlExitosa)
         : partidos;
 
     return res.status(200).json({
