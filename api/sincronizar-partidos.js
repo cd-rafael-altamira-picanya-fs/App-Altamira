@@ -756,6 +756,50 @@ function combinarConCalendarioAlevin(partidosDetectados, categoria, urlOrigen) {
   return combinados;
 }
 
+
+const MESES_ES_MAP = {
+  enero: '01',
+  febrero: '02',
+  marzo: '03',
+  abril: '04',
+  mayo: '05',
+  junio: '06',
+  julio: '07',
+  agosto: '08',
+  septiembre: '09',
+  setiembre: '09',
+  octubre: '10',
+  noviembre: '11',
+  diciembre: '12'
+};
+
+function normalizarFechaTextoFfcv(raw) {
+  const txt = String(raw || '').trim();
+  const mNum = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(txt);
+  if (mNum) {
+    return `${mNum[1].padStart(2, '0')}/${mNum[2].padStart(2, '0')}/${mNum[3]}`;
+  }
+  const mEs = /(\d{1,2})\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)\s+(?:de\s+)?(\d{4})/i.exec(
+    normalizarClave(txt)
+  );
+  if (mEs) {
+    const mes = MESES_ES_MAP[normalizarClave(mEs[2])];
+    if (mes) {
+      return `${mEs[1].padStart(2, '0')}/${mes}/${mEs[3]}`;
+    }
+  }
+  return '';
+}
+
+function esEquipoAltamira(nombre) {
+  const n = normalizarClave(nombre);
+  return (
+    n.includes('rafael altamira') ||
+    n.includes('altamira picanya') ||
+    (n.includes('altamira') && n.includes('picanya'))
+  );
+}
+
 function parsearHtmlEquipo(html, urlUsada, categoria, sufijoEquipo, aplicarDatosBaseBenajmin) {
   const textoPlano = String(html || '')
     .replace(/<!--[\s\S]*?-->/g, ' ')
@@ -770,37 +814,68 @@ function parsearHtmlEquipo(html, urlUsada, categoria, sufijoEquipo, aplicarDatos
   const bloques = textoPlano.split('|').map((s) => s.trim()).filter(Boolean);
   const candidatos = [];
   const fechasVistas = new Set();
-  const regexFecha = /(\d{2}[/-]\d{2}[/-]\d{4})/;
+  const regexFechaNum = /(\d{2}[/-]\d{2}[/-]\d{4})/;
+  const regexFechaEs = /(\d{1,2}\s+de\s+(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?:\s+de)?\s+\d{4})/i;
   const regexResultado = /\b(\d{1,2})\s*-\s*(\d{1,2})\b/;
   const regexHora = /\b([01]?\d|2[0-3]):([0-5]\d)\b/;
 
   for (let i = 0; i < bloques.length; i += 1) {
-    const mFecha = regexFecha.exec(bloques[i]);
-    if (!mFecha) continue;
-
-    const fechaStr = mFecha[1].replace(/-/g, '/');
+    const mFechaNum = regexFechaNum.exec(bloques[i]);
+    const mFechaEs = !mFechaNum ? regexFechaEs.exec(bloques[i]) : null;
+    const rawFecha = mFechaNum ? mFechaNum[1] : mFechaEs ? mFechaEs[1] : '';
+    const fechaStr = normalizarFechaTextoFfcv(rawFecha);
+    if (!fechaStr) continue;
     if (fechasVistas.has(fechaStr)) continue;
     fechasVistas.add(fechaStr);
 
-    const ventana = bloques.slice(Math.max(0, i - 3), i + 16).join(' ');
+    const ventanaBloques = bloques.slice(Math.max(0, i - 2), i + 18);
+    const ventana = ventanaBloques.join(' ');
     const mRes = regexResultado.exec(ventana);
     const mHora = regexHora.exec(ventana);
 
     const esDescanso = /descans/i.test(ventana);
-    const rivalMatch = /(?:vs\.?|contra|-|frente a)\s*([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9.'\s&-]{3,50})/i.exec(ventana);
-    const rival = esDescanso ? 'Descansa' : rivalMatch ? rivalMatch[1].trim() : '';
+    let rival = '';
+    let condicion = esDescanso ? 'Descanso' : 'Local';
 
-    const condicion = esDescanso
-      ? 'Descanso'
-      : /visitante/i.test(ventana)
-      ? 'Visitante'
-      : 'Local';
+    if (esDescanso) {
+      rival = 'Descansa';
+    } else {
+      const idxAltamira = ventanaBloques.findIndex((b) => esEquipoAltamira(b));
+      const candidatosEquipo = ventanaBloques
+        .map((b) => b.trim())
+        .filter(
+          (b) =>
+            b.length >= 3 &&
+            b.length <= 65 &&
+            !/^jornada\s*\d+/i.test(b) &&
+            !/^(finalizado|pendiente|aplazado|suspendido|descansa)$/i.test(b) &&
+            !/^\d{1,2}:\d{2}(\s*h\.?|$)/i.test(b) &&
+            !/^\d{1,2}\s*-\s*\d{1,2}$/.test(b) &&
+            !regexFechaNum.test(b) &&
+            !regexFechaEs.test(b)
+        );
+
+      const otroEquipo = candidatosEquipo.find((b) => !esEquipoAltamira(b));
+      if (otroEquipo) {
+        rival = otroEquipo;
+      } else {
+        const rivalMatch = /(?:vs\.?|contra|-|frente a)\s*([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9.'\s&-]{3,50})/i.exec(ventana);
+        rival = rivalMatch ? rivalMatch[1].trim() : '';
+      }
+
+      if (idxAltamira !== -1 && otroEquipo) {
+        const idxOtro = ventanaBloques.findIndex((b) => b.trim() === otroEquipo);
+        condicion = idxAltamira < idxOtro ? 'Local' : 'Visitante';
+      } else if (/visitante/i.test(ventana)) {
+        condicion = 'Visitante';
+      }
+    }
 
     const jornadaMatch = /jornada\s*(\d+)/i.exec(ventana);
     const jornadaNum = jornadaMatch ? jornadaMatch[1] : String(candidatos.length + 1);
     const actaExtra = aplicarDatosBaseBenajmin ? ACTAS_CAPTURAS_FFCV[fechaStr] || null : null;
     const ubicExtra = aplicarDatosBaseBenajmin ? UBICACIONES_CAPTURAS_FFCV[fechaStr] || null : null;
-    const enlacesCerca = extraerEnlacesPartidosCercaDeFecha(html, mFecha[1], urlUsada);
+    const enlacesCerca = extraerEnlacesPartidosCercaDeFecha(html, rawFecha, urlUsada);
 
     candidatos.push({
       id: `ffcv${sufijoEquipo}_${String(categoria).toLowerCase().replace(/[^a-z0-9]+/g, '_')}_j${jornadaNum}`,
