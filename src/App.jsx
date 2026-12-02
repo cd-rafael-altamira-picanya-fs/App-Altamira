@@ -515,10 +515,14 @@ const PARTIDOS_BASE_FFCV = [
 const URL_EQUIPO_28929097_FFCV =
   'https://ffcv.es/competiciones/equipos/equipo.php?cod_equipo=28929097&returnTo=https%3A%2F%2Fffcv.es%2Fcompeticiones%2Fapi%2Fclubes%2Fclub.php%3Fcod_club%3D2614';
 
+const URL_EQUIPO_905540140_FFCV =
+  'https://ffcv.es/competiciones/equipos/equipo.php?cod_equipo=905540140&returnTo=https%3A%2F%2Fffcv.es%2Fcompeticiones%2Fapi%2Fclubes%2Fclub.php%3Fcod_club%3D2614';
+
 const URLS_FFCV_POR_CATEGORIA = {
   'Benjamín ♂':
     'https://ffcv.es/competiciones/equipos/equipo.php?cod_equipo=904778052&returnTo=https%3A%2F%2Fffcv.es%2Fcompeticiones%2Fapi%2Fclubes%2Fclub.php%3Fcod_club%3D2614%26returnTo%3Dhttps%253A%252F%252Fffcv.es%252Fcompeticiones%252Fequipos%252Fequipo.php%253Fcod_equipo%253D26848%2526returnTo%3Dhttps%25253A%25252F%25252Fffcv.es%25252Fcompeticiones%25252Fapi%25252Fclubes%25252Fclub.php%25253Fcod_club%25253D2614',
-  'Alevín ♂': URL_EQUIPO_28929097_FFCV
+  'Alevín ♂': URL_EQUIPO_28929097_FFCV,
+  'Juvenil ♂': URL_EQUIPO_905540140_FFCV
 };
 const URL_FFCV_EQUIPO = URLS_FFCV_POR_CATEGORIA['Benjamín ♂'];
 const ENDPOINT_SINCRONIZAR_PARTIDOS = '/api/sincronizar-partidos';
