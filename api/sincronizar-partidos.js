@@ -489,7 +489,11 @@ function parsearHtmlEquipo(html, urlUsada, categoria, sufijoEquipo, aplicarDatos
     });
   }
 
-  return candidatos;
+  return {
+    candidatos,
+    textoLength: textoPlano.length,
+    textoMuestra: textoPlano.slice(0, 350)
+  };
 }
 
 export default async function handler(req, res) {
@@ -510,25 +514,38 @@ export default async function handler(req, res) {
     const urlsCandidatas = construirUrlsCandidatasFfcv(url);
     let candidatos = [];
     let urlExitosa = url;
+    const intentos = [];
 
     for (const candidata of urlsCandidatas) {
       try {
         const html = await fetchHtmlFfcv(candidata);
-        const detectados = parsearHtmlEquipo(
+        const parsed = parsearHtmlEquipo(
           html,
           candidata,
           categoria,
           sufijoEquipo,
           aplicarDatosBaseBenajmin
         );
-        if (detectados.length > 0) {
-          candidatos = detectados;
+        intentos.push({
+          url: candidata,
+          htmlLength: html.length,
+          textoLength: parsed.textoLength,
+          detectados: parsed.candidatos.length,
+          textoMuestra: parsed.textoMuestra
+        });
+        if (parsed.candidatos.length > 0 && candidatos.length === 0) {
+          candidatos = parsed.candidatos;
           urlExitosa = candidata;
-          break;
         }
-      } catch {
+      } catch (err) {
+        intentos.push({
+          url: candidata,
+          error: err?.message || 'Error en fetch'
+        });
       }
     }
+
+    console.log('[sincronizar-partidos]', JSON.stringify({ categoria, codEquipo: codEquipoMatch?.[1] || '', intentos }));
 
     const partidos = await Promise.all(
       candidatos.map(async (item) => {
@@ -598,7 +615,7 @@ export default async function handler(req, res) {
       })
     );
 
-    return res.status(200).json({ ok: true, partidos });
+    return res.status(200).json({ ok: true, partidos, debug: { categoria, intentos } });
   } catch (err) {
     return res.status(500).json({ ok: false, error: err?.message || 'Error al leer FFCV' });
   }
