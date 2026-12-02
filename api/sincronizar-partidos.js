@@ -420,6 +420,10 @@ export default async function handler(req, res) {
       return res.status(400).json({ ok: false, error: 'URL de FFCV no válida' });
     }
 
+    const codEquipoMatch = /[?&]cod_equipo=(\d+)/i.exec(url);
+    const sufijoEquipo = codEquipoMatch ? `_${codEquipoMatch[1]}` : '';
+    const aplicarDatosBaseBenajmin = codEquipoMatch?.[1] === '904778052';
+
     const html = await fetchHtmlFfcv(url);
     const textoPlano = html
       .replace(/<script[\s\S]*?<\/script>/gi, ' ')
@@ -461,12 +465,12 @@ export default async function handler(req, res) {
 
       const jornadaMatch = /jornada\s*(\d+)/i.exec(ventana);
       const jornadaNum = jornadaMatch ? jornadaMatch[1] : String(candidatos.length + 1);
-      const actaExtra = ACTAS_CAPTURAS_FFCV[fechaStr] || null;
-      const ubicExtra = UBICACIONES_CAPTURAS_FFCV[fechaStr] || null;
+      const actaExtra = aplicarDatosBaseBenajmin ? ACTAS_CAPTURAS_FFCV[fechaStr] || null : null;
+      const ubicExtra = aplicarDatosBaseBenajmin ? UBICACIONES_CAPTURAS_FFCV[fechaStr] || null : null;
       const enlacesCerca = extraerEnlacesPartidosCercaDeFecha(html, fechaStr, url);
 
       candidatos.push({
-        id: `ffcv_${String(categoria).toLowerCase().replace(/[^a-z0-9]+/g, '_')}_j${jornadaNum}`,
+        id: `ffcv${sufijoEquipo}_${String(categoria).toLowerCase().replace(/[^a-z0-9]+/g, '_')}_j${jornadaNum}`,
         categoria,
         rival,
         condicion,
