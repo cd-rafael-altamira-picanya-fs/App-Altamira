@@ -65,7 +65,29 @@ const COORDENADAS_PABELLONES_FFCV = {
   'colegio inmaculado corazón de maría a': 'Colegio Inmaculado Corazón de María, Valencia',
   'colegio sagrada familia': 'Colegio Sagrada Familia, Valencia',
   'pabellon el vedat': 'Pabellón El Vedat, Torrent, Valencia',
-  'pabellón el vedat': 'Pabellón El Vedat, Torrent, Valencia'
+  'pabellón el vedat': 'Pabellón El Vedat, Torrent, Valencia',
+  'pabellon deportivo san jose de calasanz': '39.476037,-0.363838',
+  'pabellón deportivo san jose de calasanz': '39.476037,-0.363838',
+  'pabellon deportivo anabel medina torrent': '39.431637,-0.485786',
+  'pabellón deportivo anabel medina torrent': '39.431637,-0.485786',
+  "palau d'esport de alzira": 'Carrer Pere Morell, 46600 Alzira, Valencia',
+  'pabellon mpal. fuente la higuera': 'Carrer Barranc, 12, Font de la Figuera',
+  'pabellón mpal. fuente la higuera': 'Carrer Barranc, 12, Font de la Figuera',
+  'pavello municipal': 'Carrer Barranc, 12, Font de la Figuera',
+  'pista colegio publico juan comenius pabellon': 'C. San Pancracio, 33, La Zaidía, 46009 Valencia',
+  'comenius centre educatiu': 'C. San Pancracio, 33, La Zaidía, 46009 Valencia',
+  'ceip el baladre pista 1': 'Carrer la Senyera, 52, 46210 Picanya, València',
+  'colegio publico baladre': 'Carrer la Senyera, 52, 46210 Picanya, València',
+  'colegio público baladre': 'Carrer la Senyera, 52, 46210 Picanya, València',
+  'polideportivo mpal. de picassent pista futbol sala': 'Av. Blasco Ibáñez, 4, 46220 Picassent, Valencia',
+  "pabellon deportivo d'esports-carcaixent": '39.119187,-0.453044',
+  "pabellón deportivo d'esports-carcaixent": '39.119187,-0.453044',
+  'pabellon polideportivo carcaixent': '39.119187,-0.453044',
+  'pabellón polideportivo carcaixent': '39.119187,-0.453044',
+  'pabellon deportivo mpal. bovalar (pista azul)': 'Jaume I, 21-17, Alaquàs',
+  'pabellón deportivo mpal. bovalar (pista azul)': 'Jaume I, 21-17, Alaquàs',
+  'pabellon deportivo mpal. de sueca': 'Pabellón Deportivo Municipal de Sueca, Sueca, Valencia',
+  'pabellón deportivo mpal. de sueca': 'Pabellón Deportivo Municipal de Sueca, Sueca, Valencia'
 };
 
 function limpiarNombreInstalacion(raw) {
@@ -108,6 +130,98 @@ function construirUrlGoogleMapsPartido(pabellonRaw, urlMapaRaw = '') {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     `${nombreInstalacion}, Valencia`
   )}`;
+}
+
+const UBICACIONES_POR_CATEGORIA_Y_FECHA_FFCV = {
+  'Juvenil ♂|18/09/2026': {
+    pabellon: 'Pabellón Deportivo San Jose de Calasanz',
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Deportivo San Jose de Calasanz')
+  },
+  'Juvenil ♂|26/09/2026': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  'Juvenil ♂|04/10/2026': {
+    pabellon: 'Pabellón Deportivo Anabel Medina Torrent',
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Deportivo Anabel Medina Torrent')
+  },
+  'Juvenil ♂|17/10/2026': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  'Juvenil ♂|24/10/2026': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  'Juvenil ♂|15/11/2026': {
+    pabellon: "Palau D'Esport de Alzira",
+    urlMapa: construirUrlGoogleMapsPartido("Palau D'Esport de Alzira")
+  },
+  'Juvenil ♂|07/11/2026': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  'Juvenil ♂|14/11/2026': {
+    pabellon: 'Pabellón Mpal. Fuente la Higuera',
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Mpal. Fuente la Higuera')
+  },
+  'Juvenil ♂|21/11/2026': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  'Juvenil ♂|28/11/2026': {
+    pabellon: 'Pista Colegio Publico Juan Comenius Pabellon',
+    urlMapa: construirUrlGoogleMapsPartido('Pista Colegio Publico Juan Comenius Pabellon')
+  },
+  'Juvenil ♂|12/12/2026': {
+    pabellon: 'CEIP El Baladre Pista 1',
+    urlMapa: construirUrlGoogleMapsPartido('CEIP El Baladre Pista 1')
+  },
+  'Juvenil ♂|19/12/2026': {
+    pabellon: 'Polideportivo Mpal. de Picassent Pista Futbol Sala',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo Mpal. de Picassent Pista Futbol Sala')
+  },
+  'Juvenil ♂|09/01/2027': {
+    pabellon: 'CEIP El Baladre Pista 1',
+    urlMapa: construirUrlGoogleMapsPartido('CEIP El Baladre Pista 1')
+  },
+  'Juvenil ♂|17/01/2027': {
+    pabellon: "Pabellón Deportivo D'esports-Carcaixent",
+    urlMapa: construirUrlGoogleMapsPartido("Pabellón Deportivo D'esports-Carcaixent")
+  },
+  'Juvenil ♂|23/01/2027': {
+    pabellon: 'CEIP El Baladre Pista 1',
+    urlMapa: construirUrlGoogleMapsPartido('CEIP El Baladre Pista 1')
+  },
+  'Juvenil ♂|30/01/2027': {
+    pabellon: 'CEIP El Baladre Pista 1',
+    urlMapa: construirUrlGoogleMapsPartido('CEIP El Baladre Pista 1')
+  },
+  'Juvenil ♂|06/02/2027': {
+    pabellon: 'Pabellón Deportivo Mpal. Bovalar (pista azul)',
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Deportivo Mpal. Bovalar (pista azul)')
+  },
+  'Juvenil ♂|13/02/2027': {
+    pabellon: 'CEIP El Baladre Pista 1',
+    urlMapa: construirUrlGoogleMapsPartido('CEIP El Baladre Pista 1')
+  },
+  'Juvenil ♂|20/02/2027': {
+    pabellon: 'Pabellón Deportivo Mpal. de Sueca',
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Deportivo Mpal. de Sueca')
+  }
+};
+
+function obtenerUbicacionConocidaFfcv(categoria, fecha) {
+  const catLimpia = String(categoria || '').trim();
+  const fechaLimpia = String(fecha || '').trim();
+  if (catLimpia && fechaLimpia) {
+    const porCat = UBICACIONES_POR_CATEGORIA_Y_FECHA_FFCV[`${catLimpia}|${fechaLimpia}`];
+    if (porCat) return porCat;
+  }
+  if (!catLimpia || normalizarCategoria(catLimpia) === normalizarCategoria('Benjamín ♂')) {
+    return UBICACIONES_POR_FECHA_FFCV[fechaLimpia] || null;
+  }
+  return null;
 }
 
 const UBICACIONES_POR_FECHA_FFCV = {
@@ -880,8 +994,9 @@ function normalizarActaEquipo(rawActa) {
   };
 }
 
-function resolverUbicacionPartido(raw, previo, fecha) {
-  const ubicPorFecha = UBICACIONES_POR_FECHA_FFCV[fecha] || null;
+function resolverUbicacionPartido(raw, previo, fecha, categoria = '') {
+  const catFinal = categoria || raw?.categoria || previo?.categoria || '';
+  const ubicPorFecha = obtenerUbicacionConocidaFfcv(catFinal, fecha);
   const pabellonPrevioLimpio = limpiarNombreInstalacion(previo?.pabellon);
 
   const candidatoPabellon =
@@ -941,7 +1056,7 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
 
     if (!previo) nuevosCount += 1;
 
-    const { pabellon, urlMapa } = resolverUbicacionPartido(raw, previo, fecha);
+    const { pabellon, urlMapa } = resolverUbicacionPartido(raw, previo, fecha, cat);
 
     const esDescanso = condicion === 'Descanso' || rival.toLowerCase() === 'descansa';
     const resultadoEntrante = String(raw.resultado || '').trim();
@@ -1007,7 +1122,7 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
     if (vistos.has(id)) continue;
 
     const fechaPrev = String(previo.fecha || '').trim();
-    const { pabellon, urlMapa } = resolverUbicacionPartido(previo, previo, fechaPrev);
+    const { pabellon, urlMapa } = resolverUbicacionPartido(previo, previo, fechaPrev, previo.categoria || categoriaActiva);
 
     const esDescanso =
       previo.condicion === 'Descanso' || String(previo.rival || '').toLowerCase() === 'descansa';
@@ -1275,7 +1390,7 @@ function PantallaDetallePartidoSeleccionado({
   const pabellonTexto = extraerPabellonSeleccionado(partido);
   const urlGoogleMaps = construirUrlGoogleMapsPartido(
     pabellonTexto || partido.pabellon,
-    partido.urlMapa || UBICACIONES_POR_FECHA_FFCV[partido.fecha]?.urlMapa || ''
+    partido.urlMapa || obtenerUbicacionConocidaFfcv(partido.categoria || categoriaActiva, partido.fecha)?.urlMapa || ''
   );
 
   const equipoLocal = esDescanso
