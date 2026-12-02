@@ -97,12 +97,31 @@ function resolverUrlAbsolutaFfcv(href, baseUrl) {
   }
 }
 
+function construirUrlsCandidatasFfcv(urlOriginal) {
+  const urls = [];
+  const limp = String(urlOriginal || '').trim();
+  if (limp) urls.push(limp);
+
+  try {
+    const u = new URL(limp);
+    const codEquipo = u.searchParams.get('cod_equipo');
+    if (codEquipo) {
+      urls.push(`https://ffcv.es/competiciones/equipos/equipo.php?cod_equipo=${codEquipo}`);
+      urls.push(`https://ffcv.es/competiciones/api/equipos/equipo.php?cod_equipo=${codEquipo}`);
+    }
+  } catch {
+  }
+
+  return Array.from(new Set(urls));
+}
+
 async function fetchHtmlFfcv(url) {
   const resp = await fetch(url, {
     headers: {
       'User-Agent':
         'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126.0.0.0 Mobile Safari/537.36',
-      'Accept-Language': 'es-ES,es;q=0.9,ca;q=0.8'
+      'Accept-Language': 'es-ES,es;q=0.9,ca;q=0.8',
+      Referer: 'https://ffcv.es/competiciones/'
     }
   });
   if (!resp.ok) {
@@ -169,7 +188,7 @@ function extraerEnlacesPartidosCercaDeFecha(htmlEquipo, fechaStr, urlBase) {
   const idx = sinScripts.indexOf(fechaStr);
   if (idx === -1) return { urlPartido: '', pabellon: '', urlMapa: '' };
 
-  const tramo = sinScripts.slice(Math.max(0, idx - 300), idx + 1800);
+  const tramo = sinScripts.slice(Math.max(0, idx - 400), idx + 2200);
   const regexEnlace = /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let urlPartido = '';
   let pabellon = '';
@@ -409,6 +428,70 @@ const ACTAS_CAPTURAS_FFCV = {
   }
 };
 
+function parsearHtmlEquipo(html, urlUsada, categoria, sufijoEquipo, aplicarDatosBaseBenajmin) {
+  const textoPlano = String(html || '')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<\/(tr|div|p|li|td|th|h\d|span|section|article)>/gi, ' | ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const bloques = textoPlano.split('|').map((s) => s.trim()).filter(Boolean);
+  const candidatos = [];
+  const fechasVistas = new Set();
+  const regexFecha = /(\d{2}[/-]\d{2}[/-]\d{4})/;
+  const regexResultado = /\b(\d{1,2})\s*-\s*(\d{1,2})\b/;
+  const regexHora = /\b([01]?\d|2[0-3]):([0-5]\d)\b/;
+
+  for (let i = 0; i < bloques.length; i += 1) {
+    const mFecha = regexFecha.exec(bloques[i]);
+    if (!mFecha) continue;
+
+    const fechaStr = mFecha[1].replace(/-/g, '/');
+    if (fechasVistas.has(fechaStr)) continue;
+    fechasVistas.add(fechaStr);
+
+    const ventana = bloques.slice(Math.max(0, i - 3), i + 16).join(' ');
+    const mRes = regexResultado.exec(ventana);
+    const mHora = regexHora.exec(ventana);
+
+    const esDescanso = /descans/i.test(ventana);
+    const rivalMatch = /(?:vs\.?|contra|-|frente a)\s*([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9.'\s&-]{3,50})/i.exec(ventana);
+    const rival = esDescanso ? 'Descansa' : rivalMatch ? rivalMatch[1].trim() : '';
+
+    const condicion = esDescanso
+      ? 'Descanso'
+      : /visitante/i.test(ventana)
+      ? 'Visitante'
+      : 'Local';
+
+    const jornadaMatch = /jornada\s*(\d+)/i.exec(ventana);
+    const jornadaNum = jornadaMatch ? jornadaMatch[1] : String(candidatos.length + 1);
+    const actaExtra = aplicarDatosBaseBenajmin ? ACTAS_CAPTURAS_FFCV[fechaStr] || null : null;
+    const ubicExtra = aplicarDatosBaseBenajmin ? UBICACIONES_CAPTURAS_FFCV[fechaStr] || null : null;
+    const enlacesCerca = extraerEnlacesPartidosCercaDeFecha(html, mFecha[1], urlUsada);
+
+    candidatos.push({
+      id: `ffcv${sufijoEquipo}_${String(categoria).toLowerCase().replace(/[^a-z0-9]+/g, '_')}_j${jornadaNum}`,
+      categoria,
+      rival,
+      condicion,
+      fecha: fechaStr,
+      hora: mHora ? `${mHora[1].padStart(2, '0')}:${mHora[2]}` : '',
+      esDescanso,
+      jornadaNum,
+      actaExtra,
+      ubicExtra,
+      enlacesCerca,
+      resultadoDetectado: mRes ? `${Number(mRes[1])} - ${Number(mRes[2])}` : ''
+    });
+  }
+
+  return candidatos;
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ ok: false, error: 'Método no permitido' });
@@ -424,65 +507,27 @@ export default async function handler(req, res) {
     const sufijoEquipo = codEquipoMatch ? `_${codEquipoMatch[1]}` : '';
     const aplicarDatosBaseBenajmin = codEquipoMatch?.[1] === '904778052';
 
-    const html = await fetchHtmlFfcv(url);
-    const textoPlano = html
-      .replace(/<script[\s\S]*?<\/script>/gi, ' ')
-      .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-      .replace(/<\/(tr|div|p|li|td|th|h\d)>/gi, ' | ')
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/&nbsp;/gi, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
+    const urlsCandidatas = construirUrlsCandidatasFfcv(url);
+    let candidatos = [];
+    let urlExitosa = url;
 
-    const bloques = textoPlano.split('|').map((s) => s.trim()).filter(Boolean);
-    const candidatos = [];
-    const fechasVistas = new Set();
-    const regexFecha = /(\d{2}\/\d{2}\/\d{4})/;
-    const regexResultado = /\b(\d{1,2})\s*-\s*(\d{1,2})\b/;
-    const regexHora = /\b([01]?\d|2[0-3]):([0-5]\d)\b/;
-
-    for (let i = 0; i < bloques.length; i += 1) {
-      const mFecha = regexFecha.exec(bloques[i]);
-      if (!mFecha) continue;
-
-      const fechaStr = mFecha[1];
-      if (fechasVistas.has(fechaStr)) continue;
-      fechasVistas.add(fechaStr);
-
-      const ventana = bloques.slice(i, i + 10).join(' ');
-      const mRes = regexResultado.exec(ventana);
-      const mHora = regexHora.exec(ventana);
-
-      const esDescanso = /descans/i.test(ventana);
-      const rivalMatch = /(?:vs\.?|contra|-)\s*([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9.'\s&-]{3,45})/i.exec(ventana);
-      const rival = esDescanso ? 'Descansa' : rivalMatch ? rivalMatch[1].trim() : '';
-
-      const condicion = esDescanso
-        ? 'Descanso'
-        : /visitante/i.test(ventana)
-        ? 'Visitante'
-        : 'Local';
-
-      const jornadaMatch = /jornada\s*(\d+)/i.exec(ventana);
-      const jornadaNum = jornadaMatch ? jornadaMatch[1] : String(candidatos.length + 1);
-      const actaExtra = aplicarDatosBaseBenajmin ? ACTAS_CAPTURAS_FFCV[fechaStr] || null : null;
-      const ubicExtra = aplicarDatosBaseBenajmin ? UBICACIONES_CAPTURAS_FFCV[fechaStr] || null : null;
-      const enlacesCerca = extraerEnlacesPartidosCercaDeFecha(html, fechaStr, url);
-
-      candidatos.push({
-        id: `ffcv${sufijoEquipo}_${String(categoria).toLowerCase().replace(/[^a-z0-9]+/g, '_')}_j${jornadaNum}`,
-        categoria,
-        rival,
-        condicion,
-        fecha: fechaStr,
-        hora: mHora ? `${mHora[1].padStart(2, '0')}:${mHora[2]}` : '',
-        esDescanso,
-        jornadaNum,
-        actaExtra,
-        ubicExtra,
-        enlacesCerca,
-        resultadoDetectado: mRes ? `${Number(mRes[1])} - ${Number(mRes[2])}` : ''
-      });
+    for (const candidata of urlsCandidatas) {
+      try {
+        const html = await fetchHtmlFfcv(candidata);
+        const detectados = parsearHtmlEquipo(
+          html,
+          candidata,
+          categoria,
+          sufijoEquipo,
+          aplicarDatosBaseBenajmin
+        );
+        if (detectados.length > 0) {
+          candidatos = detectados;
+          urlExitosa = candidata;
+          break;
+        }
+      } catch {
+      }
     }
 
     const partidos = await Promise.all(
@@ -536,7 +581,7 @@ export default async function handler(req, res) {
 
         return {
           id: item.id,
-          categoria: item.categoria,
+          categoria,
           estado,
           ...(item.rival ? { rival: item.rival } : {}),
           condicion: item.condicion,
@@ -546,6 +591,7 @@ export default async function handler(req, res) {
           urlMapa: urlMapaFinal,
           resultado: resultadoReal,
           urlPartido: urlPartidoFinal,
+          urlOrigen: urlExitosa,
           actaLocal: estado === 'jugados' ? item.actaExtra?.actaLocal || null : null,
           actaVisitante: estado === 'jugados' ? item.actaExtra?.actaVisitante || null : null
         };
