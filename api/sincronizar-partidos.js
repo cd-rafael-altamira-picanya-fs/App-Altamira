@@ -1224,6 +1224,178 @@ function combinarConCalendarioBase(basePartidos, partidosDetectados, categoria, 
   return combinados;
 }
 
+
+const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
+  {
+    id: 'ffcv_26848_valenta_j1',
+    categoria: 'Promoción Valenta ♀',
+    estado: 'por-jugar',
+    rival: 'Descansa',
+    condicion: 'Descanso',
+    fecha: '27/09/2026',
+    hora: '',
+    pabellon: 'Jornada 1 · Descansa',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_26848_valenta_j2',
+    categoria: 'Promoción Valenta ♀',
+    estado: 'jugados',
+    rival: 'C.D. Maguen Alfafar F.S.',
+    condicion: 'Local',
+    fecha: '03/10/2026',
+    hora: '',
+    pabellon: 'Jornada 2 · FFCV',
+    urlMapa: '',
+    resultado: '3 - 2'
+  },
+  {
+    id: 'ffcv_26848_valenta_j3',
+    categoria: 'Promoción Valenta ♀',
+    estado: 'jugados',
+    rival: 'Maristas Cullera',
+    condicion: 'Visitante',
+    fecha: '01/11/2026',
+    hora: '',
+    pabellon: 'Jornada 3 · FFCV',
+    urlMapa: '',
+    resultado: '3 - 1'
+  },
+  {
+    id: 'ffcv_26848_valenta_j4',
+    categoria: 'Promoción Valenta ♀',
+    estado: 'jugados',
+    rival: "C.F.S. Aliança Quart de Poblet 'A'",
+    condicion: 'Local',
+    fecha: '17/10/2026',
+    hora: '',
+    pabellon: 'Jornada 4 · FFCV',
+    urlMapa: '',
+    resultado: '0 - 5'
+  },
+  {
+    id: 'ffcv_26848_valenta_j5',
+    categoria: 'Promoción Valenta ♀',
+    estado: 'jugados',
+    rival: 'C.D. Inter Marjal',
+    condicion: 'Visitante',
+    fecha: '25/10/2026',
+    hora: '',
+    pabellon: 'Jornada 5 · FFCV',
+    urlMapa: '',
+    resultado: '5 - 1'
+  },
+  {
+    id: 'ffcv_26848_valenta_j6',
+    categoria: 'Promoción Valenta ♀',
+    estado: 'jugados',
+    rival: "C.F.S. L'Olleria La Vall d'Albaida 'A'",
+    condicion: 'Local',
+    fecha: '31/10/2026',
+    hora: '',
+    pabellon: 'Jornada 6 · FFCV',
+    urlMapa: '',
+    resultado: '3 - 0'
+  },
+  {
+    id: 'ffcv_26848_valenta_j7',
+    categoria: 'Promoción Valenta ♀',
+    estado: 'jugados',
+    rival: 'Santa Ana Algemesí C.D.',
+    condicion: 'Visitante',
+    fecha: '08/11/2026',
+    hora: '',
+    pabellon: 'Jornada 7 · FFCV',
+    urlMapa: '',
+    resultado: '0 - 2'
+  },
+  {
+    id: 'ffcv_26848_valenta_j8',
+    categoria: 'Promoción Valenta ♀',
+    estado: 'por-jugar',
+    rival: 'Descansa',
+    condicion: 'Descanso',
+    fecha: '14/11/2026',
+    hora: '20:30',
+    pabellon: 'Jornada 8 · Descansa',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_26848_valenta_j9',
+    categoria: 'Promoción Valenta ♀',
+    estado: 'jugados',
+    rival: 'C.D. Maguen Alfafar F.S.',
+    condicion: 'Visitante',
+    fecha: '22/11/2026',
+    hora: '',
+    pabellon: 'Jornada 9 · FFCV',
+    urlMapa: '',
+    resultado: '11 - 2'
+  },
+  {
+    id: 'ffcv_26848_valenta_j10',
+    categoria: 'Promoción Valenta ♀',
+    estado: 'jugados',
+    rival: 'Maristas Cullera',
+    condicion: 'Local',
+    fecha: '28/11/2026',
+    hora: '',
+    pabellon: 'Jornada 10 · FFCV',
+    urlMapa: '',
+    resultado: '1 - 2'
+  },
+  {
+    id: 'ffcv_26848_valenta_j11',
+    categoria: 'Promoción Valenta ♀',
+    estado: 'por-jugar',
+    rival: "C.F.S. Aliança Quart de Poblet 'A'",
+    condicion: 'Visitante',
+    fecha: '05/12/2026',
+    hora: '18:00',
+    pabellon: 'Jornada 11 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_26848_valenta_j12',
+    categoria: 'Promoción Valenta ♀',
+    estado: 'por-jugar',
+    rival: 'C.D. Inter Marjal',
+    condicion: 'Local',
+    fecha: '12/12/2026',
+    hora: '20:30',
+    pabellon: 'Jornada 12 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_26848_valenta_j13',
+    categoria: 'Promoción Valenta ♀',
+    estado: 'por-jugar',
+    rival: "C.F.S. L'Olleria La Vall d'Albaida 'A'",
+    condicion: 'Visitante',
+    fecha: '20/12/2026',
+    hora: '11:00',
+    pabellon: 'Jornada 13 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_26848_valenta_j14',
+    categoria: 'Promoción Valenta ♀',
+    estado: 'por-jugar',
+    rival: 'Santa Ana Algemesí C.D.',
+    condicion: 'Local',
+    fecha: '09/01/2027',
+    hora: '20:30',
+    pabellon: 'Jornada 14 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  }
+];
+
 function parsearHtmlEquipo(html, urlUsada, categoria, sufijoEquipo, aplicarDatosBaseBenajmin) {
   const textoPlano = String(html || '')
     .replace(/<!--[\s\S]*?-->/g, ' ')
@@ -1448,6 +1620,8 @@ export default async function handler(req, res) {
         ? combinarConCalendarioBase(PARTIDOS_ALEVIN_CAPTURAS_FFCV, partidos, categoria, urlExitosa)
         : codEquipoMatch?.[1] === '905540140'
         ? combinarConCalendarioBase(PARTIDOS_JUVENIL_CAPTURAS_FFCV, partidos, categoria, urlExitosa)
+        : codEquipoMatch?.[1] === '26848'
+        ? combinarConCalendarioBase(PARTIDOS_VALENTA_CAPTURAS_FFCV, partidos, categoria, urlExitosa)
         : partidos;
 
     return res.status(200).json({
