@@ -24,35 +24,6 @@ const DIRECCIONES_POR_INSTALACION = {
   'pabellón el vedat': 'Pabellón El Vedat, Torrent, Valencia'
 };
 
-const MESES_ES = {
-  enero: '01',
-  ene: '01',
-  febrero: '02',
-  feb: '02',
-  marzo: '03',
-  mar: '03',
-  abril: '04',
-  abr: '04',
-  mayo: '05',
-  may: '05',
-  junio: '06',
-  jun: '06',
-  julio: '07',
-  jul: '07',
-  agosto: '08',
-  ago: '08',
-  septiembre: '09',
-  setiembre: '09',
-  sep: '09',
-  set: '09',
-  octubre: '10',
-  oct: '10',
-  noviembre: '11',
-  nov: '11',
-  diciembre: '12',
-  dic: '12'
-};
-
 function normalizarClave(texto) {
   return String(texto || '')
     .toLowerCase()
@@ -200,7 +171,7 @@ function extraerDatosDeFichaPartidoHtml(htmlPartido) {
   );
   const urlMapa = construirUrlGoogleMaps(pabellon, linkMapa?.href || '');
 
-  const mHora = /\b([01]?\d|2[0-3]):([0-5]\d)(?:\s*h\.?)?\b/i.exec(limpio);
+  const mHora = /\b([01]?\d|2[0-3]):([0-5]\d)\b/.exec(limpio);
   const hora = mHora ? `${mHora[1].padStart(2, '0')}:${mHora[2]}` : '';
 
   const mRes = /\b(\d{1,2})\s*-\s*(\d{1,2})\b/.exec(limpio);
@@ -209,17 +180,15 @@ function extraerDatosDeFichaPartidoHtml(htmlPartido) {
   return { pabellon, urlMapa, hora, resultado };
 }
 
-function extraerEnlacesPartidosCercaDeFecha(htmlEquipo, fechaNeedle, urlBase) {
+function extraerEnlacesPartidosCercaDeFecha(htmlEquipo, fechaStr, urlBase) {
   const sinScripts = String(htmlEquipo || '')
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
     .replace(/<style[\s\S]*?<\/style>/gi, ' ');
 
-  const idx = fechaNeedle ? sinScripts.toLowerCase().indexOf(String(fechaNeedle).toLowerCase()) : -1;
-  const tramo =
-    idx !== -1
-      ? sinScripts.slice(Math.max(0, idx - 400), idx + 2400)
-      : sinScripts.slice(0, 4000);
+  const idx = sinScripts.indexOf(fechaStr);
+  if (idx === -1) return { urlPartido: '', pabellon: '', urlMapa: '' };
 
+  const tramo = sinScripts.slice(Math.max(0, idx - 400), idx + 2200);
   const regexEnlace = /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
   let urlPartido = '';
   let pabellon = '';
@@ -459,135 +428,340 @@ const ACTAS_CAPTURAS_FFCV = {
   }
 };
 
-const ACTAS_ALEVIN_J1 = {
-  pabellon: 'Polideportivo de Picanya Pista Techada',
-  resultado: '0 - 0',
-  urlPartido: 'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=26577',
-  actaLocal: {
-    sistema: '1-1-2-1',
-    titulares: [
-      { nombre: 'ABAD PLAZA, GUILLERMO', posicion: 'Portero/a', dorsal: '1', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
-      { nombre: 'Marcos', posicion: 'Alas', dorsal: '2', foto: '' },
-      { nombre: 'Didac', posicion: 'Pivot', dorsal: '9', foto: '' },
-      { nombre: 'LAZARO FERNANDEZ, DYLAN', posicion: 'Cierre', dorsal: '10', badge: 'C', badgeColor: '#f97316', foto: '' },
-      { nombre: 'ARGUELLO MARTINEZ, ERIC', posicion: 'Alas', dorsal: '74', foto: '' }
-    ],
-    suplentes: [
-      { nombre: 'Àxel', posicion: 'Portero/a', dorsal: '5', badge: 'PS', badgeColor: '#06b6d4', foto: '' },
-      { nombre: 'Ruben', posicion: 'Pivot', dorsal: '7', foto: '' },
-      { nombre: 'VISO BRAULIO, ALEIX', posicion: 'Pivot', dorsal: '11', foto: '' },
-      { nombre: 'ROMERO ESCAMILLA, AITANA', posicion: 'Pivot', dorsal: '18', foto: '' },
-      { nombre: 'BARRABINO BENNETT, SIMON', posicion: 'Alas', dorsal: '25', foto: '' }
-    ],
-    cuerpoTecnico: [
-      { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
-      { nombre: 'LAZARO GOMEZ, DANIEL', posicion: 'Delegado de Campo', dorsal: '', foto: '' }
-    ]
+
+const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
+  {
+    id: 'ffcv_28929097_alevin_j1',
+    categoria: 'Alevín ♂',
+    estado: 'jugados',
+    rival: "Col. Trinitarias Valencia 'A'",
+    condicion: 'Local',
+    fecha: '07/11/2026',
+    hora: '',
+    pabellon: 'Jornada 1 · FFCV',
+    urlMapa: '',
+    resultado: '0 - 0'
   },
-  actaVisitante: null
-};
+  {
+    id: 'ffcv_28929097_alevin_j2',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: 'Descansa',
+    condicion: 'Descanso',
+    fecha: '15/11/2026',
+    hora: '',
+    pabellon: 'Jornada 2 · Descansa',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_28929097_alevin_j3',
+    categoria: 'Alevín ♂',
+    estado: 'jugados',
+    rival: "S.D. San Pedro Pascual 'A'",
+    condicion: 'Local',
+    fecha: '21/11/2026',
+    hora: '',
+    pabellon: 'Jornada 3 · FFCV',
+    urlMapa: '',
+    resultado: '0 - 0'
+  },
+  {
+    id: 'ffcv_28929097_alevin_j4',
+    categoria: 'Alevín ♂',
+    estado: 'jugados',
+    rival: "Salesianos San Antonio Abad 'A'",
+    condicion: 'Visitante',
+    fecha: '27/11/2026',
+    hora: '',
+    pabellon: 'Jornada 4 · FFCV',
+    urlMapa: '',
+    resultado: '0 - 0'
+  },
+  {
+    id: 'ffcv_28929097_alevin_j5',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "Col. Santo Villanueva (Agustinos) 'A'",
+    condicion: 'Local',
+    fecha: '12/12/2026',
+    hora: '09:30',
+    pabellon: 'Jornada 5 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_28929097_alevin_j6',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "C.D. Juan Comenius 'A'",
+    condicion: 'Visitante',
+    fecha: '19/12/2026',
+    hora: '11:00',
+    pabellon: 'Jornada 6 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_28929097_alevin_j7',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "Col. Niño Jesús 'A'",
+    condicion: 'Visitante',
+    fecha: '08/01/2027',
+    hora: '19:00',
+    pabellon: 'Jornada 7 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_28929097_alevin_j8',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "C.B. Inmaculada Corazon de María 'A'",
+    condicion: 'Local',
+    fecha: '16/01/2027',
+    hora: '09:30',
+    pabellon: 'Jornada 8 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_28929097_alevin_j9',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "C.E. La Anunciación 'A'",
+    condicion: 'Visitante',
+    fecha: '23/01/2027',
+    hora: '10:00',
+    pabellon: 'Jornada 9 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_28929097_alevin_j10',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "C.D. Sagrada Familia 'A'",
+    condicion: 'Local',
+    fecha: '30/01/2027',
+    hora: '09:30',
+    pabellon: 'Jornada 10 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_28929097_alevin_j11',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "EDELWEISS SCHOOL 'A'",
+    condicion: 'Visitante',
+    fecha: '06/02/2027',
+    hora: '11:00',
+    pabellon: 'Jornada 11 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_28929097_alevin_j12',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "Col. Trinitarias Valencia 'A'",
+    condicion: 'Visitante',
+    fecha: '13/02/2027',
+    hora: '10:00',
+    pabellon: 'Jornada 12 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_28929097_alevin_j13',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: 'Descansa',
+    condicion: 'Local',
+    fecha: '20/02/2027',
+    hora: '09:30',
+    pabellon: 'Jornada 13 · Descansa',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_28929097_alevin_j14',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "S.D. San Pedro Pascual 'A'",
+    condicion: 'Visitante',
+    fecha: '26/02/2027',
+    hora: '19:00',
+    pabellon: 'Jornada 14 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_28929097_alevin_j15',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "Salesianos San Antonio Abad 'A'",
+    condicion: 'Local',
+    fecha: '06/03/2027',
+    hora: '09:30',
+    pabellon: 'Jornada 15 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_28929097_alevin_j16',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "Col. Santo Villanueva (Agustinos) 'A'",
+    condicion: 'Visitante',
+    fecha: '12/03/2027',
+    hora: '19:00',
+    pabellon: 'Jornada 16 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_28929097_alevin_j17',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "C.D. Juan Comenius 'A'",
+    condicion: 'Local',
+    fecha: '10/04/2027',
+    hora: '09:30',
+    pabellon: 'Jornada 17 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_28929097_alevin_j18',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "Col. Niño Jesús 'A'",
+    condicion: 'Local',
+    fecha: '17/04/2027',
+    hora: '09:30',
+    pabellon: 'Jornada 18 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_28929097_alevin_j19',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "C.B. Inmaculada Corazon de María 'A'",
+    condicion: 'Visitante',
+    fecha: '24/04/2027',
+    hora: '10:15',
+    pabellon: 'Jornada 19 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_28929097_alevin_j20',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "C.E. La Anunciación 'A'",
+    condicion: 'Local',
+    fecha: '08/05/2027',
+    hora: '09:30',
+    pabellon: 'Jornada 20 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_28929097_alevin_j21',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "C.D. Sagrada Familia 'A'",
+    condicion: 'Visitante',
+    fecha: '14/05/2027',
+    hora: '19:00',
+    pabellon: 'Jornada 21 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  },
+  {
+    id: 'ffcv_28929097_alevin_j22',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "EDELWEISS SCHOOL 'A'",
+    condicion: 'Local',
+    fecha: '22/05/2027',
+    hora: '09:30',
+    pabellon: 'Jornada 22 · FFCV',
+    urlMapa: '',
+    resultado: ''
+  }
+];
 
-function extraerFechaDeBloque(textoBloque) {
-  const limpio = String(textoBloque || '');
-  const mNum = /(\d{2}[/-]\d{2}[/-]\d{4})/.exec(limpio);
-  if (mNum) {
-    return {
-      fechaStr: mNum[1].replace(/-/g, '/'),
-      needle: mNum[1]
-    };
+function combinarConCalendarioAlevin(partidosDetectados, categoria, urlOrigen) {
+  const baseAlevin = PARTIDOS_ALEVIN_CAPTURAS_FFCV.map((pt) => ({
+    ...pt,
+    categoria: categoria || pt.categoria,
+    urlMapa: construirUrlGoogleMaps(pt.pabellon, pt.urlMapa),
+    urlPartido: '',
+    urlOrigen: urlOrigen || '',
+    actaLocal: null,
+    actaVisitante: null
+  }));
+
+  if (!Array.isArray(partidosDetectados) || partidosDetectados.length === 0) {
+    return baseAlevin;
   }
 
-  const regexMesTexto = new RegExp(
-    `\\b(\\d{1,2})\\s+(?:de\\s+)?(${Object.keys(MESES_ES).join('|')})(?:\\s+de\\s+|\\s+)(\\d{4})\\b`,
-    'i'
-  );
-  const mText = regexMesTexto.exec(limpio);
-  if (mText) {
-    const dia = String(Number(mText[1])).padStart(2, '0');
-    const mes = MESES_ES[normalizarClave(mText[2])] || '01';
-    const anio = mText[3];
-    return {
-      fechaStr: `${dia}/${mes}/${anio}`,
-      needle: mText[0]
-    };
+  const porFecha = new Map();
+  for (const pt of partidosDetectados) {
+    if (pt?.fecha) porFecha.set(String(pt.fecha).trim(), pt);
   }
 
-  return null;
+  const combinados = baseAlevin.map((basePt) => {
+    const det = porFecha.get(basePt.fecha);
+    if (!det) return basePt;
+
+    const rivalLimpio =
+      det.rival && !/^rival por confirmar$/i.test(String(det.rival).trim())
+        ? det.rival
+        : basePt.rival;
+    const condicionLimpia = det.condicion || basePt.condicion;
+    const horaLimpia = det.hora || basePt.hora;
+    const pabellonLimpio =
+      det.pabellon && !/^por confirmar/i.test(String(det.pabellon).trim())
+        ? det.pabellon
+        : basePt.pabellon;
+    const resultadoLimpio = det.resultado || basePt.resultado;
+    const estadoLimpio = resultadoLimpio ? 'jugados' : basePt.estado;
+
+    return {
+      ...basePt,
+      ...det,
+      rival: rivalLimpio,
+      condicion: condicionLimpia,
+      hora: horaLimpia,
+      pabellon: pabellonLimpio,
+      urlMapa: construirUrlGoogleMaps(pabellonLimpio, det.urlMapa || basePt.urlMapa),
+      resultado: resultadoLimpio,
+      estado: estadoLimpio
+    };
+  });
+
+  const fechasBase = new Set(baseAlevin.map((p) => p.fecha));
+  for (const det of partidosDetectados) {
+    if (det?.fecha && !fechasBase.has(String(det.fecha).trim())) {
+      combinados.push(det);
+    }
+  }
+
+  return combinados;
 }
 
-function extraerRivalYCondicionDeVentana(ventana) {
-  const texto = String(ventana || '').replace(/\s+/g, ' ').trim();
-  const esDescanso = /\bdescansa\b/i.test(texto);
-  if (esDescanso) {
-    return { rival: 'Descansa', condicion: 'Descanso', esDescanso: true };
-  }
-
-  const mVs =
-    /(?:vs\.?|contra|frente a)\s+([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9.'"'’\-()&\s]{3,55}?)(?=\s+(?:finalizado|pendiente|jornada|\d{1,2}:\d{2}|\||$))/i.exec(
-      texto
-    );
-  if (mVs) {
-    const rivalLimpiado = mVs[1]
-      .replace(/^c\.?\s*d\.?\s*rafael\s+altamira\s+picanya(?:\s*['"’]?a['"’]?)?\s*/i, '')
-      .trim();
-    if (rivalLimpiado && !/rafael\s+altamira/i.test(rivalLimpiado)) {
-      const condicion = /visitante/i.test(texto) ? 'Visitante' : 'Local';
-      return { rival: rivalLimpiado, condicion, esDescanso: false };
-    }
-  }
-
-  const patronAltamira = /c\.?\s*d\.?\s*rafael\s+altamira\s+picanya(?:\s*['"’]?a['"’]?)?/i;
-  if (patronAltamira.test(texto)) {
-    const partes = texto.split(patronAltamira);
-    const antes = String(partes[0] || '').trim();
-    const despues = String(partes[1] || '').trim();
-
-    const candidatoDespues = despues
-      .replace(/^(?:\d{1,2}\s*)+/i, '')
-      .replace(/^(?:finalizado|pendiente|\d{1,2}:\d{2}\s*h\.?|jornada\s*\d+|·|\|)+\s*/i, '')
-      .split(/\s+(?:finalizado|pendiente|jornada\s*\d+|\d{1,2}:\d{2}\s*h\.?|\|)/i)[0]
-      .replace(/\s+\d{1,2}\s*$/i, '')
-      .trim();
-
-    if (
-      candidatoDespues.length >= 3 &&
-      !/^(?:finalizado|pendiente|jornada|descansa|polideportivo|colegio|pabellon|pabellón)/i.test(
-        candidatoDespues
-      )
-    ) {
-      return { rival: candidatoDespues, condicion: 'Local', esDescanso: false };
-    }
-
-    const tokensAntes = antes
-      .replace(/(?:lunes|martes|miércoles|miercoles|jueves|viernes|sábado|sabado|domingo)\s+\d{1,2}\s+[a-z]+\s+(?:de\s+)?\d{4}/gi, ' ')
-      .replace(/jornada\s*\d+/gi, ' ')
-      .replace(/·|\|/g, ' ')
-      .trim();
-
-    const mAntes =
-      /([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9.'"'’\-()&\s]{3,50}?)(?:\s+\d{1,2})?\s*$/.exec(tokensAntes);
-    if (mAntes) {
-      const candidatoAntes = mAntes[1].replace(/^\d{1,2}\s+/, '').trim();
-      if (
-        candidatoAntes.length >= 3 &&
-        !/^(?:finalizado|pendiente|descansa|polideportivo|colegio|pabellon|pabellón)/i.test(
-          candidatoAntes
-        )
-      ) {
-        return { rival: candidatoAntes, condicion: 'Visitante', esDescanso: false };
-      }
-    }
-  }
-
-  const condicion = /visitante/i.test(texto) ? 'Visitante' : 'Local';
-  return { rival: '', condicion, esDescanso: false };
-}
-
-function parsearHtmlEquipo(html, urlUsada, categoria, sufijoEquipo, codEquipoStr) {
+function parsearHtmlEquipo(html, urlUsada, categoria, sufijoEquipo, aplicarDatosBaseBenajmin) {
   const textoPlano = String(html || '')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<\/(tr|div|p|li|td|th|h\d|span|section|article|button|a)>/gi, ' | ')
+    .replace(/<\/(tr|div|p|li|td|th|h\d|span|section|article)>/gi, ' | ')
     .replace(/<[^>]+>/g, ' ')
     .replace(/&nbsp;/gi, ' ')
     .replace(/\s+/g, ' ')
@@ -596,37 +770,37 @@ function parsearHtmlEquipo(html, urlUsada, categoria, sufijoEquipo, codEquipoStr
   const bloques = textoPlano.split('|').map((s) => s.trim()).filter(Boolean);
   const candidatos = [];
   const fechasVistas = new Set();
+  const regexFecha = /(\d{2}[/-]\d{2}[/-]\d{4})/;
   const regexResultado = /\b(\d{1,2})\s*-\s*(\d{1,2})\b/;
-  const regexHora = /\b([01]?\d|2[0-3]):([0-5]\d)(?:\s*h\.?)?\b/i;
-
-  const aplicarDatosBaseBenajmin = codEquipoStr === '904778052';
-  const aplicarDatosBaseAlevin = codEquipoStr === '28929097';
+  const regexHora = /\b([01]?\d|2[0-3]):([0-5]\d)\b/;
 
   for (let i = 0; i < bloques.length; i += 1) {
-    const infoFecha = extraerFechaDeBloque(bloques[i]);
-    if (!infoFecha) continue;
+    const mFecha = regexFecha.exec(bloques[i]);
+    if (!mFecha) continue;
 
-    const { fechaStr, needle } = infoFecha;
+    const fechaStr = mFecha[1].replace(/-/g, '/');
     if (fechasVistas.has(fechaStr)) continue;
     fechasVistas.add(fechaStr);
 
-    const ventana = bloques.slice(Math.max(0, i - 2), i + 18).join(' | ');
+    const ventana = bloques.slice(Math.max(0, i - 3), i + 16).join(' ');
     const mRes = regexResultado.exec(ventana);
     const mHora = regexHora.exec(ventana);
-    const { rival, condicion, esDescanso } = extraerRivalYCondicionDeVentana(ventana);
+
+    const esDescanso = /descans/i.test(ventana);
+    const rivalMatch = /(?:vs\.?|contra|-|frente a)\s*([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9.'\s&-]{3,50})/i.exec(ventana);
+    const rival = esDescanso ? 'Descansa' : rivalMatch ? rivalMatch[1].trim() : '';
+
+    const condicion = esDescanso
+      ? 'Descanso'
+      : /visitante/i.test(ventana)
+      ? 'Visitante'
+      : 'Local';
 
     const jornadaMatch = /jornada\s*(\d+)/i.exec(ventana);
     const jornadaNum = jornadaMatch ? jornadaMatch[1] : String(candidatos.length + 1);
-
-    let actaExtra = null;
-    if (aplicarDatosBaseBenajmin) {
-      actaExtra = ACTAS_CAPTURAS_FFCV[fechaStr] || null;
-    } else if (aplicarDatosBaseAlevin && (fechaStr === '07/11/2026' || jornadaNum === '1')) {
-      actaExtra = ACTAS_ALEVIN_J1;
-    }
-
+    const actaExtra = aplicarDatosBaseBenajmin ? ACTAS_CAPTURAS_FFCV[fechaStr] || null : null;
     const ubicExtra = aplicarDatosBaseBenajmin ? UBICACIONES_CAPTURAS_FFCV[fechaStr] || null : null;
-    const enlacesCerca = extraerEnlacesPartidosCercaDeFecha(html, needle, urlUsada);
+    const enlacesCerca = extraerEnlacesPartidosCercaDeFecha(html, mFecha[1], urlUsada);
 
     candidatos.push({
       id: `ffcv${sufijoEquipo}_${String(categoria).toLowerCase().replace(/[^a-z0-9]+/g, '_')}_j${jornadaNum}`,
@@ -663,8 +837,8 @@ export default async function handler(req, res) {
     }
 
     const codEquipoMatch = /[?&]cod_equipo=(\d+)/i.exec(url);
-    const codEquipoStr = codEquipoMatch?.[1] || '';
-    const sufijoEquipo = codEquipoStr ? `_${codEquipoStr}` : '';
+    const sufijoEquipo = codEquipoMatch ? `_${codEquipoMatch[1]}` : '';
+    const aplicarDatosBaseBenajmin = codEquipoMatch?.[1] === '904778052';
 
     const urlsCandidatas = construirUrlsCandidatasFfcv(url);
     let candidatos = [];
@@ -679,7 +853,7 @@ export default async function handler(req, res) {
           candidata,
           categoria,
           sufijoEquipo,
-          codEquipoStr
+          aplicarDatosBaseBenajmin
         );
         intentos.push({
           url: candidata,
@@ -700,7 +874,7 @@ export default async function handler(req, res) {
       }
     }
 
-    console.log('[sincronizar-partidos]', JSON.stringify({ categoria, codEquipo: codEquipoStr, intentos }));
+    console.log('[sincronizar-partidos]', JSON.stringify({ categoria, codEquipo: codEquipoMatch?.[1] || '', intentos }));
 
     const partidos = await Promise.all(
       candidatos.map(async (item) => {
@@ -770,7 +944,16 @@ export default async function handler(req, res) {
       })
     );
 
-    return res.status(200).json({ ok: true, partidos, debug: { categoria, intentos } });
+    const partidosFinales =
+      codEquipoMatch?.[1] === '28929097'
+        ? combinarConCalendarioAlevin(partidos, categoria, urlExitosa)
+        : partidos;
+
+    return res.status(200).json({
+      ok: true,
+      partidos: partidosFinales,
+      debug: { categoria, intentos }
+    });
   } catch (err) {
     return res.status(500).json({ ok: false, error: err?.message || 'Error al leer FFCV' });
   }
