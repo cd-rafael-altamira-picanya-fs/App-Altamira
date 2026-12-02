@@ -40,7 +40,7 @@ const PIN_INICIAL_OBLIGATORIO = '1234';
 const PIN_DIRECTIVA_INICIAL = '1980';
 const MAX_PERFILES_ESPECIALES_DIRECTIVA = 4;
 const TTL_SINCRONIZACION_MS = 6 * 60 * 60 * 1000;
-const CLAVE_PARTIDOS_LOCAL = 'cdra_partidos_local_ffcv_v6';
+const CLAVE_PARTIDOS_LOCAL = 'cdra_partidos_local_ffcv_v7';
 
 const URL_PARTIDO_J3_FFCV =
   'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=26577319#alineaciones';
@@ -919,7 +919,7 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
 
   for (const raw of listaEntrante) {
     if (!raw || typeof raw !== 'object') continue;
-    const cat = raw.categoria || categoriaActiva || 'Benjamín ♂';
+    const cat = categoriaActiva || raw.categoria || 'Benjamín ♂';
     const fecha = String(raw.fecha || 'Por confirmar').trim();
     const id = String(raw.id || clavePartido({ ...raw, categoria: cat }, cat)).trim();
     const previo = mapaActual.get(id);
@@ -977,7 +977,7 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
       ...(previo || {}),
       ...raw,
       id,
-      categoria: cat,
+      categoria: categoriaActiva || cat,
       rival,
       condicion,
       fecha,
@@ -2306,9 +2306,23 @@ export default function App() {
       setPartidosLista(fusion.partidos);
       guardarLocalSeguro(CLAVE_PARTIDOS_LOCAL, fusion.partidos);
 
-      alert(
-        `Actualizado desde FFCV: ${fusion.nuevosCount} partido(s) nuevo(s) y ${fusion.pasadosAJugadosCount} movido(s) a Jugados.`
+      const catNorm = normalizarCategoria(categoriaActiva || '');
+      const partidosCat = fusion.partidos.filter(
+        (p) => p && normalizarCategoria(p.categoria || '') === catNorm
       );
+      const enSubtabActual = partidosCat.filter((p) => String(p.estado || '') === partidosSubtab).length;
+      const enPorJugar = partidosCat.filter((p) => String(p.estado || '') === 'por-jugar').length;
+      const enJugados = partidosCat.filter((p) => String(p.estado || '') === 'jugados').length;
+      if (enSubtabActual === 0) {
+        if (enPorJugar > 0) setPartidosSubtab('por-jugar');
+        else if (enJugados > 0) setPartidosSubtab('jugados');
+      }
+
+      setTimeout(() => {
+        alert(
+          `Actualizado desde FFCV: ${fusion.nuevosCount} partido(s) nuevo(s) y ${fusion.pasadosAJugadosCount} movido(s) a Jugados.`
+        );
+      }, 30);
     } catch (err) {
       const fusionLocal = fusionarPartidosFfcv(baseActual, [], categoriaActiva);
       setPartidosLista(fusionLocal.partidos);
