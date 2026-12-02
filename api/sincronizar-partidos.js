@@ -21,7 +21,29 @@ const DIRECCIONES_POR_INSTALACION = {
   'colegio inmaculado corazón de maría a': 'Colegio Inmaculado Corazón de María, Valencia',
   'colegio sagrada familia': 'Colegio Sagrada Familia, Valencia',
   'pabellon el vedat': 'Pabellón El Vedat, Torrent, Valencia',
-  'pabellón el vedat': 'Pabellón El Vedat, Torrent, Valencia'
+  'pabellón el vedat': 'Pabellón El Vedat, Torrent, Valencia',
+  'pabellon deportivo san jose de calasanz': '39.476037,-0.363838',
+  'pabellón deportivo san jose de calasanz': '39.476037,-0.363838',
+  'pabellon deportivo anabel medina torrent': '39.431637,-0.485786',
+  'pabellón deportivo anabel medina torrent': '39.431637,-0.485786',
+  "palau d'esport de alzira": 'Carrer Pere Morell, 46600 Alzira, Valencia',
+  'pabellon mpal. fuente la higuera': 'Carrer Barranc, 12, Font de la Figuera',
+  'pabellón mpal. fuente la higuera': 'Carrer Barranc, 12, Font de la Figuera',
+  'pavello municipal': 'Carrer Barranc, 12, Font de la Figuera',
+  'pista colegio publico juan comenius pabellon': 'C. San Pancracio, 33, La Zaidía, 46009 Valencia',
+  'comenius centre educatiu': 'C. San Pancracio, 33, La Zaidía, 46009 Valencia',
+  'ceip el baladre pista 1': 'Carrer la Senyera, 52, 46210 Picanya, València',
+  'colegio publico baladre': 'Carrer la Senyera, 52, 46210 Picanya, València',
+  'colegio público baladre': 'Carrer la Senyera, 52, 46210 Picanya, València',
+  'polideportivo mpal. de picassent pista futbol sala': 'Av. Blasco Ibáñez, 4, 46220 Picassent, Valencia',
+  "pabellon deportivo d'esports-carcaixent": '39.119187,-0.453044',
+  "pabellón deportivo d'esports-carcaixent": '39.119187,-0.453044',
+  'pabellon polideportivo carcaixent': '39.119187,-0.453044',
+  'pabellón polideportivo carcaixent': '39.119187,-0.453044',
+  'pabellon deportivo mpal. bovalar (pista azul)': 'Jaume I, 21-17, Alaquàs',
+  'pabellón deportivo mpal. bovalar (pista azul)': 'Jaume I, 21-17, Alaquàs',
+  'pabellon deportivo mpal. de sueca': 'Pabellón Deportivo Municipal de Sueca, Sueca, Valencia',
+  'pabellón deportivo mpal. de sueca': 'Pabellón Deportivo Municipal de Sueca, Sueca, Valencia'
 };
 
 function normalizarClave(texto) {
@@ -810,8 +832,8 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '18/09/2026',
     hora: '',
-    pabellon: 'Jornada 1 · FFCV',
-    urlMapa: '',
+    pabellon: 'Pabellón Deportivo San Jose de Calasanz',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=39.476037%2C-0.363838',
     resultado: '4 - 2'
   },
   {
@@ -822,8 +844,8 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '26/09/2026',
     hora: '',
-    pabellon: 'Jornada 2 · FFCV',
-    urlMapa: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=39.445985%2C-0.442208',
     resultado: '0 - 4'
   },
   {
@@ -834,8 +856,8 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '04/10/2026',
     hora: '',
-    pabellon: 'Jornada 3 · FFCV',
-    urlMapa: '',
+    pabellon: 'Pabellón Deportivo Anabel Medina Torrent',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=39.431637%2C-0.485786',
     resultado: '2 - 1'
   },
   {
@@ -846,8 +868,8 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '17/10/2026',
     hora: '',
-    pabellon: 'Jornada 4 · FFCV',
-    urlMapa: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=39.445985%2C-0.442208',
     resultado: '2 - 3'
   },
   {
@@ -858,8 +880,8 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '24/10/2026',
     hora: '',
-    pabellon: 'Jornada 5 · FFCV',
-    urlMapa: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=39.445985%2C-0.442208',
     resultado: '3 - 4'
   },
   {
@@ -870,8 +892,8 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '15/11/2026',
     hora: '',
-    pabellon: 'Jornada 6 · FFCV',
-    urlMapa: '',
+    pabellon: 'Palau D\'Esport de Alzira',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=Carrer%20Pere%20Morell%2C%2046600%20Alzira%2C%20Valencia',
     resultado: '5 - 0'
   },
   {
@@ -882,8 +904,8 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '07/11/2026',
     hora: '',
-    pabellon: 'Jornada 7 · FFCV',
-    urlMapa: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=39.445985%2C-0.442208',
     resultado: '3 - 11'
   },
   {
@@ -894,8 +916,8 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '14/11/2026',
     hora: '',
-    pabellon: 'Jornada 8 · FFCV',
-    urlMapa: '',
+    pabellon: 'Pabellón Mpal. Fuente la Higuera',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=Carrer%20Barranc%2C%2012%2C%20Font%20de%20la%20Figuera',
     resultado: '4 - 1'
   },
   {
@@ -906,8 +928,8 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '21/11/2026',
     hora: '',
-    pabellon: 'Jornada 9 · FFCV',
-    urlMapa: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=39.445985%2C-0.442208',
     resultado: '4 - 5'
   },
   {
@@ -918,8 +940,8 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '28/11/2026',
     hora: '',
-    pabellon: 'Jornada 10 · FFCV',
-    urlMapa: '',
+    pabellon: 'Pista Colegio Publico Juan Comenius Pabellon',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=C.%20San%20Pancracio%2C%2033%2C%20La%20Zaid%C3%ADa%2C%2046009%20Valencia',
     resultado: '2 - 1'
   },
   {
@@ -930,8 +952,8 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '12/12/2026',
     hora: '12:00',
-    pabellon: 'Jornada 11 · FFCV',
-    urlMapa: '',
+    pabellon: 'CEIP El Baladre Pista 1',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=Carrer%20la%20Senyera%2C%2052%2C%2046210%20Picanya%2C%20Val%C3%A8ncia',
     resultado: ''
   },
   {
@@ -942,8 +964,8 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '19/12/2026',
     hora: '12:00',
-    pabellon: 'Jornada 12 · FFCV',
-    urlMapa: '',
+    pabellon: 'Polideportivo Mpal. de Picassent Pista Futbol Sala',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=Av.%20Blasco%20Ib%C3%A1%C3%B1ez%2C%204%2C%2046220%20Picassent%2C%20Valencia',
     resultado: ''
   },
   {
@@ -954,8 +976,8 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '09/01/2027',
     hora: '12:00',
-    pabellon: 'Jornada 13 · FFCV',
-    urlMapa: '',
+    pabellon: 'CEIP El Baladre Pista 1',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=Carrer%20la%20Senyera%2C%2052%2C%2046210%20Picanya%2C%20Val%C3%A8ncia',
     resultado: ''
   },
   {
@@ -966,8 +988,8 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '17/01/2027',
     hora: '11:15',
-    pabellon: 'Jornada 14 · FFCV',
-    urlMapa: '',
+    pabellon: 'Pabellón Deportivo D\'esports-Carcaixent',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=39.119187%2C-0.453044',
     resultado: ''
   },
   {
@@ -978,8 +1000,8 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '23/01/2027',
     hora: '12:00',
-    pabellon: 'Jornada 15 · FFCV',
-    urlMapa: '',
+    pabellon: 'CEIP El Baladre Pista 1',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=Carrer%20la%20Senyera%2C%2052%2C%2046210%20Picanya%2C%20Val%C3%A8ncia',
     resultado: ''
   },
   {
@@ -990,8 +1012,8 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '30/01/2027',
     hora: '12:00',
-    pabellon: 'Jornada 16 · FFCV',
-    urlMapa: '',
+    pabellon: 'CEIP El Baladre Pista 1',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=Carrer%20la%20Senyera%2C%2052%2C%2046210%20Picanya%2C%20Val%C3%A8ncia',
     resultado: ''
   },
   {
@@ -1002,8 +1024,8 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '06/02/2027',
     hora: '20:00',
-    pabellon: 'Jornada 17 · FFCV',
-    urlMapa: '',
+    pabellon: 'Pabellón Deportivo Mpal. Bovalar (pista azul)',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=Jaume%20I%2C%2021-17%2C%20Alaqu%C3%A0s',
     resultado: ''
   },
   {
@@ -1014,8 +1036,8 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '13/02/2027',
     hora: '12:00',
-    pabellon: 'Jornada 18 · FFCV',
-    urlMapa: '',
+    pabellon: 'CEIP El Baladre Pista 1',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=Carrer%20la%20Senyera%2C%2052%2C%2046210%20Picanya%2C%20Val%C3%A8ncia',
     resultado: ''
   },
   {
@@ -1026,8 +1048,8 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '20/02/2027',
     hora: '12:00',
-    pabellon: 'Jornada 19 · FFCV',
-    urlMapa: '',
+    pabellon: 'Pabellón Deportivo Mpal. de Sueca',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=Pabell%C3%B3n%20Deportivo%20Municipal%20de%20Sueca%2C%20Sueca%2C%20Valencia',
     resultado: ''
   },
   {
