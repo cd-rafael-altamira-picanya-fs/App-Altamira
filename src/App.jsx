@@ -2318,10 +2318,23 @@ export default function App() {
         else if (enJugados > 0) setPartidosSubtab('jugados');
       }
 
+      const detallesDebug = Array.isArray(data?.debug?.intentos)
+        ? data.debug.intentos
+            .map((it) => {
+              if (it?.error) return `- ${it.url}: ERROR (${it.error})`;
+              const muestra = String(it?.textoMuestra || '').slice(0, 140);
+              return `- ${it.url}: html=${it.htmlLength ?? 0}, texto=${it.textoLength ?? 0}, detectados=${it.detectados ?? 0} | ${muestra}`;
+            })
+            .join('\n')
+        : '';
+
+      const mensajeFinal =
+        fusion.nuevosCount === 0 && fusion.pasadosAJugadosCount === 0 && detallesDebug
+          ? `Actualizado desde FFCV: 0 partido(s) nuevo(s) y 0 movido(s) a Jugados.\n\nDiagnóstico FFCV (${categoriaActiva}):\n${detallesDebug}`
+          : `Actualizado desde FFCV: ${fusion.nuevosCount} partido(s) nuevo(s) y ${fusion.pasadosAJugadosCount} movido(s) a Jugados.`;
+
       setTimeout(() => {
-        alert(
-          `Actualizado desde FFCV: ${fusion.nuevosCount} partido(s) nuevo(s) y ${fusion.pasadosAJugadosCount} movido(s) a Jugados.`
-        );
+        alert(mensajeFinal);
       }, 30);
     } catch (err) {
       const fusionLocal = fusionarPartidosFfcv(baseActual, [], categoriaActiva);
