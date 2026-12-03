@@ -40,7 +40,7 @@ const PIN_INICIAL_OBLIGATORIO = '1234';
 const PIN_DIRECTIVA_INICIAL = '1980';
 const MAX_PERFILES_ESPECIALES_DIRECTIVA = 4;
 const TTL_SINCRONIZACION_MS = 6 * 60 * 60 * 1000;
-const CLAVE_PARTIDOS_LOCAL = 'cdra_partidos_local_ffcv_v7';
+const CLAVE_PARTIDOS_LOCAL = 'cdra_partidos_local_ffcv_v8';
 
 const URL_PARTIDO_J3_FFCV =
   'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=26577319#alineaciones';
@@ -831,6 +831,854 @@ const PARTIDOS_BASE_FFCV = [
   }
 ];
 
+const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
+  {
+    jornada: 1,
+    id: 'ffcv_28929097_alevin_j1',
+    categoria: 'Alevín ♂',
+    estado: 'jugados',
+    rival: "Col. Trinitarias Valencia 'A'",
+    condicion: 'Local',
+    fecha: '07/11/2026',
+    hora: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
+    resultado: '0 - 0'
+  },
+  {
+    jornada: 2,
+    id: 'ffcv_28929097_alevin_j2',
+    categoria: 'Alevín ♂',
+    estado: 'jugados',
+    rival: 'Descansa',
+    condicion: 'Descanso',
+    fecha: '15/11/2026',
+    hora: '',
+    pabellon: 'Jornada 2 · Descansa',
+    urlMapa: '',
+    resultado: 'Descansa'
+  },
+  {
+    jornada: 3,
+    id: 'ffcv_28929097_alevin_j3',
+    categoria: 'Alevín ♂',
+    estado: 'jugados',
+    rival: "S.D. San Pedro Pascual 'A'",
+    condicion: 'Local',
+    fecha: '21/11/2026',
+    hora: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
+    resultado: '0 - 0'
+  },
+  {
+    jornada: 4,
+    id: 'ffcv_28929097_alevin_j4',
+    categoria: 'Alevín ♂',
+    estado: 'jugados',
+    rival: "Salesianos San Antonio Abad 'A'",
+    condicion: 'Visitante',
+    fecha: '27/11/2026',
+    hora: '',
+    pabellon: 'Colegio Salesianos San Antonio Abad Pista 2',
+    urlMapa: construirUrlGoogleMaps('Colegio Salesianos San Antonio Abad Pista 2'),
+    resultado: '0 - 0'
+  },
+  {
+    jornada: 5,
+    id: 'ffcv_28929097_alevin_j5',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "Col. Santo Villanueva (Agustinos) 'A'",
+    condicion: 'Local',
+    fecha: '12/12/2026',
+    hora: '10:45',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
+    resultado: ''
+  },
+  {
+    jornada: 6,
+    id: 'ffcv_28929097_alevin_j6',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: 'C.D. Juan Comenius',
+    condicion: 'Visitante',
+    fecha: '19/12/2026',
+    hora: '10:00',
+    pabellon: 'Colegio Publico Juan Comenius',
+    urlMapa: construirUrlGoogleMaps('Colegio Publico Juan Comenius'),
+    resultado: ''
+  },
+  {
+    jornada: 7,
+    id: 'ffcv_28929097_alevin_j7',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "Col. Niño Jesús 'A'",
+    condicion: 'Visitante',
+    fecha: '08/01/2027',
+    hora: '18:00',
+    pabellon: 'Colegio Niño Jesús',
+    urlMapa: construirUrlGoogleMaps('Colegio Niño Jesús'),
+    resultado: ''
+  },
+  {
+    jornada: 8,
+    id: 'ffcv_28929097_alevin_j8',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "C.B. Inmaculada Corazon de María 'A'",
+    condicion: 'Local',
+    fecha: '16/01/2027',
+    hora: '10:45',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
+    resultado: ''
+  },
+  {
+    jornada: 9,
+    id: 'ffcv_28929097_alevin_j9',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "C.E. La Anunciación 'A'",
+    condicion: 'Visitante',
+    fecha: '23/01/2027',
+    hora: '09:00',
+    pabellon: 'Colegio C.E. La Anunciacion',
+    urlMapa: construirUrlGoogleMaps('Colegio C.E. La Anunciacion'),
+    resultado: ''
+  },
+  {
+    jornada: 10,
+    id: 'ffcv_28929097_alevin_j10',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "C.D. Sagrada Familia 'A'",
+    condicion: 'Local',
+    fecha: '30/01/2027',
+    hora: '10:45',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
+    resultado: ''
+  },
+  {
+    jornada: 11,
+    id: 'ffcv_28929097_alevin_j11',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "EDELWEISS SCHOOL 'A'",
+    condicion: 'Visitante',
+    fecha: '06/02/2027',
+    hora: '09:00',
+    pabellon: 'Colegio Edelweiss School',
+    urlMapa: construirUrlGoogleMaps('Colegio Edelweiss School'),
+    resultado: ''
+  },
+  {
+    jornada: 12,
+    id: 'ffcv_28929097_alevin_j12',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "Col. Trinitarias Valencia 'A'",
+    condicion: 'Visitante',
+    fecha: '13/02/2027',
+    hora: '11:15',
+    pabellon: 'Polideportivo deportivo Parque de Benicalap',
+    urlMapa: construirUrlGoogleMaps('Polideportivo deportivo Parque de Benicalap'),
+    resultado: ''
+  },
+  {
+    jornada: 13,
+    id: 'ffcv_28929097_alevin_j13',
+    categoria: 'Alevín ♂',
+    estado: 'jugados',
+    rival: 'Descansa',
+    condicion: 'Descanso',
+    fecha: '20/02/2027',
+    hora: '10:45',
+    pabellon: 'Jornada 13 · Descansa',
+    urlMapa: '',
+    resultado: 'Descansa'
+  },
+  {
+    jornada: 14,
+    id: 'ffcv_28929097_alevin_j14',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "S.D. San Pedro Pascual 'A'",
+    condicion: 'Visitante',
+    fecha: '26/02/2027',
+    hora: '18:00',
+    pabellon: 'Colegio San Pedro Pascual Pista A',
+    urlMapa: construirUrlGoogleMaps('Colegio San Pedro Pascual Pista A'),
+    resultado: ''
+  },
+  {
+    jornada: 15,
+    id: 'ffcv_28929097_alevin_j15',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "Salesianos San Antonio Abad 'A'",
+    condicion: 'Local',
+    fecha: '06/03/2027',
+    hora: '10:45',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
+    resultado: ''
+  },
+  {
+    jornada: 16,
+    id: 'ffcv_28929097_alevin_j16',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "Col. Santo Villanueva (Agustinos) 'A'",
+    condicion: 'Visitante',
+    fecha: '12/03/2027',
+    hora: '18:00',
+    pabellon: 'Colegio Agustinos Pista 2',
+    urlMapa: construirUrlGoogleMaps('Colegio Agustinos Pista 2'),
+    resultado: ''
+  },
+  {
+    jornada: 17,
+    id: 'ffcv_28929097_alevin_j17',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: 'C.D. Juan Comenius',
+    condicion: 'Local',
+    fecha: '10/04/2027',
+    hora: '10:45',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
+    resultado: ''
+  },
+  {
+    jornada: 18,
+    id: 'ffcv_28929097_alevin_j18',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "Col. Niño Jesús 'A'",
+    condicion: 'Local',
+    fecha: '17/04/2027',
+    hora: '10:45',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
+    resultado: ''
+  },
+  {
+    jornada: 19,
+    id: 'ffcv_28929097_alevin_j19',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "C.B. Inmaculada Corazon de María 'A'",
+    condicion: 'Visitante',
+    fecha: '24/04/2027',
+    hora: '09:00',
+    pabellon: 'Colegio Inmaculado Corazón de María A',
+    urlMapa: construirUrlGoogleMaps('Colegio Inmaculado Corazón de María A'),
+    resultado: ''
+  },
+  {
+    jornada: 20,
+    id: 'ffcv_28929097_alevin_j20',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "C.E. La Anunciación 'A'",
+    condicion: 'Local',
+    fecha: '08/05/2027',
+    hora: '10:45',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
+    resultado: ''
+  },
+  {
+    jornada: 21,
+    id: 'ffcv_28929097_alevin_j21',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "C.D. Sagrada Familia 'A'",
+    condicion: 'Visitante',
+    fecha: '14/05/2027',
+    hora: '18:00',
+    pabellon: 'Colegio Sagrada Familia',
+    urlMapa: construirUrlGoogleMaps('Colegio Sagrada Familia'),
+    resultado: ''
+  },
+  {
+    jornada: 22,
+    id: 'ffcv_28929097_alevin_j22',
+    categoria: 'Alevín ♂',
+    estado: 'por-jugar',
+    rival: "EDELWEISS SCHOOL 'A'",
+    condicion: 'Local',
+    fecha: '22/05/2027',
+    hora: '10:45',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
+    resultado: ''
+  }
+];
+
+const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
+  {
+    jornada: 1,
+    id: 'ffcv_905540140_juv_j1',
+    categoria: 'Juvenil ♂',
+    estado: 'jugados',
+    rival: 'San José de Calasanz',
+    condicion: 'Visitante',
+    fecha: '18/09/2026',
+    hora: '',
+    pabellon: 'Pabellón Deportivo San Jose de Calasanz',
+    urlMapa: construirUrlGoogleMaps('Pabellón Deportivo San Jose de Calasanz'),
+    resultado: '0 - 0'
+  },
+  {
+    jornada: 2,
+    id: 'ffcv_905540140_juv_j2',
+    categoria: 'Juvenil ♂',
+    estado: 'jugados',
+    rival: 'Descansa',
+    condicion: 'Descanso',
+    fecha: '26/09/2026',
+    hora: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
+    resultado: 'Descansa'
+  },
+  {
+    jornada: 3,
+    id: 'ffcv_905540140_juv_j3',
+    categoria: 'Juvenil ♂',
+    estado: 'jugados',
+    rival: 'A.D.C.B. Anabel Medina',
+    condicion: 'Visitante',
+    fecha: '04/10/2026',
+    hora: '',
+    pabellon: 'Pabellón Deportivo Anabel Medina Torrent',
+    urlMapa: construirUrlGoogleMaps('Pabellón Deportivo Anabel Medina Torrent'),
+    resultado: '0 - 0'
+  },
+  {
+    jornada: 4,
+    id: 'ffcv_905540140_juv_j4',
+    categoria: 'Juvenil ♂',
+    estado: 'jugados',
+    rival: 'C.F.S. San Jose',
+    condicion: 'Local',
+    fecha: '17/10/2026',
+    hora: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
+    resultado: '0 - 0'
+  },
+  {
+    jornada: 5,
+    id: 'ffcv_905540140_juv_j5',
+    categoria: 'Juvenil ♂',
+    estado: 'jugados',
+    rival: "C.D.F.B. L'Eliana 'A'",
+    condicion: 'Local',
+    fecha: '24/10/2026',
+    hora: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
+    resultado: '0 - 0'
+  },
+  {
+    jornada: 6,
+    id: 'ffcv_905540140_juv_j6',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: "Alzira FS 'A'",
+    condicion: 'Visitante',
+    fecha: '15/11/2026',
+    hora: '19:15',
+    pabellon: "Palau D'Esport de Alzira",
+    urlMapa: construirUrlGoogleMaps("Palau D'Esport de Alzira"),
+    resultado: ''
+  },
+  {
+    jornada: 7,
+    id: 'ffcv_905540140_juv_j7',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: 'C.D. Sagrada Familia',
+    condicion: 'Local',
+    fecha: '07/11/2026',
+    hora: '17:30',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
+    resultado: ''
+  },
+  {
+    jornada: 8,
+    id: 'ffcv_905540140_juv_j8',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: 'C.F.S. La Higuera',
+    condicion: 'Visitante',
+    fecha: '14/11/2026',
+    hora: '17:30',
+    pabellon: 'Pabellón Mpal. Fuente la Higuera',
+    urlMapa: construirUrlGoogleMaps('Pabellón Mpal. Fuente la Higuera'),
+    resultado: ''
+  },
+  {
+    jornada: 9,
+    id: 'ffcv_905540140_juv_j9',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: 'C.D. Juan Comenius',
+    condicion: 'Local',
+    fecha: '21/11/2026',
+    hora: '17:30',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
+    resultado: ''
+  },
+  {
+    jornada: 10,
+    id: 'ffcv_905540140_juv_j10',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: "CD Juan Comenius 'A'",
+    condicion: 'Visitante',
+    fecha: '28/11/2026',
+    hora: '10:15',
+    pabellon: 'Pista Colegio Publico Juan Comenius Pabellon',
+    urlMapa: construirUrlGoogleMaps('Pista Colegio Publico Juan Comenius Pabellon'),
+    resultado: ''
+  },
+  {
+    jornada: 11,
+    id: 'ffcv_905540140_juv_j11',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: 'C.D.B. Alginet',
+    condicion: 'Local',
+    fecha: '12/12/2026',
+    hora: '17:30',
+    pabellon: 'CEIP El Baladre Pista 1',
+    urlMapa: construirUrlGoogleMaps('CEIP El Baladre Pista 1'),
+    resultado: ''
+  },
+  {
+    jornada: 12,
+    id: 'ffcv_905540140_juv_j12',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: "C.D.E.F.B. Picassent 'A'",
+    condicion: 'Visitante',
+    fecha: '19/12/2026',
+    hora: '18:00',
+    pabellon: 'Polideportivo Mpal. de Picassent Pista Futbol Sala',
+    urlMapa: construirUrlGoogleMaps('Polideportivo Mpal. de Picassent Pista Futbol Sala'),
+    resultado: ''
+  },
+  {
+    jornada: 13,
+    id: 'ffcv_905540140_juv_j13',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: "A.C.D.S. Santo Domingo Savio 'A'",
+    condicion: 'Local',
+    fecha: '09/01/2027',
+    hora: '17:30',
+    pabellon: 'CEIP El Baladre Pista 1',
+    urlMapa: construirUrlGoogleMaps('CEIP El Baladre Pista 1'),
+    resultado: ''
+  },
+  {
+    jornada: 14,
+    id: 'ffcv_905540140_juv_j14',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: 'C.D. San Carlos Carcaixent',
+    condicion: 'Visitante',
+    fecha: '17/01/2027',
+    hora: '17:30',
+    pabellon: "Pabellón Deportivo D'esports-Carcaixent",
+    urlMapa: construirUrlGoogleMaps("Pabellón Deportivo D'esports-Carcaixent"),
+    resultado: ''
+  },
+  {
+    jornada: 15,
+    id: 'ffcv_905540140_juv_j15',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: "A.C.D.S. Santo Domingo Savio 'A'",
+    condicion: 'Local',
+    fecha: '23/01/2027',
+    hora: '17:30',
+    pabellon: 'CEIP El Baladre Pista 1',
+    urlMapa: construirUrlGoogleMaps('CEIP El Baladre Pista 1'),
+    resultado: ''
+  },
+  {
+    jornada: 16,
+    id: 'ffcv_905540140_juv_j16',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: 'C.D.B. Alginet',
+    condicion: 'Local',
+    fecha: '30/01/2027',
+    hora: '17:30',
+    pabellon: 'CEIP El Baladre Pista 1',
+    urlMapa: construirUrlGoogleMaps('CEIP El Baladre Pista 1'),
+    resultado: ''
+  },
+  {
+    jornada: 17,
+    id: 'ffcv_905540140_juv_j17',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: "C.F.S. El Pilar 'A'",
+    condicion: 'Visitante',
+    fecha: '06/02/2027',
+    hora: '16:00',
+    pabellon: 'Pabellón Deportivo Mpal. Bovalar (pista azul)',
+    urlMapa: construirUrlGoogleMaps('Pabellón Deportivo Mpal. Bovalar (pista azul)'),
+    resultado: ''
+  },
+  {
+    jornada: 18,
+    id: 'ffcv_905540140_juv_j18',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: "C.D.E.F.B. Picassent 'A'",
+    condicion: 'Local',
+    fecha: '13/02/2027',
+    hora: '17:30',
+    pabellon: 'CEIP El Baladre Pista 1',
+    urlMapa: construirUrlGoogleMaps('CEIP El Baladre Pista 1'),
+    resultado: ''
+  },
+  {
+    jornada: 19,
+    id: 'ffcv_905540140_juv_j19',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: "C.F.S. Sueca 'A'",
+    condicion: 'Visitante',
+    fecha: '20/02/2027',
+    hora: '18:00',
+    pabellon: 'Pabellón Deportivo Mpal. de Sueca',
+    urlMapa: construirUrlGoogleMaps('Pabellón Deportivo Mpal. de Sueca'),
+    resultado: ''
+  },
+  {
+    jornada: 20,
+    id: 'ffcv_905540140_juv_j20',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: "C.F.S. Massanassa 'A'",
+    condicion: 'Visitante',
+    fecha: '28/02/2027',
+    hora: '18:00',
+    pabellon: 'Pabellón Mpal. de Massanassa',
+    urlMapa: construirUrlGoogleMaps('Pabellón Mpal. de Massanassa'),
+    resultado: ''
+  },
+  {
+    jornada: 21,
+    id: 'ffcv_905540140_juv_j21',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: "C.F.S. El Pilar 'A'",
+    condicion: 'Local',
+    fecha: '06/03/2027',
+    hora: '17:30',
+    pabellon: 'CEIP El Baladre Pista 1',
+    urlMapa: construirUrlGoogleMaps('CEIP El Baladre Pista 1'),
+    resultado: ''
+  },
+  {
+    jornada: 22,
+    id: 'ffcv_905540140_juv_j22',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: "C.D. Corbera 'A'",
+    condicion: 'Visitante',
+    fecha: '13/03/2027',
+    hora: '17:30',
+    pabellon: 'Pabellón Mpal. de Corbera',
+    urlMapa: construirUrlGoogleMaps('Pabellón Mpal. de Corbera'),
+    resultado: ''
+  },
+  {
+    jornada: 23,
+    id: 'ffcv_905540140_juv_j23',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: "C.F.S. Sueca 'A'",
+    condicion: 'Local',
+    fecha: '03/04/2027',
+    hora: '17:30',
+    pabellon: 'CEIP El Baladre Pista 1',
+    urlMapa: construirUrlGoogleMaps('CEIP El Baladre Pista 1'),
+    resultado: ''
+  },
+  {
+    jornada: 24,
+    id: 'ffcv_905540140_juv_j24',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: 'C.D. San Carlos Carcaixent',
+    condicion: 'Visitante',
+    fecha: '10/04/2027',
+    hora: '17:30',
+    pabellon: 'Colegio Inmaculado Corazón de María A',
+    urlMapa: construirUrlGoogleMaps('Colegio Inmaculado Corazón de María A'),
+    resultado: ''
+  },
+  {
+    jornada: 25,
+    id: 'ffcv_905540140_juv_j25',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: "C.F.S. Massanassa 'A'",
+    condicion: 'Local',
+    fecha: '17/04/2027',
+    hora: '17:30',
+    pabellon: 'CEIP El Baladre Pista 1',
+    urlMapa: construirUrlGoogleMaps('CEIP El Baladre Pista 1'),
+    resultado: ''
+  },
+  {
+    jornada: 26,
+    id: 'ffcv_905540140_juv_j26',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: "C.D. Corbera 'A'",
+    condicion: 'Visitante',
+    fecha: '24/04/2027',
+    hora: '17:30',
+    pabellon: 'CEIP José Soto Micó',
+    urlMapa: construirUrlGoogleMaps('CEIP José Soto Micó'),
+    resultado: ''
+  },
+  {
+    jornada: 27,
+    id: 'ffcv_905540140_juv_j27',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: "Alzira FS 'A'",
+    condicion: 'Local',
+    fecha: '01/05/2027',
+    hora: '17:30',
+    pabellon: 'CEIP El Baladre Pista 1',
+    urlMapa: construirUrlGoogleMaps('CEIP El Baladre Pista 1'),
+    resultado: ''
+  },
+  {
+    jornada: 28,
+    id: 'ffcv_905540140_juv_j28',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: 'C.F.S. Algemesí',
+    condicion: 'Visitante',
+    fecha: '08/05/2027',
+    hora: '17:30',
+    pabellon: 'Pavelló Covert 9 de Octubre Algemesi',
+    urlMapa: construirUrlGoogleMaps('Pavelló Covert 9 de Octubre Algemesi'),
+    resultado: ''
+  },
+  {
+    jornada: 29,
+    id: 'ffcv_905540140_juv_j29',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: 'C.F.S. La Higuera',
+    condicion: 'Local',
+    fecha: '15/05/2027',
+    hora: '17:30',
+    pabellon: 'CEIP El Baladre Pista 1',
+    urlMapa: construirUrlGoogleMaps('CEIP El Baladre Pista 1'),
+    resultado: ''
+  },
+  {
+    jornada: 30,
+    id: 'ffcv_905540140_juv_j30',
+    categoria: 'Juvenil ♂',
+    estado: 'por-jugar',
+    rival: 'C.D. Montesa',
+    condicion: 'Visitante',
+    fecha: '22/05/2027',
+    hora: '17:30',
+    pabellon: 'Pabellón Deportivo Mpal. La Rutga',
+    urlMapa: construirUrlGoogleMaps('Pabellón Deportivo Mpal. La Rutga'),
+    resultado: ''
+  }
+];
+
+const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
+  {
+    jornada: 1,
+    id: 'ffcv_26848_valenta_j1',
+    categoria: 'Promoción Valenta ♀',
+    estado: 'jugados',
+    rival: 'Colegio Sagrada Familia',
+    condicion: 'Local',
+    fecha: '03/10/2026',
+    hora: '',
+    pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
+    urlMapa: construirUrlGoogleMaps('Pabellón Mpal. Vicent Martí "Galán" Picanya'),
+    resultado: '3 - 2'
+  },
+  {
+    jornada: 2,
+    id: 'ffcv_26848_valenta_j2',
+    categoria: 'Promoción Valenta ♀',
+    estado: 'jugados',
+    rival: 'Colegio Maristas Cullera',
+    condicion: 'Visitante',
+    fecha: '01/11/2026',
+    hora: '',
+    pabellon: 'Colegio Maristas Cullera',
+    urlMapa: construirUrlGoogleMaps('Colegio Maristas Cullera'),
+    resultado: '3 - 1'
+  },
+  {
+    jornada: 4,
+    id: 'ffcv_26848_valenta_j4',
+    categoria: 'Promoción Valenta ♀',
+    estado: 'jugados',
+    rival: "C.F.S. Aliança Quart de Poblet 'A'",
+    condicion: 'Local',
+    fecha: '17/10/2026',
+    hora: '',
+    pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
+    urlMapa: construirUrlGoogleMaps('Pabellón Mpal. Vicent Martí "Galán" Picanya'),
+    resultado: '0 - 5'
+  },
+  {
+    jornada: 5,
+    id: 'ffcv_26848_valenta_j5',
+    categoria: 'Promoción Valenta ♀',
+    estado: 'jugados',
+    rival: 'C.D. Inter Marjal',
+    condicion: 'Visitante',
+    fecha: '25/10/2026',
+    hora: '10:30',
+    pabellon: 'Pabellón Mpal. Alfafar SUMA',
+    urlMapa: construirUrlGoogleMaps('Pabellón Mpal. Alfafar SUMA'),
+    resultado: '1 - 5'
+  },
+  {
+    jornada: 6,
+    id: 'ffcv_26848_valenta_j6',
+    categoria: 'Promoción Valenta ♀',
+    estado: 'por-jugar',
+    rival: "C.F.S. Aliança Quart de Poblet 'A'",
+    condicion: 'Local',
+    fecha: '31/10/2026',
+    hora: '11:30',
+    pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
+    urlMapa: construirUrlGoogleMaps('Pabellón Mpal. Vicent Martí "Galán" Picanya'),
+    resultado: ''
+  },
+  {
+    jornada: 7,
+    id: 'ffcv_26848_valenta_j7',
+    categoria: 'Promoción Valenta ♀',
+    estado: 'por-jugar',
+    rival: "C.F.S. Algemesí 'A'",
+    condicion: 'Visitante',
+    fecha: '08/11/2026',
+    hora: '12:00',
+    pabellon: 'Pavelló Covert 9 de Octubre Algemesi',
+    urlMapa: construirUrlGoogleMaps('Pavelló Covert 9 de Octubre Algemesi'),
+    resultado: ''
+  },
+  {
+    jornada: 8,
+    id: 'ffcv_26848_valenta_j8',
+    categoria: 'Promoción Valenta ♀',
+    estado: 'por-jugar',
+    rival: "C.F.S. Alfafar 'A'",
+    condicion: 'Visitante',
+    fecha: '22/11/2026',
+    hora: '10:30',
+    pabellon: 'Pabellón Mpal. Alfafar SUMA',
+    urlMapa: construirUrlGoogleMaps('Pabellón Mpal. Alfafar SUMA'),
+    resultado: ''
+  },
+  {
+    jornada: 9,
+    id: 'ffcv_26848_valenta_j9',
+    categoria: 'Promoción Valenta ♀',
+    estado: 'por-jugar',
+    rival: "C.F.S. Algemesí 'A'",
+    condicion: 'Local',
+    fecha: '28/11/2026',
+    hora: '11:30',
+    pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
+    urlMapa: construirUrlGoogleMaps('Pabellón Mpal. Vicent Martí "Galán" Picanya'),
+    resultado: ''
+  },
+  {
+    jornada: 10,
+    id: 'ffcv_26848_valenta_j10',
+    categoria: 'Promoción Valenta ♀',
+    estado: 'por-jugar',
+    rival: "C.F.S. Aliança Quart de Poblet 'A'",
+    condicion: 'Visitante',
+    fecha: '05/12/2026',
+    hora: '12:00',
+    pabellon: 'Pabellón Constitución',
+    urlMapa: construirUrlGoogleMaps('Pabellón Constitución'),
+    resultado: ''
+  },
+  {
+    jornada: 11,
+    id: 'ffcv_26848_valenta_j11',
+    categoria: 'Promoción Valenta ♀',
+    estado: 'por-jugar',
+    rival: 'Colegio Maristas Cullera',
+    condicion: 'Local',
+    fecha: '12/12/2026',
+    hora: '11:30',
+    pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
+    urlMapa: construirUrlGoogleMaps('Pabellón Mpal. Vicent Martí "Galán" Picanya'),
+    resultado: ''
+  },
+  {
+    jornada: 12,
+    id: 'ffcv_26848_valenta_j12',
+    categoria: 'Promoción Valenta ♀',
+    estado: 'por-jugar',
+    rival: "L'Olleria C.F. 'A'",
+    condicion: 'Visitante',
+    fecha: '20/12/2026',
+    hora: '11:00',
+    pabellon: 'Pabellón Deportivo La Solana',
+    urlMapa: construirUrlGoogleMaps('Pabellón Deportivo La Solana'),
+    resultado: ''
+  },
+  {
+    jornada: 13,
+    id: 'ffcv_26848_valenta_j13',
+    categoria: 'Promoción Valenta ♀',
+    estado: 'por-jugar',
+    rival: 'Colegio Sagrada Familia',
+    condicion: 'Local',
+    fecha: '09/01/2027',
+    hora: '11:30',
+    pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
+    urlMapa: construirUrlGoogleMaps('Pabellón Mpal. Vicent Martí "Galán" Picanya'),
+    resultado: ''
+  }
+];
+
+const PARTIDOS_INICIALES_FFCV = [
+  ...PARTIDOS_BASE_FFCV,
+  ...PARTIDOS_ALEVIN_CAPTURAS_FFCV,
+  ...PARTIDOS_JUVENIL_CAPTURAS_FFCV,
+  ...PARTIDOS_VALENTA_CAPTURAS_FFCV
+];
+
 const URL_EQUIPO_28929097_FFCV =
   'https://ffcv.es/competiciones/equipos/equipo.php?cod_equipo=28929097&returnTo=https%3A%2F%2Fffcv.es%2Fcompeticiones%2Fapi%2Fclubes%2Fclub.php%3Fcod_club%3D2614';
 
@@ -1184,6 +2032,59 @@ function normalizarListaPersonasActa(lista) {
 }
 
 const ACTAS_VALENTA_APP_FFCV = {
+  '25/10/2026': {
+    goleadores: {
+      local: [
+        { nombre: 'Y. Molina', minutos: "5'" },
+        { nombre: 'G. Gonzalez', minutos: "6'" },
+        { nombre: 'A.', minutos: "10'" },
+        { nombre: 'Martinez', minutos: "16'" },
+        { nombre: 'C. Lorenzo', minutos: "25'" }
+      ],
+      visitante: [
+        { nombre: 'A. Londoño', minutos: "22'" }
+      ]
+    },
+    actaLocal: {
+      sistema: '1-1-2-1',
+      titulares: [
+        { nombre: 'ESPARZA PA...', posicion: 'Portero/a', dorsal: '7', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+        { nombre: 'BELMONTE Á...', posicion: 'Pivot', dorsal: '9', badge: 'C', badgeColor: '#f97316', foto: '' },
+        { nombre: 'BORT GIL, LORE...', posicion: 'Cierre', dorsal: '20', foto: '' },
+        { nombre: 'PERALES BLASC...', posicion: 'Alas', dorsal: '22', foto: '' },
+        { nombre: 'MARTINEZ HERN...', posicion: 'Alas', dorsal: '23', foto: '' }
+      ],
+      suplentes: [
+        { nombre: 'LORENZO ESTEBA...', posicion: '', dorsal: '2', foto: '' },
+        { nombre: 'SANTAMARIA GAR...', posicion: '', dorsal: '4', foto: '' },
+        { nombre: 'GONZALEZ VALE...', posicion: '', dorsal: '10', foto: '' },
+        { nombre: 'MOLINA GALEAN...', posicion: '', dorsal: '11', foto: '' },
+        { nombre: 'CASTRO RODRÍG...', posicion: '', dorsal: '19', foto: '' }
+      ],
+      cuerpoTecnico: [
+        { nombre: 'RODRÍGUEZ VIGO, ALEJ...', posicion: 'Entrenador', dorsal: '', foto: '' },
+        { nombre: 'GARCIA GARRIDO, GEM...', posicion: 'Delegado de Campo', dorsal: '', foto: '' }
+      ]
+    },
+    actaVisitante: {
+      sistema: '1-1-2-1',
+      titulares: [
+        { nombre: 'GARCÍA AS...', posicion: 'Portero/a', dorsal: '15', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+        { nombre: 'PONS ARAGO, M...', posicion: 'Cierre', dorsal: '10', foto: '' },
+        { nombre: 'MINGUEZ ORTIZ, ...', posicion: 'Pivot', dorsal: '18', foto: '' },
+        { nombre: 'ESPINOSA CRUZ,...', posicion: 'Alas', dorsal: '29', foto: '' },
+        { nombre: 'LONDOÑO G...', posicion: 'Alas', dorsal: '30', badge: 'C', badgeColor: '#f97316', foto: '' }
+      ],
+      suplentes: [
+        { nombre: 'GUTIERREZ ROD...', posicion: 'Pivot', dorsal: '5', foto: '' },
+        { nombre: 'ARRIBAS PELAEZ,...', posicion: 'Alas', dorsal: '11', foto: '' }
+      ],
+      cuerpoTecnico: [
+        { nombre: 'LÁZARO LOPÉZ, JOSÉ', posicion: 'Entrenador', dorsal: '', foto: '' },
+        { nombre: 'POVEDA LOPEZ, ESTEB...', posicion: 'Delegado Visitante', dorsal: '', foto: '' }
+      ]
+    }
+  },
   '17/10/2026': {
     goleadores: {
       local: [],
@@ -2699,7 +3600,7 @@ export default function App() {
   const [partidosSubtab, setPartidosSubtab] = useState('por-jugar');
   const [partidoSeleccionadoDetalle, setPartidoSeleccionadoDetalle] = useState(null);
   const [partidosLista, setPartidosLista] = useState(() =>
-    leerListaLocal(CLAVE_PARTIDOS_LOCAL, PARTIDOS_BASE_FFCV)
+    leerListaLocal(CLAVE_PARTIDOS_LOCAL, PARTIDOS_INICIALES_FFCV)
   );
 
   const [actualizandoPartidosFfcv, setActualizandoPartidosFfcv] = useState(false);
@@ -2818,7 +3719,7 @@ export default function App() {
   const miClavePerfil = obtenerClaveUnicaPerfil({ ...perfil, id: miIdPerfil });
 
   const { totalPorJugarCategoria, totalJugadosCategoria } = useMemo(() => {
-    const listaSegura = Array.isArray(partidosLista) && partidosLista.length > 0 ? partidosLista : PARTIDOS_BASE_FFCV;
+    const listaSegura = Array.isArray(partidosLista) && partidosLista.length > 0 ? partidosLista : PARTIDOS_INICIALES_FFCV;
     const catNorm = normalizarCategoria(categoriaActiva || '');
     let porJugar = 0;
     let jugados = 0;
@@ -2839,7 +3740,7 @@ export default function App() {
   const marcarAsistenciaPartido = (partidoId, estadoAsis) => {
     const claveUsr = miClavePerfil || 'usuario_actual';
     const nombreUsr = perfil?.nombre || 'Jugador';
-    const baseLista = Array.isArray(partidosLista) && partidosLista.length > 0 ? partidosLista : PARTIDOS_BASE_FFCV;
+    const baseLista = Array.isArray(partidosLista) && partidosLista.length > 0 ? partidosLista : PARTIDOS_INICIALES_FFCV;
     const actualizada = baseLista.map((pt) => {
       if (!pt || pt.id !== partidoId) return pt;
       const asistenciaPrevia =
@@ -2858,7 +3759,7 @@ export default function App() {
 
   const sincronizarPartidosDesdeFfcv = useCallback(async () => {
     setActualizandoPartidosFfcv(true);
-    const baseActual = Array.isArray(partidosLista) && partidosLista.length > 0 ? partidosLista : PARTIDOS_BASE_FFCV;
+    const baseActual = Array.isArray(partidosLista) && partidosLista.length > 0 ? partidosLista : PARTIDOS_INICIALES_FFCV;
     const urlCategoria = URLS_FFCV_POR_CATEGORIA[categoriaActiva] || URL_FFCV_EQUIPO;
     try {
       const resp = await fetch(ENDPOINT_SINCRONIZAR_PARTIDOS, {
@@ -4359,7 +5260,7 @@ export default function App() {
               const listaSegura =
                 Array.isArray(partidosLista) && partidosLista.length > 0
                   ? partidosLista
-                  : PARTIDOS_BASE_FFCV;
+                  : PARTIDOS_INICIALES_FFCV;
               const filtrados = listaSegura.filter(
                 (pt) =>
                   pt &&
