@@ -14,6 +14,7 @@ const DIRECCIONES_POR_INSTALACION = {
   'colegio c.e. la anunciacion': 'C. Conserva, 2, Camins al Grau, 46022 Valencia',
   'colegio edelweiss school': 'Carrer del pino, 19',
   'polideportivo parque de benicalap': '39.497068,-0.394920',
+  'polideportivo parque de benicalap': '39.497068,-0.394920',
   'colegio san pedro pascual pista a': '39.472973,-0.392494',
   'colegio agustinos pista 2': 'C/ d\'Albacete, 5, Extramurs, 46007 Valencia',
   'colegio inmaculado corazon de maria a': 'Carrer de González Martí, 4, Extramurs, 46008 València',
@@ -1819,7 +1820,7 @@ export default async function handler(req, res) {
   return res.status(200).json({
     ok: true,
     categoria: categoriaObjetivo,
-    partidos: [...partidosFinales].sort((a, b) => (Number(a?.jornada) || 999) - (Number(b?.jornada) || 999)),
+    partidos: partidosFinales,
     debug: {
       intentos
     }
