@@ -485,6 +485,59 @@ const ACTAS_CAPTURAS_FFCV = {
 
 
 const ACTAS_VALENTA_CAPTURAS_FFCV = {
+    '01/11/2026': {
+    pabellon: 'Colegio Maristas Cullera',
+    resultado: '3 - 1',
+    goleadores: {
+      local: [
+        { nombre: 'P. Zamorano', minutos: "12'" },
+        { nombre: 'S. Vargas', minutos: "17'" },
+        { nombre: 'A. Montagud', minutos: "25'" }
+      ],
+      visitante: [
+        { nombre: 'R. Poveda', minutos: "26'" }
+      ]
+    },
+    actaLocal: {
+      sistema: '1-1-2-1',
+      titulares: [
+        { nombre: 'BARRACO M...', posicion: 'Portero/a', dorsal: '21', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+        { nombre: 'VARGAS MENDOZ...', posicion: 'Pivot', dorsal: '10', foto: '' },
+        { nombre: 'ZAMORANO JOR...', posicion: 'Alas', dorsal: '15', foto: '' },
+        { nombre: 'GARCÉS MARÍ, A...', posicion: 'Cierre', dorsal: '18', foto: '' },
+        { nombre: 'CORRAL LODEIR...', posicion: 'Alas', dorsal: '19', foto: '' }
+      ],
+      suplentes: [
+        { nombre: 'MONTAGUD ALEIX...', posicion: 'Cierre', dorsal: '2', foto: '' },
+        { nombre: 'AGUD CASTELLÓ, ...', posicion: 'Alas', dorsal: '3', foto: '' },
+        { nombre: 'SELFA BOU, CLAU...', posicion: 'Alas', dorsal: '5', foto: '' },
+        { nombre: 'BARTOLOMÉ FEM...', posicion: 'Alas', dorsal: '6', foto: '' },
+        { nombre: 'PIQUER PIQUER, ...', posicion: 'Pivot', dorsal: '7', foto: '' },
+        { nombre: 'DELGADO CA...', posicion: 'Cierre', dorsal: '8', badge: 'C', badgeColor: '#f97316', foto: '' },
+        { nombre: 'PALOMARES MAR...', posicion: 'Alas', dorsal: '9', foto: '' },
+        { nombre: 'PALACIOS SEVILL...', posicion: 'Pivot', dorsal: '11', foto: '' },
+        { nombre: 'SEBASTIÀ MARIN...', posicion: 'Pivot', dorsal: '14', foto: '' }
+      ],
+      cuerpoTecnico: [
+        { nombre: 'TODOS SANTOS SOSPED...', posicion: 'Entrenador', dorsal: '', foto: '' }
+      ]
+    },
+    actaVisitante: {
+      sistema: '1-1-2-1',
+      titulares: [
+        { nombre: 'GARCÍA AS...', posicion: 'Portero/a', dorsal: '15', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+        { nombre: 'POVEDA VAL...', posicion: 'Alas', dorsal: '6', badge: 'C', badgeColor: '#f97316', foto: '' },
+        { nombre: 'ARRIBAS PELAEZ,...', posicion: 'Pivot', dorsal: '11', foto: '' },
+        { nombre: 'MINGUEZ ORTIZ, ...', posicion: 'Pivot', dorsal: '18', foto: '' },
+        { nombre: 'ESPINOSA CRUZ,...', posicion: 'Alas', dorsal: '29', foto: '' }
+      ],
+      suplentes: [],
+      cuerpoTecnico: [
+        { nombre: 'LÁZARO LOPÉZ, JOSÉ', posicion: 'Entrenador', dorsal: '', foto: '' },
+        { nombre: 'POVEDA LOPEZ, ESTEB...', posicion: 'Delegado Visitante', dorsal: '', foto: '' }
+      ]
+    }
+  },
   '03/10/2026': {
     pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
     resultado: '3 - 2',
