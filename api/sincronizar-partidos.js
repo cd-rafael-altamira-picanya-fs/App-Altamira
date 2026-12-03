@@ -17,8 +17,8 @@ const DIRECCIONES_POR_INSTALACION = {
   'polideportivo parque de benicalap': 'Polideportivo Parque de Benicalap, Valencia',
   'colegio san pedro pascual pista a': 'Colegio San Pedro Pascual, Valencia',
   'colegio agustinos pista 2': 'Colegio Santo Villanueva Agustinos, Valencia',
-  'colegio inmaculado corazon de maria a': 'Colegio Inmaculado Corazón de María, Valencia',
-  'colegio inmaculado corazón de maría a': 'Colegio Inmaculado Corazón de María, Valencia',
+  'colegio inmaculado corazon de maria a': 'Carrer de González Martí, 4, Extramurs, 46008 València',
+  'colegio inmaculado corazón de maría a': 'Carrer de González Martí, 4, Extramurs, 46008 València',
   'colegio sagrada familia': 'Colegio Sagrada Familia, Valencia',
   'pabellon el vedat': 'Pabellón El Vedat, Torrent, Valencia',
   'pabellón el vedat': 'Pabellón El Vedat, Torrent, Valencia',
@@ -43,7 +43,17 @@ const DIRECCIONES_POR_INSTALACION = {
   'pabellon deportivo mpal. bovalar (pista azul)': 'Jaume I, 21-17, Alaquàs',
   'pabellón deportivo mpal. bovalar (pista azul)': 'Jaume I, 21-17, Alaquàs',
   'pabellon deportivo mpal. de sueca': 'Pabellón Deportivo Municipal de Sueca, Sueca, Valencia',
-  'pabellón deportivo mpal. de sueca': 'Pabellón Deportivo Municipal de Sueca, Sueca, Valencia'
+  'pabellón deportivo mpal. de sueca': 'Pabellón Deportivo Municipal de Sueca, Sueca, Valencia',
+  'pabellon mpal. de massanassa': 'Carrer del Poliesportiu, 0, 46470 Massanassa, València',
+  'pabellón mpal. de massanassa': 'Carrer del Poliesportiu, 0, 46470 Massanassa, València',
+  'pabellon mpal. de corbera': 'Carrer de Mestral, 4, 46612 Corbera, València',
+  'pabellón mpal. de corbera': 'Carrer de Mestral, 4, 46612 Corbera, València',
+  'ceip jose soto mico': '39.449781,-0.389779',
+  'ceip josé soto micó': '39.449781,-0.389779',
+  'pavello covert 9 de octubre algemesi': 'Carrer de Joan Fuster, 5, 46680 Algemesí, València',
+  'pavelló covert 9 de octubre algemesí': 'Carrer de Joan Fuster, 5, 46680 Algemesí, València',
+  'pabellon deportivo mpal. la rutga': 'Cerca de Camí de la Rotglà, 14, 46692 Montesa, València',
+  'pabellón deportivo mpal. la rutga': 'Cerca de Camí de la Rotglà, 14, 46692 Montesa, València'
 };
 
 function normalizarClave(texto) {
@@ -1060,8 +1070,8 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '28/02/2027',
     hora: '10:00',
-    pabellon: 'Jornada 20 · FFCV',
-    urlMapa: '',
+    pabellon: 'Pabellón Mpal. de Massanassa',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=Carrer%20del%20Poliesportiu%2C%200%2C%2046470%20Massanassa%2C%20Val%C3%A8ncia',
     resultado: ''
   },
   {
@@ -1072,8 +1082,8 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '06/03/2027',
     hora: '12:00',
-    pabellon: 'Jornada 21 · FFCV',
-    urlMapa: '',
+    pabellon: 'CEIP El Baladre Pista 1',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=Carrer%20la%20Senyera%2C%2052%2C%2046210%20Picanya%2C%20Val%C3%A8ncia',
     resultado: ''
   },
   {
@@ -1084,8 +1094,8 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '13/03/2027',
     hora: '12:00',
-    pabellon: 'Jornada 22 · FFCV',
-    urlMapa: '',
+    pabellon: 'Pabellón Mpal. de Corbera',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=Carrer%20de%20Mestral%2C%204%2C%2046612%20Corbera%2C%20Val%C3%A8ncia',
     resultado: ''
   },
   {
@@ -1096,8 +1106,8 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '03/04/2027',
     hora: '12:00',
-    pabellon: 'Jornada 23 · FFCV',
-    urlMapa: '',
+    pabellon: 'CEIP El Baladre Pista 1',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=Carrer%20la%20Senyera%2C%2052%2C%2046210%20Picanya%2C%20Val%C3%A8ncia',
     resultado: ''
   },
   {
@@ -1108,8 +1118,8 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '10/04/2027',
     hora: '10:15',
-    pabellon: 'Jornada 24 · FFCV',
-    urlMapa: '',
+    pabellon: 'Colegio Inmaculado Corazón de María A',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=Carrer%20de%20Gonz%C3%A1lez%20Mart%C3%AD%2C%204%2C%20Extramurs%2C%2046008%20Val%C3%A8ncia',
     resultado: ''
   },
   {
@@ -1120,8 +1130,8 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '17/04/2027',
     hora: '12:00',
-    pabellon: 'Jornada 25 · FFCV',
-    urlMapa: '',
+    pabellon: 'CEIP El Baladre Pista 1',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=Carrer%20la%20Senyera%2C%2052%2C%2046210%20Picanya%2C%20Val%C3%A8ncia',
     resultado: ''
   },
   {
@@ -1132,8 +1142,8 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '24/04/2027',
     hora: '11:00',
-    pabellon: 'Jornada 26 · FFCV',
-    urlMapa: '',
+    pabellon: 'CEIP José Soto Micó',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=39.449781%2C-0.389779',
     resultado: ''
   },
   {
@@ -1144,8 +1154,8 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '01/05/2027',
     hora: '12:00',
-    pabellon: 'Jornada 27 · FFCV',
-    urlMapa: '',
+    pabellon: 'CEIP El Baladre Pista 1',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=Carrer%20la%20Senyera%2C%2052%2C%2046210%20Picanya%2C%20Val%C3%A8ncia',
     resultado: ''
   },
   {
@@ -1156,8 +1166,8 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '08/05/2027',
     hora: '16:00',
-    pabellon: 'Jornada 28 · FFCV',
-    urlMapa: '',
+    pabellon: 'Pavelló Covert 9 de Octubre Algemesi',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=Carrer%20de%20Joan%20Fuster%2C%205%2C%2046680%20Algemes%C3%AD%2C%20Val%C3%A8ncia',
     resultado: ''
   },
   {
@@ -1168,8 +1178,8 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '15/05/2027',
     hora: '12:00',
-    pabellon: 'Jornada 29 · FFCV',
-    urlMapa: '',
+    pabellon: 'CEIP El Baladre Pista 1',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=Carrer%20la%20Senyera%2C%2052%2C%2046210%20Picanya%2C%20Val%C3%A8ncia',
     resultado: ''
   },
   {
@@ -1180,8 +1190,8 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '22/05/2027',
     hora: '16:45',
-    pabellon: 'Jornada 30 · FFCV',
-    urlMapa: '',
+    pabellon: 'Pabellón Deportivo Mpal. La Rutga',
+    urlMapa: 'https://www.google.com/maps/search/?api=1&query=Cerca%20de%20Cam%C3%AD%20de%20la%20Rotgl%C3%A0%2C%2014%2C%2046692%20Montesa%2C%20Val%C3%A8ncia',
     resultado: ''
   }
 ];
