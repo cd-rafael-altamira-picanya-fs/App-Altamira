@@ -1379,10 +1379,21 @@ function formatearFechaCortaSeleccionada(fechaStr) {
   return `${dia} ${mes}`;
 }
 
-function extraerJornadaSeleccionada(pt) {
+function obtenerNumeroJornada(pt, listaCategoria = null) {
   const texto = `${pt?.pabellon || ''} ${pt?.id || ''}`;
   const match = /jornada\s*(\d+)/i.exec(texto) || /_j(\d+)/i.exec(texto);
-  return match ? `Jornada ${match[1]}` : '';
+  if (match) return Number(match[1]);
+
+  if (Array.isArray(listaCategoria) && listaCategoria.length > 0 && pt) {
+    const idx = listaCategoria.findIndex((item) => item === pt || (pt.id && item?.id === pt.id));
+    if (idx !== -1) return idx + 1;
+  }
+  return null;
+}
+
+function extraerJornadaSeleccionada(pt, listaCategoria = null) {
+  const num = obtenerNumeroJornada(pt, listaCategoria);
+  return num ? `Jornada ${num}` : '';
 }
 
 function extraerPabellonSeleccionado(pt) {
@@ -1558,6 +1569,7 @@ function FilaJugadorAlineacion({ jugador, mostrarDorsal = true }) {
 
 function PantallaDetallePartidoSeleccionado({
   partido,
+  partidosCategoria = [],
   escudoCargado,
   categoriaActiva,
   onCerrar
@@ -1591,7 +1603,7 @@ function PantallaDetallePartidoSeleccionado({
   if (!partido) return null;
 
   const fechaCorta = formatearFechaCortaSeleccionada(partido.fecha);
-  const jornadaTexto = extraerJornadaSeleccionada(partido);
+  const jornadaTexto = extraerJornadaSeleccionada(partido, partidosCategoria);
   const pabellonTexto = extraerPabellonSeleccionado(partido);
   const urlGoogleMaps = construirUrlGoogleMapsPartido(
     pabellonTexto || partido.pabellon,
@@ -3983,6 +3995,15 @@ export default function App() {
     <div>
       <PantallaDetallePartidoSeleccionado
         partido={partidoSeleccionadoDetalle}
+        partidosCategoria={
+          Array.isArray(partidosLista)
+            ? partidosLista.filter(
+                (p) =>
+                  p &&
+                  normalizarCategoria(p.categoria || '') === normalizarCategoria(categoriaActiva || '')
+              )
+            : []
+        }
         escudoCargado={escudoCargado}
         categoriaActiva={categoriaActiva}
         onCerrar={() => setPartidoSeleccionadoDetalle(null)}
@@ -4126,6 +4147,7 @@ export default function App() {
                   (v) => v && typeof v === 'object' && v.estado === 'si'
                 ).length;
                 const condicionSegura = String(pt?.condicion || 'Local');
+                const jornadaTarjeta = extraerJornadaSeleccionada(pt, filtrados);
                 const rivalSeguro = String(pt?.rival || 'Rival por confirmar');
                 const fechaSegura = String(pt?.fecha || 'Por confirmar');
                 const horaSegura = String(pt?.hora || 'Por confirmar');
@@ -4146,6 +4168,7 @@ export default function App() {
                   >
                     <div className="aviso-card-top">
                       <span className="tag">
+                        {jornadaTarjeta ? `${jornadaTarjeta} · ` : ''}
                         {condicionSegura} · <TextoConSignoGenero texto={pt?.categoria || categoriaActiva} />
                       </span>
                       {resultadoPropioTarjeta && (
