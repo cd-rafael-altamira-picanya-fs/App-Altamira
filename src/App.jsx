@@ -58,9 +58,8 @@ const COORDENADAS_PABELLONES_FFCV = {
   'colegio c.e. la anunciacion': 'C. Conserva, 2, Camins al Grau, 46022 Valencia',
   'colegio edelweiss school': 'Carrer del pino, 19',
   'polideportivo parque de benicalap': '39.497068,-0.394920',
-  'polideportivo parque de benicalap': '39.497068,-0.394920',
   'colegio san pedro pascual pista a': '39.472973,-0.392494',
-  'colegio agustinos pista 2': 'C/ d\'Albacete, 5, Extramurs, 46007 Valencia',
+  'colegio agustinos pista 2': "C/ d'Albacete, 5, Extramurs, 46007 Valencia",
   'colegio inmaculado corazon de maria a': 'Carrer de González Martí, 4, Extramurs, 46008 València',
   'colegio inmaculado corazón de maría a': 'Carrer de González Martí, 4, Extramurs, 46008 València',
   'colegio sagrada familia': '39.488135,-0.402537',
@@ -105,8 +104,8 @@ const COORDENADAS_PABELLONES_FFCV = {
   'colegio maristas cullera': 'Av. del Port, 21, 46400 Cullera, Valencia',
   'pabellon mpal. alfafar suma': 'Av. Orba, 46910 Alfafar, Valencia',
   'pabellón mpal. alfafar suma': 'Av. Orba, 46910 Alfafar, Valencia',
-  'pabellon deportivo la solana': 'C. San Felipe, 1, 46850 L\'Olleria, Valencia',
-  'pabellón deportivo la solana': 'C. San Felipe, 1, 46850 L\'Olleria, Valencia',
+  'pabellon deportivo la solana': "C. San Felipe, 1, 46850 L'Olleria, Valencia",
+  'pabellón deportivo la solana': "C. San Felipe, 1, 46850 L'Olleria, Valencia",
   'pabellon constitucion': 'Carrer Xiquet de Quart, 6, 46930 Quart de Poblet, València',
   'pabellón constitución': 'Carrer Xiquet de Quart, 6, 46930 Quart de Poblet, València'
 };
@@ -152,6 +151,89 @@ function construirUrlGoogleMapsPartido(pabellonRaw, urlMapaRaw = '') {
     `${nombreInstalacion}, Valencia`
   )}`;
 }
+
+const UBICACIONES_POR_FECHA_FFCV = {
+  '07/11/2026': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  '21/11/2026': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  '27/11/2026': {
+    pabellon: 'Colegio Salesianos San Antonio Abad Pista 2',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Salesianos San Antonio Abad Pista 2')
+  },
+  '12/12/2026': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  '19/12/2026': {
+    pabellon: 'Colegio Publico Juan Comenius',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Publico Juan Comenius')
+  },
+  '08/01/2027': {
+    pabellon: 'Colegio Niño Jesús',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Niño Jesús')
+  },
+  '16/01/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  '23/01/2027': {
+    pabellon: 'Colegio C.E. La Anunciacion',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio C.E. La Anunciacion')
+  },
+  '30/01/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  '06/02/2027': {
+    pabellon: 'Colegio Edelweiss School',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Edelweiss School')
+  },
+  '13/02/2027': {
+    pabellon: 'Polideportivo deportivo Parque de Benicalap',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo deportivo Parque de Benicalap')
+  },
+  '26/02/2027': {
+    pabellon: 'Colegio San Pedro Pascual Pista A',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio San Pedro Pascual Pista A')
+  },
+  '06/03/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  '12/03/2027': {
+    pabellon: 'Colegio Agustinos Pista 2',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Agustinos Pista 2')
+  },
+  '10/04/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  '17/04/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  '24/04/2027': {
+    pabellon: 'Colegio Inmaculado Corazón de María A',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Inmaculado Corazón de María A')
+  },
+  '08/05/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  '14/05/2027': {
+    pabellon: 'Colegio Sagrada Familia',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Sagrada Familia')
+  },
+  '22/05/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  }
+};
 
 const UBICACIONES_POR_CATEGORIA_Y_FECHA_FFCV = {
   'Alevín ♂|07/11/2026': {
@@ -416,89 +498,6 @@ function obtenerUbicacionConocidaFfcv(categoria, fecha) {
   }
   return null;
 }
-
-const UBICACIONES_POR_FECHA_FFCV = {
-  '07/11/2026': {
-    pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
-  },
-  '21/11/2026': {
-    pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
-  },
-  '27/11/2026': {
-    pabellon: 'Colegio Salesianos San Antonio Abad Pista 2',
-    urlMapa: construirUrlGoogleMapsPartido('Colegio Salesianos San Antonio Abad Pista 2')
-  },
-  '12/12/2026': {
-    pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
-  },
-  '19/12/2026': {
-    pabellon: 'Colegio Publico Juan Comenius',
-    urlMapa: construirUrlGoogleMapsPartido('Colegio Publico Juan Comenius')
-  },
-  '08/01/2027': {
-    pabellon: 'Colegio Niño Jesús',
-    urlMapa: construirUrlGoogleMapsPartido('Colegio Niño Jesús')
-  },
-  '16/01/2027': {
-    pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
-  },
-  '23/01/2027': {
-    pabellon: 'Colegio C.E. La Anunciacion',
-    urlMapa: construirUrlGoogleMapsPartido('Colegio C.E. La Anunciacion')
-  },
-  '30/01/2027': {
-    pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
-  },
-  '06/02/2027': {
-    pabellon: 'Colegio Edelweiss School',
-    urlMapa: construirUrlGoogleMapsPartido('Colegio Edelweiss School')
-  },
-  '13/02/2027': {
-    pabellon: 'Polideportivo deportivo Parque de Benicalap',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo deportivo Parque de Benicalap')
-  },
-  '26/02/2027': {
-    pabellon: 'Colegio San Pedro Pascual Pista A',
-    urlMapa: construirUrlGoogleMapsPartido('Colegio San Pedro Pascual Pista A')
-  },
-  '06/03/2027': {
-    pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
-  },
-  '12/03/2027': {
-    pabellon: 'Colegio Agustinos Pista 2',
-    urlMapa: construirUrlGoogleMapsPartido('Colegio Agustinos Pista 2')
-  },
-  '10/04/2027': {
-    pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
-  },
-  '17/04/2027': {
-    pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
-  },
-  '24/04/2027': {
-    pabellon: 'Colegio Inmaculado Corazón de María A',
-    urlMapa: construirUrlGoogleMapsPartido('Colegio Inmaculado Corazón de María A')
-  },
-  '08/05/2027': {
-    pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
-  },
-  '14/05/2027': {
-    pabellon: 'Colegio Sagrada Familia',
-    urlMapa: construirUrlGoogleMapsPartido('Colegio Sagrada Familia')
-  },
-  '22/05/2027': {
-    pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
-  }
-};
 
 const PARTIDOS_BASE_FFCV = [
   {
@@ -842,7 +841,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     fecha: '07/11/2026',
     hora: '',
     pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
     resultado: '0 - 0'
   },
   {
@@ -868,7 +867,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     fecha: '21/11/2026',
     hora: '',
     pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
     resultado: '0 - 0'
   },
   {
@@ -881,7 +880,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     fecha: '27/11/2026',
     hora: '',
     pabellon: 'Colegio Salesianos San Antonio Abad Pista 2',
-    urlMapa: construirUrlGoogleMaps('Colegio Salesianos San Antonio Abad Pista 2'),
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Salesianos San Antonio Abad Pista 2'),
     resultado: '0 - 0'
   },
   {
@@ -894,7 +893,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     fecha: '12/12/2026',
     hora: '10:45',
     pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
     resultado: ''
   },
   {
@@ -907,7 +906,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     fecha: '19/12/2026',
     hora: '10:00',
     pabellon: 'Colegio Publico Juan Comenius',
-    urlMapa: construirUrlGoogleMaps('Colegio Publico Juan Comenius'),
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Publico Juan Comenius'),
     resultado: ''
   },
   {
@@ -920,7 +919,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     fecha: '08/01/2027',
     hora: '18:00',
     pabellon: 'Colegio Niño Jesús',
-    urlMapa: construirUrlGoogleMaps('Colegio Niño Jesús'),
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Niño Jesús'),
     resultado: ''
   },
   {
@@ -933,7 +932,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     fecha: '16/01/2027',
     hora: '10:45',
     pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
     resultado: ''
   },
   {
@@ -946,7 +945,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     fecha: '23/01/2027',
     hora: '09:00',
     pabellon: 'Colegio C.E. La Anunciacion',
-    urlMapa: construirUrlGoogleMaps('Colegio C.E. La Anunciacion'),
+    urlMapa: construirUrlGoogleMapsPartido('Colegio C.E. La Anunciacion'),
     resultado: ''
   },
   {
@@ -959,7 +958,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     fecha: '30/01/2027',
     hora: '10:45',
     pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
     resultado: ''
   },
   {
@@ -972,7 +971,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     fecha: '06/02/2027',
     hora: '09:00',
     pabellon: 'Colegio Edelweiss School',
-    urlMapa: construirUrlGoogleMaps('Colegio Edelweiss School'),
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Edelweiss School'),
     resultado: ''
   },
   {
@@ -985,7 +984,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     fecha: '13/02/2027',
     hora: '11:15',
     pabellon: 'Polideportivo deportivo Parque de Benicalap',
-    urlMapa: construirUrlGoogleMaps('Polideportivo deportivo Parque de Benicalap'),
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo deportivo Parque de Benicalap'),
     resultado: ''
   },
   {
@@ -1011,7 +1010,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     fecha: '26/02/2027',
     hora: '18:00',
     pabellon: 'Colegio San Pedro Pascual Pista A',
-    urlMapa: construirUrlGoogleMaps('Colegio San Pedro Pascual Pista A'),
+    urlMapa: construirUrlGoogleMapsPartido('Colegio San Pedro Pascual Pista A'),
     resultado: ''
   },
   {
@@ -1024,7 +1023,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     fecha: '06/03/2027',
     hora: '10:45',
     pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
     resultado: ''
   },
   {
@@ -1037,7 +1036,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     fecha: '12/03/2027',
     hora: '18:00',
     pabellon: 'Colegio Agustinos Pista 2',
-    urlMapa: construirUrlGoogleMaps('Colegio Agustinos Pista 2'),
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Agustinos Pista 2'),
     resultado: ''
   },
   {
@@ -1050,7 +1049,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     fecha: '10/04/2027',
     hora: '10:45',
     pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
     resultado: ''
   },
   {
@@ -1063,7 +1062,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     fecha: '17/04/2027',
     hora: '10:45',
     pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
     resultado: ''
   },
   {
@@ -1076,7 +1075,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     fecha: '24/04/2027',
     hora: '09:00',
     pabellon: 'Colegio Inmaculado Corazón de María A',
-    urlMapa: construirUrlGoogleMaps('Colegio Inmaculado Corazón de María A'),
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Inmaculado Corazón de María A'),
     resultado: ''
   },
   {
@@ -1089,7 +1088,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     fecha: '08/05/2027',
     hora: '10:45',
     pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
     resultado: ''
   },
   {
@@ -1102,7 +1101,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     fecha: '14/05/2027',
     hora: '18:00',
     pabellon: 'Colegio Sagrada Familia',
-    urlMapa: construirUrlGoogleMaps('Colegio Sagrada Familia'),
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Sagrada Familia'),
     resultado: ''
   },
   {
@@ -1115,7 +1114,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     fecha: '22/05/2027',
     hora: '10:45',
     pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
     resultado: ''
   }
 ];
@@ -1131,7 +1130,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     fecha: '18/09/2026',
     hora: '',
     pabellon: 'Pabellón Deportivo San Jose de Calasanz',
-    urlMapa: construirUrlGoogleMaps('Pabellón Deportivo San Jose de Calasanz'),
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Deportivo San Jose de Calasanz'),
     resultado: '0 - 0'
   },
   {
@@ -1144,7 +1143,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     fecha: '26/09/2026',
     hora: '',
     pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
     resultado: 'Descansa'
   },
   {
@@ -1157,7 +1156,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     fecha: '04/10/2026',
     hora: '',
     pabellon: 'Pabellón Deportivo Anabel Medina Torrent',
-    urlMapa: construirUrlGoogleMaps('Pabellón Deportivo Anabel Medina Torrent'),
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Deportivo Anabel Medina Torrent'),
     resultado: '0 - 0'
   },
   {
@@ -1170,7 +1169,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     fecha: '17/10/2026',
     hora: '',
     pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
     resultado: '0 - 0'
   },
   {
@@ -1183,7 +1182,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     fecha: '24/10/2026',
     hora: '',
     pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
     resultado: '0 - 0'
   },
   {
@@ -1196,7 +1195,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     fecha: '15/11/2026',
     hora: '19:15',
     pabellon: "Palau D'Esport de Alzira",
-    urlMapa: construirUrlGoogleMaps("Palau D'Esport de Alzira"),
+    urlMapa: construirUrlGoogleMapsPartido("Palau D'Esport de Alzira"),
     resultado: ''
   },
   {
@@ -1209,7 +1208,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     fecha: '07/11/2026',
     hora: '17:30',
     pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
     resultado: ''
   },
   {
@@ -1222,7 +1221,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     fecha: '14/11/2026',
     hora: '17:30',
     pabellon: 'Pabellón Mpal. Fuente la Higuera',
-    urlMapa: construirUrlGoogleMaps('Pabellón Mpal. Fuente la Higuera'),
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Mpal. Fuente la Higuera'),
     resultado: ''
   },
   {
@@ -1235,7 +1234,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     fecha: '21/11/2026',
     hora: '17:30',
     pabellon: 'Polideportivo de Picanya Pista Techada',
-    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada'),
     resultado: ''
   },
   {
@@ -1248,7 +1247,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     fecha: '28/11/2026',
     hora: '10:15',
     pabellon: 'Pista Colegio Publico Juan Comenius Pabellon',
-    urlMapa: construirUrlGoogleMaps('Pista Colegio Publico Juan Comenius Pabellon'),
+    urlMapa: construirUrlGoogleMapsPartido('Pista Colegio Publico Juan Comenius Pabellon'),
     resultado: ''
   },
   {
@@ -1261,7 +1260,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     fecha: '12/12/2026',
     hora: '17:30',
     pabellon: 'CEIP El Baladre Pista 1',
-    urlMapa: construirUrlGoogleMaps('CEIP El Baladre Pista 1'),
+    urlMapa: construirUrlGoogleMapsPartido('CEIP El Baladre Pista 1'),
     resultado: ''
   },
   {
@@ -1274,7 +1273,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     fecha: '19/12/2026',
     hora: '18:00',
     pabellon: 'Polideportivo Mpal. de Picassent Pista Futbol Sala',
-    urlMapa: construirUrlGoogleMaps('Polideportivo Mpal. de Picassent Pista Futbol Sala'),
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo Mpal. de Picassent Pista Futbol Sala'),
     resultado: ''
   },
   {
@@ -1287,7 +1286,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     fecha: '09/01/2027',
     hora: '17:30',
     pabellon: 'CEIP El Baladre Pista 1',
-    urlMapa: construirUrlGoogleMaps('CEIP El Baladre Pista 1'),
+    urlMapa: construirUrlGoogleMapsPartido('CEIP El Baladre Pista 1'),
     resultado: ''
   },
   {
@@ -1300,7 +1299,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     fecha: '17/01/2027',
     hora: '17:30',
     pabellon: "Pabellón Deportivo D'esports-Carcaixent",
-    urlMapa: construirUrlGoogleMaps("Pabellón Deportivo D'esports-Carcaixent"),
+    urlMapa: construirUrlGoogleMapsPartido("Pabellón Deportivo D'esports-Carcaixent"),
     resultado: ''
   },
   {
@@ -1313,7 +1312,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     fecha: '23/01/2027',
     hora: '17:30',
     pabellon: 'CEIP El Baladre Pista 1',
-    urlMapa: construirUrlGoogleMaps('CEIP El Baladre Pista 1'),
+    urlMapa: construirUrlGoogleMapsPartido('CEIP El Baladre Pista 1'),
     resultado: ''
   },
   {
@@ -1326,7 +1325,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     fecha: '30/01/2027',
     hora: '17:30',
     pabellon: 'CEIP El Baladre Pista 1',
-    urlMapa: construirUrlGoogleMaps('CEIP El Baladre Pista 1'),
+    urlMapa: construirUrlGoogleMapsPartido('CEIP El Baladre Pista 1'),
     resultado: ''
   },
   {
@@ -1339,7 +1338,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     fecha: '06/02/2027',
     hora: '16:00',
     pabellon: 'Pabellón Deportivo Mpal. Bovalar (pista azul)',
-    urlMapa: construirUrlGoogleMaps('Pabellón Deportivo Mpal. Bovalar (pista azul)'),
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Deportivo Mpal. Bovalar (pista azul)'),
     resultado: ''
   },
   {
@@ -1352,7 +1351,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     fecha: '13/02/2027',
     hora: '17:30',
     pabellon: 'CEIP El Baladre Pista 1',
-    urlMapa: construirUrlGoogleMaps('CEIP El Baladre Pista 1'),
+    urlMapa: construirUrlGoogleMapsPartido('CEIP El Baladre Pista 1'),
     resultado: ''
   },
   {
@@ -1365,7 +1364,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     fecha: '20/02/2027',
     hora: '18:00',
     pabellon: 'Pabellón Deportivo Mpal. de Sueca',
-    urlMapa: construirUrlGoogleMaps('Pabellón Deportivo Mpal. de Sueca'),
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Deportivo Mpal. de Sueca'),
     resultado: ''
   },
   {
@@ -1378,7 +1377,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     fecha: '28/02/2027',
     hora: '18:00',
     pabellon: 'Pabellón Mpal. de Massanassa',
-    urlMapa: construirUrlGoogleMaps('Pabellón Mpal. de Massanassa'),
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Mpal. de Massanassa'),
     resultado: ''
   },
   {
@@ -1391,7 +1390,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     fecha: '06/03/2027',
     hora: '17:30',
     pabellon: 'CEIP El Baladre Pista 1',
-    urlMapa: construirUrlGoogleMaps('CEIP El Baladre Pista 1'),
+    urlMapa: construirUrlGoogleMapsPartido('CEIP El Baladre Pista 1'),
     resultado: ''
   },
   {
@@ -1404,7 +1403,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     fecha: '13/03/2027',
     hora: '17:30',
     pabellon: 'Pabellón Mpal. de Corbera',
-    urlMapa: construirUrlGoogleMaps('Pabellón Mpal. de Corbera'),
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Mpal. de Corbera'),
     resultado: ''
   },
   {
@@ -1417,7 +1416,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     fecha: '03/04/2027',
     hora: '17:30',
     pabellon: 'CEIP El Baladre Pista 1',
-    urlMapa: construirUrlGoogleMaps('CEIP El Baladre Pista 1'),
+    urlMapa: construirUrlGoogleMapsPartido('CEIP El Baladre Pista 1'),
     resultado: ''
   },
   {
@@ -1430,7 +1429,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     fecha: '10/04/2027',
     hora: '17:30',
     pabellon: 'Colegio Inmaculado Corazón de María A',
-    urlMapa: construirUrlGoogleMaps('Colegio Inmaculado Corazón de María A'),
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Inmaculado Corazón de María A'),
     resultado: ''
   },
   {
@@ -1443,7 +1442,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     fecha: '17/04/2027',
     hora: '17:30',
     pabellon: 'CEIP El Baladre Pista 1',
-    urlMapa: construirUrlGoogleMaps('CEIP El Baladre Pista 1'),
+    urlMapa: construirUrlGoogleMapsPartido('CEIP El Baladre Pista 1'),
     resultado: ''
   },
   {
@@ -1456,7 +1455,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     fecha: '24/04/2027',
     hora: '17:30',
     pabellon: 'CEIP José Soto Micó',
-    urlMapa: construirUrlGoogleMaps('CEIP José Soto Micó'),
+    urlMapa: construirUrlGoogleMapsPartido('CEIP José Soto Micó'),
     resultado: ''
   },
   {
@@ -1469,7 +1468,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     fecha: '01/05/2027',
     hora: '17:30',
     pabellon: 'CEIP El Baladre Pista 1',
-    urlMapa: construirUrlGoogleMaps('CEIP El Baladre Pista 1'),
+    urlMapa: construirUrlGoogleMapsPartido('CEIP El Baladre Pista 1'),
     resultado: ''
   },
   {
@@ -1482,7 +1481,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     fecha: '08/05/2027',
     hora: '17:30',
     pabellon: 'Pavelló Covert 9 de Octubre Algemesi',
-    urlMapa: construirUrlGoogleMaps('Pavelló Covert 9 de Octubre Algemesi'),
+    urlMapa: construirUrlGoogleMapsPartido('Pavelló Covert 9 de Octubre Algemesi'),
     resultado: ''
   },
   {
@@ -1495,7 +1494,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     fecha: '15/05/2027',
     hora: '17:30',
     pabellon: 'CEIP El Baladre Pista 1',
-    urlMapa: construirUrlGoogleMaps('CEIP El Baladre Pista 1'),
+    urlMapa: construirUrlGoogleMapsPartido('CEIP El Baladre Pista 1'),
     resultado: ''
   },
   {
@@ -1508,7 +1507,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     fecha: '22/05/2027',
     hora: '17:30',
     pabellon: 'Pabellón Deportivo Mpal. La Rutga',
-    urlMapa: construirUrlGoogleMaps('Pabellón Deportivo Mpal. La Rutga'),
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Deportivo Mpal. La Rutga'),
     resultado: ''
   }
 ];
@@ -1524,7 +1523,7 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     fecha: '03/10/2026',
     hora: '',
     pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
-    urlMapa: construirUrlGoogleMaps('Pabellón Mpal. Vicent Martí "Galán" Picanya'),
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Mpal. Vicent Martí "Galán" Picanya'),
     resultado: '3 - 2'
   },
   {
@@ -1537,7 +1536,7 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     fecha: '01/11/2026',
     hora: '',
     pabellon: 'Colegio Maristas Cullera',
-    urlMapa: construirUrlGoogleMaps('Colegio Maristas Cullera'),
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Maristas Cullera'),
     resultado: '3 - 1'
   },
   {
@@ -1550,7 +1549,7 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     fecha: '17/10/2026',
     hora: '',
     pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
-    urlMapa: construirUrlGoogleMaps('Pabellón Mpal. Vicent Martí "Galán" Picanya'),
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Mpal. Vicent Martí "Galán" Picanya'),
     resultado: '0 - 5'
   },
   {
@@ -1563,21 +1562,21 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     fecha: '25/10/2026',
     hora: '10:30',
     pabellon: 'Pabellón Mpal. Alfafar SUMA',
-    urlMapa: construirUrlGoogleMaps('Pabellón Mpal. Alfafar SUMA'),
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Mpal. Alfafar SUMA'),
     resultado: '1 - 5'
   },
   {
     jornada: 6,
     id: 'ffcv_26848_valenta_j6',
     categoria: 'Promoción Valenta ♀',
-    estado: 'jugados',
-    rival: "C.F.S. L'Olleria La Vall d'Albaida 'A'",
+    estado: 'por-jugar',
+    rival: "C.F.S. Aliança Quart de Poblet 'A'",
     condicion: 'Local',
     fecha: '31/10/2026',
     hora: '11:30',
     pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
-    urlMapa: construirUrlGoogleMaps('Pabellón Mpal. Vicent Martí "Galán" Picanya'),
-    resultado: '3 - 0'
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Mpal. Vicent Martí "Galán" Picanya'),
+    resultado: ''
   },
   {
     jornada: 7,
@@ -1589,7 +1588,7 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     fecha: '08/11/2026',
     hora: '12:00',
     pabellon: 'Pavelló Covert 9 de Octubre Algemesi',
-    urlMapa: construirUrlGoogleMaps('Pavelló Covert 9 de Octubre Algemesi'),
+    urlMapa: construirUrlGoogleMapsPartido('Pavelló Covert 9 de Octubre Algemesi'),
     resultado: ''
   },
   {
@@ -1602,7 +1601,7 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     fecha: '22/11/2026',
     hora: '10:30',
     pabellon: 'Pabellón Mpal. Alfafar SUMA',
-    urlMapa: construirUrlGoogleMaps('Pabellón Mpal. Alfafar SUMA'),
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Mpal. Alfafar SUMA'),
     resultado: ''
   },
   {
@@ -1615,7 +1614,7 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     fecha: '28/11/2026',
     hora: '11:30',
     pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
-    urlMapa: construirUrlGoogleMaps('Pabellón Mpal. Vicent Martí "Galán" Picanya'),
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Mpal. Vicent Martí "Galán" Picanya'),
     resultado: ''
   },
   {
@@ -1628,7 +1627,7 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     fecha: '05/12/2026',
     hora: '12:00',
     pabellon: 'Pabellón Constitución',
-    urlMapa: construirUrlGoogleMaps('Pabellón Constitución'),
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Constitución'),
     resultado: ''
   },
   {
@@ -1641,7 +1640,7 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     fecha: '12/12/2026',
     hora: '11:30',
     pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
-    urlMapa: construirUrlGoogleMaps('Pabellón Mpal. Vicent Martí "Galán" Picanya'),
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Mpal. Vicent Martí "Galán" Picanya'),
     resultado: ''
   },
   {
@@ -1654,7 +1653,7 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     fecha: '20/12/2026',
     hora: '11:00',
     pabellon: 'Pabellón Deportivo La Solana',
-    urlMapa: construirUrlGoogleMaps('Pabellón Deportivo La Solana'),
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Deportivo La Solana'),
     resultado: ''
   },
   {
@@ -1667,7 +1666,7 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     fecha: '09/01/2027',
     hora: '11:30',
     pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
-    urlMapa: construirUrlGoogleMaps('Pabellón Mpal. Vicent Martí "Galán" Picanya'),
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Mpal. Vicent Martí "Galán" Picanya'),
     resultado: ''
   }
 ];
@@ -2041,9 +2040,7 @@ const ACTAS_VALENTA_APP_FFCV = {
         { nombre: 'Martinez', minutos: "16'" },
         { nombre: 'C. Lorenzo', minutos: "25'" }
       ],
-      visitante: [
-        { nombre: 'A. Londoño', minutos: "22'" }
-      ]
+      visitante: [{ nombre: 'A. Londoño', minutos: "22'" }]
     },
     actaLocal: {
       sistema: '1-1-2-1',
@@ -2149,52 +2146,6 @@ const ACTAS_VALENTA_APP_FFCV = {
       ]
     }
   },
-  '31/10/2026': {
-    goleadores: {
-      local: [
-        { nombre: 'B. Minguez', minutos: "1'" },
-        { nombre: 'A. Espinosa', minutos: "32'" },
-        { nombre: 'W. Gutierrez', minutos: "35'" }
-      ],
-      visitante: []
-    },
-    actaLocal: {
-      sistema: '1-1-2-1',
-      titulares: [
-        { nombre: 'GARCÍA AS...', posicion: 'Portero/a', dorsal: '15', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
-        { nombre: 'POVEDA VAL...', posicion: 'Cierre', dorsal: '6', badge: 'C', badgeColor: '#f97316', foto: '' },
-        { nombre: 'MINGUEZ ORTIZ, ...', posicion: 'Alas', dorsal: '18', foto: '' },
-        { nombre: 'ESPINOSA CRUZ,...', posicion: 'Alas', dorsal: '29', foto: '' },
-        { nombre: 'LONDOÑO GONZ...', posicion: 'Pivot', dorsal: '30', foto: '' }
-      ],
-      suplentes: [
-        { nombre: 'GUTIERREZ ROD...', posicion: 'Alas', dorsal: '5', foto: '' },
-        { nombre: 'ARRIBAS PELAEZ,...', posicion: 'Pivot', dorsal: '11', foto: '' }
-      ],
-      cuerpoTecnico: [
-        { nombre: 'LÁZARO LOPÉZ, JOSÉ', posicion: 'Entrenador', dorsal: '', foto: '' }
-      ]
-    },
-    actaVisitante: {
-      sistema: '1-1-2-1',
-      titulares: [
-        { nombre: 'RAMIRE...', posicion: 'Portero/a', dorsal: '1', badge: 'C · PT', badgeColor: '#f97316', foto: '' },
-        { nombre: 'SOLARTE NUÑOZ, ...', posicion: 'Cierre', dorsal: '4', foto: '' },
-        { nombre: 'MARADIAGA MAN...', posicion: 'Alas', dorsal: '11', foto: '' },
-        { nombre: 'ORTIZ MUÑOZ, B...', posicion: 'Alas', dorsal: '12', foto: '' },
-        { nombre: 'GOMEZ MUÑOZ, ...', posicion: 'Pivot', dorsal: '15', foto: '' }
-      ],
-      suplentes: [
-        { nombre: 'MUÑOZ CERON, M...', posicion: 'Cierre', dorsal: '6', foto: '' },
-        { nombre: 'BRAVO GOLONDRI...', posicion: 'Alas', dorsal: '7', foto: '' },
-        { nombre: 'CAIZA MORENO, ...', posicion: 'Pivot', dorsal: '16', foto: '' }
-      ],
-      cuerpoTecnico: [
-        { nombre: 'VIDAL SANCHEZ, JESUS ...', posicion: 'Entrenador', dorsal: '', foto: '' },
-        { nombre: 'DIEZ MORENO, ALVARO', posicion: 'Delegado Visitante', dorsal: '', foto: '' }
-      ]
-    }
-  },
   '01/11/2026': {
     goleadores: {
       local: [
@@ -2202,9 +2153,7 @@ const ACTAS_VALENTA_APP_FFCV = {
         { nombre: 'S. Vargas', minutos: "17'" },
         { nombre: 'A. Montagud', minutos: "25'" }
       ],
-      visitante: [
-        { nombre: 'R. Poveda', minutos: "26'" }
-      ]
+      visitante: [{ nombre: 'R. Poveda', minutos: "26'" }]
     },
     actaLocal: {
       sistema: '1-1-2-1',
@@ -2253,9 +2202,7 @@ const ACTAS_VALENTA_APP_FFCV = {
         { nombre: 'R. Poveda', minutos: "15'" },
         { nombre: 'M. Pons', minutos: "38'" }
       ],
-      visitante: [
-        { nombre: 'A. Aledo', minutos: "26', 39'" }
-      ]
+      visitante: [{ nombre: 'A. Aledo', minutos: "26', 39'" }]
     },
     actaLocal: {
       sistema: '1-1-2-1',
@@ -2434,10 +2381,6 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
       estadoFinal === 'jugados' && !esDescanso
         ? normalizarActaEquipo(raw.actaVisitante) || normalizarActaEquipo(previo?.actaVisitante)
         : null;
-    const goleadoresEntrantes =
-      estadoFinal === 'jugados' && !esDescanso
-        ? (raw.goleadores || previo?.goleadores || null)
-        : null;
 
     vistos.add(id);
     fusion.push({
@@ -2454,7 +2397,6 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
       urlPartido: raw.urlPartido || previo?.urlPartido || '',
       estado: estadoFinal,
       resultado: estadoFinal === 'jugados' ? resultadoPropio : '',
-      ...(goleadoresEntrantes ? { goleadores: goleadoresEntrantes } : {}),
       actaLocal: estadoFinal === 'jugados' ? actaLocalEntrante : null,
       actaVisitante: estadoFinal === 'jugados' ? actaVisitanteEntrante : null,
       asistencia: asistenciaFinal
@@ -2467,7 +2409,12 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
     if (vistos.has(id)) continue;
 
     const fechaPrev = String(previo.fecha || '').trim();
-    const { pabellon, urlMapa } = resolverUbicacionPartido(previo, previo, fechaPrev, previo.categoria || categoriaActiva);
+    const { pabellon, urlMapa } = resolverUbicacionPartido(
+      previo,
+      previo,
+      fechaPrev,
+      previo.categoria || categoriaActiva
+    );
 
     const esDescanso =
       previo.condicion === 'Descanso' || String(previo.rival || '').toLowerCase() === 'descansa';
@@ -2758,7 +2705,9 @@ function PantallaDetallePartidoSeleccionado({
   const pabellonTexto = extraerPabellonSeleccionado(partido);
   const urlGoogleMaps = construirUrlGoogleMapsPartido(
     pabellonTexto || partido.pabellon,
-    partido.urlMapa || obtenerUbicacionConocidaFfcv(partido.categoria || categoriaActiva, partido.fecha)?.urlMapa || ''
+    partido.urlMapa ||
+      obtenerUbicacionConocidaFfcv(partido.categoria || categoriaActiva, partido.fecha)?.urlMapa ||
+      ''
   );
 
   const equipoLocal = esDescanso
@@ -5043,21 +4992,17 @@ export default function App() {
           )}
           <div className="header-content">
             <h1>{NOMBRE_CLUB_APP}</h1>
-            <div className="header-actions">
-              <button type="button" className="admin-btn" onClick={handleCerrarSesion}>
-                <LogOut size={14} /> Salir
-              </button>
-            </div>
-            <p className="header-usuario">
-              {editandoEspecial ? `Perfil de ${formRol}` : 'Configuración del jugador'}
-            </p>
+            <p>Configuración de Perfil del Club</p>
           </div>
+          <button type="button" className="btn-admin" onClick={handleCerrarSesion}>
+            <LogOut size={14} /> Salir
+          </button>
         </header>
 
         <main className="container">
-          <form className="card onboarding-form" onSubmit={handleGuardarConfiguracionObligatoria}>
+          <form className="card auth-card auth-card-register" onSubmit={handleGuardarConfiguracionObligatoria}>
             <div className="section-title">
-              <KeyRound size={19} /> {editandoEspecial ? `Editar Perfil (${formRol})` : 'Completa tu Perfil de Jugador'}
+              <User size={19} /> {editandoEspecial ? 'Editar Perfil de Staff' : 'Configurar Perfil de Jugador'}
             </div>
 
             <div className="avatar-upload-box">
@@ -5073,7 +5018,7 @@ export default function App() {
                 </div>
               )}
               <label className="btn-primary file-upload-label">
-                <Camera size={15} /> Subir foto (opcional)
+                <Camera size={15} /> Cambiar foto (opcional)
                 <input
                   type="file"
                   accept="image/*"
@@ -5087,7 +5032,7 @@ export default function App() {
               <label className="field-label">Nombre o seudónimo *</label>
               <input
                 className="field-input"
-                placeholder="Nombre o seudónimo *"
+                placeholder="Tu nombre o seudónimo *"
                 value={formNombre}
                 onChange={(e) => setFormNombre(e.target.value)}
                 required
@@ -5122,7 +5067,7 @@ export default function App() {
                 </div>
 
                 <div className="field-group">
-                  <label className="field-label">Teléfono de contacto (ficha del club) *</label>
+                  <label className="field-label">Teléfono de contacto *</label>
                   <input
                     type="tel"
                     className="field-input"
@@ -5144,7 +5089,7 @@ export default function App() {
             )}
 
             <div className="field-group">
-              <label className="field-label">Contraseña / PIN personal (mín. 4, distinto de 1234) *</label>
+              <label className="field-label">Contraseña / PIN personal (mín. 4 caracteres, distinto de 1234) *</label>
               <input
                 type="password"
                 className="field-input"
@@ -5167,39 +5112,43 @@ export default function App() {
               />
             </div>
 
-            <button type="submit" className="btn-primary">Guardar y Entrar a la App</button>
+            <button type="submit" className="btn-primary">Guardar Cambios</button>
+            {perfilJugadorCompleto(perfil) && (
+              <button
+                type="button"
+                className="btn-rsvp auth-secondary-btn"
+                onClick={() => setForzarOnboarding(false)}
+              >
+                Cancelar
+              </button>
+            )}
           </form>
         </main>
       </div>
     );
   }
 
-  const dorsalCabecera = String(perfil?.dorsal || '').trim();
-  const mostrarDorsalCabecera = !sinDorsalUsuarioActual && dorsalCabecera !== '' && dorsalCabecera !== '0';
-  const etiquetaUsuarioCabecera = formatearEtiquetaUsuarioCabecera(
+  const mostrarDorsalCabecera =
+    !sinDorsalUsuarioActual &&
+    String(perfil?.dorsal || '').trim() !== '' &&
+    String(perfil?.dorsal || '').trim() !== '0';
+
+  const etiquetaCabecera = formatearEtiquetaUsuarioCabecera(
     perfil,
     mostrarDorsalCabecera,
-    dorsalCabecera
+    String(perfil?.dorsal || '').trim()
+  );
+
+  const partidosFiltradosCategoria = partidosLista.filter(
+    (pt) => pt && normalizarCategoria(pt.categoria || '') === normalizarCategoria(categoriaActiva || '')
+  );
+
+  const partidosPorSubtab = partidosFiltradosCategoria.filter(
+    (pt) => String(pt.estado || '') === partidosSubtab
   );
 
   return (
     <div>
-      <PantallaDetallePartidoSeleccionado
-        partido={partidoSeleccionadoDetalle}
-        partidosCategoria={
-          Array.isArray(partidosLista)
-            ? partidosLista.filter(
-                (p) =>
-                  p &&
-                  normalizarCategoria(p.categoria || '') === normalizarCategoria(categoriaActiva || '')
-              )
-            : []
-        }
-        escudoCargado={escudoCargado}
-        categoriaActiva={categoriaActiva}
-        onCerrar={() => setPartidoSeleccionadoDetalle(null)}
-      />
-
       <header className="header">
         {escudoCargado ? (
           <img
@@ -5211,80 +5160,76 @@ export default function App() {
         ) : (
           <div className="badge-escudo">CDRA</div>
         )}
-
         <div className="header-content">
           <h1>{NOMBRE_CLUB_APP}</h1>
-
-          <div className="header-actions">
-            <button
-              type="button"
-              className="admin-btn"
-              title="Sincronizar datos desde Firebase"
-              onClick={() => cargarDatosUnaVez(true, true)}
-              disabled={refrescandoDatos}
-            >
-              <RefreshCw size={14} /> {refrescandoDatos ? '...' : 'Sync'}
-            </button>
-            <button
-              type="button"
-              className="admin-btn"
-              onClick={() => {
-                setTab('perfil');
-                setShowForm(false);
-                setEditandoAvisoId(null);
-              }}
-            >
-              <User size={14} /> Perfil
-            </button>
-            <button
-              type="button"
-              className={`admin-btn ${isAdmin ? 'active' : ''}`}
-              onClick={toggleAdmin}
-            >
-              {isAdmin ? <Unlock size={14} /> : <Lock size={14} />}
-              {isAdmin ? 'Directiva' : 'PIN'}
-            </button>
-          </div>
-
-          <p className="header-usuario">{etiquetaUsuarioCabecera}</p>
+          <p>Picanya Fútbol Sala · {etiquetaCabecera}</p>
+        </div>
+        <div className="header-actions">
+          <button
+            type="button"
+            className="btn-admin"
+            onClick={() => cargarDatosUnaVez(true, tab === 'perfil')}
+            title="Refrescar datos del club"
+          >
+            <RefreshCw size={14} className={refrescandoDatos ? 'spin' : ''} />
+          </button>
+          <button type="button" className="btn-admin" onClick={toggleAdmin}>
+            {isAdmin ? <Unlock size={14} /> : <Lock size={14} />}
+            <span>{isAdmin ? 'Directiva' : 'Directiva'}</span>
+          </button>
+          <button type="button" className="btn-admin" onClick={handleCerrarSesion} title="Cerrar sesión">
+            <LogOut size={14} />
+          </button>
         </div>
       </header>
 
-      <main className="container">
-        {alertaAvisoEntrante && (
-          <div className={`card alert-banner ${alertaAvisoEntrante.urgente ? 'is-urgent' : 'is-normal'}`}>
-            <div className="alert-banner-top">
-              <span className={`tag ${alertaAvisoEntrante.urgente ? 'urgent' : ''}`}>
-                {alertaAvisoEntrante.urgente ? '🚨 Aviso Urgente' : '🔔 Nuevo Aviso del Club'}
-              </span>
-              <button
-                type="button"
-                className="alert-banner-close"
-                onClick={() => setAlertaAvisoEntrante(null)}
-              >
-                ✕
-              </button>
+      {alertaAvisoEntrante && (
+        <div className={`alerta-banner ${alertaAvisoEntrante.urgente ? 'urgente' : ''}`}>
+          <div className="alerta-banner-texto">
+            <div className="alerta-banner-titulo">
+              {alertaAvisoEntrante.urgente ? '🚨 AVISO URGENTE: ' : '🔔 Nuevo aviso: '}
+              {alertaAvisoEntrante.titulo}
             </div>
-            <div className="alert-banner-title">{alertaAvisoEntrante.titulo}</div>
-            <div className="alert-banner-body">{alertaAvisoEntrante.mensaje}</div>
-            <div className="alert-banner-author">
-              Publicado por {alertaAvisoEntrante.autor}
-            </div>
+            <div className="alerta-banner-msg">{alertaAvisoEntrante.mensaje}</div>
           </div>
-        )}
+          <div className="alerta-banner-acciones">
+            <button
+              type="button"
+              className="btn-primary alerta-ver-btn"
+              onClick={() => {
+                setTab('avisos');
+                setAvisosSubtab('avisos');
+                setAlertaAvisoEntrante(null);
+              }}
+            >
+              Ver
+            </button>
+            <button
+              type="button"
+              className="alerta-cerrar-btn"
+              onClick={() => setAlertaAvisoEntrante(null)}
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+      )}
 
+      <main className="container">
         {tab === 'partidos' && (
-          <div>
-            <div className="section-header">
-              <h2 className="section-title"><Calendar size={19} /> Partidos y Asistencia</h2>
+          <>
+            <div className="section-title-row">
+              <div className="section-title" style={{ margin: 0 }}>
+                <Calendar size={19} /> Partidos · <TextoConSignoGenero texto={categoriaActiva} />
+              </div>
               <button
                 type="button"
                 className="btn-rsvp"
-                title="Actualizar partidos desde la FFCV"
                 onClick={sincronizarPartidosDesdeFfcv}
                 disabled={actualizandoPartidosFfcv}
               >
-                <RefreshCw size={14} /> {actualizandoPartidosFfcv ? 'Actualizando...' : 'Actualizar'}
+                <RefreshCw size={14} className={actualizandoPartidosFfcv ? 'spin' : ''} />
+                <span>{actualizandoPartidosFfcv ? 'Sincronizando...' : 'Actualizar FFCV'}</span>
               </button>
             </div>
 
@@ -5307,555 +5252,414 @@ export default function App() {
               </button>
             </div>
 
-            {(() => {
-              const listaSegura =
-                Array.isArray(partidosLista) && partidosLista.length > 0
-                  ? partidosLista
-                  : PARTIDOS_INICIALES_FFCV;
-              const filtrados = listaSegura.filter(
-                (pt) =>
-                  pt &&
-                  typeof pt === 'object' &&
-                  normalizarCategoria(pt.categoria || '') === normalizarCategoria(categoriaActiva || '') &&
-                  String(pt.estado || '') === partidosSubtab
-              );
-              const claveUsr = miClavePerfil || 'usuario_actual';
-
-              if (filtrados.length === 0) {
-                return (
-                  <div className="card empty-state-card">
-                    No hay partidos {partidosSubtab === 'por-jugar' ? 'por jugar' : 'jugados'} en{' '}
-                    <TextoConSignoGenero texto={categoriaActiva} />.
-                  </div>
-                );
-              }
-
-              return filtrados.map((pt, idx) => {
-                const asistenciaObj =
-                  pt?.asistencia && typeof pt.asistencia === 'object' ? pt.asistencia : {};
-                const miEstadoAsis = asistenciaObj?.[claveUsr]?.estado || '';
-                const confirmadosCount = Object.values(asistenciaObj).filter(
-                  (v) => v && typeof v === 'object' && v.estado === 'si'
-                ).length;
-                const condicionSegura = String(pt?.condicion || 'Local');
-                const jornadaTarjeta = extraerJornadaSeleccionada(pt, filtrados);
-                const rivalSeguro = String(pt?.rival || 'Rival por confirmar');
-                const fechaSegura = String(pt?.fecha || 'Por confirmar');
-                const horaSegura = String(pt?.hora || 'Por confirmar');
-                const pabellonLimpio = extraerPabellonSeleccionado(pt);
-                const pabellonSegura =
-                  pabellonLimpio || String(pt?.pabellon || 'Por confirmar').trim();
-                const resultadoPropioTarjeta =
-                  partidosSubtab === 'jugados' && esMarcadorValidoPartido(pt?.resultado)
-                    ? String(pt.resultado).trim()
+            {partidosPorSubtab.length === 0 ? (
+              <div className="card empty-state">
+                No hay partidos en "{partidosSubtab === 'por-jugar' ? 'Por jugar' : 'Jugados'}" para{' '}
+                <TextoConSignoGenero texto={categoriaActiva} />.
+              </div>
+            ) : (
+              partidosPorSubtab.map((pt, idx) => {
+                const esDescanso =
+                  pt.condicion === 'Descanso' || String(pt.rival || '').toLowerCase() === 'descansa';
+                const asistenciaUsuario =
+                  pt.asistencia && typeof pt.asistencia === 'object'
+                    ? pt.asistencia[miClavePerfil]?.estado || ''
                     : '';
+                const urlMapaPt = construirUrlGoogleMapsPartido(
+                  pt.pabellon,
+                  pt.urlMapa ||
+                    obtenerUbicacionConocidaFfcv(pt.categoria || categoriaActiva, pt.fecha)?.urlMapa ||
+                    ''
+                );
+                const numJornada = obtenerNumeroJornada(pt, partidosFiltradosCategoria);
 
                 return (
                   <div
-                    key={pt?.id || `pt_${idx}`}
-                    className="card"
+                    key={pt.id || `${pt.fecha}_${idx}`}
+                    className="card partido-card"
                     onClick={() => setPartidoSeleccionadoDetalle(pt)}
                     style={{ cursor: 'pointer' }}
                   >
-                    <div className="aviso-card-top">
-                      <span className="tag">
-                        {jornadaTarjeta ? `${jornadaTarjeta} · ` : ''}
-                        {condicionSegura} · <TextoConSignoGenero texto={pt?.categoria || categoriaActiva} />
+                    <div className="partido-top">
+                      <span className="partido-fecha">
+                        {numJornada ? `J${numJornada} · ` : ''}
+                        {pt.fecha}
+                        {pt.hora ? ` · ${pt.hora}` : ''}
                       </span>
-                      {resultadoPropioTarjeta && (
-                        <span className="tag result">{resultadoPropioTarjeta}</span>
+                      <span className={`badge ${pt.condicion === 'Local' ? 'badge-local' : 'badge-visitante'}`}>
+                        {pt.condicion}
+                      </span>
+                    </div>
+
+                    <div className="partido-rival">
+                      {esDescanso ? (
+                        'Jornada de descanso'
+                      ) : pt.condicion === 'Visitante' ? (
+                        <>
+                          {pt.rival} <span className="vs-tag">vs</span> {NOMBRE_CLUB_APP}
+                        </>
+                      ) : (
+                        <>
+                          {NOMBRE_CLUB_APP} <span className="vs-tag">vs</span> {pt.rival}
+                        </>
                       )}
                     </div>
-                    <h3 className="aviso-heading">
-                      {condicionSegura === 'Descanso' || rivalSeguro === 'Descansa'
-                        ? `Descansa · ${NOMBRE_CLUB_APP}`
-                        : condicionSegura === 'Local'
-                        ? `${NOMBRE_CLUB_APP} vs ${rivalSeguro}`
-                        : `${rivalSeguro} vs ${NOMBRE_CLUB_APP}`}
-                    </h3>
-                    <p className="aviso-body">
-                      📅 {fechaSegura}{horaSegura && horaSegura !== 'Por confirmar' ? ` · 🕒 ${horaSegura}` : ''} · 📍 {pabellonSegura}
-                    </p>
-                    {partidosSubtab === 'por-jugar' && (
-                      <div
-                        className="edit-aviso-actions"
-                        style={{ marginTop: 10 }}
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <button
-                          type="button"
-                          className={`btn-rsvp ${miEstadoAsis === 'si' ? 'yes active' : ''}`}
-                          onClick={() => marcarAsistenciaPartido(pt.id, 'si')}
-                        >
-                          Asisto
-                        </button>
-                        <button
-                          type="button"
-                          className={`btn-rsvp ${miEstadoAsis === 'no' ? 'active' : ''}`}
-                          onClick={() => marcarAsistenciaPartido(pt.id, 'no')}
-                        >
-                          No asisto
-                        </button>
-                        <span style={{ fontSize: 12, color: 'var(--muted)', marginLeft: 'auto' }}>
-                          Confirmados: {confirmadosCount}
-                        </span>
+
+                    {pt.pabellon && (
+                      <div className="partido-pabellon">
+                        {limpiarNombreInstalacion(pt.pabellon)}
                       </div>
                     )}
+
+                    {pt.estado === 'jugados' && pt.resultado && (
+                      <div className="partido-resultado">Resultado: {pt.resultado}</div>
+                    )}
+
+                    <div
+                      className="partido-acciones"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {urlMapaPt && (
+                        <a
+                          href={urlMapaPt}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn-rsvp maps-link-btn"
+                        >
+                          <Navigation size={13} /> Mapa
+                        </a>
+                      )}
+
+                      {pt.estado === 'por-jugar' && !esDescanso && (
+                        <div className="asistencia-btns">
+                          <button
+                            type="button"
+                            className={`btn-rsvp ${asistenciaUsuario === 'voy' ? 'activo-voy' : ''}`}
+                            onClick={() => marcarAsistenciaPartido(pt.id, 'voy')}
+                          >
+                            Voy
+                          </button>
+                          <button
+                            type="button"
+                            className={`btn-rsvp ${asistenciaUsuario === 'duda' ? 'activo-duda' : ''}`}
+                            onClick={() => marcarAsistenciaPartido(pt.id, 'duda')}
+                          >
+                            Duda
+                          </button>
+                          <button
+                            type="button"
+                            className={`btn-rsvp ${asistenciaUsuario === 'no' ? 'activo-no' : ''}`}
+                            onClick={() => marcarAsistenciaPartido(pt.id, 'no')}
+                          >
+                            No voy
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 );
-              });
-            })()}
-          </div>
+              })
+            )}
+          </>
         )}
 
         {tab === 'liga' && (
-          <div>
-            <div className="section-header">
-              <h2 className="section-title"><Trophy size={19} /> Clasificación y Goles</h2>
+          <>
+            <div className="section-title">
+              <Trophy size={19} /> Liga y Club
             </div>
-
-            {ligaSubtab === 'tabla' && renderSelectorCategorias()}
-
             <div className="subtabs">
-              <button className={`subtab ${ligaSubtab === 'tabla' ? 'active' : ''}`} onClick={() => setLigaSubtab('tabla')}>
-                Tabla de Liga
+              <button
+                type="button"
+                className={`subtab ${ligaSubtab === 'tabla' ? 'active' : ''}`}
+                onClick={() => setLigaSubtab('tabla')}
+              >
+                Goleadores
               </button>
-              <button className={`subtab ${ligaSubtab === 'goles' ? 'active' : ''}`} onClick={() => setLigaSubtab('goles')}>
-                Pichichi / Goles
+              <button
+                type="button"
+                className={`subtab ${ligaSubtab === 'pabellones' ? 'active' : ''}`}
+                onClick={() => setLigaSubtab('pabellones')}
+              >
+                Pabellones y Horarios
+              </button>
+              <button
+                type="button"
+                className={`subtab ${ligaSubtab === 'redes' ? 'active' : ''}`}
+                onClick={() => setLigaSubtab('redes')}
+              >
+                Redes del Club
               </button>
             </div>
 
-            {ligaSubtab === 'tabla' && (
-              <div className="card empty-state-card">
-                Clasificación de <TextoConSignoGenero texto={categoriaActiva} /> vacía y lista para configurar desde cero.
-              </div>
-            )}
-
-            {ligaSubtab === 'goles' && (
-              <div>
-                {goleadoresOrdenados.map((j, idx) => (
-                  <div key={j.id} className="card player-row">
-                    <div className="player-info">
-                      <div className="player-avatar-col">
-                        <AvatarCircular src={j.foto} alt={j.nombre} letra={j.nombre?.[0] || 'J'} tamano={46} />
-                        {j.dorsal && j.dorsal !== '0' && (
-                          <span className="player-dorsal-label">#{j.dorsal}</span>
-                        )}
-                      </div>
-                      <div>
-                        <div className="player-name">
-                          {idx + 1}º · {j.nombre}
-                        </div>
-                        <div className="player-sub">
-                          <TextoConSignoGenero texto={j.categoria} />
-                          {puedeGestionarAlaYGoles && j.posicion && j.posicion !== 'Sin asignar' ? ` · ${j.posicion}` : ''}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="goal-controls">
-                      <span className="tag result"><Award size={12} className="goal-award-icon" /> {j.goles || 0}</span>
-                      {puedeGestionarAlaYGoles && (
-                        <>
-                          <button className="btn-rsvp" onClick={() => sumarGol(j, -1)}>-</button>
-                          <button className="btn-rsvp yes" onClick={() => sumarGol(j, 1)}>+</button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {tab === 'plantilla' && (
-          <div>
-            <div className="section-header">
-              <h2 className="section-title"><Shield size={19} /> Equipos y Plantilla</h2>
-            </div>
-
-            {plantilla.map((j) => {
-              const telJugador = limpiarTelefono(j.telefono || '');
-              const edadJugador = normalizarEdad(j.edad || '');
-              return (
-                <div key={j.id} className="card player-row">
+            {ligaSubtab === 'tabla' &&
+              goleadoresOrdenados.map((jug, i) => (
+                <div key={jug.id} className="card player-row">
                   <div className="player-info">
-                    <div className="player-avatar-col">
-                      <AvatarCircular src={j.foto} alt={j.nombre} letra={j.nombre?.[0] || 'J'} tamano={46} />
-                      {j.dorsal && j.dorsal !== '0' && (
-                        <span className="player-dorsal-label">#{j.dorsal}</span>
-                      )}
-                    </div>
+                    <span className="pos-badge">{i + 1}</span>
+                    <AvatarCircular src={jug.foto} alt={jug.nombre} letra={jug.nombre?.[0] || 'J'} tamano={42} />
                     <div>
-                      <div className="player-name">{j.nombre}</div>
-                      <div className="player-sub">
-                        <TextoConSignoGenero texto={j.categoria} />
-                        {edadJugador ? ` · ${edadJugador} años` : ''}
-                        {puedeGestionarAlaYGoles && j.posicion && j.posicion !== 'Sin asignar' ? ` · ${j.posicion}` : ''}
-                        {puedeGestionarAlaYGoles ? ` · ${j.goles || 0} goles` : ''}
+                      <div className="player-name">
+                        #{jug.dorsal} {jug.nombre}
                       </div>
-                      {puedeVerTelefonosPrivados && telJugador && (
-                        <div className="player-phone">
-                          <a href={`tel:${telJugador}`} className="player-phone-link">
-                            <Phone size={12} /> {telJugador}
-                          </a>
-                        </div>
-                      )}
+                      <div className="player-sub">
+                        {jug.posicion} · <TextoConSignoGenero texto={jug.categoria} />
+                      </div>
                     </div>
                   </div>
-                  {isAdmin && (
-                    <button className="btn-danger" onClick={() => handleDelete('plantilla', j.id)}>
-                      <Trash2 size={14} />
-                    </button>
-                  )}
+                  <div className="goles-control">
+                    {puedeGestionarAlaYGoles && (
+                      <button type="button" className="btn-rsvp" onClick={() => sumarGol(jug, -1)}>
+                        -
+                      </button>
+                    )}
+                    <span className="goles-num">{jug.goles || 0} ⚽</span>
+                    {puedeGestionarAlaYGoles && (
+                      <button type="button" className="btn-rsvp" onClick={() => sumarGol(jug, 1)}>
+                        +
+                      </button>
+                    )}
+                  </div>
                 </div>
-              );
-            })}
-          </div>
-        )}
+              ))}
 
-        {tab === 'avisos' && (
-          <div>
-            <div className="section-header">
-              <h2 className="section-title"><Bell size={19} /> Club y Avisos</h2>
-              <div className="section-header-actions">
-                {permisoNotifMovil !== 'granted' && (
-                  <button type="button" className="btn-rsvp" onClick={solicitarPermisoNotificacionesMovil}>
-                    <Bell size={14} /> Activar alertas móvil
-                  </button>
-                )}
-                {puedePublicarAvisos && avisosSubtab === 'avisos' && (
-                  <button
-                    type="button"
-                    className="btn-primary"
-                    onClick={() => {
-                      setShowForm(!showForm);
-                      setEditandoAvisoId(null);
-                    }}
-                  >
-                    + Aviso
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="subtabs">
-              <button className={`subtab ${avisosSubtab === 'avisos' ? 'active' : ''}`} onClick={() => setAvisosSubtab('avisos')}>
-                Avisos
-              </button>
-              <button className={`subtab ${avisosSubtab === 'pistas' ? 'active' : ''}`} onClick={() => setAvisosSubtab('pistas')}>
-                Pabellones, Horarios y Redes
-              </button>
-            </div>
-
-            {avisosSubtab === 'avisos' && (
+            {ligaSubtab === 'pabellones' && (
               <>
-                {puedePublicarAvisos && showForm && (
-                  <form className="form-box" onSubmit={handleAddAviso}>
-                    <input placeholder="Título del aviso *" required value={nuevoAviso.titulo} onChange={(e) => setNuevoAviso({ ...nuevoAviso, titulo: e.target.value })} />
-                    <textarea rows="3" placeholder="Mensaje para jugadores y familias *" required value={nuevoAviso.mensaje} onChange={(e) => setNuevoAviso({ ...nuevoAviso, mensaje: e.target.value })} />
-                    <label className="checkbox-inline">
-                      <input type="checkbox" className="checkbox-auto" checked={nuevoAviso.urgente} onChange={(e) => setNuevoAviso({ ...nuevoAviso, urgente: e.target.checked })} />
-                      Marcar como Urgente
-                    </label>
-                    <button type="submit" className="btn-primary">Publicar Aviso</button>
-                  </form>
-                )}
-
-                {avisos.map((a) => {
-                  const estaEditando = editandoAvisoId === a.id && puedePublicarAvisos;
-                  return (
-                    <div key={a.id} className="card">
-                      {estaEditando ? (
-                        <form
-                          onSubmit={(e) => handleGuardarEdicionAviso(e, a.id)}
-                          className="edit-aviso-form"
-                        >
-                          <div className="edit-aviso-title">
-                            Editar aviso
-                          </div>
-                          <input
-                            placeholder="Título del aviso *"
-                            className="field-input"
-                            value={formEdicionAviso.titulo}
-                            onChange={(e) => setFormEdicionAviso({ ...formEdicionAviso, titulo: e.target.value })}
-                            required
-                          />
-                          <textarea
-                            rows="3"
-                            placeholder="Mensaje para jugadores y familias *"
-                            className="field-input"
-                            value={formEdicionAviso.mensaje}
-                            onChange={(e) => setFormEdicionAviso({ ...formEdicionAviso, mensaje: e.target.value })}
-                            required
-                          />
-                          <label className="checkbox-inline">
-                            <input
-                              type="checkbox"
-                              className="checkbox-auto"
-                              checked={formEdicionAviso.urgente}
-                              onChange={(e) => setFormEdicionAviso({ ...formEdicionAviso, urgente: e.target.checked })}
-                            />
-                            Marcar como Urgente
-                          </label>
-                          <div className="edit-aviso-actions">
-                            <button type="submit" className="btn-primary">
-                              Guardar cambios
-                            </button>
-                            <button
-                              type="button"
-                              className="btn-rsvp"
-                              onClick={handleCancelarEdicionAviso}
-                            >
-                              Cancelar
-                            </button>
-                          </div>
-                        </form>
-                      ) : (
-                        <>
-                          <div className="aviso-card-top">
-                            <span className={`tag ${a.urgente ? 'urgent' : ''}`}>
-                              {a.urgente ? 'Urgente' : 'Comunicado'}
-                            </span>
-                            {(puedePublicarAvisos || isAdmin) && (
-                              <div className="aviso-card-actions">
-                                {puedePublicarAvisos && (
-                                  <button
-                                    type="button"
-                                    className="btn-rsvp"
-                                    title="Editar aviso"
-                                    onClick={() => handleIniciarEdicionAviso(a)}
-                                  >
-                                    <Pencil size={13} /> Editar
-                                  </button>
-                                )}
-                                {isAdmin && (
-                                  <button className="btn-danger" onClick={() => handleDelete('avisos', a.id)}>
-                                    <Trash2 size={14} />
-                                  </button>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                          <h3 className="aviso-heading">{a.titulo}</h3>
-                          <p className="aviso-body">{a.mensaje}</p>
-                        </>
-                      )}
-                    </div>
-                  );
-                })}
-              </>
-            )}
-
-            {avisosSubtab === 'pistas' && (
-              <div>
-                <div className="card">
-                  <div className="info-card-title">
-                    Redes Sociales del Club
-                  </div>
-                  <div className="info-card-sub">
-                    Sigue toda la actividad, fotos y resultados oficiales
-                  </div>
-                  <div className="social-links-stack">
-                    {REDES_SOCIALES_CLUB.map((red) => (
-                      <a
-                        key={red.nombre}
-                        href={red.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn-primary social-link-btn"
-                        style={{ backgroundColor: red.color }}
-                      >
-                        <span>
-                          <TextoConSignoGenero texto={red.nombre} />
-                        </span>
-                        <ExternalLink size={14} />
-                      </a>
-                    ))}
-                  </div>
-                </div>
-
-                {PABELLONES.map((pb) => (
-                  <div key={pb.nombre} className="card">
-                    <div className="info-card-title">{pb.nombre}</div>
-                    <div className="info-card-sub">{pb.zona}</div>
+                {PABELLONES.map((pab) => (
+                  <div key={pab.nombre} className="card">
+                    <div className="aviso-titulo">{pab.nombre}</div>
+                    <div className="player-sub" style={{ marginBottom: 8 }}>{pab.zona}</div>
                     <a
-                      href={pb.mapa}
+                      href={pab.mapa}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="btn-primary maps-link-btn"
                     >
-                      <Navigation size={14} /> Abrir en Maps
+                      <Navigation size={14} /> Abrir en Google Maps
                     </a>
                   </div>
                 ))}
-
-                {ENTRENOS.map((en) => (
-                  <div key={en.categoria} className="card">
-                    <div className="training-cat">
-                      <TextoConSignoGenero texto={en.categoria} />
+                {ENTRENOS.map((ent) => (
+                  <div key={ent.categoria} className="card">
+                    <div className="aviso-titulo">
+                      <TextoConSignoGenero texto={ent.categoria} />
                     </div>
-                    <div className="training-days">{en.dias}</div>
+                    <div className="player-sub">{ent.dias}</div>
                   </div>
                 ))}
-              </div>
+              </>
             )}
-          </div>
+
+            {ligaSubtab === 'redes' &&
+              REDES_SOCIALES_CLUB.map((red) => (
+                <div key={red.nombre} className="card">
+                  <div className="aviso-titulo">{red.nombre}</div>
+                  <div className="player-sub" style={{ marginBottom: 8 }}>{red.detalle}</div>
+                  <a
+                    href={red.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-primary maps-link-btn"
+                    style={{ backgroundColor: red.color }}
+                  >
+                    <ExternalLink size={14} /> Visitar perfil
+                  </a>
+                </div>
+              ))}
+          </>
+        )}
+
+        {tab === 'avisos' && (
+          <>
+            <div className="section-title-row">
+              <div className="section-title" style={{ margin: 0 }}>
+                <Bell size={19} /> Tablón de Avisos
+              </div>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {permisoNotifMovil !== 'granted' && (
+                  <button
+                    type="button"
+                    className="btn-rsvp"
+                    onClick={solicitarPermisoNotificacionesMovil}
+                  >
+                    Activar alertas
+                  </button>
+                )}
+                {puedePublicarAvisos && (
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => {
+                      setEditandoAvisoId(null);
+                      setShowForm((prev) => !prev);
+                    }}
+                  >
+                    {showForm ? 'Cerrar' : '+ Nuevo aviso'}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {showForm && puedePublicarAvisos && (
+              <form className="card form-box" onSubmit={handleAddAviso}>
+                <input
+                  className="field-input"
+                  placeholder="Título del aviso *"
+                  value={nuevoAviso.titulo}
+                  onChange={(e) => setNuevoAviso({ ...nuevoAviso, titulo: e.target.value })}
+                  required
+                />
+                <textarea
+                  className="field-input"
+                  rows={3}
+                  placeholder="Escribe el mensaje del aviso *"
+                  value={nuevoAviso.mensaje}
+                  onChange={(e) => setNuevoAviso({ ...nuevoAviso, mensaje: e.target.value })}
+                  required
+                />
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+                  <input
+                    type="checkbox"
+                    checked={nuevoAviso.urgente}
+                    onChange={(e) => setNuevoAviso({ ...nuevoAviso, urgente: e.target.checked })}
+                  />
+                  Marcar como aviso urgente
+                </label>
+                <button type="submit" className="btn-primary">Publicar aviso</button>
+              </form>
+            )}
+
+            {avisos.map((av) => {
+              const estaEditando = editandoAvisoId === av.id;
+              return (
+                <div key={av.id} className={`card aviso-card ${av.urgente ? 'aviso-urgente' : ''}`}>
+                  {estaEditando ? (
+                    <form className="form-box" onSubmit={(e) => handleGuardarEdicionAviso(e, av.id)}>
+                      <input
+                        className="field-input"
+                        value={formEdicionAviso.titulo}
+                        onChange={(e) => setFormEdicionAviso({ ...formEdicionAviso, titulo: e.target.value })}
+                        required
+                      />
+                      <textarea
+                        className="field-input"
+                        rows={3}
+                        value={formEdicionAviso.mensaje}
+                        onChange={(e) => setFormEdicionAviso({ ...formEdicionAviso, mensaje: e.target.value })}
+                        required
+                      />
+                      <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+                        <input
+                          type="checkbox"
+                          checked={formEdicionAviso.urgente}
+                          onChange={(e) => setFormEdicionAviso({ ...formEdicionAviso, urgente: e.target.checked })}
+                        />
+                        Aviso urgente
+                      </label>
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <button type="submit" className="btn-primary">Guardar</button>
+                        <button type="button" className="btn-rsvp" onClick={handleCancelarEdicionAviso}>
+                          Cancelar
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <>
+                      <div className="aviso-top">
+                        <div className="aviso-titulo">
+                          {av.urgente ? '🚨 ' : '📢 '}
+                          {av.titulo}
+                        </div>
+                        {puedePublicarAvisos && (
+                          <div style={{ display: 'flex', gap: 6 }}>
+                            <button
+                              type="button"
+                              className="btn-rsvp"
+                              onClick={() => handleIniciarEdicionAviso(av)}
+                              title="Editar aviso"
+                            >
+                              <Pencil size={13} />
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-danger"
+                              onClick={() => handleDelete('avisos', av.id)}
+                              title="Borrar aviso"
+                            >
+                              <Trash2 size={13} />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                      <div className="aviso-mensaje">{av.mensaje}</div>
+                      <div className="aviso-autor">Publicado por {av.autor || 'Directiva'}</div>
+                    </>
+                  )}
+                </div>
+              );
+            })}
+          </>
         )}
 
         {tab === 'perfil' && (
-          <div>
-            <div className="section-header">
-              <h2 className="section-title"><User size={19} /> Mi Perfil y Usuarios</h2>
-              <button type="button" className="btn-rsvp" onClick={handleCerrarSesion}>
-                <LogOut size={14} /> Cerrar sesión
-              </button>
+          <>
+            <div className="section-title">
+              <User size={19} /> Perfil y Club
             </div>
-
             <div className="subtabs">
               <button
                 type="button"
                 className={`subtab ${perfilSubtab === 'mi-perfil' ? 'active' : ''}`}
                 onClick={() => setPerfilSubtab('mi-perfil')}
               >
-                Mi perfil
+                Mi Perfil
               </button>
               <button
                 type="button"
-                className={`subtab ${perfilSubtab === 'usuarios' ? 'active' : ''}`}
+                className={`subtab ${perfilSubtab === 'miembros' ? 'active' : ''}`}
                 onClick={() => {
-                  setPerfilSubtab('usuarios');
-                  cargarPerfilesSiToca(true);
+                  setPerfilSubtab('miembros');
+                  cargarPerfilesSiToca(false);
                 }}
               >
-                Usuarios del club ({totalPerfilesVisibles})
+                Miembros ({totalPerfilesVisibles})
               </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  className={`subtab ${perfilSubtab === 'directiva-panel' ? 'active' : ''}`}
+                  onClick={() => setPerfilSubtab('directiva-panel')}
+                >
+                  Panel Directiva
+                </button>
+              )}
             </div>
 
             {perfilSubtab === 'mi-perfil' && (
-              <div>
-                <TarjetaMiPerfil
-                  perfil={perfil}
-                  sinDorsalUsuarioActual={sinDorsalUsuarioActual}
-                  handleAbrirEditarPerfil={handleAbrirEditarPerfil}
-                />
-
-                {isAdmin && (
-                  <div className="card form-box">
-                    <div className="info-card-title">
-                      Perfiles especiales sin dorsal ({perfilesEspecialesCreados.length}/{MAX_PERFILES_ESPECIALES_DIRECTIVA})
-                    </div>
-                    <div className="info-card-sub">
-                      Crea hasta 4 perfiles de entrenadores o reservas de directiva sin número de dorsal.
-                    </div>
-                    <form onSubmit={handleCrearPerfilEspecialDirectiva} className="edit-aviso-form">
-                      <select
-                        className="field-input"
-                        value={nuevoPerfilEspecial.rolEspecial}
-                        onChange={(e) =>
-                          setNuevoPerfilEspecial({ ...nuevoPerfilEspecial, rolEspecial: e.target.value })
-                        }
-                      >
-                        {ROLES_ESPECIALES_DIRECTIVA.map((r) => (
-                          <option key={r.value} value={r.value}>
-                            {r.label}
-                          </option>
-                        ))}
-                      </select>
-                      <input
-                        className="field-input"
-                        placeholder="Nombre o seudónimo *"
-                        value={nuevoPerfilEspecial.nombre}
-                        onChange={(e) =>
-                          setNuevoPerfilEspecial({ ...nuevoPerfilEspecial, nombre: e.target.value })
-                        }
-                        required
-                      />
-                      <input
-                        type="password"
-                        className="field-input"
-                        placeholder="Contraseña o PIN (mín. 4) *"
-                        value={nuevoPerfilEspecial.pinUsuario}
-                        onChange={(e) =>
-                          setNuevoPerfilEspecial({ ...nuevoPerfilEspecial, pinUsuario: e.target.value })
-                        }
-                        required
-                      />
-                      <button type="submit" className="btn-primary">
-                        Crear perfil especial
-                      </button>
-                    </form>
-                  </div>
-                )}
-
-                {isAdmin && (
-                  <form className="card form-box" onSubmit={handleCambiarPinDirectiva}>
-                    <div className="info-card-title">Seguridad de Directiva</div>
-                    <div className="info-card-sub">
-                      Cambia el PIN de acceso de Directiva cuando lo necesites.
-                    </div>
-                    <input
-                      type="password"
-                      className="field-input"
-                      placeholder="PIN actual de directiva *"
-                      value={pinDirActualInput}
-                      onChange={(e) => setPinDirActualInput(e.target.value)}
-                      required
-                    />
-                    <input
-                      type="password"
-                      className="field-input"
-                      placeholder="Nuevo PIN de directiva (mín. 4) *"
-                      value={pinDirNuevoInput}
-                      onChange={(e) => setPinDirNuevoInput(e.target.value)}
-                      required
-                    />
-                    <input
-                      type="password"
-                      className="field-input"
-                      placeholder="Confirmar nuevo PIN de directiva *"
-                      value={pinDirConfirmInput}
-                      onChange={(e) => setPinDirConfirmInput(e.target.value)}
-                      required
-                    />
-                    <div className="edit-aviso-actions">
-                      <button type="submit" className="btn-primary">
-                        Guardar nuevo PIN
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-rsvp"
-                        onClick={handleRestablecerPinDirectiva}
-                      >
-                        Restablecer ({PIN_DIRECTIVA_INICIAL})
-                      </button>
-                    </div>
-                  </form>
-                )}
-              </div>
+              <TarjetaMiPerfil
+                perfil={perfil}
+                sinDorsalUsuarioActual={sinDorsalUsuarioActual}
+                handleAbrirEditarPerfil={handleAbrirEditarPerfil}
+              />
             )}
 
-            {perfilSubtab === 'usuarios' && (
-              <div>
+            {perfilSubtab === 'miembros' && (
+              <>
                 {directivasVisibles.length > 0 && (
-                  <div style={{ marginBottom: 12 }}>
-                    <div className="info-card-title" style={{ marginBottom: 6 }}>
-                      Directiva
-                    </div>
-                    {directivasVisibles.map((item) => renderFilaPerfil(item))}
-                  </div>
+                  <>
+                    <div className="subtitulo-bloque">Directiva</div>
+                    {directivasVisibles.map(renderFilaPerfil)}
+                  </>
                 )}
 
                 {entrenadoresVisibles.length > 0 && (
-                  <div style={{ marginBottom: 12 }}>
-                    <div className="info-card-title" style={{ marginBottom: 6 }}>
-                      Cuerpo técnico y perfiles especiales
-                    </div>
-                    {entrenadoresVisibles.map((item) => renderFilaPerfil(item))}
-                  </div>
+                  <>
+                    <div className="subtitulo-bloque">Cuerpo Técnico / Staff</div>
+                    {entrenadoresVisibles.map(renderFilaPerfil)}
+                  </>
                 )}
 
-                <div className="subtabs">
+                <div className="subtabs" style={{ marginTop: 12 }}>
                   <button
                     type="button"
                     className={`subtab ${generoPerfilesTab === 'masculina' ? 'active' : ''}`}
@@ -5873,36 +5677,150 @@ export default function App() {
                 </div>
 
                 {usuariosPorGeneroActual.length === 0 ? (
-                  <div className="card empty-state-card">
-                    No hay perfiles registrados en esta sección.
-                  </div>
+                  <div className="card empty-state">No hay miembros registrados en esta sección.</div>
                 ) : (
-                  usuariosPorGeneroActual.map((item) => renderFilaPerfil(item))
+                  usuariosPorGeneroActual.map(renderFilaPerfil)
                 )}
-              </div>
+              </>
             )}
-          </div>
+
+            {perfilSubtab === 'directiva-panel' && isAdmin && (
+              <>
+                <form className="card form-box" onSubmit={handleCrearPerfilEspecialDirectiva}>
+                  <div className="section-title" style={{ margin: 0 }}>
+                    <Award size={18} /> Perfiles Especiales ({perfilesEspecialesCreados.length}/{MAX_PERFILES_ESPECIALES_DIRECTIVA})
+                  </div>
+                  <select
+                    className="field-input"
+                    value={nuevoPerfilEspecial.rolEspecial}
+                    onChange={(e) =>
+                      setNuevoPerfilEspecial({ ...nuevoPerfilEspecial, rolEspecial: e.target.value })
+                    }
+                  >
+                    {ROLES_ESPECIALES_DIRECTIVA.map((r) => (
+                      <option key={r.value} value={r.value}>{r.label}</option>
+                    ))}
+                  </select>
+                  <input
+                    className="field-input"
+                    placeholder="Nombre o seudónimo *"
+                    value={nuevoPerfilEspecial.nombre}
+                    onChange={(e) =>
+                      setNuevoPerfilEspecial({ ...nuevoPerfilEspecial, nombre: e.target.value })
+                    }
+                    required
+                  />
+                  <input
+                    type="password"
+                    className="field-input"
+                    placeholder="Contraseña / PIN (mín. 4 caracteres) *"
+                    value={nuevoPerfilEspecial.pinUsuario}
+                    onChange={(e) =>
+                      setNuevoPerfilEspecial({ ...nuevoPerfilEspecial, pinUsuario: e.target.value })
+                    }
+                    required
+                  />
+                  <label className="btn-rsvp file-upload-label">
+                    <Camera size={14} /> {nuevoPerfilEspecial.foto ? 'Foto seleccionada' : 'Subir foto (opcional)'}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="file-input-hidden"
+                      onChange={(e) =>
+                        procesarFotoCircular(e.target.files[0], (dataUrl) =>
+                          setNuevoPerfilEspecial((prev) => ({ ...prev, foto: dataUrl }))
+                        )
+                      }
+                    />
+                  </label>
+                  <button type="submit" className="btn-primary">Crear Perfil Especial</button>
+                </form>
+
+                <form className="card form-box" onSubmit={handleCambiarPinDirectiva}>
+                  <div className="section-title" style={{ margin: 0 }}>
+                    <KeyRound size={18} /> Cambiar PIN de Directiva
+                  </div>
+                  <input
+                    type="password"
+                    className="field-input"
+                    placeholder="PIN actual de directiva *"
+                    value={pinDirActualInput}
+                    onChange={(e) => setPinDirActualInput(e.target.value)}
+                    required
+                  />
+                  <input
+                    type="password"
+                    className="field-input"
+                    placeholder="Nuevo PIN de directiva (mín. 4) *"
+                    value={pinDirNuevoInput}
+                    onChange={(e) => setPinDirNuevoInput(e.target.value)}
+                    required
+                  />
+                  <input
+                    type="password"
+                    className="field-input"
+                    placeholder="Confirmar nuevo PIN *"
+                    value={pinDirConfirmInput}
+                    onChange={(e) => setPinDirConfirmInput(e.target.value)}
+                    required
+                  />
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button type="submit" className="btn-primary">Actualizar PIN</button>
+                    <button type="button" className="btn-rsvp" onClick={handleRestablecerPinDirectiva}>
+                      Restablecer ({PIN_DIRECTIVA_INICIAL})
+                    </button>
+                  </div>
+                </form>
+              </>
+            )}
+          </>
         )}
       </main>
 
       <nav className="bottom-nav">
-        <button className={`nav-btn ${tab === 'partidos' ? 'active' : ''}`} onClick={() => { setTab('partidos'); setShowForm(false); setEditandoAvisoId(null); }}>
-          <Calendar />
-          Partidos
+        <button
+          type="button"
+          className={`nav-btn ${tab === 'partidos' ? 'active' : ''}`}
+          onClick={() => setTab('partidos')}
+        >
+          <Calendar size={18} />
+          <span>Partidos</span>
         </button>
-        <button className={`nav-btn ${tab === 'liga' ? 'active' : ''}`} onClick={() => { setTab('liga'); setShowForm(false); setEditandoAvisoId(null); }}>
-          <Trophy />
-          Liga/Goles
+        <button
+          type="button"
+          className={`nav-btn ${tab === 'liga' ? 'active' : ''}`}
+          onClick={() => setTab('liga')}
+        >
+          <Trophy size={18} />
+          <span>Liga</span>
         </button>
-        <button className={`nav-btn ${tab === 'plantilla' ? 'active' : ''}`} onClick={() => { setTab('plantilla'); setShowForm(false); setEditandoAvisoId(null); }}>
-          <Shield />
-          Plantilla
+        <button
+          type="button"
+          className={`nav-btn ${tab === 'avisos' ? 'active' : ''}`}
+          onClick={() => setTab('avisos')}
+        >
+          <Bell size={18} />
+          <span>Avisos</span>
         </button>
-        <button className={`nav-btn ${tab === 'avisos' ? 'active' : ''}`} onClick={() => { setTab('avisos'); setShowForm(false); setEditandoAvisoId(null); }}>
-          <Bell />
-          Avisos
+        <button
+          type="button"
+          className={`nav-btn ${tab === 'perfil' ? 'active' : ''}`}
+          onClick={() => setTab('perfil')}
+        >
+          <Shield size={18} />
+          <span>Club</span>
         </button>
       </nav>
+
+      {partidoSeleccionadoDetalle && (
+        <PantallaDetallePartidoSeleccionado
+          partido={partidoSeleccionadoDetalle}
+          partidosCategoria={partidosFiltradosCategoria}
+          escudoCargado={escudoCargado}
+          categoriaActiva={categoriaActiva}
+          onCerrar={() => setPartidoSeleccionadoDetalle(null)}
+        />
+      )}
     </div>
   );
 }
