@@ -2434,6 +2434,10 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
       estadoFinal === 'jugados' && !esDescanso
         ? normalizarActaEquipo(raw.actaVisitante) || normalizarActaEquipo(previo?.actaVisitante)
         : null;
+    const goleadoresEntrantes =
+      estadoFinal === 'jugados' && !esDescanso
+        ? (raw.goleadores || previo?.goleadores || null)
+        : null;
 
     vistos.add(id);
     fusion.push({
@@ -2450,6 +2454,7 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
       urlPartido: raw.urlPartido || previo?.urlPartido || '',
       estado: estadoFinal,
       resultado: estadoFinal === 'jugados' ? resultadoPropio : '',
+      ...(goleadoresEntrantes ? { goleadores: goleadoresEntrantes } : {}),
       actaLocal: estadoFinal === 'jugados' ? actaLocalEntrante : null,
       actaVisitante: estadoFinal === 'jugados' ? actaVisitanteEntrante : null,
       asistencia: asistenciaFinal
