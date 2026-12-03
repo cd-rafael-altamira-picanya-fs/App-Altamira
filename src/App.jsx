@@ -97,7 +97,16 @@ const COORDENADAS_PABELLONES_FFCV = {
   'pavello covert 9 de octubre algemesi': 'Carrer de Joan Fuster, 5, 46680 Algemesí, València',
   'pavelló covert 9 de octubre algemesí': 'Carrer de Joan Fuster, 5, 46680 Algemesí, València',
   'pabellon deportivo mpal. la rutga': 'Cerca de Camí de la Rotglà, 14, 46692 Montesa, València',
-  'pabellón deportivo mpal. la rutga': 'Cerca de Camí de la Rotglà, 14, 46692 Montesa, València'
+  'pabellón deportivo mpal. la rutga': 'Cerca de Camí de la Rotglà, 14, 46692 Montesa, València',
+  'pabellon mpal. vicent marti "galan" picanya': '39.445961,-0.442199',
+  'pabellón mpal. vicent martí "galán" picanya': '39.445961,-0.442199',
+  'pabellon mpal. vicent marti galan picanya': '39.445961,-0.442199',
+  'pabellón mpal. vicent martí galán picanya': '39.445961,-0.442199',
+  'colegio maristas cullera': 'Av. del Port, 21, 46400 Cullera, Valencia',
+  'pabellon mpal. alfafar suma': 'Av. Orba, 46910 Alfafar, Valencia',
+  'pabellón mpal. alfafar suma': 'Av. Orba, 46910 Alfafar, Valencia',
+  'pabellon deportivo la solana': 'C. San Felipe, 1, 46850 L\'Olleria, Valencia',
+  'pabellón deportivo la solana': 'C. San Felipe, 1, 46850 L\'Olleria, Valencia'
 };
 
 function limpiarNombreInstalacion(raw) {
@@ -342,6 +351,50 @@ const UBICACIONES_POR_CATEGORIA_Y_FECHA_FFCV = {
   'Juvenil ♂|22/05/2027': {
     pabellon: 'Pabellón Deportivo Mpal. La Rutga',
     urlMapa: construirUrlGoogleMapsPartido('Pabellón Deportivo Mpal. La Rutga')
+  },
+  'Promoción Valenta ♀|03/10/2026': {
+    pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Mpal. Vicent Martí "Galán" Picanya')
+  },
+  'Promoción Valenta ♀|01/11/2026': {
+    pabellon: 'Colegio Maristas Cullera',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Maristas Cullera')
+  },
+  'Promoción Valenta ♀|17/10/2026': {
+    pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Mpal. Vicent Martí "Galán" Picanya')
+  },
+  'Promoción Valenta ♀|25/10/2026': {
+    pabellon: 'Pabellón Mpal. Alfafar SUMA',
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Mpal. Alfafar SUMA')
+  },
+  'Promoción Valenta ♀|31/10/2026': {
+    pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Mpal. Vicent Martí "Galán" Picanya')
+  },
+  'Promoción Valenta ♀|08/11/2026': {
+    pabellon: 'Pavelló Covert 9 de Octubre Algemesi',
+    urlMapa: construirUrlGoogleMapsPartido('Pavelló Covert 9 de Octubre Algemesi')
+  },
+  'Promoción Valenta ♀|22/11/2026': {
+    pabellon: 'Pabellón Mpal. Alfafar SUMA',
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Mpal. Alfafar SUMA')
+  },
+  'Promoción Valenta ♀|28/11/2026': {
+    pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Mpal. Vicent Martí "Galán" Picanya')
+  },
+  'Promoción Valenta ♀|12/12/2026': {
+    pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Mpal. Vicent Martí "Galán" Picanya')
+  },
+  'Promoción Valenta ♀|20/12/2026': {
+    pabellon: 'Pabellón Deportivo La Solana',
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Deportivo La Solana')
+  },
+  'Promoción Valenta ♀|09/01/2027': {
+    pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Mpal. Vicent Martí "Galán" Picanya')
   }
 };
 
