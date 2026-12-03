@@ -1183,6 +1183,79 @@ function normalizarListaPersonasActa(lista) {
     .filter(Boolean);
 }
 
+const ACTAS_VALENTA_APP_FFCV = {
+  '03/10/2026': {
+    goleadores: {
+      local: [
+        { nombre: 'A. Londoño', minutos: "5'" },
+        { nombre: 'R. Poveda', minutos: "15'" },
+        { nombre: 'M. Pons', minutos: "38'" }
+      ],
+      visitante: [
+        { nombre: 'A. Aledo', minutos: "26', 39'" }
+      ]
+    },
+    actaLocal: {
+      sistema: '1-1-2-1',
+      titulares: [
+        { nombre: 'GARCÍA ASENSI, BLANCA', posicion: 'Portero/a', dorsal: '15', foto: '' },
+        { nombre: 'POVEDA VALERO, ROSA', posicion: 'Cierre', dorsal: '6', foto: '' },
+        { nombre: 'LONDOÑO GONZALEZ, ANGIE MILEIDY', posicion: 'Cierre', dorsal: '30', foto: '' },
+        { nombre: 'SALVADOR CHAPARRO, CARLA', posicion: 'Alas', dorsal: '7', foto: '' },
+        { nombre: 'PONS ARAGO, MARTA', posicion: 'Pivot', dorsal: '10', foto: '' }
+      ],
+      suplentes: [
+        { nombre: 'ARRIBAS PELAEZ, PAULA', posicion: 'Alas', dorsal: '11', foto: '' },
+        { nombre: 'MINGUEZ ORTIZ, BEGOÑA', posicion: 'Alas', dorsal: '17', foto: '' },
+        { nombre: 'ESPINOSA CRUZ, AINHOA', posicion: 'Alas', dorsal: '29', foto: '' },
+        { nombre: 'GUTIERREZ RODRIGUEZ, WENDY NICOL', posicion: 'Pivot', dorsal: '5', foto: '' },
+        { nombre: 'ARIZA ALFONSO, HELEN ALEXANDRA', posicion: 'Pivot', dorsal: '14', foto: '' },
+        { nombre: 'COSTA DO NASCIMENTO, VITORIA', posicion: 'Pivot', dorsal: '18', foto: '' },
+        { nombre: 'GARAY MORENO, LEIDY VALENTINA', posicion: 'Sin posición', dorsal: '', foto: '' }
+      ],
+      cuerpoTecnico: [
+        { nombre: 'LÁZARO LOPÉZ, JOSÉ', posicion: 'Staff Técnico', dorsal: '', foto: '' },
+        { nombre: 'POVEDA LOPEZ, ESTEBAN', posicion: 'Delegados', dorsal: '', foto: '' }
+      ]
+    },
+    actaVisitante: {
+      sistema: '1-1-2-1',
+      titulares: [
+        { nombre: 'AUSSENAC CASTELLANO, CRISTINA', posicion: 'Portero/a', dorsal: '1', foto: '' },
+        { nombre: 'BORDÓN ANDRADA, ANDREA', posicion: 'Cierre', dorsal: '4', foto: '' },
+        { nombre: 'CUTANDA SUÑEN, LAURA', posicion: 'Alas', dorsal: '2', foto: '' },
+        { nombre: 'Aledo', posicion: 'Alas', dorsal: '3', foto: '' },
+        { nombre: 'DITREN MELIAN, MARIA TERESA', posicion: 'Pivot', dorsal: '7', foto: '' }
+      ],
+      suplentes: [
+        { nombre: 'ARAGONES MUÑOZ, DANIELA', posicion: 'Portero/a', dorsal: '18', foto: '' },
+        { nombre: 'SANCHEZ ONRUBIA, CLARA', posicion: 'Portero/a', dorsal: '23', foto: '' },
+        { nombre: 'DE LA CRUZ ESTEBAN, CARLA', posicion: 'Cierre', dorsal: '14', foto: '' },
+        { nombre: 'FUSTER ALVEZ, LUCIA', posicion: 'Cierre', dorsal: '19', foto: '' },
+        { nombre: 'BERNAL VIDAL, EVA', posicion: 'Alas', dorsal: '11', foto: '' },
+        { nombre: 'SOFIA', posicion: 'Alas', dorsal: '11', foto: '' },
+        { nombre: 'DÍAZ VERDÉS, ALEJANDRA', posicion: 'Alas', dorsal: '16', foto: '' },
+        { nombre: 'PORTILLO CASTAÑO, LUCIA', posicion: 'Alas', dorsal: '22', foto: '' },
+        { nombre: 'MARQUÉS GINER, MARÍA', posicion: 'Alas', dorsal: '30', foto: '' },
+        { nombre: 'ROCHE FERRANDIS, ELENA', posicion: 'Pivot', dorsal: '8', foto: '' }
+      ],
+      cuerpoTecnico: [
+        { nombre: 'LACAL MASIP, BERNARDO JUAN', posicion: 'Staff Técnico', dorsal: '', foto: '' },
+        { nombre: 'MARTÍNEZ MONTEAGUDO, JAVIER', posicion: 'Delegados', dorsal: '', foto: '' }
+      ]
+    }
+  }
+};
+
+function obtenerActaValentaRespaldo(partido) {
+  const fecha = String(partido?.fecha || '').trim();
+  const cat = String(partido?.categoria || '').toLowerCase();
+  if (fecha === '03/10/2026' && (!cat || cat.includes('valenta'))) {
+    return ACTAS_VALENTA_APP_FFCV['03/10/2026'];
+  }
+  return null;
+}
+
 function normalizarActaEquipo(rawActa) {
   if (!rawActa || typeof rawActa !== 'object') return null;
   const titulares = normalizarListaPersonasActa(rawActa.titulares);
@@ -1582,16 +1655,27 @@ function PantallaDetallePartidoSeleccionado({
   const rival = String(partido?.rival || '');
   const esDescanso = condicion === 'Descanso' || rival.toLowerCase() === 'descansa';
 
+  const respaldoValenta =
+    esPartidoJugado && !esDescanso ? obtenerActaValentaRespaldo(partido) : null;
   const actaLocal =
-    esPartidoJugado && !esDescanso ? normalizarActaEquipo(partido?.actaLocal) : null;
+    esPartidoJugado && !esDescanso
+      ? normalizarActaEquipo(partido?.actaLocal) || normalizarActaEquipo(respaldoValenta?.actaLocal)
+      : null;
   const actaVisitante =
-    esPartidoJugado && !esDescanso ? normalizarActaEquipo(partido?.actaVisitante) : null;
+    esPartidoJugado && !esDescanso
+      ? normalizarActaEquipo(partido?.actaVisitante) || normalizarActaEquipo(respaldoValenta?.actaVisitante)
+      : null;
+  const goleadoresPartido =
+    esPartidoJugado && !esDescanso
+      ? partido?.goleadores || respaldoValenta?.goleadores || null
+      : null;
   const tieneActaDisponible = Boolean(actaLocal || actaVisitante);
 
   useEffect(() => {
     if (!partido) return;
-    const actaL = normalizarActaEquipo(partido.actaLocal);
-    const actaV = normalizarActaEquipo(partido.actaVisitante);
+    const respVal = obtenerActaValentaRespaldo(partido);
+    const actaL = normalizarActaEquipo(partido.actaLocal) || normalizarActaEquipo(respVal?.actaLocal);
+    const actaV = normalizarActaEquipo(partido.actaVisitante) || normalizarActaEquipo(respVal?.actaVisitante);
     if (partido.estado === 'jugados' && (actaL || actaV)) {
       setSeccionActiva('alineaciones');
     } else {
@@ -1910,6 +1994,45 @@ function PantallaDetallePartidoSeleccionado({
               </div>
             )}
           </div>
+
+          {goleadoresPartido && (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: equipoVisitante ? '1fr 1fr' : '1fr',
+                gap: 10,
+                backgroundColor: 'rgba(15, 23, 42, 0.52)',
+                border: '1px solid rgba(147, 197, 253, 0.25)',
+                borderRadius: 12,
+                padding: '9px 12px',
+                marginBottom: 12,
+                fontSize: 12
+              }}
+            >
+              <div>
+                <div style={{ fontSize: 10.5, fontWeight: 800, color: '#93c5fd', marginBottom: 3 }}>
+                  ⚽ Goleadores local
+                </div>
+                {(goleadoresPartido.local || []).map((g, idx) => (
+                  <div key={`gl_${idx}`} style={{ color: '#f8fafc', fontWeight: 600 }}>
+                    {g.nombre} <span style={{ color: '#fde047' }}>{g.minutos}</span>
+                  </div>
+                ))}
+              </div>
+              {equipoVisitante && (
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontSize: 10.5, fontWeight: 800, color: '#93c5fd', marginBottom: 3 }}>
+                    ⚽ Goleadores visitante
+                  </div>
+                  {(goleadoresPartido.visitante || []).map((g, idx) => (
+                    <div key={`gv_${idx}`} style={{ color: '#f8fafc', fontWeight: 600 }}>
+                      {g.nombre} <span style={{ color: '#fde047' }}>{g.minutos}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           <div
             style={{
