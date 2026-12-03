@@ -106,7 +106,9 @@ const COORDENADAS_PABELLONES_FFCV = {
   'pabellon mpal. alfafar suma': 'Av. Orba, 46910 Alfafar, Valencia',
   'pabellón mpal. alfafar suma': 'Av. Orba, 46910 Alfafar, Valencia',
   'pabellon deportivo la solana': 'C. San Felipe, 1, 46850 L\'Olleria, Valencia',
-  'pabellón deportivo la solana': 'C. San Felipe, 1, 46850 L\'Olleria, Valencia'
+  'pabellón deportivo la solana': 'C. San Felipe, 1, 46850 L\'Olleria, Valencia',
+  'pabellon constitucion': 'Carrer Xiquet de Quart, 6, 46930 Quart de Poblet, València',
+  'pabellón constitución': 'Carrer Xiquet de Quart, 6, 46930 Quart de Poblet, València'
 };
 
 function limpiarNombreInstalacion(raw) {
@@ -383,6 +385,10 @@ const UBICACIONES_POR_CATEGORIA_Y_FECHA_FFCV = {
   'Promoción Valenta ♀|28/11/2026': {
     pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
     urlMapa: construirUrlGoogleMapsPartido('Pabellón Mpal. Vicent Martí "Galán" Picanya')
+  },
+  'Promoción Valenta ♀|05/12/2026': {
+    pabellon: 'Pabellón Constitución',
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Constitución')
   },
   'Promoción Valenta ♀|12/12/2026': {
     pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
