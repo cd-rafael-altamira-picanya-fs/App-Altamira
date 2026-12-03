@@ -61,8 +61,8 @@ const COORDENADAS_PABELLONES_FFCV = {
   'polideportivo parque de benicalap': 'Polideportivo Parque de Benicalap, Valencia',
   'colegio san pedro pascual pista a': 'Colegio San Pedro Pascual, Valencia',
   'colegio agustinos pista 2': 'Colegio Santo Villanueva Agustinos, Valencia',
-  'colegio inmaculado corazon de maria a': 'Colegio Inmaculado Corazón de María, Valencia',
-  'colegio inmaculado corazón de maría a': 'Colegio Inmaculado Corazón de María, Valencia',
+  'colegio inmaculado corazon de maria a': 'Carrer de González Martí, 4, Extramurs, 46008 València',
+  'colegio inmaculado corazón de maría a': 'Carrer de González Martí, 4, Extramurs, 46008 València',
   'colegio sagrada familia': 'Colegio Sagrada Familia, Valencia',
   'pabellon el vedat': 'Pabellón El Vedat, Torrent, Valencia',
   'pabellón el vedat': 'Pabellón El Vedat, Torrent, Valencia',
@@ -87,7 +87,17 @@ const COORDENADAS_PABELLONES_FFCV = {
   'pabellon deportivo mpal. bovalar (pista azul)': 'Jaume I, 21-17, Alaquàs',
   'pabellón deportivo mpal. bovalar (pista azul)': 'Jaume I, 21-17, Alaquàs',
   'pabellon deportivo mpal. de sueca': 'Pabellón Deportivo Municipal de Sueca, Sueca, Valencia',
-  'pabellón deportivo mpal. de sueca': 'Pabellón Deportivo Municipal de Sueca, Sueca, Valencia'
+  'pabellón deportivo mpal. de sueca': 'Pabellón Deportivo Municipal de Sueca, Sueca, Valencia',
+  'pabellon mpal. de massanassa': 'Carrer del Poliesportiu, 0, 46470 Massanassa, València',
+  'pabellón mpal. de massanassa': 'Carrer del Poliesportiu, 0, 46470 Massanassa, València',
+  'pabellon mpal. de corbera': 'Carrer de Mestral, 4, 46612 Corbera, València',
+  'pabellón mpal. de corbera': 'Carrer de Mestral, 4, 46612 Corbera, València',
+  'ceip jose soto mico': '39.449781,-0.389779',
+  'ceip josé soto micó': '39.449781,-0.389779',
+  'pavello covert 9 de octubre algemesi': 'Carrer de Joan Fuster, 5, 46680 Algemesí, València',
+  'pavelló covert 9 de octubre algemesí': 'Carrer de Joan Fuster, 5, 46680 Algemesí, València',
+  'pabellon deportivo mpal. la rutga': 'Cerca de Camí de la Rotglà, 14, 46692 Montesa, València',
+  'pabellón deportivo mpal. la rutga': 'Cerca de Camí de la Rotglà, 14, 46692 Montesa, València'
 };
 
 function limpiarNombreInstalacion(raw) {
@@ -208,6 +218,50 @@ const UBICACIONES_POR_CATEGORIA_Y_FECHA_FFCV = {
   'Juvenil ♂|20/02/2027': {
     pabellon: 'Pabellón Deportivo Mpal. de Sueca',
     urlMapa: construirUrlGoogleMapsPartido('Pabellón Deportivo Mpal. de Sueca')
+  },
+  'Juvenil ♂|28/02/2027': {
+    pabellon: 'Pabellón Mpal. de Massanassa',
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Mpal. de Massanassa')
+  },
+  'Juvenil ♂|06/03/2027': {
+    pabellon: 'CEIP El Baladre Pista 1',
+    urlMapa: construirUrlGoogleMapsPartido('CEIP El Baladre Pista 1')
+  },
+  'Juvenil ♂|13/03/2027': {
+    pabellon: 'Pabellón Mpal. de Corbera',
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Mpal. de Corbera')
+  },
+  'Juvenil ♂|03/04/2027': {
+    pabellon: 'CEIP El Baladre Pista 1',
+    urlMapa: construirUrlGoogleMapsPartido('CEIP El Baladre Pista 1')
+  },
+  'Juvenil ♂|10/04/2027': {
+    pabellon: 'Colegio Inmaculado Corazón de María A',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Inmaculado Corazón de María A')
+  },
+  'Juvenil ♂|17/04/2027': {
+    pabellon: 'CEIP El Baladre Pista 1',
+    urlMapa: construirUrlGoogleMapsPartido('CEIP El Baladre Pista 1')
+  },
+  'Juvenil ♂|24/04/2027': {
+    pabellon: 'CEIP José Soto Micó',
+    urlMapa: construirUrlGoogleMapsPartido('CEIP José Soto Micó')
+  },
+  'Juvenil ♂|01/05/2027': {
+    pabellon: 'CEIP El Baladre Pista 1',
+    urlMapa: construirUrlGoogleMapsPartido('CEIP El Baladre Pista 1')
+  },
+  'Juvenil ♂|08/05/2027': {
+    pabellon: 'Pavelló Covert 9 de Octubre Algemesi',
+    urlMapa: construirUrlGoogleMapsPartido('Pavelló Covert 9 de Octubre Algemesi')
+  },
+  'Juvenil ♂|15/05/2027': {
+    pabellon: 'CEIP El Baladre Pista 1',
+    urlMapa: construirUrlGoogleMapsPartido('CEIP El Baladre Pista 1')
+  },
+  'Juvenil ♂|22/05/2027': {
+    pabellon: 'Pabellón Deportivo Mpal. La Rutga',
+    urlMapa: construirUrlGoogleMapsPartido('Pabellón Deportivo Mpal. La Rutga')
   }
 };
 
