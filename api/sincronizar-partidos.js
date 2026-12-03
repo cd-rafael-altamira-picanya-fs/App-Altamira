@@ -62,7 +62,9 @@ const DIRECCIONES_POR_INSTALACION = {
   'pabellon mpal. alfafar suma': 'Av. Orba, 46910 Alfafar, Valencia',
   'pabellón mpal. alfafar suma': 'Av. Orba, 46910 Alfafar, Valencia',
   'pabellon deportivo la solana': 'C. San Felipe, 1, 46850 L\'Olleria, Valencia',
-  'pabellón deportivo la solana': 'C. San Felipe, 1, 46850 L\'Olleria, Valencia'
+  'pabellón deportivo la solana': 'C. San Felipe, 1, 46850 L\'Olleria, Valencia',
+  'pabellon constitucion': 'Carrer Xiquet de Quart, 6, 46930 Quart de Poblet, València',
+  'pabellón constitución': 'Carrer Xiquet de Quart, 6, 46930 Quart de Poblet, València'
 };
 
 function normalizarClave(texto) {
@@ -1407,8 +1409,8 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '05/12/2026',
     hora: '18:00',
-    pabellon: 'Jornada 11 · FFCV',
-    urlMapa: '',
+    pabellon: 'Pabellón Constitución',
+    urlMapa: construirUrlGoogleMaps('Pabellón Constitución'),
     resultado: ''
   },
   {
