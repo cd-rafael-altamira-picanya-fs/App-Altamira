@@ -1184,6 +1184,52 @@ function normalizarListaPersonasActa(lista) {
 }
 
 const ACTAS_VALENTA_APP_FFCV = {
+  '31/10/2026': {
+    goleadores: {
+      local: [
+        { nombre: 'B. Minguez', minutos: "1'" },
+        { nombre: 'A. Espinosa', minutos: "32'" },
+        { nombre: 'W. Gutierrez', minutos: "35'" }
+      ],
+      visitante: []
+    },
+    actaLocal: {
+      sistema: '1-1-2-1',
+      titulares: [
+        { nombre: 'GARCÍA ASENSI, BLANCA', posicion: 'Portero/a', dorsal: '15', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+        { nombre: 'POVEDA VALERO, ROSA', posicion: 'Cierre', dorsal: '6', badge: 'C', badgeColor: '#f97316', foto: '' },
+        { nombre: 'MINGUEZ ORTIZ, BEGOÑA', posicion: 'Alas', dorsal: '18', foto: '' },
+        { nombre: 'ESPINOSA CRUZ, AINHOA', posicion: 'Alas', dorsal: '29', foto: '' },
+        { nombre: 'LONDOÑO GONZALEZ, ANGIE MILEIDY', posicion: 'Pivot', dorsal: '30', foto: '' }
+      ],
+      suplentes: [
+        { nombre: 'GUTIERREZ RODRIGUEZ, WENDY NICOL', posicion: 'Alas', dorsal: '5', foto: '' },
+        { nombre: 'ARRIBAS PELAEZ, PAULA', posicion: 'Pivot', dorsal: '11', foto: '' }
+      ],
+      cuerpoTecnico: [
+        { nombre: 'LÁZARO LOPÉZ, JOSÉ', posicion: 'Entrenador', dorsal: '', foto: '' }
+      ]
+    },
+    actaVisitante: {
+      sistema: '1-1-2-1',
+      titulares: [
+        { nombre: 'RAMIREZ FIGUEREDO, CELIA RAQUEL', posicion: 'Portero/a', dorsal: '1', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+        { nombre: 'SOLARTE NUÑOZ, PAOLA ANDREA', posicion: 'Cierre', dorsal: '4', foto: '' },
+        { nombre: 'MARADIAGA MANZANARES, DUNIA LIZETH', posicion: 'Alas', dorsal: '11', foto: '' },
+        { nombre: 'ORTIZ MUÑOZ, BLANCA DEICY', posicion: 'Alas', dorsal: '12', foto: '' },
+        { nombre: 'GOMEZ MUÑOZ, YENY CAROLINA', posicion: 'Pivot', dorsal: '15', foto: '' }
+      ],
+      suplentes: [
+        { nombre: 'MUÑOZ CERON, MARLY JULIANA', posicion: 'Cierre', dorsal: '6', foto: '' },
+        { nombre: 'BRAVO GOLONDRINO, LUZ ARLEDY', posicion: 'Alas', dorsal: '7', foto: '' },
+        { nombre: 'CAIZA MORENO, RUDI ALEXANDRA', posicion: 'Pivot', dorsal: '16', foto: '' }
+      ],
+      cuerpoTecnico: [
+        { nombre: 'VIDAL SANCHEZ, JESUS JOAQUIN', posicion: 'Entrenador', dorsal: '', foto: '' },
+        { nombre: 'DIEZ MORENO, ALVARO', posicion: 'Delegado Visitante', dorsal: '', foto: '' }
+      ]
+    }
+  },
     '01/11/2026': {
     goleadores: {
       local: [
