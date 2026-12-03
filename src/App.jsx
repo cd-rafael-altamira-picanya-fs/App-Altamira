@@ -1184,7 +1184,71 @@ function normalizarListaPersonasActa(lista) {
 }
 
 const ACTAS_VALENTA_APP_FFCV = {
-    '01/11/2026': {
+  '17/10/2026': {
+    goleadores: {
+      local: [],
+      visitante: [
+        { nombre: 'C.', minutos: "13'" },
+        { nombre: 'Gonçalves', minutos: "19'" },
+        { nombre: 'I.', minutos: "22'" },
+        { nombre: 'Dahmani', minutos: "24'" },
+        { nombre: 'M. Navarro', minutos: "29'" }
+      ]
+    },
+    actaLocal: {
+      sistema: '1-1-2-1',
+      titulares: [
+        {
+          nombre: 'GARCÍ...',
+          posicion: 'Portero/a',
+          dorsal: '15',
+          badge: 'C · PT',
+          badgeColor: '#f97316',
+          foto: ''
+        },
+        { nombre: 'SALVADOR CHAPA...', posicion: 'Alas', dorsal: '7', foto: '' },
+        { nombre: 'PONS ARAGO, M...', posicion: 'Cierre', dorsal: '10', foto: '' },
+        { nombre: 'ARRIBAS PELAEZ,...', posicion: 'Pivot', dorsal: '11', foto: '' },
+        { nombre: 'ESPINOSA CRUZ,...', posicion: 'Alas', dorsal: '29', foto: '' }
+      ],
+      suplentes: [],
+      cuerpoTecnico: [
+        { nombre: 'LÁZARO LOPÉZ, JOSÉ', posicion: 'Entrenador', dorsal: '', foto: '' }
+      ]
+    },
+    actaVisitante: {
+      sistema: '1-1-2-1',
+      titulares: [
+        {
+          nombre: 'VALCARCEL ...',
+          posicion: 'Portero/a',
+          dorsal: '1',
+          badge: 'PT',
+          badgeColor: '#06b6d4',
+          foto: ''
+        },
+        { nombre: 'GONÇALVES CABA...', posicion: 'Alas', dorsal: '4', foto: '' },
+        {
+          nombre: 'FLORES CÓR...',
+          posicion: 'Cierre',
+          dorsal: '7',
+          badge: 'C',
+          badgeColor: '#f97316',
+          foto: ''
+        },
+        { nombre: 'NAVARRO ARTERO...', posicion: 'Pivot', dorsal: '8', foto: '' },
+        { nombre: 'GARCÍA PARRA, ...', posicion: 'Alas', dorsal: '20', foto: '' }
+      ],
+      suplentes: [
+        { nombre: 'SANCHEZ FRANCO...', posicion: 'Alas', dorsal: '5', foto: '' },
+        { nombre: 'DAHMANI ASSOU...', posicion: 'Alas', dorsal: '17', foto: '' }
+      ],
+      cuerpoTecnico: [
+        { nombre: 'CASTRO HERNÁNDEZ, P...', posicion: 'Entrenador', dorsal: '', foto: '' }
+      ]
+    }
+  },
+  '01/11/2026': {
     goleadores: {
       local: [
         { nombre: 'P. Zamorano', minutos: "12'" },
@@ -2860,7 +2924,7 @@ export default function App() {
     } finally {
       setActualizandoPartidosFfcv(false);
     }
-  }, [categoriaActiva, partidosLista]);
+  }, [categoriaActiva, partidosLista, partidosSubtab]);
 
   const dispararNotificacionMovilAviso = useCallback((avisoObj) => {
     if (!avisoObj) return;
