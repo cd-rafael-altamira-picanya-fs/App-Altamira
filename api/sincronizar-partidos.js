@@ -605,6 +605,54 @@ const ACTAS_VALENTA_CAPTURAS_FFCV = {
       ]
     }
   },
+  '31/10/2026': {
+    pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
+    resultado: '3 - 0',
+    goleadores: {
+      local: [
+        { nombre: 'B. Minguez', minutos: "1'" },
+        { nombre: 'A. Espinosa', minutos: "32'" },
+        { nombre: 'W. Gutierrez', minutos: "35'" }
+      ],
+      visitante: []
+    },
+    actaLocal: {
+      sistema: '1-1-2-1',
+      titulares: [
+        { nombre: 'GARCÍA AS...', posicion: 'Portero/a', dorsal: '15', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+        { nombre: 'POVEDA VAL...', posicion: 'Cierre', dorsal: '6', badge: 'C', badgeColor: '#f97316', foto: '' },
+        { nombre: 'MINGUEZ ORTIZ, ...', posicion: 'Alas', dorsal: '18', foto: '' },
+        { nombre: 'ESPINOSA CRUZ,...', posicion: 'Alas', dorsal: '29', foto: '' },
+        { nombre: 'LONDOÑO GONZ...', posicion: 'Pivot', dorsal: '30', foto: '' }
+      ],
+      suplentes: [
+        { nombre: 'GUTIERREZ ROD...', posicion: 'Alas', dorsal: '5', foto: '' },
+        { nombre: 'ARRIBAS PELAEZ,...', posicion: 'Pivot', dorsal: '11', foto: '' }
+      ],
+      cuerpoTecnico: [
+        { nombre: 'LÁZARO LOPÉZ, JOSÉ', posicion: 'Entrenador', dorsal: '', foto: '' }
+      ]
+    },
+    actaVisitante: {
+      sistema: '1-1-2-1',
+      titulares: [
+        { nombre: 'RAMIRE...', posicion: 'Portero/a', dorsal: '1', badge: 'C · PT', badgeColor: '#f97316', foto: '' },
+        { nombre: 'SOLARTE NUÑOZ, ...', posicion: 'Cierre', dorsal: '4', foto: '' },
+        { nombre: 'MARADIAGA MAN...', posicion: 'Alas', dorsal: '11', foto: '' },
+        { nombre: 'ORTIZ MUÑOZ, B...', posicion: 'Alas', dorsal: '12', foto: '' },
+        { nombre: 'GOMEZ MUÑOZ, ...', posicion: 'Pivot', dorsal: '15', foto: '' }
+      ],
+      suplentes: [
+        { nombre: 'MUÑOZ CERON, M...', posicion: 'Cierre', dorsal: '6', foto: '' },
+        { nombre: 'BRAVO GOLONDRI...', posicion: 'Alas', dorsal: '7', foto: '' },
+        { nombre: 'CAIZA MORENO, ...', posicion: 'Pivot', dorsal: '16', foto: '' }
+      ],
+      cuerpoTecnico: [
+        { nombre: 'VIDAL SANCHEZ, JESUS ...', posicion: 'Entrenador', dorsal: '', foto: '' },
+        { nombre: 'DIEZ MORENO, ALVARO', posicion: 'Delegado Visitante', dorsal: '', foto: '' }
+      ]
+    }
+  },
   '01/11/2026': {
     pabellon: 'Colegio Maristas Cullera',
     resultado: '3 - 1',
@@ -1462,14 +1510,14 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     jornada: 6,
     id: 'ffcv_26848_valenta_j6',
     categoria: 'Promoción Valenta ♀',
-    estado: 'por-jugar',
-    rival: "C.F.S. Aliança Quart de Poblet 'A'",
+    estado: 'jugados',
+    rival: "C.F.S. L'Olleria La Vall d'Albaida 'A'",
     condicion: 'Local',
     fecha: '31/10/2026',
     hora: '11:30',
     pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
     urlMapa: construirUrlGoogleMaps('Pabellón Mpal. Vicent Martí "Galán" Picanya'),
-    resultado: ''
+    resultado: '3 - 0'
   },
   {
     jornada: 7,
