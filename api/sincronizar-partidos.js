@@ -533,6 +533,56 @@ const ACTAS_VALENTA_CAPTURAS_FFCV = {
       ]
     }
   },
+    '08/11/2026': {
+    pabellon: 'Pavelló Covert 9 de Octubre Algemesi',
+    resultado: '0 - 2',
+    goleadores: {
+      local: [],
+      visitante: [
+        { nombre: 'M. Pons', minutos: "8'" },
+        { nombre: 'A. Londoño', minutos: "36'" }
+      ]
+    },
+    actaLocal: {
+      sistema: '1-1-2-1',
+      titulares: [
+        { nombre: 'COLOMER PEREZ, SANDRA', posicion: 'Portero/a', dorsal: '5', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+        { nombre: 'PUCHADES SARRION, PATRICIA', posicion: 'Cierre', dorsal: '3', foto: '' },
+        { nombre: 'ADSUAR LÓPEZ, MARIA', posicion: 'Alas', dorsal: '8', foto: '' },
+        { nombre: 'ZAERA AVELLANEDA, ISAMAR', posicion: 'Pivot', dorsal: '15', foto: '' },
+        { nombre: 'ESPADA TORTAJADA, CLARA', posicion: 'Alas', dorsal: '22', foto: '' }
+      ],
+      suplentes: [
+        { nombre: 'OLIVER ABEL, SARA', posicion: 'Alas', dorsal: '7', foto: '' },
+        { nombre: 'COLLADO PIERA, ANDREA', posicion: 'Alas', dorsal: '23', foto: '' },
+        { nombre: 'JOSÉ MOLINA, SARA', posicion: 'Cierre', dorsal: '25', foto: '' },
+        { nombre: 'ORTEGA CALATAYUD, ESTHER', posicion: 'Pivot', dorsal: '28', foto: '' }
+      ],
+      cuerpoTecnico: [
+        { nombre: 'BLANCO RODRIGUEZ, IVAN', posicion: 'Entrenador', dorsal: '', foto: '' },
+        { nombre: 'MARTÍNEZ MARTÍNEZ, CARMEN', posicion: 'Delegado de Campo', dorsal: '', foto: '' }
+      ]
+    },
+    actaVisitante: {
+      sistema: '1-1-2-1',
+      titulares: [
+        { nombre: 'GARCÍA ASENSI, BLANCA', posicion: 'Portero/a', dorsal: '15', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+        { nombre: 'POVEDA VALERO, ROSA', posicion: 'Alas', dorsal: '6', foto: '' },
+        { nombre: 'PONS ARAGO, MARTA', posicion: 'Pivot', dorsal: '10', foto: '' },
+        { nombre: 'ESPINOSA CRUZ, AINHOA', posicion: 'Alas', dorsal: '29', foto: '' },
+        { nombre: 'LONDOÑO GONZALEZ, ANGIE MILEIDY', posicion: 'Cierre', dorsal: '30', foto: '' }
+      ],
+      suplentes: [
+        { nombre: 'GUTIERREZ RODRIGUEZ, WENDY NICOL', posicion: 'Alas', dorsal: '5', foto: '' },
+        { nombre: 'ARRIBAS PELAEZ, PAULA', posicion: 'Pivot', dorsal: '11', foto: '' },
+        { nombre: 'MINGUEZ ORTIZ, BEGOÑA', posicion: 'Alas', dorsal: '18', foto: '' }
+      ],
+      cuerpoTecnico: [
+        { nombre: 'LÁZARO LOPÉZ, JOSÉ', posicion: 'Entrenador', dorsal: '', foto: '' },
+        { nombre: 'POVEDA LOPEZ, ESTEBAN', posicion: 'Delegado Visitante', dorsal: '', foto: '' }
+      ]
+    }
+  },
     '01/11/2026': {
     pabellon: 'Colegio Maristas Cullera',
     resultado: '3 - 1',
