@@ -52,18 +52,18 @@ const COORDENADAS_PABELLONES_FFCV = {
   'colegio público juan comenius': 'C. San Pancracio, 33, La Zaidía, 46009 Valencia',
   'c.d. juan comenius': 'C. San Pancracio, 33, La Zaidía, 46009 Valencia',
   'colegio salesianos san antonio abad pista 2':
-    'Colegio Salesianos San Antonio Abad Pista 2, Valencia',
-  'colegio nino jesus': 'Colegio Niño Jesús, Valencia',
-  'colegio niño jesús': 'Colegio Niño Jesús, Valencia',
-  'colegio c.e. la anunciacion': 'Colegio La Anunciación, Valencia',
-  'colegio edelweiss school': 'Colegio Edelweiss School, Valencia',
-  'polideportivo deportivo parque de benicalap': 'Polideportivo Parque de Benicalap, Valencia',
-  'polideportivo parque de benicalap': 'Polideportivo Parque de Benicalap, Valencia',
-  'colegio san pedro pascual pista a': 'Colegio San Pedro Pascual, Valencia',
-  'colegio agustinos pista 2': 'Colegio Santo Villanueva Agustinos, Valencia',
+    'Av. Primado Reig, 2, La Zaidía, 46009 Valencia',
+  'colegio nino jesus': '39.489409,-0.402326',
+  'colegio niño jesús': '39.489409,-0.402326',
+  'colegio c.e. la anunciacion': 'C. Conserva, 2, Camins al Grau, 46022 Valencia',
+  'colegio edelweiss school': 'Carrer del pino, 19',
+  'polideportivo deportivo parque de benicalap': '39.497068,-0.394920',
+  'polideportivo parque de benicalap': '39.497068,-0.394920',
+  'colegio san pedro pascual pista a': '39.472973,-0.392494',
+  'colegio agustinos pista 2': 'C/ d\'Albacete, 5, Extramurs, 46007 Valencia',
   'colegio inmaculado corazon de maria a': 'Carrer de González Martí, 4, Extramurs, 46008 València',
   'colegio inmaculado corazón de maría a': 'Carrer de González Martí, 4, Extramurs, 46008 València',
-  'colegio sagrada familia': 'Colegio Sagrada Familia, Valencia',
+  'colegio sagrada familia': '39.488135,-0.402537',
   'pabellon el vedat': 'Pabellón El Vedat, Torrent, Valencia',
   'pabellón el vedat': 'Pabellón El Vedat, Torrent, Valencia',
   'pabellon deportivo san jose de calasanz': '39.476037,-0.363838',
@@ -143,6 +143,86 @@ function construirUrlGoogleMapsPartido(pabellonRaw, urlMapaRaw = '') {
 }
 
 const UBICACIONES_POR_CATEGORIA_Y_FECHA_FFCV = {
+  'Alevín ♂|07/11/2026': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  'Alevín ♂|21/11/2026': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  'Alevín ♂|27/11/2026': {
+    pabellon: 'Colegio Salesianos San Antonio Abad Pista 2',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Salesianos San Antonio Abad Pista 2')
+  },
+  'Alevín ♂|12/12/2026': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  'Alevín ♂|19/12/2026': {
+    pabellon: 'Colegio Publico Juan Comenius',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Publico Juan Comenius')
+  },
+  'Alevín ♂|08/01/2027': {
+    pabellon: 'Colegio Niño Jesús',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Niño Jesús')
+  },
+  'Alevín ♂|16/01/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  'Alevín ♂|23/01/2027': {
+    pabellon: 'Colegio C.E. La Anunciacion',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio C.E. La Anunciacion')
+  },
+  'Alevín ♂|30/01/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  'Alevín ♂|06/02/2027': {
+    pabellon: 'Colegio Edelweiss School',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Edelweiss School')
+  },
+  'Alevín ♂|13/02/2027': {
+    pabellon: 'Polideportivo deportivo Parque de Benicalap',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo deportivo Parque de Benicalap')
+  },
+  'Alevín ♂|26/02/2027': {
+    pabellon: 'Colegio San Pedro Pascual Pista A',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio San Pedro Pascual Pista A')
+  },
+  'Alevín ♂|06/03/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  'Alevín ♂|12/03/2027': {
+    pabellon: 'Colegio Agustinos Pista 2',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Agustinos Pista 2')
+  },
+  'Alevín ♂|10/04/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  'Alevín ♂|17/04/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  'Alevín ♂|24/04/2027': {
+    pabellon: 'Colegio Inmaculado Corazón de María A',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Inmaculado Corazón de María A')
+  },
+  'Alevín ♂|08/05/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  'Alevín ♂|14/05/2027': {
+    pabellon: 'Colegio Sagrada Familia',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Sagrada Familia')
+  },
+  'Alevín ♂|22/05/2027': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
   'Juvenil ♂|18/09/2026': {
     pabellon: 'Pabellón Deportivo San Jose de Calasanz',
     urlMapa: construirUrlGoogleMapsPartido('Pabellón Deportivo San Jose de Calasanz')
@@ -279,6 +359,18 @@ function obtenerUbicacionConocidaFfcv(categoria, fecha) {
 }
 
 const UBICACIONES_POR_FECHA_FFCV = {
+  '07/11/2026': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  '21/11/2026': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
+  },
+  '27/11/2026': {
+    pabellon: 'Colegio Salesianos San Antonio Abad Pista 2',
+    urlMapa: construirUrlGoogleMapsPartido('Colegio Salesianos San Antonio Abad Pista 2')
+  },
   '12/12/2026': {
     pabellon: 'Polideportivo de Picanya Pista Techada',
     urlMapa: construirUrlGoogleMapsPartido('Polideportivo de Picanya Pista Techada')
