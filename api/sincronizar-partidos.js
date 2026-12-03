@@ -486,6 +486,7 @@ const ACTAS_CAPTURAS_FFCV = {
 
 const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
   {
+    jornada: 1,
     id: 'ffcv_28929097_alevin_j1',
     categoria: 'Alevín ♂',
     estado: 'jugados',
@@ -498,6 +499,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     resultado: '0 - 0'
   },
   {
+    jornada: 2,
     id: 'ffcv_28929097_alevin_j2',
     categoria: 'Alevín ♂',
     estado: 'jugados',
@@ -510,6 +512,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     resultado: 'Descansa'
   },
   {
+    jornada: 3,
     id: 'ffcv_28929097_alevin_j3',
     categoria: 'Alevín ♂',
     estado: 'jugados',
@@ -522,6 +525,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     resultado: '0 - 0'
   },
   {
+    jornada: 4,
     id: 'ffcv_28929097_alevin_j4',
     categoria: 'Alevín ♂',
     estado: 'jugados',
@@ -534,6 +538,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     resultado: '0 - 0'
   },
   {
+    jornada: 5,
     id: 'ffcv_28929097_alevin_j5',
     categoria: 'Alevín ♂',
     estado: 'por-jugar',
@@ -546,6 +551,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 6,
     id: 'ffcv_28929097_alevin_j6',
     categoria: 'Alevín ♂',
     estado: 'por-jugar',
@@ -558,6 +564,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 7,
     id: 'ffcv_28929097_alevin_j7',
     categoria: 'Alevín ♂',
     estado: 'por-jugar',
@@ -570,6 +577,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 8,
     id: 'ffcv_28929097_alevin_j8',
     categoria: 'Alevín ♂',
     estado: 'por-jugar',
@@ -582,6 +590,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 9,
     id: 'ffcv_28929097_alevin_j9',
     categoria: 'Alevín ♂',
     estado: 'por-jugar',
@@ -594,6 +603,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 10,
     id: 'ffcv_28929097_alevin_j10',
     categoria: 'Alevín ♂',
     estado: 'por-jugar',
@@ -606,6 +616,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 11,
     id: 'ffcv_28929097_alevin_j11',
     categoria: 'Alevín ♂',
     estado: 'por-jugar',
@@ -618,6 +629,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 12,
     id: 'ffcv_28929097_alevin_j12',
     categoria: 'Alevín ♂',
     estado: 'por-jugar',
@@ -630,6 +642,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 13,
     id: 'ffcv_28929097_alevin_j13',
     categoria: 'Alevín ♂',
     estado: 'jugados',
@@ -642,6 +655,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     resultado: 'Descansa'
   },
   {
+    jornada: 14,
     id: 'ffcv_28929097_alevin_j14',
     categoria: 'Alevín ♂',
     estado: 'por-jugar',
@@ -654,6 +668,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 15,
     id: 'ffcv_28929097_alevin_j15',
     categoria: 'Alevín ♂',
     estado: 'por-jugar',
@@ -666,6 +681,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 16,
     id: 'ffcv_28929097_alevin_j16',
     categoria: 'Alevín ♂',
     estado: 'por-jugar',
@@ -678,6 +694,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 17,
     id: 'ffcv_28929097_alevin_j17',
     categoria: 'Alevín ♂',
     estado: 'por-jugar',
@@ -690,6 +707,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 18,
     id: 'ffcv_28929097_alevin_j18',
     categoria: 'Alevín ♂',
     estado: 'por-jugar',
@@ -702,6 +720,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 19,
     id: 'ffcv_28929097_alevin_j19',
     categoria: 'Alevín ♂',
     estado: 'por-jugar',
@@ -714,6 +733,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 20,
     id: 'ffcv_28929097_alevin_j20',
     categoria: 'Alevín ♂',
     estado: 'por-jugar',
@@ -726,6 +746,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 21,
     id: 'ffcv_28929097_alevin_j21',
     categoria: 'Alevín ♂',
     estado: 'por-jugar',
@@ -738,6 +759,7 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 22,
     id: 'ffcv_28929097_alevin_j22',
     categoria: 'Alevín ♂',
     estado: 'por-jugar',
@@ -858,6 +880,7 @@ function esEquipoAltamira(nombre) {
 
 const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
   {
+    jornada: 1,
     id: 'ffcv_905540140_juvenil_j1',
     categoria: 'Juvenil ♂',
     estado: 'jugados',
@@ -870,6 +893,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     resultado: '4 - 2'
   },
   {
+    jornada: 2,
     id: 'ffcv_905540140_juvenil_j2',
     categoria: 'Juvenil ♂',
     estado: 'jugados',
@@ -882,6 +906,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     resultado: '0 - 4'
   },
   {
+    jornada: 3,
     id: 'ffcv_905540140_juvenil_j3',
     categoria: 'Juvenil ♂',
     estado: 'jugados',
@@ -894,6 +919,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     resultado: '2 - 1'
   },
   {
+    jornada: 4,
     id: 'ffcv_905540140_juvenil_j4',
     categoria: 'Juvenil ♂',
     estado: 'jugados',
@@ -906,6 +932,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     resultado: '2 - 3'
   },
   {
+    jornada: 5,
     id: 'ffcv_905540140_juvenil_j5',
     categoria: 'Juvenil ♂',
     estado: 'jugados',
@@ -918,6 +945,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     resultado: '3 - 4'
   },
   {
+    jornada: 6,
     id: 'ffcv_905540140_juvenil_j6',
     categoria: 'Juvenil ♂',
     estado: 'jugados',
@@ -930,6 +958,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     resultado: '5 - 0'
   },
   {
+    jornada: 7,
     id: 'ffcv_905540140_juvenil_j7',
     categoria: 'Juvenil ♂',
     estado: 'jugados',
@@ -942,6 +971,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     resultado: '3 - 11'
   },
   {
+    jornada: 8,
     id: 'ffcv_905540140_juvenil_j8',
     categoria: 'Juvenil ♂',
     estado: 'jugados',
@@ -954,6 +984,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     resultado: '4 - 1'
   },
   {
+    jornada: 9,
     id: 'ffcv_905540140_juvenil_j9',
     categoria: 'Juvenil ♂',
     estado: 'jugados',
@@ -966,6 +997,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     resultado: '4 - 5'
   },
   {
+    jornada: 10,
     id: 'ffcv_905540140_juvenil_j10',
     categoria: 'Juvenil ♂',
     estado: 'jugados',
@@ -978,6 +1010,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     resultado: '2 - 1'
   },
   {
+    jornada: 11,
     id: 'ffcv_905540140_juvenil_j11',
     categoria: 'Juvenil ♂',
     estado: 'por-jugar',
@@ -990,6 +1023,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 12,
     id: 'ffcv_905540140_juvenil_j12',
     categoria: 'Juvenil ♂',
     estado: 'por-jugar',
@@ -1002,6 +1036,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 13,
     id: 'ffcv_905540140_juvenil_j13',
     categoria: 'Juvenil ♂',
     estado: 'por-jugar',
@@ -1014,6 +1049,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 14,
     id: 'ffcv_905540140_juvenil_j14',
     categoria: 'Juvenil ♂',
     estado: 'por-jugar',
@@ -1026,6 +1062,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 15,
     id: 'ffcv_905540140_juvenil_j15',
     categoria: 'Juvenil ♂',
     estado: 'por-jugar',
@@ -1038,6 +1075,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 16,
     id: 'ffcv_905540140_juvenil_j16',
     categoria: 'Juvenil ♂',
     estado: 'por-jugar',
@@ -1050,6 +1088,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 17,
     id: 'ffcv_905540140_juvenil_j17',
     categoria: 'Juvenil ♂',
     estado: 'por-jugar',
@@ -1062,6 +1101,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 18,
     id: 'ffcv_905540140_juvenil_j18',
     categoria: 'Juvenil ♂',
     estado: 'por-jugar',
@@ -1074,6 +1114,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 19,
     id: 'ffcv_905540140_juvenil_j19',
     categoria: 'Juvenil ♂',
     estado: 'por-jugar',
@@ -1086,6 +1127,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 20,
     id: 'ffcv_905540140_juvenil_j20',
     categoria: 'Juvenil ♂',
     estado: 'por-jugar',
@@ -1098,6 +1140,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 21,
     id: 'ffcv_905540140_juvenil_j21',
     categoria: 'Juvenil ♂',
     estado: 'por-jugar',
@@ -1110,6 +1153,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 22,
     id: 'ffcv_905540140_juvenil_j22',
     categoria: 'Juvenil ♂',
     estado: 'por-jugar',
@@ -1122,6 +1166,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 23,
     id: 'ffcv_905540140_juvenil_j23',
     categoria: 'Juvenil ♂',
     estado: 'por-jugar',
@@ -1134,6 +1179,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 24,
     id: 'ffcv_905540140_juvenil_j24',
     categoria: 'Juvenil ♂',
     estado: 'por-jugar',
@@ -1146,6 +1192,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 25,
     id: 'ffcv_905540140_juvenil_j25',
     categoria: 'Juvenil ♂',
     estado: 'por-jugar',
@@ -1158,6 +1205,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 26,
     id: 'ffcv_905540140_juvenil_j26',
     categoria: 'Juvenil ♂',
     estado: 'por-jugar',
@@ -1170,6 +1218,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 27,
     id: 'ffcv_905540140_juvenil_j27',
     categoria: 'Juvenil ♂',
     estado: 'por-jugar',
@@ -1182,6 +1231,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 28,
     id: 'ffcv_905540140_juvenil_j28',
     categoria: 'Juvenil ♂',
     estado: 'por-jugar',
@@ -1194,6 +1244,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 29,
     id: 'ffcv_905540140_juvenil_j29',
     categoria: 'Juvenil ♂',
     estado: 'por-jugar',
@@ -1206,6 +1257,7 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 30,
     id: 'ffcv_905540140_juvenil_j30',
     categoria: 'Juvenil ♂',
     estado: 'por-jugar',
@@ -1282,6 +1334,7 @@ function combinarConCalendarioBase(basePartidos, partidosDetectados, categoria, 
 
 const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
   {
+    jornada: 1,
     id: 'ffcv_26848_valenta_j1',
     categoria: 'Promoción Valenta ♀',
     estado: 'jugados',
@@ -1294,6 +1347,7 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     resultado: 'Descansa'
   },
   {
+    jornada: 2,
     id: 'ffcv_26848_valenta_j2',
     categoria: 'Promoción Valenta ♀',
     estado: 'jugados',
@@ -1306,6 +1360,7 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     resultado: '3 - 2'
   },
   {
+    jornada: 3,
     id: 'ffcv_26848_valenta_j3',
     categoria: 'Promoción Valenta ♀',
     estado: 'jugados',
@@ -1318,6 +1373,7 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     resultado: '3 - 1'
   },
   {
+    jornada: 4,
     id: 'ffcv_26848_valenta_j4',
     categoria: 'Promoción Valenta ♀',
     estado: 'jugados',
@@ -1330,6 +1386,7 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     resultado: '0 - 5'
   },
   {
+    jornada: 5,
     id: 'ffcv_26848_valenta_j5',
     categoria: 'Promoción Valenta ♀',
     estado: 'jugados',
@@ -1342,6 +1399,7 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     resultado: '5 - 1'
   },
   {
+    jornada: 6,
     id: 'ffcv_26848_valenta_j6',
     categoria: 'Promoción Valenta ♀',
     estado: 'jugados',
@@ -1354,6 +1412,7 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     resultado: '3 - 0'
   },
   {
+    jornada: 7,
     id: 'ffcv_26848_valenta_j7',
     categoria: 'Promoción Valenta ♀',
     estado: 'jugados',
@@ -1366,6 +1425,7 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     resultado: '0 - 2'
   },
   {
+    jornada: 8,
     id: 'ffcv_26848_valenta_j8',
     categoria: 'Promoción Valenta ♀',
     estado: 'jugados',
@@ -1378,6 +1438,7 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     resultado: 'Descansa'
   },
   {
+    jornada: 9,
     id: 'ffcv_26848_valenta_j9',
     categoria: 'Promoción Valenta ♀',
     estado: 'jugados',
@@ -1390,6 +1451,7 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     resultado: '11 - 2'
   },
   {
+    jornada: 10,
     id: 'ffcv_26848_valenta_j10',
     categoria: 'Promoción Valenta ♀',
     estado: 'jugados',
@@ -1402,6 +1464,7 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     resultado: '1 - 2'
   },
   {
+    jornada: 11,
     id: 'ffcv_26848_valenta_j11',
     categoria: 'Promoción Valenta ♀',
     estado: 'por-jugar',
@@ -1414,6 +1477,7 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 12,
     id: 'ffcv_26848_valenta_j12',
     categoria: 'Promoción Valenta ♀',
     estado: 'por-jugar',
@@ -1426,6 +1490,7 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 13,
     id: 'ffcv_26848_valenta_j13',
     categoria: 'Promoción Valenta ♀',
     estado: 'por-jugar',
@@ -1438,6 +1503,7 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     resultado: ''
   },
   {
+    jornada: 14,
     id: 'ffcv_26848_valenta_j14',
     categoria: 'Promoción Valenta ♀',
     estado: 'por-jugar',
@@ -1653,6 +1719,7 @@ export default async function handler(req, res) {
 
         return {
           id: item.id,
+          jornada: Number(item.jornadaNum) || null,
           categoria,
           estado,
           ...(item.rival ? { rival: item.rival } : {}),
