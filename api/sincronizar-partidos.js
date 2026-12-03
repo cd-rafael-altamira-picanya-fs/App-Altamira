@@ -583,6 +583,66 @@ const ACTAS_VALENTA_CAPTURAS_FFCV = {
       ]
     }
   },
+  '22/11/2026': {
+    pabellon: 'Pabellón Mpal. Alfafar SUMA',
+    resultado: '11 - 2',
+    goleadores: {
+      local: [
+        { nombre: 'A. Aledo', minutos: "3'" },
+        { nombre: 'L. Portillo', minutos: "3', 22'" },
+        { nombre: 'M. Ditren', minutos: "7', 37'" },
+        { nombre: 'L. Fuster', minutos: "7', 10', 35'" },
+        { nombre: 'C. de la Cruz', minutos: "21'" },
+        { nombre: 'S. Sofia', minutos: "28'" },
+        { nombre: 'E. Roche', minutos: "30'" }
+      ],
+      visitante: [
+        { nombre: 'R. Poveda', minutos: "14', 39'" }
+      ]
+    },
+    actaLocal: {
+      sistema: '1-1-2-1',
+      titulares: [
+        { nombre: 'AUSSENAC CASTELLANO, CRISTINA', posicion: 'Portero/a', dorsal: '1', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+        { nombre: 'Aledo', posicion: 'Pivot', dorsal: '3', foto: '' },
+        { nombre: 'DE LA CRUZ ESTEBAN, CARLA', posicion: 'Cierre', dorsal: '14', badge: 'C', badgeColor: '#f97316', foto: '' },
+        { nombre: 'DÍAZ VERDÉS, ALEJANDRA', posicion: 'Alas', dorsal: '16', foto: '' },
+        { nombre: 'PORTILLO CASTAÑO, LUCIA', posicion: 'Alas', dorsal: '22', foto: '' }
+      ],
+      suplentes: [
+        { nombre: 'ARAGONES MUÑOZ, DANIELA', posicion: 'Portero/a', dorsal: '18', badge: 'PS', badgeColor: '#06b6d4', foto: '' },
+        { nombre: 'CUTANDA SUÑEN, LAURA', posicion: 'Alas', dorsal: '2', foto: '' },
+        { nombre: 'DITREN MELIAN, MARIA TERESA', posicion: 'Pivot', dorsal: '7', foto: '' },
+        { nombre: 'ROCHE FERRANDIS, ELENA', posicion: 'Pivot', dorsal: '8', foto: '' },
+        { nombre: 'SOFIA', posicion: 'Alas', dorsal: '11', foto: '' },
+        { nombre: 'FUSTER ALVEZ, LUCIA', posicion: 'Alas', dorsal: '19', foto: '' },
+        { nombre: 'MARQUÉS GINER, MARÍA', posicion: 'Alas', dorsal: '30', foto: '' }
+      ],
+      cuerpoTecnico: [
+        { nombre: 'LACAL MASIP, BERNARDO JUAN', posicion: 'Entrenador', dorsal: '', foto: '' }
+      ]
+    },
+    actaVisitante: {
+      sistema: '1-1-2-1',
+      titulares: [
+        { nombre: 'GARCÍA ASENSI, BLANCA', posicion: 'Portero/a', dorsal: '15', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+        { nombre: 'POVEDA VALERO, ROSA', posicion: 'Cierre', dorsal: '6', badge: 'C', badgeColor: '#f97316', foto: '' },
+        { nombre: 'PONS ARAGO, MARTA', posicion: 'Pivot', dorsal: '10', foto: '' },
+        { nombre: 'MINGUEZ ORTIZ, BEGOÑA', posicion: 'Alas', dorsal: '18', foto: '' },
+        { nombre: 'ESPINOSA CRUZ, AINHOA', posicion: 'Alas', dorsal: '29', foto: '' }
+      ],
+      suplentes: [
+        { nombre: 'GUTIERREZ RODRIGUEZ, WENDY NICOL', posicion: 'Pivot', dorsal: '5', foto: '' },
+        { nombre: 'ARRIBAS PELAEZ, PAULA', posicion: 'Alas', dorsal: '11', foto: '' },
+        { nombre: 'ARIZA ALFONSO, HELEN ALEXANDRA', posicion: 'Pivot', dorsal: '14', foto: '' },
+        { nombre: 'COSTA DO NASCIMENTO, VITORIA', posicion: 'Alas', dorsal: '19', foto: '' }
+      ],
+      cuerpoTecnico: [
+        { nombre: 'LÁZARO LOPÉZ, JOSÉ', posicion: 'Entrenador', dorsal: '', foto: '' },
+        { nombre: 'POVEDA LOPEZ, ESTEBAN', posicion: 'Delegado Visitante', dorsal: '', foto: '' }
+      ]
+    }
+  },
     '01/11/2026': {
     pabellon: 'Colegio Maristas Cullera',
     resultado: '3 - 1',
