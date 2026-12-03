@@ -484,6 +484,61 @@ const ACTAS_CAPTURAS_FFCV = {
 };
 
 const ACTAS_VALENTA_CAPTURAS_FFCV = {
+  '25/10/2026': {
+    pabellon: 'Pabellón Mpal. Alfafar SUMA',
+    resultado: '1 - 5',
+    goleadores: {
+      local: [
+        { nombre: 'Y. Molina', minutos: "5'" },
+        { nombre: 'G. Gonzalez', minutos: "6'" },
+        { nombre: 'A.', minutos: "10'" },
+        { nombre: 'Martinez', minutos: "16'" },
+        { nombre: 'C. Lorenzo', minutos: "25'" }
+      ],
+      visitante: [
+        { nombre: 'A. Londoño', minutos: "22'" }
+      ]
+    },
+    actaLocal: {
+      sistema: '1-1-2-1',
+      titulares: [
+        { nombre: 'ESPARZA PA...', posicion: 'Portero/a', dorsal: '7', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+        { nombre: 'BELMONTE Á...', posicion: 'Pivot', dorsal: '9', badge: 'C', badgeColor: '#f97316', foto: '' },
+        { nombre: 'BORT GIL, LORE...', posicion: 'Cierre', dorsal: '20', foto: '' },
+        { nombre: 'PERALES BLASC...', posicion: 'Alas', dorsal: '22', foto: '' },
+        { nombre: 'MARTINEZ HERN...', posicion: 'Alas', dorsal: '23', foto: '' }
+      ],
+      suplentes: [
+        { nombre: 'LORENZO ESTEBA...', posicion: '', dorsal: '2', foto: '' },
+        { nombre: 'SANTAMARIA GAR...', posicion: '', dorsal: '4', foto: '' },
+        { nombre: 'GONZALEZ VALE...', posicion: '', dorsal: '10', foto: '' },
+        { nombre: 'MOLINA GALEAN...', posicion: '', dorsal: '11', foto: '' },
+        { nombre: 'CASTRO RODRÍG...', posicion: '', dorsal: '19', foto: '' }
+      ],
+      cuerpoTecnico: [
+        { nombre: 'RODRÍGUEZ VIGO, ALEJ...', posicion: 'Entrenador', dorsal: '', foto: '' },
+        { nombre: 'GARCIA GARRIDO, GEM...', posicion: 'Delegado de Campo', dorsal: '', foto: '' }
+      ]
+    },
+    actaVisitante: {
+      sistema: '1-1-2-1',
+      titulares: [
+        { nombre: 'GARCÍA AS...', posicion: 'Portero/a', dorsal: '15', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+        { nombre: 'PONS ARAGO, M...', posicion: 'Cierre', dorsal: '10', foto: '' },
+        { nombre: 'MINGUEZ ORTIZ, ...', posicion: 'Pivot', dorsal: '18', foto: '' },
+        { nombre: 'ESPINOSA CRUZ,...', posicion: 'Alas', dorsal: '29', foto: '' },
+        { nombre: 'LONDOÑO G...', posicion: 'Alas', dorsal: '30', badge: 'C', badgeColor: '#f97316', foto: '' }
+      ],
+      suplentes: [
+        { nombre: 'GUTIERREZ ROD...', posicion: 'Pivot', dorsal: '5', foto: '' },
+        { nombre: 'ARRIBAS PELAEZ,...', posicion: 'Alas', dorsal: '11', foto: '' }
+      ],
+      cuerpoTecnico: [
+        { nombre: 'LÁZARO LOPÉZ, JOSÉ', posicion: 'Entrenador', dorsal: '', foto: '' },
+        { nombre: 'POVEDA LOPEZ, ESTEB...', posicion: 'Delegado Visitante', dorsal: '', foto: '' }
+      ]
+    }
+  },
   '17/10/2026': {
     pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
     resultado: '0 - 5',
@@ -1394,14 +1449,14 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     jornada: 5,
     id: 'ffcv_26848_valenta_j5',
     categoria: 'Promoción Valenta ♀',
-    estado: 'por-jugar',
-    rival: "C.F.S. Alfafar 'A'",
+    estado: 'jugados',
+    rival: 'C.D. Inter Marjal',
     condicion: 'Visitante',
     fecha: '25/10/2026',
     hora: '10:30',
     pabellon: 'Pabellón Mpal. Alfafar SUMA',
     urlMapa: construirUrlGoogleMaps('Pabellón Mpal. Alfafar SUMA'),
-    resultado: ''
+    resultado: '1 - 5'
   },
   {
     jornada: 6,
