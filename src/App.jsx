@@ -57,7 +57,7 @@ const COORDENADAS_PABELLONES_FFCV = {
   'colegio niño jesús': '39.489409,-0.402326',
   'colegio c.e. la anunciacion': 'C. Conserva, 2, Camins al Grau, 46022 Valencia',
   'colegio edelweiss school': 'Carrer del pino, 19',
-  'polideportivo deportivo parque de benicalap': '39.497068,-0.394920',
+  'polideportivo parque de benicalap': '39.497068,-0.394920',
   'polideportivo parque de benicalap': '39.497068,-0.394920',
   'colegio san pedro pascual pista a': '39.472973,-0.392494',
   'colegio agustinos pista 2': 'C/ d\'Albacete, 5, Extramurs, 46007 Valencia',
@@ -2934,7 +2934,7 @@ export default function App() {
       return;
     }
     try {
-      const snapPerfiles = await getDocs(query(collection(db, 'perfiles'), limit(25)));
+      const snapPerfiles = await getDocs(query(collection(db, 'perfiles'), limit(100)));
       setFirebaseOk(true);
       guardarLocalSeguro('cdra_last_sync_perfiles_at', String(Date.now()));
       if (!snapPerfiles.empty) {
@@ -2963,11 +2963,11 @@ export default function App() {
     setRefrescandoDatos(true);
     try {
       const peticiones = [
-        getDocs(query(collection(db, 'plantilla'), orderBy('createdAt', 'asc'), limit(25))),
+        getDocs(query(collection(db, 'plantilla'), orderBy('createdAt', 'asc'), limit(100))),
         getDocs(query(collection(db, 'avisos'), orderBy('createdAt', 'desc'), limit(8)))
       ];
       if (incluirPerfiles || forzar) {
-        peticiones.push(getDocs(query(collection(db, 'perfiles'), limit(25))));
+        peticiones.push(getDocs(query(collection(db, 'perfiles'), limit(100))));
       }
 
       const resultados = await Promise.all(peticiones);
@@ -3450,6 +3450,7 @@ export default function App() {
   const handleCerrarSesion = () => {
     localStorage.removeItem('cdra_sesion_activa');
     localStorage.removeItem('cdra_admin_activa');
+    localStorage.removeItem('cdra_perfil');
     setSesionIniciada(false);
     setIsAdmin(false);
     setShowForm(false);
