@@ -8,18 +8,18 @@ const DIRECCIONES_POR_INSTALACION = {
   'colegio público juan comenius': 'C. San Pancracio, 33, La Zaidía, 46009 Valencia',
   'c.d. juan comenius': 'C. San Pancracio, 33, La Zaidía, 46009 Valencia',
   'colegio salesianos san antonio abad pista 2':
-    'Colegio Salesianos San Antonio Abad Pista 2, Valencia',
-  'colegio nino jesus': 'Colegio Niño Jesús, Valencia',
-  'colegio niño jesús': 'Colegio Niño Jesús, Valencia',
-  'colegio c.e. la anunciacion': 'Colegio La Anunciación, Valencia',
-  'colegio edelweiss school': 'Colegio Edelweiss School, Valencia',
-  'polideportivo deportivo parque de benicalap': 'Polideportivo Parque de Benicalap, Valencia',
-  'polideportivo parque de benicalap': 'Polideportivo Parque de Benicalap, Valencia',
-  'colegio san pedro pascual pista a': 'Colegio San Pedro Pascual, Valencia',
-  'colegio agustinos pista 2': 'Colegio Santo Villanueva Agustinos, Valencia',
+    'Av. Primado Reig, 2, La Zaidía, 46009 Valencia',
+  'colegio nino jesus': '39.489409,-0.402326',
+  'colegio niño jesús': '39.489409,-0.402326',
+  'colegio c.e. la anunciacion': 'C. Conserva, 2, Camins al Grau, 46022 Valencia',
+  'colegio edelweiss school': 'Carrer del pino, 19',
+  'polideportivo deportivo parque de benicalap': '39.497068,-0.394920',
+  'polideportivo parque de benicalap': '39.497068,-0.394920',
+  'colegio san pedro pascual pista a': '39.472973,-0.392494',
+  'colegio agustinos pista 2': 'C/ d\'Albacete, 5, Extramurs, 46007 Valencia',
   'colegio inmaculado corazon de maria a': 'Carrer de González Martí, 4, Extramurs, 46008 València',
   'colegio inmaculado corazón de maría a': 'Carrer de González Martí, 4, Extramurs, 46008 València',
-  'colegio sagrada familia': 'Colegio Sagrada Familia, Valencia',
+  'colegio sagrada familia': '39.488135,-0.402537',
   'pabellon el vedat': 'Pabellón El Vedat, Torrent, Valencia',
   'pabellón el vedat': 'Pabellón El Vedat, Torrent, Valencia',
   'pabellon deportivo san jose de calasanz': '39.476037,-0.363838',
@@ -252,6 +252,18 @@ function extraerEnlacesPartidosCercaDeFecha(htmlEquipo, fechaStr, urlBase) {
 }
 
 const UBICACIONES_CAPTURAS_FFCV = {
+  '07/11/2026': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada')
+  },
+  '21/11/2026': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada')
+  },
+  '27/11/2026': {
+    pabellon: 'Colegio Salesianos San Antonio Abad Pista 2',
+    urlMapa: construirUrlGoogleMaps('Colegio Salesianos San Antonio Abad Pista 2')
+  },
   '12/12/2026': {
     pabellon: 'Polideportivo de Picanya Pista Techada',
     urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada')
@@ -470,21 +482,21 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '07/11/2026',
     hora: '',
-    pabellon: 'Jornada 1 · FFCV',
-    urlMapa: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
     resultado: '0 - 0'
   },
   {
     id: 'ffcv_28929097_alevin_j2',
     categoria: 'Alevín ♂',
-    estado: 'por-jugar',
+    estado: 'jugados',
     rival: 'Descansa',
     condicion: 'Descanso',
     fecha: '15/11/2026',
     hora: '',
     pabellon: 'Jornada 2 · Descansa',
     urlMapa: '',
-    resultado: ''
+    resultado: 'Descansa'
   },
   {
     id: 'ffcv_28929097_alevin_j3',
@@ -494,8 +506,8 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '21/11/2026',
     hora: '',
-    pabellon: 'Jornada 3 · FFCV',
-    urlMapa: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
     resultado: '0 - 0'
   },
   {
@@ -506,8 +518,8 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '27/11/2026',
     hora: '',
-    pabellon: 'Jornada 4 · FFCV',
-    urlMapa: '',
+    pabellon: 'Colegio Salesianos San Antonio Abad Pista 2',
+    urlMapa: construirUrlGoogleMaps('Colegio Salesianos San Antonio Abad Pista 2'),
     resultado: '0 - 0'
   },
   {
@@ -518,8 +530,8 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '12/12/2026',
     hora: '09:30',
-    pabellon: 'Jornada 5 · FFCV',
-    urlMapa: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
     resultado: ''
   },
   {
@@ -530,8 +542,8 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '19/12/2026',
     hora: '11:00',
-    pabellon: 'Jornada 6 · FFCV',
-    urlMapa: '',
+    pabellon: 'Colegio Publico Juan Comenius',
+    urlMapa: construirUrlGoogleMaps('Colegio Publico Juan Comenius'),
     resultado: ''
   },
   {
@@ -542,8 +554,8 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '08/01/2027',
     hora: '19:00',
-    pabellon: 'Jornada 7 · FFCV',
-    urlMapa: '',
+    pabellon: 'Colegio Niño Jesús',
+    urlMapa: construirUrlGoogleMaps('Colegio Niño Jesús'),
     resultado: ''
   },
   {
@@ -554,8 +566,8 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '16/01/2027',
     hora: '09:30',
-    pabellon: 'Jornada 8 · FFCV',
-    urlMapa: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
     resultado: ''
   },
   {
@@ -566,8 +578,8 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '23/01/2027',
     hora: '10:00',
-    pabellon: 'Jornada 9 · FFCV',
-    urlMapa: '',
+    pabellon: 'Colegio C.E. La Anunciacion',
+    urlMapa: construirUrlGoogleMaps('Colegio C.E. La Anunciacion'),
     resultado: ''
   },
   {
@@ -578,8 +590,8 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '30/01/2027',
     hora: '09:30',
-    pabellon: 'Jornada 10 · FFCV',
-    urlMapa: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
     resultado: ''
   },
   {
@@ -590,8 +602,8 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '06/02/2027',
     hora: '11:00',
-    pabellon: 'Jornada 11 · FFCV',
-    urlMapa: '',
+    pabellon: 'Colegio Edelweiss School',
+    urlMapa: construirUrlGoogleMaps('Colegio Edelweiss School'),
     resultado: ''
   },
   {
@@ -602,21 +614,21 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '13/02/2027',
     hora: '10:00',
-    pabellon: 'Jornada 12 · FFCV',
-    urlMapa: '',
+    pabellon: 'Polideportivo deportivo Parque de Benicalap',
+    urlMapa: construirUrlGoogleMaps('Polideportivo deportivo Parque de Benicalap'),
     resultado: ''
   },
   {
     id: 'ffcv_28929097_alevin_j13',
     categoria: 'Alevín ♂',
-    estado: 'por-jugar',
+    estado: 'jugados',
     rival: 'Descansa',
-    condicion: 'Local',
+    condicion: 'Descanso',
     fecha: '20/02/2027',
     hora: '09:30',
     pabellon: 'Jornada 13 · Descansa',
     urlMapa: '',
-    resultado: ''
+    resultado: 'Descansa'
   },
   {
     id: 'ffcv_28929097_alevin_j14',
@@ -626,8 +638,8 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '26/02/2027',
     hora: '19:00',
-    pabellon: 'Jornada 14 · FFCV',
-    urlMapa: '',
+    pabellon: 'Colegio San Pedro Pascual Pista A',
+    urlMapa: construirUrlGoogleMaps('Colegio San Pedro Pascual Pista A'),
     resultado: ''
   },
   {
@@ -638,8 +650,8 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '06/03/2027',
     hora: '09:30',
-    pabellon: 'Jornada 15 · FFCV',
-    urlMapa: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
     resultado: ''
   },
   {
@@ -650,8 +662,8 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '12/03/2027',
     hora: '19:00',
-    pabellon: 'Jornada 16 · FFCV',
-    urlMapa: '',
+    pabellon: 'Colegio Agustinos Pista 2',
+    urlMapa: construirUrlGoogleMaps('Colegio Agustinos Pista 2'),
     resultado: ''
   },
   {
@@ -662,8 +674,8 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '10/04/2027',
     hora: '09:30',
-    pabellon: 'Jornada 17 · FFCV',
-    urlMapa: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
     resultado: ''
   },
   {
@@ -674,8 +686,8 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '17/04/2027',
     hora: '09:30',
-    pabellon: 'Jornada 18 · FFCV',
-    urlMapa: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
     resultado: ''
   },
   {
@@ -686,8 +698,8 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '24/04/2027',
     hora: '10:15',
-    pabellon: 'Jornada 19 · FFCV',
-    urlMapa: '',
+    pabellon: 'Colegio Inmaculado Corazón de María A',
+    urlMapa: construirUrlGoogleMaps('Colegio Inmaculado Corazón de María A'),
     resultado: ''
   },
   {
@@ -698,8 +710,8 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '08/05/2027',
     hora: '09:30',
-    pabellon: 'Jornada 20 · FFCV',
-    urlMapa: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
     resultado: ''
   },
   {
@@ -710,8 +722,8 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '14/05/2027',
     hora: '19:00',
-    pabellon: 'Jornada 21 · FFCV',
-    urlMapa: '',
+    pabellon: 'Colegio Sagrada Familia',
+    urlMapa: construirUrlGoogleMaps('Colegio Sagrada Familia'),
     resultado: ''
   },
   {
@@ -722,8 +734,8 @@ const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '22/05/2027',
     hora: '09:30',
-    pabellon: 'Jornada 22 · FFCV',
-    urlMapa: '',
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    urlMapa: construirUrlGoogleMaps('Polideportivo de Picanya Pista Techada'),
     resultado: ''
   }
 ];
