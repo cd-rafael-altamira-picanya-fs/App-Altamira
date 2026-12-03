@@ -53,7 +53,16 @@ const DIRECCIONES_POR_INSTALACION = {
   'pavello covert 9 de octubre algemesi': 'Carrer de Joan Fuster, 5, 46680 Algemesí, València',
   'pavelló covert 9 de octubre algemesí': 'Carrer de Joan Fuster, 5, 46680 Algemesí, València',
   'pabellon deportivo mpal. la rutga': 'Cerca de Camí de la Rotglà, 14, 46692 Montesa, València',
-  'pabellón deportivo mpal. la rutga': 'Cerca de Camí de la Rotglà, 14, 46692 Montesa, València'
+  'pabellón deportivo mpal. la rutga': 'Cerca de Camí de la Rotglà, 14, 46692 Montesa, València',
+  'pabellon mpal. vicent marti "galan" picanya': '39.445961,-0.442199',
+  'pabellón mpal. vicent martí "galán" picanya': '39.445961,-0.442199',
+  'pabellon mpal. vicent marti galan picanya': '39.445961,-0.442199',
+  'pabellón mpal. vicent martí galán picanya': '39.445961,-0.442199',
+  'colegio maristas cullera': 'Av. del Port, 21, 46400 Cullera, Valencia',
+  'pabellon mpal. alfafar suma': 'Av. Orba, 46910 Alfafar, Valencia',
+  'pabellón mpal. alfafar suma': 'Av. Orba, 46910 Alfafar, Valencia',
+  'pabellon deportivo la solana': 'C. San Felipe, 1, 46850 L\'Olleria, Valencia',
+  'pabellón deportivo la solana': 'C. San Felipe, 1, 46850 L\'Olleria, Valencia'
 };
 
 function normalizarClave(texto) {
@@ -1273,14 +1282,14 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
   {
     id: 'ffcv_26848_valenta_j1',
     categoria: 'Promoción Valenta ♀',
-    estado: 'por-jugar',
+    estado: 'jugados',
     rival: 'Descansa',
     condicion: 'Descanso',
     fecha: '27/09/2026',
     hora: '',
     pabellon: 'Jornada 1 · Descansa',
     urlMapa: '',
-    resultado: ''
+    resultado: 'Descansa'
   },
   {
     id: 'ffcv_26848_valenta_j2',
@@ -1290,8 +1299,8 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '03/10/2026',
     hora: '',
-    pabellon: 'Jornada 2 · FFCV',
-    urlMapa: '',
+    pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
+    urlMapa: construirUrlGoogleMaps('Pabellón Mpal. Vicent Martí "Galán" Picanya'),
     resultado: '3 - 2'
   },
   {
@@ -1302,8 +1311,8 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '01/11/2026',
     hora: '',
-    pabellon: 'Jornada 3 · FFCV',
-    urlMapa: '',
+    pabellon: 'Colegio Maristas Cullera',
+    urlMapa: construirUrlGoogleMaps('Colegio Maristas Cullera'),
     resultado: '3 - 1'
   },
   {
@@ -1314,8 +1323,8 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '17/10/2026',
     hora: '',
-    pabellon: 'Jornada 4 · FFCV',
-    urlMapa: '',
+    pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
+    urlMapa: construirUrlGoogleMaps('Pabellón Mpal. Vicent Martí "Galán" Picanya'),
     resultado: '0 - 5'
   },
   {
@@ -1326,8 +1335,8 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '25/10/2026',
     hora: '',
-    pabellon: 'Jornada 5 · FFCV',
-    urlMapa: '',
+    pabellon: 'Pabellón Mpal. Alfafar SUMA',
+    urlMapa: construirUrlGoogleMaps('Pabellón Mpal. Alfafar SUMA'),
     resultado: '5 - 1'
   },
   {
@@ -1338,8 +1347,8 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '31/10/2026',
     hora: '',
-    pabellon: 'Jornada 6 · FFCV',
-    urlMapa: '',
+    pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
+    urlMapa: construirUrlGoogleMaps('Pabellón Mpal. Vicent Martí "Galán" Picanya'),
     resultado: '3 - 0'
   },
   {
@@ -1350,21 +1359,21 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '08/11/2026',
     hora: '',
-    pabellon: 'Jornada 7 · FFCV',
-    urlMapa: '',
+    pabellon: 'Pavelló Covert 9 de Octubre Algemesi',
+    urlMapa: construirUrlGoogleMaps('Pavelló Covert 9 de Octubre Algemesi'),
     resultado: '0 - 2'
   },
   {
     id: 'ffcv_26848_valenta_j8',
     categoria: 'Promoción Valenta ♀',
-    estado: 'por-jugar',
+    estado: 'jugados',
     rival: 'Descansa',
     condicion: 'Descanso',
     fecha: '14/11/2026',
     hora: '20:30',
     pabellon: 'Jornada 8 · Descansa',
     urlMapa: '',
-    resultado: ''
+    resultado: 'Descansa'
   },
   {
     id: 'ffcv_26848_valenta_j9',
@@ -1374,8 +1383,8 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '22/11/2026',
     hora: '',
-    pabellon: 'Jornada 9 · FFCV',
-    urlMapa: '',
+    pabellon: 'Pabellón Mpal. Alfafar SUMA',
+    urlMapa: construirUrlGoogleMaps('Pabellón Mpal. Alfafar SUMA'),
     resultado: '11 - 2'
   },
   {
@@ -1386,8 +1395,8 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '28/11/2026',
     hora: '',
-    pabellon: 'Jornada 10 · FFCV',
-    urlMapa: '',
+    pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
+    urlMapa: construirUrlGoogleMaps('Pabellón Mpal. Vicent Martí "Galán" Picanya'),
     resultado: '1 - 2'
   },
   {
@@ -1410,8 +1419,8 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '12/12/2026',
     hora: '20:30',
-    pabellon: 'Jornada 12 · FFCV',
-    urlMapa: '',
+    pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
+    urlMapa: construirUrlGoogleMaps('Pabellón Mpal. Vicent Martí "Galán" Picanya'),
     resultado: ''
   },
   {
@@ -1422,8 +1431,8 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     condicion: 'Visitante',
     fecha: '20/12/2026',
     hora: '11:00',
-    pabellon: 'Jornada 13 · FFCV',
-    urlMapa: '',
+    pabellon: 'Pabellón Deportivo La Solana',
+    urlMapa: construirUrlGoogleMaps('Pabellón Deportivo La Solana'),
     resultado: ''
   },
   {
@@ -1434,8 +1443,8 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     condicion: 'Local',
     fecha: '09/01/2027',
     hora: '20:30',
-    pabellon: 'Jornada 14 · FFCV',
-    urlMapa: '',
+    pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
+    urlMapa: construirUrlGoogleMaps('Pabellón Mpal. Vicent Martí "Galán" Picanya'),
     resultado: ''
   }
 ];
