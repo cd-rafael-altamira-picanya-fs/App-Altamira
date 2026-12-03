@@ -13,7 +13,7 @@ const DIRECCIONES_POR_INSTALACION = {
   'colegio niño jesús': '39.489409,-0.402326',
   'colegio c.e. la anunciacion': 'C. Conserva, 2, Camins al Grau, 46022 Valencia',
   'colegio edelweiss school': 'Carrer del pino, 19',
-  'polideportivo deportivo parque de benicalap': '39.497068,-0.394920',
+  'polideportivo parque de benicalap': '39.497068,-0.394920',
   'polideportivo parque de benicalap': '39.497068,-0.394920',
   'colegio san pedro pascual pista a': '39.472973,-0.392494',
   'colegio agustinos pista 2': 'C/ d\'Albacete, 5, Extramurs, 46007 Valencia',
@@ -1640,7 +1640,7 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
   }
 ];
 
-function parsearHtmlEquipo(html, urlUsada, categoria, sufijoEquipo, aplicarDatosBaseBenajmin) {
+function parsearHtmlEquipo(html, urlUsada, categoria, sufijoEquipo, aplicarDatosBaseBenjamin) {
   const textoPlano = String(html || '')
     .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
@@ -1714,12 +1714,12 @@ function parsearHtmlEquipo(html, urlUsada, categoria, sufijoEquipo, aplicarDatos
     const jornadaMatch = /jornada\s*(\d+)/i.exec(ventana);
     const jornadaNum = jornadaMatch ? jornadaMatch[1] : String(candidatos.length + 1);
     const esEquipoValenta = codEquipoMatch?.[1] === '26848';
-    const actaExtra = aplicarDatosBaseBenajmin
+    const actaExtra = aplicarDatosBaseBenjamin
       ? ACTAS_CAPTURAS_FFCV[fechaStr] || null
       : esEquipoValenta
       ? ACTAS_VALENTA_CAPTURAS_FFCV[fechaStr] || null
       : null;
-    const ubicExtra = aplicarDatosBaseBenajmin ? UBICACIONES_CAPTURAS_FFCV[fechaStr] || null : null;
+    const ubicExtra = aplicarDatosBaseBenjamin ? UBICACIONES_CAPTURAS_FFCV[fechaStr] || null : null;
     const enlacesCerca = extraerEnlacesPartidosCercaDeFecha(html, rawFecha, urlUsada);
 
     candidatos.push({
@@ -1758,7 +1758,7 @@ export default async function handler(req, res) {
 
     const codEquipoMatch = /[?&]cod_equipo=(\d+)/i.exec(url);
     const sufijoEquipo = codEquipoMatch ? `_${codEquipoMatch[1]}` : '';
-    const aplicarDatosBaseBenajmin = codEquipoMatch?.[1] === '904778052';
+    const aplicarDatosBaseBenjamin = codEquipoMatch?.[1] === '904778052';
 
     const urlsCandidatas = construirUrlsCandidatasFfcv(url);
     let candidatos = [];
@@ -1773,7 +1773,7 @@ export default async function handler(req, res) {
           candidata,
           categoria,
           sufijoEquipo,
-          aplicarDatosBaseBenajmin
+          aplicarDatosBaseBenjamin
         );
         intentos.push({
           url: candidata,
