@@ -3889,10 +3889,66 @@ export default function App() {
     return lista;
   }, []);
 
-  const goleadoresOrdenados = useMemo(
-    () => [...plantilla].sort((a, b) => Number(b.goles || 0) - Number(a.goles || 0)),
-    [plantilla]
-  );
+  // Pichichi calculado desde los goleadores de las actas de los partidos
+  // jugados de la categoría seleccionada. Solo suma los goles del C.D. Rafael Altamira.
+  const goleadoresOrdenados = useMemo(() => {
+    const acumulado = new Map();
+    const normalizarNombreGol = (valor) => String(valor || '')
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9 ]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    const listaPartidos = Array.isArray(partidosLista) ? partidosLista : [];
+    for (const partido of listaPartidos) {
+      if (!partido || partido.estado !== 'jugados' || normalizarCategoria(partido.categoria) !== normalizarCategoria(categoriaActiva)) continue;
+      if (String(partido.rival || '').toLowerCase().includes('descansa')) continue;
+
+      const actaRespaldo = obtenerActaValentaRespaldo(partido);
+      const goleadores = partido.goleadores || actaRespaldo?.goleadores;
+      if (!goleadores) continue;
+
+      // En los partidos de esta app, "Local" significa que juega en casa el Altamira.
+      const ladoClub = String(partido.condicion || '').toLowerCase() === 'visitante' ? 'visitante' : 'local';
+      const listaGoles = Array.isArray(goleadores[ladoClub]) ? goleadores[ladoClub] : [];
+      for (const gol of listaGoles) {
+        const nombre = String(gol?.nombre || '').trim();
+        if (!nombre) continue;
+        const clave = normalizarNombreGol(nombre);
+        if (!clave) continue;
+        const minutosTexto = String(gol?.minutos || '').trim();
+        const minutos = minutosTexto ? minutosTexto.split(',').filter((m) => m.trim()).length : 1;
+        const previo = acumulado.get(clave) || { nombre, goles: 0, categoria: categoriaActiva, partidos: new Set() };
+        previo.goles += minutos;
+        if (partido.id) previo.partidos.add(partido.id);
+        acumulado.set(clave, previo);
+      }
+    }
+
+    return [...acumulado.values()]
+      .map((item, idx) => {
+        const nombreNorm = normalizarNombreGol(item.nombre);
+        const ficha = plantilla.find((j) => {
+          if (normalizarCategoria(j.categoria) !== normalizarCategoria(categoriaActiva)) return false;
+          const fichaNorm = normalizarNombreGol(j.nombre);
+          return fichaNorm === nombreNorm || fichaNorm.endsWith(nombreNorm) || nombreNorm.endsWith(fichaNorm);
+        });
+        return {
+          id: `pichichi_${normalizarNombreGol(item.nombre).replace(/ /g, '_')}_${idx}`,
+          nombre: item.nombre,
+          categoria: categoriaActiva,
+          goles: item.goles,
+          dorsal: ficha?.dorsal || '',
+          foto: ficha?.foto || '',
+          posicion: ficha?.posicion || '',
+          partidos: item.partidos.size
+        };
+      })
+      .sort((a, b) => b.goles - a.goles || a.nombre.localeCompare(b.nombre, 'es'));
+  }, [partidosLista, categoriaActiva, plantilla]);
 
   const {
     directivasVisibles,
@@ -4609,7 +4665,7 @@ export default function App() {
               <h2 className="section-title"><Trophy size={19} /> Clasificación y Goles</h2>
             </div>
 
-            {ligaSubtab === 'tabla' && renderSelectorCategorias()}
+            {renderSelectorCategorias()}
 
             <div className="subtabs">
               <button className={`subtab ${ligaSubtab === 'tabla' ? 'active' : ''}`} onClick={() => setLigaSubtab('tabla')}>
@@ -4628,7 +4684,9 @@ export default function App() {
 
             {ligaSubtab === 'goles' && (
               <div>
-                {goleadoresOrdenados.map((j, idx) => (
+                {goleadoresOrdenados.length === 0 ? (
+                  <div className="card empty-state-card">Todavía no hay goles registrados en las actas de {categoriaActiva}.</div>
+                ) : goleadoresOrdenados.map((j, idx) => (
                   <div key={j.id} className="card player-row">
                     <div className="player-info">
                       <div className="player-avatar-col">
@@ -4649,12 +4707,7 @@ export default function App() {
                     </div>
                     <div className="goal-controls">
                       <span className="tag result"><Award size={12} className="goal-award-icon" /> {j.goles || 0}</span>
-                      {puedeGestionarAlaYGoles && (
-                        <>
-                          <button className="btn-rsvp" onClick={() => sumarGol(j, -1)}>-</button>
-                          <button className="btn-rsvp yes" onClick={() => sumarGol(j, 1)}>+</button>
-                        </>
-                      )}
+                      <span className="player-sub" style={{ textAlign: 'right' }}>{j.partidos} {j.partidos === 1 ? 'partido' : 'partidos'}</span>
                     </div>
                   </div>
                 ))}
