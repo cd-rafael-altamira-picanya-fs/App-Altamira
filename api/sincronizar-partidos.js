@@ -486,7 +486,7 @@ const ACTAS_CAPTURAS_FFCV = {
 
 const ACTAS_VALENTA_CAPTURAS_FFCV = {
   '31/10/2026': {
-    pabellon: 'Pabellón Mpal. Vicent Martí \"Galán\" Picanya',
+    pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
     resultado: '3 - 0',
     goleadores: {
       local: [
@@ -756,6 +756,55 @@ const ACTAS_VALENTA_CAPTURAS_FFCV = {
       cuerpoTecnico: [
         { nombre: 'LACAL MASIP, BERNARDO JUAN', posicion: 'Staff Técnico', dorsal: '', foto: '' },
         { nombre: 'MARTÍNEZ MONTEAGUDO, JAVIER', posicion: 'Delegados', dorsal: '', foto: '' }
+      ]
+    }
+  },
+  '28/11/2026': {
+    pabellon: 'Pabellón Mpal. Vicent Martí \\"Galán\\" Picanya',
+    resultado: '1 - 2',
+    goleadores: {
+      local: [
+        { nombre: 'W. Gutiérrez', minutos: "2'" }
+      ],
+      visitante: [
+        { nombre: 'R. Agud', minutos: "16'" },
+        { nombre: 'C. Selfa', minutos: "31'" }
+      ]
+    },
+    actaLocal: {
+      sistema: '1-1-2-1',
+      titulares: [
+        { nombre: 'GARCÍA ASENSI, BLANCA', posicion: 'Portero/a', dorsal: '15', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+        { nombre: 'POVEDA VALERO, ROSA', posicion: 'Cierre', dorsal: '6', badge: 'C', badgeColor: '#f97316', foto: '' },
+        { nombre: 'MINGUEZ ORTIZ, BEGOÑA', posicion: 'Alas', dorsal: '17', foto: '' },
+        { nombre: 'COSTA DO NASCIMENTO, VITORIA', posicion: 'Pivot', dorsal: '18', foto: '' },
+        { nombre: 'ESPINOSA CRUZ, AINHOA', posicion: 'Alas', dorsal: '29', foto: '' }
+      ],
+      suplentes: [
+        { nombre: 'GUTIERREZ RODRIGUEZ, WENDY NICOL', posicion: 'Pivot', dorsal: '5', foto: '' }
+      ],
+      cuerpoTecnico: [
+        { nombre: 'LÁZARO LOPÉZ, JOSÉ', posicion: 'Entrenador', dorsal: '', foto: '' }
+      ]
+    },
+    actaVisitante: {
+      sistema: '1-1-2-1',
+      titulares: [
+        { nombre: 'JOVER FUERTES, ISABEL', posicion: 'Portero/a', dorsal: '99', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+        { nombre: 'AGUD CASTELLÓ, RAQUEL', posicion: 'Alas', dorsal: '3', foto: '' },
+        { nombre: 'SELFA BOU, CLAUDIA', posicion: 'Alas', dorsal: '5', foto: '' },
+        { nombre: 'DELGADO CAMARENA, YASMINA', posicion: 'Cierre', dorsal: '8', badge: 'C', badgeColor: '#f97316', foto: '' },
+        { nombre: 'VARGAS MENDOZA, SUSET ALEXANDRA', posicion: 'Pivot', dorsal: '10', foto: '' }
+      ],
+      suplentes: [
+        { nombre: 'MONTAGUD ALEIXANDRE, AITANA', posicion: 'Cierre', dorsal: '2', foto: '' },
+        { nombre: 'BARTOLOMÉ FEMENIA, AINHOA', posicion: 'Alas', dorsal: '6', foto: '' },
+        { nombre: 'PALOMARES MARTINEZ, ANNA', posicion: 'Alas', dorsal: '9', foto: '' },
+        { nombre: 'ORTELLS GARCIA, CARLA', posicion: 'Pivot', dorsal: '12', foto: '' }
+      ],
+      cuerpoTecnico: [
+        { nombre: 'TODOS SANTOS SOSPEDRA, JAUME', posicion: 'Entrenador', dorsal: '', foto: '' },
+        { nombre: 'MIGUEL PIRIS, PABLO', posicion: 'Delegado Visitante', dorsal: '', foto: '' }
       ]
     }
   }
