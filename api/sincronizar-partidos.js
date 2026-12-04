@@ -191,11 +191,25 @@ function decodificarTextoFfcv(valor) {
 
 function localizarUrlClasificacionFfcv(htmlEquipo, urlBase) {
   const html = String(htmlEquipo || '');
+  const enlaces = [];
+  const regexEnlaces = /<a\b[^>]*href\s*=\s*(["'])(.*?)\1[^>]*>([\s\S]*?)<\/a>/gi;
+  let enlace;
+  while ((enlace = regexEnlaces.exec(html)) !== null) {
+    const href = String(enlace[2] || '').replace(/&amp;/gi, '&');
+    const texto = decodificarTextoFfcv(enlace[3]);
+    if (/clasif/i.test(href) || /clasif/i.test(texto)) enlaces.push(href);
+  }
+
+  // Algunas fichas FFCV montan las pestañas con data-url/data-href en vez
+  // de enlaces normales; también buscamos esos atributos.
   const regexAtributos = /(?:href|src|data-url|data-href)\s*=\s*(["'])(.*?)\1/gi;
   let coincidencia;
   while ((coincidencia = regexAtributos.exec(html)) !== null) {
     const valor = String(coincidencia[2] || '').replace(/&amp;/gi, '&');
-    if (!/clasif/i.test(valor)) continue;
+    if (/clasif/i.test(valor)) enlaces.push(valor);
+  }
+
+  for (const valor of enlaces) {
     const absoluta = resolverUrlAbsolutaFfcv(valor, urlBase);
     if (!absoluta) continue;
     try {
