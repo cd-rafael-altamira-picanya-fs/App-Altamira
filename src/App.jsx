@@ -3950,6 +3950,15 @@ const CLASIFICACIONES_FFCV_INICIALES = {
     { posicion: 9, equipo: "C.E. La Anunciación 'A'", pts: 3, pj: 3, pg: 0, pe: 3, pp: 0, gf: 0, gc: 0, racha: 'E E E' },
     { posicion: 10, equipo: "EDELWEISS SCHOOL 'A'", pts: 3, pj: 3, pg: 0, pe: 3, pp: 0, gf: 0, gc: 0, racha: 'E E E' },
     { posicion: 11, equipo: "C.B. Inmaculada Corazon de María 'A'", pts: 2, pj: 2, pg: 0, pe: 2, pp: 0, gf: 0, gc: 0, racha: 'E E' }
+  ],
+  valenta: [
+    { posicion: 1, equipo: 'C.D. Inter Marjal', pts: 24, pj: 8, pg: 8, pe: 0, pp: 0, gf: 51, gc: 3, racha: 'G G G G G' },
+    { posicion: 2, equipo: 'Maristas Cullera', pts: 21, pj: 8, pg: 7, pe: 0, pp: 1, gf: 36, gc: 8, racha: 'G P G G G' },
+    { posicion: 3, equipo: 'C.D. Maguen Alfafar F.S.', pts: 15, pj: 8, pg: 5, pe: 0, pp: 3, gf: 48, gc: 15, racha: 'G P G G G' },
+    { posicion: 4, equipo: "C.F.S. Aliança Quart de Poblet 'A'", pts: 15, pj: 8, pg: 5, pe: 0, pp: 3, gf: 20, gc: 25, racha: 'G P P G G' },
+    { posicion: 5, equipo: "C.D. Rafael Altamira Picanya 'A'", pts: 9, pj: 8, pg: 3, pe: 0, pp: 5, gf: 13, gc: 28, racha: 'P G G P P' },
+    { posicion: 6, equipo: 'Santa Ana Algemesí C.D.', pts: 3, pj: 9, pg: 1, pe: 0, pp: 8, gf: 16, gc: 45, racha: 'G P P P P' },
+    { posicion: 7, equipo: "C.F.S. L'Olleria La Vall d'Albaida 'A'", pts: 0, pj: 9, pg: 0, pe: 0, pp: 9, gf: 1, gc: 61, racha: 'P P P P P' }
   ]
 };
 
