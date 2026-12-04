@@ -6794,7 +6794,13 @@ export default function App() {
         </div>
       </header>
 
-      <main className="container">
+      <main
+        className="container"
+        onTouchStart={iniciarGestoPestana}
+        onTouchEnd={terminarGestoPestana}
+        onTouchCancel={() => { gestoPestanaRef.current = null; }}
+        style={{ touchAction: 'pan-y' }}
+      >
         {alertaAvisoEntrante && (
           <div className={`card alert-banner ${alertaAvisoEntrante.urgente ? 'is-urgent' : 'is-normal'}`}>
             <div className="alert-banner-top">
