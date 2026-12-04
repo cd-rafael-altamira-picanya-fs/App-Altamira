@@ -4927,7 +4927,17 @@ export default function App() {
 
   const [actualizandoPartidosFfcv, setActualizandoPartidosFfcv] = useState(false);
   const [ligaSubtab, setLigaSubtab] = useState('tabla');
-  const [clasificacionesPorCategoria] = useState(() => CLASIFICACIONES_FFCV_INICIALES);
+  const [clasificacionesPorCategoria, setClasificacionesPorCategoria] = useState(() => {
+    try {
+      const guardadas = JSON.parse(localStorage.getItem('cdra_clasificaciones_ffcv') || '{}');
+      return {
+        ...CLASIFICACIONES_FFCV_INICIALES,
+        ...(guardadas && typeof guardadas === 'object' && !Array.isArray(guardadas) ? guardadas : {})
+      };
+    } catch {
+      return CLASIFICACIONES_FFCV_INICIALES;
+    }
+  });
   const [avisosSubtab, setAvisosSubtab] = useState('avisos');
   const [perfilSubtab, setPerfilSubtab] = useState('mi-perfil');
   const [generoPerfilesTab, setGeneroPerfilesTab] = useState('masculina');
@@ -5105,6 +5115,28 @@ export default function App() {
 
       const entrantes = Array.isArray(data?.partidos) ? data.partidos : [];
       const fusion = fusionarPartidosFfcv(baseActual, entrantes, categoriaActiva);
+
+      if (data?.clasificacionActualizada && Array.isArray(data.clasificacion) && data.clasificacion.length > 0) {
+        const categoriaNormalizada = normalizarCategoria(categoriaActiva || '');
+        const claveClasificacion = categoriaNormalizada.includes('valenta')
+          ? 'promocion valenta'
+          : categoriaNormalizada.includes('benjamin')
+          ? 'benjamin'
+          : categoriaNormalizada.includes('alevin')
+          ? 'alevin'
+          : categoriaNormalizada.includes('juvenil')
+          ? 'juvenil'
+          : '';
+
+        if (claveClasificacion) {
+          const nuevasClasificaciones = {
+            ...clasificacionesPorCategoria,
+            [claveClasificacion]: data.clasificacion
+          };
+          setClasificacionesPorCategoria(nuevasClasificaciones);
+          guardarLocalSeguro('cdra_clasificaciones_ffcv', nuevasClasificaciones);
+        }
+      }
       setPartidosLista(fusion.partidos);
       guardarLocalSeguro(CLAVE_PARTIDOS_LOCAL, fusion.partidos);
 
@@ -5130,10 +5162,12 @@ export default function App() {
             .join('\n')
         : '';
 
+      const estadoClasificacion = data?.clasificacionActualizada
+        ? `Clasificación actualizada (${data.clasificacion.length} equipos).`
+        : `Clasificación no actualizada: ${data?.debug?.errorClasificacion || 'FFCV no devolvió una tabla interpretable; se conserva la última guardada.'}`;
       const mensajeFinal =
-        fusion.nuevosCount === 0 && fusion.pasadosAJugadosCount === 0 && detallesDebug
-          ? `Actualizado desde FFCV: 0 partido(s) nuevo(s) y 0 movido(s) a Jugados.\n\nDiagnóstico FFCV (${categoriaActiva}):\n${detallesDebug}`
-          : `Actualizado desde FFCV: ${fusion.nuevosCount} partido(s) nuevo(s) y ${fusion.pasadosAJugadosCount} movido(s) a Jugados.`;
+        `Partidos: ${fusion.nuevosCount} nuevo(s), ${fusion.pasadosAJugadosCount} movido(s) a Jugados.\n${estadoClasificacion}` +
+        (detallesDebug ? `\n\nDiagnóstico FFCV (${categoriaActiva}):\n${detallesDebug}` : '');
 
       setTimeout(() => {
         alert(mensajeFinal);
@@ -5148,7 +5182,7 @@ export default function App() {
     } finally {
       setActualizandoPartidosFfcv(false);
     }
-  }, [categoriaActiva, partidosLista]);
+  }, [categoriaActiva, partidosLista, clasificacionesPorCategoria]);
 
   const dispararNotificacionMovilAviso = useCallback((avisoObj) => {
     if (!avisoObj) return;
