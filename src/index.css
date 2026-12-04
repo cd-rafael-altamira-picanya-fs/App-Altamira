@@ -1605,3 +1605,69 @@ td {
     font-size: 12px;
   }
 }
+
+
+/* Tipografía y contraste de la sección de entrenamientos. */
+.training-main-title {
+  display: block;
+  padding: 12px 14px;
+  margin: 4px 0 14px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #12345a 0%, #1e3a8a 100%);
+  color: #ffffff !important;
+  font-family: "Arial", "Helvetica Neue", sans-serif;
+  font-size: 17px;
+  line-height: 1.25;
+  font-weight: 900;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+  border: 1px solid #d5a62e;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, .16);
+}
+.training-location-title {
+  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: .01em;
+  line-height: 1.3;
+}
+.training-day-title {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: #e8efff;
+  color: #173b78;
+  font-family: "Arial", "Helvetica Neue", sans-serif;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: .055em;
+}
+.training-session {
+  background: #f5f8ff;
+  border: 1px solid #dce6f7;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .06);
+  padding: 10px 12px;
+  min-height: 42px;
+}
+.training-session-time {
+  color: #173b78;
+  font-family: "Arial", "Helvetica Neue", sans-serif;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: .015em;
+  font-variant-numeric: tabular-nums;
+}
+.training-session-category {
+  color: #26364d;
+  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .01em;
+}
+@media (max-width: 380px) {
+  .training-main-title { font-size: 15px; padding: 11px 9px; }
+  .training-session-time,
+  .training-session-category { font-size: 12px; }
+}
