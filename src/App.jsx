@@ -4888,8 +4888,44 @@ const PABELLONES = [
 ];
 
 const ENTRENOS = [
-  { categoria: 'Juvenil / Cadete ♂ / ♀', dias: 'Lunes y Miércoles · 18:30 - 20:00' },
-  { categoria: 'Alevín / Benjamín ♂ / ♀', dias: 'Martes y Jueves · 17:30 - 18:45' }
+  {
+    sede: 'Colegio Baladre',
+    grupos: [
+      {
+        dias: 'Martes y jueves',
+        sesiones: [
+          { horario: '17:30 - 18:30', categoria: 'Pre-benjamín' },
+          { horario: '17:30 - 18:45', categoria: 'Benjamín' },
+          { horario: '17:30 - 19:00', categoria: 'Alevín' }
+        ]
+      }
+    ]
+  },
+  {
+    sede: 'Polideportivo · Pista semicubierta',
+    grupos: [
+      {
+        dias: 'Lunes',
+        sesiones: [
+          { horario: '18:00 - 19:30', categoria: 'Cadete' },
+          { horario: '19:30 - 21:00', categoria: 'Juvenil' }
+        ]
+      },
+      {
+        dias: 'Miércoles',
+        sesiones: [
+          { horario: '18:00 - 19:30', categoria: 'Cadete' },
+          { horario: '19:30 - 21:00', categoria: 'Juvenil' }
+        ]
+      },
+      {
+        dias: 'Martes y jueves',
+        sesiones: [
+          { horario: '20:00 - 21:30', categoria: 'Senior Femenino' }
+        ]
+      }
+    ]
+  }
 ];
 
 function perfilJugadorCompleto(p) {
@@ -7557,12 +7593,21 @@ export default function App() {
                   </div>
                 ))}
 
-                {ENTRENOS.map((en) => (
-                  <div key={en.categoria} className="card">
-                    <div className="training-cat">
-                      <TextoConSignoGenero texto={en.categoria} />
-                    </div>
-                    <div className="training-days">{en.dias}</div>
+                <div className="info-card-title">Días y horas de entrenamientos</div>
+                {ENTRENOS.map((sede) => (
+                  <div key={sede.sede} className="card training-location-card">
+                    <div className="training-location-title">{sede.sede}</div>
+                    {sede.grupos.map((grupo) => (
+                      <div key={grupo.dias} className="training-day-group">
+                        <div className="training-day-title">{grupo.dias}</div>
+                        {grupo.sesiones.map((sesion) => (
+                          <div key={sesion.categoria} className="training-session">
+                            <span className="training-session-time">{sesion.horario}</span>
+                            <span className="training-session-category">{sesion.categoria}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ))}
                   </div>
                 ))}
               </div>
