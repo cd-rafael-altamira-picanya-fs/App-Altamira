@@ -4981,75 +4981,55 @@ export default function App() {
     guardarLocalSeguro('cdra_tab_activa', segura);
   };
 
-  // Navegación por deslizamiento entre las pestañas principales.
+  // Navegación por gesto con Pointer Events: un único detector estable
+  // para todas las pestañas y todos sus contenidos.
   const tabsPrincipales = ['partidos', 'liga', 'resultados-liga', 'plantilla', 'avisos'];
-  const gestoPestanaRef = useRef(null);
-  const iniciarGestoPestana = (e) => {
-    if (e.touches.length !== 1) {
-      gestoPestanaRef.current = null;
-      return;
-    }
-    const objetivo = e.target;
-    if (objetivo?.closest?.('input, textarea, select, [contenteditable="true"], [role="dialog"], .modal')) {
-      gestoPestanaRef.current = null;
-      return;
-    }
-    const toque = e.touches[0];
-    gestoPestanaRef.current = { x: toque.clientX, y: toque.clientY };
-  };
-  const terminarGestoPestana = (e) => {
-    const inicio = gestoPestanaRef.current;
-    gestoPestanaRef.current = null;
-    if (!inicio || !e.changedTouches?.length) return;
-    const toque = e.changedTouches[0];
-    const dx = toque.clientX - inicio.x;
-    const dy = toque.clientY - inicio.y;
-    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.15) return;
-    const indiceActual = tabsPrincipales.indexOf(tab);
-    if (indiceActual < 0) return;
-    const siguiente = dx < 0 ? indiceActual + 1 : indiceActual - 1;
-    if (siguiente < 0 || siguiente >= tabsPrincipales.length) return;
-    setTab(tabsPrincipales[siguiente]);
-    setShowForm(false);
-    setEditandoAvisoId(null);
-  };
+  const tabActualRef = useRef(tab);
+  tabActualRef.current = tab;
 
-  // Escucha los gestos en document para que tarjetas, enlaces y paneles
-  // internos no bloqueen el cambio entre ninguna de las cinco pestañas.
   useEffect(() => {
     let inicio = null;
+
     const alIniciar = (e) => {
-      if (e.touches.length !== 1) { inicio = null; return; }
+      if (e.pointerType !== 'touch' || !e.isPrimary) return;
       const objetivo = e.target;
-      if (objetivo?.closest?.('input, textarea, select, [contenteditable="true"], [role="dialog"], .modal')) {
+      if (objetivo?.closest?.(
+        'input, textarea, select, [contenteditable="true"], [role="dialog"], .modal, [data-no-tab-swipe]'
+      )) {
         inicio = null;
         return;
       }
-      inicio = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      inicio = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
     };
+
     const alTerminar = (e) => {
-      if (!inicio || !e.changedTouches?.length) { inicio = null; return; }
-      const dx = e.changedTouches[0].clientX - inicio.x;
-      const dy = e.changedTouches[0].clientY - inicio.y;
+      if (!inicio || e.pointerId !== inicio.pointerId) return;
+      const dx = e.clientX - inicio.x;
+      const dy = e.clientY - inicio.y;
       inicio = null;
-      if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.15) return;
-      const indice = tabsPrincipales.indexOf(tab);
+      if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+
+      const indice = tabsPrincipales.indexOf(tabActualRef.current);
+      if (indice < 0) return;
       const siguiente = dx < 0 ? indice + 1 : indice - 1;
-      if (indice < 0 || siguiente < 0 || siguiente >= tabsPrincipales.length) return;
+      if (siguiente < 0 || siguiente >= tabsPrincipales.length) return;
+
       setTab(tabsPrincipales[siguiente]);
       setShowForm(false);
       setEditandoAvisoId(null);
     };
+
     const alCancelar = () => { inicio = null; };
-    document.addEventListener('touchstart', alIniciar, { capture: true, passive: true });
-    document.addEventListener('touchend', alTerminar, { capture: true, passive: true });
-    document.addEventListener('touchcancel', alCancelar, { capture: true, passive: true });
+    document.addEventListener('pointerdown', alIniciar, true);
+    document.addEventListener('pointerup', alTerminar, true);
+    document.addEventListener('pointercancel', alCancelar, true);
+
     return () => {
-      document.removeEventListener('touchstart', alIniciar, true);
-      document.removeEventListener('touchend', alTerminar, true);
-      document.removeEventListener('touchcancel', alCancelar, true);
+      document.removeEventListener('pointerdown', alIniciar, true);
+      document.removeEventListener('pointerup', alTerminar, true);
+      document.removeEventListener('pointercancel', alCancelar, true);
     };
-  }, [tab]);
+  }, []);
 
   const irAAvisosAlEntrar = () => {
     setAvisosSubtab('avisos');
@@ -6630,7 +6610,7 @@ export default function App() {
           </div>
         </header>
 
-        <main className="container">
+        <main className="container" style={{ touchAction: "pan-y" }}>
           <form className="card onboarding-form" onSubmit={handleGuardarConfiguracionObligatoria}>
             <div className="section-title">
               <KeyRound size={19} /> {editandoEspecial ? `Editar Perfil (${formRol})` : 'Completa tu Perfil de Jugador'}
