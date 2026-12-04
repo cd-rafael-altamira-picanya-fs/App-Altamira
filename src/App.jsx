@@ -6806,7 +6806,7 @@ export default function App() {
                 const equipoVisitanteTarjeta =
                   condicionSegura === 'Local' ? rivalSeguro : NOMBRE_CLUB_APP;
                 const fechaTarjetaFormateada = (() => {
-                  const partes = fechaSegura.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/);
+                  const partes = fechaSegura.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
                   if (!partes) return fechaSegura;
                   const fecha = new Date(Number(partes[3]), Number(partes[2]) - 1, Number(partes[1]));
                   const dias = ['DOMINGO', 'LUNES', 'MARTES', 'MIÉRCOLES', 'JUEVES', 'VIERNES', 'SÁBADO'];
@@ -6831,7 +6831,10 @@ export default function App() {
                       <div className="partido-descanso-nombre">{NOMBRE_CLUB_APP} · DESCANSA</div>
                     ) : (
                       <div className="partido-equipos">
-                        <div className="partido-equipo partido-equipo-local">{equipoLocalTarjeta}</div>
+                        <div className="partido-equipo partido-equipo-local">
+                          <span className="partido-condicion-equipo">LOCAL</span>
+                          <span className="partido-nombre-equipo">{equipoLocalTarjeta}</span>
+                        </div>
                         <div className="partido-centro">
                           {resultadoPropioTarjeta ? (
                             <span className="partido-marcador">{resultadoPropioTarjeta}</span>
@@ -6839,7 +6842,10 @@ export default function App() {
                             <span className="partido-vs">VS</span>
                           )}
                         </div>
-                        <div className="partido-equipo partido-equipo-visitante">{equipoVisitanteTarjeta}</div>
+                        <div className="partido-equipo partido-equipo-visitante">
+                          <span className="partido-condicion-equipo">VISITANTE</span>
+                          <span className="partido-nombre-equipo">{equipoVisitanteTarjeta}</span>
+                        </div>
                       </div>
                     )}
                     <div className="partido-fecha">
