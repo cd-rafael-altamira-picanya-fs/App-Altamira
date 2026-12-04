@@ -20,16 +20,14 @@
 }
 
 body {
-  background-color: #7f1d1d;
-  background-image:
-    radial-gradient(circle at 50% 42%, rgba(254, 240, 138, 0.28) 0%, rgba(127, 29, 29, 0.55) 72%),
-    repeating-conic-gradient(
-      from -4deg at 50% 42%,
-      #dc2626 0deg 8deg,
-      #eab308 8deg 16deg,
-      #991b1b 16deg 24deg,
-      #facc15 24deg 32deg
-    );
+  /* Fondo fijo y mucho más suave: conserva la gama valenciana sin rayos ni contrastes fuertes. */
+  background-color: #a98b78;
+  background-image: linear-gradient(
+    135deg,
+    #b99a78 0%,
+    #b58b78 48%,
+    #a97870 100%
+  );
   background-attachment: fixed;
   background-size: cover;
   color: var(--text);
