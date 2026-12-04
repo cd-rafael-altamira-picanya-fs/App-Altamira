@@ -4005,28 +4005,32 @@ const CLASIFICACIONES_FFCV_INICIALES = {
 
 function TablaClasificacionFFCV({ filas = [] }) {
   if (!Array.isArray(filas) || filas.length === 0) {
-    return <div className="card empty-state-card">Todavía no hay una clasificación cargada para esta categoría.</div>;
+    return <div className="card clasificacion-card" style={{ padding: 14, color: '#ffffff' }}>Todavía no hay una clasificación cargada para esta categoría.</div>;
   }
-  const th = { padding: '9px 8px', fontSize: 11, color: '#64748b', fontWeight: 800, whiteSpace: 'nowrap', textAlign: 'center', borderBottom: '1px solid #e2e8f0' };
-  const td = { padding: '10px 8px', fontSize: 12, color: '#334155', textAlign: 'center', whiteSpace: 'nowrap', borderBottom: '1px solid #f1f5f9' };
+  const th = { padding: '9px 8px', fontSize: 11, color: '#dbeafe', fontWeight: 800, whiteSpace: 'nowrap', textAlign: 'center', borderBottom: '1px solid rgba(255,255,255,.24)' };
+  const td = { padding: '10px 8px', fontSize: 12, color: '#ffffff', textAlign: 'center', whiteSpace: 'nowrap', borderBottom: '1px solid rgba(255,255,255,.16)' };
   return (
-    <div className="card" style={{ padding: 12, overflow: 'hidden' }}>
+    <div className="card clasificacion-card" style={{ padding: 12, overflow: 'hidden', background: '#1e3a8a', borderColor: '#1e3a8a', color: '#ffffff' }}>
       <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
         <table style={{ width: '100%', minWidth: 690, borderCollapse: 'collapse' }}>
           <thead><tr>
             {['Pos', 'Equipo', 'Pts', 'PJ', 'PG', 'PE', 'PP', 'GF', 'GC', 'DG', 'Racha'].map((h) => <th key={h} style={th}>{h}</th>)}
           </tr></thead>
-          <tbody>{filas.map((f) => (
-            <tr key={`${f.posicion}-${f.equipo}`} style={f.equipo.toLowerCase().includes('rafael altamira') ? { background: '#eff6ff' } : undefined}>
-              <td style={{ ...td, fontWeight: 800 }}>{f.posicion}</td>
-              <td style={{ ...td, textAlign: 'left', whiteSpace: 'normal', minWidth: 190, fontWeight: f.equipo.toLowerCase().includes('rafael altamira') ? 800 : 600 }}>{f.equipo}</td>
-              {[f.pts, f.pj, f.pg, f.pe, f.pp, f.gf, f.gc, Number(f.gf || 0) - Number(f.gc || 0)].map((v, i) => <td key={i} style={td}>{v}</td>)}
-              <td style={{ ...td, letterSpacing: 1 }}>{f.racha || '—'}</td>
-            </tr>
-          ))}</tbody>
+          <tbody>{filas.map((f) => {
+            const esAltamira = String(f.equipo || '').toLowerCase().includes('rafael altamira');
+            const tdFila = esAltamira ? { ...td, fontWeight: 800 } : td;
+            return (
+              <tr key={`${f.posicion}-${f.equipo}`} style={esAltamira ? { background: 'rgba(255,255,255,.16)' } : undefined}>
+                <td style={{ ...tdFila, fontWeight: 800 }}>{f.posicion}</td>
+                <td style={{ ...tdFila, textAlign: 'left', whiteSpace: 'normal', minWidth: 190 }}>{f.equipo}</td>
+                {[f.pts, f.pj, f.pg, f.pe, f.pp, f.gf, f.gc, Number(f.gf || 0) - Number(f.gc || 0)].map((v, i) => <td key={i} style={tdFila}>{v}</td>)}
+                <td style={{ ...tdFila, letterSpacing: 1 }}>{f.racha || '—'}</td>
+              </tr>
+            );
+          })}</tbody>
         </table>
       </div>
-      <div style={{ color: '#64748b', fontSize: 11, marginTop: 9 }}>Clasificación transcrita de la FFCV. Desliza horizontalmente para ver todas las columnas.</div>
+      <div style={{ color: '#dbeafe', fontSize: 11, marginTop: 9 }}>Clasificación transcrita de la FFCV. Desliza horizontalmente para ver todas las columnas.</div>
     </div>
   );
 }
