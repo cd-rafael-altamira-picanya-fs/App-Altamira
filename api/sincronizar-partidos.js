@@ -3606,13 +3606,26 @@ function combinarConCalendarioBase(basePartidos, partidosDetectados, categoria, 
   }
 
   const porFecha = new Map();
+  const porJornada = new Map();
+  const detectadosUsados = new Set();
+  const obtenerJornada = (pt) => {
+    const directa = Number(pt?.jornada);
+    if (Number.isInteger(directa) && directa > 0) return directa;
+    const match = /_j(\d+)/i.exec(String(pt?.id || ''));
+    return match ? Number(match[1]) : null;
+  };
   for (const pt of partidosDetectados) {
     if (pt?.fecha) porFecha.set(String(pt.fecha).trim(), pt);
+    const jornada = obtenerJornada(pt);
+    if (jornada && !porJornada.has(jornada)) porJornada.set(jornada, pt);
   }
 
   const combinados = baseLista.map((basePt) => {
-    const det = porFecha.get(basePt.fecha);
+    const jornadaBase = obtenerJornada(basePt);
+    const det = porFecha.get(String(basePt.fecha || '').trim()) ||
+      (jornadaBase ? porJornada.get(jornadaBase) : null);
     if (!det) return basePt;
+    detectadosUsados.add(det);
 
     const rivalLimpio =
       det.rival && !/^rival por confirmar$/i.test(String(det.rival).trim())
@@ -3643,11 +3656,8 @@ function combinarConCalendarioBase(basePartidos, partidosDetectados, categoria, 
     };
   });
 
-  const fechasBase = new Set(baseLista.map((p) => p.fecha));
   for (const det of partidosDetectados) {
-    if (det?.fecha && !fechasBase.has(String(det.fecha).trim())) {
-      combinados.push(det);
-    }
+    if (!detectadosUsados.has(det)) combinados.push(det);
   }
 
   return combinados;
