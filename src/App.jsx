@@ -1183,61 +1183,6 @@ function normalizarListaPersonasActa(lista) {
     .filter(Boolean);
 }
 
-const ACTAS_JUVENIL_APP_FFCV = {
-  '18/09/2026': {
-    pabellon: 'Pabellón Deportivo San José de Calasanz',
-    resultado: '4 - 2',
-    goleadores: {
-      local: [
-        { nombre: 'R. Mocholí', minutos: "11', 14'" },
-        { nombre: 'J. Rotea', minutos: "20'" },
-        { nombre: 'J. Martínez', minutos: "49'" }
-      ],
-      visitante: [
-        { nombre: 'CORONADO MAMANY, EMANUEL', minutos: "3'" },
-        { nombre: 'BAIROUKI ZAROUKI, ALI', minutos: "33'" }
-      ]
-    },
-    actaLocal: {
-      sistema: '1-1-2-1',
-      titulares: [
-        { nombre: 'LLACER SANZ, ALVARO', posicion: 'Portero/a', dorsal: '11', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
-        { nombre: 'HERNÁNDEZ TARAZAGA, NICOLAS', posicion: 'Cierre', dorsal: '3', foto: '' },
-        { nombre: 'MARTINEZ PEÑA, JOAN', posicion: 'Alas', dorsal: '7', badge: 'C', badgeColor: '#f97316', foto: '' },
-        { nombre: 'ROTEA PUIG TERRERO, JAIME', posicion: 'Alas', dorsal: '10', foto: '' },
-        { nombre: 'LLUCH LUCIA, ADRIAN', posicion: 'Pivot', dorsal: '18', foto: '' }
-      ],
-      suplentes: [
-        { nombre: 'AUCEJO RUIZ DE SOLA, NICOLÁS', posicion: 'Portero/a', dorsal: '1', badge: 'PS', badgeColor: '#06b6d4', foto: '' },
-        { nombre: 'MENDOZA BORDILS, JOSÉ ANTONIO', posicion: 'Jugador', dorsal: '8', foto: '' },
-        { nombre: 'SANCHIS SANCHEZ, FRANCISCO', posicion: 'Jugador', dorsal: '9', foto: '' },
-        { nombre: 'MOCHOLI PONS, RODRIGO', posicion: 'Jugador', dorsal: '19', foto: '' },
-        { nombre: 'SEGURA PLA, CARLOS', posicion: 'Jugador', dorsal: '32', foto: '' }
-      ],
-      cuerpoTecnico: [ { nombre: 'GORDILLO LAVARIAS, IVAN', posicion: 'Entrenador', dorsal: '', foto: '' } ]
-    },
-    actaVisitante: {
-      sistema: '1-1-2-1',
-      titulares: [
-        { nombre: 'URIBELARREA MORALES, DEMIAN', posicion: 'Portero/a', dorsal: '1', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
-        { nombre: 'LOPEZ MORO, FRANCISCO JOSE', posicion: 'Alas', dorsal: '7', foto: '' },
-        { nombre: 'VERA HERRAIZ, PAU', posicion: 'Pivot', dorsal: '8', badge: 'C', badgeColor: '#f97316', foto: '' },
-        { nombre: 'COLMENA GIMÉNEZ, DANIEL', posicion: 'Alas', dorsal: '9', foto: '' },
-        { nombre: 'NAVARRO PEREZ, MARIO', posicion: 'Cierre', dorsal: '14', foto: '' }
-      ],
-      suplentes: [
-        { nombre: 'BAIROUKI ZAROUKI, ALI', posicion: 'Cierre', dorsal: '10', foto: '' },
-        { nombre: 'CORONADO MAMANY, EMANUEL', posicion: 'Pivot', dorsal: '11', foto: '' },
-        { nombre: 'VERGARA BEJARANO, SEBASTIAN', posicion: 'Alas', dorsal: '28', foto: '' }
-      ],
-      cuerpoTecnico: [
-        { nombre: 'LÁZARO GÓMEZ, SERGIO', posicion: 'Entrenador', dorsal: '', foto: '' },
-        { nombre: 'Guillen', posicion: 'Delegado visitante', dorsal: '', foto: '' }
-      ]
-    }
-  }
-};
-
 const ACTAS_VALENTA_APP_FFCV = {
   '31/10/2026': {
     pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
@@ -1397,7 +1342,34 @@ const ACTAS_VALENTA_APP_FFCV = {
       ]
     }
   },
-    '01/11/2026': {
+    '17/10/2026': {
+    pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
+    resultado: '0 - 5',
+    goleadores: {
+      local: [],
+      visitante: [
+        { nombre: 'C. Gonçalves', minutos: "13', 19'" },
+        { nombre: 'I. Dahmani', minutos: "22', 24'" },
+        { nombre: 'M. Navarro', minutos: "29'" }
+      ]
+    }
+  },
+  '25/10/2026': {
+    pabellon: 'Pabellón Mpal. Alfafar SUMA',
+    resultado: '5 - 1',
+    goleadores: {
+      local: [
+        { nombre: 'Y. Molina', minutos: "5'" },
+        { nombre: 'G. Gonzalez', minutos: "6'" },
+        { nombre: 'A. Martinez', minutos: "10', 16'" },
+        { nombre: 'C. Lorenzo', minutos: "25'" }
+      ],
+      visitante: [
+        { nombre: 'A. Londoño', minutos: "22'" }
+      ]
+    }
+  },
+  '01/11/2026': {
     pabellon: 'Colegio Maristas Cullera',
     resultado: '3 - 1',
     goleadores: {
@@ -1566,74 +1538,11 @@ const ACTAS_VALENTA_APP_FFCV = {
 
 function obtenerActaValentaRespaldo(partido) {
   const fecha = String(partido?.fecha || '').trim();
-  const cat = normalizarCategoria(partido?.categoria || '');
-  // Nunca asociar un acta Valenta solo por coincidir la fecha.
-  if (cat.includes('valenta') && ACTAS_VALENTA_APP_FFCV[fecha]) {
+  const cat = String(partido?.categoria || '').toLowerCase();
+  if (ACTAS_VALENTA_APP_FFCV[fecha] && (!cat || cat.includes('valenta'))) {
     return ACTAS_VALENTA_APP_FFCV[fecha];
   }
   return null;
-}
-
-function obtenerActaJuvenilRespaldo(partido) {
-  const fecha = String(partido?.fecha || '').trim();
-  const cat = normalizarCategoria(partido?.categoria || '');
-  return cat.includes('juvenil') && ACTAS_JUVENIL_APP_FFCV[fecha]
-    ? ACTAS_JUVENIL_APP_FFCV[fecha]
-    : null;
-}
-
-function obtenerActaRespaldoPorCategoria(partido) {
-  const categoria = normalizarCategoria(partido?.categoria || '');
-  if (categoria.includes('valenta')) return obtenerActaValentaRespaldo(partido);
-  if (categoria.includes('juvenil')) return obtenerActaJuvenilRespaldo(partido);
-  return null;
-}
-
-function tieneActaRespaldoDeOtraCategoria(partido) {
-  const fecha = String(partido?.fecha || '').trim();
-  const categoria = normalizarCategoria(partido?.categoria || '');
-  if (!fecha) return false;
-  if (categoria.includes('juvenil')) return Boolean(ACTAS_VALENTA_APP_FFCV[fecha]);
-  if (categoria.includes('valenta')) return Boolean(ACTAS_JUVENIL_APP_FFCV[fecha]);
-  return false;
-}
-
-function obtenerGoleadoresPartidoPorCategoria(partido) {
-  const respaldo = obtenerActaRespaldoPorCategoria(partido);
-  if (respaldo?.goleadores) return respaldo.goleadores;
-
-  const goleadoresGuardados = partido?.goleadores;
-  if (!goleadoresGuardados) return null;
-
-  // Si el sincronizador antiguo guardó el acta de otra categoría en este
-  // partido (misma fecha), quitamos esos jugadores pero conservamos cualquier
-  // anotador distinto que sí pertenezca al encuentro de esta categoría.
-  const fecha = String(partido?.fecha || '').trim();
-  const categoria = normalizarCategoria(partido?.categoria || '');
-  const actaOtraCategoria = categoria.includes('juvenil')
-    ? ACTAS_VALENTA_APP_FFCV[fecha]
-    : categoria.includes('valenta')
-    ? ACTAS_JUVENIL_APP_FFCV[fecha]
-    : null;
-  if (!actaOtraCategoria?.goleadores) return goleadoresGuardados;
-
-  const nombreNormalizado = (valor) => String(valor || '')
-    .trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
-  const nombresDeOtraCategoria = new Set([
-    ...(actaOtraCategoria.goleadores.local || []),
-    ...(actaOtraCategoria.goleadores.visitante || [])
-  ].map((gol) => nombreNormalizado(gol?.nombre)).filter(Boolean));
-
-  const filtrarLado = (lista) => Array.isArray(lista)
-    ? lista.filter((gol) => !nombresDeOtraCategoria.has(nombreNormalizado(gol?.nombre)))
-    : [];
-  const filtrados = {
-    ...goleadoresGuardados,
-    local: filtrarLado(goleadoresGuardados.local),
-    visitante: filtrarLado(goleadoresGuardados.visitante)
-  };
-  return filtrados.local.length || filtrados.visitante.length ? filtrados : null;
 }
 
 function normalizarActaEquipo(rawActa) {
@@ -2035,29 +1944,27 @@ function PantallaDetallePartidoSeleccionado({
   const rival = String(partido?.rival || '');
   const esDescanso = condicion === 'Descanso' || rival.toLowerCase() === 'descansa';
 
-  const actaRespaldoCategoria =
-    esPartidoJugado && !esDescanso ? obtenerActaRespaldoPorCategoria(partido) : null;
-  const conflictoActaCategoria = tieneActaRespaldoDeOtraCategoria(partido);
+  const respaldoValenta =
+    esPartidoJugado && !esDescanso ? obtenerActaValentaRespaldo(partido) : null;
   const actaLocal =
     esPartidoJugado && !esDescanso
-      ? (!conflictoActaCategoria ? normalizarActaEquipo(partido?.actaLocal) : null) || normalizarActaEquipo(actaRespaldoCategoria?.actaLocal)
+      ? normalizarActaEquipo(partido?.actaLocal) || normalizarActaEquipo(respaldoValenta?.actaLocal)
       : null;
   const actaVisitante =
     esPartidoJugado && !esDescanso
-      ? (!conflictoActaCategoria ? normalizarActaEquipo(partido?.actaVisitante) : null) || normalizarActaEquipo(actaRespaldoCategoria?.actaVisitante)
+      ? normalizarActaEquipo(partido?.actaVisitante) || normalizarActaEquipo(respaldoValenta?.actaVisitante)
       : null;
   const goleadoresPartido =
     esPartidoJugado && !esDescanso
-      ? obtenerGoleadoresPartidoPorCategoria(partido)
+      ? respaldoValenta?.goleadores || partido?.goleadores || null
       : null;
   const tieneActaDisponible = Boolean(actaLocal || actaVisitante);
 
   useEffect(() => {
     if (!partido) return;
-    const respaldoCategoria = obtenerActaRespaldoPorCategoria(partido);
-    const conflictoCategoria = tieneActaRespaldoDeOtraCategoria(partido);
-    const actaL = (!conflictoCategoria ? normalizarActaEquipo(partido.actaLocal) : null) || normalizarActaEquipo(respaldoCategoria?.actaLocal);
-    const actaV = (!conflictoCategoria ? normalizarActaEquipo(partido.actaVisitante) : null) || normalizarActaEquipo(respaldoCategoria?.actaVisitante);
+    const respVal = obtenerActaValentaRespaldo(partido);
+    const actaL = normalizarActaEquipo(partido.actaLocal) || normalizarActaEquipo(respVal?.actaLocal);
+    const actaV = normalizarActaEquipo(partido.actaVisitante) || normalizarActaEquipo(respVal?.actaVisitante);
     if (partido.estado === 'jugados' && (actaL || actaV)) {
       setSeccionActiva('alineaciones');
     } else {
@@ -4022,14 +3929,23 @@ export default function App() {
       .replace(/\s+/g, ' ')
       .trim();
 
+    const normalizarCategoriaPichichi = (valor) => String(valor || '')
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/♂/g, ' masculino')
+      .replace(/♀/g, ' femenino')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const categoriaSeleccionada = normalizarCategoriaPichichi(categoriaActiva);
     const listaPartidos = Array.isArray(partidosLista) ? partidosLista : [];
     for (const partido of listaPartidos) {
-      if (!partido || partido.estado !== 'jugados' || normalizarCategoria(partido.categoria) !== normalizarCategoria(categoriaActiva)) continue;
+      if (!partido || partido.estado !== 'jugados' || normalizarCategoriaPichichi(partido.categoria) !== categoriaSeleccionada) continue;
       if (String(partido.rival || '').toLowerCase().includes('descansa')) continue;
 
-      // Para fechas con acta oficial guardada, esta prevalece sobre cualquier
-      // goleador antiguo que pudiera haberse sincronizado desde otra categoría.
-      const goleadores = obtenerGoleadoresPartidoPorCategoria(partido);
+      const actaRespaldo = obtenerActaValentaRespaldo(partido);
+      const goleadores = actaRespaldo?.goleadores || partido.goleadores;
       if (!goleadores) continue;
 
       // En los partidos de esta app, "Local" significa que juega en casa el Altamira.
