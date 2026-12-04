@@ -1725,3 +1725,104 @@ body {
   background-repeat: initial !important;
   background-size: initial !important;
 }
+
+
+/* Navegación inferior: acabado elegante para las cinco secciones principales. */
+.bottom-nav {
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 9px 7px calc(10px + env(safe-area-inset-bottom));
+  background: rgba(255, 255, 255, 0.98);
+  border-top: 1px solid #dbe3ee;
+  box-shadow: 0 -7px 24px rgba(15, 41, 74, 0.11);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.bottom-nav .nav-btn {
+  position: relative;
+  isolation: isolate;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 55px;
+  padding: 7px 2px 6px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  background: transparent;
+  color: #64748b;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 10px;
+  line-height: 1.1;
+  font-weight: 750;
+  letter-spacing: .01em;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color .18s ease, background .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+
+.bottom-nav .nav-btn svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 2;
+  flex: 0 0 auto;
+  transition: transform .18s ease, stroke-width .18s ease;
+}
+
+.bottom-nav .nav-btn.active {
+  color: #ffffff;
+  background: linear-gradient(145deg, #173b68 0%, #0f294a 100%);
+  border-color: #d7ad45;
+  box-shadow: 0 3px 9px rgba(15, 41, 74, .22), inset 0 1px 0 rgba(255,255,255,.13);
+}
+
+.bottom-nav .nav-btn.active::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 22px;
+  height: 3px;
+  border-radius: 999px;
+  background: #d7ad45;
+  transform: translateX(-50%);
+  box-shadow: 0 1px 5px rgba(215, 173, 69, .35);
+}
+
+.bottom-nav .nav-btn.active svg {
+  stroke-width: 2.35;
+  transform: translateY(-1px);
+}
+
+.bottom-nav .nav-btn:active {
+  transform: scale(.96);
+}
+
+.bottom-nav .nav-btn:focus-visible {
+  outline: 2px solid #d7ad45;
+  outline-offset: 2px;
+}
+
+@media (max-width: 380px) {
+  .bottom-nav {
+    gap: 2px;
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+  .bottom-nav .nav-btn {
+    min-height: 53px;
+    padding-left: 1px;
+    padding-right: 1px;
+    font-size: 9px;
+    border-radius: 11px;
+  }
+  .bottom-nav .nav-btn svg {
+    width: 20px;
+    height: 20px;
+  }
+}
