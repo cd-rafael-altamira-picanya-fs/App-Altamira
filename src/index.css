@@ -1372,6 +1372,15 @@ td {
   background: #ffffff;
   color: #1e3a8a;
 }
+
+/* El símbolo masculino destaca sobre el azul de las tarjetas de partidos. */
+.partido-card .signo-hombre {
+  color: #facc15 !important;
+  -webkit-text-stroke: 0.7px #ffffff;
+  text-shadow: 0 0 5px rgba(250, 204, 21, 0.55);
+  font-size: 1.35em !important;
+  vertical-align: -1px;
+}
 .partido-card .btn-rsvp {
   background: #ffffff;
   border-color: #ffffff;
