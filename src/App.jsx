@@ -6895,7 +6895,7 @@ export default function App() {
 
             {renderSelectorCategorias()}
 
-            <div className="subtabs">
+            <div className="subtabs section-switcher">
               <button
                 type="button"
                 className={`subtab ${partidosSubtab === 'por-jugar' ? 'active' : ''}`}
@@ -7042,7 +7042,7 @@ export default function App() {
 
             {renderSelectorCategorias()}
 
-            <div className="subtabs">
+            <div className="subtabs section-switcher">
               <button className={`subtab ${ligaSubtab === 'tabla' ? 'active' : ''}`} onClick={() => setLigaSubtab('tabla')}>
                 Tabla de Liga
               </button>
@@ -7555,7 +7555,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="subtabs">
+            <div className="subtabs section-switcher">
               <button className={`subtab ${avisosSubtab === 'avisos' ? 'active' : ''}`} onClick={() => setAvisosSubtab('avisos')}>
                 Avisos
               </button>
