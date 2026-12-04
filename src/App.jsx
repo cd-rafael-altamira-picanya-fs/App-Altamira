@@ -1330,7 +1330,8 @@ function normalizarListaPersonasActa(lista) {
 }
 
 // Respaldo de actas de Alevín. Se completará con las actas que se vayan aportando.
-const ACTAS_ALEVIN_APP_FFCV = {};
+// Alevín y Benjamín del Altamira comparten plantilla y actas; reutilizamos las actas completas por fecha.
+const ACTAS_ALEVIN_APP_FFCV = ACTAS_CAPTURAS_FFCV;
 
 const ACTAS_VALENTA_APP_FFCV = {
   '31/10/2026': {
@@ -3509,7 +3510,7 @@ function obtenerActaValentaRespaldo(partido) {
 }
 
 function obtenerActaRespaldoPorCategoria(partido) {
-  const cat = String(partido?.categoria || '').toLowerCase();
+  const cat = String(partido?.categoria || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const fecha = String(partido?.fecha || '').trim();
   // Las actas de Benjamín se consultan también desde este respaldo fijo,
   // igual que Juvenil y Promoción Valenta. Así no dependen de que el
