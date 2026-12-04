@@ -1459,3 +1459,88 @@ td {
   .partido-marcador { min-width: 46px; font-size: 16px; }
   .partido-fecha { font-size: 11px; }
 }
+
+
+/* Cabecera con senyera valenciana animada: movimiento CSS, sin GIF ni vídeo. */
+.partido-cabecera-bandera {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  margin: -4px -4px 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #075985;
+}
+.partido-cabecera-bandera::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -18%;
+  background:
+    linear-gradient(90deg, #075985 0%, #075985 21%, transparent 21%),
+    repeating-linear-gradient(
+      0deg,
+      #facc15 0%,
+      #facc15 17%,
+      #d71920 17%,
+      #d71920 34%,
+      #facc15 34%,
+      #facc15 51%
+    );
+  background-size: 100% 100%, 220% 100%;
+  background-position: center, 0% 50%;
+  animation: senyeraOndeando 10.67s ease-in-out infinite alternate;
+  filter: saturate(1.08);
+}
+.partido-cabecera-bandera::after {
+  content: "♛";
+  position: absolute;
+  left: 5.5%;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #facc15;
+  font-size: 25px;
+  line-height: 1;
+  text-shadow: 0 1px 3px #082f49;
+  pointer-events: none;
+}
+.partido-cabecera-bandera .tag {
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
+  background: rgba(8, 30, 65, .72);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 900;
+  text-align: center;
+  text-shadow: 0 1px 2px #071b36;
+  white-space: normal;
+  padding: 6px 12px;
+  border-radius: 8px;
+}
+.partido-equipo {
+  animation: nombreEquipoFlota 4s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.partido-equipo-visitante {
+  animation-delay: -2s;
+}
+@keyframes senyeraOndeando {
+  from { background-position: center, 0% 50%; transform: translateX(-1.2%) skewY(-.35deg); }
+  to { background-position: center, 100% 50%; transform: translateX(1.2%) skewY(.35deg); }
+}
+@keyframes nombreEquipoFlota {
+  from { transform: translateY(1px); }
+  to { transform: translateY(-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .partido-cabecera-bandera::before,
+  .partido-equipo {
+    animation: none !important;
+    transform: none !important;
+  }
+}
