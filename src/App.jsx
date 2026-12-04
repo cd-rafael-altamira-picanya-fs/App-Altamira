@@ -7053,7 +7053,14 @@ export default function App() {
                       ) : (
                         <div className="resultados-liga-partido" key={i}>
                           <div className="resultados-liga-equipo local">{p[0]}</div>
-                          <div className="resultados-liga-marcador">{jornadaResultadosActiva === 11 ? p[1] : `${p[1]} - ${p[3]}`}</div>
+                          <div className={`resultados-liga-marcador ${jornadaResultadosActiva === 11 ? 'resultados-liga-marcador-pendiente' : ''}`}>
+                            {jornadaResultadosActiva === 11 ? (
+                              <>
+                                <span className="resultados-liga-hora">{p[1]}</span>
+                                <span className="resultados-liga-etiqueta-pendiente">{p[3]}</span>
+                              </>
+                            ) : `${p[1]} - ${p[3]}`}
+                          </div>
                           <div className="resultados-liga-equipo visitante">{p[2]}</div>
                         </div>
                       )
