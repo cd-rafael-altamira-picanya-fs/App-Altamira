@@ -3918,6 +3918,24 @@ const CLASIFICACIONES_FFCV_INICIALES = {
     { posicion: 9, equipo: 'C.B. Inmaculada Corazon de María \'A\'', pts: 0, pj: 3, pg: 0, pe: 3, pp: 0, gf: 0, gc: 0, racha: 'E E E' },
     { posicion: 10, equipo: 'C.D. Rafael Altamira Picanya', pts: 0, pj: 3, pg: 0, pe: 3, pp: 0, gf: 0, gc: 0, racha: 'E E E' },
     { posicion: 11, equipo: "Col. Niño Jesús 'A'", pts: 0, pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, racha: 'E E E E' }
+  ],
+  juvenil: [
+    { posicion: 1, equipo: "C.D. Corbera Lambert Logística y Gestión Port. 'A'", pts: 30, pj: 10, pg: 10, pe: 0, pp: 0, gf: 74, gc: 14, racha: 'G G G G G' },
+    { posicion: 2, equipo: 'C.B. Inmaculada Corazon de María', pts: 24, pj: 10, pg: 8, pe: 0, pp: 2, gf: 42, gc: 22, racha: 'G G G G G' },
+    { posicion: 3, equipo: "F.S. Picassent 'B'", pts: 22, pj: 10, pg: 7, pe: 1, pp: 2, gf: 52, gc: 29, racha: 'G G G E P' },
+    { posicion: 4, equipo: 'Font de la Figuera C.F.', pts: 22, pj: 10, pg: 7, pe: 1, pp: 2, gf: 28, gc: 17, racha: 'G G G P E' },
+    { posicion: 5, equipo: "C.F.S. Aliança Quart de Poblet 'A'", pts: 21, pj: 10, pg: 7, pe: 0, pp: 3, gf: 39, gc: 26, racha: 'P G G G G' },
+    { posicion: 6, equipo: "C.F.S. At. Massanassa 'A'", pts: 21, pj: 10, pg: 7, pe: 0, pp: 3, gf: 40, gc: 36, racha: 'G G P G P' },
+    { posicion: 7, equipo: "Alzira F.S. Autal 'B'", pts: 20, pj: 10, pg: 6, pe: 2, pp: 2, gf: 42, gc: 19, racha: 'G P G P E' },
+    { posicion: 8, equipo: 'Inter Montesa F.S.', pts: 17, pj: 10, pg: 5, pe: 2, pp: 3, gf: 34, gc: 42, racha: 'G G P E G' },
+    { posicion: 9, equipo: 'Santa Ana Algemesí C.D.', pts: 14, pj: 10, pg: 4, pe: 2, pp: 4, gf: 39, gc: 37, racha: 'P E P E G' },
+    { posicion: 10, equipo: 'F.S. Sueca', pts: 13, pj: 10, pg: 4, pe: 1, pp: 5, gf: 42, gc: 35, racha: 'P E P G P' },
+    { posicion: 11, equipo: "Alaquàs C.F.S. 'B'", pts: 12, pj: 10, pg: 4, pe: 0, pp: 6, gf: 36, gc: 40, racha: 'P P P G G' },
+    { posicion: 12, equipo: "C.D. Alameda 'B'", pts: 7, pj: 10, pg: 2, pe: 1, pp: 7, gf: 26, gc: 41, racha: 'P P G E P' },
+    { posicion: 13, equipo: "C.F.S. Futsacar 'A'", pts: 4, pj: 10, pg: 1, pe: 1, pp: 8, gf: 19, gc: 42, racha: 'E P G P P' },
+    { posicion: 14, equipo: "C.D. Senabre 'B'", pts: 4, pj: 10, pg: 1, pe: 1, pp: 8, gf: 29, gc: 63, racha: 'E P P P G' },
+    { posicion: 15, equipo: "C.D. Futsal Hispànic Fuensanta 'B'", pts: 3, pj: 10, pg: 1, pe: 0, pp: 9, gf: 11, gc: 63, racha: 'P P P P P' },
+    { posicion: 16, equipo: "C.D. Rafael Altamira Picanya ' A'", pts: 0, pj: 10, pg: 0, pe: 0, pp: 10, gf: 17, gc: 44, racha: 'P P P P P' }
   ]
 };
 
