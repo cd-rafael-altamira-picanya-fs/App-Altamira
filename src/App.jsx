@@ -6917,13 +6917,13 @@ export default function App() {
                   value={jornadaResultadosActiva}
                   onChange={(e) => setJornadaResultadosActiva(Number(e.target.value))}
                 >
-                  {Array.from({ length: 11 }, (_, i) => i + 1).map((j) => (
+                  {Array.from({ length: 30 }, (_, i) => i + 1).map((j) => (
                     <option key={j} value={j}>Jornada {j}</option>
                   ))}
                 </select>
               </div>
               {normalizarCategoria(categoriaResultadosActiva).includes('juvenil') ? (
-                Array.from({ length: 11 }, (_, i) => i + 1).includes(jornadaResultadosActiva) ? (
+                Array.from({ length: 30 }, (_, i) => i + 1).includes(jornadaResultadosActiva) ? (
                   <div>
                     <div className="info-card-sub" style={{ margin: '8px 0 12px' }}>
                       Jornada {jornadaResultadosActiva} · {({
@@ -6931,8 +6931,8 @@ export default function App() {
                         3: '3, 4, 6, 13, 14 y 21/10/2026', 4: '16, 17/10 y 8, 12/11/2026',
                         5: '23 y 24/10/2026', 6: '30 y 31/10 y 15/11/2026',
                         7: '4, 6, 7 y 8/11/2026', 8: '13, 14 y 19/11/2026',
-                        9: '21 y 22/11/2026', 10: '27, 28 y 29/11/2026', 11: '12 y 13/12/2026'
-                      })[jornadaResultadosActiva]} · {jornadaResultadosActiva === 11 ? 'Partidos programados' : 'Resultados oficiales compartidos'}
+                        9: '21 y 22/11/2026', 10: '27, 28 y 29/11/2026', 11: '12 y 13/12/2026', 12: 'Domingo 20 de diciembre de 2026', 13: 'Domingo 10 de enero de 2027', 14: 'Domingo 17 de enero de 2027', 15: 'Domingo 24 de enero de 2027', 16: 'Domingo 31 de enero de 2027', 17: 'Domingo 7 de febrero de 2027', 18: 'Domingo 14 de febrero de 2027', 19: 'Domingo 21 de febrero de 2027', 20: 'Domingo 28 de febrero de 2027', 21: 'Domingo 7 de marzo de 2027', 22: 'Domingo 14 de marzo de 2027', 23: 'Domingo 4 de abril de 2027', 24: 'Domingo 11 de abril de 2027', 25: 'Domingo 18 de abril de 2027', 26: 'Domingo 25 de abril de 2027', 27: 'Domingo 2 de mayo de 2027', 28: 'Domingo 9 de mayo de 2027', 29: 'Domingo 16 de mayo de 2027', 30: 'Domingo 23 de mayo de 2027'
+                      })[jornadaResultadosActiva]} · {jornadaResultadosActiva >= 11 ? 'Partidos programados' : 'Resultados oficiales compartidos'}
                     </div>
                     {({
                       1: [
@@ -7046,6 +7046,215 @@ export default function App() {
                         ['Alaquàs C.F.S. «B»', '20:00', 'Santa Ana Algemesí C.D.', 'Pendiente'],
                         ['__FECHA__', 'Domingo 13 de diciembre'],
                         ['Alzira F.S. Autal «B»', '12:00', 'C.B. Inmaculada Corazón de María', 'Pendiente']
+                      ],
+                      12: [
+                        ['__FECHA__', 'Domingo 20 de diciembre de 2026'],
+                        ['C.F.S. Aliança Quart de Poblet «A»', '', 'Alzira F.S. Autal «B»', 'Pendiente'],
+                        ['C.B. Inmaculada Corazón de María', '', 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 'Pendiente'],
+                        ['C.D. Senabre «B»', '', 'C.F.S. At. Massanassa «A»', 'Pendiente'],
+                        ['F.S. Picassent «B»', '', 'C.D. Rafael Altamira Picanya «A»', 'Pendiente'],
+                        ['Santa Ana Algemesí C.D.', '', 'C.D. Futsal Hispànic Fuensanta «B»', 'Pendiente'],
+                        ['Inter Montesa F.S.', '', 'C.D. Alameda «B»', 'Pendiente'],
+                        ['Font de la Figuera C.F.', '', 'F.S. Sueca', 'Pendiente'],
+                        ['C.F.S. Futsacar «A»', '', 'Alaquàs C.F.S. «B»', 'Pendiente']
+                      ],
+                      13: [
+                        ['__FECHA__', 'Domingo 10 de enero de 2027'],
+                        ['C.D. Futsal Hispànic Fuensanta «B»', '', 'C.F.S. Futsacar «A»', 'Pendiente'],
+                        ['C.D. Corbera Lambert Logística y Gestión Port. «A»', '', 'C.F.S. Aliança Quart de Poblet «A»', 'Pendiente'],
+                        ['C.D. Rafael Altamira Picanya «A»', '', 'Santa Ana Algemesí C.D.', 'Pendiente'],
+                        ['F.S. Sueca', '', 'C.D. Alameda «B»', 'Pendiente'],
+                        ['Font de la Figuera C.F.', '', 'C.B. Inmaculada Corazón de María', 'Pendiente'],
+                        ['Alaquàs C.F.S. «B»', '', 'Inter Montesa F.S.', 'Pendiente'],
+                        ['C.F.S. At. Massanassa «A»', '', 'F.S. Picassent «B»', 'Pendiente'],
+                        ['Alzira F.S. Autal «B»', '', 'C.D. Senabre «B»', 'Pendiente']
+                      ],
+                      14: [
+                        ['__FECHA__', 'Domingo 17 de enero de 2027'],
+                        ['C.F.S. Aliança Quart de Poblet «A»', '', 'Font de la Figuera C.F.', 'Pendiente'],
+                        ['C.D. Senabre «B»', '', 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 'Pendiente'],
+                        ['F.S. Sueca', '', 'C.B. Inmaculada Corazón de María', 'Pendiente'],
+                        ['F.S. Picassent «B»', '', 'Alzira F.S. Autal «B»', 'Pendiente'],
+                        ['Santa Ana Algemesí C.D.', '', 'C.F.S. At. Massanassa «A»', 'Pendiente'],
+                        ['C.D. Alameda «B»', '', 'Alaquàs C.F.S. «B»', 'Pendiente'],
+                        ['Inter Montesa F.S.', '', 'C.D. Futsal Hispànic Fuensanta «B»', 'Pendiente'],
+                        ['C.F.S. Futsacar «A»', '', 'C.D. Rafael Altamira Picanya «A»', 'Pendiente']
+                      ],
+                      15: [
+                        ['__FECHA__', 'Domingo 24 de enero de 2027'],
+                        ['C.D. Futsal Hispànic Fuensanta «B»', '', 'C.D. Alameda «B»', 'Pendiente'],
+                        ['C.B. Inmaculada Corazón de María', '', 'C.F.S. Aliança Quart de Poblet «A»', 'Pendiente'],
+                        ['C.D. Corbera Lambert Logística y Gestión Port. «A»', '', 'F.S. Picassent «B»', 'Pendiente'],
+                        ['C.D. Rafael Altamira Picanya «A»', '', 'Inter Montesa F.S.', 'Pendiente'],
+                        ['Font de la Figuera C.F.', '', 'C.D. Senabre «B»', 'Pendiente'],
+                        ['Alaquàs C.F.S. «B»', '', 'F.S. Sueca', 'Pendiente'],
+                        ['C.F.S. At. Massanassa «A»', '', 'C.F.S. Futsacar «A»', 'Pendiente'],
+                        ['Alzira F.S. Autal «B»', '', 'Santa Ana Algemesí C.D.', 'Pendiente']
+                      ],
+                      16: [
+                        ['__FECHA__', 'Domingo 31 de enero de 2027'],
+                        ['C.F.S. Aliança Quart de Poblet «A»', '', 'F.S. Sueca', 'Pendiente'],
+                        ['C.D. Futsal Hispànic Fuensanta «B»', '', 'Alaquàs C.F.S. «B»', 'Pendiente'],
+                        ['C.B. Inmaculada Corazón de María', '', 'C.D. Senabre «B»', 'Pendiente'],
+                        ['C.D. Rafael Altamira Picanya «A»', '', 'C.D. Alameda «B»', 'Pendiente'],
+                        ['C.D. Corbera Lambert Logística y Gestión Port. «A»', '', 'Santa Ana Algemesí C.D.', 'Pendiente'],
+                        ['Font de la Figuera C.F.', '', 'F.S. Picassent «B»', 'Pendiente'],
+                        ['C.F.S. At. Massanassa «A»', '', 'Inter Montesa F.S.', 'Pendiente'],
+                        ['Alzira F.S. Autal «B»', '', 'C.F.S. Futsacar «A»', 'Pendiente']
+                      ],
+                      17: [
+                        ['__FECHA__', 'Domingo 7 de febrero de 2027'],
+                        ['C.D. Senabre «B»', '', 'C.F.S. Aliança Quart de Poblet «A»', 'Pendiente'],
+                        ['F.S. Sueca', '', 'C.D. Futsal Hispànic Fuensanta «B»', 'Pendiente'],
+                        ['F.S. Picassent «B»', '', 'C.B. Inmaculada Corazón de María', 'Pendiente'],
+                        ['Santa Ana Algemesí C.D.', '', 'Font de la Figuera C.F.', 'Pendiente'],
+                        ['C.D. Alameda «B»', '', 'C.F.S. At. Massanassa «A»', 'Pendiente'],
+                        ['Inter Montesa F.S.', '', 'Alzira F.S. Autal «B»', 'Pendiente'],
+                        ['Alaquàs C.F.S. «B»', '', 'C.D. Rafael Altamira Picanya «A»', 'Pendiente'],
+                        ['C.F.S. Futsacar «A»', '', 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 'Pendiente']
+                      ],
+                      18: [
+                        ['__FECHA__', 'Domingo 14 de febrero de 2027'],
+                        ['C.F.S. Aliança Quart de Poblet «A»', '', 'F.S. Picassent «B»', 'Pendiente'],
+                        ['C.B. Inmaculada Corazón de María', '', 'Santa Ana Algemesí C.D.', 'Pendiente'],
+                        ['C.D. Senabre «B»', '', 'F.S. Sueca', 'Pendiente'],
+                        ['C.D. Rafael Altamira Picanya «A»', '', 'C.D. Futsal Hispànic Fuensanta «B»', 'Pendiente'],
+                        ['C.D. Corbera Lambert Logística y Gestión Port. «A»', '', 'Inter Montesa F.S.', 'Pendiente'],
+                        ['Font de la Figuera C.F.', '', 'C.F.S. Futsacar «A»', 'Pendiente'],
+                        ['C.F.S. At. Massanassa «A»', '', 'Alaquàs C.F.S. «B»', 'Pendiente'],
+                        ['Alzira F.S. Autal «B»', '', 'C.D. Alameda «B»', 'Pendiente']
+                      ],
+                      19: [
+                        ['__FECHA__', 'Domingo 21 de febrero de 2027'],
+                        ['C.D. Futsal Hispànic Fuensanta «B»', '', 'C.F.S. At. Massanassa «A»', 'Pendiente'],
+                        ['F.S. Sueca', '', 'C.D. Rafael Altamira Picanya «A»', 'Pendiente'],
+                        ['F.S. Picassent «B»', '', 'C.D. Senabre «B»', 'Pendiente'],
+                        ['Santa Ana Algemesí C.D.', '', 'C.F.S. Aliança Quart de Poblet «A»', 'Pendiente'],
+                        ['C.D. Alameda «B»', '', 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 'Pendiente'],
+                        ['Inter Montesa F.S.', '', 'Font de la Figuera C.F.', 'Pendiente'],
+                        ['Alaquàs C.F.S. «B»', '', 'Alzira F.S. Autal «B»', 'Pendiente'],
+                        ['C.F.S. Futsacar «A»', '', 'C.B. Inmaculada Corazón de María', 'Pendiente']
+                      ],
+                      20: [
+                        ['__FECHA__', 'Domingo 28 de febrero de 2027'],
+                        ['C.F.S. Aliança Quart de Poblet «A»', '', 'C.F.S. Futsacar «A»', 'Pendiente'],
+                        ['C.B. Inmaculada Corazón de María', '', 'Inter Montesa F.S.', 'Pendiente'],
+                        ['C.D. Senabre «B»', '', 'Santa Ana Algemesí C.D.', 'Pendiente'],
+                        ['C.D. Corbera Lambert Logística y Gestión Port. «A»', '', 'Alaquàs C.F.S. «B»', 'Pendiente'],
+                        ['F.S. Picassent «B»', '', 'F.S. Sueca', 'Pendiente'],
+                        ['Font de la Figuera C.F.', '', 'C.D. Alameda «B»', 'Pendiente'],
+                        ['C.F.S. At. Massanassa «A»', '', 'C.D. Rafael Altamira Picanya «A»', 'Pendiente'],
+                        ['Alzira F.S. Autal «B»', '', 'C.D. Futsal Hispànic Fuensanta «B»', 'Pendiente']
+                      ],
+                      21: [
+                        ['__FECHA__', 'Domingo 7 de marzo de 2027'],
+                        ['C.D. Futsal Hispànic Fuensanta «B»', '', 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 'Pendiente'],
+                        ['F.S. Sueca', '', 'C.F.S. At. Massanassa «A»', 'Pendiente'],
+                        ['C.D. Rafael Altamira Picanya «A»', '', 'Alzira F.S. Autal «B»', 'Pendiente'],
+                        ['Santa Ana Algemesí C.D.', '', 'F.S. Picassent «B»', 'Pendiente'],
+                        ['C.D. Alameda «B»', '', 'C.B. Inmaculada Corazón de María', 'Pendiente'],
+                        ['Inter Montesa F.S.', '', 'C.F.S. Aliança Quart de Poblet «A»', 'Pendiente'],
+                        ['Alaquàs C.F.S. «B»', '', 'Font de la Figuera C.F.', 'Pendiente'],
+                        ['C.F.S. Futsacar «A»', '', 'C.D. Senabre «B»', 'Pendiente']
+                      ],
+                      22: [
+                        ['__FECHA__', 'Domingo 14 de marzo de 2027'],
+                        ['C.F.S. Aliança Quart de Poblet «A»', '', 'C.D. Alameda «B»', 'Pendiente'],
+                        ['C.B. Inmaculada Corazón de María', '', 'Alaquàs C.F.S. «B»', 'Pendiente'],
+                        ['C.D. Senabre «B»', '', 'Inter Montesa F.S.', 'Pendiente'],
+                        ['C.D. Corbera Lambert Logística y Gestión Port. «A»', '', 'C.D. Rafael Altamira Picanya «A»', 'Pendiente'],
+                        ['F.S. Picassent «B»', '', 'C.F.S. Futsacar «A»', 'Pendiente'],
+                        ['Santa Ana Algemesí C.D.', '', 'F.S. Sueca', 'Pendiente'],
+                        ['Font de la Figuera C.F.', '', 'C.D. Futsal Hispànic Fuensanta «B»', 'Pendiente'],
+                        ['Alzira F.S. Autal «B»', '', 'C.F.S. At. Massanassa «A»', 'Pendiente']
+                      ],
+                      23: [
+                        ['__FECHA__', 'Domingo 4 de abril de 2027'],
+                        ['C.D. Futsal Hispànic Fuensanta «B»', '', 'C.B. Inmaculada Corazón de María', 'Pendiente'],
+                        ['F.S. Sueca', '', 'Alzira F.S. Autal «B»', 'Pendiente'],
+                        ['C.D. Rafael Altamira Picanya «A»', '', 'Font de la Figuera C.F.', 'Pendiente'],
+                        ['C.D. Alameda «B»', '', 'C.D. Senabre «B»', 'Pendiente'],
+                        ['Inter Montesa F.S.', '', 'F.S. Picassent «B»', 'Pendiente'],
+                        ['Alaquàs C.F.S. «B»', '', 'C.F.S. Aliança Quart de Poblet «A»', 'Pendiente'],
+                        ['C.F.S. At. Massanassa «A»', '', 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 'Pendiente'],
+                        ['C.F.S. Futsacar «A»', '', 'Santa Ana Algemesí C.D.', 'Pendiente']
+                      ],
+                      24: [
+                        ['__FECHA__', 'Domingo 11 de abril de 2027'],
+                        ['C.F.S. Aliança Quart de Poblet «A»', '', 'C.D. Futsal Hispànic Fuensanta «B»', 'Pendiente'],
+                        ['C.B. Inmaculada Corazón de María', '', 'C.D. Rafael Altamira Picanya «A»', 'Pendiente'],
+                        ['C.D. Senabre «B»', '', 'Alaquàs C.F.S. «B»', 'Pendiente'],
+                        ['C.D. Corbera Lambert Logística y Gestión Port. «A»', '', 'Alzira F.S. Autal «B»', 'Pendiente'],
+                        ['F.S. Picassent «B»', '', 'C.D. Alameda «B»', 'Pendiente'],
+                        ['Santa Ana Algemesí C.D.', '', 'Inter Montesa F.S.', 'Pendiente'],
+                        ['Font de la Figuera C.F.', '', 'C.F.S. At. Massanassa «A»', 'Pendiente'],
+                        ['C.F.S. Futsacar «A»', '', 'F.S. Sueca', 'Pendiente']
+                      ],
+                      25: [
+                        ['__FECHA__', 'Domingo 18 de abril de 2027'],
+                        ['C.D. Futsal Hispànic Fuensanta «B»', '', 'C.D. Senabre «B»', 'Pendiente'],
+                        ['F.S. Sueca', '', 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 'Pendiente'],
+                        ['C.D. Rafael Altamira Picanya «A»', '', 'C.F.S. Aliança Quart de Poblet «A»', 'Pendiente'],
+                        ['C.D. Alameda «B»', '', 'Santa Ana Algemesí C.D.', 'Pendiente'],
+                        ['Inter Montesa F.S.', '', 'C.F.S. Futsacar «A»', 'Pendiente'],
+                        ['Alaquàs C.F.S. «B»', '', 'F.S. Picassent «B»', 'Pendiente'],
+                        ['C.F.S. At. Massanassa «A»', '', 'C.B. Inmaculada Corazón de María', 'Pendiente'],
+                        ['Alzira F.S. Autal «B»', '', 'Font de la Figuera C.F.', 'Pendiente']
+                      ],
+                      26: [
+                        ['__FECHA__', 'Domingo 25 de abril de 2027'],
+                        ['C.F.S. Aliança Quart de Poblet «A»', '', 'C.F.S. At. Massanassa «A»', 'Pendiente'],
+                        ['C.B. Inmaculada Corazón de María', '', 'Alzira F.S. Autal «B»', 'Pendiente'],
+                        ['C.D. Senabre «B»', '', 'C.D. Rafael Altamira Picanya «A»', 'Pendiente'],
+                        ['F.S. Picassent «B»', '', 'C.D. Futsal Hispànic Fuensanta «B»', 'Pendiente'],
+                        ['Santa Ana Algemesí C.D.', '', 'Alaquàs C.F.S. «B»', 'Pendiente'],
+                        ['Inter Montesa F.S.', '', 'F.S. Sueca', 'Pendiente'],
+                        ['Font de la Figuera C.F.', '', 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 'Pendiente'],
+                        ['C.F.S. Futsacar «A»', '', 'C.D. Alameda «B»', 'Pendiente']
+                      ],
+                      27: [
+                        ['__FECHA__', 'Domingo 2 de mayo de 2027'],
+                        ['C.D. Futsal Hispànic Fuensanta «B»', '', 'Santa Ana Algemesí C.D.', 'Pendiente'],
+                        ['F.S. Sueca', '', 'Font de la Figuera C.F.', 'Pendiente'],
+                        ['C.D. Corbera Lambert Logística y Gestión Port. «A»', '', 'C.B. Inmaculada Corazón de María', 'Pendiente'],
+                        ['C.D. Rafael Altamira Picanya «A»', '', 'F.S. Picassent «B»', 'Pendiente'],
+                        ['C.D. Alameda «B»', '', 'Inter Montesa F.S.', 'Pendiente'],
+                        ['Alaquàs C.F.S. «B»', '', 'C.F.S. Futsacar «A»', 'Pendiente'],
+                        ['C.F.S. At. Massanassa «A»', '', 'C.D. Senabre «B»', 'Pendiente'],
+                        ['Alzira F.S. Autal «B»', '', 'C.F.S. Aliança Quart de Poblet «A»', 'Pendiente']
+                      ],
+                      28: [
+                        ['__FECHA__', 'Domingo 9 de mayo de 2027'],
+                        ['C.F.S. Aliança Quart de Poblet «A»', '', 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 'Pendiente'],
+                        ['C.B. Inmaculada Corazón de María', '', 'Font de la Figuera C.F.', 'Pendiente'],
+                        ['C.D. Senabre «B»', '', 'Alzira F.S. Autal «B»', 'Pendiente'],
+                        ['F.S. Picassent «B»', '', 'C.F.S. At. Massanassa «A»', 'Pendiente'],
+                        ['Santa Ana Algemesí C.D.', '', 'C.D. Rafael Altamira Picanya «A»', 'Pendiente'],
+                        ['C.D. Alameda «B»', '', 'F.S. Sueca', 'Pendiente'],
+                        ['Inter Montesa F.S.', '', 'Alaquàs C.F.S. «B»', 'Pendiente'],
+                        ['C.F.S. Futsacar «A»', '', 'C.D. Futsal Hispànic Fuensanta «B»', 'Pendiente']
+                      ],
+                      29: [
+                        ['__FECHA__', 'Domingo 16 de mayo de 2027'],
+                        ['C.D. Futsal Hispànic Fuensanta «B»', '', 'Inter Montesa F.S.', 'Pendiente'],
+                        ['C.B. Inmaculada Corazón de María', '', 'F.S. Sueca', 'Pendiente'],
+                        ['C.D. Corbera Lambert Logística y Gestión Port. «A»', '', 'C.D. Senabre «B»', 'Pendiente'],
+                        ['C.D. Rafael Altamira Picanya «A»', '', 'C.F.S. Futsacar «A»', 'Pendiente'],
+                        ['Font de la Figuera C.F.', '', 'C.F.S. Aliança Quart de Poblet «A»', 'Pendiente'],
+                        ['Alaquàs C.F.S. «B»', '', 'C.D. Alameda «B»', 'Pendiente'],
+                        ['C.F.S. At. Massanassa «A»', '', 'Santa Ana Algemesí C.D.', 'Pendiente'],
+                        ['Alzira F.S. Autal «B»', '', 'F.S. Picassent «B»', 'Pendiente']
+                      ],
+                      30: [
+                        ['__FECHA__', 'Domingo 23 de mayo de 2027'],
+                        ['C.F.S. Aliança Quart de Poblet «A»', '', 'C.B. Inmaculada Corazón de María', 'Pendiente'],
+                        ['C.D. Senabre «B»', '', 'Font de la Figuera C.F.', 'Pendiente'],
+                        ['F.S. Picassent «B»', '', 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 'Pendiente'],
+                        ['F.S. Sueca', '', 'Alaquàs C.F.S. «B»', 'Pendiente'],
+                        ['Santa Ana Algemesí C.D.', '', 'Alzira F.S. Autal «B»', 'Pendiente'],
+                        ['C.D. Alameda «B»', '', 'C.D. Futsal Hispànic Fuensanta «B»', 'Pendiente'],
+                        ['Inter Montesa F.S.', '', 'C.D. Rafael Altamira Picanya «A»', 'Pendiente'],
+                        ['C.F.S. Futsacar «A»', '', 'C.F.S. At. Massanassa «A"', 'Pendiente']
                       ]
                     }[jornadaResultadosActiva] || []).map((p, i, partidos) => (
                       p[0] === '__FECHA__' ? (
@@ -7053,8 +7262,8 @@ export default function App() {
                       ) : (
                         <div className="resultados-liga-partido" key={i}>
                           <div className="resultados-liga-equipo local">{p[0]}</div>
-                          <div className={`resultados-liga-marcador ${jornadaResultadosActiva === 11 ? 'resultados-liga-marcador-pendiente' : ''}`}>
-                            {jornadaResultadosActiva === 11 ? (
+                          <div className={`resultados-liga-marcador ${jornadaResultadosActiva >= 11 ? 'resultados-liga-marcador-pendiente' : ''}`}>
+                            {jornadaResultadosActiva >= 11 ? (
                               <>
                                 <span className="resultados-liga-hora">{p[1]}</span>
                                 <span className="resultados-liga-etiqueta-pendiente">{p[3]}</span>
