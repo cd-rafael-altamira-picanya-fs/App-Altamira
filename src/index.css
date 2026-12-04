@@ -1553,3 +1553,55 @@ td {
     font-size: 11px;
   }
 }
+
+
+/* Horarios de entrenamiento por sede y día. */
+.training-location-card {
+  border-left: 4px solid var(--accent);
+}
+.training-location-title {
+  font-size: 16px;
+  font-weight: 850;
+  color: var(--primary);
+  margin-bottom: 12px;
+}
+.training-day-group {
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.training-day-title {
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 850;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  margin-bottom: 8px;
+}
+.training-session {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 9px;
+  margin-top: 5px;
+  border-radius: 9px;
+  background: var(--surface-alt, rgba(15, 23, 42, .045));
+  font-size: 13px;
+}
+.training-session-time {
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+.training-session-category {
+  font-weight: 700;
+  text-align: right;
+}
+@media (max-width: 380px) {
+  .training-session {
+    gap: 7px;
+    padding: 7px 6px;
+    font-size: 12px;
+  }
+}
