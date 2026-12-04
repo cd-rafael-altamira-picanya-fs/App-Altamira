@@ -6923,7 +6923,7 @@ export default function App() {
                 </select>
               </div>
               {normalizarCategoria(categoriaResultadosActiva).includes('juvenil') ? (
-                Array.from({ length: 10 }, (_, i) => i + 1).includes(jornadaResultadosActiva) ? (
+                Array.from({ length: 11 }, (_, i) => i + 1).includes(jornadaResultadosActiva) ? (
                   <div>
                     <div className="info-card-sub" style={{ margin: '8px 0 12px' }}>
                       Jornada {jornadaResultadosActiva} · {({
@@ -6931,8 +6931,8 @@ export default function App() {
                         3: '3, 4, 6, 13, 14 y 21/10/2026', 4: '16, 17/10 y 8, 12/11/2026',
                         5: '23 y 24/10/2026', 6: '30 y 31/10 y 15/11/2026',
                         7: '4, 6, 7 y 8/11/2026', 8: '13, 14 y 19/11/2026',
-                        9: '21 y 22/11/2026', 10: '29/11/2026'
-                      })[jornadaResultadosActiva]} · Resultados oficiales compartidos
+                        9: '21 y 22/11/2026', 10: '27, 28 y 29/11/2026', 11: '12 y 13/12/2026'
+                      })[jornadaResultadosActiva]} · {jornadaResultadosActiva === 11 ? 'Partidos programados' : 'Resultados oficiales compartidos'}
                     </div>
                     {({
                       1: [
@@ -7034,22 +7034,23 @@ export default function App() {
                         ['C.D. Senabre «B»', 4, 'C.D. Futsal Hispànic Fuensanta «B»', 3],
                         ['F.S. Picassent «B»', 2, 'Alaquàs C.F.S. «B»', 6],
                         ['Santa Ana Algemesí C.D.', 6, 'C.D. Alameda «B»', 4]
+                      ],
+                      11: [
+                        ['__FECHA__', 'Sábado 12 de diciembre'],
+                        ['C.D. Futsal Hispànic Fuensanta «B»', '09:00', 'F.S. Picassent «B»', 'Pendiente'],
+                        ['C.D. Corbera Lambert Logística y Gestión Port. «A»', '12:00', 'Font de la Figuera C.F.', 'Pendiente'],
+                        ['C.D. Rafael Altamira Picanya «A»', '12:00', 'C.D. Senabre «B»', 'Pendiente'],
+                        ['F.S. Sueca', '12:00', 'Inter Montesa F.S.', 'Pendiente'],
+                        ['C.D. Alameda «B»', '16:30', 'C.F.S. Futsacar «A»', 'Pendiente'],
+                        ['C.F.S. At. Massanassa «A»', '17:00', 'C.F.S. Aliança Quart de Poblet «A»', 'Pendiente'],
+                        ['Alaquàs C.F.S. «B»', '20:00', 'Santa Ana Algemesí C.D.', 'Pendiente'],
+                        ['__FECHA__', 'Domingo 13 de diciembre'],
+                        ['Alzira F.S. Autal «B»', '12:00', 'C.B. Inmaculada Corazón de María', 'Pendiente']
                       ]
-                    }[jornadaResultadosActiva] || []).map((p, i) => (
-                      <div className="resultados-liga-partido" key={i}>
-                        <div className="resultados-liga-equipo local">{p[0]}</div>
-                        <div className="resultados-liga-marcador">{p[1]} - {p[3]}</div>
-                        <div className="resultados-liga-equipo visitante">{p[2]}</div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="empty-state-card" style={{ padding: 18, textAlign: 'center' }}>
-                    <div className="info-card-title">Jornada {jornadaResultadosActiva}</div>
-                    <div className="info-card-sub">Consulta la ficha oficial de esta jornada en FFCV. Estamos incorporando la descarga automática de todos los marcadores.</div>
-                    <a className="btn-primary" style={{ display: 'inline-block', marginTop: 12, textDecoration: 'none' }} href={`https://competiciones.ffcv.es/?view=partidos&cod_temporada=22&cod_competicion=905431683&cod_grupo=905431686&cod_jornada=${jornadaResultadosActiva}#partidos`} target="_blank" rel="noreferrer">Ver jornada oficial</a>
-                  </div>
-                )
+                    }[jornadaResultadosActiva] || []).map((p, i, partidos) => (
+                      p[0] === '__FECHA__' ? (
+                        <div className="info-card-sub" key={`fecha-${i}`} style={{ margin: '14px 0 8px', fontWeight: 700 }}>{p[1]}</div>
+      
               ) : (
                 <div className="empty-state-card" style={{ padding: 18, textAlign: 'center' }}>
                   <div className="info-card-title">{categoriaResultadosActiva}</div>
