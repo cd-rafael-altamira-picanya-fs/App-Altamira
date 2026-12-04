@@ -6799,6 +6799,20 @@ export default function App() {
                   partidosSubtab === 'jugados' && esMarcadorValidoPartido(pt?.resultado)
                     ? String(pt.resultado).trim()
                     : '';
+                const esDescansoTarjeta =
+                  condicionSegura === 'Descanso' || rivalSeguro === 'Descansa';
+                const equipoLocalTarjeta =
+                  condicionSegura === 'Local' ? NOMBRE_CLUB_APP : rivalSeguro;
+                const equipoVisitanteTarjeta =
+                  condicionSegura === 'Local' ? rivalSeguro : NOMBRE_CLUB_APP;
+                const fechaTarjetaFormateada = (() => {
+                  const partes = fechaSegura.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/);
+                  if (!partes) return fechaSegura;
+                  const fecha = new Date(Number(partes[3]), Number(partes[2]) - 1, Number(partes[1]));
+                  const dias = ['DOMINGO', 'LUNES', 'MARTES', 'MIÉRCOLES', 'JUEVES', 'VIERNES', 'SÁBADO'];
+                  const meses = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
+                  return `${dias[fecha.getDay()]}, ${Number(partes[1])} DE ${meses[fecha.getMonth()]}`;
+                })();
 
                 return (
                   <div
@@ -6812,20 +6826,27 @@ export default function App() {
                         {jornadaTarjeta ? `${jornadaTarjeta} · ` : ''}
                         {condicionSegura} · <TextoConSignoGenero texto={pt?.categoria || categoriaActiva} />
                       </span>
-                      {resultadoPropioTarjeta && (
-                        <span className="tag result">{resultadoPropioTarjeta}</span>
-                      )}
                     </div>
-                    <h3 className="aviso-heading">
-                      {condicionSegura === 'Descanso' || rivalSeguro === 'Descansa'
-                        ? `Descansa · ${NOMBRE_CLUB_APP}`
-                        : condicionSegura === 'Local'
-                        ? `${NOMBRE_CLUB_APP} vs ${rivalSeguro}`
-                        : `${rivalSeguro} vs ${NOMBRE_CLUB_APP}`}
-                    </h3>
-                    <p className="aviso-body">
-                      📅 {fechaSegura}{horaSegura && horaSegura !== 'Por confirmar' ? ` · 🕒 ${horaSegura}` : ''} · 📍 {pabellonSegura}
-                    </p>
+                    {esDescansoTarjeta ? (
+                      <div className="partido-descanso-nombre">{NOMBRE_CLUB_APP} · DESCANSA</div>
+                    ) : (
+                      <div className="partido-equipos">
+                        <div className="partido-equipo partido-equipo-local">{equipoLocalTarjeta}</div>
+                        <div className="partido-centro">
+                          {resultadoPropioTarjeta ? (
+                            <span className="partido-marcador">{resultadoPropioTarjeta}</span>
+                          ) : (
+                            <span className="partido-vs">VS</span>
+                          )}
+                        </div>
+                        <div className="partido-equipo partido-equipo-visitante">{equipoVisitanteTarjeta}</div>
+                      </div>
+                    )}
+                    <div className="partido-fecha">
+                      <span>📅 {fechaTarjetaFormateada}</span>
+                      {horaSegura && horaSegura !== 'Por confirmar' && <span>🕒 {horaSegura}</span>}
+                    </div>
+                    <p className="aviso-body partido-pabellon">📍 {pabellonSegura}</p>
                     {partidosSubtab === 'por-jugar' && (
                       <div
                         className="edit-aviso-actions"
