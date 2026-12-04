@@ -30,7 +30,7 @@ body {
       #991b1b 16deg 24deg,
       #facc15 24deg 32deg
     );
-  background-attachment: scroll;
+  background-attachment: fixed;
   background-size: cover;
   color: var(--text);
   padding-bottom: 84px;
@@ -1700,4 +1700,16 @@ td {
     letter-spacing: .045em;
     padding: 13px 8px;
   }
+}
+
+
+/* El fondo amarillo y rojo permanece fijo; solo se desplaza el contenido. */
+html {
+  min-height: 100%;
+  background-color: #7f1d1d;
+}
+body {
+  background-attachment: fixed !important;
+  background-repeat: no-repeat;
+  background-size: cover;
 }
