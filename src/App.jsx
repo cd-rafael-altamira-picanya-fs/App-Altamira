@@ -3937,6 +3937,20 @@ const CLASIFICACIONES_FFCV_INICIALES = {
     { posicion: 15, equipo: "C.D. Futsal Hispànic Fuensanta 'B'", pts: 3, pj: 10, pg: 1, pe: 0, pp: 9, gf: 11, gc: 63, racha: 'P P P P P' },
     { posicion: 16, equipo: "C.D. Rafael Altamira Picanya ' A'", pts: 0, pj: 10, pg: 0, pe: 0, pp: 10, gf: 17, gc: 44, racha: 'P P P P P' }
   ]
+
+  ,alevin: [
+    { posicion: 1, equipo: "C.D. Sagrada Familia 'A'", pts: 4, pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, racha: 'E E E E' },
+    { posicion: 2, equipo: "Col. Niño Jesús 'A'", pts: 4, pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, racha: 'E E E E' },
+    { posicion: 3, equipo: "Col. Santo Villanueva (Agustinos) 'A'", pts: 4, pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, racha: 'E E E E' },
+    { posicion: 4, equipo: "Col. Trinitarias Valencia 'A'", pts: 4, pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, racha: 'E E E E' },
+    { posicion: 5, equipo: "S.D. San Pedro Pascual 'A'", pts: 4, pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, racha: 'E E E E' },
+    { posicion: 6, equipo: "Salesianos San Antonio Abad 'A'", pts: 4, pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, racha: 'E E E E' },
+    { posicion: 7, equipo: "C.D. Juan Comenius 'A'", pts: 3, pj: 3, pg: 0, pe: 3, pp: 0, gf: 0, gc: 0, racha: 'E E E' },
+    { posicion: 8, equipo: "C.D. Rafael Altamira Picanya 'A'", pts: 3, pj: 3, pg: 0, pe: 3, pp: 0, gf: 0, gc: 0, racha: 'E E E' },
+    { posicion: 9, equipo: "C.E. La Anunciación 'A'", pts: 3, pj: 3, pg: 0, pe: 3, pp: 0, gf: 0, gc: 0, racha: 'E E E' },
+    { posicion: 10, equipo: "EDELWEISS SCHOOL 'A'", pts: 3, pj: 3, pg: 0, pe: 3, pp: 0, gf: 0, gc: 0, racha: 'E E E' },
+    { posicion: 11, equipo: "C.B. Inmaculada Corazon de María 'A'", pts: 2, pj: 2, pg: 0, pe: 2, pp: 0, gf: 0, gc: 0, racha: 'E E' }
+  ]
 };
 
 function TablaClasificacionFFCV({ filas = [] }) {
