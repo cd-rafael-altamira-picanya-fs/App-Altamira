@@ -7050,8 +7050,16 @@ export default function App() {
                     }[jornadaResultadosActiva] || []).map((p, i, partidos) => (
                       p[0] === '__FECHA__' ? (
                         <div className="info-card-sub" key={`fecha-${i}`} style={{ margin: '14px 0 8px', fontWeight: 700 }}>{p[1]}</div>
-      
-              ) : (
+                      ) : (
+                        <div className="resultados-liga-partido" key={i}>
+                          <div className="resultados-liga-equipo local">{p[0]}</div>
+                          <div className="resultados-liga-marcador">{jornadaResultadosActiva === 11 ? p[1] : `${p[1]} - ${p[3]}`}</div>
+                          <div className="resultados-liga-equipo visitante">{p[2]}</div>
+                        </div>
+                      )
+                    ))}
+                  </div>
+                ) : (
                 <div className="empty-state-card" style={{ padding: 18, textAlign: 'center' }}>
                   <div className="info-card-title">{categoriaResultadosActiva}</div>
                   <div className="info-card-sub">Falta conectar el identificador oficial de esta competición para mostrar sus resultados.</div>
