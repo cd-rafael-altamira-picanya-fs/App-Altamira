@@ -1461,58 +1461,51 @@ td {
 }
 
 
-/* Cabecera con senyera valenciana animada: movimiento CSS, sin GIF ni vídeo. */
-.partido-cabecera-bandera {
+/* Senyera valenciana en toda la cabecera de las tarjetas de Partidos. */
+.partido-card .partido-cabecera-bandera {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 48px;
-  margin: -4px -4px 10px;
+  min-height: 54px;
+  margin: -12px -12px 12px;
   padding: 9px 12px;
-  border-radius: 10px;
-  background: #075985;
+  border-radius: 12px 12px 0 0;
+  background: #075b9a;
 }
-.partido-cabecera-bandera::before {
+.partido-card .partido-cabecera-bandera::before {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: -18%;
-  background:
-    linear-gradient(90deg, #075985 0%, #075985 21%, transparent 21%),
-    repeating-linear-gradient(
-      0deg,
-      #facc15 0%,
-      #facc15 17%,
-      #d71920 17%,
-      #d71920 34%,
-      #facc15 34%,
-      #facc15 51%
-    );
-  background-size: 100% 100%, 220% 100%;
-  background-position: center, 0% 50%;
-  animation: senyeraOndeando 10.67s ease-in-out infinite alternate;
-  filter: saturate(1.08);
+  inset: -3% -1%;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 48'%3E%3Cpath d='M8 37L13 13L25 25L32 5L39 25L51 13L56 37Z' fill='%23f6d34a' stroke='%239b6b16' stroke-width='2'/%3E%3Cpath d='M7 39H57V45H7Z' fill='%23f6d34a' stroke='%239b6b16' stroke-width='2'/%3E%3Ccircle cx='13' cy='10' r='3' fill='%23f6d34a'/%3E%3Ccircle cx='32' cy='3' r='3' fill='%23f6d34a'/%3E%3Ccircle cx='51' cy='10' r='3' fill='%23f6d34a'/%3E%3C/svg%3E"),
+    linear-gradient(90deg, #075b9a 0%, #075b9a 23%, transparent 23%),
+    linear-gradient(to bottom,
+      #f5d21b 0%, #f5d21b 11.11%,
+      #c8102e 11.11%, #c8102e 22.22%,
+      #f5d21b 22.22%, #f5d21b 33.33%,
+      #c8102e 33.33%, #c8102e 44.44%,
+      #f5d21b 44.44%, #f5d21b 55.55%,
+      #c8102e 55.55%, #c8102e 66.66%,
+      #f5d21b 66.66%, #f5d21b 77.77%,
+      #c8102e 77.77%, #c8102e 88.88%,
+      #f5d21b 88.88%, #f5d21b 100%);
+  background-repeat: no-repeat;
+  background-size: 34px 26px, 100% 100%, 100% 100%;
+  background-position: 8px center, center, center;
+  transform-origin: left center;
+  animation: senyeraOndeando 8s ease-in-out infinite alternate;
+  box-shadow: inset 0 0 18px rgba(0,0,0,.18);
 }
-.partido-cabecera-bandera::after {
-  content: "♛";
-  position: absolute;
-  left: 5.5%;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #facc15;
-  font-size: 25px;
-  line-height: 1;
-  text-shadow: 0 1px 3px #082f49;
-  pointer-events: none;
-}
-.partido-cabecera-bandera .tag {
+.partido-card .partido-cabecera-bandera .tag {
   position: relative;
   z-index: 1;
-  max-width: 100%;
-  background: rgba(8, 30, 65, .72);
+  max-width: calc(100% - 48px);
+  margin-left: 42px;
+  background: rgba(8, 30, 65, .78);
   color: #ffffff;
   font-size: 13px;
   font-weight: 900;
@@ -1522,24 +1515,24 @@ td {
   padding: 6px 12px;
   border-radius: 8px;
 }
-.partido-equipo {
-  animation: nombreEquipoFlota 4s ease-in-out infinite alternate;
+.partido-card .partido-equipo {
+  animation: nombreEquipoFlota 5.33s ease-in-out infinite alternate;
   will-change: transform;
 }
-.partido-equipo-visitante {
-  animation-delay: -2s;
+.partido-card .partido-equipo-visitante {
+  animation-delay: -2.66s;
 }
 @keyframes senyeraOndeando {
-  from { background-position: center, 0% 50%; transform: translateX(-1.2%) skewY(-.35deg); }
-  to { background-position: center, 100% 50%; transform: translateX(1.2%) skewY(.35deg); }
+  from { transform: perspective(420px) rotateY(-2deg) skewY(-.45deg) scaleX(1.015); }
+  to { transform: perspective(420px) rotateY(2deg) skewY(.45deg) scaleX(1.015); }
 }
 @keyframes nombreEquipoFlota {
   from { transform: translateY(1px); }
   to { transform: translateY(-2px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .partido-cabecera-bandera::before,
-  .partido-equipo {
+  .partido-card .partido-cabecera-bandera::before,
+  .partido-card .partido-equipo {
     animation: none !important;
     transform: none !important;
   }
