@@ -1826,3 +1826,101 @@ body {
     height: 20px;
   }
 }
+
+
+/* Selectores de categorías y subpestañas con el mismo acabado de la navegación inferior. */
+.category-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px;
+  margin: 0 0 12px;
+  border: 1px solid #dce4ef;
+  border-radius: 15px;
+  background: linear-gradient(180deg, #f8fafc 0%, #edf2f8 100%);
+  box-shadow: inset 0 1px 2px rgba(15, 41, 74, .045), 0 3px 10px rgba(15, 41, 74, .055);
+}
+
+.category-bar .category-pill {
+  min-height: 42px;
+  padding: 7px 3px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  color: #52647c;
+  font-size: 11.5px;
+  font-weight: 800;
+  box-shadow: none;
+  transition: color .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.category-bar .category-pill.active {
+  color: #ffffff;
+  background: linear-gradient(145deg, #173b68 0%, #0f294a 100%);
+  border-color: #d7ad45;
+  box-shadow: 0 3px 8px rgba(15, 41, 74, .2), inset 0 1px 0 rgba(255,255,255,.12);
+}
+
+.category-bar .category-pill.active .valenta-symbol {
+  color: #ffd86a;
+}
+
+.category-bar .category-pill:active {
+  transform: scale(.97);
+}
+
+.container > div > .subtabs {
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  margin: 0 0 14px;
+  border: 1px solid #dce4ef;
+  border-radius: 15px;
+  background: linear-gradient(180deg, #f8fafc 0%, #edf2f8 100%);
+  box-shadow: inset 0 1px 2px rgba(15, 41, 74, .045), 0 3px 10px rgba(15, 41, 74, .055);
+}
+
+.container > div > .subtabs > .subtab {
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 7px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  color: #52647c;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  box-shadow: none;
+  transition: color .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.container > div > .subtabs > .subtab.active {
+  color: #ffffff;
+  background: linear-gradient(145deg, #173b68 0%, #0f294a 100%);
+  border-color: #d7ad45;
+  box-shadow: 0 3px 8px rgba(15, 41, 74, .2), inset 0 1px 0 rgba(255,255,255,.12);
+}
+
+.container > div > .subtabs > .subtab:active {
+  transform: scale(.98);
+}
+
+@media (max-width: 380px) {
+  .category-bar {
+    gap: 4px;
+    padding: 5px;
+  }
+  .category-bar .category-pill {
+    font-size: 10.5px;
+    min-height: 40px;
+  }
+  .container > div > .subtabs {
+    gap: 4px;
+    padding: 5px;
+  }
+  .container > div > .subtabs > .subtab {
+    padding: 7px 4px;
+    font-size: 10.5px;
+  }
+}
