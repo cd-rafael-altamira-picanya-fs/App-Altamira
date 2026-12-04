@@ -42,8 +42,12 @@ const MAX_PERFILES_ESPECIALES_DIRECTIVA = 4;
 const TTL_SINCRONIZACION_MS = 6 * 60 * 60 * 1000;
 const CLAVE_PARTIDOS_LOCAL = 'cdra_partidos_local_ffcv_v7';
 
+const URL_PARTIDO_J1_FFCV =
+  'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=26577306#alineaciones';
 const URL_PARTIDO_J3_FFCV =
   'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=26577319#alineaciones';
+const URL_PARTIDO_J4_FFCV =
+  'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=26577326#alineaciones';
 
 const COORDENADAS_PABELLONES_FFCV = {
   'polideportivo de picanya pista techada': '39.445978,-0.442227',
@@ -512,6 +516,7 @@ const PARTIDOS_BASE_FFCV = [
     pabellon: 'Polideportivo de Picanya Pista Techada',
     urlMapa: 'https://www.google.com/maps/search/?api=1&query=39.445978%2C-0.442227',
     resultado: '0 - 0',
+    urlPartido: URL_PARTIDO_J1_FFCV,
     actaLocal: null,
     actaVisitante: null
   },
@@ -556,7 +561,7 @@ const PARTIDOS_BASE_FFCV = [
     urlMapa:
       'https://www.google.com/maps/search/?api=1&query=Colegio%20Salesianos%20San%20Antonio%20Abad%20Pista%202%2C%20Valencia',
     resultado: '0 - 0',
-    urlPartido: URL_PARTIDO_J3_FFCV,
+    urlPartido: URL_PARTIDO_J4_FFCV,
     actaLocal: null,
     actaVisitante: null
   },
