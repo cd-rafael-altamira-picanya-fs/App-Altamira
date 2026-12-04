@@ -192,6 +192,15 @@ function decodificarTextoFfcv(valor) {
 function localizarUrlClasificacionFfcv(htmlEquipo, urlBase) {
   const html = String(htmlEquipo || '');
   const enlaces = [];
+
+  // Si la ficha incluye la llamada AJAX de la clasificación, priorizamos
+  // su endpoint real frente al enlace de pestaña (que a veces es solo #tabla).
+  const regexEndpoint = /(["'])([^"']*clasificaciones_html\.php(?:\?[^"']*)?)\1/gi;
+  let endpoint;
+  while ((endpoint = regexEndpoint.exec(html)) !== null) {
+    enlaces.push(endpoint[2].replace(/&amp;/gi, '&'));
+  }
+
   const regexEnlaces = /<a\b[^>]*href\s*=\s*(["'])(.*?)\1[^>]*>([\s\S]*?)<\/a>/gi;
   let enlace;
   while ((enlace = regexEnlaces.exec(html)) !== null) {
