@@ -6903,7 +6903,7 @@ export default function App() {
 
             {renderSelectorCategoriasResultados()}
 
-            <div className="card">
+            <div className="card resultados-liga-panel">
               <div className="info-card-title">
                 {categoriaResultadosActiva}
               </div>
@@ -6949,10 +6949,10 @@ export default function App() {
                             ['Santa Ana Algemesí C.D.', 6, 'C.D. Alameda «B»', 4]
                           ]
                     ).map((p, i) => (
-                      <div className="card" key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: 12, marginBottom: 8 }}>
-                        <div style={{ flex: 1, textAlign: 'right', fontWeight: 600 }}>{p[0]}</div>
-                        <div style={{ minWidth: 54, textAlign: 'center', fontWeight: 800, fontSize: 18 }}>{p[1]} - {p[3]}</div>
-                        <div style={{ flex: 1, fontWeight: 600 }}>{p[2]}</div>
+                      <div className="resultados-liga-partido" key={i}>
+                        <div className="resultados-liga-equipo local">{p[0]}</div>
+                        <div className="resultados-liga-marcador">{p[1]} - {p[3]}</div>
+                        <div className="resultados-liga-equipo visitante">{p[2]}</div>
                       </div>
                     ))}
                   </div>
