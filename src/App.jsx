@@ -5014,6 +5014,43 @@ export default function App() {
     setEditandoAvisoId(null);
   };
 
+  // Escucha los gestos en document para que tarjetas, enlaces y paneles
+  // internos no bloqueen el cambio entre ninguna de las cinco pestañas.
+  useEffect(() => {
+    let inicio = null;
+    const alIniciar = (e) => {
+      if (e.touches.length !== 1) { inicio = null; return; }
+      const objetivo = e.target;
+      if (objetivo?.closest?.('input, textarea, select, [contenteditable="true"], [role="dialog"], .modal')) {
+        inicio = null;
+        return;
+      }
+      inicio = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    };
+    const alTerminar = (e) => {
+      if (!inicio || !e.changedTouches?.length) { inicio = null; return; }
+      const dx = e.changedTouches[0].clientX - inicio.x;
+      const dy = e.changedTouches[0].clientY - inicio.y;
+      inicio = null;
+      if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.15) return;
+      const indice = tabsPrincipales.indexOf(tab);
+      const siguiente = dx < 0 ? indice + 1 : indice - 1;
+      if (indice < 0 || siguiente < 0 || siguiente >= tabsPrincipales.length) return;
+      setTab(tabsPrincipales[siguiente]);
+      setShowForm(false);
+      setEditandoAvisoId(null);
+    };
+    const alCancelar = () => { inicio = null; };
+    document.addEventListener('touchstart', alIniciar, { capture: true, passive: true });
+    document.addEventListener('touchend', alTerminar, { capture: true, passive: true });
+    document.addEventListener('touchcancel', alCancelar, { capture: true, passive: true });
+    return () => {
+      document.removeEventListener('touchstart', alIniciar, true);
+      document.removeEventListener('touchend', alTerminar, true);
+      document.removeEventListener('touchcancel', alCancelar, true);
+    };
+  }, [tab]);
+
   const irAAvisosAlEntrar = () => {
     setAvisosSubtab('avisos');
     setTab('avisos');
@@ -6723,9 +6760,6 @@ export default function App() {
 
   return (
     <div
-      onTouchStartCapture={iniciarGestoPestana}
-      onTouchEndCapture={terminarGestoPestana}
-      onTouchCancelCapture={() => { gestoPestanaRef.current = null; }}
       style={{ touchAction: 'pan-y' }}
     >
       <PantallaDetallePartidoSeleccionado
