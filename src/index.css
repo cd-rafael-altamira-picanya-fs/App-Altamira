@@ -1480,7 +1480,7 @@ td {
   position: absolute;
   z-index: 0;
   inset: 0;
-  background: url("/senyera-valenciana-animada.svg") center / 100% 100% no-repeat;
+  background: url("/senyera-banner.jpg") center / cover no-repeat;
   pointer-events: none;
 }
 .partido-card .partido-cabecera-bandera .tag {
