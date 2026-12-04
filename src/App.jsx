@@ -7071,6 +7071,11 @@ export default function App() {
                   <div className="info-card-title">{categoriaResultadosActiva}</div>
                   <div className="info-card-sub">Falta conectar el identificador oficial de esta competición para mostrar sus resultados.</div>
                 </div>
+              ) : (
+                <div className="empty-state-card" style={{ padding: 18, textAlign: 'center' }}>
+                  <div className="info-card-title">{categoriaResultadosActiva}</div>
+                  <div className="info-card-sub">Falta conectar el identificador oficial de esta competición para mostrar sus resultados.</div>
+                </div>
               )}
             </div>
           </div>
