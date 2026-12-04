@@ -4850,12 +4850,18 @@ function TarjetaMiPerfil({
   );
 }
 
-const DEMO_PLANTILLA = [
-  { id: 'p1', dorsal: '10', nombre: 'Marc Navarro', posicion: 'Pívot', categoria: 'Juvenil ♂', edad: '17', goles: 14, foto: '', telefono: '' },
-  { id: 'p2', dorsal: '7', nombre: 'Alejandro Ruiz', posicion: 'Ala', categoria: 'Juvenil ♂', edad: '17', goles: 11, foto: '', telefono: '' },
-  { id: 'p3', dorsal: '4', nombre: 'Javier Gómez', posicion: 'Cierre', categoria: 'Juvenil ♂', edad: '18', goles: 6, foto: '', telefono: '' },
-  { id: 'p4', dorsal: '1', nombre: 'Carlos Martínez', posicion: 'Portero', categoria: 'Juvenil ♂', edad: '17', goles: 1, foto: '', telefono: '' }
-];
+// Identificadores y nombres de la antigua plantilla ficticia. Se filtran también
+// de los datos locales y de Firebase para que no vuelvan a aparecer.
+const IDS_PLANTILLA_DEMO = new Set(['p1', 'p2', 'p3', 'p4']);
+const NOMBRES_PLANTILLA_DEMO = new Set([
+  'marc navarro',
+  'alejandro ruiz',
+  'javier gómez',
+  'carlos martínez'
+]);
+const esJugadorDeDemostracion = (jugador) =>
+  IDS_PLANTILLA_DEMO.has(String(jugador?.id || '')) ||
+  NOMBRES_PLANTILLA_DEMO.has(String(jugador?.nombre || '').trim().toLocaleLowerCase('es'));
 
 const DEMO_AVISOS = [
   {
@@ -5115,7 +5121,9 @@ export default function App() {
     rolActual.includes('directiva');
   const sinDorsalUsuarioActual = esRolSinDorsal(perfil?.rol);
 
-  const [plantilla, setPlantilla] = useState(() => leerListaLocal('cdra_plantilla_local', DEMO_PLANTILLA));
+  const [plantilla, setPlantilla] = useState(() =>
+    leerListaLocal('cdra_plantilla_local', []).filter((jugador) => !esJugadorDeDemostracion(jugador))
+  );
   const [avisos, setAvisos] = useState(() => leerListaLocal('cdra_avisos_local', DEMO_AVISOS));
   const [editandoAvisoId, setEditandoAvisoId] = useState(null);
   const [formEdicionAviso, setFormEdicionAviso] = useState({
@@ -5381,11 +5389,16 @@ export default function App() {
       const ahoraSync = String(Date.now());
       guardarLocalSeguro('cdra_last_sync_at', ahoraSync);
 
-      if (!snapPlantilla.empty) {
-        const docsPlantilla = snapPlantilla.docs.map((d) => ({ id: d.id, ...d.data() }));
-        setPlantilla(docsPlantilla);
-        guardarLocalSeguro('cdra_plantilla_local', docsPlantilla);
+      const docsPlantillaOriginales = snapPlantilla.docs.map((d) => ({ id: d.id, ...d.data() }));
+      const docsDemo = docsPlantillaOriginales.filter(esJugadorDeDemostracion);
+      const docsPlantilla = docsPlantillaOriginales.filter((jugador) => !esJugadorDeDemostracion(jugador));
+      // Elimina también los antiguos ejemplos de Firebase para que una sincronización
+      // posterior no los restaure en el móvil.
+      if (docsDemo.length) {
+        await Promise.all(docsDemo.map((jugador) => deleteDoc(doc(db, 'plantilla', String(jugador.id)))));
       }
+      setPlantilla(docsPlantilla);
+      guardarLocalSeguro('cdra_plantilla_local', docsPlantilla);
 
       if (!snapAvisos.empty) {
         const docsAvisos = snapAvisos.docs.map((d) => ({ id: d.id, ...d.data() }));
