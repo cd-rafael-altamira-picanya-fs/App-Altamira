@@ -6663,31 +6663,7 @@ export default function App() {
         )}
 
         <div className="header-content">
-          <div className="header-brand-line">
-            <h1>{NOMBRE_CLUB_APP}</h1>
-            <svg className="senyera-header-emblem" viewBox="0 0 116 76" role="img" aria-label="Senyera valenciana con corona dorada">
-              <defs>
-                <linearGradient id="senyeraGold" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stopColor="#fff2b0" />
-                  <stop offset=".48" stopColor="#e9b949" />
-                  <stop offset="1" stopColor="#9b641b" />
-                </linearGradient>
-                <linearGradient id="senyeraCloth" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stopColor="#fff8d8" />
-                  <stop offset="1" stopColor="#d7a93e" />
-                </linearGradient>
-              </defs>
-              <path d="M5 25 Q5 19 12 19 H109 V66 H12 Q5 66 5 59 Z" fill="#f7d34b" stroke="#fff0b0" strokeWidth="2"/>
-              <path d="M5 25 Q5 19 12 19 H34 V66 H12 Q5 66 5 59 Z" fill="#1762a7"/>
-              <path d="M35 19 H109 V26 H35 Z M35 33 H109 V40 H35 Z M35 47 H109 V54 H35 Z M35 61 H109 V66 H35 Z" fill="#d9272e"/>
-              <path d="M35 26 H109 V33 H35 Z M35 40 H109 V47 H35 Z M35 54 H109 V61 H35 Z" fill="#f7d34b"/>
-              <path d="M11 18 L14 10 L20 15 L25 7 L30 15 L35 10 L38 19 L36 26 H12 Z" fill="url(#senyeraGold)" stroke="#fff0b0" strokeWidth="1.4"/>
-              <path d="M14 18 H35 M16 22 H33" stroke="#8b5a16" strokeWidth="1.2" fill="none"/>
-              <circle cx="20" cy="14" r="1.7" fill="#fff6ce"/><circle cx="25" cy="11" r="1.8" fill="#fff6ce"/><circle cx="31" cy="14" r="1.7" fill="#fff6ce"/>
-              <path d="M17 25 Q25 31 33 25" fill="none" stroke="#fff0b0" strokeWidth="1.2"/>
-              <path d="M8 29 V57" stroke="#ffffff" strokeOpacity=".38" strokeWidth="1"/>
-            </svg>
-          </div>
+          <h1>{NOMBRE_CLUB_APP}</h1>
 
           <div className="header-actions">
             <button
