@@ -1711,3 +1711,17 @@ body {
   background-repeat: no-repeat;
   background-size: cover;
 }
+
+/* Fondo blanco uniforme en todas las pestañas principales. */
+html,
+body,
+#root {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  background-image: none !important;
+}
+body {
+  background-attachment: initial !important;
+  background-repeat: initial !important;
+  background-size: initial !important;
+}
