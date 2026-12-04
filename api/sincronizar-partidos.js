@@ -841,7 +841,8 @@ const ACTAS_VALENTA_CAPTURAS_FFCV = {
 };
 
 // Respaldo de actas de Alevín; se rellenará al incorporar las actas de cada jornada.
-const ACTAS_ALEVIN_CAPTURAS_FFCV = {};
+// Alevín y Benjamín del Altamira comparten plantilla y actas; reutilizamos las actas completas por fecha.
+const ACTAS_ALEVIN_CAPTURAS_FFCV = ACTAS_CAPTURAS_FFCV;
 
 const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
   {
@@ -3777,7 +3778,7 @@ function parsearHtmlEquipo(html, urlUsada, categoria, sufijoEquipo, aplicarDatos
     const jornadaMatch = /jornada\s*(\d+)/i.exec(ventana);
     const jornadaNum = jornadaMatch ? jornadaMatch[1] : String(candidatos.length + 1);
     const esEquipoValenta = codEquipoMatch?.[1] === '26848';
-    const actaExtra = aplicarDatosBaseBenjamin
+    const actaExtra = (aplicarDatosBaseBenjamin || aplicarDatosBaseAlevin)
       ? ACTAS_CAPTURAS_FFCV[fechaStr] || null
       : esEquipoValenta
       ? ACTAS_VALENTA_CAPTURAS_FFCV[fechaStr] || null
@@ -3822,6 +3823,7 @@ export default async function handler(req, res) {
     const codEquipoMatch = /[?&]cod_equipo=(\d+)/i.exec(url);
     const sufijoEquipo = codEquipoMatch ? `_${codEquipoMatch[1]}` : '';
     const aplicarDatosBaseBenjamin = codEquipoMatch?.[1] === '904778052';
+    const aplicarDatosBaseAlevin = codEquipoMatch?.[1] === '28929097';
 
     const urlsCandidatas = construirUrlsCandidatasFfcv(url);
     let candidatos = [];
