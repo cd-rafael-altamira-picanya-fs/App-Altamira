@@ -3578,13 +3578,9 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
     const categoria = normalizarCategoria(pt?.categoria || categoriaRespaldo);
     const fecha = String(pt?.fecha || '').trim();
     if (!categoria || !fecha) return '';
-    const jornada = obtenerNumeroJornada(pt);
-    const rival = slugBase(pt?.rival || '');
-    return jornada
-      ? `${categoria}|fecha:${fecha}|jornada:${jornada}`
-      : rival
-      ? `${categoria}|fecha:${fecha}|rival:${rival}`
-      : `${categoria}|fecha:${fecha}`;
+    // Dentro de una misma categoría, la fecha identifica el encuentro
+    // incluso si FFCV cambia el número de jornada o el texto del rival.
+    return `${categoria}|fecha:${fecha}`;
   };
 
   for (const pt of listaActual) {
@@ -3606,7 +3602,7 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
     const id = String(raw.id || clavePartido({ ...raw, categoria: cat }, cat)).trim();
     const claveNatural = claveNaturalPartido({ ...raw, categoria: cat }, cat);
     // FFCV puede generar un ID distinto al que ya guardó la app. Si ocurre,
-    // emparejamos por categoría + fecha + jornada (o rival como respaldo)
+    // emparejamos por categoría + fecha
     // para no duplicar el encuentro ni perder los datos manuales asociados.
     const previo = mapaActual.get(id) || (claveNatural ? mapaNaturalActual.get(claveNatural) : null);
     const idConservado = previo?.id || id;
