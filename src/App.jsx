@@ -4875,9 +4875,9 @@ const PABELLONES = [
     mapa: 'https://www.google.com/maps/search/?api=1&query=39.445978,-0.442227'
   },
   {
-    nombre: 'Pabellón El Vedat',
-    zona: 'Torrent · Desplazamientos',
-    mapa: 'https://www.google.com/maps/search/?api=1&query=Pabellon+El+Vedat+Torrent'
+    nombre: 'Pista secundaria',
+    zona: 'Carrer la Senyera, 35, 46210 Picanya, Valencia',
+    mapa: 'https://www.google.com/maps/search/?api=1&query=Carrer+la+Senyera%2C+35%2C+46210+Picanya%2C+Valencia'
   }
 ];
 
