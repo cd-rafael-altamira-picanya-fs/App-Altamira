@@ -6803,7 +6803,7 @@ export default function App() {
                 return (
                   <div
                     key={pt?.id || `pt_${idx}`}
-                    className="card"
+                    className="card partido-card"
                     onClick={() => setPartidoSeleccionadoDetalle(pt)}
                     style={{ cursor: 'pointer' }}
                   >
