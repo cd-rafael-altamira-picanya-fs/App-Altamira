@@ -4957,6 +4957,7 @@ export default function App() {
   // Selector independiente para la nueva sección de resultados de toda la liga.
   const [categoriaResultadosActiva, setCategoriaResultadosActiva] = useState(CATEGORIAS_VISIBLES_CLUB[0]);
   const [vistaResultadosLiga, setVistaResultadosLiga] = useState('jornadas');
+  const [jornadaResultadosActiva, setJornadaResultadosActiva] = useState(10);
 
   const [partidosSubtab, setPartidosSubtab] = useState('por-jugar');
   const [partidoSeleccionadoDetalle, setPartidoSeleccionadoDetalle] = useState(null);
@@ -6909,34 +6910,52 @@ export default function App() {
               <div className="info-card-sub">
                 Resultados de todos los equipos de esta competición, organizados por jornadas.
               </div>
-              <div className="subtabs">
-                <button
-                  type="button"
-                  className={`subtab ${vistaResultadosLiga === 'jornadas' ? 'active' : ''}`}
-                  onClick={() => setVistaResultadosLiga('jornadas')}
+              <div className="field-group" style={{ marginTop: 14 }}>
+                <label className="field-label">Seleccionar jornada</label>
+                <select
+                  className="field-input"
+                  value={jornadaResultadosActiva}
+                  onChange={(e) => setJornadaResultadosActiva(Number(e.target.value))}
                 >
-                  Jornadas
-                </button>
-                <button
-                  type="button"
-                  className={`subtab ${vistaResultadosLiga === 'clasificacion' ? 'active' : ''}`}
-                  onClick={() => setVistaResultadosLiga('clasificacion')}
-                >
-                  Clasificación
-                </button>
+                  {Array.from({ length: 11 }, (_, i) => i + 1).map((j) => (
+                    <option key={j} value={j}>Jornada {j}</option>
+                  ))}
+                </select>
               </div>
-              <div className="empty-state-card" style={{ padding: 18, textAlign: 'center' }}>
-                <Trophy size={26} style={{ margin: '0 auto 10px' }} />
-                <div className="info-card-title">
-                  {vistaResultadosLiga === 'jornadas' ? 'Resultados por jornadas' : 'Clasificación de la competición'}
+              {normalizarCategoria(categoriaResultadosActiva).includes('juvenil') ? (
+                jornadaResultadosActiva === 10 ? (
+                  <div>
+                    <div className="info-card-sub" style={{ margin: '8px 0 12px' }}>Jornada 10 · 29/11/2026 · Resultados oficiales compartidos</div>
+                    {[
+                      ['C.D. Corbera Lambert Logística y Gestión Port. «A»', 9, 'F.S. Sueca', 4],
+                      ['C.F.S. Aliança Quart de Poblet «A»', 2, 'C.D. Rafael Altamira Picanya «A»', 1],
+                      ['Font de la Figuera C.F.', 2, 'Alzira F.S. Autal «B»', 2],
+                      ['C.F.S. Futsacar «A»', 2, 'Inter Montesa F.S.', 4],
+                      ['C.B. Inmaculada Corazón de María', 7, 'C.F.S. At. Massanassa «A»', 1],
+                      ['C.D. Senabre «B»', 4, 'C.D. Futsal Hispànic Fuensanta «B»', 3],
+                      ['F.S. Picassent «B»', 2, 'Alaquàs C.F.S. «B»', 6],
+                      ['Santa Ana Algemesí C.D.', 6, 'C.D. Alameda «B»', 4]
+                    ].map((p, i) => (
+                      <div className="card" key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: 12, marginBottom: 8 }}>
+                        <div style={{ flex: 1, textAlign: 'right', fontWeight: 600 }}>{p[0]}</div>
+                        <div style={{ minWidth: 54, textAlign: 'center', fontWeight: 800, fontSize: 18 }}>{p[1]} - {p[3]}</div>
+                        <div style={{ flex: 1, fontWeight: 600 }}>{p[2]}</div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="empty-state-card" style={{ padding: 18, textAlign: 'center' }}>
+                    <div className="info-card-title">Jornada {jornadaResultadosActiva}</div>
+                    <div className="info-card-sub">Consulta la ficha oficial de esta jornada en FFCV. Estamos incorporando la descarga automática de todos los marcadores.</div>
+                    <a className="btn-primary" style={{ display: 'inline-block', marginTop: 12, textDecoration: 'none' }} href={`https://competiciones.ffcv.es/?view=partidos&cod_temporada=22&cod_competicion=905431683&cod_grupo=905431686&cod_jornada=${jornadaResultadosActiva}#partidos`} target="_blank" rel="noreferrer">Ver jornada oficial</a>
+                  </div>
+                )
+              ) : (
+                <div className="empty-state-card" style={{ padding: 18, textAlign: 'center' }}>
+                  <div className="info-card-title">{categoriaResultadosActiva}</div>
+                  <div className="info-card-sub">Falta conectar el identificador oficial de esta competición para mostrar sus resultados.</div>
                 </div>
-                <div className="info-card-sub">
-                  {vistaResultadosLiga === 'jornadas'
-                    ? 'Aquí se mostrarán los enfrentamientos de todos los equipos, con sus marcadores y los partidos pendientes.'
-                    : 'La tabla se calculará automáticamente sumando los puntos, partidos jugados, goles a favor y goles en contra de todos los equipos.'}
-                  {' '}Los datos oficiales de esta categoría todavía no están conectados; no mostraremos marcadores inventados.
-                </div>
-              </div>
+              )}
             </div>
           </div>
         )}
