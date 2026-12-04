@@ -829,23 +829,6 @@ const PARTIDOS_BASE_FFCV = [
     actaVisitante: null,
     asistencia: {}
   }
-,
-  {
-    id: 'ffcv_905540140_juvenil_j1',
-    jornada: 1,
-    categoria: 'Juvenil ♂',
-    estado: 'jugados',
-    rival: "C.D. Alameda 'B'",
-    condicion: 'Visitante',
-    fecha: '18/09/2026',
-    hora: '',
-    pabellon: 'Pabellón Deportivo San José de Calasanz',
-    urlMapa: construirUrlGoogleMapsPartido('Pabellón Deportivo San José de Calasanz'),
-    resultado: '4 - 2',
-    actaLocal: null,
-    actaVisitante: null,
-    asistencia: {}
-  }
 ];
 
 const URL_EQUIPO_28929097_FFCV =
@@ -1583,8 +1566,9 @@ const ACTAS_VALENTA_APP_FFCV = {
 
 function obtenerActaValentaRespaldo(partido) {
   const fecha = String(partido?.fecha || '').trim();
-  const cat = String(partido?.categoria || '').toLowerCase();
-  if (ACTAS_VALENTA_APP_FFCV[fecha] && (!cat || cat.includes('valenta'))) {
+  const cat = normalizarCategoria(partido?.categoria || '');
+  // Nunca asociar un acta Valenta solo por coincidir la fecha.
+  if (cat.includes('valenta') && ACTAS_VALENTA_APP_FFCV[fecha]) {
     return ACTAS_VALENTA_APP_FFCV[fecha];
   }
   return null;
@@ -1592,8 +1576,64 @@ function obtenerActaValentaRespaldo(partido) {
 
 function obtenerActaJuvenilRespaldo(partido) {
   const fecha = String(partido?.fecha || '').trim();
-  const cat = String(partido?.categoria || '').toLowerCase();
-  return ACTAS_JUVENIL_APP_FFCV[fecha] && cat.includes('juvenil') ? ACTAS_JUVENIL_APP_FFCV[fecha] : null;
+  const cat = normalizarCategoria(partido?.categoria || '');
+  return cat.includes('juvenil') && ACTAS_JUVENIL_APP_FFCV[fecha]
+    ? ACTAS_JUVENIL_APP_FFCV[fecha]
+    : null;
+}
+
+function obtenerActaRespaldoPorCategoria(partido) {
+  const categoria = normalizarCategoria(partido?.categoria || '');
+  if (categoria.includes('valenta')) return obtenerActaValentaRespaldo(partido);
+  if (categoria.includes('juvenil')) return obtenerActaJuvenilRespaldo(partido);
+  return null;
+}
+
+function tieneActaRespaldoDeOtraCategoria(partido) {
+  const fecha = String(partido?.fecha || '').trim();
+  const categoria = normalizarCategoria(partido?.categoria || '');
+  if (!fecha) return false;
+  if (categoria.includes('juvenil')) return Boolean(ACTAS_VALENTA_APP_FFCV[fecha]);
+  if (categoria.includes('valenta')) return Boolean(ACTAS_JUVENIL_APP_FFCV[fecha]);
+  return false;
+}
+
+function obtenerGoleadoresPartidoPorCategoria(partido) {
+  const respaldo = obtenerActaRespaldoPorCategoria(partido);
+  if (respaldo?.goleadores) return respaldo.goleadores;
+
+  const goleadoresGuardados = partido?.goleadores;
+  if (!goleadoresGuardados) return null;
+
+  // Si el sincronizador antiguo guardó el acta de otra categoría en este
+  // partido (misma fecha), quitamos esos jugadores pero conservamos cualquier
+  // anotador distinto que sí pertenezca al encuentro de esta categoría.
+  const fecha = String(partido?.fecha || '').trim();
+  const categoria = normalizarCategoria(partido?.categoria || '');
+  const actaOtraCategoria = categoria.includes('juvenil')
+    ? ACTAS_VALENTA_APP_FFCV[fecha]
+    : categoria.includes('valenta')
+    ? ACTAS_JUVENIL_APP_FFCV[fecha]
+    : null;
+  if (!actaOtraCategoria?.goleadores) return goleadoresGuardados;
+
+  const nombreNormalizado = (valor) => String(valor || '')
+    .trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const nombresDeOtraCategoria = new Set([
+    ...(actaOtraCategoria.goleadores.local || []),
+    ...(actaOtraCategoria.goleadores.visitante || [])
+  ].map((gol) => nombreNormalizado(gol?.nombre)).filter(Boolean));
+
+  const filtrarLado = (lista) => Array.isArray(lista)
+    ? lista.filter((gol) => !nombresDeOtraCategoria.has(nombreNormalizado(gol?.nombre)))
+    : [];
+  const filtrados = {
+    ...goleadoresGuardados,
+    local: filtrarLado(goleadoresGuardados.local),
+    visitante: filtrarLado(goleadoresGuardados.visitante)
+  };
+  return filtrados.local.length || filtrados.visitante.length ? filtrados : null;
 }
 
 function normalizarActaEquipo(rawActa) {
@@ -1995,29 +2035,29 @@ function PantallaDetallePartidoSeleccionado({
   const rival = String(partido?.rival || '');
   const esDescanso = condicion === 'Descanso' || rival.toLowerCase() === 'descansa';
 
-  const respaldoValenta =
-    esPartidoJugado && !esDescanso ? obtenerActaValentaRespaldo(partido) : null;
-  const respaldoJuvenil = esPartidoJugado && !esDescanso ? obtenerActaJuvenilRespaldo(partido) : null;
+  const actaRespaldoCategoria =
+    esPartidoJugado && !esDescanso ? obtenerActaRespaldoPorCategoria(partido) : null;
+  const conflictoActaCategoria = tieneActaRespaldoDeOtraCategoria(partido);
   const actaLocal =
     esPartidoJugado && !esDescanso
-      ? normalizarActaEquipo(partido?.actaLocal) || normalizarActaEquipo(respaldoValenta?.actaLocal) || normalizarActaEquipo(respaldoJuvenil?.actaLocal)
+      ? (!conflictoActaCategoria ? normalizarActaEquipo(partido?.actaLocal) : null) || normalizarActaEquipo(actaRespaldoCategoria?.actaLocal)
       : null;
   const actaVisitante =
     esPartidoJugado && !esDescanso
-      ? normalizarActaEquipo(partido?.actaVisitante) || normalizarActaEquipo(respaldoValenta?.actaVisitante) || normalizarActaEquipo(respaldoJuvenil?.actaVisitante)
+      ? (!conflictoActaCategoria ? normalizarActaEquipo(partido?.actaVisitante) : null) || normalizarActaEquipo(actaRespaldoCategoria?.actaVisitante)
       : null;
   const goleadoresPartido =
     esPartidoJugado && !esDescanso
-      ? partido?.goleadores || respaldoValenta?.goleadores || respaldoJuvenil?.goleadores || null
+      ? obtenerGoleadoresPartidoPorCategoria(partido)
       : null;
   const tieneActaDisponible = Boolean(actaLocal || actaVisitante);
 
   useEffect(() => {
     if (!partido) return;
-    const respVal = obtenerActaValentaRespaldo(partido);
-    const respJuv = obtenerActaJuvenilRespaldo(partido);
-    const actaL = normalizarActaEquipo(partido.actaLocal) || normalizarActaEquipo(respVal?.actaLocal) || normalizarActaEquipo(respJuv?.actaLocal);
-    const actaV = normalizarActaEquipo(partido.actaVisitante) || normalizarActaEquipo(respVal?.actaVisitante) || normalizarActaEquipo(respJuv?.actaVisitante);
+    const respaldoCategoria = obtenerActaRespaldoPorCategoria(partido);
+    const conflictoCategoria = tieneActaRespaldoDeOtraCategoria(partido);
+    const actaL = (!conflictoCategoria ? normalizarActaEquipo(partido.actaLocal) : null) || normalizarActaEquipo(respaldoCategoria?.actaLocal);
+    const actaV = (!conflictoCategoria ? normalizarActaEquipo(partido.actaVisitante) : null) || normalizarActaEquipo(respaldoCategoria?.actaVisitante);
     if (partido.estado === 'jugados' && (actaL || actaV)) {
       setSeccionActiva('alineaciones');
     } else {
@@ -3987,8 +4027,9 @@ export default function App() {
       if (!partido || partido.estado !== 'jugados' || normalizarCategoria(partido.categoria) !== normalizarCategoria(categoriaActiva)) continue;
       if (String(partido.rival || '').toLowerCase().includes('descansa')) continue;
 
-      const actaRespaldo = obtenerActaValentaRespaldo(partido) || obtenerActaJuvenilRespaldo(partido);
-      const goleadores = partido.goleadores || actaRespaldo?.goleadores;
+      // Para fechas con acta oficial guardada, esta prevalece sobre cualquier
+      // goleador antiguo que pudiera haberse sincronizado desde otra categoría.
+      const goleadores = obtenerGoleadoresPartidoPorCategoria(partido);
       if (!goleadores) continue;
 
       // En los partidos de esta app, "Local" significa que juega en casa el Altamira.
