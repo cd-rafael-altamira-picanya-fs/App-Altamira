@@ -6821,7 +6821,7 @@ export default function App() {
                     onClick={() => setPartidoSeleccionadoDetalle(pt)}
                     style={{ cursor: 'pointer' }}
                   >
-                    <div className="aviso-card-top">
+                    <div className="aviso-card-top partido-cabecera-bandera">
                       <span className="tag">
                         {jornadaTarjeta ? `${jornadaTarjeta} · ` : ''}
                         {condicionSegura} · <TextoConSignoGenero texto={pt?.categoria || categoriaActiva} />
