@@ -3574,13 +3574,16 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
 
   const mapaActual = new Map();
   const mapaNaturalActual = new Map();
+  const mapaJornadaActual = new Map();
   const claveNaturalPartido = (pt, categoriaRespaldo) => {
     const categoria = normalizarCategoria(pt?.categoria || categoriaRespaldo);
     const fecha = String(pt?.fecha || '').trim();
-    if (!categoria || !fecha) return '';
-    // Dentro de una misma categoría, la fecha identifica el encuentro
-    // incluso si FFCV cambia el número de jornada o el texto del rival.
-    return `${categoria}|fecha:${fecha}`;
+    return categoria && fecha ? `${categoria}|fecha:${fecha}` : '';
+  };
+  const claveJornadaPartido = (pt, categoriaRespaldo) => {
+    const categoria = normalizarCategoria(pt?.categoria || categoriaRespaldo);
+    const jornada = obtenerNumeroJornada(pt);
+    return categoria && jornada ? `${categoria}|jornada:${jornada}` : '';
   };
 
   for (const pt of listaActual) {
@@ -3588,6 +3591,8 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
     mapaActual.set(clavePartido(pt, categoriaActiva), pt);
     const natural = claveNaturalPartido(pt, categoriaActiva);
     if (natural && !mapaNaturalActual.has(natural)) mapaNaturalActual.set(natural, pt);
+    const jornada = claveJornadaPartido(pt, categoriaActiva);
+    if (jornada && !mapaJornadaActual.has(jornada)) mapaJornadaActual.set(jornada, pt);
   }
 
   let nuevosCount = 0;
@@ -3600,11 +3605,16 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
     const cat = categoriaActiva || raw.categoria || 'Benjamín ♂';
     const fecha = String(raw.fecha || 'Por confirmar').trim();
     const id = String(raw.id || clavePartido({ ...raw, categoria: cat }, cat)).trim();
-    const claveNatural = claveNaturalPartido({ ...raw, categoria: cat }, cat);
-    // FFCV puede generar un ID distinto al que ya guardó la app. Si ocurre,
-    // emparejamos por categoría + fecha
-    // para no duplicar el encuentro ni perder los datos manuales asociados.
-    const previo = mapaActual.get(id) || (claveNatural ? mapaNaturalActual.get(claveNatural) : null);
+    const partidoEntrante = { ...raw, categoria: cat };
+    const claveNatural = claveNaturalPartido(partidoEntrante, cat);
+    const claveJornada = claveJornadaPartido(partidoEntrante, cat);
+    // FFCV puede cambiar el ID o la fecha del partido. Primero usamos el ID,
+    // después categoría + fecha y, como último recurso, categoría + jornada.
+    // Así se mantienen las actas y datos manuales del encuentro existente.
+    const previo =
+      mapaActual.get(id) ||
+      (claveNatural ? mapaNaturalActual.get(claveNatural) : null) ||
+      (claveJornada ? mapaJornadaActual.get(claveJornada) : null);
     const idConservado = previo?.id || id;
 
     const rivalEntrante = String(raw.rival || '').trim();
