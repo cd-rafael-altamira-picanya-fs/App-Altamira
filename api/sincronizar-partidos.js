@@ -1204,6 +1204,61 @@ function esEquipoAltamira(nombre) {
 }
 
 
+const ACTAS_JUVENIL_CAPTURAS_FFCV = {
+  '18/09/2026': {
+    pabellon: 'Pabellón Deportivo San José de Calasanz',
+    resultado: '4 - 2',
+    goleadores: {
+      local: [
+        { nombre: 'R. Mocholí', minutos: "11', 14'" },
+        { nombre: 'J. Rotea', minutos: "20'" },
+        { nombre: 'J. Martínez', minutos: "49'" }
+      ],
+      visitante: [
+        { nombre: 'CORONADO MAMANY, EMANUEL', minutos: "3'" },
+        { nombre: 'BAIROUKI ZAROUKI, ALI', minutos: "33'" }
+      ]
+    },
+    actaLocal: {
+      sistema: '1-1-2-1',
+      titulares: [
+        { nombre: 'LLACER SANZ, ALVARO', posicion: 'Portero/a', dorsal: '11', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+        { nombre: 'HERNÁNDEZ TARAZAGA, NICOLAS', posicion: 'Cierre', dorsal: '3', foto: '' },
+        { nombre: 'MARTINEZ PEÑA, JOAN', posicion: 'Alas', dorsal: '7', badge: 'C', badgeColor: '#f97316', foto: '' },
+        { nombre: 'ROTEA PUIG TERRERO, JAIME', posicion: 'Alas', dorsal: '10', foto: '' },
+        { nombre: 'LLUCH LUCIA, ADRIAN', posicion: 'Pivot', dorsal: '18', foto: '' }
+      ],
+      suplentes: [
+        { nombre: 'AUCEJO RUIZ DE SOLA, NICOLÁS', posicion: 'Portero/a', dorsal: '1', badge: 'PS', badgeColor: '#06b6d4', foto: '' },
+        { nombre: 'MENDOZA BORDILS, JOSÉ ANTONIO', posicion: 'Jugador', dorsal: '8', foto: '' },
+        { nombre: 'SANCHIS SANCHEZ, FRANCISCO', posicion: 'Jugador', dorsal: '9', foto: '' },
+        { nombre: 'MOCHOLI PONS, RODRIGO', posicion: 'Jugador', dorsal: '19', foto: '' },
+        { nombre: 'SEGURA PLA, CARLOS', posicion: 'Jugador', dorsal: '32', foto: '' }
+      ],
+      cuerpoTecnico: [ { nombre: 'GORDILLO LAVARIAS, IVAN', posicion: 'Entrenador', dorsal: '', foto: '' } ]
+    },
+    actaVisitante: {
+      sistema: '1-1-2-1',
+      titulares: [
+        { nombre: 'URIBELARREA MORALES, DEMIAN', posicion: 'Portero/a', dorsal: '1', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+        { nombre: 'LOPEZ MORO, FRANCISCO JOSE', posicion: 'Alas', dorsal: '7', foto: '' },
+        { nombre: 'VERA HERRAIZ, PAU', posicion: 'Pivot', dorsal: '8', badge: 'C', badgeColor: '#f97316', foto: '' },
+        { nombre: 'COLMENA GIMÉNEZ, DANIEL', posicion: 'Alas', dorsal: '9', foto: '' },
+        { nombre: 'NAVARRO PEREZ, MARIO', posicion: 'Cierre', dorsal: '14', foto: '' }
+      ],
+      suplentes: [
+        { nombre: 'BAIROUKI ZAROUKI, ALI', posicion: 'Cierre', dorsal: '10', foto: '' },
+        { nombre: 'CORONADO MAMANY, EMANUEL', posicion: 'Pivot', dorsal: '11', foto: '' },
+        { nombre: 'VERGARA BEJARANO, SEBASTIAN', posicion: 'Alas', dorsal: '28', foto: '' }
+      ],
+      cuerpoTecnico: [
+        { nombre: 'LÁZARO GÓMEZ, SERGIO', posicion: 'Entrenador', dorsal: '', foto: '' },
+        { nombre: 'Guillen', posicion: 'Delegado visitante', dorsal: '', foto: '' }
+      ]
+    }
+  }
+};
+
 const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
   {
     jornada: 1,
@@ -1600,15 +1655,17 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
 function combinarConCalendarioBase(basePartidos, partidosDetectados, categoria, urlOrigen) {
   const baseLista = basePartidos.map((pt) => {
     const actaVal = ACTAS_VALENTA_CAPTURAS_FFCV[pt.fecha] || null;
+    const actaJuvenil = ACTAS_JUVENIL_CAPTURAS_FFCV[pt.fecha] || null;
+    const actaRespaldo = actaVal || actaJuvenil;
     return {
       ...pt,
       categoria: categoria || pt.categoria,
       urlMapa: construirUrlGoogleMaps(pt.pabellon, pt.urlMapa),
       urlPartido: '',
       urlOrigen: urlOrigen || '',
-      goleadores: actaVal?.goleadores || null,
-      actaLocal: actaVal?.actaLocal || null,
-      actaVisitante: actaVal?.actaVisitante || null
+      goleadores: actaRespaldo?.goleadores || null,
+      actaLocal: actaRespaldo?.actaLocal || null,
+      actaVisitante: actaRespaldo?.actaVisitante || null
     };
   });
 
