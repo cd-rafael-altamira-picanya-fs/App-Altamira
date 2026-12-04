@@ -3651,6 +3651,14 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
       pabellon,
       urlMapa,
       urlPartido: raw.urlPartido || previo?.urlPartido || '',
+      // La sincronización no debe borrar los goleadores ya guardados si FFCV
+      // no devuelve el acta en esta consulta. Se conserva el dato local o el
+      // respaldo fijo de la categoría y fecha.
+      goleadores:
+        raw.goleadores ||
+        previo?.goleadores ||
+        obtenerActaRespaldoPorCategoria({ categoria: categoriaActiva || cat, fecha })?.goleadores ||
+        null,
       estado: estadoFinal,
       resultado: estadoFinal === 'jugados' ? resultadoPropio : '',
       actaLocal: estadoFinal === 'jugados' ? actaLocalEntrante : null,
