@@ -1329,6 +1329,9 @@ function normalizarListaPersonasActa(lista) {
     .filter(Boolean);
 }
 
+// Respaldo de actas de Alevín. Se completará con las actas que se vayan aportando.
+const ACTAS_ALEVIN_APP_FFCV = {};
+
 const ACTAS_VALENTA_APP_FFCV = {
   '31/10/2026': {
     pabellon: 'Pabellón Mpal. Vicent Martí "Galán" Picanya',
@@ -3512,6 +3515,7 @@ function obtenerActaRespaldoPorCategoria(partido) {
   // igual que Juvenil y Promoción Valenta. Así no dependen de que el
   // partido guardado anteriormente en el móvil ya tuviera el acta enlazada.
   if (cat.includes('benjam')) return ACTAS_CAPTURAS_FFCV[fecha] || null;
+  if (cat.includes('alevin')) return ACTAS_ALEVIN_APP_FFCV[fecha] || null;
   if (cat.includes('juvenil')) return ACTAS_JUVENIL_APP_FFCV[fecha] || null;
   return obtenerActaValentaRespaldo(partido);
 }
