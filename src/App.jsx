@@ -7593,7 +7593,7 @@ export default function App() {
                   </div>
                 ))}
 
-                <div className="info-card-title">Días y horas de entrenamientos</div>
+                <div className="info-card-title training-main-title">Días y horas de entrenamientos</div>
                 {ENTRENOS.map((sede) => (
                   <div key={sede.sede} className="card training-location-card">
                     <div className="training-location-title">{sede.sede}</div>
