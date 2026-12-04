@@ -6359,6 +6359,10 @@ export default function App() {
     const telefonoItem = limpiarTelefono(item.telefono || '');
     const edadItem = normalizarEdad(item.edad || '');
     const esUsuarioActual = obtenerClaveUnicaPerfil(item) === miClavePerfil;
+    const esDirectivaPrincipal =
+      String(item.rol || '').trim().toLowerCase() === 'directiva' ||
+      String(item.nombre || '').trim().toLowerCase() === 'directiva';
+    const nombreVisible = esDirectivaPrincipal ? 'JOSE LÁZARO LOPÉZ' : item.nombre;
     return (
       <div key={obtenerClaveUnicaPerfil(item)} className="card player-row">
         <div className="player-info">
@@ -6370,7 +6374,7 @@ export default function App() {
           </div>
           <div>
             <div className="player-name">
-              {item.nombre} {esUsuarioActual ? '(Tú)' : ''}
+              {nombreVisible} {esUsuarioActual ? '(Tú)' : ''}
             </div>
             <div className="player-sub">
               {esEspecialItem ? (
