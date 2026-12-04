@@ -12,6 +12,9 @@ test('lee la clasificación de una pestaña FFCV y no duplica el partido del cal
       <div>C.D. Rafael Altamira Picanya</div>
       <div>3 - 2</div>
       <a href="#tabla">Clasificación</a>
+      <script>
+        const urlTabla = '/competiciones/api/clasificaciones/clasificaciones_html.php?cod_grupo=123&cod_jornada=456';
+      </script>
       <table id="tabla">
         <tr><th>Pos</th><th>Equipo</th><th>Pts</th><th>PJ</th><th>PG</th><th>PE</th><th>PP</th><th>GF</th><th>GC</th><th>DG</th><th>Racha</th></tr>
         <tr><td>1</td><td>Equipo Uno</td><td>10</td><td>4</td><td>3</td><td>1</td><td>0</td><td>12</td><td>4</td><td>8</td><td>G G E G</td></tr>
@@ -61,7 +64,10 @@ test('lee la clasificación de una pestaña FFCV y no duplica el partido del cal
   assert.equal(res.body?.clasificacionActualizada, true);
   assert.equal(res.body?.clasificacion?.length, 2);
   assert.equal(res.body?.clasificacion?.[1]?.equipo, 'C.D. Rafael Altamira Picanya');
-  assert.match(res.body?.debug?.clasificacionUrl || '', /#tabla$/);
+  assert.match(
+    res.body?.debug?.clasificacionUrl || '',
+    /\/competiciones\/api\/clasificaciones\/clasificaciones_html\.php\?cod_grupo=123&cod_jornada=456$/
+  );
   assert.ok(res.body?.debug?.intentos?.some((intento) => intento.detectados > 0));
 
   const partidosJ2 = (res.body?.partidos || []).filter((partido) => partido.fecha === '03/10/2026');
