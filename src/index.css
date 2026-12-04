@@ -1226,3 +1226,78 @@ td {
   width: fit-content;
   margin: 16px auto 0;
 }
+
+/* Tarjeta de resultados generales: azul como el marcador de los partidos jugados. */
+.resultados-liga-panel {
+  background: #1e3a8a;
+  border-color: #1e3a8a;
+  color: #ffffff;
+}
+.resultados-liga-panel .info-card-title,
+.resultados-liga-panel .info-card-sub,
+.resultados-liga-panel .field-label {
+  color: #ffffff;
+}
+.resultados-liga-panel .field-input {
+  background: #ffffff;
+  color: #1e3a8a;
+  border-color: #ffffff;
+}
+.resultados-liga-panel .empty-state-card {
+  background: #ffffff;
+  color: #1e3a8a;
+  border-radius: 12px;
+}
+.resultados-liga-panel .empty-state-card .info-card-title,
+.resultados-liga-panel .empty-state-card .info-card-sub {
+  color: #1e3a8a;
+}
+.resultados-liga-partido {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #1e3a8a;
+  border: 1px solid #dbeafe;
+}
+.resultados-liga-equipo {
+  flex: 1;
+  font-weight: 700;
+  color: #1e3a8a;
+  line-height: 1.25;
+}
+.resultados-liga-equipo.local {
+  text-align: right;
+}
+.resultados-liga-equipo.visitante {
+  text-align: left;
+}
+.resultados-liga-marcador {
+  min-width: 62px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #1e3a8a;
+  color: #ffffff;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+@media (max-width: 380px) {
+  .resultados-liga-partido {
+    gap: 6px;
+    padding: 9px 7px;
+  }
+  .resultados-liga-equipo {
+    font-size: 12px;
+  }
+  .resultados-liga-marcador {
+    min-width: 54px;
+    font-size: 15px;
+  }
+}
+
