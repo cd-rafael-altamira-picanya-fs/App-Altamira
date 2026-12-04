@@ -4990,7 +4990,7 @@ export default function App() {
       return;
     }
     const objetivo = e.target;
-    if (objetivo.closest('a, input, textarea, select, [contenteditable="true"], [role="dialog"], .modal')) {
+    if (objetivo?.closest?.('input, textarea, select, [contenteditable="true"], [role="dialog"], .modal')) {
       gestoPestanaRef.current = null;
       return;
     }
@@ -5004,7 +5004,7 @@ export default function App() {
     const toque = e.changedTouches[0];
     const dx = toque.clientX - inicio.x;
     const dy = toque.clientY - inicio.y;
-    if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+    if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.15) return;
     const indiceActual = tabsPrincipales.indexOf(tab);
     if (indiceActual < 0) return;
     const siguiente = dx < 0 ? indiceActual + 1 : indiceActual - 1;
@@ -6723,9 +6723,9 @@ export default function App() {
 
   return (
     <div
-      onTouchStart={iniciarGestoPestana}
-      onTouchEnd={terminarGestoPestana}
-      onTouchCancel={() => { gestoPestanaRef.current = null; }}
+      onTouchStartCapture={iniciarGestoPestana}
+      onTouchEndCapture={terminarGestoPestana}
+      onTouchCancelCapture={() => { gestoPestanaRef.current = null; }}
       style={{ touchAction: 'pan-y' }}
     >
       <PantallaDetallePartidoSeleccionado
