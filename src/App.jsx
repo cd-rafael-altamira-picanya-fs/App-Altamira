@@ -6923,32 +6923,119 @@ export default function App() {
                 </select>
               </div>
               {normalizarCategoria(categoriaResultadosActiva).includes('juvenil') ? (
-                [1, 10].includes(jornadaResultadosActiva) ? (
+                Array.from({ length: 10 }, (_, i) => i + 1).includes(jornadaResultadosActiva) ? (
                   <div>
-                    <div className="info-card-sub" style={{ margin: '8px 0 12px' }}>Jornada {jornadaResultadosActiva} · {jornadaResultadosActiva === 1 ? '18 y 19/09/2026' : '29/11/2026'} · Resultados oficiales compartidos</div>
-                    {(
-                      jornadaResultadosActiva === 1
-                        ? [
-                            ['Santa Ana Algemesí C.D.', 0, 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 6],
-                            ['C.D. Alameda «B»', 4, 'C.D. Rafael Altamira Picanya «A»', 2],
-                            ['Alaquàs C.F.S. «B»', 3, 'C.D. Futsal Hispànic Fuensanta «B»', 1],
-                            ['F.S. Sueca', 2, 'C.F.S. Aliança Quart de Poblet «A»', 3],
-                            ['F.S. Picassent «B»', 4, 'Font de la Figuera C.F.', 0],
-                            ['Inter Montesa F.S.', 4, 'C.F.S. At. Massanassa «A»', 3],
-                            ['C.F.S. Futsacar «A»', 0, 'Alzira F.S. Autal «B»', 2],
-                            ['C.D. Senabre «B»', 1, 'C.B. Inmaculada Corazón de María', 3]
-                          ]
-                        : [
-                            ['C.D. Corbera Lambert Logística y Gestión Port. «A»', 9, 'F.S. Sueca', 4],
-                            ['C.F.S. Aliança Quart de Poblet «A»', 2, 'C.D. Rafael Altamira Picanya «A»', 1],
-                            ['Font de la Figuera C.F.', 2, 'Alzira F.S. Autal «B»', 2],
-                            ['C.F.S. Futsacar «A»', 2, 'Inter Montesa F.S.', 4],
-                            ['C.B. Inmaculada Corazón de María', 7, 'C.F.S. At. Massanassa «A»', 1],
-                            ['C.D. Senabre «B»', 4, 'C.D. Futsal Hispànic Fuensanta «B»', 3],
-                            ['F.S. Picassent «B»', 2, 'Alaquàs C.F.S. «B»', 6],
-                            ['Santa Ana Algemesí C.D.', 6, 'C.D. Alameda «B»', 4]
-                          ]
-                    ).map((p, i) => (
+                    <div className="info-card-sub" style={{ margin: '8px 0 12px' }}>
+                      Jornada {jornadaResultadosActiva} · {({
+                        1: '18 y 19/09/2026', 2: '25, 26 y 27/09/2026',
+                        3: '3, 4, 6, 13, 14 y 21/10/2026', 4: '16, 17/10 y 8, 12/11/2026',
+                        5: '23 y 24/10/2026', 6: '30 y 31/10 y 15/11/2026',
+                        7: '4, 6, 7 y 8/11/2026', 8: '13, 14 y 19/11/2026',
+                        9: '21 y 22/11/2026', 10: '29/11/2026'
+                      })[jornadaResultadosActiva]} · Resultados oficiales compartidos
+                    </div>
+                    {({
+                      1: [
+                        ['Santa Ana Algemesí C.D.', 0, 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 6],
+                        ['C.D. Alameda «B»', 4, 'C.D. Rafael Altamira Picanya «A»', 2],
+                        ['Alaquàs C.F.S. «B»', 3, 'C.D. Futsal Hispànic Fuensanta «B»', 1],
+                        ['F.S. Sueca', 2, 'C.F.S. Aliança Quart de Poblet «A»', 3],
+                        ['F.S. Picassent «B»', 4, 'Font de la Figuera C.F.', 0],
+                        ['Inter Montesa F.S.', 4, 'C.F.S. At. Massanassa «A»', 3],
+                        ['C.F.S. Futsacar «A»', 0, 'Alzira F.S. Autal «B»', 2],
+                        ['C.D. Senabre «B»', 1, 'C.B. Inmaculada Corazón de María', 3]
+                      ],
+                      2: [
+                        ['C.D. Corbera Lambert Logística y Gestión Port. «A»', 5, 'C.F.S. Futsacar «A»', 0],
+                        ['C.F.S. Aliança Quart de Poblet «A»', 5, 'C.D. Senabre «B»', 3],
+                        ['C.D. Rafael Altamira Picanya «A»', 0, 'Alaquàs C.F.S. «B»', 4],
+                        ['Font de la Figuera C.F.', 3, 'Santa Ana Algemesí C.D.', 1],
+                        ['C.B. Inmaculada Corazón de María', 4, 'F.S. Picassent «B»', 2],
+                        ['C.F.S. At. Massanassa «A»', 4, 'C.D. Alameda «B»', 2],
+                        ['C.D. Futsal Hispànic Fuensanta «B»', 2, 'F.S. Sueca', 7],
+                        ['Alzira F.S. Autal «B»', 2, 'Inter Montesa F.S.', 2]
+                      ],
+                      3: [
+                        ['Santa Ana Algemesí C.D.', 4, 'C.B. Inmaculada Corazón de María', 0],
+                        ['F.S. Picassent «B»', 7, 'C.F.S. Aliança Quart de Poblet «A»', 3],
+                        ['F.S. Sueca', 10, 'C.D. Senabre «B»', 4],
+                        ['C.D. Futsal Hispànic Fuensanta «B»', 2, 'C.D. Rafael Altamira Picanya «A»', 1],
+                        ['C.F.S. Futsacar «A»', 1, 'Font de la Figuera C.F.', 2],
+                        ['Alaquàs C.F.S. «B»', 4, 'C.F.S. At. Massanassa «A»', 6],
+                        ['Inter Montesa F.S.', 2, 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 9],
+                        ['C.D. Alameda «B»', 2, 'Alzira F.S. Autal «B»', 3]
+                      ],
+                      4: [
+                        ['C.D. Corbera Lambert Logística y Gestión Port. «A»', 10, 'C.D. Alameda «B»', 3],
+                        ['C.D. Senabre «B»', 3, 'F.S. Picassent «B»', 9],
+                        ['C.B. Inmaculada Corazón de María', 3, 'C.F.S. Futsacar «A»', 1],
+                        ['C.D. Rafael Altamira Picanya «A»', 2, 'F.S. Sueca', 3],
+                        ['C.F.S. Aliança Quart de Poblet «A»', 2, 'Santa Ana Algemesí C.D.', 3],
+                        ['C.F.S. At. Massanassa «A»', 9, 'C.D. Futsal Hispànic Fuensanta «B»', 0],
+                        ['Font de la Figuera C.F.', 5, 'Inter Montesa F.S.', 0],
+                        ['Alzira F.S. Autal «B»', 10, 'Alaquàs C.F.S. «B»', 2]
+                      ],
+                      5: [
+                        ['Inter Montesa F.S.', 4, 'C.B. Inmaculada Corazón de María', 2],
+                        ['C.F.S. Futsacar «A»', 3, 'C.F.S. Aliança Quart de Poblet «A»', 4],
+                        ['F.S. Sueca', 2, 'F.S. Picassent «B»', 3],
+                        ['Santa Ana Algemesí C.D.', 10, 'C.D. Senabre «B»', 2],
+                        ['Alaquàs C.F.S. «B»', 1, 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 2],
+                        ['C.D. Rafael Altamira Picanya «A»', 3, 'C.F.S. At. Massanassa «A»', 4],
+                        ['C.D. Alameda «B»', 3, 'Font de la Figuera C.F.', 4],
+                        ['C.D. Futsal Hispànic Fuensanta «B»', 1, 'Alzira F.S. Autal «B»', 12]
+                      ],
+                      6: [
+                        ['C.D. Senabre «B»', 5, 'C.F.S. Futsacar «A»', 5],
+                        ['C.F.S. At. Massanassa «A»', 7, 'F.S. Sueca', 5],
+                        ['C.B. Inmaculada Corazón de María', 5, 'C.D. Alameda «B»', 1],
+                        ['F.S. Picassent «B»', 8, 'Santa Ana Algemesí C.D.', 4],
+                        ['Font de la Figuera C.F.', 4, 'Alaquàs C.F.S. «B»', 2],
+                        ['C.F.S. Aliança Quart de Poblet «A»', 3, 'Inter Montesa F.S.', 4],
+                        ['C.D. Corbera Lambert Logística y Gestión Port. «A»', 9, 'C.D. Futsal Hispànic Fuensanta «B»', 0],
+                        ['Alzira F.S. Autal «B»', 5, 'C.D. Rafael Altamira Picanya «A»', 0]
+                      ],
+                      7: [
+                        ['C.D. Futsal Hispànic Fuensanta «B»', 1, 'Font de la Figuera C.F.', 4],
+                        ['Inter Montesa F.S.', 6, 'C.D. Senabre «B»', 4],
+                        ['C.F.S. Futsacar «A»', 1, 'F.S. Picassent «B»', 7],
+                        ['F.S. Sueca', 2, 'Santa Ana Algemesí C.D.', 2],
+                        ['Alaquàs C.F.S. «B»', 4, 'C.B. Inmaculada Corazón de María', 6],
+                        ['C.D. Rafael Altamira Picanya «A»', 3, 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 11],
+                        ['C.F.S. At. Massanassa «A»', 4, 'Alzira F.S. Autal «B»', 3],
+                        ['C.D. Alameda «B»', 0, 'C.F.S. Aliança Quart de Poblet «A»', 2]
+                      ],
+                      8: [
+                        ['F.S. Picassent «B»', 7, 'Inter Montesa F.S.', 3],
+                        ['Santa Ana Algemesí C.D.', 4, 'C.F.S. Futsacar «A»', 5],
+                        ['C.B. Inmaculada Corazón de María', 7, 'C.D. Futsal Hispànic Fuensanta «B»', 0],
+                        ['C.D. Corbera Lambert Logística y Gestión Port. «A»', 8, 'C.F.S. At. Massanassa «A»', 0],
+                        ['C.D. Senabre «B»', 2, 'C.D. Alameda «B»', 4],
+                        ['C.F.S. Aliança Quart de Poblet «A»', 8, 'Alaquàs C.F.S. «B»', 2],
+                        ['Font de la Figuera C.F.', 4, 'C.D. Rafael Altamira Picanya «A»', 1],
+                        ['Alzira F.S. Autal «B»', 2, 'F.S. Sueca', 1]
+                      ],
+                      9: [
+                        ['C.D. Alameda «B»', 3, 'F.S. Picassent «B»', 3],
+                        ['Alaquàs C.F.S. «B»', 8, 'C.D. Senabre «B»', 1],
+                        ['F.S. Sueca', 6, 'C.F.S. Futsacar «A»', 1],
+                        ['C.D. Rafael Altamira Picanya «A»', 4, 'C.B. Inmaculada Corazón de María', 5],
+                        ['C.D. Futsal Hispànic Fuensanta «B»', 1, 'C.F.S. Aliança Quart de Poblet «A»', 7],
+                        ['C.F.S. At. Massanassa «A»', 2, 'Font de la Figuera C.F.', 0],
+                        ['Inter Montesa F.S.', 5, 'Santa Ana Algemesí C.D.', 5],
+                        ['Alzira F.S. Autal «B»', 1, 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 5]
+                      ],
+                      10: [
+                        ['C.D. Corbera Lambert Logística y Gestión Port. «A»', 9, 'F.S. Sueca', 4],
+                        ['C.F.S. Aliança Quart de Poblet «A»', 2, 'C.D. Rafael Altamira Picanya «A»', 1],
+                        ['Font de la Figuera C.F.', 2, 'Alzira F.S. Autal «B»', 2],
+                        ['C.F.S. Futsacar «A»', 2, 'Inter Montesa F.S.', 4],
+                        ['C.B. Inmaculada Corazón de María', 7, 'C.F.S. At. Massanassa «A»', 1],
+                        ['C.D. Senabre «B»', 4, 'C.D. Futsal Hispànic Fuensanta «B»', 3],
+                        ['F.S. Picassent «B»', 2, 'Alaquàs C.F.S. «B»', 6],
+                        ['Santa Ana Algemesí C.D.', 6, 'C.D. Alameda «B»', 4]
+                      ]
+                    }[jornadaResultadosActiva] || []).map((p, i) => (
                       <div className="resultados-liga-partido" key={i}>
                         <div className="resultados-liga-equipo local">{p[0]}</div>
                         <div className="resultados-liga-marcador">{p[1]} - {p[3]}</div>
