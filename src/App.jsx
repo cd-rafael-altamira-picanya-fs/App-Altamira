@@ -3907,17 +3907,17 @@ function FilaJugadorAlineacion({ jugador, mostrarDorsal = true }) {
 
 const CLASIFICACIONES_FFCV_INICIALES = {
   benjamin: [
-    { posicion: 1, equipo: "Col. Trinitarias Valencia 'A'", pts: 0, pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, racha: 'E E E E' },
-    { posicion: 2, equipo: "Col. Santo Villanueva (Agustinos) 'A'", pts: 0, pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, racha: 'E E E E' },
-    { posicion: 3, equipo: "Salesianos San Antonio Abad 'A'", pts: 0, pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, racha: 'E E E E' },
-    { posicion: 4, equipo: "S.D. San Pedro Pascual 'A'", pts: 0, pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, racha: 'E E E E' },
-    { posicion: 5, equipo: "C.D. Sagrada Familia 'A'", pts: 0, pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, racha: 'E E E E' },
-    { posicion: 6, equipo: "EDELWEISS SCHOOL 'A'", pts: 0, pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, racha: 'E E E E' },
-    { posicion: 7, equipo: "C.E. La Anunciación 'A'", pts: 0, pj: 3, pg: 0, pe: 3, pp: 0, gf: 0, gc: 0, racha: 'E E E' },
-    { posicion: 8, equipo: 'C.D. Juan Comenius', pts: 0, pj: 3, pg: 0, pe: 3, pp: 0, gf: 0, gc: 0, racha: 'E E E' },
-    { posicion: 9, equipo: 'C.B. Inmaculada Corazon de María \'A\'', pts: 0, pj: 3, pg: 0, pe: 3, pp: 0, gf: 0, gc: 0, racha: 'E E E' },
-    { posicion: 10, equipo: 'C.D. Rafael Altamira Picanya', pts: 0, pj: 3, pg: 0, pe: 3, pp: 0, gf: 0, gc: 0, racha: 'E E E' },
-    { posicion: 11, equipo: "Col. Niño Jesús 'A'", pts: 0, pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, racha: 'E E E E' }
+    { posicion: 1, equipo: "Col. Trinitarias Valencia 'A'", pts: 4, pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, racha: 'E E E E' },
+    { posicion: 2, equipo: "Col. Santo Villanueva (Agustinos) 'A'", pts: 4, pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, racha: 'E E E E' },
+    { posicion: 3, equipo: "Salesianos San Antonio Abad 'A'", pts: 4, pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, racha: 'E E E E' },
+    { posicion: 4, equipo: "S.D. San Pedro Pascual 'A'", pts: 4, pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, racha: 'E E E E' },
+    { posicion: 5, equipo: "C.D. Sagrada Familia 'A'", pts: 4, pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, racha: 'E E E E' },
+    { posicion: 6, equipo: "EDELWEISS SCHOOL 'A'", pts: 4, pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, racha: 'E E E E' },
+    { posicion: 7, equipo: "Col. Niño Jesús 'A'", pts: 4, pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, racha: 'E E E E' },
+    { posicion: 8, equipo: "C.E. La Anunciación 'A'", pts: 3, pj: 3, pg: 0, pe: 3, pp: 0, gf: 0, gc: 0, racha: 'E E E' },
+    { posicion: 9, equipo: 'C.D. Juan Comenius', pts: 3, pj: 3, pg: 0, pe: 3, pp: 0, gf: 0, gc: 0, racha: 'E E E' },
+    { posicion: 10, equipo: 'C.B. Inmaculada Corazon de María \'A\'', pts: 3, pj: 3, pg: 0, pe: 3, pp: 0, gf: 0, gc: 0, racha: 'E E E' },
+    { posicion: 11, equipo: 'C.D. Rafael Altamira Picanya', pts: 3, pj: 3, pg: 0, pe: 3, pp: 0, gf: 0, gc: 0, racha: 'E E E' }
   ],
   juvenil: [
     { posicion: 1, equipo: "C.D. Corbera Lambert Logística y Gestión Port. 'A'", pts: 30, pj: 10, pg: 10, pe: 0, pp: 0, gf: 74, gc: 14, racha: 'G G G G G' },
