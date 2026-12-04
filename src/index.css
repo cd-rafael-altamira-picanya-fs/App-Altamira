@@ -1384,3 +1384,78 @@ td {
   border-color: #dbeafe;
   color: #1e3a8a;
 }
+
+
+/* Presentación de equipos en las tarjetas de Partidos. */
+.partido-equipos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 12px;
+}
+.partido-equipo {
+  min-width: 0;
+  color: #ffffff;
+  font-size: 14px;
+  line-height: 1.25;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.partido-equipo-local { text-align: left; }
+.partido-equipo-visitante { text-align: right; }
+.partido-centro {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+}
+.partido-vs {
+  color: #bfdbfe;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+.partido-marcador {
+  display: inline-block;
+  min-width: 52px;
+  padding: 6px 7px;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #1e3a8a;
+  text-align: center;
+  font-size: 18px;
+  line-height: 1;
+  font-weight: 900;
+}
+.partido-fecha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(255,255,255,.24);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .2px;
+}
+.partido-pabellon {
+  margin-top: 7px;
+  font-size: 12px;
+  opacity: .9;
+}
+.partido-descanso-nombre {
+  margin: 14px 0;
+  text-align: center;
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 15px;
+}
+@media (max-width: 380px) {
+  .partido-equipos { gap: 5px; }
+  .partido-equipo { font-size: 12px; }
+  .partido-centro { min-width: 42px; }
+  .partido-marcador { min-width: 46px; font-size: 16px; }
+  .partido-fecha { font-size: 11px; }
+}
