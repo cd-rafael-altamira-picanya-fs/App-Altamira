@@ -2041,3 +2041,10 @@ body {
   .section-switcher { gap: 4px !important; padding: 5px !important; }
   .section-switcher > button.subtab { font-size: 10.5px !important; padding: 7px 3px !important; }
 }
+
+
+/* Los nombres se muestran en mayúsculas en las tarjetas sin alterar el texto guardado ni los campos de registro. */
+.player-name,
+.mi-perfil-nombre {
+  text-transform: uppercase;
+}
