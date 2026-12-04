@@ -5165,6 +5165,10 @@ export default function App() {
     Boolean(isAdmin) ||
     rolActual.includes('entrenador') ||
     rolActual.includes('directiva');
+  const puedeVerCorreosPrivados =
+    Boolean(isAdmin) ||
+    rolActual.includes('entrenador') ||
+    rolActual.includes('directiva');
   const puedeGestionarAlaYGoles =
     Boolean(isAdmin) ||
     rolActual.includes('entrenador') ||
@@ -5792,6 +5796,10 @@ export default function App() {
       alert('El campo Nombre / Seudónimo * es obligatorio.');
       return;
     }
+    if (!correoLimpio || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoLimpio)) {
+      alert('Introduce un correo electrónico válido. Es obligatorio.');
+      return;
+    }
     if (!esEspecial && !dorsalLimpio) {
       alert('El campo Dorsal * es obligatorio (y distinto de 0).');
       return;
@@ -6381,6 +6389,13 @@ export default function App() {
                 </a>
               </div>
             )}
+            {puedeVerCorreosPrivados && item.correo && (
+              <div className="player-phone">
+                <a href={`mailto:${item.correo}`} className="player-phone-link">
+                  {item.correo}
+                </a>
+              </div>
+            )}
           </div>
         </div>
         {isAdmin && (
@@ -6449,6 +6464,7 @@ export default function App() {
                 onClick={() => {
                   setModoRegistroJugador(true);
                   setFormNombre('');
+                  setFormCorreo('');
                   setFormDorsal('');
                   setFormCategoria('');
                   setFormTelefono('');
@@ -6467,7 +6483,7 @@ export default function App() {
                 <UserPlus size={19} /> Registro de Jugador
               </div>
               <p className="auth-note">
-                Los campos con * son obligatorios. La foto es <strong>opcional</strong>. Tu teléfono solo será visible para Directiva y entrenadores.
+                Los campos con * son obligatorios. La foto es <strong>opcional</strong>. Tu teléfono y correo solo serán visibles para Directiva, entrenador y segundo entrenador.
               </p>
 
               <div className="avatar-upload-box">
@@ -6498,6 +6514,19 @@ export default function App() {
                   placeholder="Ej. Dani o Daniel López *"
                   value={formNombre}
                   onChange={(e) => setFormNombre(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="field-group">
+                <label className="field-label">Correo electrónico *</label>
+                <input
+                  type="email"
+                  className="field-input"
+                  placeholder="tu correo electrónico *"
+                  value={formCorreo}
+                  onChange={(e) => setFormCorreo(e.target.value)}
+                  autoComplete="email"
                   required
                 />
               </div>
@@ -6650,6 +6679,19 @@ export default function App() {
                 placeholder="Nombre o seudónimo *"
                 value={formNombre}
                 onChange={(e) => setFormNombre(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="field-group">
+              <label className="field-label">Correo electrónico *</label>
+              <input
+                type="email"
+                className="field-input"
+                placeholder="Tu correo electrónico *"
+                value={formCorreo}
+                onChange={(e) => setFormCorreo(e.target.value)}
+                autoComplete="email"
                 required
               />
             </div>
