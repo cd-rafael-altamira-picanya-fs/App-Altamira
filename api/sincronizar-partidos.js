@@ -840,6 +840,9 @@ const ACTAS_VALENTA_CAPTURAS_FFCV = {
   }
 };
 
+// Respaldo de actas de Alevín; se rellenará al incorporar las actas de cada jornada.
+const ACTAS_ALEVIN_CAPTURAS_FFCV = {};
+
 const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
   {
     jornada: 1,
@@ -1136,8 +1139,9 @@ function combinarConCalendarioAlevin(partidosDetectados, categoria, urlOrigen) {
     urlMapa: construirUrlGoogleMaps(pt.pabellon, pt.urlMapa),
     urlPartido: '',
     urlOrigen: urlOrigen || '',
-    actaLocal: null,
-    actaVisitante: null
+    goleadores: ACTAS_ALEVIN_CAPTURAS_FFCV[pt.fecha]?.goleadores || null,
+    actaLocal: ACTAS_ALEVIN_CAPTURAS_FFCV[pt.fecha]?.actaLocal || null,
+    actaVisitante: ACTAS_ALEVIN_CAPTURAS_FFCV[pt.fecha]?.actaVisitante || null
   }));
 
   if (!Array.isArray(partidosDetectados) || partidosDetectados.length === 0) {
