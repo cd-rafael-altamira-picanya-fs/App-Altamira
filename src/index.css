@@ -1263,6 +1263,7 @@ td {
 .resultados-liga-panel {
   background: #1e3a8a;
   border-color: #1e3a8a;
+  border-left: 4px solid #eab308;
   color: #ffffff;
 }
 .resultados-liga-panel .info-card-title,
@@ -1367,6 +1368,7 @@ td {
 .partido-card {
   background: #1e3a8a;
   border-color: #1e3a8a;
+  border-left: 4px solid #eab308;
   color: #ffffff;
 }
 .partido-card .aviso-heading,
