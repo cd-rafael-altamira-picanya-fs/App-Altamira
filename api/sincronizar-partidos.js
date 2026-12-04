@@ -202,7 +202,7 @@ function localizarUrlClasificacionFfcv(htmlEquipo, urlBase) {
 
   // Algunas fichas FFCV montan las pestañas con data-url/data-href en vez
   // de enlaces normales; también buscamos esos atributos.
-  const regexAtributos = /(?:href|src|data-url|data-href)\s*=\s*(["'])(.*?)\1/gi;
+  const regexAtributos = /(?:href|src|data-url|data-href|data-target|data-bs-target)\s*=\s*(["'])(.*?)\1/gi;
   let coincidencia;
   while ((coincidencia = regexAtributos.exec(html)) !== null) {
     const valor = String(coincidencia[2] || '').replace(/&amp;/gi, '&');
