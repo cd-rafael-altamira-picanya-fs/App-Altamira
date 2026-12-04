@@ -6831,10 +6831,7 @@ export default function App() {
                       <div className="partido-descanso-nombre">{NOMBRE_CLUB_APP} · DESCANSA</div>
                     ) : (
                       <div className="partido-equipos">
-                        <div className="partido-equipo partido-equipo-local">
-                          <span className="partido-condicion-equipo">LOCAL</span>
-                          <span className="partido-nombre-equipo">{equipoLocalTarjeta}</span>
-                        </div>
+                        <div className="partido-equipo partido-equipo-local">{equipoLocalTarjeta}</div>
                         <div className="partido-centro">
                           {resultadoPropioTarjeta ? (
                             <span className="partido-marcador">{resultadoPropioTarjeta}</span>
@@ -6842,10 +6839,7 @@ export default function App() {
                             <span className="partido-vs">VS</span>
                           )}
                         </div>
-                        <div className="partido-equipo partido-equipo-visitante">
-                          <span className="partido-condicion-equipo">VISITANTE</span>
-                          <span className="partido-nombre-equipo">{equipoVisitanteTarjeta}</span>
-                        </div>
+                        <div className="partido-equipo partido-equipo-visitante">{equipoVisitanteTarjeta}</div>
                       </div>
                     )}
                     <div className="partido-fecha">
