@@ -1536,6 +1536,1820 @@ const ACTAS_VALENTA_APP_FFCV = {
   }
 };
 
+const ACTAS_JUVENIL_APP_FFCV = {
+  "18/09/2026": {
+    "pabellon": "Pabellón Deportivo San José de Calasanz",
+    "resultado": "2 - 4",
+    "goleadores": {
+      "local": [
+        {
+          "nombre": "Rodrigo Mocholí",
+          "minutos": "11', 14'"
+        },
+        {
+          "nombre": "Jaime Rotea",
+          "minutos": "20'"
+        },
+        {
+          "nombre": "J. Martínez",
+          "minutos": "49'"
+        }
+      ],
+      "visitante": [
+        {
+          "nombre": "Emanuel Coronado Mamany",
+          "minutos": "3'"
+        },
+        {
+          "nombre": "Ali Bairouki Zarouki",
+          "minutos": "33'"
+        }
+      ]
+    },
+    "actaLocal": {
+      "sistema": "1-1-2-1",
+      "titulares": [
+        {
+          "nombre": "LLACER SANZ, ALVARO",
+          "posicion": "Portero/a",
+          "dorsal": "11",
+          "foto": "",
+          "badge": "PT",
+          "badgeColor": "#06b6d4"
+        },
+        {
+          "nombre": "HERNÁNDEZ TARAZAGA, NICOLAS",
+          "posicion": "",
+          "dorsal": "3",
+          "foto": ""
+        },
+        {
+          "nombre": "MARTINEZ PEÑA, JOAN",
+          "posicion": "",
+          "dorsal": "7",
+          "foto": "",
+          "badge": "C",
+          "badgeColor": "#f97316"
+        },
+        {
+          "nombre": "ROTEA PUIG TERRERO, JAIME",
+          "posicion": "",
+          "dorsal": "10",
+          "foto": ""
+        },
+        {
+          "nombre": "LLUCH LUCIA, ADRIAN",
+          "posicion": "",
+          "dorsal": "18",
+          "foto": ""
+        }
+      ],
+      "suplentes": [
+        {
+          "nombre": "AUCEJO RUIZ DE SOLA, NICOLÁS",
+          "posicion": "",
+          "dorsal": "1",
+          "foto": "",
+          "badge": "PS",
+          "badgeColor": "#f97316"
+        },
+        {
+          "nombre": "MENDOZA BORDILS, JOSÉ ANTONIO",
+          "posicion": "",
+          "dorsal": "8",
+          "foto": ""
+        },
+        {
+          "nombre": "SANCHIS SANCHEZ, FRANCISCO",
+          "posicion": "",
+          "dorsal": "9",
+          "foto": ""
+        },
+        {
+          "nombre": "MOCHOLI PONS, RODRIGO",
+          "posicion": "",
+          "dorsal": "19",
+          "foto": ""
+        },
+        {
+          "nombre": "SEGURA PLA, CARLOS",
+          "posicion": "",
+          "dorsal": "32",
+          "foto": ""
+        }
+      ],
+      "cuerpoTecnico": [
+        {
+          "nombre": "GORDILLO LAVARIAS, IVAN",
+          "posicion": "Entrenador",
+          "dorsal": "",
+          "foto": ""
+        }
+      ]
+    },
+    "actaVisitante": {
+      "sistema": "1-1-2-1",
+      "titulares": [
+        {
+          "nombre": "URIBELARREA MORALES, DEMIAN",
+          "posicion": "Portero/a",
+          "dorsal": "1",
+          "foto": "",
+          "badge": "PT",
+          "badgeColor": "#06b6d4"
+        },
+        {
+          "nombre": "LOPEZ MORO, FRANCISCO JOSE",
+          "posicion": "Alas",
+          "dorsal": "7",
+          "foto": ""
+        },
+        {
+          "nombre": "VERA HERRAIZ, PAU",
+          "posicion": "Pivot",
+          "dorsal": "8",
+          "foto": "",
+          "badge": "C",
+          "badgeColor": "#f97316"
+        },
+        {
+          "nombre": "COLMENA GIMÉNEZ, DANIEL",
+          "posicion": "Alas",
+          "dorsal": "9",
+          "foto": ""
+        },
+        {
+          "nombre": "NAVARRO PEREZ, MARIO",
+          "posicion": "Cierre",
+          "dorsal": "14",
+          "foto": ""
+        }
+      ],
+      "suplentes": [
+        {
+          "nombre": "BAIROUKI ZAROUKI, ALI",
+          "posicion": "Cierre",
+          "dorsal": "10",
+          "foto": ""
+        },
+        {
+          "nombre": "CORONADO MAMANY, EMANUEL",
+          "posicion": "Pivot",
+          "dorsal": "11",
+          "foto": ""
+        },
+        {
+          "nombre": "VERGARA BEJARANO, SEBASTIAN",
+          "posicion": "Alas",
+          "dorsal": "28",
+          "foto": ""
+        }
+      ],
+      "cuerpoTecnico": [
+        {
+          "nombre": "LÁZARO GÓMEZ, SERGIO",
+          "posicion": "Entrenador",
+          "dorsal": "",
+          "foto": ""
+        },
+        {
+          "nombre": "Guillen",
+          "posicion": "Delegado Visitante",
+          "dorsal": "",
+          "foto": ""
+        }
+      ]
+    }
+  },
+  "26/09/2026": {
+    "pabellon": "Polideportivo de Picanya Pista Techada",
+    "resultado": "0 - 4",
+    "goleadores": {
+      "local": [],
+      "visitante": [
+        {
+          "nombre": "Q. Domingo",
+          "minutos": "15'"
+        },
+        {
+          "nombre": "C. Blasco",
+          "minutos": "26', 38'"
+        },
+        {
+          "nombre": "T. Domingo",
+          "minutos": "37'"
+        }
+      ]
+    },
+    "actaLocal": {
+      "sistema": "1-1-2-1",
+      "titulares": [
+        {
+          "nombre": "URIBELARREA MORALES, DEMIAN",
+          "posicion": "Portero/a",
+          "dorsal": "1",
+          "foto": "",
+          "badge": "PT",
+          "badgeColor": "#06b6d4"
+        },
+        {
+          "nombre": "LOPEZ MORO, FRANCISCO JOSE",
+          "posicion": "Alas",
+          "dorsal": "7",
+          "foto": ""
+        },
+        {
+          "nombre": "VERA HERRAIZ, PAU",
+          "posicion": "Alas",
+          "dorsal": "8",
+          "foto": "",
+          "badge": "C",
+          "badgeColor": "#f97316"
+        },
+        {
+          "nombre": "COLMENA GIMÉNEZ, DANIEL",
+          "posicion": "Pivot",
+          "dorsal": "9",
+          "foto": ""
+        },
+        {
+          "nombre": "NAVARRO PEREZ, MARIO",
+          "posicion": "Cierre",
+          "dorsal": "14",
+          "foto": ""
+        }
+      ],
+      "suplentes": [
+        {
+          "nombre": "BAIROUKI ZAROUKI, ALI",
+          "posicion": "Alas",
+          "dorsal": "10",
+          "foto": ""
+        },
+        {
+          "nombre": "CORONADO MAMANY, EMANUEL",
+          "posicion": "Pivot",
+          "dorsal": "11",
+          "foto": ""
+        },
+        {
+          "nombre": "ANCHEL CANALES, DANIEL",
+          "posicion": "Alas",
+          "dorsal": "19",
+          "foto": ""
+        },
+        {
+          "nombre": "COLMENA GIMÉNEZ, JAVIER",
+          "posicion": "Alas",
+          "dorsal": "27",
+          "foto": ""
+        },
+        {
+          "nombre": "VERGARA BEJARANO, SEBASTIAN",
+          "posicion": "Alas",
+          "dorsal": "28",
+          "foto": ""
+        }
+      ],
+      "cuerpoTecnico": [
+        {
+          "nombre": "LÁZARO GÓMEZ, SERGIO",
+          "posicion": "Entrenador",
+          "dorsal": "",
+          "foto": ""
+        }
+      ]
+    },
+    "actaVisitante": {
+      "sistema": "1-1-2-1",
+      "titulares": [
+        {
+          "nombre": "COMES CASTILLO, RAFAEL",
+          "posicion": "Portero/a",
+          "dorsal": "33",
+          "foto": "",
+          "badge": "PT",
+          "badgeColor": "#06b6d4"
+        },
+        {
+          "nombre": "BLASCO GADEA, CARLES",
+          "posicion": "Alas",
+          "dorsal": "10",
+          "foto": ""
+        },
+        {
+          "nombre": "DOMINGO PEREZ, TONI",
+          "posicion": "Cierre",
+          "dorsal": "19",
+          "foto": ""
+        },
+        {
+          "nombre": "ESCUTIA CASTAÑOS, CÉSAR",
+          "posicion": "Pivot",
+          "dorsal": "61",
+          "foto": ""
+        },
+        {
+          "nombre": "DOMINGO PEREZ, QUIQUE",
+          "posicion": "Alas",
+          "dorsal": "98",
+          "foto": ""
+        }
+      ],
+      "suplentes": [
+        {
+          "nombre": "FUENTES BUSTAMANTE, ADRIÁN",
+          "posicion": "",
+          "dorsal": "4",
+          "foto": ""
+        },
+        {
+          "nombre": "PEREZ GOMEZ, ALVARO",
+          "posicion": "",
+          "dorsal": "5",
+          "foto": ""
+        },
+        {
+          "nombre": "PEREZ GOMEZ, PABLO",
+          "posicion": "",
+          "dorsal": "6",
+          "foto": ""
+        },
+        {
+          "nombre": "SEVILLA MESA, DAVID",
+          "posicion": "",
+          "dorsal": "8",
+          "foto": "",
+          "badge": "C",
+          "badgeColor": "#f97316"
+        },
+        {
+          "nombre": "ESTESO GIRON, FERNANDO",
+          "posicion": "",
+          "dorsal": "22",
+          "foto": ""
+        },
+        {
+          "nombre": "ROCHINA SERRANO, MARCOS",
+          "posicion": "",
+          "dorsal": "80",
+          "foto": ""
+        }
+      ],
+      "cuerpoTecnico": [
+        {
+          "nombre": "MARTÍNEZ GIL, JORGE",
+          "posicion": "Entrenador",
+          "dorsal": "",
+          "foto": ""
+        },
+        {
+          "nombre": "CAMPOS EMBAREK, ISMAEL",
+          "posicion": "Delegado Visitante",
+          "dorsal": "",
+          "foto": ""
+        }
+      ]
+    }
+  },
+  "04/10/2026": {
+    "pabellon": "Pabellón Deportivo Anabel Medina Torrent",
+    "resultado": "1 - 2",
+    "goleadores": {
+      "local": [
+        {
+          "nombre": "C. Merino",
+          "minutos": "45', 48'"
+        }
+      ],
+      "visitante": [
+        {
+          "nombre": "Ali Bairouki Zarouki",
+          "minutos": "12'"
+        }
+      ]
+    },
+    "actaLocal": {
+      "sistema": "1-1-2-1",
+      "titulares": [
+        {
+          "nombre": "BALLESTEROS GOMEZ-LOBO, LUCAS",
+          "posicion": "Portero/a",
+          "dorsal": "1",
+          "foto": "",
+          "badge": "PT",
+          "badgeColor": "#06b6d4"
+        },
+        {
+          "nombre": "MERINO CABALLERO, CARLOS",
+          "posicion": "Alas",
+          "dorsal": "8",
+          "foto": ""
+        },
+        {
+          "nombre": "ANCHEL ROJO, JAVIER",
+          "posicion": "Pivot",
+          "dorsal": "11",
+          "foto": ""
+        },
+        {
+          "nombre": "GARRIGUES GUZMAN, JAVIER",
+          "posicion": "Cierre",
+          "dorsal": "37",
+          "foto": ""
+        },
+        {
+          "nombre": "ARLANDIS DIAZ, MIGUEL",
+          "posicion": "Alas",
+          "dorsal": "66",
+          "foto": ""
+        }
+      ],
+      "suplentes": [
+        {
+          "nombre": "SORIANO RODRIGUEZ, JAVIER",
+          "posicion": "Pivot",
+          "dorsal": "4",
+          "foto": ""
+        },
+        {
+          "nombre": "SANCHIS DEL AMO, LUIS",
+          "posicion": "Alas",
+          "dorsal": "7",
+          "foto": ""
+        },
+        {
+          "nombre": "MARQUEZ CUBES, AITOR",
+          "posicion": "Alas",
+          "dorsal": "9",
+          "foto": ""
+        },
+        {
+          "nombre": "NAVARRO CARRASCO, PEPE",
+          "posicion": "Alas",
+          "dorsal": "17",
+          "foto": ""
+        },
+        {
+          "nombre": "SOTO ADAN, FERRAN",
+          "posicion": "Alas",
+          "dorsal": "18",
+          "foto": ""
+        },
+        {
+          "nombre": "PERIS TELLEZ, AITOR",
+          "posicion": "Cierre",
+          "dorsal": "29",
+          "foto": ""
+        },
+        {
+          "nombre": "SANCHEZ MARTINEZ, VICTOR",
+          "posicion": "Pivot",
+          "dorsal": "61",
+          "foto": "",
+          "badge": "C",
+          "badgeColor": "#f97316"
+        }
+      ],
+      "cuerpoTecnico": [
+        {
+          "nombre": "ORTIZ ROBERTO, LUIS CARLOS",
+          "posicion": "Entrenador",
+          "dorsal": "",
+          "foto": ""
+        }
+      ]
+    },
+    "actaVisitante": {
+      "sistema": "1-1-2-1",
+      "titulares": [
+        {
+          "nombre": "URIBELARREA MORALES, DEMIAN",
+          "posicion": "Portero/a",
+          "dorsal": "1",
+          "foto": "",
+          "badge": "PT",
+          "badgeColor": "#06b6d4"
+        },
+        {
+          "nombre": "LOPEZ MORO, FRANCISCO JOSE",
+          "posicion": "Alas",
+          "dorsal": "7",
+          "foto": ""
+        },
+        {
+          "nombre": "VERA HERRAIZ, PAU",
+          "posicion": "Pivot",
+          "dorsal": "8",
+          "foto": "",
+          "badge": "C",
+          "badgeColor": "#f97316"
+        },
+        {
+          "nombre": "COLMENA GIMÉNEZ, DANIEL",
+          "posicion": "Alas",
+          "dorsal": "9",
+          "foto": ""
+        },
+        {
+          "nombre": "NAVARRO PEREZ, MARIO",
+          "posicion": "Cierre",
+          "dorsal": "14",
+          "foto": ""
+        }
+      ],
+      "suplentes": [
+        {
+          "nombre": "BAIROUKI ZAROUKI, ALI",
+          "posicion": "Cierre",
+          "dorsal": "10",
+          "foto": ""
+        },
+        {
+          "nombre": "CORONADO MAMANY, EMANUEL",
+          "posicion": "Pivot",
+          "dorsal": "11",
+          "foto": ""
+        },
+        {
+          "nombre": "VERGARA BEJARANO, SEBASTIAN",
+          "posicion": "Alas",
+          "dorsal": "28",
+          "foto": ""
+        }
+      ],
+      "cuerpoTecnico": [
+        {
+          "nombre": "LÁZARO GÓMEZ, SERGIO",
+          "posicion": "Entrenador",
+          "dorsal": "",
+          "foto": ""
+        },
+        {
+          "nombre": "Guillen",
+          "posicion": "Delegado Visitante",
+          "dorsal": "",
+          "foto": ""
+        }
+      ]
+    }
+  },
+  "17/10/2026": {
+    "pabellon": "Polideportivo de Picanya Pista Techada",
+    "resultado": "2 - 3",
+    "goleadores": {
+      "local": [
+        {
+          "nombre": "Ali Bairouki Zarouki",
+          "minutos": "35'"
+        },
+        {
+          "nombre": "V. Ferrer (pp)",
+          "minutos": "13'",
+          "ownGoal": true
+        }
+      ],
+      "visitante": [
+        {
+          "nombre": "O. Benavent",
+          "minutos": "11'"
+        },
+        {
+          "nombre": "A. Mafe",
+          "minutos": "23'"
+        },
+        {
+          "nombre": "G. Granell",
+          "minutos": "46'"
+        }
+      ]
+    },
+    "actaLocal": {
+      "sistema": "1-1-2-1",
+      "titulares": [
+        {
+          "nombre": "URIBELARREA MORALES, DEMIAN",
+          "posicion": "Portero/a",
+          "dorsal": "1",
+          "foto": "",
+          "badge": "PT",
+          "badgeColor": "#06b6d4"
+        },
+        {
+          "nombre": "LOPEZ MORO, FRANCISCO JOSE",
+          "posicion": "Alas",
+          "dorsal": "7",
+          "foto": "",
+          "badge": "C",
+          "badgeColor": "#f97316"
+        },
+        {
+          "nombre": "COLMENA GIMÉNEZ, DANIEL",
+          "posicion": "Alas",
+          "dorsal": "9",
+          "foto": ""
+        },
+        {
+          "nombre": "NAVARRO PEREZ, MARIO",
+          "posicion": "Cierre",
+          "dorsal": "14",
+          "foto": ""
+        },
+        {
+          "nombre": "ANCHEL CANALES, DANIEL",
+          "posicion": "Pivot",
+          "dorsal": "19",
+          "foto": ""
+        }
+      ],
+      "suplentes": [
+        {
+          "nombre": "BAIROUKI ZAROUKI, ALI",
+          "posicion": "Cierre",
+          "dorsal": "10",
+          "foto": ""
+        },
+        {
+          "nombre": "CORONADO MAMANY, EMANUEL",
+          "posicion": "Pivot",
+          "dorsal": "11",
+          "foto": ""
+        },
+        {
+          "nombre": "VERGARA BEJARANO, SEBASTIAN",
+          "posicion": "Alas",
+          "dorsal": "28",
+          "foto": ""
+        }
+      ],
+      "cuerpoTecnico": [
+        {
+          "nombre": "LÁZARO GÓMEZ, SERGIO",
+          "posicion": "Entrenador",
+          "dorsal": "",
+          "foto": ""
+        },
+        {
+          "nombre": "POVEDA LOPEZ, ESTEBAN",
+          "posicion": "Delegado de Campo",
+          "dorsal": "",
+          "foto": ""
+        }
+      ]
+    },
+    "actaVisitante": {
+      "sistema": "1-1-2-1",
+      "titulares": [
+        {
+          "nombre": "GISBERT LLOPIS, XAVI",
+          "posicion": "Portero/a",
+          "dorsal": "25",
+          "foto": "",
+          "badge": "PT",
+          "badgeColor": "#06b6d4"
+        },
+        {
+          "nombre": "GRANELL BLAY, GERARD",
+          "posicion": "Alas",
+          "dorsal": "8",
+          "foto": ""
+        },
+        {
+          "nombre": "LLORET RUBIO, RAUL",
+          "posicion": "Pivot",
+          "dorsal": "10",
+          "foto": ""
+        },
+        {
+          "nombre": "DE LA TORRE ALMUDEVER, XAVIER",
+          "posicion": "Alas",
+          "dorsal": "15",
+          "foto": ""
+        },
+        {
+          "nombre": "MAFE FLORS, AMANEL",
+          "posicion": "Cierre",
+          "dorsal": "22",
+          "foto": ""
+        }
+      ],
+      "suplentes": [
+        {
+          "nombre": "BENAVENT I ESPINOS, ORIOL",
+          "posicion": "",
+          "dorsal": "2",
+          "foto": ""
+        },
+        {
+          "nombre": "FERRER HERNANDEZ, VICENT",
+          "posicion": "",
+          "dorsal": "9",
+          "foto": ""
+        },
+        {
+          "nombre": "HERNANDIS MATOSES, RUBEN",
+          "posicion": "",
+          "dorsal": "14",
+          "foto": ""
+        },
+        {
+          "nombre": "CARBO ESCRIVA, MARIO",
+          "posicion": "",
+          "dorsal": "16",
+          "foto": ""
+        },
+        {
+          "nombre": "MARI DIAZ, KELVIN",
+          "posicion": "",
+          "dorsal": "21",
+          "foto": ""
+        }
+      ],
+      "cuerpoTecnico": [
+        {
+          "nombre": "ESTEVE LORENTE, ANDRES",
+          "posicion": "Entrenador",
+          "dorsal": "",
+          "foto": ""
+        },
+        {
+          "nombre": "FORTEA SERRANO, KEVIN",
+          "posicion": "Delegado Visitante",
+          "dorsal": "",
+          "foto": ""
+        }
+      ]
+    }
+  },
+  "24/10/2026": {
+    "pabellon": "Polideportivo de Picanya Pista Techada",
+    "resultado": "3 - 4",
+    "goleadores": {
+      "local": [
+        {
+          "nombre": "Ali Bairouki Zarouki",
+          "minutos": "15'"
+        },
+        {
+          "nombre": "Mario Navarro Perez",
+          "minutos": "30'"
+        },
+        {
+          "nombre": "Emanuel Coronado Mamany",
+          "minutos": "40'"
+        }
+      ],
+      "visitante": [
+        {
+          "nombre": "H. Albujer",
+          "minutos": "5', 38'"
+        },
+        {
+          "nombre": "A. Barrios",
+          "minutos": "19'"
+        },
+        {
+          "nombre": "A. Sahuquillo",
+          "minutos": "44'"
+        }
+      ]
+    },
+    "actaLocal": {
+      "sistema": "1-1-2-1",
+      "titulares": [
+        {
+          "nombre": "URIBELARREA MORALES, DEMIAN",
+          "posicion": "Portero/a",
+          "dorsal": "1",
+          "foto": "",
+          "badge": "PT",
+          "badgeColor": "#06b6d4"
+        },
+        {
+          "nombre": "LOPEZ MORO, FRANCISCO JOSE",
+          "posicion": "Alas",
+          "dorsal": "7",
+          "foto": ""
+        },
+        {
+          "nombre": "COLMENA GIMÉNEZ, DANIEL",
+          "posicion": "Alas",
+          "dorsal": "9",
+          "foto": ""
+        },
+        {
+          "nombre": "BAIROUKI ZAROUKI, ALI",
+          "posicion": "Cierre",
+          "dorsal": "10",
+          "foto": ""
+        },
+        {
+          "nombre": "NAVARRO PEREZ, MARIO",
+          "posicion": "Pivot",
+          "dorsal": "14",
+          "foto": ""
+        }
+      ],
+      "suplentes": [
+        {
+          "nombre": "LONGUEIRA LLOPIS, AITOR",
+          "posicion": "Portero/a",
+          "dorsal": "13",
+          "foto": "",
+          "badge": "PS",
+          "badgeColor": "#f97316"
+        },
+        {
+          "nombre": "CORONADO MAMANY, EMANUEL",
+          "posicion": "Pivot",
+          "dorsal": "11",
+          "foto": ""
+        },
+        {
+          "nombre": "VERGARA BEJARANO, SEBASTIAN",
+          "posicion": "Alas",
+          "dorsal": "28",
+          "foto": ""
+        }
+      ],
+      "cuerpoTecnico": [
+        {
+          "nombre": "LÁZARO GÓMEZ, SERGIO",
+          "posicion": "Entrenador",
+          "dorsal": "",
+          "foto": ""
+        }
+      ]
+    },
+    "actaVisitante": {
+      "sistema": "1-1-2-1",
+      "titulares": [
+        {
+          "nombre": "GIMÉNEZ GARCIA, DAVID",
+          "posicion": "Portero/a",
+          "dorsal": "1",
+          "foto": "",
+          "badge": "PT",
+          "badgeColor": "#06b6d4"
+        },
+        {
+          "nombre": "BRULL BUENO, LUCAS",
+          "posicion": "Alas",
+          "dorsal": "3",
+          "foto": ""
+        },
+        {
+          "nombre": "SAHUQUILLO VÁZQUEZ, ANGEL",
+          "posicion": "Cierre",
+          "dorsal": "15",
+          "foto": ""
+        },
+        {
+          "nombre": "MORA PALACIOS, EDUARDO",
+          "posicion": "Pivot",
+          "dorsal": "17",
+          "foto": ""
+        },
+        {
+          "nombre": "ALBUJER CASTAÑO, HUGO",
+          "posicion": "Alas",
+          "dorsal": "40",
+          "foto": ""
+        }
+      ],
+      "suplentes": [
+        {
+          "nombre": "BARRIOS GIMENO, ARNAU",
+          "posicion": "Pivot",
+          "dorsal": "6",
+          "foto": "",
+          "badge": "C",
+          "badgeColor": "#f97316"
+        },
+        {
+          "nombre": "VIVÓ VALERO, PABLO",
+          "posicion": "Pivot",
+          "dorsal": "7",
+          "foto": ""
+        },
+        {
+          "nombre": "GARCÍA SEGURA, PABLO",
+          "posicion": "Pivot",
+          "dorsal": "25",
+          "foto": ""
+        },
+        {
+          "nombre": "TAMARIT VERDEGUER, ALBERT",
+          "posicion": "Cierre",
+          "dorsal": "30",
+          "foto": ""
+        }
+      ],
+      "cuerpoTecnico": [
+        {
+          "nombre": "MATEO LLOSA, JOSE FERNANDO",
+          "posicion": "Entrenador",
+          "dorsal": "",
+          "foto": ""
+        }
+      ]
+    }
+  },
+  "15/11/2026": {
+    "pabellon": "Palau D'Esport de Alzira",
+    "resultado": "5 - 0",
+    "goleadores": {
+      "local": [
+        {
+          "nombre": "M. Maseres",
+          "minutos": "10'"
+        },
+        {
+          "nombre": "V. Martinez",
+          "minutos": "18', 26', 34', 43'"
+        }
+      ],
+      "visitante": []
+    },
+    "actaLocal": {
+      "sistema": "1-1-2-1",
+      "titulares": [
+        {
+          "nombre": "MARTINEZ BALDOVI, JULEN",
+          "posicion": "Portero/a",
+          "dorsal": "1",
+          "foto": "",
+          "badge": "PT",
+          "badgeColor": "#06b6d4"
+        },
+        {
+          "nombre": "PERIS SANCHIS, JORGE",
+          "posicion": "",
+          "dorsal": "2",
+          "foto": ""
+        },
+        {
+          "nombre": "MOYA SANJUAN, ARNAU",
+          "posicion": "",
+          "dorsal": "5",
+          "foto": ""
+        },
+        {
+          "nombre": "MARTINEZ ORDAZ, VICENT",
+          "posicion": "",
+          "dorsal": "6",
+          "foto": ""
+        },
+        {
+          "nombre": "MASERES HERNÁNDEZ, MARCOS",
+          "posicion": "",
+          "dorsal": "7",
+          "foto": ""
+        }
+      ],
+      "suplentes": [
+        {
+          "nombre": "ALIQUES ZAFRILLA, MARC",
+          "posicion": "",
+          "dorsal": "3",
+          "foto": ""
+        },
+        {
+          "nombre": "GUILLEM ESTEVE, MARC",
+          "posicion": "",
+          "dorsal": "4",
+          "foto": "",
+          "badge": "C",
+          "badgeColor": "#f97316"
+        },
+        {
+          "nombre": "CASTELLÓ ESTRADA, FERRAN",
+          "posicion": "",
+          "dorsal": "9",
+          "foto": ""
+        }
+      ],
+      "cuerpoTecnico": [
+        {
+          "nombre": "PUIG ROCA, RAFAEL",
+          "posicion": "Entrenador",
+          "dorsal": "",
+          "foto": ""
+        }
+      ]
+    },
+    "actaVisitante": {
+      "sistema": "1-1-2-1",
+      "titulares": [
+        {
+          "nombre": "URIBELARREA MORALES, DEMIAN",
+          "posicion": "Portero/a",
+          "dorsal": "1",
+          "foto": "",
+          "badge": "PT",
+          "badgeColor": "#06b6d4"
+        },
+        {
+          "nombre": "LOPEZ MORO, FRANCISCO JOSE",
+          "posicion": "Alas",
+          "dorsal": "7",
+          "foto": ""
+        },
+        {
+          "nombre": "VERA HERRAIZ, PAU",
+          "posicion": "Alas",
+          "dorsal": "8",
+          "foto": ""
+        },
+        {
+          "nombre": "BAIROUKI ZAROUKI, ALI",
+          "posicion": "Cierre",
+          "dorsal": "10",
+          "foto": ""
+        },
+        {
+          "nombre": "ANCHEL CANALES, DANIEL",
+          "posicion": "Pivot",
+          "dorsal": "19",
+          "foto": ""
+        }
+      ],
+      "suplentes": [
+        {
+          "nombre": "LONGUEIRA LLOPIS, AITOR",
+          "posicion": "Portero/a",
+          "dorsal": "13",
+          "foto": "",
+          "badge": "PS",
+          "badgeColor": "#f97316"
+        },
+        {
+          "nombre": "COLMENA GIMÉNEZ, DANIEL",
+          "posicion": "Alas",
+          "dorsal": "9",
+          "foto": ""
+        },
+        {
+          "nombre": "CORONADO MAMANY, EMANUEL",
+          "posicion": "Pivot",
+          "dorsal": "11",
+          "foto": ""
+        },
+        {
+          "nombre": "NAVARRO PEREZ, MARIO",
+          "posicion": "Alas",
+          "dorsal": "14",
+          "foto": ""
+        }
+      ],
+      "cuerpoTecnico": [
+        {
+          "nombre": "LÁZARO GÓMEZ, SERGIO",
+          "posicion": "Entrenador",
+          "dorsal": "",
+          "foto": ""
+        },
+        {
+          "nombre": "Guillen",
+          "posicion": "Delegado Visitante",
+          "dorsal": "",
+          "foto": ""
+        }
+      ]
+    }
+  },
+  "07/11/2026": {
+    "pabellon": "Polideportivo de Picanya Pista Techada",
+    "resultado": "3 - 11",
+    "goleadores": {
+      "local": [
+        {
+          "nombre": "Mario Navarro Perez",
+          "minutos": "15'"
+        },
+        {
+          "nombre": "Daniel Colmena Giménez",
+          "minutos": "17'"
+        },
+        {
+          "nombre": "Ali Bairouki Zarouki",
+          "minutos": "48'"
+        }
+      ],
+      "visitante": [
+        {
+          "nombre": "J. Bixquert",
+          "minutos": "5', 8', 33'"
+        },
+        {
+          "nombre": "X. Selles",
+          "minutos": "19', 28'"
+        },
+        {
+          "nombre": "Y. Erraji",
+          "minutos": "37', 40', 48'"
+        },
+        {
+          "nombre": "Y. Ihiya",
+          "minutos": "42'"
+        },
+        {
+          "nombre": "M. Palomares",
+          "minutos": "43', 45'"
+        }
+      ]
+    },
+    "actaLocal": {
+      "sistema": "1-1-2-1",
+      "titulares": [
+        {
+          "nombre": "URIBELARREA MORALES, DEMIAN",
+          "posicion": "Portero/a",
+          "dorsal": "1",
+          "foto": "",
+          "badge": "PT",
+          "badgeColor": "#06b6d4"
+        },
+        {
+          "nombre": "LOPEZ MORO, FRANCISCO JOSE",
+          "posicion": "Alas",
+          "dorsal": "7",
+          "foto": ""
+        },
+        {
+          "nombre": "COLMENA GIMÉNEZ, DANIEL",
+          "posicion": "Pivot",
+          "dorsal": "9",
+          "foto": ""
+        },
+        {
+          "nombre": "NAVARRO PEREZ, MARIO",
+          "posicion": "Cierre",
+          "dorsal": "14",
+          "foto": ""
+        },
+        {
+          "nombre": "ANCHEL CANALES, DANIEL",
+          "posicion": "Alas",
+          "dorsal": "19",
+          "foto": ""
+        }
+      ],
+      "suplentes": [
+        {
+          "nombre": "LONGUEIRA LLOPIS, AITOR",
+          "posicion": "Portero/a",
+          "dorsal": "13",
+          "foto": "",
+          "badge": "PS",
+          "badgeColor": "#f97316"
+        },
+        {
+          "nombre": "BAIROUKI ZAROUKI, ALI",
+          "posicion": "Cierre",
+          "dorsal": "10",
+          "foto": ""
+        },
+        {
+          "nombre": "CORONADO MAMANY, EMANUEL",
+          "posicion": "Pivot",
+          "dorsal": "11",
+          "foto": ""
+        }
+      ],
+      "cuerpoTecnico": [
+        {
+          "nombre": "LÁZARO GÓMEZ, SERGIO",
+          "posicion": "Entrenador",
+          "dorsal": "",
+          "foto": ""
+        }
+      ]
+    },
+    "actaVisitante": {
+      "sistema": "1-1-2-1",
+      "titulares": [
+        {
+          "nombre": "GARCIA PERAL, IZAN",
+          "posicion": "Portero/a",
+          "dorsal": "13",
+          "foto": "",
+          "badge": "PT",
+          "badgeColor": "#06b6d4"
+        },
+        {
+          "nombre": "GARCIA GALAN, MANEL",
+          "posicion": "Cierre",
+          "dorsal": "4",
+          "foto": ""
+        },
+        {
+          "nombre": "SELLES GOMEZ, XIMO",
+          "posicion": "Alas",
+          "dorsal": "7",
+          "foto": ""
+        },
+        {
+          "nombre": "MORAGUES RADAL, OSCAR",
+          "posicion": "Alas",
+          "dorsal": "14",
+          "foto": ""
+        },
+        {
+          "nombre": "ERRAJI, YLIAS",
+          "posicion": "Pivot",
+          "dorsal": "24",
+          "foto": ""
+        }
+      ],
+      "suplentes": [
+        {
+          "nombre": "ROSELL SAN BLAS, RUBEN",
+          "posicion": "Portero/a",
+          "dorsal": "1",
+          "foto": "",
+          "badge": "PS",
+          "badgeColor": "#f97316"
+        },
+        {
+          "nombre": "GONZALVO SANTAMARIA, BORJA",
+          "posicion": "Cierre",
+          "dorsal": "9",
+          "foto": ""
+        },
+        {
+          "nombre": "IHIYA, YOUNES",
+          "posicion": "Alas",
+          "dorsal": "11",
+          "foto": ""
+        },
+        {
+          "nombre": "BIXQUERT BALAGUER, JOSEP",
+          "posicion": "Alas",
+          "dorsal": "19",
+          "foto": ""
+        },
+        {
+          "nombre": "FERRANDIS SANTAEULALIA, DAVID",
+          "posicion": "Alas",
+          "dorsal": "21",
+          "foto": ""
+        },
+        {
+          "nombre": "PALOMARES MASIA, MAXIM",
+          "posicion": "Pivot",
+          "dorsal": "32",
+          "foto": ""
+        }
+      ],
+      "cuerpoTecnico": [
+        {
+          "nombre": "BIENDICHO GOMEZ, OSCAR",
+          "posicion": "Entrenador",
+          "dorsal": "",
+          "foto": ""
+        }
+      ]
+    }
+  },
+  "14/11/2026": {
+    "pabellon": "Pabellón Mpal. Fuente la Higuera",
+    "resultado": "4 - 1",
+    "goleadores": {
+      "local": [
+        {
+          "nombre": "J. Penades",
+          "minutos": "4', 9'"
+        },
+        {
+          "nombre": "D. Beneito",
+          "minutos": "20'"
+        },
+        {
+          "nombre": "J. Perez",
+          "minutos": "35'"
+        }
+      ],
+      "visitante": [
+        {
+          "nombre": "Emanuel Coronado Mamany",
+          "minutos": "18'"
+        }
+      ]
+    },
+    "actaLocal": {
+      "sistema": "1-1-2-1",
+      "titulares": [
+        {
+          "nombre": "SANZ GARCIA, KEVIN",
+          "posicion": "Portero/a",
+          "dorsal": "1",
+          "foto": "",
+          "badge": "PT",
+          "badgeColor": "#06b6d4"
+        },
+        {
+          "nombre": "BENEITO PENADES, DIEGO",
+          "posicion": "",
+          "dorsal": "2",
+          "foto": ""
+        },
+        {
+          "nombre": "PENADES CALABUIG, JOSE",
+          "posicion": "",
+          "dorsal": "8",
+          "foto": ""
+        },
+        {
+          "nombre": "PEREZ TOMAS, JULEN",
+          "posicion": "",
+          "dorsal": "11",
+          "foto": "",
+          "badge": "C",
+          "badgeColor": "#f97316"
+        },
+        {
+          "nombre": "FERRANDIZ MARTINEZ, BRUNO",
+          "posicion": "",
+          "dorsal": "14",
+          "foto": ""
+        }
+      ],
+      "suplentes": [
+        {
+          "nombre": "TORMO MONCION, RAMSES",
+          "posicion": "",
+          "dorsal": "4",
+          "foto": ""
+        },
+        {
+          "nombre": "GARRIGOS LAOSA, VICTOR",
+          "posicion": "",
+          "dorsal": "7",
+          "foto": ""
+        },
+        {
+          "nombre": "GUILLEM JORQUES, IKER",
+          "posicion": "",
+          "dorsal": "10",
+          "foto": ""
+        }
+      ],
+      "cuerpoTecnico": [
+        {
+          "nombre": "PEREZ TORRES, JORGE",
+          "posicion": "Entrenador",
+          "dorsal": "",
+          "foto": ""
+        }
+      ]
+    },
+    "actaVisitante": {
+      "sistema": "1-1-2-1",
+      "titulares": [
+        {
+          "nombre": "URIBELARREA MORALES, DEMIAN",
+          "posicion": "Portero/a",
+          "dorsal": "1",
+          "foto": "",
+          "badge": "PT",
+          "badgeColor": "#06b6d4"
+        },
+        {
+          "nombre": "LOPEZ MORO, FRANCISCO JOSE",
+          "posicion": "Alas",
+          "dorsal": "7",
+          "foto": ""
+        },
+        {
+          "nombre": "VERA HERRAIZ, PAU",
+          "posicion": "Cierre",
+          "dorsal": "8",
+          "foto": ""
+        },
+        {
+          "nombre": "COLMENA GIMÉNEZ, DANIEL",
+          "posicion": "Alas",
+          "dorsal": "9",
+          "foto": ""
+        },
+        {
+          "nombre": "ANCHEL CANALES, DANIEL",
+          "posicion": "Pivot",
+          "dorsal": "19",
+          "foto": ""
+        }
+      ],
+      "suplentes": [
+        {
+          "nombre": "LONGUEIRA LLOPIS, AITOR",
+          "posicion": "Portero/a",
+          "dorsal": "13",
+          "foto": "",
+          "badge": "PS",
+          "badgeColor": "#f97316"
+        },
+        {
+          "nombre": "NAVARRO PEREZ, MARIO",
+          "posicion": "Alas",
+          "dorsal": "4",
+          "foto": ""
+        },
+        {
+          "nombre": "BAIROUKI ZAROUKI, ALI",
+          "posicion": "Cierre",
+          "dorsal": "10",
+          "foto": ""
+        },
+        {
+          "nombre": "CORONADO MAMANY, EMANUEL",
+          "posicion": "Pivot",
+          "dorsal": "11",
+          "foto": ""
+        }
+      ],
+      "cuerpoTecnico": [
+        {
+          "nombre": "LÁZARO GÓMEZ, SERGIO",
+          "posicion": "Entrenador",
+          "dorsal": "",
+          "foto": ""
+        },
+        {
+          "nombre": "Guillen",
+          "posicion": "Delegado Visitante",
+          "dorsal": "",
+          "foto": ""
+        }
+      ]
+    }
+  },
+  "21/11/2026": {
+    "pabellon": "Polideportivo de Picanya Pista Techada",
+    "resultado": "4 - 5",
+    "goleadores": {
+      "local": [
+        {
+          "nombre": "Ali Bairouki Zarouki",
+          "minutos": "9'"
+        },
+        {
+          "nombre": "Daniel Anchel Canales",
+          "minutos": "13'"
+        },
+        {
+          "nombre": "Francisco José Lopez Moro",
+          "minutos": "13'"
+        },
+        {
+          "nombre": "Mario Navarro Perez",
+          "minutos": "26'"
+        }
+      ],
+      "visitante": [
+        {
+          "nombre": "H. Cuñat",
+          "minutos": "24', 41'"
+        },
+        {
+          "nombre": "H. Fernández",
+          "minutos": "32'"
+        },
+        {
+          "nombre": "D. Folgado",
+          "minutos": "35'"
+        },
+        {
+          "nombre": "D. Mari",
+          "minutos": "48'"
+        }
+      ]
+    },
+    "actaLocal": {
+      "sistema": "1-1-2-1",
+      "titulares": [
+        {
+          "nombre": "LONGUEIRA LLOPIS, AITOR",
+          "posicion": "Portero/a",
+          "dorsal": "13",
+          "foto": "",
+          "badge": "PT",
+          "badgeColor": "#06b6d4"
+        },
+        {
+          "nombre": "LOPEZ MORO, FRANCISCO JOSE",
+          "posicion": "Alas",
+          "dorsal": "7",
+          "foto": ""
+        },
+        {
+          "nombre": "VERA HERRAIZ, PAU",
+          "posicion": "Pivot",
+          "dorsal": "8",
+          "foto": "",
+          "badge": "C",
+          "badgeColor": "#f97316"
+        },
+        {
+          "nombre": "BAIROUKI ZAROUKI, ALI",
+          "posicion": "Alas",
+          "dorsal": "10",
+          "foto": ""
+        },
+        {
+          "nombre": "NAVARRO PEREZ, MARIO",
+          "posicion": "Cierre",
+          "dorsal": "14",
+          "foto": ""
+        }
+      ],
+      "suplentes": [
+        {
+          "nombre": "COLMENA GIMÉNEZ, DANIEL",
+          "posicion": "Alas",
+          "dorsal": "9",
+          "foto": ""
+        },
+        {
+          "nombre": "CORONADO MAMANY, EMANUEL",
+          "posicion": "Pivot",
+          "dorsal": "11",
+          "foto": ""
+        },
+        {
+          "nombre": "ANCHEL CANALES, DANIEL",
+          "posicion": "Pivot",
+          "dorsal": "19",
+          "foto": ""
+        }
+      ],
+      "cuerpoTecnico": [
+        {
+          "nombre": "LÁZARO GÓMEZ, SERGIO",
+          "posicion": "Entrenador",
+          "dorsal": "",
+          "foto": ""
+        }
+      ]
+    },
+    "actaVisitante": {
+      "sistema": "1-1-2-1",
+      "titulares": [
+        {
+          "nombre": "GEORGES CUENCA, MARIO",
+          "posicion": "Portero/a",
+          "dorsal": "1",
+          "foto": "",
+          "badge": "PT",
+          "badgeColor": "#06b6d4"
+        },
+        {
+          "nombre": "CUÑAT MOHEDANO, HUGO",
+          "posicion": "Cierre",
+          "dorsal": "2",
+          "foto": ""
+        },
+        {
+          "nombre": "FOLGADO REVILLA, DANIEL",
+          "posicion": "Pivot",
+          "dorsal": "3",
+          "foto": ""
+        },
+        {
+          "nombre": "ANGULO CORTÉS, ALVARO",
+          "posicion": "Alas",
+          "dorsal": "14",
+          "foto": ""
+        },
+        {
+          "nombre": "CAÑETE GIMENEZ, DANIEL",
+          "posicion": "Alas",
+          "dorsal": "17",
+          "foto": ""
+        }
+      ],
+      "suplentes": [
+        {
+          "nombre": "FERNÁNDEZ MUÑOZ, HÉCTOR",
+          "posicion": "Alas",
+          "dorsal": "5",
+          "foto": "",
+          "badge": "C",
+          "badgeColor": "#f97316"
+        },
+        {
+          "nombre": "VALERO PAREJO, SERGIO",
+          "posicion": "Pivot",
+          "dorsal": "7",
+          "foto": ""
+        },
+        {
+          "nombre": "UTRILLAS GARCIA, ISMAEL",
+          "posicion": "",
+          "dorsal": "16",
+          "foto": ""
+        },
+        {
+          "nombre": "MARI DOMENECH, DANIEL",
+          "posicion": "Alas",
+          "dorsal": "21",
+          "foto": ""
+        },
+        {
+          "nombre": "CRUZ DELGADO, AITOR",
+          "posicion": "Alas",
+          "dorsal": "23",
+          "foto": ""
+        }
+      ],
+      "cuerpoTecnico": [
+        {
+          "nombre": "LARA CABALLERO, JOSE M",
+          "posicion": "Entrenador",
+          "dorsal": "",
+          "foto": ""
+        }
+      ]
+    }
+  },
+  "28/11/2026": {
+    "pabellon": "Pista Colegio Publico Juan Comenius Pabellon",
+    "resultado": "2 - 1",
+    "goleadores": {
+      "local": [
+        {
+          "nombre": "J. Alarcon (penalti)",
+          "minutos": "18'"
+        },
+        {
+          "nombre": "A. Gómez",
+          "minutos": "35'"
+        }
+      ],
+      "visitante": [
+        {
+          "nombre": "Ali Bairouki Zarouki",
+          "minutos": "7'"
+        }
+      ]
+    },
+    "actaLocal": {
+      "sistema": "1-1-2-1",
+      "titulares": [
+        {
+          "nombre": "FERRIOL GONZALEZ, ALEJANDRO",
+          "posicion": "Portero/a",
+          "dorsal": "26",
+          "foto": "",
+          "badge": "PT",
+          "badgeColor": "#06b6d4"
+        },
+        {
+          "nombre": "ALARCON ORTIZ, JOEL",
+          "posicion": "Alas",
+          "dorsal": "7",
+          "foto": ""
+        },
+        {
+          "nombre": "JIMÉNEZ RAMOS, JULIÁN",
+          "posicion": "Pivot",
+          "dorsal": "8",
+          "foto": ""
+        },
+        {
+          "nombre": "GÓMEZ FUENTES, ANDRÉS",
+          "posicion": "Alas",
+          "dorsal": "21",
+          "foto": ""
+        },
+        {
+          "nombre": "VICENTE MARTIN, PABLO",
+          "posicion": "Cierre",
+          "dorsal": "28",
+          "foto": "",
+          "badge": "C",
+          "badgeColor": "#f97316"
+        }
+      ],
+      "suplentes": [
+        {
+          "nombre": "MAÑEZ GARCIA BORRAS, MARCOS",
+          "posicion": "Pivot",
+          "dorsal": "6",
+          "foto": ""
+        },
+        {
+          "nombre": "BOTTA HIDALGO, DIEGO",
+          "posicion": "Cierre",
+          "dorsal": "11",
+          "foto": ""
+        },
+        {
+          "nombre": "RODRIGUEZ GIMENO, HUGO",
+          "posicion": "Cierre",
+          "dorsal": "19",
+          "foto": ""
+        },
+        {
+          "nombre": "ROMERA CABANES, ILDEFONSO",
+          "posicion": "",
+          "dorsal": "20",
+          "foto": ""
+        }
+      ],
+      "cuerpoTecnico": [
+        {
+          "nombre": "CUQUERELLA MORENO, EUGENIO",
+          "posicion": "Entrenador",
+          "dorsal": "",
+          "foto": ""
+        }
+      ]
+    },
+    "actaVisitante": {
+      "sistema": "1-1-2-1",
+      "titulares": [
+        {
+          "nombre": "CORONADO MAMANY, EMANUEL",
+          "posicion": "Portero/a",
+          "dorsal": "1",
+          "foto": "",
+          "badge": "PT",
+          "badgeColor": "#06b6d4"
+        },
+        {
+          "nombre": "LOPEZ MORO, FRANCISCO JOSE",
+          "posicion": "Alas",
+          "dorsal": "7",
+          "foto": ""
+        },
+        {
+          "nombre": "VERA HERRAIZ, PAU",
+          "posicion": "Pivot",
+          "dorsal": "8",
+          "foto": "",
+          "badge": "C",
+          "badgeColor": "#f97316"
+        },
+        {
+          "nombre": "BAIROUKI ZAROUKI, ALI",
+          "posicion": "Alas",
+          "dorsal": "10",
+          "foto": ""
+        },
+        {
+          "nombre": "NAVARRO PEREZ, MARIO",
+          "posicion": "Cierre",
+          "dorsal": "14",
+          "foto": ""
+        }
+      ],
+      "suplentes": [
+        {
+          "nombre": "LONGUEIRA LLOPIS, AITOR",
+          "posicion": "Portero/a",
+          "dorsal": "13",
+          "foto": "",
+          "badge": "PS",
+          "badgeColor": "#f97316"
+        },
+        {
+          "nombre": "COLMENA GIMÉNEZ, DANIEL",
+          "posicion": "Alas",
+          "dorsal": "9",
+          "foto": ""
+        },
+        {
+          "nombre": "ANCHEL CANALES, DANIEL",
+          "posicion": "Pivot",
+          "dorsal": "19",
+          "foto": ""
+        },
+        {
+          "nombre": "VERGARA BEJARANO, SEBASTIAN",
+          "posicion": "Alas",
+          "dorsal": "28",
+          "foto": ""
+        }
+      ],
+      "cuerpoTecnico": [
+        {
+          "nombre": "LÁZARO GÓMEZ, SERGIO",
+          "posicion": "Entrenador",
+          "dorsal": "",
+          "foto": ""
+        },
+        {
+          "nombre": "POVEDA LOPEZ, ESTEBAN",
+          "posicion": "Delegado Visitante",
+          "dorsal": "",
+          "foto": ""
+        }
+      ]
+    }
+  }
+};
+
 function obtenerActaValentaRespaldo(partido) {
   const fecha = String(partido?.fecha || '').trim();
   const cat = String(partido?.categoria || '').toLowerCase();
@@ -1543,6 +3357,13 @@ function obtenerActaValentaRespaldo(partido) {
     return ACTAS_VALENTA_APP_FFCV[fecha];
   }
   return null;
+}
+
+function obtenerActaRespaldoPorCategoria(partido) {
+  const cat = String(partido?.categoria || '').toLowerCase();
+  const fecha = String(partido?.fecha || '').trim();
+  if (cat.includes('juvenil')) return ACTAS_JUVENIL_APP_FFCV[fecha] || null;
+  return obtenerActaValentaRespaldo(partido);
 }
 
 function normalizarActaEquipo(rawActa) {
@@ -1945,7 +3766,7 @@ function PantallaDetallePartidoSeleccionado({
   const esDescanso = condicion === 'Descanso' || rival.toLowerCase() === 'descansa';
 
   const respaldoValenta =
-    esPartidoJugado && !esDescanso ? obtenerActaValentaRespaldo(partido) : null;
+    esPartidoJugado && !esDescanso ? obtenerActaRespaldoPorCategoria(partido) : null;
   const actaLocal =
     esPartidoJugado && !esDescanso
       ? normalizarActaEquipo(partido?.actaLocal) || normalizarActaEquipo(respaldoValenta?.actaLocal)
@@ -1962,7 +3783,7 @@ function PantallaDetallePartidoSeleccionado({
 
   useEffect(() => {
     if (!partido) return;
-    const respVal = obtenerActaValentaRespaldo(partido);
+    const respVal = obtenerActaRespaldoPorCategoria(partido);
     const actaL = normalizarActaEquipo(partido.actaLocal) || normalizarActaEquipo(respVal?.actaLocal);
     const actaV = normalizarActaEquipo(partido.actaVisitante) || normalizarActaEquipo(respVal?.actaVisitante);
     if (partido.estado === 'jugados' && (actaL || actaV)) {
@@ -3944,7 +5765,7 @@ export default function App() {
       if (!partido || partido.estado !== 'jugados' || normalizarCategoriaPichichi(partido.categoria) !== categoriaSeleccionada) continue;
       if (String(partido.rival || '').toLowerCase().includes('descansa')) continue;
 
-      const actaRespaldo = obtenerActaValentaRespaldo(partido);
+      const actaRespaldo = obtenerActaRespaldoPorCategoria(partido);
       const goleadores = actaRespaldo?.goleadores || partido.goleadores;
       if (!goleadores) continue;
 
@@ -3952,6 +5773,7 @@ export default function App() {
       const ladoClub = String(partido.condicion || '').toLowerCase() === 'visitante' ? 'visitante' : 'local';
       const listaGoles = Array.isArray(goleadores[ladoClub]) ? goleadores[ladoClub] : [];
       for (const gol of listaGoles) {
+        if (gol?.ownGoal) continue;
         const nombre = String(gol?.nombre || '').trim();
         if (!nombre) continue;
         const clave = normalizarNombreGol(nombre);
