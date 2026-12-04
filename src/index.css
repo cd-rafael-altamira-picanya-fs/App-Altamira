@@ -1459,3 +1459,30 @@ td {
   .partido-marcador { min-width: 46px; font-size: 16px; }
   .partido-fecha { font-size: 11px; }
 }
+
+/* Identificación del equipo local y visitante. */
+
+.partido-equipo {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.partido-condicion-equipo {
+  display: inline-block;
+  width: fit-content;
+  padding: 3px 7px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #dbeafe;
+  font-size: 9px;
+  line-height: 1;
+  font-weight: 900;
+  letter-spacing: .7px;
+}
+.partido-equipo-visitante {
+  align-items: flex-end;
+}
+.partido-nombre-equipo {
+  display: block;
+  overflow-wrap: anywhere;
+}
