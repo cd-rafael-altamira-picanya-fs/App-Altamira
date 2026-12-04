@@ -1013,6 +1013,12 @@ const REDES_SOCIALES_CLUB = [
     detalle: 'Sección femenina · C.D. Rafael Altamira',
     url: 'https://www.instagram.com/altamirapicanya2020?avpt=a2t3eDA5Y3F1d3li',
     color: '#db2777'
+  },
+  {
+    nombre: 'Página Web Oficial',
+    detalle: 'Web oficial del C.D. Rafael Altamira Picanya',
+    url: 'https://altamira-futbol-sala.webnode.es/',
+    color: '#0f766e'
   }
 ];
 
