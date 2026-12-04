@@ -346,14 +346,106 @@ const UBICACIONES_CAPTURAS_FFCV = {
 };
 
 const ACTAS_CAPTURAS_FFCV = {
-  '27/11/2026': {
-    pabellon: 'Colegio Salesianos San Antonio Abad Pista 2',
+  '07/11/2026': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
     resultado: '0 - 0',
-    urlPartido: URL_PARTIDO_J3_FFCV,
+    urlPartido: 'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=26577306#alineaciones',
+    goleadores: { local: [], visitante: [] },
     actaLocal: {
       sistema: '1-1-2-1',
       titulares: [
-        { nombre: 'SAYAY FREIRE, LUCA', posicion: 'Portero/a', dorsal: '73', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+        { nombre: 'SANCHEZ GUILLEM, LUCAS', posicion: 'Portero/a', dorsal: '18', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+        { nombre: 'HERRERO ANGEL, JAVIER', posicion: 'Pivot', dorsal: '4', badge: 'C', badgeColor: '#f97316', foto: '' },
+        { nombre: 'ACERO BENITEZ, MARC', posicion: 'Alas', dorsal: '7', foto: '' },
+        { nombre: 'LAZARO FERNANDEZ, MATEO', posicion: 'Cierre', dorsal: '10', foto: '' },
+        { nombre: 'PEREZ PASCUAL, PAULA', posicion: 'Alas', dorsal: '12', foto: '' }
+      ],
+      suplentes: [
+        { nombre: 'RODRIGUEZ BURDEUS, THIAGO', posicion: 'Alas', dorsal: '6', foto: '' },
+        { nombre: 'ZABALA ABAD, CHRISTOPHER', posicion: 'Alas', dorsal: '8', foto: '' },
+        { nombre: 'CHITA, ADRIAN', posicion: 'Pivot', dorsal: '19', foto: '' },
+        { nombre: 'MORENO LOPEZ, GAEL', posicion: 'Cierre', dorsal: '31', foto: '' }
+      ],
+      cuerpoTecnico: [
+        { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
+        { nombre: 'LÁZARO LOPÉZ, JOSÉ', posicion: 'Delegado de Campo', dorsal: '', foto: '' }
+      ]
+    },
+    actaVisitante: {
+      sistema: '1-1-2-1',
+      titulares: [
+        { nombre: 'ARRIBAS SAEZ, JOSE', posicion: 'Portero/a', dorsal: '21', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+        { nombre: 'FRANCES BOLUMAR, PAULA', posicion: 'Cierre', dorsal: '10', foto: '' },
+        { nombre: 'ELVIAS FAYOS, ALEJANDRA', posicion: 'Alas', dorsal: '12', foto: '' },
+        { nombre: 'VALIENTE SANZ, VICENT', posicion: 'Alas', dorsal: '19', badge: 'C', badgeColor: '#f97316', foto: '' },
+        { nombre: 'GARCIA GAONA, MATEO', posicion: 'Pivot', dorsal: '22', foto: '' }
+      ],
+      suplentes: [
+        { nombre: 'FABREGAT MILLET, DANIEL', posicion: '', dorsal: '7', foto: '' },
+        { nombre: 'FLORES VACA, ELIAS', posicion: '', dorsal: '8', foto: '' },
+        { nombre: 'DIMITROV, PLAMEN PLAMENOV', posicion: '', dorsal: '9', foto: '' },
+        { nombre: 'VASQUEZ LANCHE, LUCAS JAVIER', posicion: '', dorsal: '18', foto: '' }
+      ],
+      cuerpoTecnico: [
+        { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
+        { nombre: 'MERCADER BAUDES, MANUEL', posicion: 'Delegado Visitante', dorsal: '', foto: '' }
+      ]
+    }
+  },
+  '21/11/2026': {
+    pabellon: 'Polideportivo de Picanya Pista Techada',
+    resultado: '0 - 0',
+    urlPartido: URL_PARTIDO_J3_FFCV,
+    goleadores: { local: [], visitante: [] },
+    actaLocal: {
+      sistema: '1-1-2-1',
+      titulares: [
+        { nombre: 'SANCHEZ GUILLEM, LUCAS', posicion: 'Portero/a', dorsal: '11', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
+        { nombre: 'HERRERO ANGEL, JAVIER', posicion: 'Alas', dorsal: '4', foto: '' },
+        { nombre: 'ACERO BENITEZ, MARC', posicion: 'Cierre', dorsal: '7', badge: 'C', badgeColor: '#f97316', foto: '' },
+        { nombre: 'LAZARO FERNANDEZ, MATEO', posicion: 'Pivot', dorsal: '10', foto: '' },
+        { nombre: 'PEREZ PASCUAL, PAULA', posicion: 'Alas', dorsal: '12', foto: '' }
+      ],
+      suplentes: [
+        { nombre: 'FERNANDEZ CALZADO, ADAY', posicion: 'Pivot', dorsal: '2', foto: '' },
+        { nombre: 'RODRIGUEZ BURDEUS, THIAGO', posicion: 'Pivot', dorsal: '6', foto: '' },
+        { nombre: 'ZABALA ABAD, CHRISTOPHER', posicion: 'Alas', dorsal: '8', foto: '' },
+        { nombre: 'CHITA, ADRIAN', posicion: 'Alas', dorsal: '19', foto: '' },
+        { nombre: 'MORENO LOPEZ, GAEL', posicion: 'Cierre', dorsal: '31', foto: '' }
+      ],
+      cuerpoTecnico: [
+        { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
+        { nombre: 'LÁZARO LOPÉZ, JOSÉ', posicion: 'Delegado de Campo', dorsal: '', foto: '' }
+      ]
+    },
+    actaVisitante: {
+      sistema: '1-1-2-1',
+      titulares: [
+        { nombre: 'CLEMARES FERRERES, GAEL', posicion: 'Portero/a', dorsal: '1', badge: 'C', badgeColor: '#f97316', foto: '' },
+        { nombre: 'BENITA DE PONTHIERE, MATHIEU', posicion: 'Alas', dorsal: '8', foto: '' },
+        { nombre: 'REINA MACIAN, JOSE', posicion: 'Cierre', dorsal: '10', foto: '' },
+        { nombre: 'MENGÓ CORNEJO, PABLO', posicion: 'Alas', dorsal: '12', foto: '' },
+        { nombre: 'HERNÁNDEZ MALDONADO, ANDREU', posicion: 'Pivot', dorsal: '20', foto: '' }
+      ],
+      suplentes: [
+        { nombre: 'ZIELIKOV, ROMAN', posicion: 'Portero/a', dorsal: '26', badge: 'PS', badgeColor: '#06b6d4', foto: '' },
+        { nombre: 'LÓPEZ SÁNCHEZ, DIEGO', posicion: 'Alas', dorsal: '6', foto: '' },
+        { nombre: 'MILLER BRIA, ALEXANDER', posicion: 'Alas', dorsal: '24', foto: '' }
+      ],
+      cuerpoTecnico: [
+        { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' }
+      ]
+    }
+  },
+  '27/11/2026': {
+    pabellon: 'Colegio Salesianos San Antonio Abad Pista 2',
+    resultado: '0 - 0',
+    urlPartido: 'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=26577326#alineaciones',
+    goleadores: { local: [], visitante: [] },
+    actaLocal: {
+      sistema: '1-1-2-1',
+      titulares: [
+        { nombre: 'SAYAY FREIRE, LUCA', posicion: 'Portero/a', dorsal: '73', badge: 'C', badgeColor: '#f97316', foto: '' },
         { nombre: 'CASES CARSÍ, GONZALO', posicion: 'Pivot', dorsal: '9', foto: '' },
         { nombre: 'BAÑULS MONASOR, JOAN', posicion: 'Cierre', dorsal: '10', foto: '' },
         { nombre: 'BOU ORTIZ, MATEO', posicion: 'Alas', dorsal: '27', foto: '' },
@@ -389,95 +481,6 @@ const ACTAS_CAPTURAS_FFCV = {
       cuerpoTecnico: [
         { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
         { nombre: 'ANGEL LOZANO, JOSE ANGEL', posicion: 'Delegado Visitante', dorsal: '', foto: '' }
-      ]
-    }
-  },
-  '21/11/2026': {
-    pabellon: 'Polideportivo de Picanya Pista Techada · Jornada 3',
-    resultado: '0 - 0',
-    urlPartido: URL_PARTIDO_J3_FFCV,
-    actaLocal: {
-      sistema: '1-1-2-1',
-      titulares: [
-        { nombre: 'SANCHEZ G...', posicion: 'Portero/a', dorsal: '11', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
-        { nombre: 'HERRERO ANGEL, ...', posicion: 'Alas', dorsal: '4', foto: '' },
-        { nombre: 'ACERO BENIT...', posicion: 'Cierre', dorsal: '7', badge: 'C', badgeColor: '#f97316', foto: '' },
-        { nombre: 'LAZARO FERNAN...', posicion: 'Pivot', dorsal: '10', foto: '' },
-        { nombre: 'PEREZ PASCUAL,...', posicion: 'Alas', dorsal: '12', foto: '' }
-      ],
-      suplentes: [
-        { nombre: 'FERNANDEZ CALZ...', posicion: 'Pivot', dorsal: '2', foto: '' },
-        { nombre: 'RODRIGUEZ BURD...', posicion: 'Pivot', dorsal: '6', foto: '' },
-        { nombre: 'ZABALA ABAD, C...', posicion: 'Alas', dorsal: '8', foto: '' },
-        { nombre: 'CHITA, ADRIAN', posicion: 'Alas', dorsal: '19', foto: '' },
-        { nombre: 'MORENO LOPEZ,...', posicion: 'Cierre', dorsal: '31', foto: '' }
-      ],
-      cuerpoTecnico: [
-        { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
-        { nombre: 'LÁZARO LOPÉZ, JOSÉ', posicion: 'Delegado de Campo', dorsal: '', foto: '' }
-      ]
-    },
-    actaVisitante: {
-      sistema: '1-1-2-1',
-      titulares: [
-        { nombre: 'CLEMA...', posicion: 'Portero/a', dorsal: '1', badge: 'C', badgeColor: '#f97316', foto: '' },
-        { nombre: 'BENITA DE PONTHI...', posicion: 'Alas', dorsal: '8', foto: '' },
-        { nombre: 'REINA MACIAN, ...', posicion: 'Cierre', dorsal: '10', foto: '' },
-        { nombre: 'MENGÓ CORNEJ...', posicion: 'Alas', dorsal: '12', foto: '' },
-        { nombre: 'HERNÁNDEZ MA...', posicion: 'Pivot', dorsal: '20', foto: '' }
-      ],
-      suplentes: [
-        { nombre: 'ZIELIKOV, R...', posicion: 'Portero/a', dorsal: '26', badge: 'PS', badgeColor: '#06b6d4', foto: '' },
-        { nombre: 'LÓPEZ SÁNCHEZ, ...', posicion: 'Alas', dorsal: '6', foto: '' },
-        { nombre: 'MILLER BRIA, AL...', posicion: 'Alas', dorsal: '24', foto: '' }
-      ],
-      cuerpoTecnico: [
-        { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' }
-      ]
-    }
-  },
-  '07/11/2026': {
-    pabellon: 'Polideportivo de Picanya Pista Techada · Jornada 1',
-    resultado: '0 - 0',
-    urlPartido: URL_PARTIDO_J3_FFCV,
-    actaLocal: {
-      sistema: '1-1-2-1',
-      titulares: [
-        { nombre: 'SANCHEZ G...', posicion: 'Portero/a', dorsal: '18', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
-        { nombre: 'HERRERO AN...', posicion: 'Pivot', dorsal: '4', badge: 'C', badgeColor: '#f97316', foto: '' },
-        { nombre: 'ACERO BENITEZ, ...', posicion: 'Alas', dorsal: '7', foto: '' },
-        { nombre: 'LAZARO FERNAN...', posicion: 'Cierre', dorsal: '10', foto: '' },
-        { nombre: 'PEREZ PASCUAL,...', posicion: 'Alas', dorsal: '12', foto: '' }
-      ],
-      suplentes: [
-        { nombre: 'RODRIGUEZ BURD...', posicion: 'Alas', dorsal: '6', foto: '' },
-        { nombre: 'ZABALA ABAD, C...', posicion: 'Alas', dorsal: '8', foto: '' },
-        { nombre: 'CHITA, ADRIAN', posicion: 'Pivot', dorsal: '19', foto: '' },
-        { nombre: 'MORENO LOPEZ,...', posicion: 'Cierre', dorsal: '31', foto: '' }
-      ],
-      cuerpoTecnico: [
-        { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
-        { nombre: 'LÁZARO LOPÉZ, JOSÉ', posicion: 'Delegado de Campo', dorsal: '', foto: '' }
-      ]
-    },
-    actaVisitante: {
-      sistema: '1-1-2-1',
-      titulares: [
-        { nombre: 'ARRIBAS S...', posicion: 'Portero/a', dorsal: '21', badge: 'PT', badgeColor: '#06b6d4', foto: '' },
-        { nombre: 'FRANCES BOLU...', posicion: 'Cierre', dorsal: '10', foto: '' },
-        { nombre: 'ELVIAS FAYOS, A...', posicion: 'Alas', dorsal: '12', foto: '' },
-        { nombre: 'VALIENTE SA...', posicion: 'Alas', dorsal: '19', badge: 'C', badgeColor: '#f97316', foto: '' },
-        { nombre: 'GARCIA GAONA, ...', posicion: 'Pivot', dorsal: '22', foto: '' }
-      ],
-      suplentes: [
-        { nombre: 'FABREGAT MILLET...', posicion: 'Alas', dorsal: '7', foto: '' },
-        { nombre: 'FLORES VACA, EL...', posicion: 'Alas', dorsal: '8', foto: '' },
-        { nombre: 'DIMITROV, PLAM...', posicion: 'Pivot', dorsal: '9', foto: '' },
-        { nombre: 'VASQUEZ LANCH...', posicion: 'Cierre', dorsal: '18', foto: '' }
-      ],
-      cuerpoTecnico: [
-        { nombre: 'No presenta', posicion: 'Entrenador', dorsal: '', foto: '' },
-        { nombre: 'MERCADER BAUDES, M...', posicion: 'Delegado Visitante', dorsal: '', foto: '' }
       ]
     }
   }
