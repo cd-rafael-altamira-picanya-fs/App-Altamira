@@ -1654,9 +1654,14 @@ const PARTIDOS_JUVENIL_CAPTURAS_FFCV = [
 
 function combinarConCalendarioBase(basePartidos, partidosDetectados, categoria, urlOrigen) {
   const baseLista = basePartidos.map((pt) => {
-    const actaVal = ACTAS_VALENTA_CAPTURAS_FFCV[pt.fecha] || null;
-    const actaJuvenil = ACTAS_JUVENIL_CAPTURAS_FFCV[pt.fecha] || null;
-    const actaRespaldo = actaVal || actaJuvenil;
+    const categoriaPartido = String(categoria || pt.categoria || '').toLowerCase();
+    // La fecha no identifica por sí sola el acta: puede haber partidos de
+    // distintas categorías el mismo día.
+    const actaRespaldo = categoriaPartido.includes('valenta')
+      ? ACTAS_VALENTA_CAPTURAS_FFCV[pt.fecha] || null
+      : categoriaPartido.includes('juvenil')
+      ? ACTAS_JUVENIL_CAPTURAS_FFCV[pt.fecha] || null
+      : null;
     return {
       ...pt,
       categoria: categoria || pt.categoria,
