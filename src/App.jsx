@@ -6923,19 +6923,32 @@ export default function App() {
                 </select>
               </div>
               {normalizarCategoria(categoriaResultadosActiva).includes('juvenil') ? (
-                jornadaResultadosActiva === 10 ? (
+                [1, 10].includes(jornadaResultadosActiva) ? (
                   <div>
-                    <div className="info-card-sub" style={{ margin: '8px 0 12px' }}>Jornada 10 · 29/11/2026 · Resultados oficiales compartidos</div>
-                    {[
-                      ['C.D. Corbera Lambert Logística y Gestión Port. «A»', 9, 'F.S. Sueca', 4],
-                      ['C.F.S. Aliança Quart de Poblet «A»', 2, 'C.D. Rafael Altamira Picanya «A»', 1],
-                      ['Font de la Figuera C.F.', 2, 'Alzira F.S. Autal «B»', 2],
-                      ['C.F.S. Futsacar «A»', 2, 'Inter Montesa F.S.', 4],
-                      ['C.B. Inmaculada Corazón de María', 7, 'C.F.S. At. Massanassa «A»', 1],
-                      ['C.D. Senabre «B»', 4, 'C.D. Futsal Hispànic Fuensanta «B»', 3],
-                      ['F.S. Picassent «B»', 2, 'Alaquàs C.F.S. «B»', 6],
-                      ['Santa Ana Algemesí C.D.', 6, 'C.D. Alameda «B»', 4]
-                    ].map((p, i) => (
+                    <div className="info-card-sub" style={{ margin: '8px 0 12px' }}>Jornada {jornadaResultadosActiva} · {jornadaResultadosActiva === 1 ? '18 y 19/09/2026' : '29/11/2026'} · Resultados oficiales compartidos</div>
+                    {(
+                      jornadaResultadosActiva === 1
+                        ? [
+                            ['Santa Ana Algemesí C.D.', 0, 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 6],
+                            ['C.D. Alameda «B»', 4, 'C.D. Rafael Altamira Picanya «A»', 2],
+                            ['Alaquàs C.F.S. «B»', 3, 'C.D. Futsal Hispànic Fuensanta «B»', 1],
+                            ['F.S. Sueca', 2, 'C.F.S. Aliança Quart de Poblet «A»', 3],
+                            ['F.S. Picassent «B»', 4, 'Font de la Figuera C.F.', 0],
+                            ['Inter Montesa F.S.', 4, 'C.F.S. At. Massanassa «A»', 3],
+                            ['C.F.S. Futsacar «A»', 0, 'Alzira F.S. Autal «B»', 2],
+                            ['C.D. Senabre «B»', 1, 'C.B. Inmaculada Corazón de María', 3]
+                          ]
+                        : [
+                            ['C.D. Corbera Lambert Logística y Gestión Port. «A»', 9, 'F.S. Sueca', 4],
+                            ['C.F.S. Aliança Quart de Poblet «A»', 2, 'C.D. Rafael Altamira Picanya «A»', 1],
+                            ['Font de la Figuera C.F.', 2, 'Alzira F.S. Autal «B»', 2],
+                            ['C.F.S. Futsacar «A»', 2, 'Inter Montesa F.S.', 4],
+                            ['C.B. Inmaculada Corazón de María', 7, 'C.F.S. At. Massanassa «A»', 1],
+                            ['C.D. Senabre «B»', 4, 'C.D. Futsal Hispànic Fuensanta «B»', 3],
+                            ['F.S. Picassent «B»', 2, 'Alaquàs C.F.S. «B»', 6],
+                            ['Santa Ana Algemesí C.D.', 6, 'C.D. Alameda «B»', 4]
+                          ]
+                    ).map((p, i) => (
                       <div className="card" key={i} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: 12, marginBottom: 8 }}>
                         <div style={{ flex: 1, textAlign: 'right', fontWeight: 600 }}>{p[0]}</div>
                         <div style={{ minWidth: 54, textAlign: 'center', fontWeight: 800, fontSize: 18 }}>{p[1]} - {p[3]}</div>
