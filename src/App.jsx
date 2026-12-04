@@ -4956,6 +4956,7 @@ export default function App() {
 
   // Selector independiente para la nueva sección de resultados de toda la liga.
   const [categoriaResultadosActiva, setCategoriaResultadosActiva] = useState(CATEGORIAS_VISIBLES_CLUB[0]);
+  const [vistaResultadosLiga, setVistaResultadosLiga] = useState('jornadas');
 
   const [partidosSubtab, setPartidosSubtab] = useState('por-jugar');
   const [partidoSeleccionadoDetalle, setPartidoSeleccionadoDetalle] = useState(null);
@@ -6909,15 +6910,31 @@ export default function App() {
                 Resultados de todos los equipos de esta competición, organizados por jornadas.
               </div>
               <div className="subtabs">
-                <button type="button" className="subtab active">Jornadas</button>
-                <button type="button" className="subtab">Clasificación</button>
+                <button
+                  type="button"
+                  className={`subtab ${vistaResultadosLiga === 'jornadas' ? 'active' : ''}`}
+                  onClick={() => setVistaResultadosLiga('jornadas')}
+                >
+                  Jornadas
+                </button>
+                <button
+                  type="button"
+                  className={`subtab ${vistaResultadosLiga === 'clasificacion' ? 'active' : ''}`}
+                  onClick={() => setVistaResultadosLiga('clasificacion')}
+                >
+                  Clasificación
+                </button>
               </div>
               <div className="empty-state-card" style={{ padding: 18, textAlign: 'center' }}>
                 <Trophy size={26} style={{ margin: '0 auto 10px' }} />
-                <div className="info-card-title">Sección preparada</div>
+                <div className="info-card-title">
+                  {vistaResultadosLiga === 'jornadas' ? 'Resultados por jornadas' : 'Clasificación de la competición'}
+                </div>
                 <div className="info-card-sub">
-                  Aquí aparecerán los marcadores de todos los partidos de cada jornada y la clasificación calculada con esos resultados.
-                  Los datos oficiales de esta categoría todavía no están conectados; no mostraremos marcadores inventados.
+                  {vistaResultadosLiga === 'jornadas'
+                    ? 'Aquí se mostrarán los enfrentamientos de todos los equipos, con sus marcadores y los partidos pendientes.'
+                    : 'La tabla se calculará automáticamente sumando los puntos, partidos jugados, goles a favor y goles en contra de todos los equipos.'}
+                  {' '}Los datos oficiales de esta categoría todavía no están conectados; no mostraremos marcadores inventados.
                 </div>
               </div>
             </div>
