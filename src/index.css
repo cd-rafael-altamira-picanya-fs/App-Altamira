@@ -1469,3 +1469,31 @@ td {
   .partido-fecha { font-size: 11px; }
 }
 
+
+/* Emblema senyera valenciana en la cabecera principal */
+.header-brand-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.header-brand-line h1 {
+  min-width: 0;
+  flex: 1;
+}
+.senyera-header-emblem {
+  display: block;
+  width: 58px;
+  height: 39px;
+  flex: 0 0 58px;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .35));
+  overflow: visible;
+}
+@media (max-width: 380px) {
+  .senyera-header-emblem {
+    width: 48px;
+    height: 33px;
+    flex-basis: 48px;
+  }
+}
