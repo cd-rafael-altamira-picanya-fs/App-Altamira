@@ -1868,6 +1868,12 @@ body {
   color: #ffd86a;
 }
 
+.category-bar .category-pill.active .signo-hombre {
+  color: #ffd86a !important;
+  -webkit-text-stroke: 0.6px #b88924;
+  text-shadow: 0 0 2px rgba(255, 216, 106, .45);
+}
+
 .category-bar .category-pill:active {
   transform: scale(.97);
 }
