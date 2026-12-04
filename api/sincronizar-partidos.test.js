@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import handler from './sincronizar-partidos.js';
+
+test('lee la clasificación de una pestaña FFCV y no duplica el partido del calendario', async () => {
+  const html = `
+    <!doctype html>
+    <html><body>
+      <div>Jornada 2</div>
+      <div>03/10/2026</div>
+      <div>C.D. Maguen Alfafar F.S.</div>
+      <div>C.D. Rafael Altamira Picanya</div>
+      <div>3 - 2</div>
+      <a href="#tabla">Clasificación</a>
+      <table id="tabla">
+        <tr><th>Pos</th><th>Equipo</th><th>Pts</th><th>PJ</th><th>PG</th><th>PE</th><th>PP</th><th>GF</th><th>GC</th><th>DG</th><th>Racha</th></tr>
+        <tr><td>1</td><td>Equipo Uno</td><td>10</td><td>4</td><td>3</td><td>1</td><td>0</td><td>12</td><td>4</td><td>8</td><td>G G E G</td></tr>
+        <tr><td>2</td><td>C.D. Rafael Altamira Picanya</td><td>7</td><td>4</td><td>2</td><td>1</td><td>1</td><td>9</td><td>6</td><td>3</td><td>G E G P</td></tr>
+      </table>
+    </body></html>
+  `;
+
+  const fetchOriginal = globalThis.fetch;
+  const llamadas = [];
+  globalThis.fetch = async (url) => {
+    llamadas.push(String(url));
+    return {
+      ok: true,
+      status: 200,
+      text: async () => html
+    };
+  };
+
+  const res = {
+    statusCode: 0,
+    body: null,
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+      return this;
+    }
+  };
+
+  try {
+    await handler({
+      method: 'POST',
+      body: {
+        url: 'https://ffcv.es/competiciones/equipos/equipo.php?cod_equipo=26848',
+        categoria: 'Promoción Valenta ♀'
+      }
+    }, res);
+  } finally {
+    globalThis.fetch = fetchOriginal;
+  }
+
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body?.ok, true);
+  assert.equal(res.body?.clasificacionActualizada, true);
+  assert.equal(res.body?.clasificacion?.length, 2);
+  assert.equal(res.body?.clasificacion?.[1]?.equipo, 'C.D. Rafael Altamira Picanya');
+  assert.match(res.body?.debug?.clasificacionUrl || '', /#tabla$/);
+  assert.ok(res.body?.debug?.intentos?.some((intento) => intento.detectados > 0));
+
+  const partidosJ2 = (res.body?.partidos || []).filter((partido) => partido.fecha === '03/10/2026');
+  assert.equal(partidosJ2.length, 1, 'el partido de la jornada 2 debe aparecer una sola vez');
+  assert.equal(partidosJ2[0]?.resultado, '3 - 2');
+});
