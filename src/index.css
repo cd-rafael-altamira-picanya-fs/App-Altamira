@@ -1352,3 +1352,35 @@ td {
   }
 }
 
+/* Tarjetas de la pestaña Partidos: azul oscuro con texto blanco. */
+.partido-card {
+  background: #1e3a8a;
+  border-color: #1e3a8a;
+  color: #ffffff;
+}
+.partido-card .aviso-heading,
+.partido-card .aviso-body,
+.partido-card .edit-aviso-actions span {
+  color: #ffffff !important;
+  font-weight: 700;
+}
+.partido-card .tag {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+.partido-card .tag.result {
+  background: #ffffff;
+  color: #1e3a8a;
+}
+.partido-card .btn-rsvp {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #1e3a8a;
+  font-weight: 800;
+}
+.partido-card .btn-rsvp.active,
+.partido-card .btn-rsvp.yes.active {
+  background: #dbeafe;
+  border-color: #dbeafe;
+  color: #1e3a8a;
+}
