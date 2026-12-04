@@ -6193,7 +6193,16 @@ export default function App() {
             className={`subtab category-pill ${activa ? 'active' : ''}`}
             onClick={() => seleccionarCategoria(cat)}
           >
-            <TextoConSignoGenero texto={cat} />
+            <>
+                {String(cat).toLowerCase().includes('valenta') ? (
+                  <>
+                    <span className="valenta-symbol" aria-hidden="true">♀</span>
+                    <span>Valenta</span>
+                  </>
+                ) : (
+                  <TextoConSignoGenero texto={cat} />
+                )}
+              </>
           </button>
         );
       })}
@@ -6211,7 +6220,16 @@ export default function App() {
             className={`subtab category-pill ${activa ? 'active' : ''}`}
             onClick={() => setCategoriaResultadosActiva(cat)}
           >
-            <TextoConSignoGenero texto={cat} />
+            <>
+                {String(cat).toLowerCase().includes('valenta') ? (
+                  <>
+                    <span className="valenta-symbol" aria-hidden="true">♀</span>
+                    <span>Valenta</span>
+                  </>
+                ) : (
+                  <TextoConSignoGenero texto={cat} />
+                )}
+              </>
           </button>
         );
       })}
