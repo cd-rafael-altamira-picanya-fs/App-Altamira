@@ -3573,9 +3573,25 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
   const listaEntrante = Array.isArray(entrantes) ? entrantes : [];
 
   const mapaActual = new Map();
+  const mapaNaturalActual = new Map();
+  const claveNaturalPartido = (pt, categoriaRespaldo) => {
+    const categoria = normalizarCategoria(pt?.categoria || categoriaRespaldo);
+    const fecha = String(pt?.fecha || '').trim();
+    if (!categoria || !fecha) return '';
+    const jornada = obtenerNumeroJornada(pt);
+    const rival = slugBase(pt?.rival || '');
+    return jornada
+      ? `${categoria}|fecha:${fecha}|jornada:${jornada}`
+      : rival
+      ? `${categoria}|fecha:${fecha}|rival:${rival}`
+      : `${categoria}|fecha:${fecha}`;
+  };
+
   for (const pt of listaActual) {
     if (!pt || typeof pt !== 'object') continue;
     mapaActual.set(clavePartido(pt, categoriaActiva), pt);
+    const natural = claveNaturalPartido(pt, categoriaActiva);
+    if (natural && !mapaNaturalActual.has(natural)) mapaNaturalActual.set(natural, pt);
   }
 
   let nuevosCount = 0;
@@ -3588,7 +3604,12 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
     const cat = categoriaActiva || raw.categoria || 'Benjamín ♂';
     const fecha = String(raw.fecha || 'Por confirmar').trim();
     const id = String(raw.id || clavePartido({ ...raw, categoria: cat }, cat)).trim();
-    const previo = mapaActual.get(id);
+    const claveNatural = claveNaturalPartido({ ...raw, categoria: cat }, cat);
+    // FFCV puede generar un ID distinto al que ya guardó la app. Si ocurre,
+    // emparejamos por categoría + fecha + jornada (o rival como respaldo)
+    // para no duplicar el encuentro ni perder los datos manuales asociados.
+    const previo = mapaActual.get(id) || (claveNatural ? mapaNaturalActual.get(claveNatural) : null);
+    const idConservado = previo?.id || id;
 
     const rivalEntrante = String(raw.rival || '').trim();
     const rivalPrevio = String(previo?.rival || '').trim();
@@ -3639,10 +3660,11 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
         : null;
 
     vistos.add(id);
+    if (previo) vistos.add(clavePartido(previo, categoriaActiva));
     fusion.push({
       ...(previo || {}),
       ...raw,
-      id,
+      id: idConservado,
       categoria: categoriaActiva || cat,
       rival,
       condicion,
