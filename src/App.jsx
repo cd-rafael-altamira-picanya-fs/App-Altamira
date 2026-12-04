@@ -3905,11 +3905,56 @@ function FilaJugadorAlineacion({ jugador, mostrarDorsal = true }) {
   );
 }
 
+const CLASIFICACIONES_FFCV_INICIALES = {
+  benjamin: [
+    { posicion: 1, equipo: "Col. Trinitarias Valencia 'A'", pts: 0, pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, racha: 'E E E E' },
+    { posicion: 2, equipo: "Col. Santo Villanueva (Agustinos) 'A'", pts: 0, pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, racha: 'E E E E' },
+    { posicion: 3, equipo: "Salesianos San Antonio Abad 'A'", pts: 0, pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, racha: 'E E E E' },
+    { posicion: 4, equipo: "S.D. San Pedro Pascual 'A'", pts: 0, pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, racha: 'E E E E' },
+    { posicion: 5, equipo: "C.D. Sagrada Familia 'A'", pts: 0, pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, racha: 'E E E E' },
+    { posicion: 6, equipo: "EDELWEISS SCHOOL 'A'", pts: 0, pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, racha: 'E E E E' },
+    { posicion: 7, equipo: "C.E. La Anunciación 'A'", pts: 0, pj: 3, pg: 0, pe: 3, pp: 0, gf: 0, gc: 0, racha: 'E E E' },
+    { posicion: 8, equipo: 'C.D. Juan Comenius', pts: 0, pj: 3, pg: 0, pe: 3, pp: 0, gf: 0, gc: 0, racha: 'E E E' },
+    { posicion: 9, equipo: 'C.B. Inmaculada Corazon de María \'A\'', pts: 0, pj: 3, pg: 0, pe: 3, pp: 0, gf: 0, gc: 0, racha: 'E E E' },
+    { posicion: 10, equipo: 'C.D. Rafael Altamira Picanya', pts: 0, pj: 3, pg: 0, pe: 3, pp: 0, gf: 0, gc: 0, racha: 'E E E' },
+    { posicion: 11, equipo: "Col. Niño Jesús 'A'", pts: 0, pj: 4, pg: 0, pe: 4, pp: 0, gf: 0, gc: 0, racha: 'E E E E' }
+  ]
+};
+
+function TablaClasificacionFFCV({ filas = [] }) {
+  if (!Array.isArray(filas) || filas.length === 0) {
+    return <div className="card empty-state-card">Todavía no hay una clasificación cargada para esta categoría.</div>;
+  }
+  const th = { padding: '9px 8px', fontSize: 11, color: '#64748b', fontWeight: 800, whiteSpace: 'nowrap', textAlign: 'center', borderBottom: '1px solid #e2e8f0' };
+  const td = { padding: '10px 8px', fontSize: 12, color: '#334155', textAlign: 'center', whiteSpace: 'nowrap', borderBottom: '1px solid #f1f5f9' };
+  return (
+    <div className="card" style={{ padding: 12, overflow: 'hidden' }}>
+      <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+        <table style={{ width: '100%', minWidth: 690, borderCollapse: 'collapse' }}>
+          <thead><tr>
+            {['Pos', 'Equipo', 'Pts', 'PJ', 'PG', 'PE', 'PP', 'GF', 'GC', 'DG', 'Racha'].map((h) => <th key={h} style={th}>{h}</th>)}
+          </tr></thead>
+          <tbody>{filas.map((f) => (
+            <tr key={`${f.posicion}-${f.equipo}`} style={f.equipo.toLowerCase().includes('rafael altamira') ? { background: '#eff6ff' } : undefined}>
+              <td style={{ ...td, fontWeight: 800 }}>{f.posicion}</td>
+              <td style={{ ...td, textAlign: 'left', whiteSpace: 'normal', minWidth: 190, fontWeight: f.equipo.toLowerCase().includes('rafael altamira') ? 800 : 600 }}>{f.equipo}</td>
+              {[f.pts, f.pj, f.pg, f.pe, f.pp, f.gf, f.gc, Number(f.gf || 0) - Number(f.gc || 0)].map((v, i) => <td key={i} style={td}>{v}</td>)}
+              <td style={{ ...td, letterSpacing: 1 }}>{f.racha || '—'}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <div style={{ color: '#64748b', fontSize: 11, marginTop: 9 }}>Clasificación transcrita de la FFCV. Desliza horizontalmente para ver todas las columnas.</div>
+    </div>
+  );
+}
+
 function PantallaDetallePartidoSeleccionado({
   partido,
   partidosCategoria = [],
   escudoCargado,
   categoriaActiva,
+  clasificacionCategoria,
   onCerrar
 }) {
   const [seccionActiva, setSeccionActiva] = useState('info');
@@ -4592,20 +4637,7 @@ function PantallaDetallePartidoSeleccionado({
           )}
 
           {seccionActiva === 'clasificacion' && esPartidoJugado && (
-            <div
-              style={{
-                backgroundColor: '#ffffff',
-                border: '1px solid #e2e8f0',
-                borderRadius: 16,
-                padding: 16,
-                color: '#475569',
-                fontSize: 13.5,
-                textAlign: 'center',
-                boxShadow: '0 4px 16px rgba(15, 23, 42, 0.06)'
-              }}
-            >
-              Clasificación del grupo disponible al sincronizar con la FFCV.
-            </div>
+            <TablaClasificacionFFCV filas={clasificacionCategoria || []} />
           )}
 
           {seccionActiva === 'plantillas' && esPartidoJugado && (
@@ -4854,6 +4886,7 @@ export default function App() {
 
   const [actualizandoPartidosFfcv, setActualizandoPartidosFfcv] = useState(false);
   const [ligaSubtab, setLigaSubtab] = useState('tabla');
+  const [clasificacionesPorCategoria] = useState(() => CLASIFICACIONES_FFCV_INICIALES);
   const [avisosSubtab, setAvisosSubtab] = useState('avisos');
   const [perfilSubtab, setPerfilSubtab] = useState('mi-perfil');
   const [generoPerfilesTab, setGeneroPerfilesTab] = useState('masculina');
@@ -6462,6 +6495,7 @@ export default function App() {
         }
         escudoCargado={escudoCargado}
         categoriaActiva={categoriaActiva}
+        clasificacionCategoria={clasificacionesPorCategoria[normalizarCategoria(partidoSeleccionadoDetalle?.categoria || categoriaActiva)] || []}
         onCerrar={() => setPartidoSeleccionadoDetalle(null)}
       />
 
@@ -6691,9 +6725,7 @@ export default function App() {
             </div>
 
             {ligaSubtab === 'tabla' && (
-              <div className="card empty-state-card">
-                Clasificación de <TextoConSignoGenero texto={categoriaActiva} /> vacía y lista para configurar desde cero.
-              </div>
+              <TablaClasificacionFFCV filas={clasificacionesPorCategoria[normalizarCategoria(categoriaActiva)] || []} />
             )}
 
             {ligaSubtab === 'goles' && (
