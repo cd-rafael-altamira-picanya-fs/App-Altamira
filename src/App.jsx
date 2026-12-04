@@ -4954,6 +4954,9 @@ export default function App() {
     guardarLocalSeguro('cdra_categoria_activa', valida);
   };
 
+  // Selector independiente para la nueva sección de resultados de toda la liga.
+  const [categoriaResultadosActiva, setCategoriaResultadosActiva] = useState(CATEGORIAS_VISIBLES_CLUB[0]);
+
   const [partidosSubtab, setPartidosSubtab] = useState('por-jugar');
   const [partidoSeleccionadoDetalle, setPartidoSeleccionadoDetalle] = useState(null);
   const [partidosLista, setPartidosLista] = useState(() =>
@@ -6195,6 +6198,24 @@ export default function App() {
     </div>
   );
 
+  const renderSelectorCategoriasResultados = () => (
+    <div className="category-bar">
+      {CATEGORIAS_VISIBLES_CLUB.map((cat) => {
+        const activa = normalizarCategoria(categoriaResultadosActiva) === normalizarCategoria(cat);
+        return (
+          <button
+            key={cat}
+            type="button"
+            className={`subtab category-pill ${activa ? 'active' : ''}`}
+            onClick={() => setCategoriaResultadosActiva(cat)}
+          >
+            <TextoConSignoGenero texto={cat} />
+          </button>
+        );
+      })}
+    </div>
+  );
+
   const renderFilaPerfil = (item) => {
     const esEspecialItem = esRolSinDorsal(item.rol);
     const dorsalItem = String(item.dorsal || '').trim();
@@ -6872,6 +6893,37 @@ export default function App() {
           </div>
         )}
 
+        {tab === 'resultados-liga' && (
+          <div>
+            <div className="section-header">
+              <h2 className="section-title"><Award size={19} /> Resultados de Liga</h2>
+            </div>
+
+            {renderSelectorCategoriasResultados()}
+
+            <div className="card">
+              <div className="info-card-title">
+                {categoriaResultadosActiva}
+              </div>
+              <div className="info-card-sub">
+                Resultados de todos los equipos de esta competición, organizados por jornadas.
+              </div>
+              <div className="subtabs">
+                <button type="button" className="subtab active">Jornadas</button>
+                <button type="button" className="subtab">Clasificación</button>
+              </div>
+              <div className="empty-state-card" style={{ padding: 18, textAlign: 'center' }}>
+                <Trophy size={26} style={{ margin: '0 auto 10px' }} />
+                <div className="info-card-title">Sección preparada</div>
+                <div className="info-card-sub">
+                  Aquí aparecerán los marcadores de todos los partidos de cada jornada y la clasificación calculada con esos resultados.
+                  Los datos oficiales de esta categoría todavía no están conectados; no mostraremos marcadores inventados.
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
         {tab === 'plantilla' && (
           <div>
             <div className="section-header">
@@ -7297,6 +7349,10 @@ export default function App() {
         <button className={`nav-btn ${tab === 'liga' ? 'active' : ''}`} onClick={() => { setTab('liga'); setShowForm(false); setEditandoAvisoId(null); }}>
           <Trophy />
           Liga/Goles
+        </button>
+        <button className={`nav-btn ${tab === 'resultados-liga' ? 'active' : ''}`} onClick={() => { setTab('resultados-liga'); setShowForm(false); setEditandoAvisoId(null); }}>
+          <Award />
+          Resultados
         </button>
         <button className={`nav-btn ${tab === 'plantilla' ? 'active' : ''}`} onClick={() => { setTab('plantilla'); setShowForm(false); setEditandoAvisoId(null); }}>
           <Shield />
