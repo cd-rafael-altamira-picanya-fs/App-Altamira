@@ -3951,7 +3951,7 @@ const CLASIFICACIONES_FFCV_INICIALES = {
     { posicion: 10, equipo: "EDELWEISS SCHOOL 'A'", pts: 3, pj: 3, pg: 0, pe: 3, pp: 0, gf: 0, gc: 0, racha: 'E E E' },
     { posicion: 11, equipo: "C.B. Inmaculada Corazon de María 'A'", pts: 2, pj: 2, pg: 0, pe: 2, pp: 0, gf: 0, gc: 0, racha: 'E E' }
   ],
-  valenta: [
+  'promocion valenta': [
     { posicion: 1, equipo: 'C.D. Inter Marjal', pts: 24, pj: 8, pg: 8, pe: 0, pp: 0, gf: 51, gc: 3, racha: 'G G G G G' },
     { posicion: 2, equipo: 'Maristas Cullera', pts: 21, pj: 8, pg: 7, pe: 0, pp: 1, gf: 36, gc: 8, racha: 'G P G G G' },
     { posicion: 3, equipo: 'C.D. Maguen Alfafar F.S.', pts: 15, pj: 8, pg: 5, pe: 0, pp: 3, gf: 48, gc: 15, racha: 'G P G G G' },
