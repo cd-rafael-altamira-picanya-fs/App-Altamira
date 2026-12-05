@@ -6194,12 +6194,28 @@ export default function App() {
       if (String(partido.rival || '').toLowerCase().includes('descansa')) continue;
 
       const actaRespaldo = obtenerActaRespaldoPorCategoria(partido);
-      const goleadores = actaRespaldo?.goleadores || partido.goleadores;
-      if (!goleadores) continue;
+      const goleadoresPartido = partido.goleadores && typeof partido.goleadores === 'object'
+        ? partido.goleadores
+        : {};
+      const goleadoresRespaldo = actaRespaldo?.goleadores && typeof actaRespaldo.goleadores === 'object'
+        ? actaRespaldo.goleadores
+        : {};
+
+      // Prioriza los goleadores guardados en el propio partido. Algunas actas
+      // de respaldo contienen listas vacías y no deben ocultar datos ya guardados.
+      // El respaldo completa únicamente el lado que no tenga datos locales.
+      const goleadores = {
+        local: Array.isArray(goleadoresPartido.local) && goleadoresPartido.local.length > 0
+          ? goleadoresPartido.local
+          : (Array.isArray(goleadoresRespaldo.local) ? goleadoresRespaldo.local : []),
+        visitante: Array.isArray(goleadoresPartido.visitante) && goleadoresPartido.visitante.length > 0
+          ? goleadoresPartido.visitante
+          : (Array.isArray(goleadoresRespaldo.visitante) ? goleadoresRespaldo.visitante : [])
+      };
 
       // En los partidos de esta app, "Local" significa que juega en casa el Altamira.
       const ladoClub = String(partido.condicion || '').toLowerCase() === 'visitante' ? 'visitante' : 'local';
-      const listaGoles = Array.isArray(goleadores[ladoClub]) ? goleadores[ladoClub] : [];
+      const listaGoles = goleadores[ladoClub];
       for (const gol of listaGoles) {
         if (gol?.ownGoal) continue;
         const nombre = String(gol?.nombre || '').trim();
