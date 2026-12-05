@@ -1216,6 +1216,8 @@ function normalizarCategoria(cat) {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[♂♀]/g, '')
+    // Unifica categorías antiguas que guardaban el género escrito y las actuales con símbolo.
+    .replace(/\b(masculino|masculina|femenino|femenina|masc|fem)\b/g, '')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -6179,19 +6181,10 @@ export default function App() {
       .replace(/\s+/g, ' ')
       .trim();
 
-    const normalizarCategoriaPichichi = (valor) => String(valor || '')
-      .trim()
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/♂/g, ' masculino')
-      .replace(/♀/g, ' femenino')
-      .replace(/\s+/g, ' ')
-      .trim();
-    const categoriaSeleccionada = normalizarCategoriaPichichi(categoriaActiva);
+    const categoriaSeleccionada = normalizarCategoria(categoriaActiva);
     const listaPartidos = Array.isArray(partidosLista) ? partidosLista : [];
     for (const partido of listaPartidos) {
-      if (!partido || partido.estado !== 'jugados' || normalizarCategoriaPichichi(partido.categoria) !== categoriaSeleccionada) continue;
+      if (!partido || partido.estado !== 'jugados' || normalizarCategoria(partido.categoria) !== categoriaSeleccionada) continue;
       if (String(partido.rival || '').toLowerCase().includes('descansa')) continue;
 
       const actaRespaldo = obtenerActaRespaldoPorCategoria(partido);
