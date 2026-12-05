@@ -2053,3 +2053,8 @@ body {
 .clasificacion-card {
   border-left: 4px solid #eab308 !important;
 }
+
+/* Franja dorada visible también en cada tarjeta de Pichichi/Goles. */
+.liga-goleador-card {
+  border-left: 4px solid #eab308 !important;
+}
