@@ -3967,21 +3967,21 @@ function extraerResultadosJornadaFfcv(html, jornada, categoria) {
   // FFCV puede incluir plantillas JavaScript dentro de la respuesta HTML.
   // Se eliminan antes de leer tablas para no confundir expresiones de UI con equipos.
   const fuente = String(html || '')
-    .replace(/<!--[\\s\\S]*?-->/g, ' ')
-    .replace(/<(script|style|template|noscript)\\b[^>]*>[\\s\\S]*?<\\/\\1>/gi, ' ');
-  const filas = fuente.match(/<tr\\b[\\s\\S]*?<\\/tr>/gi) || [];
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<(script|style|template|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ');
+  const filas = fuente.match(/<tr\b[\s\S]*?<\/tr>/gi) || [];
   const partidos = [], vistos = new Set();
   let filasValidas = 0;
   const esTextoEquipo = (valor) => {
     const x = String(valor || '').trim();
     if (x.length < 4 || !/[a-záéíóúüñ]/i.test(x)) return false;
-    if (/[\${}\\x60]/.test(x) || /\\b(?:hasDelta|allowNext|nextHref|posDelta|prox\\.? partido|pendiente|posicion|clasificacion)\\b/i.test(x)) return false;
+    if (/[\${}\x60]/.test(x) || /\b(?:hasDelta|allowNext|nextHref|posDelta|prox\.? partido|pendiente|posicion|clasificacion)\b/i.test(x)) return false;
     if (/^(?:pos|local|visitante|equipo|resultado|hora|fecha|jornada|—|-|)$/i.test(x)) return false;
-    if (/^\\d{1,2}:\\d{2}$/.test(x) || /^\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4}$/.test(x)) return false;
+    if (/^\d{1,2}:\d{2}$/.test(x) || /^\d{1,2}[/-]\d{1,2}[/-]\d{2,4}$/.test(x)) return false;
     return true;
   };
   for (const fila of filas) {
-    const celdas = (fila.match(/<t[dh]\\b[^>]*>[\\s\\S]*?<\\/t[dh]>/gi) || []).map(decodificarTextoFfcv);
+    const celdas = (fila.match(/<t[dh]\b[^>]*>[\s\S]*?<\/t[dh]>/gi) || []).map(decodificarTextoFfcv);
     if (celdas.length < 3) continue;
     const equipos = celdas.filter(esTextoEquipo);
     if (equipos.length < 2) continue;
@@ -3990,9 +3990,9 @@ function extraerResultadosJornadaFfcv(html, jornada, categoria) {
     const key = normalizarClave(local) + '|' + normalizarClave(visitante);
     if (vistos.has(key)) continue;
     vistos.add(key);
-    const mc = celdas.find(x => /^\\d{1,2}\\s*[-:]\\s*\\d{1,2}$/.test(x)) || '';
-    const m = /^(\\d{1,2})\\s*[-:]\\s*(\\d{1,2})$/.exec(mc);
-    const hora = celdas.find(x => /^([01]?\\d|2[0-3]):[0-5]\\d$/.test(x)) || '';
+    const mc = celdas.find(x => /^\d{1,2}\s*[-:]\s*\d{1,2}$/.test(x)) || '';
+    const m = /^(\d{1,2})\s*[-:]\s*(\d{1,2})$/.exec(mc);
+    const hora = celdas.find(x => /^([01]?\d|2[0-3]):[0-5]\d$/.test(x)) || '';
     partidos.push({ jornada: Number(jornada), categoria, local, visitante, hora, resultado: m ? `${m[1]} - ${m[2]}` : '', estado: m ? 'jugado' : 'pendiente' });
     filasValidas++;
   }
