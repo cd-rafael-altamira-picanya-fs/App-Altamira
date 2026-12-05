@@ -5077,6 +5077,11 @@ export default function App() {
   const [categoriaResultadosActiva, setCategoriaResultadosActiva] = useState(CATEGORIAS_VISIBLES_CLUB[0]);
   const [vistaResultadosLiga, setVistaResultadosLiga] = useState('jornadas');
   const [jornadaResultadosActiva, setJornadaResultadosActiva] = useState(10);
+  const [resultadosFfcv, setResultadosFfcv] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('cdra_resultados_liga_ffcv') || '{}'); } catch { return {}; }
+  });
+  const [sincronizandoResultadosFfcv, setSincronizandoResultadosFfcv] = useState(false);
+
 
   const [partidosSubtab, setPartidosSubtab] = useState('por-jugar');
   const [partidoSeleccionadoDetalle, setPartidoSeleccionadoDetalle] = useState(null);
@@ -5348,6 +5353,42 @@ export default function App() {
       setActualizandoPartidosFfcv(false);
     }
   }, [categoriaActiva, partidosLista, clasificacionesPorCategoria]);
+
+
+  const sincronizarJornadaResultadosFfcv = async () => {
+    const cat = normalizarCategoria(categoriaResultadosActiva || '');
+    const esBenjamin = cat.includes('benjamin');
+    const esAlevin = cat.includes('alevin');
+    if (!esBenjamin && !esAlevin) return;
+    setSincronizandoResultadosFfcv(true);
+    try {
+      const resp = await fetch(ENDPOINT_SINCRONIZAR_PARTIDOS, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          modo: 'resultados-liga',
+          temporada: 22,
+          competicion: 905431808,
+          grupo: 905431813,
+          jornada: jornadaResultadosActiva,
+          categoria: categoriaResultadosActiva
+        })
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+      const clave = `${esBenjamin ? 'benjamin' : 'alevin'}-${jornadaResultadosActiva}`;
+      const nuevos = { ...resultadosFfcv, [clave]: { partidos: data.partidos || [], consultado: new Date().toISOString(), url: data.url, htmlLength: data.htmlLength } };
+      setResultadosFfcv(nuevos);
+      guardarLocalSeguro('cdra_resultados_liga_ffcv', nuevos);
+      alert(data.partidos?.length
+        ? `FFCV consultada: ${data.partidos.length} partidos detectados en Jornada ${jornadaResultadosActiva}.`
+        : `FFCV respondió, pero no se pudieron interpretar partidos en Jornada ${jornadaResultadosActiva}. No se han inventado resultados.`);
+    } catch (error) {
+      alert(`No se pudo sincronizar la jornada con FFCV: ${error?.message || 'error'}`);
+    } finally {
+      setSincronizandoResultadosFfcv(false);
+    }
+  };
 
   const dispararNotificacionMovilAviso = useCallback((avisoObj) => {
     if (!avisoObj) return;
@@ -7132,6 +7173,11 @@ export default function App() {
               <div className="info-card-sub">
                 Resultados de todos los equipos de esta competición, organizados por jornadas.
               </div>
+              {['benjamin', 'alevin'].some(x => normalizarCategoria(categoriaResultadosActiva).includes(x)) && (
+                <button type="button" className="btn-primary" style={{ width: '100%', marginTop: 12 }} onClick={sincronizarJornadaResultadosFfcv} disabled={sincronizandoResultadosFfcv}>
+                  {sincronizandoResultadosFfcv ? 'Consultando FFCV…' : `Sincronizar Jornada ${jornadaResultadosActiva} con FFCV`}
+                </button>
+              )}
               <div className="field-group" style={{ marginTop: 14 }}>
                 <label className="field-label">Seleccionar jornada</label>
                 <select
@@ -7503,10 +7549,30 @@ export default function App() {
                   <div className="info-card-sub">Falta conectar el identificador oficial de esta competición para mostrar sus resultados.</div>
                 </div>
               )) : (
-                <div className="empty-state-card" style={{ padding: 18, textAlign: 'center' }}>
-                  <div className="info-card-title">{categoriaResultadosActiva}</div>
-                  <div className="info-card-sub">Falta conectar el identificador oficial de esta competición para mostrar sus resultados.</div>
-                </div>
+                (() => {
+                  const claveCat = normalizarCategoria(categoriaResultadosActiva).includes('benjamin') ? 'benjamin' : normalizarCategoria(categoriaResultadosActiva).includes('alevin') ? 'alevin' : '';
+                  const datos = claveCat ? resultadosFfcv[`${claveCat}-${jornadaResultadosActiva}`] : null;
+                  return datos?.partidos?.length ? (
+                    <div>
+                      <div className="info-card-sub" style={{ margin: '8px 0 12px' }}>Jornada {jornadaResultadosActiva} · Datos consultados directamente a FFCV</div>
+                      {datos.partidos.map((p, i) => (
+                        <div className="resultados-liga-partido" key={`${claveCat}-${jornadaResultadosActiva}-${i}`}>
+                          <div className="resultados-liga-equipo local">{p.local}</div>
+                          <div className={`resultados-liga-marcador ${p.estado === 'pendiente' ? 'resultados-liga-marcador-pendiente' : ''}`}>
+                            {p.estado === 'jugado' ? p.resultado : <><span className="resultados-liga-hora">{p.hora || '—'}</span><span className="resultados-liga-etiqueta-pendiente">Pendiente</span></>}
+                          </div>
+                          <div className="resultados-liga-equipo visitante">{p.visitante}</div>
+                        </div>
+                      ))}
+                      <div className="info-card-sub" style={{ marginTop: 10 }}>Última consulta: {new Date(datos.consultado).toLocaleString('es-ES')}</div>
+                    </div>
+                  ) : (
+                    <div className="empty-state-card" style={{ padding: 18, textAlign: 'center' }}>
+                      <div className="info-card-title">{categoriaResultadosActiva}</div>
+                      <div className="info-card-sub">Pulsa «Sincronizar» para consultar esta jornada directamente en FFCV. Todavía no hay datos recuperados.</div>
+                    </div>
+                  );
+                })()
               )}
             </div>
           </div>
