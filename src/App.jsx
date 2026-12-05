@@ -4985,8 +4985,8 @@ export default function App() {
     guardarLocalSeguro('cdra_tab_activa', segura);
   };
 
-  // Navegación por gesto con Pointer Events: un único detector estable
-  // para todas las pestañas y todos sus contenidos.
+  // Navegación táctil entre las cinco pestañas principales.
+  // Touch Events evitan perder el gesto cuando Android cancela un Pointer Event.
   const tabsPrincipales = ['partidos', 'liga', 'resultados-liga', 'plantilla', 'avisos'];
   const tabActualRef = useRef(tab);
   tabActualRef.current = tab;
@@ -4995,7 +4995,10 @@ export default function App() {
     let inicio = null;
 
     const alIniciar = (e) => {
-      if (e.pointerType !== 'touch' || !e.isPrimary) return;
+      if (!e.touches || e.touches.length !== 1) {
+        inicio = null;
+        return;
+      }
       const objetivo = e.target;
       if (objetivo?.closest?.(
         'input, textarea, select, [contenteditable="true"], [role="dialog"], .modal, [data-no-tab-swipe]'
@@ -5003,15 +5006,21 @@ export default function App() {
         inicio = null;
         return;
       }
-      inicio = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
+      const toque = e.touches[0];
+      inicio = { x: toque.clientX, y: toque.clientY, id: toque.identifier };
     };
 
     const alTerminar = (e) => {
-      if (!inicio || e.pointerId !== inicio.pointerId) return;
-      const dx = e.clientX - inicio.x;
-      const dy = e.clientY - inicio.y;
+      if (!inicio || !e.changedTouches?.length) return;
+      const toque = Array.from(e.changedTouches).find((t) => t.identifier === inicio.id);
+      if (!toque) return;
+
+      const dx = toque.clientX - inicio.x;
+      const dy = toque.clientY - inicio.y;
       inicio = null;
-      if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+
+      // Exige un desplazamiento horizontal claro para no interferir con el scroll vertical.
+      if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
 
       const indice = tabsPrincipales.indexOf(tabActualRef.current);
       if (indice < 0) return;
@@ -5024,14 +5033,14 @@ export default function App() {
     };
 
     const alCancelar = () => { inicio = null; };
-    document.addEventListener('pointerdown', alIniciar, true);
-    document.addEventListener('pointerup', alTerminar, true);
-    document.addEventListener('pointercancel', alCancelar, true);
+    document.addEventListener('touchstart', alIniciar, { capture: true, passive: true });
+    document.addEventListener('touchend', alTerminar, { capture: true, passive: true });
+    document.addEventListener('touchcancel', alCancelar, { capture: true, passive: true });
 
     return () => {
-      document.removeEventListener('pointerdown', alIniciar, true);
-      document.removeEventListener('pointerup', alTerminar, true);
-      document.removeEventListener('pointercancel', alCancelar, true);
+      document.removeEventListener('touchstart', alIniciar, true);
+      document.removeEventListener('touchend', alTerminar, true);
+      document.removeEventListener('touchcancel', alCancelar, true);
     };
   }, []);
 
