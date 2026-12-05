@@ -7086,9 +7086,9 @@ export default function App() {
             {ligaSubtab === 'goles' && (
               <div>
                 {goleadoresOrdenados.length === 0 ? (
-                  <div className="card empty-state-card">Todavía no hay goles registrados en las actas de {categoriaActiva}.</div>
+                  <div className="card empty-state-card liga-goleador-card">Todavía no hay goles registrados en las actas de {categoriaActiva}.</div>
                 ) : goleadoresOrdenados.map((j, idx) => (
-                  <div key={j.id} className="card player-row">
+                  <div key={j.id} className="card player-row liga-goleador-card">
                     <div className="player-info">
                       <div className="player-avatar-col">
                         <AvatarCircular src={j.foto} alt={j.nombre} letra={j.nombre?.[0] || 'J'} tamano={46} />
