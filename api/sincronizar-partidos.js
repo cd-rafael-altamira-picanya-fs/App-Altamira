@@ -3963,19 +3963,109 @@ function parsearHtmlEquipo(html, urlUsada, categoria, sufijoEquipo, aplicarDatos
 }
 
 
+function extraerPartidosDesdeDatosIncrustados(html, jornada, categoria) {
+  const bloques = [...String(html || '').matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
+    .map(m => m[1]).filter(x => x && x.length > 20);
+  const objetos = [];
+  const normalizarCampo = (x) => String(x || '').toLowerCase().normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+  const textoEquipo = (v) => {
+    if (typeof v === 'string' || typeof v === 'number') {
+      const t = String(v).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+      return t.length >= 4 && /[a-záéíóúüñ]/i.test(t) ? t : '';
+    }
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      for (const k of ['nombre', 'name', 'equipo', 'club', 'denominacion', 'descripcion', 'teamName']) {
+        if (v[k] != null) { const t = textoEquipo(v[k]); if (t) return t; }
+      }
+    }
+    return '';
+  };
+  const clavesLocal = new Set(['local','equipolocal','nombrelocal','hometeam','home','teamhome','equipocasa','equipolocalnombre']);
+  const clavesVisitante = new Set(['visitante','equipovisitante','nombrevisitante','awayteam','away','teamaway','equipofuera','equipovisitantenombre']);
+  const clavesResultado = new Set(['resultado','marcador','score','result']);
+  const clavesHora = new Set(['hora','horapartido','time','matchtime']);
+  const vistos = new Set(), partidos = [];
+  const recorrer = (nodo, profundidad = 0) => {
+    if (!nodo || typeof nodo !== 'object' || profundidad > 18) return;
+    if (Array.isArray(nodo)) { for (const x of nodo) recorrer(x, profundidad + 1); return; }
+    const mapa = new Map(Object.entries(nodo).map(([k,v]) => [normalizarCampo(k), v]));
+    let local = '', visitante = '', resultado = '', hora = '';
+    for (const [k,v] of mapa) {
+      if (!local && clavesLocal.has(k)) local = textoEquipo(v);
+      if (!visitante && clavesVisitante.has(k)) visitante = textoEquipo(v);
+      if (!resultado && clavesResultado.has(k) && typeof v === 'string') resultado = v.trim();
+      if (!hora && clavesHora.has(k) && typeof v === 'string') hora = v.trim();
+    }
+    const equipos = mapa.get('equipos') || mapa.get('teams');
+    if ((!local || !visitante) && Array.isArray(equipos) && equipos.length >= 2) {
+      local = local || textoEquipo(equipos[0]); visitante = visitante || textoEquipo(equipos[1]);
+    }
+    if (local && visitante && normalizarCampo(local) !== normalizarCampo(visitante)) {
+      const score = /(\d{1,2})\s*[-:]\s*(\d{1,2})/.exec(resultado);
+      const clave = normalizarCampo(local) + '|' + normalizarCampo(visitante);
+      if (!vistos.has(clave)) {
+        vistos.add(clave);
+        partidos.push({
+          jornada: Number(jornada), categoria, local, visitante,
+          hora: /^([01]?\d|2[0-3]):[0-5]\d$/.test(hora) ? hora : '',
+          resultado: score ? (score[1] + ' - ' + score[2]) : '',
+          estado: score ? 'jugado' : 'pendiente'
+        });
+      }
+    }
+    for (const v of Object.values(nodo)) recorrer(v, profundidad + 1);
+  };
+  const extraerJsonBalanceado = (texto) => {
+    const resultados = [];
+    for (let i = 0; i < texto.length; i++) {
+      if (texto[i] !== '{' && texto[i] !== '[') continue;
+      const pila = [];
+      let comillas = false, escape = false;
+      for (let j = i; j < texto.length; j++) {
+        const c = texto[j];
+        if (comillas) {
+          if (escape) escape = false;
+          else if (c === '\\') escape = true;
+          else if (c === '"') comillas = false;
+          continue;
+        }
+        if (c === '"') { comillas = true; continue; }
+        if (c === '{' || c === '[') pila.push(c);
+        else if (c === '}' || c === ']') {
+          const apertura = pila.pop();
+          if (!apertura || (apertura === '{' && c !== '}') || (apertura === '[' && c !== ']')) break;
+          if (!pila.length) {
+            if (j - i < 2000000) resultados.push(texto.slice(i, j + 1));
+            i = j; break;
+          }
+        }
+      }
+    }
+    return resultados;
+  };
+  for (const bloque of bloques) {
+    for (const candidato of extraerJsonBalanceado(bloque)) {
+      try { objetos.push(JSON.parse(candidato)); } catch {}
+    }
+  }
+  for (const objeto of objetos) recorrer(objeto);
+  return { partidos, bloquesScript: bloques.length, bloquesJson: objetos.length };
+}
+
 function extraerResultadosJornadaFfcv(html, jornada, categoria) {
-  // FFCV puede incluir plantillas JavaScript dentro de la respuesta HTML.
-  // Se eliminan antes de leer tablas para no confundir expresiones de UI con equipos.
+  const incrustados = extraerPartidosDesdeDatosIncrustados(html, jornada, categoria);
   const fuente = String(html || '')
     .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/<(script|style|template|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ');
   const filas = fuente.match(/<tr\b[\s\S]*?<\/tr>/gi) || [];
-  const partidos = [], vistos = new Set();
+  const partidos = [...incrustados.partidos];
+  const vistos = new Set(partidos.map(p => normalizarClave(p.local) + '|' + normalizarClave(p.visitante)));
   let filasValidas = 0;
   const esTextoEquipo = (valor) => {
     const x = String(valor || '').trim();
     if (x.length < 4 || !/[a-záéíóúüñ]/i.test(x)) return false;
-    if (/[\${}\x60]/.test(x) || /\b(?:hasDelta|allowNext|nextHref|posDelta|prox\.? partido|pendiente|posicion|clasificacion)\b/i.test(x)) return false;
+    if (/[$\x60{}]/.test(x) || /\b(?:hasDelta|allowNext|nextHref|posDelta|prox\.? partido|pendiente|posicion|clasificacion)\b/i.test(x)) return false;
     if (/^(?:pos|local|visitante|equipo|resultado|hora|fecha|jornada|—|-|)$/i.test(x)) return false;
     if (/^\d{1,2}:\d{2}$/.test(x) || /^\d{1,2}[/-]\d{1,2}[/-]\d{2,4}$/.test(x)) return false;
     return true;
@@ -3993,12 +4083,11 @@ function extraerResultadosJornadaFfcv(html, jornada, categoria) {
     const mc = celdas.find(x => /^\d{1,2}\s*[-:]\s*\d{1,2}$/.test(x)) || '';
     const m = /^(\d{1,2})\s*[-:]\s*(\d{1,2})$/.exec(mc);
     const hora = celdas.find(x => /^([01]?\d|2[0-3]):[0-5]\d$/.test(x)) || '';
-    partidos.push({ jornada: Number(jornada), categoria, local, visitante, hora, resultado: m ? `${m[1]} - ${m[2]}` : '', estado: m ? 'jugado' : 'pendiente' });
+    partidos.push({ jornada: Number(jornada), categoria, local, visitante, hora, resultado: m ? (m[1] + ' - ' + m[2]) : '', estado: m ? 'jugado' : 'pendiente' });
     filasValidas++;
   }
-  return { partidos, filasHtml: filas.length, filasValidas };
+  return { partidos, filasHtml: filas.length, filasValidas, bloquesScript: incrustados.bloquesScript, bloquesJson: incrustados.bloquesJson };
 }
-
 async function leerResultadosJornadaFfcv(body) {
   const { temporada, competicion, grupo, jornada, categoria } = body || {};
   if (String(temporada) !== '22' || String(competicion) !== '905431808' || String(grupo) !== '905431813') throw new Error('Identificadores de competición FFCV no válidos.');
@@ -4007,7 +4096,7 @@ async function leerResultadosJornadaFfcv(body) {
   const url = `https://ffcv.es/competiciones/?view=partidos&cod_temporada=22&cod_competicion=905431808&cod_grupo=905431813&cod_jornada=${j}#partidos`;
   const html = await fetchHtmlFfcv(url);
   const lectura = extraerResultadosJornadaFfcv(html, j, categoria || '');
-  return { url, htmlLength: html.length, filasHtml: lectura.filasHtml, filasValidas: lectura.filasValidas, partidos: lectura.partidos };
+  return { url, htmlLength: html.length, filasHtml: lectura.filasHtml, filasValidas: lectura.filasValidas, bloquesScript: lectura.bloquesScript, bloquesJson: lectura.bloquesJson, partidos: lectura.partidos };
 }
 
 export default async function handler(req, res) {
