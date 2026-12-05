@@ -7185,7 +7185,7 @@ export default function App() {
                   value={jornadaResultadosActiva}
                   onChange={(e) => setJornadaResultadosActiva(Number(e.target.value))}
                 >
-                  {Array.from({ length: 30 }, (_, i) => i + 1).map((j) => (
+                  {Array.from({ length: ['benjamin', 'alevin'].some(x => normalizarCategoria(categoriaResultadosActiva).includes(x)) ? 22 : 30 }, (_, i) => i + 1).map((j) => (
                     <option key={j} value={j}>Jornada {j}</option>
                   ))}
                 </select>
