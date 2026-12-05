@@ -3965,20 +3965,20 @@ function parsearHtmlEquipo(html, urlUsada, categoria, sufijoEquipo, aplicarDatos
 
 function extraerResultadosJornadaFfcv(html, jornada, categoria) {
   const partidos = [], vistos = new Set();
-  const filas = String(html || '').match(/<tr\\b[\\s\\S]*?<\\/tr>/gi) || [];
+  const filas = String(html || '').match(/<tr\b[\s\S]*?<\/tr>/gi) || [];
   for (const fila of filas) {
-    const celdas = (fila.match(/<t[dh]\\b[^>]*>[\\s\\S]*?<\\/t[dh]>/gi) || []).map(decodificarTextoFfcv);
+    const celdas = (fila.match(/<t[dh]\b[^>]*>[\s\S]*?<\/t[dh]>/gi) || []).map(decodificarTextoFfcv);
     if (celdas.length < 3) continue;
-    const equipos = celdas.filter(x => x.length >= 3 && !/^\\d{1,2}:\\d{2}$/.test(x) && !/^\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4}$/.test(x));
+    const equipos = celdas.filter(x => x.length >= 3 && !/^\d{1,2}:\d{2}$/.test(x) && !/^\d{1,2}[/-]\d{1,2}[/-]\d{2,4}$/.test(x));
     if (equipos.length < 2) continue;
     const local = equipos[0], visitante = equipos[equipos.length - 1];
     if (!local || !visitante || local === visitante) continue;
     const key = normalizarClave(local) + '|' + normalizarClave(visitante);
     if (vistos.has(key)) continue;
     vistos.add(key);
-    const mc = celdas.find(x => /^\\d{1,2}\\s*[-:]\\s*\\d{1,2}$/.test(x)) || '';
-    const m = /^(\\d{1,2})\\s*[-:]\\s*(\\d{1,2})$/.exec(mc);
-    const hora = celdas.find(x => /^([01]?\\d|2[0-3]):[0-5]\\d$/.test(x)) || '';
+    const mc = celdas.find(x => /^\d{1,2}\s*[-:]\s*\d{1,2}$/.test(x)) || '';
+    const m = /^(\d{1,2})\s*[-:]\s*(\d{1,2})$/.exec(mc);
+    const hora = celdas.find(x => /^([01]?\d|2[0-3]):[0-5]\d$/.test(x)) || '';
     partidos.push({ jornada: Number(jornada), categoria, local, visitante, hora, resultado: m ? `${m[1]} - ${m[2]}` : '', estado: m ? 'jugado' : 'pendiente' });
   }
   return partidos;
