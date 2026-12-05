@@ -1210,7 +1210,7 @@ function esRolSinDorsal(rol) {
 }
 
 function normalizarCategoria(cat) {
-  return String(cat || '')
+  let categoria = String(cat || '')
     .trim()
     .toLowerCase()
     .normalize('NFD')
@@ -1220,6 +1220,12 @@ function normalizarCategoria(cat) {
     .replace(/\b(masculino|masculina|femenino|femenina|masc|fem)\b/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+
+  // En registros antiguos Valenta podía aparecer abreviado, sin "Promoción".
+  if (categoria === 'valenta' || categoria === 'promocion valenta') {
+    categoria = 'promocion valenta';
+  }
+  return categoria;
 }
 
 function normalizarDorsal(dorsal) {
