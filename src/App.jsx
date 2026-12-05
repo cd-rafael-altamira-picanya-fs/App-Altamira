@@ -4005,12 +4005,12 @@ const CLASIFICACIONES_FFCV_INICIALES = {
 
 function TablaClasificacionFFCV({ filas = [] }) {
   if (!Array.isArray(filas) || filas.length === 0) {
-    return <div className="card clasificacion-card" style={{ padding: 14, color: '#ffffff' }}>Todavía no hay una clasificación cargada para esta categoría.</div>;
+    return <div className="card clasificacion-card" style={{ padding: 14, color: '#ffffff', borderLeft: '4px solid #eab308' }}>Todavía no hay una clasificación cargada para esta categoría.</div>;
   }
   const th = { padding: '9px 8px', fontSize: 11, color: '#dbeafe', fontWeight: 800, whiteSpace: 'nowrap', textAlign: 'center', borderBottom: '1px solid rgba(255,255,255,.24)' };
   const td = { padding: '10px 8px', fontSize: 12, color: '#ffffff', textAlign: 'center', whiteSpace: 'nowrap', borderBottom: '1px solid rgba(255,255,255,.16)' };
   return (
-    <div className="card clasificacion-card" style={{ padding: 12, overflow: 'hidden', background: '#1e3a8a', borderColor: '#1e3a8a', color: '#ffffff' }}>
+    <div className="card clasificacion-card" style={{ padding: 12, overflow: 'hidden', background: '#1e3a8a', borderColor: '#1e3a8a', borderLeft: '4px solid #eab308', color: '#ffffff' }}>
       <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
         <table style={{ width: '100%', minWidth: 690, borderCollapse: 'collapse' }}>
           <thead><tr>
