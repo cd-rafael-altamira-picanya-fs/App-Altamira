@@ -3962,12 +3962,48 @@ function parsearHtmlEquipo(html, urlUsada, categoria, sufijoEquipo, aplicarDatos
   };
 }
 
+
+function extraerResultadosJornadaFfcv(html, jornada, categoria) {
+  const partidos = [], vistos = new Set();
+  const filas = String(html || '').match(/<tr\\b[\\s\\S]*?<\\/tr>/gi) || [];
+  for (const fila of filas) {
+    const celdas = (fila.match(/<t[dh]\\b[^>]*>[\\s\\S]*?<\\/t[dh]>/gi) || []).map(decodificarTextoFfcv);
+    if (celdas.length < 3) continue;
+    const equipos = celdas.filter(x => x.length >= 3 && !/^\\d{1,2}:\\d{2}$/.test(x) && !/^\\d{1,2}[/-]\\d{1,2}[/-]\\d{2,4}$/.test(x));
+    if (equipos.length < 2) continue;
+    const local = equipos[0], visitante = equipos[equipos.length - 1];
+    if (!local || !visitante || local === visitante) continue;
+    const key = normalizarClave(local) + '|' + normalizarClave(visitante);
+    if (vistos.has(key)) continue;
+    vistos.add(key);
+    const mc = celdas.find(x => /^\\d{1,2}\\s*[-:]\\s*\\d{1,2}$/.test(x)) || '';
+    const m = /^(\\d{1,2})\\s*[-:]\\s*(\\d{1,2})$/.exec(mc);
+    const hora = celdas.find(x => /^([01]?\\d|2[0-3]):[0-5]\\d$/.test(x)) || '';
+    partidos.push({ jornada: Number(jornada), categoria, local, visitante, hora, resultado: m ? `${m[1]} - ${m[2]}` : '', estado: m ? 'jugado' : 'pendiente' });
+  }
+  return partidos;
+}
+
+async function leerResultadosJornadaFfcv(body) {
+  const { temporada, competicion, grupo, jornada, categoria } = body || {};
+  if (String(temporada) !== '22' || String(competicion) !== '905431808' || String(grupo) !== '905431813') throw new Error('Identificadores de competición FFCV no válidos.');
+  const j = Number(jornada);
+  if (!Number.isInteger(j) || j < 1 || j > 30) throw new Error('Número de jornada no válido.');
+  const url = `https://ffcv.es/competiciones/?view=partidos&cod_temporada=22&cod_competicion=905431808&cod_grupo=905431813&cod_jornada=${j}#partidos`;
+  const html = await fetchHtmlFfcv(url);
+  return { url, htmlLength: html.length, partidos: extraerResultadosJornadaFfcv(html, j, categoria || '') };
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ ok: false, error: 'Método no permitido' });
   }
 
   try {
+    if (req.body?.modo === 'resultados-liga') {
+      const resultado = await leerResultadosJornadaFfcv(req.body);
+      return res.status(200).json({ ok: true, ...resultado });
+    }
     const { url, categoria = 'Benjamín ♂' } = req.body || {};
     if (!url || typeof url !== 'string' || !url.startsWith('https://ffcv.es/')) {
       return res.status(400).json({ ok: false, error: 'URL de FFCV no válida' });
