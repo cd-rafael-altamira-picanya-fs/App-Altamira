@@ -987,8 +987,7 @@ const URL_EQUIPO_26848_FFCV =
   'https://ffcv.es/competiciones/equipos/equipo.php?cod_equipo=26848&returnTo=https%3A%2F%2Fffcv.es%2Fcompeticiones%2Fapi%2Fclubes%2Fclub.php%3Fcod_club%3D2614';
 
 const URLS_FFCV_POR_CATEGORIA = {
-  'Benjamín ♂':
-    'https://ffcv.es/competiciones/equipos/equipo.php?cod_equipo=904778052&returnTo=https%3A%2F%2Fffcv.es%2Fcompeticiones%2Fapi%2Fclubes%2Fclub.php%3Fcod_club%3D2614%26returnTo%3Dhttps%253A%252F%252Fffcv.es%252Fcompeticiones%252Fequipos%252Fequipo.php%253Fcod_equipo%253D26848%2526returnTo%253Dhttps%25253A%25252F%25252Fffcv.es%25252Fcompeticiones%25252Fapi%25252Fclubes%25252Fclub.php%25253Fcod_club%25253D2614',
+  'Benjamín ♂': 'https://ffcv.es/competiciones/equipos/equipo.php?cod_equipo=904778052',
   'Alevín ♂': URL_EQUIPO_28929097_FFCV,
   'Juvenil ♂': URL_EQUIPO_905540140_FFCV,
   'Promoción Valenta ♀': URL_EQUIPO_26848_FFCV
@@ -1014,6 +1013,12 @@ const REDES_SOCIALES_CLUB = [
     detalle: 'Sección femenina · C.D. Rafael Altamira',
     url: 'https://www.instagram.com/altamirapicanya2020?avpt=a2t3eDA5Y3F1d3li',
     color: '#db2777'
+  },
+  {
+    nombre: 'Página Web Oficial',
+    detalle: 'Web oficial del C.D. Rafael Altamira Picanya',
+    url: 'https://altamira-futbol-sala.webnode.es/',
+    color: '#0f766e'
   }
 ];
 
@@ -1205,14 +1210,22 @@ function esRolSinDorsal(rol) {
 }
 
 function normalizarCategoria(cat) {
-  return String(cat || '')
+  let categoria = String(cat || '')
     .trim()
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[♂♀]/g, '')
+    // Unifica categorías antiguas que guardaban el género escrito y las actuales con símbolo.
+    .replace(/\b(masculino|masculina|femenino|femenina|masc|fem)\b/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+
+  // En registros antiguos Valenta podía aparecer abreviado, sin "Promoción".
+  if (categoria === 'valenta' || categoria === 'promocion valenta') {
+    categoria = 'promocion valenta';
+  }
+  return categoria;
 }
 
 function normalizarDorsal(dorsal) {
@@ -3573,9 +3586,26 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
   const listaEntrante = Array.isArray(entrantes) ? entrantes : [];
 
   const mapaActual = new Map();
+  const mapaNaturalActual = new Map();
+  const mapaJornadaActual = new Map();
+  const claveNaturalPartido = (pt, categoriaRespaldo) => {
+    const categoria = normalizarCategoria(pt?.categoria || categoriaRespaldo);
+    const fecha = String(pt?.fecha || '').trim();
+    return categoria && fecha ? `${categoria}|fecha:${fecha}` : '';
+  };
+  const claveJornadaPartido = (pt, categoriaRespaldo) => {
+    const categoria = normalizarCategoria(pt?.categoria || categoriaRespaldo);
+    const jornada = obtenerNumeroJornada(pt);
+    return categoria && jornada ? `${categoria}|jornada:${jornada}` : '';
+  };
+
   for (const pt of listaActual) {
     if (!pt || typeof pt !== 'object') continue;
     mapaActual.set(clavePartido(pt, categoriaActiva), pt);
+    const natural = claveNaturalPartido(pt, categoriaActiva);
+    if (natural && !mapaNaturalActual.has(natural)) mapaNaturalActual.set(natural, pt);
+    const jornada = claveJornadaPartido(pt, categoriaActiva);
+    if (jornada && !mapaJornadaActual.has(jornada)) mapaJornadaActual.set(jornada, pt);
   }
 
   let nuevosCount = 0;
@@ -3588,7 +3618,17 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
     const cat = categoriaActiva || raw.categoria || 'Benjamín ♂';
     const fecha = String(raw.fecha || 'Por confirmar').trim();
     const id = String(raw.id || clavePartido({ ...raw, categoria: cat }, cat)).trim();
-    const previo = mapaActual.get(id);
+    const partidoEntrante = { ...raw, categoria: cat };
+    const claveNatural = claveNaturalPartido(partidoEntrante, cat);
+    const claveJornada = claveJornadaPartido(partidoEntrante, cat);
+    // FFCV puede cambiar el ID o la fecha del partido. Primero usamos el ID,
+    // después categoría + fecha y, como último recurso, categoría + jornada.
+    // Así se mantienen las actas y datos manuales del encuentro existente.
+    const previo =
+      mapaActual.get(id) ||
+      (claveNatural ? mapaNaturalActual.get(claveNatural) : null) ||
+      (claveJornada ? mapaJornadaActual.get(claveJornada) : null);
+    const idConservado = previo?.id || id;
 
     const rivalEntrante = String(raw.rival || '').trim();
     const rivalPrevio = String(previo?.rival || '').trim();
@@ -3639,10 +3679,11 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
         : null;
 
     vistos.add(id);
+    if (previo) vistos.add(clavePartido(previo, categoriaActiva));
     fusion.push({
       ...(previo || {}),
       ...raw,
-      id,
+      id: idConservado,
       categoria: categoriaActiva || cat,
       rival,
       condicion,
@@ -3651,6 +3692,14 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
       pabellon,
       urlMapa,
       urlPartido: raw.urlPartido || previo?.urlPartido || '',
+      // La sincronización no debe borrar los goleadores ya guardados si FFCV
+      // no devuelve el acta en esta consulta. Se conserva el dato local o el
+      // respaldo fijo de la categoría y fecha.
+      goleadores:
+        raw.goleadores ||
+        previo?.goleadores ||
+        obtenerActaRespaldoPorCategoria({ categoria: categoriaActiva || cat, fecha })?.goleadores ||
+        null,
       estado: estadoFinal,
       resultado: estadoFinal === 'jugados' ? resultadoPropio : '',
       actaLocal: estadoFinal === 'jugados' ? actaLocalEntrante : null,
@@ -3964,28 +4013,32 @@ const CLASIFICACIONES_FFCV_INICIALES = {
 
 function TablaClasificacionFFCV({ filas = [] }) {
   if (!Array.isArray(filas) || filas.length === 0) {
-    return <div className="card empty-state-card">Todavía no hay una clasificación cargada para esta categoría.</div>;
+    return <div className="card clasificacion-card" style={{ padding: 14, color: '#ffffff', borderLeft: '4px solid #eab308' }}>Todavía no hay una clasificación cargada para esta categoría.</div>;
   }
-  const th = { padding: '9px 8px', fontSize: 11, color: '#64748b', fontWeight: 800, whiteSpace: 'nowrap', textAlign: 'center', borderBottom: '1px solid #e2e8f0' };
-  const td = { padding: '10px 8px', fontSize: 12, color: '#334155', textAlign: 'center', whiteSpace: 'nowrap', borderBottom: '1px solid #f1f5f9' };
+  const th = { padding: '9px 8px', fontSize: 11, color: '#dbeafe', fontWeight: 800, whiteSpace: 'nowrap', textAlign: 'center', borderBottom: '1px solid rgba(255,255,255,.24)' };
+  const td = { padding: '10px 8px', fontSize: 12, color: '#ffffff', textAlign: 'center', whiteSpace: 'nowrap', borderBottom: '1px solid rgba(255,255,255,.16)' };
   return (
-    <div className="card" style={{ padding: 12, overflow: 'hidden' }}>
+    <div className="card clasificacion-card" style={{ padding: 12, overflow: 'hidden', background: '#1e3a8a', borderColor: '#1e3a8a', borderLeft: '4px solid #eab308', color: '#ffffff' }}>
       <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
         <table style={{ width: '100%', minWidth: 690, borderCollapse: 'collapse' }}>
           <thead><tr>
             {['Pos', 'Equipo', 'Pts', 'PJ', 'PG', 'PE', 'PP', 'GF', 'GC', 'DG', 'Racha'].map((h) => <th key={h} style={th}>{h}</th>)}
           </tr></thead>
-          <tbody>{filas.map((f) => (
-            <tr key={`${f.posicion}-${f.equipo}`} style={f.equipo.toLowerCase().includes('rafael altamira') ? { background: '#eff6ff' } : undefined}>
-              <td style={{ ...td, fontWeight: 800 }}>{f.posicion}</td>
-              <td style={{ ...td, textAlign: 'left', whiteSpace: 'normal', minWidth: 190, fontWeight: f.equipo.toLowerCase().includes('rafael altamira') ? 800 : 600 }}>{f.equipo}</td>
-              {[f.pts, f.pj, f.pg, f.pe, f.pp, f.gf, f.gc, Number(f.gf || 0) - Number(f.gc || 0)].map((v, i) => <td key={i} style={td}>{v}</td>)}
-              <td style={{ ...td, letterSpacing: 1 }}>{f.racha || '—'}</td>
-            </tr>
-          ))}</tbody>
+          <tbody>{filas.map((f) => {
+            const esAltamira = String(f.equipo || '').toLowerCase().includes('rafael altamira');
+            const tdFila = esAltamira ? { ...td, fontWeight: 800 } : td;
+            return (
+              <tr key={`${f.posicion}-${f.equipo}`} style={esAltamira ? { background: 'rgba(255,255,255,.16)' } : undefined}>
+                <td style={{ ...tdFila, fontWeight: 800 }}>{f.posicion}</td>
+                <td style={{ ...tdFila, textAlign: 'left', whiteSpace: 'normal', minWidth: 190 }}>{f.equipo}</td>
+                {[f.pts, f.pj, f.pg, f.pe, f.pp, f.gf, f.gc, Number(f.gf || 0) - Number(f.gc || 0)].map((v, i) => <td key={i} style={tdFila}>{v}</td>)}
+                <td style={{ ...tdFila, letterSpacing: 1 }}>{f.racha || '—'}</td>
+              </tr>
+            );
+          })}</tbody>
         </table>
       </div>
-      <div style={{ color: '#64748b', fontSize: 11, marginTop: 9 }}>Clasificación transcrita de la FFCV. Desliza horizontalmente para ver todas las columnas.</div>
+      <div style={{ color: '#dbeafe', fontSize: 11, marginTop: 9 }}>Clasificación transcrita de la FFCV. Desliza horizontalmente para ver todas las columnas.</div>
     </div>
   );
 }
@@ -4809,12 +4862,18 @@ function TarjetaMiPerfil({
   );
 }
 
-const DEMO_PLANTILLA = [
-  { id: 'p1', dorsal: '10', nombre: 'Marc Navarro', posicion: 'Pívot', categoria: 'Juvenil ♂', edad: '17', goles: 14, foto: '', telefono: '' },
-  { id: 'p2', dorsal: '7', nombre: 'Alejandro Ruiz', posicion: 'Ala', categoria: 'Juvenil ♂', edad: '17', goles: 11, foto: '', telefono: '' },
-  { id: 'p3', dorsal: '4', nombre: 'Javier Gómez', posicion: 'Cierre', categoria: 'Juvenil ♂', edad: '18', goles: 6, foto: '', telefono: '' },
-  { id: 'p4', dorsal: '1', nombre: 'Carlos Martínez', posicion: 'Portero', categoria: 'Juvenil ♂', edad: '17', goles: 1, foto: '', telefono: '' }
-];
+// Identificadores y nombres de la antigua plantilla ficticia. Se filtran también
+// de los datos locales y de Firebase para que no vuelvan a aparecer.
+const IDS_PLANTILLA_DEMO = new Set(['p1', 'p2', 'p3', 'p4']);
+const NOMBRES_PLANTILLA_DEMO = new Set([
+  'marc navarro',
+  'alejandro ruiz',
+  'javier gómez',
+  'carlos martínez'
+]);
+const esJugadorDeDemostracion = (jugador) =>
+  IDS_PLANTILLA_DEMO.has(String(jugador?.id || '')) ||
+  NOMBRES_PLANTILLA_DEMO.has(String(jugador?.nombre || '').trim().toLocaleLowerCase('es'));
 
 const DEMO_AVISOS = [
   {
@@ -4840,15 +4899,51 @@ const PABELLONES = [
     mapa: 'https://www.google.com/maps/search/?api=1&query=39.445978,-0.442227'
   },
   {
-    nombre: 'Pabellón El Vedat',
-    zona: 'Torrent · Desplazamientos',
-    mapa: 'https://www.google.com/maps/search/?api=1&query=Pabellon+El+Vedat+Torrent'
+    nombre: 'Pista secundaria',
+    zona: 'Carrer la Senyera, 35, 46210 Picanya, Valencia',
+    mapa: 'https://www.google.com/maps/search/?api=1&query=Carrer+la+Senyera%2C+35%2C+46210+Picanya%2C+Valencia'
   }
 ];
 
 const ENTRENOS = [
-  { categoria: 'Juvenil / Cadete ♂ / ♀', dias: 'Lunes y Miércoles · 18:30 - 20:00' },
-  { categoria: 'Alevín / Benjamín ♂ / ♀', dias: 'Martes y Jueves · 17:30 - 18:45' }
+  {
+    sede: 'Colegio Baladre',
+    grupos: [
+      {
+        dias: 'Martes y jueves',
+        sesiones: [
+          { horario: '17:30 - 18:30', categoria: 'Pre-benjamín' },
+          { horario: '17:30 - 18:45', categoria: 'Benjamín' },
+          { horario: '17:30 - 19:00', categoria: 'Alevín' }
+        ]
+      }
+    ]
+  },
+  {
+    sede: 'Polideportivo · Pista semicubierta',
+    grupos: [
+      {
+        dias: 'Lunes',
+        sesiones: [
+          { horario: '18:00 - 19:30', categoria: 'Cadete' },
+          { horario: '19:30 - 21:00', categoria: 'Juvenil' }
+        ]
+      },
+      {
+        dias: 'Miércoles',
+        sesiones: [
+          { horario: '18:00 - 19:30', categoria: 'Cadete' },
+          { horario: '19:30 - 21:00', categoria: 'Juvenil' }
+        ]
+      },
+      {
+        dias: 'Martes y jueves',
+        sesiones: [
+          { horario: '20:00 - 21:30', categoria: 'Senior Femenino' }
+        ]
+      }
+    ]
+  }
 ];
 
 function perfilJugadorCompleto(p) {
@@ -4898,6 +4993,65 @@ export default function App() {
     guardarLocalSeguro('cdra_tab_activa', segura);
   };
 
+  // Navegación táctil entre las cinco pestañas principales.
+  // Touch Events evitan perder el gesto cuando Android cancela un Pointer Event.
+  const tabsPrincipales = ['partidos', 'liga', 'resultados-liga', 'plantilla', 'avisos'];
+  const tabActualRef = useRef(tab);
+  tabActualRef.current = tab;
+
+  useEffect(() => {
+    let inicio = null;
+
+    const alIniciar = (e) => {
+      if (!e.touches || e.touches.length !== 1) {
+        inicio = null;
+        return;
+      }
+      const objetivo = e.target;
+      if (objetivo?.closest?.(
+        'input, textarea, select, [contenteditable="true"], [role="dialog"], .modal, [data-no-tab-swipe]'
+      )) {
+        inicio = null;
+        return;
+      }
+      const toque = e.touches[0];
+      inicio = { x: toque.clientX, y: toque.clientY, id: toque.identifier };
+    };
+
+    const alTerminar = (e) => {
+      if (!inicio || !e.changedTouches?.length) return;
+      const toque = Array.from(e.changedTouches).find((t) => t.identifier === inicio.id);
+      if (!toque) return;
+
+      const dx = toque.clientX - inicio.x;
+      const dy = toque.clientY - inicio.y;
+      inicio = null;
+
+      // Exige un desplazamiento horizontal claro para no interferir con el scroll vertical.
+      if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+
+      const indice = tabsPrincipales.indexOf(tabActualRef.current);
+      if (indice < 0) return;
+      const siguiente = dx < 0 ? indice + 1 : indice - 1;
+      if (siguiente < 0 || siguiente >= tabsPrincipales.length) return;
+
+      setTab(tabsPrincipales[siguiente]);
+      setShowForm(false);
+      setEditandoAvisoId(null);
+    };
+
+    const alCancelar = () => { inicio = null; };
+    document.addEventListener('touchstart', alIniciar, { capture: true, passive: true });
+    document.addEventListener('touchend', alTerminar, { capture: true, passive: true });
+    document.addEventListener('touchcancel', alCancelar, { capture: true, passive: true });
+
+    return () => {
+      document.removeEventListener('touchstart', alIniciar, true);
+      document.removeEventListener('touchend', alTerminar, true);
+      document.removeEventListener('touchcancel', alCancelar, true);
+    };
+  }, []);
+
   const irAAvisosAlEntrar = () => {
     setAvisosSubtab('avisos');
     setTab('avisos');
@@ -4919,6 +5073,16 @@ export default function App() {
     guardarLocalSeguro('cdra_categoria_activa', valida);
   };
 
+  // Selector independiente para la nueva sección de resultados de toda la liga.
+  const [categoriaResultadosActiva, setCategoriaResultadosActiva] = useState(CATEGORIAS_VISIBLES_CLUB[0]);
+  const [vistaResultadosLiga, setVistaResultadosLiga] = useState('jornadas');
+  const [jornadaResultadosActiva, setJornadaResultadosActiva] = useState(10);
+  const [resultadosFfcv, setResultadosFfcv] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('cdra_resultados_liga_ffcv') || '{}'); } catch { return {}; }
+  });
+  const [sincronizandoResultadosFfcv, setSincronizandoResultadosFfcv] = useState(false);
+
+
   const [partidosSubtab, setPartidosSubtab] = useState('por-jugar');
   const [partidoSeleccionadoDetalle, setPartidoSeleccionadoDetalle] = useState(null);
   const [partidosLista, setPartidosLista] = useState(() =>
@@ -4927,7 +5091,17 @@ export default function App() {
 
   const [actualizandoPartidosFfcv, setActualizandoPartidosFfcv] = useState(false);
   const [ligaSubtab, setLigaSubtab] = useState('tabla');
-  const [clasificacionesPorCategoria] = useState(() => CLASIFICACIONES_FFCV_INICIALES);
+  const [clasificacionesPorCategoria, setClasificacionesPorCategoria] = useState(() => {
+    try {
+      const guardadas = JSON.parse(localStorage.getItem('cdra_clasificaciones_ffcv') || '{}');
+      return {
+        ...CLASIFICACIONES_FFCV_INICIALES,
+        ...(guardadas && typeof guardadas === 'object' && !Array.isArray(guardadas) ? guardadas : {})
+      };
+    } catch {
+      return CLASIFICACIONES_FFCV_INICIALES;
+    }
+  });
   const [avisosSubtab, setAvisosSubtab] = useState('avisos');
   const [perfilSubtab, setPerfilSubtab] = useState('mi-perfil');
   const [generoPerfilesTab, setGeneroPerfilesTab] = useState('masculina');
@@ -5013,6 +5187,10 @@ export default function App() {
     Boolean(isAdmin) ||
     rolActual.includes('entrenador') ||
     rolActual.includes('directiva');
+  const puedeVerCorreosPrivados =
+    Boolean(isAdmin) ||
+    rolActual.includes('entrenador') ||
+    rolActual.includes('directiva');
   const puedeGestionarAlaYGoles =
     Boolean(isAdmin) ||
     rolActual.includes('entrenador') ||
@@ -5023,7 +5201,9 @@ export default function App() {
     rolActual.includes('directiva');
   const sinDorsalUsuarioActual = esRolSinDorsal(perfil?.rol);
 
-  const [plantilla, setPlantilla] = useState(() => leerListaLocal('cdra_plantilla_local', DEMO_PLANTILLA));
+  const [plantilla, setPlantilla] = useState(() =>
+    leerListaLocal('cdra_plantilla_local', []).filter((jugador) => !esJugadorDeDemostracion(jugador))
+  );
   const [avisos, setAvisos] = useState(() => leerListaLocal('cdra_avisos_local', DEMO_AVISOS));
   const [editandoAvisoId, setEditandoAvisoId] = useState(null);
   const [formEdicionAviso, setFormEdicionAviso] = useState({
@@ -5105,6 +5285,28 @@ export default function App() {
 
       const entrantes = Array.isArray(data?.partidos) ? data.partidos : [];
       const fusion = fusionarPartidosFfcv(baseActual, entrantes, categoriaActiva);
+
+      if (data?.clasificacionActualizada && Array.isArray(data.clasificacion) && data.clasificacion.length > 0) {
+        const categoriaNormalizada = normalizarCategoria(categoriaActiva || '');
+        const claveClasificacion = categoriaNormalizada.includes('valenta')
+          ? 'promocion valenta'
+          : categoriaNormalizada.includes('benjamin')
+          ? 'benjamin'
+          : categoriaNormalizada.includes('alevin')
+          ? 'alevin'
+          : categoriaNormalizada.includes('juvenil')
+          ? 'juvenil'
+          : '';
+
+        if (claveClasificacion) {
+          const nuevasClasificaciones = {
+            ...clasificacionesPorCategoria,
+            [claveClasificacion]: data.clasificacion
+          };
+          setClasificacionesPorCategoria(nuevasClasificaciones);
+          guardarLocalSeguro('cdra_clasificaciones_ffcv', nuevasClasificaciones);
+        }
+      }
       setPartidosLista(fusion.partidos);
       guardarLocalSeguro(CLAVE_PARTIDOS_LOCAL, fusion.partidos);
 
@@ -5130,10 +5332,12 @@ export default function App() {
             .join('\n')
         : '';
 
+      const estadoClasificacion = data?.clasificacionActualizada
+        ? `Clasificación actualizada (${data.clasificacion.length} equipos).`
+        : `Clasificación no actualizada: ${data?.debug?.errorClasificacion || 'FFCV no devolvió una tabla interpretable; se conserva la última guardada.'}`;
       const mensajeFinal =
-        fusion.nuevosCount === 0 && fusion.pasadosAJugadosCount === 0 && detallesDebug
-          ? `Actualizado desde FFCV: 0 partido(s) nuevo(s) y 0 movido(s) a Jugados.\n\nDiagnóstico FFCV (${categoriaActiva}):\n${detallesDebug}`
-          : `Actualizado desde FFCV: ${fusion.nuevosCount} partido(s) nuevo(s) y ${fusion.pasadosAJugadosCount} movido(s) a Jugados.`;
+        `Partidos: ${fusion.nuevosCount} nuevo(s), ${fusion.pasadosAJugadosCount} movido(s) a Jugados.\n${estadoClasificacion}` +
+        (detallesDebug ? `\n\nDiagnóstico FFCV (${categoriaActiva}):\n${detallesDebug}` : '');
 
       setTimeout(() => {
         alert(mensajeFinal);
@@ -5148,7 +5352,43 @@ export default function App() {
     } finally {
       setActualizandoPartidosFfcv(false);
     }
-  }, [categoriaActiva, partidosLista]);
+  }, [categoriaActiva, partidosLista, clasificacionesPorCategoria]);
+
+
+  const sincronizarJornadaResultadosFfcv = async () => {
+    const cat = normalizarCategoria(categoriaResultadosActiva || '');
+    const esBenjamin = cat.includes('benjamin');
+    const esAlevin = cat.includes('alevin');
+    if (!esBenjamin && !esAlevin) return;
+    setSincronizandoResultadosFfcv(true);
+    try {
+      const resp = await fetch(ENDPOINT_SINCRONIZAR_PARTIDOS, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          modo: 'resultados-liga',
+          temporada: 22,
+          competicion: 905431808,
+          grupo: 905431813,
+          jornada: jornadaResultadosActiva,
+          categoria: categoriaResultadosActiva
+        })
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+      const clave = `${esBenjamin ? 'benjamin' : 'alevin'}-${jornadaResultadosActiva}`;
+      const nuevos = { ...resultadosFfcv, [clave]: { partidos: data.partidos || [], consultado: new Date().toISOString(), url: data.url, htmlLength: data.htmlLength } };
+      setResultadosFfcv(nuevos);
+      guardarLocalSeguro('cdra_resultados_liga_ffcv', nuevos);
+      alert(data.partidos?.length
+        ? `FFCV consultada: ${data.partidos.length} partidos detectados en Jornada ${jornadaResultadosActiva}.`
+        : `FFCV respondió, pero no se pudieron interpretar partidos en Jornada ${jornadaResultadosActiva}. HTML recibido: ${data.htmlLength || 0} caracteres; filas de tabla: ${data.filasHtml ?? 'sin dato'}; filas válidas: ${data.filasValidas ?? 'sin dato'}. No se han inventado resultados.`);
+    } catch (error) {
+      alert(`No se pudo sincronizar la jornada con FFCV: ${error?.message || 'error'}`);
+    } finally {
+      setSincronizandoResultadosFfcv(false);
+    }
+  };
 
   const dispararNotificacionMovilAviso = useCallback((avisoObj) => {
     if (!avisoObj) return;
@@ -5265,11 +5505,16 @@ export default function App() {
       const ahoraSync = String(Date.now());
       guardarLocalSeguro('cdra_last_sync_at', ahoraSync);
 
-      if (!snapPlantilla.empty) {
-        const docsPlantilla = snapPlantilla.docs.map((d) => ({ id: d.id, ...d.data() }));
-        setPlantilla(docsPlantilla);
-        guardarLocalSeguro('cdra_plantilla_local', docsPlantilla);
+      const docsPlantillaOriginales = snapPlantilla.docs.map((d) => ({ id: d.id, ...d.data() }));
+      const docsDemo = docsPlantillaOriginales.filter(esJugadorDeDemostracion);
+      const docsPlantilla = docsPlantillaOriginales.filter((jugador) => !esJugadorDeDemostracion(jugador));
+      // Elimina también los antiguos ejemplos de Firebase para que una sincronización
+      // posterior no los restaure en el móvil.
+      if (docsDemo.length) {
+        await Promise.all(docsDemo.map((jugador) => deleteDoc(doc(db, 'plantilla', String(jugador.id)))));
       }
+      setPlantilla(docsPlantilla);
+      guardarLocalSeguro('cdra_plantilla_local', docsPlantilla);
 
       if (!snapAvisos.empty) {
         const docsAvisos = snapAvisos.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -5607,6 +5852,10 @@ export default function App() {
 
     if (nombreLimpio.length < 2) {
       alert('El campo Nombre / Seudónimo * es obligatorio.');
+      return;
+    }
+    if (!correoLimpio || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoLimpio)) {
+      alert('Introduce un correo electrónico válido. Es obligatorio.');
       return;
     }
     if (!esEspecial && !dorsalLimpio) {
@@ -5979,28 +6228,35 @@ export default function App() {
       .replace(/\s+/g, ' ')
       .trim();
 
-    const normalizarCategoriaPichichi = (valor) => String(valor || '')
-      .trim()
-      .toLowerCase()
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/♂/g, ' masculino')
-      .replace(/♀/g, ' femenino')
-      .replace(/\s+/g, ' ')
-      .trim();
-    const categoriaSeleccionada = normalizarCategoriaPichichi(categoriaActiva);
+    const categoriaSeleccionada = normalizarCategoria(categoriaActiva);
     const listaPartidos = Array.isArray(partidosLista) ? partidosLista : [];
     for (const partido of listaPartidos) {
-      if (!partido || partido.estado !== 'jugados' || normalizarCategoriaPichichi(partido.categoria) !== categoriaSeleccionada) continue;
+      if (!partido || partido.estado !== 'jugados' || normalizarCategoria(partido.categoria) !== categoriaSeleccionada) continue;
       if (String(partido.rival || '').toLowerCase().includes('descansa')) continue;
 
       const actaRespaldo = obtenerActaRespaldoPorCategoria(partido);
-      const goleadores = actaRespaldo?.goleadores || partido.goleadores;
-      if (!goleadores) continue;
+      const goleadoresPartido = partido.goleadores && typeof partido.goleadores === 'object'
+        ? partido.goleadores
+        : {};
+      const goleadoresRespaldo = actaRespaldo?.goleadores && typeof actaRespaldo.goleadores === 'object'
+        ? actaRespaldo.goleadores
+        : {};
+
+      // Prioriza los goleadores guardados en el propio partido. Algunas actas
+      // de respaldo contienen listas vacías y no deben ocultar datos ya guardados.
+      // El respaldo completa únicamente el lado que no tenga datos locales.
+      const goleadores = {
+        local: Array.isArray(goleadoresPartido.local) && goleadoresPartido.local.length > 0
+          ? goleadoresPartido.local
+          : (Array.isArray(goleadoresRespaldo.local) ? goleadoresRespaldo.local : []),
+        visitante: Array.isArray(goleadoresPartido.visitante) && goleadoresPartido.visitante.length > 0
+          ? goleadoresPartido.visitante
+          : (Array.isArray(goleadoresRespaldo.visitante) ? goleadoresRespaldo.visitante : [])
+      };
 
       // En los partidos de esta app, "Local" significa que juega en casa el Altamira.
       const ladoClub = String(partido.condicion || '').toLowerCase() === 'visitante' ? 'visitante' : 'local';
-      const listaGoles = Array.isArray(goleadores[ladoClub]) ? goleadores[ladoClub] : [];
+      const listaGoles = goleadores[ladoClub];
       for (const gol of listaGoles) {
         if (gol?.ownGoal) continue;
         const nombre = String(gol?.nombre || '').trim();
@@ -6119,7 +6375,43 @@ export default function App() {
             className={`subtab category-pill ${activa ? 'active' : ''}`}
             onClick={() => seleccionarCategoria(cat)}
           >
-            <TextoConSignoGenero texto={cat} />
+            <>
+                {String(cat).toLowerCase().includes('valenta') ? (
+                  <>
+                    <span className="valenta-symbol" aria-hidden="true">♀</span>
+                    <span>Valenta</span>
+                  </>
+                ) : (
+                  <TextoConSignoGenero texto={cat} />
+                )}
+              </>
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const renderSelectorCategoriasResultados = () => (
+    <div className="category-bar">
+      {CATEGORIAS_VISIBLES_CLUB.map((cat) => {
+        const activa = normalizarCategoria(categoriaResultadosActiva) === normalizarCategoria(cat);
+        return (
+          <button
+            key={cat}
+            type="button"
+            className={`subtab category-pill ${activa ? 'active' : ''}`}
+            onClick={() => setCategoriaResultadosActiva(cat)}
+          >
+            <>
+                {String(cat).toLowerCase().includes('valenta') ? (
+                  <>
+                    <span className="valenta-symbol" aria-hidden="true">♀</span>
+                    <span>Valenta</span>
+                  </>
+                ) : (
+                  <TextoConSignoGenero texto={cat} />
+                )}
+              </>
           </button>
         );
       })}
@@ -6132,6 +6424,10 @@ export default function App() {
     const telefonoItem = limpiarTelefono(item.telefono || '');
     const edadItem = normalizarEdad(item.edad || '');
     const esUsuarioActual = obtenerClaveUnicaPerfil(item) === miClavePerfil;
+    const esDirectivaPrincipal =
+      String(item.rol || '').trim().toLowerCase() === 'directiva' ||
+      String(item.nombre || '').trim().toLowerCase() === 'directiva';
+    const nombreVisible = esDirectivaPrincipal ? 'JOSE LÁZARO LOPÉZ' : item.nombre;
     return (
       <div key={obtenerClaveUnicaPerfil(item)} className="card player-row">
         <div className="player-info">
@@ -6143,7 +6439,7 @@ export default function App() {
           </div>
           <div>
             <div className="player-name">
-              {item.nombre} {esUsuarioActual ? '(Tú)' : ''}
+              {nombreVisible} {esUsuarioActual ? '(Tú)' : ''}
             </div>
             <div className="player-sub">
               {esEspecialItem ? (
@@ -6159,6 +6455,13 @@ export default function App() {
               <div className="player-phone">
                 <a href={`tel:${telefonoItem}`} className="player-phone-link">
                   <Phone size={12} /> {telefonoItem}
+                </a>
+              </div>
+            )}
+            {puedeVerCorreosPrivados && item.correo && (
+              <div className="player-phone">
+                <a href={`mailto:${item.correo}`} className="player-phone-link">
+                  {item.correo}
                 </a>
               </div>
             )}
@@ -6197,7 +6500,9 @@ export default function App() {
           </div>
         </header>
 
-        <main className="container">
+        <main
+        className="container"
+      >
           {!modoRegistroJugador ? (
             <form className="card auth-card" onSubmit={handleIniciarSesion}>
               <div className="section-title">
@@ -6228,6 +6533,7 @@ export default function App() {
                 onClick={() => {
                   setModoRegistroJugador(true);
                   setFormNombre('');
+                  setFormCorreo('');
                   setFormDorsal('');
                   setFormCategoria('');
                   setFormTelefono('');
@@ -6246,7 +6552,7 @@ export default function App() {
                 <UserPlus size={19} /> Registro de Jugador
               </div>
               <p className="auth-note">
-                Los campos con * son obligatorios. La foto es <strong>opcional</strong>. Tu teléfono solo será visible para Directiva y entrenadores.
+                Los campos con * son obligatorios. La foto es <strong>opcional</strong>. Tu teléfono y correo solo serán visibles para Directiva, entrenador y segundo entrenador.
               </p>
 
               <div className="avatar-upload-box">
@@ -6277,6 +6583,19 @@ export default function App() {
                   placeholder="Ej. Dani o Daniel López *"
                   value={formNombre}
                   onChange={(e) => setFormNombre(e.target.value)}
+                  required
+                />
+              </div>
+
+              <div className="field-group">
+                <label className="field-label">Correo electrónico *</label>
+                <input
+                  type="email"
+                  className="field-input"
+                  placeholder="tu correo electrónico *"
+                  value={formCorreo}
+                  onChange={(e) => setFormCorreo(e.target.value)}
+                  autoComplete="email"
                   required
                 />
               </div>
@@ -6393,7 +6712,7 @@ export default function App() {
           </div>
         </header>
 
-        <main className="container">
+        <main className="container" style={{ touchAction: "pan-y" }}>
           <form className="card onboarding-form" onSubmit={handleGuardarConfiguracionObligatoria}>
             <div className="section-title">
               <KeyRound size={19} /> {editandoEspecial ? `Editar Perfil (${formRol})` : 'Completa tu Perfil de Jugador'}
@@ -6429,6 +6748,19 @@ export default function App() {
                 placeholder="Nombre o seudónimo *"
                 value={formNombre}
                 onChange={(e) => setFormNombre(e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="field-group">
+              <label className="field-label">Correo electrónico *</label>
+              <input
+                type="email"
+                className="field-input"
+                placeholder="Tu correo electrónico *"
+                value={formCorreo}
+                onChange={(e) => setFormCorreo(e.target.value)}
+                autoComplete="email"
                 required
               />
             </div>
@@ -6522,7 +6854,9 @@ export default function App() {
   );
 
   return (
-    <div>
+    <div
+      style={{ touchAction: 'pan-y' }}
+    >
       <PantallaDetallePartidoSeleccionado
         partido={partidoSeleccionadoDetalle}
         partidosCategoria={
@@ -6630,7 +6964,7 @@ export default function App() {
 
             {renderSelectorCategorias()}
 
-            <div className="subtabs">
+            <div className="subtabs section-switcher">
               <button
                 type="button"
                 className={`subtab ${partidosSubtab === 'por-jugar' ? 'active' : ''}`}
@@ -6689,33 +7023,54 @@ export default function App() {
                   partidosSubtab === 'jugados' && esMarcadorValidoPartido(pt?.resultado)
                     ? String(pt.resultado).trim()
                     : '';
+                const esDescansoTarjeta =
+                  condicionSegura === 'Descanso' || rivalSeguro === 'Descansa';
+                const equipoLocalTarjeta =
+                  condicionSegura === 'Local' ? NOMBRE_CLUB_APP : rivalSeguro;
+                const equipoVisitanteTarjeta =
+                  condicionSegura === 'Local' ? rivalSeguro : NOMBRE_CLUB_APP;
+                const fechaTarjetaFormateada = (() => {
+                  const partes = fechaSegura.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+                  if (!partes) return fechaSegura;
+                  const fecha = new Date(Number(partes[3]), Number(partes[2]) - 1, Number(partes[1]));
+                  const dias = ['DOMINGO', 'LUNES', 'MARTES', 'MIÉRCOLES', 'JUEVES', 'VIERNES', 'SÁBADO'];
+                  const meses = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
+                  return `${dias[fecha.getDay()]}, ${Number(partes[1])} DE ${meses[fecha.getMonth()]}`;
+                })();
 
                 return (
                   <div
                     key={pt?.id || `pt_${idx}`}
-                    className="card"
+                    className="card partido-card"
                     onClick={() => setPartidoSeleccionadoDetalle(pt)}
                     style={{ cursor: 'pointer' }}
                   >
-                    <div className="aviso-card-top">
+                    <div className="aviso-card-top partido-cabecera-bandera">
                       <span className="tag">
                         {jornadaTarjeta ? `${jornadaTarjeta} · ` : ''}
                         {condicionSegura} · <TextoConSignoGenero texto={pt?.categoria || categoriaActiva} />
                       </span>
-                      {resultadoPropioTarjeta && (
-                        <span className="tag result">{resultadoPropioTarjeta}</span>
-                      )}
                     </div>
-                    <h3 className="aviso-heading">
-                      {condicionSegura === 'Descanso' || rivalSeguro === 'Descansa'
-                        ? `Descansa · ${NOMBRE_CLUB_APP}`
-                        : condicionSegura === 'Local'
-                        ? `${NOMBRE_CLUB_APP} vs ${rivalSeguro}`
-                        : `${rivalSeguro} vs ${NOMBRE_CLUB_APP}`}
-                    </h3>
-                    <p className="aviso-body">
-                      📅 {fechaSegura}{horaSegura && horaSegura !== 'Por confirmar' ? ` · 🕒 ${horaSegura}` : ''} · 📍 {pabellonSegura}
-                    </p>
+                    {esDescansoTarjeta ? (
+                      <div className="partido-descanso-nombre">{NOMBRE_CLUB_APP} · DESCANSA</div>
+                    ) : (
+                      <div className="partido-equipos">
+                        <div className="partido-equipo partido-equipo-local">{equipoLocalTarjeta}</div>
+                        <div className="partido-centro">
+                          {resultadoPropioTarjeta ? (
+                            <span className="partido-marcador">{resultadoPropioTarjeta}</span>
+                          ) : (
+                            <span className="partido-vs">VS</span>
+                          )}
+                        </div>
+                        <div className="partido-equipo partido-equipo-visitante">{equipoVisitanteTarjeta}</div>
+                      </div>
+                    )}
+                    <div className="partido-fecha">
+                      <span>📅 {fechaTarjetaFormateada}</span>
+                      {horaSegura && horaSegura !== 'Por confirmar' && <span>🕒 {horaSegura}</span>}
+                    </div>
+                    <p className="aviso-body partido-pabellon">📍 {pabellonSegura}</p>
                     {partidosSubtab === 'por-jugar' && (
                       <div
                         className="edit-aviso-actions"
@@ -6756,7 +7111,7 @@ export default function App() {
 
             {renderSelectorCategorias()}
 
-            <div className="subtabs">
+            <div className="subtabs section-switcher">
               <button className={`subtab ${ligaSubtab === 'tabla' ? 'active' : ''}`} onClick={() => setLigaSubtab('tabla')}>
                 Tabla de Liga
               </button>
@@ -6772,9 +7127,9 @@ export default function App() {
             {ligaSubtab === 'goles' && (
               <div>
                 {goleadoresOrdenados.length === 0 ? (
-                  <div className="card empty-state-card">Todavía no hay goles registrados en las actas de {categoriaActiva}.</div>
+                  <div className="card empty-state-card liga-goleador-card">Todavía no hay goles registrados en las actas de {categoriaActiva}.</div>
                 ) : goleadoresOrdenados.map((j, idx) => (
-                  <div key={j.id} className="card player-row">
+                  <div key={j.id} className="card player-row liga-goleador-card">
                     <div className="player-info">
                       <div className="player-avatar-col">
                         <AvatarCircular src={j.foto} alt={j.nombre} letra={j.nombre?.[0] || 'J'} tamano={46} />
@@ -6800,6 +7155,426 @@ export default function App() {
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {tab === 'resultados-liga' && (
+          <div>
+            <div className="section-header">
+              <h2 className="section-title"><Award size={19} /> Resultados de Liga</h2>
+            </div>
+
+            {renderSelectorCategoriasResultados()}
+
+            <div className="card resultados-liga-panel">
+              <div className="info-card-title">
+                {categoriaResultadosActiva}
+              </div>
+              <div className="info-card-sub">
+                Resultados de todos los equipos de esta competición, organizados por jornadas.
+              </div>
+              {['benjamin', 'alevin'].some(x => normalizarCategoria(categoriaResultadosActiva).includes(x)) && (
+                <button type="button" className="btn-primary" style={{ width: '100%', marginTop: 12 }} onClick={sincronizarJornadaResultadosFfcv} disabled={sincronizandoResultadosFfcv}>
+                  {sincronizandoResultadosFfcv ? 'Consultando FFCV…' : `Sincronizar Jornada ${jornadaResultadosActiva} con FFCV`}
+                </button>
+              )}
+              <div className="field-group" style={{ marginTop: 14 }}>
+                <label className="field-label">Seleccionar jornada</label>
+                <select
+                  className="field-input"
+                  value={jornadaResultadosActiva}
+                  onChange={(e) => setJornadaResultadosActiva(Number(e.target.value))}
+                >
+                  {Array.from({ length: ['benjamin', 'alevin'].some(x => normalizarCategoria(categoriaResultadosActiva).includes(x)) ? 22 : 30 }, (_, i) => i + 1).map((j) => (
+                    <option key={j} value={j}>Jornada {j}</option>
+                  ))}
+                </select>
+              </div>
+              {normalizarCategoria(categoriaResultadosActiva).includes('juvenil') ? (
+                Array.from({ length: 30 }, (_, i) => i + 1).includes(jornadaResultadosActiva) ? (
+                  <div>
+                    <div className="info-card-sub" style={{ margin: '8px 0 12px' }}>
+                      Jornada {jornadaResultadosActiva} · {({
+                        1: '18 y 19/09/2026', 2: '25, 26 y 27/09/2026',
+                        3: '3, 4, 6, 13, 14 y 21/10/2026', 4: '16, 17/10 y 8, 12/11/2026',
+                        5: '23 y 24/10/2026', 6: '30 y 31/10 y 15/11/2026',
+                        7: '4, 6, 7 y 8/11/2026', 8: '13, 14 y 19/11/2026',
+                        9: '21 y 22/11/2026', 10: '27, 28 y 29/11/2026', 11: '12 y 13/12/2026', 12: 'Domingo 20 de diciembre de 2026', 13: 'Domingo 10 de enero de 2027', 14: 'Domingo 17 de enero de 2027', 15: 'Domingo 24 de enero de 2027', 16: 'Domingo 31 de enero de 2027', 17: 'Domingo 7 de febrero de 2027', 18: 'Domingo 14 de febrero de 2027', 19: 'Domingo 21 de febrero de 2027', 20: 'Domingo 28 de febrero de 2027', 21: 'Domingo 7 de marzo de 2027', 22: 'Domingo 14 de marzo de 2027', 23: 'Domingo 4 de abril de 2027', 24: 'Domingo 11 de abril de 2027', 25: 'Domingo 18 de abril de 2027', 26: 'Domingo 25 de abril de 2027', 27: 'Domingo 2 de mayo de 2027', 28: 'Domingo 9 de mayo de 2027', 29: 'Domingo 16 de mayo de 2027', 30: 'Domingo 23 de mayo de 2027'
+                      })[jornadaResultadosActiva]} · {jornadaResultadosActiva >= 11 ? 'Partidos programados' : 'Resultados oficiales compartidos'}
+                    </div>
+                    {({
+                      1: [
+                        ['Santa Ana Algemesí C.D.', 0, 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 6],
+                        ['C.D. Alameda «B»', 4, 'C.D. Rafael Altamira Picanya «A»', 2],
+                        ['Alaquàs C.F.S. «B»', 3, 'C.D. Futsal Hispànic Fuensanta «B»', 1],
+                        ['F.S. Sueca', 2, 'C.F.S. Aliança Quart de Poblet «A»', 3],
+                        ['F.S. Picassent «B»', 4, 'Font de la Figuera C.F.', 0],
+                        ['Inter Montesa F.S.', 4, 'C.F.S. At. Massanassa «A»', 3],
+                        ['C.F.S. Futsacar «A»', 0, 'Alzira F.S. Autal «B»', 2],
+                        ['C.D. Senabre «B»', 1, 'C.B. Inmaculada Corazón de María', 3]
+                      ],
+                      2: [
+                        ['C.D. Corbera Lambert Logística y Gestión Port. «A»', 5, 'C.F.S. Futsacar «A»', 0],
+                        ['C.F.S. Aliança Quart de Poblet «A»', 5, 'C.D. Senabre «B»', 3],
+                        ['C.D. Rafael Altamira Picanya «A»', 0, 'Alaquàs C.F.S. «B»', 4],
+                        ['Font de la Figuera C.F.', 3, 'Santa Ana Algemesí C.D.', 1],
+                        ['C.B. Inmaculada Corazón de María', 4, 'F.S. Picassent «B»', 2],
+                        ['C.F.S. At. Massanassa «A»', 4, 'C.D. Alameda «B»', 2],
+                        ['C.D. Futsal Hispànic Fuensanta «B»', 2, 'F.S. Sueca', 7],
+                        ['Alzira F.S. Autal «B»', 2, 'Inter Montesa F.S.', 2]
+                      ],
+                      3: [
+                        ['Santa Ana Algemesí C.D.', 4, 'C.B. Inmaculada Corazón de María', 0],
+                        ['F.S. Picassent «B»', 7, 'C.F.S. Aliança Quart de Poblet «A»', 3],
+                        ['F.S. Sueca', 10, 'C.D. Senabre «B»', 4],
+                        ['C.D. Futsal Hispànic Fuensanta «B»', 2, 'C.D. Rafael Altamira Picanya «A»', 1],
+                        ['C.F.S. Futsacar «A»', 1, 'Font de la Figuera C.F.', 2],
+                        ['Alaquàs C.F.S. «B»', 4, 'C.F.S. At. Massanassa «A»', 6],
+                        ['Inter Montesa F.S.', 2, 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 9],
+                        ['C.D. Alameda «B»', 2, 'Alzira F.S. Autal «B»', 3]
+                      ],
+                      4: [
+                        ['C.D. Corbera Lambert Logística y Gestión Port. «A»', 10, 'C.D. Alameda «B»', 3],
+                        ['C.D. Senabre «B»', 3, 'F.S. Picassent «B»', 9],
+                        ['C.B. Inmaculada Corazón de María', 3, 'C.F.S. Futsacar «A»', 1],
+                        ['C.D. Rafael Altamira Picanya «A»', 2, 'F.S. Sueca', 3],
+                        ['C.F.S. Aliança Quart de Poblet «A»', 2, 'Santa Ana Algemesí C.D.', 3],
+                        ['C.F.S. At. Massanassa «A»', 9, 'C.D. Futsal Hispànic Fuensanta «B»', 0],
+                        ['Font de la Figuera C.F.', 5, 'Inter Montesa F.S.', 0],
+                        ['Alzira F.S. Autal «B»', 10, 'Alaquàs C.F.S. «B»', 2]
+                      ],
+                      5: [
+                        ['Inter Montesa F.S.', 4, 'C.B. Inmaculada Corazón de María', 2],
+                        ['C.F.S. Futsacar «A»', 3, 'C.F.S. Aliança Quart de Poblet «A»', 4],
+                        ['F.S. Sueca', 2, 'F.S. Picassent «B»', 3],
+                        ['Santa Ana Algemesí C.D.', 10, 'C.D. Senabre «B»', 2],
+                        ['Alaquàs C.F.S. «B»', 1, 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 2],
+                        ['C.D. Rafael Altamira Picanya «A»', 3, 'C.F.S. At. Massanassa «A»', 4],
+                        ['C.D. Alameda «B»', 3, 'Font de la Figuera C.F.', 4],
+                        ['C.D. Futsal Hispànic Fuensanta «B»', 1, 'Alzira F.S. Autal «B»', 12]
+                      ],
+                      6: [
+                        ['C.D. Senabre «B»', 5, 'C.F.S. Futsacar «A»', 5],
+                        ['C.F.S. At. Massanassa «A»', 7, 'F.S. Sueca', 5],
+                        ['C.B. Inmaculada Corazón de María', 5, 'C.D. Alameda «B»', 1],
+                        ['F.S. Picassent «B»', 8, 'Santa Ana Algemesí C.D.', 4],
+                        ['Font de la Figuera C.F.', 4, 'Alaquàs C.F.S. «B»', 2],
+                        ['C.F.S. Aliança Quart de Poblet «A»', 3, 'Inter Montesa F.S.', 4],
+                        ['C.D. Corbera Lambert Logística y Gestión Port. «A»', 9, 'C.D. Futsal Hispànic Fuensanta «B»', 0],
+                        ['Alzira F.S. Autal «B»', 5, 'C.D. Rafael Altamira Picanya «A»', 0]
+                      ],
+                      7: [
+                        ['C.D. Futsal Hispànic Fuensanta «B»', 1, 'Font de la Figuera C.F.', 4],
+                        ['Inter Montesa F.S.', 6, 'C.D. Senabre «B»', 4],
+                        ['C.F.S. Futsacar «A»', 1, 'F.S. Picassent «B»', 7],
+                        ['F.S. Sueca', 2, 'Santa Ana Algemesí C.D.', 2],
+                        ['Alaquàs C.F.S. «B»', 4, 'C.B. Inmaculada Corazón de María', 6],
+                        ['C.D. Rafael Altamira Picanya «A»', 3, 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 11],
+                        ['C.F.S. At. Massanassa «A»', 4, 'Alzira F.S. Autal «B»', 3],
+                        ['C.D. Alameda «B»', 0, 'C.F.S. Aliança Quart de Poblet «A»', 2]
+                      ],
+                      8: [
+                        ['F.S. Picassent «B»', 7, 'Inter Montesa F.S.', 3],
+                        ['Santa Ana Algemesí C.D.', 4, 'C.F.S. Futsacar «A»', 5],
+                        ['C.B. Inmaculada Corazón de María', 7, 'C.D. Futsal Hispànic Fuensanta «B»', 0],
+                        ['C.D. Corbera Lambert Logística y Gestión Port. «A»', 8, 'C.F.S. At. Massanassa «A»', 0],
+                        ['C.D. Senabre «B»', 2, 'C.D. Alameda «B»', 4],
+                        ['C.F.S. Aliança Quart de Poblet «A»', 8, 'Alaquàs C.F.S. «B»', 2],
+                        ['Font de la Figuera C.F.', 4, 'C.D. Rafael Altamira Picanya «A»', 1],
+                        ['Alzira F.S. Autal «B»', 2, 'F.S. Sueca', 1]
+                      ],
+                      9: [
+                        ['C.D. Alameda «B»', 3, 'F.S. Picassent «B»', 3],
+                        ['Alaquàs C.F.S. «B»', 8, 'C.D. Senabre «B»', 1],
+                        ['F.S. Sueca', 6, 'C.F.S. Futsacar «A»', 1],
+                        ['C.D. Rafael Altamira Picanya «A»', 4, 'C.B. Inmaculada Corazón de María', 5],
+                        ['C.D. Futsal Hispànic Fuensanta «B»', 1, 'C.F.S. Aliança Quart de Poblet «A»', 7],
+                        ['C.F.S. At. Massanassa «A»', 2, 'Font de la Figuera C.F.', 0],
+                        ['Inter Montesa F.S.', 5, 'Santa Ana Algemesí C.D.', 5],
+                        ['Alzira F.S. Autal «B»', 1, 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 5]
+                      ],
+                      10: [
+                        ['C.D. Corbera Lambert Logística y Gestión Port. «A»', 9, 'F.S. Sueca', 4],
+                        ['C.F.S. Aliança Quart de Poblet «A»', 2, 'C.D. Rafael Altamira Picanya «A»', 1],
+                        ['Font de la Figuera C.F.', 2, 'Alzira F.S. Autal «B»', 2],
+                        ['C.F.S. Futsacar «A»', 2, 'Inter Montesa F.S.', 4],
+                        ['C.B. Inmaculada Corazón de María', 7, 'C.F.S. At. Massanassa «A»', 1],
+                        ['C.D. Senabre «B»', 4, 'C.D. Futsal Hispànic Fuensanta «B»', 3],
+                        ['F.S. Picassent «B»', 2, 'Alaquàs C.F.S. «B»', 6],
+                        ['Santa Ana Algemesí C.D.', 6, 'C.D. Alameda «B»', 4]
+                      ],
+                      11: [
+                        ['__FECHA__', 'Sábado 12 de diciembre'],
+                        ['C.D. Futsal Hispànic Fuensanta «B»', '09:00', 'F.S. Picassent «B»', 'Pendiente'],
+                        ['C.D. Corbera Lambert Logística y Gestión Port. «A»', '12:00', 'Font de la Figuera C.F.', 'Pendiente'],
+                        ['C.D. Rafael Altamira Picanya «A»', '12:00', 'C.D. Senabre «B»', 'Pendiente'],
+                        ['F.S. Sueca', '12:00', 'Inter Montesa F.S.', 'Pendiente'],
+                        ['C.D. Alameda «B»', '16:30', 'C.F.S. Futsacar «A»', 'Pendiente'],
+                        ['C.F.S. At. Massanassa «A»', '17:00', 'C.F.S. Aliança Quart de Poblet «A»', 'Pendiente'],
+                        ['Alaquàs C.F.S. «B»', '20:00', 'Santa Ana Algemesí C.D.', 'Pendiente'],
+                        ['__FECHA__', 'Domingo 13 de diciembre'],
+                        ['Alzira F.S. Autal «B»', '12:00', 'C.B. Inmaculada Corazón de María', 'Pendiente']
+                      ],
+                      12: [
+                        ['__FECHA__', 'Domingo 20 de diciembre de 2026'],
+                        ['C.F.S. Aliança Quart de Poblet «A»', '', 'Alzira F.S. Autal «B»', 'Pendiente'],
+                        ['C.B. Inmaculada Corazón de María', '', 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 'Pendiente'],
+                        ['C.D. Senabre «B»', '', 'C.F.S. At. Massanassa «A»', 'Pendiente'],
+                        ['F.S. Picassent «B»', '', 'C.D. Rafael Altamira Picanya «A»', 'Pendiente'],
+                        ['Santa Ana Algemesí C.D.', '', 'C.D. Futsal Hispànic Fuensanta «B»', 'Pendiente'],
+                        ['Inter Montesa F.S.', '', 'C.D. Alameda «B»', 'Pendiente'],
+                        ['Font de la Figuera C.F.', '', 'F.S. Sueca', 'Pendiente'],
+                        ['C.F.S. Futsacar «A»', '', 'Alaquàs C.F.S. «B»', 'Pendiente']
+                      ],
+                      13: [
+                        ['__FECHA__', 'Domingo 10 de enero de 2027'],
+                        ['C.D. Futsal Hispànic Fuensanta «B»', '', 'C.F.S. Futsacar «A»', 'Pendiente'],
+                        ['C.D. Corbera Lambert Logística y Gestión Port. «A»', '', 'C.F.S. Aliança Quart de Poblet «A»', 'Pendiente'],
+                        ['C.D. Rafael Altamira Picanya «A»', '', 'Santa Ana Algemesí C.D.', 'Pendiente'],
+                        ['F.S. Sueca', '', 'C.D. Alameda «B»', 'Pendiente'],
+                        ['Font de la Figuera C.F.', '', 'C.B. Inmaculada Corazón de María', 'Pendiente'],
+                        ['Alaquàs C.F.S. «B»', '', 'Inter Montesa F.S.', 'Pendiente'],
+                        ['C.F.S. At. Massanassa «A»', '', 'F.S. Picassent «B»', 'Pendiente'],
+                        ['Alzira F.S. Autal «B»', '', 'C.D. Senabre «B»', 'Pendiente']
+                      ],
+                      14: [
+                        ['__FECHA__', 'Domingo 17 de enero de 2027'],
+                        ['C.F.S. Aliança Quart de Poblet «A»', '', 'Font de la Figuera C.F.', 'Pendiente'],
+                        ['C.D. Senabre «B»', '', 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 'Pendiente'],
+                        ['F.S. Sueca', '', 'C.B. Inmaculada Corazón de María', 'Pendiente'],
+                        ['F.S. Picassent «B»', '', 'Alzira F.S. Autal «B»', 'Pendiente'],
+                        ['Santa Ana Algemesí C.D.', '', 'C.F.S. At. Massanassa «A»', 'Pendiente'],
+                        ['C.D. Alameda «B»', '', 'Alaquàs C.F.S. «B»', 'Pendiente'],
+                        ['Inter Montesa F.S.', '', 'C.D. Futsal Hispànic Fuensanta «B»', 'Pendiente'],
+                        ['C.F.S. Futsacar «A»', '', 'C.D. Rafael Altamira Picanya «A»', 'Pendiente']
+                      ],
+                      15: [
+                        ['__FECHA__', 'Domingo 24 de enero de 2027'],
+                        ['C.D. Futsal Hispànic Fuensanta «B»', '', 'C.D. Alameda «B»', 'Pendiente'],
+                        ['C.B. Inmaculada Corazón de María', '', 'C.F.S. Aliança Quart de Poblet «A»', 'Pendiente'],
+                        ['C.D. Corbera Lambert Logística y Gestión Port. «A»', '', 'F.S. Picassent «B»', 'Pendiente'],
+                        ['C.D. Rafael Altamira Picanya «A»', '', 'Inter Montesa F.S.', 'Pendiente'],
+                        ['Font de la Figuera C.F.', '', 'C.D. Senabre «B»', 'Pendiente'],
+                        ['Alaquàs C.F.S. «B»', '', 'F.S. Sueca', 'Pendiente'],
+                        ['C.F.S. At. Massanassa «A»', '', 'C.F.S. Futsacar «A»', 'Pendiente'],
+                        ['Alzira F.S. Autal «B»', '', 'Santa Ana Algemesí C.D.', 'Pendiente']
+                      ],
+                      16: [
+                        ['__FECHA__', 'Domingo 31 de enero de 2027'],
+                        ['C.F.S. Aliança Quart de Poblet «A»', '', 'F.S. Sueca', 'Pendiente'],
+                        ['C.D. Futsal Hispànic Fuensanta «B»', '', 'Alaquàs C.F.S. «B»', 'Pendiente'],
+                        ['C.B. Inmaculada Corazón de María', '', 'C.D. Senabre «B»', 'Pendiente'],
+                        ['C.D. Rafael Altamira Picanya «A»', '', 'C.D. Alameda «B»', 'Pendiente'],
+                        ['C.D. Corbera Lambert Logística y Gestión Port. «A»', '', 'Santa Ana Algemesí C.D.', 'Pendiente'],
+                        ['Font de la Figuera C.F.', '', 'F.S. Picassent «B»', 'Pendiente'],
+                        ['C.F.S. At. Massanassa «A»', '', 'Inter Montesa F.S.', 'Pendiente'],
+                        ['Alzira F.S. Autal «B»', '', 'C.F.S. Futsacar «A»', 'Pendiente']
+                      ],
+                      17: [
+                        ['__FECHA__', 'Domingo 7 de febrero de 2027'],
+                        ['C.D. Senabre «B»', '', 'C.F.S. Aliança Quart de Poblet «A»', 'Pendiente'],
+                        ['F.S. Sueca', '', 'C.D. Futsal Hispànic Fuensanta «B»', 'Pendiente'],
+                        ['F.S. Picassent «B»', '', 'C.B. Inmaculada Corazón de María', 'Pendiente'],
+                        ['Santa Ana Algemesí C.D.', '', 'Font de la Figuera C.F.', 'Pendiente'],
+                        ['C.D. Alameda «B»', '', 'C.F.S. At. Massanassa «A»', 'Pendiente'],
+                        ['Inter Montesa F.S.', '', 'Alzira F.S. Autal «B»', 'Pendiente'],
+                        ['Alaquàs C.F.S. «B»', '', 'C.D. Rafael Altamira Picanya «A»', 'Pendiente'],
+                        ['C.F.S. Futsacar «A»', '', 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 'Pendiente']
+                      ],
+                      18: [
+                        ['__FECHA__', 'Domingo 14 de febrero de 2027'],
+                        ['C.F.S. Aliança Quart de Poblet «A»', '', 'F.S. Picassent «B»', 'Pendiente'],
+                        ['C.B. Inmaculada Corazón de María', '', 'Santa Ana Algemesí C.D.', 'Pendiente'],
+                        ['C.D. Senabre «B»', '', 'F.S. Sueca', 'Pendiente'],
+                        ['C.D. Rafael Altamira Picanya «A»', '', 'C.D. Futsal Hispànic Fuensanta «B»', 'Pendiente'],
+                        ['C.D. Corbera Lambert Logística y Gestión Port. «A»', '', 'Inter Montesa F.S.', 'Pendiente'],
+                        ['Font de la Figuera C.F.', '', 'C.F.S. Futsacar «A»', 'Pendiente'],
+                        ['C.F.S. At. Massanassa «A»', '', 'Alaquàs C.F.S. «B»', 'Pendiente'],
+                        ['Alzira F.S. Autal «B»', '', 'C.D. Alameda «B»', 'Pendiente']
+                      ],
+                      19: [
+                        ['__FECHA__', 'Domingo 21 de febrero de 2027'],
+                        ['C.D. Futsal Hispànic Fuensanta «B»', '', 'C.F.S. At. Massanassa «A»', 'Pendiente'],
+                        ['F.S. Sueca', '', 'C.D. Rafael Altamira Picanya «A»', 'Pendiente'],
+                        ['F.S. Picassent «B»', '', 'C.D. Senabre «B»', 'Pendiente'],
+                        ['Santa Ana Algemesí C.D.', '', 'C.F.S. Aliança Quart de Poblet «A»', 'Pendiente'],
+                        ['C.D. Alameda «B»', '', 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 'Pendiente'],
+                        ['Inter Montesa F.S.', '', 'Font de la Figuera C.F.', 'Pendiente'],
+                        ['Alaquàs C.F.S. «B»', '', 'Alzira F.S. Autal «B»', 'Pendiente'],
+                        ['C.F.S. Futsacar «A»', '', 'C.B. Inmaculada Corazón de María', 'Pendiente']
+                      ],
+                      20: [
+                        ['__FECHA__', 'Domingo 28 de febrero de 2027'],
+                        ['C.F.S. Aliança Quart de Poblet «A»', '', 'C.F.S. Futsacar «A»', 'Pendiente'],
+                        ['C.B. Inmaculada Corazón de María', '', 'Inter Montesa F.S.', 'Pendiente'],
+                        ['C.D. Senabre «B»', '', 'Santa Ana Algemesí C.D.', 'Pendiente'],
+                        ['C.D. Corbera Lambert Logística y Gestión Port. «A»', '', 'Alaquàs C.F.S. «B»', 'Pendiente'],
+                        ['F.S. Picassent «B»', '', 'F.S. Sueca', 'Pendiente'],
+                        ['Font de la Figuera C.F.', '', 'C.D. Alameda «B»', 'Pendiente'],
+                        ['C.F.S. At. Massanassa «A»', '', 'C.D. Rafael Altamira Picanya «A»', 'Pendiente'],
+                        ['Alzira F.S. Autal «B»', '', 'C.D. Futsal Hispànic Fuensanta «B»', 'Pendiente']
+                      ],
+                      21: [
+                        ['__FECHA__', 'Domingo 7 de marzo de 2027'],
+                        ['C.D. Futsal Hispànic Fuensanta «B»', '', 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 'Pendiente'],
+                        ['F.S. Sueca', '', 'C.F.S. At. Massanassa «A»', 'Pendiente'],
+                        ['C.D. Rafael Altamira Picanya «A»', '', 'Alzira F.S. Autal «B»', 'Pendiente'],
+                        ['Santa Ana Algemesí C.D.', '', 'F.S. Picassent «B»', 'Pendiente'],
+                        ['C.D. Alameda «B»', '', 'C.B. Inmaculada Corazón de María', 'Pendiente'],
+                        ['Inter Montesa F.S.', '', 'C.F.S. Aliança Quart de Poblet «A»', 'Pendiente'],
+                        ['Alaquàs C.F.S. «B»', '', 'Font de la Figuera C.F.', 'Pendiente'],
+                        ['C.F.S. Futsacar «A»', '', 'C.D. Senabre «B»', 'Pendiente']
+                      ],
+                      22: [
+                        ['__FECHA__', 'Domingo 14 de marzo de 2027'],
+                        ['C.F.S. Aliança Quart de Poblet «A»', '', 'C.D. Alameda «B»', 'Pendiente'],
+                        ['C.B. Inmaculada Corazón de María', '', 'Alaquàs C.F.S. «B»', 'Pendiente'],
+                        ['C.D. Senabre «B»', '', 'Inter Montesa F.S.', 'Pendiente'],
+                        ['C.D. Corbera Lambert Logística y Gestión Port. «A»', '', 'C.D. Rafael Altamira Picanya «A»', 'Pendiente'],
+                        ['F.S. Picassent «B»', '', 'C.F.S. Futsacar «A»', 'Pendiente'],
+                        ['Santa Ana Algemesí C.D.', '', 'F.S. Sueca', 'Pendiente'],
+                        ['Font de la Figuera C.F.', '', 'C.D. Futsal Hispànic Fuensanta «B»', 'Pendiente'],
+                        ['Alzira F.S. Autal «B»', '', 'C.F.S. At. Massanassa «A»', 'Pendiente']
+                      ],
+                      23: [
+                        ['__FECHA__', 'Domingo 4 de abril de 2027'],
+                        ['C.D. Futsal Hispànic Fuensanta «B»', '', 'C.B. Inmaculada Corazón de María', 'Pendiente'],
+                        ['F.S. Sueca', '', 'Alzira F.S. Autal «B»', 'Pendiente'],
+                        ['C.D. Rafael Altamira Picanya «A»', '', 'Font de la Figuera C.F.', 'Pendiente'],
+                        ['C.D. Alameda «B»', '', 'C.D. Senabre «B»', 'Pendiente'],
+                        ['Inter Montesa F.S.', '', 'F.S. Picassent «B»', 'Pendiente'],
+                        ['Alaquàs C.F.S. «B»', '', 'C.F.S. Aliança Quart de Poblet «A»', 'Pendiente'],
+                        ['C.F.S. At. Massanassa «A»', '', 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 'Pendiente'],
+                        ['C.F.S. Futsacar «A»', '', 'Santa Ana Algemesí C.D.', 'Pendiente']
+                      ],
+                      24: [
+                        ['__FECHA__', 'Domingo 11 de abril de 2027'],
+                        ['C.F.S. Aliança Quart de Poblet «A»', '', 'C.D. Futsal Hispànic Fuensanta «B»', 'Pendiente'],
+                        ['C.B. Inmaculada Corazón de María', '', 'C.D. Rafael Altamira Picanya «A»', 'Pendiente'],
+                        ['C.D. Senabre «B»', '', 'Alaquàs C.F.S. «B»', 'Pendiente'],
+                        ['C.D. Corbera Lambert Logística y Gestión Port. «A»', '', 'Alzira F.S. Autal «B»', 'Pendiente'],
+                        ['F.S. Picassent «B»', '', 'C.D. Alameda «B»', 'Pendiente'],
+                        ['Santa Ana Algemesí C.D.', '', 'Inter Montesa F.S.', 'Pendiente'],
+                        ['Font de la Figuera C.F.', '', 'C.F.S. At. Massanassa «A»', 'Pendiente'],
+                        ['C.F.S. Futsacar «A»', '', 'F.S. Sueca', 'Pendiente']
+                      ],
+                      25: [
+                        ['__FECHA__', 'Domingo 18 de abril de 2027'],
+                        ['C.D. Futsal Hispànic Fuensanta «B»', '', 'C.D. Senabre «B»', 'Pendiente'],
+                        ['F.S. Sueca', '', 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 'Pendiente'],
+                        ['C.D. Rafael Altamira Picanya «A»', '', 'C.F.S. Aliança Quart de Poblet «A»', 'Pendiente'],
+                        ['C.D. Alameda «B»', '', 'Santa Ana Algemesí C.D.', 'Pendiente'],
+                        ['Inter Montesa F.S.', '', 'C.F.S. Futsacar «A»', 'Pendiente'],
+                        ['Alaquàs C.F.S. «B»', '', 'F.S. Picassent «B»', 'Pendiente'],
+                        ['C.F.S. At. Massanassa «A»', '', 'C.B. Inmaculada Corazón de María', 'Pendiente'],
+                        ['Alzira F.S. Autal «B»', '', 'Font de la Figuera C.F.', 'Pendiente']
+                      ],
+                      26: [
+                        ['__FECHA__', 'Domingo 25 de abril de 2027'],
+                        ['C.F.S. Aliança Quart de Poblet «A»', '', 'C.F.S. At. Massanassa «A»', 'Pendiente'],
+                        ['C.B. Inmaculada Corazón de María', '', 'Alzira F.S. Autal «B»', 'Pendiente'],
+                        ['C.D. Senabre «B»', '', 'C.D. Rafael Altamira Picanya «A»', 'Pendiente'],
+                        ['F.S. Picassent «B»', '', 'C.D. Futsal Hispànic Fuensanta «B»', 'Pendiente'],
+                        ['Santa Ana Algemesí C.D.', '', 'Alaquàs C.F.S. «B»', 'Pendiente'],
+                        ['Inter Montesa F.S.', '', 'F.S. Sueca', 'Pendiente'],
+                        ['Font de la Figuera C.F.', '', 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 'Pendiente'],
+                        ['C.F.S. Futsacar «A»', '', 'C.D. Alameda «B»', 'Pendiente']
+                      ],
+                      27: [
+                        ['__FECHA__', 'Domingo 2 de mayo de 2027'],
+                        ['C.D. Futsal Hispànic Fuensanta «B»', '', 'Santa Ana Algemesí C.D.', 'Pendiente'],
+                        ['F.S. Sueca', '', 'Font de la Figuera C.F.', 'Pendiente'],
+                        ['C.D. Corbera Lambert Logística y Gestión Port. «A»', '', 'C.B. Inmaculada Corazón de María', 'Pendiente'],
+                        ['C.D. Rafael Altamira Picanya «A»', '', 'F.S. Picassent «B»', 'Pendiente'],
+                        ['C.D. Alameda «B»', '', 'Inter Montesa F.S.', 'Pendiente'],
+                        ['Alaquàs C.F.S. «B»', '', 'C.F.S. Futsacar «A»', 'Pendiente'],
+                        ['C.F.S. At. Massanassa «A»', '', 'C.D. Senabre «B»', 'Pendiente'],
+                        ['Alzira F.S. Autal «B»', '', 'C.F.S. Aliança Quart de Poblet «A»', 'Pendiente']
+                      ],
+                      28: [
+                        ['__FECHA__', 'Domingo 9 de mayo de 2027'],
+                        ['C.F.S. Aliança Quart de Poblet «A»', '', 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 'Pendiente'],
+                        ['C.B. Inmaculada Corazón de María', '', 'Font de la Figuera C.F.', 'Pendiente'],
+                        ['C.D. Senabre «B»', '', 'Alzira F.S. Autal «B»', 'Pendiente'],
+                        ['F.S. Picassent «B»', '', 'C.F.S. At. Massanassa «A»', 'Pendiente'],
+                        ['Santa Ana Algemesí C.D.', '', 'C.D. Rafael Altamira Picanya «A»', 'Pendiente'],
+                        ['C.D. Alameda «B»', '', 'F.S. Sueca', 'Pendiente'],
+                        ['Inter Montesa F.S.', '', 'Alaquàs C.F.S. «B»', 'Pendiente'],
+                        ['C.F.S. Futsacar «A»', '', 'C.D. Futsal Hispànic Fuensanta «B»', 'Pendiente']
+                      ],
+                      29: [
+                        ['__FECHA__', 'Domingo 16 de mayo de 2027'],
+                        ['C.D. Futsal Hispànic Fuensanta «B»', '', 'Inter Montesa F.S.', 'Pendiente'],
+                        ['C.B. Inmaculada Corazón de María', '', 'F.S. Sueca', 'Pendiente'],
+                        ['C.D. Corbera Lambert Logística y Gestión Port. «A»', '', 'C.D. Senabre «B»', 'Pendiente'],
+                        ['C.D. Rafael Altamira Picanya «A»', '', 'C.F.S. Futsacar «A»', 'Pendiente'],
+                        ['Font de la Figuera C.F.', '', 'C.F.S. Aliança Quart de Poblet «A»', 'Pendiente'],
+                        ['Alaquàs C.F.S. «B»', '', 'C.D. Alameda «B»', 'Pendiente'],
+                        ['C.F.S. At. Massanassa «A»', '', 'Santa Ana Algemesí C.D.', 'Pendiente'],
+                        ['Alzira F.S. Autal «B»', '', 'F.S. Picassent «B»', 'Pendiente']
+                      ],
+                      30: [
+                        ['__FECHA__', 'Domingo 23 de mayo de 2027'],
+                        ['C.F.S. Aliança Quart de Poblet «A»', '', 'C.B. Inmaculada Corazón de María', 'Pendiente'],
+                        ['C.D. Senabre «B»', '', 'Font de la Figuera C.F.', 'Pendiente'],
+                        ['F.S. Picassent «B»', '', 'C.D. Corbera Lambert Logística y Gestión Port. «A»', 'Pendiente'],
+                        ['F.S. Sueca', '', 'Alaquàs C.F.S. «B»', 'Pendiente'],
+                        ['Santa Ana Algemesí C.D.', '', 'Alzira F.S. Autal «B»', 'Pendiente'],
+                        ['C.D. Alameda «B»', '', 'C.D. Futsal Hispànic Fuensanta «B»', 'Pendiente'],
+                        ['Inter Montesa F.S.', '', 'C.D. Rafael Altamira Picanya «A»', 'Pendiente'],
+                        ['C.F.S. Futsacar «A»', '', 'C.F.S. At. Massanassa «A"', 'Pendiente']
+                      ]
+                    }[jornadaResultadosActiva] || []).map((p, i, partidos) => (
+                      p[0] === '__FECHA__' ? (
+                        <div className="info-card-sub" key={`fecha-${i}`} style={{ margin: '14px 0 8px', fontWeight: 700 }}>{p[1]}</div>
+                      ) : (
+                        <div className="resultados-liga-partido" key={i}>
+                          <div className="resultados-liga-equipo local">{p[0]}</div>
+                          <div className={`resultados-liga-marcador ${jornadaResultadosActiva >= 11 ? 'resultados-liga-marcador-pendiente' : ''}`}>
+                            {jornadaResultadosActiva >= 11 ? (
+                              <>
+                                <span className="resultados-liga-hora">{p[1]}</span>
+                                <span className="resultados-liga-etiqueta-pendiente">{p[3]}</span>
+                              </>
+                            ) : `${p[1]} - ${p[3]}`}
+                          </div>
+                          <div className="resultados-liga-equipo visitante">{p[2]}</div>
+                        </div>
+                      )
+                    ))}
+                  </div>
+                ) : (
+                <div className="empty-state-card" style={{ padding: 18, textAlign: 'center' }}>
+                  <div className="info-card-title">{categoriaResultadosActiva}</div>
+                  <div className="info-card-sub">Falta conectar el identificador oficial de esta competición para mostrar sus resultados.</div>
+                </div>
+              )) : (
+                (() => {
+                  const claveCat = normalizarCategoria(categoriaResultadosActiva).includes('benjamin') ? 'benjamin' : normalizarCategoria(categoriaResultadosActiva).includes('alevin') ? 'alevin' : '';
+                  const datos = claveCat ? resultadosFfcv[`${claveCat}-${jornadaResultadosActiva}`] : null;
+                  return datos?.partidos?.length ? (
+                    <div>
+                      <div className="info-card-sub" style={{ margin: '8px 0 12px' }}>Jornada {jornadaResultadosActiva} · Datos consultados directamente a FFCV</div>
+                      {datos.partidos.map((p, i) => (
+                        <div className="resultados-liga-partido" key={`${claveCat}-${jornadaResultadosActiva}-${i}`}>
+                          <div className="resultados-liga-equipo local">{p.local}</div>
+                          <div className={`resultados-liga-marcador ${p.estado === 'pendiente' ? 'resultados-liga-marcador-pendiente' : ''}`}>
+                            {p.estado === 'jugado' ? p.resultado : <><span className="resultados-liga-hora">{p.hora || '—'}</span><span className="resultados-liga-etiqueta-pendiente">Pendiente</span></>}
+                          </div>
+                          <div className="resultados-liga-equipo visitante">{p.visitante}</div>
+                        </div>
+                      ))}
+                      <div className="info-card-sub" style={{ marginTop: 10 }}>Última consulta: {new Date(datos.consultado).toLocaleString('es-ES')}</div>
+                    </div>
+                  ) : (
+                    <div className="empty-state-card" style={{ padding: 18, textAlign: 'center' }}>
+                      <div className="info-card-title">{categoriaResultadosActiva}</div>
+                      <div className="info-card-sub">Pulsa «Sincronizar» para consultar esta jornada directamente en FFCV. Todavía no hay datos recuperados.</div>
+                    </div>
+                  );
+                })()
+              )}
+            </div>
           </div>
         )}
 
@@ -6874,7 +7649,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="subtabs">
+            <div className="subtabs section-switcher">
               <button className={`subtab ${avisosSubtab === 'avisos' ? 'active' : ''}`} onClick={() => setAvisosSubtab('avisos')}>
                 Avisos
               </button>
@@ -7025,12 +7800,21 @@ export default function App() {
                   </div>
                 ))}
 
-                {ENTRENOS.map((en) => (
-                  <div key={en.categoria} className="card">
-                    <div className="training-cat">
-                      <TextoConSignoGenero texto={en.categoria} />
-                    </div>
-                    <div className="training-days">{en.dias}</div>
+                <div className="info-card-title training-main-title">Días y horas de entrenamientos</div>
+                {ENTRENOS.map((sede) => (
+                  <div key={sede.sede} className="card training-location-card">
+                    <div className="training-location-title">{sede.sede}</div>
+                    {sede.grupos.map((grupo) => (
+                      <div key={grupo.dias} className="training-day-group">
+                        <div className="training-day-title">{grupo.dias}</div>
+                        {grupo.sesiones.map((sesion) => (
+                          <div key={sesion.categoria} className="training-session">
+                            <span className="training-session-time">{sesion.horario}</span>
+                            <span className="training-session-category">{sesion.categoria}</span>
+                          </div>
+                        ))}
+                      </div>
+                    ))}
                   </div>
                 ))}
               </div>
@@ -7228,6 +8012,10 @@ export default function App() {
         <button className={`nav-btn ${tab === 'liga' ? 'active' : ''}`} onClick={() => { setTab('liga'); setShowForm(false); setEditandoAvisoId(null); }}>
           <Trophy />
           Liga/Goles
+        </button>
+        <button className={`nav-btn ${tab === 'resultados-liga' ? 'active' : ''}`} onClick={() => { setTab('resultados-liga'); setShowForm(false); setEditandoAvisoId(null); }}>
+          <Award />
+          Resultados
         </button>
         <button className={`nav-btn ${tab === 'plantilla' ? 'active' : ''}`} onClick={() => { setTab('plantilla'); setShowForm(false); setEditandoAvisoId(null); }}>
           <Shield />

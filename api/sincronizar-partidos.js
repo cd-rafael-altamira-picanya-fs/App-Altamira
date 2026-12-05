@@ -173,6 +173,150 @@ async function fetchHtmlFfcv(url) {
   return resp.text();
 }
 
+
+function decodificarTextoFfcv(valor) {
+  return String(valor || '')
+    .replace(/&nbsp;|&#160;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function localizarUrlClasificacionFfcv(htmlEquipo, urlBase) {
+  const html = String(htmlEquipo || '');
+  const enlaces = [];
+
+  // Si la ficha incluye la llamada AJAX de la clasificación, priorizamos
+  // su endpoint real frente al enlace de pestaña (que a veces es solo #tabla).
+  const regexEndpoint = /(["'])([^"']*clasificaciones_html\.php(?:\?[^"']*)?)\1/gi;
+  let endpoint;
+  while ((endpoint = regexEndpoint.exec(html)) !== null) {
+    enlaces.push(endpoint[2].replace(/&amp;/gi, '&'));
+  }
+
+  const regexEnlaces = /<a\b[^>]*href\s*=\s*(["'])(.*?)\1[^>]*>([\s\S]*?)<\/a>/gi;
+  let enlace;
+  while ((enlace = regexEnlaces.exec(html)) !== null) {
+    const href = String(enlace[2] || '').replace(/&amp;/gi, '&');
+    const texto = decodificarTextoFfcv(enlace[3]);
+    if (/clasif/i.test(href) || /clasif/i.test(texto)) enlaces.push(href);
+  }
+
+  // Algunas fichas FFCV montan las pestañas con data-url/data-href en vez
+  // de enlaces normales; también buscamos esos atributos.
+  const regexAtributos = /(?:href|src|data-url|data-href|data-target|data-bs-target)\s*=\s*(["'])(.*?)\1/gi;
+  let coincidencia;
+  while ((coincidencia = regexAtributos.exec(html)) !== null) {
+    const valor = String(coincidencia[2] || '').replace(/&amp;/gi, '&');
+    if (/clasif/i.test(valor)) enlaces.push(valor);
+  }
+
+  for (const valor of enlaces) {
+    const absoluta = resolverUrlAbsolutaFfcv(valor, urlBase);
+    if (!absoluta) continue;
+    try {
+      const host = new URL(absoluta).hostname.toLowerCase();
+      if (host === 'ffcv.es' || host.endsWith('.ffcv.es')) return absoluta;
+    } catch {
+    }
+  }
+  return '';
+}
+
+function extraerClasificacionFfcv(html) {
+  const fuente = String(html || '');
+  const tablas = fuente.match(/<table\b[\s\S]*?<\/table>/gi) || [];
+  const normalizarCabecera = (valor) =>
+    decodificarTextoFfcv(valor)
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z]/g, '');
+  const alias = {
+    posicion: ['pos', 'posicion', 'puesto'],
+    equipo: ['equipo', 'club'],
+    pts: ['pts', 'puntos'],
+    pj: ['pj', 'jugados'],
+    pg: ['pg', 'ganados'],
+    pe: ['pe', 'empatados'],
+    pp: ['pp', 'perdidos'],
+    gf: ['gf', 'favor'],
+    gc: ['gc', 'contra'],
+    dg: ['dg', 'diferencia'],
+    racha: ['racha', 'ultimos']
+  };
+
+  for (const tabla of tablas) {
+    const trs = tabla.match(/<tr\b[\s\S]*?<\/tr>/gi) || [];
+    if (trs.length < 2) continue;
+    const celdasFila = (tr) =>
+      (tr.match(/<t[dh]\b[\s\S]*?<\/t[dh]>/gi) || []).map(decodificarTextoFfcv);
+    const cabecera = celdasFila(trs[0]).map(normalizarCabecera);
+    const indices = {};
+    for (const [campo, nombres] of Object.entries(alias)) {
+      indices[campo] = cabecera.findIndex((valor) => nombres.includes(valor));
+    }
+    if (indices.equipo < 0 || indices.pts < 0 || indices.pj < 0) continue;
+
+    const filas = [];
+    for (const tr of trs.slice(1)) {
+      const celdas = celdasFila(tr);
+      if (celdas.length < 5) continue;
+      const leer = (campo, respaldo = -1) =>
+        indices[campo] >= 0 ? (celdas[indices[campo]] || '') : (respaldo >= 0 ? (celdas[respaldo] || '') : '');
+      const numero = (valor) => {
+        const limpio = String(valor || '').replace(/\./g, '').replace(',', '.');
+        const match = limpio.match(/-?\d+/);
+        return match ? Number(match[0]) : 0;
+      };
+      const equipo = leer('equipo', 1).trim();
+      if (!equipo || /^(equipo|club)$/i.test(equipo)) continue;
+      const gf = numero(leer('gf', 7));
+      const gc = numero(leer('gc', 8));
+      const dgTexto = leer('dg');
+      const posicion = numero(leer('posicion', 0));
+      filas.push({
+        posicion: posicion || filas.length + 1,
+        equipo,
+        pts: numero(leer('pts', 2)),
+        pj: numero(leer('pj', 3)),
+        pg: numero(leer('pg', 4)),
+        pe: numero(leer('pe', 5)),
+        pp: numero(leer('pp', 6)),
+        gf,
+        gc,
+        dg: dgTexto ? numero(dgTexto) : gf - gc,
+        racha: leer('racha').replace(/\s+/g, ' ').trim()
+      });
+    }
+    if (filas.length) return filas;
+  }
+  return [];
+}
+
+async function obtenerClasificacionFfcv(htmlEquipo, urlEquipo) {
+  const urlClasificacion = localizarUrlClasificacionFfcv(htmlEquipo, urlEquipo);
+  if (!urlClasificacion) {
+    return { filas: [], error: 'La ficha FFCV no contiene un enlace reconocible a la clasificación.' };
+  }
+  try {
+    const htmlTabla = await fetchHtmlFfcv(urlClasificacion);
+    const filas = extraerClasificacionFfcv(htmlTabla);
+    return filas.length
+      ? { filas, url: urlClasificacion }
+      : { filas: [], url: urlClasificacion, error: 'Se encontró el enlace de clasificación, pero no se pudo interpretar su tabla.' };
+  } catch (error) {
+    return { filas: [], url: urlClasificacion, error: error?.message || 'No se pudo consultar la clasificación.' };
+  }
+}
+
 const PATRON_INSTALACION_FFCV =
   /\b((?:Polideportivo(?:\s+deportivo|\s+Municipal)?|Pabell[oó]n(?:\s+Municipal)?|Colegio(?:\s+P[uú]blico|\s+C\.E\.)?|Col\.?|Poliesportiu|Pavell[oó]|Pista(?:\s+Techada)?|Campo(?:\s+Municipal)?|Complejo\s+Deportivo|Instalaci[oó]n)\s+[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9.'\-\s]{3,65})/i;
 
@@ -3471,13 +3615,26 @@ function combinarConCalendarioBase(basePartidos, partidosDetectados, categoria, 
   }
 
   const porFecha = new Map();
+  const porJornada = new Map();
+  const detectadosUsados = new Set();
+  const obtenerJornada = (pt) => {
+    const directa = Number(pt?.jornada);
+    if (Number.isInteger(directa) && directa > 0) return directa;
+    const match = /_j(\d+)/i.exec(String(pt?.id || ''));
+    return match ? Number(match[1]) : null;
+  };
   for (const pt of partidosDetectados) {
     if (pt?.fecha) porFecha.set(String(pt.fecha).trim(), pt);
+    const jornada = obtenerJornada(pt);
+    if (jornada && !porJornada.has(jornada)) porJornada.set(jornada, pt);
   }
 
   const combinados = baseLista.map((basePt) => {
-    const det = porFecha.get(basePt.fecha);
+    const jornadaBase = obtenerJornada(basePt);
+    const det = porFecha.get(String(basePt.fecha || '').trim()) ||
+      (jornadaBase ? porJornada.get(jornadaBase) : null);
     if (!det) return basePt;
+    detectadosUsados.add(det);
 
     const rivalLimpio =
       det.rival && !/^rival por confirmar$/i.test(String(det.rival).trim())
@@ -3508,11 +3665,8 @@ function combinarConCalendarioBase(basePartidos, partidosDetectados, categoria, 
     };
   });
 
-  const fechasBase = new Set(baseLista.map((p) => p.fecha));
   for (const det of partidosDetectados) {
-    if (det?.fecha && !fechasBase.has(String(det.fecha).trim())) {
-      combinados.push(det);
-    }
+    if (!detectadosUsados.has(det)) combinados.push(det);
   }
 
   return combinados;
@@ -3704,7 +3858,7 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
   }
 ];
 
-function parsearHtmlEquipo(html, urlUsada, categoria, sufijoEquipo, aplicarDatosBaseBenjamin) {
+function parsearHtmlEquipo(html, urlUsada, categoria, sufijoEquipo, aplicarDatosBaseBenjamin, aplicarDatosBaseAlevin, esEquipoValenta) {
   const textoPlano = String(html || '')
     .replace(/<!--[\s\S]*?-->/g, ' ')
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
@@ -3777,7 +3931,6 @@ function parsearHtmlEquipo(html, urlUsada, categoria, sufijoEquipo, aplicarDatos
 
     const jornadaMatch = /jornada\s*(\d+)/i.exec(ventana);
     const jornadaNum = jornadaMatch ? jornadaMatch[1] : String(candidatos.length + 1);
-    const esEquipoValenta = codEquipoMatch?.[1] === '26848';
     const actaExtra = (aplicarDatosBaseBenjamin || aplicarDatosBaseAlevin)
       ? ACTAS_CAPTURAS_FFCV[fechaStr] || null
       : esEquipoValenta
@@ -3809,12 +3962,153 @@ function parsearHtmlEquipo(html, urlUsada, categoria, sufijoEquipo, aplicarDatos
   };
 }
 
+
+function extraerPartidosDesdeDatosIncrustados(html, jornada, categoria) {
+  const bloques = [...String(html || '').matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
+    .map(m => m[1]).filter(x => x && x.length > 20);
+  const objetos = [];
+  const normalizarCampo = (x) => String(x || '').toLowerCase().normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+  const textoEquipo = (v) => {
+    if (typeof v === 'string' || typeof v === 'number') {
+      const t = String(v).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+      return t.length >= 4 && /[a-záéíóúüñ]/i.test(t) ? t : '';
+    }
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      for (const k of ['nombre', 'name', 'equipo', 'club', 'denominacion', 'descripcion', 'teamName']) {
+        if (v[k] != null) { const t = textoEquipo(v[k]); if (t) return t; }
+      }
+    }
+    return '';
+  };
+  const clavesLocal = new Set(['local','equipolocal','nombrelocal','hometeam','home','teamhome','equipocasa','equipolocalnombre']);
+  const clavesVisitante = new Set(['visitante','equipovisitante','nombrevisitante','awayteam','away','teamaway','equipofuera','equipovisitantenombre']);
+  const clavesResultado = new Set(['resultado','marcador','score','result']);
+  const clavesHora = new Set(['hora','horapartido','time','matchtime']);
+  const vistos = new Set(), partidos = [];
+  const recorrer = (nodo, profundidad = 0) => {
+    if (!nodo || typeof nodo !== 'object' || profundidad > 18) return;
+    if (Array.isArray(nodo)) { for (const x of nodo) recorrer(x, profundidad + 1); return; }
+    const mapa = new Map(Object.entries(nodo).map(([k,v]) => [normalizarCampo(k), v]));
+    let local = '', visitante = '', resultado = '', hora = '';
+    for (const [k,v] of mapa) {
+      if (!local && clavesLocal.has(k)) local = textoEquipo(v);
+      if (!visitante && clavesVisitante.has(k)) visitante = textoEquipo(v);
+      if (!resultado && clavesResultado.has(k) && typeof v === 'string') resultado = v.trim();
+      if (!hora && clavesHora.has(k) && typeof v === 'string') hora = v.trim();
+    }
+    const equipos = mapa.get('equipos') || mapa.get('teams');
+    if ((!local || !visitante) && Array.isArray(equipos) && equipos.length >= 2) {
+      local = local || textoEquipo(equipos[0]); visitante = visitante || textoEquipo(equipos[1]);
+    }
+    if (local && visitante && normalizarCampo(local) !== normalizarCampo(visitante)) {
+      const score = /(\d{1,2})\s*[-:]\s*(\d{1,2})/.exec(resultado);
+      const clave = normalizarCampo(local) + '|' + normalizarCampo(visitante);
+      if (!vistos.has(clave)) {
+        vistos.add(clave);
+        partidos.push({
+          jornada: Number(jornada), categoria, local, visitante,
+          hora: /^([01]?\d|2[0-3]):[0-5]\d$/.test(hora) ? hora : '',
+          resultado: score ? (score[1] + ' - ' + score[2]) : '',
+          estado: score ? 'jugado' : 'pendiente'
+        });
+      }
+    }
+    for (const v of Object.values(nodo)) recorrer(v, profundidad + 1);
+  };
+  const extraerJsonBalanceado = (texto) => {
+    const resultados = [];
+    for (let i = 0; i < texto.length; i++) {
+      if (texto[i] !== '{' && texto[i] !== '[') continue;
+      const pila = [];
+      let comillas = false, escape = false;
+      for (let j = i; j < texto.length; j++) {
+        const c = texto[j];
+        if (comillas) {
+          if (escape) escape = false;
+          else if (c === '\\') escape = true;
+          else if (c === '"') comillas = false;
+          continue;
+        }
+        if (c === '"') { comillas = true; continue; }
+        if (c === '{' || c === '[') pila.push(c);
+        else if (c === '}' || c === ']') {
+          const apertura = pila.pop();
+          if (!apertura || (apertura === '{' && c !== '}') || (apertura === '[' && c !== ']')) break;
+          if (!pila.length) {
+            if (j - i < 2000000) resultados.push(texto.slice(i, j + 1));
+            i = j; break;
+          }
+        }
+      }
+    }
+    return resultados;
+  };
+  for (const bloque of bloques) {
+    for (const candidato of extraerJsonBalanceado(bloque)) {
+      try { objetos.push(JSON.parse(candidato)); } catch {}
+    }
+  }
+  for (const objeto of objetos) recorrer(objeto);
+  return { partidos, bloquesScript: bloques.length, bloquesJson: objetos.length };
+}
+
+function extraerResultadosJornadaFfcv(html, jornada, categoria) {
+  const incrustados = extraerPartidosDesdeDatosIncrustados(html, jornada, categoria);
+  const fuente = String(html || '')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<(script|style|template|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ');
+  const filas = fuente.match(/<tr\b[\s\S]*?<\/tr>/gi) || [];
+  const partidos = [...incrustados.partidos];
+  const vistos = new Set(partidos.map(p => normalizarClave(p.local) + '|' + normalizarClave(p.visitante)));
+  let filasValidas = 0;
+  const esTextoEquipo = (valor) => {
+    const x = String(valor || '').trim();
+    if (x.length < 4 || !/[a-záéíóúüñ]/i.test(x)) return false;
+    if (/[$\x60{}]/.test(x) || /\b(?:hasDelta|allowNext|nextHref|posDelta|prox\.? partido|pendiente|posicion|clasificacion)\b/i.test(x)) return false;
+    if (/^(?:pos|local|visitante|equipo|resultado|hora|fecha|jornada|—|-|)$/i.test(x)) return false;
+    if (/^\d{1,2}:\d{2}$/.test(x) || /^\d{1,2}[/-]\d{1,2}[/-]\d{2,4}$/.test(x)) return false;
+    return true;
+  };
+  for (const fila of filas) {
+    const celdas = (fila.match(/<t[dh]\b[^>]*>[\s\S]*?<\/t[dh]>/gi) || []).map(decodificarTextoFfcv);
+    if (celdas.length < 3) continue;
+    const equipos = celdas.filter(esTextoEquipo);
+    if (equipos.length < 2) continue;
+    const local = equipos[0], visitante = equipos[equipos.length - 1];
+    if (!local || !visitante || local === visitante) continue;
+    const key = normalizarClave(local) + '|' + normalizarClave(visitante);
+    if (vistos.has(key)) continue;
+    vistos.add(key);
+    const mc = celdas.find(x => /^\d{1,2}\s*[-:]\s*\d{1,2}$/.test(x)) || '';
+    const m = /^(\d{1,2})\s*[-:]\s*(\d{1,2})$/.exec(mc);
+    const hora = celdas.find(x => /^([01]?\d|2[0-3]):[0-5]\d$/.test(x)) || '';
+    partidos.push({ jornada: Number(jornada), categoria, local, visitante, hora, resultado: m ? (m[1] + ' - ' + m[2]) : '', estado: m ? 'jugado' : 'pendiente' });
+    filasValidas++;
+  }
+  return { partidos, filasHtml: filas.length, filasValidas, bloquesScript: incrustados.bloquesScript, bloquesJson: incrustados.bloquesJson };
+}
+async function leerResultadosJornadaFfcv(body) {
+  const { temporada, competicion, grupo, jornada, categoria } = body || {};
+  if (String(temporada) !== '22' || String(competicion) !== '905431808' || String(grupo) !== '905431813') throw new Error('Identificadores de competición FFCV no válidos.');
+  const j = Number(jornada);
+  if (!Number.isInteger(j) || j < 1 || j > 30) throw new Error('Número de jornada no válido.');
+  const url = `https://ffcv.es/competiciones/?view=partidos&cod_temporada=22&cod_competicion=905431808&cod_grupo=905431813&cod_jornada=${j}#partidos`;
+  const html = await fetchHtmlFfcv(url);
+  const lectura = extraerResultadosJornadaFfcv(html, j, categoria || '');
+  return { url, htmlLength: html.length, filasHtml: lectura.filasHtml, filasValidas: lectura.filasValidas, bloquesScript: lectura.bloquesScript, bloquesJson: lectura.bloquesJson, partidos: lectura.partidos };
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ ok: false, error: 'Método no permitido' });
   }
 
   try {
+    if (req.body?.modo === 'resultados-liga') {
+      const resultado = await leerResultadosJornadaFfcv(req.body);
+      return res.status(200).json({ ok: true, ...resultado });
+    }
     const { url, categoria = 'Benjamín ♂' } = req.body || {};
     if (!url || typeof url !== 'string' || !url.startsWith('https://ffcv.es/')) {
       return res.status(400).json({ ok: false, error: 'URL de FFCV no válida' });
@@ -3828,17 +4122,25 @@ export default async function handler(req, res) {
     const urlsCandidatas = construirUrlsCandidatasFfcv(url);
     let candidatos = [];
     let urlExitosa = url;
+    let htmlEquipoExitoso = '';
+    let urlEquipoExitoso = url;
     const intentos = [];
 
     for (const candidata of urlsCandidatas) {
       try {
         const html = await fetchHtmlFfcv(candidata);
+        if (!htmlEquipoExitoso && html.length > 500) {
+          htmlEquipoExitoso = html;
+          urlEquipoExitoso = candidata;
+        }
         const parsed = parsearHtmlEquipo(
           html,
           candidata,
           categoria,
           sufijoEquipo,
-          aplicarDatosBaseBenjamin
+          aplicarDatosBaseBenjamin,
+          aplicarDatosBaseAlevin,
+          codEquipoMatch?.[1] === '26848'
         );
         intentos.push({
           url: candidata,
@@ -3859,7 +4161,17 @@ export default async function handler(req, res) {
       }
     }
 
-    console.log('[sincronizar-partidos]', JSON.stringify({ categoria, codEquipo: codEquipoMatch?.[1] || '', intentos }));
+    const resultadoClasificacion = htmlEquipoExitoso
+      ? await obtenerClasificacionFfcv(htmlEquipoExitoso, urlEquipoExitoso)
+      : { filas: [], error: 'No se pudo descargar la ficha del equipo.' };
+
+    console.log('[sincronizar-partidos]', JSON.stringify({
+      categoria,
+      codEquipo: codEquipoMatch?.[1] || '',
+      intentos,
+      clasificacion: resultadoClasificacion.filas.length,
+      errorClasificacion: resultadoClasificacion.error || ''
+    }));
 
     const partidos = await Promise.all(
       candidatos.map(async (item) => {
@@ -3943,7 +4255,14 @@ export default async function handler(req, res) {
     return res.status(200).json({
       ok: true,
       partidos: partidosFinales,
-      debug: { categoria, intentos }
+      clasificacion: resultadoClasificacion.filas,
+      clasificacionActualizada: resultadoClasificacion.filas.length > 0,
+      debug: {
+        categoria,
+        intentos,
+        clasificacionUrl: resultadoClasificacion.url || '',
+        errorClasificacion: resultadoClasificacion.error || ''
+      }
     });
   } catch (err) {
     return res.status(500).json({ ok: false, error: err?.message || 'Error al leer FFCV' });
