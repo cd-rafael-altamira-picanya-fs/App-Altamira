@@ -2048,3 +2048,8 @@ body {
 .mi-perfil-nombre {
   text-transform: uppercase;
 }
+
+/* La tabla de clasificación de Liga también lleva la franja dorada lateral. */
+.clasificacion-card {
+  border-left: 4px solid #eab308 !important;
+}
