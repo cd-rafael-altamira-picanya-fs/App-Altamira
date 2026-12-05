@@ -5382,7 +5382,7 @@ export default function App() {
       guardarLocalSeguro('cdra_resultados_liga_ffcv', nuevos);
       alert(data.partidos?.length
         ? `FFCV consultada: ${data.partidos.length} partidos detectados en Jornada ${jornadaResultadosActiva}.`
-        : `FFCV respondió, pero no se pudieron interpretar partidos en Jornada ${jornadaResultadosActiva}. No se han inventado resultados.`);
+        : `FFCV respondió, pero no se pudieron interpretar partidos en Jornada ${jornadaResultadosActiva}. HTML recibido: ${data.htmlLength || 0} caracteres; filas de tabla: ${data.filasHtml ?? 'sin dato'}; filas válidas: ${data.filasValidas ?? 'sin dato'}. No se han inventado resultados.`);
     } catch (error) {
       alert(`No se pudo sincronizar la jornada con FFCV: ${error?.message || 'error'}`);
     } finally {
