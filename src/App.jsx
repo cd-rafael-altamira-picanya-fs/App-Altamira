@@ -5767,7 +5767,17 @@ export default function App() {
 
           if (disponibles.length !== 3) {
             await signOut(auth);
-            alert('La cuenta de gestión está autenticada, pero faltan fichas de Directiva, Dani o Sergio en la base de datos. No se ha modificado ninguna ficha.');
+            const resumenPerfiles = perfilesGestion
+              .filter((item) => item.nombre || item.rol || item.categoria || item.tipoSlot)
+              .map((item) => `• ${String(item.nombre || '(sin nombre)').trim()} | rol: ${String(item.rol || '—')} | categoría: ${String(item.categoria || '—')} | tipo: ${String(item.tipoSlot || '—')}`)
+              .slice(0, 25);
+            await signOut(auth);
+            alert(
+              'La cuenta está autenticada, pero no se han localizado las tres fichas.\\n' +
+              'Documentos leídos en Firestore: ' + perfilesGestion.length + '\\n\\n' +
+              (resumenPerfiles.length ? resumenPerfiles.join('\\n') : 'No hay perfiles con nombre o rol.') +
+              '\\n\\nNo se ha modificado ninguna ficha.'
+            );
             return;
           }
 
