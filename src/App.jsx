@@ -6501,6 +6501,16 @@ export default function App() {
           </div>
         </header>
 
+      <nav className="bottom-nav" aria-label="Navegación principal">
+        <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} onClick={() => { setTab('inicio'); setShowForm(false); setEditandoAvisoId(null); }}>Inicio</button>
+        <button className={`nav-btn ${tab === 'partidos' ? 'active' : ''}`} onClick={() => { setTab('partidos'); setShowForm(false); setEditandoAvisoId(null); }}><Calendar />Partidos</button>
+        <button className={`nav-btn ${tab === 'plantilla' ? 'active' : ''}`} onClick={() => { setTab('plantilla'); setShowForm(false); setEditandoAvisoId(null); }}><Shield />Plantilla</button>
+        <button className={`nav-btn ${tab === 'avisos' ? 'active' : ''}`} onClick={() => { setTab('avisos'); setShowForm(false); setEditandoAvisoId(null); }}><Bell />Noticias</button>
+        <button className={`nav-btn ${tab === 'perfil' ? 'active' : ''}`} onClick={() => { setTab('perfil'); setShowForm(false); setEditandoAvisoId(null); }}><User />El club</button>
+        <button className={`nav-btn ${tab === 'liga' ? 'active' : ''}`} onClick={() => { setTab('liga'); setShowForm(false); setEditandoAvisoId(null); }}><Trophy />Liga</button>
+        <button className={`nav-btn ${tab === 'resultados-liga' ? 'active' : ''}`} onClick={() => { setTab('resultados-liga'); setShowForm(false); setEditandoAvisoId(null); }}><Award />Resultados</button>
+      </nav>
+
         <main
         className="container"
       >
@@ -8019,15 +8029,7 @@ export default function App() {
         )}
       </main>
 
-      <nav className="bottom-nav" aria-label="Navegación principal">
-        <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} onClick={() => { setTab('inicio'); setShowForm(false); setEditandoAvisoId(null); }}>Inicio</button>
-        <button className={`nav-btn ${tab === 'partidos' ? 'active' : ''}`} onClick={() => { setTab('partidos'); setShowForm(false); setEditandoAvisoId(null); }}><Calendar />Partidos</button>
-        <button className={`nav-btn ${tab === 'plantilla' ? 'active' : ''}`} onClick={() => { setTab('plantilla'); setShowForm(false); setEditandoAvisoId(null); }}><Shield />Plantilla</button>
-        <button className={`nav-btn ${tab === 'avisos' ? 'active' : ''}`} onClick={() => { setTab('avisos'); setShowForm(false); setEditandoAvisoId(null); }}><Bell />Noticias</button>
-        <button className={`nav-btn ${tab === 'perfil' ? 'active' : ''}`} onClick={() => { setTab('perfil'); setShowForm(false); setEditandoAvisoId(null); }}><User />El club</button>
-        <button className={`nav-btn ${tab === 'liga' ? 'active' : ''}`} onClick={() => { setTab('liga'); setShowForm(false); setEditandoAvisoId(null); }}><Trophy />Liga</button>
-        <button className={`nav-btn ${tab === 'resultados-liga' ? 'active' : ''}`} onClick={() => { setTab('resultados-liga'); setShowForm(false); setEditandoAvisoId(null); }}><Award />Resultados</button>
-      </nav>
+
     </div>
   );
 }
