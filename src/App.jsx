@@ -6559,7 +6559,7 @@ export default function App() {
                 <Lock size={19} /> Iniciar Sesión
               </div>
               <p className="auth-help">
-                Entra con tu <strong>nombre o seudónimo</strong> y tu <strong>contraseña / PIN</strong> (o usa el PIN inicial <strong>1234</strong> para configurar un perfil nuevo).
+                Tu espacio dentro del club empieza aquí. Accede con tus datos personales o crea tu perfil utilizando el PIN inicial 1234.
               </p>
               <input
                 type="text"
