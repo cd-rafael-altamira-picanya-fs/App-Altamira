@@ -6837,10 +6837,11 @@ export default function App() {
                 <label className="field-label">Confirmar correo electrónico *</label>
                 <input
                   ref={correoConfirmInputRef}
-                  type="password"
+                  type="text"
                   name="confirmacion-correo-manual"
                   inputMode="text"
-                  autoComplete="off"
+                  autoComplete="new-password"
+                  style={{ WebkitTextSecurity: 'disc' }}
                   autoCorrect="off"
                   autoCapitalize="none"
                   spellCheck={false}
