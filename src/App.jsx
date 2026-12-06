@@ -6886,11 +6886,11 @@ export default function App() {
             )}
 
             <div className="field-group">
-              <label className="field-label">Contraseña / PIN personal (mín. 4, distinto de 1234) *</label>
+              <label className="field-label">Cambiar contraseña o PIN personal (mín. 4, distinto de 1234) *</label>
               <input
                 type="password"
                 className="field-input"
-                placeholder="Nueva contraseña o PIN *"
+                placeholder="Escribe tu nueva contraseña o PIN *"
                 value={formPinNuevo}
                 onChange={(e) => setFormPinNuevo(e.target.value)}
                 required
@@ -6898,11 +6898,11 @@ export default function App() {
             </div>
 
             <div className="field-group">
-              <label className="field-label">Confirmar contraseña / PIN *</label>
+              <label className="field-label">Confirmar nueva contraseña o PIN *</label>
               <input
                 type="password"
                 className="field-input"
-                placeholder="Repite tu contraseña o PIN *"
+                placeholder="Repite la nueva contraseña o PIN *"
                 value={formPinConfirm}
                 onChange={(e) => setFormPinConfirm(e.target.value)}
                 required
