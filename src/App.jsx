@@ -5165,6 +5165,7 @@ export default function App() {
 
   const [formNombre, setFormNombre] = useState(perfil.nombre || '');
   const [formCorreo, setFormCorreo] = useState(perfil.correo || '');
+  const [formCorreoConfirm, setFormCorreoConfirm] = useState('');
   const [formRol, setFormRol] = useState(perfil.rol || 'Jugador');
   const [formCategoria, setFormCategoria] = useState(perfil.categoria || '');
   const [formDorsal, setFormDorsal] = useState(perfil.dorsal === '0' ? '' : (perfil.dorsal || ''));
@@ -5861,6 +5862,7 @@ export default function App() {
     if (modoRegistroJugador) {
       const nombreAlta = formNombre.trim();
       const correoAlta = formCorreo.trim().toLowerCase();
+      const correoConfirmAlta = formCorreoConfirm.trim().toLowerCase();
       const telefonoAlta = limpiarTelefono(formTelefono);
       const claveAlta = String(formPinNuevo || '');
       const claveValida = /^(?=.*[a-z])(?=.*[A-Z])[A-Za-z0-9@#€_&+()\\\/*"':;.!?=%\\~-]{8,}$/.test(claveAlta);
@@ -5871,6 +5873,10 @@ export default function App() {
       }
       if (!correoAlta || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoAlta)) {
         alert('Introduce un correo electrónico válido.');
+        return;
+      }
+      if (!correoConfirmAlta || correoAlta !== correoConfirmAlta) {
+        alert('La confirmación del correo electrónico no coincide.');
         return;
       }
       if (telefonoAlta.length < 6) {
@@ -6079,6 +6085,7 @@ export default function App() {
   const prepararFormularioRegistroNuevo = () => {
     setFormNombre('');
     setFormCorreo('');
+    setFormCorreoConfirm('');
     setFormRol('Jugador');
     setFormCategoria('');
     setFormDorsal('');
@@ -6717,11 +6724,27 @@ export default function App() {
                 <label className="field-label">Correo electrónico *</label>
                 <input
                   type="email"
-                  className="field-input"
+                  className={`field-input ${formCorreoConfirm.trim() ? (formCorreo.trim().toLowerCase() === formCorreoConfirm.trim().toLowerCase() ? 'validation-match' : 'validation-mismatch') : ''}`}
                   placeholder="Correo electrónico *"
                   value={formCorreo}
                   onChange={(e) => setFormCorreo(e.target.value)}
                   autoComplete="email"
+                  required
+                />
+              </div>
+
+              <div className="field-group">
+                <label className="field-label">Confirmar correo electrónico *</label>
+                <input
+                  type="email"
+                  className={`field-input ${formCorreoConfirm.trim() ? (formCorreo.trim().toLowerCase() === formCorreoConfirm.trim().toLowerCase() ? 'validation-match' : 'validation-mismatch') : ''}`}
+                  placeholder="Escribe de nuevo tu correo electrónico *"
+                  value={formCorreoConfirm}
+                  onChange={(e) => setFormCorreoConfirm(e.target.value)}
+                  onPaste={(e) => e.preventDefault()}
+                  onCut={(e) => e.preventDefault()}
+                  onDrop={(e) => e.preventDefault()}
+                  autoComplete="off"
                   required
                 />
               </div>
@@ -6743,7 +6766,7 @@ export default function App() {
                 <label className="field-label">Contraseña personal * (mínimo 8 caracteres, una mayúscula y una minúscula). Símbolos permitidos: @#€_&-+()/*"':;.!?=%\~</label>
                 <input
                   type="password"
-                  className="field-input"
+                  className={`field-input ${formPinConfirm ? (formPinNuevo === formPinConfirm ? 'validation-match' : 'validation-mismatch') : ''}`}
                   placeholder="Contraseña personal *"
                   value={formPinNuevo}
                   onChange={(e) => setFormPinNuevo(e.target.value)}
@@ -6756,7 +6779,7 @@ export default function App() {
                 <label className="field-label">Confirmar contraseña *</label>
                 <input
                   type="password"
-                  className="field-input"
+                  className={`field-input ${formPinConfirm ? (formPinNuevo === formPinConfirm ? 'validation-match' : 'validation-mismatch') : ''}`}
                   placeholder="Confirmar contraseña *"
                   value={formPinConfirm}
                   onChange={(e) => setFormPinConfirm(e.target.value)}
@@ -6919,7 +6942,7 @@ export default function App() {
               <input
                 id="nueva-contrasena-perfil"
                 type="password"
-                className="field-input"
+                className={`field-input ${formPinConfirm ? (formPinNuevo === formPinConfirm ? 'validation-match' : 'validation-mismatch') : ''}`}
                 placeholder="Escribe aquí solo si quieres cambiarla"
                 value={formPinNuevo}
                 onChange={(e) => setFormPinNuevo(e.target.value)}
@@ -6932,7 +6955,7 @@ export default function App() {
               <input
                 id="confirmar-nueva-contrasena-perfil"
                 type="password"
-                className="field-input"
+                className={`field-input ${formPinConfirm ? (formPinNuevo === formPinConfirm ? 'validation-match' : 'validation-mismatch') : ''}`}
                 placeholder="Repite la nueva contraseña"
                 value={formPinConfirm}
                 onChange={(e) => setFormPinConfirm(e.target.value)}
