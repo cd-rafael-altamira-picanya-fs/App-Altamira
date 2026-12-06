@@ -5109,6 +5109,24 @@ export default function App() {
     return localStorage.getItem('cdra_sesion_activa') === '1';
   });
 
+  // Una sesión antigua guardada en el dispositivo nunca sustituye la cookie segura.
+  useEffect(() => {
+    if (!sesionIniciada || !perfil?.esReservaDirectiva) return;
+    let cancelado = false;
+    fetch('/api/gestion-perfil-auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'status' }) })
+      .then(async response => {
+        if (response.ok || cancelado) return;
+        guardarLocalSeguro('cdra_sesion_activa', '0');
+        localStorage.removeItem('cdra_admin_activa');
+        setIsAdmin(false);
+        setSesionIniciada(false);
+        setSelectorPerfilesGestion(null);
+        await signOut(auth).catch(() => {});
+      })
+      .catch(() => {});
+    return () => { cancelado = true; };
+  }, [sesionIniciada, perfil?.esReservaDirectiva]);
+
   // Gestos horizontales para cambiar de pestaña sin interferir con la barra
   // de navegación ni con tablas, carruseles o controles desplazables.
   useEffect(() => {
@@ -5180,6 +5198,7 @@ export default function App() {
   const [claveNuevaGestion, setClaveNuevaGestion] = useState('');
   const [claveConfirmGestion, setClaveConfirmGestion] = useState('');
   const [forzarCambioClaveGestion, setForzarCambioClaveGestion] = useState(false);
+  const [mostrarCambioClaveGestion, setMostrarCambioClaveGestion] = useState(false);
   const [mostrarAccesoPublico, setMostrarAccesoPublico] = useState(false);
   const [forzarOnboarding, setForzarOnboarding] = useState(false);
 
@@ -7250,7 +7269,8 @@ export default function App() {
                     const ids = {'jose lazaro lopez':'directiva','dani lazaro':'dani','sergio lazaro':'sergio'};
                     const norm = String(perfilGestionPendiente.nombre||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/\\s+/g,' ').trim();
                     const profileId = ids[norm];
-                    const response = await fetch('/api/gestion-perfil-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'login',profileId,password:claveGestionInput})});
+                    const firebaseToken = await auth.currentUser?.getIdToken();
+                    const response = await fetch('/api/gestion-perfil-auth',{method:'POST',headers:{'Content-Type':'application/json','Authorization':\`Bearer \${firebaseToken||''}\`},body:JSON.stringify({action:'login',profileId,password:claveGestionInput})});
                     const data = await response.json();
                     if(!response.ok) throw new Error(data.error||'No se pudo validar la contraseña.');
                     const perfilGestion = {...perfilGestionPendiente,authUid:selectorPerfilesGestion?.uid||auth.currentUser?.uid,correo:'texterdgc@gmail.com',pinUsuario:'',esReservaDirectiva:true,gestionProfileId:profileId};
@@ -7290,7 +7310,7 @@ export default function App() {
             </div>
           )}
 
-          {forzarCambioClaveGestion && (
+          {(forzarCambioClaveGestion || mostrarCambioClaveGestion) && (
             <div role="dialog" aria-modal="true" style={{position:'fixed',inset:0,zIndex:10030,display:'flex',alignItems:'center',justifyContent:'center',padding:18,background:'rgba(5,12,25,.9)'}}>
               <form className="card" style={{width:'100%',maxWidth:420,padding:22}} onSubmit={async(e)=>{
                 e.preventDefault();
@@ -7300,11 +7320,11 @@ export default function App() {
                   const response=await fetch('/api/gestion-perfil-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'change',currentPassword:claveActualGestion,newPassword:claveNuevaGestion})});
                   const data=await response.json();
                   if(!response.ok) throw new Error(data.error||'No se pudo cambiar la contraseña.');
-                  setForzarCambioClaveGestion(false);guardarLocalSeguro('cdra_sesion_activa','1');setSesionIniciada(true);setClaveActualGestion('');setClaveNuevaGestion('');setClaveConfirmGestion('');setErrorGestionAuth('');irAAvisosAlEntrar();
+                  setForzarCambioClaveGestion(false);setMostrarCambioClaveGestion(false);if(forzarCambioClaveGestion){guardarLocalSeguro('cdra_sesion_activa','1');setSesionIniciada(true);irAAvisosAlEntrar();}setClaveActualGestion('');setClaveNuevaGestion('');setClaveConfirmGestion('');setErrorGestionAuth('');
                 } catch(err){setErrorGestionAuth(err.message||'No se pudo cambiar la contraseña.');}
               }}>
-                <h2 style={{marginTop:0}}>Crea tu contraseña personal</h2>
-                <p>Por seguridad, debes cambiar la contraseña temporal antes de continuar. Mínimo 8 caracteres.</p>
+                <h2 style={{marginTop:0}}>{forzarCambioClaveGestion?'Crea tu contraseña personal':'Cambiar contraseña individual'}</h2>
+                <p>{forzarCambioClaveGestion?'Por seguridad, debes cambiar la contraseña temporal antes de continuar.':'Introduce tu contraseña actual y elige una nueva.'} Mínimo 8 caracteres.</p>
                 <input type="password" required autoComplete="current-password" placeholder="Contraseña temporal actual" value={claveActualGestion} onChange={e=>setClaveActualGestion(e.target.value)} style={{width:'100%',padding:11,marginBottom:9}}/>
                 <input type="password" required minLength={8} autoComplete="new-password" placeholder="Nueva contraseña" value={claveNuevaGestion} onChange={e=>setClaveNuevaGestion(e.target.value)} style={{width:'100%',padding:11,marginBottom:9}}/>
                 <input type="password" required minLength={8} autoComplete="new-password" placeholder="Repite la nueva contraseña" value={claveConfirmGestion} onChange={e=>setClaveConfirmGestion(e.target.value)} style={{width:'100%',padding:11,marginBottom:9}}/>
@@ -8637,6 +8657,14 @@ export default function App() {
                   sinDorsalUsuarioActual={sinDorsalUsuarioActual}
                   handleAbrirEditarPerfil={handleAbrirEditarPerfil}
                 />
+
+                {perfil?.gestionProfileId && (
+                  <div className="card form-box">
+                    <div className="info-card-title">Seguridad de la cuenta</div>
+                    <p className="info-card-sub">Tu contraseña individual protege este perfil de gestión.</p>
+                    <button type="button" className="btn-rsvp" onClick={()=>{setClaveActualGestion('');setClaveNuevaGestion('');setClaveConfirmGestion('');setErrorGestionAuth('');setMostrarCambioClaveGestion(true);}}>Cambiar mi contraseña individual</button>
+                  </div>
+                )}
 
                 {isAdmin && (
                   <div className="card form-box">
