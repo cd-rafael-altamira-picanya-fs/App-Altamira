@@ -8809,6 +8809,32 @@ export default function App() {
             )}
           </div>
         )}
+
+        {mostrarCambioClaveGestion && (
+          <div role="dialog" aria-modal="true" style={{position:'fixed',inset:0,zIndex:10030,display:'flex',alignItems:'center',justifyContent:'center',padding:18,background:'rgba(5,12,25,.9)'}}>
+            <form className="card" style={{width:'100%',maxWidth:420,padding:22}} onSubmit={async(e)=>{
+              e.preventDefault();
+              if(claveNuevaGestion.length<8){setErrorGestionAuth('La nueva contraseña debe tener al menos 8 caracteres.');return;}
+              if(claveNuevaGestion!==claveConfirmGestion){setErrorGestionAuth('Las contraseñas nuevas no coinciden.');return;}
+              try {
+                const firebaseToken=await auth.currentUser?.getIdToken();
+                const response=await fetch('/api/gestion-perfil-auth',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(firebaseToken||'')},body:JSON.stringify({action:'change',currentPassword:claveActualGestion,newPassword:claveNuevaGestion})});
+                const data=await response.json();
+                if(!response.ok) throw new Error(data.error||'No se pudo cambiar la contraseña.');
+                setMostrarCambioClaveGestion(false);setClaveActualGestion('');setClaveNuevaGestion('');setClaveConfirmGestion('');setErrorGestionAuth('');
+              } catch(err){setErrorGestionAuth(err.message||'No se pudo cambiar la contraseña.');}
+            }}>
+              <h2 style={{marginTop:0}}>Cambiar contraseña individual</h2>
+              <p>Introduce tu contraseña actual y elige una nueva de al menos 8 caracteres.</p>
+              <input type="password" required autoComplete="current-password" placeholder="Contraseña actual" value={claveActualGestion} onChange={e=>setClaveActualGestion(e.target.value)} style={{width:'100%',padding:11,marginBottom:9}}/>
+              <input type="password" required minLength={8} autoComplete="new-password" placeholder="Nueva contraseña" value={claveNuevaGestion} onChange={e=>setClaveNuevaGestion(e.target.value)} style={{width:'100%',padding:11,marginBottom:9}}/>
+              <input type="password" required minLength={8} autoComplete="new-password" placeholder="Repite la nueva contraseña" value={claveConfirmGestion} onChange={e=>setClaveConfirmGestion(e.target.value)} style={{width:'100%',padding:11,marginBottom:9}}/>
+              {errorGestionAuth && <p role="alert" style={{color:'#d9534f'}}>{errorGestionAuth}</p>}
+              <button type="submit" className="btn-primary" style={{width:'100%'}}>Guardar nueva contraseña</button>
+              <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:8}} onClick={()=>setMostrarCambioClaveGestion(false)}>Cancelar</button>
+            </form>
+          </div>
+        )}
       </main>
 
 
