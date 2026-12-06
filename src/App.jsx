@@ -1,5 +1,12 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { db } from './firebase';
+import { db, auth } from './firebase';
+import {
+  createUserWithEmailAndPassword,
+  sendEmailVerification,
+  signInWithEmailAndPassword,
+  signOut,
+  reload
+} from 'firebase/auth';
 import {
   collection,
   addDoc,
@@ -4957,8 +4964,7 @@ function perfilJugadorCompleto(p) {
   const nombreOk = Boolean(p.nombre && p.nombre.trim().length >= 2);
   const correoOk = Boolean(p.correo && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(p.correo).trim()));
   const telefonoOk = Boolean(limpiarTelefono(p.telefono).length >= 6);
-  const pinOk = Boolean(p.pinUsuario && String(p.pinUsuario).trim().length >= 4);
-  return nombreOk && correoOk && telefonoOk && pinOk;
+  return nombreOk && correoOk && telefonoOk;
 }
 
 function deduplicarPerfilesLista(lista) {
@@ -5160,6 +5166,7 @@ export default function App() {
   const [identificadorLoginInput, setIdentificadorLoginInput] = useState('');
   const [pinLoginInput, setPinLoginInput] = useState('');
   const [modoRegistroJugador, setModoRegistroJugador] = useState(false);
+  const [correoPendienteVerificacion, setCorreoPendienteVerificacion] = useState('');
   const [mostrarAccesoPublico, setMostrarAccesoPublico] = useState(false);
   const [forzarOnboarding, setForzarOnboarding] = useState(false);
 
@@ -5673,7 +5680,6 @@ export default function App() {
       telefono: telefonoLimpio,
       edad: edadLimpia,
       ...(fotoHaCambiado ? { foto: fotoNueva } : {}),
-      pinUsuario: perfilDatos.pinUsuario || '',
       esReservaDirectiva: Boolean(perfilDatos.esReservaDirectiva || esEspecial),
       tipoSlot: perfilDatos.tipoSlot || (esEspecial ? perfilDatos.rol : ''),
       actualizadoEn: serverTimestamp()
@@ -5707,7 +5713,7 @@ export default function App() {
     }
   };
 
-  const handleIniciarSesion = (e) => {
+  const handleIniciarSesion = async (e) => {
     e.preventDefault();
     const idRaw = identificadorLoginInput.trim();
     const idIntroducido = idRaw.toLowerCase();
@@ -5716,6 +5722,61 @@ export default function App() {
     if (!pinIntroducido) {
       alert('Introduce tu contraseña o PIN.');
       return;
+    }
+
+ 
+    // Las cuentas nuevas se autentican siempre mediante Firebase Authentication.
+    if (idIntroducido.includes('@')) {
+      try {
+        const credencial = await signInWithEmailAndPassword(auth, idIntroducido, pinIntroducido);
+        await reload(credencial.user);
+        if (!credencial.user.emailVerified) {
+          setCorreoPendienteVerificacion(idIntroducido);
+          await signOut(auth);
+          alert('Tu correo todavía no está verificado. Abre el enlace que te hemos enviado y después vuelve a iniciar sesión.');
+          return;
+        }
+
+        let perfilAuth = deduplicarPerfilesLista([
+          ...perfilesClub,
+          ...(perfil?.nombre ? [perfil] : [])
+        ]).find((item) => String(item.correo || '').trim().toLowerCase() === idIntroducido);
+
+        if (!perfilAuth) {
+          const snap = await getDocs(query(collection(db, 'perfiles'), limit(100)));
+          perfilAuth = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+            .find((item) => String(item.correo || '').trim().toLowerCase() === idIntroducido);
+        }
+        if (!perfilAuth) {
+          await signOut(auth);
+          alert('El acceso está verificado, pero no encontramos la ficha del club asociada a ese correo. Contacta con la directiva.');
+          return;
+        }
+
+        const perfilRecuperado = { ...perfilAuth, authUid: credencial.user.uid, pinUsuario: '' };
+        setPerfil(perfilRecuperado);
+        guardarLocalSeguro('cdra_perfil', perfilRecuperado);
+        guardarLocalSeguro('cdra_sesion_activa', '1');
+        localStorage.removeItem('cdra_admin_activa');
+        setIsAdmin(false);
+        setSesionIniciada(true);
+        setForzarOnboarding(!perfilJugadorCompleto(perfilRecuperado));
+        setCorreoPendienteVerificacion('');
+        setPinLoginInput('');
+        irAAvisosAlEntrar();
+        return;
+      } catch (error) {
+        if (error?.code !== 'auth/user-not-found') {
+          const mensajes = {
+            'auth/invalid-credential': 'El correo o la contraseña no son correctos.',
+            'auth/too-many-requests': 'Se han realizado demasiados intentos. Espera un poco y vuelve a probar.',
+            'auth/network-request-failed': 'No hay conexión. Comprueba internet e inténtalo de nuevo.'
+          };
+          alert(mensajes[error?.code] || 'No se pudo iniciar sesión con Firebase. Comprueba tus datos e inténtalo de nuevo.');
+          return;
+        }
+        // Si no existe en Firebase, se permite continuar con el acceso antiguo por PIN.
+      }
     }
 
     const candidatos = deduplicarPerfilesLista([
@@ -5855,6 +5916,40 @@ export default function App() {
     alert('No se encontró ese usuario. Puedes registrarte como jugador o usar el PIN inicial 1234.');
   };
 
+  const handleReenviarVerificacion = async () => {
+    const correo = (correoPendienteVerificacion || identificadorLoginInput).trim().toLowerCase();
+    const clave = pinLoginInput.trim();
+    if (!correo || !correo.includes('@')) {
+      alert('Escribe el correo de la cuenta que está pendiente de verificación.');
+      return;
+    }
+    if (!clave) {
+      alert('Introduce tu contraseña para reenviar el correo de verificación.');
+      return;
+    }
+    try {
+      const credencial = await signInWithEmailAndPassword(auth, correo, clave);
+      await reload(credencial.user);
+      if (credencial.user.emailVerified) {
+        await signOut(auth);
+        setCorreoPendienteVerificacion('');
+        alert('Este correo ya está verificado. Ahora puedes iniciar sesión.');
+        return;
+      }
+      await sendEmailVerification(credencial.user, {
+        url: `${window.location.origin}/?verificacion=1`,
+        handleCodeInApp: false
+      });
+      await signOut(auth);
+      setCorreoPendienteVerificacion(correo);
+      alert('Hemos enviado otro correo de verificación.');
+    } catch (error) {
+      alert(error?.code === 'auth/invalid-credential'
+        ? 'El correo o la contraseña no son correctos.'
+        : 'No se pudo reenviar el correo. Comprueba los datos y la conexión.');
+    }
+  };
+
   const handleGuardarConfiguracionObligatoria = async (e) => {
     e.preventDefault();
 
@@ -5902,6 +5997,26 @@ export default function App() {
         return;
       }
 
+      let credencialNueva;
+      try {
+        credencialNueva = await createUserWithEmailAndPassword(auth, correoAlta, claveAlta);
+        await sendEmailVerification(credencialNueva.user, {
+          url: `${window.location.origin}/?verificacion=1`,
+          handleCodeInApp: false
+        });
+      } catch (error) {
+        const mensajes = {
+          'auth/email-already-in-use': 'Ese correo ya tiene una cuenta. Inicia sesión o recupera el acceso.',
+          'auth/invalid-email': 'El correo electrónico no es válido.',
+          'auth/weak-password': 'Firebase considera que la contraseña es demasiado débil.',
+          'auth/operation-not-allowed': 'El acceso por correo y contraseña no está activado en Firebase.',
+          'auth/unauthorized-continue-uri': 'Firebase no tiene autorizado el dominio de esta versión de pruebas. Añádelo en Authentication > Configuración > Dominios autorizados.',
+          'auth/network-request-failed': 'No hay conexión. Comprueba internet e inténtalo de nuevo.'
+        };
+        alert(mensajes[error?.code] || 'No se pudo crear la cuenta. ' + (error?.message || ''));
+        return;
+      }
+
       const perfilNuevo = {
         nombre: nombreAlta,
         correo: correoAlta,
@@ -5911,25 +6026,45 @@ export default function App() {
         telefono: telefonoAlta,
         edad: '',
         foto: '',
-        pinUsuario: claveAlta,
+        pinUsuario: '',
+        authUid: credencialNueva.user.uid,
         esReservaDirectiva: false
       };
-      setPerfil(perfilNuevo);
-      guardarLocalSeguro('cdra_perfil', perfilNuevo);
-      guardarLocalSeguro('cdra_sesion_activa', '1');
-      localStorage.removeItem('cdra_admin_activa');
-      setIsAdmin(false);
-      setForzarOnboarding(false);
+      const idPerfilNuevo = crearIdPerfil(nombreAlta, '', correoAlta, 'Jugador');
+      const perfilPublico = {
+        id: idPerfilNuevo,
+        nombre: nombreAlta,
+        correo: correoAlta,
+        rol: 'Jugador',
+        categoria: '',
+        dorsal: '',
+        telefono: telefonoAlta,
+        edad: '',
+        foto: '',
+        authUid: credencialNueva.user.uid,
+        esReservaDirectiva: false,
+        actualizadoEn: serverTimestamp()
+      };
+
+      try {
+        await setDoc(doc(db, 'perfiles', idPerfilNuevo), perfilPublico, { merge: true });
+        const listaNueva = deduplicarPerfilesLista([perfilPublico, ...perfilesClub]);
+        guardarPerfilesLocal(listaNueva);
+      } catch (error) {
+        await signOut(auth);
+        alert('La cuenta se ha creado, pero no se pudo guardar la ficha del club. No vuelvas a registrarte: contacta con la directiva para completar el alta.');
+        return;
+      }
+
+      await signOut(auth);
+      setCorreoPendienteVerificacion(correoAlta);
       setModoRegistroJugador(false);
-      setSesionIniciada(true);
-      setIdentificadorLoginInput('');
+      setSesionIniciada(false);
+      setForzarOnboarding(false);
+      setIdentificadorLoginInput(correoAlta);
       setPinLoginInput('');
-      await sincronizarPerfilEnClub(perfilNuevo, '');
-      irAAvisosAlEntrar();
-      setCategoriaPlantillaActiva(CATEGORIAS_CLUB[0]);
-      setMostrarMenuCategoriasPlantilla(false);
-      alert('¡Registro completado! Tu perfil aparece en Plantilla, en el apartado de jugadores pendientes de categoría. Para incorporarte a tu equipo, completa los datos que faltan desde Mi perfil.');
-      return;
+      alert('Cuenta creada. Te hemos enviado un correo de verificación. No podrás entrar en la aplicación hasta confirmar tu dirección de correo.');
+
     }
 
     const nombreLimpio = formNombre.trim();
@@ -6676,20 +6811,25 @@ export default function App() {
               </p>
               <input
                 type="text"
-                placeholder="Nombre o seudónimo *"
+                placeholder="Correo electrónico o nombre antiguo *"
                 className="auth-input auth-input-lg"
                 value={identificadorLoginInput}
                 onChange={(e) => setIdentificadorLoginInput(e.target.value)}
               />
               <input
                 type="password"
-                placeholder="Contraseña o PIN * (inicio: 1234)"
+                placeholder="Contraseña * / PIN de cuentas antiguas"
                 className="auth-input auth-input-lg"
                 value={pinLoginInput}
                 onChange={(e) => setPinLoginInput(e.target.value)}
                 required
               />
               <button type="submit" className="btn-primary">Entrar</button>
+              {correoPendienteVerificacion && (
+                <button type="button" className="btn-rsvp auth-secondary-btn" onClick={handleReenviarVerificacion}>
+                  Reenviar correo de verificación
+                </button>
+              )}
               <button type="button" className="btn-rsvp auth-secondary-btn" onClick={() => setMostrarAccesoPublico(false)}>Volver a la portada</button>
               <button
                 type="button"
