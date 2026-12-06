@@ -6953,6 +6953,15 @@ export default function App() {
             </button>
             <button
               type="button"
+              className="header-logout-btn"
+              title="Cerrar sesión"
+              aria-label="Cerrar sesión"
+              onClick={handleCerrarSesion}
+            >
+              <LogOut size={17} strokeWidth={2.8} />
+            </button>
+            <button
+              type="button"
               className="admin-btn header-profile-initials"
               title="Abrir mi perfil"
               aria-label={`Abrir mi perfil: ${perfil?.nombre || 'usuario'}`}
@@ -7886,9 +7895,7 @@ export default function App() {
           <div>
             <div className="section-header">
               <h2 className="section-title"><User size={19} /> Mi Perfil y Usuarios</h2>
-              <button type="button" className="btn-rsvp" onClick={handleCerrarSesion}>
-                <LogOut size={14} /> Cerrar sesión
-              </button>
+  
             </div>
 
             <div className="subtabs">
