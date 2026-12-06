@@ -6745,9 +6745,36 @@ export default function App() {
                   className={`field-input ${formCorreoConfirm.trim() ? (formCorreo.trim().toLowerCase() === formCorreoConfirm.trim().toLowerCase() ? 'validation-match' : 'validation-mismatch') : ''}`}
                   placeholder="Escribe de nuevo tu correo electrónico *"
                   value={formCorreoConfirm}
-                  onChange={(e) => setFormCorreoConfirm(e.target.value)}
+                  onChange={(e) => {
+                    const tipoEntrada = e.nativeEvent?.inputType || '';
+                    if (
+                      tipoEntrada === 'insertFromPaste' ||
+                      tipoEntrada === 'insertFromDrop' ||
+                      tipoEntrada === 'insertReplacementText'
+                    ) {
+                      e.target.value = formCorreoConfirm;
+                      return;
+                    }
+                    setFormCorreoConfirm(e.target.value);
+                  }}
                   onPaste={(e) => { e.preventDefault(); e.stopPropagation(); }}
-                  onBeforeInput={(e) => { if (e.nativeEvent?.inputType === 'insertFromPaste') e.preventDefault(); }}
+                  onBeforeInput={(e) => {
+                    const tipoEntrada = e.nativeEvent?.inputType || '';
+                    if (tipoEntrada.startsWith('insertFrom') || tipoEntrada === 'insertReplacementText') {
+                      e.preventDefault();
+                      e.stopPropagation();
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (
+                      ((e.ctrlKey || e.metaKey) && ['v', 'V'].includes(e.key)) ||
+                      (e.shiftKey && e.key === 'Insert')
+                    ) {
+                      e.preventDefault();
+                      e.stopPropagation();
+                    }
+                  }}
+                  onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}
                   onCut={(e) => { e.preventDefault(); e.stopPropagation(); }}
                   onDrop={(e) => { e.preventDefault(); e.stopPropagation(); }}
                   autoComplete="new-password"
