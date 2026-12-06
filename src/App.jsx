@@ -6404,7 +6404,34 @@ export default function App() {
         const ref = await addDoc(collection(db, 'avisos'), item);
         avisosVistosRef.current.add(ref.id);
         guardarAvisosLocal(actualizada.map((a) => (a.id === idTemporal ? { ...a, id: ref.id } : a)));
-      } catch {
+
+        // El correo se envía desde una función segura de Vercel, nunca desde el navegador.
+        if (auth.currentUser) {
+          const idToken = await auth.currentUser.getIdToken();
+          const respuestaCorreo = await fetch('/api/send-aviso', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${idToken}`
+            },
+            body: JSON.stringify({
+              avisoId: ref.id,
+              titulo: String(item.titulo || '').trim(),
+              mensaje: String(item.mensaje || '').trim(),
+              urgente: Boolean(item.urgente)
+            })
+          });
+          const resultadoCorreo = await respuestaCorreo.json().catch(() => ({}));
+          if (!respuestaCorreo.ok) {
+            alert(resultadoCorreo.error || 'El aviso se publicó en Noticias, pero no se pudieron enviar los correos.');
+          } else {
+            alert(`Aviso publicado. Correos enviados a ${resultadoCorreo.destinatarios || 0} jugadores y entrenadores.`);
+          }
+        } else {
+          alert('El aviso se publicó en Noticias, pero esta sesión no tiene una cuenta verificada para autorizar el envío de correos.');
+        }
+      } catch (error) {
+        alert('El aviso se publicó en Noticias, pero falló el envío de correos. ' + (error?.message || ''));
       }
     }
   };
