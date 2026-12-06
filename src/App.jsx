@@ -6904,7 +6904,7 @@ export default function App() {
             )}
 
             <div className="field-group">
-              <label className="field-label">Cambiar contraseña o PIN personal (mín. 4, distinto de 1234) *</label>
+              <label className="field-label"><strong>Cambiar contraseña</strong> o PIN personal (mín. 4, distinto de 1234) *</label>
               <input
                 type="password"
                 className="field-input"
