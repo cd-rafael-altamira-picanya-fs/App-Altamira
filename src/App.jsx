@@ -6005,15 +6005,21 @@ export default function App() {
           handleCodeInApp: false
         });
       } catch (error) {
+        if (credencialNueva?.user) {
+          await signOut(auth).catch(() => {});
+          setCorreoPendienteVerificacion(correoAlta);
+          setIdentificadorLoginInput(correoAlta);
+          setModoRegistroJugador(false);
+        }
         const mensajes = {
           'auth/email-already-in-use': 'Ese correo ya tiene una cuenta. Inicia sesión o recupera el acceso.',
           'auth/invalid-email': 'El correo electrónico no es válido.',
           'auth/weak-password': 'Firebase considera que la contraseña es demasiado débil.',
           'auth/operation-not-allowed': 'El acceso por correo y contraseña no está activado en Firebase.',
-          'auth/unauthorized-continue-uri': 'Firebase no tiene autorizado el dominio de esta versión de pruebas. Añádelo en Authentication > Configuración > Dominios autorizados.',
-          'auth/network-request-failed': 'No hay conexión. Comprueba internet e inténtalo de nuevo.'
+          'auth/unauthorized-continue-uri': 'La cuenta se ha creado, pero Firebase no ha autorizado el dominio de pruebas. Añádelo en Authentication > Configuración > Dominios autorizados y después usa «Reenviar correo de verificación».',
+          'auth/network-request-failed': 'No hay conexión. Si la cuenta llegó a crearse, inicia sesión y solicita el reenvío del correo.'
         };
-        alert(mensajes[error?.code] || 'No se pudo crear la cuenta. ' + (error?.message || ''));
+        alert(mensajes[error?.code] || 'No se pudo completar el registro. ' + (error?.message || ''));
         return;
       }
 
@@ -6232,6 +6238,7 @@ export default function App() {
   };
 
   const handleCerrarSesion = () => {
+    signOut(auth).catch(() => {});
     localStorage.removeItem('cdra_sesion_activa');
     localStorage.removeItem('cdra_admin_activa');
     localStorage.removeItem('cdra_perfil');
