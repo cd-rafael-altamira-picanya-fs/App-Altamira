@@ -5922,7 +5922,7 @@ export default function App() {
 
   const handleRecuperarContrasena = async () => {
     const correo = identificadorLoginInput.trim().toLowerCase();
-    if (!correo || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(correo)) {
+    if (!correo || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
       alert('Escribe primero tu correo electrónico en el campo de acceso para enviarte el enlace de recuperación.');
       return;
     }
