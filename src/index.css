@@ -2303,3 +2303,25 @@ body,
   font-size: 13px;
 }
 
+/* Aviso para jugadores pendientes de completar los datos de su categoría */
+.plantilla-pending-notice {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 4px 0 14px;
+  padding: 15px 17px;
+  border: 1px solid #d6b65b;
+  border-left: 4px solid #caaa35;
+  border-radius: 12px;
+  background: #fff8df;
+  color: #26384d;
+}
+.plantilla-pending-notice strong {
+  color: #765b0b;
+  font-size: 14px;
+}
+.plantilla-pending-notice span {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
