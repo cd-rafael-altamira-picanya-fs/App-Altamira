@@ -2193,20 +2193,33 @@ body,
 
 /* Acceso al perfil mediante las iniciales del usuario en la cabecera. */
 .header .header-profile-initials {
-  width: 38px;
-  min-width: 38px;
-  height: 38px;
-  padding: 0;
+  width: 42px;
+  min-width: 42px;
+  height: 42px;
+  padding: 4px 0;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 0;
   border: 1px solid #d7ad45;
   border-radius: 50%;
   color: #173b68;
   background: #f7cf35;
-  font-size: 13px;
+  line-height: 1;
+}
+.header .header-profile-initials-name {
+  display: block;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: .04em;
+}
+.header .header-profile-dorsal {
+  display: block;
+  margin-top: 2px;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
 }
 .header .header-profile-initials:active {
   transform: scale(.95);
