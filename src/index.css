@@ -2394,3 +2394,42 @@ body,
   line-height: 1.5;
 }
 
+
+/* Panel destacado para cambiar la contraseña de forma voluntaria */
+.password-change-panel {
+  margin-top: 20px;
+  padding: 17px;
+  border: 2px solid #caaa35;
+  border-left: 6px solid #caaa35;
+  border-radius: 13px;
+  background: #fff8df;
+  box-shadow: 0 3px 12px rgba(23, 59, 104, .10);
+}
+.password-change-heading {
+  margin-bottom: 8px;
+  color: #173b68;
+  font-size: 17px;
+  font-weight: 950;
+  letter-spacing: .045em;
+}
+.password-change-instruction {
+  margin: 0 0 14px;
+  color: #6b4d08;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+.password-change-panel .field-label {
+  display: block;
+  margin: 10px 0 6px;
+  color: #173b68;
+  font-weight: 800;
+}
+.password-change-rules {
+  margin: 8px 0 13px;
+  color: #46566b;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
