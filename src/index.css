@@ -2160,3 +2160,17 @@ body { background: #f5f7fa !important; color: #0b223d; padding-bottom: max(16px,
 }
 
 .container:has(.home-hero) { max-width: none; padding: 0; }
+
+
+/* Acceso público desde la portada, sin exigir sesión para ver la bienvenida. */
+.public-home { min-height: 100vh; background: #0b223d; }
+.public-home .container { max-width: none; padding: 0; }
+.public-home .home-hero { min-height: calc(100svh - 112px); }
+.home-register-btn {
+  color: #f7cf35; background: transparent;
+  border: 2px solid rgba(247,207,53,.65);
+}
+.home-register-btn:active { transform: translateY(1px); }
+@media (max-width: 600px) {
+  .public-home .home-hero { min-height: calc(100svh - 104px); }
+}
