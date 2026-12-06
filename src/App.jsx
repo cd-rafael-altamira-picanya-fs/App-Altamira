@@ -6746,7 +6746,7 @@ export default function App() {
                 className="btn-rsvp auth-secondary-btn"
                 onClick={() => setModoRegistroJugador(false)}
               >
-                Volver a Inicio Sesión
+                Inicio de sesión
               </button>
             </form>
           )}
