@@ -5878,7 +5878,7 @@ export default function App() {
         return;
       }
       if (!claveValida) {
-        alert(\`La contraseña debe tener al menos 8 caracteres, incluir una mayúscula y una minúscula, y utilizar solo los símbolos permitidos: @#€_&-+()/*"':;.!?=%\\~\`);
+        alert(`La contraseña debe tener al menos 8 caracteres, incluir una mayúscula y una minúscula, y utilizar solo los símbolos permitidos: @#€_&-+()/*\"':;.!?=%\\~`);
         return;
       }
       if (claveAlta !== formPinConfirm) {
