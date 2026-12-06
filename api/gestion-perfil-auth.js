@@ -98,6 +98,13 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, credentials: generated, message: 'Guarda y comunica cada contraseña por separado. Solo se mostrarán esta vez.' });
     }
     if (action === 'login') {
+      const bearer = String(req.headers.authorization || '');
+      const firebaseToken = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
+      if (!firebaseToken) return res.status(401).json({ error: 'Inicia sesión con la cuenta del club.' });
+      const decoded = await auth.verifyIdToken(firebaseToken);
+      if (decoded.email_verified !== true || String(decoded.email || '').toLowerCase() !== 'texterdgc@gmail.com') {
+        return res.status(403).json({ error: 'Cuenta común de gestión no autorizada.' });
+      }
       const profileId = String(req.body?.profileId || '');
       const password = String(req.body?.password || '');
       if (!PROFILES[profileId]) return res.status(400).json({ error: 'Perfil no válido.' });
@@ -109,6 +116,13 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, profileId, nombre: PROFILES[profileId].nombre, rol: PROFILES[profileId].rol, mustChangePassword: Boolean(record.mustChangePassword) });
     }
     if (action === 'change') {
+      const bearer = String(req.headers.authorization || '');
+      const firebaseToken = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
+      if (!firebaseToken) return res.status(401).json({ error: 'Inicia sesión con la cuenta del club.' });
+      const decoded = await auth.verifyIdToken(firebaseToken);
+      if (decoded.email_verified !== true || String(decoded.email || '').toLowerCase() !== 'texterdgc@gmail.com') {
+        return res.status(403).json({ error: 'Cuenta común de gestión no autorizada.' });
+      }
       const session = readSession(req);
       if (!session) return res.status(401).json({ error: 'La sesión individual ha caducado. Vuelve a entrar.' });
       const currentPassword = String(req.body?.currentPassword || '');
