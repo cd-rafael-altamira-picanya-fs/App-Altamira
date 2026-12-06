@@ -6903,6 +6903,7 @@ export default function App() {
     mostrarDorsalCabecera,
     dorsalCabecera
   );
+  const inicialesPerfilCabecera = String(perfil?.nombre || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((parte) => parte.charAt(0).toUpperCase()).join('') || 'P';
 
   return (
     <div
@@ -6952,22 +6953,16 @@ export default function App() {
             </button>
             <button
               type="button"
-              className="admin-btn"
+              className="admin-btn header-profile-initials"
+              title="Abrir mi perfil"
+              aria-label={`Abrir mi perfil: ${perfil?.nombre || 'usuario'}`}
               onClick={() => {
                 setTab('perfil');
                 setShowForm(false);
                 setEditandoAvisoId(null);
               }}
             >
-              <User size={14} /> Perfil
-            </button>
-            <button
-              type="button"
-              className={`admin-btn ${isAdmin ? 'active' : ''}`}
-              onClick={toggleAdmin}
-            >
-              {isAdmin ? <Unlock size={14} /> : <Lock size={14} />}
-              {isAdmin ? 'Directiva' : 'PIN'}
+              {inicialesPerfilCabecera}
             </button>
           </div>
 
