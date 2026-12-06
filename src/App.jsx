@@ -6839,9 +6839,8 @@ export default function App() {
                   ref={correoConfirmInputRef}
                   type="text"
                   name="confirmacion-correo-manual"
-                  inputMode="text"
+                  inputMode="email"
                   autoComplete="new-password"
-                  style={{ WebkitTextSecurity: 'disc' }}
                   autoCorrect="off"
                   autoCapitalize="none"
                   spellCheck={false}
