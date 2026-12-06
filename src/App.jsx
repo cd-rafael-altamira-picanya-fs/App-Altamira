@@ -5166,105 +5166,6 @@ export default function App() {
   const [formNombre, setFormNombre] = useState(perfil.nombre || '');
   const [formCorreo, setFormCorreo] = useState(perfil.correo || '');
   const [formCorreoConfirm, setFormCorreoConfirm] = useState('');
-  const correoConfirmInputRef = useRef(null);
-  const correoConfirmManualValueRef = useRef('');
-  useEffect(() => {
-    const esCampoConfirmacion = (objetivo) =>
-      objetivo instanceof Element &&
-      objetivo.matches('input[name="confirmacion-correo-manual"]');
-
-    const bloquearPortapapeles = (evento) => {
-      if (!esCampoConfirmacion(evento.target)) return;
-      evento.preventDefault();
-      evento.stopPropagation();
-      if (typeof evento.stopImmediatePropagation === 'function') {
-        evento.stopImmediatePropagation();
-      }
-    };
-
-    const bloquearInsercionExterna = (evento) => {
-      if (!esCampoConfirmacion(evento.target)) return;
-      const tipo = String(evento.inputType || '').toLowerCase();
-      const textoInsertado = typeof evento.data === 'string' ? evento.data : '';
-      const insercionEnBloque = tipo === 'inserttext' && textoInsertado.length > 1;
-      if (
-        tipo.includes('paste') ||
-        tipo.includes('drop') ||
-        tipo === 'insertreplacementtext' ||
-        tipo === 'insertfromyank' ||
-        insercionEnBloque
-      ) {
-        evento.preventDefault();
-        evento.stopPropagation();
-        if (typeof evento.stopImmediatePropagation === 'function') {
-          evento.stopImmediatePropagation();
-        }
-      }
-    };
-
-    const restaurarInsercionExterna = (evento) => {
-      if (!esCampoConfirmacion(evento.target)) return;
-      const tipo = String(evento.inputType || '').toLowerCase();
-      const valorAnterior = correoConfirmManualValueRef.current;
-      const valorActual = evento.target.value;
-      let caracteresInsertados = 0;
-      let prefijo = 0;
-      while (
-        prefijo < valorAnterior.length &&
-        prefijo < valorActual.length &&
-        valorAnterior[prefijo] === valorActual[prefijo]
-      ) prefijo++;
-      let sufijo = 0;
-      while (
-        sufijo < valorAnterior.length - prefijo &&
-        sufijo < valorActual.length - prefijo &&
-        valorAnterior[valorAnterior.length - 1 - sufijo] === valorActual[valorActual.length - 1 - sufijo]
-      ) sufijo++;
-      caracteresInsertados = valorActual.length - prefijo - sufijo;
-      const insercionEnBloque = tipo === 'inserttext' && caracteresInsertados > 1;
-      if (
-        tipo.includes('paste') ||
-        tipo.includes('drop') ||
-        tipo === 'insertreplacementtext' ||
-        tipo === 'insertfromyank' ||
-        insercionEnBloque
-      ) {
-        evento.target.value = valorAnterior;
-        setFormCorreoConfirm(valorAnterior);
-      } else {
-        correoConfirmManualValueRef.current = valorActual;
-      }
-    };
-
-    const bloquearAtajos = (evento) => {
-      if (!esCampoConfirmacion(evento.target)) return;
-      if (
-        ((evento.ctrlKey || evento.metaKey) && ['v', 'V'].includes(evento.key)) ||
-        (evento.shiftKey && evento.key === 'Insert')
-      ) {
-        bloquearPortapapeles(evento);
-      }
-    };
-
-    document.addEventListener('paste', bloquearPortapapeles, true);
-    document.addEventListener('beforeinput', bloquearInsercionExterna, true);
-    document.addEventListener('input', restaurarInsercionExterna, true);
-    document.addEventListener('drop', bloquearPortapapeles, true);
-    document.addEventListener('cut', bloquearPortapapeles, true);
-    document.addEventListener('contextmenu', bloquearPortapapeles, true);
-    document.addEventListener('keydown', bloquearAtajos, true);
-
-    return () => {
-      document.removeEventListener('paste', bloquearPortapapeles, true);
-      document.removeEventListener('beforeinput', bloquearInsercionExterna, true);
-      document.removeEventListener('input', restaurarInsercionExterna, true);
-      document.removeEventListener('drop', bloquearPortapapeles, true);
-      document.removeEventListener('cut', bloquearPortapapeles, true);
-      document.removeEventListener('contextmenu', bloquearPortapapeles, true);
-      document.removeEventListener('keydown', bloquearAtajos, true);
-    };
-  }, []);
-
   const [formRol, setFormRol] = useState(perfil.rol || 'Jugador');
   const [formCategoria, setFormCategoria] = useState(perfil.categoria || '');
   const [formDorsal, setFormDorsal] = useState(perfil.dorsal === '0' ? '' : (perfil.dorsal || ''));
@@ -6836,46 +6737,14 @@ export default function App() {
               <div className="field-group">
                 <label className="field-label">Confirmar correo electrónico *</label>
                 <input
-                  ref={correoConfirmInputRef}
-                  type="text"
+                  type="email"
                   name="confirmacion-correo-manual"
                   inputMode="email"
-                  autoComplete="new-password"
-                  autoCorrect="off"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  data-lpignore="true"
+                  autoComplete="email"
                   className={`field-input ${formCorreoConfirm.trim() ? (formCorreo.trim().toLowerCase() === formCorreoConfirm.trim().toLowerCase() ? 'validation-match' : 'validation-mismatch') : ''}`}
                   placeholder="Escribe de nuevo tu correo electrónico *"
                   value={formCorreoConfirm}
-                  onChange={(e) => {
-                    setFormCorreoConfirm(e.target.value);
-                    correoConfirmManualValueRef.current = e.target.value;
-                  }}
-                  onPaste={(e) => { e.preventDefault(); e.stopPropagation(); }}
-                  onBeforeInput={(e) => {
-                    const tipoEntrada = e.nativeEvent?.inputType || '';
-                    if (
-                      tipoEntrada.startsWith('insertFrom') ||
-                      tipoEntrada === 'insertReplacementText' ||
-                      (tipoEntrada === 'insertText' && String(e.nativeEvent?.data || '').length > 1)
-                    ) {
-                      e.preventDefault();
-                      e.stopPropagation();
-                    }
-                  }}
-                  onKeyDown={(e) => {
-                    if (
-                      ((e.ctrlKey || e.metaKey) && ['v', 'V'].includes(e.key)) ||
-                      (e.shiftKey && e.key === 'Insert')
-                    ) {
-                      e.preventDefault();
-                      e.stopPropagation();
-                    }
-                  }}
-                  onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}
-                  onCut={(e) => { e.preventDefault(); e.stopPropagation(); }}
-                  onDrop={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                  onChange={(e) => setFormCorreoConfirm(e.target.value)}
                   required
                 />
               </div>
