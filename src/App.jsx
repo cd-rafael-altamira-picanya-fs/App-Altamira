@@ -6962,10 +6962,7 @@ export default function App() {
                 setEditandoAvisoId(null);
               }}
             >
-              <span className="header-profile-initials-name">{inicialesPerfilCabecera}</span>
-              {mostrarDorsalCabecera && (
-                <span className="header-profile-dorsal">#{dorsalCabecera}</span>
-              )}
+              {inicialesPerfilCabecera}
             </button>
           </div>
 
