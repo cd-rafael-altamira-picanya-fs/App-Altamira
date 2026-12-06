@@ -7254,9 +7254,9 @@ export default function App() {
                     const data = await response.json();
                     if(!response.ok) throw new Error(data.error||'No se pudo validar la contraseña.');
                     const perfilGestion = {...perfilGestionPendiente,authUid:selectorPerfilesGestion?.uid||auth.currentUser?.uid,correo:'texterdgc@gmail.com',pinUsuario:'',esReservaDirectiva:true,gestionProfileId:profileId};
-                    setPerfil(perfilGestion); guardarLocalSeguro('cdra_perfil',perfilGestion); guardarLocalSeguro('cdra_sesion_activa','1');
+                    setPerfil(perfilGestion); guardarLocalSeguro('cdra_perfil',perfilGestion); guardarLocalSeguro('cdra_sesion_activa',data.mustChangePassword?'0':'1');
                     if(profileId==='directiva') guardarLocalSeguro('cdra_admin_activa','1'); else localStorage.removeItem('cdra_admin_activa');
-                    setIsAdmin(profileId==='directiva'); setSesionIniciada(true); setForzarOnboarding(false);
+                    setIsAdmin(profileId==='directiva'); setSesionIniciada(!data.mustChangePassword); setForzarOnboarding(false);
                     setCorreoPendienteVerificacion(''); setPinLoginInput(''); setSelectorPerfilesGestion(null); setPerfilGestionPendiente(null); setClaveGestionInput('');
                     setForzarCambioClaveGestion(Boolean(data.mustChangePassword));
                     if(!data.mustChangePassword) irAAvisosAlEntrar();
@@ -7300,7 +7300,7 @@ export default function App() {
                   const response=await fetch('/api/gestion-perfil-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'change',currentPassword:claveActualGestion,newPassword:claveNuevaGestion})});
                   const data=await response.json();
                   if(!response.ok) throw new Error(data.error||'No se pudo cambiar la contraseña.');
-                  setForzarCambioClaveGestion(false);setClaveActualGestion('');setClaveNuevaGestion('');setClaveConfirmGestion('');setErrorGestionAuth('');irAAvisosAlEntrar();
+                  setForzarCambioClaveGestion(false);guardarLocalSeguro('cdra_sesion_activa','1');setSesionIniciada(true);setClaveActualGestion('');setClaveNuevaGestion('');setClaveConfirmGestion('');setErrorGestionAuth('');irAAvisosAlEntrar();
                 } catch(err){setErrorGestionAuth(err.message||'No se pudo cambiar la contraseña.');}
               }}>
                 <h2 style={{marginTop:0}}>Crea tu contraseña personal</h2>
