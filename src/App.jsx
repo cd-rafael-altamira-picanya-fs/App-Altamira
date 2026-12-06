@@ -7271,7 +7271,7 @@ export default function App() {
                     const norm = String(perfilGestionPendiente.nombre||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
                     const profileId = ids[norm];
                     const firebaseToken = await auth.currentUser?.getIdToken();
-                    const response = await fetch('/api/gestion-perfil-auth',{method:'POST',headers:{'Content-Type':'application/json','Authorization':\`Bearer \${firebaseToken||''}\`},body:JSON.stringify({action:'login',profileId,password:claveGestionInput})});
+                    const response = await fetch('/api/gestion-perfil-auth',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(firebaseToken||'')},body:JSON.stringify({action:'login',profileId,password:claveGestionInput})});
                     const data = await response.json();
                     if(!response.ok) throw new Error(data.error||'No se pudo validar la contraseña.');
                     const perfilGestion = {...perfilGestionPendiente,authUid:selectorPerfilesGestion?.uid||auth.currentUser?.uid,correo:'texterdgc@gmail.com',pinUsuario:'',esReservaDirectiva:true,gestionProfileId:profileId};
