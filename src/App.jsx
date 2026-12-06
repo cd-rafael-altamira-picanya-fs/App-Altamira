@@ -4952,13 +4952,13 @@ function perfilJugadorCompleto(p) {
   if (esRolSinDorsal(p.rol)) {
     return Boolean(p.nombre && p.nombre.trim().length >= 2 && p.pinUsuario && String(p.pinUsuario).trim().length >= 4);
   }
+  // El alta inicial solo exige identidad, correo, teléfono y contraseña.
+  // Dorsal, categoría, edad y foto se completan después desde Mi perfil.
   const nombreOk = Boolean(p.nombre && p.nombre.trim().length >= 2);
-  const dorsalOk = Boolean(p.dorsal && String(p.dorsal).trim().length > 0 && String(p.dorsal).trim() !== '0');
-  const categoriaOk = Boolean(p.categoria && String(p.categoria).trim().length > 0);
+  const correoOk = Boolean(p.correo && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(p.correo).trim()));
   const telefonoOk = Boolean(limpiarTelefono(p.telefono).length >= 6);
-  const edadOk = Boolean(normalizarEdad(p.edad));
   const pinOk = Boolean(p.pinUsuario && String(p.pinUsuario).trim().length >= 4);
-  return nombreOk && dorsalOk && categoriaOk && telefonoOk && edadOk && pinOk;
+  return nombreOk && correoOk && telefonoOk && pinOk;
 }
 
 function deduplicarPerfilesLista(lista) {
@@ -5676,7 +5676,7 @@ export default function App() {
       }
     }
 
-    if (!esEspecial) {
+    if (!esEspecial && dorsalLimpio && categoriaLimpia) {
       await sincronizarJugadorEnPlantilla(
         {
           ...perfilDatos,
@@ -5840,6 +5840,74 @@ export default function App() {
 
   const handleGuardarConfiguracionObligatoria = async (e) => {
     e.preventDefault();
+
+    // Alta inicial simplificada: los datos deportivos se completan más tarde en Mi perfil.
+    if (modoRegistroJugador) {
+      const nombreAlta = formNombre.trim();
+      const correoAlta = formCorreo.trim().toLowerCase();
+      const telefonoAlta = limpiarTelefono(formTelefono);
+      const claveAlta = String(formPinNuevo || '');
+      const claveValida = claveAlta.length >= 8 && /^[A-Za-z0-9@#€_&+()\\/\\*"':;!.?=%-]+$/.test(claveAlta);
+
+      if (nombreAlta.length < 2) {
+        alert('Introduce tu nombre y apellidos.');
+        return;
+      }
+      if (!correoAlta || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(correoAlta)) {
+        alert('Introduce un correo electrónico válido.');
+        return;
+      }
+      if (telefonoAlta.length < 6) {
+        alert('Introduce un teléfono de contacto válido (mínimo 6 dígitos).');
+        return;
+      }
+      if (!claveValida) {
+        alert('La contraseña debe tener al menos 8 caracteres. Puedes utilizar letras, números y estos símbolos: @#€_&-+()/\\*"\':;!.?=%');
+        return;
+      }
+      if (claveAlta !== formPinConfirm) {
+        alert('La confirmación de la contraseña no coincide.');
+        return;
+      }
+      const correoOcupado = deduplicarPerfilesLista([
+        ...perfilesClub,
+        ...(perfil?.nombre ? [perfil] : [])
+      ]).some((item) =>
+        String(item.correo || '').trim().toLowerCase() === correoAlta
+      );
+      if (correoOcupado) {
+        alert('Ya existe una cuenta registrada con ese correo electrónico.');
+        return;
+      }
+
+      const perfilNuevo = {
+        nombre: nombreAlta,
+        correo: correoAlta,
+        rol: 'Jugador',
+        categoria: '',
+        dorsal: '',
+        telefono: telefonoAlta,
+        edad: '',
+        foto: '',
+        pinUsuario: claveAlta,
+        esReservaDirectiva: false
+      };
+      setPerfil(perfilNuevo);
+      guardarLocalSeguro('cdra_perfil', perfilNuevo);
+      guardarLocalSeguro('cdra_sesion_activa', '1');
+      localStorage.removeItem('cdra_admin_activa');
+      setIsAdmin(false);
+      setForzarOnboarding(false);
+      setModoRegistroJugador(false);
+      setSesionIniciada(true);
+      setIdentificadorLoginInput('');
+      setPinLoginInput('');
+      await sincronizarPerfilEnClub(perfilNuevo, '');
+      irAAvisosAlEntrar();
+      alert('¡Registro completado! Ya puedes entrar. Cuando quieras, completa los datos deportivos desde Mi perfil.');
+      return;
+    }
+
     const nombreLimpio = formNombre.trim();
     const correoLimpio = formCorreo.trim().toLowerCase();
     const esEspecial = esRolSinDorsal(formRol);
@@ -6607,38 +6675,15 @@ export default function App() {
               <div className="section-title">
                 <UserPlus size={19} /> Registro de Jugador
               </div>
-              <p className="auth-note">
-                Los campos con * son obligatorios. La foto es <strong>opcional</strong>. Tu teléfono y correo solo serán visibles para Directiva, entrenador y segundo entrenador.
-              </p>
-
-              <div className="avatar-upload-box">
-                <AvatarCircular
-                  src={formFoto}
-                  alt="Vista previa"
-                  letra={formNombre?.[0] || 'J'}
-                  tamano={72}
-                />
-                <div className="avatar-dorsal-preview">
-                  Dorsal: #{formDorsal || '-'}
-                </div>
-                <label className="btn-primary file-upload-label">
-                  <Camera size={15} /> Subir foto (opcional)
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="file-input-hidden"
-                    onChange={(e) => procesarFotoCircular(e.target.files[0], (dataUrl) => setFormFoto(dataUrl))}
-                  />
-                </label>
-              </div>
 
               <div className="field-group">
                 <label className="field-label">Nombre y apellidos *</label>
                 <input
                   className="field-input"
-                  placeholder="Ej.: Tu nombre y apellidos *"
+                  placeholder="Nombre y apellidos *"
                   value={formNombre}
                   onChange={(e) => setFormNombre(e.target.value)}
+                  autoComplete="name"
                   required
                 />
               </div>
@@ -6648,35 +6693,10 @@ export default function App() {
                 <input
                   type="email"
                   className="field-input"
-                  placeholder="Tu correo electrónico *"
+                  placeholder="Correo electrónico *"
                   value={formCorreo}
                   onChange={(e) => setFormCorreo(e.target.value)}
                   autoComplete="email"
-                  required
-                />
-              </div>
-
-              <div className="field-group">
-                <label className="field-label">Número de dorsal *</label>
-                <input
-                  className="field-input"
-                  placeholder="Ej. 10 *"
-                  value={formDorsal}
-                  onChange={(e) => setFormDorsal(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className="field-group">
-                <label className="field-label">Edad *</label>
-                <input
-                  type="number"
-                  min="1"
-                  max="99"
-                  className="field-input"
-                  placeholder="Ej. 16 *"
-                  value={formEdad}
-                  onChange={(e) => setFormEdad(e.target.value)}
                   required
                 />
               </div>
@@ -6686,41 +6706,36 @@ export default function App() {
                 <input
                   type="tel"
                   className="field-input"
-                  placeholder="Ej. 600123456 *"
+                  placeholder="Teléfono de contacto *"
                   value={formTelefono}
                   onChange={(e) => setFormTelefono(e.target.value)}
+                  autoComplete="tel"
                   required
                 />
               </div>
 
               <div className="field-group">
-                <label className="field-label">Equipo / Categoría *</label>
-                <SelectorCategoriaYGenero
-                  valorActual={formCategoria}
-                  onChangeValor={(val) => setFormCategoria(val)}
-                />
-              </div>
-
-              <div className="field-group">
-                <label className="field-label">Contraseña / PIN personal (mín. 4 caracteres) *</label>
+                <label className="field-label">Contraseña personal (mín. 8 caracteres y símbolos @#€_&-+()/*"':;!.?=%). *</label>
                 <input
                   type="password"
                   className="field-input"
-                  placeholder="Tu contraseña o PIN *"
+                  placeholder="Contraseña personal *"
                   value={formPinNuevo}
                   onChange={(e) => setFormPinNuevo(e.target.value)}
+                  autoComplete="new-password"
                   required
                 />
               </div>
 
               <div className="field-group">
-                <label className="field-label">Confirmar contraseña / PIN *</label>
+                <label className="field-label">Confirmar contraseña *</label>
                 <input
                   type="password"
                   className="field-input"
-                  placeholder="Repite tu contraseña o PIN *"
+                  placeholder="Confirmar contraseña *"
                   value={formPinConfirm}
                   onChange={(e) => setFormPinConfirm(e.target.value)}
+                  autoComplete="new-password"
                   required
                 />
               </div>
@@ -6731,9 +6746,9 @@ export default function App() {
                 className="btn-rsvp auth-secondary-btn"
                 onClick={() => setModoRegistroJugador(false)}
               >
-                Volver a Iniciar Sesión
+                Volver a Inicio Sesión
               </button>
-            </form>
+            </form>     </form>
           )}
         </main>
       </div>
