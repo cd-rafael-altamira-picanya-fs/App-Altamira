@@ -6081,7 +6081,7 @@ export default function App() {
       setIdentificadorLoginInput(correoAlta);
       setPinLoginInput('');
       alert('Cuenta creada. Te hemos enviado un correo de verificación. No podrás entrar en la aplicación hasta confirmar tu dirección de correo.');
-
+      return;
     }
 
     const nombreLimpio = formNombre.trim();
