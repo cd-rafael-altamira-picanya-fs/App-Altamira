@@ -5920,8 +5920,9 @@ export default function App() {
       setPinLoginInput('');
       await sincronizarPerfilEnClub(perfilNuevo, '');
       irAAvisosAlEntrar();
-      setCategoriaPlantillaActiva('__sin_categoria__');
-      alert('¡Registro completado! Tu perfil aparece en Plantilla, dentro de «Sin categoría». Para incorporarte a tu equipo, completa los datos deportivos que faltan desde Mi perfil.');
+      setCategoriaPlantillaActiva(CATEGORIAS_CLUB[0]);
+      setMostrarMenuCategoriasPlantilla(false);
+      alert('¡Registro completado! Tu perfil aparece en Plantilla, en el apartado de jugadores pendientes de categoría. Para incorporarte a tu equipo, completa los datos que faltan desde Mi perfil.');
       return;
     }
 
