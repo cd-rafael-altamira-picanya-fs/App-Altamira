@@ -6418,6 +6418,7 @@ export default function App() {
   };
 
   const handleCerrarSesion = () => {
+    fetch('/api/gestion-perfil-auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout' }) }).catch(() => {});
     signOut(auth).catch(() => {});
     localStorage.removeItem('cdra_sesion_activa');
     localStorage.removeItem('cdra_admin_activa');
@@ -7317,7 +7318,8 @@ export default function App() {
                 if(claveNuevaGestion.length<8){setErrorGestionAuth('La nueva contraseña debe tener al menos 8 caracteres.');return;}
                 if(claveNuevaGestion!==claveConfirmGestion){setErrorGestionAuth('Las contraseñas nuevas no coinciden.');return;}
                 try {
-                  const response=await fetch('/api/gestion-perfil-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'change',currentPassword:claveActualGestion,newPassword:claveNuevaGestion})});
+                  const firebaseToken=await auth.currentUser?.getIdToken();
+                  const response=await fetch('/api/gestion-perfil-auth',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(firebaseToken||'')},body:JSON.stringify({action:'change',currentPassword:claveActualGestion,newPassword:claveNuevaGestion})});
                   const data=await response.json();
                   if(!response.ok) throw new Error(data.error||'No se pudo cambiar la contraseña.');
                   setForzarCambioClaveGestion(false);setMostrarCambioClaveGestion(false);if(forzarCambioClaveGestion){guardarLocalSeguro('cdra_sesion_activa','1');setSesionIniciada(true);irAAvisosAlEntrar();}setClaveActualGestion('');setClaveNuevaGestion('');setClaveConfirmGestion('');setErrorGestionAuth('');
