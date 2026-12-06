@@ -5099,6 +5099,64 @@ export default function App() {
     return localStorage.getItem('cdra_sesion_activa') === '1';
   });
 
+  // Gestos horizontales para cambiar de pestaña sin interferir con la barra
+  // de navegación ni con tablas, carruseles o controles desplazables.
+  useEffect(() => {
+    if (!sesionIniciada) return undefined;
+
+    const pestañasDeslizables = ['inicio', 'partidos', 'plantilla', 'avisos', 'perfil', 'liga', 'resultados-liga'];
+    let inicioX = 0;
+    let inicioY = 0;
+    let objetivoInicio = null;
+
+    const alIniciarToque = (evento) => {
+      if (!evento.touches || evento.touches.length !== 1) {
+        objetivoInicio = null;
+        return;
+      }
+      const objetivo = evento.target;
+      if (objetivo.closest('.bottom-nav, input, textarea, select, button, a, [data-no-swipe], .table-wrap, .carousel, .horizontal-scroll')) {
+        objetivoInicio = null;
+        return;
+      }
+      const desplazable = objetivo.closest('[class*="scroll"], [style*="overflow-x"]');
+      if (desplazable && desplazable.scrollWidth > desplazable.clientWidth + 4) {
+        objetivoInicio = null;
+        return;
+      }
+      inicioX = evento.touches[0].clientX;
+      inicioY = evento.touches[0].clientY;
+      objetivoInicio = objetivo;
+    };
+
+    const alTerminarToque = (evento) => {
+      if (!objetivoInicio || !evento.changedTouches || evento.changedTouches.length !== 1) return;
+      const diferenciaX = evento.changedTouches[0].clientX - inicioX;
+      const diferenciaY = evento.changedTouches[0].clientY - inicioY;
+      objetivoInicio = null;
+      if (Math.abs(diferenciaX) < 65 || Math.abs(diferenciaY) > 85) return;
+
+      const indiceActual = pestañasDeslizables.indexOf(tab);
+      if (indiceActual < 0) return;
+      const siguienteIndice = diferenciaX < 0 ? indiceActual + 1 : indiceActual - 1;
+      if (siguienteIndice < 0 || siguienteIndice >= pestañasDeslizables.length) return;
+
+      setShowForm(false);
+      setEditandoAvisoId(null);
+      setTab(pestañasDeslizables[siguienteIndice]);
+    };
+
+    const cancelarToque = () => { objetivoInicio = null; };
+    document.addEventListener('touchstart', alIniciarToque, { passive: true });
+    document.addEventListener('touchend', alTerminarToque, { passive: true });
+    document.addEventListener('touchcancel', cancelarToque, { passive: true });
+    return () => {
+      document.removeEventListener('touchstart', alIniciarToque);
+      document.removeEventListener('touchend', alTerminarToque);
+      document.removeEventListener('touchcancel', cancelarToque);
+    };
+  }, [sesionIniciada, tab]);
+
   const [identificadorLoginInput, setIdentificadorLoginInput] = useState('');
   const [pinLoginInput, setPinLoginInput] = useState('');
   const [modoRegistroJugador, setModoRegistroJugador] = useState(false);
