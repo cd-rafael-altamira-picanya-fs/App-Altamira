@@ -5741,6 +5741,57 @@ export default function App() {
           return;
         }
 
+        // Cuenta común de gestión: una autenticación segura y selección del perfil operativo.
+        if (idIntroducido === 'texterdgc@gmail.com') {
+          const snapGestion = await getDocs(query(collection(db, 'perfiles'), limit(100)));
+          const perfilesGestion = deduplicarPerfilesLista([
+            ...perfilesClub,
+            ...snapGestion.docs.map((d) => ({ id: d.id, ...d.data() }))
+          ]);
+          const nombresGestion = [
+            { nombre: 'José Lázaro López', rol: 'Directiva' },
+            { nombre: 'Dani Lázaro', rol: 'Entrenador' },
+            { nombre: 'Sergio Lázaro', rol: 'Entrenador' }
+          ];
+          const disponibles = nombresGestion.map((objetivo) => {
+            const encontrado = perfilesGestion.find((item) =>
+              String(item.nombre || '').trim().toLocaleLowerCase('es') === objetivo.nombre.toLocaleLowerCase('es')
+            );
+            return encontrado ? { ...encontrado, rol: objetivo.rol } : null;
+          }).filter(Boolean);
+
+          if (disponibles.length !== 3) {
+            await signOut(auth);
+            alert('La cuenta de gestión está autenticada, pero faltan fichas de Directiva, Dani o Sergio en la base de datos. No se ha modificado ninguna ficha.');
+            return;
+          }
+
+          const seleccion = window.prompt(
+            '¿Con qué perfil quieres entrar?\\n1. José Lázaro López · Directiva\\n2. Dani Lázaro · Entrenador\\n3. Sergio Lázaro · Entrenador\\n\\nEscribe 1, 2 o 3:',
+            '1'
+          );
+          const indice = Number(String(seleccion || '').trim()) - 1;
+          if (seleccion === null || ![0, 1, 2].includes(indice)) {
+            await signOut(auth);
+            return;
+          }
+
+          const elegido = disponibles[indice];
+          const perfilGestion = { ...elegido, authUid: credencial.user.uid, correo: idIntroducido, pinUsuario: '', esReservaDirectiva: true };
+          setPerfil(perfilGestion);
+          guardarLocalSeguro('cdra_perfil', perfilGestion);
+          guardarLocalSeguro('cdra_sesion_activa', '1');
+          if (perfilGestion.rol === 'Directiva') guardarLocalSeguro('cdra_admin_activa', '1');
+          else localStorage.removeItem('cdra_admin_activa');
+          setIsAdmin(perfilGestion.rol === 'Directiva');
+          setSesionIniciada(true);
+          setForzarOnboarding(false);
+          setCorreoPendienteVerificacion('');
+          setPinLoginInput('');
+          irAAvisosAlEntrar();
+          return;
+        }
+
         let perfilAuth = deduplicarPerfilesLista([
           ...perfilesClub,
           ...(perfil?.nombre ? [perfil] : [])
