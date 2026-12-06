@@ -7844,8 +7844,8 @@ export default function App() {
                 type="button"
                 className="btn-primary"
                 onClick={() => {
-                  setPerfilSubtab('mi-perfil');
-                  setTab('perfil');
+                  setMostrarMenuCategoriasPlantilla(false);
+                  handleAbrirEditarPerfil();
                 }}
               >
                 <User size={15} /> Completar mi perfil
