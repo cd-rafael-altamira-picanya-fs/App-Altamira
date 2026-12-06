@@ -4,6 +4,7 @@ import {
   createUserWithEmailAndPassword,
   sendEmailVerification,
   signInWithEmailAndPassword,
+  sendPasswordResetEmail,
   signOut,
   reload,
   updatePassword
@@ -5919,6 +5920,26 @@ export default function App() {
     alert('No se encontró ese usuario. Puedes registrarte como jugador o usar el PIN inicial 1234.');
   };
 
+  const handleRecuperarContrasena = async () => {
+    const correo = identificadorLoginInput.trim().toLowerCase();
+    if (!correo || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(correo)) {
+      alert('Escribe primero tu correo electrónico en el campo de acceso para enviarte el enlace de recuperación.');
+      return;
+    }
+    try {
+      await sendPasswordResetEmail(auth, correo);
+      alert('Si existe una cuenta con ese correo, recibirás un mensaje para restablecer la contraseña. Revisa también la carpeta de spam.');
+    } catch (error) {
+      const mensajes = {
+        'auth/invalid-email': 'El correo electrónico no es válido.',
+        'auth/user-not-found': 'No encontramos una cuenta con ese correo.',
+        'auth/too-many-requests': 'Se han realizado demasiadas solicitudes. Espera un poco y vuelve a intentarlo.',
+        'auth/network-request-failed': 'No hay conexión. Comprueba internet e inténtalo de nuevo.'
+      };
+      alert(mensajes[error?.code] || 'No se pudo enviar el enlace de recuperación. Inténtalo de nuevo.');
+    }
+  };
+
   const handleReenviarVerificacion = async () => {
     const correo = (correoPendienteVerificacion || identificadorLoginInput).trim().toLowerCase();
     const clave = pinLoginInput.trim();
@@ -6890,6 +6911,9 @@ export default function App() {
                 required
               />
               <button type="submit" className="btn-primary">Entrar</button>
+              <button type="button" className="btn-rsvp auth-secondary-btn" onClick={handleRecuperarContrasena}>
+                ¿Has olvidado tu contraseña?
+              </button>
               {correoPendienteVerificacion && (
                 <button type="button" className="btn-rsvp auth-secondary-btn" onClick={handleReenviarVerificacion}>
                   Reenviar correo de verificación
