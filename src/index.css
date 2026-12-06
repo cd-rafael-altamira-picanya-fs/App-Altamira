@@ -2193,33 +2193,45 @@ body,
 
 /* Acceso al perfil mediante las iniciales del usuario en la cabecera. */
 .header .header-profile-initials {
-  width: 42px;
-  min-width: 42px;
-  height: 42px;
-  padding: 4px 0;
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0;
-  border: 1px solid #d7ad45;
-  border-radius: 50%;
-  color: #173b68;
-  background: #f7cf35;
-  line-height: 1;
+  width: 44px !important;
+  min-width: 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 3px 0 !important;
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  grid-template-rows: 1fr auto !important;
+  align-items: center !important;
+  justify-items: center !important;
+  align-content: center !important;
+  gap: 0 !important;
+  border: 1px solid #d7ad45 !important;
+  border-radius: 50% !important;
+  color: #173b68 !important;
+  background: #f7cf35 !important;
+  line-height: 1 !important;
+  white-space: normal !important;
+  flex-direction: initial !important;
+}
+.header .header-profile-initials-name,
+.header .header-profile-dorsal {
+  grid-column: 1 !important;
+  display: block !important;
+  width: 100% !important;
+  text-align: center !important;
+  justify-self: center !important;
+  align-self: center !important;
+  line-height: 1 !important;
 }
 .header .header-profile-initials-name {
-  display: block;
-  font-size: 12px;
-  font-weight: 900;
-  letter-spacing: .04em;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+  letter-spacing: .04em !important;
 }
 .header .header-profile-dorsal {
-  display: block;
-  margin-top: 2px;
-  font-size: 9px;
-  font-weight: 800;
-  line-height: 1;
+  font-size: 9px !important;
+  font-weight: 800 !important;
+  margin: 0 !important;
 }
 .header .header-profile-initials:active {
   transform: scale(.95);
