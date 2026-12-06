@@ -5166,6 +5166,74 @@ export default function App() {
   const [formNombre, setFormNombre] = useState(perfil.nombre || '');
   const [formCorreo, setFormCorreo] = useState(perfil.correo || '');
   const [formCorreoConfirm, setFormCorreoConfirm] = useState('');
+  const correoConfirmInputRef = useRef(null);
+  const correoConfirmManualValueRef = useRef('');
+  useEffect(() => {
+    const campo = correoConfirmInputRef.current;
+    if (!campo) return undefined;
+
+    const bloquearInsercionExterna = (evento) => {
+      const tipo = String(evento.inputType || '');
+      if (
+        tipo.startsWith('insertFrom') ||
+        tipo === 'insertReplacementText' ||
+        tipo === 'insertCompositionText'
+      ) {
+        evento.preventDefault();
+        evento.stopPropagation();
+        if (typeof evento.stopImmediatePropagation === 'function') {
+          evento.stopImmediatePropagation();
+        }
+      }
+    };
+    const bloquearPortapapeles = (evento) => {
+      evento.preventDefault();
+      evento.stopPropagation();
+      if (typeof evento.stopImmediatePropagation === 'function') {
+        evento.stopImmediatePropagation();
+      }
+    };
+    const restaurarSiSeInserto = (evento) => {
+      const tipo = String(evento.inputType || '');
+      if (
+        tipo.startsWith('insertFrom') ||
+        tipo === 'insertReplacementText' ||
+        tipo === 'insertCompositionText'
+      ) {
+        campo.value = correoConfirmManualValueRef.current;
+        campo.dispatchEvent(new Event('input', { bubbles: true }));
+      } else {
+        correoConfirmManualValueRef.current = campo.value;
+      }
+    };
+    const bloquearAtajos = (evento) => {
+      if (
+        ((evento.ctrlKey || evento.metaKey) && ['v', 'V'].includes(evento.key)) ||
+        (evento.shiftKey && evento.key === 'Insert')
+      ) {
+        bloquearPortapapeles(evento);
+      }
+    };
+
+    campo.addEventListener('paste', bloquearPortapapeles, true);
+    campo.addEventListener('beforeinput', bloquearInsercionExterna, true);
+    campo.addEventListener('input', restaurarSiSeInserto, true);
+    campo.addEventListener('drop', bloquearPortapapeles, true);
+    campo.addEventListener('cut', bloquearPortapapeles, true);
+    campo.addEventListener('contextmenu', bloquearPortapapeles, true);
+    campo.addEventListener('keydown', bloquearAtajos, true);
+
+    return () => {
+      campo.removeEventListener('paste', bloquearPortapapeles, true);
+      campo.removeEventListener('beforeinput', bloquearInsercionExterna, true);
+      campo.removeEventListener('input', restaurarSiSeInserto, true);
+      campo.removeEventListener('drop', bloquearPortapapeles, true);
+      campo.removeEventListener('cut', bloquearPortapapeles, true);
+      campo.removeEventListener('contextmenu', bloquearPortapapeles, true);
+      campo.removeEventListener('keydown', bloquearAtajos, true);
+    };
+  }, [modoRegistroJugador, mostrarAccesoPublico, forzarOnboarding]);
+
   const [formRol, setFormRol] = useState(perfil.rol || 'Jugador');
   const [formCategoria, setFormCategoria] = useState(perfil.categoria || '');
   const [formDorsal, setFormDorsal] = useState(perfil.dorsal === '0' ? '' : (perfil.dorsal || ''));
@@ -6737,6 +6805,7 @@ export default function App() {
               <div className="field-group">
                 <label className="field-label">Confirmar correo electrónico *</label>
                 <input
+                  ref={correoConfirmInputRef}
                   type="text"
                   name="confirmacion-correo-manual"
                   inputMode="email"
@@ -6746,16 +6815,8 @@ export default function App() {
                   placeholder="Escribe de nuevo tu correo electrónico *"
                   value={formCorreoConfirm}
                   onChange={(e) => {
-                    const tipoEntrada = e.nativeEvent?.inputType || '';
-                    if (
-                      tipoEntrada === 'insertFromPaste' ||
-                      tipoEntrada === 'insertFromDrop' ||
-                      tipoEntrada === 'insertReplacementText'
-                    ) {
-                      e.target.value = formCorreoConfirm;
-                      return;
-                    }
                     setFormCorreoConfirm(e.target.value);
+                    correoConfirmManualValueRef.current = e.target.value;
                   }}
                   onPaste={(e) => { e.preventDefault(); e.stopPropagation(); }}
                   onBeforeInput={(e) => {
