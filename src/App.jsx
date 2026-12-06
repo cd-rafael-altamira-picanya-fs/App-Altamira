@@ -5200,9 +5200,20 @@ export default function App() {
     rolActual.includes('directiva');
   const sinDorsalUsuarioActual = esRolSinDorsal(perfil?.rol);
 
+  const [categoriaPlantillaActiva, setCategoriaPlantillaActiva] = useState(() => {
+    const categoriaPerfil = String(perfil?.categoria || '').trim();
+    return CATEGORIAS_CLUB.find((cat) => cat === categoriaPerfil) || CATEGORIAS_CLUB[0];
+  });
   const [plantilla, setPlantilla] = useState(() =>
     leerListaLocal('cdra_plantilla_local', []).filter((jugador) => !esJugadorDeDemostracion(jugador))
   );
+  const jugadoresCategoriaActiva = plantilla.filter((jugador) => {
+    const categoriaJugador = String(jugador.categoria || '').trim();
+    const generoJugador = categoriaJugador.endsWith('♀') ? '♀' : categoriaJugador.endsWith('♂') ? '♂' : '';
+    const generoSeleccionado = categoriaPlantillaActiva.endsWith('♀') ? '♀' : '♂';
+    return normalizarCategoria(categoriaJugador) === normalizarCategoria(categoriaPlantillaActiva) &&
+      (!generoJugador || generoJugador === generoSeleccionado);
+  });
   const [avisos, setAvisos] = useState(() => leerListaLocal('cdra_avisos_local', DEMO_AVISOS));
   const [editandoAvisoId, setEditandoAvisoId] = useState(null);
   const [formEdicionAviso, setFormEdicionAviso] = useState({
@@ -5675,7 +5686,7 @@ export default function App() {
       }
     }
 
-    if (!esEspecial && dorsalLimpio && categoriaLimpia) {
+    if (!esEspecial && categoriaLimpia) {
       await sincronizarJugadorEnPlantilla(
         {
           ...perfilDatos,
@@ -5845,6 +5856,7 @@ export default function App() {
       const nombreAlta = formNombre.trim();
       const correoAlta = formCorreo.trim().toLowerCase();
       const telefonoAlta = limpiarTelefono(formTelefono);
+      const categoriaAlta = String(formCategoria || '').trim();
       const claveAlta = String(formPinNuevo || '');
       const claveValida = claveAlta.length >= 8 && /^[A-Za-z0-9@#€_&+()\x2f*"':;!.?=%-]+$/.test(claveAlta);
 
@@ -5858,6 +5870,10 @@ export default function App() {
       }
       if (telefonoAlta.length < 6) {
         alert('Introduce un teléfono de contacto válido (mínimo 6 dígitos).');
+        return;
+      }
+      if (!categoriaAlta || !CATEGORIAS_CLUB.includes(categoriaAlta)) {
+        alert('Selecciona la categoría del equipo al que perteneces.');
         return;
       }
       if (!claveValida) {
@@ -5883,7 +5899,7 @@ export default function App() {
         nombre: nombreAlta,
         correo: correoAlta,
         rol: 'Jugador',
-        categoria: '',
+        categoria: categoriaAlta,
         dorsal: '',
         telefono: telefonoAlta,
         edad: '',
@@ -5903,7 +5919,7 @@ export default function App() {
       setPinLoginInput('');
       await sincronizarPerfilEnClub(perfilNuevo, '');
       irAAvisosAlEntrar();
-      alert('¡Registro completado! Ya puedes entrar. Cuando quieras, completa los datos deportivos desde Mi perfil.');
+      alert(`¡Registro completado! Ya formas parte de ${categoriaAlta}. Cuando quieras, completa tu dorsal y demás datos deportivos desde Mi perfil.`);
       return;
     }
 
@@ -6710,6 +6726,14 @@ export default function App() {
                   onChange={(e) => setFormTelefono(e.target.value)}
                   autoComplete="tel"
                   required
+                />
+              </div>
+
+              <div className="field-group">
+                <label className="field-label">Equipo / Categoría *</label>
+                <SelectorCategoriaYGenero
+                  valorActual={formCategoria}
+                  onChangeValor={(val) => setFormCategoria(val)}
                 />
               </div>
 
@@ -7682,7 +7706,36 @@ export default function App() {
               <h2 className="section-title"><Shield size={19} /> Equipos y Plantilla</h2>
             </div>
 
-            {plantilla.map((j) => {
+            <div className="subtabs plantilla-categories" aria-label="Categorías de la plantilla">
+              {CATEGORIAS_CLUB.map((categoria) => {
+                const cuenta = plantilla.filter((jugador) => {
+                  const catJugador = String(jugador.categoria || '').trim();
+                  const generoJugador = catJugador.endsWith('♀') ? '♀' : catJugador.endsWith('♂') ? '♂' : '';
+                  const generoCategoria = categoria.endsWith('♀') ? '♀' : '♂';
+                  return normalizarCategoria(catJugador) === normalizarCategoria(categoria) &&
+                    (!generoJugador || generoJugador === generoCategoria);
+                }).length;
+                return (
+                  <button
+                    key={categoria}
+                    type="button"
+                    className={`subtab plantilla-category-tab ${categoriaPlantillaActiva === categoria ? 'active' : ''}`}
+                    onClick={() => setCategoriaPlantillaActiva(categoria)}
+                    aria-pressed={categoriaPlantillaActiva === categoria}
+                  >
+                    <span>{categoria}</span>
+                    <span className="plantilla-category-count">{cuenta}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {jugadoresCategoriaActiva.length === 0 ? (
+              <div className="card empty-state-card plantilla-empty-state">
+                <strong>{categoriaPlantillaActiva}</strong>
+                <span>Todavía no hay jugadores registrados en esta categoría.</span>
+              </div>
+            ) : jugadoresCategoriaActiva.map((j) => {
               const telJugador = limpiarTelefono(j.telefono || '');
               const edadJugador = normalizarEdad(j.edad || '');
               return (
