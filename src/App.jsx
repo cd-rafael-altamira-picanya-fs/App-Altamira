@@ -7062,8 +7062,7 @@ export default function App() {
                 value={identificadorLoginInput}
                 onChange={(e) => setIdentificadorLoginInput(e.target.value)}
               />
-              <input
-                type="password"
+              <PasswordInput
                 placeholder="Contraseña * / PIN de cuentas antiguas"
                 className="auth-input auth-input-lg"
                 value={pinLoginInput}
@@ -7153,8 +7152,7 @@ export default function App() {
 
               <div className="field-group">
                 <label className="field-label">Contraseña personal * (mínimo 8 caracteres, una mayúscula y una minúscula). Símbolos permitidos: @#€_&-+()/*"':;.!?=%\~</label>
-                <input
-                  type="password"
+                <PasswordInput
                   className={`field-input ${formPinConfirm ? (formPinNuevo === formPinConfirm ? 'validation-match' : 'validation-mismatch') : ''}`}
                   placeholder="Contraseña personal *"
                   value={formPinNuevo}
@@ -7166,8 +7164,7 @@ export default function App() {
 
               <div className="field-group">
                 <label className="field-label">Confirmar contraseña *</label>
-                <input
-                  type="password"
+                <PasswordInput
                   className={`field-input ${formPinConfirm ? (formPinNuevo === formPinConfirm ? 'validation-match' : 'validation-mismatch') : ''}`}
                   placeholder="Confirmar contraseña *"
                   value={formPinConfirm}
@@ -7293,7 +7290,7 @@ export default function App() {
               <div className="card" style={{width:'100%',maxWidth:420,padding:22,border:'1px solid rgba(202,170,53,.7)'}}>
                 <h2 id="gestion-auth-title" style={{marginTop:0}}>Acceso individual · {perfilGestionPendiente.nombre}</h2>
                 <p style={{fontSize:13,opacity:.8}}>Introduce tu contraseña personal para acceder a este perfil.</p>
-                <input type="password" value={claveGestionInput} onChange={e=>setClaveGestionInput(e.target.value)} autoComplete="current-password" placeholder="Contraseña individual" style={{width:'100%',padding:12,marginBottom:10}} />
+                <PasswordInput value={claveGestionInput} onChange={e=>setClaveGestionInput(e.target.value)} autoComplete="current-password" placeholder="Contraseña individual" style={{width:'100%',padding:12,marginBottom:10}} />
                 {errorGestionAuth && <p role="alert" style={{color:'#d9534f',fontSize:13}}>{errorGestionAuth}</p>}
                 <button type="button" className="btn-primary" style={{width:'100%'}} onClick={async()=>{
                   try {
@@ -7358,9 +7355,9 @@ export default function App() {
               }}>
                 <h2 style={{marginTop:0}}>{forzarCambioClaveGestion?'Crea tu contraseña personal':'Cambiar contraseña individual'}</h2>
                 <p>{forzarCambioClaveGestion?'Por seguridad, debes cambiar la contraseña temporal antes de continuar.':'Introduce tu contraseña actual y elige una nueva.'} Mínimo 8 caracteres.</p>
-                <input type="password" required autoComplete="current-password" placeholder="Contraseña temporal actual" value={claveActualGestion} onChange={e=>setClaveActualGestion(e.target.value)} style={{width:'100%',padding:11,marginBottom:9}}/>
-                <input type="password" required minLength={8} autoComplete="new-password" placeholder="Nueva contraseña" value={claveNuevaGestion} onChange={e=>setClaveNuevaGestion(e.target.value)} style={{width:'100%',padding:11,marginBottom:9}}/>
-                <input type="password" required minLength={8} autoComplete="new-password" placeholder="Repite la nueva contraseña" value={claveConfirmGestion} onChange={e=>setClaveConfirmGestion(e.target.value)} style={{width:'100%',padding:11,marginBottom:9}}/>
+                <PasswordInput required autoComplete="current-password" placeholder="Contraseña temporal actual" value={claveActualGestion} onChange={e=>setClaveActualGestion(e.target.value)} style={{width:'100%',padding:11,marginBottom:9}}/>
+                <PasswordInput required minLength={8} autoComplete="new-password" placeholder="Nueva contraseña" value={claveNuevaGestion} onChange={e=>setClaveNuevaGestion(e.target.value)} style={{width:'100%',padding:11,marginBottom:9}}/>
+                <PasswordInput required minLength={8} autoComplete="new-password" placeholder="Repite la nueva contraseña" value={claveConfirmGestion} onChange={e=>setClaveConfirmGestion(e.target.value)} style={{width:'100%',padding:11,marginBottom:9}}/>
                 {errorGestionAuth && <p role="alert" style={{color:'#d9534f'}}>{errorGestionAuth}</p>}
                 <button type="submit" className="btn-primary" style={{width:'100%'}}>Guardar contraseña y continuar</button>
               </form>
@@ -7507,9 +7504,8 @@ export default function App() {
                 No toques estos campos si no quieres cambiar tu contraseña. Déjalos vacíos y se conservará la actual.
               </p>
               <label className="field-label" htmlFor="nueva-contrasena-perfil">Nueva contraseña (opcional)</label>
-              <input
+              <PasswordInput
                 id="nueva-contrasena-perfil"
-                type="password"
                 className={`field-input ${formPinConfirm ? (formPinNuevo === formPinConfirm ? 'validation-match' : 'validation-mismatch') : ''}`}
                 placeholder="Escribe aquí solo si quieres cambiarla"
                 value={formPinNuevo}
@@ -7520,9 +7516,8 @@ export default function App() {
                 Mínimo 8 caracteres, con al menos una mayúscula y una minúscula. Símbolos permitidos: @#€_&-+()/*"':;.!?=%\\~
               </div>
               <label className="field-label" htmlFor="confirmar-nueva-contrasena-perfil">Confirmar nueva contraseña</label>
-              <input
+              <PasswordInput
                 id="confirmar-nueva-contrasena-perfil"
-                type="password"
                 className={`field-input ${formPinConfirm ? (formPinNuevo === formPinConfirm ? 'validation-match' : 'validation-mismatch') : ''}`}
                 placeholder="Repite la nueva contraseña"
                 value={formPinConfirm}
@@ -8730,8 +8725,7 @@ export default function App() {
                         }
                         required
                       />
-                      <input
-                        type="password"
+                      <PasswordInput
                         className="field-input"
                         placeholder="Contraseña o PIN (mín. 4) *"
                         value={nuevoPerfilEspecial.pinUsuario}
@@ -8753,24 +8747,21 @@ export default function App() {
                     <div className="info-card-sub">
                       Cambia el PIN de acceso de Directiva cuando lo necesites.
                     </div>
-                    <input
-                      type="password"
+                    <PasswordInput
                       className="field-input"
                       placeholder="PIN actual de directiva *"
                       value={pinDirActualInput}
                       onChange={(e) => setPinDirActualInput(e.target.value)}
                       required
                     />
-                    <input
-                      type="password"
+                    <PasswordInput
                       className="field-input"
                       placeholder="Nuevo PIN de directiva (mín. 4) *"
                       value={pinDirNuevoInput}
                       onChange={(e) => setPinDirNuevoInput(e.target.value)}
                       required
                     />
-                    <input
-                      type="password"
+                    <PasswordInput
                       className="field-input"
                       placeholder="Confirmar nuevo PIN de directiva *"
                       value={pinDirConfirmInput}
@@ -8859,9 +8850,9 @@ export default function App() {
             }}>
               <h2 style={{marginTop:0}}>Cambiar contraseña individual</h2>
               <p>Introduce tu contraseña actual y elige una nueva de al menos 8 caracteres.</p>
-              <input type="password" required autoComplete="current-password" placeholder="Contraseña actual" value={claveActualGestion} onChange={e=>setClaveActualGestion(e.target.value)} style={{width:'100%',padding:11,marginBottom:9}}/>
-              <input type="password" required minLength={8} autoComplete="new-password" placeholder="Nueva contraseña" value={claveNuevaGestion} onChange={e=>setClaveNuevaGestion(e.target.value)} style={{width:'100%',padding:11,marginBottom:9}}/>
-              <input type="password" required minLength={8} autoComplete="new-password" placeholder="Repite la nueva contraseña" value={claveConfirmGestion} onChange={e=>setClaveConfirmGestion(e.target.value)} style={{width:'100%',padding:11,marginBottom:9}}/>
+              <PasswordInput required autoComplete="current-password" placeholder="Contraseña actual" value={claveActualGestion} onChange={e=>setClaveActualGestion(e.target.value)} style={{width:'100%',padding:11,marginBottom:9}}/>
+              <PasswordInput required minLength={8} autoComplete="new-password" placeholder="Nueva contraseña" value={claveNuevaGestion} onChange={e=>setClaveNuevaGestion(e.target.value)} style={{width:'100%',padding:11,marginBottom:9}}/>
+              <PasswordInput required minLength={8} autoComplete="new-password" placeholder="Repite la nueva contraseña" value={claveConfirmGestion} onChange={e=>setClaveConfirmGestion(e.target.value)} style={{width:'100%',padding:11,marginBottom:9}}/>
               {errorGestionAuth && <p role="alert" style={{color:'#d9534f'}}>{errorGestionAuth}</p>}
               <button type="submit" className="btn-primary" style={{width:'100%'}}>Guardar nueva contraseña</button>
               <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:8}} onClick={()=>setMostrarCambioClaveGestion(false)}>Cancelar</button>
