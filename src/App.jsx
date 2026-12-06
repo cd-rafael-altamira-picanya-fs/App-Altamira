@@ -5937,10 +5937,7 @@ export default function App() {
         alert('Este correo ya está verificado. Ahora puedes iniciar sesión.');
         return;
       }
-      await sendEmailVerification(credencial.user, {
-        url: `${window.location.origin}/?verificacion=1`,
-        handleCodeInApp: false
-      });
+      await sendEmailVerification(credencial.user);
       await signOut(auth);
       setCorreoPendienteVerificacion(correo);
       alert('Hemos enviado otro correo de verificación.');
@@ -6001,10 +5998,7 @@ export default function App() {
       let credencialNueva;
       try {
         credencialNueva = await createUserWithEmailAndPassword(auth, correoAlta, claveAlta);
-        await sendEmailVerification(credencialNueva.user, {
-          url: `${window.location.origin}/?verificacion=1`,
-          handleCodeInApp: false
-        });
+        await sendEmailVerification(credencialNueva.user);
       } catch (error) {
         if (credencialNueva?.user) {
           await signOut(auth).catch(() => {});
