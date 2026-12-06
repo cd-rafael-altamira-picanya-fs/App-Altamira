@@ -5,7 +5,8 @@ import {
   sendEmailVerification,
   signInWithEmailAndPassword,
   signOut,
-  reload
+  reload,
+  updatePassword
 } from 'firebase/auth';
 import {
   collection,
@@ -6119,7 +6120,7 @@ export default function App() {
       alert(`ERROR: Ya existe un jugador con el dorsal #${dorsalLimpio} en ${categoriaLimpia}. No puede haber dos dorsales iguales en la misma categoría.`);
       return;
     }
-    if (!pinFinal || pinFinal === PIN_INICIAL_OBLIGATORIO) {
+    if (!perfil?.authUid && (!pinFinal || pinFinal === PIN_INICIAL_OBLIGATORIO)) {
       alert('Tu perfil necesita tener una contraseña configurada.');
       return;
     }
@@ -6132,6 +6133,25 @@ export default function App() {
       return;
     }
 
+    if (perfil?.authUid && correoLimpio !== String(perfil.correo || '').trim().toLowerCase()) {
+      alert('Para cambiar el correo de acceso necesitamos realizar una verificación adicional. De momento, conserva el correo con el que te registraste.');
+      return;
+    }
+    if (perfil?.authUid && pinLimpio) {
+      try {
+        if (!auth.currentUser || auth.currentUser.uid !== perfil.authUid) {
+          alert('Tu sesión de Firebase ha caducado. Cierra sesión y vuelve a entrar antes de cambiar la contraseña.');
+          return;
+        }
+        await updatePassword(auth.currentUser, pinLimpio);
+      } catch (error) {
+        alert(error?.code === 'auth/requires-recent-login'
+          ? 'Por seguridad, cierra sesión y vuelve a entrar; después podrás cambiar la contraseña.'
+          : 'No se pudo actualizar la contraseña en Firebase. ' + (error?.message || ''));
+        return;
+      }
+    }
+
     const fotoAnterior = perfil?.foto || '';
     const perfilActualizado = {
       nombre: nombreLimpio,
@@ -6142,7 +6162,8 @@ export default function App() {
       telefono: telefonoLimpio,
       edad: edadLimpia,
       foto: formFoto || '',
-      pinUsuario: pinFinal,
+      pinUsuario: perfil?.authUid ? '' : pinFinal,
+      ...(perfil?.authUid ? { authUid: perfil.authUid } : {}),
       esReservaDirectiva: esEspecial
     };
 
