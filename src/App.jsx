@@ -5204,6 +5204,7 @@ export default function App() {
     const categoriaPerfil = String(perfil?.categoria || '').trim();
     return CATEGORIAS_CLUB.find((cat) => cat === categoriaPerfil) || CATEGORIAS_CLUB[0];
   });
+  const [mostrarMenuCategoriasPlantilla, setMostrarMenuCategoriasPlantilla] = useState(false);
   const [plantilla, setPlantilla] = useState(() =>
     leerListaLocal('cdra_plantilla_local', []).filter((jugador) => !esJugadorDeDemostracion(jugador))
   );
@@ -7698,37 +7699,58 @@ export default function App() {
               <h2 className="section-title"><Shield size={19} /> Equipos y Plantilla</h2>
             </div>
 
-            <div className="subtabs plantilla-categories" aria-label="Categorías de la plantilla">
+            <div className="plantilla-category-picker">
               <button
                 type="button"
-                className={`subtab plantilla-category-tab ${categoriaPlantillaActiva === '__sin_categoria__' ? 'active' : ''}`}
-                onClick={() => setCategoriaPlantillaActiva('__sin_categoria__')}
-                aria-pressed={categoriaPlantillaActiva === '__sin_categoria__'}
+                className="plantilla-category-trigger"
+                onClick={() => setMostrarMenuCategoriasPlantilla((abierto) => !abierto)}
+                aria-expanded={mostrarMenuCategoriasPlantilla}
+                aria-controls="plantilla-category-menu"
               >
-                <span>Sin categoría</span>
-                <span className="plantilla-category-count">{plantilla.filter((jugador) => !String(jugador.categoria || '').trim()).length}</span>
+                <span>
+                  <small>Mostrar equipo</small>
+                  <strong>{categoriaPlantillaActiva === '__sin_categoria__' ? 'Sin categoría' : categoriaPlantillaActiva}</strong>
+                </span>
+                <span className={`plantilla-category-chevron ${mostrarMenuCategoriasPlantilla ? 'open' : ''}`}>▾</span>
               </button>
-              {CATEGORIAS_CLUB.map((categoria) => {
-                const cuenta = plantilla.filter((jugador) => {
-                  const catJugador = String(jugador.categoria || '').trim();
-                  const generoJugador = catJugador.endsWith('♀') ? '♀' : catJugador.endsWith('♂') ? '♂' : '';
-                  const generoCategoria = categoria.endsWith('♀') ? '♀' : '♂';
-                  return normalizarCategoria(catJugador) === normalizarCategoria(categoria) &&
-                    (!generoJugador || generoJugador === generoCategoria);
-                }).length;
-                return (
+              {mostrarMenuCategoriasPlantilla && (
+                <div id="plantilla-category-menu" className="plantilla-category-menu">
                   <button
-                    key={categoria}
                     type="button"
-                    className={`subtab plantilla-category-tab ${categoriaPlantillaActiva === categoria ? 'active' : ''}`}
-                    onClick={() => setCategoriaPlantillaActiva(categoria)}
-                    aria-pressed={categoriaPlantillaActiva === categoria}
+                    className={`plantilla-category-option ${categoriaPlantillaActiva === '__sin_categoria__' ? 'active' : ''}`}
+                    onClick={() => {
+                      setCategoriaPlantillaActiva('__sin_categoria__');
+                      setMostrarMenuCategoriasPlantilla(false);
+                    }}
                   >
-                    <span>{categoria}</span>
-                    <span className="plantilla-category-count">{cuenta}</span>
+                    <span>Sin categoría</span>
+                    <span className="plantilla-category-count">{plantilla.filter((jugador) => !String(jugador.categoria || '').trim()).length}</span>
                   </button>
-                );
-              })}
+                  {CATEGORIAS_CLUB.map((categoria) => {
+                    const cuenta = plantilla.filter((jugador) => {
+                      const catJugador = String(jugador.categoria || '').trim();
+                      const generoJugador = catJugador.endsWith('♀') ? '♀' : catJugador.endsWith('♂') ? '♂' : '';
+                      const generoCategoria = categoria.endsWith('♀') ? '♀' : '♂';
+                      return normalizarCategoria(catJugador) === normalizarCategoria(categoria) &&
+                        (!generoJugador || generoJugador === generoCategoria);
+                    }).length;
+                    return (
+                      <button
+                        key={categoria}
+                        type="button"
+                        className={`plantilla-category-option ${categoriaPlantillaActiva === categoria ? 'active' : ''}`}
+                        onClick={() => {
+                          setCategoriaPlantillaActiva(categoria);
+                          setMostrarMenuCategoriasPlantilla(false);
+                        }}
+                      >
+                        <span>{categoria}</span>
+                        <span className="plantilla-category-count">{cuenta}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             {categoriaPlantillaActiva === '__sin_categoria__' && jugadoresCategoriaActiva.length > 0 && (
