@@ -5758,6 +5758,46 @@ export default function App() {
             { nombre: 'Dani Lázaro', rol: 'Entrenador' },
             { nombre: 'Sergio Lázaro', rol: 'Entrenador' }
           ];
+
+          // Recuperación segura: sincroniza solo la ficha de Directiva que ya existe localmente.
+          const directivaLocal = [...perfilesClub, perfil].find((item) =>
+            normalizarNombreGestion(item?.nombre) === normalizarNombreGestion('José Lázaro López') &&
+            normalizarNombreGestion(item?.rol) === 'directiva'
+          );
+          const directivaEnFirestore = perfilesGestion.find((item) =>
+            normalizarNombreGestion(item.nombre) === normalizarNombreGestion('José Lázaro López')
+          );
+          if (!directivaEnFirestore && directivaLocal) {
+            const idDirectiva = crearIdPerfil(
+              directivaLocal.nombre,
+              '',
+              directivaLocal.correo || '',
+              'Directiva'
+            );
+            const fichaDirectiva = {
+              id: idDirectiva,
+              nombre: String(directivaLocal.nombre).trim(),
+              correo: String(directivaLocal.correo || '').trim().toLowerCase(),
+              rol: 'Directiva',
+              categoria: 'Directiva',
+              dorsal: '',
+              telefono: limpiarTelefono(directivaLocal.telefono || ''),
+              edad: '',
+              foto: directivaLocal.foto || '',
+              esReservaDirectiva: Boolean(directivaLocal.esReservaDirectiva),
+              tipoSlot: directivaLocal.tipoSlot || 'Directiva',
+              actualizadoEn: serverTimestamp()
+            };
+            try {
+              await setDoc(doc(db, 'perfiles', idDirectiva), fichaDirectiva, { merge: true });
+              perfilesGestion.push(fichaDirectiva);
+            } catch (error) {
+              await signOut(auth);
+              alert('No se pudo sincronizar la ficha de Directiva en Firestore. No se ha modificado ninguna otra ficha. Comprueba los permisos de la base de datos e inténtalo de nuevo.');
+              return;
+            }
+          }
+
           const disponibles = nombresGestion.map((objetivo) => {
             const encontrado = perfilesGestion.find((item) =>
               normalizarNombreGestion(item.nombre) === normalizarNombreGestion(objetivo.nombre)
