@@ -1,0 +1,140 @@
+import { cert, getApps, initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+
+const PROFILES = {
+  directiva: { nombre: 'José Lázaro López', rol: 'Directiva' },
+  dani: { nombre: 'Dani Lázaro', rol: 'Entrenador' },
+  sergio: { nombre: 'Sergio Lázaro', rol: 'Entrenador' }
+};
+const COOKIE_NAME = 'cdra_gestion_session';
+const SESSION_SECONDS = 60 * 60 * 12;
+
+function services() {
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
+  if (!raw) throw new Error('Falta FIREBASE_SERVICE_ACCOUNT.');
+  const app = getApps()[0] || initializeApp({ credential: cert(JSON.parse(raw)) });
+  return { auth: getAuth(app), db: getFirestore(app) };
+}
+function hashPassword(password, salt = randomBytes(16).toString('hex')) {
+  const hash = scryptSync(password, salt, 64).toString('hex');
+  return { salt, hash };
+}
+function verifyPassword(password, record) {
+  if (!record?.salt || !record?.hash) return false;
+  const actual = scryptSync(password, record.salt, 64);
+  const expected = Buffer.from(record.hash, 'hex');
+  return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+function sign(value) {
+  return createHmac('sha256', process.env.GESTION_SESSION_SECRET).update(value).digest('base64url');
+}
+function makeSession(profileId) {
+  const payload = Buffer.from(JSON.stringify({
+    profileId, nombre: PROFILES[profileId].nombre, rol: PROFILES[profileId].rol,
+    exp: Math.floor(Date.now() / 1000) + SESSION_SECONDS
+  })).toString('base64url');
+  return payload + '.' + sign(payload);
+}
+function readSession(req) {
+  const cookie = String(req.headers.cookie || '').split(';').map(x => x.trim())
+    .find(x => x.startsWith(COOKIE_NAME + '='));
+  if (!cookie) return null;
+  const token = decodeURIComponent(cookie.slice(COOKIE_NAME.length + 1));
+  const [payload, signature] = token.split('.');
+  if (!payload || !signature || !process.env.GESTION_SESSION_SECRET) return null;
+  const expected = Buffer.from(sign(payload));
+  const actual = Buffer.from(signature);
+  if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (!PROFILES[data.profileId] || data.exp < Math.floor(Date.now() / 1000)) return null;
+    return data;
+  } catch { return null; }
+}
+function setSessionCookie(res, token) {
+  res.setHeader('Set-Cookie', `${COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_SECONDS}`);
+}
+function clearSessionCookie(res) {
+  res.setHeader('Set-Cookie', `${COOKIE_NAME}=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0`);
+}
+function validPassword(value) {
+  return typeof value === 'string' && value.length >= 8 && value.length <= 128;
+}
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'Método no permitido.' }); }
+  try {
+    if (!process.env.GESTION_SESSION_SECRET || process.env.GESTION_SESSION_SECRET.length < 32) {
+      return res.status(503).json({ error: 'La seguridad de perfiles aún no está configurada.' });
+    }
+    const { auth, db } = services();
+    const action = String(req.body?.action || '');
+    if (action === 'bootstrap') {
+      const bearer = String(req.headers.authorization || '');
+      const token = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
+      if (!token) return res.status(401).json({ error: 'Sesión de Firebase requerida.' });
+      const decoded = await auth.verifyIdToken(token);
+      if (decoded.email_verified !== true || String(decoded.email || '').toLowerCase() !== 'texterdgc@gmail.com') {
+        return res.status(403).json({ error: 'No autorizado para configurar los perfiles.' });
+      }
+      if (req.body?.profileId !== 'directiva') return res.status(403).json({ error: 'La configuración inicial debe realizarse desde Directiva.' });
+      const ref = db.collection('gestion_seguridad').doc('perfiles');
+      const current = await ref.get();
+      if (current.exists && current.data()?.inicializado) return res.status(409).json({ error: 'Las contraseñas iniciales ya se han generado. No se pueden volver a mostrar.' });
+      const generated = {};
+      const records = {};
+      for (const id of Object.keys(PROFILES)) {
+        const password = randomBytes(12).toString('base64url');
+        generated[id] = password;
+        records[id] = { ...hashPassword(password), mustChangePassword: true, actualizadoEn: FieldValue.serverTimestamp() };
+      }
+      await db.runTransaction(async tx => {
+        const snap = await tx.get(ref);
+        if (snap.exists && snap.data()?.inicializado) throw new Error('BOOTSTRAP_ALREADY_DONE');
+        tx.set(ref, { inicializado: true, credenciales: records, creadoEn: FieldValue.serverTimestamp() });
+      });
+      return res.status(200).json({ ok: true, credentials: generated, message: 'Guarda y comunica cada contraseña por separado. Solo se mostrarán esta vez.' });
+    }
+    if (action === 'login') {
+      const profileId = String(req.body?.profileId || '');
+      const password = String(req.body?.password || '');
+      if (!PROFILES[profileId]) return res.status(400).json({ error: 'Perfil no válido.' });
+      const snap = await db.collection('gestion_seguridad').doc('perfiles').get();
+      if (!snap.exists || !snap.data()?.inicializado) return res.status(409).json({ error: 'Aún no se han configurado las contraseñas. Empieza desde Directiva.' });
+      const record = snap.data()?.credenciales?.[profileId];
+      if (!verifyPassword(password, record)) return res.status(401).json({ error: 'La contraseña individual no es correcta.' });
+      setSessionCookie(res, makeSession(profileId));
+      return res.status(200).json({ ok: true, profileId, nombre: PROFILES[profileId].nombre, rol: PROFILES[profileId].rol, mustChangePassword: Boolean(record.mustChangePassword) });
+    }
+    if (action === 'change') {
+      const session = readSession(req);
+      if (!session) return res.status(401).json({ error: 'La sesión individual ha caducado. Vuelve a entrar.' });
+      const currentPassword = String(req.body?.currentPassword || '');
+      const newPassword = String(req.body?.newPassword || '');
+      if (!validPassword(newPassword)) return res.status(400).json({ error: 'La nueva contraseña debe tener entre 8 y 128 caracteres.' });
+      const ref = db.collection('gestion_seguridad').doc('perfiles');
+      const snap = await ref.get();
+      const record = snap.data()?.credenciales?.[session.profileId];
+      if (!verifyPassword(currentPassword, record)) return res.status(401).json({ error: 'La contraseña actual no es correcta.' });
+      const next = { ...record, ...hashPassword(newPassword), mustChangePassword: false, actualizadoEn: FieldValue.serverTimestamp() };
+      await ref.update({ [`credenciales.${session.profileId}`]: next });
+      return res.status(200).json({ ok: true, mustChangePassword: false });
+    }
+    if (action === 'status') {
+      const session = readSession(req);
+      if (!session) return res.status(401).json({ ok: false });
+      return res.status(200).json({ ok: true, profileId: session.profileId, nombre: session.nombre, rol: session.rol });
+    }
+    if (action === 'logout') {
+      clearSessionCookie(res);
+      return res.status(200).json({ ok: true });
+    }
+    return res.status(400).json({ error: 'Acción no válida.' });
+  } catch (error) {
+    if (error?.message === 'BOOTSTRAP_ALREADY_DONE') return res.status(409).json({ error: 'Las contraseñas iniciales ya se han generado. No se pueden volver a mostrar.' });
+    console.error('gestion-perfil-auth:', error);
+    return res.status(500).json({ error: 'No se pudo completar la operación de seguridad.' });
+  }
+}
