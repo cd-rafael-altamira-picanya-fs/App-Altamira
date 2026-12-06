@@ -5936,7 +5936,7 @@ export default function App() {
     const edadLimpia = esEspecial ? '' : normalizarEdad(formEdad);
     const pinLimpio = String(formPinNuevo || '').trim();
     const pinFinal = pinLimpio || String(perfil?.pinUsuario || '');
-    const patronNuevaContrasena = /^(?=.*[a-z])(?=.*[A-Z])[A-Za-z0-9@#€_&+()\\/*"':;.!?=%\\~-]{8,}$/;
+    const patronNuevaContrasena = /^(?=.*[a-z])(?=.*[A-Z])[A-Za-z0-9@#€_&+()\\\/*"':;.!?=%\\~-]{8,}$/;
 
     if (nombreLimpio.length < 2) {
       alert('El campo Nombre / Seudónimo * es obligatorio.');
