@@ -6819,9 +6819,12 @@ export default function App() {
                   ref={correoConfirmInputRef}
                   type="text"
                   name="confirmacion-correo-manual"
-                  inputMode="email"
+                  inputMode="text"
+                  autoComplete="off"
+                  autoCorrect="off"
                   autoCapitalize="none"
                   spellCheck={false}
+                  data-lpignore="true"
                   className={`field-input ${formCorreoConfirm.trim() ? (formCorreo.trim().toLowerCase() === formCorreoConfirm.trim().toLowerCase() ? 'validation-match' : 'validation-mismatch') : ''}`}
                   placeholder="Escribe de nuevo tu correo electrónico *"
                   value={formCorreoConfirm}
