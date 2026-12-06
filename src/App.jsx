@@ -5743,11 +5743,16 @@ export default function App() {
 
         // Cuenta común de gestión: una autenticación segura y selección del perfil operativo.
         if (idIntroducido === 'texterdgc@gmail.com') {
-          const snapGestion = await getDocs(query(collection(db, 'perfiles'), limit(100)));
-          const perfilesGestion = deduplicarPerfilesLista([
-            ...perfilesClub,
-            ...snapGestion.docs.map((d) => ({ id: d.id, ...d.data() }))
-          ]);
+          // Leer los perfiles directamente de Firestore, sin depender de la copia local
+          // ni del límite de 100 documentos. La comparación ignora tildes y espacios dobles.
+          const snapGestion = await getDocs(collection(db, 'perfiles'));
+          const perfilesGestion = snapGestion.docs.map((d) => ({ id: d.id, ...d.data() }));
+          const normalizarNombreGestion = (valor) => String(valor || '')
+            .normalize('NFD')
+            .replace(/[\\u0300-\\u036f]/g, '')
+            .replace(/\\s+/g, ' ')
+            .trim()
+            .toLocaleLowerCase('es');
           const nombresGestion = [
             { nombre: 'José Lázaro López', rol: 'Directiva' },
             { nombre: 'Dani Lázaro', rol: 'Entrenador' },
@@ -5755,7 +5760,7 @@ export default function App() {
           ];
           const disponibles = nombresGestion.map((objetivo) => {
             const encontrado = perfilesGestion.find((item) =>
-              String(item.nombre || '').trim().toLocaleLowerCase('es') === objetivo.nombre.toLocaleLowerCase('es')
+              normalizarNombreGestion(item.nombre) === normalizarNombreGestion(objetivo.nombre)
             );
             return encontrado ? { ...encontrado, rol: objetivo.rol } : null;
           }).filter(Boolean);
