@@ -5172,6 +5172,14 @@ export default function App() {
   const [modoRegistroJugador, setModoRegistroJugador] = useState(false);
   const [correoPendienteVerificacion, setCorreoPendienteVerificacion] = useState('');
   const [selectorPerfilesGestion, setSelectorPerfilesGestion] = useState(null);
+  const [perfilGestionPendiente, setPerfilGestionPendiente] = useState(null);
+  const [claveGestionInput, setClaveGestionInput] = useState('');
+  const [errorGestionAuth, setErrorGestionAuth] = useState('');
+  const [credencialesInicialesGestion, setCredencialesInicialesGestion] = useState(null);
+  const [claveActualGestion, setClaveActualGestion] = useState('');
+  const [claveNuevaGestion, setClaveNuevaGestion] = useState('');
+  const [claveConfirmGestion, setClaveConfirmGestion] = useState('');
+  const [forzarCambioClaveGestion, setForzarCambioClaveGestion] = useState(false);
   const [mostrarAccesoPublico, setMostrarAccesoPublico] = useState(false);
   const [forzarOnboarding, setForzarOnboarding] = useState(false);
 
@@ -7189,25 +7197,9 @@ export default function App() {
                         color: '#fff'
                       }}
                       onClick={() => {
-                        const perfilGestion = {
-                          ...item,
-                          authUid: selectorPerfilesGestion.uid,
-                          correo: selectorPerfilesGestion.correo,
-                          pinUsuario: '',
-                          esReservaDirectiva: true
-                        };
-                        setPerfil(perfilGestion);
-                        guardarLocalSeguro('cdra_perfil', perfilGestion);
-                        guardarLocalSeguro('cdra_sesion_activa', '1');
-                        if (perfilGestion.rol === 'Directiva') guardarLocalSeguro('cdra_admin_activa', '1');
-                        else localStorage.removeItem('cdra_admin_activa');
-                        setIsAdmin(perfilGestion.rol === 'Directiva');
-                        setSesionIniciada(true);
-                        setForzarOnboarding(false);
-                        setCorreoPendienteVerificacion('');
-                        setPinLoginInput('');
-                        setSelectorPerfilesGestion(null);
-                        irAAvisosAlEntrar();
+                        setPerfilGestionPendiente(item);
+                        setClaveGestionInput('');
+                        setErrorGestionAuth('');
                       }}
                     >
                       <span style={{
@@ -7242,6 +7234,83 @@ export default function App() {
                   Cancelar
                 </button>
               </div>
+            </div>
+          )}
+
+          {perfilGestionPendiente && (
+            <div role="dialog" aria-modal="true" aria-labelledby="gestion-auth-title" style={{position:'fixed',inset:0,zIndex:10010,display:'flex',alignItems:'center',justifyContent:'center',padding:18,background:'rgba(5,12,25,.86)'}}>
+              <div className="card" style={{width:'100%',maxWidth:420,padding:22,border:'1px solid rgba(202,170,53,.7)'}}>
+                <h2 id="gestion-auth-title" style={{marginTop:0}}>Acceso individual · {perfilGestionPendiente.nombre}</h2>
+                <p style={{fontSize:13,opacity:.8}}>Introduce tu contraseña personal para acceder a este perfil.</p>
+                <input type="password" value={claveGestionInput} onChange={e=>setClaveGestionInput(e.target.value)} autoComplete="current-password" placeholder="Contraseña individual" style={{width:'100%',padding:12,marginBottom:10}} />
+                {errorGestionAuth && <p role="alert" style={{color:'#d9534f',fontSize:13}}>{errorGestionAuth}</p>}
+                <button type="button" className="btn-primary" style={{width:'100%'}} onClick={async()=>{
+                  try {
+                    setErrorGestionAuth('');
+                    const ids = {'jose lazaro lopez':'directiva','dani lazaro':'dani','sergio lazaro':'sergio'};
+                    const norm = String(perfilGestionPendiente.nombre||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/\\s+/g,' ').trim();
+                    const profileId = ids[norm];
+                    const response = await fetch('/api/gestion-perfil-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'login',profileId,password:claveGestionInput})});
+                    const data = await response.json();
+                    if(!response.ok) throw new Error(data.error||'No se pudo validar la contraseña.');
+                    const perfilGestion = {...perfilGestionPendiente,authUid:selectorPerfilesGestion?.uid||auth.currentUser?.uid,correo:'texterdgc@gmail.com',pinUsuario:'',esReservaDirectiva:true,gestionProfileId:profileId};
+                    setPerfil(perfilGestion); guardarLocalSeguro('cdra_perfil',perfilGestion); guardarLocalSeguro('cdra_sesion_activa','1');
+                    if(profileId==='directiva') guardarLocalSeguro('cdra_admin_activa','1'); else localStorage.removeItem('cdra_admin_activa');
+                    setIsAdmin(profileId==='directiva'); setSesionIniciada(true); setForzarOnboarding(false);
+                    setCorreoPendienteVerificacion(''); setPinLoginInput(''); setSelectorPerfilesGestion(null); setPerfilGestionPendiente(null); setClaveGestionInput('');
+                    setForzarCambioClaveGestion(Boolean(data.mustChangePassword));
+                    if(!data.mustChangePassword) irAAvisosAlEntrar();
+                  } catch(err) { setErrorGestionAuth(err.message||'Error de acceso.'); }
+                }}>Entrar</button>
+                {String(perfilGestionPendiente.nombre||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().includes('jose') && (
+                  <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:10}} onClick={async()=>{
+                    try {
+                      setErrorGestionAuth('');
+                      const token=await auth.currentUser?.getIdToken();
+                      const response=await fetch('/api/gestion-perfil-auth',{method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${token||''}`},body:JSON.stringify({action:'bootstrap',profileId:'directiva'})});
+                      const data=await response.json();
+                      if(!response.ok) throw new Error(data.error||'No se pudo generar la configuración inicial.');
+                      setCredencialesInicialesGestion(data.credentials);
+                    } catch(err) { setErrorGestionAuth(err.message||'No se pudo configurar.'); }
+                  }}>Generar las tres contraseñas iniciales</button>
+                )}
+                <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:10}} onClick={()=>{setPerfilGestionPendiente(null);setClaveGestionInput('');setErrorGestionAuth('');}}>Volver al selector</button>
+              </div>
+            </div>
+          )}
+
+          {credencialesInicialesGestion && (
+            <div role="dialog" aria-modal="true" style={{position:'fixed',inset:0,zIndex:10020,display:'flex',alignItems:'center',justifyContent:'center',padding:18,background:'rgba(5,12,25,.9)'}}>
+              <div className="card" style={{width:'100%',maxWidth:460,padding:22}}>
+                <h2 style={{marginTop:0}}>Contraseñas iniciales</h2>
+                <p>Guarda esta información ahora. Por seguridad, las contraseñas solo se muestran una vez. Comunica cada una únicamente a su titular.</p>
+                {Object.entries({directiva:'José · Directiva',dani:'Dani · Entrenador',sergio:'Sergio · Entrenador'}).map(([id,label])=><div key={id} style={{padding:'10px 0',borderBottom:'1px solid rgba(128,128,128,.25)'}}><strong>{label}</strong><div style={{fontFamily:'monospace',wordBreak:'break-all'}}>{credencialesInicialesGestion[id]}</div></div>)}
+                <button type="button" className="btn-primary" style={{width:'100%',marginTop:16}} onClick={()=>{setCredencialesInicialesGestion(null);setErrorGestionAuth('');}}>Ya las he guardado</button>
+              </div>
+            </div>
+          )}
+
+          {forzarCambioClaveGestion && (
+            <div role="dialog" aria-modal="true" style={{position:'fixed',inset:0,zIndex:10030,display:'flex',alignItems:'center',justifyContent:'center',padding:18,background:'rgba(5,12,25,.9)'}}>
+              <form className="card" style={{width:'100%',maxWidth:420,padding:22}} onSubmit={async(e)=>{
+                e.preventDefault();
+                if(claveNuevaGestion.length<8){setErrorGestionAuth('La nueva contraseña debe tener al menos 8 caracteres.');return;}
+                if(claveNuevaGestion!==claveConfirmGestion){setErrorGestionAuth('Las contraseñas nuevas no coinciden.');return;}
+                try {
+                  const response=await fetch('/api/gestion-perfil-auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'change',currentPassword:claveActualGestion,newPassword:claveNuevaGestion})});
+                  const data=await response.json();
+                  if(!response.ok) throw new Error(data.error||'No se pudo cambiar la contraseña.');
+                  setForzarCambioClaveGestion(false);setClaveActualGestion('');setClaveNuevaGestion('');setClaveConfirmGestion('');setErrorGestionAuth('');irAAvisosAlEntrar();
+                } catch(err){setErrorGestionAuth(err.message||'No se pudo cambiar la contraseña.');}
+              }}>
+                <h2 style={{marginTop:0}}>Crea tu contraseña personal</h2>
+                <p>Por seguridad, debes cambiar la contraseña temporal antes de continuar. Mínimo 8 caracteres.</p>
+                <input type="password" required autoComplete="current-password" placeholder="Contraseña temporal actual" value={claveActualGestion} onChange={e=>setClaveActualGestion(e.target.value)} style={{width:'100%',padding:11,marginBottom:9}}/>
+                <input type="password" required minLength={8} autoComplete="new-password" placeholder="Nueva contraseña" value={claveNuevaGestion} onChange={e=>setClaveNuevaGestion(e.target.value)} style={{width:'100%',padding:11,marginBottom:9}}/>
+                <input type="password" required minLength={8} autoComplete="new-password" placeholder="Repite la nueva contraseña" value={claveConfirmGestion} onChange={e=>setClaveConfirmGestion(e.target.value)} style={{width:'100%',padding:11,marginBottom:9}}/>
+                {errorGestionAuth && <p role="alert" style={{color:'#d9534f'}}>{errorGestionAuth}</p>}
+                <button type="submit" className="btn-primary" style={{width:'100%'}}>Guardar contraseña y continuar</button>
+              </form>
             </div>
           )}
         </main>
