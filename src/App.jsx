@@ -5767,25 +5767,37 @@ export default function App() {
           const directivaEnFirestore = perfilesGestion.find((item) =>
             normalizarNombreGestion(item.nombre) === normalizarNombreGestion('José Lázaro López')
           );
-          if (!directivaEnFirestore && directivaLocal) {
+          if (!directivaEnFirestore) {
+            // Si la ficha antigua solo existía como perfil activo local y se perdió al cerrar sesión,
+            // reconstruimos únicamente la ficha mínima conocida de Directiva. No se toca el resto.
+            const directivaOrigen = directivaLocal || {
+              nombre: 'José Lázaro López',
+              correo: '',
+              rol: 'Directiva',
+              categoria: 'Directiva',
+              telefono: '',
+              foto: '',
+              esReservaDirectiva: true,
+              tipoSlot: 'Directiva'
+            };
             const idDirectiva = crearIdPerfil(
-              directivaLocal.nombre,
+              directivaOrigen.nombre,
               '',
-              directivaLocal.correo || '',
+              directivaOrigen.correo || '',
               'Directiva'
             );
             const fichaDirectiva = {
               id: idDirectiva,
-              nombre: String(directivaLocal.nombre).trim(),
-              correo: String(directivaLocal.correo || '').trim().toLowerCase(),
+              nombre: String(directivaOrigen.nombre).trim(),
+              correo: String(directivaOrigen.correo || '').trim().toLowerCase(),
               rol: 'Directiva',
               categoria: 'Directiva',
               dorsal: '',
-              telefono: limpiarTelefono(directivaLocal.telefono || ''),
+              telefono: limpiarTelefono(directivaOrigen.telefono || ''),
               edad: '',
-              foto: directivaLocal.foto || '',
-              esReservaDirectiva: Boolean(directivaLocal.esReservaDirectiva),
-              tipoSlot: directivaLocal.tipoSlot || 'Directiva',
+              foto: directivaOrigen.foto || '',
+              esReservaDirectiva: Boolean(directivaOrigen.esReservaDirectiva),
+              tipoSlot: directivaOrigen.tipoSlot || 'Directiva',
               actualizadoEn: serverTimestamp()
             };
             try {
