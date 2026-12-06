@@ -6724,6 +6724,7 @@ export default function App() {
                 <label className="field-label">Correo electrónico *</label>
                 <input
                   type="email"
+                  name="correo-registro"
                   className={`field-input ${formCorreoConfirm.trim() ? (formCorreo.trim().toLowerCase() === formCorreoConfirm.trim().toLowerCase() ? 'validation-match' : 'validation-mismatch') : ''}`}
                   placeholder="Correo electrónico *"
                   value={formCorreo}
@@ -6736,15 +6737,20 @@ export default function App() {
               <div className="field-group">
                 <label className="field-label">Confirmar correo electrónico *</label>
                 <input
-                  type="email"
+                  type="text"
+                  name="confirmacion-correo-manual"
+                  inputMode="email"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   className={`field-input ${formCorreoConfirm.trim() ? (formCorreo.trim().toLowerCase() === formCorreoConfirm.trim().toLowerCase() ? 'validation-match' : 'validation-mismatch') : ''}`}
                   placeholder="Escribe de nuevo tu correo electrónico *"
                   value={formCorreoConfirm}
                   onChange={(e) => setFormCorreoConfirm(e.target.value)}
-                  onPaste={(e) => e.preventDefault()}
-                  onCut={(e) => e.preventDefault()}
-                  onDrop={(e) => e.preventDefault()}
-                  autoComplete="off"
+                  onPaste={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                  onBeforeInput={(e) => { if (e.nativeEvent?.inputType === 'insertFromPaste') e.preventDefault(); }}
+                  onCut={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                  onDrop={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                  autoComplete="new-password"
                   required
                 />
               </div>
