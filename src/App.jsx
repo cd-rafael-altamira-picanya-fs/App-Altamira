@@ -5984,6 +5984,19 @@ export default function App() {
     alert(`Perfil de ${rolElegido} creado correctamente sin dorsal.`);
   };
 
+  const prepararFormularioRegistroNuevo = () => {
+    setFormNombre('');
+    setFormCorreo('');
+    setFormRol('Jugador');
+    setFormCategoria('');
+    setFormDorsal('');
+    setFormTelefono('');
+    setFormEdad('');
+    setFormFoto('');
+    setFormPinNuevo('');
+    setFormPinConfirm('');
+  };
+
   const handleCerrarSesion = () => {
     localStorage.removeItem('cdra_sesion_activa');
     localStorage.removeItem('cdra_admin_activa');
@@ -6509,7 +6522,7 @@ export default function App() {
                 <button type="button" className="home-secondary-btn" onClick={() => { setModoRegistroJugador(false); setMostrarAccesoPublico(true); }}>
                   <Lock size={20} /> Acceso del Club
                 </button>
-                <button type="button" className="home-register-btn" onClick={() => { setModoRegistroJugador(true); setMostrarAccesoPublico(true); }}>
+                <button type="button" className="home-register-btn" onClick={() => { prepararFormularioRegistroNuevo(); setModoRegistroJugador(true); setMostrarAccesoPublico(true); }}>
                   <UserPlus size={20} /> Registrarse
                 </button>
               </div>
@@ -6582,16 +6595,8 @@ export default function App() {
                 type="button"
                 className="btn-rsvp auth-secondary-btn"
                 onClick={() => {
+                  prepararFormularioRegistroNuevo();
                   setModoRegistroJugador(true);
-                  setFormNombre('');
-                  setFormCorreo('');
-                  setFormDorsal('');
-                  setFormCategoria('');
-                  setFormTelefono('');
-                  setFormEdad('');
-                  setFormFoto('');
-                  setFormPinNuevo('');
-                  setFormPinConfirm('');
                 }}
               >
                 <UserPlus size={14} /> Registrarse como Jugador
