@@ -4984,10 +4984,8 @@ function deduplicarPerfilesLista(lista) {
 }
 
 export default function App() {
-  const [tab, setTabState] = useState(() => {
-    const savedTab = localStorage.getItem('cdra_tab_activa') || 'inicio';
-    return savedTab === 'chat' ? 'partidos' : savedTab;
-  });
+  // Cada nueva entrada a la aplicación comienza siempre en la portada.
+  const [tab, setTabState] = useState('inicio');
   const setTab = (nuevaTab) => {
     const segura = nuevaTab === 'chat' ? 'partidos' : nuevaTab;
     setTabState(segura);
