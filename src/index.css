@@ -1715,13 +1715,13 @@ body {
   background-size: cover;
 }
 
-/* Fondo blanco uniforme en todas las pestañas principales. */
+/* Fondo azul grisáceo muy suave: mantiene contraste y evita el blanco puro. */
 html,
 body,
 #root {
-  background: #ffffff !important;
-  background-color: #ffffff !important;
-  background-image: none !important;
+  background: #eaf0f7 !important;
+  background-color: #eaf0f7 !important;
+  background-image: linear-gradient(135deg, #edf3fa 0%, #e5edf6 100%) !important;
 }
 body {
   background-attachment: initial !important;
@@ -2062,7 +2062,7 @@ body {
 
 /* Rediseño de portada inspirado en la referencia visual del club. */
 :root { --primary: #0b223d; --accent: #f7cf35; }
-body { background: #f5f7fa !important; color: #0b223d; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+body { background: linear-gradient(135deg, #edf3fa 0%, #e5edf6 100%) fixed !important; color: #0b223d; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
 .header {
   position: relative; top: auto; min-height: 112px;
   padding: 18px clamp(18px, 4vw, 52px); gap: 22px;
