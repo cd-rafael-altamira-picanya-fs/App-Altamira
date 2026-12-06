@@ -43,8 +43,39 @@ import {
   Phone,
   RefreshCw,
   ExternalLink,
-  Pencil
+  Pencil,
+  Eye,
+  EyeOff
 } from 'lucide-react';
+
+
+function PasswordInput(props) {
+  const [visible, setVisible] = useState(false);
+  const { style, ...inputProps } = props;
+  return (
+    <div style={{ position: 'relative', width: '100%' }}>
+      <input
+        {...inputProps}
+        type={visible ? 'text' : 'password'}
+        style={{ ...style, paddingRight: '46px', boxSizing: 'border-box' }}
+      />
+      <button
+        type="button"
+        aria-label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+        title={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+        onClick={() => setVisible(value => !value)}
+        style={{
+          position: 'absolute', right: 7, top: '50%', transform: 'translateY(-50%)',
+          border: 0, background: 'transparent', color: 'inherit', opacity: .8,
+          padding: 7, display: 'flex', alignItems: 'center', justifyContent: 'center',
+          cursor: 'pointer'
+        }}
+      >
+        {visible ? <EyeOff size={19} /> : <Eye size={19} />}
+      </button>
+    </div>
+  );
+}
 
 const NOMBRE_CLUB_APP = 'C.D. Rafael Altamira Picanya';
 const NOMBRE_CREADOR_APP = '@dagakol';
