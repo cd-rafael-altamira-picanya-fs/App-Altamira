@@ -6577,6 +6577,7 @@ export default function App() {
                 required
               />
               <button type="submit" className="btn-primary">Entrar</button>
+              <button type="button" className="btn-rsvp auth-secondary-btn" onClick={() => setMostrarAccesoPublico(false)}>Volver a la portada</button>
               <button
                 type="button"
                 className="btn-rsvp auth-secondary-btn"
