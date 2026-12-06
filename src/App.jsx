@@ -6840,7 +6840,7 @@ export default function App() {
                   type="password"
                   name="confirmacion-correo-manual"
                   inputMode="text"
-                  autoComplete="new-password"
+                  autoComplete="off"
                   autoCorrect="off"
                   autoCapitalize="none"
                   spellCheck={false}
