@@ -23,6 +23,7 @@ import {
   Unlock,
   User,
   Award,
+  ArrowRight,
   Camera,
   KeyRound,
   Navigation,
@@ -4984,7 +4985,7 @@ function deduplicarPerfilesLista(lista) {
 
 export default function App() {
   const [tab, setTabState] = useState(() => {
-    const savedTab = localStorage.getItem('cdra_tab_activa') || 'partidos';
+    const savedTab = localStorage.getItem('cdra_tab_activa') || 'inicio';
     return savedTab === 'chat' ? 'partidos' : savedTab;
   });
   const setTab = (nuevaTab) => {
@@ -4995,7 +4996,7 @@ export default function App() {
 
   // Navegación táctil entre las cinco pestañas principales.
   // Touch Events evitan perder el gesto cuando Android cancela un Pointer Event.
-  const tabsPrincipales = ['partidos', 'liga', 'resultados-liga', 'plantilla', 'avisos'];
+  const tabsPrincipales = ['inicio', 'partidos', 'plantilla', 'avisos', 'perfil', 'liga', 'resultados-liga'];
   const tabActualRef = useRef(tab);
   tabActualRef.current = tab;
 
@@ -6887,7 +6888,7 @@ export default function App() {
         )}
 
         <div className="header-content">
-          <h1>{NOMBRE_CLUB_APP}</h1>
+          <div className="header-branding"><h1>{NOMBRE_CLUB_APP}</h1><p className="header-subtitle">PICANYA · FÚTBOL SALA</p></div>
 
           <div className="header-actions">
             <button
@@ -6945,6 +6946,20 @@ export default function App() {
               Publicado por {alertaAvisoEntrante.autor}
             </div>
           </div>
+        )}
+
+        {tab === 'inicio' && (
+          <section className="home-hero">
+            <div className="home-hero-inner">
+              <div className="home-eyebrow">FÚTBOL SALA · PICANYA</div>
+              <h2>C.D. Rafael Altamira <span>Picanya</span></h2>
+              <p className="home-description">Toda la actualidad del club en un solo sitio: próximo partido, resultados, plantilla y noticias. Y el acceso privado para jugadores y cuerpo técnico.</p>
+              <div className="home-actions">
+                <button type="button" className="home-primary-btn" onClick={() => setTab('partidos')}>Ver partidos <ArrowRight size={22} /></button>
+                <button type="button" className="home-secondary-btn" onClick={() => setTab('perfil')}><Lock size={20} /> Acceso del Club</button>
+              </div>
+            </div>
+          </section>
         )}
 
         {tab === 'partidos' && (
@@ -8004,27 +8019,14 @@ export default function App() {
         )}
       </main>
 
-      <nav className="bottom-nav">
-        <button className={`nav-btn ${tab === 'partidos' ? 'active' : ''}`} onClick={() => { setTab('partidos'); setShowForm(false); setEditandoAvisoId(null); }}>
-          <Calendar />
-          Partidos
-        </button>
-        <button className={`nav-btn ${tab === 'liga' ? 'active' : ''}`} onClick={() => { setTab('liga'); setShowForm(false); setEditandoAvisoId(null); }}>
-          <Trophy />
-          Liga/Goles
-        </button>
-        <button className={`nav-btn ${tab === 'resultados-liga' ? 'active' : ''}`} onClick={() => { setTab('resultados-liga'); setShowForm(false); setEditandoAvisoId(null); }}>
-          <Award />
-          Resultados
-        </button>
-        <button className={`nav-btn ${tab === 'plantilla' ? 'active' : ''}`} onClick={() => { setTab('plantilla'); setShowForm(false); setEditandoAvisoId(null); }}>
-          <Shield />
-          Plantilla
-        </button>
-        <button className={`nav-btn ${tab === 'avisos' ? 'active' : ''}`} onClick={() => { setTab('avisos'); setShowForm(false); setEditandoAvisoId(null); }}>
-          <Bell />
-          Avisos
-        </button>
+      <nav className="bottom-nav" aria-label="Navegación principal">
+        <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} onClick={() => { setTab('inicio'); setShowForm(false); setEditandoAvisoId(null); }}>Inicio</button>
+        <button className={`nav-btn ${tab === 'partidos' ? 'active' : ''}`} onClick={() => { setTab('partidos'); setShowForm(false); setEditandoAvisoId(null); }}><Calendar />Partidos</button>
+        <button className={`nav-btn ${tab === 'plantilla' ? 'active' : ''}`} onClick={() => { setTab('plantilla'); setShowForm(false); setEditandoAvisoId(null); }}><Shield />Plantilla</button>
+        <button className={`nav-btn ${tab === 'avisos' ? 'active' : ''}`} onClick={() => { setTab('avisos'); setShowForm(false); setEditandoAvisoId(null); }}><Bell />Noticias</button>
+        <button className={`nav-btn ${tab === 'perfil' ? 'active' : ''}`} onClick={() => { setTab('perfil'); setShowForm(false); setEditandoAvisoId(null); }}><User />El club</button>
+        <button className={`nav-btn ${tab === 'liga' ? 'active' : ''}`} onClick={() => { setTab('liga'); setShowForm(false); setEditandoAvisoId(null); }}><Trophy />Liga</button>
+        <button className={`nav-btn ${tab === 'resultados-liga' ? 'active' : ''}`} onClick={() => { setTab('resultados-liga'); setShowForm(false); setEditandoAvisoId(null); }}><Award />Resultados</button>
       </nav>
     </div>
   );
