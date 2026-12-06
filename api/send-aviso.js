@@ -2,6 +2,7 @@ import nodemailer from 'nodemailer';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
+import { createHmac, timingSafeEqual } from 'node:crypto';
 
 function getAdminServices() {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
@@ -13,6 +14,34 @@ function getAdminServices() {
 
 function normalizarCorreo(value) {
   return String(value || '').trim().toLowerCase();
+}
+
+const PERFILES_GESTION = {
+  directiva: { nombre: 'José Lázaro López', rol: 'Directiva' },
+  dani: { nombre: 'Dani Lázaro', rol: 'Entrenador' },
+  sergio: { nombre: 'Sergio Lázaro', rol: 'Entrenador' }
+};
+
+function verificarSesionGestion(req) {
+  const secret = process.env.GESTION_SESSION_SECRET;
+  if (!secret) return null;
+  const cookie = String(req.headers.cookie || '').split(';').map(x => x.trim())
+    .find(x => x.startsWith('cdra_gestion_session='));
+  if (!cookie) return null;
+  try {
+    const token = decodeURIComponent(cookie.slice('cdra_gestion_session='.length));
+    const [payload, signature] = token.split('.');
+    if (!payload || !signature) return null;
+    const expected = createHmac('sha256', secret).update(payload).digest('base64url');
+    const a = Buffer.from(signature);
+    const b = Buffer.from(expected);
+    if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (!PERFILES_GESTION[data.profileId] || data.exp < Math.floor(Date.now() / 1000)) return null;
+    return { ...data, ...PERFILES_GESTION[data.profileId] };
+  } catch {
+    return null;
+  }
 }
 
 export default async function handler(req, res) {
@@ -31,9 +60,9 @@ export default async function handler(req, res) {
     if (decoded.email_verified !== true || normalizarCorreo(decoded.email) !== 'texterdgc@gmail.com') {
       return res.status(403).json({ error: 'Solo la cuenta verificada de gestión del club puede enviar avisos.' });
     }
-
-    // El buzón común representa los tres perfiles autorizados de gestión.
-    const perfilAutor = { nombre: 'Equipo de gestión (Directiva y entrenadores)' };
+    const sesionGestion = verificarSesionGestion(req);
+    if (!sesionGestion) return res.status(403).json({ error: 'Debes validar tu contraseña individual para enviar avisos.' });
+    const perfilAutor = { nombre: sesionGestion.nombre };
 
     const avisoId = String(req.body?.avisoId || '').trim();
     const titulo = String(req.body?.titulo || '').trim().slice(0, 180);
