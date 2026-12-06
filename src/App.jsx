@@ -5209,6 +5209,7 @@ export default function App() {
   );
   const jugadoresCategoriaActiva = plantilla.filter((jugador) => {
     const categoriaJugador = String(jugador.categoria || '').trim();
+    if (categoriaPlantillaActiva === '__sin_categoria__') return !categoriaJugador;
     const generoJugador = categoriaJugador.endsWith('♀') ? '♀' : categoriaJugador.endsWith('♂') ? '♂' : '';
     const generoSeleccionado = categoriaPlantillaActiva.endsWith('♀') ? '♀' : '♂';
     return normalizarCategoria(categoriaJugador) === normalizarCategoria(categoriaPlantillaActiva) &&
@@ -5614,13 +5615,16 @@ export default function App() {
 
   const sincronizarJugadorEnPlantilla = async (perfilDatos, incluirFoto = true) => {
     if (esRolSinDorsal(perfilDatos.rol)) return;
-    const idJugador = `reg_${crearIdPerfil(perfilDatos.nombre, perfilDatos.dorsal, perfilDatos.correo || '', perfilDatos.rol || '')}`;
+    const correoJugador = String(perfilDatos.correo || '').trim().toLowerCase();
+    const idCalculado = `reg_${crearIdPerfil(perfilDatos.nombre, perfilDatos.dorsal, correoJugador, perfilDatos.rol || '')}`;
+    const existente = plantilla.find((j) => j.id === idCalculado || (correoJugador && String(j.correo || '').trim().toLowerCase() === correoJugador));
+    const idJugador = existente?.id || idCalculado;
     const telefonoLimpio = limpiarTelefono(perfilDatos.telefono);
     const edadLimpia = normalizarEdad(perfilDatos.edad);
-    const existente = plantilla.find((j) => j.id === idJugador);
     const jugadorDoc = {
       dorsal: String(perfilDatos.dorsal).trim(),
       nombre: perfilDatos.nombre.trim(),
+      correo: correoJugador,
       posicion: existente?.posicion || 'Sin asignar',
       categoria: perfilDatos.categoria || '',
       telefono: telefonoLimpio,
@@ -5686,7 +5690,7 @@ export default function App() {
       }
     }
 
-    if (!esEspecial && categoriaLimpia) {
+    if (!esEspecial) {
       await sincronizarJugadorEnPlantilla(
         {
           ...perfilDatos,
@@ -5856,7 +5860,6 @@ export default function App() {
       const nombreAlta = formNombre.trim();
       const correoAlta = formCorreo.trim().toLowerCase();
       const telefonoAlta = limpiarTelefono(formTelefono);
-      const categoriaAlta = String(formCategoria || '').trim();
       const claveAlta = String(formPinNuevo || '');
       const claveValida = claveAlta.length >= 8 && /^[A-Za-z0-9@#€_&+()\x2f*"':;!.?=%-]+$/.test(claveAlta);
 
@@ -5870,10 +5873,6 @@ export default function App() {
       }
       if (telefonoAlta.length < 6) {
         alert('Introduce un teléfono de contacto válido (mínimo 6 dígitos).');
-        return;
-      }
-      if (!categoriaAlta || !CATEGORIAS_CLUB.includes(categoriaAlta)) {
-        alert('Selecciona la categoría del equipo al que perteneces.');
         return;
       }
       if (!claveValida) {
@@ -5899,7 +5898,7 @@ export default function App() {
         nombre: nombreAlta,
         correo: correoAlta,
         rol: 'Jugador',
-        categoria: categoriaAlta,
+        categoria: '',
         dorsal: '',
         telefono: telefonoAlta,
         edad: '',
@@ -5919,7 +5918,8 @@ export default function App() {
       setPinLoginInput('');
       await sincronizarPerfilEnClub(perfilNuevo, '');
       irAAvisosAlEntrar();
-      alert(`¡Registro completado! Ya formas parte de ${categoriaAlta}. Cuando quieras, completa tu dorsal y demás datos deportivos desde Mi perfil.`);
+      setCategoriaPlantillaActiva('__sin_categoria__');
+      alert('¡Registro completado! Tu perfil aparece en Plantilla, dentro de «Sin categoría». Para incorporarte a tu equipo, completa los datos deportivos que faltan desde Mi perfil.');
       return;
     }
 
@@ -6726,14 +6726,6 @@ export default function App() {
                   onChange={(e) => setFormTelefono(e.target.value)}
                   autoComplete="tel"
                   required
-                />
-              </div>
-
-              <div className="field-group">
-                <label className="field-label">Equipo / Categoría *</label>
-                <SelectorCategoriaYGenero
-                  valorActual={formCategoria}
-                  onChangeValor={(val) => setFormCategoria(val)}
                 />
               </div>
 
@@ -7707,6 +7699,15 @@ export default function App() {
             </div>
 
             <div className="subtabs plantilla-categories" aria-label="Categorías de la plantilla">
+              <button
+                type="button"
+                className={`subtab plantilla-category-tab ${categoriaPlantillaActiva === '__sin_categoria__' ? 'active' : ''}`}
+                onClick={() => setCategoriaPlantillaActiva('__sin_categoria__')}
+                aria-pressed={categoriaPlantillaActiva === '__sin_categoria__'}
+              >
+                <span>Sin categoría</span>
+                <span className="plantilla-category-count">{plantilla.filter((jugador) => !String(jugador.categoria || '').trim()).length}</span>
+              </button>
               {CATEGORIAS_CLUB.map((categoria) => {
                 const cuenta = plantilla.filter((jugador) => {
                   const catJugador = String(jugador.categoria || '').trim();
@@ -7730,10 +7731,17 @@ export default function App() {
               })}
             </div>
 
+            {categoriaPlantillaActiva === '__sin_categoria__' && jugadoresCategoriaActiva.length > 0 && (
+              <div className="card plantilla-pending-notice">
+                <strong>Completa tu perfil para entrar en tu categoría</strong>
+                <span>Estos jugadores todavía no tienen asignado un equipo. Para aparecer en su categoría, cada jugador debe completar los datos deportivos que faltan desde <b>Mi perfil</b>.</span>
+              </div>
+            )}
+
             {jugadoresCategoriaActiva.length === 0 ? (
               <div className="card empty-state-card plantilla-empty-state">
-                <strong>{categoriaPlantillaActiva}</strong>
-                <span>Todavía no hay jugadores registrados en esta categoría.</span>
+                <strong>{categoriaPlantillaActiva === '__sin_categoria__' ? 'Sin categoría' : categoriaPlantillaActiva}</strong>
+                <span>{categoriaPlantillaActiva === '__sin_categoria__' ? 'No hay jugadores pendientes de completar su perfil.' : 'Todavía no hay jugadores registrados en esta categoría.'}</span>
               </div>
             ) : jugadoresCategoriaActiva.map((j) => {
               const telJugador = limpiarTelefono(j.telefono || '');
