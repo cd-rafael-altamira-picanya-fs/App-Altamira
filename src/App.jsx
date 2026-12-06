@@ -5169,15 +5169,27 @@ export default function App() {
   const correoConfirmInputRef = useRef(null);
   const correoConfirmManualValueRef = useRef('');
   useEffect(() => {
-    const campo = correoConfirmInputRef.current;
-    if (!campo) return undefined;
+    const esCampoConfirmacion = (objetivo) =>
+      objetivo instanceof Element &&
+      objetivo.matches('input[name="confirmacion-correo-manual"]');
+
+    const bloquearPortapapeles = (evento) => {
+      if (!esCampoConfirmacion(evento.target)) return;
+      evento.preventDefault();
+      evento.stopPropagation();
+      if (typeof evento.stopImmediatePropagation === 'function') {
+        evento.stopImmediatePropagation();
+      }
+    };
 
     const bloquearInsercionExterna = (evento) => {
-      const tipo = String(evento.inputType || '');
+      if (!esCampoConfirmacion(evento.target)) return;
+      const tipo = String(evento.inputType || '').toLowerCase();
       if (
-        tipo.startsWith('insertFrom') ||
-        tipo === 'insertReplacementText' ||
-        tipo === 'insertCompositionText'
+        tipo.includes('paste') ||
+        tipo.includes('drop') ||
+        tipo === 'insertreplacementtext' ||
+        tipo === 'insertfromyank'
       ) {
         evento.preventDefault();
         evento.stopPropagation();
@@ -5186,27 +5198,26 @@ export default function App() {
         }
       }
     };
-    const bloquearPortapapeles = (evento) => {
-      evento.preventDefault();
-      evento.stopPropagation();
-      if (typeof evento.stopImmediatePropagation === 'function') {
-        evento.stopImmediatePropagation();
-      }
-    };
-    const restaurarSiSeInserto = (evento) => {
-      const tipo = String(evento.inputType || '');
+
+    const restaurarInsercionExterna = (evento) => {
+      if (!esCampoConfirmacion(evento.target)) return;
+      const tipo = String(evento.inputType || '').toLowerCase();
       if (
-        tipo.startsWith('insertFrom') ||
-        tipo === 'insertReplacementText' ||
-        tipo === 'insertCompositionText'
+        tipo.includes('paste') ||
+        tipo.includes('drop') ||
+        tipo === 'insertreplacementtext' ||
+        tipo === 'insertfromyank'
       ) {
-        campo.value = correoConfirmManualValueRef.current;
-        campo.dispatchEvent(new Event('input', { bubbles: true }));
+        const valorManual = correoConfirmManualValueRef.current;
+        evento.target.value = valorManual;
+        setFormCorreoConfirm(valorManual);
       } else {
-        correoConfirmManualValueRef.current = campo.value;
+        correoConfirmManualValueRef.current = evento.target.value;
       }
     };
+
     const bloquearAtajos = (evento) => {
+      if (!esCampoConfirmacion(evento.target)) return;
       if (
         ((evento.ctrlKey || evento.metaKey) && ['v', 'V'].includes(evento.key)) ||
         (evento.shiftKey && evento.key === 'Insert')
@@ -5215,24 +5226,24 @@ export default function App() {
       }
     };
 
-    campo.addEventListener('paste', bloquearPortapapeles, true);
-    campo.addEventListener('beforeinput', bloquearInsercionExterna, true);
-    campo.addEventListener('input', restaurarSiSeInserto, true);
-    campo.addEventListener('drop', bloquearPortapapeles, true);
-    campo.addEventListener('cut', bloquearPortapapeles, true);
-    campo.addEventListener('contextmenu', bloquearPortapapeles, true);
-    campo.addEventListener('keydown', bloquearAtajos, true);
+    document.addEventListener('paste', bloquearPortapapeles, true);
+    document.addEventListener('beforeinput', bloquearInsercionExterna, true);
+    document.addEventListener('input', restaurarInsercionExterna, true);
+    document.addEventListener('drop', bloquearPortapapeles, true);
+    document.addEventListener('cut', bloquearPortapapeles, true);
+    document.addEventListener('contextmenu', bloquearPortapapeles, true);
+    document.addEventListener('keydown', bloquearAtajos, true);
 
     return () => {
-      campo.removeEventListener('paste', bloquearPortapapeles, true);
-      campo.removeEventListener('beforeinput', bloquearInsercionExterna, true);
-      campo.removeEventListener('input', restaurarSiSeInserto, true);
-      campo.removeEventListener('drop', bloquearPortapapeles, true);
-      campo.removeEventListener('cut', bloquearPortapapeles, true);
-      campo.removeEventListener('contextmenu', bloquearPortapapeles, true);
-      campo.removeEventListener('keydown', bloquearAtajos, true);
+      document.removeEventListener('paste', bloquearPortapapeles, true);
+      document.removeEventListener('beforeinput', bloquearInsercionExterna, true);
+      document.removeEventListener('input', restaurarInsercionExterna, true);
+      document.removeEventListener('drop', bloquearPortapapeles, true);
+      document.removeEventListener('cut', bloquearPortapapeles, true);
+      document.removeEventListener('contextmenu', bloquearPortapapeles, true);
+      document.removeEventListener('keydown', bloquearAtajos, true);
     };
-  }, [modoRegistroJugador, mostrarAccesoPublico, forzarOnboarding]);
+  }, []);
 
   const [formRol, setFormRol] = useState(perfil.rol || 'Jugador');
   const [formCategoria, setFormCategoria] = useState(perfil.categoria || '');
