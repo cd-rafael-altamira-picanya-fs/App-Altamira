@@ -7714,7 +7714,17 @@ export default function App() {
               </button>
               {mostrarMenuCategoriasPlantilla && (
                 <div id="plantilla-category-menu" className="plantilla-category-menu">
-                  {CATEGORIAS_CLUB.map((categoria) => {
+                  {[...CATEGORIAS_CLUB]
+                    .sort((a, b) => {
+                      const baseA = a.replace(/[♂♀]/g, '').trim();
+                      const baseB = b.replace(/[♂♀]/g, '').trim();
+                      const ordenBase = baseA.localeCompare(baseB, 'es', { sensitivity: 'base' });
+                      if (ordenBase !== 0) return ordenBase;
+                      const generoA = a.endsWith('♂') ? 0 : 1;
+                      const generoB = b.endsWith('♂') ? 0 : 1;
+                      return generoA - generoB;
+                    })
+                    .map((categoria) => {
                     const cuenta = plantilla.filter((jugador) => {
                       const catJugador = String(jugador.categoria || '').trim();
                       if (!catJugador) return false;
@@ -7733,7 +7743,7 @@ export default function App() {
                           setMostrarMenuCategoriasPlantilla(false);
                         }}
                       >
-                        <span>{categoria}</span>
+                        <span><TextoConSignoGenero texto={categoria} /></span>
                         <span className="plantilla-category-count">{cuenta}</span>
                       </button>
                     );
