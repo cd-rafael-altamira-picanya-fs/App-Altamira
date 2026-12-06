@@ -7267,7 +7267,7 @@ export default function App() {
                   try {
                     setErrorGestionAuth('');
                     const ids = {'jose lazaro lopez':'directiva','dani lazaro':'dani','sergio lazaro':'sergio'};
-                    const norm = String(perfilGestionPendiente.nombre||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/\\s+/g,' ').trim();
+                    const norm = String(perfilGestionPendiente.nombre||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
                     const profileId = ids[norm];
                     const firebaseToken = await auth.currentUser?.getIdToken();
                     const response = await fetch('/api/gestion-perfil-auth',{method:'POST',headers:{'Content-Type':'application/json','Authorization':\`Bearer \${firebaseToken||''}\`},body:JSON.stringify({action:'login',profileId,password:claveGestionInput})});
@@ -7282,7 +7282,7 @@ export default function App() {
                     if(!data.mustChangePassword) irAAvisosAlEntrar();
                   } catch(err) { setErrorGestionAuth(err.message||'Error de acceso.'); }
                 }}>Entrar</button>
-                {String(perfilGestionPendiente.nombre||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().includes('jose') && (
+                {String(perfilGestionPendiente.nombre||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes('jose') && (
                   <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:10}} onClick={async()=>{
                     try {
                       setErrorGestionAuth('');
