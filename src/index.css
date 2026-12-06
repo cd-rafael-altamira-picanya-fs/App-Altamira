@@ -2058,3 +2058,103 @@ body {
 .liga-goleador-card {
   border-left: 4px solid #eab308 !important;
 }
+
+
+/* Rediseño de portada inspirado en la referencia visual del club. */
+:root { --primary: #0b223d; --accent: #f7cf35; }
+body { background: #f5f7fa !important; color: #0b223d; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+.header {
+  position: relative; top: auto; min-height: 112px;
+  padding: 18px clamp(18px, 4vw, 52px); gap: 22px;
+  background: #0b223d; border-top: 4px solid #f7cf35; box-shadow: none;
+}
+.escudo-img, .badge-escudo {
+  width: 76px; height: 76px; border: 4px solid #f7cf35 !important;
+  background: #173653; color: #fff; font-size: 24px;
+}
+.header-content { gap: 5px; }
+.header-branding { min-width: 0; }
+.header h1 {
+  color: #fff; font-size: clamp(17px, 2.7vw, 29px);
+  font-weight: 850; letter-spacing: .015em; white-space: normal; overflow: visible;
+}
+.header-subtitle {
+  color: #aab8c9 !important; font-size: clamp(11px, 1.8vw, 17px) !important;
+  letter-spacing: .22em; font-weight: 500;
+}
+.header-usuario { color: #d5deea; }
+.header-actions { margin-top: 5px; }
+.admin-btn { padding: 5px 8px; border-color: rgba(255,255,255,.22); background: rgba(255,255,255,.08); }
+.bottom-nav {
+  position: relative; inset: auto; z-index: 19; display: flex;
+  justify-content: flex-start; gap: clamp(8px, 2vw, 24px);
+  overflow-x: auto; overflow-y: hidden; padding: 12px clamp(12px, 3vw, 42px);
+  background: #fff; border: 0; border-bottom: 1px solid #dce2e9;
+  box-shadow: none; scrollbar-width: none;
+}
+.bottom-nav::-webkit-scrollbar { display: none; }
+.bottom-nav .nav-btn {
+  position: relative; flex: 0 0 auto; min-width: max-content; min-height: 52px;
+  padding: 10px 22px; border: 0; border-radius: 15px; color: #5b6b7d;
+  background: transparent; display: inline-flex; flex-direction: row;
+  align-items: center; justify-content: center; gap: 8px;
+  font-size: clamp(15px, 2vw, 21px); font-weight: 600; letter-spacing: 0;
+}
+.bottom-nav .nav-btn svg { width: 19px; height: 19px; }
+.bottom-nav .nav-btn.active { color: #0b223d; background: #f0f2f5; border: 0; box-shadow: none; }
+.bottom-nav .nav-btn.active::before { display: none; }
+.container { max-width: 1180px; padding: 26px clamp(16px, 4vw, 52px); }
+.home-hero {
+  width: 100%; min-height: min(720px, calc(100svh - 230px));
+  display: flex; align-items: center;
+  padding: clamp(44px, 8vw, 104px) clamp(18px, 4vw, 52px);
+  color: #fff; background: #0b223d; margin: 0;
+}
+.home-hero-inner { width: 100%; max-width: 1120px; margin: 0 auto; }
+.home-eyebrow {
+  display: inline-flex; align-items: center; padding: 10px 24px;
+  border: 2px solid rgba(166,190,218,.25); border-radius: 999px;
+  background: rgba(255,255,255,.045); color: #f7cf35;
+  font-size: clamp(12px, 2vw, 19px); font-weight: 800; letter-spacing: .2em;
+}
+.home-hero h2 {
+  max-width: 1040px; margin: 42px 0 0; color: #fff;
+  font-size: clamp(42px, 8vw, 92px); font-weight: 850;
+  line-height: 1.04; letter-spacing: -.045em;
+}
+.home-hero h2 span { display: block; color: #f7cf35; }
+.home-description {
+  max-width: 930px; margin: 48px 0 0; color: #bdc8d6;
+  font-size: clamp(19px, 3vw, 34px); line-height: 1.65; font-weight: 400;
+}
+.home-actions { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 68px; }
+.home-actions button {
+  min-height: 78px; padding: 18px 30px; border-radius: 17px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 18px;
+  font-size: clamp(17px, 2.5vw, 25px); font-weight: 750; cursor: pointer;
+}
+.home-primary-btn { color: #fff; background: #d9252b; border: 1px solid #d9252b; }
+.home-primary-btn:active { transform: translateY(1px); }
+.home-secondary-btn { color: #fff; background: rgba(255,255,255,.04); border: 2px solid rgba(190,205,224,.35); }
+@media (max-width: 600px) {
+  .header { min-height: 104px; padding: 14px 16px; gap: 13px; }
+  .escudo-img, .badge-escudo { width: 62px; height: 62px; }
+  .header-actions { gap: 4px; }
+  .admin-btn { padding: 4px 6px; font-size: 10px; }
+  .bottom-nav { gap: 3px; padding: 9px 8px; }
+  .bottom-nav .nav-btn { min-height: 48px; padding: 9px 15px; font-size: 16px; }
+  .bottom-nav .nav-btn svg { width: 17px; height: 17px; }
+  .home-hero { min-height: calc(100svh - 170px); padding: 58px 20px 70px; align-items: flex-start; }
+  .home-eyebrow { padding: 9px 15px; letter-spacing: .16em; }
+  .home-hero h2 { margin-top: 42px; font-size: clamp(42px, 11vw, 66px); }
+  .home-description { margin-top: 42px; font-size: clamp(19px, 5.2vw, 25px); line-height: 1.65; }
+  .home-actions { margin-top: 54px; gap: 12px; }
+  .home-actions button { min-height: 68px; padding: 15px 20px; font-size: 18px; border-radius: 15px; }
+}
+@media (max-width: 390px) {
+  .header { gap: 10px; padding-left: 12px; padding-right: 10px; }
+  .escudo-img, .badge-escudo { width: 54px; height: 54px; }
+  .header h1 { font-size: 15px; }
+  .header-subtitle { font-size: 9px !important; }
+  .home-actions { flex-direction: column; align-items: stretch; }
+}
