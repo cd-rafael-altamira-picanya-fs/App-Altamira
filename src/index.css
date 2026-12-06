@@ -2158,3 +2158,5 @@ body { background: #f5f7fa !important; color: #0b223d; padding-bottom: max(16px,
   .header-subtitle { font-size: 9px !important; }
   .home-actions { flex-direction: column; align-items: stretch; }
 }
+
+.container:has(.home-hero) { max-width: none; padding: 0; }
