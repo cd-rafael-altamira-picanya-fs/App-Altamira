@@ -16,7 +16,9 @@ import {
   updateDoc,
   setDoc,
   getDocs,
+  getDocsFromServer,
   query,
+  where,
   orderBy,
   limit,
   serverTimestamp
@@ -5984,14 +5986,28 @@ export default function App() {
         alert('La confirmación de la contraseña no coincide.');
         return;
       }
-      const correoOcupado = deduplicarPerfilesLista([
-        ...perfilesClub,
-        ...(perfil?.nombre ? [perfil] : [])
-      ]).some((item) =>
-        String(item.correo || '').trim().toLowerCase() === correoAlta
-      );
-      if (correoOcupado) {
-        alert('Ya existe una cuenta registrada con ese correo electrónico.');
+      // La comprobación de duplicados debe hacerse contra Firestore en el servidor.
+      // La lista local puede contener perfiles antiguos que ya se eliminaron.
+      try {
+        const perfilesConCorreo = await getDocsFromServer(query(
+          collection(db, 'perfiles'),
+          where('correo', '==', correoAlta),
+          limit(1)
+        ));
+        if (!perfilesConCorreo.empty) {
+          alert('Ya existe una cuenta registrada con ese correo electrónico.');
+          return;
+        }
+
+        // Si el correo solo estaba en la copia local antigua, limpiamos esa entrada.
+        const perfilesLocalesActualizados = perfilesClub.filter((item) =>
+          String(item.correo || '').trim().toLowerCase() !== correoAlta
+        );
+        if (perfilesLocalesActualizados.length !== perfilesClub.length) {
+          guardarPerfilesLocal(perfilesLocalesActualizados);
+        }
+      } catch (error) {
+        alert('No se pudo comprobar si el correo está registrado. Comprueba tu conexión e inténtalo de nuevo.');
         return;
       }
 
