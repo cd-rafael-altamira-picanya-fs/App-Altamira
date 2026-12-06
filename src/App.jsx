@@ -5161,6 +5161,7 @@ export default function App() {
   const [identificadorLoginInput, setIdentificadorLoginInput] = useState('');
   const [pinLoginInput, setPinLoginInput] = useState('');
   const [modoRegistroJugador, setModoRegistroJugador] = useState(false);
+  const [mostrarAccesoPublico, setMostrarAccesoPublico] = useState(false);
   const [forzarOnboarding, setForzarOnboarding] = useState(false);
 
   const [formNombre, setFormNombre] = useState(perfil.nombre || '');
@@ -6478,6 +6479,46 @@ export default function App() {
   const perfilesEspecialesCreados = deduplicarPerfilesLista(
     perfilesClub.filter((p) => p.esReservaDirectiva || esRolSinDorsal(p.rol))
   );
+
+  if (!sesionIniciada && !mostrarAccesoPublico) {
+    return (
+      <div className="public-home">
+        <header className="header">
+          {escudoCargado ? (
+            <img src="/escudo.png" alt={`Escudo ${NOMBRE_CLUB_APP}`} className="escudo-img" onError={() => setEscudoCargado(false)} />
+          ) : (
+            <div className="badge-escudo">RA</div>
+          )}
+          <div className="header-content header-branding">
+            <h1>{NOMBRE_CLUB_APP}</h1>
+            <p className="header-subtitle">PICANYA · FÚTBOL SALA</p>
+          </div>
+        </header>
+        <main className="container">
+          <section className="home-hero">
+            <div className="home-hero-inner">
+              <div className="home-eyebrow">FÚTBOL SALA · PICANYA</div>
+              <h2>C.D. Rafael Altamira <span>Picanya</span></h2>
+              <p className="home-description">
+                Toda la actualidad del club en un solo sitio: próximo partido, resultados, plantilla y noticias. Y el acceso privado para jugadores y cuerpo técnico.
+              </p>
+              <div className="home-actions">
+                <button type="button" className="home-primary-btn" onClick={() => { setTab('partidos'); setMostrarAccesoPublico(true); }}>
+                  Ver partidos <ArrowRight size={22} />
+                </button>
+                <button type="button" className="home-secondary-btn" onClick={() => { setModoRegistroJugador(false); setMostrarAccesoPublico(true); }}>
+                  <Lock size={20} /> Acceso del Club
+                </button>
+                <button type="button" className="home-register-btn" onClick={() => { setModoRegistroJugador(true); setMostrarAccesoPublico(true); }}>
+                  <UserPlus size={20} /> Registrarse
+                </button>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    );
+  }
 
   if (!sesionIniciada) {
     return (
