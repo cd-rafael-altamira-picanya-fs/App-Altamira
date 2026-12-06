@@ -5171,6 +5171,7 @@ export default function App() {
   const [pinLoginInput, setPinLoginInput] = useState('');
   const [modoRegistroJugador, setModoRegistroJugador] = useState(false);
   const [correoPendienteVerificacion, setCorreoPendienteVerificacion] = useState('');
+  const [selectorPerfilesGestion, setSelectorPerfilesGestion] = useState(null);
   const [mostrarAccesoPublico, setMostrarAccesoPublico] = useState(false);
   const [forzarOnboarding, setForzarOnboarding] = useState(false);
 
@@ -5833,29 +5834,11 @@ export default function App() {
             return;
           }
 
-          const seleccion = window.prompt(
-            '¿Con qué perfil quieres entrar?\\n1. José Lázaro López · Directiva\\n2. Dani Lázaro · Entrenador\\n3. Sergio Lázaro · Entrenador\\n\\nEscribe 1, 2 o 3:',
-            '1'
-          );
-          const indice = Number(String(seleccion || '').trim()) - 1;
-          if (seleccion === null || ![0, 1, 2].includes(indice)) {
-            await signOut(auth);
-            return;
-          }
-
-          const elegido = disponibles[indice];
-          const perfilGestion = { ...elegido, authUid: credencial.user.uid, correo: idIntroducido, pinUsuario: '', esReservaDirectiva: true };
-          setPerfil(perfilGestion);
-          guardarLocalSeguro('cdra_perfil', perfilGestion);
-          guardarLocalSeguro('cdra_sesion_activa', '1');
-          if (perfilGestion.rol === 'Directiva') guardarLocalSeguro('cdra_admin_activa', '1');
-          else localStorage.removeItem('cdra_admin_activa');
-          setIsAdmin(perfilGestion.rol === 'Directiva');
-          setSesionIniciada(true);
-          setForzarOnboarding(false);
-          setCorreoPendienteVerificacion('');
-          setPinLoginInput('');
-          irAAvisosAlEntrar();
+          setSelectorPerfilesGestion({
+            disponibles,
+            uid: credencial.user.uid,
+            correo: idIntroducido
+          });
           return;
         }
 
@@ -7144,6 +7127,122 @@ export default function App() {
                 Inicio de sesión
               </button>
             </form>
+          )}
+
+          {selectorPerfilesGestion && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="selector-perfil-titulo"
+              className="selector-perfil-overlay"
+              style={{
+                position: 'fixed',
+                inset: 0,
+                zIndex: 10000,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: 20,
+                background: 'rgba(5, 12, 25, .78)',
+                backdropFilter: 'blur(5px)'
+              }}
+            >
+              <div
+                className="card selector-perfil-dialog"
+                style={{
+                  width: '100%',
+                  maxWidth: 420,
+                  padding: 22,
+                  border: '1px solid rgba(202,170,53,.65)',
+                  boxShadow: '0 20px 60px rgba(0,0,0,.4)'
+                }}
+              >
+                <div style={{ textAlign: 'center', marginBottom: 18 }}>
+                  <div style={{ color: '#CAAA35', fontSize: 12, fontWeight: 800, letterSpacing: 1.4 }}>
+                    C.D. RAFAEL ALTAMIRA PICANYA
+                  </div>
+                  <h2 id="selector-perfil-titulo" style={{ margin: '8px 0 6px', fontSize: 22 }}>
+                    ¿Con qué perfil quieres entrar?
+                  </h2>
+                  <p style={{ margin: 0, opacity: .75, fontSize: 13 }}>
+                    Selecciona tu perfil para continuar
+                  </p>
+                </div>
+
+                <div style={{ display: 'grid', gap: 10 }}>
+                  {selectorPerfilesGestion.disponibles.map((item, indice) => (
+                    <button
+                      key={item.id || item.nombre}
+                      type="button"
+                      className="btn-rsvp selector-perfil-option"
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 14,
+                        width: '100%',
+                        minHeight: 66,
+                        padding: '12px 14px',
+                        textAlign: 'left',
+                        border: '1px solid rgba(202,170,53,.45)',
+                        borderRadius: 12,
+                        background: 'rgba(30, 58, 95, .72)',
+                        color: '#fff'
+                      }}
+                      onClick={() => {
+                        const perfilGestion = {
+                          ...item,
+                          authUid: selectorPerfilesGestion.uid,
+                          correo: selectorPerfilesGestion.correo,
+                          pinUsuario: '',
+                          esReservaDirectiva: true
+                        };
+                        setPerfil(perfilGestion);
+                        guardarLocalSeguro('cdra_perfil', perfilGestion);
+                        guardarLocalSeguro('cdra_sesion_activa', '1');
+                        if (perfilGestion.rol === 'Directiva') guardarLocalSeguro('cdra_admin_activa', '1');
+                        else localStorage.removeItem('cdra_admin_activa');
+                        setIsAdmin(perfilGestion.rol === 'Directiva');
+                        setSesionIniciada(true);
+                        setForzarOnboarding(false);
+                        setCorreoPendienteVerificacion('');
+                        setPinLoginInput('');
+                        setSelectorPerfilesGestion(null);
+                        irAAvisosAlEntrar();
+                      }}
+                    >
+                      <span style={{
+                        display: 'grid',
+                        placeItems: 'center',
+                        flex: '0 0 36px',
+                        width: 36,
+                        height: 36,
+                        borderRadius: '50%',
+                        background: '#CAAA35',
+                        color: '#172033',
+                        fontWeight: 900,
+                        fontSize: 17
+                      }}>{indice + 1}</span>
+                      <span style={{ display: 'grid', gap: 4 }}>
+                        <strong style={{ fontSize: 15 }}>{item.nombre}</strong>
+                        <span style={{ fontSize: 12, opacity: .82 }}>{item.rol}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  className="btn-rsvp"
+                  style={{ width: '100%', marginTop: 16 }}
+                  onClick={async () => {
+                    setSelectorPerfilesGestion(null);
+                    await signOut(auth);
+                  }}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
           )}
         </main>
       </div>
