@@ -6837,10 +6837,10 @@ export default function App() {
                 <label className="field-label">Confirmar correo electrónico *</label>
                 <input
                   ref={correoConfirmInputRef}
-                  type="text"
+                  type="password"
                   name="confirmacion-correo-manual"
                   inputMode="text"
-                  autoComplete="off"
+                  autoComplete="new-password"
                   autoCorrect="off"
                   autoCapitalize="none"
                   spellCheck={false}
@@ -6876,7 +6876,6 @@ export default function App() {
                   onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}
                   onCut={(e) => { e.preventDefault(); e.stopPropagation(); }}
                   onDrop={(e) => { e.preventDefault(); e.stopPropagation(); }}
-                  autoComplete="new-password"
                   required
                 />
               </div>
