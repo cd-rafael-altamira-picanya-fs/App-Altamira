@@ -5847,7 +5847,7 @@ export default function App() {
       const correoAlta = formCorreo.trim().toLowerCase();
       const telefonoAlta = limpiarTelefono(formTelefono);
       const claveAlta = String(formPinNuevo || '');
-      const claveValida = claveAlta.length >= 8 && /^[A-Za-z0-9@#€_&+()\\/\\*"':;!.?=%-]+$/.test(claveAlta);
+      const claveValida = claveAlta.length >= 8 && /^[A-Za-z0-9@#€_&+()\x2f*"':;!.?=%-]+$/.test(claveAlta);
 
       if (nombreAlta.length < 2) {
         alert('Introduce tu nombre y apellidos.');
@@ -5862,7 +5862,7 @@ export default function App() {
         return;
       }
       if (!claveValida) {
-        alert('La contraseña debe tener al menos 8 caracteres. Puedes utilizar letras, números y estos símbolos: @#€_&-+()/\\*"\':;!.?=%');
+        alert('La contraseña debe tener al menos 8 caracteres. Puedes utilizar letras, números y estos símbolos: @#€_&-+()/*"':;!.?=%');
         return;
       }
       if (claveAlta !== formPinConfirm) {
@@ -6748,7 +6748,7 @@ export default function App() {
               >
                 Volver a Inicio Sesión
               </button>
-            </form>     </form>
+            </form>
           )}
         </main>
       </div>
