@@ -60,12 +60,10 @@ export default async function handler(req, res) {
     if (!reserva) return res.status(200).json({ ok: true, duplicado: true, destinatarios: 0 });
 
     const perfilesSnap = await adminDb.collection('perfiles').get();
+    // Enviar a todos los perfiles registrados, antiguos y nuevos, sin filtrar por rol.
+    // Los perfiles sin correo válido se omiten y las direcciones duplicadas se unifican.
     const destinatarios = [...new Set(perfilesSnap.docs
       .map((doc) => doc.data())
-      .filter((p) => {
-        const rol = String(p.rol || '').toLowerCase();
-        return rol.includes('jugador') || rol.includes('entrenador');
-      })
       .map((p) => normalizarCorreo(p.correo))
       .filter((email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))];
 
