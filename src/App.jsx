@@ -4992,65 +4992,6 @@ export default function App() {
     guardarLocalSeguro('cdra_tab_activa', segura);
   };
 
-  // Navegación táctil entre las cinco pestañas principales.
-  // Touch Events evitan perder el gesto cuando Android cancela un Pointer Event.
-  const tabsPrincipales = ['inicio', 'partidos', 'plantilla', 'avisos', 'perfil', 'liga', 'resultados-liga'];
-  const tabActualRef = useRef(tab);
-  tabActualRef.current = tab;
-
-  useEffect(() => {
-    let inicio = null;
-
-    const alIniciar = (e) => {
-      if (!e.touches || e.touches.length !== 1) {
-        inicio = null;
-        return;
-      }
-      const objetivo = e.target;
-      if (objetivo?.closest?.(
-        'input, textarea, select, [contenteditable="true"], [role="dialog"], .modal, [data-no-tab-swipe]'
-      )) {
-        inicio = null;
-        return;
-      }
-      const toque = e.touches[0];
-      inicio = { x: toque.clientX, y: toque.clientY, id: toque.identifier };
-    };
-
-    const alTerminar = (e) => {
-      if (!inicio || !e.changedTouches?.length) return;
-      const toque = Array.from(e.changedTouches).find((t) => t.identifier === inicio.id);
-      if (!toque) return;
-
-      const dx = toque.clientX - inicio.x;
-      const dy = toque.clientY - inicio.y;
-      inicio = null;
-
-      // Exige un desplazamiento horizontal claro para no interferir con el scroll vertical.
-      if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
-
-      const indice = tabsPrincipales.indexOf(tabActualRef.current);
-      if (indice < 0) return;
-      const siguiente = dx < 0 ? indice + 1 : indice - 1;
-      if (siguiente < 0 || siguiente >= tabsPrincipales.length) return;
-
-      setTab(tabsPrincipales[siguiente]);
-      setShowForm(false);
-      setEditandoAvisoId(null);
-    };
-
-    const alCancelar = () => { inicio = null; };
-    document.addEventListener('touchstart', alIniciar, { capture: true, passive: true });
-    document.addEventListener('touchend', alTerminar, { capture: true, passive: true });
-    document.addEventListener('touchcancel', alCancelar, { capture: true, passive: true });
-
-    return () => {
-      document.removeEventListener('touchstart', alIniciar, true);
-      document.removeEventListener('touchend', alTerminar, true);
-      document.removeEventListener('touchcancel', alCancelar, true);
-    };
-  }, []);
-
   const irAAvisosAlEntrar = () => {
     setAvisosSubtab('avisos');
     setTab('avisos');
