@@ -28,14 +28,12 @@ export default async function handler(req, res) {
 
     const { adminAuth, adminDb } = getAdminServices();
     const decoded = await adminAuth.verifyIdToken(token);
-    const perfilSnap = await adminDb.collection('perfiles').where('authUid', '==', decoded.uid).limit(1).get();
-    if (perfilSnap.empty) return res.status(403).json({ error: 'No se ha encontrado tu perfil del club.' });
-
-    const perfilAutor = perfilSnap.docs[0].data();
-    const rolAutor = String(perfilAutor.rol || '').toLowerCase();
-    if (!rolAutor.includes('entrenador') && !rolAutor.includes('directiva')) {
-      return res.status(403).json({ error: 'Solo entrenadores y directiva pueden enviar avisos por correo.' });
+    if (decoded.email_verified !== true || normalizarCorreo(decoded.email) !== 'texterdgc@gmail.com') {
+      return res.status(403).json({ error: 'Solo la cuenta verificada de gestión del club puede enviar avisos.' });
     }
+
+    // El buzón común representa los tres perfiles autorizados de gestión.
+    const perfilAutor = { nombre: 'Equipo de gestión (Directiva y entrenadores)' };
 
     const avisoId = String(req.body?.avisoId || '').trim();
     const titulo = String(req.body?.titulo || '').trim().slice(0, 180);
