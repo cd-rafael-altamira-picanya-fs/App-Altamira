@@ -2236,3 +2236,70 @@ body,
 .header .header-logout-btn:active {
   transform: scale(.94);
 }
+
+/* Menú horizontal de categorías de la plantilla */
+.plantilla-categories {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 5px 2px 12px;
+  margin: 0 0 14px;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+.plantilla-categories .plantilla-category-tab {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  white-space: nowrap;
+  padding: 9px 13px;
+  border-radius: 999px;
+  background: #edf2f7;
+  border: 1px solid #cbd5e1;
+  color: #23364d;
+}
+.plantilla-categories .plantilla-category-tab.active {
+  background: #17365b;
+  border-color: #17365b;
+  color: #fff;
+  box-shadow: 0 3px 9px rgba(15, 35, 60, .18);
+}
+.plantilla-category-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(15, 35, 60, .10);
+  color: inherit;
+  font-size: 11px;
+  font-weight: 800;
+}
+.plantilla-category-tab.active .plantilla-category-count {
+  background: rgba(255, 255, 255, .18);
+}
+.plantilla-empty-state {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 22px;
+  text-align: center;
+}
+.plantilla-empty-state strong {
+  color: var(--primary);
+  font-size: 16px;
+}
+.plantilla-empty-state span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
