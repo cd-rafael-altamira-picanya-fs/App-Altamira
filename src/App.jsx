@@ -5934,7 +5934,9 @@ export default function App() {
     const categoriaLimpia = esEspecial ? (formRol || 'Entrenador') : String(formCategoria).trim();
     const telefonoLimpio = limpiarTelefono(formTelefono);
     const edadLimpia = esEspecial ? '' : normalizarEdad(formEdad);
-    const pinLimpio = formPinNuevo.trim();
+    const pinLimpio = String(formPinNuevo || '').trim();
+    const pinFinal = pinLimpio || String(perfil?.pinUsuario || '');
+    const patronNuevaContrasena = /^(?=.*[a-z])(?=.*[A-Z])[A-Za-z0-9@#€_&+()\\/*"':;.!?=%\\~-]{8,}$/;
 
     if (nombreLimpio.length < 2) {
       alert('El campo Nombre / Seudónimo * es obligatorio.');
@@ -5970,12 +5972,16 @@ export default function App() {
       alert(`ERROR: Ya existe un jugador con el dorsal #${dorsalLimpio} en ${categoriaLimpia}. No puede haber dos dorsales iguales en la misma categoría.`);
       return;
     }
-    if (pinLimpio.length < 4 || pinLimpio === PIN_INICIAL_OBLIGATORIO) {
-      alert('El campo Contraseña / PIN * es obligatorio (mínimo 4 caracteres y distinto de 1234).');
+    if (!pinFinal || pinFinal === PIN_INICIAL_OBLIGATORIO) {
+      alert('Tu perfil necesita tener una contraseña configurada.');
       return;
     }
-    if (pinLimpio !== formPinConfirm.trim()) {
-      alert('La confirmación de la contraseña / PIN no coincide.');
+    if (pinLimpio && !patronNuevaContrasena.test(pinLimpio)) {
+      alert('La nueva contraseña debe tener al menos 8 caracteres, incluir mayúsculas y minúsculas, y utilizar solo los símbolos permitidos: @#€_&-+()/*"\':;.!?=%\\~');
+      return;
+    }
+    if (pinLimpio && pinLimpio !== formPinConfirm.trim()) {
+      alert('La confirmación de la nueva contraseña no coincide.');
       return;
     }
 
@@ -5989,7 +5995,7 @@ export default function App() {
       telefono: telefonoLimpio,
       edad: edadLimpia,
       foto: formFoto || '',
-      pinUsuario: pinLimpio,
+      pinUsuario: pinFinal,
       esReservaDirectiva: esEspecial
     };
 
@@ -6107,8 +6113,9 @@ export default function App() {
     setFormTelefono(perfil.telefono || '');
     setFormEdad(perfil.edad || '');
     setFormFoto(perfil.foto || '');
-    setFormPinNuevo(perfil.pinUsuario || '');
-    setFormPinConfirm(perfil.pinUsuario || '');
+    // Los campos de contraseña quedan vacíos: solo se cambia si el usuario lo solicita.
+    setFormPinNuevo('');
+    setFormPinConfirm('');
     setForzarOnboarding(true);
   };
 
@@ -6903,27 +6910,33 @@ export default function App() {
               </>
             )}
 
-            <div className="field-group">
-              <label className="field-label"><strong>Cambiar contraseña</strong> o PIN personal (mín. 4, distinto de 1234) *</label>
+            <div className="field-group password-change-panel">
+              <div className="password-change-heading">CAMBIAR CONTRASEÑA</div>
+              <p className="password-change-instruction">
+                No toques estos campos si no quieres cambiar tu contraseña. Déjalos vacíos y se conservará la actual.
+              </p>
+              <label className="field-label" htmlFor="nueva-contrasena-perfil">Nueva contraseña (opcional)</label>
               <input
+                id="nueva-contrasena-perfil"
                 type="password"
                 className="field-input"
-                placeholder="Escribe tu nueva contraseña o PIN *"
+                placeholder="Escribe aquí solo si quieres cambiarla"
                 value={formPinNuevo}
                 onChange={(e) => setFormPinNuevo(e.target.value)}
-                required
+                autoComplete="new-password"
               />
-            </div>
-
-            <div className="field-group">
-              <label className="field-label">Confirmar nueva contraseña o PIN *</label>
+              <div className="password-change-rules">
+                Mínimo 8 caracteres, con al menos una mayúscula y una minúscula. Símbolos permitidos: @#€_&-+()/*"':;.!?=%\\~
+              </div>
+              <label className="field-label" htmlFor="confirmar-nueva-contrasena-perfil">Confirmar nueva contraseña</label>
               <input
+                id="confirmar-nueva-contrasena-perfil"
                 type="password"
                 className="field-input"
-                placeholder="Repite la nueva contraseña o PIN *"
+                placeholder="Repite la nueva contraseña"
                 value={formPinConfirm}
                 onChange={(e) => setFormPinConfirm(e.target.value)}
-                required
+                autoComplete="new-password"
               />
             </div>
 
