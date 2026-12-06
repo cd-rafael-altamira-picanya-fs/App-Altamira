@@ -5185,11 +5185,14 @@ export default function App() {
     const bloquearInsercionExterna = (evento) => {
       if (!esCampoConfirmacion(evento.target)) return;
       const tipo = String(evento.inputType || '').toLowerCase();
+      const textoInsertado = typeof evento.data === 'string' ? evento.data : '';
+      const insercionEnBloque = tipo === 'inserttext' && textoInsertado.length > 1;
       if (
         tipo.includes('paste') ||
         tipo.includes('drop') ||
         tipo === 'insertreplacementtext' ||
-        tipo === 'insertfromyank'
+        tipo === 'insertfromyank' ||
+        insercionEnBloque
       ) {
         evento.preventDefault();
         evento.stopPropagation();
@@ -5202,17 +5205,34 @@ export default function App() {
     const restaurarInsercionExterna = (evento) => {
       if (!esCampoConfirmacion(evento.target)) return;
       const tipo = String(evento.inputType || '').toLowerCase();
+      const valorAnterior = correoConfirmManualValueRef.current;
+      const valorActual = evento.target.value;
+      let caracteresInsertados = 0;
+      let prefijo = 0;
+      while (
+        prefijo < valorAnterior.length &&
+        prefijo < valorActual.length &&
+        valorAnterior[prefijo] === valorActual[prefijo]
+      ) prefijo++;
+      let sufijo = 0;
+      while (
+        sufijo < valorAnterior.length - prefijo &&
+        sufijo < valorActual.length - prefijo &&
+        valorAnterior[valorAnterior.length - 1 - sufijo] === valorActual[valorActual.length - 1 - sufijo]
+      ) sufijo++;
+      caracteresInsertados = valorActual.length - prefijo - sufijo;
+      const insercionEnBloque = tipo === 'inserttext' && caracteresInsertados > 1;
       if (
         tipo.includes('paste') ||
         tipo.includes('drop') ||
         tipo === 'insertreplacementtext' ||
-        tipo === 'insertfromyank'
+        tipo === 'insertfromyank' ||
+        insercionEnBloque
       ) {
-        const valorManual = correoConfirmManualValueRef.current;
-        evento.target.value = valorManual;
-        setFormCorreoConfirm(valorManual);
+        evento.target.value = valorAnterior;
+        setFormCorreoConfirm(valorAnterior);
       } else {
-        correoConfirmManualValueRef.current = evento.target.value;
+        correoConfirmManualValueRef.current = valorActual;
       }
     };
 
@@ -6835,7 +6855,11 @@ export default function App() {
                   onPaste={(e) => { e.preventDefault(); e.stopPropagation(); }}
                   onBeforeInput={(e) => {
                     const tipoEntrada = e.nativeEvent?.inputType || '';
-                    if (tipoEntrada.startsWith('insertFrom') || tipoEntrada === 'insertReplacementText') {
+                    if (
+                      tipoEntrada.startsWith('insertFrom') ||
+                      tipoEntrada === 'insertReplacementText' ||
+                      (tipoEntrada === 'insertText' && String(e.nativeEvent?.data || '').length > 1)
+                    ) {
                       e.preventDefault();
                       e.stopPropagation();
                     }
