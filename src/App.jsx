@@ -6633,10 +6633,10 @@ export default function App() {
               </div>
 
               <div className="field-group">
-                <label className="field-label">Nombre o seudónimo *</label>
+                <label className="field-label">Nombre y apellidos *</label>
                 <input
                   className="field-input"
-                  placeholder="Ej. Dani o Daniel López *"
+                  placeholder="Ej.: Tu nombre y apellidos *"
                   value={formNombre}
                   onChange={(e) => setFormNombre(e.target.value)}
                   required
@@ -6648,7 +6648,7 @@ export default function App() {
                 <input
                   type="email"
                   className="field-input"
-                  placeholder="tu correo electrónico *"
+                  placeholder="Tu correo electrónico *"
                   value={formCorreo}
                   onChange={(e) => setFormCorreo(e.target.value)}
                   autoComplete="email"
