@@ -5749,8 +5749,8 @@ export default function App() {
           const perfilesGestion = snapGestion.docs.map((d) => ({ id: d.id, ...d.data() }));
           const normalizarNombreGestion = (valor) => String(valor || '')
             .normalize('NFD')
-            .replace(/[\\u0300-\\u036f]/g, '')
-            .replace(/\\s+/g, ' ')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/\s+/g, ' ')
             .trim()
             .toLocaleLowerCase('es');
           const nombresGestion = [
