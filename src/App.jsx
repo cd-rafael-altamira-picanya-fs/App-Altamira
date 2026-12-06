@@ -5210,12 +5210,13 @@ export default function App() {
   );
   const jugadoresCategoriaActiva = plantilla.filter((jugador) => {
     const categoriaJugador = String(jugador.categoria || '').trim();
-    if (categoriaPlantillaActiva === '__sin_categoria__') return !categoriaJugador;
+    if (!categoriaJugador) return false;
     const generoJugador = categoriaJugador.endsWith('♀') ? '♀' : categoriaJugador.endsWith('♂') ? '♂' : '';
     const generoSeleccionado = categoriaPlantillaActiva.endsWith('♀') ? '♀' : '♂';
     return normalizarCategoria(categoriaJugador) === normalizarCategoria(categoriaPlantillaActiva) &&
       (!generoJugador || generoJugador === generoSeleccionado);
   });
+  const jugadoresSinCategoria = plantilla.filter((jugador) => !String(jugador.categoria || '').trim());
   const [avisos, setAvisos] = useState(() => leerListaLocal('cdra_avisos_local', DEMO_AVISOS));
   const [editandoAvisoId, setEditandoAvisoId] = useState(null);
   const [formEdicionAviso, setFormEdicionAviso] = useState({
@@ -7707,28 +7708,15 @@ export default function App() {
                 aria-expanded={mostrarMenuCategoriasPlantilla}
                 aria-controls="plantilla-category-menu"
               >
-                <span>
-                  <small>Mostrar equipo</small>
-                  <strong>{categoriaPlantillaActiva === '__sin_categoria__' ? 'Sin categoría' : categoriaPlantillaActiva}</strong>
-                </span>
+                <span>Seleccionar categoría</span>
                 <span className={`plantilla-category-chevron ${mostrarMenuCategoriasPlantilla ? 'open' : ''}`}>▾</span>
               </button>
               {mostrarMenuCategoriasPlantilla && (
                 <div id="plantilla-category-menu" className="plantilla-category-menu">
-                  <button
-                    type="button"
-                    className={`plantilla-category-option ${categoriaPlantillaActiva === '__sin_categoria__' ? 'active' : ''}`}
-                    onClick={() => {
-                      setCategoriaPlantillaActiva('__sin_categoria__');
-                      setMostrarMenuCategoriasPlantilla(false);
-                    }}
-                  >
-                    <span>Sin categoría</span>
-                    <span className="plantilla-category-count">{plantilla.filter((jugador) => !String(jugador.categoria || '').trim()).length}</span>
-                  </button>
                   {CATEGORIAS_CLUB.map((categoria) => {
                     const cuenta = plantilla.filter((jugador) => {
                       const catJugador = String(jugador.categoria || '').trim();
+                      if (!catJugador) return false;
                       const generoJugador = catJugador.endsWith('♀') ? '♀' : catJugador.endsWith('♂') ? '♂' : '';
                       const generoCategoria = categoria.endsWith('♀') ? '♀' : '♂';
                       return normalizarCategoria(catJugador) === normalizarCategoria(categoria) &&
@@ -7753,17 +7741,11 @@ export default function App() {
               )}
             </div>
 
-            {categoriaPlantillaActiva === '__sin_categoria__' && jugadoresCategoriaActiva.length > 0 && (
-              <div className="card plantilla-pending-notice">
-                <strong>Completa tu perfil para entrar en tu categoría</strong>
-                <span>Estos jugadores todavía no tienen asignado un equipo. Para aparecer en su categoría, cada jugador debe completar los datos deportivos que faltan desde <b>Mi perfil</b>.</span>
-              </div>
-            )}
-
+            <div className="plantilla-selected-heading">{categoriaPlantillaActiva}</div>
             {jugadoresCategoriaActiva.length === 0 ? (
               <div className="card empty-state-card plantilla-empty-state">
-                <strong>{categoriaPlantillaActiva === '__sin_categoria__' ? 'Sin categoría' : categoriaPlantillaActiva}</strong>
-                <span>{categoriaPlantillaActiva === '__sin_categoria__' ? 'No hay jugadores pendientes de completar su perfil.' : 'Todavía no hay jugadores registrados en esta categoría.'}</span>
+                <strong>{categoriaPlantillaActiva}</strong>
+                <span>Todavía no hay jugadores registrados en esta categoría.</span>
               </div>
             ) : jugadoresCategoriaActiva.map((j) => {
               const telJugador = limpiarTelefono(j.telefono || '');
@@ -7802,6 +7784,62 @@ export default function App() {
                 </div>
               );
             })}
+
+            {jugadoresSinCategoria.length > 0 && (
+              <section className="plantilla-unassigned-section">
+                <h3>Jugadores pendientes de categoría</h3>
+                <p>Estos jugadores aparecerán aquí hasta que completen los datos de su perfil y se les asigne un equipo.</p>
+                {jugadoresSinCategoria.map((j) => {
+                  const telJugador = limpiarTelefono(j.telefono || '');
+                  const edadJugador = normalizarEdad(j.edad || '');
+                  return (
+                    <div key={j.id} className="card player-row">
+                      <div className="player-info">
+                        <div className="player-avatar-col">
+                          <AvatarCircular src={j.foto} alt={j.nombre} letra={j.nombre?.[0] || 'J'} tamano={46} />
+                          {j.dorsal && j.dorsal !== '0' && (
+                            <span className="player-dorsal-label">#{j.dorsal}</span>
+                          )}
+                        </div>
+                        <div>
+                          <div className="player-name">{j.nombre}</div>
+                          <div className="player-sub">
+                            Perfil pendiente
+                            {edadJugador ? ` · ${edadJugador} años` : ''}
+                          </div>
+                          {puedeVerTelefonosPrivados && telJugador && (
+                            <div className="player-phone">
+                              <a href={`tel:${telJugador}`} className="player-phone-link">
+                                <Phone size={12} /> {telJugador}
+                              </a>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      {isAdmin && (
+                        <button className="btn-danger" onClick={() => handleDelete('plantilla', j.id)}>
+                          <Trash2 size={14} />
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </section>
+            )}
+
+            <div className="plantilla-profile-footer">
+              <p>Para entrar en una categoría, debes terminar el proceso de registro y completar los datos que faltan en tu perfil.</p>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => {
+                  setPerfilSubtab('mi-perfil');
+                  setTab('perfil');
+                }}
+              >
+                <User size={15} /> Completar mi perfil
+              </button>
+            </div>
           </div>
         )}
 
