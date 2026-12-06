@@ -4955,7 +4955,7 @@ function perfilJugadorCompleto(p) {
   // El alta inicial solo exige identidad, correo, teléfono y contraseña.
   // Dorsal, categoría, edad y foto se completan después desde Mi perfil.
   const nombreOk = Boolean(p.nombre && p.nombre.trim().length >= 2);
-  const correoOk = Boolean(p.correo && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(p.correo).trim()));
+  const correoOk = Boolean(p.correo && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(p.correo).trim()));
   const telefonoOk = Boolean(limpiarTelefono(p.telefono).length >= 6);
   const pinOk = Boolean(p.pinUsuario && String(p.pinUsuario).trim().length >= 4);
   return nombreOk && correoOk && telefonoOk && pinOk;
@@ -5853,7 +5853,7 @@ export default function App() {
         alert('Introduce tu nombre y apellidos.');
         return;
       }
-      if (!correoAlta || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(correoAlta)) {
+      if (!correoAlta || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoAlta)) {
         alert('Introduce un correo electrónico válido.');
         return;
       }
@@ -5862,7 +5862,7 @@ export default function App() {
         return;
       }
       if (!claveValida) {
-        alert('La contraseña debe tener al menos 8 caracteres. Puedes utilizar letras, números y estos símbolos: @#€_&-+()/*"':;!.?=%');
+        alert(`La contraseña debe tener al menos 8 caracteres. Puedes utilizar letras, números y estos símbolos: @#€_&-+()/*"':;!.?=%`);
         return;
       }
       if (claveAlta !== formPinConfirm) {
