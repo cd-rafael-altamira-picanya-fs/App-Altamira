@@ -4181,36 +4181,65 @@ function extraerMarcadorEntreEquiposFutbuteo(html, rival, condicion) {
 
 function extraerArrayJsonActaFfcv(fuente, clave) {
   const texto = String(fuente || '');
-  const patronClave = new RegExp('"?' + clave + '"?\\s*:', 'i');
-  const coincidenciaClave = patronClave.exec(texto);
-  const claveIndex = coincidenciaClave ? coincidenciaClave.index : -1;
-  if (claveIndex < 0) return [];
-  const dosPuntos = texto.indexOf(':', claveIndex + coincidenciaClave[0].length - 1);
-  if (dosPuntos < 0) return [];
-  const inicio = texto.indexOf('[', dosPuntos);
-  if (inicio < 0 || inicio - dosPuntos > 24) return [];
-  let profundidad = 0;
-  let dentroCadena = false;
-  let escapado = false;
-  for (let i = inicio; i < texto.length; i++) {
-    const caracter = texto[i];
-    if (dentroCadena) {
-      if (escapado) escapado = false;
-      else if (caracter === '\\') escapado = true;
-      else if (caracter === '"') dentroCadena = false;
-      continue;
+  const escapar = valor => String(valor).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const patron = new RegExp('(?:["\\']' + escapar(clave) + '["\\']|\\b' + escapar(clave) + '\\b)\\s*:', 'gi');
+  const leerEquilibrado = (desde, apertura, cierre) => {
+    let profundidad = 0;
+    let dentroCadena = false;
+    let escapado = false;
+    for (let i = desde; i < texto.length; i++) {
+      const ch = texto[i];
+      if (dentroCadena) {
+        if (escapado) escapado = false;
+        else if (ch === '\\\\') escapado = true;
+        else if (ch === '"') dentroCadena = false;
+        continue;
+      }
+      if (ch === '"') dentroCadena = true;
+      else if (ch === apertura) profundidad++;
+      else if (ch === cierre && --profundidad === 0) return texto.slice(desde, i + 1);
     }
-    if (caracter === '"') dentroCadena = true;
-    else if (caracter === '[') profundidad++;
-    else if (caracter === ']') {
-      profundidad--;
-      if (profundidad === 0) {
+    return '';
+  };
+  const limpiarJson = valor => String(valor)
+    .replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'")
+    .replace(/&amp;/gi, '&').trim();
+  let coincidencia;
+  while ((coincidencia = patron.exec(texto))) {
+    let cursor = patron.lastIndex;
+    while (/\\s/.test(texto[cursor] || '')) cursor++;
+    // La propiedad puede estar separada de su valor por comentarios o
+    // envoltorios generados por el portal; no descartamos por una distancia fija.
+    const siguiente = texto.slice(cursor, cursor + 80);
+    const indiceArray = siguiente.indexOf('[');
+    if (indiceArray >= 0 && !/[;}]/.test(siguiente.slice(0, indiceArray))) {
+      const inicio = cursor + indiceArray;
+      const bloque = leerEquilibrado(inicio, '[', ']');
+      if (bloque) {
         try {
-          const lista = JSON.parse(texto.slice(inicio, i + 1));
-          return Array.isArray(lista) ? lista : [];
-        } catch {
-          return [];
-        }
+          const lista = JSON.parse(limpiarJson(bloque));
+          if (Array.isArray(lista)) return lista;
+        } catch { /* probar la siguiente aparición de la propiedad */ }
+      }
+    }
+    // Algunas respuestas incrustan el JSON del array como una cadena.
+    if (texto[cursor] === '"') {
+      let fin = cursor + 1;
+      let escapado = false;
+      for (; fin < texto.length; fin++) {
+        const ch = texto[fin];
+        if (escapado) escapado = false;
+        else if (ch === '\\\\') escapado = true;
+        else if (ch === '"') break;
+      }
+      if (fin < texto.length) {
+        try {
+          const decodificado = JSON.parse(texto.slice(cursor, fin + 1));
+          if (typeof decodificado === 'string' && decodificado.trim().startsWith('[')) {
+            const lista = JSON.parse(limpiarJson(decodificado));
+            if (Array.isArray(lista)) return lista;
+          }
+        } catch { /* probar siguiente aparición */ }
       }
     }
   }
@@ -4226,24 +4255,49 @@ function leerCampoJsonActaFfcv(fuente, clave) {
 
 function normalizarFlagActaFfcv(valor) {
   if (valor === true || valor === 1) return true;
-  return /^(1|true|s|si|sí|yes|y)$/i.test(String(valor ?? '').trim());
+  const texto = normalizarClave(String(valor ?? '').trim());
+  return /^(1|true|s|si|yes|y|t|titular|tit|suplente|sup|reserva|reserved)$/i.test(texto);
 }
 
 function convertirJugadoresActaFfcv(lista) {
   if (!Array.isArray(lista)) return { titulares: [], suplentes: [] };
   const titulares = [];
   const suplentes = [];
+  const normalizarCampo = valor => normalizarClave(String(valor || '')).replace(/[^a-z0-9]/g, '');
+  const buscarCampo = (objeto, claves) => {
+    const buscadas = new Set(claves.map(normalizarCampo));
+    const pendientes = [objeto];
+    const vistos = new Set();
+    while (pendientes.length) {
+      const actual = pendientes.shift();
+      if (!actual || typeof actual !== 'object' || vistos.has(actual)) continue;
+      vistos.add(actual);
+      for (const [clave, valor] of Object.entries(actual)) {
+        if (buscadas.has(normalizarCampo(clave)) && valor !== null && valor !== undefined && String(valor).trim() !== '') return valor;
+      }
+      for (const valor of Object.values(actual)) {
+        if (valor && typeof valor === 'object' && !Array.isArray(valor)) pendientes.push(valor);
+      }
+    }
+    return '';
+  };
   for (const jugador of lista) {
     if (!jugador || typeof jugador !== 'object') continue;
-    const nombre = String(
-      jugador.nombre_jugador || jugador.nombre_real || jugador.nombre_visible ||
-      jugador.Nombre_Jugador || jugador.nombre_completo || jugador.nombre || ''
-    ).trim();
+    const nombreDirecto = buscarCampo(jugador, [
+      'nombre_jugador', 'nombre_real', 'nombre_visible', 'Nombre_Jugador',
+      'nombre_completo', 'nombre', 'jugador_nombre', 'nombre_y_apellidos'
+    ]);
+    const nombre = String(nombreDirecto || '').trim();
     if (!nombre) continue;
-    const dorsal = String(jugador.dorsal ?? jugador.numero ?? jugador.numero_camiseta ?? '').trim();
-    const posicion = String(jugador.posicion || jugador.posicion_jugador_abreviatura || jugador.demarcacion || '').trim();
-    const capitan = normalizarFlagActaFfcv(jugador.capitan);
-    const portero = normalizarFlagActaFfcv(jugador.portero);
+    const dorsal = String(buscarCampo(jugador, [
+      'dorsal', 'numero', 'numero_camiseta', 'numero_dorsal', 'num_dorsal',
+      'dorsal_jugador', 'numero_jugador'
+    ]) ?? '').trim();
+    const posicion = String(buscarCampo(jugador, [
+      'posicion', 'posicion_jugador_abreviatura', 'demarcacion', 'puesto'
+    ]) || '').trim();
+    const capitan = normalizarFlagActaFfcv(buscarCampo(jugador, ['capitan', 'es_capitan']));
+    const portero = normalizarFlagActaFfcv(buscarCampo(jugador, ['portero', 'es_portero']));
     const persona = {
       nombre,
       dorsal,
@@ -4252,8 +4306,19 @@ function convertirJugadoresActaFfcv(lista) {
       ...(capitan ? { badge: 'C', badgeColor: '#f97316' } : {}),
       ...(portero ? { badge: 'PT', badgeColor: '#06b6d4' } : {})
     };
-    const esTitular = normalizarFlagActaFfcv(jugador.titular ?? jugador.es_titular ?? jugador.is_starter);
-    const esSuplente = normalizarFlagActaFfcv(jugador.suplente ?? jugador.es_suplente ?? jugador.is_substitute);
+    const valorTipo = buscarCampo(jugador, [
+      'tipo_alineacion', 'tipo_jugador', 'estado_jugador', 'condicion_jugador',
+      'situacion', 'rol', 'tipo', 'estado'
+    ]);
+    const titularRaw = buscarCampo(jugador, [
+      'titular', 'es_titular', 'is_starter', 'titularidad', 'titular_inicial'
+    ]);
+    const suplenteRaw = buscarCampo(jugador, [
+      'suplente', 'es_suplente', 'is_substitute', 'reserva', 'es_reserva'
+    ]);
+    const tipo = normalizarClave(String(valorTipo || ''));
+    const esTitular = normalizarFlagActaFfcv(titularRaw) || /^(titular|tit|inicial|once inicial)$/.test(tipo);
+    const esSuplente = normalizarFlagActaFfcv(suplenteRaw) || /^(suplente|supl|reserva|banquillo)$/.test(tipo);
     if (esTitular) titulares.push(persona);
     else if (esSuplente) suplentes.push(persona);
   }
