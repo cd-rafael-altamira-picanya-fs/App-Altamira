@@ -4177,7 +4177,7 @@ function extraerMarcadorEntreEquiposFutbuteo(html, rival, condicion) {
 
 function extraerArrayJsonActaFfcv(fuente, clave) {
   const texto = String(fuente || '');
-  const patronClave = new RegExp('["\\']?' + clave + '["\\']?\\s*:', 'i');
+  const patronClave = new RegExp('"?' + clave + '"?\\s*:', 'i');
   const coincidenciaClave = patronClave.exec(texto);
   const claveIndex = coincidenciaClave ? coincidenciaClave.index : -1;
   if (claveIndex < 0) return [];
