@@ -51,6 +51,44 @@ function inspectObjects(value, path = '$', found = [], depth = 0) {
   return found;
 }
 
+
+function extractArrayForKey(source, key) {
+  const escapedKey = key.replace(/[.*+?^${}()|[\]\\]/g, '\\function getScriptDiagnostics(html) {');
+  const match = new RegExp('["\\\\\\']' + escapedKey + '["\\\\\\']\\\\s*:\\\\s*\\\\[').exec(source);
+  if (!match) return null;
+  const start = source.indexOf('[', match.index);
+  let depth = 0, inString = false, escaped = false;
+  for (let i = start; i < source.length; i++) {
+    const ch = source[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === '\\\\') escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === '[') depth++;
+    else if (ch === ']' && --depth === 0) {
+      try { return JSON.parse(source.slice(start, i + 1)); } catch { return null; }
+    }
+  }
+  return null;
+}
+
+function compactPlayers(list) {
+  if (!Array.isArray(list)) return [];
+  return list.map(p => ({
+    nombre: p.nombre_jugador || p.nombre_real || p.nombre_visible || p.Nombre_Jugador || p.nombre || null,
+    dorsal: p.dorsal ?? p.numero ?? p.numero_camiseta ?? null,
+    titular: p.titular ?? p.es_titular ?? null,
+    suplente: p.suplente ?? p.es_suplente ?? null,
+    capitan: p.capitan ?? null,
+    portero: p.portero ?? null,
+    posicion: p.posicion || p.posicion_jugador_abreviatura || null,
+    participacion: p.participacion ?? null
+  })).filter(p => p.nombre || p.dorsal !== null);
+}
+
 function getScriptDiagnostics(html) {
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
   const jsonBlocks = [];
@@ -111,6 +149,16 @@ export default async function handler(req, res) {
       }
     });
     const html = await response.text();
+    const arrays = {
+      jugadoresLocal: extractArrayForKey(html, 'jugadores_equipo_local'),
+      jugadoresVisitante: extractArrayForKey(html, 'jugadores_equipo_visitante'),
+      golesLocal: extractArrayForKey(html, 'goles_equipo_local'),
+      golesVisitante: extractArrayForKey(html, 'goles_equipo_visitante')
+    };
+    const plantillas = {
+      local: compactPlayers(arrays.jugadoresLocal),
+      visitante: compactPlayers(arrays.jugadoresVisitante)
+    };
     const scripts = getScriptDiagnostics(html);
     const rows = extractHtmlRows(html);
     const plainText = decodeHtml(html);
@@ -130,6 +178,9 @@ export default async function handler(req, res) {
       htmlLength: html.length,
       title: /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1]?.replace(/<[^>]+>/g, '').trim() || '',
       marcadorDetectado: marker,
+      plantillasDetectadas: plantillas,
+      recuentoPlantillas: { local: plantillas.local.length, visitante: plantillas.visitante.length },
+      goleadoresDetectados: { local: compactPlayers(arrays.golesLocal), visitante: compactPlayers(arrays.golesVisitante) },
       datosJugadoresJSON: scripts.players,
       totalJugadoresDetectadosJSON: scripts.players.length,
       bloquesJSON: scripts.jsonBlocks,
