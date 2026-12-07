@@ -5084,6 +5084,7 @@ export default function App() {
   // Selector independiente para la nueva sección de resultados de toda la liga.
   const [categoriaResultadosActiva, setCategoriaResultadosActiva] = useState(CATEGORIAS_VISIBLES_CLUB[0]);
   const [vistaResultadosLiga, setVistaResultadosLiga] = useState('jornadas');
+  const [soloAltamiraResultados, setSoloAltamiraResultados] = useState(false);
   const [jornadaResultadosActiva, setJornadaResultadosActiva] = useState(10);
   const [resultadosFfcv, setResultadosFfcv] = useState(() => {
     try { return JSON.parse(localStorage.getItem('cdra_resultados_liga_ffcv') || '{}'); } catch { return {}; }
@@ -8011,7 +8012,7 @@ export default function App() {
               return (
                 <section style={{ marginBottom: 16 }}>
                   <h3 className="section-title" style={{ marginBottom: 10 }}>
-                    <Award size={17} /> Partidos jugados del Altamira
+                    <Award size={17} /> Actas y alineaciones de los partidos del Altamira
                   </h3>
                   <div style={{ display: 'grid', gap: 10 }}>
                     {partidosJugadosAltamira.map((pt, idx) => {
@@ -8061,6 +8062,14 @@ export default function App() {
               </div>
               <div className="info-card-sub">
                 Resultados de todos los equipos de esta competición, organizados por jornadas.
+              </div>
+              <div className="resultados-filtro-equipos" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12, marginBottom: 8 }}>
+                <button type="button" className={`btn-secondary ${!soloAltamiraResultados ? 'active' : ''}`} aria-pressed={!soloAltamiraResultados} onClick={() => setSoloAltamiraResultados(false)}>
+                  Todos los equipos
+                </button>
+                <button type="button" className={`btn-secondary ${soloAltamiraResultados ? 'active' : ''}`} aria-pressed={soloAltamiraResultados} onClick={() => setSoloAltamiraResultados(true)}>
+                  Solo Altamira
+                </button>
               </div>
               {['benjamin', 'alevin'].some(x => normalizarCategoria(categoriaResultadosActiva).includes(x)) && (
                 <button type="button" className="btn-primary" style={{ width: '100%', marginTop: 12 }} onClick={sincronizarJornadaResultadosFfcv} disabled={sincronizandoResultadosFfcv}>
@@ -8413,7 +8422,13 @@ export default function App() {
                         ['Inter Montesa F.S.', '', 'C.D. Rafael Altamira Picanya «A»', 'Pendiente'],
                         ['C.F.S. Futsacar «A»', '', 'C.F.S. At. Massanassa «A"', 'Pendiente']
                       ]
-                    }[jornadaResultadosActiva] || []).map((p, i, partidos) => (
+                    }[jornadaResultadosActiva] || [])
+                    .filter((p) => {
+                      if (!soloAltamiraResultados || p[0] === '__FECHA__') return true;
+                      return String(p[0] || '').toLowerCase().includes('rafael altamira') ||
+                        String(p[2] || '').toLowerCase().includes('rafael altamira');
+                    })
+                    .map((p, i, partidos) => (
                       p[0] === '__FECHA__' ? (
                         <div className="info-card-sub" key={`fecha-${i}`} style={{ margin: '14px 0 8px', fontWeight: 700 }}>{p[1]}</div>
                       ) : (
@@ -8444,7 +8459,11 @@ export default function App() {
                   return datos?.partidos?.length ? (
                     <div>
                       <div className="info-card-sub" style={{ margin: '8px 0 12px' }}>Jornada {jornadaResultadosActiva} · Datos consultados directamente a FFCV</div>
-                      {datos.partidos.map((p, i) => (
+                      {datos.partidos
+                        .filter((p) => !soloAltamiraResultados ||
+                          String(p.local || '').toLowerCase().includes('rafael altamira') ||
+                          String(p.visitante || '').toLowerCase().includes('rafael altamira'))
+                        .map((p, i) => (
                         <div className="resultados-liga-partido" key={`${claveCat}-${jornadaResultadosActiva}-${i}`}>
                           <div className="resultados-liga-equipo local">{p.local}</div>
                           <div className={`resultados-liga-marcador ${p.estado === 'pendiente' ? 'resultados-liga-marcador-pendiente' : ''}`}>
