@@ -4166,9 +4166,25 @@ function extraerMarcadorEntreEquiposFutbuteo(html, rival, condicion) {
 }
 
 function extraerMarcadorActaFfcv(html, rival, condicion) {
-  // Conservamos los datos incrustados: algunas fichas FFCV renderizan el marcador
-  // desde atributos/JSON y no dentro del texto visible inicial.
+  // Las actas FFCV actuales incluyen un objeto JSON con equipos y goles.
+  // Leemos ese objeto primero: el marcador no siempre aparece como "3 - 2"
+  // en el HTML visible, sino en goles_local / goles_visitante.
   const fuente = String(html || '').replace(/<!--[\s\S]*?-->/g, ' ');
+  const partidoJson = /"equipo_local"\s*:\s*"([^"]+)"[\s\S]{0,900}?"goles_local"\s*:\s*"?([0-9]{1,2})"?[\s\S]{0,900}?"equipo_visitante"\s*:\s*"([^"]+)"[\s\S]{0,900}?"goles_visitante"\s*:\s*"?([0-9]{1,2})"?/gi;
+  const rivalClave = normalizarClave(rival);
+  const tokensRival = rivalClave.split(/\s+/).filter(t => t.length > 2 && !['c','cd','cfs','fs','futsal','futbol','sala','de','del','la','el','a'].includes(t));
+  let datoJson;
+  while ((datoJson = partidoJson.exec(fuente))) {
+    const localJson = normalizarClave(datoJson[1]);
+    const visitanteJson = normalizarClave(datoJson[3]);
+    const coincideRival = tokensRival.length > 0 && tokensRival.filter(t => (localJson + ' ' + visitanteJson).includes(t)).length >= Math.min(2, tokensRival.length);
+    if (!localJson.includes('rafael altamira') && !visitanteJson.includes('rafael altamira')) continue;
+    if (!coincideRival) continue;
+    const localEsAltamira = localJson.includes('rafael altamira');
+    const altamiraLocal = String(condicion || '').toLowerCase() === 'local';
+    if (localEsAltamira !== altamiraLocal) continue;
+    return { resultado: `${Number(datoJson[2])} - ${Number(datoJson[4])}`, motivo: '' };
+  }
   const texto = decodificarTextoFfcv(fuente);
   const normal = normalizarClave(texto);
   const altamira = 'rafael altamira';
