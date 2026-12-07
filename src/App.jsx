@@ -84,7 +84,7 @@ const NOMBRE_CLUB_APP = 'C.D. Rafael Altamira Picanya';
 const NOMBRE_CREADOR_APP = '@dagakol';
 const PIN_INICIAL_OBLIGATORIO = '1234';
 const PIN_DIRECTIVA_INICIAL = '1980';
-const MAX_PERFILES_ESPECIALES_DIRECTIVA = 4;
+const MAX_PERFILES_ESPECIALES_DIRECTIVA = 5;
 const TTL_SINCRONIZACION_MS = 6 * 60 * 60 * 1000;
 const CLAVE_PARTIDOS_LOCAL = 'cdra_partidos_local_ffcv_v7';
 
@@ -5358,98 +5358,122 @@ export default function App() {
   };
 
   const sincronizarPartidosDesdeFfcv = useCallback(async () => {
+    if (actualizandoPartidosFfcv) return;
     setActualizandoPartidosFfcv(true);
-    const baseActual = Array.isArray(partidosLista) && partidosLista.length > 0 ? partidosLista : PARTIDOS_BASE_FFCV;
-    const urlCategoria = URLS_FFCV_POR_CATEGORIA[categoriaActiva] || URL_FFCV_EQUIPO;
+
+    const categoriasSincronizacion = [
+      'Benjamín ♂',
+      'Alevín ♂',
+      'Juvenil ♂',
+      'Promoción Valenta ♀'
+    ];
+    let partidosAcumulados =
+      Array.isArray(partidosLista) && partidosLista.length > 0
+        ? partidosLista
+        : PARTIDOS_BASE_FFCV;
+    let clasificacionesAcumuladas = { ...(clasificacionesPorCategoria || {}) };
+    let nuevosTotales = 0;
+    let jugadosTotales = 0;
+    const resumen = [];
+    const errores = [];
+
     try {
-      const resp = await fetch(ENDPOINT_SINCRONIZAR_PARTIDOS, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          url: urlCategoria,
-          categoria: categoriaActiva
-        })
-      });
+      // Consultas secuenciales para no saturar FFCV y conservar los datos
+      // de cada categoría aunque otra consulta falle.
+      for (const categoria of categoriasSincronizacion) {
+        try {
+          const url = URLS_FFCV_POR_CATEGORIA[categoria];
+          const resp = await fetch(ENDPOINT_SINCRONIZAR_PARTIDOS, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url, categoria })
+          });
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok || data?.ok === false) {
+            throw new Error(
+              data?.error ||
+              (Array.isArray(data?.errores) && data.errores[0]) ||
+              `HTTP ${resp.status}`
+            );
+          }
 
-      const data = await resp.json().catch(() => ({}));
-      if (!resp.ok || data?.ok === false) {
-        throw new Error(
-          data?.error ||
-            (Array.isArray(data?.errores) && data.errores[0]) ||
-            `HTTP ${resp.status}`
-        );
-      }
+          const entrantes = Array.isArray(data?.partidos) ? data.partidos : [];
+          // Una respuesta vacía no elimina los partidos que ya están guardados.
+          if (entrantes.length > 0) {
+            const fusion = fusionarPartidosFfcv(partidosAcumulados, entrantes, categoria);
+            partidosAcumulados = fusion.partidos;
+            nuevosTotales += fusion.nuevosCount;
+            jugadosTotales += fusion.pasadosAJugadosCount;
+          }
 
-      const entrantes = Array.isArray(data?.partidos) ? data.partidos : [];
-      const fusion = fusionarPartidosFfcv(baseActual, entrantes, categoriaActiva);
+          const claveClasificacion = normalizarCategoria(categoria).includes('valenta')
+            ? 'promocion valenta'
+            : normalizarCategoria(categoria).includes('benjamin')
+            ? 'benjamin'
+            : normalizarCategoria(categoria).includes('alevin')
+            ? 'alevin'
+            : 'juvenil';
 
-      if (data?.clasificacionActualizada && Array.isArray(data.clasificacion) && data.clasificacion.length > 0) {
-        const categoriaNormalizada = normalizarCategoria(categoriaActiva || '');
-        const claveClasificacion = categoriaNormalizada.includes('valenta')
-          ? 'promocion valenta'
-          : categoriaNormalizada.includes('benjamin')
-          ? 'benjamin'
-          : categoriaNormalizada.includes('alevin')
-          ? 'alevin'
-          : categoriaNormalizada.includes('juvenil')
-          ? 'juvenil'
-          : '';
+          if (
+            data?.clasificacionActualizada &&
+            Array.isArray(data.clasificacion) &&
+            data.clasificacion.length > 0
+          ) {
+            clasificacionesAcumuladas = {
+              ...clasificacionesAcumuladas,
+              [claveClasificacion]: data.clasificacion
+            };
+          }
 
-        if (claveClasificacion) {
-          const nuevasClasificaciones = {
-            ...clasificacionesPorCategoria,
-            [claveClasificacion]: data.clasificacion
-          };
-          setClasificacionesPorCategoria(nuevasClasificaciones);
-          guardarLocalSeguro('cdra_clasificaciones_ffcv', nuevasClasificaciones);
+          resumen.push(
+            `✓ ${categoria}: ${entrantes.length} partidos recibidos` +
+            (data?.clasificacionActualizada
+              ? `, clasificación actualizada (${data.clasificacion.length} equipos)`
+              : ', clasificación anterior conservada')
+          );
+        } catch (errorCategoria) {
+          const mensaje = errorCategoria?.message || 'Error de consulta';
+          errores.push(`${categoria}: ${mensaje}`);
+          resumen.push(`✕ ${categoria}: no se pudo actualizar; se conservan los datos existentes`);
         }
       }
-      setPartidosLista(fusion.partidos);
-      guardarLocalSeguro(CLAVE_PARTIDOS_LOCAL, fusion.partidos);
 
-      const catNorm = normalizarCategoria(categoriaActiva || '');
-      const partidosCat = fusion.partidos.filter(
-        (p) => p && normalizarCategoria(p.categoria || '') === catNorm
-      );
-      const enSubtabActual = partidosCat.filter((p) => String(p.estado || '') === partidosSubtab).length;
-      const enPorJugar = partidosCat.filter((p) => String(p.estado || '') === 'por-jugar').length;
-      const enJugados = partidosCat.filter((p) => String(p.estado || '') === 'jugados').length;
-      if (enSubtabActual === 0) {
-        if (enPorJugar > 0) setPartidosSubtab('por-jugar');
-        else if (enJugados > 0) setPartidosSubtab('jugados');
+      setPartidosLista(partidosAcumulados);
+      guardarLocalSeguro(CLAVE_PARTIDOS_LOCAL, partidosAcumulados);
+
+      if (JSON.stringify(clasificacionesAcumuladas) !== JSON.stringify(clasificacionesPorCategoria || {})) {
+        setClasificacionesPorCategoria(clasificacionesAcumuladas);
+        guardarLocalSeguro('cdra_clasificaciones_ffcv', clasificacionesAcumuladas);
       }
 
-      const detallesDebug = Array.isArray(data?.debug?.intentos)
-        ? data.debug.intentos
-            .map((it) => {
-              if (it?.error) return `- ${it.url}: ERROR (${it.error})`;
-              const muestra = String(it?.textoMuestra || '').slice(0, 140);
-              return `- ${it.url}: html=${it.htmlLength ?? 0}, texto=${it.textoLength ?? 0}, detectados=${it.detectados ?? 0} | ${muestra}`;
-            })
-            .join('\n')
-        : '';
+      const categoriaActivaNormalizada = normalizarCategoria(categoriaActiva || '');
+      const partidosCategoriaActiva = partidosAcumulados.filter(
+        (partido) =>
+          partido &&
+          normalizarCategoria(partido.categoria || '') === categoriaActivaNormalizada
+      );
+      const porJugar = partidosCategoriaActiva.filter((partido) => partido.estado === 'por-jugar').length;
+      const jugados = partidosCategoriaActiva.filter((partido) => partido.estado === 'jugados').length;
+      if (partidosCategoriaActiva.length > 0) {
+        if (partidosSubtab === 'jugados' && jugados === 0 && porJugar > 0) {
+          setPartidosSubtab('por-jugar');
+        } else if (partidosSubtab === 'por-jugar' && porJugar === 0 && jugados > 0) {
+          setPartidosSubtab('jugados');
+        }
+      }
 
-      const estadoClasificacion = data?.clasificacionActualizada
-        ? `Clasificación actualizada (${data.clasificacion.length} equipos).`
-        : `Clasificación no actualizada: ${data?.debug?.errorClasificacion || 'FFCV no devolvió una tabla interpretable; se conserva la última guardada.'}`;
-      const mensajeFinal =
-        `Partidos: ${fusion.nuevosCount} nuevo(s), ${fusion.pasadosAJugadosCount} movido(s) a Jugados.\n${estadoClasificacion}` +
-        (detallesDebug ? `\n\nDiagnóstico FFCV (${categoriaActiva}):\n${detallesDebug}` : '');
-
-      setTimeout(() => {
-        mostrarAlerta(mensajeFinal);
-      }, 30);
-    } catch (err) {
-      const fusionLocal = fusionarPartidosFfcv(baseActual, [], categoriaActiva);
-      setPartidosLista(fusionLocal.partidos);
-      guardarLocalSeguro(CLAVE_PARTIDOS_LOCAL, fusionLocal.partidos);
+      const encabezado = errores.length === 0
+        ? 'Sincronización completa de las cuatro categorías.'
+        : `Sincronización terminada con ${errores.length} categoría(s) pendiente(s).`;
       mostrarAlerta(
-        `No se pudo consultar FFCV (${err?.message || 'error de red'}); se aplicaron las ubicaciones conocidas y partidos actuales.`
+        `${encabezado}\n\n${resumen.join('\n')}\n\n` +
+        `Balance: ${nuevosTotales} partido(s) nuevo(s) y ${jugadosTotales} actualizado(s) a Jugados.` +
+        (errores.length ? `\n\nDetalle de errores:\n${errores.join('\n')}` : '')
       );
     } finally {
       setActualizandoPartidosFfcv(false);
     }
-  }, [categoriaActiva, partidosLista, clasificacionesPorCategoria]);
+  }, [actualizandoPartidosFfcv, categoriaActiva, partidosLista, partidosSubtab, clasificacionesPorCategoria]);
 
 
   const sincronizarJornadaResultadosFfcv = async () => {
@@ -6391,7 +6415,7 @@ export default function App() {
       perfilesClub.filter((p) => p.esReservaDirectiva || esRolSinDorsal(p.rol))
     );
     if (perfilesEspecialesActuales.length >= MAX_PERFILES_ESPECIALES_DIRECTIVA) {
-      mostrarAlerta('Ya has creado el máximo de 4 perfiles especiales. Borra uno si quieres crear otro.');
+      mostrarAlerta('Ya has creado el máximo de 5 perfiles especiales. Borra uno si quieres crear otro.');
       return;
     }
 
@@ -7752,11 +7776,11 @@ export default function App() {
               <button
                 type="button"
                 className="btn-rsvp"
-                title="Actualizar partidos desde la FFCV"
+                title="Sincronizar las cuatro categorías desde la FFCV"
                 onClick={sincronizarPartidosDesdeFfcv}
                 disabled={actualizandoPartidosFfcv}
               >
-                <RefreshCw size={14} /> {actualizandoPartidosFfcv ? 'Actualizando...' : 'Actualizar'}
+                <RefreshCw size={14} /> {actualizandoPartidosFfcv ? 'Sincronizando las 4...' : 'Sincronizar las 4 categorías'}
               </button>
             </div>
 
@@ -8792,7 +8816,7 @@ export default function App() {
                       Perfiles especiales sin dorsal ({perfilesEspecialesCreados.length}/{MAX_PERFILES_ESPECIALES_DIRECTIVA})
                     </div>
                     <div className="info-card-sub">
-                      Crea hasta 4 perfiles de entrenadores o reservas de directiva sin número de dorsal.
+                      Crea hasta 5 perfiles de Directiva, entrenadores o segundos entrenadores sin número de dorsal.
                     </div>
                     <form onSubmit={handleCrearPerfilEspecialDirectiva} className="edit-aviso-form">
                       <select
