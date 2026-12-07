@@ -4731,7 +4731,7 @@ function extraerMarcadorActaFfcv(html, rival, condicion) {
   // Primero leemos el JSON estructurado que devuelve la API AJAX oficial.
   // El HTML puede incluir escudos codificados en base64 entre los campos,
   // por lo que buscar goles con una expresión de distancia limitada falla.
-  const fuente = String(html || '').replace(/<!--[\\s\\S]*?-->/g, ' ');
+  const fuente = String(html || '').replace(/<!--[\s\S]*?-->/g, ' ');
   try {
     const dato = JSON.parse(fuente);
     const local = String(dato.equipo_local || dato.nombre_equipo_local || '').trim();
@@ -4743,11 +4743,11 @@ function extraerMarcadorActaFfcv(html, rival, condicion) {
     const condicionLocal = String(condicion || '').toLowerCase() === 'local';
     const rivalCorrecto = coincideNombreEquipoActaFfcv(local + ' ' + visitante, rival);
     if (rivalCorrecto && altamiraLocal !== altamiraVisitante &&
-        altamiraLocal === condicionLocal && /^\\d{1,2}$/.test(gl) && /^\\d{1,2}$/.test(gv)) {
+        altamiraLocal === condicionLocal && /^\d{1,2}$/.test(gl) && /^\d{1,2}$/.test(gv)) {
       return { resultado: `${Number(gl)} - ${Number(gv)}`, motivo: '' };
     }
   } catch { /* Si no es JSON directo, continuamos con el lector HTML */ }
-  const partidoJson = /"equipo_local"\\s*:\\s*"([^"]+)"[\\s\\S]{0,900}?"goles_local"\\s*:\\s*"?([0-9]{1,2})"?[\\s\\S]{0,900}?"equipo_visitante"\\s*:\\s*"([^"]+)"[\\s\\S]{0,900}?"goles_visitante"\\s*:\\s*"?([0-9]{1,2})"?/gi;
+  const partidoJson = /"equipo_local"\s*:\s*"([^"]+)"[\s\S]{0,900}?"goles_local"\s*:\s*"?([0-9]{1,2})"?[\s\S]{0,900}?"equipo_visitante"\s*:\s*"([^"]+)"[\s\S]{0,900}?"goles_visitante"\s*:\s*"?([0-9]{1,2})"?/gi;
   const rivalClave = normalizarClave(rival);
   const tokensRival = rivalClave.split(/\s+/).filter(t => t.length > 2 && !['c','cd','cfs','fs','futsal','futbol','sala','de','del','la','el','a'].includes(t));
   let datoJson;
@@ -4812,7 +4812,7 @@ async function fetchActaHtmlFfcv(urlOriginal, rivalEsperado = '') {
       });
       if (!resp.ok) throw new Error(`FFCV respondió ${resp.status}`);
       const html = await resp.text();
-      const token = /<meta\\s+name=["']ffcv-pt["']\\s+content=["']([^"']+)["']/i.exec(html)?.[1] || '';
+      const token = /<meta\s+name=["']ffcv-pt["']\s+content=["']([^"']+)["']/i.exec(html)?.[1] || '';
       // La ficha HTML solo carga el esqueleto. Los datos oficiales (marcador,
       // alineaciones y técnicos) se sirven desde ficha_partido_ajax.php.
       // Se reutilizan token y cookie de la misma sesión creada al abrir el acta.
