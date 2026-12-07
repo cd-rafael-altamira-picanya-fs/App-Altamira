@@ -5082,7 +5082,6 @@ export default function App() {
   const [sincronizandoResultadosFfcv, setSincronizandoResultadosFfcv] = useState(false);
 
 
-  const [partidosSubtab, setPartidosSubtab] = useState('por-jugar');
   const [partidoSeleccionadoDetalle, setPartidoSeleccionadoDetalle] = useState(null);
   const [partidosLista, setPartidosLista] = useState(() =>
     leerListaLocal(CLAVE_PARTIDOS_LOCAL, PARTIDOS_BASE_FFCV)
@@ -5470,12 +5469,7 @@ export default function App() {
       const porJugar = partidosCategoriaActiva.filter((partido) => partido.estado === 'por-jugar').length;
       const jugados = partidosCategoriaActiva.filter((partido) => partido.estado === 'jugados').length;
       if (partidosCategoriaActiva.length > 0) {
-        if (partidosSubtab === 'jugados' && jugados === 0 && porJugar > 0) {
-          setPartidosSubtab('por-jugar');
-        } else if (partidosSubtab === 'por-jugar' && porJugar === 0 && jugados > 0) {
-          setPartidosSubtab('jugados');
-        }
-      }
+}
 
       const encabezado = errores.length === 0
         ? 'Sincronización completa de las cuatro categorías.'
@@ -5488,7 +5482,7 @@ export default function App() {
     } finally {
       setActualizandoPartidosFfcv(false);
     }
-  }, [actualizandoPartidosFfcv, categoriaActiva, partidosLista, partidosSubtab, clasificacionesPorCategoria]);
+  }, [actualizandoPartidosFfcv, categoriaActiva, partidosLista, clasificacionesPorCategoria]);
 
 
   const sincronizarJornadaResultadosFfcv = async () => {
@@ -7802,20 +7796,9 @@ export default function App() {
             {renderSelectorCategorias()}
 
             <div className="subtabs section-switcher">
-              <button
-                type="button"
-                className={`subtab ${partidosSubtab === 'por-jugar' ? 'active' : ''}`}
-                onClick={() => setPartidosSubtab('por-jugar')}
-              >
-                Por jugar ({totalPorJugarCategoria})
-              </button>
-              <button
-                type="button"
-                className={`subtab ${partidosSubtab === 'jugados' ? 'active' : ''}`}
-                onClick={() => setPartidosSubtab('jugados')}
-              >
-                Jugados ({totalJugadosCategoria})
-              </button>
+              <div className="info-card-sub" style={{ marginTop: 8 }}>
+                Próximos partidos y convocatorias de esta categoría.
+              </div>
             </div>
 
             {(() => {
@@ -7828,15 +7811,14 @@ export default function App() {
                   pt &&
                   typeof pt === 'object' &&
                   normalizarCategoria(pt.categoria || '') === normalizarCategoria(categoriaActiva || '') &&
-                  String(pt.estado || '') === partidosSubtab
+                  String(pt.estado || '') === 'por-jugar'
               );
               const claveUsr = miClavePerfil || 'usuario_actual';
 
               if (filtrados.length === 0) {
                 return (
                   <div className="card empty-state-card">
-                    No hay partidos {partidosSubtab === 'por-jugar' ? 'por jugar' : 'jugados'} en{' '}
-                    <TextoConSignoGenero texto={categoriaActiva} />.
+                    No hay próximos partidos en{' '}<TextoConSignoGenero texto={categoriaActiva} />.
                   </div>
                 );
               }
