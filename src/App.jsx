@@ -7855,6 +7855,21 @@ export default function App() {
                     : '';
                 const esDescansoTarjeta =
                   condicionSegura === 'Descanso' || rivalSeguro === 'Descansa';
+                const respaldoActaTarjeta =
+                  partidosSubtab === 'jugados' && !esDescansoTarjeta
+                    ? obtenerActaRespaldoPorCategoria(pt)
+                    : null;
+                const actaLocalTarjeta =
+                  normalizarActaEquipo(pt?.actaLocal) ||
+                  normalizarActaEquipo(respaldoActaTarjeta?.actaLocal);
+                const actaVisitanteTarjeta =
+                  normalizarActaEquipo(pt?.actaVisitante) ||
+                  normalizarActaEquipo(respaldoActaTarjeta?.actaVisitante);
+                const actaAltamiraTarjeta =
+                  condicionSegura === 'Visitante' ? actaVisitanteTarjeta : actaLocalTarjeta;
+                const jugadoresAltamiraTarjeta = actaAltamiraTarjeta
+                  ? [...actaAltamiraTarjeta.titulares, ...actaAltamiraTarjeta.suplentes]
+                  : [];
                 const equipoLocalTarjeta =
                   condicionSegura === 'Local' ? NOMBRE_CLUB_APP : rivalSeguro;
                 const equipoVisitanteTarjeta =
@@ -7901,6 +7916,47 @@ export default function App() {
                       {horaSegura && horaSegura !== 'Por confirmar' && <span>🕒 {horaSegura}</span>}
                     </div>
                     <p className="aviso-body partido-pabellon">📍 {pabellonSegura}</p>
+                    {partidosSubtab === 'jugados' && jugadoresAltamiraTarjeta.length > 0 && (
+                      <div
+                        className="partido-jugadores-resumen"
+                        style={{
+                          marginTop: 10,
+                          padding: '10px 12px',
+                          borderRadius: 12,
+                          background: 'rgba(30, 58, 138, 0.08)',
+                          border: '1px solid rgba(202, 170, 53, 0.55)'
+                        }}
+                      >
+                        <div style={{ fontSize: 11, fontWeight: 900, color: '#1e3a8a', marginBottom: 6 }}>
+                          JUGADORES DEL ALTAMIRA · {actaAltamiraTarjeta.titulares.length} TITULARES · {actaAltamiraTarjeta.suplentes.length} SUPLENTES
+                        </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '5px 7px' }}>
+                          {jugadoresAltamiraTarjeta.map((jugador, i) => (
+                            <span
+                              key={`jugador-acta-${pt?.id || idx}-${i}`}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 4,
+                                padding: '4px 7px',
+                                borderRadius: 7,
+                                background: '#ffffff',
+                                border: '1px solid #dbeafe',
+                                color: '#172554',
+                                fontSize: 11,
+                                fontWeight: 700
+                              }}
+                            >
+                              {jugador.dorsal ? <span style={{ color: '#a18420' }}>#{jugador.dorsal}</span> : null}
+                              {jugador.nombre}
+                            </span>
+                          ))}
+                        </div>
+                        <div style={{ fontSize: 10, color: '#64748b', marginTop: 6 }}>
+                          Datos de la alineación del acta disponible
+                        </div>
+                      </div>
+                    )}
                     {partidosSubtab === 'por-jugar' && (
                       <div
                         className="edit-aviso-actions"
