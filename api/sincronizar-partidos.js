@@ -4197,6 +4197,38 @@ function obtenerClaveCategoriaResultados(categoria) {
   throw new Error('Categoría no configurada para resultados FFCV 2026/2027.');
 }
 
+
+function extraerEquiposDesdeFichaClubFfcv(html) {
+  const salida = [];
+  const regex = /<a\b([^>]*href\s*=\s*(["'])(.*?)\2[^>]*)>([\s\S]*?)<\/a>/gi;
+  let m;
+  while ((m = regex.exec(String(html || ''))) !== null) {
+    const href = String(m[3] || '').replace(/&amp;/gi, '&');
+    if (!/equipo\.php\?[^"' ]*cod_equipo=\d+/i.test(href)) continue;
+    const texto = decodificarTextoFfcv(m[4]);
+    const inicio = Math.max(0, m.index - 350);
+    const contexto = decodificarTextoFfcv(String(html || '').slice(inicio, Math.min(String(html || '').length, regex.lastIndex + 350)));
+    try {
+      salida.push({ url: new URL(href, 'https://ffcv.es/competiciones/').toString(), texto, contexto });
+    } catch {}
+  }
+  return salida;
+}
+
+function elegirUrlEquipoClubFfcv(htmlClub, clave, respaldo) {
+  const equipos = extraerEquiposDesdeFichaClubFfcv(htmlClub);
+  const patrones = {
+    benjamin: /benjami|benjamin/i,
+    alevin: /alevi|alevin/i,
+    juvenil: /juvenil/i,
+    valenta: /valenta|promocio|promocion/i
+  };
+  const patron = patrones[clave];
+  if (!patron) return respaldo;
+  const encontrado = equipos.find(x => patron.test(normalizarClaveFfcvResolver(x.texto + ' ' + x.contexto)));
+  return encontrado?.url || respaldo;
+}
+
 async function resolverCodigosCompeticionFfcv(categoria) {
   const clave = obtenerClaveCategoriaResultados(categoria);
   const cacheada = cacheConfiguracionesFfcv.get(clave);
@@ -4204,10 +4236,13 @@ async function resolverCodigosCompeticionFfcv(categoria) {
 
   const cfg = FFCV_RESULTADOS_CATEGORIAS[clave];
   const urlPortal = 'https://competiciones.ffcv.es/';
-  const [htmlPortal, htmlEquipo] = await Promise.all([
+  const urlClub = 'https://ffcv.es/competiciones/api/clubes/club.php?cod_club=2614';
+  const [htmlPortal, htmlClub] = await Promise.all([
     fetchHtmlFfcv(urlPortal),
-    fetchHtmlFfcv(cfg.equipoUrl)
+    fetchHtmlFfcv(urlClub).catch(() => '')
   ]);
+  const urlEquipoActual = elegirUrlEquipoClubFfcv(htmlClub, clave, cfg.equipoUrl);
+  const htmlEquipo = await fetchHtmlFfcv(urlEquipoActual);
 
   const selectores = extraerSelectoresFfcv(htmlPortal);
   const selectorTemporada = selectores.find(x => /temporada/i.test(x.id + ' ' + x.name));
@@ -4247,7 +4282,7 @@ async function resolverCodigosCompeticionFfcv(categoria) {
   // caso buscamos enlaces reales de calendario incrustados en la ficha del
   // equipo y exigimos que incluyan los tres identificadores y la temporada.
   const urls = [
-    ...extraerUrlsConfiguracionFfcv(htmlEquipo, cfg.equipoUrl),
+    ...extraerUrlsConfiguracionFfcv(htmlEquipo, urlEquipoActual),
     ...extraerUrlsConfiguracionFfcv(htmlPortal, urlPortal)
   ];
   for (const url of urls) {
