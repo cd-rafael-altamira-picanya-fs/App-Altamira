@@ -2523,3 +2523,20 @@ body,
 .password-change-panel .btn-primary {
   border-color: var(--card-club-gold);
 }
+
+
+/* Ajuste de contraste y azul más profundo para tarjetas y pestañas. */
+:root{--card-club-blue:#102544;--card-club-blue-deep:#0a192d;--card-club-blue-mid:#173454;--card-club-gold:#caaa35}
+.card,.modal-card,.auth-card,.mi-perfil-card,.training-location-card,.clasificacion-card,.liga-goleador-card,.password-change-panel,.plantilla-profile-footer,.plantilla-pending-notice,.resultados-liga-partido,.empty-state-card,.partido-card{background:var(--card-club-blue)!important;color:#f8fafc!important;border-color:var(--card-club-blue-mid)!important;border-left:5px solid var(--card-club-gold)!important}
+.card :is(h1,h2,h3,h4,.info-card-title,.password-change-heading),.modal-card :is(h1,h2,h3,h4,.info-card-title),.auth-card :is(h1,h2,h3,h4,.info-card-title),.mi-perfil-card :is(h1,h2,h3,h4,.info-card-title),.training-location-card :is(h1,h2,h3,h4),.clasificacion-card :is(h1,h2,h3,h4),.liga-goleador-card :is(h1,h2,h3,h4),.resultados-liga-partido :is(h1,h2,h3,h4){color:#f4d36a!important}
+.card :is(p,span,strong,label,small,li,.info-card-sub),.modal-card :is(p,span,strong,label,small,li),.auth-card :is(p,span,strong,label,small,li),.mi-perfil-card :is(p,span,strong,label,small,li),.training-location-card :is(p,span,strong,label,small,li),.clasificacion-card :is(p,span,strong,label,small,li),.liga-goleador-card :is(p,span,strong,label,small,li),.password-change-panel :is(p,span,strong,label,small,li),.plantilla-profile-footer :is(p,span,strong,label,small,li),.plantilla-pending-notice :is(p,span,strong,label,small,li),.resultados-liga-partido :is(p,span,strong,label,small,li),.empty-state-card :is(p,span,strong,label,small,li),.partido-card :is(p,span,strong,label,small,li){color:#f1f5f9!important}
+.card :is(.tag,.badge,.chip,.status-badge),.partido-card :is(.tag,.badge,.chip,.status-badge),.resultados-liga-partido :is(.tag,.badge,.chip,.status-badge){background:#f8fafc!important;color:#102544!important;border:1px solid var(--card-club-gold)!important;font-weight:850!important}
+.card :is(input,select,textarea),.modal-card :is(input,select,textarea),.auth-card :is(input,select,textarea),.mi-perfil-card :is(input,select,textarea),.password-change-panel :is(input,select,textarea){background:#fff!important;color:#102544!important}
+.bottom-nav{background:var(--card-club-blue-deep)!important;border-bottom:1px solid var(--card-club-gold)!important}
+.bottom-nav .nav-btn{color:#dbe5f1!important;background:transparent!important}
+.bottom-nav .nav-btn.active{color:#f4d36a!important;background:var(--card-club-blue-mid)!important;border:1px solid var(--card-club-gold)!important}
+.section-switcher{background:var(--card-club-blue-deep)!important;border:1px solid var(--card-club-gold)!important}
+.section-switcher>button.subtab{color:#e2e8f0!important;background:transparent!important}
+.section-switcher>button.subtab.active{color:#f4d36a!important;background:var(--card-club-blue-mid)!important;border-color:var(--card-club-gold)!important}
+.plantilla-category-trigger,.plantilla-category-menu,.plantilla-category-option{background:var(--card-club-blue)!important;color:#f8fafc!important;border-color:var(--card-club-gold)!important}
+.plantilla-category-option.active{background:var(--card-club-blue-mid)!important;color:#f4d36a!important}
