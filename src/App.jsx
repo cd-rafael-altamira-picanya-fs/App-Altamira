@@ -7842,16 +7842,8 @@ export default function App() {
                   pabellonLimpio || String(pt?.pabellon || 'Por confirmar').trim();
                 const esDescansoTarjeta =
                   condicionSegura === 'Descanso' || rivalSeguro === 'Descansa';
-                const respaldoResultadoTarjeta =
-                  false && !esDescansoTarjeta
-                    ? obtenerActaRespaldoPorCategoria(pt)?.resultado
-                    : '';
-                const resultadoPropioTarjeta =
-                  false && esMarcadorValidoPartido(pt?.resultado)
-                    ? String(pt.resultado).trim()
-                    : false && esMarcadorValidoPartido(respaldoResultadoTarjeta)
-                    ? String(respaldoResultadoTarjeta).trim()
-                    : '';
+                const respaldoResultadoTarjeta = '';
+                const resultadoPropioTarjeta = '';
                 const equipoLocalTarjeta =
                   condicionSegura === 'Local' ? NOMBRE_CLUB_APP : rivalSeguro;
                 const equipoVisitanteTarjeta =
