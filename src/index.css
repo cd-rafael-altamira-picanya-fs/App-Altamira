@@ -2540,3 +2540,56 @@ body,
 .section-switcher>button.subtab.active{color:#f4d36a!important;background:var(--card-club-blue-mid)!important;border-color:var(--card-club-gold)!important}
 .plantilla-category-trigger,.plantilla-category-menu,.plantilla-category-option{background:var(--card-club-blue)!important;color:#f8fafc!important;border-color:var(--card-club-gold)!important}
 .plantilla-category-option.active{background:var(--card-club-blue-mid)!important;color:#f4d36a!important}
+
+
+/* Jerarquía tipográfica común en todas las tarjetas azules:
+   títulos en dorado y textos secundarios en blanco. */
+:is(
+  .card,
+  .modal-card,
+  .auth-card,
+  .mi-perfil-card,
+  .training-location-card,
+  .clasificacion-card,
+  .liga-goleador-card,
+  .password-change-panel,
+  .plantilla-profile-footer,
+  .plantilla-pending-notice,
+  .resultados-liga-partido,
+  .empty-state-card,
+  .partido-card
+) :is(
+  h1, h2, h3, h4, h5, h6,
+  .info-card-title,
+  .section-title,
+  .section-header,
+  .training-location-title,
+  .training-day-title,
+  .aviso-heading,
+  .partido-title,
+  .match-title,
+  .card-title,
+  .password-change-heading,
+  [class*="title"],
+  [class*="heading"]
+):not(button):not(.tag):not(.badge):not(.chip):not(.status-badge) {
+  color: #f4d36a !important;
+}
+
+:is(
+  .card,
+  .modal-card,
+  .auth-card,
+  .mi-perfil-card,
+  .training-location-card,
+  .clasificacion-card,
+  .liga-goleador-card,
+  .password-change-panel,
+  .plantilla-profile-footer,
+  .plantilla-pending-notice,
+  .resultados-liga-partido,
+  .empty-state-card,
+  .partido-card
+) :is(p, span, strong, label, small, li, a, .info-card-sub, .training-session, .training-session-time, .training-session-category):not(.tag):not(.badge):not(.chip):not(.status-badge):not(button) {
+  color: #f8fafc !important;
+}
