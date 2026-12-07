@@ -4165,6 +4165,131 @@ function extraerMarcadorEntreEquiposFutbuteo(html, rival, condicion) {
   return { resultado: '', motivo: 'La ficha no publica un marcador confirmado entre los dos equipos.' };
 }
 
+function extraerArrayJsonActaFfcv(fuente, clave) {
+  const texto = String(fuente || '');
+  const claveIndex = texto.indexOf('"'+clave+'"');
+  if (claveIndex < 0) return [];
+  const dosPuntos = texto.indexOf(':', claveIndex + clave.length + 2);
+  if (dosPuntos < 0) return [];
+  const inicio = texto.indexOf('[', dosPuntos);
+  if (inicio < 0 || inicio - dosPuntos > 24) return [];
+  let profundidad = 0;
+  let dentroCadena = false;
+  let escapado = false;
+  for (let i = inicio; i < texto.length; i++) {
+    const caracter = texto[i];
+    if (dentroCadena) {
+      if (escapado) escapado = false;
+      else if (caracter === '\\') escapado = true;
+      else if (caracter === '"') dentroCadena = false;
+      continue;
+    }
+    if (caracter === '"') dentroCadena = true;
+    else if (caracter === '[') profundidad++;
+    else if (caracter === ']') {
+      profundidad--;
+      if (profundidad === 0) {
+        try {
+          const lista = JSON.parse(texto.slice(inicio, i + 1));
+          return Array.isArray(lista) ? lista : [];
+        } catch {
+          return [];
+        }
+      }
+    }
+  }
+  return [];
+}
+
+function leerCampoJsonActaFfcv(fuente, clave) {
+  const patron = new RegExp('"'+clave+'"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"', 'i');
+  const coincidencia = patron.exec(String(fuente || ''));
+  if (!coincidencia) return '';
+  try { return JSON.parse('"'+coincidencia[1]+'"'); } catch { return coincidencia[1]; }
+}
+
+function normalizarFlagActaFfcv(valor) {
+  return valor === true || valor === 1 || String(valor ?? '').trim() === '1';
+}
+
+function convertirJugadoresActaFfcv(lista) {
+  if (!Array.isArray(lista)) return { titulares: [], suplentes: [] };
+  const titulares = [];
+  const suplentes = [];
+  for (const jugador of lista) {
+    if (!jugador || typeof jugador !== 'object') continue;
+    const nombre = String(jugador.nombre_jugador || jugador.nombre_real || jugador.nombre_visible || '').trim();
+    if (!nombre) continue;
+    const dorsal = String(jugador.dorsal ?? '').trim();
+    const posicion = String(jugador.posicion || jugador.posicion_jugador_abreviatura || '').trim();
+    const capitan = normalizarFlagActaFfcv(jugador.capitan);
+    const portero = normalizarFlagActaFfcv(jugador.portero);
+    const persona = {
+      nombre,
+      dorsal,
+      posicion,
+      foto: '',
+      ...(capitan ? { badge: 'C', badgeColor: '#f97316' } : {}),
+      ...(portero ? { badge: 'PT', badgeColor: '#06b6d4' } : {})
+    };
+    if (normalizarFlagActaFfcv(jugador.titular)) titulares.push(persona);
+    else if (normalizarFlagActaFfcv(jugador.suplente)) suplentes.push(persona);
+  }
+  return { titulares, suplentes };
+}
+
+function extraerActaCompletaFfcv(html, rival, condicion) {
+  const fuente = String(html || '').replace(/<!--[\\s\\S]*?-->/g, ' ');
+  const equipoLocal = leerCampoJsonActaFfcv(fuente, 'equipo_local');
+  const equipoVisitante = leerCampoJsonActaFfcv(fuente, 'equipo_visitante');
+  const localNorm = normalizarClave(equipoLocal);
+  const visitanteNorm = normalizarClave(equipoVisitante);
+  const rivalNorm = normalizarClave(rival).replace(/^(c f s|cfs|c f|cf|cd)\\s+/, '').trim();
+  const tokensRival = rivalNorm.split(/\\s+/).filter(t => t.length > 2 && !['de','del','la','el','a'].includes(t));
+  const textoEquipos = localNorm+' '+visitanteNorm;
+  const coincideRival = tokensRival.length > 0 &&
+    tokensRival.filter(token => textoEquipos.includes(token)).length >= Math.min(2, tokensRival.length);
+  const localEsAltamira = localNorm.includes('rafael altamira');
+  const visitanteEsAltamira = visitanteNorm.includes('rafael altamira');
+  if ((!localEsAltamira && !visitanteEsAltamira) || !coincideRival || localEsAltamira === visitanteEsAltamira) {
+    return { resultado: '', actaLocal: null, actaVisitante: null, motivo: 'La ficha no corresponde inequívocamente al Altamira y su rival.' };
+  }
+
+  const altamiraLocal = String(condicion || '').toLowerCase() === 'local';
+  if (localEsAltamira !== altamiraLocal) {
+    return { resultado: '', actaLocal: null, actaVisitante: null, motivo: 'La condición local/visitante no coincide con el acta.' };
+  }
+
+  const jugadoresLocal = extraerArrayJsonActaFfcv(fuente, 'jugadores_equipo_local');
+  const jugadoresVisitante = extraerArrayJsonActaFfcv(fuente, 'jugadores_equipo_visitante');
+  const plantillaLocal = convertirJugadoresActaFfcv(jugadoresLocal);
+  const plantillaVisitante = convertirJugadoresActaFfcv(jugadoresVisitante);
+  const crearActa = (plantilla, esquema) => {
+    if (!plantilla.titulares.length && !plantilla.suplentes.length) return null;
+    return {
+      sistema: esquema || '1-1-2-1',
+      titulares: plantilla.titulares,
+      suplentes: plantilla.suplentes,
+      cuerpoTecnico: []
+    };
+  };
+  const esquemaLocal = leerCampoJsonActaFfcv(fuente, 'esquema_local');
+  const esquemaVisitante = leerCampoJsonActaFfcv(fuente, 'esquema_visitante');
+  const actaLocal = crearActa(plantillaLocal, esquemaLocal);
+  const actaVisitante = crearActa(plantillaVisitante, esquemaVisitante);
+  const marcador = extraerMarcadorActaFfcv(fuente, rival, condicion);
+  return {
+    resultado: marcador.resultado || '',
+    actaLocal,
+    actaVisitante,
+    recuento: {
+      local: plantillaLocal.titulares.length + plantillaLocal.suplentes.length,
+      visitante: plantillaVisitante.titulares.length + plantillaVisitante.suplentes.length
+    },
+    motivo: (!actaLocal && !actaVisitante) ? 'El acta no contiene listas de jugadores interpretables.' : ''
+  };
+}
+
 function extraerMarcadorActaFfcv(html, rival, condicion) {
   // Las actas FFCV actuales incluyen un objeto JSON con equipos y goles.
   // Leemos ese objeto primero: el marcador no siempre aparece como "3 - 2"
@@ -4211,19 +4336,18 @@ function extraerMarcadorActaFfcv(html, rival, condicion) {
 }
 
 async function consultarActasDirectasFfcv(partidos, categoria) {
-  if (!Array.isArray(partidos)) return { partidos, debug: { consultadas: 0, actualizados: 0, errores: [] } };
-  const debug = { consultadas: 0, actualizados: 0, errores: [], sinEnlace: 0 };
+  if (!Array.isArray(partidos)) return { partidos, debug: { consultadas: 0, actualizados: 0, actasConPlantilla: 0, errores: [] } };
+  const debug = { consultadas: 0, actualizados: 0, actasConPlantilla: 0, errores: [], sinEnlace: 0 };
   const salida = [...partidos];
 
-  // Revisar todos los encuentros con ficha FFCV, también los que ya tengan
-  // marcador de otra fuente: el acta oficial es la referencia definitiva.
-  // Se limita la concurrencia para no saturar el servidor federativo.
+  // El acta oficial es la fuente de marcador y alineaciones para las cuatro categorías.
+  // Se consulta por cod_partido exacto y se valida que el acta sea del Altamira y su rival.
   const indices = [];
   for (let i = 0; i < salida.length; i++) {
     const partido = salida[i];
     if (!partido || !partido.rival || /descansa/i.test(partido.rival)) continue;
     const url = String(partido.urlPartido || '').trim();
-    if (!/^https:\/\/ffcv\.es\/competiciones\/partidos\/partido\.php\?cod_partido=\d+/i.test(url)) {
+    if (!/^https:\\/\\/ffcv\\.es\\/competiciones\\/partidos\\/partido\\.php\\?cod_partido=\\d+/i.test(url)) {
       debug.sinEnlace += 1;
       continue;
     }
@@ -4238,18 +4362,25 @@ async function consultarActasDirectasFfcv(partidos, categoria) {
       try {
         const html = await fetchHtmlFfcv(partido.urlPartido);
         debug.consultadas += 1;
-        const lectura = extraerMarcadorActaFfcv(html, partido.rival, partido.condicion);
-        if (!lectura.resultado) {
-          debug.errores.push({ jornada: partido.jornada, rival: partido.rival, motivo: lectura.motivo });
+        const lectura = extraerActaCompletaFfcv(html, partido.rival, partido.condicion);
+        const tienePlantilla = Boolean(lectura.actaLocal || lectura.actaVisitante);
+        if (!lectura.resultado && !tienePlantilla) {
+          debug.errores.push({
+            jornada: partido.jornada,
+            rival: partido.rival,
+            motivo: lectura.motivo || 'El acta no contiene marcador ni alineaciones.'
+          });
           return;
         }
         salida[indice] = {
           ...partido,
-          resultado: lectura.resultado,
+          ...(lectura.resultado ? { resultado: lectura.resultado, fuenteResultado: 'Acta oficial FFCV' } : {}),
           estado: 'jugados',
-          fuenteResultado: 'Acta oficial FFCV'
+          ...(lectura.actaLocal ? { actaLocal: lectura.actaLocal } : {}),
+          ...(lectura.actaVisitante ? { actaVisitante: lectura.actaVisitante } : {})
         };
-        debug.actualizados += 1;
+        if (lectura.resultado) debug.actualizados += 1;
+        if (tienePlantilla) debug.actasConPlantilla += 1;
       } catch (error) {
         debug.errores.push({
           jornada: partido.jornada,
