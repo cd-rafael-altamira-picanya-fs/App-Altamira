@@ -8458,6 +8458,16 @@ export default function App() {
             <div className="section-header">
               <h2 className="section-title"><Bell size={19} /> Club y Avisos</h2>
               <div className="section-header-actions">
+                {perfil?.gestionProfileId === 'directiva' && sesionIniciada && (
+                  <button
+                    type="button"
+                    className="btn-primary"
+                    onClick={() => { window.location.href = '/api/gmail-oauth-start'; }}
+                    title="Conectar la cuenta de Gmail de Directiva"
+                  >
+                    <ExternalLink size={14} /> Conectar Gmail
+                  </button>
+                )}
                 {permisoNotifMovil !== 'granted' && (
                   <button type="button" className="btn-rsvp" onClick={solicitarPermisoNotificacionesMovil}>
                     <Bell size={14} /> Activar alertas móvil
