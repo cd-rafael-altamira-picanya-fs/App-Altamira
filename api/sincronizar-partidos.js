@@ -4302,7 +4302,7 @@ async function leerResultadosJornadaFfcv(body) {
   if (!categoria) throw new Error('Falta indicar la categoría para descubrir su competición oficial.');
 
   const codigos = await resolverCodigosCompeticionFfcv(categoria);
-  const url = \`https://competiciones.ffcv.es/?view=partidos&cod_temporada=\${encodeURIComponent(codigos.temporada)}&cod_competicion=\${encodeURIComponent(codigos.competicion)}&cod_grupo=\${encodeURIComponent(codigos.grupo)}&cod_jornada=\${j}#partidos\`;
+  const url = `https://competiciones.ffcv.es/?view=partidos&cod_temporada=${encodeURIComponent(codigos.temporada)}&cod_competicion=${encodeURIComponent(codigos.competicion)}&cod_grupo=${encodeURIComponent(codigos.grupo)}&cod_jornada=${j}#partidos`;
   const html = await fetchHtmlFfcv(url);
   const lectura = extraerResultadosJornadaFfcv(html, j, categoria || '');
   return {
