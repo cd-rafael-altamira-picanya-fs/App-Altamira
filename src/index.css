@@ -2450,3 +2450,76 @@ body,
 .field-input.validation-mismatch:focus {
   outline: none;
 }
+
+
+/* Identidad visual unificada: todas las tarjetas de la aplicación en azul y dorado. */
+:root {
+  --card-club-blue: #1e3a8a;
+  --card-club-gold: #caaa35;
+}
+
+/* Superficies principales de tarjetas en todas las pestañas. */
+.card,
+.modal-card,
+.auth-card,
+.mi-perfil-card,
+.training-location-card,
+.clasificacion-card,
+.liga-goleador-card,
+.password-change-panel,
+.plantilla-profile-footer,
+.plantilla-pending-notice,
+.resultados-liga-partido,
+.empty-state-card {
+  background: var(--card-club-blue) !important;
+  color: #ffffff !important;
+  border-color: var(--card-club-blue) !important;
+  border-left: 5px solid var(--card-club-gold) !important;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, .20);
+}
+
+/* Texto legible y uniforme dentro de cada tarjeta. */
+.card :is(h1,h2,h3,h4,p,span,strong,label,small,li),
+.modal-card :is(h1,h2,h3,h4,p,span,strong,label,small,li),
+.auth-card :is(h1,h2,h3,h4,p,span,strong,label,small,li),
+.mi-perfil-card :is(h1,h2,h3,h4,p,span,strong,label,small,li),
+.training-location-card :is(h1,h2,h3,h4,p,span,strong,label,small,li),
+.clasificacion-card :is(h1,h2,h3,h4,p,span,strong,label,small,li),
+.liga-goleador-card :is(h1,h2,h3,h4,p,span,strong,label,small,li),
+.password-change-panel :is(h1,h2,h3,h4,p,span,strong,label,small,li),
+.plantilla-profile-footer :is(h1,h2,h3,h4,p,span,strong,label,small,li),
+.plantilla-pending-notice :is(h1,h2,h3,h4,p,span,strong,label,small,li),
+.resultados-liga-partido :is(h1,h2,h3,h4,p,span,strong,label,small,li),
+.empty-state-card :is(h1,h2,h3,h4,p,span,strong,label,small,li) {
+  color: #ffffff !important;
+  font-weight: 700;
+}
+
+/* Los campos siguen blancos para conservar contraste y facilidad de uso. */
+.card :is(input,select,textarea),
+.modal-card :is(input,select,textarea),
+.auth-card :is(input,select,textarea),
+.mi-perfil-card :is(input,select,textarea),
+.password-change-panel :is(input,select,textarea) {
+  background: #ffffff !important;
+  color: #173b68 !important;
+  border-color: #d7dfeb !important;
+}
+
+/* Marcadores de resultados: azul y dorado, con contraste alto. */
+.resultados-liga-marcador,
+.partido-card .tag.result {
+  background: #ffffff !important;
+  color: #173b68 !important;
+  border: 1px solid var(--card-club-gold) !important;
+  font-weight: 900 !important;
+}
+
+/* Mantener botones de acción reconocibles sobre el fondo azul. */
+.card .btn-primary,
+.modal-card .btn-primary,
+.auth-card .btn-primary,
+.mi-perfil-card .btn-primary,
+.password-change-panel .btn-primary {
+  border-color: var(--card-club-gold);
+}
