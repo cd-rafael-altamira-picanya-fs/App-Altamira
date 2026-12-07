@@ -1,0 +1,68 @@
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { cert, getApps, initializeApp } from 'firebase-admin/app';
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+
+function validState(state, secret) {
+  try {
+    const [payload, signature] = String(state || '').split('.');
+    if (!payload || !signature) return false;
+    const expected = createHmac('sha256', secret).update(payload).digest('base64url');
+    const a = Buffer.from(signature);
+    const b = Buffer.from(expected);
+    if (a.length !== b.length || !timingSafeEqual(a, b)) return false;
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    return data.profileId === 'directiva' && data.exp >= Math.floor(Date.now() / 1000);
+  } catch { return false; }
+}
+
+function getDb() {
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
+  if (!raw) throw new Error('Falta FIREBASE_SERVICE_ACCOUNT.');
+  const account = JSON.parse(raw);
+  const app = getApps()[0] || initializeApp({ credential: cert(account) });
+  return getFirestore(app);
+}
+
+export default async function handler(req, res) {
+  if (req.method !== 'GET') return res.status(405).send('Método no permitido.');
+  if (req.query?.error) return res.status(400).send('Google no ha autorizado el acceso: ' + String(req.query.error).slice(0, 120));
+  const code = String(req.query?.code || '');
+  const state = String(req.query?.state || '');
+  const secret = process.env.GESTION_SESSION_SECRET;
+  const clientId = process.env.GMAIL_OAUTH_CLIENT_ID;
+  const clientSecret = process.env.GMAIL_OAUTH_CLIENT_SECRET;
+  const redirectUri = process.env.GMAIL_OAUTH_REDIRECT_URI;
+  if (!code || !validState(state, secret || '') || !clientId || !clientSecret || !redirectUri) {
+    return res.status(400).send('Respuesta OAuth no válida o configuración incompleta.');
+  }
+  try {
+    const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code, client_id: clientId, client_secret: clientSecret,
+        redirect_uri: redirectUri, grant_type: 'authorization_code'
+      })
+    });
+    const tokens = await tokenResponse.json();
+    if (!tokenResponse.ok || !tokens.access_token) throw new Error('Google no ha podido intercambiar el código OAuth.');
+    const userResponse = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+      headers: { Authorization: 'Bearer ' + tokens.access_token }
+    });
+    const user = await userResponse.json();
+    if (!userResponse.ok || String(user.email || '').toLowerCase() !== 'texterdgc@gmail.com' || user.verified_email !== true) {
+      return res.status(403).send('La autorización debe realizarse con texterdgc@gmail.com.');
+    }
+    if (!tokens.refresh_token) throw new Error('Google no devolvió refresh token. Revoca el acceso de la app y vuelve a autorizar.');
+    await getDb().collection('configuracion_privada').doc('gmail_oauth').set({
+      refreshToken: tokens.refresh_token,
+      email: user.email,
+      conectado: true,
+      actualizadoEn: FieldValue.serverTimestamp()
+    }, { merge: true });
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(200).send('Cuenta de Gmail conectada correctamente. Ya puedes cerrar esta ventana.');
+  } catch (error) {
+    return res.status(500).send(error?.message || 'No se pudo completar la conexión con Gmail.');
+  }
+}
