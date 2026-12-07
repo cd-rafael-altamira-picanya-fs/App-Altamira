@@ -4728,11 +4728,26 @@ function extraerActaCompletaFfcv(html, rival, condicion) {
 }
 
 function extraerMarcadorActaFfcv(html, rival, condicion) {
-  // Las actas FFCV actuales incluyen un objeto JSON con equipos y goles.
-  // Leemos ese objeto primero: el marcador no siempre aparece como "3 - 2"
-  // en el HTML visible, sino en goles_local / goles_visitante.
-  const fuente = String(html || '').replace(/<!--[\s\S]*?-->/g, ' ');
-  const partidoJson = /"equipo_local"\s*:\s*"([^"]+)"[\s\S]{0,900}?"goles_local"\s*:\s*"?([0-9]{1,2})"?[\s\S]{0,900}?"equipo_visitante"\s*:\s*"([^"]+)"[\s\S]{0,900}?"goles_visitante"\s*:\s*"?([0-9]{1,2})"?/gi;
+  // Primero leemos el JSON estructurado que devuelve la API AJAX oficial.
+  // El HTML puede incluir escudos codificados en base64 entre los campos,
+  // por lo que buscar goles con una expresión de distancia limitada falla.
+  const fuente = String(html || '').replace(/<!--[\\s\\S]*?-->/g, ' ');
+  try {
+    const dato = JSON.parse(fuente);
+    const local = String(dato.equipo_local || dato.nombre_equipo_local || '').trim();
+    const visitante = String(dato.equipo_visitante || dato.nombre_equipo_visitante || '').trim();
+    const gl = String(dato.goles_local ?? dato.Goles_local ?? '').trim();
+    const gv = String(dato.goles_visitante ?? dato.Goles_visitante ?? '').trim();
+    const altamiraLocal = normalizarNombreEquipoActaFfcv(local).includes('rafael altamira');
+    const altamiraVisitante = normalizarNombreEquipoActaFfcv(visitante).includes('rafael altamira');
+    const condicionLocal = String(condicion || '').toLowerCase() === 'local';
+    const rivalCorrecto = coincideNombreEquipoActaFfcv(local + ' ' + visitante, rival);
+    if (rivalCorrecto && altamiraLocal !== altamiraVisitante &&
+        altamiraLocal === condicionLocal && /^\\d{1,2}$/.test(gl) && /^\\d{1,2}$/.test(gv)) {
+      return { resultado: `${Number(gl)} - ${Number(gv)}`, motivo: '' };
+    }
+  } catch { /* Si no es JSON directo, continuamos con el lector HTML */ }
+  const partidoJson = /"equipo_local"\\s*:\\s*"([^"]+)"[\\s\\S]{0,900}?"goles_local"\\s*:\\s*"?([0-9]{1,2})"?[\\s\\S]{0,900}?"equipo_visitante"\\s*:\\s*"([^"]+)"[\\s\\S]{0,900}?"goles_visitante"\\s*:\\s*"?([0-9]{1,2})"?/gi;
   const rivalClave = normalizarClave(rival);
   const tokensRival = rivalClave.split(/\s+/).filter(t => t.length > 2 && !['c','cd','cfs','fs','futsal','futbol','sala','de','del','la','el','a'].includes(t));
   let datoJson;
