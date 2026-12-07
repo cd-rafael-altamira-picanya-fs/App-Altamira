@@ -4121,7 +4121,7 @@ const FFCV_RESULTADOS_CATEGORIAS = {
   juvenil: {
     etiqueta: 'Juvenil',
     grupo: 3,
-    competicion: /2a juvenil futsal/i,
+    competicion: /2(?:a|ª) juvenil futsal/i,
     equipoCodigo: '905540140'
   },
   valenta: {
