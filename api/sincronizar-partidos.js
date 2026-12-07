@@ -1323,6 +1323,7 @@ function combinarConCalendarioAlevin(partidosDetectados, categoria, urlOrigen) {
       hora: horaLimpia,
       pabellon: pabellonLimpio,
       urlMapa: construirUrlGoogleMaps(pabellonLimpio, det.urlMapa || basePt.urlMapa),
+      urlPartido: det.urlPartido || basePt.urlPartido || '',
       resultado: resultadoLimpio,
       estado: estadoLimpio
     };
@@ -3602,7 +3603,7 @@ function combinarConCalendarioBase(basePartidos, partidosDetectados, categoria, 
       ...pt,
       categoria: categoria || pt.categoria,
       urlMapa: construirUrlGoogleMaps(pt.pabellon, pt.urlMapa),
-      urlPartido: '',
+      urlPartido: pt.urlPartido || '',
       urlOrigen: urlOrigen || '',
       goleadores: actaVal?.goleadores || null,
       actaLocal: actaVal?.actaLocal || null,
@@ -3815,6 +3816,7 @@ const PARTIDOS_VALENTA_CAPTURAS_FFCV = [
     hora: '18:00',
     pabellon: 'Pabellón Constitución',
     urlMapa: construirUrlGoogleMaps('Pabellón Constitución'),
+    urlPartido: 'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=26520751#alineaciones',
     resultado: ''
   },
   {
@@ -4163,6 +4165,59 @@ function extraerMarcadorEntreEquiposFutbuteo(html, rival, condicion) {
   return { resultado: '', motivo: 'La ficha no publica un marcador confirmado entre los dos equipos.' };
 }
 
+function extraerMarcadorActaFfcv(html, rival, condicion) {
+  // Conservamos los datos incrustados: algunas fichas FFCV renderizan el marcador
+  // desde atributos/JSON y no dentro del texto visible inicial.
+  const fuente = String(html || '').replace(/<!--[\\s\\S]*?-->/g, ' ');
+  const texto = decodificarTextoFfcv(fuente);
+  const normal = normalizarClave(texto);
+  const altamira = 'rafael altamira';
+  const rivalNorm = normalizarClave(rival).replace(/^(c f s|cfs|c f|cf|cd)\\s+/, '').trim();
+  const tokensRival = rivalNorm.split(/\\s+/).filter(t => t.length > 2 && !['de','del','la','el','a'].includes(t));
+  const localizar = (termino) => normal.indexOf(termino);
+  const posAltamira = localizar(altamira);
+  let posRival = localizar(rivalNorm);
+  if (posRival < 0 && tokensRival.length >= 2) {
+    const aproximado = tokensRival.slice(-3).join(' ');
+    posRival = localizar(aproximado);
+  }
+  if (posAltamira < 0 || posRival < 0 || posAltamira === posRival) {
+    return { resultado: '', motivo: 'La ficha no identifica claramente a ambos equipos.' };
+  }
+  const altamiraLocal = String(condicion || '').toLowerCase() === 'local';
+  const inicio = altamiraLocal ? posAltamira : posRival;
+  const fin = altamiraLocal ? posRival : posAltamira;
+  if (fin <= inicio) return { resultado: '', motivo: 'El orden de los equipos no coincide con el calendario.' };
+  const tramo = texto.slice(inicio, Math.min(texto.length, fin + 120));
+  const marcador = /\\b(\\d{1,2})\\s*[-:]\\s*(\\d{1,2})\\b/.exec(tramo);
+  if (!marcador) return { resultado: '', motivo: 'No aparece un marcador asociado a este enfrentamiento.' };
+  return { resultado: `${Number(marcador[1])} - ${Number(marcador[2])}`, motivo: '' };
+}
+
+async function consultarActasDirectasFfcv(partidos, categoria) {
+  if (!Array.isArray(partidos)) return { partidos, debug: { consultadas: 0, actualizados: 0, errores: [] } };
+  const debug = { consultadas: 0, actualizados: 0, errores: [] };
+  const salida = await Promise.all(partidos.map(async (partido) => {
+    if (!partido || partido.resultado || !partido.urlPartido || !partido.rival || /descansa/i.test(partido.rival)) return partido;
+    if (!/^https:\\/\\/ffcv\\.es\\/competiciones\\/partidos\\/partido\\.php\\?cod_partido=\\d+/i.test(partido.urlPartido)) return partido;
+    try {
+      const html = await fetchHtmlFfcv(partido.urlPartido);
+      debug.consultadas += 1;
+      const lectura = extraerMarcadorActaFfcv(html, partido.rival, partido.condicion);
+      if (!lectura.resultado) {
+        debug.errores.push({ jornada: partido.jornada, motivo: lectura.motivo });
+        return partido;
+      }
+      debug.actualizados += 1;
+      return { ...partido, resultado: lectura.resultado, estado: 'jugados', fuenteResultado: 'Acta oficial FFCV' };
+    } catch (error) {
+      debug.errores.push({ jornada: partido.jornada, error: error?.message || 'No se pudo consultar el acta FFCV' });
+      return partido;
+    }
+  }));
+  return { partidos: salida, debug };
+}
+
 async function consultarResultadosAlternativosFutbuteo(partidos, categoria) {
   const categoriaNorm = normalizarClave(categoria);
   const claveFuente = categoriaNorm.includes('valenta')
@@ -4412,6 +4467,11 @@ export default async function handler(req, res) {
         ? combinarConCalendarioBase(PARTIDOS_VALENTA_CAPTURAS_FFCV, partidos, categoria, urlExitosa)
         : partidos;
 
+    // Consultamos el enlace directo del acta FFCV cuando el calendario ya conoce
+    // el partido, pero todavía no tiene marcador. Nunca añadimos un encuentro nuevo.
+    const lecturaActasFfcv = await consultarActasDirectasFfcv(partidosFinales, categoria);
+    partidosFinales = lecturaActasFfcv.partidos;
+
     // Si FFCV no aporta marcador, consultamos Futbuteo como fuente alternativa.
     // Se actualiza el partido ya existente: nunca se añade un segundo encuentro.
     const resultadoAlternativo = await consultarResultadosAlternativosFutbuteo(partidosFinales, categoria);
@@ -4427,6 +4487,7 @@ export default async function handler(req, res) {
         intentos,
         clasificacionUrl: resultadoClasificacion.url || '',
         errorClasificacion: resultadoClasificacion.error || '',
+        lecturaActasFfcv: lecturaActasFfcv.debug,
         fuenteAlternativa: resultadoAlternativo.debug
       }
     });
