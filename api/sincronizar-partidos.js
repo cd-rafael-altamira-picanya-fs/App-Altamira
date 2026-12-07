@@ -4218,7 +4218,7 @@ function extraerArrayJsonActaFfcv(fuente, clave) {
       if (bloque) {
         try {
           const lista = JSON.parse(limpiarJson(bloque));
-          if (Array.isArray(lista)) return lista;
+          if (Array.isArray(lista) && lista.length) return lista;
         } catch { /* probar la siguiente aparición de la propiedad */ }
       }
     }
@@ -4318,7 +4318,8 @@ function convertirJugadoresActaFfcv(lista) {
     ]);
     const tipo = normalizarClave(String(valorTipo || ''));
     const esTitular = normalizarFlagActaFfcv(titularRaw) || /^(titular|tit|inicial|once inicial)$/.test(tipo);
-    const esSuplente = normalizarFlagActaFfcv(suplenteRaw) || /^(suplente|supl|reserva|banquillo)$/.test(tipo);
+    const suplenteTexto = normalizarClave(String(suplenteRaw || ''));
+    const esSuplente = normalizarFlagActaFfcv(suplenteRaw) || /^(suplente|supl|reserva|banquillo)$/.test(suplenteTexto) || /^(suplente|supl|reserva|banquillo)$/.test(tipo);
     if (esTitular) titulares.push(persona);
     else if (esSuplente) suplentes.push(persona);
   }
