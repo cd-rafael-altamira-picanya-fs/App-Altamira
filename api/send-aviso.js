@@ -1,4 +1,3 @@
-import nodemailer from 'nodemailer';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
@@ -44,12 +43,113 @@ function verificarSesionGestion(req) {
   }
 }
 
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"]/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'
+  }[c]));
+}
+
+function base64Lines(value) {
+  return Buffer.from(value, 'utf8').toString('base64').match(/.{1,76}/g)?.join('\r\n') || '';
+}
+
+function crearMensajeRaw({ usuario, destinatarios, titulo, mensaje, urgente, autor }) {
+  const boundary = 'altamira_' + createHmac('sha256', process.env.GESTION_SESSION_SECRET)
+    .update(String(Date.now()) + ':' + titulo).digest('hex').slice(0, 24);
+  const asunto = Buffer.from((urgente ? 'AVISO URGENTE: ' : '') + titulo, 'utf8').toString('base64');
+  const texto = titulo + '\n\n' + mensaje + '\n\nPublicado por: ' + autor + '\nC.D. Rafael Altamira Picanya';
+  const html = '<h2>' + escapeHtml(titulo) + '</h2><p>' +
+    escapeHtml(mensaje).replace(/\r?\n/g, '<br>') +
+    '</p><p><small>Publicado por: ' + escapeHtml(autor) +
+    '<br>C.D. Rafael Altamira Picanya</small></p>';
+  const mime = [
+    'From: C.D. Rafael Altamira Picanya <' + usuario + '>',
+    'To: ' + usuario,
+    'Bcc: ' + destinatarios.join(', '),
+    'Subject: =?UTF-8?B?' + asunto + '?=',
+    'MIME-Version: 1.0',
+    'Content-Type: multipart/alternative; boundary="' + boundary + '"',
+    '',
+    '--' + boundary,
+    'Content-Type: text/plain; charset=UTF-8',
+    'Content-Transfer-Encoding: base64',
+    '',
+    base64Lines(texto),
+    '--' + boundary,
+    'Content-Type: text/html; charset=UTF-8',
+    'Content-Transfer-Encoding: base64',
+    '',
+    base64Lines(html),
+    '--' + boundary + '--',
+    ''
+  ].join('\r\n');
+  return Buffer.from(mime, 'utf8').toString('base64url');
+}
+
+async function obtenerTokenAcceso(adminDb) {
+  const [clientId, clientSecret] = [
+    process.env.GMAIL_OAUTH_CLIENT_ID,
+    process.env.GMAIL_OAUTH_CLIENT_SECRET
+  ];
+  if (!clientId || !clientSecret) {
+    throw new Error('Falta configurar el cliente OAuth de Gmail en Vercel (Preview/pruebas).');
+  }
+
+  const conexionSnap = await adminDb.collection('configuracion_privada').doc('gmail_oauth').get();
+  const conexion = conexionSnap.exists ? conexionSnap.data() : null;
+  const refreshToken = conexion?.refreshToken;
+  const usuario = normalizarCorreo(conexion?.email);
+  if (!conexion?.conectado || !refreshToken || usuario !== 'texterdgc@gmail.com') {
+    throw new Error('Gmail aún no está conectado. Entra como Directiva y conecta texterdgc@gmail.com.');
+  }
+
+  const response = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: clientId,
+      client_secret: clientSecret,
+      refresh_token: refreshToken,
+      grant_type: 'refresh_token'
+    })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.access_token) {
+    if (result.error === 'invalid_grant') {
+      throw new Error('La autorización de Gmail ha caducado o se ha revocado. Vuelve a conectar la cuenta desde Directiva.');
+    }
+    throw new Error('No se pudo renovar el acceso OAuth de Gmail. Revisa la conexión de la cuenta.');
+  }
+  return { accessToken: result.access_token, usuario };
+}
+
+async function enviarPorGmail(accessToken, raw) {
+  const response = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer ' + accessToken,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ raw })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.id) {
+    const reason = result?.error?.errors?.[0]?.reason;
+    if (response.status === 401 || response.status === 403 || reason === 'insufficientPermissions') {
+      throw new Error('Google ha rechazado el permiso de envío. Vuelve a conectar Gmail desde Directiva.');
+    }
+    throw new Error('Gmail no ha podido enviar uno de los lotes de avisos (HTTP ' + response.status + ').');
+  }
+  return result.id;
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Método no permitido.' });
   }
 
+  let envioRef = null;
   try {
     const authorization = String(req.headers.authorization || '');
     const token = authorization.startsWith('Bearer ') ? authorization.slice(7) : '';
@@ -72,7 +172,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Faltan datos del aviso.' });
     }
 
-    const envioRef = adminDb.collection('avisos_envios').doc(avisoId);
+    envioRef = adminDb.collection('avisos_envios').doc(avisoId);
     const reserva = await adminDb.runTransaction(async (tx) => {
       const actual = await tx.get(envioRef);
       if (actual.exists && ['enviado', 'enviando'].includes(actual.data().estado)) return false;
@@ -87,37 +187,30 @@ export default async function handler(req, res) {
     if (!reserva) return res.status(200).json({ ok: true, duplicado: true, destinatarios: 0 });
 
     const perfilesSnap = await adminDb.collection('perfiles').get();
-    // Enviar a todos los perfiles registrados, antiguos y nuevos, sin filtrar por rol.
-    // Los perfiles sin correo válido se omiten y las direcciones duplicadas se unifican.
     const destinatarios = [...new Set(perfilesSnap.docs
-      .map((doc) => doc.data())
-      .map((p) => normalizarCorreo(p.correo))
-      .filter((email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))];
+      .map(doc => doc.data())
+      .map(perfil => normalizarCorreo(perfil.correo))
+      .filter(email => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))];
 
     if (!destinatarios.length) {
-      await envioRef.set({ estado: 'fallido', motivo: 'Sin destinatarios', actualizadoEn: FieldValue.serverTimestamp() }, { merge: true });
+      await envioRef.set({
+        estado: 'fallido', motivo: 'Sin destinatarios',
+        actualizadoEn: FieldValue.serverTimestamp()
+      }, { merge: true });
       return res.status(200).json({ ok: true, destinatarios: 0 });
     }
 
-    const usuario = process.env.GMAIL_USER;
-    const password = process.env.GMAIL_APP_PASSWORD;
-    if (!usuario || !password) throw new Error('Faltan GMAIL_USER o GMAIL_APP_PASSWORD en las variables de Vercel.');
-
-    const transporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: { user: usuario, pass: password }
-    });
+    const { accessToken, usuario } = await obtenerTokenAcceso(adminDb);
     const lotes = [];
-    for (let i = 0; i < destinatarios.length; i += 90) lotes.push(destinatarios.slice(i, i + 90));
+    for (let i = 0; i < destinatarios.length; i += 90) {
+      lotes.push(destinatarios.slice(i, i + 90));
+    }
     for (const lote of lotes) {
-      await transporter.sendMail({
-        from: `C.D. Rafael Altamira Picanya <${usuario}>`,
-        to: usuario,
-        bcc: lote,
-        subject: `${urgente ? 'AVISO URGENTE: ' : ''}${titulo}`,
-        text: `${titulo}\n\n${mensaje}\n\nPublicado por: ${perfilAutor.nombre || 'Entrenador'}\nC.D. Rafael Altamira Picanya`,
-        html: `<h2>${titulo.replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</h2><p>${mensaje.replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/\n/g, '<br>')}</p><p><small>Publicado por: ${String(perfilAutor.nombre || 'Entrenador').replace(/[&<>"]/g, '')}<br>C.D. Rafael Altamira Picanya</small></p>`
+      const raw = crearMensajeRaw({
+        usuario, destinatarios: lote, titulo, mensaje, urgente,
+        autor: perfilAutor.nombre || 'Entrenador'
       });
+      await enviarPorGmail(accessToken, raw);
     }
 
     await envioRef.set({
@@ -127,6 +220,15 @@ export default async function handler(req, res) {
     }, { merge: true });
     return res.status(200).json({ ok: true, destinatarios: destinatarios.length });
   } catch (error) {
+    if (envioRef) {
+      try {
+        await envioRef.set({
+          estado: 'fallido',
+          motivo: String(error?.message || 'Error de envío').slice(0, 300),
+          actualizadoEn: FieldValue.serverTimestamp()
+        }, { merge: true });
+      } catch {}
+    }
     return res.status(500).json({ error: error?.message || 'No se pudo completar el envío.' });
   }
 }
