@@ -4189,7 +4189,7 @@ function extraerMarcadorActaFfcv(html, rival, condicion) {
   const normal = normalizarClave(texto);
   const altamira = 'rafael altamira';
   const rivalNorm = normalizarClave(rival).replace(/^(c f s|cfs|c f|cf|cd)\s+/, '').trim();
-  const tokensRival = rivalNorm.split(/\s+/).filter(t => t.length > 2 && !['de','del','la','el','a'].includes(t));
+  const tokensRivalTexto = rivalNorm.split(/\s+/).filter(t => t.length > 2 && !['de','del','la','el','a'].includes(t));
   const localizar = (termino) => normal.indexOf(termino);
   const posAltamira = localizar(altamira);
   let posRival = localizar(rivalNorm);
