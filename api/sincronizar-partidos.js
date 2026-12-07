@@ -4387,8 +4387,8 @@ async function fetchActaHtmlFfcv(urlOriginal, rivalEsperado = '') {
   if (!match) throw new Error('El enlace no contiene un identificador oficial cod_partido.');
   const codPartido = match[1];
   const urls = [
-    \`https://ffcv.es/competiciones/partidos/partido.php?cod_partido=\${codPartido}\`,
-    \`https://www.ffcv.es/competiciones/partidos/partido.php?cod_partido=\${codPartido}\`
+    `https://ffcv.es/competiciones/partidos/partido.php?cod_partido=${codPartido}`,
+    `https://www.ffcv.es/competiciones/partidos/partido.php?cod_partido=${codPartido}`
   ];
   const errores = [];
   const candidatas = [];
@@ -4403,7 +4403,7 @@ async function fetchActaHtmlFfcv(urlOriginal, rivalEsperado = '') {
           'Referer': 'https://competiciones.ffcv.es/'
         }
       });
-      if (!resp.ok) throw new Error(\`FFCV respondió \${resp.status}\`);
+      if (!resp.ok) throw new Error(`FFCV respondió ${resp.status}`);
       const html = await resp.text();
       const texto = normalizarNombreEquipoActaFfcv(decodificarTextoFfcv(html));
       const tieneAltamira = texto.includes('rafael altamira');
