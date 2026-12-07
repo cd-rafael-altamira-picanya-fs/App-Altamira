@@ -4844,8 +4844,6 @@ export default async function handler(req, res) {
     let partidosFinales =
       codEquipoMatch?.[1] === '28929097'
         ? combinarConCalendarioBase(PARTIDOS_ALEVIN_CAPTURAS_FFCV, partidos, categoria, urlExitosa)
-        : codEquipoMatch?.[1] === '905540140'
-        ? combinarConCalendarioBase(PARTIDOS_JUVENIL_CAPTURAS_FFCV, partidos, categoria, urlExitosa)
         : codEquipoMatch?.[1] === '26848'
         ? combinarConCalendarioBase(PARTIDOS_VALENTA_CAPTURAS_FFCV, partidos, categoria, urlExitosa)
         : partidos;
