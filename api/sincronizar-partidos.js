@@ -3605,12 +3605,16 @@ function combinarConCalendarioBase(basePartidos, partidosDetectados, categoria, 
       ? ACTAS_JUVENIL_CAPTURAS_FFCV[pt.fecha] || null
       : catNorm.includes('valenta')
       ? ACTAS_VALENTA_CAPTURAS_FFCV[pt.fecha] || null
+      : (catNorm.includes('benjamin') || catNorm.includes('alevin'))
+      ? ACTAS_CAPTURAS_FFCV[pt.fecha] || null
       : null;
     return {
       ...pt,
       categoria: categoria || pt.categoria,
       urlMapa: construirUrlGoogleMaps(pt.pabellon, pt.urlMapa),
-      urlPartido: pt.urlPartido || '',
+      // La URL del acta pertenece al partido y debe sobrevivir aunque la
+      // ficha del equipo FFCV no se pueda descargar.
+      urlPartido: pt.urlPartido || actaVal?.urlPartido || '',
       urlOrigen: urlOrigen || '',
       goleadores: actaVal?.goleadores || null,
       actaLocal: actaVal?.actaLocal || null,
@@ -4353,6 +4357,42 @@ function extraerMarcadorActaFfcv(html, rival, condicion) {
   return { resultado: `${Number(marcador[1])} - ${Number(marcador[2])}`, motivo: '' };
 }
 
+async function fetchActaHtmlFfcv(urlOriginal) {
+  const original = String(urlOriginal || '').trim();
+  const match = /[?&]cod_partido=(\\d+)/i.exec(original);
+  if (!match) throw new Error('El enlace no contiene un identificador oficial cod_partido.');
+  const codPartido = match[1];
+  const urls = [
+    `https://ffcv.es/competiciones/partidos/partido.php?cod_partido=${codPartido}`,
+    `https://www.ffcv.es/competiciones/partidos/partido.php?cod_partido=${codPartido}`
+  ];
+  const errores = [];
+  for (const url of urls) {
+    try {
+      const resp = await fetch(url, {
+        redirect: 'follow',
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+          'Accept-Language': 'es-ES,es;q=0.9,ca;q=0.8',
+          'Referer': 'https://competiciones.ffcv.es/'
+        }
+      });
+      if (!resp.ok) throw new Error(`FFCV respondió ${resp.status}`);
+      const html = await resp.text();
+      const pareceActa = /jugadores_equipo_(?:local|visitante)|alineaciones|acta arbitral|equipo_local|goles_local/i.test(html);
+      const esLogin = /<input\\b[^>]*type\\s*=\\s*["']password["']/i.test(html) ||
+        /<title[^>]*>[^<]*(?:login|iniciar sesión|acceso|identificaci[oó]n)[^<]*<\\/title>/i.test(html);
+      if (esLogin && !pareceActa) throw new Error('FFCV ha devuelto el inicio de sesión al consultar el acta.');
+      if (!pareceActa) throw new Error('La respuesta no contiene datos reconocibles del acta oficial.');
+      return { html, url };
+    } catch (error) {
+      errores.push(error?.message || 'Error consultando acta');
+    }
+  }
+  throw new Error(errores.join(' | ') || 'No se pudo descargar el acta oficial FFCV.');
+}
+
 async function consultarActasDirectasFfcv(partidos, categoria) {
   if (!Array.isArray(partidos)) return { partidos, debug: { consultadas: 0, actualizados: 0, actasConPlantilla: 0, errores: [] } };
   const debug = {
@@ -4389,9 +4429,9 @@ async function consultarActasDirectasFfcv(partidos, categoria) {
     await Promise.all(lote.map(async (indice) => {
       const partido = salida[indice];
       try {
-        const html = await fetchHtmlFfcv(partido.urlPartido);
+        const descarga = await fetchActaHtmlFfcv(partido.urlPartido);
         debug.consultadas += 1;
-        const lectura = extraerActaCompletaFfcv(html, partido.rival, partido.condicion);
+        const lectura = extraerActaCompletaFfcv(descarga.html, partido.rival, partido.condicion);
         const tienePlantilla = Boolean(lectura.actaLocal || lectura.actaVisitante);
         debug.jugadoresLocal += lectura.recuento?.local || 0;
         debug.jugadoresVisitante += lectura.recuento?.visitante || 0;
@@ -4694,6 +4734,10 @@ export default async function handler(req, res) {
     // el partido, pero todavía no tiene marcador. Nunca añadimos un encuentro nuevo.
     const lecturaActasFfcv = await consultarActasDirectasFfcv(partidosFinales, categoria);
     partidosFinales = lecturaActasFfcv.partidos;
+    console.log('[actas-ffcv]', JSON.stringify({
+      categoria,
+      ...lecturaActasFfcv.debug
+    }));
 
     // Si FFCV no aporta marcador, consultamos Futbuteo como fuente alternativa.
     // Se actualiza el partido ya existente: nunca se añade un segundo encuentro.
