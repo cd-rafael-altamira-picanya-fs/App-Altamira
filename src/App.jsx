@@ -1025,8 +1025,9 @@ const PARTIDOS_BASE_FFCV = [
 const URL_EQUIPO_28929097_FFCV =
   'https://ffcv.es/competiciones/equipos/equipo.php?cod_equipo=28929097&returnTo=https%3A%2F%2Fffcv.es%2Fcompeticiones%2Fapi%2Fclubes%2Fclub.php%3Fcod_club%3D2614';
 
-const URL_EQUIPO_905540140_FFCV =
-  'https://ffcv.es/competiciones/equipos/equipo.php?cod_equipo=905540140&returnTo=https%3A%2F%2Fffcv.es%2Fcompeticiones%2Fapi%2Fclubes%2Fclub.php%3Fcod_club%3D2614';
+// Inscripción oficial 2026/2027: 2.ª Juvenil Futsal, Grupo 3.
+const URL_EQUIPO_1018_FFCV =
+  'https://ffcv.es/competiciones/equipos/equipo.php?cod_equipo=1018&returnTo=https%3A%2F%2Fffcv.es%2Fcompeticiones%2Fapi%2Fclubes%2Fclub.php%3Fcod_club%3D2614';
 
 const URL_EQUIPO_26848_FFCV =
   'https://ffcv.es/competiciones/equipos/equipo.php?cod_equipo=26848&returnTo=https%3A%2F%2Fffcv.es%2Fcompeticiones%2Fapi%2Fclubes%2Fclub.php%3Fcod_club%3D2614';
@@ -1034,7 +1035,7 @@ const URL_EQUIPO_26848_FFCV =
 const URLS_FFCV_POR_CATEGORIA = {
   'Benjamín ♂': 'https://ffcv.es/competiciones/equipos/equipo.php?cod_equipo=904778052',
   'Alevín ♂': URL_EQUIPO_28929097_FFCV,
-  'Juvenil ♂': URL_EQUIPO_905540140_FFCV,
+  'Juvenil ♂': URL_EQUIPO_1018_FFCV,
   'Promoción Valenta ♀': URL_EQUIPO_26848_FFCV
 };
 const URL_FFCV_EQUIPO = URLS_FFCV_POR_CATEGORIA['Benjamín ♂'];
