@@ -5522,10 +5522,6 @@ export default function App() {
 
 
   const sincronizarJornadaResultadosFfcv = async () => {
-    const cat = normalizarCategoria(categoriaResultadosActiva || '');
-    const esBenjamin = cat.includes('benjamin');
-    const esAlevin = cat.includes('alevin');
-    if (!esBenjamin && !esAlevin) return;
     setSincronizandoResultadosFfcv(true);
     try {
       const resp = await fetch(ENDPOINT_SINCRONIZAR_PARTIDOS, {
@@ -5533,22 +5529,37 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           modo: 'resultados-liga',
-          temporada: 22,
-          competicion: 905431808,
-          grupo: 905431813,
+          temporadaObjetivo: '2026/2027',
           jornada: jornadaResultadosActiva,
           categoria: categoriaResultadosActiva
         })
       });
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok || !data.ok) throw new Error(data.error || `HTTP ${resp.status}`);
-      const clave = `${esBenjamin ? 'benjamin' : 'alevin'}-${jornadaResultadosActiva}`;
-      const nuevos = { ...resultadosFfcv, [clave]: { partidos: data.partidos || [], consultado: new Date().toISOString(), url: data.url, htmlLength: data.htmlLength } };
+      const cat = normalizarCategoria(categoriaResultadosActiva || '');
+      const claveCategoria = cat.includes('benjamin') ? 'benjamin'
+        : cat.includes('alevin') ? 'alevin'
+        : cat.includes('juvenil') ? 'juvenil'
+        : cat.includes('valenta') ? 'valenta' : 'categoria';
+      const clave = `${claveCategoria}-${jornadaResultadosActiva}`;
+      const nuevos = {
+        ...resultadosFfcv,
+        [clave]: {
+          partidos: data.partidos || [],
+          consultado: new Date().toISOString(),
+          url: data.url,
+          htmlLength: data.htmlLength,
+          codigos: data.codigos || null
+        }
+      };
       setResultadosFfcv(nuevos);
       guardarLocalSeguro('cdra_resultados_liga_ffcv', nuevos);
+      const detalleCodigos = data.codigos
+        ? `\\nCódigos oficiales detectados: temporada ${data.codigos.temporada}, competición ${data.codigos.competicion}, grupo ${data.codigos.grupo}.`
+        : '';
       mostrarAlerta(data.partidos?.length
-        ? `FFCV consultada: ${data.partidos.length} partidos detectados en Jornada ${jornadaResultadosActiva}.`
-        : `FFCV respondió, pero no se pudieron interpretar partidos en Jornada ${jornadaResultadosActiva}. HTML recibido: ${data.htmlLength || 0} caracteres; filas de tabla: ${data.filasHtml ?? 'sin dato'}; filas válidas: ${data.filasValidas ?? 'sin dato'}. No se han inventado resultados.`);
+        ? `FFCV consultada: ${data.partidos.length} partidos detectados en Jornada ${jornadaResultadosActiva}.${detalleCodigos}`
+        : `FFCV respondió, pero no se pudieron interpretar partidos en Jornada ${jornadaResultadosActiva}. HTML recibido: ${data.htmlLength || 0} caracteres; filas de tabla: ${data.filasHtml ?? 'sin dato'}; filas válidas: ${data.filasValidas ?? 'sin dato'}. No se han inventado resultados.${detalleCodigos}`);
     } catch (error) {
       mostrarAlerta(`No se pudo sincronizar la jornada con FFCV: ${error?.message || 'error'}`);
     } finally {
@@ -8097,7 +8108,7 @@ export default function App() {
                   Solo Altamira
                 </button>
               </div>
-              {['benjamin', 'alevin'].some(x => normalizarCategoria(categoriaResultadosActiva).includes(x)) && (
+              {true && (
                 <button type="button" className="btn-primary" style={{ width: '100%', marginTop: 12 }} onClick={sincronizarJornadaResultadosFfcv} disabled={sincronizandoResultadosFfcv}>
                   {sincronizandoResultadosFfcv ? 'Consultando FFCV…' : `Sincronizar Jornada ${jornadaResultadosActiva} con FFCV`}
                 </button>
@@ -8114,7 +8125,7 @@ export default function App() {
                   ))}
                 </select>
               </div>
-              {normalizarCategoria(categoriaResultadosActiva).includes('juvenil') ? (
+              {false && normalizarCategoria(categoriaResultadosActiva).includes('juvenil') ? (
                 Array.from({ length: 30 }, (_, i) => i + 1).includes(jornadaResultadosActiva) ? (
                   <div>
                     <div className="info-card-sub" style={{ margin: '8px 0 12px' }}>
@@ -8480,7 +8491,11 @@ export default function App() {
                 </div>
               )) : (
                 (() => {
-                  const claveCat = normalizarCategoria(categoriaResultadosActiva).includes('benjamin') ? 'benjamin' : normalizarCategoria(categoriaResultadosActiva).includes('alevin') ? 'alevin' : '';
+                  const categoriaNormResultados = normalizarCategoria(categoriaResultadosActiva);
+                  const claveCat = categoriaNormResultados.includes('benjamin') ? 'benjamin'
+                    : categoriaNormResultados.includes('alevin') ? 'alevin'
+                    : categoriaNormResultados.includes('juvenil') ? 'juvenil'
+                    : categoriaNormResultados.includes('valenta') ? 'valenta' : '';
                   const datos = claveCat ? resultadosFfcv[`${claveCat}-${jornadaResultadosActiva}`] : null;
                   return datos?.partidos?.length ? (
                     <div>
