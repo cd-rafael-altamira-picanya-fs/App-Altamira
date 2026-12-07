@@ -4120,25 +4120,47 @@ function extraerMarcadorEntreEquiposFutbuteo(html, rival, condicion) {
   const texto = decodificarTextoFfcv(String(html || '')
     .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
     .replace(/<style\b[\s\S]*?<\/style>/gi, ' '));
+  // Una ficha pendiente puede mostrar el marcador de la ida más abajo.
+  // Si el estado principal sigue pendiente, nunca reutilizamos ese resultado anterior.
+  if (/pendiente de confirmar|sin resultado|resultado pendiente/i.test(texto)) {
+    return { resultado: '', motivo: 'La ficha todavía no confirma el marcador.' };
+  }
+
   const normal = normalizarClave(texto);
-  const posAltamira = normal.indexOf('rafael altamira');
-  const posRival = normal.indexOf(normalizarClave(rival));
-  if (posAltamira < 0 || posRival < 0 || posAltamira === posRival) {
+  const buscarPosiciones = (cadena, termino) => {
+    const posiciones = [];
+    let desde = 0;
+    while (termino && (desde = cadena.indexOf(termino, desde)) !== -1) {
+      posiciones.push(desde);
+      desde += termino.length;
+    }
+    return posiciones;
+  };
+  const posicionesAltamira = buscarPosiciones(normal, 'rafael altamira');
+  const posicionesRival = buscarPosiciones(normal, normalizarClave(rival));
+  if (!posicionesAltamira.length || !posicionesRival.length) {
     return { resultado: '', motivo: 'No se localizaron ambos equipos en la ficha.' };
   }
 
   const altamiraEsLocal = String(condicion || '').toLowerCase() === 'local';
-  const inicio = altamiraEsLocal ? posAltamira : posRival;
-  const fin = altamiraEsLocal ? posRival : posAltamira;
-  if (fin <= inicio) return { resultado: '', motivo: 'Orden de equipos no verificable.' };
-
-  const tramo = texto.slice(inicio, fin);
-  if (/pendiente|por confirmar|sin resultado|no disputado|aplazado|suspendido/i.test(tramo)) {
-    return { resultado: '', motivo: 'La ficha todavía no confirma el marcador.' };
+  const parejas = [];
+  for (const posAltamira of posicionesAltamira) {
+    for (const posRival of posicionesRival) {
+      const inicio = altamiraEsLocal ? posAltamira : posRival;
+      const fin = altamiraEsLocal ? posRival : posAltamira;
+      if (fin > inicio) parejas.push({ inicio, fin });
+    }
   }
-  const marcador = /\b(\d{1,2})\s*[-:]\s*(\d{1,2})\b/.exec(tramo);
-  if (!marcador) return { resultado: '', motivo: 'La ficha no publica marcador entre los dos equipos.' };
-  return { resultado: \`\${Number(marcador[1])} - \${Number(marcador[2])}\`, motivo: '' };
+  parejas.sort((a, b) => a.inicio - b.inicio || (a.fin - a.inicio) - (b.fin - b.inicio));
+  for (const pareja of parejas) {
+    const tramo = texto.slice(pareja.inicio, pareja.fin);
+    if (/pendiente|por confirmar|sin resultado|no disputado|aplazado|suspendido/i.test(tramo)) continue;
+    const marcador = /\b(\d{1,2})\s*[-:]\s*(\d{1,2})\b/.exec(tramo);
+    if (marcador) {
+      return { resultado: \`\${Number(marcador[1])} - \${Number(marcador[2])}\`, motivo: '' };
+    }
+  }
+  return { resultado: '', motivo: 'La ficha no publica un marcador confirmado entre los dos equipos.' };
 }
 
 async function consultarResultadosAlternativosFutbuteo(partidos, categoria) {
