@@ -4680,19 +4680,40 @@ function extraerActaCompletaFfcv(html, rival, condicion) {
   const jugadoresVisitante = extraerArrayJsonActaFfcv(fuente, 'jugadores_equipo_visitante');
   const plantillaLocal = convertirJugadoresActaFfcv(jugadoresLocal);
   const plantillaVisitante = convertirJugadoresActaFfcv(jugadoresVisitante);
-  const crearActa = (plantilla, esquema) => {
-    if (!plantilla.titulares.length && !plantilla.suplentes.length) return null;
+  const extraerTecnicos = lado => {
+    const tecnicos = [];
+    const agregar = (nombre, rol) => {
+      const limpio = String(nombre || '').trim();
+      if (!limpio) return;
+      if (!tecnicos.some(x => normalizarClave(x.nombre) === normalizarClave(limpio) && x.rol === rol)) {
+        tecnicos.push({ nombre: limpio, rol, foto: '' });
+      }
+    };
+    agregar(leerCampoJsonActaFfcv(fuente, `entrenador_${lado}`), 'Entrenador');
+    agregar(leerCampoJsonActaFfcv(fuente, `entrenador2_${lado}`), 'Segundo entrenador');
+    agregar(leerCampoJsonActaFfcv(fuente, `delegado_${lado}`), 'Delegado');
+    const otros = extraerArrayJsonActaFfcv(fuente, `otros_tecnicos_${lado}`);
+    for (const item of otros) {
+      if (!item || typeof item !== 'object') continue;
+      const nombre = item.nombre_visible || item.nombre_real || item.nombre || item.nombre_tecnico || item.nombre_persona || '';
+      const rol = item.tipo_tecnico || item.tipo || item.rol || item.cargo || 'Cuerpo técnico';
+      agregar(nombre, String(rol || 'Cuerpo técnico').trim());
+    }
+    return tecnicos;
+  };
+  const crearActa = (plantilla, esquema, cuerpoTecnico) => {
+    if (!plantilla.titulares.length && !plantilla.suplentes.length && !cuerpoTecnico.length) return null;
     return {
       sistema: esquema || '1-1-2-1',
       titulares: plantilla.titulares,
       suplentes: plantilla.suplentes,
-      cuerpoTecnico: []
+      cuerpoTecnico
     };
   };
   const esquemaLocal = leerCampoJsonActaFfcv(fuente, 'esquema_local');
   const esquemaVisitante = leerCampoJsonActaFfcv(fuente, 'esquema_visitante');
-  const actaLocal = crearActa(plantillaLocal, esquemaLocal);
-  const actaVisitante = crearActa(plantillaVisitante, esquemaVisitante);
+  const actaLocal = crearActa(plantillaLocal, esquemaLocal, extraerTecnicos('local'));
+  const actaVisitante = crearActa(plantillaVisitante, esquemaVisitante, extraerTecnicos('visitante'));
   const marcador = extraerMarcadorActaFfcv(fuente, rival, condicion);
   return {
     resultado: marcador.resultado || '',
@@ -4757,6 +4778,7 @@ async function fetchActaHtmlFfcv(urlOriginal, rivalEsperado = '') {
   if (!match) throw new Error('El enlace no contiene un identificador oficial cod_partido.');
   const codPartido = match[1];
   const urls = [
+    `https://competiciones.ffcv.es/partidos/partido.php?cod_partido=${codPartido}`,
     `https://ffcv.es/competiciones/partidos/partido.php?cod_partido=${codPartido}`,
     `https://www.ffcv.es/competiciones/partidos/partido.php?cod_partido=${codPartido}`
   ];
@@ -4775,13 +4797,53 @@ async function fetchActaHtmlFfcv(urlOriginal, rivalEsperado = '') {
       });
       if (!resp.ok) throw new Error(`FFCV respondió ${resp.status}`);
       const html = await resp.text();
-      const texto = normalizarNombreEquipoActaFfcv(decodificarTextoFfcv(html));
+      const token = /<meta\\s+name=["']ffcv-pt["']\\s+content=["']([^"']+)["']/i.exec(html)?.[1] || '';
+      // La ficha HTML solo carga el esqueleto. Los datos oficiales (marcador,
+      // alineaciones y técnicos) se sirven desde ficha_partido_ajax.php.
+      // Se reutilizan token y cookie de la misma sesión creada al abrir el acta.
+      let datosActa = null;
+      if (token) {
+        try {
+          const cookies = typeof resp.headers.getSetCookie === 'function'
+            ? resp.headers.getSetCookie()
+            : [resp.headers.get('set-cookie') || ''];
+          const cookieHeader = cookies.map(c => String(c).split(';')[0]).filter(Boolean).join('; ');
+          const apiUrl = `https://competiciones.ffcv.es/api/partidos/ficha_partido_ajax.php?cod_partido=${codPartido}`;
+          const apiResp = await fetch(apiUrl, {
+            redirect: 'follow',
+            headers: {
+              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+              'Accept': 'application/json, text/plain, */*',
+              'Accept-Language': 'es-ES,es;q=0.9,ca;q=0.8',
+              'X-FFCV-Page-Token': token,
+              'X-Requested-With': 'XMLHttpRequest',
+              'Sec-Fetch-Site': 'same-origin',
+              'Sec-Fetch-Mode': 'cors',
+              'Sec-Fetch-Dest': 'empty',
+              'Referer': url,
+              ...(cookieHeader ? { Cookie: cookieHeader } : {})
+            }
+          });
+          if (apiResp.ok) {
+            const payload = await apiResp.json();
+            if (payload && typeof payload === 'object' &&
+                (Array.isArray(payload.jugadores_equipo_local) ||
+                 Array.isArray(payload.jugadores_equipo_visitante) ||
+                 payload.goles_local !== undefined || payload.goles_visitante !== undefined)) {
+              datosActa = payload;
+            }
+          }
+        } catch { /* se conserva el HTML como fallback diagnóstico */ }
+      }
+      const fuenteActa = datosActa ? JSON.stringify(datosActa) : html;
+      const texto = normalizarNombreEquipoActaFfcv(decodificarTextoFfcv(fuenteActa));
       const tieneAltamira = texto.includes('rafael altamira');
       const tieneRival = coincideNombreEquipoActaFfcv(texto, rivalEsperado);
-      const tieneJugadoras = /jugadores_equipo_(?:local|visitante)|nombre_jugador|numero_camiseta|es_titular|is_starter/i.test(html);
-      const tieneMarcador = /goles_local|goles_visitante/i.test(html);
-      const tieneEquiposJson = /equipo_local|equipo_visitante/i.test(html);
-      const pareceActa = /jugadores_equipo_(?:local|visitante)|alineaciones|acta arbitral|equipo_local|goles_local/i.test(html);
+      const tieneJugadoras = /jugadores_equipo_(?:local|visitante)|nombre_jugador|numero_camiseta|es_titular|is_starter/i.test(fuenteActa);
+      const tieneMarcador = /goles_local|goles_visitante/i.test(fuenteActa);
+      const tieneEquiposJson = /equipo_local|equipo_visitante/i.test(fuenteActa);
+      const tieneTecnicos = /entrenador_(?:2_)?(?:local|visitante)|delegado_(?:local|visitante)|otros_tecnicos_(?:local|visitante)/i.test(fuenteActa);
+      const pareceActa = Boolean(datosActa) || /jugadores_equipo_(?:local|visitante)|alineaciones|acta arbitral|equipo_local|goles_local/i.test(html);
       const esLogin = /<input\b[^>]*type\s*=\s*["']password["']/i.test(html) ||
         /<title[^>]*>[^<]*(?:login|iniciar sesión|acceso|identificaci[oó]n)[^<]*<\/title>/i.test(html);
       if (esLogin && !pareceActa) throw new Error('FFCV ha devuelto el inicio de sesión al consultar el acta.');
@@ -4798,6 +4860,7 @@ async function fetchActaHtmlFfcv(urlOriginal, rivalEsperado = '') {
           contieneDatosJugadoras: tieneJugadoras,
           contieneMarcadorJson: tieneMarcador,
           contieneEquiposJson: tieneEquiposJson,
+          contieneTecnicos: tieneTecnicos,
           titulo: (/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] || '').replace(/<[^>]+>/g, ' ').trim(),
           fragmento: (() => {
             const clave = /alineaciones|jugadores_equipo|rafael\s+altamira/i.exec(html);
