@@ -4186,7 +4186,9 @@ export default async function handler(req, res) {
         let resultadoDetectado = item.resultadoDetectado;
         const urlPartidoFinal = item.enlacesCerca.urlPartido || item.actaExtra?.urlPartido || '';
 
-        if (!pabellonDetectado && !item.esDescanso && urlPartidoFinal) {
+        // Consultar también la ficha del encuentro cuando falte el marcador,
+        // aunque ya tengamos pabellón y ubicación desde el calendario.
+        if ((!pabellonDetectado || !resultadoDetectado) && !item.esDescanso && urlPartidoFinal) {
           try {
             const htmlFicha = await fetchHtmlFfcv(urlPartidoFinal);
             const ficha = extraerDatosDeFichaPartidoHtml(htmlFicha);
@@ -4212,7 +4214,12 @@ export default async function handler(req, res) {
           ? item.actaExtra.resultado
           : resultadoDetectado || '';
 
-        const estado = resultadoReal ? 'jugados' : 'por-jugar';
+        const fechaPartidoMatch = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(item.fecha || '').trim());
+        const fechaPartidoPasada = fechaPartidoMatch
+          ? new Date(Number(fechaPartidoMatch[3]), Number(fechaPartidoMatch[2]) - 1, Number(fechaPartidoMatch[1]))
+              < new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate())
+          : false;
+        const estado = resultadoReal || item.esDescanso || fechaPartidoPasada ? 'jugados' : 'por-jugar';
 
         const pabellonFinal =
           pabellonDetectado ||
