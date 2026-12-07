@@ -4416,7 +4416,8 @@ async function consultarActasDirectasFfcv(partidos, categoria) {
           ...(lectura.resultado ? { resultado: lectura.resultado, fuenteResultado: 'Acta oficial FFCV' } : {}),
           estado: 'jugados',
           ...(lectura.actaLocal ? { actaLocal: lectura.actaLocal } : {}),
-          ...(lectura.actaVisitante ? { actaVisitante: lectura.actaVisitante } : {})
+          ...(lectura.actaVisitante ? { actaVisitante: lectura.actaVisitante } : {}),
+          ...(tienePlantilla ? { fuenteActa: 'Acta oficial FFCV' } : {})
         };
         if (lectura.resultado) debug.actualizados += 1;
         if (tienePlantilla) debug.actasConPlantilla += 1;
