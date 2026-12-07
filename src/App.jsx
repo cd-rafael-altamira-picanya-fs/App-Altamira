@@ -5102,12 +5102,33 @@ export default function App() {
   const [clasificacionesPorCategoria, setClasificacionesPorCategoria] = useState(() => {
     try {
       const guardadas = JSON.parse(localStorage.getItem('cdra_clasificaciones_ffcv') || '{}');
+      const datos = guardadas && typeof guardadas === 'object' && !Array.isArray(guardadas) ? guardadas : {};
+      const benjamin = Array.isArray(datos.benjamin) ? datos.benjamin : null;
+      const alevin = Array.isArray(datos.alevin) ? datos.alevin : null;
+      // Benjamín y Alevín pertenecen al mismo grupo FFCV: si el almacenamiento
+      // antiguo contiene dos tablas distintas, no elegimos una arbitrariamente.
+      const mismaTabla = benjamin && alevin
+        ? JSON.stringify(benjamin) === JSON.stringify(alevin)
+        : false;
+      const clasificacionCompartida = mismaTabla
+        ? benjamin
+        : benjamin && !alevin
+        ? benjamin
+        : alevin && !benjamin
+        ? alevin
+        : [];
       return {
         ...CLASIFICACIONES_FFCV_INICIALES,
-        ...(guardadas && typeof guardadas === 'object' && !Array.isArray(guardadas) ? guardadas : {})
+        ...datos,
+        benjamin: clasificacionCompartida,
+        alevin: clasificacionCompartida
       };
     } catch {
-      return CLASIFICACIONES_FFCV_INICIALES;
+      return {
+        ...CLASIFICACIONES_FFCV_INICIALES,
+        benjamin: [],
+        alevin: []
+      };
     }
   });
   const [avisosSubtab, setAvisosSubtab] = useState('avisos');
@@ -5400,6 +5421,7 @@ export default function App() {
     let jugadosTotales = 0;
     const resumen = [];
     const errores = [];
+    let clasificacionComunActualizada = false;
 
     try {
       // Consultas secuenciales para no saturar FFCV y conservar los datos
@@ -5430,23 +5452,26 @@ export default function App() {
             jugadosTotales += fusion.pasadosAJugadosCount;
           }
 
-          const claveClasificacion = normalizarCategoria(categoria).includes('valenta')
+          const categoriaNormalizadaSync = normalizarCategoria(categoria);
+          const esBenjaminOAlevin = categoriaNormalizadaSync.includes('benjamin') || categoriaNormalizadaSync.includes('alevin');
+          const claveClasificacion = categoriaNormalizadaSync.includes('valenta')
             ? 'promocion valenta'
-            : normalizarCategoria(categoria).includes('benjamin')
+            : esBenjaminOAlevin
             ? 'benjamin'
-            : normalizarCategoria(categoria).includes('alevin')
-            ? 'alevin'
             : 'juvenil';
 
           if (
             data?.clasificacionActualizada &&
             Array.isArray(data.clasificacion) &&
-            data.clasificacion.length > 0
+            data.clasificacion.length > 0 &&
+            (!esBenjaminOAlevin || !clasificacionComunActualizada)
           ) {
             clasificacionesAcumuladas = {
               ...clasificacionesAcumuladas,
-              [claveClasificacion]: data.clasificacion
+              [claveClasificacion]: data.clasificacion,
+              ...(esBenjaminOAlevin ? { alevin: data.clasificacion } : {})
             };
+            if (esBenjaminOAlevin) clasificacionComunActualizada = true;
           }
 
           resumen.push(
