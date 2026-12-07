@@ -1694,7 +1694,32 @@ const ACTAS_VALENTA_APP_FFCV = {
     }
   },
   '05/12/2026': {
-    resultado: '3 - 2'
+    resultado: '3 - 2',
+    actaLocal: {
+      titulares: [
+        { nombre: 'VALCARCEL MORILLAS, MARTA', dorsal: '1' },
+        { nombre: 'SANCHEZ FRANCO, KAROL DAYANA', dorsal: '5' },
+        { nombre: 'FLORES CÓRDOBA, PATRICIA', dorsal: '7' },
+        { nombre: 'NAVARRO ARTERO, MARIA', dorsal: '8' },
+        { nombre: 'MASSI CAÑETE, STEFANIA', dorsal: '9' }
+      ],
+      suplentes: [
+        { nombre: 'GARCÍA PARRA, LUCÍA', dorsal: '20' }
+      ]
+    },
+    actaVisitante: {
+      titulares: [
+        { nombre: 'GARCÍA ASENSI, BLANCA', dorsal: '15' },
+        { nombre: 'POVEDA VALERO, ROSA', dorsal: '6' },
+        { nombre: 'PONS ARAGO, MARTA', dorsal: '10' },
+        { nombre: 'ARIZA ALFONSO, HELEN ALEXANDRA', dorsal: '14' },
+        { nombre: 'MINGUEZ ORTIZ, BEGOÑA', dorsal: '21' }
+      ],
+      suplentes: [
+        { nombre: 'GUTIERREZ RODRIGUEZ, WENDY NICOL', dorsal: '5' },
+        { nombre: 'ARRIBAS PELAEZ, PAULA', dorsal: '19' }
+      ]
+    }
   },
   '28/11/2026': {
     pabellon: 'Pabellón Mpal. Vicent Martí \\"Galán\\" Picanya',
