@@ -7083,11 +7083,12 @@ export default function App() {
       <nav className="bottom-nav" aria-label="Navegación principal">
         <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} onClick={() => { setTab('inicio'); setShowForm(false); setEditandoAvisoId(null); }}>Inicio</button>
         <button className={`nav-btn ${tab === 'partidos' ? 'active' : ''}`} onClick={() => { setTab('partidos'); setShowForm(false); setEditandoAvisoId(null); }}><Calendar />Partidos</button>
+        <button className={`nav-btn ${tab === 'resultados-liga' ? 'active' : ''}`} onClick={() => { setTab('resultados-liga'); setShowForm(false); setEditandoAvisoId(null); }}><Award />Resultados</button>
         <button className={`nav-btn ${tab === 'plantilla' ? 'active' : ''}`} onClick={() => { setTab('plantilla'); setShowForm(false); setEditandoAvisoId(null); }}><Shield />Plantilla</button>
         <button className={`nav-btn ${tab === 'avisos' ? 'active' : ''}`} onClick={() => { setTab('avisos'); setShowForm(false); setEditandoAvisoId(null); }}><Bell />Noticias</button>
         <button className={`nav-btn ${tab === 'perfil' ? 'active' : ''}`} onClick={() => { setTab('perfil'); setShowForm(false); setEditandoAvisoId(null); }}><User />El club</button>
         <button className={`nav-btn ${tab === 'liga' ? 'active' : ''}`} onClick={() => { setTab('liga'); setShowForm(false); setEditandoAvisoId(null); }}><Trophy />Liga</button>
-        <button className={`nav-btn ${tab === 'resultados-liga' ? 'active' : ''}`} onClick={() => { setTab('resultados-liga'); setShowForm(false); setEditandoAvisoId(null); }}><Award />Resultados</button>
+
       </nav>
 
         <main
@@ -7734,11 +7735,12 @@ export default function App() {
       <nav className="bottom-nav" aria-label="Navegación principal">
         <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} onClick={() => { setTab('inicio'); setShowForm(false); setEditandoAvisoId(null); }}>Inicio</button>
         <button className={`nav-btn ${tab === 'partidos' ? 'active' : ''}`} onClick={() => { setTab('partidos'); setShowForm(false); setEditandoAvisoId(null); }}><Calendar />Partidos</button>
+        <button className={`nav-btn ${tab === 'resultados-liga' ? 'active' : ''}`} onClick={() => { setTab('resultados-liga'); setShowForm(false); setEditandoAvisoId(null); }}><Award />Resultados</button>
         <button className={`nav-btn ${tab === 'plantilla' ? 'active' : ''}`} onClick={() => { setTab('plantilla'); setShowForm(false); setEditandoAvisoId(null); }}><Shield />Plantilla</button>
         <button className={`nav-btn ${tab === 'avisos' ? 'active' : ''}`} onClick={() => { setTab('avisos'); setShowForm(false); setEditandoAvisoId(null); }}><Bell />Noticias</button>
         <button className={`nav-btn ${tab === 'perfil' ? 'active' : ''}`} onClick={() => { setTab('perfil'); setShowForm(false); setEditandoAvisoId(null); }}><User />El club</button>
         <button className={`nav-btn ${tab === 'liga' ? 'active' : ''}`} onClick={() => { setTab('liga'); setShowForm(false); setEditandoAvisoId(null); }}><Trophy />Liga</button>
-        <button className={`nav-btn ${tab === 'resultados-liga' ? 'active' : ''}`} onClick={() => { setTab('resultados-liga'); setShowForm(false); setEditandoAvisoId(null); }}><Award />Resultados</button>
+
       </nav>
 
       <main className="container">
@@ -7841,13 +7843,13 @@ export default function App() {
                 const esDescansoTarjeta =
                   condicionSegura === 'Descanso' || rivalSeguro === 'Descansa';
                 const respaldoResultadoTarjeta =
-                  partidosSubtab === 'jugados' && !esDescansoTarjeta
+                  false && !esDescansoTarjeta
                     ? obtenerActaRespaldoPorCategoria(pt)?.resultado
                     : '';
                 const resultadoPropioTarjeta =
-                  partidosSubtab === 'jugados' && esMarcadorValidoPartido(pt?.resultado)
+                  false && esMarcadorValidoPartido(pt?.resultado)
                     ? String(pt.resultado).trim()
-                    : partidosSubtab === 'jugados' && esMarcadorValidoPartido(respaldoResultadoTarjeta)
+                    : false && esMarcadorValidoPartido(respaldoResultadoTarjeta)
                     ? String(respaldoResultadoTarjeta).trim()
                     : '';
                 const equipoLocalTarjeta =
@@ -7896,7 +7898,7 @@ export default function App() {
                       {horaSegura && horaSegura !== 'Por confirmar' && <span>🕒 {horaSegura}</span>}
                     </div>
                     <p className="aviso-body partido-pabellon">📍 {pabellonSegura}</p>
-                    {partidosSubtab === 'por-jugar' && (
+                    {(
                       <div
                         className="edit-aviso-actions"
                         style={{ marginTop: 10 }}
