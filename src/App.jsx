@@ -7855,6 +7855,8 @@ export default function App() {
                 const pabellonLimpio = extraerPabellonSeleccionado(pt);
                 const pabellonSegura =
                   pabellonLimpio || String(pt?.pabellon || 'Por confirmar').trim();
+                const esDescansoTarjeta =
+                  condicionSegura === 'Descanso' || rivalSeguro === 'Descansa';
                 const respaldoResultadoTarjeta =
                   partidosSubtab === 'jugados' && !esDescansoTarjeta
                     ? obtenerActaRespaldoPorCategoria(pt)?.resultado
@@ -7865,8 +7867,6 @@ export default function App() {
                     : partidosSubtab === 'jugados' && esMarcadorValidoPartido(respaldoResultadoTarjeta)
                     ? String(respaldoResultadoTarjeta).trim()
                     : '';
-                const esDescansoTarjeta =
-                  condicionSegura === 'Descanso' || rivalSeguro === 'Descansa';
                 const equipoLocalTarjeta =
                   condicionSegura === 'Local' ? NOMBRE_CLUB_APP : rivalSeguro;
                 const equipoVisitanteTarjeta =
