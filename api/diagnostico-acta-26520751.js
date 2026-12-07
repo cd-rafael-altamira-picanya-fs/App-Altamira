@@ -53,10 +53,13 @@ function inspectObjects(value, path = '$', found = [], depth = 0) {
 
 
 function extractArrayForKey(source, key) {
-  const escapedKey = key.replace(/[.*+?^${}()|[\]\\]/g, '\\function getScriptDiagnostics(html) {');
-  const match = new RegExp('["\\\\\\']' + escapedKey + '["\\\\\\']\\\\s*:\\\\s*\\\\[').exec(source);
-  if (!match) return null;
-  const start = source.indexOf('[', match.index);
+  let keyIndex = source.indexOf('"' + key + '"');
+  if (keyIndex < 0) keyIndex = source.indexOf(key);
+  if (keyIndex < 0) return null;
+  const colon = source.indexOf(':', keyIndex + key.length);
+  if (colon < 0) return null;
+  const start = source.indexOf('[', colon);
+  if (start < 0 || start - colon > 20) return null;
   let depth = 0, inString = false, escaped = false;
   for (let i = start; i < source.length; i++) {
     const ch = source[i];
@@ -68,8 +71,11 @@ function extractArrayForKey(source, key) {
     }
     if (ch === '"') inString = true;
     else if (ch === '[') depth++;
-    else if (ch === ']' && --depth === 0) {
-      try { return JSON.parse(source.slice(start, i + 1)); } catch { return null; }
+    else if (ch === ']') {
+      depth--;
+      if (depth === 0) {
+        try { return JSON.parse(source.slice(start, i + 1)); } catch { return null; }
+      }
     }
   }
   return null;
