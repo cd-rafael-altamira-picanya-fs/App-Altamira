@@ -4237,7 +4237,7 @@ function extraerArrayJsonActaFfcv(fuente, clave) {
           const decodificado = JSON.parse(texto.slice(cursor, fin + 1));
           if (typeof decodificado === 'string' && decodificado.trim().startsWith('[')) {
             const lista = JSON.parse(limpiarJson(decodificado));
-            if (Array.isArray(lista)) return lista;
+            if (Array.isArray(lista) && lista.length) return lista;
           }
         } catch { /* probar siguiente aparición */ }
       }
