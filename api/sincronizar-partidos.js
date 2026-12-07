@@ -4359,7 +4359,7 @@ function extraerMarcadorActaFfcv(html, rival, condicion) {
 
 async function fetchActaHtmlFfcv(urlOriginal) {
   const original = String(urlOriginal || '').trim();
-  const match = /[?&]cod_partido=(\\d+)/i.exec(original);
+  const match = /[?&]cod_partido=(\d+)/i.exec(original);
   if (!match) throw new Error('El enlace no contiene un identificador oficial cod_partido.');
   const codPartido = match[1];
   const urls = [
@@ -4381,8 +4381,8 @@ async function fetchActaHtmlFfcv(urlOriginal) {
       if (!resp.ok) throw new Error(`FFCV respondió ${resp.status}`);
       const html = await resp.text();
       const pareceActa = /jugadores_equipo_(?:local|visitante)|alineaciones|acta arbitral|equipo_local|goles_local/i.test(html);
-      const esLogin = /<input\\b[^>]*type\\s*=\\s*["']password["']/i.test(html) ||
-        /<title[^>]*>[^<]*(?:login|iniciar sesión|acceso|identificaci[oó]n)[^<]*<\\/title>/i.test(html);
+      const esLogin = /<input\b[^>]*type\s*=\s*["']password["']/i.test(html) ||
+        /<title[^>]*>[^<]*(?:login|iniciar sesión|acceso|identificaci[oó]n)[^<]*<\/title>/i.test(html);
       if (esLogin && !pareceActa) throw new Error('FFCV ha devuelto el inicio de sesión al consultar el acta.');
       if (!pareceActa) throw new Error('La respuesta no contiene datos reconocibles del acta oficial.');
       return { html, url };
