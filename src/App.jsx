@@ -5555,7 +5555,7 @@ export default function App() {
       setResultadosFfcv(nuevos);
       guardarLocalSeguro('cdra_resultados_liga_ffcv', nuevos);
       const detalleCodigos = data.codigos
-        ? `\\nCódigos oficiales detectados: temporada ${data.codigos.temporada}, competición ${data.codigos.competicion}, grupo ${data.codigos.grupo}.`
+        ? `\nCódigos oficiales detectados: temporada ${data.codigos.temporada}, competición ${data.codigos.competicion}, grupo ${data.codigos.grupo}.`
         : '';
       mostrarAlerta(data.partidos?.length
         ? `FFCV consultada: ${data.partidos.length} partidos detectados en Jornada ${jornadaResultadosActiva}.${detalleCodigos}`
@@ -8108,7 +8108,7 @@ export default function App() {
                   Solo Altamira
                 </button>
               </div>
-              {true && (
+              {(
                 <button type="button" className="btn-primary" style={{ width: '100%', marginTop: 12 }} onClick={sincronizarJornadaResultadosFfcv} disabled={sincronizandoResultadosFfcv}>
                   {sincronizandoResultadosFfcv ? 'Consultando FFCV…' : `Sincronizar Jornada ${jornadaResultadosActiva} con FFCV`}
                 </button>
