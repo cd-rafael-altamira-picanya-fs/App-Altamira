@@ -45,7 +45,7 @@ export default async function handler(req, res) {
       })
     });
     const tokens = await tokenResponse.json();
-    if (!tokenResponse.ok || !tokens.access_token) throw new Error('Google no ha podido intercambiar el código OAuth.');
+    if (!tokenResponse.ok || !tokens.access_token) {\n      const safeCode = String(tokens.error || 'oauth_exchange_failed').slice(0, 80);\n      const safeDescription = String(tokens.error_description || 'Google rechazó el intercambio del código.').slice(0, 240);\n      console.error('[gmail-oauth] token exchange failed:', safeCode, safeDescription);\n      return res.status(502).send('Google rechazó el intercambio OAuth (' + safeCode + '): ' + safeDescription);\n    }
     const userResponse = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
       headers: { Authorization: 'Bearer ' + tokens.access_token }
     });
