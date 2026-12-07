@@ -4157,7 +4157,7 @@ function extraerMarcadorEntreEquiposFutbuteo(html, rival, condicion) {
     if (/pendiente|por confirmar|sin resultado|no disputado|aplazado|suspendido/i.test(tramo)) continue;
     const marcador = /\b(\d{1,2})\s*[-:]\s*(\d{1,2})\b/.exec(tramo);
     if (marcador) {
-      return { resultado: \`\${Number(marcador[1])} - \${Number(marcador[2])}\`, motivo: '' };
+      return { resultado: `${Number(marcador[1])} - ${Number(marcador[2])}`, motivo: '' };
     }
   }
   return { resultado: '', motivo: 'La ficha no publica un marcador confirmado entre los dos equipos.' };
@@ -4181,14 +4181,14 @@ async function consultarResultadosAlternativosFutbuteo(partidos, categoria) {
     if (!Number.isInteger(jornada) || jornada < 1) return partido;
 
     try {
-      const urlGrupo = \`\${urlGrupoBase}?j=\${jornada}\`;
+      const urlGrupo = `${urlGrupoBase}?j=${jornada}`;
       const respGrupo = await fetch(urlGrupo, {
         headers: {
           'User-Agent': 'Mozilla/5.0 (compatible; AltamiraMatchSync/1.0)',
           'Accept-Language': 'es-ES,es;q=0.9'
         }
       });
-      if (!respGrupo.ok) throw new Error(\`Grupo respondió \${respGrupo.status}\`);
+      if (!respGrupo.ok) throw new Error(`Grupo respondió ${respGrupo.status}`);
       const htmlGrupo = await respGrupo.text();
       debug.consultada = true;
 
