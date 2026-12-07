@@ -4239,13 +4239,13 @@ function convertirJugadoresActaFfcv(lista) {
 }
 
 function extraerActaCompletaFfcv(html, rival, condicion) {
-  const fuente = String(html || '').replace(/<!--[\\s\\S]*?-->/g, ' ');
+  const fuente = String(html || '').replace(/<!--[\s\S]*?-->/g, ' ');
   const equipoLocal = leerCampoJsonActaFfcv(fuente, 'equipo_local');
   const equipoVisitante = leerCampoJsonActaFfcv(fuente, 'equipo_visitante');
   const localNorm = normalizarClave(equipoLocal);
   const visitanteNorm = normalizarClave(equipoVisitante);
-  const rivalNorm = normalizarClave(rival).replace(/^(c f s|cfs|c f|cf|cd)\\s+/, '').trim();
-  const tokensRival = rivalNorm.split(/\\s+/).filter(t => t.length > 2 && !['de','del','la','el','a'].includes(t));
+  const rivalNorm = normalizarClave(rival).replace(/^(c f s|cfs|c f|cf|cd)\s+/, '').trim();
+  const tokensRival = rivalNorm.split(/\s+/).filter(t => t.length > 2 && !['de','del','la','el','a'].includes(t));
   const textoEquipos = localNorm+' '+visitanteNorm;
   const coincideRival = tokensRival.length > 0 &&
     tokensRival.filter(token => textoEquipos.includes(token)).length >= Math.min(2, tokensRival.length);
@@ -4347,7 +4347,7 @@ async function consultarActasDirectasFfcv(partidos, categoria) {
     const partido = salida[i];
     if (!partido || !partido.rival || /descansa/i.test(partido.rival)) continue;
     const url = String(partido.urlPartido || '').trim();
-    if (!/^https:\\/\\/ffcv\\.es\\/competiciones\\/partidos\\/partido\\.php\\?cod_partido=\\d+/i.test(url)) {
+    if (!/^https:\/\/ffcv\.es\/competiciones\/partidos\/partido\.php\?cod_partido=\d+/i.test(url)) {
       debug.sinEnlace += 1;
       continue;
     }
