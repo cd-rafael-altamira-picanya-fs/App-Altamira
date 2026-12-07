@@ -4233,7 +4233,7 @@ async function crearSesionApiFfcv() {
   });
   if (!pagina.ok) throw new Error(`No se pudo abrir el portal de competiciones FFCV (${pagina.status}).`);
   const html = await pagina.text();
-  const token = (/<meta\\s+name=["']ffcv-pt["']\\s+content=["']([^"']+)["']/i.exec(html) || [,''])[1];
+  const token = (/<meta\s+name=["']ffcv-pt["']\s+content=["']([^"']+)["']/i.exec(html) || [,''])[1];
   const setCookies = typeof pagina.headers.getSetCookie === 'function'
     ? pagina.headers.getSetCookie()
     : [pagina.headers.get('set-cookie') || ''];
@@ -4297,7 +4297,7 @@ async function resolverCodigosCompeticionFfcv(categoria, sesionExistente = null)
   // no del HTML inicial ni de códigos históricos guardados en la aplicación.
   const temporadas = await consultarApiFfcv(sesion, 'api/filtros/temporadas_fetch.php');
   const temporada = (temporadas.temporadas || []).find(x =>
-    /2026\\s*[-/]\\s*2027/.test(normalizarClaveFfcvResolver(x.nombre).replace(/\\s/g, ''))
+    /2026\s*[-/]\s*2027/.test(normalizarClaveFfcvResolver(x.nombre).replace(/\s/g, ''))
   ) || (temporadas.temporadas || []).find(x => String(x.cod_temporada) === '22');
   if (!temporada?.cod_temporada) {
     throw new Error('La FFCV todavía no ofrece la temporada 2026/2027 en su selector oficial.');
