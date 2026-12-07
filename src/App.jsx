@@ -5043,8 +5043,17 @@ function deduplicarPerfilesLista(lista) {
 }
 
 export default function App() {
-  // Cada nueva entrada a la aplicación comienza siempre en la portada.
-  const [tab, setTabState] = useState('inicio');
+  // Recuperar la pestaña seleccionada para que un refresco de página
+  // (incluido deslizar hacia abajo en el móvil) no devuelva al usuario a Inicio.
+  const [tab, setTabState] = useState(() => {
+    const pestañasValidas = ['inicio', 'partidos', 'resultados-liga', 'plantilla', 'avisos', 'perfil', 'liga'];
+    try {
+      const guardada = localStorage.getItem('cdra_tab_activa');
+      return pestañasValidas.includes(guardada) ? guardada : 'inicio';
+    } catch {
+      return 'inicio';
+    }
+  });
   const setTab = (nuevaTab) => {
     const segura = nuevaTab === 'chat' ? 'partidos' : nuevaTab;
     setTabState(segura);
