@@ -8501,9 +8501,27 @@ export default function App() {
                     <div>
                       <div className="info-card-sub" style={{ margin: '8px 0 12px' }}>Jornada {jornadaResultadosActiva} · Datos consultados directamente a FFCV</div>
                       {datos.partidos
-                        .filter((p) => !soloAltamiraResultados ||
-                          String(p.local || '').toLowerCase().includes('rafael altamira') ||
-                          String(p.visitante || '').toLowerCase().includes('rafael altamira'))
+                        .filter((p) => {
+                          if (!soloAltamiraResultados) return true;
+                          // Priorizar los códigos oficiales de equipo devueltos por FFCV.
+                          // Así el filtro no depende de cómo se escriba el nombre del club.
+                          const codigoAltamira = ({
+                            benjamin: '904778052',
+                            alevin: '28929097',
+                            juvenil: '905540140',
+                            valenta: '26848'
+                          })[claveCat];
+                          const codigosPartido = [
+                            String(p.codEquipoLocal || ''),
+                            String(p.codEquipoVisitante || '')
+                          ];
+                          if (codigoAltamira && codigosPartido.some(Boolean)) {
+                            return codigosPartido.includes(codigoAltamira);
+                          }
+                          // Compatibilidad con resultados guardados antes de incluir los códigos.
+                          return String(p.local || '').toLowerCase().includes('rafael altamira') ||
+                            String(p.visitante || '').toLowerCase().includes('rafael altamira');
+                        })
                         .map((p, i) => (
                         <div className="resultados-liga-partido" key={`${claveCat}-${jornadaResultadosActiva}-${i}`}>
                           <div className="resultados-liga-equipo local">{p.local}</div>
