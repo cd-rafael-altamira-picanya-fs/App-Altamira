@@ -45,7 +45,12 @@ export default async function handler(req, res) {
       })
     });
     const tokens = await tokenResponse.json();
-    if (!tokenResponse.ok || !tokens.access_token) {\n      const safeCode = String(tokens.error || 'oauth_exchange_failed').slice(0, 80);\n      const safeDescription = String(tokens.error_description || 'Google rechazó el intercambio del código.').slice(0, 240);\n      console.error('[gmail-oauth] token exchange failed:', safeCode, safeDescription);\n      return res.status(502).send('Google rechazó el intercambio OAuth (' + safeCode + '): ' + safeDescription);\n    }
+    if (!tokenResponse.ok || !tokens.access_token) {
+      const safeCode = String(tokens.error || 'oauth_exchange_failed').slice(0, 80);
+      const safeDescription = String(tokens.error_description || 'Google rechazó el intercambio del código.').slice(0, 240);
+      console.error('[gmail-oauth] token exchange failed:', safeCode, safeDescription);
+      return res.status(502).send('Google rechazó el intercambio OAuth (' + safeCode + '): ' + safeDescription);
+    }
     const userResponse = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
       headers: { Authorization: 'Bearer ' + tokens.access_token }
     });
@@ -63,6 +68,7 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'no-store');
     return res.status(200).send('Cuenta de Gmail conectada correctamente. Ya puedes cerrar esta ventana.');
   } catch (error) {
+    console.error('[gmail-oauth] callback failed:', error?.message || 'unknown error');
     return res.status(500).send(error?.message || 'No se pudo completar la conexión con Gmail.');
   }
 }
