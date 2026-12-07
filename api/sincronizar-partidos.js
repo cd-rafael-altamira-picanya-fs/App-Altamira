@@ -4109,34 +4109,26 @@ const FFCV_RESULTADOS_CATEGORIAS = {
   benjamin: {
     etiqueta: 'Benjamín',
     grupo: 4,
-    competicion: /jocs esportius|juegos deportivos|municipal/i,
-    categoria: /benjami|benjamin|alevi|alevin/i,
-    equipo: /rafael altamira/i,
-    equipoUrl: 'https://ffcv.es/competiciones/equipos/equipo.php?cod_equipo=904778052'
+    competicion: /campionat benjami futsal escolar/i,
+    equipoCodigo: '904778052'
   },
   alevin: {
     etiqueta: 'Alevín',
     grupo: 4,
-    competicion: /jocs esportius|juegos deportivos|municipal/i,
-    categoria: /benjami|benjamin|alevi|alevin/i,
-    equipo: /rafael altamira/i,
-    equipoUrl: 'https://ffcv.es/competiciones/equipos/equipo.php?cod_equipo=28929097'
+    competicion: /campionat alevi futsal escolar/i,
+    equipoCodigo: '28929097'
   },
   juvenil: {
     etiqueta: 'Juvenil',
     grupo: 3,
-    competicion: /2a juvenil|2ª juvenil|segona juvenil|segunda juvenil/i,
-    categoria: /juvenil/i,
-    equipo: /rafael altamira/i,
-    equipoUrl: 'https://ffcv.es/competiciones/equipos/equipo.php?cod_equipo=1018'
+    competicion: /2a juvenil futsal/i,
+    equipoCodigo: '905540140'
   },
   valenta: {
     etiqueta: 'Promoción Valenta',
     grupo: 2,
-    competicion: /promocio valenta|promoción valenta|promocion valenta/i,
-    categoria: /valenta/i,
-    equipo: /rafael altamira/i,
-    equipoUrl: 'https://ffcv.es/competiciones/equipos/equipo.php?cod_equipo=26848'
+    competicion: /lliga promocio valenta futsal/i,
+    equipoCodigo: '26848'
   }
 };
 
@@ -4229,105 +4221,151 @@ function elegirUrlEquipoClubFfcv(htmlClub, clave, respaldo) {
   return encontrado?.url || respaldo;
 }
 
-async function resolverCodigosCompeticionFfcv(categoria) {
+async function crearSesionApiFfcv() {
+  const base = 'https://competiciones.ffcv.es/';
+  const pagina = await fetch(base, {
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
+      'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+      'Accept-Language': 'es-ES,es;q=0.9,ca;q=0.8'
+    },
+    cache: 'no-store'
+  });
+  if (!pagina.ok) throw new Error(`No se pudo abrir el portal de competiciones FFCV (${pagina.status}).`);
+  const html = await pagina.text();
+  const token = (/<meta\\s+name=["']ffcv-pt["']\\s+content=["']([^"']+)["']/i.exec(html) || [,''])[1];
+  const setCookies = typeof pagina.headers.getSetCookie === 'function'
+    ? pagina.headers.getSetCookie()
+    : [pagina.headers.get('set-cookie') || ''];
+  const cookie = setCookies.map(x => String(x).split(';')[0]).filter(Boolean).join('; ');
+  if (!token || !cookie) {
+    throw new Error('La FFCV no ha facilitado el token o la cookie de sesión necesarios para consultar sus filtros oficiales.');
+  }
+  return {
+    base,
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
+      'Accept': 'application/json, text/javascript, */*; q=0.01',
+      'Accept-Language': 'es-ES,es;q=0.9,ca;q=0.8',
+      'Referer': base,
+      'Origin': 'https://competiciones.ffcv.es',
+      'X-Requested-With': 'XMLHttpRequest',
+      'X-FFCV-Page-Token': token,
+      'Cookie': cookie
+    }
+  };
+}
+
+async function consultarApiFfcv(sesion, ruta) {
+  const respuesta = await fetch(new URL(ruta, sesion.base), {
+    headers: sesion.headers,
+    cache: 'no-store'
+  });
+  const texto = await respuesta.text();
+  if (!respuesta.ok) {
+    throw new Error(`La API oficial FFCV respondió ${respuesta.status} en ${ruta}.`);
+  }
+  let datos;
+  try {
+    datos = JSON.parse(texto);
+  } catch {
+    throw new Error(`La API FFCV no devolvió JSON válido en ${ruta}.`);
+  }
+  if (String(datos?.estado ?? '1') !== '1' || String(datos?.sesion_ok ?? '1') !== '1') {
+    throw new Error(datos?.mensaje || datos?.error || 'La sesión de consulta de FFCV no es válida.');
+  }
+  return datos;
+}
+
+function equipoEstaEnResultadosFfcv(partidos, codigoEquipo) {
+  const codigo = String(codigoEquipo || '');
+  return Array.isArray(partidos) && partidos.some(partido =>
+    String(partido?.cod_equipo_local || '') === codigo ||
+    String(partido?.cod_equipo_visitante || '') === codigo
+  );
+}
+
+async function resolverCodigosCompeticionFfcv(categoria, sesionExistente = null) {
   const clave = obtenerClaveCategoriaResultados(categoria);
   const cacheada = cacheConfiguracionesFfcv.get(clave);
   if (cacheada && Date.now() - cacheada.consultado < 6 * 60 * 60 * 1000) return cacheada.datos;
 
   const cfg = FFCV_RESULTADOS_CATEGORIAS[clave];
-  const urlPortal = 'https://competiciones.ffcv.es/';
-  const urlClub = 'https://ffcv.es/competiciones/api/clubes/club.php?cod_club=2614';
-  const [htmlPortal, htmlClub] = await Promise.all([
-    fetchHtmlFfcv(urlPortal),
-    fetchHtmlFfcv(urlClub).catch(() => '')
+  const sesion = sesionExistente || await crearSesionApiFfcv();
+
+  // Los identificadores se obtienen de los selectores AJAX oficiales de FFCV,
+  // no del HTML inicial ni de códigos históricos guardados en la aplicación.
+  const temporadas = await consultarApiFfcv(sesion, 'api/filtros/temporadas_fetch.php');
+  const temporada = (temporadas.temporadas || []).find(x =>
+    /2026\\s*[-/]\\s*2027/.test(normalizarClaveFfcvResolver(x.nombre).replace(/\\s/g, ''))
+  ) || (temporadas.temporadas || []).find(x => String(x.cod_temporada) === '22');
+  if (!temporada?.cod_temporada) {
+    throw new Error('La FFCV todavía no ofrece la temporada 2026/2027 en su selector oficial.');
+  }
+
+  const [categorias, listadoCompeticiones] = await Promise.all([
+    consultarApiFfcv(sesion, `api/filtros/categorias_fetch.php?temporada=${encodeURIComponent(temporada.cod_temporada)}`),
+    consultarApiFfcv(sesion, `api/filtros/competiciones_fetch.php?temporada=${encodeURIComponent(temporada.cod_temporada)}`)
   ]);
-  const urlEquipoActual = elegirUrlEquipoClubFfcv(htmlClub, clave, cfg.equipoUrl);
-  const htmlEquipo = await fetchHtmlFfcv(urlEquipoActual);
 
-  const selectores = extraerSelectoresFfcv(htmlPortal);
-  const selectorTemporada = selectores.find(x => /temporada/i.test(x.id + ' ' + x.name));
-  const temporada26 = selectorTemporada?.opciones.find(x => /2026\s*[/\-]\s*2027|2026\s*-\s*27|26\s*[/\-]\s*27/i.test(x.texto));
-  const selectorCompeticion = selectores.find(x => /competicion/i.test(x.id + ' ' + x.name));
-  const selectorGrupo = selectores.find(x => /grupo/i.test(x.id + ' ' + x.name));
-  const selectorModalidad = selectores.find(x => /modalidad|deporte/i.test(x.id + ' ' + x.name));
-  const modalidadFutsal = selectorModalidad?.opciones.find(x => /futsal|futbol sala/i.test(x.texto));
-
-  const competicion = selectorCompeticion?.opciones.find(x =>
-    cfg.competicion.test(normalizarClaveFfcvResolver(x.texto)) &&
-    cfg.categoria.test(normalizarClaveFfcvResolver(x.texto))
-  ) || selectorCompeticion?.opciones.find(x => cfg.competicion.test(normalizarClaveFfcvResolver(x.texto)));
-  const grupo = selectorGrupo?.opciones.find(x => {
-    const t = normalizarClaveFfcvResolver(x.texto);
-    return new RegExp('(?:grupo|grup)\\s*' + cfg.grupo + '\\b').test(t);
-  });
-
-  // Si el portal publica los selectores completos en el HTML inicial, usamos
-  // exclusivamente sus values. No se fabrican ni se deducen códigos numéricos.
-  if (temporada26 && competicion && grupo) {
-    const datos = {
-      temporada: temporada26.value,
-      competicion: competicion.value,
-      grupo: grupo.value,
-      origen: 'selectores oficiales FFCV',
-      temporadaTexto: temporada26.texto,
-      competicionTexto: competicion.texto,
-      grupoTexto: grupo.texto,
-      modalidadTexto: modalidadFutsal?.texto || ''
-    };
-    cacheConfiguracionesFfcv.set(clave, { consultado: Date.now(), datos });
-    return datos;
-  }
-
-  // Algunas versiones de FFCV construyen los selectores mediante AJAX. En ese
-  // caso buscamos enlaces reales de calendario incrustados en la ficha del
-  // equipo y exigimos que incluyan los tres identificadores y la temporada.
-  const urls = [
-    ...extraerUrlsConfiguracionFfcv(htmlEquipo, urlEquipoActual),
-    ...extraerUrlsConfiguracionFfcv(htmlPortal, urlPortal)
-  ];
-  for (const url of urls) {
-    const temporada = url.searchParams.get('cod_temporada');
-    const competicionId = url.searchParams.get('cod_competicion');
-    const grupoId = url.searchParams.get('cod_grupo');
-    if (!temporada || !competicionId || !grupoId) continue;
-    if (![temporada, competicionId, grupoId].every(x => /^\d+$/.test(x))) continue;
-
-    const contexto = normalizarClaveFfcvResolver(
-      url.href + ' ' + htmlEquipo.slice(Math.max(0, htmlEquipo.indexOf(url.href) - 350), htmlEquipo.indexOf(url.href) + 600)
-    );
-    const temporadaConfirmada = temporada26
-      ? temporada === temporada26.value
-      : /2026\s*[/\-]\s*2027|temporada 2026|2026-2027/.test(contexto);
-    if (!temporadaConfirmada) continue;
-
-    const consulta = new URL(urlPortal);
-    consulta.searchParams.set('view', 'partidos');
-    consulta.searchParams.set('cod_temporada', temporada);
-    consulta.searchParams.set('cod_competicion', competicionId);
-    consulta.searchParams.set('cod_grupo', grupoId);
-    consulta.searchParams.set('cod_jornada', '1');
-    const htmlValidacion = await fetchHtmlFfcv(consulta.toString());
-    const textoValidacion = normalizarClaveFfcvResolver(decodificarTextoFfcv(htmlValidacion));
-    if (!cfg.equipo.test(textoValidacion) || !/2026\s*[/\-]\s*2027|temporada 2026|2026-2027/.test(textoValidacion)) continue;
-
-    const datos = {
-      temporada,
-      competicion: competicionId,
-      grupo: grupoId,
-      origen: 'enlace oficial de ficha de equipo validado',
-      temporadaTexto: '2026/2027',
-      competicionTexto: cfg.etiqueta,
-      grupoTexto: String(cfg.grupo)
-    };
-    cacheConfiguracionesFfcv.set(clave, { consultado: Date.now(), datos });
-    return datos;
-  }
-
-  throw new Error(
-    'La FFCV no ha publicado los identificadores de 2026/2027 en el HTML inicial. ' +
-    'No se usarán códigos de temporadas anteriores. ' +
-    'No se pudieron resolver automáticamente los selectores de temporada, competición y grupo para ' + cfg.etiqueta + '.'
+  const competiciones = (listadoCompeticiones.competiciones || []).filter(x =>
+    String(x.codigo_tipo_juego) === '3' &&
+    String(x.Activa ?? '1') === '1' &&
+    cfg.competicion.test(normalizarClaveFfcvResolver(x.nombre))
   );
+  if (!competiciones.length) {
+    throw new Error(`No se ha encontrado la competición oficial de ${cfg.etiqueta} en la temporada 2026/2027.`);
+  }
+
+  const coincidencias = [];
+  for (const competicion of competiciones) {
+    const respuestaGrupos = await consultarApiFfcv(
+      sesion,
+      `api/filtros/grupos_fetch.php?cod_competicion=${encodeURIComponent(competicion.codigo)}`
+    );
+    const grupos = (respuestaGrupos.grupos || []).filter(grupo =>
+      String(grupo.nombre_delegacion || '').toLowerCase().includes('val') &&
+      new RegExp('(?:grupo|grup)\\s*[- ]?\\s*' + cfg.grupo + '\\b', 'i').test(String(grupo.nombre || ''))
+    );
+
+    for (const grupo of grupos) {
+      // La primera jornada sirve únicamente para comprobar que el grupo
+      // contiene el código de equipo oficial del C.D. Rafael Altamira Picanya.
+      const consulta = new URL('api/partidos/resultados_por_grupo_jornada_data.php', sesion.base);
+      consulta.searchParams.set('cod_temporada', temporada.cod_temporada);
+      consulta.searchParams.set('cod_competicion', competicion.codigo);
+      consulta.searchParams.set('cod_grupo', grupo.codigo);
+      consulta.searchParams.set('cod_jornada', '1');
+      const ruta = consulta.pathname.replace(/^\\//, '') + consulta.search;
+      const jornadaInicial = await consultarApiFfcv(sesion, ruta);
+      if (!equipoEstaEnResultadosFfcv(jornadaInicial.partidos, cfg.equipoCodigo)) continue;
+      coincidencias.push({ competicion, grupo });
+    }
+  }
+
+  if (coincidencias.length !== 1) {
+    throw new Error(
+      coincidencias.length
+        ? `La FFCV devuelve más de un grupo compatible para ${cfg.etiqueta}; no se elegirá uno arbitrariamente.`
+        : `No se ha podido validar en los resultados oficiales el grupo de ${cfg.etiqueta} con el equipo Altamira.`
+    );
+  }
+
+  const { competicion, grupo } = coincidencias[0];
+  const datos = {
+    temporada: String(temporada.cod_temporada),
+    competicion: String(competicion.codigo),
+    grupo: String(grupo.codigo),
+    origen: 'API oficial FFCV: temporadas, competiciones, grupos y jornada de validación',
+    temporadaTexto: temporada.nombre,
+    competicionTexto: competicion.nombre,
+    grupoTexto: grupo.nombre,
+    equipoCodigo: cfg.equipoCodigo,
+    equipoValidado: true,
+    categoriasDisponibles: Array.isArray(categorias.grupos_categorias)
+  };
+  cacheConfiguracionesFfcv.set(clave, { consultado: Date.now(), datos });
+  return datos;
 }
 
 async function leerResultadosJornadaFfcv(body) {
@@ -4336,22 +4374,51 @@ async function leerResultadosJornadaFfcv(body) {
   if (!Number.isInteger(j) || j < 1 || j > 30) throw new Error('Número de jornada no válido.');
   if (!categoria) throw new Error('Falta indicar la categoría para descubrir su competición oficial.');
 
-  const codigos = await resolverCodigosCompeticionFfcv(categoria);
-  const url = `https://competiciones.ffcv.es/?view=partidos&cod_temporada=${encodeURIComponent(codigos.temporada)}&cod_competicion=${encodeURIComponent(codigos.competicion)}&cod_grupo=${encodeURIComponent(codigos.grupo)}&cod_jornada=${j}#partidos`;
-  const html = await fetchHtmlFfcv(url);
-  const lectura = extraerResultadosJornadaFfcv(html, j, categoria || '');
+  const sesion = await crearSesionApiFfcv();
+  const codigos = await resolverCodigosCompeticionFfcv(categoria, sesion);
+  const consulta = new URL('api/partidos/resultados_por_grupo_jornada_data.php', sesion.base);
+  consulta.searchParams.set('cod_temporada', codigos.temporada);
+  consulta.searchParams.set('cod_competicion', codigos.competicion);
+  consulta.searchParams.set('cod_grupo', codigos.grupo);
+  consulta.searchParams.set('cod_jornada', String(j));
+  const respuesta = await consultarApiFfcv(
+    sesion,
+    consulta.pathname.replace(/^\\//, '') + consulta.search
+  );
+  const partidos = (respuesta.partidos || []).map(partido => {
+    const resultado = String(partido.resultado || '').trim();
+    const esMarcadorConfirmado = /^\\d{1,2}\\s*[-:]\\s*\\d{1,2}$/.test(resultado) &&
+      !/^0\\s*[-:]\\s*0$/.test(resultado);
+    const codActa = String(partido.codacta || '').trim();
+    return {
+      jornada: j,
+      categoria,
+      local: String(partido.local || ''),
+      visitante: String(partido.visitante || ''),
+      codEquipoLocal: String(partido.cod_equipo_local || ''),
+      codEquipoVisitante: String(partido.cod_equipo_visitante || ''),
+      fecha: String(partido.fecha || ''),
+      hora: String(partido.hora || ''),
+      resultado: esMarcadorConfirmado ? resultado.replace(/:/, ' - ') : '',
+      estado: esMarcadorConfirmado ? 'jugado' : 'pendiente',
+      campo: String(partido.campo || ''),
+      codActa: codActa,
+      ...(codActa ? { urlPartido: `https://ffcv.es/competiciones/partidos/partido.php?cod_partido=${encodeURIComponent(codActa)}` } : ''),
+      fuente: 'FFCV'
+    };
+  });
+
   return {
-    url,
-    htmlLength: html.length,
-    filasHtml: lectura.filasHtml,
-    filasValidas: lectura.filasValidas,
-    bloquesScript: lectura.bloquesScript,
-    bloquesJson: lectura.bloquesJson,
+    url: consulta.toString(),
+    htmlLength: 0,
+    filasHtml: 0,
+    filasValidas: partidos.length,
+    bloquesScript: 0,
+    bloquesJson: 1,
     codigos,
-    partidos: lectura.partidos
+    partidos
   };
 }
-
 
 
 const FUENTES_FUTBUTE0_POR_CATEGORIA = {
