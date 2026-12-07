@@ -4168,12 +4168,12 @@ function extraerMarcadorEntreEquiposFutbuteo(html, rival, condicion) {
 function extraerMarcadorActaFfcv(html, rival, condicion) {
   // Conservamos los datos incrustados: algunas fichas FFCV renderizan el marcador
   // desde atributos/JSON y no dentro del texto visible inicial.
-  const fuente = String(html || '').replace(/<!--[\\s\\S]*?-->/g, ' ');
+  const fuente = String(html || '').replace(/<!--[\s\S]*?-->/g, ' ');
   const texto = decodificarTextoFfcv(fuente);
   const normal = normalizarClave(texto);
   const altamira = 'rafael altamira';
-  const rivalNorm = normalizarClave(rival).replace(/^(c f s|cfs|c f|cf|cd)\\s+/, '').trim();
-  const tokensRival = rivalNorm.split(/\\s+/).filter(t => t.length > 2 && !['de','del','la','el','a'].includes(t));
+  const rivalNorm = normalizarClave(rival).replace(/^(c f s|cfs|c f|cf|cd)\s+/, '').trim();
+  const tokensRival = rivalNorm.split(/\s+/).filter(t => t.length > 2 && !['de','del','la','el','a'].includes(t));
   const localizar = (termino) => normal.indexOf(termino);
   const posAltamira = localizar(altamira);
   let posRival = localizar(rivalNorm);
@@ -4189,7 +4189,7 @@ function extraerMarcadorActaFfcv(html, rival, condicion) {
   const fin = altamiraLocal ? posRival : posAltamira;
   if (fin <= inicio) return { resultado: '', motivo: 'El orden de los equipos no coincide con el calendario.' };
   const tramo = texto.slice(inicio, Math.min(texto.length, fin + 120));
-  const marcador = /\\b(\\d{1,2})\\s*[-:]\\s*(\\d{1,2})\\b/.exec(tramo);
+  const marcador = /\b(\d{1,2})\s*[-:]\s*(\d{1,2})\b/.exec(tramo);
   if (!marcador) return { resultado: '', motivo: 'No aparece un marcador asociado a este enfrentamiento.' };
   return { resultado: `${Number(marcador[1])} - ${Number(marcador[2])}`, motivo: '' };
 }
@@ -4199,7 +4199,7 @@ async function consultarActasDirectasFfcv(partidos, categoria) {
   const debug = { consultadas: 0, actualizados: 0, errores: [] };
   const salida = await Promise.all(partidos.map(async (partido) => {
     if (!partido || partido.resultado || !partido.urlPartido || !partido.rival || /descansa/i.test(partido.rival)) return partido;
-    if (!/^https:\\/\\/ffcv\\.es\\/competiciones\\/partidos\\/partido\\.php\\?cod_partido=\\d+/i.test(partido.urlPartido)) return partido;
+    if (!/^https:\/\/ffcv\.es\/competiciones\/partidos\/partido\.php\?cod_partido=\d+/i.test(partido.urlPartido)) return partido;
     try {
       const html = await fetchHtmlFfcv(partido.urlPartido);
       debug.consultadas += 1;
