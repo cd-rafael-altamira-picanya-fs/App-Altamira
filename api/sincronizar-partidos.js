@@ -4212,25 +4212,54 @@ function extraerMarcadorActaFfcv(html, rival, condicion) {
 
 async function consultarActasDirectasFfcv(partidos, categoria) {
   if (!Array.isArray(partidos)) return { partidos, debug: { consultadas: 0, actualizados: 0, errores: [] } };
-  const debug = { consultadas: 0, actualizados: 0, errores: [] };
-  const salida = await Promise.all(partidos.map(async (partido) => {
-    if (!partido || partido.resultado || !partido.urlPartido || !partido.rival || /descansa/i.test(partido.rival)) return partido;
-    if (!/^https:\/\/ffcv\.es\/competiciones\/partidos\/partido\.php\?cod_partido=\d+/i.test(partido.urlPartido)) return partido;
-    try {
-      const html = await fetchHtmlFfcv(partido.urlPartido);
-      debug.consultadas += 1;
-      const lectura = extraerMarcadorActaFfcv(html, partido.rival, partido.condicion);
-      if (!lectura.resultado) {
-        debug.errores.push({ jornada: partido.jornada, motivo: lectura.motivo });
-        return partido;
-      }
-      debug.actualizados += 1;
-      return { ...partido, resultado: lectura.resultado, estado: 'jugados', fuenteResultado: 'Acta oficial FFCV' };
-    } catch (error) {
-      debug.errores.push({ jornada: partido.jornada, error: error?.message || 'No se pudo consultar el acta FFCV' });
-      return partido;
+  const debug = { consultadas: 0, actualizados: 0, errores: [], sinEnlace: 0 };
+  const salida = [...partidos];
+
+  // Revisar todos los encuentros con ficha FFCV, también los que ya tengan
+  // marcador de otra fuente: el acta oficial es la referencia definitiva.
+  // Se limita la concurrencia para no saturar el servidor federativo.
+  const indices = [];
+  for (let i = 0; i < salida.length; i++) {
+    const partido = salida[i];
+    if (!partido || !partido.rival || /descansa/i.test(partido.rival)) continue;
+    const url = String(partido.urlPartido || '').trim();
+    if (!/^https:\/\/ffcv\.es\/competiciones\/partidos\/partido\.php\?cod_partido=\d+/i.test(url)) {
+      debug.sinEnlace += 1;
+      continue;
     }
-  }));
+    indices.push(i);
+  }
+
+  const concurrencia = 4;
+  for (let inicio = 0; inicio < indices.length; inicio += concurrencia) {
+    const lote = indices.slice(inicio, inicio + concurrencia);
+    await Promise.all(lote.map(async (indice) => {
+      const partido = salida[indice];
+      try {
+        const html = await fetchHtmlFfcv(partido.urlPartido);
+        debug.consultadas += 1;
+        const lectura = extraerMarcadorActaFfcv(html, partido.rival, partido.condicion);
+        if (!lectura.resultado) {
+          debug.errores.push({ jornada: partido.jornada, rival: partido.rival, motivo: lectura.motivo });
+          return;
+        }
+        salida[indice] = {
+          ...partido,
+          resultado: lectura.resultado,
+          estado: 'jugados',
+          fuenteResultado: 'Acta oficial FFCV'
+        };
+        debug.actualizados += 1;
+      } catch (error) {
+        debug.errores.push({
+          jornada: partido.jornada,
+          rival: partido.rival,
+          error: error?.message || 'No se pudo consultar el acta FFCV'
+        });
+      }
+    }));
+  }
+
   return { partidos: salida, debug };
 }
 
