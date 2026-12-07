@@ -7376,6 +7376,75 @@ export default function App() {
               </form>
             </div>
           )}
+
+        {alertaSistema && (() => {
+          const esError = alertaSistema.tipo === 'error';
+          const esExito = alertaSistema.tipo === 'success';
+          const IconoAlerta = esError ? AlertCircle : esExito ? CheckCircle2 : Info;
+          const tituloAlerta = esError ? 'Ha ocurrido un problema' : esExito ? 'Operación completada' : 'Información';
+          return (
+            <div
+              role={esError ? 'alertdialog' : 'dialog'}
+              aria-modal="true"
+              aria-labelledby="alerta-sistema-login-titulo"
+              style={{
+                position: 'fixed', inset: 0, zIndex: 11000, display: 'flex',
+                alignItems: 'center', justifyContent: 'center', padding: 18,
+                background: 'rgba(5,12,25,.84)', backdropFilter: 'blur(5px)'
+              }}
+            >
+              <div
+                className="card"
+                style={{
+                  width: '100%', maxWidth: 430, padding: 22, boxSizing: 'border-box',
+                  background: 'linear-gradient(145deg,#123252,#0b1c31)',
+                  color: '#fff', border: '1px solid rgba(202,170,53,.72)',
+                  borderLeft: '5px solid #CAAA35',
+                  borderRadius: 18, boxShadow: '0 22px 65px rgba(0,0,0,.48)'
+                }}
+              >
+                <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:14}}>
+                  <div style={{
+                    width:42,height:42,flex:'0 0 42px',borderRadius:14,
+                    display:'flex',alignItems:'center',justifyContent:'center',
+                    color:'#CAAA35',background:'rgba(202,170,53,.14)',
+                    border:'1px solid rgba(202,170,53,.35)'
+                  }}>
+                    <IconoAlerta size={23} />
+                  </div>
+                  <div style={{minWidth:0}}>
+                    <div style={{fontSize:11,letterSpacing:1.15,textTransform:'uppercase',color:'#CAAA35',fontWeight:800}}>
+                      C.D. RAFAEL ALTAMIRA PICANYA
+                    </div>
+                    <h2 id="alerta-sistema-login-titulo" style={{margin:'4px 0 0',fontSize:20,lineHeight:1.2,color:'#fff'}}>
+                      {tituloAlerta}
+                    </h2>
+                  </div>
+                </div>
+                <p style={{
+                  margin:'0 0 20px',fontSize:14,lineHeight:1.6,color:'rgba(255,255,255,.9)',
+                  whiteSpace:'pre-wrap',overflowWrap:'anywhere'
+                }}>
+                  {alertaSistema.mensaje}
+                </p>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  autoFocus
+                  onClick={() => setAlertaSistema(null)}
+                  style={{
+                    width:'100%',minHeight:44,justifyContent:'center',
+                    border:'1px solid rgba(202,170,53,.75)',
+                    background:'#CAAA35',color:'#10243b',fontWeight:800,
+                    borderRadius:12
+                  }}
+                >
+                  Aceptar
+                </button>
+              </div>
+            </div>
+          );
+        })()}
         </main>
       </div>
     );
