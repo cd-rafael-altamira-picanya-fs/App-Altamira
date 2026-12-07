@@ -4182,7 +4182,7 @@ function extraerMarcadorEntreEquiposFutbuteo(html, rival, condicion) {
 function extraerArrayJsonActaFfcv(fuente, clave) {
   const texto = String(fuente || '');
   const escapar = valor => String(valor).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const patron = new RegExp("(?:[\\"\']" + escapar(clave) + "[\\"\']|\\\\b" + escapar(clave) + "\\\\b)\\\\s*:", "gi");
+  const patron = new RegExp("(?:[\"']" + escapar(clave) + "[\"']|\\b" + escapar(clave) + "\\b)\\s*:", "gi");
   const leerEquilibrado = (desde, apertura, cierre) => {
     let profundidad = 0;
     let dentroCadena = false;
