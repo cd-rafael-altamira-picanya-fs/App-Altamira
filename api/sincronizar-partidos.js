@@ -4099,6 +4099,137 @@ async function leerResultadosJornadaFfcv(body) {
   return { url, htmlLength: html.length, filasHtml: lectura.filasHtml, filasValidas: lectura.filasValidas, bloquesScript: lectura.bloquesScript, bloquesJson: lectura.bloquesJson, partidos: lectura.partidos };
 }
 
+
+
+const FUENTES_FUTBUTE0_POR_CATEGORIA = {
+  'promocion valenta': 'https://futbuteo.com/valencia/resultados/liga-provincial-promocion-valenta-futbol-sala/grup-2-valencia/',
+  'juvenil': 'https://futbuteo.com/valencia/resultados/2a-regional-juvenil-futbol-sala/grup-3-valencia/'
+};
+
+function textoContieneEquipoFutbuteo(texto, equipo) {
+  const base = normalizarClave(texto).replace(/[^a-z0-9 ]/g, ' ');
+  const objetivo = normalizarClave(equipo).replace(/[^a-z0-9 ]/g, ' ');
+  const ignorar = new Set(['c', 'cd', 'cf', 'cfs', 'fs', 'futsal', 'futbol', 'sala', 'de', 'del', 'la', 'el', 'a', 'b']);
+  const tokens = objetivo.split(/\s+/).filter(t => t.length > 2 && !ignorar.has(t));
+  if (!tokens.length) return false;
+  const encontrados = tokens.filter(t => base.includes(t)).length;
+  return encontrados >= Math.min(2, tokens.length);
+}
+
+function extraerMarcadorEntreEquiposFutbuteo(html, rival, condicion) {
+  const texto = decodificarTextoFfcv(String(html || '')
+    .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style\b[\s\S]*?<\/style>/gi, ' '));
+  const normal = normalizarClave(texto);
+  const posAltamira = normal.indexOf('rafael altamira');
+  const posRival = normal.indexOf(normalizarClave(rival));
+  if (posAltamira < 0 || posRival < 0 || posAltamira === posRival) {
+    return { resultado: '', motivo: 'No se localizaron ambos equipos en la ficha.' };
+  }
+
+  const altamiraEsLocal = String(condicion || '').toLowerCase() === 'local';
+  const inicio = altamiraEsLocal ? posAltamira : posRival;
+  const fin = altamiraEsLocal ? posRival : posAltamira;
+  if (fin <= inicio) return { resultado: '', motivo: 'Orden de equipos no verificable.' };
+
+  const tramo = texto.slice(inicio, fin);
+  if (/pendiente|por confirmar|sin resultado|no disputado|aplazado|suspendido/i.test(tramo)) {
+    return { resultado: '', motivo: 'La ficha todavía no confirma el marcador.' };
+  }
+  const marcador = /\b(\d{1,2})\s*[-:]\s*(\d{1,2})\b/.exec(tramo);
+  if (!marcador) return { resultado: '', motivo: 'La ficha no publica marcador entre los dos equipos.' };
+  return { resultado: \`\${Number(marcador[1])} - \${Number(marcador[2])}\`, motivo: '' };
+}
+
+async function consultarResultadosAlternativosFutbuteo(partidos, categoria) {
+  const categoriaNorm = normalizarClave(categoria);
+  const claveFuente = categoriaNorm.includes('valenta')
+    ? 'promocion valenta'
+    : categoriaNorm.includes('juvenil')
+    ? 'juvenil'
+    : '';
+  const urlGrupoBase = FUENTES_FUTBUTE0_POR_CATEGORIA[claveFuente];
+  const debug = { fuente: 'Futbuteo', categoria, consultada: false, actualizados: 0, pendientes: 0, errores: [] };
+  if (!urlGrupoBase || !Array.isArray(partidos)) return { partidos, debug };
+
+  const cacheFichas = new Map();
+  const salida = await Promise.all(partidos.map(async (partido) => {
+    if (!partido || partido.resultado || !partido.rival || /descansa/i.test(partido.rival)) return partido;
+    const jornada = Number(partido.jornada || /_j(\d+)/i.exec(String(partido.id || ''))?.[1]);
+    if (!Number.isInteger(jornada) || jornada < 1) return partido;
+
+    try {
+      const urlGrupo = \`\${urlGrupoBase}?j=\${jornada}\`;
+      const respGrupo = await fetch(urlGrupo, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; AltamiraMatchSync/1.0)',
+          'Accept-Language': 'es-ES,es;q=0.9'
+        }
+      });
+      if (!respGrupo.ok) throw new Error(\`Grupo respondió \${respGrupo.status}\`);
+      const htmlGrupo = await respGrupo.text();
+      debug.consultada = true;
+
+      const enlaces = [];
+      const re = /href\s*=\s*(["'])([^"']*\/valencia\/partido\/\d+[^"']*)\1/gi;
+      let m;
+      while ((m = re.exec(htmlGrupo)) !== null) {
+        const url = new URL(m[2], 'https://futbuteo.com').toString();
+        if (enlaces.some(x => x.url === url)) continue;
+        const contexto = limpiarTextoHtml(htmlGrupo.slice(Math.max(0, m.index - 1800), Math.min(htmlGrupo.length, m.index + 2600)));
+        if (!/rafael\s+altamira|altamira/i.test(contexto)) continue;
+        if (!textoContieneEquipoFutbuteo(contexto, partido.rival)) continue;
+        enlaces.push({ url, contexto });
+      }
+
+      if (!enlaces.length) {
+        debug.pendientes += 1;
+        debug.errores.push({ jornada, rival: partido.rival, motivo: 'No se encontró una ficha del enfrentamiento en el grupo.' });
+        return partido;
+      }
+
+      for (const enlace of enlaces) {
+        let htmlFicha = cacheFichas.get(enlace.url);
+        if (!htmlFicha) {
+          const respFicha = await fetch(enlace.url, {
+            headers: {
+              'User-Agent': 'Mozilla/5.0 (compatible; AltamiraMatchSync/1.0)',
+              'Accept-Language': 'es-ES,es;q=0.9',
+              'Referer': urlGrupoBase
+            }
+          });
+          if (!respFicha.ok) continue;
+          htmlFicha = await respFicha.text();
+          cacheFichas.set(enlace.url, htmlFicha);
+        }
+        const lectura = extraerMarcadorEntreEquiposFutbuteo(htmlFicha, partido.rival, partido.condicion);
+        if (!lectura.resultado) {
+          debug.pendientes += 1;
+          debug.errores.push({ jornada, rival: partido.rival, url: enlace.url, motivo: lectura.motivo });
+          continue;
+        }
+        debug.actualizados += 1;
+        return {
+          ...partido,
+          resultado: lectura.resultado,
+          estado: 'jugados',
+          urlPartido: enlace.url,
+          urlOrigen: enlace.url,
+          fuenteResultado: 'Futbuteo'
+        };
+      }
+      return partido;
+    } catch (error) {
+      debug.pendientes += 1;
+      debug.errores.push({ jornada, rival: partido.rival, error: error?.message || 'Error consultando Futbuteo' });
+      return partido;
+    }
+  }));
+
+  return { partidos: salida, debug };
+}
+
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ ok: false, error: 'Método no permitido' });
@@ -4250,7 +4381,7 @@ export default async function handler(req, res) {
       })
     );
 
-    const partidosFinales =
+    let partidosFinales =
       codEquipoMatch?.[1] === '28929097'
         ? combinarConCalendarioBase(PARTIDOS_ALEVIN_CAPTURAS_FFCV, partidos, categoria, urlExitosa)
         : codEquipoMatch?.[1] === '905540140'
@@ -4258,6 +4389,11 @@ export default async function handler(req, res) {
         : codEquipoMatch?.[1] === '26848'
         ? combinarConCalendarioBase(PARTIDOS_VALENTA_CAPTURAS_FFCV, partidos, categoria, urlExitosa)
         : partidos;
+
+    // Si FFCV no aporta marcador, consultamos Futbuteo como fuente alternativa.
+    // Se actualiza el partido ya existente: nunca se añade un segundo encuentro.
+    const resultadoAlternativo = await consultarResultadosAlternativosFutbuteo(partidosFinales, categoria);
+    partidosFinales = resultadoAlternativo.partidos;
 
     return res.status(200).json({
       ok: true,
@@ -4268,7 +4404,8 @@ export default async function handler(req, res) {
         categoria,
         intentos,
         clasificacionUrl: resultadoClasificacion.url || '',
-        errorClasificacion: resultadoClasificacion.error || ''
+        errorClasificacion: resultadoClasificacion.error || '',
+        fuenteAlternativa: resultadoAlternativo.debug
       }
     });
   } catch (err) {
