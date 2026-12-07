@@ -45,7 +45,10 @@ import {
   ExternalLink,
   Pencil,
   Eye,
-  EyeOff
+  EyeOff,
+  AlertCircle,
+  CheckCircle2,
+  Info
 } from 'lucide-react';
 
 
@@ -5099,6 +5102,16 @@ export default function App() {
     return 'default';
   });
   const [alertaAvisoEntrante, setAlertaAvisoEntrante] = useState(null);
+  const [alertaSistema, setAlertaSistema] = useState(null);
+  const mostrarAlerta = (mensaje) => {
+    const texto = String(mensaje ?? 'Ha ocurrido algo inesperado.');
+    const esError = /error|no se pudo|no se ha podido|no encontramos|no se encontr|no existe|incorrect|obligatorio|no coincide|falló|fallo|caducad|bloqueado|denegad|no podrás|no puede haber/i.test(texto);
+    const esExito = /correctamente|se ha enviado|hemos enviado|aviso publicado|cuenta creada|perfil guardado|perfil de .* creado|actualizado correctamente|restablecido a/i.test(texto);
+    setAlertaSistema({
+      mensaje: texto,
+      tipo: esError ? 'error' : esExito ? 'success' : 'info'
+    });
+  };
   const avisosVistosRef = useRef(new Set());
   const inicializadoAvisosRef = useRef(false);
   const nombreUsuarioActualRef = useRef('');
@@ -5424,13 +5437,13 @@ export default function App() {
         (detallesDebug ? `\n\nDiagnóstico FFCV (${categoriaActiva}):\n${detallesDebug}` : '');
 
       setTimeout(() => {
-        alert(mensajeFinal);
+        mostrarAlerta(mensajeFinal);
       }, 30);
     } catch (err) {
       const fusionLocal = fusionarPartidosFfcv(baseActual, [], categoriaActiva);
       setPartidosLista(fusionLocal.partidos);
       guardarLocalSeguro(CLAVE_PARTIDOS_LOCAL, fusionLocal.partidos);
-      alert(
+      mostrarAlerta(
         `No se pudo consultar FFCV (${err?.message || 'error de red'}); se aplicaron las ubicaciones conocidas y partidos actuales.`
       );
     } finally {
@@ -5464,11 +5477,11 @@ export default function App() {
       const nuevos = { ...resultadosFfcv, [clave]: { partidos: data.partidos || [], consultado: new Date().toISOString(), url: data.url, htmlLength: data.htmlLength } };
       setResultadosFfcv(nuevos);
       guardarLocalSeguro('cdra_resultados_liga_ffcv', nuevos);
-      alert(data.partidos?.length
+      mostrarAlerta(data.partidos?.length
         ? `FFCV consultada: ${data.partidos.length} partidos detectados en Jornada ${jornadaResultadosActiva}.`
         : `FFCV respondió, pero no se pudieron interpretar partidos en Jornada ${jornadaResultadosActiva}. HTML recibido: ${data.htmlLength || 0} caracteres; filas de tabla: ${data.filasHtml ?? 'sin dato'}; filas válidas: ${data.filasValidas ?? 'sin dato'}. No se han inventado resultados.`);
     } catch (error) {
-      alert(`No se pudo sincronizar la jornada con FFCV: ${error?.message || 'error'}`);
+      mostrarAlerta(`No se pudo sincronizar la jornada con FFCV: ${error?.message || 'error'}`);
     } finally {
       setSincronizandoResultadosFfcv(false);
     }
@@ -5504,7 +5517,7 @@ export default function App() {
 
   const solicitarPermisoNotificacionesMovil = async () => {
     if (typeof window === 'undefined' || !('Notification' in window)) {
-      alert('Este navegador no soporta notificaciones nativas del sistema, pero verás las alertas destacadas dentro de la app.');
+      mostrarAlerta('Este navegador no soporta notificaciones nativas del sistema, pero verás las alertas destacadas dentro de la app.');
       return;
     }
     try {
@@ -5516,10 +5529,10 @@ export default function App() {
           icon: '/escudo.png'
         });
       } else if (resultado === 'denied') {
-        alert('Has bloqueado las notificaciones del navegador. Puedes activarlas en los ajustes del sitio en tu móvil.');
+        mostrarAlerta('Has bloqueado las notificaciones del navegador. Puedes activarlas en los ajustes del sitio en tu móvil.');
       }
     } catch {
-      alert('No se pudo solicitar el permiso de notificaciones en este dispositivo.');
+      mostrarAlerta('No se pudo solicitar el permiso de notificaciones en este dispositivo.');
     }
   };
 
@@ -5783,7 +5796,7 @@ export default function App() {
     const pinIntroducido = pinLoginInput.trim();
 
     if (!pinIntroducido) {
-      alert('Introduce tu contraseña o PIN.');
+      mostrarAlerta('Introduce tu contraseña o PIN.');
       return;
     }
 
@@ -5796,7 +5809,7 @@ export default function App() {
         if (!credencial.user.emailVerified) {
           setCorreoPendienteVerificacion(idIntroducido);
           await signOut(auth);
-          alert('Tu correo todavía no está verificado. Abre el enlace que te hemos enviado y después vuelve a iniciar sesión.');
+          mostrarAlerta('Tu correo todavía no está verificado. Abre el enlace que te hemos enviado y después vuelve a iniciar sesión.');
           return;
         }
 
@@ -5864,7 +5877,7 @@ export default function App() {
               perfilesGestion.push(fichaDirectiva);
             } catch (error) {
               await signOut(auth);
-              alert('No se pudo sincronizar la ficha de Directiva en Firestore. No se ha modificado ninguna otra ficha. Comprueba los permisos de la base de datos e inténtalo de nuevo.');
+              mostrarAlerta('No se pudo sincronizar la ficha de Directiva en Firestore. No se ha modificado ninguna otra ficha. Comprueba los permisos de la base de datos e inténtalo de nuevo.');
               return;
             }
           }
@@ -5883,7 +5896,7 @@ export default function App() {
               .map((item) => `• ${String(item.nombre || '(sin nombre)').trim()} | rol: ${String(item.rol || '—')} | categoría: ${String(item.categoria || '—')} | tipo: ${String(item.tipoSlot || '—')}`)
               .slice(0, 25);
             await signOut(auth);
-            alert(
+            mostrarAlerta(
               'La cuenta está autenticada, pero no se han localizado las tres fichas.\\n' +
               'Documentos leídos en Firestore: ' + perfilesGestion.length + '\\n\\n' +
               (resumenPerfiles.length ? resumenPerfiles.join('\\n') : 'No hay perfiles con nombre o rol.') +
@@ -5912,7 +5925,7 @@ export default function App() {
         }
         if (!perfilAuth) {
           await signOut(auth);
-          alert('El acceso está verificado, pero no encontramos la ficha del club asociada a ese correo. Contacta con la directiva.');
+          mostrarAlerta('El acceso está verificado, pero no encontramos la ficha del club asociada a ese correo. Contacta con la directiva.');
           return;
         }
 
@@ -5935,7 +5948,7 @@ export default function App() {
             'auth/too-many-requests': 'Se han realizado demasiados intentos. Espera un poco y vuelve a probar.',
             'auth/network-request-failed': 'No hay conexión. Comprueba internet e inténtalo de nuevo.'
           };
-          alert(mensajes[error?.code] || 'No se pudo iniciar sesión con Firebase. Comprueba tus datos e inténtalo de nuevo.');
+          mostrarAlerta(mensajes[error?.code] || 'No se pudo iniciar sesión con Firebase. Comprueba tus datos e inténtalo de nuevo.');
           return;
         }
         // Si no existe en Firebase, se permite continuar con el acceso antiguo por PIN.
@@ -5969,7 +5982,7 @@ export default function App() {
         : pinGuardadoUsuario === pinIntroducido;
 
       if (!pinCoincide) {
-        alert('La contraseña o PIN no coincide con ese nombre o seudónimo.');
+        mostrarAlerta('La contraseña o PIN no coincide con ese nombre o seudónimo.');
         return;
       }
 
@@ -6038,7 +6051,7 @@ export default function App() {
     }
 
     if (!idIntroducido) {
-      alert('Introduce tu nombre o seudónimo.');
+      mostrarAlerta('Introduce tu nombre o seudónimo.');
       return;
     }
 
@@ -6076,18 +6089,18 @@ export default function App() {
       return;
     }
 
-    alert('No se encontró ese usuario. Puedes registrarte como jugador o usar el PIN inicial 1234.');
+    mostrarAlerta('No se encontró ese usuario. Puedes registrarte como jugador o usar el PIN inicial 1234.');
   };
 
   const handleRecuperarContrasena = async () => {
     const correo = identificadorLoginInput.trim().toLowerCase();
     if (!correo || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
-      alert('Escribe primero tu correo electrónico en el campo de acceso para enviarte el enlace de recuperación.');
+      mostrarAlerta('Escribe primero tu correo electrónico en el campo de acceso para enviarte el enlace de recuperación.');
       return;
     }
     try {
       await sendPasswordResetEmail(auth, correo);
-      alert('Si existe una cuenta con ese correo, recibirás un mensaje para restablecer la contraseña. Revisa también la carpeta de spam.');
+      mostrarAlerta('Si existe una cuenta con ese correo, recibirás un mensaje para restablecer la contraseña. Revisa también la carpeta de spam.');
     } catch (error) {
       const mensajes = {
         'auth/invalid-email': 'El correo electrónico no es válido.',
@@ -6095,7 +6108,7 @@ export default function App() {
         'auth/too-many-requests': 'Se han realizado demasiadas solicitudes. Espera un poco y vuelve a intentarlo.',
         'auth/network-request-failed': 'No hay conexión. Comprueba internet e inténtalo de nuevo.'
       };
-      alert(mensajes[error?.code] || 'No se pudo enviar el enlace de recuperación. Inténtalo de nuevo.');
+      mostrarAlerta(mensajes[error?.code] || 'No se pudo enviar el enlace de recuperación. Inténtalo de nuevo.');
     }
   };
 
@@ -6103,11 +6116,11 @@ export default function App() {
     const correo = (correoPendienteVerificacion || identificadorLoginInput).trim().toLowerCase();
     const clave = pinLoginInput.trim();
     if (!correo || !correo.includes('@')) {
-      alert('Escribe el correo de la cuenta que está pendiente de verificación.');
+      mostrarAlerta('Escribe el correo de la cuenta que está pendiente de verificación.');
       return;
     }
     if (!clave) {
-      alert('Introduce tu contraseña para reenviar el correo de verificación.');
+      mostrarAlerta('Introduce tu contraseña para reenviar el correo de verificación.');
       return;
     }
     try {
@@ -6116,15 +6129,15 @@ export default function App() {
       if (credencial.user.emailVerified) {
         await signOut(auth);
         setCorreoPendienteVerificacion('');
-        alert('Este correo ya está verificado. Ahora puedes iniciar sesión.');
+        mostrarAlerta('Este correo ya está verificado. Ahora puedes iniciar sesión.');
         return;
       }
       await sendEmailVerification(credencial.user);
       await signOut(auth);
       setCorreoPendienteVerificacion(correo);
-      alert('Hemos enviado otro correo de verificación.');
+      mostrarAlerta('Hemos enviado otro correo de verificación.');
     } catch (error) {
-      alert(error?.code === 'auth/invalid-credential'
+      mostrarAlerta(error?.code === 'auth/invalid-credential'
         ? 'El correo o la contraseña no son correctos.'
         : 'No se pudo reenviar el correo. Comprueba los datos y la conexión.');
     }
@@ -6143,27 +6156,27 @@ export default function App() {
       const claveValida = /^(?=.*[a-z])(?=.*[A-Z])[A-Za-z0-9@#€_&+()\\\/*"':;.!?=%\\~-]{8,}$/.test(claveAlta);
 
       if (nombreAlta.length < 2) {
-        alert('Introduce tu nombre y apellidos.');
+        mostrarAlerta('Introduce tu nombre y apellidos.');
         return;
       }
       if (!correoAlta || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoAlta)) {
-        alert('Introduce un correo electrónico válido.');
+        mostrarAlerta('Introduce un correo electrónico válido.');
         return;
       }
       if (!correoConfirmAlta || correoAlta !== correoConfirmAlta) {
-        alert('La confirmación del correo electrónico no coincide.');
+        mostrarAlerta('La confirmación del correo electrónico no coincide.');
         return;
       }
       if (telefonoAlta.length < 6) {
-        alert('Introduce un teléfono de contacto válido (mínimo 6 dígitos).');
+        mostrarAlerta('Introduce un teléfono de contacto válido (mínimo 6 dígitos).');
         return;
       }
       if (!claveValida) {
-        alert(`La contraseña debe tener al menos 8 caracteres, incluir una mayúscula y una minúscula, y utilizar solo los símbolos permitidos: @#€_&-+()/*\"':;.!?=%\\~`);
+        mostrarAlerta(`La contraseña debe tener al menos 8 caracteres, incluir una mayúscula y una minúscula, y utilizar solo los símbolos permitidos: @#€_&-+()/*\"':;.!?=%\\~`);
         return;
       }
       if (claveAlta !== formPinConfirm) {
-        alert('La confirmación de la contraseña no coincide.');
+        mostrarAlerta('La confirmación de la contraseña no coincide.');
         return;
       }
       // La comprobación de duplicados debe hacerse contra Firestore en el servidor.
@@ -6175,7 +6188,7 @@ export default function App() {
           limit(1)
         ));
         if (!perfilesConCorreo.empty) {
-          alert('Ya existe una cuenta registrada con ese correo electrónico.');
+          mostrarAlerta('Ya existe una cuenta registrada con ese correo electrónico.');
           return;
         }
 
@@ -6187,7 +6200,7 @@ export default function App() {
           guardarPerfilesLocal(perfilesLocalesActualizados);
         }
       } catch (error) {
-        alert('No se pudo comprobar si el correo está registrado. Comprueba tu conexión e inténtalo de nuevo.');
+        mostrarAlerta('No se pudo comprobar si el correo está registrado. Comprueba tu conexión e inténtalo de nuevo.');
         return;
       }
 
@@ -6210,7 +6223,7 @@ export default function App() {
           'auth/unauthorized-continue-uri': 'La cuenta se ha creado, pero Firebase no ha autorizado el dominio de pruebas. Añádelo en Authentication > Configuración > Dominios autorizados y después usa «Reenviar correo de verificación».',
           'auth/network-request-failed': 'No hay conexión. Si la cuenta llegó a crearse, inicia sesión y solicita el reenvío del correo.'
         };
-        alert(mensajes[error?.code] || 'No se pudo completar el registro. ' + (error?.message || ''));
+        mostrarAlerta(mensajes[error?.code] || 'No se pudo completar el registro. ' + (error?.message || ''));
         return;
       }
 
@@ -6249,7 +6262,7 @@ export default function App() {
         guardarPerfilesLocal(listaNueva);
       } catch (error) {
         await signOut(auth);
-        alert('La cuenta se ha creado, pero no se pudo guardar la ficha del club. No vuelvas a registrarte: contacta con la directiva para completar el alta.');
+        mostrarAlerta('La cuenta se ha creado, pero no se pudo guardar la ficha del club. No vuelvas a registrarte: contacta con la directiva para completar el alta.');
         return;
       }
 
@@ -6260,7 +6273,7 @@ export default function App() {
       setForzarOnboarding(false);
       setIdentificadorLoginInput(correoAlta);
       setPinLoginInput('');
-      alert('Cuenta creada. Te hemos enviado un correo de verificación. No podrás entrar en la aplicación hasta confirmar tu dirección de correo.');
+      mostrarAlerta('Cuenta creada. Te hemos enviado un correo de verificación. No podrás entrar en la aplicación hasta confirmar tu dirección de correo.');
       return;
     }
 
@@ -6277,27 +6290,27 @@ export default function App() {
     const patronNuevaContrasena = /^(?=.*[a-z])(?=.*[A-Z])[A-Za-z0-9@#€_&+()\\\/*"':;.!?=%\\~-]{8,}$/;
 
     if (nombreLimpio.length < 2) {
-      alert('El campo Nombre / Seudónimo * es obligatorio.');
+      mostrarAlerta('El campo Nombre / Seudónimo * es obligatorio.');
       return;
     }
     if (!correoLimpio || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoLimpio)) {
-      alert('Introduce un correo electrónico válido. Es obligatorio.');
+      mostrarAlerta('Introduce un correo electrónico válido. Es obligatorio.');
       return;
     }
     if (!esEspecial && !dorsalLimpio) {
-      alert('El campo Dorsal * es obligatorio (y distinto de 0).');
+      mostrarAlerta('El campo Dorsal * es obligatorio (y distinto de 0).');
       return;
     }
     if (!esEspecial && !categoriaLimpia) {
-      alert('El campo Categoría * es obligatorio.');
+      mostrarAlerta('El campo Categoría * es obligatorio.');
       return;
     }
     if (!esEspecial && telefonoLimpio.length < 6) {
-      alert('El campo Teléfono * es obligatorio para la ficha del club (mínimo 6 dígitos).');
+      mostrarAlerta('El campo Teléfono * es obligatorio para la ficha del club (mínimo 6 dígitos).');
       return;
     }
     if (!esEspecial && !edadLimpia) {
-      alert('El campo Edad * es obligatorio (entre 1 y 99 años).');
+      mostrarAlerta('El campo Edad * es obligatorio (entre 1 y 99 años).');
       return;
     }
     const idActualPerfil = perfil?.nombre
@@ -6307,35 +6320,35 @@ export default function App() {
       !esEspecial &&
       existeDorsalEnCategoria(dorsalLimpio, categoriaLimpia, idActualPerfil, perfil?.nombre || '')
     ) {
-      alert(`ERROR: Ya existe un jugador con el dorsal #${dorsalLimpio} en ${categoriaLimpia}. No puede haber dos dorsales iguales en la misma categoría.`);
+      mostrarAlerta(`ERROR: Ya existe un jugador con el dorsal #${dorsalLimpio} en ${categoriaLimpia}. No puede haber dos dorsales iguales en la misma categoría.`);
       return;
     }
     if (!perfil?.authUid && (!pinFinal || pinFinal === PIN_INICIAL_OBLIGATORIO)) {
-      alert('Tu perfil necesita tener una contraseña configurada.');
+      mostrarAlerta('Tu perfil necesita tener una contraseña configurada.');
       return;
     }
     if (pinLimpio && !patronNuevaContrasena.test(pinLimpio)) {
-      alert('La nueva contraseña debe tener al menos 8 caracteres, incluir mayúsculas y minúsculas, y utilizar solo los símbolos permitidos: @#€_&-+()/*"\':;.!?=%\\~');
+      mostrarAlerta('La nueva contraseña debe tener al menos 8 caracteres, incluir mayúsculas y minúsculas, y utilizar solo los símbolos permitidos: @#€_&-+()/*"\':;.!?=%\\~');
       return;
     }
     if (pinLimpio && pinLimpio !== formPinConfirm.trim()) {
-      alert('La confirmación de la nueva contraseña no coincide.');
+      mostrarAlerta('La confirmación de la nueva contraseña no coincide.');
       return;
     }
 
     if (perfil?.authUid && correoLimpio !== String(perfil.correo || '').trim().toLowerCase()) {
-      alert('Para cambiar el correo de acceso necesitamos realizar una verificación adicional. De momento, conserva el correo con el que te registraste.');
+      mostrarAlerta('Para cambiar el correo de acceso necesitamos realizar una verificación adicional. De momento, conserva el correo con el que te registraste.');
       return;
     }
     if (perfil?.authUid && pinLimpio) {
       try {
         if (!auth.currentUser || auth.currentUser.uid !== perfil.authUid) {
-          alert('Tu sesión de Firebase ha caducado. Cierra sesión y vuelve a entrar antes de cambiar la contraseña.');
+          mostrarAlerta('Tu sesión de Firebase ha caducado. Cierra sesión y vuelve a entrar antes de cambiar la contraseña.');
           return;
         }
         await updatePassword(auth.currentUser, pinLimpio);
       } catch (error) {
-        alert(error?.code === 'auth/requires-recent-login'
+        mostrarAlerta(error?.code === 'auth/requires-recent-login'
           ? 'Por seguridad, cierra sesión y vuelve a entrar; después podrás cambiar la contraseña.'
           : 'No se pudo actualizar la contraseña en Firebase. ' + (error?.message || ''));
         return;
@@ -6369,7 +6382,7 @@ export default function App() {
     setSesionIniciada(true);
     irAAvisosAlEntrar();
     await sincronizarPerfilEnClub(perfilActualizado, fotoAnterior);
-    alert('¡Perfil guardado correctamente!');
+    mostrarAlerta('¡Perfil guardado correctamente!');
   };
 
   const handleCrearPerfilEspecialDirectiva = async (e) => {
@@ -6378,7 +6391,7 @@ export default function App() {
       perfilesClub.filter((p) => p.esReservaDirectiva || esRolSinDorsal(p.rol))
     );
     if (perfilesEspecialesActuales.length >= MAX_PERFILES_ESPECIALES_DIRECTIVA) {
-      alert('Ya has creado el máximo de 4 perfiles especiales. Borra uno si quieres crear otro.');
+      mostrarAlerta('Ya has creado el máximo de 4 perfiles especiales. Borra uno si quieres crear otro.');
       return;
     }
 
@@ -6387,11 +6400,11 @@ export default function App() {
     const rolElegido = nuevoPerfilEspecial.rolEspecial || 'Entrenador';
 
     if (nombreLimpio.length < 2) {
-      alert('Escribe el nombre o seudónimo del perfil.');
+      mostrarAlerta('Escribe el nombre o seudónimo del perfil.');
       return;
     }
     if (pinLimpio.length < 4) {
-      alert('Escribe una contraseña o PIN de al menos 4 caracteres.');
+      mostrarAlerta('Escribe una contraseña o PIN de al menos 4 caracteres.');
       return;
     }
 
@@ -6431,7 +6444,7 @@ export default function App() {
       pinUsuario: '',
       foto: ''
     });
-    alert(`Perfil de ${rolElegido} creado correctamente sin dorsal.`);
+    mostrarAlerta(`Perfil de ${rolElegido} creado correctamente sin dorsal.`);
   };
 
   const prepararFormularioRegistroNuevo = () => {
@@ -6483,15 +6496,15 @@ export default function App() {
   const handleCambiarPinDirectiva = (e) => {
     e.preventDefault();
     if (pinDirActualInput !== pinDirectiva && pinDirActualInput !== PIN_DIRECTIVA_INICIAL) {
-      alert('El PIN actual de directiva no es correcto');
+      mostrarAlerta('El PIN actual de directiva no es correcto');
       return;
     }
     if (pinDirNuevoInput.trim().length < 4) {
-      alert('El nuevo PIN de directiva debe tener al menos 4 caracteres');
+      mostrarAlerta('El nuevo PIN de directiva debe tener al menos 4 caracteres');
       return;
     }
     if (pinDirNuevoInput !== pinDirConfirmInput) {
-      alert('La confirmación del nuevo PIN de directiva no coincide');
+      mostrarAlerta('La confirmación del nuevo PIN de directiva no coincide');
       return;
     }
     const nuevoPin = pinDirNuevoInput.trim();
@@ -6500,7 +6513,7 @@ export default function App() {
     setPinDirActualInput('');
     setPinDirNuevoInput('');
     setPinDirConfirmInput('');
-    alert('PIN de directiva actualizado correctamente');
+    mostrarAlerta('PIN de directiva actualizado correctamente');
   };
 
   const handleRestablecerPinDirectiva = () => {
@@ -6509,7 +6522,7 @@ export default function App() {
     setPinDirActualInput('');
     setPinDirNuevoInput('');
     setPinDirConfirmInput('');
-    alert(`PIN de directiva restablecido a ${PIN_DIRECTIVA_INICIAL}`);
+    mostrarAlerta(`PIN de directiva restablecido a ${PIN_DIRECTIVA_INICIAL}`);
   };
 
   const [nuevoAviso, setNuevoAviso] = useState({
@@ -6541,7 +6554,7 @@ export default function App() {
       guardarLocalSeguro('cdra_admin_activa', '1');
       setIsAdmin(true);
     } else {
-      alert('PIN de directiva incorrecto');
+      mostrarAlerta('PIN de directiva incorrecto');
     }
   };
 
@@ -6561,7 +6574,7 @@ export default function App() {
   const handleAddAviso = async (e) => {
     e.preventDefault();
     if (!puedePublicarAvisos) {
-      alert('Solo Directiva o un entrenador pueden publicar avisos.');
+      mostrarAlerta('Solo Directiva o un entrenador pueden publicar avisos.');
       return;
     }
     if (!nuevoAviso.titulo || !nuevoAviso.mensaje) return;
@@ -6604,15 +6617,15 @@ export default function App() {
           });
           const resultadoCorreo = await respuestaCorreo.json().catch(() => ({}));
           if (!respuestaCorreo.ok) {
-            alert(resultadoCorreo.error || 'El aviso se publicó en Noticias, pero no se pudieron enviar los correos.');
+            mostrarAlerta(resultadoCorreo.error || 'El aviso se publicó en Noticias, pero no se pudieron enviar los correos.');
           } else {
-            alert(`Aviso publicado. Correos enviados a ${resultadoCorreo.destinatarios || 0} jugadores y entrenadores.`);
+            mostrarAlerta(`Aviso publicado. Correos enviados a ${resultadoCorreo.destinatarios || 0} jugadores y entrenadores.`);
           }
         } else {
-          alert('El aviso se publicó en Noticias, pero esta sesión no tiene una cuenta verificada para autorizar el envío de correos.');
+          mostrarAlerta('El aviso se publicó en Noticias, pero esta sesión no tiene una cuenta verificada para autorizar el envío de correos.');
         }
       } catch (error) {
-        alert('El aviso se publicó en Noticias, pero falló el envío de correos. ' + (error?.message || ''));
+        mostrarAlerta('El aviso se publicó en Noticias, pero falló el envío de correos. ' + (error?.message || ''));
       }
     }
   };
@@ -6636,13 +6649,13 @@ export default function App() {
   const handleGuardarEdicionAviso = async (e, avisoId) => {
     e.preventDefault();
     if (!puedePublicarAvisos) {
-      alert('Solo Directiva o un entrenador pueden editar avisos.');
+      mostrarAlerta('Solo Directiva o un entrenador pueden editar avisos.');
       return;
     }
     const tituloLimpio = String(formEdicionAviso.titulo || '').trim();
     const mensajeLimpio = String(formEdicionAviso.mensaje || '').trim();
     if (!tituloLimpio || !mensajeLimpio) {
-      alert('El título y el mensaje del aviso son obligatorios.');
+      mostrarAlerta('El título y el mensaje del aviso son obligatorios.');
       return;
     }
 
@@ -8869,6 +8882,75 @@ export default function App() {
             </form>
           </div>
         )}
+
+        {alertaSistema && (() => {
+          const esError = alertaSistema.tipo === 'error';
+          const esExito = alertaSistema.tipo === 'success';
+          const IconoAlerta = esError ? AlertCircle : esExito ? CheckCircle2 : Info;
+          const tituloAlerta = esError ? 'Ha ocurrido un problema' : esExito ? 'Operación completada' : 'Información';
+          return (
+            <div
+              role={esError ? 'alertdialog' : 'dialog'}
+              aria-modal="true"
+              aria-labelledby="alerta-sistema-titulo"
+              style={{
+                position: 'fixed', inset: 0, zIndex: 11000, display: 'flex',
+                alignItems: 'center', justifyContent: 'center', padding: 18,
+                background: 'rgba(5,12,25,.84)', backdropFilter: 'blur(5px)'
+              }}
+            >
+              <div
+                className="card"
+                style={{
+                  width: '100%', maxWidth: 430, padding: 22, boxSizing: 'border-box',
+                  background: 'linear-gradient(145deg,#123252,#0b1c31)',
+                  color: '#fff', border: '1px solid rgba(202,170,53,.72)',
+                  borderLeft: '5px solid #CAAA35',
+                  borderRadius: 18, boxShadow: '0 22px 65px rgba(0,0,0,.48)'
+                }}
+              >
+                <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:14}}>
+                  <div style={{
+                    width:42,height:42,flex:'0 0 42px',borderRadius:14,
+                    display:'flex',alignItems:'center',justifyContent:'center',
+                    color:'#CAAA35',background:'rgba(202,170,53,.14)',
+                    border:'1px solid rgba(202,170,53,.35)'
+                  }}>
+                    <IconoAlerta size={23} />
+                  </div>
+                  <div style={{minWidth:0}}>
+                    <div style={{fontSize:11,letterSpacing:1.15,textTransform:'uppercase',color:'#CAAA35',fontWeight:800}}>
+                      C.D. RAFAEL ALTAMIRA PICANYA
+                    </div>
+                    <h2 id="alerta-sistema-titulo" style={{margin:'4px 0 0',fontSize:20,lineHeight:1.2,color:'#fff'}}>
+                      {tituloAlerta}
+                    </h2>
+                  </div>
+                </div>
+                <p style={{
+                  margin:'0 0 20px',fontSize:14,lineHeight:1.6,color:'rgba(255,255,255,.9)',
+                  whiteSpace:'pre-wrap',overflowWrap:'anywhere'
+                }}>
+                  {alertaSistema.mensaje}
+                </p>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  autoFocus
+                  onClick={() => setAlertaSistema(null)}
+                  style={{
+                    width:'100%',minHeight:44,justifyContent:'center',
+                    border:'1px solid rgba(202,170,53,.75)',
+                    background:'#CAAA35',color:'#10243b',fontWeight:800,
+                    borderRadius:12
+                  }}
+                >
+                  Aceptar
+                </button>
+              </div>
+            </div>
+          );
+        })()}
       </main>
 
 
