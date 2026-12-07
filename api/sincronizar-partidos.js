@@ -4336,7 +4336,7 @@ async function resolverCodigosCompeticionFfcv(categoria, sesionExistente = null)
       consulta.searchParams.set('cod_competicion', competicion.codigo);
       consulta.searchParams.set('cod_grupo', grupo.codigo);
       consulta.searchParams.set('cod_jornada', '1');
-      const ruta = consulta.pathname.replace(/^\\//, '') + consulta.search;
+      const ruta = consulta.pathname.replace(/^\//, '') + consulta.search;
       const jornadaInicial = await consultarApiFfcv(sesion, ruta);
       if (!equipoEstaEnResultadosFfcv(jornadaInicial.partidos, cfg.equipoCodigo)) continue;
       coincidencias.push({ competicion, grupo });
@@ -4383,12 +4383,12 @@ async function leerResultadosJornadaFfcv(body) {
   consulta.searchParams.set('cod_jornada', String(j));
   const respuesta = await consultarApiFfcv(
     sesion,
-    consulta.pathname.replace(/^\\//, '') + consulta.search
+    consulta.pathname.replace(/^\//, '') + consulta.search
   );
   const partidos = (respuesta.partidos || []).map(partido => {
     const resultado = String(partido.resultado || '').trim();
-    const esMarcadorConfirmado = /^\\d{1,2}\\s*[-:]\\s*\\d{1,2}$/.test(resultado) &&
-      !/^0\\s*[-:]\\s*0$/.test(resultado);
+    const esMarcadorConfirmado = /^\d{1,2}\s*[-:]\s*\d{1,2}$/.test(resultado) &&
+      !/^0\s*[-:]\s*0$/.test(resultado);
     const codActa = String(partido.codacta || '').trim();
     return {
       jornada: j,
