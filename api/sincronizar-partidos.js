@@ -4191,7 +4191,7 @@ function extraerArrayJsonActaFfcv(fuente, clave) {
       const ch = texto[i];
       if (dentroCadena) {
         if (escapado) escapado = false;
-        else if (ch === '\\\\') escapado = true;
+        else if (ch === '\\') escapado = true;
         else if (ch === '"') dentroCadena = false;
         continue;
       }
@@ -4207,7 +4207,7 @@ function extraerArrayJsonActaFfcv(fuente, clave) {
   let coincidencia;
   while ((coincidencia = patron.exec(texto))) {
     let cursor = patron.lastIndex;
-    while (/\\s/.test(texto[cursor] || '')) cursor++;
+    while (/\s/.test(texto[cursor] || '')) cursor++;
     // La propiedad puede estar separada de su valor por comentarios o
     // envoltorios generados por el portal; no descartamos por una distancia fija.
     const siguiente = texto.slice(cursor, cursor + 80);
@@ -4229,7 +4229,7 @@ function extraerArrayJsonActaFfcv(fuente, clave) {
       for (; fin < texto.length; fin++) {
         const ch = texto[fin];
         if (escapado) escapado = false;
-        else if (ch === '\\\\') escapado = true;
+        else if (ch === '\\') escapado = true;
         else if (ch === '"') break;
       }
       if (fin < texto.length) {
@@ -4256,7 +4256,7 @@ function leerCampoJsonActaFfcv(fuente, clave) {
 function normalizarFlagActaFfcv(valor) {
   if (valor === true || valor === 1) return true;
   const texto = normalizarClave(String(valor ?? '').trim());
-  return /^(1|true|s|si|yes|y|t|titular|tit|suplente|sup|reserva|reserved)$/i.test(texto);
+  return /^(1|true|s|si|yes|y|t|titular|tit)$/i.test(texto);
 }
 
 function convertirJugadoresActaFfcv(lista) {
