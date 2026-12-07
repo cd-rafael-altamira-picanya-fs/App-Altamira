@@ -7993,6 +7993,67 @@ export default function App() {
 
             {renderSelectorCategoriasResultados()}
 
+            {(() => {
+              const categoriaNorm = normalizarCategoria(categoriaResultadosActiva || '');
+              const partidosJugadosAltamira = (Array.isArray(partidosLista) ? partidosLista : [])
+                .filter((pt) =>
+                  pt &&
+                  pt.estado === 'jugados' &&
+                  normalizarCategoria(pt.categoria || '') === categoriaNorm
+                )
+                .sort((a, b) => {
+                  const fechaA = String(a.fecha || '').split('/').reverse().join('-');
+                  const fechaB = String(b.fecha || '').split('/').reverse().join('-');
+                  return fechaB.localeCompare(fechaA);
+                });
+              if (partidosJugadosAltamira.length === 0) return null;
+              return (
+                <section style={{ marginBottom: 16 }}>
+                  <h3 className="section-title" style={{ marginBottom: 10 }}>
+                    <Award size={17} /> Partidos jugados del Altamira
+                  </h3>
+                  <div style={{ display: 'grid', gap: 10 }}>
+                    {partidosJugadosAltamira.map((pt, idx) => {
+                      const local = String(pt.condicion || 'Local') === 'Local';
+                      const rival = String(pt.rival || 'Rival');
+                      return (
+                        <button
+                          key={pt.id || `resultado-altamira-${idx}`}
+                          type="button"
+                          className="card partido-card"
+                          onClick={() => {
+                            setCategoriaActiva(pt.categoria || categoriaResultadosActiva);
+                            setPartidoSeleccionadoDetalle(pt);
+                          }}
+                          style={{ width: '100%', textAlign: 'left', cursor: 'pointer' }}
+                        >
+                          <div className="aviso-card-top partido-cabecera-bandera">
+                            <span className="tag">
+                              {extraerJornadaSeleccionada(pt, partidosJugadosAltamira) || 'Partido'} · {pt.fecha || 'Fecha sin confirmar'}
+                            </span>
+                          </div>
+                          <div className="partido-equipos">
+                            <div className="partido-equipo partido-equipo-local">
+                              {local ? NOMBRE_CLUB_APP : rival}
+                            </div>
+                            <div className="partido-centro">
+                              <strong>{String(pt.resultado || 'Resultado no disponible')}</strong>
+                            </div>
+                            <div className="partido-equipo partido-equipo-visitante">
+                              {local ? rival : NOMBRE_CLUB_APP}
+                            </div>
+                          </div>
+                          <div className="info-card-sub" style={{ marginTop: 8 }}>
+                            Toca para ver el acta y las alineaciones
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+            })()}
+
             <div className="card resultados-liga-panel">
               <div className="info-card-title">
                 {categoriaResultadosActiva}
