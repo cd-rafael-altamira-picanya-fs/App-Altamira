@@ -4441,14 +4441,12 @@ async function leerResultadosJornadaFfcv(body) {
   // Se conservan intactos los partidos de los demás equipos y las jornadas sin acta.
   const codigoAltamira = String(codigos.equipoCodigo || '');
   const actasAltamira = [];
-  const clavesActa = [];
   for (const jornadaItem of jornadasFinales) {
     for (const partido of jornadaItem.partidos || []) {
-      const localEsAltamira = String(partido.codEquipoLocal || '') === codigoAltamira || /rafael\\s+altamira/i.test(partido.local || '');
-      const visitanteEsAltamira = String(partido.codEquipoVisitante || '') === codigoAltamira || /rafael\\s+altamira/i.test(partido.visitante || '');
+      const localEsAltamira = String(partido.codEquipoLocal || '') === codigoAltamira || /rafael\s+altamira/i.test(partido.local || '');
+      const visitanteEsAltamira = String(partido.codEquipoVisitante || '') === codigoAltamira || /rafael\s+altamira/i.test(partido.visitante || '');
       if (localEsAltamira === visitanteEsAltamira || !partido.codActa || !partido.urlPartido) continue;
       const claveActa = String(partido.codActa);
-      clavesActa.push(claveActa);
       actasAltamira.push({
         ...partido,
         rival: localEsAltamira ? partido.visitante : partido.local,
