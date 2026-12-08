@@ -8086,7 +8086,7 @@ export default function App() {
                       {horaSegura && horaSegura !== 'Por confirmar' && <span>🕒 {horaSegura}</span>}
                     </div>
                     <p className="aviso-body partido-pabellon">
-                      📍 {urlMapaTarjeta ? (
+                      {urlMapaTarjeta ? (
                         <a
                           href={urlMapaTarjeta}
                           target="_blank"
@@ -8094,7 +8094,7 @@ export default function App() {
                           onClick={(e) => e.stopPropagation()}
                           style={{ color: '#bfdbfe', textDecoration: 'underline', textUnderlineOffset: 3, fontWeight: 800 }}
                         >
-                          PÍNCHAME AQUÍ Y TE GUÍO AL ENCUENTRO
+                          📍 PÍNCHAME AQUÍ Y TE GUÍO AL ENCUENTRO
                         </a>
                       ) : pabellonSegura}
                     </p>
