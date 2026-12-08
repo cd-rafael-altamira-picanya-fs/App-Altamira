@@ -4977,12 +4977,9 @@ export default async function handler(req, res) {
           ? item.actaExtra.resultado
           : resultadoDetectado || '';
 
-        const fechaPartidoMatch = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(item.fecha || '').trim());
-        const fechaPartidoPasada = fechaPartidoMatch
-          ? new Date(Number(fechaPartidoMatch[3]), Number(fechaPartidoMatch[2]) - 1, Number(fechaPartidoMatch[1]))
-              < new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate())
-          : false;
-        const estado = resultadoReal || item.esDescanso || fechaPartidoPasada ? 'jugados' : 'por-jugar';
+        // La fecha pasada solo habilita la revisión semanal; no confirma que se haya jugado.
+        // Solo un marcador real de FFCV (o descanso oficial) mueve el encuentro a Marcadores.
+        const estado = resultadoReal || item.esDescanso ? 'jugados' : 'por-jugar';
 
         const pabellonFinal =
           pabellonDetectado ||
