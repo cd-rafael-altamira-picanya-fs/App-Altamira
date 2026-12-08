@@ -4375,57 +4375,59 @@ async function resolverCodigosCompeticionFfcv(categoria, sesionExistente = null)
 }
 
 async function leerResultadosJornadaFfcv(body) {
-  const { jornada, categoria } = body || {};
-  const j = Number(jornada);
-  if (!Number.isInteger(j) || j < 1 || j > 30) throw new Error('Número de jornada no válido.');
+  const { jornada, categoria, todas } = body || {};
   if (!categoria) throw new Error('Falta indicar la categoría para descubrir su competición oficial.');
+  const cat = normalizarClaveFfcvResolver(categoria);
+  const maxJornadas = /benjamin|alevin/.test(cat) ? 22 : 30;
+  const jornadas = todas ? Array.from({ length: maxJornadas }, (_, i) => i + 1) : [Number(jornada)];
+  if (jornadas.some(j => !Number.isInteger(j) || j < 1 || j > 30)) throw new Error('Número de jornada no válido.');
 
   const sesion = await crearSesionApiFfcv();
   const codigos = await resolverCodigosCompeticionFfcv(categoria, sesion);
-  const consulta = new URL('api/partidos/resultados_por_grupo_jornada_data.php', sesion.base);
-  consulta.searchParams.set('cod_temporada', codigos.temporada);
-  consulta.searchParams.set('cod_competicion', codigos.competicion);
-  consulta.searchParams.set('cod_grupo', codigos.grupo);
-  consulta.searchParams.set('cod_jornada', String(j));
-  const respuesta = await consultarApiFfcv(
-    sesion,
-    consulta.pathname.replace(/^\//, '') + consulta.search
-  );
-  const partidos = (respuesta.partidos || []).map(partido => {
-    const resultado = String(partido.resultado || '').trim();
-    const esMarcadorConfirmado = /^\d{1,2}\s*[-:]\s*\d{1,2}$/.test(resultado) &&
-      !/^0\s*[-:]\s*0$/.test(resultado);
-    const codActa = String(partido.codacta || '').trim();
-    return {
-      jornada: j,
-      categoria,
-      local: String(partido.local || ''),
-      visitante: String(partido.visitante || ''),
-      codEquipoLocal: String(partido.cod_equipo_local || ''),
-      codEquipoVisitante: String(partido.cod_equipo_visitante || ''),
-      fecha: String(partido.fecha || ''),
-      hora: String(partido.hora || ''),
-      resultado: esMarcadorConfirmado ? resultado.replace(/:/, ' - ') : '',
-      estado: esMarcadorConfirmado ? 'jugado' : 'pendiente',
-      campo: String(partido.campo || ''),
-      codActa: codActa,
-      ...(codActa ? { urlPartido: `https://ffcv.es/competiciones/partidos/partido.php?cod_partido=${encodeURIComponent(codActa)}` } : ''),
-      fuente: 'FFCV'
-    };
-  });
-
+  const resultados = [];
+  for (const j of jornadas) {
+    try {
+      const consulta = new URL('api/partidos/resultados_por_grupo_jornada_data.php', sesion.base);
+      consulta.searchParams.set('cod_temporada', codigos.temporada);
+      consulta.searchParams.set('cod_competicion', codigos.competicion);
+      consulta.searchParams.set('cod_grupo', codigos.grupo);
+      consulta.searchParams.set('cod_jornada', String(j));
+      const respuesta = await consultarApiFfcv(sesion, consulta.pathname.replace(/^\\//, '') + consulta.search);
+      const partidos = (respuesta.partidos || []).map(partido => {
+        const resultado = String(partido.resultado || '').trim();
+        const codActa = String(partido.codacta || '').trim();
+        const estadoRaw = String(partido.estado || partido.estado_partido || '').trim();
+        const esCeroCero = /^0\\s*[-:]\\s*0$/.test(resultado);
+        const esMarcadorConfirmado = /^\\d{1,2}\\s*[-:]\\s*\\d{1,2}$/.test(resultado) &&
+          (!esCeroCero || Boolean(codActa) || /jugad|finaliz|disputad/i.test(estadoRaw));
+        const local = String(partido.local || '');
+        const visitante = String(partido.visitante || '');
+        const esDescanso = /^(descansa|descanso)$/i.test(local) || /^(descansa|descanso)$/i.test(visitante);
+        return {
+          jornada: j, categoria, local, visitante,
+          codEquipoLocal: String(partido.cod_equipo_local || ''),
+          codEquipoVisitante: String(partido.cod_equipo_visitante || ''),
+          fecha: String(partido.fecha || ''), hora: String(partido.hora || ''),
+          resultado: esDescanso ? 'Descansa' : esMarcadorConfirmado ? resultado.replace(/:/, ' - ') : '',
+          estado: esDescanso ? 'descanso' : esMarcadorConfirmado ? 'jugado' : 'pendiente',
+          campo: String(partido.campo || ''), codActa,
+          ...(codActa ? { urlPartido: `https://ffcv.es/competiciones/partidos/partido.php?cod_partido=${encodeURIComponent(codActa)}` } : {}),
+          fuente: 'FFCV'
+        };
+      });
+      resultados.push({ jornada: j, partidos, url: consulta.toString() });
+    } catch (error) {
+      resultados.push({ jornada: j, partidos: [], error: error?.message || 'No se pudo consultar esta jornada.' });
+    }
+  }
   return {
-    url: consulta.toString(),
-    htmlLength: 0,
-    filasHtml: 0,
-    filasValidas: partidos.length,
-    bloquesScript: 0,
-    bloquesJson: 1,
-    codigos,
-    partidos
+    url: resultados.find(x => x.url)?.url || '',
+    htmlLength: 0, filasHtml: 0,
+    filasValidas: resultados.reduce((n, x) => n + x.partidos.length, 0),
+    bloquesScript: 0, bloquesJson: resultados.length,
+    codigos, jornadas: resultados
   };
 }
-
 
 const FUENTES_FUTBUTE0_POR_CATEGORIA = {
   'promocion valenta': 'https://futbuteo.com/valencia/resultados/liga-provincial-promocion-valenta-futbol-sala/grup-2-valencia/',
