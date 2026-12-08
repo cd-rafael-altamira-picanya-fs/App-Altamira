@@ -2854,3 +2854,11 @@ body,
   color: #ffffff !important;
   -webkit-text-fill-color: #ffffff !important;
 }
+
+
+/* Cargo del usuario en la lista de perfiles: dorado para todos los roles. */
+.player-row .player-sub .player-role-label {
+  color: #f4d36a !important;
+  -webkit-text-fill-color: #f4d36a !important;
+  font-weight: 900 !important;
+}
