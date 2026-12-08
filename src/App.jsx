@@ -4156,7 +4156,13 @@ function PantallaDetallePartidoSeleccionado({
     const respVal = obtenerActaRespaldoPorCategoria(partido);
     const actaL = normalizarActaEquipo(partido.actaLocal) || normalizarActaEquipo(respVal?.actaLocal);
     const actaV = normalizarActaEquipo(partido.actaVisitante) || normalizarActaEquipo(respVal?.actaVisitante);
-    if (partido.estado === 'jugados' && (actaL || actaV)) {
+    // La ficha admite estados FFCV como "JUGADO", "jugado" o "jugados".
+    // Usamos la misma normalización que controla las pestañas para que el acta
+    // se abra automáticamente cuando existe alineación, sin depender del texto exacto.
+    const partidoFinalizado = ['jugados', 'jugado', 'finalizado', 'disputado'].includes(
+      String(partido.estado || '').trim().toLowerCase()
+    );
+    if (partidoFinalizado && (actaL || actaV)) {
       setSeccionActiva('alineaciones');
     } else {
       setSeccionActiva('info');
