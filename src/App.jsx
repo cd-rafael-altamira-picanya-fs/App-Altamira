@@ -3659,7 +3659,7 @@ function combinarDatosSinSobrescribir(actual, respaldo) {
 
 function normalizarFechaClavePartido(fecha) {
   const valor = String(fecha || '').trim();
-  const iso = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(valor);
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor);
   return iso ? iso[3] + '/' + iso[2] + '/' + iso[1] : valor;
 }
 
