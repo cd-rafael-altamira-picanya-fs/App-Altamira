@@ -7051,7 +7051,7 @@ export default function App() {
   );
 
   const renderSelectorCategoriasResultados = () => (
-    <div className="category-bar">
+    <div className="category-bar resultados-category-bar">
       {CATEGORIAS_VISIBLES_CLUB.map((cat) => {
         const activa = normalizarCategoria(categoriaResultadosActiva) === normalizarCategoria(cat);
         return (
