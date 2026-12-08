@@ -3688,7 +3688,6 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
     const { pabellon, urlMapa } = resolverUbicacionPartido(raw, previo, fecha, cat);
 
     const esDescanso = condicion === 'Descanso' || rival.toLowerCase() === 'descansa';
-  const esCategoriaFemenina = /valenta|femenin|♀/i.test(String(partido?.categoria || categoriaActiva || ''));
     const resultadoEntrante = String(raw.resultado || '').trim();
     const resultadoPrevio = String(previo?.resultado || '').trim();
 
@@ -4115,6 +4114,7 @@ function PantallaDetallePartidoSeleccionado({
   onCerrar
 }) {
   const [seccionActiva, setSeccionActiva] = useState('info');
+  const esCategoriaFemenina = /valenta|femenin|♀/i.test(String(partido?.categoria || categoriaActiva || ''));
   const [equipoAlineacionTab, setEquipoAlineacionTab] = useState('local');
 
   const esPartidoJugado = ['jugados', 'jugado', 'finalizado', 'disputado'].includes(
