@@ -3912,7 +3912,7 @@ function EscudoEquipoDetalle({ nombreEquipo, escudoCargado, tamano = 42 }) {
   );
 }
 
-function FilaJugadorAlineacion({ jugador, mostrarDorsal = true }) {
+function FilaJugadorAlineacion({ jugador, mostrarDorsal = true, temaAzul = false }) {
   const inicial = String(jugador?.nombre || 'J').trim()[0]?.toUpperCase() || 'J';
   return (
     <div
@@ -3921,11 +3921,11 @@ function FilaJugadorAlineacion({ jugador, mostrarDorsal = true }) {
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 10,
-        backgroundColor: '#ffffff',
-        border: '1px solid #e2e8f0',
+        background: temaAzul ? 'linear-gradient(125deg, #102b68 0%, #17458a 55%, #0c2458 100%)' : '#ffffff',
+        border: temaAzul ? '1px solid rgba(244, 211, 106, 0.62)' : '1px solid #e2e8f0',
         borderRadius: 12,
         padding: '10px 12px',
-        boxShadow: '0 2px 8px rgba(15, 23, 42, 0.05)'
+        boxShadow: temaAzul ? '0 4px 12px rgba(2, 6, 23, 0.24)' : '0 2px 8px rgba(15, 23, 42, 0.05)'
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 11, minWidth: 0 }}>
@@ -3935,15 +3935,15 @@ function FilaJugadorAlineacion({ jugador, mostrarDorsal = true }) {
             height: 42,
             borderRadius: '9999px',
             overflow: 'hidden',
-            backgroundColor: '#e2e8f0',
-            color: '#0f172a',
+            background: temaAzul ? 'linear-gradient(145deg, #1d4ed8, #102b68)' : '#e2e8f0',
+            color: temaAzul ? '#f4d36a' : '#0f172a',
             fontWeight: 800,
             fontSize: 15,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             flexShrink: 0,
-            border: '1.5px solid #cbd5e1'
+            border: temaAzul ? '2px solid #f4d36a' : '1.5px solid #cbd5e1'
           }}
         >
           {jugador?.foto ? (
@@ -3962,7 +3962,7 @@ function FilaJugadorAlineacion({ jugador, mostrarDorsal = true }) {
             style={{
               fontSize: 13.5,
               fontWeight: 800,
-              color: '#0f172a',
+              color: temaAzul ? '#f4d36a' : '#0f172a',
               whiteSpace: 'nowrap',
               overflow: 'hidden',
               textOverflow: 'ellipsis'
@@ -3971,7 +3971,7 @@ function FilaJugadorAlineacion({ jugador, mostrarDorsal = true }) {
             {jugador?.nombre || ''}
           </div>
           {jugador?.posicion && (
-            <div style={{ fontSize: 12.5, color: '#64748b', fontWeight: 500, marginTop: 1 }}>
+            <div style={{ fontSize: 12.5, color: temaAzul ? '#bfdbfe' : '#64748b', fontWeight: 500, marginTop: 1 }}>
               {jugador.posicion}
             </div>
           )}
@@ -3997,8 +3997,8 @@ function FilaJugadorAlineacion({ jugador, mostrarDorsal = true }) {
         {mostrarDorsal && jugador?.dorsal && (
           <span
             style={{
-              backgroundColor: '#07154b',
-              color: '#ffffff',
+              background: temaAzul ? 'linear-gradient(145deg, #f4d36a, #d6a928)' : '#07154b',
+              color: temaAzul ? '#102544' : '#ffffff',
               fontSize: 12,
               fontWeight: 800,
               padding: '4px 9px',
@@ -4832,28 +4832,28 @@ function PantallaDetallePartidoSeleccionado({
           {seccionActiva === 'plantillas' && esPartidoJugado && (
             <div
               style={{
-                backgroundColor: '#ffffff',
-                border: '1px solid #e2e8f0',
+                background: 'linear-gradient(135deg, #0b1d4d 0%, #123a78 52%, #0a2459 100%)',
+                border: '1px solid rgba(244, 211, 106, 0.65)',
                 borderRadius: 16,
                 padding: 16,
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 10,
-                boxShadow: '0 4px 16px rgba(15, 23, 42, 0.06)'
+                boxShadow: '0 8px 24px rgba(2, 6, 23, 0.28)'
               }}
             >
               {alineacionActual &&
               [...alineacionActual.titulares, ...alineacionActual.suplentes].length > 0 ? (
                 <>
-                  <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a' }}>
-                    Convocados · {nombreEquipoActual}
+                  <div style={{ fontSize: 15, fontWeight: 900, color: '#f4d36a', textShadow: '0 1px 5px rgba(0,0,0,0.3)' }}>
+                    CONVOCADOS · {nombreEquipoActual}
                   </div>
                   {[...alineacionActual.titulares, ...alineacionActual.suplentes].map((jug, i) => (
-                    <FilaJugadorAlineacion key={`conv_${i}`} jugador={jug} mostrarDorsal={true} />
+                    <FilaJugadorAlineacion key={`conv_${i}`} jugador={jug} mostrarDorsal={true} temaAzul={true} />
                   ))}
                 </>
               ) : (
-                <div style={{ color: '#475569', fontSize: 13.5, textAlign: 'center' }}>
+                <div style={{ color: '#dbeafe', fontSize: 13.5, textAlign: 'center', fontWeight: 700 }}>
                   Sin plantilla cargada en el acta de este partido.
                 </div>
               )}
