@@ -7024,7 +7024,7 @@ export default function App() {
       : usuariosMasculinosOrdenados;
 
   const renderSelectorCategorias = () => (
-    <div className="category-bar">
+    <div className="category-bar partidos-category-bar">
       {categoriasDisponibles.map((cat) => {
         const activa = normalizarCategoria(categoriaActiva) === normalizarCategoria(cat);
         return (
@@ -7901,11 +7901,11 @@ export default function App() {
 
         {tab === 'partidos' && (
           <div>
-            <div className="section-header">
+            <div className="section-header partidos-section-header">
               <h2 className="section-title"><Calendar size={19} /> Partidos y Asistencia</h2>
               <button
                 type="button"
-                className="btn-rsvp"
+                className="btn-rsvp partidos-sync-button"
                 title="Sincronizar las cuatro categorías desde la FFCV"
                 onClick={sincronizarPartidosDesdeFfcv}
                 disabled={actualizandoPartidosFfcv}
