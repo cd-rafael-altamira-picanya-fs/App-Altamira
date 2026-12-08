@@ -8094,7 +8094,7 @@ export default function App() {
                           onClick={(e) => e.stopPropagation()}
                           style={{ color: '#bfdbfe', textDecoration: 'underline', textUnderlineOffset: 3, fontWeight: 800 }}
                         >
-                          {pabellonSegura} · PÍNCHAME PARA LLEVARTE AL LUGAR
+                          PÍNCHAME AQUÍ Y TE GUÍO AL ENCUENTRO
                         </a>
                       ) : pabellonSegura}
                     </p>
