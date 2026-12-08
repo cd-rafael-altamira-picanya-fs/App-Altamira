@@ -2754,3 +2754,60 @@ body,
   .resultados-category-bar { gap: 4px !important; padding: 5px !important; }
   .resultados-category-bar > button.category-pill { font-size: 10.5px !important; padding: 7px 3px !important; }
 }
+
+
+/* Identidad azul y dorada compartida en las secciones del club. */
+.club-themed-header {
+  background: linear-gradient(145deg, #1d4778 0%, #102b55 100%) !important;
+  border: 1px solid #d7ad45 !important;
+  box-shadow: 0 3px 9px rgba(15, 41, 74, .22) !important;
+}
+.club-themed-header .section-title {
+  color: #f4d36a !important;
+}
+.club-themed-header .section-title svg {
+  color: #f4d36a !important;
+}
+.club-themed-tabs {
+  padding: 6px !important;
+  border: 1px solid #d7ad45 !important;
+  border-radius: 14px !important;
+  background: linear-gradient(145deg, #1d4778 0%, #102b55 100%) !important;
+  box-shadow: 0 3px 9px rgba(15, 41, 74, .22) !important;
+}
+.club-themed-tabs > .subtab {
+  background: #ffffff !important;
+  color: #173b68 !important;
+  border: 1px solid #d5dfec !important;
+  border-radius: 10px !important;
+  font-weight: 800 !important;
+}
+.club-themed-tabs > .subtab.active {
+  background: linear-gradient(145deg, #1d4778, #102b55) !important;
+  color: #ffffff !important;
+  border: 2px solid #d7ad45 !important;
+}
+.club-avisos-actions .btn-primary,
+.club-avisos-actions .btn-rsvp {
+  background: #ffffff !important;
+  color: #173b68 !important;
+  border: 1px solid #d7ad45 !important;
+  font-weight: 800 !important;
+  box-shadow: 0 2px 6px rgba(15, 41, 74, .15) !important;
+}
+.club-themed-picker {
+  padding: 6px !important;
+  border: 1px solid #d7ad45 !important;
+  border-radius: 14px !important;
+  background: linear-gradient(145deg, #1d4778 0%, #102b55 100%) !important;
+  box-shadow: 0 3px 9px rgba(15, 41, 74, .22) !important;
+}
+.club-themed-picker .plantilla-category-trigger {
+  background: #ffffff !important;
+  color: #173b68 !important;
+  border: 1px solid #d7ad45 !important;
+  box-shadow: none !important;
+}
+.club-themed-picker .plantilla-category-chevron {
+  color: #b58b22 !important;
+}
