@@ -4941,7 +4941,7 @@ function TarjetaMiPerfil({
         <button type="button" className="btn-primary" onClick={handleAbrirEditarPerfil}>
           Editar foto, nombre, dorsal, edad, teléfono o contraseña
         </button>
-        <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 6 }}>
+        <div className="mi-perfil-creado-por" style={{ fontSize: 11, marginTop: 6 }}>
           App creada por <strong>{NOMBRE_CREADOR_APP}</strong>
         </div>
       </div>
