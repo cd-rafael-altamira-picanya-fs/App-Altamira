@@ -5121,6 +5121,7 @@ export default function App() {
 
   const [actualizandoPartidosFfcv, setActualizandoPartidosFfcv] = useState(false);
   const [ligaSubtab, setLigaSubtab] = useState('tabla');
+  const [partidosSubtab, setPartidosSubtab] = useState('partidos');
   const [clasificacionesPorCategoria, setClasificacionesPorCategoria] = useState(() => {
     try {
       const guardadas = JSON.parse(localStorage.getItem('cdra_clasificaciones_ffcv') || '{}');
@@ -7909,9 +7910,27 @@ export default function App() {
             {renderSelectorCategorias()}
 
             <div className="subtabs section-switcher">
-              <div className="info-card-sub" style={{ marginTop: 8 }}>
-                Próximos partidos y convocatorias de esta categoría.
-              </div>
+              <button
+                type="button"
+                className={`subtab ${partidosSubtab === 'partidos' ? 'active' : ''}`}
+                aria-pressed={partidosSubtab === 'partidos'}
+                onClick={() => setPartidosSubtab('partidos')}
+              >
+                Partidos pendientes
+              </button>
+              <button
+                type="button"
+                className={`subtab ${partidosSubtab === 'marcadores' ? 'active' : ''}`}
+                aria-pressed={partidosSubtab === 'marcadores'}
+                onClick={() => setPartidosSubtab('marcadores')}
+              >
+                Marcadores
+              </button>
+            </div>
+            <div className="info-card-sub" style={{ marginTop: 8 }}>
+              {partidosSubtab === 'partidos'
+                ? 'Partidos que todavía faltan por jugar.'
+                : 'Partidos disputados, con su marcador y ficha del acta.'}
             </div>
 
             {(() => {
@@ -7919,12 +7938,18 @@ export default function App() {
                 Array.isArray(partidosLista) && partidosLista.length > 0
                   ? partidosLista
                   : PARTIDOS_BASE_FFCV;
+              const esJugado = (pt) =>
+                ['jugados', 'jugado', 'finalizado', 'disputado'].includes(
+                  String(pt?.estado || '').trim().toLowerCase()
+                );
               const filtrados = listaSegura.filter(
                 (pt) =>
                   pt &&
                   typeof pt === 'object' &&
                   normalizarCategoria(pt.categoria || '') === normalizarCategoria(categoriaActiva || '') &&
-                  String(pt.estado || '') === 'por-jugar'
+                  (partidosSubtab === 'marcadores'
+                    ? esJugado(pt)
+                    : !esJugado(pt) && String(pt.estado || '') === 'por-jugar')
               );
               const claveUsr = miClavePerfil || 'usuario_actual';
 
@@ -7937,6 +7962,47 @@ export default function App() {
               }
 
               return filtrados.map((pt, idx) => {
+                if (partidosSubtab === 'marcadores') {
+                  const condicionMarcador = String(pt?.condicion || 'Local');
+                  const rivalMarcador = String(pt?.rival || 'Rival por confirmar');
+                  const esDescansoMarcador =
+                    condicionMarcador === 'Descanso' || rivalMarcador.toLowerCase() === 'descansa';
+                  const marcador = String(pt?.resultado || pt?.marcador || '').trim();
+                  const fechaMarcador = String(pt?.fecha || 'Fecha por confirmar');
+                  const jornadaMarcador = extraerJornadaSeleccionada(pt, filtrados);
+                  const localMarcador = String(pt?.local || (condicionMarcador === 'Local' ? NOMBRE_CLUB_APP : rivalMarcador));
+                  const visitanteMarcador = String(pt?.visitante || (condicionMarcador === 'Local' ? rivalMarcador : NOMBRE_CLUB_APP));
+                  return (
+                    <div
+                      key={pt?.id || `marcador_${idx}`}
+                      className="card partido-card"
+                      onClick={() => setPartidoSeleccionadoDetalle(pt)}
+                      style={{ cursor: 'pointer' }}
+                    >
+                      <div className="aviso-card-top partido-cabecera-bandera">
+                        <span className="tag">
+                          {jornadaMarcador ? `${jornadaMarcador} · ` : ''}
+                          <TextoConSignoGenero texto={pt?.categoria || categoriaActiva} /> · JUGADO
+                        </span>
+                      </div>
+                      {esDescansoMarcador ? (
+                        <div className="partido-descanso-nombre">{NOMBRE_CLUB_APP} · DESCANSA</div>
+                      ) : (
+                        <div className="partido-equipos">
+                          <div className="partido-equipo partido-equipo-local">{localMarcador}</div>
+                          <div className="partido-centro">
+                            <span className="partido-marcador">{marcador || 'Marcador no disponible'}</span>
+                          </div>
+                          <div className="partido-equipo partido-equipo-visitante">{visitanteMarcador}</div>
+                        </div>
+                      )}
+                      <div className="partido-fecha">📅 {fechaMarcador}</div>
+                      <p className="aviso-body partido-pabellon">
+                        {marcador ? 'Toca para consultar el acta completa del partido.' : 'El acta todavía no contiene un marcador disponible.'}
+                      </p>
+                    </div>
+                  );
+                }
                 const asistenciaObj =
                   pt?.asistencia && typeof pt.asistencia === 'object' ? pt.asistencia : {};
                 const miEstadoAsis = asistenciaObj?.[claveUsr]?.estado || '';
