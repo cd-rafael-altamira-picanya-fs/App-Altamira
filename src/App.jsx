@@ -3688,6 +3688,7 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
     const { pabellon, urlMapa } = resolverUbicacionPartido(raw, previo, fecha, cat);
 
     const esDescanso = condicion === 'Descanso' || rival.toLowerCase() === 'descansa';
+  const esCategoriaFemenina = /valenta|femenin|♀/i.test(String(partido?.categoria || categoriaActiva || ''));
     const resultadoEntrante = String(raw.resultado || '').trim();
     const resultadoPrevio = String(previo?.resultado || '').trim();
 
@@ -3912,7 +3913,7 @@ function EscudoEquipoDetalle({ nombreEquipo, escudoCargado, tamano = 42 }) {
   );
 }
 
-function FilaJugadorAlineacion({ jugador, mostrarDorsal = true, temaAzul = false }) {
+function FilaJugadorAlineacion({ jugador, mostrarDorsal = true, temaAzul = false, temaGenero = false, tonoFemenino = false }) {
   const partesNombre = String(jugador?.nombre || '').trim().split(/\s+/).filter(Boolean);
   const inicial = partesNombre.length > 1
     ? `${partesNombre[0][0]}${partesNombre[1][0]}`.toUpperCase()
@@ -3924,11 +3925,11 @@ function FilaJugadorAlineacion({ jugador, mostrarDorsal = true, temaAzul = false
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 10,
-        background: temaAzul ? 'linear-gradient(125deg, #102b68 0%, #17458a 55%, #0c2458 100%)' : '#ffffff',
-        border: temaAzul ? '1px solid rgba(244, 211, 106, 0.62)' : '1px solid #e2e8f0',
+        background: temaAzul ? 'linear-gradient(125deg, #102b68 0%, #17458a 55%, #0c2458 100%)' : temaGenero ? (tonoFemenino ? '#fce7f3' : '#dbeafe') : '#ffffff',
+        border: temaAzul ? '1px solid rgba(244, 211, 106, 0.62)' : temaGenero ? (tonoFemenino ? '1px solid #f9a8d4' : '1px solid #93c5fd') : '1px solid #e2e8f0',
         borderRadius: 12,
         padding: '10px 12px',
-        boxShadow: temaAzul ? '0 4px 12px rgba(2, 6, 23, 0.24)' : '0 2px 8px rgba(15, 23, 42, 0.05)'
+        boxShadow: temaAzul ? '0 4px 12px rgba(2, 6, 23, 0.24)' : temaGenero ? '0 2px 8px rgba(15, 23, 42, 0.07)' : '0 2px 8px rgba(15, 23, 42, 0.05)'
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 11, minWidth: 0 }}>
@@ -3938,15 +3939,15 @@ function FilaJugadorAlineacion({ jugador, mostrarDorsal = true, temaAzul = false
             height: 42,
             borderRadius: '9999px',
             overflow: 'hidden',
-            background: temaAzul ? 'linear-gradient(145deg, #1d4ed8, #102b68)' : '#e2e8f0',
-            color: temaAzul ? '#f4d36a' : '#0f172a',
+            background: temaAzul ? 'linear-gradient(145deg, #1d4ed8, #102b68)' : temaGenero ? (tonoFemenino ? '#fbcfe8' : '#bfdbfe') : '#e2e8f0',
+            color: temaAzul ? '#f4d36a' : tonoFemenino && temaGenero ? '#831843' : '#0f172a',
             fontWeight: 800,
             fontSize: 15,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             flexShrink: 0,
-            border: temaAzul ? '2px solid #f4d36a' : '1.5px solid #cbd5e1'
+            border: temaAzul ? '2px solid #f4d36a' : temaGenero ? (tonoFemenino ? '1.5px solid #f9a8d4' : '1.5px solid #93c5fd') : '1.5px solid #cbd5e1'
           }}
         >
           {jugador?.foto ? (
@@ -3965,7 +3966,7 @@ function FilaJugadorAlineacion({ jugador, mostrarDorsal = true, temaAzul = false
             style={{
               fontSize: 13.5,
               fontWeight: 800,
-              color: temaAzul ? '#f4d36a' : '#0f172a',
+              color: temaAzul ? '#f4d36a' : temaGenero && tonoFemenino ? '#831843' : temaGenero ? '#1e3a8a' : '#0f172a',
               whiteSpace: 'nowrap',
               overflow: 'hidden',
               textOverflow: 'ellipsis'
@@ -3974,7 +3975,7 @@ function FilaJugadorAlineacion({ jugador, mostrarDorsal = true, temaAzul = false
             {jugador?.nombre || ''}
           </div>
           {jugador?.posicion && (
-            <div style={{ fontSize: 12.5, color: temaAzul ? '#bfdbfe' : '#64748b', fontWeight: 500, marginTop: 1 }}>
+            <div style={{ fontSize: 12.5, color: temaAzul ? '#bfdbfe' : temaGenero && tonoFemenino ? '#9d174d' : temaGenero ? '#1d4ed8' : '#64748b', fontWeight: 500, marginTop: 1 }}>
               {jugador.posicion}
             </div>
           )}
@@ -4000,8 +4001,8 @@ function FilaJugadorAlineacion({ jugador, mostrarDorsal = true, temaAzul = false
         {mostrarDorsal && jugador?.dorsal && (
           <span
             style={{
-              background: temaAzul ? 'linear-gradient(145deg, #f4d36a, #d6a928)' : '#07154b',
-              color: temaAzul ? '#102544' : '#ffffff',
+              background: temaAzul ? 'linear-gradient(145deg, #f4d36a, #d6a928)' : temaGenero ? (tonoFemenino ? '#f9a8d4' : '#93c5fd') : '#07154b',
+              color: temaAzul ? '#102544' : temaGenero ? (tonoFemenino ? '#831843' : '#1e3a8a') : '#ffffff',
               fontSize: 12,
               fontWeight: 800,
               padding: '4px 9px',
@@ -4715,7 +4716,7 @@ function PantallaDetallePartidoSeleccionado({
                           <div style={{ background: 'linear-gradient(125deg, #102b68 0%, #17458a 55%, #0c2458 100%)', border: '1px solid rgba(244, 211, 106, 0.62)', borderRadius: 9, padding: '8px 11px', fontSize: 15, fontWeight: 900, color: '#f4d36a', marginBottom: 10 }}>Titulares</div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
                             {alineacionActual.titulares.map((jug, i) => (
-                              <FilaJugadorAlineacion key={`tit_${i}`} jugador={jug} mostrarDorsal={true} />
+                              <FilaJugadorAlineacion key={`tit_${i}`} jugador={jug} mostrarDorsal={true} temaGenero={true} tonoFemenino={esCategoriaFemenina} />
                             ))}
                           </div>
                         </>
@@ -4729,7 +4730,7 @@ function PantallaDetallePartidoSeleccionado({
                           </div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
                             {alineacionActual.suplentes.map((jug, i) => (
-                              <FilaJugadorAlineacion key={`sup_${i}`} jugador={jug} mostrarDorsal={true} />
+                              <FilaJugadorAlineacion key={`sup_${i}`} jugador={jug} mostrarDorsal={true} temaGenero={true} tonoFemenino={esCategoriaFemenina} />
                             ))}
                           </div>
                         </>
@@ -4742,7 +4743,7 @@ function PantallaDetallePartidoSeleccionado({
                           </div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                             {alineacionActual.cuerpoTecnico.map((miembro, i) => (
-                              <FilaJugadorAlineacion key={`ct_${i}`} jugador={miembro} mostrarDorsal={false} />
+                              <FilaJugadorAlineacion key={`ct_${i}`} jugador={miembro} mostrarDorsal={false} temaGenero={true} tonoFemenino={esCategoriaFemenina} />
                             ))}
                           </div>
                         </>
