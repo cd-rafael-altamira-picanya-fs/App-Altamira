@@ -3580,6 +3580,129 @@ function obtenerActaRespaldoPorCategoria(partido) {
   return obtenerActaValentaRespaldo(partido);
 }
 
+function crearPartidosJuvenilDesdeRespaldo() {
+  return Object.entries(UBICACIONES_POR_CATEGORIA_Y_FECHA_FFCV)
+    .filter(([clave]) => clave.startsWith('Juvenil ♂|'))
+    .map(([clave, ubicacion]) => {
+      const fecha = clave.split('|')[1];
+      const acta = ACTAS_JUVENIL_APP_FFCV[fecha] || null;
+      return {
+        id: 'ffcv_juvenil_respaldo_' + fecha.split('/').reverse().join(''),
+        categoria: 'Juvenil ♂',
+        estado: acta ? 'jugados' : 'por-jugar',
+        rival: 'Rival por identificar',
+        condicion: 'Por confirmar',
+        fecha,
+        hora: '',
+        pabellon: ubicacion?.pabellon || 'Por confirmar (FFCV)',
+        urlMapa: ubicacion?.urlMapa || '',
+        ...(acta ? {
+          resultado: acta.resultado,
+          goleadores: acta.goleadores,
+          actaLocal: acta.actaLocal,
+          actaVisitante: acta.actaVisitante
+        } : {})
+      };
+    })
+    .sort((a, b) => {
+      const fechaA = a.fecha.split('/').reverse().join('-');
+      const fechaB = b.fecha.split('/').reverse().join('-');
+      return fechaA.localeCompare(fechaB);
+    });
+}
+
+// Combina los datos del respaldo únicamente donde el registro actual carece
+// de información. Los valores ya guardados siempre tienen prioridad.
+function combinarDatosSinSobrescribir(actual, respaldo) {
+  if (actual === undefined || actual === null || actual === '') return respaldo;
+
+  if (Array.isArray(actual)) {
+    if (!Array.isArray(respaldo) || respaldo.length === 0) return actual;
+    if (actual.length === 0) return respaldo;
+    const combinado = [...actual];
+    for (const elementoRespaldo of respaldo) {
+      const claveElemento = (elemento) => {
+        if (elemento && typeof elemento === 'object' && elemento.nombre) {
+          return String(elemento.nombre).trim().toLowerCase();
+        }
+        return JSON.stringify(elemento);
+      };
+      const clave = claveElemento(elementoRespaldo);
+      const indice = combinado.findIndex((elemento) => claveElemento(elemento) === clave);
+      if (indice < 0) combinado.push(elementoRespaldo);
+      else if (
+        combinado[indice] && elementoRespaldo &&
+        typeof combinado[indice] === 'object' && typeof elementoRespaldo === 'object'
+      ) {
+        combinado[indice] = combinarDatosSinSobrescribir(combinado[indice], elementoRespaldo);
+      }
+    }
+    return combinado;
+  }
+
+  if (
+    actual && respaldo &&
+    typeof actual === 'object' && typeof respaldo === 'object' &&
+    !Array.isArray(actual) && !Array.isArray(respaldo)
+  ) {
+    const combinado = { ...respaldo, ...actual };
+    for (const clave of Object.keys(respaldo)) {
+      if (Object.prototype.hasOwnProperty.call(actual, clave)) {
+        combinado[clave] = combinarDatosSinSobrescribir(actual[clave], respaldo[clave]);
+      }
+    }
+    return combinado;
+  }
+
+  return actual;
+}
+
+function normalizarFechaClavePartido(fecha) {
+  const valor = String(fecha || '').trim();
+  const iso = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(valor);
+  return iso ? iso[3] + '/' + iso[2] + '/' + iso[1] : valor;
+}
+
+// Recuperación aditiva e idempotente: no elimina partidos, no reemplaza
+// campos existentes y no crea duplicados por categoría y fecha.
+function fusionarPartidosJuvenilDesdeRespaldo(partidosActuales) {
+  const originales = Array.isArray(partidosActuales) ? partidosActuales : [];
+  const resultado = [...originales];
+  const restaurados = crearPartidosJuvenilDesdeRespaldo();
+  let añadidos = 0;
+  let completados = 0;
+
+  const clavePartidoJuvenil = (partido) => {
+    const categoria = normalizarCategoria(partido?.categoria || '');
+    const fecha = normalizarFechaClavePartido(partido?.fecha);
+    return categoria === 'juvenil' && fecha ? 'juvenil|' + fecha : '';
+  };
+
+  for (const recuperado of restaurados) {
+    const clave = clavePartidoJuvenil(recuperado);
+    const indices = [];
+    for (let indice = 0; indice < resultado.length; indice += 1) {
+      if (clavePartidoJuvenil(resultado[indice]) === clave) indices.push(indice);
+    }
+
+    if (indices.length === 0) {
+      resultado.push(recuperado);
+      añadidos += 1;
+      continue;
+    }
+
+    for (const indice of indices) {
+      const combinado = combinarDatosSinSobrescribir(resultado[indice], recuperado);
+      if (JSON.stringify(combinado) !== JSON.stringify(resultado[indice])) {
+        resultado[indice] = combinado;
+        completados += 1;
+      }
+    }
+  }
+
+  return { partidos: resultado, añadidos, completados };
+}
+
 function normalizarActaEquipo(rawActa) {
   if (!rawActa || typeof rawActa !== 'object') return null;
   const titulares = normalizarListaPersonasActa(rawActa.titulares);
@@ -5099,6 +5222,18 @@ export default function App() {
   );
 
   const [actualizandoPartidosFfcv, setActualizandoPartidosFfcv] = useState(false);
+
+  // Restaura los partidos Juvenil desde la copia fija de respaldo al abrir
+  // esta versión. La fusión solo añade fechas ausentes o completa campos
+  // vacíos; nunca borra ni sustituye datos ya guardados por el usuario.
+  useEffect(() => {
+    const recuperacion = fusionarPartidosJuvenilDesdeRespaldo(partidosLista);
+    if (recuperacion.añadidos > 0 || recuperacion.completados > 0) {
+      setPartidosLista(recuperacion.partidos);
+      guardarLocalSeguro(CLAVE_PARTIDOS_LOCAL, recuperacion.partidos);
+    }
+  }, []);
+
   const [ligaSubtab, setLigaSubtab] = useState('tabla');
   const [clasificacionesPorCategoria, setClasificacionesPorCategoria] = useState(() => {
     try {
