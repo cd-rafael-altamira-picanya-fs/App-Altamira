@@ -3720,13 +3720,21 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
     // Así no se recicla la plantilla provisional que se había escrito a mano
     // en este partido mientras se repara la extracción automática.
     const conservarActaPrevia = !esValentaJornada11 || previo?.fuenteActa === 'Acta oficial FFCV';
+    // Si la respuesta de sincronización no trae alineaciones, recuperamos el
+    // acta oficial ya archivada por categoría y fecha. Así una sincronización
+    // parcial no hace desaparecer titulares, suplentes ni cuerpo técnico.
+    const actaRespaldo = obtenerActaRespaldoPorCategoria({ categoria: categoriaActiva || cat, fecha });
     const actaLocalEntrante =
       estadoFinal === 'jugados' && !esDescanso
-        ? normalizarActaEquipo(raw.actaLocal) || (conservarActaPrevia ? normalizarActaEquipo(previo?.actaLocal) : null)
+        ? normalizarActaEquipo(raw.actaLocal) ||
+          (conservarActaPrevia ? normalizarActaEquipo(previo?.actaLocal) : null) ||
+          (conservarActaPrevia ? normalizarActaEquipo(actaRespaldo?.actaLocal) : null)
         : null;
     const actaVisitanteEntrante =
       estadoFinal === 'jugados' && !esDescanso
-        ? normalizarActaEquipo(raw.actaVisitante) || (conservarActaPrevia ? normalizarActaEquipo(previo?.actaVisitante) : null)
+        ? normalizarActaEquipo(raw.actaVisitante) ||
+          (conservarActaPrevia ? normalizarActaEquipo(previo?.actaVisitante) : null) ||
+          (conservarActaPrevia ? normalizarActaEquipo(actaRespaldo?.actaVisitante) : null)
         : null;
 
     vistos.add(id);
