@@ -4113,7 +4113,9 @@ function PantallaDetallePartidoSeleccionado({
   const [seccionActiva, setSeccionActiva] = useState('info');
   const [equipoAlineacionTab, setEquipoAlineacionTab] = useState('local');
 
-  const esPartidoJugado = partido?.estado === 'jugados';
+  const esPartidoJugado = ['jugados', 'jugado', 'finalizado', 'disputado'].includes(
+    String(partido?.estado || '').toLowerCase()
+  );
   const condicion = String(partido?.condicion || 'Local');
   const rival = String(partido?.rival || '');
   const esDescanso = condicion === 'Descanso' || rival.toLowerCase() === 'descansa';
@@ -4172,17 +4174,18 @@ function PantallaDetallePartidoSeleccionado({
     partido.urlMapa || obtenerUbicacionConocidaFfcv(partido.categoria || categoriaActiva, partido.fecha)?.urlMapa || ''
   );
 
+  // En Resultados se reciben los dos nombres oficiales de FFCV. Se priorizan
+  // para que la ficha interna también represente correctamente partidos de
+  // otros equipos del grupo, sin atribuirlos al Altamira.
   const equipoLocal = esDescanso
     ? NOMBRE_CLUB_APP
-    : condicion === 'Visitante'
-    ? rival
-    : NOMBRE_CLUB_APP;
+    : String(partido?.local || '').trim() ||
+      (condicion === 'Visitante' ? rival : NOMBRE_CLUB_APP);
 
   const equipoVisitante = esDescanso
     ? ''
-    : condicion === 'Visitante'
-    ? NOMBRE_CLUB_APP
-    : rival;
+    : String(partido?.visitante || '').trim() ||
+      (condicion === 'Visitante' ? NOMBRE_CLUB_APP : rival);
 
   const resultadoRespaldo = respaldoValenta?.resultado;
   const resultadoPropio =
@@ -8129,19 +8132,26 @@ export default function App() {
                     const local = localDescansa ? 'Descansa' : p.local;
                     const visitante = visitanteDescansa ? 'Descansa' : p.visitante;
                     const descanso = p.estado === 'descanso' || localDescansa || visitanteDescansa;
-                    const abrirActa = () => {
-                      if (p.urlPartido) window.open(p.urlPartido, '_blank', 'noopener,noreferrer');
+                    const esPartidoDelGrupo = !descanso;
+                    const abrirFichaPartido = () => {
+                      if (!esPartidoDelGrupo) return;
+                      setPartidoSeleccionadoDetalle({
+                        ...p,
+                        categoria: p.categoria || categoriaResultadosActiva,
+                        estado: ['jugado', 'jugados', 'finalizado', 'disputado'].includes(String(p.estado || '').toLowerCase())
+                          ? 'jugados'
+                          : (p.estado || 'por-jugar')
+                      });
                     };
-                    return <button key={`${claveCat}-${p.jornada}-${i}`} type="button" className="card partido-card" onClick={abrirActa} disabled={!p.urlPartido} style={{ width: '100%', textAlign: 'left', cursor: p.urlPartido ? 'pointer' : 'default' }}>
+                    return <button key={`${claveCat}-${p.jornada}-${i}`} type="button" className="card partido-card" onClick={abrirFichaPartido} disabled={!esPartidoDelGrupo} style={{ width: '100%', textAlign: 'left', cursor: esPartidoDelGrupo ? 'pointer' : 'default' }}>
                       <div className="aviso-card-top partido-cabecera-bandera">
                         <span className="tag">Jornada {p.jornada} · {fechaVisible(p.fecha)}</span>
                       </div>
                       <div className="partido-equipos">
                         <div className="partido-equipo partido-equipo-local">{local}</div>
-                        <div className="partido-centro"><strong>{descanso ? 'Descansa' : p.estado === 'jugado' && p.resultado ? p.resultado : p.hora || 'Pendiente'}</strong></div>
+                        <div className="partido-centro"><strong>{descanso ? 'Descansa' : ['jugado', 'jugados', 'finalizado', 'disputado'].includes(String(p.estado || '').toLowerCase()) && p.resultado ? p.resultado : p.hora || 'Pendiente'}</strong></div>
                         <div className="partido-equipo partido-equipo-visitante">{visitante}</div>
                       </div>
-                      <div className="info-card-sub" style={{ marginTop: 8 }}>Toca para ver el acta y las alineaciones</div>
                     </button>;
                   })}
                 </div>;
