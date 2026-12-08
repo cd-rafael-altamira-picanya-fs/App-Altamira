@@ -4819,7 +4819,7 @@ function PantallaDetallePartidoSeleccionado({
                   className="btn-primary maps-link-btn"
                   style={{ width: '100%', justifyContent: 'center' }}
                 >
-                  <Navigation size={14} /> Cómo llegar en Google Maps
+                  <Navigation size={14} /> <span style={{ color: "#bfdbfe", textDecoration: "underline", textUnderlineOffset: 3 }}>PÍNCHAME PARA LLEVARTE AL LUGAR</span>
                 </a>
               )}
             </div>
@@ -8581,7 +8581,7 @@ export default function App() {
                       rel="noopener noreferrer"
                       className="btn-primary maps-link-btn"
                     >
-                      <Navigation size={14} /> Abrir en Maps
+                      <Navigation size={14} /> <span style={{ color: "#bfdbfe", textDecoration: "underline", textUnderlineOffset: 3 }}>PÍNCHAME PARA LLEVARTE AL LUGAR</span>
                     </a>
                   </div>
                 ))}
