@@ -4120,8 +4120,13 @@ function PantallaDetallePartidoSeleccionado({
   const rival = String(partido?.rival || '');
   const esDescanso = condicion === 'Descanso' || rival.toLowerCase() === 'descansa';
 
+  const partidoConCategoriaRespaldo = partido
+    ? { ...partido, categoria: partido.categoria || categoriaActiva || '' }
+    : null;
   const respaldoValenta =
-    esPartidoJugado && !esDescanso ? obtenerActaRespaldoPorCategoria(partido) : null;
+    esPartidoJugado && !esDescanso
+      ? obtenerActaRespaldoPorCategoria(partidoConCategoriaRespaldo)
+      : null;
   const actaLocal =
     esPartidoJugado && !esDescanso
       ? normalizarActaEquipo(partido?.actaLocal) || normalizarActaEquipo(respaldoValenta?.actaLocal)
@@ -4153,7 +4158,11 @@ function PantallaDetallePartidoSeleccionado({
 
   useEffect(() => {
     if (!partido) return;
-    const respVal = obtenerActaRespaldoPorCategoria(partido);
+    const partidoConCategoria = {
+      ...partido,
+      categoria: partido.categoria || categoriaActiva || ''
+    };
+    const respVal = obtenerActaRespaldoPorCategoria(partidoConCategoria);
     const actaL = normalizarActaEquipo(partido.actaLocal) || normalizarActaEquipo(respVal?.actaLocal);
     const actaV = normalizarActaEquipo(partido.actaVisitante) || normalizarActaEquipo(respVal?.actaVisitante);
     // La ficha admite estados FFCV como "JUGADO", "jugado" o "jugados".
