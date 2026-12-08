@@ -8004,11 +8004,11 @@ export default function App() {
                         <div className="partido-descanso-nombre">{NOMBRE_CLUB_APP} · DESCANSA</div>
                       ) : (
                         <div className="partido-equipos">
-                          <div className="partido-equipo partido-equipo-local">{localMarcador}</div>
+                          <div className={`partido-equipo partido-equipo-local ${localMarcador === NOMBRE_CLUB_APP ? "partido-equipo-club" : ""}`}>{localMarcador}</div>
                           <div className="partido-centro">
                             <span className="partido-marcador">{marcador || 'Marcador no disponible'}</span>
                           </div>
-                          <div className="partido-equipo partido-equipo-visitante">{visitanteMarcador}</div>
+                          <div className={`partido-equipo partido-equipo-visitante ${visitanteMarcador === NOMBRE_CLUB_APP ? "partido-equipo-club" : ""}`}>{visitanteMarcador}</div>
                         </div>
                       )}
                       <div className="partido-fecha">📅 {fechaMarcador}</div>
@@ -8066,7 +8066,7 @@ export default function App() {
                       <div className="partido-descanso-nombre">{NOMBRE_CLUB_APP} · DESCANSA</div>
                     ) : (
                       <div className="partido-equipos">
-                        <div className="partido-equipo partido-equipo-local">{equipoLocalTarjeta}</div>
+                        <div className={`partido-equipo partido-equipo-local ${equipoLocalTarjeta === NOMBRE_CLUB_APP ? "partido-equipo-club" : ""}`}>{equipoLocalTarjeta}</div>
                         <div className="partido-centro">
                           {resultadoPropioTarjeta ? (
                             <span className="partido-marcador">{resultadoPropioTarjeta}</span>
@@ -8074,7 +8074,7 @@ export default function App() {
                             <span className="partido-vs">VS</span>
                           )}
                         </div>
-                        <div className="partido-equipo partido-equipo-visitante">{equipoVisitanteTarjeta}</div>
+                        <div className={`partido-equipo partido-equipo-visitante ${equipoVisitanteTarjeta === NOMBRE_CLUB_APP ? "partido-equipo-club" : ""}`}>{equipoVisitanteTarjeta}</div>
                       </div>
                     )}
                     <div className="partido-fecha">
@@ -8229,9 +8229,9 @@ export default function App() {
                         <span className="tag">Jornada {p.jornada} · {fechaVisible(p.fecha)}</span>
                       </div>
                       <div className="partido-equipos">
-                        <div className="partido-equipo partido-equipo-local">{local}</div>
+                        <div className={`partido-equipo partido-equipo-local ${local === NOMBRE_CLUB_APP ? "partido-equipo-club" : ""}`}>{local}</div>
                         <div className="partido-centro"><strong>{descanso ? 'Descansa' : ['jugado', 'jugados', 'finalizado', 'disputado'].includes(String(p.estado || '').toLowerCase()) && p.resultado ? p.resultado : p.hora || 'Pendiente'}</strong></div>
-                        <div className="partido-equipo partido-equipo-visitante">{visitante}</div>
+                        <div className={`partido-equipo partido-equipo-visitante ${visitante === NOMBRE_CLUB_APP ? "partido-equipo-club" : ""}`}>{visitante}</div>
                       </div>
                     </button>;
                   })}
