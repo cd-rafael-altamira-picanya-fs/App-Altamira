@@ -2650,3 +2650,13 @@ body,
   color: #ffe1e1 !important;
   box-shadow: inset 0 0 0 1px rgba(248, 113, 113, 0.18);
 }
+
+
+/* Enlace de ubicación: texto y subrayado en azul claro, por encima del estilo general de las tarjetas. */
+.partido-card .partido-pabellon a,
+.partido-card .partido-pabellon a span {
+  color: #7dd3fc !important;
+  -webkit-text-fill-color: #7dd3fc !important;
+  text-decoration-color: #7dd3fc !important;
+  opacity: 1 !important;
+}
