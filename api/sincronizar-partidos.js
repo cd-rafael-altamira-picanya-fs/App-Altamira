@@ -4400,13 +4400,15 @@ async function leerResultadosJornadaFfcv(body) {
       const respuesta = await consultarApiFfcv(sesion, consulta.pathname.replace(/^\//, '') + consulta.search);
       const partidos = (respuesta.partidos || []).map(partido => {
         const resultado = String(partido.resultado || '').trim();
-        const codActa = String(partido.codacta || '').trim();
+        const urlActaRaw = String(partido.url_partido || partido.url_acta || partido.enlace_acta || partido.url_ficha || '').trim();
+        let codActa = String(partido.codacta || partido.cod_acta || partido.id_acta || partido.codigo_acta || '').trim();
+        if (!codActa && urlActaRaw) { try { const u = new URL(urlActaRaw, 'https://ffcv.es'); codActa = u.searchParams.get('cod_partido') || u.searchParams.get('cod_acta') || ''; } catch {} }
         const estadoRaw = String(partido.estado || partido.estado_partido || '').trim();
         const esCeroCero = /^0\s*[-:]\s*0$/.test(resultado);
         const esMarcadorConfirmado = /^\d{1,2}\s*[-:]\s*\d{1,2}$/.test(resultado) &&
           (!esCeroCero || Boolean(codActa) || /jugad|finaliz|disputad/i.test(estadoRaw));
-        const local = String(partido.local || '');
-        const visitante = String(partido.visitante || '');
+        const local = String(partido.local || partido.equipo_local || partido.nombre_equipo_local || '');
+        const visitante = String(partido.visitante || partido.equipo_visitante || partido.nombre_equipo_visitante || '');
         const esDescanso = /^(descansa|descanso)$/i.test(local) || /^(descansa|descanso)$/i.test(visitante);
         return {
           jornada: j, categoria, local, visitante,
@@ -4416,7 +4418,7 @@ async function leerResultadosJornadaFfcv(body) {
           resultado: esDescanso ? 'Descansa' : esMarcadorConfirmado ? resultado.replace(/:/, ' - ') : '',
           estado: esDescanso ? 'descanso' : esMarcadorConfirmado ? 'jugado' : 'pendiente',
           campo: String(partido.campo || ''), codActa,
-          ...(codActa ? { urlPartido: `https://ffcv.es/competiciones/partidos/partido.php?cod_partido=${encodeURIComponent(codActa)}` } : {}),
+          ...(urlActaRaw ? { urlPartido: urlActaRaw.startsWith('http') ? urlActaRaw : new URL(urlActaRaw, 'https://ffcv.es').toString() } : codActa ? { urlPartido: 'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=' + encodeURIComponent(codActa) } : {}),
           fuente: 'FFCV'
         };
       });
@@ -4441,9 +4443,12 @@ async function leerResultadosJornadaFfcv(body) {
   // Consultar y enriquecer todas las actas disponibles del grupo, sin filtrar por Altamira.
   const partidosConActa=[];
   for(const jornadaItem of jornadasFinales)for(const partido of jornadaItem.partidos||[]){
-    if(!partido.codActa||!partido.urlPartido||!partido.local||!partido.visitante)continue;
+    let codActa=String(partido.codActa||'').trim(),urlPartido=String(partido.urlPartido||'').trim();
+    if(!codActa&&urlPartido){try{const u=new URL(urlPartido,'https://ffcv.es');codActa=u.searchParams.get('cod_partido')||u.searchParams.get('cod_acta')||'';}catch{}}
+    if(!urlPartido&&codActa)urlPartido='https://ffcv.es/competiciones/partidos/partido.php?cod_partido='+encodeURIComponent(codActa);
+    if(!codActa||!urlPartido||!partido.local||!partido.visitante)continue;
     if(/^(descansa|descanso)$/i.test(partido.local)||/^(descansa|descanso)$/i.test(partido.visitante))continue;
-    partidosConActa.push(partido);
+    partidosConActa.push({...partido,codActa,urlPartido});
   }
   let debugActas={enlacesEncontrados:partidosConActa.length,consultadas:0,actualizados:0,actasConPlantilla:0,errores:[],jugadoresLocal:0,jugadoresVisitante:0,sinEnlace:0,detalles:[]};
   if(partidosConActa.length){
@@ -4594,12 +4599,40 @@ function extraerArrayJsonActaFfcv(fuente, clave) {
   return [];
 }
 
-function leerCampoJsonActaFfcv(fuente, clave) {
-  const patron = new RegExp('"'+clave+'"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"', 'i');
-  const coincidencia = patron.exec(String(fuente || ''));
-  if (!coincidencia) return '';
-  try { return JSON.parse('"'+coincidencia[1]+'"'); } catch { return coincidencia[1]; }
+
+function normalizarClaveActaFfcv(v){return normalizarClave(String(v??'')).replace(/[^a-z0-9]/g,'');}
+function obtenerObjetoJsonActaFfcv(fuente){
+ if(fuente&&typeof fuente==='object')return fuente;const t=String(fuente||'').replace(/^\uFEFF/,'').trim();if(!t)return null;
+ const parse=x=>{try{let d=JSON.parse(String(x).trim());if(typeof d==='string'&&/^[\[{]/.test(d.trim()))d=JSON.parse(d);return d&&typeof d==='object'?d:null;}catch{return null;}};
+ let d=parse(t);if(d)return d;for(const b of (t.match(/<script\b[^>]*>[\s\S]*?<\/script>/gi)||[])){d=parse(b.replace(/^<script\b[^>]*>/i,'').replace(/<\/script>$/i,''));if(d)return d;}
+ const start=t.indexOf('{');if(start>=0){let depth=0,q=false,e=false;for(let i=start;i<t.length;i++){const c=t[i];if(q){if(e)e=false;else if(c==='\\')e=true;else if(c==='"')q=false;}else if(c==='"')q=true;else if(c==='{')depth++;else if(c==='}'&&--depth===0){d=parse(t.slice(start,i+1));if(d)return d;break;}}}return null;
 }
+function valorTextoActaFfcv(v,nombres=['nombre_visible','nombre_real','nombre_completo','nombre_equipo','nombre_jugador','nombre_persona','nombre','descripcion','texto','label','value']){
+ if(v===null||v===undefined)return '';if(typeof v==='boolean')return v?'true':'false';if(typeof v==='string'||typeof v==='number')return String(v).trim();if(Array.isArray(v))return '';
+ const keys=new Set(nombres.map(normalizarClaveActaFfcv)),q=[v],seen=new Set();while(q.length){const o=q.shift();if(!o||typeof o!=='object'||seen.has(o))continue;seen.add(o);
+  for(const [k,x] of Object.entries(o))if(keys.has(normalizarClaveActaFfcv(k))&&(typeof x==='string'||typeof x==='number')&&String(x).trim())return String(x).trim();
+  for(const x of Object.values(o))if(x&&typeof x==='object')q.push(x);
+ }return '';
+}
+function buscarCampoObjetoActaFfcv(obj,claves,opts={}){
+ const keys=new Set(claves.map(normalizarClaveActaFfcv)),q=[obj],seen=new Set();while(q.length){const o=q.shift();if(!o||typeof o!=='object'||seen.has(o))continue;seen.add(o);
+  for(const [k,v] of Object.entries(o))if(keys.has(normalizarClaveActaFfcv(k))){const x=opts.texto===false?v:valorTextoActaFfcv(v,opts.clavesNombre);if(x!==''&&x!==null&&x!==undefined)return x;}
+  for(const v of Object.values(o))if(v&&typeof v==='object')q.push(v);
+ }return '';
+}
+function extraerArrayJsonActaFfcv(fuente,clave){
+ const obj=obtenerObjetoJsonActaFfcv(fuente),keys=new Set((Array.isArray(clave)?clave:[clave]).map(normalizarClaveActaFfcv));if(obj){const q=[obj],seen=new Set();while(q.length){const o=q.shift();if(!o||typeof o!=='object'||seen.has(o))continue;seen.add(o);
+  for(const [k,v] of Object.entries(o))if(keys.has(normalizarClaveActaFfcv(k))){if(Array.isArray(v))return v;if(typeof v==='string'){try{const a=JSON.parse(v);if(Array.isArray(a))return a;}catch{}}if(v&&typeof v==='object'){for(const k2 of ['datos','jugadores','items'])if(Array.isArray(v[k2]))return v[k2];}}
+  for(const v of Object.values(o))if(v&&typeof v==='object')q.push(v);
+ }}return [];
+}
+function leerCampoJsonActaFfcv(fuente,clave){
+ const obj=obtenerObjetoJsonActaFfcv(fuente);if(obj){const v=buscarCampoObjetoActaFfcv(obj,[clave],{texto:true});if(v!==''&&v!==null&&v!==undefined)return String(v).trim();}
+ const t=String(fuente||''),k=String(clave).replace(/[.*+?^$()|[\]\\]/g,'\\$&');
+ const m=new RegExp('"'+k+'"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"','i').exec(t);if(!m)return '';
+ try{return JSON.parse('"'+m[1]+'"');}catch{return m[1];}
+}
+
 
 function normalizarFlagActaFfcv(valor) {
   if (valor === true || valor === 1) return true;
@@ -4607,71 +4640,18 @@ function normalizarFlagActaFfcv(valor) {
   return /^(1|true|s|si|yes|y|t|titular|tit)$/i.test(texto);
 }
 
-function convertirJugadoresActaFfcv(lista) {
-  if (!Array.isArray(lista)) return { titulares: [], suplentes: [] };
-  const titulares = [];
-  const suplentes = [];
-  const normalizarCampo = valor => normalizarClave(String(valor || '')).replace(/[^a-z0-9]/g, '');
-  const buscarCampo = (objeto, claves) => {
-    const buscadas = new Set(claves.map(normalizarCampo));
-    const pendientes = [objeto];
-    const vistos = new Set();
-    while (pendientes.length) {
-      const actual = pendientes.shift();
-      if (!actual || typeof actual !== 'object' || vistos.has(actual)) continue;
-      vistos.add(actual);
-      for (const [clave, valor] of Object.entries(actual)) {
-        if (buscadas.has(normalizarCampo(clave)) && valor !== null && valor !== undefined && String(valor).trim() !== '') return valor;
-      }
-      for (const valor of Object.values(actual)) {
-        if (valor && typeof valor === 'object' && !Array.isArray(valor)) pendientes.push(valor);
-      }
-    }
-    return '';
-  };
-  for (const jugador of lista) {
-    if (!jugador || typeof jugador !== 'object') continue;
-    const nombreDirecto = buscarCampo(jugador, [
-      'nombre_jugador', 'nombre_real', 'nombre_visible', 'Nombre_Jugador',
-      'nombre_completo', 'nombre', 'jugador_nombre', 'nombre_y_apellidos'
-    ]);
-    const nombre = String(nombreDirecto || '').trim();
-    if (!nombre) continue;
-    const dorsal = String(buscarCampo(jugador, [
-      'dorsal', 'numero', 'numero_camiseta', 'numero_dorsal', 'num_dorsal',
-      'dorsal_jugador', 'numero_jugador'
-    ]) ?? '').trim();
-    const posicion = String(buscarCampo(jugador, [
-      'posicion', 'posicion_jugador_abreviatura', 'demarcacion', 'puesto'
-    ]) || '').trim();
-    const capitan = normalizarFlagActaFfcv(buscarCampo(jugador, ['capitan', 'es_capitan']));
-    const portero = normalizarFlagActaFfcv(buscarCampo(jugador, ['portero', 'es_portero']));
-    const persona = {
-      nombre,
-      dorsal,
-      posicion,
-      foto: '',
-      ...(capitan ? { badge: 'C', badgeColor: '#f97316' } : {}),
-      ...(portero ? { badge: 'PT', badgeColor: '#06b6d4' } : {})
-    };
-    const valorTipo = buscarCampo(jugador, [
-      'tipo_alineacion', 'tipo_jugador', 'estado_jugador', 'condicion_jugador',
-      'situacion', 'rol', 'tipo', 'estado'
-    ]);
-    const titularRaw = buscarCampo(jugador, [
-      'titular', 'es_titular', 'is_starter', 'titularidad', 'titular_inicial'
-    ]);
-    const suplenteRaw = buscarCampo(jugador, [
-      'suplente', 'es_suplente', 'is_substitute', 'reserva', 'es_reserva'
-    ]);
-    const tipo = normalizarClave(String(valorTipo || ''));
-    const esTitular = normalizarFlagActaFfcv(titularRaw) || /^(titular|tit|inicial|once inicial)$/.test(tipo);
-    const suplenteTexto = normalizarClave(String(suplenteRaw || ''));
-    const esSuplente = normalizarFlagActaFfcv(suplenteRaw) || /^(suplente|supl|reserva|banquillo)$/.test(suplenteTexto) || /^(suplente|supl|reserva|banquillo)$/.test(tipo);
-    if (esTitular) titulares.push(persona);
-    else if (esSuplente) suplentes.push(persona);
-  }
-  return { titulares, suplentes };
+
+function convertirJugadoresActaFfcv(lista,forzada=''){
+ if(!Array.isArray(lista))return {titulares:[],suplentes:[]};const titulares=[],suplentes=[],buscar=(o,k)=>buscarCampoObjetoActaFfcv(o,k,{texto:true});
+ for(const j of lista){if(!j||typeof j!=='object')continue;const nombre=String(buscar(j,['nombre_jugador','nombre_real','nombre_visible','nombre_completo','nombre','jugador_nombre','nombre_y_apellidos','jugador','persona'])||'').trim();if(!nombre)continue;
+  const dorsal=String(buscar(j,['dorsal','numero','numero_camiseta','num_camiseta','n_camiseta','numero_dorsal','num_dorsal','dorsal_jugador','numero_jugador','camiseta'])??'').trim();
+  const posicion=String(buscar(j,['posicion','posicion_jugador_abreviatura','demarcacion','puesto'])||'').trim(),cap=normalizarFlagActaFfcv(buscar(j,['capitan','es_capitan'])),pt=normalizarFlagActaFfcv(buscar(j,['portero','es_portero']));
+  const persona={nombre,dorsal,posicion,foto:'',...(cap?{badge:'C',badgeColor:'#f97316'}:{}),...(pt?{badge:'PT',badgeColor:'#06b6d4'}:{})};
+  const tipo=normalizarClave(String(buscar(j,['tipo_alineacion','tipo_jugador','estado_jugador','condicion_jugador','situacion','rol','tipo','estado'])||''));
+  const titular=normalizarFlagActaFfcv(buscar(j,['titular','es_titular','is_starter','titularidad','titular_inicial']))||/^(titular|tit|inicial|once inicial|1)$/.test(tipo);
+  const suplente=normalizarFlagActaFfcv(buscar(j,['suplente','es_suplente','is_substitute','reserva','es_reserva']))||/^(suplente|supl|reserva|banquillo|2)$/.test(tipo);
+  if(forzada==='titular'||titular)titulares.push(persona);else if(forzada==='suplente'||suplente)suplentes.push(persona);
+ }return {titulares,suplentes};
 }
 
 function normalizarNombreEquipoActaFfcv(valor) {
@@ -4690,8 +4670,8 @@ function coincideNombreEquipoActaFfcv(texto, equipo) {
 }
 
 function extraerGoleadoresActaFfcv(fuente, marcador) {
-  let datos;
-  try { datos = JSON.parse(String(fuente || '')); } catch { return null; }
+  const datos = obtenerObjetoJsonActaFfcv(fuente);
+  if (!datos) return null;
   const normalizarCampo = valor => normalizarClave(String(valor || '')).replace(/[^a-z0-9]/g, '');
   const buscarValor = (obj, claves) => {
     const buscadas = new Set(claves.map(normalizarCampo));
@@ -4778,37 +4758,21 @@ function extraerGoleadoresActaFfcv(fuente, marcador) {
   return listas;
 }
 
-function extraerActaCompletaFfcv(fuenteActa, equipoLocalEsperado, equipoVisitanteEsperado) {
-  const fuente = String(fuenteActa || '').replace(/<!--[\s\S]*?-->/g, ' ');
-  const equipoLocal = leerCampoJsonActaFfcv(fuente, 'equipo_local') || leerCampoJsonActaFfcv(fuente, 'nombre_equipo_local');
-  const equipoVisitante = leerCampoJsonActaFfcv(fuente, 'equipo_visitante') || leerCampoJsonActaFfcv(fuente, 'nombre_equipo_visitante');
-  if (!equipoLocal || !equipoVisitante ||
-      !coincideNombreEquipoActaFfcv(equipoLocal, equipoLocalEsperado) ||
-      !coincideNombreEquipoActaFfcv(equipoVisitante, equipoVisitanteEsperado)) {
-    return { resultado:'', actaLocal:null, actaVisitante:null, goleadores:null,
-      motivo:'Los dos equipos del acta no coinciden con los dos equipos del calendario.',
-      equiposDetectados:{local:equipoLocal||'', visitante:equipoVisitante||'', localEsperado:equipoLocalEsperado||'', visitanteEsperado:equipoVisitanteEsperado||''} };
-  }
-  const plantillaLocal = convertirJugadoresActaFfcv(extraerArrayJsonActaFfcv(fuente,'jugadores_equipo_local'));
-  const plantillaVisitante = convertirJugadoresActaFfcv(extraerArrayJsonActaFfcv(fuente,'jugadores_equipo_visitante'));
-  const tecnicos = lado => {
-    const lista=[];
-    const add=(nombre,rol)=>{const n=String(nombre||'').trim();if(n&&!lista.some(x=>normalizarClave(x.nombre)===normalizarClave(n)&&x.rol===rol))lista.push({nombre:n,rol,foto:''});};
-    add(leerCampoJsonActaFfcv(fuente,`entrenador_${lado}`),'Entrenador');
-    add(leerCampoJsonActaFfcv(fuente,`entrenador2_${lado}`),'Segundo entrenador');
-    add(leerCampoJsonActaFfcv(fuente,`delegado_${lado}`),'Delegado');
-    for(const item of extraerArrayJsonActaFfcv(fuente,`otros_tecnicos_${lado}`)){if(!item||typeof item!=='object')continue;add(item.nombre_visible||item.nombre_real||item.nombre||item.nombre_tecnico||item.nombre_persona,item.tipo_tecnico||item.tipo||item.rol||item.cargo||'Cuerpo técnico');}
-    return lista;
-  };
-  const make=(p,esquema,staff)=>p.titulares.length||p.suplentes.length||staff.length?{sistema:esquema||'1-1-2-1',titulares:p.titulares,suplentes:p.suplentes,cuerpoTecnico:staff}:null;
-  const actaLocal=make(plantillaLocal,leerCampoJsonActaFfcv(fuente,'esquema_local'),tecnicos('local'));
-  const actaVisitante=make(plantillaVisitante,leerCampoJsonActaFfcv(fuente,'esquema_visitante'),tecnicos('visitante'));
-  const marcador=extraerMarcadorActaFfcv(fuente,equipoLocalEsperado,equipoVisitanteEsperado);
-  return {resultado:marcador.resultado||'',goleadores:extraerGoleadoresActaFfcv(fuente,marcador),actaLocal,actaVisitante,
-    recuento:{local:plantillaLocal.titulares.length+plantillaLocal.suplentes.length,visitante:plantillaVisitante.titulares.length+plantillaVisitante.suplentes.length},
-    motivo:!actaLocal&&!actaVisitante?'El acta oficial no contiene listas interpretables.':''};
-}
 
+function extraerActaCompletaFfcv(fuenteActa,equipoLocalEsperado,equipoVisitanteEsperado){
+ const obj=obtenerObjetoJsonActaFfcv(fuenteActa),fuente=obj?JSON.stringify(obj):String(fuenteActa||'').replace(/<!--[\s\S]*?-->/g,' ');
+ const lk=['equipo_local','nombre_equipo_local','equipoLocal','nombreLocal','local_nombre'],vk=['equipo_visitante','nombre_equipo_visitante','equipoVisitante','nombreVisitante','visitante_nombre'];
+ const local=buscarCampoObjetoActaFfcv(obj,lk,{texto:true})||lk.map(k=>leerCampoJsonActaFfcv(fuente,k)).find(Boolean)||'',visita=buscarCampoObjetoActaFfcv(obj,vk,{texto:true})||vk.map(k=>leerCampoJsonActaFfcv(fuente,k)).find(Boolean)||'';
+ if(!local||!visita||!coincideNombreEquipoActaFfcv(local,equipoLocalEsperado)||!coincideNombreEquipoActaFfcv(visita,equipoVisitanteEsperado))return {resultado:'',actaLocal:null,actaVisitante:null,goleadores:null,motivo:'Los dos equipos del acta no coinciden con los dos equipos esperados del calendario.',equiposDetectados:{local:local||'',visitante:visita||'',localEsperado:equipoLocalEsperado||'',visitanteEsperado:equipoVisitanteEsperado||''}};
+ const jugadores=lado=>{const p=extraerArrayJsonActaFfcv(fuente,['jugadores_equipo_'+lado,'jugadores_'+lado,'plantilla_'+lado,'alineacion_'+lado,'alineación_'+lado]),t=extraerArrayJsonActaFfcv(fuente,['titulares_'+lado,'jugadores_titulares_'+lado]),s=extraerArrayJsonActaFfcv(fuente,['suplentes_'+lado,'jugadores_suplentes_'+lado]);return [...p,...t.filter(x=>x&&typeof x==='object').map(x=>({...x,es_titular:true})),...s.filter(x=>x&&typeof x==='object').map(x=>({...x,es_suplente:true}))];};
+ const pl=convertirJugadoresActaFfcv(jugadores('local')),pv=convertirJugadoresActaFfcv(jugadores('visitante'));
+ const staff=lado=>{const out=[],add=(n,r)=>{n=String(n||'').trim();if(n&&!out.some(x=>normalizarClave(x.nombre)===normalizarClave(n)&&x.rol===r))out.push({nombre:n,rol:r,foto:''});};
+  for(const [keys,role] of [[['entrenador_'+lado,'nombre_entrenador_'+lado,'tecnico_'+lado],'Entrenador'],[['entrenador2_'+lado,'segundo_entrenador_'+lado],'Segundo entrenador'],[['delegado_'+lado,'nombre_delegado_'+lado],'Delegado']])add(buscarCampoObjetoActaFfcv(obj,keys,{texto:true})||keys.map(k=>leerCampoJsonActaFfcv(fuente,k)).find(Boolean),role);
+  for(const x of extraerArrayJsonActaFfcv(fuente,['otros_tecnicos_'+lado,'cuerpo_tecnico_'+lado,'tecnicos_'+lado]))if(x&&typeof x==='object')add(valorTextoActaFfcv(x,['nombre_visible','nombre_real','nombre','nombre_tecnico','nombre_persona']),valorTextoActaFfcv(x,['tipo_tecnico','tipo','rol','cargo'])||'Cuerpo técnico');return out;};
+ const tl=staff('local'),tv=staff('visitante'),make=(p,e,t)=>p.titulares.length||p.suplentes.length||t.length?{sistema:e||'1-1-2-1',titulares:p.titulares,suplentes:p.suplentes,cuerpoTecnico:t}:null;
+ const al=make(pl,leerCampoJsonActaFfcv(fuente,'esquema_local'),tl),av=make(pv,leerCampoJsonActaFfcv(fuente,'esquema_visitante'),tv),marcador=extraerMarcadorActaFfcv(fuente,equipoLocalEsperado,equipoVisitanteEsperado);
+ return {resultado:marcador.resultado||'',goleadores:extraerGoleadoresActaFfcv(fuente,marcador),actaLocal:al,actaVisitante:av,recuento:{local:pl.titulares.length+pl.suplentes.length,visitante:pv.titulares.length+pv.suplentes.length},motivo:!al&&!av?'El acta oficial no contiene listas interpretables.':''};
+}
 
 function extraerMarcadorActaFfcv(fuenteActa, equipoLocalEsperado, equipoVisitanteEsperado) {
   const fuente=String(fuenteActa||'').replace(/<!--[\s\S]*?-->/g,' ');
@@ -4832,71 +4796,48 @@ function extraerMarcadorActaFfcv(fuenteActa, equipoLocalEsperado, equipoVisitant
 }
 
 
-async function fetchActaHtmlFfcv(urlOriginal, equipoLocalEsperado='', equipoVisitanteEsperado='') {
-  const original=String(urlOriginal||'').trim();
-  const match=/[?&]cod_partido=(\d+)/i.exec(original);
-  if(!match)throw new Error('El enlace no contiene un identificador oficial cod_partido.');
-  const codPartido=match[1];
-  const urls=[`https://competiciones.ffcv.es/partidos/partido.php?cod_partido=${codPartido}`,`https://ffcv.es/competiciones/partidos/partido.php?cod_partido=${codPartido}`,`https://www.ffcv.es/competiciones/partidos/partido.php?cod_partido=${codPartido}`];
-  const candidatas=[],errores=[];
-  for(const url of urls){try{
-    const resp=await fetch(url,{redirect:'follow',headers:{'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36','Accept':'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8','Accept-Language':'es-ES,es;q=0.9,ca;q=0.8','Referer':'https://competiciones.ffcv.es/'}});
-    if(!resp.ok)throw new Error(`FFCV respondió ${resp.status}`);
-    const html=await resp.text();
-    const meta=(html.match(/<meta\b[^>]*>/gi)||[]).find(tag=>/\bname\s*=\s*["']ffcv-pt["']/i.test(tag));
-    const token=meta?(/\bcontent\s*=\s*["']([^"']+)["']/i.exec(meta)?.[1]||''):'';
-    let payload=null;
-    if(token){try{
-      const cookies=typeof resp.headers.getSetCookie==='function'?resp.headers.getSetCookie():[resp.headers.get('set-cookie')||''];
-      const cookieHeader=cookies.map(c=>String(c).split(';')[0]).filter(Boolean).join('; ');
-      const apiResp=await fetch(`https://competiciones.ffcv.es/api/partidos/ficha_partido_ajax.php?cod_partido=${codPartido}`,{redirect:'follow',headers:{'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36','Accept':'application/json, text/plain, */*','Accept-Language':'es-ES,es;q=0.9,ca;q=0.8','X-FFCV-Page-Token':token,'X-Requested-With':'XMLHttpRequest','Referer':url,...(cookieHeader?{Cookie:cookieHeader}:{})}});
-      if(apiResp.ok){const data=await apiResp.json();if(data&&typeof data==='object'&&/jugadores_equipo_(?:local|visitante)|goleadores|goles_(?:local|visitante)|equipo_(?:local|visitante)|entrenador_(?:local|visitante)/i.test(JSON.stringify(data)))payload=data;}
-    }catch{}}
-    const fuente=payload?JSON.stringify(payload):html;
-    const local=leerCampoJsonActaFfcv(fuente,'equipo_local')||leerCampoJsonActaFfcv(fuente,'nombre_equipo_local');
-    const visitante=leerCampoJsonActaFfcv(fuente,'equipo_visitante')||leerCampoJsonActaFfcv(fuente,'nombre_equipo_visitante');
-    const okLocal=coincideNombreEquipoActaFfcv(local,equipoLocalEsperado),okVisitante=coincideNombreEquipoActaFfcv(visitante,equipoVisitanteEsperado);
-    const jugadores=/jugadores_equipo_(?:local|visitante)|nombre_jugador|numero_camiseta|es_titular|is_starter/i.test(fuente);
-    const parece=Boolean(payload)||/jugadores_equipo_(?:local|visitante)|alineaciones|acta arbitral|equipo_local|goles_local/i.test(html);
-    if(!parece)throw new Error('La respuesta no contiene datos reconocibles del acta oficial.');
-    candidatas.push({fuente,url,puntuacion:(okLocal?8:0)+(okVisitante?8:0)+(jugadores?5:0),diagnostico:{equipoLocal:local||'',equipoVisitante:visitante||'',coincideLocal:okLocal,coincideVisitante:okVisitante,contieneJugadores:jugadores}});
-  }catch(e){errores.push(e?.message||'Error consultando acta');}}
-  if(!candidatas.length)throw new Error(errores.join(' | ')||'No se pudo descargar el acta oficial FFCV.');
-  candidatas.sort((a,b)=>b.puntuacion-a.puntuacion);
-  const mejor=candidatas[0];
-  if(!mejor.diagnostico.coincideLocal||!mejor.diagnostico.coincideVisitante)throw new Error('El acta descargada no coincide con los dos equipos esperados del calendario.');
-  return {html:mejor.fuente,url:mejor.url,diagnostico:mejor.diagnostico,variantes:candidatas.map(x=>x.diagnostico)};
+
+async function fetchActaHtmlFfcv(urlOriginal,equipoLocalEsperado='',equipoVisitanteEsperado=''){
+ const original=String(urlOriginal||'').trim();let cod='';try{const u=new URL(original);cod=u.searchParams.get('cod_partido')||u.searchParams.get('cod_acta')||'';}catch{cod=/[?&](?:cod_partido|cod_acta)=(\d+)/i.exec(original)?.[1]||'';}
+ if(!/^\d+$/.test(String(cod)))throw Error('El enlace no contiene un identificador oficial cod_partido.');
+ const urls=['https://competiciones.ffcv.es/partidos/partido.php?cod_partido='+cod,'https://ffcv.es/competiciones/partidos/partido.php?cod_partido='+cod,'https://www.ffcv.es/competiciones/partidos/partido.php?cod_partido='+cod],candidatas=[],errores=[];
+ for(const url of urls)try{
+  const resp=await fetch(url,{redirect:'follow',cache:'no-store',headers:{'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36','Accept':'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8','Accept-Language':'es-ES,es;q=0.9,ca;q=0.8','Referer':'https://competiciones.ffcv.es/'}});
+  if(!resp.ok)throw Error('FFCV respondió '+resp.status);const html=await resp.text(),meta=(html.match(/<meta\b[^>]*>/gi)||[]).find(x=>/\bname\s*=\s*["']ffcv-pt["']/i.test(x)),token=meta?(/\bcontent\s*=\s*["']([^"']+)["']/i.exec(meta)?.[1]||''):'';
+  let payload=null,apiError='';
+  if(token)try{const cookies=typeof resp.headers.getSetCookie==='function'?resp.headers.getSetCookie():[resp.headers.get('set-cookie')||''],cookie=cookies.map(x=>String(x).split(';')[0]).filter(Boolean).join('; ');
+   const ar=await fetch('https://competiciones.ffcv.es/api/partidos/ficha_partido_ajax.php?cod_partido='+cod,{redirect:'follow',cache:'no-store',headers:{'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36','Accept':'application/json, text/plain, */*','Accept-Language':'es-ES,es;q=0.9,ca;q=0.8','X-FFCV-Page-Token':token,'X-Requested-With':'XMLHttpRequest','Referer':url,...(cookie?{Cookie:cookie}:{})}});
+   if(!ar.ok)apiError='La API de ficha respondió '+ar.status;else{const data=await ar.json(),raw=JSON.stringify(data||{});if(data&&typeof data==='object'&&/(jugador|equipo|goleador|gol|entrenador|acta|alineaci|dorsal|marcador)/i.test(raw))payload=data;else apiError='JSON sin campos reconocibles de acta.';}
+  }catch(e){apiError=e?.message||'No se pudo interpretar AJAX.';}else apiError='La página no entregó el token AJAX.';
+  const fuente=payload?JSON.stringify(payload):html,local=leerCampoJsonActaFfcv(fuente,'equipo_local')||leerCampoJsonActaFfcv(fuente,'nombre_equipo_local')||leerCampoJsonActaFfcv(fuente,'equipoLocal')||leerCampoJsonActaFfcv(fuente,'nombreLocal'),visita=leerCampoJsonActaFfcv(fuente,'equipo_visitante')||leerCampoJsonActaFfcv(fuente,'nombre_equipo_visitante')||leerCampoJsonActaFfcv(fuente,'equipoVisitante')||leerCampoJsonActaFfcv(fuente,'nombreVisitante');
+  const okL=coincideNombreEquipoActaFfcv(local,equipoLocalEsperado),okV=coincideNombreEquipoActaFfcv(visita,equipoVisitanteEsperado),players=/jugadores_equipo_(?:local|visitante)|jugadores_(?:local|visitante)|titulares_(?:local|visitante)|nombre_jugador|numero_camiseta|es_titular|is_starter/i.test(fuente);
+  if(!payload&&!/jugadores|alineaciones|acta arbitral|equipo_local|goles_local/i.test(html))throw Error('Respuesta sin datos reconocibles de acta. '+apiError);
+  candidatas.push({fuente,url,puntuacion:(okL?8:0)+(okV?8:0)+(players?5:0)+(payload?3:0),diagnostico:{equipoLocal:local||'',equipoVisitante:visita||'',coincideLocal:okL,coincideVisitante:okV,contieneJugadores:players,origen:payload?'JSON AJAX':'HTML',detalleApi:apiError}});
+ }catch(e){errores.push(e?.message||'Error consultando acta');}
+ if(!candidatas.length)throw Error(errores.join(' | ')||'No se pudo descargar el acta FFCV.');candidatas.sort((a,b)=>b.puntuacion-a.puntuacion);const best=candidatas[0];
+ if(!best.diagnostico.coincideLocal||!best.diagnostico.coincideVisitante)throw Error('El acta no coincide con los equipos esperados. Detectados: '+(best.diagnostico.equipoLocal||'sin local')+' / '+(best.diagnostico.equipoVisitante||'sin visitante'));
+ return {html:best.fuente,url:best.url,diagnostico:best.diagnostico,variantes:candidatas.map(x=>x.diagnostico)};
 }
 
 
-async function consultarActasDirectasFfcv(partidos,categoria) {
-  if(!Array.isArray(partidos))return {partidos,debug:{consultadas:0,actualizados:0,actasConPlantilla:0,errores:[]}};
-  const debug={enlacesEncontrados:0,consultadas:0,actualizados:0,actasConPlantilla:0,jugadoresLocal:0,jugadoresVisitante:0,errores:[],sinEnlace:0,detalles:[]};
-  const salida=[...partidos],indices=[];
-  for(let i=0;i<salida.length;i++){
-    const p=salida[i];if(!p||!p.local||!p.visitante||/^(descansa|descanso)$/i.test(p.local)||/^(descansa|descanso)$/i.test(p.visitante))continue;
-    const u=String(p.urlPartido||'').trim();
-    let valida=false;try{const parsed=new URL(u);valida=parsed.hostname==='ffcv.es'&&parsed.pathname==='/competiciones/partidos/partido.php'&&/^\d+$/.test(parsed.searchParams.get('cod_partido')||'');}catch{}
-    if(!valida){debug.sinEnlace++;continue;}indices.push(i);
-  }
-  debug.enlacesEncontrados=indices.length;
-  for(let inicio=0;inicio<indices.length;inicio+=4){
-    await Promise.all(indices.slice(inicio,inicio+4).map(async indice=>{
-      const p=salida[indice];try{
-        const descarga=await fetchActaHtmlFfcv(p.urlPartido,p.local,p.visitante);debug.consultadas++;
-        const lectura=extraerActaCompletaFfcv(descarga.html,p.local,p.visitante);
-        const plantilla=Boolean(lectura.actaLocal||lectura.actaVisitante);
-        debug.jugadoresLocal+=lectura.recuento?.local||0;debug.jugadoresVisitante+=lectura.recuento?.visitante||0;
-        debug.detalles.push({jornada:p.jornada,local:p.local,visitante:p.visitante,resultado:lectura.resultado||'',jugadoresLocal:lectura.recuento?.local||0,jugadoresVisitante:lectura.recuento?.visitante||0,motivo:lectura.motivo||'',diagnosticoDescarga:descarga.diagnostico});
-        if(!lectura.resultado&&!plantilla&&!lectura.goleadores){debug.errores.push({jornada:p.jornada,local:p.local,visitante:p.visitante,motivo:lectura.motivo||'El acta no contiene datos interpretables.'});return;}
-        salida[indice]={...p,...(lectura.resultado?{resultado:lectura.resultado,fuenteResultado:'Acta oficial FFCV'}:{}),estado:'jugados',...(lectura.actaLocal?{actaLocal:lectura.actaLocal}:{}),...(lectura.actaVisitante?{actaVisitante:lectura.actaVisitante}:{}),...(lectura.goleadores?{goleadores:lectura.goleadores}:{}),...(plantilla?{fuenteActa:'Acta oficial FFCV'}:{})};
-        if(lectura.resultado)debug.actualizados++;if(plantilla)debug.actasConPlantilla++;
-      }catch(e){debug.errores.push({jornada:p.jornada,local:p.local,visitante:p.visitante,error:e?.message||'Error consultando acta'});debug.detalles.push({jornada:p.jornada,local:p.local,visitante:p.visitante,urlPartido:p.urlPartido,error:e?.message||'Error'});}
-    }));
-  }
-  return {partidos:salida,debug};
+async function consultarActasDirectasFfcv(partidos,categoria){
+ if(!Array.isArray(partidos))return {partidos,debug:{consultadas:0,actualizados:0,actasConPlantilla:0,errores:[]}};
+ const debug={enlacesEncontrados:0,consultadas:0,actualizados:0,actasConPlantilla:0,jugadoresLocal:0,jugadoresVisitante:0,errores:[],sinEnlace:0,detalles:[]},salida=[...partidos],indices=[];
+ for(let i=0;i<salida.length;i++){const p=salida[i];if(!p||!p.local||!p.visitante||/^(descansa|descanso)$/i.test(p.local)||/^(descansa|descanso)$/i.test(p.visitante))continue;
+  const url=String(p.urlPartido||'').trim();let cod=String(p.codActa||'').trim(),valid=false;try{const u=new URL(url),host=u.hostname.toLowerCase();valid=(host==='ffcv.es'||host.endsWith('.ffcv.es'))&&/\/partido\.php$/i.test(u.pathname);cod=cod||u.searchParams.get('cod_partido')||u.searchParams.get('cod_acta')||'';valid=valid&&/^\d+$/.test(cod);}catch{}
+  if(!valid){debug.sinEnlace++;continue;}salida[i]={...p,codActa:cod};indices.push(i);
+ }
+ debug.enlacesEncontrados=indices.length;
+ for(let st=0;st<indices.length;st+=4)await Promise.all(indices.slice(st,st+4).map(async idx=>{const p=salida[idx];try{
+  const descarga=await fetchActaHtmlFfcv(p.urlPartido,p.local,p.visitante);debug.consultadas++;const lectura=extraerActaCompletaFfcv(descarga.html,p.local,p.visitante),plantilla=Boolean(lectura.actaLocal||lectura.actaVisitante);
+  debug.jugadoresLocal+=lectura.recuento?.local||0;debug.jugadoresVisitante+=lectura.recuento?.visitante||0;
+  debug.detalles.push({jornada:p.jornada,local:p.local,visitante:p.visitante,resultado:lectura.resultado||'',jugadoresLocal:lectura.recuento?.local||0,jugadoresVisitante:lectura.recuento?.visitante||0,motivo:lectura.motivo||'',diagnosticoDescarga:descarga.diagnostico});
+  if(!lectura.resultado&&!plantilla&&!lectura.goleadores){debug.errores.push({jornada:p.jornada,local:p.local,visitante:p.visitante,motivo:lectura.motivo||'El acta no contiene datos interpretables.'});return;}
+  salida[idx]={...p,...(lectura.resultado?{resultado:lectura.resultado,fuenteResultado:'Acta oficial FFCV'}:{}),estado:'jugados',...(lectura.actaLocal?{actaLocal:lectura.actaLocal}:{}),...(lectura.actaVisitante?{actaVisitante:lectura.actaVisitante}:{}),...(lectura.goleadores?{goleadores:lectura.goleadores}:{}),...(plantilla?{fuenteActa:'Acta oficial FFCV'}:{})};
+  if(lectura.resultado)debug.actualizados++;if(plantilla)debug.actasConPlantilla++;
+ }catch(e){const msg=e?.message||'Error consultando acta';debug.errores.push({jornada:p.jornada,local:p.local,visitante:p.visitante,error:msg});debug.detalles.push({jornada:p.jornada,local:p.local,visitante:p.visitante,urlPartido:p.urlPartido,error:msg});}}));
+ return {partidos:salida,debug};
 }
-
 
 async function consultarResultadosAlternativosFutbuteo(partidos, categoria) {
   const categoriaNorm = normalizarClave(categoria);
