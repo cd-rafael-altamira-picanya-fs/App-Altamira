@@ -4239,7 +4239,8 @@ async function crearSesionApiFfcv() {
   });
   if (!pagina.ok) throw new Error(`No se pudo abrir el portal de competiciones FFCV (${pagina.status}).`);
   const html = await pagina.text();
-  const token = (/<meta\s+name=["']ffcv-pt["']\s+content=["']([^"']+)["']/i.exec(html) || [,''])[1];
+  const metaToken = (html.match(/<meta\b[^>]*>/gi) || []).find(tag => /\bname\s*=\s*["']ffcv-pt["']/i.test(tag));
+  const token = metaToken ? (/\bcontent\s*=\s*["']([^"']+)["']/i.exec(metaToken)?.[1] || '') : '';
   const setCookies = typeof pagina.headers.getSetCookie === 'function'
     ? pagina.headers.getSetCookie()
     : [pagina.headers.get('set-cookie') || ''];
@@ -4965,7 +4966,8 @@ async function fetchActaHtmlFfcv(urlOriginal, rivalEsperado = '') {
       });
       if (!resp.ok) throw new Error(`FFCV respondió ${resp.status}`);
       const html = await resp.text();
-      const token = /<meta\s+name=["']ffcv-pt["']\s+content=["']([^"']+)["']/i.exec(html)?.[1] || '';
+      const metaToken = (html.match(/<meta\b[^>]*>/gi) || []).find(tag => /\bname\s*=\s*["']ffcv-pt["']/i.test(tag));
+      const token = metaToken ? (/\bcontent\s*=\s*["']([^"']+)["']/i.exec(metaToken)?.[1] || '') : '';
       // La ficha HTML solo carga el esqueleto. Los datos oficiales (marcador,
       // alineaciones y técnicos) se sirven desde ficha_partido_ajax.php.
       // Se reutilizan token y cookie de la misma sesión creada al abrir el acta.
@@ -4995,9 +4997,7 @@ async function fetchActaHtmlFfcv(urlOriginal, rivalEsperado = '') {
           if (apiResp.ok) {
             const payload = await apiResp.json();
             if (payload && typeof payload === 'object' &&
-                (Array.isArray(payload.jugadores_equipo_local) ||
-                 Array.isArray(payload.jugadores_equipo_visitante) ||
-                 payload.goles_local !== undefined || payload.goles_visitante !== undefined)) {
+                /jugadores_equipo_(?:local|visitante)|goleadores|goles_(?:local|visitante)|equipo_(?:local|visitante)|entrenador_(?:local|visitante)/i.test(JSON.stringify(payload))) {
               datosActa = payload;
             }
           }
