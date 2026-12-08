@@ -5555,10 +5555,44 @@ export default function App() {
       const consultado = new Date().toISOString();
       const nuevos = { ...resultadosFfcv };
       (data.jornadas || []).forEach(item => {
-        nuevos[`${claveCategoria}-${item.jornada}`] = {
-          partidos: Array.isArray(item.partidos) ? item.partidos : [],
-          consultado, url: item.url || data.url, codigos: data.codigos || null,
-          totalJornadas: Number(data.totalJornadas) || (data.jornadas || []).length,
+        const clave = claveCategoria + '-' + item.jornada;
+        const previo = nuevos[clave] || {};
+        const anteriores = Array.isArray(previo.partidos) ? previo.partidos : [];
+        const entrantes = Array.isArray(item.partidos) ? item.partidos : [];
+        const clavePartido = partido => String(
+          partido?.codActa || partido?.id ||
+          [partido?.jornada || item.jornada, partido?.fecha || '', partido?.local || '', partido?.visitante || ''].join('|')
+        );
+        const fusionados = new Map(anteriores.map(partido => [clavePartido(partido), partido]));
+        // Una respuesta vacía o con error nunca borra la jornada que ya estaba guardada.
+        for (const partido of entrantes) {
+          const idPartido = clavePartido(partido);
+          const anterior = fusionados.get(idPartido) || {};
+          const golesPrevios = anterior.goleadores || {};
+          const golesEntrantes = partido.goleadores || {};
+          const goleadores = {
+            local: Array.isArray(golesEntrantes.local) && golesEntrantes.local.length
+              ? golesEntrantes.local : (Array.isArray(golesPrevios.local) ? golesPrevios.local : []),
+            visitante: Array.isArray(golesEntrantes.visitante) && golesEntrantes.visitante.length
+              ? golesEntrantes.visitante : (Array.isArray(golesPrevios.visitante) ? golesPrevios.visitante : [])
+          };
+          const resultado = String(partido.resultado || anterior.resultado || '');
+          fusionados.set(idPartido, {
+            ...anterior, ...partido,
+            resultado,
+            estado: resultado && resultado !== 'Descansa' ? 'jugado' : (anterior.estado || partido.estado || 'pendiente'),
+            urlPartido: partido.urlPartido || anterior.urlPartido || '',
+            actaLocal: partido.actaLocal || anterior.actaLocal || null,
+            actaVisitante: partido.actaVisitante || anterior.actaVisitante || null,
+            goleadores: (goleadores.local.length || goleadores.visitante.length) ? goleadores : (partido.goleadores || anterior.goleadores || null)
+          });
+        }
+        nuevos[clave] = {
+          ...previo,
+          partidos: Array.from(fusionados.values()),
+          consultado, url: item.url || previo.url || data.url,
+          codigos: data.codigos || previo.codigos || null,
+          totalJornadas: Number(data.totalJornadas) || Number(previo.totalJornadas) || (data.jornadas || []).length,
           error: item.error || ''
         };
       });
