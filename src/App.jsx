@@ -8142,7 +8142,7 @@ export default function App() {
 
         {tab === 'liga' && (
           <div>
-            <div className="section-header">
+            <div className="section-header club-themed-header">
               <h2 className="section-title"><Trophy size={19} /> Clasificación y Goles</h2>
             </div>
 
@@ -8269,11 +8269,11 @@ export default function App() {
         )}
         {tab === 'plantilla' && (
           <div>
-            <div className="section-header">
+            <div className="section-header club-themed-header">
               <h2 className="section-title"><Shield size={19} /> Equipos y Plantilla</h2>
             </div>
 
-            <div className="plantilla-category-picker">
+            <div className="plantilla-category-picker club-themed-picker">
               <button
                 type="button"
                 className="plantilla-category-trigger"
@@ -8428,9 +8428,9 @@ export default function App() {
 
         {tab === 'avisos' && (
           <div>
-            <div className="section-header">
+            <div className="section-header club-themed-header">
               <h2 className="section-title"><Bell size={19} /> Club y Avisos</h2>
-              <div className="section-header-actions">
+              <div className="section-header-actions club-avisos-actions">
                 {perfil?.gestionProfileId === 'directiva' && sesionIniciada && (
                   <button
                     type="button"
@@ -8461,7 +8461,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="subtabs section-switcher">
+            <div className="subtabs section-switcher club-themed-tabs">
               <button className={`subtab ${avisosSubtab === 'avisos' ? 'active' : ''}`} onClick={() => setAvisosSubtab('avisos')}>
                 Avisos
               </button>
@@ -8636,12 +8636,12 @@ export default function App() {
 
         {tab === 'perfil' && (
           <div>
-            <div className="section-header">
+            <div className="section-header club-themed-header">
               <h2 className="section-title"><User size={19} /> Mi Perfil y Usuarios</h2>
   
             </div>
 
-            <div className="subtabs">
+            <div className="subtabs club-themed-tabs">
               <button
                 type="button"
                 className={`subtab ${perfilSubtab === 'mi-perfil' ? 'active' : ''}`}
