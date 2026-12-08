@@ -5106,6 +5106,9 @@ export default function App() {
     try { return JSON.parse(localStorage.getItem('cdra_resultados_liga_ffcv') || '{}'); } catch { return {}; }
   });
   const [sincronizandoResultadosFfcv, setSincronizandoResultadosFfcv] = useState(false);
+  // Evita perder el cambio de categoría si el usuario pulsa otra mientras FFCV responde.
+  const sincronizacionResultadosEnCursoRef = useRef(false);
+  const categoriaResultadosPendienteRef = useRef(null);
 
 
   const [partidoSeleccionadoDetalle, setPartidoSeleccionadoDetalle] = useState(null);
@@ -5537,7 +5540,10 @@ export default function App() {
 
 
   const sincronizarTodasJornadasResultadosFfcv = async (categoria = categoriaResultadosActiva) => {
-    if (sincronizandoResultadosFfcv) return;
+    categoriaResultadosPendienteRef.current = categoria;
+    if (sincronizacionResultadosEnCursoRef.current) return;
+    sincronizacionResultadosEnCursoRef.current = true;
+    const categoriaConsultada = categoria;
     setSincronizandoResultadosFfcv(true);
     try {
       const resp = await fetch(ENDPOINT_SINCRONIZAR_PARTIDOS, {
@@ -5601,7 +5607,18 @@ export default function App() {
     } catch (error) {
       mostrarAlerta(`No se pudieron consultar todas las jornadas de FFCV: ${error?.message || 'error'}`);
     } finally {
+      sincronizacionResultadosEnCursoRef.current = false;
       setSincronizandoResultadosFfcv(false);
+      const categoriaPendiente = categoriaResultadosPendienteRef.current;
+      if (
+        categoriaPendiente &&
+        normalizarCategoria(categoriaPendiente) !== normalizarCategoria(categoriaConsultada)
+      ) {
+        categoriaResultadosPendienteRef.current = null;
+        sincronizarTodasJornadasResultadosFfcv(categoriaPendiente);
+      } else {
+        categoriaResultadosPendienteRef.current = null;
+      }
     }
   };
 
