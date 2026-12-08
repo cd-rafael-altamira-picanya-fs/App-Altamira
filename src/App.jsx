@@ -4712,12 +4712,10 @@ function PantallaDetallePartidoSeleccionado({
 
                       {alineacionActual.titulares.length > 0 && (
                         <>
-                          <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a', marginBottom: 10 }}>
-                            Titulares
-                          </div>
+                          <div style={{ background: 'linear-gradient(125deg, #102b68 0%, #17458a 55%, #0c2458 100%)', border: '1px solid rgba(244, 211, 106, 0.62)', borderRadius: 9, padding: '8px 11px', fontSize: 15, fontWeight: 900, color: '#f4d36a', marginBottom: 10 }}>Titulares</div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
                             {alineacionActual.titulares.map((jug, i) => (
-                              <FilaJugadorAlineacion key={`tit_${i}`} jugador={jug} mostrarDorsal={true} temaAzul={true} />
+                              <FilaJugadorAlineacion key={`tit_${i}`} jugador={jug} mostrarDorsal={true} />
                             ))}
                           </div>
                         </>
@@ -4725,23 +4723,13 @@ function PantallaDetallePartidoSeleccionado({
 
                       {alineacionActual.suplentes.length > 0 && (
                         <>
-                          <div
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: 8,
-                              fontSize: 15,
-                              fontWeight: 800,
-                              color: '#0f172a',
-                              marginBottom: 10
-                            }}
-                          >
-                            <span style={{ color: '#0284c7', fontWeight: 900 }}>=</span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'linear-gradient(125deg, #102b68 0%, #17458a 55%, #0c2458 100%)', border: '1px solid rgba(244, 211, 106, 0.62)', borderRadius: 9, padding: '8px 11px', fontSize: 15, fontWeight: 900, color: '#f4d36a', marginBottom: 10 }}>
+                            <span style={{ color: '#f4d36a', fontWeight: 900 }}>=</span>
                             <span>Suplentes</span>
                           </div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
                             {alineacionActual.suplentes.map((jug, i) => (
-                              <FilaJugadorAlineacion key={`sup_${i}`} jugador={jug} mostrarDorsal={true} temaAzul={true} />
+                              <FilaJugadorAlineacion key={`sup_${i}`} jugador={jug} mostrarDorsal={true} />
                             ))}
                           </div>
                         </>
@@ -4749,12 +4737,12 @@ function PantallaDetallePartidoSeleccionado({
 
                       {alineacionActual.cuerpoTecnico.length > 0 && (
                         <>
-                          <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a', marginBottom: 10 }}>
+                          <div style={{ background: 'linear-gradient(125deg, #102b68 0%, #17458a 55%, #0c2458 100%)', border: '1px solid rgba(244, 211, 106, 0.62)', borderRadius: 9, padding: '8px 11px', fontSize: 15, fontWeight: 900, color: '#f4d36a', marginBottom: 10 }}>
                             Cuerpo técnico
                           </div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                             {alineacionActual.cuerpoTecnico.map((miembro, i) => (
-                              <FilaJugadorAlineacion key={`ct_${i}`} jugador={miembro} mostrarDorsal={false} temaAzul={true} />
+                              <FilaJugadorAlineacion key={`ct_${i}`} jugador={miembro} mostrarDorsal={false} />
                             ))}
                           </div>
                         </>
