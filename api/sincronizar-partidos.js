@@ -3616,9 +3616,9 @@ function combinarConCalendarioBase(basePartidos, partidosDetectados, categoria, 
       // ficha del equipo FFCV no se pueda descargar.
       urlPartido: pt.urlPartido || actaVal?.urlPartido || '',
       urlOrigen: urlOrigen || '',
-      goleadores: actaVal?.goleadores || null,
-      actaLocal: actaVal?.actaLocal || null,
-      actaVisitante: actaVal?.actaVisitante || null
+      goleadores: pt.goleadores || actaVal?.goleadores || null,
+      actaLocal: pt.actaLocal || actaVal?.actaLocal || null,
+      actaVisitante: pt.actaVisitante || actaVal?.actaVisitante || null
     };
   });
 
@@ -3667,7 +3667,13 @@ function combinarConCalendarioBase(basePartidos, partidosDetectados, categoria, 
       // Un calendario alternativo puede traer urlPartido vacío. Nunca debe
       // borrar el enlace oficial que ya teníamos para consultar el acta.
       urlPartido: det.urlPartido || basePt.urlPartido || '',
-      goleadores: det.goleadores || basePt.goleadores || null,
+      goleadores: (() => {
+        const previo = basePt.goleadores && typeof basePt.goleadores === 'object' ? basePt.goleadores : {};
+        const nuevo = det.goleadores && typeof det.goleadores === 'object' ? det.goleadores : {};
+        const local = Array.isArray(nuevo.local) && nuevo.local.length ? nuevo.local : (Array.isArray(previo.local) ? previo.local : []);
+        const visitante = Array.isArray(nuevo.visitante) && nuevo.visitante.length ? nuevo.visitante : (Array.isArray(previo.visitante) ? previo.visitante : []);
+        return local.length || visitante.length ? { local, visitante } : null;
+      })(),
       actaLocal: det.actaLocal || basePt.actaLocal || null,
       actaVisitante: det.actaVisitante || basePt.actaVisitante || null,
       rival: rivalLimpio,
@@ -4645,6 +4651,94 @@ function coincideNombreEquipoActaFfcv(texto, equipo) {
   return tokens.length > 0 && tokens.filter(token => base.includes(token)).length >= Math.min(2, tokens.length);
 }
 
+function extraerGoleadoresActaFfcv(fuente, marcador) {
+  let datos;
+  try { datos = JSON.parse(String(fuente || '')); } catch { return null; }
+  const normalizarCampo = valor => normalizarClave(String(valor || '')).replace(/[^a-z0-9]/g, '');
+  const buscarValor = (obj, claves) => {
+    const buscadas = new Set(claves.map(normalizarCampo));
+    const pendientes = [obj];
+    const vistos = new Set();
+    while (pendientes.length) {
+      const actual = pendientes.shift();
+      if (!actual || typeof actual !== 'object' || vistos.has(actual)) continue;
+      vistos.add(actual);
+      for (const [clave, valor] of Object.entries(actual)) {
+        if (buscadas.has(normalizarCampo(clave)) && valor !== null && valor !== undefined && String(valor).trim()) {
+          if (typeof valor === 'string' || typeof valor === 'number') return valor;
+          if (valor && typeof valor === 'object' && !Array.isArray(valor)) {
+            const nombre = valor.nombre_visible || valor.nombre_real || valor.nombre_completo || valor.nombre || valor.nombre_jugador || valor.jugador;
+            if (nombre) return nombre;
+          }
+        }
+      }
+      for (const valor of Object.values(actual)) {
+        if (valor && typeof valor === 'object') pendientes.push(valor);
+      }
+    }
+    return '';
+  };
+  const listas = { local: [], visitante: [] };
+  const candidatos = { local: [], visitante: [] };
+  const recorrer = (obj, ladoHeradado = '', ruta = '', profundidad = 0) => {
+    if (!obj || typeof obj !== 'object' || profundidad > 12) return;
+    if (Array.isArray(obj)) {
+      if (ladoHeradado && /gol|anot|incidenc|evento/i.test(ruta)) candidatos[ladoHeradado].push(obj);
+      for (const item of obj) recorrer(item, ladoHeradado, ruta, profundidad + 1);
+      return;
+    }
+    for (const [clave, valor] of Object.entries(obj)) {
+      const k = normalizarCampo(clave);
+      let lado = ladoHeradado;
+      if (/(local|equipo1|team1)/.test(k)) lado = 'local';
+      else if (/(visitante|visita|equipo2|team2)/.test(k)) lado = 'visitante';
+      if (Array.isArray(valor) && /gol|anot|incidenc|evento/i.test(k)) {
+        const ladoLista = lado || (/(local|equipo1|team1)/.test(k) ? 'local' : /(visitante|visita|equipo2|team2)/.test(k) ? 'visitante' : '');
+        if (ladoLista) candidatos[ladoLista].push(valor);
+      }
+      if (valor && typeof valor === 'object') recorrer(valor, lado, clave, profundidad + 1);
+    }
+  };
+  recorrer(datos);
+  const convertir = (lista) => {
+    const salida = [];
+    for (const item of lista) {
+      if (!item || typeof item !== 'object') continue;
+      const nombre = String(buscarValor(item, [
+        'nombre_jugador','nombre_goleador','nombre_anotador','jugador_nombre',
+        'nombre_completo','nombre_visible','nombre_real','nombre','jugador','anotador'
+      ]) || '').trim();
+      const minutoRaw = buscarValor(item, [
+        'minuto_gol','minuto_anotacion','minuto','min','tiempo_gol','tiempo','minuto_juego'
+      ]);
+      if (!nombre || minutoRaw === '') continue;
+      const minutoTexto = String(minutoRaw).trim();
+      const minuto = /['′’]/.test(minutoTexto) ? minutoTexto : `${minutoTexto.replace(/\\s*(?:min|mins|minutos)\\.?$/i, '')}'`;
+      if (!salida.some(x => normalizarClave(x.nombre) === normalizarClave(nombre) && x.minutos === minuto)) {
+        salida.push({ nombre, minutos: minuto });
+      }
+    }
+    return salida;
+  };
+  for (const lado of ['local','visitante']) {
+    const unicos = [];
+    for (const lista of candidatos[lado]) {
+      for (const item of convertir(lista)) {
+        if (!unicos.some(x => normalizarClave(x.nombre) === normalizarClave(item.nombre) && x.minutos === item.minutos)) unicos.push(item);
+      }
+    }
+    listas[lado] = unicos;
+  }
+  if (!listas.local.length && !listas.visitante.length) return null;
+  const marcadorLocal = Number(marcador?.local);
+  const marcadorVisitante = Number(marcador?.visitante);
+  // Solo damos por válida la extracción si el número de anotaciones coincide
+  // con el marcador oficial; así evitamos mostrar eventos incompletos como goleadoras definitivas.
+  if (Number.isFinite(marcadorLocal) && Number.isFinite(marcadorVisitante) &&
+      (listas.local.length !== marcadorLocal || listas.visitante.length !== marcadorVisitante)) return null;
+  return listas;
+}
+
 function extraerActaCompletaFfcv(html, rival, condicion) {
   const fuente = String(html || '').replace(/<!--[\s\S]*?-->/g, ' ');
   const equipoLocal = leerCampoJsonActaFfcv(fuente, 'equipo_local');
@@ -4715,8 +4809,10 @@ function extraerActaCompletaFfcv(html, rival, condicion) {
   const actaLocal = crearActa(plantillaLocal, esquemaLocal, extraerTecnicos('local'));
   const actaVisitante = crearActa(plantillaVisitante, esquemaVisitante, extraerTecnicos('visitante'));
   const marcador = extraerMarcadorActaFfcv(fuente, rival, condicion);
+  const goleadores = extraerGoleadoresActaFfcv(fuente, marcador);
   return {
     resultado: marcador.resultado || '',
+    goleadores,
     actaLocal,
     actaVisitante,
     recuento: {
