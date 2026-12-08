@@ -2593,3 +2593,27 @@ body,
 ) :is(p, span, strong, label, small, li, a, .info-card-sub, .training-session, .training-session-time, .training-session-category):not(.tag):not(.badge):not(.chip):not(.status-badge):not(button) {
   color: #f8fafc !important;
 }
+
+
+/* Fondo azul elegante multiton: gradiente azul con profundidad, solo en superficies de tarjetas.
+   Los botones y controles conservan sus propios colores y estilos. */
+:is(
+  .card,
+  .modal-card,
+  .auth-card,
+  .mi-perfil-card,
+  .training-location-card,
+  .clasificacion-card,
+  .liga-goleador-card,
+  .password-change-panel,
+  .plantilla-profile-footer,
+  .plantilla-pending-notice,
+  .resultados-liga-partido,
+  .empty-state-card,
+  .partido-card
+):not(button) {
+  background-image:
+    radial-gradient(ellipse at 16% 12%, rgba(65, 119, 190, 0.48) 0%, rgba(65, 119, 190, 0) 48%),
+    radial-gradient(ellipse at 88% 82%, rgba(28, 79, 139, 0.42) 0%, rgba(28, 79, 139, 0) 52%),
+    linear-gradient(135deg, #173b70 0%, #102b55 48%, #091a32 100%) !important;
+}
