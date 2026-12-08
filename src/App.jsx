@@ -7957,7 +7957,7 @@ export default function App() {
                 ['jugados', 'jugado', 'finalizado', 'disputado'].includes(
                   String(pt?.estado || '').trim().toLowerCase()
                 );
-              const filtrados = listaSegura.filter(
+              const filtradosBase = listaSegura.filter(
                 (pt) =>
                   pt &&
                   typeof pt === 'object' &&
@@ -7966,6 +7966,21 @@ export default function App() {
                     ? esJugado(pt)
                     : !esJugado(pt) && String(pt.estado || '') === 'por-jugar')
               );
+              const fechaOrdenMarcador = (pt) => {
+                const valor = String(pt?.fecha || '').trim();
+                const europea = valor.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+                if (europea) {
+                  return new Date(Number(europea[3]), Number(europea[2]) - 1, Number(europea[1])).getTime();
+                }
+                const iso = valor.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+                if (iso) {
+                  return new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3])).getTime();
+                }
+                return 0;
+              };
+              const filtrados = partidosSubtab === 'marcadores'
+                ? [...filtradosBase].sort((a, b) => fechaOrdenMarcador(b) - fechaOrdenMarcador(a))
+                : filtradosBase;
               const claveUsr = miClavePerfil || 'usuario_actual';
 
               if (filtrados.length === 0) {
