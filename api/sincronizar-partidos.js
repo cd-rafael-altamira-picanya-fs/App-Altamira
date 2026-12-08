@@ -4376,10 +4376,12 @@ async function resolverCodigosCompeticionFfcv(categoria, sesionExistente = null)
 }
 
 async function leerResultadosJornadaFfcv(body) {
-  const { jornada, categoria, todas } = body || {};
+  const { jornada, categoria, todas, jornadas: jornadasEntrada, soloAltamira = false } = body || {};
   if (!categoria) throw new Error('Falta indicar la categoría para descubrir su competición oficial.');
-  const jornadasSolicitadas = todas ? null : [Number(jornada)];
-  if (jornadasSolicitadas && jornadasSolicitadas.some(j => !Number.isInteger(j) || j < 1 || j > 40)) throw new Error('Número de jornada no válido.');
+  const jornadasSolicitadas = todas ? null : Array.isArray(jornadasEntrada)
+    ? [...new Set(jornadasEntrada.map(Number).filter(j => Number.isInteger(j) && j >= 1 && j <= 40))].sort((a, b) => a - b)
+    : [Number(jornada)];
+  if (jornadasSolicitadas && (!jornadasSolicitadas.length || jornadasSolicitadas.some(j => !Number.isInteger(j) || j < 1 || j > 40))) throw new Error('Número de jornada no válido.');
 
   const sesion = await crearSesionApiFfcv();
   const codigos = await resolverCodigosCompeticionFfcv(categoria, sesion);
@@ -4448,6 +4450,7 @@ async function leerResultadosJornadaFfcv(body) {
     if(!urlPartido&&codActa)urlPartido='https://ffcv.es/competiciones/partidos/partido.php?cod_partido='+encodeURIComponent(codActa);
     if(!codActa||!urlPartido||!partido.local||!partido.visitante)continue;
     if(/^(descansa|descanso)$/i.test(partido.local)||/^(descansa|descanso)$/i.test(partido.visitante))continue;
+    if(soloAltamira && String(partido.codEquipoLocal||'')!==String(codigos.equipoCodigo) && String(partido.codEquipoVisitante||'')!==String(codigos.equipoCodigo))continue;
     partidosConActa.push({...partido,codActa,urlPartido});
   }
   let debugActas={enlacesEncontrados:partidosConActa.length,consultadas:0,actualizados:0,actasConPlantilla:0,errores:[],jugadoresLocal:0,jugadoresVisitante:0,sinEnlace:0,detalles:[]};
@@ -4862,6 +4865,30 @@ async function consultarResultadosAlternativosFutbuteo(partidos, categoria) {
 }
 
 
+function obtenerJornadasPasadasCategoria(categoria) {
+  const clave = obtenerClaveCategoriaResultados(categoria);
+  const base = clave === 'valenta'
+    ? PARTIDOS_VALENTA_CAPTURAS_FFCV
+    : clave === 'juvenil'
+    ? PARTIDOS_JUVENIL_CAPTURAS_FFCV
+    : PARTIDOS_ALEVIN_CAPTURAS_FFCV;
+  const partesHoy = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Madrid', day: '2-digit', month: '2-digit', year: 'numeric'
+  }).formatToParts(new Date());
+  const hoy = partesHoy.find(p => p.type === 'year').value + '-' +
+    partesHoy.find(p => p.type === 'month').value + '-' +
+    partesHoy.find(p => p.type === 'day').value;
+  const jornadas = new Set();
+  for (const partido of base || []) {
+    const m = /^(\\d{2})\\/(\\d{2})\\/(\\d{4})$/.exec(String(partido?.fecha || '').trim());
+    if (!m) continue;
+    const fecha = m[3] + '-' + m[2] + '-' + m[1];
+    const jornada = Number(partido.jornada || /_j(\\d+)/i.exec(String(partido.id || ''))?.[1]);
+    if (fecha <= hoy && Number.isInteger(jornada) && jornada >= 1 && jornada <= 40) jornadas.add(jornada);
+  }
+  return [...jornadas].sort((a, b) => a - b);
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ ok: false, error: 'Método no permitido' });
@@ -5011,18 +5038,69 @@ export default async function handler(req, res) {
     );
 
     let partidosFinales =
-      codEquipoMatch?.[1] === '28929097'
+      codEquipoMatch?.[1] === '904778052' || codEquipoMatch?.[1] === '28929097'
         ? combinarConCalendarioBase(PARTIDOS_ALEVIN_CAPTURAS_FFCV, partidos, categoria, urlExitosa)
         : codEquipoMatch?.[1] === '26848'
         ? combinarConCalendarioBase(PARTIDOS_VALENTA_CAPTURAS_FFCV, partidos, categoria, urlExitosa)
         : partidos;
 
-    // Consultamos el enlace directo del acta FFCV cuando el calendario ya conoce
-    // el partido, pero todavía no tiene marcador. Nunca añadimos un encuentro nuevo.
+    // La ficha del equipo puede exigir inicio de sesión aunque el API oficial de
+    // resultados siga disponible. En ese caso descubrimos los codActa desde el
+    // selector oficial de competición/grupo y recuperamos solo las jornadas pasadas
+    // del Altamira, sin descargar las actas de todos los equipos del grupo.
+    let recuperacionOficial = { jornadasConsultadas: [], partidosConActa: 0, actasConPlantilla: 0, error: '' };
+    try {
+      const jornadasPasadas = obtenerJornadasPasadasCategoria(categoria);
+      if (jornadasPasadas.length) {
+        const datosOficiales = await leerResultadosJornadaFfcv({
+          categoria, jornadas: jornadasPasadas, soloAltamira: true
+        });
+        const codigoAltamira = String(FFCV_RESULTADOS_CATEGORIAS[obtenerClaveCategoriaResultados(categoria)]?.equipoCodigo || '');
+        const oficiales = (datosOficiales.jornadas || []).flatMap(j => j.partidos || [])
+          .filter(p => String(p.codEquipoLocal || '') === codigoAltamira || String(p.codEquipoVisitante || '') === codigoAltamira);
+        const porJornada = new Map(oficiales.map(p => [Number(p.jornada), p]));
+        partidosFinales = partidosFinales.map(previo => {
+          const jornada = Number(previo.jornada || /_j(\\d+)/i.exec(String(previo.id || ''))?.[1]);
+          const oficial = porJornada.get(jornada);
+          if (!oficial) return previo;
+          const altamiraLocal = String(oficial.codEquipoLocal || '') === codigoAltamira;
+          const altamiraVisitante = String(oficial.codEquipoVisitante || '') === codigoAltamira;
+          if (!altamiraLocal && !altamiraVisitante) return previo;
+          const rivalOficial = altamiraLocal ? oficial.visitante : oficial.local;
+          const condicionOficial = altamiraLocal ? 'Local' : 'Visitante';
+          return {
+            ...previo,
+            rival: rivalOficial || previo.rival,
+            condicion: condicionOficial,
+            fecha: oficial.fecha || previo.fecha,
+            resultado: oficial.resultado || previo.resultado || '',
+            estado: oficial.resultado || previo.resultado ? 'jugados' : previo.estado,
+            codActa: oficial.codActa || previo.codActa || '',
+            urlPartido: oficial.urlPartido || previo.urlPartido || '',
+            actaLocal: oficial.actaLocal || previo.actaLocal || null,
+            actaVisitante: oficial.actaVisitante || previo.actaVisitante || null,
+            goleadores: oficial.goleadores || previo.goleadores || null,
+            ...(oficial.fuenteActa ? { fuenteActa: oficial.fuenteActa } : {})
+          };
+        });
+        recuperacionOficial = {
+          jornadasConsultadas: jornadasPasadas,
+          partidosConActa: oficiales.length,
+          actasConPlantilla: oficiales.filter(p => p.actaLocal || p.actaVisitante).length,
+          error: ''
+        };
+      }
+    } catch (errorRecuperacion) {
+      recuperacionOficial.error = errorRecuperacion?.message || 'No se pudo consultar el API oficial de resultados.';
+    }
+    console.log('[recuperacion-actas-ffcv]', JSON.stringify({ categoria, ...recuperacionOficial }));
+
+    // Segundo intento: enlaces directos que ya estuvieran archivados en el calendario.
     const lecturaActasFfcv = await consultarActasDirectasFfcv(partidosFinales, categoria);
     partidosFinales = lecturaActasFfcv.partidos;
     console.log('[actas-ffcv]', JSON.stringify({
       categoria,
+      recuperacionOficial,
       ...lecturaActasFfcv.debug
     }));
 
