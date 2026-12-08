@@ -2617,3 +2617,11 @@ body,
     radial-gradient(ellipse at 88% 82%, rgba(28, 79, 139, 0.42) 0%, rgba(28, 79, 139, 0) 52%),
     linear-gradient(135deg, #173b70 0%, #102b55 48%, #091a32 100%) !important;
 }
+
+
+/* Nombre del club destacado en dorado dentro de las tarjetas. */
+.partido-equipo-club {
+  color: #f4d36a !important;
+  font-weight: 900 !important;
+  text-shadow: 0 1px 8px rgba(244, 211, 106, 0.16);
+}
