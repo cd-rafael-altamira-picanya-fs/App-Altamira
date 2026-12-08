@@ -8090,7 +8090,7 @@ export default function App() {
                       >
                         <button
                           type="button"
-                          className={`btn-rsvp ${miEstadoAsis === 'si' ? 'yes active' : ''}`}
+                          className={`btn-rsvp yes ${miEstadoAsis === 'si' ? 'active' : ''}`}
                           onClick={() => marcarAsistenciaPartido(pt.id, 'si')}
                         >
                           Asisto
