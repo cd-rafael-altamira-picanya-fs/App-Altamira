@@ -3913,7 +3913,7 @@ function EscudoEquipoDetalle({ nombreEquipo, escudoCargado, tamano = 42 }) {
 }
 
 function FilaJugadorAlineacion({ jugador, mostrarDorsal = true, temaAzul = false }) {
-  const partesNombre = String(jugador?.nombre || '').trim().split(/\\s+/).filter(Boolean);
+  const partesNombre = String(jugador?.nombre || '').trim().split(/\s+/).filter(Boolean);
   const inicial = partesNombre.length > 1
     ? `${partesNombre[0][0]}${partesNombre[1][0]}`.toUpperCase()
     : (partesNombre[0]?.[0] || 'J').toUpperCase();
