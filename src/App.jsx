@@ -4717,7 +4717,7 @@ function PantallaDetallePartidoSeleccionado({
                           </div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
                             {alineacionActual.titulares.map((jug, i) => (
-                              <FilaJugadorAlineacion key={`tit_${i}`} jugador={jug} mostrarDorsal={true} />
+                              <FilaJugadorAlineacion key={`tit_${i}`} jugador={jug} mostrarDorsal={true} temaAzul={true} />
                             ))}
                           </div>
                         </>
@@ -4741,7 +4741,7 @@ function PantallaDetallePartidoSeleccionado({
                           </div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
                             {alineacionActual.suplentes.map((jug, i) => (
-                              <FilaJugadorAlineacion key={`sup_${i}`} jugador={jug} mostrarDorsal={true} />
+                              <FilaJugadorAlineacion key={`sup_${i}`} jugador={jug} mostrarDorsal={true} temaAzul={true} />
                             ))}
                           </div>
                         </>
@@ -4754,7 +4754,7 @@ function PantallaDetallePartidoSeleccionado({
                           </div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                             {alineacionActual.cuerpoTecnico.map((miembro, i) => (
-                              <FilaJugadorAlineacion key={`ct_${i}`} jugador={miembro} mostrarDorsal={false} />
+                              <FilaJugadorAlineacion key={`ct_${i}`} jugador={miembro} mostrarDorsal={false} temaAzul={true} />
                             ))}
                           </div>
                         </>
