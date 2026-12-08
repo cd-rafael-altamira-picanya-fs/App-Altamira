@@ -4812,12 +4812,22 @@ function extraerActaCompletaFfcv(fuenteActa, equipoLocalEsperado, equipoVisitant
 
 function extraerMarcadorActaFfcv(fuenteActa, equipoLocalEsperado, equipoVisitanteEsperado) {
   const fuente=String(fuenteActa||'').replace(/<!--[\s\S]*?-->/g,' ');
+  const coincide=(local,visitante)=>coincideNombreEquipoActaFfcv(local,equipoLocalEsperado)&&coincideNombreEquipoActaFfcv(visitante,equipoVisitanteEsperado);
+  // El endpoint AJAX suele devolver los goles como números JSON sin comillas.
+  try {
+    const dato=JSON.parse(fuente);
+    const local=String(dato.equipo_local||dato.nombre_equipo_local||'').trim();
+    const visitante=String(dato.equipo_visitante||dato.nombre_equipo_visitante||'').trim();
+    const gl=dato.goles_local??dato.Goles_local, gv=dato.goles_visitante??dato.Goles_visitante;
+    if(coincide(local,visitante)&&/^\d{1,2}$/.test(String(gl??''))&&/^\d{1,2}$/.test(String(gv??''))) {
+      return {resultado:`${Number(gl)} - ${Number(gv)}`,motivo:''};
+    }
+  } catch { /* Puede venir incrustado en HTML o como JSON parcial. */ }
   const local=leerCampoJsonActaFfcv(fuente,'equipo_local')||leerCampoJsonActaFfcv(fuente,'nombre_equipo_local');
   const visitante=leerCampoJsonActaFfcv(fuente,'equipo_visitante')||leerCampoJsonActaFfcv(fuente,'nombre_equipo_visitante');
   const gl=leerCampoJsonActaFfcv(fuente,'goles_local')||leerCampoJsonActaFfcv(fuente,'Goles_local');
   const gv=leerCampoJsonActaFfcv(fuente,'goles_visitante')||leerCampoJsonActaFfcv(fuente,'Goles_visitante');
-  const valido=coincideNombreEquipoActaFfcv(local,equipoLocalEsperado)&&coincideNombreEquipoActaFfcv(visitante,equipoVisitanteEsperado);
-  if(valido&&/^\d{1,2}$/.test(String(gl))&&/^\d{1,2}$/.test(String(gv)))return {resultado:`${Number(gl)} - ${Number(gv)}`,motivo:''};
+  if(coincide(local,visitante)&&/^\d{1,2}$/.test(String(gl))&&/^\d{1,2}$/.test(String(gv)))return {resultado:`${Number(gl)} - ${Number(gv)}`,motivo:''};
   return {resultado:'',motivo:'El acta no publica un marcador verificable para estos dos equipos.'};
 }
 
