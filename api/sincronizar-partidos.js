@@ -4889,10 +4889,10 @@ function obtenerJornadasPasadasCategoria(categoria) {
     partesHoy.find(p => p.type === 'day').value;
   const jornadas = new Set();
   for (const partido of base || []) {
-    const m = /^(\\d{2})\\/(\\d{2})\\/(\\d{4})$/.exec(String(partido?.fecha || '').trim());
+    const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(partido?.fecha || '').trim());
     if (!m) continue;
     const fecha = m[3] + '-' + m[2] + '-' + m[1];
-    const jornada = Number(partido.jornada || /_j(\\d+)/i.exec(String(partido.id || ''))?.[1]);
+    const jornada = Number(partido.jornada || /_j(\d+)/i.exec(String(partido.id || ''))?.[1]);
     if (fecha <= hoy && Number.isInteger(jornada) && jornada >= 1 && jornada <= 40) jornadas.add(jornada);
   }
   return [...jornadas].sort((a, b) => a - b);
