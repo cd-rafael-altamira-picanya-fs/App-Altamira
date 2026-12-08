@@ -8035,7 +8035,7 @@ export default function App() {
                 const urlMapaTarjeta = construirUrlGoogleMapsPartido(
                   pabellonLimpio || pt?.pabellon,
                   pt?.urlMapa || obtenerUbicacionConocidaFfcv(pt?.categoria || categoriaActiva, pt?.fecha)?.urlMapa || ''
-                );
+                ) || construirUrlGoogleMapsPartido(pabellonSegura);
                 const esDescansoTarjeta =
                   condicionSegura === 'Descanso' || rivalSeguro === 'Descansa';
                 const respaldoResultadoTarjeta = '';
@@ -8086,15 +8086,15 @@ export default function App() {
                       {horaSegura && horaSegura !== 'Por confirmar' && <span>🕒 {horaSegura}</span>}
                     </div>
                     <p className="aviso-body partido-pabellon">
-                      {urlMapaTarjeta ? (
+                      {urlMapaTarjeta && pabellonSegura !== 'Por confirmar' ? (
                         <a
                           href={urlMapaTarjeta}
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          style={{ color: '#bfdbfe', textDecoration: 'underline', textUnderlineOffset: 3, fontWeight: 800 }}
+                          style={{ color: '#7dd3fc', textDecoration: 'underline', textDecorationColor: '#7dd3fc', textUnderlineOffset: 3, fontWeight: 900, opacity: 1 }}
                         >
-                          📍 PÍNCHAME AQUÍ Y TE GUÍO AL ENCUENTRO
+                          <span style={{ color: '#7dd3fc' }}>📍 PÍNCHAME AQUÍ Y TE GUÍO AL ENCUENTRO</span>
                         </a>
                       ) : pabellonSegura}
                     </p>
