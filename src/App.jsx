@@ -4688,11 +4688,11 @@ function PantallaDetallePartidoSeleccionado({
                   {alineacionActual && (
                     <div
                       style={{
-                        backgroundColor: '#ffffff',
-                        border: '1px solid #e2e8f0',
+                        background: 'linear-gradient(135deg, #0b1d4d 0%, #123a78 52%, #0a2459 100%)',
+                        border: '1px solid rgba(244, 211, 106, 0.65)',
                         borderRadius: 16,
                         padding: '16px 14px',
-                        boxShadow: '0 4px 16px rgba(15, 23, 42, 0.06)'
+                        boxShadow: '0 8px 24px rgba(2, 6, 23, 0.28)'
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
@@ -4702,7 +4702,7 @@ function PantallaDetallePartidoSeleccionado({
                             margin: 0,
                             fontSize: 17,
                             fontWeight: 900,
-                            color: nombreEquipoActual === NOMBRE_CLUB_APP ? '#0f172a' : '#dc2626',
+                            color: '#f4d36a',
                             lineHeight: 1.2
                           }}
                         >
