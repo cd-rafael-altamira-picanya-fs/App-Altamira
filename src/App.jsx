@@ -4128,10 +4128,25 @@ function PantallaDetallePartidoSeleccionado({
     esPartidoJugado && !esDescanso
       ? normalizarActaEquipo(partido?.actaVisitante) || normalizarActaEquipo(respaldoValenta?.actaVisitante)
       : null;
-  const goleadoresPartido =
-    esPartidoJugado && !esDescanso
-      ? respaldoValenta?.goleadores || partido?.goleadores || null
-      : null;
+  const goleadoresPartido = (() => {
+    if (!esPartidoJugado || esDescanso) return null;
+    const propios = partido?.goleadores && typeof partido.goleadores === 'object'
+      ? partido.goleadores
+      : {};
+    const respaldo = respaldoValenta?.goleadores && typeof respaldoValenta.goleadores === 'object'
+      ? respaldoValenta.goleadores
+      : {};
+    // Un respaldo con arrays vacíos no debe ocultar las goleadoras reales
+    // que ya llegaron en el partido sincronizado. Se completa cada lado
+    // por separado y nunca se reemplaza una lista real por una vacía.
+    const local = Array.isArray(propios.local) && propios.local.length
+      ? propios.local
+      : (Array.isArray(respaldo.local) ? respaldo.local : []);
+    const visitante = Array.isArray(propios.visitante) && propios.visitante.length
+      ? propios.visitante
+      : (Array.isArray(respaldo.visitante) ? respaldo.visitante : []);
+    return local.length || visitante.length ? { local, visitante } : null;
+  })();
   const tieneActaDisponible = Boolean(actaLocal || actaVisitante);
 
   useEffect(() => {
