@@ -8197,7 +8197,7 @@ export default function App() {
 
         {tab === 'resultados-liga' && (
           <div>
-            <div className="section-header">
+            <div className="section-header club-themed-header">
               <h2 className="section-title"><Award size={19} /> Resultados de Liga</h2>
             </div>
             {renderSelectorCategoriasResultados()}
