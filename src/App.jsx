@@ -3699,18 +3699,10 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
       ? resultadoPrevio
       : '';
 
-    // Si FFCV no devuelve el marcador, un encuentro cuya fecha ya pasó
-    // deja de mostrarse como pendiente. El resultado permanece vacío: nunca
-    // se inventa un marcador.
-    const fechaPartidoMatch = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(fecha);
-    const fechaPartidoPasada = fechaPartidoMatch
-      ? new Date(Number(fechaPartidoMatch[3]), Number(fechaPartidoMatch[2]) - 1, Number(fechaPartidoMatch[1]))
-          < new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate())
-      : false;
-    const estadoFinal =
-      esDescanso || Boolean(resultadoPropio) || raw.estado === 'jugados' || fechaPartidoPasada
-        ? 'jugados'
-        : 'por-jugar';
+    // Una fecha pasada no demuestra que el partido se haya disputado.
+    // Se mueve a Marcadores solo con marcador válido o descanso oficial.
+    // Así se evita que una falta de respuesta de FFCV genere falsos partidos jugados.
+    const estadoFinal = esDescanso || Boolean(resultadoPropio) ? 'jugados' : 'por-jugar';
 
     if (previo?.estado !== 'jugados' && estadoFinal === 'jugados') {
       pasadosAJugadosCount += 1;
