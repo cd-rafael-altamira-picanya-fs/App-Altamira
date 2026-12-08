@@ -4866,7 +4866,10 @@ async function fetchActaHtmlFfcv(urlOriginal, rivalEsperado = '') {
       const puntuacion = (tieneAltamira ? 8 : 0) + (tieneRival ? 6 : 0) +
         (tieneJugadoras ? 5 : 0) + (tieneMarcador ? 3 : 0) + (tieneEquiposJson ? 2 : 0);
       candidatas.push({
-        html, url, puntuacion,
+        // Conservar la fuente que realmente se ha validado: si la API AJAX
+        // devolvió el JSON oficial, no debemos descartarlo y devolver solo
+        // el HTML-esqueleto de la ficha (que no contiene los equipos/jugadoras).
+        html, fuenteActa, url, puntuacion,
         diagnostico: {
           urlFinal: resp.url || url,
           longitud: html.length,
@@ -4890,7 +4893,7 @@ async function fetchActaHtmlFfcv(urlOriginal, rivalEsperado = '') {
   if (!candidatas.length) throw new Error(errores.join(' | ') || 'No se pudo descargar el acta oficial FFCV.');
   candidatas.sort((a, b) => b.puntuacion - a.puntuacion);
   const mejor = candidatas[0];
-  return { html: mejor.html, url: mejor.url, diagnostico: mejor.diagnostico, variantes: candidatas.map(c => c.diagnostico) };
+  return { html: mejor.fuenteActa || mejor.html, url: mejor.url, diagnostico: mejor.diagnostico, variantes: candidatas.map(c => c.diagnostico) };
 }
 async function consultarActasDirectasFfcv(partidos, categoria) {
   if (!Array.isArray(partidos)) return { partidos, debug: { consultadas: 0, actualizados: 0, actasConPlantilla: 0, errores: [] } };
