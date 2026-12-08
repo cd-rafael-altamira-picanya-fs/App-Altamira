@@ -4713,7 +4713,7 @@ function extraerGoleadoresActaFfcv(fuente, marcador) {
       ]);
       if (!nombre || minutoRaw === '') continue;
       const minutoTexto = String(minutoRaw).trim();
-      const minuto = /['′’]/.test(minutoTexto) ? minutoTexto : `${minutoTexto.replace(/\\s*(?:min|mins|minutos)\\.?$/i, '')}'`;
+      const minuto = /['′’]/.test(minutoTexto) ? minutoTexto : `${minutoTexto.replace(/\s*(?:min|mins|minutos)\.?$/i, '')}'`;
       if (!salida.some(x => normalizarClave(x.nombre) === normalizarClave(nombre) && x.minutos === minuto)) {
         salida.push({ nombre, minutos: minuto });
       }
@@ -4730,8 +4730,9 @@ function extraerGoleadoresActaFfcv(fuente, marcador) {
     listas[lado] = unicos;
   }
   if (!listas.local.length && !listas.visitante.length) return null;
-  const marcadorLocal = Number(marcador?.local);
-  const marcadorVisitante = Number(marcador?.visitante);
+  const partesMarcador = /^(\\d{1,2})\\s*[-:]\\s*(\\d{1,2})$/.exec(String(marcador?.resultado || '').trim());
+  const marcadorLocal = Number(marcador?.local ?? partesMarcador?.[1]);
+  const marcadorVisitante = Number(marcador?.visitante ?? partesMarcador?.[2]);
   // Solo damos por válida la extracción si el número de anotaciones coincide
   // con el marcador oficial; así evitamos mostrar eventos incompletos como goleadoras definitivas.
   if (Number.isFinite(marcadorLocal) && Number.isFinite(marcadorVisitante) &&
