@@ -4532,73 +4532,7 @@ function extraerMarcadorEntreEquiposFutbuteo(html, rival, condicion) {
   return { resultado: '', motivo: 'La ficha no publica un marcador confirmado entre los dos equipos.' };
 }
 
-function extraerArrayJsonActaFfcv(fuente, clave) {
-  const texto = String(fuente || '');
-  const escapar = valor => String(valor).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const patron = new RegExp("(?:[\"']" + escapar(clave) + "[\"']|\\b" + escapar(clave) + "\\b)\\s*:", "gi");
-  const leerEquilibrado = (desde, apertura, cierre) => {
-    let profundidad = 0;
-    let dentroCadena = false;
-    let escapado = false;
-    for (let i = desde; i < texto.length; i++) {
-      const ch = texto[i];
-      if (dentroCadena) {
-        if (escapado) escapado = false;
-        else if (ch === '\\') escapado = true;
-        else if (ch === '"') dentroCadena = false;
-        continue;
-      }
-      if (ch === '"') dentroCadena = true;
-      else if (ch === apertura) profundidad++;
-      else if (ch === cierre && --profundidad === 0) return texto.slice(desde, i + 1);
-    }
-    return '';
-  };
-  const limpiarJson = valor => String(valor)
-    .replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'")
-    .replace(/&amp;/gi, '&').trim();
-  let coincidencia;
-  while ((coincidencia = patron.exec(texto))) {
-    let cursor = patron.lastIndex;
-    while (/\s/.test(texto[cursor] || '')) cursor++;
-    // La propiedad puede estar separada de su valor por comentarios o
-    // envoltorios generados por el portal; no descartamos por una distancia fija.
-    const siguiente = texto.slice(cursor, cursor + 80);
-    const indiceArray = siguiente.indexOf('[');
-    if (indiceArray >= 0 && !/[;}]/.test(siguiente.slice(0, indiceArray))) {
-      const inicio = cursor + indiceArray;
-      const bloque = leerEquilibrado(inicio, '[', ']');
-      if (bloque) {
-        try {
-          const lista = JSON.parse(limpiarJson(bloque));
-          if (Array.isArray(lista) && lista.length) return lista;
-        } catch { /* probar la siguiente aparición de la propiedad */ }
-      }
-    }
-    // Algunas respuestas incrustan el JSON del array como una cadena.
-    if (texto[cursor] === '"') {
-      let fin = cursor + 1;
-      let escapado = false;
-      for (; fin < texto.length; fin++) {
-        const ch = texto[fin];
-        if (escapado) escapado = false;
-        else if (ch === '\\') escapado = true;
-        else if (ch === '"') break;
-      }
-      if (fin < texto.length) {
-        try {
-          const decodificado = JSON.parse(texto.slice(cursor, fin + 1));
-          if (typeof decodificado === 'string' && decodificado.trim().startsWith('[')) {
-            const lista = JSON.parse(limpiarJson(decodificado));
-            if (Array.isArray(lista) && lista.length) return lista;
-          }
-        } catch { /* probar siguiente aparición */ }
-      }
-    }
-  }
-  return [];
-}
-
+// La extracción de arrays JSON se implementa en el lector recursivo inferior.
 
 function normalizarClaveActaFfcv(v){return normalizarClave(String(v??'')).replace(/[^a-z0-9]/g,'');}
 function obtenerObjetoJsonActaFfcv(fuente){
