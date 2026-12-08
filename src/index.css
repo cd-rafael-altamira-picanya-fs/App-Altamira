@@ -2660,3 +2660,16 @@ body,
   text-decoration-color: #7dd3fc !important;
   opacity: 1 !important;
 }
+
+
+/* Mantener visibles los números de los marcadores sobre su fondo blanco. */
+.partido-card .partido-marcador,
+.partido-marcador {
+  color: #102544 !important;
+  -webkit-text-fill-color: #102544 !important;
+  background: #ffffff !important;
+}
+.resultados-liga-partido .resultados-liga-marcador {
+  color: #102544 !important;
+  -webkit-text-fill-color: #102544 !important;
+}
