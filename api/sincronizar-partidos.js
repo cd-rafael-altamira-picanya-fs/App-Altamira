@@ -4377,14 +4377,18 @@ async function resolverCodigosCompeticionFfcv(categoria, sesionExistente = null)
 async function leerResultadosJornadaFfcv(body) {
   const { jornada, categoria, todas } = body || {};
   if (!categoria) throw new Error('Falta indicar la categoría para descubrir su competición oficial.');
-  const cat = normalizarClaveFfcvResolver(categoria);
-  const maxJornadas = /benjamin|alevin/.test(cat) ? 22 : 30;
-  const jornadas = todas ? Array.from({ length: maxJornadas }, (_, i) => i + 1) : [Number(jornada)];
-  if (jornadas.some(j => !Number.isInteger(j) || j < 1 || j > 30)) throw new Error('Número de jornada no válido.');
+  const jornadasSolicitadas = todas ? null : [Number(jornada)];
+  if (jornadasSolicitadas && jornadasSolicitadas.some(j => !Number.isInteger(j) || j < 1 || j > 40)) throw new Error('Número de jornada no válido.');
 
   const sesion = await crearSesionApiFfcv();
   const codigos = await resolverCodigosCompeticionFfcv(categoria, sesion);
   const resultados = [];
+  // La FFCV no tiene el mismo número de jornadas en todas las competiciones.
+  // Consultamos secuencialmente hasta detectar tres jornadas vacías consecutivas,
+  // con un límite de seguridad amplio para no truncar calendarios más largos.
+  const jornadas = jornadasSolicitadas || Array.from({ length: 40 }, (_, i) => i + 1);
+  let ultimaJornadaConPartidos = 0;
+  let jornadasVaciasSeguidas = 0;
   for (const j of jornadas) {
     try {
       const consulta = new URL('api/partidos/resultados_por_grupo_jornada_data.php', sesion.base);
@@ -4416,16 +4420,68 @@ async function leerResultadosJornadaFfcv(body) {
         };
       });
       resultados.push({ jornada: j, partidos, url: consulta.toString() });
+      if (partidos.length) {
+        ultimaJornadaConPartidos = j;
+        jornadasVaciasSeguidas = 0;
+      } else if (todas) {
+        jornadasVaciasSeguidas += 1;
+      }
+      if (todas && ultimaJornadaConPartidos > 0 && jornadasVaciasSeguidas >= 3) break;
     } catch (error) {
       resultados.push({ jornada: j, partidos: [], error: error?.message || 'No se pudo consultar esta jornada.' });
     }
   }
+  const totalJornadas = todas
+    ? (ultimaJornadaConPartidos || resultados.filter(x => !x.error).length)
+    : resultados.length;
+  const jornadasFinales = todas && ultimaJornadaConPartidos
+    ? resultados.filter(x => x.jornada <= ultimaJornadaConPartidos)
+    : resultados;
+  // Enriquecemos con el acta oficial los encuentros del Altamira que tengan codActa.
+  // Se conservan intactos los partidos de los demás equipos y las jornadas sin acta.
+  const codigoAltamira = String(codigos.equipoCodigo || '');
+  const actasAltamira = [];
+  const clavesActa = [];
+  for (const jornadaItem of jornadasFinales) {
+    for (const partido of jornadaItem.partidos || []) {
+      const localEsAltamira = String(partido.codEquipoLocal || '') === codigoAltamira || /rafael\\s+altamira/i.test(partido.local || '');
+      const visitanteEsAltamira = String(partido.codEquipoVisitante || '') === codigoAltamira || /rafael\\s+altamira/i.test(partido.visitante || '');
+      if (localEsAltamira === visitanteEsAltamira || !partido.codActa || !partido.urlPartido) continue;
+      const claveActa = String(partido.codActa);
+      clavesActa.push(claveActa);
+      actasAltamira.push({
+        ...partido,
+        rival: localEsAltamira ? partido.visitante : partido.local,
+        condicion: localEsAltamira ? 'local' : 'visitante'
+      });
+    }
+  }
+  let debugActas = { enlacesEncontrados: actasAltamira.length, consultadas: 0, actualizados: 0, actasConPlantilla: 0, errores: [] };
+  if (actasAltamira.length) {
+    const lecturaActas = await consultarActasDirectasFfcv(actasAltamira, categoria);
+    debugActas = lecturaActas.debug;
+    const actasPorCodigo = new Map((lecturaActas.partidos || []).map(p => [String(p.codActa || ''), p]));
+    for (const jornadaItem of jornadasFinales) {
+      jornadaItem.partidos = (jornadaItem.partidos || []).map(p => {
+        const enriquecido = actasPorCodigo.get(String(p.codActa || ''));
+        if (!enriquecido) return p;
+        return {
+          ...p,
+          ...(enriquecido.resultado ? { resultado: enriquecido.resultado } : {}),
+          ...(enriquecido.actaLocal ? { actaLocal: enriquecido.actaLocal } : {}),
+          ...(enriquecido.actaVisitante ? { actaVisitante: enriquecido.actaVisitante } : {}),
+          ...(enriquecido.goleadores ? { goleadores: enriquecido.goleadores } : {}),
+          ...(enriquecido.fuenteActa ? { fuenteActa: enriquecido.fuenteActa } : {})
+        };
+      });
+    }
+  }
   return {
-    url: resultados.find(x => x.url)?.url || '',
+    url: jornadasFinales.find(x => x.url)?.url || '',
     htmlLength: 0, filasHtml: 0,
-    filasValidas: resultados.reduce((n, x) => n + x.partidos.length, 0),
-    bloquesScript: 0, bloquesJson: resultados.length,
-    codigos, jornadas: resultados
+    filasValidas: jornadasFinales.reduce((n, x) => n + x.partidos.length, 0),
+    bloquesScript: 0, bloquesJson: jornadasFinales.length,
+    codigos, jornadas: jornadasFinales, totalJornadas, debugActas
   };
 }
 
@@ -4713,9 +4769,11 @@ function extraerGoleadoresActaFfcv(fuente, marcador) {
       const minutoRaw = buscarValor(item, [
         'minuto_gol','minuto_anotacion','minuto','min','tiempo_gol','tiempo','minuto_juego'
       ]);
-      if (!nombre || minutoRaw === '') continue;
-      const minutoTexto = String(minutoRaw).trim();
-      const minuto = /['′’]/.test(minutoTexto) ? minutoTexto : `${minutoTexto.replace(/\s*(?:min|mins|minutos)\.?$/i, '')}'`;
+      if (!nombre) continue;
+      const minutoTexto = String(minutoRaw ?? '').trim();
+      const minuto = minutoTexto
+        ? (/['′’]/.test(minutoTexto) ? minutoTexto : `${minutoTexto.replace(/\s*(?:min|mins|minutos)\.?$/i, '')}'`)
+        : '';
       if (!salida.some(x => normalizarClave(x.nombre) === normalizarClave(nombre) && x.minutos === minuto)) {
         salida.push({ nombre, minutos: minuto });
       }
@@ -4735,10 +4793,8 @@ function extraerGoleadoresActaFfcv(fuente, marcador) {
   const partesMarcador = /^(\\d{1,2})\\s*[-:]\\s*(\\d{1,2})$/.exec(String(marcador?.resultado || '').trim());
   const marcadorLocal = Number(marcador?.local ?? partesMarcador?.[1]);
   const marcadorVisitante = Number(marcador?.visitante ?? partesMarcador?.[2]);
-  // Solo damos por válida la extracción si el número de anotaciones coincide
-  // con el marcador oficial; así evitamos mostrar eventos incompletos como goleadoras definitivas.
-  if (Number.isFinite(marcadorLocal) && Number.isFinite(marcadorVisitante) &&
-      (listas.local.length !== marcadorLocal || listas.visitante.length !== marcadorVisitante)) return null;
+  // No descartamos una lista parcial cuando la FFCV omite algún minuto o evento.
+  // El marcador oficial se conserva por separado; una lista vacía sigue siendo null.
   return listas;
 }
 
@@ -5061,6 +5117,7 @@ async function consultarActasDirectasFfcv(partidos, categoria) {
           estado: 'jugados',
           ...(lectura.actaLocal ? { actaLocal: lectura.actaLocal } : {}),
           ...(lectura.actaVisitante ? { actaVisitante: lectura.actaVisitante } : {}),
+          ...(lectura.goleadores ? { goleadores: lectura.goleadores } : {}),
           ...(tienePlantilla ? { fuenteActa: 'Acta oficial FFCV' } : {})
         };
         if (lectura.resultado) debug.actualizados += 1;
