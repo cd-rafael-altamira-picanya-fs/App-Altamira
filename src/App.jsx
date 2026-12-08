@@ -7963,7 +7963,10 @@ export default function App() {
                   typeof pt === 'object' &&
                   normalizarCategoria(pt.categoria || '') === normalizarCategoria(categoriaActiva || '') &&
                   (partidosSubtab === 'marcadores'
-                    ? esJugado(pt)
+                    ? esJugado(pt) &&
+                      String(pt?.condicion || '').trim().toLowerCase() !== 'descanso' &&
+                      String(pt?.rival || '').trim().toLowerCase() !== 'descansa' &&
+                      String(pt?.resultado || pt?.marcador || '').trim().toLowerCase() !== 'descansa'
                     : !esJugado(pt) && String(pt.estado || '') === 'por-jugar')
               );
               const fechaOrdenMarcador = (pt) => {
