@@ -4397,13 +4397,13 @@ async function leerResultadosJornadaFfcv(body) {
       consulta.searchParams.set('cod_competicion', codigos.competicion);
       consulta.searchParams.set('cod_grupo', codigos.grupo);
       consulta.searchParams.set('cod_jornada', String(j));
-      const respuesta = await consultarApiFfcv(sesion, consulta.pathname.replace(/^\\//, '') + consulta.search);
+      const respuesta = await consultarApiFfcv(sesion, consulta.pathname.replace(/^\//, '') + consulta.search);
       const partidos = (respuesta.partidos || []).map(partido => {
         const resultado = String(partido.resultado || '').trim();
         const codActa = String(partido.codacta || '').trim();
         const estadoRaw = String(partido.estado || partido.estado_partido || '').trim();
-        const esCeroCero = /^0\\s*[-:]\\s*0$/.test(resultado);
-        const esMarcadorConfirmado = /^\\d{1,2}\\s*[-:]\\s*\\d{1,2}$/.test(resultado) &&
+        const esCeroCero = /^0\s*[-:]\s*0$/.test(resultado);
+        const esMarcadorConfirmado = /^\d{1,2}\s*[-:]\s*\d{1,2}$/.test(resultado) &&
           (!esCeroCero || Boolean(codActa) || /jugad|finaliz|disputad/i.test(estadoRaw));
         const local = String(partido.local || '');
         const visitante = String(partido.visitante || '');
@@ -4789,7 +4789,7 @@ function extraerGoleadoresActaFfcv(fuente, marcador) {
     listas[lado] = unicos;
   }
   if (!listas.local.length && !listas.visitante.length) return null;
-  const partesMarcador = /^(\\d{1,2})\\s*[-:]\\s*(\\d{1,2})$/.exec(String(marcador?.resultado || '').trim());
+  const partesMarcador = /^(\d{1,2})\s*[-:]\s*(\d{1,2})$/.exec(String(marcador?.resultado || '').trim());
   const marcadorLocal = Number(marcador?.local ?? partesMarcador?.[1]);
   const marcadorVisitante = Number(marcador?.visitante ?? partesMarcador?.[2]);
   // No descartamos una lista parcial cuando la FFCV omite algún minuto o evento.
