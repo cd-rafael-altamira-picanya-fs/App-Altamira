@@ -7102,10 +7102,10 @@ export default function App() {
             </div>
             <div className="player-sub">
               {esEspecialItem ? (
-                <TextoConSignoGenero texto={item.categoria || item.rol} />
+                <span className="player-role-label"><TextoConSignoGenero texto={item.categoria || item.rol} /></span>
               ) : (
                 <>
-                  {item.rol} · <TextoConSignoGenero texto={item.categoria || 'Sin categoría'} />
+                  <span className="player-role-label">{item.rol}</span> · <TextoConSignoGenero texto={item.categoria || 'Sin categoría'} />
                   {edadItem ? ` · ${edadItem} años` : ''}
                 </>
               )}
