@@ -1470,7 +1470,8 @@ td {
 .partido-descanso-nombre {
   margin: 14px 0;
   text-align: center;
-  color: #ffffff;
+  color: #f4d36a !important;
+  -webkit-text-fill-color: #f4d36a !important;
   font-weight: 900;
   font-size: 15px;
 }
