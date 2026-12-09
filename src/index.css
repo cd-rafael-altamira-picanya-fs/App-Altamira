@@ -2952,3 +2952,41 @@ body,
 .patrocinadores-plaza span {
   color: #000 !important;
 }
+
+
+/* Patrocinadores: accesos visuales a las redes oficiales. */
+.patrocinadores-redes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  margin-top: 12px;
+}
+.patrocinadores-red-social {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 11px;
+  border: 1px solid rgba(244,211,106,.55);
+  border-radius: 999px;
+  color: #fff !important;
+  background: rgba(255,255,255,.09);
+  font-size: 11px;
+  font-weight: 800;
+  text-decoration: none !important;
+  transition: background .18s ease, transform .18s ease;
+}
+.patrocinadores-red-social:hover {
+  background: rgba(255,255,255,.18);
+  transform: translateY(-1px);
+}
+.patrocinadores-red-social svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  fill: currentColor;
+}
+.patrocinadores-red-social.facebook svg { color: #78aaff; }
+.patrocinadores-red-social.instagram svg { color: #ff9ac7; }
+.patrocinadores-red-social.instagram-femenino svg { color: #ffc0dc; }
