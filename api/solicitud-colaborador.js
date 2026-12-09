@@ -153,8 +153,8 @@ export default async function handler(req, res) {
     if (!empresa || !contacto || !telefono || !email || !tipo || !consentimiento) {
       return res.status(400).json({error:'Completa los campos obligatorios y acepta el aviso de privacidad.'});
     }
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return res.status(400).json({error:'Introduce un correo electrónico válido.'});
-    if (telefono.replace(/\\D/g,'').length < 6) return res.status(400).json({error:'Introduce un teléfono válido.'});
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({error:'Introduce un correo electrónico válido.'});
+    if (telefono.replace(/\D/g,'').length < 6) return res.status(400).json({error:'Introduce un teléfono válido.'});
     if (!['solicitar_codigo','registrar_solicitud'].includes(accion)) return res.status(400).json({error:'Solicitud no válida.'});
 
     const db = services();
@@ -186,7 +186,7 @@ export default async function handler(req, res) {
       try {
         await enviarCodigoVerificacion(db, email, codigo);
       } catch (error) {
-        await verificationRef.delete().catch(() => {});
+        await verificationRef.set({codeHash: null, caducaEn: 0, intentos: 0, actualizadoEn: FieldValue.serverTimestamp()}, {merge: true}).catch(() => {});
         throw error;
       }
       return res.status(200).json({ok:true,codigoEnviado:true});
