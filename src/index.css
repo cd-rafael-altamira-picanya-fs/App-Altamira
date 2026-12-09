@@ -3330,3 +3330,46 @@ body,
   color: #ffffff !important;
   -webkit-text-fill-color: #ffffff !important;
 }
+
+
+/* Aviso modal del sistema: paleta aislada para evitar conflictos con estilos globales. */
+.alerta-sistema-card {
+  background: linear-gradient(145deg,#123252 0%,#0b1c31 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(202,170,53,.85) !important;
+  border-left: 5px solid #caaa35 !important;
+  border-radius: 18px !important;
+  box-shadow: 0 22px 65px rgba(0,0,0,.48) !important;
+  margin: 0 !important;
+}
+.alerta-sistema-card .alerta-sistema-titulo {
+  color: #ffffff !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+.alerta-sistema-card .alerta-sistema-mensaje {
+  color: #f3f6fb !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+  font-size: 14px !important;
+  line-height: 1.65 !important;
+}
+.alerta-sistema-card .alerta-sistema-aceptar {
+  display: flex !important;
+  width: 100% !important;
+  min-height: 46px !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: #caaa35 !important;
+  color: #10243b !important;
+  border: 1px solid #f4d36a !important;
+  border-radius: 12px !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+.alerta-sistema-card .alerta-sistema-aceptar:focus-visible {
+  outline: 3px solid #ffffff !important;
+  outline-offset: 3px !important;
+}
