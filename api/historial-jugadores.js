@@ -134,6 +134,14 @@ export default async function handler(req, res) {
 
     // Control de asistencia compartido: usa esta función existente para no
     // superar el límite de funciones Serverless del plan gratuito.
+    // Centro de notificaciones: lecturas privadas por usuario/perfil, compartidas entre dispositivos.
+    if (req.method === 'GET' && String(req.query?.tipo || '') === 'avisos-leidos') {
+      const user = await authorizeAttendance(req, auth, false);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const snap = await db.collection('avisos_lecturas').where('actorKey', '==', user.actorKey).limit(500).get();
+      return res.status(200).json({ ok: true, leidos: snap.docs.map(item => String(item.data().avisoId || '')).filter(Boolean) });
+    }
+
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'asistencia') {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({ error: user.error });
@@ -152,6 +160,25 @@ export default async function handler(req, res) {
         };
       }
       return res.status(200).json({ ok: true, asistencias });
+    }
+
+    if (req.method === 'POST' && req.body?.action === 'avisos-leidos') {
+      const user = await authorizeAttendance(req, auth, false);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const ids = Array.isArray(req.body?.avisoIds) ? [...new Set(req.body.avisoIds.map(value => String(value || '').trim()).filter(value => /^[a-zA-Z0-9_-]{1,180}$/.test(value)))].slice(0, 100) : [];
+      if (!ids.length) return res.status(400).json({ error: 'No hay avisos válidos para marcar como leídos.' });
+      const batch = db.batch();
+      for (const avisoId of ids) {
+        const id = createHash('sha256').update(user.actorKey + ':' + avisoId).digest('hex');
+        batch.set(db.collection('avisos_lecturas').doc(id), {
+          actorKey: user.actorKey,
+          uid: user.uid,
+          avisoId,
+          leidoEn: FieldValue.serverTimestamp()
+        }, { merge: true });
+      }
+      await batch.commit();
+      return res.status(200).json({ ok: true, guardados: ids.length });
     }
 
     if (req.method === 'POST' && req.body?.action === 'asistencia') {
