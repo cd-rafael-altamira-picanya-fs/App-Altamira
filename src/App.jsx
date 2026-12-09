@@ -8704,58 +8704,131 @@ export default function App() {
               <h2 className="section-title"><Handshake size={19} /> Patrocinadores</h2>
             </div>
 
-            <div className="patrocinadores-hero">
-              <span className="patrocinadores-kicker">C.D. RAFAEL ALTAMIRA PICANYA</span>
-              <h3>Juntos hacemos crecer el club</h3>
-              <p>Detrás de cada equipo hay esfuerzo, ilusión y familias. Con el apoyo de empresas y comercios podemos seguir ofreciendo oportunidades a nuestros jugadores y jugadoras.</p>
-            </div>
+            <section className="patrocinadores-hero-pro">
+              <div className="patrocinadores-hero-copy">
+                <span className="patrocinadores-kicker">C.D. RAFAEL ALTAMIRA PICANYA F.S.</span>
+                <h3>El futuro del deporte también se construye en equipo.</h3>
+                <p>Invitamos a empresas, comercios y profesionales de Picanya y alrededores a formar parte de un proyecto que une fútbol sala, formación y comunidad.</p>
+                <a className="patrocinadores-cta-principal"
+                  href="mailto:altamirafutbolsala@gmail.com?subject=Quiero%20colaborar%20con%20el%20C.D.%20Rafael%20Altamira%20Picanya">
+                  <Handshake size={17} /> Hablemos de colaboración
+                </a>
+                <span className="patrocinadores-hero-note">Una alianza local. Un impacto que va más allá de la pista.</span>
+              </div>
+              <div className="patrocinadores-escudo-wrap">
+                <img className="patrocinadores-escudo"
+                  src="https://c78ee855be.cbaul-cdnwnd.com/d118c1f388c7253a2a247fc2967e9cfe/200000001-93b3f93b41/escudo-con-color.jpg?ph=c78ee855be"
+                  alt="Escudo oficial del C.D. Rafael Altamira Picanya Fútbol Sala" />
+              </div>
+            </section>
 
-            <div className="patrocinadores-invitacion card">
-              <div className="patrocinadores-emblema"><Handshake size={30} /></div>
-              <h3>¿Quieres apoyar al Altamira?</h3>
-              <p>Buscamos empresas y comercios de Picanya y alrededores que quieran formar parte de nuestro proyecto deportivo y ganar visibilidad junto a nuestro club.</p>
-              <a
-                className="patrocinadores-contacto"
-                href="https://www.facebook.com/share/1EGbswnnTm/"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                <ExternalLink size={17} /> Quiero ser patrocinador
-              </a>
-              <small>Contacta con el club a través de su página oficial de Facebook.</small>
-            </div>
+            <section className="patrocinadores-manifiesto">
+              <div>
+                <span className="patrocinadores-etiqueta">NUESTRO PROYECTO</span>
+                <h3>Formamos deportistas.<br />Acompañamos personas.</h3>
+              </div>
+              <p>Creemos en el aprendizaje, el esfuerzo, la humildad, el compañerismo y la responsabilidad. Trabajamos para que cada entrenamiento sea una oportunidad de mejorar, convivir y disfrutar del fútbol sala.</p>
+            </section>
 
-            <div className="patrocinadores-beneficios">
-              <h3>¿Qué aporta tu colaboración?</h3>
-              <div className="patrocinadores-beneficio-grid">
-                <article className="patrocinadores-beneficio">
-                  <Trophy size={22} />
-                  <strong>Deporte base</strong>
-                  <span>Ayudas a impulsar el fútbol sala y el crecimiento de nuestros equipos.</span>
+            <section className="patrocinadores-foto-destacada">
+              <img
+                src="https://c78ee855be.cbaul-cdnwnd.com/d118c1f388c7253a2a247fc2967e9cfe/200000008-09e1d09e20/dando%20instruciones.jpg?ph=c78ee855be"
+                alt="Jugadoras del club escuchando indicaciones durante una sesión deportiva" />
+              <div className="patrocinadores-foto-texto">
+                <span>DEPORTE FEMENINO · FORMACIÓN · EQUIPO</span>
+                <strong>Más oportunidades.<br />Más deporte para todos y todas.</strong>
+              </div>
+            </section>
+
+            <section className="patrocinadores-razones">
+              <div className="patrocinadores-seccion-cabecera">
+                <span className="patrocinadores-etiqueta">POR QUÉ SUMARTE</span>
+                <h3>Tu empresa puede marcar la diferencia</h3>
+                <p>Colaborar con el Altamira es apoyar el deporte de proximidad y asociar tu marca a valores que construyen comunidad.</p>
+              </div>
+              <div className="patrocinadores-razones-grid">
+                <article className="patrocinadores-razon">
+                  <span className="patrocinadores-numero">01</span>
+                  <Trophy size={23} />
+                  <strong>Impulso al deporte base</strong>
+                  <p>Contribuyes a que chicos y chicas puedan aprender, entrenar y disfrutar del fútbol sala.</p>
                 </article>
-                <article className="patrocinadores-beneficio">
-                  <Award size={22} />
-                  <strong>Visibilidad local</strong>
-                  <span>Tu empresa gana presencia entre jugadores, familias y aficionados.</span>
+                <article className="patrocinadores-razon">
+                  <span className="patrocinadores-numero">02</span>
+                  <Award size={23} />
+                  <strong>Compromiso con Picanya</strong>
+                  <p>Refuerzas el vínculo de tu negocio con las familias y la vida deportiva de nuestro entorno.</p>
                 </article>
-                <article className="patrocinadores-beneficio">
-                  <Handshake size={22} />
-                  <strong>Compromiso</strong>
-                  <span>Formas parte de una iniciativa deportiva y social de nuestro entorno.</span>
+                <article className="patrocinadores-razon">
+                  <Handshake size={23} />
+                  <strong>Valores que representan</strong>
+                  <p>Tu marca se une al esfuerzo, el respeto, la igualdad y el trabajo en equipo.</p>
                 </article>
               </div>
-            </div>
+            </section>
 
-            <div className="patrocinadores-listado card">
-              <h3>Empresas que caminan con nosotros</h3>
-              <div className="patrocinadores-vacio">
-                <Handshake size={27} />
-                <strong>Este espacio espera por ti</strong>
-                <span>Próximamente mostraremos aquí los logotipos y enlaces de las empresas colaboradoras del C.D. Rafael Altamira Picanya.</span>
+            <section className="patrocinadores-formas">
+              <div className="patrocinadores-seccion-cabecera">
+                <span className="patrocinadores-etiqueta">CADA AYUDA CUENTA</span>
+                <h3>Hay muchas formas de colaborar</h3>
+                <p>Adaptamos cada propuesta a las posibilidades y objetivos de la empresa colaboradora.</p>
               </div>
-            </div>
+              <div className="patrocinadores-formas-grid">
+                <div><strong>Apoyo económico</strong><span>Una aportación para respaldar la actividad y las necesidades deportivas del club.</span></div>
+                <div><strong>Material y equipamiento</strong><span>Ayuda con material deportivo, equipaciones u otros recursos acordados.</span></div>
+                <div><strong>Servicios profesionales</strong><span>Colaboración mediante servicios útiles para el funcionamiento del proyecto.</span></div>
+                <div><strong>Apoyo a iniciativas</strong><span>Participación en actividades o acciones concretas durante la temporada.</span></div>
+              </div>
+            </section>
 
-            <p className="patrocinadores-cierre">Cada colaboración cuenta. Gracias por ayudar a construir el futuro del Altamira.</p>
+            <section className="patrocinadores-visibilidad">
+              <div className="patrocinadores-visibilidad-imagen">
+                <img
+                  src="https://c78ee855be.cbaul-cdnwnd.com/d118c1f388c7253a2a247fc2967e9cfe/200000228-ebd81ebd83/2A3A7162.jpeg?ph=c78ee855be"
+                  alt="Pancarta del C.D. Rafael Altamira Picanya con el escudo y el lema del club" />
+              </div>
+              <div className="patrocinadores-visibilidad-copy">
+                <span className="patrocinadores-etiqueta">VISIBILIDAD PARA TU MARCA</span>
+                <h3>Que tu compromiso también se vea.</h3>
+                <p>Podemos estudiar conjuntamente distintas formas de dar visibilidad a las empresas colaboradoras, según el tipo de apoyo, los espacios disponibles y los permisos necesarios.</p>
+                <ul>
+                  <li>Presencia en soportes y comunicaciones del club.</li>
+                  <li>Reconocimiento en canales digitales oficiales.</li>
+                  <li>Colaboraciones vinculadas a actividades y eventos.</li>
+                  <li>Acuerdos de temporada adaptados a cada empresa.</li>
+                </ul>
+              </div>
+            </section>
+
+            <section className="patrocinadores-colaboradores card">
+              <span className="patrocinadores-etiqueta">RED DE COLABORADORES</span>
+              <h3>Empresas que hacen equipo con nosotros</h3>
+              <p>Este espacio se reservará para mostrar a las empresas y comercios que se incorporen al proyecto.</p>
+              <div className="patrocinadores-plaza">
+                <Handshake size={25} />
+                <strong>Tu empresa puede estar aquí</strong>
+                <span>Queremos agradecer y dar visibilidad a cada entidad que apueste por el deporte local.</span>
+              </div>
+            </section>
+
+            <section className="patrocinadores-contacto-final">
+              <img src="https://c78ee855be.cbaul-cdnwnd.com/d118c1f388c7253a2a247fc2967e9cfe/200000001-93b3f93b41/escudo-con-color.jpg?ph=c78ee855be"
+                alt="" />
+              <div>
+                <span className="patrocinadores-etiqueta">¿LO HACEMOS JUNTOS?</span>
+                <h3>Hablemos de cómo colaborar.</h3>
+                <p>Cuéntanos qué tipo de colaboración tienes en mente. Estaremos encantados de escucharte y preparar una propuesta.</p>
+                <a href="mailto:altamirafutbolsala@gmail.com?subject=Patrocinio%20C.D.%20Rafael%20Altamira%20Picanya" className="patrocinadores-contacto-link">
+                  <ExternalLink size={16} /> altamirafutbolsala@gmail.com
+                </a>
+                <a href="tel:+34615828621" className="patrocinadores-contacto-link">
+                  <ExternalLink size={16} /> 615 82 86 21
+                </a>
+                <a href="https://altamira-futbol-sala.webnode.es/" target="_blank" rel="noopener noreferrer" className="patrocinadores-web-link">
+                  Visita la web oficial del club
+                </a>
+              </div>
+            </section>
           </section>
         )}
 
