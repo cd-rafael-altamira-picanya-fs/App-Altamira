@@ -1,4 +1,4 @@
-import { createHmac } from 'node:crypto';
+import { createHmac, randomInt as cryptoRandomInt } from 'node:crypto';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 
@@ -87,6 +87,55 @@ async function enviarNotificacion(db, solicitud) {
   if (!response.ok || !result.id) throw new Error('Gmail no pudo enviar el aviso.');
 }
 
+
+async function enviarCodigoVerificacion(db, email, codigo) {
+  const conexionSnap = await db.collection('configuracion_privada').doc('gmail_oauth').get();
+  const conexion = conexionSnap.exists ? conexionSnap.data() : null;
+  if (!conexion?.conectado || !conexion?.refreshToken || String(conexion.email || '').toLowerCase() !== 'texterdgc@gmail.com') {
+    throw new Error('El servicio de correo no está conectado.');
+  }
+  const clientId = process.env.GMAIL_OAUTH_CLIENT_ID;
+  const clientSecret = process.env.GMAIL_OAUTH_CLIENT_SECRET;
+  if (!clientId || !clientSecret) throw new Error('El correo de verificación no está configurado.');
+  const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: {'Content-Type':'application/x-www-form-urlencoded'},
+    body: new URLSearchParams({client_id:clientId,client_secret:clientSecret,refresh_token:conexion.refreshToken,grant_type:'refresh_token'})
+  });
+  const tokenData = await tokenResponse.json().catch(() => ({}));
+  if (!tokenResponse.ok || !tokenData.access_token) throw new Error('No se pudo conectar con el correo del club.');
+  const plain = 'Tu código de verificación para enviar una propuesta al C.D. Rafael Altamira Picanya es: ' + codigo + '\\n\\nEl código caduca en 10 minutos. Si no has solicitado este código, puedes ignorar este mensaje.';
+  const bodyHtml = '<div style="font-family:Arial,sans-serif;line-height:1.6;color:#17233b"><h2>Verifica tu correo electrónico</h2><p>Introduce este código en el formulario de colaboración:</p><p style="font-size:30px;font-weight:bold;letter-spacing:8px;color:#b58b22">' + codigo + '</p><p>El código caduca en 10 minutos. Si no has solicitado este código, puedes ignorar este mensaje.</p><p>C.D. Rafael Altamira Picanya F.S.</p></div>';
+  const mime = [
+    'From: C.D. Rafael Altamira Picanya <texterdgc@gmail.com>',
+    'To: ' + email,
+    'Subject: =?UTF-8?B?' + Buffer.from('Código de verificación - C.D. Rafael Altamira Picanya').toString('base64') + '?=',
+    'MIME-Version: 1.0',
+    'Content-Type: multipart/alternative; boundary="altamira-verificacion"',
+    '',
+    '--altamira-verificacion',
+    'Content-Type: text/plain; charset=UTF-8',
+    'Content-Transfer-Encoding: base64',
+    '',
+    b64(plain),
+    '--altamira-verificacion',
+    'Content-Type: text/html; charset=UTF-8',
+    'Content-Transfer-Encoding: base64',
+    '',
+    b64(bodyHtml),
+    '--altamira-verificacion--',
+    ''
+  ].join('\\r\\n');
+  const response = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
+    method: 'POST',
+    headers: {Authorization:'Bearer ' + tokenData.access_token,'Content-Type':'application/json'},
+    body: JSON.stringify({raw:Buffer.from(mime,'utf8').toString('base64url')})
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.id) throw new Error('No se pudo enviar el código de verificación.');
+}
+
+
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') { res.setHeader('Allow','POST'); return res.status(405).json({error:'Método no permitido.'}); }
@@ -100,18 +149,53 @@ export default async function handler(req, res) {
     const tipo = limpiar(body.tipo, 80);
     const mensaje = limpiar(body.mensaje, 2000);
     const consentimiento = body.consentimiento === true;
+    const accion = limpiar(body.accion, 30);
     if (!empresa || !contacto || !telefono || !email || !tipo || !consentimiento) {
       return res.status(400).json({error:'Completa los campos obligatorios y acepta el aviso de privacidad.'});
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({error:'Introduce un correo electrónico válido.'});
-    if (telefono.replace(/\D/g,'').length < 6) return res.status(400).json({error:'Introduce un teléfono válido.'});
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return res.status(400).json({error:'Introduce un correo electrónico válido.'});
+    if (telefono.replace(/\\D/g,'').length < 6) return res.status(400).json({error:'Introduce un teléfono válido.'});
+    if (!['solicitar_codigo','registrar_solicitud'].includes(accion)) return res.status(400).json({error:'Solicitud no válida.'});
+
     const db = services();
     const secret = process.env.GESTION_SESSION_SECRET;
     if (!secret || secret.length < 32) throw new Error('Servicio de recepción no configurado.');
     const ip = String(req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || 'unknown').split(',')[0].trim();
-    const rateId = createHmac('sha256', secret).update(ip).digest('hex');
-    const rateRef = db.collection('solicitudes_colaboradores_limites').doc(rateId);
+    const ipHash = createHmac('sha256', secret).update(ip).digest('hex');
+    const emailId = createHmac('sha256', secret).update('colaborador:' + email).digest('hex');
+    const verificationRef = db.collection('solicitudes_colaboradores_verificaciones').doc(emailId);
     const ahora = Date.now();
+
+    if (accion === 'solicitar_codigo') {
+      const codigo = String(cryptoRandomInt(100000, 1000000));
+      const codeHash = createHmac('sha256', secret).update(email + ':' + codigo).digest('hex');
+      const permitido = await db.runTransaction(async tx => {
+        const snap = await tx.get(verificationRef);
+        const anterior = snap.exists ? snap.data() : {};
+        const inicio = Number(anterior.inicioVentana || 0);
+        const envios = ahora - inicio < 60 * 60 * 1000 ? Number(anterior.envios || 0) : 0;
+        if (envios >= 5 || Number(anterior.proximoEnvio || 0) > ahora) return false;
+        tx.set(verificationRef, {
+          email, ipHash, codeHash, caducaEn: ahora + 10 * 60 * 1000,
+          intentos: 0, inicioVentana: envios ? inicio : ahora, envios: envios + 1,
+          proximoEnvio: ahora + 60 * 1000, actualizadoEn: FieldValue.serverTimestamp()
+        });
+        return true;
+      });
+      if (!permitido) return res.status(429).json({error:'Espera un minuto antes de pedir otro código. Se permiten hasta 5 códigos por hora y correo.'});
+      try {
+        await enviarCodigoVerificacion(db, email, codigo);
+      } catch (error) {
+        await verificationRef.delete().catch(() => {});
+        throw error;
+      }
+      return res.status(200).json({ok:true,codigoEnviado:true});
+    }
+
+    const codigo = limpiar(body.codigo, 6);
+    if (!/^\\d{6}$/.test(codigo)) return res.status(400).json({error:'Introduce el código de 6 cifras que hemos enviado a tu correo.'});
+
+    const rateRef = db.collection('solicitudes_colaboradores_limites').doc(ipHash);
     const permitido = await db.runTransaction(async tx => {
       const snap = await tx.get(rateRef);
       const anterior = snap.exists ? snap.data() : {};
@@ -122,7 +206,41 @@ export default async function handler(req, res) {
       return true;
     });
     if (!permitido) return res.status(429).json({error:'Has enviado varias propuestas en poco tiempo. Inténtalo más tarde.'});
-    const solicitud = {empresa,contacto,telefono,email,tipo,mensaje,estado:'pendiente',origen:'formulario_publico',creadoEn:FieldValue.serverTimestamp()};
+
+    const verificado = await db.runTransaction(async tx => {
+      const snap = await tx.get(verificationRef);
+      if (!snap.exists) return 'missing';
+      const data = snap.data();
+      if (data.email !== email || Number(data.caducaEn || 0) < ahora) {
+        tx.delete(verificationRef);
+        return 'expired';
+      }
+      if (Number(data.intentos || 0) >= 5) {
+        tx.delete(verificationRef);
+        return 'locked';
+      }
+      const recibido = createHmac('sha256', secret).update(email + ':' + codigo).digest('hex');
+      const correcto = recibido === data.codeHash;
+      if (!correcto) {
+        const intentos = Number(data.intentos || 0) + 1;
+        if (intentos >= 5) tx.delete(verificationRef);
+        else tx.update(verificationRef, {intentos});
+        return 'wrong';
+      }
+      tx.delete(verificationRef);
+      return 'ok';
+    });
+    if (verificado !== 'ok') {
+      const mensajes = {
+        missing: 'Primero solicita un código de verificación para este correo.',
+        expired: 'El código ha caducado. Solicita uno nuevo.',
+        locked: 'Has agotado los intentos. Solicita un código nuevo.',
+        wrong: 'El código no es correcto. Compruébalo e inténtalo de nuevo.'
+      };
+      return res.status(400).json({error:mensajes[verificado] || 'No se pudo verificar el correo.'});
+    }
+
+    const solicitud = {empresa,contacto,telefono,email,tipo,mensaje,estado:'pendiente',origen:'formulario_publico',correoVerificado:true,correoVerificadoEn:FieldValue.serverTimestamp(),creadoEn:FieldValue.serverTimestamp()};
     const ref = await db.collection('solicitudes_colaboradores').add(solicitud);
     let notificacionEnviada = false;
     try {
@@ -134,6 +252,6 @@ export default async function handler(req, res) {
     }
     return res.status(200).json({ok:true,notificacionEnviada});
   } catch (error) {
-    return res.status(500).json({error:'No se pudo registrar la propuesta. Inténtalo de nuevo o contacta con el club por correo.'});
+    return res.status(500).json({error:'No se pudo procesar la solicitud. Comprueba los datos e inténtalo de nuevo.'});
   }
 }
