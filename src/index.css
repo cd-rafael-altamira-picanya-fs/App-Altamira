@@ -2871,3 +2871,160 @@ body,
   font-weight: 900 !important;
   text-shadow: 0 1px 8px rgba(244, 211, 106, 0.18);
 }
+
+
+/* Página de patrocinadores: escaparate de captación, sin mostrar empresas ficticias. */
+.patrocinadores-page { display: grid; gap: 14px; }
+.patrocinadores-hero {
+  padding: 23px 19px;
+  border: 1px solid #d7ad45;
+  border-radius: 17px;
+  color: #fff;
+  text-align: center;
+  background: linear-gradient(145deg, #1d4778 0%, #102b55 72%, #0c2345 100%);
+  box-shadow: 0 5px 15px rgba(15, 41, 74, .2);
+}
+.patrocinadores-kicker {
+  display: inline-block;
+  color: #f4d36a;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  margin-bottom: 9px;
+}
+.patrocinadores-hero h3 {
+  color: #f4d36a;
+  font-size: clamp(22px, 5vw, 29px);
+  line-height: 1.15;
+  margin: 0 0 10px;
+  font-weight: 900;
+}
+.patrocinadores-hero p {
+  color: #e7eff9;
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0 auto;
+  max-width: 620px;
+}
+.patrocinadores-invitacion {
+  text-align: center;
+  padding: 22px 17px !important;
+  border: 1px solid #d7ad45 !important;
+  background: linear-gradient(180deg, #fff 0%, #f5f8fc 100%) !important;
+}
+.patrocinadores-emblema {
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 10px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #f4d36a;
+  background: linear-gradient(145deg, #1d4778, #102b55);
+  border: 2px solid #d7ad45;
+}
+.patrocinadores-invitacion h3,
+.patrocinadores-beneficios h3,
+.patrocinadores-listado h3 {
+  color: #173b68;
+  font-size: 18px;
+  font-weight: 900;
+  margin: 0 0 9px;
+}
+.patrocinadores-invitacion p {
+  color: #334155;
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 0 auto 16px;
+  max-width: 610px;
+}
+.patrocinadores-contacto {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  max-width: 330px;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 12px 17px;
+  border: 1px solid #d7ad45;
+  border-radius: 12px;
+  color: #102b55 !important;
+  background: linear-gradient(145deg, #f8df8b, #eac45a);
+  font-weight: 900;
+  text-decoration: none !important;
+  box-shadow: 0 3px 8px rgba(15, 41, 74, .16);
+}
+.patrocinadores-contacto:active { transform: translateY(1px); }
+.patrocinadores-invitacion small {
+  display: block;
+  color: #64748b;
+  font-size: 11px;
+  margin-top: 10px;
+}
+.patrocinadores-beneficios {
+  padding: 17px;
+  border: 1px solid #d7ad45;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #1d4778 0%, #102b55 100%);
+  box-shadow: 0 3px 9px rgba(15, 41, 74, .18);
+}
+.patrocinadores-beneficios h3 {
+  color: #f4d36a;
+  text-align: center;
+  margin-bottom: 13px;
+}
+.patrocinadores-beneficio-grid { display: grid; grid-template-columns: 1fr; gap: 9px; }
+.patrocinadores-beneficio {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  gap: 3px 10px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid rgba(244, 211, 106, .48);
+  border-radius: 11px;
+  background: rgba(255,255,255,.08);
+  color: #fff;
+}
+.patrocinadores-beneficio svg {
+  grid-row: span 2;
+  color: #f4d36a;
+}
+.patrocinadores-beneficio strong { color: #f4d36a; font-size: 13px; }
+.patrocinadores-beneficio span { color: #e7eff9; font-size: 12px; line-height: 1.4; }
+.patrocinadores-listado {
+  padding: 17px !important;
+  border: 1px solid #d7ad45 !important;
+}
+.patrocinadores-listado h3 { text-align: center; }
+.patrocinadores-vacio {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 21px 14px;
+  border: 1px dashed #c5a34a;
+  border-radius: 12px;
+  color: #173b68;
+  background: #f8fafc;
+  text-align: center;
+}
+.patrocinadores-vacio svg { color: #b58b22; }
+.patrocinadores-vacio strong { font-size: 14px; }
+.patrocinadores-vacio span {
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.5;
+  max-width: 520px;
+}
+.patrocinadores-cierre {
+  color: #173b68;
+  font-weight: 800;
+  font-size: 13px;
+  text-align: center;
+  margin: 0 4px 5px;
+}
+@media (min-width: 600px) {
+  .patrocinadores-beneficio-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .patrocinadores-beneficio { align-content: start; }
+}
