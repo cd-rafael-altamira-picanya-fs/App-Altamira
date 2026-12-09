@@ -122,7 +122,7 @@ async function enviarAcuseRecibo(db, solicitud) {
     'Un cordial saludo,',
     'C.D. Rafael Altamira Picanya',
     'PICANYA · FÚTBOL SALA'
-  ].join('\\n');
+  ].join('\n');
   const bodyHtml = '<div style="margin:0;padding:32px 12px;background:#f3f5f8;font-family:Arial,Helvetica,sans-serif;color:#17233b">' +
     '<div style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #e4e8ef;border-radius:14px;overflow:hidden">' +
     '<div style="padding:24px 30px;background:#102544;border-bottom:4px solid #caaa35;color:#ffffff">' +
@@ -159,7 +159,7 @@ async function enviarAcuseRecibo(db, solicitud) {
     b64(bodyHtml),
     '--altamira-acuse--',
     ''
-  ].join('\\r\\n');
+  ].join('\r\n');
   const response = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
     method: 'POST',
     headers: {Authorization:'Bearer ' + tokenData.access_token,'Content-Type':'application/json'},
