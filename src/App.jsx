@@ -5179,21 +5179,16 @@ export default function App() {
       // debe usarse la tabla inicial en vez de ocultar los datos de referencia.
       const benjamin = Array.isArray(datos.benjamin) && datos.benjamin.length > 0 ? datos.benjamin : null;
       const alevin = Array.isArray(datos.alevin) && datos.alevin.length > 0 ? datos.alevin : null;
-      // Si solo existe una tabla válida (o ambas coinciden), se comparte entre
-      // las dos categorías. Si ambas son distintas, se conservan por separado.
-      const mismaTabla = Boolean(benjamin && alevin && JSON.stringify(benjamin) === JSON.stringify(alevin));
-      const clasificacionCompartida = mismaTabla
-        ? benjamin
-        : benjamin && !alevin
-        ? benjamin
-        : alevin && !benjamin
-        ? alevin
-        : null;
+      // Benjamín y Alevín pertenecen al mismo grupo de liga en FFCV.
+      // Se usa una única tabla compartida: primero la referencia Benjamín
+      // (código FFCV 904778052) y, si aún no existe, la tabla Alevín guardada.
+      // Así se unifican también las tablas antiguas distintas del almacenamiento local.
+      const clasificacionCompartida = benjamin || alevin || CLASIFICACIONES_FFCV_INICIALES.benjamin;
       return {
         ...CLASIFICACIONES_FFCV_INICIALES,
         ...datos,
-        benjamin: clasificacionCompartida || benjamin || CLASIFICACIONES_FFCV_INICIALES.benjamin,
-        alevin: clasificacionCompartida || alevin || CLASIFICACIONES_FFCV_INICIALES.alevin
+        benjamin: clasificacionCompartida,
+        alevin: clasificacionCompartida
       };
     } catch {
       return { ...CLASIFICACIONES_FFCV_INICIALES };
