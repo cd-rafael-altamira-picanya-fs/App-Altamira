@@ -4882,8 +4882,9 @@ export function obtenerCalendarioBaseCategoria(codigoEquipo) {
       return PARTIDOS_JUVENIL_CAPTURAS_FFCV;
     case '26848':
       return PARTIDOS_VALENTA_CAPTURAS_FFCV;
-    // No reutilizar el calendario Alevín como si fuera el de Benjamín.
+    // Benjamín dispone de su propio calendario base y sus propias actas.
     case '904778052':
+      return PARTIDOS_BASE_FFCV;
     default:
       return [];
   }
