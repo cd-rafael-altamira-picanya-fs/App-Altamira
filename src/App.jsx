@@ -5133,32 +5133,28 @@ export default function App() {
     try {
       const guardadas = JSON.parse(localStorage.getItem('cdra_clasificaciones_ffcv') || '{}');
       const datos = guardadas && typeof guardadas === 'object' && !Array.isArray(guardadas) ? guardadas : {};
-      const benjamin = Array.isArray(datos.benjamin) ? datos.benjamin : null;
-      const alevin = Array.isArray(datos.alevin) ? datos.alevin : null;
-      // Benjamín y Alevín pertenecen al mismo grupo FFCV: si el almacenamiento
-      // antiguo contiene dos tablas distintas, no elegimos una arbitrariamente.
-      const mismaTabla = benjamin && alevin
-        ? JSON.stringify(benjamin) === JSON.stringify(alevin)
-        : false;
+      // Una lista vacía guardada en el móvil no es una clasificación válida:
+      // debe usarse la tabla inicial en vez de ocultar los datos de referencia.
+      const benjamin = Array.isArray(datos.benjamin) && datos.benjamin.length > 0 ? datos.benjamin : null;
+      const alevin = Array.isArray(datos.alevin) && datos.alevin.length > 0 ? datos.alevin : null;
+      // Si solo existe una tabla válida (o ambas coinciden), se comparte entre
+      // las dos categorías. Si ambas son distintas, se conservan por separado.
+      const mismaTabla = Boolean(benjamin && alevin && JSON.stringify(benjamin) === JSON.stringify(alevin));
       const clasificacionCompartida = mismaTabla
         ? benjamin
         : benjamin && !alevin
         ? benjamin
         : alevin && !benjamin
         ? alevin
-        : [];
+        : null;
       return {
         ...CLASIFICACIONES_FFCV_INICIALES,
         ...datos,
-        benjamin: clasificacionCompartida,
-        alevin: clasificacionCompartida
+        benjamin: clasificacionCompartida || benjamin || CLASIFICACIONES_FFCV_INICIALES.benjamin,
+        alevin: clasificacionCompartida || alevin || CLASIFICACIONES_FFCV_INICIALES.alevin
       };
     } catch {
-      return {
-        ...CLASIFICACIONES_FFCV_INICIALES,
-        benjamin: [],
-        alevin: []
-      };
+      return { ...CLASIFICACIONES_FFCV_INICIALES };
     }
   });
   const [avisosSubtab, setAvisosSubtab] = useState('avisos');
