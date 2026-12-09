@@ -3299,3 +3299,34 @@ body,
   background-color: #ffffff !important;
   opacity: 1 !important;
 }
+
+
+/* Panel de colaboradores: rótulos solicitados en blanco, con fondo azul
+   para conservar un contraste alto dentro de cada tarjeta. */
+.gestion-solicitud-colaborador .gestion-solicitud-titulo > div {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: linear-gradient(145deg,#102b4b,#173b68);
+}
+.gestion-solicitud-colaborador .gestion-solicitud-titulo .patrocinadores-etiqueta {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+.gestion-solicitud-colaborador .gestion-solicitud-titulo h3 {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  margin-bottom: 0 !important;
+}
+.gestion-solicitud-colaborador .gestion-solicitud-edicion {
+  padding: 12px;
+  border-radius: 10px;
+  background: linear-gradient(145deg,#102b4b,#173b68);
+}
+.gestion-solicitud-colaborador .gestion-solicitud-edicion label {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+.gestion-solicitud-colaborador .gestion-solicitud-edicion button.btn-primary {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
