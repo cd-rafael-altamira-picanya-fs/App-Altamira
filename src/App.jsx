@@ -7291,9 +7291,6 @@ export default function App() {
                 Toda la actualidad del club en un solo sitio: próximo partido, resultados, plantilla y noticias. Y el acceso privado para jugadores y cuerpo técnico.
               </p>
               <div className="home-actions">
-                <button type="button" className="home-primary-btn" onClick={() => { setTab('partidos'); setMostrarAccesoPublico(true); }}>
-                  Ver partidos <ArrowRight size={22} />
-                </button>
                 <button type="button" className="home-secondary-btn" onClick={() => { setModoRegistroJugador(false); setMostrarAccesoPublico(true); }}>
                   <Lock size={20} /> Acceso del Club
                 </button>
