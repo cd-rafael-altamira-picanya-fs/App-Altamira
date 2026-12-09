@@ -6888,7 +6888,9 @@ export default function App() {
       setCodigoColaborador('');
       setCodigoColaboradorEnviado(false);
       mostrarAlerta(
-        '¡Muchas gracias por confiar en el C.D. Rafael Altamira Picanya!\\n\\nTu propuesta de colaboración se ha recibido correctamente y queda registrada. Agradecemos sinceramente que hayas pensado en nuestro club y nos hayas brindado esta oportunidad. Nuestro equipo revisará tu propuesta y se pondrá en contacto contigo a la mayor brevedad posible.\\n\\n¡Gracias por tu interés y por ayudarnos a seguir creciendo!'
+        result.acuseReciboEnviado
+          ? '¡Muchas gracias por confiar en el C.D. Rafael Altamira Picanya!\\n\\nTu propuesta de colaboración se ha recibido correctamente y queda registrada. También te hemos enviado un correo de agradecimiento y confirmación de recepción. La Directiva revisará tu propuesta y se pondrá en contacto contigo a la mayor brevedad posible.\\n\\n¡Gracias por tu interés y por ayudarnos a seguir creciendo!'
+          : '¡Muchas gracias por confiar en el C.D. Rafael Altamira Picanya!\\n\\nTu propuesta de colaboración se ha recibido correctamente y queda registrada. La Directiva revisará tu propuesta y se pondrá en contacto contigo a la mayor brevedad posible. No hemos podido enviar ahora el correo de confirmación, pero tu propuesta está guardada correctamente.\\n\\n¡Gracias por tu interés y por ayudarnos a seguir creciendo!'
       );
     } catch (error) {
       setResultadoColaborador(error?.message || 'No se pudo procesar la propuesta. Inténtalo de nuevo.');
