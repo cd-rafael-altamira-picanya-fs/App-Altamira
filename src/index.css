@@ -2862,3 +2862,12 @@ body,
   -webkit-text-fill-color: #f4d36a !important;
   font-weight: 900 !important;
 }
+
+
+/* Resaltar el nombre del C.D. Rafael Altamira en dorado en la tabla de clasificación. */
+.clasificacion-card .clasificacion-equipo-altamira {
+  color: #f4d36a !important;
+  -webkit-text-fill-color: #f4d36a !important;
+  font-weight: 900 !important;
+  text-shadow: 0 1px 8px rgba(244, 211, 106, 0.18);
+}
