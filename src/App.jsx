@@ -5240,7 +5240,7 @@ export default function App() {
   // El correo compartido de gestión nunca se usa como identidad principal.
   const identidadLecturasAvisos = perfil?.gestionProfileId
     ? `gestion_${perfil.gestionProfileId}`
-    : `usuario_${perfil?.authUid || auth.currentUser?.uid || perfil?.id || perfil?.correo || perfil?.email || perfil?.nombre || 'visitante'}`;
+    : `usuario_${perfil?.authUid || perfil?.id || perfil?.correo || perfil?.email || auth.currentUser?.uid || perfil?.nombre || 'visitante'}`;
   const claveLecturasAvisos = `cdra_avisos_leidos_${String(identidadLecturasAvisos).trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_')}`;
   const [avisosLeidos, setAvisosLeidos] = useState(() => {
     try {
