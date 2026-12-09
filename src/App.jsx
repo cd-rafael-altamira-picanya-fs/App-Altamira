@@ -8413,7 +8413,11 @@ export default function App() {
                 return null;
               };
               const listaCalendario = (Array.isArray(partidosLista) && partidosLista.length ? partidosLista : PARTIDOS_BASE_FFCV)
-                .filter(pt => pt && typeof pt === 'object')
+                .filter(pt =>
+                  pt &&
+                  typeof pt === 'object' &&
+                  normalizarCategoria(pt.categoria || '') === normalizarCategoria(categoriaActiva || '')
+                )
                 .map(pt => ({ ...pt, fechaCalendario: parsearFechaCalendario(pt.fecha) }))
                 .filter(pt => pt.fechaCalendario && pt.fechaCalendario >= hoy && !['jugado','jugados','finalizado','disputado'].includes(String(pt.estado || '').toLowerCase()) && String(pt.rival || '').toLowerCase() !== 'descansa' && String(pt.condicion || '').toLowerCase() !== 'descanso')
                 .sort((a, b) => a.fechaCalendario - b.fechaCalendario || String(a.hora || '').localeCompare(String(b.hora || '')));
@@ -8421,7 +8425,7 @@ export default function App() {
               return (
                 <div className="calendario-club" style={{ display: 'grid', gap: 14, marginTop: 14 }}>
                   <section className="card" style={{ padding: 16 }}>
-                    <div className="info-card-title"><Calendar size={18} /> Próximos partidos de todas las categorías</div>
+                    <div className="info-card-title"><Calendar size={18} /> Próximos partidos de {String(categoriaActiva || 'esta categoría')}</div>
                     <p className="info-card-sub">Agenda conjunta del club, ordenada por fecha. Los partidos se muestran con los datos que ya están guardados en la app.</p>
                     {listaCalendario.length === 0 ? (
                       <div className="empty-state-card" style={{ marginTop: 10 }}>No hay próximos partidos con fecha confirmada.</div>
