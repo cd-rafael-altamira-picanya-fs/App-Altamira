@@ -5253,16 +5253,59 @@ export default function App() {
       setAvisosLeidos(new Set());
     }
   }, [claveLecturasAvisos]);
+
+  const enviarLecturasAvisosCompartidas = async (ids) => {
+    try {
+      if (!auth.currentUser || !Array.isArray(ids) || !ids.length) return false;
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/historial-jugadores', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ action: 'avisos-leidos', avisoIds: ids })
+      });
+      return response.ok;
+    } catch {
+      return false;
+    }
+  };
+
+  useEffect(() => {
+    if (avisosSubtab !== 'notificaciones' || !sesionIniciada || !auth.currentUser) return;
+    let cancelado = false;
+    (async () => {
+      try {
+        const token = await auth.currentUser.getIdToken();
+        const response = await fetch('/api/historial-jugadores?tipo=avisos-leidos', {
+          headers: { Authorization: 'Bearer ' + token },
+          cache: 'no-store'
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || cancelado) return;
+        const locales = JSON.parse(localStorage.getItem(claveLecturasAvisos) || '[]');
+        const ids = [...new Set([...(Array.isArray(locales) ? locales.map(String) : []), ...(Array.isArray(data.leidos) ? data.leidos.map(String) : [])])];
+        if (cancelado) return;
+        setAvisosLeidos(new Set(ids));
+        guardarLocalSeguro(claveLecturasAvisos, JSON.stringify(ids));
+      } catch {
+        // Si no hay conexión, se conservan las lecturas locales y se reintenta al volver al centro.
+      }
+    })();
+    return () => { cancelado = true; };
+  }, [avisosSubtab, sesionIniciada, claveLecturasAvisos, perfil?.gestionProfileId]);
+
   const marcarAvisoLeido = (id) => {
     const siguiente = new Set(avisosLeidos);
     siguiente.add(String(id));
     setAvisosLeidos(siguiente);
     guardarLocalSeguro(claveLecturasAvisos, JSON.stringify(Array.from(siguiente)));
+    enviarLecturasAvisosCompartidas([String(id)]);
   };
   const marcarTodosAvisosLeidos = () => {
-    const siguiente = new Set([...avisosLeidos, ...avisos.map(a => String(a.id))]);
+    const ids = avisos.map(a => String(a.id));
+    const siguiente = new Set([...avisosLeidos, ...ids]);
     setAvisosLeidos(siguiente);
     guardarLocalSeguro(claveLecturasAvisos, JSON.stringify(Array.from(siguiente)));
+    enviarLecturasAvisosCompartidas(ids);
   };
   const [perfilSubtab, setPerfilSubtab] = useState('mi-perfil');
   const [generoPerfilesTab, setGeneroPerfilesTab] = useState('masculina');
@@ -9291,7 +9334,7 @@ export default function App() {
               <section className="notificaciones-centro" style={{ display: 'grid', gap: 12, marginTop: 12 }}>
                 <div className="card" style={{ padding: 16 }}>
                   <div className="info-card-title"><Bell size={18} /> Centro de notificaciones</div>
-                  <p className="info-card-sub">Aquí tienes los últimos avisos publicados por el club. Puedes marcar cada uno como leído; el estado se guarda en este dispositivo y para este perfil.</p>
+                  <p className="info-card-sub">Aquí tienes los últimos avisos publicados por el club. Tus lecturas se sincronizan entre dispositivos para este perfil.</p>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginTop: 10 }}>
                     <span className="tag">{avisos.filter(a => !avisosLeidos.has(String(a.id))).length} sin leer</span>
                     <button type="button" className="btn-rsvp" onClick={marcarTodosAvisosLeidos} disabled={avisos.length === 0 || avisos.every(a => avisosLeidos.has(String(a.id)))}>
