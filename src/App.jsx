@@ -8800,7 +8800,7 @@ export default function App() {
                 <p>Invitamos a empresas, comercios y profesionales de Picanya y alrededores a formar parte de un proyecto que une fútbol sala, formación y comunidad.</p>
                 {!sesionIniciada && (
                   <a className="patrocinadores-cta-principal"
-                    href="mailto:altamirafutbolsala@gmail.com?subject=Quiero%20colaborar%20con%20el%20C.D.%20Rafael%20Altamira%20Picanya">
+                    href="#formulario-colaboracion">
                     <Handshake size={17} /> Hablemos de colaboración
                   </a>
                 )}
@@ -8907,7 +8907,7 @@ export default function App() {
             </section>
 
 {!sesionIniciada && (
-            <section className="patrocinadores-formulario card">
+            <section id="formulario-colaboracion" className="patrocinadores-formulario card">
               <div className="patrocinadores-seccion-cabecera">
                 <span className="patrocinadores-etiqueta">DA EL PASO</span>
                 <h3>¿Tu empresa quiere colaborar?</h3>
