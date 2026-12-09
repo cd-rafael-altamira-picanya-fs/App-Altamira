@@ -5546,7 +5546,7 @@ export default function App() {
     setErrorAsistenciaCompartida('');
     try {
       const token = await auth.currentUser.getIdToken();
-      const response = await fetch('/api/asistencia-partidos', {
+      const response = await fetch('/api/historial-jugadores?tipo=asistencia', {
         method: 'GET',
         credentials: 'same-origin',
         headers: { Authorization: `Bearer ${token}` }
@@ -5589,7 +5589,7 @@ export default function App() {
     if (!['si', 'no'].includes(String(estadoAsis))) return;
     try {
       const token = await usuario.getIdToken();
-      const response = await fetch('/api/asistencia-partidos', {
+      const response = await fetch('/api/historial-jugadores', {
         method: 'POST',
         credentials: 'same-origin',
         headers: {
@@ -5597,6 +5597,7 @@ export default function App() {
           Authorization: `Bearer ${token}`
         },
         body: JSON.stringify({
+          action: 'asistencia',
           partidoId: String(partidoId || ''),
           estado: estadoAsis,
           nombre: String(perfil?.nombre || usuario.displayName || 'Jugador')
