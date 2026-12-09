@@ -88,6 +88,88 @@ async function enviarNotificacion(db, solicitud) {
 }
 
 
+async function enviarAcuseRecibo(db, solicitud) {
+  const conexionSnap = await db.collection('configuracion_privada').doc('gmail_oauth').get();
+  const conexion = conexionSnap.exists ? conexionSnap.data() : null;
+  if (!conexion?.conectado || !conexion?.refreshToken || String(conexion.email || '').toLowerCase() !== 'texterdgc@gmail.com') {
+    throw new Error('Gmail no está conectado.');
+  }
+  const clientId = process.env.GMAIL_OAUTH_CLIENT_ID;
+  const clientSecret = process.env.GMAIL_OAUTH_CLIENT_SECRET;
+  if (!clientId || !clientSecret) throw new Error('OAuth de Gmail no está configurado.');
+  const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: {'Content-Type':'application/x-www-form-urlencoded'},
+    body: new URLSearchParams({client_id:clientId,client_secret:clientSecret,refresh_token:conexion.refreshToken,grant_type:'refresh_token'})
+  });
+  const tokenData = await tokenResponse.json().catch(() => ({}));
+  if (!tokenResponse.ok || !tokenData.access_token) throw new Error('No se pudo renovar Gmail.');
+
+  const asunto = 'Hemos recibido tu propuesta de colaboración';
+  const nombre = html(solicitud.contacto);
+  const empresa = html(solicitud.empresa);
+  const plain = [
+    'Hola ' + solicitud.contacto + ',',
+    '',
+    'Muchas gracias por ponerte en contacto con el C.D. Rafael Altamira Picanya y por considerar la posibilidad de colaborar con nuestro club.',
+    '',
+    'Te confirmamos que hemos recibido correctamente la propuesta de ' + solicitud.empresa + '. Para nosotros es muy valioso contar con el interés y la confianza de empresas y entidades que desean apoyar el deporte y nuestro proyecto.',
+    '',
+    'La Directiva revisará la información que nos has facilitado y nos pondremos en contacto contigo a la mayor brevedad posible para valorar la propuesta y conversar sobre los siguientes pasos.',
+    '',
+    'Gracias de nuevo por tu tiempo, tu iniciativa y tu compromiso con el deporte local.',
+    '',
+    'Un cordial saludo,',
+    'C.D. Rafael Altamira Picanya',
+    'PICANYA · FÚTBOL SALA'
+  ].join('\\n');
+  const bodyHtml = '<div style="margin:0;padding:32px 12px;background:#f3f5f8;font-family:Arial,Helvetica,sans-serif;color:#17233b">' +
+    '<div style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #e4e8ef;border-radius:14px;overflow:hidden">' +
+    '<div style="padding:24px 30px;background:#102544;border-bottom:4px solid #caaa35;color:#ffffff">' +
+    '<div style="font-size:12px;letter-spacing:2px;color:#f0d477;font-weight:bold">PICANYA · FÚTBOL SALA</div>' +
+    '<div style="font-size:23px;font-weight:bold;margin-top:9px">C.D. Rafael Altamira Picanya</div>' +
+    '</div>' +
+    '<div style="padding:30px">' +
+    '<div style="font-size:21px;font-weight:bold;color:#17233b;margin-bottom:18px">¡Muchas gracias por tu confianza!</div>' +
+    '<p style="font-size:15px;line-height:1.7">Hola <strong>' + nombre + '</strong>,</p>' +
+    '<p style="font-size:15px;line-height:1.7">Te confirmamos que hemos recibido correctamente la propuesta de colaboración de <strong>' + empresa + '</strong>.</p>' +
+    '<p style="font-size:15px;line-height:1.7">Agradecemos sinceramente que hayas pensado en nuestro club. Para nosotros es muy valioso contar con el interés de empresas y entidades que desean apoyar el deporte y contribuir al crecimiento de nuestro proyecto.</p>' +
+    '<p style="font-size:15px;line-height:1.7">La Directiva revisará tu propuesta y nos pondremos en contacto contigo a la mayor brevedad posible para valorarla y conversar sobre los siguientes pasos.</p>' +
+    '<p style="font-size:15px;line-height:1.7">Gracias de nuevo por tu tiempo, tu iniciativa y tu compromiso con el deporte local.</p>' +
+    '<div style="margin-top:26px;padding-top:20px;border-top:1px solid #e8ebf0;font-size:14px;line-height:1.7">Un cordial saludo,<br><strong style="color:#102544">C.D. Rafael Altamira Picanya</strong><br><span style="color:#9a7925;font-weight:bold;letter-spacing:1px">PICANYA · FÚTBOL SALA</span></div>' +
+    '</div></div></div>';
+
+  const mime = [
+    'From: C.D. Rafael Altamira Picanya <texterdgc@gmail.com>',
+    'To: ' + solicitud.email,
+    'Reply-To: texterdgc@gmail.com',
+    'Subject: =?UTF-8?B?' + Buffer.from(asunto).toString('base64') + '?=',
+    'MIME-Version: 1.0',
+    'Content-Type: multipart/alternative; boundary="altamira-acuse"',
+    '',
+    '--altamira-acuse',
+    'Content-Type: text/plain; charset=UTF-8',
+    'Content-Transfer-Encoding: base64',
+    '',
+    b64(plain),
+    '--altamira-acuse',
+    'Content-Type: text/html; charset=UTF-8',
+    'Content-Transfer-Encoding: base64',
+    '',
+    b64(bodyHtml),
+    '--altamira-acuse--',
+    ''
+  ].join('\\r\\n');
+  const response = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
+    method: 'POST',
+    headers: {Authorization:'Bearer ' + tokenData.access_token,'Content-Type':'application/json'},
+    body: JSON.stringify({raw:Buffer.from(mime,'utf8').toString('base64url')})
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.id) throw new Error('Gmail no pudo enviar el acuse de recibo.');
+}
+
+
 async function enviarCodigoVerificacion(db, email, codigo) {
   const conexionSnap = await db.collection('configuracion_privada').doc('gmail_oauth').get();
   const conexion = conexionSnap.exists ? conexionSnap.data() : null;
@@ -250,7 +332,16 @@ export default async function handler(req, res) {
     } catch (error) {
       await ref.set({notificacionEnviada:false, errorNotificacion:String(error?.message || 'Error').slice(0,160)}, {merge:true});
     }
-    return res.status(200).json({ok:true,notificacionEnviada});
+
+    let acuseReciboEnviado = false;
+    try {
+      await enviarAcuseRecibo(db, {empresa,contacto,telefono,email,tipo,mensaje});
+      acuseReciboEnviado = true;
+      await ref.set({acuseReciboEnviado:true}, {merge:true});
+    } catch (error) {
+      await ref.set({acuseReciboEnviado:false, errorAcuseRecibo:String(error?.message || 'Error').slice(0,160)}, {merge:true});
+    }
+    return res.status(200).json({ok:true,notificacionEnviada,acuseReciboEnviado});
   } catch (error) {
     return res.status(500).json({error:'No se pudo procesar la solicitud. Comprueba los datos e inténtalo de nuevo.'});
   }
