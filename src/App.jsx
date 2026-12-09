@@ -8905,7 +8905,7 @@ export default function App() {
                   <input type="checkbox" required checked={formColaborador.consentimiento} onChange={(e) => setFormColaborador(v => ({ ...v, consentimiento: e.target.checked }))} />
                   <span>He leído la información de privacidad y autorizo al club a utilizar estos datos únicamente para atender esta propuesta de colaboración. *</span>
                 </label>
-                <p className="patrocinadores-privacidad patrocinadores-campo-completo">Los datos se enviarán a la Directiva del C.D. Rafael Altamira Picanya para valorar la propuesta y contactar contigo. No se mostrarán públicamente.</p>
+                <p className="patrocinadores-privacidad patrocinadores-campo-completo">Responsable: C.D. Rafael Altamira Picanya F.S. Finalidad: gestionar tu propuesta y contactar contigo. Base jurídica: tu consentimiento. Los datos no se publicarán ni se cederán a terceros salvo obligación legal. Podrás solicitar acceso, rectificación o supresión escribiendo a <a href="mailto:altamirafutbolsala@gmail.com">altamirafutbolsala@gmail.com</a>.</p>
                 <div className="patrocinadores-campo-completo">
                   <button className="patrocinadores-enviar-btn" type="submit" disabled={enviandoColaborador}>
                     <Handshake size={18} /> {enviandoColaborador ? 'Enviando propuesta…' : 'Enviar propuesta'}
