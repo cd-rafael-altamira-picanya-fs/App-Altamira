@@ -5354,6 +5354,9 @@ export default function App() {
   const [mostrarCambioClaveGestion, setMostrarCambioClaveGestion] = useState(false);
   const [mostrarAccesoPublico, setMostrarAccesoPublico] = useState(false);
   const [forzarOnboarding, setForzarOnboarding] = useState(false);
+  const [formColaborador, setFormColaborador] = useState({ empresa: '', contacto: '', telefono: '', email: '', tipo: '', mensaje: '', consentimiento: false, website: '' });
+  const [enviandoColaborador, setEnviandoColaborador] = useState(false);
+  const [resultadoColaborador, setResultadoColaborador] = useState('');
 
   const [formNombre, setFormNombre] = useState(perfil.nombre || '');
   const [formCorreo, setFormCorreo] = useState(perfil.correo || '');
@@ -6813,6 +6816,30 @@ export default function App() {
       } catch (error) {
         mostrarAlerta('El aviso se publicó en Noticias, pero falló el envío de correos. ' + (error?.message || ''));
       }
+    }
+  };
+
+  const handleEnviarSolicitudColaborador = async (e) => {
+    e.preventDefault();
+    if (enviandoColaborador) return;
+    setEnviandoColaborador(true);
+    setResultadoColaborador('');
+    try {
+      const response = await fetch('/api/solicitud-colaborador', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formColaborador)
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.ok) throw new Error(result.error || 'No se pudo enviar la propuesta.');
+      setFormColaborador({ empresa: '', contacto: '', telefono: '', email: '', tipo: '', mensaje: '', consentimiento: false, website: '' });
+      setResultadoColaborador(result.notificacionEnviada
+        ? '¡Gracias! Hemos recibido tu propuesta y se ha avisado a la Directiva. Nos pondremos en contacto contigo.'
+        : 'Tu propuesta ha quedado registrada correctamente. La notificación interna no ha podido enviarse ahora, pero la Directiva podrá revisarla.');
+    } catch (error) {
+      setResultadoColaborador(error?.message || 'No se pudo enviar la propuesta. Inténtalo de nuevo.');
+    } finally {
+      setEnviandoColaborador(false);
     }
   };
 
@@ -8825,6 +8852,66 @@ export default function App() {
                   Queremos agradecer y dar visibilidad a cada entidad que apueste por el deporte local.
                 </span>
               </div>
+            </section>
+
+            <section className="patrocinadores-formulario card">
+              <div className="patrocinadores-seccion-cabecera">
+                <span className="patrocinadores-etiqueta">DA EL PASO</span>
+                <h3>¿Tu empresa quiere colaborar?</h3>
+                <p>Cuéntanos tu propuesta. La Directiva del club la revisará y se pondrá en contacto contigo.</p>
+              </div>
+              {resultadoColaborador && (
+                <div className={`patrocinadores-form-feedback ${resultadoColaborador.startsWith('¡Gracias!') || resultadoColaborador.startsWith('Tu propuesta') ? 'success' : 'error'}`} role="status">
+                  {resultadoColaborador}
+                </div>
+              )}
+              <form className="patrocinadores-form-grid" onSubmit={handleEnviarSolicitudColaborador}>
+                <div className="patrocinadores-campo">
+                  <label htmlFor="colab-empresa">Nombre de la empresa *</label>
+                  <input id="colab-empresa" name="empresa" autoComplete="organization" maxLength={120} required value={formColaborador.empresa} onChange={(e) => setFormColaborador(v => ({ ...v, empresa: e.target.value }))} placeholder="Nombre comercial" />
+                </div>
+                <div className="patrocinadores-campo">
+                  <label htmlFor="colab-contacto">Persona de contacto *</label>
+                  <input id="colab-contacto" name="contacto" autoComplete="name" maxLength={100} required value={formColaborador.contacto} onChange={(e) => setFormColaborador(v => ({ ...v, contacto: e.target.value }))} placeholder="Nombre y apellidos" />
+                </div>
+                <div className="patrocinadores-campo">
+                  <label htmlFor="colab-telefono">Teléfono *</label>
+                  <input id="colab-telefono" name="telefono" type="tel" autoComplete="tel" maxLength={30} required value={formColaborador.telefono} onChange={(e) => setFormColaborador(v => ({ ...v, telefono: e.target.value }))} placeholder="Teléfono de contacto" />
+                </div>
+                <div className="patrocinadores-campo">
+                  <label htmlFor="colab-email">Correo electrónico *</label>
+                  <input id="colab-email" name="email" type="email" autoComplete="email" maxLength={160} required value={formColaborador.email} onChange={(e) => setFormColaborador(v => ({ ...v, email: e.target.value }))} placeholder="empresa@correo.com" />
+                </div>
+                <div className="patrocinadores-campo patrocinadores-campo-completo">
+                  <label htmlFor="colab-tipo">¿Cómo te gustaría colaborar? *</label>
+                  <select id="colab-tipo" name="tipo" required value={formColaborador.tipo} onChange={(e) => setFormColaborador(v => ({ ...v, tipo: e.target.value }))}>
+                    <option value="">Selecciona una opción</option>
+                    <option value="Apoyo económico">Apoyo económico</option>
+                    <option value="Material y equipamiento">Material y equipamiento</option>
+                    <option value="Servicios profesionales">Servicios profesionales</option>
+                    <option value="Apoyo a actividades o eventos">Apoyo a actividades o eventos</option>
+                    <option value="Otra propuesta">Otra propuesta</option>
+                  </select>
+                </div>
+                <div className="patrocinadores-campo patrocinadores-campo-completo">
+                  <label htmlFor="colab-mensaje">Cuéntanos tu propuesta (opcional)</label>
+                  <textarea id="colab-mensaje" name="mensaje" rows={4} maxLength={2000} value={formColaborador.mensaje} onChange={(e) => setFormColaborador(v => ({ ...v, mensaje: e.target.value }))} placeholder="Explícanos brevemente cómo te gustaría apoyar al club..." />
+                </div>
+                <div className="patrocinadores-honeypot" aria-hidden="true">
+                  <label htmlFor="colab-website">No rellenar</label>
+                  <input id="colab-website" tabIndex={-1} autoComplete="off" value={formColaborador.website} onChange={(e) => setFormColaborador(v => ({ ...v, website: e.target.value }))} />
+                </div>
+                <label className="patrocinadores-consentimiento patrocinadores-campo-completo">
+                  <input type="checkbox" required checked={formColaborador.consentimiento} onChange={(e) => setFormColaborador(v => ({ ...v, consentimiento: e.target.checked }))} />
+                  <span>He leído la información de privacidad y autorizo al club a utilizar estos datos únicamente para atender esta propuesta de colaboración. *</span>
+                </label>
+                <p className="patrocinadores-privacidad patrocinadores-campo-completo">Los datos se enviarán a la Directiva del C.D. Rafael Altamira Picanya para valorar la propuesta y contactar contigo. No se mostrarán públicamente.</p>
+                <div className="patrocinadores-campo-completo">
+                  <button className="patrocinadores-enviar-btn" type="submit" disabled={enviandoColaborador}>
+                    <Handshake size={18} /> {enviandoColaborador ? 'Enviando propuesta…' : 'Enviar propuesta'}
+                  </button>
+                </div>
+              </form>
             </section>
 
             <section className="patrocinadores-contacto-final">
