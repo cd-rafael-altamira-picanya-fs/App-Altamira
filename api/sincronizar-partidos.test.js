@@ -1,6 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import handler from './sincronizar-partidos.js';
+import handler, { obtenerCalendarioBaseCategoria } from './sincronizar-partidos.js';
+
+test('cada equipo usa únicamente su calendario de respaldo y Benjamín no hereda Alevín', () => {
+  const casos = [
+    ['28929097', 'Alevín', 22],
+    ['905540140', 'Juvenil', 30],
+    ['26848', 'Valenta', 14]
+  ];
+
+  for (const [codigo, categoria, total] of casos) {
+    const partidos = obtenerCalendarioBaseCategoria(codigo);
+    assert.equal(partidos.length, total, 'el calendario de ' + categoria + ' debe conservar sus ' + total + ' jornadas');
+    assert.ok(partidos.every(partido => String(partido.categoria || '').toLowerCase().includes(categoria.toLowerCase())), 'el calendario de ' + categoria + ' no debe contener otra categoría');
+  }
+
+  assert.deepEqual(obtenerCalendarioBaseCategoria('904778052'), []);
+});
 
 test('lee la clasificación de una pestaña FFCV y no duplica el partido del calendario', async () => {
   const html = `
