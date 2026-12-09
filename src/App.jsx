@@ -5259,7 +5259,19 @@ export default function App() {
   );
 
   const [sesionIniciada, setSesionIniciada] = useState(() => {
-    return localStorage.getItem('cdra_sesion_activa') === '1';
+    // Una marca de sesión antigua no debe bloquear el acceso público.
+    // Solo se restaura automáticamente si el perfil guardado está completo
+    // (los perfiles especiales sin dorsal conservan su flujo propio).
+    if (localStorage.getItem('cdra_sesion_activa') !== '1') return false;
+    try {
+      const perfilGuardado = JSON.parse(localStorage.getItem('cdra_perfil') || 'null');
+      return Boolean(perfilGuardado && (
+        esRolSinDorsal(perfilGuardado.rol) ||
+        perfilJugadorCompleto(perfilGuardado)
+      ));
+    } catch {
+      return false;
+    }
   });
 
   // Una sesión antigua guardada en el dispositivo nunca sustituye la cookie segura.
@@ -7724,7 +7736,7 @@ export default function App() {
     );
   }
 
-  if (forzarOnboarding || (!sinDorsalUsuarioActual && !perfilJugadorCompleto(perfil))) {
+  if (sesionIniciada && (forzarOnboarding || (!sinDorsalUsuarioActual && !perfilJugadorCompleto(perfil)))) {
     const editandoEspecial = esRolSinDorsal(formRol);
     return (
       <div>
