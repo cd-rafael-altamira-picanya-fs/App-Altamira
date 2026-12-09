@@ -3591,9 +3591,9 @@ function combinarListasGoleadores(...listas) {
       if (!gol || typeof gol !== 'object') continue;
       const nombre = String(gol.nombre || '').trim();
       if (!nombre) continue;
-      const minutos = String(gol.minutos || '').replace(/\\s+/g, '').toLowerCase();
+      const minutos = String(gol.minutos || '').replace(/\s+/g, '').toLowerCase();
       const clave = [
-        nombre.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''),
+        nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''),
         minutos,
         gol.ownGoal ? 'pp' : ''
       ].join('|');
