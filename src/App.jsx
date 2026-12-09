@@ -3580,6 +3580,31 @@ function obtenerActaRespaldoPorCategoria(partido) {
   return obtenerActaValentaRespaldo(partido);
 }
 
+// Combina listas de goleadores de distintas fuentes sin perder anotaciones
+// locales ni duplicar el mismo jugador/minuto cuando el acta ya está archivada.
+function combinarListasGoleadores(...listas) {
+  const resultado = [];
+  const vistos = new Set();
+  for (const lista of listas) {
+    if (!Array.isArray(lista)) continue;
+    for (const gol of lista) {
+      if (!gol || typeof gol !== 'object') continue;
+      const nombre = String(gol.nombre || '').trim();
+      if (!nombre) continue;
+      const minutos = String(gol.minutos || '').replace(/\\s+/g, '').toLowerCase();
+      const clave = [
+        nombre.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''),
+        minutos,
+        gol.ownGoal ? 'pp' : ''
+      ].join('|');
+      if (vistos.has(clave)) continue;
+      vistos.add(clave);
+      resultado.push(gol);
+    }
+  }
+  return resultado;
+}
+
 function normalizarActaEquipo(rawActa) {
   if (!rawActa || typeof rawActa !== 'object') return null;
   const titulares = normalizarListaPersonasActa(rawActa.titulares);
@@ -3739,6 +3764,11 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
 
     vistos.add(id);
     if (previo) vistos.add(clavePartido(previo, categoriaActiva));
+    const respaldoGoleadores = obtenerActaRespaldoPorCategoria({ categoria: categoriaActiva || cat, fecha })?.goleadores || {};
+    const goleadoresFusionados = {
+      local: combinarListasGoleadores(raw.goleadores?.local, previo?.goleadores?.local, respaldoGoleadores.local),
+      visitante: combinarListasGoleadores(raw.goleadores?.visitante, previo?.goleadores?.visitante, respaldoGoleadores.visitante)
+    };
     fusion.push({
       ...(previo || {}),
       ...raw,
@@ -3751,14 +3781,11 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
       pabellon,
       urlMapa,
       urlPartido: raw.urlPartido || previo?.urlPartido || '',
-      // La sincronización no debe borrar los goleadores ya guardados si FFCV
-      // no devuelve el acta en esta consulta. Se conserva el dato local o el
-      // respaldo fijo de la categoría y fecha.
-      goleadores:
-        raw.goleadores ||
-        previo?.goleadores ||
-        obtenerActaRespaldoPorCategoria({ categoria: categoriaActiva || cat, fecha })?.goleadores ||
-        null,
+      // Une las fuentes por cada lado: una respuesta parcial o vacía de FFCV
+      // no puede borrar goles guardados previamente ni los del acta de respaldo.
+      goleadores: (goleadoresFusionados.local.length || goleadoresFusionados.visitante.length)
+        ? goleadoresFusionados
+        : null,
       estado: estadoFinal,
       resultado: estadoFinal === 'jugados' ? resultadoPropio : '',
       actaLocal: estadoFinal === 'jugados' ? actaLocalEntrante : null,
@@ -6929,16 +6956,12 @@ export default function App() {
         ? actaRespaldo.goleadores
         : {};
 
-      // Prioriza los goleadores guardados en el propio partido. Algunas actas
-      // de respaldo contienen listas vacías y no deben ocultar datos ya guardados.
-      // El respaldo completa únicamente el lado que no tenga datos locales.
+      // Une partido y acta de respaldo por cada lado. Así se recuperan también
+      // anotaciones que falten en una lista parcial, sin contar dos veces
+      // los mismos eventos que aparecen en ambas fuentes.
       const goleadores = {
-        local: Array.isArray(goleadoresPartido.local) && goleadoresPartido.local.length > 0
-          ? goleadoresPartido.local
-          : (Array.isArray(goleadoresRespaldo.local) ? goleadoresRespaldo.local : []),
-        visitante: Array.isArray(goleadoresPartido.visitante) && goleadoresPartido.visitante.length > 0
-          ? goleadoresPartido.visitante
-          : (Array.isArray(goleadoresRespaldo.visitante) ? goleadoresRespaldo.visitante : [])
+        local: combinarListasGoleadores(goleadoresPartido.local, goleadoresRespaldo.local),
+        visitante: combinarListasGoleadores(goleadoresPartido.visitante, goleadoresRespaldo.visitante)
       };
 
       // En los partidos de esta app, "Local" significa que juega en casa el Altamira.
