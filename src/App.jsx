@@ -8192,10 +8192,21 @@ export default function App() {
                   <div className="control-asistencia-lista" style={{ display: 'grid', gap: 12, marginTop: 12 }}>
                     <div className="info-card-sub">Vista para Directiva y entrenadores. Se muestran las respuestas que están guardadas en este dispositivo.</div>
                     {filtrados.map((pt, idx) => {
-                      const respuestas = pt?.asistencia && typeof pt.asistencia === 'object' ? Object.values(pt.asistencia) : [];
-                      const validas = respuestas.filter(v => v && typeof v === 'object' && ['si', 'no'].includes(String(v.estado || '').toLowerCase()));
-                      const si = validas.filter(v => String(v.estado).toLowerCase() === 'si');
-                      const no = validas.filter(v => String(v.estado).toLowerCase() === 'no');
+                      // Lectura defensiva: esta vista nunca modifica el partido ni sus respuestas.
+                      const respuestas = (() => {
+                        try {
+                          const datos = pt?.asistencia;
+                          return datos && typeof datos === 'object' ? Object.values(datos) : [];
+                        } catch {
+                          return [];
+                        }
+                      })();
+                      const validas = respuestas.filter(v =>
+                        v && typeof v === 'object' &&
+                        ['si', 'no'].includes(String(v.estado || '').trim().toLowerCase())
+                      );
+                      const si = validas.filter(v => String(v.estado || '').trim().toLowerCase() === 'si');
+                      const no = validas.filter(v => String(v.estado || '').trim().toLowerCase() === 'no');
                       const fecha = String(pt.fecha || 'Fecha pendiente');
                       const rival = String(pt.rival || 'Rival por confirmar');
                       return (
@@ -8210,12 +8221,15 @@ export default function App() {
                           </div>
                           {validas.length > 0 ? (
                             <div style={{ display: 'grid', gap: 6, marginTop: 12 }}>
-                              {validas.sort((a,b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es')).map((respuesta, i) => (
-                                <div key={`${pt.id || idx}-respuesta-${i}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '8px 10px', borderRadius: 9, background: 'rgba(255,255,255,.06)' }}>
-                                  <span style={{ color: '#fff', fontSize: 13 }}>{respuesta.nombre || 'Perfil sin nombre'}</span>
-                                  <strong style={{ color: respuesta.estado === 'si' ? '#86efac' : '#fca5a5', fontSize: 12 }}>{respuesta.estado === 'si' ? 'ASISTE' : 'NO ASISTE'}</strong>
-                                </div>
-                              ))}
+                              {[...validas].sort((a,b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es')).map((respuesta, i) => {
+                                const estadoRespuesta = String(respuesta.estado || '').trim().toLowerCase();
+                                return (
+                                  <div key={`${pt.id || idx}-respuesta-${i}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '8px 10px', borderRadius: 9, background: 'rgba(255,255,255,.06)' }}>
+                                    <span style={{ color: '#fff', fontSize: 13 }}>{String(respuesta.nombre || 'Perfil sin nombre')}</span>
+                                    <strong style={{ color: estadoRespuesta === 'si' ? '#86efac' : '#fca5a5', fontSize: 12 }}>{estadoRespuesta === 'si' ? 'ASISTE' : 'NO ASISTE'}</strong>
+                                  </div>
+                                );
+                              })}
                             </div>
                           ) : (
                             <div className="info-card-sub" style={{ marginTop: 10 }}>Todavía no hay respuestas registradas para este partido.</div>
