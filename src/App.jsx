@@ -8827,6 +8827,20 @@ export default function App() {
                 <a href="https://altamira-futbol-sala.webnode.es/" target="_blank" rel="noopener noreferrer" className="patrocinadores-web-link">
                   Visita la web oficial del club
                 </a>
+                <div className="patrocinadores-redes" aria-label="Redes sociales oficiales del club">
+                  <a href="https://www.facebook.com/share/1D2i7Yz4JZ/" target="_blank" rel="noopener noreferrer" className="patrocinadores-red-social facebook" aria-label="Facebook oficial del club">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 21v-8.2h2.8l.4-3.2h-3.2V7.5c0-.9.3-1.5 1.6-1.5h1.7V3.1c-.3 0-1.4-.1-2.6-.1-2.6 0-4.4 1.6-4.4 4.6v2H7v3.2h2.8V21h3.7Z" /></svg>
+                    <span>Facebook</span>
+                  </a>
+                  <a href="https://www.instagram.com/altamirapicanyafsf?avpt=MWV4c3F2YnpnYmxxag==" target="_blank" rel="noopener noreferrer" className="patrocinadores-red-social instagram" aria-label="Instagram oficial del club">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="5" fill="none" stroke="currentColor" strokeWidth="2"/><circle cx="12" cy="12" r="4.1" fill="none" stroke="currentColor" strokeWidth="2"/><circle cx="17.8" cy="6.5" r="1.2"/></svg>
+                    <span>Instagram</span>
+                  </a>
+                  <a href="https://www.instagram.com/altamirapicanya2020?fqnt=a2t3eDA5Y3F1d3li" target="_blank" rel="noopener noreferrer" className="patrocinadores-red-social instagram-femenino" aria-label="Instagram del equipo femenino">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.2" y="3.2" width="17.6" height="17.6" rx="5" fill="none" stroke="currentColor" strokeWidth="2"/><circle cx="12" cy="12" r="4.1" fill="none" stroke="currentColor" strokeWidth="2"/><circle cx="17.8" cy="6.5" r="1.2"/></svg>
+                    <span>Instagram femenino</span>
+                  </a>
+                </div>
               </div>
             </section>
           </section>
