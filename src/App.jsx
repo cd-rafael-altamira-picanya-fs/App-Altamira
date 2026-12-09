@@ -7201,7 +7201,7 @@ export default function App() {
     perfilesClub.filter((p) => p.esReservaDirectiva || esRolSinDorsal(p.rol))
   );
 
-  if (!sesionIniciada && !mostrarAccesoPublico) {
+  if (!sesionIniciada && !mostrarAccesoPublico && tab !== 'patrocinadores') {
     return (
       <div className="public-home">
         <header className="header">
@@ -7233,6 +7233,9 @@ export default function App() {
                 <button type="button" className="home-register-btn" onClick={() => { prepararFormularioRegistroNuevo(); setModoRegistroJugador(true); setMostrarAccesoPublico(true); }}>
                   <UserPlus size={20} /> Registrarse
                 </button>
+                <button type="button" className="home-secondary-btn" onClick={() => setTab('patrocinadores')}>
+                  <Handshake size={20} /> Colaboradores
+                </button>
               </div>
             </div>
           </section>
@@ -7241,7 +7244,7 @@ export default function App() {
     );
   }
 
-  if (!sesionIniciada) {
+  if (!sesionIniciada && tab !== 'patrocinadores') {
     return (
       <div>
         <header className="header">
@@ -7876,7 +7879,7 @@ export default function App() {
         <div className="header-content">
           <div className="header-branding"><h1>{NOMBRE_CLUB_APP}</h1><p className="header-subtitle">PICANYA · FÚTBOL SALA</p></div>
 
-          <div className="header-actions">
+          {sesionIniciada && <div className="header-actions">
             <button
               type="button"
               className="admin-btn"
@@ -7908,22 +7911,30 @@ export default function App() {
             >
               {inicialesPerfilCabecera}
             </button>
-          </div>
-
-          <p className="header-usuario">{etiquetaUsuarioCabecera}</p>
+          </div>}
+          {sesionIniciada && <p className="header-usuario">{etiquetaUsuarioCabecera}</p>}
         </div>
       </header>
 
       <nav className="bottom-nav" aria-label="Navegación principal">
-        <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} onClick={() => { setTab('inicio'); setShowForm(false); setEditandoAvisoId(null); }}>Inicio</button>
-        <button className={`nav-btn ${tab === 'avisos' ? 'active' : ''}`} onClick={() => { setTab('avisos'); setShowForm(false); setEditandoAvisoId(null); }}><Bell />Noticias</button>
-        <button className={`nav-btn ${tab === 'partidos' ? 'active' : ''}`} onClick={() => { setTab('partidos'); setShowForm(false); setEditandoAvisoId(null); }}><Calendar />Partidos</button>
-        <button className={`nav-btn ${tab === 'resultados-liga' ? 'active' : ''}`} onClick={() => { setTab('resultados-liga'); setShowForm(false); setEditandoAvisoId(null); }}><Award />Resultados</button>
-        <button className={`nav-btn ${tab === 'liga' ? 'active' : ''}`} onClick={() => { setTab('liga'); setShowForm(false); setEditandoAvisoId(null); }}><Trophy />Liga</button>
-        <button className={`nav-btn ${tab === 'plantilla' ? 'active' : ''}`} onClick={() => { setTab('plantilla'); setShowForm(false); setEditandoAvisoId(null); }}><Shield />Plantilla</button>
-        <button className={`nav-btn ${tab === 'patrocinadores' ? 'active' : ''}`} onClick={() => { setTab('patrocinadores'); setShowForm(false); setEditandoAvisoId(null); }}><Handshake />Patrocinadores</button>
-        <button className={`nav-btn ${tab === 'perfil' ? 'active' : ''}`} onClick={() => { setTab('perfil'); setShowForm(false); setEditandoAvisoId(null); }}><User />El club</button>
-
+        {!sesionIniciada ? (
+          <>
+            <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} onClick={() => setTab('inicio')}>Inicio</button>
+            <button className={`nav-btn ${tab === 'patrocinadores' ? 'active' : ''}`} onClick={() => setTab('patrocinadores')}><Handshake />Colaboradores</button>
+            <button className="nav-btn" onClick={() => { setModoRegistroJugador(false); setMostrarAccesoPublico(true); }}>Acceso del Club</button>
+          </>
+        ) : (
+          <>
+            <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} onClick={() => { setTab('inicio'); setShowForm(false); setEditandoAvisoId(null); }}>Inicio</button>
+            <button className={`nav-btn ${tab === 'avisos' ? 'active' : ''}`} onClick={() => { setTab('avisos'); setShowForm(false); setEditandoAvisoId(null); }}><Bell />Noticias</button>
+            <button className={`nav-btn ${tab === 'partidos' ? 'active' : ''}`} onClick={() => { setTab('partidos'); setShowForm(false); setEditandoAvisoId(null); }}><Calendar />Partidos</button>
+            <button className={`nav-btn ${tab === 'resultados-liga' ? 'active' : ''}`} onClick={() => { setTab('resultados-liga'); setShowForm(false); setEditandoAvisoId(null); }}><Award />Resultados</button>
+            <button className={`nav-btn ${tab === 'liga' ? 'active' : ''}`} onClick={() => { setTab('liga'); setShowForm(false); setEditandoAvisoId(null); }}><Trophy />Liga</button>
+            <button className={`nav-btn ${tab === 'plantilla' ? 'active' : ''}`} onClick={() => { setTab('plantilla'); setShowForm(false); setEditandoAvisoId(null); }}><Shield />Plantilla</button>
+            <button className={`nav-btn ${tab === 'patrocinadores' ? 'active' : ''}`} onClick={() => { setTab('patrocinadores'); setShowForm(false); setEditandoAvisoId(null); }}><Handshake />Patrocinadores</button>
+            <button className={`nav-btn ${tab === 'perfil' ? 'active' : ''}`} onClick={() => { setTab('perfil'); setShowForm(false); setEditandoAvisoId(null); }}><User />El club</button>
+          </>
+        )}
       </nav>
 
       <main className="container">
@@ -7958,6 +7969,7 @@ export default function App() {
               <div className="home-actions">
                 <button type="button" className="home-primary-btn" onClick={() => setTab('partidos')}>Ver partidos <ArrowRight size={22} /></button>
                 <button type="button" className="home-secondary-btn" onClick={() => setTab('perfil')}><Lock size={20} /> Acceso del Club</button>
+                <button type="button" className="home-secondary-btn" onClick={() => setTab('patrocinadores')}><Handshake size={20} /> Colaboradores</button>
               </div>
             </div>
           </section>
