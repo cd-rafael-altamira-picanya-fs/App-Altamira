@@ -5286,6 +5286,8 @@ export default function App() {
         if (cancelado) return;
         setAvisosLeidos(new Set(ids));
         guardarLocalSeguro(claveLecturasAvisos, JSON.stringify(ids));
+        // Migra al servidor las lecturas que ya existían en el almacenamiento local.
+        if (Array.isArray(locales) && locales.length) await enviarLecturasAvisosCompartidas(locales.map(String));
       } catch {
         // Si no hay conexión, se conservan las lecturas locales y se reintenta al volver al centro.
       }
