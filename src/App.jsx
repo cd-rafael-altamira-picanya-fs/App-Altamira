@@ -5357,6 +5357,34 @@ export default function App() {
   const [formColaborador, setFormColaborador] = useState({ empresa: '', contacto: '', telefono: '', email: '', tipo: '', mensaje: '', consentimiento: false, website: '' });
   const [enviandoColaborador, setEnviandoColaborador] = useState(false);
   const [resultadoColaborador, setResultadoColaborador] = useState('');
+  const [solicitudesColaborador, setSolicitudesColaborador] = useState([]);
+  const [cargandoSolicitudesColaborador, setCargandoSolicitudesColaborador] = useState(false);
+  const [errorSolicitudesColaborador, setErrorSolicitudesColaborador] = useState('');
+  const [borradoresSolicitudesColaborador, setBorradoresSolicitudesColaborador] = useState({});
+  const [guardandoSolicitudColaborador, setGuardandoSolicitudColaborador] = useState('');
+  const [recargarSolicitudesColaborador, setRecargarSolicitudesColaborador] = useState(0);
+
+  useEffect(() => {
+    if (perfilSubtab !== 'colaboraciones' || !isAdmin || perfil?.gestionProfileId !== 'directiva') return;
+    let cancelado = false;
+    setCargandoSolicitudesColaborador(true);
+    setErrorSolicitudesColaborador('');
+    fetch('/api/solicitudes-colaboradores', { method: 'GET', credentials: 'same-origin' })
+      .then(async response => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || 'No se pudieron cargar las solicitudes.');
+        if (cancelado) return;
+        const items = Array.isArray(data.solicitudes) ? data.solicitudes : [];
+        setSolicitudesColaborador(items);
+        setBorradoresSolicitudesColaborador(Object.fromEntries(items.map(item => [item.id, {
+          estado: item.estado || 'pendiente',
+          observaciones: item.observaciones || ''
+        }])));
+      })
+      .catch(error => { if (!cancelado) setErrorSolicitudesColaborador(error.message || 'No se pudieron cargar las solicitudes.'); })
+      .finally(() => { if (!cancelado) setCargandoSolicitudesColaborador(false); });
+    return () => { cancelado = true; };
+  }, [perfilSubtab, isAdmin, perfil?.gestionProfileId, recargarSolicitudesColaborador]);
 
   const [formNombre, setFormNombre] = useState(perfil.nombre || '');
   const [formCorreo, setFormCorreo] = useState(perfil.correo || '');
@@ -8974,6 +9002,15 @@ export default function App() {
               >
                 Usuarios del club ({totalPerfilesVisibles})
               </button>
+              {isAdmin && perfil?.gestionProfileId === 'directiva' && (
+                <button
+                  type="button"
+                  className={`subtab ${perfilSubtab === 'colaboraciones' ? 'active' : ''}`}
+                  onClick={() => setPerfilSubtab('colaboraciones')}
+                >
+                  <Handshake size={15} /> Solicitudes de colaboración
+                </button>
+              )}
             </div>
 
             {perfilSubtab === 'mi-perfil' && (
@@ -9080,6 +9117,85 @@ export default function App() {
                     </div>
                   </form>
                 )}
+              </div>
+            )}
+
+            {perfilSubtab === 'colaboraciones' && isAdmin && perfil?.gestionProfileId === 'directiva' && (
+              <div className="gestion-colaboraciones-panel">
+                <div className="card gestion-colaboraciones-cabecera">
+                  <div className="info-card-title"><Handshake size={19} /> Panel privado de colaboradores</div>
+                  <p className="info-card-sub">Consulta las propuestas enviadas por las empresas y registra el seguimiento de cada una. Solo Directiva puede acceder a estos datos.</p>
+                  <div className="gestion-colaboraciones-resumen">
+                    <div><strong>{solicitudesColaborador.length}</strong><span>Total</span></div>
+                    <div><strong>{solicitudesColaborador.filter(x => x.estado === 'pendiente').length}</strong><span>Pendientes</span></div>
+                    <div><strong>{solicitudesColaborador.filter(x => x.estado === 'en_contacto').length}</strong><span>En contacto</span></div>
+                    <div><strong>{solicitudesColaborador.filter(x => x.estado === 'aceptada').length}</strong><span>Aceptadas</span></div>
+                  </div>
+                  <button type="button" className="btn-rsvp" onClick={() => setRecargarSolicitudesColaborador(v => v + 1)} disabled={cargandoSolicitudesColaborador}>
+                    <RefreshCw size={16} /> {cargandoSolicitudesColaborador ? 'Actualizando…' : 'Actualizar solicitudes'}
+                  </button>
+                </div>
+
+                {errorSolicitudesColaborador && <div className="gestion-colaboraciones-error" role="alert">{errorSolicitudesColaborador}</div>}
+                {cargandoSolicitudesColaborador && <div className="card empty-state-card">Cargando solicitudes de colaboración…</div>}
+                {!cargandoSolicitudesColaborador && !errorSolicitudesColaborador && solicitudesColaborador.length === 0 && (
+                  <div className="card empty-state-card">Todavía no se han recibido propuestas de colaboración.</div>
+                )}
+                {solicitudesColaborador.map(item => {
+                  const borrador = borradoresSolicitudesColaborador[item.id] || { estado: item.estado || 'pendiente', observaciones: item.observaciones || '' };
+                  const fecha = item.creadoEn ? new Date(item.creadoEn).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' }) : 'Fecha no disponible';
+                  return (
+                    <article className="card gestion-solicitud-colaborador" key={item.id}>
+                      <div className="gestion-solicitud-titulo">
+                        <div><span className="patrocinadores-etiqueta">PROPUESTA RECIBIDA · {fecha}</span><h3>{item.empresa}</h3></div>
+                        <span className={`gestion-estado-badge estado-${borrador.estado}`}>{({pendiente:'Pendiente',en_contacto:'En contacto',aceptada:'Aceptada',descartada:'Descartada'})[borrador.estado] || 'Pendiente'}</span>
+                      </div>
+                      <div className="gestion-solicitud-datos">
+                        <p><strong>Contacto:</strong> {item.contacto}</p>
+                        <p><strong>Teléfono:</strong> <a href={`tel:${item.telefono}`}>{item.telefono}</a></p>
+                        <p><strong>Correo:</strong> <a href={`mailto:${item.email}`}>{item.email}</a></p>
+                        <p><strong>Tipo de colaboración:</strong> {item.tipo}</p>
+                        {item.mensaje && <p className="gestion-solicitud-mensaje"><strong>Propuesta:</strong> {item.mensaje}</p>}
+                        <p><strong>Aviso por correo:</strong> {item.notificacionEnviada ? 'Enviado' : 'No confirmado; revisar la solicitud en este panel'}</p>
+                      </div>
+                      <div className="gestion-solicitud-edicion">
+                        <label>Estado de seguimiento
+                          <select value={borrador.estado} onChange={e => setBorradoresSolicitudesColaborador(v => ({...v,[item.id]:{...borrador,estado:e.target.value}}))}>
+                            <option value="pendiente">Pendiente</option>
+                            <option value="en_contacto">En contacto</option>
+                            <option value="aceptada">Aceptada</option>
+                            <option value="descartada">Descartada</option>
+                          </select>
+                        </label>
+                        <label>Observaciones internas (solo Directiva)
+                          <textarea rows={3} maxLength={3000} value={borrador.observaciones} onChange={e => setBorradoresSolicitudesColaborador(v => ({...v,[item.id]:{...borrador,observaciones:e.target.value}}))} placeholder="Anota llamadas, reuniones, acuerdos o próximos pasos…" />
+                        </label>
+                        <button type="button" className="btn-primary" disabled={guardandoSolicitudColaborador === item.id} onClick={async () => {
+                          setGuardandoSolicitudColaborador(item.id);
+                          try {
+                            const response = await fetch('/api/solicitudes-colaboradores', {
+                              method: 'PATCH',
+                              credentials: 'same-origin',
+                              headers: {'Content-Type':'application/json'},
+                              body: JSON.stringify({id:item.id,estado:borrador.estado,observaciones:borrador.observaciones})
+                            });
+                            const data = await response.json().catch(() => ({}));
+                            if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo guardar el seguimiento.');
+                            setSolicitudesColaborador(v => v.map(x => x.id === item.id ? data.solicitud : x));
+                            setBorradoresSolicitudesColaborador(v => ({...v,[item.id]:{estado:data.solicitud.estado,observaciones:data.solicitud.observaciones}}));
+                            mostrarAlerta('Seguimiento de la solicitud actualizado correctamente.');
+                          } catch (error) {
+                            mostrarAlerta(error.message || 'No se pudo guardar el seguimiento.');
+                          } finally {
+                            setGuardandoSolicitudColaborador('');
+                          }
+                        }}>
+                          <CheckCircle2 size={16} /> {guardandoSolicitudColaborador === item.id ? 'Guardando…' : 'Guardar seguimiento'}
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             )}
 
