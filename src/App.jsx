@@ -8784,10 +8784,12 @@ export default function App() {
                 <span className="patrocinadores-kicker">C.D. RAFAEL ALTAMIRA PICANYA F.S.</span>
                 <h3>El futuro del deporte también se construye en equipo.</h3>
                 <p>Invitamos a empresas, comercios y profesionales de Picanya y alrededores a formar parte de un proyecto que une fútbol sala, formación y comunidad.</p>
-                <a className="patrocinadores-cta-principal"
-                  href="mailto:altamirafutbolsala@gmail.com?subject=Quiero%20colaborar%20con%20el%20C.D.%20Rafael%20Altamira%20Picanya">
-                  <Handshake size={17} /> Hablemos de colaboración
-                </a>
+                {!sesionIniciada && (
+                  <a className="patrocinadores-cta-principal"
+                    href="mailto:altamirafutbolsala@gmail.com?subject=Quiero%20colaborar%20con%20el%20C.D.%20Rafael%20Altamira%20Picanya">
+                    <Handshake size={17} /> Hablemos de colaboración
+                  </a>
+                )}
                 <span className="patrocinadores-hero-note">Una alianza local. Un impacto que va más allá de la pista.</span>
               </div>
               <div className="patrocinadores-escudo-wrap">
@@ -8890,6 +8892,7 @@ export default function App() {
               </div>
             </section>
 
+{!sesionIniciada && (
             <section className="patrocinadores-formulario card">
               <div className="patrocinadores-seccion-cabecera">
                 <span className="patrocinadores-etiqueta">DA EL PASO</span>
@@ -8949,6 +8952,7 @@ export default function App() {
                 </div>
               </form>
             </section>
+            )}
 
             <section className="patrocinadores-contacto-final">
               <img src="https://c78ee855be.cbaul-cdnwnd.com/d118c1f388c7253a2a247fc2967e9cfe/200000001-93b3f93b41/escudo-con-color.jpg?ph=c78ee855be"
