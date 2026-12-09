@@ -8035,7 +8035,6 @@ export default function App() {
               <p className="home-description">Toda la actualidad del club en un solo sitio: próximo partido, resultados, plantilla y noticias. Y el acceso privado para jugadores y cuerpo técnico.</p>
               <div className="home-actions">
                 <button type="button" className="home-primary-btn" onClick={() => setTab('partidos')}>Ver partidos <ArrowRight size={22} /></button>
-                <button type="button" className="home-secondary-btn" onClick={() => setTab('perfil')}><Lock size={20} /> Acceso del Club</button>
                 <button type="button" className="home-secondary-btn" onClick={() => setTab('patrocinadores')}><Handshake size={20} /> Colaboradores</button>
               </div>
             </div>
