@@ -6885,9 +6885,41 @@ export default function App() {
 
     const categoriaSeleccionada = normalizarCategoria(categoriaActiva);
     const listaPartidos = Array.isArray(partidosLista) ? partidosLista : [];
-    for (const partido of listaPartidos) {
-      if (!partido || partido.estado !== 'jugados' || normalizarCategoria(partido.categoria) !== categoriaSeleccionada) continue;
-      if (String(partido.rival || '').toLowerCase().includes('descansa')) continue;
+    const partidosDeCategoria = listaPartidos.filter((partido) =>
+      partido &&
+      partido.estado === 'jugados' &&
+      normalizarCategoria(partido.categoria) === categoriaSeleccionada &&
+      !String(partido.rival || '').toLowerCase().includes('descansa')
+    );
+    const esGrupoBenjaminAlevin =
+      categoriaSeleccionada.includes('benjamin') || categoriaSeleccionada.includes('alevin');
+    const categoriaCompartidaAlternativa = categoriaSeleccionada.includes('benjamin') ? 'alevin' : 'benjamin';
+    const tieneGoleadoresConfirmados = partidosDeCategoria.some((partido) => {
+      const respaldo = obtenerActaRespaldoPorCategoria(partido);
+      const golesPartido = partido.goleadores && typeof partido.goleadores === 'object'
+        ? partido.goleadores
+        : {};
+      const golesRespaldo = respaldo?.goleadores && typeof respaldo.goleadores === 'object'
+        ? respaldo.goleadores
+        : {};
+      return [golesPartido, golesRespaldo].some((goles) =>
+        (Array.isArray(goles.local) && goles.local.length > 0) ||
+        (Array.isArray(goles.visitante) && goles.visitante.length > 0)
+      );
+    });
+    // Benjamín y Alevín comparten plantilla y actas en esta app. Si la
+    // categoría elegida aún no tiene goleadores de actas, reutilizamos los
+    // registros confirmados de la otra para no dejar vacío el Pichichi.
+    const partidosParaGoles = esGrupoBenjaminAlevin && !tieneGoleadoresConfirmados
+      ? listaPartidos.filter((partido) =>
+          partido &&
+          partido.estado === 'jugados' &&
+          normalizarCategoria(partido.categoria) === categoriaCompartidaAlternativa &&
+          !String(partido.rival || '').toLowerCase().includes('descansa')
+        )
+      : partidosDeCategoria;
+    for (const partido of partidosParaGoles) {
+      if (!partido) continue;
 
       const actaRespaldo = obtenerActaRespaldoPorCategoria(partido);
       const goleadoresPartido = partido.goleadores && typeof partido.goleadores === 'object'
