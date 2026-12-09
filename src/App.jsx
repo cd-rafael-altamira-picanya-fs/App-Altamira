@@ -7691,7 +7691,7 @@ export default function App() {
               }}
             >
               <div
-                className="card"
+                className="alerta-sistema-card"
                 style={{
                   width: '100%', maxWidth: 430, padding: 22, boxSizing: 'border-box',
                   background: 'linear-gradient(145deg,#123252,#0b1c31)',
@@ -7713,12 +7713,12 @@ export default function App() {
                     <div style={{fontSize:11,letterSpacing:1.15,textTransform:'uppercase',color:'#CAAA35',fontWeight:800}}>
                       C.D. RAFAEL ALTAMIRA PICANYA
                     </div>
-                    <h2 id="alerta-sistema-login-titulo" style={{margin:'4px 0 0',fontSize:20,lineHeight:1.2,color:'#fff'}}>
+                    <h2 id="alerta-sistema-login-titulo" className="alerta-sistema-titulo" style={{margin:'4px 0 0',fontSize:20,lineHeight:1.2,color:'#fff'}}>
                       {tituloAlerta}
                     </h2>
                   </div>
                 </div>
-                <p style={{
+                <p className="alerta-sistema-mensaje" style={{
                   margin:'0 0 20px',fontSize:14,lineHeight:1.6,color:'rgba(255,255,255,.9)',
                   whiteSpace:'pre-wrap',overflowWrap:'anywhere'
                 }}>
@@ -7726,7 +7726,7 @@ export default function App() {
                 </p>
                 <button
                   type="button"
-                  className="btn-primary"
+                  className="alerta-sistema-aceptar"
                   autoFocus
                   onClick={() => setAlertaSistema(null)}
                   style={{
