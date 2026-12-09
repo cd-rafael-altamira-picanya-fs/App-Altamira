@@ -5196,6 +5196,24 @@ export default function App() {
     }
   });
   const [avisosSubtab, setAvisosSubtab] = useState('avisos');
+  const [perfil, setPerfil] = useState(() => {
+    const saved = localStorage.getItem('cdra_perfil');
+    return saved
+      ? JSON.parse(saved)
+      : {
+          nombre: '',
+          correo: '',
+          rol: 'Jugador',
+          categoria: '',
+          dorsal: '',
+          telefono: '',
+          edad: '',
+          foto: '',
+          pinUsuario: '',
+          esReservaDirectiva: false
+        };
+  });
+
   const claveLecturasAvisos = `cdra_avisos_leidos_${String(perfil?.correo || perfil?.email || perfil?.nombre || 'visitante').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_')}`;
   const [avisosLeidos, setAvisosLeidos] = useState(() => {
     try {
@@ -5259,24 +5277,6 @@ export default function App() {
   const [pinDirActualInput, setPinDirActualInput] = useState('');
   const [pinDirNuevoInput, setPinDirNuevoInput] = useState('');
   const [pinDirConfirmInput, setPinDirConfirmInput] = useState('');
-
-  const [perfil, setPerfil] = useState(() => {
-    const saved = localStorage.getItem('cdra_perfil');
-    return saved
-      ? JSON.parse(saved)
-      : {
-          nombre: '',
-          correo: '',
-          rol: 'Jugador',
-          categoria: '',
-          dorsal: '',
-          telefono: '',
-          edad: '',
-          foto: '',
-          pinUsuario: '',
-          esReservaDirectiva: false
-        };
-  });
 
   useEffect(() => {
     nombreUsuarioActualRef.current = (perfil?.nombre || '').trim().toLowerCase();
