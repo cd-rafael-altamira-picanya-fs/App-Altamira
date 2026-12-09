@@ -8088,14 +8088,25 @@ export default function App() {
               >
                 Marcadores
               </button>
+              <button
+                type="button"
+                className={`subtab ${partidosSubtab === 'calendario' ? 'active' : ''}`}
+                aria-pressed={partidosSubtab === 'calendario'}
+                onClick={() => setPartidosSubtab('calendario')}
+              >
+                Calendario del club
+              </button>
             </div>
-            <div className="info-card-sub" style={{ marginTop: 8 }}>
-              {partidosSubtab === 'partidos'
-                ? 'Partidos que todavía faltan por jugar.'
-                : 'Partidos disputados, con su marcador y ficha del acta.'}
-            </div>
+            {partidosSubtab !== 'calendario' && (
+              <div className="info-card-sub" style={{ marginTop: 8 }}>
+                {partidosSubtab === 'partidos'
+                  ? 'Partidos que todavía faltan por jugar.'
+                  : 'Partidos disputados, con su marcador y ficha del acta.'}
+              </div>
+            )}
 
             {(() => {
+              if (partidosSubtab === 'calendario') return null;
               const listaSegura =
                 Array.isArray(partidosLista) && partidosLista.length > 0
                   ? partidosLista
@@ -8291,6 +8302,76 @@ export default function App() {
                   </div>
                 );
               });
+            })()}
+
+            {partidosSubtab === 'calendario' && (() => {
+              const hoy = new Date();
+              hoy.setHours(0, 0, 0, 0);
+              const parsearFechaCalendario = (valor) => {
+                const texto = String(valor || '').trim();
+                let m = texto.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+                if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+                m = texto.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+                if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+                return null;
+              };
+              const listaCalendario = (Array.isArray(partidosLista) && partidosLista.length ? partidosLista : PARTIDOS_BASE_FFCV)
+                .filter(pt => pt && typeof pt === 'object')
+                .map(pt => ({ ...pt, fechaCalendario: parsearFechaCalendario(pt.fecha) }))
+                .filter(pt => pt.fechaCalendario && pt.fechaCalendario >= hoy && !['jugado','jugados','finalizado','disputado'].includes(String(pt.estado || '').toLowerCase()) && String(pt.rival || '').toLowerCase() !== 'descansa' && String(pt.condicion || '').toLowerCase() !== 'descanso')
+                .sort((a, b) => a.fechaCalendario - b.fechaCalendario || String(a.hora || '').localeCompare(String(b.hora || '')));
+              const formatoFechaCalendario = fecha => fecha.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+              return (
+                <div className="calendario-club" style={{ display: 'grid', gap: 14, marginTop: 14 }}>
+                  <section className="card" style={{ padding: 16 }}>
+                    <div className="info-card-title"><Calendar size={18} /> Próximos partidos de todas las categorías</div>
+                    <p className="info-card-sub">Agenda conjunta del club, ordenada por fecha. Los partidos se muestran con los datos que ya están guardados en la app.</p>
+                    {listaCalendario.length === 0 ? (
+                      <div className="empty-state-card" style={{ marginTop: 10 }}>No hay próximos partidos con fecha confirmada.</div>
+                    ) : (
+                      <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
+                        {listaCalendario.map((pt, idx) => {
+                          const local = String(pt.local || (String(pt.condicion || '').toLowerCase() === 'local' ? NOMBRE_CLUB_APP : pt.rival || 'Rival por confirmar'));
+                          const visitante = String(pt.visitante || (String(pt.condicion || '').toLowerCase() === 'local' ? pt.rival || 'Rival por confirmar' : NOMBRE_CLUB_APP));
+                          return (
+                            <article key={pt.id || `calendario-${idx}`} className="partido-card" style={{ padding: 13, borderRadius: 13 }}>
+                              <div className="tag"><TextoConSignoGenero texto={pt.categoria || 'Categoría por confirmar'} /></div>
+                              <div style={{ color: '#f4d36a', fontWeight: 800, textTransform: 'capitalize', marginTop: 8 }}>{formatoFechaCalendario(pt.fechaCalendario)}</div>
+                              <div className="partido-equipos" style={{ marginTop: 8 }}>
+                                <div className={`partido-equipo partido-equipo-local ${local === NOMBRE_CLUB_APP ? 'partido-equipo-club' : ''}`}>{local}</div>
+                                <div className="partido-centro"><strong>{pt.hora || 'Hora pendiente'}</strong></div>
+                                <div className={`partido-equipo partido-equipo-visitante ${visitante === NOMBRE_CLUB_APP ? 'partido-equipo-club' : ''}`}>{visitante}</div>
+                              </div>
+                              {pt.pabellon && <div className="info-card-sub" style={{ marginTop: 8 }}>📍 {pt.pabellon}</div>}
+                            </article>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </section>
+                  <section className="card" style={{ padding: 16 }}>
+                    <div className="info-card-title"><Calendar size={18} /> Horarios semanales de entrenamientos</div>
+                    <p className="info-card-sub">Horarios generales publicados actualmente en la sección El club.</p>
+                    <div style={{ display: 'grid', gap: 12, marginTop: 12 }}>
+                      {ENTRENOS.map(sede => (
+                        <div key={sede.sede} style={{ borderLeft: '3px solid #CAAA35', paddingLeft: 12 }}>
+                          <div style={{ color: '#f4d36a', fontWeight: 800, marginBottom: 7 }}>{sede.sede}</div>
+                          {sede.grupos.map(grupo => (
+                            <div key={grupo.dias} style={{ marginBottom: 9 }}>
+                              <div style={{ fontWeight: 800, marginBottom: 5 }}>{grupo.dias}</div>
+                              {grupo.sesiones.map(sesion => (
+                                <div key={sesion.categoria} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '5px 0', borderBottom: '1px solid rgba(255,255,255,.08)' }}>
+                                  <span>{sesion.categoria}</span><strong style={{ whiteSpace: 'nowrap', color: '#f4d36a' }}>{sesion.horario}</strong>
+                                </div>
+                              ))}
+                            </div>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                </div>
+              );
             })()}
           </div>
         )}
