@@ -104,7 +104,7 @@ async function enviarCodigoVerificacion(db, email, codigo) {
   });
   const tokenData = await tokenResponse.json().catch(() => ({}));
   if (!tokenResponse.ok || !tokenData.access_token) throw new Error('No se pudo conectar con el correo del club.');
-  const plain = 'Tu código de verificación para enviar una propuesta al C.D. Rafael Altamira Picanya es: ' + codigo + '\\n\\nEl código caduca en 10 minutos. Si no has solicitado este código, puedes ignorar este mensaje.';
+  const plain = 'Tu código de verificación para enviar una propuesta al C.D. Rafael Altamira Picanya es: ' + codigo + '\n\nEl código caduca en 10 minutos. Si no has solicitado este código, puedes ignorar este mensaje.';
   const bodyHtml = '<div style="font-family:Arial,sans-serif;line-height:1.6;color:#17233b"><h2>Verifica tu correo electrónico</h2><p>Introduce este código en el formulario de colaboración:</p><p style="font-size:30px;font-weight:bold;letter-spacing:8px;color:#b58b22">' + codigo + '</p><p>El código caduca en 10 minutos. Si no has solicitado este código, puedes ignorar este mensaje.</p><p>C.D. Rafael Altamira Picanya F.S.</p></div>';
   const mime = [
     'From: C.D. Rafael Altamira Picanya <texterdgc@gmail.com>',
@@ -125,7 +125,7 @@ async function enviarCodigoVerificacion(db, email, codigo) {
     b64(bodyHtml),
     '--altamira-verificacion--',
     ''
-  ].join('\\r\\n');
+  ].join('\r\n');
   const response = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
     method: 'POST',
     headers: {Authorization:'Bearer ' + tokenData.access_token,'Content-Type':'application/json'},
