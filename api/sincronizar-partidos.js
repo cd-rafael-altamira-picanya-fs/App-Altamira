@@ -5046,9 +5046,14 @@ export default async function handler(req, res) {
       })
     );
 
+    // Cada equipo utiliza exclusivamente su propio calendario de respaldo.
+    // Benjamín no tiene una captura independiente validada: en ese caso se
+    // devuelven solo los encuentros realmente detectados en FFCV.
     let partidosFinales =
-      codEquipoMatch?.[1] === '904778052' || codEquipoMatch?.[1] === '28929097'
+      codEquipoMatch?.[1] === '28929097'
         ? combinarConCalendarioBase(PARTIDOS_ALEVIN_CAPTURAS_FFCV, partidos, categoria, urlExitosa)
+        : codEquipoMatch?.[1] === '905540140'
+        ? combinarConCalendarioBase(PARTIDOS_JUVENIL_CAPTURAS_FFCV, partidos, categoria, urlExitosa)
         : codEquipoMatch?.[1] === '26848'
         ? combinarConCalendarioBase(PARTIDOS_VALENTA_CAPTURAS_FFCV, partidos, categoria, urlExitosa)
         : partidos;
