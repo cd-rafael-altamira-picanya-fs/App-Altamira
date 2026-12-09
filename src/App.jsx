@@ -5591,7 +5591,15 @@ export default function App() {
           }
 
           const entrantes = Array.isArray(data?.partidos) ? data.partidos : [];
+          const descargadosFfcv = Number.isFinite(Number(data?.debug?.partidosDetectadosFfcv))
+            ? Number(data.debug.partidosDetectadosFfcv)
+            : entrantes.length;
           // Una respuesta vacía no elimina los partidos que ya están guardados.
+          // Si tampoco hay calendario de respaldo, se marca como pendiente en vez
+          // de presentar una respuesta vacía como sincronización correcta.
+          if (entrantes.length === 0) {
+            throw new Error('FFCV no devolvió partidos para esta categoría; se conservan los datos existentes.');
+          }
           if (entrantes.length > 0) {
             const fusion = fusionarPartidosFfcv(partidosAcumulados, entrantes, categoria);
             partidosAcumulados = fusion.partidos;
@@ -5621,8 +5629,11 @@ export default function App() {
             if (esBenjaminOAlevin) clasificacionComunActualizada = true;
           }
 
+          const detallePartidos = descargadosFfcv === entrantes.length
+            ? `${descargadosFfcv} partidos descargados de FFCV`
+            : `${descargadosFfcv} descargados de FFCV; ${entrantes.length} en el calendario final (incluye respaldo)`;
           resumen.push(
-            `✓ ${categoria}: ${entrantes.length} partidos recibidos` +
+            `✓ ${categoria}: ${detallePartidos}` +
             (data?.clasificacionActualizada
               ? `, clasificación actualizada (${data.clasificacion.length} equipos)`
               : ', clasificación anterior conservada')
