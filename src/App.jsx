@@ -8124,11 +8124,23 @@ export default function App() {
               >
                 Calendario del club
               </button>
+              {(isAdmin || esEntrenador(perfil)) && (
+                <button
+                  type="button"
+                  className={`subtab ${partidosSubtab === 'asistencia' ? 'active' : ''}`}
+                  aria-pressed={partidosSubtab === 'asistencia'}
+                  onClick={() => setPartidosSubtab('asistencia')}
+                >
+                  Control de asistencia
+                </button>
+              )}
             </div>
             {partidosSubtab !== 'calendario' && (
               <div className="info-card-sub" style={{ marginTop: 8 }}>
                 {partidosSubtab === 'partidos'
                   ? 'Partidos que todavía faltan por jugar.'
+                  : partidosSubtab === 'asistencia'
+                  ? 'Resumen de las respuestas de asistencia de los próximos partidos.'
                   : 'Partidos disputados, con su marcador y ficha del acta.'}
               </div>
             )}
@@ -8171,6 +8183,49 @@ export default function App() {
                 ? [...filtradosBase].sort((a, b) => fechaOrdenMarcador(b) - fechaOrdenMarcador(a))
                 : filtradosBase;
               const claveUsr = miClavePerfil || 'usuario_actual';
+
+              if (partidosSubtab === 'asistencia') {
+                if (filtrados.length === 0) {
+                  return <div className="card empty-state-card">No hay próximos partidos para consultar la asistencia de {String(categoriaActiva || 'esta categoría')}.</div>;
+                }
+                return (
+                  <div className="control-asistencia-lista" style={{ display: 'grid', gap: 12, marginTop: 12 }}>
+                    <div className="info-card-sub">Vista para Directiva y entrenadores. Se muestran las respuestas que están guardadas en este dispositivo.</div>
+                    {filtrados.map((pt, idx) => {
+                      const respuestas = pt?.asistencia && typeof pt.asistencia === 'object' ? Object.values(pt.asistencia) : [];
+                      const validas = respuestas.filter(v => v && typeof v === 'object' && ['si', 'no'].includes(String(v.estado || '').toLowerCase()));
+                      const si = validas.filter(v => String(v.estado).toLowerCase() === 'si');
+                      const no = validas.filter(v => String(v.estado).toLowerCase() === 'no');
+                      const fecha = String(pt.fecha || 'Fecha pendiente');
+                      const rival = String(pt.rival || 'Rival por confirmar');
+                      return (
+                        <article key={pt.id || `asistencia-${idx}`} className="card" style={{ padding: 14, borderLeft: '4px solid #CAAA35' }}>
+                          <div className="tag"><TextoConSignoGenero texto={pt.categoria || categoriaActiva} /></div>
+                          <div style={{ color: '#f4d36a', fontWeight: 800, marginTop: 7 }}>{fecha} · {pt.hora || 'Hora pendiente'}</div>
+                          <div style={{ color: '#fff', fontWeight: 800, marginTop: 5 }}>{pt.condicion === 'Visitante' ? `${rival} · C.D. Rafael Altamira` : `C.D. Rafael Altamira · ${rival}`}</div>
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
+                            <span style={{ padding: '5px 9px', borderRadius: 9, background: 'rgba(34,197,94,.16)', color: '#86efac', fontWeight: 800, fontSize: 12 }}>Asisten: {si.length}</span>
+                            <span style={{ padding: '5px 9px', borderRadius: 9, background: 'rgba(239,68,68,.16)', color: '#fca5a5', fontWeight: 800, fontSize: 12 }}>No asisten: {no.length}</span>
+                            <span style={{ padding: '5px 9px', borderRadius: 9, background: 'rgba(148,163,184,.16)', color: '#cbd5e1', fontWeight: 800, fontSize: 12 }}>Sin respuesta registrada: —</span>
+                          </div>
+                          {validas.length > 0 ? (
+                            <div style={{ display: 'grid', gap: 6, marginTop: 12 }}>
+                              {validas.sort((a,b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es')).map((respuesta, i) => (
+                                <div key={`${pt.id || idx}-respuesta-${i}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '8px 10px', borderRadius: 9, background: 'rgba(255,255,255,.06)' }}>
+                                  <span style={{ color: '#fff', fontSize: 13 }}>{respuesta.nombre || 'Perfil sin nombre'}</span>
+                                  <strong style={{ color: respuesta.estado === 'si' ? '#86efac' : '#fca5a5', fontSize: 12 }}>{respuesta.estado === 'si' ? 'ASISTE' : 'NO ASISTE'}</strong>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <div className="info-card-sub" style={{ marginTop: 10 }}>Todavía no hay respuestas registradas para este partido.</div>
+                          )}
+                        </article>
+                      );
+                    })}
+                  </div>
+                );
+              }
 
               if (filtrados.length === 0) {
                 return (
