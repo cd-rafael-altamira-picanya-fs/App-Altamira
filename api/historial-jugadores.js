@@ -34,6 +34,31 @@ function session(req) {
   } catch { return null; }
 }
 
+async function authorizeAttendance(req, adminAuth, requireManagement = false) {
+  const bearer = String(req.headers.authorization || '');
+  const token = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
+  if (!token) return { error: 'Inicia sesión con tu cuenta verificada del club.' };
+  const decoded = await adminAuth.verifyIdToken(token);
+  if (decoded.email_verified !== true || !decoded.uid) {
+    return { error: 'Necesitas una cuenta del club con el correo verificado.' };
+  }
+  const management = session(req);
+  if (requireManagement && !management) {
+    return { error: 'Solo Directiva y entrenadores pueden consultar el control de asistencia.' };
+  }
+  return {
+    uid: decoded.uid,
+    actorKey: management ? `gestion:${management.profileId}` : `uid:${decoded.uid}`,
+    nombre: management?.nombre || String(decoded.name || req.body?.nombre || decoded.email || 'Jugador').trim().slice(0, 100),
+    management
+  };
+}
+
+function cleanPartidoId(value) {
+  const id = String(value || '').trim();
+  return /^[a-zA-Z0-9_-]{1,180}$/.test(id) ? id : '';
+}
+
 async function authorize(req, adminAuth) {
   const bearer = String(req.headers.authorization || '');
   const token = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
@@ -72,6 +97,54 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   try {
     const { auth, db } = services();
+
+    // Control de asistencia compartido: usa esta función existente para no
+    // superar el límite de funciones Serverless del plan gratuito.
+    if (req.method === 'GET' && String(req.query?.tipo || '') === 'asistencia') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const snap = await db.collection('asistencias_partidos').limit(2000).get();
+      const asistencias = {};
+      for (const item of snap.docs) {
+        const data = item.data();
+        const partidoId = String(data.partidoId || '');
+        const actorKey = String(data.actorKey || '');
+        if (!partidoId || !actorKey) continue;
+        if (!asistencias[partidoId]) asistencias[partidoId] = {};
+        asistencias[partidoId][actorKey] = {
+          nombre: String(data.nombre || 'Jugador'),
+          estado: data.estado === 'si' ? 'si' : 'no',
+          actualizadoEn: data.actualizadoEn?.toDate ? data.actualizadoEn.toDate().toISOString() : ''
+        };
+      }
+      return res.status(200).json({ ok: true, asistencias });
+    }
+
+    if (req.method === 'POST' && req.body?.action === 'asistencia') {
+      const user = await authorizeAttendance(req, auth, false);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const partidoId = cleanPartidoId(req.body?.partidoId);
+      const estado = String(req.body?.estado || '');
+      if (!partidoId || !['si', 'no'].includes(estado)) {
+        return res.status(400).json({ error: 'El partido o la respuesta de asistencia no son válidos.' });
+      }
+      const nombre = String(user.nombre || req.body?.nombre || 'Jugador').trim().slice(0, 100) || 'Jugador';
+      const id = createHash('sha256').update(`${partidoId}:${user.actorKey}`).digest('hex');
+      await db.collection('asistencias_partidos').doc(id).set({
+        partidoId,
+        actorKey: user.actorKey,
+        uid: user.uid,
+        nombre,
+        estado,
+        actualizadoEn: FieldValue.serverTimestamp()
+      }, { merge: true });
+      return res.status(200).json({
+        ok: true,
+        partidoId,
+        respuesta: { nombre, estado, actualizadoEn: new Date().toISOString() }
+      });
+    }
+
     const access = await authorize(req, auth);
     if (access.error) return res.status(403).json({ error: access.error });
     const profile = access.profile;
