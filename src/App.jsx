@@ -8933,7 +8933,7 @@ export default function App() {
                   <input type="checkbox" required checked={formColaborador.consentimiento} onChange={(e) => setFormColaborador(v => ({ ...v, consentimiento: e.target.checked }))} />
                   <span>He leído la información de privacidad y autorizo al club a utilizar estos datos únicamente para atender esta propuesta de colaboración. *</span>
                 </label>
-                <p className="patrocinadores-privacidad patrocinadores-campo-completo">Responsable: C.D. Rafael Altamira Picanya F.S. Finalidad: gestionar tu propuesta y contactar contigo. Base jurídica: tu consentimiento. Los datos no se publicarán ni se cederán a terceros salvo obligación legal. Podrás solicitar acceso, rectificación o supresión escribiendo a <a href="mailto:altamirafutbolsala@gmail.com">altamirafutbolsala@gmail.com</a>.</p>
+                <p className="patrocinadores-privacidad patrocinadores-campo-completo">Responsable: C.D. Rafael Altamira Picanya F.S. Finalidad: gestionar tu propuesta y contactar contigo. Base jurídica: tu consentimiento. Los datos no se publicarán ni se cederán a terceros salvo obligación legal. Podrás solicitar acceso, rectificación o supresión a través de <a href="mailto:altamirafutbolsala@gmail.com?subject=Protecci%C3%B3n%20de%20datos%20-%20C.D.%20Rafael%20Altamira%20Picanya">este enlace de contacto</a>.</p>
                 <div className="patrocinadores-campo-completo">
                   <button className="patrocinadores-enviar-btn" type="submit" disabled={enviandoColaborador}>
                     <Handshake size={18} /> {enviandoColaborador ? 'Enviando propuesta…' : 'Enviar propuesta'}
@@ -8950,10 +8950,10 @@ export default function App() {
                 <h3>Hablemos de cómo colaborar.</h3>
                 <p>Cuéntanos qué tipo de colaboración tienes en mente. Estaremos encantados de escucharte y preparar una propuesta.</p>
                 <a href="mailto:altamirafutbolsala@gmail.com?subject=Patrocinio%20C.D.%20Rafael%20Altamira%20Picanya" className="patrocinadores-contacto-link">
-                  <ExternalLink size={16} /> altamirafutbolsala@gmail.com
+                  <ExternalLink size={16} /> Enviar correo al club
                 </a>
                 <a href="tel:+34615828621" className="patrocinadores-contacto-link">
-                  <ExternalLink size={16} /> 615 82 86 21
+                  <ExternalLink size={16} /> Llamar al club
                 </a>
                 <a href="https://altamira-futbol-sala.webnode.es/" target="_blank" rel="noopener noreferrer" className="patrocinadores-web-link">
                   Visita la web oficial del club
