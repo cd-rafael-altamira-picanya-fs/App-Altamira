@@ -8228,6 +8228,20 @@ export default function App() {
                       );
                       const si = validas.filter(v => String(v.estado || '').trim().toLowerCase() === 'si');
                       const no = validas.filter(v => String(v.estado || '').trim().toLowerCase() === 'no');
+                      const categoriaAsistencia = String(pt.categoria || categoriaActiva);
+                      const generoAsistencia = categoriaAsistencia.endsWith('♀') ? '♀' : '♂';
+                      const jugadoresCategoriaAsistencia = plantilla.filter(jugador => {
+                        const categoriaJugador = String(jugador.categoria || '').trim();
+                        const generoJugador = categoriaJugador.endsWith('♀') ? '♀' : '♂';
+                        return normalizarCategoria(categoriaJugador) === normalizarCategoria(categoriaAsistencia) &&
+                          generoJugador === generoAsistencia;
+                      });
+                      const nombresRespondidos = new Set(validas.map(respuesta =>
+                        String(respuesta.nombre || '').trim().toLocaleLowerCase('es')
+                      ).filter(Boolean));
+                      const jugadoresSinRespuesta = jugadoresCategoriaAsistencia.filter(jugador =>
+                        !nombresRespondidos.has(String(jugador.nombre || '').trim().toLocaleLowerCase('es'))
+                      );
                       const fecha = String(pt.fecha || 'Fecha pendiente');
                       const rival = String(pt.rival || 'Rival por confirmar');
                       return (
@@ -8238,8 +8252,13 @@ export default function App() {
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
                             <span style={{ padding: '5px 9px', borderRadius: 9, background: 'rgba(34,197,94,.16)', color: '#86efac', fontWeight: 800, fontSize: 12 }}>Asisten: {si.length}</span>
                             <span style={{ padding: '5px 9px', borderRadius: 9, background: 'rgba(239,68,68,.16)', color: '#fca5a5', fontWeight: 800, fontSize: 12 }}>No asisten: {no.length}</span>
-                            <span style={{ padding: '5px 9px', borderRadius: 9, background: 'rgba(148,163,184,.16)', color: '#cbd5e1', fontWeight: 800, fontSize: 12 }}>Sin respuesta registrada: —</span>
+                            <span style={{ padding: '5px 9px', borderRadius: 9, background: 'rgba(148,163,184,.16)', color: '#cbd5e1', fontWeight: 800, fontSize: 12 }}>Sin respuesta: {jugadoresSinRespuesta.length} / {jugadoresCategoriaAsistencia.length}</span>
                           </div>
+                          {jugadoresSinRespuesta.length > 0 && (
+                            <div className="info-card-sub" style={{ marginTop: 10 }}>
+                              Pendientes de responder: {jugadoresSinRespuesta.map(jugador => jugador.nombre).join(', ')}.
+                            </div>
+                          )}
                           {validas.length > 0 ? (
                             <div style={{ display: 'grid', gap: 6, marginTop: 12 }}>
                               {[...validas].sort((a,b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es')).map((respuesta, i) => {
