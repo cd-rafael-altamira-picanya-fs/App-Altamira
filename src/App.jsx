@@ -8732,10 +8732,14 @@ export default function App() {
               <h2 className="section-title"><Shield size={19} /> Equipos y Plantilla</h2>
             </div>
 
-            <div style={{ display: 'flex', gap: 8, margin: '12px 0 16px', flexWrap: 'wrap' }}>
-              <button type="button" className={vistaPlantilla === 'activa' ? 'btn-primary' : 'btn-rsvp'} onClick={() => setVistaPlantilla('activa')}>Plantilla actual</button>
+            <div className="subtabs section-switcher">
+              <button type="button" className={`subtab ${vistaPlantilla === 'activa' ? 'active' : ''}`} onClick={() => setVistaPlantilla('activa')}>
+                Plantilla actual
+              </button>
               {(perfil?.gestionProfileId === 'directiva' || perfil?.gestionProfileId === 'dani' || perfil?.gestionProfileId === 'sergio') && (
-                <button type="button" className={vistaPlantilla === 'historial' ? 'btn-primary' : 'btn-rsvp'} onClick={() => { setVistaPlantilla('historial'); cargarHistorialJugadores(); }}>Historial de jugadores</button>
+                <button type="button" className={`subtab ${vistaPlantilla === 'historial' ? 'active' : ''}`} onClick={() => { setVistaPlantilla('historial'); cargarHistorialJugadores(); }}>
+                  Historial de jugadores
+                </button>
               )}
             </div>
             {vistaPlantilla === 'historial' ? (
