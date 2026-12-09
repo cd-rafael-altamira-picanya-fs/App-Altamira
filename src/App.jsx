@@ -5368,6 +5368,8 @@ export default function App() {
   const [forzarOnboarding, setForzarOnboarding] = useState(false);
   const [formColaborador, setFormColaborador] = useState({ empresa: '', contacto: '', telefono: '', email: '', tipo: '', mensaje: '', consentimiento: false, website: '' });
   const [enviandoColaborador, setEnviandoColaborador] = useState(false);
+  const [codigoColaborador, setCodigoColaborador] = useState('');
+  const [codigoColaboradorEnviado, setCodigoColaboradorEnviado] = useState(false);
   const [resultadoColaborador, setResultadoColaborador] = useState('');
   const [solicitudesColaborador, setSolicitudesColaborador] = useState([]);
   const [cargandoSolicitudesColaborador, setCargandoSolicitudesColaborador] = useState(false);
@@ -6868,16 +6870,28 @@ export default function App() {
       const response = await fetch('/api/solicitud-colaborador', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formColaborador)
+        body: JSON.stringify({
+          ...formColaborador,
+          accion: codigoColaboradorEnviado ? 'registrar_solicitud' : 'solicitar_codigo',
+          codigo: codigoColaborador
+        })
       });
       const result = await response.json().catch(() => ({}));
-      if (!response.ok || !result.ok) throw new Error(result.error || 'No se pudo enviar la propuesta.');
+      if (!response.ok || !result.ok) throw new Error(result.error || 'No se pudo procesar la propuesta.');
+      if (!codigoColaboradorEnviado) {
+        setCodigoColaboradorEnviado(true);
+        setCodigoColaborador('');
+        setResultadoColaborador('Te hemos enviado un código de 6 cifras. Revisa tu correo y escríbelo aquí para confirmar la dirección.');
+        return;
+      }
       setFormColaborador({ empresa: '', contacto: '', telefono: '', email: '', tipo: '', mensaje: '', consentimiento: false, website: '' });
+      setCodigoColaborador('');
+      setCodigoColaboradorEnviado(false);
       setResultadoColaborador(result.notificacionEnviada
-        ? '¡Gracias! Hemos recibido tu propuesta y se ha avisado a la Directiva. Nos pondremos en contacto contigo.'
-        : 'Tu propuesta ha quedado registrada correctamente. La notificación interna no ha podido enviarse ahora, pero la Directiva podrá revisarla.');
+        ? '¡Gracias! Tu correo está verificado, hemos recibido tu propuesta y se ha avisado a la Directiva. Nos pondremos en contacto contigo.'
+        : 'Tu correo está verificado y la propuesta ha quedado registrada correctamente. La notificación interna no ha podido enviarse ahora, pero la Directiva podrá revisarla.');
     } catch (error) {
-      setResultadoColaborador(error?.message || 'No se pudo enviar la propuesta. Inténtalo de nuevo.');
+      setResultadoColaborador(error?.message || 'No se pudo procesar la propuesta. Inténtalo de nuevo.');
     } finally {
       setEnviandoColaborador(false);
     }
@@ -8919,7 +8933,7 @@ export default function App() {
                 </div>
                 <div className="patrocinadores-campo">
                   <label htmlFor="colab-email">Correo electrónico *</label>
-                  <input id="colab-email" name="email" type="email" autoComplete="email" maxLength={160} required value={formColaborador.email} onChange={(e) => setFormColaborador(v => ({ ...v, email: e.target.value }))} placeholder="empresa@correo.com" />
+                  <input id="colab-email" name="email" type="email" autoComplete="email" maxLength={160} required value={formColaborador.email} onChange={(e) => { const email = e.target.value; setFormColaborador(v => ({ ...v, email })); if (email.toLowerCase() !== formColaborador.email.toLowerCase()) { setCodigoColaboradorEnviado(false); setCodigoColaborador(""); } }} placeholder="empresa@correo.com" />
                 </div>
                 <div className="patrocinadores-campo patrocinadores-campo-completo">
                   <label htmlFor="colab-tipo">¿Cómo te gustaría colaborar? *</label>
@@ -8945,10 +8959,22 @@ export default function App() {
                   <span>He leído la información de privacidad y autorizo al club a utilizar estos datos únicamente para atender esta propuesta de colaboración. *</span>
                 </label>
                 <p className="patrocinadores-privacidad patrocinadores-campo-completo">Responsable: C.D. Rafael Altamira Picanya F.S. Finalidad: gestionar tu propuesta y contactar contigo. Base jurídica: tu consentimiento. Los datos no se publicarán ni se cederán a terceros salvo obligación legal. Podrás solicitar acceso, rectificación o supresión a través de <a href="mailto:altamirafutbolsala@gmail.com?subject=Protecci%C3%B3n%20de%20datos%20-%20C.D.%20Rafael%20Altamira%20Picanya">este enlace de contacto</a>.</p>
+                {codigoColaboradorEnviado && (
+                  <div className="patrocinadores-campo patrocinadores-campo-completo">
+                    <label htmlFor="colab-codigo">Código de verificación del correo *</label>
+                    <input id="colab-codigo" name="codigo" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={codigoColaborador} onChange={(e) => setCodigoColaborador(e.target.value.replace(/\\D/g, '').slice(0, 6))} placeholder="Introduce el código de 6 cifras" />
+                    <p className="patrocinadores-privacidad">El código caduca en 10 minutos. Si no lo encuentras, revisa la carpeta de correo no deseado.</p>
+                  </div>
+                )}
                 <div className="patrocinadores-campo-completo">
                   <button className="patrocinadores-enviar-btn" type="submit" disabled={enviandoColaborador}>
-                    <Handshake size={18} /> {enviandoColaborador ? 'Enviando propuesta…' : 'Enviar propuesta'}
+                    <Handshake size={18} /> {enviandoColaborador ? (codigoColaboradorEnviado ? 'Verificando…' : 'Enviando código…') : (codigoColaboradorEnviado ? 'Verificar correo y enviar propuesta' : 'Enviar código de verificación')}
                   </button>
+                  {codigoColaboradorEnviado && (
+                    <button className="patrocinadores-enviar-btn" type="button" disabled={enviandoColaborador} onClick={() => { setCodigoColaboradorEnviado(false); setCodigoColaborador(''); setResultadoColaborador('Puedes revisar el correo y solicitar un código nuevo.'); }}>
+                      Solicitar otro código
+                    </button>
+                  )}
                 </div>
               </form>
             </section>
