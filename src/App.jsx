@@ -8962,7 +8962,7 @@ export default function App() {
                 {codigoColaboradorEnviado && (
                   <div className="patrocinadores-campo patrocinadores-campo-completo">
                     <label htmlFor="colab-codigo">Código de verificación del correo *</label>
-                    <input id="colab-codigo" name="codigo" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={codigoColaborador} onChange={(e) => setCodigoColaborador(e.target.value.replace(/\\D/g, '').slice(0, 6))} placeholder="Introduce el código de 6 cifras" />
+                    <input id="colab-codigo" name="codigo" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required value={codigoColaborador} onChange={(e) => setCodigoColaborador(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="Introduce el código de 6 cifras" />
                     <p className="patrocinadores-privacidad">El código caduca en 10 minutos. Si no lo encuentras, revisa la carpeta de correo no deseado.</p>
                   </div>
                 )}
