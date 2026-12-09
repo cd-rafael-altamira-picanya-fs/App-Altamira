@@ -8804,10 +8804,14 @@ export default function App() {
               <span className="patrocinadores-etiqueta">RED DE COLABORADORES</span>
               <h3>Empresas que hacen equipo con nosotros</h3>
               <p>Este espacio se reservará para mostrar a las empresas y comercios que se incorporen al proyecto.</p>
-              <div className="patrocinadores-plaza">
-                <Handshake size={25} />
-                <strong>Tu empresa puede estar aquí</strong>
-                <span>Queremos agradecer y dar visibilidad a cada entidad que apueste por el deporte local.</span>
+              <div className="patrocinadores-plaza" style={{ background: "#ffffff", color: "#000000", padding: "22px 14px" }}>
+                <Handshake size={25} color="#b58b22" />
+                <strong style={{ display: "block", color: "#000000", fontSize: "20px", fontWeight: 900, lineHeight: 1.35, textAlign: "center", visibility: "visible", opacity: 1 }}>
+                  Tu empresa puede estar aquí
+                </strong>
+                <span style={{ display: "block", color: "#000000", fontSize: "16px", fontWeight: 700, lineHeight: 1.6, maxWidth: "520px", textAlign: "center", visibility: "visible", opacity: 1 }}>
+                  Queremos agradecer y dar visibilidad a cada entidad que apueste por el deporte local.
+                </span>
               </div>
             </section>
 
