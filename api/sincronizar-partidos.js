@@ -4929,6 +4929,14 @@ export default async function handler(req, res) {
     }
 
     const codEquipoMatch = /[?&]cod_equipo=(\d+)/i.exec(url);
+    const claveCategoriaSolicitada = obtenerClaveCategoriaResultados(categoria);
+    const codigoEquipoEsperado = FFCV_RESULTADOS_CATEGORIAS[claveCategoriaSolicitada]?.equipoCodigo || '';
+    if (!codEquipoMatch || codEquipoMatch[1] !== codigoEquipoEsperado) {
+      return res.status(400).json({
+        ok: false,
+        error: `El equipo FFCV ${codEquipoMatch?.[1] || 'sin código'} no corresponde a la categoría ${categoria}.`
+      });
+    }
     const sufijoEquipo = codEquipoMatch ? `_${codEquipoMatch[1]}` : '';
     const aplicarDatosBaseBenjamin = codEquipoMatch?.[1] === '904778052';
     const aplicarDatosBaseAlevin = codEquipoMatch?.[1] === '28929097';
@@ -5141,6 +5149,9 @@ export default async function handler(req, res) {
       clasificacionActualizada: resultadoClasificacion.filas.length > 0,
       debug: {
         categoria,
+        codigoEquipo: codEquipoMatch?.[1] || '',
+        partidosDetectadosFfcv: partidos.length,
+        partidosDevueltos: partidosFinales.length,
         intentos,
         clasificacionUrl: resultadoClasificacion.url || '',
         errorClasificacion: resultadoClasificacion.error || '',
