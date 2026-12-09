@@ -5286,31 +5286,7 @@ export default function App() {
     }
   };
 
-  useEffect(() => {
-    if (avisosSubtab !== 'notificaciones' || !sesionIniciada || !auth.currentUser) return;
-    let cancelado = false;
-    (async () => {
-      try {
-        const token = await auth.currentUser.getIdToken();
-        const response = await fetch('/api/historial-jugadores?tipo=avisos-leidos', {
-          headers: { Authorization: 'Bearer ' + token },
-          cache: 'no-store'
-        });
-        const data = await response.json().catch(() => ({}));
-        if (!response.ok || cancelado) return;
-        const locales = JSON.parse(localStorage.getItem(claveLecturasAvisos) || '[]');
-        const ids = [...new Set([...(Array.isArray(locales) ? locales.map(String) : []), ...(Array.isArray(data.leidos) ? data.leidos.map(String) : [])])];
-        if (cancelado) return;
-        setAvisosLeidos(new Set(ids));
-        guardarLocalSeguro(claveLecturasAvisos, JSON.stringify(ids));
-        // Migra al servidor las lecturas que ya existían en el almacenamiento local.
-        if (Array.isArray(locales) && locales.length) await enviarLecturasAvisosCompartidas(locales.map(String));
-      } catch {
-        // Si no hay conexión, se conservan las lecturas locales y se reintenta al volver al centro.
-      }
-    })();
-    return () => { cancelado = true; };
-  }, [avisosSubtab, sesionIniciada, claveLecturasAvisos, perfil?.gestionProfileId]);
+
 
   const marcarAvisoLeido = (id) => {
     const siguiente = new Set(avisosLeidos);
@@ -5389,6 +5365,32 @@ export default function App() {
       return false;
     }
   });
+
+  useEffect(() => {
+    if (avisosSubtab !== 'notificaciones' || !sesionIniciada || !auth.currentUser) return;
+    let cancelado = false;
+    (async () => {
+      try {
+        const token = await auth.currentUser.getIdToken();
+        const response = await fetch('/api/historial-jugadores?tipo=avisos-leidos', {
+          headers: { Authorization: 'Bearer ' + token },
+          cache: 'no-store'
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || cancelado) return;
+        const locales = JSON.parse(localStorage.getItem(claveLecturasAvisos) || '[]');
+        const ids = [...new Set([...(Array.isArray(locales) ? locales.map(String) : []), ...(Array.isArray(data.leidos) ? data.leidos.map(String) : [])])];
+        if (cancelado) return;
+        setAvisosLeidos(new Set(ids));
+        guardarLocalSeguro(claveLecturasAvisos, JSON.stringify(ids));
+        // Migra al servidor las lecturas que ya existían en el almacenamiento local.
+        if (Array.isArray(locales) && locales.length) await enviarLecturasAvisosCompartidas(locales.map(String));
+      } catch {
+        // Si no hay conexión, se conservan las lecturas locales y se reintenta al volver al centro.
+      }
+    })();
+    return () => { cancelado = true; };
+  }, [avisosSubtab, sesionIniciada, claveLecturasAvisos, perfil?.gestionProfileId]);
 
   // Una sesión antigua guardada en el dispositivo nunca sustituye la cookie segura.
   useEffect(() => {
