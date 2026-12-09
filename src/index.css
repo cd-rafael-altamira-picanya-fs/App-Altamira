@@ -3146,3 +3146,79 @@ body,
   .patrocinadores-form-grid { grid-template-columns: 1fr; }
   .patrocinadores-campo-completo { grid-column: auto; }
 }
+
+
+/* Panel privado de gestión de propuestas de colaboradores */
+.gestion-colaboraciones-panel { display:flex; flex-direction:column; gap:13px; }
+.gestion-colaboraciones-cabecera {
+  padding:18px !important;
+  border:1px solid rgba(202,170,53,.65) !important;
+  border-left:5px solid #caaa35 !important;
+  background:linear-gradient(145deg,#102b4b,#173b68) !important;
+  color:#fff !important;
+}
+.gestion-colaboraciones-cabecera .info-card-title { display:flex; align-items:center; gap:9px; color:#f4d36a !important; }
+.gestion-colaboraciones-cabecera .info-card-sub { color:rgba(255,255,255,.86) !important; }
+.gestion-colaboraciones-resumen {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:7px;
+  margin:14px 0;
+}
+.gestion-colaboraciones-resumen > div {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:3px;
+  padding:10px 4px;
+  border:1px solid rgba(255,255,255,.18);
+  border-radius:10px;
+  background:rgba(255,255,255,.08);
+}
+.gestion-colaboraciones-resumen strong { color:#f4d36a; font-size:21px; }
+.gestion-colaboraciones-resumen span { color:#fff; font-size:10px; text-align:center; }
+.gestion-solicitud-colaborador {
+  padding:17px !important;
+  border:1px solid #d5b75c !important;
+  border-left:4px solid #caaa35 !important;
+  background:linear-gradient(180deg,#fff,#f3f6fa) !important;
+  color:#17324f !important;
+}
+.gestion-solicitud-titulo { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+.gestion-solicitud-titulo h3 { margin:5px 0 12px; color:#173b68 !important; font-size:18px; }
+.gestion-estado-badge {
+  flex:0 0 auto;
+  padding:5px 9px;
+  border-radius:20px;
+  font-size:10px;
+  font-weight:800;
+  background:#e2e8f0;
+  color:#334155;
+}
+.gestion-estado-badge.estado-pendiente { background:#fef3c7; color:#92400e; }
+.gestion-estado-badge.estado-en_contacto { background:#dbeafe; color:#1e40af; }
+.gestion-estado-badge.estado-aceptada { background:#dcfce7; color:#166534; }
+.gestion-estado-badge.estado-descartada { background:#fee2e2; color:#991b1b; }
+.gestion-solicitud-datos { display:flex; flex-direction:column; gap:5px; padding:11px; border-radius:10px; background:#eaf0f6; }
+.gestion-solicitud-datos p { margin:0; color:#233b55; font-size:13px; line-height:1.5; overflow-wrap:anywhere; }
+.gestion-solicitud-datos a { color:#155da0; text-decoration:underline; }
+.gestion-solicitud-mensaje { white-space:pre-wrap; }
+.gestion-solicitud-edicion { display:flex; flex-direction:column; gap:10px; margin-top:13px; }
+.gestion-solicitud-edicion label { display:flex; flex-direction:column; gap:6px; color:#173b68; font-size:12px; font-weight:800; }
+.gestion-solicitud-edicion select,
+.gestion-solicitud-edicion textarea {
+  width:100%;
+  box-sizing:border-box;
+  padding:10px 11px;
+  border:1px solid #cbd5e1;
+  border-radius:9px;
+  background:#fff;
+  color:#172638;
+  font:inherit;
+  font-size:13px;
+}
+.gestion-colaboraciones-error { padding:12px; border-radius:9px; background:#fee2e2; color:#991b1b; font-size:13px; }
+@media (max-width:520px) {
+  .gestion-colaboraciones-resumen { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .gestion-solicitud-titulo { flex-direction:column; }
+}
