@@ -2945,3 +2945,10 @@ body,
   .patrocinadores-contacto-final { grid-template-columns:86px 1fr; padding:22px; }
   .patrocinadores-contacto-final>img { width:86px; height:86px; }
 }
+
+
+/* Patrocinadores: textos de la plaza de colaboradores en negro. */
+.patrocinadores-plaza strong,
+.patrocinadores-plaza span {
+  color: #000 !important;
+}
