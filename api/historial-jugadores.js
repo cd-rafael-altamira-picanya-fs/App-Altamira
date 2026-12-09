@@ -98,6 +98,40 @@ export default async function handler(req, res) {
   try {
     const { auth, db } = services();
 
+    // Agenda de eventos del club. Lectura para usuarios verificados;
+    // escritura reservada a Directiva y entrenadores con sesión de gestión.
+    if (req.method === 'GET' && String(req.query?.tipo || '') === 'eventos-club') {
+      const user = await authorizeAttendance(req, auth, false);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const snap = await db.collection('eventos_club').orderBy('fecha', 'asc').limit(300).get();
+      return res.status(200).json({ ok: true, eventos: snap.docs.map(item => ({ id: item.id, ...item.data() })) });
+    }
+
+    if (req.method === 'POST' && req.body?.action === 'evento-club') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const raw = req.body?.evento || {};
+      const titulo = String(raw.titulo || '').trim().slice(0, 90);
+      const tipo = String(raw.tipo || 'otro').trim();
+      const fecha = String(raw.fecha || '').trim();
+      const hora = String(raw.hora || '').trim();
+      const lugar = String(raw.lugar || '').trim().slice(0, 140);
+      const descripcion = String(raw.descripcion || '').trim().slice(0, 600);
+      if (!titulo || !/^\\d{4}-\\d{2}-\\d{2}$/.test(fecha) || !Number.isFinite(Date.parse(fecha + 'T00:00:00')) || (hora && !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(hora))) {
+        return res.status(400).json({ error: 'Indica un título, una fecha válida y una hora correcta.' });
+      }
+      if (!['reunion', 'torneo', 'convivencia', 'excursion', 'celebracion', 'otro'].includes(tipo)) {
+        return res.status(400).json({ error: 'El tipo de evento no es válido.' });
+      }
+      const registro = {
+        titulo, tipo, fecha, hora, lugar, descripcion,
+        creadoPor: user.management.nombre,
+        creadoEn: FieldValue.serverTimestamp()
+      };
+      const ref = await db.collection('eventos_club').add(registro);
+      return res.status(201).json({ ok: true, evento: { id: ref.id, ...registro, creadoEn: new Date().toISOString() } });
+    }
+
     // Control de asistencia compartido: usa esta función existente para no
     // superar el límite de funciones Serverless del plan gratuito.
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'asistencia') {
