@@ -193,7 +193,7 @@ export default async function handler(req, res) {
     }
 
     const codigo = limpiar(body.codigo, 6);
-    if (!/^\\d{6}$/.test(codigo)) return res.status(400).json({error:'Introduce el código de 6 cifras que hemos enviado a tu correo.'});
+    if (!/^\d{6}$/.test(codigo)) return res.status(400).json({error:'Introduce el código de 6 cifras que hemos enviado a tu correo.'});
 
     const rateRef = db.collection('solicitudes_colaboradores_limites').doc(ipHash);
     const permitido = await db.runTransaction(async tx => {
