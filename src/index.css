@@ -3001,3 +3001,31 @@ body,
 .patrocinadores-red-social.facebook svg { color: #78aaff; }
 .patrocinadores-red-social.instagram svg { color: #ff9ac7; }
 .patrocinadores-red-social.instagram-femenino svg { color: #ffc0dc; }
+
+
+/* Corrección definitiva: evita que estilos globales oculten los textos de patrocinadores. */
+.patrocinadores-page .patrocinadores-colaboradores .patrocinadores-plaza {
+  background: #f1f5f9 !important;
+  color: #102b55 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  isolation: isolate;
+}
+.patrocinadores-page .patrocinadores-colaboradores .patrocinadores-plaza strong,
+.patrocinadores-page .patrocinadores-colaboradores .patrocinadores-plaza span {
+  color: #102b55 !important;
+  -webkit-text-fill-color: #102b55 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  mix-blend-mode: normal !important;
+  filter: none !important;
+  text-shadow: none !important;
+}
+.patrocinadores-page .patrocinadores-colaboradores .patrocinadores-plaza strong {
+  font-size: 20px !important;
+  font-weight: 900 !important;
+}
+.patrocinadores-page .patrocinadores-colaboradores .patrocinadores-plaza span {
+  font-size: 16px !important;
+  font-weight: 750 !important;
+}
