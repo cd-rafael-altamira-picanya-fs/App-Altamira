@@ -106,6 +106,22 @@ export default async function handler(req, res) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({error:'Introduce un correo electrónico válido.'});
     if (telefono.replace(/\D/g,'').length < 6) return res.status(400).json({error:'Introduce un teléfono válido.'});
     const db = services();
+    const secret = process.env.GESTION_SESSION_SECRET;
+    if (!secret || secret.length < 32) throw new Error('Servicio de recepción no configurado.');
+    const ip = String(req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || 'unknown').split(',')[0].trim();
+    const rateId = createHmac('sha256', secret).update(ip).digest('hex');
+    const rateRef = db.collection('solicitudes_colaboradores_limites').doc(rateId);
+    const ahora = Date.now();
+    const permitido = await db.runTransaction(async tx => {
+      const snap = await tx.get(rateRef);
+      const anterior = snap.exists ? snap.data() : {};
+      const inicio = Number(anterior.inicioVentana || 0);
+      const cuenta = ahora - inicio < 60 * 60 * 1000 ? Number(anterior.cuenta || 0) : 0;
+      if (cuenta >= 3) return false;
+      tx.set(rateRef, {inicioVentana: cuenta ? inicio : ahora, cuenta: cuenta + 1, actualizadoEn: FieldValue.serverTimestamp()});
+      return true;
+    });
+    if (!permitido) return res.status(429).json({error:'Has enviado varias propuestas en poco tiempo. Inténtalo más tarde.'});
     const solicitud = {empresa,contacto,telefono,email,tipo,mensaje,estado:'pendiente',origen:'formulario_publico',creadoEn:FieldValue.serverTimestamp()};
     const ref = await db.collection('solicitudes_colaboradores').add(solicitud);
     let notificacionEnviada = false;
