@@ -5196,6 +5196,34 @@ export default function App() {
     }
   });
   const [avisosSubtab, setAvisosSubtab] = useState('avisos');
+  const claveLecturasAvisos = `cdra_avisos_leidos_${String(perfil?.correo || perfil?.email || perfil?.nombre || 'visitante').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_')}`;
+  const [avisosLeidos, setAvisosLeidos] = useState(() => {
+    try {
+      const guardados = JSON.parse(localStorage.getItem(claveLecturasAvisos) || '[]');
+      return new Set(Array.isArray(guardados) ? guardados.map(String) : []);
+    } catch {
+      return new Set();
+    }
+  });
+  useEffect(() => {
+    try {
+      const guardados = JSON.parse(localStorage.getItem(claveLecturasAvisos) || '[]');
+      setAvisosLeidos(new Set(Array.isArray(guardados) ? guardados.map(String) : []));
+    } catch {
+      setAvisosLeidos(new Set());
+    }
+  }, [claveLecturasAvisos]);
+  const marcarAvisoLeido = (id) => {
+    const siguiente = new Set(avisosLeidos);
+    siguiente.add(String(id));
+    setAvisosLeidos(siguiente);
+    guardarLocalSeguro(claveLecturasAvisos, JSON.stringify(Array.from(siguiente)));
+  };
+  const marcarTodosAvisosLeidos = () => {
+    const siguiente = new Set([...avisosLeidos, ...avisos.map(a => String(a.id))]);
+    setAvisosLeidos(siguiente);
+    guardarLocalSeguro(claveLecturasAvisos, JSON.stringify(Array.from(siguiente)));
+  };
   const [perfilSubtab, setPerfilSubtab] = useState('mi-perfil');
   const [generoPerfilesTab, setGeneroPerfilesTab] = useState('masculina');
   const [isAdmin, setIsAdmin] = useState(() => localStorage.getItem('cdra_admin_activa') === '1');
@@ -8704,6 +8732,9 @@ export default function App() {
               <button className={`subtab ${avisosSubtab === 'pistas' ? 'active' : ''}`} onClick={() => setAvisosSubtab('pistas')}>
                 Pabellones, Horarios y Redes
               </button>
+              <button className={`subtab ${avisosSubtab === 'notificaciones' ? 'active' : ''}`} onClick={() => setAvisosSubtab('notificaciones')}>
+                Notificaciones{avisos.filter(a => !avisosLeidos.has(String(a.id))).length > 0 ? ` · ${avisos.filter(a => !avisosLeidos.has(String(a.id))).length}` : ''}
+              </button>
             </div>
 
             {avisosSubtab === 'avisos' && (
@@ -8803,6 +8834,49 @@ export default function App() {
                   );
                 })}
               </>
+            )}
+
+            {avisosSubtab === 'notificaciones' && (
+              <section className="notificaciones-centro" style={{ display: 'grid', gap: 12, marginTop: 12 }}>
+                <div className="card" style={{ padding: 16 }}>
+                  <div className="info-card-title"><Bell size={18} /> Centro de notificaciones</div>
+                  <p className="info-card-sub">Aquí tienes los últimos avisos publicados por el club. Puedes marcar cada uno como leído; el estado se guarda en este dispositivo y para este perfil.</p>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginTop: 10 }}>
+                    <span className="tag">{avisos.filter(a => !avisosLeidos.has(String(a.id))).length} sin leer</span>
+                    <button type="button" className="btn-rsvp" onClick={marcarTodosAvisosLeidos} disabled={avisos.length === 0 || avisos.every(a => avisosLeidos.has(String(a.id)))}>
+                      <CheckCircle2 size={15} /> Marcar todos como leídos
+                    </button>
+                  </div>
+                </div>
+                {avisos.length === 0 ? (
+                  <div className="card empty-state-card">Todavía no hay notificaciones del club.</div>
+                ) : (
+                  avisos.map(a => {
+                    const leido = avisosLeidos.has(String(a.id));
+                    const fechaOrigen = a.createdAt?.toDate ? a.createdAt.toDate() : a.createdAt?.seconds ? new Date(a.createdAt.seconds * 1000) : a.fecha ? new Date(a.fecha) : null;
+                    const fechaTexto = fechaOrigen && !Number.isNaN(fechaOrigen.getTime()) ? fechaOrigen.toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' }) : 'Fecha no disponible';
+                    return (
+                      <article key={a.id} className="card" style={{ padding: 15, borderLeft: leido ? '3px solid rgba(202,170,53,.45)' : '3px solid #CAAA35', opacity: leido ? .82 : 1 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                          <span className={`tag ${a.urgente ? 'urgent' : ''}`}>{a.urgente ? '🚨 Urgente' : '🔔 Comunicado'}</span>
+                          <span className="info-card-sub">{fechaTexto}</span>
+                        </div>
+                        <h3 className="aviso-heading" style={{ marginTop: 10 }}>{a.titulo || 'Aviso del club'}</h3>
+                        <p className="aviso-body" style={{ whiteSpace: 'pre-wrap' }}>{a.mensaje || ''}</p>
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>
+                          {leido ? (
+                            <span className="info-card-sub"><CheckCircle2 size={14} style={{ display: 'inline', verticalAlign: 'middle' }} /> Leído</span>
+                          ) : (
+                            <button type="button" className="btn-rsvp" onClick={() => marcarAvisoLeido(a.id)}>
+                              <CheckCircle2 size={15} /> Marcar como leído
+                            </button>
+                          )}
+                        </div>
+                      </article>
+                    );
+                  })
+                )}
+              </section>
             )}
 
             {avisosSubtab === 'pistas' && (
