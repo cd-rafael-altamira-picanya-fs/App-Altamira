@@ -8955,6 +8955,9 @@ export default function App() {
                 <a href="tel:+34615828621" className="patrocinadores-contacto-link">
                   <ExternalLink size={16} /> Llamar al club
                 </a>
+                <a href="https://wa.me/34615828621?text=Hola%2C%20contacto%20con%20el%20C.D.%20Rafael%20Altamira%20Picanya%20por%20una%20posible%20colaboraci%C3%B3n." target="_blank" rel="noopener noreferrer" className="patrocinadores-contacto-link">
+                  <ExternalLink size={16} /> Contactar por WhatsApp
+                </a>
                 <a href="https://altamira-futbol-sala.webnode.es/" target="_blank" rel="noopener noreferrer" className="patrocinadores-web-link">
                   Visita la web oficial del club
                 </a>
