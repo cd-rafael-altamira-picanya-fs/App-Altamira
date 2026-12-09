@@ -5178,6 +5178,9 @@ export default function App() {
   const [partidosLista, setPartidosLista] = useState(() =>
     leerListaLocal(CLAVE_PARTIDOS_LOCAL, PARTIDOS_BASE_FFCV)
   );
+  const [asistenciasCompartidas, setAsistenciasCompartidas] = useState({});
+  const [cargandoAsistenciaCompartida, setCargandoAsistenciaCompartida] = useState(false);
+  const [errorAsistenciaCompartida, setErrorAsistenciaCompartida] = useState('');
 
   const [actualizandoPartidosFfcv, setActualizandoPartidosFfcv] = useState(false);
   const [ligaSubtab, setLigaSubtab] = useState('tabla');
@@ -5534,24 +5537,100 @@ export default function App() {
     };
   }, [partidosLista, categoriaActiva]);
 
-  const marcarAsistenciaPartido = (partidoId, estadoAsis) => {
-    const claveUsr = miClavePerfil || 'usuario_actual';
-    const nombreUsr = perfil?.nombre || 'Jugador';
-    const baseLista = Array.isArray(partidosLista) && partidosLista.length > 0 ? partidosLista : PARTIDOS_BASE_FFCV;
-    const actualizada = baseLista.map((pt) => {
-      if (!pt || pt.id !== partidoId) return pt;
-      const asistenciaPrevia =
-        pt.asistencia && typeof pt.asistencia === 'object' ? pt.asistencia : {};
-      return {
-        ...pt,
-        asistencia: {
-          ...asistenciaPrevia,
-          [claveUsr]: { nombre: nombreUsr, estado: estadoAsis }
-        }
+  const cargarAsistenciasCompartidas = useCallback(async () => {
+    if (!auth.currentUser) {
+      setErrorAsistenciaCompartida('Inicia sesión con tu cuenta verificada para consultar las respuestas compartidas.');
+      return;
+    }
+    setCargandoAsistenciaCompartida(true);
+    setErrorAsistenciaCompartida('');
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/asistencia-partidos', {
+        method: 'GET',
+        credentials: 'same-origin',
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudieron consultar las respuestas compartidas.');
+      const compartidas = data.asistencias && typeof data.asistencias === 'object' ? data.asistencias : {};
+      setAsistenciasCompartidas(compartidas);
+      setPartidosLista(actual => {
+        const base = Array.isArray(actual) && actual.length ? actual : PARTIDOS_BASE_FFCV;
+        const siguiente = base.map(pt => ({
+          ...pt,
+          asistencia: {
+            ...(pt?.asistencia && typeof pt.asistencia === 'object' ? pt.asistencia : {}),
+            ...(compartidas[String(pt?.id || '')] || {})
+          }
+        }));
+        guardarLocalSeguro(CLAVE_PARTIDOS_LOCAL, siguiente);
+        return siguiente;
+      });
+    } catch (error) {
+      setErrorAsistenciaCompartida(error.message || 'No se pudieron consultar las respuestas compartidas.');
+    } finally {
+      setCargandoAsistenciaCompartida(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (tab !== 'partidos' || !sesionIniciada) return;
+    if (!['directiva', 'dani', 'sergio'].includes(String(perfil?.gestionProfileId || ''))) return;
+    cargarAsistenciasCompartidas();
+  }, [tab, sesionIniciada, perfil?.gestionProfileId, cargarAsistenciasCompartidas]);
+
+  const marcarAsistenciaPartido = async (partidoId, estadoAsis) => {
+    const usuario = auth.currentUser;
+    if (!usuario) {
+      mostrarAlerta('Para guardar tu asistencia de forma compartida, entra con tu cuenta del club y el correo verificado.');
+      return;
+    }
+    if (!['si', 'no'].includes(String(estadoAsis))) return;
+    try {
+      const token = await usuario.getIdToken();
+      const response = await fetch('/api/asistencia-partidos', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          partidoId: String(partidoId || ''),
+          estado: estadoAsis,
+          nombre: String(perfil?.nombre || usuario.displayName || 'Jugador')
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo guardar la respuesta.');
+      const claveUsr = perfil?.gestionProfileId
+        ? `gestion:${perfil.gestionProfileId}`
+        : `uid:${usuario.uid}`;
+      const respuesta = {
+        nombre: data.respuesta?.nombre || perfil?.nombre || 'Jugador',
+        estado: estadoAsis,
+        actualizadoEn: data.respuesta?.actualizadoEn || new Date().toISOString()
       };
-    });
-    setPartidosLista(actualizada);
-    guardarLocalSeguro(CLAVE_PARTIDOS_LOCAL, actualizada);
+      setAsistenciasCompartidas(actual => ({
+        ...actual,
+        [partidoId]: { ...(actual[partidoId] || {}), [claveUsr]: respuesta }
+      }));
+      setPartidosLista(actual => {
+        const base = Array.isArray(actual) && actual.length ? actual : PARTIDOS_BASE_FFCV;
+        const siguiente = base.map(pt => pt?.id !== partidoId ? pt : ({
+          ...pt,
+          asistencia: {
+            ...(pt.asistencia && typeof pt.asistencia === 'object' ? pt.asistencia : {}),
+            [claveUsr]: respuesta
+          }
+        }));
+        guardarLocalSeguro(CLAVE_PARTIDOS_LOCAL, siguiente);
+        return siguiente;
+      });
+    } catch (error) {
+      mostrarAlerta(error.message || 'No se pudo guardar la asistencia compartida. No se ha cambiado la respuesta local.');
+    }
   };
 
   const sincronizarPartidosDesdeFfcv = useCallback(async () => {
@@ -8285,7 +8364,11 @@ export default function App() {
               const filtrados = partidosSubtab === 'marcadores'
                 ? [...filtradosBase].sort((a, b) => fechaOrdenMarcador(b) - fechaOrdenMarcador(a))
                 : filtradosBase;
-              const claveUsr = miClavePerfil || 'usuario_actual';
+              const claveUsr = perfil?.gestionProfileId
+                ? `gestion:${perfil.gestionProfileId}`
+                : auth.currentUser?.uid
+                  ? `uid:${auth.currentUser.uid}`
+                  : (miClavePerfil || 'usuario_actual');
 
               if (partidosSubtab === 'asistencia') {
                 if (filtrados.length === 0) {
@@ -8293,7 +8376,13 @@ export default function App() {
                 }
                 return (
                   <div className="control-asistencia-lista" style={{ display: 'grid', gap: 12, marginTop: 12 }}>
-                    <div className="info-card-sub">Vista para Directiva y entrenadores. Se muestran las respuestas que están guardadas en este dispositivo.</div>
+                    <div className="info-card-sub">Vista compartida para Directiva y entrenadores. Las respuestas se consultan desde el servidor del club.</div>
+                    <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>
+                      <button type="button" className="btn-rsvp" onClick={cargarAsistenciasCompartidas} disabled={cargandoAsistenciaCompartida}>
+                        <RefreshCw size={14} /> {cargandoAsistenciaCompartida ? 'Actualizando…' : 'Actualizar respuestas'}
+                      </button>
+                      {errorAsistenciaCompartida && <span role="alert" style={{fontSize:12,color:'#fca5a5'}}>{errorAsistenciaCompartida}</span>}
+                    </div>
                     {filtrados.map((pt, idx) => {
                       // Lectura defensiva: esta vista nunca modifica el partido ni sus respuestas.
                       const respuestas = (() => {
