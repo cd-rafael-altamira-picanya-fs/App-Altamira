@@ -8504,7 +8504,7 @@ export default function App() {
                 }
                 const asistenciaObj =
                   pt?.asistencia && typeof pt.asistencia === 'object' ? pt.asistencia : {};
-                const miEstadoAsis = asistenciaObj?.[claveUsr]?.estado || '';
+                const miEstadoAsis = asistenciaObj?.[claveUsr]?.estado || asistenciaObj?.[miClavePerfil]?.estado || '';
                 const confirmadosCount = Object.values(asistenciaObj).filter(
                   (v) => v && typeof v === 'object' && v.estado === 'si'
                 ).length;
