@@ -4874,6 +4874,21 @@ async function consultarResultadosAlternativosFutbuteo(partidos, categoria) {
 }
 
 
+export function obtenerCalendarioBaseCategoria(codigoEquipo) {
+  switch (String(codigoEquipo || '')) {
+    case '28929097':
+      return PARTIDOS_ALEVIN_CAPTURAS_FFCV;
+    case '905540140':
+      return PARTIDOS_JUVENIL_CAPTURAS_FFCV;
+    case '26848':
+      return PARTIDOS_VALENTA_CAPTURAS_FFCV;
+    // No reutilizar el calendario Alevín como si fuera el de Benjamín.
+    case '904778052':
+    default:
+      return [];
+  }
+}
+
 function obtenerJornadasPasadasCategoria(categoria) {
   const clave = obtenerClaveCategoriaResultados(categoria);
   const base = clave === 'valenta'
@@ -5049,14 +5064,10 @@ export default async function handler(req, res) {
     // Cada equipo utiliza exclusivamente su propio calendario de respaldo.
     // Benjamín no tiene una captura independiente validada: en ese caso se
     // devuelven solo los encuentros realmente detectados en FFCV.
-    let partidosFinales =
-      codEquipoMatch?.[1] === '28929097'
-        ? combinarConCalendarioBase(PARTIDOS_ALEVIN_CAPTURAS_FFCV, partidos, categoria, urlExitosa)
-        : codEquipoMatch?.[1] === '905540140'
-        ? combinarConCalendarioBase(PARTIDOS_JUVENIL_CAPTURAS_FFCV, partidos, categoria, urlExitosa)
-        : codEquipoMatch?.[1] === '26848'
-        ? combinarConCalendarioBase(PARTIDOS_VALENTA_CAPTURAS_FFCV, partidos, categoria, urlExitosa)
-        : partidos;
+    const calendarioBaseCategoria = obtenerCalendarioBaseCategoria(codEquipoMatch?.[1]);
+    let partidosFinales = calendarioBaseCategoria.length
+      ? combinarConCalendarioBase(calendarioBaseCategoria, partidos, categoria, urlExitosa)
+      : partidos;
 
     // La ficha del equipo puede exigir inicio de sesión aunque el API oficial de
     // resultados siga disponible. En ese caso descubrimos los codActa desde el
