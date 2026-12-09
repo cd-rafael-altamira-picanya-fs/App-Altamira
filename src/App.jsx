@@ -5115,7 +5115,7 @@ export default function App() {
   // Recuperar la pestaña seleccionada para que un refresco de página
   // (incluido deslizar hacia abajo en el móvil) no devuelva al usuario a Inicio.
   const [tab, setTabState] = useState(() => {
-    const pestañasValidas = ['inicio', 'partidos', 'resultados-liga', 'plantilla', 'avisos', 'perfil', 'liga'];
+    const pestañasValidas = ['inicio', 'partidos', 'resultados-liga', 'plantilla', 'avisos', 'perfil', 'liga', 'patrocinadores'];
     try {
       const guardada = localStorage.getItem('cdra_tab_activa');
       return pestañasValidas.includes(guardada) ? guardada : 'inicio';
@@ -8699,15 +8699,64 @@ export default function App() {
         )}
 
         {tab === 'patrocinadores' && (
-          <div>
+          <section className="patrocinadores-page">
             <div className="section-header club-themed-header">
               <h2 className="section-title"><Handshake size={19} /> Patrocinadores</h2>
             </div>
-            <div className="card">
-              <p>Empresas y comercios que apoyan al C.D. Rafael Altamira Picanya.</p>
-              <p>En este espacio se mostrarán los patrocinadores del club y su publicidad.</p>
+
+            <div className="patrocinadores-hero">
+              <span className="patrocinadores-kicker">C.D. RAFAEL ALTAMIRA PICANYA</span>
+              <h3>Juntos hacemos crecer el club</h3>
+              <p>Detrás de cada equipo hay esfuerzo, ilusión y familias. Con el apoyo de empresas y comercios podemos seguir ofreciendo oportunidades a nuestros jugadores y jugadoras.</p>
             </div>
-          </div>
+
+            <div className="patrocinadores-invitacion card">
+              <div className="patrocinadores-emblema"><Handshake size={30} /></div>
+              <h3>¿Quieres apoyar al Altamira?</h3>
+              <p>Buscamos empresas y comercios de Picanya y alrededores que quieran formar parte de nuestro proyecto deportivo y ganar visibilidad junto a nuestro club.</p>
+              <a
+                className="patrocinadores-contacto"
+                href="https://www.facebook.com/share/1EGbswnnTm/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <ExternalLink size={17} /> Quiero ser patrocinador
+              </a>
+              <small>Contacta con el club a través de su página oficial de Facebook.</small>
+            </div>
+
+            <div className="patrocinadores-beneficios">
+              <h3>¿Qué aporta tu colaboración?</h3>
+              <div className="patrocinadores-beneficio-grid">
+                <article className="patrocinadores-beneficio">
+                  <Trophy size={22} />
+                  <strong>Deporte base</strong>
+                  <span>Ayudas a impulsar el fútbol sala y el crecimiento de nuestros equipos.</span>
+                </article>
+                <article className="patrocinadores-beneficio">
+                  <Award size={22} />
+                  <strong>Visibilidad local</strong>
+                  <span>Tu empresa gana presencia entre jugadores, familias y aficionados.</span>
+                </article>
+                <article className="patrocinadores-beneficio">
+                  <Handshake size={22} />
+                  <strong>Compromiso</strong>
+                  <span>Formas parte de una iniciativa deportiva y social de nuestro entorno.</span>
+                </article>
+              </div>
+            </div>
+
+            <div className="patrocinadores-listado card">
+              <h3>Empresas que caminan con nosotros</h3>
+              <div className="patrocinadores-vacio">
+                <Handshake size={27} />
+                <strong>Este espacio espera por ti</strong>
+                <span>Próximamente mostraremos aquí los logotipos y enlaces de las empresas colaboradoras del C.D. Rafael Altamira Picanya.</span>
+              </div>
+            </div>
+
+            <p className="patrocinadores-cierre">Cada colaboración cuenta. Gracias por ayudar a construir el futuro del Altamira.</p>
+          </section>
         )}
 
         {tab === 'perfil' && (
