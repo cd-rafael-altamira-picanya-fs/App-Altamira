@@ -117,7 +117,7 @@ export default async function handler(req, res) {
       const hora = String(raw.hora || '').trim();
       const lugar = String(raw.lugar || '').trim().slice(0, 140);
       const descripcion = String(raw.descripcion || '').trim().slice(0, 600);
-      if (!titulo || !/^\\d{4}-\\d{2}-\\d{2}$/.test(fecha) || !Number.isFinite(Date.parse(fecha + 'T00:00:00')) || (hora && !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(hora))) {
+      if (!titulo || !/^\d{4}-\d{2}-\d{2}$/.test(fecha) || !Number.isFinite(Date.parse(fecha + 'T00:00:00')) || (hora && !/^([01]\d|2[0-3]):[0-5]\d$/.test(hora))) {
         return res.status(400).json({ error: 'Indica un título, una fecha válida y una hora correcta.' });
       }
       if (!['reunion', 'torneo', 'convivencia', 'excursion', 'celebracion', 'otro'].includes(tipo)) {
