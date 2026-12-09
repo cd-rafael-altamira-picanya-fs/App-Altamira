@@ -5181,6 +5181,15 @@ export default function App() {
   const [asistenciasCompartidas, setAsistenciasCompartidas] = useState({});
   const [cargandoAsistenciaCompartida, setCargandoAsistenciaCompartida] = useState(false);
   const [errorAsistenciaCompartida, setErrorAsistenciaCompartida] = useState('');
+  const [eventosClub, setEventosClub] = useState([]);
+  const [cargandoEventosClub, setCargandoEventosClub] = useState(false);
+  const [guardandoEventoClub, setGuardandoEventoClub] = useState(false);
+  const [errorEventosClub, setErrorEventosClub] = useState('');
+  const [nuevoEventoClub, setNuevoEventoClub] = useState(() => {
+    const hoy = new Date();
+    const fecha = hoy.getFullYear() + '-' + String(hoy.getMonth() + 1).padStart(2, '0') + '-' + String(hoy.getDate()).padStart(2, '0');
+    return { titulo: '', tipo: 'otro', fecha, hora: '', lugar: '', descripcion: '' };
+  });
 
   const [actualizandoPartidosFfcv, setActualizandoPartidosFfcv] = useState(false);
   const [ligaSubtab, setLigaSubtab] = useState('tabla');
@@ -5579,6 +5588,75 @@ export default function App() {
     if (!['directiva', 'dani', 'sergio'].includes(String(perfil?.gestionProfileId || ''))) return;
     cargarAsistenciasCompartidas();
   }, [tab, sesionIniciada, perfil?.gestionProfileId, cargarAsistenciasCompartidas]);
+
+  const cargarEventosClub = useCallback(async () => {
+    if (!auth.currentUser) {
+      setErrorEventosClub('Inicia sesión con tu cuenta verificada para consultar los eventos del club.');
+      return;
+    }
+    setCargandoEventosClub(true);
+    setErrorEventosClub('');
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/historial-jugadores?tipo=eventos-club', {
+        method: 'GET', credentials: 'same-origin',
+        headers: { Authorization: 'Bearer ' + token }, cache: 'no-store'
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudieron cargar los eventos.');
+      setEventosClub(Array.isArray(data.eventos) ? data.eventos : []);
+    } catch (error) {
+      setErrorEventosClub(error.message || 'No se pudieron cargar los eventos.');
+    } finally {
+      setCargandoEventosClub(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (tab === 'partidos' && partidosSubtab === 'calendario' && sesionIniciada) cargarEventosClub();
+  }, [tab, partidosSubtab, sesionIniciada, cargarEventosClub]);
+
+  const guardarEventoClub = async (e) => {
+    e.preventDefault();
+    if (!puedePublicarAvisos || !['directiva', 'dani', 'sergio'].includes(String(perfil?.gestionProfileId || ''))) {
+      mostrarAlerta('Solo Directiva y entrenadores pueden publicar eventos del club.');
+      return;
+    }
+    if (!auth.currentUser) {
+      mostrarAlerta('Vuelve a entrar con tu cuenta verificada para publicar el evento.');
+      return;
+    }
+    const evento = {
+      titulo: String(nuevoEventoClub.titulo || '').trim(),
+      tipo: nuevoEventoClub.tipo,
+      fecha: nuevoEventoClub.fecha,
+      hora: nuevoEventoClub.hora,
+      lugar: String(nuevoEventoClub.lugar || '').trim(),
+      descripcion: String(nuevoEventoClub.descripcion || '').trim()
+    };
+    if (!evento.titulo || !evento.fecha) {
+      mostrarAlerta('El título y la fecha del evento son obligatorios.');
+      return;
+    }
+    setGuardandoEventoClub(true);
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/historial-jugadores', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ action: 'evento-club', evento })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo guardar el evento.');
+      setNuevoEventoClub(actual => ({ ...actual, titulo: '', descripcion: '' }));
+      await cargarEventosClub();
+      mostrarAlerta('Evento del club publicado correctamente.');
+    } catch (error) {
+      mostrarAlerta('No se pudo publicar el evento: ' + (error.message || 'error desconocido'));
+    } finally {
+      setGuardandoEventoClub(false);
+    }
+  };
 
   const marcarAsistenciaPartido = async (partidoId, estadoAsis) => {
     const usuario = auth.currentUser;
@@ -8662,6 +8740,51 @@ export default function App() {
                       </div>
                     )}
                   </section>
+                  <section className="card" style={{ padding: 16 }}>
+                    <div className="info-card-title"><Calendar size={18} /> Eventos del club</div>
+                    <p className="info-card-sub">Reuniones, torneos, convivencias, excursiones y celebraciones. Los eventos publicados se comparten con todos los usuarios del club.</p>
+                    {puedePublicarAvisos && ['directiva', 'dani', 'sergio'].includes(String(perfil?.gestionProfileId || '')) && (
+                      <form onSubmit={guardarEventoClub} style={{ display: 'grid', gap: 9, marginTop: 12 }}>
+                        <input required maxLength={90} placeholder="Nombre del evento *" value={nuevoEventoClub.titulo} onChange={e => setNuevoEventoClub(v => ({ ...v, titulo: e.target.value }))} />
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 9 }}>
+                          <select value={nuevoEventoClub.tipo} onChange={e => setNuevoEventoClub(v => ({ ...v, tipo: e.target.value }))}>
+                            <option value="otro">Otro evento</option><option value="reunion">Reunión</option><option value="torneo">Torneo</option><option value="convivencia">Convivencia</option><option value="excursion">Excursión</option><option value="celebracion">Celebración</option>
+                          </select>
+                          <input type="date" required value={nuevoEventoClub.fecha} onChange={e => setNuevoEventoClub(v => ({ ...v, fecha: e.target.value }))} />
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 9 }}>
+                          <input type="time" aria-label="Hora del evento" value={nuevoEventoClub.hora} onChange={e => setNuevoEventoClub(v => ({ ...v, hora: e.target.value }))} />
+                          <input maxLength={140} placeholder="Lugar" value={nuevoEventoClub.lugar} onChange={e => setNuevoEventoClub(v => ({ ...v, lugar: e.target.value }))} />
+                        </div>
+                        <textarea rows="2" maxLength={600} placeholder="Descripción o información adicional" value={nuevoEventoClub.descripcion} onChange={e => setNuevoEventoClub(v => ({ ...v, descripcion: e.target.value }))} />
+                        <button type="submit" className="btn-primary" disabled={guardandoEventoClub}>{guardandoEventoClub ? 'Publicando…' : 'Publicar evento'}</button>
+                      </form>
+                    )}
+                    {errorEventosClub && <div className="empty-state-card" style={{ marginTop: 10 }}>{errorEventosClub}</div>}
+                    {cargandoEventosClub ? <div className="empty-state-card" style={{ marginTop: 10 }}>Cargando eventos…</div> : eventosClub.length === 0 ? (
+                      <div className="empty-state-card" style={{ marginTop: 10 }}>Todavía no hay eventos publicados.</div>
+                    ) : (
+                      <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
+                        {eventosClub.map(evento => {
+                          const fechaEvento = String(evento.fecha || '').split('-');
+                          const fechaBonita = fechaEvento.length === 3 ? new Date(Number(fechaEvento[0]), Number(fechaEvento[1]) - 1, Number(fechaEvento[2])).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : evento.fecha;
+                          const etiquetas = { reunion: 'Reunión', torneo: 'Torneo', convivencia: 'Convivencia', excursion: 'Excursión', celebracion: 'Celebración', otro: 'Evento del club' };
+                          return (
+                            <article key={evento.id} className="partido-card" style={{ padding: 13, borderRadius: 13 }}>
+                              <div className="tag">{etiquetas[evento.tipo] || 'Evento del club'}</div>
+                              <div style={{ color: '#f4d36a', fontWeight: 800, textTransform: 'capitalize', marginTop: 8 }}>{fechaBonita}{evento.hora ? ' · ' + evento.hora : ''}</div>
+                              <div style={{ fontWeight: 800, marginTop: 6 }}>{evento.titulo}</div>
+                              {evento.lugar && <div className="info-card-sub" style={{ marginTop: 5 }}>📍 {evento.lugar}</div>}
+                              {evento.descripcion && <div style={{ marginTop: 7, whiteSpace: 'pre-wrap' }}>{evento.descripcion}</div>}
+                              {evento.creadoPor && <div className="info-card-sub" style={{ marginTop: 7 }}>Publicado por {evento.creadoPor}</div>}
+                            </article>
+                          );
+                        })}
+                      </div>
+                    )}
+                    <button type="button" className="btn-rsvp" style={{ marginTop: 10 }} onClick={cargarEventosClub} disabled={cargandoEventosClub}>Actualizar eventos</button>
+                  </section>
+
                   <section className="card" style={{ padding: 16 }}>
                     <div className="info-card-title"><Calendar size={18} /> Horarios semanales de entrenamientos</div>
                     <p className="info-card-sub">Horarios generales publicados actualmente en la sección El club.</p>
