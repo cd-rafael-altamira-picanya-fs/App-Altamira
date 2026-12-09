@@ -1,0 +1,105 @@
+import { cert, getApps, initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+import { FieldValue, getFirestore } from 'firebase-admin/firestore';
+import { createHmac, timingSafeEqual, createHash } from 'node:crypto';
+
+const ROLES = {
+  directiva: { nombre: 'José Lázaro López', rol: 'Directiva' },
+  dani: { nombre: 'Dani Lázaro', rol: 'Entrenador' },
+  sergio: { nombre: 'Sergio Lazaro', rol: 'Entrenador' }
+};
+
+function services() {
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
+  if (!raw) throw new Error('Falta FIREBASE_SERVICE_ACCOUNT.');
+  const app = getApps()[0] || initializeApp({ credential: cert(JSON.parse(raw)) });
+  return { auth: getAuth(app), db: getFirestore(app) };
+}
+
+function session(req) {
+  const secret = process.env.GESTION_SESSION_SECRET;
+  if (!secret) return null;
+  const cookie = String(req.headers.cookie || '').split(';').map(v => v.trim()).find(v => v.startsWith('cdra_gestion_session='));
+  if (!cookie) return null;
+  try {
+    const token = decodeURIComponent(cookie.slice('cdra_gestion_session='.length));
+    const [payload, signature] = token.split('.');
+    if (!payload || !signature) return null;
+    const expected = Buffer.from(createHmac('sha256', secret).update(payload).digest('base64url'));
+    const actual = Buffer.from(signature);
+    if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return null;
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (!ROLES[data.profileId] || Number(data.exp) < Math.floor(Date.now() / 1000)) return null;
+    return { ...data, ...ROLES[data.profileId] };
+  } catch { return null; }
+}
+
+async function authorize(req, adminAuth) {
+  const bearer = String(req.headers.authorization || '');
+  const token = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
+  if (!token) return { error: 'Inicia sesión con la cuenta de gestión.' };
+  const decoded = await adminAuth.verifyIdToken(token);
+  if (decoded.email_verified !== true || String(decoded.email || '').toLowerCase() !== 'texterdgc@gmail.com') {
+    return { error: 'Solo la cuenta verificada de gestión puede acceder al historial.' };
+  }
+  const profile = session(req);
+  if (!profile) return { error: 'Valida tu contraseña individual de Directiva o Entrenador.' };
+  return { profile };
+}
+
+function cleanEvent(raw, profile) {
+  const tipo = String(raw?.tipo || '');
+  if (!['alta', 'cambio_categoria', 'baja'].includes(tipo)) throw new Error('Tipo de movimiento no válido.');
+  const jugadorId = String(raw?.jugadorId || '').trim().slice(0, 180);
+  const nombre = String(raw?.nombre || '').trim().slice(0, 100);
+  if (!jugadorId || !nombre) throw new Error('Faltan el identificador o el nombre del jugador.');
+  const fecha = new Date(raw?.fechaEvento || Date.now());
+  if (!Number.isFinite(fecha.getTime())) throw new Error('La fecha del movimiento no es válida.');
+  return {
+    jugadorId, nombre, tipo,
+    categoriaAnterior: tipo === 'cambio_categoria' ? String(raw?.categoriaAnterior || '').trim().slice(0, 60) : '',
+    categoria: String(raw?.categoria || '').trim().slice(0, 60),
+    dorsal: String(raw?.dorsal || '').trim().slice(0, 8),
+    goles: Number.isFinite(Number(raw?.goles)) ? Math.max(0, Math.min(9999, Number(raw.goles))) : 0,
+    temporada: String(raw?.temporada || '').trim().slice(0, 12),
+    fechaEvento: fecha.toISOString(),
+    creadoPor: profile.nombre,
+    creadoEn: FieldValue.serverTimestamp()
+  };
+}
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    const { auth, db } = services();
+    const access = await authorize(req, auth);
+    if (access.error) return res.status(403).json({ error: access.error });
+    const profile = access.profile;
+    const ref = db.collection('historial_jugadores');
+    if (req.method === 'GET') {
+      const snap = await ref.orderBy('fechaEvento', 'desc').limit(500).get();
+      return res.status(200).json({ ok: true, registros: snap.docs.map(d => ({ id: d.id, ...d.data() })) });
+    }
+    if (req.method !== 'POST') {
+      res.setHeader('Allow', 'GET, POST');
+      return res.status(405).json({ error: 'Método no permitido.' });
+    }
+    if (profile.profileId !== 'directiva') return res.status(403).json({ error: 'Solo Directiva puede registrar movimientos o bajas.' });
+    const evento = cleanEvent(req.body?.evento, profile);
+    const eventKey = String(req.body?.evento?.eventKey || [evento.jugadorId, evento.tipo, evento.fechaEvento, evento.categoriaAnterior, evento.categoria].join(':'));
+    const eventId = createHash('sha256').update(eventKey).digest('hex');
+    const eventRef = ref.doc(eventId);
+    await db.runTransaction(async tx => {
+      const existing = await tx.get(eventRef);
+      if (!existing.exists) tx.create(eventRef, evento);
+      if (evento.tipo === 'baja') {
+        const playerRef = db.collection('plantilla').doc(evento.jugadorId);
+        tx.delete(playerRef);
+      }
+    });
+    return res.status(200).json({ ok: true, id: eventId, duplicado: false });
+  } catch (error) {
+    console.error('historial-jugadores:', error);
+    return res.status(500).json({ error: error?.message || 'No se pudo guardar el historial.' });
+  }
+}
