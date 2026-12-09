@@ -1742,6 +1742,21 @@ const ACTAS_VALENTA_APP_FFCV = {
         { nombre: 'MIGUEL PIRIS, PABLO', posicion: 'Delegado Visitante', dorsal: '', foto: '' }
       ]
     }
+  },
+  '05/12/2026': {
+    pabellon: 'Pabellón Constitución',
+    resultado: '3 - 2',
+    urlPartido: 'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=26520751',
+    goleadores: {
+      local: [
+        { nombre: 'M. Navarro', minutos: "3'" },
+        { nombre: 'S. Massi', minutos: "8', 38'" }
+      ],
+      visitante: [
+        { nombre: 'R. Poveda', minutos: "9'" },
+        { nombre: 'H. Ariza', minutos: "10'" }
+      ]
+    }
   }
 };
 
