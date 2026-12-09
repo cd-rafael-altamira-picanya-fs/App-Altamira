@@ -2947,10 +2947,21 @@ body,
 }
 
 
-/* Patrocinadores: textos de la plaza de colaboradores en negro. */
-.patrocinadores-plaza strong,
+/* Patrocinadores: textos de la plaza con alto contraste y tamaño legible. */
+.patrocinadores-plaza strong {
+  color: #000 !important;
+  font-size: 19px !important;
+  font-weight: 900 !important;
+  line-height: 1.3 !important;
+  text-align: center;
+}
 .patrocinadores-plaza span {
   color: #000 !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  line-height: 1.6 !important;
+  max-width: 520px !important;
+  text-align: center;
 }
 
 
