@@ -30,6 +30,7 @@ import {
   Shield,
   Trash2,
   Trophy,
+  Handshake,
   Lock,
   Unlock,
   User,
@@ -7267,6 +7268,7 @@ export default function App() {
         <button className={`nav-btn ${tab === 'resultados-liga' ? 'active' : ''}`} onClick={() => { setTab('resultados-liga'); setShowForm(false); setEditandoAvisoId(null); }}><Award />Resultados</button>
         <button className={`nav-btn ${tab === 'liga' ? 'active' : ''}`} onClick={() => { setTab('liga'); setShowForm(false); setEditandoAvisoId(null); }}><Trophy />Liga</button>
         <button className={`nav-btn ${tab === 'plantilla' ? 'active' : ''}`} onClick={() => { setTab('plantilla'); setShowForm(false); setEditandoAvisoId(null); }}><Shield />Plantilla</button>
+        <button className={`nav-btn ${tab === 'patrocinadores' ? 'active' : ''}`} onClick={() => { setTab('patrocinadores'); setShowForm(false); setEditandoAvisoId(null); }}><Handshake />Patrocinadores</button>
         <button className={`nav-btn ${tab === 'perfil' ? 'active' : ''}`} onClick={() => { setTab('perfil'); setShowForm(false); setEditandoAvisoId(null); }}><User />El club</button>
 
       </nav>
@@ -7919,6 +7921,7 @@ export default function App() {
         <button className={`nav-btn ${tab === 'resultados-liga' ? 'active' : ''}`} onClick={() => { setTab('resultados-liga'); setShowForm(false); setEditandoAvisoId(null); }}><Award />Resultados</button>
         <button className={`nav-btn ${tab === 'liga' ? 'active' : ''}`} onClick={() => { setTab('liga'); setShowForm(false); setEditandoAvisoId(null); }}><Trophy />Liga</button>
         <button className={`nav-btn ${tab === 'plantilla' ? 'active' : ''}`} onClick={() => { setTab('plantilla'); setShowForm(false); setEditandoAvisoId(null); }}><Shield />Plantilla</button>
+        <button className={`nav-btn ${tab === 'patrocinadores' ? 'active' : ''}`} onClick={() => { setTab('patrocinadores'); setShowForm(false); setEditandoAvisoId(null); }}><Handshake />Patrocinadores</button>
         <button className={`nav-btn ${tab === 'perfil' ? 'active' : ''}`} onClick={() => { setTab('perfil'); setShowForm(false); setEditandoAvisoId(null); }}><User />El club</button>
 
       </nav>
@@ -8692,6 +8695,18 @@ export default function App() {
                 ))}
               </div>
             )}
+          </div>
+        )}
+
+        {tab === 'patrocinadores' && (
+          <div>
+            <div className="section-header club-themed-header">
+              <h2 className="section-title"><Handshake size={19} /> Patrocinadores</h2>
+            </div>
+            <div className="card">
+              <p>Empresas y comercios que apoyan al C.D. Rafael Altamira Picanya.</p>
+              <p>En este espacio se mostrarán los patrocinadores del club y su publicidad.</p>
+            </div>
           </div>
         )}
 
