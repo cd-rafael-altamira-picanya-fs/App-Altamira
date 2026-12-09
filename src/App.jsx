@@ -5484,6 +5484,11 @@ export default function App() {
   const [plantilla, setPlantilla] = useState(() =>
     leerListaLocal('cdra_plantilla_local', []).filter((jugador) => !esJugadorDeDemostracion(jugador))
   );
+  const [vistaPlantilla, setVistaPlantilla] = useState('activa');
+  const [historialJugadores, setHistorialJugadores] = useState([]);
+  const [historialCargando, setHistorialCargando] = useState(false);
+  const [historialError, setHistorialError] = useState('');
+  const [busquedaHistorial, setBusquedaHistorial] = useState('');
   const jugadoresCategoriaActiva = plantilla.filter((jugador) => {
     const categoriaJugador = String(jugador.categoria || '').trim();
     if (!categoriaJugador) return false;
@@ -5987,6 +5992,29 @@ export default function App() {
     const idJugador = existente?.id || idCalculado;
     const telefonoLimpio = limpiarTelefono(perfilDatos.telefono);
     const edadLimpia = normalizarEdad(perfilDatos.edad);
+    const categoriaAnterior = String(existente?.categoria || '').trim();
+    const categoriaNueva = String(perfilDatos.categoria || '').trim();
+    if (perfil?.gestionProfileId === 'directiva' && !existente && categoriaNueva) {
+      try {
+        await solicitarHistorialJugadores('registrar', {
+          tipo: 'alta', jugadorId: idJugador, nombre: String(perfilDatos.nombre || '').trim(),
+          categoria: categoriaNueva, dorsal: String(perfilDatos.dorsal || '').trim(),
+          goles: Number(existente?.goles || 0), temporada: '2026/27', fechaEvento: new Date().toISOString()
+        });
+      } catch (error) {
+        mostrarAlerta('El jugador se ha guardado, pero no se pudo registrar su alta en el historial: ' + error.message);
+      }
+    } else if (perfil?.gestionProfileId === 'directiva' && existente && categoriaAnterior !== categoriaNueva && categoriaNueva) {
+      try {
+        await solicitarHistorialJugadores('registrar', {
+          tipo: 'cambio_categoria', jugadorId: idJugador, nombre: String(perfilDatos.nombre || '').trim(),
+          categoriaAnterior, categoria: categoriaNueva, dorsal: String(perfilDatos.dorsal || '').trim(),
+          goles: Number(existente?.goles || 0), temporada: '2026/27', fechaEvento: new Date().toISOString()
+        });
+      } catch (error) {
+        mostrarAlerta('El perfil se ha guardado, pero no se pudo registrar el cambio de categoría: ' + error.message);
+      }
+    }
     const jugadorDoc = {
       dorsal: String(perfilDatos.dorsal).trim(),
       nombre: perfilDatos.nombre.trim(),
@@ -6996,11 +7024,65 @@ export default function App() {
     }
   };
 
+  const solicitarHistorialJugadores = async (action, evento = null) => {
+    if (!auth.currentUser || !perfil?.gestionProfileId) {
+      throw new Error('Debes entrar con tu perfil individual de Directiva o Entrenador.');
+    }
+    const token = await auth.currentUser.getIdToken();
+    const response = await fetch('/api/historial-jugadores', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ action, evento })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || 'No se pudo guardar el historial.');
+    return data;
+  };
+
+  const cargarHistorialJugadores = async () => {
+    setHistorialCargando(true);
+    setHistorialError('');
+    try {
+      if (!auth.currentUser || !perfil?.gestionProfileId) {
+        throw new Error('El historial compartido requiere la sesión individual de Directiva o Entrenador.');
+      }
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/historial-jugadores', {
+        headers: { Authorization: 'Bearer ' + token },
+        cache: 'no-store'
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'No se pudo cargar el historial.');
+      setHistorialJugadores(Array.isArray(data.registros) ? data.registros : []);
+    } catch (error) {
+      setHistorialError(error.message || 'No se pudo cargar el historial.');
+    } finally {
+      setHistorialCargando(false);
+    }
+  };
+
   const handleDelete = async (col, id) => {
     if (col === 'avisos' && editandoAvisoId === id) {
       handleCancelarEdicionAviso();
     }
     if (col === 'plantilla') {
+      const jugadorBaja = plantilla.find((x) => x.id === id);
+      if (!jugadorBaja) return;
+      try {
+        await solicitarHistorialJugadores('registrar', {
+          tipo: 'baja',
+          jugadorId: String(jugadorBaja.id),
+          nombre: String(jugadorBaja.nombre || '').trim(),
+          categoria: String(jugadorBaja.categoria || '').trim(),
+          dorsal: String(jugadorBaja.dorsal || '').trim(),
+          goles: Number(jugadorBaja.goles || 0),
+          temporada: '2026/27',
+          fechaEvento: new Date().toISOString()
+        });
+      } catch (error) {
+        mostrarAlerta('No se ha dado de baja al jugador porque no se pudo guardar su historial: ' + error.message);
+        return;
+      }
       guardarPlantillaLocal(plantilla.filter((x) => x.id !== id));
     } else if (col === 'avisos') {
       guardarAvisosLocal(avisos.filter((x) => x.id !== id));
@@ -8650,6 +8732,43 @@ export default function App() {
               <h2 className="section-title"><Shield size={19} /> Equipos y Plantilla</h2>
             </div>
 
+            <div style={{ display: 'flex', gap: 8, margin: '12px 0 16px', flexWrap: 'wrap' }}>
+              <button type="button" className={vistaPlantilla === 'activa' ? 'btn-primary' : 'btn-rsvp'} onClick={() => setVistaPlantilla('activa')}>Plantilla actual</button>
+              {(perfil?.gestionProfileId === 'directiva' || perfil?.gestionProfileId === 'dani' || perfil?.gestionProfileId === 'sergio') && (
+                <button type="button" className={vistaPlantilla === 'historial' ? 'btn-primary' : 'btn-rsvp'} onClick={() => { setVistaPlantilla('historial'); cargarHistorialJugadores(); }}>Historial de jugadores</button>
+              )}
+            </div>
+            {vistaPlantilla === 'historial' ? (
+              <section className="card" style={{ padding: 16 }}>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+                  <h3 style={{ margin: 0 }}>Historial deportivo</h3>
+                  <button type="button" className="btn-rsvp" onClick={cargarHistorialJugadores} disabled={historialCargando}>{historialCargando ? 'Actualizando…' : 'Actualizar'}</button>
+                </div>
+                <p style={{ opacity: .8, margin: '8px 0 12px' }}>Altas, cambios de categoría y bajas. No se muestran teléfonos, correos ni documentación privada.</p>
+                <input value={busquedaHistorial} onChange={(e) => setBusquedaHistorial(e.target.value)} placeholder="Buscar jugador o categoría…" aria-label="Buscar en el historial" style={{ width: '100%', boxSizing: 'border-box', padding: 11, borderRadius: 10, marginBottom: 12 }} />
+                {historialError && <p role="alert" style={{ color: '#d9534f' }}>{historialError}</p>}
+                {historialCargando && <p>Consultando el historial compartido…</p>}
+                {!historialCargando && !historialError && historialJugadores.length === 0 && <p>Aún no hay movimientos registrados.</p>}
+                {historialJugadores.filter((item) => (String(item.nombre || '') + ' ' + String(item.categoria || '') + ' ' + String(item.categoriaAnterior || '')).toLowerCase().includes(busquedaHistorial.trim().toLowerCase())).map((item) => (
+                  <article key={item.id} style={{ borderTop: '1px solid rgba(202,170,53,.35)', padding: '12px 0' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                      <strong>{item.nombre || 'Jugador'}</strong>
+                      <span style={{ fontSize: 12, opacity: .8 }}>{item.fechaEvento ? new Date(item.fechaEvento).toLocaleDateString('es-ES') : 'Fecha no disponible'}</span>
+                    </div>
+                    <div style={{ marginTop: 4 }}>
+                      {item.tipo === 'alta' ? 'Alta en el club' : item.tipo === 'baja' ? 'Baja del club' : 'Cambio de categoría'}
+                    </div>
+                    <div style={{ fontSize: 13, opacity: .85, marginTop: 3 }}>
+                      {item.tipo === 'cambio_categoria' ? (item.categoriaAnterior + ' → ' + item.categoria) : (item.categoria || 'Sin categoría')}
+                      {item.dorsal ? ' · Dorsal ' + item.dorsal : ''}
+                      {item.temporada ? ' · ' + item.temporada : ''}
+                      {Number.isFinite(Number(item.goles)) ? ' · ' + Number(item.goles) + ' goles registrados' : ''}
+                    </div>
+                  </article>
+                ))}
+              </section>
+            ) : (
+            <>
             <div className="plantilla-category-picker club-themed-picker">
               <button
                 type="button"
@@ -8800,6 +8919,8 @@ export default function App() {
                 <User size={15} /> Completar mi perfil
               </button>
             </div>
+            </>
+            )}
           </div>
         )}
 
