@@ -7921,7 +7921,7 @@ export default function App() {
           <>
             <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} onClick={() => setTab('inicio')}>Inicio</button>
             <button className={`nav-btn ${tab === 'patrocinadores' ? 'active' : ''}`} onClick={() => setTab('patrocinadores')}><Handshake />Colaboradores</button>
-            <button className="nav-btn" onClick={() => { setModoRegistroJugador(false); setMostrarAccesoPublico(true); }}>Acceso del Club</button>
+            <button className="nav-btn" onClick={() => { setTab('inicio'); setModoRegistroJugador(false); setMostrarAccesoPublico(true); }}>Acceso del Club</button>
           </>
         ) : (
           <>
