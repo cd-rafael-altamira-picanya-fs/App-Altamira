@@ -6881,7 +6881,7 @@ export default function App() {
       if (!codigoColaboradorEnviado) {
         setCodigoColaboradorEnviado(true);
         setCodigoColaborador('');
-        setResultadoColaborador('Te hemos enviado un código de 6 cifras. Revisa tu correo y escríbelo aquí para confirmar la dirección.');
+        mostrarAlerta('Hemos enviado un código de confirmación de 6 cifras a ' + formColaborador.email + '. Abre tu correo electrónico y busca el mensaje del C.D. Rafael Altamira Picanya. Si no lo ves, revisa también la carpeta de spam o correo no deseado. El código caduca en 10 minutos. Cuando lo tengas, vuelve a este formulario e introdúcelo para confirmar tu dirección y enviar la propuesta.');
         return;
       }
       setFormColaborador({ empresa: '', contacto: '', telefono: '', email: '', tipo: '', mensaje: '', consentimiento: false, website: '' });
