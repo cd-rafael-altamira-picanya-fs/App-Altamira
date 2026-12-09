@@ -6,11 +6,11 @@ import "./index.css";
 class AppErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false };
+    this.state = { hasError: false, error: null };
   }
 
-  static getDerivedStateFromError() {
-    return { hasError: true };
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
   }
 
   componentDidCatch(error, info) {
@@ -46,6 +46,23 @@ class AppErrorBoundary extends React.Component {
               Esta pantalla no se ha podido mostrar correctamente. Tus datos guardados no se han borrado.
               Puedes volver a cargar la aplicación para intentarlo de nuevo.
             </p>
+            <pre
+              style={{
+                whiteSpace: "pre-wrap",
+                overflowWrap: "anywhere",
+                textAlign: "left",
+                fontSize: 12,
+                lineHeight: 1.45,
+                color: "#ffe3a3",
+                background: "rgba(0,0,0,.22)",
+                border: "1px solid rgba(244,211,106,.35)",
+                borderRadius: 8,
+                padding: 10,
+                margin: "0 0 18px"
+              }}
+            >
+              {this.state.error ? String(this.state.error.stack || this.state.error.message || this.state.error) : "Error sin detalle disponible"}
+            </pre>
             <button
               type="button"
               onClick={() => window.location.reload()}
