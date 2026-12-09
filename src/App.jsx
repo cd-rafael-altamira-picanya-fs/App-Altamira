@@ -5145,9 +5145,13 @@ export default function App() {
   };
 
   const [categoriaActiva, setCategoriaActiva] = useState(() => {
-    const guardada = localStorage.getItem('cdra_categoria_activa') || '';
-    if (guardada && CATEGORIAS_VISIBLES_CLUB.some((c) => normalizarCategoria(c) === normalizarCategoria(guardada))) {
-      return guardada;
+    try {
+      const guardada = localStorage.getItem('cdra_categoria_activa') || '';
+      if (guardada && CATEGORIAS_VISIBLES_CLUB.some((c) => normalizarCategoria(c) === normalizarCategoria(guardada))) {
+        return guardada;
+      }
+    } catch (error) {
+      console.warn('No se pudo recuperar la categoría guardada; se usará la inicial.', error);
     }
     return CATEGORIAS_VISIBLES_CLUB[0];
   });
@@ -5219,21 +5223,29 @@ export default function App() {
   });
   const [avisosSubtab, setAvisosSubtab] = useState('avisos');
   const [perfil, setPerfil] = useState(() => {
-    const saved = localStorage.getItem('cdra_perfil');
-    return saved
-      ? JSON.parse(saved)
-      : {
-          nombre: '',
-          correo: '',
-          rol: 'Jugador',
-          categoria: '',
-          dorsal: '',
-          telefono: '',
-          edad: '',
-          foto: '',
-          pinUsuario: '',
-          esReservaDirectiva: false
-        };
+    const perfilInicial = {
+      nombre: '',
+      correo: '',
+      rol: 'Jugador',
+      categoria: '',
+      dorsal: '',
+      telefono: '',
+      edad: '',
+      foto: '',
+      pinUsuario: '',
+      esReservaDirectiva: false
+    };
+    try {
+      const saved = localStorage.getItem('cdra_perfil');
+      if (!saved) return perfilInicial;
+      const parsed = JSON.parse(saved);
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? parsed
+        : perfilInicial;
+    } catch (error) {
+      console.warn('No se pudo recuperar el perfil local; se conserva el almacenamiento y se inicia sin sesión.', error);
+      return perfilInicial;
+    }
   });
 
   // Las lecturas locales se separan por perfil de gestión o por UID real de Firebase.
@@ -5316,7 +5328,10 @@ export default function App() {
   };
   const [perfilSubtab, setPerfilSubtab] = useState('mi-perfil');
   const [generoPerfilesTab, setGeneroPerfilesTab] = useState('masculina');
-  const [isAdmin, setIsAdmin] = useState(() => localStorage.getItem('cdra_admin_activa') === '1');
+  const [isAdmin, setIsAdmin] = useState(() => {
+    try { return localStorage.getItem('cdra_admin_activa') === '1'; }
+    catch (error) { console.warn('No se pudo leer el estado local de Directiva.', error); return false; }
+  });
   const [firebaseOk, setFirebaseOk] = useState(false);
   const [refrescandoDatos, setRefrescandoDatos] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -5344,7 +5359,8 @@ export default function App() {
   const nombreUsuarioActualRef = useRef('');
 
   const [pinDirectiva, setPinDirectiva] = useState(() => {
-    return localStorage.getItem('cdra_pin_directiva') || PIN_DIRECTIVA_INICIAL;
+    try { return localStorage.getItem('cdra_pin_directiva') || PIN_DIRECTIVA_INICIAL; }
+    catch (error) { console.warn('No se pudo leer la preferencia local del PIN de Directiva.', error); return PIN_DIRECTIVA_INICIAL; }
   });
   const [pinDirActualInput, setPinDirActualInput] = useState('');
   const [pinDirNuevoInput, setPinDirNuevoInput] = useState('');
@@ -5360,16 +5376,16 @@ export default function App() {
 
   const [sesionIniciada, setSesionIniciada] = useState(() => {
     // Una marca de sesión antigua no debe bloquear el acceso público.
-    // Solo se restaura automáticamente si el perfil guardado está completo
-    // (los perfiles especiales sin dorsal conservan su flujo propio).
-    if (localStorage.getItem('cdra_sesion_activa') !== '1') return false;
+    // Solo se restaura automáticamente si el perfil guardado está completo.
     try {
+      if (localStorage.getItem('cdra_sesion_activa') !== '1') return false;
       const perfilGuardado = JSON.parse(localStorage.getItem('cdra_perfil') || 'null');
-      return Boolean(perfilGuardado && (
+      return Boolean(perfilGuardado && typeof perfilGuardado === 'object' && (
         esRolSinDorsal(perfilGuardado.rol) ||
         perfilJugadorCompleto(perfilGuardado)
       ));
-    } catch {
+    } catch (error) {
+      console.warn('No se pudo restaurar la sesión local; se mostrará el acceso público.', error);
       return false;
     }
   });
