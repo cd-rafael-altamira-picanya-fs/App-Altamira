@@ -5236,7 +5236,12 @@ export default function App() {
         };
   });
 
-  const claveLecturasAvisos = `cdra_avisos_leidos_${String(perfil?.correo || perfil?.email || perfil?.nombre || 'visitante').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_')}`;
+  // Las lecturas locales se separan por perfil de gestión o por UID real de Firebase.
+  // El correo compartido de gestión nunca se usa como identidad principal.
+  const identidadLecturasAvisos = perfil?.gestionProfileId
+    ? `gestion_${perfil.gestionProfileId}`
+    : `usuario_${perfil?.authUid || auth.currentUser?.uid || perfil?.id || perfil?.correo || perfil?.email || perfil?.nombre || 'visitante'}`;
+  const claveLecturasAvisos = `cdra_avisos_leidos_${String(identidadLecturasAvisos).trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_')}`;
   const [avisosLeidos, setAvisosLeidos] = useState(() => {
     try {
       const guardados = JSON.parse(localStorage.getItem(claveLecturasAvisos) || '[]');
