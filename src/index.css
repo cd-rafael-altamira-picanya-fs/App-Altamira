@@ -3698,3 +3698,41 @@ body,
   -webkit-text-stroke: 0 !important;
   text-shadow: none !important;
 }
+
+/* Evita que las etiquetas largas sobresalgan de sus botones, especialmente en móvil. */
+button,
+button.category-pill,
+button.subtab,
+button.btn-primary,
+button.btn-rsvp,
+button.btn-genero,
+button.admin-btn {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  line-height: 1.2;
+}
+
+button.category-pill,
+button.subtab,
+button.btn-primary,
+button.btn-rsvp,
+button.btn-genero,
+button.admin-btn {
+  flex-wrap: wrap;
+  text-align: center;
+  justify-content: center;
+}
+
+.category-bar > button.category-pill,
+.subtabs > button.subtab,
+.section-switcher > button {
+  min-width: 0 !important;
+  height: auto;
+  min-height: 42px;
+  padding-left: 5px !important;
+  padding-right: 5px !important;
+}
