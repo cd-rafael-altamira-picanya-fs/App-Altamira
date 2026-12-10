@@ -2863,6 +2863,21 @@ body,
   font-weight: 900 !important;
 }
 
+/* En Usuarios del club, colorear toda la categoría y el símbolo según género. */
+.player-category-gender {
+  font-weight: 800 !important;
+}
+.player-category-male,
+.player-category-male * {
+  color: #8fd3ff !important;
+  -webkit-text-fill-color: #8fd3ff !important;
+}
+.player-category-female,
+.player-category-female * {
+  color: #f3a6c8 !important;
+  -webkit-text-fill-color: #f3a6c8 !important;
+}
+
 
 /* Resaltar el nombre del C.D. Rafael Altamira en dorado en la tabla de clasificación. */
 .clasificacion-card .clasificacion-equipo-altamira {
