@@ -7689,9 +7689,15 @@ export default function App() {
     const telefonoItem = limpiarTelefono(item.telefono || '');
     const edadItem = normalizarEdad(item.edad || '');
     const categoriaPerfil = String(item.categoria || '');
-    const claseCategoriaPerfil = categoriaPerfil.includes('♀')
+    // Valenta es la categoría femenina aunque algún registro antiguo no guarde el símbolo ♀.
+    const esCategoriaFemeninaPerfil = categoriaPerfil.includes('♀') || /valenta|femenina/i.test(categoriaPerfil);
+    const esCategoriaMasculinaPerfil = !esCategoriaFemeninaPerfil && categoriaPerfil.includes('♂');
+    const categoriaPerfilVisible = esCategoriaFemeninaPerfil && !categoriaPerfil.includes('♀')
+      ? `${categoriaPerfil} ♀`
+      : categoriaPerfil;
+    const claseCategoriaPerfil = esCategoriaFemeninaPerfil
       ? 'player-category-gender player-category-female'
-      : categoriaPerfil.includes('♂')
+      : esCategoriaMasculinaPerfil
       ? 'player-category-gender player-category-male'
       : 'player-category-gender';
     const esUsuarioActual = obtenerClaveUnicaPerfil(item) === miClavePerfil;
@@ -7760,12 +7766,12 @@ export default function App() {
                       WebkitTextFillColor: categoriaPerfil.includes('♀') ? '#f3a6c8' : categoriaPerfil.includes('♂') ? '#8fd3ff' : '#ffffff'
                     }}
                   >
-                    {String(item.categoria || 'Sin categoría').split(/(♀|♂)/g).map((parte, indice) => (
+                    {String(categoriaPerfilVisible || 'Sin categoría').split(/(♀|♂)/g).map((parte, indice) => (
                       <span
                         key={indice}
                         style={{
-                          color: parte === '♀' || categoriaPerfil.includes('♀') ? '#f3a6c8' : parte === '♂' || categoriaPerfil.includes('♂') ? '#8fd3ff' : '#ffffff',
-                          WebkitTextFillColor: parte === '♀' || categoriaPerfil.includes('♀') ? '#f3a6c8' : parte === '♂' || categoriaPerfil.includes('♂') ? '#8fd3ff' : '#ffffff'
+                          color: esCategoriaFemeninaPerfil ? '#f3a6c8' : esCategoriaMasculinaPerfil ? '#8fd3ff' : '#ffffff',
+                          WebkitTextFillColor: esCategoriaFemeninaPerfil ? '#f3a6c8' : esCategoriaMasculinaPerfil ? '#8fd3ff' : '#ffffff'
                         }}
                       >
                         {parte}
