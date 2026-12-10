@@ -36,23 +36,23 @@ body {
 }
 
 .signo-mujer {
-  color: #ec4899 !important;
+  color: #f3a6c8 !important;
   font-weight: 900 !important;
   font-size: 1.24em !important;
   line-height: 1 !important;
   display: inline-block;
-  -webkit-text-stroke: 0.6px #be185d;
-  text-shadow: 0 0 1px rgba(190, 24, 93, 0.45);
+  -webkit-text-stroke: 0;
+  text-shadow: none;
 }
 
 .signo-hombre {
-  color: #2563eb !important;
+  color: #8fd3ff !important;
   font-weight: 900 !important;
   font-size: 1.24em !important;
   line-height: 1 !important;
   display: inline-block;
-  -webkit-text-stroke: 0.6px #1d4ed8;
-  text-shadow: 0 0 1px rgba(29, 78, 216, 0.45);
+  -webkit-text-stroke: 0;
+  text-shadow: none;
 }
 
 .selector-genero-grid {
@@ -1388,9 +1388,9 @@ td {
 
 /* El símbolo masculino destaca sobre el azul de las tarjetas de partidos. */
 .partido-card .signo-hombre {
-  color: #facc15 !important;
-  -webkit-text-stroke: 0.7px #ffffff;
-  text-shadow: 0 0 5px rgba(250, 204, 21, 0.55);
+  color: #8fd3ff !important;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
   font-size: 1.35em !important;
   vertical-align: -1px;
 }
@@ -1865,14 +1865,18 @@ body {
   box-shadow: 0 3px 8px rgba(15, 41, 74, .2), inset 0 1px 0 rgba(255,255,255,.12);
 }
 
+.category-bar .category-pill .valenta-symbol {
+  color: #f3a6c8 !important;
+}
+
 .category-bar .category-pill.active .valenta-symbol {
-  color: #ffd86a;
+  color: #f3a6c8 !important;
 }
 
 .category-bar .category-pill.active .signo-hombre {
-  color: #ffd86a !important;
-  -webkit-text-stroke: 0.6px #b88924;
-  text-shadow: 0 0 2px rgba(255, 216, 106, .45);
+  color: #8fd3ff !important;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
 }
 
 .category-bar .category-pill:active {
