@@ -7420,12 +7420,15 @@ export default function App() {
       if (candidatos.length === 1) return candidatos[0];
       if (candidatos.length > 1) return null;
 
-      // No asociar goles de otra categoría por el mero hecho de que el nombre
-      // coincida. Ese fallback mezclaba actas Juvenil con fichas Alevín (y
-      // viceversa), inflando los totales del Historial deportivo.
-      // Los cambios de categoría deben quedar respaldados por un movimiento
-      // explícito; mientras no exista esa trazabilidad, es más seguro no sumar.
-      return null;
+      // Si no hay coincidencia por categoría, permitir únicamente una
+      // coincidencia EXACTA del nombre completo y única en toda la plantilla.
+      // Esto cubre fichas que han cambiado de categoría (p. ej. Alevín actual
+      // con goles anotados cuando figuraban en Juvenil), sin usar iniciales ni
+      // coincidencias parciales que puedan mezclar jugadores distintos.
+      const coincidenciasExactas = plantilla.filter(jugador =>
+        tokensNombre(jugador.nombre).join(' ') === tokensGol.join(' ')
+      );
+      return coincidenciasExactas.length === 1 ? coincidenciasExactas[0] : null;
     };
 
     const totales = new Map();
