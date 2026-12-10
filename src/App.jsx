@@ -7639,8 +7639,8 @@ export default function App() {
       ? usuariosFemeninosOrdenados
       : usuariosMasculinosOrdenados;
 
-  const renderSelectorCategorias = () => (
-    <div className="category-bar partidos-category-bar">
+  const renderSelectorCategorias = (claseExtra = '') => (
+    <div className={`category-bar partidos-category-bar ${claseExtra}`.trim()}>
       {categoriasDisponibles.map((cat) => {
         const activa = normalizarCategoria(categoriaActiva) === normalizarCategoria(cat);
         return (
@@ -7667,7 +7667,7 @@ export default function App() {
   );
 
   const renderSelectorCategoriasResultados = () => (
-    <div className="category-bar partidos-category-bar">
+    <div className="category-bar partidos-category-bar resultados-category-switcher">
       {CATEGORIAS_VISIBLES_CLUB.map((cat) => {
         const activa = normalizarCategoria(categoriaResultadosActiva) === normalizarCategoria(cat);
         return (
@@ -9093,7 +9093,7 @@ export default function App() {
               <h2 className="section-title"><Trophy size={19} /> Clasificación y Goles</h2>
             </div>
 
-            {renderSelectorCategorias()}
+            {renderSelectorCategorias('liga-category-switcher')}
 
             <div className="subtabs section-switcher">
               <button className={`subtab ${ligaSubtab === 'tabla' ? 'active' : ''}`} onClick={() => setLigaSubtab('tabla')}>
