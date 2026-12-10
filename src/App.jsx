@@ -7403,8 +7403,7 @@ export default function App() {
       const iniciales = tokensGol.filter(token => token.length === 1);
       const palabras = tokensGol.filter(token => token.length > 1 && !particulas.has(token));
       if (!palabras.length) return null;
-      const candidatos = plantilla.filter(jugador => {
-        if (!categoriaCompatible(jugador.categoria, categoria)) return false;
+      const coincideNombre = (jugador) => {
         const tokensFicha = tokensNombre(jugador.nombre);
         const fichaCompleta = tokensFicha.join(' ');
         const golCompleto = tokensGol.join(' ');
@@ -7414,8 +7413,19 @@ export default function App() {
           tokensFicha.some(token => token.startsWith(inicial))
         );
         return apellidosCoinciden && inicialesCoinciden;
-      });
-      return candidatos.length === 1 ? candidatos[0] : null;
+      };
+      const candidatos = plantilla.filter(jugador =>
+        categoriaCompatible(jugador.categoria, categoria) && coincideNombre(jugador)
+      );
+      if (candidatos.length === 1) return candidatos[0];
+      if (candidatos.length > 1) return null;
+
+      // Si el jugador ha cambiado de categoría desde que se disputaron las actas,
+      // permitir la asociación solo cuando el nombre identifica una única ficha
+      // en toda la plantilla. Así no se pierden sus goles históricos ni se
+      // asignan a otra persona cuando existen nombres coincidentes.
+      const coincidenciasUnicas = plantilla.filter(coincideNombre);
+      return coincidenciasUnicas.length === 1 ? coincidenciasUnicas[0] : null;
     };
 
     const totales = new Map();
