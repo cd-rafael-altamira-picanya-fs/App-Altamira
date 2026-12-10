@@ -7478,7 +7478,6 @@ export default function App() {
   // Pichichi calculado desde los goleadores de las actas de los partidos
   // jugados de la categoría seleccionada. Solo suma los goles del C.D. Rafael Altamira.
   const goleadoresOrdenados = useMemo(() => {
-    const acumulado = new Map();
     const normalizarNombreGol = (valor) => String(valor || '')
       .trim()
       .toLowerCase()
@@ -7487,101 +7486,89 @@ export default function App() {
       .replace(/[^a-z0-9 ]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
-
+    const tokensNombre = (valor) => normalizarNombreGol(valor).split(' ').filter(Boolean);
+    const particulas = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'van', 'von']);
     const categoriaSeleccionada = normalizarCategoria(categoriaActiva);
+    const jugadoresCategoria = plantilla.filter((jugador) =>
+      normalizarCategoria(jugador.categoria) === categoriaSeleccionada
+    );
+    const resolverFichaActual = (nombreGol) => {
+      const tokensGol = tokensNombre(nombreGol);
+      const palabras = tokensGol.filter((token) => token.length > 1 && !particulas.has(token));
+      const iniciales = tokensGol.filter((token) => token.length === 1);
+      if (!palabras.length) return null;
+      const candidatos = jugadoresCategoria.filter((jugador) => {
+        const tokensFicha = tokensNombre(jugador.nombre);
+        if (tokensFicha.join(' ') === tokensGol.join(' ')) return true;
+        return palabras.every((token) => tokensFicha.includes(token)) &&
+          iniciales.every((inicial) => tokensFicha.some((token) => token.startsWith(inicial)));
+      });
+      return candidatos.length === 1 ? candidatos[0] : null;
+    };
+
+    // Se recorren también las actas de categorías anteriores: el jugador
+    // conserva sus goles al cambiar de categoría. Solo se atribuyen si el
+    // nombre del acta identifica inequívocamente una ficha de la categoría actual.
     const listaPartidos = Array.isArray(partidosLista) ? partidosLista : [];
     const partidosDeCategoria = listaPartidos.filter((partido) =>
-      partido &&
-      partido.estado === 'jugados' &&
-      normalizarCategoria(partido.categoria) === categoriaSeleccionada &&
+      partido && partido.estado === 'jugados' &&
       !String(partido.rival || '').toLowerCase().includes('descansa')
     );
-    const esGrupoBenjaminAlevin =
-      categoriaSeleccionada.includes('benjamin') || categoriaSeleccionada.includes('alevin');
-    const categoriaCompartidaAlternativa = categoriaSeleccionada.includes('benjamin') ? 'alevin' : 'benjamin';
-    const tieneGoleadoresConfirmados = partidosDeCategoria.some((partido) => {
-      const respaldo = obtenerActaRespaldoPorCategoria(partido);
-      const golesPartido = partido.goleadores && typeof partido.goleadores === 'object'
-        ? partido.goleadores
-        : {};
-      const golesRespaldo = respaldo?.goleadores && typeof respaldo.goleadores === 'object'
-        ? respaldo.goleadores
-        : {};
-      return [golesPartido, golesRespaldo].some((goles) =>
-        (Array.isArray(goles.local) && goles.local.length > 0) ||
-        (Array.isArray(goles.visitante) && goles.visitante.length > 0)
-      );
-    });
-    // Benjamín y Alevín comparten plantilla y actas en esta app. Si la
-    // categoría elegida aún no tiene goleadores de actas, reutilizamos los
-    // registros confirmados de la otra para no dejar vacío el Pichichi.
-    const partidosParaGoles = esGrupoBenjaminAlevin && !tieneGoleadoresConfirmados
-      ? listaPartidos.filter((partido) =>
-          partido &&
-          partido.estado === 'jugados' &&
-          normalizarCategoria(partido.categoria) === categoriaCompartidaAlternativa &&
-          !String(partido.rival || '').toLowerCase().includes('descansa')
-        )
-      : partidosDeCategoria;
-    for (const partido of partidosParaGoles) {
-      if (!partido) continue;
-
+    const acumulado = new Map();
+    const eventosVistos = new Set();
+    for (const partido of partidosDeCategoria) {
       const actaRespaldo = obtenerActaRespaldoPorCategoria(partido);
       const goleadoresPartido = partido.goleadores && typeof partido.goleadores === 'object'
-        ? partido.goleadores
-        : {};
+        ? partido.goleadores : {};
       const goleadoresRespaldo = actaRespaldo?.goleadores && typeof actaRespaldo.goleadores === 'object'
-        ? actaRespaldo.goleadores
-        : {};
-
-      // Une partido y acta de respaldo por cada lado. Así se recuperan también
-      // anotaciones que falten en una lista parcial, sin contar dos veces
-      // los mismos eventos que aparecen en ambas fuentes.
+        ? actaRespaldo.goleadores : {};
       const goleadores = {
         local: combinarListasGoleadores(goleadoresPartido.local, goleadoresRespaldo.local),
         visitante: combinarListasGoleadores(goleadoresPartido.visitante, goleadoresRespaldo.visitante)
       };
-
-      // En los partidos de esta app, "Local" significa que juega en casa el Altamira.
       const ladoClub = String(partido.condicion || '').toLowerCase() === 'visitante' ? 'visitante' : 'local';
-      const listaGoles = goleadores[ladoClub];
-      for (const gol of listaGoles) {
-        if (gol?.ownGoal) continue;
-        const nombre = String(gol?.nombre || '').trim();
+      const identidadActa = String(partido.codActa || partido.urlPartido || partido.id || '').trim();
+      const identidadPartido = identidadActa || [
+        normalizarCategoria(partido.categoria),
+        String(partido.fecha || ''),
+        normalizarNombreGol(partido.rival || partido.visitante || partido.local || ''),
+        String(partido.resultado || '')
+      ].join('|');
+      for (const gol of goleadores[ladoClub]) {
+        if (!gol || gol.ownGoal) continue;
+        const nombre = String(gol.nombre || '').trim();
         if (!nombre) continue;
-        const clave = normalizarNombreGol(nombre);
-        if (!clave) continue;
-        const minutosTexto = String(gol?.minutos || '').trim();
-        const minutos = minutosTexto ? minutosTexto.split(',').filter((m) => m.trim()).length : 1;
-        const previo = acumulado.get(clave) || { nombre, goles: 0, categoria: categoriaActiva, partidos: new Set() };
-        previo.goles += minutos;
-        if (partido.id) previo.partidos.add(partido.id);
-        acumulado.set(clave, previo);
+        const ficha = resolverFichaActual(nombre);
+        if (!ficha) continue;
+        const minutosTexto = String(gol.minutos || '').trim();
+        const cantidad = minutosTexto ? minutosTexto.split(',').filter((minuto) => minuto.trim()).length : 1;
+        const claveJugador = String(ficha.id || normalizarNombreGol(ficha.nombre));
+        const firmaEvento = [identidadPartido, claveJugador, minutosTexto.replace(/\s/g, '')].join('|');
+        if (eventosVistos.has(firmaEvento)) continue;
+        eventosVistos.add(firmaEvento);
+        const previo = acumulado.get(claveJugador) || {
+          id: claveJugador, nombre: ficha.nombre, goles: 0, categoria: categoriaActiva,
+          dorsal: ficha.dorsal || '', foto: ficha.foto || '', posicion: ficha.posicion || '',
+          partidos: new Set()
+        };
+        previo.goles += cantidad;
+        previo.partidos.add(identidadPartido);
+        acumulado.set(claveJugador, previo);
       }
     }
-
     return [...acumulado.values()]
-      .map((item, idx) => {
-        const nombreNorm = normalizarNombreGol(item.nombre);
-        const ficha = plantilla.find((j) => {
-          if (normalizarCategoria(j.categoria) !== normalizarCategoria(categoriaActiva)) return false;
-          const fichaNorm = normalizarNombreGol(j.nombre);
-          return fichaNorm === nombreNorm || fichaNorm.endsWith(nombreNorm) || nombreNorm.endsWith(fichaNorm);
-        });
-        return {
-          id: `pichichi_${normalizarNombreGol(item.nombre).replace(/ /g, '_')}_${idx}`,
-          nombre: item.nombre,
-          categoria: categoriaActiva,
-          goles: item.goles,
-          dorsal: ficha?.dorsal || '',
-          foto: ficha?.foto || '',
-          posicion: ficha?.posicion || '',
-          partidos: item.partidos.size
-        };
-      })
+      .map((item) => ({
+        id: `pichichi_${normalizarNombreGol(item.nombre).replace(/ /g, '_')}_${item.id}`,
+        nombre: item.nombre,
+        categoria: categoriaActiva,
+        goles: item.goles,
+        dorsal: item.dorsal,
+        foto: item.foto,
+        posicion: item.posicion,
+        partidos: item.partidos.size
+      }))
       .sort((a, b) => b.goles - a.goles || a.nombre.localeCompare(b.nombre, 'es'));
   }, [partidosLista, categoriaActiva, plantilla]);
-
   const {
     directivasVisibles,
     entrenadoresVisibles,
