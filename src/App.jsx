@@ -9313,8 +9313,9 @@ export default function App() {
                     <div>
                       <div className="player-name">{j.nombre}</div>
                       <div className="player-sub">
-                        <span className="plantilla-player-category" style={{ color: String(j.categoria || '').includes('♀') ? '#f3a6c8' : String(j.categoria || '').includes('♂') ? '#8fd3ff' : '#ffffff', WebkitTextFillColor: String(j.categoria || '').includes('♀') ? '#f3a6c8' : String(j.categoria || '').includes('♂') ? '#8fd3ff' : '#ffffff', fontWeight: 700 }}>
-                          <TextoConSignoGenero texto={j.categoria} colorTexto={String(j.categoria || '').includes('♀') ? '#f3a6c8' : String(j.categoria || '').includes('♂') ? '#8fd3ff' : '#ffffff'} colorMasculino="#8fd3ff" colorFemenino="#f3a6c8" />
+                        <span className="plantilla-player-category" style={{ fontWeight: 700 }}>
+                          <span style={{ color: String(j.categoria || '').includes('♀') ? '#f3a6c8' : String(j.categoria || '').includes('♂') ? '#8fd3ff' : '#ffffff', WebkitTextFillColor: String(j.categoria || '').includes('♀') ? '#f3a6c8' : String(j.categoria || '').includes('♂') ? '#8fd3ff' : '#ffffff' }}>{String(j.categoria || '').replace(/[♂♀]/g, '').trim()}</span>
+                          {String(j.categoria || '').trim().endsWith('♀') ? <span style={{ color: '#f3a6c8', WebkitTextFillColor: '#f3a6c8' }}> ♀</span> : String(j.categoria || '').trim().endsWith('♂') ? <span style={{ color: '#8fd3ff', WebkitTextFillColor: '#8fd3ff' }}> ♂</span> : null}
                         </span>
                         {edadJugador ? <span style={{ color: '#ffffff' }}> · {edadJugador} años</span> : ''}
                         {puedeGestionarAlaYGoles && j.posicion && j.posicion !== 'Sin asignar' ? ` · ${j.posicion}` : ''}
