@@ -6258,7 +6258,7 @@ export default function App() {
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-          body: JSON.stringify({ action: 'movimiento-jugador', temporada: '2026/27' })
+          body: JSON.stringify({ action: 'movimiento-jugador', perfilId: perfilDatos.id || perfil?.id || '', temporada: '2026/27' })
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo registrar el movimiento.');
@@ -6302,7 +6302,7 @@ export default function App() {
     const categoriaLimpia = esEspecial ? (perfilDatos.rol || 'Entrenador') : (perfilDatos.categoria || '');
     const telefonoLimpio = limpiarTelefono(perfilDatos.telefono);
     const edadLimpia = esEspecial ? '' : normalizarEdad(perfilDatos.edad);
-    const idDoc = crearIdPerfil(perfilDatos.nombre, dorsalLimpio, perfilDatos.correo || '', perfilDatos.rol || '');
+    const idDoc = String(perfilDatos.id || crearIdPerfil(perfilDatos.nombre, dorsalLimpio, perfilDatos.correo || '', perfilDatos.rol || ''));
     const fotoNueva = perfilDatos.foto || '';
     const fotoHaCambiado = fotoNueva !== (fotoAnterior || '');
 
@@ -6912,6 +6912,7 @@ export default function App() {
 
     const fotoAnterior = perfil?.foto || '';
     const perfilActualizado = {
+      id: String(perfil?.id || crearIdPerfil(nombreLimpio, dorsalLimpio, correoLimpio, esEspecial ? formRol : 'Jugador')),
       nombre: nombreLimpio,
       correo: correoLimpio,
       rol: esEspecial ? formRol : 'Jugador',
