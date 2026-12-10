@@ -9065,7 +9065,9 @@ export default function App() {
                           {idx + 1}º · {j.nombre}
                         </div>
                         <div className="player-sub">
-                          <TextoConSignoGenero texto={j.categoria} />
+                          <span style={{ color: String(j.categoria || '').includes('♀') ? '#f3a6c8' : String(j.categoria || '').includes('♂') ? '#8fd3ff' : '#ffffff', fontWeight: 700 }}>
+                            <TextoConSignoGenero texto={j.categoria} colorMasculino="#8fd3ff" colorFemenino="#f3a6c8" />
+                          </span>
                           {puedeGestionarAlaYGoles && j.posicion && j.posicion !== 'Sin asignar' ? ` · ${j.posicion}` : ''}
                         </div>
                       </div>
@@ -9290,8 +9292,10 @@ export default function App() {
                     <div>
                       <div className="player-name">{j.nombre}</div>
                       <div className="player-sub">
-                        <TextoConSignoGenero texto={j.categoria} />
-                        {edadJugador ? ` · ${edadJugador} años` : ''}
+                        <span style={{ color: String(j.categoria || '').includes('♀') ? '#f3a6c8' : String(j.categoria || '').includes('♂') ? '#8fd3ff' : '#ffffff', fontWeight: 700 }}>
+                          <TextoConSignoGenero texto={j.categoria} colorMasculino="#8fd3ff" colorFemenino="#f3a6c8" />
+                        </span>
+                        {edadJugador ? <span style={{ color: '#ffffff' }}> · {edadJugador} años</span> : ''}
                         {puedeGestionarAlaYGoles && j.posicion && j.posicion !== 'Sin asignar' ? ` · ${j.posicion}` : ''}
                         {puedeGestionarAlaYGoles ? ` · ${j.goles || 0} goles` : ''}
                       </div>
