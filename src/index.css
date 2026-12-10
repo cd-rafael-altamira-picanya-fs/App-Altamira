@@ -3633,3 +3633,52 @@ body,
   color: #ffffff !important;
   -webkit-text-fill-color: #ffffff !important;
 }
+
+
+/* Categorías de Partidos, Resultados y Liga: mismo componente visual que
+   Partidos pendientes, Marcadores, Calendario del club y Control de asistencia. */
+.category-bar.section-switcher {
+  display: flex !important;
+  align-items: stretch !important;
+  gap: 7px !important;
+  padding: 6px !important;
+  margin: 0 0 14px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  border: 1px solid #d5dfec !important;
+  border-radius: 14px !important;
+  background: #f1f5f9 !important;
+  box-shadow: 0 3px 9px rgba(15, 41, 74, .09) !important;
+}
+.category-bar.section-switcher > button.category-pill {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  min-height: 43px !important;
+  padding: 8px 6px !important;
+  border: 1px solid #d5dfec !important;
+  border-radius: 10px !important;
+  background: #ffffff !important;
+  color: #173b68 !important;
+  font-weight: 800 !important;
+  font-size: 12px !important;
+  box-shadow: 0 1px 3px rgba(15, 41, 74, .08) !important;
+}
+.category-bar.section-switcher > button.category-pill.active {
+  background: #102b55 !important;
+  background-image: linear-gradient(145deg, #1d4778, #102b55) !important;
+  color: #ffffff !important;
+  border: 2px solid #d7ad45 !important;
+  box-shadow: 0 3px 8px rgba(15, 41, 74, .22) !important;
+}
+.category-bar.section-switcher .valenta-symbol,
+.category-bar.section-switcher .signo-hombre {
+  color: inherit !important;
+}
+@media (max-width: 380px) {
+  .category-bar.section-switcher { gap: 4px !important; padding: 5px !important; }
+  .category-bar.section-switcher > button.category-pill {
+    min-height: 40px !important;
+    font-size: 10.5px !important;
+    padding: 7px 3px !important;
+  }
+}
