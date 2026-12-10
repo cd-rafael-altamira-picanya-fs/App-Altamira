@@ -7461,15 +7461,26 @@ export default function App() {
         if (!gol || gol.ownGoal) continue;
         const nombreGol = String(gol.nombre || '').trim();
         if (!nombreGol) continue;
-        const minutosTexto = String(gol.minutos || '').trim();
-        const cantidad = minutosTexto ? minutosTexto.split(',').filter(minuto => minuto.trim()).length : 1;
-        const firmaGol = [firmaPartido, normalizarNombre(nombreGol), minutosTexto.replace(/\s/g, '')].join('|');
-        if (eventosVistos.has(firmaGol)) continue;
-        eventosVistos.add(firmaGol);
         const jugador = resolverJugador(nombreGol, partido.categoria);
         if (!jugador) continue;
         const clave = String(jugador.id || normalizarNombre(jugador.nombre));
-        totales.set(clave, (totales.get(clave) || 0) + cantidad);
+        const minutosTexto = String(gol.minutos || '').trim();
+        const minutosIndividuales = minutosTexto
+          ? minutosTexto.split(',').map(minuto => minuto.trim()).filter(Boolean)
+          : ['sin-minuto'];
+        let golesNuevos = 0;
+        for (const minuto of minutosIndividuales) {
+          const minutoNormalizado = minuto === 'sin-minuto'
+            ? minuto
+            : minuto.toLowerCase().replace(/\s+/g, '').replace(/['’′.]/g, '').replace(/min/g, '');
+          const firmaGol = [firmaPartido, clave, minutoNormalizado].join('|');
+          if (eventosVistos.has(firmaGol)) continue;
+          eventosVistos.add(firmaGol);
+          golesNuevos += 1;
+        }
+        if (golesNuevos > 0) {
+          totales.set(clave, (totales.get(clave) || 0) + golesNuevos);
+        }
       }
     }
     return totales;
