@@ -4981,7 +4981,7 @@ function TarjetaMiPerfil({
 
       <div className="mi-perfil-texto-wrap">
         {mostrarDorsal && (
-          <div className="mi-perfil-dorsal">#{dorsalLimpio}</div>
+          <div className="mi-perfil-dorsal" style={{ color: "#ffffff", WebkitTextFillColor: "#ffffff" }}>#{dorsalLimpio}</div>
         )}
         <div className="mi-perfil-nombre">{perfil.nombre}</div>
         <div className="mi-perfil-rol">
@@ -4997,7 +4997,7 @@ function TarjetaMiPerfil({
           )}
         </div>
         {perfil.telefono && (
-          <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>
+          <div style={{ fontSize: 12, color: "#ffffff", WebkitTextFillColor: "#ffffff", marginTop: 2 }}>
             Tel: {perfil.telefono}
           </div>
         )}
