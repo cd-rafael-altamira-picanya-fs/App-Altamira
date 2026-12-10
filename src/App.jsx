@@ -7730,13 +7730,24 @@ export default function App() {
               ) : (
                 <>
                   <span className="player-role-label">{item.rol}</span> ·{' '}
-                  <span className={claseCategoriaPerfil}>
-                    <TextoConSignoGenero
-                      texto={item.categoria || 'Sin categoría'}
-                      colorTexto={categoriaPerfil.includes('♀') ? '#f3a6c8' : categoriaPerfil.includes('♂') ? '#8fd3ff' : '#ffffff'}
-                      colorMasculino="#8fd3ff"
-                      colorFemenino="#f3a6c8"
-                    />
+                  <span
+                    className={claseCategoriaPerfil}
+                    style={{
+                      color: categoriaPerfil.includes('♀') ? '#f3a6c8' : categoriaPerfil.includes('♂') ? '#8fd3ff' : '#ffffff',
+                      WebkitTextFillColor: categoriaPerfil.includes('♀') ? '#f3a6c8' : categoriaPerfil.includes('♂') ? '#8fd3ff' : '#ffffff'
+                    }}
+                  >
+                    {String(item.categoria || 'Sin categoría').split(/(♀|♂)/g).map((parte, indice) => (
+                      <span
+                        key={indice}
+                        style={{
+                          color: parte === '♀' || categoriaPerfil.includes('♀') ? '#f3a6c8' : parte === '♂' || categoriaPerfil.includes('♂') ? '#8fd3ff' : '#ffffff',
+                          WebkitTextFillColor: parte === '♀' || categoriaPerfil.includes('♀') ? '#f3a6c8' : parte === '♂' || categoriaPerfil.includes('♂') ? '#8fd3ff' : '#ffffff'
+                        }}
+                      >
+                        {parte}
+                      </span>
+                    ))}
                   </span>
                   {edadItem ? <span style={{ color: '#ffffff' }}> · {edadItem} años</span> : ''}
                 </>
