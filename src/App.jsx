@@ -9271,10 +9271,26 @@ export default function App() {
                 {!historialCargando && !historialError && historialJugadores.length === 0 && <p>Aún no hay movimientos registrados.</p>}
                 <h4 style={{ margin: '22px 0 8px', color: '#f4d36a' }}>Historial de movimientos</h4>
                 {['alta', 'baja'].map((tipoHistorial) => {
-                  const registrosTipo = historialJugadores.filter((item) =>
+                  const movimientosFiltrados = historialJugadores.filter((item) =>
                     item.tipo === tipoHistorial &&
                     (String(item.nombre || '') + ' ' + String(item.categoria || '') + ' ' + String(item.categoriaAnterior || '')).toLowerCase().includes(busquedaHistorial.trim().toLowerCase())
                   );
+                  // En la vista del historial se muestra una sola alta por jugador
+                  // (nombre + dorsal), aunque existan eventos repetidos con IDs distintos.
+                  // La ficha actual de plantilla aporta la categoría vigente al renderizar.
+                  const registrosTipo = tipoHistorial === 'alta'
+                    ? Array.from(movimientosFiltrados.reduce((unicos, item) => {
+                        const nombre = String(item.nombre || '').trim().toLocaleLowerCase('es')
+                          .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+                        const dorsal = String(item.dorsal || '').trim();
+                        const clave = nombre && dorsal ? nombre + '|' + dorsal : String(item.jugadorId || item.id || '');
+                        const anterior = unicos.get(clave);
+                        const fecha = new Date(item.fechaEvento || 0).getTime() || 0;
+                        const fechaAnterior = anterior ? (new Date(anterior.fechaEvento || 0).getTime() || 0) : -1;
+                        if (!anterior || fecha > fechaAnterior) unicos.set(clave, item);
+                        return unicos;
+                      }, new Map()).values())
+                    : movimientosFiltrados;
                   if (!registrosTipo.length) return null;
                   const tituloTipo = tipoHistorial === 'alta' ? 'Altas en el club' : 'Bajas del club';
                   return (
