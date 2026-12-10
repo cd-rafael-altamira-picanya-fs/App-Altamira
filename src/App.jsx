@@ -9270,17 +9270,28 @@ export default function App() {
                 {historialCargando && <p>Consultando el historial compartido…</p>}
                 {!historialCargando && !historialError && historialJugadores.length === 0 && <p>Aún no hay movimientos registrados.</p>}
                 {!historialCargando && !historialError && historialJugadores.length > 0 && (() => {
-                  const claveJugadorHistorial = (item) => String(item.jugadorId || [
-                    String(item.nombre || '').trim().toLowerCase(),
-                    String(item.dorsal || '').trim()
-                  ].join('|'));
+                  // La identidad histórica debe ser estable aunque el alta y el
+                  // cambio de categoría hayan quedado guardados con IDs distintos.
+                  // Nombre + dorsal agrupa esos movimientos del mismo jugador.
+                  const claveJugadorHistorial = (item) => {
+                    const nombre = String(item.nombre || '').trim().toLocaleLowerCase('es')
+                      .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+                    const dorsal = String(item.dorsal || '').trim();
+                    return nombre && dorsal
+                      ? nombre + '|' + dorsal
+                      : String(item.jugadorId || nombre || item.id || '');
+                  };
+                  const prioridadMovimiento = (tipo) => tipo === 'baja' ? 3 : tipo === 'cambio_categoria' ? 2 : 1;
                   const ultimosMovimientos = new Map();
                   historialJugadores.forEach((item) => {
                     const clave = claveJugadorHistorial(item);
                     const fecha = new Date(item.fechaEvento || 0).getTime() || 0;
                     const anterior = ultimosMovimientos.get(clave);
                     const fechaAnterior = anterior ? (new Date(anterior.fechaEvento || 0).getTime() || 0) : -1;
-                    if (!anterior || fecha >= fechaAnterior) ultimosMovimientos.set(clave, item);
+                    if (!anterior || fecha > fechaAnterior ||
+                      (fecha === fechaAnterior && prioridadMovimiento(item.tipo) > prioridadMovimiento(anterior.tipo))) {
+                      ultimosMovimientos.set(clave, item);
+                    }
                   });
                   const situacionActual = Array.from(ultimosMovimientos.values())
                     .filter((item) => (String(item.nombre || '') + ' ' + String(item.categoria || '')).toLowerCase().includes(busquedaHistorial.trim().toLowerCase()))
