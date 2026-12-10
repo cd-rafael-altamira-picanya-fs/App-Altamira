@@ -5477,6 +5477,7 @@ export default function App() {
   const [modoRegistroJugador, setModoRegistroJugador] = useState(false);
   const [correoPendienteVerificacion, setCorreoPendienteVerificacion] = useState('');
   const [selectorPerfilesGestion, setSelectorPerfilesGestion] = useState(null);
+  const [selectorPerfilesJugador, setSelectorPerfilesJugador] = useState(null);
   const [perfilGestionPendiente, setPerfilGestionPendiente] = useState(null);
   const [claveGestionInput, setClaveGestionInput] = useState('');
   const [errorGestionAuth, setErrorGestionAuth] = useState('');
@@ -6218,7 +6219,12 @@ export default function App() {
     if (esRolSinDorsal(perfilDatos.rol)) return;
     const correoJugador = String(perfilDatos.correo || '').trim().toLowerCase();
     const idCalculado = `reg_${crearIdPerfil(perfilDatos.nombre, perfilDatos.dorsal, correoJugador, perfilDatos.rol || '')}`;
-    const existente = plantilla.find((j) => j.id === idCalculado || (correoJugador && String(j.correo || '').trim().toLowerCase() === correoJugador));
+    const nombrePerfilNorm = String(perfilDatos.nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const existente = plantilla.find((j) => j.id === idCalculado || (
+      correoJugador &&
+      String(j.correo || '').trim().toLowerCase() === correoJugador &&
+      String(j.nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase() === nombrePerfilNorm
+    ));
     const idJugador = existente?.id || idCalculado;
     const telefonoLimpio = limpiarTelefono(perfilDatos.telefono);
     const edadLimpia = normalizarEdad(perfilDatos.edad);
@@ -6467,22 +6473,25 @@ export default function App() {
           return;
         }
 
-        let perfilAuth = deduplicarPerfilesLista([
-          ...perfilesClub,
-          ...(perfil?.nombre ? [perfil] : [])
-        ]).find((item) => String(item.correo || '').trim().toLowerCase() === idIntroducido);
-
-        if (!perfilAuth) {
-          const snap = await getDocs(query(collection(db, 'perfiles'), limit(100)));
-          perfilAuth = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
-            .find((item) => String(item.correo || '').trim().toLowerCase() === idIntroducido);
-        }
-        if (!perfilAuth) {
+        const snapPerfilesJugador = await getDocs(query(
+          collection(db, 'perfiles'),
+          where('correo', '==', idIntroducido),
+          limit(100)
+        ));
+        const perfilesCorreo = deduplicarPerfilesLista([
+          ...snapPerfilesJugador.docs.map((d) => ({ id: d.id, ...d.data() })),
+          ...perfilesClub.filter((item) => String(item.correo || '').trim().toLowerCase() === idIntroducido)
+        ]).filter((item) => String(item.correo || '').trim().toLowerCase() === idIntroducido);
+        if (!perfilesCorreo.length) {
           await signOut(auth);
           mostrarAlerta('El acceso está verificado, pero no encontramos la ficha del club asociada a ese correo. Contacta con la directiva.');
           return;
         }
-
+        if (perfilesCorreo.length > 1) {
+          setSelectorPerfilesJugador({ disponibles: perfilesCorreo, uid: credencial.user.uid, correo: idIntroducido });
+          return;
+        }
+        const perfilAuth = perfilesCorreo[0];
         const perfilRecuperado = { ...perfilAuth, authUid: credencial.user.uid, pinUsuario: '' };
         setPerfil(perfilRecuperado);
         guardarLocalSeguro('cdra_perfil', perfilRecuperado);
@@ -6733,49 +6742,39 @@ export default function App() {
         mostrarAlerta('La confirmación de la contraseña no coincide.');
         return;
       }
-      // La comprobación de duplicados debe hacerse contra Firestore en el servidor.
-      // La lista local puede contener perfiles antiguos que ya se eliminaron.
-      try {
-        const perfilesConCorreo = await getDocsFromServer(query(
-          collection(db, 'perfiles'),
-          where('correo', '==', correoAlta),
-          limit(1)
-        ));
-        if (!perfilesConCorreo.empty) {
-          mostrarAlerta('Ya existe una cuenta registrada con ese correo electrónico.');
-          return;
-        }
-
-        // Si el correo solo estaba en la copia local antigua, limpiamos esa entrada.
-        const perfilesLocalesActualizados = perfilesClub.filter((item) =>
-          String(item.correo || '').trim().toLowerCase() !== correoAlta
-        );
-        if (perfilesLocalesActualizados.length !== perfilesClub.length) {
-          guardarPerfilesLocal(perfilesLocalesActualizados);
-        }
-      } catch (error) {
-        mostrarAlerta('No se pudo comprobar si el correo está registrado. Comprueba tu conexión e inténtalo de nuevo.');
-        return;
-      }
-
+      // En pruebas se permite reutilizar una cuenta Firebase existente para crear otra ficha.
+      // La contraseña debe ser la de esa cuenta; nunca se crea una segunda cuenta con el mismo correo.
       let credencialNueva;
+      let cuentaExistente = false;
       try {
-        credencialNueva = await createUserWithEmailAndPassword(auth, correoAlta, claveAlta);
-        await sendEmailVerification(credencialNueva.user);
-      } catch (error) {
-        if (credencialNueva?.user) {
-          await signOut(auth).catch(() => {});
-          setCorreoPendienteVerificacion(correoAlta);
-          setIdentificadorLoginInput(correoAlta);
-          setModoRegistroJugador(false);
+        try {
+          credencialNueva = await createUserWithEmailAndPassword(auth, correoAlta, claveAlta);
+          await sendEmailVerification(credencialNueva.user);
+        } catch (errorAlta) {
+          if (errorAlta?.code !== 'auth/email-already-in-use') throw errorAlta;
+          const credencialExistente = await signInWithEmailAndPassword(auth, correoAlta, claveAlta);
+          await reload(credencialExistente.user);
+          if (!credencialExistente.user.emailVerified) {
+            await sendEmailVerification(credencialExistente.user).catch(() => {});
+            await signOut(auth);
+            setCorreoPendienteVerificacion(correoAlta);
+            setIdentificadorLoginInput(correoAlta);
+            setModoRegistroJugador(false);
+            mostrarAlerta('Esta cuenta todavía no está verificada. Te hemos enviado de nuevo el correo de verificación. Confírmalo antes de añadir otro jugador.');
+            return;
+          }
+          credencialNueva = credencialExistente;
+          cuentaExistente = true;
         }
+      } catch (error) {
+        if (auth.currentUser) await signOut(auth).catch(() => {});
         const mensajes = {
-          'auth/email-already-in-use': 'Ese correo ya tiene una cuenta. Inicia sesión o recupera el acceso.',
+          'auth/invalid-credential': 'El correo o la contraseña de la cuenta existente no son correctos.',
           'auth/invalid-email': 'El correo electrónico no es válido.',
           'auth/weak-password': 'Firebase considera que la contraseña es demasiado débil.',
           'auth/operation-not-allowed': 'El acceso por correo y contraseña no está activado en Firebase.',
-          'auth/unauthorized-continue-uri': 'La cuenta se ha creado, pero Firebase no ha autorizado el dominio de pruebas. Añádelo en Authentication > Configuración > Dominios autorizados y después usa «Reenviar correo de verificación».',
-          'auth/network-request-failed': 'No hay conexión. Si la cuenta llegó a crearse, inicia sesión y solicita el reenvío del correo.'
+          'auth/unauthorized-continue-uri': 'Firebase no ha autorizado el dominio de pruebas. Revisa Authentication > Configuración > Dominios autorizados.',
+          'auth/network-request-failed': 'No hay conexión. Comprueba internet e inténtalo de nuevo.'
         };
         mostrarAlerta(mensajes[error?.code] || 'No se pudo completar el registro. ' + (error?.message || ''));
         return;
@@ -6794,7 +6793,7 @@ export default function App() {
         authUid: credencialNueva.user.uid,
         esReservaDirectiva: false
       };
-      const idPerfilNuevo = crearIdPerfil(nombreAlta, '', correoAlta, 'Jugador');
+      const idPerfilNuevo = `${crearIdPerfil(nombreAlta, '', correoAlta, 'Jugador')}_${credencialNueva.user.uid.slice(0, 8)}_${Date.now().toString(36)}`;
       const perfilPublico = {
         id: idPerfilNuevo,
         nombre: nombreAlta,
@@ -6821,13 +6820,15 @@ export default function App() {
       }
 
       await signOut(auth);
-      setCorreoPendienteVerificacion(correoAlta);
+      setCorreoPendienteVerificacion(cuentaExistente ? '' : correoAlta);
       setModoRegistroJugador(false);
       setSesionIniciada(false);
       setForzarOnboarding(false);
       setIdentificadorLoginInput(correoAlta);
       setPinLoginInput('');
-      mostrarAlerta('Cuenta creada. Te hemos enviado un correo de verificación. No podrás entrar en la aplicación hasta confirmar tu dirección de correo.');
+      mostrarAlerta(cuentaExistente
+        ? 'Nueva ficha de jugador creada con el correo ya existente. Puedes iniciar sesión con la misma contraseña y elegir el jugador.'
+        : 'Cuenta creada. Te hemos enviado un correo de verificación. No podrás entrar en la aplicación hasta confirmar tu dirección de correo.');
       return;
     }
 
@@ -8066,6 +8067,33 @@ export default function App() {
                 >
                   Cancelar
                 </button>
+              </div>
+            </div>
+          )}
+
+          {selectorPerfilesJugador && (
+            <div role="dialog" aria-modal="true" aria-labelledby="selector-jugador-titulo" style={{position:'fixed',inset:0,zIndex:10000,display:'flex',alignItems:'center',justifyContent:'center',padding:20,background:'rgba(5,12,25,.86)',backdropFilter:'blur(5px)'}}>
+              <div className="card" style={{width:'100%',maxWidth:420,padding:22,border:'1px solid rgba(202,170,53,.7)'}}>
+                <div style={{textAlign:'center',marginBottom:18}}>
+                  <div style={{color:'#CAAA35',fontSize:12,fontWeight:800,letterSpacing:1.2}}>C.D. RAFAEL ALTAMIRA PICANYA</div>
+                  <h2 id="selector-jugador-titulo" style={{margin:'8px 0 6px',fontSize:21}}>¿Qué jugador quieres abrir?</h2>
+                  <p style={{margin:0,opacity:.8,fontSize:13}}>Esta cuenta tiene varias fichas asociadas. Elige una para continuar.</p>
+                </div>
+                <div style={{display:'grid',gap:10}}>
+                  {selectorPerfilesJugador.disponibles.map((item,indice)=>(
+                    <button key={item.id || indice} type="button" className="btn-rsvp selector-perfil-option" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,width:'100%',padding:14,textAlign:'left',border:'1px solid rgba(202,170,53,.45)',borderRadius:12,background:'rgba(30,58,95,.72)',color:'#fff'}} onClick={()=>{
+                      const elegido={...item,authUid:selectorPerfilesJugador.uid,correo:selectorPerfilesJugador.correo,pinUsuario:''};
+                      setPerfil(elegido); guardarLocalSeguro('cdra_perfil',elegido); guardarLocalSeguro('cdra_sesion_activa','1');
+                      localStorage.removeItem('cdra_admin_activa'); setIsAdmin(false); setSesionIniciada(true);
+                      setForzarOnboarding(!perfilJugadorCompleto(elegido)); setSelectorPerfilesJugador(null);
+                      setCorreoPendienteVerificacion(''); setPinLoginInput(''); irAAvisosAlEntrar();
+                    }}>
+                      <span style={{display:'grid',gap:4}}><strong>{item.nombre || 'Jugador sin nombre'}</strong><span style={{fontSize:12,opacity:.8}}>{item.categoria || 'Categoría pendiente'}{item.dorsal ? ' · Dorsal '+item.dorsal : ''}</span></span>
+                      <span style={{color:'#CAAA35',fontWeight:900}}>ENTRAR</span>
+                    </button>
+                  ))}
+                </div>
+                <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:16}} onClick={async()=>{setSelectorPerfilesJugador(null);await signOut(auth).catch(()=>{});}}>Cancelar</button>
               </div>
             </div>
           )}
