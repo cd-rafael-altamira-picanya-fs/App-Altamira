@@ -7639,15 +7639,15 @@ export default function App() {
       ? usuariosFemeninosOrdenados
       : usuariosMasculinosOrdenados;
 
-  const renderSelectorCategorias = (claseExtra = '') => (
-    <div className={`category-bar partidos-category-bar section-switcher ${claseExtra}`.trim()}>
+  const renderSelectorCategorias = () => (
+    <div className="subtabs section-switcher">
       {categoriasDisponibles.map((cat) => {
         const activa = normalizarCategoria(categoriaActiva) === normalizarCategoria(cat);
         return (
           <button
             key={cat}
             type="button"
-            className={`subtab category-pill ${activa ? 'active' : ''}`}
+            className={`subtab ${activa ? 'active' : ''}`}
             onClick={() => seleccionarCategoria(cat)}
           >
             <>
@@ -7667,7 +7667,7 @@ export default function App() {
   );
 
   const renderSelectorCategoriasResultados = () => (
-    <div className="category-bar partidos-category-bar section-switcher resultados-category-switcher">
+    <div className="subtabs section-switcher">
       {CATEGORIAS_VISIBLES_CLUB.map((cat) => {
         const activa = normalizarCategoria(categoriaResultadosActiva) === normalizarCategoria(cat);
         return (
