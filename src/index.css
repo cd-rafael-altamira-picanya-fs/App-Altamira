@@ -3684,34 +3684,30 @@ body,
   }
 }
 
-/* Corrección del color de texto en los selectores de categorías:
-   las letras y símbolos quedan blancos, igual que en el ejemplo. */
+/* Las categorías comparten exactamente el estilo de los selectores de sección.
+   Se conserva el resaltado activo azul degradado con borde dorado. */
 .category-selector-exact {
-  background: var(--card-club-blue-deep) !important;
-  border: 1px solid var(--card-club-gold) !important;
+  background: #f1f5f9 !important;
+  border: 1px solid #d5dfec !important;
   border-radius: 14px !important;
-  box-shadow: 0 3px 9px rgba(15, 41, 74, .22) !important;
-}
-.category-selector-exact > button.subtab,
-.category-selector-exact > button.subtab.active,
-.category-selector-exact > button.subtab span,
-.category-selector-exact > button.subtab .signo-hombre,
-.category-selector-exact > button.subtab .signo-mujer,
-.category-selector-exact > button.subtab .valenta-symbol {
-  color: #ffffff !important;
-  -webkit-text-fill-color: #ffffff !important;
+  box-shadow: 0 3px 9px rgba(15, 41, 74, .09) !important;
 }
 .category-selector-exact > button.subtab {
-  background: transparent !important;
+  background: #ffffff !important;
+  color: #173b68 !important;
   border: 1px solid #d5dfec !important;
 }
 .category-selector-exact > button.subtab.active {
-  background: var(--card-club-blue-mid) !important;
-  border: 2px solid var(--card-club-gold) !important;
+  background: #102b55 !important;
+  background-image: linear-gradient(145deg, #1d4778, #102b55) !important;
+  color: #ffffff !important;
+  border: 2px solid #d7ad45 !important;
+  box-shadow: 0 3px 8px rgba(15, 41, 74, .22) !important;
 }
-.category-selector-exact > button.subtab .signo-hombre,
-.category-selector-exact > button.subtab .signo-mujer,
-.category-selector-exact > button.subtab .valenta-symbol {
-  text-shadow: none !important;
-  -webkit-text-stroke: 0 !important;
+.category-selector-exact > button.subtab.active span,
+.category-selector-exact > button.subtab.active .signo-hombre,
+.category-selector-exact > button.subtab.active .signo-mujer,
+.category-selector-exact > button.subtab.active .valenta-symbol {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
 }
