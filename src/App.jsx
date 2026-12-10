@@ -9191,6 +9191,7 @@ export default function App() {
                   const golesActas = claveGoles ? golesPorJugadorHistorial.get(claveGoles) : undefined;
                   const golesRegistrados = Number.isFinite(Number(golesActas)) ? Number(golesActas) :
                     (Number.isFinite(Number(item.goles)) ? Number(item.goles) : 0);
+                  const edadHistorial = normalizarEdad(item.edad || fichaHistorial?.edad || '');
                   return (
                   <article key={item.id} style={{ borderTop: '1px solid rgba(202,170,53,.35)', padding: '12px 0' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
@@ -9210,6 +9211,7 @@ export default function App() {
                       ) : (
                         <TextoConSignoGenero texto={item.categoria || 'Sin categoría'} colorTexto={colorCategoria(item.categoria)} colorMasculino="#8fd3ff" colorFemenino="#f3a6c8" />
                       )}
+                      {edadHistorial ? <span style={{ color: '#ffffff' }}> · {edadHistorial} años</span> : ''}
                       {item.dorsal ? ' · Dorsal ' + item.dorsal : ''}
                       {item.temporada ? ' · ' + item.temporada : ''}
                       {' · ' + golesRegistrados + ' goles registrados'}
