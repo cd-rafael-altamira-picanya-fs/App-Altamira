@@ -7375,9 +7375,9 @@ export default function App() {
       .trim()
       .toLowerCase()
       .normalize('NFD')
-      .replace(/[\\u0300-\\u036f]/g, '')
+      .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9 ]/g, ' ')
-      .replace(/\\s+/g, ' ')
+      .replace(/\s+/g, ' ')
       .trim();
     const particulas = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'van', 'von']);
     const tokensNombre = (valor) => normalizarNombre(valor).split(' ').filter(Boolean);
@@ -7431,7 +7431,7 @@ export default function App() {
         if (!nombreGol) continue;
         const minutosTexto = String(gol.minutos || '').trim();
         const cantidad = minutosTexto ? minutosTexto.split(',').filter(minuto => minuto.trim()).length : 1;
-        const firmaGol = [firmaPartido, normalizarNombre(nombreGol), minutosTexto.replace(/\\s/g, '')].join('|');
+        const firmaGol = [firmaPartido, normalizarNombre(nombreGol), minutosTexto.replace(/\s/g, '')].join('|');
         if (eventosVistos.has(firmaGol)) continue;
         eventosVistos.add(firmaGol);
         const jugador = resolverJugador(nombreGol, partido.categoria);
