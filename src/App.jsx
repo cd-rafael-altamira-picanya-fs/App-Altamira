@@ -7420,12 +7420,12 @@ export default function App() {
       if (candidatos.length === 1) return candidatos[0];
       if (candidatos.length > 1) return null;
 
-      // Si el jugador ha cambiado de categoría desde que se disputaron las actas,
-      // permitir la asociación solo cuando el nombre identifica una única ficha
-      // en toda la plantilla. Así no se pierden sus goles históricos ni se
-      // asignan a otra persona cuando existen nombres coincidentes.
-      const coincidenciasUnicas = plantilla.filter(coincideNombre);
-      return coincidenciasUnicas.length === 1 ? coincidenciasUnicas[0] : null;
+      // No asociar goles de otra categoría por el mero hecho de que el nombre
+      // coincida. Ese fallback mezclaba actas Juvenil con fichas Alevín (y
+      // viceversa), inflando los totales del Historial deportivo.
+      // Los cambios de categoría deben quedar respaldados por un movimiento
+      // explícito; mientras no exista esa trazabilidad, es más seguro no sumar.
+      return null;
     };
 
     const totales = new Map();
@@ -7443,7 +7443,17 @@ export default function App() {
       };
       const ladoClub = String(partido.condicion || '').toLowerCase() === 'visitante' ? 'visitante' : 'local';
       const rivalNorm = normalizarNombre(partido.rival || partido.visitante || partido.local || '');
-      const firmaPartido = [String(partido.fecha || ''), rivalNorm, String(partido.resultado || '')].join('|');
+      const categoriaPartido = normalizarCategoria(partido.categoria);
+       // Benjamín y Alevín comparten grupo; el resto de categorías nunca se
+       // mezclan. Priorizar el identificador oficial del acta para reconocer
+       // el mismo encuentro aunque llegue por varias sincronizaciones.
+       const grupoPartido = (categoriaPartido.includes('benjamin') || categoriaPartido.includes('alevin'))
+         ? 'benjamin-alevin'
+         : categoriaPartido;
+       const identidadPartido = String(partido.codActa || partido.urlPartido || '').trim();
+       const firmaPartido = identidadPartido
+         ? [grupoPartido, identidadPartido].join('|')
+         : [grupoPartido, String(partido.fecha || ''), rivalNorm, String(partido.resultado || '')].join('|');
       for (const gol of listas[ladoClub]) {
         if (!gol || gol.ownGoal) continue;
         const nombreGol = String(gol.nombre || '').trim();
@@ -9263,8 +9273,13 @@ export default function App() {
                       String(jugador.nombre || '').trim().toLowerCase() === String(item.nombre || '').trim().toLowerCase());
                   const claveGoles = String(fichaHistorial?.id || '');
                   const golesActas = claveGoles ? golesPorJugadorHistorial.get(claveGoles) : undefined;
-                  const golesRegistrados = Number.isFinite(Number(golesActas)) ? Number(golesActas) :
-                    (Number.isFinite(Number(item.goles)) ? Number(item.goles) : 0);
+                  // Si la ficha sigue en plantilla, el total calculado desde
+                   // actas es la fuente de verdad (incluido cero); no reutilizar
+                   // el snapshot antiguo de item.goles, que puede contener el
+                   // recuento inflado de una versión anterior.
+                   const golesRegistrados = fichaHistorial
+                     ? Number(golesActas ?? 0)
+                     : (Number.isFinite(Number(item.goles)) ? Number(item.goles) : 0);
                   const edadHistorial = normalizarEdad(item.edad || fichaHistorial?.edad || '');
                   return (
                   <article key={item.id} style={{ borderTop: '1px solid rgba(202,170,53,.35)', padding: '12px 0' }}>
