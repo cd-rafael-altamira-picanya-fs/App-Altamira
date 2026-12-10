@@ -1388,9 +1388,9 @@ td {
 
 /* El símbolo masculino destaca sobre el azul de las tarjetas de partidos. */
 .partido-card .signo-hombre {
-  color: #8fd3ff !important;
-  -webkit-text-stroke: 0;
-  text-shadow: none;
+  color: #facc15 !important;
+  -webkit-text-stroke: 0.7px #ffffff;
+  text-shadow: 0 0 5px rgba(250, 204, 21, 0.55);
   font-size: 1.35em !important;
   vertical-align: -1px;
 }
@@ -1865,18 +1865,14 @@ body {
   box-shadow: 0 3px 8px rgba(15, 41, 74, .2), inset 0 1px 0 rgba(255,255,255,.12);
 }
 
-.category-bar .category-pill .valenta-symbol {
-  color: #f3a6c8 !important;
-}
-
 .category-bar .category-pill.active .valenta-symbol {
-  color: #f3a6c8 !important;
+  color: #ffd86a;
 }
 
 .category-bar .category-pill.active .signo-hombre {
-  color: #8fd3ff !important;
-  -webkit-text-stroke: 0;
-  text-shadow: none;
+  color: #ffd86a !important;
+  -webkit-text-stroke: 0.6px #b88924;
+  text-shadow: 0 0 2px rgba(255, 216, 106, .45);
 }
 
 .category-bar .category-pill:active {
