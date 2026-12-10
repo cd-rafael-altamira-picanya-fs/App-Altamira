@@ -6235,7 +6235,7 @@ export default function App() {
         await solicitarHistorialJugadores('registrar', {
           tipo: 'alta', jugadorId: idJugador, nombre: String(perfilDatos.nombre || '').trim(),
           categoria: categoriaNueva, dorsal: String(perfilDatos.dorsal || '').trim(),
-          goles: Number(existente?.goles || 0), temporada: '2026/27', fechaEvento: new Date().toISOString()
+          goles: Number(golesPorJugadorHistorial.get(String(idJugador)) ?? existente?.goles ?? 0), temporada: '2026/27', fechaEvento: new Date().toISOString()
         });
       } catch (error) {
         mostrarAlerta('El jugador se ha guardado, pero no se pudo registrar su alta en el historial: ' + error.message);
@@ -6245,7 +6245,7 @@ export default function App() {
         await solicitarHistorialJugadores('registrar', {
           tipo: 'cambio_categoria', jugadorId: idJugador, nombre: String(perfilDatos.nombre || '').trim(),
           categoriaAnterior, categoria: categoriaNueva, dorsal: String(perfilDatos.dorsal || '').trim(),
-          goles: Number(existente?.goles || 0), temporada: '2026/27', fechaEvento: new Date().toISOString()
+          goles: Number(golesPorJugadorHistorial.get(String(idJugador)) ?? existente?.goles ?? 0), temporada: '2026/27', fechaEvento: new Date().toISOString()
         });
       } catch (error) {
         mostrarAlerta('El perfil se ha guardado, pero no se pudo registrar el cambio de categoría: ' + error.message);
@@ -7324,7 +7324,7 @@ export default function App() {
           nombre: String(jugadorBaja.nombre || '').trim(),
           categoria: String(jugadorBaja.categoria || '').trim(),
           dorsal: String(jugadorBaja.dorsal || '').trim(),
-          goles: Number(jugadorBaja.goles || 0),
+          goles: Number(golesPorJugadorHistorial.get(String(jugadorBaja.id)) ?? jugadorBaja.goles ?? 0),
           temporada: '2026/27',
           fechaEvento: new Date().toISOString()
         });
