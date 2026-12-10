@@ -7640,7 +7640,7 @@ export default function App() {
       : usuariosMasculinosOrdenados;
 
   const renderSelectorCategorias = (claseExtra = '') => (
-    <div className={`category-bar partidos-category-bar ${claseExtra}`.trim()}>
+    <div className={`category-bar partidos-category-bar section-switcher ${claseExtra}`.trim()}>
       {categoriasDisponibles.map((cat) => {
         const activa = normalizarCategoria(categoriaActiva) === normalizarCategoria(cat);
         return (
@@ -7667,7 +7667,7 @@ export default function App() {
   );
 
   const renderSelectorCategoriasResultados = () => (
-    <div className="category-bar partidos-category-bar resultados-category-switcher">
+    <div className="category-bar partidos-category-bar section-switcher resultados-category-switcher">
       {CATEGORIAS_VISIBLES_CLUB.map((cat) => {
         const activa = normalizarCategoria(categoriaResultadosActiva) === normalizarCategoria(cat);
         return (
