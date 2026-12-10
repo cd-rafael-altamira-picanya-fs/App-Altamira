@@ -9949,17 +9949,17 @@ export default function App() {
   
             </div>
 
-            <div className="subtabs club-themed-tabs">
+            <div className="subtabs club-themed-tabs category-bar section-switcher">
               <button
                 type="button"
-                className={`subtab ${perfilSubtab === 'mi-perfil' ? 'active' : ''}`}
+                className={`subtab category-pill ${perfilSubtab === 'mi-perfil' ? 'active' : ''}`}
                 onClick={() => setPerfilSubtab('mi-perfil')}
               >
                 Mi perfil
               </button>
               <button
                 type="button"
-                className={`subtab ${perfilSubtab === 'usuarios' ? 'active' : ''}`}
+                className={`subtab category-pill ${perfilSubtab === 'usuarios' ? 'active' : ''}`}
                 onClick={() => {
                   setPerfilSubtab('usuarios');
                   cargarPerfilesSiToca(true);
@@ -9970,7 +9970,7 @@ export default function App() {
               {isAdmin && perfil?.gestionProfileId === 'directiva' && (
                 <button
                   type="button"
-                  className={`subtab ${perfilSubtab === 'colaboraciones' ? 'active' : ''}`}
+                  className={`subtab category-pill ${perfilSubtab === 'colaboraciones' ? 'active' : ''}`}
                   onClick={() => setPerfilSubtab('colaboraciones')}
                 >
                   <Handshake size={15} /> Solicitudes de colaboración
