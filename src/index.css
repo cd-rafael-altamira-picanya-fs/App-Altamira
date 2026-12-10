@@ -3404,3 +3404,32 @@ body,
   outline: 3px solid #ffffff !important;
   outline-offset: 3px !important;
 }
+
+
+/* Colores de categoría en las fichas de Plantilla actual, sin afectar Partidos ni selectores. */
+.plantilla-player-category,
+.plantilla-player-category * {
+  font-weight: 800 !important;
+}
+.plantilla-player-category {
+  color: inherit;
+  -webkit-text-fill-color: currentColor !important;
+}
+.plantilla-player-category .signo-mujer,
+.plantilla-player-category:has(.signo-mujer) {
+  color: #f3a6c8 !important;
+  -webkit-text-fill-color: #f3a6c8 !important;
+}
+.plantilla-player-category .signo-hombre,
+.plantilla-player-category:has(.signo-hombre) {
+  color: #8fd3ff !important;
+  -webkit-text-fill-color: #8fd3ff !important;
+}
+.plantilla-player-category .signo-mujer {
+  color: #f3a6c8 !important;
+  -webkit-text-fill-color: #f3a6c8 !important;
+}
+.plantilla-player-category .signo-hombre {
+  color: #8fd3ff !important;
+  -webkit-text-fill-color: #8fd3ff !important;
+}
