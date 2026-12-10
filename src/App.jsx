@@ -7721,11 +7721,34 @@ export default function App() {
                       ? '#f3a6c8'
                       : String(item.categoria || item.rol || '').includes('♂')
                       ? '#8fd3ff'
-                      : undefined,
+                      : '#ffffff',
+                    WebkitTextFillColor: String(item.categoria || item.rol || '').includes('♀')
+                      ? '#f3a6c8'
+                      : String(item.categoria || item.rol || '').includes('♂')
+                      ? '#8fd3ff'
+                      : '#ffffff',
                     fontWeight: 700
                   }}
                 >
-                  <TextoConSignoGenero texto={item.categoria || item.rol} />
+                  {String(item.categoria || item.rol || '').split(/(♀|♂)/g).map((parte, indice) => (
+                    <span
+                      key={indice}
+                      style={{
+                        color: parte === '♀' || String(item.categoria || item.rol || '').includes('♀')
+                          ? '#f3a6c8'
+                          : parte === '♂' || String(item.categoria || item.rol || '').includes('♂')
+                          ? '#8fd3ff'
+                          : '#ffffff',
+                        WebkitTextFillColor: parte === '♀' || String(item.categoria || item.rol || '').includes('♀')
+                          ? '#f3a6c8'
+                          : parte === '♂' || String(item.categoria || item.rol || '').includes('♂')
+                          ? '#8fd3ff'
+                          : '#ffffff'
+                      }}
+                    >
+                      {parte}
+                    </span>
+                  ))}
                 </span>
               ) : (
                 <>
