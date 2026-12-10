@@ -9165,9 +9165,9 @@ export default function App() {
             {renderSelectorCategoriasResultados()}
             <div className="card resultados-liga-panel">
               <div className="info-card-title">{categoriaResultadosActiva}</div>
-              <div className="resultados-filtro-equipos" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12, marginBottom: 12 }}>
-                <button type="button" className={`btn-secondary ${!soloAltamiraResultados ? 'active' : ''}`} aria-pressed={!soloAltamiraResultados} onClick={() => setSoloAltamiraResultados(false)}>Todos los partidos</button>
-                <button type="button" className={`btn-secondary ${soloAltamiraResultados ? 'active' : ''}`} aria-pressed={soloAltamiraResultados} onClick={() => setSoloAltamiraResultados(true)}>Solo Altamira</button>
+              <div className="resultados-filtro-equipos category-bar section-switcher">
+                <button type="button" className={`btn-secondary category-pill ${!soloAltamiraResultados ? 'active' : ''}`} aria-pressed={!soloAltamiraResultados} onClick={() => setSoloAltamiraResultados(false)}>Todos los partidos</button>
+                <button type="button" className={`btn-secondary category-pill ${soloAltamiraResultados ? 'active' : ''}`} aria-pressed={soloAltamiraResultados} onClick={() => setSoloAltamiraResultados(true)}>Solo Altamira</button>
               </div>
               {(() => {
                 const cat = normalizarCategoria(categoriaResultadosActiva || '');
