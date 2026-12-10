@@ -3558,3 +3558,78 @@ body,
   .selector-genero-grid { gap: 4px !important; padding: 5px !important; }
   .selector-genero-grid > button.btn-genero { min-height: 40px !important; padding: 7px 3px !important; font-size: 10.5px !important; }
 }
+
+
+/* Categorías de Plantilla, Resultados y Liga: mismo selector azul/dorado que las pestañas de Partidos. */
+.resultados-category-switcher,
+.liga-category-switcher {
+  display: flex !important;
+  align-items: stretch !important;
+  gap: 7px !important;
+  padding: 6px !important;
+  margin: 0 0 14px !important;
+  border: 1px solid var(--card-club-gold, #d7ad45) !important;
+  border-radius: 14px !important;
+  background: var(--card-club-blue-deep, #0b223d) !important;
+  box-shadow: 0 3px 9px rgba(15, 41, 74, .22) !important;
+}
+.resultados-category-switcher > button.category-pill,
+.liga-category-switcher > button.category-pill {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  min-height: 43px !important;
+  padding: 8px 5px !important;
+  border: 1px solid transparent !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: #e2e8f0 !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  box-shadow: none !important;
+}
+.resultados-category-switcher > button.category-pill.active,
+.liga-category-switcher > button.category-pill.active {
+  background: var(--card-club-blue-mid, #173b68) !important;
+  color: #f4d36a !important;
+  border: 1px solid var(--card-club-gold, #d7ad45) !important;
+  box-shadow: 0 3px 8px rgba(15, 41, 74, .22) !important;
+}
+.resultados-category-switcher .valenta-symbol,
+.liga-category-switcher .valenta-symbol {
+  color: inherit !important;
+}
+.club-themed-picker .plantilla-category-trigger {
+  background: var(--card-club-blue-deep, #0b223d) !important;
+  color: #e2e8f0 !important;
+  border: 1px solid var(--card-club-gold, #d7ad45) !important;
+  min-height: 43px !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+}
+.club-themed-picker .plantilla-category-menu {
+  background: var(--card-club-blue-deep, #0b223d) !important;
+  border: 1px solid var(--card-club-gold, #d7ad45) !important;
+}
+.club-themed-picker .plantilla-category-option,
+.club-themed-picker .plantilla-category-option:visited {
+  background: transparent !important;
+  color: #e2e8f0 !important;
+  border: 1px solid transparent !important;
+  border-radius: 10px !important;
+}
+.club-themed-picker .plantilla-category-option.active {
+  background: var(--card-club-blue-mid, #173b68) !important;
+  color: #f4d36a !important;
+  border: 1px solid var(--card-club-gold, #d7ad45) !important;
+}
+.club-themed-picker .plantilla-category-option.active .plantilla-category-name,
+.club-themed-picker .plantilla-category-option.active .plantilla-category-symbol {
+  color: #f4d36a !important;
+  -webkit-text-fill-color: #f4d36a !important;
+}
+@media (max-width: 380px) {
+  .resultados-category-switcher,
+  .liga-category-switcher { gap: 4px !important; padding: 5px !important; }
+  .resultados-category-switcher > button.category-pill,
+  .liga-category-switcher > button.category-pill { font-size: 10.5px !important; padding: 7px 3px !important; }
+}
