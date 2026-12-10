@@ -9269,6 +9269,40 @@ export default function App() {
                 {historialError && <p role="alert" style={{ color: '#d9534f' }}>{historialError}</p>}
                 {historialCargando && <p>Consultando el historial compartido…</p>}
                 {!historialCargando && !historialError && historialJugadores.length === 0 && <p>Aún no hay movimientos registrados.</p>}
+                {!historialCargando && !historialError && historialJugadores.length > 0 && (() => {
+                  const claveJugadorHistorial = (item) => String(item.jugadorId || [
+                    String(item.nombre || '').trim().toLowerCase(),
+                    String(item.dorsal || '').trim()
+                  ].join('|'));
+                  const ultimosMovimientos = new Map();
+                  historialJugadores.forEach((item) => {
+                    const clave = claveJugadorHistorial(item);
+                    const fecha = new Date(item.fechaEvento || 0).getTime() || 0;
+                    const anterior = ultimosMovimientos.get(clave);
+                    const fechaAnterior = anterior ? (new Date(anterior.fechaEvento || 0).getTime() || 0) : -1;
+                    if (!anterior || fecha >= fechaAnterior) ultimosMovimientos.set(clave, item);
+                  });
+                  const situacionActual = Array.from(ultimosMovimientos.values())
+                    .filter((item) => (String(item.nombre || '') + ' ' + String(item.categoria || '')).toLowerCase().includes(busquedaHistorial.trim().toLowerCase()))
+                    .sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es'));
+                  return (
+                    <div style={{ marginTop: 16 }}>
+                      <h4 style={{ margin: '8px 0', paddingBottom: 8, borderBottom: '1px solid rgba(202,170,53,.55)', color: '#f4d36a' }}>Categoría actual ({situacionActual.filter(item => item.tipo !== 'baja').length})</h4>
+                      {situacionActual.filter(item => item.tipo !== 'baja').map((item) => (
+                        <div key={'actual-' + claveJugadorHistorial(item)} style={{ padding: '9px 0', borderBottom: '1px solid rgba(202,170,53,.2)' }}>
+                          <strong>{item.nombre || 'Jugador'}</strong>
+                          <div style={{ fontSize: 13, marginTop: 3 }}>
+                            <TextoConSignoGenero texto={item.categoria || 'Sin categoría'} colorTexto={String(item.categoria || '').includes('♀') ? '#f3a6c8' : String(item.categoria || '').includes('♂') ? '#8fd3ff' : '#ffffff'} colorMasculino="#8fd3ff" colorFemenino="#f3a6c8" />
+                            {item.dorsal ? ' · Dorsal ' + item.dorsal : ''}
+                            {item.temporada ? ' · ' + item.temporada : ''}
+                          </div>
+                        </div>
+                      ))}
+                      {situacionActual.every(item => item.tipo === 'baja') && <p>No hay jugadores activos que coincidan con la búsqueda.</p>}
+                    </div>
+                  );
+                })()}
+                <h4 style={{ margin: '22px 0 8px', color: '#f4d36a' }}>Historial de movimientos</h4>
                 {['alta', 'cambio_categoria', 'baja'].map((tipoHistorial) => {
                   const registrosTipo = historialJugadores.filter((item) =>
                     item.tipo === tipoHistorial &&
