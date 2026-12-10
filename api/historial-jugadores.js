@@ -49,7 +49,7 @@ async function authorizeAttendance(req, adminAuth, requireManagement = false) {
   return {
     uid: decoded.uid,
     actorKey: management ? `gestion:${management.profileId}` : `uid:${decoded.uid}`,
-    nombre: management?.nombre || String(decoded.name || req.body?.nombre || decoded.email || 'Jugador').trim().slice(0, 100),
+    nombre: management?.nombre || String(req.body?.nombre || decoded.name || decoded.email || 'Jugador').trim().slice(0, 100),
     management
   };
 }
