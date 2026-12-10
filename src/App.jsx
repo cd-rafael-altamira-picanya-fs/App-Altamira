@@ -9280,7 +9280,7 @@ export default function App() {
                           setMostrarMenuCategoriasPlantilla(false);
                         }}
                       >
-                        <span><TextoConSignoGenero texto={categoria} /></span>
+                        <span><TextoConSignoGenero texto={categoria} colorTexto={categoria.includes('♀') ? '#f3a6c8' : categoria.includes('♂') ? '#8fd3ff' : '#ffffff'} colorMasculino="#8fd3ff" colorFemenino="#f3a6c8" /></span>
                         <span className="plantilla-category-count">{cuenta}</span>
                       </button>
                     );
@@ -9289,10 +9289,10 @@ export default function App() {
               )}
             </div>
 
-            <div className="plantilla-selected-heading">{categoriaPlantillaActiva}</div>
+            <div className="plantilla-selected-heading"><TextoConSignoGenero texto={categoriaPlantillaActiva} colorTexto={categoriaPlantillaActiva.includes('♀') ? '#f3a6c8' : categoriaPlantillaActiva.includes('♂') ? '#8fd3ff' : '#ffffff'} colorMasculino="#8fd3ff" colorFemenino="#f3a6c8" /></div>
             {jugadoresCategoriaActiva.length === 0 ? (
               <div className="card empty-state-card plantilla-empty-state">
-                <strong>{categoriaPlantillaActiva}</strong>
+                <strong><TextoConSignoGenero texto={categoriaPlantillaActiva} colorTexto={categoriaPlantillaActiva.includes('♀') ? '#f3a6c8' : categoriaPlantillaActiva.includes('♂') ? '#8fd3ff' : '#ffffff'} colorMasculino="#8fd3ff" colorFemenino="#f3a6c8" /></strong>
                 <span>Todavía no hay jugadores registrados en esta categoría.</span>
               </div>
             ) : jugadoresCategoriaActiva.map((j) => {
@@ -9311,7 +9311,7 @@ export default function App() {
                       <div className="player-name">{j.nombre}</div>
                       <div className="player-sub">
                         <span style={{ color: String(j.categoria || '').includes('♀') ? '#f3a6c8' : String(j.categoria || '').includes('♂') ? '#8fd3ff' : '#ffffff', fontWeight: 700 }}>
-                          <TextoConSignoGenero texto={j.categoria} colorMasculino="#8fd3ff" colorFemenino="#f3a6c8" />
+                          <TextoConSignoGenero texto={j.categoria} colorTexto={String(j.categoria || '').includes('♀') ? '#f3a6c8' : String(j.categoria || '').includes('♂') ? '#8fd3ff' : '#ffffff'} colorMasculino="#8fd3ff" colorFemenino="#f3a6c8" />
                         </span>
                         {edadJugador ? <span style={{ color: '#ffffff' }}> · {edadJugador} años</span> : ''}
                         {puedeGestionarAlaYGoles && j.posicion && j.posicion !== 'Sin asignar' ? ` · ${j.posicion}` : ''}
