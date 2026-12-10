@@ -9269,7 +9269,19 @@ export default function App() {
                 {historialError && <p role="alert" style={{ color: '#d9534f' }}>{historialError}</p>}
                 {historialCargando && <p>Consultando el historial compartido…</p>}
                 {!historialCargando && !historialError && historialJugadores.length === 0 && <p>Aún no hay movimientos registrados.</p>}
-                {historialJugadores.filter((item) => (String(item.nombre || '') + ' ' + String(item.categoria || '') + ' ' + String(item.categoriaAnterior || '')).toLowerCase().includes(busquedaHistorial.trim().toLowerCase())).map((item) => {
+                {['alta', 'cambio_categoria', 'baja'].map((tipoHistorial) => {
+                  const registrosTipo = historialJugadores.filter((item) =>
+                    item.tipo === tipoHistorial &&
+                    (String(item.nombre || '') + ' ' + String(item.categoria || '') + ' ' + String(item.categoriaAnterior || '')).toLowerCase().includes(busquedaHistorial.trim().toLowerCase())
+                  );
+                  if (!registrosTipo.length) return null;
+                  const tituloTipo = tipoHistorial === 'alta'
+                    ? 'Altas en el club'
+                    : tipoHistorial === 'baja' ? 'Bajas del club' : 'Cambios de categoría';
+                  return (
+                    <div key={tipoHistorial} style={{ marginTop: 16 }}>
+                      <h4 style={{ margin: '8px 0', paddingBottom: 8, borderBottom: '1px solid rgba(202,170,53,.55)', color: '#f4d36a' }}>{tituloTipo} ({registrosTipo.length})</h4>
+                      {registrosTipo.map((item) => {
                   const colorCategoria = (categoria) => String(categoria || '').includes('♀') ? '#f3a6c8' : String(categoria || '').includes('♂') ? '#8fd3ff' : '#ffffff';
                   const fichaHistorial = plantilla.find(jugador => String(jugador.id || '') === String(item.jugadorId || '')) ||
                     plantilla.find(jugador => normalizarCategoria(jugador.categoria) === normalizarCategoria(item.categoria) &&
@@ -9309,6 +9321,9 @@ export default function App() {
                       {' · ' + golesRegistrados + ' goles registrados'}
                     </div>
                   </article>
+                  );
+                      })}
+                    </div>
                   );
                 })}
               </section>
