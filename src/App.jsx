@@ -1144,7 +1144,7 @@ function formatearEtiquetaUsuarioCabecera(perfilObj, mostrarDorsal, dorsalValor)
   return nombre || rol || 'Usuario';
 }
 
-function TextoConSignoGenero({ texto }) {
+function TextoConSignoGenero({ texto, colorTexto, colorMasculino, colorFemenino }) {
   if (!texto) return null;
   const partes = String(texto).split(/(♀|♂)/g);
   return (
@@ -1152,19 +1152,21 @@ function TextoConSignoGenero({ texto }) {
       {partes.map((parte, idx) => {
         if (parte === '♀') {
           return (
-            <span key={idx} className="signo-mujer">
+            <span key={idx} className="signo-mujer" style={colorFemenino ? { color: colorFemenino } : undefined}>
               ♀
             </span>
           );
         }
         if (parte === '♂') {
           return (
-            <span key={idx} className="signo-hombre">
+            <span key={idx} className="signo-hombre" style={colorMasculino ? { color: colorMasculino } : undefined}>
               ♂
             </span>
           );
         }
-        return <React.Fragment key={idx}>{parte}</React.Fragment>;
+        return colorTexto
+          ? <span key={idx} style={{ color: colorTexto }}>{parte}</span>
+          : <React.Fragment key={idx}>{parte}</React.Fragment>;
       })}
     </>
   );
@@ -7366,6 +7368,81 @@ export default function App() {
     return lista;
   }, []);
 
+  // Totales para el Historial deportivo: identifica los nombres abreviados de las actas
+  // con una ficha de plantilla solo cuando la coincidencia es inequívoca.
+  const golesPorJugadorHistorial = useMemo(() => {
+    const normalizarNombre = (valor) => String(valor || '')
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\\u0300-\\u036f]/g, '')
+      .replace(/[^a-z0-9 ]/g, ' ')
+      .replace(/\\s+/g, ' ')
+      .trim();
+    const particulas = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'van', 'von']);
+    const tokensNombre = (valor) => normalizarNombre(valor).split(' ').filter(Boolean);
+    const categoriaCompatible = (a, b) => {
+      const ca = normalizarCategoria(a);
+      const cb = normalizarCategoria(b);
+      if (ca === cb) return true;
+      const grupoInfantilCompartido = (ca.includes('benjamin') || ca.includes('alevin')) &&
+        (cb.includes('benjamin') || cb.includes('alevin'));
+      return grupoInfantilCompartido;
+    };
+    const resolverJugador = (nombreGol, categoria) => {
+      const tokensGol = tokensNombre(nombreGol);
+      const iniciales = tokensGol.filter(token => token.length === 1);
+      const palabras = tokensGol.filter(token => token.length > 1 && !particulas.has(token));
+      if (!palabras.length) return null;
+      const candidatos = plantilla.filter(jugador => {
+        if (!categoriaCompatible(jugador.categoria, categoria)) return false;
+        const tokensFicha = tokensNombre(jugador.nombre);
+        const fichaCompleta = tokensFicha.join(' ');
+        const golCompleto = tokensGol.join(' ');
+        if (fichaCompleta === golCompleto) return true;
+        const apellidosCoinciden = palabras.every(token => tokensFicha.includes(token));
+        const inicialesCoinciden = iniciales.every(inicial =>
+          tokensFicha.some(token => token.startsWith(inicial))
+        );
+        return apellidosCoinciden && inicialesCoinciden;
+      });
+      return candidatos.length === 1 ? candidatos[0] : null;
+    };
+
+    const totales = new Map();
+    const eventosVistos = new Set();
+    const lista = Array.isArray(partidosLista) ? partidosLista : [];
+    for (const partido of lista) {
+      if (!partido || partido.estado !== 'jugados' ||
+          String(partido.rival || '').toLowerCase().includes('descansa')) continue;
+      const respaldo = obtenerActaRespaldoPorCategoria(partido);
+      const golesPartido = partido.goleadores && typeof partido.goleadores === 'object' ? partido.goleadores : {};
+      const golesRespaldo = respaldo?.goleadores && typeof respaldo.goleadores === 'object' ? respaldo.goleadores : {};
+      const listas = {
+        local: combinarListasGoleadores(golesPartido.local, golesRespaldo.local),
+        visitante: combinarListasGoleadores(golesPartido.visitante, golesRespaldo.visitante)
+      };
+      const ladoClub = String(partido.condicion || '').toLowerCase() === 'visitante' ? 'visitante' : 'local';
+      const rivalNorm = normalizarNombre(partido.rival || partido.visitante || partido.local || '');
+      const firmaPartido = [String(partido.fecha || ''), rivalNorm, String(partido.resultado || '')].join('|');
+      for (const gol of listas[ladoClub]) {
+        if (!gol || gol.ownGoal) continue;
+        const nombreGol = String(gol.nombre || '').trim();
+        if (!nombreGol) continue;
+        const minutosTexto = String(gol.minutos || '').trim();
+        const cantidad = minutosTexto ? minutosTexto.split(',').filter(minuto => minuto.trim()).length : 1;
+        const firmaGol = [firmaPartido, normalizarNombre(nombreGol), minutosTexto.replace(/\\s/g, '')].join('|');
+        if (eventosVistos.has(firmaGol)) continue;
+        eventosVistos.add(firmaGol);
+        const jugador = resolverJugador(nombreGol, partido.categoria);
+        if (!jugador) continue;
+        const clave = String(jugador.id || normalizarNombre(jugador.nombre));
+        totales.set(clave, (totales.get(clave) || 0) + cantidad);
+      }
+    }
+    return totales;
+  }, [partidosLista, plantilla]);
+
   // Pichichi calculado desde los goleadores de las actas de los partidos
   // jugados de la categoría seleccionada. Solo suma los goles del C.D. Rafael Altamira.
   const goleadoresOrdenados = useMemo(() => {
@@ -9073,7 +9150,16 @@ export default function App() {
                 {historialError && <p role="alert" style={{ color: '#d9534f' }}>{historialError}</p>}
                 {historialCargando && <p>Consultando el historial compartido…</p>}
                 {!historialCargando && !historialError && historialJugadores.length === 0 && <p>Aún no hay movimientos registrados.</p>}
-                {historialJugadores.filter((item) => (String(item.nombre || '') + ' ' + String(item.categoria || '') + ' ' + String(item.categoriaAnterior || '')).toLowerCase().includes(busquedaHistorial.trim().toLowerCase())).map((item) => (
+                {historialJugadores.filter((item) => (String(item.nombre || '') + ' ' + String(item.categoria || '') + ' ' + String(item.categoriaAnterior || '')).toLowerCase().includes(busquedaHistorial.trim().toLowerCase())).map((item) => {
+                  const colorCategoria = (categoria) => String(categoria || '').includes('♀') ? '#f3a6c8' : String(categoria || '').includes('♂') ? '#8fd3ff' : '#ffffff';
+                  const fichaHistorial = plantilla.find(jugador => String(jugador.id || '') === String(item.jugadorId || '')) ||
+                    plantilla.find(jugador => normalizarCategoria(jugador.categoria) === normalizarCategoria(item.categoria) &&
+                      String(jugador.nombre || '').trim().toLowerCase() === String(item.nombre || '').trim().toLowerCase());
+                  const claveGoles = String(fichaHistorial?.id || '');
+                  const golesActas = claveGoles ? golesPorJugadorHistorial.get(claveGoles) : undefined;
+                  const golesRegistrados = Number.isFinite(Number(golesActas)) ? Number(golesActas) :
+                    (Number.isFinite(Number(item.goles)) ? Number(item.goles) : 0);
+                  return (
                   <article key={item.id} style={{ borderTop: '1px solid rgba(202,170,53,.35)', padding: '12px 0' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
                       <strong>{item.nombre || 'Jugador'}</strong>
@@ -9082,14 +9168,23 @@ export default function App() {
                     <div style={{ marginTop: 4 }}>
                       {item.tipo === 'alta' ? 'Alta en el club' : item.tipo === 'baja' ? 'Baja del club' : 'Cambio de categoría'}
                     </div>
-                    <div style={{ fontSize: 13, opacity: .85, marginTop: 3 }}>
-                      {item.tipo === 'cambio_categoria' ? (item.categoriaAnterior + ' → ' + item.categoria) : (item.categoria || 'Sin categoría')}
+                    <div style={{ fontSize: 13, opacity: .9, marginTop: 3 }}>
+                      {item.tipo === 'cambio_categoria' ? (
+                        <>
+                          <TextoConSignoGenero texto={item.categoriaAnterior} colorTexto={colorCategoria(item.categoriaAnterior)} colorMasculino="#8fd3ff" colorFemenino="#f3a6c8" />
+                          {' → '}
+                          <TextoConSignoGenero texto={item.categoria} colorTexto={colorCategoria(item.categoria)} colorMasculino="#8fd3ff" colorFemenino="#f3a6c8" />
+                        </>
+                      ) : (
+                        <TextoConSignoGenero texto={item.categoria || 'Sin categoría'} colorTexto={colorCategoria(item.categoria)} colorMasculino="#8fd3ff" colorFemenino="#f3a6c8" />
+                      )}
                       {item.dorsal ? ' · Dorsal ' + item.dorsal : ''}
                       {item.temporada ? ' · ' + item.temporada : ''}
-                      {Number.isFinite(Number(item.goles)) ? ' · ' + Number(item.goles) + ' goles registrados' : ''}
+                      {' · ' + golesRegistrados + ' goles registrados'}
                     </div>
                   </article>
-                ))}
+                  );
+                })}
               </section>
             ) : (
             <>
