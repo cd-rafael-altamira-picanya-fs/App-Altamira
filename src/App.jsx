@@ -7602,6 +7602,12 @@ export default function App() {
     const dorsalItem = String(item.dorsal || '').trim();
     const telefonoItem = limpiarTelefono(item.telefono || '');
     const edadItem = normalizarEdad(item.edad || '');
+    const categoriaPerfil = String(item.categoria || '');
+    const claseCategoriaPerfil = categoriaPerfil.includes('♀')
+      ? 'player-category-gender player-category-female'
+      : categoriaPerfil.includes('♂')
+      ? 'player-category-gender player-category-male'
+      : 'player-category-gender';
     const esUsuarioActual = obtenerClaveUnicaPerfil(item) === miClavePerfil;
     const esDirectivaPrincipal =
       String(item.rol || '').trim().toLowerCase() === 'directiva' ||
@@ -7638,16 +7644,7 @@ export default function App() {
               ) : (
                 <>
                   <span className="player-role-label">{item.rol}</span> ·{' '}
-                  <span
-                    style={{
-                      color: String(item.categoria || '').includes('♀')
-                        ? '#f3a6c8'
-                        : String(item.categoria || '').includes('♂')
-                        ? '#8fd3ff'
-                        : '#ffffff',
-                      fontWeight: 700
-                    }}
-                  >
+                  <span className={claseCategoriaPerfil}>
                     <TextoConSignoGenero texto={item.categoria || 'Sin categoría'} />
                   </span>
                   {edadItem ? <span style={{ color: '#ffffff' }}> · {edadItem} años</span> : ''}
