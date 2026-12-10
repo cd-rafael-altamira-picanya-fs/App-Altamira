@@ -2812,6 +2812,22 @@ body,
   color: #b58b22 !important;
 }
 
+/* Contraste alto para los contadores de jugadores por categoría. */
+.club-themed-picker .plantilla-category-option .plantilla-category-count {
+  min-width: 34px !important;
+  height: 34px !important;
+  padding: 0 8px !important;
+  background: #f4d36a !important;
+  color: #10243b !important;
+  -webkit-text-fill-color: #10243b !important;
+  border: 1px solid #d7ad45 !important;
+  font-size: 15px !important;
+  line-height: 1 !important;
+  font-weight: 900 !important;
+  text-shadow: none !important;
+  flex: 0 0 auto !important;
+}
+
 
 /* Mismo acabado azul y dorado para los filtros de Resultados de Liga. */
 .resultados-filtro-equipos {
