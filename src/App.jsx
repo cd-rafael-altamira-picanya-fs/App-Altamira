@@ -6315,6 +6315,7 @@ export default function App() {
       dorsal: dorsalLimpio,
       telefono: telefonoLimpio,
       edad: edadLimpia,
+      ...(perfilDatos.authUid ? { authUid: perfilDatos.authUid } : {}),
       ...(fotoHaCambiado ? { foto: fotoNueva } : {}),
       esReservaDirectiva: Boolean(perfilDatos.esReservaDirectiva || esEspecial),
       tipoSlot: perfilDatos.tipoSlot || (esEspecial ? perfilDatos.rol : ''),
