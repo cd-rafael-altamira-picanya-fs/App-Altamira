@@ -7725,7 +7725,12 @@ export default function App() {
                 <>
                   <span className="player-role-label">{item.rol}</span> ·{' '}
                   <span className={claseCategoriaPerfil}>
-                    <TextoConSignoGenero texto={item.categoria || 'Sin categoría'} />
+                    <TextoConSignoGenero
+                      texto={item.categoria || 'Sin categoría'}
+                      colorTexto={categoriaPerfil.includes('♀') ? '#f3a6c8' : categoriaPerfil.includes('♂') ? '#8fd3ff' : '#ffffff'}
+                      colorMasculino="#8fd3ff"
+                      colorFemenino="#f3a6c8"
+                    />
                   </span>
                   {edadItem ? <span style={{ color: '#ffffff' }}> · {edadItem} años</span> : ''}
                 </>
@@ -9066,7 +9071,12 @@ export default function App() {
                         </div>
                         <div className="player-sub">
                           <span style={{ color: String(j.categoria || '').includes('♀') ? '#f3a6c8' : String(j.categoria || '').includes('♂') ? '#8fd3ff' : '#ffffff', fontWeight: 700 }}>
-                            <TextoConSignoGenero texto={j.categoria} colorMasculino="#8fd3ff" colorFemenino="#f3a6c8" />
+                            <TextoConSignoGenero
+                            texto={j.categoria}
+                            colorTexto={String(j.categoria || '').includes('♀') ? '#f3a6c8' : String(j.categoria || '').includes('♂') ? '#8fd3ff' : '#ffffff'}
+                            colorMasculino="#8fd3ff"
+                            colorFemenino="#f3a6c8"
+                          />
                           </span>
                           {puedeGestionarAlaYGoles && j.posicion && j.posicion !== 'Sin asignar' ? ` · ${j.posicion}` : ''}
                         </div>
