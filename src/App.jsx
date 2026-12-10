@@ -7622,11 +7622,35 @@ export default function App() {
             </div>
             <div className="player-sub">
               {esEspecialItem ? (
-                <span className="player-role-label"><TextoConSignoGenero texto={item.categoria || item.rol} /></span>
+                <span
+                  className="player-role-label"
+                  style={{
+                    color: String(item.categoria || item.rol || '').includes('♀')
+                      ? '#f3a6c8'
+                      : String(item.categoria || item.rol || '').includes('♂')
+                      ? '#8fd3ff'
+                      : undefined,
+                    fontWeight: 700
+                  }}
+                >
+                  <TextoConSignoGenero texto={item.categoria || item.rol} />
+                </span>
               ) : (
                 <>
-                  <span className="player-role-label">{item.rol}</span> · <TextoConSignoGenero texto={item.categoria || 'Sin categoría'} />
-                  {edadItem ? ` · ${edadItem} años` : ''}
+                  <span className="player-role-label">{item.rol}</span> ·{' '}
+                  <span
+                    style={{
+                      color: String(item.categoria || '').includes('♀')
+                        ? '#f3a6c8'
+                        : String(item.categoria || '').includes('♂')
+                        ? '#8fd3ff'
+                        : '#ffffff',
+                      fontWeight: 700
+                    }}
+                  >
+                    <TextoConSignoGenero texto={item.categoria || 'Sin categoría'} />
+                  </span>
+                  {edadItem ? <span style={{ color: '#ffffff' }}> · {edadItem} años</span> : ''}
                 </>
               )}
             </div>
