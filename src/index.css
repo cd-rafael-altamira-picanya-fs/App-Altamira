@@ -3507,3 +3507,54 @@ body,
   .selector-genero-grid { gap: 4px !important; padding: 5px !important; }
   .selector-genero-grid > .btn-genero { font-size: 10.5px !important; padding: 7px 3px !important; }
 }
+
+
+/* Registro: igualar los botones Alevín masculino/femenino al acabado
+   azul y dorado de las pestañas de Partidos. */
+.selector-genero-grid {
+  display: flex !important;
+  align-items: stretch !important;
+  gap: 7px !important;
+  padding: 6px !important;
+  margin: 8px 0 0 !important;
+  border: 1px solid var(--card-club-gold, #caaa35) !important;
+  border-radius: 14px !important;
+  background: var(--card-club-blue-deep, #0b223d) !important;
+  box-shadow: 0 3px 9px rgba(0,0,0,.18) !important;
+}
+.selector-genero-grid > button.btn-genero {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  min-height: 43px !important;
+  padding: 8px 6px !important;
+  border: 1px solid transparent !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: #e2e8f0 !important;
+  -webkit-text-fill-color: #e2e8f0 !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  box-shadow: none !important;
+}
+.selector-genero-grid > button.btn-genero .signo-hombre,
+.selector-genero-grid > button.btn-genero .signo-mujer {
+  color: #e2e8f0 !important;
+  -webkit-text-fill-color: #e2e8f0 !important;
+}
+.selector-genero-grid > button.btn-genero.activo-hombre,
+.selector-genero-grid > button.btn-genero.activo-mujer {
+  background: var(--card-club-blue-mid, #173b68) !important;
+  color: #f4d36a !important;
+  -webkit-text-fill-color: #f4d36a !important;
+  border: 1px solid var(--card-club-gold, #caaa35) !important;
+  box-shadow: 0 3px 8px rgba(0,0,0,.2) !important;
+}
+.selector-genero-grid > button.btn-genero.activo-hombre .signo-hombre,
+.selector-genero-grid > button.btn-genero.activo-mujer .signo-mujer {
+  color: #f4d36a !important;
+  -webkit-text-fill-color: #f4d36a !important;
+}
+@media (max-width: 380px) {
+  .selector-genero-grid { gap: 4px !important; padding: 5px !important; }
+  .selector-genero-grid > button.btn-genero { min-height: 40px !important; padding: 7px 3px !important; font-size: 10.5px !important; }
+}
