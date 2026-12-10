@@ -7540,20 +7540,33 @@ export default function App() {
         if (!nombre) continue;
         const ficha = resolverFichaActual(nombre);
         if (!ficha) continue;
-        const minutosTexto = String(gol.minutos || '').trim();
-        const cantidad = minutosTexto ? minutosTexto.split(',').filter((minuto) => minuto.trim()).length : 1;
         const claveJugador = String(ficha.id || normalizarNombreGol(ficha.nombre));
-        const firmaEvento = [identidadPartido, claveJugador, minutosTexto.replace(/\s/g, '')].join('|');
-        if (eventosVistos.has(firmaEvento)) continue;
-        eventosVistos.add(firmaEvento);
+        const minutosTexto = String(gol.minutos || '').trim();
+        const minutosIndividuales = minutosTexto
+          ? minutosTexto.split(',').map((minuto) => minuto.trim()).filter(Boolean)
+          : ['sin-minuto'];
         const previo = acumulado.get(claveJugador) || {
           id: claveJugador, nombre: ficha.nombre, goles: 0, categoria: categoriaActiva,
           dorsal: ficha.dorsal || '', foto: ficha.foto || '', posicion: ficha.posicion || '',
           partidos: new Set()
         };
-        previo.goles += cantidad;
-        previo.partidos.add(identidadPartido);
-        acumulado.set(claveJugador, previo);
+        let golesNuevos = 0;
+        for (const minuto of minutosIndividuales) {
+          // Normaliza 12, 12' y 12 min como el mismo evento. Así una copia
+          // parcial del acta no vuelve a sumar los minutos ya sincronizados.
+          const minutoNormalizado = minuto === 'sin-minuto'
+            ? minuto
+            : minuto.toLowerCase().replace(/\s+/g, '').replace(/['’′.]/g, '').replace(/min/g, '');
+          const firmaEvento = [identidadPartido, claveJugador, minutoNormalizado].join('|');
+          if (eventosVistos.has(firmaEvento)) continue;
+          eventosVistos.add(firmaEvento);
+          golesNuevos += 1;
+        }
+        if (golesNuevos > 0) {
+          previo.goles += golesNuevos;
+          previo.partidos.add(identidadPartido);
+          acumulado.set(claveJugador, previo);
+        }
       }
     }
     return [...acumulado.values()]
