@@ -3683,3 +3683,18 @@ body,
     padding: 7px 3px !important;
   }
 }
+
+/* Selectores de categorías: el símbolo masculino hereda el color del botón,
+   igual que Valenta. Limitado a estos selectores; no afecta a fichas ni Partidos. */
+.category-bar.section-switcher > button.category-pill .signo-hombre {
+  color: #e2e8f0 !important;
+  -webkit-text-fill-color: #e2e8f0 !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: none !important;
+}
+.category-bar.section-switcher > button.category-pill.active .signo-hombre {
+  color: #f4d36a !important;
+  -webkit-text-fill-color: #f4d36a !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: none !important;
+}
