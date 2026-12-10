@@ -9310,7 +9310,7 @@ export default function App() {
                     <div>
                       <div className="player-name">{j.nombre}</div>
                       <div className="player-sub">
-                        <span style={{ color: String(j.categoria || '').includes('♀') ? '#f3a6c8' : String(j.categoria || '').includes('♂') ? '#8fd3ff' : '#ffffff', fontWeight: 700 }}>
+                        <span className="plantilla-player-category" style={{ color: String(j.categoria || '').includes('♀') ? '#f3a6c8' : String(j.categoria || '').includes('♂') ? '#8fd3ff' : '#ffffff', WebkitTextFillColor: String(j.categoria || '').includes('♀') ? '#f3a6c8' : String(j.categoria || '').includes('♂') ? '#8fd3ff' : '#ffffff', fontWeight: 700 }}>
                           <TextoConSignoGenero texto={j.categoria} colorTexto={String(j.categoria || '').includes('♀') ? '#f3a6c8' : String(j.categoria || '').includes('♂') ? '#8fd3ff' : '#ffffff'} colorMasculino="#8fd3ff" colorFemenino="#f3a6c8" />
                         </span>
                         {edadJugador ? <span style={{ color: '#ffffff' }}> · {edadJugador} años</span> : ''}
