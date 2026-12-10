@@ -7643,7 +7643,7 @@ export default function App() {
             <>
                 {String(cat).toLowerCase().includes('valenta') ? (
                   <>
-                    <span className="valenta-symbol" aria-hidden="true">♀</span>
+                    <span className="valenta-symbol" aria-hidden="true" style={{ color: "#f3a6c8" }}>♀</span>
                     <span>Valenta</span>
                   </>
                 ) : (
@@ -7670,7 +7670,7 @@ export default function App() {
             <>
                 {String(cat).toLowerCase().includes('valenta') ? (
                   <>
-                    <span className="valenta-symbol" aria-hidden="true">♀</span>
+                    <span className="valenta-symbol" aria-hidden="true" style={{ color: "#f3a6c8" }}>♀</span>
                     <span>Valenta</span>
                   </>
                 ) : (
