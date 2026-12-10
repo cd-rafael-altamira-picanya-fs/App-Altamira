@@ -7640,7 +7640,7 @@ export default function App() {
       : usuariosMasculinosOrdenados;
 
   const renderSelectorCategorias = () => (
-    <div className="subtabs section-switcher category-selector-exact">
+    <div className="subtabs section-switcher">
       {categoriasDisponibles.map((cat) => {
         const activa = normalizarCategoria(categoriaActiva) === normalizarCategoria(cat);
         return (
@@ -7667,7 +7667,7 @@ export default function App() {
   );
 
   const renderSelectorCategoriasResultados = () => (
-    <div className="subtabs section-switcher category-selector-exact">
+    <div className="subtabs section-switcher">
       {CATEGORIAS_VISIBLES_CLUB.map((cat) => {
         const activa = normalizarCategoria(categoriaResultadosActiva) === normalizarCategoria(cat);
         return (
