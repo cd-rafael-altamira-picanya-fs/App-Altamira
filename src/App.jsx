@@ -7640,7 +7640,7 @@ export default function App() {
       : usuariosMasculinosOrdenados;
 
   const renderSelectorCategorias = () => (
-    <div className="subtabs section-switcher">
+    <div className="subtabs section-switcher category-selector-exact">
       {categoriasDisponibles.map((cat) => {
         const activa = normalizarCategoria(categoriaActiva) === normalizarCategoria(cat);
         return (
@@ -7667,14 +7667,14 @@ export default function App() {
   );
 
   const renderSelectorCategoriasResultados = () => (
-    <div className="subtabs section-switcher">
+    <div className="subtabs section-switcher category-selector-exact">
       {CATEGORIAS_VISIBLES_CLUB.map((cat) => {
         const activa = normalizarCategoria(categoriaResultadosActiva) === normalizarCategoria(cat);
         return (
           <button
             key={cat}
             type="button"
-            className={`subtab category-pill ${activa ? 'active' : ''}`}
+            className={`subtab ${activa ? 'active' : ''}`}
             onClick={() => setCategoriaResultadosActiva(cat)}
           >
             <>
