@@ -7657,7 +7657,11 @@ export default function App() {
                     <span>Valenta</span>
                   </>
                 ) : (
-                  <TextoConSignoGenero texto={cat} />
+                  <TextoConSignoGenero
+                    texto={cat}
+                    colorTexto={activa ? '#f4d36a' : '#e2e8f0'}
+                    colorMasculino={activa ? '#f4d36a' : '#e2e8f0'}
+                  />
                 )}
               </>
           </button>
@@ -7684,7 +7688,11 @@ export default function App() {
                     <span>Valenta</span>
                   </>
                 ) : (
-                  <TextoConSignoGenero texto={cat} />
+                  <TextoConSignoGenero
+                    texto={cat}
+                    colorTexto={activa ? '#f4d36a' : '#e2e8f0'}
+                    colorMasculino={activa ? '#f4d36a' : '#e2e8f0'}
+                  />
                 )}
               </>
           </button>
