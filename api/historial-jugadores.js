@@ -109,20 +109,23 @@ export default async function handler(req, res) {
       if (decoded.email_verified !== true || !decoded.uid || !email || email === 'texterdgc@gmail.com') {
         return res.status(403).json({ error: 'Este movimiento requiere la cuenta verificada del propio jugador.' });
       }
-      const perfilesSnap = await db.collection('perfiles').where('correo', '==', email).limit(5).get();
-      const perfilDoc = perfilesSnap.docs.find(d => {
-        const data = d.data();
-        const rol = String(data.rol || '').trim().toLowerCase();
-        return String(data.correo || '').trim().toLowerCase() === email &&
-          !['directiva', 'entrenador', 'segundo entrenador'].includes(rol) &&
-          !data.esReservaDirectiva;
-      });
-      if (!perfilDoc) return res.status(403).json({ error: 'No se encontró una ficha de jugador vinculada a esta cuenta.' });
+      const perfilId = String(req.body?.perfilId || '').trim();
+      if (!perfilId || perfilId.length > 180) return res.status(400).json({ error: 'No se ha indicado la ficha del jugador.' });
+      const perfilDoc = await db.collection('perfiles').doc(perfilId).get();
+      if (!perfilDoc.exists) return res.status(403).json({ error: 'No se encontró la ficha seleccionada.' });
       const perfilJugador = perfilDoc.data();
+      const rolJugador = String(perfilJugador.rol || '').trim().toLowerCase();
+      if (String(perfilJugador.correo || '').trim().toLowerCase() !== email ||
+          String(perfilJugador.authUid || '') !== String(decoded.uid) ||
+          ['directiva', 'entrenador', 'segundo entrenador'].includes(rolJugador) ||
+          perfilJugador.esReservaDirectiva) {
+        return res.status(403).json({ error: 'La ficha seleccionada no pertenece a esta cuenta.' });
+      }
       const categoria = String(perfilJugador.categoria || '').trim().slice(0, 60);
       if (!categoria) return res.status(200).json({ ok: true, movimiento: null });
-      const plantillaSnap = await db.collection('plantilla').where('correo', '==', email).limit(5).get();
-      const jugadorDoc = plantillaSnap.docs.find(d => String(d.data().correo || '').trim().toLowerCase() === email);
+      const normalizarNombre = valor => String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+      const plantillaSnap = await db.collection('plantilla').where('correo', '==', email).limit(100).get();
+      const jugadorDoc = plantillaSnap.docs.find(d => normalizarNombre(d.data().nombre) === normalizarNombre(perfilJugador.nombre));
       const anterior = jugadorDoc ? String(jugadorDoc.data().categoria || '').trim() : '';
       const tipo = jugadorDoc ? (anterior !== categoria ? 'cambio_categoria' : '') : 'alta';
       if (!tipo) return res.status(200).json({ ok: true, movimiento: null });
