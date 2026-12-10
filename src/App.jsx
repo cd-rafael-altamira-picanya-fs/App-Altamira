@@ -6241,6 +6241,22 @@ export default function App() {
         mostrarAlerta('El perfil se ha guardado, pero no se pudo registrar el cambio de categoría: ' + error.message);
       }
     }
+    if (!perfil?.gestionProfileId && auth.currentUser && categoriaNueva) {
+      try {
+        const token = await auth.currentUser.getIdToken();
+        const response = await fetch('/api/historial-jugadores', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+          body: JSON.stringify({ action: 'movimiento-jugador', temporada: '2026/27' })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo registrar el movimiento.');
+      } catch (error) {
+        mostrarAlerta('El perfil se ha guardado, pero no se pudo registrar el alta o cambio de categoría en el historial: ' + error.message);
+      }
+    }
+
     const jugadorDoc = {
       dorsal: String(perfilDatos.dorsal).trim(),
       nombre: perfilDatos.nombre.trim(),
