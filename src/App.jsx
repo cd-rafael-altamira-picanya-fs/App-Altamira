@@ -1146,26 +1146,32 @@ function formatearEtiquetaUsuarioCabecera(perfilObj, mostrarDorsal, dorsalValor)
 
 function TextoConSignoGenero({ texto, colorTexto, colorMasculino, colorFemenino }) {
   if (!texto) return null;
-  const partes = String(texto).split(/(♀|♂)/g);
+  const textoGenero = String(texto);
+  const tieneFemenino = textoGenero.includes('♀');
+  const tieneMasculino = textoGenero.includes('♂');
+  const colorFemeninoFinal = colorFemenino || (tieneFemenino ? colorTexto || '#f3a6c8' : undefined);
+  const colorMasculinoFinal = colorMasculino || (tieneMasculino ? colorTexto || '#8fd3ff' : undefined);
+  const colorCategoria = colorTexto || (tieneFemenino ? colorFemeninoFinal : tieneMasculino ? colorMasculinoFinal : undefined);
+  const partes = textoGenero.split(/(♀|♂)/g);
   return (
     <>
       {partes.map((parte, idx) => {
         if (parte === '♀') {
           return (
-            <span key={idx} className="signo-mujer" style={colorFemenino ? { color: colorFemenino } : undefined}>
+            <span key={idx} className="signo-mujer" style={colorFemeninoFinal ? { color: colorFemeninoFinal } : undefined}>
               ♀
             </span>
           );
         }
         if (parte === '♂') {
           return (
-            <span key={idx} className="signo-hombre" style={colorMasculino ? { color: colorMasculino } : undefined}>
+            <span key={idx} className="signo-hombre" style={colorMasculinoFinal ? { color: colorMasculinoFinal } : undefined}>
               ♂
             </span>
           );
         }
-        return colorTexto
-          ? <span key={idx} style={{ color: colorTexto }}>{parte}</span>
+        return colorCategoria
+          ? <span key={idx} style={{ color: colorCategoria }}>{parte}</span>
           : <React.Fragment key={idx}>{parte}</React.Fragment>;
       })}
     </>
