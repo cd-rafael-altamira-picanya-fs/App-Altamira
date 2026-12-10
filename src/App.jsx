@@ -9278,40 +9278,58 @@ export default function App() {
               </section>
             ) : (
             <>
-            <div className="category-bar partidos-category-bar plantilla-category-bar">
-              {[...CATEGORIAS_CLUB]
-                .sort((a, b) => {
-                  const baseA = a.replace(/[♂♀]/g, '').trim();
-                  const baseB = b.replace(/[♂♀]/g, '').trim();
-                  const ordenBase = baseA.localeCompare(baseB, 'es', { sensitivity: 'base' });
-                  if (ordenBase !== 0) return ordenBase;
-                  const generoA = a.endsWith('♂') ? 0 : 1;
-                  const generoB = b.endsWith('♂') ? 0 : 1;
-                  return generoA - generoB;
-                })
-                .map((categoria) => {
-                  const cuenta = plantilla.filter((jugador) => {
-                    const catJugador = String(jugador.categoria || '').trim();
-                    if (!catJugador) return false;
-                    const generoJugador = catJugador.endsWith('♀') ? '♀' : catJugador.endsWith('♂') ? '♂' : '';
-                    const generoCategoria = categoria.endsWith('♀') ? '♀' : '♂';
-                    return normalizarCategoria(catJugador) === normalizarCategoria(categoria) &&
-                      (!generoJugador || generoJugador === generoCategoria);
-                  }).length;
-                  const activa = categoriaPlantillaActiva === categoria;
-                  return (
-                    <button
-                      key={categoria}
-                      type="button"
-                      className={`subtab category-pill ${activa ? 'active' : ''}`}
-                      aria-pressed={activa}
-                      onClick={() => setCategoriaPlantillaActiva(categoria)}
-                    >
-                      <span>{categoria.replace(/[♂♀]/g, '').trim().replace(/^Promoción /i, '')}</span>
-                      {categoria.endsWith('♀') ? <span className="valenta-symbol" aria-hidden="true">♀</span> : categoria.endsWith('♂') ? <span aria-hidden="true">♂</span> : null}
-                    </button>
-                  );
-                })}
+            <div className="plantilla-category-picker club-themed-picker">
+              <button
+                type="button"
+                className="plantilla-category-trigger"
+                onClick={() => setMostrarMenuCategoriasPlantilla((abierto) => !abierto)}
+                aria-expanded={mostrarMenuCategoriasPlantilla}
+                aria-controls="plantilla-category-menu"
+              >
+                <span>Seleccionar categoría</span>
+                <span className={`plantilla-category-chevron ${mostrarMenuCategoriasPlantilla ? 'open' : ''}`}>▾</span>
+              </button>
+              {mostrarMenuCategoriasPlantilla && (
+                <div id="plantilla-category-menu" className="plantilla-category-menu">
+                  {[...CATEGORIAS_CLUB]
+                    .sort((a, b) => {
+                      const baseA = a.replace(/[♂♀]/g, '').trim();
+                      const baseB = b.replace(/[♂♀]/g, '').trim();
+                      const ordenBase = baseA.localeCompare(baseB, 'es', { sensitivity: 'base' });
+                      if (ordenBase !== 0) return ordenBase;
+                      const generoA = a.endsWith('♂') ? 0 : 1;
+                      const generoB = b.endsWith('♂') ? 0 : 1;
+                      return generoA - generoB;
+                    })
+                    .map((categoria) => {
+                    const cuenta = plantilla.filter((jugador) => {
+                      const catJugador = String(jugador.categoria || '').trim();
+                      if (!catJugador) return false;
+                      const generoJugador = catJugador.endsWith('♀') ? '♀' : catJugador.endsWith('♂') ? '♂' : '';
+                      const generoCategoria = categoria.endsWith('♀') ? '♀' : '♂';
+                      return normalizarCategoria(catJugador) === normalizarCategoria(categoria) &&
+                        (!generoJugador || generoJugador === generoCategoria);
+                    }).length;
+                    return (
+                      <button
+                        key={categoria}
+                        type="button"
+                        className={`plantilla-category-option ${categoriaPlantillaActiva === categoria ? 'active' : ''}`}
+                        onClick={() => {
+                          setCategoriaPlantillaActiva(categoria);
+                          setMostrarMenuCategoriasPlantilla(false);
+                        }}
+                      >
+                        <span className="plantilla-category-label">
+                          <span className="plantilla-category-name">{categoria.replace(/[♂♀]/g, '').trim()}</span>
+                          {categoria.endsWith('♀') ? <span className="plantilla-category-symbol">♀</span> : categoria.endsWith('♂') ? <span className="plantilla-category-symbol">♂</span> : null}
+                        </span>
+                        <span className="plantilla-category-count">{cuenta}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             <div className="plantilla-selected-heading">{String(categoriaPlantillaActiva || '').replace(/[♂♀]/g, '').trim()}</div>
