@@ -264,8 +264,25 @@ export default async function handler(req, res) {
     const profile = access.profile;
     const ref = db.collection('historial_jugadores');
     if (req.method === 'GET') {
-      const snap = await ref.orderBy('fechaEvento', 'desc').limit(500).get();
-      return res.status(200).json({ ok: true, registros: snap.docs.map(d => ({ id: d.id, ...d.data() })) });
+      // No usar orderBy(fechaEvento): Firestore excluye silenciosamente los
+      // documentos antiguos que no tengan ese campo. Leemos el conjunto y
+      // ordenamos aquí para que los movimientos heredados también aparezcan.
+      const snap = await ref.limit(1000).get();
+      const registros = snap.docs.map(d => {
+        const data = d.data();
+        const fechaAlternativa = data.creadoEn?.toDate ? data.creadoEn.toDate().toISOString() :
+          data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : '';
+        return {
+          id: d.id,
+          ...data,
+          fechaOrden: String(data.fechaEvento || fechaAlternativa || '')
+        };
+      }).sort((a, b) => {
+        const fechaA = Date.parse(a.fechaOrden) || 0;
+        const fechaB = Date.parse(b.fechaOrden) || 0;
+        return fechaB - fechaA;
+      }).map(({ fechaOrden, ...registro }) => registro);
+      return res.status(200).json({ ok: true, registros });
     }
     if (req.method !== 'POST') {
       res.setHeader('Allow', 'GET, POST');
