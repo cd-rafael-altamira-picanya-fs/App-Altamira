@@ -3635,8 +3635,8 @@ body,
 }
 
 
-/* Categorías de Partidos, Resultados y Liga: mismo componente visual que
-   Partidos pendientes, Marcadores, Calendario del club y Control de asistencia. */
+/* Categorías de Partidos, Marcadores y Liga:
+   reproducen el estilo REAL de los selectores de sección de Partidos. */
 .category-bar.section-switcher {
   display: flex !important;
   align-items: stretch !important;
@@ -3645,10 +3645,10 @@ body,
   margin: 0 0 14px !important;
   width: 100% !important;
   box-sizing: border-box !important;
-  border: 1px solid #d5dfec !important;
+  border: 1px solid var(--card-club-gold) !important;
   border-radius: 14px !important;
-  background: #f1f5f9 !important;
-  box-shadow: 0 3px 9px rgba(15, 41, 74, .09) !important;
+  background: var(--card-club-blue-deep) !important;
+  box-shadow: 0 3px 9px rgba(15, 41, 74, .22) !important;
 }
 .category-bar.section-switcher > button.category-pill {
   flex: 1 1 0 !important;
@@ -3657,17 +3657,18 @@ body,
   padding: 8px 6px !important;
   border: 1px solid #d5dfec !important;
   border-radius: 10px !important;
-  background: #ffffff !important;
-  color: #173b68 !important;
+  background: transparent !important;
+  background-image: none !important;
+  color: #e2e8f0 !important;
   font-weight: 800 !important;
   font-size: 12px !important;
   box-shadow: 0 1px 3px rgba(15, 41, 74, .08) !important;
 }
 .category-bar.section-switcher > button.category-pill.active {
-  background: #102b55 !important;
-  background-image: linear-gradient(145deg, #1d4778, #102b55) !important;
-  color: #ffffff !important;
-  border: 2px solid #d7ad45 !important;
+  background: var(--card-club-blue-mid) !important;
+  background-image: none !important;
+  color: #f4d36a !important;
+  border: 2px solid var(--card-club-gold) !important;
   box-shadow: 0 3px 8px rgba(15, 41, 74, .22) !important;
 }
 .category-bar.section-switcher .valenta-symbol,
