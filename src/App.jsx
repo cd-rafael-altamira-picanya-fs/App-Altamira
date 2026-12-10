@@ -4978,11 +4978,13 @@ function TarjetaMiPerfil({
         <div className="mi-perfil-nombre">{perfil.nombre}</div>
         <div className="mi-perfil-rol">
           {sinDorsalUsuarioActual ? (
-            <TextoConSignoGenero texto={perfil.categoria || perfil.rol} />
+            <span style={{ color: String(perfil.categoria || perfil.rol || '').includes('♀') ? '#f3a6c8' : String(perfil.categoria || perfil.rol || '').includes('♂') ? '#8fd3ff' : '#ffffff', fontWeight: 700 }}>
+              {perfil.categoria || perfil.rol}
+            </span>
           ) : (
             <>
-              {perfil.rol} · <TextoConSignoGenero texto={perfil.categoria || 'Sin categoría'} />
-              {edadLimpia ? ` · ${edadLimpia} años` : ''}
+              {perfil.rol} · <span style={{ color: String(perfil.categoria || '').includes('♀') ? '#f3a6c8' : String(perfil.categoria || '').includes('♂') ? '#8fd3ff' : '#ffffff', fontWeight: 700 }}>{perfil.categoria || 'Sin categoría'}</span>
+              {edadLimpia ? <span style={{ color: '#ffffff' }}> · {edadLimpia} años</span> : ''}
             </>
           )}
         </div>
@@ -8266,7 +8268,7 @@ export default function App() {
                 onChange={(e) => setFormPinNuevo(e.target.value)}
                 autoComplete="new-password"
               />
-              <div className="password-change-rules">
+              <div className="password-change-rules" style={{ color: '#ffffff', fontWeight: 700, fontSize: 14, lineHeight: 1.55, marginTop: 8, padding: '9px 11px', background: 'rgba(255,255,255,0.07)', borderLeft: '3px solid #CAAA35', borderRadius: 6 }}>
                 Mínimo 8 caracteres, con al menos una mayúscula y una minúscula. Símbolos permitidos: @#€_&-+()/*"':;.!?=%\\~
               </div>
               <label className="field-label" htmlFor="confirmar-nueva-contrasena-perfil">Confirmar nueva contraseña</label>
