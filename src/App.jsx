@@ -7705,7 +7705,7 @@ export default function App() {
           <div className="player-avatar-col">
             <AvatarCircular src={item.foto} alt={item.nombre} letra={item.nombre?.[0] || 'U'} tamano={46} />
             {!esEspecialItem && dorsalItem && dorsalItem !== '0' && (
-              <span className="player-dorsal-label">#{dorsalItem}</span>
+              <span className="player-dorsal-label" style={{ color: '#ffffff', WebkitTextFillColor: '#ffffff' }}>#{dorsalItem}</span>
             )}
           </div>
           <div>
@@ -7744,7 +7744,7 @@ export default function App() {
             </div>
             {puedeVerTelefonosPrivados && !esEspecialItem && telefonoItem && (
               <div className="player-phone">
-                <a href={`tel:${telefonoItem}`} className="player-phone-link">
+                <a href={`tel:${telefonoItem}`} className="player-phone-link" style={{ color: '#ffffff', WebkitTextFillColor: '#ffffff' }}>
                   <Phone size={12} /> {telefonoItem}
                 </a>
               </div>
