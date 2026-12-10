@@ -98,6 +98,56 @@ export default async function handler(req, res) {
   try {
     const { auth, db } = services();
 
+    // Alta y cambio de categoría desde el propio perfil del jugador.
+    // La identidad se obtiene del token verificado; nunca se confía en el nombre/categoría enviados por el cliente.
+    if (req.method === 'POST' && req.body?.action === 'movimiento-jugador') {
+      const bearer = String(req.headers.authorization || '');
+      const token = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
+      if (!token) return res.status(403).json({ error: 'Inicia sesión con tu cuenta verificada del club.' });
+      const decoded = await auth.verifyIdToken(token);
+      const email = String(decoded.email || '').trim().toLowerCase();
+      if (decoded.email_verified !== true || !decoded.uid || !email || email === 'texterdgc@gmail.com') {
+        return res.status(403).json({ error: 'Este movimiento requiere la cuenta verificada del propio jugador.' });
+      }
+      const perfilesSnap = await db.collection('perfiles').where('correo', '==', email).limit(5).get();
+      const perfilDoc = perfilesSnap.docs.find(d => {
+        const data = d.data();
+        const rol = String(data.rol || '').trim().toLowerCase();
+        return String(data.correo || '').trim().toLowerCase() === email &&
+          !['directiva', 'entrenador', 'segundo entrenador'].includes(rol) &&
+          !data.esReservaDirectiva;
+      });
+      if (!perfilDoc) return res.status(403).json({ error: 'No se encontró una ficha de jugador vinculada a esta cuenta.' });
+      const perfilJugador = perfilDoc.data();
+      const categoria = String(perfilJugador.categoria || '').trim().slice(0, 60);
+      if (!categoria) return res.status(200).json({ ok: true, movimiento: null });
+      const plantillaSnap = await db.collection('plantilla').where('correo', '==', email).limit(5).get();
+      const jugadorDoc = plantillaSnap.docs.find(d => String(d.data().correo || '').trim().toLowerCase() === email);
+      const anterior = jugadorDoc ? String(jugadorDoc.data().categoria || '').trim() : '';
+      const tipo = jugadorDoc ? (anterior !== categoria ? 'cambio_categoria' : '') : 'alta';
+      if (!tipo) return res.status(200).json({ ok: true, movimiento: null });
+      const actualizado = perfilJugador.actualizadoEn?.toDate ? perfilJugador.actualizadoEn.toDate().toISOString() :
+        String(perfilJugador.actualizadoEn || decoded.auth_time || Date.now());
+      const evento = cleanEvent({
+        tipo,
+        jugadorId: jugadorDoc?.id || perfilDoc.id,
+        nombre: String(perfilJugador.nombre || 'Jugador'),
+        categoriaAnterior: anterior,
+        categoria,
+        dorsal: String(perfilJugador.dorsal || ''),
+        temporada: String(req.body?.temporada || '2026/27'),
+        fechaEvento: actualizado
+      }, { nombre: 'Autoregistro del jugador' });
+      const eventKey = [decoded.uid, actualizado, tipo, anterior, categoria].join(':');
+      const eventId = createHash('sha256').update(eventKey).digest('hex');
+      const eventRef = db.collection('historial_jugadores').doc(eventId);
+      await db.runTransaction(async tx => {
+        const existing = await tx.get(eventRef);
+        if (!existing.exists) tx.create(eventRef, evento);
+      });
+      return res.status(200).json({ ok: true, movimiento: tipo, duplicado: false });
+    }
+
     // Agenda de eventos del club. Lectura para usuarios verificados;
     // escritura reservada a Directiva y entrenadores con sesión de gestión.
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'eventos-club') {
