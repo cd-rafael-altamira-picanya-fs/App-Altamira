@@ -3433,3 +3433,39 @@ body,
   color: #8fd3ff !important;
   -webkit-text-fill-color: #8fd3ff !important;
 }
+
+
+/* Selector de categorías de Plantilla: texto blanco, símbolo dorado y selección dorada. */
+.plantilla-category-menu {
+  background: #173b68 !important;
+  border-color: #caaa35 !important;
+}
+.plantilla-category-option,
+.plantilla-category-option:visited {
+  background: #173b68 !important;
+  color: #ffffff !important;
+  border-color: rgba(202,170,53,.45) !important;
+}
+.plantilla-category-option .plantilla-category-name {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+.plantilla-category-option .plantilla-category-symbol {
+  color: #e2c35d !important;
+  -webkit-text-fill-color: #e2c35d !important;
+  font-weight: 900 !important;
+  margin-left: 5px;
+}
+.plantilla-category-option.active {
+  background: #102b4c !important;
+  border-color: #caaa35 !important;
+}
+.plantilla-category-option.active .plantilla-category-name,
+.plantilla-category-option.active .plantilla-category-symbol {
+  color: #e2c35d !important;
+  -webkit-text-fill-color: #e2c35d !important;
+}
+.plantilla-selected-heading {
+  color: #111827 !important;
+  -webkit-text-fill-color: #111827 !important;
+}
