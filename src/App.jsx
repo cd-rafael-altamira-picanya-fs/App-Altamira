@@ -5721,7 +5721,14 @@ export default function App() {
     const jugadores = Array.from(porJugador.values()).map(j => {
       const total = j.entrenamientos.asistio + j.entrenamientos.falto + j.partidos.asistio + j.partidos.falto;
       const asistencias = j.entrenamientos.asistio + j.partidos.asistio;
-      return { ...j, porcentaje: total ? Math.round(asistencias / total * 100) : 0 };
+      const totalEntrenosJugador = j.entrenamientos.asistio + j.entrenamientos.falto;
+      const totalPartidosJugador = j.partidos.asistio + j.partidos.falto;
+      return {
+        ...j,
+        porcentaje: total ? Math.round(asistencias / total * 100) : 0,
+        porcentajeEntrenamientos: totalEntrenosJugador ? Math.round(j.entrenamientos.asistio / totalEntrenosJugador * 100) : null,
+        porcentajePartidos: totalPartidosJugador ? Math.round(j.partidos.asistio / totalPartidosJugador * 100) : null
+      };
     }).sort((a,b) => b.porcentaje-a.porcentaje || a.nombre.localeCompare(b.nombre,'es'));
     const totalEntrenos = registrosAsistenciaSesiones.filter(r => r?.tipo === 'entrenamiento' && ['asistio','falto'].includes(r.estado));
     const totalPartidos = registrosAsistenciaSesiones.filter(r => r?.tipo === 'partido' && ['asistio','falto'].includes(r.estado));
@@ -5904,9 +5911,9 @@ export default function App() {
         </div>
         {resumenEstadisticasAsistencia.jugadores.length ? (
           <div style={{display:'grid',gap:7,marginTop:10}}>
-            {resumenEstadisticasAsistencia.jugadores.slice(0,8).map(j=><div key={j.nombre+'-'+j.categoria} style={{display:'flex',justifyContent:'space-between',gap:10,alignItems:'center',padding:'7px 9px',borderRadius:8,background:'rgba(255,255,255,.05)'}}>
-              <span style={{color:'#fff'}}>{j.nombre}<span className="info-card-sub"> · {j.categoria}</span></span>
-              <strong style={{color:'#f4d36a',whiteSpace:'nowrap'}}>{j.porcentaje}%</strong>
+            {resumenEstadisticasAsistencia.jugadores.map(j=><div key={j.nombre+'-'+j.categoria} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) auto',gap:8,alignItems:'center',padding:'8px 9px',borderRadius:8,background:'rgba(255,255,255,.05)'}}>
+              <span style={{color:'#fff'}}>{j.nombre}<span className="info-card-sub"> · {j.categoria}</span><span className="info-card-sub" style={{display:'block'}}>Entrenamientos: {j.porcentajeEntrenamientos===null?'Sin datos':j.porcentajeEntrenamientos+'%'} · Partidos: {j.porcentajePartidos===null?'Sin datos':j.porcentajePartidos+'%'}</span></span>
+              <strong style={{color:'#f4d36a',whiteSpace:'nowrap'}}>{j.porcentaje}% total</strong>
             </div>)}
           </div>
         ) : <p className="info-card-sub" style={{marginTop:8}}>Todavía no hay asistencias reales registradas. Las estadísticas comenzarán cuando se guarden las primeras sesiones; no se inventan datos anteriores.</p>}
