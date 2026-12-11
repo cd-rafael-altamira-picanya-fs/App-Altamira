@@ -9874,6 +9874,32 @@ export default function App() {
               </div>
             </section>
 
+            <section className="patrocinadores-galeria" style={{ margin: '22px 0', padding: '22px', borderRadius: 18, background: 'linear-gradient(145deg, rgba(16,35,62,.96), rgba(28,55,88,.92))', border: '1px solid rgba(202,170,53,.42)' }}>
+              <div className="patrocinadores-seccion-cabecera">
+                <span className="patrocinadores-etiqueta">NUESTROS EQUIPOS</span>
+                <h3>El Altamira se construye en equipo.</h3>
+                <p>Estas fotografías pertenecen a las plantillas femeninas del C.D. Rafael Altamira Picanya publicadas en la web oficial del club.</p>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 14, marginTop: 16 }}>
+                <figure style={{ margin: 0, overflow: 'hidden', borderRadius: 14, background: '#0b1728', border: '1px solid rgba(202,170,53,.35)' }}>
+                  <img
+                    src="https://c78ee855be.cbaul-cdnwnd.com/d118c1f388c7253a2a247fc2967e9cfe/200000286-37c8037c81/FEMENINO%20JUVENIL%20-CADETE.jpeg?ph=c78ee855be"
+                    alt="Equipo juvenil-cadete femenino del C.D. Rafael Altamira Picanya, temporada 2025/2026"
+                    loading="lazy"
+                    style={{ display: 'block', width: '100%', aspectRatio: '4 / 3', objectFit: 'cover' }} />
+                  <figcaption style={{ padding: '12px 14px', color: '#f4d36a', fontWeight: 800, textAlign: 'center' }}>Juvenil-Cadete femenino · 2025/2026</figcaption>
+                </figure>
+                <figure style={{ margin: 0, overflow: 'hidden', borderRadius: 14, background: '#0b1728', border: '1px solid rgba(202,170,53,.35)' }}>
+                  <img
+                    src="https://c78ee855be.cbaul-cdnwnd.com/d118c1f388c7253a2a247fc2967e9cfe/200000288-5521555217/SENIOR%20FEMENINO.jpeg?ph=c78ee855be"
+                    alt="Equipo senior femenino del C.D. Rafael Altamira Picanya, temporada 2025/2026"
+                    loading="lazy"
+                    style={{ display: 'block', width: '100%', aspectRatio: '4 / 3', objectFit: 'cover' }} />
+                  <figcaption style={{ padding: '12px 14px', color: '#f4d36a', fontWeight: 800, textAlign: 'center' }}>Senior femenino · 2025/2026</figcaption>
+                </figure>
+              </div>
+            </section>
+
             <section className="patrocinadores-razones">
               <div className="patrocinadores-seccion-cabecera">
                 <span className="patrocinadores-etiqueta">POR QUÉ SUMARTE</span>
