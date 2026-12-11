@@ -5746,7 +5746,8 @@ export default function App() {
         const partesHora = hora.split(':').map(Number);
         const horaValida = partesHora.length === 2 && partesHora.every(Number.isInteger) &&
           partesHora[0] >= 0 && partesHora[0] <= 23 && partesHora[1] >= 0 && partesHora[1] <= 59;
-        if (!evento?.id || !/^\\d{4}-\\d{2}-\\d{2}$/.test(fecha) || !horaValida) return null;
+        const partesFechaISO = fecha.split('-');
+        if (!evento?.id || partesFechaISO.length !== 3 || partesFechaISO[0].length !== 4 || !partesFechaISO.every(parte => /^[0-9]+$/.test(parte)) || !horaValida) return null;
         return {
           id: String(evento.id), tipo: 'evento',
           titulo: String(evento.titulo || 'Evento del club'),
