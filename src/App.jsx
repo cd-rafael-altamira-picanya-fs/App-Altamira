@@ -9315,6 +9315,18 @@ export default function App() {
                 setCalendarioDiaSeleccionado(claveFechaCalendario(nuevoMes));
               };
               const nombreTipoAgenda = item => item.tipoAgenda === 'partido' ? 'Partido' : item.tipoAgenda === 'entrenamiento' ? 'Entrenamiento' : (etiquetasEventoCalendario[item.tipo] || 'Evento');
+              const colorTipoAgenda = item => item.tipoAgenda === 'partido' ? '#f4d36a' : item.tipoAgenda === 'entrenamiento' ? '#7dd3fc' : '#86efac';
+              const siglaTipoAgenda = item => item.tipoAgenda === 'partido' ? 'P' : item.tipoAgenda === 'entrenamiento' ? 'E' : 'EV';
+              const etiquetaCategoriaAgenda = item => {
+                const categoria = String(item.categoria || '').trim();
+                if (!categoria) return 'Club';
+                const normal = categoria.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+                if (normal.includes('benjamin')) return 'Benj.';
+                if (normal.includes('alevin')) return 'Alev.';
+                if (normal.includes('juvenil')) return 'Juv.';
+                if (normal.includes('valenta') || normal.includes('femenino')) return 'Val.';
+                return categoria.length > 6 ? categoria.slice(0, 5) + '.' : categoria;
+              };
               return (
                 <>
                 <div className="card" style={{ padding: 13, border: '1px solid rgba(202,170,53,.34)', borderRadius: 14, background: 'rgba(8,28,52,.88)' }}>
@@ -9367,23 +9379,31 @@ export default function App() {
                             const itemsDia = agendaFiltrada.filter(item => claveFechaCalendario(item.fechaCalendario) === clave);
                             const seleccionado = calendarioDiaSeleccionado === clave;
                             const hoyCalendario = claveFechaCalendario(hoy) === clave;
-                            const tiposDia = [...new Set(itemsDia.map(item => item.tipoAgenda))];
+                            const itemsVisiblesDia = itemsDia.slice(0, 3);
+                            const actividadesRestantesDia = Math.max(0, itemsDia.length - itemsVisiblesDia.length);
                             return (
                               <button key={clave} type="button" onClick={() => setCalendarioDiaSeleccionado(clave)} aria-pressed={seleccionado}
-                                style={{ minWidth: 0, minHeight: 66, padding: '6px 2px', borderRadius: 9, border: seleccionado ? '2px solid #f4d36a' : hoyCalendario ? '1px solid #7dd3fc' : '1px solid rgba(255,255,255,.13)', background: seleccionado ? 'rgba(202,170,53,.22)' : 'rgba(255,255,255,.045)', color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', gap: 5 }}>
+                                style={{ minWidth: 0, minHeight: 94, padding: '5px 2px', borderRadius: 9, border: seleccionado ? '2px solid #f4d36a' : hoyCalendario ? '1px solid #7dd3fc' : '1px solid rgba(255,255,255,.13)', background: seleccionado ? 'rgba(202,170,53,.22)' : 'rgba(255,255,255,.045)', color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', gap: 4 }}>
                                 <span style={{ fontSize: 13, fontWeight: seleccionado || hoyCalendario ? 900 : 650, color: seleccionado ? '#f4d36a' : '#fff' }}>{fecha.getDate()}</span>
-                                {itemsDia.length > 0 && (
-                                  <span style={{ display: 'flex', gap: 3, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}>
-                                    {tiposDia.map(tipo => <i key={tipo} style={{ display: 'block', width: 6, height: 6, borderRadius: 99, background: tipo === 'partido' ? '#f4d36a' : tipo === 'entrenamiento' ? '#7dd3fc' : '#86efac' }} />)}
-                                    <small style={{ fontSize: 9, color: '#fff', lineHeight: 1 }}>{itemsDia.length}</small>
-                                  </span>
-                                )}
+                                {itemsVisiblesDia.map((item, itemIndice) => {
+                                  const colorActividad = colorTipoAgenda(item);
+                                  return (
+                                    <span key={item.id || `${clave}-actividad-${itemIndice}`} title={`${nombreTipoAgenda(item)} · ${item.categoria || 'Todo el club'}`}
+                                      style={{ display: 'block', width: '100%', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', borderRadius: 4, padding: '2px 1px', background: item.tipoAgenda === 'partido' ? 'rgba(244,211,106,.18)' : item.tipoAgenda === 'entrenamiento' ? 'rgba(125,211,252,.18)' : 'rgba(134,239,172,.16)', color: colorActividad, fontSize: 7, lineHeight: 1.15, fontWeight: 900, textAlign: 'center' }}>
+                                      {siglaTipoAgenda(item)} {etiquetaCategoriaAgenda(item)}
+                                    </span>
+                                  );
+                                })}
+                                {actividadesRestantesDia > 0 && <small style={{ color: '#fff', fontSize: 8, lineHeight: 1 }}>+{actividadesRestantesDia} más</small>}
                               </button>
                             );
                           })}
                         </div>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 10, fontSize: 11, color: 'rgba(255,255,255,.8)' }}>
-                          <span>🟡 Partidos</span><span>🔵 Entrenamientos</span><span>🟢 Eventos</span>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 10, fontSize: 10, color: 'rgba(255,255,255,.86)' }}>
+                          <span><strong style={{ color: '#f4d36a' }}>P</strong> Partido</span>
+                          <span><strong style={{ color: '#7dd3fc' }}>E</strong> Entrenamiento</span>
+                          <span><strong style={{ color: '#86efac' }}>EV</strong> Evento</span>
+                          <span>La abreviatura indica la categoría (Benj., Alev., Juv., Val. o Club).</span>
                         </div>
                         <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,.12)' }}>
                           <div style={{ color: '#f4d36a', fontWeight: 850, textTransform: 'capitalize', marginBottom: 9 }}>
