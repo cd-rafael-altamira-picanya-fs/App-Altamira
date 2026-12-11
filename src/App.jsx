@@ -70,9 +70,10 @@ function PasswordInput(props) {
         onClick={() => setVisible(value => !value)}
         style={{
           position: 'absolute', right: 7, top: '50%', transform: 'translateY(-50%)',
-          border: 0, background: 'transparent', color: 'inherit', opacity: .8,
-          padding: 7, display: 'flex', alignItems: 'center', justifyContent: 'center',
-          cursor: 'pointer'
+          border: '1px solid #CAAA35', background: '#102b4e', color: '#f4d36a', opacity: 1,
+          width: 36, height: 36, borderRadius: 9, padding: 7,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          cursor: 'pointer', zIndex: 2
         }}
       >
         {visible ? <EyeOff size={19} /> : <Eye size={19} />}
