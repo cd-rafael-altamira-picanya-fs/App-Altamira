@@ -7915,7 +7915,7 @@ export default function App() {
               <div className="home-eyebrow">FÚTBOL SALA · PICANYA</div>
               <h2>C.D. Rafael Altamira <span>Picanya</span></h2>
               <p className="home-description">
-                Toda la actualidad del club en un solo sitio: próximo partido, resultados, plantilla y noticias. Y el acceso privado para jugadores y cuerpo técnico.
+                Bienvenido al C.D. Rafael Altamira Picanya. Aquí tienes toda la actualidad del club: próximos partidos, resultados, clasificación, plantilla y noticias. Y si formas parte del equipo, accede a tu espacio privado para jugadores y cuerpo técnico.
               </p>
               <div className="home-actions">
                 <button type="button" className="home-secondary-btn" onClick={() => { setModoRegistroJugador(false); setMostrarAccesoPublico(true); }}>
@@ -8683,7 +8683,7 @@ export default function App() {
             <div className="home-hero-inner">
               <div className="home-eyebrow">FÚTBOL SALA · PICANYA</div>
               <h2>C.D. Rafael Altamira <span>Picanya</span></h2>
-              <p className="home-description">Toda la actualidad del club en un solo sitio: próximo partido, resultados, plantilla y noticias. Y el acceso privado para jugadores y cuerpo técnico.</p>
+              <p className="home-description">Bienvenido al C.D. Rafael Altamira Picanya. Aquí tienes toda la actualidad del club: próximos partidos, resultados, clasificación, plantilla y noticias. Y si formas parte del equipo, accede a tu espacio privado para jugadores y cuerpo técnico.</p>
               <div className="home-actions">
                 <button type="button" className="home-primary-btn" onClick={() => setTab('partidos')}>Ver partidos <ArrowRight size={22} /></button>
                 <button type="button" className="home-secondary-btn" onClick={() => setTab('patrocinadores')}><Handshake size={20} /> Colaboradores</button>
