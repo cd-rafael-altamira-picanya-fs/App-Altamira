@@ -9802,7 +9802,7 @@ export default function App() {
 
                 <div className="info-card-title training-main-title">Días y horas de entrenamientos</div>
                 {ENTRENOS.map((sede) => (
-                  <div key={sede.sede} className="card training-location-card">
+                  <div key={sede.sede} className={`card training-location-card${['Colegio Baladre', 'Polideportivo · Pista semicubierta'].includes(sede.sede) ? ' training-location-black' : ''}`}>
                     <div className="training-location-title">{sede.sede}</div>
                     {sede.grupos.map((grupo) => (
                       <div key={grupo.dias} className="training-day-group">
