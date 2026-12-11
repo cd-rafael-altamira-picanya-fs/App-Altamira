@@ -9010,7 +9010,7 @@ export default function App() {
                           onClick={(e) => e.stopPropagation()}
                           style={{ color: '#7dd3fc', textDecoration: 'underline', textDecorationColor: '#7dd3fc', textUnderlineOffset: 3, fontWeight: 900, opacity: 1 }}
                         >
-                          <span style={{ color: '#7dd3fc' }}>📍 PÍNCHAME AQUÍ Y TE GUÍO AL ENCUENTRO</span>
+                          <span style={{ color: '#7dd3fc' }}>📍 PINCHA Y TE LLEVO AL PARTIDO</span>
                         </a>
                       ) : pabellonSegura}
                     </p>
