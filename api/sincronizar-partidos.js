@@ -4116,24 +4116,35 @@ const FFCV_RESULTADOS_CATEGORIAS = {
     etiqueta: 'Benjamín',
     grupo: 4,
     competicion: /^campionat benjami futsal escolar$/i,
-    equipoCodigo: '904778052'
+    equipoCodigo: '904778052',
+    temporadaCodigo2026: '22',
+    competicionCodigo2026: '905431810',
+    grupoCodigoTemporada2026: '905431813'
   },
   alevin: {
     etiqueta: 'Alevín',
     grupo: 4,
     competicion: /^campionat alevi futsal escolar$/i,
-    equipoCodigo: '28929097'
+    equipoCodigo: '28929097',
+    temporadaCodigo2026: '22',
+    competicionCodigo2026: '905431796',
+    grupoCodigoTemporada2026: '905431799'
   },
   juvenil: {
     etiqueta: 'Juvenil',
     grupo: 3,
     competicion: /^2ª juvenil futsal$/i,
-    equipoCodigo: '905540140'
+    equipoCodigo: '905540140',
+    temporadaCodigo2026: '22',
+    competicionCodigo2026: '905431683',
+    grupoCodigoTemporada2026: '905431686'
   },
   valenta: {
     etiqueta: 'Promoción Valenta',
     grupo: 2,
     grupoCodigoTemporada2026: '905431730',
+    temporadaCodigo2026: '22',
+    competicionCodigo2026: '905431728',
     competicion: /^lliga promocio valenta futsal$/i,
     equipoCodigo: '26848'
   }
@@ -4305,6 +4316,27 @@ async function resolverCodigosCompeticionFfcv(categoria, sesionExistente = null)
   const resolver = async () => {
     const cfg = FFCV_RESULTADOS_CATEGORIAS[clave];
     const sesion = sesionExistente || await crearSesionApiFfcv();
+
+    // Referencias oficiales 2026/27 verificadas previamente para el Altamira.
+    // Evita repetir consultas de temporada, competiciones y grupos en cada instancia.
+    if (cfg.temporadaCodigo2026 && cfg.competicionCodigo2026 && cfg.grupoCodigoTemporada2026) {
+      const datosFijos = {
+        temporada: String(cfg.temporadaCodigo2026),
+        competicion: String(cfg.competicionCodigo2026),
+        grupo: String(cfg.grupoCodigoTemporada2026),
+        origen: 'Referencias oficiales FFCV 2026/27 previamente verificadas',
+        temporadaTexto: '2026-2027',
+        competicionTexto: cfg.etiqueta === 'Benjamín' ? 'Campionat Benjamí Futsal Escolar'
+          : cfg.etiqueta === 'Alevín' ? 'Campionat Aleví Futsal Escolar'
+          : cfg.etiqueta === 'Juvenil' ? '2ª Juvenil Futsal'
+          : 'Lliga Promoció Valenta Futsal',
+        grupoTexto: 'Grup - ' + cfg.grupo,
+        equipoCodigo: cfg.equipoCodigo,
+        equipoValidado: true
+      };
+      cacheConfiguracionesFfcv.set(clave, { consultado: Date.now(), datos: datosFijos });
+      return datosFijos;
+    }
 
     const temporadas = await consultarApiFfcv(sesion, 'api/filtros/temporadas_fetch.php');
     const temporada = (temporadas.temporadas || []).find(x =>
@@ -4773,7 +4805,7 @@ async function fetchActaHtmlFfcv(urlOriginal,equipoLocalEsperado='',equipoVisita
    if(!ar.ok)apiError='La API de ficha respondió '+ar.status;else{const data=await ar.json(),raw=JSON.stringify(data||{});if(data&&typeof data==='object'&&/(jugador|equipo|goleador|gol|entrenador|acta|alineaci|dorsal|marcador)/i.test(raw))payload=data;else apiError='JSON sin campos reconocibles de acta.';}
   }catch(e){apiError=e?.message||'No se pudo interpretar AJAX.';}else apiError='La página no entregó el token AJAX.';
   const fuente=payload?JSON.stringify(payload):html,local=leerCampoJsonActaFfcv(fuente,'equipo_local')||leerCampoJsonActaFfcv(fuente,'nombre_equipo_local')||leerCampoJsonActaFfcv(fuente,'equipoLocal')||leerCampoJsonActaFfcv(fuente,'nombreLocal'),visita=leerCampoJsonActaFfcv(fuente,'equipo_visitante')||leerCampoJsonActaFfcv(fuente,'nombre_equipo_visitante')||leerCampoJsonActaFfcv(fuente,'equipoVisitante')||leerCampoJsonActaFfcv(fuente,'nombreVisitante');
-  const okL=coincideNombreEquipoActaFfcv(local,equipoLocalEsperado),okV=coincideNombreEquipoActaFfcv(visita,equipoVisitanteEsperado),players=/jugadores_equipo_(?:local|visitante)|jugadores_(?:local|visitante)|titulares_(?:local|visitante)|nombre_jugador|numero_camiseta|es_titular|is_starter/i.test(fuente);
+  const okL=equipoLocalEsperado ? coincideNombreEquipoActaFfcv(local,equipoLocalEsperado) : Boolean(local),okV=equipoVisitanteEsperado ? coincideNombreEquipoActaFfcv(visita,equipoVisitanteEsperado) : Boolean(visita),players=/jugadores_equipo_(?:local|visitante)|jugadores_(?:local|visitante)|titulares_(?:local|visitante)|nombre_jugador|numero_camiseta|es_titular|is_starter/i.test(fuente);
   if(!payload&&!/jugadores|alineaciones|acta arbitral|equipo_local|goles_local/i.test(html))throw Error('Respuesta sin datos reconocibles de acta. '+apiError);
   candidatas.push({fuente,url,puntuacion:(okL?8:0)+(okV?8:0)+(players?5:0)+(payload?3:0),diagnostico:{equipoLocal:local||'',equipoVisitante:visita||'',coincideLocal:okL,coincideVisitante:okV,contieneJugadores:players,origen:payload?'JSON AJAX':'HTML',detalleApi:apiError}});
  }catch(e){errores.push(e?.message||'Error consultando acta');}
@@ -4951,6 +4983,29 @@ export default async function handler(req, res) {
       return res.status(400).json({ ok: false, error: 'Indica categoria y una jornada válida (1-40).' });
     }
     try {
+      const codActaSolicitada = String(req.query?.codActa || '').trim();
+      if (codActaSolicitada) {
+        if (!/^\\d+$/.test(codActaSolicitada)) return res.status(400).json({ ok: false, error: 'Código de acta no válido.' });
+        const urlActaDirecta = 'https://competiciones.ffcv.es/partidos/partido.php?cod_partido=' + encodeURIComponent(codActaSolicitada);
+        const descargaDirecta = await fetchActaHtmlFfcv(urlActaDirecta);
+        const equiposDirectos = descargaDirecta.diagnostico || {};
+        const lecturaDirecta = extraerActaCompletaFfcv(descargaDirecta.html, equiposDirectos.equipoLocal || '', equiposDirectos.equipoVisitante || '');
+        const golesDirectos = (lecturaDirecta.goleadores?.local?.length || 0) + (lecturaDirecta.goleadores?.visitante?.length || 0);
+        const marcadorDirecto = String(lecturaDirecta.resultado || '');
+        const golesEsperados = (marcadorDirecto.match(/\\d+/g) || []).map(Number).reduce((a,b) => a+b, 0);
+        return res.status(200).json({
+          ok: true, categoria: categoriaDiagnostico, codigoActa: codActaSolicitada,
+          origen: equiposDirectos.origen || '', equipos: { local: equiposDirectos.equipoLocal || '', visitante: equiposDirectos.equipoVisitante || '' },
+          equiposCoinciden: Boolean(equiposDirectos.coincideLocal && equiposDirectos.coincideVisitante),
+          marcador: marcadorDirecto, golesDetectados: golesDirectos,
+          jugadoresLocal: lecturaDirecta.recuento?.local || 0,
+          jugadoresVisitante: lecturaDirecta.recuento?.visitante || 0,
+          actaLocal: lecturaDirecta.actaLocal || null, actaVisitante: lecturaDirecta.actaVisitante || null,
+          goleadores: lecturaDirecta.goleadores || null,
+          consistenciaGoles: marcadorDirecto ? (golesDirectos === golesEsperados ? 'coincide' : 'revisar') : 'sin-marcador',
+          motivo: lecturaDirecta.motivo || ''
+        });
+      }
       const sesionDiagnostico = await crearSesionApiFfcv();
       etapasDiagnostico.push({
         paso: 'sesion',
