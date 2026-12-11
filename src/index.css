@@ -2961,8 +2961,8 @@ body,
 .patrocinadores-plaza span { color:#64748b; font-size:11px; line-height:1.45; max-width:420px; }
 .patrocinadores-contacto-final { display:grid; grid-template-columns:70px 1fr; gap:13px; align-items:center; padding:17px; border:1px solid #d7ad45; border-radius:16px; background:linear-gradient(145deg,#1d4778,#0c2345); color:#fff; }
 .patrocinadores-contacto-final>img { width:70px; height:70px; object-fit:contain; border-radius:50%; padding:3px; background:#fff; }
-.patrocinadores-contacto-final h3 { color:#f4d36a; font-size:19px; line-height:1.15; margin:0 0 6px; }
-.patrocinadores-contacto-final p { color:#e3edf7; font-size:11px; line-height:1.45; margin:0 0 9px; }
+.patrocinadores-contacto-final h3 { color:#f4d36a; font-size:20px; line-height:1.15; margin:0 0 6px; }
+.patrocinadores-contacto-final p { color:#e3edf7; font-size:12px; line-height:1.45; margin:0 0 9px; }
 .patrocinadores-contacto-link,.patrocinadores-web-link { display:flex; align-items:center; gap:7px; color:#f4d36a!important; font-size:11px; font-weight:800; text-decoration:underline!important; margin-top:6px; overflow-wrap:anywhere; }
 @media (min-width:600px) {
   .patrocinadores-hero-pro { padding:32px 28px; grid-template-columns:minmax(0,1.4fr) minmax(170px,.6fr); }
