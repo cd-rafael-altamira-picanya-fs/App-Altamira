@@ -5851,6 +5851,69 @@ export default function App() {
     cargarRegistrosAsistenciaSesiones();
   }, [sesionIniciada, perfil?.gestionProfileId, cargarRegistrosAsistenciaSesiones]);
 
+  const renderControlRegistroAsistencia = () => (
+    <div className="card form-box" style={{marginTop:12,border:'1px solid rgba(202,170,53,.4)'}}>
+      <div className="info-card-title"><Calendar size={17}/> Registro de asistencia real</div>
+      <p className="info-card-sub">El entrenador o Directiva marca quién acudió y quién faltó. Las respuestas de disponibilidad «Asisto / No asisto» no se cuentan como asistencia real.</p>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:9,marginTop:10}}>
+        <label style={{display:'grid',gap:5,color:'#fff',fontSize:13}}>Tipo de sesión
+          <select value={tipoSesionAsistencia} onChange={e=>{setTipoSesionAsistencia(e.target.value);setTituloSesionAsistencia(e.target.value==='partido'?'Partido':'Entrenamiento');setMarcasSesionAsistencia({});}} style={{width:'100%',padding:10,borderRadius:9}}>
+            <option value="entrenamiento">Entrenamiento</option><option value="partido">Partido</option>
+          </select>
+        </label>
+        <label style={{display:'grid',gap:5,color:'#fff',fontSize:13}}>Fecha
+          <input type="date" value={fechaSesionAsistencia} onChange={e=>setFechaSesionAsistencia(e.target.value)} style={{width:'100%',padding:10,borderRadius:9}}/>
+        </label>
+        <label style={{display:'grid',gap:5,color:'#fff',fontSize:13}}>Categoría
+          <select value={categoriaSesionAsistencia} onChange={e=>{setCategoriaSesionAsistencia(e.target.value);setMarcasSesionAsistencia({});}} style={{width:'100%',padding:10,borderRadius:9}}>
+            {CATEGORIAS_VISIBLES_CLUB.map(cat=><option key={cat} value={cat}>{cat}</option>)}
+          </select>
+        </label>
+      </div>
+      <label style={{display:'grid',gap:5,color:'#fff',fontSize:13,marginTop:9}}>Descripción de la sesión
+        <input type="text" maxLength={140} value={tituloSesionAsistencia} onChange={e=>setTituloSesionAsistencia(e.target.value)} placeholder={tipoSesionAsistencia==='partido'?'Ej. Partido contra el rival':'Ej. Entrenamiento semanal'} style={{width:'100%',padding:10,borderRadius:9}}/>
+      </label>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap',marginTop:13}}>
+        <strong style={{color:'#f4d36a'}}>Jugadores · {jugadoresCategoriaRegistroAsistencia.length}</strong>
+        <span className="info-card-sub">Marca asistencia o falta</span>
+      </div>
+      {jugadoresCategoriaRegistroAsistencia.length ? (
+        <div style={{display:'grid',gap:7,marginTop:9}}>
+          {jugadoresCategoriaRegistroAsistencia.map(j=>{
+            const key=obtenerClaveUnicaPerfil(j);
+            return <div key={key} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) minmax(125px, .75fr)',gap:8,alignItems:'center',padding:'8px 10px',borderRadius:9,background:'rgba(255,255,255,.055)'}}>
+              <span style={{color:'#fff',fontWeight:650}}>{j.nombre}</span>
+              <select aria-label={'Asistencia de '+j.nombre} value={marcasSesionAsistencia[key]||''} onChange={e=>setMarcasSesionAsistencia(actual=>({...actual,[key]:e.target.value}))} style={{width:'100%',padding:8,borderRadius:8}}>
+                <option value="">Sin marcar</option><option value="asistio">Asistió</option><option value="falto">Faltó</option>
+              </select>
+            </div>;
+          })}
+        </div>
+      ) : <p className="info-card-sub">No hay jugadores asignados a esta categoría.</p>}
+      <div style={{display:'flex',gap:9,alignItems:'center',flexWrap:'wrap',marginTop:12}}>
+        <button type="button" className="btn-primary" disabled={guardandoRegistroAsistencia||!jugadoresCategoriaRegistroAsistencia.length} onClick={guardarRegistroAsistenciaSesion}>{guardandoRegistroAsistencia?'Guardando…':'Guardar asistencia'}</button>
+        <button type="button" className="btn-rsvp" disabled={cargandoRegistrosAsistencia} onClick={cargarRegistrosAsistenciaSesiones}>{cargandoRegistrosAsistencia?'Actualizando…':'Actualizar estadísticas'}</button>
+      </div>
+      {errorRegistroAsistencia && <p className="info-card-sub" role="status" style={{marginTop:8}}>{errorRegistroAsistencia}</p>}
+      <div style={{marginTop:15,borderTop:'1px solid rgba(202,170,53,.25)',paddingTop:12}}>
+        <div className="info-card-title">Estadísticas acumuladas</div>
+        <div className="gestion-colaboraciones-resumen" style={{marginTop:8}}>
+          <div><strong>{resumenEstadisticasAsistencia.sesiones}</strong><span>Sesiones registradas</span></div>
+          <div><strong>{resumenEstadisticasAsistencia.porcentajeEntrenos===null?'—':resumenEstadisticasAsistencia.porcentajeEntrenos+'%'}</strong><span>Asistencia a entrenamientos</span></div>
+          <div><strong>{resumenEstadisticasAsistencia.porcentajePartidos===null?'—':resumenEstadisticasAsistencia.porcentajePartidos+'%'}</strong><span>Asistencia a partidos</span></div>
+        </div>
+        {resumenEstadisticasAsistencia.jugadores.length ? (
+          <div style={{display:'grid',gap:7,marginTop:10}}>
+            {resumenEstadisticasAsistencia.jugadores.slice(0,8).map(j=><div key={j.nombre+'-'+j.categoria} style={{display:'flex',justifyContent:'space-between',gap:10,alignItems:'center',padding:'7px 9px',borderRadius:8,background:'rgba(255,255,255,.05)'}}>
+              <span style={{color:'#fff'}}>{j.nombre}<span className="info-card-sub"> · {j.categoria}</span></span>
+              <strong style={{color:'#f4d36a',whiteSpace:'nowrap'}}>{j.porcentaje}%</strong>
+            </div>)}
+          </div>
+        ) : <p className="info-card-sub" style={{marginTop:8}}>Todavía no hay asistencias reales registradas. Las estadísticas comenzarán cuando se guarden las primeras sesiones; no se inventan datos anteriores.</p>}
+      </div>
+    </div>
+  );
+
   const cargarEventosClub = useCallback(async () => {
     if (!auth.currentUser) {
       setErrorEventosClub('Inicia sesión con tu cuenta verificada para consultar los eventos del club.');
