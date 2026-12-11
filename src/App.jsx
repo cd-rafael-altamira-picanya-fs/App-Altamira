@@ -8205,6 +8205,61 @@ export default function App() {
     };
   }, [perfilesClub, perfil, miIdPerfil, miClavePerfil]);
 
+  const resumenPanelDirectiva = useMemo(() => {
+    const equipos = new Map();
+    for (const jugador of Array.isArray(plantilla) ? plantilla : []) {
+      const categoria = String(jugador?.categoria || '').trim();
+      if (!categoria) continue;
+      equipos.set(categoria, (equipos.get(categoria) || 0) + 1);
+    }
+
+    const parsearFechaPanel = (valor) => {
+      const texto = String(valor || '').trim();
+      let m = texto.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/);
+      if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+      m = texto.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);
+      if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      return null;
+    };
+    const hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+    const partidosPendientes = (Array.isArray(partidosLista) && partidosLista.length ? partidosLista : PARTIDOS_BASE_FFCV)
+      .filter((partido) =>
+        partido &&
+        String(partido.estado || '').trim().toLowerCase() === 'por-jugar' &&
+        String(partido.rival || '').trim().toLowerCase() !== 'descansa' &&
+        String(partido.condicion || '').trim().toLowerCase() !== 'descanso' &&
+        String(partido.local || '').trim().toLowerCase() !== 'descansa' &&
+        String(partido.visitante || '').trim().toLowerCase() !== 'descansa'
+      )
+      .map((partido) => ({ ...partido, fechaPanel: parsearFechaPanel(partido.fecha) }))
+      .filter((partido) => !partido.fechaPanel || partido.fechaPanel >= hoy)
+      .sort((a, b) => {
+        if (!a.fechaPanel && !b.fechaPanel) return 0;
+        if (!a.fechaPanel) return 1;
+        if (!b.fechaPanel) return -1;
+        return a.fechaPanel - b.fechaPanel;
+      });
+
+    const avisosSeguros = Array.isArray(avisos) ? avisos : [];
+    const avisosUrgentes = avisosSeguros.filter((aviso) => Boolean(aviso?.urgente)).length;
+    const avisosSinLeer = avisosSeguros.filter((aviso) => !avisosLeidos.has(String(aviso?.id))).length;
+    const avisosRecientes = [...avisosSeguros].sort((a, b) => {
+      const fechaA = a?.createdAt?.toDate ? a.createdAt.toDate() : a?.createdAt?.seconds ? new Date(a.createdAt.seconds * 1000) : a?.fecha ? new Date(a.fecha) : null;
+      const fechaB = b?.createdAt?.toDate ? b.createdAt.toDate() : b?.createdAt?.seconds ? new Date(b.createdAt.seconds * 1000) : b?.fecha ? new Date(b.fecha) : null;
+      return (fechaB && !Number.isNaN(fechaB.getTime()) ? fechaB.getTime() : 0) - (fechaA && !Number.isNaN(fechaA.getTime()) ? fechaA.getTime() : 0);
+    }).slice(0, 2);
+
+    return {
+      equipos: Array.from(equipos.entries()).sort((a, b) => a[0].localeCompare(b[0], 'es')),
+      jugadoresSinCategoria: (Array.isArray(plantilla) ? plantilla : []).filter((jugador) => !String(jugador?.categoria || '').trim()).length,
+      partidosPendientes,
+      avisosUrgentes,
+      avisosSinLeer,
+      avisosRecientes
+    };
+  }, [plantilla, partidosLista, avisos, avisosLeidos]);
+
   const usuariosPorGeneroActual =
     generoPerfilesTab === 'femenina'
       ? usuariosFemeninosOrdenados
@@ -10970,6 +11025,55 @@ export default function App() {
                     <div><strong>{eventosClub.length}</strong><span>Eventos del club</span></div>
                   </div>
                   <p className="info-card-sub" style={{marginTop:10}}>Las cifras reflejan los datos que ya están cargados en esta sesión; abrir este panel no ejecuta sincronizaciones ni modifica registros.</p>
+                </div>
+
+                <div className="card form-box" style={{marginTop:12,border:'1px solid rgba(202,170,53,.35)'}}>
+                  <div className="info-card-title"><Trophy size={17}/> Situación de los equipos</div>
+                  {resumenPanelDirectiva.equipos.length ? (
+                    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(145px,1fr))',gap:8,marginTop:10}}>
+                      {resumenPanelDirectiva.equipos.map(([categoria,cantidad]) => (
+                        <div key={categoria} style={{padding:'9px 11px',borderRadius:10,background:'rgba(255,255,255,.06)'}}>
+                          <strong style={{display:'block',color:'#f4d36a'}}>{cantidad}</strong>
+                          <span className="info-card-sub">{categoria}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : <p className="info-card-sub">No hay fichas de equipo cargadas.</p>}
+                  {resumenPanelDirectiva.jugadoresSinCategoria > 0 && <p className="info-card-sub" style={{marginTop:8}}>Jugadores sin categoría asignada: {resumenPanelDirectiva.jugadoresSinCategoria}.</p>}
+                </div>
+
+                <div className="card form-box" style={{marginTop:12,border:'1px solid rgba(202,170,53,.35)'}}>
+                  <div className="info-card-title"><Calendar size={17}/> Partidos pendientes</div>
+                  <div className="gestion-colaboraciones-resumen" style={{marginTop:8}}>
+                    <div><strong>{resumenPanelDirectiva.partidosPendientes.length}</strong><span>Próximos por disputar</span></div>
+                  </div>
+                  {resumenPanelDirectiva.partidosPendientes.length ? (
+                    <div style={{display:'grid',gap:8,marginTop:10}}>
+                      {resumenPanelDirectiva.partidosPendientes.slice(0,3).map((partido,indice) => (
+                        <div key={partido.id || partido.codActa || `pendiente-${indice}`} style={{padding:'9px 11px',borderRadius:10,background:'rgba(255,255,255,.06)'}}>
+                          <strong style={{display:'block',color:'#f4d36a'}}>{partido.fecha || 'Fecha por confirmar'}{partido.hora ? ` · ${partido.hora}` : ''}</strong>
+                          <span className="info-card-sub">{partido.categoria || 'Categoría sin indicar'} · {partido.condicion === 'Visitante' ? `${partido.rival || 'Rival por confirmar'} vs C.D. Rafael Altamira` : `C.D. Rafael Altamira vs ${partido.rival || 'Rival por confirmar'}`}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : <p className="info-card-sub">No hay partidos pendientes con fecha actual o futura en los datos cargados.</p>}
+                </div>
+
+                <div className="card form-box" style={{marginTop:12,border:'1px solid rgba(202,170,53,.35)'}}>
+                  <div className="info-card-title"><Bell size={17}/> Avisos y comunicación</div>
+                  <div className="gestion-colaboraciones-resumen" style={{marginTop:8}}>
+                    <div><strong>{resumenPanelDirectiva.avisosSinLeer}</strong><span>Sin leer en esta cuenta</span></div>
+                    <div><strong>{resumenPanelDirectiva.avisosUrgentes}</strong><span>Marcados urgentes</span></div>
+                  </div>
+                  {resumenPanelDirectiva.avisosRecientes.length ? (
+                    <div style={{display:'grid',gap:7,marginTop:10}}>
+                      {resumenPanelDirectiva.avisosRecientes.map((aviso,indice) => (
+                        <div key={aviso.id || `aviso-reciente-${indice}`} className="info-card-sub">
+                          {aviso.urgente ? '🚨 ' : '🔔 '}{aviso.titulo || 'Aviso del club'}
+                        </div>
+                      ))}
+                    </div>
+                  ) : <p className="info-card-sub">Todavía no hay avisos publicados.</p>}
                 </div>
 
                 <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))',gap:12,marginTop:12}}>
