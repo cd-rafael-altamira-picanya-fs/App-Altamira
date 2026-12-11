@@ -4292,89 +4292,107 @@ function equipoEstaEnResultadosFfcv(partidos, codigoEquipo) {
   );
 }
 
+const promesasConfiguracionesFfcv = new Map();
+
 async function resolverCodigosCompeticionFfcv(categoria, sesionExistente = null) {
   const clave = obtenerClaveCategoriaResultados(categoria);
   const cacheada = cacheConfiguracionesFfcv.get(clave);
   if (cacheada && Date.now() - cacheada.consultado < 6 * 60 * 60 * 1000) return cacheada.datos;
+  // Evita que varias peticiones simultáneas repitan el descubrimiento y saturen FFCV.
+  if (promesasConfiguracionesFfcv.has(clave)) return promesasConfiguracionesFfcv.get(clave);
 
-  const cfg = FFCV_RESULTADOS_CATEGORIAS[clave];
-  const sesion = sesionExistente || await crearSesionApiFfcv();
+  const resolver = async () => {
+    const cfg = FFCV_RESULTADOS_CATEGORIAS[clave];
+    const sesion = sesionExistente || await crearSesionApiFfcv();
 
-  // Los identificadores se obtienen de los selectores AJAX oficiales de FFCV,
-  // no del HTML inicial ni de códigos históricos guardados en la aplicación.
-  const temporadas = await consultarApiFfcv(sesion, 'api/filtros/temporadas_fetch.php');
-  const temporada = (temporadas.temporadas || []).find(x =>
-    /2026\s*[-/]\s*2027/.test(normalizarClaveFfcvResolver(x.nombre).replace(/\s/g, ''))
-  ) || (temporadas.temporadas || []).find(x => String(x.cod_temporada) === '22');
-  if (!temporada?.cod_temporada) {
-    throw new Error('La FFCV todavía no ofrece la temporada 2026/2027 en su selector oficial.');
-  }
+    const temporadas = await consultarApiFfcv(sesion, 'api/filtros/temporadas_fetch.php');
+    const temporada = (temporadas.temporadas || []).find(x =>
+      /2026\s*[-/]\s*2027/.test(normalizarClaveFfcvResolver(x.nombre).replace(/\s/g, ''))
+    ) || (temporadas.temporadas || []).find(x => String(x.cod_temporada) === '22');
+    if (!temporada?.cod_temporada) {
+      throw new Error('La FFCV todavía no ofrece la temporada 2026/2027 en su selector oficial.');
+    }
 
-  const [categorias, listadoCompeticiones] = await Promise.all([
-    consultarApiFfcv(sesion, `api/filtros/categorias_fetch.php?temporada=${encodeURIComponent(temporada.cod_temporada)}`),
-    consultarApiFfcv(sesion, `api/filtros/competiciones_fetch.php?temporada=${encodeURIComponent(temporada.cod_temporada)}`)
-  ]);
-
-  const competiciones = (listadoCompeticiones.competiciones || []).filter(x =>
-    String(x.codigo_tipo_juego) === '3' &&
-    String(x.Activa ?? '1') === '1' &&
-    cfg.competicion.test(normalizarClaveFfcvResolver(x.nombre))
-  );
-  if (!competiciones.length) {
-    throw new Error(`No se ha encontrado la competición oficial de ${cfg.etiqueta} en la temporada 2026/2027.`);
-  }
-
-  const coincidencias = [];
-  for (const competicion of competiciones) {
-    const respuestaGrupos = await consultarApiFfcv(
+    const listadoCompeticiones = await consultarApiFfcv(
       sesion,
-      `api/filtros/grupos_fetch.php?cod_competicion=${encodeURIComponent(competicion.codigo)}`
+      `api/filtros/competiciones_fetch.php?temporada=${encodeURIComponent(temporada.cod_temporada)}`
     );
-    // No fijar el número de grupo: cambia según categoría y temporada.
-    // Se recorren los grupos de Valencia y se identifica el correcto por el
-    // código federativo del Altamira en los resultados oficiales.
-    const grupos = (respuestaGrupos.grupos || []).filter(grupo =>
-      String(grupo.nombre_delegacion || '').toLowerCase().includes('val')
+    const competiciones = (listadoCompeticiones.competiciones || []).filter(x =>
+      String(x.codigo_tipo_juego) === '3' &&
+      String(x.Activa ?? '1') === '1' &&
+      cfg.competicion.test(normalizarClaveFfcvResolver(x.nombre))
     );
+    if (!competiciones.length) {
+      throw new Error(`No se ha encontrado la competición oficial de ${cfg.etiqueta} en la temporada 2026/2027.`);
+    }
 
-    for (const grupo of grupos) {
-      // La primera jornada sirve únicamente para comprobar que el grupo
-      // contiene el código de equipo oficial del C.D. Rafael Altamira Picanya.
+    // Estrategia de bajo tráfico: el grupo configurado sirve para seleccionar
+    // un único candidato del listado oficial. Solo se consulta su jornada 1.
+    // Nunca se prueban todos los grupos: esa exploración provocaba HTTP 429.
+    const coincidencias = [];
+    for (const competicion of competiciones) {
+      const respuestaGrupos = await consultarApiFfcv(
+        sesion,
+        `api/filtros/grupos_fetch.php?cod_competicion=${encodeURIComponent(competicion.codigo)}`
+      );
+      const gruposValencia = (respuestaGrupos.grupos || []).filter(grupo =>
+        /valencia/i.test(String(grupo.nombre_delegacion || ''))
+      );
+      const patronGrupo = new RegExp(`(?:grupo|grup)\\s*[- ]?\\s*${Number(cfg.grupo)}\\b`, 'i');
+      const candidatos = gruposValencia.filter(grupo => patronGrupo.test(String(grupo.nombre || '')));
+      if (candidatos.length !== 1) {
+        throw new Error(
+          candidatos.length
+            ? `La FFCV devuelve varios grupos ${cfg.grupo} para ${cfg.etiqueta}; se detiene la búsqueda para no saturar el servicio.`
+            : `No aparece el grupo ${cfg.grupo} de Valencia para ${cfg.etiqueta}. Se necesita actualizar su referencia oficial; no se recorrerán todos los grupos.`
+        );
+      }
+      const grupo = candidatos[0];
       const consulta = new URL('api/partidos/resultados_por_grupo_jornada_data.php', sesion.base);
       consulta.searchParams.set('cod_temporada', temporada.cod_temporada);
       consulta.searchParams.set('cod_competicion', competicion.codigo);
       consulta.searchParams.set('cod_grupo', grupo.codigo);
       consulta.searchParams.set('cod_jornada', '1');
-      const ruta = consulta.pathname.replace(/^\//, '') + consulta.search;
-      const jornadaInicial = await consultarApiFfcv(sesion, ruta);
-      if (!equipoEstaEnResultadosFfcv(jornadaInicial.partidos, cfg.equipoCodigo)) continue;
-      coincidencias.push({ competicion, grupo });
+      const jornadaInicial = await consultarApiFfcv(
+        sesion,
+        consulta.pathname.replace(/^\//, '') + consulta.search
+      );
+      if (equipoEstaEnResultadosFfcv(jornadaInicial.partidos, cfg.equipoCodigo)) {
+        coincidencias.push({ competicion, grupo });
+      }
     }
-  }
 
-  if (coincidencias.length !== 1) {
-    throw new Error(
-      coincidencias.length
-        ? `La FFCV devuelve más de un grupo compatible para ${cfg.etiqueta}; no se elegirá uno arbitrariamente.`
-        : `No se ha podido validar en los resultados oficiales el grupo de ${cfg.etiqueta} con el equipo Altamira.`
-    );
-  }
+    if (coincidencias.length !== 1) {
+      throw new Error(
+        coincidencias.length
+          ? `La FFCV devuelve más de un grupo compatible para ${cfg.etiqueta}; no se elegirá uno arbitrariamente.`
+          : `El grupo ${cfg.grupo} aparece en los filtros oficiales, pero su jornada 1 no contiene el código federativo del Altamira (${cfg.equipoCodigo}). Se requiere revisar la referencia de grupo de esta temporada.`
+      );
+    }
 
-  const { competicion, grupo } = coincidencias[0];
-  const datos = {
-    temporada: String(temporada.cod_temporada),
-    competicion: String(competicion.codigo),
-    grupo: String(grupo.codigo),
-    origen: 'API oficial FFCV: temporadas, competiciones, grupos y jornada de validación',
-    temporadaTexto: temporada.nombre,
-    competicionTexto: competicion.nombre,
-    grupoTexto: grupo.nombre,
-    equipoCodigo: cfg.equipoCodigo,
-    equipoValidado: true,
-    categoriasDisponibles: Array.isArray(categorias.grupos_categorias)
+    const { competicion, grupo } = coincidencias[0];
+    const datos = {
+      temporada: String(temporada.cod_temporada),
+      competicion: String(competicion.codigo),
+      grupo: String(grupo.codigo),
+      origen: 'API oficial FFCV: filtros oficiales y validación de jornada 1',
+      temporadaTexto: temporada.nombre,
+      competicionTexto: competicion.nombre,
+      grupoTexto: grupo.nombre,
+      equipoCodigo: cfg.equipoCodigo,
+      equipoValidado: true
+    };
+    cacheConfiguracionesFfcv.set(clave, { consultado: Date.now(), datos });
+    return datos;
   };
-  cacheConfiguracionesFfcv.set(clave, { consultado: Date.now(), datos });
-  return datos;
+
+  const promesa = resolver();
+  promesasConfiguracionesFfcv.set(clave, promesa);
+  try {
+    return await promesa;
+  } finally {
+    promesasConfiguracionesFfcv.delete(clave);
+  }
 }
 
 async function leerResultadosJornadaFfcv(body) {
