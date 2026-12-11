@@ -6042,15 +6042,15 @@ export default function App() {
           const actividadesRecordatorios = [];
           const parseFechaRecordatorio = valor => {
             const texto = String(valor || '').trim();
-            const m = /^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/.exec(texto);
+            const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(texto);
             if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
-            return /^\\d{4}-\\d{2}-\\d{2}$/.test(texto) ? texto : '';
+            return /^\d{4}-\d{2}-\d{2}$/.test(texto) ? texto : '';
           };
           partidosAcumulados.forEach(pt => {
             if (!pt || !['por-jugar', 'pendiente', 'programado'].includes(String(pt.estado || '').toLowerCase())) return;
             const fecha = parseFechaRecordatorio(pt.fecha);
             const hora = String(pt.hora || '').trim().slice(0, 5);
-            if (!fecha || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(hora) || /descansa/i.test(String(pt.rival || ''))) return;
+            if (!fecha || !/^([01]\d|2[0-3]):[0-5]\d$/.test(hora) || /descansa/i.test(String(pt.rival || ''))) return;
             actividadesRecordatorios.push({
               id: String(pt.id || [pt.categoria, pt.jornada, fecha, pt.rival].join('-')),
               tipo: 'partido',
@@ -6064,11 +6064,11 @@ export default function App() {
           const hoyRecordatorios = new Date();
           hoyRecordatorios.setHours(0, 0, 0, 0);
           ENTRENOS.forEach(sede => (sede.grupos || []).forEach(grupo => {
-            const dias = String(grupo.dias || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').split(/\\s+y\\s+/);
+            const dias = String(grupo.dias || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/\s+y\s+/);
             const indices = dias.map(dia => diasRecordatorios[dia.trim()]).filter(dia => dia !== undefined);
             (grupo.sesiones || []).forEach(sesion => {
               const hora = String(sesion.horario || '').split('-')[0].trim();
-              if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(hora)) return;
+              if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(hora)) return;
               indices.forEach(dia => {
                 const diferencia = (dia - hoyRecordatorios.getDay() + 7) % 7;
                 for (let semana = 0; semana < 8; semana += 1) {
@@ -6088,7 +6088,7 @@ export default function App() {
           (eventosClub || []).forEach(evento => {
             const fecha = parseFechaRecordatorio(evento.fecha);
             const hora = String(evento.hora || '').trim().slice(0, 5);
-            if (!evento?.id || !fecha || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(hora)) return;
+            if (!evento?.id || !fecha || !/^([01]\d|2[0-3]):[0-5]\d$/.test(hora)) return;
             actividadesRecordatorios.push({
               id: String(evento.id), tipo: 'evento',
               titulo: String(evento.titulo || 'Evento del club'),
