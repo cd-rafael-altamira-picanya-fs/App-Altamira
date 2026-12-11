@@ -4115,25 +4115,25 @@ const FFCV_RESULTADOS_CATEGORIAS = {
   benjamin: {
     etiqueta: 'Benjamín',
     grupo: 4,
-    competicion: /campionat benjami futsal escolar/i,
+    competicion: /benjami.*futsal|futsal.*benjami/i,
     equipoCodigo: '904778052'
   },
   alevin: {
     etiqueta: 'Alevín',
     grupo: 4,
-    competicion: /campionat alevi futsal escolar/i,
+    competicion: /alevi.*futsal|futsal.*alevi/i,
     equipoCodigo: '28929097'
   },
   juvenil: {
     etiqueta: 'Juvenil',
     grupo: 3,
-    competicion: /2(?:a|ª) juvenil futsal/i,
+    competicion: /juvenil.*futsal|futsal.*juvenil/i,
     equipoCodigo: '905540140'
   },
   valenta: {
     etiqueta: 'Promoción Valenta',
     grupo: 2,
-    competicion: /lliga promocio valenta futsal/i,
+    competicion: /valenta.*futsal|futsal.*valenta/i,
     equipoCodigo: '26848'
   }
 };
@@ -4330,9 +4330,11 @@ async function resolverCodigosCompeticionFfcv(categoria, sesionExistente = null)
       sesion,
       `api/filtros/grupos_fetch.php?cod_competicion=${encodeURIComponent(competicion.codigo)}`
     );
+    // No fijar el número de grupo: cambia según categoría y temporada.
+    // Se recorren los grupos de Valencia y se identifica el correcto por el
+    // código federativo del Altamira en los resultados oficiales.
     const grupos = (respuestaGrupos.grupos || []).filter(grupo =>
-      String(grupo.nombre_delegacion || '').toLowerCase().includes('val') &&
-      new RegExp('(?:grupo|grup)\\s*[- ]?\\s*' + cfg.grupo + '\\b', 'i').test(String(grupo.nombre || ''))
+      String(grupo.nombre_delegacion || '').toLowerCase().includes('val')
     );
 
     for (const grupo of grupos) {
