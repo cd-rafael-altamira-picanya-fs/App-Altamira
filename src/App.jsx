@@ -8665,13 +8665,8 @@ export default function App() {
               </button>
             </div>
 
-            <section className="card partidos-categorias-panel" style={{ marginTop: 12, padding: 14, border: '1px solid rgba(202,170,53,.28)', borderRadius: 16, background: 'rgba(8,28,52,.82)' }}>
-              <div className="info-card-title">Categorías</div>
-              {renderSelectorCategorias()}
-            </section>
+            {renderSelectorCategorias()}
 
-            <section className="card partidos-apartados-panel" style={{ marginTop: 12, padding: 14, border: '1px solid rgba(202,170,53,.28)', borderRadius: 16, background: 'rgba(8,28,52,.82)' }}>
-              <div className="info-card-title">Apartados</div>
             <div className="subtabs section-switcher partidos-subtabs">
               <button
                 type="button"
@@ -8717,7 +8712,7 @@ export default function App() {
                   : 'Partidos disputados, con su marcador y ficha del acta.'}
               </div>
             )}
-            </section>
+
 
             {(() => {
               if (partidosSubtab === 'calendario') return null;
