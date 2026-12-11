@@ -2934,14 +2934,14 @@ body,
 .patrocinadores-seccion-cabecera p,.patrocinadores-colaboradores>p { color:#526477; font-size:12px; line-height:1.5; margin:0 auto; max-width:620px; }
 .patrocinadores-razones { padding:18px 14px; border:1px solid #d7ad45; border-radius:16px; background:linear-gradient(145deg,#1d4778,#102b55); box-shadow:0 5px 15px rgba(15,41,74,.16); }
 .patrocinadores-razones .patrocinadores-seccion-cabecera h3 { color:#f4d36a; }
-.patrocinadores-razones .patrocinadores-seccion-cabecera p { color:#e1eaf4; }
+.patrocinadores-razones .patrocinadores-seccion-cabecera p { color:#e1eaf4; font-size:13px; }
 .patrocinadores-razones .patrocinadores-etiqueta { color:#f4d36a; }
 .patrocinadores-razones-grid { display:grid; grid-template-columns:1fr; gap:9px; }
 .patrocinadores-razon { position:relative; display:grid; grid-template-columns:28px 1fr; gap:4px 9px; padding:13px; border:1px solid rgba(244,211,106,.4); border-radius:12px; background:rgba(255,255,255,.07); color:#fff; }
 .patrocinadores-razon>svg { grid-row:span 2; color:#f4d36a; }
-.patrocinadores-razon strong { color:#f4d36a; font-size:13px; }
-.patrocinadores-razon p { grid-column:2; color:#e7eff9; font-size:11px; line-height:1.45; margin:0; }
-.patrocinadores-numero { position:absolute; top:9px; right:10px; color:rgba(255,255,255,.35); font-size:9px; font-weight:900; }
+.patrocinadores-razon strong { color:#f4d36a; font-size:14px; }
+.patrocinadores-razon p { grid-column:2; color:#e7eff9; font-size:12px; line-height:1.45; margin:0; }
+.patrocinadores-numero { position:absolute; top:9px; right:10px; color:rgba(255,255,255,.35); font-size:10px; font-weight:900; }
 .patrocinadores-formas { padding:18px 14px; border-radius:16px; background:#f2f5f8; border:1px solid #dce4ec; }
 .patrocinadores-formas-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .patrocinadores-formas-grid>div { display:grid; align-content:start; gap:6px; min-height:92px; padding:12px; border-radius:11px; border:1px solid #d9e2eb; background:#fff; border-top:3px solid #d7ad45; }
