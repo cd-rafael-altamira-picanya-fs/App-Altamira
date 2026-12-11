@@ -534,10 +534,11 @@ export default async function handler(req, res) {
         const playerKey = String(entrada?.playerKey || '').trim().slice(0, 180);
         const nombre = String(entrada?.nombre || '').trim().slice(0, 100);
         const estado = String(entrada?.estado || '').trim();
-        if (!playerKey || !nombre || !['asistio', 'falto'].includes(estado)) continue;
+        const categoriaJugador = String(entrada?.categoria || categoria).trim().slice(0, 100);
+        if (!playerKey || !nombre || !categoriaJugador || !['asistio', 'falto'].includes(estado)) continue;
         const id = createHash('sha256').update(sessionId + ':' + playerKey).digest('hex');
         batch.set(db.collection('asistencias_sesiones').doc(id), {
-          sessionId, tipo, fecha, categoria, titulo, playerKey, nombre, estado,
+          sessionId, tipo, fecha, categoria: categoriaJugador, categoriaSesion: categoria, titulo, playerKey, nombre, estado,
           actualizadoPor: user.management.nombre,
           actualizadoEn: FieldValue.serverTimestamp()
         }, { merge: true });
