@@ -9116,8 +9116,7 @@ export default function App() {
                                 </div>
                                 <div className="info-card-sub" style={{ marginTop: 8 }}>
                                   {urlMapaCalendario && (
-                                    <a href={urlMapaCalendario} target="_blank" rel="noopener noreferrer"
-                                      style={{ color: '#7dd3fc', textDecoration: 'underline', textDecorationColor: '#7dd3fc', textUnderlineOffset: 3, fontWeight: 900 }}>
+                                    <a className="calendario-maps-link" href={urlMapaCalendario} target="_blank" rel="noopener noreferrer">
                                       📍 PINCHA AQUI PARA IR AL PARTIDO
                                     </a>
                                   )}
