@@ -3807,3 +3807,13 @@ button.admin-btn {
     font-size: 9.5px !important;
   }
 }
+
+
+/* Excepción de contraste: horarios en negro solo en las dos sedes solicitadas.
+   Esta regla prevalece sobre la jerarquía general de texto de las tarjetas azules. */
+.training-location-card.training-location-black .training-day-title,
+.training-location-card.training-location-black .training-session,
+.training-location-card.training-location-black .training-session-time,
+.training-location-card.training-location-black .training-session-category {
+  color: #000000 !important;
+}
