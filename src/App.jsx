@@ -9876,9 +9876,9 @@ export default function App() {
 
             <section className="patrocinadores-galeria" style={{ margin: '22px 0', padding: '22px', borderRadius: 18, background: 'linear-gradient(145deg, rgba(16,35,62,.96), rgba(28,55,88,.92))', border: '1px solid rgba(202,170,53,.42)' }}>
               <div className="patrocinadores-seccion-cabecera">
-                <span className="patrocinadores-etiqueta">NUESTROS EQUIPOS</span>
-                <h3>El Altamira se construye en equipo.</h3>
-                <p>Estas fotografías pertenecen a las plantillas femeninas del C.D. Rafael Altamira Picanya publicadas en la web oficial del club.</p>
+                <span className="patrocinadores-etiqueta" style={{ color: '#CAAA35', fontSize: 13, fontWeight: 900 }}>NUESTROS EQUIPOS</span>
+                <h3 style={{ color: '#f4d36a', fontSize: '1.2em' }}>El Altamira se construye en equipo.</h3>
+                <p style={{ color: '#ffffff', fontSize: '1.02em' }}>Estas fotografías pertenecen a las plantillas femeninas del C.D. Rafael Altamira Picanya publicadas en la web oficial del club.</p>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: 14, marginTop: 16 }}>
                 <figure style={{ margin: 0, overflow: 'hidden', borderRadius: 14, background: '#0b1728', border: '1px solid rgba(202,170,53,.35)' }}>
