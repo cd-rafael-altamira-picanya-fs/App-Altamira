@@ -4844,7 +4844,7 @@ async function fetchActaHtmlFfcv(urlOriginal,equipoLocalEsperado='',equipoVisita
 
 async function consultarActasDirectasFfcv(partidos,categoria){
  if(!Array.isArray(partidos))return {partidos,debug:{consultadas:0,actualizados:0,actasConPlantilla:0,errores:[]}};
- const debug={enlacesEncontrados:0,consultadas:0,actualizados:0,actasConPlantilla:0,jugadoresLocal:0,jugadoresVisitante:0,errores:[],sinEnlace:0,detalles:[]},salida=[...partidos],indices=[],equiposEsperados=new Map();
+ const debug={enlacesEncontrados:0,consultadas:0,actualizados:0,actasConPlantilla:0,actasSinPlantilla:0,actasConGoles:0,jugadoresLocal:0,jugadoresVisitante:0,errores:[],sinEnlace:0,detalles:[]},salida=[...partidos],indices=[],equiposEsperados=new Map();
  const nombreAltamira='C.D. Rafael Altamira Picanya';
  for(let i=0;i<salida.length;i++){
   const p=salida[i];if(!p)continue;
@@ -4852,22 +4852,41 @@ async function consultarActasDirectasFfcv(partidos,categoria){
   const local=String(p.local||(condicion==='local'?nombreAltamira:p.rival)||'').trim();
   const visitante=String(p.visitante||(condicion==='visitante'?nombreAltamira:p.rival)||'').trim();
   if(!local||!visitante||/^(descansa|descanso)$/i.test(local)||/^(descansa|descanso)$/i.test(visitante))continue;
-  if(p.actaLocal&&p.actaVisitante)continue;
+  if(p.actaLocal&&p.actaVisitante&&p.goleadores)continue;
+  // No descargar actas de encuentros todavía pendientes: reduce peticiones y evita
+  // consumir API en fichas que aún no contienen alineaciones ni goles definitivos.
+  if(String(p.estado||'').toLowerCase()==='pendiente'&&!p.resultado)continue;
   const url=String(p.urlPartido||'').trim();let cod=String(p.codActa||'').trim(),valid=false;
   try{const u=new URL(url),host=u.hostname.toLowerCase();valid=(host==='ffcv.es'||host.endsWith('.ffcv.es'))&&/\/partido\.php$/i.test(u.pathname);cod=cod||u.searchParams.get('cod_partido')||u.searchParams.get('cod_acta')||'';valid=valid&&/^\d+$/.test(cod);}catch{}
   if(!valid){debug.sinEnlace++;continue;}
   salida[i]={...p,codActa:cod};equiposEsperados.set(i,{local,visitante});indices.push(i);
  }
  debug.enlacesEncontrados=indices.length;
- for(let st=0;st<indices.length;st+=4)await Promise.all(indices.slice(st,st+4).map(async idx=>{const p=salida[idx],esperado=equiposEsperados.get(idx);try{
-  const descarga=await fetchActaHtmlFfcv(p.urlPartido,esperado.local,esperado.visitante);debug.consultadas++;
-  const lectura=extraerActaCompletaFfcv(descarga.html,esperado.local,esperado.visitante),plantilla=Boolean(lectura.actaLocal||lectura.actaVisitante);
-  debug.jugadoresLocal+=lectura.recuento?.local||0;debug.jugadoresVisitante+=lectura.recuento?.visitante||0;
-  debug.detalles.push({jornada:p.jornada,local:esperado.local,visitante:esperado.visitante,resultado:lectura.resultado||'',jugadoresLocal:lectura.recuento?.local||0,jugadoresVisitante:lectura.recuento?.visitante||0,motivo:lectura.motivo||'',diagnosticoDescarga:descarga.diagnostico});
-  if(!lectura.resultado&&!plantilla&&!lectura.goleadores){debug.errores.push({jornada:p.jornada,local:esperado.local,visitante:esperado.visitante,motivo:lectura.motivo||'El acta no contiene datos interpretables.'});return;}
-  salida[idx]={...p,...(lectura.resultado?{resultado:lectura.resultado,fuenteResultado:'Acta oficial FFCV'}:{}),estado:'jugados',...(lectura.actaLocal?{actaLocal:lectura.actaLocal}:{}),...(lectura.actaVisitante?{actaVisitante:lectura.actaVisitante}:{}),...(lectura.goleadores?{goleadores:lectura.goleadores}:{}),...(plantilla?{fuenteActa:'Acta oficial FFCV'}:{})};
-  if(lectura.resultado)debug.actualizados++;if(plantilla)debug.actasConPlantilla++;
- }catch(e){const msg=e?.message||'Error consultando acta';debug.errores.push({jornada:p.jornada,local:esperado.local,visitante:esperado.visitante,error:msg});debug.detalles.push({jornada:p.jornada,local:esperado.local,visitante:esperado.visitante,urlPartido:p.urlPartido,error:msg});}}));
+ // Una sola descarga a la vez: evita ráfagas contra FFCV y errores HTTP 429.
+ // Se reintenta únicamente cuando el proveedor limita temporalmente la consulta.
+ for(const idx of indices){
+  const p=salida[idx],esperado=equiposEsperados.get(idx);
+  try{
+   let descarga=null,errorDescarga=null;
+   for(let intento=0;intento<3;intento++){
+    try{descarga=await fetchActaHtmlFfcv(p.urlPartido,esperado.local,esperado.visitante);errorDescarga=null;break;}
+    catch(error){errorDescarga=error;const msg=String(error?.message||'');if(!/429|too many requests|rate limit/i.test(msg)||intento===2)break;await new Promise(resolve=>setTimeout(resolve,700*(intento+1)));}
+   }
+   if(!descarga)throw errorDescarga||new Error('No se pudo descargar el acta.');
+   debug.consultadas++;
+   const lectura=extraerActaCompletaFfcv(descarga.html,esperado.local,esperado.visitante),plantilla=Boolean(lectura.actaLocal||lectura.actaVisitante);
+   const goles=(lectura.goleadores?.local?.length||0)+(lectura.goleadores?.visitante?.length||0);
+   debug.jugadoresLocal+=lectura.recuento?.local||0;debug.jugadoresVisitante+=lectura.recuento?.visitante||0;
+   debug.detalles.push({jornada:p.jornada,codActa:p.codActa||'',local:esperado.local,visitante:esperado.visitante,resultado:lectura.resultado||'',jugadoresLocal:lectura.recuento?.local||0,jugadoresVisitante:lectura.recuento?.visitante||0,golesDetectados:goles,motivo:lectura.motivo||'',diagnosticoDescarga:descarga.diagnostico});
+   if(!lectura.resultado&&!plantilla&&!lectura.goleadores){debug.errores.push({jornada:p.jornada,local:esperado.local,visitante:esperado.visitante,motivo:lectura.motivo||'El acta no contiene datos interpretables.'});}
+   else{
+    salida[idx]={...p,...(lectura.resultado?{resultado:lectura.resultado,fuenteResultado:'Acta oficial FFCV'}:{}),estado:'jugados',...(lectura.actaLocal?{actaLocal:lectura.actaLocal}:{}),...(lectura.actaVisitante?{actaVisitante:lectura.actaVisitante}:{}),...(lectura.goleadores?{goleadores:lectura.goleadores}:{}),...(plantilla?{fuenteActa:'Acta oficial FFCV'}:{})};
+    if(lectura.resultado)debug.actualizados++;
+    if(plantilla)debug.actasConPlantilla++;else debug.actasSinPlantilla++;
+    if(goles)debug.actasConGoles++;
+   }
+  }catch(e){const msg=e?.message||'Error consultando acta';debug.errores.push({jornada:p.jornada,local:esperado.local,visitante:esperado.visitante,error:msg});debug.detalles.push({jornada:p.jornada,local:esperado.local,visitante:esperado.visitante,urlPartido:p.urlPartido,error:msg});}
+ }
  return {partidos:salida,debug};
 }
 async function consultarResultadosAlternativosFutbuteo(partidos, categoria) {
@@ -5192,7 +5211,12 @@ export default async function handler(req, res) {
           jornadasSolicitadas: jornadasHistorial,
           partidosEncontrados: partidosHistorial.length,
           actasConPlantilla: partidosHistorial.filter(p => p.actaLocal || p.actaVisitante).length,
+          actasConPlantillaCompleta: partidosHistorial.filter(p => p.actaLocal?.titulares?.length && p.actaVisitante?.titulares?.length).length,
           actasConGoles: partidosHistorial.filter(p => p.goleadores).length,
+          partidosSinCodigoActa: partidosHistorial.filter(p => !p.codActa).length,
+          actasSinPlantilla: resultadoHistorial.debugActas?.actasSinPlantilla || 0,
+          actasConGolesDetectados: resultadoHistorial.debugActas?.actasConGoles || 0,
+          resumenDescargas: resultadoHistorial.debugActas || {},
           erroresActas: resultadoHistorial.debugActas?.errores || []
         },
         fuente: 'FFCV · API oficial de competición y actas'
