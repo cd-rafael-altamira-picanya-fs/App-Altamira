@@ -158,8 +158,33 @@ function construirUrlsCandidatasFfcv(urlOriginal) {
   return Array.from(new Set(urls));
 }
 
+// Limitador compartido por instancia: serializa todas las peticiones a FFCV,
+// deja al menos 1,2 s entre ellas y respeta Retry-After cuando hay HTTP 429.
+let colaPeticionesFfcv = Promise.resolve();
+let ultimaPeticionFfcv = 0;
+function fetchFfcvConLimite(url, opciones = {}) {
+  const tarea = colaPeticionesFfcv.then(async () => {
+    for (let intento = 0; intento < 3; intento++) {
+      const espera = Math.max(0, 1200 - (Date.now() - ultimaPeticionFfcv));
+      if (espera) await new Promise(resolve => setTimeout(resolve, espera));
+      ultimaPeticionFfcv = Date.now();
+      const respuesta = await fetch(url, opciones);
+      if (respuesta.status !== 429 || intento === 2) return respuesta;
+      let esperaReintento = 2000 * (intento + 1);
+      const retryAfter = Number(respuesta.headers.get('retry-after'));
+      if (Number.isFinite(retryAfter) && retryAfter > 0) {
+        esperaReintento = Math.max(esperaReintento, retryAfter * 1000);
+      }
+      try { await respuesta.body?.cancel(); } catch {}
+      await new Promise(resolve => setTimeout(resolve, esperaReintento));
+    }
+  });
+  colaPeticionesFfcv = tarea.then(() => undefined, () => undefined);
+  return tarea;
+}
+
 async function fetchHtmlFfcv(url) {
-  const resp = await fetch(url, {
+  const resp = await fetchFfcvConLimite(url, {
     headers: {
       'User-Agent':
         'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/126.0.0.0 Mobile Safari/537.36',
@@ -4241,7 +4266,7 @@ function elegirUrlEquipoClubFfcv(htmlClub, clave, respaldo) {
 
 async function crearSesionApiFfcv() {
   const base = 'https://competiciones.ffcv.es/';
-  const pagina = await fetch(base, {
+  const pagina = await fetchFfcvConLimite(base, {
     headers: {
       'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
       'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
@@ -4276,7 +4301,7 @@ async function crearSesionApiFfcv() {
 }
 
 async function consultarApiFfcv(sesion, ruta) {
-  const respuesta = await fetch(new URL(ruta, sesion.base), {
+  const respuesta = await fetchFfcvConLimite(new URL(ruta, sesion.base), {
     headers: sesion.headers,
     cache: 'no-store'
   });
@@ -4824,11 +4849,11 @@ async function fetchActaHtmlFfcv(urlOriginal,equipoLocalEsperado='',equipoVisita
  if(!/^\d+$/.test(String(cod)))throw Error('El enlace no contiene un identificador oficial cod_partido.');
  const urls=['https://competiciones.ffcv.es/partidos/partido.php?cod_partido='+cod,'https://ffcv.es/competiciones/partidos/partido.php?cod_partido='+cod,'https://www.ffcv.es/competiciones/partidos/partido.php?cod_partido='+cod],candidatas=[],errores=[];
  for(const url of urls)try{
-  const resp=await fetch(url,{redirect:'follow',cache:'no-store',headers:{'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36','Accept':'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8','Accept-Language':'es-ES,es;q=0.9,ca;q=0.8','Referer':'https://competiciones.ffcv.es/'}});
+  const resp=await fetchFfcvConLimite(url,{redirect:'follow',cache:'no-store',headers:{'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36','Accept':'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8','Accept-Language':'es-ES,es;q=0.9,ca;q=0.8','Referer':'https://competiciones.ffcv.es/'}});
   if(!resp.ok)throw Error('FFCV respondió '+resp.status);const html=await resp.text(),meta=(html.match(/<meta\b[^>]*>/gi)||[]).find(x=>/\bname\s*=\s*["']ffcv-pt["']/i.test(x)),token=meta?(/\bcontent\s*=\s*["']([^"']+)["']/i.exec(meta)?.[1]||''):'';
   let payload=null,apiError='';
   if(token)try{const cookies=typeof resp.headers.getSetCookie==='function'?resp.headers.getSetCookie():[resp.headers.get('set-cookie')||''],cookie=cookies.map(x=>String(x).split(';')[0]).filter(Boolean).join('; ');
-   const ar=await fetch('https://competiciones.ffcv.es/api/partidos/ficha_partido_ajax.php?cod_partido='+cod,{redirect:'follow',cache:'no-store',headers:{'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36','Accept':'application/json, text/plain, */*','Accept-Language':'es-ES,es;q=0.9,ca;q=0.8','X-FFCV-Page-Token':token,'X-Requested-With':'XMLHttpRequest','Referer':url,...(cookie?{Cookie:cookie}:{})}});
+   const ar=await fetchFfcvConLimite('https://competiciones.ffcv.es/api/partidos/ficha_partido_ajax.php?cod_partido='+cod,{redirect:'follow',cache:'no-store',headers:{'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36','Accept':'application/json, text/plain, */*','Accept-Language':'es-ES,es;q=0.9,ca;q=0.8','X-FFCV-Page-Token':token,'X-Requested-With':'XMLHttpRequest','Referer':url,...(cookie?{Cookie:cookie}:{})}});
    if(!ar.ok)apiError='La API de ficha respondió '+ar.status;else{const data=await ar.json(),raw=JSON.stringify(data||{});if(data&&typeof data==='object'&&/(jugador|equipo|goleador|gol|entrenador|acta|alineaci|dorsal|marcador)/i.test(raw))payload=data;else apiError='JSON sin campos reconocibles de acta.';}
   }catch(e){apiError=e?.message||'No se pudo interpretar AJAX.';}else apiError='La página no entregó el token AJAX.';
   const fuente=payload?JSON.stringify(payload):html,local=leerCampoJsonActaFfcv(fuente,'equipo_local')||leerCampoJsonActaFfcv(fuente,'nombre_equipo_local')||leerCampoJsonActaFfcv(fuente,'equipoLocal')||leerCampoJsonActaFfcv(fuente,'nombreLocal'),visita=leerCampoJsonActaFfcv(fuente,'equipo_visitante')||leerCampoJsonActaFfcv(fuente,'nombre_equipo_visitante')||leerCampoJsonActaFfcv(fuente,'equipoVisitante')||leerCampoJsonActaFfcv(fuente,'nombreVisitante');
