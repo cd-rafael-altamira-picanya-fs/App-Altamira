@@ -5699,6 +5699,37 @@ export default function App() {
   const miIdPerfil = crearIdPerfil(perfil.nombre, perfil.dorsal, perfil.correo || '', perfil.rol || '');
   const miClavePerfil = obtenerClaveUnicaPerfil({ ...perfil, id: miIdPerfil });
 
+  const jugadoresCategoriaRegistroAsistencia = useMemo(() => (Array.isArray(plantilla) ? plantilla : [])
+    .filter(j => normalizarCategoria(j?.categoria || '') === normalizarCategoria(categoriaSesionAsistencia))
+    .filter(j => !esRolSinDorsal(j?.rol))
+    .sort((a,b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es')),
+  [plantilla, categoriaSesionAsistencia]);
+
+  const resumenEstadisticasAsistencia = useMemo(() => {
+    const porJugador = new Map();
+    const sesiones = new Map();
+    for (const registro of registrosAsistenciaSesiones) {
+      if (!registro || !['asistio','falto'].includes(String(registro.estado))) continue;
+      const clave = String(registro.playerKey || '');
+      if (!clave) continue;
+      const actual = porJugador.get(clave) || { nombre: registro.nombre || 'Jugador', categoria: registro.categoria || '', entrenamientos: { asistio: 0, falto: 0 }, partidos: { asistio: 0, falto: 0 } };
+      const grupo = registro.tipo === 'partido' ? 'partidos' : 'entrenamientos';
+      actual[grupo][registro.estado] += 1;
+      porJugador.set(clave, actual);
+      sesiones.set(String(registro.sessionId || registro.id), true);
+    }
+    const jugadores = Array.from(porJugador.values()).map(j => {
+      const total = j.entrenamientos.asistio + j.entrenamientos.falto + j.partidos.asistio + j.partidos.falto;
+      const asistencias = j.entrenamientos.asistio + j.partidos.asistio;
+      return { ...j, porcentaje: total ? Math.round(asistencias / total * 100) : 0 };
+    }).sort((a,b) => b.porcentaje-a.porcentaje || a.nombre.localeCompare(b.nombre,'es'));
+    const totalEntrenos = registrosAsistenciaSesiones.filter(r => r?.tipo === 'entrenamiento' && ['asistio','falto'].includes(r.estado));
+    const totalPartidos = registrosAsistenciaSesiones.filter(r => r?.tipo === 'partido' && ['asistio','falto'].includes(r.estado));
+    const porcentaje = lista => lista.length ? Math.round(lista.filter(r => r.estado === 'asistio').length / lista.length * 100) : null;
+    return { jugadores, sesiones: sesiones.size, porcentajeEntrenos: porcentaje(totalEntrenos), porcentajePartidos: porcentaje(totalPartidos), totalEntrenos: totalEntrenos.length, totalPartidos: totalPartidos.length };
+  }, [registrosAsistenciaSesiones]);
+
+
   const { totalPorJugarCategoria, totalJugadosCategoria } = useMemo(() => {
     const listaSegura = Array.isArray(partidosLista) && partidosLista.length > 0 ? partidosLista : PARTIDOS_BASE_FFCV;
     const catNorm = normalizarCategoria(categoriaActiva || '');
@@ -5813,6 +5844,12 @@ export default function App() {
       setGuardandoRegistroAsistencia(false);
     }
   };
+
+  useEffect(() => {
+    if (!sesionIniciada) return;
+    if (!['directiva', 'dani', 'sergio'].includes(String(perfil?.gestionProfileId || ''))) return;
+    cargarRegistrosAsistenciaSesiones();
+  }, [sesionIniciada, perfil?.gestionProfileId, cargarRegistrosAsistenciaSesiones]);
 
   const cargarEventosClub = useCallback(async () => {
     if (!auth.currentUser) {
