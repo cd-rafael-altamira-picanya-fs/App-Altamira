@@ -9802,7 +9802,7 @@ export default function App() {
                 {avisos.map((a) => {
                   const estaEditando = editandoAvisoId === a.id && puedePublicarAvisos;
                   return (
-                    <div key={a.id} className="card">
+                    <article key={a.id} className={`card aviso-club-card ${a.urgente ? 'aviso-club-urgente' : 'aviso-club-normal'}`}>
                       {estaEditando ? (
                         <form
                           onSubmit={(e) => handleGuardarEdicionAviso(e, a.id)}
@@ -9904,13 +9904,13 @@ export default function App() {
                     const fechaOrigen = a.createdAt?.toDate ? a.createdAt.toDate() : a.createdAt?.seconds ? new Date(a.createdAt.seconds * 1000) : a.fecha ? new Date(a.fecha) : null;
                     const fechaTexto = fechaOrigen && !Number.isNaN(fechaOrigen.getTime()) ? fechaOrigen.toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' }) : 'Fecha no disponible';
                     return (
-                      <article key={a.id} className="card" style={{ padding: 15, borderLeft: leido ? '3px solid rgba(202,170,53,.45)' : '3px solid #CAAA35', opacity: leido ? .82 : 1 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-                          <span className={`tag ${a.urgente ? 'urgent' : ''}`}>{a.urgente ? '🚨 Urgente' : '🔔 Comunicado'}</span>
-                          <span className="info-card-sub">{fechaTexto}</span>
+                      <article key={a.id} className={`card aviso-club-card aviso-club-centro ${a.urgente ? 'aviso-club-urgente' : 'aviso-club-normal'} ${leido ? 'aviso-club-leido' : 'aviso-club-no-leido'}`}>
+                        <div className="aviso-club-cabecera">
+                          <span className={`tag ${a.urgente ? 'urgent' : ''}`}>{a.urgente ? '🚨 AVISO URGENTE' : '🔔 COMUNICADO DEL CLUB'}</span>
+                          <span className="aviso-club-fecha">{fechaTexto}</span>
                         </div>
-                        <h3 className="aviso-heading" style={{ marginTop: 10 }}>{a.titulo || 'Aviso del club'}</h3>
-                        <p className="aviso-body" style={{ whiteSpace: 'pre-wrap' }}>{a.mensaje || ''}</p>
+                        <h3 className="aviso-heading aviso-club-titulo">{a.titulo || 'Aviso del club'}</h3>
+                        <p className="aviso-body aviso-club-mensaje" style={{ whiteSpace: 'pre-wrap' }}>{a.mensaje || ''}</p>
                         <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>
                           {leido ? (
                             <span className="info-card-sub"><CheckCircle2 size={14} style={{ display: 'inline', verticalAlign: 'middle' }} /> Leído</span>
