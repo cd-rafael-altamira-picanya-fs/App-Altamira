@@ -4924,6 +4924,41 @@ export default async function handler(req, res) {
       const resultado = await leerResultadosJornadaFfcv(req.body);
       return res.status(200).json({ ok: true, ...resultado });
     }
+    if (req.body?.modo === 'historial-deportivo-liga') {
+      const categoriaHistorial = String(req.body?.categoria || '').trim();
+      const jornadasHistorial = Array.isArray(req.body?.jornadas)
+        ? [...new Set(req.body.jornadas.map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= 40))].sort((a, b) => a - b)
+        : [];
+      if (!categoriaHistorial || !jornadasHistorial.length || jornadasHistorial.length > 3) {
+        return res.status(400).json({
+          ok: false,
+          error: 'Indica una categoría y un bloque de entre 1 y 3 jornadas.'
+        });
+      }
+      const resultadoHistorial = await leerResultadosJornadaFfcv({
+        categoria: categoriaHistorial,
+        jornadas: jornadasHistorial,
+        soloAltamira: false
+      });
+      const partidosHistorial = (resultadoHistorial.jornadas || []).flatMap(item => item.partidos || []);
+      return res.status(200).json({
+        ok: true,
+        modo: 'historial-deportivo-liga',
+        categoria: categoriaHistorial,
+        temporada: resultadoHistorial.codigos?.temporadaTexto || '',
+        competicion: resultadoHistorial.codigos?.competicionTexto || '',
+        grupo: resultadoHistorial.codigos?.grupoTexto || '',
+        jornadas: resultadoHistorial.jornadas || [],
+        resumen: {
+          jornadasSolicitadas: jornadasHistorial,
+          partidosEncontrados: partidosHistorial.length,
+          actasConPlantilla: partidosHistorial.filter(p => p.actaLocal || p.actaVisitante).length,
+          actasConGoles: partidosHistorial.filter(p => p.goleadores).length,
+          erroresActas: resultadoHistorial.debugActas?.errores || []
+        },
+        fuente: 'FFCV · API oficial de competición y actas'
+      });
+    }
     const { url, categoria = 'Benjamín ♂' } = req.body || {};
     if (!url || typeof url !== 'string' || !url.startsWith('https://ffcv.es/')) {
       return res.status(400).json({ ok: false, error: 'URL de FFCV no válida' });
