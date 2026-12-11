@@ -8665,8 +8665,13 @@ export default function App() {
               </button>
             </div>
 
-            {renderSelectorCategorias()}
+            <section className="card partidos-categorias-panel" style={{ marginTop: 12, padding: 14, border: '1px solid rgba(202,170,53,.28)', borderRadius: 16, background: 'rgba(8,28,52,.82)' }}>
+              <div className="info-card-title">Categorías</div>
+              {renderSelectorCategorias()}
+            </section>
 
+            <section className="card partidos-apartados-panel" style={{ marginTop: 12, padding: 14, border: '1px solid rgba(202,170,53,.28)', borderRadius: 16, background: 'rgba(8,28,52,.82)' }}>
+              <div className="info-card-title">Apartados</div>
             <div className="subtabs section-switcher partidos-subtabs">
               <button
                 type="button"
@@ -8712,6 +8717,7 @@ export default function App() {
                   : 'Partidos disputados, con su marcador y ficha del acta.'}
               </div>
             )}
+            </section>
 
             {(() => {
               if (partidosSubtab === 'calendario') return null;
@@ -9031,7 +9037,7 @@ export default function App() {
               const etiquetasEventoCalendario = { reunion: 'Reunión', torneo: 'Torneo', convivencia: 'Convivencia', excursion: 'Excursión', celebracion: 'Celebración', otro: 'Evento del club' };
               return (
                 <div className="calendario-club" style={{ display: 'grid', gap: 14, marginTop: 14 }}>
-                  <section className="card" style={{ padding: 16 }}>
+                  <section className="card" style={{ padding: 16, border: '1px solid rgba(202,170,53,.34)', borderRadius: 16, background: 'rgba(8,28,52,.88)' }}>
                     <div className="info-card-title"><Calendar size={18} /> Agenda próxima de todo el club</div>
                     <p className="info-card-sub">Partidos de Benjamín, Alevín, Juvenil y Valenta, junto con los eventos publicados. Todo ordenado por fecha y hora.</p>
                     {agendaGeneral.length === 0 ? (
@@ -9069,7 +9075,7 @@ export default function App() {
                       </div>
                     )}
                   </section>
-                  <section className="card" style={{ padding: 16 }}>
+                  <section className="card" style={{ padding: 16, border: '1px solid rgba(202,170,53,.34)', borderRadius: 16, background: 'rgba(8,28,52,.88)' }}>
                     <div className="info-card-title"><Calendar size={18} /> Publicar evento del club</div>
                     <p className="info-card-sub">Directiva y entrenadores pueden añadir reuniones, torneos, convivencias, excursiones y celebraciones. Los eventos se comparten con todos los usuarios del club.</p>
                     {puedePublicarAvisos && ['directiva', 'dani', 'sergio'].includes(String(perfil?.gestionProfileId || '')) && (
@@ -9094,7 +9100,7 @@ export default function App() {
                       <RefreshCw size={14} /> {cargandoEventosClub ? 'Actualizando…' : 'Actualizar agenda'}
                     </button>
                   </section>
-                  <section className="card" style={{ padding: 16 }}>
+                  <section className="card" style={{ padding: 16, border: '1px solid rgba(202,170,53,.34)', borderRadius: 16, background: 'rgba(8,28,52,.88)' }}>
                     <div className="info-card-title"><Calendar size={18} /> Horarios semanales de entrenamientos</div>
                     <p className="info-card-sub">Horarios generales publicados actualmente en la sección El club.</p>
                     <div style={{ display: 'grid', gap: 12, marginTop: 12 }}>
