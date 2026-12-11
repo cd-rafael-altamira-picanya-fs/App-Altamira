@@ -524,7 +524,7 @@ export default async function handler(req, res) {
       const titulo = String(raw.titulo || '').trim().slice(0, 140);
       const sessionId = String(raw.sessionId || '').trim();
       const entradas = Array.isArray(req.body?.asistencias) ? req.body.asistencias.slice(0, 100) : [];
-      if (!['entrenamiento', 'partido'].includes(tipo) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(fecha) ||
+      if (!['entrenamiento', 'partido'].includes(tipo) || !/^\d{4}-\d{2}-\d{2}$/.test(fecha) ||
           !categoria || !titulo || !/^[a-zA-Z0-9_-]{1,180}$/.test(sessionId) || !entradas.length) {
         return res.status(400).json({ error: 'La sesión o las asistencias no son válidas.' });
       }
