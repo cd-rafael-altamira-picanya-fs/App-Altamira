@@ -4969,7 +4969,7 @@ export default async function handler(req, res) {
           const gs = await consultarApiFfcv(sesionDiagnostico, `api/filtros/grupos_fetch.php?cod_competicion=${encodeURIComponent(comp.codigo)}`);
           const gruposValencia = (gs.grupos || []).filter(g => /val[eè]ncia/i.test(String(g.nombre_delegacion || '')));
           const gruposVerificados = [];
-          if (String(req.query?.validarequipo || '') === '1' && /lliga promocio valenta futsal/i.test(comp.nombre)) {
+          if (String(req.query?.validarequipo || '') === '1' && normalizarClaveFfcvResolver(comp.nombre).includes('lliga promocio valenta futsal')) {
             for (const grupo of gruposValencia) {
               const ruta = 'api/partidos/resultados_por_grupo_jornada_data.php?cod_temporada=' +
                 encodeURIComponent(temporada.cod_temporada) + '&cod_competicion=' +
