@@ -9208,7 +9208,22 @@ export default function App() {
                               <div className="tag">{etiquetasEventoCalendario[item.tipo] || 'Evento del club'}</div>
                               <div style={{ color: '#f4d36a', fontWeight: 800, textTransform: 'capitalize', marginTop: 8 }}>{fechaTexto}{item.hora ? ' · ' + item.hora : ''}</div>
                               <div style={{ fontWeight: 800, marginTop: 6 }}>{item.titulo || 'Evento del club'}</div>
-                              {item.lugar && <div className="info-card-sub" style={{ marginTop: 5 }}>📍 {item.lugar}</div>}
+                              {item.lugar && (
+                                <div className="info-card-sub" style={{ marginTop: 5 }}>
+                                  {String(item.tipo || '').toLowerCase() === 'torneo' ? (
+                                    <a
+                                      className="calendario-maps-link"
+                                      href={construirUrlGoogleMapsPartido(item.lugar)}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                    >
+                                      📍 PINCHA AQUI PARA IR AL TORNEO
+                                    </a>
+                                  ) : (
+                                    <>📍 {item.lugar}</>
+                                  )}
+                                </div>
+                              )}
                               {item.descripcion && <div style={{ marginTop: 7, whiteSpace: 'pre-wrap' }}>{item.descripcion}</div>}
                             </article>
                           );
