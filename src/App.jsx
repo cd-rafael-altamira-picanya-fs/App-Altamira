@@ -9241,6 +9241,7 @@ export default function App() {
               const formatoFechaCalendario = fecha => fecha.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
               const etiquetasEventoCalendario = { reunion: 'Reunión', torneo: 'Torneo', convivencia: 'Convivencia', excursion: 'Excursión', celebracion: 'Celebración', otro: 'Evento del club' };
               return (
+                <>
                 <div className="card" style={{ padding: 13, border: '1px solid rgba(202,170,53,.34)', borderRadius: 14, background: 'rgba(8,28,52,.88)' }}>
                 <div className="info-card-title" style={{ marginBottom: 9 }}>Consultar calendario</div>
                 <div className="category-bar section-switcher" style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
@@ -9418,6 +9419,7 @@ export default function App() {
                     </div>
                   </section>
                 </div>
+                </>
               );
             })()}
           </div>
