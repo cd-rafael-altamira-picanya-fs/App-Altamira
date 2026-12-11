@@ -4133,6 +4133,7 @@ const FFCV_RESULTADOS_CATEGORIAS = {
   valenta: {
     etiqueta: 'Promoción Valenta',
     grupo: 2,
+    grupoCodigoTemporada2026: '905431730',
     competicion: /valenta.*futsal|futsal.*valenta/i,
     equipoCodigo: '26848'
   }
@@ -4338,8 +4339,13 @@ async function resolverCodigosCompeticionFfcv(categoria, sesionExistente = null)
       const gruposValencia = (respuestaGrupos.grupos || []).filter(grupo =>
         normalizarClaveFfcvResolver(grupo.nombre_delegacion).includes('valencia')
       );
+      const codigoGrupoValidado = clave === 'valenta' && /2026\\s*[-/]\\s*2027/.test(normalizarClaveFfcvResolver(temporada.nombre))
+        ? String(cfg.grupoCodigoTemporada2026 || '') : '';
       const patronGrupo = new RegExp(`(?:grupo|grup)\\s*[- ]?\\s*${Number(cfg.grupo)}\\b`, 'i');
-      const candidatos = gruposValencia.filter(grupo => patronGrupo.test(String(grupo.nombre || '')));
+      const candidatos = gruposValencia.filter(grupo =>
+        (codigoGrupoValidado && String(grupo.codigo) === codigoGrupoValidado) ||
+        patronGrupo.test(String(grupo.nombre || ''))
+      );
       if (candidatos.length !== 1) {
         throw new Error(
           candidatos.length
