@@ -213,9 +213,9 @@ function construirUrlGoogleMapsPartido(pabellonRaw, urlMapaRaw = '') {
     }
   }
 
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    `${nombreInstalacion}, Valencia`
-  )}`;
+  // Para cualquier instalación o dirección nueva, enviar el texto completo a Google Maps.
+  // Google Maps resuelve el lugar y sus coordenadas al abrir el enlace.
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(nombreInstalacion)}`;
 }
 
 const UBICACIONES_POR_CATEGORIA_Y_FECHA_FFCV = {
