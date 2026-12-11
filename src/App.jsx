@@ -9806,11 +9806,11 @@ export default function App() {
                     <div className="training-location-title">{sede.sede}</div>
                     {sede.grupos.map((grupo) => (
                       <div key={grupo.dias} className="training-day-group">
-                        <div className="training-day-title">{grupo.dias}</div>
+                        <div className="training-day-title" style={sede.sede === 'Colegio Baladre' ? { color: '#000000' } : undefined}>{grupo.dias}</div>
                         {grupo.sesiones.map((sesion) => (
                           <div key={sesion.categoria} className="training-session">
-                            <span className="training-session-time">{sesion.horario}</span>
-                            <span className="training-session-category">{sesion.categoria}</span>
+                            <span className="training-session-time" style={sede.sede === 'Colegio Baladre' ? { color: '#000000' } : undefined}>{sesion.horario}</span>
+                            <span className="training-session-category" style={sede.sede === 'Colegio Baladre' ? { color: '#000000' } : undefined}>{sesion.categoria}</span>
                           </div>
                         ))}
                       </div>
