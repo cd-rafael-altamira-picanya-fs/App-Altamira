@@ -3830,3 +3830,61 @@ body .card.training-location-card.training-location-black .training-day-group * 
   -webkit-text-fill-color: #000000 !important;
   text-shadow: none !important;
 }
+
+
+/* Ajuste visible y prioritario de tamaños en los bloques de Patrocinadores solicitados.
+   Se limita a estos textos y prevalece sobre reglas generales de tarjetas. */
+body .patrocinadores-page .patrocinadores-manifiesto p {
+  font-size: 15px !important;
+  line-height: 1.6 !important;
+}
+body .patrocinadores-page .patrocinadores-hero-pro p {
+  font-size: 16px !important;
+  line-height: 1.55 !important;
+}
+body .patrocinadores-page .patrocinadores-hero-note {
+  font-size: 13px !important;
+  line-height: 1.45 !important;
+}
+body .patrocinadores-page .patrocinadores-razones .patrocinadores-seccion-cabecera p {
+  font-size: 15px !important;
+  line-height: 1.55 !important;
+}
+body .patrocinadores-page .patrocinadores-razon strong {
+  font-size: 16px !important;
+}
+body .patrocinadores-page .patrocinadores-razon p {
+  font-size: 14px !important;
+  line-height: 1.5 !important;
+}
+body .patrocinadores-page .patrocinadores-numero {
+  font-size: 11px !important;
+}
+body .patrocinadores-page .patrocinadores-formas .patrocinadores-seccion-cabecera p {
+  font-size: 15px !important;
+  line-height: 1.55 !important;
+}
+body .patrocinadores-page .patrocinadores-formas-grid strong {
+  font-size: 15px !important;
+}
+body .patrocinadores-page .patrocinadores-formas-grid span {
+  font-size: 13px !important;
+  line-height: 1.45 !important;
+}
+body .patrocinadores-page .patrocinadores-visibilidad-copy h3 {
+  font-size: 24px !important;
+  line-height: 1.2 !important;
+}
+body .patrocinadores-page .patrocinadores-visibilidad-copy p,
+body .patrocinadores-page .patrocinadores-visibilidad-copy li {
+  font-size: 14px !important;
+  line-height: 1.55 !important;
+}
+body .patrocinadores-page .patrocinadores-contacto-final h3 {
+  font-size: 23px !important;
+  line-height: 1.2 !important;
+}
+body .patrocinadores-page .patrocinadores-contacto-final p {
+  font-size: 14px !important;
+  line-height: 1.55 !important;
+}
