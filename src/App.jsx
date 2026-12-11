@@ -9236,7 +9236,51 @@ export default function App() {
               const eventosCalendario = (Array.isArray(eventosClub) ? eventosClub : [])
                 .map(evento => ({ ...evento, fechaCalendario: parsearFechaCalendario(evento.fecha), tipoAgenda: 'evento', horaAgenda: String(evento.hora || '') }))
                 .filter(evento => evento.fechaCalendario && evento.fechaCalendario >= hoy);
-              const agendaGeneral = [...listaCalendario, ...eventosCalendario]
+              const filtroCategoriaEntrenos = normalizarCategoria(calendarioCategoriaFiltro || '');
+              const entrenamientosCalendario = [];
+              const diasSemanaEntrenos = { domingo: 0, lunes: 1, martes: 2, miercoles: 3, jueves: 4, viernes: 5, sabado: 6 };
+              const coincideCategoriaEntreno = categoriaEntreno => {
+                if (calendarioCategoriaFiltro === 'todo') return true;
+                const categoria = normalizarCategoria(categoriaEntreno || '');
+                if (filtroCategoriaEntrenos.includes('benjamin')) return categoria.includes('benjamin');
+                if (filtroCategoriaEntrenos.includes('alevin')) return categoria.includes('alevin');
+                if (filtroCategoriaEntrenos.includes('juvenil')) return categoria.includes('juvenil');
+                if (filtroCategoriaEntrenos.includes('valenta')) return categoria.includes('seniorfemenino') || categoria.includes('valenta');
+                return false;
+              };
+              const hoyEntrenos = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+              ENTRENOS.forEach(sede => {
+                (sede.grupos || []).forEach(grupo => {
+                  const dias = String(grupo.dias || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').split(/\\s+y\\s+/);
+                  const indicesDias = dias.map(dia => diasSemanaEntrenos[dia.trim()]).filter(dia => dia !== undefined);
+                  (grupo.sesiones || []).forEach(sesion => {
+                    if (!coincideCategoriaEntreno(sesion.categoria)) return;
+                    const horaInicio = String(sesion.horario || '').split('-')[0].trim();
+                    indicesDias.forEach(diaSemana => {
+                      const diferencia = (diaSemana - hoyEntrenos.getDay() + 7) % 7;
+                      for (let semana = 0; semana < 8; semana += 1) {
+                        const fechaEntreno = new Date(hoyEntrenos);
+                        fechaEntreno.setDate(fechaEntreno.getDate() + diferencia + (semana * 7));
+                        const fechaISO = `${fechaEntreno.getFullYear()}-${String(fechaEntreno.getMonth() + 1).padStart(2, '0')}-${String(fechaEntreno.getDate()).padStart(2, '0')}`;
+                        entrenamientosCalendario.push({
+                          id: `entreno-${fechaISO}-${normalizarCategoria(sesion.categoria)}-${horaInicio}-${normalizarCategoria(sede.sede)}`,
+                          tipoAgenda: 'entrenamiento',
+                          tipo: 'entrenamiento',
+                          titulo: `Entrenamiento · ${sesion.categoria}`,
+                          categoria: sesion.categoria,
+                          horario: sesion.horario,
+                          hora: horaInicio,
+                          horaAgenda: horaInicio,
+                          lugar: sede.sede,
+                          fecha: fechaISO,
+                          fechaCalendario: fechaEntreno
+                        });
+                      }
+                    });
+                  });
+                });
+              });
+              const agendaGeneral = [...listaCalendario, ...eventosCalendario, ...entrenamientosCalendario]
                 .sort((a, b) => a.fechaCalendario - b.fechaCalendario || a.horaAgenda.localeCompare(b.horaAgenda));
               const formatoFechaCalendario = fecha => fecha.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
               const etiquetasEventoCalendario = { reunion: 'Reunión', torneo: 'Torneo', convivencia: 'Convivencia', excursion: 'Excursión', celebracion: 'Celebración', otro: 'Evento del club' };
@@ -9256,9 +9300,9 @@ export default function App() {
               <div className="calendario-club" style={{ display: 'grid', gap: 14, marginTop: 14 }}>
                   <section className="card" style={{ padding: 16, border: '1px solid rgba(202,170,53,.34)', borderRadius: 16, background: 'rgba(8,28,52,.88)' }}>
                     <div className="info-card-title"><Calendar size={18} /> Agenda próxima: {calendarioCategoriaFiltro === 'todo' ? 'Todo el club' : calendarioCategoriaFiltro}</div>
-                    <p className="info-card-sub">{calendarioCategoriaFiltro === 'todo' ? 'Partidos de Benjamín, Alevín, Juvenil y Valenta, junto con los eventos publicados del club.' : `Partidos de ${calendarioCategoriaFiltro} y eventos publicados del club.`} Todo ordenado por fecha y hora.</p>
+                    <p className="info-card-sub">{calendarioCategoriaFiltro === 'todo' ? 'Partidos de Benjamín, Alevín, Juvenil y Valenta, junto con entrenamientos y eventos publicados del club.' : `Partidos, entrenamientos y eventos de ${calendarioCategoriaFiltro}.`} Todo ordenado por fecha y hora.</p>
                     {agendaGeneral.length === 0 ? (
-                      <div className="empty-state-card" style={{ marginTop: 10 }}>No hay próximos partidos ni eventos con fecha confirmada.</div>
+                      <div className="empty-state-card" style={{ marginTop: 10 }}>No hay próximos partidos, entrenamientos ni eventos con fecha confirmada.</div>
                     ) : (
                       <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
                         {agendaGeneral.map((item, idx) => {
@@ -9305,6 +9349,24 @@ export default function App() {
                                     Confirmados: {confirmadosCalendario}
                                   </span>
                                 </div>
+                              </article>
+                            );
+                          }
+                          if (item.tipoAgenda === 'entrenamiento') {
+                            const urlMapaEntreno = construirUrlGoogleMapsPartido(item.lugar);
+                            return (
+                              <article key={item.id} className="partido-card" style={{ padding: 13, borderRadius: 13, borderLeft: '4px solid #7dd3fc' }}>
+                                <div className="tag">🏃 ENTRENAMIENTO · {item.categoria}</div>
+                                <div style={{ color: '#f4d36a', fontWeight: 800, textTransform: 'capitalize', marginTop: 8 }}>{fechaTexto}</div>
+                                <div style={{ fontWeight: 850, marginTop: 6 }}>{item.titulo}</div>
+                                <div style={{ color: '#fff', marginTop: 5 }}>🕒 {item.horario}</div>
+                                {item.lugar && (
+                                  <div className="info-card-sub" style={{ marginTop: 7 }}>
+                                    <a className="calendario-maps-link" href={urlMapaEntreno} target="_blank" rel="noopener noreferrer">
+                                      📍 {item.lugar} · CÓMO LLEGAR
+                                    </a>
+                                  </div>
+                                )}
                               </article>
                             );
                           }
