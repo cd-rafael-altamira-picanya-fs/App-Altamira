@@ -9013,34 +9013,56 @@ export default function App() {
                 .filter(pt =>
                   pt &&
                   typeof pt === 'object' &&
-                  normalizarCategoria(pt.categoria || '') === normalizarCategoria(categoriaActiva || '')
+                  !['jugado','jugados','finalizado','disputado'].includes(String(pt.estado || '').toLowerCase()) &&
+                  String(pt.rival || '').toLowerCase() !== 'descansa' &&
+                  String(pt.condicion || '').toLowerCase() !== 'descanso' &&
+                  String(pt.local || '').toLowerCase() !== 'descansa' &&
+                  String(pt.visitante || '').toLowerCase() !== 'descansa'
                 )
                 .map(pt => ({ ...pt, fechaCalendario: parsearFechaCalendario(pt.fecha) }))
-                .filter(pt => pt.fechaCalendario && pt.fechaCalendario >= hoy && !['jugado','jugados','finalizado','disputado'].includes(String(pt.estado || '').toLowerCase()) && String(pt.rival || '').toLowerCase() !== 'descansa' && String(pt.condicion || '').toLowerCase() !== 'descanso')
-                .sort((a, b) => a.fechaCalendario - b.fechaCalendario || String(a.hora || '').localeCompare(String(b.hora || '')));
+                .filter(pt => pt.fechaCalendario && pt.fechaCalendario >= hoy)
+                .map(pt => ({ ...pt, tipoAgenda: 'partido', horaAgenda: String(pt.hora || '') }));
+              const eventosCalendario = (Array.isArray(eventosClub) ? eventosClub : [])
+                .map(evento => ({ ...evento, fechaCalendario: parsearFechaCalendario(evento.fecha), tipoAgenda: 'evento', horaAgenda: String(evento.hora || '') }))
+                .filter(evento => evento.fechaCalendario && evento.fechaCalendario >= hoy);
+              const agendaGeneral = [...listaCalendario, ...eventosCalendario]
+                .sort((a, b) => a.fechaCalendario - b.fechaCalendario || a.horaAgenda.localeCompare(b.horaAgenda));
               const formatoFechaCalendario = fecha => fecha.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+              const etiquetasEventoCalendario = { reunion: 'Reunión', torneo: 'Torneo', convivencia: 'Convivencia', excursion: 'Excursión', celebracion: 'Celebración', otro: 'Evento del club' };
               return (
                 <div className="calendario-club" style={{ display: 'grid', gap: 14, marginTop: 14 }}>
                   <section className="card" style={{ padding: 16 }}>
-                    <div className="info-card-title"><Calendar size={18} /> Próximos partidos de {String(categoriaActiva || 'esta categoría')}</div>
-                    <p className="info-card-sub">Agenda conjunta del club, ordenada por fecha. Los partidos se muestran con los datos que ya están guardados en la app.</p>
-                    {listaCalendario.length === 0 ? (
-                      <div className="empty-state-card" style={{ marginTop: 10 }}>No hay próximos partidos con fecha confirmada.</div>
+                    <div className="info-card-title"><Calendar size={18} /> Agenda próxima de todo el club</div>
+                    <p className="info-card-sub">Partidos de Benjamín, Alevín, Juvenil y Valenta, junto con los eventos publicados. Todo ordenado por fecha y hora.</p>
+                    {agendaGeneral.length === 0 ? (
+                      <div className="empty-state-card" style={{ marginTop: 10 }}>No hay próximos partidos ni eventos con fecha confirmada.</div>
                     ) : (
                       <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
-                        {listaCalendario.map((pt, idx) => {
-                          const local = String(pt.local || (String(pt.condicion || '').toLowerCase() === 'local' ? NOMBRE_CLUB_APP : pt.rival || 'Rival por confirmar'));
-                          const visitante = String(pt.visitante || (String(pt.condicion || '').toLowerCase() === 'local' ? pt.rival || 'Rival por confirmar' : NOMBRE_CLUB_APP));
+                        {agendaGeneral.map((item, idx) => {
+                          const fechaTexto = formatoFechaCalendario(item.fechaCalendario);
+                          if (item.tipoAgenda === 'partido') {
+                            const local = String(item.local || (String(item.condicion || '').toLowerCase() === 'local' ? NOMBRE_CLUB_APP : item.rival || 'Rival por confirmar'));
+                            const visitante = String(item.visitante || (String(item.condicion || '').toLowerCase() === 'local' ? item.rival || 'Rival por confirmar' : NOMBRE_CLUB_APP));
+                            return (
+                              <article key={item.id || `agenda-partido-${idx}`} className="partido-card" style={{ padding: 13, borderRadius: 13 }}>
+                                <div className="tag"><TextoConSignoGenero texto={item.categoria || 'Partido'} /> · Partido</div>
+                                <div style={{ color: '#f4d36a', fontWeight: 800, textTransform: 'capitalize', marginTop: 8 }}>{fechaTexto}</div>
+                                <div className="partido-equipos" style={{ marginTop: 8 }}>
+                                  <div className={`partido-equipo partido-equipo-local ${local === NOMBRE_CLUB_APP ? 'partido-equipo-club' : ''}`}>{local}</div>
+                                  <div className="partido-centro"><strong>{item.hora || 'Hora pendiente'}</strong></div>
+                                  <div className={`partido-equipo partido-equipo-visitante ${visitante === NOMBRE_CLUB_APP ? 'partido-equipo-club' : ''}`}>{visitante}</div>
+                                </div>
+                                {item.pabellon && <div className="info-card-sub" style={{ marginTop: 8 }}>📍 {item.pabellon}</div>}
+                              </article>
+                            );
+                          }
                           return (
-                            <article key={pt.id || `calendario-${idx}`} className="partido-card" style={{ padding: 13, borderRadius: 13 }}>
-                              <div className="tag"><TextoConSignoGenero texto={pt.categoria || 'Categoría por confirmar'} /></div>
-                              <div style={{ color: '#f4d36a', fontWeight: 800, textTransform: 'capitalize', marginTop: 8 }}>{formatoFechaCalendario(pt.fechaCalendario)}</div>
-                              <div className="partido-equipos" style={{ marginTop: 8 }}>
-                                <div className={`partido-equipo partido-equipo-local ${local === NOMBRE_CLUB_APP ? 'partido-equipo-club' : ''}`}>{local}</div>
-                                <div className="partido-centro"><strong>{pt.hora || 'Hora pendiente'}</strong></div>
-                                <div className={`partido-equipo partido-equipo-visitante ${visitante === NOMBRE_CLUB_APP ? 'partido-equipo-club' : ''}`}>{visitante}</div>
-                              </div>
-                              {pt.pabellon && <div className="info-card-sub" style={{ marginTop: 8 }}>📍 {pt.pabellon}</div>}
+                            <article key={item.id || `agenda-evento-${idx}`} className="partido-card" style={{ padding: 13, borderRadius: 13 }}>
+                              <div className="tag">{etiquetasEventoCalendario[item.tipo] || 'Evento del club'}</div>
+                              <div style={{ color: '#f4d36a', fontWeight: 800, textTransform: 'capitalize', marginTop: 8 }}>{fechaTexto}{item.hora ? ' · ' + item.hora : ''}</div>
+                              <div style={{ fontWeight: 800, marginTop: 6 }}>{item.titulo || 'Evento del club'}</div>
+                              {item.lugar && <div className="info-card-sub" style={{ marginTop: 5 }}>📍 {item.lugar}</div>}
+                              {item.descripcion && <div style={{ marginTop: 7, whiteSpace: 'pre-wrap' }}>{item.descripcion}</div>}
                             </article>
                           );
                         })}
@@ -9048,8 +9070,8 @@ export default function App() {
                     )}
                   </section>
                   <section className="card" style={{ padding: 16 }}>
-                    <div className="info-card-title"><Calendar size={18} /> Eventos del club</div>
-                    <p className="info-card-sub">Reuniones, torneos, convivencias, excursiones y celebraciones. Los eventos publicados se comparten con todos los usuarios del club.</p>
+                    <div className="info-card-title"><Calendar size={18} /> Publicar evento del club</div>
+                    <p className="info-card-sub">Directiva y entrenadores pueden añadir reuniones, torneos, convivencias, excursiones y celebraciones. Los eventos se comparten con todos los usuarios del club.</p>
                     {puedePublicarAvisos && ['directiva', 'dani', 'sergio'].includes(String(perfil?.gestionProfileId || '')) && (
                       <form onSubmit={guardarEventoClub} style={{ display: 'grid', gap: 9, marginTop: 12 }}>
                         <input required maxLength={90} placeholder="Nombre del evento *" value={nuevoEventoClub.titulo} onChange={e => setNuevoEventoClub(v => ({ ...v, titulo: e.target.value }))} />
@@ -9068,30 +9090,10 @@ export default function App() {
                       </form>
                     )}
                     {errorEventosClub && <div className="empty-state-card" style={{ marginTop: 10 }}>{errorEventosClub}</div>}
-                    {cargandoEventosClub ? <div className="empty-state-card" style={{ marginTop: 10 }}>Cargando eventos…</div> : eventosClub.length === 0 ? (
-                      <div className="empty-state-card" style={{ marginTop: 10 }}>Todavía no hay eventos publicados.</div>
-                    ) : (
-                      <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
-                        {eventosClub.map(evento => {
-                          const fechaEvento = String(evento.fecha || '').split('-');
-                          const fechaBonita = fechaEvento.length === 3 ? new Date(Number(fechaEvento[0]), Number(fechaEvento[1]) - 1, Number(fechaEvento[2])).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : evento.fecha;
-                          const etiquetas = { reunion: 'Reunión', torneo: 'Torneo', convivencia: 'Convivencia', excursion: 'Excursión', celebracion: 'Celebración', otro: 'Evento del club' };
-                          return (
-                            <article key={evento.id} className="partido-card" style={{ padding: 13, borderRadius: 13 }}>
-                              <div className="tag">{etiquetas[evento.tipo] || 'Evento del club'}</div>
-                              <div style={{ color: '#f4d36a', fontWeight: 800, textTransform: 'capitalize', marginTop: 8 }}>{fechaBonita}{evento.hora ? ' · ' + evento.hora : ''}</div>
-                              <div style={{ fontWeight: 800, marginTop: 6 }}>{evento.titulo}</div>
-                              {evento.lugar && <div className="info-card-sub" style={{ marginTop: 5 }}>📍 {evento.lugar}</div>}
-                              {evento.descripcion && <div style={{ marginTop: 7, whiteSpace: 'pre-wrap' }}>{evento.descripcion}</div>}
-                              {evento.creadoPor && <div className="info-card-sub" style={{ marginTop: 7 }}>Publicado por {evento.creadoPor}</div>}
-                            </article>
-                          );
-                        })}
-                      </div>
-                    )}
-                    <button type="button" className="btn-rsvp" style={{ marginTop: 10 }} onClick={cargarEventosClub} disabled={cargandoEventosClub}>Actualizar eventos</button>
+                    <button type="button" className="btn-rsvp" style={{ marginTop: 10 }} onClick={cargarEventosClub} disabled={cargandoEventosClub}>
+                      <RefreshCw size={14} /> {cargandoEventosClub ? 'Actualizando…' : 'Actualizar agenda'}
+                    </button>
                   </section>
-
                   <section className="card" style={{ padding: 16 }}>
                     <div className="info-card-title"><Calendar size={18} /> Horarios semanales de entrenamientos</div>
                     <p className="info-card-sub">Horarios generales publicados actualmente en la sección El club.</p>
