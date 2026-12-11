@@ -3771,3 +3771,29 @@ button.admin-btn {
     font-size: 11.5px !important;
   }
 }
+
+
+/* Mantener las pestañas de Partidos y Asistencia en una sola línea, también en móvil. */
+.partidos-subtabs {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
+  overflow-x: auto !important;
+  white-space: nowrap !important;
+}
+.partidos-subtabs > button.subtab {
+  flex: 1 0 auto !important;
+  white-space: nowrap !important;
+  word-break: keep-all !important;
+  overflow-wrap: normal !important;
+  padding-left: 7px !important;
+  padding-right: 7px !important;
+}
+@media (max-width: 480px) {
+  .partidos-subtabs > button.subtab {
+    flex: 1 0 auto !important;
+    font-size: 10px !important;
+    padding-left: 5px !important;
+    padding-right: 5px !important;
+  }
+}
