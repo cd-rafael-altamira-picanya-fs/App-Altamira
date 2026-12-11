@@ -5701,10 +5701,10 @@ export default function App() {
   const miClavePerfil = obtenerClaveUnicaPerfil({ ...perfil, id: miIdPerfil });
 
   const jugadoresCategoriaRegistroAsistencia = useMemo(() => (Array.isArray(plantilla) ? plantilla : [])
-    .filter(j => normalizarCategoria(j?.categoria || '') === normalizarCategoria(categoriaSesionAsistencia))
     .filter(j => !esRolSinDorsal(j?.rol))
-    .sort((a,b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es')),
-  [plantilla, categoriaSesionAsistencia]);
+    .filter(j => String(j?.nombre || '').trim() && String(j?.categoria || '').trim())
+    .sort((a,b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es') || String(a.categoria || '').localeCompare(String(b.categoria || ''), 'es')),
+  [plantilla]);
 
   const jugadoresFiltradosRegistroAsistencia = useMemo(() => {
     const termino = String(busquedaJugadorAsistencia || '').trim().toLocaleLowerCase('es')
@@ -5837,16 +5837,17 @@ export default function App() {
     setErrorRegistroAsistencia('');
     try {
       const token = await auth.currentUser.getIdToken();
-      const sessionId = `${tipoSesionAsistencia}-${fechaSesionAsistencia}-${normalizarCategoria(categoriaSesionAsistencia)}-${normalizarCategoria(tituloSesionAsistencia).slice(0,35)}`.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0,180);
+      const sessionId = `${tipoSesionAsistencia}-${fechaSesionAsistencia}-club-${normalizarCategoria(tituloSesionAsistencia).slice(0,35)}`.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0,180);
       const response = await fetch('/api/historial-jugadores', {
         method: 'POST', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
         body: JSON.stringify({
           action: 'registrar-asistencia-sesion',
-          sesion: { sessionId, tipo: tipoSesionAsistencia, fecha: fechaSesionAsistencia, categoria: categoriaSesionAsistencia, titulo: tituloSesionAsistencia },
+          sesion: { sessionId, tipo: tipoSesionAsistencia, fecha: fechaSesionAsistencia, categoria: 'Todas', titulo: tituloSesionAsistencia },
           asistencias: seleccionados.map(j => ({
             playerKey: obtenerClaveUnicaPerfil(j),
             nombre: j.nombre,
+            categoria: j.categoria,
             estado: marcasSesionAsistencia[obtenerClaveUnicaPerfil(j)]
           }))
         })
@@ -5881,17 +5882,12 @@ export default function App() {
         <label style={{display:'grid',gap:5,color:'#fff',fontSize:13}}>Fecha
           <input type="date" value={fechaSesionAsistencia} onChange={e=>setFechaSesionAsistencia(e.target.value)} style={{width:'100%',padding:10,borderRadius:9}}/>
         </label>
-        <label style={{display:'grid',gap:5,color:'#fff',fontSize:13}}>Categoría
-          <select value={categoriaSesionAsistencia} onChange={e=>{setCategoriaSesionAsistencia(e.target.value);setMarcasSesionAsistencia({});}} style={{width:'100%',padding:10,borderRadius:9}}>
-            {CATEGORIAS_VISIBLES_CLUB.map(cat=><option key={cat} value={cat}>{cat}</option>)}
-          </select>
-        </label>
       </div>
       <label style={{display:'grid',gap:5,color:'#fff',fontSize:13,marginTop:9}}>Descripción de la sesión
         <input type="text" maxLength={140} value={tituloSesionAsistencia} onChange={e=>setTituloSesionAsistencia(e.target.value)} placeholder={tipoSesionAsistencia==='partido'?'Ej. Partido contra el rival':'Ej. Entrenamiento semanal'} style={{width:'100%',padding:10,borderRadius:9}}/>
       </label>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap',marginTop:13}}>
-        <strong style={{color:'#f4d36a'}}>Jugadores · {jugadoresFiltradosRegistroAsistencia.length} de {jugadoresCategoriaRegistroAsistencia.length}</strong>
+        <strong style={{color:'#f4d36a'}}>Jugadores del club · {jugadoresFiltradosRegistroAsistencia.length} de {jugadoresCategoriaRegistroAsistencia.length}</strong>
         <span className="info-card-sub">Marca asistencia o falta</span>
       </div>
       <label style={{display:'grid',gap:5,color:'#fff',fontSize:13,marginTop:10}}>
@@ -5903,7 +5899,7 @@ export default function App() {
           {jugadoresFiltradosRegistroAsistencia.map(j=>{
             const key=obtenerClaveUnicaPerfil(j);
             return <div key={key} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) minmax(125px, .75fr)',gap:8,alignItems:'center',padding:'8px 10px',borderRadius:9,background:'rgba(255,255,255,.055)'}}>
-              <span style={{color:'#fff',fontWeight:650}}>{j.nombre}</span>
+              <span style={{color:'#fff',fontWeight:650}}>{j.nombre}<span className="info-card-sub" style={{display:'block'}}>{j.categoria}</span></span>
               <select aria-label={'Asistencia de '+j.nombre} value={marcasSesionAsistencia[key]||''} onChange={e=>setMarcasSesionAsistencia(actual=>({...actual,[key]:e.target.value}))} style={{width:'100%',padding:8,borderRadius:8}}>
                 <option value="">Sin marcar</option><option value="asistio">Asistió</option><option value="falto">Faltó</option>
               </select>
