@@ -7915,7 +7915,11 @@ export default function App() {
               <div className="home-eyebrow">FÚTBOL SALA · PICANYA</div>
               <h2>C.D. Rafael Altamira <span>Picanya</span></h2>
               <p className="home-description">
-                Bienvenido al C.D. Rafael Altamira Picanya. Aquí tienes toda la actualidad del club: próximos partidos, resultados, clasificación, plantilla, noticias y mucho más. Si formas parte del equipo, accede a tu espacio privado para jugadores y cuerpo técnico. Y si eres colaborador, apoyas nuestro proyecto o te gustaría formar parte de nuestro club, gracias por acercarte a nosotros y ayudarnos a seguir creciendo. ¡Este club también es vuestro! Somos más que un equipo: somos una familia que crece gracias al esfuerzo, la ilusión y el apoyo de todos.
+                <strong>Bienvenido al C.D. Rafael Altamira Picanya.</strong><br /><br />
+                Aquí tienes toda la actualidad del club: próximos partidos, resultados, clasificación, plantilla, noticias y mucho más.<br /><br />
+                Si formas parte del equipo, accede a tu espacio privado para jugadores y cuerpo técnico.<br /><br />
+                Y si eres colaborador, apoyas nuestro proyecto o te gustaría formar parte de nuestro club, gracias por acercarte a nosotros y ayudarnos a seguir creciendo. ¡Este club también es vuestro!<br /><br />
+                <strong>Somos más que un equipo: somos una familia que crece gracias al esfuerzo, la ilusión y el apoyo de todos.</strong>
               </p>
               <div className="home-actions">
                 <button type="button" className="home-secondary-btn" onClick={() => { setModoRegistroJugador(false); setMostrarAccesoPublico(true); }}>
@@ -8683,7 +8687,11 @@ export default function App() {
             <div className="home-hero-inner">
               <div className="home-eyebrow">FÚTBOL SALA · PICANYA</div>
               <h2>C.D. Rafael Altamira <span>Picanya</span></h2>
-              <p className="home-description">Bienvenido al C.D. Rafael Altamira Picanya. Aquí tienes toda la actualidad del club: próximos partidos, resultados, clasificación, plantilla, noticias y mucho más. Si formas parte del equipo, accede a tu espacio privado para jugadores y cuerpo técnico. Y si eres colaborador, apoyas nuestro proyecto o te gustaría formar parte de nuestro club, gracias por acercarte a nosotros y ayudarnos a seguir creciendo. ¡Este club también es vuestro! Somos más que un equipo: somos una familia que crece gracias al esfuerzo, la ilusión y el apoyo de todos.</p>
+              <p className="home-description"><strong>Bienvenido al C.D. Rafael Altamira Picanya.</strong><br /><br />
+                Aquí tienes toda la actualidad del club: próximos partidos, resultados, clasificación, plantilla, noticias y mucho más.<br /><br />
+                Si formas parte del equipo, accede a tu espacio privado para jugadores y cuerpo técnico.<br /><br />
+                Y si eres colaborador, apoyas nuestro proyecto o te gustaría formar parte de nuestro club, gracias por acercarte a nosotros y ayudarnos a seguir creciendo. ¡Este club también es vuestro!<br /><br />
+                <strong>Somos más que un equipo: somos una familia que crece gracias al esfuerzo, la ilusión y el apoyo de todos.</strong></p>
               <div className="home-actions">
                 <button type="button" className="home-primary-btn" onClick={() => setTab('partidos')}>Ver partidos <ArrowRight size={22} /></button>
                 <button type="button" className="home-secondary-btn" onClick={() => setTab('patrocinadores')}><Handshake size={20} /> Colaboradores</button>
