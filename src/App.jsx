@@ -5729,7 +5729,7 @@ export default function App() {
   const guardarEdicionEntrenamiento = async e => {
     e.preventDefault();
     if (!entrenamientoEditando?.id || !['directiva', 'dani', 'sergio'].includes(String(perfil?.gestionProfileId || ''))) { mostrarAlerta('Solo Directiva y entrenadores pueden editar los entrenamientos.'); return; }
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(entrenamientoEditando.fecha) || !/^([01]\\d|2[0-3]):[0-5]\\d\\s*-\\s*([01]\\d|2[0-3]):[0-5]\\d$/.test(entrenamientoEditando.horario.trim())) { mostrarAlerta('Indica una fecha y un horario válidos (por ejemplo, 18:00 - 19:00).'); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(entrenamientoEditando.fecha) || !/^([01]\d|2[0-3]):[0-5]\d\s*-\s*([01]\d|2[0-3]):[0-5]\d$/.test(entrenamientoEditando.horario.trim())) { mostrarAlerta('Indica una fecha y un horario válidos (por ejemplo, 18:00 - 19:00).'); return; }
     if (!auth.currentUser) { mostrarAlerta('Vuelve a entrar con tu cuenta verificada para editar el entrenamiento.'); return; }
     setGuardandoEntrenamiento(true);
     try {
@@ -9110,7 +9110,7 @@ export default function App() {
                 if (!partidos.length) return <div className="empty-state-card" style={{ padding: 18, textAlign: 'center' }}>{totalPartidos ? 'No hay partidos para este filtro.' : 'Todavía no se han recuperado partidos de FFCV para esta categoría.'}</div>;
                 const fechaVisible = valor => {
                   const f = String(valor || '').trim();
-                  const m = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(f);
+                  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(f);
                   if (m) return `${m[3]}/${m[2]}/${m[1]}`;
                   return f || 'Fecha sin confirmar';
                 };
