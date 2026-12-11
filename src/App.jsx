@@ -8667,7 +8667,7 @@ export default function App() {
 
             {renderSelectorCategorias()}
 
-            <div className="subtabs section-switcher">
+            <div className="subtabs section-switcher partidos-subtabs">
               <button
                 type="button"
                 className={`subtab ${partidosSubtab === 'partidos' ? 'active' : ''}`}
