@@ -9045,7 +9045,7 @@ export default function App() {
                             const visitante = String(item.visitante || (String(item.condicion || '').toLowerCase() === 'local' ? item.rival || 'Rival por confirmar' : NOMBRE_CLUB_APP));
                             return (
                               <article key={item.id || `agenda-partido-${idx}`} className="partido-card" style={{ padding: 13, borderRadius: 13 }}>
-                                <div className="tag"><span style={{ color: '#f4d36a', WebkitTextFillColor: '#f4d36a', fontWeight: 900, opacity: 1, visibility: 'visible' }}>{String(item.categoria || 'Partido').trim()}</span> · Partido</div>
+                                <div className="tag"><span style={{ color: '#000000', WebkitTextFillColor: '#000000', fontWeight: 900, opacity: 1, visibility: 'visible' }}>{String(item.categoria || 'Partido').trim()}</span> · Partido</div>
                                 <div style={{ color: '#f4d36a', fontWeight: 800, textTransform: 'capitalize', marginTop: 8 }}>{fechaTexto}</div>
                                 <div className="partido-equipos" style={{ marginTop: 8 }}>
                                   <div className={`partido-equipo partido-equipo-local ${local === NOMBRE_CLUB_APP ? 'partido-equipo-club' : ''}`}>{local}</div>
