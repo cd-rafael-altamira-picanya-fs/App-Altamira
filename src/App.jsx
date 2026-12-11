@@ -6035,6 +6035,81 @@ export default function App() {
       setPartidosLista(partidosAcumulados);
       guardarLocalSeguro(CLAVE_PARTIDOS_LOCAL, partidosAcumulados);
 
+      // Publica una copia de solo lectura de la agenda para que el backend
+      // pueda calcular recordatorios aunque ningún móvil tenga la app abierta.
+      if (auth.currentUser && ['directiva', 'dani', 'sergio'].includes(String(perfil?.gestionProfileId || ''))) {
+        try {
+          const actividadesRecordatorios = [];
+          const parseFechaRecordatorio = valor => {
+            const texto = String(valor || '').trim();
+            const m = /^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/.exec(texto);
+            if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+            return /^\\d{4}-\\d{2}-\\d{2}$/.test(texto) ? texto : '';
+          };
+          partidosAcumulados.forEach(pt => {
+            if (!pt || !['por-jugar', 'pendiente', 'programado'].includes(String(pt.estado || '').toLowerCase())) return;
+            const fecha = parseFechaRecordatorio(pt.fecha);
+            const hora = String(pt.hora || '').trim().slice(0, 5);
+            if (!fecha || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(hora) || /descansa/i.test(String(pt.rival || ''))) return;
+            actividadesRecordatorios.push({
+              id: String(pt.id || [pt.categoria, pt.jornada, fecha, pt.rival].join('-')),
+              tipo: 'partido',
+              titulo: `Partido · ${pt.rival || pt.local || pt.visitante || 'C.D. Rafael Altamira'}`,
+              categoria: String(pt.categoria || ''),
+              fecha, hora, lugar: String(pt.pabellon || ''),
+              urlMapa: String(pt.urlMapa || '')
+            });
+          });
+          const diasRecordatorios = { domingo: 0, lunes: 1, martes: 2, miercoles: 3, jueves: 4, viernes: 5, sabado: 6 };
+          const hoyRecordatorios = new Date();
+          hoyRecordatorios.setHours(0, 0, 0, 0);
+          ENTRENOS.forEach(sede => (sede.grupos || []).forEach(grupo => {
+            const dias = String(grupo.dias || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').split(/\\s+y\\s+/);
+            const indices = dias.map(dia => diasRecordatorios[dia.trim()]).filter(dia => dia !== undefined);
+            (grupo.sesiones || []).forEach(sesion => {
+              const hora = String(sesion.horario || '').split('-')[0].trim();
+              if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(hora)) return;
+              indices.forEach(dia => {
+                const diferencia = (dia - hoyRecordatorios.getDay() + 7) % 7;
+                for (let semana = 0; semana < 8; semana += 1) {
+                  const fecha = new Date(hoyRecordatorios);
+                  fecha.setDate(fecha.getDate() + diferencia + semana * 7);
+                  const fechaISO = `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
+                  actividadesRecordatorios.push({
+                    id: `entreno-${fechaISO}-${normalizarCategoria(sesion.categoria)}-${hora}-${normalizarCategoria(sede.sede)}`,
+                    tipo: 'entrenamiento', titulo: `Entrenamiento · ${sesion.categoria}`,
+                    categoria: String(sesion.categoria || ''), fecha: fechaISO, hora,
+                    lugar: String(sede.sede || '')
+                  });
+                }
+              });
+            });
+          }));
+          (eventosClub || []).forEach(evento => {
+            const fecha = parseFechaRecordatorio(evento.fecha);
+            const hora = String(evento.hora || '').trim().slice(0, 5);
+            if (!evento?.id || !fecha || !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(hora)) return;
+            actividadesRecordatorios.push({
+              id: String(evento.id), tipo: 'evento',
+              titulo: String(evento.titulo || 'Evento del club'),
+              categoria: '', fecha, hora, lugar: String(evento.lugar || '')
+            });
+          });
+          const tokenRecordatorios = await auth.currentUser.getIdToken();
+          const respuestaRecordatorios = await fetch('/api/recordatorios-calendario', {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tokenRecordatorios },
+            body: JSON.stringify({ action: 'guardar-agenda', actividades: actividadesRecordatorios })
+          });
+          const datosRecordatorios = await respuestaRecordatorios.json().catch(() => ({}));
+          if (!respuestaRecordatorios.ok || !datosRecordatorios.ok) {
+            console.warn('[recordatorios-calendario] No se pudo actualizar la agenda para recordatorios.');
+          }
+        } catch (errorRecordatorios) {
+          console.warn('[recordatorios-calendario] Sincronización pendiente:', errorRecordatorios?.message || 'error');
+        }
+      }
+
       if (JSON.stringify(clasificacionesAcumuladas) !== JSON.stringify(clasificacionesPorCategoria || {})) {
         setClasificacionesPorCategoria(clasificacionesAcumuladas);
         guardarLocalSeguro('cdra_clasificaciones_ffcv', clasificacionesAcumuladas);
