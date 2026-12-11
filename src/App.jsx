@@ -8767,7 +8767,7 @@ export default function App() {
                       <button type="button" className="btn-rsvp" onClick={cargarAsistenciasCompartidas} disabled={cargandoAsistenciaCompartida}>
                         <RefreshCw size={14} /> {cargandoAsistenciaCompartida ? 'Actualizando…' : 'Actualizar respuestas'}
                       </button>
-                      {errorAsistenciaCompartida && <span role="alert" style={{fontSize:12,color:'#fca5a5'}}>{errorAsistenciaCompartida}</span>}
+                      {errorAsistenciaCompartida && <span role="alert" style={{fontSize:12,color:'#000000',WebkitTextFillColor:'#000000'}}>{errorAsistenciaCompartida}</span>}
                     </div>
                     {filtrados.map((pt, idx) => {
                       // Lectura defensiva: esta vista nunca modifica el partido ni sus respuestas.
