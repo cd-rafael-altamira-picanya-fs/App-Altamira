@@ -4696,7 +4696,7 @@ function extraerGoleadoresActaFfcv(fuente, marcador) {
   const recorrer = (obj, ladoHeradado = '', ruta = '', profundidad = 0) => {
     if (!obj || typeof obj !== 'object' || profundidad > 12) return;
     if (Array.isArray(obj)) {
-      if (ladoHeradado && /gol|anot|incidenc|evento/i.test(ruta)) candidatos[ladoHeradado].push(obj);
+      if (ladoHeradado && /gol|anot|incidenc|evento/i.test(ruta) && !candidatos[ladoHeradado].includes(obj)) candidatos[ladoHeradado].push(obj);
       for (const item of obj) recorrer(item, ladoHeradado, ruta, profundidad + 1);
       return;
     }
@@ -4707,7 +4707,7 @@ function extraerGoleadoresActaFfcv(fuente, marcador) {
       else if (/(visitante|visita|equipo2|team2)/.test(k)) lado = 'visitante';
       if (Array.isArray(valor) && /gol|anot|incidenc|evento/i.test(k)) {
         const ladoLista = lado || (/(local|equipo1|team1)/.test(k) ? 'local' : /(visitante|visita|equipo2|team2)/.test(k) ? 'visitante' : '');
-        if (ladoLista) candidatos[ladoLista].push(valor);
+        if (ladoLista && !candidatos[ladoLista].includes(valor)) candidatos[ladoLista].push(valor);
       }
       if (valor && typeof valor === 'object') recorrer(valor, lado, clave, profundidad + 1);
     }
@@ -4729,20 +4729,16 @@ function extraerGoleadoresActaFfcv(fuente, marcador) {
       const minuto = minutoTexto
         ? (/['′’]/.test(minutoTexto) ? minutoTexto : `${minutoTexto.replace(/\s*(?:min|mins|minutos)\.?$/i, '')}'`)
         : '';
-      if (!salida.some(x => normalizarClave(x.nombre) === normalizarClave(nombre) && x.minutos === minuto)) {
-        salida.push({ nombre, minutos: minuto });
-      }
+      salida.push({ nombre, minutos: minuto });
     }
     return salida;
   };
   for (const lado of ['local','visitante']) {
-    const unicos = [];
-    for (const lista of candidatos[lado]) {
-      for (const item of convertir(lista)) {
-        if (!unicos.some(x => normalizarClave(x.nombre) === normalizarClave(item.nombre) && x.minutos === item.minutos)) unicos.push(item);
-      }
-    }
-    listas[lado] = unicos;
+    // La FFCV puede registrar dos tantos del mismo jugador en el mismo minuto.
+    // Elegimos el listado oficial más completo y conservamos cada evento, sin
+    // colapsar goles legítimos por compartir jugador y minuto.
+    const listaCompleta = [...candidatos[lado]].sort((a, b) => b.length - a.length)[0] || [];
+    listas[lado] = convertir(listaCompleta);
   }
   if (!listas.local.length && !listas.visitante.length) return null;
   const partesMarcador = /^(\d{1,2})\s*[-:]\s*(\d{1,2})$/.exec(String(marcador?.resultado || '').trim());
