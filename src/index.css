@@ -3774,11 +3774,10 @@ button.admin-btn {
 }
 
 
-/* Pestañas de Partidos y Asistencia: fila fija, sin desplazamiento horizontal,
-   con las etiquetas centradas y las cuatro opciones repartidas en el ancho disponible. */
+/* Marcadores, Calendario del club y Control de asistencia en una sola fila. */
 .partidos-subtabs {
   display: grid !important;
-  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   flex-wrap: nowrap !important;
   align-items: stretch !important;
   overflow: hidden !important;
