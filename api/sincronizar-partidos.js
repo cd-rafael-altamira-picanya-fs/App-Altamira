@@ -4915,6 +4915,90 @@ function obtenerJornadasPasadasCategoria(categoria) {
 }
 
 export default async function handler(req, res) {
+  // Diagnóstico público, limitado y de solo lectura para comprobar desde Vercel
+  // la sesión, los filtros oficiales y una única acta real de la FFCV.
+  if (req.method === 'GET' && req.query?.diagnostico === 'ffcv') {
+    const categoriaDiagnostico = String(req.query?.categoria || '').trim();
+    const jornadaDiagnostico = Number(req.query?.jornada || 1);
+    const etapasDiagnostico = [];
+    if (!categoriaDiagnostico || !Number.isInteger(jornadaDiagnostico) || jornadaDiagnostico < 1 || jornadaDiagnostico > 40) {
+      return res.status(400).json({ ok: false, error: 'Indica categoria y una jornada válida (1-40).' });
+    }
+    try {
+      const sesionDiagnostico = await crearSesionApiFfcv();
+      etapasDiagnostico.push({
+        paso: 'sesion',
+        ok: true,
+        tokenDisponible: Boolean(sesionDiagnostico.headers?.['X-FFCV-Page-Token']),
+        cookieDisponible: Boolean(sesionDiagnostico.headers?.Cookie)
+      });
+      const codigosDiagnostico = await resolverCodigosCompeticionFfcv(categoriaDiagnostico, sesionDiagnostico);
+      etapasDiagnostico.push({ paso: 'competicion-y-grupo', ok: true, codigos: codigosDiagnostico });
+      const consultaDiagnostico = new URL('api/partidos/resultados_por_grupo_jornada_data.php', sesionDiagnostico.base);
+      consultaDiagnostico.searchParams.set('cod_temporada', codigosDiagnostico.temporada);
+      consultaDiagnostico.searchParams.set('cod_competicion', codigosDiagnostico.competicion);
+      consultaDiagnostico.searchParams.set('cod_grupo', codigosDiagnostico.grupo);
+      consultaDiagnostico.searchParams.set('cod_jornada', String(jornadaDiagnostico));
+      const respuestaDiagnostico = await consultarApiFfcv(
+        sesionDiagnostico,
+        consultaDiagnostico.pathname.replace(/^\//, '') + consultaDiagnostico.search
+      );
+      const partidosDiagnostico = Array.isArray(respuestaDiagnostico.partidos) ? respuestaDiagnostico.partidos : [];
+      etapasDiagnostico.push({ paso: 'jornada', ok: true, partidosEncontrados: partidosDiagnostico.length });
+      const conActa = partidosDiagnostico.find(p => {
+        const url = String(p.url_partido || p.url_acta || p.enlace_acta || p.url_ficha || '').trim();
+        const cod = String(p.codacta || p.cod_acta || p.id_acta || p.codigo_acta || '').trim();
+        return Boolean(url || cod);
+      });
+      if (!conActa) {
+        etapasDiagnostico.push({ paso: 'acta', ok: false, motivo: 'La jornada consultada no devuelve ningún enlace ni código de acta.' });
+        return res.status(200).json({ ok: true, categoria: categoriaDiagnostico, jornada: jornadaDiagnostico, etapas: etapasDiagnostico });
+      }
+      const codActaDiagnostico = String(conActa.codacta || conActa.cod_acta || conActa.id_acta || conActa.codigo_acta || '').trim();
+      const urlRawDiagnostico = String(conActa.url_partido || conActa.url_acta || conActa.enlace_acta || conActa.url_ficha || '').trim();
+      const urlActaDiagnostico = urlRawDiagnostico
+        ? (urlRawDiagnostico.startsWith('http') ? urlRawDiagnostico : new URL(urlRawDiagnostico, 'https://competiciones.ffcv.es').toString())
+        : 'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=' + encodeURIComponent(codActaDiagnostico);
+      const localDiagnostico = String(conActa.local || conActa.equipo_local || conActa.nombre_equipo_local || '').trim();
+      const visitanteDiagnostico = String(conActa.visitante || conActa.equipo_visitante || conActa.nombre_equipo_visitante || '').trim();
+      const descargaDiagnostico = await fetchActaHtmlFfcv(urlActaDiagnostico, localDiagnostico, visitanteDiagnostico);
+      const lecturaDiagnostico = extraerActaCompletaFfcv(descargaDiagnostico.html, localDiagnostico, visitanteDiagnostico);
+      etapasDiagnostico.push({
+        paso: 'acta',
+        ok: true,
+        codigoActa: codActaDiagnostico || '',
+        origen: descargaDiagnostico.diagnostico?.origen || '',
+        equiposCoinciden: Boolean(descargaDiagnostico.diagnostico?.coincideLocal && descargaDiagnostico.diagnostico?.coincideVisitante),
+        marcadorLeido: lecturaDiagnostico.resultado || '',
+        golesDetectados: (lecturaDiagnostico.goleadores?.local?.length || 0) + (lecturaDiagnostico.goleadores?.visitante?.length || 0),
+        jugadoresLocal: lecturaDiagnostico.recuento?.local || 0,
+        jugadoresVisitante: lecturaDiagnostico.recuento?.visitante || 0,
+        motivo: lecturaDiagnostico.motivo || ''
+      });
+      return res.status(200).json({
+        ok: true,
+        categoria: categoriaDiagnostico,
+        jornada: jornadaDiagnostico,
+        temporada: codigosDiagnostico.temporadaTexto,
+        competicion: codigosDiagnostico.competicionTexto,
+        grupo: codigosDiagnostico.grupoTexto,
+        etapas: etapasDiagnostico
+      });
+    } catch (errorDiagnostico) {
+      etapasDiagnostico.push({
+        paso: 'error',
+        ok: false,
+        mensaje: errorDiagnostico?.message || 'Error desconocido consultando FFCV.'
+      });
+      return res.status(502).json({
+        ok: false,
+        categoria: categoriaDiagnostico,
+        jornada: jornadaDiagnostico,
+        etapas: etapasDiagnostico
+      });
+    }
+  }
+
   if (req.method !== 'POST') {
     return res.status(405).json({ ok: false, error: 'Método no permitido' });
   }
