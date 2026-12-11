@@ -4952,6 +4952,28 @@ export default async function handler(req, res) {
         tokenDisponible: Boolean(sesionDiagnostico.headers?.['X-FFCV-Page-Token']),
         cookieDisponible: Boolean(sesionDiagnostico.headers?.Cookie)
       });
+      if (String(req.query?.listargrupos || '') === '1') {
+        const temporadas = await consultarApiFfcv(sesionDiagnostico, 'api/filtros/temporadas_fetch.php');
+        const temporada = (temporadas.temporadas || []).find(x =>
+          /2026\\s*[-/]\\s*2027/.test(normalizarClaveFfcvResolver(x.nombre).replace(/\\s/g, ''))
+        ) || (temporadas.temporadas || []).find(x => String(x.cod_temporada) === '22');
+        if (!temporada?.cod_temporada) throw new Error('No se encontró temporada 2026/2027.');
+        const comps = await consultarApiFfcv(sesionDiagnostico, `api/filtros/competiciones_fetch.php?temporada=${encodeURIComponent(temporada.cod_temporada)}`);
+        const cfg = FFCV_RESULTADOS_CATEGORIAS[obtenerClaveCategoriaResultados(categoriaDiagnostico)];
+        const candidatas = (comps.competiciones || []).filter(x =>
+          String(x.codigo_tipo_juego) === '3' && String(x.Activa ?? '1') === '1' &&
+          cfg.competicion.test(normalizarClaveFfcvResolver(x.nombre))
+        );
+        const salida = [];
+        for (const comp of candidatas) {
+          const gs = await consultarApiFfcv(sesionDiagnostico, `api/filtros/grupos_fetch.php?cod_competicion=${encodeURIComponent(comp.codigo)}`);
+          salida.push({ competicion: comp.nombre, codigoCompeticion: comp.codigo,
+            grupos: (gs.grupos || []).filter(g => /valencia/i.test(String(g.nombre_delegacion || '')))
+              .map(g => ({ codigo: g.codigo, nombre: g.nombre, nombre_delegacion: g.nombre_delegacion, categoria: g.categoria, grupo: g.grupo }))
+          });
+        }
+        return res.status(200).json({ ok: true, temporada: temporada.nombre, salida });
+      }
       const codigosDiagnostico = await resolverCodigosCompeticionFfcv(categoriaDiagnostico, sesionDiagnostico);
       etapasDiagnostico.push({ paso: 'competicion-y-grupo', ok: true, codigos: codigosDiagnostico });
       const consultaDiagnostico = new URL('api/partidos/resultados_por_grupo_jornada_data.php', sesionDiagnostico.base);
