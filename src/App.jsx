@@ -5737,6 +5737,47 @@ export default function App() {
     }
   };
 
+  const eliminarRespuestaAsistencia = async (partidoId, actorKey, nombre) => {
+    if (!['directiva', 'dani', 'sergio'].includes(String(perfil?.gestionProfileId || ''))) {
+      mostrarAlerta('Solo Directiva y entrenadores pueden eliminar respuestas.');
+      return;
+    }
+    if (!window.confirm(`¿Eliminar la respuesta de asistencia de ${nombre || 'este jugador'}? Volverá a quedar sin responder.`)) return;
+    const usuario = auth.currentUser;
+    if (!usuario) {
+      mostrarAlerta('Inicia sesión con tu cuenta verificada del club.');
+      return;
+    }
+    try {
+      const token = await usuario.getIdToken();
+      const response = await fetch('/api/historial-jugadores', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ action: 'eliminar-asistencia', partidoId, actorKey })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo eliminar la respuesta.');
+      setAsistenciasCompartidas(actual => {
+        const siguiente = { ...actual, [partidoId]: { ...(actual[partidoId] || {}) } };
+        delete siguiente[partidoId][actorKey];
+        return siguiente;
+      });
+      setPartidosLista(actual => {
+        const base = Array.isArray(actual) && actual.length ? actual : PARTIDOS_BASE_FFCV;
+        const siguiente = base.map(pt => {
+          if (String(pt?.id || '') !== String(partidoId)) return pt;
+          const asistencia = { ...(pt.asistencia && typeof pt.asistencia === 'object' ? pt.asistencia : {}) };
+          delete asistencia[actorKey];
+          return { ...pt, asistencia };
+        });
+        guardarLocalSeguro(CLAVE_PARTIDOS_LOCAL, siguiente);
+        return siguiente;
+      });
+    } catch (error) {
+      mostrarAlerta(error.message || 'No se pudo eliminar la respuesta.');
+    }
+  };
+
   const marcarAsistenciaPartido = async (partidoId, estadoAsis) => {
     const usuario = auth.currentUser;
     if (!usuario) {
@@ -8780,7 +8821,7 @@ export default function App() {
                           return [];
                         }
                       })();
-                      const validas = respuestas.filter(v =>
+                      const validas = Object.entries(pt?.asistencia && typeof pt.asistencia === 'object' ? pt.asistencia : {}).map(([actorKey, respuesta]) => ({ ...respuesta, actorKey })).filter(v =>
                         v && typeof v === 'object' &&
                         ['si', 'no'].includes(String(v.estado || '').trim().toLowerCase())
                       );
@@ -8823,8 +8864,11 @@ export default function App() {
                                 const estadoRespuesta = String(respuesta.estado || '').trim().toLowerCase();
                                 return (
                                   <div key={`${pt.id || idx}-respuesta-${i}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '8px 10px', borderRadius: 9, background: 'rgba(255,255,255,.06)' }}>
-                                    <span style={{ color: '#fff', fontSize: 13 }}>{String(respuesta.nombre || 'Perfil sin nombre')}</span>
-                                    <strong style={{ color: estadoRespuesta === 'si' ? '#86efac' : '#fca5a5', fontSize: 12 }}>{estadoRespuesta === 'si' ? 'ASISTE' : 'NO ASISTE'}</strong>
+                                    <span style={{ color: '#fff', fontSize: 13, flex: 1 }}>{String(respuesta.nombre || 'Perfil sin nombre')}</span>
+                                    <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                      <strong style={{ color: estadoRespuesta === 'si' ? '#86efac' : '#fca5a5', fontSize: 12 }}>{estadoRespuesta === 'si' ? 'ASISTE' : 'NO ASISTE'}</strong>
+                                      <button type="button" className="btn-rsvp" style={{ padding: '5px 8px', minWidth: 0 }} aria-label={`Eliminar respuesta de ${respuesta.nombre || 'jugador'}`} title="Eliminar respuesta" onClick={() => eliminarRespuestaAsistencia(pt.id, respuesta.actorKey, respuesta.nombre)}>🗑️</button>
+                                    </span>
                                   </div>
                                 );
                               })}
