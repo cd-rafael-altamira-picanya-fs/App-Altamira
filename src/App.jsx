@@ -5227,6 +5227,15 @@ export default function App() {
   const [ligaSubtab, setLigaSubtab] = useState('tabla');
   const [partidosSubtab, setPartidosSubtab] = useState('calendario');
   const [calendarioCategoriaFiltro, setCalendarioCategoriaFiltro] = useState('todo');
+  const [calendarioVista, setCalendarioVista] = useState('mes');
+  const [calendarioMesVisible, setCalendarioMesVisible] = useState(() => {
+    const ahora = new Date();
+    return new Date(ahora.getFullYear(), ahora.getMonth(), 1);
+  });
+  const [calendarioDiaSeleccionado, setCalendarioDiaSeleccionado] = useState(() => {
+    const ahora = new Date();
+    return `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
+  });
   const [clasificacionesPorCategoria, setClasificacionesPorCategoria] = useState(() => {
     try {
       const guardadas = JSON.parse(localStorage.getItem('cdra_clasificaciones_ffcv') || '{}');
@@ -9284,6 +9293,26 @@ export default function App() {
                 .sort((a, b) => a.fechaCalendario - b.fechaCalendario || a.horaAgenda.localeCompare(b.horaAgenda));
               const formatoFechaCalendario = fecha => fecha.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
               const etiquetasEventoCalendario = { reunion: 'Reunión', torneo: 'Torneo', convivencia: 'Convivencia', excursion: 'Excursión', celebracion: 'Celebración', otro: 'Evento del club' };
+              const claveFechaCalendario = fecha => `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
+              const inicioMesCalendario = new Date(calendarioMesVisible.getFullYear(), calendarioMesVisible.getMonth(), 1);
+              const desplazamientoMesCalendario = (inicioMesCalendario.getDay() + 6) % 7;
+              const diasMesCalendario = new Date(calendarioMesVisible.getFullYear(), calendarioMesVisible.getMonth() + 1, 0).getDate();
+              const totalCeldasCalendario = Math.ceil((desplazamientoMesCalendario + diasMesCalendario) / 7) * 7;
+              const celdasCalendario = Array.from({ length: totalCeldasCalendario }, (_, indice) => {
+                const numeroDia = indice - desplazamientoMesCalendario + 1;
+                return numeroDia >= 1 && numeroDia <= diasMesCalendario
+                  ? new Date(calendarioMesVisible.getFullYear(), calendarioMesVisible.getMonth(), numeroDia)
+                  : null;
+              });
+              const eventosDiaCalendario = agendaGeneral.filter(item => claveFechaCalendario(item.fechaCalendario) === calendarioDiaSeleccionado);
+              const fechaSeleccionadaCalendario = parsearFechaCalendario(calendarioDiaSeleccionado);
+              const mesMinimoCalendario = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+              const cambiarMesCalendario = desplazamiento => {
+                const nuevoMes = new Date(calendarioMesVisible.getFullYear(), calendarioMesVisible.getMonth() + desplazamiento, 1);
+                setCalendarioMesVisible(nuevoMes);
+                setCalendarioDiaSeleccionado(claveFechaCalendario(nuevoMes));
+              };
+              const nombreTipoAgenda = item => item.tipoAgenda === 'partido' ? 'Partido' : item.tipoAgenda === 'entrenamiento' ? 'Entrenamiento' : (etiquetasEventoCalendario[item.tipo] || 'Evento');
               return (
                 <>
                 <div className="card" style={{ padding: 13, border: '1px solid rgba(202,170,53,.34)', borderRadius: 14, background: 'rgba(8,28,52,.88)' }}>
@@ -9301,7 +9330,67 @@ export default function App() {
                   <section className="card" style={{ padding: 16, border: '1px solid rgba(202,170,53,.34)', borderRadius: 16, background: 'rgba(8,28,52,.88)' }}>
                     <div className="info-card-title"><Calendar size={18} /> Agenda próxima: {calendarioCategoriaFiltro === 'todo' ? 'Todo el club' : calendarioCategoriaFiltro}</div>
                     <p className="info-card-sub">{calendarioCategoriaFiltro === 'todo' ? 'Partidos de Benjamín, Alevín, Juvenil y Valenta, junto con entrenamientos y eventos publicados del club.' : `Partidos, entrenamientos y eventos de ${calendarioCategoriaFiltro}.`} Todo ordenado por fecha y hora.</p>
-                    {agendaGeneral.length === 0 ? (
+                    <div className="edit-aviso-actions" style={{ marginTop: 10 }}>
+                      <button type="button" className={`btn-rsvp ${calendarioVista === 'mes' ? 'active' : ''}`} aria-pressed={calendarioVista === 'mes'} onClick={() => setCalendarioVista('mes')}>Vista mensual</button>
+                      <button type="button" className={`btn-rsvp ${calendarioVista === 'lista' ? 'active' : ''}`} aria-pressed={calendarioVista === 'lista'} onClick={() => setCalendarioVista('lista')}>Ver agenda</button>
+                    </div>
+                    {calendarioVista === 'mes' ? (
+                      <div style={{ marginTop: 12 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
+                          <button type="button" className="btn-rsvp" aria-label="Mes anterior" disabled={calendarioMesVisible <= mesMinimoCalendario} onClick={() => cambiarMesCalendario(-1)} style={{ minWidth: 42 }}>‹</button>
+                          <strong style={{ color: '#f4d36a', textTransform: 'capitalize', textAlign: 'center' }}>{calendarioMesVisible.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}</strong>
+                          <button type="button" className="btn-rsvp" aria-label="Mes siguiente" onClick={() => cambiarMesCalendario(1)} style={{ minWidth: 42 }}>›</button>
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4, marginBottom: 5 }}>
+                          {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((dia, indice) => (
+                            <div key={dia + indice} style={{ textAlign: 'center', color: '#f4d36a', fontSize: 12, fontWeight: 850, padding: '5px 0' }}>{dia}</div>
+                          ))}
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 }}>
+                          {celdasCalendario.map((fecha, indice) => {
+                            if (!fecha) return <div key={`vacio-${indice}`} style={{ minHeight: 66 }} />;
+                            const clave = claveFechaCalendario(fecha);
+                            const itemsDia = agendaGeneral.filter(item => claveFechaCalendario(item.fechaCalendario) === clave);
+                            const seleccionado = calendarioDiaSeleccionado === clave;
+                            const hoyCalendario = claveFechaCalendario(hoy) === clave;
+                            const tiposDia = [...new Set(itemsDia.map(item => item.tipoAgenda))];
+                            return (
+                              <button key={clave} type="button" onClick={() => setCalendarioDiaSeleccionado(clave)} aria-pressed={seleccionado}
+                                style={{ minWidth: 0, minHeight: 66, padding: '6px 2px', borderRadius: 9, border: seleccionado ? '2px solid #f4d36a' : hoyCalendario ? '1px solid #7dd3fc' : '1px solid rgba(255,255,255,.13)', background: seleccionado ? 'rgba(202,170,53,.22)' : 'rgba(255,255,255,.045)', color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', gap: 5 }}>
+                                <span style={{ fontSize: 13, fontWeight: seleccionado || hoyCalendario ? 900 : 650, color: seleccionado ? '#f4d36a' : '#fff' }}>{fecha.getDate()}</span>
+                                {itemsDia.length > 0 && (
+                                  <span style={{ display: 'flex', gap: 3, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}>
+                                    {tiposDia.map(tipo => <i key={tipo} style={{ display: 'block', width: 6, height: 6, borderRadius: 99, background: tipo === 'partido' ? '#f4d36a' : tipo === 'entrenamiento' ? '#7dd3fc' : '#86efac' }} />)}
+                                    <small style={{ fontSize: 9, color: '#fff', lineHeight: 1 }}>{itemsDia.length}</small>
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 10, fontSize: 11, color: 'rgba(255,255,255,.8)' }}>
+                          <span>🟡 Partidos</span><span>🔵 Entrenamientos</span><span>🟢 Eventos</span>
+                        </div>
+                        <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,.12)' }}>
+                          <div style={{ color: '#f4d36a', fontWeight: 850, textTransform: 'capitalize', marginBottom: 9 }}>
+                            {fechaSeleccionadaCalendario ? formatoFechaCalendario(fechaSeleccionadaCalendario) : 'Día seleccionado'}
+                          </div>
+                          {eventosDiaCalendario.length === 0 ? (
+                            <div className="empty-state-card">No hay actividades programadas para este día.</div>
+                          ) : (
+                            <div style={{ display: 'grid', gap: 7 }}>
+                              {eventosDiaCalendario.map((item, indice) => (
+                                <div key={item.id || `dia-${indice}`} style={{ borderRadius: 10, padding: 10, background: 'rgba(255,255,255,.055)', borderLeft: `3px solid ${item.tipoAgenda === 'partido' ? '#f4d36a' : item.tipoAgenda === 'entrenamiento' ? '#7dd3fc' : '#86efac'}` }}>
+                                  <div style={{ fontSize: 10, fontWeight: 850, color: '#f4d36a' }}>{nombreTipoAgenda(item)}{item.categoria ? ` · ${item.categoria}` : ''}</div>
+                                  <div style={{ color: '#fff', fontWeight: 750, marginTop: 3 }}>{item.tipoAgenda === 'partido' ? `${item.local || NOMBRE_CLUB_APP} - ${item.visitante || item.rival || 'Rival por confirmar'}` : item.titulo || `Entrenamiento · ${item.categoria || ''}`}</div>
+                                  <div style={{ color: 'rgba(255,255,255,.8)', fontSize: 12, marginTop: 3 }}>{item.horario || item.hora || 'Hora pendiente'}{item.lugar ? ` · ${item.lugar}` : ''}</div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    ) : agendaGeneral.length === 0 ? (
                       <div className="empty-state-card" style={{ marginTop: 10 }}>No hay próximos partidos, entrenamientos ni eventos con fecha confirmada.</div>
                     ) : (
                       <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
