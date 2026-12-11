@@ -507,6 +507,47 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, leidos: snap.docs.map(item => String(item.data().avisoId || '')).filter(Boolean) });
     }
 
+    if (req.method === 'GET' && String(req.query?.tipo || '') === 'asistencias-sesiones') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const snap = await db.collection('asistencias_sesiones').orderBy('fecha', 'desc').limit(5000).get();
+      return res.status(200).json({ ok: true, registros: snap.docs.map(item => ({ id: item.id, ...item.data() })) });
+    }
+
+    if (req.method === 'POST' && req.body?.action === 'registrar-asistencia-sesion') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const raw = req.body?.sesion || {};
+      const tipo = String(raw.tipo || '').trim();
+      const fecha = String(raw.fecha || '').trim();
+      const categoria = String(raw.categoria || '').trim().slice(0, 100);
+      const titulo = String(raw.titulo || '').trim().slice(0, 140);
+      const sessionId = String(raw.sessionId || '').trim();
+      const entradas = Array.isArray(req.body?.asistencias) ? req.body.asistencias.slice(0, 100) : [];
+      if (!['entrenamiento', 'partido'].includes(tipo) || !/^\\d{4}-\\d{2}-\\d{2}$/.test(fecha) ||
+          !categoria || !titulo || !/^[a-zA-Z0-9_-]{1,180}$/.test(sessionId) || !entradas.length) {
+        return res.status(400).json({ error: 'La sesión o las asistencias no son válidas.' });
+      }
+      const batch = db.batch();
+      let guardadas = 0;
+      for (const entrada of entradas) {
+        const playerKey = String(entrada?.playerKey || '').trim().slice(0, 180);
+        const nombre = String(entrada?.nombre || '').trim().slice(0, 100);
+        const estado = String(entrada?.estado || '').trim();
+        if (!playerKey || !nombre || !['asistio', 'falto'].includes(estado)) continue;
+        const id = createHash('sha256').update(sessionId + ':' + playerKey).digest('hex');
+        batch.set(db.collection('asistencias_sesiones').doc(id), {
+          sessionId, tipo, fecha, categoria, titulo, playerKey, nombre, estado,
+          actualizadoPor: user.management.nombre,
+          actualizadoEn: FieldValue.serverTimestamp()
+        }, { merge: true });
+        guardadas++;
+      }
+      if (!guardadas) return res.status(400).json({ error: 'Marca al menos una asistencia o falta antes de guardar.' });
+      await batch.commit();
+      return res.status(200).json({ ok: true, guardadas, sessionId });
+    }
+
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'asistencia') {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({ error: user.error });
