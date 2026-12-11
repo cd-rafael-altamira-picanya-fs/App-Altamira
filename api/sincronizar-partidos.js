@@ -4118,7 +4118,7 @@ const FFCV_RESULTADOS_CATEGORIAS = {
     competicion: /^campionat benjami futsal escolar$/i,
     equipoCodigo: '904778052',
     temporadaCodigo2026: '22',
-    competicionCodigo2026: '905431810',
+    competicionCodigo2026: '905431809',
     grupoCodigoTemporada2026: '905431813'
   },
   alevin: {
@@ -4127,7 +4127,7 @@ const FFCV_RESULTADOS_CATEGORIAS = {
     competicion: /^campionat alevi futsal escolar$/i,
     equipoCodigo: '28929097',
     temporadaCodigo2026: '22',
-    competicionCodigo2026: '905431796',
+    competicionCodigo2026: '905431795',
     grupoCodigoTemporada2026: '905431799'
   },
   juvenil: {
