@@ -4968,8 +4968,13 @@ export default async function handler(req, res) {
         for (const comp of candidatas) {
           const gs = await consultarApiFfcv(sesionDiagnostico, `api/filtros/grupos_fetch.php?cod_competicion=${encodeURIComponent(comp.codigo)}`);
           salida.push({ competicion: comp.nombre, codigoCompeticion: comp.codigo,
-            grupos: (gs.grupos || []).filter(g => /valencia/i.test(String(g.nombre_delegacion || '')))
-              .map(g => ({ codigo: g.codigo, nombre: g.nombre, nombre_delegacion: g.nombre_delegacion, categoria: g.categoria, grupo: g.grupo }))
+            totalGrupos: (gs.grupos || []).length,
+            camposEjemplo: (gs.grupos || []).slice(0, 3).map(g => Object.keys(g)),
+            grupos: (gs.grupos || []).map(g => ({
+              codigo: g.codigo, nombre: g.nombre, nombre_delegacion: g.nombre_delegacion,
+              delegacion: g.delegacion, categoria: g.categoria, grupo: g.grupo,
+              equipo: g.equipo, equipos: g.equipos
+            }))
           });
         }
         return res.status(200).json({ ok: true, temporada: temporada.nombre, salida });
