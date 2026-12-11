@@ -6375,6 +6375,14 @@ export default function App() {
     }
   }, [tab, categoriaResultadosActiva]);
 
+  // Al abrir el Top 3 o cambiar de categoría, consultar todas las jornadas y
+  // las actas oficiales del grupo. La consulta reutiliza el lector existente.
+  useEffect(() => {
+    if (tab === 'liga' && ligaSubtab === 'top3') {
+      sincronizarTodasJornadasResultadosFfcv(categoriaActiva);
+    }
+  }, [tab, ligaSubtab, categoriaActiva]);
+
   const dispararNotificacionMovilAviso = useCallback((avisoObj) => {
     if (!avisoObj) return;
     setAlertaAvisoEntrante({
@@ -7959,6 +7967,91 @@ export default function App() {
       }))
       .sort((a, b) => b.goles - a.goles || a.nombre.localeCompare(b.nombre, 'es'));
   }, [partidosLista, categoriaActiva, plantilla]);
+
+
+  // Top 3 de goleadores de cada equipo, calculado exclusivamente con las actas
+  // oficiales ya descargadas para todas las jornadas de la categoría seleccionada.
+  const top3GoleadoresLiga = useMemo(() => {
+    const categoriaNormalizada = normalizarCategoria(categoriaActiva);
+    const claveCategoria = categoriaNormalizada.includes('benjamin') ? 'benjamin'
+      : categoriaNormalizada.includes('alevin') ? 'alevin'
+      : categoriaNormalizada.includes('juvenil') ? 'juvenil'
+      : categoriaNormalizada.includes('valenta') ? 'valenta' : '';
+    if (!claveCategoria) return [];
+
+    const normalizarNombreLiga = valor => String(valor || '')
+      .trim().toLowerCase().normalize('NFD')
+      .replace(/[\\u0300-\\u036f]/g, '')
+      .replace(/[^a-z0-9 ]/g, ' ')
+      .replace(/\\s+/g, ' ').trim();
+    const jornadasCategoria = Object.entries(resultadosFfcv || {})
+      .filter(([clave]) => clave.startsWith(claveCategoria + '-'))
+      .flatMap(([, item]) => Array.isArray(item?.partidos) ? item.partidos : []);
+    const equipos = new Map();
+    const actasVistas = new Set();
+    const golesVistos = new Set();
+
+    for (const partido of jornadasCategoria) {
+      if (!partido) continue;
+      const identidadActa = String(partido.codActa || partido.urlPartido || [
+        partido.jornada || '', partido.fecha || '', partido.local || '', partido.visitante || ''
+      ].join('|')).trim();
+      const lados = [
+        { lado: 'local', equipo: String(partido.local || '').trim() },
+        { lado: 'visitante', equipo: String(partido.visitante || '').trim() }
+      ];
+      for (const { equipo } of lados) {
+        if (!equipo || /^(descansa|descanso)$/i.test(equipo)) continue;
+        const claveEquipo = normalizarNombreLiga(equipo);
+        if (!equipos.has(claveEquipo)) equipos.set(claveEquipo, { equipo, jugadores: new Map() });
+      }
+
+      if (!['jugado', 'jugados'].includes(String(partido.estado || '').toLowerCase())) continue;
+      const goleadores = partido.goleadores && typeof partido.goleadores === 'object'
+        ? partido.goleadores : null;
+      if (!goleadores) continue;
+      const firmaActa = claveCategoria + '|' + identidadActa;
+      if (actasVistas.has(firmaActa)) continue;
+      actasVistas.add(firmaActa);
+
+      for (const { lado, equipo } of lados) {
+        if (!equipo || /^(descansa|descanso)$/i.test(equipo)) continue;
+        const claveEquipo = normalizarNombreLiga(equipo);
+        const registroEquipo = equipos.get(claveEquipo);
+        const listaGoles = Array.isArray(goleadores[lado]) ? goleadores[lado] : [];
+        listaGoles.forEach((gol, indice) => {
+          if (!gol || gol.ownGoal) return;
+          const nombre = String(gol.nombre || '').trim();
+          if (!nombre) return;
+          const claveJugador = normalizarNombreLiga(nombre);
+          const minutos = String(gol.minutos || '').trim();
+          const eventos = minutos
+            ? minutos.split(',').map(minuto => minuto.trim()).filter(Boolean)
+            : ['sin-minuto-' + indice];
+          for (const minuto of eventos) {
+            const minutoNormalizado = minuto.toLowerCase().replace(/\\s+/g, '').replace(/['’′.]/g, '').replace(/min/g, '');
+            const firmaGol = [firmaActa, lado, claveEquipo, claveJugador, minutoNormalizado].join('|');
+            if (golesVistos.has(firmaGol)) continue;
+            golesVistos.add(firmaGol);
+            const jugadorPrevio = registroEquipo.jugadores.get(claveJugador) || { nombre, goles: 0 };
+            jugadorPrevio.goles += 1;
+            registroEquipo.jugadores.set(claveJugador, jugadorPrevio);
+          }
+        });
+      }
+    }
+
+    return [...equipos.values()]
+      .map(({ equipo, jugadores }) => {
+        const ordenados = [...jugadores.values()].sort((a, b) => b.goles - a.goles || a.nombre.localeCompare(b.nombre, 'es'));
+        const corteTop3 = ordenados[2]?.goles || 0;
+        return {
+          equipo,
+          goleadores: corteTop3 > 0 ? ordenados.filter((jugador, indice) => indice < 3 || jugador.goles === corteTop3) : []
+        };
+      })
+      .sort((a, b) => a.equipo.localeCompare(b.equipo, 'es'));
+  }, [resultadosFfcv, categoriaActiva]);
   const {
     directivasVisibles,
     entrenadoresVisibles,
@@ -9855,12 +9948,64 @@ export default function App() {
                 Tabla de Liga
               </button>
               <button className={`subtab ${ligaSubtab === 'goles' ? 'active' : ''}`} onClick={() => setLigaSubtab('goles')}>
-                Pichichi / Goles
+                Pichichi Altamira
+              </button>
+              <button className={`subtab ${ligaSubtab === 'top3' ? 'active' : ''}`} onClick={() => setLigaSubtab('top3')}>
+                Top 3 por equipo
               </button>
             </div>
 
             {ligaSubtab === 'tabla' && (
               <TablaClasificacionFFCV filas={clasificacionesPorCategoria[normalizarCategoria(categoriaActiva)] || []} />
+            )}
+
+            {ligaSubtab === 'top3' && (
+              <section style={{ display: 'grid', gap: 12 }}>
+                <div className="card" style={{ padding: 15, border: '1px solid rgba(202,170,53,.4)', background: 'linear-gradient(145deg,#123252,#0b1c31)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+                    <div>
+                      <div className="info-card-title"><Trophy size={17} /> Top 3 de goleadores por equipo</div>
+                      <p className="info-card-sub" style={{ marginBottom: 0 }}>
+                        {categoriaActiva} · todas las jornadas disponibles · actas oficiales FFCV.
+                      </p>
+                    </div>
+                    <button type="button" className="btn-rsvp" onClick={() => sincronizarTodasJornadasResultadosFfcv(categoriaActiva)} disabled={sincronizandoResultadosFfcv}>
+                      <RefreshCw size={15} /> {sincronizandoResultadosFfcv ? 'Consultando…' : 'Actualizar actas'}
+                    </button>
+                  </div>
+                  <p style={{ color: 'rgba(255,255,255,.78)', fontSize: 11, margin: '10px 0 0' }}>
+                    Se muestran los tres primeros de cada equipo. Si hay empate en el tercer puesto, aparecen todos los empatados.
+                  </p>
+                </div>
+
+                {sincronizandoResultadosFfcv && (
+                  <div className="card empty-state-card">Consultando las jornadas y las actas oficiales de {categoriaActiva}. Puede tardar un poco.</div>
+                )}
+
+                {!sincronizandoResultadosFfcv && top3GoleadoresLiga.length === 0 && (
+                  <div className="card empty-state-card">
+                    No hay equipos ni actas cargadas para esta categoría. Pulsa «Actualizar actas» para volver a consultar la competición oficial.
+                  </div>
+                )}
+
+                {top3GoleadoresLiga.map((equipo, indiceEquipo) => (
+                  <article key={normalizarCategoria(equipo.equipo) + '-' + indiceEquipo} className="card" style={{ padding: 14, border: '1px solid rgba(202,170,53,.34)', borderLeft: '4px solid #CAAA35', background: 'linear-gradient(145deg,#123252,#0b1c31)' }}>
+                    <h3 style={{ color: '#f4d36a', fontSize: 15, margin: '0 0 10px' }}>{equipo.equipo}</h3>
+                    {equipo.goleadores.length === 0 ? (
+                      <p className="info-card-sub" style={{ margin: 0 }}>Sin goleadores identificados en las actas consultadas.</p>
+                    ) : (
+                      <div style={{ display: 'grid', gap: 8 }}>
+                        {equipo.goleadores.map((jugador, indice) => (
+                          <div key={normalizarCategoria(jugador.nombre) + '-' + indice} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '8px 10px', borderRadius: 9, background: 'rgba(255,255,255,.07)' }}>
+                            <span style={{ color: '#fff', fontSize: 13, fontWeight: 700 }}>{indice + 1}. {jugador.nombre}</span>
+                            <span className="tag result"><Award size={12} /> {jugador.goles} {jugador.goles === 1 ? 'gol' : 'goles'}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </article>
+                ))}
+              </section>
             )}
 
             {ligaSubtab === 'goles' && (
