@@ -5724,36 +5724,86 @@ export default function App() {
     if (tab === 'partidos' && partidosSubtab === 'calendario' && sesionIniciada) cargarEventosClub();
   }, [tab, partidosSubtab, sesionIniciada, cargarEventosClub]);
 
-  // Cada vez que Directiva o el cuerpo técnico carga/actualiza eventos,
-  // se reflejan en la agenda privada de recordatorios sin enviar correos.
+  // Mantiene sincronizados partidos, entrenamientos y eventos para los recordatorios.
   useEffect(() => {
     const perfilGestion = String(perfil?.gestionProfileId || '');
     if (!sesionIniciada || !auth.currentUser ||
-        !['directiva', 'dani', 'sergio'].includes(perfilGestion) || !Array.isArray(eventosClub)) return;
+        !['directiva', 'dani', 'sergio'].includes(perfilGestion)) return;
     let cancelado = false;
-    const sincronizarEventosRecordatorios = async () => {
-      const actividades = eventosClub.map(evento => {
-        const fechaTexto = String(evento?.fecha || '').trim();
-        const partesSlash = fechaTexto.split('/');
-        let fecha = fechaTexto;
+    const sincronizarAgendaRecordatorios = async () => {
+      const actividades = [];
+      const parseFecha = valor => {
+        const texto = String(valor || '').trim();
+        const partesSlash = texto.split('/');
         if (partesSlash.length === 3) {
           const [dia, mes, anio] = partesSlash;
           if ([dia, mes, anio].every(parte => /^[0-9]+$/.test(parte)) && anio.length === 4) {
-            fecha = `${anio}-${mes.padStart(2, '0')}-${dia.padStart(2, '0')}`;
+            return `${anio}-${mes.padStart(2, '0')}-${dia.padStart(2, '0')}`;
           }
         }
+        const partesGuion = texto.split('-');
+        if (partesGuion.length === 3 && partesGuion[0].length === 4 &&
+            partesGuion.every(parte => /^[0-9]+$/.test(parte))) return texto;
+        return '';
+      };
+      const horaValida = valor => {
+        const partes = String(valor || '').split(':').map(Number);
+        return partes.length === 2 && partes.every(Number.isInteger) &&
+          partes[0] >= 0 && partes[0] <= 23 && partes[1] >= 0 && partes[1] <= 59;
+      };
+
+      (partidosLista || []).forEach(partido => {
+        if (!partido || !['por-jugar', 'pendiente', 'programado'].includes(String(partido.estado || '').toLowerCase())) return;
+        const fecha = parseFecha(partido.fecha);
+        const hora = String(partido.hora || '').trim().slice(0, 5);
+        if (!fecha || !horaValida(hora) || /descansa/i.test(String(partido.rival || ''))) return;
+        actividades.push({
+          id: String(partido.id || [partido.categoria, partido.jornada, fecha, partido.rival].join('-')),
+          tipo: 'partido',
+          titulo: `Partido · ${partido.rival || partido.local || partido.visitante || 'C.D. Rafael Altamira'}`,
+          categoria: String(partido.categoria || ''), fecha, hora,
+          lugar: String(partido.pabellon || ''), urlMapa: String(partido.urlMapa || '')
+        });
+      });
+
+      const diasSemana = { domingo: 0, lunes: 1, martes: 2, miercoles: 3, jueves: 4, viernes: 5, sabado: 6 };
+      const hoy = new Date();
+      hoy.setHours(0, 0, 0, 0);
+      ENTRENOS.forEach(sede => (sede.grupos || []).forEach(grupo => {
+        const dias = String(grupo.dias || '').toLowerCase().normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '').split(' y ');
+        const indices = dias.map(dia => diasSemana[dia.trim()]).filter(dia => dia !== undefined);
+        (grupo.sesiones || []).forEach(sesion => {
+          const hora = String(sesion.horario || '').split('-')[0].trim();
+          if (!horaValida(hora)) return;
+          const categoria = normalizarCategoria(sesion.categoria).includes('senior') ? 'Valenta' : String(sesion.categoria || '');
+          indices.forEach(dia => {
+            const diferencia = (dia - hoy.getDay() + 7) % 7;
+            for (let semana = 0; semana < 8; semana += 1) {
+              const fecha = new Date(hoy);
+              fecha.setDate(fecha.getDate() + diferencia + semana * 7);
+              const fechaISO = `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
+              actividades.push({
+                id: `entreno-${fechaISO}-${normalizarCategoria(categoria)}-${hora}-${normalizarCategoria(sede.sede)}`,
+                tipo: 'entrenamiento', titulo: `Entrenamiento · ${sesion.categoria}`,
+                categoria, fecha: fechaISO, hora, lugar: String(sede.sede || '')
+              });
+            }
+          });
+        });
+      }));
+
+      (eventosClub || []).forEach(evento => {
+        const fecha = parseFecha(evento?.fecha);
         const hora = String(evento?.hora || '').trim().slice(0, 5);
-        const partesHora = hora.split(':').map(Number);
-        const horaValida = partesHora.length === 2 && partesHora.every(Number.isInteger) &&
-          partesHora[0] >= 0 && partesHora[0] <= 23 && partesHora[1] >= 0 && partesHora[1] <= 59;
-        const partesFechaISO = fecha.split('-');
-        if (!evento?.id || partesFechaISO.length !== 3 || partesFechaISO[0].length !== 4 || !partesFechaISO.every(parte => /^[0-9]+$/.test(parte)) || !horaValida) return null;
-        return {
+        if (!evento?.id || !fecha || !horaValida(hora)) return;
+        actividades.push({
           id: String(evento.id), tipo: 'evento',
           titulo: String(evento.titulo || 'Evento del club'),
           categoria: '', fecha, hora, lugar: String(evento.lugar || '')
-        };
-      }).filter(Boolean);
+        });
+      });
+
       try {
         const token = await auth.currentUser.getIdToken();
         const response = await fetch('/api/historial-jugadores', {
@@ -5762,14 +5812,14 @@ export default function App() {
           body: JSON.stringify({ action: 'guardar-agenda-recordatorios', actividades })
         });
         const data = await response.json().catch(() => ({}));
-        if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudieron sincronizar los eventos.');
+        if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo sincronizar la agenda.');
       } catch (error) {
-        if (!cancelado) console.warn('[recordatorios-calendario] Sincronización de eventos pendiente:', error?.message || 'error');
+        if (!cancelado) console.warn('[recordatorios-calendario] Sincronización pendiente:', error?.message || 'error');
       }
     };
-    sincronizarEventosRecordatorios();
+    sincronizarAgendaRecordatorios();
     return () => { cancelado = true; };
-  }, [eventosClub, perfil?.gestionProfileId, sesionIniciada]);
+  }, [partidosLista, eventosClub, perfil?.gestionProfileId, sesionIniciada]);
 
   const cargarPapeleraEventosClub = async () => {
     if (!auth.currentUser) return;
