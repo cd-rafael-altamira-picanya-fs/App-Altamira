@@ -7963,7 +7963,6 @@ export default function App() {
         <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} onClick={() => { setTab('inicio'); setShowForm(false); setEditandoAvisoId(null); }}>Inicio</button>
         <button className={`nav-btn ${tab === 'avisos' ? 'active' : ''}`} onClick={() => { setTab('avisos'); setShowForm(false); setEditandoAvisoId(null); }}><Bell />Noticias</button>
         <button className={`nav-btn ${tab === 'partidos' ? 'active' : ''}`} onClick={() => { setTab('partidos'); setShowForm(false); setEditandoAvisoId(null); }}><Calendar />Partidos</button>
-        <button className={`nav-btn ${tab === 'resultados-liga' ? 'active' : ''}`} onClick={() => { setTab('resultados-liga'); setShowForm(false); setEditandoAvisoId(null); }}><Award />Resultados</button>
         <button className={`nav-btn ${tab === 'liga' ? 'active' : ''}`} onClick={() => { setTab('liga'); setShowForm(false); setEditandoAvisoId(null); }}><Trophy />Liga</button>
         <button className={`nav-btn ${tab === 'plantilla' ? 'active' : ''}`} onClick={() => { setTab('plantilla'); setShowForm(false); setEditandoAvisoId(null); }}><Shield />Plantilla</button>
         <button className={`nav-btn ${tab === 'patrocinadores' ? 'active' : ''}`} onClick={() => { setTab('patrocinadores'); setShowForm(false); setEditandoAvisoId(null); }}><Handshake />Patrocinadores</button>
@@ -8650,7 +8649,6 @@ export default function App() {
             <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} onClick={() => { setTab('inicio'); setShowForm(false); setEditandoAvisoId(null); }}>Inicio</button>
             <button className={`nav-btn ${tab === 'avisos' ? 'active' : ''}`} onClick={() => { setTab('avisos'); setShowForm(false); setEditandoAvisoId(null); }}><Bell />Noticias</button>
             <button className={`nav-btn ${tab === 'partidos' ? 'active' : ''}`} onClick={() => { setTab('partidos'); setShowForm(false); setEditandoAvisoId(null); }}><Calendar />Partidos</button>
-            <button className={`nav-btn ${tab === 'resultados-liga' ? 'active' : ''}`} onClick={() => { setTab('resultados-liga'); setShowForm(false); setEditandoAvisoId(null); }}><Award />Resultados</button>
             <button className={`nav-btn ${tab === 'liga' ? 'active' : ''}`} onClick={() => { setTab('liga'); setShowForm(false); setEditandoAvisoId(null); }}><Trophy />Liga</button>
             <button className={`nav-btn ${tab === 'plantilla' ? 'active' : ''}`} onClick={() => { setTab('plantilla'); setShowForm(false); setEditandoAvisoId(null); }}><Shield />Plantilla</button>
             <button className={`nav-btn ${tab === 'patrocinadores' ? 'active' : ''}`} onClick={() => { setTab('patrocinadores'); setShowForm(false); setEditandoAvisoId(null); }}><Handshake />Patrocinadores</button>
@@ -8724,7 +8722,7 @@ export default function App() {
                 aria-pressed={partidosSubtab === 'marcadores'}
                 onClick={() => setPartidosSubtab('marcadores')}
               >
-                Marcadores
+                Resultados
               </button>
               <button
                 type="button"
@@ -8755,9 +8753,81 @@ export default function App() {
               </div>
             )}
 
+            {partidosSubtab === 'marcadores' && (
+          <div>
+            <div className="section-header club-themed-header">
+              <h2 className="section-title"><Award size={19} /> Resultados de Liga</h2>
+            </div>
+            {renderSelectorCategoriasResultados()}
+            <div className="card resultados-liga-panel">
+              <div className="info-card-title">{categoriaResultadosActiva}</div>
+              <div className="resultados-filtro-equipos category-bar section-switcher">
+                <button type="button" className={`btn-secondary category-pill ${!soloAltamiraResultados ? 'active' : ''}`} aria-pressed={!soloAltamiraResultados} onClick={() => setSoloAltamiraResultados(false)}>Todos los partidos</button>
+                <button type="button" className={`btn-secondary category-pill ${soloAltamiraResultados ? 'active' : ''}`} aria-pressed={soloAltamiraResultados} onClick={() => setSoloAltamiraResultados(true)}>Solo Altamira</button>
+              </div>
+              {(() => {
+                const cat = normalizarCategoria(categoriaResultadosActiva || '');
+                const claveCat = cat.includes('benjamin') ? 'benjamin' : cat.includes('alevin') ? 'alevin' : cat.includes('juvenil') ? 'juvenil' : cat.includes('valenta') ? 'valenta' : '';
+                const totalJornadasFFCV = Number(resultadosFfcv[`${claveCat}-1`]?.totalJornadas) || 0;
+                const maxJornadas = totalJornadasFFCV || (['benjamin', 'alevin'].includes(claveCat) ? 22 : 30);
+                const jornadas = Array.from({ length: maxJornadas }, (_, i) => i + 1);
+                const cargadas = jornadas.map(j => ({ jornada: j, ...(resultadosFfcv[`${claveCat}-${j}`] || {}) }));
+                const totalPartidos = cargadas.reduce((n, x) => n + (x.partidos?.length || 0), 0);
+                if (sincronizandoResultadosFfcv && totalPartidos === 0) {
+                  return <div className="empty-state-card" style={{ padding: 18, textAlign: 'center' }}>Consultando automáticamente todas las jornadas de FFCV…</div>;
+                }
+                const codigoAltamira = ({ benjamin: '904778052', alevin: '28929097', juvenil: '905540140', valenta: '26848' })[claveCat];
+                const partidos = cargadas.flatMap(x => (x.partidos || []).map(p => ({ ...p, jornada: x.jornada })))
+                  .filter(p => !soloAltamiraResultados ||
+                    [String(p.codEquipoLocal || ''), String(p.codEquipoVisitante || '')].includes(codigoAltamira) ||
+                    String(p.local || '').toLowerCase().includes('rafael altamira') ||
+                    String(p.visitante || '').toLowerCase().includes('rafael altamira'))
+                  .sort((a,b) => a.jornada - b.jornada || String(a.fecha || '').split('/').reverse().join('-').localeCompare(String(b.fecha || '').split('/').reverse().join('-')));
+                if (!partidos.length) return <div className="empty-state-card" style={{ padding: 18, textAlign: 'center' }}>{totalPartidos ? 'No hay partidos para este filtro.' : 'Todavía no se han recuperado partidos de FFCV para esta categoría.'}</div>;
+                const fechaVisible = valor => {
+                  const f = String(valor || '').trim();
+                  const m = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(f);
+                  if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+                  return f || 'Fecha sin confirmar';
+                };
+                return <div style={{ display: 'grid', gap: 10 }}>
+                  {partidos.map((p, i) => {
+                    const localDescansa = /^(descansa|descanso)$/i.test(p.local || '');
+                    const visitanteDescansa = /^(descansa|descanso)$/i.test(p.visitante || '');
+                    const local = localDescansa ? 'Descansa' : p.local;
+                    const visitante = visitanteDescansa ? 'Descansa' : p.visitante;
+                    const descanso = p.estado === 'descanso' || localDescansa || visitanteDescansa;
+                    const esPartidoDelGrupo = !descanso;
+                    const abrirFichaPartido = () => {
+                      if (!esPartidoDelGrupo) return;
+                      setPartidoSeleccionadoDetalle({
+                        ...p,
+                        categoria: p.categoria || categoriaResultadosActiva,
+                        estado: ['jugado', 'jugados', 'finalizado', 'disputado'].includes(String(p.estado || '').toLowerCase())
+                          ? 'jugados'
+                          : (p.estado || 'por-jugar')
+                      });
+                    };
+                    return <button key={`${claveCat}-${p.jornada}-${i}`} type="button" className="card partido-card" onClick={abrirFichaPartido} disabled={!esPartidoDelGrupo} style={{ width: '100%', textAlign: 'left', cursor: esPartidoDelGrupo ? 'pointer' : 'default' }}>
+                      <div className="aviso-card-top partido-cabecera-bandera">
+                        <span className="tag">Jornada {p.jornada} · {fechaVisible(p.fecha)}</span>
+                      </div>
+                      <div className="partido-equipos">
+                        <div className={`partido-equipo partido-equipo-local ${local === NOMBRE_CLUB_APP ? "partido-equipo-club" : ""}`}>{local}</div>
+                        <div className="partido-centro"><strong>{descanso ? 'Descansa' : ['jugado', 'jugados', 'finalizado', 'disputado'].includes(String(p.estado || '').toLowerCase()) && p.resultado ? p.resultado : p.hora || 'Pendiente'}</strong></div>
+                        <div className={`partido-equipo partido-equipo-visitante ${visitante === NOMBRE_CLUB_APP ? "partido-equipo-club" : ""}`}>{visitante}</div>
+                      </div>
+                    </button>;
+                  })}
+                </div>;
+              })()}
+              {sincronizandoResultadosFfcv && <div className="info-card-sub" style={{ marginTop: 10 }}>Actualizando resultados de la competición…</div>}
+            </div>
+          </div>
+        )}
 
             {(() => {
-              if (partidosSubtab === 'calendario') return null;
+              if (partidosSubtab === 'calendario' || partidosSubtab === 'marcadores') return null;
               const listaSegura =
                 Array.isArray(partidosLista) && partidosLista.length > 0
                   ? partidosLista
@@ -9260,78 +9330,6 @@ export default function App() {
           </div>
         )}
 
-        {tab === 'resultados-liga' && (
-          <div>
-            <div className="section-header club-themed-header">
-              <h2 className="section-title"><Award size={19} /> Resultados de Liga</h2>
-            </div>
-            {renderSelectorCategoriasResultados()}
-            <div className="card resultados-liga-panel">
-              <div className="info-card-title">{categoriaResultadosActiva}</div>
-              <div className="resultados-filtro-equipos category-bar section-switcher">
-                <button type="button" className={`btn-secondary category-pill ${!soloAltamiraResultados ? 'active' : ''}`} aria-pressed={!soloAltamiraResultados} onClick={() => setSoloAltamiraResultados(false)}>Todos los partidos</button>
-                <button type="button" className={`btn-secondary category-pill ${soloAltamiraResultados ? 'active' : ''}`} aria-pressed={soloAltamiraResultados} onClick={() => setSoloAltamiraResultados(true)}>Solo Altamira</button>
-              </div>
-              {(() => {
-                const cat = normalizarCategoria(categoriaResultadosActiva || '');
-                const claveCat = cat.includes('benjamin') ? 'benjamin' : cat.includes('alevin') ? 'alevin' : cat.includes('juvenil') ? 'juvenil' : cat.includes('valenta') ? 'valenta' : '';
-                const totalJornadasFFCV = Number(resultadosFfcv[`${claveCat}-1`]?.totalJornadas) || 0;
-                const maxJornadas = totalJornadasFFCV || (['benjamin', 'alevin'].includes(claveCat) ? 22 : 30);
-                const jornadas = Array.from({ length: maxJornadas }, (_, i) => i + 1);
-                const cargadas = jornadas.map(j => ({ jornada: j, ...(resultadosFfcv[`${claveCat}-${j}`] || {}) }));
-                const totalPartidos = cargadas.reduce((n, x) => n + (x.partidos?.length || 0), 0);
-                if (sincronizandoResultadosFfcv && totalPartidos === 0) {
-                  return <div className="empty-state-card" style={{ padding: 18, textAlign: 'center' }}>Consultando automáticamente todas las jornadas de FFCV…</div>;
-                }
-                const codigoAltamira = ({ benjamin: '904778052', alevin: '28929097', juvenil: '905540140', valenta: '26848' })[claveCat];
-                const partidos = cargadas.flatMap(x => (x.partidos || []).map(p => ({ ...p, jornada: x.jornada })))
-                  .filter(p => !soloAltamiraResultados ||
-                    [String(p.codEquipoLocal || ''), String(p.codEquipoVisitante || '')].includes(codigoAltamira) ||
-                    String(p.local || '').toLowerCase().includes('rafael altamira') ||
-                    String(p.visitante || '').toLowerCase().includes('rafael altamira'))
-                  .sort((a,b) => a.jornada - b.jornada || String(a.fecha || '').split('/').reverse().join('-').localeCompare(String(b.fecha || '').split('/').reverse().join('-')));
-                if (!partidos.length) return <div className="empty-state-card" style={{ padding: 18, textAlign: 'center' }}>{totalPartidos ? 'No hay partidos para este filtro.' : 'Todavía no se han recuperado partidos de FFCV para esta categoría.'}</div>;
-                const fechaVisible = valor => {
-                  const f = String(valor || '').trim();
-                  const m = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(f);
-                  if (m) return `${m[3]}/${m[2]}/${m[1]}`;
-                  return f || 'Fecha sin confirmar';
-                };
-                return <div style={{ display: 'grid', gap: 10 }}>
-                  {partidos.map((p, i) => {
-                    const localDescansa = /^(descansa|descanso)$/i.test(p.local || '');
-                    const visitanteDescansa = /^(descansa|descanso)$/i.test(p.visitante || '');
-                    const local = localDescansa ? 'Descansa' : p.local;
-                    const visitante = visitanteDescansa ? 'Descansa' : p.visitante;
-                    const descanso = p.estado === 'descanso' || localDescansa || visitanteDescansa;
-                    const esPartidoDelGrupo = !descanso;
-                    const abrirFichaPartido = () => {
-                      if (!esPartidoDelGrupo) return;
-                      setPartidoSeleccionadoDetalle({
-                        ...p,
-                        categoria: p.categoria || categoriaResultadosActiva,
-                        estado: ['jugado', 'jugados', 'finalizado', 'disputado'].includes(String(p.estado || '').toLowerCase())
-                          ? 'jugados'
-                          : (p.estado || 'por-jugar')
-                      });
-                    };
-                    return <button key={`${claveCat}-${p.jornada}-${i}`} type="button" className="card partido-card" onClick={abrirFichaPartido} disabled={!esPartidoDelGrupo} style={{ width: '100%', textAlign: 'left', cursor: esPartidoDelGrupo ? 'pointer' : 'default' }}>
-                      <div className="aviso-card-top partido-cabecera-bandera">
-                        <span className="tag">Jornada {p.jornada} · {fechaVisible(p.fecha)}</span>
-                      </div>
-                      <div className="partido-equipos">
-                        <div className={`partido-equipo partido-equipo-local ${local === NOMBRE_CLUB_APP ? "partido-equipo-club" : ""}`}>{local}</div>
-                        <div className="partido-centro"><strong>{descanso ? 'Descansa' : ['jugado', 'jugados', 'finalizado', 'disputado'].includes(String(p.estado || '').toLowerCase()) && p.resultado ? p.resultado : p.hora || 'Pendiente'}</strong></div>
-                        <div className={`partido-equipo partido-equipo-visitante ${visitante === NOMBRE_CLUB_APP ? "partido-equipo-club" : ""}`}>{visitante}</div>
-                      </div>
-                    </button>;
-                  })}
-                </div>;
-              })()}
-              {sincronizandoResultadosFfcv && <div className="info-card-sub" style={{ marginTop: 10 }}>Actualizando resultados de la competición…</div>}
-            </div>
-          </div>
-        )}
         {tab === 'plantilla' && (
           <div>
             <div className="section-header club-themed-header">
