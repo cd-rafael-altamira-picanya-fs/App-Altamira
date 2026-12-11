@@ -9115,12 +9115,12 @@ export default function App() {
                                   <div className={`partido-equipo partido-equipo-visitante ${visitante === NOMBRE_CLUB_APP ? 'partido-equipo-club' : ''}`}>{visitante}</div>
                                 </div>
                                 <div className="info-card-sub" style={{ marginTop: 8 }}>
-                                  {urlMapaCalendario && pabellonCalendario ? (
+                                  {urlMapaCalendario && (
                                     <a href={urlMapaCalendario} target="_blank" rel="noopener noreferrer"
-                                      style={{ color: '#7dd3fc', textDecoration: 'underline', textUnderlineOffset: 3, fontWeight: 900 }}>
-                                      📍 PINCHA Y TE LLEVO AL PARTIDO · {pabellonCalendario}
+                                      style={{ color: '#7dd3fc', textDecoration: 'underline', textDecorationColor: '#7dd3fc', textUnderlineOffset: 3, fontWeight: 900 }}>
+                                      PINCHA AQUI PARA IR AL PARTIDO
                                     </a>
-                                  ) : (pabellonCalendario || 'Ubicación por confirmar')}
+                                  )}
                                 </div>
                                 <div className="edit-aviso-actions" style={{ marginTop: 10 }}>
                                   <button type="button" className={`btn-rsvp yes ${miEstadoCalendario === 'si' ? 'active' : ''}`}
