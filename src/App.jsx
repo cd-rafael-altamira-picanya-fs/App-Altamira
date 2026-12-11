@@ -5386,7 +5386,14 @@ export default function App() {
     guardarLocalSeguro(claveLecturasAvisos, JSON.stringify(Array.from(siguiente)));
     enviarLecturasAvisosCompartidas(ids);
   };
-  const [perfilSubtab, setPerfilSubtab] = useState('mi-perfil');
+  const [perfilSubtab, setPerfilSubtab] = useState(() => {
+    try {
+      const guardado = JSON.parse(localStorage.getItem('cdra_perfil') || 'null');
+      return guardado?.gestionProfileId === 'directiva' ? 'panel-directiva' : 'mi-perfil';
+    } catch {
+      return 'mi-perfil';
+    }
+  });
   const [generoPerfilesTab, setGeneroPerfilesTab] = useState('masculina');
   const [isAdmin, setIsAdmin] = useState(() => {
     try { return localStorage.getItem('cdra_admin_activa') === '1'; }
@@ -8754,7 +8761,7 @@ export default function App() {
                     const data = await response.json();
                     if(!response.ok) throw new Error(data.error||'No se pudo validar la contraseña.');
                     const perfilGestion = {...perfilGestionPendiente,authUid:selectorPerfilesGestion?.uid||auth.currentUser?.uid,correo:'texterdgc@gmail.com',pinUsuario:'',esReservaDirectiva:true,gestionProfileId:profileId};
-                    setPerfil(perfilGestion); guardarLocalSeguro('cdra_perfil',perfilGestion); guardarLocalSeguro('cdra_sesion_activa',data.mustChangePassword?'0':'1');
+                    setPerfil(perfilGestion); if(profileId==='directiva') setPerfilSubtab('panel-directiva'); else setPerfilSubtab('mi-perfil'); guardarLocalSeguro('cdra_perfil',perfilGestion); guardarLocalSeguro('cdra_sesion_activa',data.mustChangePassword?'0':'1');
                     if(profileId==='directiva') guardarLocalSeguro('cdra_admin_activa','1'); else localStorage.removeItem('cdra_admin_activa');
                     setIsAdmin(profileId==='directiva'); setSesionIniciada(!data.mustChangePassword); setForzarOnboarding(false);
                     setCorreoPendienteVerificacion(''); setPinLoginInput(''); setSelectorPerfilesGestion(null); setPerfilGestionPendiente(null); setClaveGestionInput('');
@@ -10914,6 +10921,15 @@ export default function App() {
             </div>
 
             <div className="subtabs club-themed-tabs category-bar section-switcher">
+              {isAdmin && perfil?.gestionProfileId === 'directiva' && (
+                <button
+                  type="button"
+                  className={`subtab category-pill ${perfilSubtab === 'panel-directiva' ? 'active' : ''}`}
+                  onClick={() => setPerfilSubtab('panel-directiva')}
+                >
+                  <Shield size={15} /> Panel Directiva
+                </button>
+              )}
               <button
                 type="button"
                 className={`subtab category-pill ${perfilSubtab === 'mi-perfil' ? 'active' : ''}`}
@@ -10941,6 +10957,55 @@ export default function App() {
                 </button>
               )}
             </div>
+
+            {perfilSubtab === 'panel-directiva' && isAdmin && perfil?.gestionProfileId === 'directiva' && (
+              <section className="gestion-colaboraciones-panel">
+                <div className="card gestion-colaboraciones-cabecera">
+                  <div className="info-card-title"><Shield size={19} /> Centro de gestión del club</div>
+                  <p className="info-card-sub">Resumen de la información disponible y acceso directo a las áreas de trabajo de Directiva.</p>
+                  <div className="gestion-colaboraciones-resumen">
+                    <div><strong>{totalPerfilesVisibles}</strong><span>Perfiles del club</span></div>
+                    <div><strong>{plantilla.length}</strong><span>Fichas de plantilla</span></div>
+                    <div><strong>{avisos.length}</strong><span>Avisos publicados</span></div>
+                    <div><strong>{eventosClub.length}</strong><span>Eventos del club</span></div>
+                  </div>
+                  <p className="info-card-sub" style={{marginTop:10}}>Las cifras reflejan los datos que ya están cargados en esta sesión; abrir este panel no ejecuta sincronizaciones ni modifica registros.</p>
+                </div>
+
+                <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))',gap:12,marginTop:12}}>
+                  <button type="button" className="card form-box" style={{textAlign:'left',cursor:'pointer',border:'1px solid rgba(202,170,53,.5)'}} onClick={() => {setPerfilSubtab('usuarios');cargarPerfilesSiToca(true);}}>
+                    <div className="info-card-title"><User size={17}/> Usuarios y perfiles</div>
+                    <p className="info-card-sub">Consultar Directiva, cuerpo técnico y jugadores del club.</p>
+                    <strong style={{color:'#f4d36a'}}>Abrir usuarios →</strong>
+                  </button>
+                  <button type="button" className="card form-box" style={{textAlign:'left',cursor:'pointer',border:'1px solid rgba(202,170,53,.5)'}} onClick={() => setTab('plantilla')}>
+                    <div className="info-card-title"><Trophy size={17}/> Equipos y plantilla</div>
+                    <p className="info-card-sub">Acceder a las fichas y categorías deportivas.</p>
+                    <strong style={{color:'#f4d36a'}}>Abrir plantilla →</strong>
+                  </button>
+                  <button type="button" className="card form-box" style={{textAlign:'left',cursor:'pointer',border:'1px solid rgba(202,170,53,.5)'}} onClick={() => setTab('partidos')}>
+                    <div className="info-card-title"><Calendar size={17}/> Actividad deportiva</div>
+                    <p className="info-card-sub">Consultar calendario y partidos del club.</p>
+                    <strong style={{color:'#f4d36a'}}>Abrir partidos →</strong>
+                  </button>
+                  <button type="button" className="card form-box" style={{textAlign:'left',cursor:'pointer',border:'1px solid rgba(202,170,53,.5)'}} onClick={() => setTab('avisos')}>
+                    <div className="info-card-title"><Bell size={17}/> Comunicación y avisos</div>
+                    <p className="info-card-sub">Publicar avisos y revisar notificaciones del club.</p>
+                    <strong style={{color:'#f4d36a'}}>Abrir comunicación →</strong>
+                  </button>
+                  <button type="button" className="card form-box" style={{textAlign:'left',cursor:'pointer',border:'1px solid rgba(202,170,53,.5)'}} onClick={() => setPerfilSubtab('colaboraciones')}>
+                    <div className="info-card-title"><Handshake size={17}/> Colaboraciones</div>
+                    <p className="info-card-sub">Consultar propuestas y su seguimiento privado.</p>
+                    <strong style={{color:'#f4d36a'}}>Abrir colaboraciones →</strong>
+                  </button>
+                  <button type="button" className="card form-box" style={{textAlign:'left',cursor:'pointer',border:'1px solid rgba(202,170,53,.5)'}} onClick={() => setPerfilSubtab('mi-perfil')}>
+                    <div className="info-card-title"><Lock size={17}/> Seguridad y cuenta</div>
+                    <p className="info-card-sub">Gestionar contraseñas y ajustes de acceso.</p>
+                    <strong style={{color:'#f4d36a'}}>Abrir seguridad →</strong>
+                  </button>
+                </div>
+              </section>
+            )}
 
             {perfilSubtab === 'mi-perfil' && (
               <div>
