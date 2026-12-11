@@ -6042,15 +6042,27 @@ export default function App() {
           const actividadesRecordatorios = [];
           const parseFechaRecordatorio = valor => {
             const texto = String(valor || '').trim();
-            const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(texto);
-            if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
-            return /^\d{4}-\d{2}-\d{2}$/.test(texto) ? texto : '';
+            const partesSlash = texto.split('/');
+            if (partesSlash.length === 3) {
+              const [dia, mes, anio] = partesSlash;
+              if ([dia, mes, anio].every(parte => /^[0-9]+$/.test(parte)) && anio.length === 4) {
+                return `${anio}-${mes.padStart(2, '0')}-${dia.padStart(2, '0')}`;
+              }
+            }
+            const partesGuion = texto.split('-');
+            if (partesGuion.length === 3 && partesGuion[0].length === 4 && partesGuion.every(parte => /^[0-9]+$/.test(parte))) return texto;
+            return '';
+          };
+          const horaValidaRecordatorio = valor => {
+            const partes = String(valor || '').split(':').map(Number);
+            return partes.length === 2 && Number.isInteger(partes[0]) && Number.isInteger(partes[1]) &&
+              partes[0] >= 0 && partes[0] <= 23 && partes[1] >= 0 && partes[1] <= 59;
           };
           partidosAcumulados.forEach(pt => {
             if (!pt || !['por-jugar', 'pendiente', 'programado'].includes(String(pt.estado || '').toLowerCase())) return;
             const fecha = parseFechaRecordatorio(pt.fecha);
             const hora = String(pt.hora || '').trim().slice(0, 5);
-            if (!fecha || !/^([01]\d|2[0-3]):[0-5]\d$/.test(hora) || /descansa/i.test(String(pt.rival || ''))) return;
+            if (!fecha || !horaValidaRecordatorio(hora) || /descansa/i.test(String(pt.rival || ''))) return;
             actividadesRecordatorios.push({
               id: String(pt.id || [pt.categoria, pt.jornada, fecha, pt.rival].join('-')),
               tipo: 'partido',
@@ -6068,7 +6080,7 @@ export default function App() {
             const indices = dias.map(dia => diasRecordatorios[dia.trim()]).filter(dia => dia !== undefined);
             (grupo.sesiones || []).forEach(sesion => {
               const hora = String(sesion.horario || '').split('-')[0].trim();
-              if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(hora)) return;
+              if (!horaValidaRecordatorio(hora)) return;
               indices.forEach(dia => {
                 const diferencia = (dia - hoyRecordatorios.getDay() + 7) % 7;
                 for (let semana = 0; semana < 8; semana += 1) {
@@ -6088,7 +6100,7 @@ export default function App() {
           (eventosClub || []).forEach(evento => {
             const fecha = parseFechaRecordatorio(evento.fecha);
             const hora = String(evento.hora || '').trim().slice(0, 5);
-            if (!evento?.id || !fecha || !/^([01]\d|2[0-3]):[0-5]\d$/.test(hora)) return;
+            if (!evento?.id || !fecha || !horaValidaRecordatorio(hora)) return;
             actividadesRecordatorios.push({
               id: String(evento.id), tipo: 'evento',
               titulo: String(evento.titulo || 'Evento del club'),
@@ -6096,10 +6108,10 @@ export default function App() {
             });
           });
           const tokenRecordatorios = await auth.currentUser.getIdToken();
-          const respuestaRecordatorios = await fetch('/api/recordatorios-calendario', {
+          const respuestaRecordatorios = await fetch('/api/historial-jugadores', {
             method: 'POST', credentials: 'same-origin',
             headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tokenRecordatorios },
-            body: JSON.stringify({ action: 'guardar-agenda', actividades: actividadesRecordatorios })
+            body: JSON.stringify({ action: 'guardar-agenda-recordatorios', actividades: actividadesRecordatorios })
           });
           const datosRecordatorios = await respuestaRecordatorios.json().catch(() => ({}));
           if (!respuestaRecordatorios.ok || !datosRecordatorios.ok) {
