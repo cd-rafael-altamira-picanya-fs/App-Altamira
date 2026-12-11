@@ -9878,7 +9878,7 @@ export default function App() {
                           <p className="aviso-body">{a.mensaje}</p>
                         </>
                       )}
-                    </div>
+                    </article>
                   );
                 })}
               </>
