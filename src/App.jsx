@@ -5226,6 +5226,7 @@ export default function App() {
   const [actualizandoPartidosFfcv, setActualizandoPartidosFfcv] = useState(false);
   const [ligaSubtab, setLigaSubtab] = useState('tabla');
   const [partidosSubtab, setPartidosSubtab] = useState('calendario');
+  const [calendarioCategoriaFiltro, setCalendarioCategoriaFiltro] = useState('todo');
   const [clasificacionesPorCategoria, setClasificacionesPorCategoria] = useState(() => {
     try {
       const guardadas = JSON.parse(localStorage.getItem('cdra_clasificaciones_ffcv') || '{}');
@@ -8805,7 +8806,7 @@ export default function App() {
               </button>
             </div>
 
-            {renderSelectorCategorias()}
+            {partidosSubtab !== 'calendario' && renderSelectorCategorias()}
 
             <div className="subtabs section-switcher partidos-subtabs">
               <button
@@ -9222,7 +9223,7 @@ export default function App() {
                 .filter(pt =>
                   pt &&
                   typeof pt === 'object' &&
-                  normalizarCategoria(pt.categoria || '') === categoriaCalendarioActiva &&
+                  (calendarioCategoriaFiltro === 'todo' || normalizarCategoria(pt.categoria || '') === normalizarCategoria(calendarioCategoriaFiltro)) &&
                   !['jugado','jugados','finalizado','disputado'].includes(String(pt.estado || '').toLowerCase()) &&
                   String(pt.rival || '').toLowerCase() !== 'descansa' &&
                   String(pt.condicion || '').toLowerCase() !== 'descanso' &&
@@ -9240,10 +9241,21 @@ export default function App() {
               const formatoFechaCalendario = fecha => fecha.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
               const etiquetasEventoCalendario = { reunion: 'Reunión', torneo: 'Torneo', convivencia: 'Convivencia', excursion: 'Excursión', celebracion: 'Celebración', otro: 'Evento del club' };
               return (
-                <div className="calendario-club" style={{ display: 'grid', gap: 14, marginTop: 14 }}>
+                <div className="card" style={{ padding: 13, border: '1px solid rgba(202,170,53,.34)', borderRadius: 14, background: 'rgba(8,28,52,.88)' }}>
+                <div className="info-card-title" style={{ marginBottom: 9 }}>Consultar calendario</div>
+                <div className="category-bar section-switcher" style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
+                  <button type="button" className={`category-pill ${calendarioCategoriaFiltro === 'todo' ? 'active' : ''}`} aria-pressed={calendarioCategoriaFiltro === 'todo'} onClick={() => setCalendarioCategoriaFiltro('todo')}>Todo el club</button>
+                  {CATEGORIAS_VISIBLES_CLUB.map(cat => (
+                    <button key={cat} type="button" className={`category-pill ${normalizarCategoria(calendarioCategoriaFiltro) === normalizarCategoria(cat) ? 'active' : ''}`} aria-pressed={normalizarCategoria(calendarioCategoriaFiltro) === normalizarCategoria(cat)} onClick={() => setCalendarioCategoriaFiltro(cat)}>
+                      {String(cat).toLowerCase().includes('valenta') ? <><span className="valenta-symbol" aria-hidden="true">♀</span><span>Valenta</span></> : <TextoConSignoGenero texto={cat} colorTexto={normalizarCategoria(calendarioCategoriaFiltro) === normalizarCategoria(cat) ? '#f4d36a' : '#e2e8f0'} colorMasculino={normalizarCategoria(calendarioCategoriaFiltro) === normalizarCategoria(cat) ? '#f4d36a' : '#e2e8f0'} />}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="calendario-club" style={{ display: 'grid', gap: 14, marginTop: 14 }}>
                   <section className="card" style={{ padding: 16, border: '1px solid rgba(202,170,53,.34)', borderRadius: 16, background: 'rgba(8,28,52,.88)' }}>
-                    <div className="info-card-title"><Calendar size={18} /> Agenda próxima de {categoriaActiva}</div>
-                    <p className="info-card-sub">Partidos de {categoriaActiva} y eventos publicados del club, ordenados por fecha y hora.</p>
+                    <div className="info-card-title"><Calendar size={18} /> Agenda próxima: {calendarioCategoriaFiltro === 'todo' ? 'Todo el club' : calendarioCategoriaFiltro}</div>
+                    <p className="info-card-sub">{calendarioCategoriaFiltro === 'todo' ? 'Partidos de Benjamín, Alevín, Juvenil y Valenta, junto con los eventos publicados del club.' : `Partidos de ${calendarioCategoriaFiltro} y eventos publicados del club.`} Todo ordenado por fecha y hora.</p>
                     {agendaGeneral.length === 0 ? (
                       <div className="empty-state-card" style={{ marginTop: 10 }}>No hay próximos partidos ni eventos con fecha confirmada.</div>
                     ) : (
