@@ -5264,6 +5264,7 @@ export default function App() {
   const [categoriaSesionAsistencia, setCategoriaSesionAsistencia] = useState(CATEGORIAS_VISIBLES_CLUB[0]);
   const [tituloSesionAsistencia, setTituloSesionAsistencia] = useState('Entrenamiento');
   const [marcasSesionAsistencia, setMarcasSesionAsistencia] = useState({});
+  const [busquedaJugadorAsistencia, setBusquedaJugadorAsistencia] = useState('');
   const [eventosClub, setEventosClub] = useState([]);
   const [entrenamientosCalendarioOverrides, setEntrenamientosCalendarioOverrides] = useState({});
   const [entrenamientoEditando, setEntrenamientoEditando] = useState(null);
@@ -5699,6 +5700,14 @@ export default function App() {
   const miIdPerfil = crearIdPerfil(perfil.nombre, perfil.dorsal, perfil.correo || '', perfil.rol || '');
   const miClavePerfil = obtenerClaveUnicaPerfil({ ...perfil, id: miIdPerfil });
 
+  const jugadoresFiltradosRegistroAsistencia = useMemo(() => {
+    const termino = String(busquedaJugadorAsistencia || '').trim().toLocaleLowerCase('es')
+      .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+    if (!termino) return jugadoresCategoriaRegistroAsistencia;
+    return jugadoresCategoriaRegistroAsistencia.filter(j => String(j.nombre || '')
+      .toLocaleLowerCase('es').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').includes(termino));
+  }, [jugadoresCategoriaRegistroAsistencia, busquedaJugadorAsistencia]);
+
   const jugadoresCategoriaRegistroAsistencia = useMemo(() => (Array.isArray(plantilla) ? plantilla : [])
     .filter(j => normalizarCategoria(j?.categoria || '') === normalizarCategoria(categoriaSesionAsistencia))
     .filter(j => !esRolSinDorsal(j?.rol))
@@ -5881,12 +5890,16 @@ export default function App() {
         <input type="text" maxLength={140} value={tituloSesionAsistencia} onChange={e=>setTituloSesionAsistencia(e.target.value)} placeholder={tipoSesionAsistencia==='partido'?'Ej. Partido contra el rival':'Ej. Entrenamiento semanal'} style={{width:'100%',padding:10,borderRadius:9}}/>
       </label>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap',marginTop:13}}>
-        <strong style={{color:'#f4d36a'}}>Jugadores · {jugadoresCategoriaRegistroAsistencia.length}</strong>
+        <strong style={{color:'#f4d36a'}}>Jugadores · {jugadoresFiltradosRegistroAsistencia.length} de {jugadoresCategoriaRegistroAsistencia.length}</strong>
         <span className="info-card-sub">Marca asistencia o falta</span>
       </div>
-      {jugadoresCategoriaRegistroAsistencia.length ? (
+      <label style={{display:'grid',gap:5,color:'#fff',fontSize:13,marginTop:10}}>
+        Buscar jugador por nombre
+        <input type="search" value={busquedaJugadorAsistencia} onChange={e=>setBusquedaJugadorAsistencia(e.target.value)} placeholder="Escribe el nombre o apellido…" autoComplete="off" style={{width:'100%',padding:11,borderRadius:9}}/>
+      </label>
+      {jugadoresFiltradosRegistroAsistencia.length ? (
         <div style={{display:'grid',gap:7,marginTop:9}}>
-          {jugadoresCategoriaRegistroAsistencia.map(j=>{
+          {jugadoresFiltradosRegistroAsistencia.map(j=>{
             const key=obtenerClaveUnicaPerfil(j);
             return <div key={key} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) minmax(125px, .75fr)',gap:8,alignItems:'center',padding:'8px 10px',borderRadius:9,background:'rgba(255,255,255,.055)'}}>
               <span style={{color:'#fff',fontWeight:650}}>{j.nombre}</span>
@@ -5896,7 +5909,7 @@ export default function App() {
             </div>;
           })}
         </div>
-      ) : <p className="info-card-sub">No hay jugadores asignados a esta categoría.</p>}
+      ) : <p className="info-card-sub">{jugadoresCategoriaRegistroAsistencia.length ? 'No hay jugadores que coincidan con esa búsqueda.' : 'No hay jugadores asignados a esta categoría.'}</p>}
       <div style={{display:'flex',gap:9,alignItems:'center',flexWrap:'wrap',marginTop:12}}>
         <button type="button" className="btn-primary" disabled={guardandoRegistroAsistencia||!jugadoresCategoriaRegistroAsistencia.length} onClick={guardarRegistroAsistenciaSesion}>{guardandoRegistroAsistencia?'Guardando…':'Guardar asistencia'}</button>
         <button type="button" className="btn-rsvp" disabled={cargandoRegistrosAsistencia} onClick={cargarRegistrosAsistenciaSesiones}>{cargandoRegistrosAsistencia?'Actualizando…':'Actualizar estadísticas'}</button>
