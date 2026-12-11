@@ -5211,6 +5211,9 @@ export default function App() {
   const [cargandoAsistenciaCompartida, setCargandoAsistenciaCompartida] = useState(false);
   const [errorAsistenciaCompartida, setErrorAsistenciaCompartida] = useState('');
   const [eventosClub, setEventosClub] = useState([]);
+  const [eventosPapeleraClub, setEventosPapeleraClub] = useState([]);
+  const [papeleraEventosAbierta, setPapeleraEventosAbierta] = useState(false);
+  const [cargandoPapeleraEventos, setCargandoPapeleraEventos] = useState(false);
   const [cargandoEventosClub, setCargandoEventosClub] = useState(false);
   const [guardandoEventoClub, setGuardandoEventoClub] = useState(false);
   const [errorEventosClub, setErrorEventosClub] = useState('');
@@ -5709,6 +5712,81 @@ export default function App() {
   useEffect(() => {
     if (tab === 'partidos' && partidosSubtab === 'calendario' && sesionIniciada) cargarEventosClub();
   }, [tab, partidosSubtab, sesionIniciada, cargarEventosClub]);
+
+  const cargarPapeleraEventosClub = async () => {
+    if (!auth.currentUser) return;
+    setCargandoPapeleraEventos(true);
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/historial-jugadores?tipo=papelera-eventos-club', {
+        method: 'GET', credentials: 'same-origin',
+        headers: { Authorization: 'Bearer ' + token }, cache: 'no-store'
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo cargar la papelera.');
+      setEventosPapeleraClub(Array.isArray(data.eventos) ? data.eventos : []);
+    } catch (error) {
+      mostrarAlerta('No se pudo cargar la papelera: ' + (error.message || 'error desconocido'));
+    } finally {
+      setCargandoPapeleraEventos(false);
+    }
+  };
+
+  const moverEventoPapeleraClub = async (evento) => {
+    if (!['directiva', 'dani', 'sergio'].includes(String(perfil?.gestionProfileId || ''))) return;
+    if (!window.confirm('¿Quieres enviar «' + String(evento?.titulo || 'este evento') + '» a la papelera? Podrás restaurarlo más adelante.')) return;
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/historial-jugadores', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ action: 'papelera-evento-club', eventId: evento.id })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo mover el evento.');
+      await cargarEventosClub();
+      if (papeleraEventosAbierta) await cargarPapeleraEventosClub();
+      mostrarAlerta('Evento enviado a la papelera. Puedes restaurarlo cuando quieras.');
+    } catch (error) {
+      mostrarAlerta('No se pudo enviar el evento a la papelera: ' + (error.message || 'error desconocido'));
+    }
+  };
+
+  const restaurarEventoPapeleraClub = async (evento) => {
+    if (!window.confirm('¿Restaurar «' + String(evento?.titulo || 'este evento') + '» al Calendario del club?')) return;
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/historial-jugadores', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ action: 'restaurar-evento-club', eventId: evento.id })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo restaurar el evento.');
+      await Promise.all([cargarEventosClub(), cargarPapeleraEventosClub()]);
+      mostrarAlerta('Evento restaurado en el Calendario del club.');
+    } catch (error) {
+      mostrarAlerta('No se pudo restaurar el evento: ' + (error.message || 'error desconocido'));
+    }
+  };
+
+  const eliminarDefinitivamenteEventoClub = async (evento) => {
+    if (!window.confirm('¿Eliminar DEFINITIVAMENTE «' + String(evento?.titulo || 'este evento') + '»? Esta acción no se puede deshacer.')) return;
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/historial-jugadores', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ action: 'eliminar-definitivo-evento-club', eventId: evento.id })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo eliminar el evento.');
+      await cargarPapeleraEventosClub();
+      mostrarAlerta('Evento eliminado definitivamente.');
+    } catch (error) {
+      mostrarAlerta('No se pudo eliminar el evento: ' + (error.message || 'error desconocido'));
+    }
+  };
 
   const guardarEventoClub = async (e) => {
     e.preventDefault();
@@ -9239,6 +9317,13 @@ export default function App() {
                                 </div>
                               )}
                               {item.descripcion && <div style={{ marginTop: 7, whiteSpace: 'pre-wrap' }}>{item.descripcion}</div>}
+                              {['directiva', 'dani', 'sergio'].includes(String(perfil?.gestionProfileId || '')) && (
+                                <div className="edit-aviso-actions" style={{ marginTop: 10, justifyContent: 'flex-end' }}>
+                                  <button type="button" className="btn-rsvp no" onClick={() => moverEventoPapeleraClub(item)}>
+                                    <Trash2 size={14} /> Enviar a papelera
+                                  </button>
+                                </div>
+                              )}
                             </article>
                           );
                         })}
@@ -9269,6 +9354,35 @@ export default function App() {
                     <button type="button" className="btn-rsvp" style={{ marginTop: 10 }} onClick={cargarEventosClub} disabled={cargandoEventosClub}>
                       <RefreshCw size={14} /> {cargandoEventosClub ? 'Actualizando…' : 'Actualizar agenda'}
                     </button>
+                    {['directiva', 'dani', 'sergio'].includes(String(perfil?.gestionProfileId || '')) && (
+                      <div style={{ marginTop: 12 }}>
+                        <button type="button" className="btn-rsvp" style={{ width: '100%' }} onClick={() => {
+                          const abrir = !papeleraEventosAbierta;
+                          setPapeleraEventosAbierta(abrir);
+                          if (abrir) cargarPapeleraEventosClub();
+                        }}>
+                          <Trash2 size={15} /> Papelera de eventos ({eventosPapeleraClub.length})
+                        </button>
+                        {papeleraEventosAbierta && (
+                          <div style={{ display: 'grid', gap: 9, marginTop: 10 }}>
+                            {cargandoPapeleraEventos ? (
+                              <div className="empty-state-card">Cargando papelera…</div>
+                            ) : eventosPapeleraClub.length === 0 ? (
+                              <div className="empty-state-card">La papelera está vacía.</div>
+                            ) : eventosPapeleraClub.map(evento => (
+                              <article key={evento.id} className="partido-card" style={{ padding: 12, borderRadius: 12 }}>
+                                <div style={{ fontWeight: 800 }}>{evento.titulo || 'Evento del club'}</div>
+                                <div className="info-card-sub" style={{ marginTop: 4 }}>{evento.fecha || ''}{evento.hora ? ' · ' + evento.hora : ''}</div>
+                                <div className="edit-aviso-actions" style={{ marginTop: 9 }}>
+                                  <button type="button" className="btn-rsvp yes" onClick={() => restaurarEventoPapeleraClub(evento)}>Restaurar</button>
+                                  <button type="button" className="btn-rsvp no" onClick={() => eliminarDefinitivamenteEventoClub(evento)}>Eliminar definitivamente</button>
+                                </div>
+                              </article>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </section>
                   <section className="card" style={{ padding: 16, border: '1px solid rgba(202,170,53,.34)', borderRadius: 16, background: 'rgba(8,28,52,.88)' }}>
                     <div className="info-card-title"><Calendar size={18} /> Horarios semanales de entrenamientos</div>
