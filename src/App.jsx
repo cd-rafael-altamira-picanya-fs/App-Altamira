@@ -9010,10 +9010,12 @@ export default function App() {
                 if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
                 return null;
               };
+              const categoriaCalendarioActiva = normalizarCategoria(categoriaActiva || '');
               const listaCalendario = (Array.isArray(partidosLista) && partidosLista.length ? partidosLista : PARTIDOS_BASE_FFCV)
                 .filter(pt =>
                   pt &&
                   typeof pt === 'object' &&
+                  normalizarCategoria(pt.categoria || '') === categoriaCalendarioActiva &&
                   !['jugado','jugados','finalizado','disputado'].includes(String(pt.estado || '').toLowerCase()) &&
                   String(pt.rival || '').toLowerCase() !== 'descansa' &&
                   String(pt.condicion || '').toLowerCase() !== 'descanso' &&
@@ -9033,8 +9035,8 @@ export default function App() {
               return (
                 <div className="calendario-club" style={{ display: 'grid', gap: 14, marginTop: 14 }}>
                   <section className="card" style={{ padding: 16, border: '1px solid rgba(202,170,53,.34)', borderRadius: 16, background: 'rgba(8,28,52,.88)' }}>
-                    <div className="info-card-title"><Calendar size={18} /> Agenda próxima de todo el club</div>
-                    <p className="info-card-sub">Partidos de Benjamín, Alevín, Juvenil y Valenta, junto con los eventos publicados. Todo ordenado por fecha y hora.</p>
+                    <div className="info-card-title"><Calendar size={18} /> Agenda próxima de {categoriaActiva}</div>
+                    <p className="info-card-sub">Partidos de {categoriaActiva} y eventos publicados del club, ordenados por fecha y hora.</p>
                     {agendaGeneral.length === 0 ? (
                       <div className="empty-state-card" style={{ marginTop: 10 }}>No hay próximos partidos ni eventos con fecha confirmada.</div>
                     ) : (
