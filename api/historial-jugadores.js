@@ -72,6 +72,100 @@ async function authorize(req, adminAuth) {
   return { profile };
 }
 
+function normalizarRecordatorio(value) {
+  return String(value || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9]+/g, '').toLowerCase();
+}
+
+function fechaHoraRecordatorioMadrid(fecha, hora) {
+  const partesFecha = String(fecha || '').split('-').map(Number);
+  const partesHora = String(hora || '').split(':').map(Number);
+  if (partesFecha.length !== 3 || partesHora.length !== 2 ||
+      partesFecha.some(n => !Number.isInteger(n)) || partesHora.some(n => !Number.isInteger(n))) return null;
+  const [year, month, day] = partesFecha;
+  const [hour, minute] = partesHora;
+  if (month < 1 || month > 12 || day < 1 || day > 31 || hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
+  const objetivo = Date.UTC(year, month - 1, day, hour, minute);
+  let instante = objetivo;
+  const fmt = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+  });
+  for (let i = 0; i < 2; i++) {
+    const p = Object.fromEntries(fmt.formatToParts(new Date(instante)).map(x => [x.type, x.value]));
+    const representado = Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour), Number(p.minute));
+    instante += objetivo - representado;
+  }
+  return new Date(instante);
+}
+
+function claveRecordatorioEnvio(actividadId, anticipacion) {
+  return createHash('sha256').update(String(actividadId) + ':' + anticipacion).digest('hex');
+}
+
+function escaparHtmlRecordatorio(value) {
+  return String(value || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+function crearCorreoRecordatorio({ usuario, destinatarios, titulo, mensaje }) {
+  const boundary = 'altamira_recordatorio_' + createHash('sha256').update(titulo + ':' + Date.now()).digest('hex').slice(0, 20);
+  const asunto = Buffer.from(titulo, 'utf8').toString('base64');
+  const html = '<h2>' + escaparHtmlRecordatorio(titulo) + '</h2><p>' +
+    escaparHtmlRecordatorio(mensaje).replace(/\\r?\\n/g, '<br>') +
+    '</p><p><small>C.D. Rafael Altamira Picanya</small></p>';
+  const texto = titulo + '\\n\\n' + mensaje + '\\n\\nC.D. Rafael Altamira Picanya';
+  const base64 = value => Buffer.from(value, 'utf8').toString('base64').match(/.{1,76}/g)?.join('\\r\\n') || '';
+  const mime = [
+    'From: C.D. Rafael Altamira Picanya <' + usuario + '>',
+    'To: ' + usuario,
+    'Bcc: ' + destinatarios.join(', '),
+    'Subject: =?UTF-8?B?' + asunto + '?=',
+    'MIME-Version: 1.0',
+    'Content-Type: multipart/alternative; boundary="' + boundary + '"',
+    '',
+    '--' + boundary, 'Content-Type: text/plain; charset=UTF-8',
+    'Content-Transfer-Encoding: base64', '', base64(texto),
+    '--' + boundary, 'Content-Type: text/html; charset=UTF-8',
+    'Content-Transfer-Encoding: base64', '', base64(html),
+    '--' + boundary + '--', ''
+  ].join('\\r\\n');
+  return Buffer.from(mime, 'utf8').toString('base64url');
+}
+
+async function obtenerTokenGmailRecordatorios(db) {
+  const clientId = process.env.GMAIL_OAUTH_CLIENT_ID;
+  const clientSecret = process.env.GMAIL_OAUTH_CLIENT_SECRET;
+  if (!clientId || !clientSecret) throw new Error('No está configurado el acceso OAuth de Gmail.');
+  const snap = await db.collection('configuracion_privada').doc('gmail_oauth').get();
+  const conexion = snap.exists ? snap.data() : null;
+  if (!conexion?.conectado || !conexion.refreshToken ||
+      String(conexion.email || '').trim().toLowerCase() !== 'texterdgc@gmail.com') {
+    throw new Error('Gmail no está conectado a la cuenta del club.');
+  }
+  const response = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: clientId, client_secret: clientSecret,
+      refresh_token: conexion.refreshToken, grant_type: 'refresh_token'
+    })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.access_token) throw new Error('No se pudo renovar el acceso OAuth de Gmail.');
+  return result.access_token;
+}
+
+async function enviarCorreoRecordatorio(accessToken, raw) {
+  const response = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + accessToken, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ raw })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.id) throw new Error('Gmail no pudo enviar el recordatorio.');
+  return result.id;
+}
+
 function cleanEvent(raw, profile) {
   const tipo = String(raw?.tipo || '');
   if (!['alta', 'cambio_categoria', 'baja'].includes(tipo)) throw new Error('Tipo de movimiento no válido.');
@@ -97,6 +191,158 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   try {
     const { auth, db } = services();
+
+    // Sincronización y previsualización de recordatorios: reutiliza esta función
+    // para respetar el límite de funciones Serverless del plan Hobby.
+    if (req.method === 'POST' && ['guardar-agenda-recordatorios', 'previsualizar-recordatorios'].includes(String(req.body?.action || ''))) {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const actionRecordatorios = String(req.body.action);
+      if (actionRecordatorios === 'guardar-agenda-recordatorios') {
+        const actividades = Array.isArray(req.body?.actividades) ? req.body.actividades.slice(0, 500) : [];
+        let guardadas = 0;
+        for (let start = 0; start < actividades.length; start += 400) {
+          const batch = db.batch();
+          for (const raw of actividades.slice(start, start + 400)) {
+            const idOriginal = String(raw?.id || '').trim().slice(0, 180);
+            const tipo = String(raw?.tipo || '').trim();
+            const titulo = String(raw?.titulo || '').trim().slice(0, 160);
+            const fecha = String(raw?.fecha || '').trim();
+            const hora = String(raw?.hora || '').trim();
+            if (!idOriginal || !['partido', 'entrenamiento', 'evento'].includes(tipo) ||
+                !titulo || !fechaHoraRecordatorioMadrid(fecha, hora)) continue;
+            const id = createHash('sha256').update(tipo + ':' + idOriginal).digest('hex');
+            batch.set(db.collection('agenda_recordatorios').doc(id), {
+              actividadId: idOriginal, tipo, titulo,
+              categoria: String(raw?.categoria || '').trim().slice(0, 80),
+              fecha, hora, lugar: String(raw?.lugar || '').trim().slice(0, 180),
+              urlMapa: String(raw?.urlMapa || '').trim().slice(0, 1000),
+              activa: true, sincronizadaEn: FieldValue.serverTimestamp(),
+              sincronizadaPor: user.management.profileId
+            }, { merge: true });
+            guardadas++;
+          }
+          await batch.commit();
+        }
+        return res.status(200).json({ ok: true, guardadas, limite: 500 });
+      }
+
+      const ahora = Date.now();
+      const snap = await db.collection('agenda_recordatorios').where('activa', '==', true).limit(500).get();
+      const perfilesSnap = await db.collection('perfiles').limit(300).get();
+      const perfiles = perfilesSnap.docs.map(d => d.data());
+      const previstos = [];
+      for (const doc of snap.docs) {
+        const actividad = doc.data();
+        const inicio = fechaHoraRecordatorioMadrid(actividad.fecha, actividad.hora);
+        if (!inicio || inicio.getTime() < ahora || inicio.getTime() > ahora + 48 * 60 * 60 * 1000) continue;
+        for (const anticipacion of [24, 2]) {
+          const envioEn = inicio.getTime() - anticipacion * 60 * 60 * 1000;
+          if (envioEn < ahora || envioEn > ahora + 48 * 60 * 60 * 1000) continue;
+          const envioId = claveRecordatorioEnvio(doc.id, anticipacion);
+          const envioSnap = await db.collection('recordatorios_envios').doc(envioId).get();
+          const categoriaActividad = normalizarRecordatorio(actividad.categoria);
+          const destinatarios = perfiles.filter(perfil => {
+            const correo = String(perfil.correo || '').trim();
+            if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(correo)) return false;
+            const rol = normalizarRecordatorio(perfil.rol);
+            if (['directiva', 'entrenador', 'segundoentrenador'].includes(rol)) return true;
+            if (actividad.tipo === 'evento') return true;
+            return Boolean(categoriaActividad && normalizarRecordatorio(perfil.categoria) === categoriaActividad);
+          });
+          previstos.push({
+            actividadId: actividad.actividadId, tipo: actividad.tipo,
+            titulo: actividad.titulo, categoria: actividad.categoria || 'Todo el club',
+            fecha: actividad.fecha, hora: actividad.hora, lugar: actividad.lugar || '',
+            anticipacionHoras: anticipacion, envioEn: new Date(envioEn).toISOString(),
+            destinatarios: [...new Set(destinatarios.map(p => String(p.correo).trim().toLowerCase()))].length,
+            estado: envioSnap.exists ? (envioSnap.data().estado || 'registrado') : 'pendiente'
+          });
+        }
+      }
+      previstos.sort((a, b) => Date.parse(a.envioEn) - Date.parse(b.envioEn));
+      return res.status(200).json({ ok: true, modo: 'previsualizacion', enviosReales: false, previstos });
+    }
+
+    // Procesador reservado al programador externo; desactivado hasta configurar
+    // CRON_SECRET y RECORDATORIOS_ACTIVOS=true en el entorno autorizado.
+    if (req.method === 'POST' && req.body?.action === 'procesar-recordatorios') {
+      const secret = String(process.env.CRON_SECRET || '');
+      const bearer = String(req.headers.authorization || '');
+      if (!secret || bearer !== 'Bearer ' + secret || process.env.RECORDATORIOS_ACTIVOS !== 'true') {
+        return res.status(403).json({ ok: false, error: 'El envío automático todavía no está activado.' });
+      }
+      const ahora = Date.now();
+      const snap = await db.collection('agenda_recordatorios').where('activa', '==', true).limit(500).get();
+      const perfilesSnap = await db.collection('perfiles').limit(300).get();
+      const perfiles = perfilesSnap.docs.map(d => d.data());
+      const candidatos = [];
+      for (const doc of snap.docs) {
+        const actividad = doc.data();
+        const inicio = fechaHoraRecordatorioMadrid(actividad.fecha, actividad.hora);
+        if (!inicio || inicio.getTime() <= ahora) continue;
+        for (const anticipacion of [24, 2]) {
+          const envioEn = inicio.getTime() - anticipacion * 60 * 60 * 1000;
+          if (envioEn > ahora || envioEn < ahora - 65 * 60 * 1000) continue;
+          const categoria = normalizarRecordatorio(actividad.categoria);
+          const destinatarios = [...new Set(perfiles.filter(perfil => {
+            const correo = String(perfil.correo || '').trim().toLowerCase();
+            if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(correo)) return false;
+            const rol = normalizarRecordatorio(perfil.rol);
+            if (['directiva', 'entrenador', 'segundoentrenador'].includes(rol)) return true;
+            if (actividad.tipo === 'evento') return true;
+            return Boolean(categoria && normalizarRecordatorio(perfil.categoria) === categoria);
+          }).map(perfil => String(perfil.correo).trim().toLowerCase()))];
+          if (!destinatarios.length) continue;
+          candidatos.push({ doc, actividad, anticipacion, destinatarios, envioId: claveRecordatorioEnvio(doc.id, anticipacion) });
+        }
+      }
+      if (!candidatos.length) return res.status(200).json({ ok: true, enviados: 0 });
+      const accessToken = await obtenerTokenGmailRecordatorios(db);
+      let enviados = 0;
+      for (const candidato of candidatos) {
+        const envioRef = db.collection('recordatorios_envios').doc(candidato.envioId);
+        const reservado = await db.runTransaction(async tx => {
+          const actual = await tx.get(envioRef);
+          if (actual.exists && ['enviando', 'enviado'].includes(actual.data().estado)) return false;
+          tx.set(envioRef, {
+            estado: 'enviando', actividadId: candidato.actividad.actividadId,
+            anticipacionHoras: candidato.anticipacion, iniciadoEn: FieldValue.serverTimestamp()
+          }, { merge: true });
+          return true;
+        });
+        if (!reservado) continue;
+        const a = candidato.actividad;
+        const titulo = 'Recordatorio: ' + a.titulo + ' (' + candidato.anticipacion + ' h)';
+        const mensaje = 'Te recordamos la próxima actividad del club.\\n\\n' +
+          a.titulo + '\\nFecha: ' + a.fecha + '\\nHora: ' + a.hora +
+          (a.lugar ? '\\nLugar: ' + a.lugar : '') +
+          (a.urlMapa ? '\\nUbicación: ' + a.urlMapa : '');
+        try {
+          const raw = crearCorreoRecordatorio({
+            usuario: 'texterdgc@gmail.com', destinatarios: candidato.destinatarios,
+            titulo, mensaje
+          });
+          await enviarCorreoRecordatorio(accessToken, raw);
+          await db.collection('avisos').add({
+            titulo, mensaje, urgente: false, autor: 'C.D. Rafael Altamira Picanya',
+            rolAutor: 'Club', createdAt: FieldValue.serverTimestamp(),
+            tipo: 'recordatorio', recordatorioId: candidato.envioId
+          });
+          await envioRef.set({
+            estado: 'enviado', destinatarios: candidato.destinatarios.length,
+            completadoEn: FieldValue.serverTimestamp()
+          }, { merge: true });
+          enviados++;
+        } catch (errorEnvio) {
+          await envioRef.set({
+            estado: 'fallido', motivo: String(errorEnvio?.message || 'Error de envío').slice(0, 250),
+            actualizadoEn: FieldValue.serverTimestamp()
+          }, { merge: true });
+        }
+      }
+      return res.status(200).json({ ok: true, enviados });
+    }
 
     // Alta y cambio de categoría desde el propio perfil del jugador.
     // La identidad se obtiene del token verificado; nunca se confía en el nombre/categoría enviados por el cliente.
