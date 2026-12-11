@@ -98,6 +98,20 @@ const URL_PARTIDO_J4_FFCV =
   'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=26577326#alineaciones';
 
 const COORDENADAS_PABELLONES_FFCV = {
+  // Alias habituales escritos manualmente en eventos y torneos.
+  'polideportivo picanya pista cubierta': '39.445978,-0.442227',
+  'polideportivo de picanya pista cubierta': '39.445978,-0.442227',
+  'polideportivo picanya pista techada': '39.445978,-0.442227',
+  'pabellon municipal de picanya': '39.445978,-0.442227',
+  'pabellón municipal de picanya': '39.445978,-0.442227',
+  'pabellon municipal picanya': '39.445978,-0.442227',
+  'pabellón municipal picanya': '39.445978,-0.442227',
+  'pista secundaria': 'Carrer la Senyera, 35, 46210 Picanya, Valencia',
+  'polideportivo picanya pista secundaria': 'Carrer la Senyera, 35, 46210 Picanya, Valencia',
+  'pista secundaria picanya': 'Carrer la Senyera, 35, 46210 Picanya, Valencia',
+  'colegio baladre': 'Carrer la Senyera, 52, 46210 Picanya, València',
+  'ceip baladre': 'Carrer la Senyera, 52, 46210 Picanya, València',
+  'colegio el baladre': 'Carrer la Senyera, 52, 46210 Picanya, València',
   'polideportivo de picanya pista techada': '39.445978,-0.442227',
   'polideportivo municipal de picanya': '39.445978,-0.442227',
   'colegio publico juan comenius': 'C. San Pancracio, 33, La Zaidía, 46009 Valencia',
