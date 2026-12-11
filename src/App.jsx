@@ -5228,6 +5228,7 @@ export default function App() {
   const [partidosSubtab, setPartidosSubtab] = useState('calendario');
   const [calendarioCategoriaFiltro, setCalendarioCategoriaFiltro] = useState('todo');
   const [calendarioVista, setCalendarioVista] = useState('mes');
+  const [calendarioFiltroTipo, setCalendarioFiltroTipo] = useState('todos');
   const [calendarioMesVisible, setCalendarioMesVisible] = useState(() => {
     const ahora = new Date();
     return new Date(ahora.getFullYear(), ahora.getMonth(), 1);
@@ -9291,6 +9292,7 @@ export default function App() {
               });
               const agendaGeneral = [...listaCalendario, ...eventosCalendario, ...entrenamientosCalendario]
                 .sort((a, b) => a.fechaCalendario - b.fechaCalendario || a.horaAgenda.localeCompare(b.horaAgenda));
+              const agendaFiltrada = agendaGeneral.filter(item => calendarioFiltroTipo === 'todos' || item.tipoAgenda === (calendarioFiltroTipo === 'partidos' ? 'partido' : calendarioFiltroTipo === 'entrenamientos' ? 'entrenamiento' : 'evento'));
               const formatoFechaCalendario = fecha => fecha.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
               const etiquetasEventoCalendario = { reunion: 'Reunión', torneo: 'Torneo', convivencia: 'Convivencia', excursion: 'Excursión', celebracion: 'Celebración', otro: 'Evento del club' };
               const claveFechaCalendario = fecha => `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
@@ -9304,7 +9306,7 @@ export default function App() {
                   ? new Date(calendarioMesVisible.getFullYear(), calendarioMesVisible.getMonth(), numeroDia)
                   : null;
               });
-              const eventosDiaCalendario = agendaGeneral.filter(item => claveFechaCalendario(item.fechaCalendario) === calendarioDiaSeleccionado);
+              const eventosDiaCalendario = agendaFiltrada.filter(item => claveFechaCalendario(item.fechaCalendario) === calendarioDiaSeleccionado);
               const fechaSeleccionadaCalendario = parsearFechaCalendario(calendarioDiaSeleccionado);
               const mesMinimoCalendario = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
               const cambiarMesCalendario = desplazamiento => {
@@ -9330,6 +9332,18 @@ export default function App() {
                   <section className="card" style={{ padding: 16, border: '1px solid rgba(202,170,53,.34)', borderRadius: 16, background: 'rgba(8,28,52,.88)' }}>
                     <div className="info-card-title"><Calendar size={18} /> Agenda próxima: {calendarioCategoriaFiltro === 'todo' ? 'Todo el club' : calendarioCategoriaFiltro}</div>
                     <p className="info-card-sub">{calendarioCategoriaFiltro === 'todo' ? 'Partidos de Benjamín, Alevín, Juvenil y Valenta, junto con entrenamientos y eventos publicados del club.' : `Partidos, entrenamientos y eventos de ${calendarioCategoriaFiltro}.`} Todo ordenado por fecha y hora.</p>
+                    <div className="category-bar section-switcher" style={{ display: 'flex', flexWrap: 'wrap', gap: 7, marginTop: 10 }}>
+                      {[
+                        { value: 'todos', label: 'Todo' },
+                        { value: 'partidos', label: 'Partidos' },
+                        { value: 'entrenamientos', label: 'Entrenamientos' },
+                        { value: 'eventos', label: 'Eventos' }
+                      ].map(opcion => (
+                        <button key={opcion.value} type="button" className={`category-pill ${calendarioFiltroTipo === opcion.value ? 'active' : ''}`}
+                          aria-pressed={calendarioFiltroTipo === opcion.value}
+                          onClick={() => setCalendarioFiltroTipo(opcion.value)}>{opcion.label}</button>
+                      ))}
+                    </div>
                     <div className="edit-aviso-actions" style={{ marginTop: 10 }}>
                       <button type="button" className={`btn-rsvp ${calendarioVista === 'mes' ? 'active' : ''}`} aria-pressed={calendarioVista === 'mes'} onClick={() => setCalendarioVista('mes')}>Vista mensual</button>
                       <button type="button" className={`btn-rsvp ${calendarioVista === 'lista' ? 'active' : ''}`} aria-pressed={calendarioVista === 'lista'} onClick={() => setCalendarioVista('lista')}>Ver agenda</button>
@@ -9350,7 +9364,7 @@ export default function App() {
                           {celdasCalendario.map((fecha, indice) => {
                             if (!fecha) return <div key={`vacio-${indice}`} style={{ minHeight: 66 }} />;
                             const clave = claveFechaCalendario(fecha);
-                            const itemsDia = agendaGeneral.filter(item => claveFechaCalendario(item.fechaCalendario) === clave);
+                            const itemsDia = agendaFiltrada.filter(item => claveFechaCalendario(item.fechaCalendario) === clave);
                             const seleccionado = calendarioDiaSeleccionado === clave;
                             const hoyCalendario = claveFechaCalendario(hoy) === clave;
                             const tiposDia = [...new Set(itemsDia.map(item => item.tipoAgenda))];
@@ -9390,11 +9404,11 @@ export default function App() {
                           )}
                         </div>
                       </div>
-                    ) : agendaGeneral.length === 0 ? (
+                    ) : agendaFiltrada.length === 0 ? (
                       <div className="empty-state-card" style={{ marginTop: 10 }}>No hay próximos partidos, entrenamientos ni eventos con fecha confirmada.</div>
                     ) : (
                       <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
-                        {agendaGeneral.map((item, idx) => {
+                        {agendaFiltrada.map((item, idx) => {
                           const fechaTexto = formatoFechaCalendario(item.fechaCalendario);
                           if (item.tipoAgenda === 'partido') {
                             const local = String(item.local || (String(item.condicion || '').toLowerCase() === 'local' ? NOMBRE_CLUB_APP : item.rival || 'Rival por confirmar'));
