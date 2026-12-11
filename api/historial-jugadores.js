@@ -160,6 +160,52 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, eventos: snap.docs.map(item => ({ id: item.id, ...item.data() })) });
     }
 
+    if (req.method === 'GET' && String(req.query?.tipo || '') === 'papelera-eventos-club') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const snap = await db.collection('papelera_eventos_club').limit(300).get();
+      const eventos = snap.docs.map(item => ({ id: item.id, ...item.data() })).sort((a, b) => {
+        const fechaA = Date.parse(a.eliminadoEn || '') || 0;
+        const fechaB = Date.parse(b.eliminadoEn || '') || 0;
+        return fechaB - fechaA;
+      });
+      return res.status(200).json({ ok: true, eventos });
+    }
+
+    if (req.method === 'POST' && ['papelera-evento-club', 'restaurar-evento-club', 'eliminar-definitivo-evento-club'].includes(String(req.body?.action || ''))) {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const eventId = String(req.body?.eventId || '').trim();
+      if (!/^[a-zA-Z0-9_-]{1,180}$/.test(eventId)) return res.status(400).json({ error: 'El evento seleccionado no es válido.' });
+      const activeRef = db.collection('eventos_club').doc(eventId);
+      const trashRef = db.collection('papelera_eventos_club').doc(eventId);
+      const action = String(req.body.action);
+      if (action === 'papelera-evento-club') {
+        await db.runTransaction(async tx => {
+          const activeSnap = await tx.get(activeRef);
+          if (!activeSnap.exists) throw new Error('El evento ya no está en el calendario.');
+          const original = activeSnap.data();
+          tx.set(trashRef, { ...original, eliminadoEn: new Date().toISOString(), eliminadoPor: user.management.nombre });
+          tx.delete(activeRef);
+        });
+        return res.status(200).json({ ok: true, eventId, movedToTrash: true });
+      }
+      if (action === 'restaurar-evento-club') {
+        await db.runTransaction(async tx => {
+          const trashSnap = await tx.get(trashRef);
+          if (!trashSnap.exists) throw new Error('El evento ya no está en la papelera.');
+          const { eliminadoEn, eliminadoPor, ...original } = trashSnap.data();
+          const activeSnap = await tx.get(activeRef);
+          if (activeSnap.exists) throw new Error('Ya existe un evento con este identificador en el calendario.');
+          tx.set(activeRef, original);
+          tx.delete(trashRef);
+        });
+        return res.status(200).json({ ok: true, eventId, restored: true });
+      }
+      await trashRef.delete();
+      return res.status(200).json({ ok: true, eventId, permanentlyDeleted: true });
+    }
+
     if (req.method === 'POST' && req.body?.action === 'evento-club') {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({ error: user.error });
