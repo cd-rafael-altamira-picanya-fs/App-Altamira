@@ -4754,6 +4754,37 @@ function extraerGoleadoresActaFfcv(fuente, marcador) {
 }
 
 
+function diagnosticarEventosGolesActaFfcv(fuenteActa) {
+  const obj = obtenerObjetoJsonActaFfcv(fuenteActa);
+  if (!obj) return [];
+  const salida = [];
+  const visitar = (valor, ruta = '', profundidad = 0) => {
+    if (!valor || typeof valor !== 'object' || profundidad > 10 || salida.length >= 30) return;
+    if (Array.isArray(valor)) {
+      if (/gol|anot|incidenc|evento/i.test(ruta)) {
+        salida.push({ ruta, cantidad: valor.length, eventos: valor.slice(0, 15).map(item => {
+          if (!item || typeof item !== 'object') return item;
+          const resumen = {};
+          for (const [k, v] of Object.entries(item)) {
+            if (v === null || ['string','number','boolean'].includes(typeof v)) resumen[k] = String(v).slice(0, 160);
+            else if (Array.isArray(v)) resumen[k] = '[array ' + v.length + ']';
+            else if (v && typeof v === 'object') resumen[k] = '[objeto]';
+          }
+          return resumen;
+        }) });
+      }
+      for (const item of valor) visitar(item, ruta, profundidad + 1);
+      return;
+    }
+    for (const [k, v] of Object.entries(valor)) {
+      const siguiente = ruta ? ruta + '.' + k : k;
+      if (v && typeof v === 'object') visitar(v, siguiente, profundidad + 1);
+    }
+  };
+  visitar(obj);
+  return salida;
+}
+
 function extraerActaCompletaFfcv(fuenteActa,equipoLocalEsperado,equipoVisitanteEsperado){
  const obj=obtenerObjetoJsonActaFfcv(fuenteActa),fuente=obj?JSON.stringify(obj):String(fuenteActa||'').replace(/<!--[\s\S]*?-->/g,' ');
  const lk=['equipo_local','nombre_equipo_local','equipoLocal','nombreLocal','local_nombre'],vk=['equipo_visitante','nombre_equipo_visitante','equipoVisitante','nombreVisitante','visitante_nombre'];
@@ -5002,6 +5033,7 @@ export default async function handler(req, res) {
           jugadoresVisitante: lecturaDirecta.recuento?.visitante || 0,
           actaLocal: lecturaDirecta.actaLocal || null, actaVisitante: lecturaDirecta.actaVisitante || null,
           goleadores: lecturaDirecta.goleadores || null,
+          diagnosticoEventosGoles: diagnosticarEventosGolesActaFfcv(descargaDirecta.html),
           consistenciaGoles: marcadorDirecto ? (golesDirectos === golesEsperados ? 'coincide' : 'revisar') : 'sin-marcador',
           motivo: lecturaDirecta.motivo || ''
         });
