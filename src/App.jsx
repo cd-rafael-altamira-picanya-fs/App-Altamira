@@ -7981,9 +7981,9 @@ export default function App() {
 
     const normalizarNombreLiga = valor => String(valor || '')
       .trim().toLowerCase().normalize('NFD')
-      .replace(/[\\u0300-\\u036f]/g, '')
+      .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9 ]/g, ' ')
-      .replace(/\\s+/g, ' ').trim();
+      .replace(/\s+/g, ' ').trim();
     const jornadasCategoria = Object.entries(resultadosFfcv || {})
       .filter(([clave]) => clave.startsWith(claveCategoria + '-'))
       .flatMap(([, item]) => Array.isArray(item?.partidos) ? item.partidos : []);
@@ -8029,7 +8029,7 @@ export default function App() {
             ? minutos.split(',').map(minuto => minuto.trim()).filter(Boolean)
             : ['sin-minuto-' + indice];
           for (const minuto of eventos) {
-            const minutoNormalizado = minuto.toLowerCase().replace(/\\s+/g, '').replace(/['’′.]/g, '').replace(/min/g, '');
+            const minutoNormalizado = minuto.toLowerCase().replace(/\s+/g, '').replace(/['’′.]/g, '').replace(/min/g, '');
             const firmaGol = [firmaActa, lado, claveEquipo, claveJugador, minutoNormalizado].join('|');
             if (golesVistos.has(firmaGol)) continue;
             golesVistos.add(firmaGol);
@@ -10088,7 +10088,7 @@ export default function App() {
                   const registrosTipo = tipoHistorial === 'alta'
                     ? Array.from(movimientosFiltrados.reduce((unicos, item) => {
                         const nombre = String(item.nombre || '').trim().toLocaleLowerCase('es')
-                          .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+                          .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
                         const dorsal = String(item.dorsal || '').trim();
                         const clave = nombre && dorsal ? nombre + '|' + dorsal : String(item.jugadorId || item.id || '');
                         const anterior = unicos.get(clave);
