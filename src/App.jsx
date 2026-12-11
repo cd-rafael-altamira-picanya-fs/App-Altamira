@@ -5208,7 +5208,7 @@ export default function App() {
 
   const [actualizandoPartidosFfcv, setActualizandoPartidosFfcv] = useState(false);
   const [ligaSubtab, setLigaSubtab] = useState('tabla');
-  const [partidosSubtab, setPartidosSubtab] = useState('partidos');
+  const [partidosSubtab, setPartidosSubtab] = useState('calendario');
   const [clasificacionesPorCategoria, setClasificacionesPorCategoria] = useState(() => {
     try {
       const guardadas = JSON.parse(localStorage.getItem('cdra_clasificaciones_ffcv') || '{}');
@@ -8720,14 +8720,6 @@ export default function App() {
             <div className="subtabs section-switcher partidos-subtabs">
               <button
                 type="button"
-                className={`subtab ${partidosSubtab === 'partidos' ? 'active' : ''}`}
-                aria-pressed={partidosSubtab === 'partidos'}
-                onClick={() => setPartidosSubtab('partidos')}
-              >
-                Partidos pendientes
-              </button>
-              <button
-                type="button"
                 className={`subtab ${partidosSubtab === 'marcadores' ? 'active' : ''}`}
                 aria-pressed={partidosSubtab === 'marcadores'}
                 onClick={() => setPartidosSubtab('marcadores')}
@@ -9099,16 +9091,46 @@ export default function App() {
                           if (item.tipoAgenda === 'partido') {
                             const local = String(item.local || (String(item.condicion || '').toLowerCase() === 'local' ? NOMBRE_CLUB_APP : item.rival || 'Rival por confirmar'));
                             const visitante = String(item.visitante || (String(item.condicion || '').toLowerCase() === 'local' ? item.rival || 'Rival por confirmar' : NOMBRE_CLUB_APP));
+                            const condicionCalendario = String(item.condicion || (local === NOMBRE_CLUB_APP ? 'Local' : 'Visitante'));
+                            const asistenciaCalendario = item.asistencia && typeof item.asistencia === 'object' ? item.asistencia : {};
+                            const claveUsuarioCalendario = perfil?.gestionProfileId
+                              ? `gestion:${perfil.gestionProfileId}`
+                              : auth.currentUser?.uid
+                                ? `uid:${auth.currentUser.uid}`
+                                : (miClavePerfil || 'usuario_actual');
+                            const miEstadoCalendario = asistenciaCalendario?.[claveUsuarioCalendario]?.estado || asistenciaCalendario?.[miClavePerfil]?.estado || '';
+                            const confirmadosCalendario = Object.values(asistenciaCalendario).filter(v => v && typeof v === 'object' && v.estado === 'si').length;
+                            const pabellonCalendario = extraerPabellonSeleccionado(item) || String(item.pabellon || '').trim();
+                            const urlMapaCalendario = construirUrlGoogleMapsPartido(
+                              pabellonCalendario,
+                              item.urlMapa || obtenerUbicacionConocidaFfcv(item.categoria || categoriaActiva, item.fecha)?.urlMapa || ''
+                            ) || construirUrlGoogleMapsPartido(pabellonCalendario);
                             return (
                               <article key={item.id || `agenda-partido-${idx}`} className="partido-card" style={{ padding: 13, borderRadius: 13 }}>
-                                <div className="tag"><span style={{ color: '#000000', WebkitTextFillColor: '#000000', fontWeight: 900, opacity: 1, visibility: 'visible' }}>{String(item.categoria || 'Partido').trim()}</span> · Partido</div>
+                                <div className="tag"><span style={{ color: '#000000', WebkitTextFillColor: '#000000', fontWeight: 900, opacity: 1, visibility: 'visible' }}>{String(item.categoria || 'Partido').trim()}</span> · Partido · {condicionCalendario.toUpperCase()}</div>
                                 <div style={{ color: '#f4d36a', fontWeight: 800, textTransform: 'capitalize', marginTop: 8 }}>{fechaTexto}</div>
                                 <div className="partido-equipos" style={{ marginTop: 8 }}>
                                   <div className={`partido-equipo partido-equipo-local ${local === NOMBRE_CLUB_APP ? 'partido-equipo-club' : ''}`}>{local}</div>
                                   <div className="partido-centro"><strong>{item.hora || 'Hora pendiente'}</strong></div>
                                   <div className={`partido-equipo partido-equipo-visitante ${visitante === NOMBRE_CLUB_APP ? 'partido-equipo-club' : ''}`}>{visitante}</div>
                                 </div>
-                                {item.pabellon && <div className="info-card-sub" style={{ marginTop: 8 }}>📍 {item.pabellon}</div>}
+                                <div className="info-card-sub" style={{ marginTop: 8 }}>
+                                  {urlMapaCalendario && pabellonCalendario ? (
+                                    <a href={urlMapaCalendario} target="_blank" rel="noopener noreferrer"
+                                      style={{ color: '#7dd3fc', textDecoration: 'underline', textUnderlineOffset: 3, fontWeight: 900 }}>
+                                      📍 PINCHA Y TE LLEVO AL PARTIDO · {pabellonCalendario}
+                                    </a>
+                                  ) : (pabellonCalendario || 'Ubicación por confirmar')}
+                                </div>
+                                <div className="edit-aviso-actions" style={{ marginTop: 10 }}>
+                                  <button type="button" className={`btn-rsvp yes ${miEstadoCalendario === 'si' ? 'active' : ''}`}
+                                    onClick={() => marcarAsistenciaPartido(item.id, 'si')}>Asisto</button>
+                                  <button type="button" className={`btn-rsvp no ${miEstadoCalendario === 'no' ? 'active' : ''}`}
+                                    onClick={() => marcarAsistenciaPartido(item.id, 'no')}>No asisto</button>
+                                  <span style={{ fontSize: 12, color: 'var(--muted)', marginLeft: 'auto' }}>
+                                    Confirmados: {confirmadosCalendario}
+                                  </span>
+                                </div>
                               </article>
                             );
                           }
