@@ -207,6 +207,7 @@ export default async function handler(req, res) {
         if (!partidoId || !actorKey) continue;
         if (!asistencias[partidoId]) asistencias[partidoId] = {};
         asistencias[partidoId][actorKey] = {
+          actorKey,
           nombre: String(data.nombre || 'Jugador'),
           estado: data.estado === 'si' ? 'si' : 'no',
           actualizadoEn: data.actualizadoEn?.toDate ? data.actualizadoEn.toDate().toISOString() : ''
@@ -232,6 +233,19 @@ export default async function handler(req, res) {
       }
       await batch.commit();
       return res.status(200).json({ ok: true, guardados: ids.length });
+    }
+
+    if (req.method === 'POST' && req.body?.action === 'eliminar-asistencia') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const partidoId = cleanPartidoId(req.body?.partidoId);
+      const actorKey = String(req.body?.actorKey || '').trim();
+      if (!partidoId || !/^(gestion:(directiva|dani|sergio)|uid:[a-zA-Z0-9_-]{1,180})$/.test(actorKey)) {
+        return res.status(400).json({ error: 'El partido o la respuesta seleccionada no son válidos.' });
+      }
+      const id = createHash('sha256').update(`${partidoId}:${actorKey}`).digest('hex');
+      await db.collection('asistencias_partidos').doc(id).delete();
+      return res.status(200).json({ ok: true, partidoId, actorKey });
     }
 
     if (req.method === 'POST' && req.body?.action === 'asistencia') {
