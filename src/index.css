@@ -3888,3 +3888,17 @@ body .patrocinadores-page .patrocinadores-contacto-final p {
   font-size: 14px !important;
   line-height: 1.55 !important;
 }
+
+
+/* Enlace de ubicación del Calendario: texto completo en azul cielo. */
+.calendario-maps-link,
+.calendario-maps-link:visited,
+.calendario-maps-link:hover,
+.calendario-maps-link:active {
+  color: #7dd3fc !important;
+  -webkit-text-fill-color: #7dd3fc !important;
+  text-decoration: underline !important;
+  text-decoration-color: #7dd3fc !important;
+  text-underline-offset: 3px;
+  font-weight: 900 !important;
+}
