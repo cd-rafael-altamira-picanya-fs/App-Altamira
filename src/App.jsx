@@ -9110,7 +9110,7 @@ export default function App() {
                 if (!partidos.length) return <div className="empty-state-card" style={{ padding: 18, textAlign: 'center' }}>{totalPartidos ? 'No hay partidos para este filtro.' : 'Todavía no se han recuperado partidos de FFCV para esta categoría.'}</div>;
                 const fechaVisible = valor => {
                   const f = String(valor || '').trim();
-                  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(f);
+                  const m = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(f);
                   if (m) return `${m[3]}/${m[2]}/${m[1]}`;
                   return f || 'Fecha sin confirmar';
                 };
