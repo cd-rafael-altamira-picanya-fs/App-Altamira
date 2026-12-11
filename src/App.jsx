@@ -9564,7 +9564,8 @@ export default function App() {
                             const seleccionado = calendarioDiaSeleccionado === clave;
                             const hoyCalendario = claveFechaCalendario(hoy) === clave;
                             const itemsVisiblesDia = itemsDia.slice(0, 4);
-                            const actividadesRestantesDia = Math.max(0, itemsDia.length - itemsVisiblesDia.length);
+                            const actividadesOcultasDia = itemsDia.slice(itemsVisiblesDia.length);
+                            const actividadesRestantesDia = actividadesOcultasDia.length;
                             return (
                               <button key={clave} type="button" onClick={() => setCalendarioDiaSeleccionado(clave)} aria-pressed={seleccionado}
                                 style={{ minWidth: 0, minHeight: 94, padding: '5px 2px', borderRadius: 9, border: seleccionado ? '2px solid #f4d36a' : hoyCalendario ? '1px solid #7dd3fc' : '1px solid rgba(255,255,255,.13)', background: seleccionado ? 'rgba(202,170,53,.22)' : 'rgba(255,255,255,.045)', color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', gap: 4 }}>
@@ -9578,7 +9579,7 @@ export default function App() {
                                     </span>
                                   );
                                 })}
-                                {actividadesRestantesDia > 0 && <small style={{ color: '#fff', fontSize: 8, lineHeight: 1 }}>+{actividadesRestantesDia} más</small>}
+                                {actividadesRestantesDia > 0 && <small title={actividadesOcultasDia.map(item => `${nombreTipoAgenda(item)} · ${item.categoria || 'Todo el club'}`).join(' | ')} style={{ display: 'block', width: '100%', maxWidth: '100%', color: '#fff', fontSize: 7, lineHeight: 1.15, textAlign: 'center', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>+{actividadesRestantesDia}: {actividadesOcultasDia.map(item => `${siglaTipoAgenda(item)} ${etiquetaCategoriaAgenda(item)}`).join(' · ')}</small>}
                               </button>
                             );
                           })}
