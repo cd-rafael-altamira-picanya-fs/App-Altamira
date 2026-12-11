@@ -73,7 +73,7 @@ async function authorize(req, adminAuth) {
 }
 
 function normalizarRecordatorio(value) {
-  return String(value || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+  return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-zA-Z0-9]+/g, '').toLowerCase();
 }
 
@@ -111,10 +111,10 @@ function crearCorreoRecordatorio({ usuario, destinatarios, titulo, mensaje }) {
   const boundary = 'altamira_recordatorio_' + createHash('sha256').update(titulo + ':' + Date.now()).digest('hex').slice(0, 20);
   const asunto = Buffer.from(titulo, 'utf8').toString('base64');
   const html = '<h2>' + escaparHtmlRecordatorio(titulo) + '</h2><p>' +
-    escaparHtmlRecordatorio(mensaje).replace(/\\r?\\n/g, '<br>') +
+    escaparHtmlRecordatorio(mensaje).replace(/\r?\n/g, '<br>') +
     '</p><p><small>C.D. Rafael Altamira Picanya</small></p>';
-  const texto = titulo + '\\n\\n' + mensaje + '\\n\\nC.D. Rafael Altamira Picanya';
-  const base64 = value => Buffer.from(value, 'utf8').toString('base64').match(/.{1,76}/g)?.join('\\r\\n') || '';
+  const texto = titulo + '\n\n' + mensaje + '\n\nC.D. Rafael Altamira Picanya';
+  const base64 = value => Buffer.from(value, 'utf8').toString('base64').match(/.{1,76}/g)?.join('\r\n') || '';
   const mime = [
     'From: C.D. Rafael Altamira Picanya <' + usuario + '>',
     'To: ' + usuario,
@@ -128,7 +128,7 @@ function crearCorreoRecordatorio({ usuario, destinatarios, titulo, mensaje }) {
     '--' + boundary, 'Content-Type: text/html; charset=UTF-8',
     'Content-Transfer-Encoding: base64', '', base64(html),
     '--' + boundary + '--', ''
-  ].join('\\r\\n');
+  ].join('\r\n');
   return Buffer.from(mime, 'utf8').toString('base64url');
 }
 
@@ -244,7 +244,7 @@ export default async function handler(req, res) {
           const categoriaActividad = normalizarRecordatorio(actividad.categoria);
           const destinatarios = perfiles.filter(perfil => {
             const correo = String(perfil.correo || '').trim();
-            if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(correo)) return false;
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return false;
             const rol = normalizarRecordatorio(perfil.rol);
             if (['directiva', 'entrenador', 'segundoentrenador'].includes(rol)) return true;
             if (actividad.tipo === 'evento') return true;
@@ -287,7 +287,7 @@ export default async function handler(req, res) {
           const categoria = normalizarRecordatorio(actividad.categoria);
           const destinatarios = [...new Set(perfiles.filter(perfil => {
             const correo = String(perfil.correo || '').trim().toLowerCase();
-            if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(correo)) return false;
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return false;
             const rol = normalizarRecordatorio(perfil.rol);
             if (['directiva', 'entrenador', 'segundoentrenador'].includes(rol)) return true;
             if (actividad.tipo === 'evento') return true;
@@ -314,10 +314,10 @@ export default async function handler(req, res) {
         if (!reservado) continue;
         const a = candidato.actividad;
         const titulo = 'Recordatorio: ' + a.titulo + ' (' + candidato.anticipacion + ' h)';
-        const mensaje = 'Te recordamos la próxima actividad del club.\\n\\n' +
-          a.titulo + '\\nFecha: ' + a.fecha + '\\nHora: ' + a.hora +
-          (a.lugar ? '\\nLugar: ' + a.lugar : '') +
-          (a.urlMapa ? '\\nUbicación: ' + a.urlMapa : '');
+        const mensaje = 'Te recordamos la próxima actividad del club.\n\n' +
+          a.titulo + '\nFecha: ' + a.fecha + '\nHora: ' + a.hora +
+          (a.lugar ? '\nLugar: ' + a.lugar : '') +
+          (a.urlMapa ? '\nUbicación: ' + a.urlMapa : '');
         try {
           const raw = crearCorreoRecordatorio({
             usuario: 'texterdgc@gmail.com', destinatarios: candidato.destinatarios,
