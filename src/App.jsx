@@ -8933,7 +8933,7 @@ export default function App() {
                     <div className="aviso-card-top partido-cabecera-bandera">
                       <span className="tag">
                         {jornadaTarjeta ? `${jornadaTarjeta} · ` : ''}
-                        {condicionSegura} · <TextoConSignoGenero texto={pt?.categoria || categoriaActiva} />
+                        {condicionSegura} · <span style={{ color: '#f4d36a', WebkitTextFillColor: '#f4d36a', fontWeight: 900, opacity: 1, visibility: 'visible' }}>{String(pt?.categoria || categoriaActiva || '').trim()}</span>
                       </span>
                     </div>
                     {esDescansoTarjeta ? (
