@@ -3817,3 +3817,15 @@ button.admin-btn {
 .training-location-card.training-location-black .training-session-category {
   color: #000000 !important;
 }
+
+
+/* Refuerzo de contraste solicitado: texto negro real en los horarios de las dos sedes. */
+body .card.training-location-card.training-location-black .training-day-group,
+body .card.training-location-card.training-location-black .training-day-group .training-day-title,
+body .card.training-location-card.training-location-black .training-day-group .training-session,
+body .card.training-location-card.training-location-black .training-day-group .training-session *,
+body .card.training-location-card.training-location-black .training-day-group * {
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+  text-shadow: none !important;
+}
