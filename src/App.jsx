@@ -5252,6 +5252,18 @@ export default function App() {
   const [asistenciasCompartidas, setAsistenciasCompartidas] = useState({});
   const [cargandoAsistenciaCompartida, setCargandoAsistenciaCompartida] = useState(false);
   const [errorAsistenciaCompartida, setErrorAsistenciaCompartida] = useState('');
+  const [registrosAsistenciaSesiones, setRegistrosAsistenciaSesiones] = useState([]);
+  const [cargandoRegistrosAsistencia, setCargandoRegistrosAsistencia] = useState(false);
+  const [guardandoRegistroAsistencia, setGuardandoRegistroAsistencia] = useState(false);
+  const [errorRegistroAsistencia, setErrorRegistroAsistencia] = useState('');
+  const [tipoSesionAsistencia, setTipoSesionAsistencia] = useState('entrenamiento');
+  const [fechaSesionAsistencia, setFechaSesionAsistencia] = useState(() => {
+    const hoy = new Date();
+    return `${hoy.getFullYear()}-${String(hoy.getMonth()+1).padStart(2,'0')}-${String(hoy.getDate()).padStart(2,'0')}`;
+  });
+  const [categoriaSesionAsistencia, setCategoriaSesionAsistencia] = useState(CATEGORIAS_VISIBLES_CLUB[0]);
+  const [tituloSesionAsistencia, setTituloSesionAsistencia] = useState('Entrenamiento');
+  const [marcasSesionAsistencia, setMarcasSesionAsistencia] = useState({});
   const [eventosClub, setEventosClub] = useState([]);
   const [entrenamientosCalendarioOverrides, setEntrenamientosCalendarioOverrides] = useState({});
   const [entrenamientoEditando, setEntrenamientoEditando] = useState(null);
@@ -5748,6 +5760,59 @@ export default function App() {
     if (!['directiva', 'dani', 'sergio'].includes(String(perfil?.gestionProfileId || ''))) return;
     cargarAsistenciasCompartidas();
   }, [tab, sesionIniciada, perfil?.gestionProfileId, cargarAsistenciasCompartidas]);
+
+  const cargarRegistrosAsistenciaSesiones = useCallback(async () => {
+    if (!auth.currentUser) return;
+    setCargandoRegistrosAsistencia(true);
+    setErrorRegistroAsistencia('');
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/historial-jugadores?tipo=asistencias-sesiones', {
+        method: 'GET', credentials: 'same-origin',
+        headers: { Authorization: 'Bearer ' + token }, cache: 'no-store'
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudieron cargar las estadísticas de asistencia.');
+      setRegistrosAsistenciaSesiones(Array.isArray(data.registros) ? data.registros : []);
+    } catch (error) {
+      setErrorRegistroAsistencia(error.message || 'No se pudieron cargar las estadísticas.');
+    } finally {
+      setCargandoRegistrosAsistencia(false);
+    }
+  }, []);
+
+  const guardarRegistroAsistenciaSesion = async () => {
+    if (!auth.currentUser) { setErrorRegistroAsistencia('Inicia sesión con una cuenta de gestión.'); return; }
+    const seleccionados = jugadoresCategoriaRegistroAsistencia.filter(j => ['asistio','falto'].includes(marcasSesionAsistencia[obtenerClaveUnicaPerfil(j)]));
+    if (!seleccionados.length) { setErrorRegistroAsistencia('Marca quién asistió o faltó antes de guardar.'); return; }
+    setGuardandoRegistroAsistencia(true);
+    setErrorRegistroAsistencia('');
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const sessionId = `${tipoSesionAsistencia}-${fechaSesionAsistencia}-${normalizarCategoria(categoriaSesionAsistencia)}-${normalizarCategoria(tituloSesionAsistencia).slice(0,35)}`.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0,180);
+      const response = await fetch('/api/historial-jugadores', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({
+          action: 'registrar-asistencia-sesion',
+          sesion: { sessionId, tipo: tipoSesionAsistencia, fecha: fechaSesionAsistencia, categoria: categoriaSesionAsistencia, titulo: tituloSesionAsistencia },
+          asistencias: seleccionados.map(j => ({
+            playerKey: obtenerClaveUnicaPerfil(j),
+            nombre: j.nombre,
+            estado: marcasSesionAsistencia[obtenerClaveUnicaPerfil(j)]
+          }))
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo guardar la asistencia.');
+      await cargarRegistrosAsistenciaSesiones();
+      setErrorRegistroAsistencia(`Guardadas ${data.guardadas} marcas de asistencia.`);
+    } catch (error) {
+      setErrorRegistroAsistencia(error.message || 'No se pudo guardar la asistencia.');
+    } finally {
+      setGuardandoRegistroAsistencia(false);
+    }
+  };
 
   const cargarEventosClub = useCallback(async () => {
     if (!auth.currentUser) {
