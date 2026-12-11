@@ -4967,14 +4967,33 @@ export default async function handler(req, res) {
         const salida = [];
         for (const comp of candidatas) {
           const gs = await consultarApiFfcv(sesionDiagnostico, `api/filtros/grupos_fetch.php?cod_competicion=${encodeURIComponent(comp.codigo)}`);
+          const gruposValencia = (gs.grupos || []).filter(g => /val[eè]ncia/i.test(String(g.nombre_delegacion || '')));
+          const gruposVerificados = [];
+          if (String(req.query?.validarequipo || '') === '1' && /lliga promocio valenta futsal/i.test(comp.nombre)) {
+            for (const grupo of gruposValencia) {
+              const ruta = 'api/partidos/resultados_por_grupo_jornada_data.php?cod_temporada=' +
+                encodeURIComponent(temporada.cod_temporada) + '&cod_competicion=' +
+                encodeURIComponent(comp.codigo) + '&cod_grupo=' + encodeURIComponent(grupo.codigo) + '&cod_jornada=1';
+              const datosJornada = await consultarApiFfcv(sesionDiagnostico, ruta);
+              const partidos = Array.isArray(datosJornada.partidos) ? datosJornada.partidos : [];
+              gruposVerificados.push({
+                codigo: grupo.codigo, nombre: grupo.nombre, nombre_delegacion: grupo.nombre_delegacion,
+                contieneAltamira: equipoEstaEnResultadosFfcv(partidos, '26848'),
+                totalPartidos: partidos.length,
+                coincidencias: partidos.filter(p => String(p?.cod_equipo_local || '') === '26848' || String(p?.cod_equipo_visitante || '') === '26848')
+                  .map(p => ({ local: p.nombre_equipo_local, visitante: p.nombre_equipo_visitante, codigoLocal: p.cod_equipo_local, codigoVisitante: p.cod_equipo_visitante }))
+              });
+            }
+          }
           salida.push({ competicion: comp.nombre, codigoCompeticion: comp.codigo,
             totalGrupos: (gs.grupos || []).length,
             camposEjemplo: (gs.grupos || []).slice(0, 3).map(g => Object.keys(g)),
             grupos: (gs.grupos || []).map(g => ({
               codigo: g.codigo, nombre: g.nombre, nombre_delegacion: g.nombre_delegacion,
-              delegacion: g.delegacion, categoria: g.categoria, grupo: g.grupo,
-              equipo: g.equipo, equipos: g.equipos
-            }))
+              total_jornadas: g.total_jornadas, total_equipos: g.total_equipos,
+              nombre_delegacion: g.nombre_delegacion
+            })),
+            ...(gruposVerificados.length ? { verificacionEquipo26848Jornada1: gruposVerificados } : {})
           });
         }
         return res.status(200).json({ ok: true, temporada: temporada.nombre, salida });
