@@ -5724,6 +5724,52 @@ export default function App() {
     if (tab === 'partidos' && partidosSubtab === 'calendario' && sesionIniciada) cargarEventosClub();
   }, [tab, partidosSubtab, sesionIniciada, cargarEventosClub]);
 
+  // Cada vez que Directiva o el cuerpo técnico carga/actualiza eventos,
+  // se reflejan en la agenda privada de recordatorios sin enviar correos.
+  useEffect(() => {
+    const perfilGestion = String(perfil?.gestionProfileId || '');
+    if (!sesionIniciada || !auth.currentUser ||
+        !['directiva', 'dani', 'sergio'].includes(perfilGestion) || !Array.isArray(eventosClub)) return;
+    let cancelado = false;
+    const sincronizarEventosRecordatorios = async () => {
+      const actividades = eventosClub.map(evento => {
+        const fechaTexto = String(evento?.fecha || '').trim();
+        const partesSlash = fechaTexto.split('/');
+        let fecha = fechaTexto;
+        if (partesSlash.length === 3) {
+          const [dia, mes, anio] = partesSlash;
+          if ([dia, mes, anio].every(parte => /^[0-9]+$/.test(parte)) && anio.length === 4) {
+            fecha = `${anio}-${mes.padStart(2, '0')}-${dia.padStart(2, '0')}`;
+          }
+        }
+        const hora = String(evento?.hora || '').trim().slice(0, 5);
+        const partesHora = hora.split(':').map(Number);
+        const horaValida = partesHora.length === 2 && partesHora.every(Number.isInteger) &&
+          partesHora[0] >= 0 && partesHora[0] <= 23 && partesHora[1] >= 0 && partesHora[1] <= 59;
+        if (!evento?.id || !/^\\d{4}-\\d{2}-\\d{2}$/.test(fecha) || !horaValida) return null;
+        return {
+          id: String(evento.id), tipo: 'evento',
+          titulo: String(evento.titulo || 'Evento del club'),
+          categoria: '', fecha, hora, lugar: String(evento.lugar || '')
+        };
+      }).filter(Boolean);
+      try {
+        const token = await auth.currentUser.getIdToken();
+        const response = await fetch('/api/historial-jugadores', {
+          method: 'POST', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+          body: JSON.stringify({ action: 'guardar-agenda-recordatorios', actividades })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudieron sincronizar los eventos.');
+      } catch (error) {
+        if (!cancelado) console.warn('[recordatorios-calendario] Sincronización de eventos pendiente:', error?.message || 'error');
+      }
+    };
+    sincronizarEventosRecordatorios();
+    return () => { cancelado = true; };
+  }, [eventosClub, perfil?.gestionProfileId, sesionIniciada]);
+
   const cargarPapeleraEventosClub = async () => {
     if (!auth.currentUser) return;
     setCargandoPapeleraEventos(true);
