@@ -3976,3 +3976,18 @@ body .patrocinadores-page .patrocinadores-contacto-final p {
 .alert-banner .alert-banner-body { color: rgba(255,255,255,.94) !important; }
 .alert-banner .alert-banner-author { color: rgba(255,255,255,.7) !important; }
 .alert-banner .alert-banner-close { color: #f4d36a !important; }
+
+
+/* Filtros de categoría del calendario: tres arriba y dos centrados abajo. */
+.category-bar.section-switcher.calendario-filtros-grid {
+  display: grid !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  align-items: stretch !important;
+  gap: 7px !important;
+}
+.category-bar.section-switcher.calendario-filtros-grid > button.category-pill {
+  flex: none !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
