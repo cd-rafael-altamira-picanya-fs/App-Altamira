@@ -8867,7 +8867,7 @@ export default function App() {
                       <div className="aviso-card-top partido-cabecera-bandera">
                         <span className="tag">
                           {jornadaMarcador ? `${jornadaMarcador} · ` : ''}
-                          <span style={{ color: '#f4d36a', WebkitTextFillColor: '#f4d36a', fontWeight: 900, opacity: 1, visibility: 'visible' }}>{String(pt?.categoria || categoriaActiva || '').trim()}</span> · JUGADO
+                          <span style={{ color: '#000000', WebkitTextFillColor: '#000000', fontWeight: 900, opacity: 1, visibility: 'visible' }}>{String(pt?.categoria || categoriaActiva || '').trim()}</span> · JUGADO
                         </span>
                       </div>
                       {esDescansoMarcador ? (
