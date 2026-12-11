@@ -9500,11 +9500,11 @@ export default function App() {
               };
               const nombreTipoAgenda = item => item.tipoAgenda === 'partido' ? 'Partido' : item.tipoAgenda === 'entrenamiento' ? 'Entrenamiento' : (etiquetasEventoCalendario[item.tipo] || 'Evento');
               const colorTipoAgenda = item => item.tipoAgenda === 'partido' ? '#f4d36a' : item.tipoAgenda === 'entrenamiento' ? '#7dd3fc' : '#86efac';
-              const siglaTipoAgenda = item => item.tipoAgenda === 'partido' ? 'P' : item.tipoAgenda === 'entrenamiento' ? 'E' : 'EV';
+              const siglaTipoAgenda = item => item.tipoAgenda === 'partido' ? 'P.' : item.tipoAgenda === 'entrenamiento' ? 'E.' : 'EV';
               const etiquetaCategoriaAgenda = item => {
                 const categoria = String(item.categoria || '').trim();
                 if (!categoria) return 'Club';
-                const normal = categoria.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+                const normal = categoria.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '');
                 if (normal.includes('benjamin')) return 'Benj.';
                 if (normal.includes('alevin')) return 'Alev.';
                 if (normal.includes('juvenil')) return 'Juv.';
@@ -9563,7 +9563,7 @@ export default function App() {
                             const itemsDia = agendaFiltrada.filter(item => claveFechaCalendario(item.fechaCalendario) === clave);
                             const seleccionado = calendarioDiaSeleccionado === clave;
                             const hoyCalendario = claveFechaCalendario(hoy) === clave;
-                            const itemsVisiblesDia = itemsDia.slice(0, 3);
+                            const itemsVisiblesDia = itemsDia.slice(0, 4);
                             const actividadesRestantesDia = Math.max(0, itemsDia.length - itemsVisiblesDia.length);
                             return (
                               <button key={clave} type="button" onClick={() => setCalendarioDiaSeleccionado(clave)} aria-pressed={seleccionado}
@@ -9584,8 +9584,8 @@ export default function App() {
                           })}
                         </div>
                         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 10, fontSize: 10, color: 'rgba(255,255,255,.86)' }}>
-                          <span><strong style={{ color: '#f4d36a' }}>P</strong> Partido</span>
-                          <span><strong style={{ color: '#7dd3fc' }}>E</strong> Entrenamiento</span>
+                          <span><strong style={{ color: '#f4d36a' }}>P.</strong> Partido</span>
+                          <span><strong style={{ color: '#7dd3fc' }}>E.</strong> Entrenamiento</span>
                           <span><strong style={{ color: '#86efac' }}>EV</strong> Evento</span>
                           <span>La abreviatura indica la categoría (Benj., Alev., Juv., Val. o Club).</span>
                         </div>
