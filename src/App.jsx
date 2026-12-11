@@ -5211,6 +5211,9 @@ export default function App() {
   const [cargandoAsistenciaCompartida, setCargandoAsistenciaCompartida] = useState(false);
   const [errorAsistenciaCompartida, setErrorAsistenciaCompartida] = useState('');
   const [eventosClub, setEventosClub] = useState([]);
+  const [entrenamientosCalendarioOverrides, setEntrenamientosCalendarioOverrides] = useState({});
+  const [entrenamientoEditando, setEntrenamientoEditando] = useState(null);
+  const [guardandoEntrenamiento, setGuardandoEntrenamiento] = useState(false);
   const [eventosPapeleraClub, setEventosPapeleraClub] = useState([]);
   const [papeleraEventosAbierta, setPapeleraEventosAbierta] = useState(false);
   const [cargandoPapeleraEventos, setCargandoPapeleraEventos] = useState(false);
@@ -5713,12 +5716,32 @@ export default function App() {
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudieron cargar los eventos.');
       setEventosClub(Array.isArray(data.eventos) ? data.eventos : []);
+      setEntrenamientosCalendarioOverrides(data.entrenamientos && typeof data.entrenamientos === 'object' ? data.entrenamientos : {});
     } catch (error) {
       setErrorEventosClub(error.message || 'No se pudieron cargar los eventos.');
     } finally {
       setCargandoEventosClub(false);
     }
   }, []);
+
+  const abrirEdicionEntrenamiento = item => setEntrenamientoEditando({ id: String(item.id || ''), categoria: String(item.categoria || ''), fecha: String(item.fecha || ''), horario: String(item.horario || ''), lugar: String(item.lugar || '') });
+
+  const guardarEdicionEntrenamiento = async e => {
+    e.preventDefault();
+    if (!entrenamientoEditando?.id || !['directiva', 'dani', 'sergio'].includes(String(perfil?.gestionProfileId || ''))) { mostrarAlerta('Solo Directiva y entrenadores pueden editar los entrenamientos.'); return; }
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(entrenamientoEditando.fecha) || !/^([01]\\d|2[0-3]):[0-5]\\d\\s*-\\s*([01]\\d|2[0-3]):[0-5]\\d$/.test(entrenamientoEditando.horario.trim())) { mostrarAlerta('Indica una fecha y un horario válidos (por ejemplo, 18:00 - 19:00).'); return; }
+    if (!auth.currentUser) { mostrarAlerta('Vuelve a entrar con tu cuenta verificada para editar el entrenamiento.'); return; }
+    setGuardandoEntrenamiento(true);
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/historial-jugadores', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ action: 'editar-entrenamiento-calendario', entrenamiento: entrenamientoEditando }) });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok || !data.entrenamiento) throw new Error(data.error || 'No se pudo guardar el cambio.');
+      setEntrenamientosCalendarioOverrides(actual => ({ ...actual, [data.entrenamiento.id]: data.entrenamiento }));
+      setEntrenamientoEditando(null); mostrarAlerta('Entrenamiento actualizado en el calendario.');
+    } catch (error) { mostrarAlerta('No se pudo editar el entrenamiento: ' + (error.message || 'error desconocido')); }
+    finally { setGuardandoEntrenamiento(false); }
+  };
 
   useEffect(() => {
     if (tab === 'partidos' && partidosSubtab === 'calendario' && sesionIniciada) cargarEventosClub();
@@ -9475,19 +9498,12 @@ export default function App() {
                       fechaEntreno.setDate(fechaEntreno.getDate() + diferencia);
                       while (fechaEntreno <= fechaFinTemporada) {
                         const fechaISO = `${fechaEntreno.getFullYear()}-${String(fechaEntreno.getMonth() + 1).padStart(2, '0')}-${String(fechaEntreno.getDate()).padStart(2, '0')}`;
-                        entrenamientosCalendario.push({
-                          id: `entreno-${fechaISO}-${normalizarCategoria(sesion.categoria)}-${horaInicio}-${normalizarCategoria(sede.sede)}`,
-                          tipoAgenda: 'entrenamiento',
-                          tipo: 'entrenamiento',
-                          titulo: `Entrenamiento · ${sesion.categoria}`,
-                          categoria: sesion.categoria,
-                          horario: sesion.horario,
-                          hora: horaInicio,
-                          horaAgenda: horaInicio,
-                          lugar: sede.sede,
-                          fecha: fechaISO,
-                          fechaCalendario: new Date(fechaEntreno)
-                        });
+                        const idEntrenamiento = `entreno-${fechaISO}-${normalizarCategoria(sesion.categoria)}-${horaInicio}-${normalizarCategoria(sede.sede)}`;
+                        const ajusteEntrenamiento = entrenamientosCalendarioOverrides[idEntrenamiento];
+                        const fechaAjustada = ajusteEntrenamiento?.fecha ? parsearFechaCalendario(ajusteEntrenamiento.fecha) : null;
+                        const horarioAjustado = String(ajusteEntrenamiento?.horario || sesion.horario);
+                        const horaAjustada = horarioAjustado.split('-')[0].trim();
+                        entrenamientosCalendario.push({ id: idEntrenamiento, tipoAgenda: 'entrenamiento', tipo: 'entrenamiento', titulo: `Entrenamiento · ${sesion.categoria}`, categoria: sesion.categoria, horario: horarioAjustado, hora: horaAjustada, horaAgenda: horaAjustada, lugar: sede.sede, fecha: ajusteEntrenamiento?.fecha || fechaISO, fechaCalendario: fechaAjustada || new Date(fechaEntreno) });
                         fechaEntreno.setDate(fechaEntreno.getDate() + 7);
                       }
                     });
@@ -9533,6 +9549,15 @@ export default function App() {
               };
               return (
                 <>
+                {entrenamientoEditando && <div role="dialog" aria-modal="true" aria-labelledby="editar-entrenamiento-titulo" style={{ position: 'fixed', inset: 0, zIndex: 10040, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 18, background: 'rgba(5,12,25,.88)', backdropFilter: 'blur(5px)' }}>
+                  <form onSubmit={guardarEdicionEntrenamiento} className="card" style={{ width: '100%', maxWidth: 420, padding: 18, display: 'grid', gap: 12, border: '1px solid rgba(202,170,53,.55)', background: '#0b2038' }}>
+                    <div id="editar-entrenamiento-titulo" className="info-card-title"><Pencil size={17} /> Editar entrenamiento</div>
+                    <div className="info-card-sub">{entrenamientoEditando.categoria}{entrenamientoEditando.lugar ? ` · ${entrenamientoEditando.lugar}` : ''}</div>
+                    <label style={{ display: 'grid', gap: 5, color: '#fff', fontSize: 13, fontWeight: 700 }}>Nuevo día<input type="date" required value={entrenamientoEditando.fecha} onChange={e => setEntrenamientoEditando(v => ({ ...v, fecha: e.target.value }))} /></label>
+                    <label style={{ display: 'grid', gap: 5, color: '#fff', fontSize: 13, fontWeight: 700 }}>Nuevo horario<input type="text" required placeholder="18:00 - 19:00" value={entrenamientoEditando.horario} onChange={e => setEntrenamientoEditando(v => ({ ...v, horario: e.target.value }))} /></label>
+                    <div style={{ display: 'flex', gap: 9, justifyContent: 'flex-end', flexWrap: 'wrap' }}><button type="button" className="btn-rsvp no" disabled={guardandoEntrenamiento} onClick={() => setEntrenamientoEditando(null)}>Cancelar</button><button type="submit" className="btn-primary" disabled={guardandoEntrenamiento}>{guardandoEntrenamiento ? 'Guardando…' : 'Guardar cambios'}</button></div>
+                  </form>
+                </div>}
                 <div className="card" style={{ padding: 13, border: '1px solid rgba(202,170,53,.34)', borderRadius: 14, background: 'rgba(8,28,52,.88)' }}>
                 <div className="info-card-title" style={{ marginBottom: 9 }}>Consultar calendario</div>
                 <div className="category-bar section-switcher calendario-filtros-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 7, alignItems: 'center' }}>
@@ -9623,6 +9648,7 @@ export default function App() {
                                   <div style={{ fontSize: 10, fontWeight: 850, color: '#f4d36a' }}>{nombreTipoAgenda(item)}{item.categoria ? ` · ${item.categoria}` : ''}</div>
                                   <div style={{ color: '#fff', fontWeight: 750, marginTop: 3 }}>{item.tipoAgenda === 'partido' ? `${item.local || NOMBRE_CLUB_APP} - ${item.visitante || item.rival || 'Rival por confirmar'}` : item.titulo || `Entrenamiento · ${item.categoria || ''}`}</div>
                                   <div style={{ color: 'rgba(255,255,255,.8)', fontSize: 12, marginTop: 3 }}>{item.horario || item.hora || 'Hora pendiente'}{item.lugar ? ` · ${item.lugar}` : ''}</div>
+                                  {item.tipoAgenda === 'entrenamiento' && ['directiva', 'dani', 'sergio'].includes(String(perfil?.gestionProfileId || '')) && <div className="edit-aviso-actions" style={{ marginTop: 9, justifyContent: 'flex-end' }}><button type="button" className="btn-rsvp" onClick={() => abrirEdicionEntrenamiento(item)}><Pencil size={14} /> Editar</button></div>}
                                 </div>
                               ))}
                             </div>
@@ -9695,6 +9721,7 @@ export default function App() {
                                     </a>
                                   </div>
                                 )}
+                                {['directiva', 'dani', 'sergio'].includes(String(perfil?.gestionProfileId || '')) && <div className="edit-aviso-actions" style={{ marginTop: 10, justifyContent: 'flex-end' }}><button type="button" className="btn-rsvp" onClick={() => abrirEdicionEntrenamiento(item)}><Pencil size={14} /> Editar</button></div>}
                               </article>
                             );
                           }
