@@ -4339,7 +4339,7 @@ async function resolverCodigosCompeticionFfcv(categoria, sesionExistente = null)
       const gruposValencia = (respuestaGrupos.grupos || []).filter(grupo =>
         normalizarClaveFfcvResolver(grupo.nombre_delegacion).includes('valencia')
       );
-      const codigoGrupoValidado = clave === 'valenta' && /2026\\s*[-/]\\s*2027/.test(normalizarClaveFfcvResolver(temporada.nombre))
+      const codigoGrupoValidado = clave === 'valenta' && /2026\s*[-/]\s*2027/.test(normalizarClaveFfcvResolver(temporada.nombre))
         ? String(cfg.grupoCodigoTemporada2026 || '') : '';
       const patronGrupo = new RegExp(`(?:grupo|grup)\\s*[- ]?\\s*${Number(cfg.grupo)}\\b`, 'i');
       const candidatos = gruposValencia.filter(grupo =>
