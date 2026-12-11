@@ -3675,7 +3675,7 @@ function fusionarActasEquipo(...fuentes) {
     for (const acta of actas) {
       for (const persona of acta[campo] || []) {
         const clave = [
-          String(persona.nombre || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''),
+          String(persona.nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''),
           String(persona.dorsal || '').trim()
         ].join('|');
         if (!clave || clave === '|') continue;
