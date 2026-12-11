@@ -8803,7 +8803,7 @@ export default function App() {
                       const rival = String(pt.rival || 'Rival por confirmar');
                       return (
                         <article key={pt.id || `asistencia-${idx}`} className="card" style={{ padding: 14, borderLeft: '4px solid #CAAA35' }}>
-                          <div className="tag"><span style={{ color: '#f4d36a', WebkitTextFillColor: '#f4d36a', fontWeight: 900, opacity: 1, visibility: 'visible' }}>{String(pt.categoria || categoriaActiva || '').trim()}</span></div>
+                          <div className="tag"><span style={{ color: '#000000', WebkitTextFillColor: '#000000', fontWeight: 900, opacity: 1, visibility: 'visible' }}>{String(pt.categoria || categoriaActiva || '').trim()}</span></div>
                           <div style={{ color: '#f4d36a', fontWeight: 800, marginTop: 7 }}>{fecha} · {pt.hora || 'Hora pendiente'}</div>
                           <div style={{ color: '#fff', fontWeight: 800, marginTop: 5 }}>{pt.condicion === 'Visitante' ? `${rival} · C.D. Rafael Altamira` : `C.D. Rafael Altamira · ${rival}`}</div>
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
