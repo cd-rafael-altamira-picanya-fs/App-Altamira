@@ -4336,7 +4336,7 @@ async function resolverCodigosCompeticionFfcv(categoria, sesionExistente = null)
         `api/filtros/grupos_fetch.php?cod_competicion=${encodeURIComponent(competicion.codigo)}`
       );
       const gruposValencia = (respuestaGrupos.grupos || []).filter(grupo =>
-        /valencia/i.test(String(grupo.nombre_delegacion || ''))
+        normalizarClaveFfcvResolver(grupo.nombre_delegacion).includes('valencia')
       );
       const patronGrupo = new RegExp(`(?:grupo|grup)\\s*[- ]?\\s*${Number(cfg.grupo)}\\b`, 'i');
       const candidatos = gruposValencia.filter(grupo => patronGrupo.test(String(grupo.nombre || '')));
