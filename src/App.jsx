@@ -6292,67 +6292,102 @@ export default function App() {
     sincronizacionResultadosEnCursoRef.current = true;
     const categoriaConsultada = categoria;
     setSincronizandoResultadosFfcv(true);
+    let nuevos = { ...resultadosFfcv };
+    let ultimaJornadaConPartidos = 0;
+    let jornadasVaciasSeguidas = 0;
+    let jornadasConError = 0;
+    let bloquesCompletados = 0;
     try {
-      const resp = await fetch(ENDPOINT_SINCRONIZAR_PARTIDOS, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ modo: 'resultados-liga', temporadaObjetivo: '2026/2027', todas: true, categoria })
-      });
-      const data = await resp.json().catch(() => ({}));
-      if (!resp.ok || !data.ok) throw new Error(data.error || `HTTP ${resp.status}`);
-      const cat = normalizarCategoria(categoria || '');
-      const claveCategoria = cat.includes('benjamin') ? 'benjamin'
-        : cat.includes('alevin') ? 'alevin'
-        : cat.includes('juvenil') ? 'juvenil'
-        : cat.includes('valenta') ? 'valenta' : 'categoria';
-      const consultado = new Date().toISOString();
-      const nuevos = { ...resultadosFfcv };
-      (data.jornadas || []).forEach(item => {
-        const clave = claveCategoria + '-' + item.jornada;
-        const previo = nuevos[clave] || {};
-        const anteriores = Array.isArray(previo.partidos) ? previo.partidos : [];
-        const entrantes = Array.isArray(item.partidos) ? item.partidos : [];
-        const clavePartido = partido => String(
-          partido?.codActa || partido?.id ||
-          [partido?.jornada || item.jornada, partido?.fecha || '', partido?.local || '', partido?.visitante || ''].join('|')
-        );
-        const fusionados = new Map(anteriores.map(partido => [clavePartido(partido), partido]));
-        // Una respuesta vacía o con error nunca borra la jornada que ya estaba guardada.
-        for (const partido of entrantes) {
-          const idPartido = clavePartido(partido);
-          const anterior = fusionados.get(idPartido) || {};
-          const golesPrevios = anterior.goleadores || {};
-          const golesEntrantes = partido.goleadores || {};
-          const goleadores = {
-            local: Array.isArray(golesEntrantes.local) && golesEntrantes.local.length
-              ? golesEntrantes.local : (Array.isArray(golesPrevios.local) ? golesPrevios.local : []),
-            visitante: Array.isArray(golesEntrantes.visitante) && golesEntrantes.visitante.length
-              ? golesEntrantes.visitante : (Array.isArray(golesPrevios.visitante) ? golesPrevios.visitante : [])
+      // Una sola llamada de 40 jornadas podía agotar el tiempo de Vercel.
+      // Consultamos tres jornadas por petición y guardamos cada bloque al terminar.
+      for (let inicio = 1; inicio <= 40; inicio += 3) {
+        const jornadasBloque = [inicio, inicio + 1, inicio + 2].filter(j => j <= 40);
+        const resp = await fetch(ENDPOINT_SINCRONIZAR_PARTIDOS, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            modo: 'resultados-liga',
+            temporadaObjetivo: '2026/2027',
+            categoria,
+            jornadas: jornadasBloque,
+            soloAltamira: false
+          })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+        const consultado = new Date().toISOString();
+        const claveCat = normalizarCategoria(categoria || '');
+        const claveCategoria = claveCat.includes('benjamin') ? 'benjamin'
+          : claveCat.includes('alevin') ? 'alevin'
+          : claveCat.includes('juvenil') ? 'juvenil'
+          : claveCat.includes('valenta') ? 'valenta' : 'categoria';
+        for (const item of (data.jornadas || [])) {
+          const numeroJornada = Number(item.jornada);
+          const clave = claveCategoria + '-' + numeroJornada;
+          const previo = nuevos[clave] || {};
+          const anteriores = Array.isArray(previo.partidos) ? previo.partidos : [];
+          const entrantes = Array.isArray(item.partidos) ? item.partidos : [];
+          const clavePartido = partido => String(
+            partido?.codActa || partido?.id ||
+            [partido?.jornada || numeroJornada, partido?.fecha || '', partido?.local || '', partido?.visitante || ''].join('|')
+          );
+          const fusionados = new Map(anteriores.map(partido => [clavePartido(partido), partido]));
+          for (const partido of entrantes) {
+            const idPartido = clavePartido(partido);
+            const anterior = fusionados.get(idPartido) || {};
+            const golesPrevios = anterior.goleadores || {};
+            const golesEntrantes = partido.goleadores || {};
+            const goleadores = {
+              local: Array.isArray(golesEntrantes.local) && golesEntrantes.local.length
+                ? golesEntrantes.local : (Array.isArray(golesPrevios.local) ? golesPrevios.local : []),
+              visitante: Array.isArray(golesEntrantes.visitante) && golesEntrantes.visitante.length
+                ? golesEntrantes.visitante : (Array.isArray(golesPrevios.visitante) ? golesPrevios.visitante : [])
+            };
+            const resultado = String(partido.resultado || anterior.resultado || '');
+            fusionados.set(idPartido, {
+              ...anterior, ...partido,
+              resultado,
+              estado: resultado && resultado !== 'Descansa' ? 'jugado' : (anterior.estado || partido.estado || 'pendiente'),
+              urlPartido: partido.urlPartido || anterior.urlPartido || '',
+              actaLocal: partido.actaLocal || anterior.actaLocal || null,
+              actaVisitante: partido.actaVisitante || anterior.actaVisitante || null,
+              goleadores: (goleadores.local.length || goleadores.visitante.length)
+                ? goleadores : (partido.goleadores || anterior.goleadores || null)
+            });
+          }
+          if (item.error) {
+            jornadasConError += 1;
+            jornadasVaciasSeguidas = 0;
+          } else if (entrantes.length > 0) {
+            ultimaJornadaConPartidos = Math.max(ultimaJornadaConPartidos, numeroJornada || 0);
+            jornadasVaciasSeguidas = 0;
+          } else if (numeroJornada > ultimaJornadaConPartidos) {
+            jornadasVaciasSeguidas += 1;
+          }
+          nuevos[clave] = {
+            ...previo,
+            partidos: Array.from(fusionados.values()),
+            consultado,
+            url: item.url || previo.url || data.url || '',
+            codigos: data.codigos || previo.codigos || null,
+            totalJornadas: Number(previo.totalJornadas) || 0,
+            jornadasRevisadasHasta: Math.max(Number(previo.jornadasRevisadasHasta) || 0, numeroJornada || 0),
+            error: item.error || ''
           };
-          const resultado = String(partido.resultado || anterior.resultado || '');
-          fusionados.set(idPartido, {
-            ...anterior, ...partido,
-            resultado,
-            estado: resultado && resultado !== 'Descansa' ? 'jugado' : (anterior.estado || partido.estado || 'pendiente'),
-            urlPartido: partido.urlPartido || anterior.urlPartido || '',
-            actaLocal: partido.actaLocal || anterior.actaLocal || null,
-            actaVisitante: partido.actaVisitante || anterior.actaVisitante || null,
-            goleadores: (goleadores.local.length || goleadores.visitante.length) ? goleadores : (partido.goleadores || anterior.goleadores || null)
-          });
         }
-        nuevos[clave] = {
-          ...previo,
-          partidos: Array.from(fusionados.values()),
-          consultado, url: item.url || previo.url || data.url,
-          codigos: data.codigos || previo.codigos || null,
-          totalJornadas: Number(data.totalJornadas) || Number(previo.totalJornadas) || (data.jornadas || []).length,
-          error: item.error || ''
-        };
-      });
+        setResultadosFfcv(nuevos);
+        guardarLocalSeguro('cdra_resultados_liga_ffcv', nuevos);
+        bloquesCompletados += 1;
+        if (ultimaJornadaConPartidos > 0 && jornadasVaciasSeguidas >= 3) break;
+      }
+      if (jornadasConError) {
+        mostrarAlerta(`Consulta de ${categoria}: ${bloquesCompletados} bloque(s) revisado(s). Hay ${jornadasConError} jornada(s) con error; los datos anteriores se han conservado.`);
+      }
+    } catch (error) {
+      // Los bloques ya guardados se mantienen aunque falle una petición posterior.
       setResultadosFfcv(nuevos);
       guardarLocalSeguro('cdra_resultados_liga_ffcv', nuevos);
-    } catch (error) {
-      mostrarAlerta(`No se pudieron consultar todas las jornadas de FFCV: ${error?.message || 'error'}`);
+      mostrarAlerta(`La consulta de ${categoria} se ha detenido tras ${bloquesCompletados} bloque(s): ${error?.message || 'error'}. Los datos anteriores no se han borrado.`);
     } finally {
       sincronizacionResultadosEnCursoRef.current = false;
       setSincronizandoResultadosFfcv(false);
