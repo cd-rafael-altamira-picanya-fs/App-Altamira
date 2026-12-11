@@ -3622,10 +3622,14 @@ function obtenerActaRespaldoPorCategoria(partido) {
 // Combina listas de goleadores de distintas fuentes sin perder anotaciones
 // locales ni duplicar el mismo jugador/minuto cuando el acta ya está archivada.
 function combinarListasGoleadores(...listas) {
+  // Unión por multiplicidad: si un mismo jugador marca dos veces en el mismo
+  // minuto, se conservan ambos eventos. Si dos fuentes repiten el mismo acta,
+  // no se duplican eventos por encima del máximo presente en una sola fuente.
   const resultado = [];
-  const vistos = new Set();
+  const maximosPorEvento = new Map();
   for (const lista of listas) {
     if (!Array.isArray(lista)) continue;
+    const vistosEnEstaFuente = new Map();
     for (const gol of lista) {
       if (!gol || typeof gol !== 'object') continue;
       const nombre = String(gol.nombre || '').trim();
@@ -3636,9 +3640,12 @@ function combinarListasGoleadores(...listas) {
         minutos,
         gol.ownGoal ? 'pp' : ''
       ].join('|');
-      if (vistos.has(clave)) continue;
-      vistos.add(clave);
-      resultado.push(gol);
+      const cantidadFuente = (vistosEnEstaFuente.get(clave) || 0) + 1;
+      vistosEnEstaFuente.set(clave, cantidadFuente);
+      if (cantidadFuente > (maximosPorEvento.get(clave) || 0)) {
+        resultado.push(gol);
+        maximosPorEvento.set(clave, cantidadFuente);
+      }
     }
   }
   return resultado;
@@ -3657,6 +3664,36 @@ function normalizarActaEquipo(rawActa) {
     titulares,
     suplentes,
     cuerpoTecnico
+  };
+}
+
+function fusionarActasEquipo(...fuentes) {
+  const actas = fuentes.map(normalizarActaEquipo).filter(Boolean);
+  if (!actas.length) return null;
+  const combinarPersonas = campo => {
+    const personas = new Map();
+    for (const acta of actas) {
+      for (const persona of acta[campo] || []) {
+        const clave = [
+          String(persona.nombre || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''),
+          String(persona.dorsal || '').trim()
+        ].join('|');
+        if (!clave || clave === '|') continue;
+        const anterior = personas.get(clave) || {};
+        const combinado = { ...anterior };
+        for (const [key, value] of Object.entries(persona)) {
+          if (value !== null && value !== undefined && String(value).trim() !== '') combinado[key] = value;
+        }
+        personas.set(clave, combinado);
+      }
+    }
+    return Array.from(personas.values());
+  };
+  return {
+    sistema: actas.find(acta => acta.sistema)?.sistema || '1-1-2-1',
+    titulares: combinarPersonas('titulares'),
+    suplentes: combinarPersonas('suplentes'),
+    cuerpoTecnico: combinarPersonas('cuerpoTecnico')
   };
 }
 
@@ -3799,15 +3836,19 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
     const actaRespaldo = obtenerActaRespaldoPorCategoria({ categoria: categoriaActiva || cat, fecha });
     const actaLocalEntrante =
       estadoFinal === 'jugados' && !esDescanso
-        ? normalizarActaEquipo(raw.actaLocal) ||
-          (conservarActaPrevia ? normalizarActaEquipo(previo?.actaLocal) : null) ||
-          (conservarActaPrevia ? normalizarActaEquipo(actaRespaldo?.actaLocal) : null)
+        ? fusionarActasEquipo(
+            raw.actaLocal,
+            conservarActaPrevia ? previo?.actaLocal : null,
+            conservarActaPrevia ? actaRespaldo?.actaLocal : null
+          )
         : null;
     const actaVisitanteEntrante =
       estadoFinal === 'jugados' && !esDescanso
-        ? normalizarActaEquipo(raw.actaVisitante) ||
-          (conservarActaPrevia ? normalizarActaEquipo(previo?.actaVisitante) : null) ||
-          (conservarActaPrevia ? normalizarActaEquipo(actaRespaldo?.actaVisitante) : null)
+        ? fusionarActasEquipo(
+            raw.actaVisitante,
+            conservarActaPrevia ? previo?.actaVisitante : null,
+            conservarActaPrevia ? actaRespaldo?.actaVisitante : null
+          )
         : null;
 
     if (claveId) vistos.add(claveId);
@@ -5197,6 +5238,7 @@ export default function App() {
   const [resultadosFfcv, setResultadosFfcv] = useState(() => {
     try { return JSON.parse(localStorage.getItem('cdra_resultados_liga_ffcv') || '{}'); } catch { return {}; }
   });
+  const resultadosFfcvRef = useRef(resultadosFfcv);
   const [sincronizandoResultadosFfcv, setSincronizandoResultadosFfcv] = useState(false);
   // Evita perder el cambio de categoría si el usuario pulsa otra mientras FFCV responde.
   const sincronizacionResultadosEnCursoRef = useRef(false);
@@ -6292,7 +6334,7 @@ export default function App() {
     sincronizacionResultadosEnCursoRef.current = true;
     const categoriaConsultada = categoria;
     setSincronizandoResultadosFfcv(true);
-    let nuevos = { ...resultadosFfcv };
+    let nuevos = { ...resultadosFfcvRef.current };
     let ultimaJornadaConPartidos = 0;
     let jornadasVaciasSeguidas = 0;
     let jornadasConError = 0;
@@ -6338,19 +6380,25 @@ export default function App() {
             const golesPrevios = anterior.goleadores || {};
             const golesEntrantes = partido.goleadores || {};
             const goleadores = {
-              local: Array.isArray(golesEntrantes.local) && golesEntrantes.local.length
-                ? golesEntrantes.local : (Array.isArray(golesPrevios.local) ? golesPrevios.local : []),
-              visitante: Array.isArray(golesEntrantes.visitante) && golesEntrantes.visitante.length
-                ? golesEntrantes.visitante : (Array.isArray(golesPrevios.visitante) ? golesPrevios.visitante : [])
+              local: combinarListasGoleadores(golesEntrantes.local, golesPrevios.local),
+              visitante: combinarListasGoleadores(golesEntrantes.visitante, golesPrevios.visitante)
             };
-            const resultado = String(partido.resultado || anterior.resultado || '');
+            const resultadoEntrante = String(partido.resultado || '').trim();
+            const resultado = esMarcadorValidoPartido(resultadoEntrante)
+              ? resultadoEntrante
+              : String(anterior.resultado || '').trim();
             fusionados.set(idPartido, {
               ...anterior, ...partido,
+              fecha: partido.fecha || anterior.fecha || '',
+              jornada: partido.jornada || anterior.jornada || numeroJornada,
+              local: partido.local || anterior.local || '',
+              visitante: partido.visitante || anterior.visitante || '',
               resultado,
               estado: resultado && resultado !== 'Descansa' ? 'jugado' : (anterior.estado || partido.estado || 'pendiente'),
               urlPartido: partido.urlPartido || anterior.urlPartido || '',
-              actaLocal: partido.actaLocal || anterior.actaLocal || null,
-              actaVisitante: partido.actaVisitante || anterior.actaVisitante || null,
+              codActa: partido.codActa || anterior.codActa || '',
+              actaLocal: fusionarActasEquipo(partido.actaLocal, anterior.actaLocal),
+              actaVisitante: fusionarActasEquipo(partido.actaVisitante, anterior.actaVisitante),
               goleadores: (goleadores.local.length || goleadores.visitante.length)
                 ? goleadores : (partido.goleadores || anterior.goleadores || null)
             });
@@ -6375,6 +6423,7 @@ export default function App() {
             error: item.error || ''
           };
         }
+        resultadosFfcvRef.current = nuevos;
         setResultadosFfcv(nuevos);
         guardarLocalSeguro('cdra_resultados_liga_ffcv', nuevos);
         bloquesCompletados += 1;
@@ -6385,6 +6434,7 @@ export default function App() {
       }
     } catch (error) {
       // Los bloques ya guardados se mantienen aunque falle una petición posterior.
+      resultadosFfcvRef.current = nuevos;
       setResultadosFfcv(nuevos);
       guardarLocalSeguro('cdra_resultados_liga_ffcv', nuevos);
       mostrarAlerta(`La consulta de ${categoria} se ha detenido tras ${bloquesCompletados} bloque(s): ${error?.message || 'error'}. Los datos anteriores no se han borrado.`);
@@ -6533,14 +6583,10 @@ export default function App() {
       const ahoraSync = String(Date.now());
       guardarLocalSeguro('cdra_last_sync_at', ahoraSync);
 
-      const docsPlantillaOriginales = snapPlantilla.docs.map((d) => ({ id: d.id, ...d.data() }));
-      const docsDemo = docsPlantillaOriginales.filter(esJugadorDeDemostracion);
-      const docsPlantilla = docsPlantillaOriginales.filter((jugador) => !esJugadorDeDemostracion(jugador));
-      // Elimina también los antiguos ejemplos de Firebase para que una sincronización
-      // posterior no los restaure en el móvil.
-      if (docsDemo.length) {
-        await Promise.all(docsDemo.map((jugador) => deleteDoc(doc(db, 'plantilla', String(jugador.id)))));
-      }
+      // La carga de datos es estrictamente de lectura: no borra documentos de
+      // plantilla, ni siquiera los que antiguamente se identificaban como ejemplos.
+      // Los datos de Firebase se conservan íntegros al refrescar la aplicación.
+      const docsPlantilla = snapPlantilla.docs.map((d) => ({ id: d.id, ...d.data() }));
       setPlantilla(docsPlantilla);
       guardarLocalSeguro('cdra_plantilla_local', docsPlantilla);
 
