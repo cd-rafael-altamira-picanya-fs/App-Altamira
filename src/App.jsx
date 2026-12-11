@@ -5769,6 +5769,11 @@ export default function App() {
       const diasSemana = { domingo: 0, lunes: 1, martes: 2, miercoles: 3, jueves: 4, viernes: 5, sabado: 6 };
       const hoy = new Date();
       hoy.setHours(0, 0, 0, 0);
+      const fechaFinTemporada = [...(Array.isArray(partidosLista) ? partidosLista : []), ...PARTIDOS_BASE_FFCV]
+        .reduce((max, partido) => {
+          const fecha = parseFecha(partido?.fecha);
+          return fecha && (!max || fecha > max) ? fecha : max;
+        }, '') || `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-${String(hoy.getDate()).padStart(2, '0')}`;
       ENTRENOS.forEach(sede => (sede.grupos || []).forEach(grupo => {
         const dias = String(grupo.dias || '').toLowerCase().normalize('NFD')
           .replace(/[\u0300-\u036f]/g, '').split(' y ');
@@ -5779,15 +5784,17 @@ export default function App() {
           const categoria = normalizarCategoria(sesion.categoria).includes('senior') ? 'Valenta' : String(sesion.categoria || '');
           indices.forEach(dia => {
             const diferencia = (dia - hoy.getDay() + 7) % 7;
-            for (let semana = 0; semana < 8; semana += 1) {
-              const fecha = new Date(hoy);
-              fecha.setDate(fecha.getDate() + diferencia + semana * 7);
+            const fecha = new Date(hoy);
+            fecha.setDate(fecha.getDate() + diferencia);
+            while (true) {
               const fechaISO = `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
+              if (fechaISO > fechaFinTemporada) break;
               actividades.push({
                 id: `entreno-${fechaISO}-${normalizarCategoria(categoria)}-${hora}-${normalizarCategoria(sede.sede)}`,
                 tipo: 'entrenamiento', titulo: `Entrenamiento · ${sesion.categoria}`,
                 categoria, fecha: fechaISO, hora, lugar: String(sede.sede || '')
               });
+              fecha.setDate(fecha.getDate() + 7);
             }
           });
         });
@@ -6172,6 +6179,11 @@ export default function App() {
           const diasRecordatorios = { domingo: 0, lunes: 1, martes: 2, miercoles: 3, jueves: 4, viernes: 5, sabado: 6 };
           const hoyRecordatorios = new Date();
           hoyRecordatorios.setHours(0, 0, 0, 0);
+          const fechaFinTemporadaRecordatorios = [...(Array.isArray(partidosAcumulados) ? partidosAcumulados : []), ...PARTIDOS_BASE_FFCV]
+            .reduce((max, partido) => {
+              const fecha = parseFechaRecordatorio(partido?.fecha);
+              return fecha && (!max || fecha > max) ? fecha : max;
+            }, '') || `${hoyRecordatorios.getFullYear()}-${String(hoyRecordatorios.getMonth() + 1).padStart(2, '0')}-${String(hoyRecordatorios.getDate()).padStart(2, '0')}`;
           ENTRENOS.forEach(sede => (sede.grupos || []).forEach(grupo => {
             const dias = String(grupo.dias || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/\s+y\s+/);
             const indices = dias.map(dia => diasRecordatorios[dia.trim()]).filter(dia => dia !== undefined);
@@ -6180,16 +6192,18 @@ export default function App() {
               if (!horaValidaRecordatorio(hora)) return;
               indices.forEach(dia => {
                 const diferencia = (dia - hoyRecordatorios.getDay() + 7) % 7;
-                for (let semana = 0; semana < 8; semana += 1) {
-                  const fecha = new Date(hoyRecordatorios);
-                  fecha.setDate(fecha.getDate() + diferencia + semana * 7);
+                const fecha = new Date(hoyRecordatorios);
+                fecha.setDate(fecha.getDate() + diferencia);
+                while (true) {
                   const fechaISO = `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
+                  if (fechaISO > fechaFinTemporadaRecordatorios) break;
                   actividadesRecordatorios.push({
                     id: `entreno-${fechaISO}-${normalizarCategoria(sesion.categoria)}-${hora}-${normalizarCategoria(sede.sede)}`,
                     tipo: 'entrenamiento', titulo: `Entrenamiento · ${sesion.categoria}`,
                     categoria: String(sesion.categoria || ''), fecha: fechaISO, hora,
                     lugar: String(sede.sede || '')
                   });
+                  fecha.setDate(fecha.getDate() + 7);
                 }
               });
             });
@@ -9443,6 +9457,11 @@ export default function App() {
                 return false;
               };
               const hoyEntrenos = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+              const fechaFinTemporada = [...(Array.isArray(partidosLista) ? partidosLista : []), ...PARTIDOS_BASE_FFCV]
+                .reduce((max, partido) => {
+                  const fecha = parsearFechaCalendario(partido?.fecha);
+                  return fecha && (!max || fecha > max) ? fecha : max;
+                }, null) || hoyEntrenos;
               ENTRENOS.forEach(sede => {
                 (sede.grupos || []).forEach(grupo => {
                   const dias = String(grupo.dias || '').toLowerCase().replaceAll('é', 'e').split(' y ');
@@ -9452,9 +9471,9 @@ export default function App() {
                     const horaInicio = String(sesion.horario || '').split('-')[0].trim();
                     indicesDias.forEach(diaSemana => {
                       const diferencia = (diaSemana - hoyEntrenos.getDay() + 7) % 7;
-                      for (let semana = 0; semana < 8; semana += 1) {
-                        const fechaEntreno = new Date(hoyEntrenos);
-                        fechaEntreno.setDate(fechaEntreno.getDate() + diferencia + (semana * 7));
+                      const fechaEntreno = new Date(hoyEntrenos);
+                      fechaEntreno.setDate(fechaEntreno.getDate() + diferencia);
+                      while (fechaEntreno <= fechaFinTemporada) {
                         const fechaISO = `${fechaEntreno.getFullYear()}-${String(fechaEntreno.getMonth() + 1).padStart(2, '0')}-${String(fechaEntreno.getDate()).padStart(2, '0')}`;
                         entrenamientosCalendario.push({
                           id: `entreno-${fechaISO}-${normalizarCategoria(sesion.categoria)}-${horaInicio}-${normalizarCategoria(sede.sede)}`,
@@ -9467,8 +9486,9 @@ export default function App() {
                           horaAgenda: horaInicio,
                           lugar: sede.sede,
                           fecha: fechaISO,
-                          fechaCalendario: fechaEntreno
+                          fechaCalendario: new Date(fechaEntreno)
                         });
+                        fechaEntreno.setDate(fechaEntreno.getDate() + 7);
                       }
                     });
                   });
