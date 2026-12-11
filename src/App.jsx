@@ -5700,6 +5700,12 @@ export default function App() {
   const miIdPerfil = crearIdPerfil(perfil.nombre, perfil.dorsal, perfil.correo || '', perfil.rol || '');
   const miClavePerfil = obtenerClaveUnicaPerfil({ ...perfil, id: miIdPerfil });
 
+  const jugadoresCategoriaRegistroAsistencia = useMemo(() => (Array.isArray(plantilla) ? plantilla : [])
+    .filter(j => normalizarCategoria(j?.categoria || '') === normalizarCategoria(categoriaSesionAsistencia))
+    .filter(j => !esRolSinDorsal(j?.rol))
+    .sort((a,b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es')),
+  [plantilla, categoriaSesionAsistencia]);
+
   const jugadoresFiltradosRegistroAsistencia = useMemo(() => {
     const termino = String(busquedaJugadorAsistencia || '').trim().toLocaleLowerCase('es')
       .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
@@ -5708,11 +5714,6 @@ export default function App() {
       .toLocaleLowerCase('es').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').includes(termino));
   }, [jugadoresCategoriaRegistroAsistencia, busquedaJugadorAsistencia]);
 
-  const jugadoresCategoriaRegistroAsistencia = useMemo(() => (Array.isArray(plantilla) ? plantilla : [])
-    .filter(j => normalizarCategoria(j?.categoria || '') === normalizarCategoria(categoriaSesionAsistencia))
-    .filter(j => !esRolSinDorsal(j?.rol))
-    .sort((a,b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es')),
-  [plantilla, categoriaSesionAsistencia]);
 
   const resumenEstadisticasAsistencia = useMemo(() => {
     const porJugador = new Map();
