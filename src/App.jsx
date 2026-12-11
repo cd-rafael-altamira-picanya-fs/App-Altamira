@@ -5708,10 +5708,10 @@ export default function App() {
 
   const jugadoresFiltradosRegistroAsistencia = useMemo(() => {
     const termino = String(busquedaJugadorAsistencia || '').trim().toLocaleLowerCase('es')
-      .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     if (!termino) return jugadoresCategoriaRegistroAsistencia;
     return jugadoresCategoriaRegistroAsistencia.filter(j => String(j.nombre || '')
-      .toLocaleLowerCase('es').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').includes(termino));
+      .toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(termino));
   }, [jugadoresCategoriaRegistroAsistencia, busquedaJugadorAsistencia]);
 
 
