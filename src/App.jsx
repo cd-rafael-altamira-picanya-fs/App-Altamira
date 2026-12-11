@@ -9658,7 +9658,7 @@ export default function App() {
                         </span>
                         {edadJugador ? <span style={{ color: '#ffffff' }}> · {edadJugador} años</span> : ''}
                         {puedeGestionarAlaYGoles && j.posicion && j.posicion !== 'Sin asignar' ? ` · ${j.posicion}` : ''}
-                        {puedeGestionarAlaYGoles ? ` · ${j.goles || 0} goles` : ''}
+                        {puedeGestionarAlaYGoles ? <span style={{ color: '#ffffff', WebkitTextFillColor: '#ffffff' }}>{` · ${j.goles || 0} goles`}</span> : ''}
                       </div>
                       {puedeVerTelefonosPrivados && telJugador && (
                         <div className="player-phone">
