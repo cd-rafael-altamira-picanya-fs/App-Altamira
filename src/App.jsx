@@ -9596,11 +9596,12 @@ export default function App() {
 
               if (partidosSubtab === 'asistencia') {
                 if (filtrados.length === 0) {
-                  return <div className="card empty-state-card">No hay próximos partidos para consultar la asistencia de {String(categoriaActiva || 'esta categoría')}.</div>;
+                  return <div><div className="card empty-state-card">No hay próximos partidos para consultar las respuestas de {String(categoriaActiva || 'esta categoría')}.</div>{renderControlRegistroAsistencia()}</div>;
                 }
                 return (
                   <div className="control-asistencia-lista" style={{ display: 'grid', gap: 12, marginTop: 12 }}>
                     <div className="info-card-sub">Vista compartida para Directiva y entrenadores. Las respuestas se consultan desde el servidor del club.</div>
+                    {renderControlRegistroAsistencia()}
                     <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>
                       <button type="button" className="btn-rsvp" onClick={cargarAsistenciasCompartidas} disabled={cargandoAsistenciaCompartida}>
                         <RefreshCw size={14} /> {cargandoAsistenciaCompartida ? 'Actualizando…' : 'Actualizar respuestas'}
@@ -11191,6 +11192,8 @@ export default function App() {
                   </div>
                   <p className="info-card-sub" style={{marginTop:10}}>Las cifras reflejan los datos que ya están cargados en esta sesión; abrir este panel no ejecuta sincronizaciones ni modifica registros.</p>
                 </div>
+
+                {renderControlRegistroAsistencia()}
 
                 <div className="card form-box" style={{marginTop:12,border:'1px solid rgba(202,170,53,.35)'}}>
                   <div className="info-card-title"><Trophy size={17}/> Situación de los equipos</div>
