@@ -402,8 +402,9 @@ export default async function handler(req, res) {
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'eventos-club') {
       const user = await authorizeAttendance(req, auth, false);
       if (user.error) return res.status(403).json({ error: user.error });
-      const snap = await db.collection('eventos_club').orderBy('fecha', 'asc').limit(300).get();
-      return res.status(200).json({ ok: true, eventos: snap.docs.map(item => ({ id: item.id, ...item.data() })) });
+      const [snap, entrenamientosSnap] = await Promise.all([db.collection('eventos_club').orderBy('fecha', 'asc').limit(300).get(), db.collection('entrenamientos_calendario').limit(500).get()]);
+      const entrenamientos = Object.fromEntries(entrenamientosSnap.docs.map(item => [item.id, { id: item.id, ...item.data() }]));
+      return res.status(200).json({ ok: true, eventos: snap.docs.map(item => ({ id: item.id, ...item.data() })), entrenamientos });
     }
 
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'papelera-eventos-club') {
@@ -450,6 +451,25 @@ export default async function handler(req, res) {
       }
       await trashRef.delete();
       return res.status(200).json({ ok: true, eventId, permanentlyDeleted: true });
+    }
+
+    if (req.method === 'POST' && req.body?.action === 'editar-entrenamiento-calendario') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const raw = req.body?.entrenamiento || {};
+      const id = String(raw.id || '').trim();
+      const fecha = String(raw.fecha || '').trim();
+      const horario = String(raw.horario || '').trim();
+      const coincidencia = horario.match(/^([01]\\d|2[0-3]):[0-5]\\d\\s*-\\s*([01]\\d|2[0-3]):[0-5]\\d$/);
+      const partesFecha = fecha.split('-').map(Number);
+      const fechaValida = /^\\d{4}-\\d{2}-\\d{2}$/.test(fecha) && partesFecha.length === 3 &&
+        new Date(partesFecha[0], partesFecha[1] - 1, partesFecha[2]).getFullYear() === partesFecha[0] &&
+        new Date(partesFecha[0], partesFecha[1] - 1, partesFecha[2]).getMonth() === partesFecha[1] - 1 &&
+        new Date(partesFecha[0], partesFecha[1] - 1, partesFecha[2]).getDate() === partesFecha[2];
+      if (!/^entreno-[a-zA-Z0-9_-]{1,170}$/.test(id) || !fechaValida || !coincidencia) return res.status(400).json({ error: 'El entrenamiento, la fecha o el horario no son válidos.' });
+      const registro = { fecha, horario, hora: coincidencia[0].slice(0, 5), actualizadoPor: user.management.nombre, actualizadoEn: FieldValue.serverTimestamp() };
+      await db.collection('entrenamientos_calendario').doc(id).set(registro, { merge: true });
+      return res.status(200).json({ ok: true, entrenamiento: { id, fecha, horario, hora: registro.hora } });
     }
 
     if (req.method === 'POST' && req.body?.action === 'evento-club') {
