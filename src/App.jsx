@@ -8215,9 +8215,9 @@ export default function App() {
 
     const parsearFechaPanel = (valor) => {
       const texto = String(valor || '').trim();
-      let m = texto.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/);
+      let m = texto.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
       if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
-      m = texto.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/);
+      m = texto.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
       if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
       return null;
     };
