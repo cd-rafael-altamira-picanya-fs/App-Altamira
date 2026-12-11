@@ -4985,14 +4985,14 @@ export default async function handler(req, res) {
     try {
       const codActaSolicitada = String(req.query?.codActa || '').trim();
       if (codActaSolicitada) {
-        if (!/^\\d+$/.test(codActaSolicitada)) return res.status(400).json({ ok: false, error: 'Código de acta no válido.' });
+        if (!/^\d+$/.test(codActaSolicitada)) return res.status(400).json({ ok: false, error: 'Código de acta no válido.' });
         const urlActaDirecta = 'https://competiciones.ffcv.es/partidos/partido.php?cod_partido=' + encodeURIComponent(codActaSolicitada);
         const descargaDirecta = await fetchActaHtmlFfcv(urlActaDirecta);
         const equiposDirectos = descargaDirecta.diagnostico || {};
         const lecturaDirecta = extraerActaCompletaFfcv(descargaDirecta.html, equiposDirectos.equipoLocal || '', equiposDirectos.equipoVisitante || '');
         const golesDirectos = (lecturaDirecta.goleadores?.local?.length || 0) + (lecturaDirecta.goleadores?.visitante?.length || 0);
         const marcadorDirecto = String(lecturaDirecta.resultado || '');
-        const golesEsperados = (marcadorDirecto.match(/\\d+/g) || []).map(Number).reduce((a,b) => a+b, 0);
+        const golesEsperados = (marcadorDirecto.match(/\d+/g) || []).map(Number).reduce((a,b) => a+b, 0);
         return res.status(200).json({
           ok: true, categoria: categoriaDiagnostico, codigoActa: codActaSolicitada,
           origen: equiposDirectos.origen || '', equipos: { local: equiposDirectos.equipoLocal || '', visitante: equiposDirectos.equipoVisitante || '' },
