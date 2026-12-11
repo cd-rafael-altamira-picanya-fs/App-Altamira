@@ -460,9 +460,9 @@ export default async function handler(req, res) {
       const id = String(raw.id || '').trim();
       const fecha = String(raw.fecha || '').trim();
       const horario = String(raw.horario || '').trim();
-      const coincidencia = horario.match(/^([01]\\d|2[0-3]):[0-5]\\d\\s*-\\s*([01]\\d|2[0-3]):[0-5]\\d$/);
+      const coincidencia = horario.match(/^([01]\d|2[0-3]):[0-5]\d\s*-\s*([01]\d|2[0-3]):[0-5]\d$/);
       const partesFecha = fecha.split('-').map(Number);
-      const fechaValida = /^\\d{4}-\\d{2}-\\d{2}$/.test(fecha) && partesFecha.length === 3 &&
+      const fechaValida = /^\d{4}-\d{2}-\d{2}$/.test(fecha) && partesFecha.length === 3 &&
         new Date(partesFecha[0], partesFecha[1] - 1, partesFecha[2]).getFullYear() === partesFecha[0] &&
         new Date(partesFecha[0], partesFecha[1] - 1, partesFecha[2]).getMonth() === partesFecha[1] - 1 &&
         new Date(partesFecha[0], partesFecha[1] - 1, partesFecha[2]).getDate() === partesFecha[2];
