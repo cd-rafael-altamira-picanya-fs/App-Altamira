@@ -36,13 +36,13 @@ function managementSession(req) {
 }
 
 function normalizar(value) {
-  return String(value || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+  return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-zA-Z0-9]+/g, '').toLowerCase();
 }
 
 function fechaHoraMadrid(fecha, hora) {
-  const m = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(fecha || ''));
-  const h = /^(\\d{2}):(\\d{2})$/.exec(String(hora || ''));
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(fecha || ''));
+  const h = /^(\d{2}):(\d{2})$/.exec(String(hora || ''));
   if (!m || !h) return null;
   const objetivo = Date.UTC(+m[1], +m[2] - 1, +m[3], +h[1], +h[2]);
   let instante = objetivo;
@@ -132,7 +132,7 @@ export default async function handler(req, res) {
           const categoriaActividad = normalizar(actividad.categoria);
           const destinatarios = perfiles.filter(perfil => {
             const correo = String(perfil.correo || '').trim();
-            if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(correo)) return false;
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return false;
             const rol = normalizar(perfil.rol);
             if (['directiva', 'entrenador', 'segundoentrenador'].includes(rol)) return true;
             if (actividad.tipo === 'evento') return true;
