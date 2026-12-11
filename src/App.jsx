@@ -9795,7 +9795,7 @@ export default function App() {
                       rel="noopener noreferrer"
                       className="btn-primary maps-link-btn"
                     >
-                      <Navigation size={14} /> <span style={{ color: "#bfdbfe", textDecoration: "underline", textUnderlineOffset: 3 }}>PÍNCHAME PARA LLEVARTE AL LUGAR</span>
+                      <Navigation size={14} /> <span style={{ color: "#bfdbfe", textDecoration: "underline", textUnderlineOffset: 3 }}>PINCHA Y TE LLEVO A ENTRENAR</span>
                     </a>
                   </div>
                 ))}
