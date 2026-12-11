@@ -2916,11 +2916,11 @@ body,
 .patrocinadores-hero-copy { position:relative; z-index:1; }
 .patrocinadores-kicker,.patrocinadores-etiqueta { display:block; color:#dcb94f; font-size:9px; font-weight:900; letter-spacing:1.45px; margin-bottom:9px; }
 .patrocinadores-hero-pro h3 { color:#f4d36a; font-size:clamp(23px,5vw,32px); line-height:1.08; font-weight:950; margin:0 0 11px; }
-.patrocinadores-hero-pro p { color:#e7eff9; font-size:13px; line-height:1.55; margin:0 0 16px; }
+.patrocinadores-hero-pro p { color:#e7eff9; font-size:14px; line-height:1.55; margin:0 0 16px; }
 .patrocinadores-escudo-wrap { position:relative; z-index:1; display:grid; place-items:center; }
 .patrocinadores-escudo { width:min(100%,150px); aspect-ratio:1; object-fit:contain; border-radius:50%; background:#fff; padding:5px; box-shadow:0 5px 20px rgba(0,0,0,.24); }
 .patrocinadores-cta-principal { display:inline-flex; align-items:center; justify-content:center; gap:8px; padding:12px 15px; border-radius:11px; color:#102b55!important; background:linear-gradient(135deg,#f8df8b,#eac45a); font-size:12px; font-weight:900; text-decoration:none!important; box-shadow:0 4px 10px rgba(0,0,0,.18); }
-.patrocinadores-hero-note { display:block; color:#c8d6e5; font-size:10px; line-height:1.4; margin-top:10px; }
+.patrocinadores-hero-note { display:block; color:#c8d6e5; font-size:11px; line-height:1.4; margin-top:10px; }
 .patrocinadores-manifiesto { display:grid; grid-template-columns:1fr; gap:7px; padding:17px; border-left:4px solid #d7ad45; border-radius:12px; background:linear-gradient(100deg,#edf3f8,#fff); }
 .patrocinadores-manifiesto h3 { color:#15385d; font-size:21px; line-height:1.15; margin:0; }
 .patrocinadores-manifiesto p { color:#415267; font-size:13px; line-height:1.55; margin:0; }
