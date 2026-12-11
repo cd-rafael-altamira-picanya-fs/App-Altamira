@@ -8803,7 +8803,7 @@ export default function App() {
                       const rival = String(pt.rival || 'Rival por confirmar');
                       return (
                         <article key={pt.id || `asistencia-${idx}`} className="card" style={{ padding: 14, borderLeft: '4px solid #CAAA35' }}>
-                          <div className="tag"><TextoConSignoGenero texto={pt.categoria || categoriaActiva} /></div>
+                          <div className="tag"><span style={{ color: '#f4d36a', WebkitTextFillColor: '#f4d36a', fontWeight: 900, opacity: 1, visibility: 'visible' }}>{String(pt.categoria || categoriaActiva || '').trim()}</span></div>
                           <div style={{ color: '#f4d36a', fontWeight: 800, marginTop: 7 }}>{fecha} · {pt.hora || 'Hora pendiente'}</div>
                           <div style={{ color: '#fff', fontWeight: 800, marginTop: 5 }}>{pt.condicion === 'Visitante' ? `${rival} · C.D. Rafael Altamira` : `C.D. Rafael Altamira · ${rival}`}</div>
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
@@ -8867,7 +8867,7 @@ export default function App() {
                       <div className="aviso-card-top partido-cabecera-bandera">
                         <span className="tag">
                           {jornadaMarcador ? `${jornadaMarcador} · ` : ''}
-                          <TextoConSignoGenero texto={pt?.categoria || categoriaActiva} /> · JUGADO
+                          <span style={{ color: '#f4d36a', WebkitTextFillColor: '#f4d36a', fontWeight: 900, opacity: 1, visibility: 'visible' }}>{String(pt?.categoria || categoriaActiva || '').trim()}</span> · JUGADO
                         </span>
                       </div>
                       {esDescansoMarcador ? (
@@ -9045,7 +9045,7 @@ export default function App() {
                             const visitante = String(item.visitante || (String(item.condicion || '').toLowerCase() === 'local' ? item.rival || 'Rival por confirmar' : NOMBRE_CLUB_APP));
                             return (
                               <article key={item.id || `agenda-partido-${idx}`} className="partido-card" style={{ padding: 13, borderRadius: 13 }}>
-                                <div className="tag"><TextoConSignoGenero texto={item.categoria || 'Partido'} /> · Partido</div>
+                                <div className="tag"><span style={{ color: '#f4d36a', WebkitTextFillColor: '#f4d36a', fontWeight: 900, opacity: 1, visibility: 'visible' }}>{String(item.categoria || 'Partido').trim()}</span> · Partido</div>
                                 <div style={{ color: '#f4d36a', fontWeight: 800, textTransform: 'capitalize', marginTop: 8 }}>{fechaTexto}</div>
                                 <div className="partido-equipos" style={{ marginTop: 8 }}>
                                   <div className={`partido-equipo partido-equipo-local ${local === NOMBRE_CLUB_APP ? 'partido-equipo-club' : ''}`}>{local}</div>
