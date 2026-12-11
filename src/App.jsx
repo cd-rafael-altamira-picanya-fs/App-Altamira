@@ -9445,7 +9445,7 @@ export default function App() {
               const hoyEntrenos = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
               ENTRENOS.forEach(sede => {
                 (sede.grupos || []).forEach(grupo => {
-                  const dias = String(grupo.dias || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/\s+y\s+/);
+                  const dias = String(grupo.dias || '').toLowerCase().replaceAll('é', 'e').split(' y ');
                   const indicesDias = dias.map(dia => diasSemanaEntrenos[dia.trim()]).filter(dia => dia !== undefined);
                   (grupo.sesiones || []).forEach(sesion => {
                     if (!coincideCategoriaEntreno(sesion.categoria)) return;
