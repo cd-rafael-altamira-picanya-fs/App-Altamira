@@ -192,6 +192,32 @@ export default async function handler(req, res) {
   try {
     const { auth, db } = services();
 
+    // Módulos de gestión de Directiva: colecciones independientes y acceso exclusivo a Directiva.
+    const areasGestionDirectiva = {
+      cuotas: { collection:'cuotas_club', fields:['jugador','categoria','temporada','importe','estado','fecha','observaciones'] },
+      inventario: { collection:'inventario_club', fields:['articulo','cantidad','estado','ubicacion','responsable','observaciones'] },
+      incidencias: { collection:'incidencias_club', fields:['asunto','categoria','prioridad','estado','fecha','descripcion'] },
+      documentos: { collection:'documentos_directiva', fields:['documento','tipo','responsable','fechaVencimiento','estado','notas'] },
+      actas: { collection:'actas_directiva', fields:['reunion','fecha','asistentes','acuerdos','responsable','seguimiento'] },
+      colaboradores: { collection:'colaboradores_club', fields:['nombre','tipo','telefono','email','disponibilidad','observaciones'] },
+      economia: { collection:'movimientos_economicos', fields:['concepto','tipo','categoria','importe','fecha','comprobante','notas'] }
+    };
+    if (req.method === 'GET' && String(req.query?.tipo || '') === 'gestion-directiva') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error:user.error });
+      if (user.management?.profileId !== 'directiva') return res.status(403).json({ error:'Solo Directiva puede consultar estos registros.' });
+      const area = String(req.query?.area || '');
+      const config = areasGestionDirectiva[area];
+      if (!config) return res.status(400).json({ error:'El apartado solicitado no es válido.' });
+      const snap = await db.collection(config.collection).limit(500).get();
+      const registros = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>{
+        const fechaA = a.actualizadoEn?.toDate ? a.actualizadoEn.toDate().getTime() : 0;
+        const fechaB = b.actualizadoEn?.toDate ? b.actualizadoEn.toDate().getTime() : 0;
+        return fechaB-fechaA;
+      });
+      return res.status(200).json({ok:true,registros});
+    }
+
     // Tareas de Directiva: colección aislada, con acceso exclusivo al perfil Directiva.
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'tareas-directiva') {
       const user = await authorizeAttendance(req, auth, true);
@@ -204,6 +230,54 @@ export default async function handler(req, res) {
         return fechaA.localeCompare(fechaB) || String(b.actualizadoEn || '').localeCompare(String(a.actualizadoEn || ''));
       });
       return res.status(200).json({ ok: true, tareas });
+    }
+
+    if (req.method === 'POST' && ['guardar-registro-directiva','archivar-registro-directiva'].includes(String(req.body?.action || ''))) {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({error:user.error});
+      if (user.management?.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva puede gestionar estos registros.'});
+      const area = String(req.body?.area || '');
+      const config = areasGestionDirectiva[area];
+      if (!config) return res.status(400).json({error:'El apartado solicitado no es válido.'});
+      const registroId = String(req.body?.registroId || '').trim();
+      const ref = registroId && /^[a-zA-Z0-9_-]{1,180}$/.test(registroId) ? db.collection(config.collection).doc(registroId) : null;
+      if (req.body.action === 'archivar-registro-directiva') {
+        if (!ref) return res.status(400).json({error:'El registro seleccionado no es válido.'});
+        const actual = await ref.get();
+        if (!actual.exists) return res.status(404).json({error:'El registro ya no existe.'});
+        if (!actual.data()?.archivado) await ref.update({archivado:true,archivadoPor:user.management.nombre,archivadoEn:FieldValue.serverTimestamp(),actualizadoEn:FieldValue.serverTimestamp()});
+        return res.status(200).json({ok:true,archivado:true,registroId});
+      }
+      const raw = req.body?.datos && typeof req.body.datos === 'object' ? req.body.datos : {};
+      const datos = {};
+      for (const field of config.fields) {
+        const value = raw[field];
+        if (value === undefined || value === null) continue;
+        let clean = String(value).trim();
+        if (['importe','cantidad'].includes(field)) {
+          if (clean && (!Number.isFinite(Number(clean)) || Number(clean) < 0 || Number(clean) > 100000000)) return res.status(400).json({error:'El importe o la cantidad no son válidos.'});
+          clean = clean ? String(Number(clean)) : '';
+        } else {
+          clean = clean.slice(0, field === 'observaciones' || field === 'descripcion' || field === 'notas' || field === 'acuerdos' || field === 'asistentes' ? 1500 : 180);
+        }
+        datos[field] = clean;
+      }
+      const requiredByArea = {cuotas:'jugador',inventario:'articulo',incidencias:'asunto',documentos:'documento',actas:'reunion',colaboradores:'nombre',economia:'concepto'};
+      const required = requiredByArea[area];
+      if (!String(datos[required] || '').trim()) return res.status(400).json({error:'Completa el campo obligatorio.'});
+      if (area === 'economia' && !['ingreso','gasto'].includes(datos.tipo)) return res.status(400).json({error:'Selecciona si es ingreso o gasto.'});
+      if (area === 'cuotas' && datos.estado && !['pendiente','pagada','parcial'].includes(datos.estado)) return res.status(400).json({error:'El estado de la cuota no es válido.'});
+      if (registroId && !ref) return res.status(400).json({error:'El identificador del registro no es válido.'});
+      if (ref) {
+        const actual = await ref.get();
+        if (!actual.exists) return res.status(404).json({error:'El registro ya no existe.'});
+        if (actual.data()?.archivado) return res.status(409).json({error:'El registro está archivado y no se puede editar.'});
+        await ref.update({datos,actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp()});
+        return res.status(200).json({ok:true,registroId});
+      }
+      const nuevaRef = db.collection(config.collection).doc();
+      await nuevaRef.set({datos,archivado:false,creadoPor:user.management.nombre,creadoEn:FieldValue.serverTimestamp(),actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp()});
+      return res.status(201).json({ok:true,registroId:nuevaRef.id});
     }
 
     if (req.method === 'POST' && ['crear-tarea-directiva', 'actualizar-tarea-directiva', 'estado-tarea-directiva', 'archivar-tarea-directiva'].includes(String(req.body?.action || ''))) {
