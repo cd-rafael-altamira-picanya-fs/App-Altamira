@@ -11476,7 +11476,7 @@ export default function App() {
                           <input required maxLength={120} value={nuevaTareaDirectiva.titulo} onChange={e=>setNuevaTareaDirectiva(v=>({...v,titulo:e.target.value}))} placeholder="Ej. Preparar documentación de la temporada" style={{width:'100%',padding:10,borderRadius:8,boxSizing:'border-box',color:'#111',background:'#fff'}}/>
                         </label>
                         <label style={{display:'grid',gap:5,color:'#111',fontSize:13}}>Descripción
-                          <textarea maxLength={1000} rows={3} value={nuevaTareaDirectiva.descripcion} onChange={e=>setNuevaTareaDirectiva(v=>({...v,descripcion:e.target.value}))} placeholder="Detalles, notas o pasos que hay que realizar…" style={{width:'100%',padding:10,borderRadius:8,boxSizing:'border-box',resize:'vertical'}}/>
+                          <textarea maxLength={1000} rows={3} value={nuevaTareaDirectiva.descripcion} onChange={e=>setNuevaTareaDirectiva(v=>({...v,descripcion:e.target.value}))} placeholder="Detalles, notas o pasos que hay que realizar…" style={{width:'100%',padding:10,borderRadius:8,boxSizing:'border-box',resize:'vertical',color:'#111',background:'#fff'}}/>
                         </label>
                         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(145px,1fr))',gap:9}}>
                           <label style={{display:'grid',gap:5,color:'#111',fontSize:13}}>Responsable
@@ -11492,8 +11492,8 @@ export default function App() {
                           </label>
                         </div>
                         <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-                          <button type="submit" className="btn-primary" disabled={guardandoTareaDirectiva}>{guardandoTareaDirectiva ? 'Guardando…' : editandoTareaDirectiva ? 'Guardar cambios' : 'Crear tarea'}</button>
-                          {editandoTareaDirectiva && <button type="button" className="btn-rsvp" onClick={()=>{setEditandoTareaDirectiva('');setNuevaTareaDirectiva({titulo:'',descripcion:'',responsable:'',fechaLimite:'',prioridad:'media'});}}>Cancelar edición</button>}
+                          <button type="submit" className="btn-primary" style={{color:'#111'}} disabled={guardandoTareaDirectiva}>{guardandoTareaDirectiva ? 'Guardando…' : editandoTareaDirectiva ? 'Guardar cambios' : 'Crear tarea'}</button>
+                          {editandoTareaDirectiva && <button type="button" className="btn-rsvp" style={{color:'#111'}} onClick={()=>{setEditandoTareaDirectiva('');setNuevaTareaDirectiva({titulo:'',descripcion:'',responsable:'',fechaLimite:'',prioridad:'media'});}}>Cancelar edición</button>}
                         </div>
                       </form>
                       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
@@ -11502,7 +11502,7 @@ export default function App() {
                           <option value="activas">Tareas activas</option><option value="todas">Todas</option><option value="pendiente">Pendientes</option><option value="en_curso">En curso</option><option value="completada">Completadas</option><option value="archivadas">Archivadas</option>
                         </select>
                       </div>
-                      {errorTareasDirectiva && <p role="status" className="info-card-sub" style={{color:errorTareasDirectiva.includes('correctamente')||errorTareasDirectiva.includes('actualizada')||errorTareasDirectiva.includes('archivada')?'#9ee6b2':'#ffd0d0',margin:0}}>{errorTareasDirectiva}</p>}
+                      {errorTareasDirectiva && <p role="status" className="info-card-sub" style={{color:'#111',margin:0}}>{errorTareasDirectiva}</p>}
                       {cargandoTareasDirectiva ? <p className="info-card-sub" style={{color:'#111'}}>Cargando tareas…</p> : (() => {
                         const visibles=tareasDirectiva.filter(t=>filtroTareasDirectiva==='todas'?true:filtroTareasDirectiva==='activas'?!t.archivada:filtroTareasDirectiva==='archivadas'?Boolean(t.archivada):!t.archivada&&t.estado===filtroTareasDirectiva);
                         if(!visibles.length)return <div className="info-card-sub" style={{color:'#111',padding:12,border:'1px dashed rgba(202,170,53,.4)',borderRadius:10}}>No hay tareas en este apartado. Puedes crear la primera desde el formulario.</div>;
@@ -11519,7 +11519,7 @@ export default function App() {
                                     <span style={{fontSize:11,color:'#111',border:'1px solid rgba(219,231,245,.35)',borderRadius:20,padding:'2px 7px'}}>{t.archivada?'Archivada':estadoTexto}</span>
                                   </div>
                                 </div>
-                                {!t.archivada&&<button type="button" className="btn-rsvp" onClick={()=>{setEditandoTareaDirectiva(t.id);setNuevaTareaDirectiva({titulo:t.titulo||'',descripcion:t.descripcion||'',responsable:t.responsable||'',fechaLimite:t.fechaLimite||'',prioridad:t.prioridad||'media'});window.scrollTo({top:0,behavior:'smooth'});}}>Editar</button>}
+                                {!t.archivada&&<button type="button" className="btn-rsvp" style={{color:'#111'}} onClick={()=>{setEditandoTareaDirectiva(t.id);setNuevaTareaDirectiva({titulo:t.titulo||'',descripcion:t.descripcion||'',responsable:t.responsable||'',fechaLimite:t.fechaLimite||'',prioridad:t.prioridad||'media'});window.scrollTo({top:0,behavior:'smooth'});}}>Editar</button>}
                               </div>
                               {t.descripcion&&<p className="info-card-sub" style={{color:'#111',whiteSpace:'pre-wrap',margin:'8px 0'}}>{t.descripcion}</p>}
                               <div className="info-card-sub" style={{color:'#111',display:'grid',gap:3,marginTop:7}}>
@@ -11533,7 +11533,7 @@ export default function App() {
                                     <option value="pendiente">Pendiente</option><option value="en_curso">En curso</option><option value="completada">Completada</option>
                                   </select>
                                 </label>
-                                <button type="button" className="btn-rsvp" onClick={()=>archivarTareaDirectiva(t)}>Archivar</button>
+                                <button type="button" className="btn-rsvp" style={{color:'#111'}} onClick={()=>archivarTareaDirectiva(t)}>Archivar</button>
                               </div>}
                             </article>;
                           })}
