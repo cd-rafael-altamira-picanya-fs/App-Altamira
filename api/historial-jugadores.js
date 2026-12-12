@@ -236,7 +236,7 @@ export default async function handler(req, res) {
       if (!['abierto','en_seguimiento','resuelto'].includes(datos.estado)) return res.status(400).json({error:'El estado del seguimiento no es válido.'});
       for (const field of ['fecha','proximaFecha']) {
         if (datos[field]) {
-          const match=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(datos[field]);
+          const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(datos[field]);
           if (!match) return res.status(400).json({error:'Una de las fechas no tiene un formato válido.'});
           const date=new Date(Date.UTC(Number(match[1]),Number(match[2])-1,Number(match[3])));
           if(date.getUTCFullYear()!==Number(match[1])||date.getUTCMonth()!==Number(match[2])-1||date.getUTCDate()!==Number(match[3])) return res.status(400).json({error:'Una de las fechas no existe en el calendario.'});
