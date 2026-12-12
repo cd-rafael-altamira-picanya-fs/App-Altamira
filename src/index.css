@@ -4013,19 +4013,4 @@ body .patrocinadores-page .patrocinadores-contacto-final p {
 }
 
 
-/* Texto negro limitado al contenido de tareas; conserva los colores de la cabecera exterior. */
-.directiva-tareas-content,
-.directiva-tareas-content :is(h1,h2,h3,h4,h5,h6,p,span,strong,b,label,small,em,a,button,input,textarea,select,option,div,article) {
-  color: #111 !important;
-  -webkit-text-fill-color: #111 !important;
-}
-.directiva-tareas-content input::placeholder,
-.directiva-tareas-content textarea::placeholder {
-  color: #111 !important;
-  -webkit-text-fill-color: #111 !important;
-  opacity: 1 !important;
-}
-.directiva-tareas-volver {
-  color: #111 !important;
-  -webkit-text-fill-color: #111 !important;
-}
+/* El texto negro queda restringido exclusivamente al formulario de tareas. */
