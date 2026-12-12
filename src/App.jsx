@@ -11437,23 +11437,6 @@ export default function App() {
                   ) : <p className="info-card-sub">No hay partidos pendientes con fecha actual o futura en los datos cargados.</p>}
                 </div>
 
-                <div className="card form-box" style={{marginTop:12,border:'1px solid rgba(202,170,53,.35)'}}>
-                  <div className="info-card-title"><Bell size={17}/> Avisos y comunicación</div>
-                  <div className="gestion-colaboraciones-resumen" style={{marginTop:8}}>
-                    <div><strong>{resumenPanelDirectiva.avisosSinLeer}</strong><span>Sin leer en esta cuenta</span></div>
-                    <div><strong>{resumenPanelDirectiva.avisosUrgentes}</strong><span>Marcados urgentes</span></div>
-                  </div>
-                  {resumenPanelDirectiva.avisosRecientes.length ? (
-                    <div style={{display:'grid',gap:7,marginTop:10}}>
-                      {resumenPanelDirectiva.avisosRecientes.map((aviso,indice) => (
-                        <div key={aviso.id || `aviso-reciente-${indice}`} className="info-card-sub">
-                          {aviso.urgente ? '🚨 ' : '🔔 '}{aviso.titulo || 'Aviso del club'}
-                        </div>
-                      ))}
-                    </div>
-                  ) : <p className="info-card-sub">Todavía no hay avisos publicados.</p>}
-                </div>
-
               </section>
             )}
 
