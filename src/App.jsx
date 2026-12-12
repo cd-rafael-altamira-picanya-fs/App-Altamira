@@ -5984,7 +5984,7 @@ export default function App() {
                       <div key={registro.id} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) auto auto',gap:8,alignItems:'center',padding:'7px 8px',borderRadius:8,background:'rgba(255,255,255,.045)'}}>
                         <span style={{color:'#fff',fontWeight:600}}>{registro.nombre || 'Jugador'}<span className="info-card-sub" style={{display:'block'}}>{registro.categoria || ''}</span></span>
                         <span style={{fontSize:12,fontWeight:750,color:registro.estado === 'asistio' ? '#9fe0b0' : '#ffaaaa',whiteSpace:'nowrap'}}>{registro.estado === 'asistio' ? 'Asistió' : 'Faltó'}</span>
-                        <button type="button" className="btn-rsvp" onClick={() => eliminarRegistroAsistenciaSesion(registro)} style={{padding:'7px 9px',fontSize:12,border:'1px solid rgba(220,100,100,.55)',color:'#ffb5b5'}}>Eliminar</button>
+                        <button type="button" className="btn-rsvp" onClick={() => eliminarRegistroAsistenciaSesion(registro)} style={{padding:'7px 9px',fontSize:12,border:'1px solid #CAAA35',color:'#111111',background:'#f4d36a',fontWeight:800}}>Eliminar</button>
                       </div>
                     ))}
                   </div>
