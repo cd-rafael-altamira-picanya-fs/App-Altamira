@@ -5765,13 +5765,6 @@ export default function App() {
   }, [tab, perfilSubtab, isAdmin, perfil?.gestionProfileId]);
 
   useEffect(() => {
-    if (tab !== 'perfil' || perfilSubtab !== 'directiva-seguimiento' || !isAdmin || perfil?.gestionProfileId !== 'directiva') return;
-    const primerJugador = plantilla.find(j=>String(j?.id||'').trim());
-    if (!jugadorSeguimientoId && primerJugador) setJugadorSeguimientoId(String(primerJugador.id));
-    if (jugadorSeguimientoId) cargarSeguimientoJugador(jugadorSeguimientoId);
-  }, [tab, perfilSubtab, isAdmin, perfil?.gestionProfileId, jugadorSeguimientoId, plantilla.length]);
-
-  useEffect(() => {
     if (tab !== 'perfil' || perfilSubtab !== 'directiva-tareas' || !isAdmin || perfil?.gestionProfileId !== 'directiva') return;
     cargarTareasDirectiva();
   }, [tab, perfilSubtab, isAdmin, perfil?.gestionProfileId, cargarTareasDirectiva]);
@@ -6032,6 +6025,13 @@ export default function App() {
   const [plantilla, setPlantilla] = useState(() =>
     leerListaLocal('cdra_plantilla_local', []).filter((jugador) => !esJugadorDeDemostracion(jugador))
   );
+  useEffect(() => {
+    if (tab !== 'perfil' || perfilSubtab !== 'directiva-seguimiento' || !isAdmin || perfil?.gestionProfileId !== 'directiva') return;
+    const primerJugador = plantilla.find(j=>String(j?.id||'').trim());
+    if (!jugadorSeguimientoId && primerJugador) setJugadorSeguimientoId(String(primerJugador.id));
+    if (jugadorSeguimientoId) cargarSeguimientoJugador(jugadorSeguimientoId);
+  }, [tab, perfilSubtab, isAdmin, perfil?.gestionProfileId, jugadorSeguimientoId, plantilla.length]);
+
   const [vistaPlantilla, setVistaPlantilla] = useState('activa');
   const [historialJugadores, setHistorialJugadores] = useState([]);
   const [historialCargando, setHistorialCargando] = useState(false);
