@@ -5627,6 +5627,13 @@ export default function App() {
   const [guardandoAreaDirectiva, setGuardandoAreaDirectiva] = useState(false);
   const [errorAreaDirectiva, setErrorAreaDirectiva] = useState('');
   const [filtroAreaDirectiva, setFiltroAreaDirectiva] = useState('activos');
+  const [jugadorSeguimientoId, setJugadorSeguimientoId] = useState('');
+  const [notasSeguimientoJugador, setNotasSeguimientoJugador] = useState([]);
+  const [formSeguimientoJugador, setFormSeguimientoJugador] = useState({tipo:'observacion',fecha:new Date().toISOString().slice(0,10),estado:'abierto',responsable:'',proximaFecha:'',asunto:'',detalle:''});
+  const [editandoSeguimientoJugador, setEditandoSeguimientoJugador] = useState('');
+  const [cargandoSeguimientoJugador, setCargandoSeguimientoJugador] = useState(false);
+  const [guardandoSeguimientoJugador, setGuardandoSeguimientoJugador] = useState(false);
+  const [errorSeguimientoJugador, setErrorSeguimientoJugador] = useState('');
   const cargarRegistrosAreaDirectiva = async (area = areaDirectivaActual?.area) => {
     if (!area || !auth.currentUser) return;
     setCargandoAreaDirectiva(true); setErrorAreaDirectiva('');
@@ -5677,6 +5684,46 @@ export default function App() {
       await cargarRegistrosAreaDirectiva(areaDirectivaActual.area);
     } catch (error) { setErrorAreaDirectiva(error.message || 'No se pudo archivar el registro.'); }
   };
+  const cargarSeguimientoJugador = async (jugadorId = jugadorSeguimientoId) => {
+    if (!auth.currentUser || !jugadorId) { setNotasSeguimientoJugador([]); return; }
+    setCargandoSeguimientoJugador(true); setErrorSeguimientoJugador('');
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/historial-jugadores?tipo=seguimiento-jugadores&jugadorId=' + encodeURIComponent(jugadorId), {headers:{Authorization:'Bearer '+token},cache:'no-store'});
+      const data = await response.json().catch(()=>({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo cargar el seguimiento.');
+      setNotasSeguimientoJugador(Array.isArray(data.registros) ? data.registros : []);
+    } catch (error) { setErrorSeguimientoJugador(error.message || 'No se pudo cargar el seguimiento.'); }
+    finally { setCargandoSeguimientoJugador(false); }
+  };
+  const guardarSeguimientoJugador = async (event) => {
+    event?.preventDefault?.();
+    const jugador = plantilla.find(j=>String(j.id)===String(jugadorSeguimientoId));
+    if (!jugador) { setErrorSeguimientoJugador('Selecciona un jugador de la plantilla.'); return; }
+    if (!String(formSeguimientoJugador.asunto||'').trim() || !String(formSeguimientoJugador.detalle||'').trim()) { setErrorSeguimientoJugador('Completa el asunto y el detalle.'); return; }
+    setGuardandoSeguimientoJugador(true); setErrorSeguimientoJugador('');
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/historial-jugadores',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'guardar-seguimiento-jugador',registroId:editandoSeguimientoJugador||undefined,jugador:{id:String(jugador.id),nombre:String(jugador.nombre||''),categoria:String(jugador.categoria||'')},datos:formSeguimientoJugador})});
+      const data = await response.json().catch(()=>({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo guardar el seguimiento.');
+      setEditandoSeguimientoJugador('');
+      setFormSeguimientoJugador({tipo:'observacion',fecha:new Date().toISOString().slice(0,10),estado:'abierto',responsable:'',proximaFecha:'',asunto:'',detalle:''});
+      await cargarSeguimientoJugador(jugador.id);
+      setErrorSeguimientoJugador('Seguimiento guardado correctamente.');
+    } catch (error) { setErrorSeguimientoJugador(error.message || 'No se pudo guardar el seguimiento.'); }
+    finally { setGuardandoSeguimientoJugador(false); }
+  };
+  const archivarSeguimientoJugador = async (registro) => {
+    if (!registro?.id || !window.confirm('¿Archivar esta nota de seguimiento? Se conservará en el historial y no se eliminará.')) return;
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/historial-jugadores',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'archivar-seguimiento-jugador',registroId:registro.id})});
+      const data = await response.json().catch(()=>({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo archivar la nota.');
+      await cargarSeguimientoJugador();
+    } catch (error) { setErrorSeguimientoJugador(error.message || 'No se pudo archivar la nota.'); }
+  };
   const [perfilSubtab, setPerfilSubtab] = useState(() => {
     try {
       const guardado = JSON.parse(localStorage.getItem('cdra_perfil') || 'null');
@@ -5696,6 +5743,13 @@ export default function App() {
     setFormAreaDirectiva({}); setEditandoRegistroArea(''); setFiltroAreaDirectiva('activos');
     cargarRegistrosAreaDirectiva(areaDirectivaActual.area);
   }, [tab, perfilSubtab, isAdmin, perfil?.gestionProfileId]);
+
+  useEffect(() => {
+    if (tab !== 'perfil' || perfilSubtab !== 'directiva-seguimiento' || !isAdmin || perfil?.gestionProfileId !== 'directiva') return;
+    const primerJugador = plantilla.find(j=>String(j?.id||'').trim());
+    if (!jugadorSeguimientoId && primerJugador) setJugadorSeguimientoId(String(primerJugador.id));
+    if (jugadorSeguimientoId) cargarSeguimientoJugador(jugadorSeguimientoId);
+  }, [tab, perfilSubtab, isAdmin, perfil?.gestionProfileId, jugadorSeguimientoId, plantilla.length]);
 
   useEffect(() => {
     if (tab !== 'perfil' || perfilSubtab !== 'directiva-tareas' || !isAdmin || perfil?.gestionProfileId !== 'directiva') return;
@@ -11733,6 +11787,84 @@ export default function App() {
                           })}
                         </div>;
                       })()}
+                    </div>
+                  ) : perfilSubtab === 'directiva-seguimiento' ? (
+                    <div className="directiva-area-management" style={{marginTop:14,display:'grid',gap:12}}>
+                      <div className="form-box" style={{padding:12,border:'1px solid rgba(202,170,53,.35)',borderRadius:12}}>
+                        <label style={{display:'grid',gap:7,fontSize:13}}>Seleccionar jugador
+                          <ClubSelect value={jugadorSeguimientoId} onChange={e=>{setJugadorSeguimientoId(e.target.value);setEditandoSeguimientoJugador('');setNotasSeguimientoJugador([]);setErrorSeguimientoJugador('');}} style={{width:'100%',padding:10,borderRadius:9}}>
+                            <option value="">Selecciona un jugador…</option>
+                            {plantilla.filter(j=>String(j?.id||'').trim()).slice().sort((a,b)=>String(a.nombre||'').localeCompare(String(b.nombre||''),'es')).map(j=><option key={j.id} value={String(j.id)}>{j.nombre}{j.categoria ? ' · '+j.categoria : ''}</option>)}
+                          </ClubSelect>
+                        </label>
+                        {!plantilla.length && <p className="info-card-sub">No hay jugadores cargados en la plantilla de esta sesión.</p>}
+                      </div>
+                      {jugadorSeguimientoId && (
+                        <>
+                          <form onSubmit={guardarSeguimientoJugador} className="form-box directiva-area-form" style={{display:'grid',gap:10,border:'1px solid rgba(202,170,53,.35)',borderRadius:12,padding:12}}>
+                            <strong style={{color:'#f4d36a'}}>{editandoSeguimientoJugador ? 'Editar nota de seguimiento' : 'Añadir nota de seguimiento'}</strong>
+                            <label>Tipo de seguimiento
+                              <ClubSelect className="directiva-area-field" value={formSeguimientoJugador.tipo} onChange={e=>setFormSeguimientoJugador(v=>({...v,tipo:e.target.value}))}>
+                                <option value="observacion">Observación general</option><option value="deportivo">Deportivo</option><option value="asistencia">Asistencia / participación</option><option value="bienestar">Bienestar y acompañamiento</option><option value="administrativo">Administrativo</option><option value="reunion">Reunión con familia</option>
+                              </ClubSelect>
+                            </label>
+                            <label>Asunto *
+                              <input className="directiva-area-field" required maxLength={120} value={formSeguimientoJugador.asunto} onChange={e=>setFormSeguimientoJugador(v=>({...v,asunto:e.target.value}))} placeholder="Resumen breve del seguimiento"/>
+                            </label>
+                            <label>Detalle *
+                              <textarea className="directiva-area-field" required rows={4} maxLength={1500} value={formSeguimientoJugador.detalle} onChange={e=>setFormSeguimientoJugador(v=>({...v,detalle:e.target.value}))} placeholder="Anota información objetiva y necesaria para el seguimiento del jugador."/>
+                            </label>
+                            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(140px,1fr))',gap:9}}>
+                              <label>Fecha
+                                <input className="directiva-area-field" required type="date" value={formSeguimientoJugador.fecha} onChange={e=>setFormSeguimientoJugador(v=>({...v,fecha:e.target.value}))}/>
+                              </label>
+                              <label>Estado
+                                <ClubSelect className="directiva-area-field" value={formSeguimientoJugador.estado} onChange={e=>setFormSeguimientoJugador(v=>({...v,estado:e.target.value}))}>
+                                  <option value="abierto">Abierto</option><option value="en_seguimiento">En seguimiento</option><option value="resuelto">Resuelto</option>
+                                </ClubSelect>
+                              </label>
+                              <label>Responsable
+                                <input className="directiva-area-field" maxLength={100} value={formSeguimientoJugador.responsable} onChange={e=>setFormSeguimientoJugador(v=>({...v,responsable:e.target.value}))} placeholder="Persona responsable"/>
+                              </label>
+                              <label>Próxima revisión
+                                <input className="directiva-area-field" type="date" value={formSeguimientoJugador.proximaFecha} onChange={e=>setFormSeguimientoJugador(v=>({...v,proximaFecha:e.target.value}))}/>
+                              </label>
+                            </div>
+                            <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+                              <button type="submit" className="btn-primary" disabled={guardandoSeguimientoJugador}>{guardandoSeguimientoJugador?'Guardando…':editandoSeguimientoJugador?'Guardar cambios':'Guardar seguimiento'}</button>
+                              {editandoSeguimientoJugador && <button type="button" className="btn-rsvp" onClick={()=>{setEditandoSeguimientoJugador('');setFormSeguimientoJugador({tipo:'observacion',fecha:new Date().toISOString().slice(0,10),estado:'abierto',responsable:'',proximaFecha:'',asunto:'',detalle:''});}}>Cancelar</button>}
+                            </div>
+                          </form>
+                          {errorSeguimientoJugador && <p className="info-card-sub" role="status">{errorSeguimientoJugador}</p>}
+                          <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+                            <strong>Historial de seguimiento</strong>
+                            <button type="button" className="btn-rsvp" onClick={()=>cargarSeguimientoJugador()} disabled={cargandoSeguimientoJugador}>{cargandoSeguimientoJugador?'Actualizando…':'Actualizar'}</button>
+                          </div>
+                          {cargandoSeguimientoJugador ? <p className="info-card-sub">Cargando seguimiento…</p> : notasSeguimientoJugador.filter(r=>!r.archivado).length ? (
+                            <div style={{display:'grid',gap:9}}>
+                              {notasSeguimientoJugador.filter(r=>!r.archivado).map(r=>(
+                                <article key={r.id} className="card" style={{padding:12,border:'1px solid rgba(202,170,53,.3)'}}>
+                                  <div style={{display:'flex',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
+                                    <strong style={{color:'#f4d36a'}}>{r.datos?.asunto || 'Seguimiento'}</strong>
+                                    <span className="info-card-sub">{String(r.datos?.fecha||'').split('-').reverse().join('/')}</span>
+                                  </div>
+                                  <p className="info-card-sub" style={{margin:'8px 0',whiteSpace:'pre-wrap'}}>{r.datos?.detalle}</p>
+                                  <div className="info-card-sub" style={{display:'grid',gap:3}}>
+                                    <span>Tipo: {r.datos?.tipo || 'Observación'}</span><span>Estado: {r.datos?.estado || 'Abierto'}</span>
+                                    {r.datos?.responsable && <span>Responsable: {r.datos.responsable}</span>}
+                                    {r.datos?.proximaFecha && <span>Próxima revisión: {String(r.datos.proximaFecha).split('-').reverse().join('/')}</span>}
+                                    {r.creadoPor && <span>Registrado por: {r.creadoPor}</span>}
+                                  </div>
+                                  <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:10}}>
+                                    <button type="button" className="btn-rsvp" onClick={()=>{setEditandoSeguimientoJugador(r.id);setFormSeguimientoJugador({...formSeguimientoJugador,...(r.datos||{})});window.scrollTo({top:0,behavior:'smooth'});}}>Editar</button>
+                                    <button type="button" className="btn-rsvp" onClick={()=>archivarSeguimientoJugador(r)}>Archivar</button>
+                                  </div>
+                                </article>
+                              ))}
+                            </div>
+                          ) : <p className="info-card-sub">Todavía no hay notas de seguimiento para este jugador.</p>}
+                        </>
+                      )}
                     </div>
                   ) : areaDirectivaActual ? (
                     <div className="directiva-area-management" style={{marginTop:14,display:'grid',gap:12}}>
