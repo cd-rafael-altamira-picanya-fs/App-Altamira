@@ -11759,7 +11759,7 @@ export default function App() {
                         </ClubSelect>
                       </div>
                       {cargandoAreaDirectiva ? <p className="info-card-sub">Cargando registros…</p> : (() => {
-                        const visibles=registrosAreaDirectiva.filter(r=>filtroAreaDirectiva==='todos'||!r.archivado);
+                        const visibles=registrosAreaDirectiva.filter(r=>filtroAreaDirectiva==='todos'||!r.archivado).sort((a,b)=>areaDirectivaActual.area==='agenda' ? String(a.datos?.fecha||'9999-12-31').localeCompare(String(b.datos?.fecha||'9999-12-31')) || String(a.datos?.hora||'').localeCompare(String(b.datos?.hora||'')) : 0);
                         if(!visibles.length)return <p className="info-card-sub">Todavía no hay registros en esta sección.</p>;
                         return <div style={{display:'grid',gap:9}}>{visibles.map(registro=>(
                           <article key={registro.id} className="card" style={{padding:12,border:'1px solid rgba(202,170,53,.3)'}}>
