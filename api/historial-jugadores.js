@@ -262,11 +262,20 @@ export default async function handler(req, res) {
         }
         datos[field] = clean;
       }
-      const requiredByArea = {cuotas:'jugador',inventario:'articulo',incidencias:'asunto',documentos:'documento',actas:'reunion',colaboradores:'nombre',economia:'concepto'};
-      const required = requiredByArea[area];
-      if (!String(datos[required] || '').trim()) return res.status(400).json({error:'Completa el campo obligatorio.'});
+      const requiredByArea = {
+        cuotas:['jugador','importe'],inventario:['articulo','cantidad'],incidencias:['asunto','descripcion'],
+        documentos:['documento'],actas:['reunion','fecha','acuerdos'],colaboradores:['nombre'],economia:['concepto','tipo','importe','fecha']
+      };
+      if ((requiredByArea[area] || []).some(field => !String(datos[field] || '').trim())) return res.status(400).json({error:'Completa todos los campos obligatorios.'});
+      if (['cuotas','economia'].includes(area) && (!Number.isFinite(Number(datos.importe)) || Number(datos.importe) <= 0)) return res.status(400).json({error:'Introduce un importe mayor que cero.'});
+      if (area === 'inventario' && (!Number.isInteger(Number(datos.cantidad)) || Number(datos.cantidad) < 0)) return res.status(400).json({error:'La cantidad debe ser un número entero igual o superior a cero.'});
       if (area === 'economia' && !['ingreso','gasto'].includes(datos.tipo)) return res.status(400).json({error:'Selecciona si es ingreso o gasto.'});
       if (area === 'cuotas' && datos.estado && !['pendiente','pagada','parcial'].includes(datos.estado)) return res.status(400).json({error:'El estado de la cuota no es válido.'});
+      if (area === 'documentos' && datos.estado && !['vigente','pendiente','renovar','caducado'].includes(datos.estado)) return res.status(400).json({error:'El estado del documento no es válido.'});
+      if (area === 'incidencias' && datos.estado && !['abierta','en_curso','resuelta'].includes(datos.estado)) return res.status(400).json({error:'El estado de la incidencia no es válido.'});
+      for (const field of ['fecha','fechaVencimiento','seguimiento']) {
+        if (datos[field] && !/^\\d{4}-\\d{2}-\\d{2}$/.test(datos[field])) return res.status(400).json({error:'Una de las fechas no tiene un formato válido.'});
+      }
       if (registroId && !ref) return res.status(400).json({error:'El identificador del registro no es válido.'});
       if (ref) {
         const actual = await ref.get();
