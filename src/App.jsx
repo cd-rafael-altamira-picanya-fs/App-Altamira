@@ -5497,6 +5497,93 @@ export default function App() {
       setErrorTareasDirectiva(error.message || 'No se pudo archivar la tarea.');
     }
   };
+  const AREAS_GESTION_DIRECTIVA = {
+    'directiva-cuotas': { area:'cuotas', titulo:'Control de cuotas', descripcion:'Seguimiento de cuotas por jugador, temporada, importe y estado de pago.', campos:[
+      {key:'jugador',label:'Jugador / familia',required:true},{key:'categoria',label:'Categoría'},{key:'temporada',label:'Temporada',placeholder:'2026/27'},
+      {key:'importe',label:'Importe (€)',type:'number',required:true},{key:'estado',label:'Estado',type:'select',options:[['pendiente','Pendiente'],['pagada','Pagada'],['parcial','Pago parcial']]},
+      {key:'fecha',label:'Fecha de pago / vencimiento',type:'date'},{key:'observaciones',label:'Observaciones',type:'textarea'}
+    ]},
+    'directiva-inventario': { area:'inventario', titulo:'Inventario de material', descripcion:'Control de equipaciones, balones, petos y demás material del club.', campos:[
+      {key:'articulo',label:'Artículo',required:true},{key:'cantidad',label:'Cantidad',type:'number',required:true},{key:'estado',label:'Estado',type:'select',options:[['disponible','Disponible'],['asignado','Asignado'],['reponer','Necesita reposición'],['reparacion','En reparación']]},
+      {key:'ubicacion',label:'Ubicación'},{key:'responsable',label:'Responsable'},{key:'observaciones',label:'Observaciones',type:'textarea'}
+    ]},
+    'directiva-incidencias': { area:'incidencias', titulo:'Gestión de incidencias', descripcion:'Registro interno de incidencias de instalaciones, material y organización. Acceso exclusivo de Directiva.', campos:[
+      {key:'asunto',label:'Asunto',required:true},{key:'categoria',label:'Tipo',type:'select',options:[['instalacion','Instalaciones'],['material','Material'],['organizacion','Organización'],['convivencia','Convivencia'],['otro','Otro']]},
+      {key:'prioridad',label:'Prioridad',type:'select',options:[['baja','Baja'],['media','Media'],['alta','Alta'],['urgente','Urgente']]},
+      {key:'estado',label:'Estado',type:'select',options:[['abierta','Abierta'],['en_curso','En curso'],['resuelta','Resuelta']]},{key:'fecha',label:'Fecha',type:'date'},{key:'descripcion',label:'Descripción',type:'textarea',required:true}
+    ]},
+    'directiva-documentos': { area:'documentos', titulo:'Documentación y vencimientos', descripcion:'Control de documentos del club, persona responsable y fechas de caducidad o renovación.', campos:[
+      {key:'documento',label:'Documento',required:true},{key:'tipo',label:'Tipo / categoría'},{key:'responsable',label:'Responsable'},{key:'fechaVencimiento',label:'Fecha de vencimiento',type:'date'},
+      {key:'estado',label:'Estado',type:'select',options:[['vigente','Vigente'],['pendiente','Pendiente'],['renovar','Renovar'],['caducado','Caducado']]},{key:'notas',label:'Notas',type:'textarea'}
+    ]},
+    'directiva-actas': { area:'actas', titulo:'Actas de reuniones', descripcion:'Actas internas, asistentes, acuerdos adoptados y responsables de seguimiento.', campos:[
+      {key:'reunion',label:'Reunión',required:true},{key:'fecha',label:'Fecha',type:'date',required:true},{key:'asistentes',label:'Asistentes',type:'textarea'},
+      {key:'acuerdos',label:'Acuerdos',type:'textarea',required:true},{key:'responsable',label:'Responsable de seguimiento'},{key:'seguimiento',label:'Fecha de seguimiento',type:'date'}
+    ]},
+    'directiva-colaboradores': { area:'colaboradores', titulo:'Registro de colaboradores', descripcion:'Contactos y disponibilidad de personas que colaboran con el club. Información visible solo para Directiva.', campos:[
+      {key:'nombre',label:'Nombre',required:true},{key:'tipo',label:'Colaboración / función'},{key:'telefono',label:'Teléfono',type:'tel'},{key:'email',label:'Correo electrónico',type:'email'},
+      {key:'disponibilidad',label:'Disponibilidad'},{key:'observaciones',label:'Observaciones',type:'textarea'}
+    ]},
+    'directiva-economia': { area:'economia', titulo:'Presupuesto y gastos', descripcion:'Registro de ingresos y gastos del club con importes y fechas. No sustituye la contabilidad oficial.', campos:[
+      {key:'concepto',label:'Concepto',required:true},{key:'tipo',label:'Movimiento',type:'select',options:[['ingreso','Ingreso'],['gasto','Gasto']],required:true},
+      {key:'categoria',label:'Categoría'},{key:'importe',label:'Importe (€)',type:'number',required:true},{key:'fecha',label:'Fecha',type:'date',required:true},
+      {key:'comprobante',label:'Referencia del justificante (sin datos bancarios)'},{key:'notas',label:'Notas',type:'textarea'}
+    ]}
+  };
+  const [registrosAreaDirectiva, setRegistrosAreaDirectiva] = useState([]);
+  const [formAreaDirectiva, setFormAreaDirectiva] = useState({});
+  const [editandoRegistroArea, setEditandoRegistroArea] = useState('');
+  const [cargandoAreaDirectiva, setCargandoAreaDirectiva] = useState(false);
+  const [guardandoAreaDirectiva, setGuardandoAreaDirectiva] = useState(false);
+  const [errorAreaDirectiva, setErrorAreaDirectiva] = useState('');
+  const [filtroAreaDirectiva, setFiltroAreaDirectiva] = useState('activos');
+  const areaDirectivaActual = AREAS_GESTION_DIRECTIVA[perfilSubtab];
+  const cargarRegistrosAreaDirectiva = async (area = areaDirectivaActual?.area) => {
+    if (!area || !auth.currentUser) return;
+    setCargandoAreaDirectiva(true); setErrorAreaDirectiva('');
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/historial-jugadores?tipo=gestion-directiva&area=' + encodeURIComponent(area), {headers:{Authorization:'Bearer '+token},cache:'no-store'});
+      const data = await response.json().catch(()=>({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudieron cargar los registros.');
+      setRegistrosAreaDirectiva(Array.isArray(data.registros) ? data.registros : []);
+    } catch (error) { setErrorAreaDirectiva(error.message || 'No se pudieron cargar los registros.'); }
+    finally { setCargandoAreaDirectiva(false); }
+  };
+  const guardarRegistroAreaDirectiva = async (event) => {
+    event?.preventDefault?.();
+    if (!areaDirectivaActual || !auth.currentUser) return;
+    const primerCampo = areaDirectivaActual.campos.find(c=>c.required);
+    if (primerCampo && !String(formAreaDirectiva[primerCampo.key] || '').trim()) { setErrorAreaDirectiva('Completa el campo «'+primerCampo.label+'».'); return; }
+    setGuardandoAreaDirectiva(true); setErrorAreaDirectiva('');
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/historial-jugadores',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'guardar-registro-directiva',area:areaDirectivaActual.area,registroId:editandoRegistroArea||undefined,datos:formAreaDirectiva})});
+      const data = await response.json().catch(()=>({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo guardar el registro.');
+      setFormAreaDirectiva({}); setEditandoRegistroArea('');
+      await cargarRegistrosAreaDirectiva(areaDirectivaActual.area);
+      setErrorAreaDirectiva(editandoRegistroArea ? 'Registro actualizado.' : 'Registro guardado correctamente.');
+    } catch (error) { setErrorAreaDirectiva(error.message || 'No se pudo guardar el registro.'); }
+    finally { setGuardandoAreaDirectiva(false); }
+  };
+  const archivarRegistroAreaDirectiva = async (registro) => {
+    if (!registro?.id || !window.confirm('¿Archivar este registro? Se conservará y no se eliminará definitivamente.')) return;
+    if (!auth.currentUser || !areaDirectivaActual) return;
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/historial-jugadores',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'archivar-registro-directiva',area:areaDirectivaActual.area,registroId:registro.id})});
+      const data = await response.json().catch(()=>({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo archivar el registro.');
+      if (editandoRegistroArea === registro.id) { setEditandoRegistroArea(''); setFormAreaDirectiva({}); }
+      await cargarRegistrosAreaDirectiva(areaDirectivaActual.area);
+    } catch (error) { setErrorAreaDirectiva(error.message || 'No se pudo archivar el registro.'); }
+  };
+  useEffect(() => {
+    if (tab !== 'perfil' || !areaDirectivaActual || !isAdmin || perfil?.gestionProfileId !== 'directiva') return;
+    setFormAreaDirectiva({}); setEditandoRegistroArea(''); setFiltroAreaDirectiva('activos');
+    cargarRegistrosAreaDirectiva(areaDirectivaActual.area);
+  }, [tab, perfilSubtab, isAdmin, perfil?.gestionProfileId]);
   const [perfilSubtab, setPerfilSubtab] = useState(() => {
     try {
       const guardado = JSON.parse(localStorage.getItem('cdra_perfil') || 'null');
@@ -11380,6 +11467,11 @@ export default function App() {
 
                     <div style={{fontSize:11,fontWeight:800,letterSpacing:'.08em',color:'#f4d36a',padding:'12px 8px 5px',borderTop:'1px solid rgba(244,211,106,.25)',marginTop:5}}>NUEVAS ÁREAS DE GESTIÓN</div>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-tareas');setMenuDirectivaAbierto(false);}}><Pencil size={17}/> Tareas de Directiva</button>
+                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-cuotas');setMenuDirectivaAbierto(false);}}>Control de cuotas</button>
+                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-inventario');setMenuDirectivaAbierto(false);}}>Inventario de material</button>
+                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-incidencias');setMenuDirectivaAbierto(false);}}>Gestión de incidencias</button>
+                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-actas');setMenuDirectivaAbierto(false);}}>Actas de reuniones</button>
+                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-colaboradores');setMenuDirectivaAbierto(false);}}>Registro de colaboradores</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-documentos');setMenuDirectivaAbierto(false);}}><Camera size={17}/> Documentos y vencimientos</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-economia');setMenuDirectivaAbierto(false);}}><Lock size={17}/> Economía del club</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-seguimiento');setMenuDirectivaAbierto(false);}}><User size={17}/> Seguimiento de jugadores</button>
@@ -11440,22 +11532,24 @@ export default function App() {
               </section>
             )}
 
-            {['directiva-tareas','directiva-documentos','directiva-economia','directiva-seguimiento','directiva-agenda'].includes(perfilSubtab) && isAdmin && perfil?.gestionProfileId === 'directiva' && (
+            {(['directiva-tareas','directiva-documentos','directiva-economia','directiva-seguimiento','directiva-agenda'].includes(perfilSubtab) || Boolean(AREAS_GESTION_DIRECTIVA[perfilSubtab])) && isAdmin && perfil?.gestionProfileId === 'directiva' && (
               <section className="gestion-colaboraciones-panel">
                 <div className="card gestion-colaboraciones-cabecera">
                   <div className="info-card-title"><Shield size={19}/> Área de gestión de Directiva</div>
                   <h3 style={{color:'#f4d36a',margin:'10px 0 6px'}}>
                     {perfilSubtab === 'directiva-tareas' ? 'Tareas pendientes de Directiva' :
-                     perfilSubtab === 'directiva-documentos' ? 'Documentos y vencimientos' :
+                     areaDirectivaActual?.titulo ||
+                     (perfilSubtab === 'directiva-documentos' ? 'Documentos y vencimientos' :
                      perfilSubtab === 'directiva-economia' ? 'Economía del club' :
-                     perfilSubtab === 'directiva-seguimiento' ? 'Seguimiento de jugadores' : 'Agenda interna'}
+                     perfilSubtab === 'directiva-seguimiento' ? 'Seguimiento de jugadores' : 'Agenda interna')}
                   </h3>
                   <p className="info-card-sub">
                     {perfilSubtab === 'directiva-tareas' ? 'Aquí organizaremos las tareas, responsables, prioridades, fechas límite y su estado.' :
-                     perfilSubtab === 'directiva-documentos' ? 'Aquí organizaremos los documentos del club y sus fechas de caducidad o renovación.' :
+                     areaDirectivaActual?.descripcion ||
+                     (perfilSubtab === 'directiva-documentos' ? 'Aquí organizaremos los documentos del club y sus fechas de caducidad o renovación.' :
                      perfilSubtab === 'directiva-economia' ? 'Aquí llevaremos el registro económico, cuotas, ingresos, gastos y resúmenes.' :
                      perfilSubtab === 'directiva-seguimiento' ? 'Aquí reuniremos el seguimiento administrativo y deportivo de los jugadores, sin sustituir sus historiales oficiales.' :
-                     'Aquí centralizaremos reuniones, actos y recordatorios, aprovechando la agenda de eventos que ya existe en la aplicación.'}
+                     'Aquí centralizaremos reuniones, actos y recordatorios, aprovechando la agenda de eventos que ya existe en la aplicación.')}
                   </p>
                   {perfilSubtab === 'directiva-tareas' ? (
                     <div className="directiva-tareas-content" style={{marginTop:14,display:'grid',gap:12}}>
@@ -11538,6 +11632,50 @@ export default function App() {
                             </article>;
                           })}
                         </div>;
+                      })()}
+                    </div>
+                  ) : areaDirectivaActual ? (
+                    <div style={{marginTop:14,display:'grid',gap:12}}>
+                      <form onSubmit={guardarRegistroAreaDirectiva} className="form-box" style={{display:'grid',gap:10,border:'1px solid rgba(202,170,53,.35)',borderRadius:12,padding:12}}>
+                        <strong style={{color:'#f4d36a'}}>{editandoRegistroArea ? 'Editar registro' : 'Nuevo registro'}</strong>
+                        {areaDirectivaActual.campos.map(campo => (
+                          <label key={campo.key} style={{display:'grid',gap:5,fontSize:13}}>
+                            {campo.label}{campo.required ? ' *' : ''}
+                            {campo.type === 'textarea' ? <textarea rows={3} maxLength={1500} required={Boolean(campo.required)} value={formAreaDirectiva[campo.key] || ''} onChange={e=>setFormAreaDirectiva(v=>({...v,[campo.key]:e.target.value}))} style={{padding:10,borderRadius:8,color:'#111',background:'#fff'}}/> :
+                             campo.type === 'select' ? <select required={Boolean(campo.required)} value={formAreaDirectiva[campo.key] || ''} onChange={e=>setFormAreaDirectiva(v=>({...v,[campo.key]:e.target.value}))} style={{padding:10,borderRadius:8,color:'#111',background:'#fff'}}><option value="">Selecciona…</option>{campo.options.map(op=><option key={op[0]} value={op[0]}>{op[1]}</option>)}</select> :
+                             <input required={Boolean(campo.required)} type={campo.type || 'text'} min={campo.type==='number' ? '0' : undefined} step={campo.type==='number' ? '0.01' : undefined} maxLength={campo.type==='number' || campo.type==='date' ? undefined : 180} placeholder={campo.placeholder || ''} value={formAreaDirectiva[campo.key] || ''} onChange={e=>setFormAreaDirectiva(v=>({...v,[campo.key]:e.target.value}))} style={{padding:10,borderRadius:8,color:'#111',background:'#fff',width:'100%',boxSizing:'border-box'}}/>}
+                          </label>
+                        ))}
+                        <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+                          <button type="submit" className="btn-primary" disabled={guardandoAreaDirectiva}>{guardandoAreaDirectiva ? 'Guardando…' : editandoRegistroArea ? 'Guardar cambios' : 'Guardar registro'}</button>
+                          {editandoRegistroArea && <button type="button" className="btn-rsvp" onClick={()=>{setEditandoRegistroArea('');setFormAreaDirectiva({});}}>Cancelar edición</button>}
+                        </div>
+                      </form>
+                      {errorAreaDirectiva && <p className="info-card-sub" role="status">{errorAreaDirectiva}</p>}
+                      <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center',flexWrap:'wrap'}}>
+                        <strong>Registros guardados</strong>
+                        <select aria-label="Filtrar registros" value={filtroAreaDirectiva} onChange={e=>setFiltroAreaDirectiva(e.target.value)} style={{padding:8,borderRadius:8}}>
+                          <option value="activos">Activos</option><option value="todos">Todos, incluidos archivados</option>
+                        </select>
+                      </div>
+                      {cargandoAreaDirectiva ? <p className="info-card-sub">Cargando registros…</p> : (() => {
+                        const visibles=registrosAreaDirectiva.filter(r=>filtroAreaDirectiva==='todos'||!r.archivado);
+                        if(!visibles.length)return <p className="info-card-sub">Todavía no hay registros en esta sección.</p>;
+                        return <div style={{display:'grid',gap:9}}>{visibles.map(registro=>(
+                          <article key={registro.id} className="card" style={{padding:12,border:'1px solid rgba(202,170,53,.3)'}}>
+                            <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center',flexWrap:'wrap'}}>
+                              <strong style={{color:'#f4d36a'}}>{registro.datos?.[areaDirectivaActual.campos[0].key] || 'Registro'}</strong>
+                              <span className="info-card-sub">{registro.archivado ? 'Archivado' : 'Activo'}</span>
+                            </div>
+                            <div style={{display:'grid',gap:5,marginTop:8}}>
+                              {areaDirectivaActual.campos.filter(c=>registro.datos?.[c.key]).map(c=><div key={c.key} className="info-card-sub"><strong>{c.label}:</strong> {String(registro.datos[c.key])}</div>)}
+                            </div>
+                            {!registro.archivado && <div style={{display:'flex',gap:8,marginTop:10,flexWrap:'wrap'}}>
+                              <button type="button" className="btn-rsvp" onClick={()=>{setEditandoRegistroArea(registro.id);setFormAreaDirectiva(registro.datos || {});window.scrollTo({top:0,behavior:'smooth'});}}>Editar</button>
+                              <button type="button" className="btn-rsvp" onClick={()=>archivarRegistroAreaDirectiva(registro)}>Archivar</button>
+                            </div>}
+                          </article>
+                        ))}</div>;
                       })()}
                     </div>
                   ) : (
