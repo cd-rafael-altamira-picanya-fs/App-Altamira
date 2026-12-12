@@ -5537,7 +5537,6 @@ export default function App() {
   const [guardandoAreaDirectiva, setGuardandoAreaDirectiva] = useState(false);
   const [errorAreaDirectiva, setErrorAreaDirectiva] = useState('');
   const [filtroAreaDirectiva, setFiltroAreaDirectiva] = useState('activos');
-  const areaDirectivaActual = AREAS_GESTION_DIRECTIVA[perfilSubtab];
   const cargarRegistrosAreaDirectiva = async (area = areaDirectivaActual?.area) => {
     if (!area || !auth.currentUser) return;
     setCargandoAreaDirectiva(true); setErrorAreaDirectiva('');
@@ -5592,6 +5591,7 @@ export default function App() {
       return 'mi-perfil';
     }
   });
+  const areaDirectivaActual = AREAS_GESTION_DIRECTIVA[perfilSubtab];
   const [generoPerfilesTab, setGeneroPerfilesTab] = useState('masculina');
   const [isAdmin, setIsAdmin] = useState(() => {
     try { return localStorage.getItem('cdra_admin_activa') === '1'; }
