@@ -4023,3 +4023,24 @@ body .patrocinadores-page .patrocinadores-contacto-final p {
   color: #111 !important;
   opacity: 1 !important;
 }
+
+
+/* Corrección de especificidad: el estilo general de la cabecera Directiva
+   forzaba .info-card-sub a blanco y prevalecía sobre el área de tareas. */
+.gestion-colaboraciones-cabecera.directiva-tareas-area,
+.gestion-colaboraciones-cabecera.directiva-tareas-area :is(h1,h2,h3,h4,h5,h6,p,span,strong,b,label,small,em,a,button,input,textarea,select,option,div,article),
+.gestion-colaboraciones-cabecera.directiva-tareas-area .info-card-sub,
+.gestion-colaboraciones-cabecera.directiva-tareas-area .info-card-title {
+  color: #111 !important;
+  -webkit-text-fill-color: #111 !important;
+}
+.gestion-colaboraciones-cabecera.directiva-tareas-area input::placeholder,
+.gestion-colaboraciones-cabecera.directiva-tareas-area textarea::placeholder {
+  color: #111 !important;
+  -webkit-text-fill-color: #111 !important;
+  opacity: 1 !important;
+}
+.gestion-colaboraciones-cabecera.directiva-tareas-area button {
+  color: #111 !important;
+  -webkit-text-fill-color: #111 !important;
+}
