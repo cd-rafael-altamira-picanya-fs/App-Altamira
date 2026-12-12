@@ -3998,9 +3998,7 @@ body .patrocinadores-page .patrocinadores-contacto-final p {
 .directiva-tareas-form > strong,
 .directiva-tareas-form label,
 .directiva-tareas-form input,
-.directiva-tareas-form textarea,
-.directiva-tareas-form select,
-.directiva-tareas-form option {
+.directiva-tareas-form textarea {
   color: #111 !important;
   -webkit-text-fill-color: #111 !important;
 }
@@ -4058,18 +4056,57 @@ form select option,
   background: #102b49 !important;
   -webkit-text-fill-color: #ffffff !important;
 }
-/* Se mantiene la excepción de legibilidad solicitada en Tareas de Directiva:
-   campos blancos y texto negro, con borde y flecha dorados. */
-form.directiva-tareas-form select, .form-box.directiva-tareas-form select {
-  color: #111111 !important;
-  -webkit-text-fill-color: #111111 !important;
-  background-color: #ffffff !important;
+/* Todos los desplegables del módulo Tareas siguen la identidad de Avisos. */
+.directiva-tareas-content select {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  background-color: #102b49 !important;
   background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23b08b18' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"),
-    linear-gradient(180deg, #ffffff 0%, #f7f8fa 100%) !important;
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23f4d36a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"),
+    linear-gradient(145deg, #173858 0%, #0b1c31 100%) !important;
+  background-repeat: no-repeat, no-repeat !important;
+  background-position: right 11px center, center !important;
+  background-size: 18px 18px, cover !important;
+  border: 1px solid rgba(202,170,53,.85) !important;
+  border-radius: 11px !important;
+  box-shadow: 0 3px 9px rgba(4,15,30,.18), inset 0 1px 0 rgba(255,255,255,.06) !important;
+  padding: 10px 38px 10px 10px !important;
+  min-height: 42px;
+  font-weight: 700 !important;
 }
-form.directiva-tareas-form select option, .form-box.directiva-tareas-form select option {
-  color: #111111 !important;
-  background: #ffffff !important;
-  -webkit-text-fill-color: #111111 !important;
+.directiva-tareas-content select:focus {
+  outline: none !important;
+  border-color: #f4d36a !important;
+  box-shadow: 0 0 0 3px rgba(202,170,53,.22), 0 4px 12px rgba(4,15,30,.2) !important;
+}
+.directiva-tareas-content select option {
+  color: #ffffff !important;
+  background: #102b49 !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+.directiva-tareas-form :is(input, textarea) {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.directiva-tareas-form :is(input, textarea):focus {
+  outline: 2px solid rgba(202,170,53,.45);
+  border-color: #b08b18 !important;
+}
+.directiva-tareas-form button[type="submit"] {
+  background: linear-gradient(145deg, #f4d36a 0%, #caaa35 100%) !important;
+  color: #102544 !important;
+  -webkit-text-fill-color: #102544 !important;
+  border: 1px solid #f4d36a !important;
+  font-weight: 900 !important;
+  min-height: 42px;
+}
+.directiva-tareas-form button[type="submit"]:disabled {
+  opacity: .65;
+  cursor: wait;
 }
