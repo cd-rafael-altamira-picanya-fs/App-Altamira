@@ -11466,12 +11466,12 @@ export default function App() {
                           {label:'Completadas',value:tareasDirectiva.filter(t=>!t.archivada&&t.estado==='completada').length},
                           {label:'Archivadas',value:tareasDirectiva.filter(t=>t.archivada).length}
                         ].map(item=><div key={item.label} style={{background:'rgba(255,255,255,.07)',border:'1px solid rgba(202,170,53,.28)',borderRadius:10,padding:10}}>
-                          <strong style={{display:'block',fontSize:22,color:'#111'}}>{item.value}</strong>
-                          <span className="info-card-sub" style={{color:'#111'}}>{item.label}</span>
+                          <strong style={{display:'block',fontSize:22,color:'#f4d36a'}}>{item.value}</strong>
+                          <span className="info-card-sub">{item.label}</span>
                         </div>)}
                       </div>
                       <form onSubmit={guardarTareaDirectiva} className="form-box directiva-tareas-form" style={{color:'#111',display:'grid',gap:9,border:'1px solid rgba(202,170,53,.35)',borderRadius:12,padding:12}}>
-                        <strong style={{color:'#111'}}>{editandoTareaDirectiva ? 'Editar tarea' : 'Crear nueva tarea'}</strong>
+                        <strong>{editandoTareaDirectiva ? 'Editar tarea' : 'Crear nueva tarea'}</strong>
                         <label style={{display:'grid',gap:5,color:'#111',fontSize:13}}>Título *
                           <input required maxLength={120} value={nuevaTareaDirectiva.titulo} onChange={e=>setNuevaTareaDirectiva(v=>({...v,titulo:e.target.value}))} placeholder="Ej. Preparar documentación de la temporada" style={{width:'100%',padding:10,borderRadius:8,boxSizing:'border-box',color:'#111',background:'#fff'}}/>
                         </label>
@@ -11493,19 +11493,19 @@ export default function App() {
                         </div>
                         <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
                           <button type="submit" className="btn-primary" style={{color:'#111'}} disabled={guardandoTareaDirectiva}>{guardandoTareaDirectiva ? 'Guardando…' : editandoTareaDirectiva ? 'Guardar cambios' : 'Crear tarea'}</button>
-                          {editandoTareaDirectiva && <button type="button" className="btn-rsvp" style={{color:'#111'}} onClick={()=>{setEditandoTareaDirectiva('');setNuevaTareaDirectiva({titulo:'',descripcion:'',responsable:'',fechaLimite:'',prioridad:'media'});}}>Cancelar edición</button>}
+                          {editandoTareaDirectiva && <button type="button" className="btn-rsvp" onClick={()=>{setEditandoTareaDirectiva('');setNuevaTareaDirectiva({titulo:'',descripcion:'',responsable:'',fechaLimite:'',prioridad:'media'});}}>Cancelar edición</button>}
                         </div>
                       </form>
                       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
-                        <strong style={{color:'#111'}}>Listado de tareas</strong>
-                        <select aria-label="Filtrar tareas" value={filtroTareasDirectiva} onChange={e=>setFiltroTareasDirectiva(e.target.value)} style={{padding:9,borderRadius:8,color:'#111',background:'#fff'}}>
+                        <strong>Listado de tareas</strong>
+                        <select aria-label="Filtrar tareas" value={filtroTareasDirectiva} onChange={e=>setFiltroTareasDirectiva(e.target.value)} style={{padding:9,borderRadius:8}}>
                           <option value="activas">Tareas activas</option><option value="todas">Todas</option><option value="pendiente">Pendientes</option><option value="en_curso">En curso</option><option value="completada">Completadas</option><option value="archivadas">Archivadas</option>
                         </select>
                       </div>
-                      {errorTareasDirectiva && <p role="status" className="info-card-sub" style={{color:'#111',margin:0}}>{errorTareasDirectiva}</p>}
-                      {cargandoTareasDirectiva ? <p className="info-card-sub" style={{color:'#111'}}>Cargando tareas…</p> : (() => {
+                      {errorTareasDirectiva && <p role="status" className="info-card-sub" style={{margin:0}}>{errorTareasDirectiva}</p>}
+                      {cargandoTareasDirectiva ? <p className="info-card-sub">Cargando tareas…</p> : (() => {
                         const visibles=tareasDirectiva.filter(t=>filtroTareasDirectiva==='todas'?true:filtroTareasDirectiva==='activas'?!t.archivada:filtroTareasDirectiva==='archivadas'?Boolean(t.archivada):!t.archivada&&t.estado===filtroTareasDirectiva);
-                        if(!visibles.length)return <div className="info-card-sub" style={{color:'#111',padding:12,border:'1px dashed rgba(202,170,53,.4)',borderRadius:10}}>No hay tareas en este apartado. Puedes crear la primera desde el formulario.</div>;
+                        if(!visibles.length)return <div className="info-card-sub" style={{padding:12,border:'1px dashed rgba(202,170,53,.4)',borderRadius:10}}>No hay tareas en este apartado. Puedes crear la primera desde el formulario.</div>;
                         return <div style={{display:'grid',gap:9}}>
                           {visibles.map(t=>{
                             const prioridadColor=t.prioridad==='urgente'?'#ff8b8b':t.prioridad==='alta'?'#ffc078':'#f4d36a';
@@ -11513,27 +11513,27 @@ export default function App() {
                             return <article key={t.id} className="card" style={{padding:12,border:'1px solid rgba(202,170,53,.3)',background:'rgba(255,255,255,.045)'}}>
                               <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'flex-start'}}>
                                 <div style={{minWidth:0}}>
-                                  <strong style={{color:'#111',overflowWrap:'anywhere'}}>{t.titulo}</strong>
+                                  <strong style={{overflowWrap:'anywhere'}}>{t.titulo}</strong>
                                   <div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:6}}>
-                                    <span style={{fontSize:11,color:'#111',border:'1px solid currentColor',borderRadius:20,padding:'2px 7px'}}>Prioridad {String(t.prioridad||'media')}</span>
-                                    <span style={{fontSize:11,color:'#111',border:'1px solid rgba(219,231,245,.35)',borderRadius:20,padding:'2px 7px'}}>{t.archivada?'Archivada':estadoTexto}</span>
+                                    <span style={{fontSize:11,border:'1px solid currentColor',borderRadius:20,padding:'2px 7px'}}>Prioridad {String(t.prioridad||'media')}</span>
+                                    <span style={{fontSize:11,border:'1px solid rgba(219,231,245,.35)',borderRadius:20,padding:'2px 7px'}}>{t.archivada?'Archivada':estadoTexto}</span>
                                   </div>
                                 </div>
-                                {!t.archivada&&<button type="button" className="btn-rsvp" style={{color:'#111'}} onClick={()=>{setEditandoTareaDirectiva(t.id);setNuevaTareaDirectiva({titulo:t.titulo||'',descripcion:t.descripcion||'',responsable:t.responsable||'',fechaLimite:t.fechaLimite||'',prioridad:t.prioridad||'media'});window.scrollTo({top:0,behavior:'smooth'});}}>Editar</button>}
+                                {!t.archivada&&<button type="button" className="btn-rsvp" onClick={()=>{setEditandoTareaDirectiva(t.id);setNuevaTareaDirectiva({titulo:t.titulo||'',descripcion:t.descripcion||'',responsable:t.responsable||'',fechaLimite:t.fechaLimite||'',prioridad:t.prioridad||'media'});window.scrollTo({top:0,behavior:'smooth'});}}>Editar</button>}
                               </div>
-                              {t.descripcion&&<p className="info-card-sub" style={{color:'#111',whiteSpace:'pre-wrap',margin:'8px 0'}}>{t.descripcion}</p>}
-                              <div className="info-card-sub" style={{color:'#111',display:'grid',gap:3,marginTop:7}}>
-                                {t.responsable&&<span>Responsable: <strong style={{color:'#111'}}>{t.responsable}</strong></span>}
-                                {t.fechaLimite&&<span>Fecha límite: <strong style={{color:'#111'}}>{String(t.fechaLimite).split('-').reverse().join('/')}</strong></span>}
+                              {t.descripcion&&<p className="info-card-sub" style={{whiteSpace:'pre-wrap',margin:'8px 0'}}>{t.descripcion}</p>}
+                              <div className="info-card-sub" style={{display:'grid',gap:3,marginTop:7}}>
+                                {t.responsable&&<span>Responsable: <strong>{t.responsable}</strong></span>}
+                                {t.fechaLimite&&<span>Fecha límite: <strong>{String(t.fechaLimite).split('-').reverse().join('/')}</strong></span>}
                                 {t.creadoPor&&<span>Creada por: {t.creadoPor}</span>}
                               </div>
                               {!t.archivada&&<div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',marginTop:10}}>
-                                <label className="info-card-sub" style={{color:'#111',display:'flex',gap:6,alignItems:'center'}}>Estado
+                                <label className="info-card-sub" style={{display:'flex',gap:6,alignItems:'center'}}>Estado
                                   <select value={t.estado||'pendiente'} onChange={e=>cambiarEstadoTareaDirectiva(t.id,e.target.value)} style={{padding:7,borderRadius:8,color:'#111',background:'#fff'}}>
                                     <option value="pendiente">Pendiente</option><option value="en_curso">En curso</option><option value="completada">Completada</option>
                                   </select>
                                 </label>
-                                <button type="button" className="btn-rsvp" style={{color:'#111'}} onClick={()=>archivarTareaDirectiva(t)}>Archivar</button>
+                                <button type="button" className="btn-rsvp" onClick={()=>archivarTareaDirectiva(t)}>Archivar</button>
                               </div>}
                             </article>;
                           })}
@@ -11543,7 +11543,7 @@ export default function App() {
                   ) : (
                     <p className="info-card-sub" style={{marginTop:10}}>Área creada para configurar paso a paso. Todavía no guarda datos nuevos.</p>
                   )}
-                  <button type="button" className="btn-primary directiva-tareas-volver" style={{marginTop:12,color:'#111'}} onClick={() => setPerfilSubtab('panel-directiva')}>Volver al Panel Directiva</button>
+                  <button type="button" className="btn-primary" style={{marginTop:12}} onClick={() => setPerfilSubtab('panel-directiva')}>Volver al Panel Directiva</button>
                 </div>
               </section>
             )}
