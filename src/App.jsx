@@ -5613,6 +5613,11 @@ export default function App() {
       {key:'concepto',label:'Concepto',required:true},{key:'tipo',label:'Movimiento',type:'select',options:[['ingreso','Ingreso'],['gasto','Gasto']],required:true},
       {key:'categoria',label:'Categoría'},{key:'importe',label:'Importe (€)',type:'number',required:true},{key:'fecha',label:'Fecha',type:'date',required:true},
       {key:'comprobante',label:'Referencia del justificante (sin datos bancarios)'},{key:'notas',label:'Notas',type:'textarea'}
+    ]},
+    'directiva-agenda': { area:'agenda', titulo:'Agenda interna', descripcion:'Organiza reuniones, actividades, plazos y recordatorios internos del club. Solo visible y gestionable por Directiva.', campos:[
+      {key:'titulo',label:'Asunto / actividad',required:true},{key:'tipo',label:'Tipo de evento',type:'select',required:true,options:[['reunion','Reunión'],['actividad','Actividad del club'],['plazo','Plazo / vencimiento'],['organizacion','Organización'],['otro','Otro']]},
+      {key:'fecha',label:'Fecha',type:'date',required:true},{key:'hora',label:'Hora',type:'time'},{key:'lugar',label:'Lugar'},
+      {key:'responsable',label:'Persona responsable'},{key:'descripcion',label:'Detalles y notas',type:'textarea'}
     ]}
   };
   const [registrosAreaDirectiva, setRegistrosAreaDirectiva] = useState([]);
