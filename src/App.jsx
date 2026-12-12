@@ -11391,6 +11391,8 @@ export default function App() {
 
             {perfilSubtab === 'panel-directiva' && isAdmin && perfil?.gestionProfileId === 'directiva' && (
               <section className="gestion-colaboraciones-panel">
+                {renderControlRegistroAsistencia()}
+
                 <div className="card gestion-colaboraciones-cabecera">
                   <div className="info-card-title"><Shield size={19} /> Centro de gestión del club</div>
                   <p className="info-card-sub">Resumen de la información disponible y acceso directo a las áreas de trabajo de Directiva.</p>
@@ -11402,8 +11404,6 @@ export default function App() {
                   </div>
                   <p className="info-card-sub" style={{marginTop:10}}>Las cifras reflejan los datos que ya están cargados en esta sesión; abrir este panel no ejecuta sincronizaciones ni modifica registros.</p>
                 </div>
-
-                {renderControlRegistroAsistencia()}
 
                 <div className="card form-box" style={{marginTop:12,border:'1px solid rgba(202,170,53,.35)'}}>
                   <div className="info-card-title"><Trophy size={17}/> Situación de los equipos</div>
