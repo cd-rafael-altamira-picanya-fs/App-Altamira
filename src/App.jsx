@@ -5279,7 +5279,7 @@ export default function App() {
   const [tab, setTabState] = useState(() => {
     const pestañasValidas = ['inicio', 'partidos', 'resultados-liga', 'plantilla', 'avisos', 'perfil', 'liga', 'patrocinadores'];
     try {
-      const guardada = localStorage.getItem('cdra_tab_activa');
+      const guardada = localStorage.getItem('cdra_tab_activa') || sessionStorage.getItem('cdra_tab_activa');
       return pestañasValidas.includes(guardada) ? guardada : 'inicio';
     } catch {
       return 'inicio';
@@ -5289,7 +5289,26 @@ export default function App() {
     const segura = nuevaTab === 'chat' ? 'partidos' : nuevaTab;
     setTabState(segura);
     guardarLocalSeguro('cdra_tab_activa', segura);
+    try { sessionStorage.setItem('cdra_tab_activa', segura); } catch {}
   };
+
+  // Regla global: cualquier recarga (botón del navegador, gesto de refresco
+  // del móvil o cierre/recuperación de la página) conserva la pestaña actual.
+  useEffect(() => {
+    const guardarPestanaActual = () => {
+      try {
+        localStorage.setItem('cdra_tab_activa', tab);
+        sessionStorage.setItem('cdra_tab_activa', tab);
+      } catch {}
+    };
+    guardarPestanaActual();
+    window.addEventListener('pagehide', guardarPestanaActual);
+    window.addEventListener('beforeunload', guardarPestanaActual);
+    return () => {
+      window.removeEventListener('pagehide', guardarPestanaActual);
+      window.removeEventListener('beforeunload', guardarPestanaActual);
+    };
+  }, [tab]);
 
   const irAAvisosAlEntrar = () => {
     setAvisosSubtab('avisos');
