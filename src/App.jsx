@@ -5401,6 +5401,105 @@ export default function App() {
     enviarLecturasAvisosCompartidas(ids);
   };
   const [menuDirectivaAbierto, setMenuDirectivaAbierto] = useState(false);
+  const [tareasDirectiva, setTareasDirectiva] = useState([]);
+  const [cargandoTareasDirectiva, setCargandoTareasDirectiva] = useState(false);
+  const [guardandoTareaDirectiva, setGuardandoTareaDirectiva] = useState(false);
+  const [errorTareasDirectiva, setErrorTareasDirectiva] = useState('');
+  const [filtroTareasDirectiva, setFiltroTareasDirectiva] = useState('activas');
+  const [editandoTareaDirectiva, setEditandoTareaDirectiva] = useState('');
+  const [nuevaTareaDirectiva, setNuevaTareaDirectiva] = useState({ titulo: '', descripcion: '', responsable: '', fechaLimite: '', prioridad: 'media' });
+  const cargarTareasDirectiva = useCallback(async () => {
+    if (!auth.currentUser) return;
+    setCargandoTareasDirectiva(true);
+    setErrorTareasDirectiva('');
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/historial-jugadores?tipo=tareas-directiva', {
+        method: 'GET', credentials: 'same-origin',
+        headers: { Authorization: 'Bearer ' + token }, cache: 'no-store'
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudieron cargar las tareas.');
+      setTareasDirectiva(Array.isArray(data.tareas) ? data.tareas : []);
+    } catch (error) {
+      setErrorTareasDirectiva(error.message || 'No se pudieron cargar las tareas.');
+    } finally {
+      setCargandoTareasDirectiva(false);
+    }
+  }, []);
+  const guardarTareaDirectiva = async (event) => {
+    event?.preventDefault?.();
+    if (!auth.currentUser) { setErrorTareasDirectiva('Inicia sesión con la cuenta de Directiva.'); return; }
+    if (!String(nuevaTareaDirectiva.titulo || '').trim()) { setErrorTareasDirectiva('Escribe un título para la tarea.'); return; }
+    setGuardandoTareaDirectiva(true);
+    setErrorTareasDirectiva('');
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/historial-jugadores', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({
+          action: editandoTareaDirectiva ? 'actualizar-tarea-directiva' : 'crear-tarea-directiva',
+          tareaId: editandoTareaDirectiva || undefined,
+          tarea: nuevaTareaDirectiva
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo guardar la tarea.');
+      setNuevaTareaDirectiva({ titulo: '', descripcion: '', responsable: '', fechaLimite: '', prioridad: 'media' });
+      setEditandoTareaDirectiva('');
+      await cargarTareasDirectiva();
+      setErrorTareasDirectiva(editandoTareaDirectiva ? 'Tarea actualizada.' : 'Tarea creada correctamente.');
+    } catch (error) {
+      setErrorTareasDirectiva(error.message || 'No se pudo guardar la tarea.');
+    } finally {
+      setGuardandoTareaDirectiva(false);
+    }
+  };
+  const cambiarEstadoTareaDirectiva = async (tareaId, estado) => {
+    if (!auth.currentUser) return;
+    setErrorTareasDirectiva('');
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/historial-jugadores', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ action: 'estado-tarea-directiva', tareaId, estado })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo cambiar el estado.');
+      await cargarTareasDirectiva();
+    } catch (error) {
+      setErrorTareasDirectiva(error.message || 'No se pudo cambiar el estado.');
+    }
+  };
+  const archivarTareaDirectiva = async (tarea) => {
+    if (!tarea?.id || !window.confirm('¿Archivar la tarea «' + String(tarea.titulo || '') + '»? Se conservará en el archivo y no se eliminará definitivamente.')) return;
+    if (!auth.currentUser) return;
+    setErrorTareasDirectiva('');
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/historial-jugadores', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ action: 'archivar-tarea-directiva', tareaId: tarea.id })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo archivar la tarea.');
+      if (editandoTareaDirectiva === tarea.id) {
+        setEditandoTareaDirectiva('');
+        setNuevaTareaDirectiva({ titulo: '', descripcion: '', responsable: '', fechaLimite: '', prioridad: 'media' });
+      }
+      await cargarTareasDirectiva();
+      setErrorTareasDirectiva('Tarea archivada. Se conserva en el historial.');
+    } catch (error) {
+      setErrorTareasDirectiva(error.message || 'No se pudo archivar la tarea.');
+    }
+  };
+  useEffect(() => {
+    if (tab !== 'perfil' || perfilSubtab !== 'directiva-tareas' || !isAdmin || perfil?.gestionProfileId !== 'directiva') return;
+    cargarTareasDirectiva();
+  }, [tab, perfilSubtab, isAdmin, perfil?.gestionProfileId, cargarTareasDirectiva]);
   const [perfilSubtab, setPerfilSubtab] = useState(() => {
     try {
       const guardado = JSON.parse(localStorage.getItem('cdra_perfil') || 'null');
@@ -11476,7 +11575,92 @@ export default function App() {
                      perfilSubtab === 'directiva-seguimiento' ? 'Aquí reuniremos el seguimiento administrativo y deportivo de los jugadores, sin sustituir sus historiales oficiales.' :
                      'Aquí centralizaremos reuniones, actos y recordatorios, aprovechando la agenda de eventos que ya existe en la aplicación.'}
                   </p>
-                  <p className="info-card-sub" style={{marginTop:10}}>Área creada para configurar paso a paso. Todavía no guarda datos nuevos.</p>
+                  {perfilSubtab === 'directiva-tareas' ? (
+                    <div style={{marginTop:14,display:'grid',gap:12}}>
+                      <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>
+                        {[
+                          {label:'Pendientes',value:tareasDirectiva.filter(t=>!t.archivada&&t.estado==='pendiente').length},
+                          {label:'En curso',value:tareasDirectiva.filter(t=>!t.archivada&&t.estado==='en_curso').length},
+                          {label:'Completadas',value:tareasDirectiva.filter(t=>!t.archivada&&t.estado==='completada').length},
+                          {label:'Archivadas',value:tareasDirectiva.filter(t=>t.archivada).length}
+                        ].map(item=><div key={item.label} style={{background:'rgba(255,255,255,.07)',border:'1px solid rgba(202,170,53,.28)',borderRadius:10,padding:10}}>
+                          <strong style={{display:'block',fontSize:22,color:'#f4d36a'}}>{item.value}</strong>
+                          <span className="info-card-sub">{item.label}</span>
+                        </div>)}
+                      </div>
+                      <form onSubmit={guardarTareaDirectiva} className="form-box" style={{display:'grid',gap:9,border:'1px solid rgba(202,170,53,.35)',borderRadius:12,padding:12}}>
+                        <strong style={{color:'#f4d36a'}}>{editandoTareaDirectiva ? 'Editar tarea' : 'Crear nueva tarea'}</strong>
+                        <label style={{display:'grid',gap:5,color:'#fff',fontSize:13}}>Título *
+                          <input required maxLength={120} value={nuevaTareaDirectiva.titulo} onChange={e=>setNuevaTareaDirectiva(v=>({...v,titulo:e.target.value}))} placeholder="Ej. Preparar documentación de la temporada" style={{width:'100%',padding:10,borderRadius:8,boxSizing:'border-box'}}/>
+                        </label>
+                        <label style={{display:'grid',gap:5,color:'#fff',fontSize:13}}>Descripción
+                          <textarea maxLength={1000} rows={3} value={nuevaTareaDirectiva.descripcion} onChange={e=>setNuevaTareaDirectiva(v=>({...v,descripcion:e.target.value}))} placeholder="Detalles, notas o pasos que hay que realizar…" style={{width:'100%',padding:10,borderRadius:8,boxSizing:'border-box',resize:'vertical'}}/>
+                        </label>
+                        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(145px,1fr))',gap:9}}>
+                          <label style={{display:'grid',gap:5,color:'#fff',fontSize:13}}>Responsable
+                            <input maxLength={100} value={nuevaTareaDirectiva.responsable} onChange={e=>setNuevaTareaDirectiva(v=>({...v,responsable:e.target.value}))} placeholder="Persona encargada" style={{width:'100%',padding:10,borderRadius:8,boxSizing:'border-box'}}/>
+                          </label>
+                          <label style={{display:'grid',gap:5,color:'#fff',fontSize:13}}>Fecha límite
+                            <input type="date" value={nuevaTareaDirectiva.fechaLimite} onChange={e=>setNuevaTareaDirectiva(v=>({...v,fechaLimite:e.target.value}))} style={{width:'100%',padding:10,borderRadius:8,boxSizing:'border-box'}}/>
+                          </label>
+                          <label style={{display:'grid',gap:5,color:'#fff',fontSize:13}}>Prioridad
+                            <select value={nuevaTareaDirectiva.prioridad} onChange={e=>setNuevaTareaDirectiva(v=>({...v,prioridad:e.target.value}))} style={{width:'100%',padding:10,borderRadius:8}}>
+                              <option value="baja">Baja</option><option value="media">Media</option><option value="alta">Alta</option><option value="urgente">Urgente</option>
+                            </select>
+                          </label>
+                        </div>
+                        <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+                          <button type="submit" className="btn-primary" disabled={guardandoTareaDirectiva}>{guardandoTareaDirectiva ? 'Guardando…' : editandoTareaDirectiva ? 'Guardar cambios' : 'Crear tarea'}</button>
+                          {editandoTareaDirectiva && <button type="button" className="btn-rsvp" onClick={()=>{setEditandoTareaDirectiva('');setNuevaTareaDirectiva({titulo:'',descripcion:'',responsable:'',fechaLimite:'',prioridad:'media'});}}>Cancelar edición</button>}
+                        </div>
+                      </form>
+                      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
+                        <strong style={{color:'#f4d36a'}}>Listado de tareas</strong>
+                        <select aria-label="Filtrar tareas" value={filtroTareasDirectiva} onChange={e=>setFiltroTareasDirectiva(e.target.value)} style={{padding:9,borderRadius:8}}>
+                          <option value="activas">Tareas activas</option><option value="todas">Todas</option><option value="pendiente">Pendientes</option><option value="en_curso">En curso</option><option value="completada">Completadas</option><option value="archivadas">Archivadas</option>
+                        </select>
+                      </div>
+                      {errorTareasDirectiva && <p role="status" className="info-card-sub" style={{color:errorTareasDirectiva.includes('correctamente')||errorTareasDirectiva.includes('actualizada')||errorTareasDirectiva.includes('archivada')?'#9ee6b2':'#ffd0d0',margin:0}}>{errorTareasDirectiva}</p>}
+                      {cargandoTareasDirectiva ? <p className="info-card-sub">Cargando tareas…</p> : (() => {
+                        const visibles=tareasDirectiva.filter(t=>filtroTareasDirectiva==='todas'?true:filtroTareasDirectiva==='activas'?!t.archivada:filtroTareasDirectiva==='archivadas'?Boolean(t.archivada):!t.archivada&&t.estado===filtroTareasDirectiva);
+                        if(!visibles.length)return <div className="info-card-sub" style={{padding:12,border:'1px dashed rgba(202,170,53,.4)',borderRadius:10}}>No hay tareas en este apartado. Puedes crear la primera desde el formulario.</div>;
+                        return <div style={{display:'grid',gap:9}}>
+                          {visibles.map(t=>{
+                            const prioridadColor=t.prioridad==='urgente'?'#ff8b8b':t.prioridad==='alta'?'#ffc078':'#f4d36a';
+                            const estadoTexto=t.estado==='completada'?'Completada':t.estado==='en_curso'?'En curso':'Pendiente';
+                            return <article key={t.id} className="card" style={{padding:12,border:'1px solid rgba(202,170,53,.3)',background:'rgba(255,255,255,.045)'}}>
+                              <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'flex-start'}}>
+                                <div style={{minWidth:0}}>
+                                  <strong style={{color:'#f4d36a',overflowWrap:'anywhere'}}>{t.titulo}</strong>
+                                  <div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:6}}>
+                                    <span style={{fontSize:11,color:prioridadColor,border:'1px solid currentColor',borderRadius:20,padding:'2px 7px'}}>Prioridad {String(t.prioridad||'media')}</span>
+                                    <span style={{fontSize:11,color:'#dbe7f5',border:'1px solid rgba(219,231,245,.35)',borderRadius:20,padding:'2px 7px'}}>{t.archivada?'Archivada':estadoTexto}</span>
+                                  </div>
+                                </div>
+                                {!t.archivada&&<button type="button" className="btn-rsvp" onClick={()=>{setEditandoTareaDirectiva(t.id);setNuevaTareaDirectiva({titulo:t.titulo||'',descripcion:t.descripcion||'',responsable:t.responsable||'',fechaLimite:t.fechaLimite||'',prioridad:t.prioridad||'media'});window.scrollTo({top:0,behavior:'smooth'});}}>Editar</button>}
+                              </div>
+                              {t.descripcion&&<p className="info-card-sub" style={{whiteSpace:'pre-wrap',margin:'8px 0'}}>{t.descripcion}</p>}
+                              <div className="info-card-sub" style={{display:'grid',gap:3,marginTop:7}}>
+                                {t.responsable&&<span>Responsable: <strong style={{color:'#fff'}}>{t.responsable}</strong></span>}
+                                {t.fechaLimite&&<span>Fecha límite: <strong style={{color:'#fff'}}>{String(t.fechaLimite).split('-').reverse().join('/')}</strong></span>}
+                                {t.creadoPor&&<span>Creada por: {t.creadoPor}</span>}
+                              </div>
+                              {!t.archivada&&<div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',marginTop:10}}>
+                                <label className="info-card-sub" style={{display:'flex',gap:6,alignItems:'center'}}>Estado
+                                  <select value={t.estado||'pendiente'} onChange={e=>cambiarEstadoTareaDirectiva(t.id,e.target.value)} style={{padding:7,borderRadius:8}}>
+                                    <option value="pendiente">Pendiente</option><option value="en_curso">En curso</option><option value="completada">Completada</option>
+                                  </select>
+                                </label>
+                                <button type="button" className="btn-rsvp" onClick={()=>archivarTareaDirectiva(t)}>Archivar</button>
+                              </div>}
+                            </article>;
+                          })}
+                        </div>;
+                      })()}
+                    </div>
+                  ) : (
+                    <p className="info-card-sub" style={{marginTop:10}}>Área creada para configurar paso a paso. Todavía no guarda datos nuevos.</p>
+                  )}
                   <button type="button" className="btn-primary" style={{marginTop:12}} onClick={() => setPerfilSubtab('panel-directiva')}>Volver al Panel Directiva</button>
                 </div>
               </section>
