@@ -11359,6 +11359,61 @@ export default function App() {
                     <strong style={{color:'#f4d36a'}}>Abrir seguridad →</strong>
                   </button>
                 </div>
+
+                <div className="card form-box" style={{marginTop:14,border:'1px solid rgba(202,170,53,.4)'}}>
+                  <div className="info-card-title"><Shield size={17}/> Nuevas áreas de gestión</div>
+                  <p className="info-card-sub">Hemos preparado las cinco áreas. Las iremos configurando y comprobando una por una, conservando los datos que ya utiliza el club.</p>
+                  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(190px,1fr))',gap:10,marginTop:10}}>
+                    <button type="button" className="card form-box" style={{textAlign:'left',cursor:'pointer',border:'1px solid rgba(202,170,53,.5)'}} onClick={() => setPerfilSubtab('directiva-tareas')}>
+                      <div className="info-card-title"><Pencil size={17}/> Tareas de Directiva</div>
+                      <p className="info-card-sub">Pendientes, responsables, prioridades y fechas límite.</p>
+                      <strong style={{color:'#f4d36a'}}>Abrir área →</strong>
+                    </button>
+                    <button type="button" className="card form-box" style={{textAlign:'left',cursor:'pointer',border:'1px solid rgba(202,170,53,.5)'}} onClick={() => setPerfilSubtab('directiva-documentos')}>
+                      <div className="info-card-title"><Camera size={17}/> Documentos y vencimientos</div>
+                      <p className="info-card-sub">Licencias, permisos, actas y fechas de renovación.</p>
+                      <strong style={{color:'#f4d36a'}}>Abrir área →</strong>
+                    </button>
+                    <button type="button" className="card form-box" style={{textAlign:'left',cursor:'pointer',border:'1px solid rgba(202,170,53,.5)'}} onClick={() => setPerfilSubtab('directiva-economia')}>
+                      <div className="info-card-title"><Lock size={17}/> Economía del club</div>
+                      <p className="info-card-sub">Ingresos, gastos, cuotas y resúmenes económicos.</p>
+                      <strong style={{color:'#f4d36a'}}>Abrir área →</strong>
+                    </button>
+                    <button type="button" className="card form-box" style={{textAlign:'left',cursor:'pointer',border:'1px solid rgba(202,170,53,.5)'}} onClick={() => setPerfilSubtab('directiva-seguimiento')}>
+                      <div className="info-card-title"><User size={17}/> Seguimiento de jugadores</div>
+                      <p className="info-card-sub">Fichas pendientes, incidencias y evolución de cada jugador.</p>
+                      <strong style={{color:'#f4d36a'}}>Abrir área →</strong>
+                    </button>
+                    <button type="button" className="card form-box" style={{textAlign:'left',cursor:'pointer',border:'1px solid rgba(202,170,53,.5)'}} onClick={() => setPerfilSubtab('directiva-agenda')}>
+                      <div className="info-card-title"><Calendar size={17}/> Agenda interna</div>
+                      <p className="info-card-sub">Reuniones, fechas importantes y recordatorios del club.</p>
+                      <strong style={{color:'#f4d36a'}}>Abrir área →</strong>
+                    </button>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {['directiva-tareas','directiva-documentos','directiva-economia','directiva-seguimiento','directiva-agenda'].includes(perfilSubtab) && isAdmin && perfil?.gestionProfileId === 'directiva' && (
+              <section className="gestion-colaboraciones-panel">
+                <div className="card gestion-colaboraciones-cabecera">
+                  <div className="info-card-title"><Shield size={19}/> Área de gestión de Directiva</div>
+                  <h3 style={{color:'#f4d36a',margin:'10px 0 6px'}}>
+                    {perfilSubtab === 'directiva-tareas' ? 'Tareas pendientes de Directiva' :
+                     perfilSubtab === 'directiva-documentos' ? 'Documentos y vencimientos' :
+                     perfilSubtab === 'directiva-economia' ? 'Economía del club' :
+                     perfilSubtab === 'directiva-seguimiento' ? 'Seguimiento de jugadores' : 'Agenda interna'}
+                  </h3>
+                  <p className="info-card-sub">
+                    {perfilSubtab === 'directiva-tareas' ? 'Aquí organizaremos las tareas, responsables, prioridades, fechas límite y su estado.' :
+                     perfilSubtab === 'directiva-documentos' ? 'Aquí organizaremos los documentos del club y sus fechas de caducidad o renovación.' :
+                     perfilSubtab === 'directiva-economia' ? 'Aquí llevaremos el registro económico, cuotas, ingresos, gastos y resúmenes.' :
+                     perfilSubtab === 'directiva-seguimiento' ? 'Aquí reuniremos el seguimiento administrativo y deportivo de los jugadores, sin sustituir sus historiales oficiales.' :
+                     'Aquí centralizaremos reuniones, actos y recordatorios, aprovechando la agenda de eventos que ya existe en la aplicación.'}
+                  </p>
+                  <p className="info-card-sub" style={{marginTop:10}}>Área creada para configurar paso a paso. Todavía no guarda datos nuevos.</p>
+                  <button type="button" className="btn-primary" style={{marginTop:12}} onClick={() => setPerfilSubtab('panel-directiva')}>Volver al Panel Directiva</button>
+                </div>
               </section>
             )}
 
