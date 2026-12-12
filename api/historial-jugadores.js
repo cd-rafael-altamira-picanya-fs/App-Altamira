@@ -282,10 +282,10 @@ export default async function handler(req, res) {
         const [areaCampo, campo] = clave.split('.');
         if (areaCampo === area && datos[campo] && !opciones.includes(datos[campo])) return res.status(400).json({error:'El valor seleccionado en «'+campo+'» no es válido.'});
       }
-      if (datos.email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(datos.email)) return res.status(400).json({error:'Introduce un correo electrónico válido.'});
+      if (datos.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.email)) return res.status(400).json({error:'Introduce un correo electrónico válido.'});
       for (const field of ['fecha','fechaVencimiento','seguimiento']) {
         if (datos[field]) {
-          const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(datos[field]);
+          const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(datos[field]);
           if (!match) return res.status(400).json({error:'Una de las fechas no tiene un formato válido.'});
           const fecha = new Date(Date.UTC(Number(match[1]), Number(match[2])-1, Number(match[3])));
           if (fecha.getUTCFullYear() !== Number(match[1]) || fecha.getUTCMonth() !== Number(match[2])-1 || fecha.getUTCDate() !== Number(match[3])) return res.status(400).json({error:'Una de las fechas no existe en el calendario.'});
