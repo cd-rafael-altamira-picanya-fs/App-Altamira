@@ -4022,3 +4022,51 @@ body .patrocinadores-page .patrocinadores-contacto-final p {
 
 
 /* El texto negro queda restringido exclusivamente al formulario de tareas. */
+
+
+/* Desplegables de formularios: identidad visual azul marino y dorado del club,
+   coherente con las tarjetas y avisos. Se conserva el selector nativo funcional. */
+body select {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  background-color: #102b49 !important;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23f4d36a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"),
+    linear-gradient(145deg, #173858 0%, #0b1c31 100%) !important;
+  background-repeat: no-repeat, no-repeat !important;
+  background-position: right 11px center, center !important;
+  background-size: 18px 18px, cover !important;
+  border: 1px solid rgba(202,170,53,.78) !important;
+  border-radius: 11px !important;
+  box-shadow: 0 3px 9px rgba(4,15,30,.18), inset 0 1px 0 rgba(255,255,255,.06) !important;
+  padding-right: 38px !important;
+  min-height: 42px;
+  font-weight: 650 !important;
+  outline-color: #f4d36a !important;
+}
+body select:focus {
+  border-color: #f4d36a !important;
+  box-shadow: 0 0 0 3px rgba(202,170,53,.2), 0 4px 12px rgba(4,15,30,.2) !important;
+}
+body select option {
+  color: #ffffff !important;
+  background: #102b49 !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+/* Se mantiene la excepción de legibilidad solicitada en Tareas de Directiva:
+   campos blancos y texto negro, con borde y flecha dorados. */
+body .directiva-tareas-form select {
+  color: #111111 !important;
+  -webkit-text-fill-color: #111111 !important;
+  background-color: #ffffff !important;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23b08b18' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #ffffff 0%, #f7f8fa 100%) !important;
+}
+body .directiva-tareas-form select option {
+  color: #111111 !important;
+  background: #ffffff !important;
+  -webkit-text-fill-color: #111111 !important;
+}
