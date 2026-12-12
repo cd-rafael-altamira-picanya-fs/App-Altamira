@@ -200,7 +200,8 @@ export default async function handler(req, res) {
       documentos: { collection:'documentos_directiva', fields:['documento','tipo','responsable','fechaVencimiento','estado','notas'] },
       actas: { collection:'actas_directiva', fields:['reunion','fecha','asistentes','acuerdos','responsable','seguimiento'] },
       colaboradores: { collection:'colaboradores_club', fields:['nombre','tipo','telefono','email','disponibilidad','observaciones'] },
-      economia: { collection:'movimientos_economicos', fields:['concepto','tipo','categoria','importe','fecha','comprobante','notas'] }
+      economia: { collection:'movimientos_economicos', fields:['concepto','tipo','categoria','importe','fecha','comprobante','notas'] },
+      agenda: { collection:'agenda_directiva', fields:['titulo','tipo','fecha','hora','lugar','responsable','descripcion'] }
     };
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'gestion-directiva') {
       const user = await authorizeAttendance(req, auth, true);
@@ -264,7 +265,8 @@ export default async function handler(req, res) {
       }
       const requiredByArea = {
         cuotas:['jugador','importe'],inventario:['articulo','cantidad'],incidencias:['asunto','descripcion'],
-        documentos:['documento'],actas:['reunion','fecha','acuerdos'],colaboradores:['nombre'],economia:['concepto','tipo','importe','fecha']
+        documentos:['documento'],actas:['reunion','fecha','acuerdos'],colaboradores:['nombre'],economia:['concepto','tipo','importe','fecha'],
+        agenda:['titulo','tipo','fecha']
       };
       if ((requiredByArea[area] || []).some(field => !String(datos[field] || '').trim())) return res.status(400).json({error:'Completa todos los campos obligatorios.'});
       if (['cuotas','economia'].includes(area) && (!Number.isFinite(Number(datos.importe)) || Number(datos.importe) <= 0)) return res.status(400).json({error:'Introduce un importe mayor que cero.'});
@@ -276,13 +278,15 @@ export default async function handler(req, res) {
         'incidencias.prioridad':['baja','media','alta','urgente'],
         'incidencias.estado':['abierta','en_curso','resuelta'],
         'documentos.estado':['vigente','pendiente','renovar','caducado'],
-        'economia.tipo':['ingreso','gasto']
+        'economia.tipo':['ingreso','gasto'],
+        'agenda.tipo':['reunion','actividad','plazo','organizacion','otro']
       };
       for (const [clave, opciones] of Object.entries(opcionesPorCampo)) {
         const [areaCampo, campo] = clave.split('.');
         if (areaCampo === area && datos[campo] && !opciones.includes(datos[campo])) return res.status(400).json({error:'El valor seleccionado en «'+campo+'» no es válido.'});
       }
       if (datos.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.email)) return res.status(400).json({error:'Introduce un correo electrónico válido.'});
+      if (datos.hora && !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(datos.hora)) return res.status(400).json({error:'La hora debe tener el formato HH:MM.'});
       for (const field of ['fecha','fechaVencimiento','seguimiento']) {
         if (datos[field]) {
           const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(datos[field]);
