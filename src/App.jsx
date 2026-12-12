@@ -11802,6 +11802,17 @@ export default function App() {
                       </div>
                       {jugadorSeguimientoId && (
                         <>
+                          <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:7}}>
+                            {[
+                              {label:'Abiertos',value:notasSeguimientoJugador.filter(r=>!r.archivado&&r.datos?.estado==='abierto').length},
+                              {label:'En seguimiento',value:notasSeguimientoJugador.filter(r=>!r.archivado&&r.datos?.estado==='en_seguimiento').length},
+                              {label:'Resueltos',value:notasSeguimientoJugador.filter(r=>!r.archivado&&r.datos?.estado==='resuelto').length}
+                            ].map(item=><div key={item.label} style={{padding:9,borderRadius:10,border:'1px solid rgba(202,170,53,.28)',background:'rgba(255,255,255,.06)',textAlign:'center'}}>
+                              <strong style={{display:'block',fontSize:21,color:'#f4d36a'}}>{item.value}</strong>
+                              <span className="info-card-sub" style={{fontSize:11}}>{item.label}</span>
+                            </div>)}
+                          </div>
+                          <p className="info-card-sub" style={{margin:0}}>Registro interno de Directiva. No modifica las fichas, las asistencias ni el historial deportivo oficial del jugador. Anota únicamente información objetiva y necesaria.</p>
                           <form onSubmit={guardarSeguimientoJugador} className="form-box directiva-area-form" style={{display:'grid',gap:10,border:'1px solid rgba(202,170,53,.35)',borderRadius:12,padding:12}}>
                             <strong style={{color:'#f4d36a'}}>{editandoSeguimientoJugador ? 'Editar nota de seguimiento' : 'Añadir nota de seguimiento'}</strong>
                             <label>Tipo de seguimiento
