@@ -4117,14 +4117,14 @@ form select option,
 .directiva-area-form { display:grid; gap:12px; }
 .directiva-area-form label {
   display:grid; gap:6px; min-width:0;
-  color:#f8fafc !important; font-weight:650;
+  color:#000000 !important; font-weight:650;
 }
 .directiva-area-form .directiva-area-field {
   display:block; width:100%; max-width:100%; min-width:0; box-sizing:border-box;
   min-height:42px; padding:10px 12px;
   border:1px solid #caaa35 !important; border-radius:10px;
-  background:#ffffff !important; color:#102544 !important;
-  -webkit-text-fill-color:#102544 !important; font:inherit; font-weight:500;
+  background:#ffffff !important; color:#000000 !important;
+  -webkit-text-fill-color:#000000 !important; font:inherit; font-weight:500;
 }
 .directiva-area-form textarea.directiva-area-field { min-height:88px; resize:vertical; line-height:1.45; }
 .directiva-area-form .directiva-area-field:focus {
