@@ -192,6 +192,76 @@ export default async function handler(req, res) {
   try {
     const { auth, db } = services();
 
+    // Tareas de Directiva: colección aislada, con acceso exclusivo al perfil Directiva.
+    if (req.method === 'GET' && String(req.query?.tipo || '') === 'tareas-directiva') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error: user.error });
+      if (user.management?.profileId !== 'directiva') return res.status(403).json({ error: 'Solo Directiva puede consultar estas tareas.' });
+      const snap = await db.collection('tareas_directiva').limit(300).get();
+      const tareas = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => {
+        const fechaA = String(a.fechaLimite || '9999-12-31');
+        const fechaB = String(b.fechaLimite || '9999-12-31');
+        return fechaA.localeCompare(fechaB) || String(b.actualizadoEn || '').localeCompare(String(a.actualizadoEn || ''));
+      });
+      return res.status(200).json({ ok: true, tareas });
+    }
+
+    if (req.method === 'POST' && ['crear-tarea-directiva', 'actualizar-tarea-directiva', 'estado-tarea-directiva', 'archivar-tarea-directiva'].includes(String(req.body?.action || ''))) {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error: user.error });
+      if (user.management?.profileId !== 'directiva') return res.status(403).json({ error: 'Solo Directiva puede gestionar estas tareas.' });
+      const actionTarea = String(req.body.action);
+      const tareaId = String(req.body?.tareaId || '').trim();
+      const refTarea = tareaId && /^[a-zA-Z0-9_-]{1,180}$/.test(tareaId) ? db.collection('tareas_directiva').doc(tareaId) : null;
+      if (actionTarea !== 'crear-tarea-directiva' && !refTarea) return res.status(400).json({ error: 'La tarea seleccionada no es válida.' });
+
+      if (actionTarea === 'crear-tarea-directiva' || actionTarea === 'actualizar-tarea-directiva') {
+        const raw = req.body?.tarea || {};
+        const titulo = String(raw.titulo || '').trim().slice(0, 120);
+        const descripcion = String(raw.descripcion || '').trim().slice(0, 1000);
+        const responsable = String(raw.responsable || '').trim().slice(0, 100);
+        const fechaLimite = String(raw.fechaLimite || '').trim();
+        const prioridad = String(raw.prioridad || 'media').trim();
+        if (titulo.length < 2) return res.status(400).json({ error: 'El título debe tener al menos 2 caracteres.' });
+        if (fechaLimite && !/^\d{4}-\d{2}-\d{2}$/.test(fechaLimite)) return res.status(400).json({ error: 'La fecha límite no es válida.' });
+        if (!['baja', 'media', 'alta', 'urgente'].includes(prioridad)) return res.status(400).json({ error: 'La prioridad no es válida.' });
+        const campos = { titulo, descripcion, responsable, fechaLimite, prioridad };
+        if (actionTarea === 'crear-tarea-directiva') {
+          const nuevaRef = db.collection('tareas_directiva').doc();
+          await nuevaRef.set({
+            ...campos, estado: 'pendiente', archivada: false,
+            creadoPor: user.management.nombre,
+            creadoEn: FieldValue.serverTimestamp(),
+            actualizadoPor: user.management.nombre,
+            actualizadoEn: FieldValue.serverTimestamp()
+          });
+          return res.status(200).json({ ok: true, tareaId: nuevaRef.id });
+        }
+        const actual = await refTarea.get();
+        if (!actual.exists) return res.status(404).json({ error: 'La tarea ya no existe.' });
+        if (actual.data()?.archivada) return res.status(409).json({ error: 'La tarea está archivada y no se puede editar.' });
+        await refTarea.update({ ...campos, actualizadoPor: user.management.nombre, actualizadoEn: FieldValue.serverTimestamp() });
+        return res.status(200).json({ ok: true, tareaId });
+      }
+
+      const actual = await refTarea.get();
+      if (!actual.exists) return res.status(404).json({ error: 'La tarea ya no existe.' });
+      if (actionTarea === 'estado-tarea-directiva') {
+        const estado = String(req.body?.estado || '').trim();
+        if (!['pendiente', 'en_curso', 'completada'].includes(estado)) return res.status(400).json({ error: 'El estado seleccionado no es válido.' });
+        if (actual.data()?.archivada) return res.status(409).json({ error: 'La tarea está archivada.' });
+        await refTarea.update({ estado, actualizadoPor: user.management.nombre, actualizadoEn: FieldValue.serverTimestamp() });
+        return res.status(200).json({ ok: true, tareaId, estado });
+      }
+      if (actual.data()?.archivada) return res.status(200).json({ ok: true, tareaId, archivada: true });
+      await refTarea.update({
+        archivada: true, archivadaPor: user.management.nombre,
+        archivadaEn: FieldValue.serverTimestamp(),
+        actualizadoPor: user.management.nombre, actualizadoEn: FieldValue.serverTimestamp()
+      });
+      return res.status(200).json({ ok: true, tareaId, archivada: true });
+    }
+
     // Sincronización y previsualización de recordatorios: reutiliza esta función
     // para respetar el límite de funciones Serverless del plan Hobby.
     if (req.method === 'POST' && ['guardar-agenda-recordatorios', 'previsualizar-recordatorios'].includes(String(req.body?.action || ''))) {
