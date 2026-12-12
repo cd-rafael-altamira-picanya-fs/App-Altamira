@@ -5431,6 +5431,7 @@ export default function App() {
     event?.preventDefault?.();
     if (!auth.currentUser) { setErrorTareasDirectiva('Inicia sesión con la cuenta de Directiva.'); return; }
     if (!String(nuevaTareaDirectiva.titulo || '').trim()) { setErrorTareasDirectiva('Escribe un título para la tarea.'); return; }
+    const eraEdicion = Boolean(editandoTareaDirectiva);
     setGuardandoTareaDirectiva(true);
     setErrorTareasDirectiva('');
     try {
@@ -5439,8 +5440,8 @@ export default function App() {
         method: 'POST', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
         body: JSON.stringify({
-          action: editandoTareaDirectiva ? 'actualizar-tarea-directiva' : 'crear-tarea-directiva',
-          tareaId: editandoTareaDirectiva || undefined,
+          action: eraEdicion ? 'actualizar-tarea-directiva' : 'crear-tarea-directiva',
+          tareaId: eraEdicion ? editandoTareaDirectiva : undefined,
           tarea: nuevaTareaDirectiva
         })
       });
@@ -5449,7 +5450,7 @@ export default function App() {
       setNuevaTareaDirectiva({ titulo: '', descripcion: '', responsable: '', fechaLimite: '', prioridad: 'media' });
       setEditandoTareaDirectiva('');
       await cargarTareasDirectiva();
-      setErrorTareasDirectiva(editandoTareaDirectiva ? 'Tarea actualizada.' : 'Tarea creada correctamente.');
+      setErrorTareasDirectiva(eraEdicion ? 'Tarea actualizada.' : 'Tarea creada correctamente.');
     } catch (error) {
       setErrorTareasDirectiva(error.message || 'No se pudo guardar la tarea.');
     } finally {
@@ -5496,10 +5497,6 @@ export default function App() {
       setErrorTareasDirectiva(error.message || 'No se pudo archivar la tarea.');
     }
   };
-  useEffect(() => {
-    if (tab !== 'perfil' || perfilSubtab !== 'directiva-tareas' || !isAdmin || perfil?.gestionProfileId !== 'directiva') return;
-    cargarTareasDirectiva();
-  }, [tab, perfilSubtab, isAdmin, perfil?.gestionProfileId, cargarTareasDirectiva]);
   const [perfilSubtab, setPerfilSubtab] = useState(() => {
     try {
       const guardado = JSON.parse(localStorage.getItem('cdra_perfil') || 'null');
@@ -5513,6 +5510,10 @@ export default function App() {
     try { return localStorage.getItem('cdra_admin_activa') === '1'; }
     catch (error) { console.warn('No se pudo leer el estado local de Directiva.', error); return false; }
   });
+  useEffect(() => {
+    if (tab !== 'perfil' || perfilSubtab !== 'directiva-tareas' || !isAdmin || perfil?.gestionProfileId !== 'directiva') return;
+    cargarTareasDirectiva();
+  }, [tab, perfilSubtab, isAdmin, perfil?.gestionProfileId, cargarTareasDirectiva]);
   const [firebaseOk, setFirebaseOk] = useState(false);
   const [refrescandoDatos, setRefrescandoDatos] = useState(false);
   const [showForm, setShowForm] = useState(false);
