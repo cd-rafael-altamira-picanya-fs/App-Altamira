@@ -83,6 +83,91 @@ function PasswordInput(props) {
   );
 }
 
+
+function ClubSelect({ children, value, onChange, required = false, className = '', style = {}, placeholder = 'Selecciona…', ...props }) {
+  const [abierto, setAbierto] = useState(false);
+  const contenedorRef = useRef(null);
+  const botonRef = useRef(null);
+  const opciones = React.Children.toArray(children)
+    .filter((child) => React.isValidElement(child) && child.type === 'option')
+    .map((child) => ({ value: String(child.props.value ?? child.props.children ?? ''), label: child.props.children, disabled: Boolean(child.props.disabled) }));
+  const seleccionada = opciones.find((opcion) => opcion.value === String(value ?? ''));
+  useEffect(() => {
+    if (!abierto) return undefined;
+    const cerrarFuera = (event) => {
+      if (contenedorRef.current && !contenedorRef.current.contains(event.target)) setAbierto(false);
+    };
+    const cerrarEscape = (event) => {
+      if (event.key === 'Escape') { setAbierto(false); botonRef.current?.focus(); }
+    };
+    document.addEventListener('pointerdown', cerrarFuera);
+    document.addEventListener('keydown', cerrarEscape);
+    return () => {
+      document.removeEventListener('pointerdown', cerrarFuera);
+      document.removeEventListener('keydown', cerrarEscape);
+    };
+  }, [abierto]);
+  const elegir = (nuevoValor) => {
+    onChange?.({ target: { value: nuevoValor } });
+    setAbierto(false);
+    botonRef.current?.focus();
+  };
+  return (
+    <div ref={contenedorRef} className={`club-select ${className}`} style={style}>
+      <select
+        {...props}
+        className="club-select-native"
+        value={value ?? ''}
+        required={required}
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={() => {}}
+        onInvalid={(event) => { event.preventDefault(); setAbierto(true); botonRef.current?.focus(); }}
+      >
+        {children}
+      </select>
+      <button
+        ref={botonRef}
+        type="button"
+        className="club-select-trigger"
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded={abierto}
+        aria-label={props['aria-label'] || props['ariaLabel']}
+        aria-controls={props.id ? `${props.id}-opciones` : undefined}
+        onClick={() => setAbierto((actual) => !actual)}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            setAbierto(true);
+          }
+        }}
+      >
+        <span className={seleccionada ? '' : 'club-select-placeholder'}>{seleccionada?.label || placeholder}</span>
+        <span className="club-select-chevron" aria-hidden="true">⌄</span>
+      </button>
+      {abierto && (
+        <div id={props.id ? `${props.id}-opciones` : undefined} className="club-select-menu" role="listbox" aria-label={props['aria-label'] || 'Opciones'}>
+          {opciones.map((opcion) => (
+            <button
+              key={opcion.value}
+              type="button"
+              role="option"
+              aria-selected={String(value ?? '') === opcion.value}
+              disabled={opcion.disabled}
+              className={`club-select-option ${String(value ?? '') === opcion.value ? 'is-selected' : ''}`}
+              onClick={() => elegir(opcion.value)}
+            >
+              {opcion.label}
+              {String(value ?? '') === opcion.value && <span aria-hidden="true">✓</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 const NOMBRE_CLUB_APP = 'C.D. Rafael Altamira Picanya';
 const NOMBRE_CREADOR_APP = '@dagakol';
 const PIN_INICIAL_OBLIGATORIO = '1234';
@@ -1211,7 +1296,7 @@ function SelectorCategoriaYGenero({ valorActual, onChangeValor }) {
 
   return (
     <div style={{ marginTop: 4 }}>
-      <select
+      <ClubSelect
         style={{ width: '100%', padding: 10, borderRadius: 8, border: '1px solid var(--border)' }}
         value={valorActual}
         onChange={(e) => onChangeValor(e.target.value)}
@@ -1221,7 +1306,7 @@ function SelectorCategoriaYGenero({ valorActual, onChangeValor }) {
         {CATEGORIAS_CLUB.map((cat) => (
           <option key={cat} value={cat}>{cat}</option>
         ))}
-      </select>
+      </ClubSelect>
 
       <div className="selector-genero-grid">
         <button
@@ -6118,9 +6203,9 @@ export default function App() {
       <p className="info-card-sub">El entrenador o Directiva marca quién acudió y quién faltó. Las respuestas de disponibilidad «Asisto / No asisto» no se cuentan como asistencia real.</p>
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:9,marginTop:10}}>
         <label style={{display:'grid',gap:5,color:'#fff',fontSize:13}}>Tipo de sesión
-          <select value={tipoSesionAsistencia} onChange={e=>{setTipoSesionAsistencia(e.target.value);setTituloSesionAsistencia(e.target.value==='partido'?'Partido':'Entrenamiento');setMarcasSesionAsistencia({});}} style={{width:'100%',padding:10,borderRadius:9}}>
+          <ClubSelect value={tipoSesionAsistencia} onChange={e=>{setTipoSesionAsistencia(e.target.value);setTituloSesionAsistencia(e.target.value==='partido'?'Partido':'Entrenamiento');setMarcasSesionAsistencia({});}} style={{width:'100%',padding:10,borderRadius:9}}>
             <option value="entrenamiento">Entrenamiento</option><option value="partido">Partido</option>
-          </select>
+          </ClubSelect>
         </label>
         <label style={{display:'grid',gap:5,color:'#fff',fontSize:13}}>Fecha
           <input type="date" value={fechaSesionAsistencia} onChange={e=>setFechaSesionAsistencia(e.target.value)} style={{width:'100%',padding:10,borderRadius:9}}/>
@@ -6143,9 +6228,9 @@ export default function App() {
             const key=obtenerClaveUnicaPerfil(j);
             return <div key={key} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) minmax(125px, .75fr)',gap:8,alignItems:'center',padding:'8px 10px',borderRadius:9,background:'rgba(255,255,255,.055)'}}>
               <span style={{color:'#fff',fontWeight:650}}>{j.nombre}<span className="info-card-sub" style={{display:'block'}}>{j.categoria}</span></span>
-              <select aria-label={'Asistencia de '+j.nombre} value={marcasSesionAsistencia[key]||''} onChange={e=>setMarcasSesionAsistencia(actual=>({...actual,[key]:e.target.value}))} style={{width:'100%',padding:8,borderRadius:8}}>
+              <ClubSelect aria-label={'Asistencia de '+j.nombre} value={marcasSesionAsistencia[key]||''} onChange={e=>setMarcasSesionAsistencia(actual=>({...actual,[key]:e.target.value}))} style={{width:'100%',padding:8,borderRadius:8}}>
                 <option value="">Sin marcar</option><option value="asistio">Asistió</option><option value="falto">Faltó</option>
-              </select>
+              </ClubSelect>
             </div>;
           })}
         </div>
@@ -10451,9 +10536,9 @@ export default function App() {
                       <form onSubmit={guardarEventoClub} style={{ display: 'grid', gap: 9, marginTop: 12 }}>
                         <input required maxLength={90} placeholder="Nombre del evento *" value={nuevoEventoClub.titulo} onChange={e => setNuevoEventoClub(v => ({ ...v, titulo: e.target.value }))} />
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 9 }}>
-                          <select value={nuevoEventoClub.tipo} onChange={e => setNuevoEventoClub(v => ({ ...v, tipo: e.target.value }))}>
+                          <ClubSelect value={nuevoEventoClub.tipo} onChange={e => setNuevoEventoClub(v => ({ ...v, tipo: e.target.value }))}>
                             <option value="otro">Otro evento</option><option value="reunion">Reunión</option><option value="torneo">Torneo</option><option value="convivencia">Convivencia</option><option value="excursion">Excursión</option><option value="celebracion">Celebración</option>
-                          </select>
+                          </ClubSelect>
                           <input type="date" required value={nuevoEventoClub.fecha} onChange={e => setNuevoEventoClub(v => ({ ...v, fecha: e.target.value }))} />
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 9 }}>
@@ -11335,14 +11420,14 @@ export default function App() {
                 </div>
                 <div className="patrocinadores-campo patrocinadores-campo-completo">
                   <label htmlFor="colab-tipo">¿Cómo te gustaría colaborar? *</label>
-                  <select id="colab-tipo" name="tipo" required value={formColaborador.tipo} onChange={(e) => setFormColaborador(v => ({ ...v, tipo: e.target.value }))}>
+                  <ClubSelect id="colab-tipo" name="tipo" required value={formColaborador.tipo} onChange={(e) => setFormColaborador(v => ({ ...v, tipo: e.target.value }))}>
                     <option value="">Selecciona una opción</option>
                     <option value="Apoyo económico">Apoyo económico</option>
                     <option value="Material y equipamiento">Material y equipamiento</option>
                     <option value="Servicios profesionales">Servicios profesionales</option>
                     <option value="Apoyo a actividades o eventos">Apoyo a actividades o eventos</option>
                     <option value="Otra propuesta">Otra propuesta</option>
-                  </select>
+                  </ClubSelect>
                 </div>
                 <div className="patrocinadores-campo patrocinadores-campo-completo">
                   <label htmlFor="colab-mensaje">Cuéntanos tu propuesta (opcional)</label>
@@ -11590,9 +11675,9 @@ export default function App() {
                             <input type="date" value={nuevaTareaDirectiva.fechaLimite} onChange={e=>setNuevaTareaDirectiva(v=>({...v,fechaLimite:e.target.value}))} style={{width:'100%',padding:10,borderRadius:8,boxSizing:'border-box',color:'#111',background:'#fff'}}/>
                           </label>
                           <label style={{display:'grid',gap:5,color:'#111',fontSize:13}}>Prioridad
-                            <select value={nuevaTareaDirectiva.prioridad} onChange={e=>setNuevaTareaDirectiva(v=>({...v,prioridad:e.target.value}))} style={{width:'100%',padding:10,borderRadius:8,color:'#111',background:'#fff'}}>
+                            <ClubSelect value={nuevaTareaDirectiva.prioridad} onChange={e=>setNuevaTareaDirectiva(v=>({...v,prioridad:e.target.value}))} style={{width:'100%',padding:10,borderRadius:8,color:'#111',background:'#fff'}}>
                               <option value="baja">Baja</option><option value="media">Media</option><option value="alta">Alta</option><option value="urgente">Urgente</option>
-                            </select>
+                            </ClubSelect>
                           </label>
                         </div>
                         <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
@@ -11602,9 +11687,9 @@ export default function App() {
                       </form>
                       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
                         <strong>Listado de tareas</strong>
-                        <select aria-label="Filtrar tareas" value={filtroTareasDirectiva} onChange={e=>setFiltroTareasDirectiva(e.target.value)} style={{padding:9,borderRadius:8}}>
+                        <ClubSelect aria-label="Filtrar tareas" value={filtroTareasDirectiva} onChange={e=>setFiltroTareasDirectiva(e.target.value)} style={{padding:9,borderRadius:8}}>
                           <option value="activas">Tareas activas</option><option value="todas">Todas</option><option value="pendiente">Pendientes</option><option value="en_curso">En curso</option><option value="completada">Completadas</option><option value="archivadas">Archivadas</option>
-                        </select>
+                        </ClubSelect>
                       </div>
                       {errorTareasDirectiva && <p role="status" className="info-card-sub" style={{margin:0}}>{errorTareasDirectiva}</p>}
                       {cargandoTareasDirectiva ? <p className="info-card-sub">Cargando tareas…</p> : (() => {
@@ -11633,9 +11718,9 @@ export default function App() {
                               </div>
                               {!t.archivada&&<div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',marginTop:10}}>
                                 <label className="info-card-sub" style={{display:'flex',gap:6,alignItems:'center'}}>Estado
-                                  <select value={t.estado||'pendiente'} onChange={e=>cambiarEstadoTareaDirectiva(t.id,e.target.value)} style={{padding:7,borderRadius:8,color:'#111',background:'#fff'}}>
+                                  <ClubSelect value={t.estado||'pendiente'} onChange={e=>cambiarEstadoTareaDirectiva(t.id,e.target.value)} style={{padding:7,borderRadius:8,color:'#111',background:'#fff'}}>
                                     <option value="pendiente">Pendiente</option><option value="en_curso">En curso</option><option value="completada">Completada</option>
-                                  </select>
+                                  </ClubSelect>
                                 </label>
                                 <button type="button" className="btn-rsvp" onClick={()=>archivarTareaDirectiva(t)}>Archivar</button>
                               </div>}
@@ -11652,7 +11737,7 @@ export default function App() {
                           <label key={campo.key} style={{display:'grid',gap:5,fontSize:13}}>
                             {campo.label}{campo.required ? ' *' : ''}
                             {campo.type === 'textarea' ? <textarea className="directiva-area-field" rows={3} maxLength={1500} required={Boolean(campo.required)} value={formAreaDirectiva[campo.key] || ''} onChange={e=>setFormAreaDirectiva(v=>({...v,[campo.key]:e.target.value}))} style={{padding:10,borderRadius:8,color:'#111',background:'#fff'}}/> :
-                             campo.type === 'select' ? <select className="directiva-area-field" required={Boolean(campo.required)} value={formAreaDirectiva[campo.key] || ''} onChange={e=>setFormAreaDirectiva(v=>({...v,[campo.key]:e.target.value}))} style={{padding:10,borderRadius:8,color:'#111',background:'#fff'}}><option value="">Selecciona…</option>{campo.options.map(op=><option key={op[0]} value={op[0]}>{op[1]}</option>)}</select> :
+                             campo.type === 'select' ? <ClubSelect className="directiva-area-field" required={Boolean(campo.required)} value={formAreaDirectiva[campo.key] || ''} onChange={e=>setFormAreaDirectiva(v=>({...v,[campo.key]:e.target.value}))} style={{padding:10,borderRadius:8,color:'#111',background:'#fff'}}><option value="">Selecciona…</option>{campo.options.map(op=><option key={op[0]} value={op[0]}>{op[1]}</option>)}</ClubSelect> :
                              <input className="directiva-area-field" required={Boolean(campo.required)} type={campo.type || 'text'} min={campo.type==='number' ? (campo.key==='importe' ? '0.01' : '0') : undefined} step={campo.type==='number' ? (campo.key==='cantidad' ? '1' : '0.01') : undefined} maxLength={campo.type==='number' || campo.type==='date' ? undefined : 180} placeholder={campo.placeholder || ''} value={formAreaDirectiva[campo.key] || ''} onChange={e=>setFormAreaDirectiva(v=>({...v,[campo.key]:e.target.value}))} style={{padding:10,borderRadius:8,color:'#111',background:'#fff',width:'100%',boxSizing:'border-box'}}/>}
                           </label>
                         ))}
@@ -11664,9 +11749,9 @@ export default function App() {
                       {errorAreaDirectiva && <p className="info-card-sub" role="status">{errorAreaDirectiva}</p>}
                       <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center',flexWrap:'wrap'}}>
                         <strong>Registros guardados</strong>
-                        <select className="directiva-area-filter" aria-label="Filtrar registros" value={filtroAreaDirectiva} onChange={e=>setFiltroAreaDirectiva(e.target.value)} style={{padding:8,borderRadius:8}}>
+                        <ClubSelect className="directiva-area-filter" aria-label="Filtrar registros" value={filtroAreaDirectiva} onChange={e=>setFiltroAreaDirectiva(e.target.value)} style={{padding:8,borderRadius:8}}>
                           <option value="activos">Activos</option><option value="todos">Todos, incluidos archivados</option>
-                        </select>
+                        </ClubSelect>
                       </div>
                       {cargandoAreaDirectiva ? <p className="info-card-sub">Cargando registros…</p> : (() => {
                         const visibles=registrosAreaDirectiva.filter(r=>filtroAreaDirectiva==='todos'||!r.archivado);
@@ -11721,7 +11806,7 @@ export default function App() {
                       Crea hasta 5 perfiles de Directiva, entrenadores o segundos entrenadores sin número de dorsal.
                     </div>
                     <form onSubmit={handleCrearPerfilEspecialDirectiva} className="edit-aviso-form">
-                      <select
+                      <ClubSelect
                         className="field-input"
                         value={nuevoPerfilEspecial.rolEspecial}
                         onChange={(e) =>
@@ -11733,7 +11818,7 @@ export default function App() {
                             {r.label}
                           </option>
                         ))}
-                      </select>
+                      </ClubSelect>
                       <input
                         className="field-input"
                         placeholder="Nombre o seudónimo *"
@@ -11843,12 +11928,12 @@ export default function App() {
                       </div>
                       <div className="gestion-solicitud-edicion">
                         <label>Estado de seguimiento
-                          <select value={borrador.estado} onChange={e => setBorradoresSolicitudesColaborador(v => ({...v,[item.id]:{...borrador,estado:e.target.value}}))}>
+                          <ClubSelect value={borrador.estado} onChange={e => setBorradoresSolicitudesColaborador(v => ({...v,[item.id]:{...borrador,estado:e.target.value}}))}>
                             <option value="pendiente">Pendiente</option>
                             <option value="en_contacto">En contacto</option>
                             <option value="aceptada">Aceptada</option>
                             <option value="descartada">Descartada</option>
-                          </select>
+                          </ClubSelect>
                         </label>
                         <label>Observaciones internas (solo Directiva)
                           <textarea rows={3} maxLength={3000} value={borrador.observaciones} onChange={e => setBorradoresSolicitudesColaborador(v => ({...v,[item.id]:{...borrador,observaciones:e.target.value}}))} placeholder="Anota llamadas, reuniones, acuerdos o próximos pasos…" />
