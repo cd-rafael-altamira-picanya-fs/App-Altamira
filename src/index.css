@@ -4157,3 +4157,121 @@ form select option,
   .directiva-area-form button[type="submit"],
   .directiva-area-form button[type="button"] { flex:1 1 100%; }
 }
+
+
+/* Selector desplegable propio: la lista abierta también conserva el diseño de Avisos
+   en móvil y escritorio; ya no depende del menú nativo del navegador. */
+.club-select {
+  position:relative;
+  display:block;
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  z-index:20;
+}
+.club-select:focus-within { z-index:90; }
+.club-select-native {
+  position:absolute !important;
+  width:1px !important;
+  height:1px !important;
+  min-height:1px !important;
+  padding:0 !important;
+  margin:-1px !important;
+  overflow:hidden !important;
+  clip:rect(0,0,0,0) !important;
+  white-space:nowrap !important;
+  border:0 !important;
+  opacity:0 !important;
+  pointer-events:none !important;
+}
+.club-select-trigger {
+  display:flex !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  gap:12px !important;
+  width:100% !important;
+  min-width:0 !important;
+  min-height:43px !important;
+  padding:10px 12px !important;
+  border:1px solid rgba(202,170,53,.9) !important;
+  border-radius:11px !important;
+  color:#fff !important;
+  -webkit-text-fill-color:#fff !important;
+  background:linear-gradient(145deg,#173858 0%,#0b1c31 100%) !important;
+  box-shadow:0 3px 9px rgba(4,15,30,.2),inset 0 1px 0 rgba(255,255,255,.06) !important;
+  font:inherit !important;
+  font-weight:700 !important;
+  text-align:left !important;
+  cursor:pointer;
+}
+.club-select-trigger:focus-visible {
+  outline:2px solid #f4d36a !important;
+  outline-offset:2px;
+  border-color:#f4d36a !important;
+}
+.club-select-placeholder { color:rgba(255,255,255,.72) !important; -webkit-text-fill-color:rgba(255,255,255,.72) !important; }
+.club-select-chevron {
+  flex:0 0 auto;
+  color:#f4d36a !important;
+  font-size:22px;
+  line-height:14px;
+  transform:translateY(-3px);
+}
+.club-select-menu {
+  position:absolute;
+  top:calc(100% + 6px);
+  left:0;
+  right:0;
+  z-index:1000;
+  display:grid;
+  gap:4px;
+  max-height:min( min(52vh, 360px), 360px );
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  padding:7px;
+  border:1px solid rgba(202,170,53,.9);
+  border-left:4px solid #caaa35;
+  border-radius:13px;
+  background:linear-gradient(145deg,#123252 0%,#0b1c31 100%);
+  box-shadow:0 12px 30px rgba(0,0,0,.38);
+}
+.club-select-option {
+  display:flex !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  gap:10px !important;
+  width:100% !important;
+  min-height:40px !important;
+  padding:9px 11px !important;
+  border:1px solid transparent !important;
+  border-radius:8px !important;
+  background:transparent !important;
+  color:rgba(255,255,255,.94) !important;
+  -webkit-text-fill-color:rgba(255,255,255,.94) !important;
+  font:inherit !important;
+  font-weight:650 !important;
+  text-align:left !important;
+  cursor:pointer;
+}
+.club-select-option:hover,
+.club-select-option:focus-visible {
+  outline:none !important;
+  border-color:rgba(202,170,53,.55) !important;
+  background:rgba(202,170,53,.13) !important;
+  color:#f4d36a !important;
+  -webkit-text-fill-color:#f4d36a !important;
+}
+.club-select-option.is-selected {
+  border-color:rgba(202,170,53,.8) !important;
+  background:rgba(202,170,53,.18) !important;
+  color:#f4d36a !important;
+  -webkit-text-fill-color:#f4d36a !important;
+}
+.club-select-option:disabled { opacity:.45; cursor:not-allowed; }
+.directiva-area-form .club-select.directiva-area-field { background:transparent !important; border:0 !important; padding:0 !important; }
+.directiva-area-management .club-select.directiva-area-filter { width:auto; max-width:100%; }
+.directiva-area-form .club-select-trigger { min-height:42px; }
+@media (max-width:480px) {
+  .directiva-area-management .club-select.directiva-area-filter { width:100%; }
+  .club-select-menu { max-height: min(48vh, 300px); }
+}
