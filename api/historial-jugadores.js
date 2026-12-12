@@ -549,6 +549,28 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, guardadas, sessionId });
     }
 
+    if (req.method === 'POST' && req.body?.action === 'eliminar-asistencia-sesion') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const registroId = String(req.body?.registroId || '').trim().toLowerCase();
+      if (!/^[a-f0-9]{64}$/.test(registroId)) {
+        return res.status(400).json({ error: 'El registro de asistencia no es válido.' });
+      }
+      const ref = db.collection('asistencias_sesiones').doc(registroId);
+      const snap = await ref.get();
+      if (!snap.exists) return res.status(404).json({ error: 'Ese registro ya no existe o ya fue eliminado.' });
+      const registro = snap.data() || {};
+      const sessionId = String(registro.sessionId || '');
+      const playerKey = String(registro.playerKey || '');
+      const idEsperado = createHash('sha256').update(sessionId + ':' + playerKey).digest('hex');
+      if (!sessionId || !playerKey || idEsperado !== registroId ||
+          !['asistio', 'falto'].includes(String(registro.estado || ''))) {
+        return res.status(409).json({ error: 'El registro no supera la comprobación de integridad y no se ha eliminado.' });
+      }
+      await ref.delete();
+      return res.status(200).json({ ok: true, eliminado: true, registroId });
+    }
+
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'asistencia') {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({ error: user.error });
