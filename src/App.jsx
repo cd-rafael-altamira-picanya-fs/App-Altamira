@@ -11442,7 +11442,7 @@ export default function App() {
 
             {['directiva-tareas','directiva-documentos','directiva-economia','directiva-seguimiento','directiva-agenda'].includes(perfilSubtab) && isAdmin && perfil?.gestionProfileId === 'directiva' && (
               <section className="gestion-colaboraciones-panel">
-                <div className={`card gestion-colaboraciones-cabecera ${perfilSubtab === 'directiva-tareas' ? 'directiva-tareas-area' : ''}`}>
+                <div className="card gestion-colaboraciones-cabecera">
                   <div className="info-card-title"><Shield size={19}/> Área de gestión de Directiva</div>
                   <h3 style={{color:'#f4d36a',margin:'10px 0 6px'}}>
                     {perfilSubtab === 'directiva-tareas' ? 'Tareas pendientes de Directiva' :
@@ -11458,7 +11458,7 @@ export default function App() {
                      'Aquí centralizaremos reuniones, actos y recordatorios, aprovechando la agenda de eventos que ya existe en la aplicación.'}
                   </p>
                   {perfilSubtab === 'directiva-tareas' ? (
-                    <div style={{marginTop:14,display:'grid',gap:12,color:'#111'}}>
+                    <div className="directiva-tareas-content" style={{marginTop:14,display:'grid',gap:12,color:'#111'}}>
                       <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>
                         {[
                           {label:'Pendientes',value:tareasDirectiva.filter(t=>!t.archivada&&t.estado==='pendiente').length},
