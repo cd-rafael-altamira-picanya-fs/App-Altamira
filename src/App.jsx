@@ -11458,7 +11458,7 @@ export default function App() {
                      'Aquí centralizaremos reuniones, actos y recordatorios, aprovechando la agenda de eventos que ya existe en la aplicación.'}
                   </p>
                   {perfilSubtab === 'directiva-tareas' ? (
-                    <div className="directiva-tareas-content" style={{marginTop:14,display:'grid',gap:12,color:'#111'}}>
+                    <div className="directiva-tareas-content" style={{marginTop:14,display:'grid',gap:12}}>
                       <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>
                         {[
                           {label:'Pendientes',value:tareasDirectiva.filter(t=>!t.archivada&&t.estado==='pendiente').length},
