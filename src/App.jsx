@@ -5629,6 +5629,7 @@ export default function App() {
   const [filtroAreaDirectiva, setFiltroAreaDirectiva] = useState('activos');
   const [jugadorSeguimientoId, setJugadorSeguimientoId] = useState('');
   const [notasSeguimientoJugador, setNotasSeguimientoJugador] = useState([]);
+  const [mostrarArchivadosSeguimiento, setMostrarArchivadosSeguimiento] = useState(false);
   const [formSeguimientoJugador, setFormSeguimientoJugador] = useState({tipo:'observacion',fecha:new Date().toISOString().slice(0,10),estado:'abierto',responsable:'',proximaFecha:'',asunto:'',detalle:''});
   const [editandoSeguimientoJugador, setEditandoSeguimientoJugador] = useState('');
   const [cargandoSeguimientoJugador, setCargandoSeguimientoJugador] = useState(false);
@@ -11838,11 +11839,14 @@ export default function App() {
                           {errorSeguimientoJugador && <p className="info-card-sub" role="status">{errorSeguimientoJugador}</p>}
                           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap'}}>
                             <strong>Historial de seguimiento</strong>
-                            <button type="button" className="btn-rsvp" onClick={()=>cargarSeguimientoJugador()} disabled={cargandoSeguimientoJugador}>{cargandoSeguimientoJugador?'Actualizando…':'Actualizar'}</button>
+                            <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
+                              <button type="button" className="btn-rsvp" onClick={()=>setMostrarArchivadosSeguimiento(v=>!v)}>{mostrarArchivadosSeguimiento?'Ver activos':'Ver archivados'}</button>
+                              <button type="button" className="btn-rsvp" onClick={()=>cargarSeguimientoJugador()} disabled={cargandoSeguimientoJugador}>{cargandoSeguimientoJugador?'Actualizando…':'Actualizar'}</button>
+                            </div>
                           </div>
-                          {cargandoSeguimientoJugador ? <p className="info-card-sub">Cargando seguimiento…</p> : notasSeguimientoJugador.filter(r=>!r.archivado).length ? (
+                          {cargandoSeguimientoJugador ? <p className="info-card-sub">Cargando seguimiento…</p> : notasSeguimientoJugador.filter(r=>Boolean(r.archivado)===mostrarArchivadosSeguimiento).length ? (
                             <div style={{display:'grid',gap:9}}>
-                              {notasSeguimientoJugador.filter(r=>!r.archivado).map(r=>(
+                              {notasSeguimientoJugador.filter(r=>Boolean(r.archivado)===mostrarArchivadosSeguimiento).map(r=>(
                                 <article key={r.id} className="card" style={{padding:12,border:'1px solid rgba(202,170,53,.3)'}}>
                                   <div style={{display:'flex',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
                                     <strong style={{color:'#f4d36a'}}>{r.datos?.asunto || 'Seguimiento'}</strong>
@@ -11855,10 +11859,10 @@ export default function App() {
                                     {r.datos?.proximaFecha && <span>Próxima revisión: {String(r.datos.proximaFecha).split('-').reverse().join('/')}</span>}
                                     {r.creadoPor && <span>Registrado por: {r.creadoPor}</span>}
                                   </div>
-                                  <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:10}}>
+                                  {!r.archivado && <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:10}}>
                                     <button type="button" className="btn-rsvp" onClick={()=>{setEditandoSeguimientoJugador(r.id);setFormSeguimientoJugador({...formSeguimientoJugador,...(r.datos||{})});window.scrollTo({top:0,behavior:'smooth'});}}>Editar</button>
                                     <button type="button" className="btn-rsvp" onClick={()=>archivarSeguimientoJugador(r)}>Archivar</button>
-                                  </div>
+                                  </div>}
                                 </article>
                               ))}
                             </div>
