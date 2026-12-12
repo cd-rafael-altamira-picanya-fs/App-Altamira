@@ -26,6 +26,7 @@ import {
 } from 'firebase/firestore';
 import {
   Calendar,
+  Menu,
   Bell,
   Shield,
   Trash2,
@@ -5399,6 +5400,7 @@ export default function App() {
     guardarLocalSeguro(claveLecturasAvisos, JSON.stringify(Array.from(siguiente)));
     enviarLecturasAvisosCompartidas(ids);
   };
+  const [menuDirectivaAbierto, setMenuDirectivaAbierto] = useState(false);
   const [perfilSubtab, setPerfilSubtab] = useState(() => {
     try {
       const guardado = JSON.parse(localStorage.getItem('cdra_perfil') || 'null');
@@ -11219,10 +11221,73 @@ export default function App() {
 
         {tab === 'perfil' && (
           <div>
-            <div className="section-header club-themed-header">
+            <div className="section-header club-themed-header" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12}}>
               <h2 className="section-title"><User size={19} /> Mi Perfil y Usuarios</h2>
-  
+              {isAdmin && perfil?.gestionProfileId === 'directiva' && (
+                <button
+                  type="button"
+                  aria-label="Abrir menú de Directiva"
+                  aria-expanded={menuDirectivaAbierto}
+                  onClick={() => setMenuDirectivaAbierto(true)}
+                  style={{display:'inline-flex',alignItems:'center',gap:8,background:'#102b4e',color:'#f4d36a',border:'1px solid #CAAA35',borderRadius:10,padding:'9px 13px',fontWeight:700,cursor:'pointer',flexShrink:0}}
+                >
+                  <Menu size={21}/> Menú
+                </button>
+              )}
             </div>
+
+            {menuDirectivaAbierto && isAdmin && perfil?.gestionProfileId === 'directiva' && (
+              <div
+                role="presentation"
+                onClick={() => setMenuDirectivaAbierto(false)}
+                style={{position:'fixed',inset:0,zIndex:3000,background:'rgba(3,10,20,.72)',display:'flex',justifyContent:'flex-start'}}
+              >
+                <aside
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Menú de gestión de Directiva"
+                  onClick={(e) => e.stopPropagation()}
+                  style={{width:'min(88vw,360px)',height:'100%',overflowY:'auto',background:'#102b4e',borderRight:'3px solid #CAAA35',boxShadow:'8px 0 28px rgba(0,0,0,.35)',padding:'18px 14px',boxSizing:'border-box'}}
+                >
+                  <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,paddingBottom:14,borderBottom:'1px solid rgba(244,211,106,.35)'}}>
+                    <div>
+                      <div style={{fontWeight:800,color:'#f4d36a',fontSize:18}}>C.D. Rafael Altamira</div>
+                      <div style={{fontSize:12,color:'#dbe7f5'}}>Menú de Directiva</div>
+                    </div>
+                    <button type="button" aria-label="Cerrar menú" onClick={() => setMenuDirectivaAbierto(false)} style={{background:'rgba(255,255,255,.1)',color:'#fff',border:'1px solid rgba(255,255,255,.25)',borderRadius:9,padding:'7px 11px',fontSize:22,cursor:'pointer',lineHeight:1}}>×</button>
+                  </div>
+                  <div style={{display:'grid',gap:7,marginTop:14}}>
+                    <div style={{fontSize:11,fontWeight:800,letterSpacing:'.08em',color:'#f4d36a',padding:'5px 8px'}}>GESTIÓN PRINCIPAL</div>
+                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('panel-directiva');setMenuDirectivaAbierto(false);}}><Shield size={17}/> Panel Directiva</button>
+                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('mi-perfil');setMenuDirectivaAbierto(false);}}><User size={17}/> Mi perfil</button>
+                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('usuarios');setMenuDirectivaAbierto(false);cargarPerfilesSiToca(true);}}><User size={17}/> Usuarios del club ({totalPerfilesVisibles})</button>
+                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('colaboraciones');setMenuDirectivaAbierto(false);}}><Handshake size={17}/> Solicitudes de colaboración</button>
+                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'space-between'}} onClick={() => {setTab('avisos');setMenuDirectivaAbierto(false);}}>
+                      <span style={{display:'inline-flex',alignItems:'center',gap:8}}><Bell size={17}/> Avisos y comunicación</span>
+                      <span style={{display:'inline-flex',gap:5,alignItems:'center',fontSize:11}}>
+                        <span style={{background:'#334155',color:'#fff',borderRadius:12,padding:'3px 7px'}}>Sin leer: {resumenPanelDirectiva.avisosSinLeer}</span>
+                        <span style={{background:'#8b1e2d',color:'#fff',borderRadius:12,padding:'3px 7px'}}>Urgentes: {resumenPanelDirectiva.avisosUrgentes}</span>
+                      </span>
+                    </button>
+
+                    <div style={{fontSize:11,fontWeight:800,letterSpacing:'.08em',color:'#f4d36a',padding:'12px 8px 5px',borderTop:'1px solid rgba(244,211,106,.25)',marginTop:5}}>ACCESOS DIRECTOS</div>
+                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('usuarios');setMenuDirectivaAbierto(false);cargarPerfilesSiToca(true);}}><User size={17}/> Usuarios y perfiles</button>
+                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setTab('plantilla');setMenuDirectivaAbierto(false);}}><Trophy size={17}/> Equipos y plantilla</button>
+                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setTab('partidos');setMenuDirectivaAbierto(false);}}><Calendar size={17}/> Actividad deportiva</button>
+                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setTab('avisos');setMenuDirectivaAbierto(false);}}><Bell size={17}/> Comunicación y avisos</button>
+                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('colaboraciones');setMenuDirectivaAbierto(false);}}><Handshake size={17}/> Colaboraciones</button>
+                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('mi-perfil');setMenuDirectivaAbierto(false);}}><Lock size={17}/> Seguridad y cuenta</button>
+
+                    <div style={{fontSize:11,fontWeight:800,letterSpacing:'.08em',color:'#f4d36a',padding:'12px 8px 5px',borderTop:'1px solid rgba(244,211,106,.25)',marginTop:5}}>NUEVAS ÁREAS DE GESTIÓN</div>
+                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-tareas');setMenuDirectivaAbierto(false);}}><Pencil size={17}/> Tareas de Directiva</button>
+                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-documentos');setMenuDirectivaAbierto(false);}}><Camera size={17}/> Documentos y vencimientos</button>
+                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-economia');setMenuDirectivaAbierto(false);}}><Lock size={17}/> Economía del club</button>
+                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-seguimiento');setMenuDirectivaAbierto(false);}}><User size={17}/> Seguimiento de jugadores</button>
+                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-agenda');setMenuDirectivaAbierto(false);}}><Calendar size={17}/> Agenda interna</button>
+                  </div>
+                </aside>
+              </div>
+            )}
 
             <div className="subtabs club-themed-tabs category-bar section-switcher">
               {isAdmin && perfil?.gestionProfileId === 'directiva' && (
