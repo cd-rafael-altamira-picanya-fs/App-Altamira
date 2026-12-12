@@ -269,12 +269,27 @@ export default async function handler(req, res) {
       if ((requiredByArea[area] || []).some(field => !String(datos[field] || '').trim())) return res.status(400).json({error:'Completa todos los campos obligatorios.'});
       if (['cuotas','economia'].includes(area) && (!Number.isFinite(Number(datos.importe)) || Number(datos.importe) <= 0)) return res.status(400).json({error:'Introduce un importe mayor que cero.'});
       if (area === 'inventario' && (!Number.isInteger(Number(datos.cantidad)) || Number(datos.cantidad) < 0)) return res.status(400).json({error:'La cantidad debe ser un número entero igual o superior a cero.'});
-      if (area === 'economia' && !['ingreso','gasto'].includes(datos.tipo)) return res.status(400).json({error:'Selecciona si es ingreso o gasto.'});
-      if (area === 'cuotas' && datos.estado && !['pendiente','pagada','parcial'].includes(datos.estado)) return res.status(400).json({error:'El estado de la cuota no es válido.'});
-      if (area === 'documentos' && datos.estado && !['vigente','pendiente','renovar','caducado'].includes(datos.estado)) return res.status(400).json({error:'El estado del documento no es válido.'});
-      if (area === 'incidencias' && datos.estado && !['abierta','en_curso','resuelta'].includes(datos.estado)) return res.status(400).json({error:'El estado de la incidencia no es válido.'});
+      const opcionesPorCampo = {
+        'cuotas.estado':['pendiente','pagada','parcial'],
+        'inventario.estado':['disponible','asignado','reponer','reparacion'],
+        'incidencias.categoria':['instalacion','material','organizacion','convivencia','otro'],
+        'incidencias.prioridad':['baja','media','alta','urgente'],
+        'incidencias.estado':['abierta','en_curso','resuelta'],
+        'documentos.estado':['vigente','pendiente','renovar','caducado'],
+        'economia.tipo':['ingreso','gasto']
+      };
+      for (const [clave, opciones] of Object.entries(opcionesPorCampo)) {
+        const [areaCampo, campo] = clave.split('.');
+        if (areaCampo === area && datos[campo] && !opciones.includes(datos[campo])) return res.status(400).json({error:'El valor seleccionado en «'+campo+'» no es válido.'});
+      }
+      if (datos.email && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(datos.email)) return res.status(400).json({error:'Introduce un correo electrónico válido.'});
       for (const field of ['fecha','fechaVencimiento','seguimiento']) {
-        if (datos[field] && !/^\\d{4}-\\d{2}-\\d{2}$/.test(datos[field])) return res.status(400).json({error:'Una de las fechas no tiene un formato válido.'});
+        if (datos[field]) {
+          const match = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(datos[field]);
+          if (!match) return res.status(400).json({error:'Una de las fechas no tiene un formato válido.'});
+          const fecha = new Date(Date.UTC(Number(match[1]), Number(match[2])-1, Number(match[3])));
+          if (fecha.getUTCFullYear() !== Number(match[1]) || fecha.getUTCMonth() !== Number(match[2])-1 || fecha.getUTCDate() !== Number(match[3])) return res.status(400).json({error:'Una de las fechas no existe en el calendario.'});
+        }
       }
       if (registroId && !ref) return res.status(400).json({error:'El identificador del registro no es válido.'});
       if (ref) {
