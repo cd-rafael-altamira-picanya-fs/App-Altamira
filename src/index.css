@@ -4011,3 +4011,15 @@ body .patrocinadores-page .patrocinadores-contacto-final p {
 .directiva-tareas-form button[type="submit"] {
   color: #CAAA35 !important;
 }
+
+
+/* Todo el texto del área Tareas de Directiva en negro, incluidos filtros y botones. */
+.directiva-tareas-area,
+.directiva-tareas-area :is(h1,h2,h3,h4,h5,h6,p,span,strong,b,label,small,em,a,button,input,textarea,select,option,div,article) {
+  color: #111 !important;
+}
+.directiva-tareas-area input::placeholder,
+.directiva-tareas-area textarea::placeholder {
+  color: #111 !important;
+  opacity: 1 !important;
+}
