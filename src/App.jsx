@@ -11444,13 +11444,13 @@ export default function App() {
               <section className="gestion-colaboraciones-panel">
                 <div className="card gestion-colaboraciones-cabecera">
                   <div className="info-card-title"><Shield size={19}/> Área de gestión de Directiva</div>
-                  <h3 style={{color:'#f4d36a',margin:'10px 0 6px'}}>
+                  <h3 style={{color:'#111',margin:'10px 0 6px'}}>
                     {perfilSubtab === 'directiva-tareas' ? 'Tareas pendientes de Directiva' :
                      perfilSubtab === 'directiva-documentos' ? 'Documentos y vencimientos' :
                      perfilSubtab === 'directiva-economia' ? 'Economía del club' :
                      perfilSubtab === 'directiva-seguimiento' ? 'Seguimiento de jugadores' : 'Agenda interna'}
                   </h3>
-                  <p className="info-card-sub">
+                  <p className="info-card-sub" style={perfilSubtab === 'directiva-tareas' ? {color:'#111'} : undefined}>
                     {perfilSubtab === 'directiva-tareas' ? 'Aquí organizaremos las tareas, responsables, prioridades, fechas límite y su estado.' :
                      perfilSubtab === 'directiva-documentos' ? 'Aquí organizaremos los documentos del club y sus fechas de caducidad o renovación.' :
                      perfilSubtab === 'directiva-economia' ? 'Aquí llevaremos el registro económico, cuotas, ingresos, gastos y resúmenes.' :
@@ -11492,7 +11492,7 @@ export default function App() {
                           </label>
                         </div>
                         <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-                          <button type="submit" className="btn-primary" style={{color:'#111'}} disabled={guardandoTareaDirectiva}>{guardandoTareaDirectiva ? 'Guardando…' : editandoTareaDirectiva ? 'Guardar cambios' : 'Crear tarea'}</button>
+                          <button type="submit" className="btn-primary" style={{color:'#CAAA35'}} disabled={guardandoTareaDirectiva}>{guardandoTareaDirectiva ? 'Guardando…' : editandoTareaDirectiva ? 'Guardar cambios' : 'Crear tarea'}</button>
                           {editandoTareaDirectiva && <button type="button" className="btn-rsvp" style={{color:'#111'}} onClick={()=>{setEditandoTareaDirectiva('');setNuevaTareaDirectiva({titulo:'',descripcion:'',responsable:'',fechaLimite:'',prioridad:'media'});}}>Cancelar edición</button>}
                         </div>
                       </form>
