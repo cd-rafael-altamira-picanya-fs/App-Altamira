@@ -4013,34 +4013,19 @@ body .patrocinadores-page .patrocinadores-contacto-final p {
 }
 
 
-/* Todo el texto del área Tareas de Directiva en negro, incluidos filtros y botones. */
-.directiva-tareas-area,
-.directiva-tareas-area :is(h1,h2,h3,h4,h5,h6,p,span,strong,b,label,small,em,a,button,input,textarea,select,option,div,article) {
-  color: #111 !important;
-}
-.directiva-tareas-area input::placeholder,
-.directiva-tareas-area textarea::placeholder {
-  color: #111 !important;
-  opacity: 1 !important;
-}
-
-
-/* Corrección de especificidad: el estilo general de la cabecera Directiva
-   forzaba .info-card-sub a blanco y prevalecía sobre el área de tareas. */
-.gestion-colaboraciones-cabecera.directiva-tareas-area,
-.gestion-colaboraciones-cabecera.directiva-tareas-area :is(h1,h2,h3,h4,h5,h6,p,span,strong,b,label,small,em,a,button,input,textarea,select,option,div,article),
-.gestion-colaboraciones-cabecera.directiva-tareas-area .info-card-sub,
-.gestion-colaboraciones-cabecera.directiva-tareas-area .info-card-title {
+/* Texto negro limitado al contenido de tareas; conserva los colores de la cabecera exterior. */
+.directiva-tareas-content,
+.directiva-tareas-content :is(h1,h2,h3,h4,h5,h6,p,span,strong,b,label,small,em,a,button,input,textarea,select,option,div,article) {
   color: #111 !important;
   -webkit-text-fill-color: #111 !important;
 }
-.gestion-colaboraciones-cabecera.directiva-tareas-area input::placeholder,
-.gestion-colaboraciones-cabecera.directiva-tareas-area textarea::placeholder {
+.directiva-tareas-content input::placeholder,
+.directiva-tareas-content textarea::placeholder {
   color: #111 !important;
   -webkit-text-fill-color: #111 !important;
   opacity: 1 !important;
 }
-.gestion-colaboraciones-cabecera.directiva-tareas-area button {
+.directiva-tareas-volver {
   color: #111 !important;
   -webkit-text-fill-color: #111 !important;
 }
