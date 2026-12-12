@@ -286,7 +286,7 @@ export default async function handler(req, res) {
         if (areaCampo === area && datos[campo] && !opciones.includes(datos[campo])) return res.status(400).json({error:'El valor seleccionado en «'+campo+'» no es válido.'});
       }
       if (datos.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.email)) return res.status(400).json({error:'Introduce un correo electrónico válido.'});
-      if (datos.hora && !/^([01]\\d|2[0-3]):[0-5]\\d$/.test(datos.hora)) return res.status(400).json({error:'La hora debe tener el formato HH:MM.'});
+      if (datos.hora && !/^([01]\d|2[0-3]):[0-5]\\d$/.test(datos.hora)) return res.status(400).json({error:'La hora debe tener el formato HH:MM.'});
       for (const field of ['fecha','fechaVencimiento','seguimiento']) {
         if (datos[field]) {
           const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(datos[field]);
