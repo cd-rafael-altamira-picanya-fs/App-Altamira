@@ -5552,8 +5552,17 @@ export default function App() {
   const guardarRegistroAreaDirectiva = async (event) => {
     event?.preventDefault?.();
     if (!areaDirectivaActual || !auth.currentUser) return;
-    const primerCampo = areaDirectivaActual.campos.find(c=>c.required);
-    if (primerCampo && !String(formAreaDirectiva[primerCampo.key] || '').trim()) { setErrorAreaDirectiva('Completa el campo «'+primerCampo.label+'».'); return; }
+    const camposObligatorios = areaDirectivaActual.campos.filter(c=>c.required);
+    const campoVacio = camposObligatorios.find(c=>!String(formAreaDirectiva[c.key] ?? '').trim());
+    if (campoVacio) { setErrorAreaDirectiva('Completa el campo «'+campoVacio.label+'».'); return; }
+    if (areaDirectivaActual.area === 'cuotas' || areaDirectivaActual.area === 'economia') {
+      const importe = Number(formAreaDirectiva.importe);
+      if (!Number.isFinite(importe) || importe <= 0) { setErrorAreaDirectiva('El importe debe ser mayor que cero.'); return; }
+    }
+    if (areaDirectivaActual.area === 'inventario') {
+      const cantidad = Number(formAreaDirectiva.cantidad);
+      if (!Number.isInteger(cantidad) || cantidad < 0) { setErrorAreaDirectiva('La cantidad debe ser un número entero igual o superior a cero.'); return; }
+    }
     setGuardandoAreaDirectiva(true); setErrorAreaDirectiva('');
     try {
       const token = await auth.currentUser.getIdToken();
@@ -11636,15 +11645,15 @@ export default function App() {
                       })()}
                     </div>
                   ) : areaDirectivaActual ? (
-                    <div style={{marginTop:14,display:'grid',gap:12}}>
-                      <form onSubmit={guardarRegistroAreaDirectiva} className="form-box" style={{display:'grid',gap:10,border:'1px solid rgba(202,170,53,.35)',borderRadius:12,padding:12}}>
+                    <div className="directiva-area-management" style={{marginTop:14,display:'grid',gap:12}}>
+                      <form onSubmit={guardarRegistroAreaDirectiva} className="form-box directiva-area-form" style={{display:'grid',gap:10,border:'1px solid rgba(202,170,53,.35)',borderRadius:12,padding:12}}>
                         <strong style={{color:'#f4d36a'}}>{editandoRegistroArea ? 'Editar registro' : 'Nuevo registro'}</strong>
                         {areaDirectivaActual.campos.map(campo => (
                           <label key={campo.key} style={{display:'grid',gap:5,fontSize:13}}>
                             {campo.label}{campo.required ? ' *' : ''}
-                            {campo.type === 'textarea' ? <textarea rows={3} maxLength={1500} required={Boolean(campo.required)} value={formAreaDirectiva[campo.key] || ''} onChange={e=>setFormAreaDirectiva(v=>({...v,[campo.key]:e.target.value}))} style={{padding:10,borderRadius:8,color:'#111',background:'#fff'}}/> :
-                             campo.type === 'select' ? <select required={Boolean(campo.required)} value={formAreaDirectiva[campo.key] || ''} onChange={e=>setFormAreaDirectiva(v=>({...v,[campo.key]:e.target.value}))} style={{padding:10,borderRadius:8,color:'#111',background:'#fff'}}><option value="">Selecciona…</option>{campo.options.map(op=><option key={op[0]} value={op[0]}>{op[1]}</option>)}</select> :
-                             <input required={Boolean(campo.required)} type={campo.type || 'text'} min={campo.type==='number' ? '0' : undefined} step={campo.type==='number' ? (campo.key==='cantidad' ? '1' : '0.01') : undefined} maxLength={campo.type==='number' || campo.type==='date' ? undefined : 180} placeholder={campo.placeholder || ''} value={formAreaDirectiva[campo.key] || ''} onChange={e=>setFormAreaDirectiva(v=>({...v,[campo.key]:e.target.value}))} style={{padding:10,borderRadius:8,color:'#111',background:'#fff',width:'100%',boxSizing:'border-box'}}/>}
+                            {campo.type === 'textarea' ? <textarea className="directiva-area-field" rows={3} maxLength={1500} required={Boolean(campo.required)} value={formAreaDirectiva[campo.key] || ''} onChange={e=>setFormAreaDirectiva(v=>({...v,[campo.key]:e.target.value}))} style={{padding:10,borderRadius:8,color:'#111',background:'#fff'}}/> :
+                             campo.type === 'select' ? <select className="directiva-area-field" required={Boolean(campo.required)} value={formAreaDirectiva[campo.key] || ''} onChange={e=>setFormAreaDirectiva(v=>({...v,[campo.key]:e.target.value}))} style={{padding:10,borderRadius:8,color:'#111',background:'#fff'}}><option value="">Selecciona…</option>{campo.options.map(op=><option key={op[0]} value={op[0]}>{op[1]}</option>)}</select> :
+                             <input className="directiva-area-field" required={Boolean(campo.required)} type={campo.type || 'text'} min={campo.type==='number' ? (campo.key==='importe' ? '0.01' : '0') : undefined} step={campo.type==='number' ? (campo.key==='cantidad' ? '1' : '0.01') : undefined} maxLength={campo.type==='number' || campo.type==='date' ? undefined : 180} placeholder={campo.placeholder || ''} value={formAreaDirectiva[campo.key] || ''} onChange={e=>setFormAreaDirectiva(v=>({...v,[campo.key]:e.target.value}))} style={{padding:10,borderRadius:8,color:'#111',background:'#fff',width:'100%',boxSizing:'border-box'}}/>}
                           </label>
                         ))}
                         <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
@@ -11655,7 +11664,7 @@ export default function App() {
                       {errorAreaDirectiva && <p className="info-card-sub" role="status">{errorAreaDirectiva}</p>}
                       <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center',flexWrap:'wrap'}}>
                         <strong>Registros guardados</strong>
-                        <select aria-label="Filtrar registros" value={filtroAreaDirectiva} onChange={e=>setFiltroAreaDirectiva(e.target.value)} style={{padding:8,borderRadius:8}}>
+                        <select className="directiva-area-filter" aria-label="Filtrar registros" value={filtroAreaDirectiva} onChange={e=>setFiltroAreaDirectiva(e.target.value)} style={{padding:8,borderRadius:8}}>
                           <option value="activos">Activos</option><option value="todos">Todos, incluidos archivados</option>
                         </select>
                       </div>
