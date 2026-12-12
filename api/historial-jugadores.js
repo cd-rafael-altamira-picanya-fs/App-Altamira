@@ -192,6 +192,72 @@ export default async function handler(req, res) {
   try {
     const { auth, db } = services();
 
+    // Seguimiento interno de jugadores: notas separadas del historial deportivo oficial.
+    if (req.method === 'GET' && String(req.query?.tipo || '') === 'seguimiento-jugadores') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({error:user.error});
+      if (user.management?.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva puede consultar el seguimiento de jugadores.'});
+      const jugadorId = String(req.query?.jugadorId || '').trim();
+      if (!/^[a-zA-Z0-9_-]{1,180}$/.test(jugadorId)) return res.status(400).json({error:'Selecciona un jugador válido.'});
+      const snap = await db.collection('seguimiento_jugadores').where('jugadorId','==',jugadorId).limit(300).get();
+      const registros = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.datos?.fecha||'').localeCompare(String(a.datos?.fecha||'')));
+      return res.status(200).json({ok:true,registros});
+    }
+    if (req.method === 'POST' && ['guardar-seguimiento-jugador','archivar-seguimiento-jugador'].includes(String(req.body?.action || ''))) {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({error:user.error});
+      if (user.management?.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva puede gestionar el seguimiento de jugadores.'});
+      const registroId = String(req.body?.registroId || '').trim();
+      if (req.body.action === 'archivar-seguimiento-jugador') {
+        if (!/^[a-zA-Z0-9_-]{1,180}$/.test(registroId)) return res.status(400).json({error:'La nota seleccionada no es válida.'});
+        const ref = db.collection('seguimiento_jugadores').doc(registroId);
+        const actual = await ref.get();
+        if (!actual.exists) return res.status(404).json({error:'La nota ya no existe.'});
+        if (!actual.data()?.archivado) await ref.update({archivado:true,archivadoPor:user.management.nombre,archivadoEn:FieldValue.serverTimestamp(),actualizadoEn:FieldValue.serverTimestamp()});
+        return res.status(200).json({ok:true,archivado:true,registroId});
+      }
+      const jugador = req.body?.jugador || {};
+      const jugadorId = String(jugador.id || '').trim();
+      const nombre = String(jugador.nombre || '').trim().slice(0,100);
+      const categoria = String(jugador.categoria || '').trim().slice(0,100);
+      if (!/^[a-zA-Z0-9_-]{1,180}$/.test(jugadorId) || !nombre) return res.status(400).json({error:'El jugador seleccionado no es válido.'});
+      const raw = req.body?.datos && typeof req.body.datos === 'object' ? req.body.datos : {};
+      const datos = {
+        tipo:String(raw.tipo||'observacion').trim(),
+        fecha:String(raw.fecha||'').trim(),
+        estado:String(raw.estado||'abierto').trim(),
+        responsable:String(raw.responsable||'').trim().slice(0,100),
+        proximaFecha:String(raw.proximaFecha||'').trim(),
+        asunto:String(raw.asunto||'').trim().slice(0,120),
+        detalle:String(raw.detalle||'').trim().slice(0,1500)
+      };
+      if (!datos.asunto || !datos.detalle || !datos.fecha) return res.status(400).json({error:'Completa el asunto, el detalle y la fecha.'});
+      if (!['observacion','deportivo','asistencia','bienestar','administrativo','reunion'].includes(datos.tipo)) return res.status(400).json({error:'El tipo de seguimiento no es válido.'});
+      if (!['abierto','en_seguimiento','resuelto'].includes(datos.estado)) return res.status(400).json({error:'El estado del seguimiento no es válido.'});
+      for (const field of ['fecha','proximaFecha']) {
+        if (datos[field]) {
+          const match=/^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(datos[field]);
+          if (!match) return res.status(400).json({error:'Una de las fechas no tiene un formato válido.'});
+          const date=new Date(Date.UTC(Number(match[1]),Number(match[2])-1,Number(match[3])));
+          if(date.getUTCFullYear()!==Number(match[1])||date.getUTCMonth()!==Number(match[2])-1||date.getUTCDate()!==Number(match[3])) return res.status(400).json({error:'Una de las fechas no existe en el calendario.'});
+        }
+      }
+      const collection=db.collection('seguimiento_jugadores');
+      if (registroId) {
+        if (!/^[a-zA-Z0-9_-]{1,180}$/.test(registroId)) return res.status(400).json({error:'El identificador de la nota no es válido.'});
+        const ref=collection.doc(registroId);
+        const actual=await ref.get();
+        if(!actual.exists) return res.status(404).json({error:'La nota ya no existe.'});
+        if(actual.data()?.archivado) return res.status(409).json({error:'La nota está archivada y no se puede editar.'});
+        if(String(actual.data()?.jugadorId||'')!==jugadorId) return res.status(409).json({error:'La nota no pertenece al jugador seleccionado.'});
+        await ref.update({datos,actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp()});
+        return res.status(200).json({ok:true,registroId});
+      }
+      const ref=collection.doc();
+      await ref.set({jugadorId,nombre,categoria,datos,archivado:false,creadoPor:user.management.nombre,creadoEn:FieldValue.serverTimestamp(),actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp()});
+      return res.status(201).json({ok:true,registroId:ref.id});
+    }
+
     // Módulos de gestión de Directiva: colecciones independientes y acceso exclusivo a Directiva.
     const areasGestionDirectiva = {
       cuotas: { collection:'cuotas_club', fields:['jugador','categoria','temporada','importe','estado','fecha','observaciones'] },
