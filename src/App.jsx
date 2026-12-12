@@ -11442,7 +11442,7 @@ export default function App() {
 
             {['directiva-tareas','directiva-documentos','directiva-economia','directiva-seguimiento','directiva-agenda'].includes(perfilSubtab) && isAdmin && perfil?.gestionProfileId === 'directiva' && (
               <section className="gestion-colaboraciones-panel">
-                <div className="card gestion-colaboraciones-cabecera">
+                <div className={`card gestion-colaboraciones-cabecera ${perfilSubtab === 'directiva-tareas' ? 'directiva-tareas-area' : ''}`}>
                   <div className="info-card-title"><Shield size={19}/> Área de gestión de Directiva</div>
                   <h3 style={{color:'#f4d36a',margin:'10px 0 6px'}}>
                     {perfilSubtab === 'directiva-tareas' ? 'Tareas pendientes de Directiva' :
@@ -11492,7 +11492,7 @@ export default function App() {
                           </label>
                         </div>
                         <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-                          <button type="submit" className="btn-primary" style={{color:'#CAAA35'}} disabled={guardandoTareaDirectiva}>{guardandoTareaDirectiva ? 'Guardando…' : editandoTareaDirectiva ? 'Guardar cambios' : 'Crear tarea'}</button>
+                          <button type="submit" className="btn-primary" style={{color:'#111'}} disabled={guardandoTareaDirectiva}>{guardandoTareaDirectiva ? 'Guardando…' : editandoTareaDirectiva ? 'Guardar cambios' : 'Crear tarea'}</button>
                           {editandoTareaDirectiva && <button type="button" className="btn-rsvp" style={{color:'#111'}} onClick={()=>{setEditandoTareaDirectiva('');setNuevaTareaDirectiva({titulo:'',descripcion:'',responsable:'',fechaLimite:'',prioridad:'media'});}}>Cancelar edición</button>}
                         </div>
                       </form>
@@ -11543,7 +11543,7 @@ export default function App() {
                   ) : (
                     <p className="info-card-sub" style={{marginTop:10}}>Área creada para configurar paso a paso. Todavía no guarda datos nuevos.</p>
                   )}
-                  <button type="button" className="btn-primary" style={{marginTop:12,color:'#111'}} onClick={() => setPerfilSubtab('panel-directiva')}>Volver al Panel Directiva</button>
+                  <button type="button" className="btn-primary directiva-tareas-volver" style={{marginTop:12,color:'#111'}} onClick={() => setPerfilSubtab('panel-directiva')}>Volver al Panel Directiva</button>
                 </div>
               </section>
             )}
