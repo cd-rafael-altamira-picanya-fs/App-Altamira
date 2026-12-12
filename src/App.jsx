@@ -11389,44 +11389,6 @@ export default function App() {
               </div>
             )}
 
-            <div className="subtabs club-themed-tabs category-bar section-switcher">
-              {isAdmin && perfil?.gestionProfileId === 'directiva' && (
-                <button
-                  type="button"
-                  className={`subtab category-pill ${perfilSubtab === 'panel-directiva' ? 'active' : ''}`}
-                  onClick={() => setPerfilSubtab('panel-directiva')}
-                >
-                  <Shield size={15} /> Panel Directiva
-                </button>
-              )}
-              <button
-                type="button"
-                className={`subtab category-pill ${perfilSubtab === 'mi-perfil' ? 'active' : ''}`}
-                onClick={() => setPerfilSubtab('mi-perfil')}
-              >
-                Mi perfil
-              </button>
-              <button
-                type="button"
-                className={`subtab category-pill ${perfilSubtab === 'usuarios' ? 'active' : ''}`}
-                onClick={() => {
-                  setPerfilSubtab('usuarios');
-                  cargarPerfilesSiToca(true);
-                }}
-              >
-                Usuarios del club ({totalPerfilesVisibles})
-              </button>
-              {isAdmin && perfil?.gestionProfileId === 'directiva' && (
-                <button
-                  type="button"
-                  className={`subtab category-pill ${perfilSubtab === 'colaboraciones' ? 'active' : ''}`}
-                  onClick={() => setPerfilSubtab('colaboraciones')}
-                >
-                  <Handshake size={15} /> Solicitudes de colaboración
-                </button>
-              )}
-            </div>
-
             {perfilSubtab === 'panel-directiva' && isAdmin && perfil?.gestionProfileId === 'directiva' && (
               <section className="gestion-colaboraciones-panel">
                 <div className="card gestion-colaboraciones-cabecera">
