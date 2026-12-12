@@ -5578,11 +5578,6 @@ export default function App() {
       await cargarRegistrosAreaDirectiva(areaDirectivaActual.area);
     } catch (error) { setErrorAreaDirectiva(error.message || 'No se pudo archivar el registro.'); }
   };
-  useEffect(() => {
-    if (tab !== 'perfil' || !areaDirectivaActual || !isAdmin || perfil?.gestionProfileId !== 'directiva') return;
-    setFormAreaDirectiva({}); setEditandoRegistroArea(''); setFiltroAreaDirectiva('activos');
-    cargarRegistrosAreaDirectiva(areaDirectivaActual.area);
-  }, [tab, perfilSubtab, isAdmin, perfil?.gestionProfileId]);
   const [perfilSubtab, setPerfilSubtab] = useState(() => {
     try {
       const guardado = JSON.parse(localStorage.getItem('cdra_perfil') || 'null');
@@ -5597,6 +5592,12 @@ export default function App() {
     try { return localStorage.getItem('cdra_admin_activa') === '1'; }
     catch (error) { console.warn('No se pudo leer el estado local de Directiva.', error); return false; }
   });
+  useEffect(() => {
+    if (tab !== 'perfil' || !areaDirectivaActual || !isAdmin || perfil?.gestionProfileId !== 'directiva') return;
+    setFormAreaDirectiva({}); setEditandoRegistroArea(''); setFiltroAreaDirectiva('activos');
+    cargarRegistrosAreaDirectiva(areaDirectivaActual.area);
+  }, [tab, perfilSubtab, isAdmin, perfil?.gestionProfileId]);
+
   useEffect(() => {
     if (tab !== 'perfil' || perfilSubtab !== 'directiva-tareas' || !isAdmin || perfil?.gestionProfileId !== 'directiva') return;
     cargarTareasDirectiva();
