@@ -5746,6 +5746,25 @@ export default function App() {
     return { jugadores, sesiones: sesiones.size, porcentajeEntrenos: porcentaje(totalEntrenos), porcentajePartidos: porcentaje(totalPartidos), totalEntrenos: totalEntrenos.length, totalPartidos: totalPartidos.length };
   }, [registrosAsistenciaSesiones]);
 
+  const registrosAsistenciaPorSesion = useMemo(() => {
+    const grupos = new Map();
+    for (const registro of registrosAsistenciaSesiones) {
+      if (!registro?.id || !['asistio', 'falto'].includes(String(registro.estado || ''))) continue;
+      const clave = String(registro.sessionId || registro.id);
+      const grupo = grupos.get(clave) || {
+        sessionId: clave, tipo: registro.tipo, fecha: registro.fecha,
+        titulo: registro.titulo, categoria: registro.categoriaSesion || registro.categoria,
+        jugadores: []
+      };
+      grupo.jugadores.push(registro);
+      grupos.set(clave, grupo);
+    }
+    return Array.from(grupos.values()).map(grupo => ({
+      ...grupo,
+      jugadores: grupo.jugadores.sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es'))
+    })).sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
+  }, [registrosAsistenciaSesiones]);
+
 
   const { totalPorJugarCategoria, totalJugadosCategoria } = useMemo(() => {
     const listaSegura = Array.isArray(partidosLista) && partidosLista.length > 0 ? partidosLista : PARTIDOS_BASE_FFCV;
@@ -5863,6 +5882,31 @@ export default function App() {
     }
   };
 
+  const eliminarRegistroAsistenciaSesion = async (registro) => {
+    if (!registro?.id || !auth.currentUser) {
+      setErrorRegistroAsistencia('No se pudo identificar el registro o la sesión de gestión.');
+      return;
+    }
+    const nombre = String(registro.nombre || 'este jugador');
+    const sesion = String(registro.titulo || (registro.tipo === 'partido' ? 'Partido' : 'Entrenamiento'));
+    if (!window.confirm('¿Eliminar la marca de asistencia de ' + nombre + ' en «' + sesion + '» del ' + String(registro.fecha || '') + '? Solo se eliminará esta marca; las demás sesiones del jugador se conservarán.')) return;
+    setErrorRegistroAsistencia('');
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/historial-jugadores', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ action: 'eliminar-asistencia-sesion', registroId: registro.id })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo eliminar la marca de asistencia.');
+      await cargarRegistrosAsistenciaSesiones();
+      setErrorRegistroAsistencia('Marca de ' + nombre + ' eliminada de esa sesión.');
+    } catch (error) {
+      setErrorRegistroAsistencia(error.message || 'No se pudo eliminar la marca de asistencia.');
+    }
+  };
+
   useEffect(() => {
     if (!sesionIniciada) return;
     if (!['directiva', 'dani', 'sergio'].includes(String(perfil?.gestionProfileId || ''))) return;
@@ -5927,6 +5971,28 @@ export default function App() {
             </div>)}
           </div>
         ) : <p className="info-card-sub" style={{marginTop:8}}>Todavía no hay asistencias reales registradas. Las estadísticas comenzarán cuando se guarden las primeras sesiones; no se inventan datos anteriores.</p>}
+        <div style={{marginTop:16,borderTop:'1px solid rgba(202,170,53,.25)',paddingTop:12}}>
+          <div className="info-card-title">Registros guardados · jugadores por sesión</div>
+          {registrosAsistenciaPorSesion.length ? (
+            <div style={{display:'grid',gap:10,marginTop:9}}>
+              {registrosAsistenciaPorSesion.map(sesion => (
+                <section key={sesion.sessionId} style={{padding:10,borderRadius:10,background:'rgba(255,255,255,.045)',border:'1px solid rgba(202,170,53,.18)'}}>
+                  <div style={{color:'#f4d36a',fontWeight:750}}>{sesion.tipo === 'partido' ? 'Partido' : 'Entrenamiento'} · {sesion.fecha || 'Sin fecha'}</div>
+                  <div className="info-card-sub" style={{marginTop:2}}>{sesion.titulo || 'Sesión'}{sesion.categoria ? ' · ' + sesion.categoria : ''}</div>
+                  <div style={{display:'grid',gap:7,marginTop:9}}>
+                    {sesion.jugadores.map(registro => (
+                      <div key={registro.id} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) auto auto',gap:8,alignItems:'center',padding:'7px 8px',borderRadius:8,background:'rgba(255,255,255,.045)'}}>
+                        <span style={{color:'#fff',fontWeight:600}}>{registro.nombre || 'Jugador'}<span className="info-card-sub" style={{display:'block'}}>{registro.categoria || ''}</span></span>
+                        <span style={{fontSize:12,fontWeight:750,color:registro.estado === 'asistio' ? '#9fe0b0' : '#ffaaaa',whiteSpace:'nowrap'}}>{registro.estado === 'asistio' ? 'Asistió' : 'Faltó'}</span>
+                        <button type="button" className="btn-rsvp" onClick={() => eliminarRegistroAsistenciaSesion(registro)} style={{padding:'7px 9px',fontSize:12,border:'1px solid rgba(220,100,100,.55)',color:'#ffb5b5'}}>Eliminar</button>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          ) : <p className="info-card-sub" style={{marginTop:8}}>Todavía no hay marcas guardadas para mostrar.</p>}
+        </div>
       </div>
     </div>
   );
