@@ -3991,3 +3991,23 @@ body .patrocinadores-page .patrocinadores-contacto-final p {
   min-width: 0 !important;
   box-sizing: border-box !important;
 }
+
+
+/* Texto negro solo en el formulario de creación/edición de tareas de Directiva. */
+.directiva-tareas-form,
+.directiva-tareas-form label,
+.directiva-tareas-form strong,
+.directiva-tareas-form input,
+.directiva-tareas-form textarea,
+.directiva-tareas-form select,
+.directiva-tareas-form option {
+  color: #111 !important;
+}
+.directiva-tareas-form input::placeholder,
+.directiva-tareas-form textarea::placeholder {
+  color: #111 !important;
+  opacity: 1 !important;
+}
+.directiva-tareas-form button[type="submit"] {
+  color: #CAAA35 !important;
+}
