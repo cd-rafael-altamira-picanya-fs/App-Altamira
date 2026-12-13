@@ -116,6 +116,8 @@ export default function PremiosPanelComplementario({
   return (
     <section style={{display:'grid',gap:11,marginTop:14}}>
       <style>{`
+        /* Texto negro en todas las fichas individuales de reconocimiento. */
+        .premios-ficha-jugador, .premios-ficha-jugador * { color: #111827 !important; }
         /* Contraste del bloque explicativo final de Premios. */
         .medallas-club-section > .card:last-child { background: linear-gradient(145deg,#102b4e,#0b1c31) !important; color: #ffffff !important; border: 1px solid rgba(202,170,53,.65) !important; }
         .medallas-club-section > .card:last-child li { color: #ffffff !important; }
@@ -164,7 +166,7 @@ export default function PremiosPanelComplementario({
         <strong>👥 Fichas individuales de reconocimiento</strong>
         <p style={{fontSize:10,color:'#64748b',margin:'4px 0 8px'}}>Orden alfabético, sin posiciones ni clasificación competitiva.</p>
         {jugadores.length ? <div style={{display:'grid',gap:9}}>
-          {jugadores.map(j => <article key={j.key} style={{padding:10,borderRadius:10,border:'1px solid #dbe3ec',background:'#f8fafc'}}>
+          {jugadores.map(j => <article key={j.key} className="premios-ficha-jugador" style={{padding:10,borderRadius:10,border:'1px solid #dbe3ec',background:'#f8fafc'}}>
             <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center'}}>
               <div style={{minWidth:0}}><strong style={{fontSize:13}}>{j.nombre}</strong><div style={{fontSize:10,color:'#64748b'}}>{j.categoria} · {j.premios.length} reconocimiento(s)</div></div>
               <button type="button" className="btn-rsvp premios-no-print" onClick={() => setJugadorDiploma(j)} style={{flexShrink:0,fontSize:10}}>Ver diploma</button>
