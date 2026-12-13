@@ -167,6 +167,52 @@ export default function PremiosPanelComplementario({
           .premios-diploma-premio { font-size:8.5pt !important; }
           .premios-no-print { display:none !important; }
         }
+
+        /* Modelo 1 elegido: diploma clásico blanco, azul marino y oro. */
+        .premios-diploma-modelo1 { width:100%; max-width:1100px; margin:0 auto; }
+        .premios-diploma-modelo1 .d1-hoja { position:relative; isolation:isolate; overflow:hidden; width:100%; aspect-ratio:297/210; min-height:560px; box-sizing:border-box; padding:2.2%; background:#fff; color:#102b4e; border:5px double #caaa35; box-shadow:inset 0 0 0 5px #fff,inset 0 0 0 7px #dfc77c; }
+        .premios-diploma-modelo1 .d1-marco { position:relative; z-index:2; height:100%; box-sizing:border-box; border:1px solid #d8bd68; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:2% 3%; text-align:center; }
+        .premios-diploma-modelo1 .d1-cabecera { position:relative; z-index:3; width:100%; min-height:18%; display:flex; align-items:center; justify-content:center; padding-left:110px; box-sizing:border-box; }
+        .premios-diploma-modelo1 .d1-escudo { position:absolute; left:0; top:0; width:clamp(72px,12%,150px); height:auto; max-height:100%; object-fit:contain; }
+        .premios-diploma-modelo1 .d1-club { font-family:Georgia,serif; font-weight:700; color:#102b4e; font-size:clamp(17px,3vw,36px); line-height:1.08; letter-spacing:.5px; }
+        .premios-diploma-modelo1 .d1-sub { font-family:Georgia,serif; color:#102b4e; font-size:clamp(12px,1.8vw,22px); margin-top:7px; letter-spacing:1px; }
+        .premios-diploma-modelo1 .d1-separador { display:flex; align-items:center; justify-content:center; gap:12px; color:#caaa35; font-size:25px; line-height:1; width:65%; margin:4px auto; }
+        .premios-diploma-modelo1 .d1-separador:before,.premios-diploma-modelo1 .d1-separador:after { content:""; height:2px; flex:1; background:linear-gradient(90deg,#caaa35,#9a7415); }
+        .premios-diploma-modelo1 .d1-titulo { font-family:Georgia,serif; color:#102b4e; font-weight:700; font-size:clamp(26px,4.7vw,57px); font-style:italic; line-height:1.05; margin:2px 0 6px; }
+        .premios-diploma-modelo1 .d1-intro { font-family:Georgia,serif; font-size:clamp(12px,2vw,24px); color:#102b4e; margin:0 0 8px; }
+        .premios-diploma-modelo1 .d1-cinta { position:relative; width:78%; margin:5px auto 8px; padding:10px 12px; box-sizing:border-box; background:linear-gradient(100deg,#d9a51d,#ffdf59 22%,#f2c334 78%,#c18a0b); border:3px solid #d7a51d; box-shadow:0 2px 3px #8d6a1b; color:#102b4e; font-family:Georgia,serif; font-style:italic; font-weight:700; font-size:clamp(22px,4.4vw,48px); line-height:1.05; overflow-wrap:anywhere; }
+        .premios-diploma-modelo1 .d1-cinta:before,.premios-diploma-modelo1 .d1-cinta:after { content:""; position:absolute; z-index:-1; top:12px; width:9%; height:calc(100% - 24px); background:#c99412; }
+        .premios-diploma-modelo1 .d1-cinta:before { left:-8%; clip-path:polygon(0 0,100% 0,72% 50%,100% 100%,0 100%,28% 50%); }
+        .premios-diploma-modelo1 .d1-cinta:after { right:-8%; clip-path:polygon(0 0,100% 0,72% 50%,100% 100%,0 100%,28% 50%); transform:scaleX(-1); }
+        .premios-diploma-modelo1 .d1-categoria { font-family:Georgia,serif; color:#102b4e; font-size:clamp(19px,3vw,34px); font-style:italic; font-weight:700; margin:0 0 5px; }
+        .premios-diploma-modelo1 .d1-mensaje { font-family:Georgia,serif; color:#102b4e; font-size:clamp(12px,2vw,22px); margin:0; }
+        .premios-diploma-modelo1 .d1-temporada { font-family:Georgia,serif; color:#102b4e; font-size:clamp(15px,2.4vw,28px); margin:2px 0 0; }
+        .premios-diploma-modelo1 .d1-firmas { display:flex; justify-content:space-around; gap:30px; width:82%; margin-top:8px; color:#102b4e; font-family:Georgia,serif; font-size:clamp(13px,2vw,23px); }
+        .premios-diploma-modelo1 .d1-firma { width:38%; padding-bottom:22px; }
+        .premios-diploma-modelo1 .d1-bandas { position:absolute; z-index:1; pointer-events:none; width:42%; height:24%; }
+        .premios-diploma-modelo1 .d1-bandas.arriba { right:0; top:0; border-radius:0 0 0 100%; background:linear-gradient(145deg,#0b2445 0 24%,#d7a51d 25% 31%,#f9d65b 32% 42%,#fff 43%); }
+        .premios-diploma-modelo1 .d1-bandas.abajo { left:0; bottom:0; border-radius:0 100% 0 0; background:linear-gradient(325deg,#0b2445 0 24%,#d7a51d 25% 31%,#f9d65b 32% 42%,#fff 43%); }
+        .premios-diploma-modelo1 .d1-laurel { position:absolute; z-index:1; top:25%; width:13%; height:49%; opacity:.95; }
+        .premios-diploma-modelo1 .d1-laurel.izq { left:1.5%; }
+        .premios-diploma-modelo1 .d1-laurel.der { right:1.5%; transform:scaleX(-1); }
+        @media print {
+          @page { size:A4 landscape; margin:0; }
+          html,body,#root { width:297mm!important; height:210mm!important; margin:0!important; padding:0!important; background:#fff!important; }
+          body * { visibility:hidden!important; }
+          .premios-panel-diploma,.premios-panel-diploma * { visibility:visible!important; }
+          .premios-panel-diploma { position:static!important; width:297mm!important; height:210mm!important; margin:0!important; padding:0!important; border:0!important; box-shadow:none!important; background:#fff!important; }
+          .premios-diploma-print { position:fixed!important; inset:0!important; width:297mm!important; height:210mm!important; padding:0!important; margin:0!important; }
+          .premios-diploma-modelo1 .d1-hoja { width:297mm!important; height:210mm!important; min-height:0!important; aspect-ratio:auto!important; padding:5mm!important; border:2mm double #caaa35!important; print-color-adjust:exact!important; -webkit-print-color-adjust:exact!important; }
+          .premios-diploma-modelo1 .d1-marco { padding:4mm 7mm!important; }
+          .premios-no-print { display:none!important; }
+        }
+        @media screen and (max-width:640px) {
+          .premios-diploma-modelo1 .d1-hoja { min-height:480px; aspect-ratio:auto; padding:10px; }
+          .premios-diploma-modelo1 .d1-marco { padding:12px 8px; }
+          .premios-diploma-modelo1 .d1-cabecera { padding-left:75px; }
+          .premios-diploma-modelo1 .d1-escudo { width:68px; }
+          .premios-diploma-modelo1 .d1-cinta { width:82%; }
+        }
         @media screen and (max-width:640px) { .premios-diploma-hoja { min-height:480px; aspect-ratio:auto; padding:10px; } .premios-diploma-marco { padding:12px 8px; } .premios-diploma-lista { grid-template-columns:repeat(2,minmax(0,1fr)); width:96%; gap:4px 10px; } }
       `}</style>
       <section className="card" style={{padding:13,background:'linear-gradient(145deg,#102b4e,#0b1c31)',border:'1px solid rgba(202,170,53,.7)',color:'#fff'}}>
@@ -233,38 +279,50 @@ export default function PremiosPanelComplementario({
       </section>
 
       {jugadorDiploma && <section className="card premios-panel-diploma" style={{padding:14,background:"#fff",color:"#102b4e",border:"2px solid #caaa35"}}>
-        <div className="premios-diploma-print">
-          <div className="premios-diploma-hoja">
-            <div className="premios-diploma-marco">
-              <div className="premios-diploma-ornamento">✦ · ✦ · ✦ · ✦ · ✦</div>
-              <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:16,width:"100%"}}>
-                <img src="/escudo.png" alt="Escudo oficial C.D. Rafael Altamira Picanya" style={{width:72,height:72,objectFit:"contain",flexShrink:0}} />
-                <div style={{textAlign:"left"}}><div style={{fontSize:13,fontWeight:900,letterSpacing:2,color:"#9a7a18"}}>C.D. RAFAEL ALTAMIRA PICANYA</div><div style={{fontSize:10,letterSpacing:3,color:"#102b4e",marginTop:5}}>PICANYA · FÚTBOL SALA</div><div style={{height:2,width:150,background:"#caaa35",marginTop:9}} /></div>
+        <div className="premios-diploma-print premios-diploma-modelo1">
+          <div className="d1-hoja">
+            <div className="d1-bandas arriba" />
+            <div className="d1-bandas abajo" />
+            <svg className="d1-laurel izq" viewBox="0 0 120 360" aria-hidden="true">
+              <g fill="#d9a51d" stroke="#b78a20" strokeWidth="1.5">
+                <path d="M58 344 Q18 250 35 45" fill="none" strokeWidth="4"/>
+                <path d="M45 300 Q5 296 8 260 Q39 261 45 300 M39 260 Q2 246 15 212 Q42 224 39 260 M34 218 Q2 194 24 164 Q47 185 34 218 M32 173 Q7 142 37 118 Q53 148 32 173 M34 128 Q19 94 55 78 Q65 111 34 128 M40 87 Q34 55 72 48 Q74 79 40 87"/>
+              </g>
+            </svg>
+            <svg className="d1-laurel der" viewBox="0 0 120 360" aria-hidden="true">
+              <g fill="#d9a51d" stroke="#b78a20" strokeWidth="1.5">
+                <path d="M58 344 Q18 250 35 45" fill="none" strokeWidth="4"/>
+                <path d="M45 300 Q5 296 8 260 Q39 261 45 300 M39 260 Q2 246 15 212 Q42 224 39 260 M34 218 Q2 194 24 164 Q47 185 34 218 M32 173 Q7 142 37 118 Q53 148 32 173 M34 128 Q19 94 55 78 Q65 111 34 128 M40 87 Q34 55 72 48 Q74 79 40 87"/>
+              </g>
+            </svg>
+            <div className="d1-marco">
+              <div className="d1-cabecera">
+                <img className="d1-escudo" src="/escudo.png" alt="Escudo oficial C.D. Rafael Altamira Picanya" />
+                <div>
+                  <div className="d1-club">C.D. RAFAEL ALTAMIRA PICANYA</div>
+                  <div className="d1-sub">PICANYA · FÚTBOL SALA</div>
+                </div>
               </div>
-              <div style={{width:"100%",textAlign:"center",display:"flex",flexDirection:"column",alignItems:"center",gap:3}}>
-                <svg className="premios-diploma-laureles" viewBox="0 0 420 104" role="img" aria-label="Adorno de laureles dorados">
-                  <g fill="none" stroke="#b18b2d" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M170 91 C115 76 72 43 50 10 M250 91 C305 76 348 43 370 10" />
-                    <path d="M158 78 Q126 76 126 54 Q150 53 158 78 M145 68 Q113 63 117 42 Q140 45 145 68 M132 56 Q102 47 111 28 Q132 34 132 56 M119 43 Q93 32 107 15 Q125 24 119 43 M262 78 Q294 76 294 54 Q270 53 262 78 M275 68 Q307 63 303 42 Q280 45 275 68 M288 56 Q318 47 309 28 Q288 34 288 56 M301 43 Q327 32 313 15 Q295 24 301 43" />
-                    <path d="M170 91 Q210 103 250 91" />
-                  </g><g fill="#caaa35"><circle cx="210" cy="12" r="3"/><circle cx="190" cy="18" r="2"/><circle cx="230" cy="18" r="2"/></g>
-                </svg>
-                <div style={{fontSize:12,letterSpacing:4,fontWeight:800,color:"#9a7a18"}}>RECONOCIMIENTO DEL CLUB</div>
-                <h2 style={{fontFamily:"Georgia,serif",fontSize:"clamp(23px,3vw,36px)",letterSpacing:1,margin:"3px 0",color:"#102b4e"}}>Diploma de reconocimiento</h2>
-                <p style={{fontSize:13,margin:"2px 0",color:"#334155"}}>El C.D. Rafael Altamira Picanya reconoce y agradece a</p>
-                <div className="premios-diploma-nombre">{jugadorDiploma.nombre}</div>
-                <div style={{fontSize:13,fontWeight:700,color:"#102b4e"}}>{jugadorDiploma.categoria}</div>
-                <p style={{fontSize:11,margin:"5px 0 2px",color:"#334155"}}>Por su esfuerzo, compañerismo, compromiso y aportación al equipo, reconocidos a través de:</p>
-                <div className="premios-diploma-lista">{jugadorDiploma.premios.map(p => <div key={p.id} className="premios-diploma-premio">✦ {nombrePremio(p).nombre} <span style={{color:"#7c6423"}}>· {p.temporada || temporadaActual}</span></div>)}</div>
+              <div style={{width:"100%",position:"relative",zIndex:2}}>
+                <div style={{fontFamily:"Georgia,serif",fontWeight:700,fontSize:"clamp(20px,3.3vw,39px)",color:"#102b4e"}}>RECONOCIMIENTO DEL CLUB</div>
+                <div className="d1-separador">★</div>
+                <h2 className="d1-titulo">Diploma de reconocimiento</h2>
+                <p className="d1-intro">El C.D. Rafael Altamira Picanya reconoce y agradece a</p>
+                <div className="d1-cinta">{jugadorDiploma.nombre}</div>
+                <div className="d1-categoria">{jugadorDiploma.categoria}</div>
+                <p className="d1-mensaje">Por su esfuerzo, compañerismo y aportación al equipo.</p>
+                <div className="d1-separador">★</div>
+                <div className="d1-temporada">Temporada: {temporadaDiploma}</div>
               </div>
-              <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-end",gap:18,width:"94%",marginTop:5}}><div style={{fontSize:10,color:"#334155"}}>Temporada: <strong style={{color:"#102b4e"}}>{temporadaDiploma}</strong></div><div style={{fontSize:10,color:"#334155",textAlign:"right"}}>Picanya, {fechaEmisionDiploma}</div></div>
-              <div style={{display:"flex",justifyContent:"space-around",gap:30,width:"75%",marginTop:10,textAlign:"center"}}><div style={{width:"42%",borderTop:"1px solid #b89a48",paddingTop:5,fontSize:10,color:"#334155"}}>La Directiva</div><div style={{width:"42%",borderTop:"1px solid #b89a48",paddingTop:5,fontSize:10,color:"#334155"}}>C.D. Rafael Altamira Picanya</div></div>
-              <div className="premios-diploma-ornamento">✦ · ✦ · ✦ · ✦ · ✦</div>
+              <div className="d1-firmas">
+                <div className="d1-firma">La Directiva</div>
+                <div className="d1-firma">El Club</div>
+              </div>
             </div>
           </div>
         </div>
         <div className="premios-no-print" style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}><button type="button" className="btn-primary" onClick={imprimirDiploma}>Imprimir / Guardar como PDF</button><button type="button" className="btn-rsvp" onClick={() => setJugadorDiploma(null)}>Cerrar diploma</button></div>
-      </section>}
+      </section>}}
     </section>
   );
 }
