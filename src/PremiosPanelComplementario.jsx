@@ -120,6 +120,8 @@ export default function PremiosPanelComplementario({
         .premios-ficha-jugador, .premios-ficha-jugador * { color: #111827 !important; }
         /* Texto negro en cada reconocimiento retirado del historial. */
         .premios-reconocimiento-retirado, .premios-reconocimiento-retirado * { color: #111827 !important; }
+        /* Texto negro y legible en todo el bloque de estado de sincronización. */
+        .premios-estado-sincronizacion, .premios-estado-sincronizacion * { color: #111827 !important; }
         /* Contraste del bloque explicativo final de Premios. */
         .medallas-club-section > .card:last-child { background: linear-gradient(145deg,#102b4e,#0b1c31) !important; color: #ffffff !important; border: 1px solid rgba(202,170,53,.65) !important; }
         .medallas-club-section > .card:last-child li { color: #ffffff !important; }
@@ -149,7 +151,7 @@ export default function PremiosPanelComplementario({
         <p style={{fontSize:11,color:'#475569',margin:'6px 0'}}>
           Los premios automáticos por goles se calculan únicamente con goleadores identificados en actas oficiales FFCV. Esta pantalla no fuerza una sincronización ni modifica datos al consultar el estado.
         </p>
-        <div style={{padding:10,borderRadius:9,background:'#f1f5f9',fontSize:11,color:'#334155'}}>
+        <div className="premios-estado-sincronizacion" style={{padding:10,borderRadius:9,background:'#f1f5f9',fontSize:11,color:'#111827'}}>
           <strong>Último cálculo automático registrado en este dispositivo:</strong>
           <div style={{marginTop:4}}>{ultimaActualizacion ? formatoFecha(ultimaActualizacion) + ' · ' + (fechaSegura(ultimaActualizacion)?.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}) || '') : 'Todavía no consta una fecha local de cálculo.'}</div>
           <div style={{marginTop:5,color:'#64748b'}}>Premios leídos: {premiosTodos.length} · Automáticos: {automaticas.length} · Manuales: {registros.length}</div>
