@@ -253,21 +253,72 @@ export default async function handler(req, res) {
       }
       const existentes = new Set(medallasSnap.docs.map(d => d.id));
       const nuevas = [];
+      let nuevasGoles = 0;
       const crearAutomatica = (grupo, medallaId, motivo) => {
         const hash = createHash('sha256').update([grupo.playerKey, grupo.temporada, medallaId].join(':')).digest('hex').slice(0, 32);
         const id = 'auto-' + hash;
-        if (existentes.has(id)) return;
+        if (existentes.has(id)) return false;
+        existentes.add(id);
         nuevas.push({
-          id, jugadorId: '', jugadorNombre: grupo.nombre, categoria: grupo.categoria,
+          id, jugadorId: grupo.jugadorId || '', jugadorNombre: grupo.nombre, categoria: grupo.categoria,
           playerKey: grupo.playerKey, medallaId, motivo, temporada: grupo.temporada,
-          fecha: grupo.ultimaFecha, origen: 'automatico', archivado: false,
+          fecha: grupo.ultimaFecha || new Date().toISOString(), origen: 'automatico', archivado: false,
           concedidoPor: 'Sistema automático', creadoEn: FieldValue.serverTimestamp()
         });
+        return true;
       };
       for (const grupo of grupos.values()) {
         if (grupo.asistio >= 10) crearAutomatica(grupo, 'compromiso', 'Ha alcanzado 10 asistencias reales en esta temporada.');
         if (grupo.total >= 10 && grupo.asistio / grupo.total >= 0.9) crearAutomatica(grupo, 'constancia', 'Ha conseguido al menos un 90% de asistencia con un mínimo de 10 sesiones registradas.');
         if (grupo.entrenamientos >= 20) crearAutomatica(grupo, 'entrenamiento-ejemplar', 'Ha asistido a 20 entrenamientos reales en esta temporada.');
+      }
+
+      // Los totales llegan calculados desde las actas oficiales del equipo
+      // y se vuelven a vincular a la ficha vigente antes de conceder premios.
+      const golesJugadores = req.body?.golesJugadores;
+      if (golesJugadores !== undefined && !Array.isArray(golesJugadores)) {
+        return res.status(400).json({ error: 'El resumen de goles no tiene un formato válido.' });
+      }
+      if (Array.isArray(golesJugadores) && golesJugadores.length > 250) {
+        return res.status(400).json({ error: 'El resumen de goles supera el límite permitido.' });
+      }
+      const temporadaActual = (() => {
+        const now = new Date();
+        const year = now.getUTCFullYear();
+        return now.getUTCMonth() >= 6 ? year + '/' + String(year + 1).slice(-2) : (year - 1) + '/' + String(year).slice(-2);
+      })();
+      const jugadoresGolesUnicos = new Set();
+      for (const item of (Array.isArray(golesJugadores) ? golesJugadores : [])) {
+        const jugadorId = String(item?.jugadorId || '').trim();
+        const playerKey = String(item?.playerKey || '').trim();
+        const goles = Number(item?.goles);
+        if (!/^[a-zA-Z0-9_-]{1,180}$/.test(jugadorId) ||
+            !playerKey || playerKey.length > 180 ||
+            !Number.isInteger(goles) || goles < 1 || goles > 1000 ||
+            jugadoresGolesUnicos.has(jugadorId)) {
+          return res.status(400).json({ error: 'Hay un registro de goles inválido o duplicado.' });
+        }
+        jugadoresGolesUnicos.add(jugadorId);
+        const jugadorSnap = await db.collection('plantilla').doc(jugadorId).get();
+        if (!jugadorSnap.exists) continue;
+        const jugador = jugadorSnap.data() || {};
+        const nombre = String(jugador.nombre || '').trim().slice(0, 100);
+        const categoria = String(jugador.categoria || '').trim().slice(0, 100);
+        if (!nombre || !categoria || /directiva|entrenador/i.test(String(jugador.rol || ''))) continue;
+        const grupo = {
+          jugadorId, playerKey, nombre, categoria,
+          temporada: temporadaActual, ultimaFecha: new Date().toISOString()
+        };
+        const hitos = [
+          { goles: 1, id: 'primer-gol', motivo: 'Ha marcado su primer gol oficial con el C.D. Rafael Altamira en la temporada ' + temporadaActual + '.' },
+          { goles: 5, id: 'goleador-5', motivo: 'Ha alcanzado 5 goles oficiales con el C.D. Rafael Altamira en la temporada ' + temporadaActual + '.' },
+          { goles: 10, id: 'goleador-10', motivo: 'Ha alcanzado 10 goles oficiales con el C.D. Rafael Altamira en la temporada ' + temporadaActual + '.' },
+          { goles: 15, id: 'goleador-15', motivo: 'Ha alcanzado 15 goles oficiales con el C.D. Rafael Altamira en la temporada ' + temporadaActual + '.' },
+          { goles: 20, id: 'goleador-20', motivo: 'Ha alcanzado 20 goles oficiales con el C.D. Rafael Altamira en la temporada ' + temporadaActual + '.' }
+        ];
+        for (const hito of hitos) {
+          if (goles >= hito.goles && crearAutomatica(grupo, hito.id, hito.motivo)) nuevasGoles += 1;
+        }
       }
       for (let inicio = 0; inicio < nuevas.length; inicio += 450) {
         const batch = db.batch();
@@ -277,7 +328,7 @@ export default async function handler(req, res) {
         }
         await batch.commit();
       }
-      return res.status(200).json({ ok: true, nuevas: nuevas.length, totalCalculadas: grupos.size });
+      return res.status(200).json({ ok: true, nuevas: nuevas.length, nuevasGoles, totalCalculadas: grupos.size, jugadoresGolesCalculados: jugadoresGolesUnicos.size });
     }
 
     if (req.method === 'POST' && ['conceder-medalla', 'revocar-medalla'].includes(String(req.body?.action || ''))) {
@@ -312,7 +363,8 @@ export default async function handler(req, res) {
         'espiritu-equipo', 'juego-limpio', 'respeto', 'siempre-presente',
         'puntualidad', 'constancia', 'compromiso', 'primer-gol', 'debut',
         'primer-partido', 'leyenda-altamira', 'orgullo-club',
-        'premio-entrenador', 'reconocimiento-directiva'
+        'premio-entrenador', 'reconocimiento-directiva',
+        'goleador-5', 'goleador-10', 'goleador-15', 'goleador-20'
       ]);
       const jugadorId = String(req.body?.jugador?.id || '').trim();
       const medallaId = String(req.body?.medallaId || '').trim();
