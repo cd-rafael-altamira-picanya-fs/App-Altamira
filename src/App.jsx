@@ -11264,7 +11264,7 @@ export default function App() {
                       <div className="medallas-galeria-texto medallas-galeria-categoria" style={{textAlign:'center',fontSize:10,marginTop:3}}>{m.categoria} · {m.temporada}</div>
                       {m.motivo && <p className="medallas-galeria-texto medallas-galeria-motivo" style={{fontSize:11,margin:'8px 0',textAlign:'center'}}>{m.motivo}</p>}
                       <div className="medallas-galeria-texto medallas-galeria-concesion" style={{fontSize:10,textAlign:'center'}}>{m.origen==='automatico'?'Conseguida automáticamente':'Concedida por '+(m.concedidoPor||'Entrenador/Directiva')}</div>
-                      {m.origen!=='automatico' && perfil?.gestionProfileId==='directiva' && <button type="button" className="btn-danger" style={{width:'100%',marginTop:8}} onClick={()=>revocarMedallaManual(m)}>Retirar</button>}
+                      {m.origen!=='automatico' && perfil?.gestionProfileId==='directiva' && <button type="button" className="btn-danger medallas-galeria-retirar" style={{width:'100%',marginTop:8,display:'flex',alignItems:'center',justifyContent:'center',textAlign:'center'}} onClick={()=>revocarMedallaManual(m)}>Retirar</button>}
                     </article>;
                   })}
                 </div>
