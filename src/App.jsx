@@ -11690,10 +11690,10 @@ export default function App() {
                     className="btn-rsvp"
                     aria-expanded={mostrarPremiosRetirados}
                     onClick={() => setMostrarPremiosRetirados(v => !v)}
-                    style={{width:'100%',minHeight:44,display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,textAlign:'left',whiteSpace:'normal'}}
+                    style={{width:'100%',minHeight:44,display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,textAlign:'left',whiteSpace:'normal',color:'#000000'}}
                   >
-                    <span>Mostrar premios retirados ({retirados.length})</span>
-                    <span aria-hidden="true">{mostrarPremiosRetirados ? '▲' : '▼'}</span>
+                    <span style={{color:'#000000'}}>Mostrar premios retirados ({retirados.length})</span>
+                    <span aria-hidden="true" style={{color:'#000000'}}>{mostrarPremiosRetirados ? '▲' : '▼'}</span>
                   </button>
                   {mostrarPremiosRetirados && (
                     retirados.length ? (
@@ -11701,14 +11701,14 @@ export default function App() {
                         {retirados.map(m => {
                           const info=CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId)||{nombre:m.titulo||'Reconocimiento',icono:'🏅'};
                           return (
-                            <article key={m.id} style={{minWidth:0,padding:10,borderRadius:10,border:'1px solid #cbd5e1',background:'#f1f5f9',color:'#334155',display:'flex',gap:8,alignItems:'flex-start'}}>
+                            <article key={m.id} style={{minWidth:0,padding:10,borderRadius:10,border:'1px solid #cbd5e1',background:'#f1f5f9',color:'#000000',display:'flex',gap:8,alignItems:'flex-start'}}>
                               <span style={{fontSize:22,flexShrink:0,filter:'grayscale(1)'}}>{info.icono}</span>
-                              <div style={{minWidth:0,flex:1}}>
-                                <strong style={{display:'block',fontSize:12,overflowWrap:'anywhere'}}>{info.nombre} · {m.jugadorNombre||m.nombre||'Jugador/a'}</strong>
-                                <span style={{display:'block',fontSize:10,color:'#64748b',marginTop:3}}>{m.categoria||'Sin categoría'} · {m.temporada||'Sin temporada'}</span>
-                                <span style={{display:'block',fontSize:10,color:'#64748b',marginTop:3}}>Retirado{m.retiradoPor ? ' por '+m.retiradoPor : ''}{m.retiradoEn?.seconds ? ' · '+new Date(m.retiradoEn.seconds*1000).toLocaleDateString('es-ES') : ''}</span>
+                              <div style={{minWidth:0,flex:1,color:'#000000'}}>
+                                <strong style={{display:'block',fontSize:12,overflowWrap:'anywhere',color:'#000000'}}>{info.nombre} · {m.jugadorNombre||m.nombre||'Jugador/a'}</strong>
+                                <span style={{display:'block',fontSize:10,color:'#000000',marginTop:3}}>{m.categoria||'Sin categoría'} · {m.temporada||'Sin temporada'}</span>
+                                <span style={{display:'block',fontSize:10,color:'#000000',marginTop:3}}>Retirado{m.retiradoPor ? ' por '+m.retiradoPor : ''}{m.retiradoEn?.seconds ? ' · '+new Date(m.retiradoEn.seconds*1000).toLocaleDateString('es-ES') : ''}</span>
                               </div>
-                              <span style={{fontSize:9,fontWeight:900,letterSpacing:.4,color:'#991b1b',background:'#fee2e2',padding:'3px 6px',borderRadius:20,flexShrink:0}}>RETIRADO</span>
+                              <span style={{fontSize:9,fontWeight:900,letterSpacing:.4,color:'#000000',background:'#fee2e2',padding:'3px 6px',borderRadius:20,flexShrink:0}}>RETIRADO</span>
                             </article>
                           );
                         })}
