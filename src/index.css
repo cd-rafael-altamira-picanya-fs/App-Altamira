@@ -4306,3 +4306,23 @@ body .card .directiva-cuotas-form > strong {
   color:#102544 !important;
   -webkit-text-fill-color:#102544 !important;
 }
+
+
+/* Inventario de material: texto negro y legible en el formulario de registro. */
+.directiva-inventario-form,
+.directiva-inventario-form > strong,
+.directiva-inventario-form label,
+.directiva-inventario-form :is(input,textarea),
+.directiva-inventario-form :is(input,textarea)::placeholder {
+  color:#102544 !important;
+  -webkit-text-fill-color:#102544 !important;
+}
+.directiva-inventario-form :is(input,textarea) {
+  background:#fff !important;
+  border-color:#caaa35 !important;
+}
+.directiva-inventario-form :is(input,textarea)::placeholder { opacity:1 !important; }
+.directiva-inventario-form :is(input,textarea):-webkit-autofill {
+  -webkit-text-fill-color:#102544 !important;
+  box-shadow:0 0 0 1000px #fff inset !important;
+}
