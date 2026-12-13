@@ -314,8 +314,9 @@ export default async function handler(req, res) {
             playerKey, sessionId, temporada, estado, tipo, jugadorId: jugador.id,
             nombre: jugador.nombre, categoria: jugador.categoria, fecha: String(registro.fecha)
           });
-        } else if (previo.estado !== estado || previo.tipo !== tipo ||
+        } else if (!previo || previo.estado !== estado || previo.tipo !== tipo ||
                    previo.temporada !== temporada || previo.jugadorId !== jugador.id) {
+          // Una vez detectado un conflicto, no se rehabilita con otra fila duplicada.
           marcasPorSesion.set(key, null);
         }
       }
