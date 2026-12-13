@@ -5848,7 +5848,7 @@ export default function App() {
     }
   };
   const archivarTareaDirectiva = async (tarea) => {
-    if (!tarea?.id || !window.confirm('¿Archivar la tarea «' + String(tarea.titulo || '') + '»? Se conservará en el archivo y no se eliminará definitivamente.')) return;
+    if (!tarea?.id || !await confirmarClub('¿Archivar la tarea «' + String(tarea.titulo || '') + '»? Se conservará en el archivo y no se eliminará definitivamente.')) return;
     if (!auth.currentUser) return;
     setErrorTareasDirectiva('');
     try {
@@ -5962,7 +5962,7 @@ export default function App() {
     finally { setGuardandoAreaDirectiva(false); }
   };
   const archivarRegistroAreaDirectiva = async (registro) => {
-    if (!registro?.id || !window.confirm('¿Archivar este registro? Se conservará y no se eliminará definitivamente.')) return;
+    if (!registro?.id || !await confirmarClub('¿Archivar este registro? Se conservará y no se eliminará definitivamente.')) return;
     if (!auth.currentUser || !areaDirectivaActual) return;
     try {
       const token = await auth.currentUser.getIdToken();
@@ -6004,7 +6004,7 @@ export default function App() {
     finally { setGuardandoSeguimientoJugador(false); }
   };
   const archivarSeguimientoJugador = async (registro) => {
-    if (!registro?.id || !window.confirm('¿Archivar esta nota de seguimiento? Se conservará en el historial y no se eliminará.')) return;
+    if (!registro?.id || !await confirmarClub('¿Archivar esta nota de seguimiento? Se conservará en el historial y no se eliminará.')) return;
     try {
       const token = await auth.currentUser.getIdToken();
       const response = await fetch('/api/historial-jugadores',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'archivar-seguimiento-jugador',registroId:registro.id})});
@@ -6105,6 +6105,24 @@ export default function App() {
   });
   const [alertaAvisoEntrante, setAlertaAvisoEntrante] = useState(null);
   const [alertaSistema, setAlertaSistema] = useState(null);
+  const [dialogoClub, setDialogoClub] = useState(null);
+  const [dialogoClubValor, setDialogoClubValor] = useState('');
+  const resolverDialogoClubRef = useRef(null);
+  const abrirDialogoClub = (config) => new Promise(resolve => {
+    if (resolverDialogoClubRef.current) resolverDialogoClubRef.current(null);
+    resolverDialogoClubRef.current = resolve;
+    setDialogoClubValor('');
+    setDialogoClub(config);
+  });
+  const confirmarClub = (mensaje, titulo = 'Confirmar acción') => abrirDialogoClub({ tipo: 'confirm', mensaje: String(mensaje), titulo });
+  const solicitarEntradaClub = (mensaje, titulo = 'Introduce el dato') => abrirDialogoClub({ tipo: 'prompt', mensaje: String(mensaje), titulo });
+  const cerrarDialogoClub = (resultado) => {
+    const resolver = resolverDialogoClubRef.current;
+    resolverDialogoClubRef.current = null;
+    setDialogoClub(null);
+    setDialogoClubValor('');
+    if (resolver) resolver(resultado);
+  };
   const mostrarAlerta = (mensaje) => {
     const texto = String(mensaje ?? 'Ha ocurrido algo inesperado.');
     const esError = /error|no se pudo|no se ha podido|no encontramos|no se encontr|no existe|incorrect|obligatorio|no coincide|falló|fallo|caducad|bloqueado|denegad|no podrás|no puede haber/i.test(texto);
@@ -6260,7 +6278,7 @@ export default function App() {
   };
 
   const revocarMedallaManual = async (registro) => {
-    if (!registro?.id || registro.origen === 'automatico' || !window.confirm('¿Retirar este reconocimiento? Se conservará en el historial y no se eliminará.')) return;
+    if (!registro?.id || registro.origen === 'automatico' || !await confirmarClub('¿Retirar este reconocimiento? Se conservará en el historial y no se eliminará.')) return;
     setMedallasError('');
     try {
       const token = await auth.currentUser.getIdToken();
@@ -6714,7 +6732,7 @@ export default function App() {
     }
     const nombre = String(registro.nombre || 'este jugador');
     const sesion = String(registro.titulo || (registro.tipo === 'partido' ? 'Partido' : 'Entrenamiento'));
-    if (!window.confirm('¿Eliminar la marca de asistencia de ' + nombre + ' en «' + sesion + '» del ' + String(registro.fecha || '') + '? Solo se eliminará esta marca; las demás sesiones del jugador se conservarán.')) return;
+    if (!await confirmarClub('¿Eliminar la marca de asistencia de ' + nombre + ' en «' + sesion + '» del ' + String(registro.fecha || '') + '? Solo se eliminará esta marca; las demás sesiones del jugador se conservarán.')) return;
     setErrorRegistroAsistencia('');
     try {
       const token = await auth.currentUser.getIdToken();
@@ -6994,7 +7012,7 @@ export default function App() {
 
   const moverEventoPapeleraClub = async (evento) => {
     if (!['directiva', 'dani', 'sergio'].includes(String(perfil?.gestionProfileId || ''))) return;
-    if (!window.confirm('¿Quieres enviar «' + String(evento?.titulo || 'este evento') + '» a la papelera? Podrás restaurarlo más adelante.')) return;
+    if (!await confirmarClub('¿Quieres enviar «' + String(evento?.titulo || 'este evento') + '» a la papelera? Podrás restaurarlo más adelante.')) return;
     try {
       const token = await auth.currentUser.getIdToken();
       const response = await fetch('/api/historial-jugadores', {
@@ -7013,7 +7031,7 @@ export default function App() {
   };
 
   const restaurarEventoPapeleraClub = async (evento) => {
-    if (!window.confirm('¿Restaurar «' + String(evento?.titulo || 'este evento') + '» al Calendario del club?')) return;
+    if (!await confirmarClub('¿Restaurar «' + String(evento?.titulo || 'este evento') + '» al Calendario del club?')) return;
     try {
       const token = await auth.currentUser.getIdToken();
       const response = await fetch('/api/historial-jugadores', {
@@ -7031,7 +7049,7 @@ export default function App() {
   };
 
   const eliminarDefinitivamenteEventoClub = async (evento) => {
-    if (!window.confirm('¿Eliminar DEFINITIVAMENTE «' + String(evento?.titulo || 'este evento') + '»? Esta acción no se puede deshacer.')) return;
+    if (!await confirmarClub('¿Eliminar DEFINITIVAMENTE «' + String(evento?.titulo || 'este evento') + '»? Esta acción no se puede deshacer.')) return;
     try {
       const token = await auth.currentUser.getIdToken();
       const response = await fetch('/api/historial-jugadores', {
@@ -7095,7 +7113,7 @@ export default function App() {
       mostrarAlerta('Solo Directiva y entrenadores pueden eliminar respuestas.');
       return;
     }
-    if (!window.confirm(`¿Eliminar la respuesta de asistencia de ${nombre || 'este jugador'}? Volverá a quedar sin responder.`)) return;
+    if (!await confirmarClub(`¿Eliminar la respuesta de asistencia de ${nombre || 'este jugador'}? Volverá a quedar sin responder.`)) return;
     const usuario = auth.currentUser;
     if (!usuario) {
       mostrarAlerta('Inicia sesión con tu cuenta verificada del club.');
@@ -8634,7 +8652,7 @@ export default function App() {
     cargarDatosUnaVez(false, false);
   }, [sesionIniciada, cargarDatosUnaVez]);
 
-  const toggleAdmin = () => {
+  const toggleAdmin = async () => {
     if (isAdmin) {
       localStorage.removeItem('cdra_admin_activa');
       setIsAdmin(false);
@@ -8642,7 +8660,7 @@ export default function App() {
       setEditandoAvisoId(null);
       return;
     }
-    const pin = window.prompt('Introduce el PIN de Directiva:');
+    const pin = await solicitarEntradaClub('Introduce el PIN de Directiva:', 'Acceso de Directiva');
     if (pin === null) return;
     if (pin === pinDirectiva || pin === PIN_DIRECTIVA_INICIAL) {
       if (pin === PIN_DIRECTIVA_INICIAL && pinDirectiva !== PIN_DIRECTIVA_INICIAL) {
@@ -12830,6 +12848,21 @@ export default function App() {
           </div>
         )}
 
+
+        {dialogoClub && (
+          <div role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget) cerrarDialogoClub(dialogoClub.tipo==='prompt'?null:false);}} style={{position:'fixed',inset:0,zIndex:12000,display:'flex',alignItems:'center',justifyContent:'center',padding:18,background:'rgba(5,12,25,.86)',backdropFilter:'blur(6px)'}}>
+            <form role={dialogoClub.tipo==='confirm'?'alertdialog':'dialog'} aria-modal="true" aria-labelledby="dialogo-club-titulo" onSubmit={e=>{e.preventDefault();cerrarDialogoClub(dialogoClub.tipo==='prompt'?dialogoClubValor:true);}} style={{width:'100%',maxWidth:430,boxSizing:'border-box',padding:22,background:'linear-gradient(145deg,#123252,#0b1c31)',color:'#fff',border:'1px solid rgba(202,170,53,.8)',borderLeft:'5px solid #CAAA35',borderRadius:18,boxShadow:'0 22px 65px rgba(0,0,0,.5)'}}>
+              <div style={{fontSize:11,letterSpacing:1.2,textTransform:'uppercase',color:'#CAAA35',fontWeight:850}}>C.D. RAFAEL ALTAMIRA PICANYA</div>
+              <h2 id="dialogo-club-titulo" style={{margin:'7px 0 12px',fontSize:20,color:'#fff'}}>{dialogoClub.titulo}</h2>
+              <p style={{margin:'0 0 20px',fontSize:14,lineHeight:1.6,color:'rgba(255,255,255,.92)',whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{dialogoClub.mensaje}</p>
+              {dialogoClub.tipo==='prompt' && <input autoFocus type="password" value={dialogoClubValor} onChange={e=>setDialogoClubValor(e.target.value)} aria-label={dialogoClub.mensaje} style={{width:'100%',boxSizing:'border-box',marginBottom:18,padding:12,borderRadius:10,border:'1px solid #CAAA35',background:'#fff',color:'#111',fontSize:16}} />}
+              <div style={{display:'flex',justifyContent:'flex-end',gap:10,flexWrap:'wrap'}}>
+                <button type="button" onClick={()=>cerrarDialogoClub(dialogoClub.tipo==='prompt'?null:false)} style={{padding:'11px 17px',borderRadius:10,border:'1px solid rgba(202,170,53,.65)',background:'rgba(255,255,255,.08)',color:'#fff',fontWeight:750}}>Cancelar</button>
+                <button type="submit" style={{padding:'11px 19px',borderRadius:10,border:'1px solid #CAAA35',background:'#CAAA35',color:'#101b2a',fontWeight:850}}>{dialogoClub.tipo==='prompt'?'Continuar':'Aceptar'}</button>
+              </div>
+            </form>
+          </div>
+        )}
         {alertaSistema && (() => {
           const esError = alertaSistema.tipo === 'error';
           const esExito = alertaSistema.tipo === 'success';
