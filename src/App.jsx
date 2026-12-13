@@ -4467,7 +4467,6 @@ function FilaJugadorAlineacion({ jugador, mostrarDorsal = true, temaAzul = false
     : (partesNombre[0]?.[0] || 'J').toUpperCase();
   return (
     <div
-      className={`fila-jugador-alineacion ${temaAzul ? 'tema-azul' : temaGenero ? (tonoFemenino ? 'tema-femenino' : 'tema-masculino') : 'tema-neutro'}`}
       style={{
         display: 'flex',
         alignItems: 'center',
@@ -4482,7 +4481,6 @@ function FilaJugadorAlineacion({ jugador, mostrarDorsal = true, temaAzul = false
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 11, minWidth: 0 }}>
         <div
-          className="fila-jugador-avatar"
           style={{
             width: 42,
             height: 42,
@@ -4512,7 +4510,6 @@ function FilaJugadorAlineacion({ jugador, mostrarDorsal = true, temaAzul = false
 
         <div style={{ minWidth: 0 }}>
           <div
-            className="fila-jugador-nombre"
             style={{
               fontSize: 13.5,
               fontWeight: 800,
@@ -4525,7 +4522,7 @@ function FilaJugadorAlineacion({ jugador, mostrarDorsal = true, temaAzul = false
             {jugador?.nombre || ''}
           </div>
           {jugador?.posicion && (
-            <div className="fila-jugador-posicion" style={{ fontSize: 12.5, color: temaAzul ? '#bfdbfe' : temaGenero && tonoFemenino ? '#9d174d' : temaGenero ? '#1d4ed8' : '#64748b', fontWeight: 500, marginTop: 1 }}>
+            <div style={{ fontSize: 12.5, color: temaAzul ? '#bfdbfe' : temaGenero && tonoFemenino ? '#9d174d' : temaGenero ? '#1d4ed8' : '#64748b', fontWeight: 500, marginTop: 1 }}>
               {jugador.posicion}
             </div>
           )}
@@ -4535,7 +4532,6 @@ function FilaJugadorAlineacion({ jugador, mostrarDorsal = true, temaAzul = false
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
         {jugador?.badge && (
           <span
-            className="fila-jugador-badge"
             style={{
               backgroundColor: jugador.badgeColor || '#06b6d4',
               color: '#ffffff',
@@ -4551,7 +4547,6 @@ function FilaJugadorAlineacion({ jugador, mostrarDorsal = true, temaAzul = false
         )}
         {mostrarDorsal && jugador?.dorsal && (
           <span
-            className="fila-jugador-dorsal"
             style={{
               background: temaAzul ? 'linear-gradient(145deg, #f4d36a, #d6a928)' : temaGenero ? (tonoFemenino ? '#f9a8d4' : '#93c5fd') : '#07154b',
               color: temaAzul ? '#102544' : temaGenero ? (tonoFemenino ? '#831843' : '#1e3a8a') : '#ffffff',
