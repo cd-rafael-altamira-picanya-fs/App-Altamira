@@ -8912,8 +8912,8 @@ export default function App() {
     const temporadaDePartido = (valor) => {
       const fecha = String(valor || '').trim();
       let year = 0, month = 0;
-      const iso = fecha.match(/^(\\d{4})[-/](\\d{1,2})/);
-      const local = fecha.match(/^(\\d{1,2})[-/](\\d{1,2})[-/](\\d{4})$/);
+      const iso = fecha.match(/^(\d{4})[-/](\d{1,2})/);
+      const local = fecha.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
       if (iso) { year = Number(iso[1]); month = Number(iso[2]); }
       else if (local) { month = Number(local[2]); year = Number(local[3]); }
       if (!year || month < 1 || month > 12) return '';
