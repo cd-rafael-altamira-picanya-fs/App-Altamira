@@ -138,8 +138,10 @@ export default function PremiosPanelComplementario({
         .premios-reconocimiento-retirado, .premios-reconocimiento-retirado * { color: #111827 !important; }
         /* Historial: panel azul corporativo, fichas gris muy claro, contornos dorados y todo el texto negro puro. */
         .premios-historial-panel { background:linear-gradient(145deg,#102b4e,#0b1c31) !important; border:1px solid #caaa35 !important; }
-        .premios-historial-panel, .premios-historial-panel * { color:#000000 !important; -webkit-text-fill-color:#000000 !important; opacity:1 !important; text-shadow:none !important; }
-        .premios-historial-fila { background:#f8fafc !important; border:1px solid #caaa35 !important; border-radius:8px !important; }
+        .premios-historial-panel { color:#ffffff !important; -webkit-text-fill-color:#ffffff !important; }
+        .premios-historial-panel > strong, .premios-historial-panel > p { color:#ffffff !important; -webkit-text-fill-color:#ffffff !important; opacity:1 !important; text-shadow:none !important; }
+        .premios-historial-fila { background:#f8fafc !important; border:1px solid #caaa35 !important; border-radius:8px !important; color:#000000 !important; }
+        .premios-historial-fila, .premios-historial-fila * { color:#000000 !important; -webkit-text-fill-color:#000000 !important; opacity:1 !important; text-shadow:none !important; }
 
         /* Texto negro y legible en todo el bloque de estado de sincronización. */
         .premios-estado-sincronizacion, .premios-estado-sincronizacion * { color: #111827 !important; }
