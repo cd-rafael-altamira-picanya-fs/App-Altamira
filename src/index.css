@@ -4413,13 +4413,19 @@ body .medallas-ranking-lista .medallas-ranking-fila .medallas-ranking-identidad 
 }
 
 
-/* Galería de reconocimientos: texto negro forzado en todas las líneas de cada medalla. */
-body .card.medallas-galeria-tarjeta,
+/* Galería de reconocimientos: texto blanco sobre las tarjetas azules. */
 body .card.medallas-galeria-tarjeta .medallas-galeria-texto,
 body .card.medallas-galeria-tarjeta .medallas-galeria-texto *,
 body .card.medallas-galeria-tarjeta p.medallas-galeria-texto {
-  color: #000000 !important;
-  -webkit-text-fill-color: #000000 !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
   opacity: 1 !important;
   text-shadow: none !important;
+}
+body .card.medallas-galeria-tarjeta .medallas-galeria-retirar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  width: 100% !important;
 }
