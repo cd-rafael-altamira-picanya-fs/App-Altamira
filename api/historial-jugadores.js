@@ -391,7 +391,7 @@ export default async function handler(req, res) {
       ]);
       const premiosSoloDirectiva = new Set([
         'compromiso-colectivo', 'espiritu-altamira', 'reconocimiento-directiva',
-        'orgullo-club', 'leyenda-altamira'
+        'orgullo-club', 'leyenda-altamira', 'orgullo-equipo', 'embajador-altamira'
       ]);
       const jugadorId = String(req.body?.jugador?.id || '').trim();
       const medallaId = String(req.body?.medallaId || '').trim();
