@@ -271,7 +271,31 @@ const CATALOGO_MEDALLAS = [
     "id": "primer-gol",
     "nombre": "Primer gol",
     "icono": "⚽",
-    "familia": "Hitos"
+    "familia": "Goleadores"
+  },
+  {
+    "id": "goleador-5",
+    "nombre": "Goleador/a · 5 goles",
+    "icono": "🥉",
+    "familia": "Goleadores"
+  },
+  {
+    "id": "goleador-10",
+    "nombre": "Goleador/a · 10 goles",
+    "icono": "🥈",
+    "familia": "Goleadores"
+  },
+  {
+    "id": "goleador-15",
+    "nombre": "Goleador/a · 15 goles",
+    "icono": "🥇",
+    "familia": "Goleadores"
+  },
+  {
+    "id": "goleador-20",
+    "nombre": "Goleador/a · 20 goles",
+    "icono": "🏆",
+    "familia": "Goleadores"
   },
   {
     "id": "debut",
@@ -6147,10 +6171,20 @@ export default function App() {
     setMedallasError('');
     try {
       const token = await auth.currentUser.getIdToken();
+      const golesTemporada = golesPorJugadorHistorial?.temporadaActual instanceof Map
+        ? golesPorJugadorHistorial.temporadaActual : new Map();
+      const golesJugadores = plantilla
+        .filter(jugador => jugador?.id && !esRolSinDorsal(jugador?.rol) && jugador?.nombre && jugador?.categoria)
+        .map(jugador => ({
+          jugadorId: String(jugador.id),
+          playerKey: obtenerClaveUnicaPerfil(jugador),
+          goles: Number(golesTemporada.get(String(jugador.id)) || 0)
+        }))
+        .filter(item => Number.isInteger(item.goles) && item.goles > 0);
       const response = await fetch('/api/historial-jugadores', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-        body: JSON.stringify({ action: 'actualizar-medallas-automaticas' })
+        body: JSON.stringify({ action: 'actualizar-medallas-automaticas', golesJugadores })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudieron actualizar los logros automáticos.');
@@ -8873,11 +8907,24 @@ export default function App() {
     };
 
     const totales = new Map();
+    const totalesTemporada = new Map();
+    const temporadaObjetivo = String(medallasDatos.temporadaActual || '2026/27');
+    const temporadaDePartido = (valor) => {
+      const fecha = String(valor || '').trim();
+      let year = 0, month = 0;
+      const iso = fecha.match(/^(\\d{4})[-/](\\d{1,2})/);
+      const local = fecha.match(/^(\\d{1,2})[-/](\\d{1,2})[-/](\\d{4})$/);
+      if (iso) { year = Number(iso[1]); month = Number(iso[2]); }
+      else if (local) { month = Number(local[2]); year = Number(local[3]); }
+      if (!year || month < 1 || month > 12) return '';
+      return month >= 7 ? year + '/' + String(year + 1).slice(-2) : (year - 1) + '/' + String(year).slice(-2);
+    };
     const eventosVistos = new Set();
     const lista = Array.isArray(partidosLista) ? partidosLista : [];
     for (const partido of lista) {
       if (!partido || partido.estado !== 'jugados' ||
           String(partido.rival || '').toLowerCase().includes('descansa')) continue;
+      const temporadaPartido = temporadaDePartido(partido.fecha || partido.fechaPartido || partido.fechaISO);
       const respaldo = obtenerActaRespaldoPorCategoria(partido);
       const golesPartido = partido.goleadores && typeof partido.goleadores === 'object' ? partido.goleadores : {};
       const golesRespaldo = respaldo?.goleadores && typeof respaldo.goleadores === 'object' ? respaldo.goleadores : {};
@@ -8921,11 +8968,17 @@ export default function App() {
         }
         if (golesNuevos > 0) {
           totales.set(clave, (totales.get(clave) || 0) + golesNuevos);
+          if (temporadaPartido === temporadaObjetivo) {
+            totalesTemporada.set(clave, (totalesTemporada.get(clave) || 0) + golesNuevos);
+          }
         }
       }
     }
+    // Conservamos el mapa histórico numérico para el historial deportivo y
+    // añadimos el desglose de la temporada vigente para las medallas automáticas.
+    totales.temporadaActual = totalesTemporada;
     return totales;
-  }, [partidosLista, plantilla]);
+  }, [partidosLista, plantilla, medallasDatos.temporadaActual]);
 
   // Pichichi calculado desde los goleadores de las actas de los partidos
   // jugados de la categoría seleccionada. Solo suma los goles del C.D. Rafael Altamira.
