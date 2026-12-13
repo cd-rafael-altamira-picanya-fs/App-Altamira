@@ -4411,3 +4411,15 @@ body .medallas-ranking-lista .medallas-ranking-fila .medallas-ranking-identidad 
   display: block !important;
   font-weight: 500 !important;
 }
+
+
+/* Galería de reconocimientos: texto negro forzado en todas las líneas de cada medalla. */
+body .card.medallas-galeria-tarjeta,
+body .card.medallas-galeria-tarjeta .medallas-galeria-texto,
+body .card.medallas-galeria-tarjeta .medallas-galeria-texto *,
+body .card.medallas-galeria-tarjeta p.medallas-galeria-texto {
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
