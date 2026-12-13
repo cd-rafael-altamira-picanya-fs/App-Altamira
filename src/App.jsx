@@ -5387,8 +5387,18 @@ export default function App() {
   });
 
   const [actualizandoPartidosFfcv, setActualizandoPartidosFfcv] = useState(false);
-  const [ligaSubtab, setLigaSubtab] = useState('tabla');
-  const [partidosSubtab, setPartidosSubtab] = useState('calendario');
+  const [ligaSubtab, setLigaSubtab] = useState(() => {
+    try {
+      const guardada = sessionStorage.getItem('cdra_liga_subtab') || localStorage.getItem('cdra_liga_subtab');
+      return ['tabla', 'goles', 'top3'].includes(guardada) ? guardada : 'tabla';
+    } catch { return 'tabla'; }
+  });
+  const [partidosSubtab, setPartidosSubtab] = useState(() => {
+    try {
+      const guardada = sessionStorage.getItem('cdra_partidos_subtab') || localStorage.getItem('cdra_partidos_subtab');
+      return ['partidos', 'calendario', 'marcadores', 'asistencia'].includes(guardada) ? guardada : 'calendario';
+    } catch { return 'calendario'; }
+  });
   const [calendarioCategoriaFiltro, setCalendarioCategoriaFiltro] = useState('todo');
   const [calendarioVista, setCalendarioVista] = useState('mes');
   const [calendarioFiltroTipo, setCalendarioFiltroTipo] = useState('todos');
@@ -5423,7 +5433,12 @@ export default function App() {
       return { ...CLASIFICACIONES_FFCV_INICIALES };
     }
   });
-  const [avisosSubtab, setAvisosSubtab] = useState('avisos');
+  const [avisosSubtab, setAvisosSubtab] = useState(() => {
+    try {
+      const guardada = sessionStorage.getItem('cdra_avisos_subtab') || localStorage.getItem('cdra_avisos_subtab');
+      return ['avisos', 'pistas', 'notificaciones'].includes(guardada) ? guardada : 'avisos';
+    } catch { return 'avisos'; }
+  });
   const [perfil, setPerfil] = useState(() => {
     const perfilInicial = {
       nombre: '',
@@ -5745,13 +5760,53 @@ export default function App() {
     } catch (error) { setErrorSeguimientoJugador(error.message || 'No se pudo archivar la nota.'); }
   };
   const [perfilSubtab, setPerfilSubtab] = useState(() => {
+    const opcionesPerfil = [
+      'panel-directiva', 'mi-perfil', 'usuarios', 'colaboraciones',
+      'directiva-tareas', 'directiva-cuotas', 'directiva-inventario',
+      'directiva-incidencias', 'directiva-actas', 'directiva-colaboradores',
+      'directiva-documentos', 'directiva-economia', 'directiva-seguimiento',
+      'directiva-agenda'
+    ];
     try {
       const guardado = JSON.parse(localStorage.getItem('cdra_perfil') || 'null');
-      return guardado?.gestionProfileId === 'directiva' ? 'panel-directiva' : 'mi-perfil';
+      const predeterminado = guardado?.gestionProfileId === 'directiva' ? 'panel-directiva' : 'mi-perfil';
+      const subtabGuardada = sessionStorage.getItem('cdra_perfil_subtab') || localStorage.getItem('cdra_perfil_subtab');
+      if (!opcionesPerfil.includes(subtabGuardada)) return predeterminado;
+      if (subtabGuardada.startsWith('directiva-') && guardado?.gestionProfileId !== 'directiva') return predeterminado;
+      if (['panel-directiva', 'usuarios', 'colaboraciones'].includes(subtabGuardada) && guardado?.gestionProfileId !== 'directiva') return predeterminado;
+      return subtabGuardada;
     } catch {
       return 'mi-perfil';
     }
   });
+  useEffect(() => {
+    try {
+      localStorage.setItem('cdra_partidos_subtab', partidosSubtab);
+      sessionStorage.setItem('cdra_partidos_subtab', partidosSubtab);
+    } catch {}
+  }, [partidosSubtab]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('cdra_liga_subtab', ligaSubtab);
+      sessionStorage.setItem('cdra_liga_subtab', ligaSubtab);
+    } catch {}
+  }, [ligaSubtab]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('cdra_avisos_subtab', avisosSubtab);
+      sessionStorage.setItem('cdra_avisos_subtab', avisosSubtab);
+    } catch {}
+  }, [avisosSubtab]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('cdra_perfil_subtab', perfilSubtab);
+      sessionStorage.setItem('cdra_perfil_subtab', perfilSubtab);
+    } catch {}
+  }, [perfilSubtab]);
+
   const areaDirectivaActual = AREAS_GESTION_DIRECTIVA[perfilSubtab];
   const [generoPerfilesTab, setGeneroPerfilesTab] = useState('masculina');
   const [isAdmin, setIsAdmin] = useState(() => {
