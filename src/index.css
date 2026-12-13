@@ -4563,3 +4563,92 @@ html body .card.premios-retirados-panel > button.btn-rsvp {
   background: #f1f5f9 !important;
   border-color: #cbd5e1 !important;
 }
+
+
+/* Premios: aplicar el criterio corporativo de contraste.
+   Superficies azules: texto blanco. Superficies blancas/gris claro: texto negro.
+   El diploma conserva su hoja blanca para impresión. */
+body .medallas-club-section .card.premios-panel-claro {
+  background: linear-gradient(145deg,#102b4e 0%,#0b1c31 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(202,170,53,.65) !important;
+}
+body .medallas-club-section .card.premios-panel-claro > :not(.premios-ficha-jugador):not(.premios-estado-sincronizacion) {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+body .medallas-club-section .card.premios-panel-claro .premios-ficha-jugador,
+body .medallas-club-section .card.premios-panel-claro .premios-ficha-jugador * {
+  background-color: #f1f5f9;
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+}
+body .medallas-club-section .card.premios-panel-claro .premios-estado-sincronizacion,
+body .medallas-club-section .card.premios-panel-claro .premios-estado-sincronizacion * {
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+}
+body .medallas-club-section .card.premios-panel-claro .premios-estado-sincronizacion {
+  background: #f1f5f9 !important;
+}
+body .medallas-club-section .card.premios-panel-claro .premios-reconocimiento-retirado,
+body .medallas-club-section .card.premios-panel-claro .premios-reconocimiento-retirado * {
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+}
+body .medallas-club-section .card.premios-panel-claro .premios-reconocimiento-retirado {
+  background: #f1f5f9 !important;
+  border-radius: 8px;
+  padding: 8px;
+}
+
+/* Ranking: panel exterior azul; cada fila gris claro con escritura negra. */
+body .medallas-club-section .card.medallas-ranking-lista {
+  background: linear-gradient(145deg,#102b4e 0%,#0b1c31 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(202,170,53,.65) !important;
+}
+body .medallas-club-section .card.medallas-ranking-lista .medallas-ranking-fila {
+  background: #f1f5f9 !important;
+  color: #000000 !important;
+}
+body .medallas-club-section .card.medallas-ranking-lista .medallas-ranking-fila * {
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+}
+
+/* Premios retirados: cabecera azul y blanca; fichas interiores gris claro y negras. */
+body .medallas-club-section .card.premios-retirados-panel {
+  background: linear-gradient(145deg,#102b4e 0%,#0b1c31 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(202,170,53,.65) !important;
+}
+body .medallas-club-section .card.premios-retirados-panel > button.btn-rsvp,
+body .medallas-club-section .card.premios-retirados-panel > button.btn-rsvp * {
+  background: linear-gradient(145deg,#173858 0%,#0b1c31 100%) !important;
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+  border-color: rgba(202,170,53,.75) !important;
+}
+body .medallas-club-section .card.premios-retirados-panel > div article,
+body .medallas-club-section .card.premios-retirados-panel > div article * {
+  background-color: #f1f5f9;
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+}
+body .medallas-club-section .card.premios-retirados-panel > p {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+
+/* Galería: tarjeta azul corporativa con texto blanco, sin estilos inline contradictorios. */
+body .medallas-club-section .card.medallas-galeria-tarjeta {
+  background: linear-gradient(145deg,#102b4e 0%,#0b1c31 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(202,170,53,.65) !important;
+}
+body .medallas-club-section .card.medallas-galeria-tarjeta .medallas-galeria-texto,
+body .medallas-club-section .card.medallas-galeria-tarjeta .medallas-galeria-texto * {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
