@@ -4394,3 +4394,20 @@ body .card .directiva-cuotas-form > strong {
   color:#000000 !important;
   -webkit-text-fill-color:#000000 !important;
 }
+
+
+/* Ranking de medallas: fuerza texto negro también en Android/WebKit. */
+body .medallas-ranking-lista .medallas-ranking-fila,
+body .medallas-ranking-lista .medallas-ranking-fila .medallas-ranking-posicion,
+body .medallas-ranking-lista .medallas-ranking-fila .medallas-ranking-identidad,
+body .medallas-ranking-lista .medallas-ranking-fila .medallas-ranking-identidad small,
+body .medallas-ranking-lista .medallas-ranking-fila .medallas-ranking-total {
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+body .medallas-ranking-lista .medallas-ranking-fila .medallas-ranking-identidad small {
+  display: block !important;
+  font-weight: 500 !important;
+}
