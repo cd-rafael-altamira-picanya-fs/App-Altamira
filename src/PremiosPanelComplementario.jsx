@@ -146,6 +146,28 @@ export default function PremiosPanelComplementario({
           .premios-diploma-interior { height: 100% !important; box-sizing: border-box !important; padding: 7mm !important; border: .5mm solid #d8bd68 !important; }
           .premios-no-print { display: none !important; }
         }
+        .premios-diploma-hoja { position:relative; width:100%; aspect-ratio:297 / 210; min-height:560px; box-sizing:border-box; overflow:hidden; padding:2.5%; background:#fffdf7; color:#102b4e; border:5px double #caaa35; box-shadow:inset 0 0 0 5px #fffdf7,inset 0 0 0 6px #dfc77c; }
+        .premios-diploma-marco { height:100%; min-height:0; box-sizing:border-box; border:1px solid #dfc77c; padding:2.2%; display:flex; flex-direction:column; align-items:center; justify-content:space-between; position:relative; }
+        .premios-diploma-ornamento { color:#b18b2d; letter-spacing:8px; font-size:12px; line-height:1; }
+        .premios-diploma-laureles { width:100%; max-width:440px; height:auto; display:block; }
+        .premios-diploma-nombre { font-family:Georgia,serif; font-size:clamp(22px,3.2vw,38px); line-height:1.12; color:#9a7a18; font-weight:700; overflow-wrap:anywhere; }
+        .premios-diploma-lista { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px 18px; width:90%; max-width:900px; margin:8px auto; text-align:left; }
+        .premios-diploma-premio { font-size:clamp(9px,1vw,12px); color:#102b4e; padding:3px 0; border-bottom:1px solid #eadfbf; break-inside:avoid; }
+        @page { size:A4 landscape; margin:0; }
+        @media print {
+          html, body, #root { width:297mm !important; height:210mm !important; min-height:0 !important; margin:0 !important; padding:0 !important; background:#fff !important; }
+          body * { visibility:hidden !important; }
+          .premios-panel-diploma, .premios-panel-diploma * { visibility:visible !important; }
+          .premios-panel-diploma { position:static !important; display:block !important; width:297mm !important; height:210mm !important; max-width:none !important; margin:0 !important; padding:0 !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; background:#fff !important; }
+          .premios-diploma-print { position:fixed !important; left:0 !important; top:0 !important; width:297mm !important; height:210mm !important; margin:0 !important; padding:5mm !important; box-sizing:border-box !important; overflow:hidden !important; background:#fffdf7 !important; color:#102b4e !important; }
+          .premios-diploma-hoja { width:100% !important; height:100% !important; min-height:0 !important; aspect-ratio:auto !important; padding:5mm !important; border:2mm double #caaa35 !important; box-shadow:inset 0 0 0 1.5mm #fffdf7,inset 0 0 0 1.8mm #dfc77c !important; print-color-adjust:exact !important; -webkit-print-color-adjust:exact !important; }
+          .premios-diploma-marco { padding:4mm !important; }
+          .premios-diploma-laureles { max-width:95mm !important; }
+          .premios-diploma-nombre { font-size:27pt !important; }
+          .premios-diploma-premio { font-size:8.5pt !important; }
+          .premios-no-print { display:none !important; }
+        }
+        @media screen and (max-width:640px) { .premios-diploma-hoja { min-height:480px; aspect-ratio:auto; padding:10px; } .premios-diploma-marco { padding:12px 8px; } .premios-diploma-lista { grid-template-columns:repeat(2,minmax(0,1fr)); width:96%; gap:4px 10px; } }
       `}</style>
       <section className="card" style={{padding:13,background:'linear-gradient(145deg,#102b4e,#0b1c31)',border:'1px solid rgba(202,170,53,.7)',color:'#fff'}}>
         <strong className="premios-texto-dorado" style={{color:'#f4d36a'}}>🏆 Resumen de temporada · {temporada === 'todas' ? 'Todas las temporadas' : temporadaActual}</strong>
@@ -210,43 +232,39 @@ export default function PremiosPanelComplementario({
         </div> : <p style={{fontSize:11,color:'#64748b'}}>El historial aparecerá cuando existan reconocimientos.</p>}
       </section>
 
-      {jugadorDiploma && <section className="card premios-panel-diploma" style={{padding:14,background:'#fff',color:'#102b4e',border:'2px solid #caaa35'}}>
-        <div className="premios-diploma-print" style={{padding:0,textAlign:'center',background:'#fff',color:'#102b4e'}}>
-          <div className="premios-diploma-interior" style={{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'space-between',padding:22,textAlign:'center',border:'1px solid #d8bd68',background:'linear-gradient(145deg,#fff 0%,#fffdf7 100%)',color:'#102b4e'}}>
-            <div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:18,width:'100%'}}>
-              <img src="/escudo.png" alt="Escudo oficial C.D. Rafael Altamira Picanya" style={{width:86,height:86,objectFit:'contain',flexShrink:0}} />
-              <div style={{textAlign:'left'}}>
-                <div className="premios-diploma-dorado" style={{fontSize:12,fontWeight:900,letterSpacing:2,color:'#9a7a18'}}>C.D. RAFAEL ALTAMIRA PICANYA</div>
-                <div style={{fontSize:10,letterSpacing:3,color:'#102b4e',marginTop:4}}>PICANYA · FÚTBOL SALA</div>
+      {jugadorDiploma && <section className="card premios-panel-diploma" style={{padding:14,background:"#fff",color:"#102b4e",border:"2px solid #caaa35"}}>
+        <div className="premios-diploma-print">
+          <div className="premios-diploma-hoja">
+            <div className="premios-diploma-marco">
+              <div className="premios-diploma-ornamento">✦ · ✦ · ✦ · ✦ · ✦</div>
+              <div style={{display:"flex",alignItems:"center",justifyContent:"center",gap:16,width:"100%"}}>
+                <img src="/escudo.png" alt="Escudo oficial C.D. Rafael Altamira Picanya" style={{width:72,height:72,objectFit:"contain",flexShrink:0}} />
+                <div style={{textAlign:"left"}}><div style={{fontSize:13,fontWeight:900,letterSpacing:2,color:"#9a7a18"}}>C.D. RAFAEL ALTAMIRA PICANYA</div><div style={{fontSize:10,letterSpacing:3,color:"#102b4e",marginTop:5}}>PICANYA · FÚTBOL SALA</div><div style={{height:2,width:150,background:"#caaa35",marginTop:9}} /></div>
               </div>
-            </div>
-            <div style={{width:'100%'}}>
-              <div className="premios-diploma-dorado" style={{fontSize:13,letterSpacing:5,fontWeight:800,color:'#9a7a18',marginTop:5}}>✦ RECONOCIMIENTO DEL CLUB ✦</div>
-              <h2 style={{fontFamily:'Georgia,serif',fontSize:34,letterSpacing:1,margin:'8px 0 5px',color:'#102b4e'}}>Diploma de reconocimiento</h2>
-              <div style={{width:100,height:2,background:'#caaa35',margin:'8px auto 12px'}} />
-              <p style={{fontSize:14,margin:'5px 0',color:'#334155'}}>El C.D. Rafael Altamira Picanya reconoce y agradece a</p>
-              <div className="premios-diploma-dorado" style={{fontFamily:'Georgia,serif',fontSize:30,fontWeight:700,color:'#9a7a18',margin:'8px 0 4px',overflowWrap:'anywhere'}}>{jugadorDiploma.nombre}</div>
-              <div style={{fontSize:13,fontWeight:700,color:'#102b4e'}}>{jugadorDiploma.categoria}</div>
-              <p style={{fontSize:12,margin:'12px auto 8px',maxWidth:650,color:'#334155'}}>Por su esfuerzo, compañerismo, compromiso y aportación al equipo, reconocidos a través de:</p>
-              <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:'5px 22px',margin:'8px auto',maxWidth:690,textAlign:'left'}}>
-                {jugadorDiploma.premios.map(p => <div key={p.id} style={{fontSize:11,color:'#102b4e',padding:'3px 0',borderBottom:'1px solid #eadfbf'}}>✦ {nombrePremio(p).nombre} <span className="premios-diploma-temporada" style={{color:'#7c6423'}}>· {p.temporada || temporadaActual}</span></div>)}
+              <div style={{width:"100%",textAlign:"center",display:"flex",flexDirection:"column",alignItems:"center",gap:3}}>
+                <svg className="premios-diploma-laureles" viewBox="0 0 420 104" role="img" aria-label="Adorno de laureles dorados">
+                  <g fill="none" stroke="#b18b2d" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M170 91 C115 76 72 43 50 10 M250 91 C305 76 348 43 370 10" />
+                    <path d="M158 78 Q126 76 126 54 Q150 53 158 78 M145 68 Q113 63 117 42 Q140 45 145 68 M132 56 Q102 47 111 28 Q132 34 132 56 M119 43 Q93 32 107 15 Q125 24 119 43 M262 78 Q294 76 294 54 Q270 53 262 78 M275 68 Q307 63 303 42 Q280 45 275 68 M288 56 Q318 47 309 28 Q288 34 288 56 M301 43 Q327 32 313 15 Q295 24 301 43" />
+                    <path d="M170 91 Q210 103 250 91" />
+                  </g><g fill="#caaa35"><circle cx="210" cy="12" r="3"/><circle cx="190" cy="18" r="2"/><circle cx="230" cy="18" r="2"/></g>
+                </svg>
+                <div style={{fontSize:12,letterSpacing:4,fontWeight:800,color:"#9a7a18"}}>RECONOCIMIENTO DEL CLUB</div>
+                <h2 style={{fontFamily:"Georgia,serif",fontSize:"clamp(23px,3vw,36px)",letterSpacing:1,margin:"3px 0",color:"#102b4e"}}>Diploma de reconocimiento</h2>
+                <p style={{fontSize:13,margin:"2px 0",color:"#334155"}}>El C.D. Rafael Altamira Picanya reconoce y agradece a</p>
+                <div className="premios-diploma-nombre">{jugadorDiploma.nombre}</div>
+                <div style={{fontSize:13,fontWeight:700,color:"#102b4e"}}>{jugadorDiploma.categoria}</div>
+                <p style={{fontSize:11,margin:"5px 0 2px",color:"#334155"}}>Por su esfuerzo, compañerismo, compromiso y aportación al equipo, reconocidos a través de:</p>
+                <div className="premios-diploma-lista">{jugadorDiploma.premios.map(p => <div key={p.id} className="premios-diploma-premio">✦ {nombrePremio(p).nombre} <span style={{color:"#7c6423"}}>· {p.temporada || temporadaActual}</span></div>)}</div>
               </div>
-            </div>
-            <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-end',gap:20,width:'100%',marginTop:8}}>
-              <div style={{fontSize:11,color:'#334155',textAlign:'left'}}>Temporada: <strong style={{color:'#102b4e'}}>{temporadaDiploma}</strong></div>
-              <div style={{fontSize:11,color:'#334155',textAlign:'right'}}>Picanya, {fechaEmisionDiploma}</div>
-            </div>
-            <div style={{display:'flex',justifyContent:'space-around',gap:35,width:'80%',marginTop:15}}>
-              <div style={{width:'42%',borderTop:'1px solid #b89a48',paddingTop:5,fontSize:10,color:'#334155'}}>La Directiva</div>
-              <div style={{width:'42%',borderTop:'1px solid #b89a48',paddingTop:5,fontSize:10,color:'#334155'}}>C.D. Rafael Altamira Picanya</div>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-end",gap:18,width:"94%",marginTop:5}}><div style={{fontSize:10,color:"#334155"}}>Temporada: <strong style={{color:"#102b4e"}}>{temporadaDiploma}</strong></div><div style={{fontSize:10,color:"#334155",textAlign:"right"}}>Picanya, {fechaEmisionDiploma}</div></div>
+              <div style={{display:"flex",justifyContent:"space-around",gap:30,width:"75%",marginTop:10,textAlign:"center"}}><div style={{width:"42%",borderTop:"1px solid #b89a48",paddingTop:5,fontSize:10,color:"#334155"}}>La Directiva</div><div style={{width:"42%",borderTop:"1px solid #b89a48",paddingTop:5,fontSize:10,color:"#334155"}}>C.D. Rafael Altamira Picanya</div></div>
+              <div className="premios-diploma-ornamento">✦ · ✦ · ✦ · ✦ · ✦</div>
             </div>
           </div>
         </div>
-        <div className="premios-no-print" style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:10}}>
-          <button type="button" className="btn-primary" onClick={imprimirDiploma}>Imprimir / Guardar como PDF</button>
-          <button type="button" className="btn-rsvp" onClick={() => setJugadorDiploma(null)}>Cerrar diploma</button>
-        </div>
-      </section>}
+        <div className="premios-no-print" style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}><button type="button" className="btn-primary" onClick={imprimirDiploma}>Imprimir / Guardar como PDF</button><button type="button" className="btn-rsvp" onClick={() => setJugadorDiploma(null)}>Cerrar diploma</button></div>
+      </section>}tion>}
     </section>
   );
 }
