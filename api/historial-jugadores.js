@@ -329,6 +329,8 @@ export default async function handler(req, res) {
       }
       const nombre = String(jugador.nombre).trim().slice(0, 100);
       const categoria = String(jugador.categoria).trim().slice(0, 100);
+      const playerKey = String(req.body?.jugador?.playerKey || '').trim().slice(0, 180);
+      if (!playerKey) return res.status(400).json({ error: 'No se pudo identificar la ficha deportiva del jugador.' });
       const temporada = (() => {
         const now = new Date();
         const year = now.getUTCFullYear();
@@ -345,7 +347,7 @@ export default async function handler(req, res) {
       if (duplicada) return res.status(409).json({ error: 'Este jugador ya tiene esa medalla en la temporada actual.' });
       const nueva = db.collection('medallas_jugadores').doc();
       await nueva.set({
-        jugadorId, jugadorNombre: nombre, categoria, medallaId, motivo,
+        jugadorId, playerKey, jugadorNombre: nombre, categoria, medallaId, motivo,
         temporada, origen: 'manual', archivado: false,
         concedidoPor: user.management.nombre, concedidoPorPerfil: profileId,
         fecha: new Date().toISOString(),
