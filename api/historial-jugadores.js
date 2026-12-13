@@ -340,23 +340,32 @@ export default async function handler(req, res) {
       }
 
       const existentes = new Set(medallasSnap.docs.map(d => d.id));
-      const premiosPorJugador = new Set(medallasSnap.docs.map(d => {
-        const premio = d.data() || {};
-        const identidad = String(premio.jugadorId || premio.playerKey || '');
-        return [identidad, String(premio.temporada || ''), String(premio.medallaId || '')].join('::');
-      }));
+      const premiosPorJugador = new Set();
+      for (const doc of medallasSnap.docs) {
+        const premio = doc.data() || {};
+        const temporada = String(premio.temporada || '');
+        const medallaId = String(premio.medallaId || '');
+        // Compatibilidad con medallas antiguas: antes las de asistencia guardaban
+        // solo playerKey y las de goles guardaban jugadorId.
+        for (const identidad of [premio.jugadorId, premio.playerKey]) {
+          if (identidad) premiosPorJugador.add([String(identidad), temporada, medallaId].join('::'));
+        }
+      }
       const nuevas = [];
       let nuevasGoles = 0;
       const crearAutomatica = (grupo, medallaId, motivo) => {
         const identidad = String(grupo.jugadorId || grupo.playerKey || '');
         if (!identidad || !grupo.temporada) return false;
         const clavePremio = [identidad, grupo.temporada, medallaId].join('::');
-        if (premiosPorJugador.has(clavePremio)) return false;
+        const clavePlayer = grupo.playerKey
+          ? [String(grupo.playerKey), grupo.temporada, medallaId].join('::') : '';
+        if (premiosPorJugador.has(clavePremio) || (clavePlayer && premiosPorJugador.has(clavePlayer))) return false;
         const hash = createHash('sha256').update([identidad, grupo.temporada, medallaId].join(':')).digest('hex').slice(0, 32);
         const id = 'auto-' + hash;
         if (existentes.has(id)) return false;
         existentes.add(id);
         premiosPorJugador.add(clavePremio);
+        if (clavePlayer) premiosPorJugador.add(clavePlayer);
         nuevas.push({
           id, jugadorId: grupo.jugadorId || '', jugadorNombre: grupo.nombre,
           categoria: grupo.categoria, playerKey: grupo.playerKey, medallaId, motivo,
