@@ -489,7 +489,7 @@ const CATALOGO_MEDALLAS = [
     "icono": "👑",
     "familia": "Especial",
     "modalidad": "directiva"
-  }
+  },
   {
     "id": "mejor-jugador-temporada",
     "nombre": "Jugador/a de la temporada",
