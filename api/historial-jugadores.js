@@ -197,11 +197,32 @@ export default async function handler(req, res) {
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'medallas') {
       const user = await authorizeAttendance(req, auth, false);
       if (user.error) return res.status(403).json({ error: user.error });
-      const [medallasSnap, asistenciasSnap] = await Promise.all([
-        db.collection('medallas_jugadores').limit(2000).get(),
-        db.collection('asistencias_sesiones').orderBy('fecha', 'desc').limit(5000).get()
+      const snap = await db.collection('medallas_jugadores').limit(2000).get();
+      const todos = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
+      const temporadaActual = (() => {
+        const now = new Date();
+        const year = now.getUTCFullYear();
+        return now.getUTCMonth() >= 6 ? year + '/' + String(year + 1).slice(-2) : (year - 1) + '/' + String(year).slice(-2);
+      })();
+      return res.status(200).json({
+        ok: true,
+        registros: todos.filter(m => m.origen !== 'automatico'),
+        automaticas: todos.filter(m => m.origen === 'automatico'),
+        temporadaActual
+      });
+    }
+
+    if (req.method === 'POST' && req.body?.action === 'actualizar-medallas-automaticas') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error: user.error });
+      if (!['directiva', 'dani', 'sergio'].includes(String(user.management?.profileId || ''))) {
+        return res.status(403).json({ error: 'Solo Directiva y entrenadores pueden actualizar los logros automáticos.' });
+      }
+      const [asistenciasSnap, medallasSnap] = await Promise.all([
+        db.collection('asistencias_sesiones').orderBy('fecha', 'desc').limit(5000).get(),
+        db.collection('medallas_jugadores').limit(2000).get()
       ]);
-      const ahora = new Date();
       const temporadaDeFecha = (fecha) => {
         const partes = String(fecha || '').slice(0, 10).split('-').map(Number);
         if (partes.length !== 3 || !partes.every(Number.isInteger)) return '';
@@ -209,12 +230,9 @@ export default async function handler(req, res) {
         if (month < 1 || month > 12 || day < 1 || day > 31) return '';
         return month >= 7 ? year + '/' + String(year + 1).slice(-2) : (year - 1) + '/' + String(year).slice(-2);
       };
-      const temporadaActual = temporadaDeFecha(ahora.toISOString().slice(0, 10));
-      const manuales = medallasSnap.docs.map(d => ({ id: d.id, ...d.data() }))
-        .sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
       const grupos = new Map();
-      for (const docAsistencia of asistenciasSnap.docs) {
-        const registro = docAsistencia.data() || {};
+      for (const item of asistenciasSnap.docs) {
+        const registro = item.data() || {};
         if (!registro.playerKey || !['asistio', 'falto'].includes(String(registro.estado || ''))) continue;
         const temporada = temporadaDeFecha(registro.fecha);
         if (!temporada) continue;
@@ -233,15 +251,17 @@ export default async function handler(req, res) {
         if (!grupo.categoria && registro.categoria) grupo.categoria = String(registro.categoria);
         grupos.set(key, grupo);
       }
-      const automaticas = [];
+      const existentes = new Set(medallasSnap.docs.map(d => d.id));
+      const nuevas = [];
       const crearAutomatica = (grupo, medallaId, motivo) => {
         const hash = createHash('sha256').update([grupo.playerKey, grupo.temporada, medallaId].join(':')).digest('hex').slice(0, 32);
-        automaticas.push({
-          id: 'auto-' + hash, origen: 'automatico', medallaId,
-          jugadorNombre: grupo.nombre, nombre: grupo.nombre,
-          playerKey: grupo.playerKey, categoria: grupo.categoria,
-          temporada: grupo.temporada, fecha: grupo.ultimaFecha,
-          motivo
+        const id = 'auto-' + hash;
+        if (existentes.has(id)) return;
+        nuevas.push({
+          id, jugadorId: '', jugadorNombre: grupo.nombre, categoria: grupo.categoria,
+          playerKey: grupo.playerKey, medallaId, motivo, temporada: grupo.temporada,
+          fecha: grupo.ultimaFecha, origen: 'automatico', archivado: false,
+          concedidoPor: 'Sistema automático', creadoEn: FieldValue.serverTimestamp()
         });
       };
       for (const grupo of grupos.values()) {
@@ -249,14 +269,15 @@ export default async function handler(req, res) {
         if (grupo.total >= 10 && grupo.asistio / grupo.total >= 0.9) crearAutomatica(grupo, 'constancia', 'Ha conseguido al menos un 90% de asistencia con un mínimo de 10 sesiones registradas.');
         if (grupo.entrenamientos >= 20) crearAutomatica(grupo, 'entrenamiento-ejemplar', 'Ha asistido a 20 entrenamientos reales en esta temporada.');
       }
-      return res.status(200).json({
-        ok: true, registros: manuales, automaticas, temporadaActual,
-        reglasAutomaticas: [
-          { id: 'compromiso', minimo: 10, fuente: 'asistencias_sesiones' },
-          { id: 'constancia', minimo: 10, porcentaje: 90, fuente: 'asistencias_sesiones' },
-          { id: 'entrenamiento-ejemplar', minimo: 20, fuente: 'asistencias_sesiones' }
-        ]
-      });
+      for (let inicio = 0; inicio < nuevas.length; inicio += 450) {
+        const batch = db.batch();
+        for (const premio of nuevas.slice(inicio, inicio + 450)) {
+          const { id, ...datos } = premio;
+          batch.create(db.collection('medallas_jugadores').doc(id), datos);
+        }
+        await batch.commit();
+      }
+      return res.status(200).json({ ok: true, nuevas: nuevas.length, totalCalculadas: grupos.size });
     }
 
     if (req.method === 'POST' && ['conceder-medalla', 'revocar-medalla'].includes(String(req.body?.action || ''))) {
