@@ -55,6 +55,7 @@ export default function InscripcionesPublicas({ esDirectiva=false }) {
   </section>;
   return <section style={estilos.wrap}>
     <header style={estilos.cabecera}><small>FORMA PARTE DEL EQUIPO</small><h2>Formulario de inscripción</h2><p>Solicitud para jugadores y jugadoras. La Directiva revisará tus datos y contactará contigo para continuar el proceso.</p></header>
+    <aside style={estilos.nota}><strong>Documentación que deberás entregar presencialmente en el club para completar la inscripción:</strong><ul style={{margin:'8px 0 0',paddingLeft:22}}>{menor&&<><li>DNI original y en vigor del jugador o jugadora menor de edad.</li><li>DNI original y en vigor del padre, madre o tutor legal.</li></>}<li>Certificado acreditativo de titularidad de la cuenta bancaria donde se domiciliarán los recibos.</li></ul></aside>
     {mensaje&&<p role="status" style={estilos.feedback}>{mensaje}</p>}
     <form onSubmit={enviar} style={estilos.form}>
       <h3>1. Datos del jugador o jugadora</h3><div style={estilos.grid}>
