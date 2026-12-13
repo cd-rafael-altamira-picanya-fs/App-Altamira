@@ -4275,6 +4275,54 @@ form select option,
 .directiva-area-form .club-select.directiva-area-field { background:transparent !important; border:0 !important; padding:0 !important; }
 .directiva-area-management .club-select.directiva-area-filter { width:auto; max-width:100%; }
 .directiva-area-form .club-select-trigger { min-height:42px; }
+
+/* Formularios de gestión: todo el texto, incluidos títulos y desplegables, en negro. */
+.directiva-area-form,
+.directiva-area-form > strong,
+.directiva-area-form label,
+.directiva-area-form :is(input, textarea, select),
+.directiva-area-form :is(input, textarea, select)::placeholder,
+.directiva-area-form button[type="submit"],
+.directiva-area-form button[type="button"] {
+  color:#000000 !important;
+  -webkit-text-fill-color:#000000 !important;
+}
+.directiva-area-form select.directiva-area-field,
+.directiva-area-form select.directiva-area-field option {
+  color:#000000 !important;
+  -webkit-text-fill-color:#000000 !important;
+  background:#ffffff !important;
+}
+.directiva-area-form .club-select-trigger {
+  color:#000000 !important;
+  -webkit-text-fill-color:#000000 !important;
+  background:#ffffff !important;
+  box-shadow:none !important;
+}
+.directiva-area-form .club-select-trigger *,
+.directiva-area-form .club-select-placeholder {
+  color:#000000 !important;
+  -webkit-text-fill-color:#000000 !important;
+}
+.directiva-area-form .club-select-menu {
+  background:#ffffff !important;
+  border:1px solid #caaa35 !important;
+  box-shadow:0 8px 22px rgba(0,0,0,.16) !important;
+}
+.directiva-area-form .club-select-option,
+.directiva-area-form .club-select-option:hover,
+.directiva-area-form .club-select-option:focus-visible,
+.directiva-area-form .club-select-option.is-selected {
+  color:#000000 !important;
+  -webkit-text-fill-color:#000000 !important;
+  background:#ffffff !important;
+}
+.directiva-area-form .club-select-option:hover,
+.directiva-area-form .club-select-option:focus-visible,
+.directiva-area-form .club-select-option.is-selected {
+  border-color:#caaa35 !important;
+}
+
 @media (max-width:480px) {
   .directiva-area-management .club-select.directiva-area-filter { width:100%; }
   .club-select-menu { max-height: min(48vh, 300px); }
