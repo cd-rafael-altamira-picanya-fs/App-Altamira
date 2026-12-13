@@ -6307,6 +6307,7 @@ export default function App() {
 
   const [medallasDatos, setMedallasDatos] = useState({ registros: [], automaticas: [], salonFama: [], temporadaActual: '2026/27' });
   const [medallasCargando, setMedallasCargando] = useState(false);
+  const [mostrarPremiosRetirados, setMostrarPremiosRetirados] = useState(false);
   const [medallasError, setMedallasError] = useState('');
   const [medallasCategoria, setMedallasCategoria] = useState('todo');
   const [medallasTemporada, setMedallasTemporada] = useState('actual');
@@ -11637,7 +11638,7 @@ export default function App() {
             </div>
             {medallasCargando && <p className="info-card-sub">Cargando reconocimientos del club…</p>}
             {!medallasCargando && (() => {
-              const lista = [...(medallasDatos.registros||[]).filter(m=>!m.archivado), ...(medallasDatos.automaticas||[])].filter(m=>
+              const lista = [...(medallasDatos.registros||[]), ...(medallasDatos.automaticas||[])].filter(m=>!m.archivado).filter(m=>
                 (medallasTemporada==='todas' || String(m.temporada||'')===medallasDatos.temporadaActual) &&
                 (medallasCategoria==='todo' || normalizarCategoria(m.categoria)===normalizarCategoria(medallasCategoria))
               );
@@ -11660,6 +11661,48 @@ export default function App() {
                   </div>
                 </div>
               ) : <div className="card empty-state-card" style={{marginTop:9,background:'#ffffff',color:'#000000'}}>Todavía no hay medallas concedidas para esta selección. ¡Los primeros reconocimientos están por llegar!</div>;
+            })()}
+
+            {(() => {
+              const retirados = [...(medallasDatos.registros||[]), ...(medallasDatos.automaticas||[])].filter(m =>
+                Boolean(m.archivado) &&
+                (medallasTemporada==='todas' || String(m.temporada||'')===medallasDatos.temporadaActual) &&
+                (medallasCategoria==='todo' || normalizarCategoria(m.categoria)===normalizarCategoria(medallasCategoria))
+              ).sort((a,b)=>String(b.retiradoEn||b.fecha||'').localeCompare(String(a.retiradoEn||a.fecha||'')));
+              return (
+                <section className="card" style={{marginTop:12,padding:12,background:'#fff',color:'#111827',border:'1px solid rgba(202,170,53,.55)'}}>
+                  <button
+                    type="button"
+                    className="btn-rsvp"
+                    aria-expanded={mostrarPremiosRetirados}
+                    onClick={() => setMostrarPremiosRetirados(v => !v)}
+                    style={{width:'100%',minHeight:44,display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,textAlign:'left',whiteSpace:'normal'}}
+                  >
+                    <span>Mostrar premios retirados ({retirados.length})</span>
+                    <span aria-hidden="true">{mostrarPremiosRetirados ? '▲' : '▼'}</span>
+                  </button>
+                  {mostrarPremiosRetirados && (
+                    retirados.length ? (
+                      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(190px,1fr))',gap:8,marginTop:10}}>
+                        {retirados.map(m => {
+                          const info=CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId)||{nombre:m.titulo||'Reconocimiento',icono:'🏅'};
+                          return (
+                            <article key={m.id} style={{minWidth:0,padding:10,borderRadius:10,border:'1px solid #cbd5e1',background:'#f1f5f9',color:'#334155',display:'flex',gap:8,alignItems:'flex-start'}}>
+                              <span style={{fontSize:22,flexShrink:0,filter:'grayscale(1)'}}>{info.icono}</span>
+                              <div style={{minWidth:0,flex:1}}>
+                                <strong style={{display:'block',fontSize:12,overflowWrap:'anywhere'}}>{info.nombre} · {m.jugadorNombre||m.nombre||'Jugador/a'}</strong>
+                                <span style={{display:'block',fontSize:10,color:'#64748b',marginTop:3}}>{m.categoria||'Sin categoría'} · {m.temporada||'Sin temporada'}</span>
+                                <span style={{display:'block',fontSize:10,color:'#64748b',marginTop:3}}>Retirado{m.retiradoPor ? ' por '+m.retiradoPor : ''}{m.retiradoEn?.seconds ? ' · '+new Date(m.retiradoEn.seconds*1000).toLocaleDateString('es-ES') : ''}</span>
+                              </div>
+                              <span style={{fontSize:9,fontWeight:900,letterSpacing:.4,color:'#991b1b',background:'#fee2e2',padding:'3px 6px',borderRadius:20,flexShrink:0}}>RETIRADO</span>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    ) : <p style={{fontSize:11,color:'#64748b',margin:'10px 0 0'}}>No hay premios retirados en esta selección.</p>
+                  )}
+                </section>
+              );
             })()}
 
             <section className="card" style={{marginTop:14,padding:13,background:'linear-gradient(145deg,#102b4e,#0b1c31)',border:'1px solid rgba(202,170,53,.65)',color:'#fff'}}>
