@@ -6284,7 +6284,7 @@ export default function App() {
     }
   });
 
-  const [medallasDatos, setMedallasDatos] = useState({ registros: [], automaticas: [], temporadaActual: '2026/27' });
+  const [medallasDatos, setMedallasDatos] = useState({ registros: [], automaticas: [], salonFama: [], temporadaActual: '2026/27' });
   const [medallasCargando, setMedallasCargando] = useState(false);
   const [medallasError, setMedallasError] = useState('');
   const [medallasCategoria, setMedallasCategoria] = useState('todo');
@@ -6311,6 +6311,7 @@ export default function App() {
       setMedallasDatos({
         registros: Array.isArray(data.registros) ? data.registros : [],
         automaticas: Array.isArray(data.automaticas) ? data.automaticas : [],
+        salonFama: Array.isArray(data.salonFama) ? data.salonFama : [],
         temporadaActual: String(data.temporadaActual || '2026/27')
       });
     } catch (error) {
@@ -11488,6 +11489,51 @@ export default function App() {
               <button type="button" className={`category-pill ${medallasCategoria==='todo'?'active':''}`} onClick={()=>setMedallasCategoria('todo')}>Todo el club</button>
               {CATEGORIAS_VISIBLES_CLUB.map(cat=><button key={cat} type="button" className={`category-pill ${normalizarCategoria(medallasCategoria)===normalizarCategoria(cat)?'active':''}`} onClick={()=>setMedallasCategoria(cat)}>{String(cat).replace(/[♂♀]/g,'').trim()}{String(cat).includes('♀')?' ♀':String(cat).includes('♂')?' ♂':''}</button>)}
             </div>
+
+            <section className="card altamira-salon-fama" style={{marginTop:14,padding:14,background:'linear-gradient(145deg,#102b4e,#0b1c31)',border:'1px solid rgba(202,170,53,.75)',color:'#ffffff'}}>
+              <div style={{display:'flex',alignItems:'center',gap:9,flexWrap:'wrap'}}>
+                <span style={{fontSize:28}}>🏛️</span>
+                <div style={{minWidth:0,flex:1}}>
+                  <h3 style={{color:'#f4d36a',margin:0,fontSize:19}}>Salón de la Fama</h3>
+                  <p style={{color:'#e2e8f0',fontSize:12,margin:'4px 0 0'}}>Jugadores que han formado parte de la historia del Altamira y los reconocimientos que han recibido.</p>
+                </div>
+                <span style={{color:'#f4d36a',fontWeight:900,fontSize:13}}>{medallasDatos.salonFama.length} históricos</span>
+              </div>
+              {medallasDatos.salonFama.length ? (
+                <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))',gap:9,marginTop:13}}>
+                  {medallasDatos.salonFama.map(j=>{
+                    const premios = Array.isArray(j.reconocimientos) ? j.reconocimientos : [];
+                    return <article key={j.jugadorId} style={{background:'rgba(255,255,255,.97)',color:'#111827',borderRadius:11,padding:12,border:'1px solid rgba(202,170,53,.65)',minWidth:0}}>
+                      <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:8}}>
+                        <div style={{minWidth:0}}>
+                          <strong style={{display:'block',fontSize:14,overflowWrap:'anywhere'}}>{j.nombre}</strong>
+                          <span style={{display:'block',fontSize:11,color:'#475569',marginTop:3}}>{j.categoria || 'Categoría histórica'}{j.dorsal ? ' · Dorsal '+j.dorsal : ''}</span>
+                          <span style={{display:'block',fontSize:10,color:'#64748b',marginTop:3}}>Baja registrada{j.temporadaBaja ? ' · '+j.temporadaBaja : ''}</span>
+                        </div>
+                        <span style={{fontSize:23,flexShrink:0}}>🏅</span>
+                      </div>
+                      <div style={{height:1,background:'#e2e8f0',margin:'9px 0'}}/>
+                      <strong style={{fontSize:11,color:'#102b4e'}}>Reconocimientos ({premios.length})</strong>
+                      {premios.length ? (
+                        <div style={{display:'grid',gap:6,marginTop:7}}>
+                          {premios.map(p=>{
+                            const info=CATALOGO_MEDALLAS.find(x=>x.id===p.medallaId)||{nombre:p.titulo||'Reconocimiento',icono:'🏅'};
+                            return <div key={p.id} style={{display:'flex',alignItems:'flex-start',gap:7,fontSize:11}}>
+                              <span style={{fontSize:17,lineHeight:1.2}}>{info.icono}</span>
+                              <div style={{minWidth:0,flex:1}}>
+                                <strong style={{display:'block',color:'#111827'}}>{info.nombre}</strong>
+                                <span style={{display:'block',color:'#64748b'}}>{p.temporada || 'Temporada no indicada'}{p.fecha ? ' · '+new Date(p.fecha).toLocaleDateString('es-ES') : ''}</span>
+                                {p.motivo && <span style={{display:'block',color:'#475569',marginTop:2}}>{p.motivo}</span>}
+                              </div>
+                            </div>;
+                          })}
+                        </div>
+                      ) : <p style={{fontSize:11,color:'#64748b',margin:'7px 0 0'}}>No constan medallas vinculadas a su ficha histórica.</p>}
+                    </article>;
+                  })}
+                </div>
+              ) : <p style={{fontSize:12,color:'#e2e8f0',margin:'12px 0 0'}}>Todavía no hay bajas históricas registradas para mostrar. Cuando existan registros reales, aparecerán aquí con sus reconocimientos vinculados.</p>}
+            </section>
 
             {medallasError && <p role="status" style={{color:'#000000',background:'#ffffff',border:'1px solid rgba(202,170,53,.45)',borderRadius:9,padding:'9px 11px',fontWeight:700,marginTop:10}}>{medallasError}</p>}
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginTop:12}}>
