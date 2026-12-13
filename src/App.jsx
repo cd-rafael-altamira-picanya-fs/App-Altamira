@@ -11595,13 +11595,13 @@ export default function App() {
               const recientes=[...premiosActivos].sort((x,y)=>String(y.fecha||'').localeCompare(String(x.fecha||''))).slice(0,5);
               return <section style={{marginTop:14,display:'grid',gap:10}}>
                 <div className="card" style={{padding:13,background:'linear-gradient(145deg,#102b4e,#0b1c31)',border:'1px solid rgba(202,170,53,.65)',color:'#fff'}}>
-                  <strong style={{color:'#f4d36a'}}>📊 Estadísticas de premios</strong>
+                  <strong style={{color:'#f4d36a'}}>📊 Resumen estadístico de premios</strong>
                   <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(115px,1fr))',gap:8,marginTop:10}}>
                     <div style={{background:'rgba(255,255,255,.1)',borderRadius:9,padding:9}}><span style={{fontSize:10,color:'#dbeafe'}}>Reconocimientos</span><strong style={{display:'block',fontSize:22,color:'#fff'}}>{premiosActivos.length}</strong></div>
                     <div style={{background:'rgba(255,255,255,.1)',borderRadius:9,padding:9}}><span style={{fontSize:10,color:'#dbeafe'}}>Jugadores premiados</span><strong style={{display:'block',fontSize:22,color:'#fff'}}>{jugadores.size}</strong></div>
                     <div style={{background:'rgba(255,255,255,.1)',borderRadius:9,padding:9}}><span style={{fontSize:10,color:'#dbeafe'}}>Premio más concedido</span><strong style={{display:'block',fontSize:12,color:'#f4d36a',marginTop:5}}>{tipoTop?tipoTop[0]+' · '+tipoTop[1]:'Aún sin datos'}</strong></div>
                   </div>
-                  {topJugador && <p style={{fontSize:11,color:'#e2e8f0',margin:'9px 0 0'}}>Más reconocimientos: <strong style={{color:'#f4d36a'}}>{topJugador.nombre}</strong> · {topJugador.total} medallas{topJugador.categoria?' · '+topJugador.categoria:''}</p>}
+                  
                 </div>
                 <div className="card" style={{padding:13,background:'#fff',color:'#111827'}}>
                   <strong>Desglose por tipo de premio</strong>
@@ -11664,12 +11664,11 @@ export default function App() {
                 const actual=ranking.get(key)||{key,nombre:m.jugadorNombre||m.nombre||'Jugador/a',categoria:m.categoria||'',total:0,medallas:[]};
                 actual.total+=1;actual.medallas.push(m);ranking.set(key,actual);
               });
-              const ordenado=[...ranking.values()].sort((a,b)=>b.total-a.total||a.nombre.localeCompare(b.nombre,'es'));
+              const ordenado=[...ranking.values()].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
               return ordenado.length ? (
                 <div className="card medallas-ranking-lista" style={{padding:12,marginTop:9,background:'#ffffff',color:'#000000'}}>
                   <div className="medallas-ranking-contenido" style={{display:'grid',gap:8}}>
-                    {ordenado.map((j,i)=><div className="medallas-ranking-fila" key={j.key} style={{display:'grid',gridTemplateColumns:'32px minmax(0,1fr) auto',gap:9,alignItems:'center',padding:'8px',borderRadius:9,background:'#f7f7f7',color:'#000000'}}>
-                      <strong className="medallas-ranking-posicion" style={{fontSize:17}}>#{i+1}</strong>
+                    {ordenado.map(j=><div className="medallas-ranking-fila" key={j.key} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) auto',gap:9,alignItems:'center',padding:'8px',borderRadius:9,background:'#f7f7f7',color:'#000000'}}>
                       <span className="medallas-ranking-identidad">{j.nombre}<small>{j.categoria}</small></span>
                       <strong className="medallas-ranking-total">{j.total} 🏅</strong>
                     </div>)}
