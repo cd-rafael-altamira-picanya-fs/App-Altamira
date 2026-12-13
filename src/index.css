@@ -4577,11 +4577,17 @@ body .medallas-club-section .card.premios-panel-claro > :not(.premios-ficha-juga
   color: #ffffff !important;
   -webkit-text-fill-color: #ffffff !important;
 }
-body .medallas-club-section .card.premios-panel-claro .premios-ficha-jugador,
-body .medallas-club-section .card.premios-panel-claro .premios-ficha-jugador * {
-  background-color: #f1f5f9;
+body .medallas-club-section .card.premios-panel-claro .premios-ficha-jugador {
+  background: #f1f5f9 !important;
+}
+body .medallas-club-section .card.premios-panel-claro .premios-ficha-jugador *:not(button):not(button *) {
   color: #000000 !important;
   -webkit-text-fill-color: #000000 !important;
+}
+body .medallas-club-section .card.premios-panel-claro .premios-ficha-jugador button,
+body .medallas-club-section .card.premios-panel-claro .premios-ficha-jugador button * {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
 }
 body .medallas-club-section .card.premios-panel-claro .premios-estado-sincronizacion,
 body .medallas-club-section .card.premios-panel-claro .premios-estado-sincronizacion * {
@@ -4623,16 +4629,18 @@ body .medallas-club-section .card.premios-retirados-panel {
   color: #ffffff !important;
   border: 1px solid rgba(202,170,53,.65) !important;
 }
-body .medallas-club-section .card.premios-retirados-panel > button.btn-rsvp,
-body .medallas-club-section .card.premios-retirados-panel > button.btn-rsvp * {
+body .medallas-club-section .card.premios-retirados-panel > button.btn-rsvp {
   background: linear-gradient(145deg,#173858 0%,#0b1c31 100%) !important;
-  color: #ffffff !important;
-  -webkit-text-fill-color: #ffffff !important;
   border-color: rgba(202,170,53,.75) !important;
 }
-body .medallas-club-section .card.premios-retirados-panel > div article,
+body .medallas-club-section .card.premios-retirados-panel > button.btn-rsvp * {
+  color: #ffffff !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+body .medallas-club-section .card.premios-retirados-panel > div article {
+  background: #f1f5f9 !important;
+}
 body .medallas-club-section .card.premios-retirados-panel > div article * {
-  background-color: #f1f5f9;
   color: #000000 !important;
   -webkit-text-fill-color: #000000 !important;
 }
