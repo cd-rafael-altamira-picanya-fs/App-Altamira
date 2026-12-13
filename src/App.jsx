@@ -11481,7 +11481,7 @@ export default function App() {
             <div className="card" style={{padding:14,background:'linear-gradient(145deg,#102b4e,#0b1c31)',border:'1px solid rgba(202,170,53,.65)'}}>
               <div style={{color:'#f4d36a',fontWeight:900,fontSize:19}}>🏆 ALTAMIRA · HALL OF FAME</div>
               <p style={{color:'#e2e8f0',fontSize:12,margin:'5px 0 0'}}>Reconocemos el esfuerzo, la evolución, el compromiso y el compañerismo de todo el club.</p>
-              <div style={{color:'#fff',fontSize:12,marginTop:8}}>Temporada actual: <strong style={{color:'#f4d36a'}}>{medallasDatos.temporadaActual}</strong> · Ranking público por categoría.</div>
+              <div style={{color:'#fff',fontSize:12,marginTop:8}}>Temporada actual: <strong className="premios-texto-dorado" style={{color:'#f4d36a'}}>{medallasDatos.temporadaActual}</strong> · Ranking público por categoría.</div>
             </div>
 
             {mostrarFormularioMedalla && ['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) && (
@@ -11523,16 +11523,16 @@ export default function App() {
               <div style={{display:'flex',alignItems:'center',gap:9,flexWrap:'wrap'}}>
                 <span style={{fontSize:28}}>🏛️</span>
                 <div style={{minWidth:0,flex:1}}>
-                  <h3 style={{color:'#f4d36a',margin:0,fontSize:19}}>Salón de la Fama</h3>
+                  <h3 className="premios-texto-dorado" style={{color:'#f4d36a',margin:0,fontSize:19}}>Salón de la Fama</h3>
                   <p style={{color:'#e2e8f0',fontSize:12,margin:'4px 0 0'}}>Jugadores que han formado parte de la historia del Altamira y los reconocimientos que han recibido.</p>
                 </div>
-                <span style={{color:'#f4d36a',fontWeight:900,fontSize:13}}>{medallasDatos.salonFama.length} históricos</span>
+                <span className="premios-texto-dorado" style={{color:'#f4d36a',fontWeight:900,fontSize:13}}>{medallasDatos.salonFama.length} históricos</span>
               </div>
               {medallasDatos.salonFama.length ? (
                 <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))',gap:9,marginTop:13}}>
                   {medallasDatos.salonFama.map(j=>{
                     const premios = Array.isArray(j.reconocimientos) ? j.reconocimientos : [];
-                    return <article key={j.jugadorId} style={{background:'rgba(255,255,255,.97)',color:'#111827',borderRadius:11,padding:12,border:'1px solid rgba(202,170,53,.65)',minWidth:0}}>
+                    return <article key={j.jugadorId} className="altamira-salon-fama-ficha" style={{background:'rgba(255,255,255,.97)',color:'#111827',borderRadius:11,padding:12,border:'1px solid rgba(202,170,53,.65)',minWidth:0}}>
                       <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:8}}>
                         <div style={{minWidth:0}}>
                           <strong style={{display:'block',fontSize:14,overflowWrap:'anywhere'}}>{j.nombre}</strong>
@@ -11595,11 +11595,11 @@ export default function App() {
               const recientes=[...premiosActivos].sort((x,y)=>String(y.fecha||'').localeCompare(String(x.fecha||''))).slice(0,5);
               return <section style={{marginTop:14,display:'grid',gap:10}}>
                 <div className="card" style={{padding:13,background:'linear-gradient(145deg,#102b4e,#0b1c31)',border:'1px solid rgba(202,170,53,.65)',color:'#fff'}}>
-                  <strong style={{color:'#f4d36a'}}>📊 Resumen estadístico de premios</strong>
+                  <strong className="premios-texto-dorado" style={{color:'#f4d36a'}}>📊 Resumen estadístico de premios</strong>
                   <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(115px,1fr))',gap:8,marginTop:10}}>
                     <div style={{background:'rgba(255,255,255,.1)',borderRadius:9,padding:9}}><span style={{fontSize:10,color:'#dbeafe'}}>Reconocimientos</span><strong style={{display:'block',fontSize:22,color:'#fff'}}>{premiosActivos.length}</strong></div>
                     <div style={{background:'rgba(255,255,255,.1)',borderRadius:9,padding:9}}><span style={{fontSize:10,color:'#dbeafe'}}>Jugadores premiados</span><strong style={{display:'block',fontSize:22,color:'#fff'}}>{jugadores.size}</strong></div>
-                    <div style={{background:'rgba(255,255,255,.1)',borderRadius:9,padding:9}}><span style={{fontSize:10,color:'#dbeafe'}}>Premio más concedido</span><strong style={{display:'block',fontSize:12,color:'#f4d36a',marginTop:5}}>{tipoTop?tipoTop[0]+' · '+tipoTop[1]:'Aún sin datos'}</strong></div>
+                    <div style={{background:'rgba(255,255,255,.1)',borderRadius:9,padding:9}}><span style={{fontSize:10,color:'#dbeafe'}}>Premio más concedido</span><strong className="premios-texto-dorado" style={{display:'block',fontSize:12,color:'#f4d36a',marginTop:5}}>{tipoTop?tipoTop[0]+' · '+tipoTop[1]:'Aún sin datos'}</strong></div>
                   </div>
                   
                 </div>
@@ -11720,7 +11720,7 @@ export default function App() {
             })()}
 
             <section className="card" style={{marginTop:14,padding:13,background:'linear-gradient(145deg,#102b4e,#0b1c31)',border:'1px solid rgba(202,170,53,.65)',color:'#fff'}}>
-              <strong style={{color:'#f4d36a',fontSize:16}}>🏆 Distinciones de temporada</strong>
+              <strong className="premios-texto-dorado" style={{color:'#f4d36a',fontSize:16}}>🏆 Distinciones de temporada</strong>
               <p style={{fontSize:11,color:'#e2e8f0',margin:'5px 0 10px'}}>Reconocimientos especiales para cerrar cada temporada. Se conceden manualmente por el cuerpo técnico, con motivo y temporada guardados.</p>
               {(() => {
                 const ids=['mejor-jugador-temporada','mejor-portero-temporada','revelacion-temporada','jugador-regular','mejor-companero','superacion','progreso-temporada'];
@@ -11754,7 +11754,7 @@ export default function App() {
               ) : <div className="card empty-state-card" style={{background:'#ffffff',color:'#000000'}}>Aún no hay reconocimientos en esta temporada o categoría.</div>;
             })()}
             <div className="card" style={{marginTop:14,padding:12}}>
-              <strong style={{color:'#f4d36a'}}>Cómo se consiguen las medallas automáticas</strong>
+              <strong className="premios-texto-dorado" style={{color:'#f4d36a'}}>Cómo se consiguen las medallas automáticas</strong>
               <ul style={{paddingLeft:18,margin:'8px 0 0',fontSize:12,lineHeight:1.6}}>
                 <li><strong>Compromiso:</strong> 10 asistencias reales registradas en una temporada.</li>
                 <li><strong>Constancia:</strong> al menos 10 sesiones registradas y un 90% de asistencia.</li>
