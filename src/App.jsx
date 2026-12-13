@@ -6122,7 +6122,7 @@ export default function App() {
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
         body: JSON.stringify({
           action: 'conceder-medalla',
-          jugador: { id: String(jugador.id), nombre: String(jugador.nombre || ''), categoria: String(jugador.categoria || '') },
+          jugador: { id: String(jugador.id), nombre: String(jugador.nombre || ''), categoria: String(jugador.categoria || ''), playerKey: obtenerClaveUnicaPerfil(jugador) },
           medallaId: medallaCatalogoId,
           motivo: medallaMotivo
         })
@@ -11228,7 +11228,7 @@ export default function App() {
               );
               const ranking = new Map();
               lista.forEach(m=>{
-                const key=String(m.jugadorId||m.playerKey||m.nombre||m.jugadorNombre||'');
+                const key=String(m.playerKey||m.jugadorId||m.nombre||m.jugadorNombre||'');
                 if(!key)return;
                 const actual=ranking.get(key)||{key,nombre:m.jugadorNombre||m.nombre||'Jugador/a',categoria:m.categoria||'',total:0,medallas:[]};
                 actual.total+=1;actual.medallas.push(m);ranking.set(key,actual);
