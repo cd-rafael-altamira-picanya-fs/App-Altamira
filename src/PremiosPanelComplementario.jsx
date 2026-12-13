@@ -123,9 +123,10 @@ export default function PremiosPanelComplementario({
         .premios-ficha-jugador, .premios-ficha-jugador * { color: #111827 !important; }
         /* Texto negro en cada reconocimiento retirado del historial. */
         .premios-reconocimiento-retirado, .premios-reconocimiento-retirado * { color: #111827 !important; }
-        /* Historial: panel blanco, fichas gris claro, texto negro y contorno dorado visible. */
+        /* Historial: panel azul corporativo, fichas gris muy claro, contornos dorados y todo el texto negro puro. */
+        .premios-historial-panel { background:linear-gradient(145deg,#102b4e,#0b1c31) !important; border:1px solid #caaa35 !important; }
+        .premios-historial-panel, .premios-historial-panel * { color:#000000 !important; -webkit-text-fill-color:#000000 !important; opacity:1 !important; text-shadow:none !important; }
         .premios-historial-fila { background:#f8fafc !important; border:1px solid #caaa35 !important; border-radius:8px !important; }
-        .premios-historial-fila, .premios-historial-fila * { color:#000000 !important; -webkit-text-fill-color:#000000 !important; opacity:1 !important; text-shadow:none !important; }
 
         /* Texto negro y legible en todo el bloque de estado de sincronización. */
         .premios-estado-sincronizacion, .premios-estado-sincronizacion * { color: #111827 !important; }
@@ -264,7 +265,7 @@ export default function PremiosPanelComplementario({
         </div> : <p style={{fontSize:11,color:'#64748b'}}>No hay jugadores reconocidos en esta selección.</p>}
       </section>
 
-      <section className="card premios-panel-claro" style={{padding:13,background:'#fff',color:'#111827'}}>
+      <section className="card premios-historial-panel" style={{padding:13,background:'linear-gradient(145deg,#102b4e,#0b1c31)',border:'1px solid #caaa35',color:'#000000'}}>
         <strong>🕘 Historial de reconocimientos</strong>
         {premiosFiltrados.length ? <div style={{display:'grid',gap:8,marginTop:9}}>
           {[...premiosFiltrados].sort((a,b) => (fechaSegura(b.fecha || b.retiradoEn)?.getTime() || 0) - (fechaSegura(a.fecha || a.retiradoEn)?.getTime() || 0)).map(p => {
