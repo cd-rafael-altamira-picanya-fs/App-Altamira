@@ -5558,7 +5558,7 @@ export default function App() {
   const [cargandoTareasDirectiva, setCargandoTareasDirectiva] = useState(false);
   const [guardandoTareaDirectiva, setGuardandoTareaDirectiva] = useState(false);
   const [errorTareasDirectiva, setErrorTareasDirectiva] = useState('');
-  const [filtroTareasDirectiva, setFiltroTareasDirectivaState] = useState(() => { try { const v=sessionStorage.getItem('cdra_filtro_tareas_directiva') || localStorage.getItem('cdra_filtro_tareas_directiva'); return ['activas','todas','archivadas','pendientes','completadas'].includes(v) ? v : 'activas'; } catch { return 'activas'; } });
+  const [filtroTareasDirectiva, setFiltroTareasDirectivaState] = useState(() => { try { const v=sessionStorage.getItem('cdra_filtro_tareas_directiva') || localStorage.getItem('cdra_filtro_tareas_directiva'); return ['activas','todas','pendiente','en_curso','completada','archivadas'].includes(v) ? v : 'activas'; } catch { return 'activas'; } });
   const [editandoTareaDirectiva, setEditandoTareaDirectiva] = useState('');
   const [nuevaTareaDirectiva, setNuevaTareaDirectiva] = useState({ titulo: '', descripcion: '', responsable: '', fechaLimite: '', prioridad: 'media' });
   const cargarTareasDirectiva = useCallback(async () => {
@@ -5694,7 +5694,7 @@ export default function App() {
   const [cargandoAreaDirectiva, setCargandoAreaDirectiva] = useState(false);
   const [guardandoAreaDirectiva, setGuardandoAreaDirectiva] = useState(false);
   const [errorAreaDirectiva, setErrorAreaDirectiva] = useState('');
-  const [filtroAreaDirectiva, setFiltroAreaDirectivaState] = useState(() => { try { const v=sessionStorage.getItem('cdra_filtro_area_directiva') || localStorage.getItem('cdra_filtro_area_directiva'); return ['activos','archivados','todos'].includes(v) ? v : 'activos'; } catch { return 'activos'; } });
+  const [filtroAreaDirectiva, setFiltroAreaDirectivaState] = useState(() => { try { const v=sessionStorage.getItem('cdra_filtro_area_directiva') || localStorage.getItem('cdra_filtro_area_directiva'); return ['activos','todos'].includes(v) ? v : 'activos'; } catch { return 'activos'; } });
   const [jugadorSeguimientoId, setJugadorSeguimientoId] = useState('');
   const [notasSeguimientoJugador, setNotasSeguimientoJugador] = useState([]);
   const [mostrarArchivadosSeguimiento, setMostrarArchivadosSeguimientoState] = useState(() => { try { return (sessionStorage.getItem('cdra_seguimiento_archivados') || localStorage.getItem('cdra_seguimiento_archivados')) === '1'; } catch { return false; } });
@@ -6133,7 +6133,7 @@ export default function App() {
     if (jugadorSeguimientoId) cargarSeguimientoJugador(jugadorSeguimientoId);
   }, [tab, perfilSubtab, isAdmin, perfil?.gestionProfileId, jugadorSeguimientoId, plantilla.length]);
 
-  const [vistaPlantilla, setVistaPlantillaState] = useState(() => { try { const v=sessionStorage.getItem('cdra_vista_plantilla') || localStorage.getItem('cdra_vista_plantilla'); return ['activa','bajas','todas','archivadas'].includes(v) ? v : 'activa'; } catch { return 'activa'; } });
+  const [vistaPlantilla, setVistaPlantillaState] = useState(() => { try { const v=sessionStorage.getItem('cdra_vista_plantilla') || localStorage.getItem('cdra_vista_plantilla'); return ['activa','historial'].includes(v) ? v : 'activa'; } catch { return 'activa'; } });
   const [historialJugadores, setHistorialJugadores] = useState([]);
   const [historialCargando, setHistorialCargando] = useState(false);
   const [historialError, setHistorialError] = useState('');
