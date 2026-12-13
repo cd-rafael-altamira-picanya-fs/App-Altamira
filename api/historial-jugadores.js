@@ -252,12 +252,18 @@ export default async function handler(req, res) {
         return res.status(403).json({ error: 'Solo Directiva y entrenadores pueden actualizar los logros automáticos.' });
       }
 
-      // Lecturas completas: los límites fijos podían omitir sesiones o premios antiguos.
+      // Límites de seguridad explícitos: si se superan, se aborta sin conceder
+      // premios en vez de calcular con datos parciales o hacer lecturas ilimitadas.
       const [asistenciasSnap, medallasSnap, plantillaSnap] = await Promise.all([
-        db.collection('asistencias_sesiones').orderBy('fecha', 'desc').get(),
-        db.collection('medallas_jugadores').get(),
-        db.collection('plantilla').get()
+        db.collection('asistencias_sesiones').orderBy('fecha', 'desc').limit(5001).get(),
+        db.collection('medallas_jugadores').limit(2001).get(),
+        db.collection('plantilla').limit(1001).get()
       ]);
+      if (asistenciasSnap.size > 5000 || medallasSnap.size > 2000 || plantillaSnap.size > 1000) {
+        return res.status(409).json({
+          error: 'La actualización automática se ha detenido por superar el límite seguro de registros. No se ha concedido ninguna medalla; solicita una revisión antes de continuar.'
+        });
+      }
       const slugBasePremios = value => String(value || '').toLowerCase()
         .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
