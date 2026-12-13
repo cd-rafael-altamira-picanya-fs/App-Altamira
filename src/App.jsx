@@ -313,13 +313,15 @@ const CATALOGO_MEDALLAS = [
     "id": "leyenda-altamira",
     "nombre": "Leyenda Altamira",
     "icono": "👑",
-    "familia": "Especial"
+    "familia": "Especial",
+    "modalidad": "directiva"
   },
   {
     "id": "orgullo-club",
     "nombre": "Orgullo del club",
     "icono": "💛",
-    "familia": "Especial"
+    "familia": "Especial",
+    "modalidad": "directiva"
   },
   {
     "id": "premio-entrenador",
