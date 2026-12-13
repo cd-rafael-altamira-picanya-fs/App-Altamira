@@ -419,7 +419,8 @@ export default async function handler(req, res) {
         'estrella-emergente', 'liderazgo-positivo', 'reflejos-acero', 'muro-altamira',
         'guardian-equipo', 'equipo-unido', 'ejemplo-deportivo', 'orgullo-equipo',
         'partidos-10', 'partidos-25', 'partidos-50', 'partidos-100',
-        'temporada-completada', 'tres-temporadas', 'embajador-altamira'
+        'temporada-completada', 'tres-temporadas', 'embajador-altamira',
+        'mejor-jugador-temporada', 'mejor-portero-temporada', 'revelacion-temporada'
       ]);
       const premiosSoloDirectiva = new Set([
         'compromiso-colectivo', 'espiritu-altamira', 'reconocimiento-directiva',
