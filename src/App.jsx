@@ -384,6 +384,111 @@ const CATALOGO_MEDALLAS = [
     "icono": "💛",
     "familia": "Especial",
     "modalidad": "directiva"
+  },
+  {
+    "id": "estrella-emergente",
+    "nombre": "Estrella emergente",
+    "icono": "🌟",
+    "familia": "Esfuerzo",
+    "modalidad": "entrenador"
+  },
+  {
+    "id": "liderazgo-positivo",
+    "nombre": "Liderazgo positivo",
+    "icono": "🧭",
+    "familia": "Valores",
+    "modalidad": "entrenador"
+  },
+  {
+    "id": "reflejos-acero",
+    "nombre": "Reflejos de acero",
+    "icono": "🧤",
+    "familia": "Porteros",
+    "modalidad": "entrenador"
+  },
+  {
+    "id": "muro-altamira",
+    "nombre": "Muro Altamira",
+    "icono": "🧱",
+    "familia": "Porteros",
+    "modalidad": "entrenador"
+  },
+  {
+    "id": "guardian-equipo",
+    "nombre": "Guardián/a del equipo",
+    "icono": "🛡️",
+    "familia": "Porteros",
+    "modalidad": "entrenador"
+  },
+  {
+    "id": "equipo-unido",
+    "nombre": "Equipo unido",
+    "icono": "🤝",
+    "familia": "Valores",
+    "modalidad": "entrenador"
+  },
+  {
+    "id": "ejemplo-deportivo",
+    "nombre": "Ejemplo deportivo",
+    "icono": "🏅",
+    "familia": "Valores",
+    "modalidad": "entrenador"
+  },
+  {
+    "id": "orgullo-equipo",
+    "nombre": "Orgullo de equipo",
+    "icono": "💙",
+    "familia": "Especial",
+    "modalidad": "directiva"
+  },
+  {
+    "id": "partidos-10",
+    "nombre": "10 partidos disputados · Bronce",
+    "icono": "🥉",
+    "familia": "Hitos",
+    "modalidad": "entrenador"
+  },
+  {
+    "id": "partidos-25",
+    "nombre": "25 partidos disputados · Plata",
+    "icono": "🥈",
+    "familia": "Hitos",
+    "modalidad": "entrenador"
+  },
+  {
+    "id": "partidos-50",
+    "nombre": "50 partidos disputados · Oro",
+    "icono": "🥇",
+    "familia": "Hitos",
+    "modalidad": "entrenador"
+  },
+  {
+    "id": "partidos-100",
+    "nombre": "100 partidos disputados · Platino",
+    "icono": "💎",
+    "familia": "Hitos",
+    "modalidad": "entrenador"
+  },
+  {
+    "id": "temporada-completada",
+    "nombre": "Temporada completada",
+    "icono": "🏁",
+    "familia": "Hitos",
+    "modalidad": "entrenador"
+  },
+  {
+    "id": "tres-temporadas",
+    "nombre": "Tres temporadas en el club",
+    "icono": "🎖️",
+    "familia": "Hitos",
+    "modalidad": "entrenador"
+  },
+  {
+    "id": "embajador-altamira",
+    "nombre": "Embajador/a Altamira",
+    "icono": "👑",
+    "familia": "Especial",
+    "modalidad": "directiva"
   }
 ];
 const NOMBRE_CLUB_APP = 'C.D. Rafael Altamira Picanya';
