@@ -160,7 +160,7 @@ export default function PremiosPanelComplementario({
         <p style={{fontSize:10,color:'#dbeafe',margin:'9px 0 0'}}>Los reconocimientos se muestran como agradecimientos individuales; no se establece una competición entre compañeros.</p>
       </section>
 
-      <section className="card" style={{padding:13,background:'#fff',color:'#111827'}}>
+      <section className="card premios-panel-claro" style={{padding:13,background:'#fff',color:'#111827'}}>
         <strong>📡 Estado de sincronización de premios</strong>
         <div className="premios-estado-sincronizacion" style={{padding:10,borderRadius:9,background:'#f1f5f9',fontSize:11,color:'#111827'}}>
           <strong>Último cálculo automático registrado en este dispositivo:</strong>
@@ -169,14 +169,14 @@ export default function PremiosPanelComplementario({
         </div>
       </section>
 
-      <section className="card" style={{padding:13,background:'#fff',color:'#111827'}}>
+      <section className="card premios-panel-claro" style={{padding:13,background:'#fff',color:'#111827'}}>
         <strong>🧩 Reconocimientos por categoría y familia</strong>
         {familias.length ? <div style={{display:'grid',gap:7,marginTop:9}}>
           {familias.map(([familia,total]) => <div key={familia} style={{display:'flex',justifyContent:'space-between',gap:8,fontSize:12,borderBottom:'1px solid #e2e8f0',paddingBottom:6}}><span>{familia}</span><strong>{total}</strong></div>)}
         </div> : <p style={{fontSize:11,color:'#64748b'}}>Todavía no hay reconocimientos activos en esta selección.</p>}
       </section>
 
-      <section className="card" style={{padding:13,background:'#fff',color:'#111827'}}>
+      <section className="card premios-panel-claro" style={{padding:13,background:'#fff',color:'#111827'}}>
         <strong>👥 Fichas individuales de reconocimiento</strong>
         <p style={{fontSize:10,color:'#64748b',margin:'4px 0 8px'}}>Orden alfabético, sin posiciones ni clasificación competitiva.</p>
         {jugadores.length ? <div style={{display:'grid',gap:9}}>
@@ -192,7 +192,7 @@ export default function PremiosPanelComplementario({
         </div> : <p style={{fontSize:11,color:'#64748b'}}>No hay jugadores reconocidos en esta selección.</p>}
       </section>
 
-      <section className="card" style={{padding:13,background:'#fff',color:'#111827'}}>
+      <section className="card premios-panel-claro" style={{padding:13,background:'#fff',color:'#111827'}}>
         <strong>🕘 Historial de reconocimientos</strong>
         {premiosFiltrados.length ? <div style={{display:'grid',gap:8,marginTop:9}}>
           {[...premiosFiltrados].sort((a,b) => (fechaSegura(b.fecha || b.retiradoEn)?.getTime() || 0) - (fechaSegura(a.fecha || a.retiradoEn)?.getTime() || 0)).map(p => {
@@ -210,26 +210,26 @@ export default function PremiosPanelComplementario({
         </div> : <p style={{fontSize:11,color:'#64748b'}}>El historial aparecerá cuando existan reconocimientos.</p>}
       </section>
 
-      {jugadorDiploma && <section className="card" style={{padding:14,background:'#fff',color:'#102b4e',border:'2px solid #caaa35'}}>
+      {jugadorDiploma && <section className="card premios-panel-diploma" style={{padding:14,background:'#fff',color:'#102b4e',border:'2px solid #caaa35'}}>
         <div className="premios-diploma-print" style={{padding:0,textAlign:'center',background:'#fff',color:'#102b4e'}}>
           <div className="premios-diploma-interior" style={{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'space-between',padding:22,textAlign:'center',border:'1px solid #d8bd68',background:'linear-gradient(145deg,#fff 0%,#fffdf7 100%)',color:'#102b4e'}}>
             <div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:18,width:'100%'}}>
               <img src="/escudo.png" alt="Escudo oficial C.D. Rafael Altamira Picanya" style={{width:86,height:86,objectFit:'contain',flexShrink:0}} />
               <div style={{textAlign:'left'}}>
-                <div style={{fontSize:12,fontWeight:900,letterSpacing:2,color:'#9a7a18'}}>C.D. RAFAEL ALTAMIRA PICANYA</div>
+                <div className="premios-diploma-dorado" style={{fontSize:12,fontWeight:900,letterSpacing:2,color:'#9a7a18'}}>C.D. RAFAEL ALTAMIRA PICANYA</div>
                 <div style={{fontSize:10,letterSpacing:3,color:'#102b4e',marginTop:4}}>PICANYA · FÚTBOL SALA</div>
               </div>
             </div>
             <div style={{width:'100%'}}>
-              <div style={{fontSize:13,letterSpacing:5,fontWeight:800,color:'#9a7a18',marginTop:5}}>✦ RECONOCIMIENTO DEL CLUB ✦</div>
+              <div className="premios-diploma-dorado" style={{fontSize:13,letterSpacing:5,fontWeight:800,color:'#9a7a18',marginTop:5}}>✦ RECONOCIMIENTO DEL CLUB ✦</div>
               <h2 style={{fontFamily:'Georgia,serif',fontSize:34,letterSpacing:1,margin:'8px 0 5px',color:'#102b4e'}}>Diploma de reconocimiento</h2>
               <div style={{width:100,height:2,background:'#caaa35',margin:'8px auto 12px'}} />
               <p style={{fontSize:14,margin:'5px 0',color:'#334155'}}>El C.D. Rafael Altamira Picanya reconoce y agradece a</p>
-              <div style={{fontFamily:'Georgia,serif',fontSize:30,fontWeight:700,color:'#9a7a18',margin:'8px 0 4px',overflowWrap:'anywhere'}}>{jugadorDiploma.nombre}</div>
+              <div className="premios-diploma-dorado" style={{fontFamily:'Georgia,serif',fontSize:30,fontWeight:700,color:'#9a7a18',margin:'8px 0 4px',overflowWrap:'anywhere'}}>{jugadorDiploma.nombre}</div>
               <div style={{fontSize:13,fontWeight:700,color:'#102b4e'}}>{jugadorDiploma.categoria}</div>
               <p style={{fontSize:12,margin:'12px auto 8px',maxWidth:650,color:'#334155'}}>Por su esfuerzo, compañerismo, compromiso y aportación al equipo, reconocidos a través de:</p>
               <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:'5px 22px',margin:'8px auto',maxWidth:690,textAlign:'left'}}>
-                {jugadorDiploma.premios.map(p => <div key={p.id} style={{fontSize:11,color:'#102b4e',padding:'3px 0',borderBottom:'1px solid #eadfbf'}}>✦ {nombrePremio(p).nombre} <span style={{color:'#7c6423'}}>· {p.temporada || temporadaActual}</span></div>)}
+                {jugadorDiploma.premios.map(p => <div key={p.id} style={{fontSize:11,color:'#102b4e',padding:'3px 0',borderBottom:'1px solid #eadfbf'}}>✦ {nombrePremio(p).nombre} <span className="premios-diploma-temporada" style={{color:'#7c6423'}}>· {p.temporada || temporadaActual}</span></div>)}
               </div>
             </div>
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-end',gap:20,width:'100%',marginTop:8}}>
