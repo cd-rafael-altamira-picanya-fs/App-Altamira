@@ -4530,3 +4530,20 @@ body .card.premios-panel-diploma .premios-diploma-temporada {
   color: #7c6423 !important;
   -webkit-text-fill-color: #7c6423 !important;
 }
+
+
+/* Premios: mantener dorados corporativos visibles dentro de tarjetas oscuras. */
+body .medallas-club-section .premios-texto-dorado {
+  color: #f4d36a !important;
+  -webkit-text-fill-color: #f4d36a !important;
+}
+
+/* Salón de la Fama: sus fichas interiores son claras y deben usar texto oscuro,
+   aunque estén dentro de una tarjeta exterior azul que aplica texto blanco. */
+body .card.altamira-salon-fama .altamira-salon-fama-ficha,
+body .card.altamira-salon-fama .altamira-salon-fama-ficha :is(strong, span, p, small, div, li) {
+  color: #102b4e !important;
+  -webkit-text-fill-color: #102b4e !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
