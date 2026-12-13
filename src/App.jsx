@@ -11902,7 +11902,7 @@ export default function App() {
                     </div>
                   ) : areaDirectivaActual ? (
                     <div className="directiva-area-management" style={{marginTop:14,display:'grid',gap:12}}>
-                      <form onSubmit={guardarRegistroAreaDirectiva} className="form-box directiva-area-form" style={{display:'grid',gap:10,border:'1px solid rgba(202,170,53,.35)',borderRadius:12,padding:12}}>
+                      <form onSubmit={guardarRegistroAreaDirectiva} className={`form-box directiva-area-form ${perfilSubtab === 'directiva-cuotas' ? 'directiva-cuotas-form' : ''}`} style={{display:'grid',gap:10,border:'1px solid rgba(202,170,53,.35)',borderRadius:12,padding:12}}>
                         <strong style={{color:'#f4d36a'}}>{editandoRegistroArea ? 'Editar registro' : 'Nuevo registro'}</strong>
                         {areaDirectivaActual.campos.map(campo => (
                           <label key={campo.key} style={{display:'grid',gap:5,fontSize:13}}>
