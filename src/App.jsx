@@ -6108,6 +6108,7 @@ export default function App() {
   const [medallaMotivo, setMedallaMotivo] = useState('');
   const [mostrarFormularioMedalla, setMostrarFormularioMedalla] = useState(false);
   const [guardandoMedalla, setGuardandoMedalla] = useState(false);
+  const actualizacionMedallasAutomaticaRef = useRef(false);
 
   const cargarMedallasClub = useCallback(async () => {
     if (!auth.currentUser) return;
@@ -6165,10 +6166,11 @@ export default function App() {
     }
   };
 
-  const actualizarLogrosAutomaticos = async () => {
+  const actualizarLogrosAutomaticos = async (opciones = {}) => {
+    const silencioso = Boolean(opciones.silencioso);
     if (!auth.currentUser) return;
     setGuardandoMedalla(true);
-    setMedallasError('');
+    if (!silencioso) setMedallasError('');
     try {
       const token = await auth.currentUser.getIdToken();
       const golesTemporada = golesPorJugadorHistorial?.temporadaActual instanceof Map
@@ -6194,11 +6196,12 @@ export default function App() {
       const resumenLogros = [];
       if (nuevosPremiosGoles) resumenLogros.push(nuevosPremiosGoles + ' premio(s) por goles oficiales');
       if (nuevosOtrosLogros) resumenLogros.push(nuevosOtrosLogros + ' otro(s) logro(s) automático(s)');
-      setMedallasError(resumenLogros.length
+      if (!silencioso) setMedallasError(resumenLogros.length
         ? 'Se han concedido: ' + resumenLogros.join(' y ') + '.'
         : 'Los logros automáticos están actualizados. No hay nuevos objetivos alcanzados.');
     } catch (error) {
-      setMedallasError(error.message || 'No se pudieron actualizar los logros automáticos.');
+      if (silencioso) console.warn('[medallas-automaticas] No se pudieron actualizar:', error.message || error);
+      else setMedallasError(error.message || 'No se pudieron actualizar los logros automáticos.');
     } finally {
       setGuardandoMedalla(false);
     }
@@ -8973,7 +8976,8 @@ export default function App() {
         }
         if (golesNuevos > 0) {
           totales.set(clave, (totales.get(clave) || 0) + golesNuevos);
-          if (temporadaPartido === temporadaObjetivo) {
+          if (temporadaPartido === temporadaObjetivo &&
+              (partido.fuenteActa === 'Acta oficial FFCV' || partido.fuenteResultado === 'Acta oficial FFCV')) {
             totalesTemporada.set(clave, (totalesTemporada.get(clave) || 0) + golesNuevos);
           }
         }
@@ -8984,6 +8988,19 @@ export default function App() {
     totales.temporadaActual = totalesTemporada;
     return totales;
   }, [partidosLista, plantilla, medallasDatos.temporadaActual]);
+
+  // Concede los premios de goles al sincronizar actas oficiales y cuando
+  // se incorpora una nueva ficha de jugador. La API deduplica por jugador,
+  // temporada y premio, por lo que repetir este cálculo no duplica medallas.
+  useEffect(() => {
+    if (!sesionIniciada || !auth.currentUser ||
+        !['directiva', 'dani', 'sergio'].includes(String(perfil?.gestionProfileId || '')) ||
+        !plantilla.length || actualizacionMedallasAutomaticaRef.current) return;
+    actualizacionMedallasAutomaticaRef.current = true;
+    actualizarLogrosAutomaticos({ silencioso: true }).finally(() => {
+      actualizacionMedallasAutomaticaRef.current = false;
+    });
+  }, [golesPorJugadorHistorial, plantilla, sesionIniciada, perfil?.gestionProfileId]);
 
   // Pichichi calculado desde los goleadores de las actas de los partidos
   // jugados de la categoría seleccionada. Solo suma los goles del C.D. Rafael Altamira.
