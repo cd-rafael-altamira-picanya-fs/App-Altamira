@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import PremiosPanelComplementario from './PremiosPanelComplementario.jsx';
 import { db, auth } from './firebase';
 import {
   createUserWithEmailAndPassword,
@@ -6308,6 +6309,9 @@ export default function App() {
   const [medallasDatos, setMedallasDatos] = useState({ registros: [], automaticas: [], salonFama: [], temporadaActual: '2026/27' });
   const [medallasCargando, setMedallasCargando] = useState(false);
   const [mostrarPremiosRetirados, setMostrarPremiosRetirados] = useState(false);
+  const [ultimaActualizacionPremios, setUltimaActualizacionPremios] = useState(() => {
+    try { return localStorage.getItem('cdra_premios_ultimo_calculo') || ''; } catch { return ''; }
+  });
   const [medallasError, setMedallasError] = useState('');
   const [medallasCategoria, setMedallasCategoria] = useState('todo');
   const [medallasTemporada, setMedallasTemporada] = useState('actual');
@@ -6399,6 +6403,9 @@ export default function App() {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudieron actualizar los logros automáticos.');
+      const fechaCalculo = new Date().toISOString();
+      setUltimaActualizacionPremios(fechaCalculo);
+      try { localStorage.setItem('cdra_premios_ultimo_calculo', fechaCalculo); } catch {}
       await cargarMedallasClub();
       const nuevosPremiosGoles = Number(data.nuevasGoles) || 0;
       const nuevosOtrosLogros = Math.max(0, (Number(data.nuevas) || 0) - nuevosPremiosGoles);
@@ -11629,8 +11636,16 @@ export default function App() {
             })()}
 
             {medallasError && <p role="status" style={{color:'#000000',background:'#ffffff',border:'1px solid rgba(202,170,53,.45)',borderRadius:9,padding:'9px 11px',fontWeight:700,marginTop:10}}>{medallasError}</p>}
+            <PremiosPanelComplementario
+              registros={medallasDatos.registros || []}
+              automaticas={medallasDatos.automaticas || []}
+              temporadaActual={medallasDatos.temporadaActual}
+              categoria={medallasCategoria}
+              temporada={medallasTemporada}
+              ultimaActualizacion={ultimaActualizacionPremios}
+            />
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginTop:12}}>
-              <strong style={{color:'#000000'}}>Ranking de medallas</strong>
+              <strong style={{color:'#000000'}}>Reconocimientos por jugador/a</strong>
               <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
                 <button type="button" className="btn-rsvp" onClick={cargarMedallasClub} disabled={medallasCargando}>{medallasCargando?'Actualizando…':'Actualizar'}</button>
                 {['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) && <button type="button" className="btn-rsvp" onClick={actualizarLogrosAutomaticos} disabled={guardandoMedalla}>{guardandoMedalla?'Calculando logros…':'Actualizar logros automáticos'}</button>}
