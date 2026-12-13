@@ -331,7 +331,57 @@ const CATALOGO_MEDALLAS = [
     "id": "reconocimiento-directiva",
     "nombre": "Reconocimiento de Directiva",
     "icono": "🥇",
-    "familia": "Especial"
+    "familia": "Especial",
+    "modalidad": "directiva"
+  },
+  {
+    "id": "progreso-temporada",
+    "nombre": "Progreso de la temporada",
+    "icono": "📈",
+    "familia": "Esfuerzo",
+    "modalidad": "entrenador"
+  },
+  {
+    "id": "jugador-regular",
+    "nombre": "Jugador/a más regular",
+    "icono": "🎖️",
+    "familia": "Rendimiento",
+    "modalidad": "entrenador"
+  },
+  {
+    "id": "parada-decisiva",
+    "nombre": "Parada decisiva",
+    "icono": "🧤",
+    "familia": "Porteros",
+    "modalidad": "entrenador"
+  },
+  {
+    "id": "porteria-cero",
+    "nombre": "Portería a cero",
+    "icono": "🧱",
+    "familia": "Porteros",
+    "modalidad": "entrenador"
+  },
+  {
+    "id": "hat-trick",
+    "nombre": "Hat-trick · 3 goles en un partido",
+    "icono": "⚽",
+    "familia": "Goleadores",
+    "modalidad": "entrenador"
+  },
+  {
+    "id": "compromiso-colectivo",
+    "nombre": "Compromiso con el grupo",
+    "icono": "🤝",
+    "familia": "Valores",
+    "modalidad": "directiva"
+  },
+  {
+    "id": "espiritu-altamira",
+    "nombre": "Espíritu Altamira",
+    "icono": "💛",
+    "familia": "Especial",
+    "modalidad": "directiva"
   }
 ];
 const NOMBRE_CLUB_APP = 'C.D. Rafael Altamira Picanya';
@@ -11276,7 +11326,7 @@ export default function App() {
                 </label>
                 <label style={{color:"#ffffff",WebkitTextFillColor:"#ffffff"}}>Medalla
                   <ClubSelect value={medallaCatalogoId} onChange={e=>setMedallaCatalogoId(e.target.value)}>
-                    {CATALOGO_MEDALLAS.map(m=><option key={m.id} value={m.id}>{m.icono} {m.nombre} · {m.familia}</option>)}
+                    {CATALOGO_MEDALLAS.map(m=><option key={m.id} value={m.id}>{m.icono} {m.nombre} · {m.familia} · {m.modalidad==='directiva'?'Directiva':'Entrenador'}</option>)}
                   </ClubSelect>
                 </label>
                 <label style={{color:"#ffffff",WebkitTextFillColor:"#ffffff"}}>Motivo del reconocimiento
