@@ -4429,3 +4429,17 @@ body .card.medallas-galeria-tarjeta .medallas-galeria-retirar {
   text-align: center !important;
   width: 100% !important;
 }
+
+ 
+/* Refuerzo definitivo: el estado de sincronización de premios debe ser negro incluso dentro de .card. */
+body .card .premios-estado-sincronizacion,
+body .card .premios-estado-sincronizacion *,
+body .card .premios-estado-sincronizacion :is(strong,div,span,p,small) {
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+body .card .premios-estado-sincronizacion {
+  background: #f1f5f9 !important;
+}
