@@ -114,8 +114,23 @@ export default function PremiosPanelComplementario({
   };
 
   return (
-    <section style={{display:'grid',gap:11,marginTop:14}}>
+    <section className="premios-panel-contraste" style={{display:'grid',gap:11,marginTop:14}}>
       <style>{`
+        /* Contraste general de Premios: tarjetas claras con texto oscuro; la cabecera azul conserva texto claro. */
+        body .premios-panel-contraste > .card:not(:first-child) {
+          color: #111827 !important;
+          -webkit-text-fill-color: #111827 !important;
+        }
+        body .premios-panel-contraste > .card:not(:first-child) :is(strong, p, div, span, h2, label) {
+          color: #111827 !important;
+          -webkit-text-fill-color: #111827 !important;
+          opacity: 1 !important;
+          text-shadow: none !important;
+        }
+        /* Los botones conservan el color legible que corresponde a su propio fondo. */
+        body .premios-panel-contraste > .card:not(:first-child) :is(button, .btn-primary, .btn-rsvp) {
+          -webkit-text-fill-color: currentColor !important;
+        }
         /* Texto negro en todas las fichas individuales de reconocimiento. */
         .premios-ficha-jugador, .premios-ficha-jugador * { color: #111827 !important; }
         /* Texto negro en cada reconocimiento retirado del historial. */
