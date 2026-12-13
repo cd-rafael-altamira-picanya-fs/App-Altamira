@@ -11212,7 +11212,7 @@ export default function App() {
               {CATEGORIAS_VISIBLES_CLUB.map(cat=><button key={cat} type="button" className={`category-pill ${normalizarCategoria(medallasCategoria)===normalizarCategoria(cat)?'active':''}`} onClick={()=>setMedallasCategoria(cat)}>{String(cat).replace(/[♂♀]/g,'').trim()}{String(cat).includes('♀')?' ♀':String(cat).includes('♂')?' ♂':''}</button>)}
             </div>
 
-            {medallasError && <p role="status" style={{color:/correctamente/.test(medallasError)?'#86efac':'#fca5a5',fontWeight:700,marginTop:10}}>{medallasError}</p>}
+            {medallasError && <p role="status" style={{color:'#000000',background:'#ffffff',border:'1px solid rgba(202,170,53,.45)',borderRadius:9,padding:'9px 11px',fontWeight:700,marginTop:10}}>{medallasError}</p>}
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginTop:12}}>
               <strong style={{color:'#000000'}}>Ranking de medallas</strong>
               <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
@@ -11235,16 +11235,16 @@ export default function App() {
               });
               const ordenado=[...ranking.values()].sort((a,b)=>b.total-a.total||a.nombre.localeCompare(b.nombre,'es'));
               return ordenado.length ? (
-                <div className="card" style={{padding:12,marginTop:9}}>
-                  <div style={{display:'grid',gap:8}}>
-                    {ordenado.map((j,i)=><div key={j.key} style={{display:'grid',gridTemplateColumns:'32px minmax(0,1fr) auto',gap:9,alignItems:'center',padding:'8px',borderRadius:9,background:'rgba(202,170,53,.08)'}}>
-                      <strong style={{color:i===0?'#f4d36a':'#93c5fd',fontSize:17}}>#{i+1}</strong>
-                      <span style={{fontWeight:800}}>{j.nombre}<small style={{display:'block',opacity:.72,fontWeight:500}}>{j.categoria}</small></span>
-                      <strong style={{color:'#CAAA35'}}>{j.total} 🏅</strong>
+                <div className="card" style={{padding:12,marginTop:9,background:'#ffffff',color:'#000000'}}>
+                  <div style={{display:'grid',gap:8}}
+                    {ordenado.map((j,i)=><div key={j.key} style={{display:'grid',gridTemplateColumns:'32px minmax(0,1fr) auto',gap:9,alignItems:'center',padding:'8px',borderRadius:9,background:'#f7f7f7',color:'#000000'}}>
+                      <strong style={{color:'#000000',fontSize:17}}>#{i+1}</strong>
+                      <span style={{fontWeight:800,color:'#000000'}}>{j.nombre}<small style={{display:'block',opacity:1,fontWeight:500,color:'#000000'}}>{j.categoria}</small></span>
+                      <strong style={{color:'#000000'}}>{j.total} 🏅</strong>
                     </div>)}
                   </div>
                 </div>
-              ) : <div className="card empty-state-card" style={{marginTop:9}}>Todavía no hay medallas concedidas para esta selección. ¡Los primeros reconocimientos están por llegar!</div>;
+              ) : <div className="card empty-state-card" style={{marginTop:9,background:'#ffffff',color:'#000000'}}>Todavía no hay medallas concedidas para esta selección. ¡Los primeros reconocimientos están por llegar!</div>;
             })()}
 
             <h3 style={{color:'#000000',margin:'18px 0 9px'}}>Galería de reconocimientos</h3>
@@ -11257,18 +11257,18 @@ export default function App() {
                 <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(145px,1fr))',gap:9}}>
                   {lista.map(m=>{
                     const info=CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId)||{nombre:m.titulo||'Reconocimiento',icono:'🏅',familia:'Especial'};
-                    return <article key={m.id} className="card" style={{padding:11,border:'1px solid rgba(202,170,53,.45)',background:'linear-gradient(145deg,#123252,#0b1c31)'}}>
+                    return <article key={m.id} className="card" style={{padding:11,border:'1px solid rgba(202,170,53,.45)',background:'#ffffff',color:'#000000'}}>
                       <div style={{fontSize:30,textAlign:'center'}}>{info.icono}</div>
-                      <div style={{textAlign:'center',fontWeight:900,color:'#f4d36a',marginTop:4}}>{info.nombre}</div>
-                      <div style={{textAlign:'center',fontSize:12,fontWeight:750,marginTop:4}}>{m.jugadorNombre||m.nombre||'Jugador/a'}</div>
-                      <div style={{textAlign:'center',fontSize:10,opacity:.75,marginTop:3}}>{m.categoria} · {m.temporada}</div>
-                      {m.motivo && <p style={{fontSize:11,opacity:.88,margin:'8px 0',textAlign:'center'}}>{m.motivo}</p>}
-                      <div style={{fontSize:10,opacity:.7,textAlign:'center'}}>{m.origen==='automatico'?'Conseguida automáticamente':'Concedida por '+(m.concedidoPor||'Entrenador/Directiva')}</div>
+                      <div style={{textAlign:'center',fontWeight:900,color:'#000000',marginTop:4}}>{info.nombre}</div>
+                      <div style={{textAlign:'center',fontSize:12,fontWeight:750,color:'#000000',marginTop:4}}>{m.jugadorNombre||m.nombre||'Jugador/a'}</div>
+                      <div style={{textAlign:'center',fontSize:10,color:'#000000',marginTop:3}}>{m.categoria} · {m.temporada}</div>
+                      {m.motivo && <p style={{fontSize:11,color:'#000000',margin:'8px 0',textAlign:'center'}}>{m.motivo}</p>}
+                      <div style={{fontSize:10,color:'#000000',textAlign:'center'}}>{m.origen==='automatico'?'Conseguida automáticamente':'Concedida por '+(m.concedidoPor||'Entrenador/Directiva')}</div>
                       {m.origen!=='automatico' && perfil?.gestionProfileId==='directiva' && <button type="button" className="btn-danger" style={{width:'100%',marginTop:8}} onClick={()=>revocarMedallaManual(m)}>Retirar</button>}
                     </article>;
                   })}
                 </div>
-              ) : <div className="card empty-state-card">Aún no hay reconocimientos en esta temporada o categoría.</div>;
+              ) : <div className="card empty-state-card" style={{background:'#ffffff',color:'#000000'}}>Aún no hay reconocimientos en esta temporada o categoría.</div>;
             })()}
             <div className="card" style={{marginTop:14,padding:12}}>
               <strong style={{color:'#f4d36a'}}>Cómo se consiguen las medallas automáticas</strong>
