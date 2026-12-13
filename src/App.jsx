@@ -11235,12 +11235,12 @@ export default function App() {
               });
               const ordenado=[...ranking.values()].sort((a,b)=>b.total-a.total||a.nombre.localeCompare(b.nombre,'es'));
               return ordenado.length ? (
-                <div className="card" style={{padding:12,marginTop:9,background:'#ffffff',color:'#000000'}}>
-                  <div style={{display:'grid',gap:8}}>
-                    {ordenado.map((j,i)=><div key={j.key} style={{display:'grid',gridTemplateColumns:'32px minmax(0,1fr) auto',gap:9,alignItems:'center',padding:'8px',borderRadius:9,background:'#f7f7f7',color:'#000000'}}>
-                      <strong style={{color:'#000000',fontSize:17}}>#{i+1}</strong>
-                      <span style={{fontWeight:800,color:'#000000'}}>{j.nombre}<small style={{display:'block',opacity:1,fontWeight:500,color:'#000000'}}>{j.categoria}</small></span>
-                      <strong style={{color:'#000000'}}>{j.total} 🏅</strong>
+                <div className="card medallas-ranking-lista" style={{padding:12,marginTop:9,background:'#ffffff',color:'#000000'}}>
+                  <div className="medallas-ranking-contenido" style={{display:'grid',gap:8}}>
+                    {ordenado.map((j,i)=><div className="medallas-ranking-fila" key={j.key} style={{display:'grid',gridTemplateColumns:'32px minmax(0,1fr) auto',gap:9,alignItems:'center',padding:'8px',borderRadius:9,background:'#f7f7f7',color:'#000000'}}>
+                      <strong className="medallas-ranking-posicion" style={{fontSize:17}}>#{i+1}</strong>
+                      <span className="medallas-ranking-identidad">{j.nombre}<small>{j.categoria}</small></span>
+                      <strong className="medallas-ranking-total">{j.total} 🏅</strong>
                     </div>)}
                   </div>
                 </div>
