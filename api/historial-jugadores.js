@@ -383,7 +383,11 @@ export default async function handler(req, res) {
         'premio-entrenador', 'reconocimiento-directiva',
         'goleador-5', 'goleador-10', 'goleador-15', 'goleador-20',
         'progreso-temporada', 'jugador-regular', 'parada-decisiva',
-        'porteria-cero', 'hat-trick', 'compromiso-colectivo', 'espiritu-altamira'
+        'porteria-cero', 'hat-trick', 'compromiso-colectivo', 'espiritu-altamira',
+        'estrella-emergente', 'liderazgo-positivo', 'reflejos-acero', 'muro-altamira',
+        'guardian-equipo', 'equipo-unido', 'ejemplo-deportivo', 'orgullo-equipo',
+        'partidos-10', 'partidos-25', 'partidos-50', 'partidos-100',
+        'temporada-completada', 'tres-temporadas', 'embajador-altamira'
       ]);
       const premiosSoloDirectiva = new Set([
         'compromiso-colectivo', 'espiritu-altamira', 'reconocimiento-directiva',
