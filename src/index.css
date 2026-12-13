@@ -4275,3 +4275,26 @@ form select option,
   .directiva-area-management .club-select.directiva-area-filter { width:100%; }
   .club-select-menu { max-height: min(48vh, 300px); }
 }
+
+
+/* Control de cuotas: contraste alto en campos de texto y etiquetas.
+   Regla limitada a este formulario; conserva los desplegables azul/dorado. */
+.directiva-cuotas-form label {
+  color:#102544 !important;
+  -webkit-text-fill-color:#102544 !important;
+}
+.directiva-cuotas-form :is(input, textarea).directiva-area-field {
+  color:#102544 !important;
+  -webkit-text-fill-color:#102544 !important;
+  background:#ffffff !important;
+  border-color:#caaa35 !important;
+}
+.directiva-cuotas-form :is(input, textarea).directiva-area-field::placeholder {
+  color:#667085 !important;
+  -webkit-text-fill-color:#667085 !important;
+  opacity:1 !important;
+}
+.directiva-cuotas-form :is(input, textarea).directiva-area-field:-webkit-autofill {
+  -webkit-text-fill-color:#102544 !important;
+  box-shadow:0 0 0 1000px #ffffff inset !important;
+}
