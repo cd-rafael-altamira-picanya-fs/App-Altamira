@@ -5864,7 +5864,7 @@ export default function App() {
   });
   useEffect(() => {
     if (tab !== 'perfil' || !areaDirectivaActual || !isAdmin || perfil?.gestionProfileId !== 'directiva') return;
-    setFormAreaDirectiva({}); setEditandoRegistroArea(''); setFiltroAreaDirectiva('activos');
+    setFormAreaDirectiva({}); setEditandoRegistroArea('');
     cargarRegistrosAreaDirectiva(areaDirectivaActual.area);
   }, [tab, perfilSubtab, isAdmin, perfil?.gestionProfileId]);
 
