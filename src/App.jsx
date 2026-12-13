@@ -11179,23 +11179,24 @@ export default function App() {
             </div>
 
             {mostrarFormularioMedalla && ['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) && (
-              <form className="card directiva-area-form" onSubmit={concederMedallaManual} style={{padding:14,marginTop:12}}>
-                <strong>Conceder reconocimiento manual</strong>
-                <label>Jugador o jugadora
+              <form className="card directiva-area-form medallas-conceder-form" onSubmit={concederMedallaManual} style={{padding:14,marginTop:12}}>
+                <style>{`.medallas-conceder-form > strong,.medallas-conceder-form label,.medallas-conceder-form .medallas-temporada-ayuda{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}.medallas-conceder-form .club-select-trigger,.medallas-conceder-form .club-select-trigger span,.medallas-conceder-form .club-select-placeholder{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}.medallas-conceder-form .club-select-option{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}`}</style>
+                <strong style={{color:"#ffffff",WebkitTextFillColor:"#ffffff"}}>Conceder reconocimiento manual</strong>
+                <label style={{color:"#ffffff",WebkitTextFillColor:"#ffffff"}}>Jugador o jugadora
                   <ClubSelect value={medallaJugadorId} onChange={e=>setMedallaJugadorId(e.target.value)} placeholder="Selecciona jugador/a">
                     <option value="">Selecciona jugador/a</option>
                     {plantilla.filter(j=>!esRolSinDorsal(j?.rol) && j?.nombre && j?.categoria).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es')).map(j=><option key={j.id} value={j.id}>{j.nombre} · {String(j.categoria).replace(/[♂♀]/g,'').trim()}</option>)}
                   </ClubSelect>
                 </label>
-                <label>Medalla
+                <label style={{color:"#ffffff",WebkitTextFillColor:"#ffffff"}}>Medalla
                   <ClubSelect value={medallaCatalogoId} onChange={e=>setMedallaCatalogoId(e.target.value)}>
                     {CATALOGO_MEDALLAS.map(m=><option key={m.id} value={m.id}>{m.icono} {m.nombre} · {m.familia}</option>)}
                   </ClubSelect>
                 </label>
-                <label>Motivo del reconocimiento
+                <label style={{color:"#ffffff",WebkitTextFillColor:"#ffffff"}}>Motivo del reconocimiento
                   <textarea value={medallaMotivo} onChange={e=>setMedallaMotivo(e.target.value)} maxLength={300} required placeholder="Explica qué esfuerzo, actitud o logro quieres reconocer." className="directiva-area-field" rows={3}/>
                 </label>
-                <div style={{fontSize:11,color:'#64748b'}}>Se guardará en la temporada {medallasDatos.temporadaActual}. El autor y la fecha quedarán registrados.</div>
+                <div className="medallas-temporada-ayuda" style={{fontSize:11,color:"#ffffff",WebkitTextFillColor:"#ffffff"}}>Se guardará en la temporada {medallasDatos.temporadaActual}. El autor y la fecha quedarán registrados.</div>
                 <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
                   <button type="submit" className="btn-primary" disabled={guardandoMedalla}>{guardandoMedalla?'Guardando…':'Conceder medalla'}</button>
                   <button type="button" className="btn-rsvp" onClick={()=>setMostrarFormularioMedalla(false)}>Cancelar</button>
