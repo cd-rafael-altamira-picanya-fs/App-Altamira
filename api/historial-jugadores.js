@@ -309,7 +309,7 @@ export default async function handler(req, res) {
         if (!jugador) continue;
         const key = playerKey + '::' + sessionId;
         const previo = marcasPorSesion.get(key);
-        if (!previo) {
+        if (!marcasPorSesion.has(key)) {
           marcasPorSesion.set(key, {
             playerKey, sessionId, temporada, estado, tipo, jugadorId: jugador.id,
             nombre: jugador.nombre, categoria: jugador.categoria, fecha: String(registro.fecha)
