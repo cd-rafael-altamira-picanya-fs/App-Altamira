@@ -11214,7 +11214,7 @@ export default function App() {
 
             {medallasError && <p role="status" style={{color:/correctamente/.test(medallasError)?'#86efac':'#fca5a5',fontWeight:700,marginTop:10}}>{medallasError}</p>}
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginTop:12}}>
-              <strong style={{color:'#f4d36a'}}>Ranking de medallas</strong>
+              <strong style={{color:'#000000'}}>Ranking de medallas</strong>
               <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
                 <button type="button" className="btn-rsvp" onClick={cargarMedallasClub} disabled={medallasCargando}>{medallasCargando?'Actualizando…':'Actualizar'}</button>
                 {['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) && <button type="button" className="btn-rsvp" onClick={actualizarLogrosAutomaticos} disabled={guardandoMedalla}>{guardandoMedalla?'Calculando logros…':'Actualizar logros automáticos'}</button>}
@@ -11247,7 +11247,7 @@ export default function App() {
               ) : <div className="card empty-state-card" style={{marginTop:9}}>Todavía no hay medallas concedidas para esta selección. ¡Los primeros reconocimientos están por llegar!</div>;
             })()}
 
-            <h3 style={{color:'#f4d36a',margin:'18px 0 9px'}}>Galería de reconocimientos</h3>
+            <h3 style={{color:'#000000',margin:'18px 0 9px'}}>Galería de reconocimientos</h3>
             {(() => {
               const lista = [...(medallasDatos.registros||[]).filter(m=>!m.archivado), ...(medallasDatos.automaticas||[])].filter(m=>
                 (medallasTemporada==='todas' || String(m.temporada||'')===medallasDatos.temporadaActual) &&
