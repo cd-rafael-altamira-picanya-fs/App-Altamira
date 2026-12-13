@@ -5399,9 +5399,19 @@ export default function App() {
       return ['partidos', 'calendario', 'marcadores', 'asistencia'].includes(guardada) ? guardada : 'calendario';
     } catch { return 'calendario'; }
   });
-  const [calendarioCategoriaFiltro, setCalendarioCategoriaFiltro] = useState('todo');
+  const [calendarioCategoriaFiltro, setCalendarioCategoriaFiltro] = useState(() => {
+    try {
+      const guardada = sessionStorage.getItem('cdra_calendario_categoria') || localStorage.getItem('cdra_calendario_categoria');
+      return ['todo', 'Benjamín ♂', 'Juvenil ♂', 'Alevín ♂', 'Promoción Valenta ♀'].includes(guardada) ? guardada : 'todo';
+    } catch { return 'todo'; }
+  });
   const [calendarioVista, setCalendarioVista] = useState('mes');
-  const [calendarioFiltroTipo, setCalendarioFiltroTipo] = useState('todos');
+  const [calendarioFiltroTipo, setCalendarioFiltroTipo] = useState(() => {
+    try {
+      const guardado = sessionStorage.getItem('cdra_calendario_tipo') || localStorage.getItem('cdra_calendario_tipo');
+      return ['todos', 'partidos', 'entrenamientos', 'eventos'].includes(guardado) ? guardado : 'todos';
+    } catch { return 'todos'; }
+  });
   const [calendarioMesVisible, setCalendarioMesVisible] = useState(() => {
     const ahora = new Date();
     return new Date(ahora.getFullYear(), ahora.getMonth(), 1);
@@ -5792,6 +5802,21 @@ export default function App() {
       sessionStorage.setItem('cdra_liga_subtab', ligaSubtab);
     } catch {}
   }, [ligaSubtab]);
+
+  // Conserva los filtros elegidos en el Calendario del club al refrescar.
+  useEffect(() => {
+    try {
+      localStorage.setItem('cdra_calendario_categoria', calendarioCategoriaFiltro);
+      sessionStorage.setItem('cdra_calendario_categoria', calendarioCategoriaFiltro);
+    } catch {}
+  }, [calendarioCategoriaFiltro]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('cdra_calendario_tipo', calendarioFiltroTipo);
+      sessionStorage.setItem('cdra_calendario_tipo', calendarioFiltroTipo);
+    } catch {}
+  }, [calendarioFiltroTipo]);
 
   useEffect(() => {
     try {
