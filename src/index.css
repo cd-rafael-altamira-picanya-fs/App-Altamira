@@ -4386,3 +4386,11 @@ body .card .directiva-cuotas-form > strong {
   -webkit-text-fill-color:#102544 !important;
   box-shadow:0 0 0 1000px #fff inset !important;
 }
+
+
+/* Corrección de contraste: las reglas globales de .card para strong tenían más especificidad.
+   Estos dos títulos de formularios deben prevalecer en negro sin alterar botones ni desplegables. */
+.card .directiva-area-form > strong {
+  color:#000000 !important;
+  -webkit-text-fill-color:#000000 !important;
+}
