@@ -6123,6 +6123,17 @@ export default function App() {
     setDialogoClubValor('');
     if (resolver) resolver(resultado);
   };
+  useEffect(() => {
+    if (!dialogoClub) return undefined;
+    const manejarTeclaDialogo = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        cerrarDialogoClub(dialogoClub.tipo === 'prompt' ? null : false);
+      }
+    };
+    document.addEventListener('keydown', manejarTeclaDialogo);
+    return () => document.removeEventListener('keydown', manejarTeclaDialogo);
+  }, [dialogoClub]);
   const mostrarAlerta = (mensaje) => {
     const texto = String(mensaje ?? 'Ha ocurrido algo inesperado.');
     const esError = /error|no se pudo|no se ha podido|no encontramos|no se encontr|no existe|incorrect|obligatorio|no coincide|falló|fallo|caducad|bloqueado|denegad|no podrás|no puede haber/i.test(texto);
@@ -10013,14 +10024,18 @@ export default function App() {
               aria-labelledby="alerta-sistema-login-titulo"
               style={{
                 position: 'fixed', inset: 0, zIndex: 11000, display: 'flex',
-                alignItems: 'center', justifyContent: 'center', padding: 18,
+                alignItems: 'center', justifyContent: 'center',
+                padding: 'max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom))',
+                overflowY: 'auto', overscrollBehavior: 'contain',
                 background: 'rgba(5,12,25,.84)', backdropFilter: 'blur(5px)'
               }}
             >
               <div
                 className="alerta-sistema-card"
                 style={{
-                  width: '100%', maxWidth: 430, padding: 22, boxSizing: 'border-box',
+                  width: '100%', maxWidth: 430, maxHeight: 'calc(100dvh - 24px)',
+                  overflowY: 'auto', overscrollBehavior: 'contain',
+                  padding: 22, boxSizing: 'border-box', margin: 'auto',
                   background: 'linear-gradient(145deg,#123252,#0b1c31)',
                   color: '#fff', border: '1px solid rgba(202,170,53,.72)',
                   borderLeft: '5px solid #CAAA35',
@@ -12850,15 +12865,15 @@ export default function App() {
 
 
         {dialogoClub && (
-          <div role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget) cerrarDialogoClub(dialogoClub.tipo==='prompt'?null:false);}} style={{position:'fixed',inset:0,zIndex:12000,display:'flex',alignItems:'center',justifyContent:'center',padding:18,background:'rgba(5,12,25,.86)',backdropFilter:'blur(6px)'}}>
-            <form role={dialogoClub.tipo==='confirm'?'alertdialog':'dialog'} aria-modal="true" aria-labelledby="dialogo-club-titulo" onSubmit={e=>{e.preventDefault();cerrarDialogoClub(dialogoClub.tipo==='prompt'?dialogoClubValor:true);}} style={{width:'100%',maxWidth:430,boxSizing:'border-box',padding:22,background:'linear-gradient(145deg,#123252,#0b1c31)',color:'#fff',border:'1px solid rgba(202,170,53,.8)',borderLeft:'5px solid #CAAA35',borderRadius:18,boxShadow:'0 22px 65px rgba(0,0,0,.5)'}}>
+          <div role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget) cerrarDialogoClub(dialogoClub.tipo==='prompt'?null:false);}} style={{position:'fixed',inset:0,zIndex:12000,display:'flex',alignItems:'center',justifyContent:'center',padding:'max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom))',overflowY:'auto',overscrollBehavior:'contain',background:'rgba(5,12,25,.86)',backdropFilter:'blur(6px)'}}>
+            <form role={dialogoClub.tipo==='confirm'?'alertdialog':'dialog'} aria-modal="true" aria-labelledby="dialogo-club-titulo" onSubmit={e=>{e.preventDefault();cerrarDialogoClub(dialogoClub.tipo==='prompt'?dialogoClubValor:true);}} style={{width:'100%',maxWidth:430,maxHeight:'calc(100dvh - 24px)',overflowY:'auto',overscrollBehavior:'contain',boxSizing:'border-box',padding:22,margin:'auto',background:'linear-gradient(145deg,#123252,#0b1c31)',color:'#fff',border:'1px solid rgba(202,170,53,.8)',borderLeft:'5px solid #CAAA35',borderRadius:18,boxShadow:'0 22px 65px rgba(0,0,0,.5)'}}>
               <div style={{fontSize:11,letterSpacing:1.2,textTransform:'uppercase',color:'#CAAA35',fontWeight:850}}>C.D. RAFAEL ALTAMIRA PICANYA</div>
               <h2 id="dialogo-club-titulo" style={{margin:'7px 0 12px',fontSize:20,color:'#fff'}}>{dialogoClub.titulo}</h2>
               <p style={{margin:'0 0 20px',fontSize:14,lineHeight:1.6,color:'rgba(255,255,255,.92)',whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{dialogoClub.mensaje}</p>
-              {dialogoClub.tipo==='prompt' && <input autoFocus type="password" value={dialogoClubValor} onChange={e=>setDialogoClubValor(e.target.value)} aria-label={dialogoClub.mensaje} style={{width:'100%',boxSizing:'border-box',marginBottom:18,padding:12,borderRadius:10,border:'1px solid #CAAA35',background:'#fff',color:'#111',fontSize:16}} />}
+              {dialogoClub.tipo==='prompt' && <input autoFocus type="password" value={dialogoClubValor} onChange={e=>setDialogoClubValor(e.target.value)} aria-label={dialogoClub.mensaje} style={{width:'100%',minHeight:48,boxSizing:'border-box',marginBottom:18,padding:12,borderRadius:10,border:'1px solid #CAAA35',background:'#fff',color:'#111',fontSize:16,touchAction:'manipulation'}} />}
               <div style={{display:'flex',justifyContent:'flex-end',gap:10,flexWrap:'wrap'}}>
-                <button type="button" onClick={()=>cerrarDialogoClub(dialogoClub.tipo==='prompt'?null:false)} style={{padding:'11px 17px',borderRadius:10,border:'1px solid rgba(202,170,53,.65)',background:'rgba(255,255,255,.08)',color:'#fff',fontWeight:750}}>Cancelar</button>
-                <button type="submit" style={{padding:'11px 19px',borderRadius:10,border:'1px solid #CAAA35',background:'#CAAA35',color:'#101b2a',fontWeight:850}}>{dialogoClub.tipo==='prompt'?'Continuar':'Aceptar'}</button>
+                <button type="button" onClick={()=>cerrarDialogoClub(dialogoClub.tipo==='prompt'?null:false)} style={{minHeight:46,minWidth:104,padding:'11px 17px',borderRadius:10,border:'1px solid rgba(202,170,53,.65)',background:'rgba(255,255,255,.08)',color:'#fff',fontWeight:750,touchAction:'manipulation'}}>Cancelar</button>
+                <button type="submit" style={{minHeight:46,minWidth:104,padding:'11px 19px',borderRadius:10,border:'1px solid #CAAA35',background:'#CAAA35',color:'#101b2a',fontWeight:850,touchAction:'manipulation'}}>{dialogoClub.tipo==='prompt'?'Continuar':'Aceptar'}</button>
               </div>
             </form>
           </div>
