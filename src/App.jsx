@@ -5373,7 +5373,7 @@ export default function App() {
   const [categoriaSesionAsistencia, setCategoriaSesionAsistencia] = useState(CATEGORIAS_VISIBLES_CLUB[0]);
   const [tituloSesionAsistencia, setTituloSesionAsistencia] = useState('Entrenamiento');
   const [marcasSesionAsistencia, setMarcasSesionAsistencia] = useState({});
-  const [busquedaJugadorAsistencia, setBusquedaJugadorAsistencia] = useState('');
+  const [busquedaJugadorAsistencia, setBusquedaJugadorAsistenciaState] = useState(() => { try { return sessionStorage.getItem('cdra_busqueda_asistencia') ?? localStorage.getItem('cdra_busqueda_asistencia') ?? ''; } catch { return ''; } });
   const [eventosClub, setEventosClub] = useState([]);
   const [entrenamientosCalendarioOverrides, setEntrenamientosCalendarioOverrides] = useState({});
   const [entrenamientoEditando, setEntrenamientoEditando] = useState(null);
@@ -5504,6 +5504,8 @@ export default function App() {
   const setGeneroPerfilesTab = valor => { setGeneroPerfilesTabState(valor); guardarPreferenciaNavegacion('cdra_genero_perfiles', valor); };
   const setCategoriaPlantillaActiva = valor => { setCategoriaPlantillaActivaState(valor); guardarPreferenciaNavegacion('cdra_categoria_plantilla', valor); };
   const setVistaPlantilla = valor => { setVistaPlantillaState(valor); guardarPreferenciaNavegacion('cdra_vista_plantilla', valor); };
+  const setBusquedaJugadorAsistencia = valor => { setBusquedaJugadorAsistenciaState(valor); guardarPreferenciaNavegacion('cdra_busqueda_asistencia', valor); };
+  const setBusquedaHistorial = valor => { setBusquedaHistorialState(valor); guardarPreferenciaNavegacion('cdra_busqueda_historial', valor); };
 
   const [avisosLeidos, setAvisosLeidos] = useState(() => {
     try {
@@ -6137,7 +6139,7 @@ export default function App() {
   const [historialJugadores, setHistorialJugadores] = useState([]);
   const [historialCargando, setHistorialCargando] = useState(false);
   const [historialError, setHistorialError] = useState('');
-  const [busquedaHistorial, setBusquedaHistorial] = useState('');
+  const [busquedaHistorial, setBusquedaHistorialState] = useState(() => { try { return sessionStorage.getItem('cdra_busqueda_historial') ?? localStorage.getItem('cdra_busqueda_historial') ?? ''; } catch { return ''; } });
   const jugadoresCategoriaActiva = plantilla.filter((jugador) => {
     const categoriaJugador = String(jugador.categoria || '').trim();
     if (!categoriaJugador) return false;
