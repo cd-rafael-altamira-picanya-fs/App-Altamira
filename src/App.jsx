@@ -168,6 +168,147 @@ function ClubSelect({ children, value, onChange, required = false, className = '
   );
 }
 
+
+const CATALOGO_MEDALLAS = [
+  {
+    "id": "goleador",
+    "nombre": "Goleador/a",
+    "icono": "⚽",
+    "familia": "Rendimiento"
+  },
+  {
+    "id": "muro-defensivo",
+    "nombre": "Muro defensivo",
+    "icono": "🛡️",
+    "familia": "Rendimiento"
+  },
+  {
+    "id": "guante-oro",
+    "nombre": "Guante de oro",
+    "icono": "🧤",
+    "familia": "Rendimiento"
+  },
+  {
+    "id": "mvp",
+    "nombre": "MVP del encuentro",
+    "icono": "🏆",
+    "familia": "Rendimiento"
+  },
+  {
+    "id": "nunca-se-rinde",
+    "nombre": "Nunca se rinde",
+    "icono": "💪",
+    "familia": "Esfuerzo"
+  },
+  {
+    "id": "superacion",
+    "nombre": "Superación personal",
+    "icono": "🌟",
+    "familia": "Esfuerzo"
+  },
+  {
+    "id": "progreso-mes",
+    "nombre": "Progreso del mes",
+    "icono": "📈",
+    "familia": "Esfuerzo"
+  },
+  {
+    "id": "entrenamiento-ejemplar",
+    "nombre": "Entrenamiento ejemplar",
+    "icono": "🎯",
+    "familia": "Esfuerzo"
+  },
+  {
+    "id": "mejor-companero",
+    "nombre": "Mejor compañero/a",
+    "icono": "🤝",
+    "familia": "Valores"
+  },
+  {
+    "id": "espiritu-equipo",
+    "nombre": "Espíritu de equipo",
+    "icono": "💙",
+    "familia": "Valores"
+  },
+  {
+    "id": "juego-limpio",
+    "nombre": "Juego limpio",
+    "icono": "🫶",
+    "familia": "Valores"
+  },
+  {
+    "id": "respeto",
+    "nombre": "Respeto y deportividad",
+    "icono": "🏅",
+    "familia": "Valores"
+  },
+  {
+    "id": "siempre-presente",
+    "nombre": "Siempre presente",
+    "icono": "📅",
+    "familia": "Compromiso"
+  },
+  {
+    "id": "puntualidad",
+    "nombre": "Puntualidad",
+    "icono": "⏱️",
+    "familia": "Compromiso"
+  },
+  {
+    "id": "constancia",
+    "nombre": "Constancia",
+    "icono": "🥇",
+    "familia": "Compromiso"
+  },
+  {
+    "id": "compromiso",
+    "nombre": "Compromiso con el equipo",
+    "icono": "⭐",
+    "familia": "Compromiso"
+  },
+  {
+    "id": "primer-gol",
+    "nombre": "Primer gol",
+    "icono": "⚽",
+    "familia": "Hitos"
+  },
+  {
+    "id": "debut",
+    "nombre": "Debut con el equipo",
+    "icono": "🎉",
+    "familia": "Hitos"
+  },
+  {
+    "id": "primer-partido",
+    "nombre": "Primer partido",
+    "icono": "🏟️",
+    "familia": "Hitos"
+  },
+  {
+    "id": "leyenda-altamira",
+    "nombre": "Leyenda Altamira",
+    "icono": "👑",
+    "familia": "Especial"
+  },
+  {
+    "id": "orgullo-club",
+    "nombre": "Orgullo del club",
+    "icono": "💛",
+    "familia": "Especial"
+  },
+  {
+    "id": "premio-entrenador",
+    "nombre": "Premio del entrenador",
+    "icono": "🏆",
+    "familia": "Especial"
+  },
+  {
+    "id": "reconocimiento-directiva",
+    "nombre": "Reconocimiento de Directiva",
+    "icono": "🥇",
+    "familia": "Especial"
+  }
+];
 const NOMBRE_CLUB_APP = 'C.D. Rafael Altamira Picanya';
 const NOMBRE_CREADOR_APP = '@dagakol';
 const PIN_INICIAL_OBLIGATORIO = '1234';
@@ -5277,7 +5418,7 @@ export default function App() {
   // Recuperar la pestaña seleccionada para que un refresco de página
   // (incluido deslizar hacia abajo en el móvil) no devuelva al usuario a Inicio.
   const [tab, setTabState] = useState(() => {
-    const pestañasValidas = ['inicio', 'partidos', 'resultados-liga', 'plantilla', 'avisos', 'perfil', 'liga', 'patrocinadores'];
+    const pestañasValidas = ['inicio', 'partidos', 'resultados-liga', 'plantilla', 'avisos', 'perfil', 'liga', 'patrocinadores', 'premios'];
     try {
       const guardada = localStorage.getItem('cdra_tab_activa') || sessionStorage.getItem('cdra_tab_activa');
       return pestañasValidas.includes(guardada) ? guardada : 'inicio';
@@ -5931,6 +6072,95 @@ export default function App() {
       return false;
     }
   });
+
+  const [medallasDatos, setMedallasDatos] = useState({ registros: [], automaticas: [], temporadaActual: '2026/27' });
+  const [medallasCargando, setMedallasCargando] = useState(false);
+  const [medallasError, setMedallasError] = useState('');
+  const [medallasCategoria, setMedallasCategoria] = useState('todo');
+  const [medallasTemporada, setMedallasTemporada] = useState('actual');
+  const [medallaJugadorId, setMedallaJugadorId] = useState('');
+  const [medallaCatalogoId, setMedallaCatalogoId] = useState('mejor-companero');
+  const [medallaMotivo, setMedallaMotivo] = useState('');
+  const [mostrarFormularioMedalla, setMostrarFormularioMedalla] = useState(false);
+  const [guardandoMedalla, setGuardandoMedalla] = useState(false);
+
+  const cargarMedallasClub = useCallback(async () => {
+    if (!auth.currentUser) return;
+    setMedallasCargando(true);
+    setMedallasError('');
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/historial-jugadores?tipo=medallas', {
+        headers: { Authorization: 'Bearer ' + token },
+        cache: 'no-store'
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudieron cargar los premios.');
+      setMedallasDatos({
+        registros: Array.isArray(data.registros) ? data.registros : [],
+        automaticas: Array.isArray(data.automaticas) ? data.automaticas : [],
+        temporadaActual: String(data.temporadaActual || '2026/27')
+      });
+    } catch (error) {
+      setMedallasError(error.message || 'No se pudieron cargar los premios.');
+    } finally {
+      setMedallasCargando(false);
+    }
+  }, []);
+
+  const concederMedallaManual = async (event) => {
+    event?.preventDefault?.();
+    const jugador = plantilla.find(j => String(j.id) === String(medallaJugadorId));
+    if (!jugador) { setMedallasError('Selecciona un jugador o jugadora de la plantilla.'); return; }
+    if (!String(medallaMotivo || '').trim()) { setMedallasError('Explica brevemente el motivo del reconocimiento.'); return; }
+    setGuardandoMedalla(true);
+    setMedallasError('');
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/historial-jugadores', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({
+          action: 'conceder-medalla',
+          jugador: { id: String(jugador.id), nombre: String(jugador.nombre || ''), categoria: String(jugador.categoria || '') },
+          medallaId: medallaCatalogoId,
+          motivo: medallaMotivo
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo conceder la medalla.');
+      setMedallaMotivo('');
+      setMostrarFormularioMedalla(false);
+      await cargarMedallasClub();
+      setMedallasError('Reconocimiento concedido correctamente.');
+    } catch (error) {
+      setMedallasError(error.message || 'No se pudo conceder la medalla.');
+    } finally {
+      setGuardandoMedalla(false);
+    }
+  };
+
+  const revocarMedallaManual = async (registro) => {
+    if (!registro?.id || registro.origen === 'automatico' || !window.confirm('¿Retirar este reconocimiento? Se conservará en el historial y no se eliminará.')) return;
+    setMedallasError('');
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/historial-jugadores', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ action: 'revocar-medalla', registroId: registro.id })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo retirar el reconocimiento.');
+      await cargarMedallasClub();
+    } catch (error) {
+      setMedallasError(error.message || 'No se pudo retirar el reconocimiento.');
+    }
+  };
+
+  useEffect(() => {
+    if (tab === 'premios' && sesionIniciada) cargarMedallasClub();
+  }, [tab, sesionIniciada, cargarMedallasClub]);
 
   useEffect(() => {
     if (avisosSubtab !== 'notificaciones' || !sesionIniciada || !auth.currentUser) return;
@@ -9925,6 +10155,7 @@ export default function App() {
             <button className={`nav-btn ${tab === 'partidos' ? 'active' : ''}`} onClick={() => { setTab('partidos'); setShowForm(false); setEditandoAvisoId(null); }}><Calendar />Partidos</button>
             <button className={`nav-btn ${tab === 'liga' ? 'active' : ''}`} onClick={() => { setTab('liga'); setShowForm(false); setEditandoAvisoId(null); }}><Trophy />Liga</button>
             <button className={`nav-btn ${tab === 'plantilla' ? 'active' : ''}`} onClick={() => { setTab('plantilla'); setShowForm(false); setEditandoAvisoId(null); }}><Shield />Plantilla</button>
+            <button className={`nav-btn ${tab === 'premios' ? 'active' : ''}`} onClick={() => { setTab('premios'); setShowForm(false); setEditandoAvisoId(null); }}><Award />Premios</button>
             <button className={`nav-btn ${tab === 'patrocinadores' ? 'active' : ''}`} onClick={() => { setTab('patrocinadores'); setShowForm(false); setEditandoAvisoId(null); }}><Handshake />Patrocinadores</button>
             <button className={`nav-btn ${tab === 'perfil' ? 'active' : ''}`} onClick={() => { setTab('perfil'); setShowForm(false); setEditandoAvisoId(null); }}><User />El club</button>
           </>
@@ -10905,6 +11136,123 @@ export default function App() {
               </div>
             )}
           </div>
+        )}
+
+        {tab === 'premios' && (
+          <section className="medallas-club-section">
+            <div className="section-header club-themed-header" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
+              <h2 className="section-title"><Award size={20}/> Premios y medallas</h2>
+              {['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) && (
+                <button type="button" className="btn-primary" onClick={() => setMostrarFormularioMedalla(v => !v)}>
+                  <Award size={16}/> {mostrarFormularioMedalla ? 'Cerrar' : 'Conceder medalla'}
+                </button>
+              )}
+            </div>
+            <div className="card" style={{padding:14,background:'linear-gradient(145deg,#102b4e,#0b1c31)',border:'1px solid rgba(202,170,53,.65)'}}>
+              <div style={{color:'#f4d36a',fontWeight:900,fontSize:19}}>🏆 ALTAMIRA · HALL OF FAME</div>
+              <p style={{color:'#e2e8f0',fontSize:12,margin:'5px 0 0'}}>Reconocemos el esfuerzo, la evolución, el compromiso y el compañerismo de todo el club.</p>
+              <div style={{color:'#fff',fontSize:12,marginTop:8}}>Temporada actual: <strong style={{color:'#f4d36a'}}>{medallasDatos.temporadaActual}</strong> · Ranking público por categoría.</div>
+            </div>
+
+            {mostrarFormularioMedalla && ['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) && (
+              <form className="card directiva-area-form" onSubmit={concederMedallaManual} style={{padding:14,marginTop:12}}>
+                <strong>Conceder reconocimiento manual</strong>
+                <label>Jugador o jugadora
+                  <ClubSelect value={medallaJugadorId} onChange={e=>setMedallaJugadorId(e.target.value)} placeholder="Selecciona jugador/a">
+                    <option value="">Selecciona jugador/a</option>
+                    {plantilla.filter(j=>!esRolSinDorsal(j?.rol) && j?.nombre && j?.categoria).sort((a,b)=>String(a.nombre).localeCompare(String(b.nombre),'es')).map(j=><option key={j.id} value={j.id}>{j.nombre} · {String(j.categoria).replace(/[♂♀]/g,'').trim()}</option>)}
+                  </ClubSelect>
+                </label>
+                <label>Medalla
+                  <ClubSelect value={medallaCatalogoId} onChange={e=>setMedallaCatalogoId(e.target.value)}>
+                    {CATALOGO_MEDALLAS.map(m=><option key={m.id} value={m.id}>{m.icono} {m.nombre} · {m.familia}</option>)}
+                  </ClubSelect>
+                </label>
+                <label>Motivo del reconocimiento
+                  <textarea value={medallaMotivo} onChange={e=>setMedallaMotivo(e.target.value)} maxLength={300} required placeholder="Explica qué esfuerzo, actitud o logro quieres reconocer." className="directiva-area-field" rows={3}/>
+                </label>
+                <div style={{fontSize:11,color:'#64748b'}}>Se guardará en la temporada {medallasDatos.temporadaActual}. El autor y la fecha quedarán registrados.</div>
+                <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+                  <button type="submit" className="btn-primary" disabled={guardandoMedalla}>{guardandoMedalla?'Guardando…':'Conceder medalla'}</button>
+                  <button type="button" className="btn-rsvp" onClick={()=>setMostrarFormularioMedalla(false)}>Cancelar</button>
+                </div>
+              </form>
+            )}
+
+            <div className="subtabs section-switcher" style={{marginTop:12}}>
+              <button type="button" className={`subtab ${medallasTemporada==='actual'?'active':''}`} onClick={()=>setMedallasTemporada('actual')}>Temporada {medallasDatos.temporadaActual}</button>
+              <button type="button" className={`subtab ${medallasTemporada==='todas'?'active':''}`} onClick={()=>setMedallasTemporada('todas')}>Histórico completo</button>
+            </div>
+            <div className="category-bar section-switcher" style={{display:'flex',flexWrap:'wrap',gap:7,marginTop:10}}>
+              <button type="button" className={`category-pill ${medallasCategoria==='todo'?'active':''}`} onClick={()=>setMedallasCategoria('todo')}>Todo el club</button>
+              {CATEGORIAS_VISIBLES_CLUB.map(cat=><button key={cat} type="button" className={`category-pill ${normalizarCategoria(medallasCategoria)===normalizarCategoria(cat)?'active':''}`} onClick={()=>setMedallasCategoria(cat)}>{String(cat).replace(/[♂♀]/g,'').trim()}{String(cat).includes('♀')?' ♀':String(cat).includes('♂')?' ♂':''}</button>)}
+            </div>
+
+            {medallasError && <p role="status" style={{color:/correctamente/.test(medallasError)?'#86efac':'#fca5a5',fontWeight:700,marginTop:10}}>{medallasError}</p>}
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginTop:12}}>
+              <strong style={{color:'#f4d36a'}}>Ranking de medallas</strong>
+              <button type="button" className="btn-rsvp" onClick={cargarMedallasClub} disabled={medallasCargando}>{medallasCargando?'Actualizando…':'Actualizar'}</button>
+            </div>
+            {medallasCargando && <p className="info-card-sub">Cargando reconocimientos del club…</p>}
+            {!medallasCargando && (() => {
+              const lista = [...(medallasDatos.registros||[]).filter(m=>!m.archivado), ...(medallasDatos.automaticas||[])].filter(m=>
+                (medallasTemporada==='todas' || String(m.temporada||'')===medallasDatos.temporadaActual) &&
+                (medallasCategoria==='todo' || normalizarCategoria(m.categoria)===normalizarCategoria(medallasCategoria))
+              );
+              const ranking = new Map();
+              lista.forEach(m=>{
+                const key=String(m.jugadorId||m.playerKey||m.nombre||m.jugadorNombre||'');
+                if(!key)return;
+                const actual=ranking.get(key)||{key,nombre:m.jugadorNombre||m.nombre||'Jugador/a',categoria:m.categoria||'',total:0,medallas:[]};
+                actual.total+=1;actual.medallas.push(m);ranking.set(key,actual);
+              });
+              const ordenado=[...ranking.values()].sort((a,b)=>b.total-a.total||a.nombre.localeCompare(b.nombre,'es'));
+              return ordenado.length ? (
+                <div className="card" style={{padding:12,marginTop:9}}>
+                  <div style={{display:'grid',gap:8}}>
+                    {ordenado.map((j,i)=><div key={j.key} style={{display:'grid',gridTemplateColumns:'32px minmax(0,1fr) auto',gap:9,alignItems:'center',padding:'8px',borderRadius:9,background:'rgba(202,170,53,.08)'}}>
+                      <strong style={{color:i===0?'#f4d36a':'#93c5fd',fontSize:17}}>#{i+1}</strong>
+                      <span style={{fontWeight:800}}>{j.nombre}<small style={{display:'block',opacity:.72,fontWeight:500}}>{j.categoria}</small></span>
+                      <strong style={{color:'#CAAA35'}}>{j.total} 🏅</strong>
+                    </div>)}
+                  </div>
+                </div>
+              ) : <div className="card empty-state-card" style={{marginTop:9}}>Todavía no hay medallas concedidas para esta selección. ¡Los primeros reconocimientos están por llegar!</div>;
+            })()}
+
+            <h3 style={{color:'#f4d36a',margin:'18px 0 9px'}}>Galería de reconocimientos</h3>
+            {(() => {
+              const lista = [...(medallasDatos.registros||[]).filter(m=>!m.archivado), ...(medallasDatos.automaticas||[])].filter(m=>
+                (medallasTemporada==='todas' || String(m.temporada||'')===medallasDatos.temporadaActual) &&
+                (medallasCategoria==='todo' || normalizarCategoria(m.categoria)===normalizarCategoria(medallasCategoria))
+              ).sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')));
+              return lista.length ? (
+                <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(145px,1fr))',gap:9}}>
+                  {lista.map(m=>{
+                    const info=CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId)||{nombre:m.titulo||'Reconocimiento',icono:'🏅',familia:'Especial'};
+                    return <article key={m.id} className="card" style={{padding:11,border:'1px solid rgba(202,170,53,.45)',background:'linear-gradient(145deg,#123252,#0b1c31)'}}>
+                      <div style={{fontSize:30,textAlign:'center'}}>{info.icono}</div>
+                      <div style={{textAlign:'center',fontWeight:900,color:'#f4d36a',marginTop:4}}>{info.nombre}</div>
+                      <div style={{textAlign:'center',fontSize:12,fontWeight:750,marginTop:4}}>{m.jugadorNombre||m.nombre||'Jugador/a'}</div>
+                      <div style={{textAlign:'center',fontSize:10,opacity:.75,marginTop:3}}>{m.categoria} · {m.temporada}</div>
+                      {m.motivo && <p style={{fontSize:11,opacity:.88,margin:'8px 0',textAlign:'center'}}>{m.motivo}</p>}
+                      <div style={{fontSize:10,opacity:.7,textAlign:'center'}}>{m.origen==='automatico'?'Conseguida automáticamente':'Concedida por '+(m.concedidoPor||'Entrenador/Directiva')}</div>
+                      {m.origen!=='automatico' && perfil?.gestionProfileId==='directiva' && <button type="button" className="btn-danger" style={{width:'100%',marginTop:8}} onClick={()=>revocarMedallaManual(m)}>Retirar</button>}
+                    </article>;
+                  })}
+                </div>
+              ) : <div className="card empty-state-card">Aún no hay reconocimientos en esta temporada o categoría.</div>;
+            })()}
+            <div className="card" style={{marginTop:14,padding:12}}>
+              <strong style={{color:'#f4d36a'}}>Cómo se consiguen las medallas automáticas</strong>
+              <ul style={{paddingLeft:18,margin:'8px 0 0',fontSize:12,lineHeight:1.6}}>
+                <li><strong>Compromiso:</strong> 10 asistencias reales registradas en una temporada.</li>
+                <li><strong>Constancia:</strong> al menos 10 sesiones registradas y un 90% de asistencia.</li>
+                <li><strong>Entrenamiento ejemplar:</strong> 20 asistencias reales a entrenamientos en una temporada.</li>
+              </ul>
+              <p style={{fontSize:11,opacity:.72,marginBottom:0}}>Las confirmaciones «Asisto / No asisto» no cuentan. Los premios automáticos se calculan con registros reales de asistencia del club.</p>
+            </div>
+          </section>
         )}
 
         {tab === 'plantilla' && (
