@@ -386,7 +386,8 @@ export default async function handler(req, res) {
         'porteria-cero', 'hat-trick', 'compromiso-colectivo', 'espiritu-altamira'
       ]);
       const premiosSoloDirectiva = new Set([
-        'compromiso-colectivo', 'espiritu-altamira', 'reconocimiento-directiva'
+        'compromiso-colectivo', 'espiritu-altamira', 'reconocimiento-directiva',
+        'orgullo-club', 'leyenda-altamira'
       ]);
       const jugadorId = String(req.body?.jugador?.id || '').trim();
       const medallaId = String(req.body?.medallaId || '').trim();
