@@ -11811,7 +11811,7 @@ export default function App() {
                   ) : perfilSubtab === 'directiva-seguimiento' ? (
                     <div className="directiva-area-management" style={{marginTop:14,display:'grid',gap:12}}>
                       <div className="form-box" style={{padding:12,border:'1px solid rgba(202,170,53,.35)',borderRadius:12}}>
-                        <label style={{display:'grid',gap:7,fontSize:13}}>Seleccionar jugador
+                        <label style={{display:'grid',gap:7,fontSize:13,color:'#000000',WebkitTextFillColor:'#000000'}}>Seleccionar jugador
                           <ClubSelect value={jugadorSeguimientoId} onChange={e=>{setJugadorSeguimientoId(e.target.value);setEditandoSeguimientoJugador('');setNotasSeguimientoJugador([]);setErrorSeguimientoJugador('');}} style={{width:'100%',padding:10,borderRadius:9}}>
                             <option value="">Selecciona un jugador…</option>
                             {plantilla.filter(j=>String(j?.id||'').trim()).slice().sort((a,b)=>String(a.nombre||'').localeCompare(String(b.nombre||''),'es')).map(j=><option key={j.id} value={String(j.id)}>{j.nombre}{j.categoria ? ' · '+j.categoria : ''}</option>)}
@@ -11833,7 +11833,7 @@ export default function App() {
                           </div>
                           <p className="info-card-sub" style={{margin:0}}>Registro interno de Directiva. No modifica las fichas, las asistencias ni el historial deportivo oficial del jugador. Anota únicamente información objetiva y necesaria.</p>
                           <form onSubmit={guardarSeguimientoJugador} className="form-box directiva-area-form" style={{display:'grid',gap:10,border:'1px solid rgba(202,170,53,.35)',borderRadius:12,padding:12}}>
-                            <strong style={{color:'#f4d36a'}}>{editandoSeguimientoJugador ? 'Editar nota de seguimiento' : 'Añadir nota de seguimiento'}</strong>
+                            <strong style={{color:'#000000',WebkitTextFillColor:'#000000'}}>{editandoSeguimientoJugador ? 'Editar nota de seguimiento' : 'Añadir nota de seguimiento'}</strong>
                             <label>Tipo de seguimiento
                               <ClubSelect className="directiva-area-field" value={formSeguimientoJugador.tipo} onChange={e=>setFormSeguimientoJugador(v=>({...v,tipo:e.target.value}))}>
                                 <option value="observacion">Observación general</option><option value="deportivo">Deportivo</option><option value="asistencia">Asistencia / participación</option><option value="bienestar">Bienestar y acompañamiento</option><option value="administrativo">Administrativo</option><option value="reunion">Reunión con familia</option>
