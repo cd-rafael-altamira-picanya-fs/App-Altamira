@@ -381,13 +381,21 @@ export default async function handler(req, res) {
         'puntualidad', 'constancia', 'compromiso', 'primer-gol', 'debut',
         'primer-partido', 'leyenda-altamira', 'orgullo-club',
         'premio-entrenador', 'reconocimiento-directiva',
-        'goleador-5', 'goleador-10', 'goleador-15', 'goleador-20'
+        'goleador-5', 'goleador-10', 'goleador-15', 'goleador-20',
+        'progreso-temporada', 'jugador-regular', 'parada-decisiva',
+        'porteria-cero', 'hat-trick', 'compromiso-colectivo', 'espiritu-altamira'
+      ]);
+      const premiosSoloDirectiva = new Set([
+        'compromiso-colectivo', 'espiritu-altamira', 'reconocimiento-directiva'
       ]);
       const jugadorId = String(req.body?.jugador?.id || '').trim();
       const medallaId = String(req.body?.medallaId || '').trim();
       const motivo = String(req.body?.motivo || '').trim().slice(0, 300);
       if (!/^[a-zA-Z0-9_-]{1,180}$/.test(jugadorId) || !catalogoValido.has(medallaId) || motivo.length < 5) {
         return res.status(400).json({ error: 'El jugador, la medalla o el motivo no son válidos.' });
+      }
+      if (premiosSoloDirectiva.has(medallaId) && profileId !== 'directiva') {
+        return res.status(403).json({ error: 'Este reconocimiento especial solo puede concederlo la Directiva.' });
       }
       const jugadorSnap = await db.collection('plantilla').doc(jugadorId).get();
       if (!jugadorSnap.exists) return res.status(404).json({ error: 'El jugador ya no figura en la plantilla del club.' });
@@ -417,6 +425,7 @@ export default async function handler(req, res) {
       const nueva = db.collection('medallas_jugadores').doc();
       await nueva.set({
         jugadorId, playerKey, jugadorNombre: nombre, categoria, medallaId, motivo,
+        modalidad: premiosSoloDirectiva.has(medallaId) ? 'directiva' : 'entrenador',
         temporada, origen: 'manual', archivado: false,
         concedidoPor: user.management.nombre, concedidoPorPerfil: profileId,
         fecha: new Date().toISOString(),
