@@ -4500,3 +4500,33 @@ body .card.directiva-area-form label {
   -webkit-text-fill-color: #ffffff !important;
 }
 
+
+
+/* Premios: las tarjetas declaradas claras conservan el blanco y texto negro. */
+body .card.premios-panel-claro {
+  background: #ffffff !important;
+  color: #000000 !important;
+}
+body .card.premios-panel-claro :is(h1, h2, h3, h4, p, span, strong, label, small, li, div) {
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+}
+
+/* Diploma: hoja clara con texto azul marino y detalles dorados legibles. */
+body .card.premios-panel-diploma {
+  background: #ffffff !important;
+  color: #102b4e !important;
+}
+body .card.premios-panel-diploma .premios-diploma-print,
+body .card.premios-panel-diploma .premios-diploma-print * {
+  color: #102b4e !important;
+  -webkit-text-fill-color: #102b4e !important;
+}
+body .card.premios-panel-diploma .premios-diploma-dorado {
+  color: #9a7a18 !important;
+  -webkit-text-fill-color: #9a7a18 !important;
+}
+body .card.premios-panel-diploma .premios-diploma-temporada {
+  color: #7c6423 !important;
+  -webkit-text-fill-color: #7c6423 !important;
+}
