@@ -11717,7 +11717,7 @@ export default function App() {
 
             <h3 style={{color:'#000000',margin:'18px 0 9px'}}>Galería de reconocimientos</h3>
             {(() => {
-              const lista = [...(medallasDatos.registros||[]).filter(m=>!m.archivado), ...(medallasDatos.automaticas||[])].filter(m=>
+              const lista = [...(medallasDatos.registros||[]), ...(medallasDatos.automaticas||[])].filter(m=>!m.archivado).filter(m=>
                 (medallasTemporada==='todas' || String(m.temporada||'')===medallasDatos.temporadaActual) &&
                 (medallasCategoria==='todo' || normalizarCategoria(m.categoria)===normalizarCategoria(medallasCategoria))
               ).sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')));
