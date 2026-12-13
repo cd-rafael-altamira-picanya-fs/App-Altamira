@@ -342,7 +342,7 @@ export default function PremiosPanelComplementario({
           </div>
         </div>
         <div className="premios-no-print" style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}><button type="button" className="btn-primary" onClick={imprimirDiploma}>Imprimir / Guardar como PDF</button><button type="button" className="btn-rsvp" onClick={() => setJugadorDiploma(null)}>Cerrar diploma</button></div>
-      </section>}}
+      </section>}
     </section>
   );
 }
