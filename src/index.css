@@ -4276,51 +4276,59 @@ form select option,
 .directiva-area-management .club-select.directiva-area-filter { width:auto; max-width:100%; }
 .directiva-area-form .club-select-trigger { min-height:42px; }
 
-/* Formularios de gestión: todo el texto, incluidos títulos y desplegables, en negro. */
-.directiva-area-form,
-.directiva-area-form > strong,
-.directiva-area-form label,
-.directiva-area-form :is(input, textarea, select),
-.directiva-area-form :is(input, textarea, select)::placeholder,
-.directiva-area-form button[type="submit"],
-.directiva-area-form button[type="button"] {
+/* Formularios de gestión: títulos dorados y texto de los datos en negro.
+   Se conservan los desplegables y botones con su diseño azul/dorado. */
+.directiva-area-form > strong {
+  color:#f4d36a !important;
+  -webkit-text-fill-color:#f4d36a !important;
+}
+.directiva-area-form label {
   color:#000000 !important;
   -webkit-text-fill-color:#000000 !important;
+}
+.directiva-area-form :is(input.directiva-area-field, textarea.directiva-area-field) {
+  color:#000000 !important;
+  -webkit-text-fill-color:#000000 !important;
+  background:#ffffff !important;
+}
+.directiva-area-form :is(input.directiva-area-field, textarea.directiva-area-field)::placeholder {
+  color:#000000 !important;
+  -webkit-text-fill-color:#000000 !important;
+  opacity:1;
 }
 .directiva-area-form select.directiva-area-field,
 .directiva-area-form select.directiva-area-field option {
-  color:#000000 !important;
-  -webkit-text-fill-color:#000000 !important;
-  background:#ffffff !important;
+  color:#ffffff !important;
+  -webkit-text-fill-color:#ffffff !important;
+  background-color:#102b49 !important;
 }
 .directiva-area-form .club-select-trigger {
-  color:#000000 !important;
-  -webkit-text-fill-color:#000000 !important;
-  background:#ffffff !important;
-  box-shadow:none !important;
+  color:#ffffff !important;
+  -webkit-text-fill-color:#ffffff !important;
+  background:linear-gradient(145deg,#173858 0%,#0b1c31 100%) !important;
+  box-shadow:0 3px 9px rgba(4,15,30,.2),inset 0 1px 0 rgba(255,255,255,.06) !important;
 }
 .directiva-area-form .club-select-trigger *,
 .directiva-area-form .club-select-placeholder {
-  color:#000000 !important;
-  -webkit-text-fill-color:#000000 !important;
+  color:#ffffff !important;
+  -webkit-text-fill-color:#ffffff !important;
 }
 .directiva-area-form .club-select-menu {
-  background:#ffffff !important;
-  border:1px solid #caaa35 !important;
-  box-shadow:0 8px 22px rgba(0,0,0,.16) !important;
+  background:linear-gradient(145deg,#123252 0%,#0b1c31 100%) !important;
+  border:1px solid rgba(202,170,53,.9) !important;
+  box-shadow:0 12px 30px rgba(0,0,0,.38) !important;
 }
-.directiva-area-form .club-select-option,
-.directiva-area-form .club-select-option:hover,
-.directiva-area-form .club-select-option:focus-visible,
-.directiva-area-form .club-select-option.is-selected {
-  color:#000000 !important;
-  -webkit-text-fill-color:#000000 !important;
-  background:#ffffff !important;
+.directiva-area-form .club-select-option {
+  color:rgba(255,255,255,.94) !important;
+  -webkit-text-fill-color:rgba(255,255,255,.94) !important;
+  background:transparent !important;
 }
 .directiva-area-form .club-select-option:hover,
 .directiva-area-form .club-select-option:focus-visible,
 .directiva-area-form .club-select-option.is-selected {
-  border-color:#caaa35 !important;
+  color:#f4d36a !important;
+  -webkit-text-fill-color:#f4d36a !important;
+  background:rgba(202,170,53,.13) !important;
 }
 
 @media (max-width:480px) {
