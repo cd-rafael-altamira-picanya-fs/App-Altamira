@@ -148,7 +148,7 @@ export default function PremiosPanelComplementario({
         }
       `}</style>
       <section className="card" style={{padding:13,background:'linear-gradient(145deg,#102b4e,#0b1c31)',border:'1px solid rgba(202,170,53,.7)',color:'#fff'}}>
-        <strong style={{color:'#f4d36a'}}>🏆 Resumen de temporada · {temporada === 'todas' ? 'Todas las temporadas' : temporadaActual}</strong>
+        <strong className="premios-texto-dorado" style={{color:'#f4d36a'}}>🏆 Resumen de temporada · {temporada === 'todas' ? 'Todas las temporadas' : temporadaActual}</strong>
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(105px,1fr))',gap:8,marginTop:10}}>
           {[['Premios activos',activos.length],['Jugadores reconocidos',jugadores.length],['Categorías',totalCategorias],['Premios retirados',retirados.length]].map(([label,value]) =>
             <div key={label} style={{padding:9,borderRadius:9,background:'rgba(255,255,255,.1)'}}>
