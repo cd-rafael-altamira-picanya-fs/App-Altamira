@@ -4547,3 +4547,19 @@ body .card.altamira-salon-fama .altamira-salon-fama-ficha :is(strong, span, p, s
   opacity: 1 !important;
   text-shadow: none !important;
 }
+
+
+/* Corrección final: cabecera desplegable de premios retirados en negro puro.
+   Esta regla va al final para vencer los estilos globales de botones y tarjetas. */
+html body .card.premios-retirados-panel > button.btn-rsvp,
+html body .card.premios-retirados-panel > button.btn-rsvp *,
+html body .card.premios-retirados-panel > button.btn-rsvp::before,
+html body .card.premios-retirados-panel > button.btn-rsvp::after {
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+  text-shadow: none !important;
+}
+html body .card.premios-retirados-panel > button.btn-rsvp {
+  background: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+}
