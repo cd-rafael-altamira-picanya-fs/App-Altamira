@@ -123,6 +123,10 @@ export default function PremiosPanelComplementario({
         .premios-ficha-jugador, .premios-ficha-jugador * { color: #111827 !important; }
         /* Texto negro en cada reconocimiento retirado del historial. */
         .premios-reconocimiento-retirado, .premios-reconocimiento-retirado * { color: #111827 !important; }
+        /* Historial: panel blanco, fichas gris claro, texto negro y contorno dorado visible. */
+        .premios-historial-fila { background:#f8fafc !important; border:1px solid #caaa35 !important; border-radius:8px !important; }
+        .premios-historial-fila, .premios-historial-fila * { color:#000000 !important; -webkit-text-fill-color:#000000 !important; opacity:1 !important; text-shadow:none !important; }
+
         /* Texto negro y legible en todo el bloque de estado de sincronización. */
         .premios-estado-sincronizacion, .premios-estado-sincronizacion * { color: #111827 !important; }
         /* Contraste del bloque explicativo final de Premios. */
@@ -265,7 +269,7 @@ export default function PremiosPanelComplementario({
         {premiosFiltrados.length ? <div style={{display:'grid',gap:8,marginTop:9}}>
           {[...premiosFiltrados].sort((a,b) => (fechaSegura(b.fecha || b.retiradoEn)?.getTime() || 0) - (fechaSegura(a.fecha || a.retiradoEn)?.getTime() || 0)).map(p => {
             const info=nombrePremio(p);
-            return <div key={p.id} className={p.archivado ? 'premios-reconocimiento-retirado' : undefined} style={{display:'flex',gap:8,alignItems:'flex-start',paddingBottom:7,borderBottom:'1px solid #e2e8f0'}}>
+            return <div key={p.id} className={`premios-historial-fila ${p.archivado ? 'premios-reconocimiento-retirado' : ''}`} style={{display:'flex',gap:8,alignItems:'flex-start',padding:8}}>
               <span style={{fontSize:19}}>{p.archivado ? '📦' : info.icono}</span>
               <div style={{minWidth:0,flex:1}}>
                 <strong style={{fontSize:11,display:'block'}}>{p.jugadorNombre || p.nombre || 'Jugador/a'} · {info.nombre}</strong>
