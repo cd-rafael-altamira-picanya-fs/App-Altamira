@@ -6189,8 +6189,13 @@ export default function App() {
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudieron actualizar los logros automáticos.');
       await cargarMedallasClub();
-      setMedallasError(data.nuevas
-        ? 'Se han añadido ' + data.nuevas + ' nuevos reconocimientos automáticos.'
+      const nuevosPremiosGoles = Number(data.nuevasGoles) || 0;
+      const nuevosOtrosLogros = Math.max(0, (Number(data.nuevas) || 0) - nuevosPremiosGoles);
+      const resumenLogros = [];
+      if (nuevosPremiosGoles) resumenLogros.push(nuevosPremiosGoles + ' premio(s) por goles oficiales');
+      if (nuevosOtrosLogros) resumenLogros.push(nuevosOtrosLogros + ' otro(s) logro(s) automático(s)');
+      setMedallasError(resumenLogros.length
+        ? 'Se han concedido: ' + resumenLogros.join(' y ') + '.'
         : 'Los logros automáticos están actualizados. No hay nuevos objetivos alcanzados.');
     } catch (error) {
       setMedallasError(error.message || 'No se pudieron actualizar los logros automáticos.');
