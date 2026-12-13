@@ -121,6 +121,8 @@ export default function PremiosPanelComplementario({
       <style>{`
         /* Texto negro en todas las fichas individuales de reconocimiento. */
         .premios-ficha-jugador, .premios-ficha-jugador * { color: #111827 !important; }
+        /* El botón Ver diploma conserva fondo azul corporativo y texto blanco legible. */
+        .premios-ficha-jugador button.btn-rsvp { background:#102b4e !important; color:#ffffff !important; -webkit-text-fill-color:#ffffff !important; border:1px solid #caaa35 !important; opacity:1 !important; visibility:visible !important; }
         /* Texto negro en cada reconocimiento retirado del historial. */
         .premios-reconocimiento-retirado, .premios-reconocimiento-retirado * { color: #111827 !important; }
         /* Historial: panel azul corporativo, fichas gris muy claro, contornos dorados y todo el texto negro puro. */
