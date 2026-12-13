@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import PremiosPanelComplementario from './PremiosPanelComplementario.jsx';
+import InscripcionesPublicas from './InscripcionesPublicas.jsx';
 import { db, auth } from './firebase';
 import {
   createUserWithEmailAndPassword,
@@ -5622,7 +5623,7 @@ export default function App() {
   // Recuperar la pestaña seleccionada para que un refresco de página
   // (incluido deslizar hacia abajo en el móvil) no devuelva al usuario a Inicio.
   const [tab, setTabState] = useState(() => {
-    const pestañasValidas = ['inicio', 'partidos', 'resultados-liga', 'plantilla', 'avisos', 'perfil', 'liga', 'patrocinadores', 'premios'];
+    const pestañasValidas = ['inicio', 'partidos', 'resultados-liga', 'plantilla', 'avisos', 'perfil', 'liga', 'patrocinadores', 'inscripciones', 'premios'];
     try {
       const guardada = localStorage.getItem('cdra_tab_activa') || sessionStorage.getItem('cdra_tab_activa');
       return pestañasValidas.includes(guardada) ? guardada : 'inicio';
@@ -9725,7 +9726,7 @@ export default function App() {
     perfilesClub.filter((p) => p.esReservaDirectiva || esRolSinDorsal(p.rol))
   );
 
-  if (!sesionIniciada && !mostrarAccesoPublico && tab !== 'patrocinadores') {
+  if (!sesionIniciada && !mostrarAccesoPublico && tab !== 'patrocinadores' && tab !== 'inscripciones') {
     return (
       <div className="public-home">
         <header className="header">
@@ -9761,6 +9762,9 @@ export default function App() {
                 <button type="button" className="home-secondary-btn" onClick={() => setTab('patrocinadores')}>
                   <Handshake size={20} /> Colaboradores
                 </button>
+                <button type="button" className="home-register-btn" onClick={() => setTab('inscripciones')}>
+                  <UserPlus size={20} /> Inscripciones
+                </button>
               </div>
             </div>
           </section>
@@ -9769,7 +9773,7 @@ export default function App() {
     );
   }
 
-  if (!sesionIniciada && tab !== 'patrocinadores') {
+  if (!sesionIniciada && tab !== 'patrocinadores' && tab !== 'inscripciones') {
     return (
       <div>
         <header className="header">
@@ -9796,6 +9800,8 @@ export default function App() {
         <button className={`nav-btn ${tab === 'liga' ? 'active' : ''}`} onClick={() => { setTab('liga'); setShowForm(false); setEditandoAvisoId(null); }}><Trophy />Liga</button>
         <button className={`nav-btn ${tab === 'plantilla' ? 'active' : ''}`} onClick={() => { setTab('plantilla'); setShowForm(false); setEditandoAvisoId(null); }}><Shield />Plantilla</button>
         <button className={`nav-btn ${tab === 'patrocinadores' ? 'active' : ''}`} onClick={() => { setTab('patrocinadores'); setShowForm(false); setEditandoAvisoId(null); }}><Handshake />Patrocinadores</button>
+            <button className={`nav-btn ${tab === 'inscripciones' ? 'active' : ''}`} onClick={() => { setTab('inscripciones'); setShowForm(false); setEditandoAvisoId(null); }}><UserPlus />Inscripciones</button>
+            <button className={`nav-btn ${tab === 'inscripciones' ? 'active' : ''}`} onClick={() => { setTab('inscripciones'); setShowForm(false); setEditandoAvisoId(null); }}><UserPlus />Inscripciones</button>
         <button className={`nav-btn ${tab === 'perfil' ? 'active' : ''}`} onClick={() => { setTab('perfil'); setShowForm(false); setEditandoAvisoId(null); }}><User />El club</button>
 
       </nav>
@@ -10476,6 +10482,7 @@ export default function App() {
           <>
             <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} onClick={() => setTab('inicio')}>Inicio</button>
             <button className={`nav-btn ${tab === 'patrocinadores' ? 'active' : ''}`} onClick={() => setTab('patrocinadores')}><Handshake />Colaboradores</button>
+            <button className={`nav-btn ${tab === 'inscripciones' ? 'active' : ''}`} onClick={() => setTab('inscripciones')}><UserPlus />Inscripciones</button>
             <button className="nav-btn" onClick={() => { setTab('inicio'); setModoRegistroJugador(false); setMostrarAccesoPublico(true); }}>Acceso del Club</button>
           </>
         ) : (
@@ -12288,6 +12295,8 @@ export default function App() {
             )}
           </div>
         )}
+
+        {tab === 'inscripciones' && <InscripcionesPublicas esDirectiva={Boolean(isAdmin && perfil?.gestionProfileId === 'directiva')} />}
 
         {tab === 'patrocinadores' && (
           <section className="patrocinadores-page">
