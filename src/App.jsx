@@ -11254,17 +11254,17 @@ export default function App() {
                 (medallasCategoria==='todo' || normalizarCategoria(m.categoria)===normalizarCategoria(medallasCategoria))
               ).sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')));
               return lista.length ? (
-                <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(145px,1fr))',gap:9}}>
+                <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(145px,1fr))',gridAutoRows:'1fr',alignItems:'stretch',gap:9}}>
                   {lista.map(m=>{
                     const info=CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId)||{nombre:m.titulo||'Reconocimiento',icono:'🏅',familia:'Especial'};
-                    return <article key={m.id} className="card medallas-galeria-tarjeta" style={{padding:11,border:'1px solid rgba(202,170,53,.45)',background:'#ffffff',color:'#000000'}}>
+                    return <article key={m.id} className="card medallas-galeria-tarjeta" style={{padding:11,border:'1px solid rgba(202,170,53,.45)',background:'#ffffff',color:'#000000',display:'flex',flexDirection:'column',height:'100%',boxSizing:'border-box'}}>
                       <div className="medallas-galeria-icono" style={{fontSize:30,textAlign:'center'}}>{info.icono}</div>
                       <div className="medallas-galeria-texto medallas-galeria-titulo" style={{textAlign:'center',fontWeight:900,marginTop:4}}>{info.nombre}</div>
                       <div className="medallas-galeria-texto medallas-galeria-jugador" style={{textAlign:'center',fontSize:12,fontWeight:750,marginTop:4}}>{m.jugadorNombre||m.nombre||'Jugador/a'}</div>
                       <div className="medallas-galeria-texto medallas-galeria-categoria" style={{textAlign:'center',fontSize:10,marginTop:3}}>{m.categoria} · {m.temporada}</div>
                       {m.motivo && <p className="medallas-galeria-texto medallas-galeria-motivo" style={{fontSize:11,margin:'8px 0',textAlign:'center'}}>{m.motivo}</p>}
                       <div className="medallas-galeria-texto medallas-galeria-concesion" style={{fontSize:10,textAlign:'center'}}>{m.origen==='automatico'?'Conseguida automáticamente':'Concedida por '+(m.concedidoPor||'Entrenador/Directiva')}</div>
-                      {m.origen!=='automatico' && perfil?.gestionProfileId==='directiva' && <button type="button" className="btn-danger medallas-galeria-retirar" style={{width:'100%',marginTop:8,display:'flex',alignItems:'center',justifyContent:'center',textAlign:'center'}} onClick={()=>revocarMedallaManual(m)}>Retirar</button>}
+                      {m.origen!=='automatico' && perfil?.gestionProfileId==='directiva' && <button type="button" className="btn-danger medallas-galeria-retirar" style={{width:'100%',marginTop:'auto',paddingTop:8,display:'flex',alignItems:'center',justifyContent:'center',textAlign:'center',flexShrink:0}} onClick={()=>revocarMedallaManual(m)}>Retirar</button>}
                     </article>;
                   })}
                 </div>
