@@ -5336,13 +5336,17 @@ export default function App() {
   };
 
   // Selector independiente para la nueva sección de resultados de toda la liga.
-  const [categoriaResultadosActiva, setCategoriaResultadosActiva] = useState(CATEGORIAS_VISIBLES_CLUB[0]);
-  const [vistaResultadosLiga, setVistaResultadosLiga] = useState('jornadas');
-  const [soloAltamiraResultados, setSoloAltamiraResultados] = useState(false);
-  const [jornadaResultadosActiva, setJornadaResultadosActiva] = useState(10);
+  const [categoriaResultadosActiva, setCategoriaResultadosActivaState] = useState(() => { try { const v=sessionStorage.getItem('cdra_categoria_resultados') || localStorage.getItem('cdra_categoria_resultados'); return CATEGORIAS_VISIBLES_CLUB.includes(v) ? v : CATEGORIAS_VISIBLES_CLUB[0]; } catch { return CATEGORIAS_VISIBLES_CLUB[0]; } });
+  const [vistaResultadosLiga, setVistaResultadosLigaState] = useState(() => { try { const v=sessionStorage.getItem('cdra_vista_resultados_liga') || localStorage.getItem('cdra_vista_resultados_liga'); return ['jornadas','lista'].includes(v) ? v : 'jornadas'; } catch { return 'jornadas'; } });
+  const [soloAltamiraResultados, setSoloAltamiraResultadosState] = useState(() => { try { return (sessionStorage.getItem('cdra_solo_altamira_resultados') || localStorage.getItem('cdra_solo_altamira_resultados')) === '1'; } catch { return false; } });
+  const [jornadaResultadosActiva, setJornadaResultadosActivaState] = useState(() => { try { const n=Number(sessionStorage.getItem('cdra_jornada_resultados') || localStorage.getItem('cdra_jornada_resultados')); return Number.isInteger(n) && n>0 ? n : 10; } catch { return 10; } });
   const [resultadosFfcv, setResultadosFfcv] = useState(() => {
     try { return JSON.parse(localStorage.getItem('cdra_resultados_liga_ffcv') || '{}'); } catch { return {}; }
   });
+  const setCategoriaResultadosActiva = valor => { setCategoriaResultadosActivaState(valor); guardarPreferenciaNavegacion('cdra_categoria_resultados', valor); };
+  const setVistaResultadosLiga = valor => { setVistaResultadosLigaState(valor); guardarPreferenciaNavegacion('cdra_vista_resultados_liga', valor); };
+  const setSoloAltamiraResultados = valor => { setSoloAltamiraResultadosState(valor); guardarPreferenciaNavegacion('cdra_solo_altamira_resultados', valor ? '1' : '0'); };
+  const setJornadaResultadosActiva = valor => { setJornadaResultadosActivaState(valor); guardarPreferenciaNavegacion('cdra_jornada_resultados', valor); };
   const resultadosFfcvRef = useRef(resultadosFfcv);
   const [sincronizandoResultadosFfcv, setSincronizandoResultadosFfcv] = useState(false);
   // Evita perder el cambio de categoría si el usuario pulsa otra mientras FFCV responde.
@@ -5387,39 +5391,33 @@ export default function App() {
   });
 
   const [actualizandoPartidosFfcv, setActualizandoPartidosFfcv] = useState(false);
-  const [ligaSubtab, setLigaSubtab] = useState(() => {
+  const [ligaSubtab, setLigaSubtabState] = useState(() => {
     try {
       const guardada = sessionStorage.getItem('cdra_liga_subtab') || localStorage.getItem('cdra_liga_subtab');
       return ['tabla', 'goles', 'top3'].includes(guardada) ? guardada : 'tabla';
     } catch { return 'tabla'; }
   });
-  const [partidosSubtab, setPartidosSubtab] = useState(() => {
+  const [partidosSubtab, setPartidosSubtabState] = useState(() => {
     try {
       const guardada = sessionStorage.getItem('cdra_partidos_subtab') || localStorage.getItem('cdra_partidos_subtab');
       return ['partidos', 'calendario', 'marcadores', 'asistencia'].includes(guardada) ? guardada : 'calendario';
     } catch { return 'calendario'; }
   });
-  const [calendarioCategoriaFiltro, setCalendarioCategoriaFiltro] = useState(() => {
+  const [calendarioCategoriaFiltro, setCalendarioCategoriaFiltroState] = useState(() => {
     try {
       const guardada = sessionStorage.getItem('cdra_calendario_categoria') || localStorage.getItem('cdra_calendario_categoria');
       return ['todo', 'Benjamín ♂', 'Juvenil ♂', 'Alevín ♂', 'Promoción Valenta ♀'].includes(guardada) ? guardada : 'todo';
     } catch { return 'todo'; }
   });
-  const [calendarioVista, setCalendarioVista] = useState('mes');
-  const [calendarioFiltroTipo, setCalendarioFiltroTipo] = useState(() => {
+  const [calendarioVista, setCalendarioVistaState] = useState(() => { try { const v = sessionStorage.getItem('cdra_calendario_vista') || localStorage.getItem('cdra_calendario_vista'); return ['mes','lista'].includes(v) ? v : 'mes'; } catch { return 'mes'; } });
+  const [calendarioFiltroTipo, setCalendarioFiltroTipoState] = useState(() => {
     try {
       const guardado = sessionStorage.getItem('cdra_calendario_tipo') || localStorage.getItem('cdra_calendario_tipo');
       return ['todos', 'partidos', 'entrenamientos', 'eventos'].includes(guardado) ? guardado : 'todos';
     } catch { return 'todos'; }
   });
-  const [calendarioMesVisible, setCalendarioMesVisible] = useState(() => {
-    const ahora = new Date();
-    return new Date(ahora.getFullYear(), ahora.getMonth(), 1);
-  });
-  const [calendarioDiaSeleccionado, setCalendarioDiaSeleccionado] = useState(() => {
-    const ahora = new Date();
-    return `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`;
-  });
+  const [calendarioMesVisible, setCalendarioMesVisibleState] = useState(() => { try { const v = sessionStorage.getItem('cdra_calendario_mes') || localStorage.getItem('cdra_calendario_mes'); if (/^\d{4}-\d{2}$/.test(v || '')) { const [y,m] = v.split('-').map(Number); return new Date(y,m-1,1); } } catch {} const ahora = new Date(); return new Date(ahora.getFullYear(), ahora.getMonth(), 1); });
+  const [calendarioDiaSeleccionado, setCalendarioDiaSeleccionadoState] = useState(() => { try { const v = sessionStorage.getItem('cdra_calendario_dia') || localStorage.getItem('cdra_calendario_dia'); if (/^\d{4}-\d{2}-\d{2}$/.test(v || '')) return v; } catch {} const ahora = new Date(); return `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`; });
   const [clasificacionesPorCategoria, setClasificacionesPorCategoria] = useState(() => {
     try {
       const guardadas = JSON.parse(localStorage.getItem('cdra_clasificaciones_ffcv') || '{}');
@@ -5443,7 +5441,7 @@ export default function App() {
       return { ...CLASIFICACIONES_FFCV_INICIALES };
     }
   });
-  const [avisosSubtab, setAvisosSubtab] = useState(() => {
+  const [avisosSubtab, setAvisosSubtabState] = useState(() => {
     try {
       const guardada = sessionStorage.getItem('cdra_avisos_subtab') || localStorage.getItem('cdra_avisos_subtab');
       return ['avisos', 'pistas', 'notificaciones'].includes(guardada) ? guardada : 'avisos';
@@ -5481,6 +5479,32 @@ export default function App() {
     ? `gestion_${perfil.gestionProfileId}`
     : `usuario_${perfil?.authUid || perfil?.id || perfil?.correo || perfil?.email || auth.currentUser?.uid || perfil?.nombre || 'visitante'}`;
   const claveLecturasAvisos = `cdra_avisos_leidos_${String(identidadLecturasAvisos).trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_')}`;
+  // Persistencia síncrona de navegación y filtros: no depende de que React ejecute un efecto antes de un refresco.
+  const guardarPreferenciaNavegacion = (clave, valor) => {
+    try {
+      const texto = valor instanceof Date
+        ? (clave === 'cdra_calendario_mes' ? `${valor.getFullYear()}-${String(valor.getMonth()+1).padStart(2,'0')}` : valor.toISOString())
+        : String(valor);
+      localStorage.setItem(clave, texto);
+      sessionStorage.setItem(clave, texto);
+    } catch {}
+  };
+  const setLigaSubtab = valor => { setLigaSubtabState(valor); guardarPreferenciaNavegacion('cdra_liga_subtab', valor); };
+  const setPartidosSubtab = valor => { setPartidosSubtabState(valor); guardarPreferenciaNavegacion('cdra_partidos_subtab', valor); };
+  const setCalendarioCategoriaFiltro = valor => { setCalendarioCategoriaFiltroState(valor); guardarPreferenciaNavegacion('cdra_calendario_categoria', valor); };
+  const setCalendarioVista = valor => { setCalendarioVistaState(valor); guardarPreferenciaNavegacion('cdra_calendario_vista', valor); };
+  const setCalendarioFiltroTipo = valor => { setCalendarioFiltroTipoState(valor); guardarPreferenciaNavegacion('cdra_calendario_tipo', valor); };
+  const setCalendarioMesVisible = valor => { setCalendarioMesVisibleState(valor); guardarPreferenciaNavegacion('cdra_calendario_mes', valor); };
+  const setCalendarioDiaSeleccionado = valor => { setCalendarioDiaSeleccionadoState(valor); guardarPreferenciaNavegacion('cdra_calendario_dia', valor); };
+  const setAvisosSubtab = valor => { setAvisosSubtabState(valor); guardarPreferenciaNavegacion('cdra_avisos_subtab', valor); };
+  const setPerfilSubtab = valor => { setPerfilSubtabState(valor); guardarPreferenciaNavegacion('cdra_perfil_subtab', valor); };
+  const setFiltroTareasDirectiva = valor => { setFiltroTareasDirectivaState(valor); guardarPreferenciaNavegacion('cdra_filtro_tareas_directiva', valor); };
+  const setFiltroAreaDirectiva = valor => { setFiltroAreaDirectivaState(valor); guardarPreferenciaNavegacion('cdra_filtro_area_directiva', valor); };
+  const setMostrarArchivadosSeguimiento = valor => { setMostrarArchivadosSeguimientoState(valor); guardarPreferenciaNavegacion('cdra_seguimiento_archivados', valor ? '1' : '0'); };
+  const setGeneroPerfilesTab = valor => { setGeneroPerfilesTabState(valor); guardarPreferenciaNavegacion('cdra_genero_perfiles', valor); };
+  const setCategoriaPlantillaActiva = valor => { setCategoriaPlantillaActivaState(valor); guardarPreferenciaNavegacion('cdra_categoria_plantilla', valor); };
+  const setVistaPlantilla = valor => { setVistaPlantillaState(valor); guardarPreferenciaNavegacion('cdra_vista_plantilla', valor); };
+
   const [avisosLeidos, setAvisosLeidos] = useState(() => {
     try {
       const guardados = JSON.parse(localStorage.getItem(claveLecturasAvisos) || '[]');
@@ -5534,7 +5558,7 @@ export default function App() {
   const [cargandoTareasDirectiva, setCargandoTareasDirectiva] = useState(false);
   const [guardandoTareaDirectiva, setGuardandoTareaDirectiva] = useState(false);
   const [errorTareasDirectiva, setErrorTareasDirectiva] = useState('');
-  const [filtroTareasDirectiva, setFiltroTareasDirectiva] = useState('activas');
+  const [filtroTareasDirectiva, setFiltroTareasDirectivaState] = useState(() => { try { const v=sessionStorage.getItem('cdra_filtro_tareas_directiva') || localStorage.getItem('cdra_filtro_tareas_directiva'); return ['activas','todas','archivadas','pendientes','completadas'].includes(v) ? v : 'activas'; } catch { return 'activas'; } });
   const [editandoTareaDirectiva, setEditandoTareaDirectiva] = useState('');
   const [nuevaTareaDirectiva, setNuevaTareaDirectiva] = useState({ titulo: '', descripcion: '', responsable: '', fechaLimite: '', prioridad: 'media' });
   const cargarTareasDirectiva = useCallback(async () => {
@@ -5670,10 +5694,10 @@ export default function App() {
   const [cargandoAreaDirectiva, setCargandoAreaDirectiva] = useState(false);
   const [guardandoAreaDirectiva, setGuardandoAreaDirectiva] = useState(false);
   const [errorAreaDirectiva, setErrorAreaDirectiva] = useState('');
-  const [filtroAreaDirectiva, setFiltroAreaDirectiva] = useState('activos');
+  const [filtroAreaDirectiva, setFiltroAreaDirectivaState] = useState(() => { try { const v=sessionStorage.getItem('cdra_filtro_area_directiva') || localStorage.getItem('cdra_filtro_area_directiva'); return ['activos','archivados','todos'].includes(v) ? v : 'activos'; } catch { return 'activos'; } });
   const [jugadorSeguimientoId, setJugadorSeguimientoId] = useState('');
   const [notasSeguimientoJugador, setNotasSeguimientoJugador] = useState([]);
-  const [mostrarArchivadosSeguimiento, setMostrarArchivadosSeguimiento] = useState(false);
+  const [mostrarArchivadosSeguimiento, setMostrarArchivadosSeguimientoState] = useState(() => { try { return (sessionStorage.getItem('cdra_seguimiento_archivados') || localStorage.getItem('cdra_seguimiento_archivados')) === '1'; } catch { return false; } });
   const [formSeguimientoJugador, setFormSeguimientoJugador] = useState({tipo:'observacion',fecha:new Date().toISOString().slice(0,10),estado:'abierto',responsable:'',proximaFecha:'',asunto:'',detalle:''});
   const [editandoSeguimientoJugador, setEditandoSeguimientoJugador] = useState('');
   const [cargandoSeguimientoJugador, setCargandoSeguimientoJugador] = useState(false);
@@ -5769,7 +5793,7 @@ export default function App() {
       await cargarSeguimientoJugador();
     } catch (error) { setErrorSeguimientoJugador(error.message || 'No se pudo archivar la nota.'); }
   };
-  const [perfilSubtab, setPerfilSubtab] = useState(() => {
+  const [perfilSubtab, setPerfilSubtabState] = useState(() => {
     const opcionesPerfil = [
       'panel-directiva', 'mi-perfil', 'usuarios', 'colaboraciones',
       'directiva-tareas', 'directiva-cuotas', 'directiva-inventario',
@@ -5833,7 +5857,7 @@ export default function App() {
   }, [perfilSubtab]);
 
   const areaDirectivaActual = AREAS_GESTION_DIRECTIVA[perfilSubtab];
-  const [generoPerfilesTab, setGeneroPerfilesTab] = useState('masculina');
+  const [generoPerfilesTab, setGeneroPerfilesTabState] = useState(() => { try { const v=sessionStorage.getItem('cdra_genero_perfiles') || localStorage.getItem('cdra_genero_perfiles'); return ['masculina','femenina'].includes(v) ? v : 'masculina'; } catch { return 'masculina'; } });
   const [isAdmin, setIsAdmin] = useState(() => {
     try { return localStorage.getItem('cdra_admin_activa') === '1'; }
     catch (error) { console.warn('No se pudo leer el estado local de Directiva.', error); return false; }
@@ -6097,10 +6121,7 @@ export default function App() {
     rolActual.includes('directiva');
   const sinDorsalUsuarioActual = esRolSinDorsal(perfil?.rol);
 
-  const [categoriaPlantillaActiva, setCategoriaPlantillaActiva] = useState(() => {
-    const categoriaPerfil = String(perfil?.categoria || '').trim();
-    return CATEGORIAS_CLUB.find((cat) => cat === categoriaPerfil) || CATEGORIAS_CLUB[0];
-  });
+  const [categoriaPlantillaActiva, setCategoriaPlantillaActivaState] = useState(() => { try { const v=sessionStorage.getItem('cdra_categoria_plantilla') || localStorage.getItem('cdra_categoria_plantilla'); if (CATEGORIAS_CLUB.includes(v)) return v; } catch {} const categoriaPerfil = String(perfil?.categoria || '').trim(); return CATEGORIAS_CLUB.find((cat) => cat === categoriaPerfil) || CATEGORIAS_CLUB[0]; });
   const [mostrarMenuCategoriasPlantilla, setMostrarMenuCategoriasPlantilla] = useState(false);
   const [plantilla, setPlantilla] = useState(() =>
     leerListaLocal('cdra_plantilla_local', []).filter((jugador) => !esJugadorDeDemostracion(jugador))
@@ -6112,7 +6133,7 @@ export default function App() {
     if (jugadorSeguimientoId) cargarSeguimientoJugador(jugadorSeguimientoId);
   }, [tab, perfilSubtab, isAdmin, perfil?.gestionProfileId, jugadorSeguimientoId, plantilla.length]);
 
-  const [vistaPlantilla, setVistaPlantilla] = useState('activa');
+  const [vistaPlantilla, setVistaPlantillaState] = useState(() => { try { const v=sessionStorage.getItem('cdra_vista_plantilla') || localStorage.getItem('cdra_vista_plantilla'); return ['activa','bajas','todas','archivadas'].includes(v) ? v : 'activa'; } catch { return 'activa'; } });
   const [historialJugadores, setHistorialJugadores] = useState([]);
   const [historialCargando, setHistorialCargando] = useState(false);
   const [historialError, setHistorialError] = useState('');
