@@ -118,6 +118,8 @@ export default function PremiosPanelComplementario({
       <style>{`
         /* Texto negro en todas las fichas individuales de reconocimiento. */
         .premios-ficha-jugador, .premios-ficha-jugador * { color: #111827 !important; }
+        /* Texto negro en cada reconocimiento retirado del historial. */
+        .premios-reconocimiento-retirado, .premios-reconocimiento-retirado * { color: #111827 !important; }
         /* Contraste del bloque explicativo final de Premios. */
         .medallas-club-section > .card:last-child { background: linear-gradient(145deg,#102b4e,#0b1c31) !important; color: #ffffff !important; border: 1px solid rgba(202,170,53,.65) !important; }
         .medallas-club-section > .card:last-child li { color: #ffffff !important; }
@@ -183,7 +185,7 @@ export default function PremiosPanelComplementario({
         {premiosFiltrados.length ? <div style={{display:'grid',gap:8,marginTop:9}}>
           {[...premiosFiltrados].sort((a,b) => (fechaSegura(b.fecha || b.retiradoEn)?.getTime() || 0) - (fechaSegura(a.fecha || a.retiradoEn)?.getTime() || 0)).map(p => {
             const info=nombrePremio(p);
-            return <div key={p.id} style={{display:'flex',gap:8,alignItems:'flex-start',paddingBottom:7,borderBottom:'1px solid #e2e8f0'}}>
+            return <div key={p.id} className={p.archivado ? 'premios-reconocimiento-retirado' : undefined} style={{display:'flex',gap:8,alignItems:'flex-start',paddingBottom:7,borderBottom:'1px solid #e2e8f0'}}>
               <span style={{fontSize:19}}>{p.archivado ? '📦' : info.icono}</span>
               <div style={{minWidth:0,flex:1}}>
                 <strong style={{fontSize:11,display:'block'}}>{p.jugadorNombre || p.nombre || 'Jugador/a'} · {info.nombre}</strong>
