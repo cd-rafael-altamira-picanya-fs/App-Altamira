@@ -4443,3 +4443,18 @@ body .card .premios-estado-sincronizacion :is(strong,div,span,p,small) {
 body .card .premios-estado-sincronizacion {
   background: #f1f5f9 !important;
 }
+
+
+/* Contraste negro para las fichas individuales de reconocimientos en tarjetas claras. */
+body .card .premios-ficha-jugador,
+body .card .premios-ficha-jugador strong,
+body .card .premios-ficha-jugador div,
+body .card .premios-ficha-jugador span {
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+body .card .premios-ficha-jugador {
+  background: #f8fafc !important;
+}
