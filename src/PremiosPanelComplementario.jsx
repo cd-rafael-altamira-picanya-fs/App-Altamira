@@ -116,6 +116,10 @@ export default function PremiosPanelComplementario({
   return (
     <section style={{display:'grid',gap:11,marginTop:14}}>
       <style>{`
+        /* Contraste del bloque explicativo final de Premios. */
+        .medallas-club-section > .card:last-child { background: linear-gradient(145deg,#102b4e,#0b1c31) !important; color: #ffffff !important; border: 1px solid rgba(202,170,53,.65) !important; }
+        .medallas-club-section > .card:last-child li { color: #ffffff !important; }
+        .medallas-club-section > .card:last-child p { color: #e2e8f0 !important; }
         @media print {
           body * { visibility: hidden !important; }
           .premios-diploma-print, .premios-diploma-print * { visibility: visible !important; }
