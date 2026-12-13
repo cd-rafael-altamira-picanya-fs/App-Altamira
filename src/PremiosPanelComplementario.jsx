@@ -162,15 +162,11 @@ export default function PremiosPanelComplementario({
 
       <section className="card" style={{padding:13,background:'#fff',color:'#111827'}}>
         <strong>📡 Estado de sincronización de premios</strong>
-        <p style={{fontSize:11,color:'#475569',margin:'6px 0'}}>
-          Los premios automáticos por goles se calculan únicamente con goleadores identificados en actas oficiales FFCV. Esta pantalla no fuerza una sincronización ni modifica datos al consultar el estado.
-        </p>
         <div className="premios-estado-sincronizacion" style={{padding:10,borderRadius:9,background:'#f1f5f9',fontSize:11,color:'#111827'}}>
           <strong>Último cálculo automático registrado en este dispositivo:</strong>
           <div style={{marginTop:4}}>{ultimaActualizacion ? formatoFecha(ultimaActualizacion) + ' · ' + (fechaSegura(ultimaActualizacion)?.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}) || '') : 'Todavía no consta una fecha local de cálculo.'}</div>
           <div style={{marginTop:5,color:'#64748b'}}>Premios leídos: {premiosTodos.length} · Automáticos: {automaticas.length} · Manuales: {registros.length}</div>
         </div>
-        <p style={{fontSize:10,color:'#64748b',margin:'7px 0 0'}}>La fecha local no sustituye un registro central del servidor. Si cambias de móvil o navegador, puede no aparecer.</p>
       </section>
 
       <section className="card" style={{padding:13,background:'#fff',color:'#111827'}}>
