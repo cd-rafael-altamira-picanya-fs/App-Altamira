@@ -252,10 +252,15 @@ export default async function handler(req, res) {
         grupos.set(key, grupo);
       }
       const existentes = new Set(medallasSnap.docs.map(d => d.id));
+      const premiosPorJugador = new Set(medallasSnap.docs.map(d => {
+        const premio = d.data() || {};
+        return [String(premio.jugadorId || ''), String(premio.temporada || ''), String(premio.medallaId || '')].join('::');
+      }));
       const nuevas = [];
       let nuevasGoles = 0;
       const crearAutomatica = (grupo, medallaId, motivo) => {
-        const hash = createHash('sha256').update([grupo.playerKey, grupo.temporada, medallaId].join(':')).digest('hex').slice(0, 32);
+        const claveIdentidad = grupo.claveDedupe || grupo.playerKey;
+        const hash = createHash('sha256').update([claveIdentidad, grupo.temporada, medallaId].join(':')).digest('hex').slice(0, 32);
         const id = 'auto-' + hash;
         if (existentes.has(id)) return false;
         existentes.add(id);
@@ -306,7 +311,7 @@ export default async function handler(req, res) {
         const categoria = String(jugador.categoria || '').trim().slice(0, 100);
         if (!nombre || !categoria || /directiva|entrenador/i.test(String(jugador.rol || ''))) continue;
         const grupo = {
-          jugadorId, playerKey, nombre, categoria,
+          jugadorId, playerKey, claveDedupe: jugadorId, nombre, categoria,
           temporada: temporadaActual, ultimaFecha: new Date().toISOString()
         };
         const hitos = [
@@ -317,7 +322,11 @@ export default async function handler(req, res) {
           { goles: 20, id: 'goleador-20', motivo: 'Ha alcanzado 20 goles oficiales con el C.D. Rafael Altamira en la temporada ' + temporadaActual + '.' }
         ];
         for (const hito of hitos) {
-          if (goles >= hito.goles && crearAutomatica(grupo, hito.id, hito.motivo)) nuevasGoles += 1;
+          const clavePremio = [jugadorId, temporadaActual, hito.id].join('::');
+          if (goles >= hito.goles && !premiosPorJugador.has(clavePremio)) {
+            if (crearAutomatica(grupo, hito.id, hito.motivo)) nuevasGoles += 1;
+            premiosPorJugador.add(clavePremio);
+          }
         }
       }
       for (let inicio = 0; inicio < nuevas.length; inicio += 450) {
