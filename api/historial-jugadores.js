@@ -197,9 +197,40 @@ export default async function handler(req, res) {
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'medallas') {
       const user = await authorizeAttendance(req, auth, false);
       if (user.error) return res.status(403).json({ error: user.error });
-      const snap = await db.collection('medallas_jugadores').limit(2000).get();
+      const [snap, historialSnap] = await Promise.all([
+        db.collection('medallas_jugadores').limit(2000).get(),
+        db.collection('historial_jugadores').limit(1000).get()
+      ]);
       const todos = snap.docs.map(d => ({ id: d.id, ...d.data() }))
         .sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
+      // El Salón de la Fama se construye únicamente con bajas reales registradas.
+      // Se conserva la última ficha histórica por jugador y se enlazan sus medallas.
+      const historicosPorId = new Map();
+      for (const docHist of historialSnap.docs) {
+        const evento = docHist.data() || {};
+        if (String(evento.tipo || '') !== 'baja') continue;
+        const jugadorId = String(evento.jugadorId || '').trim();
+        if (!jugadorId) continue;
+        const fechaEvento = String(evento.fechaEvento || evento.creadoEn?.toDate?.().toISOString?.() || '');
+        const anterior = historicosPorId.get(jugadorId);
+        if (!anterior || Date.parse(fechaEvento || 0) >= Date.parse(anterior.fechaBaja || 0)) {
+          historicosPorId.set(jugadorId, {
+            jugadorId,
+            nombre: String(evento.nombre || 'Jugador/a'),
+            categoria: String(evento.categoria || evento.categoriaAnterior || ''),
+            dorsal: String(evento.dorsal || ''),
+            fechaBaja: fechaEvento,
+            temporadaBaja: String(evento.temporada || '')
+          });
+        }
+      }
+      const salonFama = [...historicosPorId.values()].map(jugador => {
+        const reconocimientos = todos.filter(m =>
+          String(m.jugadorId || '') === jugador.jugadorId &&
+          !m.archivado
+        );
+        return { ...jugador, reconocimientos };
+      }).sort((a,b) => a.nombre.localeCompare(b.nombre, 'es'));
       const temporadaActual = (() => {
         const now = new Date();
         const year = now.getUTCFullYear();
@@ -209,6 +240,7 @@ export default async function handler(req, res) {
         ok: true,
         registros: todos.filter(m => m.origen !== 'automatico'),
         automaticas: todos.filter(m => m.origen === 'automatico'),
+        salonFama,
         temporadaActual
       });
     }
