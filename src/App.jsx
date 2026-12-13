@@ -11236,7 +11236,7 @@ export default function App() {
               const ordenado=[...ranking.values()].sort((a,b)=>b.total-a.total||a.nombre.localeCompare(b.nombre,'es'));
               return ordenado.length ? (
                 <div className="card" style={{padding:12,marginTop:9,background:'#ffffff',color:'#000000'}}>
-                  <div style={{display:'grid',gap:8}}
+                  <div style={{display:'grid',gap:8}}>
                     {ordenado.map((j,i)=><div key={j.key} style={{display:'grid',gridTemplateColumns:'32px minmax(0,1fr) auto',gap:9,alignItems:'center',padding:'8px',borderRadius:9,background:'#f7f7f7',color:'#000000'}}>
                       <strong style={{color:'#000000',fontSize:17}}>#{i+1}</strong>
                       <span style={{fontWeight:800,color:'#000000'}}>{j.nombre}<small style={{display:'block',opacity:1,fontWeight:500,color:'#000000'}}>{j.categoria}</small></span>
