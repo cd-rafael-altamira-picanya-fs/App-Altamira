@@ -5,6 +5,7 @@ import {
   sendEmailVerification,
   signInWithEmailAndPassword,
   sendPasswordResetEmail,
+  onAuthStateChanged,
   signOut,
   reload,
   updatePassword
@@ -6183,7 +6184,17 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (tab === 'premios' && sesionIniciada) cargarMedallasClub();
+    if (tab !== 'premios' || !sesionIniciada) return undefined;
+    let cancelado = false;
+    // Espera a que Firebase restaure la sesión antes de consultar los logros.
+    // Así, al volver a esta pestaña, no se queda vacía por un auth.currentUser temporalmente nulo.
+    const cancelarEscucha = onAuthStateChanged(auth, usuario => {
+      if (usuario && !cancelado) cargarMedallasClub();
+    });
+    return () => {
+      cancelado = true;
+      cancelarEscucha();
+    };
   }, [tab, sesionIniciada, cargarMedallasClub]);
 
   useEffect(() => {
