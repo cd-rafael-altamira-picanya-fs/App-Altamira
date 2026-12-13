@@ -4298,3 +4298,11 @@ form select option,
   -webkit-text-fill-color:#102544 !important;
   box-shadow:0 0 0 1000px #ffffff inset !important;
 }
+
+
+/* Control de cuotas: el título del formulario también debe verse oscuro,
+   incluso dentro de tarjetas que fuerzan el texto de sus elementos a blanco. */
+body .card .directiva-cuotas-form > strong {
+  color:#102544 !important;
+  -webkit-text-fill-color:#102544 !important;
+}
