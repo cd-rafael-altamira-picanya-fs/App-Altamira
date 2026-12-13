@@ -490,6 +490,27 @@ const CATALOGO_MEDALLAS = [
     "familia": "Especial",
     "modalidad": "directiva"
   }
+  {
+    "id": "mejor-jugador-temporada",
+    "nombre": "Jugador/a de la temporada",
+    "icono": "🏆",
+    "familia": "Distinciones de temporada",
+    "modalidad": "entrenador"
+  },
+  {
+    "id": "mejor-portero-temporada",
+    "nombre": "Portero/a de la temporada",
+    "icono": "🧤",
+    "familia": "Distinciones de temporada",
+    "modalidad": "entrenador"
+  },
+  {
+    "id": "revelacion-temporada",
+    "nombre": "Revelación de la temporada",
+    "icono": "🌟",
+    "familia": "Distinciones de temporada",
+    "modalidad": "entrenador"
+  },
 ];
 const NOMBRE_CLUB_APP = 'C.D. Rafael Altamira Picanya';
 const NOMBRE_CREADOR_APP = '@dagakol';
@@ -11535,6 +11556,77 @@ export default function App() {
               ) : <p style={{fontSize:12,color:'#e2e8f0',margin:'12px 0 0'}}>Todavía no hay bajas históricas registradas para mostrar. Cuando existan registros reales, aparecerán aquí con sus reconocimientos vinculados.</p>}
             </section>
 
+            {(() => {
+              const premiosActivos = [...(medallasDatos.registros||[]), ...(medallasDatos.automaticas||[])].filter(m =>
+                !m.archivado &&
+                (medallasTemporada==='todas' || String(m.temporada||'')===medallasDatos.temporadaActual) &&
+                (medallasCategoria==='todo' || normalizarCategoria(m.categoria)===normalizarCategoria(medallasCategoria))
+              );
+              const familias = new Map();
+              const tipos = new Map();
+              const jugadores = new Map();
+              const temporadas = new Map();
+              premiosActivos.forEach(m => {
+                const info = CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId) || {nombre:m.titulo||'Reconocimiento',familia:'Especial'};
+                familias.set(info.familia,(familias.get(info.familia)||0)+1);
+                tipos.set(info.nombre,(tipos.get(info.nombre)||0)+1);
+                const key=String(m.playerKey||m.jugadorId||m.jugadorNombre||m.nombre||'');
+                if(key) {
+                  const actual=jugadores.get(key)||{nombre:m.jugadorNombre||m.nombre||'Jugador/a',categoria:m.categoria||'',total:0};
+                  actual.total+=1;
+                  jugadores.set(key,actual);
+                }
+                const temporada=String(m.temporada||'Sin temporada');
+                temporadas.set(temporada,(temporadas.get(temporada)||0)+1);
+              });
+              const topJugador=[...jugadores.values()].sort((x,y)=>y.total-x.total||x.nombre.localeCompare(y.nombre,'es'))[0];
+              const tipoTop=[...tipos.entries()].sort((x,y)=>y[1]-x[1]||x[0].localeCompare(y[0],'es'))[0];
+              const familiaOrden=[...familias.entries()].sort((x,y)=>y[1]-x[1]);
+              const temporadaOrden=[...temporadas.entries()].sort((x,y)=>y[0].localeCompare(x[0]));
+              const nivelColeccion=(total)=>total>=10?{nombre:'Platino',color:'#64748b',siguiente:null}:total>=6?{nombre:'Oro',color:'#b7791f',siguiente:10}:total>=3?{nombre:'Plata',color:'#64748b',siguiente:6}:total>=1?{nombre:'Bronce',color:'#9a5b32',siguiente:3}:{nombre:'Sin nivel',color:'#64748b',siguiente:1};
+              const recientes=[...premiosActivos].sort((x,y)=>String(y.fecha||'').localeCompare(String(x.fecha||''))).slice(0,5);
+              return <section style={{marginTop:14,display:'grid',gap:10}}>
+                <div className="card" style={{padding:13,background:'linear-gradient(145deg,#102b4e,#0b1c31)',border:'1px solid rgba(202,170,53,.65)',color:'#fff'}}>
+                  <strong style={{color:'#f4d36a'}}>📊 Estadísticas de premios</strong>
+                  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(115px,1fr))',gap:8,marginTop:10}}>
+                    <div style={{background:'rgba(255,255,255,.1)',borderRadius:9,padding:9}}><span style={{fontSize:10,color:'#dbeafe'}}>Reconocimientos</span><strong style={{display:'block',fontSize:22,color:'#fff'}}>{premiosActivos.length}</strong></div>
+                    <div style={{background:'rgba(255,255,255,.1)',borderRadius:9,padding:9}}><span style={{fontSize:10,color:'#dbeafe'}}>Jugadores premiados</span><strong style={{display:'block',fontSize:22,color:'#fff'}}>{jugadores.size}</strong></div>
+                    <div style={{background:'rgba(255,255,255,.1)',borderRadius:9,padding:9}}><span style={{fontSize:10,color:'#dbeafe'}}>Premio más concedido</span><strong style={{display:'block',fontSize:12,color:'#f4d36a',marginTop:5}}>{tipoTop?tipoTop[0]+' · '+tipoTop[1]:'Aún sin datos'}</strong></div>
+                  </div>
+                  {topJugador && <p style={{fontSize:11,color:'#e2e8f0',margin:'9px 0 0'}}>Más reconocimientos: <strong style={{color:'#f4d36a'}}>{topJugador.nombre}</strong> · {topJugador.total} medallas{topJugador.categoria?' · '+topJugador.categoria:''}</p>}
+                </div>
+                <div className="card" style={{padding:13,background:'#fff',color:'#111827'}}>
+                  <strong>Desglose por tipo de premio</strong>
+                  {familiaOrden.length ? <div style={{display:'grid',gap:7,marginTop:9}}>{familiaOrden.map(([familia,total])=><div key={familia} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) auto',gap:8,fontSize:12}}><span>{familia}</span><strong>{total}</strong></div>)}</div> : <p style={{fontSize:11,color:'#64748b'}}>Todavía no hay estadísticas disponibles.</p>}
+                  <div style={{height:1,background:'#e2e8f0',margin:'10px 0'}}/>
+                  <strong style={{fontSize:12}}>Reconocimientos por temporada</strong>
+                  {temporadaOrden.length ? <div style={{display:'grid',gap:6,marginTop:8}}>{temporadaOrden.map(([temporada,total])=><div key={temporada} style={{display:'flex',justifyContent:'space-between',fontSize:11}}><span>{temporada}</span><strong>{total}</strong></div>)}</div> : <p style={{fontSize:11,color:'#64748b'}}>Sin temporadas registradas.</p>}
+                </div>
+                <div className="card" style={{padding:13,background:'#fff',color:'#111827'}}>
+                  <strong>🏅 Nivel acumulado de cada jugador/a</strong>
+                  <p style={{fontSize:10,color:'#64748b',margin:'4px 0 8px'}}>Nivel visual según reconocimientos conservados: Bronce (1–2), Plata (3–5), Oro (6–9) y Platino (10 o más).</p>
+                  {([...jugadores.values()].sort((x,y)=>y.total-x.total||x.nombre.localeCompare(y.nombre,'es')).slice(0,8)).map(j=>{
+                    const nivel=nivelColeccion(j.total);
+                    const progreso=nivel.siguiente?Math.min(100,Math.round(j.total/nivel.siguiente*100)):100;
+                    return <div key={j.nombre+'-'+j.categoria} style={{marginTop:8}}>
+                      <div style={{display:'flex',justifyContent:'space-between',gap:8,fontSize:11}}><strong>{j.nombre}</strong><span style={{color:nivel.color,fontWeight:900}}>{nivel.nombre} · {j.total}</span></div>
+                      <div style={{height:6,background:'#e2e8f0',borderRadius:8,overflow:'hidden',marginTop:4}}><div style={{height:'100%',width:progreso+'%',background:nivel.color,borderRadius:8}}/></div>
+                    </div>;
+                  })}
+                </div>
+                <div className="card" style={{padding:13,background:'#fff',color:'#111827'}}>
+                  <strong>🔔 Últimos reconocimientos</strong>
+                  <p style={{fontSize:10,color:'#64748b',margin:'4px 0 8px'}}>Novedades visibles dentro de Premios. No envía correos ni notificaciones externas.</p>
+                  {recientes.length ? <div style={{display:'grid',gap:8}}>{recientes.map(m=>{
+                    const info=CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId)||{nombre:m.titulo||'Reconocimiento',icono:'🏅'};
+                    return <div key={m.id} style={{display:'flex',gap:8,alignItems:'center',borderBottom:'1px solid #e2e8f0',paddingBottom:7}}>
+                      <span style={{fontSize:20}}>{info.icono}</span><div style={{minWidth:0,flex:1}}><strong style={{fontSize:11,display:'block'}}>{m.jugadorNombre||m.nombre||'Jugador/a'} · {info.nombre}</strong><span style={{fontSize:10,color:'#64748b'}}>{m.temporada||'Temporada no indicada'}{m.fecha?' · '+new Date(m.fecha).toLocaleDateString('es-ES'):''}</span></div>
+                    </div>;
+                  })}</div> : <p style={{fontSize:11,color:'#64748b'}}>Todavía no hay novedades.</p>}
+                </div>
+              </section>;
+            })()}
+
             {medallasError && <p role="status" style={{color:'#000000',background:'#ffffff',border:'1px solid rgba(202,170,53,.45)',borderRadius:9,padding:'9px 11px',fontWeight:700,marginTop:10}}>{medallasError}</p>}
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginTop:12}}>
               <strong style={{color:'#000000'}}>Ranking de medallas</strong>
@@ -11570,6 +11662,16 @@ export default function App() {
               ) : <div className="card empty-state-card" style={{marginTop:9,background:'#ffffff',color:'#000000'}}>Todavía no hay medallas concedidas para esta selección. ¡Los primeros reconocimientos están por llegar!</div>;
             })()}
 
+            <section className="card" style={{marginTop:14,padding:13,background:'linear-gradient(145deg,#102b4e,#0b1c31)',border:'1px solid rgba(202,170,53,.65)',color:'#fff'}}>
+              <strong style={{color:'#f4d36a',fontSize:16}}>🏆 Distinciones de temporada</strong>
+              <p style={{fontSize:11,color:'#e2e8f0',margin:'5px 0 10px'}}>Reconocimientos especiales para cerrar cada temporada. Se conceden manualmente por el cuerpo técnico, con motivo y temporada guardados.</p>
+              {(() => {
+                const ids=['mejor-jugador-temporada','mejor-portero-temporada','revelacion-temporada','jugador-regular','mejor-companero','superacion','progreso-temporada'];
+                const premios=[...(medallasDatos.registros||[]),...(medallasDatos.automaticas||[])].filter(m=>!m.archivado&&ids.includes(m.medallaId)&&(medallasTemporada==='todas'||String(m.temporada||'')===medallasDatos.temporadaActual)&&(medallasCategoria==='todo'||normalizarCategoria(m.categoria)===normalizarCategoria(medallasCategoria))).sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')));
+                return premios.length ? <div style={{display:'grid',gap:7}}>{premios.map(m=>{const info=CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId)||{nombre:'Distinción',icono:'🏅'};return <div key={m.id} style={{display:'flex',gap:8,alignItems:'center',background:'rgba(255,255,255,.1)',padding:8,borderRadius:9}}><span style={{fontSize:22}}>{info.icono}</span><div style={{minWidth:0,flex:1}}><strong style={{fontSize:12,color:'#fff'}}>{info.nombre}</strong><span style={{display:'block',fontSize:10,color:'#e2e8f0'}}>{m.jugadorNombre||m.nombre||'Jugador/a'} · {m.temporada||'Temporada no indicada'}</span></div></div>;})}</div> : <p style={{fontSize:11,color:'#e2e8f0',margin:0}}>Aún no hay distinciones de temporada concedidas en esta selección.</p>;
+              })()}
+            </section>
+
             <h3 style={{color:'#000000',margin:'18px 0 9px'}}>Galería de reconocimientos</h3>
             {(() => {
               const lista = [...(medallasDatos.registros||[]).filter(m=>!m.archivado), ...(medallasDatos.automaticas||[])].filter(m=>
@@ -11582,6 +11684,7 @@ export default function App() {
                     const info=CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId)||{nombre:m.titulo||'Reconocimiento',icono:'🏅',familia:'Especial'};
                     return <article key={m.id} className="card medallas-galeria-tarjeta" style={{padding:11,border:'1px solid rgba(202,170,53,.45)',background:'#ffffff',color:'#000000',display:'flex',flexDirection:'column',height:'100%',boxSizing:'border-box'}}>
                       <div className="medallas-galeria-icono" style={{fontSize:30,textAlign:'center'}}>{info.icono}</div>
+                      {(['partidos-10','partidos-25','partidos-50','partidos-100'].includes(m.medallaId)) && <span style={{alignSelf:'center',fontSize:9,fontWeight:900,letterSpacing:.5,padding:'3px 8px',borderRadius:20,background:m.medallaId==='partidos-10'?'#9a5b32':m.medallaId==='partidos-25'?'#64748b':m.medallaId==='partidos-50'?'#b7791f':'#334155',color:'#fff'}}>{m.medallaId==='partidos-10'?'BRONCE':m.medallaId==='partidos-25'?'PLATA':m.medallaId==='partidos-50'?'ORO':'PLATINO'}</span>}
                       <div className="medallas-galeria-texto medallas-galeria-titulo" style={{textAlign:'center',fontWeight:900,marginTop:4}}>{info.nombre}</div>
                       <div className="medallas-galeria-texto medallas-galeria-jugador" style={{textAlign:'center',fontSize:12,fontWeight:750,marginTop:4}}>{m.jugadorNombre||m.nombre||'Jugador/a'}</div>
                       <div className="medallas-galeria-texto medallas-galeria-categoria" style={{textAlign:'center',fontSize:10,marginTop:3}}>{m.categoria} · {m.temporada}</div>
@@ -11602,6 +11705,8 @@ export default function App() {
                 <li><strong>Trayectoria:</strong> los hitos de 10, 25, 50 y 100 partidos se conceden tras comprobar partidos realmente disputados en actas oficiales; las convocatorias no cuentan. Sus niveles son bronce, plata, oro y platino.</li>
                 <li><strong>Temporadas:</strong> «Temporada completada» y «Tres temporadas en el club» requieren comprobar el historial deportivo.</li>
                 <li><strong>Porteros:</strong> «Reflejos de acero», «Muro Altamira» y «Guardián/a del equipo» son reconocimientos del entrenador, no estadísticas automáticas.</li>
+                <li><strong>Distinciones de temporada:</strong> Jugador/a, Portero/a y Revelación de la temporada se conceden al cierre de cada campaña con motivo escrito. También se muestran las distinciones de regularidad, compañerismo y superación ya existentes.</li>
+                <li><strong>Niveles acumulados:</strong> Bronce (1–2 reconocimientos), Plata (3–5), Oro (6–9) y Platino (10 o más). Es un nivel visual calculado; no modifica ni sustituye ninguna medalla concedida.</li>
               </ul>
               <p style={{fontSize:11,opacity:.72,marginBottom:0}}>Las confirmaciones «Asisto / No asisto» no cuentan. Los premios automáticos se calculan con registros reales de asistencia del club. Los hitos deportivos se conceden manualmente hasta disponer de un recuento fiable de actas.</p>
             </div>
