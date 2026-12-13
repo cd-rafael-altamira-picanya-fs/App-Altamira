@@ -192,6 +192,147 @@ export default async function handler(req, res) {
   try {
     const { auth, db } = services();
 
+    // Premios y medallas: colección independiente. La galería es visible para
+    // cualquier usuario verificado; conceder o retirar requiere sesión de gestión.
+    if (req.method === 'GET' && String(req.query?.tipo || '') === 'medallas') {
+      const user = await authorizeAttendance(req, auth, false);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const [medallasSnap, asistenciasSnap] = await Promise.all([
+        db.collection('medallas_jugadores').limit(2000).get(),
+        db.collection('asistencias_sesiones').orderBy('fecha', 'desc').limit(5000).get()
+      ]);
+      const ahora = new Date();
+      const temporadaDeFecha = (fecha) => {
+        const partes = String(fecha || '').slice(0, 10).split('-').map(Number);
+        if (partes.length !== 3 || !partes.every(Number.isInteger)) return '';
+        const [year, month, day] = partes;
+        if (month < 1 || month > 12 || day < 1 || day > 31) return '';
+        return month >= 7 ? year + '/' + String(year + 1).slice(-2) : (year - 1) + '/' + String(year).slice(-2);
+      };
+      const temporadaActual = temporadaDeFecha(ahora.toISOString().slice(0, 10));
+      const manuales = medallasSnap.docs.map(d => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
+      const grupos = new Map();
+      for (const docAsistencia of asistenciasSnap.docs) {
+        const registro = docAsistencia.data() || {};
+        if (!registro.playerKey || !['asistio', 'falto'].includes(String(registro.estado || ''))) continue;
+        const temporada = temporadaDeFecha(registro.fecha);
+        if (!temporada) continue;
+        const key = String(registro.playerKey) + '::' + temporada;
+        const grupo = grupos.get(key) || {
+          playerKey: String(registro.playerKey), nombre: String(registro.nombre || 'Jugador/a'),
+          categoria: String(registro.categoria || ''), temporada, total: 0,
+          asistio: 0, entrenamientos: 0, ultimaFecha: ''
+        };
+        grupo.total += 1;
+        if (registro.estado === 'asistio') {
+          grupo.asistio += 1;
+          if (registro.tipo === 'entrenamiento') grupo.entrenamientos += 1;
+        }
+        if (String(registro.fecha || '') > grupo.ultimaFecha) grupo.ultimaFecha = String(registro.fecha || '');
+        if (!grupo.categoria && registro.categoria) grupo.categoria = String(registro.categoria);
+        grupos.set(key, grupo);
+      }
+      const automaticas = [];
+      const crearAutomatica = (grupo, medallaId, motivo) => {
+        const hash = createHash('sha256').update([grupo.playerKey, grupo.temporada, medallaId].join(':')).digest('hex').slice(0, 32);
+        automaticas.push({
+          id: 'auto-' + hash, origen: 'automatico', medallaId,
+          jugadorNombre: grupo.nombre, nombre: grupo.nombre,
+          playerKey: grupo.playerKey, categoria: grupo.categoria,
+          temporada: grupo.temporada, fecha: grupo.ultimaFecha,
+          motivo
+        });
+      };
+      for (const grupo of grupos.values()) {
+        if (grupo.asistio >= 10) crearAutomatica(grupo, 'compromiso', 'Ha alcanzado 10 asistencias reales en esta temporada.');
+        if (grupo.total >= 10 && grupo.asistio / grupo.total >= 0.9) crearAutomatica(grupo, 'constancia', 'Ha conseguido al menos un 90% de asistencia con un mínimo de 10 sesiones registradas.');
+        if (grupo.entrenamientos >= 20) crearAutomatica(grupo, 'entrenamiento-ejemplar', 'Ha asistido a 20 entrenamientos reales en esta temporada.');
+      }
+      return res.status(200).json({
+        ok: true, registros: manuales, automaticas, temporadaActual,
+        reglasAutomaticas: [
+          { id: 'compromiso', minimo: 10, fuente: 'asistencias_sesiones' },
+          { id: 'constancia', minimo: 10, porcentaje: 90, fuente: 'asistencias_sesiones' },
+          { id: 'entrenamiento-ejemplar', minimo: 20, fuente: 'asistencias_sesiones' }
+        ]
+      });
+    }
+
+    if (req.method === 'POST' && ['conceder-medalla', 'revocar-medalla'].includes(String(req.body?.action || ''))) {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const profileId = String(user.management?.profileId || '');
+      if (!['directiva', 'dani', 'sergio'].includes(profileId)) {
+        return res.status(403).json({ error: 'Solo Directiva y entrenadores pueden gestionar reconocimientos.' });
+      }
+      if (req.body.action === 'revocar-medalla') {
+        const registroId = String(req.body?.registroId || '').trim();
+        if (!/^[a-zA-Z0-9_-]{1,180}$/.test(registroId)) return res.status(400).json({ error: 'El reconocimiento seleccionado no es válido.' });
+        const ref = db.collection('medallas_jugadores').doc(registroId);
+        const actual = await ref.get();
+        if (!actual.exists) return res.status(404).json({ error: 'El reconocimiento ya no existe.' });
+        const datos = actual.data() || {};
+        if (datos.archivado) return res.status(200).json({ ok: true, archivado: true, registroId });
+        if (profileId !== 'directiva' && String(datos.concedidoPorPerfil || '') !== profileId) {
+          return res.status(403).json({ error: 'Solo Directiva o quien concedió este premio puede retirarlo.' });
+        }
+        await ref.update({
+          archivado: true, retiradoPor: user.management.nombre,
+          retiradoPorPerfil: profileId, retiradoEn: FieldValue.serverTimestamp(),
+          actualizadoEn: FieldValue.serverTimestamp()
+        });
+        return res.status(200).json({ ok: true, archivado: true, registroId });
+      }
+
+      const catalogoValido = new Set([
+        'goleador', 'muro-defensivo', 'guante-oro', 'mvp', 'nunca-se-rinde',
+        'superacion', 'progreso-mes', 'entrenamiento-ejemplar', 'mejor-companero',
+        'espiritu-equipo', 'juego-limpio', 'respeto', 'siempre-presente',
+        'puntualidad', 'constancia', 'compromiso', 'primer-gol', 'debut',
+        'primer-partido', 'leyenda-altamira', 'orgullo-club',
+        'premio-entrenador', 'reconocimiento-directiva'
+      ]);
+      const jugadorId = String(req.body?.jugador?.id || '').trim();
+      const medallaId = String(req.body?.medallaId || '').trim();
+      const motivo = String(req.body?.motivo || '').trim().slice(0, 300);
+      if (!/^[a-zA-Z0-9_-]{1,180}$/.test(jugadorId) || !catalogoValido.has(medallaId) || motivo.length < 5) {
+        return res.status(400).json({ error: 'El jugador, la medalla o el motivo no son válidos.' });
+      }
+      const jugadorSnap = await db.collection('plantilla').doc(jugadorId).get();
+      if (!jugadorSnap.exists) return res.status(404).json({ error: 'El jugador ya no figura en la plantilla del club.' });
+      const jugador = jugadorSnap.data() || {};
+      if (!String(jugador.nombre || '').trim() || !String(jugador.categoria || '').trim() ||
+          /directiva|entrenador/i.test(String(jugador.rol || ''))) {
+        return res.status(400).json({ error: 'Solo se pueden conceder medallas a jugadores y jugadoras de la plantilla.' });
+      }
+      const nombre = String(jugador.nombre).trim().slice(0, 100);
+      const categoria = String(jugador.categoria).trim().slice(0, 100);
+      const temporada = (() => {
+        const now = new Date();
+        const year = now.getUTCFullYear();
+        return now.getUTCMonth() >= 6 ? year + '/' + String(year + 1).slice(-2) : (year - 1) + '/' + String(year).slice(-2);
+      })();
+      const existentes = await db.collection('medallas_jugadores').limit(2000).get();
+      const duplicada = existentes.docs.some(d => {
+        const m = d.data() || {};
+        return !m.archivado && m.origen === 'manual' &&
+          String(m.jugadorId || '') === jugadorId &&
+          String(m.medallaId || '') === medallaId &&
+          String(m.temporada || '') === temporada;
+      });
+      if (duplicada) return res.status(409).json({ error: 'Este jugador ya tiene esa medalla en la temporada actual.' });
+      const nueva = db.collection('medallas_jugadores').doc();
+      await nueva.set({
+        jugadorId, jugadorNombre: nombre, categoria, medallaId, motivo,
+        temporada, origen: 'manual', archivado: false,
+        concedidoPor: user.management.nombre, concedidoPorPerfil: profileId,
+        fecha: new Date().toISOString(),
+        creadoEn: FieldValue.serverTimestamp()
+      });
+      return res.status(201).json({ ok: true, registroId: nueva.id, temporada });
+    }
+
     // Seguimiento interno de jugadores: notas separadas del historial deportivo oficial.
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'seguimiento-jugadores') {
       const user = await authorizeAttendance(req, auth, true);
