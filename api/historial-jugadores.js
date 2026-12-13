@@ -293,6 +293,7 @@ export default async function handler(req, res) {
         return now.getUTCMonth() >= 6 ? year + '/' + String(year + 1).slice(-2) : (year - 1) + '/' + String(year).slice(-2);
       })();
       const jugadoresGolesUnicos = new Set();
+      const resumenGolesValidado = [];
       for (const item of (Array.isArray(golesJugadores) ? golesJugadores : [])) {
         const jugadorId = String(item?.jugadorId || '').trim();
         const playerKey = String(item?.playerKey || '').trim();
@@ -304,8 +305,15 @@ export default async function handler(req, res) {
           return res.status(400).json({ error: 'Hay un registro de goles inválido o duplicado.' });
         }
         jugadoresGolesUnicos.add(jugadorId);
-        const jugadorSnap = await db.collection('plantilla').doc(jugadorId).get();
-        if (!jugadorSnap.exists) continue;
+        resumenGolesValidado.push({ jugadorId, playerKey, goles });
+      }
+      const fichasGoleadores = await Promise.all(resumenGolesValidado.map(item =>
+        db.collection('plantilla').doc(item.jugadorId).get()
+      ));
+      for (let indice = 0; indice < resumenGolesValidado.length; indice += 1) {
+        const { jugadorId, playerKey, goles } = resumenGolesValidado[indice];
+        const jugadorSnap = fichasGoleadores[indice];
+        if (!jugadorSnap?.exists) continue;
         const jugador = jugadorSnap.data() || {};
         const nombre = String(jugador.nombre || '').trim().slice(0, 100);
         const categoria = String(jugador.categoria || '').trim().slice(0, 100);
