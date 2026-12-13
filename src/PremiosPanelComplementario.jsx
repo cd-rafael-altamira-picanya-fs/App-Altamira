@@ -214,7 +214,7 @@ export default function PremiosPanelComplementario({
         </div> : <p style={{fontSize:11,color:'#64748b'}}>El historial aparecerá cuando existan reconocimientos.</p>}
       </section>
 
-      {jugadorDiploma && <section className="card premios-no-print" style={{padding:14,background:'#fff',color:'#102b4e',border:'2px solid #caaa35'}}>
+      {jugadorDiploma && <section className="card" style={{padding:14,background:'#fff',color:'#102b4e',border:'2px solid #caaa35'}}>
         <div className="premios-diploma-print" style={{padding:0,textAlign:'center',background:'#fff',color:'#102b4e'}}>
           <div className="premios-diploma-interior" style={{display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'space-between',padding:22,textAlign:'center',border:'1px solid #d8bd68',background:'linear-gradient(145deg,#fff 0%,#fffdf7 100%)',color:'#102b4e'}}>
             <div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:18,width:'100%'}}>
