@@ -266,7 +266,7 @@ export default async function handler(req, res) {
       const clavePlantillaPremios = jugador => {
         const nombre = slugBasePremios(jugador?.nombre);
         const rol = String(jugador?.rol || '').toLowerCase();
-        if (!nombre || /directiva|entrenador|delegado|staff|tecnico/.test(rol)) return '';
+        if (!nombre || /directiva|entrenador|reserva|delegado|staff|tecnico/.test(rol)) return '';
         const dorsal = normalizarDorsalPremios(jugador?.dorsal) || 'sin_dorsal';
         const categoria = slugBasePremios(jugador?.categoria || '');
         return categoria ? 'jugador:' + nombre + ':' + categoria + ':' + dorsal : '';
