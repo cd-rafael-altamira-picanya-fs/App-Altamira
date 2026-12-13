@@ -251,67 +251,131 @@ export default async function handler(req, res) {
       if (!['directiva', 'dani', 'sergio'].includes(String(user.management?.profileId || ''))) {
         return res.status(403).json({ error: 'Solo Directiva y entrenadores pueden actualizar los logros automáticos.' });
       }
-      const [asistenciasSnap, medallasSnap] = await Promise.all([
-        db.collection('asistencias_sesiones').orderBy('fecha', 'desc').limit(5000).get(),
-        db.collection('medallas_jugadores').limit(2000).get()
+
+      // Lecturas completas: los límites fijos podían omitir sesiones o premios antiguos.
+      const [asistenciasSnap, medallasSnap, plantillaSnap] = await Promise.all([
+        db.collection('asistencias_sesiones').orderBy('fecha', 'desc').get(),
+        db.collection('medallas_jugadores').get(),
+        db.collection('plantilla').get()
       ]);
-      const temporadaDeFecha = (fecha) => {
-        const partes = String(fecha || '').slice(0, 10).split('-').map(Number);
-        if (partes.length !== 3 || !partes.every(Number.isInteger)) return '';
-        const [year, month, day] = partes;
-        if (month < 1 || month > 12 || day < 1 || day > 31) return '';
+      const slugBasePremios = value => String(value || '').toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+      const normalizarDorsalPremios = value => String(value || '').trim()
+        .replace(/^#/, '').replace(/^0+(?=\d)/, '');
+      const clavePlantillaPremios = jugador => {
+        const nombre = slugBasePremios(jugador?.nombre);
+        const rol = String(jugador?.rol || '').toLowerCase();
+        if (!nombre || /directiva|entrenador|delegado|staff|tecnico/.test(rol)) return '';
+        const dorsal = normalizarDorsalPremios(jugador?.dorsal) || 'sin_dorsal';
+        const categoria = slugBasePremios(jugador?.categoria || '');
+        return categoria ? 'jugador:' + nombre + ':' + categoria + ':' + dorsal : '';
+      };
+      const jugadoresPorClave = new Map();
+      const jugadoresPorId = new Map();
+      for (const doc of plantillaSnap.docs) {
+        const jugador = doc.data() || {};
+        const id = String(doc.id || '').trim();
+        const clave = clavePlantillaPremios(jugador);
+        const nombre = String(jugador.nombre || '').trim();
+        const categoria = String(jugador.categoria || '').trim();
+        if (!id || !clave || !nombre || !categoria) continue;
+        if (jugadoresPorClave.has(clave)) jugadoresPorClave.set(clave, null);
+        else jugadoresPorClave.set(clave, { id, nombre, categoria });
+        jugadoresPorId.set(id, { id, nombre, categoria, clave });
+      }
+      const temporadaDeFecha = fecha => {
+        const texto = String(fecha || '').trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(texto)) return '';
+        const [year, month, day] = texto.split('-').map(Number);
+        const fechaReal = new Date(Date.UTC(year, month - 1, day));
+        if (fechaReal.getUTCFullYear() !== year || fechaReal.getUTCMonth() !== month - 1 || fechaReal.getUTCDate() !== day) return '';
         return month >= 7 ? year + '/' + String(year + 1).slice(-2) : (year - 1) + '/' + String(year).slice(-2);
       };
-      const grupos = new Map();
+
+      // Una única marca por jugador y sesión; conflictos o identidades dudosas se excluyen.
+      const marcasPorSesion = new Map();
       for (const item of asistenciasSnap.docs) {
         const registro = item.data() || {};
-        if (!registro.playerKey || !['asistio', 'falto'].includes(String(registro.estado || ''))) continue;
+        const playerKey = String(registro.playerKey || '').trim();
+        const sessionId = String(registro.sessionId || '').trim();
         const temporada = temporadaDeFecha(registro.fecha);
-        if (!temporada) continue;
-        const key = String(registro.playerKey) + '::' + temporada;
-        const grupo = grupos.get(key) || {
-          playerKey: String(registro.playerKey), nombre: String(registro.nombre || 'Jugador/a'),
-          categoria: String(registro.categoria || ''), temporada, total: 0,
-          asistio: 0, entrenamientos: 0, ultimaFecha: ''
-        };
-        grupo.total += 1;
-        if (registro.estado === 'asistio') {
-          grupo.asistio += 1;
-          if (registro.tipo === 'entrenamiento') grupo.entrenamientos += 1;
+        const estado = String(registro.estado || '').trim();
+        const tipo = String(registro.tipo || '').trim();
+        if (!playerKey || !sessionId || !temporada ||
+            !['asistio', 'falto'].includes(estado) ||
+            !['entrenamiento', 'partido'].includes(tipo)) continue;
+        const jugador = jugadoresPorClave.get(playerKey);
+        if (!jugador) continue;
+        const key = playerKey + '::' + sessionId;
+        const previo = marcasPorSesion.get(key);
+        if (!previo) {
+          marcasPorSesion.set(key, {
+            playerKey, sessionId, temporada, estado, tipo, jugadorId: jugador.id,
+            nombre: jugador.nombre, categoria: jugador.categoria, fecha: String(registro.fecha)
+          });
+        } else if (previo.estado !== estado || previo.tipo !== tipo ||
+                   previo.temporada !== temporada || previo.jugadorId !== jugador.id) {
+          marcasPorSesion.set(key, null);
         }
-        if (String(registro.fecha || '') > grupo.ultimaFecha) grupo.ultimaFecha = String(registro.fecha || '');
-        if (!grupo.categoria && registro.categoria) grupo.categoria = String(registro.categoria);
+      }
+      const grupos = new Map();
+      for (const marca of marcasPorSesion.values()) {
+        if (!marca) continue;
+        const key = marca.jugadorId + '::' + marca.temporada;
+        const grupo = grupos.get(key) || {
+          jugadorId: marca.jugadorId, playerKey: marca.playerKey, nombre: marca.nombre,
+          categoria: marca.categoria, temporada: marca.temporada, sesiones: new Set(),
+          total: 0, asistio: 0, entrenamientos: 0, ultimaFecha: ''
+        };
+        if (grupo.sesiones.has(marca.sessionId)) continue;
+        grupo.sesiones.add(marca.sessionId);
+        grupo.total += 1;
+        if (marca.estado === 'asistio') {
+          grupo.asistio += 1;
+          if (marca.tipo === 'entrenamiento') grupo.entrenamientos += 1;
+        }
+        if (marca.fecha > grupo.ultimaFecha) grupo.ultimaFecha = marca.fecha;
         grupos.set(key, grupo);
       }
+
       const existentes = new Set(medallasSnap.docs.map(d => d.id));
       const premiosPorJugador = new Set(medallasSnap.docs.map(d => {
         const premio = d.data() || {};
-        return [String(premio.jugadorId || ''), String(premio.temporada || ''), String(premio.medallaId || '')].join('::');
+        const identidad = String(premio.jugadorId || premio.playerKey || '');
+        return [identidad, String(premio.temporada || ''), String(premio.medallaId || '')].join('::');
       }));
       const nuevas = [];
       let nuevasGoles = 0;
       const crearAutomatica = (grupo, medallaId, motivo) => {
-        const claveIdentidad = grupo.claveDedupe || grupo.playerKey;
-        const hash = createHash('sha256').update([claveIdentidad, grupo.temporada, medallaId].join(':')).digest('hex').slice(0, 32);
+        const identidad = String(grupo.jugadorId || grupo.playerKey || '');
+        if (!identidad || !grupo.temporada) return false;
+        const clavePremio = [identidad, grupo.temporada, medallaId].join('::');
+        if (premiosPorJugador.has(clavePremio)) return false;
+        const hash = createHash('sha256').update([identidad, grupo.temporada, medallaId].join(':')).digest('hex').slice(0, 32);
         const id = 'auto-' + hash;
         if (existentes.has(id)) return false;
         existentes.add(id);
+        premiosPorJugador.add(clavePremio);
         nuevas.push({
-          id, jugadorId: grupo.jugadorId || '', jugadorNombre: grupo.nombre, categoria: grupo.categoria,
-          playerKey: grupo.playerKey, medallaId, motivo, temporada: grupo.temporada,
-          fecha: grupo.ultimaFecha || new Date().toISOString(), origen: 'automatico', archivado: false,
-          concedidoPor: 'Sistema automático', creadoEn: FieldValue.serverTimestamp()
+          id, jugadorId: grupo.jugadorId || '', jugadorNombre: grupo.nombre,
+          categoria: grupo.categoria, playerKey: grupo.playerKey, medallaId, motivo,
+          temporada: grupo.temporada, fecha: grupo.ultimaFecha || new Date().toISOString(),
+          origen: 'automatico', archivado: false, concedidoPor: 'Sistema automático',
+          creadoEn: FieldValue.serverTimestamp()
         });
         return true;
       };
       for (const grupo of grupos.values()) {
-        if (grupo.asistio >= 10) crearAutomatica(grupo, 'compromiso', 'Ha alcanzado 10 asistencias reales en esta temporada.');
-        if (grupo.total >= 10 && grupo.asistio / grupo.total >= 0.9) crearAutomatica(grupo, 'constancia', 'Ha conseguido al menos un 90% de asistencia con un mínimo de 10 sesiones registradas.');
-        if (grupo.entrenamientos >= 20) crearAutomatica(grupo, 'entrenamiento-ejemplar', 'Ha asistido a 20 entrenamientos reales en esta temporada.');
+        if (grupo.asistio >= 10) crearAutomatica(grupo, 'compromiso', 'Ha alcanzado 10 asistencias reales y únicas en esta temporada.');
+        if (grupo.total >= 10 && grupo.asistio / grupo.total >= 0.9) {
+          crearAutomatica(grupo, 'constancia', 'Ha conseguido al menos un 90% de asistencia con un mínimo de 10 sesiones únicas registradas.');
+        }
+        if (grupo.entrenamientos >= 20) crearAutomatica(grupo, 'entrenamiento-ejemplar', 'Ha asistido a 20 entrenamientos reales y únicos en esta temporada.');
       }
 
-      // Los totales llegan calculados desde las actas oficiales del equipo
-      // y se vuelven a vincular a la ficha vigente antes de conceder premios.
+      // Los goles deben llegar desde actas oficiales FFCV y superar la validación
+      // de identidad exacta contra la ficha actual antes de conceder cualquier hito.
       const golesJugadores = req.body?.golesJugadores;
       if (golesJugadores !== undefined && !Array.isArray(golesJugadores)) {
         return res.status(400).json({ error: 'El resumen de goles no tiene un formato válido.' });
@@ -319,11 +383,11 @@ export default async function handler(req, res) {
       if (Array.isArray(golesJugadores) && golesJugadores.length > 250) {
         return res.status(400).json({ error: 'El resumen de goles supera el límite permitido.' });
       }
-      const temporadaActual = (() => {
-        const now = new Date();
-        const year = now.getUTCFullYear();
-        return now.getUTCMonth() >= 6 ? year + '/' + String(year + 1).slice(-2) : (year - 1) + '/' + String(year).slice(-2);
-      })();
+      const now = new Date();
+      const year = now.getUTCFullYear();
+      const temporadaActual = now.getUTCMonth() >= 6
+        ? year + '/' + String(year + 1).slice(-2)
+        : (year - 1) + '/' + String(year).slice(-2);
       const jugadoresGolesUnicos = new Set();
       const resumenGolesValidado = [];
       for (const item of (Array.isArray(golesJugadores) ? golesJugadores : [])) {
@@ -339,20 +403,13 @@ export default async function handler(req, res) {
         jugadoresGolesUnicos.add(jugadorId);
         resumenGolesValidado.push({ jugadorId, playerKey, goles });
       }
-      const fichasGoleadores = await Promise.all(resumenGolesValidado.map(item =>
-        db.collection('plantilla').doc(item.jugadorId).get()
-      ));
-      for (let indice = 0; indice < resumenGolesValidado.length; indice += 1) {
-        const { jugadorId, playerKey, goles } = resumenGolesValidado[indice];
-        const jugadorSnap = fichasGoleadores[indice];
-        if (!jugadorSnap?.exists) continue;
-        const jugador = jugadorSnap.data() || {};
-        const nombre = String(jugador.nombre || '').trim().slice(0, 100);
-        const categoria = String(jugador.categoria || '').trim().slice(0, 100);
-        if (!nombre || !categoria || /directiva|entrenador/i.test(String(jugador.rol || ''))) continue;
+      for (const item of resumenGolesValidado) {
+        const jugador = jugadoresPorId.get(item.jugadorId);
+        if (!jugador || jugador.clave !== item.playerKey) continue;
         const grupo = {
-          jugadorId, playerKey, claveDedupe: jugadorId, nombre, categoria,
-          temporada: temporadaActual, ultimaFecha: new Date().toISOString()
+          jugadorId: jugador.id, playerKey: item.playerKey, nombre: jugador.nombre,
+          categoria: jugador.categoria, temporada: temporadaActual,
+          ultimaFecha: new Date().toISOString()
         };
         const hitos = [
           { goles: 1, id: 'primer-gol', motivo: 'Ha marcado su primer gol oficial con el C.D. Rafael Altamira en la temporada ' + temporadaActual + '.' },
@@ -362,13 +419,11 @@ export default async function handler(req, res) {
           { goles: 20, id: 'goleador-20', motivo: 'Ha alcanzado 20 goles oficiales con el C.D. Rafael Altamira en la temporada ' + temporadaActual + '.' }
         ];
         for (const hito of hitos) {
-          const clavePremio = [jugadorId, temporadaActual, hito.id].join('::');
-          if (goles >= hito.goles && !premiosPorJugador.has(clavePremio)) {
-            if (crearAutomatica(grupo, hito.id, hito.motivo)) nuevasGoles += 1;
-            premiosPorJugador.add(clavePremio);
-          }
+          if (item.goles >= hito.goles && crearAutomatica(grupo, hito.id, hito.motivo)) nuevasGoles += 1;
         }
       }
+
+      // batch.create evita sobrescribir un reconocimiento preexistente ante concurrencia.
       for (let inicio = 0; inicio < nuevas.length; inicio += 450) {
         const batch = db.batch();
         for (const premio of nuevas.slice(inicio, inicio + 450)) {
@@ -377,7 +432,10 @@ export default async function handler(req, res) {
         }
         await batch.commit();
       }
-      return res.status(200).json({ ok: true, nuevas: nuevas.length, nuevasGoles, totalCalculadas: grupos.size, jugadoresGolesCalculados: jugadoresGolesUnicos.size });
+      return res.status(200).json({
+        ok: true, nuevas: nuevas.length, nuevasGoles,
+        totalCalculadas: grupos.size, jugadoresGolesCalculados: jugadoresGolesUnicos.size
+      });
     }
 
     if (req.method === 'POST' && ['conceder-medalla', 'revocar-medalla'].includes(String(req.body?.action || ''))) {
