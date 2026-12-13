@@ -6140,6 +6140,30 @@ export default function App() {
     }
   };
 
+  const actualizarLogrosAutomaticos = async () => {
+    if (!auth.currentUser) return;
+    setGuardandoMedalla(true);
+    setMedallasError('');
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/historial-jugadores', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ action: 'actualizar-medallas-automaticas' })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudieron actualizar los logros automáticos.');
+      await cargarMedallasClub();
+      setMedallasError(data.nuevas
+        ? 'Se han añadido ' + data.nuevas + ' nuevos reconocimientos automáticos.'
+        : 'Los logros automáticos están actualizados. No hay nuevos objetivos alcanzados.');
+    } catch (error) {
+      setMedallasError(error.message || 'No se pudieron actualizar los logros automáticos.');
+    } finally {
+      setGuardandoMedalla(false);
+    }
+  };
+
   const revocarMedallaManual = async (registro) => {
     if (!registro?.id || registro.origen === 'automatico' || !window.confirm('¿Retirar este reconocimiento? Se conservará en el historial y no se eliminará.')) return;
     setMedallasError('');
@@ -11191,7 +11215,10 @@ export default function App() {
             {medallasError && <p role="status" style={{color:/correctamente/.test(medallasError)?'#86efac':'#fca5a5',fontWeight:700,marginTop:10}}>{medallasError}</p>}
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginTop:12}}>
               <strong style={{color:'#f4d36a'}}>Ranking de medallas</strong>
-              <button type="button" className="btn-rsvp" onClick={cargarMedallasClub} disabled={medallasCargando}>{medallasCargando?'Actualizando…':'Actualizar'}</button>
+              <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
+                <button type="button" className="btn-rsvp" onClick={cargarMedallasClub} disabled={medallasCargando}>{medallasCargando?'Actualizando…':'Actualizar'}</button>
+                {['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) && <button type="button" className="btn-rsvp" onClick={actualizarLogrosAutomaticos} disabled={guardandoMedalla}>{guardandoMedalla?'Calculando logros…':'Actualizar logros automáticos'}</button>}
+              </div>
             </div>
             {medallasCargando && <p className="info-card-sub">Cargando reconocimientos del club…</p>}
             {!medallasCargando && (() => {
