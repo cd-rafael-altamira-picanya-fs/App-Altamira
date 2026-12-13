@@ -11553,8 +11553,7 @@ export default function App() {
                 <li><strong>Compromiso:</strong> 10 asistencias reales registradas en una temporada.</li>
                 <li><strong>Constancia:</strong> al menos 10 sesiones registradas y un 90% de asistencia.</li>
                 <li><strong>Entrenamiento ejemplar:</strong> 20 asistencias reales a entrenamientos en una temporada.</li>
-              </ul>
-              <li><strong>Trayectoria:</strong> los hitos de 10, 25, 50 y 100 partidos se conceden tras comprobar partidos realmente disputados en actas oficiales; las convocatorias no cuentan. Sus niveles son bronce, plata, oro y platino.</li>
+                <li><strong>Trayectoria:</strong> los hitos de 10, 25, 50 y 100 partidos se conceden tras comprobar partidos realmente disputados en actas oficiales; las convocatorias no cuentan. Sus niveles son bronce, plata, oro y platino.</li>
                 <li><strong>Temporadas:</strong> «Temporada completada» y «Tres temporadas en el club» requieren comprobar el historial deportivo.</li>
                 <li><strong>Porteros:</strong> «Reflejos de acero», «Muro Altamira» y «Guardián/a del equipo» son reconocimientos del entrenador, no estadísticas automáticas.</li>
               </ul>
