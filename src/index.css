@@ -4115,6 +4115,10 @@ form select option,
 /* Formularios de las siete áreas de gestión de Directiva.
    Estilos limitados a estos controles: no alteran formularios del resto de la app. */
 .directiva-area-form { display:grid; gap:12px; }
+.directiva-area-form > strong {
+  color:#102544 !important;
+  -webkit-text-fill-color:#102544 !important;
+}
 .directiva-area-form label {
   display:grid; gap:6px; min-width:0;
   color:#000000 !important; font-weight:650;
