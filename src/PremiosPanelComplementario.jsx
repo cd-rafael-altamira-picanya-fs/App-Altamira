@@ -257,11 +257,11 @@ export default function PremiosPanelComplementario({
         </div>
       </section>
 
-      <section className="card premios-panel-claro" style={{padding:13,background:'#fff',color:'#111827'}}>
-        <strong>🧩 Reconocimientos por categoría y familia</strong>
+      <section className="card premios-panel-claro premios-categoria-familia" style={{padding:13,background:'linear-gradient(145deg,#102b4e,#0b1c31)',color:'#ffffff',border:'1px solid #caaa35'}}>
+        <strong style={{color:'#ffffff'}}>🧩 Reconocimientos por categoría y familia</strong>
         {familias.length ? <div style={{display:'grid',gap:7,marginTop:9}}>
-          {familias.map(([familia,total]) => <div key={familia} style={{display:'flex',justifyContent:'space-between',gap:8,fontSize:12,borderBottom:'1px solid #e2e8f0',paddingBottom:6}}><span>{familia}</span><strong>{total}</strong></div>)}
-        </div> : <p style={{fontSize:11,color:'#64748b'}}>Todavía no hay reconocimientos activos en esta selección.</p>}
+          {familias.map(([familia,total]) => <div key={familia} style={{display:'flex',justifyContent:'space-between',gap:8,fontSize:12,borderBottom:'1px solid rgba(255,255,255,.25)',paddingBottom:6,color:'#ffffff'}}><span style={{color:'#ffffff'}}>{familia}</span><strong style={{color:'#ffffff'}}>{total}</strong></div>)}
+        </div> : <p style={{fontSize:11,color:'#ffffff'}}>Todavía no hay reconocimientos activos en esta selección.</p>}
       </section>
 
       <section className="card premios-panel-claro" style={{padding:13,background:'#fff',color:'#111827'}}>
