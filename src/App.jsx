@@ -6574,8 +6574,9 @@ export default function App() {
         if (cancelado) return;
         if (data?.ok && perfil?.gestionProfileId && data.profileId === perfil.gestionProfileId) {
           const autorizado = ['directiva','dani','sergio'].includes(data.profileId);
-          setIsAdmin(autorizado);
-          if (autorizado) guardarLocalSeguro('cdra_admin_activa', '1');
+          setForzarCambioClaveGestion(data.mustChangePassword === true);
+          setIsAdmin(autorizado && data.mustChangePassword !== true);
+          if (autorizado && data.mustChangePassword !== true) guardarLocalSeguro('cdra_admin_activa', '1');
           else { localStorage.removeItem('cdra_admin_activa'); sessionStorage.removeItem('cdra_admin_activa'); }
           return;
         }
