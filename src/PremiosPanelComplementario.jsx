@@ -313,15 +313,15 @@ export default function PremiosPanelComplementario({
         /* Texto negro en todas las fichas individuales de reconocimiento. */
         .premios-ficha-jugador, .premios-ficha-jugador * { color: #111827 !important; }
         /* Ver diploma: contraste forzado también en el texto interno y en Android/WebKit. */
-        html body .medallas-club-section .premios-ficha-jugador > button.btn-rsvp.premios-no-print,
-        html body .medallas-club-section .premios-ficha-jugador > button.btn-rsvp.premios-no-print *,
-        html body .medallas-club-section .premios-ficha-jugador > button.btn-rsvp.premios-no-print::before,
-        html body .medallas-club-section .premios-ficha-jugador > button.btn-rsvp.premios-no-print::after {
+        html body .premios-ficha-jugador button.btn-rsvp.premios-no-print,
+        html body .premios-ficha-jugador button.btn-rsvp.premios-no-print *,
+        html body .premios-ficha-jugador button.btn-rsvp.premios-no-print::before,
+        html body .premios-ficha-jugador button.btn-rsvp.premios-no-print::after {
           display:inline-flex !important; visibility:visible !important; opacity:1 !important;
           background:#102b4e !important; color:#ffffff !important; -webkit-text-fill-color:#ffffff !important;
           border:1px solid #caaa35 !important; text-shadow:none !important;
         }
-        html body .medallas-club-section .premios-ficha-jugador > button.btn-rsvp.premios-no-print {
+        html body .premios-ficha-jugador button.btn-rsvp.premios-no-print {
           align-items:center !important; justify-content:center !important; min-height:34px !important;
           padding:7px 11px !important; white-space:nowrap !important; font-weight:700 !important;
         }
