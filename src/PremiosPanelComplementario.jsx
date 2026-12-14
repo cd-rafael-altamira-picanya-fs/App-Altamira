@@ -261,38 +261,55 @@ export default function PremiosPanelComplementario({
         .premios-diploma-modelo1 .d1-firmas { display:flex; flex:0 0 7%; min-height:0; align-items:center; justify-content:space-around; gap:20px; width:82%; margin:0; color:#102b4e; font-family:Georgia,serif; font-size:clamp(8px,1.1vw,14px); }
         .premios-diploma-modelo1 .d1-firma { width:38%; padding-bottom:12px; }
 
-        /* Distribución compacta: todo el contenido cabe en la hoja apaisada sin recortarse. */
-        .premios-diploma-modelo1 .d1-contenido { flex:1 1 0 !important; min-height:0 !important; overflow:hidden !important; justify-content:space-evenly !important; gap:1px !important; }
-
-        .premios-diploma-modelo1 .d1-contenido { display:grid !important; grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important; grid-template-rows:auto auto auto auto auto auto !important; align-content:center !important; align-items:center !important; justify-items:center !important; column-gap:3% !important; row-gap:2px !important; }
-        .premios-diploma-modelo1 .d1-contenido > :nth-child(1) { grid-column:1 / -1 !important; grid-row:1 !important; }
-        .premios-diploma-modelo1 .d1-contenido > :nth-child(2), .premios-diploma-modelo1 .d1-contenido > :nth-child(8) { display:none !important; }
-        .premios-diploma-modelo1 .d1-contenido > :nth-child(3) { grid-column:1 !important; grid-row:2 !important; }
-        .premios-diploma-modelo1 .d1-contenido > :nth-child(4) { grid-column:1 !important; grid-row:3 !important; }
-        .premios-diploma-modelo1 .d1-contenido > :nth-child(5) { grid-column:1 !important; grid-row:4 !important; width:96% !important; }
-        .premios-diploma-modelo1 .d1-contenido > :nth-child(6) { grid-column:1 !important; grid-row:5 !important; }
-        .premios-diploma-modelo1 .d1-contenido > :nth-child(7) { grid-column:1 !important; grid-row:6 !important; }
-        .premios-diploma-modelo1 .d1-contenido > :nth-child(9) { grid-column:2 !important; grid-row:2 !important; }
-        .premios-diploma-modelo1 .d1-contenido > :nth-child(10) { grid-column:2 !important; grid-row:3 / span 3 !important; align-self:center !important; width:100% !important; }
-        .premios-diploma-modelo1 .d1-contenido > :nth-child(11) { grid-column:2 !important; grid-row:6 !important; }
-        .premios-diploma-modelo1 .d1-lista-reconocimientos { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
-
-        .premios-diploma-modelo1 .d1-contenido > div:first-child { font-size:clamp(10px,1.55vw,20px) !important; line-height:1 !important; }
-        .premios-diploma-modelo1 .d1-titulo { font-size:clamp(13px,2.15vw,25px) !important; line-height:1 !important; margin:1px 0 !important; }
-        .premios-diploma-modelo1 .d1-intro { font-size:clamp(8px,1.05vw,13px) !important; line-height:1.05 !important; margin:0 !important; }
-        .premios-diploma-modelo1 .d1-cinta { width:72% !important; padding:3px 8px !important; margin:2px auto !important; font-size:clamp(14px,2.5vw,30px) !important; line-height:1 !important; }
-        .premios-diploma-modelo1 .d1-categoria { font-size:clamp(11px,1.55vw,19px) !important; line-height:1 !important; margin:0 !important; }
-        .premios-diploma-modelo1 .d1-mensaje { font-size:clamp(8px,1.05vw,13px) !important; line-height:1.05 !important; margin:0 !important; }
-        .premios-diploma-modelo1 .d1-separador { width:48% !important; font-size:12px !important; line-height:1 !important; margin:0 auto !important; gap:6px !important; }
-        .premios-diploma-modelo1 .d1-temporada { font-size:clamp(9px,1.2vw,15px) !important; line-height:1 !important; margin:0 !important; }
-        .premios-diploma-modelo1 .d1-reconocimientos { width:96% !important; max-width:96% !important; font-size:clamp(6px,.78vw,9px) !important; line-height:1.02 !important; margin:1px auto !important; }
-        .premios-diploma-modelo1 .d1-reconocimientos-titulo { margin:0 0 1px !important; }
-        .premios-diploma-modelo1 .d1-lista-reconocimientos { gap:1px 8px !important; }
-        .premios-diploma-modelo1 .d1-premio-item { font-size:inherit !important; line-height:1.02 !important; }
-        .premios-diploma-modelo1 .d1-fecha { font-size:clamp(7px,.9vw,11px) !important; line-height:1 !important; margin:0 !important; }
-        .premios-diploma-modelo1 .d1-firma { padding-bottom:2px !important; }
-
-        .premios-diploma-modelo1 .d1-bandas { position:absolute; z-index:1; pointer-events:none; width:42%; height:24%; }
+        /* Modelo 1: composición equilibrada, textos centrados y columna propia para los premios. */
+        .premios-diploma-modelo1 { overflow-x:auto; }
+        .premios-diploma-modelo1 .d1-hoja { min-width:760px; }
+        .premios-diploma-modelo1 .d1-contenido {
+          display:grid !important; grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr) !important;
+          grid-template-rows:auto minmax(0,1fr) !important; align-content:stretch !important;
+          align-items:stretch !important; justify-items:stretch !important; column-gap:3% !important;
+          row-gap:0 !important; flex:1 1 0 !important; min-height:0 !important; overflow:hidden !important;
+          padding:1% 2% !important; box-sizing:border-box !important;
+        }
+        .premios-diploma-modelo1 .d1-encabezado-contenido {
+          grid-column:1 / -1 !important; grid-row:1 !important; width:100%; text-align:center;
+          color:#102b4e; font-family:Georgia,serif; font-weight:700;
+          font-size:clamp(13px,1.55vw,20px); line-height:1.1; padding:2px 0 6px;
+        }
+        .premios-diploma-modelo1 .d1-columna-principal {
+          grid-column:1 !important; grid-row:2 !important; min-width:0; min-height:0; width:100%; height:100%;
+          display:flex; flex-direction:column; justify-content:center; align-items:center;
+          gap:clamp(4px,.8vh,10px); text-align:center; overflow:hidden; padding:0 2%;
+          box-sizing:border-box;
+        }
+        .premios-diploma-modelo1 .d1-columna-reconocimientos {
+          grid-column:2 !important; grid-row:2 !important; min-width:0; min-height:0; width:100%; height:100%;
+          display:flex; justify-content:center; align-items:center; text-align:center; overflow:hidden;
+          border-left:1px solid rgba(202,170,53,.65); padding:1% 2% 1% 4%; box-sizing:border-box;
+        }
+        .premios-diploma-modelo1 .d1-titulo { font-size:clamp(18px,2.15vw,25px) !important; line-height:1.08 !important; margin:0 !important; }
+        .premios-diploma-modelo1 .d1-intro { font-size:clamp(11px,1.05vw,13px) !important; line-height:1.15 !important; margin:0 !important; }
+        .premios-diploma-modelo1 .d1-cinta { width:92% !important; padding:7px 10px !important; margin:2px auto !important; font-size:clamp(20px,2.5vw,30px) !important; line-height:1.08 !important; text-align:center !important; }
+        .premios-diploma-modelo1 .d1-categoria { font-size:clamp(15px,1.55vw,19px) !important; line-height:1.1 !important; margin:0 !important; text-align:center !important; }
+        .premios-diploma-modelo1 .d1-mensaje { font-size:clamp(11px,1.05vw,13px) !important; line-height:1.15 !important; margin:0 !important; text-align:center !important; }
+        .premios-diploma-modelo1 .d1-temporada { font-size:clamp(12px,1.2vw,15px) !important; line-height:1.1 !important; margin:0 !important; text-align:center !important; }
+        .premios-diploma-modelo1 .d1-fecha { font-size:clamp(10px,.9vw,11px) !important; line-height:1.1 !important; margin:0 !important; text-align:center !important; }
+        .premios-diploma-modelo1 .d1-reconocimientos {
+          width:100% !important; max-width:100% !important; max-height:100%; min-height:0; overflow:hidden;
+          margin:0 auto !important; color:#102b4e; font-size:clamp(9px,.78vw,11px) !important;
+          line-height:1.12 !important; text-align:center !important; flex-shrink:1 !important;
+        }
+        .premios-diploma-modelo1 .d1-reconocimientos-titulo { display:block; text-align:center; margin:0 0 6px !important; font-size:1.12em; }
+        .premios-diploma-modelo1 .d1-lista-reconocimientos {
+          display:grid; grid-template-columns:repeat(var(--d1-columns,2),minmax(0,1fr)) !important;
+          gap:3px 8px !important; width:100%; text-align:left; align-content:center;
+        }
+        .premios-diploma-modelo1 .d1-premio-item {
+          min-width:0; overflow-wrap:anywhere; word-break:normal; font-size:inherit !important;
+          line-height:1.12 !important; break-inside:avoid; page-break-inside:avoid;
+        }
+        .premios-diploma-modelo1 .d1-firmas { flex:0 0 7%; font-size:clamp(11px,1.1vw,14px); }
+                .premios-diploma-modelo1 .d1-bandas { position:absolute; z-index:1; pointer-events:none; width:42%; height:24%; }
         .premios-diploma-modelo1 .d1-bandas.arriba { right:0; top:0; border-radius:0 0 0 100%; background:linear-gradient(145deg,#0b2445 0 24%,#d7a51d 25% 31%,#f9d65b 32% 42%,#fff 43%); }
         .premios-diploma-modelo1 .d1-bandas.abajo { left:0; bottom:0; border-radius:0 100% 0 0; background:linear-gradient(325deg,#0b2445 0 24%,#d7a51d 25% 31%,#f9d65b 32% 42%,#fff 43%); }
         .premios-diploma-modelo1 .d1-laurel { position:absolute; z-index:1; top:25%; width:13%; height:49%; opacity:.95; }
@@ -333,21 +350,16 @@ export default function PremiosPanelComplementario({
           .premios-diploma-modelo1 .d1-marco { height: 100% !important; min-height: 0 !important; padding: 4mm 7mm !important; box-sizing: border-box !important; }
 
           .premios-diploma-modelo1 .d1-cabecera { flex:0 0 14% !important; height:14% !important; min-height:0 !important; }
-          .premios-diploma-modelo1 .d1-contenido { flex:1 1 0 !important; min-height:0 !important; overflow:hidden !important; justify-content:space-evenly !important; gap:1mm !important; }
-
-          .premios-diploma-modelo1 .d1-contenido { display:grid !important; grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important; grid-template-rows:auto auto auto auto auto auto !important; align-content:center !important; align-items:center !important; justify-items:center !important; column-gap:3% !important; row-gap:1mm !important; }
-          .premios-diploma-modelo1 .d1-contenido > :nth-child(1) { grid-column:1 / -1 !important; grid-row:1 !important; }
-          .premios-diploma-modelo1 .d1-contenido > :nth-child(2), .premios-diploma-modelo1 .d1-contenido > :nth-child(8) { display:none !important; }
-          .premios-diploma-modelo1 .d1-contenido > :nth-child(3) { grid-column:1 !important; grid-row:2 !important; }
-          .premios-diploma-modelo1 .d1-contenido > :nth-child(4) { grid-column:1 !important; grid-row:3 !important; }
-          .premios-diploma-modelo1 .d1-contenido > :nth-child(5) { grid-column:1 !important; grid-row:4 !important; width:96% !important; }
-          .premios-diploma-modelo1 .d1-contenido > :nth-child(6) { grid-column:1 !important; grid-row:5 !important; }
-          .premios-diploma-modelo1 .d1-contenido > :nth-child(7) { grid-column:1 !important; grid-row:6 !important; }
-          .premios-diploma-modelo1 .d1-contenido > :nth-child(9) { grid-column:2 !important; grid-row:2 !important; }
-          .premios-diploma-modelo1 .d1-contenido > :nth-child(10) { grid-column:2 !important; grid-row:3 / span 3 !important; align-self:center !important; width:100% !important; }
-          .premios-diploma-modelo1 .d1-contenido > :nth-child(11) { grid-column:2 !important; grid-row:6 !important; }
-          .premios-diploma-modelo1 .d1-lista-reconocimientos { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
-
+          .premios-diploma-modelo1 .d1-contenido {
+            display:grid !important; grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr) !important;
+            grid-template-rows:auto minmax(0,1fr) !important; align-content:stretch !important;
+            align-items:stretch !important; justify-items:stretch !important; column-gap:3% !important;
+            row-gap:0 !important; flex:1 1 0 !important; min-height:0 !important; overflow:hidden !important;
+            padding:1% 2% !important; box-sizing:border-box !important;
+          }
+          .premios-diploma-modelo1 .d1-encabezado-contenido { grid-column:1 / -1 !important; grid-row:1 !important; width:100% !important; text-align:center !important; font-size:15pt !important; line-height:1.1 !important; padding:1mm 0 2mm !important; }
+          .premios-diploma-modelo1 .d1-columna-principal { grid-column:1 !important; grid-row:2 !important; min-width:0 !important; min-height:0 !important; width:100% !important; height:100% !important; display:flex !important; flex-direction:column !important; justify-content:center !important; align-items:center !important; gap:2mm !important; text-align:center !important; overflow:hidden !important; padding:0 2% !important; box-sizing:border-box !important; }
+          .premios-diploma-modelo1 .d1-columna-reconocimientos { grid-column:2 !important; grid-row:2 !important; min-width:0 !important; min-height:0 !important; width:100% !important; height:100% !important; display:flex !important; justify-content:center !important; align-items:center !important; text-align:center !important; overflow:hidden !important; border-left:0.3mm solid rgba(202,170,53,.65) !important; padding:1% 2% 1% 4% !important; box-sizing:border-box !important; }
           .premios-diploma-modelo1 .d1-contenido > div:first-child { font-size:15pt !important; line-height:1 !important; }
           .premios-diploma-modelo1 .d1-titulo { font-size:19pt !important; line-height:1 !important; margin:1mm 0 !important; }
           .premios-diploma-modelo1 .d1-intro { font-size:9pt !important; margin:0 !important; }
@@ -355,13 +367,13 @@ export default function PremiosPanelComplementario({
           .premios-diploma-modelo1 .d1-categoria { font-size:14pt !important; margin:0 !important; }
           .premios-diploma-modelo1 .d1-mensaje { font-size:9pt !important; margin:0 !important; }
           .premios-diploma-modelo1 .d1-temporada { font-size:11pt !important; margin:0 !important; }
-          .premios-diploma-modelo1 .d1-reconocimientos { font-size:7pt !important; line-height:1.02 !important; margin:1mm auto !important; }
-          .premios-diploma-modelo1 .d1-premio-item { font-size:6.5pt !important; line-height:1.02 !important; }
+          .premios-diploma-modelo1 .d1-reconocimientos { width:100% !important; max-width:100% !important; font-size:7pt !important; line-height:1.12 !important; margin:0 auto !important; }
+          .premios-diploma-modelo1 .d1-premio-item { font-size:6.5pt !important; line-height:1.12 !important; }
           .premios-diploma-modelo1 .d1-fecha { font-size:8pt !important; margin:0 !important; }
           .premios-diploma-modelo1 .d1-firmas { flex:0 0 7% !important; font-size:10pt !important; }
 
           .premios-diploma-modelo1 .d1-reconocimientos { width: 94% !important; max-width: 94% !important; font-size: 6.8pt !important; line-height: 1.05 !important; overflow-wrap: anywhere !important; }
-          .premios-diploma-modelo1 .d1-lista-reconocimientos { grid-template-columns: repeat(var(--d1-columns,2),minmax(0,1fr)) !important; gap: 1px 2mm !important; }
+          .premios-diploma-modelo1 .d1-lista-reconocimientos { grid-template-columns: repeat(var(--d1-columns,2),minmax(0,1fr)) !important; gap: 1mm 2mm !important; text-align:left !important; }
           .premios-diploma-modelo1 .d1-premio-item { font-size: 6.2pt !important; line-height: 1.05 !important; }
           .premios-diploma-modelo1 .d1-fecha { font-size: 8pt !important; }
           .premios-no-print { display: none !important; visibility: hidden !important; }
@@ -441,7 +453,7 @@ export default function PremiosPanelComplementario({
 
       {jugadorDiploma && <section className="card premios-panel-diploma" style={{padding:14,background:"#fff",color:"#102b4e",border:"2px solid #caaa35"}}>
         <div className="premios-diploma-print premios-diploma-modelo1">
-          <div className="d1-hoja" ref={diplomaHojaRef} style={{"--d1-columns": listaPremiosDiploma.length > 48 ? 4 : listaPremiosDiploma.length > 20 ? 3 : 2}}>
+          <div className="d1-hoja" ref={diplomaHojaRef} style={{"--d1-columns": listaPremiosDiploma.length > 20 ? 3 : 2}}>
             <div className="d1-bandas arriba" />
             <div className="d1-bandas abajo" />
             <svg className="d1-laurel izq" viewBox="0 0 120 360" aria-hidden="true">
@@ -464,18 +476,20 @@ export default function PremiosPanelComplementario({
                   <div className="d1-sub">PICANYA · FÚTBOL SALA</div>
                 </div>
               </div>
-              <div className="d1-contenido" style={{width:"100%",minHeight:0,position:"relative",zIndex:2,display:"grid",flex:"1 1 0",gridTemplateColumns:"1fr 1fr",gridTemplateRows:"auto auto auto auto auto auto",alignContent:"center",alignItems:"center",justifyItems:"center",columnGap:"3%",rowGap:2,overflow:"hidden"}}>
-                <div style={{fontFamily:"Georgia,serif",fontWeight:700,fontSize:"clamp(20px,3.3vw,39px)",color:"#102b4e"}}>RECONOCIMIENTO DEL CLUB</div>
-                <div className="d1-separador">★</div>
-                <h2 className="d1-titulo">Diploma de reconocimiento</h2>
-                <p className="d1-intro">El C.D. Rafael Altamira Picanya reconoce y agradece a</p>
-                <div className="d1-cinta">{jugadorDiploma.nombre}</div>
-                <div className="d1-categoria">{jugadorDiploma.categoria}</div>
-                <p className="d1-mensaje">Por su esfuerzo, compañerismo y aportación al equipo.</p>
-                <div className="d1-separador">★</div>
-                <div className="d1-temporada">Temporada: {temporadaDiploma}</div>
-                <div className="d1-reconocimientos"><strong className="d1-reconocimientos-titulo">Reconocimientos</strong><div className="d1-lista-reconocimientos">{listaPremiosDiploma.map((premio, indice) => <span className="d1-premio-item" key={indice}>• {premio}</span>)}</div></div>
-                <div className="d1-fecha">Picanya, {fechaEmisionDiploma}</div>
+              <div className="d1-contenido" style={{width:"100%",minHeight:0,position:"relative",zIndex:2,display:"grid",flex:"1 1 0",gridTemplateColumns:"1.08fr .92fr",gridTemplateRows:"auto minmax(0,1fr)",alignContent:"stretch",alignItems:"stretch",columnGap:"3%",rowGap:0,overflow:"hidden"}}>
+                <div className="d1-encabezado-contenido">RECONOCIMIENTO DEL CLUB</div>
+                <div className="d1-columna-principal">
+                  <h2 className="d1-titulo">Diploma de reconocimiento</h2>
+                  <p className="d1-intro">El C.D. Rafael Altamira Picanya reconoce y agradece a</p>
+                  <div className="d1-cinta">{jugadorDiploma.nombre}</div>
+                  <div className="d1-categoria">{jugadorDiploma.categoria}</div>
+                  <p className="d1-mensaje">Por su esfuerzo, compañerismo y aportación al equipo.</p>
+                  <div className="d1-temporada">Temporada: {temporadaDiploma}</div>
+                  <div className="d1-fecha">Picanya, {fechaEmisionDiploma}</div>
+                </div>
+                <div className="d1-columna-reconocimientos">
+                  <div className="d1-reconocimientos"><strong className="d1-reconocimientos-titulo">Reconocimientos</strong><div className="d1-lista-reconocimientos">{listaPremiosDiploma.map((premio, indice) => <span className="d1-premio-item" key={indice}>• {premio}</span>)}</div></div>
+                </div>
               </div>
               <div className="d1-firmas">
                 <div className="d1-firma">La Directiva</div>
