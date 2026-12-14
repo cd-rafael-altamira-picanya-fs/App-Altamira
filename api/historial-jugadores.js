@@ -658,6 +658,14 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, soloLectura: true, coleccion: copy.coleccion, existentes, ausentes, huellaCopia: createHash('sha256').update(JSON.stringify(copy)).digest('hex') });
     }
 
+    // Restauración de copias v2: únicamente documentos ausentes, sin sobrescritura.
+    // La escritura permanece deshabilitada hasta disponer del formato tipado y pruebas.
+    if (req.method === 'POST' && req.body?.action === 'restaurar-copia-deportiva') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({error:'Sesión de gestión requerida.'});
+      return res.status(409).json({error:'Restauración todavía no habilitada. Utiliza la previsualización de solo lectura.',soloLectura:true});
+    }
+
     // Exportación manual de datos deportivos, sin credenciales ni fichas privadas.
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'copia-deportiva') {
       const user = await authorizeAttendance(req, auth, true);
