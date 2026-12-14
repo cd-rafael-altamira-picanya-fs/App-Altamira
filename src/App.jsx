@@ -4233,6 +4233,35 @@ function PanelRevisionCopiaDeportiva() {
   </div>;
 }
 
+function PanelTutoresDirectiva({ perfiles }) {
+  const [id,setId]=useState('');
+  const [resultado,setResultado]=useState(null);
+  const [mensaje,setMensaje]=useState('');
+  const [ocupado,setOcupado]=useState(false);
+  const jugadores=(Array.isArray(perfiles)?perfiles:[]).filter(p=>p?.rol==='Jugador'&&p.id);
+  async function consultar(){
+    setOcupado(true);setResultado(null);setMensaje('');
+    try{
+      const token=await auth.currentUser?.getIdToken();
+      if(!token)throw new Error('Inicia sesión.');
+      const response=await fetch('/api/historial-jugadores?'+new URLSearchParams({tipo:'contacto-tutor-directiva',perfilId:id}),{cache:'no-store',credentials:'same-origin',headers:{Authorization:'Bearer '+token}});
+      const data=await response.json();
+      if(!response.ok||!data.ok)throw new Error(data.error||'No se pudo consultar.');
+      setResultado(data.contacto);
+      if(!data.contacto)setMensaje('No hay contacto familiar declarado.');
+    }catch(e){setMensaje(e.message);}
+    finally{setOcupado(false);}
+  }
+  return <div className="card form-box">
+    <div className="info-card-title"><Shield size={17}/> Contactos familiares privados</div>
+    <p className="info-card-sub">Solo Directiva. Consulta individual auditada. Los contactos declarados no acreditan la tutela legal.</p>
+    <label>Jugador<select className="field-input" value={id} disabled={ocupado} onChange={e=>{setId(e.target.value);setResultado(null);setMensaje('');}}><option value="">Seleccionar jugador</option>{jugadores.map(p=><option key={p.id} value={p.id}>{p.nombre} · {p.categoria||'Sin categoría'}</option>)}</select></label>
+    <button type="button" className="btn-primary" disabled={!id||ocupado} onClick={consultar}>{ocupado?'Consultando…':'Consultar contacto'}</button>
+    {mensaje&&<p role="status">{mensaje}</p>}
+    {resultado&&<div className="info-card-sub"><p>Nombre: {resultado.nombre}</p><p>Teléfono: {resultado.telefono}</p><p>Relación: {({madre:'Madre',padre:'Padre',tutor_legal:'Tutor legal'})[resultado.relacion]||'No indicada'}</p><p>Tutela pendiente de verificar</p><button type="button" className="btn-rsvp" onClick={()=>setResultado(null)}>Ocultar datos</button></div>}
+  </div>;
+}
+
 function PanelContactoTutor({ perfilId }) {
   const [nombre,setNombre]=useState('');
   const [telefono,setTelefono]=useState('');
@@ -12451,6 +12480,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 <PanelAuditoriaPrivada />
                 <PanelCopiasDeportivas />
                 <PanelRevisionCopiaDeportiva />
+                <PanelTutoresDirectiva perfiles={perfilesClub} />
                 {renderControlRegistroAsistencia()}
 
                 <div className="card gestion-colaboraciones-cabecera">
