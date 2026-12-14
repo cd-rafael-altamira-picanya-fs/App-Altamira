@@ -243,7 +243,7 @@ export default async function handler(req, res) {
       if (user.management?.profileId !== 'directiva') return res.status(403).json({ error: 'Solo Directiva puede consultar la auditoría de seguridad.' });
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'consultar_auditoria_seguridad', resource:'auditoria_seguridad', resourceId:'ultimos_300' });
       const snap = await db.collection('auditoria_seguridad').orderBy('createdAt', 'desc').limit(300).get();
-      return res.status(200).json({ ok: true, registros: snap.docs.map(item => ({ id: item.id, ...item.data() })) });
+      return res.status(200).json({ ok: true, registros: snap.docs.map(item => { const d = item.data(); return { id: item.id, actorProfileId: d.actorProfileId || '', actorRole: d.actorRole || '', action: d.action || '', resource: d.resource || '', createdAt: d.createdAt || null }; }) });
     }
 
     // Premios y medallas: colección independiente. La galería es visible para
