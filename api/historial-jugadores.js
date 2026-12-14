@@ -50,7 +50,7 @@ async function authorizeAttendance(req, adminAuth, requireManagement = false) {
   const bearer = String(req.headers.authorization || '');
   const token = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
   if (!token) return { error: 'Inicia sesión con tu cuenta verificada del club.' };
-  const decoded = await adminAuth.verifyIdToken(token);
+  const decoded = await adminAuth.verifyIdToken(token, true);
   if (decoded.email_verified !== true || !decoded.uid) {
     return { error: 'Necesitas una cuenta del club con el correo verificado.' };
   }
@@ -79,7 +79,7 @@ async function authorize(req, adminAuth) {
   const bearer = String(req.headers.authorization || '');
   const token = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
   if (!token) return { error: 'Inicia sesión con la cuenta de gestión.' };
-  const decoded = await adminAuth.verifyIdToken(token);
+  const decoded = await adminAuth.verifyIdToken(token, true);
   if (decoded.email_verified !== true || String(decoded.email || '').toLowerCase() !== 'texterdgc@gmail.com') {
     return { error: 'Solo la cuenta verificada de gestión puede acceder al historial.' };
   }
@@ -214,7 +214,7 @@ export default async function handler(req, res) {
       const bearer = String(req.headers.authorization || '');
       const token = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
       if (!token) return res.status(401).json({ error: 'Inicia sesión para continuar.' });
-      const decoded = await auth.verifyIdToken(token);
+      const decoded = await auth.verifyIdToken(token, true);
       if (decoded.email_verified !== true || !decoded.uid) return res.status(403).json({ error: 'Necesitas una cuenta verificada.' });
       const perfilId = String(req.method === 'GET' ? req.query?.perfilId || '' : req.body?.perfilId || '').trim();
       if (!perfilId || perfilId.includes('/') || perfilId.length > 180) return res.status(400).json({ error: 'Ficha de jugador no válida.' });
@@ -1154,7 +1154,7 @@ export default async function handler(req, res) {
       const bearer = String(req.headers.authorization || '');
       const token = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
       if (!token) return res.status(403).json({ error: 'Inicia sesión con tu cuenta verificada del club.' });
-      const decoded = await auth.verifyIdToken(token);
+      const decoded = await auth.verifyIdToken(token, true);
       const email = String(decoded.email || '').trim().toLowerCase();
       if (decoded.email_verified !== true || !decoded.uid || !email || email === 'texterdgc@gmail.com') {
         return res.status(403).json({ error: 'Este movimiento requiere la cuenta verificada del propio jugador.' });
