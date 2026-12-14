@@ -456,6 +456,31 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true,accesoConcedido:false});
     }
 
+    // Consulta individual de revisiones para preparar solicitudes, sin exponer huellas privadas.
+    if(req.method==='GET' && req.query?.tipo==='revisiones-representacion-directiva'){
+      const user=await authorizeAttendance(req,auth,true);
+      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
+      const cred=(await db.collection('gestion_seguridad').doc('perfiles').get()).data();
+      if(cred?.credenciales?.directiva?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza la contraseña.'});
+      const id=String(req.query?.perfilId||'');
+      if(!id||id.includes('/')||id==='.'||id==='..'||Buffer.byteLength(id,'utf8')>1500)return res.status(400).json({error:'Ficha no válida.'});
+      const p=(await db.collection('perfiles').doc(id).get()).data();
+      if(p?.rol!=='Jugador'||!p.authUid)return res.status(404).json({error:'Ficha no disponible.'});
+      const principal=(await db.collection('contactos_tutores_privados').doc(id).get()).data();
+      const adicionales=(await db.collection('contactos_familiares_adicionales').doc(id).get()).data()?.contactos;
+      const snap=await db.collection('revisiones_representacion_privadas').doc(id).collection('revisiones').orderBy('creadoEn','desc').limit(50).get();
+      const revisiones=[];
+      for(const doc of snap.docs){
+        const rev=doc.data();
+        const c=rev.contactoId==='principal'?principal:(Array.isArray(adicionales)?adicionales.find(x=>x.id===rev.contactoId):null);
+        if(rev.estado!=='revision_documental_registrada'||!c?.verificado||createHash('sha256').update(JSON.stringify([c.nombre,c.telefono,c.relacion])).digest('hex')!==rev.huellaContacto)continue;
+        revisiones.push({id:doc.id,nombre:c.nombre,relacion:c.relacion,fecha:rev.creadoEn?.toDate?.().toISOString()||null});
+      }
+      await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:'Directiva',action:'consultar_revisiones_representacion',resource:'revisiones_representacion_privadas',resourceId:id});
+      res.setHeader('Cache-Control','private, no-store');
+      return res.status(200).json({ok:true,revisiones,limite:50});
+    }
+
     // Solicitud de autorización específica: pendiente de revisión, nunca concede acceso.
     if(req.method==='POST' && req.body?.action==='registrar-solicitud-autorizacion-familiar'){
       const user=await authorizeAttendance(req,auth,true);
