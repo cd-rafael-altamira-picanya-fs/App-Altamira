@@ -232,7 +232,7 @@ export default async function handler(req, res) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaNacimiento)) return res.status(400).json({ error: 'Indica día, mes y año.' });
       const fecha = new Date(fechaNacimiento + 'T00:00:00.000Z');
       if (!Number.isFinite(fecha.getTime()) || fecha.toISOString().slice(0, 10) !== fechaNacimiento || fecha > new Date()) return res.status(400).json({ error: 'La fecha de nacimiento no es válida.' });
-      await fechaRef.set({ fechaNacimiento, authUid: decoded.uid, actualizadoEn: FieldValue.serverTimestamp() }, { merge: true });
+      await fechaRef.set({ fechaNacimiento, authUid: decoded.uid, fechaVerificada: null, verificadaEn: null, verificadaPor: null, actualizadoEn: FieldValue.serverTimestamp() }, { merge: true });
       await registrarAuditoriaSeguridad(db, { actorUid: decoded.uid, actorRole: 'Jugador', action: 'guardar_fecha_nacimiento', resource: 'fechas_nacimiento_privadas', resourceId: perfilId });
       return res.status(200).json({ ok: true, guardada: true });
     }
@@ -389,6 +389,26 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true,verificado:false});
     }
 
+    // Registro de comprobación documental, sin almacenar documentos de identidad.
+    if(req.method==='POST' && req.body?.action==='comprobar-edad-directiva'){
+      const user=await authorizeAttendance(req,auth,true);
+      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
+      const cred=(await db.collection('gestion_seguridad').doc('perfiles').get()).data();
+      if(cred?.credenciales?.directiva?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza la contraseña.'});
+      const id=String(req.body?.perfilId||''),fecha=String(req.body?.fechaComprobada||'');
+      if(!id||id.includes('/')||id==='.'||id==='..'||Buffer.byteLength(id,'utf8')>1500||!/^\d{4}-\d{2}-\d{2}$/.test(fecha)||req.body?.confirmacion!==true)return res.status(400).json({error:'Confirma la comprobación documental.'});
+      const ref=db.collection('fechas_nacimiento_privadas').doc(id);
+      const ok=await db.runTransaction(async tx=>{
+        const p=(await tx.get(db.collection('perfiles').doc(id))).data(),d=(await tx.get(ref)).data();
+        if(p?.rol!=='Jugador'||!p.authUid||d?.authUid!==p.authUid||d.fechaNacimiento!==fecha)return false;
+        tx.update(ref,{fechaVerificada:fecha,verificadaEn:FieldValue.serverTimestamp(),verificadaPor:user.management.profileId});
+        tx.set(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:'Directiva',action:'comprobar_edad_documental',resource:'fechas_nacimiento_privadas',resourceId:id,createdAt:FieldValue.serverTimestamp()});
+        return true;
+      });
+      if(!ok)return res.status(409).json({error:'La fecha no coincide con la ficha privada.'});
+      return res.status(200).json({ok:true});
+    }
+
     // Clasificación de edad declarada, sin devolver fecha de nacimiento.
     if(req.method==='GET' && req.query?.tipo==='mi-estado-edad'){
       const user=await authorizeAttendance(req,auth,false);
@@ -409,7 +429,7 @@ export default async function handler(req, res) {
         }
       }
       res.setHeader('Cache-Control','private, no-store');
-      return res.status(200).json({ok:true,estado,edadVerificadaDocumentalmente:false,proteccionReforzada:estado!=='adulto_declarado',accesoFamiliarHabilitado:false});
+      return res.status(200).json({ok:true,estado,edadVerificadaDocumentalmente:estado!=='sin_confirmar'&&d?.fechaVerificada===f,proteccionReforzada:estado!=='adulto_declarado'||d?.fechaVerificada!==f,accesoFamiliarHabilitado:false});
     }
 
     // Estado de permisos familiares: la verificación de contacto nunca concede acceso.
