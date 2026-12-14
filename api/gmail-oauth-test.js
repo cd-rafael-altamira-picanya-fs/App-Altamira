@@ -2,10 +2,10 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 
-function hasDirectivaSession(req) {
+function readDirectivaSession(req) {
   const secret = process.env.GESTION_SESSION_SECRET;
   const raw = String(req.headers.cookie || '').split(';').map(v => v.trim()).find(v => v.startsWith('cdra_gestion_session='));
-  if (!secret || !raw) return false;
+  if (!secret || !raw) return null;
   try {
     const token = decodeURIComponent(raw.slice('cdra_gestion_session='.length));
     const [payload, signature] = token.split('.');
@@ -14,7 +14,7 @@ function hasDirectivaSession(req) {
     const a = Buffer.from(signature), b = Buffer.from(expected);
     if (a.length !== b.length || !timingSafeEqual(a, b)) return false;
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    return data.profileId === 'directiva' && data.exp >= Math.floor(Date.now() / 1000);
+    return data.profileId === 'directiva' && Boolean(data.uid) && data.exp > Math.floor(Date.now() / 1000) ? data : null;
   } catch { return false; }
 }
 
@@ -32,7 +32,8 @@ export default async function handler(req, res) {
   if (req.query?.confirm !== 'altamira-gmail-test') {
     return res.status(400).send('Para ejecutar la prueba abre el enlace de prueba completo.');
   }
-  if (!hasDirectivaSession(req)) {
+  const session = readDirectivaSession(req);
+  if (!session) {
     return res.status(403).send('Inicia sesión en la aplicación de pruebas como Directiva y vuelve a abrir este enlace.');
   }
 
@@ -95,6 +96,7 @@ export default async function handler(req, res) {
       ultimaPruebaEn: new Date(),
       ultimoMessageIdPrueba: sent.id
     }, { merge: true });
+    await db.collection('auditoria_seguridad').add({ actorUid:session.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'prueba_envio_gmail_oauth', resource:'configuracion_privada', resourceId:'gmail_oauth', createdAt:FieldValue.serverTimestamp() });
     return res.status(200).send('PRUEBA CORRECTA: Gmail OAuth ha enviado un correo real únicamente a texterdgc@gmail.com. Revisa la bandeja de entrada y spam. ID: ' + sent.id);
   } catch {
     return res.status(500).send('No se pudo completar la prueba de Gmail OAuth. Revisa la configuración y los registros de Preview.');
