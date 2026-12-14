@@ -13821,6 +13821,16 @@ function PanelVehiculosPartido({solicitar,convocados}) {
   const [asignaciones,setAsignaciones]=useState([]);
   const [pasajero,setPasajero]=useState('');
   const [destino,setDestino]=useState('');
+  async function retirar(id){
+    if(ocupado||!window.confirm('¿Liberar esta plaza sin desconvocar al jugador?'))return;
+    setOcupado(true);setMensaje('');
+    try{
+      const data=await solicitar('retirar-pasajero',{jugadorId:id});
+      if(!Array.isArray(data.asignaciones))throw new Error('Respuesta no válida.');
+      setAsignaciones(data.asignaciones);setMensaje('Plaza liberada. Convocatoria conservada.');
+    }catch(e){setMensaje(e.message);}
+    finally{setOcupado(false);}
+  }
   async function asignar(){
     if(ocupado||!pasajero||!destino)return;
     setOcupado(true);setMensaje('');
@@ -13866,7 +13876,7 @@ function PanelVehiculosPartido({solicitar,convocados}) {
       <label>Jugador convocado<select value={pasajero} disabled={ocupado} onChange={e=>setPasajero(e.target.value)}><option value="">Seleccionar jugador</option>{convocados.map(p=><option key={p.id} value={p.id}>{p.nombre}</option>)}</select></label>
       <label>Vehículo<select value={destino} disabled={ocupado} onChange={e=>setDestino(e.target.value)}><option value="">Seleccionar vehículo</option>{lista.map(v=><option key={v.id} value={v.id}>{v.conductor} · {v.vehiculo}</option>)}</select></label>
       <button type="button" className="btn-rsvp" disabled={ocupado||!pasajero||!destino} onClick={asignar}>Asignar pasajero</button>
-      {asignaciones.map(a=><p key={a.jugadorId}>{convocados.find(p=>String(p.id)===a.jugadorId)?.nombre||a.jugadorId} · {lista.find(v=>v.id===a.vehiculoId)?.vehiculo||'Vehículo no disponible'}</p>)}
+      {asignaciones.map(a=><div key={a.jugadorId}><p>{convocados.find(p=>String(p.id)===a.jugadorId)?.nombre||a.jugadorId} · {lista.find(v=>v.id===a.vehiculoId)?.vehiculo||'Vehículo no disponible'}</p><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>retirar(a.jugadorId)}>Liberar plaza</button></div>)}
       <p style={{fontSize:12}}>Ocupación según la última consulta. El servidor comprueba la capacidad al asignar.</p>
     </>}
     {mensaje&&<p role="status">{mensaje}</p>}
