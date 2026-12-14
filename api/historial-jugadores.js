@@ -197,14 +197,146 @@ export default async function handler(req, res) {
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'medallas') {
       const user = await authorizeAttendance(req, auth, false);
       if (user.error) return res.status(403).json({ error: user.error });
-      const [snap, historialSnap] = await Promise.all([
+
+      // Lectura original de premios automáticos: se calculan al consultar la galería,
+      // sin crear, actualizar ni retirar documentos de Firestore.
+      const [medallasSnap, historialSnap, asistenciasSnap, plantillaSnap] = await Promise.all([
         db.collection('medallas_jugadores').limit(2000).get(),
-        db.collection('historial_jugadores').limit(1000).get()
+        db.collection('historial_jugadores').limit(1000).get(),
+        db.collection('asistencias_sesiones').orderBy('fecha', 'desc').limit(5001).get(),
+        db.collection('plantilla').limit(1001).get()
       ]);
-      const todos = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+
+      const todos = medallasSnap.docs.map(d => ({ id: d.id, ...d.data() }))
         .sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
-      // El Salón de la Fama se construye únicamente con bajas reales registradas.
-      // Se conserva la última ficha histórica por jugador y se enlazan sus medallas.
+      const automaticasGuardadas = todos.filter(m => m.origen === 'automatico');
+
+      const slugBasePremios = value => String(value || '').toLowerCase()
+        .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+      const normalizarDorsalPremios = value => String(value || '').trim()
+        .replace(/^#/, '').replace(/^0+(?=\\d)/, '');
+      const clavePlantillaPremios = jugador => {
+        const nombre = slugBasePremios(jugador?.nombre);
+        const rol = String(jugador?.rol || '').toLowerCase();
+        if (!nombre || /directiva|entrenador|reserva|delegado|staff|tecnico/.test(rol)) return '';
+        const dorsal = normalizarDorsalPremios(jugador?.dorsal) || 'sin_dorsal';
+        const categoria = slugBasePremios(jugador?.categoria || '');
+        return categoria ? 'jugador:' + nombre + ':' + categoria + ':' + dorsal : '';
+      };
+      const jugadoresPorClave = new Map();
+      for (const doc of plantillaSnap.docs) {
+        const jugador = doc.data() || {};
+        const id = String(doc.id || '').trim();
+        const clave = clavePlantillaPremios(jugador);
+        const nombre = String(jugador.nombre || '').trim();
+        const categoria = String(jugador.categoria || '').trim();
+        if (!id || !clave || !nombre || !categoria) continue;
+        if (jugadoresPorClave.has(clave)) jugadoresPorClave.set(clave, null);
+        else jugadoresPorClave.set(clave, { id, nombre, categoria });
+      }
+
+      const temporadaDeFecha = fecha => {
+        const texto = String(fecha || '').trim();
+        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(texto)) return '';
+        const [year, month, day] = texto.split('-').map(Number);
+        const fechaReal = new Date(Date.UTC(year, month - 1, day));
+        if (fechaReal.getUTCFullYear() !== year || fechaReal.getUTCMonth() !== month - 1 ||
+            fechaReal.getUTCDate() !== day) return '';
+        return month >= 7 ? year + '/' + String(year + 1).slice(-2) : (year - 1) + '/' + String(year).slice(-2);
+      };
+      const ahora = new Date();
+      const temporadaActual = temporadaDeFecha(ahora.toISOString().slice(0, 10));
+
+      const automaticasCalculadas = [];
+      let avisoAutomaticas = '';
+      if (asistenciasSnap.size > 5000 || plantillaSnap.size > 1000) {
+        avisoAutomaticas = 'No se han calculado los premios automáticos porque se ha alcanzado el límite seguro de lectura.';
+      } else {
+        // Una sola marca por jugador y sesión. Las identidades duplicadas o
+        // las marcas contradictorias se excluyen para no conceder premios incorrectos.
+        const marcasPorSesion = new Map();
+        for (const item of asistenciasSnap.docs) {
+          const registro = item.data() || {};
+          const playerKey = String(registro.playerKey || '').trim();
+          const sessionId = String(registro.sessionId || '').trim();
+          const temporada = temporadaDeFecha(registro.fecha);
+          const estado = String(registro.estado || '').trim();
+          const tipo = String(registro.tipo || '').trim();
+          if (!playerKey || !sessionId || !temporada ||
+              !['asistio', 'falto'].includes(estado) ||
+              !['entrenamiento', 'partido'].includes(tipo)) continue;
+          const jugador = jugadoresPorClave.get(playerKey);
+          if (!jugador) continue;
+          const key = playerKey + '::' + sessionId;
+          const previo = marcasPorSesion.get(key);
+          if (!marcasPorSesion.has(key)) {
+            marcasPorSesion.set(key, {
+              playerKey, sessionId, temporada, estado, tipo, jugadorId: jugador.id,
+              nombre: jugador.nombre, categoria: jugador.categoria, fecha: String(registro.fecha)
+            });
+          } else if (!previo || previo.estado !== estado || previo.tipo !== tipo ||
+                     previo.temporada !== temporada || previo.jugadorId !== jugador.id) {
+            marcasPorSesion.set(key, null);
+          }
+        }
+
+        const grupos = new Map();
+        for (const marca of marcasPorSesion.values()) {
+          if (!marca) continue;
+          const key = marca.jugadorId + '::' + marca.temporada;
+          const grupo = grupos.get(key) || {
+            jugadorId: marca.jugadorId, playerKey: marca.playerKey, nombre: marca.nombre,
+            categoria: marca.categoria, temporada: marca.temporada,
+            sesiones: new Set(), total: 0, asistio: 0, entrenamientos: 0, ultimaFecha: ''
+          };
+          if (grupo.sesiones.has(marca.sessionId)) continue;
+          grupo.sesiones.add(marca.sessionId);
+          grupo.total += 1;
+          if (marca.estado === 'asistio') {
+            grupo.asistio += 1;
+            if (marca.tipo === 'entrenamiento') grupo.entrenamientos += 1;
+          }
+          if (marca.fecha > grupo.ultimaFecha) grupo.ultimaFecha = marca.fecha;
+          grupos.set(key, grupo);
+        }
+
+        const yaExisteAutomatico = (grupo, medallaId) => automaticasGuardadas.some(premio =>
+          String(premio.medallaId || '') === medallaId &&
+          String(premio.temporada || '') === grupo.temporada &&
+          (String(premio.jugadorId || '') === grupo.jugadorId ||
+           String(premio.playerKey || '') === grupo.playerKey)
+        );
+        const crearAutomatica = (grupo, medallaId, motivo) => {
+          // Compatibilidad con los identificadores históricos basados en playerKey.
+          const hash = createHash('sha256')
+            .update([grupo.playerKey, grupo.temporada, medallaId].join(':'))
+            .digest('hex').slice(0, 32);
+          const id = 'auto-' + hash;
+          if (yaExisteAutomatico(grupo, medallaId) ||
+              automaticasGuardadas.some(premio => String(premio.id || '') === id)) return;
+          automaticasCalculadas.push({
+            id, origen: 'automatico', medallaId,
+            jugadorId: grupo.jugadorId, jugadorNombre: grupo.nombre, nombre: grupo.nombre,
+            playerKey: grupo.playerKey, categoria: grupo.categoria,
+            temporada: grupo.temporada, fecha: grupo.ultimaFecha,
+            motivo, archivado: false, soloLectura: true
+          });
+        };
+        for (const grupo of grupos.values()) {
+          if (grupo.asistio >= 10) {
+            crearAutomatica(grupo, 'compromiso', 'Ha alcanzado 10 asistencias reales y únicas en esta temporada.');
+          }
+          if (grupo.total >= 10 && grupo.asistio / grupo.total >= 0.9) {
+            crearAutomatica(grupo, 'constancia', 'Ha conseguido al menos un 90% de asistencia con un mínimo de 10 sesiones únicas registradas.');
+          }
+          if (grupo.entrenamientos >= 20) {
+            crearAutomatica(grupo, 'entrenamiento-ejemplar', 'Ha asistido a 20 entrenamientos reales y únicos en esta temporada.');
+          }
+        }
+      }
+
+      // Se conserva intacta la colección de historial y se mantiene el Salón de la Fama.
       const historicosPorId = new Map();
       for (const docHist of historialSnap.docs) {
         const evento = docHist.data() || {};
@@ -224,24 +356,29 @@ export default async function handler(req, res) {
           });
         }
       }
+
+      const automaticas = [...automaticasGuardadas, ...automaticasCalculadas]
+        .sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
+      const reconocimientosTodos = [...todos, ...automaticasCalculadas];
       const salonFama = [...historicosPorId.values()].map(jugador => {
-        const reconocimientos = todos.filter(m =>
-          String(m.jugadorId || '') === jugador.jugadorId &&
-          !m.archivado
+        const reconocimientos = reconocimientosTodos.filter(m =>
+          String(m.jugadorId || '') === jugador.jugadorId && !m.archivado
         );
         return { ...jugador, reconocimientos };
-      }).sort((a,b) => a.nombre.localeCompare(b.nombre, 'es'));
-      const temporadaActual = (() => {
-        const now = new Date();
-        const year = now.getUTCFullYear();
-        return now.getUTCMonth() >= 6 ? year + '/' + String(year + 1).slice(-2) : (year - 1) + '/' + String(year).slice(-2);
-      })();
+      }).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+
       return res.status(200).json({
         ok: true,
         registros: todos.filter(m => m.origen !== 'automatico'),
-        automaticas: todos.filter(m => m.origen === 'automatico'),
+        automaticas,
         salonFama,
-        temporadaActual
+        temporadaActual,
+        avisoAutomaticas,
+        reglasAutomaticas: [
+          { id: 'compromiso', minimo: 10, fuente: 'asistencias_sesiones' },
+          { id: 'constancia', minimo: 10, porcentaje: 90, fuente: 'asistencias_sesiones' },
+          { id: 'entrenamiento-ejemplar', minimo: 20, fuente: 'asistencias_sesiones' }
+        ]
       });
     }
 
