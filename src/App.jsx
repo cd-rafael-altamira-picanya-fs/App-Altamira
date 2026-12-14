@@ -8269,6 +8269,19 @@ export default function App() {
     setPinLoginInput('');
   };
 
+  const handleRevocarSesionesPropias = async () => {
+    if (!window.confirm('¿Cerrar todas las sesiones de tu cuenta, incluida la de este móvil?')) return;
+    try {
+      const token = await auth.currentUser?.getIdToken(true);
+      if (!token) throw Error('Vuelve a iniciar sesión.');
+      const r = await fetch('/api/gestion-perfil-auth', {method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'revoke-own-sessions'})});
+      const d = await r.json();
+      if (!r.ok || !d.ok) throw Error(d.error || 'No se pudo completar la operación.');
+      handleCerrarSesion();
+      mostrarAlerta('Se han revocado las sesiones de tu cuenta. Vuelve a iniciar sesión.');
+    } catch(e) { mostrarAlerta(e.message || 'No se pudo cerrar las sesiones.'); }
+  };
+
   const handleAbrirEditarPerfil = () => {
     const dorsalActual = String(perfil.dorsal || '').trim();
     setFormNombre(perfil.nombre || '');
@@ -12618,6 +12631,13 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 />
 
                 {perfil?.rol === 'Jugador' && <EstadisticasIndividuales perfil={perfil} partidos={partidosLista} plantilla={plantilla} />}
+                {perfil?.rol === 'Jugador' && !perfil?.gestionProfileId && (
+                  <div className="card form-box">
+                    <div className="info-card-title">Seguridad de la cuenta</div>
+                    <p className="info-card-sub">Si has perdido un dispositivo, puedes revocar las sesiones de tu cuenta. Por seguridad, debes haber iniciado sesión en los últimos cinco minutos.</p>
+                    <button type="button" className="btn-primary" onClick={handleRevocarSesionesPropias}>Cerrar sesiones en todos los dispositivos</button>
+                  </div>
+                )}
 
                 {perfil?.gestionProfileId && (
                   <div className="card form-box">
