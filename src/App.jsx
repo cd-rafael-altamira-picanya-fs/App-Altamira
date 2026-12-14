@@ -5844,6 +5844,7 @@ export default function App() {
   const [identificadorLoginInput, setIdentificadorLoginInput] = useState('');
   const [pinLoginInput, setPinLoginInput] = useState('');
   const [modoRegistroJugador, setModoRegistroJugador] = useState(false);
+  const [formFechaNacimiento, setFormFechaNacimiento] = useState('');
   const [correoPendienteVerificacion, setCorreoPendienteVerificacion] = useState('');
   const [selectorPerfilesGestion, setSelectorPerfilesGestion] = useState(null);
   const [selectorPerfilesJugador, setSelectorPerfilesJugador] = useState(null);
@@ -7702,6 +7703,7 @@ export default function App() {
     // Alta inicial simplificada: los datos deportivos se completan más tarde en Mi perfil.
     if (modoRegistroJugador) {
       const nombreAlta = formNombre.trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(formFechaNacimiento) || formFechaNacimiento > new Date().toISOString().slice(0, 10)) { mostrarAlerta('Introduce una fecha de nacimiento válida.'); return; }
       const correoAlta = formCorreo.trim().toLowerCase();
       const correoConfirmAlta = formCorreoConfirm.trim().toLowerCase();
       const telefonoAlta = limpiarTelefono(formTelefono);
@@ -7801,6 +7803,8 @@ export default function App() {
 
       try {
         await setDoc(doc(db, 'perfiles', idPerfilNuevo), perfilPublico, { merge: true });
+        const respuestaNacimiento = await fetch('/api/fecha-nacimiento', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await credencialNueva.user.getIdToken()}` }, body: JSON.stringify({ perfilId: idPerfilNuevo, fechaNacimiento: formFechaNacimiento }) });
+        if (!respuestaNacimiento.ok) throw new Error('No se pudo guardar la fecha de nacimiento.');
         const listaNueva = deduplicarPerfilesLista([perfilPublico, ...perfilesClub]);
         guardarPerfilesLocal(listaNueva);
       } catch (error) {
@@ -7994,6 +7998,7 @@ export default function App() {
   };
 
   const prepararFormularioRegistroNuevo = () => {
+    setFormFechaNacimiento('');
     setFormNombre('');
     setFormCorreo('');
     setFormCorreoConfirm('');
@@ -9181,6 +9186,10 @@ export default function App() {
                 />
               </div>
 
+              <div className="field-group">
+                <label className="field-label">Fecha de nacimiento *</label>
+                <input type="date" className="field-input" value={formFechaNacimiento} onChange={(e) => setFormFechaNacimiento(e.target.value)} max={new Date().toISOString().slice(0, 10)} autoComplete="bday" required />
+              </div>
               <div className="field-group">
                 <label className="field-label">Teléfono de contacto (ficha del club) *</label>
                 <input
