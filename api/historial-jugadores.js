@@ -192,6 +192,33 @@ export default async function handler(req, res) {
   try {
     const { auth, db } = services();
 
+    // Recogida privada de fecha de nacimiento para el propio jugador autenticado.
+    if ((req.method === 'GET' && String(req.query?.tipo || '') === 'fecha-nacimiento') ||
+        (req.method === 'POST' && req.body?.action === 'guardar-fecha-nacimiento')) {
+      const bearer = String(req.headers.authorization || '');
+      const token = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
+      if (!token) return res.status(401).json({ error: 'Inicia sesión para continuar.' });
+      const decoded = await auth.verifyIdToken(token);
+      if (decoded.email_verified !== true || !decoded.uid) return res.status(403).json({ error: 'Necesitas una cuenta verificada.' });
+      const perfilId = String(req.method === 'GET' ? req.query?.perfilId || '' : req.body?.perfilId || '').trim();
+      if (!perfilId || perfilId.includes('/') || perfilId.length > 180) return res.status(400).json({ error: 'Ficha de jugador no válida.' });
+      const perfilRef = db.collection('perfiles').doc(perfilId);
+      const perfilSnap = await perfilRef.get();
+      const perfilData = perfilSnap.exists ? perfilSnap.data() : null;
+      if (!perfilData || perfilData.authUid !== decoded.uid || perfilData.rol !== 'Jugador') return res.status(403).json({ error: 'No puedes modificar esta ficha.' });
+      const fechaRef = db.collection('fechas_nacimiento_privadas').doc(perfilId);
+      if (req.method === 'GET') {
+        const fechaSnap = await fechaRef.get();
+        return res.status(200).json({ ok: true, completa: Boolean(fechaSnap.exists && /^\\d{4}-\\d{2}-\\d{2}$/.test(String(fechaSnap.data()?.fechaNacimiento || ''))) });
+      }
+      const fechaNacimiento = String(req.body?.fechaNacimiento || '');
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(fechaNacimiento)) return res.status(400).json({ error: 'Indica día, mes y año.' });
+      const fecha = new Date(fechaNacimiento + 'T00:00:00.000Z');
+      if (!Number.isFinite(fecha.getTime()) || fecha.toISOString().slice(0, 10) !== fechaNacimiento || fecha > new Date()) return res.status(400).json({ error: 'La fecha de nacimiento no es válida.' });
+      await fechaRef.set({ fechaNacimiento, authUid: decoded.uid, actualizadoEn: FieldValue.serverTimestamp() }, { merge: true });
+      return res.status(200).json({ ok: true, guardada: true });
+    }
+
     // Premios y medallas: colección independiente. La galería es visible para
     // cualquier usuario verificado; conceder o retirar requiere sesión de gestión.
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'medallas') {
