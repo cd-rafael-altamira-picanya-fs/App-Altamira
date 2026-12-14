@@ -13,7 +13,7 @@ function directiva(req){
  try{const token=decodeURIComponent(cookie.slice(COOKIE_NAME.length+1));const [payload,signature]=token.split('.');if(!payload||!signature)return null;
  const expected=Buffer.from(createHmac('sha256',secret).update(payload).digest('base64url'));const actual=Buffer.from(signature);
  if(expected.length!==actual.length||!timingSafeEqual(expected,actual))return null;
- const s=JSON.parse(Buffer.from(payload,'base64url').toString('utf8'));return s.profileId==='directiva'&&s.rol==='Directiva'&&s.uid&&Number(s.exp)>Math.floor(Date.now()/1000)?s:null;
+ const s=JSON.parse(Buffer.from(payload,'base64url').toString('utf8'));return s.profileId==='directiva'&&s.rol==='Directiva'&&s.uid&&Number.isSafeInteger(s.exp)&&Number.isSafeInteger(s.sessionVersion)&&s.exp>Math.floor(Date.now()/1000)?s:null;
  }catch{return null;}
 }
 const clean=(v,n)=>String(v??'').trim().replace(/[\u0000-\u001f\u007f]/g,' ').slice(0,n);
@@ -63,6 +63,8 @@ export default async function handler(req,res){
   if(!token)return res.status(401).json({error:'Inicia sesión con la cuenta verificada de gestión.'});
   const decoded=await auth.verifyIdToken(token, true);const session=directiva(req);
   if(decoded.email_verified!==true||String(decoded.email||'').trim().toLowerCase()!=='texterdgc@gmail.com'||!session||session.uid!==decoded.uid)return res.status(403).json({error:'Solo Directiva con sesión individual vinculada a esta cuenta puede gestionar las inscripciones.'});
+   const credencial=(await store.collection('gestion_seguridad').doc('perfiles').get()).data()?.credenciales?.directiva;
+   if(!credencial||credencial.mustChangePassword!==false||(credencial.sessionVersion||0)!==(session.sessionVersion||0))return res.status(403).json({error:'La sesión de Directiva ha caducado, ha sido revocada o requiere cambiar la contraseña.'});
   if(req.method==='GET'){const snap=await store.collection('solicitudes_inscripcion_jugadores').orderBy('creadoEn','desc').limit(200).get();await store.collection('auditoria_seguridad').add({actorUid:decoded.uid,actorProfileId:'directiva',actorRole:'Directiva',action:'consultar_solicitudes_inscripcion',resource:'solicitudes_inscripcion_jugadores',resourceId:'ultimas_200',createdAt:FieldValue.serverTimestamp()});return res.status(200).json({ok:true,solicitudes:snap.docs.map(serializar)});}
   if(req.method==='PATCH'){
    const id=clean(req.body?.id,150),estado=clean(req.body?.estado,30),observaciones=clean(req.body?.observaciones,2000);
