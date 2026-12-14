@@ -4192,6 +4192,32 @@ function combinarListasGoleadores(...listas) {
   return resultado;
 }
 
+function PanelAuditoriaPrivada() {
+  const [registros,setRegistros]=useState(null);
+  const [error,setError]=useState('');
+  const [filtro,setFiltro]=useState('');
+  const [cargando,setCargando]=useState(false);
+  async function consultar(){
+    setCargando(true);setError('');setRegistros(null);
+    try {
+      const token=await auth.currentUser?.getIdToken();
+      if(!token) throw Error('Inicia sesión de nuevo.');
+      const r=await fetch('/api/historial-jugadores?tipo=auditoria-seguridad',{credentials:'same-origin',cache:'no-store',headers:{Authorization:'Bearer '+token}});
+      const d=await r.json();
+      if(!r.ok) throw Error(d.error||'Consulta no autorizada');
+      setRegistros(Array.isArray(d.registros)?d.registros:[]);
+    } catch(e){setError(e.message);} finally{setCargando(false);}
+  }
+  const visibles=(registros||[]).filter(x=>[x.actorProfileId,x.actorRole,x.action,x.resource,x.resourceId].some(v=>String(v||'').toLowerCase().includes(filtro.toLowerCase())));
+  return <div className="card form-box">
+    <div className="info-card-title"><Shield size={17}/> Auditoría privada de seguridad</div>
+    <p className="info-card-sub">Últimas 300 operaciones. Consulta registrada y reservada a Directiva. No se guarda una copia local.</p>
+    <button type="button" disabled={cargando} onClick={consultar}>{cargando?'Consultando…':'Consultar / actualizar auditoría'}</button>
+    {error&&<p role="alert">{error}</p>}
+    {registros!==null&&<><input aria-label="Filtrar auditoría" placeholder="Filtrar por perfil, operación o recurso" value={filtro} onChange={e=>setFiltro(e.target.value)}/><p className="info-card-sub">{visibles.length} registros</p>{visibles.map(x=><div key={x.id} style={{padding:10,borderBottom:'1px solid rgba(202,170,53,.25)',overflowWrap:'anywhere'}}><strong>{String(x.action||'Operación')}</strong><div>{String(x.actorRole||'')} · {String(x.actorProfileId||'')}</div><div>{String(x.resource||'')} · {String(x.resourceId||'')}</div><small>{x.createdAt?._seconds!=null?new Date(x.createdAt._seconds*1000).toLocaleString('es-ES'): 'Fecha no disponible'}</small></div>)}</>}
+  </div>;
+}
+
 function EstadisticasIndividuales({ perfil, partidos, plantilla }) {
   const [temporada, setTemporada] = useState('2026/27');
   const [asistencia, setAsistencia] = useState(null);
@@ -12287,6 +12313,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
 
             {perfilSubtab === 'panel-directiva' && isAdmin && perfil?.gestionProfileId === 'directiva' && (
               <section className="gestion-colaboraciones-panel">
+                <PanelAuditoriaPrivada />
                 {renderControlRegistroAsistencia()}
 
                 <div className="card gestion-colaboraciones-cabecera">
