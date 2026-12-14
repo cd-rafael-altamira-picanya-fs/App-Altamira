@@ -1411,12 +1411,18 @@ export default async function handler(req, res) {
       const snap = await db.collection('asistencias_sesiones').where('perfilId','==',id).limit(1001).get();
       if (snap.size > 1000) return res.status(409).json({ error: 'Historial demasiado extenso.' });
       const resumen = { asistio: 0, falto: 0, justificada: 0, retraso: 0, otros: 0 };
-      for (const doc of snap.docs) {
+      const temporada = String(req.query?.temporada || '');
+      if (temporada && !/^20\d{2}\/\d{2}$/.test(temporada)) return res.status(400).json({error:'Temporada no válida.'});
+      const inicio = temporada ? Number(temporada.slice(0,4)) : 0;
+      if (temporada && Number(temporada.slice(5)) !== (inicio+1)%100) return res.status(400).json({error:'Temporada no válida.'});
+      const desde = inicio+'-07-01', hasta = (inicio+1)+'-07-01';
+      const documentos = temporada ? snap.docs.filter(d=>{const f=String(d.data().fecha||'');return /^\d{4}-\d{2}-\d{2}$/.test(f)&&f>=desde&&f<hasta;}) : snap.docs;
+      for (const doc of documentos) {
         const estado = doc.data().estado;
         if (['asistio','falto','justificada','retraso'].includes(estado)) resumen[estado]++;
         else resumen.otros++;
       }
-      return res.status(200).json({ ok: true, total: snap.size, resumen });
+      return res.status(200).json({ ok: true, total: documentos.length, temporada: temporada || null, resumen });
     }
 
     // Confirmación individual de vínculo histórico por Directiva; nunca reasigna un vínculo existente.
