@@ -13816,8 +13816,21 @@ function MiConvocatoriaPartido({partidoId, uid}) {
   </div>;
 }
 
-function PanelVehiculosPartido({solicitar}) {
+function PanelVehiculosPartido({solicitar,convocados}) {
   const [lista,setLista]=useState(null);
+  const [asignaciones,setAsignaciones]=useState([]);
+  const [pasajero,setPasajero]=useState('');
+  const [destino,setDestino]=useState('');
+  async function asignar(){
+    if(ocupado||!pasajero||!destino)return;
+    setOcupado(true);setMensaje('');
+    try{
+      const data=await solicitar('asignar-pasajero',{jugadorId:pasajero,vehiculoId:destino});
+      if(!Array.isArray(data.asignaciones))throw new Error('Respuesta no válida.');
+      setAsignaciones(data.asignaciones);setMensaje('Pasajero asignado.');
+    }catch(e){setMensaje(e.message);}
+    finally{setOcupado(false);}
+  }
   const [conductor,setConductor]=useState('');
   const [vehiculo,setVehiculo]=useState('');
   const [plazas,setPlazas]=useState('0');
@@ -13830,6 +13843,7 @@ function PanelVehiculosPartido({solicitar}) {
       const data=await solicitar(guardar?'guardar-vehiculo':'consultar-vehiculos',guardar?{conductor,vehiculo,plazas:Number(plazas)}:{});
       if(!data.ok||!Array.isArray(data.vehiculos))throw new Error('Respuesta no válida.');
       setLista(data.vehiculos);
+      if(Array.isArray(data.asignaciones))setAsignaciones(data.asignaciones);
       if(guardar){setConductor('');setVehiculo('');setPlazas('0');setMensaje('Vehículo guardado.');}
     }catch(e){setMensaje(e.message);}
     finally{setOcupado(false);}
@@ -13840,7 +13854,7 @@ function PanelVehiculosPartido({solicitar}) {
     {lista!==null&&<>
       <p>Vehículos: {lista.length} · Plazas declaradas: {lista.reduce((n,v)=>n+(Number(v.plazas)||0),0)}</p>
       {lista.map(v=><div key={v.id} style={{borderBottom:'1px solid rgba(202,170,53,.3)',padding:8}}>
-        <p>{v.conductor} · {v.vehiculo} · {v.plazas} plazas</p>
+        <p>{v.conductor} · {v.vehiculo} · {v.plazas} plazas · {asignaciones.filter(a=>a.vehiculoId===v.id).length} ocupadas · {Math.max(0,v.plazas-asignaciones.filter(a=>a.vehiculoId===v.id).length)} libres</p>
         <button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setConductor(v.conductor);setVehiculo(v.vehiculo);setPlazas(String(v.plazas));}}>Actualizar plazas</button>
       </div>)}
       <form style={{display:'grid',gap:8}} onSubmit={e=>{e.preventDefault();operar(true);}}>
@@ -13849,7 +13863,11 @@ function PanelVehiculosPartido({solicitar}) {
         <label>Plazas libres sin contar conductor<input required type="number" min="0" max="8" step="1" disabled={ocupado} value={plazas} onChange={e=>setPlazas(e.target.value)}/></label>
         <button type="submit" className="btn-rsvp" disabled={ocupado}>Guardar vehículo</button>
       </form>
-      <p style={{fontSize:12}}>Las plazas declaradas no representan reservas ni asignaciones de pasajeros.</p>
+      <label>Jugador convocado<select value={pasajero} disabled={ocupado} onChange={e=>setPasajero(e.target.value)}><option value="">Seleccionar jugador</option>{convocados.map(p=><option key={p.id} value={p.id}>{p.nombre}</option>)}</select></label>
+      <label>Vehículo<select value={destino} disabled={ocupado} onChange={e=>setDestino(e.target.value)}><option value="">Seleccionar vehículo</option>{lista.map(v=><option key={v.id} value={v.id}>{v.conductor} · {v.vehiculo}</option>)}</select></label>
+      <button type="button" className="btn-rsvp" disabled={ocupado||!pasajero||!destino} onClick={asignar}>Asignar pasajero</button>
+      {asignaciones.map(a=><p key={a.jugadorId}>{convocados.find(p=>String(p.id)===a.jugadorId)?.nombre||a.jugadorId} · {lista.find(v=>v.id===a.vehiculoId)?.vehiculo||'Vehículo no disponible'}</p>)}
+      <p style={{fontSize:12}}>Ocupación según la última consulta. El servidor comprueba la capacidad al asignar.</p>
     </>}
     {mensaje&&<p role="status">{mensaje}</p>}
   </section>;
@@ -14023,7 +14041,7 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
         <h3>Seguimiento de la convocatoria</h3>
         <PanelDesplazamientoPartido partido={partido}/>
         <FormularioPlanDesplazamiento key={partidoId} solicitar={solicitar}/>
-        <PanelVehiculosPartido key={'transporte:'+partidoId} solicitar={solicitar}/>
+        <PanelVehiculosPartido key={'transporte:'+partidoId} solicitar={solicitar} convocados={grupos[0].items}/>
         <section style={{border:'1px solid rgba(202,170,53,.4)',borderRadius:10,padding:12}}>
           <h4 style={{color:'#f4d36a'}}>Confirmaciones individuales de convocados</h4>
           <button type="button" className="btn-rsvp" disabled={ocupado} onClick={consultarConfirmaciones}>Consultar / actualizar confirmaciones</button>
