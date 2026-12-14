@@ -70,6 +70,8 @@ export default async function handler(req, res) {
         !session || session.uid !== decoded.uid) {
       return res.status(403).json({ error:'Solo Directiva con su sesión individual vinculada a esta cuenta puede gestionar solicitudes.' });
     }
+    const credGestion = (await store.collection('gestion_seguridad').doc('perfiles').get()).data()?.credenciales?.[session.profileId];
+    if (!credGestion || (credGestion.sessionVersion || 0) !== (session.sessionVersion || 0) || credGestion.mustChangePassword !== false) return res.status(403).json({error:'Sesión individual no vigente o contraseña pendiente de actualizar.'});
     if (req.method === 'GET') {
       const snap = await store.collection('solicitudes_colaboradores').orderBy('creadoEn', 'desc').limit(200).get();
       await store.collection('auditoria_seguridad').add({ actorUid:decoded.uid, actorProfileId:session.profileId, actorRole:session.rol, action:'consultar_solicitudes_colaboradores', resource:'solicitudes_colaboradores', resourceId:'ultimas_200', createdAt:FieldValue.serverTimestamp() });
