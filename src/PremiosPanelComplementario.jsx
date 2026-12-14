@@ -117,7 +117,7 @@ export default function PremiosPanelComplementario({
   const fechaEmisionDiploma = new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
   const nombresPremiosDiploma = (jugadorDiploma?.premios || []).map(p => nombrePremio(p).nombre);
   const resumenPremiosDiploma = nombresPremiosDiploma.length
-    ? [...nombresPremiosDiploma.slice(0, 4), ...(nombresPremiosDiploma.length > 4 ? [`y ${nombresPremiosDiploma.length - 4} más`] : [])].join(' · ')
+    ? nombresPremiosDiploma.join(' · ')
     : 'Reconocimiento del club';
 
   return (
@@ -179,7 +179,7 @@ export default function PremiosPanelComplementario({
         .premios-diploma-modelo1 .d1-categoria { font-family:Georgia,serif; color:#102b4e; font-size:clamp(19px,3vw,34px); font-style:italic; font-weight:700; margin:0 0 5px; }
         .premios-diploma-modelo1 .d1-mensaje { font-family:Georgia,serif; color:#102b4e; font-size:clamp(12px,2vw,22px); margin:0; }
         .premios-diploma-modelo1 .d1-temporada { font-family:Georgia,serif; color:#102b4e; font-size:clamp(15px,2.4vw,28px); margin:2px 0 0; }
-        .premios-diploma-modelo1 .d1-reconocimientos { max-width:88%; margin:4px auto 0; color:#102b4e; font-family:Georgia,serif; font-size:clamp(10px,1.25vw,15px); line-height:1.2; overflow-wrap:anywhere; }
+        .premios-diploma-modelo1 .d1-reconocimientos { width:88%; max-width:88%; margin:4px auto 0; color:#102b4e; font-family:Georgia,serif; font-size:clamp(9px,1.1vw,13px); line-height:1.15; overflow-wrap:anywhere; word-break:normal; }
         .premios-diploma-modelo1 .d1-fecha { margin-top:3px; color:#102b4e; font-family:Georgia,serif; font-size:clamp(10px,1.2vw,14px); }
 
         .premios-diploma-modelo1 .d1-firmas { display:flex; justify-content:space-around; gap:30px; width:82%; margin-top:8px; color:#102b4e; font-family:Georgia,serif; font-size:clamp(13px,2vw,23px); }
@@ -223,7 +223,7 @@ export default function PremiosPanelComplementario({
             page-break-inside: avoid !important; break-inside: avoid !important;
           }
           .premios-diploma-modelo1 .d1-marco { height: 100% !important; min-height: 0 !important; padding: 4mm 7mm !important; box-sizing: border-box !important; }
-          .premios-diploma-modelo1 .d1-reconocimientos { max-width: 88% !important; font-size: 8pt !important; line-height: 1.15 !important; }
+          .premios-diploma-modelo1 .d1-reconocimientos { width: 88% !important; max-width: 88% !important; font-size: 7.5pt !important; line-height: 1.1 !important; overflow-wrap: anywhere !important; }
           .premios-diploma-modelo1 .d1-fecha { font-size: 8pt !important; }
           .premios-no-print { display: none !important; visibility: hidden !important; }
         }
