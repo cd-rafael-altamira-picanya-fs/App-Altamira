@@ -333,6 +333,30 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true,verificado:false});
     }
 
+    // Retirada reversible: conserva el contacto en archivo privado y anula su verificación.
+    if(req.method==='POST' && req.body?.action==='retirar-contacto-adicional'){
+      const user=await authorizeAttendance(req,auth,false);
+      if(user.error||user.management)return res.status(403).json({error:'Solo el titular de la ficha.'});
+      const id=String(req.body?.perfilId||''),contactoId=String(req.body?.contactoId||'');
+      if(!id||id.includes('/')||id==='.'||id==='..'||Buffer.byteLength(id,'utf8')>1500||!/^[a-f0-9]{64}$/.test(contactoId)||req.body?.confirmacion!==true)return res.status(400).json({error:'Confirma la retirada.'});
+      const ref=db.collection('contactos_familiares_adicionales').doc(id);
+      const archivo=ref.collection('retirados').doc();
+      const ok=await db.runTransaction(async tx=>{
+        const p=await tx.get(db.collection('perfiles').doc(id)),d=await tx.get(ref);
+        if(p.data()?.authUid!==user.uid||p.data()?.rol!=='Jugador')return false;
+        const contactos=d.data()?.contactos;
+        if(!Array.isArray(contactos))return false;
+        const c=contactos.find(x=>x.id===contactoId);
+        if(!c||c.nombre!==req.body?.nombre||c.telefono!==req.body?.telefono||c.relacion!==req.body?.relacion)return false;
+        tx.create(archivo,{contacto:{...c,verificado:false,revisadoEn:null,revisadoPor:null},retiradoEn:FieldValue.serverTimestamp(),retiradoPor:user.uid});
+        tx.update(ref,{contactos:contactos.filter(x=>x.id!==contactoId),actualizadoEn:FieldValue.serverTimestamp()});
+        tx.set(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorRole:'Jugador',action:'retirar_contacto_adicional',resource:'contactos_familiares_adicionales',resourceId:id,createdAt:FieldValue.serverTimestamp()});
+        return true;
+      });
+      if(!ok)return res.status(409).json({error:'Contacto cambiado o no autorizado. Vuelve a consultar.'});
+      return res.status(200).json({ok:true});
+    }
+
     // Contactos adicionales: independientes del contacto principal y sin permisos de acceso.
     if ((req.method === 'GET' && req.query?.tipo === 'mis-contactos-adicionales') ||
         (req.method === 'POST' && req.body?.action === 'anadir-contacto-adicional')) {
