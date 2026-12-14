@@ -6215,11 +6215,11 @@ export default function App() {
     ];
     try {
       const guardado = JSON.parse(localStorage.getItem('cdra_perfil') || 'null');
-      const predeterminado = guardado?.gestionProfileId === 'directiva' ? 'panel-directiva' : 'mi-perfil';
+      const predeterminado = ['directiva','dani','sergio'].includes(guardado?.gestionProfileId) ? 'panel-directiva' : 'mi-perfil';
       const subtabGuardada = sessionStorage.getItem('cdra_perfil_subtab') || localStorage.getItem('cdra_perfil_subtab');
       if (!opcionesPerfil.includes(subtabGuardada)) return predeterminado;
-      if (subtabGuardada.startsWith('directiva-') && guardado?.gestionProfileId !== 'directiva') return predeterminado;
-      if (['panel-directiva', 'usuarios', 'colaboraciones'].includes(subtabGuardada) && guardado?.gestionProfileId !== 'directiva') return predeterminado;
+      if (subtabGuardada.startsWith('directiva-') && !['directiva','dani','sergio'].includes(guardado?.gestionProfileId)) return predeterminado;
+      if (['panel-directiva', 'usuarios', 'colaboraciones'].includes(subtabGuardada) && !['directiva','dani','sergio'].includes(guardado?.gestionProfileId)) return predeterminado;
       return subtabGuardada;
     } catch {
       return 'mi-perfil';
@@ -6275,13 +6275,13 @@ export default function App() {
     catch (error) { console.warn('No se pudo leer el estado local de Directiva.', error); return false; }
   });
   useEffect(() => {
-    if (tab !== 'perfil' || !areaDirectivaActual || !isAdmin || perfil?.gestionProfileId !== 'directiva') return;
+    if (tab !== 'perfil' || !areaDirectivaActual || !isAdmin || !['directiva','dani','sergio'].includes(perfil?.gestionProfileId)) return;
     setFormAreaDirectiva({}); setEditandoRegistroArea('');
     cargarRegistrosAreaDirectiva(areaDirectivaActual.area);
   }, [tab, perfilSubtab, isAdmin, perfil?.gestionProfileId]);
 
   useEffect(() => {
-    if (tab !== 'perfil' || perfilSubtab !== 'directiva-tareas' || !isAdmin || perfil?.gestionProfileId !== 'directiva') return;
+    if (tab !== 'perfil' || perfilSubtab !== 'directiva-tareas' || !isAdmin || !['directiva','dani','sergio'].includes(perfil?.gestionProfileId)) return;
     cargarTareasDirectiva();
   }, [tab, perfilSubtab, isAdmin, perfil?.gestionProfileId, cargarTareasDirectiva]);
   const [firebaseOk, setFirebaseOk] = useState(false);
@@ -6685,7 +6685,7 @@ export default function App() {
   const [recargarSolicitudesColaborador, setRecargarSolicitudesColaborador] = useState(0);
 
   useEffect(() => {
-    if (perfilSubtab !== 'colaboraciones' || !isAdmin || perfil?.gestionProfileId !== 'directiva') return;
+    if (perfilSubtab !== 'colaboraciones' || !isAdmin || !['directiva','dani','sergio'].includes(perfil?.gestionProfileId)) return;
     let cancelado = false;
     setCargandoSolicitudesColaborador(true);
     setErrorSolicitudesColaborador('');
@@ -6759,7 +6759,7 @@ export default function App() {
     leerListaLocal('cdra_plantilla_local', []).filter((jugador) => !esJugadorDeDemostracion(jugador))
   );
   useEffect(() => {
-    if (tab !== 'perfil' || perfilSubtab !== 'directiva-seguimiento' || !isAdmin || perfil?.gestionProfileId !== 'directiva') return;
+    if (tab !== 'perfil' || perfilSubtab !== 'directiva-seguimiento' || !isAdmin || !['directiva','dani','sergio'].includes(perfil?.gestionProfileId)) return;
     const primerJugador = plantilla.find(j=>String(j?.id||'').trim());
     if (!jugadorSeguimientoId && primerJugador) setJugadorSeguimientoId(String(primerJugador.id));
     if (jugadorSeguimientoId) cargarSeguimientoJugador(jugadorSeguimientoId);
@@ -8043,7 +8043,7 @@ export default function App() {
     const edadLimpia = normalizarEdad(perfilDatos.edad);
     const categoriaAnterior = String(existente?.categoria || '').trim();
     const categoriaNueva = String(perfilDatos.categoria || '').trim();
-    if (perfil?.gestionProfileId === 'directiva' && !existente && categoriaNueva) {
+    if (['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && !existente && categoriaNueva) {
       try {
         await solicitarHistorialJugadores('registrar', {
           tipo: 'alta', jugadorId: idJugador, nombre: String(perfilDatos.nombre || '').trim(),
@@ -8053,7 +8053,7 @@ export default function App() {
       } catch (error) {
         mostrarAlerta('El jugador se ha guardado, pero no se pudo registrar su alta en el historial: ' + error.message);
       }
-    } else if (perfil?.gestionProfileId === 'directiva' && existente && categoriaAnterior !== categoriaNueva && categoriaNueva) {
+    } else if (['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && existente && categoriaAnterior !== categoriaNueva && categoriaNueva) {
       try {
         await solicitarHistorialJugadores('registrar', {
           tipo: 'cambio_categoria', jugadorId: idJugador, nombre: String(perfilDatos.nombre || '').trim(),
@@ -10176,9 +10176,9 @@ export default function App() {
                     const data = await response.json();
                     if(!response.ok) throw new Error(data.error||'No se pudo validar la contraseña.');
                     const perfilGestion = {...perfilGestionPendiente,authUid:selectorPerfilesGestion?.uid||auth.currentUser?.uid,correo:'texterdgc@gmail.com',pinUsuario:'',esReservaDirectiva:true,gestionProfileId:profileId};
-                    setPerfil(perfilGestion); if(profileId==='directiva') setPerfilSubtab('panel-directiva'); else setPerfilSubtab('mi-perfil'); guardarLocalSeguro('cdra_perfil',perfilGestion); guardarLocalSeguro('cdra_sesion_activa',data.mustChangePassword?'0':'1');
-                    if(profileId==='directiva') guardarLocalSeguro('cdra_admin_activa','1'); else localStorage.removeItem('cdra_admin_activa'); sessionStorage.removeItem('cdra_admin_activa');
-                    setIsAdmin(profileId==='directiva'); setSesionIniciada(!data.mustChangePassword); setForzarOnboarding(false);
+                    setPerfil(perfilGestion); if(['directiva','dani','sergio'].includes(profileId)) setPerfilSubtab('panel-directiva'); else setPerfilSubtab('mi-perfil'); guardarLocalSeguro('cdra_perfil',perfilGestion); guardarLocalSeguro('cdra_sesion_activa',data.mustChangePassword?'0':'1');
+                    if(['directiva','dani','sergio'].includes(profileId)) guardarLocalSeguro('cdra_admin_activa','1'); else localStorage.removeItem('cdra_admin_activa'); sessionStorage.removeItem('cdra_admin_activa');
+                    setIsAdmin(['directiva','dani','sergio'].includes(profileId)); setSesionIniciada(!data.mustChangePassword); setForzarOnboarding(false);
                     setCorreoPendienteVerificacion(''); setPinLoginInput(''); setSelectorPerfilesGestion(null); setPerfilGestionPendiente(null); setClaveGestionInput('');
                     setForzarCambioClaveGestion(Boolean(data.mustChangePassword));
                     if(!data.mustChangePassword) irAAvisosAlEntrar();
@@ -11985,7 +11985,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                       <div className="medallas-galeria-texto medallas-galeria-categoria" style={{textAlign:'center',fontSize:10,marginTop:3}}>{m.categoria} · {m.temporada}</div>
                       {m.motivo && <p className="medallas-galeria-texto medallas-galeria-motivo" style={{fontSize:11,margin:'8px 0',textAlign:'center'}}>{m.motivo}</p>}
                       <div className="medallas-galeria-texto medallas-galeria-concesion" style={{fontSize:10,textAlign:'center'}}>{m.origen==='automatico'?'Conseguida automáticamente':'Concedida por '+(m.concedidoPor||'Entrenador/Directiva')}</div>
-                      {m.origen!=='automatico' && perfil?.gestionProfileId==='directiva' && <button type="button" className="btn-danger medallas-galeria-retirar" style={{width:'100%',marginTop:'auto',paddingTop:8,display:'flex',alignItems:'center',justifyContent:'center',textAlign:'center',flexShrink:0}} onClick={()=>revocarMedallaManual(m)}>Retirar</button>}
+                      {m.origen!=='automatico' && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && <button type="button" className="btn-danger medallas-galeria-retirar" style={{width:'100%',marginTop:'auto',paddingTop:8,display:'flex',alignItems:'center',justifyContent:'center',textAlign:'center',flexShrink:0}} onClick={()=>revocarMedallaManual(m)}>Retirar</button>}
                     </article>;
                   })}
                 </div>
@@ -12018,7 +12018,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               <button type="button" className={`subtab ${vistaPlantilla === 'activa' ? 'active' : ''}`} onClick={() => setVistaPlantilla('activa')}>
                 Plantilla actual
               </button>
-              {(perfil?.gestionProfileId === 'directiva' || perfil?.gestionProfileId === 'dani' || perfil?.gestionProfileId === 'sergio') && (
+              {(['directiva','dani','sergio'].includes(perfil?.gestionProfileId) || perfil?.gestionProfileId === 'dani' || perfil?.gestionProfileId === 'sergio') && (
                 <button type="button" className={`subtab ${vistaPlantilla === 'historial' ? 'active' : ''}`} onClick={() => { setVistaPlantilla('historial'); cargarHistorialJugadores(); }}>
                   Historial de jugadores
                 </button>
@@ -12278,7 +12278,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
             <div className="section-header club-themed-header">
               <h2 className="section-title"><Bell size={19} /> Club y Avisos</h2>
               <div className="subtabs section-switcher club-themed-tabs" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit, minmax(0, 1fr))",width:"100%",margin:0}}>
-                {perfil?.gestionProfileId === 'directiva' && sesionIniciada && (
+                {['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && sesionIniciada && (
                   <button
                     type="button"
                     className="subtab" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:5,whiteSpace:"normal",minWidth:0,userSelect:"none"}}
@@ -12527,7 +12527,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
           </div>
         )}
 
-        {tab === 'inscripciones' && <React.Suspense fallback={<p role="status" className="info-card-sub">Cargando inscripciones…</p>}><InscripcionesPublicas esDirectiva={Boolean(isAdmin && perfil?.gestionProfileId === 'directiva')} /></React.Suspense>}
+        {tab === 'inscripciones' && <React.Suspense fallback={<p role="status" className="info-card-sub">Cargando inscripciones…</p>}><InscripcionesPublicas esDirectiva={Boolean(isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId))} /></React.Suspense>}
 
         {tab === 'patrocinadores' && (
           <section className="patrocinadores-page">
@@ -12790,7 +12790,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
           <div>
             <div className="section-header club-themed-header" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12}}>
               <h2 className="section-title"><User size={19} /> Mi Perfil y Usuarios</h2>
-              {isAdmin && perfil?.gestionProfileId === 'directiva' && (
+              {isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && (
                 <button
                   type="button"
                   aria-label="Abrir menú de Directiva"
@@ -12803,7 +12803,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               )}
             </div>
 
-            {menuDirectivaAbierto && isAdmin && perfil?.gestionProfileId === 'directiva' && (
+            {menuDirectivaAbierto && isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && (
               <div
                 role="presentation"
                 onClick={() => setMenuDirectivaAbierto(false)}
@@ -12861,7 +12861,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               </div>
             )}
 
-            {perfilSubtab === 'panel-directiva' && isAdmin && perfil?.gestionProfileId === 'directiva' && (
+            {perfilSubtab === 'panel-directiva' && isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && (
               <section className="gestion-colaboraciones-panel">
                 <PanelAuditoriaPrivada />
                 <PanelCopiasDeportivas />
@@ -12921,7 +12921,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               </section>
             )}
 
-            {(['directiva-tareas','directiva-documentos','directiva-economia','directiva-seguimiento','directiva-agenda'].includes(perfilSubtab) || Boolean(AREAS_GESTION_DIRECTIVA[perfilSubtab])) && isAdmin && perfil?.gestionProfileId === 'directiva' && (
+            {(['directiva-tareas','directiva-documentos','directiva-economia','directiva-seguimiento','directiva-agenda'].includes(perfilSubtab) || Boolean(AREAS_GESTION_DIRECTIVA[perfilSubtab])) && isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && (
               <section className="gestion-colaboraciones-panel">
                 <div className="card gestion-colaboraciones-cabecera">
                   <div className="info-card-title"><Shield size={19}/> Área de gestión de Directiva</div>
@@ -13288,7 +13288,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               </div>
             )}
 
-            {perfilSubtab === 'colaboraciones' && isAdmin && perfil?.gestionProfileId === 'directiva' && (
+            {perfilSubtab === 'colaboraciones' && isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && (
               <div className="gestion-colaboraciones-panel">
                 <div className="card gestion-colaboraciones-cabecera">
                   <div className="info-card-title"><Handshake size={19} /> Panel privado de colaboradores</div>
