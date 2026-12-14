@@ -151,6 +151,14 @@ export default function PremiosPanelComplementario({
         }
         body { position:relative !important; }
         body * { visibility:visible !important; }
+        .premios-diploma-print {
+          display:block !important; position:relative !important; inset:auto !important;
+          width:297mm !important; height:210mm !important;
+          min-width:297mm !important; min-height:210mm !important;
+          max-width:297mm !important; max-height:210mm !important;
+          margin:0 !important; padding:0 !important; overflow:hidden !important;
+          box-sizing:border-box !important;
+        }
         .d1-hoja {
           display:block !important; position:relative !important;
           width:297mm !important; height:210mm !important;
