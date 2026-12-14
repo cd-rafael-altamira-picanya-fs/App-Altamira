@@ -9108,7 +9108,7 @@ export default function App() {
                 onChange={(e) => setPinLoginInput(e.target.value)}
                 required
               />
-              <button type="submit" className="btn-primary">Entrar</button>
+              <button type="submit" className="btn-primary" style={{border:'2px solid #CAAA35'}}>Entrar</button>
               <button type="button" className="btn-rsvp auth-secondary-btn" onClick={handleRecuperarContrasena}>
                 ¿Has olvidado tu contraseña?
               </button>
@@ -9213,7 +9213,7 @@ export default function App() {
                 />
               </div>
 
-              <button type="submit" className="btn-primary">Completar Registro y Entrar</button>
+              <button type="submit" className="btn-primary" style={{border:'2px solid #CAAA35'}}>Completar Registro y Entrar</button>
               <button
                 type="button"
                 className="btn-rsvp auth-secondary-btn"
