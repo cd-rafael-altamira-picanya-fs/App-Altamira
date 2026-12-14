@@ -5011,9 +5011,9 @@ export function obtenerCalendarioBaseCategoria(codigoEquipo) {
       return PARTIDOS_JUVENIL_CAPTURAS_FFCV;
     case '26848':
       return PARTIDOS_VALENTA_CAPTURAS_FFCV;
-    // Benjamín dispone de su propio calendario base y sus propias actas.
+    // Benjamín no tiene un calendario de respaldo definido en esta API.
     case '904778052':
-      return PARTIDOS_BASE_FFCV;
+      return [];
     default:
       return [];
   }
