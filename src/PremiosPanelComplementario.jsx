@@ -79,7 +79,7 @@ const ajustarMarcoDiploma = marco => {
 
 export default function PremiosPanelComplementario({
   registros = [], automaticas = [], temporadaActual = '2026/27',
-  categoria = 'todo', temporada = 'actual', ultimaActualizacion = ''
+  categoria = 'todo', temporada = 'actual', ultimaActualizacion = '', mostrarAvisoClub
 }) {
   const [jugadorDiploma, setJugadorDiploma] = useState(null);
   const diplomaHojaRef = useRef(null);
@@ -124,7 +124,7 @@ export default function PremiosPanelComplementario({
     if (!hojaOriginal) return;
     const printWindow = window.open('', '_blank');
     if (!printWindow) {
-      window.alert('Permite las ventanas emergentes para imprimir el diploma.');
+      mostrarAvisoClub?.('Permite las ventanas emergentes para imprimir el diploma.');
       return;
     }
 
