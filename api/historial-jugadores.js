@@ -275,6 +275,38 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true,verificado:decision==='verificar'});
     }
 
+    // Contactos adicionales: independientes del contacto principal y sin permisos de acceso.
+    if ((req.method === 'GET' && req.query?.tipo === 'mis-contactos-adicionales') ||
+        (req.method === 'POST' && req.body?.action === 'anadir-contacto-adicional')) {
+      const user = await authorizeAttendance(req, auth, false);
+      if (user.error || user.management) return res.status(403).json({error:'Solo el titular de la ficha.'});
+      const id = String((req.method === 'GET' ? req.query?.perfilId : req.body?.perfilId)||'');
+      if (!id || id.includes('/') || id === '.' || id === '..' || Buffer.byteLength(id,'utf8')>1500) return res.status(400).json({error:'Ficha no válida.'});
+      const perfilRef = db.collection('perfiles').doc(id);
+      const ficha = (await perfilRef.get()).data();
+      if (!ficha || ficha.authUid !== user.uid || ficha.rol !== 'Jugador') return res.status(403).json({error:'Ficha no autorizada.'});
+      const ref = db.collection('contactos_familiares_adicionales').doc(id);
+      if(req.method === 'GET'){
+        const d=(await ref.get()).data();
+        return res.status(200).json({ok:true,contactos:(Array.isArray(d?.contactos)?d.contactos:[]).map(c=>({id:c.id,nombre:c.nombre,telefono:c.telefono,relacion:c.relacion,verificado:false}))});
+      }
+      const nombre=String(req.body?.nombre||'').trim(), telefono=String(req.body?.telefono||'').trim(), relacion=String(req.body?.relacion||'');
+      const numero=telefono.replace(/[^0-9]/g,'');
+      if(nombre.length<2||nombre.length>120||!/^[+0-9 ()-]{7,25}$/.test(telefono)||numero.length<7||!['madre','padre','tutor_legal','otro_familiar'].includes(relacion)||req.body?.autorizacionContacto!==true)return res.status(400).json({error:'Comprueba los datos y la autorización de contacto.'});
+      const contactoId=createHash('sha256').update(numero).digest('hex');
+      const ok=await db.runTransaction(async tx=>{
+        const p=await tx.get(perfilRef), d=await tx.get(ref), principal=await tx.get(db.collection('contactos_tutores_privados').doc(id));
+        if(p.data()?.authUid!==user.uid||p.data()?.rol!=='Jugador')return false;
+        const contactos=Array.isArray(d.data()?.contactos)?d.data().contactos:[];
+        if(contactos.length>=4||contactos.some(c=>c.id===contactoId)||String(principal.data()?.telefono||'').replace(/[^0-9]/g,'')===numero)return false;
+        tx.set(ref,{contactos:[...contactos,{id:contactoId,nombre,telefono,relacion,verificado:false}],actualizadoEn:FieldValue.serverTimestamp()},{merge:true});
+        tx.set(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorRole:'Jugador',action:'anadir_contacto_adicional',resource:'contactos_familiares_adicionales',resourceId:id,createdAt:FieldValue.serverTimestamp()});
+        return true;
+      });
+      if(!ok)return res.status(409).json({error:'Contacto duplicado, límite alcanzado o ficha no autorizada.'});
+      return res.status(200).json({ok:true});
+    }
+
     // Contacto de tutor declarado por el titular. No concede permisos de acceso al tutor.
     if ((req.method === 'GET' && req.query?.tipo === 'mi-contacto-tutor') ||
         (req.method === 'POST' && req.body?.action === 'guardar-contacto-tutor')) {
