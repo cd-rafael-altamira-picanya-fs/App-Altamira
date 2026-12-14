@@ -261,9 +261,9 @@ export default function PremiosPanelComplementario({
         .premios-diploma-modelo1 .d1-firmas { display:flex; flex:0 0 7%; min-height:0; align-items:center; justify-content:space-around; gap:20px; width:82%; margin:0; color:#102b4e; font-family:Georgia,serif; font-size:clamp(8px,1.1vw,14px); }
         .premios-diploma-modelo1 .d1-firma { width:38%; padding-bottom:12px; }
 
-        /* Modelo 1: composición equilibrada, textos centrados y columna propia para los premios. */
-        .premios-diploma-modelo1 { overflow-x:auto; }
-        .premios-diploma-modelo1 .d1-hoja { min-width:760px; }
+        /* Vista adaptable: el diploma nunca fuerza un ancho mínimo en móviles. */
+        .premios-diploma-modelo1 { width:100%; max-width:100%; min-width:0; overflow:visible; }
+        .premios-diploma-modelo1 .d1-hoja { width:100%; max-width:100%; min-width:0; }
         .premios-diploma-modelo1 .d1-contenido {
           display:flex !important; flex-direction:column !important; justify-content:center !important;
           align-items:center !important; gap:clamp(3px,.55vh,7px) !important;
@@ -448,7 +448,7 @@ export default function PremiosPanelComplementario({
         </div> : <p style={{fontSize:11,color:'#64748b'}}>El historial aparecerá cuando existan reconocimientos.</p>}
       </section>
 
-      {jugadorDiploma && <section className="card premios-panel-diploma" style={{padding:14,background:"#fff",color:"#102b4e",border:"2px solid #caaa35"}}>
+      {jugadorDiploma && <section className="card premios-panel-diploma" style={{width:'100%',maxWidth:'100%',minWidth:0,boxSizing:'border-box',overflow:'hidden',padding:14,background:"#fff",color:"#102b4e",border:"2px solid #caaa35"}}>
         <div className="premios-diploma-print premios-diploma-modelo1">
           <div className="d1-hoja" ref={diplomaHojaRef} style={{"--d1-columns": listaPremiosDiploma.length > 20 ? 3 : 2}}>
             <div className="d1-bandas arriba" />
