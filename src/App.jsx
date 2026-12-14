@@ -7066,6 +7066,63 @@ export default function App() {
     cargarRegistrosAsistenciaSesiones();
   }, [sesionIniciada, perfil?.gestionProfileId, cargarRegistrosAsistenciaSesiones]);
 
+  const imprimirInformeColectivoAsistencia = () => {
+    const ventana = window.open('', '_blank');
+    if (!ventana) {
+      setErrorRegistroAsistencia('Permite ventanas emergentes para imprimir el informe colectivo.');
+      return;
+    }
+    ventana.opener = null;
+    const doc = ventana.document;
+    doc.title = 'Informe colectivo de asistencia';
+    doc.body.style.cssText = 'font-family:Arial,sans-serif;color:#102a4b;padding:24px;line-height:1.5';
+    const agregar = (tag, texto, padre = doc.body) => {
+      const elemento = doc.createElement(tag);
+      elemento.textContent = String(texto ?? '');
+      padre.appendChild(elemento);
+      return elemento;
+    };
+    agregar('h1', 'C.D. Rafael Altamira Picanya');
+    agregar('h2', 'Informe colectivo de asistencia');
+    agregar('p', 'Fecha de consulta: ' + new Date().toLocaleDateString('es-ES'));
+    agregar('p', 'Sesiones registradas: ' + resumenEstadisticasAsistencia.sesiones);
+    agregar('p', 'Asistencia efectiva a entrenamientos: ' + (resumenEstadisticasAsistencia.porcentajeEntrenos === null ? 'Sin sesiones computables' : resumenEstadisticasAsistencia.porcentajeEntrenos + '%'));
+    agregar('p', 'Asistencia efectiva a partidos: ' + (resumenEstadisticasAsistencia.porcentajePartidos === null ? 'Sin sesiones computables' : resumenEstadisticasAsistencia.porcentajePartidos + '%'));
+    agregar('p', 'Los retrasos cuentan como presencia. Las ausencias justificadas se muestran por separado y no penalizan el porcentaje efectivo.');
+    const tabla = doc.createElement('table');
+    tabla.style.cssText = 'width:100%;border-collapse:collapse;margin-top:18px';
+    const encabezado = doc.createElement('tr');
+    ['Jugador','Categoría','Entrenamientos (A/F/J/R)','Partidos (A/F/J/R)','Asistencia efectiva'].forEach(texto => {
+      const celda = agregar('th', texto, encabezado);
+      celda.style.cssText = 'text-align:left;border-bottom:2px solid #102a4b;padding:7px';
+    });
+    tabla.appendChild(encabezado);
+    resumenEstadisticasAsistencia.jugadores.forEach(jugador => {
+      const fila = doc.createElement('tr');
+      const celdas = [
+        jugador.nombre,
+        jugador.categoria,
+        [jugador.entrenamientos.asistio,jugador.entrenamientos.falto,jugador.entrenamientos.justificada,jugador.entrenamientos.retraso].join(' / '),
+        [jugador.partidos.asistio,jugador.partidos.falto,jugador.partidos.justificada,jugador.partidos.retraso].join(' / '),
+        jugador.porcentaje === null ? 'Sin sesiones computables' : jugador.porcentaje + '%'
+      ];
+      celdas.forEach(texto => {
+        const celda = agregar('td', texto, fila);
+        celda.style.cssText = 'border-bottom:1px solid #ccd3dc;padding:7px;vertical-align:top';
+      });
+      tabla.appendChild(fila);
+    });
+    doc.body.appendChild(tabla);
+    agregar('p', 'A = asistió · F = faltó · J = ausencia justificada · R = retraso');
+    agregar('p', 'Documento interno de gestión del club.');
+    const boton = agregar('button', 'Imprimir / Guardar como PDF');
+    boton.onclick = () => ventana.print();
+    const estilo = doc.createElement('style');
+    estilo.textContent = '@media print { button { display:none; } }';
+    doc.head.appendChild(estilo);
+    ventana.focus();
+  };
+
   const renderControlRegistroAsistencia = () => (
     <div className="card form-box" style={{marginTop:12,border:'1px solid rgba(202,170,53,.4)'}}>
       <div className="info-card-title"><Calendar size={17}/> Registro de asistencia real</div>
@@ -7110,7 +7167,10 @@ export default function App() {
       </div>
       {errorRegistroAsistencia && <p className="info-card-sub" role="status" style={{marginTop:8}}>{errorRegistroAsistencia}</p>}
       <div style={{marginTop:15,borderTop:'1px solid rgba(202,170,53,.25)',paddingTop:12}}>
-        <div className="info-card-title">Estadísticas acumuladas</div>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+          <div className="info-card-title">Estadísticas acumuladas</div>
+          <button type="button" className="btn-rsvp" onClick={imprimirInformeColectivoAsistencia} disabled={!resumenEstadisticasAsistencia.jugadores.length} style={{padding:'8px 11px'}}>Imprimir informe colectivo</button>
+        </div>
         <div className="gestion-colaboraciones-resumen" style={{marginTop:8}}>
           <div><strong>{resumenEstadisticasAsistencia.sesiones}</strong><span>Sesiones registradas</span></div>
           <div><strong>{resumenEstadisticasAsistencia.porcentajeEntrenos===null?'—':resumenEstadisticasAsistencia.porcentajeEntrenos+'%'}</strong><span>Asistencia a entrenamientos</span></div>
