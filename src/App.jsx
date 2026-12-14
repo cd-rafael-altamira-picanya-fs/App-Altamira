@@ -12375,6 +12375,19 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   handleAbrirEditarPerfil={handleAbrirEditarPerfil}
                 />
 
+                {perfil?.rol === 'Jugador' && (
+                  <div className="card form-box">
+                    <div className="info-card-title">Estadísticas individuales</div>
+                    <p className="info-card-sub">Temporada actual · Actas FFCV</p>
+                    <div>Goles registrados: {golesPorJugadorHistorial?.temporadaActual?.get(String(perfil.id)) ?? 'Sin datos'}</div>
+                    <div>Partidos disputados: Sin datos consolidados</div>
+                    <div>Titularidades y suplencias: Sin datos consolidados</div>
+                    <div>Tarjetas amarillas y rojas: Sin datos consolidados</div>
+                    <div>Victorias, empates y derrotas: Sin datos consolidados</div>
+                    <div>Porcentaje de asistencia: Sin datos consolidados</div>
+                  </div>
+                )}
+
                 {perfil?.gestionProfileId && (
                   <div className="card form-box">
                     <div className="info-card-title">Seguridad de la cuenta</div>
