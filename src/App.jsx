@@ -10901,6 +10901,12 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               <div style={{color:'#fff',fontSize:12,marginTop:8}}>Temporada actual: <strong className="premios-texto-dorado" style={{color:'#f4d36a'}}>{medallasDatos.temporadaActual}</strong> · Ranking público por categoría.</div>
             </div>
 
+            <div className="card" style={{padding:14,marginTop:12,background:'#102b55',border:'1px solid #CAAA35',color:'#fff'}}>
+              <h3 className="premios-texto-dorado" style={{margin:'0 0 8px',color:'#CAAA35'}}><Trophy size={18}/> Palmarés histórico del club</h3>
+              <p style={{fontSize:13,color:'#e2e8f0'}}>Campeonatos, copas y trofeos oficiales por temporada.</p>
+              <p style={{fontSize:12,color:'#e2e8f0'}}>Todavía no hay títulos históricos verificados publicados. Los reconocimientos individuales se muestran en el Hall of Fame.</p>
+            </div>
+
             {mostrarFormularioMedalla && ['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) && (
               <form className="card directiva-area-form medallas-conceder-form" onSubmit={concederMedallaManual} style={{padding:14,marginTop:12}}>
                 <style>{`.medallas-conceder-form > strong,.medallas-conceder-form label,.medallas-conceder-form .medallas-temporada-ayuda{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}.medallas-conceder-form .club-select-trigger,.medallas-conceder-form .club-select-trigger span,.medallas-conceder-form .club-select-placeholder{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}.medallas-conceder-form .club-select-option{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}`}</style>
