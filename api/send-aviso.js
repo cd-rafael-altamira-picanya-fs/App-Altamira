@@ -162,6 +162,8 @@ export default async function handler(req, res) {
     }
     const sesionGestion = verificarSesionGestion(req);
     if (!sesionGestion || sesionGestion.uid !== decoded.uid) return res.status(403).json({ error: 'Debes validar tu contraseña individual con esta misma cuenta para enviar avisos.' });
+    const credGestion = (await adminDb.collection('gestion_seguridad').doc('perfiles').get()).data()?.credenciales?.[sesionGestion.profileId];
+    if (!credGestion || (credGestion.sessionVersion || 0) !== (sesionGestion.sessionVersion || 0) || credGestion.mustChangePassword !== false) return res.status(403).json({error:'Sesión individual no vigente o contraseña pendiente de actualizar.'});
     const perfilAutor = { nombre: sesionGestion.nombre };
 
     const avisoId = String(req.body?.avisoId || '').trim();
