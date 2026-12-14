@@ -13930,6 +13930,44 @@ function PanelDesplazamientoPartido({partido}) {
   </section>;
 }
 
+function PanelEventosDeportivos({solicitar}) {
+  const inicial={tipo:'amistoso',nombre:'',categoria:'',fecha:'',lugar:''};
+  const [evento,setEvento]=useState(inicial);
+  const [lista,setLista]=useState(null);
+  const [ocupado,setOcupado]=useState(false);
+  const [mensaje,setMensaje]=useState('');
+  async function operar(crear){
+    if(ocupado)return;
+    setOcupado(true);setMensaje('');
+    try{
+      if(crear){
+        await solicitar('crear-evento-deportivo',evento);
+        setEvento(inicial);setMensaje('Evento guardado.');
+      }
+      const data=await solicitar('listar-eventos-deportivos');
+      if(!Array.isArray(data.eventos))throw new Error('Respuesta no válida.');
+      setLista(data.eventos);
+    }catch(e){setMensaje(m=>m+' '+e.message);}
+    finally{setOcupado(false);}
+  }
+  return <section style={{border:'1px solid rgba(202,170,53,.4)',borderRadius:10,padding:12,display:'grid',gap:10}}>
+    <h3 style={{color:'#f4d36a'}}>Torneos y amistosos</h3>
+    <button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>operar(false)}>Consultar eventos deportivos</button>
+    {lista!==null&&<>
+      <form style={{display:'grid',gap:8}} onSubmit={e=>{e.preventDefault();operar(true);}}>
+        <label>Tipo<select value={evento.tipo} disabled={ocupado} onChange={e=>setEvento(p=>({...p,tipo:e.target.value}))}><option value="amistoso">Amistoso</option><option value="torneo">Torneo</option></select></label>
+        { [['nombre','Nombre del evento',150],['categoria','Categoría',80],['lugar','Lugar',200]].map(([campo,titulo,max])=><label key={campo}>{titulo}<input required maxLength={max} disabled={ocupado} value={evento[campo]} onChange={e=>setEvento(p=>({...p,[campo]:e.target.value}))}/></label>) }
+        <label>Fecha<input required type="date" disabled={ocupado} value={evento.fecha} onChange={e=>setEvento(p=>({...p,fecha:e.target.value}))}/></label>
+        <button type="submit" className="btn-rsvp" disabled={ocupado}>Crear evento</button>
+      </form>
+      <p>Eventos registrados: {lista.length}</p>
+      {lista.map(v=><div key={v.id} style={{borderBottom:'1px solid rgba(202,170,53,.3)',padding:8}}><strong style={{color:'#f4d36a'}}>{v.nombre}</strong><p>{v.tipo==='torneo'?'Torneo':'Amistoso'} · {v.categoria} · {v.fecha}</p><p>{v.lugar} · {v.estado}</p></div>)}
+      <p style={{fontSize:12}}>Últimos 100 eventos. No forman parte de la clasificación oficial.</p>
+    </>}
+    {mensaje&&<p role="status">{mensaje}</p>}
+  </section>;
+}
+
 function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
   const [perfilId,setPerfilId]=useState('');
   const [vinculo,setVinculo]=useState(null);
@@ -14013,6 +14051,7 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
   }
   return <section className="card" style={{padding:16,display:'grid',gap:12}}>
     <h2 style={{color:'#f4d36a'}}>Convocatorias</h2>
+    <PanelEventosDeportivos solicitar={solicitar}/>
     <p>Selecciona un partido y un jugador. La convocatoria no modifica su respuesta de asistencia.</p>
     <select aria-label="Partido" value={partidoId} disabled={ocupado} onChange={e=>{setPartidoId(e.target.value);setConfirmaciones(null);setSeleccionMultiple([]);setRegistros([]);setCargado('');setJugadorId('');setPerfilId('');setVinculo(null);setVinculoConsultado('');setMensaje('');}}>
       <option value="">Seleccionar partido</option>
