@@ -115,6 +115,10 @@ export default function PremiosPanelComplementario({
   const temporadasDiploma = [...new Set((jugadorDiploma?.premios || []).map(p => String(p.temporada || '').trim()).filter(Boolean))];
   const temporadaDiploma = temporadasDiploma.join(' · ') || temporadaActual;
   const fechaEmisionDiploma = new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+  const nombresPremiosDiploma = (jugadorDiploma?.premios || []).map(p => nombrePremio(p).nombre);
+  const resumenPremiosDiploma = nombresPremiosDiploma.length
+    ? [...nombresPremiosDiploma.slice(0, 4), ...(nombresPremiosDiploma.length > 4 ? [`y ${nombresPremiosDiploma.length - 4} más`] : [])].join(' · ')
+    : 'Reconocimiento del club';
 
   return (
     <section style={{display:'grid',gap:11,marginTop:14}}>
@@ -175,6 +179,9 @@ export default function PremiosPanelComplementario({
         .premios-diploma-modelo1 .d1-categoria { font-family:Georgia,serif; color:#102b4e; font-size:clamp(19px,3vw,34px); font-style:italic; font-weight:700; margin:0 0 5px; }
         .premios-diploma-modelo1 .d1-mensaje { font-family:Georgia,serif; color:#102b4e; font-size:clamp(12px,2vw,22px); margin:0; }
         .premios-diploma-modelo1 .d1-temporada { font-family:Georgia,serif; color:#102b4e; font-size:clamp(15px,2.4vw,28px); margin:2px 0 0; }
+        .premios-diploma-modelo1 .d1-reconocimientos { max-width:88%; margin:4px auto 0; color:#102b4e; font-family:Georgia,serif; font-size:clamp(10px,1.25vw,15px); line-height:1.2; overflow-wrap:anywhere; }
+        .premios-diploma-modelo1 .d1-fecha { margin-top:3px; color:#102b4e; font-family:Georgia,serif; font-size:clamp(10px,1.2vw,14px); }
+
         .premios-diploma-modelo1 .d1-firmas { display:flex; justify-content:space-around; gap:30px; width:82%; margin-top:8px; color:#102b4e; font-family:Georgia,serif; font-size:clamp(13px,2vw,23px); }
         .premios-diploma-modelo1 .d1-firma { width:38%; padding-bottom:22px; }
         .premios-diploma-modelo1 .d1-bandas { position:absolute; z-index:1; pointer-events:none; width:42%; height:24%; }
@@ -216,6 +223,8 @@ export default function PremiosPanelComplementario({
             page-break-inside: avoid !important; break-inside: avoid !important;
           }
           .premios-diploma-modelo1 .d1-marco { height: 100% !important; min-height: 0 !important; padding: 4mm 7mm !important; box-sizing: border-box !important; }
+          .premios-diploma-modelo1 .d1-reconocimientos { max-width: 88% !important; font-size: 8pt !important; line-height: 1.15 !important; }
+          .premios-diploma-modelo1 .d1-fecha { font-size: 8pt !important; }
           .premios-no-print { display: none !important; visibility: hidden !important; }
         }
         @media screen and (max-width:640px) {
@@ -325,6 +334,8 @@ export default function PremiosPanelComplementario({
                 <p className="d1-mensaje">Por su esfuerzo, compañerismo y aportación al equipo.</p>
                 <div className="d1-separador">★</div>
                 <div className="d1-temporada">Temporada: {temporadaDiploma}</div>
+                <div className="d1-reconocimientos"><strong>Reconocimientos:</strong> {resumenPremiosDiploma}</div>
+                <div className="d1-fecha">Picanya, {fechaEmisionDiploma}</div>
               </div>
               <div className="d1-firmas">
                 <div className="d1-firma">La Directiva</div>
