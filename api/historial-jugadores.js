@@ -275,6 +275,38 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true,verificado:decision==='verificar'});
     }
 
+    // Consulta y revisión individual de familiares adicionales por Directiva.
+    if ((req.method === 'GET' && req.query?.tipo === 'familiares-adicionales-directiva') ||
+        (req.method === 'POST' && req.body?.action === 'revisar-familiar-adicional')) {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error || user.management?.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva.'});
+      const credentials = await db.collection('gestion_seguridad').doc('perfiles').get();
+      if (credentials.data()?.credenciales?.directiva?.mustChangePassword !== false) return res.status(403).json({error:'Actualiza primero tu contraseña individual.'});
+      const id = String((req.method==='GET'?req.query?.perfilId:req.body?.perfilId)||'');
+      if(!id||id.includes('/')||id==='.'||id==='..'||Buffer.byteLength(id,'utf8')>1500)return res.status(400).json({error:'Ficha no válida.'});
+      const perfilRef=db.collection('perfiles').doc(id), ref=db.collection('contactos_familiares_adicionales').doc(id);
+      if(req.method==='GET'){
+        if((await perfilRef.get()).data()?.rol!=='Jugador')return res.status(404).json({error:'Ficha no disponible.'});
+        const d=(await ref.get()).data();
+        await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:'Directiva',action:'consultar_familiares_adicionales',resource:'contactos_familiares_adicionales',resourceId:id});
+        return res.status(200).json({ok:true,contactos:(Array.isArray(d?.contactos)?d.contactos:[]).map(c=>({id:c.id,nombre:c.nombre,telefono:c.telefono,relacion:c.relacion,verificado:c.verificado===true}))});
+      }
+      const {contactoId,decision,confirmacion,nombre,telefono,relacion}=req.body||{};
+      if(typeof contactoId!=='string'||!/^[a-f0-9]{64}$/.test(contactoId)||!['verificar','revocar'].includes(decision)||confirmacion!==true)return res.status(400).json({error:'Revisión no válida.'});
+      const ok=await db.runTransaction(async tx=>{
+        const p=await tx.get(perfilRef), d=await tx.get(ref);
+        const contactos=d.data()?.contactos;
+        if(p.data()?.rol!=='Jugador'||!Array.isArray(contactos))return false;
+        const c=contactos.find(x=>x.id===contactoId);
+        if(!c||c.nombre!==nombre||c.telefono!==telefono||c.relacion!==relacion)return false;
+        tx.update(ref,{contactos:contactos.map(x=>x.id===contactoId?{...x,verificado:decision==='verificar',revisadoEn:new Date().toISOString(),revisadoPor:user.management.profileId}:x)});
+        tx.set(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:'Directiva',action:decision==='verificar'?'verificar_familiar_adicional':'revocar_familiar_adicional',resource:'contactos_familiares_adicionales',resourceId:id,createdAt:FieldValue.serverTimestamp()});
+        return true;
+      });
+      if(!ok)return res.status(409).json({error:'Contacto cambiado o no disponible. Vuelve a consultar.'});
+      return res.status(200).json({ok:true,verificado:decision==='verificar'});
+    }
+
     // Contactos adicionales: independientes del contacto principal y sin permisos de acceso.
     if ((req.method === 'GET' && req.query?.tipo === 'mis-contactos-adicionales') ||
         (req.method === 'POST' && req.body?.action === 'anadir-contacto-adicional')) {
@@ -288,7 +320,7 @@ export default async function handler(req, res) {
       const ref = db.collection('contactos_familiares_adicionales').doc(id);
       if(req.method === 'GET'){
         const d=(await ref.get()).data();
-        return res.status(200).json({ok:true,contactos:(Array.isArray(d?.contactos)?d.contactos:[]).map(c=>({id:c.id,nombre:c.nombre,telefono:c.telefono,relacion:c.relacion,verificado:false}))});
+        return res.status(200).json({ok:true,contactos:(Array.isArray(d?.contactos)?d.contactos:[]).map(c=>({id:c.id,nombre:c.nombre,telefono:c.telefono,relacion:c.relacion,verificado:c.verificado===true}))});
       }
       const nombre=String(req.body?.nombre||'').trim(), telefono=String(req.body?.telefono||'').trim(), relacion=String(req.body?.relacion||'');
       const numero=telefono.replace(/[^0-9]/g,'');
