@@ -13159,6 +13159,10 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                             <div style={{display:'grid',gap:5,marginTop:8}}>
                               {areaDirectivaActual.campos.filter(c=>registro.datos?.[c.key]).map(c=><div key={c.key} className="info-card-sub"><strong>{c.label}:</strong> {String(registro.datos[c.key])}</div>)}
                             </div>
+                            <div className="info-card-sub" style={{display:'grid',gap:3,marginTop:10}}>
+                              {registro.firmaDocumento?.texto ? <span>{registro.firmaDocumento.texto}</span> : registro.creadoPor ? <span>Registrado por: {registro.creadoPor}</span> : null}
+                              {registro.firmaUltimaGestion?.texto && registro.firmaUltimaGestion.texto !== registro.firmaDocumento?.texto && <span>Última modificación: {registro.firmaUltimaGestion.nombre} · {registro.firmaUltimaGestion.fecha}</span>}
+                            </div>
                             {!registro.archivado && <div style={{display:'flex',gap:8,marginTop:10,flexWrap:'wrap'}}>
                               <button type="button" className="btn-rsvp" onClick={()=>{setEditandoRegistroArea(registro.id);setFormAreaDirectiva(registro.datos || {});window.scrollTo({top:0,behavior:'smooth'});}}>Editar</button>
                               <button type="button" className="btn-rsvp" onClick={()=>archivarRegistroAreaDirectiva(registro)}>Archivar</button>
