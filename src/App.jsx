@@ -9365,7 +9365,7 @@ export default function App() {
                 <p style={{fontSize:13,opacity:.8}}>Introduce tu contraseña personal para acceder a este perfil.</p>
                 <PasswordInput value={claveGestionInput} onChange={e=>setClaveGestionInput(e.target.value)} autoComplete="current-password" placeholder="Contraseña individual" style={{width:'100%',padding:12,marginBottom:10}} />
                 {errorGestionAuth && <p role="alert" style={{color:'#d9534f',fontSize:13}}>{errorGestionAuth}</p>}
-                <button type="button" className="btn-primary" style={{width:'100%'}} onClick={async()=>{
+                <button type="button" className="btn-primary" style={{width:'100%',border:'2px solid #CAAA35'}} onClick={async()=>{
                   try {
                     setErrorGestionAuth('');
                     const ids = {'jose lazaro lopez':'directiva','dani lazaro':'dani','sergio lazaro':'sergio'};
