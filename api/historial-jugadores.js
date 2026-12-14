@@ -2198,9 +2198,12 @@ export default async function handler(req, res) {
         const estado=registro?.partidoId===partidoId&&registro.jugadorId===jugadorId&&['convocado','desconvocado'].includes(registro.estado)?registro.estado:null;
         if(estado!=='convocado')return {estado,plan:null};
         const plan=(await tx.get(db.collection('desplazamientos_club').doc(partidoId))).data();
-        return {estado,plan:plan?.partidoId===partidoId?{punto:plan.punto,fecha:plan.fecha,hora:plan.hora,horaSalida:plan.horaSalida||''}:null};
+        const transporte=(await tx.get(db.collection('transporte_club').doc(partidoId))).data();
+        const asignacion=transporte?.partidoId===partidoId&&Array.isArray(transporte.asignaciones)?transporte.asignaciones.find(x=>x.jugadorId===jugadorId):null;
+        const vehiculo=asignacion&&Array.isArray(transporte.vehiculos)?transporte.vehiculos.find(x=>x.id===asignacion.vehiculoId):null;
+        return {estado,transporte:vehiculo?{conductor:vehiculo.conductor,vehiculo:vehiculo.vehiculo}:null,plan:plan?.partidoId===partidoId?{punto:plan.punto,fecha:plan.fecha,hora:plan.hora,horaSalida:plan.horaSalida||''}:null};
       });
-      return res.status(200).json({ok:true,estado:resultado?.estado||null,plan:resultado?.plan||null});
+      return res.status(200).json({ok:true,estado:resultado?.estado||null,plan:resultado?.plan||null,transporte:resultado?.transporte||null});
     }
 
     if(req.method==='POST'&&req.body?.action==='retirar-pasajero'){
