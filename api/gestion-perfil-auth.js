@@ -75,7 +75,7 @@ export default async function handler(req, res) {
       const bearer = String(req.headers.authorization || '');
       const token = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
       if (!token) return res.status(401).json({ error: 'Sesión de Firebase requerida.' });
-      const decoded = await auth.verifyIdToken(token);
+      const decoded = await auth.verifyIdToken(token, true);
       if (decoded.email_verified !== true || String(decoded.email || '').toLowerCase() !== 'texterdgc@gmail.com') {
         return res.status(403).json({ error: 'No autorizado para configurar los perfiles.' });
       }
@@ -102,7 +102,7 @@ export default async function handler(req, res) {
       const bearer = String(req.headers.authorization || '');
       const firebaseToken = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
       if (!firebaseToken) return res.status(401).json({ error: 'Inicia sesión con la cuenta del club.' });
-      const decoded = await auth.verifyIdToken(firebaseToken);
+      const decoded = await auth.verifyIdToken(firebaseToken, true);
       if (decoded.email_verified !== true || String(decoded.email || '').toLowerCase() !== 'texterdgc@gmail.com') {
         return res.status(403).json({ error: 'Cuenta común de gestión no autorizada.' });
       }
@@ -124,7 +124,7 @@ export default async function handler(req, res) {
       const bearer = String(req.headers.authorization || '');
       const firebaseToken = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
       if (!firebaseToken) return res.status(401).json({ error: 'Inicia sesión con la cuenta del club.' });
-      const decoded = await auth.verifyIdToken(firebaseToken);
+      const decoded = await auth.verifyIdToken(firebaseToken, true);
       if (decoded.email_verified !== true || String(decoded.email || '').toLowerCase() !== 'texterdgc@gmail.com') {
         return res.status(403).json({ error: 'Cuenta común de gestión no autorizada.' });
       }
@@ -146,7 +146,7 @@ export default async function handler(req, res) {
       const bearer = String(req.headers.authorization || '');
       const token = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
       if (!token) return res.status(401).json({ ok: false });
-      const decoded = await auth.verifyIdToken(token);
+      const decoded = await auth.verifyIdToken(token, true);
       const session = readSession(req);
       if (!session || session.uid !== decoded.uid || decoded.email_verified !== true ||
           String(decoded.email || '').toLowerCase() !== 'texterdgc@gmail.com') return res.status(401).json({ ok: false });
