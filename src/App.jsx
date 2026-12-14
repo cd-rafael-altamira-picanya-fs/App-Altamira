@@ -4247,7 +4247,7 @@ function PanelCopiasDeportivas() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'No se pudo generar la copia.');
       if (data.tipo !== 'copia-deportiva' || data.coleccion !== coleccion || !Array.isArray(data.documentos) || data.total !== data.documentos.length) throw new Error('Copia no válida.');
-      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
       const link = document.createElement('a');
       link.href = url; link.download = 'altamira-' + coleccion + '-' + data.fecha.slice(0, 10) + '.json';
       document.body.appendChild(link);
