@@ -1321,6 +1321,22 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, leidos: snap.docs.map(item => String(item.data().avisoId || '')).filter(Boolean) });
     }
 
+    if (req.method === 'GET' && String(req.query?.tipo || '') === 'mi-asistencia-estadisticas') {
+      const user = await authorizeAttendance(req, auth, false);
+      if (user.error || user.management) return res.status(403).json({error:'Solo la ficha propia de jugador.'});
+      const perfilId = String(req.query?.perfilId || '');
+      if (!perfilId || perfilId.includes('/')) return res.status(400).json({error:'Ficha no válida.'});
+      const ficha = (await db.collection('perfiles').doc(perfilId).get()).data();
+      if (!ficha || ficha.authUid !== user.uid || ficha.rol !== 'Jugador') return res.status(403).json({error:'Ficha no autorizada.'});
+      const slug = v => String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+      const dorsal = String(ficha.dorsal || '').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'') || 'sin_dorsal';
+      const key = slug(ficha.nombre) && slug(ficha.categoria) ? 'jugador:'+slug(ficha.nombre)+':'+slug(ficha.categoria)+':'+dorsal : 'id:'+perfilId;
+      const snap = await db.collection('asistencias_sesiones').where('playerKey','==',key).limit(1001).get();
+      if (snap.size > 1000) return res.status(409).json({error:'Historial demasiado extenso para esta consulta.'});
+      await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorRole:'Jugador',action:'consultar_estadisticas_asistencia_propia',resource:'asistencias_sesiones',resourceId:perfilId});
+      return res.status(200).json({ok:true,registros:snap.docs.map(d=>{const x=d.data();return {sessionId:x.sessionId,fecha:x.fecha,tipo:x.tipo,estado:x.estado};})});
+    }
+
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'asistencias-sesiones') {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({ error: user.error });
