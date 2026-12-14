@@ -62,21 +62,22 @@ function PasswordInput(props) {
   const [visible, setVisible] = useState(false);
   const { style, ...inputProps } = props;
   return (
-    <div style={{ position: 'relative', width: '100%' }}>
+    <div className="altamira-password-field" style={{ position: 'relative', width: '100%', display: 'flex', alignItems: 'center' }}>
       <input
         {...inputProps}
         type={visible ? 'text' : 'password'}
-        style={{ ...style, paddingRight: '46px', boxSizing: 'border-box' }}
+        style={{ ...style, paddingRight: '46px', boxSizing: 'border-box', width: '100%', margin: 0 }}
       />
       <button
         type="button"
+        className="altamira-password-eye"
         aria-label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
         title={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
         onClick={() => setVisible(value => !value)}
         style={{
           position: 'absolute', right: 7, top: '50%', transform: 'translateY(-50%)',
           border: '1px solid #CAAA35', background: '#102b4e', color: '#f4d36a', opacity: 1,
-          width: 36, height: 36, borderRadius: 9, padding: 7,
+          width: 36, height: 36, borderRadius: 9, padding: 0, margin: 0, boxSizing: 'border-box',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           cursor: 'pointer', zIndex: 2
         }}
@@ -9825,6 +9826,11 @@ html body #root main.altamira-tema-corporativo .card :is(.patrocinadores-plaza,.
 html body #root main.altamira-tema-corporativo .card :is(.directiva-area-form,.directiva-tareas-form,.directiva-area-management > .form-box) :is(input:not([type="checkbox"]):not([type="radio"]),textarea):not(.club-select *) {
   background:#fff !important; color:#102544 !important; -webkit-text-fill-color:#102544 !important;
 }
+}
+
+@media screen {
+html body #root .altamira-password-field > button.altamira-password-eye {position:absolute!important;top:50%!important;bottom:auto!important;right:7px!important;left:auto!important;transform:translateY(-50%)!important;margin:0!important;padding:0!important;width:36px!important;height:36px!important;min-height:0!important;min-width:0!important;display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;}
+html body #root .altamira-password-field > button.altamira-password-eye svg {display:block!important;margin:0!important;flex:none!important;}
 }
 `}</style>
         {alertaAvisoEntrante && (
