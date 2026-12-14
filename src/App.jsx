@@ -11461,11 +11461,11 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
           <div>
             <div className="section-header club-themed-header">
               <h2 className="section-title"><Bell size={19} /> Club y Avisos</h2>
-              <div className="section-header-actions club-avisos-actions">
+              <div className="subtabs section-switcher club-themed-tabs" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit, minmax(0, 1fr))",width:"100%",margin:0}}>
                 {perfil?.gestionProfileId === 'directiva' && sesionIniciada && (
                   <button
                     type="button"
-                    className="btn-primary"
+                    className="subtab" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:5,whiteSpace:"normal",minWidth:0,userSelect:"none"}}
                     onClick={() => { window.location.href = '/api/gmail-oauth-start'; }}
                     title="Conectar la cuenta de Gmail de Directiva"
                   >
@@ -11473,14 +11473,14 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   </button>
                 )}
                 {permisoNotifMovil !== 'granted' && (
-                  <button type="button" className="btn-rsvp" onClick={solicitarPermisoNotificacionesMovil}>
+                  <button type="button" className="subtab" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:5,whiteSpace:"normal",minWidth:0,userSelect:"none"}} onClick={solicitarPermisoNotificacionesMovil}>
                     <Bell size={14} /> Activar alertas móvil
                   </button>
                 )}
                 {puedePublicarAvisos && avisosSubtab === 'avisos' && (
                   <button
                     type="button"
-                    className="btn-primary"
+                    className="subtab" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:5,whiteSpace:"normal",minWidth:0,userSelect:"none"}}
                     onClick={() => {
                       setShowForm(!showForm);
                       setEditandoAvisoId(null);
