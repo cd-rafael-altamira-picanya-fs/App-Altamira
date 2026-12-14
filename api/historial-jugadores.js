@@ -1323,6 +1323,7 @@ export default async function handler(req, res) {
       const area = String(req.query?.area || '');
       const config = areasGestionDirectiva[area];
       if (!config) return res.status(400).json({ error:'El apartado solicitado no es válido.' });
+      if (['renovaciones','documentacion_jugadores','movimientos_jugadores'].includes(area) && user.management.profileId !== 'directiva') return res.status(403).json({ error:'Solo Directiva puede consultar datos privados de jugadores.' });
       const snap = await db.collection(config.collection).limit(500).get();
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'consultar_area_directiva', resource:config.collection, resourceId:area });
       const registros = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>{
@@ -1355,6 +1356,7 @@ export default async function handler(req, res) {
       const area = String(req.body?.area || '');
       const config = areasGestionDirectiva[area];
       if (!config) return res.status(400).json({error:'El apartado solicitado no es válido.'});
+      if (['renovaciones','documentacion_jugadores','movimientos_jugadores'].includes(area) && user.management.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva puede modificar datos privados de jugadores.'});
       const registroId = String(req.body?.registroId || '').trim();
       const ref = registroId && /^[a-zA-Z0-9_-]{1,180}$/.test(registroId) ? db.collection(config.collection).doc(registroId) : null;
       if (req.body.action === 'archivar-registro-directiva') {
