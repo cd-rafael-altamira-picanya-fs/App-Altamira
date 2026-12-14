@@ -2203,11 +2203,11 @@ export default async function handler(req, res) {
         if (!actual.exists && estado === 'desconvocado') return 'inexistente';
         if (actual.exists && actual.data()?.estado === estado) return 'sin_cambios';
         tx.set(ref,{partidoId,jugadorId,estado,actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp(),...(!actual.exists?{creadoEn:FieldValue.serverTimestamp()}: {})},{merge:true});
+        tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'guardar_convocado',resource:'convocatorias_club',resourceId:id,createdAt:FieldValue.serverTimestamp()});
         return 'guardado';
       });
       if (resultado === 'categoria_incompatible') return res.status(400).json({error:'El jugador no pertenece a la categoría del partido.'});
       if (resultado === 'inexistente') return res.status(404).json({error:'No existe el partido, jugador o convocatoria indicada.'});
-      if (resultado === 'guardado') await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'guardar_convocado',resource:'convocatorias_club',resourceId:id});
       return res.status(200).json({ok:true,id,estado,resultado});
     }
 
