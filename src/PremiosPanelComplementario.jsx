@@ -242,7 +242,33 @@ export default function PremiosPanelComplementario({
         .premios-diploma-modelo1 .d1-firmas { font-size:15pt !important; }
         .premios-diploma-modelo1 .d1-bandas { width:29% !important; height:18% !important; }
         .premios-diploma-modelo1 .d1-laurel { width:10% !important; }
-        @media print { @page { size:A4 portrait; margin:0; } }
+        /* Ajustar al área real de la página elegida por el servicio de impresión. */
+        @media print {
+          @page { size:A4 portrait; margin:0; }
+          html, body {
+            width:100vw !important; height:100vh !important;
+            min-width:0 !important; min-height:0 !important;
+            max-width:none !important; max-height:none !important;
+          }
+          body .premios-diploma-modelo1.premios-diploma-print,
+          body .premios-diploma-print {
+            position:fixed !important; inset:0 !important;
+            width:100vw !important; height:100vh !important;
+            min-width:0 !important; min-height:0 !important;
+            max-width:none !important; max-height:none !important;
+          }
+          body .premios-diploma-modelo1 .d1-hoja {
+            width:100vh !important; height:100vw !important;
+            min-width:0 !important; min-height:0 !important;
+            max-width:none !important; max-height:none !important;
+            left:100vw !important; top:0 !important;
+            padding:2mm !important; border:1.5mm double #caaa35 !important;
+          }
+          body .premios-diploma-modelo1 .d1-bandas.arriba { top:0 !important; right:0 !important; }
+          body .premios-diploma-modelo1 .d1-bandas.abajo { bottom:0 !important; left:0 !important; }
+          body .premios-diploma-modelo1 .d1-cabecera { padding-right:12% !important; }
+          body .premios-diploma-modelo1 .d1-firmas { width:68% !important; }
+        }
 
       </style></head><body></body></html>`);
     printWindow.document.close();
