@@ -23,9 +23,10 @@ export const auth = getAuth(app);
 const firestore = initializeFirestore(app, {
   localCache: memoryLocalCache()
 });
-try {
-  await clearIndexedDbPersistence(firestore);
-} catch (error) {
+// Inicia la limpieza sin bloquear la carga del módulo (el objetivo Vite incluye
+// navegadores que no admiten top-level await). La instancia usa memoria desde el
+// primer momento y nunca vuelve a persistir datos personales en IndexedDB.
+clearIndexedDbPersistence(firestore).catch(error => {
   console.warn('No se pudo limpiar la caché Firestore heredada (puede haber otra pestaña abierta):', error?.code || error?.message || error);
-}
+});
 export const db = firestore;
