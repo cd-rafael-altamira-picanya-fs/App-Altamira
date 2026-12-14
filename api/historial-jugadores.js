@@ -237,6 +237,29 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, guardada: true });
     }
 
+    // Contacto de tutor declarado por el titular. No concede permisos de acceso al tutor.
+    if ((req.method === 'GET' && req.query?.tipo === 'mi-contacto-tutor') ||
+        (req.method === 'POST' && req.body?.action === 'guardar-contacto-tutor')) {
+      const user = await authorizeAttendance(req, auth, false);
+      if (user.error || user.management) return res.status(403).json({ error: 'Solo el titular de la ficha.' });
+      const id = String((req.method === 'GET' ? req.query?.perfilId : req.body?.perfilId) || '');
+      if (!id || id.includes('/') || id === '.' || id === '..' || Buffer.byteLength(id, 'utf8') > 1500) return res.status(400).json({ error: 'Ficha no válida.' });
+      const ficha = (await db.collection('perfiles').doc(id).get()).data();
+      if (!ficha || ficha.authUid !== user.uid || ficha.rol !== 'Jugador') return res.status(403).json({ error: 'Ficha no autorizada.' });
+      const ref = db.collection('contactos_tutores_privados').doc(id);
+      if (req.method === 'GET') {
+        const d = (await ref.get()).data();
+        return res.status(200).json({ ok: true, contacto: d ? { nombre: d.nombre, telefono: d.telefono, relacion: d.relacion, verificado: false } : null });
+      }
+      const nombre = String(req.body?.nombre || '').trim();
+      const telefono = String(req.body?.telefono || '').trim();
+      const relacion = String(req.body?.relacion || '');
+      if (nombre.length < 2 || nombre.length > 120 || !/^[+0-9 ()-]{7,25}$/.test(telefono) || telefono.replace(/[^0-9]/g,'').length < 7 || !['madre','padre','tutor_legal'].includes(relacion) || req.body?.autorizacionContacto !== true) return res.status(400).json({ error: 'Comprueba los datos y la autorización de contacto.' });
+      await ref.set({ nombre, telefono, relacion, verificado: false, actualizadoEn: FieldValue.serverTimestamp() }, { merge: true });
+      await registrarAuditoriaSeguridad(db, { actorUid: user.uid, actorRole: 'Jugador', action: 'declarar_contacto_tutor', resource: 'contactos_tutores_privados', resourceId: id });
+      return res.status(200).json({ ok: true, verificado: false });
+    }
+
     // Previsualización de recuperación: no escribe ni elimina documentos.
     if (req.method === 'POST' && req.body?.action === 'previsualizar-restauracion-deportiva') {
       const user = await authorizeAttendance(req, auth, true);
