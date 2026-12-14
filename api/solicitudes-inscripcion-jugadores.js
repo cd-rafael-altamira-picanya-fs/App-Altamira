@@ -1,18 +1,20 @@
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 const COOKIE_NAME='cdra_gestion_session';
 const ESTADOS=new Set(['pendiente','en_contacto','aceptada','descartada']);
-function db(){const raw=process.env.FIREBASE_SERVICE_ACCOUNT;if(!raw)throw new Error('Servicio de datos no configurado.');const app=getApps()[0]||initializeApp({credential:cert(JSON.parse(raw))});return getFirestore(app);}
+function services(){const raw=process.env.FIREBASE_SERVICE_ACCOUNT;if(!raw)throw new Error('Servicio de datos no configurado.');const app=getApps()[0]||initializeApp({credential:cert(JSON.parse(raw))});return {store:getFirestore(app),auth:getAuth(app)};}
+function db(){return services().store;}
 function directiva(req){
- const secret=process.env.GESTION_SESSION_SECRET;if(!secret||secret.length<32)return false;
- const cookie=String(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(COOKIE_NAME+'='));if(!cookie)return false;
- try{const token=decodeURIComponent(cookie.slice(COOKIE_NAME.length+1));const [payload,signature]=token.split('.');if(!payload||!signature)return false;
+ const secret=process.env.GESTION_SESSION_SECRET;if(!secret||secret.length<32)return null;
+ const cookie=String(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(COOKIE_NAME+'='));if(!cookie)return null;
+ try{const token=decodeURIComponent(cookie.slice(COOKIE_NAME.length+1));const [payload,signature]=token.split('.');if(!payload||!signature)return null;
  const expected=Buffer.from(createHmac('sha256',secret).update(payload).digest('base64url'));const actual=Buffer.from(signature);
- if(expected.length!==actual.length||!timingSafeEqual(expected,actual))return false;
- const s=JSON.parse(Buffer.from(payload,'base64url').toString('utf8'));return s.profileId==='directiva'&&s.rol==='Directiva'&&Number(s.exp)>Math.floor(Date.now()/1000);
- }catch{return false;}
+ if(expected.length!==actual.length||!timingSafeEqual(expected,actual))return null;
+ const s=JSON.parse(Buffer.from(payload,'base64url').toString('utf8'));return s.profileId==='directiva'&&s.rol==='Directiva'&&s.uid&&Number(s.exp)>Math.floor(Date.now()/1000)?s:null;
+ }catch{return null;}
 }
 const clean=(v,n)=>String(v??'').trim().replace(/[\u0000-\u001f\u007f]/g,' ').slice(0,n);
 function serializar(doc){const d=doc.data();return {id:doc.id,...d,creadoEn:d.creadoEn?.toDate?d.creadoEn.toDate().toISOString():null,actualizadoEn:d.actualizadoEn?.toDate?d.actualizadoEn.toDate().toISOString():null};}
@@ -32,7 +34,7 @@ async function notificar(s){
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store, private');res.setHeader('Vary','Cookie');
  try{
-  const store=db();
+  const {store,auth}=services();
   if(req.method==='POST'){
    const b=req.body||{};if(clean(b.website,200))return res.status(200).json({ok:true});
    const names=['nombre','apellido1','apellido2','fechaNacimiento','nacionalidad','dni','direccion','codigoPostal','localidad','telefono','email','categoria','genero','posicion','experiencia','clubAnterior','tallaCamiseta','tallaPantalon','tallaSudadera','tutorNombre','tutorDni','tutorParentesco','tutorTelefono','tutorEmail','emergenciaNombre','emergenciaParentesco','emergenciaTelefono','emergenciaTelefono2','observaciones'];
@@ -53,16 +55,20 @@ export default async function handler(req,res){
    if(!allowed)return res.status(429).json({error:'Has enviado varias solicitudes en poco tiempo. Inténtalo más tarde.'});
    const solicitud={...data,nombreCompleto:[data.nombre,data.apellido1,data.apellido2].filter(Boolean).join(' '),esMenor:edad<18,permisoEntrenamientos:true,permisoPartidos:true,permisoDesplazamientos:true,permisoImagenes:b.permisoImagenes===true,aceptaNormas:true,aceptaPrivacidad:true,estado:'pendiente',origen:'formulario_publico',notificacionEnviada:false,creadoEn:FieldValue.serverTimestamp()};
    const ref=await store.collection('solicitudes_inscripcion_jugadores').add(solicitud);
+   await store.collection('auditoria_seguridad').add({ actorRole:'Publico', action:'nueva_solicitud_inscripcion', resource:'solicitudes_inscripcion_jugadores', resourceId:ref.id, createdAt:FieldValue.serverTimestamp() });
    let notificacionEnviada=false;try{await notificar(solicitud);notificacionEnviada=true;await ref.update({notificacionEnviada:true});}catch(error){await ref.update({notificacionEnviada:false,errorNotificacion:clean(error.message,160)});}
    return res.status(200).json({ok:true,notificacionEnviada});
   }
-  if(!directiva(req))return res.status(403).json({error:'Solo la Directiva puede consultar y gestionar las inscripciones.'});
-  if(req.method==='GET'){const snap=await store.collection('solicitudes_inscripcion_jugadores').orderBy('creadoEn','desc').limit(200).get();return res.status(200).json({ok:true,solicitudes:snap.docs.map(serializar)});}
+  const bearer=String(req.headers.authorization||'');const token=bearer.startsWith('Bearer ')?bearer.slice(7):'';
+  if(!token)return res.status(401).json({error:'Inicia sesión con la cuenta verificada de gestión.'});
+  const decoded=await auth.verifyIdToken(token);const session=directiva(req);
+  if(decoded.email_verified!==true||String(decoded.email||'').trim().toLowerCase()!=='texterdgc@gmail.com'||!session||session.uid!==decoded.uid)return res.status(403).json({error:'Solo Directiva con sesión individual vinculada a esta cuenta puede gestionar las inscripciones.'});
+  if(req.method==='GET'){const snap=await store.collection('solicitudes_inscripcion_jugadores').orderBy('creadoEn','desc').limit(200).get();await store.collection('auditoria_seguridad').add({actorUid:decoded.uid,actorProfileId:'directiva',actorRole:'Directiva',action:'consultar_solicitudes_inscripcion',resource:'solicitudes_inscripcion_jugadores',resourceId:'ultimas_200',createdAt:FieldValue.serverTimestamp()});return res.status(200).json({ok:true,solicitudes:snap.docs.map(serializar)});}
   if(req.method==='PATCH'){
    const id=clean(req.body?.id,150),estado=clean(req.body?.estado,30),observaciones=clean(req.body?.observaciones,2000);
    if(!id||id.includes('/')||!ESTADOS.has(estado))return res.status(400).json({error:'Solicitud o estado no válido.'});
    const ref=store.collection('solicitudes_inscripcion_jugadores').doc(id);const snap=await ref.get();if(!snap.exists)return res.status(404).json({error:'La solicitud ya no existe.'});
-   await ref.update({estado,observaciones,actualizadoEn:FieldValue.serverTimestamp(),actualizadoPor:'directiva'});return res.status(200).json({ok:true,solicitud:serializar(await ref.get())});
+   await ref.update({estado,observaciones,actualizadoEn:FieldValue.serverTimestamp(),actualizadoPor:'directiva'});await store.collection('auditoria_seguridad').add({actorUid:decoded.uid,actorProfileId:'directiva',actorRole:'Directiva',action:'actualizar_solicitud_inscripcion',resource:'solicitudes_inscripcion_jugadores',resourceId:id,createdAt:FieldValue.serverTimestamp()});return res.status(200).json({ok:true,solicitud:serializar(await ref.get())});
   }
   res.setHeader('Allow','GET, POST, PATCH');return res.status(405).json({error:'Método no permitido.'});
  }catch(error){console.error('inscripciones-jugadores:',error);return res.status(500).json({error:'No se pudo procesar la solicitud.'});}
