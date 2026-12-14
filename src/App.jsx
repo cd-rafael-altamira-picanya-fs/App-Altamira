@@ -6274,7 +6274,7 @@ export default function App() {
   const [perfilSubtab, setPerfilSubtabState] = useState(() => {
     const opcionesPerfil = [
       'panel-directiva', 'mi-perfil', 'usuarios', 'colaboraciones',
-      'directiva-tareas', 'directiva-cuotas', 'directiva-renovaciones', 'directiva-documentacion-jugadores', 'directiva-altas-bajas', 'directiva-disponibilidad', 'directiva-inventario',
+      'directiva-tareas', 'directiva-cuotas', 'directiva-renovaciones', 'directiva-documentacion-jugadores', 'directiva-altas-bajas', 'directiva-disponibilidad', 'directiva-protocolo-accidentes', 'directiva-inventario',
       'directiva-incidencias', 'directiva-actas', 'directiva-colaboradores',
       'directiva-documentos', 'directiva-economia', 'directiva-seguimiento',
       'directiva-agenda'
@@ -13011,6 +13011,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-documentacion-jugadores');setMenuDirectivaAbierto(false);}}>Documentación de jugadores</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-altas-bajas');setMenuDirectivaAbierto(false);}}>Altas y bajas de jugadores</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-disponibilidad');setMenuDirectivaAbierto(false);}}>Disponibilidad deportiva</button>
+                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-protocolo-accidentes');setMenuDirectivaAbierto(false);}}>Protocolo de accidentes</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-inventario');setMenuDirectivaAbierto(false);}}>Inventario de material</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-incidencias');setMenuDirectivaAbierto(false);}}>Gestión de incidencias</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-actas');setMenuDirectivaAbierto(false);}}>Actas de reuniones</button>
@@ -13355,6 +13356,24 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               </section>
             )}
 
+            {perfilSubtab === 'directiva-protocolo-accidentes' && isAdmin && perfil?.gestionProfileId === 'directiva' && (
+              <section className="card" style={{padding:16}}>
+                <h2 style={{color:'#f4d36a'}}>Protocolo de accidentes deportivos</h2>
+                <p>Guía básica de actuación. No sustituye las instrucciones sanitarias ni las condiciones del seguro deportivo.</p>
+                <ol style={{display:'grid',gap:12,paddingLeft:24}}>
+                  <li>Detener la actividad y asegurar el entorno sin exponerse a otros riesgos.</li>
+                  <li>Ante una emergencia o lesión grave, llamar al 112, indicar la ubicación y seguir las instrucciones del operador.</li>
+                  <li>No mover a la persona si se sospecha una lesión grave, salvo peligro inmediato o indicación de emergencias.</li>
+                  <li>Si no responde y no respira normalmente, seguir las instrucciones del 112 para iniciar la reanimación y utilizar un desfibrilador si está disponible.</li>
+                  <li>Avisar a la familia o tutor cuando corresponda, sin retrasar la atención urgente.</li>
+                  <li>Consultar el procedimiento vigente de la aseguradora y registrar únicamente los datos administrativos necesarios por los canales autorizados.</li>
+                  <li>No autorizar la vuelta a la actividad por el mero transcurso del tiempo; seguir las indicaciones sanitarias pertinentes.</li>
+                </ol>
+                <a href="tel:112" style={{color:'#f4d36a',fontWeight:700}}>Emergencias: 112</a>
+                <p>El club debe revisar y aprobar esta guía y completar los contactos y el procedimiento de su aseguradora.</p>
+                <button type="button" className="btn-primary" onClick={()=>setPerfilSubtab('panel-directiva')}>Volver al Panel Directiva</button>
+              </section>
+            )}
             {perfilSubtab === 'mi-perfil' && (
               <div>
                 <TarjetaMiPerfil
