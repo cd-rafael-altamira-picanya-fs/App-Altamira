@@ -152,7 +152,8 @@ export default function PremiosPanelComplementario({
         body { position:relative !important; }
         body * { visibility:visible !important; }
         .premios-diploma-print {
-          display:block !important; position:relative !important; inset:auto !important;
+          display:block !important; position:fixed !important;
+          left:0 !important; top:0 !important; right:auto !important; bottom:auto !important;
           width:210mm !important; height:297mm !important;
           min-width:210mm !important; min-height:297mm !important;
           max-width:210mm !important; max-height:297mm !important;
