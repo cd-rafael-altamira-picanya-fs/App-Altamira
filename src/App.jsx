@@ -4275,6 +4275,45 @@ function PanelRevisionAsistencia({ perfiles }) {
   </section>;
 }
 
+function PanelSolicitudesFamiliares({perfiles}){
+  const [id,setId]=useState('');
+  const [lista,setLista]=useState(null);
+  const [revision,setRevision]=useState('');
+  const [finalidad,setFinalidad]=useState('asistencia');
+  const [confirmado,setConfirmado]=useState(false);
+  const [ocupado,setOcupado]=useState(false);
+  const [mensaje,setMensaje]=useState('');
+  async function operar(guardar){
+    if(ocupado||!id||(guardar&&(!revision||!confirmado)))return;
+    setOcupado(true);setMensaje('');setConfirmado(false);
+    try{
+      const token=await auth.currentUser?.getIdToken();
+      if(!token)throw new Error('Inicia sesión.');
+      const headers={Authorization:'Bearer '+token,'Content-Type':'application/json'};
+      if(guardar){
+        const res=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',headers,body:JSON.stringify({action:'registrar-solicitud-autorizacion-familiar',perfilId:id,revisionId:revision,finalidad,confirmacion:true})});
+        const data=await res.json();
+        if(!res.ok||!data.ok)throw new Error(data.error||'No se pudo registrar.');
+        setMensaje('Solicitud pendiente de revisión. No se ha concedido acceso.');setRevision('');return;
+      }
+      setLista(null);setRevision('');
+      const res=await fetch('/api/historial-jugadores?'+new URLSearchParams({tipo:'revisiones-representacion-directiva',perfilId:id}),{cache:'no-store',credentials:'same-origin',headers});
+      const data=await res.json();
+      if(!res.ok||!data.ok||!Array.isArray(data.revisiones))throw new Error(data.error||'No se pudo consultar.');
+      setLista(data.revisiones);
+    }catch(e){setMensaje(e.message);}
+    finally{setOcupado(false);}
+  }
+  return <section className="card form-box">
+    <div className="info-card-title">Solicitudes de autorización familiar</div>
+    <p className="info-card-sub">Solo Directiva. Registrar una solicitud no concede permisos.</p>
+    <label>Jugador<select className="field-input" disabled={ocupado} value={id} onChange={e=>{setId(e.target.value);setLista(null);setRevision('');setConfirmado(false);setMensaje('');}}><option value="">Seleccionar jugador</option>{(Array.isArray(perfiles)?perfiles:[]).filter(p=>p?.rol==='Jugador'&&p.id).map(p=><option key={p.id} value={p.id}>{p.nombre} · {p.categoria}</option>)}</select></label>
+    <button type="button" className="btn-primary" disabled={ocupado||!id} onClick={()=>operar(false)}>Consultar revisiones</button>
+    {lista&&<div>{!lista.length&&<p>No hay revisiones disponibles.</p>}<label>Representante y revisión<select className="field-input" disabled={ocupado} value={revision} onChange={e=>{setRevision(e.target.value);setConfirmado(false);}}><option value="">Seleccionar revisión</option>{lista.map(c=><option key={c.id} value={c.id}>{c.nombre} · {c.relacion} · {String(c.fecha||'').slice(0,10)}</option>)}</select></label><label>Finalidad<select className="field-input" disabled={ocupado} value={finalidad} onChange={e=>{setFinalidad(e.target.value);setConfirmado(false);}}><option value="asistencia">Consulta de asistencia</option><option value="comunicaciones_deportivas">Comunicaciones deportivas</option></select></label><label><input type="checkbox" disabled={ocupado||!revision} checked={confirmado} onChange={e=>setConfirmado(e.target.checked)}/> Confirmo que procede tramitar esta solicitud específica.</label><button type="button" className="btn-rsvp" disabled={ocupado||!revision||!confirmado} onClick={()=>operar(true)}>Registrar solicitud</button><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setLista(null);setRevision('');setConfirmado(false);}}>Ocultar datos</button></div>}
+    {mensaje&&<p role="status">{mensaje}</p>}
+  </section>;
+}
+
 function PanelRepresentacionLegal({perfiles}){
   const [id,setId]=useState('');
   const [lista,setLista]=useState(null);
@@ -12854,6 +12893,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 <PanelRevisionFamiliares perfiles={perfilesClub} />
                 <PanelComprobacionEdad perfiles={perfilesClub} />
                 <PanelRepresentacionLegal perfiles={perfilesClub} />
+                <PanelSolicitudesFamiliares perfiles={perfilesClub} />
                 <PanelRevisionAsistencia perfiles={perfilesClub} />
                 {renderControlRegistroAsistencia()}
 
