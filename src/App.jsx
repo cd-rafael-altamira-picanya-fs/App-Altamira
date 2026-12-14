@@ -9187,8 +9187,18 @@ export default function App() {
               </div>
 
               <div className="field-group">
-                <label className="field-label">Fecha de nacimiento *</label>
-                <input type="date" className="field-input" value={formFechaNacimiento} onChange={(e) => setFormFechaNacimiento(e.target.value)} max={new Date().toISOString().slice(0, 10)} autoComplete="bday" required />
+                <label className="field-label">Fecha de nacimiento completa (día/mes/año) *</label>
+                <input
+                  type="date"
+                  className="field-input"
+                  value={formFechaNacimiento}
+                  onChange={(e) => setFormFechaNacimiento(e.target.value)}
+                  max={new Date().toISOString().slice(0, 10)}
+                  autoComplete="bday"
+                  aria-label="Fecha de nacimiento completa, día, mes y año, obligatoria"
+                  required
+                />
+                <small className="info-card-sub">Indica el día, el mes y el año de nacimiento. Este dato es obligatorio.</small>
               </div>
               <div className="field-group">
                 <label className="field-label">Teléfono de contacto (ficha del club) *</label>
