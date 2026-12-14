@@ -6193,6 +6193,16 @@ export default function App() {
     } catch (error) { setErrorAreaDirectiva(error.message || 'No se pudo guardar el registro.'); }
     finally { setGuardandoAreaDirectiva(false); }
   };
+  const recuperarRegistroAreaDirectiva = async (registro) => {
+    if (!registro?.id || !auth.currentUser || !areaDirectivaActual || !await confirmarClub('¿Recuperar este registro archivado?')) return;
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/historial-jugadores',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'recuperar-registro-directiva',registroId:registro.id,area:areaDirectivaActual.area})});
+      const data = await response.json().catch(()=>({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo recuperar el registro.');
+      await cargarRegistrosAreaDirectiva(areaDirectivaActual.area);
+    } catch (error) { setErrorAreaDirectiva(error.message || 'No se pudo recuperar el registro.'); }
+  };
   const archivarRegistroAreaDirectiva = async (registro) => {
     if (!registro?.id || !await confirmarClub('¿Archivar este registro? Se conservará y no se eliminará definitivamente.')) return;
     if (!auth.currentUser || !areaDirectivaActual) return;
@@ -6234,6 +6244,16 @@ export default function App() {
       setErrorSeguimientoJugador('Seguimiento guardado correctamente.');
     } catch (error) { setErrorSeguimientoJugador(error.message || 'No se pudo guardar el seguimiento.'); }
     finally { setGuardandoSeguimientoJugador(false); }
+  };
+  const recuperarSeguimientoJugador = async (registro) => {
+    if (!registro?.id || !auth.currentUser || !await confirmarClub('¿Recuperar este registro archivado?')) return;
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/historial-jugadores',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'recuperar-seguimiento-jugador',registroId:registro.id})});
+      const data = await response.json().catch(()=>({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo recuperar el registro.');
+      await cargarSeguimientoJugador();
+    } catch (error) { setErrorSeguimientoJugador(error.message || 'No se pudo recuperar el registro.'); }
   };
   const archivarSeguimientoJugador = async (registro) => {
     if (!registro?.id || !await confirmarClub('¿Archivar esta nota de seguimiento? Se conservará en el historial y no se eliminará.')) return;
@@ -13246,6 +13266,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                                     <button type="button" className="btn-rsvp" onClick={()=>{setEditandoSeguimientoJugador(r.id);setFormSeguimientoJugador({...formSeguimientoJugador,...(r.datos||{})});window.scrollTo({top:0,behavior:'smooth'});}}>Editar</button>
                                     <button type="button" className="btn-rsvp" onClick={()=>archivarSeguimientoJugador(r)}>Archivar</button>
                                   </div>}
+                            {r.archivado && <button type="button" className="btn-rsvp" onClick={()=>recuperarSeguimientoJugador(r)}>Recuperar</button>}
                                 </article>
                               ))}
                             </div>
@@ -13299,6 +13320,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                               <button type="button" className="btn-rsvp" onClick={()=>{setEditandoRegistroArea(registro.id);setFormAreaDirectiva(registro.datos || {});window.scrollTo({top:0,behavior:'smooth'});}}>Editar</button>
                               <button type="button" className="btn-rsvp" onClick={()=>archivarRegistroAreaDirectiva(registro)}>Archivar</button>
                             </div>}
+                            {registro.archivado && <button type="button" className="btn-rsvp" onClick={()=>recuperarRegistroAreaDirectiva(registro)}>Recuperar</button>}
                           </article>
                         ))}</div>;
                       })()}
