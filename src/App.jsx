@@ -4192,6 +4192,57 @@ function combinarListasGoleadores(...listas) {
   return resultado;
 }
 
+function EstadisticasIndividuales({ perfil, partidos, plantilla }) {
+  const [temporada, setTemporada] = useState('2026/27');
+  const normal = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).sort().join(' ');
+  const nombre = normal(perfil.nombre);
+  const identidadUnica = nombre && plantilla.filter(p => normal(p.nombre) === nombre).length === 1;
+  const filas = new Map();
+  for (const p of partidos || []) {
+    if (p.estado !== 'jugados' || /descansa/i.test(p.rival || '') || p.fuenteActa !== 'Acta oficial FFCV') continue;
+    const fecha = String(p.fecha || '');
+    const m = fecha.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    const iso = fecha.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (!m && !iso) continue;
+    const year = Number(m ? m[3] : iso[1]), month = Number(m ? m[2] : iso[2]);
+    const inicio = month >= 7 ? year : year-1;
+    if (inicio < 2026) continue;
+    const temp = inicio+'/'+String(inicio+1).slice(-2);
+    const lado = String(p.condicion || '').toLowerCase() === 'visitante' ? 'visitante' : 'local';
+    const acta = lado === 'local' ? p.actaLocal : p.actaVisitante;
+    if (!identidadUnica || !acta) continue;
+    const titular = (acta.titulares || []).some(x => normal(x.nombre) === nombre);
+    const suplente = (acta.suplentes || []).some(x => normal(x.nombre) === nombre);
+    if (!titular && !suplente) continue;
+    const id = String(p.codActa || p.urlPartido || p.id || '');
+    if (!id || filas.has(id)) continue;
+    const marcador = String(p.resultado || '').match(/^(\d+)\s*[-–:]\s*(\d+)$/);
+    const diferencia = marcador ? (Number(marcador[1])-Number(marcador[2]))*(lado==='local'?1:-1) : null;
+    const lista = p.goleadores?.[lado];
+    const goles = Array.isArray(lista) ? lista.filter(g => !g.ownGoal && normal(g.nombre)===nombre).reduce((n,g)=>n+(String(g.minutos || '').split(',').filter(x=>x.trim()).length || 1),0) : null;
+    filas.set(id,{id,temp,fecha,orden:year*10000+month*100+Number(m?m[1]:iso[3]),jornada:p.jornada || '—',rival:p.rival,categoria:p.categoria,titular,suplente:!titular&&suplente,goles,resultado:diferencia===null?'—':diferencia>0?'Victoria':diferencia<0?'Derrota':'Empate'});
+  }
+  const temporadas = [...new Set(['2026/27',...Array.from(filas.values(),x=>x.temp)])].sort().reverse();
+  const datos = [...filas.values()].filter(x=>x.temp===temporada).sort((a,b)=>b.orden-a.orden);
+  const contar = f => datos.filter(f).length;
+  return <div className="card form-box">
+    <div className="info-card-title">Estadísticas individuales</div>
+    <ClubSelect value={temporada} onChange={e=>setTemporada(e.target.value)} aria-label="Temporada">{temporadas.map(t=><option key={t}>{t}</option>)}</ClubSelect>
+    <p className="info-card-sub">Actas oficiales FFCV disponibles · coincidencia inequívoca de nombre.</p>
+    <div>Convocatorias acreditadas: {datos.length}</div>
+    <div>Partidos disputados confirmados como titular: {contar(x=>x.titular)}</div>
+    <div>Titularidades: {contar(x=>x.titular)} · Suplencias: {contar(x=>x.suplente)}</div>
+    <div>Goles identificados: {datos.some(x=>x.goles!==null)?datos.reduce((n,x)=>n+(x.goles??0),0):'Sin datos'}</div>
+    <div>Tarjetas: Sin datos oficiales estructurados</div>
+    <div>Resultados de convocatorias: {contar(x=>x.resultado==='Victoria')} V · {contar(x=>x.resultado==='Empate')} E · {contar(x=>x.resultado==='Derrota')} D</div>
+    <div>Asistencia efectiva: pendiente de consulta privada del registro del club</div>
+    <p className="info-card-sub">Figurar como suplente no acredita minutos disputados. Los totales son parciales si faltan actas.</p>
+    <div className="info-card-title">Historial por jornada</div>
+    {!datos.length && <p className="info-card-sub">No hay actas identificadas para esta temporada.</p>}
+    {datos.map(x=><div key={x.id} className="card" style={{padding:10,marginTop:8}}><strong>{x.fecha} · Jornada {x.jornada}</strong><div>{x.categoria} · {x.rival}</div><div>{x.titular?'Titular':'Suplente'} · {x.resultado} · Goles: {x.goles??'Sin datos'}</div></div>)}
+  </div>;
+}
+
 function normalizarActaEquipo(rawActa) {
   if (!rawActa || typeof rawActa !== 'object') return null;
   const titulares = normalizarListaPersonasActa(rawActa.titulares);
@@ -12514,18 +12565,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   handleAbrirEditarPerfil={handleAbrirEditarPerfil}
                 />
 
-                {perfil?.rol === 'Jugador' && (
-                  <div className="card form-box">
-                    <div className="info-card-title">Estadísticas individuales</div>
-                    <p className="info-card-sub">Temporada actual · Actas FFCV</p>
-                    <div>Goles registrados: {golesPorJugadorHistorial?.temporadaActual?.get(String(perfil.id)) ?? 'Sin datos'}</div>
-                    <div>Partidos disputados: Sin datos consolidados</div>
-                    <div>Titularidades y suplencias: Sin datos consolidados</div>
-                    <div>Tarjetas amarillas y rojas: Sin datos consolidados</div>
-                    <div>Victorias, empates y derrotas: Sin datos consolidados</div>
-                    <div>Porcentaje de asistencia: Sin datos consolidados</div>
-                  </div>
-                )}
+                {perfil?.rol === 'Jugador' && <EstadisticasIndividuales perfil={perfil} partidos={partidosLista} plantilla={plantilla} />}
 
                 {perfil?.gestionProfileId && (
                   <div className="card form-box">
