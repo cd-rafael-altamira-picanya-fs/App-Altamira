@@ -6521,21 +6521,38 @@ export default function App() {
 
   // Una sesión antigua guardada en el dispositivo nunca sustituye la cookie segura.
   useEffect(() => {
-    if (!sesionIniciada || !perfil?.esReservaDirectiva) return;
+    if (!sesionIniciada || (!perfil?.esReservaDirectiva && !perfil?.gestionProfileId)) return;
     let cancelado = false;
-    fetch('/api/gestion-perfil-auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'status' }) })
-      .then(async response => {
-        if (response.ok || cancelado) return;
+    const cancelarEscucha = onAuthStateChanged(auth, async usuario => {
+      if (cancelado) return;
+      try {
+        const token = usuario ? await usuario.getIdToken() : '';
+        const response = token ? await fetch('/api/gestion-perfil-auth', {
+          method: 'POST', credentials: 'same-origin', cache: 'no-store',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+          body: JSON.stringify({ action: 'status' })
+        }) : null;
+        const data = response?.ok ? await response.json() : null;
+        if (cancelado) return;
+        if (data?.ok && perfil?.gestionProfileId && data.profileId === perfil.gestionProfileId) return;
         guardarLocalSeguro('cdra_sesion_activa', '0');
         localStorage.removeItem('cdra_admin_activa'); sessionStorage.removeItem('cdra_admin_activa');
         setIsAdmin(false);
         setSesionIniciada(false);
         setSelectorPerfilesGestion(null);
+        mostrarAlerta('No se pudo validar la sesión individual de gestión. Vuelve a identificarte.');
         await signOut(auth).catch(() => {});
-      })
-      .catch(() => {});
-    return () => { cancelado = true; };
-  }, [sesionIniciada, perfil?.esReservaDirectiva]);
+      } catch {
+        if (cancelado) return;
+        setIsAdmin(false);
+        setSesionIniciada(false);
+        guardarLocalSeguro('cdra_sesion_activa', '0');
+        localStorage.removeItem('cdra_admin_activa'); sessionStorage.removeItem('cdra_admin_activa');
+        mostrarAlerta('No se pudo comprobar la sesión de gestión. Comprueba la conexión e inténtalo de nuevo.');
+      }
+    });
+    return () => { cancelado = true; cancelarEscucha(); };
+  }, [sesionIniciada, perfil?.esReservaDirectiva, perfil?.gestionProfileId]);
 
   // Gestos horizontales para cambiar de pestaña sin interferir con la barra
   // de navegación ni con tablas, carruseles o controles desplazables.
