@@ -6522,6 +6522,7 @@ export default function App() {
           action: 'registrar-asistencia-sesion',
           sesion: { sessionId, tipo: tipoSesionAsistencia, fecha: fechaSesionAsistencia, categoria: 'Todas', titulo: tituloSesionAsistencia },
           asistencias: seleccionados.map(j => ({
+            perfilId: String(j.id || ''),
             playerKey: obtenerClaveUnicaPerfil(j),
             nombre: j.nombre,
             categoria: j.categoria,
