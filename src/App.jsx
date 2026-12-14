@@ -4464,7 +4464,7 @@ function PanelFamiliaresAdicionales({perfilId}){
   const [mensaje,setMensaje]=useState('');
   async function operar(guardar){
     if(ocupado)return;
-    setOcupado(true);setMensaje('');
+    setOcupado(true);setMensaje('');setRetirando(null);
     try{
       const token=await auth.currentUser?.getIdToken();
       if(!token)throw new Error('Inicia sesión.');
@@ -4482,6 +4482,22 @@ function PanelFamiliaresAdicionales({perfilId}){
     }catch(e){setMensaje(e.message);}
     finally{setOcupado(false);}
   }
+  const [retirando,setRetirando]=useState(null);
+  async function retirar(c){
+    if(ocupado||retirando!==c.id)return;
+    setOcupado(true);setMensaje('');
+    try{
+      const token=await auth.currentUser?.getIdToken();
+      if(!token)throw new Error('Inicia sesión.');
+      const res=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action:'retirar-contacto-adicional',perfilId,contactoId:c.id,nombre:c.nombre,telefono:c.telefono,relacion:c.relacion,confirmacion:true})});
+      const data=await res.json();
+      if(!res.ok||!data.ok)throw new Error(data.error||'No se pudo retirar.');
+      setContactos(prev=>prev.filter(x=>x.id!==c.id));
+      setEditando(null);setNombre('');setTelefono('');setPermiso(false);
+      setMensaje('Contacto retirado y conservado en archivo privado.');
+    }catch(e){setMensaje(e.message);}
+    finally{setOcupado(false);setRetirando(null);}
+  }
   const relaciones={madre:'Madre',padre:'Padre',tutor_legal:'Tutor legal',otro_familiar:'Otro familiar'};
   return <section className="card form-box">
     <div className="info-card-title"><Shield size={17}/> Familiares adicionales</div>
@@ -4489,7 +4505,7 @@ function PanelFamiliaresAdicionales({perfilId}){
     <button type="button" className="btn-primary" disabled={ocupado} onClick={()=>operar(false)}>Consultar familiares</button>
     {mensaje&&<p role="status">{mensaje}</p>}
     {contactos&&<div className="info-card-sub">
-      {contactos.map(c=><div key={c.id}><strong>{c.nombre}</strong><p>{relaciones[c.relacion]} · {c.telefono}</p><p>{c.verificado?'Verificado':'Pendiente de verificar'}</p><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setEditando(c);setNombre(c.nombre);setTelefono(c.telefono);setRelacion(c.relacion);setPermiso(false);setMensaje('');}}>Editar familiar</button></div>)}
+      {contactos.map(c=><div key={c.id}><strong>{c.nombre}</strong><p>{relaciones[c.relacion]} · {c.telefono}</p><p>{c.verificado?'Verificado':'Pendiente de verificar'}</p><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setEditando(c);setNombre(c.nombre);setTelefono(c.telefono);setRelacion(c.relacion);setPermiso(false);setMensaje('');}}>Editar familiar</button><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>setRetirando(c.id)}>Retirar familiar</button>{retirando===c.id&&<div role="group"><p>¿Confirmas retirar a {c.nombre}? Se conservará en archivo privado y perderá su verificación.</p><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>retirar(c)}>Confirmar retirada</button><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>setRetirando(null)}>Cancelar</button></div>}</div>)}
       <p>{contactos.length} de 4 contactos adicionales.</p>
       {(editando||contactos.length<4)&&<fieldset disabled={ocupado} style={{border:0,padding:0,display:'grid',gap:8}}>
         <label>Nombre<input className="field-input" value={nombre} maxLength={120} onChange={e=>setNombre(e.target.value)}/></label>
@@ -4498,7 +4514,7 @@ function PanelFamiliaresAdicionales({perfilId}){
         <label><input type="checkbox" checked={permiso} onChange={e=>setPermiso(e.target.checked)}/> Confirmo que este familiar autoriza el contacto.</label>
         <button type="button" className="btn-rsvp" disabled={!permiso||nombre.trim().length<2||telefono.replace(/[^0-9]/g,'').length<7||ocupado} onClick={()=>operar(true)}>{editando?'Guardar cambios':'Añadir familiar'}</button>{editando&&<button type="button" className="btn-rsvp" onClick={()=>{setEditando(null);setNombre('');setTelefono('');setPermiso(false);}}>Cancelar edición</button>}
       </fieldset>}
-      <button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setContactos(null);setEditando(null);setNombre('');setTelefono('');setPermiso(false);setMensaje('');}}>Ocultar datos</button>
+      <button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setContactos(null);setRetirando(null);setEditando(null);setNombre('');setTelefono('');setPermiso(false);setMensaje('');}}>Ocultar datos</button>
     </div>}
   </section>;
 }
