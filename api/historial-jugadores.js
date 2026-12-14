@@ -1424,7 +1424,7 @@ export default async function handler(req, res) {
         'incidencias.estado':['abierta','en_curso','resuelta'],
         'documentos.estado':['vigente','pendiente','renovar','caducado'],
         'renovaciones.estado':['pendiente','documentacion','en_revision','completada','no_renueva'],
-        'documentacion_jugadores.estado':['pendiente','recibido','verificado','caducado','no_aplica'],
+        'documentacion_jugadores.estado':['pendiente','recibido','verificado','caducado','no_aplica','solicitado','en_revision','autorizado','emitido','denegado'],
         'movimientos_jugadores.tipo':['alta','baja','reincorporacion'],
 
 
