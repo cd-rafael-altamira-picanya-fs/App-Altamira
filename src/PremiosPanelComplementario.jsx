@@ -310,6 +310,23 @@ export default function PremiosPanelComplementario({
   return (
     <section style={{display:'grid',gap:11,marginTop:14}}>
       <style>{`
+        /* Estilo corporativo de las tarjetas de reconocimientos, independiente del diploma. */
+        @media screen {
+          html body #root .premios-panel-claro .premios-ficha-jugador.premios-ficha-jugador,
+          html body #root .premios-panel-claro .premios-estado-sincronizacion.premios-estado-sincronizacion,
+          html body #root .premios-categoria-familia.premios-categoria-familia {
+            background:linear-gradient(145deg,#102b4e,#0b1c31) !important; border:1px solid #caaa35 !important; border-radius:8px !important; color:#fff !important; -webkit-text-fill-color:#fff !important;
+          }
+          html body #root .premios-panel-claro .premios-ficha-jugador.premios-ficha-jugador :is(div,strong,span),
+          html body #root .premios-panel-claro .premios-estado-sincronizacion.premios-estado-sincronizacion *,
+          html body #root .premios-categoria-familia.premios-categoria-familia * {
+            background:transparent !important; color:#fff !important; -webkit-text-fill-color:#fff !important; opacity:1 !important;
+          }
+          html body #root .premios-panel-claro .premios-ficha-jugador.premios-ficha-jugador .premios-ficha-dorado,
+          html body #root .premios-categoria-familia.premios-categoria-familia div > span {
+            color:#caaa35 !important; -webkit-text-fill-color:#caaa35 !important;
+          }
+        }
         /* Texto negro en todas las fichas individuales de reconocimiento. */
         .premios-ficha-jugador, .premios-ficha-jugador * { color: #111827 !important; }
         /* Ver diploma: contraste forzado también en el texto interno y en Android/WebKit. */
@@ -584,11 +601,11 @@ export default function PremiosPanelComplementario({
         {jugadores.length ? <div style={{display:'grid',gap:9}}>
           {jugadores.map(j => <article key={j.key} className="premios-ficha-jugador" style={{padding:10,borderRadius:10,border:'1px solid #dbe3ec',background:'#f8fafc'}}>
             <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center'}}>
-              <div style={{minWidth:0}}><strong style={{fontSize:13}}>{j.nombre}</strong><div style={{fontSize:10,color:'#64748b'}}>{j.categoria} · {j.premios.length} reconocimiento(s)</div></div>
+              <div style={{minWidth:0}}><strong className="premios-ficha-dorado" style={{fontSize:13}}>{j.nombre}</strong><div style={{fontSize:10,color:'#64748b'}}>{j.categoria} · {j.premios.length} reconocimiento(s)</div></div>
               <button type="button" className="btn-rsvp premios-no-print" onClick={() => setJugadorDiploma(j)} style={{flexShrink:0,fontSize:10}}>Ver diploma</button>
             </div>
             <div style={{display:'grid',gap:5,marginTop:8}}>
-              {j.premios.map(p => { const info=nombrePremio(p); return <div key={p.id} style={{display:'flex',gap:7,alignItems:'center',fontSize:11}}><span style={{fontSize:17}}>{info.icono}</span><span style={{minWidth:0,flex:1}}>{info.nombre}</span><span style={{color:'#64748b',fontSize:10}}>{p.temporada || '—'}</span></div>; })}
+              {j.premios.map(p => { const info=nombrePremio(p); return <div key={p.id} style={{display:'flex',gap:7,alignItems:'center',fontSize:11}}><span style={{fontSize:17}}>{info.icono}</span><span className="premios-ficha-dorado" style={{minWidth:0,flex:1}}>{info.nombre}</span><span style={{color:'#64748b',fontSize:10}}>{p.temporada || '—'}</span></div>; })}
             </div>
           </article>)}
         </div> : <p style={{fontSize:11,color:'#64748b'}}>No hay jugadores reconocidos en esta selección.</p>}
