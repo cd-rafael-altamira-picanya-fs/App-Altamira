@@ -1954,8 +1954,11 @@ export default async function handler(req, res) {
       }
       const batch = db.batch();
       let guardadas = 0;
+      const playerKeysSesion = new Set();
       for (const entrada of entradas) {
         const playerKey = String(entrada?.playerKey || '').trim().slice(0, 180);
+        if (playerKey && playerKeysSesion.has(playerKey)) return res.status(400).json({error:'La sesión contiene al mismo jugador más de una vez. No se ha guardado ningún cambio; revisa la lista.'});
+        if (playerKey) playerKeysSesion.add(playerKey);
         const nombre = String(entrada?.nombre || '').trim().slice(0, 100);
         const estado = String(entrada?.estado || '').trim();
         const categoriaJugador = String(entrada?.categoria || categoria).trim().slice(0, 100);
