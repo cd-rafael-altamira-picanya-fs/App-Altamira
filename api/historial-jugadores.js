@@ -1947,10 +1947,14 @@ export default async function handler(req, res) {
       const categoria = String(raw.categoria || '').trim().slice(0, 100);
       const titulo = String(raw.titulo || '').trim().slice(0, 140);
       const sessionId = String(raw.sessionId || '').trim();
-      const entradas = Array.isArray(req.body?.asistencias) ? req.body.asistencias.slice(0, 100) : [];
-      if (!['entrenamiento', 'partido'].includes(tipo) || !/^\d{4}-\d{2}-\d{2}$/.test(fecha) ||
-          !categoria || !titulo || !/^[a-zA-Z0-9_-]{1,180}$/.test(sessionId) || !entradas.length) {
-        return res.status(400).json({ error: 'La sesión o las asistencias no son válidas.' });
+      const entradas = Array.isArray(req.body?.asistencias) ? req.body.asistencias : [];
+      const partesFecha = fecha.split('-').map(Number);
+      const fechaConvertida = new Date(Date.UTC(partesFecha[0], partesFecha[1] - 1, partesFecha[2]));
+      const fechaValida = /^\d{4}-\d{2}-\d{2}$/.test(fecha) && partesFecha[0] >= 1900 && partesFecha[0] <= 2100 &&
+        fechaConvertida.toISOString().slice(0, 10) === fecha;
+      if (!['entrenamiento', 'partido'].includes(tipo) || !fechaValida ||
+          !categoria || !titulo || !/^[a-zA-Z0-9_-]{1,180}$/.test(sessionId) || !entradas.length || entradas.length > 100) {
+        return res.status(400).json({ error: 'La sesión o las asistencias no son válidas. Comprueba la fecha y que no haya más de 100 jugadores.' });
       }
       const batch = db.batch();
       let guardadas = 0;
@@ -1962,7 +1966,9 @@ export default async function handler(req, res) {
         const nombre = String(entrada?.nombre || '').trim().slice(0, 100);
         const estado = String(entrada?.estado || '').trim();
         const categoriaJugador = String(entrada?.categoria || categoria).trim().slice(0, 100);
-        if (!playerKey || !nombre || !categoriaJugador || !['asistio', 'falto', 'justificada', 'retraso'].includes(estado)) continue;
+        if (!playerKey || !nombre || !categoriaJugador || !['asistio', 'falto', 'justificada', 'retraso'].includes(estado)) {
+          return res.status(400).json({ error: 'Hay una marca de asistencia incompleta o con un estado no válido. No se ha guardado ningún cambio.' });
+        }
         const perfilId = String(entrada?.perfilId || '').trim();
         let vinculo = {};
         if (perfilId && !perfilId.includes('/') && perfilId !== '.' && perfilId !== '..' && Buffer.byteLength(perfilId,'utf8') <= 1500) {
