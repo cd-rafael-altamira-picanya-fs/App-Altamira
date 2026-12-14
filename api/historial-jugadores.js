@@ -237,6 +237,26 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, guardada: true });
     }
 
+    // Previsualización de recuperación: no escribe ni elimina documentos.
+    if (req.method === 'POST' && req.body?.action === 'previsualizar-restauracion-deportiva') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error || user.management?.profileId !== 'directiva') return res.status(403).json({ error: 'Solo Directiva puede revisar copias.' });
+      const credentials = await db.collection('gestion_seguridad').doc('perfiles').get();
+      if (credentials.data()?.credenciales?.directiva?.mustChangePassword !== false) return res.status(403).json({ error: 'Actualiza primero tu contraseña individual.' });
+      const copy = req.body?.copia;
+      if (!copy || copy.version !== 1 || copy.tipo !== 'copia-deportiva' || !['partidos','clasificacion'].includes(copy.coleccion) ||
+          !Array.isArray(copy.documentos) || copy.documentos.length > 500 || copy.total !== copy.documentos.length) return res.status(400).json({ error: 'Formato de copia no válido.' });
+      const ids = copy.documentos.map(d => d?.id);
+      if (new Set(ids).size !== ids.length || copy.documentos.some(d => typeof d?.id !== 'string' || !d.id || d.id.includes('/') || d.id === '.' || d.id === '..' || Buffer.byteLength(d.id, 'utf8') > 1500 || !d.datos || typeof d.datos !== 'object' || Array.isArray(d.datos))) return res.status(400).json({ error: 'Documentos no válidos o duplicados.' });
+      const existentes = [], ausentes = [];
+      for (let i = 0; i < ids.length; i += 100) {
+        const refs = ids.slice(i, i + 100).map(id => db.collection(copy.coleccion).doc(id));
+        const snapshots = await db.getAll(...refs);
+        for (const snap of snapshots) (snap.exists ? existentes : ausentes).push(snap.id);
+      }
+      return res.status(200).json({ ok: true, soloLectura: true, coleccion: copy.coleccion, existentes, ausentes });
+    }
+
     // Exportación manual de datos deportivos, sin credenciales ni fichas privadas.
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'copia-deportiva') {
       const user = await authorizeAttendance(req, auth, true);
