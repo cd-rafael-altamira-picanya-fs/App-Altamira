@@ -1304,6 +1304,8 @@ export default async function handler(req, res) {
     const areasGestionDirectiva = {
       cuotas: { collection:'cuotas_club', fields:['jugador','categoria','temporada','importe','estado','fecha','observaciones'] },
       renovaciones: { collection:'renovaciones_jugadores', fields:['jugador','categoria','temporada','estado','fechaLimite','responsable','observaciones'] },
+      documentacion_jugadores: { collection:'documentacion_jugadores_privada', fields:['jugador','categoria','temporada','documento','estado','fechaVencimiento','responsable','observaciones'] },
+
       inventario: { collection:'inventario_club', fields:['articulo','cantidad','estado','ubicacion','responsable','observaciones'] },
       incidencias: { collection:'incidencias_club', fields:['asunto','categoria','prioridad','estado','fecha','descripcion'] },
       documentos: { collection:'documentos_directiva', fields:['documento','tipo','responsable','fechaVencimiento','estado','notas'] },
@@ -1378,7 +1380,7 @@ export default async function handler(req, res) {
       const requiredByArea = {
         cuotas:['jugador','importe'],inventario:['articulo','cantidad'],incidencias:['asunto','descripcion'],
         documentos:['documento'],actas:['reunion','fecha','acuerdos'],colaboradores:['nombre'],economia:['concepto','tipo','importe','fecha'],
-        agenda:['titulo','tipo','fecha'],renovaciones:['jugador','categoria','temporada','estado']
+        agenda:['titulo','tipo','fecha'],renovaciones:['jugador','categoria','temporada','estado'],documentacion_jugadores:['jugador','categoria','temporada','documento','estado']
       };
       if ((requiredByArea[area] || []).some(field => !String(datos[field] || '').trim())) return res.status(400).json({error:'Completa todos los campos obligatorios.'});
       if (['cuotas','economia'].includes(area) && (!Number.isFinite(Number(datos.importe)) || Number(datos.importe) <= 0)) return res.status(400).json({error:'Introduce un importe mayor que cero.'});
@@ -1391,6 +1393,8 @@ export default async function handler(req, res) {
         'incidencias.estado':['abierta','en_curso','resuelta'],
         'documentos.estado':['vigente','pendiente','renovar','caducado'],
         'renovaciones.estado':['pendiente','documentacion','en_revision','completada','no_renueva'],
+        'documentacion_jugadores.estado':['pendiente','recibido','verificado','caducado','no_aplica'],
+
         'economia.tipo':['ingreso','gasto'],
         'agenda.tipo':['reunion','actividad','plazo','organizacion','otro']
       };
