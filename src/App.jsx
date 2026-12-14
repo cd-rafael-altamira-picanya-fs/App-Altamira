@@ -4239,7 +4239,7 @@ function PanelRevisionAsistencia({ perfiles }) {
   const [error,setError]=useState('');
   const [ocupado,setOcupado]=useState(false);
   async function consultar(){
-    setOcupado(true);setDatos(null);setError('');
+    setOcupado(true);setDatos(null);setError('');setConfirmado('');
     try{
       const token=await auth.currentUser?.getIdToken();
       if(!token)throw new Error('Inicia sesión.');
@@ -4250,13 +4250,28 @@ function PanelRevisionAsistencia({ perfiles }) {
     }catch(e){setError(e.message);}
     finally{setOcupado(false);}
   }
+  const [confirmado,setConfirmado]=useState('');
+  async function vincular(registroId){
+    if(ocupado||confirmado!==registroId||!id)return;
+    setOcupado(true);setError('');
+    try{
+      const token=await auth.currentUser?.getIdToken();
+      if(!token)throw new Error('Inicia sesión.');
+      const response=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action:'confirmar-vinculo-asistencia',perfilId:id,registroId,identidadComprobada:true})});
+      const data=await response.json();
+      if(!response.ok||!data.ok)throw new Error(data.error||'No se pudo vincular.');
+      setDatos(actual=>actual.filter(d=>d.id!==registroId));
+      setConfirmado('');
+    }catch(e){setError(e.message);}
+    finally{setOcupado(false);}
+  }
   return <section className="card form-box">
     <div className="info-card-title"><Shield size={17}/> Revisión de asistencias históricas</div>
-    <p className="info-card-sub">Solo lectura. Las coincidencias no acreditan identidad ni modifican registros.</p>
-    <label>Jugador<select className="field-input" value={id} disabled={ocupado} onChange={e=>{setId(e.target.value);setDatos(null);setError('');}}><option value="">Seleccionar jugador</option>{(Array.isArray(perfiles)?perfiles:[]).filter(p=>p?.rol==='Jugador'&&p.id).map(p=><option key={p.id} value={p.id}>{p.nombre} · {p.categoria||'Sin categoría'}</option>)}</select></label>
+    <p className="info-card-sub">La búsqueda es de solo lectura. Vincula únicamente después de verificar la identidad.</p>
+    <label>Jugador<select className="field-input" value={id} disabled={ocupado} onChange={e=>{setId(e.target.value);setDatos(null);setError('');setConfirmado('');}}><option value="">Seleccionar jugador</option>{(Array.isArray(perfiles)?perfiles:[]).filter(p=>p?.rol==='Jugador'&&p.id).map(p=><option key={p.id} value={p.id}>{p.nombre} · {p.categoria||'Sin categoría'}</option>)}</select></label>
     <button type="button" className="btn-primary" disabled={!id||ocupado} onClick={consultar}>{ocupado?'Revisando…':'Buscar posibles coincidencias'}</button>
     {error&&<p role="alert">{error}</p>}
-    {datos&&<div className="info-card-sub"><p>{datos.length} posibles coincidencias pendientes de verificar.</p>{datos.map(d=><div key={d.id} style={{padding:8,borderBottom:'1px solid rgba(202,170,53,.25)'}}>{d.fecha||'Sin fecha'} · {d.tipo==='partido'?'Partido':'Entrenamiento'} · {({asistio:'Asistió',falto:'Faltó',justificada:'Justificada',retraso:'Llegó tarde'})[d.estado]||'Sin estado'}</div>)}<button type="button" className="btn-rsvp" onClick={()=>setDatos(null)}>Cerrar revisión</button></div>}
+    {datos&&<div className="info-card-sub"><p>{datos.length} posibles coincidencias pendientes de verificar.</p>{datos.map(d=><div key={d.id} style={{padding:8,borderBottom:'1px solid rgba(202,170,53,.25)'}}>{d.fecha||'Sin fecha'} · {d.tipo==='partido'?'Partido':'Entrenamiento'} · {({asistio:'Asistió',falto:'Faltó',justificada:'Justificada',retraso:'Llegó tarde'})[d.estado]||'Sin estado'}<div style={{marginTop:8}}><label><input type="checkbox" disabled={ocupado} checked={confirmado===d.id} onChange={e=>setConfirmado(e.target.checked?d.id:'')}/> He comprobado la identidad con documentación o registros fiables, no solo el nombre.</label><button type="button" className="btn-rsvp" disabled={ocupado||confirmado!==d.id} onClick={()=>vincular(d.id)}>Confirmar vínculo individual</button></div></div>)}<button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setDatos(null);setConfirmado('');}}>Cerrar revisión</button></div>}
   </section>;
 }
 
