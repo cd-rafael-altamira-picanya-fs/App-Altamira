@@ -140,12 +140,12 @@ export default function PremiosPanelComplementario({
       <meta name="viewport" content="width=device-width, initial-scale=1">
       <title>Diploma · C.D. Rafael Altamira Picanya</title>${styles}
       <style>
-        @page { size: A4 landscape; margin: 0; }
+        @page { size: A4 portrait; margin: 0; }
         *, *::before, *::after { box-sizing:border-box !important; }
         html, body {
-          display:block !important; width:297mm !important; height:210mm !important;
-          min-width:297mm !important; min-height:210mm !important;
-          max-width:297mm !important; max-height:210mm !important;
+          display:block !important; width:210mm !important; height:297mm !important;
+          min-width:210mm !important; min-height:297mm !important;
+          max-width:210mm !important; max-height:297mm !important;
           margin:0 !important; padding:0 !important; overflow:hidden !important;
           background:#fff !important;
         }
@@ -153,17 +153,20 @@ export default function PremiosPanelComplementario({
         body * { visibility:visible !important; }
         .premios-diploma-print {
           display:block !important; position:relative !important; inset:auto !important;
-          width:297mm !important; height:210mm !important;
-          min-width:297mm !important; min-height:210mm !important;
-          max-width:297mm !important; max-height:210mm !important;
+          width:210mm !important; height:297mm !important;
+          min-width:210mm !important; min-height:297mm !important;
+          max-width:210mm !important; max-height:297mm !important;
           margin:0 !important; padding:0 !important; overflow:hidden !important;
           box-sizing:border-box !important;
         }
-        .d1-hoja {
-          display:block !important; position:relative !important;
+         .d1-hoja {
+          display:block !important; position:absolute !important;
           width:297mm !important; height:210mm !important;
           min-width:297mm !important; min-height:210mm !important;
           max-width:297mm !important; max-height:210mm !important;
+          left:50% !important; top:50% !important;
+          transform:translate(-50%,-50%) rotate(90deg) !important;
+          transform-origin:center center !important;
           margin:0 !important; padding:5mm !important;
           aspect-ratio:auto !important; overflow:hidden !important;
           border:2mm double #caaa35 !important; background:#fff !important;
@@ -209,7 +212,7 @@ export default function PremiosPanelComplementario({
         .d1-firmas { flex:0 0 7% !important; font-size:10pt !important; }
         .d1-escudo { display:block !important; object-fit:contain !important; }
         @media print {
-          html, body { width:297mm !important; height:210mm !important; }
+          html, body { width:210mm !important; height:297mm !important; }
           body { margin:0 !important; }
           .d1-hoja { width:297mm !important; height:210mm !important; }
         }
