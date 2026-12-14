@@ -1361,6 +1361,17 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, leidos: snap.docs.map(item => String(item.data().avisoId || '')).filter(Boolean) });
     }
 
+    // Ficha privada: lectura propia, sin exponer datos de otros jugadores.
+    if (req.method === 'GET' && String(req.query?.tipo || '') === 'mi-ficha-privada') {
+      const user = await authorizeAttendance(req, auth, false);
+      if (user.error || user.management) return res.status(403).json({ error: 'Solo el titular de la ficha.' });
+      const id = String(req.query?.perfilId || '');
+      if (!id || id.includes('/') || id === '.' || id === '..' || Buffer.byteLength(id, 'utf8') > 1500) return res.status(400).json({ error: 'Ficha no válida.' });
+      const ficha = (await db.collection('perfiles').doc(id).get()).data();
+      if (!ficha || ficha.authUid !== user.uid || ficha.rol !== 'Jugador') return res.status(403).json({ error: 'Ficha no autorizada.' });
+      return res.status(200).json({ ok: true, ficha: { nombre: String(ficha.nombre || ''), categoria: String(ficha.categoria || ''), dorsal: String(ficha.dorsal || '') } });
+    }
+
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'mi-asistencia-estadisticas') {
       const user = await authorizeAttendance(req, auth, false);
       if (user.error || user.management) return res.status(403).json({error:'Solo la ficha propia de jugador.'});
