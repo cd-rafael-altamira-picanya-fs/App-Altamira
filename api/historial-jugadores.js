@@ -2238,7 +2238,7 @@ export default async function handler(req, res) {
       const ref=db.collection('transporte_club').doc(partidoId);
       if(req.body.action==='consultar-vehiculos'){
         const data=(await ref.get()).data();
-        return res.status(200).json({ok:true,vehiculos:Array.isArray(data?.vehiculos)?data.vehiculos:[]});
+        return res.status(200).json({ok:true,vehiculos:Array.isArray(data?.vehiculos)?data.vehiculos:[],asignaciones:Array.isArray(data?.asignaciones)?data.asignaciones:[]});
       }
       const conductor=String(req.body?.conductor||'').trim();
       const vehiculo=String(req.body?.vehiculo||'').trim();
