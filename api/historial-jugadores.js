@@ -718,12 +718,46 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, soloLectura: true, coleccion: copy.coleccion, existentes, ausentes, huellaCopia: createHash('sha256').update(JSON.stringify(copy)).digest('hex') });
     }
 
-    // Restauración de copias v2: únicamente documentos ausentes, sin sobrescritura.
-    // La escritura permanece deshabilitada hasta disponer del formato tipado y pruebas.
+    // Restauración v2: operación create-only, nunca sobrescribe documentos existentes.
     if (req.method === 'POST' && req.body?.action === 'restaurar-copia-deportiva') {
       const user = await authorizeAttendance(req, auth, true);
-      if (user.error) return res.status(403).json({error:'Sesión de gestión requerida.'});
-      return res.status(409).json({error:'Restauración todavía no habilitada. Utiliza la previsualización de solo lectura.',soloLectura:true});
+      if (user.error || !['directiva','dani','sergio'].includes(user.management?.profileId)) return res.status(403).json({error:'Sesión de gestión autorizada requerida.'});
+      const credentials = await db.collection('gestion_seguridad').doc('perfiles').get();
+      if (credentials.data()?.credenciales?.[user.management.profileId]?.mustChangePassword !== false) return res.status(403).json({error:'Actualiza primero tu contraseña individual.'});
+      const copy = req.body?.copia;
+      const fingerprint = String(req.body?.huellaCopia || '');
+      if (!copy || copy.version !== 2 || copy.formato !== 'firestore-tipado-v1' || copy.tipo !== 'copia-deportiva' ||
+          !['partidos','clasificacion'].includes(copy.coleccion) || !Array.isArray(copy.documentos) ||
+          copy.documentos.length > 500 || copy.total !== copy.documentos.length || !/^[a-f0-9]{64}$/.test(fingerprint)) {
+        return res.status(400).json({error:'Formato de copia o huella no válidos.'});
+      }
+      if (Buffer.byteLength(JSON.stringify(copy),'utf8') > 3000000 ||
+          createHash('sha256').update(JSON.stringify(copy)).digest('hex') !== fingerprint) {
+        return res.status(400).json({error:'La huella de la copia no coincide o supera el tamaño permitido.'});
+      }
+      const ids = copy.documentos.map(d=>d?.id);
+      if (new Set(ids).size !== ids.length || copy.documentos.some(d=>typeof d?.id!=='string'||!d.id||d.id.includes('/')||d.id==='.'||d.id==='..'||Buffer.byteLength(d.id,'utf8')>1500||!d.datos||typeof d.datos!=='object'||Array.isArray(d.datos))) {
+        return res.status(400).json({error:'La copia contiene identificadores o documentos no válidos.'});
+      }
+      let decoded;
+      try { decoded = copy.documentos.map(d=>({id:d.id,datos:decodificarCopiaFirestore(d.datos)})); }
+      catch { return res.status(400).json({error:'La copia contiene datos tipados inválidos.'}); }
+      const refs = ids.map(id=>db.collection(copy.coleccion).doc(id));
+      const existing = [];
+      for (let i=0;i<refs.length;i+=100) {
+        const snaps = await db.getAll(...refs.slice(i,i+100));
+        for (const snap of snaps) if (snap.exists) existing.push(snap.id);
+      }
+      if (existing.length) return res.status(409).json({error:'Restauración cancelada: existen documentos con esos identificadores. No se ha escrito ningún dato.',existentes:existing,creados:0});
+      try {
+        const batch = db.batch();
+        for (let i=0;i<refs.length;i++) batch.create(refs[i],decoded[i].datos);
+        if (refs.length) await batch.commit();
+      } catch (error) {
+        return res.status(409).json({error:'No se pudo completar la restauración create-only. Comprueba los documentos antes de volver a intentarlo.',detalle:String(error?.code||'conflict'),resultado:'no_confirmado'});
+      }
+      await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'restaurar_copia_deportiva',resource:copy.coleccion,resourceId:fingerprint});
+      return res.status(200).json({ok:true,coleccion:copy.coleccion,creados:refs.length,sobrescritos:0,eliminados:0,huellaCopia:fingerprint});
     }
 
     // Exportación manual de datos deportivos, sin credenciales ni fichas privadas.
