@@ -359,7 +359,7 @@ export default async function handler(req, res) {
           const estado = String(registro.estado || '').trim();
           const tipo = String(registro.tipo || '').trim();
           if (!playerKey || !sessionId || !temporada ||
-              !['asistio', 'falto', 'justificada', 'retraso'].includes(estado) ||
+              !['asistio', 'falto'].includes(estado) ||
               !['entrenamiento', 'partido'].includes(tipo)) continue;
           const jugador = jugadoresPorClave.get(playerKey);
           if (!jugador) continue;
@@ -1439,7 +1439,7 @@ export default async function handler(req, res) {
         const nombre = String(entrada?.nombre || '').trim().slice(0, 100);
         const estado = String(entrada?.estado || '').trim();
         const categoriaJugador = String(entrada?.categoria || categoria).trim().slice(0, 100);
-        if (!playerKey || !nombre || !categoriaJugador || !['asistio', 'falto'].includes(estado)) continue;
+        if (!playerKey || !nombre || !categoriaJugador || !['asistio', 'falto', 'justificada', 'retraso'].includes(estado)) continue;
         const id = createHash('sha256').update(sessionId + ':' + playerKey).digest('hex');
         batch.set(db.collection('asistencias_sesiones').doc(id), {
           sessionId, tipo, fecha, categoria: categoriaJugador, categoriaSesion: categoria, titulo, playerKey, nombre, estado,
