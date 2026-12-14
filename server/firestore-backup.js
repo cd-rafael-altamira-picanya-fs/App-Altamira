@@ -62,4 +62,14 @@ function decodificarDocumentoCopia(value) {
   return decodificarCopiaFirestore(value);
 }
 
-export { codificarCopiaFirestore, decodificarCopiaFirestore, decodificarDocumentoCopia };
+function identificadoresCopiaValidos(documentos) {
+  if (!Array.isArray(documentos)) return false;
+  const ids = new Set();
+  for (const d of documentos) {
+    if (typeof d?.id !== 'string' || !d.id || d.id.includes('/') || d.id === '.' || d.id === '..' || /^__.*__$/.test(d.id) || Buffer.byteLength(d.id, 'utf8') > 1500 || ids.has(d.id) || !d.datos || typeof d.datos !== 'object' || Array.isArray(d.datos)) return false;
+    ids.add(d.id);
+  }
+  return true;
+}
+
+export { codificarCopiaFirestore, decodificarCopiaFirestore, decodificarDocumentoCopia, identificadoresCopiaValidos };

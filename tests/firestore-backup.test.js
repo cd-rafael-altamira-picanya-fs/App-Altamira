@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Timestamp, GeoPoint } from 'firebase-admin/firestore';
-import { codificarCopiaFirestore as encode, decodificarCopiaFirestore as decode, decodificarDocumentoCopia as decodeDocument } from '../server/firestore-backup.js';
+import { codificarCopiaFirestore as encode, decodificarCopiaFirestore as decode, decodificarDocumentoCopia as decodeDocument, identificadoresCopiaValidos } from '../server/firestore-backup.js';
 
 test('round-trips nested Firestore values and special numbers', () => {
   const input = {
@@ -49,4 +49,12 @@ test('requires a map at the root of a restored document', () => {
   for (const value of [null, 1, 'texto', {t:'array',v:[]}, {t:'numero',v:'NaN'}, {t:'timestamp',s:1,n:0}]) {
     assert.throws(() => decodeDocument(value));
   }
+});
+
+test('validates document IDs consistently before recovery', () => {
+  const doc = id => ({id, datos:encode({nombre:'Altamira'})});
+  assert.equal(identificadoresCopiaValidos([doc('equipo-1')]), true);
+  for (const id of ['', '.', '..', '__reserved__', 'a/b', 'é'.repeat(751)]) assert.equal(identificadoresCopiaValidos([doc(id)]), false);
+  assert.equal(identificadoresCopiaValidos([doc('a'),doc('a')]), false);
+  assert.equal(identificadoresCopiaValidos([null]), false);
 });
