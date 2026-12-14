@@ -176,7 +176,7 @@ function ClubSelect({ children, value, onChange, required = false, className = '
           }
         }}
       >
-        <span className={seleccionada ? '' : 'club-select-placeholder'}>{seleccionada?.label || placeholder}</span>
+        <span className={seleccionada ? '' : 'club-select-placeholder'}>{typeof seleccionada?.label === "string" ? <TextoConSignoGenero texto={seleccionada.label}/> : seleccionada?.label || placeholder}</span>
         <span className="club-select-chevron" aria-hidden="true">⌄</span>
       </button>
       {abierto && (
@@ -191,7 +191,7 @@ function ClubSelect({ children, value, onChange, required = false, className = '
               className={`club-select-option ${String(value ?? '') === opcion.value ? 'is-selected' : ''}`}
               onClick={() => elegir(opcion.value)}
             >
-              {opcion.label}
+              {typeof opcion.label === "string" ? <TextoConSignoGenero texto={opcion.label}/> : opcion.label}
               {String(value ?? '') === opcion.value && <span aria-hidden="true">✓</span>}
             </button>
           ))}
@@ -1628,7 +1628,7 @@ function TextoConSignoGenero({ texto, colorTexto, colorMasculino, colorFemenino 
   const tieneMasculino = textoGenero.includes('♂');
   const colorFemeninoFinal = colorFemenino || (tieneFemenino ? colorTexto || '#f3a6c8' : undefined);
   const colorMasculinoFinal = colorMasculino || (tieneMasculino ? colorTexto || '#8fd3ff' : undefined);
-  const colorCategoria = colorTexto || (tieneFemenino ? colorFemeninoFinal : tieneMasculino ? colorMasculinoFinal : undefined);
+  const colorCategoria = colorTexto;
   const partes = textoGenero.split(/(♀|♂)/g);
   return (
     <>
@@ -8828,7 +8828,7 @@ export default function App() {
             <>
                 {String(cat).toLowerCase().includes('valenta') ? (
                   <>
-                    <span className="valenta-symbol" aria-hidden="true">♀</span>
+                    <span className="valenta-symbol signo-mujer" aria-hidden="true">♀</span>
                     <span>Valenta</span>
                   </>
                 ) : (
@@ -8859,7 +8859,7 @@ export default function App() {
             <>
                 {String(cat).toLowerCase().includes('valenta') ? (
                   <>
-                    <span className="valenta-symbol" aria-hidden="true">♀</span>
+                    <span className="valenta-symbol signo-mujer" aria-hidden="true">♀</span>
                     <span>Valenta</span>
                   </>
                 ) : (
@@ -9862,8 +9862,8 @@ html body #root .altamira-password-field > button.altamira-password-eye svg {dis
 }
 
 @media screen {
-html body #root .btn-genero .signo-hombre {color:#8fd3ff!important;-webkit-text-fill-color:#8fd3ff!important;}
-html body #root .btn-genero .signo-mujer {color:#f3a6c8!important;-webkit-text-fill-color:#f3a6c8!important;}
+html body #root .signo-hombre, html body #root .club-select .signo-hombre, html body #root .btn-genero .signo-hombre {color:#8fd3ff!important;-webkit-text-fill-color:#8fd3ff!important;}
+html body #root .signo-mujer, html body #root .club-select .signo-mujer, html body #root .btn-genero .signo-mujer {color:#f3a6c8!important;-webkit-text-fill-color:#f3a6c8!important;}
 html body #root main.altamira-tema-corporativo h3.aviso-heading {color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;}
 html body #root .club-select .club-select-menu,
 html body #root [role="dialog"] > .card:not(.premios-diploma-modelo1):not(.premios-diploma-hoja),
@@ -10476,7 +10476,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   <button type="button" className={`category-pill ${calendarioCategoriaFiltro === 'todo' ? 'active' : ''}`} aria-pressed={calendarioCategoriaFiltro === 'todo'} onClick={() => setCalendarioCategoriaFiltro('todo')} style={{ gridColumn: '1 / span 2', gridRow: 1, width: '100%', minWidth: 0, justifyContent: 'center' }}>Todo el club</button>
                   {CATEGORIAS_VISIBLES_CLUB.map((cat, indice) => (
                     <button key={cat} type="button" className={`category-pill ${normalizarCategoria(calendarioCategoriaFiltro) === normalizarCategoria(cat) ? 'active' : ''}`} aria-pressed={normalizarCategoria(calendarioCategoriaFiltro) === normalizarCategoria(cat)} onClick={() => setCalendarioCategoriaFiltro(cat)} style={{ gridColumn: indice === 0 ? '3 / span 2' : indice === 1 ? '5 / span 2' : indice === 2 ? '2 / span 2' : '4 / span 2', gridRow: indice < 2 ? 1 : 2, width: '100%', minWidth: 0, justifyContent: 'center' }}>
-                      {String(cat).toLowerCase().includes('valenta') ? <><span className="valenta-symbol" aria-hidden="true">♀</span><span>Valenta</span></> : <TextoConSignoGenero texto={cat} colorTexto={normalizarCategoria(calendarioCategoriaFiltro) === normalizarCategoria(cat) ? '#f4d36a' : '#e2e8f0'} colorMasculino={normalizarCategoria(calendarioCategoriaFiltro) === normalizarCategoria(cat) ? '#f4d36a' : '#e2e8f0'} />}
+                      {String(cat).toLowerCase().includes('valenta') ? <><span className="valenta-symbol signo-mujer" aria-hidden="true">♀</span><span>Valenta</span></> : <TextoConSignoGenero texto={cat} colorTexto={normalizarCategoria(calendarioCategoriaFiltro) === normalizarCategoria(cat) ? '#f4d36a' : '#e2e8f0'} colorMasculino={normalizarCategoria(calendarioCategoriaFiltro) === normalizarCategoria(cat) ? '#f4d36a' : '#e2e8f0'} />}
                     </button>
                   ))}
                 </div>
@@ -11332,7 +11332,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                       >
                         <span className="plantilla-category-label">
                           <span className="plantilla-category-name">{categoria.replace(/[♂♀]/g, '').trim()}</span>
-                          {categoria.endsWith('♀') ? <span className="plantilla-category-symbol">♀</span> : categoria.endsWith('♂') ? <span className="plantilla-category-symbol">♂</span> : null}
+                          {categoria.endsWith('♀') ? <span className="plantilla-category-symbol signo-mujer">♀</span> : categoria.endsWith('♂') ? <span className="plantilla-category-symbol signo-hombre">♂</span> : null}
                         </span>
                         <span className="plantilla-category-count">{cuenta}</span>
                       </button>
@@ -12546,14 +12546,14 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                     className={`subtab ${generoPerfilesTab === 'masculina' ? 'active' : ''}`}
                     onClick={() => setGeneroPerfilesTab('masculina')}
                   >
-                    Masculina ♂ ({usuariosMasculinosOrdenados.length})
+                    Masculina <span className="signo-hombre">♂</span> ({usuariosMasculinosOrdenados.length})
                   </button>
                   <button
                     type="button"
                     className={`subtab ${generoPerfilesTab === 'femenina' ? 'active' : ''}`}
                     onClick={() => setGeneroPerfilesTab('femenina')}
                   >
-                    Femenina ♀ ({usuariosFemeninosOrdenados.length})
+                    Femenina <span className="signo-mujer">♀</span> ({usuariosFemeninosOrdenados.length})
                   </button>
                 </div>
 
