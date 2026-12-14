@@ -1587,16 +1587,27 @@ function guardarLocalSeguro(clave, valor) {
     if (clave === 'cdra_perfiles_club') {
       const listaSesionSegura = Array.isArray(valor) ? valor.map(item => {
         const seguro = item && typeof item === 'object' ? { ...item } : {};
-        for (const campo of ['pinUsuario','password','contrasena']) delete seguro[campo];
+        for (const campo of ['password','contrasena']) delete seguro[campo];
         return seguro;
       }) : [];
       sessionStorage.setItem(clave, JSON.stringify(listaSesionSegura));
       const listaSegura = listaSesionSegura.map(item => {
         const seguro = { ...item };
-        for (const campo of ['telefono','correo','email','foto','fechaNacimiento','authUid','uid']) delete seguro[campo];
+        for (const campo of ['pinUsuario','telefono','correo','email','foto','fechaNacimiento','authUid','uid']) delete seguro[campo];
         return seguro;
       });
       localStorage.setItem(clave, JSON.stringify(listaSegura));
+      return;
+    }
+    if (clave === 'cdra_plantilla_local') {
+      const listaSesionSegura = Array.isArray(valor) ? valor.map(item => {
+        const seguro = item && typeof item === 'object' ? { ...item } : {};
+        for (const campo of ['pinUsuario','password','contrasena','fechaNacimiento','tutorNombre','tutorDni','tutorTelefono','tutorEmail','telefono','correo','email','authUid','uid']) delete seguro[campo];
+        return seguro;
+      }) : [];
+      sessionStorage.setItem(clave, JSON.stringify(listaSesionSegura));
+      const camposPublicos = ['id','playerKey','nombre','categoria','dorsal','goles','temporada','genero','estado','activo'];
+      localStorage.setItem(clave, JSON.stringify(listaSesionSegura.map(item => Object.fromEntries(camposPublicos.filter(k => item[k] !== undefined).map(k => [k,item[k]])))));
       return;
     }
     if (clave === 'cdra_sesion_activa' || clave === 'cdra_admin_activa') {
@@ -1623,17 +1634,30 @@ function leerListaLocal(clave, respaldo) {
         if (clave === 'cdra_perfiles_club') {
           const listaSesionSegura = parsed.map(item => {
             const seguro = item && typeof item === 'object' ? { ...item } : {};
-            for (const campo of ['pinUsuario','password','contrasena']) delete seguro[campo];
+            for (const campo of ['password','contrasena']) delete seguro[campo];
             return seguro;
           });
           sessionStorage.setItem(clave, JSON.stringify(listaSesionSegura));
           if (!guardadaSesion) {
             const listaLocalSegura = listaSesionSegura.map(item => {
               const seguro = { ...item };
-              for (const campo of ['telefono','correo','email','foto','fechaNacimiento','authUid','uid']) delete seguro[campo];
+              for (const campo of ['pinUsuario','telefono','correo','email','foto','fechaNacimiento','authUid','uid']) delete seguro[campo];
               return seguro;
             });
             localStorage.setItem(clave, JSON.stringify(listaLocalSegura));
+          }
+          return listaSesionSegura;
+        }
+        if (clave === 'cdra_plantilla_local') {
+          const listaSesionSegura = parsed.map(item => {
+            const seguro = item && typeof item === 'object' ? { ...item } : {};
+            for (const campo of ['pinUsuario','password','contrasena','fechaNacimiento','tutorNombre','tutorDni','tutorTelefono','tutorEmail','telefono','correo','email','authUid','uid']) delete seguro[campo];
+            return seguro;
+          });
+          sessionStorage.setItem(clave, JSON.stringify(listaSesionSegura));
+          if (!guardadaSesion) {
+            const camposPublicos = ['id','playerKey','nombre','categoria','dorsal','goles','temporada','genero','estado','activo'];
+            localStorage.setItem(clave, JSON.stringify(listaSesionSegura.map(item => Object.fromEntries(camposPublicos.filter(k => item[k] !== undefined).map(k => [k,item[k]])))));
           }
           return listaSesionSegura;
         }
