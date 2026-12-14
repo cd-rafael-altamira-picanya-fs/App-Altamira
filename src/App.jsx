@@ -4233,6 +4233,33 @@ function PanelRevisionCopiaDeportiva() {
   </div>;
 }
 
+function PanelRevisionAsistencia({ perfiles }) {
+  const [id,setId]=useState('');
+  const [datos,setDatos]=useState(null);
+  const [error,setError]=useState('');
+  const [ocupado,setOcupado]=useState(false);
+  async function consultar(){
+    setOcupado(true);setDatos(null);setError('');
+    try{
+      const token=await auth.currentUser?.getIdToken();
+      if(!token)throw new Error('Inicia sesión.');
+      const response=await fetch('/api/historial-jugadores?'+new URLSearchParams({tipo:'revisar-vinculo-asistencia',perfilId:id}),{cache:'no-store',credentials:'same-origin',headers:{Authorization:'Bearer '+token}});
+      const data=await response.json();
+      if(!response.ok||!data.ok||data.soloLectura!==true||!Array.isArray(data.candidatos))throw new Error(data.error||'No se pudo revisar el historial.');
+      setDatos(data.candidatos);
+    }catch(e){setError(e.message);}
+    finally{setOcupado(false);}
+  }
+  return <section className="card form-box">
+    <div className="info-card-title"><Shield size={17}/> Revisión de asistencias históricas</div>
+    <p className="info-card-sub">Solo lectura. Las coincidencias no acreditan identidad ni modifican registros.</p>
+    <label>Jugador<select className="field-input" value={id} disabled={ocupado} onChange={e=>{setId(e.target.value);setDatos(null);setError('');}}><option value="">Seleccionar jugador</option>{(Array.isArray(perfiles)?perfiles:[]).filter(p=>p?.rol==='Jugador'&&p.id).map(p=><option key={p.id} value={p.id}>{p.nombre} · {p.categoria||'Sin categoría'}</option>)}</select></label>
+    <button type="button" className="btn-primary" disabled={!id||ocupado} onClick={consultar}>{ocupado?'Revisando…':'Buscar posibles coincidencias'}</button>
+    {error&&<p role="alert">{error}</p>}
+    {datos&&<div className="info-card-sub"><p>{datos.length} posibles coincidencias pendientes de verificar.</p>{datos.map(d=><div key={d.id} style={{padding:8,borderBottom:'1px solid rgba(202,170,53,.25)'}}>{d.fecha||'Sin fecha'} · {d.tipo==='partido'?'Partido':'Entrenamiento'} · {({asistio:'Asistió',falto:'Faltó',justificada:'Justificada',retraso:'Llegó tarde'})[d.estado]||'Sin estado'}</div>)}<button type="button" className="btn-rsvp" onClick={()=>setDatos(null)}>Cerrar revisión</button></div>}
+  </section>;
+}
+
 function PanelTutoresDirectiva({ perfiles }) {
   const [id,setId]=useState('');
   const [resultado,setResultado]=useState(null);
@@ -12507,6 +12534,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 <PanelCopiasDeportivas />
                 <PanelRevisionCopiaDeportiva />
                 <PanelTutoresDirectiva perfiles={perfilesClub} />
+                <PanelRevisionAsistencia perfiles={perfilesClub} />
                 {renderControlRegistroAsistencia()}
 
                 <div className="card gestion-colaboraciones-cabecera">
