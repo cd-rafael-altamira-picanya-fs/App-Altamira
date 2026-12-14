@@ -13812,7 +13812,7 @@ function MiConvocatoriaPartido({partidoId, uid}) {
   return <div style={{marginTop:8}} onClick={e=>e.stopPropagation()}>
     <button type="button" className="btn-rsvp" disabled={ocupado} onClick={consultar}>{ocupado?'Consultando…':'Consultar mi convocatoria'}</button>
     {consulta&&<p role="status" style={{color:'#f4d36a',margin:'6px 0'}}>{consulta}</p>}
-    {plan&&<section style={{border:'1px solid rgba(202,170,53,.4)',borderRadius:10,padding:10,marginTop:8}}><h4 style={{color:'#f4d36a'}}>Plan de reunión</h4><p>Punto: {plan.punto}</p><p>Fecha: {plan.fecha}</p><p>Hora de reunión: {plan.hora}</p><p style={{fontSize:12}}>Consulta de nuevo antes de salir para comprobar posibles cambios.</p></section>}
+    {plan&&<section style={{border:'1px solid rgba(202,170,53,.4)',borderRadius:10,padding:10,marginTop:8}}><h4 style={{color:'#f4d36a'}}>Plan de reunión</h4><p>Punto: {plan.punto}</p><p>Fecha: {plan.fecha}</p><p>Hora de reunión: {plan.hora}</p><p>Hora de salida: {plan.horaSalida||'Por confirmar'}</p><p style={{fontSize:12}}>Consulta de nuevo antes de salir para comprobar posibles cambios.</p></section>}
   </div>;
 }
 
@@ -13838,6 +13838,7 @@ function FormularioPlanDesplazamiento({solicitar}) {
       <label>Punto de reunión<input required maxLength={200} disabled={ocupado} value={plan.punto||''} onChange={e=>setPlan(p=>({...p,punto:e.target.value}))}/></label>
       <label>Fecha de reunión<input required type="date" disabled={ocupado} value={plan.fecha||''} onChange={e=>setPlan(p=>({...p,fecha:e.target.value}))}/></label>
       <label>Hora de reunión<input required type="time" disabled={ocupado} value={plan.hora||''} onChange={e=>setPlan(p=>({...p,hora:e.target.value}))}/></label>
+      <label>Hora de salida (opcional)<input type="time" min={plan.hora||undefined} disabled={ocupado} value={plan.horaSalida||''} onChange={e=>setPlan(p=>({...p,horaSalida:e.target.value}))}/></label>
       <button type="submit" className="btn-rsvp" disabled={ocupado}>Guardar planificación</button>
     </form>}
     {mensaje&&<p role="status">{mensaje}</p>}
