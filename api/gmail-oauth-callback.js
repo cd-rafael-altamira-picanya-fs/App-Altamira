@@ -11,7 +11,7 @@ function validState(state, secret) {
     const b = Buffer.from(expected);
     if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    return ['directiva','dani','sergio'].includes(data.profileId) && data.uid && data.exp > Math.floor(Date.now() / 1000) ? data : null;
+    return data.profileId === 'directiva' && data.rol === 'Directiva' && data.uid && Number.isSafeInteger(data.exp) && data.exp > Math.floor(Date.now() / 1000) ? data : null;
   } catch { return null; }
 }
 

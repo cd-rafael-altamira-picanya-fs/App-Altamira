@@ -16,7 +16,7 @@ function readManagementSession(req) {
     const b = Buffer.from(expected);
     if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    if (!['directiva','dani','sergio'].includes(data.profileId) || !data.uid || data.exp <= Math.floor(Date.now() / 1000)) return null;
+    if (data.profileId !== 'directiva' || data.rol !== 'Directiva' || !data.uid || !Number.isSafeInteger(data.exp) || data.exp <= Math.floor(Date.now() / 1000)) return null;
     return data;
   } catch { return null; }
 }
