@@ -13821,6 +13821,25 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
   const [ocupado,setOcupado]=useState(false);
   const [mensaje,setMensaje]=useState('');
   const [cargado,setCargado]=useState('');
+  const [seleccionMultiple,setSeleccionMultiple]=useState([]);
+  const elegibles=jugadores.filter(j=>j.id&&j.nombre&&convocatoriaCompatible(partidos.find(p=>String(p.id)===partidoId),j));
+  async function convocarGrupo(){
+    if(ocupado||!partidoId||cargado!==partidoId)return;
+    const ids=[...new Set(seleccionMultiple)].filter(id=>elegibles.some(j=>String(j.id)===id));
+    if(!ids.length||!window.confirm('¿Convocar a '+ids.length+' jugadores?'))return;
+    setOcupado(true);setMensaje('');setCargado('');
+    let completados=0;const fallos=[];
+    try{
+      for(const id of ids){
+        try{await solicitar('guardar-convocado',{jugadorId:id,estado:'convocado'});completados++;}
+        catch(e){fallos.push(id);break;}
+      }
+      setSeleccionMultiple(ids.slice(completados));
+      setMensaje(completados+' de '+ids.length+' convocatorias guardadas.'+(fallos.length?' Operación detenida por un error; revisa los pendientes.':''));
+      try{const data=await solicitar('listar-convocados');setRegistros(data.registros||[]);setCargado(partidoId);}
+      catch(e){setRegistros([]);setMensaje(m=>m+' No se pudo actualizar el listado; consulta de nuevo.');}
+    }finally{setOcupado(false);}
+  }
   async function solicitar(action,extra={}) {
     const usuario=auth.currentUser;
     if(!usuario) throw new Error('Inicia sesión con tu cuenta de gestión.');
@@ -13865,7 +13884,7 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
   return <section className="card" style={{padding:16,display:'grid',gap:12}}>
     <h2 style={{color:'#f4d36a'}}>Convocatorias</h2>
     <p>Selecciona un partido y un jugador. La convocatoria no modifica su respuesta de asistencia.</p>
-    <select aria-label="Partido" value={partidoId} disabled={ocupado} onChange={e=>{setPartidoId(e.target.value);setRegistros([]);setCargado('');setJugadorId('');setPerfilId('');setVinculo(null);setVinculoConsultado('');setMensaje('');}}>
+    <select aria-label="Partido" value={partidoId} disabled={ocupado} onChange={e=>{setPartidoId(e.target.value);setSeleccionMultiple([]);setRegistros([]);setCargado('');setJugadorId('');setPerfilId('');setVinculo(null);setVinculoConsultado('');setMensaje('');}}>
       <option value="">Seleccionar partido</option>
       {partidos.filter(p=>p.id).map(p=><option key={p.id} value={String(p.id)}>{[p.fecha,p.categoria,p.rival,p.local,p.visitante].filter(Boolean).join(' · ')||p.id}</option>)}
     </select>
@@ -13876,6 +13895,14 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
     </select>
     <button type="button" className="btn-rsvp" disabled={ocupado||!jugadorId||!partidoId||cargado!==partidoId} onClick={()=>cargar('convocado')}>Convocar</button>
     <button type="button" className="btn-rsvp" disabled={ocupado||!jugadorId||!partidoId||cargado!==partidoId} onClick={()=>cargar('desconvocado')}>Desconvocar</button>
+    {cargado===partidoId&&partidoId&&<section style={{border:'1px solid rgba(202,170,53,.4)',borderRadius:10,padding:12}}>
+      <h3>Convocatoria colectiva</h3>
+      <p>Selecciona jugadores de la categoría compatible. Cada convocatoria se valida y registra individualmente.</p>
+      {elegibles.map(j=><label key={j.id} style={{display:'flex',gap:8,margin:'8px 0'}}>
+        <input type="checkbox" disabled={ocupado} checked={seleccionMultiple.includes(String(j.id))} onChange={e=>setSeleccionMultiple(prev=>e.target.checked?[...prev,String(j.id)]:prev.filter(id=>id!==String(j.id)))}/>{j.nombre}
+      </label>)}
+      <button type="button" className="btn-rsvp" disabled={ocupado||!seleccionMultiple.length} onClick={convocarGrupo}>Convocar seleccionados ({seleccionMultiple.length})</button>
+    </section>}
     <h3>Vincular cuenta del jugador</h3>
     <button type="button" className="btn-rsvp" disabled={ocupado||!jugadorId} onClick={()=>revisarVinculo()}>Consultar vínculo activo</button>
     {vinculoConsultado===jugadorId&&jugadorId&&<p>{vinculo?'Cuenta vinculada: '+((Array.isArray(perfiles)?perfiles:[]).find(p=>String(p.id)===vinculo.perfilId)?.nombre||vinculo.perfilId):'Sin vínculo activo'}</p>}
