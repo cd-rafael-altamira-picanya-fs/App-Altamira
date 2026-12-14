@@ -34,7 +34,7 @@ export default async function handler(req, res) {
   const redirectUri = process.env.GMAIL_OAUTH_REDIRECT_URI;
   const secret = process.env.GESTION_SESSION_SECRET;
   if (!clientId || !redirectUri || !secret) return res.status(500).send('Falta configurar OAuth de Gmail en Preview.');
-  const payload = Buffer.from(JSON.stringify({ profileId: session.profileId, uid:session.uid, sessionVersion:session.sessionVersion || 0, exp: Math.floor(Date.now() / 1000) + 600 })).toString('base64url');
+  const payload = Buffer.from(JSON.stringify({ profileId: session.profileId, rol: 'Directiva', uid:session.uid, sessionVersion:session.sessionVersion || 0, exp: Math.floor(Date.now() / 1000) + 600 })).toString('base64url');
   const signature = createHmac('sha256', secret).update(payload).digest('base64url');
   const state = payload + '.' + signature;
   const params = new URLSearchParams({
