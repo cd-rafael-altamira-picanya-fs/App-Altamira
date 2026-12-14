@@ -4233,6 +4233,55 @@ function PanelRevisionCopiaDeportiva() {
   </div>;
 }
 
+function PanelContactoTutor({ perfilId }) {
+  const [nombre,setNombre]=useState('');
+  const [telefono,setTelefono]=useState('');
+  const [relacion,setRelacion]=useState(''); 
+  const [permiso,setPermiso]=useState(false);
+  const [ocupado,setOcupado]=useState(false);
+  const [mensaje,setMensaje]=useState('');
+  useEffect(()=>{
+    let activo=true;
+    setOcupado(true);
+    (async()=>{
+      try {
+        const token=await auth.currentUser?.getIdToken();
+        if(!token) throw new Error('Inicia sesión.');
+        const response=await fetch('/api/historial-jugadores?'+new URLSearchParams({tipo:'mi-contacto-tutor',perfilId:String(perfilId)}),{cache:'no-store',credentials:'same-origin',headers:{Authorization:'Bearer '+token}});
+        const data=await response.json();
+        if(!response.ok) throw new Error(data.error||'No se pudo consultar el contacto.');
+        if(activo && data.contacto){setNombre(data.contacto.nombre||'');setTelefono(data.contacto.telefono||'');setRelacion(data.contacto.relacion||'');}
+      }catch(e){if(activo)setMensaje(e.message);}
+      finally{if(activo)setOcupado(false);}
+    })();
+    return ()=>{activo=false;};
+  },[perfilId]);
+  async function guardar(e){
+    e.preventDefault();setOcupado(true);setMensaje('');
+    try{
+      const token=await auth.currentUser?.getIdToken();
+      if(!token)throw new Error('Inicia sesión.');
+      const response=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action:'guardar-contacto-tutor',perfilId:String(perfilId),nombre,telefono,relacion,autorizacionContacto:permiso})});
+      const data=await response.json();
+      if(!response.ok||!data.ok)throw new Error(data.error||'No se pudo guardar.');
+      setMensaje('Contacto guardado. Pendiente de verificación de tutela.');setPermiso(false);
+    }catch(e){setMensaje(e.message);}
+    finally{setOcupado(false);}
+  }
+  return <form className="card form-box" onSubmit={guardar}>
+    <div className="info-card-title"><Shield size={17}/> Contacto familiar privado</div>
+    <p className="info-card-sub">Opcional. No concede acceso a tu cuenta ni acredita la tutela legal.</p>
+    <fieldset disabled={ocupado} style={{display:'grid',gap:10,border:0,padding:0,minWidth:0}}>
+      <label>Nombre y apellidos<input className="field-input" value={nombre} onChange={e=>setNombre(e.target.value)} required minLength={2} maxLength={120}/></label>
+      <label>Teléfono<input className="field-input" type="tel" value={telefono} onChange={e=>setTelefono(e.target.value)} required maxLength={25}/></label>
+      <label>Relación<select className="field-input" required value={relacion} onChange={e=>setRelacion(e.target.value)}><option value="">Seleccionar</option><option value="madre">Madre</option><option value="padre">Padre</option><option value="tutor_legal">Tutor legal</option></select></label>
+      <label><input type="checkbox" required checked={permiso} onChange={e=>setPermiso(e.target.checked)}/> Declaro que tengo permiso para facilitar este contacto.</label>
+      <button className="btn-primary" type="submit" disabled={!permiso||ocupado}>{ocupado?'Procesando…':'Guardar contacto'}</button>
+    </fieldset>
+    {mensaje&&<p role="status">{mensaje}</p>}
+  </form>;
+}
+
 function PanelCopiasDeportivas() {
   const [ocupado, setOcupado] = useState('');
   const [mensaje, setMensaje] = useState('');
@@ -12706,6 +12755,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 />
 
                 {perfil?.rol === 'Jugador' && <EstadisticasIndividuales perfil={perfil} partidos={partidosLista} plantilla={plantilla} />}
+                {perfil?.rol === 'Jugador' && perfil.id && <PanelContactoTutor key={perfil.id} perfilId={perfil.id} />}
                 {perfil?.rol === 'Jugador' && !perfil?.gestionProfileId && (
                   <div className="card form-box">
                     <div className="info-card-title">Seguridad de la cuenta</div>
