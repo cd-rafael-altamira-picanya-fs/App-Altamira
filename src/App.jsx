@@ -13389,7 +13389,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               </section>
             )}
             {perfilSubtab === 'directiva-convocatorias' && isAdmin && perfil?.gestionProfileId === 'directiva' && (
-              <PanelConvocatoriasClub partidos={partidosLista} jugadores={plantilla} />
+              <PanelConvocatoriasClub partidos={partidosLista} jugadores={plantilla} perfiles={perfilesClub} />
             )}
             {perfilSubtab === 'mi-perfil' && (
               <div>
@@ -13764,7 +13764,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
   );
 }
 
-function PanelConvocatoriasClub({partidos,jugadores}) {
+function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
+  const [perfilId,setPerfilId]=useState('');
   const [partidoId,setPartidoId]=useState('');
   const [jugadorId,setJugadorId]=useState('');
   const [registros,setRegistros]=useState([]);
@@ -13780,6 +13781,15 @@ function PanelConvocatoriasClub({partidos,jugadores}) {
     if(!r.ok) throw new Error(data.error||'No se pudo completar la operación.');
     return data;
   }
+  async function vincular() {
+    if(ocupado||!jugadorId||!perfilId)return;
+    const j=jugadores.find(x=>String(x.id)===jugadorId),p=(Array.isArray(perfiles)?perfiles:[]).find(x=>String(x.id)===perfilId);
+    if(!j||!p||!window.confirm('Confirma que '+j.nombre+' y '+p.nombre+' corresponden a la misma persona.'))return;
+    setOcupado(true);setMensaje('');
+    try{await solicitar('vincular-ficha-convocatoria',{jugadorId,perfilId,confirmacion:true});setMensaje('Vínculo registrado.');setPerfilId('');}
+    catch(e){setMensaje(e.message);}
+    finally{setOcupado(false);}
+  }
   async function cargar(estado) {
     if(!partidoId||ocupado)return;
     setOcupado(true);setMensaje('');setCargado('');
@@ -13794,17 +13804,21 @@ function PanelConvocatoriasClub({partidos,jugadores}) {
   return <section className="card" style={{padding:16,display:'grid',gap:12}}>
     <h2 style={{color:'#f4d36a'}}>Convocatorias</h2>
     <p>Selecciona un partido y un jugador. La convocatoria no modifica su respuesta de asistencia.</p>
-    <select aria-label="Partido" value={partidoId} disabled={ocupado} onChange={e=>{setPartidoId(e.target.value);setRegistros([]);setCargado('');setJugadorId('');setMensaje('');}}>
+    <select aria-label="Partido" value={partidoId} disabled={ocupado} onChange={e=>{setPartidoId(e.target.value);setRegistros([]);setCargado('');setJugadorId('');setPerfilId('');setMensaje('');}}>
       <option value="">Seleccionar partido</option>
       {partidos.filter(p=>p.id).map(p=><option key={p.id} value={String(p.id)}>{[p.fecha,p.categoria,p.rival,p.local,p.visitante].filter(Boolean).join(' · ')||p.id}</option>)}
     </select>
     <button type="button" className="btn-rsvp" disabled={!partidoId||ocupado} onClick={()=>cargar()}>Consultar convocatoria</button>
-    <select aria-label="Jugador" value={jugadorId} disabled={ocupado} onChange={e=>setJugadorId(e.target.value)}>
+    <select aria-label="Jugador" value={jugadorId} disabled={ocupado} onChange={e=>{setJugadorId(e.target.value);setPerfilId('');}}>
       <option value="">Seleccionar jugador</option>
       {jugadores.filter(j=>j.id&&j.nombre&&(convocatoriaCompatible(partidos.find(p=>String(p.id)===partidoId),j)||registros.some(r=>r.jugadorId===String(j.id)&&r.estado==='convocado'))).map(j=><option key={j.id} value={String(j.id)}>{j.nombre} · {j.categoria}</option>)}
     </select>
     <button type="button" className="btn-rsvp" disabled={ocupado||!jugadorId||!partidoId||cargado!==partidoId} onClick={()=>cargar('convocado')}>Convocar</button>
     <button type="button" className="btn-rsvp" disabled={ocupado||!jugadorId||!partidoId||cargado!==partidoId} onClick={()=>cargar('desconvocado')}>Desconvocar</button>
+    <h3>Vincular cuenta del jugador</h3>
+    <p>Directiva debe comprobar la identidad antes de confirmar.</p>
+    <select aria-label="Cuenta del jugador" value={perfilId} disabled={ocupado||!jugadorId} onChange={e=>setPerfilId(e.target.value)}><option value="">Seleccionar cuenta</option>{(Array.isArray(perfiles)?perfiles:[]).filter(p=>p.id&&p.rol==='Jugador'&&String(p.nombre||'').trim().toLowerCase()===String(jugadores.find(j=>String(j.id)===jugadorId)?.nombre||'').trim().toLowerCase()).map(p=><option key={p.id} value={String(p.id)}>{p.nombre} · {p.categoria} · {p.correo}</option>)}</select>
+    <button type="button" className="btn-rsvp" disabled={ocupado||!jugadorId||!perfilId} onClick={vincular}>Confirmar vínculo</button>
     {mensaje&&<p role="status">{mensaje}</p>}
     {cargado===partidoId&&partidoId&&<><h3>Jugadores convocados</h3>{registros.filter(r=>r.estado==='convocado').map(r=><p key={r.jugadorId}>{jugadores.find(j=>String(j.id)===r.jugadorId)?.nombre||r.jugadorId}</p>)}{!registros.some(r=>r.estado==='convocado')&&<p>Sin convocados.</p>}</>}
   </section>;
