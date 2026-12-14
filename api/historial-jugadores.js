@@ -1025,6 +1025,7 @@ export default async function handler(req, res) {
           }
           await batch.commit();
         }
+        await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'guardar_agenda_recordatorios', resource:'agenda_recordatorios', resourceId:String(guardadas) });
         return res.status(200).json({ ok: true, guardadas, limite: 500 });
       }
 
