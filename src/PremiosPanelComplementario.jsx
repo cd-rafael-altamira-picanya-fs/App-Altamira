@@ -384,6 +384,36 @@ export default function PremiosPanelComplementario({
           .premios-diploma-modelo1 .d1-cinta { width:78%; }
         }
         @media screen and (max-width:640px) { .premios-diploma-hoja { min-height:480px; aspect-ratio:auto; padding:10px; } .premios-diploma-marco { padding:12px 8px; } .premios-diploma-lista { grid-template-columns:repeat(2,minmax(0,1fr)); width:96%; gap:4px 10px; } }
+        /* En pantalla, el diploma debe ajustarse al ancho real de la app.
+           Las reglas de impresión A4 apaisada permanecen independientes. */
+        @media screen {
+          .premios-panel-diploma {
+            display:block !important;
+            width:100% !important;
+            max-width:100% !important;
+            min-width:0 !important;
+            box-sizing:border-box !important;
+            justify-self:stretch !important;
+            align-self:stretch !important;
+            grid-column:1 / -1 !important;
+            overflow:hidden !important;
+          }
+          .premios-panel-diploma > .premios-diploma-print,
+          .premios-panel-diploma .premios-diploma-modelo1,
+          .premios-panel-diploma .premios-diploma-modelo1 .d1-hoja {
+            display:block !important;
+            width:100% !important;
+            max-width:100% !important;
+            min-width:0 !important;
+            margin-left:0 !important;
+            margin-right:0 !important;
+            box-sizing:border-box !important;
+          }
+          .premios-panel-diploma .premios-diploma-modelo1 .d1-hoja {
+            aspect-ratio:297 / 210 !important;
+            height:auto !important;
+          }
+        }
       `}</style>
       <section className="card" style={{padding:13,background:'linear-gradient(145deg,#102b4e,#0b1c31)',border:'1px solid rgba(202,170,53,.7)',color:'#fff'}}>
         <strong className="premios-texto-dorado" style={{color:'#f4d36a'}}>🏆 Resumen de temporada · {temporada === 'todas' ? 'Todas las temporadas' : temporadaActual}</strong>
