@@ -161,7 +161,7 @@ export default async function handler(req, res) {
       return res.status(403).json({ error: 'Solo la cuenta verificada de gestión del club puede enviar avisos.' });
     }
     const sesionGestion = verificarSesionGestion(req);
-    if (!sesionGestion) return res.status(403).json({ error: 'Debes validar tu contraseña individual para enviar avisos.' });
+    if (!sesionGestion || sesionGestion.uid !== decoded.uid) return res.status(403).json({ error: 'Debes validar tu contraseña individual con esta misma cuenta para enviar avisos.' });
     const perfilAutor = { nombre: sesionGestion.nombre };
 
     const avisoId = String(req.body?.avisoId || '').trim();
