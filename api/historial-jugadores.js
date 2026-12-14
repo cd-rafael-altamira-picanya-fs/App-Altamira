@@ -2198,7 +2198,7 @@ export default async function handler(req, res) {
         const estado=registro?.partidoId===partidoId&&registro.jugadorId===jugadorId&&['convocado','desconvocado'].includes(registro.estado)?registro.estado:null;
         if(estado!=='convocado')return {estado,plan:null};
         const plan=(await tx.get(db.collection('desplazamientos_club').doc(partidoId))).data();
-        return {estado,plan:plan?.partidoId===partidoId?{punto:plan.punto,fecha:plan.fecha,hora:plan.hora}:null};
+        return {estado,plan:plan?.partidoId===partidoId?{punto:plan.punto,fecha:plan.fecha,hora:plan.hora,horaSalida:plan.horaSalida||''}:null};
       });
       return res.status(200).json({ok:true,estado:resultado?.estado||null,plan:resultado?.plan||null});
     }
@@ -2212,22 +2212,24 @@ export default async function handler(req, res) {
       const ref=db.collection('desplazamientos_club').doc(partidoId);
       if(req.body.action==='consultar-desplazamiento'){
         const d=(await ref.get()).data();
-        return res.status(200).json({ok:true,plan:d?{punto:d.punto,fecha:d.fecha,hora:d.hora}:null});
+        return res.status(200).json({ok:true,plan:d?{punto:d.punto,fecha:d.fecha,hora:d.hora,horaSalida:d.horaSalida||''}:null});
       }
       const punto=String(req.body?.punto||'').trim();
       const fecha=String(req.body?.fecha||'');
       const hora=String(req.body?.hora||'');
+      const horaSalida=String(req.body?.horaSalida||'');
+      if(horaSalida&&(!/^([01]\d|2[0-3]):[0-5]\d$/.test(horaSalida)||horaSalida<hora))return res.status(400).json({error:'La salida debe ser igual o posterior a la reunión, en la misma fecha.'});
       if(!punto||punto.length>200||!/^\d{4}-\d{2}-\d{2}$/.test(fecha)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(hora))return res.status(400).json({error:'Indica punto, fecha y hora de reunión válidos.'});
       const instante=new Date(fecha+'T00:00:00Z');
       if(!Number.isFinite(instante.getTime())||instante.toISOString().slice(0,10)!==fecha)return res.status(400).json({error:'Fecha no válida.'});
       const guardado=await db.runTransaction(async tx=>{
         const partido=await tx.get(db.collection('partidos').doc(partidoId));
         if(!partido.exists)return false;
-        tx.set(ref,{partidoId,punto,fecha,hora,actualizadoEn:FieldValue.serverTimestamp(),actualizadoPor:user.management.nombre},{merge:true});
+        tx.set(ref,{partidoId,punto,fecha,hora,horaSalida,actualizadoEn:FieldValue.serverTimestamp(),actualizadoPor:user.management.nombre},{merge:true});
         return true;
       });
       if(!guardado)return res.status(404).json({error:'Partido inexistente.'});
-      return res.status(200).json({ok:true,plan:{punto,fecha,hora}});
+      return res.status(200).json({ok:true,plan:{punto,fecha,hora,horaSalida}});
     }
 
     if (req.method === 'POST' && req.body?.action === 'confirmaciones-convocados') {
