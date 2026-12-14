@@ -142,6 +142,28 @@ export default async function handler(req, res) {
       await db.collection('auditoria_seguridad').add({ actorUid: decoded.uid, actorProfileId: session.profileId, actorRole: session.rol, action: 'cambio_contrasena_gestion', resource: 'gestion_seguridad', resourceId: session.profileId, createdAt: FieldValue.serverTimestamp() });
       return res.status(200).json({ ok: true, mustChangePassword: false });
     }
+    if (action === 'audit-list') {
+      const bearer = String(req.headers.authorization || '');
+      const token = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
+      if (!token) return res.status(401).json({ error: 'Sesión requerida.' });
+      const decoded = await auth.verifyIdToken(token, true);
+      const session = readSession(req);
+      if (!session || session.uid !== decoded.uid || session.profileId !== 'directiva' ||
+          decoded.email_verified !== true || String(decoded.email || '').toLowerCase() !== 'texterdgc@gmail.com') {
+        return res.status(403).json({ error: 'Acceso reservado a Directiva.' });
+      }
+      const credentials = await db.collection('gestion_seguridad').doc('perfiles').get();
+      if (credentials.data()?.credenciales?.directiva?.mustChangePassword !== false) {
+        return res.status(403).json({ error: 'Actualiza primero tu contraseña individual.' });
+      }
+      const snapshot = await db.collection('auditoria_seguridad').orderBy('createdAt', 'desc').limit(50).get();
+      const events = snapshot.docs.map(doc => {
+        const d = doc.data();
+        return { id: doc.id, actorProfileId: d.actorProfileId || null, actorRole: d.actorRole || null,
+          action: d.action || null, resource: d.resource || null, createdAt: d.createdAt?.toDate?.().toISOString() || null };
+      });
+      return res.status(200).json({ ok: true, events });
+    }
     if (action === 'status') {
       const bearer = String(req.headers.authorization || '');
       const token = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
