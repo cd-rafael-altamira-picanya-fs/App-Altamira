@@ -4194,13 +4194,14 @@ function combinarListasGoleadores(...listas) {
 
 function PanelRevisionCopiaDeportiva() {
   const [resultado, setResultado] = useState(null);
+  const [copiaValidada, setCopiaValidada] = useState(null);
   const [mensaje, setMensaje] = useState('');
   const [ocupado, setOcupado] = useState(false);
   async function revisar(event) {
     const archivo = event.target.files?.[0];
     event.target.value = '';
     if (!archivo) return;
-    setResultado(null); setMensaje(''); setOcupado(true);
+    setResultado(null); setCopiaValidada(null); setMensaje(''); setOcupado(true);
     try {
       if (archivo.size > 3000000) throw new Error('El archivo supera el límite de 3 MB.');
       const copia = JSON.parse(await archivo.text());
@@ -4213,8 +4214,23 @@ function PanelRevisionCopiaDeportiva() {
       });
       const data = await response.json();
       if (!response.ok || !data.soloLectura) throw new Error(data.error || 'No se pudo revisar la copia.');
-      setResultado(data);
+      setResultado(data); setCopiaValidada({copia,huellaCopia:data.huellaCopia});
     } catch (e) { setMensaje(e.message || 'Archivo no válido.'); }
+    finally { setOcupado(false); }
+  }
+  async function restaurar() {
+    if (!copiaValidada || !resultado?.ausentes?.length || ocupado) return;
+    if (!window.confirm('Se crearán únicamente los registros ausentes. Los existentes no se modificarán. ¿Continuar?')) return;
+    setOcupado(true); setMensaje('');
+    try {
+      const token = await auth.currentUser?.getIdToken();
+      if (!token) throw new Error('Inicia sesión de nuevo.');
+      const response = await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'restaurar-copia-deportiva',copia:copiaValidada.copia,huellaCopia:copiaValidada.huellaCopia})});
+      const data = await response.json();
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo completar la restauración.');
+      setMensaje('Restauración completada: '+data.creados+' registros recuperados. '+data.omitidosExistentes+' existentes conservados. No se sobrescribió ni eliminó ningún registro.');
+      setResultado(null); setCopiaValidada(null);
+    } catch(e) { setMensaje(e.message || 'No se pudo restaurar la copia.'); }
     finally { setOcupado(false); }
   }
   return <div className="card form-box">
@@ -4229,6 +4245,7 @@ function PanelRevisionCopiaDeportiva() {
       <p>Registros ausentes: {resultado.ausentes.length}</p>
       {resultado.ausentes.length > 0 && <details><summary>Ver identificadores ausentes</summary>{resultado.ausentes.map(id => <div key={id} style={{overflowWrap:'anywhere'}}>{id}</div>)}</details>}
       <p className="info-card-sub">Revisión finalizada. No se ha restaurado ni sobrescrito ningún registro.</p>
+      {resultado.ausentes.length > 0 && <button type="button" disabled={ocupado || !copiaValidada?.huellaCopia} onClick={restaurar}>{ocupado ? 'Restaurando…' : 'Restaurar solo registros ausentes'}</button>}
     </div>}
   </div>;
 }
