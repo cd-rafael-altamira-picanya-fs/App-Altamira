@@ -265,27 +265,27 @@ export default function PremiosPanelComplementario({
         .premios-diploma-modelo1 { overflow-x:auto; }
         .premios-diploma-modelo1 .d1-hoja { min-width:760px; }
         .premios-diploma-modelo1 .d1-contenido {
-          display:grid !important; grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr) !important;
-          grid-template-rows:auto minmax(0,1fr) !important; align-content:stretch !important;
-          align-items:stretch !important; justify-items:stretch !important; column-gap:3% !important;
-          row-gap:0 !important; flex:1 1 0 !important; min-height:0 !important; overflow:hidden !important;
-          padding:1% 2% !important; box-sizing:border-box !important;
+          display:flex !important; flex-direction:column !important; justify-content:center !important;
+          align-items:center !important; gap:clamp(3px,.55vh,7px) !important;
+          flex:1 1 0 !important; min-height:0 !important; overflow:hidden !important;
+          padding:.5% 3% !important; box-sizing:border-box !important; text-align:center !important;
         }
         .premios-diploma-modelo1 .d1-encabezado-contenido {
-          grid-column:1 / -1 !important; grid-row:1 !important; width:100%; text-align:center;
-          color:#102b4e; font-family:Georgia,serif; font-weight:700;
-          font-size:clamp(13px,1.55vw,20px); line-height:1.1; padding:2px 0 6px;
+          width:100%; flex:0 0 auto; text-align:center; color:#102b4e;
+          font-family:Georgia,serif; font-weight:700; font-size:clamp(13px,1.55vw,20px);
+          line-height:1.1; padding:1px 0 3px;
         }
         .premios-diploma-modelo1 .d1-columna-principal {
-          grid-column:1 !important; grid-row:2 !important; min-width:0; min-height:0; width:100%; height:100%;
+          min-width:0; min-height:0; width:100%; height:auto; flex:0 0 auto;
           display:flex; flex-direction:column; justify-content:center; align-items:center;
-          gap:clamp(4px,.8vh,10px); text-align:center; overflow:hidden; padding:0 2%;
+          gap:clamp(3px,.55vh,7px); text-align:center; overflow:visible; padding:0 2%;
           box-sizing:border-box;
         }
         .premios-diploma-modelo1 .d1-columna-reconocimientos {
-          grid-column:2 !important; grid-row:2 !important; min-width:0; min-height:0; width:100%; height:100%;
-          display:flex; justify-content:center; align-items:center; text-align:center; overflow:hidden;
-          border-left:1px solid rgba(202,170,53,.65); padding:1% 2% 1% 4%; box-sizing:border-box;
+          min-width:0; min-height:0; width:94%; height:auto; flex:0 1 auto;
+          display:flex; justify-content:center; align-items:center; text-align:center;
+          overflow:hidden; border-left:0; border-top:1px solid rgba(202,170,53,.65);
+          padding:4px 1% 0; box-sizing:border-box;
         }
         .premios-diploma-modelo1 .d1-titulo { font-size:clamp(18px,2.15vw,25px) !important; line-height:1.08 !important; margin:0 !important; }
         .premios-diploma-modelo1 .d1-intro { font-size:clamp(11px,1.05vw,13px) !important; line-height:1.15 !important; margin:0 !important; }
@@ -351,31 +351,28 @@ export default function PremiosPanelComplementario({
 
           .premios-diploma-modelo1 .d1-cabecera { flex:0 0 14% !important; height:14% !important; min-height:0 !important; }
           .premios-diploma-modelo1 .d1-contenido {
-            display:grid !important; grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr) !important;
-            grid-template-rows:auto minmax(0,1fr) !important; align-content:stretch !important;
-            align-items:stretch !important; justify-items:stretch !important; column-gap:3% !important;
-            row-gap:0 !important; flex:1 1 0 !important; min-height:0 !important; overflow:hidden !important;
-            padding:1% 2% !important; box-sizing:border-box !important;
+            display:flex !important; flex-direction:column !important; justify-content:center !important;
+            align-items:center !important; gap:2mm !important; flex:1 1 0 !important;
+            min-height:0 !important; overflow:hidden !important; padding:1mm 5mm !important;
+            box-sizing:border-box !important; text-align:center !important;
           }
           .premios-diploma-modelo1 .d1-encabezado-contenido { grid-column:1 / -1 !important; grid-row:1 !important; width:100% !important; text-align:center !important; font-size:15pt !important; line-height:1.1 !important; padding:1mm 0 2mm !important; }
           .premios-diploma-modelo1 .d1-columna-principal { grid-column:1 !important; grid-row:2 !important; min-width:0 !important; min-height:0 !important; width:100% !important; height:100% !important; display:flex !important; flex-direction:column !important; justify-content:center !important; align-items:center !important; gap:2mm !important; text-align:center !important; overflow:hidden !important; padding:0 2% !important; box-sizing:border-box !important; }
           .premios-diploma-modelo1 .d1-columna-reconocimientos { grid-column:2 !important; grid-row:2 !important; min-width:0 !important; min-height:0 !important; width:100% !important; height:100% !important; display:flex !important; justify-content:center !important; align-items:center !important; text-align:center !important; overflow:hidden !important; border-left:0.3mm solid rgba(202,170,53,.65) !important; padding:1% 2% 1% 4% !important; box-sizing:border-box !important; }
-          .premios-diploma-modelo1 .d1-contenido > div:first-child { font-size:15pt !important; line-height:1 !important; }
-          .premios-diploma-modelo1 .d1-titulo { font-size:19pt !important; line-height:1 !important; margin:1mm 0 !important; }
+          .premios-diploma-modelo1 .d1-encabezado-contenido { font-size:15pt !important; line-height:1.05 !important; padding:0 0 1mm !important; }
+          .premios-diploma-modelo1 .d1-columna-principal { flex:0 0 auto !important; gap:1.5mm !important; }
+          .premios-diploma-modelo1 .d1-columna-reconocimientos { flex:0 1 auto !important; width:94% !important; border-top:0.3mm solid rgba(202,170,53,.65) !important; padding:1.5mm 1% 0 !important; }
+          .premios-diploma-modelo1 .d1-titulo { font-size:19pt !important; line-height:1 !important; margin:0 !important; }
           .premios-diploma-modelo1 .d1-intro { font-size:9pt !important; margin:0 !important; }
-          .premios-diploma-modelo1 .d1-cinta { font-size:23pt !important; padding:2mm 3mm !important; margin:1mm auto !important; }
+          .premios-diploma-modelo1 .d1-cinta { width:78% !important; font-size:23pt !important; padding:2mm 3mm !important; margin:1mm auto !important; }
           .premios-diploma-modelo1 .d1-categoria { font-size:14pt !important; margin:0 !important; }
           .premios-diploma-modelo1 .d1-mensaje { font-size:9pt !important; margin:0 !important; }
           .premios-diploma-modelo1 .d1-temporada { font-size:11pt !important; margin:0 !important; }
-          .premios-diploma-modelo1 .d1-reconocimientos { width:100% !important; max-width:100% !important; font-size:7pt !important; line-height:1.12 !important; margin:0 auto !important; }
-          .premios-diploma-modelo1 .d1-premio-item { font-size:6.5pt !important; line-height:1.12 !important; }
+          .premios-diploma-modelo1 .d1-reconocimientos { width:100% !important; max-width:100% !important; font-size:7pt !important; line-height:1.12 !important; margin:0 auto !important; text-align:center !important; }
+          .premios-diploma-modelo1 .d1-premio-item { font-size:6.5pt !important; line-height:1.12 !important; text-align:center !important; }
+          .premios-diploma-modelo1 .d1-lista-reconocimientos { grid-template-columns:repeat(var(--d1-columns,2),minmax(0,1fr)) !important; gap:1mm 3mm !important; text-align:center !important; justify-items:center !important; }
           .premios-diploma-modelo1 .d1-fecha { font-size:8pt !important; margin:0 !important; }
           .premios-diploma-modelo1 .d1-firmas { flex:0 0 7% !important; font-size:10pt !important; }
-
-          .premios-diploma-modelo1 .d1-reconocimientos { width: 94% !important; max-width: 94% !important; font-size: 6.8pt !important; line-height: 1.05 !important; overflow-wrap: anywhere !important; }
-          .premios-diploma-modelo1 .d1-lista-reconocimientos { grid-template-columns: repeat(var(--d1-columns,2),minmax(0,1fr)) !important; gap: 1mm 2mm !important; text-align:left !important; }
-          .premios-diploma-modelo1 .d1-premio-item { font-size: 6.2pt !important; line-height: 1.05 !important; }
-          .premios-diploma-modelo1 .d1-fecha { font-size: 8pt !important; }
           .premios-no-print { display: none !important; visibility: hidden !important; }
         }
         @media screen and (max-width:640px) {
