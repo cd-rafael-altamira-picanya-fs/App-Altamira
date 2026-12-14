@@ -1,33 +1,12 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { readManagementCookie, readSignedManagementToken } from '../server/management-session.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 
 function validState(state, secret) {
-  try {
-    const [payload, signature] = String(state || '').split('.');
-    if (!payload || !signature || !secret) return null;
-    const expected = createHmac('sha256', secret).update(payload).digest('base64url');
-    const a = Buffer.from(signature);
-    const b = Buffer.from(expected);
-    if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
-    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    return data.profileId === 'directiva' && data.rol === 'Directiva' && data.uid && Number.isSafeInteger(data.exp) && data.exp > Math.floor(Date.now() / 1000) ? data : null;
-  } catch { return null; }
+  return readSignedManagementToken(state, secret, {directiva:'Directiva'});
 }
-
 function uidSesionDirectiva(req, secret) {
-  try {
-    const raw = String(req.headers.cookie || '').split(';').map(v => v.trim()).find(v => v.startsWith('cdra_gestion_session='));
-    if (!raw) return '';
-    const token = decodeURIComponent(raw.slice('cdra_gestion_session='.length));
-    const [payload, signature] = token.split('.');
-    if (!payload || !signature) return '';
-    const expected = createHmac('sha256', secret).update(payload).digest('base64url');
-    const a = Buffer.from(signature), b = Buffer.from(expected);
-    if (a.length !== b.length || !timingSafeEqual(a, b)) return '';
-    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    return data.profileId === 'directiva' && data.rol === 'Directiva' && data.uid && Number.isSafeInteger(data.exp) && data.exp > Math.floor(Date.now() / 1000) ? data : null;
-  } catch { return ''; }
+  return readManagementCookie(req, secret, {directiva:'Directiva'});
 }
 
 function getDb() {

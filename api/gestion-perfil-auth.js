@@ -1,3 +1,4 @@
+import { readManagementCookie } from '../server/management-session.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
@@ -38,22 +39,9 @@ function makeSession(profileId, uid, sessionVersion = 0) {
   return payload + '.' + sign(payload);
 }
 function readSession(req) {
-  const cookie = String(req.headers.cookie || '').split(';').map(x => x.trim())
-    .find(x => x.startsWith(COOKIE_NAME + '='));
-  if (!cookie) return null;
-  let token;
-  try { token = decodeURIComponent(cookie.slice(COOKIE_NAME.length + 1)); } catch { return null; }
-  const [payload, signature] = token.split('.');
-  if (!payload || !signature || !process.env.GESTION_SESSION_SECRET) return null;
-  const expected = Buffer.from(sign(payload));
-  const actual = Buffer.from(signature);
-  if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) return null;
-  try {
-    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    if (!Object.hasOwn(PROFILES, data.profileId) || typeof data.uid !== 'string' || !data.uid || data.rol !== PROFILES[data.profileId].rol || !Number.isSafeInteger(data.sessionVersion) || data.sessionVersion < 0 || !Number.isSafeInteger(data.exp) || data.exp <= Math.floor(Date.now() / 1000)) return null;
-    return data;
-  } catch { return null; }
+  return readManagementCookie(req, process.env.GESTION_SESSION_SECRET, Object.fromEntries(Object.entries(PROFILES).map(([id,p]) => [id,p.rol])));
 }
+
 async function sessionIsCurrent(db, session) {
   if (!session) return false;
   const snap = await db.collection('gestion_seguridad').doc('perfiles').get();
