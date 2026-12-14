@@ -6102,6 +6102,11 @@ export default function App() {
       {key:'tipoDocumento',label:'Clase de documento',type:'select',options:[['licencia_federativa','Licencia federativa'],['certificado','Certificado'],['justificante','Justificante'],['otro','Otro']]},{key:'documento',label:'Nombre del documento',required:true,placeholder:'Licencia, certificado o justificante'},{key:'estado',label:'Estado',type:'select',required:true,options:[['pendiente','Pendiente'],['recibido','Recibido'],['verificado','Verificado'],['caducado','Caducado'],['no_aplica','No aplicable'],['solicitado','Certificado solicitado'],['en_revision','Certificado en revisión'],['autorizado','Emisión autorizada'],['emitido','Emitido'],['denegado','Denegado']]},
       {key:'fechaVencimiento',label:'Fecha de vencimiento',type:'date'},{key:'responsable',label:'Responsable'},{key:'observaciones',label:'Observaciones',type:'textarea'}
     ]},
+    'directiva-disponibilidad': { area:'disponibilidad_deportiva', titulo:'Disponibilidad deportiva', descripcion:'Registro privado de disponibilidad comunicada. No introducir diagnósticos ni información clínica. No constituye autorización médica.', campos:[
+      {key:'jugador',label:'Jugador',required:true},{key:'categoria',label:'Categoría',required:true},{key:'temporada',label:'Temporada',required:true},
+      {key:'estado',label:'Disponibilidad',type:'select',required:true,options:[['disponible','Disponible'],['limitada','Limitada'],['no_disponible','No disponible'],['pendiente_confirmacion','Pendiente de confirmación']]},
+      {key:'fecha',label:'Fecha de comunicación',type:'date',required:true},{key:'fechaLimite',label:'Fecha de revisión prevista',type:'date'}
+    ]},
     'directiva-altas-bajas': { area:'movimientos_jugadores', titulo:'Altas y bajas de jugadores', descripcion:'Registro administrativo de movimientos por temporada. No desactiva cuentas ni retira automáticamente a nadie de la plantilla; esos cambios requieren un proceso separado y confirmado.', campos:[
       {key:'jugador',label:'Jugador / familia',required:true},{key:'categoria',label:'Categoría',required:true},{key:'temporada',label:'Temporada',placeholder:'2026/27',required:true},
       {key:'tipo',label:'Movimiento',type:'select',required:true,options:[['alta','Alta'],['baja','Baja'],['reincorporacion','Reincorporación']]},
@@ -6269,7 +6274,7 @@ export default function App() {
   const [perfilSubtab, setPerfilSubtabState] = useState(() => {
     const opcionesPerfil = [
       'panel-directiva', 'mi-perfil', 'usuarios', 'colaboraciones',
-      'directiva-tareas', 'directiva-cuotas', 'directiva-renovaciones', 'directiva-documentacion-jugadores', 'directiva-altas-bajas', 'directiva-inventario',
+      'directiva-tareas', 'directiva-cuotas', 'directiva-renovaciones', 'directiva-documentacion-jugadores', 'directiva-altas-bajas', 'directiva-disponibilidad', 'directiva-inventario',
       'directiva-incidencias', 'directiva-actas', 'directiva-colaboradores',
       'directiva-documentos', 'directiva-economia', 'directiva-seguimiento',
       'directiva-agenda'
@@ -13005,6 +13010,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-renovaciones');setMenuDirectivaAbierto(false);}}>Renovaciones de jugadores</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-documentacion-jugadores');setMenuDirectivaAbierto(false);}}>Documentación de jugadores</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-altas-bajas');setMenuDirectivaAbierto(false);}}>Altas y bajas de jugadores</button>
+                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-disponibilidad');setMenuDirectivaAbierto(false);}}>Disponibilidad deportiva</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-inventario');setMenuDirectivaAbierto(false);}}>Inventario de material</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-incidencias');setMenuDirectivaAbierto(false);}}>Gestión de incidencias</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-actas');setMenuDirectivaAbierto(false);}}>Actas de reuniones</button>
