@@ -4582,7 +4582,14 @@ function PanelFichaPrivada({ perfilId }) {
       const response=await fetch('/api/historial-jugadores?'+new URLSearchParams({tipo:'mi-ficha-privada',perfilId:String(perfilId)}),{cache:'no-store',credentials:'same-origin',headers:{Authorization:'Bearer '+token}});
       const data=await response.json();
       if(!response.ok||!data.ok||!data.ficha)throw new Error(data.error||'No se pudo consultar la ficha.');
-      setFicha(data.ficha);
+      const consultarEstado=async tipo=>{
+        const res=await fetch('/api/historial-jugadores?'+new URLSearchParams({tipo,perfilId:String(perfilId)}),{cache:'no-store',credentials:'same-origin',headers:{Authorization:'Bearer '+token}});
+        const info=await res.json();
+        if(!res.ok||!info.ok)throw new Error(info.error||'No se pudo comprobar el estado privado.');
+        return info;
+      };
+      const [edad,permisos]=await Promise.all([consultarEstado('mi-estado-edad'),consultarEstado('mis-permisos-familiares')]);
+      setFicha({...data.ficha,edad,permisos});
     }catch(e){setMensaje(e.message);}
     finally{setOcupado(false);}
   }
@@ -4591,7 +4598,7 @@ function PanelFichaPrivada({ perfilId }) {
     <p className="info-card-sub">Consulta personal de tus datos registrados.</p>
     <button type="button" className="btn-primary" disabled={ocupado} onClick={consultar}>{ocupado?'Consultando…':'Consultar mi ficha'}</button>
     {mensaje&&<p role="status">{mensaje}</p>}
-    {ficha&&<div className="info-card-sub"><p>Nombre: {ficha.nombre||'Sin indicar'}</p><p>Categoría: {ficha.categoria||'Sin indicar'}</p><p>Dorsal: {ficha.dorsal||'Sin indicar'}</p><button type="button" className="btn-rsvp" onClick={()=>setFicha(null)}>Ocultar ficha</button></div>}
+    {ficha&&<div className="info-card-sub"><p>Nombre: {ficha.nombre||'Sin indicar'}</p><p>Categoría: {ficha.categoria||'Sin indicar'}</p><p>Dorsal: {ficha.dorsal||'Sin indicar'}</p><p>Estado de edad: {({sin_confirmar:'Sin confirmar',adulto_declarado:'Mayor de edad declarado',menor_declarado:'Menor de edad declarado'})[ficha.edad?.estado]||'Sin confirmar'}</p><p>Comprobación documental: {ficha.edad?.edadVerificadaDocumentalmente===true?'Realizada':'Pendiente'}</p><p>Protección reforzada indicada: {ficha.edad?.proteccionReforzada===false?'No':'Sí'}</p><p>Acceso familiar: {ficha.permisos?.accesoFamiliarHabilitado===true?'Habilitado':'No habilitado'}</p>{Object.entries({fichaPrivada:'Ficha privada',asistencia:'Asistencia',documentacion:'Documentación',datosPersonales:'Datos personales'}).map(([clave,nombre])=><p key={clave}>{nombre}: {ficha.permisos?.permisos?.[clave]===true?'Autorizado':'No autorizado'}</p>)}<p>Verificar un contacto no equivale a conceder acceso.</p><button type="button" className="btn-rsvp" onClick={()=>setFicha(null)}>Ocultar ficha</button></div>}
   </section>;
 }
 
