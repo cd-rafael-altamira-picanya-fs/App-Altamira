@@ -5592,8 +5592,10 @@ export default function App() {
     try { return localStorage.getItem('cdra_premios_ultimo_calculo') || ''; } catch { return ''; }
   });
   const [medallasError, setMedallasError] = useState('');
-  const [medallasCategoria, setMedallasCategoria] = useState('todo');
-  const [medallasTemporada, setMedallasTemporada] = useState('actual');
+  const [medallasCategoria, setMedallasCategoriaState] = useState(() => { try { const v = sessionStorage.getItem('cdra_medallas_categoria') || localStorage.getItem('cdra_medallas_categoria'); return ['todo', ...CATEGORIAS_VISIBLES_CLUB].includes(v) ? v : 'todo'; } catch { return 'todo'; } });
+  const setMedallasCategoria = (v) => { setMedallasCategoriaState(v); try { sessionStorage.setItem('cdra_medallas_categoria',v); localStorage.setItem('cdra_medallas_categoria',v); } catch {} };
+  const [medallasTemporada, setMedallasTemporadaState] = useState(() => { try { const v = sessionStorage.getItem('cdra_medallas_temporada') || localStorage.getItem('cdra_medallas_temporada'); return ['actual','todas'].includes(v) ? v : 'actual'; } catch { return 'actual'; } });
+  const setMedallasTemporada = (v) => { setMedallasTemporadaState(v); try { sessionStorage.setItem('cdra_medallas_temporada',v); localStorage.setItem('cdra_medallas_temporada',v); } catch {} };
   const [medallaJugadorId, setMedallaJugadorId] = useState('');
   const [medallaCatalogoId, setMedallaCatalogoId] = useState('mejor-companero');
   const [medallaMotivo, setMedallaMotivo] = useState('');
@@ -10916,7 +10918,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
             </div>
             <div className="card" style={{marginTop:10,padding:12}}><div className="info-card-title">Consultar categoría</div><div className="category-bar section-switcher" style={{display:'grid',gridTemplateColumns:'repeat(6, minmax(0, 1fr))',gap:7,marginTop:10,alignItems:'center'}}>
               <button type="button" className={`category-pill ${medallasCategoria==='todo'?'active':''}`} aria-pressed={medallasCategoria==='todo'} onClick={()=>setMedallasCategoria('todo')} style={{gridColumn:'1 / span 2',gridRow:1,width:'100%',minWidth:0,justifyContent:'center'}}>Todo el club</button>
-              {CATEGORIAS_VISIBLES_CLUB.map((cat,indice)=><button key={cat} type="button" className={`category-pill ${normalizarCategoria(medallasCategoria)===normalizarCategoria(cat)?'active':''}`} aria-pressed={normalizarCategoria(medallasCategoria)===normalizarCategoria(cat)} onClick={()=>setMedallasCategoria(cat)} style={{gridColumn:indice===0?'3 / span 2':indice===1?'5 / span 2':indice===2?'2 / span 2':'4 / span 2',gridRow:indice<2?1:2,width:'100%',minWidth:0,justifyContent:'center'}}>{String(cat).replace(/[♂♀]/g,'').trim()}{String(cat).includes('♀')?' ♀':String(cat).includes('♂')?' ♂':''}</button>)}
+              {CATEGORIAS_VISIBLES_CLUB.map((cat,indice)=><button key={cat} type="button" className={`category-pill ${normalizarCategoria(medallasCategoria)===normalizarCategoria(cat)?'active':''}`} aria-pressed={normalizarCategoria(medallasCategoria)===normalizarCategoria(cat)} onClick={()=>setMedallasCategoria(cat)} style={{gridColumn:indice===0?'3 / span 2':indice===1?'5 / span 2':indice===2?'2 / span 2':'4 / span 2',gridRow:indice<2?1:2,width:'100%',minWidth:0,justifyContent:'center'}}><TextoConSignoGenero texto={cat}/></button>)}
             </div></div>
 
             <section className="card altamira-salon-fama" style={{marginTop:14,padding:14,background:'radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%)',border:'1px solid rgba(202,170,53,.75)',color:'#ffffff'}}>
