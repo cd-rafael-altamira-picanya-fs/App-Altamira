@@ -13922,6 +13922,15 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
       ];
       return <div style={{display:'grid',gap:10}}>
         <h3>Seguimiento de la convocatoria</h3>
+        <section style={{border:'1px solid rgba(202,170,53,.4)',borderRadius:10,padding:12}}>
+          <h4 style={{color:'#f4d36a'}}>Disponibilidad comunicada del partido</h4>
+          {(()=>{
+            const respuestas=Object.values(partido?.asistencia||{}).filter(v=>v&&typeof v==='object');
+            const si=respuestas.filter(v=>v.estado==='si').length;
+            const no=respuestas.filter(v=>v.estado==='no').length;
+            return <><p>Asisto: {si} · No asisto: {no}</p><p style={{fontSize:12}}>Total de respuestas registradas: {si+no}. Incluye todas las cuentas que respondieron, no exclusivamente jugadores convocados. No permite determinar quién falta por responder.</p></>;
+          })()}
+        </section>
         <p>Estos estados no representan asistencia ni confirmación de disponibilidad.</p>
         {grupos.map(g=><section key={g.titulo} style={{border:'1px solid rgba(202,170,53,.4)',borderRadius:10,padding:12}}>
           <h4 style={{color:'#f4d36a',margin:'0 0 8px'}}>{g.titulo} ({g.items.length})</h4>
