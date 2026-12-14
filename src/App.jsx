@@ -9763,7 +9763,22 @@ export default function App() {
         )}
       </nav>
 
-      <main className="container">
+      <main className="container altamira-tema-corporativo">
+        <style>{`
+          @media screen {
+            html body #root main.altamira-tema-corporativo :is(.card,.medallas-ranking-fila,.premios-retirados-fila,.premios-ficha-jugador,.premios-estado-sincronizacion,.premios-historial-fila):not(:is(.premios-diploma-modelo1,.premios-diploma-modelo1 *,.premios-diploma-hoja,.premios-diploma-hoja *,.alert-banner,.alert-banner *,.alerta-sistema-card,.alerta-sistema-card *,[role="dialog"],[role="dialog"] *,.auth-card,.auth-card *)) {
+              background:linear-gradient(145deg,#102b4e,#0b1c31) !important;
+              border:1px solid #caaa35 !important;
+              color:#fff !important; -webkit-text-fill-color:#fff !important;
+            }
+            html body #root main.altamira-tema-corporativo :is(.card,.medallas-ranking-fila,.premios-retirados-fila,.premios-ficha-jugador,.premios-estado-sincronizacion,.premios-historial-fila) :is(p,small,label,li,dt,dd,span,strong,h2,h3,h4,td,th):not(:is(.premios-diploma-modelo1,.premios-diploma-modelo1 *,.premios-diploma-hoja,.premios-diploma-hoja *,button *,a *,input,select,textarea,.tag,.tag *,[class*="badge"],[class*="badge"] *,[class*="etiqueta"],[class*="etiqueta"] *,[class*="status"],[class*="status"] *,[role="dialog"] *, .alert-banner *, .alerta-sistema-card *)) {
+              color:#fff !important; -webkit-text-fill-color:#fff !important;
+            }
+            html body #root main.altamira-tema-corporativo :is(.card,.medallas-ranking-fila,.premios-retirados-fila,.premios-ficha-jugador,.premios-historial-fila) :is(.player-name,.mi-perfil-nombre,.info-card-title,.plantilla-category-name,.partido-descanso-nombre,.aviso-club-titulo,.premios-ficha-dorado,.premios-historial-nombre,.premios-resumen-nombre,.premios-retirados-nombre,.medallas-galeria-titulo,.medallas-galeria-jugador,.premios-texto-dorado,.gestion-solicitud-titulo):not(:is(.premios-diploma-modelo1 *,.premios-diploma-hoja *,[role="dialog"] *)) {
+              color:#caaa35 !important; -webkit-text-fill-color:#caaa35 !important;
+            }
+          }
+        `}</style>
         {alertaAvisoEntrante && (
           <div className={`card alert-banner ${alertaAvisoEntrante.urgente ? 'is-urgent' : 'is-normal'}`}>
             <div className="alert-banner-top">
