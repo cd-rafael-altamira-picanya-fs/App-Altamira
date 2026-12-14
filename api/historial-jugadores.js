@@ -359,7 +359,7 @@ export default async function handler(req, res) {
           const estado = String(registro.estado || '').trim();
           const tipo = String(registro.tipo || '').trim();
           if (!playerKey || !sessionId || !temporada ||
-              !['asistio', 'falto'].includes(estado) ||
+              !['asistio', 'falto', 'justificada', 'retraso'].includes(estado) ||
               !['entrenamiento', 'partido'].includes(tipo)) continue;
           const jugador = jugadoresPorClave.get(playerKey);
           if (!jugador) continue;
