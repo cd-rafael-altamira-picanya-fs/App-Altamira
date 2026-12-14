@@ -11038,6 +11038,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
             {medallasError && <p role="status" style={{color:'#000000',background:'#ffffff',border:'1px solid rgba(202,170,53,.45)',borderRadius:9,padding:'9px 11px',fontWeight:700,marginTop:10}}>{medallasError}</p>}
             <React.Suspense fallback={<p role="status" className="info-card-sub">Cargando reconocimientos…</p>}>
               <PremiosPanelComplementario
+                mostrarAvisoClub={mostrarAlerta}
                 registros={medallasDatos.registros || []}
                 automaticas={medallasDatos.automaticas || []}
                 temporadaActual={medallasDatos.temporadaActual}
