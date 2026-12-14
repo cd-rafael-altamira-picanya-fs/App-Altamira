@@ -10741,8 +10741,8 @@ html body #root main.altamira-tema-corporativo .card .club-select-trigger span {
                       <div style={{ display: 'grid', gap: 8 }}>
                         {equipo.goleadores.map((jugador, indice) => (
                           <div key={normalizarCategoria(jugador.nombre) + '-' + indice} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '8px 10px', borderRadius: 9, background: 'rgba(255,255,255,.07)' }}>
-                            <span style={{ color: '#fff', fontSize: 13, fontWeight: 700 }}>{indice + 1}. {jugador.nombre}</span>
-                            <span className="tag result"><Award size={12} /> {jugador.goles} {jugador.goles === 1 ? 'gol' : 'goles'}</span>
+                            <span style={{ color: '#fff', fontSize: 13, fontWeight: 700, flex: '1 1 0', minWidth: 0, overflowWrap: 'anywhere' }}>{indice + 1}. {jugador.nombre}</span>
+                            <span className="tag result" style={{ flex: '0 0 100px', width: 100, minWidth: 100, boxSizing: 'border-box', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4, whiteSpace: 'nowrap', fontSize: 11, paddingInline: 4 }}><Award size={12} style={{ flexShrink: 0 }} /> {jugador.goles} {jugador.goles === 1 ? 'gol' : 'goles'}</span>
                           </div>
                         ))}
                       </div>
