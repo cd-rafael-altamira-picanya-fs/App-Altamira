@@ -4782,3 +4782,11 @@ html, body, #root {
   max-width: 100%;
   box-sizing: border-box;
 }
+
+/* Cabecera principal de Clasificación y Goles: mismo dorado luminoso que los demás títulos del club. */
+.section-header.club-themed-header .section-title,
+.section-header.club-themed-header .section-title svg {
+  color: #f4d36a !important;
+  -webkit-text-fill-color: #f4d36a !important;
+  opacity: 1 !important;
+}
