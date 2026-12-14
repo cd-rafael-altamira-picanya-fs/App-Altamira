@@ -481,6 +481,24 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true,revisiones,limite:50});
     }
 
+    // Consulta privada de solicitudes existentes, sin conceder acceso.
+    if(req.method==='GET' && req.query?.tipo==='solicitudes-familiares-directiva'){
+      const user=await authorizeAttendance(req,auth,true);
+      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
+      const cred=(await db.collection('gestion_seguridad').doc('perfiles').get()).data();
+      if(cred?.credenciales?.directiva?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza la contraseña.'});
+      const id=String(req.query?.perfilId||'');
+      if(!id||id.includes('/')||id==='.'||id==='..'||Buffer.byteLength(id,'utf8')>1500)return res.status(400).json({error:'Ficha no válida.'});
+      const p=(await db.collection('perfiles').doc(id).get()).data();
+      if(p?.rol!=='Jugador'||!p.authUid)return res.status(404).json({error:'Ficha no disponible.'});
+      const snap=await db.collection('autorizaciones_familiares_privadas').doc(id).collection('solicitudes').limit(101).get();
+      if(snap.size>100)return res.status(409).json({error:'Demasiadas solicitudes; se requiere paginación.'});
+      const solicitudes=snap.docs.map(doc=>{const d=doc.data();return {id:doc.id,finalidad:d.finalidad,estado:d.estado,accesoConcedido:false};});
+      await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:'Directiva',action:'consultar_solicitudes_familiares',resource:'autorizaciones_familiares_privadas',resourceId:id});
+      res.setHeader('Cache-Control','private, no-store');
+      return res.status(200).json({ok:true,solicitudes});
+    }
+
     // Resolución administrativa de solicitudes; no habilita acceso hasta disponer de identidad familiar autenticada.
     if(req.method==='POST' && req.body?.action==='resolver-solicitud-familiar'){
       const user=await authorizeAttendance(req,auth,true);
