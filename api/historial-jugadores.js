@@ -225,6 +225,7 @@ export default async function handler(req, res) {
       const fechaRef = db.collection('fechas_nacimiento_privadas').doc(perfilId);
       if (req.method === 'GET') {
         const fechaSnap = await fechaRef.get();
+        await registrarAuditoriaSeguridad(db, { actorUid:decoded.uid, actorRole:'Jugador', action:'consultar_estado_fecha_nacimiento', resource:'fechas_nacimiento_privadas', resourceId:perfilId });
         return res.status(200).json({ ok: true, completa: Boolean(fechaSnap.exists && /^\d{4}-\d{2}-\d{2}$/.test(String(fechaSnap.data()?.fechaNacimiento || ''))) });
       }
       const fechaNacimiento = String(req.body?.fechaNacimiento || '');
@@ -240,6 +241,7 @@ export default async function handler(req, res) {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({ error: user.error });
       if (user.management?.profileId !== 'directiva') return res.status(403).json({ error: 'Solo Directiva puede consultar la auditoría de seguridad.' });
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'consultar_auditoria_seguridad', resource:'auditoria_seguridad', resourceId:'ultimos_300' });
       const snap = await db.collection('auditoria_seguridad').orderBy('createdAt', 'desc').limit(300).get();
       return res.status(200).json({ ok: true, registros: snap.docs.map(item => ({ id: item.id, ...item.data() })) });
     }
@@ -249,6 +251,7 @@ export default async function handler(req, res) {
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'medallas') {
       const user = await authorizeAttendance(req, auth, false);
       if (user.error) return res.status(403).json({ error: user.error });
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management?.profileId || '', actorRole:user.management?.rol || 'Jugador', action:'consultar_medallas', resource:'medallas_jugadores', resourceId:'galeria' });
 
       // Lectura original de premios automáticos: se calculan al consultar la galería,
       // sin crear, actualizar ni retirar documentos de Firestore.
@@ -745,6 +748,7 @@ export default async function handler(req, res) {
       const jugadorId = String(req.query?.jugadorId || '').trim();
       if (!/^[a-zA-Z0-9_-]{1,180}$/.test(jugadorId)) return res.status(400).json({error:'Selecciona un jugador válido.'});
       const snap = await db.collection('seguimiento_jugadores').where('jugadorId','==',jugadorId).limit(300).get();
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'consultar_seguimiento_jugador', resource:'seguimiento_jugadores', resourceId:jugadorId });
       const registros = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.datos?.fecha||'').localeCompare(String(a.datos?.fecha||'')));
       return res.status(200).json({ok:true,registros});
     }
@@ -823,6 +827,7 @@ export default async function handler(req, res) {
       const config = areasGestionDirectiva[area];
       if (!config) return res.status(400).json({ error:'El apartado solicitado no es válido.' });
       const snap = await db.collection(config.collection).limit(500).get();
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'consultar_area_directiva', resource:config.collection, resourceId:area });
       const registros = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>{
         const fechaA = a.actualizadoEn?.toDate ? a.actualizadoEn.toDate().getTime() : 0;
         const fechaB = b.actualizadoEn?.toDate ? b.actualizadoEn.toDate().getTime() : 0;
@@ -837,6 +842,7 @@ export default async function handler(req, res) {
       if (user.error) return res.status(403).json({ error: user.error });
       if (user.management?.profileId !== 'directiva') return res.status(403).json({ error: 'Solo Directiva puede consultar estas tareas.' });
       const snap = await db.collection('tareas_directiva').limit(300).get();
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'consultar_tareas_directiva', resource:'tareas_directiva', resourceId:'listado' });
       const tareas = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => {
         const fechaA = String(a.fechaLimite || '9999-12-31');
         const fechaB = String(b.fechaLimite || '9999-12-31');
@@ -1188,6 +1194,7 @@ export default async function handler(req, res) {
       const user = await authorizeAttendance(req, auth, false);
       if (user.error) return res.status(403).json({ error: user.error });
       const [snap, entrenamientosSnap] = await Promise.all([db.collection('eventos_club').orderBy('fecha', 'asc').limit(300).get(), db.collection('entrenamientos_calendario').limit(500).get()]);
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management?.profileId || '', actorRole:user.management?.rol || 'Usuario verificado', action:'consultar_eventos_club', resource:'eventos_club', resourceId:'calendario' });
       const entrenamientos = Object.fromEntries(entrenamientosSnap.docs.map(item => [item.id, { id: item.id, ...item.data() }]));
       return res.status(200).json({ ok: true, eventos: snap.docs.map(item => ({ id: item.id, ...item.data() })), entrenamientos });
     }
@@ -1196,6 +1203,7 @@ export default async function handler(req, res) {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({ error: user.error });
       const snap = await db.collection('papelera_eventos_club').limit(300).get();
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'consultar_papelera_eventos', resource:'papelera_eventos_club', resourceId:'listado' });
       const eventos = snap.docs.map(item => ({ id: item.id, ...item.data() })).sort((a, b) => {
         const fechaA = Date.parse(a.eliminadoEn || '') || 0;
         const fechaB = Date.parse(b.eliminadoEn || '') || 0;
@@ -1298,6 +1306,7 @@ export default async function handler(req, res) {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({ error: user.error });
       const snap = await db.collection('asistencias_sesiones').orderBy('fecha', 'desc').limit(5000).get();
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'consultar_asistencias_sesiones', resource:'asistencias_sesiones', resourceId:'ultimas_5000' });
       return res.status(200).json({ ok: true, registros: snap.docs.map(item => ({ id: item.id, ...item.data() })) });
     }
 
@@ -1364,6 +1373,7 @@ export default async function handler(req, res) {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({ error: user.error });
       const snap = await db.collection('asistencias_partidos').limit(2000).get();
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'consultar_asistencia_partidos', resource:'asistencias_partidos', resourceId:'listado' });
       const asistencias = {};
       for (const item of snap.docs) {
         const data = item.data();
@@ -1448,6 +1458,7 @@ export default async function handler(req, res) {
       // documentos antiguos que no tengan ese campo. Leemos el conjunto y
       // ordenamos aquí para que los movimientos heredados también aparezcan.
       const snap = await ref.limit(1000).get();
+      await registrarAuditoriaSeguridad(db, { actorUid:profile.uid, actorProfileId:profile.profileId, actorRole:profile.rol, action:'consultar_historial_jugadores', resource:'historial_jugadores', resourceId:'ultimos_1000' });
       const registros = snap.docs.map(d => {
         const data = d.data();
         const fechaAlternativa = data.creadoEn?.toDate ? data.creadoEn.toDate().toISOString() :
