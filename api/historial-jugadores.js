@@ -1474,8 +1474,19 @@ export default async function handler(req, res) {
         const estado = String(entrada?.estado || '').trim();
         const categoriaJugador = String(entrada?.categoria || categoria).trim().slice(0, 100);
         if (!playerKey || !nombre || !categoriaJugador || !['asistio', 'falto', 'justificada', 'retraso'].includes(estado)) continue;
+        const perfilId = String(entrada?.perfilId || '').trim();
+        let vinculo = {};
+        if (perfilId && !perfilId.includes('/') && perfilId !== '.' && perfilId !== '..' && Buffer.byteLength(perfilId,'utf8') <= 1500) {
+          const ficha = (await db.collection('perfiles').doc(perfilId).get()).data();
+          if (ficha?.rol === 'Jugador' && ficha.nombre === nombre && ficha.categoria === categoriaJugador) vinculo = { perfilId };
+        }
         const id = createHash('sha256').update(sessionId + ':' + playerKey).digest('hex');
-        batch.set(db.collection('asistencias_sesiones').doc(id), {
+        const ref = db.collection('asistencias_sesiones').doc(id);
+        const anterior = (await ref.get()).data();
+        if (anterior?.perfilId && anterior.perfilId !== vinculo.perfilId) return res.status(409).json({error:'La asistencia ya pertenece a otra ficha o requiere revisión.'});
+        if (anterior && !anterior.perfilId) vinculo = {};
+        batch.set(ref, {
+          ...vinculo,
           sessionId, tipo, fecha, categoria: categoriaJugador, categoriaSesion: categoria, titulo, playerKey, nombre, estado,
           actualizadoPor: user.management.nombre,
           actualizadoEn: FieldValue.serverTimestamp()
