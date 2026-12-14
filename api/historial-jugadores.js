@@ -801,10 +801,12 @@ export default async function handler(req, res) {
         if(actual.data()?.archivado) return res.status(409).json({error:'La nota está archivada y no se puede editar.'});
         if(String(actual.data()?.jugadorId||'')!==jugadorId) return res.status(409).json({error:'La nota no pertenece al jugador seleccionado.'});
         await ref.update({datos,actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp()});
+        await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'editar_seguimiento_jugador_o_registro_directiva', resource:'registros_gestion', resourceId:registroId });
         return res.status(200).json({ok:true,registroId});
       }
       const ref=collection.doc();
       await ref.set({jugadorId,nombre,categoria,datos,archivado:false,creadoPor:user.management.nombre,creadoEn:FieldValue.serverTimestamp(),actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp()});
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'crear_seguimiento_jugador', resource:'seguimiento_jugadores', resourceId:ref.id });
       return res.status(201).json({ok:true,registroId:ref.id});
     }
 
@@ -920,6 +922,7 @@ export default async function handler(req, res) {
         if (!actual.exists) return res.status(404).json({error:'El registro ya no existe.'});
         if (actual.data()?.archivado) return res.status(409).json({error:'El registro está archivado y no se puede editar.'});
         await ref.update({datos,actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp()});
+        await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'editar_seguimiento_jugador_o_registro_directiva', resource:'registros_gestion', resourceId:registroId });
         return res.status(200).json({ok:true,registroId});
       }
       const nuevaRef = db.collection(config.collection).doc();
@@ -956,12 +959,14 @@ export default async function handler(req, res) {
             actualizadoPor: user.management.nombre,
             actualizadoEn: FieldValue.serverTimestamp()
           });
+          await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'crear_tarea_directiva', resource:'tareas_directiva', resourceId:nuevaRef.id });
           return res.status(200).json({ ok: true, tareaId: nuevaRef.id });
         }
         const actual = await refTarea.get();
         if (!actual.exists) return res.status(404).json({ error: 'La tarea ya no existe.' });
         if (actual.data()?.archivada) return res.status(409).json({ error: 'La tarea está archivada y no se puede editar.' });
         await refTarea.update({ ...campos, actualizadoPor: user.management.nombre, actualizadoEn: FieldValue.serverTimestamp() });
+        await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'editar_tarea_directiva', resource:'tareas_directiva', resourceId:tareaId });
         return res.status(200).json({ ok: true, tareaId });
       }
 
@@ -972,6 +977,7 @@ export default async function handler(req, res) {
         if (!['pendiente', 'en_curso', 'completada'].includes(estado)) return res.status(400).json({ error: 'El estado seleccionado no es válido.' });
         if (actual.data()?.archivada) return res.status(409).json({ error: 'La tarea está archivada.' });
         await refTarea.update({ estado, actualizadoPor: user.management.nombre, actualizadoEn: FieldValue.serverTimestamp() });
+        await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'cambiar_estado_tarea', resource:'tareas_directiva', resourceId:tareaId });
         return res.status(200).json({ ok: true, tareaId, estado });
       }
       if (actual.data()?.archivada) return res.status(200).json({ ok: true, tareaId, archivada: true });
@@ -980,6 +986,7 @@ export default async function handler(req, res) {
         archivadaEn: FieldValue.serverTimestamp(),
         actualizadoPor: user.management.nombre, actualizadoEn: FieldValue.serverTimestamp()
       });
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'archivar_tarea_directiva', resource:'tareas_directiva', resourceId:tareaId });
       return res.status(200).json({ ok: true, tareaId, archivada: true });
     }
 
@@ -1228,6 +1235,7 @@ export default async function handler(req, res) {
           tx.set(trashRef, { ...original, eliminadoEn: new Date().toISOString(), eliminadoPor: user.management.nombre });
           tx.delete(activeRef);
         });
+        await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'mover_evento_papelera', resource:'eventos_club', resourceId:eventId });
         return res.status(200).json({ ok: true, eventId, movedToTrash: true });
       }
       if (action === 'restaurar-evento-club') {
@@ -1240,6 +1248,7 @@ export default async function handler(req, res) {
           tx.set(activeRef, original);
           tx.delete(trashRef);
         });
+        await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'restaurar_evento', resource:'eventos_club', resourceId:eventId });
         return res.status(200).json({ ok: true, eventId, restored: true });
       }
       if (user.management?.profileId !== 'directiva') return res.status(403).json({ error: 'Solo Directiva puede eliminar definitivamente eventos.' });
@@ -1264,6 +1273,7 @@ export default async function handler(req, res) {
       if (!/^entreno-[a-zA-Z0-9_-]{1,170}$/.test(id) || !fechaValida || !coincidencia) return res.status(400).json({ error: 'El entrenamiento, la fecha o el horario no son válidos.' });
       const registro = { fecha, horario, hora: coincidencia[0].slice(0, 5), actualizadoPor: user.management.nombre, actualizadoEn: FieldValue.serverTimestamp() };
       await db.collection('entrenamientos_calendario').doc(id).set(registro, { merge: true });
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'editar_entrenamiento', resource:'entrenamientos_calendario', resourceId:id });
       return res.status(200).json({ ok: true, entrenamiento: { id, fecha, horario, hora: registro.hora } });
     }
 
@@ -1289,6 +1299,7 @@ export default async function handler(req, res) {
         creadoEn: FieldValue.serverTimestamp()
       };
       const ref = await db.collection('eventos_club').add(registro);
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'crear_evento_club', resource:'eventos_club', resourceId:ref.id });
       return res.status(201).json({ ok: true, evento: { id: ref.id, ...registro, creadoEn: new Date().toISOString() } });
     }
 
