@@ -197,6 +197,7 @@ export default async function handler(req, res) {
         estado: 'fallido', motivo: 'Sin destinatarios',
         actualizadoEn: FieldValue.serverTimestamp()
       }, { merge: true });
+      await adminDb.collection('auditoria_seguridad').add({ actorUid:decoded.uid, actorProfileId:sesionGestion.profileId, actorRole:sesionGestion.rol, action:'fallo_envio_aviso_sin_destinatarios', resource:'avisos_envios', resourceId:avisoId, createdAt:FieldValue.serverTimestamp() });
       return res.status(200).json({ ok: true, destinatarios: 0 });
     }
 
@@ -218,6 +219,7 @@ export default async function handler(req, res) {
       destinatarios: destinatarios.length,
       actualizadoEn: FieldValue.serverTimestamp()
     }, { merge: true });
+    await adminDb.collection('auditoria_seguridad').add({ actorUid:decoded.uid, actorProfileId:sesionGestion.profileId, actorRole:sesionGestion.rol, action:'enviar_aviso_email', resource:'avisos_envios', resourceId:avisoId, createdAt:FieldValue.serverTimestamp() });
     return res.status(200).json({ ok: true, destinatarios: destinatarios.length });
   } catch (error) {
     if (envioRef) {
