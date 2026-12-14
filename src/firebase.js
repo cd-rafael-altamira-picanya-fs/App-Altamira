@@ -1,5 +1,5 @@
 import { initializeApp } from "firebase/app";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
+import { initializeFirestore, memoryLocalCache, clearIndexedDbPersistence } from "firebase/firestore";
 import { getAuth } from "firebase/auth";
 
 const firebaseConfig = {
@@ -15,8 +15,16 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 
 export const auth = getAuth(app);
+
+// La caché persistente podía conservar fichas de menores y datos personales
+// en IndexedDB del móvil después de cerrar sesión. Se limpia la copia local
+// heredada cuando no hay otra pestaña usando Firestore y se continúa siempre
+// con caché solo en memoria. No se elimina ni modifica ningún documento remoto.
+try {
+  await clearIndexedDbPersistence(app);
+} catch (error) {
+  console.warn('No se pudo limpiar la caché Firestore heredada (puede haber otra pestaña abierta):', error?.code || error?.message || error);
+}
 export const db = initializeFirestore(app, {
-  localCache: persistentLocalCache({
-    tabManager: persistentMultipleTabManager()
-  })
+  localCache: memoryLocalCache()
 });
