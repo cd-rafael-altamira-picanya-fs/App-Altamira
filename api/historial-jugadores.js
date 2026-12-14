@@ -1320,6 +1320,7 @@ export default async function handler(req, res) {
       cuotas: { collection:'cuotas_club', fields:['jugador','categoria','temporada','importe','estado','fecha','observaciones'] },
       renovaciones: { collection:'renovaciones_jugadores', fields:['jugador','categoria','temporada','estado','fechaLimite','responsable','observaciones'] },
       documentacion_jugadores: { collection:'documentacion_jugadores_privada', fields:['jugador','categoria','temporada','documento','estado','fechaVencimiento','responsable','observaciones','tipoDocumento'] },
+      seguro_deportivo: { collection:'seguro_deportivo_privado', fields:['aseguradora','poliza','temporada','estado','fecha','fechaVencimiento','telefono','email'] },
       disponibilidad_deportiva: { collection:'disponibilidad_deportiva_privada', fields:['jugador','categoria','temporada','estado','fecha','fechaLimite'] },
       movimientos_jugadores: { collection:'movimientos_jugadores_privados', fields:['jugador','categoria','temporada','tipo','fecha','motivo','responsable','observaciones'] },
 
@@ -1339,7 +1340,7 @@ export default async function handler(req, res) {
       const area = String(req.query?.area || '');
       const config = areasGestionDirectiva[area];
       if (!config) return res.status(400).json({ error:'El apartado solicitado no es válido.' });
-      if (['renovaciones','documentacion_jugadores','movimientos_jugadores','disponibilidad_deportiva'].includes(area) && user.management.profileId !== 'directiva') return res.status(403).json({ error:'Solo Directiva puede consultar datos privados de jugadores.' });
+      if (['renovaciones','documentacion_jugadores','movimientos_jugadores','disponibilidad_deportiva','seguro_deportivo'].includes(area) && user.management.profileId !== 'directiva') return res.status(403).json({ error:'Solo Directiva puede consultar datos privados de jugadores.' });
       const snap = await db.collection(config.collection).limit(500).get();
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'consultar_area_directiva', resource:config.collection, resourceId:area });
       const registros = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>{
@@ -1372,7 +1373,7 @@ export default async function handler(req, res) {
       const area = String(req.body?.area || '');
       const config = areasGestionDirectiva[area];
       if (!config) return res.status(400).json({error:'El apartado solicitado no es válido.'});
-      if (['renovaciones','documentacion_jugadores','movimientos_jugadores','disponibilidad_deportiva'].includes(area) && user.management.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva puede modificar datos privados de jugadores.'});
+      if (['renovaciones','documentacion_jugadores','movimientos_jugadores','disponibilidad_deportiva','seguro_deportivo'].includes(area) && user.management.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva puede modificar datos privados de jugadores.'});
       const registroId = String(req.body?.registroId || '').trim();
       const ref = registroId && /^[a-zA-Z0-9_-]{1,180}$/.test(registroId) ? db.collection(config.collection).doc(registroId) : null;
       if (req.body.action === 'recuperar-registro-directiva') {
@@ -1412,7 +1413,7 @@ export default async function handler(req, res) {
       const requiredByArea = {
         cuotas:['jugador','importe'],inventario:['articulo','cantidad'],incidencias:['asunto','descripcion'],
         documentos:['documento'],actas:['reunion','fecha','acuerdos'],colaboradores:['nombre'],economia:['concepto','tipo','importe','fecha'],
-        agenda:['titulo','tipo','fecha'],renovaciones:['jugador','categoria','temporada','estado'],documentacion_jugadores:['jugador','categoria','temporada','documento','estado'],movimientos_jugadores:['jugador','categoria','temporada','tipo','fecha'],disponibilidad_deportiva:['jugador','categoria','temporada','estado','fecha']
+        agenda:['titulo','tipo','fecha'],renovaciones:['jugador','categoria','temporada','estado'],documentacion_jugadores:['jugador','categoria','temporada','documento','estado'],movimientos_jugadores:['jugador','categoria','temporada','tipo','fecha'],disponibilidad_deportiva:['jugador','categoria','temporada','estado','fecha'],seguro_deportivo:['aseguradora','poliza','temporada','estado','fechaVencimiento']
       };
       if ((requiredByArea[area] || []).some(field => !String(datos[field] || '').trim())) return res.status(400).json({error:'Completa todos los campos obligatorios.'});
       if (['cuotas','economia'].includes(area) && (!Number.isFinite(Number(datos.importe)) || Number(datos.importe) <= 0)) return res.status(400).json({error:'Introduce un importe mayor que cero.'});
@@ -1427,6 +1428,7 @@ export default async function handler(req, res) {
         'renovaciones.estado':['pendiente','documentacion','en_revision','completada','no_renueva'],
         'documentacion_jugadores.tipoDocumento':['licencia_federativa','certificado','justificante','otro'],
         'documentacion_jugadores.estado':['pendiente','recibido','verificado','caducado','no_aplica','solicitado','en_revision','autorizado','emitido','denegado'],
+        'seguro_deportivo.estado':['pendiente','vigente','renovar','caducado'],
         'disponibilidad_deportiva.estado':['disponible','limitada','no_disponible','pendiente_confirmacion'],
         'movimientos_jugadores.tipo':['alta','baja','reincorporacion'],
 

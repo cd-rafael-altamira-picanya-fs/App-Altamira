@@ -6102,6 +6102,11 @@ export default function App() {
       {key:'tipoDocumento',label:'Clase de documento',type:'select',options:[['licencia_federativa','Licencia federativa'],['certificado','Certificado'],['justificante','Justificante'],['otro','Otro']]},{key:'documento',label:'Nombre del documento',required:true,placeholder:'Licencia, certificado o justificante'},{key:'estado',label:'Estado',type:'select',required:true,options:[['pendiente','Pendiente'],['recibido','Recibido'],['verificado','Verificado'],['caducado','Caducado'],['no_aplica','No aplicable'],['solicitado','Certificado solicitado'],['en_revision','Certificado en revisión'],['autorizado','Emisión autorizada'],['emitido','Emitido'],['denegado','Denegado']]},
       {key:'fechaVencimiento',label:'Fecha de vencimiento',type:'date'},{key:'responsable',label:'Responsable'},{key:'observaciones',label:'Observaciones',type:'textarea'}
     ]},
+    'directiva-seguro-deportivo': { area:'seguro_deportivo', titulo:'Seguro deportivo', descripcion:'Registro administrativo privado. No incluir partes médicos ni datos de salud. La vigencia debe confirmarse con la aseguradora.', campos:[
+      {key:'aseguradora',label:'Aseguradora',required:true},{key:'poliza',label:'Referencia de póliza',required:true},{key:'temporada',label:'Temporada',required:true},
+      {key:'estado',label:'Estado administrativo',type:'select',required:true,options:[['pendiente','Pendiente'],['vigente','Vigente'],['renovar','Pendiente de renovación'],['caducado','Caducado']]},
+      {key:'fecha',label:'Fecha de inicio',type:'date'},{key:'fechaVencimiento',label:'Fecha de vencimiento',type:'date',required:true},{key:'telefono',label:'Teléfono de asistencia'},{key:'email',label:'Correo de contacto'}
+    ]},
     'directiva-disponibilidad': { area:'disponibilidad_deportiva', titulo:'Disponibilidad deportiva', descripcion:'Registro privado de disponibilidad comunicada. No introducir diagnósticos ni información clínica. No constituye autorización médica.', campos:[
       {key:'jugador',label:'Jugador',required:true},{key:'categoria',label:'Categoría',required:true},{key:'temporada',label:'Temporada',required:true},
       {key:'estado',label:'Disponibilidad',type:'select',required:true,options:[['disponible','Disponible'],['limitada','Limitada'],['no_disponible','No disponible'],['pendiente_confirmacion','Pendiente de confirmación']]},
@@ -6274,7 +6279,7 @@ export default function App() {
   const [perfilSubtab, setPerfilSubtabState] = useState(() => {
     const opcionesPerfil = [
       'panel-directiva', 'mi-perfil', 'usuarios', 'colaboraciones',
-      'directiva-tareas', 'directiva-cuotas', 'directiva-renovaciones', 'directiva-documentacion-jugadores', 'directiva-altas-bajas', 'directiva-disponibilidad', 'directiva-protocolo-accidentes', 'directiva-inventario',
+      'directiva-tareas', 'directiva-cuotas', 'directiva-renovaciones', 'directiva-documentacion-jugadores', 'directiva-altas-bajas', 'directiva-disponibilidad', 'directiva-protocolo-accidentes', 'directiva-seguro-deportivo', 'directiva-inventario',
       'directiva-incidencias', 'directiva-actas', 'directiva-colaboradores',
       'directiva-documentos', 'directiva-economia', 'directiva-seguimiento',
       'directiva-agenda'
@@ -13012,6 +13017,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-altas-bajas');setMenuDirectivaAbierto(false);}}>Altas y bajas de jugadores</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-disponibilidad');setMenuDirectivaAbierto(false);}}>Disponibilidad deportiva</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-protocolo-accidentes');setMenuDirectivaAbierto(false);}}>Protocolo de accidentes</button>
+                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-seguro-deportivo');setMenuDirectivaAbierto(false);}}>Seguro deportivo</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-inventario');setMenuDirectivaAbierto(false);}}>Inventario de material</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-incidencias');setMenuDirectivaAbierto(false);}}>Gestión de incidencias</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-actas');setMenuDirectivaAbierto(false);}}>Actas de reuniones</button>
@@ -13304,7 +13310,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                         <strong>Registros guardados</strong>
                         <input className="directiva-area-filter" aria-label="Buscar registros por jugador, categoría, temporada o texto" placeholder="Buscar jugador, categoría, temporada…" value={busquedaAreaDirectiva} onChange={e=>setBusquedaAreaDirectiva(e.target.value)} style={{padding:8,borderRadius:8,minWidth:190}} />
                         <ClubSelect className="directiva-area-filter" aria-label="Filtrar registros" value={filtroAreaDirectiva} onChange={e=>setFiltroAreaDirectiva(e.target.value)} style={{padding:8,borderRadius:8}}>
-                          <option value="activos">Activos</option><option value="todos">Todos, incluidos archivados</option>{['documentacion_jugadores','renovaciones','disponibilidad_deportiva'].includes(areaDirectivaActual.area) && <><option value="caducados">{areaDirectivaActual.area==='disponibilidad_deportiva'?'Revisión atrasada':areaDirectivaActual.area==='renovaciones'?'Plazo vencido':'Caducados'}</option><option value="proximos">{areaDirectivaActual.area==='disponibilidad_deportiva'?'Revisión en 30 días':'Vencen en 30 días'}</option></>}
+                          <option value="activos">Activos</option><option value="todos">Todos, incluidos archivados</option>{['documentacion_jugadores','renovaciones','disponibilidad_deportiva','seguro_deportivo'].includes(areaDirectivaActual.area) && <><option value="caducados">{areaDirectivaActual.area==='disponibilidad_deportiva'?'Revisión atrasada':areaDirectivaActual.area==='renovaciones'?'Plazo vencido':'Caducados'}</option><option value="proximos">{areaDirectivaActual.area==='disponibilidad_deportiva'?'Revisión en 30 días':'Vencen en 30 días'}</option></>}
                         </ClubSelect>
                       </div>
                       {areaDirectivaActual.area==='documentacion_jugadores' && <ClubSelect className="directiva-area-filter" aria-label="Filtrar por clase de documento" value={filtroTipoDocumento} onChange={e=>setFiltroTipoDocumento(e.target.value)} style={{padding:8,borderRadius:8}}>
@@ -13316,14 +13322,14 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                         const diasVencimiento = registro => {
                           const renovacion = areaDirectivaActual.area === 'renovaciones';
                           const disponibilidad = areaDirectivaActual.area === 'disponibilidad_deportiva';
-                          if (!['documentacion_jugadores','renovaciones','disponibilidad_deportiva'].includes(areaDirectivaActual.area) || registro.archivado || ['no_aplica','denegado','completada','no_renueva'].includes(registro.datos?.estado)) return null;
+                          if (!['documentacion_jugadores','renovaciones','disponibilidad_deportiva','seguro_deportivo'].includes(areaDirectivaActual.area) || registro.archivado || ['no_aplica','denegado','completada','no_renueva'].includes(registro.datos?.estado)) return null;
                           if (disponibilidad && registro.datos?.estado === 'disponible') return null;
                           const fecha = renovacion || disponibilidad ? registro.datos?.fechaLimite : registro.datos?.fechaVencimiento;
                           if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha || '')) return null;
                           const dias = (Date.parse(fecha+'T00:00:00Z')-Date.parse(hoyMadrid+'T00:00:00Z'))/86400000;
                           return Number.isFinite(dias) ? dias : null;
                         };
-                        const visibles=registrosAreaDirectiva.filter(r=>(filtroAreaDirectiva==='todos'||!r.archivado)&&(areaDirectivaActual.area!=='documentacion_jugadores'||filtroTipoDocumento==='todos'||(r.datos?.tipoDocumento||'sin_clasificar')===filtroTipoDocumento)&&(!['documentacion_jugadores','renovaciones','disponibilidad_deportiva'].includes(areaDirectivaActual.area)||!['caducados','proximos'].includes(filtroAreaDirectiva)||(diasVencimiento(r)!==null&&(filtroAreaDirectiva==='caducados'?diasVencimiento(r)<0:diasVencimiento(r)>=0&&diasVencimiento(r)<=30)))&&(!termino||Object.values(r.datos||{}).some(v=>String(v??'').toLocaleLowerCase('es').includes(termino)))).sort((a,b)=>areaDirectivaActual.area==='agenda' ? String(a.datos?.fecha||'9999-12-31').localeCompare(String(b.datos?.fecha||'9999-12-31')) || String(a.datos?.hora||'').localeCompare(String(b.datos?.hora||'')) : 0);
+                        const visibles=registrosAreaDirectiva.filter(r=>(filtroAreaDirectiva==='todos'||!r.archivado)&&(areaDirectivaActual.area!=='documentacion_jugadores'||filtroTipoDocumento==='todos'||(r.datos?.tipoDocumento||'sin_clasificar')===filtroTipoDocumento)&&(!['documentacion_jugadores','renovaciones','disponibilidad_deportiva','seguro_deportivo'].includes(areaDirectivaActual.area)||!['caducados','proximos'].includes(filtroAreaDirectiva)||(diasVencimiento(r)!==null&&(filtroAreaDirectiva==='caducados'?diasVencimiento(r)<0:diasVencimiento(r)>=0&&diasVencimiento(r)<=30)))&&(!termino||Object.values(r.datos||{}).some(v=>String(v??'').toLocaleLowerCase('es').includes(termino)))).sort((a,b)=>areaDirectivaActual.area==='agenda' ? String(a.datos?.fecha||'9999-12-31').localeCompare(String(b.datos?.fecha||'9999-12-31')) || String(a.datos?.hora||'').localeCompare(String(b.datos?.hora||'')) : 0);
                         if(!visibles.length)return <p className="info-card-sub">No hay registros que coincidan con los filtros.</p>;
                         return <div style={{display:'grid',gap:9}}>{visibles.map(registro=>(
                           <article key={registro.id} className="card" style={{padding:12,border:'1px solid rgba(202,170,53,.3)'}}>
