@@ -9862,6 +9862,26 @@ html body #root .altamira-password-field > button.altamira-password-eye svg {dis
 }
 
 @media screen {
+html body #root .club-select .club-select-menu,
+html body #root [role="dialog"] > .card:not(.premios-diploma-modelo1):not(.premios-diploma-hoja),
+html body #root .selector-perfil-dialog,
+html body #root .alerta-sistema-card,
+html body #root .alert-banner.is-normal {
+ background:linear-gradient(145deg,#173b65,#091b36)!important;
+ border:2px solid #CAAA35!important;border-radius:16px!important;color:#fff!important;
+}
+html body #root .club-select .club-select-trigger,
+html body #root .club-select .club-select-option,
+html body #root .selector-perfil-dialog .selector-perfil-option {
+ background:#102b4e!important;border:1px solid #CAAA35!important;border-radius:9px!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+}
+html body #root .club-select .club-select-option.is-selected {
+ background:#CAAA35!important;color:#102b4e!important;-webkit-text-fill-color:#102b4e!important;
+}
+html body #root .club-select .club-select-trigger span {color:#fff!important;-webkit-text-fill-color:#fff!important;}
+html body #root .club-select .club-select-option.is-selected span {color:#102b4e!important;-webkit-text-fill-color:#102b4e!important;}
+html body #root .alert-banner.is-normal :is(.alert-banner-title,.alert-banner-body,.alert-banner-author),
+html body #root .alerta-sistema-card :is(.alerta-sistema-titulo,.alerta-sistema-mensaje) {color:#fff!important;-webkit-text-fill-color:#fff!important;}
 html body #root main.altamira-tema-corporativo .gestion-solicitud-colaborador .gestion-solicitud-datos {background:#f1f5fb!important;color:#102544!important;border-radius:10px;padding:12px;}
 html body #root main.altamira-tema-corporativo .gestion-solicitud-colaborador .gestion-solicitud-datos :is(p,strong,span) {color:#102544!important;-webkit-text-fill-color:#102544!important;}
 html body #root main.altamira-tema-corporativo .gestion-solicitud-colaborador .gestion-solicitud-datos a {color:#174c85!important;-webkit-text-fill-color:#174c85!important;text-decoration:underline;}
