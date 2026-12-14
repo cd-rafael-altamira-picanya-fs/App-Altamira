@@ -43,6 +43,9 @@ export default async function handler(req,res){
    const nacimiento=new Date(data.fechaNacimiento+'T00:00:00Z');if(!/^\d{4}-\d{2}-\d{2}$/.test(data.fechaNacimiento)||Number.isNaN(nacimiento.getTime())||nacimiento.toISOString().slice(0,10)!==data.fechaNacimiento||nacimiento>new Date())return res.status(400).json({error:'La fecha de nacimiento no es válida.'});
    const hoy=new Date();let edad=hoy.getUTCFullYear()-nacimiento.getUTCFullYear();const mm=hoy.getUTCMonth()-nacimiento.getUTCMonth();if(mm<0||(mm===0&&hoy.getUTCDate()<nacimiento.getUTCDate()))edad--;
    if(edad<18&&(!data.tutorNombre||!data.tutorTelefono||!data.tutorEmail||!data.tutorParentesco))return res.status(400).json({error:'Para menores de edad son obligatorios los datos del padre, madre o tutor legal.'});
+   if(data.tutorEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.tutorEmail))return res.status(400).json({error:'Introduce un correo electrónico válido del tutor.'});
+   if(data.tutorTelefono&&data.tutorTelefono.replace(/\D/g,'').length<6)return res.status(400).json({error:'Comprueba el teléfono del tutor.'});
+   if(data.emergenciaTelefono2&&data.emergenciaTelefono2.replace(/\D/g,'').length<6)return res.status(400).json({error:'Comprueba el segundo teléfono de emergencia.'});
    if(!['Benjamín','Alevín','Juvenil','Valenta','Otra / Por determinar'].includes(data.categoria)||!['Masculino','Femenino'].includes(data.genero))return res.status(400).json({error:'Selecciona una categoría y equipo válidos.'});
    if(b.permisoEntrenamientos!==true||b.permisoPartidos!==true||b.permisoDesplazamientos!==true||b.aceptaNormas!==true||b.aceptaPrivacidad!==true)return res.status(400).json({error:'Debes aceptar las autorizaciones obligatorias y la información de privacidad.'});
    const secret=process.env.GESTION_SESSION_SECRET;if(!secret||secret.length<32)throw new Error('Servicio de recepción no configurado.');
