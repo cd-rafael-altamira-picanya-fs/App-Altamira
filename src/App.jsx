@@ -6089,6 +6089,11 @@ export default function App() {
       {key:'importe',label:'Importe (€)',type:'number',required:true},{key:'estado',label:'Estado',type:'select',options:[['pendiente','Pendiente'],['pagada','Pagada'],['parcial','Pago parcial']]},
       {key:'fecha',label:'Fecha de pago / vencimiento',type:'date'},{key:'observaciones',label:'Observaciones',type:'textarea'}
     ]},
+    'directiva-renovaciones': { area:'renovaciones', titulo:'Renovaciones de jugadores', descripcion:'Seguimiento individual de renovaciones de temporada, documentación pendiente y fechas límite. No almacena documentos personales.', campos:[
+      {key:'jugador',label:'Jugador / familia',required:true},{key:'categoria',label:'Categoría',required:true},{key:'temporada',label:'Temporada',placeholder:'2026/27',required:true},
+      {key:'estado',label:'Estado',type:'select',required:true,options:[['pendiente','Pendiente'],['documentacion','Documentación pendiente'],['en_revision','En revisión'],['completada','Completada'],['no_renueva','No renueva']]},
+      {key:'fechaLimite',label:'Fecha límite',type:'date'},{key:'responsable',label:'Responsable'},{key:'observaciones',label:'Observaciones',type:'textarea'}
+    ]},
     'directiva-inventario': { area:'inventario', titulo:'Inventario de material', descripcion:'Control de equipaciones, balones, petos y demás material del club.', campos:[
       {key:'articulo',label:'Artículo',required:true},{key:'cantidad',label:'Cantidad',type:'number',required:true},{key:'estado',label:'Estado',type:'select',options:[['disponible','Disponible'],['asignado','Asignado'],['reponer','Necesita reposición'],['reparacion','En reparación']]},
       {key:'ubicacion',label:'Ubicación'},{key:'responsable',label:'Responsable'},{key:'observaciones',label:'Observaciones',type:'textarea'}
@@ -6229,7 +6234,7 @@ export default function App() {
   const [perfilSubtab, setPerfilSubtabState] = useState(() => {
     const opcionesPerfil = [
       'panel-directiva', 'mi-perfil', 'usuarios', 'colaboraciones',
-      'directiva-tareas', 'directiva-cuotas', 'directiva-inventario',
+      'directiva-tareas', 'directiva-cuotas', 'directiva-renovaciones', 'directiva-inventario',
       'directiva-incidencias', 'directiva-actas', 'directiva-colaboradores',
       'directiva-documentos', 'directiva-economia', 'directiva-seguimiento',
       'directiva-agenda'
@@ -12896,6 +12901,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                     <div style={{fontSize:11,fontWeight:800,letterSpacing:'.08em',color:'#f4d36a',padding:'12px 8px 5px',borderTop:'1px solid rgba(244,211,106,.25)',marginTop:5}}>NUEVAS ÁREAS DE GESTIÓN</div>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-tareas');setMenuDirectivaAbierto(false);}}><Pencil size={17}/> Tareas de Directiva</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-cuotas');setMenuDirectivaAbierto(false);}}>Control de cuotas</button>
+                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-renovaciones');setMenuDirectivaAbierto(false);}}>Renovaciones de jugadores</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-inventario');setMenuDirectivaAbierto(false);}}>Inventario de material</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-incidencias');setMenuDirectivaAbierto(false);}}>Gestión de incidencias</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-actas');setMenuDirectivaAbierto(false);}}>Actas de reuniones</button>
