@@ -1779,7 +1779,7 @@ export default async function handler(req, res) {
         await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'restaurar_evento', resource:'eventos_club', resourceId:eventId });
         return res.status(200).json({ ok: true, eventId, restored: true });
       }
-      if (!['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({ error: 'Solo Directiva puede eliminar definitivamente eventos.' });
+      if (user.management?.profileId !== 'directiva') return res.status(403).json({ error: 'Solo Directiva puede eliminar definitivamente eventos.' });
       await trashRef.delete();
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'eliminar_definitivamente_evento', resource:'papelera_eventos_club', resourceId:eventId });
       return res.status(200).json({ ok: true, eventId, permanentlyDeleted: true });
