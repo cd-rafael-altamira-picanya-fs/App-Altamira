@@ -1757,8 +1757,10 @@ export default async function handler(req, res) {
         await db.runTransaction(async tx => {
           const activeSnap = await tx.get(activeRef);
           if (!activeSnap.exists) throw new Error('El evento ya no está en el calendario.');
+          const trashSnap = await tx.get(trashRef);
+          if (trashSnap.exists) throw new Error('Ya existe una copia archivada de este evento. No se ha modificado ningún registro.');
           const original = activeSnap.data();
-          tx.set(trashRef, { ...original, eliminadoEn: new Date().toISOString(), eliminadoPor: user.management.nombre });
+          tx.create(trashRef, { ...original, eliminadoEn: new Date().toISOString(), eliminadoPor: user.management.nombre });
           tx.delete(activeRef);
         });
         await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'mover_evento_papelera', resource:'eventos_club', resourceId:eventId });
@@ -1771,7 +1773,7 @@ export default async function handler(req, res) {
           const { eliminadoEn, eliminadoPor, ...original } = trashSnap.data();
           const activeSnap = await tx.get(activeRef);
           if (activeSnap.exists) throw new Error('Ya existe un evento con este identificador en el calendario.');
-          tx.set(activeRef, original);
+          tx.create(activeRef, original);
           tx.delete(trashRef);
         });
         await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'restaurar_evento', resource:'eventos_club', resourceId:eventId });
