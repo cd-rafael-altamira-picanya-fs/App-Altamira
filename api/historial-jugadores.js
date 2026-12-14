@@ -2250,11 +2250,13 @@ export default async function handler(req, res) {
         if(!partido.exists)return 'inexistente';
         const lista=Array.isArray(actual.data()?.vehiculos)?actual.data().vehiculos:[];
         if(lista.length>=30&&!lista.some(v=>v.id===id))return 'limite';
+        const asignaciones=Array.isArray(actual.data()?.asignaciones)?actual.data().asignaciones:[];
+        if(asignaciones.filter(x=>x.vehiculoId===id).length>plazas)return 'capacidad';
         const vehiculos=[...lista.filter(v=>v.id!==id),{id,conductor,vehiculo,plazas}];
         tx.set(ref,{partidoId,vehiculos,actualizadoEn:FieldValue.serverTimestamp(),actualizadoPor:user.management.nombre},{merge:true});
         return vehiculos;
       });
-      if(!Array.isArray(resultado))return res.status(409).json({error:'Partido inexistente o límite de vehículos alcanzado.'});
+      if(!Array.isArray(resultado))return res.status(409).json({error:resultado==='capacidad'?'No puedes reducir las plazas por debajo de los pasajeros asignados.':'Partido inexistente o límite de vehículos alcanzado.'});
       return res.status(200).json({ok:true,vehiculos:resultado});
     }
 
@@ -2338,6 +2340,14 @@ export default async function handler(req, res) {
         if (!partido.exists || !jugador.exists) return 'inexistente';
         if (estado === 'convocado' && !convocatoriaCompatible(partido.data(),jugador.data())) return 'categoria_incompatible';
         if (!actual.exists && estado === 'desconvocado') return 'inexistente';
+        if(estado==='desconvocado'){
+          const transporteRef=db.collection('transporte_club').doc(partidoId);
+          const transporte=await tx.get(transporteRef);
+          const asignaciones=transporte.data()?.asignaciones;
+          if(Array.isArray(asignaciones)&&asignaciones.some(x=>x.jugadorId===jugadorId)){
+            tx.update(transporteRef,{asignaciones:asignaciones.filter(x=>x.jugadorId!==jugadorId),actualizadoEn:FieldValue.serverTimestamp(),actualizadoPor:user.management.nombre});
+          }
+        }
         if (actual.exists && actual.data()?.estado === estado) return 'sin_cambios';
         tx.set(ref,{partidoId,jugadorId,estado,actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp(),...(!actual.exists?{creadoEn:FieldValue.serverTimestamp()}: {})},{merge:true});
         tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'guardar_convocado',resource:'convocatorias_club',resourceId:id,createdAt:FieldValue.serverTimestamp()});
