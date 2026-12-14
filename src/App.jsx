@@ -4194,6 +4194,31 @@ function combinarListasGoleadores(...listas) {
 
 function EstadisticasIndividuales({ perfil, partidos, plantilla }) {
   const [temporada, setTemporada] = useState('2026/27');
+  const [asistencia, setAsistencia] = useState(null);
+  const [errorAsistencia, setErrorAsistencia] = useState('');
+  useEffect(()=>{
+    let activo=true;
+    setAsistencia(null);setErrorAsistencia('');
+    (async()=>{
+      try {
+        const token=await auth.currentUser?.getIdToken();
+        if(!token) throw Error('Sesión no disponible');
+        const res=await fetch('/api/historial-jugadores?tipo=mi-asistencia-estadisticas&perfilId='+encodeURIComponent(perfil.id),{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+        const data=await res.json();
+        if(!res.ok) throw Error(data.error || 'Consulta no disponible');
+        if(activo)setAsistencia(data.registros || []);
+      } catch(e){if(activo)setErrorAsistencia(e.message);}
+    })();
+    return ()=>{activo=false;};
+  },[perfil.id]);
+  const marcas=(asistencia || []).filter(x=>{
+    const m=String(x.fecha||'').match(/^(\d{4})-(\d{2})-/);
+    if(!m || !['asistio','falto'].includes(x.estado))return false;
+    const y=Number(m[1])-(Number(m[2])<7?1:0);
+    return y+'/'+String(y+1).slice(-2)===temporada;
+  });
+  const presentes=marcas.filter(x=>x.estado==='asistio').length;
+
   const normal = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).sort().join(' ');
   const nombre = normal(perfil.nombre);
   const identidadUnica = nombre && plantilla.filter(p => normal(p.nombre) === nombre).length === 1;
@@ -4235,7 +4260,7 @@ function EstadisticasIndividuales({ perfil, partidos, plantilla }) {
     <div>Goles identificados: {datos.some(x=>x.goles!==null)?datos.reduce((n,x)=>n+(x.goles??0),0):'Sin datos'}</div>
     <div>Tarjetas: Sin datos oficiales estructurados</div>
     <div>Resultados de convocatorias: {contar(x=>x.resultado==='Victoria')} V · {contar(x=>x.resultado==='Empate')} E · {contar(x=>x.resultado==='Derrota')} D</div>
-    <div>Asistencia efectiva: pendiente de consulta privada del registro del club</div>
+    <div>Asistencia efectiva: {errorAsistencia || (asistencia===null?'Cargando…':marcas.length?Math.round(presentes/marcas.length*100)+'% ('+presentes+'/'+marcas.length+' sesiones registradas)':'Sin registros')}</div>
     <p className="info-card-sub">Figurar como suplente no acredita minutos disputados. Los totales son parciales si faltan actas.</p>
     <div className="info-card-title">Historial por jornada</div>
     {!datos.length && <p className="info-card-sub">No hay actas identificadas para esta temporada.</p>}
