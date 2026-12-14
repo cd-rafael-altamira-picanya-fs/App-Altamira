@@ -4660,3 +4660,34 @@ body .medallas-club-section .card.medallas-galeria-tarjeta .medallas-galeria-tex
   color: #ffffff !important;
   -webkit-text-fill-color: #ffffff !important;
 }
+
+
+/* Ajustes finales de Premios: respetar las superficies mixtas sin herencias contradictorias. */
+/* Salón de la Fama: fichas blancas/gris claro con texto negro puro. */
+html body .medallas-club-section .card.altamira-salon-fama .altamira-salon-fama-ficha,
+html body .medallas-club-section .card.altamira-salon-fama .altamira-salon-fama-ficha * {
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
+
+/* Premios retirados: la cabecera desplegable es gris claro y TODO su texto es negro puro. */
+html body .medallas-club-section .card.premios-retirados-panel > button.btn-rsvp,
+html body .medallas-club-section .card.premios-retirados-panel > button.btn-rsvp *,
+html body .medallas-club-section .card.premios-retirados-panel > button.btn-rsvp::before,
+html body .medallas-club-section .card.premios-retirados-panel > button.btn-rsvp::after {
+  background: #f1f5f9 !important;
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+  border-color: #cbd5e1 !important;
+  text-shadow: none !important;
+}
+html body .medallas-club-section .card.premios-retirados-panel > div article,
+html body .medallas-club-section .card.premios-retirados-panel > div article * {
+  background-color: #f1f5f9 !important;
+  color: #000000 !important;
+  -webkit-text-fill-color: #000000 !important;
+  opacity: 1 !important;
+  text-shadow: none !important;
+}
