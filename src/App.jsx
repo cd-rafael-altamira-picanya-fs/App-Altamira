@@ -1573,22 +1573,47 @@ const CATEGORIAS_VISIBLES_CLUB = [
 function guardarLocalSeguro(clave, valor) {
   try {
     const serializado = typeof valor === 'string' ? valor : JSON.stringify(valor);
+    // Las sesiones y fichas completas viven solo en sessionStorage.
+    // localStorage conserva una copia mínima, sin PIN, contacto ni identificadores.
+    if (clave === 'cdra_perfil') {
+      sessionStorage.setItem(clave, serializado);
+      const seguro = valor && typeof valor === 'object' ? { ...valor } : {};
+      for (const campo of ['pinUsuario','password','contrasena','telefono','correo','email','foto','fechaNacimiento','authUid','uid']) delete seguro[campo];
+      localStorage.setItem(clave, JSON.stringify(seguro));
+      return;
+    }
+    if (clave === 'cdra_perfiles_club') {
+      sessionStorage.setItem(clave, serializado);
+      const listaSegura = Array.isArray(valor) ? valor.map(item => {
+        const seguro = item && typeof item === 'object' ? { ...item } : {};
+        for (const campo of ['pinUsuario','password','contrasena','telefono','correo','email','foto','fechaNacimiento','authUid','uid']) delete seguro[campo];
+        return seguro;
+      }) : [];
+      localStorage.setItem(clave, JSON.stringify(listaSegura));
+      return;
+    }
+    if (clave === 'cdra_sesion_activa' || clave === 'cdra_admin_activa') {
+      sessionStorage.setItem(clave, serializado);
+      localStorage.removeItem(clave);
+      return;
+    }
+    if (clave === 'cdra_pin_directiva') {
+      localStorage.removeItem(clave);
+      sessionStorage.removeItem(clave);
+      return;
+    }
     localStorage.setItem(clave, serializado);
-  } catch {
-  }
+  } catch {}
 }
 
 function leerListaLocal(clave, respaldo) {
   try {
-    const saved = localStorage.getItem(clave);
+    const saved = sessionStorage.getItem(clave) || localStorage.getItem(clave);
     if (saved !== null) {
       const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed;
-      }
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
     }
-  } catch {
-  }
+  } catch {}
   return Array.isArray(respaldo) ? respaldo : [];
 }
 
@@ -5088,7 +5113,7 @@ export default function App() {
       esReservaDirectiva: false
     };
     try {
-      const saved = localStorage.getItem('cdra_perfil');
+      const saved = sessionStorage.getItem('cdra_perfil') || localStorage.getItem('cdra_perfil');
       if (!saved) return perfilInicial;
       const parsed = JSON.parse(saved);
       return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
@@ -5488,7 +5513,7 @@ export default function App() {
   const areaDirectivaActual = AREAS_GESTION_DIRECTIVA[perfilSubtab];
   const [generoPerfilesTab, setGeneroPerfilesTabState] = useState(() => { try { const v=sessionStorage.getItem('cdra_genero_perfiles') || localStorage.getItem('cdra_genero_perfiles'); return ['masculina','femenina'].includes(v) ? v : 'masculina'; } catch { return 'masculina'; } });
   const [isAdmin, setIsAdmin] = useState(() => {
-    try { return localStorage.getItem('cdra_admin_activa') === '1'; }
+    try { return sessionStorage.getItem('cdra_admin_activa') === '1'; }
     catch (error) { console.warn('No se pudo leer el estado local de Directiva.', error); return false; }
   });
   useEffect(() => {
@@ -5557,7 +5582,7 @@ export default function App() {
   const nombreUsuarioActualRef = useRef('');
 
   const [pinDirectiva, setPinDirectiva] = useState(() => {
-    try { return localStorage.getItem('cdra_pin_directiva') || PIN_DIRECTIVA_INICIAL; }
+    try { localStorage.removeItem('cdra_pin_directiva'); return PIN_DIRECTIVA_INICIAL; }
     catch (error) { console.warn('No se pudo leer la preferencia local del PIN de Directiva.', error); return PIN_DIRECTIVA_INICIAL; }
   });
   const [pinDirActualInput, setPinDirActualInput] = useState('');
@@ -5576,8 +5601,8 @@ export default function App() {
     // Una marca de sesión antigua no debe bloquear el acceso público.
     // Solo se restaura automáticamente si el perfil guardado está completo.
     try {
-      if (localStorage.getItem('cdra_sesion_activa') !== '1') return false;
-      const perfilGuardado = JSON.parse(localStorage.getItem('cdra_perfil') || 'null');
+      if (sessionStorage.getItem('cdra_sesion_activa') !== '1') return false;
+      const perfilGuardado = JSON.parse(sessionStorage.getItem('cdra_perfil') || 'null');
       return Boolean(perfilGuardado && typeof perfilGuardado === 'object' && (
         esRolSinDorsal(perfilGuardado.rol) ||
         perfilJugadorCompleto(perfilGuardado)
@@ -7534,6 +7559,11 @@ export default function App() {
       const esCuentaDirectiva =
         coincidenciaIdentidad.rol === 'Directiva' ||
         coincidenciaIdentidad.nombre.trim().toLowerCase() === 'directiva';
+      const esEspecial = esRolSinDorsal(coincidenciaIdentidad.rol);
+      if (esCuentaDirectiva || esEspecial) {
+        mostrarAlerta('Los perfiles de Directiva y entrenadores requieren la cuenta verificada y su contraseña individual. El acceso antiguo por PIN ya no concede permisos de gestión.');
+        return;
+      }
 
       const pinGuardadoUsuario = String(coincidenciaIdentidad.pinUsuario || '').trim();
       const pinCoincide = esCuentaDirectiva
@@ -7545,7 +7575,6 @@ export default function App() {
         return;
       }
 
-      const esEspecial = esRolSinDorsal(coincidenciaIdentidad.rol);
       const dorsalItem = String(coincidenciaIdentidad.dorsal || '').trim();
       const perfilRecuperado = {
         nombre: coincidenciaIdentidad.nombre || idRaw,
@@ -7585,27 +7614,8 @@ export default function App() {
     }
 
     if (esPinDirectivaValido && (!idIntroducido || idIntroducido === 'directiva')) {
-      const perfilDir = {
-        nombre: idRaw || 'Directiva',
-        correo: '',
-        rol: 'Directiva',
-        categoria: 'Directiva',
-        dorsal: '',
-        telefono: '',
-        edad: '',
-        foto: '',
-        pinUsuario: pinIntroducido,
-        esReservaDirectiva: false
-      };
-      setPerfil(perfilDir);
-      guardarLocalSeguro('cdra_perfil', perfilDir);
-      guardarLocalSeguro('cdra_sesion_activa', '1');
-      guardarLocalSeguro('cdra_admin_activa', '1');
-      setIsAdmin(true);
-      setSesionIniciada(true);
-      setForzarOnboarding(false);
+      mostrarAlerta('El acceso de Directiva por PIN local está desactivado. Inicia sesión con la cuenta verificada y tu contraseña individual.');
       setPinLoginInput('');
-      irAAvisosAlEntrar();
       return;
     }
 
@@ -8098,34 +8108,19 @@ export default function App() {
 
   const handleCambiarPinDirectiva = (e) => {
     e.preventDefault();
-    if (pinDirActualInput !== pinDirectiva && pinDirActualInput !== PIN_DIRECTIVA_INICIAL) {
-      mostrarAlerta('El PIN actual de directiva no es correcto');
-      return;
-    }
-    if (pinDirNuevoInput.trim().length < 4) {
-      mostrarAlerta('El nuevo PIN de directiva debe tener al menos 4 caracteres');
-      return;
-    }
-    if (pinDirNuevoInput !== pinDirConfirmInput) {
-      mostrarAlerta('La confirmación del nuevo PIN de directiva no coincide');
-      return;
-    }
-    const nuevoPin = pinDirNuevoInput.trim();
-    guardarLocalSeguro('cdra_pin_directiva', nuevoPin);
-    setPinDirectiva(nuevoPin);
     setPinDirActualInput('');
     setPinDirNuevoInput('');
     setPinDirConfirmInput('');
-    mostrarAlerta('PIN de directiva actualizado correctamente');
+    mostrarAlerta('El PIN local de Directiva está desactivado. Cambia tu contraseña individual desde Seguridad de perfil.');
   };
 
   const handleRestablecerPinDirectiva = () => {
-    guardarLocalSeguro('cdra_pin_directiva', PIN_DIRECTIVA_INICIAL);
-    setPinDirectiva(PIN_DIRECTIVA_INICIAL);
+    localStorage.removeItem('cdra_pin_directiva');
+    sessionStorage.removeItem('cdra_pin_directiva');
     setPinDirActualInput('');
     setPinDirNuevoInput('');
     setPinDirConfirmInput('');
-    mostrarAlerta(`PIN de directiva restablecido a ${PIN_DIRECTIVA_INICIAL}`);
+    mostrarAlerta('El PIN local ya no concede acceso. Utiliza la contraseña individual de gestión.');
   };
 
   const [nuevoAviso, setNuevoAviso] = useState({
@@ -8141,24 +8136,14 @@ export default function App() {
 
   const toggleAdmin = async () => {
     if (isAdmin) {
+      sessionStorage.removeItem('cdra_admin_activa');
       localStorage.removeItem('cdra_admin_activa');
       setIsAdmin(false);
       setShowForm(false);
       setEditandoAvisoId(null);
       return;
     }
-    const pin = await solicitarEntradaClub('Introduce el PIN de Directiva:', 'Acceso de Directiva');
-    if (pin === null) return;
-    if (pin === pinDirectiva || pin === PIN_DIRECTIVA_INICIAL) {
-      if (pin === PIN_DIRECTIVA_INICIAL && pinDirectiva !== PIN_DIRECTIVA_INICIAL) {
-        guardarLocalSeguro('cdra_pin_directiva', PIN_DIRECTIVA_INICIAL);
-        setPinDirectiva(PIN_DIRECTIVA_INICIAL);
-      }
-      guardarLocalSeguro('cdra_admin_activa', '1');
-      setIsAdmin(true);
-    } else {
-      mostrarAlerta('PIN de directiva incorrecto');
-    }
+    mostrarAlerta('Para acceder a funciones de gestión debes entrar con la cuenta verificada y tu contraseña individual. El PIN local ya no concede permisos.');
   };
 
   const sumarGol = async (jugador, delta) => {
