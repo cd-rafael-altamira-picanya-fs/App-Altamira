@@ -1378,7 +1378,7 @@ export default async function handler(req, res) {
       const requiredByArea = {
         cuotas:['jugador','importe'],inventario:['articulo','cantidad'],incidencias:['asunto','descripcion'],
         documentos:['documento'],actas:['reunion','fecha','acuerdos'],colaboradores:['nombre'],economia:['concepto','tipo','importe','fecha'],
-        agenda:['titulo','tipo','fecha']
+        agenda:['titulo','tipo','fecha'],renovaciones:['jugador','categoria','temporada','estado']
       };
       if ((requiredByArea[area] || []).some(field => !String(datos[field] || '').trim())) return res.status(400).json({error:'Completa todos los campos obligatorios.'});
       if (['cuotas','economia'].includes(area) && (!Number.isFinite(Number(datos.importe)) || Number(datos.importe) <= 0)) return res.status(400).json({error:'Introduce un importe mayor que cero.'});
@@ -1390,6 +1390,7 @@ export default async function handler(req, res) {
         'incidencias.prioridad':['baja','media','alta','urgente'],
         'incidencias.estado':['abierta','en_curso','resuelta'],
         'documentos.estado':['vigente','pendiente','renovar','caducado'],
+        'renovaciones.estado':['pendiente','documentacion','en_revision','completada','no_renueva'],
         'economia.tipo':['ingreso','gasto'],
         'agenda.tipo':['reunion','actividad','plazo','organizacion','otro']
       };
@@ -1399,7 +1400,7 @@ export default async function handler(req, res) {
       }
       if (datos.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.email)) return res.status(400).json({error:'Introduce un correo electrónico válido.'});
       if (datos.hora && !/^([01]\d|2[0-3]):[0-5]\d$/.test(datos.hora)) return res.status(400).json({error:'La hora debe tener el formato HH:MM.'});
-      for (const field of ['fecha','fechaVencimiento','seguimiento']) {
+      for (const field of ['fecha','fechaVencimiento','seguimiento','fechaLimite']) {
         if (datos[field]) {
           const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(datos[field]);
           if (!match) return res.status(400).json({error:'Una de las fechas no tiene un formato válido.'});
