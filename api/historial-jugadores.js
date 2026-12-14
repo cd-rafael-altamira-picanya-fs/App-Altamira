@@ -2203,6 +2203,35 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true,estado:resultado?.estado||null,plan:resultado?.plan||null});
     }
 
+    if(req.method==='POST'&&['consultar-vehiculos','guardar-vehiculo'].includes(req.body?.action)){
+      res.setHeader('Cache-Control','private, no-store');
+      const user=await authorizeAttendance(req,auth,true);
+      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
+      const partidoId=cleanPartidoId(req.body?.partidoId);
+      if(!partidoId)return res.status(400).json({error:'Partido no válido.'});
+      const ref=db.collection('transporte_club').doc(partidoId);
+      if(req.body.action==='consultar-vehiculos'){
+        const data=(await ref.get()).data();
+        return res.status(200).json({ok:true,vehiculos:Array.isArray(data?.vehiculos)?data.vehiculos:[]});
+      }
+      const conductor=String(req.body?.conductor||'').trim();
+      const vehiculo=String(req.body?.vehiculo||'').trim();
+      const plazas=req.body?.plazas;
+      if(!conductor||conductor.length>100||!vehiculo||vehiculo.length>80||!Number.isInteger(plazas)||plazas<0||plazas>8)return res.status(400).json({error:'Indica conductor, vehículo y entre 0 y 8 plazas libres, sin contar al conductor.'});
+      const id=createHash('sha256').update(JSON.stringify([conductor.toLowerCase(),vehiculo.toLowerCase()])).digest('hex');
+      const resultado=await db.runTransaction(async tx=>{
+        const [partido,actual]=await Promise.all([tx.get(db.collection('partidos').doc(partidoId)),tx.get(ref)]);
+        if(!partido.exists)return 'inexistente';
+        const lista=Array.isArray(actual.data()?.vehiculos)?actual.data().vehiculos:[];
+        if(lista.length>=30&&!lista.some(v=>v.id===id))return 'limite';
+        const vehiculos=[...lista.filter(v=>v.id!==id),{id,conductor,vehiculo,plazas}];
+        tx.set(ref,{partidoId,vehiculos,actualizadoEn:FieldValue.serverTimestamp(),actualizadoPor:user.management.nombre},{merge:true});
+        return vehiculos;
+      });
+      if(!Array.isArray(resultado))return res.status(409).json({error:'Partido inexistente o límite de vehículos alcanzado.'});
+      return res.status(200).json({ok:true,vehiculos:resultado});
+    }
+
     if (req.method === 'POST' && ['consultar-desplazamiento','guardar-desplazamiento'].includes(req.body?.action)) {
       res.setHeader('Cache-Control','private, no-store');
       const user=await authorizeAttendance(req,auth,true);
