@@ -129,8 +129,7 @@ export default function PremiosPanelComplementario({
     }
 
     // Se imprime únicamente la hoja del diploma. La vista previa permanece intacta.
-    const hoja = hojaOriginal.cloneNode(true);
-    hoja.removeAttribute('id');
+    const hoja = hojaOriginal.parentElement.cloneNode(true);
     const estilosDiploma = Array.from(document.querySelectorAll('style'))
       .find(elemento => elemento.textContent.includes('.premios-diploma-modelo1 .d1-hoja'));
     const styles = estilosDiploma ? estilosDiploma.outerHTML : '';
