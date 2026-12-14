@@ -219,6 +219,14 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, guardada: true });
     }
 
+    if (req.method === 'GET' && String(req.query?.tipo || '') === 'auditoria-seguridad') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error: user.error });
+      if (user.management?.profileId !== 'directiva') return res.status(403).json({ error: 'Solo Directiva puede consultar la auditoría de seguridad.' });
+      const snap = await db.collection('auditoria_seguridad').orderBy('createdAt', 'desc').limit(300).get();
+      return res.status(200).json({ ok: true, registros: snap.docs.map(item => ({ id: item.id, ...item.data() })) });
+    }
+
     // Premios y medallas: colección independiente. La galería es visible para
     // cualquier usuario verificado; conceder o retirar requiere sesión de gestión.
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'medallas') {
@@ -732,6 +740,7 @@ export default async function handler(req, res) {
         const actual = await ref.get();
         if (!actual.exists) return res.status(404).json({error:'La nota ya no existe.'});
         if (!actual.data()?.archivado) await ref.update({archivado:true,archivadoPor:user.management.nombre,archivadoEn:FieldValue.serverTimestamp(),actualizadoEn:FieldValue.serverTimestamp()});
+        await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'archivar_registro_interno', resource:'registros_internos', resourceId:registroId });
         return res.status(200).json({ok:true,archivado:true,registroId});
       }
       const jugador = req.body?.jugador || {};
@@ -831,6 +840,7 @@ export default async function handler(req, res) {
         const actual = await ref.get();
         if (!actual.exists) return res.status(404).json({error:'El registro ya no existe.'});
         if (!actual.data()?.archivado) await ref.update({archivado:true,archivadoPor:user.management.nombre,archivadoEn:FieldValue.serverTimestamp(),actualizadoEn:FieldValue.serverTimestamp()});
+        await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'archivar_registro_interno', resource:'registros_internos', resourceId:registroId });
         return res.status(200).json({ok:true,archivado:true,registroId});
       }
       const raw = req.body?.datos && typeof req.body.datos === 'object' ? req.body.datos : {};
@@ -1205,7 +1215,9 @@ export default async function handler(req, res) {
         });
         return res.status(200).json({ ok: true, eventId, restored: true });
       }
+      if (user.management?.profileId !== 'directiva') return res.status(403).json({ error: 'Solo Directiva puede eliminar definitivamente eventos.' });
       await trashRef.delete();
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'eliminar_definitivamente_evento', resource:'papelera_eventos_club', resourceId:eventId });
       return res.status(200).json({ ok: true, eventId, permanentlyDeleted: true });
     }
 
@@ -1302,6 +1314,7 @@ export default async function handler(req, res) {
       }
       if (!guardadas) return res.status(400).json({ error: 'Marca al menos una asistencia o falta antes de guardar.' });
       await batch.commit();
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'registrar_asistencias_sesion', resource:'asistencias_sesiones', resourceId:sessionId });
       return res.status(200).json({ ok: true, guardadas, sessionId });
     }
 
@@ -1324,6 +1337,7 @@ export default async function handler(req, res) {
         return res.status(409).json({ error: 'El registro no supera la comprobación de integridad y no se ha eliminado.' });
       }
       await ref.delete();
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'eliminar_asistencia_sesion', resource:'asistencias_sesiones', resourceId:registroId });
       return res.status(200).json({ ok: true, eliminado: true, registroId });
     }
 
@@ -1377,6 +1391,7 @@ export default async function handler(req, res) {
       }
       const id = createHash('sha256').update(`${partidoId}:${actorKey}`).digest('hex');
       await db.collection('asistencias_partidos').doc(id).delete();
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'eliminar_asistencia_partido', resource:'asistencias_partidos', resourceId:id });
       return res.status(200).json({ ok: true, partidoId, actorKey });
     }
 
