@@ -9791,6 +9791,31 @@ html body #root main.altamira-tema-corporativo .card.contraste-agenda-avisos :is
 html body #root main.altamira-tema-corporativo .card.contraste-agenda-avisos :is(input,textarea) {border:1px solid #caaa35 !important;border-radius:9px;padding:10px;min-width:0;box-sizing:border-box;color-scheme:light;}
 html body #root main.altamira-tema-corporativo .card.contraste-agenda-avisos .btn-rsvp.active {background:#153452 !important;color:#f4d36a !important;-webkit-text-fill-color:#f4d36a !important;border-color:#caaa35 !important;}
 html body #root main.altamira-tema-corporativo .card.contraste-agenda-avisos .btn-rsvp:disabled {opacity:.75 !important;}
+/* Contraste de controles claros: no heredar el relleno blanco de la tarjeta.
+   Solo pantalla; se excluyen diploma, alertas y diálogos. */
+html body #root main.altamira-tema-corporativo .card :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),textarea,select):not(:is(.premios-diploma-modelo1 *,.premios-diploma-hoja *,.premios-diploma-print *,[role="dialog"] *,.club-select *)) {
+  color:#102544 !important; -webkit-text-fill-color:#102544 !important; color-scheme:light;
+}
+html body #root main.altamira-tema-corporativo .card :is(input,textarea):not(:is(.premios-diploma-modelo1 *,.premios-diploma-hoja *,.premios-diploma-print *,[role="dialog"] *))::placeholder {
+  color:#475569 !important; -webkit-text-fill-color:#475569 !important; opacity:1;
+}
+html body #root main.altamira-tema-corporativo .card :is(.tag,.badge,.chip,.status-badge):not(:is(.urgent,.urgent *, .premios-diploma-modelo1 *,.premios-diploma-hoja *,.premios-diploma-print *,[role="dialog"] *,.alert-banner *,.alerta-sistema-card *)) {
+  -webkit-text-fill-color:currentColor !important;
+}
+html body #root main.altamira-tema-corporativo .card :is(.tag,.badge,.chip,.status-badge):not(:is(.urgent,.premios-diploma-modelo1 *,.premios-diploma-hoja *,.premios-diploma-print *,[role="dialog"] *,.alert-banner *,.alerta-sistema-card *)) * {
+  color:inherit !important; -webkit-text-fill-color:currentColor !important;
+}
+html body #root main.altamira-tema-corporativo .card button.btn-rsvp:not(:is(.premios-diploma-modelo1 *,.premios-diploma-hoja *,.premios-diploma-print *,[role="dialog"] *,.alert-banner *,.alerta-sistema-card *)) {
+  -webkit-text-fill-color:currentColor !important;
+}
+html body #root main.altamira-tema-corporativo .card button.btn-rsvp:not(:is(.premios-diploma-modelo1 *,.premios-diploma-hoja *,.premios-diploma-print *,[role="dialog"] *,.alert-banner *,.alerta-sistema-card *)) :is(span,strong,small) {
+  color:inherit !important; -webkit-text-fill-color:currentColor !important;
+}
+html body #root main.altamira-tema-corporativo .card .club-select-trigger {
+  gap:5px !important; padding-inline:8px !important; overflow-wrap:normal; word-break:normal;
+}
+html body #root main.altamira-tema-corporativo .card .club-select-trigger span {overflow-wrap:normal;word-break:normal;}
+
 }
 `}</style>
         {alertaAvisoEntrante && (
