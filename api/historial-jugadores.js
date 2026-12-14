@@ -702,8 +702,10 @@ export default async function handler(req, res) {
       const credentials = await db.collection('gestion_seguridad').doc('perfiles').get();
       if (credentials.data()?.credenciales?.[user.management.profileId]?.mustChangePassword !== false) return res.status(403).json({ error: 'Actualiza primero tu contraseña individual.' });
       const copy = req.body?.copia;
-      if (!copy || copy.version !== 1 || copy.tipo !== 'copia-deportiva' || !['partidos','clasificacion'].includes(copy.coleccion) ||
+      if (!copy || copy.version !== 2 || copy.formato !== 'firestore-tipado-v1' || copy.tipo !== 'copia-deportiva' || !['partidos','clasificacion'].includes(copy.coleccion) ||
           !Array.isArray(copy.documentos) || copy.documentos.length > 500 || copy.total !== copy.documentos.length) return res.status(400).json({ error: 'Formato de copia no válido.' });
+      try { for (const doc of copy.documentos) decodificarCopiaFirestore(doc.datos); }
+      catch { return res.status(400).json({error:'La copia contiene datos tipados inválidos.'}); }
       const ids = copy.documentos.map(d => d?.id);
       if (new Set(ids).size !== ids.length || copy.documentos.some(d => typeof d?.id !== 'string' || !d.id || d.id.includes('/') || d.id === '.' || d.id === '..' || Buffer.byteLength(d.id, 'utf8') > 1500 || !d.datos || typeof d.datos !== 'object' || Array.isArray(d.datos))) return res.status(400).json({ error: 'Documentos no válidos o duplicados.' });
       if (Buffer.byteLength(JSON.stringify(copy), 'utf8') > 3000000) return res.status(400).json({error:'La copia supera el tamaño permitido.'});
@@ -735,7 +737,7 @@ export default async function handler(req, res) {
       if (!allowed.includes(collection)) return res.status(400).json({ error: 'Colección deportiva no permitida.' });
       const snapshot = await db.collection(collection).limit(501).get();
       if (snapshot.size > 500) return res.status(409).json({ error: 'La colección supera el límite de exportación. No se ha generado una copia parcial.' });
-      const data = { version: 1, tipo: 'copia-deportiva', coleccion: collection, fecha: new Date().toISOString(), total: snapshot.size, documentos: snapshot.docs.map(doc => ({ id: doc.id, datos: doc.data() })) };
+      const data = { version: 2, formato: 'firestore-tipado-v1', tipo: 'copia-deportiva', coleccion: collection, fecha: new Date().toISOString(), total: snapshot.size, documentos: snapshot.docs.map(doc => ({ id: doc.id, datos: codificarCopiaFirestore(doc.data()) })) };
       const body = JSON.stringify(data);
       if (Buffer.byteLength(body, 'utf8') > 3000000) return res.status(409).json({ error: 'La copia supera el tamaño permitido.' });
       await registrarAuditoriaSeguridad(db, { actorUid: user.uid, actorProfileId: user.management.profileId, actorRole: user.management.rol, action: 'exportar_copia_deportiva', resource: collection, resourceId: 'exportacion_manual' });
