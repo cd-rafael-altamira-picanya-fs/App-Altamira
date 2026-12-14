@@ -2200,6 +2200,33 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true,estado});
     }
 
+    if (req.method === 'POST' && ['consultar-desplazamiento','guardar-desplazamiento'].includes(req.body?.action)) {
+      res.setHeader('Cache-Control','private, no-store');
+      const user=await authorizeAttendance(req,auth,true);
+      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
+      const partidoId=cleanPartidoId(req.body?.partidoId);
+      if(!partidoId)return res.status(400).json({error:'Partido no válido.'});
+      const ref=db.collection('desplazamientos_club').doc(partidoId);
+      if(req.body.action==='consultar-desplazamiento'){
+        const d=(await ref.get()).data();
+        return res.status(200).json({ok:true,plan:d?{punto:d.punto,fecha:d.fecha,hora:d.hora}:null});
+      }
+      const punto=String(req.body?.punto||'').trim();
+      const fecha=String(req.body?.fecha||'');
+      const hora=String(req.body?.hora||'');
+      if(!punto||punto.length>200||!/^\d{4}-\d{2}-\d{2}$/.test(fecha)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(hora))return res.status(400).json({error:'Indica punto, fecha y hora de reunión válidos.'});
+      const instante=new Date(fecha+'T00:00:00Z');
+      if(!Number.isFinite(instante.getTime())||instante.toISOString().slice(0,10)!==fecha)return res.status(400).json({error:'Fecha no válida.'});
+      const guardado=await db.runTransaction(async tx=>{
+        const partido=await tx.get(db.collection('partidos').doc(partidoId));
+        if(!partido.exists)return false;
+        tx.set(ref,{partidoId,punto,fecha,hora,actualizadoEn:FieldValue.serverTimestamp(),actualizadoPor:user.management.nombre},{merge:true});
+        return true;
+      });
+      if(!guardado)return res.status(404).json({error:'Partido inexistente.'});
+      return res.status(200).json({ok:true,plan:{punto,fecha,hora}});
+    }
+
     if (req.method === 'POST' && req.body?.action === 'confirmaciones-convocados') {
       res.setHeader('Cache-Control','private, no-store');
       const user=await authorizeAttendance(req,auth,true);
