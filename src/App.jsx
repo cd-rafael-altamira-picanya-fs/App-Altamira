@@ -1576,19 +1576,26 @@ function guardarLocalSeguro(clave, valor) {
     // Las sesiones y fichas completas viven solo en sessionStorage.
     // localStorage conserva una copia mínima, sin PIN, contacto ni identificadores.
     if (clave === 'cdra_perfil') {
-      sessionStorage.setItem(clave, serializado);
-      const seguro = valor && typeof valor === 'object' ? { ...valor } : {};
-      for (const campo of ['pinUsuario','password','contrasena','telefono','correo','email','foto','fechaNacimiento','authUid','uid']) delete seguro[campo];
+      const sesionSegura = valor && typeof valor === 'object' ? { ...valor } : {};
+      for (const campo of ['pinUsuario','password','contrasena']) delete sesionSegura[campo];
+      sessionStorage.setItem(clave, JSON.stringify(sesionSegura));
+      const seguro = { ...sesionSegura };
+      for (const campo of ['telefono','correo','email','foto','fechaNacimiento','authUid','uid']) delete seguro[campo];
       localStorage.setItem(clave, JSON.stringify(seguro));
       return;
     }
     if (clave === 'cdra_perfiles_club') {
-      sessionStorage.setItem(clave, serializado);
-      const listaSegura = Array.isArray(valor) ? valor.map(item => {
+      const listaSesionSegura = Array.isArray(valor) ? valor.map(item => {
         const seguro = item && typeof item === 'object' ? { ...item } : {};
-        for (const campo of ['pinUsuario','password','contrasena','telefono','correo','email','foto','fechaNacimiento','authUid','uid']) delete seguro[campo];
+        for (const campo of ['pinUsuario','password','contrasena']) delete seguro[campo];
         return seguro;
       }) : [];
+      sessionStorage.setItem(clave, JSON.stringify(listaSesionSegura));
+      const listaSegura = listaSesionSegura.map(item => {
+        const seguro = { ...item };
+        for (const campo of ['telefono','correo','email','foto','fechaNacimiento','authUid','uid']) delete seguro[campo];
+        return seguro;
+      });
       localStorage.setItem(clave, JSON.stringify(listaSegura));
       return;
     }
@@ -1608,10 +1615,28 @@ function guardarLocalSeguro(clave, valor) {
 
 function leerListaLocal(clave, respaldo) {
   try {
-    const saved = sessionStorage.getItem(clave) || localStorage.getItem(clave);
+    const guardadaSesion = sessionStorage.getItem(clave);
+    const saved = guardadaSesion || localStorage.getItem(clave);
     if (saved !== null) {
       const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        if (!guardadaSesion && clave === 'cdra_perfiles_club') {
+          const listaSesionSegura = parsed.map(item => {
+            const seguro = item && typeof item === 'object' ? { ...item } : {};
+            for (const campo of ['pinUsuario','password','contrasena']) delete seguro[campo];
+            return seguro;
+          });
+          sessionStorage.setItem(clave, JSON.stringify(listaSesionSegura));
+          const listaLocalSegura = listaSesionSegura.map(item => {
+            const seguro = { ...item };
+            for (const campo of ['telefono','correo','email','foto','fechaNacimiento','authUid','uid']) delete seguro[campo];
+            return seguro;
+          });
+          localStorage.setItem(clave, JSON.stringify(listaLocalSegura));
+          return listaSesionSegura;
+        }
+        return parsed;
+      }
     }
   } catch {}
   return Array.isArray(respaldo) ? respaldo : [];
@@ -5577,6 +5602,15 @@ export default function App() {
       tipo: esError ? 'error' : esExito ? 'success' : 'info'
     });
   };
+  useEffect(() => {
+    // Retira credenciales y banderas de sesión de versiones anteriores del almacenamiento persistente.
+    try {
+      localStorage.removeItem('cdra_pin_directiva');
+      localStorage.removeItem('cdra_sesion_activa');
+      localStorage.removeItem('cdra_admin_activa');
+    } catch {}
+  }, []);
+
   const avisosVistosRef = useRef(new Set());
   const inicializadoAvisosRef = useRef(false);
   const nombreUsuarioActualRef = useRef('');
