@@ -9778,7 +9778,13 @@ export default function App() {
               color:#caaa35 !important; -webkit-text-fill-color:#caaa35 !important;
             }
           }
-        `}</style>
+        
+ @media screen {
+ html body #root main.altamira-tema-corporativo .card.training-location-card .training-session :is(.training-session-time,.training-session-category), html body #root main.altamira-tema-corporativo .card.training-location-card .training-day-title {color:#102b55 !important;-webkit-text-fill-color:#102b55 !important;opacity:1 !important;}
+ html body #root main.altamira-tema-corporativo .card.training-location-card .training-location-title {color:#caaa35 !important;-webkit-text-fill-color:#caaa35 !important;}
+ html body #root main.altamira-tema-corporativo .card .tag.urgent {background:#a51d20 !important;color:#fff !important;-webkit-text-fill-color:#fff !important;opacity:1 !important;}
+ }
+`}</style>
         {alertaAvisoEntrante && (
           <div className={`card alert-banner ${alertaAvisoEntrante.urgente ? 'is-urgent' : 'is-normal'}`}>
             <div className="alert-banner-top">
