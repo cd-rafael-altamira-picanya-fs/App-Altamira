@@ -29,25 +29,21 @@ function session(req) {
     const actual = Buffer.from(signature);
     if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return null;
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    if (!ROLES[data.profileId] || Number(data.exp) < Math.floor(Date.now() / 1000)) return null;
+    if (!ROLES[data.profileId] || !data.uid || Number(data.exp) <= Math.floor(Date.now() / 1000)) return null;
     return { ...data, ...ROLES[data.profileId] };
   } catch { return null; }
 }
 
 async function registrarAuditoriaSeguridad(db, { actorUid = '', actorProfileId = '', actorRole = '', action, resource, resourceId = '' }) {
-  try {
-    await db.collection('auditoria_seguridad').add({
-      actorUid: String(actorUid).slice(0, 128),
-      actorProfileId: String(actorProfileId).slice(0, 80),
-      actorRole: String(actorRole).slice(0, 40),
-      action: String(action).slice(0, 100),
-      resource: String(resource).slice(0, 100),
-      resourceId: String(resourceId).slice(0, 180),
-      createdAt: FieldValue.serverTimestamp()
-    });
-  } catch (error) {
-    console.error('auditoria_seguridad: no se pudo registrar la operación', error?.message || error);
-  }
+  await db.collection('auditoria_seguridad').add({
+    actorUid: String(actorUid).slice(0, 128),
+    actorProfileId: String(actorProfileId).slice(0, 80),
+    actorRole: String(actorRole).slice(0, 40),
+    action: String(action).slice(0, 100),
+    resource: String(resource).slice(0, 100),
+    resourceId: String(resourceId).slice(0, 180),
+    createdAt: FieldValue.serverTimestamp()
+  });
 }
 
 async function authorizeAttendance(req, adminAuth, requireManagement = false) {
