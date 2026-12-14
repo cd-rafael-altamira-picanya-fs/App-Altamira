@@ -2125,6 +2125,29 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, partidoId, actorKey });
     }
 
+    if (req.method === 'POST' && req.body?.action === 'vincular-ficha-convocatoria') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error || user.management?.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva.'});
+      const jugadorId=cleanPartidoId(req.body?.jugadorId), perfilId=cleanPartidoId(req.body?.perfilId);
+      if(!jugadorId||!perfilId||req.body?.confirmacion!==true)return res.status(400).json({error:'Selecciona ambas fichas y confirma la identidad.'});
+      const ref=db.collection('vinculos_convocatorias_privados').doc(jugadorId);
+      const inverso=db.collection('vinculos_convocatorias_perfiles').doc(perfilId);
+      const ok=await db.runTransaction(async tx=>{
+        const [j,p,v,i]=await Promise.all([tx.get(db.collection('plantilla').doc(jugadorId)),tx.get(db.collection('perfiles').doc(perfilId)),tx.get(ref),tx.get(inverso)]);
+        const ficha=j.data(), perfil=p.data();
+        if(!ficha||!perfil||perfil.rol!=='Jugador'||!perfil.authUid||!convocatoriaCompatible(ficha,perfil))return false;
+        const normal=x=>String(x||'').trim().normalize('NFC').toLowerCase();
+        if(!normal(ficha.nombre)||normal(ficha.nombre)!==normal(perfil.nombre)||!normal(ficha.correo)||normal(ficha.correo)!==normal(perfil.correo))return false;
+        if(v.exists||i.exists)return false;
+        tx.create(ref,{perfilId,authUid:perfil.authUid,creadoPor:user.management.profileId,creadoEn:FieldValue.serverTimestamp()});
+        tx.create(inverso,{jugadorId,creadoEn:FieldValue.serverTimestamp()});
+        tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'vincular_ficha_convocatoria',resource:'vinculos_convocatorias_privados',resourceId:jugadorId,createdAt:FieldValue.serverTimestamp()});
+        return true;
+      });
+      if(!ok)return res.status(409).json({error:'Las fichas no coinciden o ya existe un vínculo. Requiere revisión.'});
+      return res.status(201).json({ok:true});
+    }
+
     if (req.method === 'POST' && req.body?.action === 'listar-convocados') {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error || user.management?.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva puede consultar convocatorias.'});
