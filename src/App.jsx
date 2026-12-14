@@ -11309,6 +11309,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                         </a>
                       ) : pabellonSegura}
                     </p>
+                    {sesionIniciada && perfil?.rol === 'Jugador' && !perfil?.gestionProfileId && perfil?.authUid && pt.id && <MiConvocatoriaPartido key={perfil.authUid+':'+pt.id} uid={perfil.authUid} partidoId={pt.id} />}
                     {(
                       <div
                         className="edit-aviso-actions"
@@ -11595,6 +11596,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                                     </a>
                                   )}
                                 </div>
+                                {sesionIniciada && perfil?.rol === 'Jugador' && !perfil?.gestionProfileId && perfil?.authUid && item.id && <MiConvocatoriaPartido key={perfil.authUid+':'+item.id} uid={perfil.authUid} partidoId={item.id} />}
                                 <div className="edit-aviso-actions" style={{ marginTop: 10 }}>
                                   <button type="button" className={`btn-rsvp yes ${miEstadoCalendario === 'si' ? 'active' : ''}`}
                                     onClick={() => marcarAsistenciaPartido(item.id, 'si')}>Asisto</button>
@@ -13764,6 +13766,31 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
 
     </div>
   );
+}
+
+function MiConvocatoriaPartido({partidoId, uid}) {
+  const [consulta,setConsulta]=useState(null);
+  const [ocupado,setOcupado]=useState(false);
+  const vigente=useRef(true);
+  useEffect(()=>{vigente.current=true;return()=>{vigente.current=false;};},[]);
+  async function consultar(){
+    if(ocupado)return;
+    setOcupado(true);setConsulta(null);
+    try{
+      const usuario=auth.currentUser;
+      if(!usuario||usuario.uid!==uid)throw new Error('Sesión no disponible.');
+      const token=await usuario.getIdToken();
+      const r=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action:'mi-convocatoria',partidoId})});
+      const data=await r.json();
+      if(!r.ok||!data.ok)throw new Error(data.error||'No se pudo consultar.');
+      if(vigente.current&&auth.currentUser?.uid===uid)setConsulta(data.estado==='convocado'?'Convocado/a':data.estado==='desconvocado'?'Desconvocado/a':'Sin convocatoria registrada o vínculo pendiente.');
+    }catch(e){if(vigente.current)setConsulta('No se pudo consultar tu convocatoria. Inténtalo de nuevo.');}
+    finally{if(vigente.current)setOcupado(false);}
+  }
+  return <div style={{marginTop:8}} onClick={e=>e.stopPropagation()}>
+    <button type="button" className="btn-rsvp" disabled={ocupado} onClick={consultar}>{ocupado?'Consultando…':'Consultar mi convocatoria'}</button>
+    {consulta&&<p role="status" style={{color:'#f4d36a',margin:'6px 0'}}>{consulta}</p>}
+  </div>;
 }
 
 function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
