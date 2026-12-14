@@ -7120,7 +7120,7 @@ export default function App() {
           <div style={{display:'grid',gap:7,marginTop:10}}>
             {resumenEstadisticasAsistencia.jugadores.map(j=><div key={j.nombre+'-'+j.categoria} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) auto',gap:8,alignItems:'center',padding:'8px 9px',borderRadius:8,background:'rgba(255,255,255,.05)'}}>
               <span style={{color:'#fff'}}>{j.nombre}<span className="info-card-sub"> · {j.categoria}</span><span className="info-card-sub" style={{display:'block'}}>Entrenamientos: {j.porcentajeEntrenamientos===null?'Sin datos':j.porcentajeEntrenamientos+'%'} · Partidos: {j.porcentajePartidos===null?'Sin datos':j.porcentajePartidos+'%'}</span></span>
-              <strong style={{color:'#f4d36a',whiteSpace:'nowrap'}}>{j.porcentaje}% total</strong>
+              <strong style={{color:'#f4d36a',whiteSpace:'nowrap'}}>{j.porcentaje===null?'—':j.porcentaje+'%'} total</strong>
             </div>)}
           </div>
         ) : <p className="info-card-sub" style={{marginTop:8}}>Todavía no hay asistencias reales registradas. Las estadísticas comenzarán cuando se guarden las primeras sesiones; no se inventan datos anteriores.</p>}
