@@ -1620,19 +1620,21 @@ function leerListaLocal(clave, respaldo) {
     if (saved !== null) {
       const parsed = JSON.parse(saved);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        if (!guardadaSesion && clave === 'cdra_perfiles_club') {
+        if (clave === 'cdra_perfiles_club') {
           const listaSesionSegura = parsed.map(item => {
             const seguro = item && typeof item === 'object' ? { ...item } : {};
             for (const campo of ['pinUsuario','password','contrasena']) delete seguro[campo];
             return seguro;
           });
           sessionStorage.setItem(clave, JSON.stringify(listaSesionSegura));
-          const listaLocalSegura = listaSesionSegura.map(item => {
-            const seguro = { ...item };
-            for (const campo of ['telefono','correo','email','foto','fechaNacimiento','authUid','uid']) delete seguro[campo];
-            return seguro;
-          });
-          localStorage.setItem(clave, JSON.stringify(listaLocalSegura));
+          if (!guardadaSesion) {
+            const listaLocalSegura = listaSesionSegura.map(item => {
+              const seguro = { ...item };
+              for (const campo of ['telefono','correo','email','foto','fechaNacimiento','authUid','uid']) delete seguro[campo];
+              return seguro;
+            });
+            localStorage.setItem(clave, JSON.stringify(listaLocalSegura));
+          }
           return listaSesionSegura;
         }
         return parsed;
@@ -5143,13 +5145,15 @@ export default function App() {
       if (!saved) return perfilInicial;
       const parsed = JSON.parse(saved);
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return perfilInicial;
+      const seguro = { ...parsed };
+      for (const campo of ['pinUsuario','password','contrasena']) delete seguro[campo];
       if (!guardadoSesion) {
-        const seguro = { ...parsed };
-        for (const campo of ['pinUsuario','password','contrasena','telefono','correo','email','foto','fechaNacimiento','authUid','uid']) delete seguro[campo];
+        for (const campo of ['telefono','correo','email','foto','fechaNacimiento','authUid','uid']) delete seguro[campo];
         localStorage.setItem('cdra_perfil', JSON.stringify(seguro));
-        return seguro;
+      } else {
+        sessionStorage.setItem('cdra_perfil', JSON.stringify(seguro));
       }
-      return parsed;
+      return seguro;
     } catch (error) {
       console.warn('No se pudo recuperar el perfil local; se conserva el almacenamiento y se inicia sin sesión.', error);
       return perfilInicial;
