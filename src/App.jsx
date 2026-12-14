@@ -6094,6 +6094,11 @@ export default function App() {
       {key:'estado',label:'Estado',type:'select',required:true,options:[['pendiente','Pendiente'],['documentacion','Documentación pendiente'],['en_revision','En revisión'],['completada','Completada'],['no_renueva','No renueva']]},
       {key:'fechaLimite',label:'Fecha límite',type:'date'},{key:'responsable',label:'Responsable'},{key:'observaciones',label:'Observaciones',type:'textarea'}
     ]},
+    'directiva-documentacion-jugadores': { area:'documentacion_jugadores', titulo:'Documentación de jugadores', descripcion:'Control privado de documentación pendiente y fechas de vigencia. Solo se registra el estado y los metadatos; no se suben ni almacenan documentos personales.', campos:[
+      {key:'jugador',label:'Jugador / familia',required:true},{key:'categoria',label:'Categoría',required:true},{key:'temporada',label:'Temporada',placeholder:'2026/27',required:true},
+      {key:'documento',label:'Tipo de documento',required:true},{key:'estado',label:'Estado',type:'select',required:true,options:[['pendiente','Pendiente'],['recibido','Recibido'],['verificado','Verificado'],['caducado','Caducado'],['no_aplica','No aplicable']]},
+      {key:'fechaVencimiento',label:'Fecha de vencimiento',type:'date'},{key:'responsable',label:'Responsable'},{key:'observaciones',label:'Observaciones',type:'textarea'}
+    ]},
     'directiva-inventario': { area:'inventario', titulo:'Inventario de material', descripcion:'Control de equipaciones, balones, petos y demás material del club.', campos:[
       {key:'articulo',label:'Artículo',required:true},{key:'cantidad',label:'Cantidad',type:'number',required:true},{key:'estado',label:'Estado',type:'select',options:[['disponible','Disponible'],['asignado','Asignado'],['reponer','Necesita reposición'],['reparacion','En reparación']]},
       {key:'ubicacion',label:'Ubicación'},{key:'responsable',label:'Responsable'},{key:'observaciones',label:'Observaciones',type:'textarea'}
@@ -6234,7 +6239,7 @@ export default function App() {
   const [perfilSubtab, setPerfilSubtabState] = useState(() => {
     const opcionesPerfil = [
       'panel-directiva', 'mi-perfil', 'usuarios', 'colaboraciones',
-      'directiva-tareas', 'directiva-cuotas', 'directiva-renovaciones', 'directiva-inventario',
+      'directiva-tareas', 'directiva-cuotas', 'directiva-renovaciones', 'directiva-documentacion-jugadores', 'directiva-inventario',
       'directiva-incidencias', 'directiva-actas', 'directiva-colaboradores',
       'directiva-documentos', 'directiva-economia', 'directiva-seguimiento',
       'directiva-agenda'
@@ -12902,6 +12907,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-tareas');setMenuDirectivaAbierto(false);}}><Pencil size={17}/> Tareas de Directiva</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-cuotas');setMenuDirectivaAbierto(false);}}>Control de cuotas</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-renovaciones');setMenuDirectivaAbierto(false);}}>Renovaciones de jugadores</button>
+                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-documentacion-jugadores');setMenuDirectivaAbierto(false);}}>Documentación de jugadores</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-inventario');setMenuDirectivaAbierto(false);}}>Inventario de material</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-incidencias');setMenuDirectivaAbierto(false);}}>Gestión de incidencias</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-actas');setMenuDirectivaAbierto(false);}}>Actas de reuniones</button>
