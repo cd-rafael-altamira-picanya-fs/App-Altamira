@@ -10886,7 +10886,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               )}
             </div>
             <div className="card" style={{padding:14,background:'radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%)',border:'1px solid rgba(202,170,53,.65)'}}>
-              <div style={{color:'#f4d36a',fontWeight:900,fontSize:19}}>🏆 ALTAMIRA · HALL OF FAME</div>
+              <div className="premios-texto-dorado" style={{color:'#CAAA35',fontWeight:900,fontSize:19}}>🏆 ALTAMIRA · HALL OF FAME</div>
               <p style={{color:'#e2e8f0',fontSize:12,margin:'5px 0 0'}}>Reconocemos el esfuerzo, la evolución, el compromiso y el compañerismo de todo el club.</p>
               <div style={{color:'#fff',fontSize:12,marginTop:8}}>Temporada actual: <strong className="premios-texto-dorado" style={{color:'#f4d36a'}}>{medallasDatos.temporadaActual}</strong> · Ranking público por categoría.</div>
             </div>
