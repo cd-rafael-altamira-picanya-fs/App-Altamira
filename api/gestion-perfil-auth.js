@@ -72,13 +72,18 @@ export default async function handler(req, res) {
       const decoded = await auth.verifyIdToken(bearer.slice(7), true);
       if (decoded.email_verified !== true || String(decoded.email || '').toLowerCase() !== 'texterdgc@gmail.com') return res.status(403).json({error:'Cuenta no autorizada.'});
       const perfiles = [];
+      const pendientes = [];
+      const normalizar = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+      const porRol = new Map();
       for (const [profileId, p] of Object.entries(PROFILES)) {
-        const snap = await db.collection('perfiles').where('nombre','==',p.nombre).limit(10).get();
-        const matches = snap.docs.filter(d=>d.data().rol===p.rol);
-        if(matches.length!==1) return res.status(409).json({error:'No se pudo identificar de forma inequívoca el perfil '+p.nombre+'.'});
+        if (!porRol.has(p.rol)) porRol.set(p.rol, await db.collection('perfiles').where('rol','==',p.rol).limit(101).get());
+        const snap = porRol.get(p.rol);
+        const matches = snap.docs.filter(d=>normalizar(d.data().nombre)===normalizar(p.nombre));
+        if(snap.size>100 || matches.length!==1) { pendientes.push(p.nombre); continue; }
         perfiles.push({id:matches[0].id,nombre:p.nombre,rol:p.rol,categoria:String(matches[0].data().categoria||p.rol),gestionProfileId:profileId});
       }
-      return res.status(200).json({ok:true,perfiles});
+      if (!perfiles.length) return res.status(409).json({error:'No se pudo identificar ningún perfil de gestión. Requiere revisión.'});
+      return res.status(200).json({ok:true,perfiles,pendientes});
     }
     if (action === 'bootstrap') {
       const bearer = String(req.headers.authorization || '');
