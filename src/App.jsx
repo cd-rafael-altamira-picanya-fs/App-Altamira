@@ -13296,12 +13296,11 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                         <strong>Registros guardados</strong>
                         <input className="directiva-area-filter" aria-label="Buscar registros por jugador, categoría, temporada o texto" placeholder="Buscar jugador, categoría, temporada…" value={busquedaAreaDirectiva} onChange={e=>setBusquedaAreaDirectiva(e.target.value)} style={{padding:8,borderRadius:8,minWidth:190}} />
                         <ClubSelect className="directiva-area-filter" aria-label="Filtrar registros" value={filtroAreaDirectiva} onChange={e=>setFiltroAreaDirectiva(e.target.value)} style={{padding:8,borderRadius:8}}>
-                          <option value="activos">Activos</option><option value="todos">Todos, incluidos archivados</option>
+                          <option value="activos">Activos</option><option value="todos">Todos, incluidos archivados</option>{areaDirectivaActual.area === 'documentacion_jugadores' && <><option value="caducados">Caducados</option><option value="proximos">Vencen en 30 días</option></>}
                         </ClubSelect>
                       </div>
                       {cargandoAreaDirectiva ? <p className="info-card-sub">Cargando registros…</p> : (() => {
                         const termino=busquedaAreaDirectiva.trim().toLocaleLowerCase('es');
-                        const visibles=registrosAreaDirectiva.filter(r=>(filtroAreaDirectiva==='todos'||!r.archivado)&&(!termino||Object.values(r.datos||{}).some(v=>String(v??'').toLocaleLowerCase('es').includes(termino)))).sort((a,b)=>areaDirectivaActual.area==='agenda' ? String(a.datos?.fecha||'9999-12-31').localeCompare(String(b.datos?.fecha||'9999-12-31')) || String(a.datos?.hora||'').localeCompare(String(b.datos?.hora||'')) : 0);
                         const hoyMadrid = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
                         const diasVencimiento = registro => {
                           if (areaDirectivaActual.area !== 'documentacion_jugadores' || registro.archivado || registro.datos?.estado === 'no_aplica') return null;
@@ -13310,7 +13309,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                           const dias = (Date.parse(fecha+'T00:00:00Z')-Date.parse(hoyMadrid+'T00:00:00Z'))/86400000;
                           return Number.isFinite(dias) ? dias : null;
                         };
-                        if(!visibles.length)return <p className="info-card-sub">Todavía no hay registros en esta sección.</p>;
+                        const visibles=registrosAreaDirectiva.filter(r=>(filtroAreaDirectiva==='todos'||!r.archivado)&&(areaDirectivaActual.area!=='documentacion_jugadores'||!['caducados','proximos'].includes(filtroAreaDirectiva)||(diasVencimiento(r)!==null&&(filtroAreaDirectiva==='caducados'?diasVencimiento(r)<0:diasVencimiento(r)>=0&&diasVencimiento(r)<=30)))&&(!termino||Object.values(r.datos||{}).some(v=>String(v??'').toLocaleLowerCase('es').includes(termino)))).sort((a,b)=>areaDirectivaActual.area==='agenda' ? String(a.datos?.fecha||'9999-12-31').localeCompare(String(b.datos?.fecha||'9999-12-31')) || String(a.datos?.hora||'').localeCompare(String(b.datos?.hora||'')) : 0);
+                        if(!visibles.length)return <p className="info-card-sub">No hay registros que coincidan con los filtros.</p>;
                         return <div style={{display:'grid',gap:9}}>{visibles.map(registro=>(
                           <article key={registro.id} className="card" style={{padding:12,border:'1px solid rgba(202,170,53,.3)'}}>
                             <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center',flexWrap:'wrap'}}>
