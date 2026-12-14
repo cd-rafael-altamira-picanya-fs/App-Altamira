@@ -54,6 +54,44 @@ function codificarCopiaFirestore(value, depth = 0) {
   throw new Error('Tipo de dato no admitido en copia deportiva.');
 }
 
+function decodificarCopiaFirestore(value, depth = 0) {
+  const invalid = () => { throw new Error('Dato tipado de copia no válido.'); };
+  if (depth > 40) return invalid();
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return value;
+  if (typeof value === 'number') return Number.isFinite(value) && (!Number.isInteger(value) || Number.isSafeInteger(value)) ? value : invalid();
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return invalid();
+  switch(value.t) {
+    case 'numero': {
+      const numbers = new Map([['NaN',NaN],['Infinity',Infinity],['-Infinity',-Infinity],['-0',-0]]);
+      return numbers.has(value.v) ? numbers.get(value.v) : invalid();
+    }
+    case 'timestamp':
+      if (!Number.isSafeInteger(value.s) || !Number.isInteger(value.n) || value.n < 0 || value.n >= 1000000000) return invalid();
+      return new Timestamp(value.s,value.n);
+    case 'geo':
+      if (!Number.isFinite(value.lat) || !Number.isFinite(value.lng)) return invalid();
+      return new GeoPoint(value.lat,value.lng);
+    case 'bytes': {
+      if (typeof value.v !== 'string') return invalid();
+      const bytes = Buffer.from(value.v,'base64');
+      return bytes.toString('base64') === value.v ? bytes : invalid();
+    }
+    case 'array':
+      return Array.isArray(value.v) ? value.v.map(x=>decodificarCopiaFirestore(x,depth+1)) : invalid();
+    case 'mapa': {
+      if (!Array.isArray(value.v)) return invalid();
+      const entries = [], keys = new Set();
+      for (const pair of value.v) {
+        if (!Array.isArray(pair) || pair.length !== 2 || typeof pair[0] !== 'string' || keys.has(pair[0])) return invalid();
+        keys.add(pair[0]);
+        entries.push([pair[0],decodificarCopiaFirestore(pair[1],depth+1)]);
+      }
+      return Object.fromEntries(entries);
+    }
+    default: return invalid();
+  }
+}
+
 function firmaGestion(management) {
   const fecha = new Intl.DateTimeFormat('es-ES', {timeZone:'Europe/Madrid', day:'2-digit', month:'2-digit', year:'numeric'}).format(new Date());
   return { perfilId: management.profileId, nombre: management.nombre, fecha, texto: `Documento gestionado por ${management.nombre} con fecha ${fecha}` };
