@@ -283,7 +283,7 @@ export default async function handler(req, res) {
         const d = c.data();
         if (p.data()?.rol !== 'Jugador' || !d || d.nombre !== req.body?.nombre || d.telefono !== req.body?.telefono || d.relacion !== req.body?.relacion) return false;
         tx.update(ref,{verificado:decision==='verificar',revisadoEn:FieldValue.serverTimestamp(),revisadoPor:user.management.profileId});
-        tx.set(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:'Directiva',action:decision==='verificar'?'verificar_tutor':'revocar_verificacion_tutor',resource:'contactos_tutores_privados',resourceId:id,createdAt:FieldValue.serverTimestamp()});
+        tx.set(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:decision==='verificar'?'verificar_tutor':'revocar_verificacion_tutor',resource:'contactos_tutores_privados',resourceId:id,createdAt:FieldValue.serverTimestamp()});
         return true;
       });
       if(!ok)return res.status(409).json({error:'El contacto ha cambiado o no está disponible. Vuelve a consultarlo.'});
@@ -303,7 +303,7 @@ export default async function handler(req, res) {
       if(req.method==='GET'){
         if((await perfilRef.get()).data()?.rol!=='Jugador')return res.status(404).json({error:'Ficha no disponible.'});
         const d=(await ref.get()).data();
-        await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:'Directiva',action:'consultar_familiares_adicionales',resource:'contactos_familiares_adicionales',resourceId:id});
+        await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'consultar_familiares_adicionales',resource:'contactos_familiares_adicionales',resourceId:id});
         return res.status(200).json({ok:true,contactos:(Array.isArray(d?.contactos)?d.contactos:[]).map(c=>({id:c.id,nombre:c.nombre,telefono:c.telefono,relacion:c.relacion,verificado:c.verificado===true}))});
       }
       const {contactoId,decision,confirmacion,nombre,telefono,relacion}=req.body||{};
@@ -315,7 +315,7 @@ export default async function handler(req, res) {
         const c=contactos.find(x=>x.id===contactoId);
         if(!c||c.nombre!==nombre||c.telefono!==telefono||c.relacion!==relacion)return false;
         tx.update(ref,{contactos:contactos.map(x=>x.id===contactoId?{...x,verificado:decision==='verificar',revisadoEn:new Date().toISOString(),revisadoPor:user.management.profileId}:x)});
-        tx.set(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:'Directiva',action:decision==='verificar'?'verificar_familiar_adicional':'revocar_familiar_adicional',resource:'contactos_familiares_adicionales',resourceId:id,createdAt:FieldValue.serverTimestamp()});
+        tx.set(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:decision==='verificar'?'verificar_familiar_adicional':'revocar_familiar_adicional',resource:'contactos_familiares_adicionales',resourceId:id,createdAt:FieldValue.serverTimestamp()});
         return true;
       });
       if(!ok)return res.status(409).json({error:'Contacto cambiado o no disponible. Vuelve a consultar.'});
@@ -417,7 +417,7 @@ export default async function handler(req, res) {
         const p=(await tx.get(db.collection('perfiles').doc(id))).data(),d=(await tx.get(ref)).data();
         if(p?.rol!=='Jugador'||!p.authUid||d?.authUid!==p.authUid||d.fechaNacimiento!==fecha)return false;
         tx.update(ref,{fechaVerificada:fecha,verificadaEn:FieldValue.serverTimestamp(),verificadaPor:user.management.profileId});
-        tx.set(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:'Directiva',action:'comprobar_edad_documental',resource:'fechas_nacimiento_privadas',resourceId:id,createdAt:FieldValue.serverTimestamp()});
+        tx.set(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'comprobar_edad_documental',resource:'fechas_nacimiento_privadas',resourceId:id,createdAt:FieldValue.serverTimestamp()});
         return true;
       });
       if(!ok)return res.status(409).json({error:'La fecha no coincide con la ficha privada.'});
@@ -464,7 +464,7 @@ export default async function handler(req, res) {
         const c=contactoId==='principal'?principal:(Array.isArray(adicionales?.contactos)?adicionales.contactos.find(x=>x.id===contactoId):null);
         if(p?.rol!=='Jugador'||!p.authUid||d?.authUid!==p.authUid||!d.fechaNacimiento||d.fechaVerificada!==d.fechaNacimiento||!c?.verificado||!['madre','padre','tutor_legal'].includes(c.relacion)||c.nombre!==req.body?.nombre||c.telefono!==req.body?.telefono||c.relacion!==req.body?.relacion)return false;
         tx.create(ref,{contactoId,huellaContacto:createHash('sha256').update(JSON.stringify([c.nombre,c.telefono,c.relacion])).digest('hex'),estado:'revision_documental_registrada',accesoConcedido:false,revisadoPor:user.management.profileId,creadoEn:FieldValue.serverTimestamp()});
-        tx.set(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:'Directiva',action:'registrar_revision_representacion',resource:'revisiones_representacion_privadas',resourceId:id,createdAt:FieldValue.serverTimestamp()});
+        tx.set(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'registrar_revision_representacion',resource:'revisiones_representacion_privadas',resourceId:id,createdAt:FieldValue.serverTimestamp()});
         return true;
       });
       if(!ok)return res.status(409).json({error:'Comprueba la edad y el contacto familiar verificado.'});
@@ -491,7 +491,7 @@ export default async function handler(req, res) {
         if(rev.estado!=='revision_documental_registrada'||!c?.verificado||createHash('sha256').update(JSON.stringify([c.nombre,c.telefono,c.relacion])).digest('hex')!==rev.huellaContacto)continue;
         revisiones.push({id:doc.id,nombre:c.nombre,relacion:c.relacion,fecha:rev.creadoEn?.toDate?.().toISOString()||null});
       }
-      await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:'Directiva',action:'consultar_revisiones_representacion',resource:'revisiones_representacion_privadas',resourceId:id});
+      await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'consultar_revisiones_representacion',resource:'revisiones_representacion_privadas',resourceId:id});
       res.setHeader('Cache-Control','private, no-store');
       return res.status(200).json({ok:true,revisiones,limite:50});
     }
@@ -509,7 +509,7 @@ export default async function handler(req, res) {
       const snap=await db.collection('autorizaciones_familiares_privadas').doc(id).collection('solicitudes').limit(101).get();
       if(snap.size>100)return res.status(409).json({error:'Demasiadas solicitudes; se requiere paginación.'});
       const solicitudes=snap.docs.map(doc=>{const d=doc.data();return {id:doc.id,finalidad:d.finalidad,estado:d.estado,accesoConcedido:false};});
-      await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:'Directiva',action:'consultar_solicitudes_familiares',resource:'autorizaciones_familiares_privadas',resourceId:id});
+      await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'consultar_solicitudes_familiares',resource:'autorizaciones_familiares_privadas',resourceId:id});
       res.setHeader('Cache-Control','private, no-store');
       return res.status(200).json({ok:true,solicitudes});
     }
@@ -537,7 +537,7 @@ export default async function handler(req, res) {
         }
         tx.update(ref,{estado,accesoConcedido:false,resueltoPor:user.management.profileId,resueltoEn:FieldValue.serverTimestamp()});
         tx.create(ref.collection('historial').doc(),{estadoAnterior:s.estado,estado,actorProfileId:user.management.profileId,creadoEn:FieldValue.serverTimestamp()});
-        tx.set(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:'Directiva',action:'resolver_solicitud_familiar_'+decision,resource:'autorizaciones_familiares_privadas',resourceId:id,createdAt:FieldValue.serverTimestamp()});
+        tx.set(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'resolver_solicitud_familiar_'+decision,resource:'autorizaciones_familiares_privadas',resourceId:id,createdAt:FieldValue.serverTimestamp()});
         return true;
       });
       if(!ok)return res.status(409).json({error:'Solicitud no disponible o comprobaciones desactualizadas.'});
@@ -560,7 +560,7 @@ export default async function handler(req, res) {
         const c=rev.contactoId==='principal'?(await tx.get(db.collection('contactos_tutores_privados').doc(id))).data():(await tx.get(db.collection('contactos_familiares_adicionales').doc(id))).data()?.contactos?.find(x=>x.id===rev.contactoId);
         if(!c?.verificado||createHash('sha256').update(JSON.stringify([c.nombre,c.telefono,c.relacion])).digest('hex')!==rev.huellaContacto)return false;
         tx.create(ref,{revisionId,contactoId:rev.contactoId,finalidad,estado:'pendiente_revision',accesoConcedido:false,creadoPor:user.management.profileId,creadoEn:FieldValue.serverTimestamp()});
-        tx.set(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:'Directiva',action:'solicitar_autorizacion_familiar',resource:'autorizaciones_familiares_privadas',resourceId:id,createdAt:FieldValue.serverTimestamp()});
+        tx.set(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'solicitar_autorizacion_familiar',resource:'autorizaciones_familiares_privadas',resourceId:id,createdAt:FieldValue.serverTimestamp()});
         return true;
       });
       if(!ok)return res.status(409).json({error:'Revisión no disponible, contacto modificado o solicitud existente.'});
@@ -1802,7 +1802,7 @@ export default async function handler(req, res) {
         const ficha = p.data(), registro = r.data();
         if (!ficha || ficha.rol !== 'Jugador' || !ficha.authUid || !registro || registro.perfilId || registro.nombre !== ficha.nombre || registro.categoria !== ficha.categoria) return false;
         tx.update(registroRef,{perfilId,vinculadoEn:FieldValue.serverTimestamp(),vinculadoPor:user.management.profileId});
-        tx.set(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:'Directiva',action:'confirmar_vinculo_asistencia',resource:'asistencias_sesiones',resourceId:registroId,createdAt:FieldValue.serverTimestamp()});
+        tx.set(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'confirmar_vinculo_asistencia',resource:'asistencias_sesiones',resourceId:registroId,createdAt:FieldValue.serverTimestamp()});
         return true;
       });
       if (!resultado) return res.status(409).json({error:'Registro ya vinculado, ficha no válida o datos incompatibles.'});
