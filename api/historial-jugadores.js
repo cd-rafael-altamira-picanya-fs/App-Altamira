@@ -1427,8 +1427,24 @@ export default async function handler(req, res) {
         await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'editar_seguimiento_jugador_o_registro_directiva', resource:'registros_gestion', resourceId:registroId });
         return res.status(200).json({ok:true,registroId});
       }
-      const nuevaRef = db.collection(config.collection).doc();
-      await nuevaRef.set({datos,firmaDocumento:firmaGestion(user.management),firmaUltimaGestion:firmaGestion(user.management),archivado:false,creadoPor:user.management.nombre,creadoEn:FieldValue.serverTimestamp(),actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp()});
+      // Los movimientos idénticos no se duplican si se reenvía el formulario o se repite la petición.
+      // El identificador determinista se limita a movimientos nuevos; los registros históricos no se alteran.
+      const claveMovimiento = area === 'movimientos_jugadores'
+        ? createHash('sha256').update([datos.jugador,datos.categoria,datos.temporada,datos.tipo,datos.fecha].map(v=>String(v||'').trim().toLocaleLowerCase('es')).join('|')).digest('hex')
+        : '';
+      const nuevaRef = db.collection(config.collection).doc(claveMovimiento || undefined);
+      const nuevoRegistro = {datos,firmaDocumento:firmaGestion(user.management),firmaUltimaGestion:firmaGestion(user.management),archivado:false,creadoPor:user.management.nombre,creadoEn:FieldValue.serverTimestamp(),actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp()};
+      if (claveMovimiento) {
+        const creado = await db.runTransaction(async tx => {
+          const existente = await tx.get(nuevaRef);
+          if (existente.exists) return false;
+          tx.create(nuevaRef,nuevoRegistro);
+          return true;
+        });
+        if (!creado) return res.status(409).json({error:'Este movimiento ya está registrado para el jugador, categoría, temporada, tipo y fecha indicados.'});
+      } else {
+        await nuevaRef.set(nuevoRegistro);
+      }
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'crear_registro_directiva', resource:config.collection, resourceId:nuevaRef.id });
       return res.status(201).json({ok:true,registroId:nuevaRef.id});
     }
