@@ -9932,6 +9932,16 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 Si formas parte del equipo, accede a tu espacio privado para jugadores y cuerpo técnico.<br /><br />
                 Y si eres colaborador, apoyas nuestro proyecto o te gustaría formar parte de nuestro club, gracias por acercarte a nosotros y ayudarnos a seguir creciendo. ¡Este club también es vuestro!<br /><br />
                 <strong>Somos más que un equipo: somos una familia que crece gracias al esfuerzo, la ilusión y el apoyo de todos.</strong></p>
+              <div className="card" style={{marginTop:16,padding:14,border:'1px solid #CAAA35',background:'#102b55',color:'#fff'}}>
+                <div style={{color:'#CAAA35',fontWeight:800}}>Información de la aplicación</div>
+                <div style={{fontSize:12,marginTop:8}}>Versión: {import.meta.env.VITE_APP_VERSION || 'pruebas · 2026.12.14'}</div>
+                <div style={{fontSize:12,marginTop:5}}>Última sincronización de datos: {(() => {try {const t=Number(localStorage.getItem('cdra_last_sync_at'));return t>0 && Number.isFinite(t)?new Date(t).toLocaleString('es-ES'):'Sin registro disponible';}catch{return 'Sin registro disponible';}})()}</div>
+                <div style={{display:'grid',gap:8,marginTop:12}}>
+                  <button type="button" className="btn-rsvp" onClick={()=>{setPartidosSubtab('calendario');setTab('partidos');}}>Calendario deportivo</button>
+                  <button type="button" className="btn-rsvp" onClick={()=>setTab('premios')}>Premios y reconocimientos</button>
+                  {(isAdmin || esEntrenador(perfil)) && sesionIniciada && <button type="button" className="btn-rsvp" onClick={()=>{setPartidosSubtab('asistencia');setTab('partidos');}}>Estadísticas de asistencia</button>}
+                </div>
+              </div>
               <div className="home-actions">
                 <button type="button" className="home-primary-btn" onClick={() => setTab('partidos')}>Ver partidos <ArrowRight size={22} /></button>
                 <button type="button" className="home-secondary-btn" onClick={() => setTab('patrocinadores')}><Handshake size={20} /> Colaboradores</button>
