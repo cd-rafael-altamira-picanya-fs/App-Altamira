@@ -1192,6 +1192,7 @@ export default async function handler(req, res) {
         const existing = await tx.get(eventRef);
         if (!existing.exists) tx.create(eventRef, evento);
       });
+      await registrarAuditoriaSeguridad(db, { actorUid:decoded.uid, actorRole:'Jugador', action:'registrar_movimiento_jugador', resource:'historial_jugadores', resourceId:eventId });
       return res.status(200).json({ ok: true, movimiento: tipo, duplicado: false });
     }
 
@@ -1418,6 +1419,7 @@ export default async function handler(req, res) {
         }, { merge: true });
       }
       await batch.commit();
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management?.profileId || '', actorRole:user.management?.rol || 'Jugador', action:'marcar_avisos_leidos', resource:'avisos_lecturas', resourceId:String(ids.length) });
       return res.status(200).json({ ok: true, guardados: ids.length });
     }
 
@@ -1453,6 +1455,7 @@ export default async function handler(req, res) {
         estado,
         actualizadoEn: FieldValue.serverTimestamp()
       }, { merge: true });
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management?.profileId || '', actorRole:user.management?.rol || 'Jugador', action:'responder_asistencia_partido', resource:'asistencias_partidos', resourceId:id });
       return res.status(200).json({
         ok: true,
         partidoId,
@@ -1503,6 +1506,7 @@ export default async function handler(req, res) {
         tx.delete(playerRef);
       }
     });
+    await registrarAuditoriaSeguridad(db, { actorUid:profile.uid, actorProfileId:profile.profileId, actorRole:profile.rol, action:evento.tipo === 'baja' ? 'baja_jugador' : 'registrar_movimiento_jugador', resource:'historial_jugadores', resourceId:eventId });
     return res.status(200).json({ ok: true, id: eventId, duplicado: false });
   } catch (error) {
     console.error('historial-jugadores:', error);
