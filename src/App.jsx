@@ -13302,12 +13302,21 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                       {cargandoAreaDirectiva ? <p className="info-card-sub">Cargando registros…</p> : (() => {
                         const termino=busquedaAreaDirectiva.trim().toLocaleLowerCase('es');
                         const visibles=registrosAreaDirectiva.filter(r=>(filtroAreaDirectiva==='todos'||!r.archivado)&&(!termino||Object.values(r.datos||{}).some(v=>String(v??'').toLocaleLowerCase('es').includes(termino)))).sort((a,b)=>areaDirectivaActual.area==='agenda' ? String(a.datos?.fecha||'9999-12-31').localeCompare(String(b.datos?.fecha||'9999-12-31')) || String(a.datos?.hora||'').localeCompare(String(b.datos?.hora||'')) : 0);
+                        const hoyMadrid = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+                        const diasVencimiento = registro => {
+                          if (areaDirectivaActual.area !== 'documentacion_jugadores' || registro.archivado || registro.datos?.estado === 'no_aplica') return null;
+                          const fecha = registro.datos?.fechaVencimiento;
+                          if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha || '')) return null;
+                          const dias = (Date.parse(fecha+'T00:00:00Z')-Date.parse(hoyMadrid+'T00:00:00Z'))/86400000;
+                          return Number.isFinite(dias) ? dias : null;
+                        };
                         if(!visibles.length)return <p className="info-card-sub">Todavía no hay registros en esta sección.</p>;
                         return <div style={{display:'grid',gap:9}}>{visibles.map(registro=>(
                           <article key={registro.id} className="card" style={{padding:12,border:'1px solid rgba(202,170,53,.3)'}}>
                             <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center',flexWrap:'wrap'}}>
                               <strong style={{color:'#f4d36a'}}>{registro.datos?.[areaDirectivaActual.campos[0].key] || 'Registro'}</strong>
                               <span className="info-card-sub">{registro.archivado ? 'Archivado' : 'Activo'}</span>
+                              {diasVencimiento(registro) !== null && diasVencimiento(registro) <= 30 && <span role="status" style={{color:diasVencimiento(registro)<0?'#ffb4b4':'#f4d36a',fontWeight:700}}>{diasVencimiento(registro)<0?'Documentación caducada':diasVencimiento(registro)===0?'Vence hoy':'Vence en '+diasVencimiento(registro)+' días'}</span>}
                             </div>
                             <div style={{display:'grid',gap:5,marginTop:8}}>
                               {areaDirectivaActual.campos.filter(c=>registro.datos?.[c.key]).map(c=><div key={c.key} className="info-card-sub"><strong>{c.label}:</strong> {String(registro.datos[c.key])}</div>)}
