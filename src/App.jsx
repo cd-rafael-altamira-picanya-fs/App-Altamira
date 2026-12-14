@@ -9862,6 +9862,7 @@ html body #root .altamira-password-field > button.altamira-password-eye svg {dis
 }
 
 @media screen {
+html body #root main.altamira-tema-corporativo h3.aviso-heading {color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;}
 html body #root .club-select .club-select-menu,
 html body #root [role="dialog"] > .card:not(.premios-diploma-modelo1):not(.premios-diploma-hoja),
 html body #root .selector-perfil-dialog,
