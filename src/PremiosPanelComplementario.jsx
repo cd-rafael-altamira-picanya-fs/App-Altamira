@@ -70,20 +70,11 @@ const formatoFecha = valor => {
 
 const ajustarMarcoDiploma = marco => {
   if (!marco) return;
-  marco.style.transform = 'scale(1)';
+  // No escalar el marco completo: el cálculo anterior multiplicaba el factor
+  // de desbordamiento en cada iteración y podía reducir todo el contenido
+  // prácticamente a cero, dejando visibles solo los adornos de la hoja.
+  marco.style.transform = 'none';
   marco.style.transformOrigin = 'top center';
-  const alto = marco.clientHeight;
-  const ancho = marco.clientWidth;
-  if (!alto || !ancho) return;
-  let escala = 1;
-  for (let intento = 0; intento < 8; intento += 1) {
-    const altoContenido = Math.max(alto, marco.scrollHeight);
-    const anchoContenido = Math.max(ancho, marco.scrollWidth);
-    const factor = Math.min(1, (alto - 2) / altoContenido, (ancho - 2) / anchoContenido);
-    if (factor >= 0.999) break;
-    escala *= factor * 0.985;
-    marco.style.transform = 'scale(' + Math.max(0.02, escala) + ')';
-  }
 };
 
 export default function PremiosPanelComplementario({
