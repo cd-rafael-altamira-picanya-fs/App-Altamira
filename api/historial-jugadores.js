@@ -748,16 +748,17 @@ export default async function handler(req, res) {
         const snaps = await db.getAll(...refs.slice(i,i+100));
         for (const snap of snaps) if (snap.exists) existing.push(snap.id);
       }
-      if (existing.length) return res.status(409).json({error:'Restauración cancelada: existen documentos con esos identificadores. No se ha escrito ningún dato.',existentes:existing,creados:0});
+      const existentesSet = new Set(existing);
+      const ausentes = decoded.filter(d=>!existentesSet.has(d.id));
       try {
         const batch = db.batch();
-        for (let i=0;i<refs.length;i++) batch.create(refs[i],decoded[i].datos);
-        if (refs.length) await batch.commit();
+        for (const doc of ausentes) batch.create(db.collection(copy.coleccion).doc(doc.id),doc.datos);
+        if (ausentes.length) await batch.commit();
       } catch (error) {
-        return res.status(409).json({error:'No se pudo completar la restauración create-only. Comprueba los documentos antes de volver a intentarlo.',detalle:String(error?.code||'conflict'),resultado:'no_confirmado'});
+        return res.status(409).json({error:'No se pudo completar la restauración create-only. No se sobrescriben documentos; comprueba el estado antes de reintentar.',detalle:String(error?.code||'conflict'),resultado:'no_confirmado'});
       }
       await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'restaurar_copia_deportiva',resource:copy.coleccion,resourceId:fingerprint});
-      return res.status(200).json({ok:true,coleccion:copy.coleccion,creados:refs.length,sobrescritos:0,eliminados:0,huellaCopia:fingerprint});
+      return res.status(200).json({ok:true,coleccion:copy.coleccion,creados:ausentes.length,omitidosExistentes:existing.length,sobrescritos:0,eliminados:0,huellaCopia:fingerprint});
     }
 
     // Exportación manual de datos deportivos, sin credenciales ni fichas privadas.
