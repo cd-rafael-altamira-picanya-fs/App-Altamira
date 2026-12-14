@@ -4262,6 +4262,31 @@ function PanelTutoresDirectiva({ perfiles }) {
   </div>;
 }
 
+function PanelFichaPrivada({ perfilId }) {
+  const [ficha,setFicha]=useState(null);
+  const [mensaje,setMensaje]=useState('');
+  const [ocupado,setOcupado]=useState(false);
+  async function consultar(){
+    setOcupado(true);setMensaje('');setFicha(null);
+    try{
+      const token=await auth.currentUser?.getIdToken();
+      if(!token)throw new Error('Inicia sesión.');
+      const response=await fetch('/api/historial-jugadores?'+new URLSearchParams({tipo:'mi-ficha-privada',perfilId:String(perfilId)}),{cache:'no-store',credentials:'same-origin',headers:{Authorization:'Bearer '+token}});
+      const data=await response.json();
+      if(!response.ok||!data.ok||!data.ficha)throw new Error(data.error||'No se pudo consultar la ficha.');
+      setFicha(data.ficha);
+    }catch(e){setMensaje(e.message);}
+    finally{setOcupado(false);}
+  }
+  return <section className="card">
+    <div className="info-card-title"><Shield size={17}/> Mi ficha privada</div>
+    <p className="info-card-sub">Consulta personal de tus datos registrados.</p>
+    <button type="button" className="btn-primary" disabled={ocupado} onClick={consultar}>{ocupado?'Consultando…':'Consultar mi ficha'}</button>
+    {mensaje&&<p role="status">{mensaje}</p>}
+    {ficha&&<div className="info-card-sub"><p>Nombre: {ficha.nombre||'Sin indicar'}</p><p>Categoría: {ficha.categoria||'Sin indicar'}</p><p>Dorsal: {ficha.dorsal||'Sin indicar'}</p><button type="button" className="btn-rsvp" onClick={()=>setFicha(null)}>Ocultar ficha</button></div>}
+  </section>;
+}
+
 function PanelContactoTutor({ perfilId }) {
   const [nombre,setNombre]=useState('');
   const [telefono,setTelefono]=useState('');
@@ -12785,6 +12810,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 />
 
                 {perfil?.rol === 'Jugador' && <EstadisticasIndividuales perfil={perfil} partidos={partidosLista} plantilla={plantilla} />}
+                {perfil?.rol === 'Jugador' && perfil.id && <PanelFichaPrivada key={perfil.id} perfilId={perfil.id} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelContactoTutor key={perfil.id} perfilId={perfil.id} />}
                 {perfil?.rol === 'Jugador' && !perfil?.gestionProfileId && (
                   <div className="card form-box">
