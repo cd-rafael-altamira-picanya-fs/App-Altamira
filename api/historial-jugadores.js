@@ -721,6 +721,8 @@ export default async function handler(req, res) {
       if (Buffer.byteLength(body, 'utf8') > 3000000) return res.status(409).json({ error: 'La copia supera el tamaño permitido.' });
       await registrarAuditoriaSeguridad(db, { actorUid: user.uid, actorProfileId: user.management.profileId, actorRole: user.management.rol, action: 'exportar_copia_deportiva', resource: collection, resourceId: 'exportacion_manual' });
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Cache-Control', 'private, no-store');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Content-Disposition', 'attachment; filename="altamira-' + collection + '-' + data.fecha.slice(0, 10) + '.json"');
       return res.status(200).send(body);
     }
