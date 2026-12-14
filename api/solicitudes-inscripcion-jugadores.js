@@ -40,8 +40,8 @@ export default async function handler(req,res){
    if(required.some(k=>!data[k]))return res.status(400).json({error:'Completa todos los campos obligatorios.'});
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email))return res.status(400).json({error:'Introduce un correo electrónico válido.'});
    if(data.telefono.replace(/\D/g,'').length<6||data.emergenciaTelefono.replace(/\D/g,'').length<6)return res.status(400).json({error:'Comprueba los teléfonos de contacto.'});
-   const nacimiento=new Date(data.fechaNacimiento+'T00:00:00');if(Number.isNaN(nacimiento.getTime())||nacimiento>new Date())return res.status(400).json({error:'La fecha de nacimiento no es válida.'});
-   let edad=new Date().getFullYear()-nacimiento.getFullYear();const mm=new Date().getMonth()-nacimiento.getMonth();if(mm<0||(mm===0&&new Date().getDate()<nacimiento.getDate()))edad--;
+   const nacimiento=new Date(data.fechaNacimiento+'T00:00:00Z');if(!/^\d{4}-\d{2}-\d{2}$/.test(data.fechaNacimiento)||Number.isNaN(nacimiento.getTime())||nacimiento.toISOString().slice(0,10)!==data.fechaNacimiento||nacimiento>new Date())return res.status(400).json({error:'La fecha de nacimiento no es válida.'});
+   const hoy=new Date();let edad=hoy.getUTCFullYear()-nacimiento.getUTCFullYear();const mm=hoy.getUTCMonth()-nacimiento.getUTCMonth();if(mm<0||(mm===0&&hoy.getUTCDate()<nacimiento.getUTCDate()))edad--;
    if(edad<18&&(!data.tutorNombre||!data.tutorTelefono||!data.tutorEmail||!data.tutorParentesco))return res.status(400).json({error:'Para menores de edad son obligatorios los datos del padre, madre o tutor legal.'});
    if(!['Benjamín','Alevín','Juvenil','Valenta','Otra / Por determinar'].includes(data.categoria)||!['Masculino','Femenino'].includes(data.genero))return res.status(400).json({error:'Selecciona una categoría y equipo válidos.'});
    if(b.permisoEntrenamientos!==true||b.permisoPartidos!==true||b.permisoDesplazamientos!==true||b.aceptaNormas!==true||b.aceptaPrivacidad!==true)return res.status(400).json({error:'Debes aceptar las autorizaciones obligatorias y la información de privacidad.'});
