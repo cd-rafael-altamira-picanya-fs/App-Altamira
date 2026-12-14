@@ -4053,6 +4053,9 @@ body .patrocinadores-page .patrocinadores-contacto-final p {
   }
 }
 
+.goleadores-equipo-titulo { color: #fff !important; }
+.goleadores-equipo-titulo.altamira { color: #f4d36a !important; }
+
 /* Texto negro únicamente en los textos y campos solicitados del formulario de tareas. */
 .directiva-tareas-form,
 .directiva-tareas-form > strong,
