@@ -237,6 +237,21 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, guardada: true });
     }
 
+    // Consulta individual de contacto familiar por Directiva, sin listado masivo.
+    if (req.method === 'GET' && req.query?.tipo === 'contacto-tutor-directiva') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error || user.management?.profileId !== 'directiva') return res.status(403).json({ error: 'Solo Directiva.' });
+      const credentials = await db.collection('gestion_seguridad').doc('perfiles').get();
+      if (credentials.data()?.credenciales?.directiva?.mustChangePassword !== false) return res.status(403).json({ error: 'Actualiza primero tu contraseña individual.' });
+      const id = String(req.query?.perfilId || '');
+      if (!id || id.includes('/') || id === '.' || id === '..' || Buffer.byteLength(id, 'utf8') > 1500) return res.status(400).json({ error: 'Ficha no válida.' });
+      const ficha = (await db.collection('perfiles').doc(id).get()).data();
+      if (!ficha || ficha.rol !== 'Jugador') return res.status(404).json({ error: 'Ficha no disponible.' });
+      const d = (await db.collection('contactos_tutores_privados').doc(id).get()).data();
+      await registrarAuditoriaSeguridad(db, { actorUid: user.uid, actorProfileId: user.management.profileId, actorRole: user.management.rol, action: 'consultar_contacto_tutor', resource: 'contactos_tutores_privados', resourceId: id });
+      return res.status(200).json({ ok: true, contacto: d ? { nombre: d.nombre, telefono: d.telefono, relacion: d.relacion, verificado: false } : null });
+    }
+
     // Contacto de tutor declarado por el titular. No concede permisos de acceso al tutor.
     if ((req.method === 'GET' && req.query?.tipo === 'mi-contacto-tutor') ||
         (req.method === 'POST' && req.body?.action === 'guardar-contacto-tutor')) {
