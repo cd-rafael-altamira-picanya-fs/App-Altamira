@@ -2200,6 +2200,33 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true,estado});
     }
 
+    if (req.method === 'POST' && req.body?.action === 'confirmaciones-convocados') {
+      res.setHeader('Cache-Control','private, no-store');
+      const user=await authorizeAttendance(req,auth,true);
+      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
+      const partidoId=cleanPartidoId(req.body?.partidoId);
+      if(!partidoId)return res.status(400).json({error:'Partido no válido.'});
+      const registros=await db.runTransaction(async tx=>{
+        const snap=await tx.get(db.collection('convocatorias_club').where('partidoId','==',partidoId).limit(101));
+        if(snap.size>100)return null;
+        return Promise.all(snap.docs.filter(d=>d.data().estado==='convocado').map(async d=>{
+          const jugadorId=cleanPartidoId(d.data().jugadorId);
+          const resultado={jugadorId,estado:'sin_vinculo'};
+          if(!jugadorId)return resultado;
+          const v=(await tx.get(db.collection('vinculos_convocatorias_privados').doc(jugadorId))).data();
+          if(v?.estado!=='activo'||!cleanPartidoId(v.perfilId)||!v.authUid)return resultado;
+          const [p,i]=await Promise.all([tx.get(db.collection('perfiles').doc(v.perfilId)),tx.get(db.collection('vinculos_convocatorias_perfiles').doc(v.perfilId))]);
+          if(p.data()?.rol!=='Jugador'||p.data()?.authUid!==v.authUid||i.data()?.estado!=='activo'||i.data()?.jugadorId!==jugadorId)return resultado;
+          const id=createHash('sha256').update(partidoId+':uid:'+v.authUid).digest('hex');
+          const respuesta=(await tx.get(db.collection('asistencias_partidos').doc(id))).data();
+          resultado.estado=respuesta?.partidoId===partidoId&&respuesta.uid===v.authUid&&respuesta.actorKey==='uid:'+v.authUid&&['si','no'].includes(respuesta.estado)?respuesta.estado:'pendiente';
+          return resultado;
+        }));
+      });
+      if(!registros)return res.status(409).json({error:'Demasiados registros para consultar conjuntamente.'});
+      return res.status(200).json({ok:true,registros});
+    }
+
     if (req.method === 'POST' && req.body?.action === 'listar-convocados') {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error || user.management?.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva puede consultar convocatorias.'});
