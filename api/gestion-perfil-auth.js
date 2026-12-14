@@ -162,7 +162,7 @@ export default async function handler(req, res) {
       if (!token) return res.status(401).json({ error: 'Sesión requerida.' });
       const decoded = await auth.verifyIdToken(token, true);
       const session = readSession(req);
-      if (!session || session.uid !== decoded.uid || session.profileId !== 'directiva' ||
+      if (!session || session.uid !== decoded.uid || !['directiva', 'dani', 'sergio'].includes(session.profileId) ||
           decoded.email_verified !== true || String(decoded.email || '').toLowerCase() !== 'texterdgc@gmail.com') {
         return res.status(403).json({ error: 'Acceso reservado a Directiva.' });
       }
