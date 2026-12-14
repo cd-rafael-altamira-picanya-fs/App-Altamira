@@ -229,13 +229,14 @@ export default async function handler(req, res) {
       const fechaRef = db.collection('fechas_nacimiento_privadas').doc(perfilId);
       if (req.method === 'GET') {
         const fechaSnap = await fechaRef.get();
-        return res.status(200).json({ ok: true, completa: Boolean(fechaSnap.exists && /^\\d{4}-\\d{2}-\\d{2}$/.test(String(fechaSnap.data()?.fechaNacimiento || ''))) });
+        return res.status(200).json({ ok: true, completa: Boolean(fechaSnap.exists && /^\d{4}-\d{2}-\d{2}$/.test(String(fechaSnap.data()?.fechaNacimiento || ''))) });
       }
       const fechaNacimiento = String(req.body?.fechaNacimiento || '');
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(fechaNacimiento)) return res.status(400).json({ error: 'Indica día, mes y año.' });
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaNacimiento)) return res.status(400).json({ error: 'Indica día, mes y año.' });
       const fecha = new Date(fechaNacimiento + 'T00:00:00.000Z');
       if (!Number.isFinite(fecha.getTime()) || fecha.toISOString().slice(0, 10) !== fechaNacimiento || fecha > new Date()) return res.status(400).json({ error: 'La fecha de nacimiento no es válida.' });
       await fechaRef.set({ fechaNacimiento, authUid: decoded.uid, actualizadoEn: FieldValue.serverTimestamp() }, { merge: true });
+      await registrarAuditoriaSeguridad(db, { actorUid: decoded.uid, actorRole: 'Jugador', action: 'guardar_fecha_nacimiento', resource: 'fechas_nacimiento_privadas', resourceId: perfilId });
       return res.status(200).json({ ok: true, guardada: true });
     }
 
@@ -669,6 +670,7 @@ export default async function handler(req, res) {
           retiradoPorPerfil: profileId, retiradoEn: FieldValue.serverTimestamp(),
           actualizadoEn: FieldValue.serverTimestamp()
         });
+        await registrarAuditoriaSeguridad(db, { actorUid: user.uid, actorProfileId: profileId, actorRole: user.management.rol, action: 'retirar_medalla', resource: 'medallas_jugadores', resourceId: registroId });
         return res.status(200).json({ ok: true, archivado: true, registroId });
       }
 
@@ -735,6 +737,7 @@ export default async function handler(req, res) {
         fecha: new Date().toISOString(),
         creadoEn: FieldValue.serverTimestamp()
       });
+      await registrarAuditoriaSeguridad(db, { actorUid: user.uid, actorProfileId: profileId, actorRole: user.management.rol, action: 'conceder_medalla', resource: 'medallas_jugadores', resourceId: nueva.id });
       return res.status(201).json({ ok: true, registroId: nueva.id, temporada });
     }
 
