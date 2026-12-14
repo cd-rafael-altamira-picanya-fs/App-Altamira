@@ -27,8 +27,9 @@ function verificarDirectiva(req) {
     const actual = Buffer.from(signature);
     if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) return false;
     const session = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    return session.profileId === 'directiva' && session.rol === 'Directiva' &&
-      Number(session.exp) > Math.floor(Date.now() / 1000);
+    return ['directiva','dani','sergio'].includes(session.profileId) &&
+      session.rol === (session.profileId === 'directiva' ? 'Directiva' : 'Entrenador') &&
+      Number(session.exp) > Math.floor(Date.now() / 1000) ? session : false;
   } catch {
     return false;
   }
@@ -71,7 +72,7 @@ export default async function handler(req, res) {
     }
     if (req.method === 'GET') {
       const snap = await store.collection('solicitudes_colaboradores').orderBy('creadoEn', 'desc').limit(200).get();
-      await store.collection('auditoria_seguridad').add({ actorUid:decoded.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'consultar_solicitudes_colaboradores', resource:'solicitudes_colaboradores', resourceId:'ultimas_200', createdAt:FieldValue.serverTimestamp() });
+      await store.collection('auditoria_seguridad').add({ actorUid:decoded.uid, actorProfileId:session.profileId, actorRole:session.rol, action:'consultar_solicitudes_colaboradores', resource:'solicitudes_colaboradores', resourceId:'ultimas_200', createdAt:FieldValue.serverTimestamp() });
       return res.status(200).json({ ok: true, solicitudes: snap.docs.map(serializar) });
     }
 
@@ -88,9 +89,9 @@ export default async function handler(req, res) {
         estado,
         observaciones,
         actualizadoEn: FieldValue.serverTimestamp(),
-        actualizadoPor: 'directiva'
+        actualizadoPor: session.profileId
       });
-      await store.collection('auditoria_seguridad').add({ actorUid:decoded.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'actualizar_solicitud_colaborador', resource:'solicitudes_colaboradores', resourceId:id, createdAt:FieldValue.serverTimestamp() });
+      await store.collection('auditoria_seguridad').add({ actorUid:decoded.uid, actorProfileId:session.profileId, actorRole:session.rol, action:'actualizar_solicitud_colaborador', resource:'solicitudes_colaboradores', resourceId:id, createdAt:FieldValue.serverTimestamp() });
       const updated = await ref.get();
       return res.status(200).json({ ok: true, solicitud: serializar(updated) });
     }
