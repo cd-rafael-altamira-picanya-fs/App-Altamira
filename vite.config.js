@@ -2,16 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 export default defineConfig({
-  plugins: [
-    react(),
-    {
-      name: 'vercel-build-process-exit',
-      apply: 'build',
-      closeBundle() {
-        setTimeout(() => process.exit(0), 0)
-      }
-    }
-  ],
+  plugins: [react()],
   build: {
     rollupOptions: {
       output: {
