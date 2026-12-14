@@ -4802,6 +4802,10 @@ function PanelCopiasDeportivas() {
     <p className="info-card-sub">Exportación manual reservada a Directiva. Guarda los archivos en un lugar privado. No incluye credenciales ni fichas privadas y no modifica los datos del club.</p>
     <button type="button" disabled={Boolean(ocupado)} onClick={() => descargar('partidos')}>{ocupado === 'partidos' ? 'Preparando…' : 'Descargar copia de partidos'}</button>
     <button type="button" disabled={Boolean(ocupado)} onClick={() => descargar('clasificacion')}>{ocupado === 'clasificacion' ? 'Preparando…' : 'Descargar copia de clasificaciones'}</button>
+    <button type="button" disabled={Boolean(ocupado)} onClick={() => descargar('avisos')}>{ocupado === 'avisos' ? 'Preparando…' : 'Descargar copia de avisos'}</button>
+    <button type="button" disabled={Boolean(ocupado)} onClick={() => descargar('eventos_club')}>{ocupado === 'eventos_club' ? 'Preparando…' : 'Descargar copia de eventos del club'}</button>
+    <button type="button" disabled={Boolean(ocupado)} onClick={() => descargar('entrenamientos_calendario')}>{ocupado === 'entrenamientos_calendario' ? 'Preparando…' : 'Descargar copia de entrenamientos'}</button>
+    <button type="button" disabled={Boolean(ocupado)} onClick={() => descargar('medallas_jugadores')}>{ocupado === 'medallas_jugadores' ? 'Preparando…' : 'Descargar copia de medallas'}</button>
     {mensaje && <p role="status">{mensaje}</p>}
   </div>;
 }
