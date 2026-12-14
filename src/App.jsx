@@ -9276,8 +9276,10 @@ export default function App() {
                       type="button"
                       className="btn-rsvp selector-perfil-option"
                       style={{
-                        display: 'flex',
+                        display: 'grid',
+                        gridTemplateColumns: '36px minmax(0, 1fr)',
                         alignItems: 'center',
+                        justifyContent: 'stretch',
                         gap: 14,
                         width: '100%',
                         minHeight: 66,
@@ -9306,7 +9308,7 @@ export default function App() {
                         fontWeight: 900,
                         fontSize: 17
                       }}>{indice + 1}</span>
-                      <span style={{ display: 'grid', gap: 4 }}>
+                      <span style={{ display: 'grid', gap: 4, textAlign: 'center', minWidth: 0 }}>
                         <strong style={{ fontSize: 15 }}>{item.nombre}</strong>
                         <span style={{ fontSize: 12, opacity: .82 }}>{item.rol}</span>
                       </span>
