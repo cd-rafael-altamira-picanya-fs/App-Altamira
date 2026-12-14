@@ -13014,7 +13014,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                               <div className="info-card-sub" style={{display:'grid',gap:3,marginTop:7}}>
                                 {t.responsable&&<span>Responsable: <strong>{t.responsable}</strong></span>}
                                 {t.fechaLimite&&<span>Fecha límite: <strong>{String(t.fechaLimite).split('-').reverse().join('/')}</strong></span>}
-                                {t.creadoPor&&<span>Creada por: {t.creadoPor}</span>}
+                                {t.firmaDocumento?.texto ? <span>{t.firmaDocumento.texto}</span> : t.creadoPor ? <span>Registrado por: {t.creadoPor}</span> : null}
+                                {t.firmaUltimaGestion?.texto && t.firmaUltimaGestion.texto !== t.firmaDocumento?.texto && <span>Última modificación: {t.firmaUltimaGestion.nombre} · {t.firmaUltimaGestion.fecha}</span>}
                               </div>
                               {!t.archivada&&<div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',marginTop:10}}>
                                 <label className="info-card-sub" style={{display:'flex',gap:6,alignItems:'center'}}>Estado
@@ -13108,7 +13109,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                                     <span>Tipo: {r.datos?.tipo || 'Observación'}</span><span>Estado: {r.datos?.estado || 'Abierto'}</span>
                                     {r.datos?.responsable && <span>Responsable: {r.datos.responsable}</span>}
                                     {r.datos?.proximaFecha && <span>Próxima revisión: {String(r.datos.proximaFecha).split('-').reverse().join('/')}</span>}
-                                    {r.creadoPor && <span>Registrado por: {r.creadoPor}</span>}
+                                    {r.firmaDocumento?.texto ? <span>{r.firmaDocumento.texto}</span> : r.creadoPor ? <span>Registrado por: {r.creadoPor}</span> : null}
+                                {r.firmaUltimaGestion?.texto && r.firmaUltimaGestion.texto !== r.firmaDocumento?.texto && <span>Última modificación: {r.firmaUltimaGestion.nombre} · {r.firmaUltimaGestion.fecha}</span>}
                                   </div>
                                   {!r.archivado && <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:10}}>
                                     <button type="button" className="btn-rsvp" onClick={()=>{setEditandoSeguimientoJugador(r.id);setFormSeguimientoJugador({...formSeguimientoJugador,...(r.datos||{})});window.scrollTo({top:0,behavior:'smooth'});}}>Editar</button>
