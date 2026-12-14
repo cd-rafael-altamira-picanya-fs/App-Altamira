@@ -8134,96 +8134,18 @@ export default function App() {
 
         // Cuenta común de gestión: una autenticación segura y selección del perfil operativo.
         if (idIntroducido === 'texterdgc@gmail.com') {
-          // Leer los perfiles directamente de Firestore, sin depender de la copia local
-          // ni del límite de 100 documentos. La comparación ignora tildes y espacios dobles.
-          const snapGestion = await getDocs(collection(db, 'perfiles'));
-          const perfilesGestion = snapGestion.docs.map((d) => ({ id: d.id, ...d.data() }));
-          const normalizarNombreGestion = (valor) => String(valor || '')
-            .normalize('NFD')
-            .replace(/[\u0300-\u036f]/g, '')
-            .replace(/\s+/g, ' ')
-            .trim()
-            .toLocaleLowerCase('es');
-          const nombresGestion = [
-            { nombre: 'José Lázaro López', rol: 'Directiva' },
-            { nombre: 'Dani Lázaro', rol: 'Entrenador' },
-            { nombre: 'Sergio Lázaro', rol: 'Entrenador' }
-          ];
-
-          // Recuperación segura: sincroniza solo la ficha de Directiva que ya existe localmente.
-          const directivaLocal = [...perfilesClub, perfil].find((item) =>
-            normalizarNombreGestion(item?.nombre) === normalizarNombreGestion('José Lázaro López') &&
-            normalizarNombreGestion(item?.rol) === 'directiva'
-          );
-          const directivaEnFirestore = perfilesGestion.find((item) =>
-            normalizarNombreGestion(item.nombre) === normalizarNombreGestion('José Lázaro López')
-          );
-          if (!directivaEnFirestore) {
-            // Si la ficha antigua solo existía como perfil activo local y se perdió al cerrar sesión,
-            // reconstruimos únicamente la ficha mínima conocida de Directiva. No se toca el resto.
-            const directivaOrigen = directivaLocal || {
-              nombre: 'José Lázaro López',
-              correo: '',
-              rol: 'Directiva',
-              categoria: 'Directiva',
-              telefono: '',
-              foto: '',
-              esReservaDirectiva: true,
-              tipoSlot: 'Directiva'
-            };
-            const idDirectiva = crearIdPerfil(
-              directivaOrigen.nombre,
-              '',
-              directivaOrigen.correo || '',
-              'Directiva'
-            );
-            const fichaDirectiva = {
-              id: idDirectiva,
-              nombre: String(directivaOrigen.nombre).trim(),
-              correo: String(directivaOrigen.correo || '').trim().toLowerCase(),
-              rol: 'Directiva',
-              categoria: 'Directiva',
-              dorsal: '',
-              telefono: limpiarTelefono(directivaOrigen.telefono || ''),
-              edad: '',
-              foto: directivaOrigen.foto || '',
-              esReservaDirectiva: Boolean(directivaOrigen.esReservaDirectiva),
-              tipoSlot: directivaOrigen.tipoSlot || 'Directiva',
-              actualizadoEn: serverTimestamp()
-            };
-            try {
-              await setDoc(doc(db, 'perfiles', idDirectiva), fichaDirectiva, { merge: true });
-              perfilesGestion.push(fichaDirectiva);
-            } catch (error) {
-              await signOut(auth);
-              mostrarAlerta('No se pudo sincronizar la ficha de Directiva en Firestore. No se ha modificado ninguna otra ficha. Comprueba los permisos de la base de datos e inténtalo de nuevo.');
-              return;
-            }
-          }
-
-          const disponibles = nombresGestion.map((objetivo) => {
-            const encontrado = perfilesGestion.find((item) =>
-              normalizarNombreGestion(item.nombre) === normalizarNombreGestion(objetivo.nombre)
-            );
-            return encontrado ? { ...encontrado, rol: objetivo.rol } : null;
-          }).filter(Boolean);
-
-          if (disponibles.length !== 3) {
-            await signOut(auth);
-            const resumenPerfiles = perfilesGestion
-              .filter((item) => item.nombre || item.rol || item.categoria || item.tipoSlot)
-              .map((item) => `• ${String(item.nombre || '(sin nombre)').trim()} | rol: ${String(item.rol || '—')} | categoría: ${String(item.categoria || '—')} | tipo: ${String(item.tipoSlot || '—')}`)
-              .slice(0, 25);
-            await signOut(auth);
-            mostrarAlerta(
-              'La cuenta está autenticada, pero no se han localizado las tres fichas.\n' +
-              'Documentos leídos en Firestore: ' + perfilesGestion.length + '\n\n' +
-              (resumenPerfiles.length ? resumenPerfiles.join('\n') : 'No hay perfiles con nombre o rol.') +
-              '\n\nNo se ha modificado ninguna ficha.'
-            );
+          const token = await credencial.user.getIdToken();
+          const respuesta = await fetch('/api/gestion-perfil-auth', {
+            method: 'POST', credentials: 'same-origin', cache: 'no-store',
+            headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'list-profiles' })
+          });
+          const datos = await respuesta.json();
+          if (!respuesta.ok || !datos.ok || !Array.isArray(datos.perfiles) || datos.perfiles.length !== 3) {
+            mostrarAlerta(datos.error || 'No se pudieron recuperar los perfiles de gestión.');
             return;
           }
-
+          const disponibles = datos.perfiles;
           setSelectorPerfilesGestion({
             disponibles,
             uid: credencial.user.uid,
