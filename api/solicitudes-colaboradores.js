@@ -1,9 +1,8 @@
+import { readManagementCookie } from '../server/management-session.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
-import { createHmac, timingSafeEqual } from 'node:crypto';
 
-const COOKIE_NAME = 'cdra_gestion_session';
 const ESTADOS = new Set(['pendiente', 'en_contacto', 'aceptada', 'descartada']);
 
 function services() {
@@ -16,25 +15,7 @@ function services() {
 function verificarDirectiva(req) {
   const secret = process.env.GESTION_SESSION_SECRET;
   if (!secret || secret.length < 32) return false;
-  const cookie = String(req.headers.cookie || '').split(';').map(x => x.trim())
-    .find(x => x.startsWith(COOKIE_NAME + '='));
-  if (!cookie) return false;
-  try {
-    const token = decodeURIComponent(cookie.slice(COOKIE_NAME.length + 1));
-    const [payload, signature] = token.split('.');
-    if (!payload || !signature) return false;
-    const expected = Buffer.from(createHmac('sha256', secret).update(payload).digest('base64url'));
-    const actual = Buffer.from(signature);
-    if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) return false;
-    const session = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    return ['directiva','dani','sergio'].includes(session.profileId) &&
-      session.rol === (session.profileId === 'directiva' ? 'Directiva' : 'Entrenador') &&
-      typeof session.uid === 'string' && session.uid.length > 0 &&
-      Number.isSafeInteger(session.sessionVersion) && session.sessionVersion >= 0 &&
-      Number.isSafeInteger(session.exp) && session.exp > Math.floor(Date.now() / 1000) ? session : false;
-  } catch {
-    return false;
-  }
+  return readManagementCookie(req, secret, {directiva:'Directiva',dani:'Entrenador',sergio:'Entrenador'}) || false;
 }
 
 function serializar(doc) {

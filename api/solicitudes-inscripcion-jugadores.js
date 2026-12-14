@@ -1,21 +1,18 @@
+import { readManagementCookie } from '../server/management-session.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac } from 'node:crypto';
 
-const COOKIE_NAME='cdra_gestion_session';
 const ESTADOS=new Set(['pendiente','en_contacto','aceptada','descartada']);
 function services(){const raw=process.env.FIREBASE_SERVICE_ACCOUNT;if(!raw)throw new Error('Servicio de datos no configurado.');const app=getApps()[0]||initializeApp({credential:cert(JSON.parse(raw))});return {store:getFirestore(app),auth:getAuth(app)};}
 function db(){return services().store;}
 function directiva(req){
- const secret=process.env.GESTION_SESSION_SECRET;if(!secret||secret.length<32)return null;
- const cookie=String(req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(COOKIE_NAME+'='));if(!cookie)return null;
- try{const token=decodeURIComponent(cookie.slice(COOKIE_NAME.length+1));const [payload,signature]=token.split('.');if(!payload||!signature)return null;
- const expected=Buffer.from(createHmac('sha256',secret).update(payload).digest('base64url'));const actual=Buffer.from(signature);
- if(expected.length!==actual.length||!timingSafeEqual(expected,actual))return null;
- const s=JSON.parse(Buffer.from(payload,'base64url').toString('utf8'));return s.profileId==='directiva'&&s.rol==='Directiva'&&s.uid&&Number.isSafeInteger(s.exp)&&Number.isSafeInteger(s.sessionVersion)&&s.exp>Math.floor(Date.now()/1000)?s:null;
- }catch{return null;}
+ const secret=process.env.GESTION_SESSION_SECRET;
+ if(!secret||secret.length<32)return null;
+ return readManagementCookie(req,secret,{directiva:'Directiva'});
 }
+
 const clean=(v,n)=>String(v??'').trim().replace(/[\u0000-\u001f\u007f]/g,' ').slice(0,n);
 function serializar(doc){const d=doc.data();return {id:doc.id,...d,creadoEn:d.creadoEn?.toDate?d.creadoEn.toDate().toISOString():null,actualizadoEn:d.actualizadoEn?.toDate?d.actualizadoEn.toDate().toISOString():null};}
 async function notificar(s){

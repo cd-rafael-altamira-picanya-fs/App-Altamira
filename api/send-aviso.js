@@ -1,7 +1,7 @@
+import { readManagementCookie } from '../server/management-session.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
-import { createHmac, timingSafeEqual } from 'node:crypto';
 
 function getAdminServices() {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
@@ -22,25 +22,8 @@ const PERFILES_GESTION = {
 };
 
 function verificarSesionGestion(req) {
-  const secret = process.env.GESTION_SESSION_SECRET;
-  if (!secret) return null;
-  const cookie = String(req.headers.cookie || '').split(';').map(x => x.trim())
-    .find(x => x.startsWith('cdra_gestion_session='));
-  if (!cookie) return null;
-  try {
-    const token = decodeURIComponent(cookie.slice('cdra_gestion_session='.length));
-    const [payload, signature] = token.split('.');
-    if (!payload || !signature) return null;
-    const expected = createHmac('sha256', secret).update(payload).digest('base64url');
-    const a = Buffer.from(signature);
-    const b = Buffer.from(expected);
-    if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
-    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    if (!Object.hasOwn(PERFILES_GESTION, data.profileId) || typeof data.uid !== 'string' || !data.uid || data.rol !== PERFILES_GESTION[data.profileId].rol || !Number.isSafeInteger(data.sessionVersion) || data.sessionVersion < 0 || !Number.isSafeInteger(data.exp) || data.exp <= Math.floor(Date.now() / 1000)) return null;
-    return { ...data, ...PERFILES_GESTION[data.profileId] };
-  } catch {
-    return null;
-  }
+  const data = readManagementCookie(req, process.env.GESTION_SESSION_SECRET, Object.fromEntries(Object.entries(PERFILES_GESTION).map(([id,p]) => [id,p.rol])));
+  return data ? {...data, ...PERFILES_GESTION[data.profileId]} : null;
 }
 
 function escapeHtml(value) {
