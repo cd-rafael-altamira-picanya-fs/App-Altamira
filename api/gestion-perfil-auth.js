@@ -95,6 +95,7 @@ export default async function handler(req, res) {
         if (snap.exists && snap.data()?.inicializado) throw new Error('BOOTSTRAP_ALREADY_DONE');
         tx.set(ref, { inicializado: true, credenciales: records, creadoEn: FieldValue.serverTimestamp() });
       });
+      await db.collection('auditoria_seguridad').add({ actorUid:decoded.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'inicializar_credenciales_gestion', resource:'gestion_seguridad', resourceId:'perfiles', createdAt:FieldValue.serverTimestamp() });
       return res.status(200).json({ ok: true, credentials: generated, message: 'Guarda y comunica cada contraseña por separado. Solo se mostrarán esta vez.' });
     }
     if (action === 'login') {
@@ -152,6 +153,8 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, profileId: session.profileId, nombre: session.nombre, rol: session.rol });
     }
     if (action === 'logout') {
+      const session = readSession(req);
+      if (session) await db.collection('auditoria_seguridad').add({ actorUid:session.uid, actorProfileId:session.profileId, actorRole:session.rol, action:'cerrar_sesion_gestion', resource:'gestion_seguridad', resourceId:session.profileId, createdAt:FieldValue.serverTimestamp() });
       clearSessionCookie(res);
       return res.status(200).json({ ok: true });
     }
