@@ -331,8 +331,9 @@ export default function PremiosPanelComplementario({
         .premios-historial-panel { background:linear-gradient(145deg,#102b4e,#0b1c31) !important; border:1px solid #caaa35 !important; }
         .premios-historial-panel { color:#ffffff !important; -webkit-text-fill-color:#ffffff !important; }
         .premios-historial-panel > strong, .premios-historial-panel > p { color:#ffffff !important; -webkit-text-fill-color:#ffffff !important; opacity:1 !important; text-shadow:none !important; }
-        .premios-historial-fila { background:#f8fafc !important; border:1px solid #caaa35 !important; border-radius:8px !important; color:#000000 !important; }
-        .premios-historial-fila, .premios-historial-fila * { color:#000000 !important; -webkit-text-fill-color:#000000 !important; opacity:1 !important; text-shadow:none !important; }
+        .premios-historial-panel .premios-historial-fila { background:linear-gradient(145deg,#102b4e,#0b1c31) !important; border:1px solid #caaa35 !important; border-radius:8px !important; color:#ffffff !important; }
+        .premios-historial-panel .premios-historial-fila, .premios-historial-panel .premios-historial-fila * { color:#ffffff !important; -webkit-text-fill-color:#ffffff !important; opacity:1 !important; text-shadow:none !important; }
+        .premios-historial-panel .premios-historial-fila .premios-historial-nombre { color:#caaa35 !important; -webkit-text-fill-color:#caaa35 !important; }
 
         /* Texto negro y legible en todo el bloque de estado de sincronización. */
         .premios-estado-sincronizacion, .premios-estado-sincronizacion * { color: #111827 !important; }
@@ -601,7 +602,7 @@ export default function PremiosPanelComplementario({
             return <div key={p.id} className={`premios-historial-fila ${p.archivado ? 'premios-reconocimiento-retirado' : ''}`} style={{display:'flex',gap:8,alignItems:'flex-start',padding:8}}>
               <span style={{fontSize:19}}>{info.icono}</span>
               <div style={{minWidth:0,flex:1}}>
-                <strong style={{fontSize:11,display:'block'}}>{p.jugadorNombre || p.nombre || 'Jugador/a'} · {info.nombre}</strong>
+                <strong style={{fontSize:11,display:'block'}}><span className="premios-historial-nombre">{p.jugadorNombre || p.nombre || 'Jugador/a'}</span> · {info.nombre}</strong>
                 <span style={{fontSize:10,color:'#64748b'}}>{p.categoria || 'Sin categoría'} · {p.temporada || 'Temporada no indicada'} · {formatoFecha(p.archivado ? p.retiradoEn || p.fecha : p.fecha)}</span>
                 {p.motivo && <span style={{display:'block',fontSize:10,color:'#475569',marginTop:2}}>{p.motivo}</span>}
                 {p.archivado && <span style={{display:'block',fontSize:10,color:'#991b1b',fontWeight:700}}>RETIRADO{p.retiradoPor ? ' · ' + p.retiradoPor : ''}</span>}
