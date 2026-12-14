@@ -50,10 +50,13 @@ export default async function handler(req, res) {
   const estadoOAuth = validState(state, secret || '');
   const sesionOAuth = uidSesionDirectiva(req, secret || '');
   const uidSesion = String(sesionOAuth?.uid || '');
-  if (!code || !estadoOAuth || !uidSesion || uidSesion !== String(estadoOAuth.uid) || sesionOAuth?.profileId !== estadoOAuth.profileId || !clientId || !clientSecret || !redirectUri) {
+  if (!code || !estadoOAuth || !uidSesion || uidSesion !== String(estadoOAuth.uid) || sesionOAuth?.profileId !== estadoOAuth.profileId || (sesionOAuth?.sessionVersion || 0) !== (estadoOAuth.sessionVersion || 0) || !clientId || !clientSecret || !redirectUri) {
     return res.status(403).send('La autorización de Gmail no coincide con la sesión individual de Directiva.');
   }
   try {
+    const db = getDb();
+    const record = (await db.collection('gestion_seguridad').doc('perfiles').get()).data()?.credenciales?.[sesionOAuth.profileId];
+    if (!record || record.mustChangePassword !== false || (record.sessionVersion || 0) !== (sesionOAuth.sessionVersion || 0)) return res.status(403).send('Sesión individual no vigente.');
     const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -77,7 +80,6 @@ export default async function handler(req, res) {
       return res.status(403).send('La autorización debe realizarse con texterdgc@gmail.com.');
     }
     if (!tokens.refresh_token) throw new Error('Google no devolvió refresh token. Revoca el acceso de la app y vuelve a autorizar.');
-    const db = getDb();
     await db.collection('configuracion_privada').doc('gmail_oauth').set({
       refreshToken: tokens.refresh_token,
       email: user.email,
