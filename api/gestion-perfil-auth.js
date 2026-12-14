@@ -50,7 +50,7 @@ function readSession(req) {
   if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) return null;
   try {
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    if (!PROFILES[data.profileId] || !data.uid || !Number.isSafeInteger(data.exp) || data.exp <= Math.floor(Date.now() / 1000)) return null;
+    if (!Object.hasOwn(PROFILES, data.profileId) || typeof data.uid !== 'string' || !data.uid || data.rol !== PROFILES[data.profileId].rol || !Number.isSafeInteger(data.sessionVersion) || data.sessionVersion < 0 || !Number.isSafeInteger(data.exp) || data.exp <= Math.floor(Date.now() / 1000)) return null;
     return data;
   } catch { return null; }
 }
