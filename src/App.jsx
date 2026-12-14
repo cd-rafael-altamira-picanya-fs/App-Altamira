@@ -8349,13 +8349,14 @@ export default function App() {
             body: JSON.stringify({ action: 'list-profiles' })
           });
           const datos = await respuesta.json();
-          if (!respuesta.ok || !datos.ok || !Array.isArray(datos.perfiles) || datos.perfiles.length !== 3) {
+          if (!respuesta.ok || !datos.ok || !Array.isArray(datos.perfiles) || datos.perfiles.length === 0) {
             mostrarAlerta(datos.error || 'No se pudieron recuperar los perfiles de gestión.');
             return;
           }
           const disponibles = datos.perfiles;
           setSelectorPerfilesGestion({
             disponibles,
+            pendientes: Array.isArray(datos.pendientes) ? datos.pendientes : [],
             uid: credencial.user.uid,
             correo: idIntroducido
           });
@@ -10225,6 +10226,7 @@ export default function App() {
                 </div>
 
                 <div style={{ display: 'grid', gap: 10 }}>
+                  {selectorPerfilesGestion.pendientes?.length > 0 && <p role="status">Perfiles pendientes de revisión: {selectorPerfilesGestion.pendientes.join(', ')}. Puedes acceder con los perfiles disponibles.</p>}
                   {selectorPerfilesGestion.disponibles.map((item, indice) => (
                     <button
                       key={item.id || item.nombre}
