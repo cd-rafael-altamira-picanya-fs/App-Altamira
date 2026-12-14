@@ -1407,10 +1407,8 @@ export default async function handler(req, res) {
       if (!id || id.includes('/') || id === '.' || id === '..' || Buffer.byteLength(id, 'utf8') > 1500) return res.status(400).json({ error: 'Ficha no válida.' });
       const ficha = (await db.collection('perfiles').doc(id).get()).data();
       if (!ficha || ficha.authUid !== user.uid || ficha.rol !== 'Jugador') return res.status(403).json({ error: 'Ficha no autorizada.' });
-      const slug = v => String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
-      const dorsal = String(ficha.dorsal || '').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'') || 'sin_dorsal';
-      const key = slug(ficha.nombre) && slug(ficha.categoria) ? 'jugador:'+slug(ficha.nombre)+':'+slug(ficha.categoria)+':'+dorsal : 'id:'+id;
-      const snap = await db.collection('asistencias_sesiones').where('playerKey','==',key).limit(1001).get();
+      // Solo registros vinculados explícitamente a la ficha; los históricos ambiguos se conservan.
+      const snap = await db.collection('asistencias_sesiones').where('perfilId','==',id).limit(1001).get();
       if (snap.size > 1000) return res.status(409).json({ error: 'Historial demasiado extenso.' });
       const resumen = { asistio: 0, falto: 0, justificada: 0, retraso: 0, otros: 0 };
       for (const doc of snap.docs) {
@@ -1439,10 +1437,8 @@ export default async function handler(req, res) {
       if (!perfilId || perfilId.includes('/')) return res.status(400).json({error:'Ficha no válida.'});
       const ficha = (await db.collection('perfiles').doc(perfilId).get()).data();
       if (!ficha || ficha.authUid !== user.uid || ficha.rol !== 'Jugador') return res.status(403).json({error:'Ficha no autorizada.'});
-      const slug = v => String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
-      const dorsal = String(ficha.dorsal || '').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'') || 'sin_dorsal';
-      const key = slug(ficha.nombre) && slug(ficha.categoria) ? 'jugador:'+slug(ficha.nombre)+':'+slug(ficha.categoria)+':'+dorsal : 'id:'+perfilId;
-      const snap = await db.collection('asistencias_sesiones').where('playerKey','==',key).limit(1001).get();
+      // Solo registros vinculados explícitamente a la ficha; los históricos ambiguos se conservan.
+      const snap = await db.collection('asistencias_sesiones').where('perfilId','==',perfilId).limit(1001).get();
       if (snap.size > 1000) return res.status(409).json({error:'Historial demasiado extenso para esta consulta.'});
       await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorRole:'Jugador',action:'consultar_estadisticas_asistencia_propia',resource:'asistencias_sesiones',resourceId:perfilId});
       return res.status(200).json({ok:true,registros:snap.docs.map(d=>{const x=d.data();return {sessionId:x.sessionId,fecha:x.fecha,tipo:x.tipo,estado:x.estado};})});
