@@ -33,8 +33,9 @@ export default async function handler(req,res){
  try{
   const {store,auth}=services();
   if(req.method==='POST'){
-   const b=req.body||{};if(clean(b.website,200))return res.status(200).json({ok:true});
+   const b=req.body;if(!b||typeof b!=='object'||Array.isArray(b))return res.status(400).json({error:'El formulario no tiene un formato válido.'});if(clean(b.website,200))return res.status(200).json({ok:true});
    const names=['nombre','apellido1','apellido2','fechaNacimiento','nacionalidad','dni','direccion','codigoPostal','localidad','telefono','email','categoria','genero','posicion','experiencia','clubAnterior','tallaCamiseta','tallaPantalon','tallaSudadera','tutorNombre','tutorDni','tutorParentesco','tutorTelefono','tutorEmail','emergenciaNombre','emergenciaParentesco','emergenciaTelefono','emergenciaTelefono2','observaciones'];
+   if(names.some(k=>b[k]!=null&&typeof b[k]!=='string'))return res.status(400).json({error:'Los campos del formulario deben contener texto válido.'});
    const data=Object.fromEntries(names.map(k=>[k,clean(b[k],k==='observaciones'?1500: k==='direccion'?180:160)]));
    const required=['nombre','apellido1','fechaNacimiento','direccion','codigoPostal','localidad','telefono','email','categoria','genero','emergenciaNombre','emergenciaParentesco','emergenciaTelefono'];
    if(required.some(k=>!data[k]))return res.status(400).json({error:'Completa todos los campos obligatorios.'});
