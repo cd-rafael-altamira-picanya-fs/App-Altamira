@@ -111,7 +111,10 @@ export default async function handler(req, res) {
       const snap = await db.collection('gestion_seguridad').doc('perfiles').get();
       if (!snap.exists || !snap.data()?.inicializado) return res.status(409).json({ error: 'Aún no se han configurado las contraseñas. Empieza desde Directiva.' });
       const record = snap.data()?.credenciales?.[profileId];
-      if (!verifyPassword(password, record)) return res.status(401).json({ error: 'La contraseña individual no es correcta.' });
+      if (!verifyPassword(password, record)) {
+        await db.collection('auditoria_seguridad').add({ actorUid:decoded.uid, actorProfileId:profileId, actorRole:PROFILES[profileId].rol, action:'fallo_acceso_gestion', resource:'gestion_seguridad', resourceId:profileId, createdAt:FieldValue.serverTimestamp() });
+        return res.status(401).json({ error: 'La contraseña individual no es correcta.' });
+      }
       setSessionCookie(res, makeSession(profileId, decoded.uid));
       await db.collection('auditoria_seguridad').add({ actorUid: decoded.uid, actorProfileId: profileId, actorRole: PROFILES[profileId].rol, action: 'inicio_sesion_gestion', resource: 'gestion_seguridad', resourceId: profileId, createdAt: FieldValue.serverTimestamp() });
       return res.status(200).json({ ok: true, profileId, nombre: PROFILES[profileId].nombre, rol: PROFILES[profileId].rol, mustChangePassword: Boolean(record.mustChangePassword) });
@@ -125,7 +128,7 @@ export default async function handler(req, res) {
         return res.status(403).json({ error: 'Cuenta común de gestión no autorizada.' });
       }
       const session = readSession(req);
-      if (!session) return res.status(401).json({ error: 'La sesión individual ha caducado. Vuelve a entrar.' });
+      if (!session || session.uid !== decoded.uid) return res.status(401).json({ error: 'La sesión individual no corresponde a esta cuenta o ha caducado. Vuelve a entrar.' });
       const currentPassword = String(req.body?.currentPassword || '');
       const newPassword = String(req.body?.newPassword || '');
       if (!validPassword(newPassword)) return res.status(400).json({ error: 'La nueva contraseña debe tener entre 8 y 128 caracteres.' });
@@ -139,8 +142,13 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, mustChangePassword: false });
     }
     if (action === 'status') {
+      const bearer = String(req.headers.authorization || '');
+      const token = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
+      if (!token) return res.status(401).json({ ok: false });
+      const decoded = await auth.verifyIdToken(token);
       const session = readSession(req);
-      if (!session) return res.status(401).json({ ok: false });
+      if (!session || session.uid !== decoded.uid || decoded.email_verified !== true ||
+          String(decoded.email || '').toLowerCase() !== 'texterdgc@gmail.com') return res.status(401).json({ ok: false });
       return res.status(200).json({ ok: true, profileId: session.profileId, nombre: session.nombre, rol: session.rol });
     }
     if (action === 'logout') {
