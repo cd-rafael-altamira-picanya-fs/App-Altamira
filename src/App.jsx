@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import PremiosPanelComplementario from './PremiosPanelComplementario.jsx';
-import InscripcionesPublicas from './InscripcionesPublicas.jsx';
+const PremiosPanelComplementario = React.lazy(() => import('./PremiosPanelComplementario.jsx'));
+const InscripcionesPublicas = React.lazy(() => import('./InscripcionesPublicas.jsx'));
 import { db, auth } from './firebase';
 import {
   createUserWithEmailAndPassword,
@@ -11642,14 +11642,16 @@ export default function App() {
             })()}
 
             {medallasError && <p role="status" style={{color:'#000000',background:'#ffffff',border:'1px solid rgba(202,170,53,.45)',borderRadius:9,padding:'9px 11px',fontWeight:700,marginTop:10}}>{medallasError}</p>}
-            <PremiosPanelComplementario
-              registros={medallasDatos.registros || []}
-              automaticas={medallasDatos.automaticas || []}
-              temporadaActual={medallasDatos.temporadaActual}
-              categoria={medallasCategoria}
-              temporada={medallasTemporada}
-              ultimaActualizacion={ultimaActualizacionPremios}
-            />
+            <React.Suspense fallback={<p role="status" className="info-card-sub">Cargando reconocimientos…</p>}>
+              <PremiosPanelComplementario
+                registros={medallasDatos.registros || []}
+                automaticas={medallasDatos.automaticas || []}
+                temporadaActual={medallasDatos.temporadaActual}
+                categoria={medallasCategoria}
+                temporada={medallasTemporada}
+                ultimaActualizacion={ultimaActualizacionPremios}
+              />
+            </React.Suspense>
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginTop:12}}>
               <strong style={{color:'#000000'}}>Reconocimientos por jugador/a</strong>
               <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
@@ -12295,7 +12297,7 @@ export default function App() {
           </div>
         )}
 
-        {tab === 'inscripciones' && <InscripcionesPublicas esDirectiva={Boolean(isAdmin && perfil?.gestionProfileId === 'directiva')} />}
+        {tab === 'inscripciones' && <React.Suspense fallback={<p role="status" className="info-card-sub">Cargando inscripciones…</p>}><InscripcionesPublicas esDirectiva={Boolean(isAdmin && perfil?.gestionProfileId === 'directiva')} /></React.Suspense>}
 
         {tab === 'patrocinadores' && (
           <section className="patrocinadores-page">
