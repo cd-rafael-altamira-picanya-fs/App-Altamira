@@ -1933,8 +1933,9 @@ export default async function handler(req, res) {
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'asistencias-sesiones') {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({ error: user.error });
-      const snap = await db.collection('asistencias_sesiones').orderBy('fecha', 'desc').limit(5000).get();
+      const snap = await db.collection('asistencias_sesiones').orderBy('fecha', 'desc').limit(5001).get();
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'consultar_asistencias_sesiones', resource:'asistencias_sesiones', resourceId:'ultimas_5000' });
+      if (snap.size > 5000) return res.status(409).json({ error:'Hay más de 5.000 marcas de asistencia. La consulta se ha detenido para no mostrar estadísticas incompletas; será necesario consultar el historial por periodos.' });
       return res.status(200).json({ ok: true, registros: snap.docs.map(item => ({ id: item.id, ...item.data() })) });
     }
 
@@ -2009,7 +2010,7 @@ export default async function handler(req, res) {
       const playerKey = String(registro.playerKey || '');
       const idEsperado = createHash('sha256').update(sessionId + ':' + playerKey).digest('hex');
       if (!sessionId || !playerKey || idEsperado !== registroId ||
-          !['asistio', 'falto'].includes(String(registro.estado || ''))) {
+          !['asistio', 'falto', 'justificada', 'retraso'].includes(String(registro.estado || ''))) {
         return res.status(409).json({ error: 'El registro no supera la comprobación de integridad y no se ha eliminado.' });
       }
       await ref.delete();
