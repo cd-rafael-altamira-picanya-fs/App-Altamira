@@ -13766,6 +13766,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
 
 function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
   const [perfilId,setPerfilId]=useState('');
+  const [vinculo,setVinculo]=useState(null);
+  const [vinculoConsultado,setVinculoConsultado]=useState('');
   const [partidoId,setPartidoId]=useState('');
   const [jugadorId,setJugadorId]=useState('');
   const [registros,setRegistros]=useState([]);
@@ -13781,12 +13783,24 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
     if(!r.ok) throw new Error(data.error||'No se pudo completar la operación.');
     return data;
   }
+  async function revisarVinculo(revocar=false) {
+    if(ocupado||!jugadorId)return;
+    if(revocar&&(!vinculo||vinculoConsultado!==jugadorId||!window.confirm('¿Revocar este vínculo? Se conservará el historial.')))return;
+    setOcupado(true);setMensaje('');
+    try{
+      if(revocar)await solicitar('revocar-vinculo-convocatoria',{jugadorId,perfilId:vinculo.perfilId,confirmacion:true});
+      const data=await solicitar('consultar-vinculo-convocatoria',{jugadorId});
+      setVinculo(data.vinculo);setVinculoConsultado(jugadorId);
+      if(revocar)setMensaje('Vínculo revocado.');
+    }catch(e){setMensaje(e.message);setVinculo(null);setVinculoConsultado('');}
+    finally{setOcupado(false);}
+  }
   async function vincular() {
     if(ocupado||!jugadorId||!perfilId)return;
     const j=jugadores.find(x=>String(x.id)===jugadorId),p=(Array.isArray(perfiles)?perfiles:[]).find(x=>String(x.id)===perfilId);
     if(!j||!p||!window.confirm('Confirma que '+j.nombre+' y '+p.nombre+' corresponden a la misma persona.'))return;
     setOcupado(true);setMensaje('');
-    try{await solicitar('vincular-ficha-convocatoria',{jugadorId,perfilId,confirmacion:true});setMensaje('Vínculo registrado.');setPerfilId('');}
+    try{await solicitar('vincular-ficha-convocatoria',{jugadorId,perfilId,confirmacion:true});setMensaje('Vínculo registrado.');setVinculo({perfilId});setVinculoConsultado(jugadorId);setPerfilId('');}
     catch(e){setMensaje(e.message);}
     finally{setOcupado(false);}
   }
@@ -13804,18 +13818,21 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
   return <section className="card" style={{padding:16,display:'grid',gap:12}}>
     <h2 style={{color:'#f4d36a'}}>Convocatorias</h2>
     <p>Selecciona un partido y un jugador. La convocatoria no modifica su respuesta de asistencia.</p>
-    <select aria-label="Partido" value={partidoId} disabled={ocupado} onChange={e=>{setPartidoId(e.target.value);setRegistros([]);setCargado('');setJugadorId('');setPerfilId('');setMensaje('');}}>
+    <select aria-label="Partido" value={partidoId} disabled={ocupado} onChange={e=>{setPartidoId(e.target.value);setRegistros([]);setCargado('');setJugadorId('');setPerfilId('');setVinculo(null);setVinculoConsultado('');setMensaje('');}}>
       <option value="">Seleccionar partido</option>
       {partidos.filter(p=>p.id).map(p=><option key={p.id} value={String(p.id)}>{[p.fecha,p.categoria,p.rival,p.local,p.visitante].filter(Boolean).join(' · ')||p.id}</option>)}
     </select>
     <button type="button" className="btn-rsvp" disabled={!partidoId||ocupado} onClick={()=>cargar()}>Consultar convocatoria</button>
-    <select aria-label="Jugador" value={jugadorId} disabled={ocupado} onChange={e=>{setJugadorId(e.target.value);setPerfilId('');}}>
+    <select aria-label="Jugador" value={jugadorId} disabled={ocupado} onChange={e=>{setJugadorId(e.target.value);setPerfilId('');setVinculo(null);setVinculoConsultado('');}}>
       <option value="">Seleccionar jugador</option>
       {jugadores.filter(j=>j.id&&j.nombre&&(convocatoriaCompatible(partidos.find(p=>String(p.id)===partidoId),j)||registros.some(r=>r.jugadorId===String(j.id)&&r.estado==='convocado'))).map(j=><option key={j.id} value={String(j.id)}>{j.nombre} · {j.categoria}</option>)}
     </select>
     <button type="button" className="btn-rsvp" disabled={ocupado||!jugadorId||!partidoId||cargado!==partidoId} onClick={()=>cargar('convocado')}>Convocar</button>
     <button type="button" className="btn-rsvp" disabled={ocupado||!jugadorId||!partidoId||cargado!==partidoId} onClick={()=>cargar('desconvocado')}>Desconvocar</button>
     <h3>Vincular cuenta del jugador</h3>
+    <button type="button" className="btn-rsvp" disabled={ocupado||!jugadorId} onClick={()=>revisarVinculo()}>Consultar vínculo activo</button>
+    {vinculoConsultado===jugadorId&&jugadorId&&<p>{vinculo?'Cuenta vinculada: '+((Array.isArray(perfiles)?perfiles:[]).find(p=>String(p.id)===vinculo.perfilId)?.nombre||vinculo.perfilId):'Sin vínculo activo'}</p>}
+    {vinculo&&vinculoConsultado===jugadorId&&<button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>revisarVinculo(true)}>Revocar vínculo</button>}
     <p>Directiva debe comprobar la identidad antes de confirmar.</p>
     <select aria-label="Cuenta del jugador" value={perfilId} disabled={ocupado||!jugadorId} onChange={e=>setPerfilId(e.target.value)}><option value="">Seleccionar cuenta</option>{(Array.isArray(perfiles)?perfiles:[]).filter(p=>p.id&&p.rol==='Jugador'&&String(p.nombre||'').trim().toLowerCase()===String(jugadores.find(j=>String(j.id)===jugadorId)?.nombre||'').trim().toLowerCase()).map(p=><option key={p.id} value={String(p.id)}>{p.nombre} · {p.categoria} · {p.correo}</option>)}</select>
     <button type="button" className="btn-rsvp" disabled={ocupado||!jugadorId||!perfilId} onClick={vincular}>Confirmar vínculo</button>

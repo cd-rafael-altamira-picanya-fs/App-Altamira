@@ -2125,6 +2125,15 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, partidoId, actorKey });
     }
 
+    if (req.method === 'POST' && req.body?.action === 'consultar-vinculo-convocatoria') {
+      const user=await authorizeAttendance(req,auth,true);
+      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
+      const jugadorId=cleanPartidoId(req.body?.jugadorId);
+      if(!jugadorId)return res.status(400).json({error:'Ficha no válida.'});
+      const v=(await db.collection('vinculos_convocatorias_privados').doc(jugadorId).get()).data();
+      res.setHeader('Cache-Control','private, no-store');
+      return res.status(200).json({ok:true,vinculo:v&&v.estado!=='revocado'?{perfilId:v.perfilId}:null});
+    }
     if (req.method === 'POST' && req.body?.action === 'revocar-vinculo-convocatoria') {
       const user=await authorizeAttendance(req,auth,true);
       if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
