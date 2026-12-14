@@ -1419,6 +1419,23 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, total: snap.size, resumen });
     }
 
+    // Revisión de vínculos históricos: consulta individual, sin modificar asistencias.
+    if (req.method === 'GET' && req.query?.tipo === 'revisar-vinculo-asistencia') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error || user.management?.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva.'});
+      const credentials = await db.collection('gestion_seguridad').doc('perfiles').get();
+      if (credentials.data()?.credenciales?.directiva?.mustChangePassword !== false) return res.status(403).json({error:'Actualiza primero tu contraseña individual.'});
+      const id = String(req.query?.perfilId || '');
+      if (!id || id.includes('/') || id === '.' || id === '..' || Buffer.byteLength(id,'utf8') > 1500) return res.status(400).json({error:'Ficha no válida.'});
+      const ficha = (await db.collection('perfiles').doc(id).get()).data();
+      if (!ficha || ficha.rol !== 'Jugador') return res.status(404).json({error:'Ficha no disponible.'});
+      const snap = await db.collection('asistencias_sesiones').where('nombre','==',String(ficha.nombre || '')).limit(501).get();
+      if (snap.size > 500) return res.status(409).json({error:'Demasiadas coincidencias para revisar.'});
+      const candidatos = snap.docs.filter(d=>!d.data().perfilId && d.data().categoria === ficha.categoria).map(d=>{const x=d.data();return {id:d.id,fecha:x.fecha,tipo:x.tipo,estado:x.estado};});
+      await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'revisar_vinculos_asistencia',resource:'asistencias_sesiones',resourceId:id});
+      return res.status(200).json({ok:true,soloLectura:true,candidatos,advertencia:'Coincidencias orientativas; no acreditan identidad.'});
+    }
+
     // Ficha privada: lectura propia, sin exponer datos de otros jugadores.
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'mi-ficha-privada') {
       const user = await authorizeAttendance(req, auth, false);
