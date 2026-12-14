@@ -13811,6 +13811,21 @@ function MiConvocatoriaPartido({partidoId, uid}) {
   </div>;
 }
 
+function PanelDesplazamientoPartido({partido}) {
+  if(!partido)return null;
+  const destino=String(partido.pabellon||'').trim();
+  const mapa=construirUrlGoogleMapsPartido(destino,partido.urlMapa||'');
+  const datos=[partido.fecha,partido.hora,partido.categoria,partido.rival].filter(Boolean).join(' · ');
+  return <section style={{border:'1px solid rgba(202,170,53,.4)',borderRadius:10,padding:12}}>
+    <h4 style={{color:'#f4d36a'}}>Desplazamiento al encuentro</h4>
+    <p>{datos||'Datos del encuentro pendientes'}</p>
+    <p>Condición: {partido.condicion||'Por confirmar'}</p>
+    <p>Destino: {destino||'Pabellón por confirmar'}</p>
+    {mapa&&<a href={mapa} target="_blank" rel="noopener noreferrer" style={{color:'#7dd3fc',textDecoration:'underline'}}>Pínchame aquí y te guío al encuentro</a>}
+    <p style={{fontSize:12}}>Comprueba el destino antes de salir. La hora del partido no es la hora de reunión.</p>
+  </section>;
+}
+
 function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
   const [perfilId,setPerfilId]=useState('');
   const [vinculo,setVinculo]=useState(null);
@@ -13933,6 +13948,7 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
       ];
       return <div style={{display:'grid',gap:10}}>
         <h3>Seguimiento de la convocatoria</h3>
+        <PanelDesplazamientoPartido partido={partido}/>
         <section style={{border:'1px solid rgba(202,170,53,.4)',borderRadius:10,padding:12}}>
           <h4 style={{color:'#f4d36a'}}>Confirmaciones individuales de convocados</h4>
           <button type="button" className="btn-rsvp" disabled={ocupado} onClick={consultarConfirmaciones}>Consultar / actualizar confirmaciones</button>
