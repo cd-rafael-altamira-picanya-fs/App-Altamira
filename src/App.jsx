@@ -9767,7 +9767,7 @@ export default function App() {
         <style>{`
           @media screen {
             html body #root main.altamira-tema-corporativo :is(.card,.medallas-ranking-fila,.premios-retirados-fila,.premios-ficha-jugador,.premios-estado-sincronizacion,.premios-historial-fila):not(:is(.premios-diploma-modelo1,.premios-diploma-modelo1 *,.premios-diploma-hoja,.premios-diploma-hoja *,.alert-banner,.alert-banner *,.alerta-sistema-card,.alerta-sistema-card *,[role="dialog"],[role="dialog"] *,.auth-card,.auth-card *)) {
-              background:linear-gradient(145deg,#102b4e,#0b1c31) !important;
+              background:radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%) !important;
               border:1px solid #caaa35 !important;
               color:#fff !important; -webkit-text-fill-color:#fff !important;
             }
@@ -10764,7 +10764,7 @@ export default function App() {
                 </button>
               )}
             </div>
-            <div className="card" style={{padding:14,background:'linear-gradient(145deg,#102b4e,#0b1c31)',border:'1px solid rgba(202,170,53,.65)'}}>
+            <div className="card" style={{padding:14,background:'radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%)',border:'1px solid rgba(202,170,53,.65)'}}>
               <div style={{color:'#f4d36a',fontWeight:900,fontSize:19}}>🏆 ALTAMIRA · HALL OF FAME</div>
               <p style={{color:'#e2e8f0',fontSize:12,margin:'5px 0 0'}}>Reconocemos el esfuerzo, la evolución, el compromiso y el compañerismo de todo el club.</p>
               <div style={{color:'#fff',fontSize:12,marginTop:8}}>Temporada actual: <strong className="premios-texto-dorado" style={{color:'#f4d36a'}}>{medallasDatos.temporadaActual}</strong> · Ranking público por categoría.</div>
@@ -10805,7 +10805,7 @@ export default function App() {
               {CATEGORIAS_VISIBLES_CLUB.map(cat=><button key={cat} type="button" className={`category-pill ${normalizarCategoria(medallasCategoria)===normalizarCategoria(cat)?'active':''}`} onClick={()=>setMedallasCategoria(cat)}>{String(cat).replace(/[♂♀]/g,'').trim()}{String(cat).includes('♀')?' ♀':String(cat).includes('♂')?' ♂':''}</button>)}
             </div>
 
-            <section className="card altamira-salon-fama" style={{marginTop:14,padding:14,background:'linear-gradient(145deg,#102b4e,#0b1c31)',border:'1px solid rgba(202,170,53,.75)',color:'#ffffff'}}>
+            <section className="card altamira-salon-fama" style={{marginTop:14,padding:14,background:'radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%)',border:'1px solid rgba(202,170,53,.75)',color:'#ffffff'}}>
               <div style={{display:'flex',alignItems:'center',gap:9,flexWrap:'wrap'}}>
                 <span style={{fontSize:28}}>🏛️</span>
                 <div style={{minWidth:0,flex:1}}>
@@ -10880,7 +10880,7 @@ export default function App() {
               const nivelColeccion=(total)=>total>=10?{nombre:'Platino',color:'#64748b',siguiente:null}:total>=6?{nombre:'Oro',color:'#b7791f',siguiente:10}:total>=3?{nombre:'Plata',color:'#64748b',siguiente:6}:total>=1?{nombre:'Bronce',color:'#9a5b32',siguiente:3}:{nombre:'Sin nivel',color:'#64748b',siguiente:1};
               const recientes=[...premiosActivos].sort((x,y)=>String(y.fecha||'').localeCompare(String(x.fecha||''))).slice(0,5);
               return <section style={{marginTop:14,display:'grid',gap:10}}>
-                <div className="card" style={{padding:13,background:'linear-gradient(145deg,#102b4e,#0b1c31)',border:'1px solid rgba(202,170,53,.65)',color:'#fff'}}>
+                <div className="card" style={{padding:13,background:'radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%)',border:'1px solid rgba(202,170,53,.65)',color:'#fff'}}>
                   <strong className="premios-texto-dorado" style={{color:'#f4d36a'}}>📊 Resumen estadístico de premios</strong>
                   <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(115px,1fr))',gap:8,marginTop:10}}>
                     <div style={{background:'rgba(255,255,255,.1)',borderRadius:9,padding:9}}><span style={{fontSize:10,color:'#dbeafe'}}>Reconocimientos</span><strong style={{display:'block',fontSize:22,color:'#fff'}}>{premiosActivos.length}</strong></div>
@@ -10973,14 +10973,14 @@ export default function App() {
               ).sort((a,b)=>String(b.retiradoEn||b.fecha||'').localeCompare(String(a.retiradoEn||a.fecha||'')));
               return (
                 <section className="card premios-retirados-panel" style={{marginTop:12,padding:12,background:'#fff',color:'#111827',border:'1px solid rgba(202,170,53,.55)'}}><style>{`
-                html body #root .medallas-ranking-lista .medallas-ranking-fila.medallas-ranking-fila.medallas-ranking-fila, html body #root .premios-retirados-panel .premios-retirados-fila.premios-retirados-fila.premios-retirados-fila, html body #root .premios-retirados-panel .premios-retirados-toggle.premios-retirados-toggle.premios-retirados-toggle { background:linear-gradient(145deg,#102b4e,#0b1c31) !important; background-color:#102b4e !important; background-image:linear-gradient(145deg,#102b4e,#0b1c31) !important; color:#fff !important; -webkit-text-fill-color:#fff !important; border:1px solid #caaa35 !important; }
+                html body #root .medallas-ranking-lista .medallas-ranking-fila.medallas-ranking-fila.medallas-ranking-fila, html body #root .premios-retirados-panel .premios-retirados-fila.premios-retirados-fila.premios-retirados-fila, html body #root .premios-retirados-panel .premios-retirados-toggle.premios-retirados-toggle.premios-retirados-toggle { background:radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%) !important; background-color:#102b4e !important; background-image:radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%) !important; color:#fff !important; -webkit-text-fill-color:#fff !important; border:1px solid #caaa35 !important; }
                 html body #root .medallas-ranking-lista .medallas-ranking-fila.medallas-ranking-fila.medallas-ranking-fila *, html body #root .premios-retirados-panel .premios-retirados-fila.premios-retirados-fila.premios-retirados-fila *, html body #root .premios-retirados-panel .premios-retirados-toggle.premios-retirados-toggle.premios-retirados-toggle * { color:#fff !important; -webkit-text-fill-color:#fff !important; }
                 html body #root .medallas-ranking-lista .medallas-ranking-fila.medallas-ranking-fila.medallas-ranking-fila .premios-resumen-nombre, html body #root .premios-retirados-panel .premios-retirados-fila.premios-retirados-fila.premios-retirados-fila .premios-retirados-nombre { color:#caaa35 !important; -webkit-text-fill-color:#caaa35 !important; }
                 html body #root .premios-retirados-panel .premios-retirados-fila.premios-retirados-fila.premios-retirados-fila .premios-retirados-etiqueta { background:#991b1b !important; color:#fff !important; -webkit-text-fill-color:#fff !important; }
               html body #root .premios-retirados-panel .premios-retirados-toggle.premios-retirados-toggle.premios-retirados-toggle span, html body #root .premios-retirados-panel .premios-retirados-fila.premios-retirados-fila.premios-retirados-fila div, html body #root .premios-retirados-panel .premios-retirados-fila.premios-retirados-fila.premios-retirados-fila strong, html body #root .premios-retirados-panel .premios-retirados-fila.premios-retirados-fila.premios-retirados-fila span:not(.premios-retirados-etiqueta), html body #root .medallas-ranking-lista .medallas-ranking-fila.medallas-ranking-fila.medallas-ranking-fila * { background:transparent !important; background-color:transparent !important; background-image:none !important; }
 
  @media screen {
- html body #root .medallas-club-section .medallas-galeria-tarjeta.medallas-galeria-tarjeta, html body #root .medallas-club-section .premios-guia-medallas.premios-guia-medallas {background:linear-gradient(145deg,#102b4e,#0b1c31) !important; border:1px solid #caaa35 !important; color:#fff !important; -webkit-text-fill-color:#fff !important;}
+ html body #root .medallas-club-section .medallas-galeria-tarjeta.medallas-galeria-tarjeta, html body #root .medallas-club-section .premios-guia-medallas.premios-guia-medallas {background:radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%) !important; border:1px solid #caaa35 !important; color:#fff !important; -webkit-text-fill-color:#fff !important;}
  html body #root .medallas-club-section .medallas-galeria-tarjeta.medallas-galeria-tarjeta div, html body #root .medallas-club-section .premios-guia-medallas.premios-guia-medallas :is(ul,li,strong,p) {background:transparent !important; color:#fff !important; -webkit-text-fill-color:#fff !important; opacity:1 !important;}
  html body #root .medallas-club-section .medallas-galeria-tarjeta.medallas-galeria-tarjeta :is(.medallas-galeria-titulo,.medallas-galeria-jugador), html body #root .medallas-club-section .premios-guia-medallas.premios-guia-medallas strong {color:#caaa35 !important; -webkit-text-fill-color:#caaa35 !important;}
  }
@@ -11019,7 +11019,7 @@ export default function App() {
               );
             })()}
 
-            <section className="card" style={{marginTop:14,padding:13,background:'linear-gradient(145deg,#102b4e,#0b1c31)',border:'1px solid rgba(202,170,53,.65)',color:'#fff'}}>
+            <section className="card" style={{marginTop:14,padding:13,background:'radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%)',border:'1px solid rgba(202,170,53,.65)',color:'#fff'}}>
               <strong className="premios-texto-dorado" style={{color:'#f4d36a',fontSize:16}}>🏆 Distinciones de temporada</strong>
               <p style={{fontSize:11,color:'#e2e8f0',margin:'5px 0 10px'}}>Reconocimientos especiales para cerrar cada temporada. Se conceden manualmente por el cuerpo técnico, con motivo y temporada guardados.</p>
               {(() => {
