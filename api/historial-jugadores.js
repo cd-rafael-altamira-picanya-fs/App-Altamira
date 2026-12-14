@@ -1338,7 +1338,7 @@ export default async function handler(req, res) {
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'tareas-directiva') {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({ error: user.error });
-      if (!['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({ error: 'Solo Directiva puede consultar estas tareas.' });
+      if (user.management?.profileId !== 'directiva') return res.status(403).json({ error: 'Solo Directiva puede consultar estas tareas.' });
       const snap = await db.collection('tareas_directiva').limit(300).get();
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'consultar_tareas_directiva', resource:'tareas_directiva', resourceId:'listado' });
       const tareas = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => {
@@ -1452,7 +1452,7 @@ export default async function handler(req, res) {
     if (req.method === 'POST' && ['crear-tarea-directiva', 'actualizar-tarea-directiva', 'estado-tarea-directiva', 'archivar-tarea-directiva'].includes(String(req.body?.action || ''))) {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({ error: user.error });
-      if (!['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({ error: 'Solo Directiva puede gestionar estas tareas.' });
+      if (user.management?.profileId !== 'directiva') return res.status(403).json({ error: 'Solo Directiva puede gestionar estas tareas.' });
       const actionTarea = String(req.body.action);
       const tareaId = String(req.body?.tareaId || '').trim();
       const refTarea = tareaId && /^[a-zA-Z0-9_-]{1,180}$/.test(tareaId) ? db.collection('tareas_directiva').doc(tareaId) : null;
@@ -1466,7 +1466,7 @@ export default async function handler(req, res) {
         const fechaLimite = String(raw.fechaLimite || '').trim();
         const prioridad = String(raw.prioridad || 'media').trim();
         if (titulo.length < 2) return res.status(400).json({ error: 'El título debe tener al menos 2 caracteres.' });
-        if (fechaLimite && !/^\d{4}-\d{2}-\d{2}$/.test(fechaLimite)) return res.status(400).json({ error: 'La fecha límite no es válida.' });
+        if (fechaLimite) { const p=fechaLimite.split('-').map(Number); const d=new Date(Date.UTC(p[0],p[1]-1,p[2])); if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaLimite) || p[0]<2020 || p[0]>2100 || d.toISOString().slice(0,10)!==fechaLimite) return res.status(400).json({ error: 'La fecha límite no es una fecha real válida.' }); }
         if (!['baja', 'media', 'alta', 'urgente'].includes(prioridad)) return res.status(400).json({ error: 'La prioridad no es válida.' });
         const campos = { titulo, descripcion, responsable, fechaLimite, prioridad };
         if (actionTarea === 'crear-tarea-directiva') {
