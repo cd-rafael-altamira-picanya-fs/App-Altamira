@@ -58,7 +58,7 @@ export default async function handler(req,res){
   }
   const bearer=String(req.headers.authorization||'');const token=bearer.startsWith('Bearer ')?bearer.slice(7):'';
   if(!token)return res.status(401).json({error:'Inicia sesión con la cuenta verificada de gestión.'});
-  const decoded=await auth.verifyIdToken(token, true);const session=directiva(req);
+  let decoded;try{decoded=await auth.verifyIdToken(token, true);}catch(error){if(['auth/id-token-expired','auth/id-token-revoked','auth/invalid-id-token','auth/argument-error','auth/user-disabled','auth/user-not-found'].includes(error?.code))return res.status(401).json({error:'La sesión de gestión no es válida o ha caducado.'});throw error;}const session=directiva(req);
   if(decoded.email_verified!==true||String(decoded.email||'').trim().toLowerCase()!=='texterdgc@gmail.com'||!session||session.uid!==decoded.uid)return res.status(403).json({error:'Solo Directiva con sesión individual vinculada a esta cuenta puede gestionar las inscripciones.'});
    const credencial=(await store.collection('gestion_seguridad').doc('perfiles').get()).data()?.credenciales?.directiva;
    if(!credencial||credencial.mustChangePassword!==false||(credencial.sessionVersion||0)!==(session.sessionVersion||0))return res.status(403).json({error:'La sesión de Directiva ha caducado, ha sido revocada o requiere cambiar la contraseña.'});
