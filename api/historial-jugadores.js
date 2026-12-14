@@ -1361,6 +1361,28 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, leidos: snap.docs.map(item => String(item.data().avisoId || '')).filter(Boolean) });
     }
 
+    // Informe agregado de asistencia propia; no incluye datos de terceros.
+    if (req.method === 'GET' && String(req.query?.tipo || '') === 'mi-informe-asistencia') {
+      const user = await authorizeAttendance(req, auth, false);
+      if (user.error || user.management) return res.status(403).json({ error: 'Solo el titular de la ficha.' });
+      const id = String(req.query?.perfilId || '');
+      if (!id || id.includes('/') || id === '.' || id === '..' || Buffer.byteLength(id, 'utf8') > 1500) return res.status(400).json({ error: 'Ficha no válida.' });
+      const ficha = (await db.collection('perfiles').doc(id).get()).data();
+      if (!ficha || ficha.authUid !== user.uid || ficha.rol !== 'Jugador') return res.status(403).json({ error: 'Ficha no autorizada.' });
+      const slug = v => String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+      const dorsal = String(ficha.dorsal || '').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'') || 'sin_dorsal';
+      const key = slug(ficha.nombre) && slug(ficha.categoria) ? 'jugador:'+slug(ficha.nombre)+':'+slug(ficha.categoria)+':'+dorsal : 'id:'+id;
+      const snap = await db.collection('asistencias_sesiones').where('playerKey','==',key).limit(1001).get();
+      if (snap.size > 1000) return res.status(409).json({ error: 'Historial demasiado extenso.' });
+      const resumen = { asistio: 0, falto: 0, justificada: 0, retraso: 0, otros: 0 };
+      for (const doc of snap.docs) {
+        const estado = doc.data().estado;
+        if (['asistio','falto','justificada','retraso'].includes(estado)) resumen[estado]++;
+        else resumen.otros++;
+      }
+      return res.status(200).json({ ok: true, total: snap.size, resumen });
+    }
+
     // Ficha privada: lectura propia, sin exponer datos de otros jugadores.
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'mi-ficha-privada') {
       const user = await authorizeAttendance(req, auth, false);
