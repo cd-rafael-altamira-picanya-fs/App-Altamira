@@ -7852,7 +7852,7 @@ export default function App() {
     } catch (error) {
       const mensajes = {
         'auth/invalid-email': 'El correo electrónico no es válido.',
-        'auth/user-not-found': 'No encontramos una cuenta con ese correo.',
+        'auth/user-not-found': 'Si existe una cuenta con ese correo, recibirás un mensaje para restablecer la contraseña. Revisa también la carpeta de spam.',
         'auth/too-many-requests': 'Se han realizado demasiadas solicitudes. Espera un poco y vuelve a intentarlo.',
         'auth/network-request-failed': 'No hay conexión. Comprueba internet e inténtalo de nuevo.'
       };
