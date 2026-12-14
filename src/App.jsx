@@ -4453,6 +4453,46 @@ function PanelFichaPrivada({ perfilId }) {
   </section>;
 }
 
+function PanelPapeleraFamiliares({perfilId}){
+  const [lista,setLista]=useState(null);
+  const [confirmado,setConfirmado]=useState('');
+  const [ocupado,setOcupado]=useState(false);
+  const [mensaje,setMensaje]=useState('');
+  async function operar(c){
+    if(ocupado||(c&&confirmado!==c.id))return;
+    setOcupado(true);setMensaje('');setConfirmado('');
+    try{
+      const token=await auth.currentUser?.getIdToken();
+      if(!token)throw new Error('Inicia sesión.');
+      const headers={Authorization:'Bearer '+token,'Content-Type':'application/json'};
+      if(c){
+        const res=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',headers,body:JSON.stringify({action:'recuperar-familiar-retirado',perfilId,archivoId:c.id,confirmacion:true,autorizacionContacto:true})});
+        const data=await res.json();
+        if(!res.ok||!data.ok)throw new Error(data.error||'No se pudo recuperar.');
+        setLista(prev=>prev.filter(x=>x.id!==c.id));
+        setMensaje('Familiar recuperado sin verificar. Actualiza la consulta de familiares activos.');
+        return;
+      }
+      const res=await fetch('/api/historial-jugadores?'+new URLSearchParams({tipo:'mis-familiares-retirados',perfilId}),{cache:'no-store',credentials:'same-origin',headers});
+      const data=await res.json();
+      if(!res.ok||!data.ok||!Array.isArray(data.contactos))throw new Error(data.error||'No se pudo consultar la papelera.');
+      setLista(data.contactos);
+    }catch(e){setMensaje(e.message);}
+    finally{setOcupado(false);}
+  }
+  return <section className="card form-box">
+    <div className="info-card-title"><Shield size={17}/> Papelera de familiares</div>
+    <p className="info-card-sub">Consulta de los últimos 100 registros archivados. Recuperar no concede permisos ni restablece verificaciones.</p>
+    <button type="button" className="btn-primary" disabled={ocupado} onClick={()=>operar(null)}>Consultar papelera</button>
+    {mensaje&&<p role="status">{mensaje}</p>}
+    {lista&&<div className="info-card-sub">
+      {!lista.length&&<p>No hay contactos recuperables en esta consulta.</p>}
+      {lista.map(c=><div key={c.id} style={{padding:8,borderBottom:'1px solid rgba(202,170,53,.25)'}}><strong>{c.nombre}</strong><p>{c.telefono} · {({madre:'Madre',padre:'Padre',tutor_legal:'Tutor legal',otro_familiar:'Otro familiar'})[c.relacion]}</p><label><input type="checkbox" checked={confirmado===c.id} disabled={ocupado} onChange={e=>setConfirmado(e.target.checked?c.id:'')}/> Confirmo la recuperación y que el familiar autoriza el contacto.</label><button type="button" className="btn-rsvp" disabled={ocupado||confirmado!==c.id} onClick={()=>operar(c)}>Recuperar familiar</button></div>)}
+      <button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setLista(null);setConfirmado('');setMensaje('');}}>Ocultar papelera</button>
+    </div>}
+  </section>;
+}
+
 function PanelFamiliaresAdicionales({perfilId}){
   const [contactos,setContactos]=useState(null);
   const [editando,setEditando]=useState(null);
@@ -13049,6 +13089,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelInformeAsistencia key={perfil.id} perfilId={perfil.id} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelContactoTutor key={perfil.id} perfilId={perfil.id} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelFamiliaresAdicionales key={perfil.id} perfilId={perfil.id} />}
+                {perfil?.rol === 'Jugador' && perfil.id && <PanelPapeleraFamiliares key={perfil.id} perfilId={perfil.id} />}
                 {perfil?.rol === 'Jugador' && !perfil?.gestionProfileId && (
                   <div className="card form-box">
                     <div className="info-card-title">Seguridad de la cuenta</div>
