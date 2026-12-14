@@ -71,6 +71,20 @@ export default async function handler(req, res) {
     }
     const { auth, db } = services();
     const action = String(req.body?.action || '');
+    if (action === 'list-profiles') {
+      const bearer = String(req.headers.authorization || '');
+      if (!bearer.startsWith('Bearer ')) return res.status(401).json({error:'Sesión de Firebase requerida.'});
+      const decoded = await auth.verifyIdToken(bearer.slice(7), true);
+      if (decoded.email_verified !== true || String(decoded.email || '').toLowerCase() !== 'texterdgc@gmail.com') return res.status(403).json({error:'Cuenta no autorizada.'});
+      const perfiles = [];
+      for (const [profileId, p] of Object.entries(PROFILES)) {
+        const snap = await db.collection('perfiles').where('nombre','==',p.nombre).limit(10).get();
+        const matches = snap.docs.filter(d=>d.data().rol===p.rol);
+        if(matches.length!==1) return res.status(409).json({error:'No se pudo identificar de forma inequívoca el perfil '+p.nombre+'.'});
+        perfiles.push({id:matches[0].id,nombre:p.nombre,rol:p.rol,categoria:String(matches[0].data().categoria||p.rol),gestionProfileId:profileId});
+      }
+      return res.status(200).json({ok:true,perfiles});
+    }
     if (action === 'bootstrap') {
       const bearer = String(req.headers.authorization || '');
       const token = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
