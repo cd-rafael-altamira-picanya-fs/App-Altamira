@@ -63,7 +63,7 @@ export default async function handler(req, res) {
 
   try {
     const { store, auth } = services();
-    const decoded = await auth.verifyIdToken(token);
+    const decoded = await auth.verifyIdToken(token, true);
     const session = verificarDirectiva(req);
     if (decoded.email_verified !== true || String(decoded.email || '').trim().toLowerCase() !== 'texterdgc@gmail.com' ||
         !session || session.uid !== decoded.uid) {
