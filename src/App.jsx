@@ -6146,6 +6146,7 @@ export default function App() {
   const [guardandoAreaDirectiva, setGuardandoAreaDirectiva] = useState(false);
   const [errorAreaDirectiva, setErrorAreaDirectiva] = useState('');
   const [filtroAreaDirectiva, setFiltroAreaDirectivaState] = useState(() => { try { const v=sessionStorage.getItem('cdra_filtro_area_directiva') || localStorage.getItem('cdra_filtro_area_directiva'); return ['activos','todos'].includes(v) ? v : 'activos'; } catch { return 'activos'; } });
+  const [filtroTipoDocumento,setFiltroTipoDocumento] = useState('todos');
   const [busquedaAreaDirectiva, setBusquedaAreaDirectiva] = useState('');
   const [jugadorSeguimientoId, setJugadorSeguimientoId] = useState('');
   const [notasSeguimientoJugador, setNotasSeguimientoJugador] = useState([]);
@@ -13299,6 +13300,9 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                           <option value="activos">Activos</option><option value="todos">Todos, incluidos archivados</option>{['documentacion_jugadores','renovaciones'].includes(areaDirectivaActual.area) && <><option value="caducados">{areaDirectivaActual.area==='renovaciones'?'Plazo vencido':'Caducados'}</option><option value="proximos">Vencen en 30 días</option></>}
                         </ClubSelect>
                       </div>
+                      {areaDirectivaActual.area==='documentacion_jugadores' && <ClubSelect className="directiva-area-filter" aria-label="Filtrar por clase de documento" value={filtroTipoDocumento} onChange={e=>setFiltroTipoDocumento(e.target.value)} style={{padding:8,borderRadius:8}}>
+                        <option value="todos">Todas las clases</option><option value="licencia_federativa">Licencias federativas</option><option value="certificado">Certificados</option><option value="justificante">Justificantes</option><option value="otro">Otros</option><option value="sin_clasificar">Sin clasificar</option>
+                      </ClubSelect>}
                       {cargandoAreaDirectiva ? <p className="info-card-sub">Cargando registros…</p> : (() => {
                         const termino=busquedaAreaDirectiva.trim().toLocaleLowerCase('es');
                         const hoyMadrid = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -13310,7 +13314,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                           const dias = (Date.parse(fecha+'T00:00:00Z')-Date.parse(hoyMadrid+'T00:00:00Z'))/86400000;
                           return Number.isFinite(dias) ? dias : null;
                         };
-                        const visibles=registrosAreaDirectiva.filter(r=>(filtroAreaDirectiva==='todos'||!r.archivado)&&(!['documentacion_jugadores','renovaciones'].includes(areaDirectivaActual.area)||!['caducados','proximos'].includes(filtroAreaDirectiva)||(diasVencimiento(r)!==null&&(filtroAreaDirectiva==='caducados'?diasVencimiento(r)<0:diasVencimiento(r)>=0&&diasVencimiento(r)<=30)))&&(!termino||Object.values(r.datos||{}).some(v=>String(v??'').toLocaleLowerCase('es').includes(termino)))).sort((a,b)=>areaDirectivaActual.area==='agenda' ? String(a.datos?.fecha||'9999-12-31').localeCompare(String(b.datos?.fecha||'9999-12-31')) || String(a.datos?.hora||'').localeCompare(String(b.datos?.hora||'')) : 0);
+                        const visibles=registrosAreaDirectiva.filter(r=>(filtroAreaDirectiva==='todos'||!r.archivado)&&(areaDirectivaActual.area!=='documentacion_jugadores'||filtroTipoDocumento==='todos'||(r.datos?.tipoDocumento||'sin_clasificar')===filtroTipoDocumento)&&(!['documentacion_jugadores','renovaciones'].includes(areaDirectivaActual.area)||!['caducados','proximos'].includes(filtroAreaDirectiva)||(diasVencimiento(r)!==null&&(filtroAreaDirectiva==='caducados'?diasVencimiento(r)<0:diasVencimiento(r)>=0&&diasVencimiento(r)<=30)))&&(!termino||Object.values(r.datos||{}).some(v=>String(v??'').toLocaleLowerCase('es').includes(termino)))).sort((a,b)=>areaDirectivaActual.area==='agenda' ? String(a.datos?.fecha||'9999-12-31').localeCompare(String(b.datos?.fecha||'9999-12-31')) || String(a.datos?.hora||'').localeCompare(String(b.datos?.hora||'')) : 0);
                         if(!visibles.length)return <p className="info-card-sub">No hay registros que coincidan con los filtros.</p>;
                         return <div style={{display:'grid',gap:9}}>{visibles.map(registro=>(
                           <article key={registro.id} className="card" style={{padding:12,border:'1px solid rgba(202,170,53,.3)'}}>
