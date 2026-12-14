@@ -456,6 +456,29 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true,accesoConcedido:false});
     }
 
+    // Solicitud de autorización específica: pendiente de revisión, nunca concede acceso.
+    if(req.method==='POST' && req.body?.action==='registrar-solicitud-autorizacion-familiar'){
+      const user=await authorizeAttendance(req,auth,true);
+      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
+      const cred=(await db.collection('gestion_seguridad').doc('perfiles').get()).data();
+      if(cred?.credenciales?.directiva?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza la contraseña.'});
+      const id=String(req.body?.perfilId||''),revisionId=String(req.body?.revisionId||''),finalidad=String(req.body?.finalidad||'');
+      if(!id||id.includes('/')||id==='.'||id==='..'||Buffer.byteLength(id,'utf8')>1500||!/^[A-Za-z0-9]{20}$/.test(revisionId)||!['asistencia','comunicaciones_deportivas'].includes(finalidad)||req.body?.confirmacion!==true)return res.status(400).json({error:'Solicitud no válida.'});
+      const revisionRef=db.collection('revisiones_representacion_privadas').doc(id).collection('revisiones').doc(revisionId);
+      const ref=db.collection('autorizaciones_familiares_privadas').doc(id).collection('solicitudes').doc(createHash('sha256').update(revisionId+':'+finalidad).digest('hex'));
+      const ok=await db.runTransaction(async tx=>{
+        const p=(await tx.get(db.collection('perfiles').doc(id))).data(),rev=(await tx.get(revisionRef)).data(),existente=await tx.get(ref);
+        if(p?.rol!=='Jugador'||!p.authUid||rev?.estado!=='revision_documental_registrada'||existente.exists)return false;
+        const c=rev.contactoId==='principal'?(await tx.get(db.collection('contactos_tutores_privados').doc(id))).data():(await tx.get(db.collection('contactos_familiares_adicionales').doc(id))).data()?.contactos?.find(x=>x.id===rev.contactoId);
+        if(!c?.verificado||createHash('sha256').update(JSON.stringify([c.nombre,c.telefono,c.relacion])).digest('hex')!==rev.huellaContacto)return false;
+        tx.create(ref,{revisionId,contactoId:rev.contactoId,finalidad,estado:'pendiente_revision',accesoConcedido:false,creadoPor:user.management.profileId,creadoEn:FieldValue.serverTimestamp()});
+        tx.set(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:'Directiva',action:'solicitar_autorizacion_familiar',resource:'autorizaciones_familiares_privadas',resourceId:id,createdAt:FieldValue.serverTimestamp()});
+        return true;
+      });
+      if(!ok)return res.status(409).json({error:'Revisión no disponible, contacto modificado o solicitud existente.'});
+      return res.status(200).json({ok:true,estado:'pendiente_revision',accesoConcedido:false});
+    }
+
     // Estado de permisos familiares: la verificación de contacto nunca concede acceso.
     if(req.method==='GET' && req.query?.tipo==='mis-permisos-familiares'){
       const user=await authorizeAttendance(req,auth,false);
