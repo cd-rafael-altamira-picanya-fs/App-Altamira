@@ -389,6 +389,18 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true,verificado:false});
     }
 
+    // Estado de permisos familiares: la verificación de contacto nunca concede acceso.
+    if(req.method==='GET' && req.query?.tipo==='mis-permisos-familiares'){
+      const user=await authorizeAttendance(req,auth,false);
+      if(user.error||user.management)return res.status(403).json({error:'Solo el titular de la ficha.'});
+      const id=String(req.query?.perfilId||'');
+      if(!id||id.includes('/')||id==='.'||id==='..'||Buffer.byteLength(id,'utf8')>1500)return res.status(400).json({error:'Ficha no válida.'});
+      const p=(await db.collection('perfiles').doc(id).get()).data();
+      if(p?.authUid!==user.uid||p?.rol!=='Jugador')return res.status(403).json({error:'Ficha no autorizada.'});
+      res.setHeader('Cache-Control','private, no-store');
+      return res.status(200).json({ok:true,accesoFamiliarHabilitado:false,verificacionEquivaleAutorizacion:false,permisos:{fichaPrivada:false,asistencia:false,documentacion:false,datosPersonales:false},requiereRevisionDirectiva:true});
+    }
+
     // Contactos adicionales: independientes del contacto principal y sin permisos de acceso.
     if ((req.method === 'GET' && req.query?.tipo === 'mis-contactos-adicionales') ||
         (req.method === 'POST' && req.body?.action === 'anadir-contacto-adicional')) {
