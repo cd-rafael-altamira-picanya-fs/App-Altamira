@@ -2124,6 +2124,16 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, partidoId, actorKey });
     }
 
+    if (req.method === 'POST' && req.body?.action === 'listar-convocados') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error || user.management?.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva puede consultar convocatorias.'});
+      const partidoId = cleanPartidoId(req.body?.partidoId);
+      if (!partidoId) return res.status(400).json({error:'Partido no válido.'});
+      const snap = await db.collection('convocatorias_club').where('partidoId','==',partidoId).limit(501).get();
+      if (snap.size > 500) return res.status(409).json({error:'Demasiados registros para mostrar la convocatoria completa.'});
+      res.setHeader('Cache-Control','no-store');
+      return res.status(200).json({ok:true,registros:snap.docs.map(d=>({jugadorId:d.data().jugadorId,estado:d.data().estado}))});
+    }
     if (req.method === 'POST' && req.body?.action === 'guardar-convocado') {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error || user.management?.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva puede gestionar convocatorias.'});

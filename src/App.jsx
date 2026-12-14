@@ -6284,7 +6284,7 @@ export default function App() {
   const [perfilSubtab, setPerfilSubtabState] = useState(() => {
     const opcionesPerfil = [
       'panel-directiva', 'mi-perfil', 'usuarios', 'colaboraciones',
-      'directiva-tareas', 'directiva-cuotas', 'directiva-renovaciones', 'directiva-documentacion-jugadores', 'directiva-altas-bajas', 'directiva-disponibilidad', 'directiva-protocolo-accidentes', 'directiva-seguro-deportivo', 'directiva-botiquines', 'directiva-inventario',
+      'directiva-tareas', 'directiva-cuotas', 'directiva-renovaciones', 'directiva-documentacion-jugadores', 'directiva-altas-bajas', 'directiva-disponibilidad', 'directiva-protocolo-accidentes', 'directiva-seguro-deportivo', 'directiva-botiquines', 'directiva-convocatorias', 'directiva-inventario',
       'directiva-incidencias', 'directiva-actas', 'directiva-colaboradores',
       'directiva-documentos', 'directiva-economia', 'directiva-seguimiento',
       'directiva-agenda'
@@ -13024,6 +13024,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-protocolo-accidentes');setMenuDirectivaAbierto(false);}}>Protocolo de accidentes</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-seguro-deportivo');setMenuDirectivaAbierto(false);}}>Seguro deportivo</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-botiquines');setMenuDirectivaAbierto(false);}}>Botiquines y caducidades</button>
+                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-convocatorias');setMenuDirectivaAbierto(false);}}>Convocatorias</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-inventario');setMenuDirectivaAbierto(false);}}>Inventario de material</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-incidencias');setMenuDirectivaAbierto(false);}}>Gestión de incidencias</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-actas');setMenuDirectivaAbierto(false);}}>Actas de reuniones</button>
@@ -13385,6 +13386,9 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 <p>El club debe revisar y aprobar esta guía y completar los contactos y el procedimiento de su aseguradora.</p>
                 <button type="button" className="btn-primary" onClick={()=>setPerfilSubtab('panel-directiva')}>Volver al Panel Directiva</button>
               </section>
+            )}
+            {perfilSubtab === 'directiva-convocatorias' && isAdmin && perfil?.gestionProfileId === 'directiva' && (
+              <PanelConvocatoriasClub partidos={partidosLista} jugadores={plantilla} />
             )}
             {perfilSubtab === 'mi-perfil' && (
               <div>
@@ -13757,4 +13761,50 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
 
     </div>
   );
+}
+
+function PanelConvocatoriasClub({partidos,jugadores}) {
+  const [partidoId,setPartidoId]=useState('');
+  const [jugadorId,setJugadorId]=useState('');
+  const [registros,setRegistros]=useState([]);
+  const [ocupado,setOcupado]=useState(false);
+  const [mensaje,setMensaje]=useState('');
+  const [cargado,setCargado]=useState('');
+  async function solicitar(action,extra={}) {
+    const usuario=auth.currentUser;
+    if(!usuario) throw new Error('Inicia sesión con tu cuenta de gestión.');
+    const token=await usuario.getIdToken();
+    const r=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action,partidoId,...extra})});
+    const data=await r.json();
+    if(!r.ok) throw new Error(data.error||'No se pudo completar la operación.');
+    return data;
+  }
+  async function cargar(estado) {
+    if(!partidoId||ocupado)return;
+    setOcupado(true);setMensaje('');setCargado('');
+    try {
+      if(estado) await solicitar('guardar-convocado',{jugadorId,estado});
+      const data=await solicitar('listar-convocados');
+      setRegistros(data.registros||[]);setCargado(partidoId);
+      if(estado)setMensaje('Convocatoria actualizada.');
+    }catch(e){setMensaje(e.message);setRegistros([]);}
+    finally{setOcupado(false);}
+  }
+  return <section className="card" style={{padding:16,display:'grid',gap:12}}>
+    <h2 style={{color:'#f4d36a'}}>Convocatorias</h2>
+    <p>Selecciona un partido y un jugador. La convocatoria no modifica su respuesta de asistencia.</p>
+    <select aria-label="Partido" value={partidoId} disabled={ocupado} onChange={e=>{setPartidoId(e.target.value);setRegistros([]);setCargado('');setJugadorId('');setMensaje('');}}>
+      <option value="">Seleccionar partido</option>
+      {partidos.filter(p=>p.id).map(p=><option key={p.id} value={String(p.id)}>{[p.fecha,p.categoria,p.local,p.visitante].filter(Boolean).join(' · ')||p.id}</option>)}
+    </select>
+    <button type="button" className="btn-rsvp" disabled={!partidoId||ocupado} onClick={()=>cargar()}>Consultar convocatoria</button>
+    <select aria-label="Jugador" value={jugadorId} disabled={ocupado} onChange={e=>setJugadorId(e.target.value)}>
+      <option value="">Seleccionar jugador</option>
+      {jugadores.filter(j=>j.id&&j.nombre&&!esRolSinDorsal(j.rol)).map(j=><option key={j.id} value={String(j.id)}>{j.nombre} · {j.categoria}</option>)}
+    </select>
+    <button type="button" className="btn-rsvp" disabled={ocupado||!jugadorId||!partidoId||cargado!==partidoId} onClick={()=>cargar('convocado')}>Convocar</button>
+    <button type="button" className="btn-rsvp" disabled={ocupado||!jugadorId||!partidoId||cargado!==partidoId} onClick={()=>cargar('desconvocado')}>Desconvocar</button>
+    {mensaje&&<p role="status">{mensaje}</p>}
+    {cargado===partidoId&&partidoId&&<><h3>Jugadores convocados</h3>{registros.filter(r=>r.estado==='convocado').map(r=><p key={r.jugadorId}>{jugadores.find(j=>String(j.id)===r.jugadorId)?.nombre||r.jugadorId}</p>)}{!registros.some(r=>r.estado==='convocado')&&<p>Sin convocados.</p>}</>}
+  </section>;
 }
