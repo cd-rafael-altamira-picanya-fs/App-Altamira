@@ -2124,6 +2124,28 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, partidoId, actorKey });
     }
 
+    if (req.method === 'POST' && req.body?.action === 'guardar-convocado') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error || user.management?.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva puede gestionar convocatorias.'});
+      const partidoId = cleanPartidoId(req.body?.partidoId);
+      const jugadorId = cleanPartidoId(req.body?.jugadorId);
+      const estado = req.body?.estado;
+      if (!partidoId || !jugadorId || !['convocado','desconvocado'].includes(estado)) return res.status(400).json({error:'Partido, jugador o estado no válido.'});
+      const id = createHash('sha256').update(JSON.stringify([partidoId,jugadorId])).digest('hex');
+      const ref = db.collection('convocatorias_club').doc(id);
+      const resultado = await db.runTransaction(async tx => {
+        const [partido,jugador,actual] = await Promise.all([tx.get(db.collection('partidos').doc(partidoId)),tx.get(db.collection('plantilla').doc(jugadorId)),tx.get(ref)]);
+        if (!partido.exists || !jugador.exists) return 'inexistente';
+        if (!actual.exists && estado === 'desconvocado') return 'inexistente';
+        if (actual.exists && actual.data()?.estado === estado) return 'sin_cambios';
+        tx.set(ref,{partidoId,jugadorId,estado,actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp(),...(!actual.exists?{creadoEn:FieldValue.serverTimestamp()}: {})},{merge:true});
+        return 'guardado';
+      });
+      if (resultado === 'inexistente') return res.status(404).json({error:'No existe el partido, jugador o convocatoria indicada.'});
+      if (resultado === 'guardado') await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'guardar_convocado',resource:'convocatorias_club',resourceId:id});
+      return res.status(200).json({ok:true,id,estado,resultado});
+    }
+
     if (req.method === 'POST' && req.body?.action === 'asistencia') {
       const user = await authorizeAttendance(req, auth, false);
       if (user.error) return res.status(403).json({ error: user.error });
