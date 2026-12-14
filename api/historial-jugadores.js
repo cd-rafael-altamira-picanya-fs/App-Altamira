@@ -2203,6 +2203,32 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true,estado:resultado?.estado||null,plan:resultado?.plan||null});
     }
 
+    if(req.method==='POST'&&req.body?.action==='asignar-pasajero'){
+      res.setHeader('Cache-Control','private, no-store');
+      const user=await authorizeAttendance(req,auth,true);
+      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
+      const partidoId=cleanPartidoId(req.body?.partidoId),jugadorId=cleanPartidoId(req.body?.jugadorId);
+      const vehiculoId=req.body?.vehiculoId;
+      if(!partidoId||!jugadorId||typeof vehiculoId!=='string'||!/^[a-f0-9]{64}$/.test(vehiculoId))return res.status(400).json({error:'Asignación no válida.'});
+      const ref=db.collection('transporte_club').doc(partidoId);
+      const convocatoriaId=createHash('sha256').update(JSON.stringify([partidoId,jugadorId])).digest('hex');
+      const resultado=await db.runTransaction(async tx=>{
+        const [transporte,convocatoria]=await Promise.all([tx.get(ref),tx.get(db.collection('convocatorias_club').doc(convocatoriaId))]);
+        const c=convocatoria.data();
+        if(c?.estado!=='convocado'||c.partidoId!==partidoId||c.jugadorId!==jugadorId)return 'Jugador no convocado.';
+        const d=transporte.data(),lista=Array.isArray(d?.vehiculos)?d.vehiculos:[];
+        const v=lista.find(x=>x.id===vehiculoId);
+        if(!v)return 'Vehículo inexistente.';
+        const asignaciones=(Array.isArray(d?.asignaciones)?d.asignaciones:[]).filter(x=>x.jugadorId!==jugadorId);
+        if(asignaciones.filter(x=>x.vehiculoId===vehiculoId).length>=v.plazas)return 'No quedan plazas.';
+        asignaciones.push({jugadorId,vehiculoId});
+        tx.set(ref,{asignaciones,actualizadoEn:FieldValue.serverTimestamp(),actualizadoPor:user.management.nombre},{merge:true});
+        return asignaciones;
+      });
+      if(!Array.isArray(resultado))return res.status(409).json({error:resultado});
+      return res.status(200).json({ok:true,asignaciones:resultado});
+    }
+
     if(req.method==='POST'&&['consultar-vehiculos','guardar-vehiculo'].includes(req.body?.action)){
       res.setHeader('Cache-Control','private, no-store');
       const user=await authorizeAttendance(req,auth,true);
