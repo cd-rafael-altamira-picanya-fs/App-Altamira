@@ -4275,6 +4275,46 @@ function PanelRevisionAsistencia({ perfiles }) {
   </section>;
 }
 
+function PanelRevisionFamiliares({perfiles}){
+  const [id,setId]=useState('');
+  const [lista,setLista]=useState(null);
+  const [confirmado,setConfirmado]=useState('');
+  const [ocupado,setOcupado]=useState(false);
+  const [mensaje,setMensaje]=useState('');
+  async function operar(c){
+    if(ocupado||!id||(c&&confirmado!==c.id))return;
+    setOcupado(true);setMensaje('');setConfirmado('');
+    try{
+      const token=await auth.currentUser?.getIdToken();
+      if(!token)throw new Error('Inicia sesión.');
+      const headers={Authorization:'Bearer '+token,'Content-Type':'application/json'};
+      if(c){
+        const res=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',headers,body:JSON.stringify({action:'revisar-familiar-adicional',perfilId:id,contactoId:c.id,decision:c.verificado?'revocar':'verificar',confirmacion:true,nombre:c.nombre,telefono:c.telefono,relacion:c.relacion})});
+        const data=await res.json();
+        if(!res.ok||!data.ok)throw new Error(data.error||'No se pudo revisar.');
+        setMensaje('Revisión registrada.');
+      }
+      const res=await fetch('/api/historial-jugadores?'+new URLSearchParams({tipo:'familiares-adicionales-directiva',perfilId:id}),{cache:'no-store',credentials:'same-origin',headers});
+      const data=await res.json();
+      if(!res.ok||!data.ok||!Array.isArray(data.contactos))throw new Error('No se pudo actualizar la consulta.');
+      setLista(data.contactos);
+    }catch(e){setMensaje(e.message);setLista(null);}
+    finally{setOcupado(false);}
+  }
+  return <section className="card form-box">
+    <div className="info-card-title"><Shield size={17}/> Revisión de familiares adicionales</div>
+    <p className="info-card-sub">Solo Directiva. No concede permisos de acceso.</p>
+    <label>Jugador<select className="field-input" disabled={ocupado} value={id} onChange={e=>{setId(e.target.value);setLista(null);setConfirmado('');setMensaje('');}}><option value="">Seleccionar jugador</option>{(Array.isArray(perfiles)?perfiles:[]).filter(p=>p?.rol==='Jugador'&&p.id).map(p=><option key={p.id} value={p.id}>{p.nombre} · {p.categoria}</option>)}</select></label>
+    <button type="button" className="btn-primary" disabled={!id||ocupado} onClick={()=>operar(null)}>Consultar familiares</button>
+    {mensaje&&<p role="status">{mensaje}</p>}
+    {lista&&<div className="info-card-sub">
+      {!lista.length&&<p>No hay familiares adicionales.</p>}
+      {lista.map(c=><div key={c.id} style={{padding:8,borderBottom:'1px solid rgba(202,170,53,.25)'}}><strong>{c.nombre}</strong><p>{c.telefono} · {({madre:'Madre',padre:'Padre',tutor_legal:'Tutor legal',otro_familiar:'Otro familiar'})[c.relacion]}</p><p style={{color:c.verificado?'#9fe0b0':'#f4d36a'}}>{c.verificado?'Verificado':'Pendiente de verificar'}</p><label><input type="checkbox" disabled={ocupado} checked={confirmado===c.id} onChange={e=>setConfirmado(e.target.checked?c.id:'')}/>{c.verificado?'Confirmo la revocación.':'He comprobado documentalmente la identidad y relación familiar.'}</label><button type="button" className="btn-rsvp" disabled={ocupado||confirmado!==c.id} onClick={()=>operar(c)}>{c.verificado?'Revocar':'Verificar'}</button></div>)}
+      <button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setLista(null);setConfirmado('');}}>Ocultar datos</button>
+    </div>}
+  </section>;
+}
+
 function PanelTutoresDirectiva({ perfiles }) {
   const [id,setId]=useState('');
   const [resultado,setResultado]=useState(null);
@@ -4448,7 +4488,7 @@ function PanelFamiliaresAdicionales({perfilId}){
     <button type="button" className="btn-primary" disabled={ocupado} onClick={()=>operar(false)}>Consultar familiares</button>
     {mensaje&&<p role="status">{mensaje}</p>}
     {contactos&&<div className="info-card-sub">
-      {contactos.map(c=><div key={c.id}><strong>{c.nombre}</strong><p>{relaciones[c.relacion]} · {c.telefono}</p><p>Pendiente de verificar</p></div>)}
+      {contactos.map(c=><div key={c.id}><strong>{c.nombre}</strong><p>{relaciones[c.relacion]} · {c.telefono}</p><p>{c.verificado?'Verificado':'Pendiente de verificar'}</p></div>)}
       <p>{contactos.length} de 4 contactos adicionales.</p>
       {contactos.length<4&&<fieldset disabled={ocupado} style={{border:0,padding:0,display:'grid',gap:8}}>
         <label>Nombre<input className="field-input" value={nombre} maxLength={120} onChange={e=>setNombre(e.target.value)}/></label>
@@ -12682,6 +12722,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 <PanelCopiasDeportivas />
                 <PanelRevisionCopiaDeportiva />
                 <PanelTutoresDirectiva perfiles={perfilesClub} />
+                <PanelRevisionFamiliares perfiles={perfilesClub} />
                 <PanelRevisionAsistencia perfiles={perfilesClub} />
                 {renderControlRegistroAsistencia()}
 
