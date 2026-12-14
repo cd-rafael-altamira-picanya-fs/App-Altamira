@@ -36,7 +36,7 @@ function verificarSesionGestion(req) {
     const b = Buffer.from(expected);
     if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    if (!PERFILES_GESTION[data.profileId] || data.exp < Math.floor(Date.now() / 1000)) return null;
+    if (!Object.hasOwn(PERFILES_GESTION, data.profileId) || typeof data.uid !== 'string' || !data.uid || data.rol !== PERFILES_GESTION[data.profileId].rol || !Number.isSafeInteger(data.sessionVersion) || data.sessionVersion < 0 || !Number.isSafeInteger(data.exp) || data.exp <= Math.floor(Date.now() / 1000)) return null;
     return { ...data, ...PERFILES_GESTION[data.profileId] };
   } catch {
     return null;
