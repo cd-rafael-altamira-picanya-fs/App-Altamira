@@ -2203,6 +2203,23 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true,estado:resultado?.estado||null,plan:resultado?.plan||null});
     }
 
+    if(req.method==='POST'&&req.body?.action==='retirar-pasajero'){
+      res.setHeader('Cache-Control','private, no-store');
+      const user=await authorizeAttendance(req,auth,true);
+      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
+      const partidoId=cleanPartidoId(req.body?.partidoId),jugadorId=cleanPartidoId(req.body?.jugadorId);
+      if(!partidoId||!jugadorId)return res.status(400).json({error:'Datos no válidos.'});
+      const ref=db.collection('transporte_club').doc(partidoId);
+      const asignaciones=await db.runTransaction(async tx=>{
+        const d=(await tx.get(ref)).data();
+        const lista=Array.isArray(d?.asignaciones)?d.asignaciones:[];
+        const nueva=lista.filter(x=>x.jugadorId!==jugadorId);
+        if(nueva.length!==lista.length)tx.update(ref,{asignaciones:nueva,actualizadoEn:FieldValue.serverTimestamp(),actualizadoPor:user.management.nombre});
+        return nueva;
+      });
+      return res.status(200).json({ok:true,asignaciones});
+    }
+
     if(req.method==='POST'&&req.body?.action==='asignar-pasajero'){
       res.setHeader('Cache-Control','private, no-store');
       const user=await authorizeAttendance(req,auth,true);
