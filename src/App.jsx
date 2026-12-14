@@ -13827,7 +13827,7 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
     if(ocupado||!partidoId||cargado!==partidoId)return;
     const ids=[...new Set(seleccionMultiple)].filter(id=>elegibles.some(j=>String(j.id)===id));
     if(!ids.length||!window.confirm('¿Convocar a '+ids.length+' jugadores?'))return;
-    setOcupado(true);setMensaje('');setCargado('');
+    setOcupado(true);setConfirmaciones(null);setMensaje('');setCargado('');
     let completados=0;const fallos=[];
     try{
       for(const id of ids){
@@ -13839,6 +13839,17 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
       try{const data=await solicitar('listar-convocados');setRegistros(data.registros||[]);setCargado(partidoId);}
       catch(e){setRegistros([]);setMensaje(m=>m+' No se pudo actualizar el listado; consulta de nuevo.');}
     }finally{setOcupado(false);}
+  }
+  const [confirmaciones,setConfirmaciones]=useState(null);
+  async function consultarConfirmaciones(){
+    if(ocupado||!partidoId||cargado!==partidoId)return;
+    setOcupado(true);setConfirmaciones(null);setMensaje('');
+    try{
+      const data=await solicitar('confirmaciones-convocados');
+      if(!Array.isArray(data.registros))throw new Error('Respuesta no válida.');
+      setConfirmaciones(data.registros);
+    }catch(e){setMensaje(e.message);}
+    finally{setOcupado(false);}
   }
   async function solicitar(action,extra={}) {
     const usuario=auth.currentUser;
@@ -13852,7 +13863,7 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
   async function revisarVinculo(revocar=false) {
     if(ocupado||!jugadorId)return;
     if(revocar&&(!vinculo||vinculoConsultado!==jugadorId||!window.confirm('¿Revocar este vínculo? Se conservará el historial.')))return;
-    setOcupado(true);setMensaje('');
+    setOcupado(true);setConfirmaciones(null);setMensaje('');
     try{
       if(revocar)await solicitar('revocar-vinculo-convocatoria',{jugadorId,perfilId:vinculo.perfilId,confirmacion:true});
       const data=await solicitar('consultar-vinculo-convocatoria',{jugadorId});
@@ -13865,14 +13876,14 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
     if(ocupado||!jugadorId||!perfilId)return;
     const j=jugadores.find(x=>String(x.id)===jugadorId),p=(Array.isArray(perfiles)?perfiles:[]).find(x=>String(x.id)===perfilId);
     if(!j||!p||!window.confirm('Confirma que '+j.nombre+' y '+p.nombre+' corresponden a la misma persona.'))return;
-    setOcupado(true);setMensaje('');
+    setOcupado(true);setConfirmaciones(null);setMensaje('');
     try{await solicitar('vincular-ficha-convocatoria',{jugadorId,perfilId,confirmacion:true});setMensaje('Vínculo registrado.');setVinculo({perfilId});setVinculoConsultado(jugadorId);setPerfilId('');}
     catch(e){setMensaje(e.message);}
     finally{setOcupado(false);}
   }
   async function cargar(estado) {
     if(!partidoId||ocupado)return;
-    setOcupado(true);setMensaje('');setCargado('');
+    setOcupado(true);setConfirmaciones(null);setMensaje('');setCargado('');
     try {
       if(estado) await solicitar('guardar-convocado',{jugadorId,estado});
       const data=await solicitar('listar-convocados');
@@ -13884,7 +13895,7 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
   return <section className="card" style={{padding:16,display:'grid',gap:12}}>
     <h2 style={{color:'#f4d36a'}}>Convocatorias</h2>
     <p>Selecciona un partido y un jugador. La convocatoria no modifica su respuesta de asistencia.</p>
-    <select aria-label="Partido" value={partidoId} disabled={ocupado} onChange={e=>{setPartidoId(e.target.value);setSeleccionMultiple([]);setRegistros([]);setCargado('');setJugadorId('');setPerfilId('');setVinculo(null);setVinculoConsultado('');setMensaje('');}}>
+    <select aria-label="Partido" value={partidoId} disabled={ocupado} onChange={e=>{setPartidoId(e.target.value);setConfirmaciones(null);setSeleccionMultiple([]);setRegistros([]);setCargado('');setJugadorId('');setPerfilId('');setVinculo(null);setVinculoConsultado('');setMensaje('');}}>
       <option value="">Seleccionar partido</option>
       {partidos.filter(p=>p.id).map(p=><option key={p.id} value={String(p.id)}>{[p.fecha,p.categoria,p.rival,p.local,p.visitante].filter(Boolean).join(' · ')||p.id}</option>)}
     </select>
@@ -13922,6 +13933,14 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
       ];
       return <div style={{display:'grid',gap:10}}>
         <h3>Seguimiento de la convocatoria</h3>
+        <section style={{border:'1px solid rgba(202,170,53,.4)',borderRadius:10,padding:12}}>
+          <h4 style={{color:'#f4d36a'}}>Confirmaciones individuales de convocados</h4>
+          <button type="button" className="btn-rsvp" disabled={ocupado} onClick={consultarConfirmaciones}>Consultar / actualizar confirmaciones</button>
+          {confirmaciones!==null&&<div>{[['si','Asisto'],['no','No asisto'],['pendiente','Pendientes de responder'],['sin_vinculo','Sin cuenta vinculada']].map(([estado,titulo])=>{
+            const lista=confirmaciones.filter(r=>r.estado===estado);
+            return <section key={estado}><h4 style={{color:'#f4d36a'}}>{titulo} ({lista.length})</h4>{lista.map(r=><p key={r.jugadorId}>{jugadores.find(j=>String(j.id)===String(r.jugadorId))?.nombre||r.jugadorId}</p>)}</section>;
+          })}<p style={{fontSize:12}}>Resultados de la última consulta. No equivalen a asistencia real.</p></div>}
+        </section>
         <section style={{border:'1px solid rgba(202,170,53,.4)',borderRadius:10,padding:12}}>
           <h4 style={{color:'#f4d36a'}}>Disponibilidad comunicada del partido</h4>
           {(()=>{
