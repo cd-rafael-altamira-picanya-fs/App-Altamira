@@ -136,10 +136,13 @@ export default function PremiosPanelComplementario({
       window.alert('Permite las ventanas emergentes para imprimir el diploma.');
       return;
     }
-    const estilosDiploma = diploma.parentElement?.querySelector(':scope > style');
+    const estilosDiploma = Array.from(document.querySelectorAll('style'))
+      .find(elemento => elemento.textContent.includes('.premios-diploma-modelo1 .d1-hoja'));
     const styles = estilosDiploma ? estilosDiploma.outerHTML : '';
-    printWindow.onload = () => {
-      const prepararImpresion = () => {
+    printWindow.onload = async () => {
+      const prepararImpresion = async () => {
+        const imagenes = Array.from(printWindow.document.images);
+        await Promise.all(imagenes.map(img => img.decode ? img.decode().catch(() => {}) : Promise.resolve()));
         const marco = printWindow.document.querySelector('.d1-marco');
         ajustarMarcoDiploma(marco);
         printWindow.requestAnimationFrame(() => {
@@ -149,8 +152,8 @@ export default function PremiosPanelComplementario({
         });
       };
       const fuentes = printWindow.document.fonts?.ready;
-      if (fuentes) fuentes.then(prepararImpresion);
-      else prepararImpresion();
+      if (fuentes) await fuentes;
+      await prepararImpresion();
     };
     printWindow.onafterprint = () => printWindow.close();
     printWindow.document.open();
@@ -158,16 +161,17 @@ export default function PremiosPanelComplementario({
       <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
       <title>Diploma · C.D. Rafael Altamira Picanya</title>${styles}
       <style>
-        @page { size: A4 landscape; margin: 0; }
-        html, body { width:297mm!important; height:210mm!important; min-width:297mm!important; min-height:210mm!important; margin:0!important; padding:0!important; overflow:hidden!important; background:#fff!important; }
-        body { display:block!important; }
-        .premios-panel-diploma { display:block!important; position:static!important; width:297mm!important; height:210mm!important; max-width:none!important; min-height:0!important; margin:0!important; padding:0!important; border:0!important; overflow:hidden!important; box-sizing:border-box!important; page-break-after:avoid!important; break-after:avoid-page!important; }
-        .premios-diploma-print { display:block!important; position:static!important; width:297mm!important; height:210mm!important; max-width:none!important; max-height:210mm!important; margin:0!important; padding:0!important; overflow:hidden!important; box-sizing:border-box!important; }
-        .premios-diploma-modelo1 { width:297mm!important; height:210mm!important; max-width:none!important; margin:0!important; }
-        .premios-diploma-modelo1 .d1-hoja { display:block!important; position:relative!important; width:297mm!important; height:210mm!important; min-height:0!important; max-width:none!important; aspect-ratio:auto!important; margin:0!important; padding:5mm!important; box-sizing:border-box!important; overflow:hidden!important; border:2mm double #caaa35!important; break-inside:avoid!important; page-break-inside:avoid!important; -webkit-print-color-adjust:exact!important; print-color-adjust:exact!important; }
-        .premios-diploma-modelo1 .d1-marco { height:100%!important; min-height:0!important; padding:4mm 7mm!important; box-sizing:border-box!important; }
-        .premios-diploma-modelo1 .d1-reconocimientos { width:88%!important; max-width:88%!important; font-size:7.5pt!important; line-height:1.1!important; }
-        .premios-no-print { display:none!important; }
+        @page { size: 297mm 210mm; margin: 0; }
+        *, *::before, *::after { box-sizing:border-box!important; }
+        html, body { display:block!important; width:297mm!important; min-width:297mm!important; max-width:297mm!important; height:210mm!important; min-height:210mm!important; max-height:210mm!important; margin:0!important; padding:0!important; overflow:hidden!important; background:#fff!important; }
+        body { position:relative!important; }
+        .premios-panel-diploma { display:block!important; position:relative!important; width:297mm!important; min-width:297mm!important; max-width:297mm!important; height:210mm!important; min-height:210mm!important; max-height:210mm!important; margin:0!important; padding:0!important; border:0!important; border-radius:0!important; box-shadow:none!important; overflow:hidden!important; background:#fff!important; }
+        .premios-diploma-print, .premios-diploma-modelo1 { display:block!important; position:relative!important; inset:auto!important; width:297mm!important; min-width:297mm!important; max-width:297mm!important; height:210mm!important; min-height:210mm!important; max-height:210mm!important; margin:0!important; padding:0!important; overflow:hidden!important; }
+        .premios-diploma-modelo1 .d1-hoja { display:block!important; position:relative!important; width:297mm!important; min-width:297mm!important; max-width:297mm!important; height:210mm!important; min-height:210mm!important; max-height:210mm!important; aspect-ratio:auto!important; margin:0!important; padding:5mm!important; overflow:hidden!important; border:2mm double #caaa35!important; break-inside:avoid!important; page-break-inside:avoid!important; -webkit-print-color-adjust:exact!important; print-color-adjust:exact!important; }
+        .premios-diploma-modelo1 .d1-marco { display:flex!important; width:100%!important; height:100%!important; min-height:0!important; padding:4mm 7mm!important; box-sizing:border-box!important; }
+        .premios-diploma-modelo1 .d1-escudo { display:block!important; object-fit:contain!important; }
+        .premios-diploma-modelo1 .d1-reconocimientos { width:94%!important; max-width:94%!important; font-size:7.5pt!important; line-height:1.1!important; }
+        .premios-no-print { display:none!important; visibility:hidden!important; }
       </style></head><body>${diploma.outerHTML}</body></html>`);
     printWindow.document.close();
   };
