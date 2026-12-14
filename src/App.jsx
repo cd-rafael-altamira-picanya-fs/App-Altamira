@@ -4455,6 +4455,7 @@ function PanelFichaPrivada({ perfilId }) {
 
 function PanelFamiliaresAdicionales({perfilId}){
   const [contactos,setContactos]=useState(null);
+  const [editando,setEditando]=useState(null);
   const [nombre,setNombre]=useState('');
   const [telefono,setTelefono]=useState('');
   const [relacion,setRelacion]=useState('madre');
@@ -4469,10 +4470,10 @@ function PanelFamiliaresAdicionales({perfilId}){
       if(!token)throw new Error('Inicia sesión.');
       const headers={Authorization:'Bearer '+token,'Content-Type':'application/json'};
       if(guardar){
-        const res=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',headers,body:JSON.stringify({action:'anadir-contacto-adicional',perfilId,nombre,telefono,relacion,autorizacionContacto:permiso})});
+        const res=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',headers,body:JSON.stringify({action:editando?'editar-contacto-adicional':'anadir-contacto-adicional',perfilId,nombre,telefono,relacion,autorizacionContacto:permiso,...(editando?{contactoId:editando.id,nombreAnterior:editando.nombre,telefonoAnterior:editando.telefono,relacionAnterior:editando.relacion}:{})})});
         const data=await res.json();
         if(!res.ok||!data.ok)throw new Error(data.error||'No se pudo guardar.');
-        setNombre('');setTelefono('');setPermiso(false);setMensaje('Contacto guardado.');
+        setNombre('');setTelefono('');setPermiso(false);setEditando(null);setMensaje('Contacto guardado.');
       }
       const res=await fetch('/api/historial-jugadores?'+new URLSearchParams({tipo:'mis-contactos-adicionales',perfilId}),{cache:'no-store',credentials:'same-origin',headers});
       const data=await res.json();
@@ -4488,16 +4489,16 @@ function PanelFamiliaresAdicionales({perfilId}){
     <button type="button" className="btn-primary" disabled={ocupado} onClick={()=>operar(false)}>Consultar familiares</button>
     {mensaje&&<p role="status">{mensaje}</p>}
     {contactos&&<div className="info-card-sub">
-      {contactos.map(c=><div key={c.id}><strong>{c.nombre}</strong><p>{relaciones[c.relacion]} · {c.telefono}</p><p>{c.verificado?'Verificado':'Pendiente de verificar'}</p></div>)}
+      {contactos.map(c=><div key={c.id}><strong>{c.nombre}</strong><p>{relaciones[c.relacion]} · {c.telefono}</p><p>{c.verificado?'Verificado':'Pendiente de verificar'}</p><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setEditando(c);setNombre(c.nombre);setTelefono(c.telefono);setRelacion(c.relacion);setPermiso(false);setMensaje('');}}>Editar familiar</button></div>)}
       <p>{contactos.length} de 4 contactos adicionales.</p>
-      {contactos.length<4&&<fieldset disabled={ocupado} style={{border:0,padding:0,display:'grid',gap:8}}>
+      {(editando||contactos.length<4)&&<fieldset disabled={ocupado} style={{border:0,padding:0,display:'grid',gap:8}}>
         <label>Nombre<input className="field-input" value={nombre} maxLength={120} onChange={e=>setNombre(e.target.value)}/></label>
         <label>Teléfono<input className="field-input" type="tel" value={telefono} maxLength={25} onChange={e=>setTelefono(e.target.value)}/></label>
         <label>Relación<select className="field-input" value={relacion} onChange={e=>setRelacion(e.target.value)}>{Object.entries(relaciones).map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label>
         <label><input type="checkbox" checked={permiso} onChange={e=>setPermiso(e.target.checked)}/> Confirmo que este familiar autoriza el contacto.</label>
-        <button type="button" className="btn-rsvp" disabled={!permiso||nombre.trim().length<2||telefono.replace(/[^0-9]/g,'').length<7||ocupado} onClick={()=>operar(true)}>Añadir familiar</button>
+        <button type="button" className="btn-rsvp" disabled={!permiso||nombre.trim().length<2||telefono.replace(/[^0-9]/g,'').length<7||ocupado} onClick={()=>operar(true)}>{editando?'Guardar cambios':'Añadir familiar'}</button>{editando&&<button type="button" className="btn-rsvp" onClick={()=>{setEditando(null);setNombre('');setTelefono('');setPermiso(false);}}>Cancelar edición</button>}
       </fieldset>}
-      <button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setContactos(null);setNombre('');setTelefono('');setPermiso(false);setMensaje('');}}>Ocultar datos</button>
+      <button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setContactos(null);setEditando(null);setNombre('');setTelefono('');setPermiso(false);setMensaje('');}}>Ocultar datos</button>
     </div>}
   </section>;
 }
