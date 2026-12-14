@@ -4235,12 +4235,12 @@ function PanelRevisionCopiaDeportiva() {
   }
   return <div className="card form-box">
     <div className="info-card-title"><Shield size={17}/> Revisar copia para recuperación</div>
-    <p className="info-card-sub">Selecciona una copia JSON de partidos o clasificaciones. Esta revisión no modifica ningún dato.</p>
+    <p className="info-card-sub">Selecciona una copia JSON de datos deportivos. Esta revisión no modifica ningún dato.</p>
     <label>Archivo de copia de seguridad<input type="file" accept=".json,application/json" disabled={ocupado} onChange={revisar}/></label>
     {ocupado && <p role="status">Comprobando copia…</p>}
     {mensaje && <p role="alert">{mensaje}</p>}
     {resultado && <div role="status">
-      <strong>{resultado.coleccion === 'partidos' ? 'Partidos' : 'Clasificaciones'}</strong>
+      <strong>{({partidos:'Partidos',clasificacion:'Clasificaciones',avisos:'Avisos',eventos_club:'Eventos del club',entrenamientos_calendario:'Entrenamientos',medallas_jugadores:'Medallas de jugadores'})[resultado.coleccion] || resultado.coleccion}</strong>
       <p>Registros existentes que se conservarán: {resultado.existentes.length}</p>
       <p>Registros ausentes: {resultado.ausentes.length}</p>
       {resultado.ausentes.length > 0 && <details><summary>Ver identificadores ausentes</summary>{resultado.ausentes.map(id => <div key={id} style={{overflowWrap:'anywhere'}}>{id}</div>)}</details>}
