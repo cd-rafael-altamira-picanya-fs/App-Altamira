@@ -4326,6 +4326,31 @@ function PanelInformeAsistencia({ perfilId }) {
   }
   const r=informe?.resumen;
   const total=r?r.asistio+r.falto+r.justificada+r.retraso:0;
+  function imprimirInforme(){
+    if(!r)return;
+    const ventana=window.open('','_blank');
+    if(!ventana){setError('Permite ventanas emergentes para imprimir el informe.');return;}
+    ventana.opener=null;
+    const doc=ventana.document;
+    doc.title='Informe individual de asistencia';
+    const agregar=(tag,texto)=>{const el=doc.createElement(tag);el.textContent=String(texto);doc.body.appendChild(el);};
+    doc.body.style.cssText='font-family:Arial,sans-serif;color:#102a4b;padding:24px;line-height:1.6';
+    agregar('h1','C.D. Rafael Altamira Picanya');
+    agregar('h2','Informe individual de asistencia');
+    agregar('p','Temporada: '+(informe.temporada||'Todas'));
+    agregar('p','Fecha de consulta: '+new Date().toLocaleDateString('es-ES'));
+    agregar('p','Sesiones contabilizadas: '+total);
+    agregar('p','Asistencias: '+r.asistio);
+    agregar('p','Faltas: '+r.falto);
+    agregar('p','Ausencias justificadas: '+r.justificada);
+    agregar('p','Retrasos: '+r.retraso);
+    agregar('p','Asistencia efectiva: '+(total?Math.round((r.asistio+r.retraso)/total*100)+'%':'Sin registros'));
+    agregar('p','Solo registros vinculados a la ficha. Los retrasos cuentan como presencia.');
+    agregar('p','Documento privado de uso personal.');
+    const boton=doc.createElement('button');boton.textContent='Imprimir / Guardar como PDF';boton.onclick=()=>ventana.print();doc.body.appendChild(boton);
+    const estilo=doc.createElement('style');estilo.textContent='@media print { button { display:none; } }';doc.head.appendChild(estilo);
+    ventana.focus();
+  }
   return <section className="card">
     <div className="info-card-title"><Shield size={17}/> Mi informe de asistencia</div>
     <p className="info-card-sub">Incluye únicamente registros vinculados a tu ficha. Los históricos pendientes de revisión no aparecen.</p>
@@ -4341,6 +4366,7 @@ function PanelInformeAsistencia({ perfilId }) {
       <span style={{color:'#f4d36a'}}>Retrasos: {r.retraso}</span>
       {r.otros>0&&<span>Registros con estado no reconocido: {r.otros}</span>}
       <p>Los retrasos cuentan como presencia. Las ausencias justificadas se incluyen en el total de sesiones.</p>
+      <button type="button" className="btn-rsvp" onClick={imprimirInforme}>Imprimir / Guardar como PDF</button>
       <button type="button" className="btn-rsvp" onClick={()=>setInforme(null)}>Ocultar informe</button>
     </div>}
   </section>;
