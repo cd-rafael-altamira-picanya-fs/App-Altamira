@@ -648,13 +648,14 @@ export default async function handler(req, res) {
           !Array.isArray(copy.documentos) || copy.documentos.length > 500 || copy.total !== copy.documentos.length) return res.status(400).json({ error: 'Formato de copia no válido.' });
       const ids = copy.documentos.map(d => d?.id);
       if (new Set(ids).size !== ids.length || copy.documentos.some(d => typeof d?.id !== 'string' || !d.id || d.id.includes('/') || d.id === '.' || d.id === '..' || Buffer.byteLength(d.id, 'utf8') > 1500 || !d.datos || typeof d.datos !== 'object' || Array.isArray(d.datos))) return res.status(400).json({ error: 'Documentos no válidos o duplicados.' });
+      if (Buffer.byteLength(JSON.stringify(copy), 'utf8') > 3000000) return res.status(400).json({error:'La copia supera el tamaño permitido.'});
       const existentes = [], ausentes = [];
       for (let i = 0; i < ids.length; i += 100) {
         const refs = ids.slice(i, i + 100).map(id => db.collection(copy.coleccion).doc(id));
         const snapshots = await db.getAll(...refs);
         for (const snap of snapshots) (snap.exists ? existentes : ausentes).push(snap.id);
       }
-      return res.status(200).json({ ok: true, soloLectura: true, coleccion: copy.coleccion, existentes, ausentes });
+      return res.status(200).json({ ok: true, soloLectura: true, coleccion: copy.coleccion, existentes, ausentes, huellaCopia: createHash('sha256').update(JSON.stringify(copy)).digest('hex') });
     }
 
     // Exportación manual de datos deportivos, sin credenciales ni fichas privadas.
@@ -671,7 +672,7 @@ export default async function handler(req, res) {
       const data = { version: 1, tipo: 'copia-deportiva', coleccion: collection, fecha: new Date().toISOString(), total: snapshot.size, documentos: snapshot.docs.map(doc => ({ id: doc.id, datos: doc.data() })) };
       const body = JSON.stringify(data);
       if (Buffer.byteLength(body, 'utf8') > 3000000) return res.status(409).json({ error: 'La copia supera el tamaño permitido.' });
-      await registrarAuditoriaSeguridad(db, { actorUid: user.uid, actorProfileId: 'directiva', actorRole: 'Directiva', action: 'exportar_copia_deportiva', resource: collection, resourceId: 'exportacion_manual' });
+      await registrarAuditoriaSeguridad(db, { actorUid: user.uid, actorProfileId: user.management.profileId, actorRole: user.management.rol, action: 'exportar_copia_deportiva', resource: collection, resourceId: 'exportacion_manual' });
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
       res.setHeader('Content-Disposition', 'attachment; filename="altamira-' + collection + '-' + data.fecha.slice(0, 10) + '.json"');
       return res.status(200).send(body);
