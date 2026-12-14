@@ -1,4 +1,4 @@
-import { createHmac, randomInt as cryptoRandomInt } from 'node:crypto';
+import { createHmac, randomInt as cryptoRandomInt, timingSafeEqual } from 'node:crypto';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 
@@ -301,8 +301,10 @@ export default async function handler(req, res) {
         tx.delete(verificationRef);
         return 'locked';
       }
-      const recibido = createHmac('sha256', secret).update(email + ':' + codigo).digest('hex');
-      const correcto = recibido === data.codeHash;
+      const recibido = Buffer.from(createHmac('sha256', secret).update(email + ':' + codigo).digest('hex'), 'hex');
+      const almacenado = typeof data.codeHash === 'string' && /^[a-f0-9]{64}$/i.test(data.codeHash)
+        ? Buffer.from(data.codeHash, 'hex') : Buffer.alloc(0);
+      const correcto = almacenado.length === recibido.length && timingSafeEqual(recibido, almacenado);
       if (!correcto) {
         const intentos = Number(data.intentos || 0) + 1;
         if (intentos >= 5) tx.delete(verificationRef);
