@@ -58,18 +58,19 @@ import {
 } from 'lucide-react';
 
 
-function ClubDate({value='',onChange,required,style,className,...props}) {
+function ClubDate({value='',onChange,required,style,className,min,max,disabled,readOnly,...props}) {
  const [open,setOpen]=useState(false);
  const [month,setMonth]=useState(()=>new Date());
  const [draft,setDraft]=useState('');
  const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
- const start=()=>{setDraft(value);setMonth(value?new Date(value+'T12:00:00'):new Date());setOpen(true)};
+ const permitida=date=>/^\d{4}-\d{2}-\d{2}$/.test(date)&&(!min||date>=min)&&(!max||date<=max);
+ const start=()=>{if(disabled||readOnly)return;setDraft(value);const fecha=value?new Date(value+'T12:00:00'):new Date();setMonth(Number.isNaN(fecha.getTime())?new Date():fecha);setOpen(true)};
  const first=new Date(month.getFullYear(),month.getMonth(),1);
  const offset=(first.getDay()+6)%7;
  const days=new Date(month.getFullYear(),month.getMonth()+1,0).getDate();
  const btn={background:'#102b4e',color:'#f4d36a',border:'1px solid #CAAA35',borderRadius:8,padding:8,cursor:'pointer'};
  return <div style={{position:'relative',width:'100%'}}>
- <input {...props} className={className} type="text" inputMode="none" required={required} value={value} onChange={onChange} onClick={start} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();start()}}} placeholder="AAAA-MM-DD" style={{...style,width:'100%',boxSizing:'border-box',background:'#102b4e',color:'#fff',WebkitTextFillColor:'#fff',border:'1px solid #CAAA35'}}/>
+ <input {...props} className={className} type="text" inputMode="none" disabled={disabled} readOnly={readOnly} required={required} value={value} onChange={onChange} onClick={start} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();start()}}} placeholder="AAAA-MM-DD" style={{...style,width:'100%',boxSizing:'border-box',background:'#102b4e',color:'#fff',WebkitTextFillColor:'#fff',border:'1px solid #CAAA35'}}/>
  {open&&<div role="dialog" aria-modal="true" aria-label="Seleccionar fecha" onKeyDown={e=>{if(e.key==='Escape')setOpen(false)}} style={{position:'fixed',inset:0,zIndex:99999,background:'#0009',display:'flex',alignItems:'center',justifyContent:'center',padding:12}} onClick={()=>setOpen(false)}>
  <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:360,maxHeight:'90vh',overflow:'auto',background:'linear-gradient(145deg,#173b65,#091b36)',border:'2px solid #CAAA35',borderRadius:16,padding:16,color:'#fff',boxSizing:'border-box'}}>
  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:6}}>
@@ -79,8 +80,8 @@ function ClubDate({value='',onChange,required,style,className,...props}) {
  <div style={{display:'grid',gridTemplateColumns:'repeat(7,minmax(0,1fr))',gap:4,margin:'12px 0'}}>
  {['L','M','X','J','V','S','D'].map(d=><span key={d} style={{textAlign:'center',color:'#f4d36a'}}>{d}</span>)}
  {Array.from({length:offset},(_,i)=><span key={'blank'+i}/>)}
- {Array.from({length:days},(_,i)=>{const date=iso(new Date(month.getFullYear(),month.getMonth(),i+1));return <button key={date} type="button" aria-pressed={draft===date} onClick={()=>setDraft(date)} style={{...btn,padding:'9px 0',color:draft===date?'#102b4e':'#fff',background:draft===date?'#CAAA35':'#102b4e',border:'1px solid '+(draft===date?'#CAAA35':'#355274')}}>{i+1}</button>})}</div>
- <div style={{display:'flex',justifyContent:'space-between',gap:8}}><button type="button" style={btn} onClick={()=>setOpen(false)}>Cancelar</button>{!required&&<button type="button" style={btn} onClick={()=>{onChange?.({target:{value:''}});setOpen(false)}}>Borrar</button>}<button type="button" disabled={!draft} style={{...btn,background:'#CAAA35',color:'#102b4e'}} onClick={()=>{onChange?.({target:{value:draft}});setOpen(false)}}>Aceptar</button></div></div></div>}
+ {Array.from({length:days},(_,i)=>{const date=iso(new Date(month.getFullYear(),month.getMonth(),i+1));return <button key={date} type="button" disabled={!permitida(date)} aria-pressed={draft===date} onClick={()=>setDraft(date)} style={{...btn,padding:'9px 0',opacity:permitida(date)?1:0.35,color:draft===date?'#102b4e':'#fff',background:draft===date?'#CAAA35':'#102b4e',border:'1px solid '+(draft===date?'#CAAA35':'#355274')}}>{i+1}</button>})}</div>
+ <div style={{display:'flex',justifyContent:'space-between',gap:8}}><button type="button" style={btn} onClick={()=>setOpen(false)}>Cancelar</button>{!required&&<button type="button" style={btn} onClick={()=>{onChange?.({target:{value:''}});setOpen(false)}}>Borrar</button>}<button type="button" disabled={!permitida(draft)} style={{...btn,background:'#CAAA35',color:'#102b4e'}} onClick={()=>{onChange?.({target:{value:draft}});setOpen(false)}}>Aceptar</button></div></div></div>}
  </div>
 }
 
