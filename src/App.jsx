@@ -4559,7 +4559,9 @@ function PanelInformeAsistencia({ perfilId }) {
     agregar('p','Faltas: '+r.falto);
     agregar('p','Ausencias justificadas: '+r.justificada);
     agregar('p','Retrasos: '+r.retraso);
-    agregar('p','Asistencia efectiva: '+(total?Math.round((r.asistio+r.retraso)/total*100)+'%':'Sin registros'));
+    const sesionesConsideradas = r.asistio+r.falto+r.retraso;
+    agregar('p','Sesiones consideradas para el porcentaje: '+sesionesConsideradas);
+    agregar('p','Asistencia efectiva: '+(sesionesConsideradas?Math.round((r.asistio+r.retraso)/sesionesConsideradas*100)+'%':'Sin sesiones computables'));
     agregar('p','Solo registros vinculados a la ficha. Los retrasos cuentan como presencia.');
     agregar('p','Documento privado de uso personal.');
     const boton=doc.createElement('button');boton.textContent='Imprimir / Guardar como PDF';boton.onclick=()=>ventana.print();doc.body.appendChild(boton);
@@ -4573,14 +4575,15 @@ function PanelInformeAsistencia({ perfilId }) {
     <button type="button" className="btn-primary" disabled={ocupado} onClick={consultar}>{ocupado?'Consultando…':'Consultar informe'}</button>
     {error&&<p role="alert">{error}</p>}
     {r&&<div className="info-card-sub" style={{display:'grid',gap:8,marginTop:10}}>
-      <strong style={{color:'#f4d36a'}}>Asistencia efectiva: {total?Math.round((r.asistio+r.retraso)/total*100)+'%':'Sin registros'}</strong>
+      <strong style={{color:'#f4d36a'}}>Asistencia efectiva: {r.asistio+r.falto+r.retraso?Math.round((r.asistio+r.retraso)/(r.asistio+r.falto+r.retraso)*100)+'%':'Sin sesiones computables'}</strong>
+      <span>Sesiones consideradas para el porcentaje: {r.asistio+r.falto+r.retraso}</span>
       <span>Temporada: {informe.temporada||'Todas'}</span><span>Sesiones contabilizadas: {total}</span>
       <span style={{color:'#9fe0b0'}}>Asistió: {r.asistio}</span>
       <span style={{color:'#ffaaaa'}}>Faltó: {r.falto}</span>
       <span style={{color:'#a8d5ff'}}>Ausencias justificadas: {r.justificada}</span>
       <span style={{color:'#f4d36a'}}>Retrasos: {r.retraso}</span>
       {r.otros>0&&<span>Registros con estado no reconocido: {r.otros}</span>}
-      <p>Los retrasos cuentan como presencia. Las ausencias justificadas se incluyen en el total de sesiones.</p>
+      <p>Los retrasos cuentan como presencia. Las ausencias justificadas se muestran por separado y no penalizan el porcentaje efectivo.</p>
       <button type="button" className="btn-rsvp" onClick={imprimirInforme}>Imprimir / Guardar como PDF</button>
       <button type="button" className="btn-rsvp" onClick={()=>setInforme(null)}>Ocultar informe</button>
     </div>}
@@ -6872,20 +6875,26 @@ export default function App() {
       sesiones.set(String(registro.sessionId || registro.id), true);
     }
     const jugadores = Array.from(porJugador.values()).map(j => {
+      // Las ausencias justificadas se muestran, pero no penalizan el porcentaje efectivo.
       const total = Object.values(j.entrenamientos).reduce((a,b)=>a+b,0) + Object.values(j.partidos).reduce((a,b)=>a+b,0);
       const asistencias = j.entrenamientos.asistio + j.partidos.asistio + j.entrenamientos.retraso + j.partidos.retraso;
-      const totalEntrenosJugador = Object.values(j.entrenamientos).reduce((a,b)=>a+b,0);
-      const totalPartidosJugador = Object.values(j.partidos).reduce((a,b)=>a+b,0);
+      const totalEntrenosJugador = j.entrenamientos.asistio+j.entrenamientos.falto+j.entrenamientos.retraso;
+      const totalPartidosJugador = j.partidos.asistio+j.partidos.falto+j.partidos.retraso;
+      const sesionesConsideradas = totalEntrenosJugador + totalPartidosJugador;
       return {
         ...j,
-        porcentaje: total ? Math.round(asistencias / total * 100) : 0,
+        totalSesiones: total,
+        porcentaje: sesionesConsideradas ? Math.round(asistencias / sesionesConsideradas * 100) : null,
         porcentajeEntrenamientos: totalEntrenosJugador ? Math.round((j.entrenamientos.asistio+j.entrenamientos.retraso) / totalEntrenosJugador * 100) : null,
         porcentajePartidos: totalPartidosJugador ? Math.round((j.partidos.asistio+j.partidos.retraso) / totalPartidosJugador * 100) : null
       };
     }).sort((a,b) => b.porcentaje-a.porcentaje || a.nombre.localeCompare(b.nombre,'es'));
     const totalEntrenos = registrosAsistenciaSesiones.filter(r => r?.tipo === 'entrenamiento' && ['asistio','falto','justificada','retraso'].includes(r.estado));
     const totalPartidos = registrosAsistenciaSesiones.filter(r => r?.tipo === 'partido' && ['asistio','falto','justificada','retraso'].includes(r.estado));
-    const porcentaje = lista => lista.length ? Math.round(lista.filter(r => ['asistio','retraso'].includes(r.estado)).length / lista.length * 100) : null;
+    const porcentaje = lista => {
+      const consideradas = lista.filter(r => ['asistio','falto','retraso'].includes(r.estado));
+      return consideradas.length ? Math.round(consideradas.filter(r => ['asistio','retraso'].includes(r.estado)).length / consideradas.length * 100) : null;
+    };
     return { jugadores, sesiones: sesiones.size, porcentajeEntrenos: porcentaje(totalEntrenos), porcentajePartidos: porcentaje(totalPartidos), totalEntrenos: totalEntrenos.length, totalPartidos: totalPartidos.length };
   }, [registrosAsistenciaSesiones]);
 
