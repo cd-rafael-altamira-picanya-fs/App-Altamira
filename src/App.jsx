@@ -4413,6 +4413,55 @@ function PanelFichaPrivada({ perfilId }) {
   </section>;
 }
 
+function PanelFamiliaresAdicionales({perfilId}){
+  const [contactos,setContactos]=useState(null);
+  const [nombre,setNombre]=useState('');
+  const [telefono,setTelefono]=useState('');
+  const [relacion,setRelacion]=useState('madre');
+  const [permiso,setPermiso]=useState(false);
+  const [ocupado,setOcupado]=useState(false);
+  const [mensaje,setMensaje]=useState('');
+  async function operar(guardar){
+    if(ocupado)return;
+    setOcupado(true);setMensaje('');
+    try{
+      const token=await auth.currentUser?.getIdToken();
+      if(!token)throw new Error('Inicia sesión.');
+      const headers={Authorization:'Bearer '+token,'Content-Type':'application/json'};
+      if(guardar){
+        const res=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',headers,body:JSON.stringify({action:'anadir-contacto-adicional',perfilId,nombre,telefono,relacion,autorizacionContacto:permiso})});
+        const data=await res.json();
+        if(!res.ok||!data.ok)throw new Error(data.error||'No se pudo guardar.');
+        setNombre('');setTelefono('');setPermiso(false);setMensaje('Contacto guardado.');
+      }
+      const res=await fetch('/api/historial-jugadores?'+new URLSearchParams({tipo:'mis-contactos-adicionales',perfilId}),{cache:'no-store',credentials:'same-origin',headers});
+      const data=await res.json();
+      if(!res.ok||!data.ok||!Array.isArray(data.contactos))throw new Error(guardar?'Contacto guardado, pero no se pudo actualizar la lista.':'No se pudo consultar.');
+      setContactos(data.contactos);
+    }catch(e){setMensaje(e.message);}
+    finally{setOcupado(false);}
+  }
+  const relaciones={madre:'Madre',padre:'Padre',tutor_legal:'Tutor legal',otro_familiar:'Otro familiar'};
+  return <section className="card form-box">
+    <div className="info-card-title"><Shield size={17}/> Familiares adicionales</div>
+    <p className="info-card-sub">Hasta cuatro contactos adicionales al principal. No concede permisos de acceso.</p>
+    <button type="button" className="btn-primary" disabled={ocupado} onClick={()=>operar(false)}>Consultar familiares</button>
+    {mensaje&&<p role="status">{mensaje}</p>}
+    {contactos&&<div className="info-card-sub">
+      {contactos.map(c=><div key={c.id}><strong>{c.nombre}</strong><p>{relaciones[c.relacion]} · {c.telefono}</p><p>Pendiente de verificar</p></div>)}
+      <p>{contactos.length} de 4 contactos adicionales.</p>
+      {contactos.length<4&&<fieldset disabled={ocupado} style={{border:0,padding:0,display:'grid',gap:8}}>
+        <label>Nombre<input className="field-input" value={nombre} maxLength={120} onChange={e=>setNombre(e.target.value)}/></label>
+        <label>Teléfono<input className="field-input" type="tel" value={telefono} maxLength={25} onChange={e=>setTelefono(e.target.value)}/></label>
+        <label>Relación<select className="field-input" value={relacion} onChange={e=>setRelacion(e.target.value)}>{Object.entries(relaciones).map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label>
+        <label><input type="checkbox" checked={permiso} onChange={e=>setPermiso(e.target.checked)}/> Confirmo que este familiar autoriza el contacto.</label>
+        <button type="button" className="btn-rsvp" disabled={!permiso||nombre.trim().length<2||telefono.replace(/[^0-9]/g,'').length<7||ocupado} onClick={()=>operar(true)}>Añadir familiar</button>
+      </fieldset>}
+      <button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setContactos(null);setNombre('');setTelefono('');setPermiso(false);setMensaje('');}}>Ocultar datos</button>
+    </div>}
+  </section>;
+}
+
 function PanelContactoTutor({ perfilId }) {
   const [nombre,setNombre]=useState('');
   const [telefono,setTelefono]=useState('');
@@ -12941,6 +12990,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelFichaPrivada key={perfil.id} perfilId={perfil.id} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelInformeAsistencia key={perfil.id} perfilId={perfil.id} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelContactoTutor key={perfil.id} perfilId={perfil.id} />}
+                {perfil?.rol === 'Jugador' && perfil.id && <PanelFamiliaresAdicionales key={perfil.id} perfilId={perfil.id} />}
                 {perfil?.rol === 'Jugador' && !perfil?.gestionProfileId && (
                   <div className="card form-box">
                     <div className="info-card-title">Seguridad de la cuenta</div>
