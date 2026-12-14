@@ -11025,7 +11025,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                     const progreso=nivel.siguiente?Math.min(100,Math.round(j.total/nivel.siguiente*100)):100;
                     return <div key={j.nombre+'-'+j.categoria} style={{marginTop:8}}>
                       <div style={{display:'flex',justifyContent:'space-between',gap:8,fontSize:11}}><strong>{j.nombre}</strong><span style={{color:nivel.color,fontWeight:900}}>{nivel.nombre} · {j.total}</span></div>
-                      <div style={{height:6,background:'#e2e8f0',borderRadius:8,overflow:'hidden',marginTop:4}}><div style={{height:'100%',width:progreso+'%',background:nivel.color,borderRadius:8}}/></div>
+                      <div style={{height:6,background:'#e2e8f0',borderRadius:8,overflow:'hidden',marginTop:4}}><div style={{height:'100%',width:progreso+'%',background:'linear-gradient(90deg, #ef4444 0%, #f97316 25%, #facc15 50%, #a3e635 75%, #22c55e 100%)',backgroundSize:progreso>0?(10000/progreso)+'% 100%':'100% 100%',backgroundRepeat:'no-repeat',borderRadius:8}}/></div>
                     </div>;
                   })}
                 </div>
