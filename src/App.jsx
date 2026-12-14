@@ -4282,7 +4282,7 @@ function PanelTutoresDirectiva({ perfiles }) {
   const [ocupado,setOcupado]=useState(false);
   const jugadores=(Array.isArray(perfiles)?perfiles:[]).filter(p=>p?.rol==='Jugador'&&p.id);
   async function consultar(){
-    setOcupado(true);setResultado(null);setMensaje('');
+    setOcupado(true);setResultado(null);setMensaje('');setConfirmacion(false);
     try{
       const token=await auth.currentUser?.getIdToken();
       if(!token)throw new Error('Inicia sesión.');
@@ -4294,13 +4294,29 @@ function PanelTutoresDirectiva({ perfiles }) {
     }catch(e){setMensaje(e.message);}
     finally{setOcupado(false);}
   }
+  const [confirmacion,setConfirmacion]=useState(false);
+  async function revisar(){
+    if(!resultado||!confirmacion||ocupado)return;
+    const decision=resultado.verificado?'revocar':'verificar';
+    setOcupado(true);setMensaje('');
+    try{
+      const token=await auth.currentUser?.getIdToken();
+      if(!token)throw new Error('Inicia sesión.');
+      const response=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action:'revisar-tutor-directiva',perfilId:id,decision,confirmacion:true,nombre:resultado.nombre,telefono:resultado.telefono,relacion:resultado.relacion})});
+      const data=await response.json();
+      if(!response.ok||!data.ok)throw new Error(data.error||'No se pudo revisar.');
+      setResultado(prev=>({...prev,verificado:data.verificado===true}));
+      setMensaje(data.verificado?'Revisión registrada. No concede acceso al tutor.':'Verificación revocada.');
+    }catch(e){setMensaje(e.message);setResultado(null);}
+    finally{setOcupado(false);setConfirmacion(false);}
+  }
   return <div className="card form-box">
     <div className="info-card-title"><Shield size={17}/> Contactos familiares privados</div>
     <p className="info-card-sub">Solo Directiva. Consulta individual auditada. Los contactos declarados no acreditan la tutela legal.</p>
-    <label>Jugador<select className="field-input" value={id} disabled={ocupado} onChange={e=>{setId(e.target.value);setResultado(null);setMensaje('');}}><option value="">Seleccionar jugador</option>{jugadores.map(p=><option key={p.id} value={p.id}>{p.nombre} · {p.categoria||'Sin categoría'}</option>)}</select></label>
+    <label>Jugador<select className="field-input" value={id} disabled={ocupado} onChange={e=>{setId(e.target.value);setResultado(null);setMensaje('');setConfirmacion(false);}}><option value="">Seleccionar jugador</option>{jugadores.map(p=><option key={p.id} value={p.id}>{p.nombre} · {p.categoria||'Sin categoría'}</option>)}</select></label>
     <button type="button" className="btn-primary" disabled={!id||ocupado} onClick={consultar}>{ocupado?'Consultando…':'Consultar contacto'}</button>
     {mensaje&&<p role="status">{mensaje}</p>}
-    {resultado&&<div className="info-card-sub"><p>Nombre: {resultado.nombre}</p><p>Teléfono: {resultado.telefono}</p><p>Relación: {({madre:'Madre',padre:'Padre',tutor_legal:'Tutor legal'})[resultado.relacion]||'No indicada'}</p><p>Tutela pendiente de verificar</p><button type="button" className="btn-rsvp" onClick={()=>setResultado(null)}>Ocultar datos</button></div>}
+    {resultado&&<div className="info-card-sub"><p>Nombre: {resultado.nombre}</p><p>Teléfono: {resultado.telefono}</p><p>Relación: {({madre:'Madre',padre:'Padre',tutor_legal:'Tutor legal'})[resultado.relacion]||'No indicada'}</p><p style={{color:resultado.verificado?'#9fe0b0':'#f4d36a'}}>{resultado.verificado?'Revisión documental confirmada':'Pendiente de verificar'}</p><label><input type="checkbox" checked={confirmacion} disabled={ocupado} onChange={e=>setConfirmacion(e.target.checked)}/>{resultado.verificado?'Confirmo que procede revocar esta verificación.':'Confirmo que he comprobado la identidad y la representación legal mediante documentación válida.'}</label><button type="button" className="btn-rsvp" disabled={ocupado||!confirmacion} onClick={revisar}>{resultado.verificado?'Revocar verificación':'Verificar tutor'}</button><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setResultado(null);setConfirmacion(false);}}>Ocultar datos</button></div>}
   </div>;
 }
 
