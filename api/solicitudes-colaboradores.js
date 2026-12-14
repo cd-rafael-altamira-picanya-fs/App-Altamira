@@ -29,7 +29,9 @@ function verificarDirectiva(req) {
     const session = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
     return ['directiva','dani','sergio'].includes(session.profileId) &&
       session.rol === (session.profileId === 'directiva' ? 'Directiva' : 'Entrenador') &&
-      Number(session.exp) > Math.floor(Date.now() / 1000) ? session : false;
+      typeof session.uid === 'string' && session.uid.length > 0 &&
+      Number.isSafeInteger(session.sessionVersion) && session.sessionVersion >= 0 &&
+      Number.isSafeInteger(session.exp) && session.exp > Math.floor(Date.now() / 1000) ? session : false;
   } catch {
     return false;
   }
