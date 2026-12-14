@@ -315,7 +315,7 @@ export default function PremiosPanelComplementario({
           html body #root .premios-panel-claro .premios-ficha-jugador.premios-ficha-jugador,
           html body #root .premios-panel-claro .premios-estado-sincronizacion.premios-estado-sincronizacion,
           html body #root .premios-categoria-familia.premios-categoria-familia {
-            background:linear-gradient(145deg,#102b4e,#0b1c31) !important; border:1px solid #caaa35 !important; border-radius:8px !important; color:#fff !important; -webkit-text-fill-color:#fff !important;
+            background:radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%) !important; border:1px solid #caaa35 !important; border-radius:8px !important; color:#fff !important; -webkit-text-fill-color:#fff !important;
           }
           html body #root .premios-panel-claro .premios-ficha-jugador.premios-ficha-jugador :is(div,strong,span),
           html body #root .premios-panel-claro .premios-estado-sincronizacion.premios-estado-sincronizacion *,
@@ -345,17 +345,17 @@ export default function PremiosPanelComplementario({
         /* Texto negro en cada reconocimiento retirado del historial. */
         .premios-reconocimiento-retirado, .premios-reconocimiento-retirado * { color: #111827 !important; }
         /* Historial: panel azul corporativo, fichas gris muy claro, contornos dorados y todo el texto negro puro. */
-        .premios-historial-panel { background:linear-gradient(145deg,#102b4e,#0b1c31) !important; border:1px solid #caaa35 !important; }
+        .premios-historial-panel { background:radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%) !important; border:1px solid #caaa35 !important; }
         .premios-historial-panel { color:#ffffff !important; -webkit-text-fill-color:#ffffff !important; }
         .premios-historial-panel > strong, .premios-historial-panel > p { color:#ffffff !important; -webkit-text-fill-color:#ffffff !important; opacity:1 !important; text-shadow:none !important; }
-        .premios-historial-panel .premios-historial-fila { background:linear-gradient(145deg,#102b4e,#0b1c31) !important; border:1px solid #caaa35 !important; border-radius:8px !important; color:#ffffff !important; }
+        .premios-historial-panel .premios-historial-fila { background:radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%) !important; border:1px solid #caaa35 !important; border-radius:8px !important; color:#ffffff !important; }
         .premios-historial-panel .premios-historial-fila, .premios-historial-panel .premios-historial-fila * { color:#ffffff !important; -webkit-text-fill-color:#ffffff !important; opacity:1 !important; text-shadow:none !important; }
         .premios-historial-panel .premios-historial-fila .premios-historial-nombre { color:#caaa35 !important; -webkit-text-fill-color:#caaa35 !important; }
 
         /* Texto negro y legible en todo el bloque de estado de sincronización. */
         .premios-estado-sincronizacion, .premios-estado-sincronizacion * { color: #111827 !important; }
         /* Contraste del bloque explicativo final de Premios. */
-        .medallas-club-section > .card:last-child { background: linear-gradient(145deg,#102b4e,#0b1c31) !important; color: #ffffff !important; border: 1px solid rgba(202,170,53,.65) !important; }
+        .medallas-club-section > .card:last-child { background: radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%) !important; color: #ffffff !important; border: 1px solid rgba(202,170,53,.65) !important; }
         .medallas-club-section > .card:last-child li { color: #ffffff !important; }
         .medallas-club-section > .card:last-child p { color: #e2e8f0 !important; }
         .premios-diploma-hoja { position:relative; width:100%; aspect-ratio:297 / 210; min-height:560px; box-sizing:border-box; overflow:hidden; padding:2.5%; background:#fffdf7; color:#102b4e; border:5px double #caaa35; box-shadow:inset 0 0 0 5px #fffdf7,inset 0 0 0 6px #dfc77c; }
@@ -566,7 +566,7 @@ export default function PremiosPanelComplementario({
           }
         }
       `}</style>
-      <section className="card" style={{padding:13,background:'linear-gradient(145deg,#102b4e,#0b1c31)',border:'1px solid rgba(202,170,53,.7)',color:'#fff'}}>
+      <section className="card" style={{padding:13,background:'radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%)',border:'1px solid rgba(202,170,53,.7)',color:'#fff'}}>
         <strong className="premios-texto-dorado" style={{color:'#f4d36a'}}>🏆 Resumen de temporada · {temporada === 'todas' ? 'Todas las temporadas' : temporadaActual}</strong>
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(105px,1fr))',gap:8,marginTop:10}}>
           {[['Premios activos',activos.length],['Jugadores reconocidos',jugadores.length],['Categorías',totalCategorias],['Premios retirados',retirados.length]].map(([label,value]) =>
@@ -588,7 +588,7 @@ export default function PremiosPanelComplementario({
         </div>
       </section>
 
-      <section className="card premios-panel-claro premios-categoria-familia" style={{padding:13,background:'linear-gradient(145deg,#102b4e,#0b1c31)',color:'#ffffff',border:'1px solid #caaa35'}}>
+      <section className="card premios-panel-claro premios-categoria-familia" style={{padding:13,background:'radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%)',color:'#ffffff',border:'1px solid #caaa35'}}>
         <strong style={{color:'#ffffff'}}>🧩 Reconocimientos por categoría y familia</strong>
         {familias.length ? <div style={{display:'grid',gap:7,marginTop:9}}>
           {familias.map(([familia,total]) => <div key={familia} style={{display:'flex',justifyContent:'space-between',gap:8,fontSize:12,borderBottom:'1px solid rgba(255,255,255,.25)',paddingBottom:6,color:'#ffffff'}}><span style={{color:'#ffffff'}}>{familia}</span><strong style={{color:'#ffffff'}}>{total}</strong></div>)}
@@ -611,7 +611,7 @@ export default function PremiosPanelComplementario({
         </div> : <p style={{fontSize:11,color:'#64748b'}}>No hay jugadores reconocidos en esta selección.</p>}
       </section>
 
-      <section className="card premios-historial-panel" style={{padding:13,background:'linear-gradient(145deg,#102b4e,#0b1c31)',border:'1px solid #caaa35',color:'#000000'}}>
+      <section className="card premios-historial-panel" style={{padding:13,background:'radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%)',border:'1px solid #caaa35',color:'#000000'}}>
         <strong>🕘 Historial de reconocimientos</strong>
         {premiosFiltrados.length ? <div style={{display:'grid',gap:8,marginTop:9}}>
           {[...premiosFiltrados].sort((a,b) => (fechaSegura(b.fecha || b.retiradoEn)?.getTime() || 0) - (fechaSegura(a.fecha || a.retiradoEn)?.getTime() || 0)).map(p => {
