@@ -11593,7 +11593,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                               </div>
                             )}
                           </div>
-                          <h3 className="aviso-heading">{a.titulo}</h3>
+                          <h3 className="aviso-heading" style={{color:"#CAAA35"}}>{a.titulo}</h3>
                           <p className="aviso-body">{a.mensaje}</p>
                         </>
                       )}
