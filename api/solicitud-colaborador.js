@@ -299,12 +299,13 @@ export default async function handler(req, res) {
       const snap = await tx.get(verificationRef);
       if (!snap.exists) return 'missing';
       const data = snap.data();
-      if (data.email !== email || Number(data.caducaEn || 0) < ahora) {
-        tx.delete(verificationRef);
+      if (!data.codeHash) return 'missing';
+      if (data.email !== email || Number(data.caducaEn || 0) <= ahora) {
+        tx.update(verificationRef, {codeHash:null, caducaEn:0});
         return 'expired';
       }
       if (Number(data.intentos || 0) >= 5) {
-        tx.delete(verificationRef);
+        tx.update(verificationRef, {codeHash:null, caducaEn:0});
         return 'locked';
       }
       const recibido = Buffer.from(createHmac('sha256', secret).update(email + ':' + codigo).digest('hex'), 'hex');
@@ -313,11 +314,11 @@ export default async function handler(req, res) {
       const correcto = almacenado.length === recibido.length && timingSafeEqual(recibido, almacenado);
       if (!correcto) {
         const intentos = Number(data.intentos || 0) + 1;
-        if (intentos >= 5) tx.delete(verificationRef);
+        if (intentos >= 5) tx.update(verificationRef, {codeHash:null, caducaEn:0, intentos});
         else tx.update(verificationRef, {intentos});
         return 'wrong';
       }
-      tx.delete(verificationRef);
+      tx.update(verificationRef, {codeHash:null, caducaEn:0});
       return 'ok';
     });
     if (verificado !== 'ok') {
