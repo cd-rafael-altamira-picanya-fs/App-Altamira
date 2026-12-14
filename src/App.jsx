@@ -13933,6 +13933,8 @@ function PanelDesplazamientoPartido({partido}) {
 function PanelEventosDeportivos({solicitar}) {
   const inicial={tipo:'amistoso',nombre:'',categoria:'',fecha:'',lugar:''};
   const [evento,setEvento]=useState(inicial);
+  const [editando,setEditando]=useState(null);
+  const [estado,setEstado]=useState('planificado');
   const [lista,setLista]=useState(null);
   const [ocupado,setOcupado]=useState(false);
   const [mensaje,setMensaje]=useState('');
@@ -13941,8 +13943,11 @@ function PanelEventosDeportivos({solicitar}) {
     setOcupado(true);setMensaje('');
     try{
       if(crear){
-        await solicitar('crear-evento-deportivo',evento);
-        setEvento(inicial);setMensaje('Evento guardado.');
+        if(editando){
+          if(!window.confirm('¿Guardar los cambios del evento?'))return;
+          await solicitar('actualizar-evento-deportivo',{...evento,id:editando,estado});
+        }else await solicitar('crear-evento-deportivo',evento);
+        setEvento(inicial);setEditando(null);setEstado('planificado');setMensaje('Evento guardado.');
       }
       const data=await solicitar('listar-eventos-deportivos');
       if(!Array.isArray(data.eventos))throw new Error('Respuesta no válida.');
@@ -13955,13 +13960,15 @@ function PanelEventosDeportivos({solicitar}) {
     <button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>operar(false)}>Consultar eventos deportivos</button>
     {lista!==null&&<>
       <form style={{display:'grid',gap:8}} onSubmit={e=>{e.preventDefault();operar(true);}}>
-        <label>Tipo<select value={evento.tipo} disabled={ocupado} onChange={e=>setEvento(p=>({...p,tipo:e.target.value}))}><option value="amistoso">Amistoso</option><option value="torneo">Torneo</option></select></label>
+        <label>Tipo<select value={evento.tipo} disabled={ocupado||!!editando} onChange={e=>setEvento(p=>({...p,tipo:e.target.value}))}><option value="amistoso">Amistoso</option><option value="torneo">Torneo</option></select></label>
         { [['nombre','Nombre del evento',150],['categoria','Categoría',80],['lugar','Lugar',200]].map(([campo,titulo,max])=><label key={campo}>{titulo}<input required maxLength={max} disabled={ocupado} value={evento[campo]} onChange={e=>setEvento(p=>({...p,[campo]:e.target.value}))}/></label>) }
         <label>Fecha<input required type="date" disabled={ocupado} value={evento.fecha} onChange={e=>setEvento(p=>({...p,fecha:e.target.value}))}/></label>
-        <button type="submit" className="btn-rsvp" disabled={ocupado}>Crear evento</button>
+        {editando&&<label>Estado<select value={estado} disabled={ocupado} onChange={e=>setEstado(e.target.value)}>{['planificado','aplazado','cancelado','finalizado'].map(v=><option key={v} value={v}>{v}</option>)}</select></label>}
+        <button type="submit" className="btn-rsvp" disabled={ocupado}>{editando?'Guardar cambios':'Crear evento'}</button>
+        {editando&&<button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setEditando(null);setEvento(inicial);setEstado('planificado');}}>Salir de edición</button>}
       </form>
       <p>Eventos registrados: {lista.length}</p>
-      {lista.map(v=><div key={v.id} style={{borderBottom:'1px solid rgba(202,170,53,.3)',padding:8}}><strong style={{color:'#f4d36a'}}>{v.nombre}</strong><p>{v.tipo==='torneo'?'Torneo':'Amistoso'} · {v.categoria} · {v.fecha}</p><p>{v.lugar} · {v.estado}</p></div>)}
+      {lista.map(v=><div key={v.id} style={{borderBottom:'1px solid rgba(202,170,53,.3)',padding:8}}><strong style={{color:'#f4d36a'}}>{v.nombre}</strong><p>{v.tipo==='torneo'?'Torneo':'Amistoso'} · {v.categoria} · {v.fecha}</p><p>{v.lugar} · {v.estado}</p><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setEditando(v.id);setEvento({tipo:v.tipo,nombre:v.nombre,categoria:v.categoria,fecha:v.fecha,lugar:v.lugar});setEstado(v.estado);setMensaje('Editando: '+v.nombre);}}>Editar / cambiar estado</button></div>)}
       <p style={{fontSize:12}}>Últimos 100 eventos. No forman parte de la clasificación oficial.</p>
     </>}
     {mensaje&&<p role="status">{mensaje}</p>}
