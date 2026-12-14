@@ -5582,7 +5582,7 @@ export default function App() {
   const nombreUsuarioActualRef = useRef('');
 
   const [pinDirectiva, setPinDirectiva] = useState(() => {
-    try { localStorage.removeItem('cdra_pin_directiva'); return PIN_DIRECTIVA_INICIAL; }
+    try { localStorage.removeItem('cdra_pin_directiva'); sessionStorage.removeItem('cdra_pin_directiva'); return PIN_DIRECTIVA_INICIAL; }
     catch (error) { console.warn('No se pudo leer la preferencia local del PIN de Directiva.', error); return PIN_DIRECTIVA_INICIAL; }
   });
   const [pinDirActualInput, setPinDirActualInput] = useState('');
@@ -5798,7 +5798,7 @@ export default function App() {
       .then(async response => {
         if (response.ok || cancelado) return;
         guardarLocalSeguro('cdra_sesion_activa', '0');
-        localStorage.removeItem('cdra_admin_activa');
+        localStorage.removeItem('cdra_admin_activa'); sessionStorage.removeItem('cdra_admin_activa');
         setIsAdmin(false);
         setSesionIniciada(false);
         setSelectorPerfilesGestion(null);
@@ -7516,7 +7516,7 @@ export default function App() {
         setPerfil(perfilRecuperado);
         guardarLocalSeguro('cdra_perfil', perfilRecuperado);
         guardarLocalSeguro('cdra_sesion_activa', '1');
-        localStorage.removeItem('cdra_admin_activa');
+        localStorage.removeItem('cdra_admin_activa'); sessionStorage.removeItem('cdra_admin_activa');
         setIsAdmin(false);
         setSesionIniciada(true);
         setForzarOnboarding(!perfilJugadorCompleto(perfilRecuperado));
@@ -7600,7 +7600,7 @@ export default function App() {
       if (esCuentaDirectiva) {
         guardarLocalSeguro('cdra_admin_activa', '1');
       } else {
-        localStorage.removeItem('cdra_admin_activa');
+        localStorage.removeItem('cdra_admin_activa'); sessionStorage.removeItem('cdra_admin_activa');
       }
       setIsAdmin(esCuentaDirectiva);
       setSesionIniciada(true);
@@ -7650,7 +7650,7 @@ export default function App() {
       setFormPinConfirm('');
       guardarLocalSeguro('cdra_perfil', perfilInicial);
       guardarLocalSeguro('cdra_sesion_activa', '1');
-      localStorage.removeItem('cdra_admin_activa');
+      localStorage.removeItem('cdra_admin_activa'); sessionStorage.removeItem('cdra_admin_activa');
       setIsAdmin(false);
       setSesionIniciada(true);
       setForzarOnboarding(true);
@@ -7986,7 +7986,7 @@ export default function App() {
     guardarLocalSeguro('cdra_perfil', perfilActualizado);
     guardarLocalSeguro('cdra_sesion_activa', '1');
     if (!esEspecial) {
-      localStorage.removeItem('cdra_admin_activa');
+      localStorage.removeItem('cdra_admin_activa'); sessionStorage.removeItem('cdra_admin_activa');
       setIsAdmin(false);
     }
     setForzarOnboarding(false);
@@ -8077,9 +8077,9 @@ export default function App() {
   const handleCerrarSesion = () => {
     fetch('/api/gestion-perfil-auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout' }) }).catch(() => {});
     signOut(auth).catch(() => {});
-    localStorage.removeItem('cdra_sesion_activa');
-    localStorage.removeItem('cdra_admin_activa');
-    localStorage.removeItem('cdra_perfil');
+    localStorage.removeItem('cdra_sesion_activa'); sessionStorage.removeItem('cdra_sesion_activa');
+    localStorage.removeItem('cdra_admin_activa'); sessionStorage.removeItem('cdra_admin_activa');
+    localStorage.removeItem('cdra_perfil'); sessionStorage.removeItem('cdra_perfil');
     setSesionIniciada(false);
     setIsAdmin(false);
     setShowForm(false);
@@ -8137,7 +8137,7 @@ export default function App() {
   const toggleAdmin = async () => {
     if (isAdmin) {
       sessionStorage.removeItem('cdra_admin_activa');
-      localStorage.removeItem('cdra_admin_activa');
+      localStorage.removeItem('cdra_admin_activa'); sessionStorage.removeItem('cdra_admin_activa');
       setIsAdmin(false);
       setShowForm(false);
       setEditandoAvisoId(null);
@@ -9414,7 +9414,7 @@ export default function App() {
                     <button key={item.id || indice} type="button" className="btn-rsvp selector-perfil-option" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,width:'100%',padding:14,textAlign:'left',border:'1px solid rgba(202,170,53,.45)',borderRadius:12,background:'rgba(30,58,95,.72)',color:'#fff'}} onClick={async()=>{
                       const elegido={...item,authUid:selectorPerfilesJugador.uid,correo:selectorPerfilesJugador.correo,pinUsuario:''};
                       setPerfil(elegido); guardarLocalSeguro('cdra_perfil',elegido); guardarLocalSeguro('cdra_sesion_activa','1');
-                      localStorage.removeItem('cdra_admin_activa'); setIsAdmin(false); setSesionIniciada(true);
+                      localStorage.removeItem('cdra_admin_activa'); sessionStorage.removeItem('cdra_admin_activa'); setIsAdmin(false); setSesionIniciada(true);
                       setForzarOnboarding(!perfilJugadorCompleto(elegido)); setSelectorPerfilesJugador(null);
                       setCorreoPendienteVerificacion(''); setPinLoginInput(''); irAAvisosAlEntrar();
                       await comprobarFechaNacimientoPendiente(elegido);
@@ -9448,7 +9448,7 @@ export default function App() {
                     if(!response.ok) throw new Error(data.error||'No se pudo validar la contraseña.');
                     const perfilGestion = {...perfilGestionPendiente,authUid:selectorPerfilesGestion?.uid||auth.currentUser?.uid,correo:'texterdgc@gmail.com',pinUsuario:'',esReservaDirectiva:true,gestionProfileId:profileId};
                     setPerfil(perfilGestion); if(profileId==='directiva') setPerfilSubtab('panel-directiva'); else setPerfilSubtab('mi-perfil'); guardarLocalSeguro('cdra_perfil',perfilGestion); guardarLocalSeguro('cdra_sesion_activa',data.mustChangePassword?'0':'1');
-                    if(profileId==='directiva') guardarLocalSeguro('cdra_admin_activa','1'); else localStorage.removeItem('cdra_admin_activa');
+                    if(profileId==='directiva') guardarLocalSeguro('cdra_admin_activa','1'); else localStorage.removeItem('cdra_admin_activa'); sessionStorage.removeItem('cdra_admin_activa');
                     setIsAdmin(profileId==='directiva'); setSesionIniciada(!data.mustChangePassword); setForzarOnboarding(false);
                     setCorreoPendienteVerificacion(''); setPinLoginInput(''); setSelectorPerfilesGestion(null); setPerfilGestionPendiente(null); setClaveGestionInput('');
                     setForzarCambioClaveGestion(Boolean(data.mustChangePassword));
