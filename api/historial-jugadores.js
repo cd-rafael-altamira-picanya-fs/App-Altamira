@@ -1135,12 +1135,14 @@ export default async function handler(req, res) {
             estado: 'enviado', destinatarios: candidato.destinatarios.length,
             completadoEn: FieldValue.serverTimestamp()
           }, { merge: true });
+          await registrarAuditoriaSeguridad(db, { actorRole:'Sistema', action:'enviar_recordatorio_automatico', resource:'recordatorios_envios', resourceId:candidato.envioId });
           enviados++;
         } catch (errorEnvio) {
           await envioRef.set({
             estado: 'fallido', motivo: String(errorEnvio?.message || 'Error de envío').slice(0, 250),
             actualizadoEn: FieldValue.serverTimestamp()
           }, { merge: true });
+          await registrarAuditoriaSeguridad(db, { actorRole:'Sistema', action:'fallo_recordatorio_automatico', resource:'recordatorios_envios', resourceId:candidato.envioId });
         }
       }
       return res.status(200).json({ ok: true, enviados });
@@ -1315,6 +1317,7 @@ export default async function handler(req, res) {
       const user = await authorizeAttendance(req, auth, false);
       if (user.error) return res.status(403).json({ error: user.error });
       const snap = await db.collection('avisos_lecturas').where('actorKey', '==', user.actorKey).limit(500).get();
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management?.profileId || '', actorRole:user.management?.rol || 'Jugador', action:'consultar_avisos_leidos', resource:'avisos_lecturas', resourceId:'propios' });
       return res.status(200).json({ ok: true, leidos: snap.docs.map(item => String(item.data().avisoId || '')).filter(Boolean) });
     }
 
