@@ -263,6 +263,20 @@ export default function PremiosPanelComplementario({
 
         /* Distribución compacta: todo el contenido cabe en la hoja apaisada sin recortarse. */
         .premios-diploma-modelo1 .d1-contenido { flex:1 1 0 !important; min-height:0 !important; overflow:hidden !important; justify-content:space-evenly !important; gap:1px !important; }
+
+        .premios-diploma-modelo1 .d1-contenido { display:grid !important; grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important; grid-template-rows:auto auto auto auto auto auto !important; align-content:center !important; align-items:center !important; justify-items:center !important; column-gap:3% !important; row-gap:2px !important; }
+        .premios-diploma-modelo1 .d1-contenido > :nth-child(1) { grid-column:1 / -1 !important; grid-row:1 !important; }
+        .premios-diploma-modelo1 .d1-contenido > :nth-child(2), .premios-diploma-modelo1 .d1-contenido > :nth-child(8) { display:none !important; }
+        .premios-diploma-modelo1 .d1-contenido > :nth-child(3) { grid-column:1 !important; grid-row:2 !important; }
+        .premios-diploma-modelo1 .d1-contenido > :nth-child(4) { grid-column:1 !important; grid-row:3 !important; }
+        .premios-diploma-modelo1 .d1-contenido > :nth-child(5) { grid-column:1 !important; grid-row:4 !important; width:96% !important; }
+        .premios-diploma-modelo1 .d1-contenido > :nth-child(6) { grid-column:1 !important; grid-row:5 !important; }
+        .premios-diploma-modelo1 .d1-contenido > :nth-child(7) { grid-column:1 !important; grid-row:6 !important; }
+        .premios-diploma-modelo1 .d1-contenido > :nth-child(9) { grid-column:2 !important; grid-row:2 !important; }
+        .premios-diploma-modelo1 .d1-contenido > :nth-child(10) { grid-column:2 !important; grid-row:3 / span 3 !important; align-self:center !important; width:100% !important; }
+        .premios-diploma-modelo1 .d1-contenido > :nth-child(11) { grid-column:2 !important; grid-row:6 !important; }
+        .premios-diploma-modelo1 .d1-lista-reconocimientos { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+
         .premios-diploma-modelo1 .d1-contenido > div:first-child { font-size:clamp(10px,1.55vw,20px) !important; line-height:1 !important; }
         .premios-diploma-modelo1 .d1-titulo { font-size:clamp(13px,2.15vw,25px) !important; line-height:1 !important; margin:1px 0 !important; }
         .premios-diploma-modelo1 .d1-intro { font-size:clamp(8px,1.05vw,13px) !important; line-height:1.05 !important; margin:0 !important; }
@@ -320,6 +334,20 @@ export default function PremiosPanelComplementario({
 
           .premios-diploma-modelo1 .d1-cabecera { flex:0 0 14% !important; height:14% !important; min-height:0 !important; }
           .premios-diploma-modelo1 .d1-contenido { flex:1 1 0 !important; min-height:0 !important; overflow:hidden !important; justify-content:space-evenly !important; gap:1mm !important; }
+
+          .premios-diploma-modelo1 .d1-contenido { display:grid !important; grid-template-columns:minmax(0,1fr) minmax(0,1fr) !important; grid-template-rows:auto auto auto auto auto auto !important; align-content:center !important; align-items:center !important; justify-items:center !important; column-gap:3% !important; row-gap:1mm !important; }
+          .premios-diploma-modelo1 .d1-contenido > :nth-child(1) { grid-column:1 / -1 !important; grid-row:1 !important; }
+          .premios-diploma-modelo1 .d1-contenido > :nth-child(2), .premios-diploma-modelo1 .d1-contenido > :nth-child(8) { display:none !important; }
+          .premios-diploma-modelo1 .d1-contenido > :nth-child(3) { grid-column:1 !important; grid-row:2 !important; }
+          .premios-diploma-modelo1 .d1-contenido > :nth-child(4) { grid-column:1 !important; grid-row:3 !important; }
+          .premios-diploma-modelo1 .d1-contenido > :nth-child(5) { grid-column:1 !important; grid-row:4 !important; width:96% !important; }
+          .premios-diploma-modelo1 .d1-contenido > :nth-child(6) { grid-column:1 !important; grid-row:5 !important; }
+          .premios-diploma-modelo1 .d1-contenido > :nth-child(7) { grid-column:1 !important; grid-row:6 !important; }
+          .premios-diploma-modelo1 .d1-contenido > :nth-child(9) { grid-column:2 !important; grid-row:2 !important; }
+          .premios-diploma-modelo1 .d1-contenido > :nth-child(10) { grid-column:2 !important; grid-row:3 / span 3 !important; align-self:center !important; width:100% !important; }
+          .premios-diploma-modelo1 .d1-contenido > :nth-child(11) { grid-column:2 !important; grid-row:6 !important; }
+          .premios-diploma-modelo1 .d1-lista-reconocimientos { grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+
           .premios-diploma-modelo1 .d1-contenido > div:first-child { font-size:15pt !important; line-height:1 !important; }
           .premios-diploma-modelo1 .d1-titulo { font-size:19pt !important; line-height:1 !important; margin:1mm 0 !important; }
           .premios-diploma-modelo1 .d1-intro { font-size:9pt !important; margin:0 !important; }
@@ -436,7 +464,7 @@ export default function PremiosPanelComplementario({
                   <div className="d1-sub">PICANYA · FÚTBOL SALA</div>
                 </div>
               </div>
-              <div className="d1-contenido" style={{width:"100%",minHeight:0,position:"relative",zIndex:2,display:"flex",flex: "1 1 0",flexDirection:"column",alignItems:"center",justifyContent:"space-evenly",gap:1,overflow:"hidden"}}>
+              <div className="d1-contenido" style={{width:"100%",minHeight:0,position:"relative",zIndex:2,display:"grid",flex:"1 1 0",gridTemplateColumns:"1fr 1fr",gridTemplateRows:"auto auto auto auto auto auto",alignContent:"center",alignItems:"center",justifyItems:"center",columnGap:"3%",rowGap:2,overflow:"hidden"}}>
                 <div style={{fontFamily:"Georgia,serif",fontWeight:700,fontSize:"clamp(20px,3.3vw,39px)",color:"#102b4e"}}>RECONOCIMIENTO DEL CLUB</div>
                 <div className="d1-separador">★</div>
                 <h2 className="d1-titulo">Diploma de reconocimiento</h2>
