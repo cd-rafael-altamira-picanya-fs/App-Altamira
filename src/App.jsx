@@ -6143,6 +6143,7 @@ export default function App() {
   const [guardandoAreaDirectiva, setGuardandoAreaDirectiva] = useState(false);
   const [errorAreaDirectiva, setErrorAreaDirectiva] = useState('');
   const [filtroAreaDirectiva, setFiltroAreaDirectivaState] = useState(() => { try { const v=sessionStorage.getItem('cdra_filtro_area_directiva') || localStorage.getItem('cdra_filtro_area_directiva'); return ['activos','todos'].includes(v) ? v : 'activos'; } catch { return 'activos'; } });
+  const [busquedaAreaDirectiva, setBusquedaAreaDirectiva] = useState('');
   const [jugadorSeguimientoId, setJugadorSeguimientoId] = useState('');
   const [notasSeguimientoJugador, setNotasSeguimientoJugador] = useState([]);
   const [mostrarArchivadosSeguimiento, setMostrarArchivadosSeguimientoState] = useState(() => { try { return (sessionStorage.getItem('cdra_seguimiento_archivados') || localStorage.getItem('cdra_seguimiento_archivados')) === '1'; } catch { return false; } });
@@ -13203,12 +13204,14 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                       {errorAreaDirectiva && <p className="info-card-sub" role="status">{errorAreaDirectiva}</p>}
                       <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center',flexWrap:'wrap'}}>
                         <strong>Registros guardados</strong>
+                        <input className="directiva-area-filter" aria-label="Buscar registros por jugador, categoría, temporada o texto" placeholder="Buscar jugador, categoría, temporada…" value={busquedaAreaDirectiva} onChange={e=>setBusquedaAreaDirectiva(e.target.value)} style={{padding:8,borderRadius:8,minWidth:190}} />
                         <ClubSelect className="directiva-area-filter" aria-label="Filtrar registros" value={filtroAreaDirectiva} onChange={e=>setFiltroAreaDirectiva(e.target.value)} style={{padding:8,borderRadius:8}}>
                           <option value="activos">Activos</option><option value="todos">Todos, incluidos archivados</option>
                         </ClubSelect>
                       </div>
                       {cargandoAreaDirectiva ? <p className="info-card-sub">Cargando registros…</p> : (() => {
-                        const visibles=registrosAreaDirectiva.filter(r=>filtroAreaDirectiva==='todos'||!r.archivado).sort((a,b)=>areaDirectivaActual.area==='agenda' ? String(a.datos?.fecha||'9999-12-31').localeCompare(String(b.datos?.fecha||'9999-12-31')) || String(a.datos?.hora||'').localeCompare(String(b.datos?.hora||'')) : 0);
+                        const termino=busquedaAreaDirectiva.trim().toLocaleLowerCase('es');
+                        const visibles=registrosAreaDirectiva.filter(r=>(filtroAreaDirectiva==='todos'||!r.archivado)&&(!termino||Object.values(r.datos||{}).some(v=>String(v??'').toLocaleLowerCase('es').includes(termino)))).sort((a,b)=>areaDirectivaActual.area==='agenda' ? String(a.datos?.fecha||'9999-12-31').localeCompare(String(b.datos?.fecha||'9999-12-31')) || String(a.datos?.hora||'').localeCompare(String(b.datos?.hora||'')) : 0);
                         if(!visibles.length)return <p className="info-card-sub">Todavía no hay registros en esta sección.</p>;
                         return <div style={{display:'grid',gap:9}}>{visibles.map(registro=>(
                           <article key={registro.id} className="card" style={{padding:12,border:'1px solid rgba(202,170,53,.3)'}}>
