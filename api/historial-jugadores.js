@@ -432,6 +432,30 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true,estado,edadVerificadaDocumentalmente:estado!=='sin_confirmar'&&d?.fechaVerificada===f,proteccionReforzada:estado!=='adulto_declarado'||d?.fechaVerificada!==f,accesoFamiliarHabilitado:false});
     }
 
+    // Constancia de revisión de representación legal: no habilita acceso ni sustituye el documento.
+    if(req.method==='POST' && req.body?.action==='registrar-revision-representacion'){
+      const user=await authorizeAttendance(req,auth,true);
+      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
+      const cred=(await db.collection('gestion_seguridad').doc('perfiles').get()).data();
+      if(cred?.credenciales?.directiva?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza la contraseña.'});
+      const id=String(req.body?.perfilId||''),contactoId=String(req.body?.contactoId||'');
+      if(!id||id.includes('/')||id==='.'||id==='..'||Buffer.byteLength(id,'utf8')>1500||!(contactoId==='principal'||/^[a-f0-9]{64}$/.test(contactoId))||req.body?.confirmacion!==true)return res.status(400).json({error:'Confirma la revisión documental.'});
+      const ref=db.collection('revisiones_representacion_privadas').doc(id).collection('revisiones').doc();
+      const ok=await db.runTransaction(async tx=>{
+        const p=(await tx.get(db.collection('perfiles').doc(id))).data();
+        const d=(await tx.get(db.collection('fechas_nacimiento_privadas').doc(id))).data();
+        const principal=(await tx.get(db.collection('contactos_tutores_privados').doc(id))).data();
+        const adicionales=(await tx.get(db.collection('contactos_familiares_adicionales').doc(id))).data();
+        const c=contactoId==='principal'?principal:(Array.isArray(adicionales?.contactos)?adicionales.contactos.find(x=>x.id===contactoId):null);
+        if(p?.rol!=='Jugador'||!p.authUid||d?.authUid!==p.authUid||!d.fechaNacimiento||d.fechaVerificada!==d.fechaNacimiento||!c?.verificado||!['madre','padre','tutor_legal'].includes(c.relacion)||c.nombre!==req.body?.nombre||c.telefono!==req.body?.telefono||c.relacion!==req.body?.relacion)return false;
+        tx.create(ref,{contactoId,huellaContacto:createHash('sha256').update(JSON.stringify([c.nombre,c.telefono,c.relacion])).digest('hex'),estado:'revision_documental_registrada',accesoConcedido:false,revisadoPor:user.management.profileId,creadoEn:FieldValue.serverTimestamp()});
+        tx.set(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:'Directiva',action:'registrar_revision_representacion',resource:'revisiones_representacion_privadas',resourceId:id,createdAt:FieldValue.serverTimestamp()});
+        return true;
+      });
+      if(!ok)return res.status(409).json({error:'Comprueba la edad y el contacto familiar verificado.'});
+      return res.status(200).json({ok:true,accesoConcedido:false});
+    }
+
     // Estado de permisos familiares: la verificación de contacto nunca concede acceso.
     if(req.method==='GET' && req.query?.tipo==='mis-permisos-familiares'){
       const user=await authorizeAttendance(req,auth,false);
