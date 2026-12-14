@@ -199,7 +199,9 @@ export default async function handler(req, res) {
       const session = readSession(req);
       if (!session || !(await sessionIsCurrent(db, session)) || session.uid !== decoded.uid || decoded.email_verified !== true ||
           String(decoded.email || '').toLowerCase() !== 'texterdgc@gmail.com') return res.status(401).json({ ok: false });
-      return res.status(200).json({ ok: true, profileId: session.profileId, nombre: session.nombre, rol: session.rol });
+      const record = (await db.collection('gestion_seguridad').doc('perfiles').get()).data()?.credenciales?.[session.profileId];
+      if (!record || (record.sessionVersion || 0) !== (session.sessionVersion || 0)) return res.status(401).json({ok:false});
+      return res.status(200).json({ ok: true, profileId: session.profileId, nombre: session.nombre, rol: session.rol, mustChangePassword: record.mustChangePassword !== false });
     }
     if (action === 'revoke-management-sessions') {
       const bearer = String(req.headers.authorization || '');
