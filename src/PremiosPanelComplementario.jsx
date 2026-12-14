@@ -110,7 +110,36 @@ export default function PremiosPanelComplementario({
   const totalCategorias = new Set(activos.map(p => p.categoria).filter(Boolean)).size;
   const imprimirDiploma = () => {
     if (!jugadorDiploma) return;
-    window.print();
+    const diploma = document.querySelector('.premios-panel-diploma .premios-diploma-print');
+    if (!diploma) return;
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      window.alert('Permite las ventanas emergentes para imprimir el diploma.');
+      return;
+    }
+    const styles = [...document.querySelectorAll('style, link[rel="stylesheet"]')]
+      .map(node => node.outerHTML).join('\n');
+    printWindow.document.open();
+    printWindow.document.write(`<!doctype html>
+      <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+      <title>Diploma · C.D. Rafael Altamira Picanya</title>${styles}
+      <style>
+        @page { size: A4 landscape; margin: 0; }
+        html, body { width:297mm!important; height:210mm!important; min-width:297mm!important; min-height:210mm!important; margin:0!important; padding:0!important; overflow:hidden!important; background:#fff!important; }
+        body { display:block!important; }
+        .premios-diploma-print { display:block!important; position:static!important; width:297mm!important; height:210mm!important; max-width:none!important; max-height:210mm!important; margin:0!important; padding:0!important; overflow:hidden!important; box-sizing:border-box!important; }
+        .premios-diploma-modelo1 { width:297mm!important; height:210mm!important; max-width:none!important; margin:0!important; }
+        .premios-diploma-modelo1 .d1-hoja { display:block!important; position:relative!important; width:297mm!important; height:210mm!important; min-height:0!important; max-width:none!important; aspect-ratio:auto!important; margin:0!important; padding:5mm!important; box-sizing:border-box!important; overflow:hidden!important; border:2mm double #caaa35!important; break-inside:avoid!important; page-break-inside:avoid!important; -webkit-print-color-adjust:exact!important; print-color-adjust:exact!important; }
+        .premios-diploma-modelo1 .d1-marco { height:100%!important; min-height:0!important; padding:4mm 7mm!important; box-sizing:border-box!important; }
+        .premios-diploma-modelo1 .d1-reconocimientos { width:88%!important; max-width:88%!important; font-size:7.5pt!important; line-height:1.1!important; }
+        .premios-no-print { display:none!important; }
+      </style></head><body>${diploma.outerHTML}</body></html>`);
+    printWindow.document.close();
+    printWindow.onload = () => {
+      printWindow.focus();
+      printWindow.print();
+    };
+    printWindow.onafterprint = () => printWindow.close();
   };
   const temporadasDiploma = [...new Set((jugadorDiploma?.premios || []).map(p => String(p.temporada || '').trim()).filter(Boolean))];
   const temporadaDiploma = temporadasDiploma.join(' · ') || temporadaActual;
@@ -228,11 +257,12 @@ export default function PremiosPanelComplementario({
           .premios-no-print { display: none !important; visibility: hidden !important; }
         }
         @media screen and (max-width:640px) {
-          .premios-diploma-modelo1 .d1-hoja { min-height:480px; aspect-ratio:auto; padding:10px; }
-          .premios-diploma-modelo1 .d1-marco { padding:12px 8px; }
-          .premios-diploma-modelo1 .d1-cabecera { padding-left:75px; }
-          .premios-diploma-modelo1 .d1-escudo { width:68px; }
-          .premios-diploma-modelo1 .d1-cinta { width:82%; }
+          .premios-diploma-modelo1 { width:100%; max-width:100%; }
+          .premios-diploma-modelo1 .d1-hoja { width:100%; min-height:0; height:auto; aspect-ratio:297/210; padding:2.2%; }
+          .premios-diploma-modelo1 .d1-marco { height:100%; min-height:0; padding:2% 3%; }
+          .premios-diploma-modelo1 .d1-cabecera { min-height:18%; padding-left:18%; }
+          .premios-diploma-modelo1 .d1-escudo { width:12%; max-height:100%; }
+          .premios-diploma-modelo1 .d1-cinta { width:78%; }
         }
         @media screen and (max-width:640px) { .premios-diploma-hoja { min-height:480px; aspect-ratio:auto; padding:10px; } .premios-diploma-marco { padding:12px 8px; } .premios-diploma-lista { grid-template-columns:repeat(2,minmax(0,1fr)); width:96%; gap:4px 10px; } }
       `}</style>
