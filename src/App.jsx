@@ -142,6 +142,7 @@ function ClubSelect({ children, value, onChange, required = false, className = '
     };
   }, [abierto]);
   const elegir = (nuevoValor) => {
+    if (props.disabled || opciones.find(o => o.value === nuevoValor)?.disabled) return;
     onChange?.({ target: { value: nuevoValor } });
     setAbierto(false);
     botonRef.current?.focus();
@@ -165,6 +166,7 @@ function ClubSelect({ children, value, onChange, required = false, className = '
         type="button"
         className="club-select-trigger"
         role="combobox"
+        disabled={Boolean(props.disabled)}
         aria-haspopup="listbox"
         aria-expanded={abierto}
         aria-label={props['aria-label'] || props['ariaLabel']}
@@ -180,7 +182,7 @@ function ClubSelect({ children, value, onChange, required = false, className = '
         <span className={seleccionada ? '' : 'club-select-placeholder'}>{typeof seleccionada?.label === "string" ? <TextoConSignoGenero texto={seleccionada.label}/> : seleccionada?.label || placeholder}</span>
         <span className="club-select-chevron" aria-hidden="true">⌄</span>
       </button>
-      {abierto && (
+      {abierto && !props.disabled && (
         <div id={props.id ? `${props.id}-opciones` : undefined} className="club-select-menu" role="listbox" aria-label={props['aria-label'] || 'Opciones'}>
           {opciones.map((opcion) => (
             <button
