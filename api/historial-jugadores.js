@@ -34,6 +34,11 @@ function session(req) {
   } catch { return null; }
 }
 
+function firmaGestion(management) {
+  const fecha = new Intl.DateTimeFormat('es-ES', {timeZone:'Europe/Madrid', day:'2-digit', month:'2-digit', year:'numeric'}).format(new Date());
+  return { perfilId: management.profileId, nombre: management.nombre, fecha, texto: `Documento gestionado por ${management.nombre} con fecha ${fecha}` };
+}
+
 async function registrarAuditoriaSeguridad(db, { actorUid = '', actorProfileId = '', actorRole = '', action, resource, resourceId = '' }) {
   await db.collection('auditoria_seguridad').add({
     actorUid: String(actorUid).slice(0, 128),
@@ -1291,7 +1296,7 @@ export default async function handler(req, res) {
         const actual = await ref.get();
         if (!actual.exists) return res.status(404).json({error:'El registro ya no existe.'});
         if (!actual.data()?.archivado) await ref.update({archivado:true,archivadoPor:user.management.nombre,archivadoEn:FieldValue.serverTimestamp(),actualizadoEn:FieldValue.serverTimestamp()});
-        await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'archivar_registro_directiva', resource:config.collection, resourceId:registroId });
+        await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'archivar_registro_directiva', resource:config.collection, resourceId:registroId });
         return res.status(200).json({ok:true,archivado:true,registroId});
       }
       const raw = req.body?.datos && typeof req.body.datos === 'object' ? req.body.datos : {};
@@ -1345,13 +1350,13 @@ export default async function handler(req, res) {
         const actual = await ref.get();
         if (!actual.exists) return res.status(404).json({error:'El registro ya no existe.'});
         if (actual.data()?.archivado) return res.status(409).json({error:'El registro está archivado y no se puede editar.'});
-        await ref.update({datos,actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp()});
-        await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'editar_seguimiento_jugador_o_registro_directiva', resource:'registros_gestion', resourceId:registroId });
+        await ref.update({datos,firmaUltimaGestion:firmaGestion(user.management),actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp()});
+        await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'editar_seguimiento_jugador_o_registro_directiva', resource:'registros_gestion', resourceId:registroId });
         return res.status(200).json({ok:true,registroId});
       }
       const nuevaRef = db.collection(config.collection).doc();
-      await nuevaRef.set({datos,archivado:false,creadoPor:user.management.nombre,creadoEn:FieldValue.serverTimestamp(),actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp()});
-      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'crear_registro_directiva', resource:config.collection, resourceId:nuevaRef.id });
+      await nuevaRef.set({datos,firmaDocumento:firmaGestion(user.management),firmaUltimaGestion:firmaGestion(user.management),archivado:false,creadoPor:user.management.nombre,creadoEn:FieldValue.serverTimestamp(),actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp()});
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'crear_registro_directiva', resource:config.collection, resourceId:nuevaRef.id });
       return res.status(201).json({ok:true,registroId:nuevaRef.id});
     }
 
@@ -1379,19 +1384,20 @@ export default async function handler(req, res) {
           const nuevaRef = db.collection('tareas_directiva').doc();
           await nuevaRef.set({
             ...campos, estado: 'pendiente', archivada: false,
+            firmaDocumento: firmaGestion(user.management), firmaUltimaGestion: firmaGestion(user.management),
             creadoPor: user.management.nombre,
             creadoEn: FieldValue.serverTimestamp(),
             actualizadoPor: user.management.nombre,
             actualizadoEn: FieldValue.serverTimestamp()
           });
-          await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'crear_tarea_directiva', resource:'tareas_directiva', resourceId:nuevaRef.id });
+          await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'crear_tarea_directiva', resource:'tareas_directiva', resourceId:nuevaRef.id });
           return res.status(200).json({ ok: true, tareaId: nuevaRef.id });
         }
         const actual = await refTarea.get();
         if (!actual.exists) return res.status(404).json({ error: 'La tarea ya no existe.' });
         if (actual.data()?.archivada) return res.status(409).json({ error: 'La tarea está archivada y no se puede editar.' });
-        await refTarea.update({ ...campos, actualizadoPor: user.management.nombre, actualizadoEn: FieldValue.serverTimestamp() });
-        await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'editar_tarea_directiva', resource:'tareas_directiva', resourceId:tareaId });
+        await refTarea.update({ ...campos, firmaUltimaGestion: firmaGestion(user.management), actualizadoPor: user.management.nombre, actualizadoEn: FieldValue.serverTimestamp() });
+        await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'editar_tarea_directiva', resource:'tareas_directiva', resourceId:tareaId });
         return res.status(200).json({ ok: true, tareaId });
       }
 
@@ -1401,8 +1407,8 @@ export default async function handler(req, res) {
         const estado = String(req.body?.estado || '').trim();
         if (!['pendiente', 'en_curso', 'completada'].includes(estado)) return res.status(400).json({ error: 'El estado seleccionado no es válido.' });
         if (actual.data()?.archivada) return res.status(409).json({ error: 'La tarea está archivada.' });
-        await refTarea.update({ estado, actualizadoPor: user.management.nombre, actualizadoEn: FieldValue.serverTimestamp() });
-        await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'cambiar_estado_tarea', resource:'tareas_directiva', resourceId:tareaId });
+        await refTarea.update({ estado, firmaUltimaGestion: firmaGestion(user.management), actualizadoPor: user.management.nombre, actualizadoEn: FieldValue.serverTimestamp() });
+        await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'cambiar_estado_tarea', resource:'tareas_directiva', resourceId:tareaId });
         return res.status(200).json({ ok: true, tareaId, estado });
       }
       if (actual.data()?.archivada) return res.status(200).json({ ok: true, tareaId, archivada: true });
@@ -1411,7 +1417,7 @@ export default async function handler(req, res) {
         archivadaEn: FieldValue.serverTimestamp(),
         actualizadoPor: user.management.nombre, actualizadoEn: FieldValue.serverTimestamp()
       });
-      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'archivar_tarea_directiva', resource:'tareas_directiva', resourceId:tareaId });
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'archivar_tarea_directiva', resource:'tareas_directiva', resourceId:tareaId });
       return res.status(200).json({ ok: true, tareaId, archivada: true });
     }
 
