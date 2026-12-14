@@ -240,7 +240,7 @@ export default async function handler(req, res) {
     // Consulta individual de contacto familiar por Directiva, sin listado masivo.
     if (req.method === 'GET' && req.query?.tipo === 'contacto-tutor-directiva') {
       const user = await authorizeAttendance(req, auth, true);
-      if (user.error || user.management?.profileId !== 'directiva') return res.status(403).json({ error: 'Solo Directiva.' });
+      if (user.error || !['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({ error: 'Solo Directiva.' });
       const credentials = await db.collection('gestion_seguridad').doc('perfiles').get();
       if (credentials.data()?.credenciales?.directiva?.mustChangePassword !== false) return res.status(403).json({ error: 'Actualiza primero tu contraseña individual.' });
       const id = String(req.query?.perfilId || '');
@@ -255,7 +255,7 @@ export default async function handler(req, res) {
     // Revisión documental de tutor, sin conceder acceso a cuentas ni almacenar documentos.
     if (req.method === 'POST' && req.body?.action === 'revisar-tutor-directiva') {
       const user = await authorizeAttendance(req, auth, true);
-      if (user.error || user.management?.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva.'});
+      if (user.error || !['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({error:'Solo Directiva.'});
       const credentials = await db.collection('gestion_seguridad').doc('perfiles').get();
       if (credentials.data()?.credenciales?.directiva?.mustChangePassword !== false) return res.status(403).json({error:'Actualiza primero tu contraseña individual.'});
       const id = String(req.body?.perfilId || '');
@@ -279,7 +279,7 @@ export default async function handler(req, res) {
     if ((req.method === 'GET' && req.query?.tipo === 'familiares-adicionales-directiva') ||
         (req.method === 'POST' && req.body?.action === 'revisar-familiar-adicional')) {
       const user = await authorizeAttendance(req, auth, true);
-      if (user.error || user.management?.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva.'});
+      if (user.error || !['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({error:'Solo Directiva.'});
       const credentials = await db.collection('gestion_seguridad').doc('perfiles').get();
       if (credentials.data()?.credenciales?.directiva?.mustChangePassword !== false) return res.status(403).json({error:'Actualiza primero tu contraseña individual.'});
       const id = String((req.method==='GET'?req.query?.perfilId:req.body?.perfilId)||'');
@@ -392,7 +392,7 @@ export default async function handler(req, res) {
     // Registro de comprobación documental, sin almacenar documentos de identidad.
     if(req.method==='POST' && req.body?.action==='comprobar-edad-directiva'){
       const user=await authorizeAttendance(req,auth,true);
-      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
+      if(user.error||!['directiva', 'dani', 'sergio'].includes(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const cred=(await db.collection('gestion_seguridad').doc('perfiles').get()).data();
       if(cred?.credenciales?.directiva?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza la contraseña.'});
       const id=String(req.body?.perfilId||''),fecha=String(req.body?.fechaComprobada||'');
@@ -435,7 +435,7 @@ export default async function handler(req, res) {
     // Constancia de revisión de representación legal: no habilita acceso ni sustituye el documento.
     if(req.method==='POST' && req.body?.action==='registrar-revision-representacion'){
       const user=await authorizeAttendance(req,auth,true);
-      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
+      if(user.error||!['directiva', 'dani', 'sergio'].includes(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const cred=(await db.collection('gestion_seguridad').doc('perfiles').get()).data();
       if(cred?.credenciales?.directiva?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza la contraseña.'});
       const id=String(req.body?.perfilId||''),contactoId=String(req.body?.contactoId||'');
@@ -459,7 +459,7 @@ export default async function handler(req, res) {
     // Consulta individual de revisiones para preparar solicitudes, sin exponer huellas privadas.
     if(req.method==='GET' && req.query?.tipo==='revisiones-representacion-directiva'){
       const user=await authorizeAttendance(req,auth,true);
-      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
+      if(user.error||!['directiva', 'dani', 'sergio'].includes(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const cred=(await db.collection('gestion_seguridad').doc('perfiles').get()).data();
       if(cred?.credenciales?.directiva?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza la contraseña.'});
       const id=String(req.query?.perfilId||'');
@@ -484,7 +484,7 @@ export default async function handler(req, res) {
     // Consulta privada de solicitudes existentes, sin conceder acceso.
     if(req.method==='GET' && req.query?.tipo==='solicitudes-familiares-directiva'){
       const user=await authorizeAttendance(req,auth,true);
-      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
+      if(user.error||!['directiva', 'dani', 'sergio'].includes(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const cred=(await db.collection('gestion_seguridad').doc('perfiles').get()).data();
       if(cred?.credenciales?.directiva?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza la contraseña.'});
       const id=String(req.query?.perfilId||'');
@@ -502,7 +502,7 @@ export default async function handler(req, res) {
     // Resolución administrativa de solicitudes; no habilita acceso hasta disponer de identidad familiar autenticada.
     if(req.method==='POST' && req.body?.action==='resolver-solicitud-familiar'){
       const user=await authorizeAttendance(req,auth,true);
-      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
+      if(user.error||!['directiva', 'dani', 'sergio'].includes(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const cred=(await db.collection('gestion_seguridad').doc('perfiles').get()).data();
       if(cred?.credenciales?.directiva?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza la contraseña.'});
       const id=String(req.body?.perfilId||''),sid=String(req.body?.solicitudId||''),decision=String(req.body?.decision||'');
@@ -532,7 +532,7 @@ export default async function handler(req, res) {
     // Solicitud de autorización específica: pendiente de revisión, nunca concede acceso.
     if(req.method==='POST' && req.body?.action==='registrar-solicitud-autorizacion-familiar'){
       const user=await authorizeAttendance(req,auth,true);
-      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
+      if(user.error||!['directiva', 'dani', 'sergio'].includes(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const cred=(await db.collection('gestion_seguridad').doc('perfiles').get()).data();
       if(cred?.credenciales?.directiva?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza la contraseña.'});
       const id=String(req.body?.perfilId||''),revisionId=String(req.body?.revisionId||''),finalidad=String(req.body?.finalidad||'');
@@ -622,7 +622,7 @@ export default async function handler(req, res) {
     // Previsualización de recuperación: no escribe ni elimina documentos.
     if (req.method === 'POST' && req.body?.action === 'previsualizar-restauracion-deportiva') {
       const user = await authorizeAttendance(req, auth, true);
-      if (user.error || user.management?.profileId !== 'directiva') return res.status(403).json({ error: 'Solo Directiva puede revisar copias.' });
+      if (user.error || !['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({ error: 'Solo Directiva puede revisar copias.' });
       const credentials = await db.collection('gestion_seguridad').doc('perfiles').get();
       if (credentials.data()?.credenciales?.directiva?.mustChangePassword !== false) return res.status(403).json({ error: 'Actualiza primero tu contraseña individual.' });
       const copy = req.body?.copia;
@@ -642,7 +642,7 @@ export default async function handler(req, res) {
     // Exportación manual de datos deportivos, sin credenciales ni fichas privadas.
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'copia-deportiva') {
       const user = await authorizeAttendance(req, auth, true);
-      if (user.error || user.management?.profileId !== 'directiva') return res.status(403).json({ error: 'Solo Directiva puede exportar datos.' });
+      if (user.error || !['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({ error: 'Solo Directiva puede exportar datos.' });
       const credentials = await db.collection('gestion_seguridad').doc('perfiles').get();
       if (credentials.data()?.credenciales?.directiva?.mustChangePassword !== false) return res.status(403).json({ error: 'Actualiza primero tu contraseña individual.' });
       const allowed = ['partidos', 'clasificacion'];
@@ -662,7 +662,7 @@ export default async function handler(req, res) {
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'auditoria-seguridad') {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({ error: user.error });
-      if (user.management?.profileId !== 'directiva') return res.status(403).json({ error: 'Solo Directiva puede consultar la auditoría de seguridad.' });
+      if (!['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({ error: 'Solo Directiva puede consultar la auditoría de seguridad.' });
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'consultar_auditoria_seguridad', resource:'auditoria_seguridad', resourceId:'ultimos_300' });
       const snap = await db.collection('auditoria_seguridad').orderBy('createdAt', 'desc').limit(300).get();
       return res.status(200).json({ ok: true, registros: snap.docs.map(item => { const d = item.data(); return { id: item.id, actorProfileId: d.actorProfileId || '', actorRole: d.actorRole || '', action: d.action || '', resource: d.resource || '', createdAt: d.createdAt || null }; }) });
@@ -1085,7 +1085,7 @@ export default async function handler(req, res) {
         if (!actual.exists) return res.status(404).json({ error: 'El reconocimiento ya no existe.' });
         const datos = actual.data() || {};
         if (datos.archivado) return res.status(200).json({ ok: true, archivado: true, registroId });
-        if (profileId !== 'directiva' && String(datos.concedidoPorPerfil || '') !== profileId) {
+        if (!['directiva', 'dani', 'sergio'].includes(profileId) && String(datos.concedidoPorPerfil || '') !== profileId) {
           return res.status(403).json({ error: 'Solo Directiva o quien concedió este premio puede retirarlo.' });
         }
         await ref.update({
@@ -1123,7 +1123,7 @@ export default async function handler(req, res) {
       if (!/^[a-zA-Z0-9_-]{1,180}$/.test(jugadorId) || !catalogoValido.has(medallaId) || motivo.length < 5) {
         return res.status(400).json({ error: 'El jugador, la medalla o el motivo no son válidos.' });
       }
-      if (premiosSoloDirectiva.has(medallaId) && profileId !== 'directiva') {
+      if (premiosSoloDirectiva.has(medallaId) && !['directiva', 'dani', 'sergio'].includes(profileId)) {
         return res.status(403).json({ error: 'Este reconocimiento especial solo puede concederlo la Directiva.' });
       }
       const jugadorSnap = await db.collection('plantilla').doc(jugadorId).get();
@@ -1168,7 +1168,7 @@ export default async function handler(req, res) {
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'seguimiento-jugadores') {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({error:user.error});
-      if (user.management?.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva puede consultar el seguimiento de jugadores.'});
+      if (!['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({error:'Solo Directiva puede consultar el seguimiento de jugadores.'});
       const jugadorId = String(req.query?.jugadorId || '').trim();
       if (!/^[a-zA-Z0-9_-]{1,180}$/.test(jugadorId)) return res.status(400).json({error:'Selecciona un jugador válido.'});
       const snap = await db.collection('seguimiento_jugadores').where('jugadorId','==',jugadorId).limit(300).get();
@@ -1179,7 +1179,7 @@ export default async function handler(req, res) {
     if (req.method === 'POST' && ['guardar-seguimiento-jugador','archivar-seguimiento-jugador'].includes(String(req.body?.action || ''))) {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({error:user.error});
-      if (user.management?.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva puede gestionar el seguimiento de jugadores.'});
+      if (!['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({error:'Solo Directiva puede gestionar el seguimiento de jugadores.'});
       const registroId = String(req.body?.registroId || '').trim();
       if (req.body.action === 'archivar-seguimiento-jugador') {
         if (!/^[a-zA-Z0-9_-]{1,180}$/.test(registroId)) return res.status(400).json({error:'La nota seleccionada no es válida.'});
@@ -1248,7 +1248,7 @@ export default async function handler(req, res) {
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'gestion-directiva') {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({ error:user.error });
-      if (user.management?.profileId !== 'directiva') return res.status(403).json({ error:'Solo Directiva puede consultar estos registros.' });
+      if (!['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({ error:'Solo Directiva puede consultar estos registros.' });
       const area = String(req.query?.area || '');
       const config = areasGestionDirectiva[area];
       if (!config) return res.status(400).json({ error:'El apartado solicitado no es válido.' });
@@ -1266,7 +1266,7 @@ export default async function handler(req, res) {
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'tareas-directiva') {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({ error: user.error });
-      if (user.management?.profileId !== 'directiva') return res.status(403).json({ error: 'Solo Directiva puede consultar estas tareas.' });
+      if (!['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({ error: 'Solo Directiva puede consultar estas tareas.' });
       const snap = await db.collection('tareas_directiva').limit(300).get();
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'consultar_tareas_directiva', resource:'tareas_directiva', resourceId:'listado' });
       const tareas = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => {
@@ -1280,7 +1280,7 @@ export default async function handler(req, res) {
     if (req.method === 'POST' && ['guardar-registro-directiva','archivar-registro-directiva'].includes(String(req.body?.action || ''))) {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({error:user.error});
-      if (user.management?.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva puede gestionar estos registros.'});
+      if (!['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({error:'Solo Directiva puede gestionar estos registros.'});
       const area = String(req.body?.area || '');
       const config = areasGestionDirectiva[area];
       if (!config) return res.status(400).json({error:'El apartado solicitado no es válido.'});
@@ -1358,7 +1358,7 @@ export default async function handler(req, res) {
     if (req.method === 'POST' && ['crear-tarea-directiva', 'actualizar-tarea-directiva', 'estado-tarea-directiva', 'archivar-tarea-directiva'].includes(String(req.body?.action || ''))) {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({ error: user.error });
-      if (user.management?.profileId !== 'directiva') return res.status(403).json({ error: 'Solo Directiva puede gestionar estas tareas.' });
+      if (!['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({ error: 'Solo Directiva puede gestionar estas tareas.' });
       const actionTarea = String(req.body.action);
       const tareaId = String(req.body?.tareaId || '').trim();
       const refTarea = tareaId && /^[a-zA-Z0-9_-]{1,180}$/.test(tareaId) ? db.collection('tareas_directiva').doc(tareaId) : null;
@@ -1680,7 +1680,7 @@ export default async function handler(req, res) {
         await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'restaurar_evento', resource:'eventos_club', resourceId:eventId });
         return res.status(200).json({ ok: true, eventId, restored: true });
       }
-      if (user.management?.profileId !== 'directiva') return res.status(403).json({ error: 'Solo Directiva puede eliminar definitivamente eventos.' });
+      if (!['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({ error: 'Solo Directiva puede eliminar definitivamente eventos.' });
       await trashRef.delete();
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'eliminar_definitivamente_evento', resource:'papelera_eventos_club', resourceId:eventId });
       return res.status(200).json({ ok: true, eventId, permanentlyDeleted: true });
@@ -1772,7 +1772,7 @@ export default async function handler(req, res) {
     // Confirmación individual de vínculo histórico por Directiva; nunca reasigna un vínculo existente.
     if (req.method === 'POST' && req.body?.action === 'confirmar-vinculo-asistencia') {
       const user = await authorizeAttendance(req, auth, true);
-      if (user.error || user.management?.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva.'});
+      if (user.error || !['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({error:'Solo Directiva.'});
       const credentials = await db.collection('gestion_seguridad').doc('perfiles').get();
       if (credentials.data()?.credenciales?.directiva?.mustChangePassword !== false) return res.status(403).json({error:'Actualiza primero tu contraseña individual.'});
       const perfilId = String(req.body?.perfilId || '');
@@ -1796,7 +1796,7 @@ export default async function handler(req, res) {
     // Revisión de vínculos históricos: consulta individual, sin modificar asistencias.
     if (req.method === 'GET' && req.query?.tipo === 'revisar-vinculo-asistencia') {
       const user = await authorizeAttendance(req, auth, true);
-      if (user.error || user.management?.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva.'});
+      if (user.error || !['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({error:'Solo Directiva.'});
       const credentials = await db.collection('gestion_seguridad').doc('perfiles').get();
       if (credentials.data()?.credenciales?.directiva?.mustChangePassword !== false) return res.status(403).json({error:'Actualiza primero tu contraseña individual.'});
       const id = String(req.query?.perfilId || '');
@@ -2025,7 +2025,7 @@ export default async function handler(req, res) {
       res.setHeader('Allow', 'GET, POST');
       return res.status(405).json({ error: 'Método no permitido.' });
     }
-    if (profile.profileId !== 'directiva') return res.status(403).json({ error: 'Solo Directiva puede registrar movimientos o bajas.' });
+    if (!['directiva', 'dani', 'sergio'].includes(profile.profileId)) return res.status(403).json({ error: 'Solo Directiva puede registrar movimientos o bajas.' });
     const evento = cleanEvent(req.body?.evento, profile);
     const eventKey = String(req.body?.evento?.eventKey || [evento.jugadorId, evento.tipo, evento.fechaEvento, evento.categoriaAnterior, evento.categoria].join(':'));
     const eventId = createHash('sha256').update(eventKey).digest('hex');
