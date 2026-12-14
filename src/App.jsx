@@ -9817,6 +9817,15 @@ html body #root main.altamira-tema-corporativo .card .club-select-trigger {
 html body #root main.altamira-tema-corporativo .card .club-select-trigger span {overflow-wrap:normal;word-break:normal;}
 
 }
+
+@media screen {
+html body #root main.altamira-tema-corporativo .card :is(.patrocinadores-plaza,.directiva-area-form,.directiva-tareas-form,.directiva-area-management > .form-box) {
+  background:#153452 !important; color:#fff !important; -webkit-text-fill-color:#fff !important;
+}
+html body #root main.altamira-tema-corporativo .card :is(.directiva-area-form,.directiva-tareas-form,.directiva-area-management > .form-box) :is(input:not([type="checkbox"]):not([type="radio"]),textarea):not(.club-select *) {
+  background:#fff !important; color:#102544 !important; -webkit-text-fill-color:#102544 !important;
+}
+}
 `}</style>
         {alertaAvisoEntrante && (
           <div className={`card alert-banner ${alertaAvisoEntrante.urgente ? 'is-urgent' : 'is-normal'}`}>
