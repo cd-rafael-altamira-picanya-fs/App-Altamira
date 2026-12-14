@@ -34,6 +34,22 @@ function session(req) {
   } catch { return null; }
 }
 
+async function registrarAuditoriaSeguridad(db, { actorUid = '', actorProfileId = '', actorRole = '', action, resource, resourceId = '' }) {
+  try {
+    await db.collection('auditoria_seguridad').add({
+      actorUid: String(actorUid).slice(0, 128),
+      actorProfileId: String(actorProfileId).slice(0, 80),
+      actorRole: String(actorRole).slice(0, 40),
+      action: String(action).slice(0, 100),
+      resource: String(resource).slice(0, 100),
+      resourceId: String(resourceId).slice(0, 180),
+      createdAt: FieldValue.serverTimestamp()
+    });
+  } catch (error) {
+    console.error('auditoria_seguridad: no se pudo registrar la operación', error?.message || error);
+  }
+}
+
 async function authorizeAttendance(req, adminAuth, requireManagement = false) {
   const bearer = String(req.headers.authorization || '');
   const token = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
@@ -43,6 +59,10 @@ async function authorizeAttendance(req, adminAuth, requireManagement = false) {
     return { error: 'Necesitas una cuenta del club con el correo verificado.' };
   }
   const management = session(req);
+  if (management && (management.uid !== decoded.uid ||
+      String(decoded.email || '').trim().toLowerCase() !== 'texterdgc@gmail.com')) {
+    return { error: 'La sesión individual de gestión no corresponde a esta cuenta. Vuelve a iniciar sesión.' };
+  }
   if (requireManagement && !management) {
     return { error: 'Solo Directiva y entrenadores pueden consultar el control de asistencia.' };
   }
@@ -68,7 +88,7 @@ async function authorize(req, adminAuth) {
     return { error: 'Solo la cuenta verificada de gestión puede acceder al historial.' };
   }
   const profile = session(req);
-  if (!profile) return { error: 'Valida tu contraseña individual de Directiva o Entrenador.' };
+  if (!profile || profile.uid !== decoded.uid) return { error: 'Valida tu contraseña individual de Directiva o Entrenador.' };
   return { profile };
 }
 
