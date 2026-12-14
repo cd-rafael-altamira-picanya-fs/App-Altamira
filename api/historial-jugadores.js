@@ -1,0 +1,1478 @@
+import { cert, getApps, initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+import { FieldValue, getFirestore } from 'firebase-admin/firestore';
+import { createHmac, timingSafeEqual, createHash } from 'node:crypto';
+
+const ROLES = {
+  directiva: { nombre: 'José Lázaro López', rol: 'Directiva' },
+  dani: { nombre: 'Dani Lázaro', rol: 'Entrenador' },
+  sergio: { nombre: 'Sergio Lazaro', rol: 'Entrenador' }
+};
+
+function services() {
+  const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
+  if (!raw) throw new Error('Falta FIREBASE_SERVICE_ACCOUNT.');
+  const app = getApps()[0] || initializeApp({ credential: cert(JSON.parse(raw)) });
+  return { auth: getAuth(app), db: getFirestore(app) };
+}
+
+function session(req) {
+  const secret = process.env.GESTION_SESSION_SECRET;
+  if (!secret) return null;
+  const cookie = String(req.headers.cookie || '').split(';').map(v => v.trim()).find(v => v.startsWith('cdra_gestion_session='));
+  if (!cookie) return null;
+  try {
+    const token = decodeURIComponent(cookie.slice('cdra_gestion_session='.length));
+    const [payload, signature] = token.split('.');
+    if (!payload || !signature) return null;
+    const expected = Buffer.from(createHmac('sha256', secret).update(payload).digest('base64url'));
+    const actual = Buffer.from(signature);
+    if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return null;
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (!ROLES[data.profileId] || Number(data.exp) < Math.floor(Date.now() / 1000)) return null;
+    return { ...data, ...ROLES[data.profileId] };
+  } catch { return null; }
+}
+
+async function registrarAuditoriaSeguridad(db, { actorUid = '', actorProfileId = '', actorRole = '', action, resource, resourceId = '' }) {
+  try {
+    await db.collection('auditoria_seguridad').add({
+      actorUid: String(actorUid).slice(0, 128),
+      actorProfileId: String(actorProfileId).slice(0, 80),
+      actorRole: String(actorRole).slice(0, 40),
+      action: String(action).slice(0, 100),
+      resource: String(resource).slice(0, 100),
+      resourceId: String(resourceId).slice(0, 180),
+      createdAt: FieldValue.serverTimestamp()
+    });
+  } catch (error) {
+    console.error('auditoria_seguridad: no se pudo registrar la operación', error?.message || error);
+  }
+}
+
+async function authorizeAttendance(req, adminAuth, requireManagement = false) {
+  const bearer = String(req.headers.authorization || '');
+  const token = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
+  if (!token) return { error: 'Inicia sesión con tu cuenta verificada del club.' };
+  const decoded = await adminAuth.verifyIdToken(token);
+  if (decoded.email_verified !== true || !decoded.uid) {
+    return { error: 'Necesitas una cuenta del club con el correo verificado.' };
+  }
+  const management = session(req);
+  if (management && (management.uid !== decoded.uid ||
+      String(decoded.email || '').trim().toLowerCase() !== 'texterdgc@gmail.com')) {
+    return { error: 'La sesión individual de gestión no corresponde a esta cuenta. Vuelve a iniciar sesión.' };
+  }
+  if (requireManagement && !management) {
+    return { error: 'Solo Directiva y entrenadores pueden consultar el control de asistencia.' };
+  }
+  return {
+    uid: decoded.uid,
+    actorKey: management ? `gestion:${management.profileId}` : `uid:${decoded.uid}`,
+    nombre: management?.nombre || String(req.body?.nombre || decoded.name || decoded.email || 'Jugador').trim().slice(0, 100),
+    management
+  };
+}
+
+function cleanPartidoId(value) {
+  const id = String(value || '').trim();
+  return /^[a-zA-Z0-9_-]{1,180}$/.test(id) ? id : '';
+}
+
+async function authorize(req, adminAuth) {
+  const bearer = String(req.headers.authorization || '');
+  const token = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
+  if (!token) return { error: 'Inicia sesión con la cuenta de gestión.' };
+  const decoded = await adminAuth.verifyIdToken(token);
+  if (decoded.email_verified !== true || String(decoded.email || '').toLowerCase() !== 'texterdgc@gmail.com') {
+    return { error: 'Solo la cuenta verificada de gestión puede acceder al historial.' };
+  }
+  const profile = session(req);
+  if (!profile || profile.uid !== decoded.uid) return { error: 'Valida tu contraseña individual de Directiva o Entrenador.' };
+  return { profile };
+}
+
+function normalizarRecordatorio(value) {
+  return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9]+/g, '').toLowerCase();
+}
+
+function fechaHoraRecordatorioMadrid(fecha, hora) {
+  const partesFecha = String(fecha || '').split('-').map(Number);
+  const partesHora = String(hora || '').split(':').map(Number);
+  if (partesFecha.length !== 3 || partesHora.length !== 2 ||
+      partesFecha.some(n => !Number.isInteger(n)) || partesHora.some(n => !Number.isInteger(n))) return null;
+  const [year, month, day] = partesFecha;
+  const [hour, minute] = partesHora;
+  if (month < 1 || month > 12 || day < 1 || day > 31 || hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
+  const objetivo = Date.UTC(year, month - 1, day, hour, minute);
+  let instante = objetivo;
+  const fmt = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+  });
+  for (let i = 0; i < 2; i++) {
+    const p = Object.fromEntries(fmt.formatToParts(new Date(instante)).map(x => [x.type, x.value]));
+    const representado = Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour), Number(p.minute));
+    instante += objetivo - representado;
+  }
+  return new Date(instante);
+}
+
+function claveRecordatorioEnvio(actividadId, anticipacion) {
+  return createHash('sha256').update(String(actividadId) + ':' + anticipacion).digest('hex');
+}
+
+function escaparHtmlRecordatorio(value) {
+  return String(value || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+function crearCorreoRecordatorio({ usuario, destinatarios, titulo, mensaje }) {
+  const boundary = 'altamira_recordatorio_' + createHash('sha256').update(titulo + ':' + Date.now()).digest('hex').slice(0, 20);
+  const asunto = Buffer.from(titulo, 'utf8').toString('base64');
+  const html = '<h2>' + escaparHtmlRecordatorio(titulo) + '</h2><p>' +
+    escaparHtmlRecordatorio(mensaje).replace(/\r?\n/g, '<br>') +
+    '</p><p><small>C.D. Rafael Altamira Picanya</small></p>';
+  const texto = titulo + '\n\n' + mensaje + '\n\nC.D. Rafael Altamira Picanya';
+  const base64 = value => Buffer.from(value, 'utf8').toString('base64').match(/.{1,76}/g)?.join('\r\n') || '';
+  const mime = [
+    'From: C.D. Rafael Altamira Picanya <' + usuario + '>',
+    'To: ' + usuario,
+    'Bcc: ' + destinatarios.join(', '),
+    'Subject: =?UTF-8?B?' + asunto + '?=',
+    'MIME-Version: 1.0',
+    'Content-Type: multipart/alternative; boundary="' + boundary + '"',
+    '',
+    '--' + boundary, 'Content-Type: text/plain; charset=UTF-8',
+    'Content-Transfer-Encoding: base64', '', base64(texto),
+    '--' + boundary, 'Content-Type: text/html; charset=UTF-8',
+    'Content-Transfer-Encoding: base64', '', base64(html),
+    '--' + boundary + '--', ''
+  ].join('\r\n');
+  return Buffer.from(mime, 'utf8').toString('base64url');
+}
+
+async function obtenerTokenGmailRecordatorios(db) {
+  const clientId = process.env.GMAIL_OAUTH_CLIENT_ID;
+  const clientSecret = process.env.GMAIL_OAUTH_CLIENT_SECRET;
+  if (!clientId || !clientSecret) throw new Error('No está configurado el acceso OAuth de Gmail.');
+  const snap = await db.collection('configuracion_privada').doc('gmail_oauth').get();
+  const conexion = snap.exists ? snap.data() : null;
+  if (!conexion?.conectado || !conexion.refreshToken ||
+      String(conexion.email || '').trim().toLowerCase() !== 'texterdgc@gmail.com') {
+    throw new Error('Gmail no está conectado a la cuenta del club.');
+  }
+  const response = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      client_id: clientId, client_secret: clientSecret,
+      refresh_token: conexion.refreshToken, grant_type: 'refresh_token'
+    })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.access_token) throw new Error('No se pudo renovar el acceso OAuth de Gmail.');
+  return result.access_token;
+}
+
+async function enviarCorreoRecordatorio(accessToken, raw) {
+  const response = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + accessToken, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ raw })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !result.id) throw new Error('Gmail no pudo enviar el recordatorio.');
+  return result.id;
+}
+
+function cleanEvent(raw, profile) {
+  const tipo = String(raw?.tipo || '');
+  if (!['alta', 'cambio_categoria', 'baja'].includes(tipo)) throw new Error('Tipo de movimiento no válido.');
+  const jugadorId = String(raw?.jugadorId || '').trim().slice(0, 180);
+  const nombre = String(raw?.nombre || '').trim().slice(0, 100);
+  if (!jugadorId || !nombre) throw new Error('Faltan el identificador o el nombre del jugador.');
+  const fecha = new Date(raw?.fechaEvento || Date.now());
+  if (!Number.isFinite(fecha.getTime())) throw new Error('La fecha del movimiento no es válida.');
+  return {
+    jugadorId, nombre, tipo,
+    categoriaAnterior: tipo === 'cambio_categoria' ? String(raw?.categoriaAnterior || '').trim().slice(0, 60) : '',
+    categoria: String(raw?.categoria || '').trim().slice(0, 60),
+    dorsal: String(raw?.dorsal || '').trim().slice(0, 8),
+    goles: Number.isFinite(Number(raw?.goles)) ? Math.max(0, Math.min(9999, Number(raw.goles))) : 0,
+    temporada: String(raw?.temporada || '').trim().slice(0, 12),
+    fechaEvento: fecha.toISOString(),
+    creadoPor: profile.nombre,
+    creadoEn: FieldValue.serverTimestamp()
+  };
+}
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    const { auth, db } = services();
+
+    // Recogida privada de fecha de nacimiento para el propio jugador autenticado.
+    if ((req.method === 'GET' && String(req.query?.tipo || '') === 'fecha-nacimiento') ||
+        (req.method === 'POST' && req.body?.action === 'guardar-fecha-nacimiento')) {
+      const bearer = String(req.headers.authorization || '');
+      const token = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
+      if (!token) return res.status(401).json({ error: 'Inicia sesión para continuar.' });
+      const decoded = await auth.verifyIdToken(token);
+      if (decoded.email_verified !== true || !decoded.uid) return res.status(403).json({ error: 'Necesitas una cuenta verificada.' });
+      const perfilId = String(req.method === 'GET' ? req.query?.perfilId || '' : req.body?.perfilId || '').trim();
+      if (!perfilId || perfilId.includes('/') || perfilId.length > 180) return res.status(400).json({ error: 'Ficha de jugador no válida.' });
+      const perfilRef = db.collection('perfiles').doc(perfilId);
+      const perfilSnap = await perfilRef.get();
+      const perfilData = perfilSnap.exists ? perfilSnap.data() : null;
+      if (!perfilData || perfilData.authUid !== decoded.uid || perfilData.rol !== 'Jugador') return res.status(403).json({ error: 'No puedes modificar esta ficha.' });
+      const fechaRef = db.collection('fechas_nacimiento_privadas').doc(perfilId);
+      if (req.method === 'GET') {
+        const fechaSnap = await fechaRef.get();
+        return res.status(200).json({ ok: true, completa: Boolean(fechaSnap.exists && /^\d{4}-\d{2}-\d{2}$/.test(String(fechaSnap.data()?.fechaNacimiento || ''))) });
+      }
+      const fechaNacimiento = String(req.body?.fechaNacimiento || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaNacimiento)) return res.status(400).json({ error: 'Indica día, mes y año.' });
+      const fecha = new Date(fechaNacimiento + 'T00:00:00.000Z');
+      if (!Number.isFinite(fecha.getTime()) || fecha.toISOString().slice(0, 10) !== fechaNacimiento || fecha > new Date()) return res.status(400).json({ error: 'La fecha de nacimiento no es válida.' });
+      await fechaRef.set({ fechaNacimiento, authUid: decoded.uid, actualizadoEn: FieldValue.serverTimestamp() }, { merge: true });
+      await registrarAuditoriaSeguridad(db, { actorUid: decoded.uid, actorRole: 'Jugador', action: 'guardar_fecha_nacimiento', resource: 'fechas_nacimiento_privadas', resourceId: perfilId });
+      return res.status(200).json({ ok: true, guardada: true });
+    }
+
+    // Premios y medallas: colección independiente. La galería es visible para
+    // cualquier usuario verificado; conceder o retirar requiere sesión de gestión.
+    if (req.method === 'GET' && String(req.query?.tipo || '') === 'medallas') {
+      const user = await authorizeAttendance(req, auth, false);
+      if (user.error) return res.status(403).json({ error: user.error });
+
+      // Lectura original de premios automáticos: se calculan al consultar la galería,
+      // sin crear, actualizar ni retirar documentos de Firestore.
+      const [medallasSnap, historialSnap, asistenciasSnap, plantillaSnap] = await Promise.all([
+        db.collection('medallas_jugadores').limit(2000).get(),
+        db.collection('historial_jugadores').limit(1000).get(),
+        db.collection('asistencias_sesiones').orderBy('fecha', 'desc').limit(5001).get(),
+        db.collection('plantilla').limit(1001).get()
+      ]);
+
+      const todos = medallasSnap.docs.map(d => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
+      const automaticasGuardadas = todos.filter(m => m.origen === 'automatico');
+
+      const slugBasePremios = value => String(value || '').toLowerCase()
+        .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+      const normalizarDorsalPremios = value => String(value || '').trim()
+        .replace(/^#/, '').replace(/^0+(?=\\d)/, '');
+      const clavePlantillaPremios = jugador => {
+        const nombre = slugBasePremios(jugador?.nombre);
+        const rol = String(jugador?.rol || '').toLowerCase();
+        if (!nombre || /directiva|entrenador|reserva|delegado|staff|tecnico/.test(rol)) return '';
+        const dorsal = normalizarDorsalPremios(jugador?.dorsal) || 'sin_dorsal';
+        const categoria = slugBasePremios(jugador?.categoria || '');
+        return categoria ? 'jugador:' + nombre + ':' + categoria + ':' + dorsal : '';
+      };
+      const jugadoresPorClave = new Map();
+      for (const doc of plantillaSnap.docs) {
+        const jugador = doc.data() || {};
+        const id = String(doc.id || '').trim();
+        const clave = clavePlantillaPremios(jugador);
+        const nombre = String(jugador.nombre || '').trim();
+        const categoria = String(jugador.categoria || '').trim();
+        if (!id || !clave || !nombre || !categoria) continue;
+        if (jugadoresPorClave.has(clave)) jugadoresPorClave.set(clave, null);
+        else jugadoresPorClave.set(clave, { id, nombre, categoria });
+      }
+
+      const temporadaDeFecha = fecha => {
+        const texto = String(fecha || '').trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(texto)) return '';
+        const [year, month, day] = texto.split('-').map(Number);
+        const fechaReal = new Date(Date.UTC(year, month - 1, day));
+        if (fechaReal.getUTCFullYear() !== year || fechaReal.getUTCMonth() !== month - 1 ||
+            fechaReal.getUTCDate() !== day) return '';
+        return month >= 7 ? year + '/' + String(year + 1).slice(-2) : (year - 1) + '/' + String(year).slice(-2);
+      };
+      const ahora = new Date();
+      const temporadaActual = temporadaDeFecha(ahora.toISOString().slice(0, 10));
+
+      const automaticasCalculadas = [];
+      let avisoAutomaticas = '';
+      if (asistenciasSnap.size > 5000 || plantillaSnap.size > 1000) {
+        avisoAutomaticas = 'No se han calculado los premios automáticos porque se ha alcanzado el límite seguro de lectura.';
+      } else {
+        // Una sola marca por jugador y sesión. Las identidades duplicadas o
+        // las marcas contradictorias se excluyen para no conceder premios incorrectos.
+        const marcasPorSesion = new Map();
+        for (const item of asistenciasSnap.docs) {
+          const registro = item.data() || {};
+          const playerKey = String(registro.playerKey || '').trim();
+          const sessionId = String(registro.sessionId || '').trim();
+          const temporada = temporadaDeFecha(registro.fecha);
+          const estado = String(registro.estado || '').trim();
+          const tipo = String(registro.tipo || '').trim();
+          if (!playerKey || !sessionId || !temporada ||
+              !['asistio', 'falto'].includes(estado) ||
+              !['entrenamiento', 'partido'].includes(tipo)) continue;
+          const jugador = jugadoresPorClave.get(playerKey);
+          if (!jugador) continue;
+          const key = playerKey + '::' + sessionId;
+          const previo = marcasPorSesion.get(key);
+          if (!marcasPorSesion.has(key)) {
+            marcasPorSesion.set(key, {
+              playerKey, sessionId, temporada, estado, tipo, jugadorId: jugador.id,
+              nombre: jugador.nombre, categoria: jugador.categoria, fecha: String(registro.fecha)
+            });
+          } else if (!previo || previo.estado !== estado || previo.tipo !== tipo ||
+                     previo.temporada !== temporada || previo.jugadorId !== jugador.id) {
+            marcasPorSesion.set(key, null);
+          }
+        }
+
+        const grupos = new Map();
+        for (const marca of marcasPorSesion.values()) {
+          if (!marca) continue;
+          const key = marca.jugadorId + '::' + marca.temporada;
+          const grupo = grupos.get(key) || {
+            jugadorId: marca.jugadorId, playerKey: marca.playerKey, nombre: marca.nombre,
+            categoria: marca.categoria, temporada: marca.temporada,
+            sesiones: new Set(), total: 0, asistio: 0, entrenamientos: 0, ultimaFecha: ''
+          };
+          if (grupo.sesiones.has(marca.sessionId)) continue;
+          grupo.sesiones.add(marca.sessionId);
+          grupo.total += 1;
+          if (marca.estado === 'asistio') {
+            grupo.asistio += 1;
+            if (marca.tipo === 'entrenamiento') grupo.entrenamientos += 1;
+          }
+          if (marca.fecha > grupo.ultimaFecha) grupo.ultimaFecha = marca.fecha;
+          grupos.set(key, grupo);
+        }
+
+        const yaExisteAutomatico = (grupo, medallaId) => automaticasGuardadas.some(premio =>
+          String(premio.medallaId || '') === medallaId &&
+          String(premio.temporada || '') === grupo.temporada &&
+          (String(premio.jugadorId || '') === grupo.jugadorId ||
+           String(premio.playerKey || '') === grupo.playerKey)
+        );
+        const crearAutomatica = (grupo, medallaId, motivo) => {
+          // Compatibilidad con los identificadores históricos basados en playerKey.
+          const hash = createHash('sha256')
+            .update([grupo.playerKey, grupo.temporada, medallaId].join(':'))
+            .digest('hex').slice(0, 32);
+          const id = 'auto-' + hash;
+          if (yaExisteAutomatico(grupo, medallaId) ||
+              automaticasGuardadas.some(premio => String(premio.id || '') === id)) return;
+          automaticasCalculadas.push({
+            id, origen: 'automatico', medallaId,
+            jugadorId: grupo.jugadorId, jugadorNombre: grupo.nombre, nombre: grupo.nombre,
+            playerKey: grupo.playerKey, categoria: grupo.categoria,
+            temporada: grupo.temporada, fecha: grupo.ultimaFecha,
+            motivo, archivado: false, soloLectura: true
+          });
+        };
+        for (const grupo of grupos.values()) {
+          if (grupo.asistio >= 10) {
+            crearAutomatica(grupo, 'compromiso', 'Ha alcanzado 10 asistencias reales y únicas en esta temporada.');
+          }
+          if (grupo.total >= 10 && grupo.asistio / grupo.total >= 0.9) {
+            crearAutomatica(grupo, 'constancia', 'Ha conseguido al menos un 90% de asistencia con un mínimo de 10 sesiones únicas registradas.');
+          }
+          if (grupo.entrenamientos >= 20) {
+            crearAutomatica(grupo, 'entrenamiento-ejemplar', 'Ha asistido a 20 entrenamientos reales y únicos en esta temporada.');
+          }
+        }
+      }
+
+      // Se conserva intacta la colección de historial y se mantiene el Salón de la Fama.
+      const historicosPorId = new Map();
+      for (const docHist of historialSnap.docs) {
+        const evento = docHist.data() || {};
+        if (String(evento.tipo || '') !== 'baja') continue;
+        const jugadorId = String(evento.jugadorId || '').trim();
+        if (!jugadorId) continue;
+        const fechaEvento = String(evento.fechaEvento || evento.creadoEn?.toDate?.().toISOString?.() || '');
+        const anterior = historicosPorId.get(jugadorId);
+        if (!anterior || Date.parse(fechaEvento || 0) >= Date.parse(anterior.fechaBaja || 0)) {
+          historicosPorId.set(jugadorId, {
+            jugadorId,
+            nombre: String(evento.nombre || 'Jugador/a'),
+            categoria: String(evento.categoria || evento.categoriaAnterior || ''),
+            dorsal: String(evento.dorsal || ''),
+            fechaBaja: fechaEvento,
+            temporadaBaja: String(evento.temporada || '')
+          });
+        }
+      }
+
+      const automaticas = [...automaticasGuardadas, ...automaticasCalculadas]
+        .sort((a, b) => String(b.fecha || '').localeCompare(String(a.fecha || '')));
+      const reconocimientosTodos = [...todos, ...automaticasCalculadas];
+      const salonFama = [...historicosPorId.values()].map(jugador => {
+        const reconocimientos = reconocimientosTodos.filter(m =>
+          String(m.jugadorId || '') === jugador.jugadorId && !m.archivado
+        );
+        return { ...jugador, reconocimientos };
+      }).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+
+      return res.status(200).json({
+        ok: true,
+        registros: todos.filter(m => m.origen !== 'automatico'),
+        automaticas,
+        salonFama,
+        temporadaActual,
+        avisoAutomaticas,
+        reglasAutomaticas: [
+          { id: 'compromiso', minimo: 10, fuente: 'asistencias_sesiones' },
+          { id: 'constancia', minimo: 10, porcentaje: 90, fuente: 'asistencias_sesiones' },
+          { id: 'entrenamiento-ejemplar', minimo: 20, fuente: 'asistencias_sesiones' }
+        ]
+      });
+    }
+
+    if (req.method === 'POST' && req.body?.action === 'actualizar-medallas-automaticas') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error: user.error });
+      if (!['directiva', 'dani', 'sergio'].includes(String(user.management?.profileId || ''))) {
+        return res.status(403).json({ error: 'Solo Directiva y entrenadores pueden actualizar los logros automáticos.' });
+      }
+
+      // Límites de seguridad explícitos: si se superan, se aborta sin conceder
+      // premios en vez de calcular con datos parciales o hacer lecturas ilimitadas.
+      const [asistenciasSnap, medallasSnap, plantillaSnap] = await Promise.all([
+        db.collection('asistencias_sesiones').orderBy('fecha', 'desc').limit(5001).get(),
+        db.collection('medallas_jugadores').limit(2001).get(),
+        db.collection('plantilla').limit(1001).get()
+      ]);
+      if (asistenciasSnap.size > 5000 || medallasSnap.size > 2000 || plantillaSnap.size > 1000) {
+        return res.status(409).json({
+          error: 'La actualización automática se ha detenido por superar el límite seguro de registros. No se ha concedido ninguna medalla; solicita una revisión antes de continuar.'
+        });
+      }
+      const slugBasePremios = value => String(value || '').toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+      const normalizarDorsalPremios = value => String(value || '').trim()
+        .replace(/^#/, '').replace(/^0+(?=\d)/, '');
+      const clavePlantillaPremios = jugador => {
+        const nombre = slugBasePremios(jugador?.nombre);
+        const rol = String(jugador?.rol || '').toLowerCase();
+        if (!nombre || /directiva|entrenador|reserva|delegado|staff|tecnico/.test(rol)) return '';
+        const dorsal = normalizarDorsalPremios(jugador?.dorsal) || 'sin_dorsal';
+        const categoria = slugBasePremios(jugador?.categoria || '');
+        return categoria ? 'jugador:' + nombre + ':' + categoria + ':' + dorsal : '';
+      };
+      const jugadoresPorClave = new Map();
+      const jugadoresPorId = new Map();
+      for (const doc of plantillaSnap.docs) {
+        const jugador = doc.data() || {};
+        const id = String(doc.id || '').trim();
+        const clave = clavePlantillaPremios(jugador);
+        const nombre = String(jugador.nombre || '').trim();
+        const categoria = String(jugador.categoria || '').trim();
+        if (!id || !clave || !nombre || !categoria) continue;
+        if (jugadoresPorClave.has(clave)) jugadoresPorClave.set(clave, null);
+        else jugadoresPorClave.set(clave, { id, nombre, categoria });
+        jugadoresPorId.set(id, { id, nombre, categoria, clave });
+      }
+      const temporadaDeFecha = fecha => {
+        const texto = String(fecha || '').trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(texto)) return '';
+        const [year, month, day] = texto.split('-').map(Number);
+        const fechaReal = new Date(Date.UTC(year, month - 1, day));
+        if (fechaReal.getUTCFullYear() !== year || fechaReal.getUTCMonth() !== month - 1 || fechaReal.getUTCDate() !== day) return '';
+        return month >= 7 ? year + '/' + String(year + 1).slice(-2) : (year - 1) + '/' + String(year).slice(-2);
+      };
+
+      // Una única marca por jugador y sesión; conflictos o identidades dudosas se excluyen.
+      const marcasPorSesion = new Map();
+      for (const item of asistenciasSnap.docs) {
+        const registro = item.data() || {};
+        const playerKey = String(registro.playerKey || '').trim();
+        const sessionId = String(registro.sessionId || '').trim();
+        const temporada = temporadaDeFecha(registro.fecha);
+        const estado = String(registro.estado || '').trim();
+        const tipo = String(registro.tipo || '').trim();
+        if (!playerKey || !sessionId || !temporada ||
+            !['asistio', 'falto'].includes(estado) ||
+            !['entrenamiento', 'partido'].includes(tipo)) continue;
+        const jugador = jugadoresPorClave.get(playerKey);
+        if (!jugador) continue;
+        const key = playerKey + '::' + sessionId;
+        const previo = marcasPorSesion.get(key);
+        if (!marcasPorSesion.has(key)) {
+          marcasPorSesion.set(key, {
+            playerKey, sessionId, temporada, estado, tipo, jugadorId: jugador.id,
+            nombre: jugador.nombre, categoria: jugador.categoria, fecha: String(registro.fecha)
+          });
+        } else if (!previo || previo.estado !== estado || previo.tipo !== tipo ||
+                   previo.temporada !== temporada || previo.jugadorId !== jugador.id) {
+          // Una vez detectado un conflicto, no se rehabilita con otra fila duplicada.
+          marcasPorSesion.set(key, null);
+        }
+      }
+      const grupos = new Map();
+      for (const marca of marcasPorSesion.values()) {
+        if (!marca) continue;
+        const key = marca.jugadorId + '::' + marca.temporada;
+        const grupo = grupos.get(key) || {
+          jugadorId: marca.jugadorId, playerKey: marca.playerKey, nombre: marca.nombre,
+          categoria: marca.categoria, temporada: marca.temporada, sesiones: new Set(),
+          total: 0, asistio: 0, entrenamientos: 0, ultimaFecha: ''
+        };
+        if (grupo.sesiones.has(marca.sessionId)) continue;
+        grupo.sesiones.add(marca.sessionId);
+        grupo.total += 1;
+        if (marca.estado === 'asistio') {
+          grupo.asistio += 1;
+          if (marca.tipo === 'entrenamiento') grupo.entrenamientos += 1;
+        }
+        if (marca.fecha > grupo.ultimaFecha) grupo.ultimaFecha = marca.fecha;
+        grupos.set(key, grupo);
+      }
+
+      const existentes = new Set(medallasSnap.docs.map(d => d.id));
+      const premiosPorJugador = new Set();
+      for (const doc of medallasSnap.docs) {
+        const premio = doc.data() || {};
+        const temporada = String(premio.temporada || '');
+        const medallaId = String(premio.medallaId || '');
+        // Compatibilidad con medallas antiguas: antes las de asistencia guardaban
+        // solo playerKey y las de goles guardaban jugadorId.
+        for (const identidad of [premio.jugadorId, premio.playerKey]) {
+          if (identidad) premiosPorJugador.add([String(identidad), temporada, medallaId].join('::'));
+        }
+      }
+      const nuevas = [];
+      let nuevasGoles = 0;
+      const crearAutomatica = (grupo, medallaId, motivo) => {
+        const identidad = String(grupo.jugadorId || grupo.playerKey || '');
+        if (!identidad || !grupo.temporada) return false;
+        const clavePremio = [identidad, grupo.temporada, medallaId].join('::');
+        const clavePlayer = grupo.playerKey
+          ? [String(grupo.playerKey), grupo.temporada, medallaId].join('::') : '';
+        if (premiosPorJugador.has(clavePremio) || (clavePlayer && premiosPorJugador.has(clavePlayer))) return false;
+        const hash = createHash('sha256').update([identidad, grupo.temporada, medallaId].join(':')).digest('hex').slice(0, 32);
+        const id = 'auto-' + hash;
+        if (existentes.has(id)) return false;
+        existentes.add(id);
+        premiosPorJugador.add(clavePremio);
+        if (clavePlayer) premiosPorJugador.add(clavePlayer);
+        nuevas.push({
+          id, jugadorId: grupo.jugadorId || '', jugadorNombre: grupo.nombre,
+          categoria: grupo.categoria, playerKey: grupo.playerKey, medallaId, motivo,
+          temporada: grupo.temporada, fecha: grupo.ultimaFecha || new Date().toISOString(),
+          origen: 'automatico', archivado: false, concedidoPor: 'Sistema automático',
+          creadoEn: FieldValue.serverTimestamp()
+        });
+        return true;
+      };
+      for (const grupo of grupos.values()) {
+        if (grupo.asistio >= 10) crearAutomatica(grupo, 'compromiso', 'Ha alcanzado 10 asistencias reales y únicas en esta temporada.');
+        if (grupo.total >= 10 && grupo.asistio / grupo.total >= 0.9) {
+          crearAutomatica(grupo, 'constancia', 'Ha conseguido al menos un 90% de asistencia con un mínimo de 10 sesiones únicas registradas.');
+        }
+        if (grupo.entrenamientos >= 20) crearAutomatica(grupo, 'entrenamiento-ejemplar', 'Ha asistido a 20 entrenamientos reales y únicos en esta temporada.');
+      }
+
+      // Los goles deben llegar desde actas oficiales FFCV y superar la validación
+      // de identidad exacta contra la ficha actual antes de conceder cualquier hito.
+      const golesJugadores = req.body?.golesJugadores;
+      if (golesJugadores !== undefined && !Array.isArray(golesJugadores)) {
+        return res.status(400).json({ error: 'El resumen de goles no tiene un formato válido.' });
+      }
+      if (Array.isArray(golesJugadores) && golesJugadores.length > 250) {
+        return res.status(400).json({ error: 'El resumen de goles supera el límite permitido.' });
+      }
+      const now = new Date();
+      const year = now.getUTCFullYear();
+      const temporadaActual = now.getUTCMonth() >= 6
+        ? year + '/' + String(year + 1).slice(-2)
+        : (year - 1) + '/' + String(year).slice(-2);
+      const jugadoresGolesUnicos = new Set();
+      const resumenGolesValidado = [];
+      for (const item of (Array.isArray(golesJugadores) ? golesJugadores : [])) {
+        const jugadorId = String(item?.jugadorId || '').trim();
+        const playerKey = String(item?.playerKey || '').trim();
+        const goles = Number(item?.goles);
+        if (!/^[a-zA-Z0-9_-]{1,180}$/.test(jugadorId) ||
+            !playerKey || playerKey.length > 180 ||
+            !Number.isInteger(goles) || goles < 1 || goles > 1000 ||
+            jugadoresGolesUnicos.has(jugadorId)) {
+          return res.status(400).json({ error: 'Hay un registro de goles inválido o duplicado.' });
+        }
+        jugadoresGolesUnicos.add(jugadorId);
+        resumenGolesValidado.push({ jugadorId, playerKey, goles });
+      }
+      for (const item of resumenGolesValidado) {
+        const jugador = jugadoresPorId.get(item.jugadorId);
+        if (!jugador || jugador.clave !== item.playerKey) continue;
+        const grupo = {
+          jugadorId: jugador.id, playerKey: item.playerKey, nombre: jugador.nombre,
+          categoria: jugador.categoria, temporada: temporadaActual,
+          ultimaFecha: new Date().toISOString()
+        };
+        const hitos = [
+          { goles: 1, id: 'primer-gol', motivo: 'Ha marcado su primer gol oficial con el C.D. Rafael Altamira en la temporada ' + temporadaActual + '.' },
+          { goles: 5, id: 'goleador-5', motivo: 'Ha alcanzado 5 goles oficiales con el C.D. Rafael Altamira en la temporada ' + temporadaActual + '.' },
+          { goles: 10, id: 'goleador-10', motivo: 'Ha alcanzado 10 goles oficiales con el C.D. Rafael Altamira en la temporada ' + temporadaActual + '.' },
+          { goles: 15, id: 'goleador-15', motivo: 'Ha alcanzado 15 goles oficiales con el C.D. Rafael Altamira en la temporada ' + temporadaActual + '.' },
+          { goles: 20, id: 'goleador-20', motivo: 'Ha alcanzado 20 goles oficiales con el C.D. Rafael Altamira en la temporada ' + temporadaActual + '.' }
+        ];
+        for (const hito of hitos) {
+          if (item.goles >= hito.goles && crearAutomatica(grupo, hito.id, hito.motivo)) nuevasGoles += 1;
+        }
+      }
+
+      // batch.create evita sobrescribir un reconocimiento preexistente ante concurrencia.
+      for (let inicio = 0; inicio < nuevas.length; inicio += 450) {
+        const batch = db.batch();
+        for (const premio of nuevas.slice(inicio, inicio + 450)) {
+          const { id, ...datos } = premio;
+          batch.create(db.collection('medallas_jugadores').doc(id), datos);
+        }
+        await batch.commit();
+      }
+      return res.status(200).json({
+        ok: true, nuevas: nuevas.length, nuevasGoles,
+        totalCalculadas: grupos.size, jugadoresGolesCalculados: jugadoresGolesUnicos.size
+      });
+    }
+
+    if (req.method === 'POST' && ['conceder-medalla', 'revocar-medalla'].includes(String(req.body?.action || ''))) {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const profileId = String(user.management?.profileId || '');
+      if (!['directiva', 'dani', 'sergio'].includes(profileId)) {
+        return res.status(403).json({ error: 'Solo Directiva y entrenadores pueden gestionar reconocimientos.' });
+      }
+      if (req.body.action === 'revocar-medalla') {
+        const registroId = String(req.body?.registroId || '').trim();
+        if (!/^[a-zA-Z0-9_-]{1,180}$/.test(registroId)) return res.status(400).json({ error: 'El reconocimiento seleccionado no es válido.' });
+        const ref = db.collection('medallas_jugadores').doc(registroId);
+        const actual = await ref.get();
+        if (!actual.exists) return res.status(404).json({ error: 'El reconocimiento ya no existe.' });
+        const datos = actual.data() || {};
+        if (datos.archivado) return res.status(200).json({ ok: true, archivado: true, registroId });
+        if (profileId !== 'directiva' && String(datos.concedidoPorPerfil || '') !== profileId) {
+          return res.status(403).json({ error: 'Solo Directiva o quien concedió este premio puede retirarlo.' });
+        }
+        await ref.update({
+          archivado: true, retiradoPor: user.management.nombre,
+          retiradoPorPerfil: profileId, retiradoEn: FieldValue.serverTimestamp(),
+          actualizadoEn: FieldValue.serverTimestamp()
+        });
+        await registrarAuditoriaSeguridad(db, { actorUid: user.uid, actorProfileId: profileId, actorRole: user.management.rol, action: 'retirar_medalla', resource: 'medallas_jugadores', resourceId: registroId });
+        return res.status(200).json({ ok: true, archivado: true, registroId });
+      }
+
+      const catalogoValido = new Set([
+        'goleador', 'muro-defensivo', 'guante-oro', 'mvp', 'nunca-se-rinde',
+        'superacion', 'progreso-mes', 'entrenamiento-ejemplar', 'mejor-companero',
+        'espiritu-equipo', 'juego-limpio', 'respeto', 'siempre-presente',
+        'puntualidad', 'constancia', 'compromiso', 'primer-gol', 'debut',
+        'primer-partido', 'leyenda-altamira', 'orgullo-club',
+        'premio-entrenador', 'reconocimiento-directiva',
+        'goleador-5', 'goleador-10', 'goleador-15', 'goleador-20',
+        'progreso-temporada', 'jugador-regular', 'parada-decisiva',
+        'porteria-cero', 'hat-trick', 'compromiso-colectivo', 'espiritu-altamira',
+        'estrella-emergente', 'liderazgo-positivo', 'reflejos-acero', 'muro-altamira',
+        'guardian-equipo', 'equipo-unido', 'ejemplo-deportivo', 'orgullo-equipo',
+        'partidos-10', 'partidos-25', 'partidos-50', 'partidos-100',
+        'temporada-completada', 'tres-temporadas', 'embajador-altamira',
+        'mejor-jugador-temporada', 'mejor-portero-temporada', 'revelacion-temporada'
+      ]);
+      const premiosSoloDirectiva = new Set([
+        'compromiso-colectivo', 'espiritu-altamira', 'reconocimiento-directiva',
+        'orgullo-club', 'leyenda-altamira', 'orgullo-equipo', 'embajador-altamira'
+      ]);
+      const jugadorId = String(req.body?.jugador?.id || '').trim();
+      const medallaId = String(req.body?.medallaId || '').trim();
+      const motivo = String(req.body?.motivo || '').trim().slice(0, 300);
+      if (!/^[a-zA-Z0-9_-]{1,180}$/.test(jugadorId) || !catalogoValido.has(medallaId) || motivo.length < 5) {
+        return res.status(400).json({ error: 'El jugador, la medalla o el motivo no son válidos.' });
+      }
+      if (premiosSoloDirectiva.has(medallaId) && profileId !== 'directiva') {
+        return res.status(403).json({ error: 'Este reconocimiento especial solo puede concederlo la Directiva.' });
+      }
+      const jugadorSnap = await db.collection('plantilla').doc(jugadorId).get();
+      if (!jugadorSnap.exists) return res.status(404).json({ error: 'El jugador ya no figura en la plantilla del club.' });
+      const jugador = jugadorSnap.data() || {};
+      if (!String(jugador.nombre || '').trim() || !String(jugador.categoria || '').trim() ||
+          /directiva|entrenador/i.test(String(jugador.rol || ''))) {
+        return res.status(400).json({ error: 'Solo se pueden conceder medallas a jugadores y jugadoras de la plantilla.' });
+      }
+      const nombre = String(jugador.nombre).trim().slice(0, 100);
+      const categoria = String(jugador.categoria).trim().slice(0, 100);
+      const playerKey = String(req.body?.jugador?.playerKey || '').trim().slice(0, 180);
+      if (!playerKey) return res.status(400).json({ error: 'No se pudo identificar la ficha deportiva del jugador.' });
+      const temporada = (() => {
+        const now = new Date();
+        const year = now.getUTCFullYear();
+        return now.getUTCMonth() >= 6 ? year + '/' + String(year + 1).slice(-2) : (year - 1) + '/' + String(year).slice(-2);
+      })();
+      const existentes = await db.collection('medallas_jugadores').limit(2000).get();
+      const duplicada = existentes.docs.some(d => {
+        const m = d.data() || {};
+        return !m.archivado && m.origen === 'manual' &&
+          String(m.jugadorId || '') === jugadorId &&
+          String(m.medallaId || '') === medallaId &&
+          String(m.temporada || '') === temporada;
+      });
+      if (duplicada) return res.status(409).json({ error: 'Este jugador ya tiene esa medalla en la temporada actual.' });
+      const nueva = db.collection('medallas_jugadores').doc();
+      await nueva.set({
+        jugadorId, playerKey, jugadorNombre: nombre, categoria, medallaId, motivo,
+        modalidad: premiosSoloDirectiva.has(medallaId) ? 'directiva' : 'entrenador',
+        temporada, origen: 'manual', archivado: false,
+        concedidoPor: user.management.nombre, concedidoPorPerfil: profileId,
+        fecha: new Date().toISOString(),
+        creadoEn: FieldValue.serverTimestamp()
+      });
+      await registrarAuditoriaSeguridad(db, { actorUid: user.uid, actorProfileId: profileId, actorRole: user.management.rol, action: 'conceder_medalla', resource: 'medallas_jugadores', resourceId: nueva.id });
+      return res.status(201).json({ ok: true, registroId: nueva.id, temporada });
+    }
+
+    // Seguimiento interno de jugadores: notas separadas del historial deportivo oficial.
+    if (req.method === 'GET' && String(req.query?.tipo || '') === 'seguimiento-jugadores') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({error:user.error});
+      if (user.management?.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva puede consultar el seguimiento de jugadores.'});
+      const jugadorId = String(req.query?.jugadorId || '').trim();
+      if (!/^[a-zA-Z0-9_-]{1,180}$/.test(jugadorId)) return res.status(400).json({error:'Selecciona un jugador válido.'});
+      const snap = await db.collection('seguimiento_jugadores').where('jugadorId','==',jugadorId).limit(300).get();
+      const registros = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.datos?.fecha||'').localeCompare(String(a.datos?.fecha||'')));
+      return res.status(200).json({ok:true,registros});
+    }
+    if (req.method === 'POST' && ['guardar-seguimiento-jugador','archivar-seguimiento-jugador'].includes(String(req.body?.action || ''))) {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({error:user.error});
+      if (user.management?.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva puede gestionar el seguimiento de jugadores.'});
+      const registroId = String(req.body?.registroId || '').trim();
+      if (req.body.action === 'archivar-seguimiento-jugador') {
+        if (!/^[a-zA-Z0-9_-]{1,180}$/.test(registroId)) return res.status(400).json({error:'La nota seleccionada no es válida.'});
+        const ref = db.collection('seguimiento_jugadores').doc(registroId);
+        const actual = await ref.get();
+        if (!actual.exists) return res.status(404).json({error:'La nota ya no existe.'});
+        if (!actual.data()?.archivado) await ref.update({archivado:true,archivadoPor:user.management.nombre,archivadoEn:FieldValue.serverTimestamp(),actualizadoEn:FieldValue.serverTimestamp()});
+        return res.status(200).json({ok:true,archivado:true,registroId});
+      }
+      const jugador = req.body?.jugador || {};
+      const jugadorId = String(jugador.id || '').trim();
+      const nombre = String(jugador.nombre || '').trim().slice(0,100);
+      const categoria = String(jugador.categoria || '').trim().slice(0,100);
+      if (!/^[a-zA-Z0-9_-]{1,180}$/.test(jugadorId) || !nombre) return res.status(400).json({error:'El jugador seleccionado no es válido.'});
+      const raw = req.body?.datos && typeof req.body.datos === 'object' ? req.body.datos : {};
+      const datos = {
+        tipo:String(raw.tipo||'observacion').trim(),
+        fecha:String(raw.fecha||'').trim(),
+        estado:String(raw.estado||'abierto').trim(),
+        responsable:String(raw.responsable||'').trim().slice(0,100),
+        proximaFecha:String(raw.proximaFecha||'').trim(),
+        asunto:String(raw.asunto||'').trim().slice(0,120),
+        detalle:String(raw.detalle||'').trim().slice(0,1500)
+      };
+      if (!datos.asunto || !datos.detalle || !datos.fecha) return res.status(400).json({error:'Completa el asunto, el detalle y la fecha.'});
+      if (!['observacion','deportivo','asistencia','bienestar','administrativo','reunion'].includes(datos.tipo)) return res.status(400).json({error:'El tipo de seguimiento no es válido.'});
+      if (!['abierto','en_seguimiento','resuelto'].includes(datos.estado)) return res.status(400).json({error:'El estado del seguimiento no es válido.'});
+      for (const field of ['fecha','proximaFecha']) {
+        if (datos[field]) {
+          const match=/^(\d{4})-(\d{2})-(\d{2})$/.exec(datos[field]);
+          if (!match) return res.status(400).json({error:'Una de las fechas no tiene un formato válido.'});
+          const date=new Date(Date.UTC(Number(match[1]),Number(match[2])-1,Number(match[3])));
+          if(date.getUTCFullYear()!==Number(match[1])||date.getUTCMonth()!==Number(match[2])-1||date.getUTCDate()!==Number(match[3])) return res.status(400).json({error:'Una de las fechas no existe en el calendario.'});
+        }
+      }
+      const collection=db.collection('seguimiento_jugadores');
+      if (registroId) {
+        if (!/^[a-zA-Z0-9_-]{1,180}$/.test(registroId)) return res.status(400).json({error:'El identificador de la nota no es válido.'});
+        const ref=collection.doc(registroId);
+        const actual=await ref.get();
+        if(!actual.exists) return res.status(404).json({error:'La nota ya no existe.'});
+        if(actual.data()?.archivado) return res.status(409).json({error:'La nota está archivada y no se puede editar.'});
+        if(String(actual.data()?.jugadorId||'')!==jugadorId) return res.status(409).json({error:'La nota no pertenece al jugador seleccionado.'});
+        await ref.update({datos,actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp()});
+        return res.status(200).json({ok:true,registroId});
+      }
+      const ref=collection.doc();
+      await ref.set({jugadorId,nombre,categoria,datos,archivado:false,creadoPor:user.management.nombre,creadoEn:FieldValue.serverTimestamp(),actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp()});
+      return res.status(201).json({ok:true,registroId:ref.id});
+    }
+
+    // Módulos de gestión de Directiva: colecciones independientes y acceso exclusivo a Directiva.
+    const areasGestionDirectiva = {
+      cuotas: { collection:'cuotas_club', fields:['jugador','categoria','temporada','importe','estado','fecha','observaciones'] },
+      inventario: { collection:'inventario_club', fields:['articulo','cantidad','estado','ubicacion','responsable','observaciones'] },
+      incidencias: { collection:'incidencias_club', fields:['asunto','categoria','prioridad','estado','fecha','descripcion'] },
+      documentos: { collection:'documentos_directiva', fields:['documento','tipo','responsable','fechaVencimiento','estado','notas'] },
+      actas: { collection:'actas_directiva', fields:['reunion','fecha','asistentes','acuerdos','responsable','seguimiento'] },
+      colaboradores: { collection:'colaboradores_club', fields:['nombre','tipo','telefono','email','disponibilidad','observaciones'] },
+      economia: { collection:'movimientos_economicos', fields:['concepto','tipo','categoria','importe','fecha','comprobante','notas'] },
+      agenda: { collection:'agenda_directiva', fields:['titulo','tipo','fecha','hora','lugar','responsable','descripcion'] }
+    };
+    if (req.method === 'GET' && String(req.query?.tipo || '') === 'gestion-directiva') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error:user.error });
+      if (user.management?.profileId !== 'directiva') return res.status(403).json({ error:'Solo Directiva puede consultar estos registros.' });
+      const area = String(req.query?.area || '');
+      const config = areasGestionDirectiva[area];
+      if (!config) return res.status(400).json({ error:'El apartado solicitado no es válido.' });
+      const snap = await db.collection(config.collection).limit(500).get();
+      const registros = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>{
+        const fechaA = a.actualizadoEn?.toDate ? a.actualizadoEn.toDate().getTime() : 0;
+        const fechaB = b.actualizadoEn?.toDate ? b.actualizadoEn.toDate().getTime() : 0;
+        return fechaB-fechaA;
+      });
+      return res.status(200).json({ok:true,registros});
+    }
+
+    // Tareas de Directiva: colección aislada, con acceso exclusivo al perfil Directiva.
+    if (req.method === 'GET' && String(req.query?.tipo || '') === 'tareas-directiva') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error: user.error });
+      if (user.management?.profileId !== 'directiva') return res.status(403).json({ error: 'Solo Directiva puede consultar estas tareas.' });
+      const snap = await db.collection('tareas_directiva').limit(300).get();
+      const tareas = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => {
+        const fechaA = String(a.fechaLimite || '9999-12-31');
+        const fechaB = String(b.fechaLimite || '9999-12-31');
+        return fechaA.localeCompare(fechaB) || String(b.actualizadoEn || '').localeCompare(String(a.actualizadoEn || ''));
+      });
+      return res.status(200).json({ ok: true, tareas });
+    }
+
+    if (req.method === 'POST' && ['guardar-registro-directiva','archivar-registro-directiva'].includes(String(req.body?.action || ''))) {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({error:user.error});
+      if (user.management?.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva puede gestionar estos registros.'});
+      const area = String(req.body?.area || '');
+      const config = areasGestionDirectiva[area];
+      if (!config) return res.status(400).json({error:'El apartado solicitado no es válido.'});
+      const registroId = String(req.body?.registroId || '').trim();
+      const ref = registroId && /^[a-zA-Z0-9_-]{1,180}$/.test(registroId) ? db.collection(config.collection).doc(registroId) : null;
+      if (req.body.action === 'archivar-registro-directiva') {
+        if (!ref) return res.status(400).json({error:'El registro seleccionado no es válido.'});
+        const actual = await ref.get();
+        if (!actual.exists) return res.status(404).json({error:'El registro ya no existe.'});
+        if (!actual.data()?.archivado) await ref.update({archivado:true,archivadoPor:user.management.nombre,archivadoEn:FieldValue.serverTimestamp(),actualizadoEn:FieldValue.serverTimestamp()});
+        return res.status(200).json({ok:true,archivado:true,registroId});
+      }
+      const raw = req.body?.datos && typeof req.body.datos === 'object' ? req.body.datos : {};
+      const datos = {};
+      for (const field of config.fields) {
+        const value = raw[field];
+        if (value === undefined || value === null) continue;
+        let clean = String(value).trim();
+        if (['importe','cantidad'].includes(field)) {
+          if (clean && (!Number.isFinite(Number(clean)) || Number(clean) < 0 || Number(clean) > 100000000)) return res.status(400).json({error:'El importe o la cantidad no son válidos.'});
+          clean = clean ? String(Number(clean)) : '';
+        } else {
+          clean = clean.slice(0, field === 'observaciones' || field === 'descripcion' || field === 'notas' || field === 'acuerdos' || field === 'asistentes' ? 1500 : 180);
+        }
+        datos[field] = clean;
+      }
+      const requiredByArea = {
+        cuotas:['jugador','importe'],inventario:['articulo','cantidad'],incidencias:['asunto','descripcion'],
+        documentos:['documento'],actas:['reunion','fecha','acuerdos'],colaboradores:['nombre'],economia:['concepto','tipo','importe','fecha'],
+        agenda:['titulo','tipo','fecha']
+      };
+      if ((requiredByArea[area] || []).some(field => !String(datos[field] || '').trim())) return res.status(400).json({error:'Completa todos los campos obligatorios.'});
+      if (['cuotas','economia'].includes(area) && (!Number.isFinite(Number(datos.importe)) || Number(datos.importe) <= 0)) return res.status(400).json({error:'Introduce un importe mayor que cero.'});
+      if (area === 'inventario' && (!Number.isInteger(Number(datos.cantidad)) || Number(datos.cantidad) < 0)) return res.status(400).json({error:'La cantidad debe ser un número entero igual o superior a cero.'});
+      const opcionesPorCampo = {
+        'cuotas.estado':['pendiente','pagada','parcial'],
+        'inventario.estado':['disponible','asignado','reponer','reparacion'],
+        'incidencias.categoria':['instalacion','material','organizacion','convivencia','otro'],
+        'incidencias.prioridad':['baja','media','alta','urgente'],
+        'incidencias.estado':['abierta','en_curso','resuelta'],
+        'documentos.estado':['vigente','pendiente','renovar','caducado'],
+        'economia.tipo':['ingreso','gasto'],
+        'agenda.tipo':['reunion','actividad','plazo','organizacion','otro']
+      };
+      for (const [clave, opciones] of Object.entries(opcionesPorCampo)) {
+        const [areaCampo, campo] = clave.split('.');
+        if (areaCampo === area && datos[campo] && !opciones.includes(datos[campo])) return res.status(400).json({error:'El valor seleccionado en «'+campo+'» no es válido.'});
+      }
+      if (datos.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.email)) return res.status(400).json({error:'Introduce un correo electrónico válido.'});
+      if (datos.hora && !/^([01]\d|2[0-3]):[0-5]\d$/.test(datos.hora)) return res.status(400).json({error:'La hora debe tener el formato HH:MM.'});
+      for (const field of ['fecha','fechaVencimiento','seguimiento']) {
+        if (datos[field]) {
+          const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(datos[field]);
+          if (!match) return res.status(400).json({error:'Una de las fechas no tiene un formato válido.'});
+          const fecha = new Date(Date.UTC(Number(match[1]), Number(match[2])-1, Number(match[3])));
+          if (fecha.getUTCFullYear() !== Number(match[1]) || fecha.getUTCMonth() !== Number(match[2])-1 || fecha.getUTCDate() !== Number(match[3])) return res.status(400).json({error:'Una de las fechas no existe en el calendario.'});
+        }
+      }
+      if (registroId && !ref) return res.status(400).json({error:'El identificador del registro no es válido.'});
+      if (ref) {
+        const actual = await ref.get();
+        if (!actual.exists) return res.status(404).json({error:'El registro ya no existe.'});
+        if (actual.data()?.archivado) return res.status(409).json({error:'El registro está archivado y no se puede editar.'});
+        await ref.update({datos,actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp()});
+        return res.status(200).json({ok:true,registroId});
+      }
+      const nuevaRef = db.collection(config.collection).doc();
+      await nuevaRef.set({datos,archivado:false,creadoPor:user.management.nombre,creadoEn:FieldValue.serverTimestamp(),actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp()});
+      return res.status(201).json({ok:true,registroId:nuevaRef.id});
+    }
+
+    if (req.method === 'POST' && ['crear-tarea-directiva', 'actualizar-tarea-directiva', 'estado-tarea-directiva', 'archivar-tarea-directiva'].includes(String(req.body?.action || ''))) {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error: user.error });
+      if (user.management?.profileId !== 'directiva') return res.status(403).json({ error: 'Solo Directiva puede gestionar estas tareas.' });
+      const actionTarea = String(req.body.action);
+      const tareaId = String(req.body?.tareaId || '').trim();
+      const refTarea = tareaId && /^[a-zA-Z0-9_-]{1,180}$/.test(tareaId) ? db.collection('tareas_directiva').doc(tareaId) : null;
+      if (actionTarea !== 'crear-tarea-directiva' && !refTarea) return res.status(400).json({ error: 'La tarea seleccionada no es válida.' });
+
+      if (actionTarea === 'crear-tarea-directiva' || actionTarea === 'actualizar-tarea-directiva') {
+        const raw = req.body?.tarea || {};
+        const titulo = String(raw.titulo || '').trim().slice(0, 120);
+        const descripcion = String(raw.descripcion || '').trim().slice(0, 1000);
+        const responsable = String(raw.responsable || '').trim().slice(0, 100);
+        const fechaLimite = String(raw.fechaLimite || '').trim();
+        const prioridad = String(raw.prioridad || 'media').trim();
+        if (titulo.length < 2) return res.status(400).json({ error: 'El título debe tener al menos 2 caracteres.' });
+        if (fechaLimite && !/^\d{4}-\d{2}-\d{2}$/.test(fechaLimite)) return res.status(400).json({ error: 'La fecha límite no es válida.' });
+        if (!['baja', 'media', 'alta', 'urgente'].includes(prioridad)) return res.status(400).json({ error: 'La prioridad no es válida.' });
+        const campos = { titulo, descripcion, responsable, fechaLimite, prioridad };
+        if (actionTarea === 'crear-tarea-directiva') {
+          const nuevaRef = db.collection('tareas_directiva').doc();
+          await nuevaRef.set({
+            ...campos, estado: 'pendiente', archivada: false,
+            creadoPor: user.management.nombre,
+            creadoEn: FieldValue.serverTimestamp(),
+            actualizadoPor: user.management.nombre,
+            actualizadoEn: FieldValue.serverTimestamp()
+          });
+          return res.status(200).json({ ok: true, tareaId: nuevaRef.id });
+        }
+        const actual = await refTarea.get();
+        if (!actual.exists) return res.status(404).json({ error: 'La tarea ya no existe.' });
+        if (actual.data()?.archivada) return res.status(409).json({ error: 'La tarea está archivada y no se puede editar.' });
+        await refTarea.update({ ...campos, actualizadoPor: user.management.nombre, actualizadoEn: FieldValue.serverTimestamp() });
+        return res.status(200).json({ ok: true, tareaId });
+      }
+
+      const actual = await refTarea.get();
+      if (!actual.exists) return res.status(404).json({ error: 'La tarea ya no existe.' });
+      if (actionTarea === 'estado-tarea-directiva') {
+        const estado = String(req.body?.estado || '').trim();
+        if (!['pendiente', 'en_curso', 'completada'].includes(estado)) return res.status(400).json({ error: 'El estado seleccionado no es válido.' });
+        if (actual.data()?.archivada) return res.status(409).json({ error: 'La tarea está archivada.' });
+        await refTarea.update({ estado, actualizadoPor: user.management.nombre, actualizadoEn: FieldValue.serverTimestamp() });
+        return res.status(200).json({ ok: true, tareaId, estado });
+      }
+      if (actual.data()?.archivada) return res.status(200).json({ ok: true, tareaId, archivada: true });
+      await refTarea.update({
+        archivada: true, archivadaPor: user.management.nombre,
+        archivadaEn: FieldValue.serverTimestamp(),
+        actualizadoPor: user.management.nombre, actualizadoEn: FieldValue.serverTimestamp()
+      });
+      return res.status(200).json({ ok: true, tareaId, archivada: true });
+    }
+
+    // Sincronización y previsualización de recordatorios: reutiliza esta función
+    // para respetar el límite de funciones Serverless del plan Hobby.
+    if (req.method === 'POST' && ['guardar-agenda-recordatorios', 'previsualizar-recordatorios'].includes(String(req.body?.action || ''))) {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const actionRecordatorios = String(req.body.action);
+      if (actionRecordatorios === 'guardar-agenda-recordatorios') {
+        const actividades = Array.isArray(req.body?.actividades) ? req.body.actividades.slice(0, 500) : [];
+        let guardadas = 0;
+        for (let start = 0; start < actividades.length; start += 400) {
+          const batch = db.batch();
+          for (const raw of actividades.slice(start, start + 400)) {
+            const idOriginal = String(raw?.id || '').trim().slice(0, 180);
+            const tipo = String(raw?.tipo || '').trim();
+            const titulo = String(raw?.titulo || '').trim().slice(0, 160);
+            const fecha = String(raw?.fecha || '').trim();
+            const hora = String(raw?.hora || '').trim();
+            if (!idOriginal || !['partido', 'entrenamiento', 'evento'].includes(tipo) ||
+                !titulo || !fechaHoraRecordatorioMadrid(fecha, hora)) continue;
+            const id = createHash('sha256').update(tipo + ':' + idOriginal).digest('hex');
+            batch.set(db.collection('agenda_recordatorios').doc(id), {
+              actividadId: idOriginal, tipo, titulo,
+              categoria: String(raw?.categoria || '').trim().slice(0, 80),
+              fecha, hora, lugar: String(raw?.lugar || '').trim().slice(0, 180),
+              urlMapa: String(raw?.urlMapa || '').trim().slice(0, 1000),
+              activa: true, sincronizadaEn: FieldValue.serverTimestamp(),
+              sincronizadaPor: user.management.profileId
+            }, { merge: true });
+            guardadas++;
+          }
+          await batch.commit();
+        }
+        return res.status(200).json({ ok: true, guardadas, limite: 500 });
+      }
+
+      const ahora = Date.now();
+      const snap = await db.collection('agenda_recordatorios').where('activa', '==', true).limit(500).get();
+      const perfilesSnap = await db.collection('perfiles').limit(300).get();
+      const perfiles = perfilesSnap.docs.map(d => d.data());
+      const previstos = [];
+      for (const doc of snap.docs) {
+        const actividad = doc.data();
+        const inicio = fechaHoraRecordatorioMadrid(actividad.fecha, actividad.hora);
+        if (!inicio || inicio.getTime() < ahora || inicio.getTime() > ahora + 48 * 60 * 60 * 1000) continue;
+        for (const anticipacion of [24, 2]) {
+          const envioEn = inicio.getTime() - anticipacion * 60 * 60 * 1000;
+          if (envioEn < ahora || envioEn > ahora + 48 * 60 * 60 * 1000) continue;
+          const envioId = claveRecordatorioEnvio(doc.id, anticipacion);
+          const envioSnap = await db.collection('recordatorios_envios').doc(envioId).get();
+          const categoriaActividad = normalizarRecordatorio(actividad.categoria);
+          const destinatarios = perfiles.filter(perfil => {
+            const correo = String(perfil.correo || '').trim();
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return false;
+            const rol = normalizarRecordatorio(perfil.rol);
+            if (['directiva', 'entrenador', 'segundoentrenador'].includes(rol)) return true;
+            if (actividad.tipo === 'evento') return true;
+            return Boolean(categoriaActividad && normalizarRecordatorio(perfil.categoria) === categoriaActividad);
+          });
+          previstos.push({
+            actividadId: actividad.actividadId, tipo: actividad.tipo,
+            titulo: actividad.titulo, categoria: actividad.categoria || 'Todo el club',
+            fecha: actividad.fecha, hora: actividad.hora, lugar: actividad.lugar || '',
+            anticipacionHoras: anticipacion, envioEn: new Date(envioEn).toISOString(),
+            destinatarios: [...new Set(destinatarios.map(p => String(p.correo).trim().toLowerCase()))].length,
+            estado: envioSnap.exists ? (envioSnap.data().estado || 'registrado') : 'pendiente'
+          });
+        }
+      }
+      previstos.sort((a, b) => Date.parse(a.envioEn) - Date.parse(b.envioEn));
+      return res.status(200).json({ ok: true, modo: 'previsualizacion', enviosReales: false, previstos });
+    }
+
+    // Procesador reservado al programador externo; desactivado hasta configurar
+    // CRON_SECRET y RECORDATORIOS_ACTIVOS=true en el entorno autorizado.
+    if (req.method === 'POST' && req.body?.action === 'procesar-recordatorios') {
+      const secret = String(process.env.CRON_SECRET || '');
+      const bearer = String(req.headers.authorization || '');
+      if (!secret || bearer !== 'Bearer ' + secret || process.env.RECORDATORIOS_ACTIVOS !== 'true') {
+        return res.status(403).json({ ok: false, error: 'El envío automático todavía no está activado.' });
+      }
+      const ahora = Date.now();
+      const snap = await db.collection('agenda_recordatorios').where('activa', '==', true).limit(500).get();
+      const perfilesSnap = await db.collection('perfiles').limit(300).get();
+      const perfiles = perfilesSnap.docs.map(d => d.data());
+      const candidatos = [];
+      for (const doc of snap.docs) {
+        const actividad = doc.data();
+        const inicio = fechaHoraRecordatorioMadrid(actividad.fecha, actividad.hora);
+        if (!inicio || inicio.getTime() <= ahora) continue;
+        for (const anticipacion of [24, 2]) {
+          const envioEn = inicio.getTime() - anticipacion * 60 * 60 * 1000;
+          if (envioEn > ahora || envioEn < ahora - 65 * 60 * 1000) continue;
+          const categoria = normalizarRecordatorio(actividad.categoria);
+          const destinatarios = [...new Set(perfiles.filter(perfil => {
+            const correo = String(perfil.correo || '').trim().toLowerCase();
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return false;
+            const rol = normalizarRecordatorio(perfil.rol);
+            if (['directiva', 'entrenador', 'segundoentrenador'].includes(rol)) return true;
+            if (actividad.tipo === 'evento') return true;
+            return Boolean(categoria && normalizarRecordatorio(perfil.categoria) === categoria);
+          }).map(perfil => String(perfil.correo).trim().toLowerCase()))];
+          if (!destinatarios.length) continue;
+          candidatos.push({ doc, actividad, anticipacion, destinatarios, envioId: claveRecordatorioEnvio(doc.id, anticipacion) });
+        }
+      }
+      if (!candidatos.length) return res.status(200).json({ ok: true, enviados: 0 });
+      const accessToken = await obtenerTokenGmailRecordatorios(db);
+      let enviados = 0;
+      for (const candidato of candidatos) {
+        const envioRef = db.collection('recordatorios_envios').doc(candidato.envioId);
+        const reservado = await db.runTransaction(async tx => {
+          const actual = await tx.get(envioRef);
+          if (actual.exists && ['enviando', 'enviado'].includes(actual.data().estado)) return false;
+          tx.set(envioRef, {
+            estado: 'enviando', actividadId: candidato.actividad.actividadId,
+            anticipacionHoras: candidato.anticipacion, iniciadoEn: FieldValue.serverTimestamp()
+          }, { merge: true });
+          return true;
+        });
+        if (!reservado) continue;
+        const a = candidato.actividad;
+        const titulo = 'Recordatorio: ' + a.titulo + ' (' + candidato.anticipacion + ' h)';
+        const mensaje = 'Te recordamos la próxima actividad del club.\n\n' +
+          a.titulo + '\nFecha: ' + a.fecha + '\nHora: ' + a.hora +
+          (a.lugar ? '\nLugar: ' + a.lugar : '') +
+          (a.urlMapa ? '\nUbicación: ' + a.urlMapa : '');
+        try {
+          const raw = crearCorreoRecordatorio({
+            usuario: 'texterdgc@gmail.com', destinatarios: candidato.destinatarios,
+            titulo, mensaje
+          });
+          await enviarCorreoRecordatorio(accessToken, raw);
+          await db.collection('avisos').add({
+            titulo, mensaje, urgente: false, autor: 'C.D. Rafael Altamira Picanya',
+            rolAutor: 'Club', createdAt: FieldValue.serverTimestamp(),
+            tipo: 'recordatorio', recordatorioId: candidato.envioId
+          });
+          await envioRef.set({
+            estado: 'enviado', destinatarios: candidato.destinatarios.length,
+            completadoEn: FieldValue.serverTimestamp()
+          }, { merge: true });
+          enviados++;
+        } catch (errorEnvio) {
+          await envioRef.set({
+            estado: 'fallido', motivo: String(errorEnvio?.message || 'Error de envío').slice(0, 250),
+            actualizadoEn: FieldValue.serverTimestamp()
+          }, { merge: true });
+        }
+      }
+      return res.status(200).json({ ok: true, enviados });
+    }
+
+    // Alta y cambio de categoría desde el propio perfil del jugador.
+    // La identidad se obtiene del token verificado; nunca se confía en el nombre/categoría enviados por el cliente.
+    if (req.method === 'POST' && req.body?.action === 'movimiento-jugador') {
+      const bearer = String(req.headers.authorization || '');
+      const token = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
+      if (!token) return res.status(403).json({ error: 'Inicia sesión con tu cuenta verificada del club.' });
+      const decoded = await auth.verifyIdToken(token);
+      const email = String(decoded.email || '').trim().toLowerCase();
+      if (decoded.email_verified !== true || !decoded.uid || !email || email === 'texterdgc@gmail.com') {
+        return res.status(403).json({ error: 'Este movimiento requiere la cuenta verificada del propio jugador.' });
+      }
+      const perfilId = String(req.body?.perfilId || '').trim();
+      if (!perfilId || perfilId.length > 180) return res.status(400).json({ error: 'No se ha indicado la ficha del jugador.' });
+      const perfilDoc = await db.collection('perfiles').doc(perfilId).get();
+      if (!perfilDoc.exists) return res.status(403).json({ error: 'No se encontró la ficha seleccionada.' });
+      const perfilJugador = perfilDoc.data();
+      const rolJugador = String(perfilJugador.rol || '').trim().toLowerCase();
+      if (String(perfilJugador.correo || '').trim().toLowerCase() !== email ||
+          String(perfilJugador.authUid || '') !== String(decoded.uid) ||
+          ['directiva', 'entrenador', 'segundo entrenador'].includes(rolJugador) ||
+          perfilJugador.esReservaDirectiva) {
+        return res.status(403).json({ error: 'La ficha seleccionada no pertenece a esta cuenta.' });
+      }
+      const categoria = String(perfilJugador.categoria || '').trim().slice(0, 60);
+      if (!categoria) return res.status(200).json({ ok: true, movimiento: null });
+      const normalizarNombre = valor => String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+      const plantillaSnap = await db.collection('plantilla').where('correo', '==', email).limit(100).get();
+      const jugadorDoc = plantillaSnap.docs.find(d => normalizarNombre(d.data().nombre) === normalizarNombre(perfilJugador.nombre));
+      const anterior = jugadorDoc ? String(jugadorDoc.data().categoria || '').trim() : '';
+      const tipo = jugadorDoc ? (anterior !== categoria ? 'cambio_categoria' : '') : 'alta';
+      if (!tipo) return res.status(200).json({ ok: true, movimiento: null });
+      const actualizado = perfilJugador.actualizadoEn?.toDate ? perfilJugador.actualizadoEn.toDate().toISOString() :
+        String(perfilJugador.actualizadoEn || decoded.auth_time || Date.now());
+      const evento = cleanEvent({
+        tipo,
+        jugadorId: jugadorDoc?.id || perfilDoc.id,
+        nombre: String(perfilJugador.nombre || 'Jugador'),
+        categoriaAnterior: anterior,
+        categoria,
+        dorsal: String(perfilJugador.dorsal || ''),
+        temporada: String(req.body?.temporada || '2026/27'),
+        fechaEvento: actualizado
+      }, { nombre: 'Autoregistro del jugador' });
+      const eventKey = [decoded.uid, actualizado, tipo, anterior, categoria].join(':');
+      const eventId = createHash('sha256').update(eventKey).digest('hex');
+      const eventRef = db.collection('historial_jugadores').doc(eventId);
+      await db.runTransaction(async tx => {
+        const existing = await tx.get(eventRef);
+        if (!existing.exists) tx.create(eventRef, evento);
+      });
+      return res.status(200).json({ ok: true, movimiento: tipo, duplicado: false });
+    }
+
+    // Agenda de eventos del club. Lectura para usuarios verificados;
+    // escritura reservada a Directiva y entrenadores con sesión de gestión.
+    if (req.method === 'GET' && String(req.query?.tipo || '') === 'eventos-club') {
+      const user = await authorizeAttendance(req, auth, false);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const [snap, entrenamientosSnap] = await Promise.all([db.collection('eventos_club').orderBy('fecha', 'asc').limit(300).get(), db.collection('entrenamientos_calendario').limit(500).get()]);
+      const entrenamientos = Object.fromEntries(entrenamientosSnap.docs.map(item => [item.id, { id: item.id, ...item.data() }]));
+      return res.status(200).json({ ok: true, eventos: snap.docs.map(item => ({ id: item.id, ...item.data() })), entrenamientos });
+    }
+
+    if (req.method === 'GET' && String(req.query?.tipo || '') === 'papelera-eventos-club') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const snap = await db.collection('papelera_eventos_club').limit(300).get();
+      const eventos = snap.docs.map(item => ({ id: item.id, ...item.data() })).sort((a, b) => {
+        const fechaA = Date.parse(a.eliminadoEn || '') || 0;
+        const fechaB = Date.parse(b.eliminadoEn || '') || 0;
+        return fechaB - fechaA;
+      });
+      return res.status(200).json({ ok: true, eventos });
+    }
+
+    if (req.method === 'POST' && ['papelera-evento-club', 'restaurar-evento-club', 'eliminar-definitivo-evento-club'].includes(String(req.body?.action || ''))) {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const eventId = String(req.body?.eventId || '').trim();
+      if (!/^[a-zA-Z0-9_-]{1,180}$/.test(eventId)) return res.status(400).json({ error: 'El evento seleccionado no es válido.' });
+      const activeRef = db.collection('eventos_club').doc(eventId);
+      const trashRef = db.collection('papelera_eventos_club').doc(eventId);
+      const action = String(req.body.action);
+      if (action === 'papelera-evento-club') {
+        await db.runTransaction(async tx => {
+          const activeSnap = await tx.get(activeRef);
+          if (!activeSnap.exists) throw new Error('El evento ya no está en el calendario.');
+          const original = activeSnap.data();
+          tx.set(trashRef, { ...original, eliminadoEn: new Date().toISOString(), eliminadoPor: user.management.nombre });
+          tx.delete(activeRef);
+        });
+        return res.status(200).json({ ok: true, eventId, movedToTrash: true });
+      }
+      if (action === 'restaurar-evento-club') {
+        await db.runTransaction(async tx => {
+          const trashSnap = await tx.get(trashRef);
+          if (!trashSnap.exists) throw new Error('El evento ya no está en la papelera.');
+          const { eliminadoEn, eliminadoPor, ...original } = trashSnap.data();
+          const activeSnap = await tx.get(activeRef);
+          if (activeSnap.exists) throw new Error('Ya existe un evento con este identificador en el calendario.');
+          tx.set(activeRef, original);
+          tx.delete(trashRef);
+        });
+        return res.status(200).json({ ok: true, eventId, restored: true });
+      }
+      await trashRef.delete();
+      return res.status(200).json({ ok: true, eventId, permanentlyDeleted: true });
+    }
+
+    if (req.method === 'POST' && req.body?.action === 'editar-entrenamiento-calendario') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const raw = req.body?.entrenamiento || {};
+      const id = String(raw.id || '').trim();
+      const fecha = String(raw.fecha || '').trim();
+      const horario = String(raw.horario || '').trim();
+      const coincidencia = horario.match(/^([01]\d|2[0-3]):[0-5]\d\s*-\s*([01]\d|2[0-3]):[0-5]\d$/);
+      const partesFecha = fecha.split('-').map(Number);
+      const fechaValida = /^\d{4}-\d{2}-\d{2}$/.test(fecha) && partesFecha.length === 3 &&
+        new Date(partesFecha[0], partesFecha[1] - 1, partesFecha[2]).getFullYear() === partesFecha[0] &&
+        new Date(partesFecha[0], partesFecha[1] - 1, partesFecha[2]).getMonth() === partesFecha[1] - 1 &&
+        new Date(partesFecha[0], partesFecha[1] - 1, partesFecha[2]).getDate() === partesFecha[2];
+      if (!/^entreno-[a-zA-Z0-9_-]{1,170}$/.test(id) || !fechaValida || !coincidencia) return res.status(400).json({ error: 'El entrenamiento, la fecha o el horario no son válidos.' });
+      const registro = { fecha, horario, hora: coincidencia[0].slice(0, 5), actualizadoPor: user.management.nombre, actualizadoEn: FieldValue.serverTimestamp() };
+      await db.collection('entrenamientos_calendario').doc(id).set(registro, { merge: true });
+      return res.status(200).json({ ok: true, entrenamiento: { id, fecha, horario, hora: registro.hora } });
+    }
+
+    if (req.method === 'POST' && req.body?.action === 'evento-club') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const raw = req.body?.evento || {};
+      const titulo = String(raw.titulo || '').trim().slice(0, 90);
+      const tipo = String(raw.tipo || 'otro').trim();
+      const fecha = String(raw.fecha || '').trim();
+      const hora = String(raw.hora || '').trim();
+      const lugar = String(raw.lugar || '').trim().slice(0, 140);
+      const descripcion = String(raw.descripcion || '').trim().slice(0, 600);
+      if (!titulo || !/^\d{4}-\d{2}-\d{2}$/.test(fecha) || !Number.isFinite(Date.parse(fecha + 'T00:00:00')) || (hora && !/^([01]\d|2[0-3]):[0-5]\d$/.test(hora))) {
+        return res.status(400).json({ error: 'Indica un título, una fecha válida y una hora correcta.' });
+      }
+      if (!['reunion', 'torneo', 'convivencia', 'excursion', 'celebracion', 'otro'].includes(tipo)) {
+        return res.status(400).json({ error: 'El tipo de evento no es válido.' });
+      }
+      const registro = {
+        titulo, tipo, fecha, hora, lugar, descripcion,
+        creadoPor: user.management.nombre,
+        creadoEn: FieldValue.serverTimestamp()
+      };
+      const ref = await db.collection('eventos_club').add(registro);
+      return res.status(201).json({ ok: true, evento: { id: ref.id, ...registro, creadoEn: new Date().toISOString() } });
+    }
+
+    // Control de asistencia compartido: usa esta función existente para no
+    // superar el límite de funciones Serverless del plan gratuito.
+    // Centro de notificaciones: lecturas privadas por usuario/perfil, compartidas entre dispositivos.
+    if (req.method === 'GET' && String(req.query?.tipo || '') === 'avisos-leidos') {
+      const user = await authorizeAttendance(req, auth, false);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const snap = await db.collection('avisos_lecturas').where('actorKey', '==', user.actorKey).limit(500).get();
+      return res.status(200).json({ ok: true, leidos: snap.docs.map(item => String(item.data().avisoId || '')).filter(Boolean) });
+    }
+
+    if (req.method === 'GET' && String(req.query?.tipo || '') === 'asistencias-sesiones') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const snap = await db.collection('asistencias_sesiones').orderBy('fecha', 'desc').limit(5000).get();
+      return res.status(200).json({ ok: true, registros: snap.docs.map(item => ({ id: item.id, ...item.data() })) });
+    }
+
+    if (req.method === 'POST' && req.body?.action === 'registrar-asistencia-sesion') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const raw = req.body?.sesion || {};
+      const tipo = String(raw.tipo || '').trim();
+      const fecha = String(raw.fecha || '').trim();
+      const categoria = String(raw.categoria || '').trim().slice(0, 100);
+      const titulo = String(raw.titulo || '').trim().slice(0, 140);
+      const sessionId = String(raw.sessionId || '').trim();
+      const entradas = Array.isArray(req.body?.asistencias) ? req.body.asistencias.slice(0, 100) : [];
+      if (!['entrenamiento', 'partido'].includes(tipo) || !/^\d{4}-\d{2}-\d{2}$/.test(fecha) ||
+          !categoria || !titulo || !/^[a-zA-Z0-9_-]{1,180}$/.test(sessionId) || !entradas.length) {
+        return res.status(400).json({ error: 'La sesión o las asistencias no son válidas.' });
+      }
+      const batch = db.batch();
+      let guardadas = 0;
+      for (const entrada of entradas) {
+        const playerKey = String(entrada?.playerKey || '').trim().slice(0, 180);
+        const nombre = String(entrada?.nombre || '').trim().slice(0, 100);
+        const estado = String(entrada?.estado || '').trim();
+        const categoriaJugador = String(entrada?.categoria || categoria).trim().slice(0, 100);
+        if (!playerKey || !nombre || !categoriaJugador || !['asistio', 'falto'].includes(estado)) continue;
+        const id = createHash('sha256').update(sessionId + ':' + playerKey).digest('hex');
+        batch.set(db.collection('asistencias_sesiones').doc(id), {
+          sessionId, tipo, fecha, categoria: categoriaJugador, categoriaSesion: categoria, titulo, playerKey, nombre, estado,
+          actualizadoPor: user.management.nombre,
+          actualizadoEn: FieldValue.serverTimestamp()
+        }, { merge: true });
+        guardadas++;
+      }
+      if (!guardadas) return res.status(400).json({ error: 'Marca al menos una asistencia o falta antes de guardar.' });
+      await batch.commit();
+      return res.status(200).json({ ok: true, guardadas, sessionId });
+    }
+
+    if (req.method === 'POST' && req.body?.action === 'eliminar-asistencia-sesion') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const registroId = String(req.body?.registroId || '').trim().toLowerCase();
+      if (!/^[a-f0-9]{64}$/.test(registroId)) {
+        return res.status(400).json({ error: 'El registro de asistencia no es válido.' });
+      }
+      const ref = db.collection('asistencias_sesiones').doc(registroId);
+      const snap = await ref.get();
+      if (!snap.exists) return res.status(404).json({ error: 'Ese registro ya no existe o ya fue eliminado.' });
+      const registro = snap.data() || {};
+      const sessionId = String(registro.sessionId || '');
+      const playerKey = String(registro.playerKey || '');
+      const idEsperado = createHash('sha256').update(sessionId + ':' + playerKey).digest('hex');
+      if (!sessionId || !playerKey || idEsperado !== registroId ||
+          !['asistio', 'falto'].includes(String(registro.estado || ''))) {
+        return res.status(409).json({ error: 'El registro no supera la comprobación de integridad y no se ha eliminado.' });
+      }
+      await ref.delete();
+      return res.status(200).json({ ok: true, eliminado: true, registroId });
+    }
+
+    if (req.method === 'GET' && String(req.query?.tipo || '') === 'asistencia') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const snap = await db.collection('asistencias_partidos').limit(2000).get();
+      const asistencias = {};
+      for (const item of snap.docs) {
+        const data = item.data();
+        const partidoId = String(data.partidoId || '');
+        const actorKey = String(data.actorKey || '');
+        if (!partidoId || !actorKey) continue;
+        if (!asistencias[partidoId]) asistencias[partidoId] = {};
+        asistencias[partidoId][actorKey] = {
+          actorKey,
+          nombre: String(data.nombre || 'Jugador'),
+          estado: data.estado === 'si' ? 'si' : 'no',
+          actualizadoEn: data.actualizadoEn?.toDate ? data.actualizadoEn.toDate().toISOString() : ''
+        };
+      }
+      return res.status(200).json({ ok: true, asistencias });
+    }
+
+    if (req.method === 'POST' && req.body?.action === 'avisos-leidos') {
+      const user = await authorizeAttendance(req, auth, false);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const ids = Array.isArray(req.body?.avisoIds) ? [...new Set(req.body.avisoIds.map(value => String(value || '').trim()).filter(value => /^[a-zA-Z0-9_-]{1,180}$/.test(value)))].slice(0, 100) : [];
+      if (!ids.length) return res.status(400).json({ error: 'No hay avisos válidos para marcar como leídos.' });
+      const batch = db.batch();
+      for (const avisoId of ids) {
+        const id = createHash('sha256').update(user.actorKey + ':' + avisoId).digest('hex');
+        batch.set(db.collection('avisos_lecturas').doc(id), {
+          actorKey: user.actorKey,
+          uid: user.uid,
+          avisoId,
+          leidoEn: FieldValue.serverTimestamp()
+        }, { merge: true });
+      }
+      await batch.commit();
+      return res.status(200).json({ ok: true, guardados: ids.length });
+    }
+
+    if (req.method === 'POST' && req.body?.action === 'eliminar-asistencia') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const partidoId = cleanPartidoId(req.body?.partidoId);
+      const actorKey = String(req.body?.actorKey || '').trim();
+      if (!partidoId || !/^(gestion:(directiva|dani|sergio)|uid:[a-zA-Z0-9_-]{1,180})$/.test(actorKey)) {
+        return res.status(400).json({ error: 'El partido o la respuesta seleccionada no son válidos.' });
+      }
+      const id = createHash('sha256').update(`${partidoId}:${actorKey}`).digest('hex');
+      await db.collection('asistencias_partidos').doc(id).delete();
+      return res.status(200).json({ ok: true, partidoId, actorKey });
+    }
+
+    if (req.method === 'POST' && req.body?.action === 'asistencia') {
+      const user = await authorizeAttendance(req, auth, false);
+      if (user.error) return res.status(403).json({ error: user.error });
+      const partidoId = cleanPartidoId(req.body?.partidoId);
+      const estado = String(req.body?.estado || '');
+      if (!partidoId || !['si', 'no'].includes(estado)) {
+        return res.status(400).json({ error: 'El partido o la respuesta de asistencia no son válidos.' });
+      }
+      const nombre = String(user.nombre || req.body?.nombre || 'Jugador').trim().slice(0, 100) || 'Jugador';
+      const id = createHash('sha256').update(`${partidoId}:${user.actorKey}`).digest('hex');
+      await db.collection('asistencias_partidos').doc(id).set({
+        partidoId,
+        actorKey: user.actorKey,
+        uid: user.uid,
+        nombre,
+        estado,
+        actualizadoEn: FieldValue.serverTimestamp()
+      }, { merge: true });
+      return res.status(200).json({
+        ok: true,
+        partidoId,
+        respuesta: { nombre, estado, actualizadoEn: new Date().toISOString() }
+      });
+    }
+
+    const access = await authorize(req, auth);
+    if (access.error) return res.status(403).json({ error: access.error });
+    const profile = access.profile;
+    const ref = db.collection('historial_jugadores');
+    if (req.method === 'GET') {
+      // No usar orderBy(fechaEvento): Firestore excluye silenciosamente los
+      // documentos antiguos que no tengan ese campo. Leemos el conjunto y
+      // ordenamos aquí para que los movimientos heredados también aparezcan.
+      const snap = await ref.limit(1000).get();
+      const registros = snap.docs.map(d => {
+        const data = d.data();
+        const fechaAlternativa = data.creadoEn?.toDate ? data.creadoEn.toDate().toISOString() :
+          data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : '';
+        return {
+          id: d.id,
+          ...data,
+          fechaOrden: String(data.fechaEvento || fechaAlternativa || '')
+        };
+      }).sort((a, b) => {
+        const fechaA = Date.parse(a.fechaOrden) || 0;
+        const fechaB = Date.parse(b.fechaOrden) || 0;
+        return fechaB - fechaA;
+      }).map(({ fechaOrden, ...registro }) => registro);
+      return res.status(200).json({ ok: true, registros });
+    }
+    if (req.method !== 'POST') {
+      res.setHeader('Allow', 'GET, POST');
+      return res.status(405).json({ error: 'Método no permitido.' });
+    }
+    if (profile.profileId !== 'directiva') return res.status(403).json({ error: 'Solo Directiva puede registrar movimientos o bajas.' });
+    const evento = cleanEvent(req.body?.evento, profile);
+    const eventKey = String(req.body?.evento?.eventKey || [evento.jugadorId, evento.tipo, evento.fechaEvento, evento.categoriaAnterior, evento.categoria].join(':'));
+    const eventId = createHash('sha256').update(eventKey).digest('hex');
+    const eventRef = ref.doc(eventId);
+    await db.runTransaction(async tx => {
+      const existing = await tx.get(eventRef);
+      if (!existing.exists) tx.create(eventRef, evento);
+      if (evento.tipo === 'baja') {
+        const playerRef = db.collection('plantilla').doc(evento.jugadorId);
+        tx.delete(playerRef);
+      }
+    });
+    return res.status(200).json({ ok: true, id: eventId, duplicado: false });
+  } catch (error) {
+    console.error('historial-jugadores:', error);
+    return res.status(500).json({ error: error?.message || 'No se pudo guardar el historial.' });
+  }
+}
