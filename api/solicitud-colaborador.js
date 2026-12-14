@@ -324,6 +324,7 @@ export default async function handler(req, res) {
 
     const solicitud = {empresa,contacto,telefono,email,tipo,mensaje,estado:'pendiente',origen:'formulario_publico',correoVerificado:true,correoVerificadoEn:FieldValue.serverTimestamp(),creadoEn:FieldValue.serverTimestamp()};
     const ref = await db.collection('solicitudes_colaboradores').add(solicitud);
+    await db.collection('auditoria_seguridad').add({ actorRole:'Publico', action:'nueva_solicitud_colaborador', resource:'solicitudes_colaboradores', resourceId:ref.id, createdAt:FieldValue.serverTimestamp() });
     let notificacionEnviada = false;
     try {
       await enviarNotificacion(db, {empresa,contacto,telefono,email,tipo,mensaje});
