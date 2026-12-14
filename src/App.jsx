@@ -5905,20 +5905,29 @@ export default function App() {
     let cancelado = false;
     setCargandoSolicitudesColaborador(true);
     setErrorSolicitudesColaborador('');
-    fetch('/api/solicitudes-colaboradores', { method: 'GET', credentials: 'same-origin' })
-      .then(async response => {
+    const cargarSolicitudes = async () => {
+      try {
+        const token = await auth.currentUser?.getIdToken();
+        const response = await fetch('/api/solicitudes-colaboradores', {
+          method:'GET', credentials:'same-origin',
+          headers:{ Authorization:'Bearer ' + (token || '') }
+        });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error || 'No se pudieron cargar las solicitudes.');
         if (cancelado) return;
         const items = Array.isArray(data.solicitudes) ? data.solicitudes : [];
         setSolicitudesColaborador(items);
         setBorradoresSolicitudesColaborador(Object.fromEntries(items.map(item => [item.id, {
-          estado: item.estado || 'pendiente',
-          observaciones: item.observaciones || ''
+          estado:item.estado || 'pendiente',
+          observaciones:item.observaciones || ''
         }])));
-      })
-      .catch(error => { if (!cancelado) setErrorSolicitudesColaborador(error.message || 'No se pudieron cargar las solicitudes.'); })
-      .finally(() => { if (!cancelado) setCargandoSolicitudesColaborador(false); });
+      } catch (error) {
+        if (!cancelado) setErrorSolicitudesColaborador(error.message || 'No se pudieron cargar las solicitudes.');
+      } finally {
+        if (!cancelado) setCargandoSolicitudesColaborador(false);
+      }
+    };
+    cargarSolicitudes();
     return () => { cancelado = true; };
   }, [perfilSubtab, isAdmin, perfil?.gestionProfileId, recargarSolicitudesColaborador]);
 
@@ -12602,10 +12611,11 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                         <button type="button" className="btn-primary" disabled={guardandoSolicitudColaborador === item.id} onClick={async () => {
                           setGuardandoSolicitudColaborador(item.id);
                           try {
+                            const token = await auth.currentUser?.getIdToken();
                             const response = await fetch('/api/solicitudes-colaboradores', {
                               method: 'PATCH',
                               credentials: 'same-origin',
-                              headers: {'Content-Type':'application/json'},
+                              headers: {'Content-Type':'application/json','Authorization':'Bearer '+(token||'')},
                               body: JSON.stringify({id:item.id,estado:borrador.estado,observaciones:borrador.observaciones})
                             });
                             const data = await response.json().catch(() => ({}));
