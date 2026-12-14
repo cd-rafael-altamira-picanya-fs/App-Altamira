@@ -249,7 +249,30 @@ export default async function handler(req, res) {
       if (!ficha || ficha.rol !== 'Jugador') return res.status(404).json({ error: 'Ficha no disponible.' });
       const d = (await db.collection('contactos_tutores_privados').doc(id).get()).data();
       await registrarAuditoriaSeguridad(db, { actorUid: user.uid, actorProfileId: user.management.profileId, actorRole: user.management.rol, action: 'consultar_contacto_tutor', resource: 'contactos_tutores_privados', resourceId: id });
-      return res.status(200).json({ ok: true, contacto: d ? { nombre: d.nombre, telefono: d.telefono, relacion: d.relacion, verificado: false } : null });
+      return res.status(200).json({ ok: true, contacto: d ? { nombre: d.nombre, telefono: d.telefono, relacion: d.relacion, verificado: d.verificado === true } : null });
+    }
+
+    // Revisión documental de tutor, sin conceder acceso a cuentas ni almacenar documentos.
+    if (req.method === 'POST' && req.body?.action === 'revisar-tutor-directiva') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error || user.management?.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva.'});
+      const credentials = await db.collection('gestion_seguridad').doc('perfiles').get();
+      if (credentials.data()?.credenciales?.directiva?.mustChangePassword !== false) return res.status(403).json({error:'Actualiza primero tu contraseña individual.'});
+      const id = String(req.body?.perfilId || '');
+      const decision = req.body?.decision;
+      if (!id || id.includes('/') || id === '.' || id === '..' || Buffer.byteLength(id,'utf8')>1500 || !['verificar','revocar'].includes(decision) || req.body?.confirmacion !== true) return res.status(400).json({error:'Revisión no válida.'});
+      const ref = db.collection('contactos_tutores_privados').doc(id);
+      const ok = await db.runTransaction(async tx=>{
+        const p = await tx.get(db.collection('perfiles').doc(id));
+        const c = await tx.get(ref);
+        const d = c.data();
+        if (p.data()?.rol !== 'Jugador' || !d || d.nombre !== req.body?.nombre || d.telefono !== req.body?.telefono || d.relacion !== req.body?.relacion) return false;
+        tx.update(ref,{verificado:decision==='verificar',revisadoEn:FieldValue.serverTimestamp(),revisadoPor:user.management.profileId});
+        tx.set(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:'Directiva',action:decision==='verificar'?'verificar_tutor':'revocar_verificacion_tutor',resource:'contactos_tutores_privados',resourceId:id,createdAt:FieldValue.serverTimestamp()});
+        return true;
+      });
+      if(!ok)return res.status(409).json({error:'El contacto ha cambiado o no está disponible. Vuelve a consultarlo.'});
+      return res.status(200).json({ok:true,verificado:decision==='verificar'});
     }
 
     // Contacto de tutor declarado por el titular. No concede permisos de acceso al tutor.
@@ -264,7 +287,7 @@ export default async function handler(req, res) {
       const ref = db.collection('contactos_tutores_privados').doc(id);
       if (req.method === 'GET') {
         const d = (await ref.get()).data();
-        return res.status(200).json({ ok: true, contacto: d ? { nombre: d.nombre, telefono: d.telefono, relacion: d.relacion, verificado: false } : null });
+        return res.status(200).json({ ok: true, contacto: d ? { nombre: d.nombre, telefono: d.telefono, relacion: d.relacion, verificado: d.verificado === true } : null });
       }
       const nombre = String(req.body?.nombre || '').trim();
       const telefono = String(req.body?.telefono || '').trim();
