@@ -1,0 +1,766 @@
+import { useState, useEffect } from 'react';
+import { Navigation, ExternalLink } from 'lucide-react';
+
+export default function PantallaDetallePartidoSeleccionado({
+  partido,
+  partidosCategoria = [],
+  escudoCargado,
+  categoriaActiva,
+  clasificacionCategoria,
+  onCerrar,
+  NOMBRE_CLUB_APP,
+  construirUrlGoogleMapsPartido,
+  obtenerUbicacionConocidaFfcv,
+  esMarcadorValidoPartido,
+  obtenerActaRespaldoPorCategoria,
+  normalizarActaEquipo,
+  formatearFechaCortaSeleccionada,
+  extraerJornadaSeleccionada,
+  extraerPabellonSeleccionado,
+  EscudoEquipoDetalle,
+  FilaJugadorAlineacion,
+  TablaClasificacionFFCV
+}) {
+  const [seccionActiva, setSeccionActiva] = useState('info');
+  const esCategoriaFemenina = /valenta|femenin|♀/i.test(String(partido?.categoria || categoriaActiva || ''));
+  const [equipoAlineacionTab, setEquipoAlineacionTab] = useState('local');
+
+  const esPartidoJugado = ['jugados', 'jugado', 'finalizado', 'disputado'].includes(
+    String(partido?.estado || '').toLowerCase()
+  );
+  const condicion = String(partido?.condicion || 'Local');
+  const rival = String(partido?.rival || '');
+  const esDescanso = condicion === 'Descanso' || rival.toLowerCase() === 'descansa';
+
+  const partidoConCategoriaRespaldo = partido
+    ? { ...partido, categoria: partido.categoria || categoriaActiva || '' }
+    : null;
+  const respaldoValenta =
+    esPartidoJugado && !esDescanso
+      ? obtenerActaRespaldoPorCategoria(partidoConCategoriaRespaldo)
+      : null;
+  const actaLocal =
+    esPartidoJugado && !esDescanso
+      ? normalizarActaEquipo(partido?.actaLocal) || normalizarActaEquipo(respaldoValenta?.actaLocal)
+      : null;
+  const actaVisitante =
+    esPartidoJugado && !esDescanso
+      ? normalizarActaEquipo(partido?.actaVisitante) || normalizarActaEquipo(respaldoValenta?.actaVisitante)
+      : null;
+  const goleadoresPartido = (() => {
+    if (!esPartidoJugado || esDescanso) return null;
+    const propios = partido?.goleadores && typeof partido.goleadores === 'object'
+      ? partido.goleadores
+      : {};
+    const respaldo = respaldoValenta?.goleadores && typeof respaldoValenta.goleadores === 'object'
+      ? respaldoValenta.goleadores
+      : {};
+    // Un respaldo con arrays vacíos no debe ocultar las goleadoras reales
+    // que ya llegaron en el partido sincronizado. Se completa cada lado
+    // por separado y nunca se reemplaza una lista real por una vacía.
+    const local = Array.isArray(propios.local) && propios.local.length
+      ? propios.local
+      : (Array.isArray(respaldo.local) ? respaldo.local : []);
+    const visitante = Array.isArray(propios.visitante) && propios.visitante.length
+      ? propios.visitante
+      : (Array.isArray(respaldo.visitante) ? respaldo.visitante : []);
+    return local.length || visitante.length ? { local, visitante } : null;
+  })();
+  const tieneActaDisponible = Boolean(actaLocal || actaVisitante);
+
+  useEffect(() => {
+    if (!partido) return;
+    const partidoConCategoria = {
+      ...partido,
+      categoria: partido.categoria || categoriaActiva || ''
+    };
+    const respVal = obtenerActaRespaldoPorCategoria(partidoConCategoria);
+    const actaL = normalizarActaEquipo(partido.actaLocal) || normalizarActaEquipo(respVal?.actaLocal);
+    const actaV = normalizarActaEquipo(partido.actaVisitante) || normalizarActaEquipo(respVal?.actaVisitante);
+    // La ficha admite estados FFCV como "JUGADO", "jugado" o "jugados".
+    // Usamos la misma normalización que controla las pestañas para que el acta
+    // se abra automáticamente cuando existe alineación, sin depender del texto exacto.
+    const partidoFinalizado = ['jugados', 'jugado', 'finalizado', 'disputado'].includes(
+      String(partido.estado || '').trim().toLowerCase()
+    );
+    if (partidoFinalizado && (actaL || actaV)) {
+      setSeccionActiva('alineaciones');
+    } else {
+      setSeccionActiva('info');
+    }
+    setEquipoAlineacionTab('local');
+  }, [partido]);
+
+  if (!partido) return null;
+
+  const fechaCorta = formatearFechaCortaSeleccionada(partido.fecha);
+  const jornadaTexto = extraerJornadaSeleccionada(partido, partidosCategoria);
+  const pabellonTexto = extraerPabellonSeleccionado(partido);
+  const urlGoogleMaps = construirUrlGoogleMapsPartido(
+    pabellonTexto || partido.pabellon,
+    partido.urlMapa || obtenerUbicacionConocidaFfcv(partido.categoria || categoriaActiva, partido.fecha)?.urlMapa || ''
+  );
+
+  // En Resultados se reciben los dos nombres oficiales de FFCV. Se priorizan
+  // para que la ficha interna también represente correctamente partidos de
+  // otros equipos del grupo, sin atribuirlos al Altamira.
+  const equipoLocal = esDescanso
+    ? NOMBRE_CLUB_APP
+    : String(partido?.local || '').trim() ||
+      (condicion === 'Visitante' ? rival : NOMBRE_CLUB_APP);
+
+  const equipoVisitante = esDescanso
+    ? ''
+    : String(partido?.visitante || '').trim() ||
+      (condicion === 'Visitante' ? NOMBRE_CLUB_APP : rival);
+
+  const resultadoRespaldo = respaldoValenta?.resultado;
+  const resultadoPropio =
+    esPartidoJugado && esMarcadorValidoPartido(partido.resultado)
+      ? String(partido.resultado).trim()
+      : esPartidoJugado && esMarcadorValidoPartido(resultadoRespaldo)
+      ? String(resultadoRespaldo).trim()
+      : '';
+
+  const partesMarcador = /^\d+\s*-\s*\d+$/.test(resultadoPropio)
+    ? resultadoPropio.split(/\s*-\s*/)
+    : null;
+
+  const competicionTitulo = `Campionat ${String(
+    partido.categoria || categoriaActiva || 'Benjamín ♂'
+  )
+    .replace(/[♂♀]/g, '')
+    .trim()} Futsal Escolar - Grup - 4`;
+
+  const datosLocal = actaLocal;
+  const datosVisitante = actaVisitante;
+
+  const alineacionActual =
+    equipoAlineacionTab === 'visitante' && datosVisitante ? datosVisitante : datosLocal;
+  const nombreEquipoActual =
+    equipoAlineacionTab === 'visitante' && equipoVisitante ? equipoVisitante : equipoLocal;
+
+  const pestanasDisponibles = [
+    { id: 'info', label: 'Información del partido' },
+    ...(esPartidoJugado && !esDescanso
+      ? [
+          { id: 'clasificacion', label: 'Clasificación' },
+          { id: 'plantillas', label: 'Plantillas' },
+          { id: 'alineaciones', label: 'Alineaciones' }
+        ]
+      : [])
+  ];
+
+  return (
+    <div
+      onClick={onCerrar}
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 9999,
+        backgroundColor: 'rgba(2, 6, 23, 0.9)',
+        backdropFilter: 'blur(6px)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 10
+      }}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          width: '100%',
+          maxWidth: 560,
+          maxHeight: '92vh',
+          overflowY: 'auto',
+          borderRadius: 18,
+          backgroundColor: '#f8fafc',
+          border: '1px solid rgba(147, 197, 253, 0.45)',
+          boxShadow: '0 26px 64px rgba(0, 0, 0, 0.75)'
+        }}
+      >
+        <div
+          style={{
+            position: 'relative',
+            background:
+              'radial-gradient(circle at 20% 18%, rgba(59, 130, 246, 0.34), transparent 48%), radial-gradient(circle at 86% 78%, rgba(14, 165, 233, 0.25), transparent 52%), linear-gradient(130deg, #050f38 0%, #091d6e 52%, #050d2e 100%)',
+            color: '#ffffff',
+            padding: '16px 16px 0'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+            <span
+              style={{
+                fontSize: 11,
+                fontWeight: 800,
+                letterSpacing: 0.7,
+                textTransform: 'uppercase',
+                color: '#93c5fd',
+                backgroundColor: 'rgba(29, 78, 216, 0.45)',
+                border: '1px solid rgba(147, 197, 253, 0.35)',
+                padding: '3px 9px',
+                borderRadius: 9999
+              }}
+            >
+              {esPartidoJugado ? 'FFCV · Partido Jugado' : 'FFCV · Partido por Jugar'}
+            </span>
+            <button
+              type="button"
+              onClick={onCerrar}
+              style={{
+                background: 'rgba(15, 23, 42, 0.6)',
+                color: '#ffffff',
+                border: '1px solid rgba(147, 197, 253, 0.4)',
+                borderRadius: 10,
+                padding: '4px 11px',
+                fontSize: 12,
+                fontWeight: 800,
+                cursor: 'pointer'
+              }}
+            >
+              ✕
+            </button>
+          </div>
+
+          <div
+            style={{
+              textAlign: 'center',
+              fontSize: 19,
+              fontWeight: 900,
+              lineHeight: 1.2,
+              marginBottom: 10,
+              textShadow: '0 2px 12px rgba(0, 0, 0, 0.45)'
+            }}
+          >
+            {competicionTitulo}
+          </div>
+
+          {(fechaCorta || jornadaTexto) && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+                fontSize: 12.5,
+                fontWeight: 700,
+                color: '#dbeafe',
+                marginBottom: 6
+              }}
+            >
+              {fechaCorta && <span>{fechaCorta}</span>}
+              {fechaCorta && jornadaTexto && <span>·</span>}
+              {jornadaTexto && <span>{jornadaTexto}</span>}
+            </div>
+          )}
+
+          {pabellonTexto && (
+            <div
+              style={{
+                textAlign: 'center',
+                fontSize: 12.5,
+                fontWeight: 700,
+                color: '#e2e8f0',
+                marginBottom: 10
+              }}
+            >
+              {urlGoogleMaps ? (
+                <a
+                  href={urlGoogleMaps}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    color: '#93c5fd',
+                    textDecoration: 'underline',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 4
+                  }}
+                >
+                  <span>{pabellonTexto}</span>
+                  <ExternalLink size={12} />
+                </a>
+              ) : (
+                <span>{pabellonTexto}</span>
+              )}
+            </div>
+          )}
+
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+              backgroundColor: 'rgba(15, 23, 42, 0.45)',
+              border: '1px solid rgba(147, 197, 253, 0.28)',
+              borderRadius: 14,
+              padding: '12px 12px',
+              marginBottom: 14
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
+              <EscudoEquipoDetalle nombreEquipo={equipoLocal} escudoCargado={escudoCargado} tamano={42} />
+              <div style={{ minWidth: 0 }}>
+                <div
+                  style={{
+                    fontSize: 12.5,
+                    fontWeight: 800,
+                    lineHeight: 1.2,
+                    color: '#ffffff',
+                    wordBreak: 'break-word'
+                  }}
+                >
+                  {equipoLocal}
+                </div>
+                <div style={{ fontSize: 10.5, color: '#93c5fd', fontWeight: 700, marginTop: 2 }}>
+                  LOCAL
+                </div>
+              </div>
+            </div>
+
+            {partesMarcador ? (
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  background: 'linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%)',
+                  border: '1px solid rgba(191, 219, 254, 0.5)',
+                  borderRadius: 10,
+                  padding: '6px 12px',
+                  flexShrink: 0,
+                  boxShadow: '0 6px 16px rgba(29, 78, 216, 0.5)'
+                }}
+              >
+                <span style={{ fontSize: 18, fontWeight: 900, lineHeight: 1.1 }}>{partesMarcador[0]}</span>
+                <span style={{ fontSize: 10, opacity: 0.85, lineHeight: 1 }}>—</span>
+                <span style={{ fontSize: 18, fontWeight: 900, lineHeight: 1.1 }}>{partesMarcador[1]}</span>
+              </div>
+            ) : resultadoPropio ? (
+              <div
+                style={{
+                  background: 'linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%)',
+                  border: '1px solid rgba(191, 219, 254, 0.5)',
+                  borderRadius: 10,
+                  padding: '6px 10px',
+                  fontSize: 12,
+                  fontWeight: 800,
+                  flexShrink: 0
+                }}
+              >
+                {resultadoPropio}
+              </div>
+            ) : (
+              <div
+                style={{
+                  background: 'rgba(15, 23, 42, 0.65)',
+                  border: '1px solid rgba(147, 197, 253, 0.35)',
+                  borderRadius: 10,
+                  padding: '6px 10px',
+                  fontSize: 12,
+                  fontWeight: 800,
+                  color: '#93c5fd',
+                  flexShrink: 0
+                }}
+              >
+                {partido.hora ? partido.hora : 'Por jugar'}
+              </div>
+            )}
+
+            {equipoVisitante ? (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'flex-end',
+                  gap: 8,
+                  flex: 1,
+                  minWidth: 0,
+                  textAlign: 'right'
+                }}
+              >
+                <div style={{ minWidth: 0 }}>
+                  <div
+                    style={{
+                      fontSize: 12.5,
+                      fontWeight: 800,
+                      lineHeight: 1.2,
+                      color: '#ffffff',
+                      wordBreak: 'break-word'
+                    }}
+                  >
+                    {equipoVisitante}
+                  </div>
+                  <div style={{ fontSize: 10.5, color: '#93c5fd', fontWeight: 700, marginTop: 2 }}>
+                    VISITANTE
+                  </div>
+                </div>
+                <EscudoEquipoDetalle nombreEquipo={equipoVisitante} escudoCargado={escudoCargado} tamano={42} />
+              </div>
+            ) : (
+              <div style={{ flex: 1, textAlign: 'right', fontSize: 12, color: '#93c5fd', fontWeight: 700 }}>
+                Descansa
+              </div>
+            )}
+          </div>
+
+          {goleadoresPartido && (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: equipoVisitante ? '1fr 1fr' : '1fr',
+                gap: 10,
+                backgroundColor: 'rgba(15, 23, 42, 0.52)',
+                border: '1px solid rgba(147, 197, 253, 0.25)',
+                borderRadius: 12,
+                padding: '9px 12px',
+                marginBottom: 12,
+                fontSize: 12
+              }}
+            >
+              <div>
+                <div style={{ fontSize: 10.5, fontWeight: 800, color: '#93c5fd', marginBottom: 3 }}>
+                  ⚽ Goleadores local
+                </div>
+                {(goleadoresPartido.local || []).map((g, idx) => (
+                  <div key={`gl_${idx}`} style={{ color: '#f8fafc', fontWeight: 600 }}>
+                    {g.nombre} <span style={{ color: '#fde047' }}>{g.minutos}</span>
+                  </div>
+                ))}
+              </div>
+              {equipoVisitante && (
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontSize: 10.5, fontWeight: 800, color: '#93c5fd', marginBottom: 3 }}>
+                    ⚽ Goleadores visitante
+                  </div>
+                  {(goleadoresPartido.visitante || []).map((g, idx) => (
+                    <div key={`gv_${idx}`} style={{ color: '#f8fafc', fontWeight: 600 }}>
+                      {g.nombre} <span style={{ color: '#fde047' }}>{g.minutos}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 14,
+              overflowX: 'auto',
+              borderTop: '1px solid rgba(147, 197, 253, 0.2)'
+            }}
+          >
+            {pestanasDisponibles.map((pestana) => {
+              const activa = seccionActiva === pestana.id;
+              return (
+                <button
+                  key={pestana.id}
+                  type="button"
+                  onClick={() => setSeccionActiva(pestana.id)}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    borderBottom: activa ? '3px solid #f97316' : '3px solid transparent',
+                    color: activa ? '#ffffff' : '#cbd5e1',
+                    fontSize: 12,
+                    fontWeight: activa ? 800 : 600,
+                    padding: '10px 2px',
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0
+                  }}
+                >
+                  {pestana.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div style={{ padding: 14 }}>
+          {seccionActiva === 'alineaciones' && esPartidoJugado && !esDescanso && (
+            <>
+              {!tieneActaDisponible ? (
+                <div
+                  style={{
+                    backgroundColor: '#ffffff',
+                    border: '1px solid #e2e8f0',
+                    borderRadius: 16,
+                    padding: 16,
+                    color: '#475569',
+                    fontSize: 13.5,
+                    textAlign: 'center',
+                    boxShadow: '0 4px 16px rgba(15, 23, 42, 0.06)'
+                  }}
+                >
+                  Aún no hay nombres de jugadores ni entrenadores cargados en el acta de este partido.
+                </div>
+              ) : (
+                <>
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: equipoVisitante ? '1fr 1fr' : '1fr',
+                      gap: 10,
+                      marginBottom: 14
+                    }}
+                  >
+                    {datosLocal && (
+                      <button
+                        type="button"
+                        onClick={() => setEquipoAlineacionTab('local')}
+                        style={{
+                          backgroundColor: '#ffffff',
+                          border: '1px solid #e2e8f0',
+                          borderBottom:
+                            equipoAlineacionTab === 'local'
+                              ? '3px solid #f97316'
+                              : '3px solid transparent',
+                          borderRadius: 12,
+                          padding: '11px 10px',
+                          cursor: 'pointer',
+                          boxShadow: '0 2px 10px rgba(15, 23, 42, 0.06)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          gap: 4
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <EscudoEquipoDetalle nombreEquipo={equipoLocal} escudoCargado={escudoCargado} tamano={20} />
+                          <span
+                            style={{
+                              fontSize: 12.5,
+                              fontWeight: 800,
+                              color: equipoAlineacionTab === 'local' ? '#ea580c' : '#334155',
+                              lineHeight: 1.2
+                            }}
+                          >
+                            {equipoLocal}
+                          </span>
+                        </div>
+                        {datosLocal.sistema && (
+                          <span style={{ fontSize: 11.5, color: '#64748b', fontWeight: 600 }}>
+                            ({datosLocal.sistema})
+                          </span>
+                        )}
+                      </button>
+                    )}
+
+                    {equipoVisitante && datosVisitante && (
+                      <button
+                        type="button"
+                        onClick={() => setEquipoAlineacionTab('visitante')}
+                        style={{
+                          backgroundColor: '#ffffff',
+                          border: '1px solid #e2e8f0',
+                          borderBottom:
+                            equipoAlineacionTab === 'visitante'
+                              ? '3px solid #f97316'
+                              : '3px solid transparent',
+                          borderRadius: 12,
+                          padding: '11px 10px',
+                          cursor: 'pointer',
+                          boxShadow: '0 2px 10px rgba(15, 23, 42, 0.06)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          alignItems: 'center',
+                          gap: 4
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <EscudoEquipoDetalle nombreEquipo={equipoVisitante} escudoCargado={escudoCargado} tamano={20} />
+                          <span
+                            style={{
+                              fontSize: 12.5,
+                              fontWeight: 800,
+                              color: equipoAlineacionTab === 'visitante' ? '#ea580c' : '#334155',
+                              lineHeight: 1.2
+                            }}
+                          >
+                            {equipoVisitante}
+                          </span>
+                        </div>
+                        {datosVisitante.sistema && (
+                          <span style={{ fontSize: 11.5, color: '#64748b', fontWeight: 600 }}>
+                            ({datosVisitante.sistema})
+                          </span>
+                        )}
+                      </button>
+                    )}
+                  </div>
+
+                  {alineacionActual && (
+                    <div
+                      style={{
+                        background: 'linear-gradient(135deg, #0b1d4d 0%, #123a78 52%, #0a2459 100%)',
+                        border: '1px solid rgba(244, 211, 106, 0.65)',
+                        borderRadius: 16,
+                        padding: '16px 14px',
+                        boxShadow: '0 8px 24px rgba(2, 6, 23, 0.28)'
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
+                        <EscudoEquipoDetalle nombreEquipo={nombreEquipoActual} escudoCargado={escudoCargado} tamano={36} />
+                        <h4
+                          style={{
+                            margin: 0,
+                            fontSize: 17,
+                            fontWeight: 900,
+                            color: '#f4d36a',
+                            lineHeight: 1.2
+                          }}
+                        >
+                          {nombreEquipoActual}
+                        </h4>
+                      </div>
+
+                      {alineacionActual.titulares.length > 0 && (
+                        <>
+                          <div style={{ background: 'linear-gradient(125deg, #102b68 0%, #17458a 55%, #0c2458 100%)', border: '1px solid rgba(244, 211, 106, 0.62)', borderRadius: 9, padding: '8px 11px', fontSize: 15, fontWeight: 900, color: '#f4d36a', marginBottom: 10 }}>Titulares</div>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
+                            {alineacionActual.titulares.map((jug, i) => (
+                              <FilaJugadorAlineacion key={`tit_${i}`} jugador={jug} mostrarDorsal={true} temaGenero={true} tonoFemenino={esCategoriaFemenina} />
+                            ))}
+                          </div>
+                        </>
+                      )}
+
+                      {alineacionActual.suplentes.length > 0 && (
+                        <>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'linear-gradient(125deg, #102b68 0%, #17458a 55%, #0c2458 100%)', border: '1px solid rgba(244, 211, 106, 0.62)', borderRadius: 9, padding: '8px 11px', fontSize: 15, fontWeight: 900, color: '#f4d36a', marginBottom: 10 }}>
+                            <span style={{ color: '#f4d36a', fontWeight: 900 }}>=</span>
+                            <span>Suplentes</span>
+                          </div>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
+                            {alineacionActual.suplentes.map((jug, i) => (
+                              <FilaJugadorAlineacion key={`sup_${i}`} jugador={jug} mostrarDorsal={true} temaGenero={true} tonoFemenino={esCategoriaFemenina} />
+                            ))}
+                          </div>
+                        </>
+                      )}
+
+                      {alineacionActual.cuerpoTecnico.length > 0 && (
+                        <>
+                          <div style={{ background: 'linear-gradient(125deg, #102b68 0%, #17458a 55%, #0c2458 100%)', border: '1px solid rgba(244, 211, 106, 0.62)', borderRadius: 9, padding: '8px 11px', fontSize: 15, fontWeight: 900, color: '#f4d36a', marginBottom: 10 }}>
+                            Cuerpo técnico
+                          </div>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                            {alineacionActual.cuerpoTecnico.map((miembro, i) => (
+                              <FilaJugadorAlineacion key={`ct_${i}`} jugador={miembro} mostrarDorsal={false} temaGenero={true} tonoFemenino={esCategoriaFemenina} />
+                            ))}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+            </>
+          )}
+
+          {seccionActiva === 'info' && (
+            <div
+              style={{
+                backgroundColor: '#ffffff',
+                border: '1px solid #e2e8f0',
+                borderRadius: 16,
+                padding: 16,
+                color: '#0f172a',
+                boxShadow: '0 4px 16px rgba(15, 23, 42, 0.06)'
+              }}
+            >
+              <div style={{ fontSize: 15, fontWeight: 800, marginBottom: 10 }}>
+                Información del partido
+              </div>
+              <div style={{ fontSize: 13.5, color: '#334155', marginBottom: 6 }}>
+                <strong>Competición:</strong> {competicionTitulo}
+              </div>
+              <div style={{ fontSize: 13.5, color: '#334155', marginBottom: 6 }}>
+                <strong>Fecha y jornada:</strong> {[fechaCorta, jornadaTexto].filter(Boolean).join(' · ') || 'Por confirmar'}
+              </div>
+              {partido.hora && (
+                <div style={{ fontSize: 13.5, color: '#334155', marginBottom: 6 }}>
+                  <strong>Hora:</strong> {partido.hora}
+                </div>
+              )}
+              <div style={{ fontSize: 13.5, color: '#334155', marginBottom: 8 }}>
+                <strong>Instalación:</strong>{' '}
+                {pabellonTexto ? (
+                  urlGoogleMaps ? (
+                    <a
+                      href={urlGoogleMaps}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: '#1d4ed8', fontWeight: 700, textDecoration: 'underline' }}
+                    >
+                      {pabellonTexto}
+                    </a>
+                  ) : (
+                    pabellonTexto
+                  )
+                ) : (
+                  'Por confirmar'
+                )}
+              </div>
+              <div style={{ fontSize: 13.5, color: '#334155', marginBottom: urlGoogleMaps ? 12 : 0 }}>
+                <strong>Estado:</strong> {esPartidoJugado ? 'Jugado' : 'Por jugar'} · {condicion}
+              </div>
+
+              {urlGoogleMaps && (
+                <a
+                  href={urlGoogleMaps}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-primary maps-link-btn"
+                  style={{ width: '100%', justifyContent: 'center' }}
+                >
+                  <Navigation size={14} /> <span style={{ color: "#bfdbfe", textDecoration: "underline", textUnderlineOffset: 3 }}>PÍNCHAME PARA LLEVARTE AL LUGAR</span>
+                </a>
+              )}
+            </div>
+          )}
+
+          {seccionActiva === 'clasificacion' && esPartidoJugado && (
+            <TablaClasificacionFFCV filas={clasificacionCategoria || []} />
+          )}
+
+          {seccionActiva === 'plantillas' && esPartidoJugado && (
+            <div
+              style={{
+                background: 'linear-gradient(135deg, #0b1d4d 0%, #123a78 52%, #0a2459 100%)',
+                border: '1px solid rgba(244, 211, 106, 0.65)',
+                borderRadius: 16,
+                padding: 16,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 10,
+                boxShadow: '0 8px 24px rgba(2, 6, 23, 0.28)'
+              }}
+            >
+              {alineacionActual &&
+              [...alineacionActual.titulares, ...alineacionActual.suplentes].length > 0 ? (
+                <>
+                  <div style={{ fontSize: 15, fontWeight: 900, color: '#f4d36a', textShadow: '0 1px 5px rgba(0,0,0,0.3)' }}>
+                    CONVOCADOS · {nombreEquipoActual}
+                  </div>
+                  {[...alineacionActual.titulares, ...alineacionActual.suplentes].map((jug, i) => (
+                    <FilaJugadorAlineacion key={`conv_${i}`} jugador={jug} mostrarDorsal={true} temaAzul={true} />
+                  ))}
+                </>
+              ) : (
+                <div style={{ color: '#dbeafe', fontSize: 13.5, textAlign: 'center', fontWeight: 700 }}>
+                  Sin plantilla cargada en el acta de este partido.
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
