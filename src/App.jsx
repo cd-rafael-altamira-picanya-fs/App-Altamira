@@ -13811,6 +13811,34 @@ function MiConvocatoriaPartido({partidoId, uid}) {
   </div>;
 }
 
+function FormularioPlanDesplazamiento({solicitar}) {
+  const [plan,setPlan]=useState(null);
+  const [ocupado,setOcupado]=useState(false);
+  const [mensaje,setMensaje]=useState('');
+  async function operar(guardar){
+    if(ocupado)return;
+    setOcupado(true);setMensaje('');
+    try{
+      const data=await solicitar(guardar?'guardar-desplazamiento':'consultar-desplazamiento',guardar?plan:{});
+      if(!data.ok)throw new Error('No se pudo completar la operación.');
+      setPlan(data.plan||{punto:'',fecha:'',hora:''});
+      setMensaje(guardar?'Plan guardado.':data.plan?'Plan recuperado.':'Todavía no hay planificación.');
+    }catch(e){setMensaje(e.message);}
+    finally{setOcupado(false);}
+  }
+  return <section style={{border:'1px solid rgba(202,170,53,.4)',borderRadius:10,padding:12,display:'grid',gap:10}}>
+    <h4 style={{color:'#f4d36a'}}>Plan de reunión</h4>
+    <button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>operar(false)}>Consultar planificación</button>
+    {plan&&<form onSubmit={e=>{e.preventDefault();operar(true);}} style={{display:'grid',gap:10}}>
+      <label>Punto de reunión<input required maxLength={200} disabled={ocupado} value={plan.punto||''} onChange={e=>setPlan(p=>({...p,punto:e.target.value}))}/></label>
+      <label>Fecha de reunión<input required type="date" disabled={ocupado} value={plan.fecha||''} onChange={e=>setPlan(p=>({...p,fecha:e.target.value}))}/></label>
+      <label>Hora de reunión<input required type="time" disabled={ocupado} value={plan.hora||''} onChange={e=>setPlan(p=>({...p,hora:e.target.value}))}/></label>
+      <button type="submit" className="btn-rsvp" disabled={ocupado}>Guardar planificación</button>
+    </form>}
+    {mensaje&&<p role="status">{mensaje}</p>}
+  </section>;
+}
+
 function PanelDesplazamientoPartido({partido}) {
   if(!partido)return null;
   const destino=String(partido.pabellon||'').trim();
@@ -13949,6 +13977,7 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
       return <div style={{display:'grid',gap:10}}>
         <h3>Seguimiento de la convocatoria</h3>
         <PanelDesplazamientoPartido partido={partido}/>
+        <FormularioPlanDesplazamiento key={partidoId} solicitar={solicitar}/>
         <section style={{border:'1px solid rgba(202,170,53,.4)',borderRadius:10,padding:12}}>
           <h4 style={{color:'#f4d36a'}}>Confirmaciones individuales de convocados</h4>
           <button type="button" className="btn-rsvp" disabled={ocupado} onClick={consultarConfirmaciones}>Consultar / actualizar confirmaciones</button>
