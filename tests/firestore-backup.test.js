@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Timestamp, GeoPoint } from 'firebase-admin/firestore';
-import { codificarCopiaFirestore as encode, decodificarCopiaFirestore as decode } from './firestore-backup.js';
+import { codificarCopiaFirestore as encode, decodificarCopiaFirestore as decode } from '../server/firestore-backup.js';
 
 test('round-trips nested Firestore values and special numbers', () => {
   const input = {

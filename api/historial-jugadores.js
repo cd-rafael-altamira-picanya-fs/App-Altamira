@@ -34,7 +34,7 @@ function session(req) {
   } catch { return null; }
 }
 
-import { codificarCopiaFirestore, decodificarCopiaFirestore } from './firestore-backup.js';
+import { codificarCopiaFirestore, decodificarCopiaFirestore } from '../server/firestore-backup.js';
 
 function firmaGestion(management) {
   const fecha = new Intl.DateTimeFormat('es-ES', {timeZone:'Europe/Madrid', day:'2-digit', month:'2-digit', year:'numeric'}).format(new Date());
