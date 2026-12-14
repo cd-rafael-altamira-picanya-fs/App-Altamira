@@ -4642,7 +4642,7 @@ function TablaClasificacionFFCV({ filas = [] }) {
             return (
               <tr key={`${f.posicion}-${f.equipo}`} style={esAltamira ? { background: 'rgba(255,255,255,.16)' } : undefined}>
                 <td style={{ ...tdFila, fontWeight: 800 }}>{f.posicion}</td>
-                <td className={esAltamira ? 'clasificacion-equipo-altamira' : undefined} style={{ ...tdFila, textAlign: 'left', whiteSpace: 'normal', minWidth: 190 }}>{f.equipo}</td>
+                <td className={esAltamira ? 'clasificacion-equipo-altamira' : undefined} style={{ ...tdFila, textAlign: 'left', whiteSpace: 'normal', minWidth: 190 }}>{esAltamira ? <span ref={el => { if (el) { el.style.setProperty('color', '#CAAA35', 'important'); el.style.setProperty('-webkit-text-fill-color', '#CAAA35', 'important'); } }}>{f.equipo}</span> : f.equipo}</td>
                 {[f.pts, f.pj, f.pg, f.pe, f.pp, f.gf, f.gc, Number(f.gf || 0) - Number(f.gc || 0)].map((v, i) => <td key={i} style={tdFila}>{v}</td>)}
                 <td style={{ ...tdFila, letterSpacing: 1 }}>{f.racha || '—'}</td>
               </tr>
