@@ -4192,6 +4192,47 @@ function combinarListasGoleadores(...listas) {
   return resultado;
 }
 
+function PanelRevisionCopiaDeportiva() {
+  const [resultado, setResultado] = useState(null);
+  const [mensaje, setMensaje] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  async function revisar(event) {
+    const archivo = event.target.files?.[0];
+    event.target.value = '';
+    if (!archivo) return;
+    setResultado(null); setMensaje(''); setOcupado(true);
+    try {
+      if (archivo.size > 3000000) throw new Error('El archivo supera el límite de 3 MB.');
+      const copia = JSON.parse(await archivo.text());
+      const token = await auth.currentUser?.getIdToken();
+      if (!token) throw new Error('Inicia sesión de nuevo.');
+      const response = await fetch('/api/historial-jugadores', {
+        method: 'POST', credentials: 'same-origin', cache: 'no-store',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ action: 'previsualizar-restauracion-deportiva', copia })
+      });
+      const data = await response.json();
+      if (!response.ok || !data.soloLectura) throw new Error(data.error || 'No se pudo revisar la copia.');
+      setResultado(data);
+    } catch (e) { setMensaje(e.message || 'Archivo no válido.'); }
+    finally { setOcupado(false); }
+  }
+  return <div className="card form-box">
+    <div className="info-card-title"><Shield size={17}/> Revisar copia para recuperación</div>
+    <p className="info-card-sub">Selecciona una copia JSON de partidos o clasificaciones. Esta revisión no modifica ningún dato.</p>
+    <label>Archivo de copia de seguridad<input type="file" accept=".json,application/json" disabled={ocupado} onChange={revisar}/></label>
+    {ocupado && <p role="status">Comprobando copia…</p>}
+    {mensaje && <p role="alert">{mensaje}</p>}
+    {resultado && <div role="status">
+      <strong>{resultado.coleccion === 'partidos' ? 'Partidos' : 'Clasificaciones'}</strong>
+      <p>Registros existentes que se conservarán: {resultado.existentes.length}</p>
+      <p>Registros ausentes: {resultado.ausentes.length}</p>
+      {resultado.ausentes.length > 0 && <details><summary>Ver identificadores ausentes</summary>{resultado.ausentes.map(id => <div key={id} style={{overflowWrap:'anywhere'}}>{id}</div>)}</details>}
+      <p className="info-card-sub">Revisión finalizada. No se ha restaurado ni sobrescrito ningún registro.</p>
+    </div>}
+  </div>;
+}
+
 function PanelCopiasDeportivas() {
   const [ocupado, setOcupado] = useState('');
   const [mensaje, setMensaje] = useState('');
@@ -12360,6 +12401,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               <section className="gestion-colaboraciones-panel">
                 <PanelAuditoriaPrivada />
                 <PanelCopiasDeportivas />
+                <PanelRevisionCopiaDeportiva />
                 {renderControlRegistroAsistencia()}
 
                 <div className="card gestion-colaboraciones-cabecera">
