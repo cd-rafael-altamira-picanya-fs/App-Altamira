@@ -152,6 +152,18 @@ export default async function handler(req, res) {
           String(decoded.email || '').toLowerCase() !== 'texterdgc@gmail.com') return res.status(401).json({ ok: false });
       return res.status(200).json({ ok: true, profileId: session.profileId, nombre: session.nombre, rol: session.rol });
     }
+    if (action === 'revoke-own-sessions') {
+      const token = String(req.headers.authorization || '').replace(/^Bearer /, '');
+      if (!token) return res.status(401).json({error:'Inicia sesión.'});
+      const decoded = await auth.verifyIdToken(token, true);
+      if (!decoded.email_verified || !decoded.uid) return res.status(403).json({error:'Cuenta no verificada.'});
+      if (String(decoded.email || '').toLowerCase() === 'texterdgc@gmail.com') return res.status(403).json({error:'La cuenta compartida de gestión requiere un procedimiento independiente.'});
+      if (Date.now()/1000 - Number(decoded.auth_time || 0) > 300) return res.status(401).json({error:'Vuelve a iniciar sesión antes de cerrar todas las sesiones.'});
+      await auth.revokeRefreshTokens(decoded.uid);
+      clearSessionCookie(res);
+      await db.collection('auditoria_seguridad').add({actorUid:decoded.uid,actorRole:'Jugador',action:'revocar_sesiones_propias',resource:'firebase_auth',resourceId:decoded.uid,createdAt:FieldValue.serverTimestamp()});
+      return res.status(200).json({ok:true});
+    }
     if (action === 'logout') {
       const session = readSession(req);
       if (session) await db.collection('auditoria_seguridad').add({ actorUid:session.uid, actorProfileId:session.profileId, actorRole:session.rol, action:'cerrar_sesion_gestion', resource:'gestion_seguridad', resourceId:session.profileId, createdAt:FieldValue.serverTimestamp() });
