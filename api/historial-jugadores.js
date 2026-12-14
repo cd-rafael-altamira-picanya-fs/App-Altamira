@@ -1244,11 +1244,24 @@ export default async function handler(req, res) {
       const registros = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.datos?.fecha||'').localeCompare(String(a.datos?.fecha||'')));
       return res.status(200).json({ok:true,registros});
     }
-    if (req.method === 'POST' && ['guardar-seguimiento-jugador','archivar-seguimiento-jugador'].includes(String(req.body?.action || ''))) {
+    if (req.method === 'POST' && ['guardar-seguimiento-jugador','archivar-seguimiento-jugador','recuperar-seguimiento-jugador'].includes(String(req.body?.action || ''))) {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({error:user.error});
       if (!['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({error:'Solo Directiva puede gestionar el seguimiento de jugadores.'});
       const registroId = String(req.body?.registroId || '').trim();
+      if (req.body.action === 'recuperar-seguimiento-jugador') {
+        if (!/^[a-zA-Z0-9_-]{1,180}$/.test(registroId)) return res.status(400).json({error:'El registro seleccionado no es válido.'});
+        const ref = db.collection('seguimiento_jugadores').doc(registroId);
+        const existe = await db.runTransaction(async tx => {
+          const actual = await tx.get(ref);
+          if (!actual.exists) return false;
+          if (actual.data()?.archivado) tx.update(ref, {archivado:false, recuperadoPor:user.management.nombre, recuperadoEn:FieldValue.serverTimestamp(), actualizadoEn:FieldValue.serverTimestamp()});
+          return true;
+        });
+        if (!existe) return res.status(404).json({error:'El registro ya no existe.'});
+        await registrarAuditoriaSeguridad(db, {actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'recuperar_seguimiento_jugador', resource:'seguimiento_jugadores', resourceId:registroId});
+        return res.status(200).json({ok:true, archivado:false, registroId});
+      }
       if (req.body.action === 'archivar-seguimiento-jugador') {
         if (!/^[a-zA-Z0-9_-]{1,180}$/.test(registroId)) return res.status(400).json({error:'La nota seleccionada no es válida.'});
         const ref = db.collection('seguimiento_jugadores').doc(registroId);
@@ -1351,7 +1364,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, tareas });
     }
 
-    if (req.method === 'POST' && ['guardar-registro-directiva','archivar-registro-directiva'].includes(String(req.body?.action || ''))) {
+    if (req.method === 'POST' && ['guardar-registro-directiva','archivar-registro-directiva','recuperar-registro-directiva'].includes(String(req.body?.action || ''))) {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({error:user.error});
       if (!['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({error:'Solo Directiva puede gestionar estos registros.'});
@@ -1361,6 +1374,18 @@ export default async function handler(req, res) {
       if (['renovaciones','documentacion_jugadores','movimientos_jugadores'].includes(area) && user.management.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva puede modificar datos privados de jugadores.'});
       const registroId = String(req.body?.registroId || '').trim();
       const ref = registroId && /^[a-zA-Z0-9_-]{1,180}$/.test(registroId) ? db.collection(config.collection).doc(registroId) : null;
+      if (req.body.action === 'recuperar-registro-directiva') {
+        if (!ref) return res.status(400).json({error:'El registro seleccionado no es válido.'});
+        const existe = await db.runTransaction(async tx => {
+          const actual = await tx.get(ref);
+          if (!actual.exists) return false;
+          if (actual.data()?.archivado) tx.update(ref, {archivado:false, recuperadoPor:user.management.nombre, recuperadoEn:FieldValue.serverTimestamp(), actualizadoEn:FieldValue.serverTimestamp()});
+          return true;
+        });
+        if (!existe) return res.status(404).json({error:'El registro ya no existe.'});
+        await registrarAuditoriaSeguridad(db, {actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'recuperar_registro_directiva', resource:config.collection, resourceId:registroId});
+        return res.status(200).json({ok:true, archivado:false, registroId});
+      }
       if (req.body.action === 'archivar-registro-directiva') {
         if (!ref) return res.status(400).json({error:'El registro seleccionado no es válido.'});
         const actual = await ref.get();
