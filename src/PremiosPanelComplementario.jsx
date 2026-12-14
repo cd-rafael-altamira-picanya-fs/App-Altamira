@@ -117,8 +117,8 @@ export default function PremiosPanelComplementario({
       window.alert('Permite las ventanas emergentes para imprimir el diploma.');
       return;
     }
-    const styles = [...document.querySelectorAll('style, link[rel="stylesheet"]')]
-      .map(node => node.outerHTML).join('\n');
+    const estilosDiploma = diploma.parentElement?.querySelector(':scope > style');
+    const styles = estilosDiploma ? estilosDiploma.outerHTML : '';
     printWindow.onload = () => {
       printWindow.focus();
       printWindow.print();
@@ -129,7 +129,7 @@ export default function PremiosPanelComplementario({
       <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
       <title>Diploma · C.D. Rafael Altamira Picanya</title>${styles}
       <style>
-        @page { size: A4 landscape; margin: 0; }
+        @page { size: 297mm 210mm landscape; margin: 0; }
         html, body { width:297mm!important; height:210mm!important; min-width:297mm!important; min-height:210mm!important; margin:0!important; padding:0!important; overflow:hidden!important; background:#fff!important; }
         body { display:block!important; }
         .premios-panel-diploma { display:block!important; position:static!important; width:297mm!important; height:210mm!important; max-width:none!important; min-height:0!important; margin:0!important; padding:0!important; border:0!important; overflow:hidden!important; box-sizing:border-box!important; page-break-after:avoid!important; break-after:avoid-page!important; }\n        .premios-diploma-print { display:block!important; position:static!important; width:297mm!important; height:210mm!important; max-width:none!important; max-height:210mm!important; margin:0!important; padding:0!important; overflow:hidden!important; box-sizing:border-box!important; }
@@ -191,7 +191,7 @@ export default function PremiosPanelComplementario({
         .premios-diploma-premio { font-size:clamp(9px,1vw,12px); color:#102b4e; padding:3px 0; border-bottom:1px solid #eadfbf; break-inside:avoid; }
         /* Modelo 1 elegido: diploma clásico blanco, azul marino y oro. */
         .premios-diploma-modelo1 { width:100%; max-width:1100px; margin:0 auto; }
-        .premios-diploma-modelo1 .d1-hoja { position:relative; isolation:isolate; overflow:hidden; width:100%; aspect-ratio:297/210; min-height:560px; box-sizing:border-box; padding:2.2%; background:#fff; color:#102b4e; border:5px double #caaa35; box-shadow:inset 0 0 0 5px #fff,inset 0 0 0 7px #dfc77c; }
+        .premios-diploma-modelo1 .d1-hoja { position:relative; isolation:isolate; overflow:hidden; width:100%; height:auto; aspect-ratio:297/210; min-height:0; box-sizing:border-box; padding:2.2%; background:#fff; color:#102b4e; border:5px double #caaa35; box-shadow:inset 0 0 0 5px #fff,inset 0 0 0 7px #dfc77c; }
         .premios-diploma-modelo1 .d1-marco { position:relative; z-index:2; height:100%; box-sizing:border-box; border:1px solid #d8bd68; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:2% 3%; text-align:center; }
         .premios-diploma-modelo1 .d1-cabecera { position:relative; z-index:3; width:100%; min-height:18%; display:flex; align-items:center; justify-content:center; padding-left:110px; box-sizing:border-box; }
         .premios-diploma-modelo1 .d1-escudo { position:absolute; left:0; top:0; width:clamp(72px,12%,150px); height:auto; max-height:100%; object-fit:contain; }
@@ -220,7 +220,7 @@ export default function PremiosPanelComplementario({
         .premios-diploma-modelo1 .d1-laurel.izq { left:1.5%; }
         .premios-diploma-modelo1 .d1-laurel.der { right:1.5%; transform:scaleX(-1); }
         @media print {
-          @page { size: A4 landscape; margin: 0; }
+          @page { size: 297mm 210mm landscape; margin: 0; }
           html, body, #root {
             width: 297mm !important; height: 210mm !important; min-height: 0 !important;
             margin: 0 !important; padding: 0 !important; overflow: hidden !important;
