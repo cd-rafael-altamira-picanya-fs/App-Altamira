@@ -5138,12 +5138,18 @@ export default function App() {
       esReservaDirectiva: false
     };
     try {
-      const saved = sessionStorage.getItem('cdra_perfil') || localStorage.getItem('cdra_perfil');
+      const guardadoSesion = sessionStorage.getItem('cdra_perfil');
+      const saved = guardadoSesion || localStorage.getItem('cdra_perfil');
       if (!saved) return perfilInicial;
       const parsed = JSON.parse(saved);
-      return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
-        ? parsed
-        : perfilInicial;
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return perfilInicial;
+      if (!guardadoSesion) {
+        const seguro = { ...parsed };
+        for (const campo of ['pinUsuario','password','contrasena','telefono','correo','email','foto','fechaNacimiento','authUid','uid']) delete seguro[campo];
+        localStorage.setItem('cdra_perfil', JSON.stringify(seguro));
+        return seguro;
+      }
+      return parsed;
     } catch (error) {
       console.warn('No se pudo recuperar el perfil local; se conserva el almacenamiento y se inicia sin sesión.', error);
       return perfilInicial;
