@@ -4721,7 +4721,7 @@ function extraerGoleadoresActaFfcv(fuente, marcador) {
   const recorrer = (obj, ladoHeradado = '', ruta = '', profundidad = 0) => {
     if (!obj || typeof obj !== 'object' || profundidad > 12) return;
     if (Array.isArray(obj)) {
-      if (ladoHeradado && /gol|anot|incidenc|evento/i.test(ruta) && !candidatos[ladoHeradado].includes(obj)) candidatos[ladoHeradado].push(obj);
+      if (ladoHeradado && /gol|anot/i.test(ruta) && !candidatos[ladoHeradado].includes(obj)) candidatos[ladoHeradado].push(obj);
       for (const item of obj) recorrer(item, ladoHeradado, ruta, profundidad + 1);
       return;
     }
@@ -4730,7 +4730,7 @@ function extraerGoleadoresActaFfcv(fuente, marcador) {
       let lado = ladoHeradado;
       if (/(local|equipo1|team1)/.test(k)) lado = 'local';
       else if (/(visitante|visita|equipo2|team2)/.test(k)) lado = 'visitante';
-      if (Array.isArray(valor) && /gol|anot|incidenc|evento/i.test(k)) {
+      if (Array.isArray(valor) && /gol|anot/i.test(k)) {
         const ladoLista = lado || (/(local|equipo1|team1)/.test(k) ? 'local' : /(visitante|visita|equipo2|team2)/.test(k) ? 'visitante' : '');
         if (ladoLista && !candidatos[ladoLista].includes(valor)) candidatos[ladoLista].push(valor);
       }
