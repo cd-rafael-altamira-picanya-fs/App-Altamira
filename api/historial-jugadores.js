@@ -2206,6 +2206,29 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true,estado:resultado?.estado||null,plan:resultado?.plan||null,transporte:resultado?.transporte||null});
     }
 
+    if(req.method==='POST'&&['listar-eventos-deportivos','crear-evento-deportivo'].includes(req.body?.action)){
+      res.setHeader('Cache-Control','private, no-store');
+      const user=await authorizeAttendance(req,auth,true);
+      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
+      const col=db.collection('eventos_deportivos_club');
+      if(req.body.action==='listar-eventos-deportivos'){
+        const snap=await col.orderBy('fecha','desc').limit(100).get();
+        return res.status(200).json({ok:true,eventos:snap.docs.map(d=>({id:d.id,...d.data()}))});
+      }
+      const tipo=req.body?.tipo;
+      const nombre=String(req.body?.nombre||'').trim(),categoria=String(req.body?.categoria||'').trim(),fecha=String(req.body?.fecha||''),lugar=String(req.body?.lugar||'').trim();
+      const dia=new Date(fecha+'T00:00:00Z');
+      if(!['torneo','amistoso'].includes(tipo)||!nombre||nombre.length>150||!categoria||categoria.length>80||!lugar||lugar.length>200||!/^\d{4}-\d{2}-\d{2}$/.test(fecha)||!Number.isFinite(dia.getTime())||dia.toISOString().slice(0,10)!==fecha)return res.status(400).json({error:'Datos del evento no válidos.'});
+      const id=createHash('sha256').update(JSON.stringify([tipo,nombre.toLowerCase(),categoria.toLowerCase(),fecha,lugar.toLowerCase()])).digest('hex');
+      const ref=col.doc(id);
+      const creado=await db.runTransaction(async tx=>{
+        if((await tx.get(ref)).exists)return false;
+        tx.create(ref,{tipo,nombre,categoria,fecha,lugar,estado:'planificado',creadoEn:FieldValue.serverTimestamp(),creadoPor:user.management.nombre});
+        return true;
+      });
+      return res.status(creado?201:409).json(creado?{ok:true,id}:{error:'El evento ya está registrado.'});
+    }
+
     if(req.method==='POST'&&req.body?.action==='retirar-pasajero'){
       res.setHeader('Cache-Control','private, no-store');
       const user=await authorizeAttendance(req,auth,true);
