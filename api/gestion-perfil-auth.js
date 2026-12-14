@@ -126,7 +126,7 @@ export default async function handler(req, res) {
       const snap = await db.collection('gestion_seguridad').doc('perfiles').get();
       if (!snap.exists || !snap.data()?.inicializado) return res.status(409).json({ error: 'Aún no se han configurado las contraseñas. Empieza desde Directiva.' });
       const record = snap.data()?.credenciales?.[profileId];
-      if (!verifyPassword(password, record)) {
+      if (!validPassword(password) || !verifyPassword(password, record)) {
         await db.collection('auditoria_seguridad').add({ actorUid:decoded.uid, actorProfileId:profileId, actorRole:PROFILES[profileId].rol, action:'fallo_acceso_gestion', resource:'gestion_seguridad', resourceId:profileId, createdAt:FieldValue.serverTimestamp() });
         return res.status(401).json({ error: 'La contraseña individual no es correcta.' });
       }
@@ -150,7 +150,7 @@ export default async function handler(req, res) {
       const ref = db.collection('gestion_seguridad').doc('perfiles');
       const snap = await ref.get();
       const record = snap.data()?.credenciales?.[session.profileId];
-      if (!verifyPassword(currentPassword, record)) return res.status(401).json({ error: 'La contraseña actual no es correcta.' });
+      if (!validPassword(currentPassword) || !verifyPassword(currentPassword, record)) return res.status(401).json({ error: 'La contraseña actual no es correcta.' });
       const next = { ...record, ...hashPassword(newPassword), mustChangePassword: false, actualizadoEn: FieldValue.serverTimestamp() };
       await ref.update({ [`credenciales.${session.profileId}`]: next });
       await db.collection('auditoria_seguridad').add({ actorUid: decoded.uid, actorProfileId: session.profileId, actorRole: session.rol, action: 'cambio_contrasena_gestion', resource: 'gestion_seguridad', resourceId: session.profileId, createdAt: FieldValue.serverTimestamp() });
@@ -167,7 +167,7 @@ export default async function handler(req, res) {
         return res.status(403).json({ error: 'Acceso reservado a Directiva.' });
       }
       const credentials = await db.collection('gestion_seguridad').doc('perfiles').get();
-      if (credentials.data()?.credenciales?.directiva?.mustChangePassword !== false) {
+      if (credentials.data()?.credenciales?.[session.profileId]?.mustChangePassword !== false) {
         return res.status(403).json({ error: 'Actualiza primero tu contraseña individual.' });
       }
       const snapshot = await db.collection('auditoria_seguridad').orderBy('createdAt', 'desc').limit(50).get();
