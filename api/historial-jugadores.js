@@ -1303,6 +1303,7 @@ export default async function handler(req, res) {
     // Módulos de gestión de Directiva: colecciones independientes y acceso exclusivo a Directiva.
     const areasGestionDirectiva = {
       cuotas: { collection:'cuotas_club', fields:['jugador','categoria','temporada','importe','estado','fecha','observaciones'] },
+      renovaciones: { collection:'renovaciones_jugadores', fields:['jugador','categoria','temporada','estado','fechaLimite','responsable','observaciones'] },
       inventario: { collection:'inventario_club', fields:['articulo','cantidad','estado','ubicacion','responsable','observaciones'] },
       incidencias: { collection:'incidencias_club', fields:['asunto','categoria','prioridad','estado','fecha','descripcion'] },
       documentos: { collection:'documentos_directiva', fields:['documento','tipo','responsable','fechaVencimiento','estado','notas'] },
