@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [fix/sincronizacion-clasificacion-ffcv]
+    branches: [fix/sincronizacion-clasificacion-ffcv, pruebas]
 jobs:
   build:
     runs-on: ubuntu-latest
