@@ -357,6 +357,38 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true});
     }
 
+    // Papelera privada: recuperación individual sin sobrescribir contactos activos.
+    if((req.method==='GET' && req.query?.tipo==='mis-familiares-retirados')||(req.method==='POST' && req.body?.action==='recuperar-familiar-retirado')){
+      const user=await authorizeAttendance(req,auth,false);
+      if(user.error||user.management)return res.status(403).json({error:'Solo el titular de la ficha.'});
+      const id=String((req.method==='GET'?req.query?.perfilId:req.body?.perfilId)||'');
+      if(!id||id.includes('/')||id==='.'||id==='..'||Buffer.byteLength(id,'utf8')>1500)return res.status(400).json({error:'Ficha no válida.'});
+      const perfilRef=db.collection('perfiles').doc(id),ref=db.collection('contactos_familiares_adicionales').doc(id);
+      const fichaRetirados=(await perfilRef.get()).data();
+      if(fichaRetirados?.authUid!==user.uid||fichaRetirados?.rol!=='Jugador')return res.status(403).json({error:'Ficha no autorizada.'});
+      if(req.method==='GET'){
+        const snap=await ref.collection('retirados').orderBy('retiradoEn','desc').limit(100).get();
+        return res.status(200).json({ok:true,contactos:snap.docs.filter(d=>!d.data().recuperadoEn).map(d=>{const c=d.data().contacto||{};return {id:d.id,nombre:c.nombre,telefono:c.telefono,relacion:c.relacion};}),limite:100});
+      }
+      const archivoId=String(req.body?.archivoId||'');
+      if(!/^[A-Za-z0-9]{20}$/.test(archivoId)||req.body?.confirmacion!==true||req.body?.autorizacionContacto!==true)return res.status(400).json({error:'Confirma la recuperación y autorización de contacto.'});
+      const archivo=ref.collection('retirados').doc(archivoId);
+      const ok=await db.runTransaction(async tx=>{
+        const p=await tx.get(perfilRef),d=await tx.get(ref),a=await tx.get(archivo),principal=await tx.get(db.collection('contactos_tutores_privados').doc(id));
+        if(p.data()?.authUid!==user.uid||p.data()?.rol!=='Jugador')return false;
+        const c=a.data()?.contacto, contactos=Array.isArray(d.data()?.contactos)?d.data().contactos:[];
+        if(!c||a.data()?.recuperadoEn||contactos.length>=4||typeof c.telefono!=='string'||typeof c.nombre!=='string'||!['madre','padre','tutor_legal','otro_familiar'].includes(c.relacion))return false;
+        const numero=c.telefono.replace(/[^0-9]/g,'');
+        if(numero.length<7||contactos.some(x=>String(x.telefono||'').replace(/[^0-9]/g,'')===numero)||String(principal.data()?.telefono||'').replace(/[^0-9]/g,'')===numero)return false;
+        tx.set(ref,{contactos:[...contactos,{id:createHash('sha256').update(numero).digest('hex'),nombre:c.nombre,telefono:c.telefono,relacion:c.relacion,verificado:false}],actualizadoEn:FieldValue.serverTimestamp()},{merge:true});
+        tx.update(archivo,{recuperadoEn:FieldValue.serverTimestamp(),recuperadoPor:user.uid});
+        tx.set(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorRole:'Jugador',action:'recuperar_familiar_retirado',resource:'contactos_familiares_adicionales',resourceId:id,createdAt:FieldValue.serverTimestamp()});
+        return true;
+      });
+      if(!ok)return res.status(409).json({error:'Contacto no disponible, duplicado o límite alcanzado.'});
+      return res.status(200).json({ok:true,verificado:false});
+    }
+
     // Contactos adicionales: independientes del contacto principal y sin permisos de acceso.
     if ((req.method === 'GET' && req.query?.tipo === 'mis-contactos-adicionales') ||
         (req.method === 'POST' && req.body?.action === 'anadir-contacto-adicional')) {
