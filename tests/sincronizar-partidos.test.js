@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import handler, { obtenerCalendarioBaseCategoria } from './sincronizar-partidos.js';
+import handler, { obtenerCalendarioBaseCategoria } from '../api/sincronizar-partidos.js';
 
 test('cada equipo usa únicamente su calendario de respaldo y Benjamín no hereda Alevín', () => {
   const casos = [
