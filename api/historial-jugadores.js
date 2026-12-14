@@ -2177,6 +2177,29 @@ export default async function handler(req, res) {
       return res.status(201).json({ok:true});
     }
 
+    if (req.method === 'POST' && req.body?.action === 'mi-convocatoria') {
+      res.setHeader('Cache-Control','private, no-store');
+      const user = await authorizeAttendance(req, auth, false);
+      if (user.error || user.management) return res.status(403).json({error:'Solo cuentas individuales verificadas.'});
+      const partidoId = cleanPartidoId(req.body?.partidoId);
+      if (!partidoId) return res.status(400).json({error:'Partido no válido.'});
+      const estado = await db.runTransaction(async tx => {
+        const perfiles = await tx.get(db.collection('perfiles').where('authUid','==',user.uid).limit(2));
+        if (perfiles.size !== 1) return null;
+        const perfil = perfiles.docs[0];
+        if (perfil.data().rol !== 'Jugador') return null;
+        const inverso = (await tx.get(db.collection('vinculos_convocatorias_perfiles').doc(perfil.id))).data();
+        const jugadorId = cleanPartidoId(inverso?.jugadorId);
+        if (!jugadorId || inverso.estado !== 'activo') return null;
+        const vinculo = (await tx.get(db.collection('vinculos_convocatorias_privados').doc(jugadorId))).data();
+        if (vinculo?.estado !== 'activo' || vinculo.perfilId !== perfil.id || vinculo.authUid !== user.uid) return null;
+        const id = createHash('sha256').update(JSON.stringify([partidoId,jugadorId])).digest('hex');
+        const registro = (await tx.get(db.collection('convocatorias_club').doc(id))).data();
+        return registro?.partidoId === partidoId && registro.jugadorId === jugadorId && ['convocado','desconvocado'].includes(registro.estado) ? registro.estado : null;
+      });
+      return res.status(200).json({ok:true,estado});
+    }
+
     if (req.method === 'POST' && req.body?.action === 'listar-convocados') {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error || user.management?.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva puede consultar convocatorias.'});
