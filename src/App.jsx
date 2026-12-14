@@ -13404,6 +13404,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 />
 
                 {perfil?.rol === 'Jugador' && <EstadisticasIndividuales perfil={perfil} partidos={partidosLista} plantilla={plantilla} />}
+                {sesionIniciada && perfil?.rol === 'Jugador' && !perfil?.gestionProfileId && perfil?.authUid && <PanelMisConvocatorias key={perfil.authUid} uid={perfil.authUid} partidos={partidosLista} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelFichaPrivada key={perfil.id} perfilId={perfil.id} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelInformeAsistencia key={perfil.id} perfilId={perfil.id} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelContactoTutor key={perfil.id} perfilId={perfil.id} />}
@@ -13766,6 +13767,23 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
 
     </div>
   );
+}
+
+function PanelMisConvocatorias({partidos,uid}) {
+  const [partidoId,setPartidoId]=useState('');
+  const lista=Array.isArray(partidos)?partidos.filter(p=>p?.id):[];
+  const seleccionado=lista.find(p=>String(p.id)===partidoId);
+  return <section className="card form-box">
+    <div className="info-card-title">Mis convocatorias</div>
+    <p className="info-card-sub">Consulta tu convocatoria por partido. No modifica tu disponibilidad ni tu asistencia real.</p>
+    <label style={{display:'grid',gap:6}}>Partido
+      <select value={partidoId} onChange={e=>setPartidoId(e.target.value)}>
+        <option value="">Seleccionar partido</option>
+        {lista.map(p=><option key={p.id} value={String(p.id)}>{[p.fecha,p.categoria,p.local,p.visitante,p.rival].filter(Boolean).join(' · ')||p.id}</option>)}
+      </select>
+    </label>
+    {seleccionado&&<MiConvocatoriaPartido key={uid+':'+partidoId} uid={uid} partidoId={partidoId}/>}
+  </section>;
 }
 
 function MiConvocatoriaPartido({partidoId, uid}) {
