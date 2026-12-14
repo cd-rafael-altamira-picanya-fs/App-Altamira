@@ -4,7 +4,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { createHmac } from 'node:crypto';
 
-const ESTADOS=new Set(['pendiente','en_contacto','aceptada','descartada']);
+const ESTADOS=new Set(['pendiente','en_contacto','lista_espera','aceptada','descartada']);
 function services(){const raw=process.env.FIREBASE_SERVICE_ACCOUNT;if(!raw)throw new Error('Servicio de datos no configurado.');const app=getApps()[0]||initializeApp({credential:cert(JSON.parse(raw))});return {store:getFirestore(app),auth:getAuth(app)};}
 function db(){return services().store;}
 function directiva(req){
