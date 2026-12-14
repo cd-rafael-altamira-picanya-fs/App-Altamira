@@ -4692,3 +4692,30 @@ html body .medallas-club-section .card.premios-retirados-panel > div article * {
   opacity: 1 !important;
   text-shadow: none !important;
 }
+
+
+/* Evitar que una tarjeta, cuadrícula o diploma ensanche toda la vista en pantallas estrechas. */
+html, body, #root {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+@supports not (overflow: clip) {
+  html, body, #root { overflow-x: hidden; }
+}
+.container {
+  width: 100%;
+  min-width: 0;
+  max-width: 600px;
+}
+.medallas-club-section,
+.medallas-club-section > *,
+.premios-panel-diploma,
+.premios-diploma-print,
+.premios-diploma-modelo1,
+.premios-diploma-modelo1 .d1-hoja {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
