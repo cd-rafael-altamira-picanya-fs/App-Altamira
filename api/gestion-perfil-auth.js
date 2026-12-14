@@ -30,9 +30,9 @@ function verifyPassword(password, record) {
 function sign(value) {
   return createHmac('sha256', process.env.GESTION_SESSION_SECRET).update(value).digest('base64url');
 }
-function makeSession(profileId) {
+function makeSession(profileId, uid) {
   const payload = Buffer.from(JSON.stringify({
-    profileId, nombre: PROFILES[profileId].nombre, rol: PROFILES[profileId].rol,
+    profileId, uid, nombre: PROFILES[profileId].nombre, rol: PROFILES[profileId].rol,
     exp: Math.floor(Date.now() / 1000) + SESSION_SECONDS
   })).toString('base64url');
   return payload + '.' + sign(payload);
@@ -49,7 +49,7 @@ function readSession(req) {
   if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) return null;
   try {
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    if (!PROFILES[data.profileId] || data.exp < Math.floor(Date.now() / 1000)) return null;
+    if (!PROFILES[data.profileId] || !data.uid || data.exp < Math.floor(Date.now() / 1000)) return null;
     return data;
   } catch { return null; }
 }
@@ -112,7 +112,8 @@ export default async function handler(req, res) {
       if (!snap.exists || !snap.data()?.inicializado) return res.status(409).json({ error: 'Aún no se han configurado las contraseñas. Empieza desde Directiva.' });
       const record = snap.data()?.credenciales?.[profileId];
       if (!verifyPassword(password, record)) return res.status(401).json({ error: 'La contraseña individual no es correcta.' });
-      setSessionCookie(res, makeSession(profileId));
+      setSessionCookie(res, makeSession(profileId, decoded.uid));
+      await db.collection('auditoria_seguridad').add({ actorUid: decoded.uid, actorProfileId: profileId, actorRole: PROFILES[profileId].rol, action: 'inicio_sesion_gestion', resource: 'gestion_seguridad', resourceId: profileId, createdAt: FieldValue.serverTimestamp() });
       return res.status(200).json({ ok: true, profileId, nombre: PROFILES[profileId].nombre, rol: PROFILES[profileId].rol, mustChangePassword: Boolean(record.mustChangePassword) });
     }
     if (action === 'change') {
@@ -134,6 +135,7 @@ export default async function handler(req, res) {
       if (!verifyPassword(currentPassword, record)) return res.status(401).json({ error: 'La contraseña actual no es correcta.' });
       const next = { ...record, ...hashPassword(newPassword), mustChangePassword: false, actualizadoEn: FieldValue.serverTimestamp() };
       await ref.update({ [`credenciales.${session.profileId}`]: next });
+      await db.collection('auditoria_seguridad').add({ actorUid: decoded.uid, actorProfileId: session.profileId, actorRole: session.rol, action: 'cambio_contrasena_gestion', resource: 'gestion_seguridad', resourceId: session.profileId, createdAt: FieldValue.serverTimestamp() });
       return res.status(200).json({ ok: true, mustChangePassword: false });
     }
     if (action === 'status') {
