@@ -1,3 +1,4 @@
+import { convocatoriaCompatible } from '../server/convocatorias.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore, Timestamp, GeoPoint, DocumentReference } from 'firebase-admin/firestore';
@@ -2146,11 +2147,13 @@ export default async function handler(req, res) {
       const resultado = await db.runTransaction(async tx => {
         const [partido,jugador,actual] = await Promise.all([tx.get(db.collection('partidos').doc(partidoId)),tx.get(db.collection('plantilla').doc(jugadorId)),tx.get(ref)]);
         if (!partido.exists || !jugador.exists) return 'inexistente';
+        if (estado === 'convocado' && !convocatoriaCompatible(partido.data(),jugador.data())) return 'categoria_incompatible';
         if (!actual.exists && estado === 'desconvocado') return 'inexistente';
         if (actual.exists && actual.data()?.estado === estado) return 'sin_cambios';
         tx.set(ref,{partidoId,jugadorId,estado,actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp(),...(!actual.exists?{creadoEn:FieldValue.serverTimestamp()}: {})},{merge:true});
         return 'guardado';
       });
+      if (resultado === 'categoria_incompatible') return res.status(400).json({error:'El jugador no pertenece a la categoría del partido.'});
       if (resultado === 'inexistente') return res.status(404).json({error:'No existe el partido, jugador o convocatoria indicada.'});
       if (resultado === 'guardado') await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'guardar_convocado',resource:'convocatorias_club',resourceId:id});
       return res.status(200).json({ok:true,id,estado,resultado});

@@ -1,3 +1,4 @@
+import { convocatoriaCompatible } from '../server/convocatorias.js';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 const PremiosPanelComplementario = React.lazy(() => import('./PremiosPanelComplementario.jsx'));
 const InscripcionesPublicas = React.lazy(() => import('./InscripcionesPublicas.jsx'));
@@ -13795,12 +13796,12 @@ function PanelConvocatoriasClub({partidos,jugadores}) {
     <p>Selecciona un partido y un jugador. La convocatoria no modifica su respuesta de asistencia.</p>
     <select aria-label="Partido" value={partidoId} disabled={ocupado} onChange={e=>{setPartidoId(e.target.value);setRegistros([]);setCargado('');setJugadorId('');setMensaje('');}}>
       <option value="">Seleccionar partido</option>
-      {partidos.filter(p=>p.id).map(p=><option key={p.id} value={String(p.id)}>{[p.fecha,p.categoria,p.local,p.visitante].filter(Boolean).join(' · ')||p.id}</option>)}
+      {partidos.filter(p=>p.id).map(p=><option key={p.id} value={String(p.id)}>{[p.fecha,p.categoria,p.rival,p.local,p.visitante].filter(Boolean).join(' · ')||p.id}</option>)}
     </select>
     <button type="button" className="btn-rsvp" disabled={!partidoId||ocupado} onClick={()=>cargar()}>Consultar convocatoria</button>
     <select aria-label="Jugador" value={jugadorId} disabled={ocupado} onChange={e=>setJugadorId(e.target.value)}>
       <option value="">Seleccionar jugador</option>
-      {jugadores.filter(j=>j.id&&j.nombre&&!esRolSinDorsal(j.rol)).map(j=><option key={j.id} value={String(j.id)}>{j.nombre} · {j.categoria}</option>)}
+      {jugadores.filter(j=>j.id&&j.nombre&&(convocatoriaCompatible(partidos.find(p=>String(p.id)===partidoId),j)||registros.some(r=>r.jugadorId===String(j.id)&&r.estado==='convocado'))).map(j=><option key={j.id} value={String(j.id)}>{j.nombre} · {j.categoria}</option>)}
     </select>
     <button type="button" className="btn-rsvp" disabled={ocupado||!jugadorId||!partidoId||cargado!==partidoId} onClick={()=>cargar('convocado')}>Convocar</button>
     <button type="button" className="btn-rsvp" disabled={ocupado||!jugadorId||!partidoId||cargado!==partidoId} onClick={()=>cargar('desconvocado')}>Desconvocar</button>
