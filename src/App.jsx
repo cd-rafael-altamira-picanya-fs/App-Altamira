@@ -9832,6 +9832,12 @@ html body #root main.altamira-tema-corporativo .card :is(.directiva-area-form,.d
 html body #root .altamira-password-field > button.altamira-password-eye {position:absolute!important;top:50%!important;bottom:auto!important;right:7px!important;left:auto!important;transform:translateY(-50%)!important;margin:0!important;padding:0!important;width:36px!important;height:36px!important;min-height:0!important;min-width:0!important;display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;}
 html body #root .altamira-password-field > button.altamira-password-eye svg {display:block!important;margin:0!important;flex:none!important;}
 }
+
+@media screen {
+html body #root main.altamira-tema-corporativo .card :is(input.field-input,input[aria-label="Buscar en el historial"],.altamira-password-field > input) {background:#fff!important;color:#102544!important;-webkit-text-fill-color:#102544!important;}
+html body #root main.altamira-tema-corporativo .card :is(input.field-input,input[aria-label="Buscar en el historial"],.altamira-password-field > input)::placeholder {color:#475569!important;-webkit-text-fill-color:#475569!important;opacity:1!important;}
+html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rsvp {background:#f1f5fb!important;color:#102544!important;-webkit-text-fill-color:#102544!important;}
+}
 `}</style>
         {alertaAvisoEntrante && (
           <div className={`card alert-banner ${alertaAvisoEntrante.urgente ? 'is-urgent' : 'is-normal'}`}>
@@ -11141,7 +11147,7 @@ html body #root .altamira-password-field > button.altamira-password-eye svg {dis
               )}
             </div>
             {vistaPlantilla === 'historial' ? (
-              <section className="card" style={{ padding: 16 }}>
+              <section className="card historial-contraste" style={{ padding: 16 }}>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
                   <h3 style={{ margin: 0 }}>Historial deportivo</h3>
                   <button type="button" className="btn-rsvp" onClick={cargarHistorialJugadores} disabled={historialCargando}>{historialCargando ? 'Actualizando…' : 'Actualizar'}</button>
