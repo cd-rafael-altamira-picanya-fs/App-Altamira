@@ -58,6 +58,34 @@ import {
 } from 'lucide-react';
 
 
+function ClubDate({value='',onChange,required,style,className,...props}) {
+ const [open,setOpen]=useState(false);
+ const [month,setMonth]=useState(()=>new Date());
+ const [draft,setDraft]=useState('');
+ const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+ const start=()=>{setDraft(value);setMonth(value?new Date(value+'T12:00:00'):new Date());setOpen(true)};
+ const first=new Date(month.getFullYear(),month.getMonth(),1);
+ const offset=(first.getDay()+6)%7;
+ const days=new Date(month.getFullYear(),month.getMonth()+1,0).getDate();
+ const btn={background:'#102b4e',color:'#f4d36a',border:'1px solid #CAAA35',borderRadius:8,padding:8,cursor:'pointer'};
+ return <div style={{position:'relative',width:'100%'}}>
+ <input {...props} className={className} type="text" inputMode="none" required={required} value={value} onChange={onChange} onClick={start} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();start()}}} placeholder="AAAA-MM-DD" style={{...style,width:'100%',boxSizing:'border-box',background:'#102b4e',color:'#fff',WebkitTextFillColor:'#fff',border:'1px solid #CAAA35'}}/>
+ {open&&<div role="dialog" aria-modal="true" aria-label="Seleccionar fecha" onKeyDown={e=>{if(e.key==='Escape')setOpen(false)}} style={{position:'fixed',inset:0,zIndex:99999,background:'#0009',display:'flex',alignItems:'center',justifyContent:'center',padding:12}} onClick={()=>setOpen(false)}>
+ <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:360,maxHeight:'90vh',overflow:'auto',background:'linear-gradient(145deg,#173b65,#091b36)',border:'2px solid #CAAA35',borderRadius:16,padding:16,color:'#fff',boxSizing:'border-box'}}>
+ <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:6}}>
+ <button type="button" style={btn} aria-label="Mes anterior" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))}>‹</button>
+ <strong style={{color:'#f4d36a',textTransform:'capitalize'}}>{month.toLocaleDateString('es-ES',{month:'long',year:'numeric'})}</strong>
+ <button type="button" style={btn} aria-label="Mes siguiente" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()+1,1))}>›</button></div>
+ <div style={{display:'grid',gridTemplateColumns:'repeat(7,minmax(0,1fr))',gap:4,margin:'12px 0'}}>
+ {['L','M','X','J','V','S','D'].map(d=><span key={d} style={{textAlign:'center',color:'#f4d36a'}}>{d}</span>)}
+ {Array.from({length:offset},(_,i)=><span key={'blank'+i}/>)}
+ {Array.from({length:days},(_,i)=>{const date=iso(new Date(month.getFullYear(),month.getMonth(),i+1));return <button key={date} type="button" aria-pressed={draft===date} onClick={()=>setDraft(date)} style={{...btn,padding:'9px 0',color:draft===date?'#102b4e':'#fff',background:draft===date?'#CAAA35':'#102b4e',border:'1px solid '+(draft===date?'#CAAA35':'#355274')}}>{i+1}</button>})}</div>
+ <div style={{display:'flex',justifyContent:'space-between',gap:8}}><button type="button" style={btn} onClick={()=>setOpen(false)}>Cancelar</button>{!required&&<button type="button" style={btn} onClick={()=>{onChange?.({target:{value:''}});setOpen(false)}}>Borrar</button>}<button type="button" disabled={!draft} style={{...btn,background:'#CAAA35',color:'#102b4e'}} onClick={()=>{onChange?.({target:{value:draft}});setOpen(false)}}>Aceptar</button></div></div></div>}
+ </div>
+}
+
+function CampoDirectivaFecha({type,...props}) { return type==='date'? <ClubDate {...props}/>: <input type={type} {...props}/>; }
+
 function PasswordInput(props) {
   const [visible, setVisible] = useState(false);
   const { style, ...inputProps } = props;
@@ -6164,7 +6192,7 @@ export default function App() {
           </ClubSelect>
         </label>
         <label style={{display:'grid',gap:5,color:'#fff',fontSize:13}}>Fecha
-          <input type="date" value={fechaSesionAsistencia} onChange={e=>setFechaSesionAsistencia(e.target.value)} style={{width:'100%',padding:10,borderRadius:9}}/>
+          <ClubDate  value={fechaSesionAsistencia} onChange={e=>setFechaSesionAsistencia(e.target.value)} style={{width:'100%',padding:10,borderRadius:9}}/>
         </label>
       </div>
       <label style={{display:'grid',gap:5,color:'#fff',fontSize:13,marginTop:9}}>Descripción de la sesión
@@ -10411,7 +10439,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   <form onSubmit={guardarEdicionEntrenamiento} className="card" style={{ width: '100%', maxWidth: 420, padding: 18, display: 'grid', gap: 12, border: '1px solid rgba(202,170,53,.55)', background: '#0b2038' }}>
                     <div id="editar-entrenamiento-titulo" className="info-card-title"><Pencil size={17} /> Editar entrenamiento</div>
                     <div className="info-card-sub">{entrenamientoEditando.categoria}{entrenamientoEditando.lugar ? ` · ${entrenamientoEditando.lugar}` : ''}</div>
-                    <label style={{ display: 'grid', gap: 5, color: '#fff', fontSize: 13, fontWeight: 700 }}>Nuevo día<input type="date" required value={entrenamientoEditando.fecha} onChange={e => setEntrenamientoEditando(v => ({ ...v, fecha: e.target.value }))} /></label>
+                    <label style={{ display: 'grid', gap: 5, color: '#fff', fontSize: 13, fontWeight: 700 }}>Nuevo día<ClubDate  required value={entrenamientoEditando.fecha} onChange={e => setEntrenamientoEditando(v => ({ ...v, fecha: e.target.value }))} /></label>
                     <label style={{ display: 'grid', gap: 5, color: '#fff', fontSize: 13, fontWeight: 700 }}>Nuevo horario<input type="text" required placeholder="18:00 - 19:00" value={entrenamientoEditando.horario} onChange={e => setEntrenamientoEditando(v => ({ ...v, horario: e.target.value }))} /></label>
                     <div style={{ display: 'flex', gap: 9, justifyContent: 'flex-end', flexWrap: 'wrap' }}><button type="button" className="btn-rsvp no" disabled={guardandoEntrenamiento} onClick={() => setEntrenamientoEditando(null)}>Cancelar</button><button type="submit" className="btn-primary" disabled={guardandoEntrenamiento}>{guardandoEntrenamiento ? 'Guardando…' : 'Guardar cambios'}</button></div>
                   </form>
@@ -10628,7 +10656,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                           <ClubSelect value={nuevoEventoClub.tipo} onChange={e => setNuevoEventoClub(v => ({ ...v, tipo: e.target.value }))}>
                             <option value="otro">Otro evento</option><option value="reunion">Reunión</option><option value="torneo">Torneo</option><option value="convivencia">Convivencia</option><option value="excursion">Excursión</option><option value="celebracion">Celebración</option>
                           </ClubSelect>
-                          <input type="date" required value={nuevoEventoClub.fecha} onChange={e => setNuevoEventoClub(v => ({ ...v, fecha: e.target.value }))} />
+                          <ClubDate  required value={nuevoEventoClub.fecha} onChange={e => setNuevoEventoClub(v => ({ ...v, fecha: e.target.value }))} />
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 9 }}>
                           <input type="time" aria-label="Hora del evento" value={nuevoEventoClub.hora} onChange={e => setNuevoEventoClub(v => ({ ...v, hora: e.target.value }))} />
@@ -12079,7 +12107,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                             <input maxLength={100} value={nuevaTareaDirectiva.responsable} onChange={e=>setNuevaTareaDirectiva(v=>({...v,responsable:e.target.value}))} placeholder="Persona encargada" style={{width:'100%',padding:10,borderRadius:8,boxSizing:'border-box',color:'#111',background:'#fff'}}/>
                           </label>
                           <label style={{display:'grid',gap:5,color:'#111',fontSize:13}}>Fecha límite
-                            <input type="date" value={nuevaTareaDirectiva.fechaLimite} onChange={e=>setNuevaTareaDirectiva(v=>({...v,fechaLimite:e.target.value}))} style={{width:'100%',padding:10,borderRadius:8,boxSizing:'border-box',color:'#111',background:'#fff'}}/>
+                            <ClubDate  value={nuevaTareaDirectiva.fechaLimite} onChange={e=>setNuevaTareaDirectiva(v=>({...v,fechaLimite:e.target.value}))} style={{width:'100%',padding:10,borderRadius:8,boxSizing:'border-box',color:'#111',background:'#fff'}}/>
                           </label>
                           <label style={{display:'grid',gap:5,color:'#111',fontSize:13}}>Prioridad
                             <ClubSelect value={nuevaTareaDirectiva.prioridad} onChange={e=>setNuevaTareaDirectiva(v=>({...v,prioridad:e.target.value}))} style={{width:'100%',padding:10,borderRadius:8,color:'#111',background:'#fff'}}>
@@ -12175,7 +12203,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                             </label>
                             <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(140px,1fr))',gap:9}}>
                               <label>Fecha
-                                <input className="directiva-area-field" required type="date" value={formSeguimientoJugador.fecha} onChange={e=>setFormSeguimientoJugador(v=>({...v,fecha:e.target.value}))}/>
+                                <ClubDate className="directiva-area-field" required  value={formSeguimientoJugador.fecha} onChange={e=>setFormSeguimientoJugador(v=>({...v,fecha:e.target.value}))}/>
                               </label>
                               <label>Estado
                                 <ClubSelect className="directiva-area-field" value={formSeguimientoJugador.estado} onChange={e=>setFormSeguimientoJugador(v=>({...v,estado:e.target.value}))}>
@@ -12186,7 +12214,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                                 <input className="directiva-area-field" maxLength={100} value={formSeguimientoJugador.responsable} onChange={e=>setFormSeguimientoJugador(v=>({...v,responsable:e.target.value}))} placeholder="Persona responsable"/>
                               </label>
                               <label>Próxima revisión
-                                <input className="directiva-area-field" type="date" value={formSeguimientoJugador.proximaFecha} onChange={e=>setFormSeguimientoJugador(v=>({...v,proximaFecha:e.target.value}))}/>
+                                <ClubDate className="directiva-area-field"  value={formSeguimientoJugador.proximaFecha} onChange={e=>setFormSeguimientoJugador(v=>({...v,proximaFecha:e.target.value}))}/>
                               </label>
                             </div>
                             <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
@@ -12237,7 +12265,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                             {campo.label}{campo.required ? ' *' : ''}
                             {campo.type === 'textarea' ? <textarea className="directiva-area-field" rows={3} maxLength={1500} required={Boolean(campo.required)} value={formAreaDirectiva[campo.key] || ''} onChange={e=>setFormAreaDirectiva(v=>({...v,[campo.key]:e.target.value}))} style={{padding:10,borderRadius:8,color:'#111',background:'#fff'}}/> :
                              campo.type === 'select' ? <ClubSelect className="directiva-area-field" required={Boolean(campo.required)} value={formAreaDirectiva[campo.key] || ''} onChange={e=>setFormAreaDirectiva(v=>({...v,[campo.key]:e.target.value}))} style={{padding:10,borderRadius:8,color:'#111',background:'#fff'}}><option value="">Selecciona…</option>{campo.options.map(op=><option key={op[0]} value={op[0]}>{op[1]}</option>)}</ClubSelect> :
-                             <input className="directiva-area-field" required={Boolean(campo.required)} type={campo.type || 'text'} min={campo.type==='number' ? (campo.key==='importe' ? '0.01' : '0') : undefined} step={campo.type==='number' ? (campo.key==='cantidad' ? '1' : '0.01') : undefined} maxLength={campo.type==='number' || campo.type==='date' ? undefined : 180} placeholder={campo.placeholder || ''} value={formAreaDirectiva[campo.key] || ''} onChange={e=>setFormAreaDirectiva(v=>({...v,[campo.key]:e.target.value}))} style={{padding:10,borderRadius:8,color:'#111',background:'#fff',width:'100%',boxSizing:'border-box'}}/>}
+                             <CampoDirectivaFecha className="directiva-area-field" required={Boolean(campo.required)} type={campo.type || 'text'} min={campo.type==='number' ? (campo.key==='importe' ? '0.01' : '0') : undefined} step={campo.type==='number' ? (campo.key==='cantidad' ? '1' : '0.01') : undefined} maxLength={campo.type==='number' || campo.type==='date' ? undefined : 180} placeholder={campo.placeholder || ''} value={formAreaDirectiva[campo.key] || ''} onChange={e=>setFormAreaDirectiva(v=>({...v,[campo.key]:e.target.value}))} style={{padding:10,borderRadius:8,color:'#111',background:'#fff',width:'100%',boxSizing:'border-box'}}/>}
                           </label>
                         ))}
                         <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
