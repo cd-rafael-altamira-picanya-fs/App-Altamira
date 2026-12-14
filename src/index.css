@@ -4683,9 +4683,10 @@ html body .medallas-club-section .card.premios-retirados-panel > button.btn-rsvp
   border-color: #cbd5e1 !important;
   text-shadow: none !important;
 }
-html body .medallas-club-section .card.premios-retirados-panel > div article,
+html body .medallas-club-section .card.premios-retirados-panel > div article {
+  background: #f1f5f9 !important;
+}
 html body .medallas-club-section .card.premios-retirados-panel > div article * {
-  background-color: #f1f5f9 !important;
   color: #000000 !important;
   -webkit-text-fill-color: #000000 !important;
   opacity: 1 !important;
