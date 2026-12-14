@@ -30,9 +30,9 @@ function verifyPassword(password, record) {
 function sign(value) {
   return createHmac('sha256', process.env.GESTION_SESSION_SECRET).update(value).digest('base64url');
 }
-function makeSession(profileId, uid) {
+function makeSession(profileId, uid, sessionVersion = 0) {
   const payload = Buffer.from(JSON.stringify({
-    profileId, uid, nombre: PROFILES[profileId].nombre, rol: PROFILES[profileId].rol,
+    profileId, uid, sessionVersion, nombre: PROFILES[profileId].nombre, rol: PROFILES[profileId].rol,
     exp: Math.floor(Date.now() / 1000) + SESSION_SECONDS
   })).toString('base64url');
   return payload + '.' + sign(payload);
@@ -52,6 +52,12 @@ function readSession(req) {
     if (!PROFILES[data.profileId] || !data.uid || data.exp < Math.floor(Date.now() / 1000)) return null;
     return data;
   } catch { return null; }
+}
+async function sessionIsCurrent(db, session) {
+  if (!session) return false;
+  const snap = await db.collection('gestion_seguridad').doc('perfiles').get();
+  const record = snap.data()?.credenciales?.[session.profileId];
+  return Boolean(record && (record.sessionVersion || 0) === (session.sessionVersion || 0));
 }
 function setSessionCookie(res, token) {
   res.setHeader('Set-Cookie', `${COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_SECONDS}`);
@@ -130,7 +136,7 @@ export default async function handler(req, res) {
         await db.collection('auditoria_seguridad').add({ actorUid:decoded.uid, actorProfileId:profileId, actorRole:PROFILES[profileId].rol, action:'fallo_acceso_gestion', resource:'gestion_seguridad', resourceId:profileId, createdAt:FieldValue.serverTimestamp() });
         return res.status(401).json({ error: 'La contraseña individual no es correcta.' });
       }
-      setSessionCookie(res, makeSession(profileId, decoded.uid));
+      setSessionCookie(res, makeSession(profileId, decoded.uid, record.sessionVersion || 0));
       await db.collection('auditoria_seguridad').add({ actorUid: decoded.uid, actorProfileId: profileId, actorRole: PROFILES[profileId].rol, action: 'inicio_sesion_gestion', resource: 'gestion_seguridad', resourceId: profileId, createdAt: FieldValue.serverTimestamp() });
       return res.status(200).json({ ok: true, profileId, nombre: PROFILES[profileId].nombre, rol: PROFILES[profileId].rol, mustChangePassword: Boolean(record.mustChangePassword) });
     }
@@ -143,7 +149,7 @@ export default async function handler(req, res) {
         return res.status(403).json({ error: 'Cuenta común de gestión no autorizada.' });
       }
       const session = readSession(req);
-      if (!session || session.uid !== decoded.uid) return res.status(401).json({ error: 'La sesión individual no corresponde a esta cuenta o ha caducado. Vuelve a entrar.' });
+      if (!session || !(await sessionIsCurrent(db, session)) || session.uid !== decoded.uid) return res.status(401).json({ error: 'La sesión individual no corresponde a esta cuenta o ha caducado. Vuelve a entrar.' });
       const currentPassword = String(req.body?.currentPassword || '');
       const newPassword = String(req.body?.newPassword || '');
       if (!validPassword(newPassword)) return res.status(400).json({ error: 'La nueva contraseña debe tener entre 8 y 128 caracteres.' });
@@ -162,7 +168,7 @@ export default async function handler(req, res) {
       if (!token) return res.status(401).json({ error: 'Sesión requerida.' });
       const decoded = await auth.verifyIdToken(token, true);
       const session = readSession(req);
-      if (!session || session.uid !== decoded.uid || !['directiva', 'dani', 'sergio'].includes(session.profileId) ||
+      if (!session || !(await sessionIsCurrent(db, session)) || session.uid !== decoded.uid || !['directiva', 'dani', 'sergio'].includes(session.profileId) ||
           decoded.email_verified !== true || String(decoded.email || '').toLowerCase() !== 'texterdgc@gmail.com') {
         return res.status(403).json({ error: 'Acceso reservado a Directiva.' });
       }
@@ -184,7 +190,7 @@ export default async function handler(req, res) {
       if (!token) return res.status(401).json({ ok: false });
       const decoded = await auth.verifyIdToken(token, true);
       const session = readSession(req);
-      if (!session || session.uid !== decoded.uid || decoded.email_verified !== true ||
+      if (!session || !(await sessionIsCurrent(db, session)) || session.uid !== decoded.uid || decoded.email_verified !== true ||
           String(decoded.email || '').toLowerCase() !== 'texterdgc@gmail.com') return res.status(401).json({ ok: false });
       return res.status(200).json({ ok: true, profileId: session.profileId, nombre: session.nombre, rol: session.rol });
     }
