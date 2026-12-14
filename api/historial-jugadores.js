@@ -2183,7 +2183,7 @@ export default async function handler(req, res) {
       if (user.error || user.management) return res.status(403).json({error:'Solo cuentas individuales verificadas.'});
       const partidoId = cleanPartidoId(req.body?.partidoId);
       if (!partidoId) return res.status(400).json({error:'Partido no válido.'});
-      const estado = await db.runTransaction(async tx => {
+      const resultado = await db.runTransaction(async tx => {
         const perfiles = await tx.get(db.collection('perfiles').where('authUid','==',user.uid).limit(2));
         if (perfiles.size !== 1) return null;
         const perfil = perfiles.docs[0];
@@ -2195,9 +2195,12 @@ export default async function handler(req, res) {
         if (vinculo?.estado !== 'activo' || vinculo.perfilId !== perfil.id || vinculo.authUid !== user.uid) return null;
         const id = createHash('sha256').update(JSON.stringify([partidoId,jugadorId])).digest('hex');
         const registro = (await tx.get(db.collection('convocatorias_club').doc(id))).data();
-        return registro?.partidoId === partidoId && registro.jugadorId === jugadorId && ['convocado','desconvocado'].includes(registro.estado) ? registro.estado : null;
+        const estado=registro?.partidoId===partidoId&&registro.jugadorId===jugadorId&&['convocado','desconvocado'].includes(registro.estado)?registro.estado:null;
+        if(estado!=='convocado')return {estado,plan:null};
+        const plan=(await tx.get(db.collection('desplazamientos_club').doc(partidoId))).data();
+        return {estado,plan:plan?.partidoId===partidoId?{punto:plan.punto,fecha:plan.fecha,hora:plan.hora}:null};
       });
-      return res.status(200).json({ok:true,estado});
+      return res.status(200).json({ok:true,estado:resultado?.estado||null,plan:resultado?.plan||null});
     }
 
     if (req.method === 'POST' && ['consultar-desplazamiento','guardar-desplazamiento'].includes(req.body?.action)) {
