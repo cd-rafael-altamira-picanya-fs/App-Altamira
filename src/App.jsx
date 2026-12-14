@@ -9862,6 +9862,9 @@ html body #root .altamira-password-field > button.altamira-password-eye svg {dis
 }
 
 @media screen {
+html body #root main.altamira-tema-corporativo .gestion-solicitud-colaborador .gestion-solicitud-datos {background:#f1f5fb!important;color:#102544!important;border-radius:10px;padding:12px;}
+html body #root main.altamira-tema-corporativo .gestion-solicitud-colaborador .gestion-solicitud-datos :is(p,strong,span) {color:#102544!important;-webkit-text-fill-color:#102544!important;}
+html body #root main.altamira-tema-corporativo .gestion-solicitud-colaborador .gestion-solicitud-datos a {color:#174c85!important;-webkit-text-fill-color:#174c85!important;text-decoration:underline;}
 html body #root main.altamira-tema-corporativo .card :is(input.field-input,input[aria-label="Buscar en el historial"],.altamira-password-field > input) {background:#fff!important;color:#102544!important;-webkit-text-fill-color:#102544!important;}
 html body #root main.altamira-tema-corporativo .card :is(input.field-input,input[aria-label="Buscar en el historial"],.altamira-password-field > input)::placeholder {color:#475569!important;-webkit-text-fill-color:#475569!important;opacity:1!important;}
 html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rsvp {background:#f1f5fb!important;color:#102544!important;-webkit-text-fill-color:#102544!important;}
