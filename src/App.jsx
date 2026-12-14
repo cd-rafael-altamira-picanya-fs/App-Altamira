@@ -10942,7 +10942,7 @@ export default function App() {
                 <div className="card medallas-ranking-lista" style={{padding:12,marginTop:9,background:'#ffffff',color:'#000000'}}>
                   <div className="medallas-ranking-contenido" style={{display:'grid',gap:8}}>
                     {ordenado.map(j=><div className="medallas-ranking-fila" key={j.key} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) auto',gap:9,alignItems:'center',padding:'8px',borderRadius:9,background:'#f7f7f7',color:'#000000'}}>
-                      <span className="medallas-ranking-identidad">{j.nombre}<small>{j.categoria}</small></span>
+                      <span className="medallas-ranking-identidad"><span className="premios-resumen-nombre">{j.nombre}</span><small>{j.categoria}</small></span>
                       <strong className="medallas-ranking-total">{j.total} 🏅</strong>
                     </div>)}
                   </div>
@@ -10957,10 +10957,15 @@ export default function App() {
                 (medallasCategoria==='todo' || normalizarCategoria(m.categoria)===normalizarCategoria(medallasCategoria))
               ).sort((a,b)=>String(b.retiradoEn||b.fecha||'').localeCompare(String(a.retiradoEn||a.fecha||'')));
               return (
-                <section className="card premios-retirados-panel" style={{marginTop:12,padding:12,background:'#fff',color:'#111827',border:'1px solid rgba(202,170,53,.55)'}}>
+                <section className="card premios-retirados-panel" style={{marginTop:12,padding:12,background:'#fff',color:'#111827',border:'1px solid rgba(202,170,53,.55)'}}><style>{`
+                html body .medallas-ranking-lista .medallas-ranking-fila, html body .premios-retirados-panel .premios-retirados-fila, html body .premios-retirados-panel .premios-retirados-toggle { background:linear-gradient(145deg,#102b4e,#0b1c31) !important; border:1px solid #caaa35 !important; }
+                html body .medallas-ranking-lista .medallas-ranking-fila *, html body .premios-retirados-panel .premios-retirados-fila *, html body .premios-retirados-panel .premios-retirados-toggle * { color:#fff !important; -webkit-text-fill-color:#fff !important; }
+                html body .medallas-ranking-lista .medallas-ranking-fila .premios-resumen-nombre, html body .premios-retirados-panel .premios-retirados-fila .premios-retirados-nombre { color:#caaa35 !important; -webkit-text-fill-color:#caaa35 !important; }
+                html body .premios-retirados-panel .premios-retirados-fila .premios-retirados-etiqueta { background:#991b1b !important; color:#fff !important; -webkit-text-fill-color:#fff !important; }
+              `}</style>
                   <button
                     type="button"
-                    className="btn-rsvp"
+                    className="btn-rsvp premios-retirados-toggle"
                     aria-expanded={mostrarPremiosRetirados}
                     onClick={() => setMostrarPremiosRetirados(v => !v)}
                     style={{width:'100%',minHeight:44,display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,textAlign:'left',whiteSpace:'normal',color:'#000000'}}
@@ -10974,14 +10979,14 @@ export default function App() {
                         {retirados.map(m => {
                           const info=CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId)||{nombre:m.titulo||'Reconocimiento',icono:'🏅'};
                           return (
-                            <article key={m.id} style={{minWidth:0,padding:10,borderRadius:10,border:'1px solid #cbd5e1',background:'#f1f5f9',color:'#000000',display:'flex',gap:8,alignItems:'flex-start'}}>
+                            <article className="premios-retirados-fila" key={m.id} style={{minWidth:0,padding:10,borderRadius:10,border:'1px solid #cbd5e1',background:'#f1f5f9',color:'#000000',display:'flex',gap:8,alignItems:'flex-start'}}>
                               <span style={{fontSize:22,flexShrink:0,filter:'grayscale(1)'}}>{info.icono}</span>
                               <div style={{minWidth:0,flex:1,color:'#000000'}}>
-                                <strong style={{display:'block',fontSize:12,overflowWrap:'anywhere',color:'#000000'}}>{info.nombre} · {m.jugadorNombre||m.nombre||'Jugador/a'}</strong>
+                                <strong className="premios-retirados-nombre" style={{display:'block',fontSize:12,overflowWrap:'anywhere',color:'#000000'}}>{info.nombre} · {m.jugadorNombre||m.nombre||'Jugador/a'}</strong>
                                 <span style={{display:'block',fontSize:10,color:'#000000',marginTop:3}}>{m.categoria||'Sin categoría'} · {m.temporada||'Sin temporada'}</span>
                                 <span style={{display:'block',fontSize:10,color:'#000000',marginTop:3}}>Retirado{m.retiradoPor ? ' por '+m.retiradoPor : ''}{m.retiradoEn?.seconds ? ' · '+new Date(m.retiradoEn.seconds*1000).toLocaleDateString('es-ES') : ''}</span>
                               </div>
-                              <span style={{fontSize:9,fontWeight:900,letterSpacing:.4,color:'#000000',background:'#fee2e2',padding:'3px 6px',borderRadius:20,flexShrink:0}}>RETIRADO</span>
+                              <span className="premios-retirados-etiqueta" style={{fontSize:9,fontWeight:900,letterSpacing:.4,color:'#000000',background:'#fee2e2',padding:'3px 6px',borderRadius:20,flexShrink:0}}>RETIRADO</span>
                             </article>
                           );
                         })}
