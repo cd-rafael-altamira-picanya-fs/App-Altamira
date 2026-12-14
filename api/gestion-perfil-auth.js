@@ -194,6 +194,27 @@ export default async function handler(req, res) {
           String(decoded.email || '').toLowerCase() !== 'texterdgc@gmail.com') return res.status(401).json({ ok: false });
       return res.status(200).json({ ok: true, profileId: session.profileId, nombre: session.nombre, rol: session.rol });
     }
+    if (action === 'revoke-management-sessions') {
+      const bearer = String(req.headers.authorization || '');
+      if (!bearer.startsWith('Bearer ')) return res.status(401).json({error:'Inicia sesión.'});
+      const decoded = await auth.verifyIdToken(bearer.slice(7), true);
+      const session = readSession(req);
+      if (!session || session.uid !== decoded.uid || decoded.email_verified !== true || String(decoded.email || '').toLowerCase() !== 'texterdgc@gmail.com') return res.status(403).json({error:'Sesión individual no válida.'});
+      const password = req.body?.password;
+      if (!validPassword(password)) return res.status(400).json({error:'Introduce tu contraseña individual.'});
+      const ref = db.collection('gestion_seguridad').doc('perfiles');
+      const revoked = await db.runTransaction(async tx => {
+        const snap = await tx.get(ref);
+        const record = snap.data()?.credenciales?.[session.profileId];
+        if (!record || (record.sessionVersion || 0) !== (session.sessionVersion || 0) || !verifyPassword(password, record)) return false;
+        tx.update(ref, {[`credenciales.${session.profileId}.sessionVersion`]: (record.sessionVersion || 0) + 1});
+        return true;
+      });
+      if (!revoked) return res.status(403).json({error:'Contraseña incorrecta o sesión revocada.'});
+      clearSessionCookie(res);
+      await db.collection('auditoria_seguridad').add({actorUid:decoded.uid,actorProfileId:session.profileId,actorRole:session.rol,action:'revocar_sesiones_gestion',resource:'gestion_seguridad',resourceId:session.profileId,createdAt:FieldValue.serverTimestamp()});
+      return res.status(200).json({ok:true});
+    }
     if (action === 'revoke-own-sessions') {
       const token = String(req.headers.authorization || '').replace(/^Bearer /, '');
       if (!token) return res.status(401).json({error:'Inicia sesión.'});
