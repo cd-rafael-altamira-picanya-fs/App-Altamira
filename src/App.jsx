@@ -4192,6 +4192,38 @@ function combinarListasGoleadores(...listas) {
   return resultado;
 }
 
+function PanelCopiasDeportivas() {
+  const [ocupado, setOcupado] = useState('');
+  const [mensaje, setMensaje] = useState('');
+  async function descargar(coleccion) {
+    setOcupado(coleccion); setMensaje('');
+    try {
+      const token = await auth.currentUser?.getIdToken();
+      if (!token) throw new Error('Inicia sesión de nuevo.');
+      const response = await fetch('/api/historial-jugadores?tipo=copia-deportiva&coleccion=' + encodeURIComponent(coleccion), {
+        credentials: 'same-origin', cache: 'no-store', headers: { Authorization: 'Bearer ' + token }
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'No se pudo generar la copia.');
+      if (data.tipo !== 'copia-deportiva' || data.coleccion !== coleccion || !Array.isArray(data.documentos) || data.total !== data.documentos.length) throw new Error('Copia no válida.');
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      const link = document.createElement('a');
+      link.href = url; link.download = 'altamira-' + coleccion + '-' + data.fecha.slice(0, 10) + '.json';
+      document.body.appendChild(link);
+      try { link.click(); } finally { link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
+      setMensaje('Copia preparada: ' + data.total + ' documentos. Comprueba la carpeta de descargas.');
+    } catch (e) { setMensaje(e.message || 'No se pudo descargar la copia.'); }
+    finally { setOcupado(''); }
+  }
+  return <div className="card form-box">
+    <div className="info-card-title"><Shield size={17}/> Copias de seguridad deportivas</div>
+    <p className="info-card-sub">Exportación manual reservada a Directiva. Guarda los archivos en un lugar privado. No incluye credenciales ni fichas privadas y no modifica los datos del club.</p>
+    <button type="button" disabled={Boolean(ocupado)} onClick={() => descargar('partidos')}>{ocupado === 'partidos' ? 'Preparando…' : 'Descargar copia de partidos'}</button>
+    <button type="button" disabled={Boolean(ocupado)} onClick={() => descargar('clasificacion')}>{ocupado === 'clasificacion' ? 'Preparando…' : 'Descargar copia de clasificaciones'}</button>
+    {mensaje && <p role="status">{mensaje}</p>}
+  </div>;
+}
+
 function PanelAuditoriaPrivada() {
   const [registros,setRegistros]=useState(null);
   const [error,setError]=useState('');
@@ -12327,6 +12359,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
             {perfilSubtab === 'panel-directiva' && isAdmin && perfil?.gestionProfileId === 'directiva' && (
               <section className="gestion-colaboraciones-panel">
                 <PanelAuditoriaPrivada />
+                <PanelCopiasDeportivas />
                 {renderControlRegistroAsistencia()}
 
                 <div className="card gestion-colaboraciones-cabecera">
