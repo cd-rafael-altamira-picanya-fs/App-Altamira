@@ -11,7 +11,7 @@ function validState(state, secret) {
     const b = Buffer.from(expected);
     if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    return data.profileId === 'directiva' && data.uid && data.exp > Math.floor(Date.now() / 1000) ? data : null;
+    return ['directiva','dani','sergio'].includes(data.profileId) && data.uid && data.exp > Math.floor(Date.now() / 1000) ? data : null;
   } catch { return null; }
 }
 
@@ -26,7 +26,7 @@ function uidSesionDirectiva(req, secret) {
     const a = Buffer.from(signature), b = Buffer.from(expected);
     if (a.length !== b.length || !timingSafeEqual(a, b)) return '';
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    return data.profileId === 'directiva' && data.uid && data.exp > Math.floor(Date.now() / 1000) ? String(data.uid) : '';
+    return ['directiva','dani','sergio'].includes(data.profileId) && data.uid && data.exp > Math.floor(Date.now() / 1000) ? data : null;
   } catch { return ''; }
 }
 
@@ -48,8 +48,9 @@ export default async function handler(req, res) {
   const clientSecret = process.env.GMAIL_OAUTH_CLIENT_SECRET;
   const redirectUri = process.env.GMAIL_OAUTH_REDIRECT_URI;
   const estadoOAuth = validState(state, secret || '');
-  const uidSesion = uidSesionDirectiva(req, secret || '');
-  if (!code || !estadoOAuth || !uidSesion || uidSesion !== String(estadoOAuth.uid) || !clientId || !clientSecret || !redirectUri) {
+  const sesionOAuth = uidSesionDirectiva(req, secret || '');
+  const uidSesion = String(sesionOAuth?.uid || '');
+  if (!code || !estadoOAuth || !uidSesion || uidSesion !== String(estadoOAuth.uid) || sesionOAuth?.profileId !== estadoOAuth.profileId || !clientId || !clientSecret || !redirectUri) {
     return res.status(403).send('La autorización de Gmail no coincide con la sesión individual de Directiva.');
   }
   try {
@@ -83,7 +84,7 @@ export default async function handler(req, res) {
       conectado: true,
       actualizadoEn: FieldValue.serverTimestamp()
     }, { merge: true });
-    await db.collection('auditoria_seguridad').add({ actorUid:uidSesion, actorProfileId:'directiva', actorRole:'Directiva', action:'conectar_gmail_oauth', resource:'configuracion_privada', resourceId:'gmail_oauth', createdAt:FieldValue.serverTimestamp() });
+    await db.collection('auditoria_seguridad').add({ actorUid:uidSesion, actorProfileId:sesionOAuth.profileId, actorRole:sesionOAuth.profileId === 'directiva' ? 'Directiva' : 'Entrenador', action:'conectar_gmail_oauth', resource:'configuracion_privada', resourceId:'gmail_oauth', createdAt:FieldValue.serverTimestamp() });
     res.setHeader('Cache-Control', 'no-store');
     return res.status(200).send('Cuenta de Gmail conectada correctamente. Ya puedes cerrar esta ventana.');
   } catch (error) {
