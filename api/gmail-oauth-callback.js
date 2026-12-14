@@ -5,14 +5,29 @@ import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 function validState(state, secret) {
   try {
     const [payload, signature] = String(state || '').split('.');
-    if (!payload || !signature) return false;
+    if (!payload || !signature || !secret) return null;
     const expected = createHmac('sha256', secret).update(payload).digest('base64url');
     const a = Buffer.from(signature);
     const b = Buffer.from(expected);
-    if (a.length !== b.length || !timingSafeEqual(a, b)) return false;
+    if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    return data.profileId === 'directiva' && data.exp >= Math.floor(Date.now() / 1000);
-  } catch { return false; }
+    return data.profileId === 'directiva' && data.uid && data.exp > Math.floor(Date.now() / 1000) ? data : null;
+  } catch { return null; }
+}
+
+function uidSesionDirectiva(req, secret) {
+  try {
+    const raw = String(req.headers.cookie || '').split(';').map(v => v.trim()).find(v => v.startsWith('cdra_gestion_session='));
+    if (!raw) return '';
+    const token = decodeURIComponent(raw.slice('cdra_gestion_session='.length));
+    const [payload, signature] = token.split('.');
+    if (!payload || !signature) return '';
+    const expected = createHmac('sha256', secret).update(payload).digest('base64url');
+    const a = Buffer.from(signature), b = Buffer.from(expected);
+    if (a.length !== b.length || !timingSafeEqual(a, b)) return '';
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    return data.profileId === 'directiva' && data.uid && data.exp > Math.floor(Date.now() / 1000) ? String(data.uid) : '';
+  } catch { return ''; }
 }
 
 function getDb() {
@@ -32,8 +47,10 @@ export default async function handler(req, res) {
   const clientId = process.env.GMAIL_OAUTH_CLIENT_ID;
   const clientSecret = process.env.GMAIL_OAUTH_CLIENT_SECRET;
   const redirectUri = process.env.GMAIL_OAUTH_REDIRECT_URI;
-  if (!code || !validState(state, secret || '') || !clientId || !clientSecret || !redirectUri) {
-    return res.status(400).send('Respuesta OAuth no válida o configuración incompleta.');
+  const estadoOAuth = validState(state, secret || '');
+  const uidSesion = uidSesionDirectiva(req, secret || '');
+  if (!code || !estadoOAuth || !uidSesion || uidSesion !== String(estadoOAuth.uid) || !clientId || !clientSecret || !redirectUri) {
+    return res.status(403).send('La autorización de Gmail no coincide con la sesión individual de Directiva.');
   }
   try {
     const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
@@ -59,12 +76,14 @@ export default async function handler(req, res) {
       return res.status(403).send('La autorización debe realizarse con texterdgc@gmail.com.');
     }
     if (!tokens.refresh_token) throw new Error('Google no devolvió refresh token. Revoca el acceso de la app y vuelve a autorizar.');
-    await getDb().collection('configuracion_privada').doc('gmail_oauth').set({
+    const db = getDb();
+    await db.collection('configuracion_privada').doc('gmail_oauth').set({
       refreshToken: tokens.refresh_token,
       email: user.email,
       conectado: true,
       actualizadoEn: FieldValue.serverTimestamp()
     }, { merge: true });
+    await db.collection('auditoria_seguridad').add({ actorUid:uidSesion, actorProfileId:'directiva', actorRole:'Directiva', action:'conectar_gmail_oauth', resource:'configuracion_privada', resourceId:'gmail_oauth', createdAt:FieldValue.serverTimestamp() });
     res.setHeader('Cache-Control', 'no-store');
     return res.status(200).send('Cuenta de Gmail conectada correctamente. Ya puedes cerrar esta ventana.');
   } catch (error) {
