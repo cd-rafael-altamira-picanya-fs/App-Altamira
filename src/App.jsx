@@ -6672,6 +6672,9 @@ export default function App() {
   const [errorGestionAuth, setErrorGestionAuth] = useState('');
   const [credencialesInicialesGestion, setCredencialesInicialesGestion] = useState(null);
   const [claveActualGestion, setClaveActualGestion] = useState('');
+  const [claveRevocarGestion, setClaveRevocarGestion] = useState('');
+  const [mostrarRevocarGestion, setMostrarRevocarGestion] = useState(false);
+  const [revocandoGestion, setRevocandoGestion] = useState(false);
   const [claveNuevaGestion, setClaveNuevaGestion] = useState('');
   const [claveConfirmGestion, setClaveConfirmGestion] = useState('');
   const [forzarCambioClaveGestion, setForzarCambioClaveGestion] = useState(false);
@@ -8810,6 +8813,23 @@ export default function App() {
     setModoRegistroJugador(false);
     setIdentificadorLoginInput('');
     setPinLoginInput('');
+  };
+
+  const handleRevocarGestion = async (e) => {
+    e.preventDefault();
+    if (revocandoGestion) return;
+    setRevocandoGestion(true);
+    try {
+      const token = await auth.currentUser?.getIdToken(true);
+      if (!token) throw Error('Vuelve a iniciar sesión.');
+      const r = await fetch('/api/gestion-perfil-auth', {method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'revoke-management-sessions',password:claveRevocarGestion})});
+      const d = await r.json();
+      if (!r.ok || !d.ok) throw Error(d.error || 'No se pudo completar la operación.');
+      setMostrarRevocarGestion(false);
+      handleCerrarSesion();
+      mostrarAlerta('Se han cerrado todas las sesiones de tu perfil individual.');
+    } catch(e) { mostrarAlerta(e.message || 'No se pudo cerrar las sesiones.'); }
+    finally { setClaveRevocarGestion(''); setRevocandoGestion(false); }
   };
 
   const handleRevocarSesionesPropias = async () => {
@@ -13205,6 +13225,13 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   <div className="card form-box">
                     <div className="info-card-title">Seguridad de la cuenta</div>
                     <p className="info-card-sub">Tu contraseña individual protege este perfil de gestión.</p>
+                    <button type="button" className="btn-rsvp" onClick={()=>{setClaveRevocarGestion('');setMostrarRevocarGestion(v=>!v);}}>Cerrar todas mis sesiones</button>
+                    {mostrarRevocarGestion && <form onSubmit={handleRevocarGestion} style={{display:'grid',gap:8,marginTop:10}}>
+                      <p className="info-card-sub">Se cerrarán las sesiones de tu perfil en todos los dispositivos, sin afectar a los otros gestores.</p>
+                      <PasswordInput required autoComplete="current-password" placeholder="Contraseña individual" value={claveRevocarGestion} onChange={e=>setClaveRevocarGestion(e.target.value)}/>
+                      <button type="submit" className="btn-primary" disabled={revocandoGestion}>{revocandoGestion?'Cerrando sesiones…':'Confirmar cierre de sesiones'}</button>
+                      <button type="button" className="btn-rsvp" disabled={revocandoGestion} onClick={()=>{setMostrarRevocarGestion(false);setClaveRevocarGestion('');}}>Cancelar</button>
+                    </form>}
                     <button type="button" className="btn-rsvp" onClick={()=>{setClaveActualGestion('');setClaveNuevaGestion('');setClaveConfirmGestion('');setErrorGestionAuth('');setMostrarCambioClaveGestion(true);}}>Cambiar mi contraseña individual</button>
                   </div>
                 )}
