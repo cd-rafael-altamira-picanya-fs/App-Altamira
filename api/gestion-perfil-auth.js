@@ -154,11 +154,18 @@ export default async function handler(req, res) {
       const newPassword = String(req.body?.newPassword || '');
       if (!validPassword(newPassword)) return res.status(400).json({ error: 'La nueva contraseña debe tener entre 8 y 128 caracteres.' });
       const ref = db.collection('gestion_seguridad').doc('perfiles');
-      const snap = await ref.get();
-      const record = snap.data()?.credenciales?.[session.profileId];
-      if (!validPassword(currentPassword) || !verifyPassword(currentPassword, record)) return res.status(401).json({ error: 'La contraseña actual no es correcta.' });
-      const next = { ...record, ...hashPassword(newPassword), mustChangePassword: false, actualizadoEn: FieldValue.serverTimestamp() };
-      await ref.update({ [`credenciales.${session.profileId}`]: next });
+      if (!validPassword(currentPassword)) return res.status(401).json({error:'La contraseña actual no es correcta.'});
+      const nextVersion = await db.runTransaction(async tx => {
+        const snap = await tx.get(ref);
+        const record = snap.data()?.credenciales?.[session.profileId];
+        if (!record || (record.sessionVersion || 0) !== (session.sessionVersion || 0) || !verifyPassword(currentPassword, record)) return null;
+        const version = (record.sessionVersion || 0) + 1;
+        const next = {...record, ...hashPassword(newPassword), sessionVersion:version, mustChangePassword:false, actualizadoEn:FieldValue.serverTimestamp()};
+        tx.update(ref, {[`credenciales.${session.profileId}`]:next});
+        return version;
+      });
+      if (nextVersion === null) return res.status(401).json({error:'Contraseña incorrecta o sesión revocada.'});
+      setSessionCookie(res, makeSession(session.profileId, decoded.uid, nextVersion));
       await db.collection('auditoria_seguridad').add({ actorUid: decoded.uid, actorProfileId: session.profileId, actorRole: session.rol, action: 'cambio_contrasena_gestion', resource: 'gestion_seguridad', resourceId: session.profileId, createdAt: FieldValue.serverTimestamp() });
       return res.status(200).json({ ok: true, mustChangePassword: false });
     }
