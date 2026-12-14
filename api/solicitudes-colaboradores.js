@@ -1,15 +1,16 @@
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 const COOKIE_NAME = 'cdra_gestion_session';
 const ESTADOS = new Set(['pendiente', 'en_contacto', 'aceptada', 'descartada']);
 
-function db() {
+function services() {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
   if (!raw) throw new Error('Servicio de datos no configurado.');
   const app = getApps()[0] || initializeApp({ credential: cert(JSON.parse(raw)) });
-  return getFirestore(app);
+  return { store:getFirestore(app), auth:getAuth(app) };
 }
 
 function verificarDirectiva(req) {
@@ -56,12 +57,21 @@ function serializar(doc) {
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, private');
   res.setHeader('Vary', 'Cookie');
-  if (!verificarDirectiva(req)) return res.status(403).json({ error: 'Solo la Directiva puede consultar y gestionar estas solicitudes.' });
+  const bearer = String(req.headers.authorization || '');
+  const token = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
+  if (!token) return res.status(401).json({ error:'Inicia sesión con la cuenta verificada de gestión.' });
 
   try {
-    const store = db();
+    const { store, auth } = services();
+    const decoded = await auth.verifyIdToken(token);
+    const session = verificarDirectiva(req);
+    if (decoded.email_verified !== true || String(decoded.email || '').trim().toLowerCase() !== 'texterdgc@gmail.com' ||
+        !session || session.uid !== decoded.uid) {
+      return res.status(403).json({ error:'Solo Directiva con su sesión individual vinculada a esta cuenta puede gestionar solicitudes.' });
+    }
     if (req.method === 'GET') {
       const snap = await store.collection('solicitudes_colaboradores').orderBy('creadoEn', 'desc').limit(200).get();
+      await store.collection('auditoria_seguridad').add({ actorUid:decoded.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'consultar_solicitudes_colaboradores', resource:'solicitudes_colaboradores', resourceId:'ultimas_200', createdAt:FieldValue.serverTimestamp() });
       return res.status(200).json({ ok: true, solicitudes: snap.docs.map(serializar) });
     }
 
@@ -80,6 +90,7 @@ export default async function handler(req, res) {
         actualizadoEn: FieldValue.serverTimestamp(),
         actualizadoPor: 'directiva'
       });
+      await store.collection('auditoria_seguridad').add({ actorUid:decoded.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'actualizar_solicitud_colaborador', resource:'solicitudes_colaboradores', resourceId:id, createdAt:FieldValue.serverTimestamp() });
       const updated = await ref.get();
       return res.status(200).json({ ok: true, solicitud: serializar(updated) });
     }
