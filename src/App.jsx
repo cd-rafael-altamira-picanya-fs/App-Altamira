@@ -6862,7 +6862,7 @@ export default function App() {
     const porJugador = new Map();
     const sesiones = new Map();
     for (const registro of registrosAsistenciaSesiones) {
-      if (!registro || !['asistio','falto','justificada','retraso'].includes(String(registro.estado))) continue;
+      if (!registro || !['entrenamiento','partido'].includes(String(registro.tipo)) || !['asistio','falto','justificada','retraso'].includes(String(registro.estado))) continue;
       const clave = String(registro.playerKey || '');
       if (!clave) continue;
       const actual = porJugador.get(clave) || { nombre: registro.nombre || 'Jugador', categoria: registro.categoria || '', entrenamientos: { asistio: 0, falto: 0, justificada: 0, retraso: 0 }, partidos: { asistio: 0, falto: 0, justificada: 0, retraso: 0 } };
@@ -6892,7 +6892,7 @@ export default function App() {
   const registrosAsistenciaPorSesion = useMemo(() => {
     const grupos = new Map();
     for (const registro of registrosAsistenciaSesiones) {
-      if (!registro?.id || !['asistio', 'falto', 'justificada', 'retraso'].includes(String(registro.estado || ''))) continue;
+      if (!registro?.id || !['entrenamiento','partido'].includes(String(registro.tipo || '')) || !['asistio', 'falto', 'justificada', 'retraso'].includes(String(registro.estado || ''))) continue;
       const clave = String(registro.sessionId || registro.id);
       const grupo = grupos.get(clave) || {
         sessionId: clave, tipo: registro.tipo, fecha: registro.fecha,
