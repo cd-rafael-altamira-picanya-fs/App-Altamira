@@ -72,6 +72,9 @@ async function authorizeAttendance(req, adminAuth, requireManagement = false) {
       String(decoded.email || '').trim().toLowerCase() !== 'texterdgc@gmail.com')) {
     return { error: 'La sesión individual de gestión no corresponde a esta cuenta. Vuelve a iniciar sesión.' };
   }
+  if (!management && String(decoded.email || '').trim().toLowerCase() === 'texterdgc@gmail.com') {
+    return { error: 'Valida tu contraseña individual de gestión antes de continuar.' };
+  }
   if (requireManagement && !management) {
     return { error: 'Solo Directiva y entrenadores pueden consultar el control de asistencia.' };
   }
