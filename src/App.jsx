@@ -10835,7 +10835,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
 
                 {top3GoleadoresLiga.map((equipo, indiceEquipo) => (
                   <article key={normalizarCategoria(equipo.equipo) + '-' + indiceEquipo} className="card" style={{ padding: 14, border: '1px solid rgba(202,170,53,.34)', borderLeft: '4px solid #CAAA35', background: 'linear-gradient(145deg,#123252,#0b1c31)' }}>
-                    <h3 style={{ color: '#f4d36a', fontSize: 15, margin: '0 0 10px' }}>{equipo.equipo}</h3>
+                    <h3 className={`goleadores-equipo-titulo ${normalizarCategoria(equipo.equipo).includes('rafael altamira picanya') ? 'altamira' : ''}`} style={{ fontSize: 15, margin: '0 0 10px' }}>{equipo.equipo}</h3>
                     {equipo.goleadores.length === 0 ? (
                       <p className="info-card-sub" style={{ margin: 0 }}>Sin goleadores identificados en las actas consultadas.</p>
                     ) : (
