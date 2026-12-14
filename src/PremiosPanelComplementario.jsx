@@ -221,9 +221,35 @@ export default function PremiosPanelComplementario({
           body { margin:0 !important; }
           .d1-hoja { width:297mm !important; height:210mm !important; }
         }
+      
+        /* Ajustes exclusivos del documento PDF: mayor legibilidad y márgenes uniformes. */
+        .premios-diploma-modelo1 .d1-hoja { padding:3mm !important; border:1.5mm double #caaa35 !important; }
+        .premios-diploma-modelo1 .d1-marco { transform:none !important; padding:3mm 5mm !important; gap:2mm !important; }
+        .premios-diploma-modelo1 .d1-cabecera { padding-left:14% !important; }
+        .premios-diploma-modelo1 .d1-club { font-size:25pt !important; line-height:1.08 !important; }
+        .premios-diploma-modelo1 .d1-sub { font-size:14pt !important; margin-top:1mm !important; }
+        .premios-diploma-modelo1 .d1-contenido { padding:1mm 10% !important; gap:3mm !important; }
+        .premios-diploma-modelo1 .d1-encabezado-contenido { font-size:21pt !important; }
+        .premios-diploma-modelo1 .d1-columna-principal { gap:3mm !important; padding:0 !important; }
+        .premios-diploma-modelo1 .d1-titulo { font-size:29pt !important; }
+        .premios-diploma-modelo1 .d1-intro, .premios-diploma-modelo1 .d1-mensaje { font-size:15pt !important; line-height:1.15 !important; }
+        .premios-diploma-modelo1 .d1-cinta { width:90% !important; font-size:32pt !important; padding:3mm 4mm !important; }
+        .premios-diploma-modelo1 .d1-categoria { font-size:21pt !important; }
+        .premios-diploma-modelo1 .d1-temporada { font-size:17pt !important; }
+        .premios-diploma-modelo1 .d1-fecha { font-size:13pt !important; }
+        .premios-diploma-modelo1 .d1-reconocimientos { font-size:12pt !important; }
+        .premios-diploma-modelo1 .d1-premio-item { font-size:11pt !important; }
+        .premios-diploma-modelo1 .d1-firmas { font-size:15pt !important; }
+        .premios-diploma-modelo1 .d1-bandas { width:29% !important; height:18% !important; }
+        .premios-diploma-modelo1 .d1-laurel { width:10% !important; }
+        @media print { @page { size:A4 portrait; margin:0; } }
+
       </style></head><body></body></html>`);
     printWindow.document.close();
     printWindow.document.body.appendChild(hoja);
+    // El ajuste de escala de pantalla no se hereda en el PDF.
+    const marcoImpresion = hoja.querySelector('.d1-marco');
+    if (marcoImpresion) marcoImpresion.removeAttribute('style');
 
     const prepararImpresion = async () => {
       const imagenes = Array.from(printWindow.document.images);
