@@ -668,7 +668,7 @@ export default async function handler(req, res) {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({ error: user.error });
       if (!['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({ error: 'Solo Directiva puede consultar la auditoría de seguridad.' });
-      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'consultar_auditoria_seguridad', resource:'auditoria_seguridad', resourceId:'ultimos_300' });
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'consultar_auditoria_seguridad', resource:'auditoria_seguridad', resourceId:'ultimos_300' });
       const snap = await db.collection('auditoria_seguridad').orderBy('createdAt', 'desc').limit(300).get();
       return res.status(200).json({ ok: true, registros: snap.docs.map(item => { const d = item.data(); return { id: item.id, actorProfileId: d.actorProfileId || '', actorRole: d.actorRole || '', action: d.action || '', resource: d.resource || '', createdAt: d.createdAt || null }; }) });
     }
@@ -1177,7 +1177,7 @@ export default async function handler(req, res) {
       const jugadorId = String(req.query?.jugadorId || '').trim();
       if (!/^[a-zA-Z0-9_-]{1,180}$/.test(jugadorId)) return res.status(400).json({error:'Selecciona un jugador válido.'});
       const snap = await db.collection('seguimiento_jugadores').where('jugadorId','==',jugadorId).limit(300).get();
-      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'consultar_seguimiento_jugador', resource:'seguimiento_jugadores', resourceId:jugadorId });
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'consultar_seguimiento_jugador', resource:'seguimiento_jugadores', resourceId:jugadorId });
       const registros = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(b.datos?.fecha||'').localeCompare(String(a.datos?.fecha||'')));
       return res.status(200).json({ok:true,registros});
     }
@@ -1192,7 +1192,7 @@ export default async function handler(req, res) {
         const actual = await ref.get();
         if (!actual.exists) return res.status(404).json({error:'La nota ya no existe.'});
         if (!actual.data()?.archivado) await ref.update({archivado:true,archivadoPor:user.management.nombre,archivadoEn:FieldValue.serverTimestamp(),actualizadoEn:FieldValue.serverTimestamp()});
-        await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'archivar_seguimiento_jugador', resource:'seguimiento_jugadores', resourceId:registroId });
+        await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'archivar_seguimiento_jugador', resource:'seguimiento_jugadores', resourceId:registroId });
         return res.status(200).json({ok:true,archivado:true,registroId});
       }
       const jugador = req.body?.jugador || {};
@@ -1230,12 +1230,12 @@ export default async function handler(req, res) {
         if(actual.data()?.archivado) return res.status(409).json({error:'La nota está archivada y no se puede editar.'});
         if(String(actual.data()?.jugadorId||'')!==jugadorId) return res.status(409).json({error:'La nota no pertenece al jugador seleccionado.'});
         await ref.update({datos,actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp()});
-        await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'editar_registro_directiva', resource:config.collection, resourceId:registroId });
+        await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'editar_registro_directiva', resource:config.collection, resourceId:registroId });
         return res.status(200).json({ok:true,registroId});
       }
       const ref=collection.doc();
       await ref.set({jugadorId,nombre,categoria,datos,archivado:false,creadoPor:user.management.nombre,creadoEn:FieldValue.serverTimestamp(),actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp()});
-      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'crear_seguimiento_jugador', resource:'seguimiento_jugadores', resourceId:ref.id });
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'crear_seguimiento_jugador', resource:'seguimiento_jugadores', resourceId:ref.id });
       return res.status(201).json({ok:true,registroId:ref.id});
     }
 
@@ -1258,7 +1258,7 @@ export default async function handler(req, res) {
       const config = areasGestionDirectiva[area];
       if (!config) return res.status(400).json({ error:'El apartado solicitado no es válido.' });
       const snap = await db.collection(config.collection).limit(500).get();
-      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'consultar_area_directiva', resource:config.collection, resourceId:area });
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'consultar_area_directiva', resource:config.collection, resourceId:area });
       const registros = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>{
         const fechaA = a.actualizadoEn?.toDate ? a.actualizadoEn.toDate().getTime() : 0;
         const fechaB = b.actualizadoEn?.toDate ? b.actualizadoEn.toDate().getTime() : 0;
@@ -1273,7 +1273,7 @@ export default async function handler(req, res) {
       if (user.error) return res.status(403).json({ error: user.error });
       if (!['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({ error: 'Solo Directiva puede consultar estas tareas.' });
       const snap = await db.collection('tareas_directiva').limit(300).get();
-      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'consultar_tareas_directiva', resource:'tareas_directiva', resourceId:'listado' });
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'consultar_tareas_directiva', resource:'tareas_directiva', resourceId:'listado' });
       const tareas = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => {
         const fechaA = String(a.fechaLimite || '9999-12-31');
         const fechaB = String(b.fechaLimite || '9999-12-31');
@@ -1688,7 +1688,7 @@ export default async function handler(req, res) {
       }
       if (!['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({ error: 'Solo Directiva puede eliminar definitivamente eventos.' });
       await trashRef.delete();
-      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'eliminar_definitivamente_evento', resource:'papelera_eventos_club', resourceId:eventId });
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'eliminar_definitivamente_evento', resource:'papelera_eventos_club', resourceId:eventId });
       return res.status(200).json({ ok: true, eventId, permanentlyDeleted: true });
     }
 
