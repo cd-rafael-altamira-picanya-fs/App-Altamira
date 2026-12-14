@@ -4650,12 +4650,7 @@ function TablaClasificacionFFCV({ filas = [] }) {
           })}</tbody>
         </table>
       </div>
-      <div style={{ color: '#dbeafe', fontSize: 11, marginTop: 9 }}>Cl           </div>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
+      <div style={{ color: '#dbeafe', fontSize: 11, marginTop: 9 }}>Clasificación transcrita de la FFCV. Desliza horizontalmente para ver todas las columnas.</div>
     </div>
   );
 }
