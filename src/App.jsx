@@ -4275,6 +4275,36 @@ function PanelRevisionAsistencia({ perfiles }) {
   </section>;
 }
 
+function PanelComprobacionEdad({perfiles}){
+  const [id,setId]=useState('');
+  const [fecha,setFecha]=useState('');
+  const [confirmado,setConfirmado]=useState(false);
+  const [ocupado,setOcupado]=useState(false);
+  const [mensaje,setMensaje]=useState('');
+  async function guardar(){
+    if(ocupado||!id||!fecha||!confirmado)return;
+    setOcupado(true);setMensaje('');
+    try{
+      const token=await auth.currentUser?.getIdToken();
+      if(!token)throw new Error('Inicia sesión.');
+      const res=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action:'comprobar-edad-directiva',perfilId:id,fechaComprobada:fecha,confirmacion:true})});
+      const data=await res.json();
+      if(!res.ok||!data.ok)throw new Error(data.error||'No se pudo registrar la comprobación.');
+      setMensaje('Comprobación documental registrada.');
+    }catch(e){setMensaje(e.message);}
+    finally{setOcupado(false);setFecha('');setConfirmado(false);}
+  }
+  return <section className="card form-box">
+    <div className="info-card-title">Comprobación documental de edad</div>
+    <p className="info-card-sub">Introduce únicamente la fecha comprobada presencialmente. No adjuntes documentos de identidad. Esta revisión no concede acceso familiar.</p>
+    <label>Jugador<select className="field-input" disabled={ocupado} value={id} onChange={e=>{setId(e.target.value);setFecha('');setConfirmado(false);setMensaje('');}}><option value="">Seleccionar jugador</option>{(Array.isArray(perfiles)?perfiles:[]).filter(p=>p?.rol==='Jugador'&&p.id).map(p=><option key={p.id} value={p.id}>{p.nombre} · {p.categoria}</option>)}</select></label>
+    <label>Fecha comprobada<input className="field-input" type="date" disabled={ocupado||!id} value={fecha} max={new Date().toISOString().slice(0,10)} onChange={e=>{setFecha(e.target.value);setConfirmado(false);setMensaje('');}}/></label>
+    <label><input type="checkbox" disabled={ocupado||!id||!fecha} checked={confirmado} onChange={e=>setConfirmado(e.target.checked)}/> He comprobado la identidad y la fecha de nacimiento mediante documentación válida.</label>
+    <button type="button" className="btn-primary" disabled={ocupado||!id||!fecha||!confirmado} onClick={guardar}>Registrar comprobación</button>
+    {mensaje&&<p role="status">{mensaje}</p>}
+  </section>;
+}
+
 function PanelRevisionFamiliares({perfiles}){
   const [id,setId]=useState('');
   const [lista,setLista]=useState(null);
@@ -12780,6 +12810,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 <PanelRevisionCopiaDeportiva />
                 <PanelTutoresDirectiva perfiles={perfilesClub} />
                 <PanelRevisionFamiliares perfiles={perfilesClub} />
+                <PanelComprobacionEdad perfiles={perfilesClub} />
                 <PanelRevisionAsistencia perfiles={perfilesClub} />
                 {renderControlRegistroAsistencia()}
 
