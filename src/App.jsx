@@ -10250,7 +10250,7 @@ export default function App() {
                   const response=await fetch('/api/gestion-perfil-auth',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(firebaseToken||'')},body:JSON.stringify({action:'change',currentPassword:claveActualGestion,newPassword:claveNuevaGestion})});
                   const data=await response.json();
                   if(!response.ok) throw new Error(data.error||'No se pudo cambiar la contraseña.');
-                  setForzarCambioClaveGestion(false);setMostrarCambioClaveGestion(false);if(forzarCambioClaveGestion){guardarLocalSeguro('cdra_sesion_activa','1');setSesionIniciada(true);irAAvisosAlEntrar();}setClaveActualGestion('');setClaveNuevaGestion('');setClaveConfirmGestion('');setErrorGestionAuth('');
+                  setForzarCambioClaveGestion(false);setMostrarCambioClaveGestion(false);if(forzarCambioClaveGestion){const autorizado=['directiva','dani','sergio'].includes(perfil?.gestionProfileId);setIsAdmin(autorizado);if(autorizado)guardarLocalSeguro('cdra_admin_activa','1');guardarLocalSeguro('cdra_sesion_activa','1');setSesionIniciada(true);irAAvisosAlEntrar();}setClaveActualGestion('');setClaveNuevaGestion('');setClaveConfirmGestion('');setErrorGestionAuth('');
                 } catch(err){setErrorGestionAuth(err.message||'No se pudo cambiar la contraseña.');}
               }}>
                 <h2 style={{marginTop:0}}>{forzarCambioClaveGestion?'Crea tu contraseña personal':'Cambiar contraseña individual'}</h2>
