@@ -51,6 +51,13 @@ async function registrarAuditoriaSeguridad(db, { actorUid = '', actorProfileId =
   });
 }
 
+async function gestionSessionIsCurrent(management) {
+  if (!management) return false;
+  const snap = await getFirestore().collection('gestion_seguridad').doc('perfiles').get();
+  const record = snap.data()?.credenciales?.[management.profileId];
+  return Boolean(record && (record.sessionVersion || 0) === (management.sessionVersion || 0));
+}
+
 async function authorizeAttendance(req, adminAuth, requireManagement = false) {
   const bearer = String(req.headers.authorization || '');
   const token = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
@@ -60,6 +67,7 @@ async function authorizeAttendance(req, adminAuth, requireManagement = false) {
     return { error: 'Necesitas una cuenta del club con el correo verificado.' };
   }
   const management = session(req);
+  if (management && !(await gestionSessionIsCurrent(management))) return { error: 'La sesión individual ha sido revocada. Vuelve a iniciar sesión.' };
   if (management && (management.uid !== decoded.uid ||
       String(decoded.email || '').trim().toLowerCase() !== 'texterdgc@gmail.com')) {
     return { error: 'La sesión individual de gestión no corresponde a esta cuenta. Vuelve a iniciar sesión.' };
@@ -89,7 +97,7 @@ async function authorize(req, adminAuth) {
     return { error: 'Solo la cuenta verificada de gestión puede acceder al historial.' };
   }
   const profile = session(req);
-  if (!profile || profile.uid !== decoded.uid) return { error: 'Valida tu contraseña individual de Directiva o Entrenador.' };
+  if (!profile || profile.uid !== decoded.uid || !(await gestionSessionIsCurrent(profile))) return { error: 'Valida tu contraseña individual de Directiva o Entrenador.' };
   return { profile };
 }
 
