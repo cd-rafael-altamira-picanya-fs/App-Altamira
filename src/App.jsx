@@ -13884,6 +13884,23 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
     <select aria-label="Cuenta del jugador" value={perfilId} disabled={ocupado||!jugadorId} onChange={e=>setPerfilId(e.target.value)}><option value="">Seleccionar cuenta</option>{(Array.isArray(perfiles)?perfiles:[]).filter(p=>p.id&&p.rol==='Jugador'&&String(p.nombre||'').trim().toLowerCase()===String(jugadores.find(j=>String(j.id)===jugadorId)?.nombre||'').trim().toLowerCase()).map(p=><option key={p.id} value={String(p.id)}>{p.nombre} · {p.categoria} · {p.correo}</option>)}</select>
     <button type="button" className="btn-rsvp" disabled={ocupado||!jugadorId||!perfilId} onClick={vincular}>Confirmar vínculo</button>
     {mensaje&&<p role="status">{mensaje}</p>}
-    {cargado===partidoId&&partidoId&&<><h3>Jugadores convocados</h3>{registros.filter(r=>r.estado==='convocado').map(r=><p key={r.jugadorId}>{jugadores.find(j=>String(j.id)===r.jugadorId)?.nombre||r.jugadorId}</p>)}{!registros.some(r=>r.estado==='convocado')&&<p>Sin convocados.</p>}</>}
+    {cargado===partidoId&&partidoId&&(()=>{
+      const partido=partidos.find(p=>String(p.id)===partidoId);
+      const registrados=new Map(registros.map(r=>[String(r.jugadorId),r.estado]));
+      const pendientes=jugadores.filter(j=>j.id&&j.nombre&&convocatoriaCompatible(partido,j)&&!registrados.has(String(j.id)));
+      const grupos=[
+        {titulo:'Convocados',items:registros.filter(r=>r.estado==='convocado').map(r=>({id:r.jugadorId,nombre:jugadores.find(j=>String(j.id)===String(r.jugadorId))?.nombre||r.jugadorId}))},
+        {titulo:'Desconvocados',items:registros.filter(r=>r.estado==='desconvocado').map(r=>({id:r.jugadorId,nombre:jugadores.find(j=>String(j.id)===String(r.jugadorId))?.nombre||r.jugadorId}))},
+        {titulo:'Pendientes de decisión',items:pendientes}
+      ];
+      return <div style={{display:'grid',gap:10}}>
+        <h3>Seguimiento de la convocatoria</h3>
+        <p>Estos estados no representan asistencia ni confirmación de disponibilidad.</p>
+        {grupos.map(g=><section key={g.titulo} style={{border:'1px solid rgba(202,170,53,.4)',borderRadius:10,padding:12}}>
+          <h4 style={{color:'#f4d36a',margin:'0 0 8px'}}>{g.titulo} ({g.items.length})</h4>
+          {g.items.length?g.items.map(j=><p key={j.id} style={{margin:'4px 0'}}>{j.nombre}</p>):<p>Sin jugadores en este estado.</p>}
+        </section>)}
+      </div>;
+    })()}
   </section>;
 }
