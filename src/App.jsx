@@ -13057,7 +13057,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               </section>
             )}
 
-            {(['directiva-tareas','directiva-documentos','directiva-economia','directiva-seguimiento','directiva-agenda'].includes(perfilSubtab) || Boolean(AREAS_GESTION_DIRECTIVA[perfilSubtab])) && isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && (
+            {(['directiva-tareas','directiva-documentos','directiva-economia','directiva-seguimiento','directiva-agenda'].includes(perfilSubtab) || Boolean(AREAS_GESTION_DIRECTIVA[perfilSubtab])) && isAdmin && (perfilSubtab === 'directiva-tareas' ? perfil?.gestionProfileId === 'directiva' : ['directiva','dani','sergio'].includes(perfil?.gestionProfileId)) && (
               <section className="gestion-colaboraciones-panel">
                 <div className="card gestion-colaboraciones-cabecera">
                   <div className="info-card-title"><Shield size={19}/> Área de gestión de Directiva</div>
