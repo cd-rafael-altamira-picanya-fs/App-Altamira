@@ -20,11 +20,12 @@ export const auth = getAuth(app);
 // en IndexedDB del móvil después de cerrar sesión. Se limpia la copia local
 // heredada cuando no hay otra pestaña usando Firestore y se continúa siempre
 // con caché solo en memoria. No se elimina ni modifica ningún documento remoto.
+const firestore = initializeFirestore(app, {
+  localCache: memoryLocalCache()
+});
 try {
-  await clearIndexedDbPersistence(app);
+  await clearIndexedDbPersistence(firestore);
 } catch (error) {
   console.warn('No se pudo limpiar la caché Firestore heredada (puede haber otra pestaña abierta):', error?.code || error?.message || error);
 }
-export const db = initializeFirestore(app, {
-  localCache: memoryLocalCache()
-});
+export const db = firestore;
