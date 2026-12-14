@@ -307,6 +307,32 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true,verificado:decision==='verificar'});
     }
 
+    // Edición de un contacto adicional por su titular, con pérdida de verificación.
+    if(req.method==='POST' && req.body?.action==='editar-contacto-adicional'){
+      const user=await authorizeAttendance(req,auth,false);
+      if(user.error||user.management)return res.status(403).json({error:'Solo el titular de la ficha.'});
+      const id=String(req.body?.perfilId||''), contactoId=String(req.body?.contactoId||'');
+      if(!id||id.includes('/')||id==='.'||id==='..'||Buffer.byteLength(id,'utf8')>1500||!/^[a-f0-9]{64}$/.test(contactoId))return res.status(400).json({error:'Ficha o contacto no válido.'});
+      const nombre=String(req.body?.nombre||'').trim(),telefono=String(req.body?.telefono||'').trim(),relacion=String(req.body?.relacion||'');
+      const numero=telefono.replace(/[^0-9]/g,'');
+      if(nombre.length<2||nombre.length>120||!/^[+0-9 ()-]{7,25}$/.test(telefono)||numero.length<7||!['madre','padre','tutor_legal','otro_familiar'].includes(relacion)||req.body?.autorizacionContacto!==true)return res.status(400).json({error:'Comprueba los datos y la autorización.'});
+      const nuevoId=createHash('sha256').update(numero).digest('hex');
+      const ref=db.collection('contactos_familiares_adicionales').doc(id);
+      const ok=await db.runTransaction(async tx=>{
+        const p=await tx.get(db.collection('perfiles').doc(id)),d=await tx.get(ref),principal=await tx.get(db.collection('contactos_tutores_privados').doc(id));
+        if(p.data()?.authUid!==user.uid||p.data()?.rol!=='Jugador')return false;
+        const contactos=d.data()?.contactos;
+        if(!Array.isArray(contactos))return false;
+        const anterior=contactos.find(c=>c.id===contactoId);
+        if(!anterior||anterior.nombre!==req.body?.nombreAnterior||anterior.telefono!==req.body?.telefonoAnterior||anterior.relacion!==req.body?.relacionAnterior||contactos.some(c=>c.id!==contactoId&&c.id===nuevoId)||String(principal.data()?.telefono||'').replace(/[^0-9]/g,'')===numero)return false;
+        tx.update(ref,{contactos:contactos.map(c=>c.id===contactoId?{...c,id:nuevoId,nombre,telefono,relacion,verificado:false,revisadoEn:null,revisadoPor:null}:c),actualizadoEn:FieldValue.serverTimestamp()});
+        tx.set(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorRole:'Jugador',action:'editar_contacto_adicional',resource:'contactos_familiares_adicionales',resourceId:id,createdAt:FieldValue.serverTimestamp()});
+        return true;
+      });
+      if(!ok)return res.status(409).json({error:'Contacto cambiado, duplicado o no autorizado. Vuelve a consultar.'});
+      return res.status(200).json({ok:true,verificado:false});
+    }
+
     // Contactos adicionales: independientes del contacto principal y sin permisos de acceso.
     if ((req.method === 'GET' && req.query?.tipo === 'mis-contactos-adicionales') ||
         (req.method === 'POST' && req.body?.action === 'anadir-contacto-adicional')) {
