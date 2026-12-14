@@ -1419,6 +1419,30 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, total: snap.size, resumen });
     }
 
+    // Confirmación individual de vínculo histórico por Directiva; nunca reasigna un vínculo existente.
+    if (req.method === 'POST' && req.body?.action === 'confirmar-vinculo-asistencia') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error || user.management?.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva.'});
+      const credentials = await db.collection('gestion_seguridad').doc('perfiles').get();
+      if (credentials.data()?.credenciales?.directiva?.mustChangePassword !== false) return res.status(403).json({error:'Actualiza primero tu contraseña individual.'});
+      const perfilId = String(req.body?.perfilId || '');
+      const registroId = String(req.body?.registroId || '');
+      const valido = id => id && !id.includes('/') && id !== '.' && id !== '..' && Buffer.byteLength(id,'utf8') <= 1500;
+      if (!valido(perfilId) || !valido(registroId) || req.body?.identidadComprobada !== true) return res.status(400).json({error:'Confirma la identidad individual antes de vincular.'});
+      const perfilRef = db.collection('perfiles').doc(perfilId);
+      const registroRef = db.collection('asistencias_sesiones').doc(registroId);
+      const resultado = await db.runTransaction(async tx => {
+        const [p,r] = await Promise.all([tx.get(perfilRef),tx.get(registroRef)]);
+        const ficha = p.data(), registro = r.data();
+        if (!ficha || ficha.rol !== 'Jugador' || !ficha.authUid || !registro || registro.perfilId || registro.nombre !== ficha.nombre || registro.categoria !== ficha.categoria) return false;
+        tx.update(registroRef,{perfilId,vinculadoEn:FieldValue.serverTimestamp(),vinculadoPor:user.management.profileId});
+        tx.set(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:'Directiva',action:'confirmar_vinculo_asistencia',resource:'asistencias_sesiones',resourceId:registroId,createdAt:FieldValue.serverTimestamp()});
+        return true;
+      });
+      if (!resultado) return res.status(409).json({error:'Registro ya vinculado, ficha no válida o datos incompatibles.'});
+      return res.status(200).json({ok:true});
+    }
+
     // Revisión de vínculos históricos: consulta individual, sin modificar asistencias.
     if (req.method === 'GET' && req.query?.tipo === 'revisar-vinculo-asistencia') {
       const user = await authorizeAttendance(req, auth, true);
