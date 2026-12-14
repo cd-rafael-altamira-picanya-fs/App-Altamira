@@ -1,0 +1,32 @@
+name: Verificacion de pruebas
+on:
+  push:
+    branches:
+      - pruebas
+    paths:
+      - 'api/**'
+      - 'src/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.*'
+      - '.github/workflows/pruebas.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Obtener codigo
+        uses: actions/checkout@v4
+      - name: Configurar Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Probar serializacion de copias Firestore
+        run: npm run test:backup
+      - name: Compilar aplicacion
+        run: npm run build
