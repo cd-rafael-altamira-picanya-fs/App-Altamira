@@ -110,7 +110,7 @@ export default function PremiosPanelComplementario({
   const totalCategorias = new Set(activos.map(p => p.categoria).filter(Boolean)).size;
   const imprimirDiploma = () => {
     if (!jugadorDiploma) return;
-    const diploma = document.querySelector('.premios-panel-diploma .premios-diploma-print');
+    const diploma = document.querySelector('.premios-panel-diploma');
     if (!diploma) return;
     const printWindow = window.open('', '_blank');
     if (!printWindow) {
@@ -119,6 +119,11 @@ export default function PremiosPanelComplementario({
     }
     const styles = [...document.querySelectorAll('style, link[rel="stylesheet"]')]
       .map(node => node.outerHTML).join('\n');
+    printWindow.onload = () => {
+      printWindow.focus();
+      printWindow.print();
+    };
+    printWindow.onafterprint = () => printWindow.close();
     printWindow.document.open();
     printWindow.document.write(`<!doctype html>
       <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -127,7 +132,7 @@ export default function PremiosPanelComplementario({
         @page { size: A4 landscape; margin: 0; }
         html, body { width:297mm!important; height:210mm!important; min-width:297mm!important; min-height:210mm!important; margin:0!important; padding:0!important; overflow:hidden!important; background:#fff!important; }
         body { display:block!important; }
-        .premios-diploma-print { display:block!important; position:static!important; width:297mm!important; height:210mm!important; max-width:none!important; max-height:210mm!important; margin:0!important; padding:0!important; overflow:hidden!important; box-sizing:border-box!important; }
+        .premios-panel-diploma { display:block!important; position:static!important; width:297mm!important; height:210mm!important; max-width:none!important; min-height:0!important; margin:0!important; padding:0!important; border:0!important; overflow:hidden!important; box-sizing:border-box!important; page-break-after:avoid!important; break-after:avoid-page!important; }\n        .premios-diploma-print { display:block!important; position:static!important; width:297mm!important; height:210mm!important; max-width:none!important; max-height:210mm!important; margin:0!important; padding:0!important; overflow:hidden!important; box-sizing:border-box!important; }
         .premios-diploma-modelo1 { width:297mm!important; height:210mm!important; max-width:none!important; margin:0!important; }
         .premios-diploma-modelo1 .d1-hoja { display:block!important; position:relative!important; width:297mm!important; height:210mm!important; min-height:0!important; max-width:none!important; aspect-ratio:auto!important; margin:0!important; padding:5mm!important; box-sizing:border-box!important; overflow:hidden!important; border:2mm double #caaa35!important; break-inside:avoid!important; page-break-inside:avoid!important; -webkit-print-color-adjust:exact!important; print-color-adjust:exact!important; }
         .premios-diploma-modelo1 .d1-marco { height:100%!important; min-height:0!important; padding:4mm 7mm!important; box-sizing:border-box!important; }
@@ -135,11 +140,6 @@ export default function PremiosPanelComplementario({
         .premios-no-print { display:none!important; }
       </style></head><body>${diploma.outerHTML}</body></html>`);
     printWindow.document.close();
-    printWindow.onload = () => {
-      printWindow.focus();
-      printWindow.print();
-    };
-    printWindow.onafterprint = () => printWindow.close();
   };
   const temporadasDiploma = [...new Set((jugadorDiploma?.premios || []).map(p => String(p.temporada || '').trim()).filter(Boolean))];
   const temporadaDiploma = temporadasDiploma.join(' · ') || temporadaActual;
