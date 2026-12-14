@@ -274,7 +274,13 @@ export default async function handler(req, res) {
       try {
         await enviarCodigoVerificacion(db, email, codigo);
       } catch (error) {
-        await verificationRef.set({codeHash: null, caducaEn: 0, intentos: 0, actualizadoEn: FieldValue.serverTimestamp()}, {merge: true}).catch(() => {});
+        await db.runTransaction(async tx => {
+          const snap = await tx.get(verificationRef);
+          const actual = snap.exists ? snap.data() : null;
+          if (actual?.codeHash === codeHash && actual.caducaEn === ahora + 10 * 60 * 1000) {
+            tx.update(verificationRef, {codeHash:null, caducaEn:0, intentos:0, actualizadoEn:FieldValue.serverTimestamp()});
+          }
+        }).catch(() => {});
         throw error;
       }
       return res.status(200).json({ok:true,codigoEnviado:true});
