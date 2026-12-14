@@ -13788,12 +13788,13 @@ function PanelMisConvocatorias({partidos,uid}) {
 
 function MiConvocatoriaPartido({partidoId, uid}) {
   const [consulta,setConsulta]=useState(null);
+  const [plan,setPlan]=useState(null);
   const [ocupado,setOcupado]=useState(false);
   const vigente=useRef(true);
   useEffect(()=>{vigente.current=true;return()=>{vigente.current=false;};},[]);
   async function consultar(){
     if(ocupado)return;
-    setOcupado(true);setConsulta(null);
+    setOcupado(true);setConsulta(null);setPlan(null);
     try{
       const usuario=auth.currentUser;
       if(!usuario||usuario.uid!==uid)throw new Error('Sesión no disponible.');
@@ -13801,13 +13802,17 @@ function MiConvocatoriaPartido({partidoId, uid}) {
       const r=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action:'mi-convocatoria',partidoId})});
       const data=await r.json();
       if(!r.ok||!data.ok)throw new Error(data.error||'No se pudo consultar.');
-      if(vigente.current&&auth.currentUser?.uid===uid)setConsulta(data.estado==='convocado'?'Convocado/a':data.estado==='desconvocado'?'Desconvocado/a':'Sin convocatoria registrada o vínculo pendiente.');
+      if(vigente.current&&auth.currentUser?.uid===uid){
+        setConsulta(data.estado==='convocado'?'Convocado/a':data.estado==='desconvocado'?'Desconvocado/a':'Sin convocatoria registrada o vínculo pendiente.');
+        setPlan(data.estado==='convocado'&&data.plan?data.plan:null);
+      }
     }catch(e){if(vigente.current)setConsulta('No se pudo consultar tu convocatoria. Inténtalo de nuevo.');}
     finally{if(vigente.current)setOcupado(false);}
   }
   return <div style={{marginTop:8}} onClick={e=>e.stopPropagation()}>
     <button type="button" className="btn-rsvp" disabled={ocupado} onClick={consultar}>{ocupado?'Consultando…':'Consultar mi convocatoria'}</button>
     {consulta&&<p role="status" style={{color:'#f4d36a',margin:'6px 0'}}>{consulta}</p>}
+    {plan&&<section style={{border:'1px solid rgba(202,170,53,.4)',borderRadius:10,padding:10,marginTop:8}}><h4 style={{color:'#f4d36a'}}>Plan de reunión</h4><p>Punto: {plan.punto}</p><p>Fecha: {plan.fecha}</p><p>Hora de reunión: {plan.hora}</p><p style={{fontSize:12}}>Consulta de nuevo antes de salir para comprobar posibles cambios.</p></section>}
   </div>;
 }
 
