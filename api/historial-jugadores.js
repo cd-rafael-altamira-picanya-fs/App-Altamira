@@ -451,6 +451,7 @@ export default async function handler(req, res) {
         db.collection('medallas_jugadores').limit(2001).get(),
         db.collection('plantilla').limit(1001).get()
       ]);
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'actualizar_medallas_automaticas', resource:'medallas_jugadores', resourceId:'calculo' });
       if (asistenciasSnap.size > 5000 || medallasSnap.size > 2000 || plantillaSnap.size > 1000) {
         return res.status(409).json({
           error: 'La actualización automática se ha detenido por superar el límite seguro de registros. No se ha concedido ninguna medalla; solicita una revisión antes de continuar.'
@@ -763,7 +764,7 @@ export default async function handler(req, res) {
         const actual = await ref.get();
         if (!actual.exists) return res.status(404).json({error:'La nota ya no existe.'});
         if (!actual.data()?.archivado) await ref.update({archivado:true,archivadoPor:user.management.nombre,archivadoEn:FieldValue.serverTimestamp(),actualizadoEn:FieldValue.serverTimestamp()});
-        await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'archivar_registro_interno', resource:'registros_internos', resourceId:registroId });
+        await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'archivar_seguimiento_jugador', resource:'seguimiento_jugadores', resourceId:registroId });
         return res.status(200).json({ok:true,archivado:true,registroId});
       }
       const jugador = req.body?.jugador || {};
@@ -801,7 +802,7 @@ export default async function handler(req, res) {
         if(actual.data()?.archivado) return res.status(409).json({error:'La nota está archivada y no se puede editar.'});
         if(String(actual.data()?.jugadorId||'')!==jugadorId) return res.status(409).json({error:'La nota no pertenece al jugador seleccionado.'});
         await ref.update({datos,actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp()});
-        await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'editar_seguimiento_jugador_o_registro_directiva', resource:'registros_gestion', resourceId:registroId });
+        await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'editar_registro_directiva', resource:config.collection, resourceId:registroId });
         return res.status(200).json({ok:true,registroId});
       }
       const ref=collection.doc();
@@ -867,7 +868,7 @@ export default async function handler(req, res) {
         const actual = await ref.get();
         if (!actual.exists) return res.status(404).json({error:'El registro ya no existe.'});
         if (!actual.data()?.archivado) await ref.update({archivado:true,archivadoPor:user.management.nombre,archivadoEn:FieldValue.serverTimestamp(),actualizadoEn:FieldValue.serverTimestamp()});
-        await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'archivar_registro_interno', resource:'registros_internos', resourceId:registroId });
+        await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'archivar_registro_directiva', resource:config.collection, resourceId:registroId });
         return res.status(200).json({ok:true,archivado:true,registroId});
       }
       const raw = req.body?.datos && typeof req.body.datos === 'object' ? req.body.datos : {};
@@ -927,6 +928,7 @@ export default async function handler(req, res) {
       }
       const nuevaRef = db.collection(config.collection).doc();
       await nuevaRef.set({datos,archivado:false,creadoPor:user.management.nombre,creadoEn:FieldValue.serverTimestamp(),actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp()});
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'crear_registro_directiva', resource:config.collection, resourceId:nuevaRef.id });
       return res.status(201).json({ok:true,registroId:nuevaRef.id});
     }
 
