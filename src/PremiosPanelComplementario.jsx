@@ -149,23 +149,6 @@ export default function PremiosPanelComplementario({
         .medallas-club-section > .card:last-child { background: linear-gradient(145deg,#102b4e,#0b1c31) !important; color: #ffffff !important; border: 1px solid rgba(202,170,53,.65) !important; }
         .medallas-club-section > .card:last-child li { color: #ffffff !important; }
         .medallas-club-section > .card:last-child p { color: #e2e8f0 !important; }
-        @page { size: A4 landscape; margin: 0; }
-        @media print {
-          html, body { width: 297mm !important; height: 210mm !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
-          body * { visibility: hidden !important; }
-          .premios-diploma-print, .premios-diploma-print * { visibility: visible !important; }
-          .premios-diploma-print {
-            position: fixed !important; left: 0 !important; top: 0 !important;
-            width: 297mm !important; height: 210mm !important; max-height: 210mm !important;
-            margin: 0 !important; padding: 10mm !important; box-sizing: border-box !important;
-            overflow: hidden !important; background: #fff !important; color: #102b4e !important;
-            border: 2mm double #caaa35 !important; border-radius: 0 !important;
-            print-color-adjust: exact !important; -webkit-print-color-adjust: exact !important;
-            page-break-after: avoid !important; break-inside: avoid !important;
-          }
-          .premios-diploma-interior { height: 100% !important; box-sizing: border-box !important; padding: 7mm !important; border: .5mm solid #d8bd68 !important; }
-          .premios-no-print { display: none !important; }
-        }
         .premios-diploma-hoja { position:relative; width:100%; aspect-ratio:297 / 210; min-height:560px; box-sizing:border-box; overflow:hidden; padding:2.5%; background:#fffdf7; color:#102b4e; border:5px double #caaa35; box-shadow:inset 0 0 0 5px #fffdf7,inset 0 0 0 6px #dfc77c; }
         .premios-diploma-marco { height:100%; min-height:0; box-sizing:border-box; border:1px solid #dfc77c; padding:2.2%; display:flex; flex-direction:column; align-items:center; justify-content:space-between; position:relative; }
         .premios-diploma-ornamento { color:#b18b2d; letter-spacing:8px; font-size:12px; line-height:1; }
@@ -173,21 +156,6 @@ export default function PremiosPanelComplementario({
         .premios-diploma-nombre { font-family:Georgia,serif; font-size:clamp(22px,3.2vw,38px); line-height:1.12; color:#9a7a18; font-weight:700; overflow-wrap:anywhere; }
         .premios-diploma-lista { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px 18px; width:90%; max-width:900px; margin:8px auto; text-align:left; }
         .premios-diploma-premio { font-size:clamp(9px,1vw,12px); color:#102b4e; padding:3px 0; border-bottom:1px solid #eadfbf; break-inside:avoid; }
-        @page { size:A4 landscape; margin:0; }
-        @media print {
-          html, body, #root { width:297mm !important; height:210mm !important; min-height:0 !important; margin:0 !important; padding:0 !important; background:#fff !important; }
-          body * { visibility:hidden !important; }
-          .premios-panel-diploma, .premios-panel-diploma * { visibility:visible !important; }
-          .premios-panel-diploma { position:static !important; display:block !important; width:297mm !important; height:210mm !important; max-width:none !important; margin:0 !important; padding:0 !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; background:#fff !important; }
-          .premios-diploma-print { position:fixed !important; left:0 !important; top:0 !important; width:297mm !important; height:210mm !important; margin:0 !important; padding:5mm !important; box-sizing:border-box !important; overflow:hidden !important; background:#fffdf7 !important; color:#102b4e !important; }
-          .premios-diploma-hoja { width:100% !important; height:100% !important; min-height:0 !important; aspect-ratio:auto !important; padding:5mm !important; border:2mm double #caaa35 !important; box-shadow:inset 0 0 0 1.5mm #fffdf7,inset 0 0 0 1.8mm #dfc77c !important; print-color-adjust:exact !important; -webkit-print-color-adjust:exact !important; }
-          .premios-diploma-marco { padding:4mm !important; }
-          .premios-diploma-laureles { max-width:95mm !important; }
-          .premios-diploma-nombre { font-size:27pt !important; }
-          .premios-diploma-premio { font-size:8.5pt !important; }
-          .premios-no-print { display:none !important; }
-        }
-
         /* Modelo 1 elegido: diploma clásico blanco, azul marino y oro. */
         .premios-diploma-modelo1 { width:100%; max-width:1100px; margin:0 auto; }
         .premios-diploma-modelo1 .d1-hoja { position:relative; isolation:isolate; overflow:hidden; width:100%; aspect-ratio:297/210; min-height:560px; box-sizing:border-box; padding:2.2%; background:#fff; color:#102b4e; border:5px double #caaa35; box-shadow:inset 0 0 0 5px #fff,inset 0 0 0 7px #dfc77c; }
@@ -216,15 +184,39 @@ export default function PremiosPanelComplementario({
         .premios-diploma-modelo1 .d1-laurel.izq { left:1.5%; }
         .premios-diploma-modelo1 .d1-laurel.der { right:1.5%; transform:scaleX(-1); }
         @media print {
-          @page { size:A4 landscape; margin:0; }
-          html,body,#root { width:297mm!important; height:210mm!important; margin:0!important; padding:0!important; background:#fff!important; }
-          body * { visibility:hidden!important; }
-          .premios-panel-diploma,.premios-panel-diploma * { visibility:visible!important; }
-          .premios-panel-diploma { position:static!important; width:297mm!important; height:210mm!important; margin:0!important; padding:0!important; border:0!important; box-shadow:none!important; background:#fff!important; }
-          .premios-diploma-print { position:fixed!important; inset:0!important; width:297mm!important; height:210mm!important; padding:0!important; margin:0!important; }
-          .premios-diploma-modelo1 .d1-hoja { width:297mm!important; height:210mm!important; min-height:0!important; aspect-ratio:auto!important; padding:5mm!important; border:2mm double #caaa35!important; print-color-adjust:exact!important; -webkit-print-color-adjust:exact!important; }
-          .premios-diploma-modelo1 .d1-marco { padding:4mm 7mm!important; }
-          .premios-no-print { display:none!important; }
+          @page { size: A4 landscape; margin: 0; }
+          html, body, #root {
+            width: 297mm !important; height: 210mm !important; min-height: 0 !important;
+            margin: 0 !important; padding: 0 !important; overflow: hidden !important;
+            background: #ffffff !important;
+          }
+          body * { visibility: hidden !important; }
+          .premios-panel-diploma, .premios-panel-diploma * { visibility: visible !important; }
+          .premios-panel-diploma {
+            display: block !important; position: static !important;
+            width: 297mm !important; height: 210mm !important; max-width: none !important;
+            min-height: 0 !important; margin: 0 !important; padding: 0 !important;
+            border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+            overflow: hidden !important; background: #ffffff !important;
+            page-break-after: avoid !important; break-after: avoid-page !important;
+          }
+          .premios-diploma-print {
+            display: block !important; position: fixed !important; inset: 0 !important;
+            width: 297mm !important; height: 210mm !important; max-height: 210mm !important;
+            margin: 0 !important; padding: 0 !important; overflow: hidden !important;
+            box-sizing: border-box !important; page-break-inside: avoid !important; break-inside: avoid !important;
+          }
+          .premios-diploma-modelo1 .d1-hoja {
+            display: block !important; position: relative !important;
+            width: 297mm !important; height: 210mm !important; max-width: none !important;
+            min-height: 0 !important; aspect-ratio: auto !important;
+            margin: 0 !important; padding: 5mm !important; box-sizing: border-box !important;
+            overflow: hidden !important; border: 2mm double #caaa35 !important;
+            print-color-adjust: exact !important; -webkit-print-color-adjust: exact !important;
+            page-break-inside: avoid !important; break-inside: avoid !important;
+          }
+          .premios-diploma-modelo1 .d1-marco { height: 100% !important; min-height: 0 !important; padding: 4mm 7mm !important; box-sizing: border-box !important; }
+          .premios-no-print { display: none !important; visibility: hidden !important; }
         }
         @media screen and (max-width:640px) {
           .premios-diploma-modelo1 .d1-hoja { min-height:480px; aspect-ratio:auto; padding:10px; }
