@@ -57,4 +57,9 @@ function decodificarCopiaFirestore(value, depth = 0) {
   }
 }
 
-export { codificarCopiaFirestore, decodificarCopiaFirestore };
+function decodificarDocumentoCopia(value) {
+  if (!value || value.t !== 'mapa') throw new Error('El documento debe contener un mapa de campos.');
+  return decodificarCopiaFirestore(value);
+}
+
+export { codificarCopiaFirestore, decodificarCopiaFirestore, decodificarDocumentoCopia };

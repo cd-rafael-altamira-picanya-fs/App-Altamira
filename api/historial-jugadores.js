@@ -34,7 +34,7 @@ function session(req) {
   } catch { return null; }
 }
 
-import { codificarCopiaFirestore, decodificarCopiaFirestore } from '../server/firestore-backup.js';
+import { codificarCopiaFirestore, decodificarDocumentoCopia } from '../server/firestore-backup.js';
 
 function firmaGestion(management) {
   const fecha = new Intl.DateTimeFormat('es-ES', {timeZone:'Europe/Madrid', day:'2-digit', month:'2-digit', year:'numeric'}).format(new Date());
@@ -648,7 +648,7 @@ export default async function handler(req, res) {
       const copy = req.body?.copia;
       if (!copy || copy.version !== 2 || copy.formato !== 'firestore-tipado-v1' || copy.tipo !== 'copia-deportiva' || !['partidos','clasificacion','avisos','eventos_club','entrenamientos_calendario','medallas_jugadores'].includes(copy.coleccion) ||
           !Array.isArray(copy.documentos) || copy.documentos.length > 500 || copy.total !== copy.documentos.length) return res.status(400).json({ error: 'Formato de copia no válido.' });
-      try { for (const doc of copy.documentos) decodificarCopiaFirestore(doc.datos); }
+      try { for (const doc of copy.documentos) decodificarDocumentoCopia(doc.datos); }
       catch { return res.status(400).json({error:'La copia contiene datos tipados inválidos.'}); }
       const ids = copy.documentos.map(d => d?.id);
       if (new Set(ids).size !== ids.length || copy.documentos.some(d => typeof d?.id !== 'string' || !d.id || d.id.includes('/') || d.id === '.' || d.id === '..' || Buffer.byteLength(d.id, 'utf8') > 1500 || !d.datos || typeof d.datos !== 'object' || Array.isArray(d.datos))) return res.status(400).json({ error: 'Documentos no válidos o duplicados.' });
@@ -684,7 +684,7 @@ export default async function handler(req, res) {
         return res.status(400).json({error:'La copia contiene identificadores o documentos no válidos.'});
       }
       let decoded;
-      try { decoded = copy.documentos.map(d=>({id:d.id,datos:decodificarCopiaFirestore(d.datos)})); }
+      try { decoded = copy.documentos.map(d=>({id:d.id,datos:decodificarDocumentoCopia(d.datos)})); }
       catch { return res.status(400).json({error:'La copia contiene datos tipados inválidos.'}); }
       const refs = ids.map(id=>db.collection(copy.coleccion).doc(id));
       const existing = [];

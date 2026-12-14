@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Timestamp, GeoPoint } from 'firebase-admin/firestore';
-import { codificarCopiaFirestore as encode, decodificarCopiaFirestore as decode } from '../server/firestore-backup.js';
+import { codificarCopiaFirestore as encode, decodificarCopiaFirestore as decode, decodificarDocumentoCopia as decodeDocument } from '../server/firestore-backup.js';
 
 test('round-trips nested Firestore values and special numbers', () => {
   const input = {
@@ -42,4 +42,11 @@ test('rejects excessive nesting', () => {
   let value = 1;
   for (let i=0;i<42;i++) value = {nested:value};
   assert.throws(() => encode(value));
+});
+
+test('requires a map at the root of a restored document', () => {
+  assert.deepEqual(decodeDocument(encode({nombre:'Altamira'})), {nombre:'Altamira'});
+  for (const value of [null, 1, 'texto', {t:'array',v:[]}, {t:'numero',v:'NaN'}, {t:'timestamp',s:1,n:0}]) {
+    assert.throws(() => decodeDocument(value));
+  }
 });
