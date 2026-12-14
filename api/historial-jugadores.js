@@ -247,7 +247,7 @@ export default async function handler(req, res) {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error || !['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({ error: 'Solo Directiva.' });
       const credentials = await db.collection('gestion_seguridad').doc('perfiles').get();
-      if (credentials.data()?.credenciales?.directiva?.mustChangePassword !== false) return res.status(403).json({ error: 'Actualiza primero tu contraseña individual.' });
+      if (credentials.data()?.credenciales?.[user.management.profileId]?.mustChangePassword !== false) return res.status(403).json({ error: 'Actualiza primero tu contraseña individual.' });
       const id = String(req.query?.perfilId || '');
       if (!id || id.includes('/') || id === '.' || id === '..' || Buffer.byteLength(id, 'utf8') > 1500) return res.status(400).json({ error: 'Ficha no válida.' });
       const ficha = (await db.collection('perfiles').doc(id).get()).data();
@@ -262,7 +262,7 @@ export default async function handler(req, res) {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error || !['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({error:'Solo Directiva.'});
       const credentials = await db.collection('gestion_seguridad').doc('perfiles').get();
-      if (credentials.data()?.credenciales?.directiva?.mustChangePassword !== false) return res.status(403).json({error:'Actualiza primero tu contraseña individual.'});
+      if (credentials.data()?.credenciales?.[user.management.profileId]?.mustChangePassword !== false) return res.status(403).json({error:'Actualiza primero tu contraseña individual.'});
       const id = String(req.body?.perfilId || '');
       const decision = req.body?.decision;
       if (!id || id.includes('/') || id === '.' || id === '..' || Buffer.byteLength(id,'utf8')>1500 || !['verificar','revocar'].includes(decision) || req.body?.confirmacion !== true) return res.status(400).json({error:'Revisión no válida.'});
@@ -286,7 +286,7 @@ export default async function handler(req, res) {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error || !['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({error:'Solo Directiva.'});
       const credentials = await db.collection('gestion_seguridad').doc('perfiles').get();
-      if (credentials.data()?.credenciales?.directiva?.mustChangePassword !== false) return res.status(403).json({error:'Actualiza primero tu contraseña individual.'});
+      if (credentials.data()?.credenciales?.[user.management.profileId]?.mustChangePassword !== false) return res.status(403).json({error:'Actualiza primero tu contraseña individual.'});
       const id = String((req.method==='GET'?req.query?.perfilId:req.body?.perfilId)||'');
       if(!id||id.includes('/')||id==='.'||id==='..'||Buffer.byteLength(id,'utf8')>1500)return res.status(400).json({error:'Ficha no válida.'});
       const perfilRef=db.collection('perfiles').doc(id), ref=db.collection('contactos_familiares_adicionales').doc(id);
@@ -399,7 +399,7 @@ export default async function handler(req, res) {
       const user=await authorizeAttendance(req,auth,true);
       if(user.error||!['directiva', 'dani', 'sergio'].includes(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const cred=(await db.collection('gestion_seguridad').doc('perfiles').get()).data();
-      if(cred?.credenciales?.directiva?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza la contraseña.'});
+      if(cred?.credenciales?.[user.management.profileId]?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza la contraseña.'});
       const id=String(req.body?.perfilId||''),fecha=String(req.body?.fechaComprobada||'');
       if(!id||id.includes('/')||id==='.'||id==='..'||Buffer.byteLength(id,'utf8')>1500||!/^\d{4}-\d{2}-\d{2}$/.test(fecha)||req.body?.confirmacion!==true)return res.status(400).json({error:'Confirma la comprobación documental.'});
       const ref=db.collection('fechas_nacimiento_privadas').doc(id);
@@ -442,7 +442,7 @@ export default async function handler(req, res) {
       const user=await authorizeAttendance(req,auth,true);
       if(user.error||!['directiva', 'dani', 'sergio'].includes(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const cred=(await db.collection('gestion_seguridad').doc('perfiles').get()).data();
-      if(cred?.credenciales?.directiva?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza la contraseña.'});
+      if(cred?.credenciales?.[user.management.profileId]?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza la contraseña.'});
       const id=String(req.body?.perfilId||''),contactoId=String(req.body?.contactoId||'');
       if(!id||id.includes('/')||id==='.'||id==='..'||Buffer.byteLength(id,'utf8')>1500||!(contactoId==='principal'||/^[a-f0-9]{64}$/.test(contactoId))||req.body?.confirmacion!==true)return res.status(400).json({error:'Confirma la revisión documental.'});
       const ref=db.collection('revisiones_representacion_privadas').doc(id).collection('revisiones').doc();
@@ -466,7 +466,7 @@ export default async function handler(req, res) {
       const user=await authorizeAttendance(req,auth,true);
       if(user.error||!['directiva', 'dani', 'sergio'].includes(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const cred=(await db.collection('gestion_seguridad').doc('perfiles').get()).data();
-      if(cred?.credenciales?.directiva?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza la contraseña.'});
+      if(cred?.credenciales?.[user.management.profileId]?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza la contraseña.'});
       const id=String(req.query?.perfilId||'');
       if(!id||id.includes('/')||id==='.'||id==='..'||Buffer.byteLength(id,'utf8')>1500)return res.status(400).json({error:'Ficha no válida.'});
       const p=(await db.collection('perfiles').doc(id).get()).data();
@@ -491,7 +491,7 @@ export default async function handler(req, res) {
       const user=await authorizeAttendance(req,auth,true);
       if(user.error||!['directiva', 'dani', 'sergio'].includes(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const cred=(await db.collection('gestion_seguridad').doc('perfiles').get()).data();
-      if(cred?.credenciales?.directiva?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza la contraseña.'});
+      if(cred?.credenciales?.[user.management.profileId]?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza la contraseña.'});
       const id=String(req.query?.perfilId||'');
       if(!id||id.includes('/')||id==='.'||id==='..'||Buffer.byteLength(id,'utf8')>1500)return res.status(400).json({error:'Ficha no válida.'});
       const p=(await db.collection('perfiles').doc(id).get()).data();
@@ -509,7 +509,7 @@ export default async function handler(req, res) {
       const user=await authorizeAttendance(req,auth,true);
       if(user.error||!['directiva', 'dani', 'sergio'].includes(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const cred=(await db.collection('gestion_seguridad').doc('perfiles').get()).data();
-      if(cred?.credenciales?.directiva?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza la contraseña.'});
+      if(cred?.credenciales?.[user.management.profileId]?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza la contraseña.'});
       const id=String(req.body?.perfilId||''),sid=String(req.body?.solicitudId||''),decision=String(req.body?.decision||'');
       if(!id||id.includes('/')||id==='.'||id==='..'||Buffer.byteLength(id,'utf8')>1500||!/^[a-f0-9]{64}$/.test(sid)||!['aprobar','denegar','revocar'].includes(decision)||req.body?.confirmacion!==true)return res.status(400).json({error:'Resolución no válida.'});
       const ref=db.collection('autorizaciones_familiares_privadas').doc(id).collection('solicitudes').doc(sid);
@@ -539,7 +539,7 @@ export default async function handler(req, res) {
       const user=await authorizeAttendance(req,auth,true);
       if(user.error||!['directiva', 'dani', 'sergio'].includes(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const cred=(await db.collection('gestion_seguridad').doc('perfiles').get()).data();
-      if(cred?.credenciales?.directiva?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza la contraseña.'});
+      if(cred?.credenciales?.[user.management.profileId]?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza la contraseña.'});
       const id=String(req.body?.perfilId||''),revisionId=String(req.body?.revisionId||''),finalidad=String(req.body?.finalidad||'');
       if(!id||id.includes('/')||id==='.'||id==='..'||Buffer.byteLength(id,'utf8')>1500||!/^[A-Za-z0-9]{20}$/.test(revisionId)||!['asistencia','comunicaciones_deportivas'].includes(finalidad)||req.body?.confirmacion!==true)return res.status(400).json({error:'Solicitud no válida.'});
       const revisionRef=db.collection('revisiones_representacion_privadas').doc(id).collection('revisiones').doc(revisionId);
@@ -629,7 +629,7 @@ export default async function handler(req, res) {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error || !['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({ error: 'Solo Directiva puede revisar copias.' });
       const credentials = await db.collection('gestion_seguridad').doc('perfiles').get();
-      if (credentials.data()?.credenciales?.directiva?.mustChangePassword !== false) return res.status(403).json({ error: 'Actualiza primero tu contraseña individual.' });
+      if (credentials.data()?.credenciales?.[user.management.profileId]?.mustChangePassword !== false) return res.status(403).json({ error: 'Actualiza primero tu contraseña individual.' });
       const copy = req.body?.copia;
       if (!copy || copy.version !== 1 || copy.tipo !== 'copia-deportiva' || !['partidos','clasificacion'].includes(copy.coleccion) ||
           !Array.isArray(copy.documentos) || copy.documentos.length > 500 || copy.total !== copy.documentos.length) return res.status(400).json({ error: 'Formato de copia no válido.' });
@@ -649,7 +649,7 @@ export default async function handler(req, res) {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error || !['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({ error: 'Solo Directiva puede exportar datos.' });
       const credentials = await db.collection('gestion_seguridad').doc('perfiles').get();
-      if (credentials.data()?.credenciales?.directiva?.mustChangePassword !== false) return res.status(403).json({ error: 'Actualiza primero tu contraseña individual.' });
+      if (credentials.data()?.credenciales?.[user.management.profileId]?.mustChangePassword !== false) return res.status(403).json({ error: 'Actualiza primero tu contraseña individual.' });
       const allowed = ['partidos', 'clasificacion'];
       const collection = String(req.query?.coleccion || '');
       if (!allowed.includes(collection)) return res.status(400).json({ error: 'Colección deportiva no permitida.' });
@@ -1780,7 +1780,7 @@ export default async function handler(req, res) {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error || !['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({error:'Solo Directiva.'});
       const credentials = await db.collection('gestion_seguridad').doc('perfiles').get();
-      if (credentials.data()?.credenciales?.directiva?.mustChangePassword !== false) return res.status(403).json({error:'Actualiza primero tu contraseña individual.'});
+      if (credentials.data()?.credenciales?.[user.management.profileId]?.mustChangePassword !== false) return res.status(403).json({error:'Actualiza primero tu contraseña individual.'});
       const perfilId = String(req.body?.perfilId || '');
       const registroId = String(req.body?.registroId || '');
       const valido = id => id && !id.includes('/') && id !== '.' && id !== '..' && Buffer.byteLength(id,'utf8') <= 1500;
@@ -1804,7 +1804,7 @@ export default async function handler(req, res) {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error || !['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({error:'Solo Directiva.'});
       const credentials = await db.collection('gestion_seguridad').doc('perfiles').get();
-      if (credentials.data()?.credenciales?.directiva?.mustChangePassword !== false) return res.status(403).json({error:'Actualiza primero tu contraseña individual.'});
+      if (credentials.data()?.credenciales?.[user.management.profileId]?.mustChangePassword !== false) return res.status(403).json({error:'Actualiza primero tu contraseña individual.'});
       const id = String(req.query?.perfilId || '');
       if (!id || id.includes('/') || id === '.' || id === '..' || Buffer.byteLength(id,'utf8') > 1500) return res.status(400).json({error:'Ficha no válida.'});
       const ficha = (await db.collection('perfiles').doc(id).get()).data();
