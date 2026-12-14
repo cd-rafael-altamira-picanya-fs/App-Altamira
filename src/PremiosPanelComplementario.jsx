@@ -159,14 +159,18 @@ export default function PremiosPanelComplementario({
           margin:0 !important; padding:0 !important; overflow:hidden !important;
           box-sizing:border-box !important;
         }
-         .d1-hoja {
+        /* La hoja apaisada se coloca girada dentro de la página A4 vertical.
+           El borde izquierdo parte en 210 mm y gira desde la esquina superior
+           izquierda: así el rectángulo transformado cubre exactamente 210×297 mm. */
+        .premios-diploma-modelo1 .d1-hoja {
           display:block !important; position:absolute !important;
           width:297mm !important; height:210mm !important;
           min-width:297mm !important; min-height:210mm !important;
           max-width:297mm !important; max-height:210mm !important;
-          left:50% !important; top:50% !important;
-          transform:translate(-50%,-50%) rotate(90deg) !important;
-          transform-origin:center center !important;
+          left:210mm !important; top:0 !important;
+          right:auto !important; bottom:auto !important;
+          transform:rotate(90deg) !important;
+          transform-origin:top left !important;
           margin:0 !important; padding:5mm !important;
           aspect-ratio:auto !important; overflow:hidden !important;
           border:2mm double #caaa35 !important; background:#fff !important;
