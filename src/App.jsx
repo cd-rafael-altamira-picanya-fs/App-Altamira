@@ -9784,6 +9784,14 @@ export default function App() {
  html body #root main.altamira-tema-corporativo .card.training-location-card .training-location-title {color:#caaa35 !important;-webkit-text-fill-color:#caaa35 !important;}
  html body #root main.altamira-tema-corporativo .card .tag.urgent {background:#a51d20 !important;color:#fff !important;-webkit-text-fill-color:#fff !important;opacity:1 !important;}
  }
+
+@media screen {
+html body #root main.altamira-tema-corporativo .card.contraste-agenda-avisos :is(input,textarea,.btn-rsvp,.tag):not(.urgent) {background:#f1f5fb !important;color:#102b55 !important;-webkit-text-fill-color:#102b55 !important;opacity:1 !important;}
+html body #root main.altamira-tema-corporativo .card.contraste-agenda-avisos :is(input,textarea)::placeholder {color:#475569 !important;-webkit-text-fill-color:#475569 !important;opacity:1;}
+html body #root main.altamira-tema-corporativo .card.contraste-agenda-avisos :is(input,textarea) {border:1px solid #caaa35 !important;border-radius:9px;padding:10px;min-width:0;box-sizing:border-box;color-scheme:light;}
+html body #root main.altamira-tema-corporativo .card.contraste-agenda-avisos .btn-rsvp.active {background:#153452 !important;color:#f4d36a !important;-webkit-text-fill-color:#f4d36a !important;border-color:#caaa35 !important;}
+html body #root main.altamira-tema-corporativo .card.contraste-agenda-avisos .btn-rsvp:disabled {opacity:.75 !important;}
+}
 `}</style>
         {alertaAvisoEntrante && (
           <div className={`card alert-banner ${alertaAvisoEntrante.urgente ? 'is-urgent' : 'is-normal'}`}>
@@ -10374,7 +10382,7 @@ export default function App() {
                 </div>
               </div>
               <div className="calendario-club" style={{ display: 'grid', gap: 14, marginTop: 14 }}>
-                  <section className="card" style={{ padding: 16, border: '1px solid rgba(202,170,53,.34)', borderRadius: 16, background: 'rgba(8,28,52,.88)' }}>
+                  <section className="card contraste-agenda-avisos" style={{ padding: 16, border: '1px solid rgba(202,170,53,.34)', borderRadius: 16, background: 'rgba(8,28,52,.88)' }}>
                     <div className="info-card-title"><Calendar size={18} /> Agenda próxima: {calendarioCategoriaFiltro === 'todo' ? 'Todo el club' : calendarioCategoriaFiltro}</div>
                     <p className="info-card-sub">{calendarioCategoriaFiltro === 'todo' ? 'Partidos de Benjamín, Alevín, Juvenil y Valenta, junto con entrenamientos y eventos publicados del club.' : `Partidos, entrenamientos y eventos de ${calendarioCategoriaFiltro}.`} Todo ordenado por fecha y hora.</p>
                     <div className="category-bar section-switcher" style={{ display: 'flex', flexWrap: 'wrap', gap: 7, marginTop: 10 }}>
@@ -10564,7 +10572,7 @@ export default function App() {
                       </div>
                     )}
                   </section>
-                  <section className="card" style={{ padding: 16, border: '1px solid rgba(202,170,53,.34)', borderRadius: 16, background: 'rgba(8,28,52,.88)' }}>
+                  <section className="card contraste-agenda-avisos" style={{ padding: 16, border: '1px solid rgba(202,170,53,.34)', borderRadius: 16, background: 'rgba(8,28,52,.88)' }}>
                     <div className="info-card-title"><Calendar size={18} /> Publicar evento del club</div>
                     <p className="info-card-sub">Directiva y entrenadores pueden añadir reuniones, torneos, convivencias, excursiones y celebraciones. Los eventos se comparten con todos los usuarios del club.</p>
                     {puedePublicarAvisos && ['directiva', 'dani', 'sergio'].includes(String(perfil?.gestionProfileId || '')) && (
@@ -11489,7 +11497,7 @@ export default function App() {
 
             {avisosSubtab === 'notificaciones' && (
               <section className="notificaciones-centro" style={{ display: 'grid', gap: 12, marginTop: 12 }}>
-                <div className="card" style={{ padding: 16 }}>
+                <div className="card contraste-agenda-avisos" style={{ padding: 16 }}>
                   <div className="info-card-title"><Bell size={18} /> Centro de notificaciones</div>
                   <p className="info-card-sub">Aquí tienes los últimos avisos publicados por el club. Tus lecturas se sincronizan entre dispositivos para este perfil.</p>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginTop: 10 }}>
