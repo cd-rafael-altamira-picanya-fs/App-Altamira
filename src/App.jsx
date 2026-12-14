@@ -9665,7 +9665,7 @@ export default function App() {
               />
             </div>
 
-            <button type="submit" className="btn-primary">Guardar y Entrar a la App</button>
+            <button type="submit" className="btn-primary" style={{border:'2px solid #CAAA35'}}>Guardar y Entrar a la App</button>
           </form>
         </main>
       </div>
