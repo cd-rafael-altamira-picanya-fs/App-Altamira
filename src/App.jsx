@@ -4283,6 +4283,35 @@ function PanelSolicitudesFamiliares({perfiles}){
   const [confirmado,setConfirmado]=useState(false);
   const [ocupado,setOcupado]=useState(false);
   const [mensaje,setMensaje]=useState('');
+  const [solicitudes,setSolicitudes]=useState(null);
+  const [decision,setDecision]=useState(null);
+  async function resolver(){
+    if(ocupado||!id||!decision?.confirmada)return;
+    setOcupado(true);setMensaje('');
+    try{
+      const token=await auth.currentUser?.getIdToken();
+      if(!token)throw new Error('Inicia sesión.');
+      const res=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action:'resolver-solicitud-familiar',perfilId:id,solicitudId:decision.id,decision:decision.accion,confirmacion:true})});
+      const data=await res.json();
+      if(!res.ok||!data.ok)throw new Error(data.error||'No se pudo resolver.');
+      setSolicitudes(prev=>prev?.map(c=>c.id===decision.id?{...c,estado:data.estado}:c));
+      setMensaje('Resolución registrada. No concede acceso familiar.');
+    }catch(e){setMensaje(e.message);setSolicitudes(null);}
+    finally{setOcupado(false);setDecision(null);}
+  }
+  async function consultarSolicitudes(){
+    if(ocupado||!id)return;
+    setOcupado(true);setMensaje('');setSolicitudes(null);setDecision(null);
+    try{
+      const token=await auth.currentUser?.getIdToken();
+      if(!token)throw new Error('Inicia sesión.');
+      const res=await fetch('/api/historial-jugadores?'+new URLSearchParams({tipo:'solicitudes-familiares-directiva',perfilId:id}),{cache:'no-store',credentials:'same-origin',headers:{Authorization:'Bearer '+token}});
+      const data=await res.json();
+      if(!res.ok||!data.ok||!Array.isArray(data.solicitudes))throw new Error(data.error||'No se pudo consultar.');
+      setSolicitudes(data.solicitudes);
+    }catch(e){setMensaje(e.message);}
+    finally{setOcupado(false);}
+  }
   async function operar(guardar){
     if(ocupado||!id||(guardar&&(!revision||!confirmado)))return;
     setOcupado(true);setMensaje('');setConfirmado(false);
@@ -4294,7 +4323,7 @@ function PanelSolicitudesFamiliares({perfiles}){
         const res=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',headers,body:JSON.stringify({action:'registrar-solicitud-autorizacion-familiar',perfilId:id,revisionId:revision,finalidad,confirmacion:true})});
         const data=await res.json();
         if(!res.ok||!data.ok)throw new Error(data.error||'No se pudo registrar.');
-        setMensaje('Solicitud pendiente de revisión. No se ha concedido acceso.');setRevision('');return;
+        setSolicitudes(null);setDecision(null);setMensaje('Solicitud pendiente de revisión. No se ha concedido acceso.');setRevision('');return;
       }
       setLista(null);setRevision('');
       const res=await fetch('/api/historial-jugadores?'+new URLSearchParams({tipo:'revisiones-representacion-directiva',perfilId:id}),{cache:'no-store',credentials:'same-origin',headers});
@@ -4307,9 +4336,11 @@ function PanelSolicitudesFamiliares({perfiles}){
   return <section className="card form-box">
     <div className="info-card-title">Solicitudes de autorización familiar</div>
     <p className="info-card-sub">Solo Directiva. Registrar una solicitud no concede permisos.</p>
-    <label>Jugador<select className="field-input" disabled={ocupado} value={id} onChange={e=>{setId(e.target.value);setLista(null);setRevision('');setConfirmado(false);setMensaje('');}}><option value="">Seleccionar jugador</option>{(Array.isArray(perfiles)?perfiles:[]).filter(p=>p?.rol==='Jugador'&&p.id).map(p=><option key={p.id} value={p.id}>{p.nombre} · {p.categoria}</option>)}</select></label>
+    <label>Jugador<select className="field-input" disabled={ocupado} value={id} onChange={e=>{setId(e.target.value);setSolicitudes(null);setDecision(null);setLista(null);setRevision('');setConfirmado(false);setMensaje('');}}><option value="">Seleccionar jugador</option>{(Array.isArray(perfiles)?perfiles:[]).filter(p=>p?.rol==='Jugador'&&p.id).map(p=><option key={p.id} value={p.id}>{p.nombre} · {p.categoria}</option>)}</select></label>
     <button type="button" className="btn-primary" disabled={ocupado||!id} onClick={()=>operar(false)}>Consultar revisiones</button>
     {lista&&<div>{!lista.length&&<p>No hay revisiones disponibles.</p>}<label>Representante y revisión<select className="field-input" disabled={ocupado} value={revision} onChange={e=>{setRevision(e.target.value);setConfirmado(false);}}><option value="">Seleccionar revisión</option>{lista.map(c=><option key={c.id} value={c.id}>{c.nombre} · {c.relacion} · {String(c.fecha||'').slice(0,10)}</option>)}</select></label><label>Finalidad<select className="field-input" disabled={ocupado} value={finalidad} onChange={e=>{setFinalidad(e.target.value);setConfirmado(false);}}><option value="asistencia">Consulta de asistencia</option><option value="comunicaciones_deportivas">Comunicaciones deportivas</option></select></label><label><input type="checkbox" disabled={ocupado||!revision} checked={confirmado} onChange={e=>setConfirmado(e.target.checked)}/> Confirmo que procede tramitar esta solicitud específica.</label><button type="button" className="btn-rsvp" disabled={ocupado||!revision||!confirmado} onClick={()=>operar(true)}>Registrar solicitud</button><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setLista(null);setRevision('');setConfirmado(false);}}>Ocultar datos</button></div>}
+    <button type="button" className="btn-primary" disabled={ocupado||!id} onClick={consultarSolicitudes}>Consultar solicitudes registradas</button>
+    {solicitudes&&<div>{!solicitudes.length&&<p>No hay solicitudes registradas.</p>}{solicitudes.map(c=><div key={c.id}><strong>{({asistencia:'Asistencia',comunicaciones_deportivas:'Comunicaciones deportivas'})[c.finalidad]||'Finalidad no reconocida'}</strong><p>{({pendiente_revision:'Pendiente de revisión',aprobada_sin_acceso:'Aprobada sin acceso',denegada:'Denegada',revocada:'Revocada'})[c.estado]||'Estado no reconocido'}</p>{(c.estado==='pendiente_revision'?['aprobar','denegar','revocar']:c.estado==='aprobada_sin_acceso'?['revocar']:[]).map(accion=><button key={accion} type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>setDecision({id:c.id,accion,confirmada:false})}>{({aprobar:'Aprobar',denegar:'Denegar',revocar:'Revocar'})[accion]}</button>)}{decision?.id===c.id&&<div><label><input type="checkbox" disabled={ocupado} checked={decision.confirmada} onChange={e=>setDecision({...decision,confirmada:e.target.checked})}/> Confirmo la decisión de {decision.accion} esta solicitud. No concede acceso.</label><button type="button" className="btn-primary" disabled={ocupado||!decision.confirmada} onClick={resolver}>Confirmar resolución</button><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>setDecision(null)}>Cancelar</button></div>}</div>)}<button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setSolicitudes(null);setDecision(null);}}>Ocultar solicitudes</button></div>}
     {mensaje&&<p role="status">{mensaje}</p>}
   </section>;
 }
