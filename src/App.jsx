@@ -4312,11 +4312,11 @@ function EstadisticasIndividuales({ perfil, partidos, plantilla }) {
   },[perfil.id]);
   const marcas=(asistencia || []).filter(x=>{
     const m=String(x.fecha||'').match(/^(\d{4})-(\d{2})-/);
-    if(!m || !['asistio','falto'].includes(x.estado))return false;
+    if(!m || !['asistio','falto','justificada','retraso'].includes(x.estado))return false;
     const y=Number(m[1])-(Number(m[2])<7?1:0);
     return y+'/'+String(y+1).slice(-2)===temporada;
   });
-  const presentes=marcas.filter(x=>x.estado==='asistio').length;
+  const presentes=marcas.filter(x=>['asistio','retraso'].includes(x.estado)).length;
 
   const normal = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).sort().join(' ');
   const nombre = normal(perfil.nombre);
@@ -4359,7 +4359,7 @@ function EstadisticasIndividuales({ perfil, partidos, plantilla }) {
     <div>Goles identificados: {datos.some(x=>x.goles!==null)?datos.reduce((n,x)=>n+(x.goles??0),0):'Sin datos'}</div>
     <div>Tarjetas: Sin datos oficiales estructurados</div>
     <div>Resultados de convocatorias: {contar(x=>x.resultado==='Victoria')} V · {contar(x=>x.resultado==='Empate')} E · {contar(x=>x.resultado==='Derrota')} D</div>
-    <div>Asistencia efectiva: {errorAsistencia || (asistencia===null?'Cargando…':marcas.length?Math.round(presentes/marcas.length*100)+'% ('+presentes+'/'+marcas.length+' sesiones registradas)':'Sin registros')}</div>
+    <div>Ausencias justificadas: {marcas.filter(x=>x.estado==='justificada').length} · Retrasos: {marcas.filter(x=>x.estado==='retraso').length}</div><div>Asistencia efectiva: {errorAsistencia || (asistencia===null?'Cargando…':marcas.length?Math.round(presentes/marcas.length*100)+'% ('+presentes+'/'+marcas.length+' sesiones registradas)':'Sin registros')}</div>
     <p className="info-card-sub">Figurar como suplente no acredita minutos disputados. Los totales son parciales si faltan actas.</p>
     <div className="info-card-title">Historial por jornada</div>
     {!datos.length && <p className="info-card-sub">No hay actas identificadas para esta temporada.</p>}
@@ -6274,37 +6274,37 @@ export default function App() {
     const porJugador = new Map();
     const sesiones = new Map();
     for (const registro of registrosAsistenciaSesiones) {
-      if (!registro || !['asistio','falto'].includes(String(registro.estado))) continue;
+      if (!registro || !['asistio','falto','justificada','retraso'].includes(String(registro.estado))) continue;
       const clave = String(registro.playerKey || '');
       if (!clave) continue;
-      const actual = porJugador.get(clave) || { nombre: registro.nombre || 'Jugador', categoria: registro.categoria || '', entrenamientos: { asistio: 0, falto: 0 }, partidos: { asistio: 0, falto: 0 } };
+      const actual = porJugador.get(clave) || { nombre: registro.nombre || 'Jugador', categoria: registro.categoria || '', entrenamientos: { asistio: 0, falto: 0, justificada: 0, retraso: 0 }, partidos: { asistio: 0, falto: 0, justificada: 0, retraso: 0 } };
       const grupo = registro.tipo === 'partido' ? 'partidos' : 'entrenamientos';
       actual[grupo][registro.estado] += 1;
       porJugador.set(clave, actual);
       sesiones.set(String(registro.sessionId || registro.id), true);
     }
     const jugadores = Array.from(porJugador.values()).map(j => {
-      const total = j.entrenamientos.asistio + j.entrenamientos.falto + j.partidos.asistio + j.partidos.falto;
-      const asistencias = j.entrenamientos.asistio + j.partidos.asistio;
-      const totalEntrenosJugador = j.entrenamientos.asistio + j.entrenamientos.falto;
-      const totalPartidosJugador = j.partidos.asistio + j.partidos.falto;
+      const total = Object.values(j.entrenamientos).reduce((a,b)=>a+b,0) + Object.values(j.partidos).reduce((a,b)=>a+b,0);
+      const asistencias = j.entrenamientos.asistio + j.partidos.asistio + j.entrenamientos.retraso + j.partidos.retraso;
+      const totalEntrenosJugador = Object.values(j.entrenamientos).reduce((a,b)=>a+b,0);
+      const totalPartidosJugador = Object.values(j.partidos).reduce((a,b)=>a+b,0);
       return {
         ...j,
         porcentaje: total ? Math.round(asistencias / total * 100) : 0,
-        porcentajeEntrenamientos: totalEntrenosJugador ? Math.round(j.entrenamientos.asistio / totalEntrenosJugador * 100) : null,
-        porcentajePartidos: totalPartidosJugador ? Math.round(j.partidos.asistio / totalPartidosJugador * 100) : null
+        porcentajeEntrenamientos: totalEntrenosJugador ? Math.round((j.entrenamientos.asistio+j.entrenamientos.retraso) / totalEntrenosJugador * 100) : null,
+        porcentajePartidos: totalPartidosJugador ? Math.round((j.partidos.asistio+j.partidos.retraso) / totalPartidosJugador * 100) : null
       };
     }).sort((a,b) => b.porcentaje-a.porcentaje || a.nombre.localeCompare(b.nombre,'es'));
-    const totalEntrenos = registrosAsistenciaSesiones.filter(r => r?.tipo === 'entrenamiento' && ['asistio','falto'].includes(r.estado));
-    const totalPartidos = registrosAsistenciaSesiones.filter(r => r?.tipo === 'partido' && ['asistio','falto'].includes(r.estado));
-    const porcentaje = lista => lista.length ? Math.round(lista.filter(r => r.estado === 'asistio').length / lista.length * 100) : null;
+    const totalEntrenos = registrosAsistenciaSesiones.filter(r => r?.tipo === 'entrenamiento' && ['asistio','falto','justificada','retraso'].includes(r.estado));
+    const totalPartidos = registrosAsistenciaSesiones.filter(r => r?.tipo === 'partido' && ['asistio','falto','justificada','retraso'].includes(r.estado));
+    const porcentaje = lista => lista.length ? Math.round(lista.filter(r => ['asistio','retraso'].includes(r.estado)).length / lista.length * 100) : null;
     return { jugadores, sesiones: sesiones.size, porcentajeEntrenos: porcentaje(totalEntrenos), porcentajePartidos: porcentaje(totalPartidos), totalEntrenos: totalEntrenos.length, totalPartidos: totalPartidos.length };
   }, [registrosAsistenciaSesiones]);
 
   const registrosAsistenciaPorSesion = useMemo(() => {
     const grupos = new Map();
     for (const registro of registrosAsistenciaSesiones) {
-      if (!registro?.id || !['asistio', 'falto'].includes(String(registro.estado || ''))) continue;
+      if (!registro?.id || !['asistio', 'falto', 'justificada', 'retraso'].includes(String(registro.estado || ''))) continue;
       const clave = String(registro.sessionId || registro.id);
       const grupo = grupos.get(clave) || {
         sessionId: clave, tipo: registro.tipo, fecha: registro.fecha,
@@ -6405,7 +6405,7 @@ export default function App() {
 
   const guardarRegistroAsistenciaSesion = async () => {
     if (!auth.currentUser) { setErrorRegistroAsistencia('Inicia sesión con una cuenta de gestión.'); return; }
-    const seleccionados = jugadoresCategoriaRegistroAsistencia.filter(j => ['asistio','falto'].includes(marcasSesionAsistencia[obtenerClaveUnicaPerfil(j)]));
+    const seleccionados = jugadoresCategoriaRegistroAsistencia.filter(j => ['asistio','falto','justificada','retraso'].includes(marcasSesionAsistencia[obtenerClaveUnicaPerfil(j)]));
     if (!seleccionados.length) { setErrorRegistroAsistencia('Marca quién asistió o faltó antes de guardar.'); return; }
     setGuardandoRegistroAsistencia(true);
     setErrorRegistroAsistencia('');
@@ -6487,7 +6487,7 @@ export default function App() {
       </label>
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap',marginTop:13}}>
         <strong style={{color:'#f4d36a'}}>Jugadores del club · {jugadoresFiltradosRegistroAsistencia.length} de {jugadoresCategoriaRegistroAsistencia.length}</strong>
-        <span className="info-card-sub">Marca asistencia o falta</span>
+        <span className="info-card-sub">Marca el estado de asistencia</span>
       </div>
       <label style={{display:'grid',gap:5,color:'#fff',fontSize:13,marginTop:10}}>
         Buscar jugador por nombre
@@ -6500,7 +6500,7 @@ export default function App() {
             return <div key={key} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) minmax(125px, .75fr)',gap:8,alignItems:'center',padding:'8px 10px',borderRadius:9,background:'rgba(255,255,255,.055)'}}>
               <span style={{color:'#fff',fontWeight:650}}>{j.nombre}<span className="info-card-sub" style={{display:'block'}}>{j.categoria}</span></span>
               <ClubSelect aria-label={'Asistencia de '+j.nombre} value={marcasSesionAsistencia[key]||''} onChange={e=>setMarcasSesionAsistencia(actual=>({...actual,[key]:e.target.value}))} style={{width:'100%',padding:8,borderRadius:8}}>
-                <option value="">Sin marcar</option><option value="asistio">Asistió</option><option value="falto">Faltó</option>
+                <option value="">Sin marcar</option><option value="asistio">Asistió</option><option value="falto">Faltó</option><option value="justificada">Ausencia justificada</option><option value="retraso">Llegó tarde</option>
               </ClubSelect>
             </div>;
           })}
@@ -6538,7 +6538,7 @@ export default function App() {
                     {sesion.jugadores.map(registro => (
                       <div key={registro.id} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) auto auto',gap:8,alignItems:'center',padding:'7px 8px',borderRadius:8,background:'rgba(255,255,255,.045)'}}>
                         <span style={{color:'#fff',fontWeight:600}}>{registro.nombre || 'Jugador'}<span className="info-card-sub" style={{display:'block'}}>{registro.categoria || ''}</span></span>
-                        <span style={{fontSize:12,fontWeight:750,color:registro.estado === 'asistio' ? '#9fe0b0' : '#ffaaaa',whiteSpace:'nowrap'}}>{registro.estado === 'asistio' ? 'Asistió' : 'Faltó'}</span>
+                        <span style={{fontSize:12,fontWeight:750,color:({asistio:'#9fe0b0',falto:'#ffaaaa',justificada:'#a8d5ff',retraso:'#f4d36a'})[registro.estado] || '#fff',whiteSpace:'nowrap'}}>{({asistio:'Asistió',falto:'Faltó',justificada:'Justificada',retraso:'Llegó tarde'})[registro.estado] || 'Sin marcar'}</span>
                         <button type="button" className="btn-rsvp" onClick={() => eliminarRegistroAsistenciaSesion(registro)} style={{padding:'7px 9px',fontSize:12,border:'1px solid #CAAA35',color:'#111111',background:'#f4d36a',fontWeight:800}}>Eliminar</button>
                       </div>
                     ))}
