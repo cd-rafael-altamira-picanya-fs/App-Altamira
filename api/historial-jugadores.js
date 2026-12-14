@@ -2206,6 +2206,26 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true,estado:resultado?.estado||null,plan:resultado?.plan||null,transporte:resultado?.transporte||null});
     }
 
+    if(req.method==='POST'&&req.body?.action==='actualizar-evento-deportivo'){
+      res.setHeader('Cache-Control','private, no-store');
+      const user=await authorizeAttendance(req,auth,true);
+      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
+      const id=req.body?.id,estado=req.body?.estado;
+      const nombre=String(req.body?.nombre||'').trim(),categoria=String(req.body?.categoria||'').trim(),fecha=String(req.body?.fecha||''),lugar=String(req.body?.lugar||'').trim();
+      const dia=new Date(fecha+'T00:00:00Z');
+      if(typeof id!=='string'||!/^[a-f0-9]{64}$/.test(id)||!['planificado','aplazado','cancelado','finalizado'].includes(estado)||!nombre||nombre.length>150||!categoria||categoria.length>80||!lugar||lugar.length>200||!/^\d{4}-\d{2}-\d{2}$/.test(fecha)||!Number.isFinite(dia.getTime())||dia.toISOString().slice(0,10)!==fecha)return res.status(400).json({error:'Datos no válidos.'});
+      const ref=db.collection('eventos_deportivos_club').doc(id);
+      const actualizado=await db.runTransaction(async tx=>{
+        const snap=await tx.get(ref);
+        if(!snap.exists)return false;
+        const anterior=snap.data();
+        tx.set(ref,{nombre,categoria,fecha,lugar,estado,actualizadoEn:FieldValue.serverTimestamp(),actualizadoPor:user.management.nombre},{merge:true});
+        tx.create(ref.collection('historial').doc(),{anterior:{nombre:anterior.nombre,categoria:anterior.categoria,fecha:anterior.fecha,lugar:anterior.lugar,estado:anterior.estado},nuevo:{nombre,categoria,fecha,lugar,estado},fechaCambio:FieldValue.serverTimestamp(),responsable:user.management.nombre});
+        return true;
+      });
+      return res.status(actualizado?200:404).json(actualizado?{ok:true}:{error:'Evento inexistente.'});
+    }
+
     if(req.method==='POST'&&['listar-eventos-deportivos','crear-evento-deportivo'].includes(req.body?.action)){
       res.setHeader('Cache-Control','private, no-store');
       const user=await authorizeAttendance(req,auth,true);
