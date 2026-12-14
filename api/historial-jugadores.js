@@ -648,11 +648,11 @@ export default async function handler(req, res) {
       const copy = req.body?.copia;
       if (!copy || copy.version !== 2 || copy.formato !== 'firestore-tipado-v1' || copy.tipo !== 'copia-deportiva' || !['partidos','clasificacion','avisos','eventos_club','entrenamientos_calendario','medallas_jugadores'].includes(copy.coleccion) ||
           !Array.isArray(copy.documentos) || copy.documentos.length > 500 || copy.total !== copy.documentos.length) return res.status(400).json({ error: 'Formato de copia no válido.' });
+      if (Buffer.byteLength(JSON.stringify(copy), 'utf8') > 3000000) return res.status(400).json({error:'La copia supera el tamaño permitido.'});
       try { for (const doc of copy.documentos) decodificarDocumentoCopia(doc.datos); }
       catch { return res.status(400).json({error:'La copia contiene datos tipados inválidos.'}); }
       const ids = copy.documentos.map(d => d?.id);
       if (new Set(ids).size !== ids.length || copy.documentos.some(d => typeof d?.id !== 'string' || !d.id || d.id.includes('/') || d.id === '.' || d.id === '..' || /^__.*__$/.test(d.id) || Buffer.byteLength(d.id, 'utf8') > 1500 || !d.datos || typeof d.datos !== 'object' || Array.isArray(d.datos))) return res.status(400).json({ error: 'Documentos no válidos o duplicados.' });
-      if (Buffer.byteLength(JSON.stringify(copy), 'utf8') > 3000000) return res.status(400).json({error:'La copia supera el tamaño permitido.'});
       const existentes = [], ausentes = [];
       for (let i = 0; i < ids.length; i += 100) {
         const refs = ids.slice(i, i + 100).map(id => db.collection(copy.coleccion).doc(id));
