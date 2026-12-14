@@ -252,11 +252,17 @@ export default async function handler(req, res) {
       const codigo = String(cryptoRandomInt(100000, 1000000));
       const codeHash = createHmac('sha256', secret).update(email + ':' + codigo).digest('hex');
       const permitido = await db.runTransaction(async tx => {
-        const snap = await tx.get(verificationRef);
+        const ipRef = db.collection('solicitudes_colaboradores_limites').doc('codigo_'+ipHash);
+        const [snap, ipSnap] = await Promise.all([tx.get(verificationRef), tx.get(ipRef)]);
+        const ipData = ipSnap.exists ? ipSnap.data() : {};
+        const ipInicio = Number(ipData.inicioVentana || 0);
+        const ipCuenta = ahora - ipInicio < 3600000 ? Number(ipData.cuenta || 0) : 0;
+        if (ipCuenta >= 10) return false;
         const anterior = snap.exists ? snap.data() : {};
         const inicio = Number(anterior.inicioVentana || 0);
         const envios = ahora - inicio < 60 * 60 * 1000 ? Number(anterior.envios || 0) : 0;
         if (envios >= 5 || Number(anterior.proximoEnvio || 0) > ahora) return false;
+        tx.set(ipRef, {inicioVentana: ipCuenta ? ipInicio : ahora, cuenta: ipCuenta + 1, actualizadoEn: FieldValue.serverTimestamp()});
         tx.set(verificationRef, {
           email, ipHash, codeHash, caducaEn: ahora + 10 * 60 * 1000,
           intentos: 0, inicioVentana: envios ? inicio : ahora, envios: envios + 1,
@@ -264,7 +270,7 @@ export default async function handler(req, res) {
         });
         return true;
       });
-      if (!permitido) return res.status(429).json({error:'Espera un minuto antes de pedir otro código. Se permiten hasta 5 códigos por hora y correo.'});
+      if (!permitido) return res.status(429).json({error:'Espera un minuto antes de pedir otro código. Se permiten hasta 5 códigos por hora y correo y 10 por conexión.'});
       try {
         await enviarCodigoVerificacion(db, email, codigo);
       } catch (error) {
