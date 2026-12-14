@@ -156,7 +156,7 @@ export default async function handler(req, res) {
     if (!token) return res.status(401).json({ error: 'Debes iniciar sesión para enviar avisos.' });
 
     const { adminAuth, adminDb } = getAdminServices();
-    const decoded = await adminAuth.verifyIdToken(token);
+    const decoded = await adminAuth.verifyIdToken(token, true);
     if (decoded.email_verified !== true || normalizarCorreo(decoded.email) !== 'texterdgc@gmail.com') {
       return res.status(403).json({ error: 'Solo la cuenta verificada de gestión del club puede enviar avisos.' });
     }
