@@ -55,7 +55,7 @@ async function gestionSessionIsCurrent(management) {
   if (!management) return false;
   const snap = await getFirestore().collection('gestion_seguridad').doc('perfiles').get();
   const record = snap.data()?.credenciales?.[management.profileId];
-  return Boolean(record && (record.sessionVersion || 0) === (management.sessionVersion || 0));
+  return Boolean(record && record.mustChangePassword === false && (record.sessionVersion || 0) === (management.sessionVersion || 0));
 }
 
 async function authorizeAttendance(req, adminAuth, requireManagement = false) {
