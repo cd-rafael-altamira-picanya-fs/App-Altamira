@@ -9012,7 +9012,7 @@ export default function App() {
                   <Handshake size={20} /> Colaboradores
                 </button>
                 <button type="button" className="home-register-btn" onClick={() => setTab('inscripciones')}>
-                  <UserPlus size={20} /> Inscripciones
+                  <UserPlus size={20} /> Inscripción de nuevos jugadores
                 </button>
               </div>
             </div>
@@ -9049,7 +9049,7 @@ export default function App() {
         <button className={`nav-btn ${tab === 'liga' ? 'active' : ''}`} onClick={() => { setTab('liga'); setShowForm(false); setEditandoAvisoId(null); }}><Trophy />Liga</button>
         <button className={`nav-btn ${tab === 'plantilla' ? 'active' : ''}`} onClick={() => { setTab('plantilla'); setShowForm(false); setEditandoAvisoId(null); }}><Shield />Plantilla</button>
         <button className={`nav-btn ${tab === 'patrocinadores' ? 'active' : ''}`} onClick={() => { setTab('patrocinadores'); setShowForm(false); setEditandoAvisoId(null); }}><Handshake />Patrocinadores</button>
-            <button className={`nav-btn ${tab === 'inscripciones' ? 'active' : ''}`} onClick={() => { setTab('inscripciones'); setShowForm(false); setEditandoAvisoId(null); }}><UserPlus />Inscripciones</button>
+            <button className={`nav-btn ${tab === 'inscripciones' ? 'active' : ''}`} onClick={() => { setTab('inscripciones'); setShowForm(false); setEditandoAvisoId(null); }}><UserPlus />Inscripción de nuevos jugadores</button>
         <button className={`nav-btn ${tab === 'perfil' ? 'active' : ''}`} onClick={() => { setTab('perfil'); setShowForm(false); setEditandoAvisoId(null); }}><User />El club</button>
 
       </nav>
@@ -9746,7 +9746,7 @@ export default function App() {
           <>
             <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} onClick={() => setTab('inicio')}>Inicio</button>
             <button className={`nav-btn ${tab === 'patrocinadores' ? 'active' : ''}`} onClick={() => setTab('patrocinadores')}><Handshake />Colaboradores</button>
-            <button className={`nav-btn ${tab === 'inscripciones' ? 'active' : ''}`} onClick={() => setTab('inscripciones')}><UserPlus />Inscripciones</button>
+            <button className={`nav-btn ${tab === 'inscripciones' ? 'active' : ''}`} onClick={() => setTab('inscripciones')}><UserPlus />Inscripción de nuevos jugadores</button>
             <button className="nav-btn" onClick={() => { setTab('inicio'); setModoRegistroJugador(false); setMostrarAccesoPublico(true); }}>Acceso del Club</button>
           </>
         ) : (
