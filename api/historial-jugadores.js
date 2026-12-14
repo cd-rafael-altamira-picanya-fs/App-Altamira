@@ -1447,10 +1447,15 @@ export default async function handler(req, res) {
       }
       if (registroId && !ref) return res.status(400).json({error:'El identificador del registro no es válido.'});
       if (ref) {
-        const actual = await ref.get();
-        if (!actual.exists) return res.status(404).json({error:'El registro ya no existe.'});
-        if (actual.data()?.archivado) return res.status(409).json({error:'El registro está archivado y no se puede editar.'});
-        await ref.update({datos,firmaUltimaGestion:firmaGestion(user.management),actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp()});
+        const estadoEdicion = await db.runTransaction(async tx => {
+          const actual = await tx.get(ref);
+          if (!actual.exists) return 'inexistente';
+          if (actual.data()?.archivado) return 'archivado';
+          tx.update(ref,{datos,firmaUltimaGestion:firmaGestion(user.management),actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp()});
+          return 'guardado';
+        });
+        if (estadoEdicion === 'inexistente') return res.status(404).json({error:'El registro ya no existe.'});
+        if (estadoEdicion === 'archivado') return res.status(409).json({error:'El registro está archivado y no se puede editar.'});
         await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'editar_seguimiento_jugador_o_registro_directiva', resource:'registros_gestion', resourceId:registroId });
         return res.status(200).json({ok:true,registroId});
       }
