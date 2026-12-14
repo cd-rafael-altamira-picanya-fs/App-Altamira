@@ -15,6 +15,19 @@ class AppErrorBoundary extends React.Component {
 
   componentDidCatch(error, info) {
     console.error("Error de renderizado de C.D. Rafael Altamira Picanya:", error, info);
+    // Recover once per browser tab from stale chunks after a deployment.
+    if (/Failed to fetch dynamically imported module|Importing a module script failed|ChunkLoadError|error loading dynamically imported module/i.test(String(error?.message || error))) {
+      try {
+        const key = "cdra_chunk_reload_at";
+        const last = Number(sessionStorage.getItem(key) || 0);
+        if (Date.now() - last > 60000) {
+          sessionStorage.setItem(key, String(Date.now()));
+          window.location.reload();
+        }
+      } catch {
+        // Keep the manual reload button available if storage is blocked.
+      }
+    }
   }
 
   render() {
