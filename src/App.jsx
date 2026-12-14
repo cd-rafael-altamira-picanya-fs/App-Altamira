@@ -4305,6 +4305,10 @@ function PanelTutoresDirectiva({ perfiles }) {
 }
 
 function PanelInformeAsistencia({ perfilId }) {
+  const [temporada,setTemporada]=useState('');
+  const ahora=new Date();
+  const anioActual=ahora.getFullYear()-(ahora.getMonth()<6?1:0);
+  const temporadas=Array.from({length:Math.max(1,anioActual-2026+1)},(_,i)=>{const a=2026+i;return a+'/'+String(a+1).slice(-2);});
   const [informe,setInforme]=useState(null);
   const [error,setError]=useState('');
   const [ocupado,setOcupado]=useState(false);
@@ -4313,7 +4317,7 @@ function PanelInformeAsistencia({ perfilId }) {
     try{
       const token=await auth.currentUser?.getIdToken();
       if(!token)throw new Error('Inicia sesión.');
-      const response=await fetch('/api/historial-jugadores?'+new URLSearchParams({tipo:'mi-informe-asistencia',perfilId:String(perfilId)}),{cache:'no-store',credentials:'same-origin',headers:{Authorization:'Bearer '+token}});
+      const response=await fetch('/api/historial-jugadores?'+new URLSearchParams({tipo:'mi-informe-asistencia',perfilId:String(perfilId),temporada}),{cache:'no-store',credentials:'same-origin',headers:{Authorization:'Bearer '+token}});
       const data=await response.json();
       if(!response.ok||!data.ok||!data.resumen)throw new Error(data.error||'No se pudo consultar el informe.');
       setInforme(data);
@@ -4325,11 +4329,12 @@ function PanelInformeAsistencia({ perfilId }) {
   return <section className="card">
     <div className="info-card-title"><Shield size={17}/> Mi informe de asistencia</div>
     <p className="info-card-sub">Incluye únicamente registros vinculados a tu ficha. Los históricos pendientes de revisión no aparecen.</p>
+    <label>Temporada deportiva<select className="field-input" value={temporada} disabled={ocupado} onChange={e=>{setTemporada(e.target.value);setInforme(null);setError('');}}><option value="">Todas las temporadas</option>{temporadas.map(t=><option key={t} value={t}>{t}</option>)}</select></label>
     <button type="button" className="btn-primary" disabled={ocupado} onClick={consultar}>{ocupado?'Consultando…':'Consultar informe'}</button>
     {error&&<p role="alert">{error}</p>}
     {r&&<div className="info-card-sub" style={{display:'grid',gap:8,marginTop:10}}>
       <strong style={{color:'#f4d36a'}}>Asistencia efectiva: {total?Math.round((r.asistio+r.retraso)/total*100)+'%':'Sin registros'}</strong>
-      <span>Sesiones contabilizadas: {total}</span>
+      <span>Temporada: {informe.temporada||'Todas'}</span><span>Sesiones contabilizadas: {total}</span>
       <span style={{color:'#9fe0b0'}}>Asistió: {r.asistio}</span>
       <span style={{color:'#ffaaaa'}}>Faltó: {r.falto}</span>
       <span style={{color:'#a8d5ff'}}>Ausencias justificadas: {r.justificada}</span>
