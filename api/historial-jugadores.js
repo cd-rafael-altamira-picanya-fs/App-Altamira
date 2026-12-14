@@ -702,7 +702,7 @@ export default async function handler(req, res) {
       const credentials = await db.collection('gestion_seguridad').doc('perfiles').get();
       if (credentials.data()?.credenciales?.[user.management.profileId]?.mustChangePassword !== false) return res.status(403).json({ error: 'Actualiza primero tu contraseña individual.' });
       const copy = req.body?.copia;
-      if (!copy || copy.version !== 2 || copy.formato !== 'firestore-tipado-v1' || copy.tipo !== 'copia-deportiva' || !['partidos','clasificacion'].includes(copy.coleccion) ||
+      if (!copy || copy.version !== 2 || copy.formato !== 'firestore-tipado-v1' || copy.tipo !== 'copia-deportiva' || !['partidos','clasificacion','avisos','eventos_club','entrenamientos_calendario','medallas_jugadores'].includes(copy.coleccion) ||
           !Array.isArray(copy.documentos) || copy.documentos.length > 500 || copy.total !== copy.documentos.length) return res.status(400).json({ error: 'Formato de copia no válido.' });
       try { for (const doc of copy.documentos) decodificarCopiaFirestore(doc.datos); }
       catch { return res.status(400).json({error:'La copia contiene datos tipados inválidos.'}); }
@@ -727,7 +727,7 @@ export default async function handler(req, res) {
       const copy = req.body?.copia;
       const fingerprint = String(req.body?.huellaCopia || '');
       if (!copy || copy.version !== 2 || copy.formato !== 'firestore-tipado-v1' || copy.tipo !== 'copia-deportiva' ||
-          !['partidos','clasificacion'].includes(copy.coleccion) || !Array.isArray(copy.documentos) ||
+          !['partidos','clasificacion','avisos','eventos_club','entrenamientos_calendario','medallas_jugadores'].includes(copy.coleccion) || !Array.isArray(copy.documentos) ||
           copy.documentos.length > 500 || copy.total !== copy.documentos.length || !/^[a-f0-9]{64}$/.test(fingerprint)) {
         return res.status(400).json({error:'Formato de copia o huella no válidos.'});
       }
@@ -767,7 +767,7 @@ export default async function handler(req, res) {
       if (user.error || !['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({ error: 'Solo Directiva puede exportar datos.' });
       const credentials = await db.collection('gestion_seguridad').doc('perfiles').get();
       if (credentials.data()?.credenciales?.[user.management.profileId]?.mustChangePassword !== false) return res.status(403).json({ error: 'Actualiza primero tu contraseña individual.' });
-      const allowed = ['partidos', 'clasificacion'];
+      const allowed = ['partidos', 'clasificacion', 'avisos', 'eventos_club', 'entrenamientos_calendario', 'medallas_jugadores'];
       const collection = String(req.query?.coleccion || '');
       if (!allowed.includes(collection)) return res.status(400).json({ error: 'Colección deportiva no permitida.' });
       const snapshot = await db.collection(collection).limit(501).get();
