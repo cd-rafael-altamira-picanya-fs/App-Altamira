@@ -5845,6 +5845,10 @@ export default function App() {
   const [pinLoginInput, setPinLoginInput] = useState('');
   const [modoRegistroJugador, setModoRegistroJugador] = useState(false);
   const [formFechaNacimiento, setFormFechaNacimiento] = useState('');
+  const [solicitudFechaNacimiento, setSolicitudFechaNacimiento] = useState(false);
+  const [fechaNacimientoExistente, setFechaNacimientoExistente] = useState('');
+  const [guardandoFechaNacimiento, setGuardandoFechaNacimiento] = useState(false);
+  const [errorFechaNacimiento, setErrorFechaNacimiento] = useState('');
   const [correoPendienteVerificacion, setCorreoPendienteVerificacion] = useState('');
   const [selectorPerfilesGestion, setSelectorPerfilesGestion] = useState(null);
   const [selectorPerfilesJugador, setSelectorPerfilesJugador] = useState(null);
@@ -7494,6 +7498,7 @@ export default function App() {
         setCorreoPendienteVerificacion('');
         setPinLoginInput('');
         irAAvisosAlEntrar();
+        await comprobarFechaNacimientoPendiente(perfilRecuperado);
         return;
       } catch (error) {
         if (error?.code !== 'auth/user-not-found') {
@@ -7697,6 +7702,53 @@ export default function App() {
     }
   };
 
+  const comprobarFechaNacimientoPendiente = async (perfilJugador) => {
+    if (perfilJugador?.rol !== 'Jugador' || !perfilJugador?.id || !auth.currentUser) return;
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const params = new URLSearchParams({ tipo: 'fecha-nacimiento', perfilId: String(perfilJugador.id) });
+      const response = await fetch('/api/historial-jugadores?' + params.toString(), { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' });
+      if (!response.ok) throw new Error('No se pudo comprobar la fecha de nacimiento.');
+      const data = await response.json();
+      if (!data.completa) {
+        setFechaNacimientoExistente('');
+        setErrorFechaNacimiento('');
+        setSolicitudFechaNacimiento(true);
+      }
+    } catch (error) {
+      mostrarAlerta(error.message || 'No se pudo comprobar la fecha de nacimiento. Vuelve a iniciar sesión.');
+    }
+  };
+
+  const guardarFechaNacimientoPendiente = async () => {
+    if (!fechaNacimientoExistente || fechaNacimientoExistente > new Date().toISOString().slice(0, 10)) {
+      setErrorFechaNacimiento('Selecciona una fecha completa y válida; no puede ser futura.');
+      return;
+    }
+    if (!auth.currentUser || !perfil?.id) {
+      setErrorFechaNacimiento('La sesión ha caducado. Cierra sesión y vuelve a entrar.');
+      return;
+    }
+    setGuardandoFechaNacimiento(true);
+    setErrorFechaNacimiento('');
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/historial-jugadores', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ action: 'guardar-fecha-nacimiento', perfilId: String(perfil.id), fechaNacimiento: fechaNacimientoExistente })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.guardada) throw new Error(data.error || 'No se pudo guardar la fecha.');
+      setSolicitudFechaNacimiento(false);
+      mostrarAlerta('Fecha de nacimiento guardada de forma privada.');
+    } catch (error) {
+      setErrorFechaNacimiento(error.message || 'No se pudo guardar la fecha. Inténtalo de nuevo.');
+    } finally {
+      setGuardandoFechaNacimiento(false);
+    }
+  };
+
   const handleGuardarConfiguracionObligatoria = async (e) => {
     e.preventDefault();
 
@@ -7803,7 +7855,7 @@ export default function App() {
 
       try {
         await setDoc(doc(db, 'perfiles', idPerfilNuevo), perfilPublico, { merge: true });
-        const respuestaNacimiento = await fetch('/api/fecha-nacimiento', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await credencialNueva.user.getIdToken()}` }, body: JSON.stringify({ perfilId: idPerfilNuevo, fechaNacimiento: formFechaNacimiento }) });
+        const respuestaNacimiento = await fetch('/api/historial-jugadores', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await credencialNueva.user.getIdToken()}` }, body: JSON.stringify({ action: 'guardar-fecha-nacimiento', perfilId: idPerfilNuevo, fechaNacimiento: formFechaNacimiento }) });
         if (!respuestaNacimiento.ok) throw new Error('No se pudo guardar la fecha de nacimiento.');
         const listaNueva = deduplicarPerfilesLista([perfilPublico, ...perfilesClub]);
         guardarPerfilesLocal(listaNueva);
@@ -9350,6 +9402,20 @@ export default function App() {
             </div>
           )}
 
+          {solicitudFechaNacimiento && (
+            <div role="dialog" aria-modal="true" aria-labelledby="fecha-nacimiento-obligatoria-titulo" style={{position:'fixed',inset:0,zIndex:10020,display:'flex',alignItems:'center',justifyContent:'center',padding:18,background:'rgba(5,12,25,.9)',backdropFilter:'blur(5px)'}}>
+              <form className="card" onSubmit={(e)=>{e.preventDefault();guardarFechaNacimientoPendiente();}} style={{width:'100%',maxWidth:440,padding:24,border:'2px solid #CAAA35',background:'#102a4b'}}>
+                <div style={{color:'#f4d36a',fontWeight:900,letterSpacing:1,fontSize:12}}>C.D. RAFAEL ALTAMIRA PICANYA</div>
+                <h2 id="fecha-nacimiento-obligatoria-titulo" style={{color:'#f4d36a',margin:'10px 0'}}>Fecha de nacimiento obligatoria</h2>
+                <p style={{color:'#fff'}}>Para completar tu ficha del club, necesitamos tu fecha de nacimiento completa. El dato se guardará de forma privada.</p>
+                <label htmlFor="fecha-nacimiento-existente" style={{display:'block',color:'#fff',fontWeight:700,marginBottom:8}}>Fecha de nacimiento (día/mes/año) *</label>
+                <input id="fecha-nacimiento-existente" type="date" className="field-input" value={fechaNacimientoExistente} max={new Date().toISOString().slice(0,10)} autoComplete="bday" required onChange={e=>setFechaNacimientoExistente(e.target.value)} style={{width:'100%',boxSizing:'border-box',padding:14,borderRadius:12}} />
+                {errorFechaNacimiento && <p role="alert" style={{color:'#ffd0d0',fontWeight:700}}>{errorFechaNacimiento}</p>}
+                <button type="submit" className="btn-primary" disabled={guardandoFechaNacimiento} style={{width:'100%',marginTop:16,border:'2px solid #CAAA35'}}>{guardandoFechaNacimiento ? 'Guardando…' : 'Guardar fecha y continuar'}</button>
+              </form>
+            </div>
+          )}
+
           {selectorPerfilesJugador && (
             <div role="dialog" aria-modal="true" aria-labelledby="selector-jugador-titulo" style={{position:'fixed',inset:0,zIndex:10000,display:'flex',alignItems:'center',justifyContent:'center',padding:20,background:'rgba(5,12,25,.86)',backdropFilter:'blur(5px)'}}>
               <div className="card" style={{width:'100%',maxWidth:420,padding:22,border:'1px solid rgba(202,170,53,.7)'}}>
@@ -9360,12 +9426,13 @@ export default function App() {
                 </div>
                 <div style={{display:'grid',gap:10}}>
                   {selectorPerfilesJugador.disponibles.map((item,indice)=>(
-                    <button key={item.id || indice} type="button" className="btn-rsvp selector-perfil-option" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,width:'100%',padding:14,textAlign:'left',border:'1px solid rgba(202,170,53,.45)',borderRadius:12,background:'rgba(30,58,95,.72)',color:'#fff'}} onClick={()=>{
+                    <button key={item.id || indice} type="button" className="btn-rsvp selector-perfil-option" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,width:'100%',padding:14,textAlign:'left',border:'1px solid rgba(202,170,53,.45)',borderRadius:12,background:'rgba(30,58,95,.72)',color:'#fff'}} onClick={async()=>{
                       const elegido={...item,authUid:selectorPerfilesJugador.uid,correo:selectorPerfilesJugador.correo,pinUsuario:''};
                       setPerfil(elegido); guardarLocalSeguro('cdra_perfil',elegido); guardarLocalSeguro('cdra_sesion_activa','1');
                       localStorage.removeItem('cdra_admin_activa'); setIsAdmin(false); setSesionIniciada(true);
                       setForzarOnboarding(!perfilJugadorCompleto(elegido)); setSelectorPerfilesJugador(null);
                       setCorreoPendienteVerificacion(''); setPinLoginInput(''); irAAvisosAlEntrar();
+                      await comprobarFechaNacimientoPendiente(elegido);
                     }}>
                       <span style={{display:'grid',gap:4}}><strong>{item.nombre || 'Jugador sin nombre'}</strong><span style={{fontSize:12,opacity:.8}}>{item.categoria || 'Categoría pendiente'}{item.dorsal ? ' · Dorsal '+item.dorsal : ''}</span></span>
                       <span style={{color:'#CAAA35',fontWeight:900}}>ENTRAR</span>
