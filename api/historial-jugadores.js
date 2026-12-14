@@ -1319,7 +1319,7 @@ export default async function handler(req, res) {
     const areasGestionDirectiva = {
       cuotas: { collection:'cuotas_club', fields:['jugador','categoria','temporada','importe','estado','fecha','observaciones'] },
       renovaciones: { collection:'renovaciones_jugadores', fields:['jugador','categoria','temporada','estado','fechaLimite','responsable','observaciones'] },
-      documentacion_jugadores: { collection:'documentacion_jugadores_privada', fields:['jugador','categoria','temporada','documento','estado','fechaVencimiento','responsable','observaciones'] },
+      documentacion_jugadores: { collection:'documentacion_jugadores_privada', fields:['jugador','categoria','temporada','documento','estado','fechaVencimiento','responsable','observaciones','tipoDocumento'] },
       movimientos_jugadores: { collection:'movimientos_jugadores_privados', fields:['jugador','categoria','temporada','tipo','fecha','motivo','responsable','observaciones'] },
 
 
@@ -1424,6 +1424,7 @@ export default async function handler(req, res) {
         'incidencias.estado':['abierta','en_curso','resuelta'],
         'documentos.estado':['vigente','pendiente','renovar','caducado'],
         'renovaciones.estado':['pendiente','documentacion','en_revision','completada','no_renueva'],
+        'documentacion_jugadores.tipoDocumento':['licencia_federativa','certificado','justificante','otro'],
         'documentacion_jugadores.estado':['pendiente','recibido','verificado','caducado','no_aplica','solicitado','en_revision','autorizado','emitido','denegado'],
         'movimientos_jugadores.tipo':['alta','baja','reincorporacion'],
 
