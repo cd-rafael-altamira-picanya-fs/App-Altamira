@@ -10963,7 +10963,13 @@ export default function App() {
                 html body #root .medallas-ranking-lista .medallas-ranking-fila.medallas-ranking-fila.medallas-ranking-fila .premios-resumen-nombre, html body #root .premios-retirados-panel .premios-retirados-fila.premios-retirados-fila.premios-retirados-fila .premios-retirados-nombre { color:#caaa35 !important; -webkit-text-fill-color:#caaa35 !important; }
                 html body #root .premios-retirados-panel .premios-retirados-fila.premios-retirados-fila.premios-retirados-fila .premios-retirados-etiqueta { background:#991b1b !important; color:#fff !important; -webkit-text-fill-color:#fff !important; }
               html body #root .premios-retirados-panel .premios-retirados-toggle.premios-retirados-toggle.premios-retirados-toggle span, html body #root .premios-retirados-panel .premios-retirados-fila.premios-retirados-fila.premios-retirados-fila div, html body #root .premios-retirados-panel .premios-retirados-fila.premios-retirados-fila.premios-retirados-fila strong, html body #root .premios-retirados-panel .premios-retirados-fila.premios-retirados-fila.premios-retirados-fila span:not(.premios-retirados-etiqueta), html body #root .medallas-ranking-lista .medallas-ranking-fila.medallas-ranking-fila.medallas-ranking-fila * { background:transparent !important; background-color:transparent !important; background-image:none !important; }
-`}</style>
+
+ @media screen {
+ html body #root .medallas-club-section .medallas-galeria-tarjeta.medallas-galeria-tarjeta, html body #root .medallas-club-section .premios-guia-medallas.premios-guia-medallas {background:linear-gradient(145deg,#102b4e,#0b1c31) !important; border:1px solid #caaa35 !important; color:#fff !important; -webkit-text-fill-color:#fff !important;}
+ html body #root .medallas-club-section .medallas-galeria-tarjeta.medallas-galeria-tarjeta div, html body #root .medallas-club-section .premios-guia-medallas.premios-guia-medallas :is(ul,li,strong,p) {background:transparent !important; color:#fff !important; -webkit-text-fill-color:#fff !important; opacity:1 !important;}
+ html body #root .medallas-club-section .medallas-galeria-tarjeta.medallas-galeria-tarjeta :is(.medallas-galeria-titulo,.medallas-galeria-jugador), html body #root .medallas-club-section .premios-guia-medallas.premios-guia-medallas strong {color:#caaa35 !important; -webkit-text-fill-color:#caaa35 !important;}
+ }
+ `}</style>
                   <button
                     type="button"
                     className="btn-rsvp premios-retirados-toggle"
@@ -11032,7 +11038,7 @@ export default function App() {
                 </div>
               ) : <div className="card empty-state-card" style={{background:'#ffffff',color:'#000000'}}>Aún no hay reconocimientos en esta temporada o categoría.</div>;
             })()}
-            <div className="card" style={{marginTop:14,padding:12}}>
+            <div className="card premios-guia-medallas" style={{marginTop:14,padding:12}}>
               <strong className="premios-texto-dorado" style={{color:'#f4d36a'}}>Cómo se consiguen las medallas automáticas</strong>
               <ul style={{paddingLeft:18,margin:'8px 0 0',fontSize:12,lineHeight:1.6}}>
                 <li><strong>Compromiso:</strong> 10 asistencias reales registradas en una temporada.</li>
