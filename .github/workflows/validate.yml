@@ -14,6 +14,8 @@ jobs:
           node-version: 20
       - run: npm install --no-audit --no-fund
       - run: node --check api/sincronizar-partidos.js
+      - name: Validar sintaxis de todas las API
+        run: for file in api/*.js; do node --check "$file"; done
       - run: npm run build
       - run: node --test tests/sincronizar-partidos.test.js
       - run: mkdir -p entrega && cp src/App.jsx entrega/App.jsx && zip -j entrega/sincronizar.zip api/sincronizar-partidos.js
