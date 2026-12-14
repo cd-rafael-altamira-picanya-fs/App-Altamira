@@ -237,6 +237,26 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, guardada: true });
     }
 
+    // Exportación manual de datos deportivos, sin credenciales ni fichas privadas.
+    if (req.method === 'GET' && String(req.query?.tipo || '') === 'copia-deportiva') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error || user.management?.profileId !== 'directiva') return res.status(403).json({ error: 'Solo Directiva puede exportar datos.' });
+      const credentials = await db.collection('gestion_seguridad').doc('perfiles').get();
+      if (credentials.data()?.credenciales?.directiva?.mustChangePassword !== false) return res.status(403).json({ error: 'Actualiza primero tu contraseña individual.' });
+      const allowed = ['partidos', 'clasificacion'];
+      const collection = String(req.query?.coleccion || '');
+      if (!allowed.includes(collection)) return res.status(400).json({ error: 'Colección deportiva no permitida.' });
+      const snapshot = await db.collection(collection).limit(501).get();
+      if (snapshot.size > 500) return res.status(409).json({ error: 'La colección supera el límite de exportación. No se ha generado una copia parcial.' });
+      const data = { version: 1, tipo: 'copia-deportiva', coleccion: collection, fecha: new Date().toISOString(), total: snapshot.size, documentos: snapshot.docs.map(doc => ({ id: doc.id, datos: doc.data() })) };
+      const body = JSON.stringify(data);
+      if (Buffer.byteLength(body, 'utf8') > 3000000) return res.status(409).json({ error: 'La copia supera el tamaño permitido.' });
+      await registrarAuditoriaSeguridad(db, { actorUid: user.uid, actorProfileId: 'directiva', actorRole: 'Directiva', action: 'exportar_copia_deportiva', resource: collection, resourceId: 'exportacion_manual' });
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Content-Disposition', 'attachment; filename="altamira-' + collection + '-' + data.fecha.slice(0, 10) + '.json"');
+      return res.status(200).send(body);
+    }
+
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'auditoria-seguridad') {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({ error: user.error });
