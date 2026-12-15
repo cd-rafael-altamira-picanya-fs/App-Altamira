@@ -4668,7 +4668,7 @@ function normalizarFlagActaFfcv(valor) {
 
 
 function convertirJugadoresActaFfcv(lista,forzada=''){
- if(!Array.isArray(lista))return {titulares:[],suplentes:[]};const titulares=[],suplentes=[],buscar=(o,k)=>buscarCampoObjetoActaFfcv(o,k,{texto:true});
+ if(!Array.isArray(lista))return {titulares:[],suplentes:[],sinClasificar:[]};const titulares=[],suplentes=[],sinClasificar=[],buscar=(o,k)=>buscarCampoObjetoActaFfcv(o,k,{texto:true});
  for(const j of lista){if(!j||typeof j!=='object')continue;const nombre=String(buscar(j,['nombre_jugador','nombre_real','nombre_visible','nombre_completo','nombre','jugador_nombre','nombre_y_apellidos','jugador','persona'])||'').trim();if(!nombre)continue;
   const dorsal=String(buscar(j,['dorsal','numero','numero_camiseta','num_camiseta','n_camiseta','numero_dorsal','num_dorsal','dorsal_jugador','numero_jugador','camiseta'])??'').trim();
   const posicion=String(buscar(j,['posicion','posicion_jugador_abreviatura','demarcacion','puesto'])||'').trim(),cap=normalizarFlagActaFfcv(buscar(j,['capitan','es_capitan'])),pt=normalizarFlagActaFfcv(buscar(j,['portero','es_portero']));
@@ -4676,8 +4676,8 @@ function convertirJugadoresActaFfcv(lista,forzada=''){
   const tipo=normalizarClave(String(buscar(j,['tipo_alineacion','tipo_jugador','estado_jugador','condicion_jugador','situacion','rol','tipo','estado'])||''));
   const titular=normalizarFlagActaFfcv(buscar(j,['titular','es_titular','is_starter','titularidad','titular_inicial']))||/^(titular|tit|inicial|once inicial|1)$/.test(tipo);
   const suplente=normalizarFlagActaFfcv(buscar(j,['suplente','es_suplente','is_substitute','reserva','es_reserva']))||/^(suplente|supl|reserva|banquillo|2)$/.test(tipo);
-  if(forzada==='titular'||titular)titulares.push(persona);else if(forzada==='suplente'||suplente)suplentes.push(persona);
- }return {titulares,suplentes};
+  if(forzada==='titular'||titular)titulares.push(persona);else if(forzada==='suplente'||suplente)suplentes.push(persona);else sinClasificar.push(persona);
+ }return {titulares,suplentes,sinClasificar};
 }
 
 function normalizarNombreEquipoActaFfcv(valor) {
