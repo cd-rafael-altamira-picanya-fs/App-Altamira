@@ -1572,12 +1572,25 @@ export default async function handler(req, res) {
         await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'cambiar_estado_tarea', resource:'tareas_directiva', resourceId:tareaId });
         return res.status(200).json({ ok: true, tareaId, estado });
       }
-      if (actual.data()?.archivada) return res.status(200).json({ ok: true, tareaId, archivada: true });
-      await refTarea.update({
-        archivada: true, archivadaPor: user.management.nombre,
-        archivadaEn: FieldValue.serverTimestamp(),
-        actualizadoPor: user.management.nombre, actualizadoEn: FieldValue.serverTimestamp()
+      const resultadoArchivo = await db.runTransaction(async tx => {
+        const vigente = await tx.get(refTarea);
+        if (!vigente.exists) return 404;
+        const anterior = vigente.data();
+        if (anterior.archivada) return 204;
+        tx.create(refTarea.collection('historial').doc(), {
+          anterior, cambios: { archivada: true }, actorUid: user.uid,
+          actorProfileId: user.management.profileId, fecha: FieldValue.serverTimestamp()
+        });
+        tx.update(refTarea, {
+          archivada: true, archivadaPor: user.management.nombre,
+          archivadaEn: FieldValue.serverTimestamp(),
+          firmaUltimaGestion: firmaGestion(user.management),
+          actualizadoPor: user.management.nombre, actualizadoEn: FieldValue.serverTimestamp()
+        });
+        return 200;
       });
+      if (resultadoArchivo === 404) return res.status(404).json({ error: 'La tarea ya no existe.' });
+      if (resultadoArchivo === 204) return res.status(200).json({ ok: true, tareaId, archivada: true });
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'archivar_tarea_directiva', resource:'tareas_directiva', resourceId:tareaId });
       return res.status(200).json({ ok: true, tareaId, archivada: true });
     }
