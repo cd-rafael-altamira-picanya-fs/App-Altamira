@@ -11109,6 +11109,11 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   : 'Partidos disputados, con su marcador y ficha del acta.'}
               </div>
             )}
+            {partidosSubtab === 'asistencia' && (
+              <div className="section-header club-themed-header">
+                <h2 className="section-title"><Calendar size={19} /> Control de asistencia</h2>
+              </div>
+            )}
 
             {partidosSubtab === 'marcadores' && (
           <div>
@@ -11510,11 +11515,6 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
             {partidosSubtab === 'calendario' && (
               <div className="section-header club-themed-header">
                 <h2 className="section-title"><Calendar size={19} /> Calendario del club</h2>
-              </div>
-            )}
-            {partidosSubtab === 'asistencia' && (
-              <div className="section-header club-themed-header">
-                <h2 className="section-title"><Calendar size={19} /> Control de asistencia</h2>
               </div>
             )}
             {partidosSubtab === 'calendario' && (() => {
