@@ -11090,13 +11090,26 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   return <div className="empty-state-card" style={{ padding: 18, textAlign: 'center' }}>Consultando automáticamente todas las jornadas de FFCV…</div>;
                 }
                 const codigoAltamira = ({ benjamin: '904778052', alevin: '28929097', juvenil: '905540140', valenta: '26848' })[claveCat];
+                const fechaOrdenResultado = valor => {
+                  const f = String(valor || '').trim();
+                  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(f);
+                  const eu = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(f);
+                  return iso ? Number(iso[1])*10000 + Number(iso[2])*100 + Number(iso[3])
+                    : eu ? Number(eu[3])*10000 + Number(eu[2])*100 + Number(eu[1]) : 0;
+                };
                 const partidos = cargadas.flatMap(x => (x.partidos || []).map(p => ({ ...p, jornada: x.jornada })))
+                  .filter(p => ['jugado', 'jugados', 'finalizado', 'disputado'].includes(String(p.estado || '').trim().toLowerCase())
+                    && esMarcadorValidoPartido(String(p.resultado || '').trim())
+                    && !/^(descansa|descanso)$/i.test(String(p.resultado || '').trim())
+                    && !/^(descansa|descanso)$/i.test(String(p.local || '').trim())
+                    && !/^(descansa|descanso)$/i.test(String(p.visitante || '').trim())
+                    && !p.estadoFederativoEspecial)
                   .filter(p => !soloAltamiraResultados ||
                     [String(p.codEquipoLocal || ''), String(p.codEquipoVisitante || '')].includes(codigoAltamira) ||
                     String(p.local || '').toLowerCase().includes('rafael altamira') ||
                     String(p.visitante || '').toLowerCase().includes('rafael altamira'))
-                  .sort((a,b) => a.jornada - b.jornada || String(a.fecha || '').split('/').reverse().join('-').localeCompare(String(b.fecha || '').split('/').reverse().join('-')));
-                if (!partidos.length) return <div className="empty-state-card" style={{ padding: 18, textAlign: 'center' }}>{totalPartidos ? 'No hay partidos para este filtro.' : 'Todavía no se han recuperado partidos de FFCV para esta categoría.'}</div>;
+                  .sort((a,b) => fechaOrdenResultado(b.fecha) - fechaOrdenResultado(a.fecha) || b.jornada - a.jornada);
+                if (!partidos.length) return <div className="empty-state-card" style={{ padding: 18, textAlign: 'center' }}>{totalPartidos ? 'No hay partidos disputados para este filtro.' : 'Todavía no se han recuperado partidos de FFCV para esta categoría.'}</div>;
                 const fechaVisible = valor => {
                   const f = String(valor || '').trim();
                   const m = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(f);
