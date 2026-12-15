@@ -6907,6 +6907,7 @@ export default function App() {
   const [historialJugadores, setHistorialJugadores] = useState([]);
   const [historialCargando, setHistorialCargando] = useState(false);
   const [historialError, setHistorialError] = useState('');
+  const [categoriaHistorialActiva, setCategoriaHistorialActiva] = useState('');
   const [busquedaHistorial, setBusquedaHistorialState] = useState(() => { try { return sessionStorage.getItem('cdra_busqueda_historial') ?? localStorage.getItem('cdra_busqueda_historial') ?? ''; } catch { return ''; } });
   const jugadoresCategoriaActiva = plantilla.filter((jugador) => {
     const categoriaJugador = String(jugador.categoria || '').trim();
@@ -12400,6 +12401,30 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   <button type="button" className="btn-rsvp" onClick={cargarHistorialJugadores} disabled={historialCargando}>{historialCargando ? 'Actualizando…' : 'Actualizar'}</button>
                 </div>
                 <p style={{ opacity: .8, margin: '8px 0 12px' }}>Altas y bajas del club. Los cambios de categoría actualizan la ficha sin mostrar la categoría anterior.</p>
+                <div className="category-bar section-switcher" style={{ margin: '12px 0' }}>
+                  {CATEGORIAS_VISIBLES_CLUB.map((cat) => {
+                    const activa = normalizarCategoria(categoriaHistorialActiva) === normalizarCategoria(cat);
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        className={`category-pill ${activa ? 'active' : ''}`}
+                        aria-pressed={activa}
+                        onClick={() => setCategoriaHistorialActiva(activa ? '' : cat)}
+                      >
+                        {String(cat).toLowerCase().includes('valenta') ? (
+                          <><span className="valenta-symbol signo-mujer" aria-hidden="true">♀</span><span>Valenta</span></>
+                        ) : (
+                          <TextoConSignoGenero
+                            texto={cat}
+                            colorTexto={activa ? '#f4d36a' : '#e2e8f0'}
+                            colorMasculino={activa ? '#f4d36a' : '#e2e8f0'}
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
                 <input value={busquedaHistorial} onChange={(e) => setBusquedaHistorial(e.target.value)} placeholder="Buscar jugador o categoría…" aria-label="Buscar en el historial" style={{ width: '100%', boxSizing: 'border-box', padding: 11, borderRadius: 10, marginBottom: 12 }} />
                 {historialError && <p role="alert" style={{ color: '#d9534f' }}>{historialError}</p>}
                 {historialCargando && <p>Consultando el historial compartido…</p>}
@@ -12408,6 +12433,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 {['alta', 'baja'].map((tipoHistorial) => {
                   const movimientosFiltrados = historialJugadores.filter((item) =>
                     item.tipo === tipoHistorial &&
+                    (!categoriaHistorialActiva || normalizarCategoria(item.categoria || '') === normalizarCategoria(categoriaHistorialActiva)) &&
                     (String(item.nombre || '') + ' ' + String(item.categoria || '') + ' ' + String(item.categoriaAnterior || '')).toLowerCase().includes(busquedaHistorial.trim().toLowerCase())
                   );
                   // En la vista del historial se muestra una sola alta por jugador
