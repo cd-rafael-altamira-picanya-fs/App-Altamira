@@ -4899,7 +4899,13 @@ async function consultarActasDirectasFfcv(partidos,categoria){
   const visitante=String(p.visitante||(condicion==='visitante'?nombreAltamira:p.rival)||'').trim();
   if(!local||!visitante||/^(descansa|descanso)$/i.test(local)||/^(descansa|descanso)$/i.test(visitante))continue;
   const plantillaCompleta = a => Boolean(a && Array.isArray(a.titulares) && a.titulares.length && Array.isArray(a.suplentes) && !(a.sinClasificar || []).length && [...a.titulares,...a.suplentes].every(j => String(j.dorsal ?? '').trim() !== ''));
-  if(plantillaCompleta(p.actaLocal)&&plantillaCompleta(p.actaVisitante)&&p.goleadores)continue;
+  const marcadorOficial = /^(\d{1,2})\s*[-:]\s*(\d{1,2})$/.exec(String(p.resultado || '').trim());
+  const golesCompletos = Boolean(marcadorOficial && ['local','visitante'].every((lado,i) => {
+    const lista = p.goleadores?.[lado];
+    const esperados = Number(marcadorOficial[i+1]);
+    return esperados === 0 ? (!lista || (Array.isArray(lista) && lista.length === 0)) : Array.isArray(lista) && lista.length === esperados && lista.every(g => String(g.nombre || '').trim() && String(g.minutos ?? '').trim());
+  }));
+  if(plantillaCompleta(p.actaLocal)&&plantillaCompleta(p.actaVisitante)&&golesCompletos)continue;
   // No descargar actas de encuentros todavía pendientes: reduce peticiones y evita
   // consumir API en fichas que aún no contienen alineaciones ni goles definitivos.
   if(String(p.estado||'').toLowerCase()==='pendiente'&&!p.resultado)continue;
