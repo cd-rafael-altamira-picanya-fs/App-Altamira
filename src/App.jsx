@@ -13431,6 +13431,15 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                             </div>)}
                           </div>;
                         })() : null;
+                        const recordatoriosAgenda = areaDirectivaActual.area==='agenda' ? (() => {
+                          const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+                          const limite=new Date(hoy+'T00:00:00Z'); limite.setUTCDate(limite.getUTCDate()+7);
+                          const hasta=limite.toISOString().slice(0,10);
+                          const proximos=registrosAreaDirectiva.filter(r=>!r.archivado && /^\d{4}-\d{2}-\d{2}$/.test(r.datos?.fecha||'') && r.datos.fecha>=hoy && r.datos.fecha<=hasta).sort((a,b)=>a.datos.fecha.localeCompare(b.datos.fecha));
+                          return <div className="card" style={{padding:12,marginBottom:12}}><strong style={{color:'#f4d36a'}}>Recordatorios de agenda · próximos 7 días</strong>
+                            {proximos.length===0?<p className="info-card-sub">No hay eventos próximos entre los registros cargados.</p>:proximos.map(r=><div key={r.id} style={{padding:'6px 0'}}><strong>{r.datos.fecha===hoy?'Hoy':r.datos.fecha}</strong> · {r.datos.hora||'Sin hora'} · {r.datos.titulo}</div>)}
+                          </div>;
+                        })() : null;
                         const exportarAgenda = areaDirectivaActual.area==='agenda' ? <button type="button" className="btn-rsvp" onClick={()=>{
                           const escapar=v=>String(v||'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');
                           const sello=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
@@ -13447,8 +13456,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                           const url=URL.createObjectURL(new Blob([lineas.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'}));
                           const enlace=document.createElement('a'); enlace.href=url; enlace.download='agenda-altamira.ics'; document.body.appendChild(enlace); enlace.click(); enlace.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
                         }}>Exportar agenda privada (.ics)</button> : null;
-                        if(!visibles.length)return <>{balanceEconomico}{resumenCuotas}{resumenTemporadas}{exportarAgenda}<p className="info-card-sub">No hay registros que coincidan con los filtros.</p></>;
-                        return <div style={{display:'grid',gap:9}}>{balanceEconomico}{resumenCuotas}{resumenTemporadas}{exportarAgenda}{visibles.map(registro=>(
+                        if(!visibles.length)return <>{balanceEconomico}{resumenCuotas}{resumenTemporadas}{recordatoriosAgenda}{exportarAgenda}<p className="info-card-sub">No hay registros que coincidan con los filtros.</p></>;
+                        return <div style={{display:'grid',gap:9}}>{balanceEconomico}{resumenCuotas}{resumenTemporadas}{recordatoriosAgenda}{exportarAgenda}{visibles.map(registro=>(
                           <article key={registro.id} className="card" style={{padding:12,border:'1px solid rgba(202,170,53,.3)'}}>
                             <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center',flexWrap:'wrap'}}>
                               <strong style={{color:'#f4d36a'}}>{registro.datos?.[areaDirectivaActual.campos[0].key] || 'Registro'}</strong>
