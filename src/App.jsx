@@ -13377,8 +13377,34 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                             {omitidos>0 && <p className="info-card-sub">Movimientos no incluidos por datos inválidos: {omitidos}</p>}
                           </div>;
                         })() : null;
-                        if(!visibles.length)return <>{balanceEconomico}<p className="info-card-sub">No hay registros que coincidan con los filtros.</p></>;
-                        return <div style={{display:'grid',gap:9}}>{balanceEconomico}{visibles.map(registro=>(
+                        const resumenCuotas = areaDirectivaActual.area === 'cuotas' ? (() => {
+                          const activos=registrosAreaDirectiva.filter(r=>!r.archivado);
+                          const pendientes=activos.filter(r=>r.datos?.estado==='pendiente');
+                          const parciales=activos.filter(r=>r.datos?.estado==='parcial');
+                          const pagadas=activos.filter(r=>r.datos?.estado==='pagada');
+                          const sinEstado=activos.length-pendientes.length-parciales.length-pagadas.length;
+                          let centimos=0, invalidos=0;
+                          for (const r of pendientes) {
+                            const raw=r.datos?.importe;
+                            const importe=Number(raw);
+                            const valor=Math.round(importe*100);
+                            if(raw==null || String(raw).trim()==='' || importe<0 || !Number.isSafeInteger(valor)){invalidos++;continue;}
+                            centimos+=valor;
+                          }
+                          return <div className="card" style={{padding:12,marginBottom:12}}>
+                            <strong style={{color:'#f4d36a'}}>Control de cuotas activas cargadas</strong>
+                            <div style={{display:'grid',gap:6,marginTop:8}}>
+                              <span>Cuotas pendientes: {pendientes.length}</span>
+                              <span>Pagos parciales: {parciales.length}</span>
+                              <span>Cuotas pagadas: {pagadas.length}</span>
+                              <strong style={{color:'#ffb4b4'}}>Importe de cuotas totalmente pendientes: {new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(centimos/100)}</strong>
+                            </div>
+                            <p className="info-card-sub">No incluye el saldo de pagos parciales, que requiere conocer el importe abonado. Excluye archivados y no depende de la búsqueda.</p>
+                            {(sinEstado>0 || invalidos>0) && <p className="info-card-sub">Sin estado reconocido: {sinEstado}. Pendientes con importe inválido: {invalidos}.</p>}
+                          </div>;
+                        })() : null;
+                        if(!visibles.length)return <>{balanceEconomico}{resumenCuotas}<p className="info-card-sub">No hay registros que coincidan con los filtros.</p></>;
+                        return <div style={{display:'grid',gap:9}}>{balanceEconomico}{resumenCuotas}{visibles.map(registro=>(
                           <article key={registro.id} className="card" style={{padding:12,border:'1px solid rgba(202,170,53,.3)'}}>
                             <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center',flexWrap:'wrap'}}>
                               <strong style={{color:'#f4d36a'}}>{registro.datos?.[areaDirectivaActual.campos[0].key] || 'Registro'}</strong>
