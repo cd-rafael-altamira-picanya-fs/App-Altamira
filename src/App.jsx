@@ -13491,6 +13491,27 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                           for(const [temporada,g] of [...grupos.entries()].sort((a,b)=>b[0].localeCompare(a[0]))){
                             const linea=doc.createElement('p'); linea.textContent=temporada+' · Activos: '+g.activos+' · Archivados: '+g.archivados; doc.body.appendChild(linea);
                           }
+                          if(['economia','cuotas'].includes(areaDirectivaActual.area)){
+                            const esCuotas=areaDirectivaActual.area==='cuotas';
+                            const totales=new Map();
+                            for(const registro of visibles){
+                              if(registro.archivado)continue;
+                              const d=registro.datos||{};
+                              const m=/^(\d{4})-(0[1-9]|1[0-2])-\d{2}$/.exec(String(d.fecha||''));
+                              const inicio=m?Number(m[1])-(Number(m[2])<7?1:0):null;
+                              const temporada=esCuotas?String(d.temporada||'').trim()||'Sin temporada':inicio===null?'Sin temporada':inicio+'/'+String(inicio+1).slice(-2);
+                              const g=totales.get(temporada)||{ingreso:0,gasto:0,pagada:0,pendiente:0,parcial:0,omitidos:0};
+                              const tipo=esCuotas?d.estado:d.tipo;
+                              const valor=Math.round(Number(d.importe)*100);
+                              if(d.importe==null||String(d.importe).trim()===''||Number(d.importe)<0||!Number.isSafeInteger(valor)||!(esCuotas?['pagada','pendiente','parcial']:['ingreso','gasto']).includes(tipo))g.omitidos++;else g[tipo]+=valor;
+                              totales.set(temporada,g);
+                            }
+                            const euros=v=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(v/100);
+                            const titulo=doc.createElement('h2');titulo.textContent='Resumen económico por temporada (registros activos visibles)';doc.body.appendChild(titulo);
+                            for(const [temporada,g] of [...totales.entries()].sort((a,b)=>b[0].localeCompare(a[0]))){
+                              const p=doc.createElement('p');p.textContent=temporada+' · '+(esCuotas?'Pagadas: '+euros(g.pagada)+' · Pendientes: '+euros(g.pendiente)+' · Parciales (importe nominal, no cobrado): '+euros(g.parcial):'Ingresos: '+euros(g.ingreso)+' · Gastos: '+euros(g.gasto)+' · Saldo: '+euros(g.ingreso-g.gasto))+' · Registros inválidos omitidos: '+g.omitidos;doc.body.appendChild(p);
+                            }
+                          }
                           ventana.focus(); ventana.print();
                         }}>Imprimir resumen / guardar PDF</button>;
                         const exportarAgenda = areaDirectivaActual.area==='agenda' ? <button type="button" className="btn-rsvp" onClick={()=>{
