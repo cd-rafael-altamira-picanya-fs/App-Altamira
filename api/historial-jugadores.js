@@ -1441,7 +1441,7 @@ export default async function handler(req, res) {
 
 
         'economia.tipo':['ingreso','gasto'],
-        'agenda.tipo':['reunion','actividad','plazo','organizacion','otro']
+        'agenda.tipo':['reunion','actividad','plazo','organizacion','otro','aviso_previsto']
       };
       for (const [clave, opciones] of Object.entries(opcionesPorCampo)) {
         const [areaCampo, campo] = clave.split('.');
