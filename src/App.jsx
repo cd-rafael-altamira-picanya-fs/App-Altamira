@@ -8021,10 +8021,10 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (tab === 'resultados-liga') {
+    if (tab === 'resultados-liga' || (tab === 'partidos' && partidosSubtab === 'marcadores')) {
       sincronizarTodasJornadasResultadosFfcv(categoriaResultadosActiva);
     }
-  }, [tab, categoriaResultadosActiva]);
+  }, [tab, partidosSubtab, categoriaResultadosActiva]);
 
   // Al abrir el Top 3 o cambiar de categoría, consultar todas las jornadas y
   // las actas oficiales del grupo. La consulta reutiliza el lector existente.
