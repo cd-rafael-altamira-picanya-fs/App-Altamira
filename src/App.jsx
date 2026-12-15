@@ -5141,7 +5141,7 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
       local: combinarListasGoleadores(raw.goleadores?.local, previo?.goleadores?.local, respaldoGoleadores.local),
       visitante: combinarListasGoleadores(raw.goleadores?.visitante, previo?.goleadores?.visitante, respaldoGoleadores.visitante)
     };
-    fusion.push({
+    const registroFusionado = {
       ...(previo || {}),
       ...raw,
       id: idConservado,
@@ -5163,7 +5163,35 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
       actaLocal: estadoFinal === 'jugados' ? actaLocalEntrante : null,
       actaVisitante: estadoFinal === 'jugados' ? actaVisitanteEntrante : null,
       asistencia: asistenciaFinal
-    });
+    };
+    const claveFinal = claveIdPartido(registroFusionado, cat);
+    const indiceExistente = fusion.findIndex(pt => claveIdPartido(pt, cat) === claveFinal);
+    if (indiceExistente === -1) {
+      fusion.push(registroFusionado);
+    } else {
+      const anterior = fusion[indiceExistente];
+      // Mantener ambos registros si existe una discrepancia de identidad.
+      if (slugBase(anterior.rival || '') !== slugBase(registroFusionado.rival || '') ||
+          slugBase(anterior.condicion || '') !== slugBase(registroFusionado.condicion || '') ||
+          (anterior.codActa && registroFusionado.codActa && String(anterior.codActa) !== String(registroFusionado.codActa)) ||
+          (anterior.resultado && registroFusionado.resultado && anterior.resultado !== registroFusionado.resultado)) {
+        fusion.push(registroFusionado);
+      } else {
+        const resultado = registroFusionado.resultado || anterior.resultado;
+        fusion[indiceExistente] = {
+          ...anterior, ...registroFusionado, resultado,
+          estado: resultado ? 'jugados' : registroFusionado.estado,
+          codActa: registroFusionado.codActa || anterior.codActa || '',
+          actaLocal: fusionarActasEquipo(registroFusionado.actaLocal, anterior.actaLocal),
+          actaVisitante: fusionarActasEquipo(registroFusionado.actaVisitante, anterior.actaVisitante),
+          goleadores: {
+            local: combinarListasGoleadores(registroFusionado.goleadores?.local, anterior.goleadores?.local),
+            visitante: combinarListasGoleadores(registroFusionado.goleadores?.visitante, anterior.goleadores?.visitante)
+          },
+          asistencia: { ...anterior.asistencia, ...registroFusionado.asistencia }
+        };
+      }
+    }
   }
 
   for (const previo of listaActual) {
