@@ -221,6 +221,6 @@ export default async function handler(req, res) {
         }, { merge: true });
       } catch {}
     }
-    return res.status(500).json({ error: error?.message || 'No se pudo completar el envío.' });
+    return res.status(500).json({ error: 'No se pudo completar el envío de correos. Revisa la conexión con Gmail e inténtalo de nuevo.' });
   }
 }
