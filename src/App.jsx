@@ -556,6 +556,7 @@ const CATALOGO_MEDALLAS = [
   },
 ];
 const NOMBRE_CLUB_APP = 'C.D. Rafael Altamira Picanya';
+const esNombreEquipoAltamira = nombre => /\brafael\s+altamira\b/i.test(String(nombre || ''));
 const NOMBRE_CREADOR_APP = '@dagakol';
 const PIN_INICIAL_OBLIGATORIO = '1234';
 const PIN_DIRECTIVA_INICIAL = '1980';
@@ -11116,9 +11117,9 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                         <span className="tag">Jornada {p.jornada} · {fechaVisible(p.fecha)}</span>
                       </div>
                       <div className="partido-equipos">
-                        <div className={`partido-equipo partido-equipo-local ${local === NOMBRE_CLUB_APP ? "partido-equipo-club" : ""}`}>{local}</div>
+                        <div className={`partido-equipo partido-equipo-local ${esNombreEquipoAltamira(local) ? "partido-equipo-club" : ""}`}>{local}</div>
                         <div className="partido-centro"><strong>{descanso ? 'Descansa' : ['jugado', 'jugados', 'finalizado', 'disputado'].includes(String(p.estado || '').toLowerCase()) && p.resultado ? p.resultado : p.hora || 'Pendiente'}</strong></div>
-                        <div className={`partido-equipo partido-equipo-visitante ${visitante === NOMBRE_CLUB_APP ? "partido-equipo-club" : ""}`}>{visitante}</div>
+                        <div className={`partido-equipo partido-equipo-visitante ${esNombreEquipoAltamira(visitante) ? "partido-equipo-club" : ""}`}>{visitante}</div>
                       </div>
                     </button>;
                   })}
@@ -11294,11 +11295,11 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                         <div className="partido-descanso-nombre">{NOMBRE_CLUB_APP} · DESCANSA</div>
                       ) : (
                         <div className="partido-equipos">
-                          <div className={`partido-equipo partido-equipo-local ${localMarcador === NOMBRE_CLUB_APP ? "partido-equipo-club" : ""}`}>{localMarcador}</div>
+                          <div className={`partido-equipo partido-equipo-local ${esNombreEquipoAltamira(localMarcador) ? "partido-equipo-club" : ""}`}>{localMarcador}</div>
                           <div className="partido-centro">
                             <span className="partido-marcador">{marcador || 'Marcador no disponible'}</span>
                           </div>
-                          <div className={`partido-equipo partido-equipo-visitante ${visitanteMarcador === NOMBRE_CLUB_APP ? "partido-equipo-club" : ""}`}>{visitanteMarcador}</div>
+                          <div className={`partido-equipo partido-equipo-visitante ${esNombreEquipoAltamira(visitanteMarcador) ? "partido-equipo-club" : ""}`}>{visitanteMarcador}</div>
                         </div>
                       )}
                       <div className="partido-fecha">📅 {fechaMarcador}</div>
@@ -11365,7 +11366,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                       <div className="partido-descanso-nombre">{NOMBRE_CLUB_APP} · DESCANSA</div>
                     ) : (
                       <div className="partido-equipos">
-                        <div className={`partido-equipo partido-equipo-local ${equipoLocalTarjeta === NOMBRE_CLUB_APP ? "partido-equipo-club" : ""}`}>{equipoLocalTarjeta}</div>
+                        <div className={`partido-equipo partido-equipo-local ${esNombreEquipoAltamira(equipoLocalTarjeta) ? "partido-equipo-club" : ""}`}>{equipoLocalTarjeta}</div>
                         <div className="partido-centro">
                           {resultadoPropioTarjeta ? (
                             <span className="partido-marcador">{resultadoPropioTarjeta}</span>
@@ -11373,7 +11374,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                             <span className="partido-vs">VS</span>
                           )}
                         </div>
-                        <div className={`partido-equipo partido-equipo-visitante ${equipoVisitanteTarjeta === NOMBRE_CLUB_APP ? "partido-equipo-club" : ""}`}>{equipoVisitanteTarjeta}</div>
+                        <div className={`partido-equipo partido-equipo-visitante ${esNombreEquipoAltamira(equipoVisitanteTarjeta) ? "partido-equipo-club" : ""}`}>{equipoVisitanteTarjeta}</div>
                       </div>
                     )}
                     <div className="partido-fecha">
@@ -11671,9 +11672,9 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                                 <div className="tag"><span style={{ color: '#000000', WebkitTextFillColor: '#000000', fontWeight: 900, opacity: 1, visibility: 'visible' }}>{String(item.categoria || 'Partido').trim()}</span> · Partido · {condicionCalendario.toUpperCase()}</div>
                                 <div style={{ color: '#f4d36a', fontWeight: 800, textTransform: 'capitalize', marginTop: 8 }}>{fechaTexto}</div>
                                 <div className="partido-equipos" style={{ marginTop: 8 }}>
-                                  <div className={`partido-equipo partido-equipo-local ${local === NOMBRE_CLUB_APP ? 'partido-equipo-club' : ''}`}>{local}</div>
+                                  <div className={`partido-equipo partido-equipo-local ${esNombreEquipoAltamira(local) ? 'partido-equipo-club' : ''}`}>{local}</div>
                                   <div className="partido-centro"><strong>{item.hora || 'Hora pendiente'}</strong></div>
-                                  <div className={`partido-equipo partido-equipo-visitante ${visitante === NOMBRE_CLUB_APP ? 'partido-equipo-club' : ''}`}>{visitante}</div>
+                                  <div className={`partido-equipo partido-equipo-visitante ${esNombreEquipoAltamira(visitante) ? 'partido-equipo-club' : ''}`}>{visitante}</div>
                                 </div>
                                 <div className="info-card-sub" style={{ marginTop: 8 }}>
                                   {urlMapaCalendario && (
