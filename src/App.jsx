@@ -7609,6 +7609,11 @@ export default function App() {
   };
 
   const marcarAsistenciaPartido = async (partidoId, estadoAsis) => {
+    const partidoActual = (Array.isArray(partidosLista) ? partidosLista : []).find(pt => String(pt?.id) === String(partidoId));
+    if (['aplazado', 'suspendido', 'cancelado'].includes(partidoActual?.estadoFederativoEspecial)) {
+      mostrarAlerta('No se puede confirmar asistencia mientras el partido esté aplazado, suspendido o cancelado.');
+      return;
+    }
     const usuario = auth.currentUser;
     if (!usuario) {
       mostrarAlerta('Para guardar tu asistencia de forma compartida, entra con tu cuenta del club y el correo verificado.');
