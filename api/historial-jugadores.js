@@ -1549,8 +1549,26 @@ export default async function handler(req, res) {
       if (actionTarea === 'estado-tarea-directiva') {
         const estado = String(req.body?.estado || '').trim();
         if (!['pendiente', 'en_curso', 'completada'].includes(estado)) return res.status(400).json({ error: 'El estado seleccionado no es válido.' });
-        if (actual.data()?.archivada) return res.status(409).json({ error: 'La tarea está archivada.' });
-        await refTarea.update({ estado, firmaUltimaGestion: firmaGestion(user.management), actualizadoPor: user.management.nombre, actualizadoEn: FieldValue.serverTimestamp() });
+        const resultadoEstado = await db.runTransaction(async tx => {
+          const vigente = await tx.get(refTarea);
+          if (!vigente.exists) return 404;
+          const anterior = vigente.data();
+          if (anterior.archivada) return 409;
+          if (anterior.estado === estado) return 204;
+          tx.create(refTarea.collection('historial').doc(), {
+            anterior, cambios: { estado }, actorUid: user.uid,
+            actorProfileId: user.management.profileId, fecha: FieldValue.serverTimestamp()
+          });
+          tx.update(refTarea, {
+            estado, firmaUltimaGestion: firmaGestion(user.management),
+            actualizadoPor: user.management.nombre, actualizadoEn: FieldValue.serverTimestamp(),
+            ...(estado === 'completada' ? { ultimaFinalizacionEn: FieldValue.serverTimestamp(), ultimaFinalizacionPor: user.management.nombre } : {})
+          });
+          return 200;
+        });
+        if (resultadoEstado === 404) return res.status(404).json({ error: 'La tarea ya no existe.' });
+        if (resultadoEstado === 409) return res.status(409).json({ error: 'La tarea está archivada.' });
+        if (resultadoEstado === 204) return res.status(200).json({ ok: true, tareaId, estado });
         await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'cambiar_estado_tarea', resource:'tareas_directiva', resourceId:tareaId });
         return res.status(200).json({ ok: true, tareaId, estado });
       }
