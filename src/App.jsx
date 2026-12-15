@@ -7919,19 +7919,38 @@ export default function App() {
       // Consultamos tres jornadas por petición y guardamos cada bloque al terminar.
       for (let inicio = 1; inicio <= 40; inicio += 3) {
         const jornadasBloque = [inicio, inicio + 1, inicio + 2].filter(j => j <= 40);
-        const resp = await fetch(ENDPOINT_SINCRONIZAR_PARTIDOS, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            modo: 'resultados-liga',
-            temporadaObjetivo: '2026/2027',
-            categoria,
-            jornadas: jornadasBloque,
-            soloAltamira: false
-          })
-        });
-        const data = await resp.json().catch(() => ({}));
-        if (!resp.ok || !data.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+        let data;
+        for (let intento = 0; intento < 3; intento += 1) {
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 90000);
+          try {
+            const resp = await fetch(ENDPOINT_SINCRONIZAR_PARTIDOS, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              signal: controller.signal,
+              body: JSON.stringify({
+                modo: 'resultados-liga',
+                temporadaObjetivo: '2026/2027',
+                categoria,
+                jornadas: jornadasBloque,
+                soloAltamira: false
+              })
+            });
+            const respuesta = await resp.json().catch(() => ({}));
+            if (!resp.ok || !respuesta.ok || !Array.isArray(respuesta.jornadas)) {
+              const error = new Error(respuesta.error || `HTTP ${resp.status}`);
+              error.noReintentar = resp.status >= 400 && resp.status < 500 && ![408, 429].includes(resp.status);
+              throw error;
+            }
+            data = respuesta;
+            break;
+          } catch (error) {
+            if (error.noReintentar || intento === 2) throw error;
+          } finally {
+            clearTimeout(timeout);
+          }
+          await new Promise(resolve => setTimeout(resolve, 1500 * (intento + 1)));
+        }
         const consultado = new Date().toISOString();
         const claveCat = normalizarCategoria(categoria || '');
         const claveCategoria = claveCat.includes('benjamin') ? 'benjamin'
