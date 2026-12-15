@@ -13383,7 +13383,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                             if (datos.tipo==='ingreso') ingresos+=centimos; else gastos+=centimos;
                           }
                           const euros=valor=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(valor/100);
-                          return <div className="card" style={{padding:12,marginBottom:12}}>
+                          return <div className="card" style={{padding:12,marginBottom:12,background:"linear-gradient(145deg,#173b65,#102b55)",color:"#fff",border:"1px solid rgba(202,170,53,.45)",borderRadius:12,overflowWrap:"anywhere"}}>
                             <strong style={{color:'#f4d36a'}}>Balance de registros activos cargados</strong>
                             <div style={{display:'grid',gap:6,marginTop:8}}>
                               <span>Ingresos: {euros(ingresos)}</span>
@@ -13408,7 +13408,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                             if(raw==null || String(raw).trim()==='' || importe<0 || !Number.isSafeInteger(valor)){invalidos++;continue;}
                             centimos+=valor;
                           }
-                          return <div className="card" style={{padding:12,marginBottom:12}}>
+                          return <div className="card" style={{padding:12,marginBottom:12,background:"linear-gradient(145deg,#173b65,#102b55)",color:"#fff",border:"1px solid rgba(202,170,53,.45)",borderRadius:12,overflowWrap:"anywhere"}}>
                             <strong style={{color:'#f4d36a'}}>Control de cuotas activas cargadas</strong>
                             <div style={{display:'grid',gap:6,marginTop:8}}>
                               <span>Cuotas pendientes: {pendientes.length}</span>
@@ -13438,7 +13438,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                             g[tipo]+=valor;
                           }
                           const euros=v=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(v/100);
-                          return <div className="card" style={{padding:12,marginBottom:12}}>
+                          return <div className="card" style={{padding:12,marginBottom:12,background:"linear-gradient(145deg,#173b65,#102b55)",color:"#fff",border:"1px solid rgba(202,170,53,.45)",borderRadius:12,overflowWrap:"anywhere"}}>
                             <strong style={{color:'#f4d36a'}}>Resumen por temporada</strong>
                             <p className="info-card-sub">{esCuotas?'Cuotas según temporada registrada. Los importes parciales son nominales, no cobros efectivos.':'Movimientos agrupados de julio a junio según su fecha.'} Solo registros activos cargados.</p>
                             {[...grupos.entries()].sort((a,b)=>a[0]==='Sin temporada'?1:b[0]==='Sin temporada'?-1:b[0].localeCompare(a[0])).map(([temporada,g])=><div key={temporada} style={{padding:'8px 0',borderTop:'1px solid rgba(202,170,53,.3)'}}>
@@ -13455,7 +13455,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                           const horaActual=new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
                           const avisosVencidos=registrosAreaDirectiva.filter(r=>!r.archivado && r.datos?.tipo==='aviso_previsto' && /^\d{4}-\d{2}-\d{2}$/.test(r.datos.fecha||'') && (r.datos.fecha<hoy || (r.datos.fecha===hoy && (!r.datos.hora || r.datos.hora<=horaActual))));
                           const proximos=registrosAreaDirectiva.filter(r=>!r.archivado && /^\d{4}-\d{2}-\d{2}$/.test(r.datos?.fecha||'') && r.datos.fecha>=hoy && r.datos.fecha<=hasta).sort((a,b)=>a.datos.fecha.localeCompare(b.datos.fecha));
-                          return <div className="card" style={{padding:12,marginBottom:12}}><strong style={{color:'#f4d36a'}}>Recordatorios de agenda · próximos 7 días</strong>
+                          return <div className="card" style={{padding:12,marginBottom:12,background:"linear-gradient(145deg,#173b65,#102b55)",color:"#fff",border:"1px solid rgba(202,170,53,.45)",borderRadius:12,overflowWrap:"anywhere"}}><strong style={{color:'#f4d36a'}}>Recordatorios de agenda · próximos 7 días</strong>
                             {avisosVencidos.length>0&&<div role="status" style={{padding:8,color:'#f4d36a'}}><strong>Avisos previstos cuya fecha ha llegado: {avisosVencidos.length}</strong><p>Comprueba si ya se publicaron antes de enviarlos manualmente.</p>{avisosVencidos.map(r=><div key={r.id}>{r.datos.fecha} · {r.datos.titulo}</div>)}</div>}
                             {proximos.length===0?<p className="info-card-sub">No hay eventos próximos entre los registros cargados.</p>:proximos.map(r=><div key={r.id} style={{padding:'6px 0'}}><strong>{r.datos.fecha===hoy?'Hoy':r.datos.fecha}</strong> · {r.datos.hora||'Sin hora'} · {r.datos.titulo}</div>)}
                           </div>;
