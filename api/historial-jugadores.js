@@ -1544,8 +1544,6 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true, tareaId });
       }
 
-      const actual = await refTarea.get();
-      if (!actual.exists) return res.status(404).json({ error: 'La tarea ya no existe.' });
       if (actionTarea === 'estado-tarea-directiva') {
         const estado = String(req.body?.estado || '').trim();
         if (!['pendiente', 'en_curso', 'completada'].includes(estado)) return res.status(400).json({ error: 'El estado seleccionado no es válido.' });
