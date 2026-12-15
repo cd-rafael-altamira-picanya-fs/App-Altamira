@@ -13172,12 +13172,15 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
                         <strong>Listado de tareas</strong>
                         <ClubSelect aria-label="Filtrar tareas" value={filtroTareasDirectiva} onChange={e=>setFiltroTareasDirectiva(e.target.value)} style={{padding:9,borderRadius:8}}>
-                          <option value="activas">Tareas activas</option><option value="todas">Todas</option><option value="pendiente">Pendientes</option><option value="en_curso">En curso</option><option value="completada">Completadas</option><option value="archivadas">Archivadas</option>
+                          <option value="activas">Tareas activas</option><option value="vencidas">Vencidas</option><option value="todas">Todas</option><option value="pendiente">Pendientes</option><option value="en_curso">En curso</option><option value="completada">Completadas</option><option value="archivadas">Archivadas</option>
                         </ClubSelect>
                       </div>
                       {errorTareasDirectiva && <p role="status" className="info-card-sub" style={{margin:0}}>{errorTareasDirectiva}</p>}
                       {cargandoTareasDirectiva ? <p className="info-card-sub">Cargando tareas…</p> : (() => {
-                        const visibles=tareasDirectiva.filter(t=>filtroTareasDirectiva==='todas'?true:filtroTareasDirectiva==='activas'?!t.archivada:filtroTareasDirectiva==='archivadas'?Boolean(t.archivada):!t.archivada&&t.estado===filtroTareasDirectiva);
+                        const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+                        const vencida=t=>!t.archivada&&t.estado!=='completada'&&/^\d{4}-\d{2}-\d{2}$/.test(t.fechaLimite||'')&&t.fechaLimite<hoy;
+                        const ordenPrioridad={urgente:4,alta:3,media:2,baja:1};
+                        const visibles=tareasDirectiva.filter(t=>filtroTareasDirectiva==='vencidas'?vencida(t):filtroTareasDirectiva==='todas'?true:filtroTareasDirectiva==='activas'?!t.archivada:filtroTareasDirectiva==='archivadas'?Boolean(t.archivada):!t.archivada&&t.estado===filtroTareasDirectiva).sort((a,b)=>Number(vencida(b))-Number(vencida(a))||(ordenPrioridad[b.prioridad]||2)-(ordenPrioridad[a.prioridad]||2)||String(a.fechaLimite||'9999').localeCompare(String(b.fechaLimite||'9999')));
                         if(!visibles.length)return <div className="info-card-sub" style={{padding:12,border:'1px dashed rgba(202,170,53,.4)',borderRadius:10}}>No hay tareas en este apartado. Puedes crear la primera desde el formulario.</div>;
                         return <div style={{display:'grid',gap:9}}>
                           {visibles.map(t=>{
@@ -13188,7 +13191,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                                 <div style={{minWidth:0}}>
                                   <strong style={{overflowWrap:'anywhere'}}>{t.titulo}</strong>
                                   <div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:6}}>
-                                    <span style={{fontSize:11,border:'1px solid currentColor',borderRadius:20,padding:'2px 7px'}}>Prioridad {String(t.prioridad||'media')}</span>
+                                    <span style={{fontSize:11,border:'1px solid currentColor',borderRadius:20,padding:'2px 7px'}}>Prioridad {String(t.prioridad||'media')}</span>{vencida(t)&&<span style={{color:'#ffaaaa',fontSize:12,fontWeight:700}}>Vencida</span>}
                                     <span style={{fontSize:11,border:'1px solid rgba(219,231,245,.35)',borderRadius:20,padding:'2px 7px'}}>{t.archivada?'Archivada':estadoTexto}</span>
                                   </div>
                                 </div>
