@@ -2056,18 +2056,17 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'El registro de asistencia no es válido.' });
       }
       const ref = db.collection('asistencias_sesiones').doc(registroId);
-      const snap = await ref.get();
-      if (!snap.exists) return res.status(404).json({ error: 'Ese registro ya no existe o ya fue eliminado.' });
-      const registro = snap.data() || {};
-      const sessionId = String(registro.sessionId || '');
-      const playerKey = String(registro.playerKey || '');
-      const idEsperado = createHash('sha256').update(sessionId + ':' + playerKey).digest('hex');
-      if (!sessionId || !playerKey || idEsperado !== registroId ||
-          !['asistio', 'falto', 'justificada', 'retraso'].includes(String(registro.estado || ''))) {
-        return res.status(409).json({ error: 'El registro no supera la comprobación de integridad y no se ha eliminado.' });
-      }
-      await ref.delete();
-      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'eliminar_asistencia_sesion', resource:'asistencias_sesiones', resourceId:registroId });
+      const resultado=await db.runTransaction(async tx=>{
+        const snap=await tx.get(ref);
+        if(!snap.exists)return 404;
+        const registro=snap.data()||{};
+        const sessionId=String(registro.sessionId||''),playerKey=String(registro.playerKey||'');
+        if(!sessionId||!playerKey||createHash('sha256').update(sessionId+':'+playerKey).digest('hex')!==registroId||!['asistio','falto','justificada','retraso'].includes(String(registro.estado||'')))return 409;
+        tx.create(db.collection('archivo_asistencias_privado').doc(),{coleccion:'asistencias_sesiones',registroId,registro,archivadoEn:FieldValue.serverTimestamp(),actorUid:user.uid,actorProfileId:user.management.profileId});
+        tx.delete(ref);
+        return 200;
+      });
+      if(resultado!==200)return res.status(resultado).json({error:'Registro inexistente o no válido. No se ha modificado.'});
       return res.status(200).json({ ok: true, eliminado: true, registroId });
     }
 
@@ -2122,7 +2121,13 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: 'El partido o la respuesta seleccionada no son válidos.' });
       }
       const id = createHash('sha256').update(`${partidoId}:${actorKey}`).digest('hex');
-      await db.collection('asistencias_partidos').doc(id).delete();
+      const ref=db.collection('asistencias_partidos').doc(id);
+      await db.runTransaction(async tx=>{
+        const snap=await tx.get(ref);
+        if(!snap.exists)return;
+        tx.create(db.collection('archivo_asistencias_privado').doc(),{coleccion:'asistencias_partidos',registroId:id,registro:snap.data(),archivadoEn:FieldValue.serverTimestamp(),actorUid:user.uid,actorProfileId:user.management.profileId});
+        tx.delete(ref);
+      });
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'eliminar_asistencia_partido', resource:'asistencias_partidos', resourceId:id });
       return res.status(200).json({ ok: true, partidoId, actorKey });
     }
