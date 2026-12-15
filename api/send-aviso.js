@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { readManagementCookie } from '../server/management-session.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
