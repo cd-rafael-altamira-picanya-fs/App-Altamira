@@ -12280,7 +12280,16 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 (medallasCategoria==='todo' || normalizarCategoria(m.categoria)===normalizarCategoria(medallasCategoria))
               ).sort((a,b)=>String(b.retiradoEn||b.fecha||'').localeCompare(String(a.retiradoEn||a.fecha||'')));
               return (
-                <section className="card premios-retirados-panel" style={{marginTop:12,padding:12,background:'#fff',color:'#111827',border:'1px solid rgba(202,170,53,.55)'}}><style>{`
+                <section className="card premios-retirados-panel" style={{marginTop:12,padding:12,background:'radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%)',color:'#fff',border:'1px solid #caaa35'}}>
+                  <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:10}}>
+                    <span aria-hidden="true" style={{fontSize:25}}>🗑️</span>
+                    <div style={{minWidth:0,flex:1}}>
+                      <strong className="premios-texto-dorado" style={{display:'block',fontSize:16,color:'#f4d36a'}}>Papelera de premios</strong>
+                      <span style={{display:'block',fontSize:11,color:'#e2e8f0',marginTop:3}}>Los reconocimientos retirados se conservan aquí. No se eliminan definitivamente.</span>
+                    </div>
+                    <strong style={{fontSize:18,color:'#f4d36a'}}>{retirados.length}</strong>
+                  </div>
+                  <style>{`
                 html body #root .medallas-ranking-lista .medallas-ranking-fila.medallas-ranking-fila.medallas-ranking-fila, html body #root .premios-retirados-panel .premios-retirados-fila.premios-retirados-fila.premios-retirados-fila, html body #root .premios-retirados-panel .premios-retirados-toggle.premios-retirados-toggle.premios-retirados-toggle { background:radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%) !important; background-color:#102b4e !important; background-image:radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%) !important; color:#fff !important; -webkit-text-fill-color:#fff !important; border:1px solid #caaa35 !important; }
                 html body #root .medallas-ranking-lista .medallas-ranking-fila.medallas-ranking-fila.medallas-ranking-fila *, html body #root .premios-retirados-panel .premios-retirados-fila.premios-retirados-fila.premios-retirados-fila *, html body #root .premios-retirados-panel .premios-retirados-toggle.premios-retirados-toggle.premios-retirados-toggle * { color:#fff !important; -webkit-text-fill-color:#fff !important; }
                 html body #root .medallas-ranking-lista .medallas-ranking-fila.medallas-ranking-fila.medallas-ranking-fila .premios-resumen-nombre, html body #root .premios-retirados-panel .premios-retirados-fila.premios-retirados-fila.premios-retirados-fila .premios-retirados-nombre { color:#caaa35 !important; -webkit-text-fill-color:#caaa35 !important; }
@@ -12300,7 +12309,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                     onClick={() => setMostrarPremiosRetirados(v => !v)}
                     style={{width:'100%',minHeight:44,display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,textAlign:'left',whiteSpace:'normal',color:'#000000'}}
                   >
-                    <span style={{color:'#000000'}}>Mostrar premios retirados ({retirados.length})</span>
+                    <span style={{color:'#000000'}}>Abrir papelera ({retirados.length})</span>
                     <span aria-hidden="true" style={{color:'#000000'}}>{mostrarPremiosRetirados ? '▲' : '▼'}</span>
                   </button>
                   {mostrarPremiosRetirados && (
