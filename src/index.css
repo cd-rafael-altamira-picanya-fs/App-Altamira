@@ -4822,3 +4822,13 @@ html, body, #root {
 @media (max-width: 340px) {
   .partidos-subtabs { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 }
+
+/* Prioridad explícita del nombre del Altamira frente al texto blanco de tarjetas. */
+.card .partido-equipos .partido-equipo.partido-equipo-club,
+.resultados-liga-panel .partido-card .partido-equipo.partido-equipo-club,
+.partido-card .partido-equipo-club,
+.card .partido-descanso-nombre {
+  color: #f4d36a !important;
+  -webkit-text-fill-color: #f4d36a !important;
+  font-weight: 900 !important;
+}
