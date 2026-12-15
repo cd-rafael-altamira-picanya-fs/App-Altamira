@@ -11017,7 +11017,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               </button>
             </div>
 
-            {partidosSubtab !== 'calendario' && renderSelectorCategorias()}
+            {partidosSubtab === 'marcadores' ? renderSelectorCategoriasResultados() : partidosSubtab !== 'calendario' ? renderSelectorCategorias() : null}
 
             <div className="subtabs section-switcher partidos-subtabs">
               <button
@@ -11062,7 +11062,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
             <div className="section-header club-themed-header">
               <h2 className="section-title"><Award size={19} /> Resultados de Liga</h2>
             </div>
-            {renderSelectorCategoriasResultados()}
+            
             <div className="card resultados-liga-panel">
               <div className="info-card-title">{categoriaResultadosActiva}</div>
               <div className="resultados-filtro-equipos category-bar section-switcher">
