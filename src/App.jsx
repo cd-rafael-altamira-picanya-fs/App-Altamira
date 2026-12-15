@@ -12307,9 +12307,9 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                     className="btn-rsvp premios-retirados-toggle"
                     aria-expanded={mostrarPremiosRetirados}
                     onClick={() => setMostrarPremiosRetirados(v => !v)}
-                    style={{width:'100%',minHeight:44,display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,textAlign:'left',whiteSpace:'normal',color:'#000000'}}
+                    style={{width:'100%',minHeight:44,display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,textAlign:'left',whiteSpace:'normal',color:'#ffffff'}}
                   >
-                    <span style={{color:'#000000'}}>Abrir papelera ({retirados.length})</span>
+                    <span style={{color:'#ffffff'}}>Abrir papelera ({retirados.length})</span>
                     <span aria-hidden="true" style={{color:'#000000'}}>{mostrarPremiosRetirados ? '▲' : '▼'}</span>
                   </button>
                   {mostrarPremiosRetirados && (
@@ -12325,7 +12325,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                                 <span style={{display:'block',fontSize:10,color:'#000000',marginTop:3}}>{m.categoria||'Sin categoría'} · {m.temporada||'Sin temporada'}</span>
                                 <span style={{display:'block',fontSize:10,color:'#000000',marginTop:3}}>Retirado{m.retiradoPor ? ' por '+m.retiradoPor : ''}{m.retiradoEn?.seconds ? ' · '+new Date(m.retiradoEn.seconds*1000).toLocaleDateString('es-ES') : ''}</span>
                               </div>
-                              <span className="premios-retirados-etiqueta" style={{fontSize:9,fontWeight:900,letterSpacing:.4,color:'#000000',background:'#fee2e2',padding:'3px 6px',borderRadius:20,flexShrink:0}}>RETIRADO</span>
+                              <span className="premios-retirados-etiqueta" style={{fontSize:9,fontWeight:900,letterSpacing:.4,color:'#000000',background:'#fee2e2',padding:'3px 6px',borderRadius:20,flexShrink:0}}>EN PAPELERA</span>
                             </article>
                           );
                         })}
