@@ -4804,3 +4804,21 @@ html, body, #root {
     transition: none !important;
   }
 }
+
+/* Navegación de partidos: palabras completas y centradas en pantallas estrechas. */
+.partidos-subtabs {
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr)) !important;
+}
+.partidos-subtabs > button.subtab {
+  font-size: clamp(10px, 2.8vw, 14px) !important;
+  padding: 7px 2px !important;
+  overflow-wrap: normal !important;
+  word-break: keep-all !important;
+  hyphens: none !important;
+  text-align: center !important;
+  justify-content: center !important;
+  align-items: center !important;
+}
+@media (max-width: 340px) {
+  .partidos-subtabs { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
