@@ -1591,6 +1591,8 @@ export default async function handler(req, res) {
       if (actionRecordatorios === 'guardar-agenda-recordatorios') {
         const actividades = Array.isArray(req.body?.actividades) ? req.body.actividades.slice(0, 500) : [];
         let guardadas = 0;
+        let duplicadas = 0;
+        const idsProcesados = new Set();
         for (let start = 0; start < actividades.length; start += 400) {
           const batch = db.batch();
           for (const raw of actividades.slice(start, start + 400)) {
@@ -1602,6 +1604,8 @@ export default async function handler(req, res) {
             if (!idOriginal || !['partido', 'entrenamiento', 'evento'].includes(tipo) ||
                 !titulo || !fechaHoraRecordatorioMadrid(fecha, hora)) continue;
             const id = createHash('sha256').update(tipo + ':' + idOriginal).digest('hex');
+            if (idsProcesados.has(id)) { duplicadas++; continue; }
+            idsProcesados.add(id);
             batch.set(db.collection('agenda_recordatorios').doc(id), {
               actividadId: idOriginal, tipo, titulo,
               categoria: String(raw?.categoria || '').trim().slice(0, 80),
@@ -1615,7 +1619,7 @@ export default async function handler(req, res) {
           await batch.commit();
         }
         await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'guardar_agenda_recordatorios', resource:'agenda_recordatorios', resourceId:String(guardadas) });
-        return res.status(200).json({ ok: true, guardadas, limite: 500 });
+        return res.status(200).json({ ok: true, guardadas, duplicadas, omitidas: actividades.length - guardadas - duplicadas, limite: 500 });
       }
 
       const ahora = Date.now();
