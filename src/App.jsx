@@ -5019,21 +5019,26 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
   const claveNaturalPartido = (pt, categoriaRespaldo) => {
     const categoria = normalizarCategoria(pt?.categoria || categoriaRespaldo);
     const fecha = String(pt?.fecha || '').trim();
-    return categoria && fecha ? `${categoria}|fecha:${fecha}` : '';
+    const rival = slugBase(pt?.rival || '');
+    const condicion = slugBase(pt?.condicion || '');
+    return categoria && fecha && rival && condicion ? `${categoria}|fecha:${fecha}|${rival}|${condicion}` : '';
   };
   const claveJornadaPartido = (pt, categoriaRespaldo) => {
     const categoria = normalizarCategoria(pt?.categoria || categoriaRespaldo);
     const jornada = obtenerNumeroJornada(pt);
-    return categoria && jornada ? `${categoria}|jornada:${jornada}` : '';
+    const rival = slugBase(pt?.rival || '');
+    const condicion = slugBase(pt?.condicion || '');
+    const temporada = String(pt?.temporada || '').trim();
+    return categoria && jornada && rival && condicion && temporada ? `${categoria}|jornada:${jornada}|${temporada}|${rival}|${condicion}` : '';
   };
 
   for (const pt of listaActual) {
     if (!pt || typeof pt !== 'object') continue;
     mapaActual.set(claveIdPartido(pt, categoriaActiva), pt);
     const natural = claveNaturalPartido(pt, categoriaActiva);
-    if (natural && !mapaNaturalActual.has(natural)) mapaNaturalActual.set(natural, pt);
+    if (natural) mapaNaturalActual.set(natural, mapaNaturalActual.has(natural) ? null : pt);
     const jornada = claveJornadaPartido(pt, categoriaActiva);
-    if (jornada && !mapaJornadaActual.has(jornada)) mapaJornadaActual.set(jornada, pt);
+    if (jornada) mapaJornadaActual.set(jornada, mapaJornadaActual.has(jornada) ? null : pt);
   }
 
   let nuevosCount = 0;
