@@ -4790,3 +4790,17 @@ html, body, #root {
   -webkit-text-fill-color: #f4d36a !important;
   opacity: 1 !important;
 }
+
+/* Accesibilidad: foco visible sin alterar la paleta del club. */
+.bottom-nav .nav-btn:focus-visible {
+  outline: 2px solid #f4d36a;
+  outline-offset: -3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bottom-nav .nav-btn,
+  .bottom-nav .nav-btn::before,
+  .bottom-nav .nav-btn svg {
+    animation: none !important;
+    transition: none !important;
+  }
+}
