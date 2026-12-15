@@ -1,0 +1,25 @@
+name: Validar aplicación
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [fix/sincronizacion-clasificacion-ffcv]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - run: node --check api/sincronizar-partidos.js
+      - run: node --test api/sincronizar-partidos.test.js
+      - run: npm run build
+      - run: mkdir -p entrega && cp src/App.jsx entrega/App.jsx && zip -j entrega/sincronizar.zip api/sincronizar-partidos.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: archivos-actualizacion-altamira
+          path: entrega/
+          if-no-files-found: error
+          retention-days: 30

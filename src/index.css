@@ -20,17 +20,15 @@
 }
 
 body {
-  background-color: #7f1d1d;
-  background-image:
-    radial-gradient(circle at 50% 42%, rgba(254, 240, 138, 0.28) 0%, rgba(127, 29, 29, 0.55) 72%),
-    repeating-conic-gradient(
-      from -4deg at 50% 42%,
-      #dc2626 0deg 8deg,
-      #eab308 8deg 16deg,
-      #991b1b 16deg 24deg,
-      #facc15 24deg 32deg
-    );
-  background-attachment: scroll;
+  /* Fondo fijo y mucho más suave: conserva la gama valenciana sin rayos ni contrastes fuertes. */
+  background-color: #a98b78;
+  background-image: linear-gradient(
+    135deg,
+    #b99a78 0%,
+    #b58b78 48%,
+    #a97870 100%
+  );
+  background-attachment: fixed;
   background-size: cover;
   color: var(--text);
   padding-bottom: 84px;
@@ -91,8 +89,20 @@ body {
   color: #9d174d;
 }
 
-.header {
-  background: linear-gradient(135deg, var(--primary) 0%, #1e3a8a 100%);
+ .header {
+  background:
+    linear-gradient(rgba(7, 20, 45, 0.18), rgba(7, 20, 45, 0.18)),
+    linear-gradient(to right, #1762a7 0 23%, transparent 23%),
+    linear-gradient(to bottom,
+      #ffdf55 0% 11.11%,
+      #e51f3b 11.11% 22.22%,
+      #ffdf55 22.22% 33.33%,
+      #e51f3b 33.33% 44.44%,
+      #ffdf55 44.44% 55.55%,
+      #e51f3b 55.55% 66.66%,
+      #ffdf55 66.66% 77.77%,
+      #e51f3b 77.77% 88.88%,
+      #ffdf55 88.88% 100%);
   color: white;
   padding: 12px 16px;
   position: sticky;
@@ -228,17 +238,38 @@ body {
 }
 
 .category-bar {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
-  overflow-x: auto;
+  width: 100%;
+  box-sizing: border-box;
   padding-bottom: 6px;
   margin-bottom: 10px;
-  scrollbar-width: thin;
 }
 
 .category-pill {
-  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  box-sizing: border-box;
+  padding: 7px 3px;
   white-space: nowrap;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.15;
+}
+
+.valenta-symbol {
+  color: #ff1493;
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1;
+  margin-right: 3px;
+  vertical-align: -1px;
 }
 
 .subtabs {
@@ -275,6 +306,7 @@ body {
   padding: 15px;
   margin-bottom: 12px;
   border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.22);
 }
 
@@ -1225,4 +1257,804 @@ td {
   border-radius: 999px;
   width: fit-content;
   margin: 16px auto 0;
+}
+
+/* Tarjeta de resultados generales: azul como el marcador de los partidos jugados. */
+.resultados-liga-panel {
+  background: #1e3a8a;
+  border-color: #1e3a8a;
+  border-left: 4px solid #eab308;
+  color: #ffffff;
+}
+.resultados-liga-panel .info-card-title,
+.resultados-liga-panel .info-card-sub,
+.resultados-liga-panel .field-label {
+  color: #ffffff;
+}
+.resultados-liga-panel .field-input {
+  background: #ffffff;
+  color: #1e3a8a;
+  border-color: #ffffff;
+}
+.resultados-liga-panel .empty-state-card {
+  background: #ffffff;
+  color: #1e3a8a;
+  border-radius: 12px;
+}
+.resultados-liga-panel .empty-state-card .info-card-title,
+.resultados-liga-panel .empty-state-card .info-card-sub {
+  color: #1e3a8a;
+}
+.resultados-liga-partido {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #1e3a8a;
+  border: 1px solid #dbeafe;
+}
+.resultados-liga-equipo {
+  flex: 1;
+  font-weight: 700;
+  color: #1e3a8a;
+  line-height: 1.25;
+}
+.resultados-liga-equipo.local {
+  text-align: right;
+}
+.resultados-liga-equipo.visitante {
+  text-align: left;
+}
+.resultados-liga-marcador {
+  min-width: 62px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #1e3a8a;
+  color: #ffffff;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.resultados-liga-marcador-pendiente {
+  min-width: 76px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  background: transparent;
+  color: #1e3a8a;
+  font-size: 13px;
+}
+
+.resultados-liga-hora {
+  font-size: 15px;
+  font-weight: 800;
+  color: #1e3a8a;
+}
+
+.resultados-liga-etiqueta-pendiente {
+  display: inline-block;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 10px;
+  line-height: 1;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+@media (max-width: 380px) {
+  .resultados-liga-partido {
+    gap: 6px;
+    padding: 9px 7px;
+  }
+  .resultados-liga-equipo {
+    font-size: 12px;
+  }
+  .resultados-liga-marcador {
+    min-width: 54px;
+    font-size: 15px;
+  }
+}
+
+/* Tarjetas de la pestaña Partidos: azul oscuro con texto blanco. */
+.partido-card {
+  background: #1e3a8a;
+  border-color: #1e3a8a;
+  border-left: 4px solid #eab308;
+  color: #ffffff;
+}
+.partido-card .aviso-heading,
+.partido-card .aviso-body,
+.partido-card .edit-aviso-actions span {
+  color: #ffffff !important;
+  font-weight: 700;
+}
+.partido-card .tag {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+.partido-card .tag.result {
+  background: #ffffff;
+  color: #1e3a8a;
+}
+
+/* El símbolo masculino destaca sobre el azul de las tarjetas de partidos. */
+.partido-card .signo-hombre {
+  color: #facc15 !important;
+  -webkit-text-stroke: 0.7px #ffffff;
+  text-shadow: 0 0 5px rgba(250, 204, 21, 0.55);
+  font-size: 1.35em !important;
+  vertical-align: -1px;
+}
+.partido-card .btn-rsvp {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #1e3a8a;
+  font-weight: 800;
+}
+.partido-card .btn-rsvp.active,
+.partido-card .btn-rsvp.yes.active {
+  background: #dbeafe;
+  border-color: #dbeafe;
+  color: #1e3a8a;
+}
+
+
+/* Presentación de equipos en las tarjetas de Partidos. */
+.partido-equipos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 12px;
+}
+.partido-equipo {
+  min-width: 0;
+  color: #ffffff;
+  font-size: 14px;
+  line-height: 1.25;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.partido-equipo-local { text-align: left; }
+.partido-equipo-visitante { text-align: right; }
+.partido-centro {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+}
+.partido-vs {
+  color: #bfdbfe;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+.partido-marcador {
+  display: inline-block;
+  min-width: 52px;
+  padding: 6px 7px;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #1e3a8a;
+  text-align: center;
+  font-size: 18px;
+  line-height: 1;
+  font-weight: 900;
+}
+.partido-fecha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(255,255,255,.24);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .2px;
+}
+.partido-pabellon {
+  margin-top: 7px;
+  font-size: 12px;
+  opacity: .9;
+}
+.partido-descanso-nombre {
+  margin: 14px 0;
+  text-align: center;
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 15px;
+}
+@media (max-width: 380px) {
+  .partido-equipos { gap: 5px; }
+  .partido-equipo { font-size: 12px; }
+  .partido-centro { min-width: 42px; }
+  .partido-marcador { min-width: 46px; font-size: 16px; }
+  .partido-fecha { font-size: 11px; }
+}
+
+
+
+/* La senyera valenciana ocupa todo el fondo de la cabecera. */
+.header {
+  background-size: 100% 100%;
+  border-bottom: 3px solid #d5a62e;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .22);
+}
+.header-content {
+  position: relative;
+  z-index: 1;
+}
+.header h1,
+.header p {
+  text-shadow: 0 1px 4px rgba(0, 0, 0, .8);
+}
+.header .admin-btn {
+  background: rgba(8, 24, 48, .72);
+  border-color: rgba(255, 255, 255, .7);
+}
+
+
+/* Más viveza para la senyera y controles siempre legibles por encima del fondo. */
+.header {
+  background-size: 100% 100%;
+}
+.header-content,
+.header-actions {
+  position: relative;
+  z-index: 2;
+}
+.header-actions {
+  gap: 8px;
+  align-items: center;
+}
+.header .admin-btn {
+  position: relative;
+  z-index: 3;
+  background: #ffffff;
+  color: #12345a;
+  border: 2px solid #f4c542;
+  border-radius: 999px;
+  box-shadow: 0 2px 7px rgba(0, 0, 0, .32);
+  font-weight: 800;
+  padding: 7px 12px;
+  white-space: nowrap;
+}
+.header .admin-btn:hover {
+  background: #fff3bf;
+  transform: translateY(-1px);
+}
+.header .admin-btn.active {
+  background: #12345a;
+  color: #ffffff;
+  border-color: #ffdf55;
+}
+.header .admin-btn:disabled {
+  opacity: .7;
+}
+@media (max-width: 420px) {
+  .header {
+    gap: 8px;
+    padding: 10px 9px;
+  }
+  .header-actions {
+    gap: 6px;
+  }
+  .header .admin-btn {
+    padding: 6px 9px;
+    font-size: 11px;
+  }
+}
+
+
+/* Horarios de entrenamiento por sede y día. */
+.training-location-card {
+  border-left: 4px solid var(--accent);
+}
+.training-location-title {
+  font-size: 16px;
+  font-weight: 850;
+  color: var(--primary);
+  margin-bottom: 12px;
+}
+.training-day-group {
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.training-day-title {
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 850;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  margin-bottom: 8px;
+}
+.training-session {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 9px;
+  margin-top: 5px;
+  border-radius: 9px;
+  background: var(--surface-alt, rgba(15, 23, 42, .045));
+  font-size: 13px;
+}
+.training-session-time {
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--primary);
+  font-variant-numeric: tabular-nums;
+}
+.training-session-category {
+  font-weight: 700;
+  text-align: right;
+}
+@media (max-width: 380px) {
+  .training-session {
+    gap: 7px;
+    padding: 7px 6px;
+    font-size: 12px;
+  }
+}
+
+
+/* Tipografía y contraste de la sección de entrenamientos. */
+.training-main-title {
+  display: block;
+  padding: 12px 14px;
+  margin: 4px 0 14px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #12345a 0%, #1e3a8a 100%);
+  color: #ffffff !important;
+  font-family: "Arial", "Helvetica Neue", sans-serif;
+  font-size: 17px;
+  line-height: 1.25;
+  font-weight: 900;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+  text-align: center;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+  border: 1px solid #d5a62e;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, .16);
+}
+.training-location-title {
+  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: .01em;
+  line-height: 1.3;
+}
+.training-day-title {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: #e8efff;
+  color: #173b78;
+  font-family: "Arial", "Helvetica Neue", sans-serif;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: .055em;
+}
+.training-session {
+  background: #f5f8ff;
+  border: 1px solid #dce6f7;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, .06);
+  padding: 10px 12px;
+  min-height: 42px;
+}
+.training-session-time {
+  color: #173b78;
+  font-family: "Arial", "Helvetica Neue", sans-serif;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: .015em;
+  font-variant-numeric: tabular-nums;
+}
+.training-session-category {
+  color: #26364d;
+  font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .01em;
+}
+@media (max-width: 380px) {
+  .training-main-title { font-size: 15px; padding: 11px 9px; }
+  .training-session-time,
+  .training-session-category { font-size: 12px; }
+}
+
+
+/* Título de sección con máxima legibilidad y jerarquía visual. */
+.training-main-title {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px 12px;
+  margin: 6px 0 16px;
+  border: 2px solid #f4c542;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #102b55 0%, #174a9b 55%, #102b55 100%);
+  color: #ffffff !important;
+  font-family: "Arial Black", "Trebuchet MS", Arial, sans-serif;
+  font-size: 19px;
+  font-weight: 900;
+  line-height: 1.25;
+  letter-spacing: .075em;
+  text-align: center;
+  text-transform: uppercase;
+  text-shadow: 0 2px 2px rgba(0, 0, 0, .55);
+  box-shadow: 0 4px 10px rgba(15, 23, 42, .22), inset 0 1px 0 rgba(255,255,255,.16);
+}
+@media (max-width: 420px) {
+  .training-main-title {
+    font-size: 16px;
+    letter-spacing: .045em;
+    padding: 13px 8px;
+  }
+}
+
+
+/* El fondo amarillo y rojo permanece fijo; solo se desplaza el contenido. */
+html {
+  min-height: 100%;
+  background-color: #7f1d1d;
+}
+body {
+  background-attachment: fixed !important;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+/* Fondo blanco uniforme en todas las pestañas principales. */
+html,
+body,
+#root {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  background-image: none !important;
+}
+body {
+  background-attachment: initial !important;
+  background-repeat: initial !important;
+  background-size: initial !important;
+}
+
+
+/* Navegación inferior: acabado elegante para las cinco secciones principales. */
+.bottom-nav {
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 9px 7px calc(10px + env(safe-area-inset-bottom));
+  background: rgba(255, 255, 255, 0.98);
+  border-top: 1px solid #dbe3ee;
+  box-shadow: 0 -7px 24px rgba(15, 41, 74, 0.11);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.bottom-nav .nav-btn {
+  position: relative;
+  isolation: isolate;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 55px;
+  padding: 7px 2px 6px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+  background: transparent;
+  color: #64748b;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 10px;
+  line-height: 1.1;
+  font-weight: 750;
+  letter-spacing: .01em;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color .18s ease, background .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+}
+
+.bottom-nav .nav-btn svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 2;
+  flex: 0 0 auto;
+  transition: transform .18s ease, stroke-width .18s ease;
+}
+
+.bottom-nav .nav-btn.active {
+  color: #ffffff;
+  background: linear-gradient(145deg, #173b68 0%, #0f294a 100%);
+  border-color: #d7ad45;
+  box-shadow: 0 3px 9px rgba(15, 41, 74, .22), inset 0 1px 0 rgba(255,255,255,.13);
+}
+
+.bottom-nav .nav-btn.active::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  width: 22px;
+  height: 3px;
+  border-radius: 999px;
+  background: #d7ad45;
+  transform: translateX(-50%);
+  box-shadow: 0 1px 5px rgba(215, 173, 69, .35);
+}
+
+.bottom-nav .nav-btn.active svg {
+  stroke-width: 2.35;
+  transform: translateY(-1px);
+}
+
+.bottom-nav .nav-btn:active {
+  transform: scale(.96);
+}
+
+.bottom-nav .nav-btn:focus-visible {
+  outline: 2px solid #d7ad45;
+  outline-offset: 2px;
+}
+
+@media (max-width: 380px) {
+  .bottom-nav {
+    gap: 2px;
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+  .bottom-nav .nav-btn {
+    min-height: 53px;
+    padding-left: 1px;
+    padding-right: 1px;
+    font-size: 9px;
+    border-radius: 11px;
+  }
+  .bottom-nav .nav-btn svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+
+/* Selectores de categorías y subpestañas con el mismo acabado de la navegación inferior. */
+.category-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px;
+  margin: 0 0 12px;
+  border: 1px solid #dce4ef;
+  border-radius: 15px;
+  background: linear-gradient(180deg, #f8fafc 0%, #edf2f8 100%);
+  box-shadow: inset 0 1px 2px rgba(15, 41, 74, .045), 0 3px 10px rgba(15, 41, 74, .055);
+}
+
+.category-bar .category-pill {
+  min-height: 42px;
+  padding: 7px 3px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  color: #52647c;
+  font-size: 11.5px;
+  font-weight: 800;
+  box-shadow: none;
+  transition: color .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.category-bar .category-pill.active {
+  color: #ffffff;
+  background: linear-gradient(145deg, #173b68 0%, #0f294a 100%);
+  border-color: #d7ad45;
+  box-shadow: 0 3px 8px rgba(15, 41, 74, .2), inset 0 1px 0 rgba(255,255,255,.12);
+}
+
+.category-bar .category-pill.active .valenta-symbol {
+  color: #ffd86a;
+}
+
+.category-bar .category-pill.active .signo-hombre {
+  color: #ffd86a !important;
+  -webkit-text-stroke: 0.6px #b88924;
+  text-shadow: 0 0 2px rgba(255, 216, 106, .45);
+}
+
+.category-bar .category-pill:active {
+  transform: scale(.97);
+}
+
+.container > div > .subtabs {
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  margin: 0 0 14px;
+  border: 1px solid #dce4ef;
+  border-radius: 15px;
+  background: linear-gradient(180deg, #f8fafc 0%, #edf2f8 100%);
+  box-shadow: inset 0 1px 2px rgba(15, 41, 74, .045), 0 3px 10px rgba(15, 41, 74, .055);
+}
+
+.container > div > .subtabs > .subtab {
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 7px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  color: #52647c;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  box-shadow: none;
+  transition: color .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.container > div > .subtabs > .subtab.active {
+  color: #ffffff;
+  background: linear-gradient(145deg, #173b68 0%, #0f294a 100%);
+  border-color: #d7ad45;
+  box-shadow: 0 3px 8px rgba(15, 41, 74, .2), inset 0 1px 0 rgba(255,255,255,.12);
+}
+
+.container > div > .subtabs > .subtab:active {
+  transform: scale(.98);
+}
+
+@media (max-width: 380px) {
+  .category-bar {
+    gap: 4px;
+    padding: 5px;
+  }
+  .category-bar .category-pill {
+    font-size: 10.5px;
+    min-height: 40px;
+  }
+  .container > div > .subtabs {
+    gap: 4px;
+    padding: 5px;
+  }
+  .container > div > .subtabs > .subtab {
+    padding: 7px 4px;
+    font-size: 10.5px;
+  }
+}
+
+
+/* Corrección: aplicar el diseño a todos los selectores .subtabs reales.
+   El selector anterior dependía de una jerarquía .container que no existe
+   en estas cuatro vistas y por eso no llegaba a los botones. */
+.subtabs {
+  display: flex !important;
+  align-items: stretch;
+  gap: 6px !important;
+  padding: 6px !important;
+  margin: 0 0 14px !important;
+  border: 1px solid #dce4ef !important;
+  border-radius: 15px !important;
+  background: linear-gradient(180deg, #f8fafc 0%, #edf2f8 100%) !important;
+  box-shadow: inset 0 1px 2px rgba(15, 41, 74, .045), 0 3px 10px rgba(15, 41, 74, .055) !important;
+}
+.subtabs .subtab {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 7px !important;
+  border: 1px solid transparent !important;
+  border-radius: 11px !important;
+  background: transparent !important;
+  color: #52647c !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  line-height: 1.2;
+  box-shadow: none !important;
+  transition: color .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.subtabs .subtab.active {
+  color: #ffffff !important;
+  background: linear-gradient(145deg, #173b68 0%, #0f294a 100%) !important;
+  border-color: #d7ad45 !important;
+  box-shadow: 0 3px 8px rgba(15, 41, 74, .2), inset 0 1px 0 rgba(255,255,255,.12) !important;
+}
+.subtabs .subtab:active { transform: scale(.98); }
+.category-bar {
+  box-sizing: border-box;
+  width: 100%;
+  gap: 6px !important;
+  padding: 6px !important;
+  border: 1px solid #dce4ef !important;
+  border-radius: 15px !important;
+  background: linear-gradient(180deg, #f8fafc 0%, #edf2f8 100%) !important;
+  box-shadow: inset 0 1px 2px rgba(15, 41, 74, .045), 0 3px 10px rgba(15, 41, 74, .055) !important;
+}
+.category-bar .category-pill {
+  min-height: 42px;
+  border: 1px solid transparent !important;
+  border-radius: 11px !important;
+  background: transparent !important;
+  color: #52647c !important;
+  font-size: 11.5px !important;
+  font-weight: 800 !important;
+  box-shadow: none !important;
+}
+.category-bar .category-pill.active {
+  color: #ffffff !important;
+  background: linear-gradient(145deg, #173b68 0%, #0f294a 100%) !important;
+  border-color: #d7ad45 !important;
+  box-shadow: 0 3px 8px rgba(15, 41, 74, .2), inset 0 1px 0 rgba(255,255,255,.12) !important;
+}
+@media (max-width: 380px) {
+  .subtabs { gap: 4px !important; padding: 5px !important; }
+  .subtabs .subtab { min-height: 40px; padding: 7px 4px !important; font-size: 10.5px !important; }
+  .category-bar { gap: 4px !important; padding: 5px !important; }
+  .category-bar .category-pill { min-height: 40px; font-size: 10.5px !important; }
+}
+
+
+/* Acabado final, ligado por clase a los selectores solicitados. */
+.section-switcher {
+  display: flex !important;
+  align-items: stretch !important;
+  gap: 7px !important;
+  padding: 6px !important;
+  margin: 0 0 14px !important;
+  border: 1px solid #d5dfec !important;
+  border-radius: 14px !important;
+  background: #f1f5f9 !important;
+  box-shadow: 0 3px 9px rgba(15, 41, 74, .09) !important;
+}
+.section-switcher > button.subtab {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  min-height: 43px !important;
+  padding: 8px 6px !important;
+  border: 1px solid #d5dfec !important;
+  border-radius: 10px !important;
+  background: #ffffff !important;
+  color: #173b68 !important;
+  font-weight: 800 !important;
+  font-size: 12px !important;
+  box-shadow: 0 1px 3px rgba(15, 41, 74, .08) !important;
+}
+.section-switcher > button.subtab.active {
+  background: #102b55 !important;
+  background-image: linear-gradient(145deg, #1d4778, #102b55) !important;
+  color: #ffffff !important;
+  border: 2px solid #d7ad45 !important;
+  box-shadow: 0 3px 8px rgba(15, 41, 74, .22) !important;
+}
+@media (max-width: 380px) {
+  .section-switcher { gap: 4px !important; padding: 5px !important; }
+  .section-switcher > button.subtab { font-size: 10.5px !important; padding: 7px 3px !important; }
+}
+
+
+/* Los nombres se muestran en mayúsculas en las tarjetas sin alterar el texto guardado ni los campos de registro. */
+.player-name,
+.mi-perfil-nombre {
+  text-transform: uppercase;
+}
+
+/* La tabla de clasificación de Liga también lleva la franja dorada lateral. */
+.clasificacion-card {
+  border-left: 4px solid #eab308 !important;
+}
+
+/* Franja dorada visible también en cada tarjeta de Pichichi/Goles. */
+.liga-goleador-card {
+  border-left: 4px solid #eab308 !important;
 }
