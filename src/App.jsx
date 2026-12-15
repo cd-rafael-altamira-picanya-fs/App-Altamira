@@ -4866,6 +4866,7 @@ function EstadisticasIndividuales({ perfil, partidos, plantilla }) {
     return y+'/'+String(y+1).slice(-2)===temporada;
   });
   const presentes=marcas.filter(x=>['asistio','retraso'].includes(x.estado)).length;
+  const sesionesComputables=marcas.filter(x=>x.estado!=='justificada').length;
 
   const normal = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).sort().join(' ');
   const nombre = normal(perfil.nombre);
@@ -4908,7 +4909,7 @@ function EstadisticasIndividuales({ perfil, partidos, plantilla }) {
     <div>Goles identificados: {datos.some(x=>x.goles!==null)?datos.reduce((n,x)=>n+(x.goles??0),0):'Sin datos'}</div>
     <div>Tarjetas: Sin datos oficiales estructurados</div>
     <div>Resultados de convocatorias: {contar(x=>x.resultado==='Victoria')} V · {contar(x=>x.resultado==='Empate')} E · {contar(x=>x.resultado==='Derrota')} D</div>
-    <div>Ausencias justificadas: {marcas.filter(x=>x.estado==='justificada').length} · Retrasos: {marcas.filter(x=>x.estado==='retraso').length}</div><div>Asistencia efectiva: {errorAsistencia || (asistencia===null?'Cargando…':marcas.length?Math.round(presentes/marcas.length*100)+'% ('+presentes+'/'+marcas.length+' sesiones registradas)':'Sin registros')}</div>
+    <div>Ausencias justificadas: {marcas.filter(x=>x.estado==='justificada').length} · Retrasos: {marcas.filter(x=>x.estado==='retraso').length}</div><div>Asistencia efectiva: {errorAsistencia || (asistencia===null?'Cargando…':sesionesComputables?Math.round(presentes/sesionesComputables*100)+'% ('+presentes+'/'+sesionesComputables+' sesiones computables)':'Sin registros')}</div>
     <p className="info-card-sub">Figurar como suplente no acredita minutos disputados. Los totales son parciales si faltan actas.</p>
     <div className="info-card-title">Historial por jornada</div>
     {!datos.length && <p className="info-card-sub">No hay actas identificadas para esta temporada.</p>}
