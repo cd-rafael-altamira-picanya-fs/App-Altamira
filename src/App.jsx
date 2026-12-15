@@ -6127,7 +6127,7 @@ export default function App() {
     ]},
     'directiva-inventario': { area:'inventario', titulo:'Inventario de material', descripcion:'Control de equipaciones, balones, petos y demás material del club.', campos:[
       {key:'articulo',label:'Artículo',required:true},{key:'cantidad',label:'Cantidad',type:'number',required:true},{key:'estado',label:'Estado',type:'select',options:[['disponible','Disponible'],['asignado','Asignado'],['reponer','Necesita reposición'],['reparacion','En reparación']]},
-      {key:'ubicacion',label:'Ubicación'},{key:'responsable',label:'Responsable'},{key:'observaciones',label:'Observaciones',type:'textarea'}
+      {key:'ubicacion',label:'Ubicación'},{key:'responsable',label:'Responsable'},{key:'jugador',label:'Jugador receptor (entrega individual)'},{key:'talla',label:'Talla'},{key:'temporada',label:'Temporada',placeholder:'2026/27'},{key:'fechaEntrega',label:'Fecha de entrega',type:'date'},{key:'observaciones',label:'Observaciones',type:'textarea'}
     ]},
     'directiva-incidencias': { area:'incidencias', titulo:'Gestión de incidencias', descripcion:'Registro interno de incidencias de instalaciones, material y organización. Acceso exclusivo de Directiva.', campos:[
       {key:'asunto',label:'Asunto',required:true},{key:'categoria',label:'Tipo',type:'select',options:[['instalacion','Instalaciones'],['material','Material'],['organizacion','Organización'],['convivencia','Convivencia'],['otro','Otro']]},
