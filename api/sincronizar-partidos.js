@@ -4783,8 +4783,8 @@ function extraerGoleadoresActaFfcv(fuente, marcador) {
     // La FFCV puede registrar dos tantos del mismo jugador en el mismo minuto.
     // Elegimos el listado oficial más completo y conservamos cada evento, sin
     // colapsar goles legítimos por compartir jugador y minuto.
-    const listaCompleta = [...candidatos[lado]].sort((a, b) => b.length - a.length)[0] || [];
-    listas[lado] = convertir(listaCompleta);
+    const listasInterpretadas = candidatos[lado].map(convertir);
+    listas[lado] = listasInterpretadas.sort((a,b) => b.length-a.length || b.filter(g=>g.minutos).length-a.filter(g=>g.minutos).length)[0] || [];
   }
   if (!listas.local.length && !listas.visitante.length) return null;
   const partesMarcador = /^(\d{1,2})\s*[-:]\s*(\d{1,2})$/.exec(String(marcador?.resultado || '').trim());
