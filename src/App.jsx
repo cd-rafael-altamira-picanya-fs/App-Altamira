@@ -13136,7 +13136,9 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                           {label:'Pendientes',value:tareasDirectiva.filter(t=>!t.archivada&&t.estado==='pendiente').length},
                           {label:'En curso',value:tareasDirectiva.filter(t=>!t.archivada&&t.estado==='en_curso').length},
                           {label:'Completadas',value:tareasDirectiva.filter(t=>!t.archivada&&t.estado==='completada').length},
-                          {label:'Archivadas',value:tareasDirectiva.filter(t=>t.archivada).length}
+                          {label:'Archivadas',value:tareasDirectiva.filter(t=>t.archivada).length},
+                          {label:'Vencidas',value:tareasDirectiva.filter(t=>!t.archivada&&t.estado!=='completada'&&/^\d{4}-\d{2}-\d{2}$/.test(t.fechaLimite||'')&&t.fechaLimite<new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())).length},
+                          {label:'Sin responsable',value:tareasDirectiva.filter(t=>!t.archivada&&t.estado!=='completada'&&!String(t.responsable||'').trim()).length}
                         ].map(item=><div key={item.label} style={{background:'rgba(255,255,255,.07)',border:'1px solid rgba(202,170,53,.28)',borderRadius:10,padding:10}}>
                           <strong style={{display:'block',fontSize:22,color:'#f4d36a'}}>{item.value}</strong>
                           <span className="info-card-sub">{item.label}</span>
@@ -13172,7 +13174,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
                         <strong>Listado de tareas</strong>
                         <ClubSelect aria-label="Filtrar tareas" value={filtroTareasDirectiva} onChange={e=>setFiltroTareasDirectiva(e.target.value)} style={{padding:9,borderRadius:8}}>
-                          <option value="activas">Tareas activas</option><option value="vencidas">Vencidas</option><option value="todas">Todas</option><option value="pendiente">Pendientes</option><option value="en_curso">En curso</option><option value="completada">Completadas</option><option value="archivadas">Archivadas</option>
+                          <option value="activas">Tareas activas</option><option value="vencidas">Vencidas</option><option value="sin_responsable">Sin responsable</option><option value="todas">Todas</option><option value="pendiente">Pendientes</option><option value="en_curso">En curso</option><option value="completada">Completadas</option><option value="archivadas">Archivadas</option>
                         </ClubSelect>
                       </div>
                       {errorTareasDirectiva && <p role="status" className="info-card-sub" style={{margin:0}}>{errorTareasDirectiva}</p>}
@@ -13180,7 +13182,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                         const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
                         const vencida=t=>!t.archivada&&t.estado!=='completada'&&/^\d{4}-\d{2}-\d{2}$/.test(t.fechaLimite||'')&&t.fechaLimite<hoy;
                         const ordenPrioridad={urgente:4,alta:3,media:2,baja:1};
-                        const visibles=tareasDirectiva.filter(t=>filtroTareasDirectiva==='vencidas'?vencida(t):filtroTareasDirectiva==='todas'?true:filtroTareasDirectiva==='activas'?!t.archivada:filtroTareasDirectiva==='archivadas'?Boolean(t.archivada):!t.archivada&&t.estado===filtroTareasDirectiva).sort((a,b)=>Number(vencida(b))-Number(vencida(a))||(ordenPrioridad[b.prioridad]||2)-(ordenPrioridad[a.prioridad]||2)||String(a.fechaLimite||'9999').localeCompare(String(b.fechaLimite||'9999')));
+                        const visibles=tareasDirectiva.filter(t=>filtroTareasDirectiva==='vencidas'?vencida(t):filtroTareasDirectiva==='sin_responsable'?!t.archivada&&t.estado!=='completada'&&!String(t.responsable||'').trim():filtroTareasDirectiva==='todas'?true:filtroTareasDirectiva==='activas'?!t.archivada:filtroTareasDirectiva==='archivadas'?Boolean(t.archivada):!t.archivada&&t.estado===filtroTareasDirectiva).sort((a,b)=>Number(vencida(b))-Number(vencida(a))||(ordenPrioridad[b.prioridad]||2)-(ordenPrioridad[a.prioridad]||2)||String(a.fechaLimite||'9999').localeCompare(String(b.fechaLimite||'9999')));
                         if(!visibles.length)return <div className="info-card-sub" style={{padding:12,border:'1px dashed rgba(202,170,53,.4)',borderRadius:10}}>No hay tareas en este apartado. Puedes crear la primera desde el formulario.</div>;
                         return <div style={{display:'grid',gap:9}}>
                           {visibles.map(t=>{
