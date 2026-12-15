@@ -4494,7 +4494,7 @@ async function leerResultadosJornadaFfcv(body) {
           : /\b(suspendid[oa]s?|suspes[oa]?)\b/.test(estadoNormalizado) ? 'suspendido'
           : /\b(cancelad[oa]s?|anulad[oa]s?|anullat[sa]?)\b/.test(estadoNormalizado) ? 'cancelado' : '';
         const esCeroCero = /^0\s*[-:]\s*0$/.test(resultado);
-        const esMarcadorConfirmado = /^\d{1,2}\s*[-:]\s*\d{1,2}$/.test(resultado) &&
+        const esMarcadorConfirmado = !estadoFederativoEspecial && !/\b(pendiente|por disputar|no disputado|no jugado|programado)\b/.test(estadoNormalizado) && /^\d{1,2}\s*[-:]\s*\d{1,2}$/.test(resultado) &&
           (!esCeroCero || Boolean(codActa) || /jugad|finaliz|disputad/i.test(estadoRaw));
         const local = String(partido.local || partido.equipo_local || partido.nombre_equipo_local || '');
         const visitante = String(partido.visitante || partido.equipo_visitante || partido.nombre_equipo_visitante || '');
