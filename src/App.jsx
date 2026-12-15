@@ -59,6 +59,11 @@ import {
 } from 'lucide-react';
 
 
+function inicioTemporadaInforme(fecha) {
+  const m=/^(\d{4})-(0[1-9]|1[0-2])-\d{2}$/.exec(fecha);
+  return m?Number(m[1])-(Number(m[2])<7?1:0):null;
+}
+
 const ESTILO_BOTON_EXPORTACION = Object.freeze({minHeight:44,flex:'1 1 180px',whiteSpace:'normal',overflowWrap:'anywhere',background:'#102b55',color:'#fff',border:'1px solid #CAAA35',borderRadius:10,padding:'10px 12px'});
 
 function ClubDate({value='',onChange,required,style,className,min,max,disabled,readOnly,...props}) {
@@ -13497,8 +13502,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                           for(const registro of visibles){
                             const d=registro.datos||{};
                             const fecha=String(d.fecha||'');
-                            const m=/^(\d{4})-(0[1-9]|1[0-2])-\d{2}$/.exec(fecha);
-                            const inicio=m?Number(m[1])-(Number(m[2])<7?1:0):null;
+                            const inicio=inicioTemporadaInforme(fecha);
                             const temporada=String(d.temporada||'').trim()||(inicio===null?'Sin temporada':inicio+'/'+String(inicio+1).slice(-2));
                             const g=grupos.get(temporada)||{activos:0,archivados:0};
                             g[registro.archivado?'archivados':'activos']++; grupos.set(temporada,g);
@@ -13513,8 +13517,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                             for(const registro of visibles){
                               if(registro.archivado)continue;
                               const d=registro.datos||{};
-                              const m=/^(\d{4})-(0[1-9]|1[0-2])-\d{2}$/.exec(String(d.fecha||''));
-                              const inicio=m?Number(m[1])-(Number(m[2])<7?1:0):null;
+                              const inicio=inicioTemporadaInforme(String(d.fecha||''));
                               const temporada=esCuotas?String(d.temporada||'').trim()||'Sin temporada':inicio===null?'Sin temporada':inicio+'/'+String(inicio+1).slice(-2);
                               const g=totales.get(temporada)||{ingreso:0,gasto:0,pagada:0,pendiente:0,parcial:0,omitidos:0};
                               const tipo=esCuotas?d.estado:d.tipo;
