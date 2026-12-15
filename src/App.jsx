@@ -7982,7 +7982,16 @@ export default function App() {
           const fusionados = new Map(anteriores.map(partido => [clavePartido(partido), partido]));
           for (const partido of entrantes) {
             const idPartido = clavePartido(partido);
-            const anterior = fusionados.get(idPartido) || {};
+            const identidadEquipo = valor => String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+            const coincidencias = [...fusionados.entries()].filter(([claveAnterior, p]) =>
+              claveAnterior !== idPartido && (!p.codActa || !partido.codActa) &&
+              Number(p.jornada || numeroJornada) === Number(partido.jornada || numeroJornada) &&
+              identidadEquipo(partido.local) && identidadEquipo(partido.visitante) &&
+              identidadEquipo(p.local) === identidadEquipo(partido.local) &&
+              identidadEquipo(p.visitante) === identidadEquipo(partido.visitante));
+            const provisional = !fusionados.has(idPartido) && coincidencias.length === 1 ? coincidencias[0] : null;
+            const anterior = fusionados.get(idPartido) || provisional?.[1] || {};
+            if (provisional) fusionados.delete(provisional[0]);
             const golesPrevios = anterior.goleadores || {};
             const golesEntrantes = partido.goleadores || {};
             const goleadores = {
