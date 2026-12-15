@@ -5707,7 +5707,7 @@ export default function App() {
   const [tab, setTabState] = useState(() => {
     const pestañasValidas = ['inicio', 'partidos', 'resultados-liga', 'plantilla', 'avisos', 'perfil', 'liga', 'patrocinadores', 'inscripciones', 'premios'];
     try {
-      const guardada = localStorage.getItem('cdra_tab_activa') || sessionStorage.getItem('cdra_tab_activa');
+      const guardada = sessionStorage.getItem('cdra_tab_activa') || localStorage.getItem('cdra_tab_activa');
       return pestañasValidas.includes(guardada) ? guardada : 'inicio';
     } catch {
       return 'inicio';
