@@ -11512,6 +11512,11 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 <h2 className="section-title"><Calendar size={19} /> Calendario del club</h2>
               </div>
             )}
+            {partidosSubtab === 'asistencia' && (
+              <div className="section-header club-themed-header">
+                <h2 className="section-title"><Calendar size={19} /> Control de asistencia</h2>
+              </div>
+            )}
             {partidosSubtab === 'calendario' && (() => {
               const hoy = new Date();
               hoy.setHours(0, 0, 0, 0);
