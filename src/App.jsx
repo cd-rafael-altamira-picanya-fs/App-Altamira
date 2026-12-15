@@ -11888,6 +11888,11 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               <p style={{fontSize:12,color:'#e2e8f0'}}>Todavía no hay títulos históricos verificados publicados. Los reconocimientos individuales se muestran en el Hall of Fame.</p>
             </div>
 
+            {['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) && !medallasCargando && <div className="card" style={{padding:14,marginTop:12,background:'#102b55',color:'#fff'}}>
+              <strong style={{color:'#f4d36a'}}>Resumen de reconocimientos cargados</strong>
+              <p>Registros de reconocimientos: {medallasDatos.registros.length} · Logros automáticos: {medallasDatos.automaticas.length} · Jugadores en Hall of Fame: {medallasDatos.salonFama.length}</p>
+              <small>Recuento de las listas recibidas; no suma premios ni acredita títulos oficiales.</small>
+            </div>}
             {mostrarFormularioMedalla && ['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) && (
               <form className="card directiva-area-form medallas-conceder-form" onSubmit={concederMedallaManual} style={{padding:14,marginTop:12}}>
                 <style>{`.medallas-conceder-form > strong,.medallas-conceder-form label,.medallas-conceder-form .medallas-temporada-ayuda{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}.medallas-conceder-form .club-select-trigger,.medallas-conceder-form .club-select-trigger span,.medallas-conceder-form .club-select-placeholder{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}.medallas-conceder-form .club-select-option{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}`}</style>
