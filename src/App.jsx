@@ -5802,6 +5802,7 @@ export default function App() {
   const [marcasSesionAsistencia, setMarcasSesionAsistencia] = useState({});
   const [busquedaJugadorAsistencia, setBusquedaJugadorAsistenciaState] = useState(() => { try { return sessionStorage.getItem('cdra_busqueda_asistencia') ?? localStorage.getItem('cdra_busqueda_asistencia') ?? ''; } catch { return ''; } });
   const [eventosClub, setEventosClub] = useState([]);
+  const [eventosDeportivosAgenda,setEventosDeportivosAgenda]=useState([]);
   const [entrenamientosCalendarioOverrides, setEntrenamientosCalendarioOverrides] = useState({});
   const [entrenamientoEditando, setEntrenamientoEditando] = useState(null);
   const [guardandoEntrenamiento, setGuardandoEntrenamiento] = useState(false);
@@ -7263,6 +7264,7 @@ export default function App() {
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudieron cargar los eventos.');
       setEventosClub(Array.isArray(data.eventos) ? data.eventos : []);
+      setEventosDeportivosAgenda(Array.isArray(data.deportivos)?data.deportivos:[]);
       setEntrenamientosCalendarioOverrides(data.entrenamientos && typeof data.entrenamientos === 'object' ? data.entrenamientos : {});
     } catch (error) {
       setErrorEventosClub(error.message || 'No se pudieron cargar los eventos.');
@@ -11366,7 +11368,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 .map(pt => ({ ...pt, fechaCalendario: parsearFechaCalendario(pt.fecha) }))
                 .filter(pt => pt.fechaCalendario && pt.fechaCalendario >= hoy)
                 .map(pt => ({ ...pt, tipoAgenda: 'partido', horaAgenda: String(pt.hora || '') }));
-              const eventosCalendario = (Array.isArray(eventosClub) ? eventosClub : [])
+              const eventosCalendario = [...(Array.isArray(eventosClub) ? eventosClub : []),...eventosDeportivosAgenda.filter(e=>calendarioCategoriaFiltro==='todo'||normalizarCategoria(e.categoria)===normalizarCategoria(calendarioCategoriaFiltro))]
                 .map(evento => ({ ...evento, fechaCalendario: parsearFechaCalendario(evento.fecha), tipoAgenda: 'evento', horaAgenda: String(evento.hora || '') }))
                 .filter(evento => evento.fechaCalendario && evento.fechaCalendario >= hoy);
               const filtroCategoriaEntrenos = normalizarCategoria(calendarioCategoriaFiltro || '');
@@ -11416,7 +11418,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 .sort((a, b) => a.fechaCalendario - b.fechaCalendario || a.horaAgenda.localeCompare(b.horaAgenda));
               const agendaFiltrada = agendaGeneral.filter(item => calendarioFiltroTipo === 'todos' || item.tipoAgenda === (calendarioFiltroTipo === 'partidos' ? 'partido' : calendarioFiltroTipo === 'entrenamientos' ? 'entrenamiento' : 'evento'));
               const formatoFechaCalendario = fecha => fecha.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-              const etiquetasEventoCalendario = { reunion: 'Reunión', torneo: 'Torneo', convivencia: 'Convivencia', excursion: 'Excursión', celebracion: 'Celebración', otro: 'Evento del club' };
+              const etiquetasEventoCalendario = { reunion: 'Reunión', amistoso:'Amistoso', torneo: 'Torneo', convivencia: 'Convivencia', excursion: 'Excursión', celebracion: 'Celebración', otro: 'Evento del club' };
               const claveFechaCalendario = fecha => `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
               const inicioMesCalendario = new Date(calendarioMesVisible.getFullYear(), calendarioMesVisible.getMonth(), 1);
               const desplazamientoMesCalendario = (inicioMesCalendario.getDay() + 6) % 7;
@@ -11650,7 +11652,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                                 </div>
                               )}
                               {item.descripcion && <div style={{ marginTop: 7, whiteSpace: 'pre-wrap' }}>{item.descripcion}</div>}
-                              {['directiva', 'dani', 'sergio'].includes(String(perfil?.gestionProfileId || '')) && (
+                              {!item.origenDeportivo&&['directiva', 'dani', 'sergio'].includes(String(perfil?.gestionProfileId || '')) && (
                                 <div className="edit-aviso-actions" style={{ marginTop: 10, justifyContent: 'flex-end' }}>
                                   <button type="button" className="btn-rsvp no" onClick={() => moverEventoPapeleraClub(item)}>
                                     <Trash2 size={14} /> Enviar a papelera
