@@ -406,6 +406,22 @@ export default function PantallaDetallePartidoSeleccionado({
             )}
           </div>
 
+          {esPartidoJugado && !esDescanso && (
+            <section style={{backgroundColor:'#10234d',borderRadius:12,padding:12,marginBottom:12,color:'#fff'}}>
+              <h3 style={{color:'#D4AF37',fontSize:14,margin:'0 0 8px'}}>Sanciones</h3>
+              {['local','visitante'].map(lado => {
+                const tarjetas = Array.isArray(partido.tarjetas?.[lado]) ? partido.tarjetas[lado] : [];
+                return <div key={lado} style={{marginBottom:8}}>
+                  <div style={{fontWeight:800,fontSize:12,color:'#D4AF37'}}>{lado === 'local' ? equipoLocal : equipoVisitante}</div>
+                  {tarjetas.length ? tarjetas.map((t,i) => <div key={i} style={{display:'flex',alignItems:'center',gap:8,fontSize:12,padding:'4px 0'}}>
+                    <span aria-label={'Tarjeta '+t.tarjeta} style={{display:'inline-block',width:12,height:17,borderRadius:2,backgroundColor:t.tarjeta==='roja'?'#dc2626':'#facc15',flexShrink:0}} />
+                    <span style={{flex:1}}>{t.nombre} · {t.tarjeta}</span>
+                    <span>{t.minuto ? t.minuto : 'Minuto no disponible'}</span>
+                  </div>) : <div style={{fontSize:12,color:'#cbd5e1'}}>Sin sanciones sincronizadas</div>}
+                </div>;
+              })}
+            </section>
+          )}
           {goleadoresPartido && (
             <div
               style={{
