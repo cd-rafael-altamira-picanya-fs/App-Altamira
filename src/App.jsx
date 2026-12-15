@@ -59,6 +59,8 @@ import {
 } from 'lucide-react';
 
 
+const ESTILO_BOTON_EXPORTACION = Object.freeze({minHeight:44,flex:'1 1 180px',whiteSpace:'normal',overflowWrap:'anywhere',background:'#102b55',color:'#fff',border:'1px solid #CAAA35',borderRadius:10,padding:'10px 12px'});
+
 function ClubDate({value='',onChange,required,style,className,min,max,disabled,readOnly,...props}) {
  const [open,setOpen]=useState(false);
  const [month,setMonth]=useState(()=>new Date());
@@ -13474,14 +13476,14 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                             {proximos.length===0?<p className="info-card-sub">No hay eventos próximos entre los registros cargados.</p>:proximos.map(r=><div key={r.id} style={{padding:'6px 0'}}><strong>{r.datos.fecha===hoy?'Hoy':r.datos.fecha}</strong> · {r.datos.hora||'Sin hora'} · {r.datos.titulo}</div>)}
                           </div>;
                         })() : null;
-                        const exportarExcel = <button type="button" className="btn-rsvp" style={{minHeight:44,flex:'1 1 180px',whiteSpace:'normal',overflowWrap:'anywhere',background:'#102b55',color:'#fff',border:'1px solid #CAAA35',borderRadius:10,padding:'10px 12px'}} onClick={()=>{
+                        const exportarExcel = <button type="button" className="btn-rsvp" style={ESTILO_BOTON_EXPORTACION} onClick={()=>{
                           const celda=v=>{let t=String(v??'');if(/^[\s]*[=+@-]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';};
                           const filas=[['Apartado','Fecha','Registros visibles','Activos','Archivados'],[areaDirectivaActual.titulo,new Date().toLocaleDateString('es-ES'),visibles.length,visibles.filter(r=>!r.archivado).length,visibles.filter(r=>r.archivado).length]];
                           const csv='\uFEFF'+filas.map(f=>f.map(celda).join(';')).join('\r\n')+'\r\n';
                           const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
                           const enlace=document.createElement('a'); enlace.href=url; enlace.download='altamira-resumen-gestion.csv'; document.body.appendChild(enlace); enlace.click(); enlace.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
                         }}>Exportar resumen a Excel (.csv)</button>;
-                        const exportarInforme = <button type="button" className="btn-rsvp" style={{minHeight:44,flex:'1 1 180px',whiteSpace:'normal',overflowWrap:'anywhere',background:'#102b55',color:'#fff',border:'1px solid #CAAA35',borderRadius:10,padding:'10px 12px'}} onClick={()=>{
+                        const exportarInforme = <button type="button" className="btn-rsvp" style={ESTILO_BOTON_EXPORTACION} onClick={()=>{
                           const ventana=window.open('','_blank');
                           if(!ventana){window.alert('Permite abrir ventanas para imprimir el informe.');return;}
                           ventana.opener=null;
@@ -13541,7 +13543,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                           }
                           ventana.focus(); ventana.print();
                         }}>Imprimir resumen / guardar PDF</button>;
-                        const exportarAgenda = areaDirectivaActual.area==='agenda' ? <button type="button" className="btn-rsvp" style={{minHeight:44,flex:'1 1 180px',whiteSpace:'normal',overflowWrap:'anywhere',background:'#102b55',color:'#fff',border:'1px solid #CAAA35',borderRadius:10,padding:'10px 12px'}} onClick={()=>{
+                        const exportarAgenda = areaDirectivaActual.area==='agenda' ? <button type="button" className="btn-rsvp" style={ESTILO_BOTON_EXPORTACION} onClick={()=>{
                           const escapar=v=>String(v||'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');
                           const sello=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
                           const lineas=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Altamira//Agenda interna//ES','CALSCALE:GREGORIAN'];
