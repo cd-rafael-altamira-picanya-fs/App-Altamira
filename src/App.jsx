@@ -11348,6 +11348,11 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                         {condicionSegura} · <span style={{ color: '#000000', WebkitTextFillColor: '#000000', fontWeight: 900, opacity: 1, visibility: 'visible' }}>{String(pt?.categoria || categoriaActiva || '').trim()}</span>
                       </span>
                     </div>
+                    {['aplazado', 'suspendido', 'cancelado'].includes(pt?.estadoFederativoEspecial) && (
+                      <div role="status" style={{ color: pt.estadoFederativoEspecial === 'cancelado' ? '#fca5a5' : '#f4d36a', fontWeight: 800, textAlign: 'center', margin: '8px 0' }}>
+                        {pt.estadoFederativoEspecial.toUpperCase()} · FFCV
+                      </div>
+                    )}
                     {esDescansoTarjeta ? (
                       <div className="partido-descanso-nombre">{NOMBRE_CLUB_APP} · DESCANSA</div>
                     ) : (
