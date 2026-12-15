@@ -13450,7 +13450,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                             const dia=d.fecha.replace(/-/g,'');
                             lineas.push('BEGIN:VEVENT','UID:'+escapar(r.id)+'@altamira','DTSTAMP:'+sello);
                             lineas.push(/^([01]\d|2[0-3]):[0-5]\d$/.test(d.hora||'')?'DTSTART;TZID=Europe/Madrid:'+dia+'T'+d.hora.replace(':','')+'00':'DTSTART;VALUE=DATE:'+dia);
-                            lineas.push('SUMMARY:'+escapar(d.titulo),'CLASS:PRIVATE','END:VEVENT');
+                            lineas.push('SUMMARY:'+escapar(d.titulo),'CLASS:PRIVATE');
+                            lineas.push('BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:-P1D','DESCRIPTION:Recordatorio de agenda Altamira','END:VALARM','END:VEVENT');
                           }
                           lineas.push('END:VCALENDAR');
                           const url=URL.createObjectURL(new Blob([lineas.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'}));
