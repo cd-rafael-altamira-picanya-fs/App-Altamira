@@ -11395,6 +11395,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                         <button
                           type="button"
                           className={`btn-rsvp yes ${miEstadoAsis === 'si' ? 'active' : ''}`}
+                          disabled={['aplazado', 'suspendido', 'cancelado'].includes(pt?.estadoFederativoEspecial)}
                           onClick={() => marcarAsistenciaPartido(pt.id, 'si')}
                         >
                           Asisto
@@ -11402,6 +11403,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                         <button
                           type="button"
                           className={`btn-rsvp no ${miEstadoAsis === 'no' ? 'active' : ''}`}
+                          disabled={['aplazado', 'suspendido', 'cancelado'].includes(pt?.estadoFederativoEspecial)}
                           onClick={() => marcarAsistenciaPartido(pt.id, 'no')}
                         >
                           No asisto
