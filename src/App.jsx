@@ -13355,8 +13355,30 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                           return Number.isFinite(dias) ? dias : null;
                         };
                         const visibles=registrosAreaDirectiva.filter(r=>(filtroAreaDirectiva==='todos'||!r.archivado)&&(areaDirectivaActual.area!=='documentacion_jugadores'||filtroTipoDocumento==='todos'||(r.datos?.tipoDocumento||'sin_clasificar')===filtroTipoDocumento)&&(!['documentacion_jugadores','renovaciones','disponibilidad_deportiva','seguro_deportivo','botiquines'].includes(areaDirectivaActual.area)||!['caducados','proximos'].includes(filtroAreaDirectiva)||(diasVencimiento(r)!==null&&(filtroAreaDirectiva==='caducados'?diasVencimiento(r)<0:diasVencimiento(r)>=0&&diasVencimiento(r)<=30)))&&(!termino||Object.values(r.datos||{}).some(v=>String(v??'').toLocaleLowerCase('es').includes(termino)))).sort((a,b)=>areaDirectivaActual.area==='agenda' ? String(a.datos?.fecha||'9999-12-31').localeCompare(String(b.datos?.fecha||'9999-12-31')) || String(a.datos?.hora||'').localeCompare(String(b.datos?.hora||'')) : 0);
-                        if(!visibles.length)return <p className="info-card-sub">No hay registros que coincidan con los filtros.</p>;
-                        return <div style={{display:'grid',gap:9}}>{visibles.map(registro=>(
+                        const balanceEconomico = areaDirectivaActual.area === 'economia' ? (() => {
+                          let ingresos=0, gastos=0, omitidos=0;
+                          for (const registro of registrosAreaDirectiva) {
+                            if (registro.archivado) continue;
+                            const datos=registro.datos || {};
+                            const importe=Number(datos.importe);
+                            const centimos=Math.round(importe*100);
+                            if (datos.importe==null || String(datos.importe).trim()==='' || !Number.isSafeInteger(centimos) || importe<0 || !['ingreso','gasto'].includes(datos.tipo)) { omitidos++; continue; }
+                            if (datos.tipo==='ingreso') ingresos+=centimos; else gastos+=centimos;
+                          }
+                          const euros=valor=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(valor/100);
+                          return <div className="card" style={{padding:12,marginBottom:12}}>
+                            <strong style={{color:'#f4d36a'}}>Balance de registros activos cargados</strong>
+                            <div style={{display:'grid',gap:6,marginTop:8}}>
+                              <span>Ingresos: {euros(ingresos)}</span>
+                              <span>Gastos: {euros(gastos)}</span>
+                              <strong style={{color:ingresos>=gastos?'#a7f3d0':'#ffb4b4'}}>Saldo: {euros(ingresos-gastos)}</strong>
+                            </div>
+                            <p className="info-card-sub">Excluye archivados. No depende del filtro de búsqueda ni representa necesariamente el saldo bancario.</p>
+                            {omitidos>0 && <p className="info-card-sub">Movimientos no incluidos por datos inválidos: {omitidos}</p>}
+                          </div>;
+                        })() : null;
+                        if(!visibles.length)return <>{balanceEconomico}<p className="info-card-sub">No hay registros que coincidan con los filtros.</p></>;
+                        return <div style={{display:'grid',gap:9}}>{balanceEconomico}{visibles.map(registro=>(
                           <article key={registro.id} className="card" style={{padding:12,border:'1px solid rgba(202,170,53,.3)'}}>
                             <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center',flexWrap:'wrap'}}>
                               <strong style={{color:'#f4d36a'}}>{registro.datos?.[areaDirectivaActual.campos[0].key] || 'Registro'}</strong>
