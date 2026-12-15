@@ -5847,7 +5847,7 @@ export default function App() {
     const hoy = new Date();
     return `${hoy.getFullYear()}-${String(hoy.getMonth()+1).padStart(2,'0')}-${String(hoy.getDate()).padStart(2,'0')}`;
   });
-  const [categoriaSesionAsistencia, setCategoriaSesionAsistencia] = useState(CATEGORIAS_VISIBLES_CLUB[0]);
+  const [categoriaSesionAsistencia, setCategoriaSesionAsistencia] = useState('');
   const [tituloSesionAsistencia, setTituloSesionAsistencia] = useState('Entrenamiento');
   const [marcasSesionAsistencia, setMarcasSesionAsistencia] = useState({});
   const [busquedaJugadorAsistencia, setBusquedaJugadorAsistenciaState] = useState(() => { try { return sessionStorage.getItem('cdra_busqueda_asistencia') ?? localStorage.getItem('cdra_busqueda_asistencia') ?? ''; } catch { return ''; } });
@@ -6943,10 +6943,11 @@ export default function App() {
   const jugadoresFiltradosRegistroAsistencia = useMemo(() => {
     const termino = String(busquedaJugadorAsistencia || '').trim().toLocaleLowerCase('es')
       .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    if (!termino) return jugadoresCategoriaRegistroAsistencia;
-    return jugadoresCategoriaRegistroAsistencia.filter(j => String(j.nombre || '')
+    const porCategoria = categoriaSesionAsistencia ? jugadoresCategoriaRegistroAsistencia.filter(j => normalizarCategoria(j.categoria) === normalizarCategoria(categoriaSesionAsistencia)) : jugadoresCategoriaRegistroAsistencia;
+    if (!termino) return porCategoria;
+    return porCategoria.filter(j => String(j.nombre || '')
       .toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(termino));
-  }, [jugadoresCategoriaRegistroAsistencia, busquedaJugadorAsistencia]);
+  }, [jugadoresCategoriaRegistroAsistencia, busquedaJugadorAsistencia, categoriaSesionAsistencia]);
 
 
   const resumenEstadisticasAsistencia = useMemo(() => {
@@ -7236,6 +7237,14 @@ export default function App() {
         <strong style={{color:'#f4d36a'}}>Jugadores del club · {jugadoresFiltradosRegistroAsistencia.length} de {jugadoresCategoriaRegistroAsistencia.length}</strong>
         <span className="info-card-sub">Marca el estado de asistencia</span>
       </div>
+      <div className="category-bar section-switcher" style={{marginTop:10}} aria-label="Filtrar jugadores por categoría">
+        {CATEGORIAS_VISIBLES_CLUB.map(cat => {
+          const activa = categoriaSesionAsistencia === cat;
+          return <button key={cat} type="button" className={`category-pill ${activa ? 'active' : ''}`} aria-pressed={activa} onClick={() => setCategoriaSesionAsistencia(activa ? '' : cat)}>
+            {String(cat).toLowerCase().includes('valenta') ? 'Valenta ♀' : cat}
+          </button>;
+        })}
+      </div>
       <label style={{display:'grid',gap:5,color:'#fff',fontSize:13,marginTop:10}}>
         Buscar jugador por nombre
         <input type="search" value={busquedaJugadorAsistencia} onChange={e=>setBusquedaJugadorAsistencia(e.target.value)} placeholder="Escribe el nombre o apellido…" autoComplete="off" style={{width:'100%',padding:11,borderRadius:9}}/>
@@ -7252,7 +7261,7 @@ export default function App() {
             </div>;
           })}
         </div>
-      ) : <p className="info-card-sub">{jugadoresCategoriaRegistroAsistencia.length ? 'No hay jugadores que coincidan con esa búsqueda.' : 'No hay jugadores asignados a esta categoría.'}</p>}
+      ) : <p className="info-card-sub">{jugadoresCategoriaRegistroAsistencia.length ? 'No hay jugadores que coincidan con la categoría o búsqueda seleccionada.' : 'No hay jugadores asignados a esta categoría.'}</p>}
       <div style={{display:'flex',gap:9,alignItems:'center',flexWrap:'wrap',marginTop:12}}>
         <button type="button" className="btn-primary" disabled={guardandoRegistroAsistencia||!jugadoresCategoriaRegistroAsistencia.length} onClick={guardarRegistroAsistenciaSesion}>{guardandoRegistroAsistencia?'Guardando…':'Guardar asistencia'}</button>
         <button type="button" className="btn-rsvp" disabled={cargandoRegistrosAsistencia} onClick={cargarRegistrosAsistenciaSesiones}>{cargandoRegistrosAsistencia?'Actualizando…':'Actualizar estadísticas'}</button>
