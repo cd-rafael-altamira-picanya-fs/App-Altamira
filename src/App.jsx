@@ -6903,7 +6903,8 @@ export default function App() {
   const resumenEstadisticasAsistencia = useMemo(() => {
     const porJugador = new Map();
     const sesiones = new Map();
-    for (const registro of registrosAsistenciaSesiones) {
+    const registrosValidos=registrosAsistenciaSesiones.filter(r=>r&&String(r.playerKey||'').trim()&&['entrenamiento','partido'].includes(r.tipo)&&['asistio','falto','justificada','retraso'].includes(r.estado));
+    for (const registro of registrosValidos) {
       if (!registro || !['entrenamiento','partido'].includes(String(registro.tipo)) || !['asistio','falto','justificada','retraso'].includes(String(registro.estado))) continue;
       const clave = String(registro.playerKey || '');
       if (!clave) continue;
@@ -6927,9 +6928,9 @@ export default function App() {
         porcentajeEntrenamientos: totalEntrenosJugador ? Math.round((j.entrenamientos.asistio+j.entrenamientos.retraso) / totalEntrenosJugador * 100) : null,
         porcentajePartidos: totalPartidosJugador ? Math.round((j.partidos.asistio+j.partidos.retraso) / totalPartidosJugador * 100) : null
       };
-    }).sort((a,b) => b.porcentaje-a.porcentaje || a.nombre.localeCompare(b.nombre,'es'));
-    const totalEntrenos = registrosAsistenciaSesiones.filter(r => r?.tipo === 'entrenamiento' && ['asistio','falto','justificada','retraso'].includes(r.estado));
-    const totalPartidos = registrosAsistenciaSesiones.filter(r => r?.tipo === 'partido' && ['asistio','falto','justificada','retraso'].includes(r.estado));
+    }).sort((a,b) => (b.porcentaje??-1)-(a.porcentaje??-1) || a.nombre.localeCompare(b.nombre,'es'));
+    const totalEntrenos = registrosValidos.filter(r => r?.tipo === 'entrenamiento' && ['asistio','falto','justificada','retraso'].includes(r.estado));
+    const totalPartidos = registrosValidos.filter(r => r?.tipo === 'partido' && ['asistio','falto','justificada','retraso'].includes(r.estado));
     const porcentaje = lista => {
       const consideradas = lista.filter(r => ['asistio','falto','retraso'].includes(r.estado));
       return consideradas.length ? Math.round(consideradas.filter(r => ['asistio','retraso'].includes(r.estado)).length / consideradas.length * 100) : null;
