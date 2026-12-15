@@ -2487,14 +2487,20 @@ export default async function handler(req, res) {
       }
       const nombre = String(user.nombre || req.body?.nombre || 'Jugador').trim().slice(0, 100) || 'Jugador';
       const id = createHash('sha256').update(`${partidoId}:${user.actorKey}`).digest('hex');
-      await db.collection('asistencias_partidos').doc(id).set({
-        partidoId,
-        actorKey: user.actorKey,
-        uid: user.uid,
-        nombre,
-        estado,
-        actualizadoEn: FieldValue.serverTimestamp()
-      }, { merge: true });
+      const aceptada = await db.runTransaction(async tx => {
+        const partido = await tx.get(db.collection('partidos').doc(partidoId));
+        if (['aplazado', 'suspendido', 'cancelado'].includes(partido.data()?.estadoFederativoEspecial)) return false;
+        tx.set(db.collection('asistencias_partidos').doc(id), {
+          partidoId,
+          actorKey: user.actorKey,
+          uid: user.uid,
+          nombre,
+          estado,
+          actualizadoEn: FieldValue.serverTimestamp()
+        }, { merge: true });
+        return true;
+      });
+      if (!aceptada) return res.status(409).json({ error: 'El estado federativo del partido no permite confirmar asistencia.' });
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management?.profileId || '', actorRole:user.management?.rol || 'Jugador', action:'responder_asistencia_partido', resource:'asistencias_partidos', resourceId:id });
       return res.status(200).json({
         ok: true,
