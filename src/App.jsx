@@ -4929,13 +4929,15 @@ function normalizarActaEquipo(rawActa) {
   const titulares = normalizarListaPersonasActa(rawActa.titulares);
   const suplentes = normalizarListaPersonasActa(rawActa.suplentes);
   const cuerpoTecnico = normalizarListaPersonasActa(rawActa.cuerpoTecnico);
-  if (titulares.length === 0 && suplentes.length === 0 && cuerpoTecnico.length === 0) {
+  const sinClasificar = normalizarListaPersonasActa(rawActa.sinClasificar);
+  if (titulares.length === 0 && suplentes.length === 0 && cuerpoTecnico.length === 0 && sinClasificar.length === 0) {
     return null;
   }
   return {
     sistema: String(rawActa.sistema || '1-1-2-1').trim(),
     titulares,
     suplentes,
+    sinClasificar,
     cuerpoTecnico
   };
 }
@@ -4966,6 +4968,7 @@ function fusionarActasEquipo(...fuentes) {
     sistema: actas.find(acta => acta.sistema)?.sistema || '1-1-2-1',
     titulares: combinarPersonas('titulares'),
     suplentes: combinarPersonas('suplentes'),
+    sinClasificar: combinarPersonas('sinClasificar').filter(j => ![...combinarPersonas('titulares'), ...combinarPersonas('suplentes')].some(k => slugBase(k.nombre) === slugBase(j.nombre) && String(k.dorsal || '') === String(j.dorsal || ''))),
     cuerpoTecnico: combinarPersonas('cuerpoTecnico')
   };
 }
