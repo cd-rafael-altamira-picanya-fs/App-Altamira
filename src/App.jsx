@@ -10834,6 +10834,20 @@ html body #root main.altamira-tema-corporativo .card .club-select-trigger span {
 }
 
 @media screen {
+@media (max-width: 600px) {
+  html body #root main.altamira-tema-corporativo :is(.directiva-area-form,.directiva-tareas-form) {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+  }
+  html body #root main.altamira-tema-corporativo :is(.directiva-area-form,.directiva-tareas-form) :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea) {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    font-size: 16px;
+  }
+}
 html body #root main.altamira-tema-corporativo .card :is(.patrocinadores-plaza,.directiva-area-form,.directiva-tareas-form,.directiva-area-management > .form-box) {
   background:#153452 !important; color:#fff !important; -webkit-text-fill-color:#fff !important;
 }
