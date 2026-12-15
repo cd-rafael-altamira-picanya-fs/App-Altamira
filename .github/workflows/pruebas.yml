@@ -5,6 +5,8 @@ on:
       - pruebas
     paths:
       - 'api/**'
+      - 'server/**'
+      - 'tests/**'
       - 'src/**'
       - 'package.json'
       - 'package-lock.json'
@@ -27,5 +29,7 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Probar serializacion de copias Firestore
         run: npm run test:backup
+      - name: Probar seguridad de sesiones
+        run: npm run test:security
       - name: Compilar aplicacion
         run: npm run build
