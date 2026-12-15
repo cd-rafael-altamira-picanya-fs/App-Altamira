@@ -5150,36 +5150,33 @@ export default async function handler(req, res) {
       );
       const partidosDiagnostico = Array.isArray(respuestaDiagnostico.partidos) ? respuestaDiagnostico.partidos : [];
       etapasDiagnostico.push({ paso: 'jornada', ok: true, partidosEncontrados: partidosDiagnostico.length });
-      const conActa = partidosDiagnostico.find(p => {
+      const candidatosActa = partidosDiagnostico.filter(p => {
         const url = String(p.url_partido || p.url_acta || p.enlace_acta || p.url_ficha || '').trim();
         const cod = String(p.codacta || p.cod_acta || p.id_acta || p.codigo_acta || '').trim();
         return Boolean(url || cod);
       });
-      if (!conActa) {
-        etapasDiagnostico.push({ paso: 'acta', ok: false, motivo: 'La jornada consultada no devuelve ningún enlace ni código de acta.' });
-        return res.status(200).json({ ok: true, categoria: categoriaDiagnostico, jornada: jornadaDiagnostico, etapas: etapasDiagnostico });
+      // Priorizar el equipo del club, sin desactivar la validación de identidad.
+      const esClub = p => [p.cod_equipo_local, p.cod_equipo_visitante].some(c => String(c || '') === String(codigosDiagnostico.equipoCodigo));
+      candidatosActa.sort((a,b) => Number(esClub(b)) - Number(esClub(a)));
+      let actaVerificada = false;
+      for (const conActa of candidatosActa) {
+        const codActaDiagnostico = String(conActa.codacta || conActa.cod_acta || conActa.id_acta || conActa.codigo_acta || '').trim();
+        const urlRaw = String(conActa.url_partido || conActa.url_acta || conActa.enlace_acta || conActa.url_ficha || '').trim();
+        const urlActa = urlRaw ? new URL(urlRaw, 'https://competiciones.ffcv.es').toString() : 'https://competiciones.ffcv.es/partidos/partido.php?cod_partido=' + encodeURIComponent(codActaDiagnostico);
+        const local = String(conActa.local || conActa.equipo_local || conActa.nombre_equipo_local || '').trim();
+        const visitante = String(conActa.visitante || conActa.equipo_visitante || conActa.nombre_equipo_visitante || '').trim();
+        try {
+          if (!local || !visitante) throw new Error('Equipos no identificados en el calendario.');
+          const descarga = await fetchActaHtmlFfcv(urlActa, local, visitante);
+          const lectura = extraerActaCompletaFfcv(descarga.html, local, visitante);
+          etapasDiagnostico.push({ paso: 'acta', ok: true, codigoActa: codActaDiagnostico, origen: descarga.diagnostico?.origen || '', equiposCoinciden: Boolean(descarga.diagnostico?.coincideLocal && descarga.diagnostico?.coincideVisitante), marcadorLeido: lectura.resultado || '', golesDetectados: (lectura.goleadores?.local?.length || 0) + (lectura.goleadores?.visitante?.length || 0), jugadoresLocal: lectura.recuento?.local || 0, jugadoresVisitante: lectura.recuento?.visitante || 0, motivo: lectura.motivo || '' });
+          actaVerificada = true;
+          break;
+        } catch (error) {
+          etapasDiagnostico.push({ paso: 'acta', ok: false, codigoActa: codActaDiagnostico, motivo: error?.message || 'Acta no disponible' });
+        }
       }
-      const codActaDiagnostico = String(conActa.codacta || conActa.cod_acta || conActa.id_acta || conActa.codigo_acta || '').trim();
-      const urlRawDiagnostico = String(conActa.url_partido || conActa.url_acta || conActa.enlace_acta || conActa.url_ficha || '').trim();
-      const urlActaDiagnostico = urlRawDiagnostico
-        ? (urlRawDiagnostico.startsWith('http') ? urlRawDiagnostico : new URL(urlRawDiagnostico, 'https://competiciones.ffcv.es').toString())
-        : 'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=' + encodeURIComponent(codActaDiagnostico);
-      const localDiagnostico = String(conActa.local || conActa.equipo_local || conActa.nombre_equipo_local || '').trim();
-      const visitanteDiagnostico = String(conActa.visitante || conActa.equipo_visitante || conActa.nombre_equipo_visitante || '').trim();
-      const descargaDiagnostico = await fetchActaHtmlFfcv(urlActaDiagnostico, localDiagnostico, visitanteDiagnostico);
-      const lecturaDiagnostico = extraerActaCompletaFfcv(descargaDiagnostico.html, localDiagnostico, visitanteDiagnostico);
-      etapasDiagnostico.push({
-        paso: 'acta',
-        ok: true,
-        codigoActa: codActaDiagnostico || '',
-        origen: descargaDiagnostico.diagnostico?.origen || '',
-        equiposCoinciden: Boolean(descargaDiagnostico.diagnostico?.coincideLocal && descargaDiagnostico.diagnostico?.coincideVisitante),
-        marcadorLeido: lecturaDiagnostico.resultado || '',
-        golesDetectados: (lecturaDiagnostico.goleadores?.local?.length || 0) + (lecturaDiagnostico.goleadores?.visitante?.length || 0),
-        jugadoresLocal: lecturaDiagnostico.recuento?.local || 0,
-        jugadoresVisitante: lecturaDiagnostico.recuento?.visitante || 0,
-        motivo: lecturaDiagnostico.motivo || ''
-      });
+      if (!actaVerificada) etapasDiagnostico.push({ paso: 'acta', ok: false, motivo: 'Calendario recuperado; ninguna acta pudo verificarse.' });
       return res.status(200).json({
         ok: true,
         categoria: categoriaDiagnostico,
