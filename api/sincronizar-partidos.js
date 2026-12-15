@@ -4502,6 +4502,7 @@ async function leerResultadosJornadaFfcv(body) {
           fecha: String(partido.fecha || ''), hora: String(partido.hora || ''),
           resultado: esDescanso ? 'Descansa' : esMarcadorConfirmado ? resultado.replace(/:/, ' - ') : '',
           estado: esDescanso ? 'descanso' : esMarcadorConfirmado ? 'jugado' : 'pendiente',
+      estadoFederativoOriginal: estadoRaw,
           campo: String(partido.campo || ''), codActa,
           ...(urlActaRaw ? { urlPartido: urlActaRaw.startsWith('http') ? urlActaRaw : new URL(urlActaRaw, 'https://ffcv.es').toString() } : codActa ? { urlPartido: 'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=' + encodeURIComponent(codActa) } : {}),
           fuente: 'FFCV'
