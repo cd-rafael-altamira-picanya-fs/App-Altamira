@@ -1327,7 +1327,7 @@ export default async function handler(req, res) {
       movimientos_jugadores: { collection:'movimientos_jugadores_privados', fields:['jugador','categoria','temporada','tipo','fecha','motivo','responsable','observaciones'] },
 
 
-      inventario: { collection:'inventario_club', fields:['articulo','cantidad','estado','ubicacion','responsable','observaciones'] },
+      inventario: { collection:'inventario_club', fields:['articulo','cantidad','estado','ubicacion','responsable','observaciones','jugador','talla','temporada','fechaEntrega'] },
       incidencias: { collection:'incidencias_club', fields:['asunto','categoria','prioridad','estado','fecha','descripcion'] },
       documentos: { collection:'documentos_directiva', fields:['documento','tipo','responsable','fechaVencimiento','estado','notas'] },
       actas: { collection:'actas_directiva', fields:['reunion','fecha','asistentes','acuerdos','responsable','seguimiento'] },
