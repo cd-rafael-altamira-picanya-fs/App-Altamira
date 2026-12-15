@@ -4489,6 +4489,10 @@ async function leerResultadosJornadaFfcv(body) {
         let codActa = String(partido.codacta || partido.cod_acta || partido.id_acta || partido.codigo_acta || '').trim();
         if (!codActa && urlActaRaw) { try { const u = new URL(urlActaRaw, 'https://ffcv.es'); codActa = u.searchParams.get('cod_partido') || u.searchParams.get('cod_acta') || ''; } catch {} }
         const estadoRaw = String(partido.estado || partido.estado_partido || '').trim();
+        const estadoNormalizado = normalizarClave(estadoRaw);
+        const estadoFederativoEspecial = /\b(aplazad[oa]s?|ajornat[sa]?)\b/.test(estadoNormalizado) ? 'aplazado'
+          : /\b(suspendid[oa]s?|suspes[oa]?)\b/.test(estadoNormalizado) ? 'suspendido'
+          : /\b(cancelad[oa]s?|anulad[oa]s?|anullat[sa]?)\b/.test(estadoNormalizado) ? 'cancelado' : '';
         const esCeroCero = /^0\s*[-:]\s*0$/.test(resultado);
         const esMarcadorConfirmado = /^\d{1,2}\s*[-:]\s*\d{1,2}$/.test(resultado) &&
           (!esCeroCero || Boolean(codActa) || /jugad|finaliz|disputad/i.test(estadoRaw));
@@ -4503,6 +4507,7 @@ async function leerResultadosJornadaFfcv(body) {
           resultado: esDescanso ? 'Descansa' : esMarcadorConfirmado ? resultado.replace(/:/, ' - ') : '',
           estado: esDescanso ? 'descanso' : esMarcadorConfirmado ? 'jugado' : 'pendiente',
       estadoFederativoOriginal: estadoRaw,
+          estadoFederativoEspecial,
           campo: String(partido.campo || ''), codActa,
           ...(urlActaRaw ? { urlPartido: urlActaRaw.startsWith('http') ? urlActaRaw : new URL(urlActaRaw, 'https://ffcv.es').toString() } : codActa ? { urlPartido: 'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=' + encodeURIComponent(codActa) } : {}),
           fuente: 'FFCV'
