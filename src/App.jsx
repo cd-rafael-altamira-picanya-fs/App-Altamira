@@ -4962,7 +4962,7 @@ function fusionarActasEquipo(...fuentes) {
       for (const persona of acta[campo] || []) {
         const clave = [
           String(persona.nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''),
-          String(persona.dorsal || '').trim()
+          campo === 'cuerpoTecnico' ? slugBase(persona.rol || '') : String(persona.dorsal || '').trim()
         ].join('|');
         if (!clave || clave === '|') continue;
         const anterior = personas.get(clave) || {};
