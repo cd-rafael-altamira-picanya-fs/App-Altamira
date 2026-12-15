@@ -1423,6 +1423,7 @@ export default async function handler(req, res) {
       const opcionesPorCampo = {
         'cuotas.estado':['pendiente','pagada','parcial'],
         'inventario.estado':['disponible','asignado','reponer','reparacion'],
+        'inventario.estadoDevolucion':['bueno','desgastado','danado','incompleto'],
         'incidencias.categoria':['instalacion','material','organizacion','convivencia','otro'],
         'incidencias.prioridad':['baja','media','alta','urgente'],
         'incidencias.estado':['abierta','en_curso','resuelta'],
@@ -1445,7 +1446,7 @@ export default async function handler(req, res) {
       }
       if (datos.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.email)) return res.status(400).json({error:'Introduce un correo electrónico válido.'});
       if (datos.hora && !/^([01]\d|2[0-3]):[0-5]\d$/.test(datos.hora)) return res.status(400).json({error:'La hora debe tener el formato HH:MM.'});
-      for (const field of ['fecha','fechaVencimiento','seguimiento','fechaLimite']) {
+      for (const field of ['fecha','fechaVencimiento','seguimiento','fechaLimite','fechaEntrega','fechaDevolucion']) {
         if (datos[field]) {
           const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(datos[field]);
           if (!match) return res.status(400).json({error:'Una de las fechas no tiene un formato válido.'});
@@ -1453,6 +1454,7 @@ export default async function handler(req, res) {
           if (fecha.getUTCFullYear() !== Number(match[1]) || fecha.getUTCMonth() !== Number(match[2])-1 || fecha.getUTCDate() !== Number(match[3])) return res.status(400).json({error:'Una de las fechas no existe en el calendario.'});
         }
       }
+      if (area === 'inventario' && datos.fechaEntrega && datos.fechaDevolucion && datos.fechaDevolucion < datos.fechaEntrega) return res.status(400).json({error:'La devolución no puede ser anterior a la entrega.'});
       if (registroId && !ref) return res.status(400).json({error:'El identificador del registro no es válido.'});
       if (area === 'documentacion_jugadores' && !ref && ['autorizado','emitido'].includes(datos.estado)) return res.status(400).json({error:'Registra primero la solicitud del certificado antes de autorizar o registrar su emisión.'});
       if (ref) {
@@ -1465,6 +1467,11 @@ export default async function handler(req, res) {
             if (datos.estado === 'autorizado' && !['solicitado','en_revision','autorizado'].includes(anterior.estado)) return 'transicion_certificado';
             if (datos.estado === 'emitido' && !['autorizado','emitido'].includes(anterior.estado)) return 'transicion_certificado';
             if (['autorizado','emitido'].includes(datos.estado) && ['jugador','categoria','temporada','documento'].some(c => anterior[c] !== datos[c])) return 'identidad_certificado';
+          }
+          if (area === 'inventario') {
+            const anterior = actual.data()?.datos || {};
+            const cambios = Object.fromEntries(Object.keys(datos).filter(c=>datos[c]!==anterior[c]).map(c=>[c,datos[c]]));
+            if (Object.keys(cambios).length) tx.create(ref.collection('historial').doc(),{anterior,cambios,actorUid:user.uid,actorProfileId:user.management.profileId,fecha:FieldValue.serverTimestamp()});
           }
           tx.update(ref,{datos,firmaUltimaGestion:firmaGestion(user.management),actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp()});
           return 'guardado';
