@@ -11188,7 +11188,16 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               };
               const filtrados = partidosSubtab === 'marcadores'
                 ? [...filtradosBase].sort((a, b) => fechaOrdenMarcador(b) - fechaOrdenMarcador(a))
-                : filtradosBase;
+                : partidosSubtab === 'partidos'
+                  ? filtradosBase.filter(pt =>
+                      !/^(descanso|descansa)$/i.test(String(pt.condicion || '').trim()) &&
+                      !/^(descanso|descansa)$/i.test(String(pt.rival || '').trim()) &&
+                      String(pt.estadoFederativoEspecial || '').toLowerCase() !== 'cancelado'
+                    ).sort((a, b) =>
+                      (fechaOrdenMarcador(a) || Infinity) - (fechaOrdenMarcador(b) || Infinity) ||
+                      String(a.hora || '').localeCompare(String(b.hora || ''), 'es', { numeric: true }) ||
+                      (Number(a.jornada) || 0) - (Number(b.jornada) || 0))
+                  : filtradosBase;
               const claveUsr = perfil?.gestionProfileId
                 ? `gestion:${perfil.gestionProfileId}`
                 : auth.currentUser?.uid
