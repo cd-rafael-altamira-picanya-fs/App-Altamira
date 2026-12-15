@@ -7241,7 +7241,18 @@ export default function App() {
         {CATEGORIAS_VISIBLES_CLUB.map(cat => {
           const activa = categoriaSesionAsistencia === cat;
           return <button key={cat} type="button" className={`category-pill ${activa ? 'active' : ''}`} aria-pressed={activa} onClick={() => setCategoriaSesionAsistencia(activa ? '' : cat)}>
-            {String(cat).toLowerCase().includes('valenta') ? 'Valenta ♀' : cat}
+            {String(cat).toLowerCase().includes('valenta') ? (
+              <>
+                <span className="valenta-symbol signo-mujer" aria-hidden="true">♀</span>
+                <span>Valenta</span>
+              </>
+            ) : (
+              <TextoConSignoGenero
+                texto={cat}
+                colorTexto={activa ? '#f4d36a' : '#e2e8f0'}
+                colorMasculino={activa ? '#f4d36a' : '#e2e8f0'}
+              />
+            )}
           </button>;
         })}
       </div>
