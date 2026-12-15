@@ -1331,7 +1331,7 @@ export default async function handler(req, res) {
       incidencias: { collection:'incidencias_club', fields:['asunto','categoria','prioridad','estado','fecha','descripcion'] },
       documentos: { collection:'documentos_directiva', fields:['documento','tipo','responsable','fechaVencimiento','estado','notas'] },
       actas: { collection:'actas_directiva', fields:['reunion','fecha','asistentes','acuerdos','responsable','seguimiento'] },
-      colaboradores: { collection:'colaboradores_club', fields:['nombre','tipo','telefono','email','disponibilidad','observaciones','acuerdo','estadoAcuerdo','fechaInicioAcuerdo','responsableAcuerdo','fechaFinAcuerdo','estadoRenovacion','fechaRevisionAcuerdo'] },
+      colaboradores: { collection:'colaboradores_club', fields:['nombre','tipo','telefono','email','disponibilidad','observaciones','acuerdo','estadoAcuerdo','fechaInicioAcuerdo','responsableAcuerdo','fechaFinAcuerdo','estadoRenovacion','fechaRevisionAcuerdo','compromisoClub','compromisoColaborador','fechaLimiteCompromiso','estadoCompromiso','responsableCompromiso'] },
       economia: { collection:'movimientos_economicos', fields:['concepto','tipo','categoria','importe','fecha','comprobante','notas'] },
       agenda: { collection:'agenda_directiva', fields:['titulo','tipo','fecha','hora','lugar','responsable','descripcion'] }
     };
@@ -1424,6 +1424,7 @@ export default async function handler(req, res) {
         'cuotas.estado':['pendiente','pagada','parcial'],
         'colaboradores.estadoAcuerdo':['propuesto','negociacion','vigente','finalizado'],
         'colaboradores.estadoRenovacion':['pendiente','negociacion','renovado','no_renueva'],
+        'colaboradores.estadoCompromiso':['pendiente','en_curso','cumplido','incumplido'],
         'inventario.estado':['disponible','asignado','reponer','reparacion'],
         'inventario.estadoDevolucion':['bueno','desgastado','danado','incompleto'],
         'incidencias.categoria':['instalacion','material','organizacion','convivencia','otro'],
@@ -1448,7 +1449,7 @@ export default async function handler(req, res) {
       }
       if (datos.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.email)) return res.status(400).json({error:'Introduce un correo electrónico válido.'});
       if (datos.hora && !/^([01]\d|2[0-3]):[0-5]\d$/.test(datos.hora)) return res.status(400).json({error:'La hora debe tener el formato HH:MM.'});
-      for (const field of ['fecha','fechaVencimiento','seguimiento','fechaLimite','fechaEntrega','fechaDevolucion','fechaInicioAcuerdo','fechaFinAcuerdo','fechaRevisionAcuerdo']) {
+      for (const field of ['fecha','fechaVencimiento','seguimiento','fechaLimite','fechaEntrega','fechaDevolucion','fechaInicioAcuerdo','fechaFinAcuerdo','fechaRevisionAcuerdo','fechaLimiteCompromiso']) {
         if (datos[field]) {
           const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(datos[field]);
           if (!match) return res.status(400).json({error:'Una de las fechas no tiene un formato válido.'});
