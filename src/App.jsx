@@ -6144,7 +6144,7 @@ export default function App() {
     ]},
     'directiva-colaboradores': { area:'colaboradores', titulo:'Registro de colaboradores', descripcion:'Contactos y disponibilidad de personas que colaboran con el club. Información visible solo para Directiva.', campos:[
       {key:'nombre',label:'Nombre',required:true},{key:'tipo',label:'Colaboración / función'},{key:'telefono',label:'Teléfono',type:'tel'},{key:'email',label:'Correo electrónico',type:'email'},
-      {key:'disponibilidad',label:'Disponibilidad'},{key:'observaciones',label:'Observaciones',type:'textarea'}
+      {key:'disponibilidad',label:'Disponibilidad'},{key:'acuerdo',label:'Acuerdo de colaboración o patrocinio',type:'textarea'},{key:'estadoAcuerdo',label:'Estado del acuerdo',type:'select',options:[['propuesto','Propuesto'],['negociacion','En negociación'],['vigente','Vigente'],['finalizado','Finalizado']]},{key:'fechaInicioAcuerdo',label:'Fecha de inicio del acuerdo',type:'date'},{key:'responsableAcuerdo',label:'Responsable del seguimiento'},{key:'observaciones',label:'Observaciones',type:'textarea'}
     ]},
     'directiva-economia': { area:'economia', titulo:'Presupuesto y gastos', descripcion:'Registro de ingresos y gastos del club con importes y fechas. No sustituye la contabilidad oficial.', campos:[
       {key:'concepto',label:'Concepto',required:true},{key:'tipo',label:'Movimiento',type:'select',options:[['ingreso','Ingreso'],['gasto','Gasto']],required:true},
