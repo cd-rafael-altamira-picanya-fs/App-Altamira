@@ -11892,6 +11892,18 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               <strong style={{color:'#f4d36a'}}>Resumen de reconocimientos cargados</strong>
               <p>Registros de reconocimientos: {medallasDatos.registros.length} · Logros automáticos: {medallasDatos.automaticas.length} · Jugadores en Hall of Fame: {medallasDatos.salonFama.length}</p>
               <small>Recuento de las listas recibidas; no suma premios ni acredita títulos oficiales.</small>
+              <h4 style={{color:'#f4d36a'}}>Memoria anual · reconocimientos</h4>
+              {(() => {
+                const temporadas=new Map();
+                for(const m of [...medallasDatos.registros,...medallasDatos.automaticas]){
+                  const temporada=String(m.temporada||'Sin temporada');
+                  const total=temporadas.get(temporada)||{activos:0,retirados:0};
+                  total[m.archivado?'retirados':'activos']++;
+                  temporadas.set(temporada,total);
+                }
+                return temporadas.size?[...temporadas.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([temporada,total])=><p key={temporada}><strong>{temporada}</strong> · Registros activos: {total.activos} · Archivados: {total.retirados}</p>):<p>No hay reconocimientos cargados.</p>;
+              })()}
+              <small>Memoria parcial de las listas cargadas, no balance deportivo ni económico anual.</small>
             </div>}
             {mostrarFormularioMedalla && ['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) && (
               <form className="card directiva-area-form medallas-conceder-form" onSubmit={concederMedallaManual} style={{padding:14,marginTop:12}}>
