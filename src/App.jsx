@@ -13435,8 +13435,11 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                           const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
                           const limite=new Date(hoy+'T00:00:00Z'); limite.setUTCDate(limite.getUTCDate()+7);
                           const hasta=limite.toISOString().slice(0,10);
+                          const horaActual=new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
+                          const avisosVencidos=registrosAreaDirectiva.filter(r=>!r.archivado && r.datos?.tipo==='aviso_previsto' && /^\d{4}-\d{2}-\d{2}$/.test(r.datos.fecha||'') && (r.datos.fecha<hoy || (r.datos.fecha===hoy && (!r.datos.hora || r.datos.hora<=horaActual))));
                           const proximos=registrosAreaDirectiva.filter(r=>!r.archivado && /^\d{4}-\d{2}-\d{2}$/.test(r.datos?.fecha||'') && r.datos.fecha>=hoy && r.datos.fecha<=hasta).sort((a,b)=>a.datos.fecha.localeCompare(b.datos.fecha));
                           return <div className="card" style={{padding:12,marginBottom:12}}><strong style={{color:'#f4d36a'}}>Recordatorios de agenda · próximos 7 días</strong>
+                            {avisosVencidos.length>0&&<div role="status" style={{padding:8,color:'#f4d36a'}}><strong>Avisos previstos cuya fecha ha llegado: {avisosVencidos.length}</strong><p>Comprueba si ya se publicaron antes de enviarlos manualmente.</p>{avisosVencidos.map(r=><div key={r.id}>{r.datos.fecha} · {r.datos.titulo}</div>)}</div>}
                             {proximos.length===0?<p className="info-card-sub">No hay eventos próximos entre los registros cargados.</p>:proximos.map(r=><div key={r.id} style={{padding:'6px 0'}}><strong>{r.datos.fecha===hoy?'Hoy':r.datos.fecha}</strong> · {r.datos.hora||'Sin hora'} · {r.datos.titulo}</div>)}
                           </div>;
                         })() : null;
