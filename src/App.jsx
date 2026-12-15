@@ -13431,8 +13431,24 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                             </div>)}
                           </div>;
                         })() : null;
-                        if(!visibles.length)return <>{balanceEconomico}{resumenCuotas}{resumenTemporadas}<p className="info-card-sub">No hay registros que coincidan con los filtros.</p></>;
-                        return <div style={{display:'grid',gap:9}}>{balanceEconomico}{resumenCuotas}{resumenTemporadas}{visibles.map(registro=>(
+                        const exportarAgenda = areaDirectivaActual.area==='agenda' ? <button type="button" className="btn-rsvp" onClick={()=>{
+                          const escapar=v=>String(v||'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');
+                          const sello=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
+                          const lineas=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Altamira//Agenda interna//ES','CALSCALE:GREGORIAN'];
+                          for(const r of registrosAreaDirectiva){
+                            const d=r.datos||{};
+                            if(r.archivado || !/^\d{4}-\d{2}-\d{2}$/.test(d.fecha||'')) continue;
+                            const dia=d.fecha.replace(/-/g,'');
+                            lineas.push('BEGIN:VEVENT','UID:'+escapar(r.id)+'@altamira','DTSTAMP:'+sello);
+                            lineas.push(/^([01]\d|2[0-3]):[0-5]\d$/.test(d.hora||'')?'DTSTART;TZID=Europe/Madrid:'+dia+'T'+d.hora.replace(':','')+'00':'DTSTART;VALUE=DATE:'+dia);
+                            lineas.push('SUMMARY:'+escapar(d.titulo),'CLASS:PRIVATE','END:VEVENT');
+                          }
+                          lineas.push('END:VCALENDAR');
+                          const url=URL.createObjectURL(new Blob([lineas.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'}));
+                          const enlace=document.createElement('a'); enlace.href=url; enlace.download='agenda-altamira.ics'; document.body.appendChild(enlace); enlace.click(); enlace.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+                        }}>Exportar agenda privada (.ics)</button> : null;
+                        if(!visibles.length)return <>{balanceEconomico}{resumenCuotas}{resumenTemporadas}{exportarAgenda}<p className="info-card-sub">No hay registros que coincidan con los filtros.</p></>;
+                        return <div style={{display:'grid',gap:9}}>{balanceEconomico}{resumenCuotas}{resumenTemporadas}{exportarAgenda}{visibles.map(registro=>(
                           <article key={registro.id} className="card" style={{padding:12,border:'1px solid rgba(202,170,53,.3)'}}>
                             <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center',flexWrap:'wrap'}}>
                               <strong style={{color:'#f4d36a'}}>{registro.datos?.[areaDirectivaActual.campos[0].key] || 'Registro'}</strong>
