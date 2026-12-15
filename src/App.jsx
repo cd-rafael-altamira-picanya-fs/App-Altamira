@@ -7103,8 +7103,11 @@ export default function App() {
   useEffect(() => {
     if (!sesionIniciada) return;
     if (!['directiva', 'dani', 'sergio'].includes(String(perfil?.gestionProfileId || ''))) return;
+    const vistaAsistencia=tab==='partidos'&&partidosSubtab==='asistencia';
+    const vistaDirectiva=perfilSubtab==='panel-directiva';
+    if(!vistaAsistencia&&!vistaDirectiva)return;
     cargarRegistrosAsistenciaSesiones();
-  }, [sesionIniciada, perfil?.gestionProfileId, cargarRegistrosAsistenciaSesiones]);
+  }, [sesionIniciada, perfil?.gestionProfileId, tab, partidosSubtab, perfilSubtab, cargarRegistrosAsistenciaSesiones]);
 
   const imprimirInformeColectivoAsistencia = () => {
     const ventana = window.open('', '_blank');
