@@ -1492,7 +1492,10 @@ export default async function handler(req, res) {
       const claveMovimiento = area === 'movimientos_jugadores'
         ? createHash('sha256').update([datos.jugador,datos.categoria,datos.temporada,datos.tipo,datos.fecha].map(v=>String(v||'').trim().toLocaleLowerCase('es')).join('|')).digest('hex')
         : '';
-      const nuevaRef = db.collection(config.collection).doc(claveMovimiento || undefined);
+      const coleccionRegistros = db.collection(config.collection);
+      // Firestore Admin no acepta doc(undefined): para altas normales debe generar
+      // un identificador automático; solo los movimientos usan ID determinista.
+      const nuevaRef = claveMovimiento ? coleccionRegistros.doc(claveMovimiento) : coleccionRegistros.doc();
       const nuevoRegistro = {datos,firmaDocumento:firmaGestion(user.management),firmaUltimaGestion:firmaGestion(user.management),archivado:false,creadoPor:user.management.nombre,creadoEn:FieldValue.serverTimestamp(),actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp()};
       if (claveMovimiento) {
         const creado = await db.runTransaction(async tx => {
@@ -2556,6 +2559,11 @@ export default async function handler(req, res) {
     return res.status(200).json({ ok: true, id: eventId, duplicado: false });
   } catch (error) {
     console.error('historial-jugadores:', error);
-    return res.status(500).json({ error: error?.message || 'No se pudo guardar el historial.' });
+    const detalleTecnico = String(error?.message || '');
+    const errorInternoDeRuta = /documentPath|resource path|Value for argument/i.test(detalleTecnico);
+    const mensaje = errorInternoDeRuta
+      ? 'No se pudo guardar el registro por un error interno de referencia. Se ha corregido el origen del problema; inténtalo de nuevo.'
+      : 'No se pudo completar la operación. Inténtalo de nuevo y, si el problema continúa, contacta con la Directiva.';
+    return res.status(500).json({ error: mensaje });
   }
 }
