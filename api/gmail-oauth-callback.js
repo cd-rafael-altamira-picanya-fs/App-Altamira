@@ -70,6 +70,6 @@ export default async function handler(req, res) {
     return res.status(200).send('Cuenta de Gmail conectada correctamente. Ya puedes cerrar esta ventana.');
   } catch (error) {
     console.error('[gmail-oauth] callback failed:', error?.message || 'unknown error');
-    return res.status(500).send(error?.message || 'No se pudo completar la conexión con Gmail.');
+    return res.status(500).send('No se pudo completar la conexión segura con Gmail. Inténtalo de nuevo.');
   }
 }
