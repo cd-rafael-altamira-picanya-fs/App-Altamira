@@ -4171,6 +4171,16 @@ function obtenerActaRespaldoPorCategoria(partido) {
 
 // Combina listas de goleadores de distintas fuentes sin perder anotaciones
 // locales ni duplicar el mismo jugador/minuto cuando el acta ya está archivada.
+function conservarTarjetasFfcv(entrantes, anteriores) {
+  const salida = {};
+  for (const lado of ['local','visitante']) {
+    const nueva = Array.isArray(entrantes?.[lado]) ? entrantes[lado] : [];
+    const previa = Array.isArray(anteriores?.[lado]) ? anteriores[lado] : [];
+    salida[lado] = nueva.length > previa.length ? nueva : previa;
+  }
+  return salida.local.length || salida.visitante.length ? salida : null;
+}
+
 function combinarListasGoleadores(...listas) {
   // Unión por multiplicidad: si un mismo jugador marca dos veces en el mismo
   // minuto, se conservan ambos eventos. Si dos fuentes repiten el mismo acta,
@@ -5162,6 +5172,7 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
       goleadores: (goleadoresFusionados.local.length || goleadoresFusionados.visitante.length)
         ? goleadoresFusionados
         : null,
+      tarjetas: conservarTarjetasFfcv(raw.tarjetas, previo?.tarjetas),
       estado: estadoFinal,
       resultado: estadoFinal === 'jugados' ? resultadoPropio : '',
       actaLocal: estadoFinal === 'jugados' ? actaLocalEntrante : null,
@@ -5192,6 +5203,7 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
             local: combinarListasGoleadores(registroFusionado.goleadores?.local, anterior.goleadores?.local),
             visitante: combinarListasGoleadores(registroFusionado.goleadores?.visitante, anterior.goleadores?.visitante)
           },
+          tarjetas: conservarTarjetasFfcv(registroFusionado.tarjetas, anterior.tarjetas),
           asistencia: { ...anterior.asistencia, ...registroFusionado.asistencia }
         };
       }
@@ -8014,6 +8026,7 @@ export default function App() {
               codActa: partido.codActa || anterior.codActa || '',
               actaLocal: fusionarActasEquipo(partido.actaLocal, anterior.actaLocal),
               actaVisitante: fusionarActasEquipo(partido.actaVisitante, anterior.actaVisitante),
+              tarjetas: conservarTarjetasFfcv(partido.tarjetas, anterior.tarjetas),
               goleadores: (goleadores.local.length || goleadores.visitante.length)
                 ? goleadores : (partido.goleadores || anterior.goleadores || null)
             });
