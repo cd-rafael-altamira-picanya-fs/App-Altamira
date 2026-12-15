@@ -611,24 +611,6 @@ export default function PremiosPanelComplementario({
         </div> : <p style={{fontSize:11,color:'#64748b'}}>No hay jugadores reconocidos en esta selección.</p>}
       </section>
 
-      <section className="card premios-historial-panel" style={{padding:13,background:'radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%)',border:'1px solid #caaa35',color:'#000000'}}>
-        <strong>🕘 Historial de reconocimientos</strong>
-        {premiosFiltrados.length ? <div style={{display:'grid',gap:8,marginTop:9}}>
-          {[...premiosFiltrados].sort((a,b) => (fechaSegura(b.fecha || b.retiradoEn)?.getTime() || 0) - (fechaSegura(a.fecha || a.retiradoEn)?.getTime() || 0)).map(p => {
-            const info=nombrePremio(p);
-            return <div key={p.id} className={`premios-historial-fila ${p.archivado ? 'premios-reconocimiento-retirado' : ''}`} style={{display:'flex',gap:8,alignItems:'flex-start',padding:8}}>
-              <span style={{fontSize:19}}>{info.icono}</span>
-              <div style={{minWidth:0,flex:1}}>
-                <strong style={{fontSize:11,display:'block'}}><span className="premios-historial-nombre">{p.jugadorNombre || p.nombre || 'Jugador/a'}</span> · {info.nombre}</strong>
-                <span style={{fontSize:10,color:'#64748b'}}>{p.categoria || 'Sin categoría'} · {p.temporada || 'Temporada no indicada'} · {formatoFecha(p.archivado ? p.retiradoEn || p.fecha : p.fecha)}</span>
-                {p.motivo && <span style={{display:'block',fontSize:10,color:'#475569',marginTop:2}}>{p.motivo}</span>}
-                {p.archivado && <span style={{display:'block',fontSize:10,color:'#991b1b',fontWeight:700}}>RETIRADO{p.retiradoPor ? ' · ' + p.retiradoPor : ''}</span>}
-              </div>
-            </div>;
-          })}
-        </div> : <p style={{fontSize:11,color:'#64748b'}}>El historial aparecerá cuando existan reconocimientos.</p>}
-      </section>
-
       {jugadorDiploma && <section className="card premios-panel-diploma" style={{width:'100%',maxWidth:'100%',minWidth:0,boxSizing:'border-box',overflow:'hidden',padding:14,background:"#fff",color:"#102b4e",border:"2px solid #caaa35"}}>
         <div className="premios-diploma-print premios-diploma-modelo1">
           <div className="d1-hoja" ref={diplomaHojaRef} style={{"--d1-columns": listaPremiosDiploma.length > 20 ? 3 : 2}}>
@@ -678,6 +660,26 @@ export default function PremiosPanelComplementario({
         </div>
         <div className="premios-no-print" style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}><button type="button" className="btn-primary" onClick={imprimirDiploma}>Imprimir / Guardar como PDF</button><button type="button" className="btn-rsvp" onClick={() => setJugadorDiploma(null)}>Cerrar diploma</button></div>
       </section>}
+
+      <section className="card premios-historial-panel" style={{padding:13,background:'radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%)',border:'1px solid #caaa35',color:'#000000'}}>
+        <strong>🕘 Historial de reconocimientos</strong>
+        {premiosFiltrados.length ? <div style={{display:'grid',gap:8,marginTop:9}}>
+          {[...premiosFiltrados].sort((a,b) => (fechaSegura(b.fecha || b.retiradoEn)?.getTime() || 0) - (fechaSegura(a.fecha || a.retiradoEn)?.getTime() || 0)).map(p => {
+            const info=nombrePremio(p);
+            return <div key={p.id} className={`premios-historial-fila ${p.archivado ? 'premios-reconocimiento-retirado' : ''}`} style={{display:'flex',gap:8,alignItems:'flex-start',padding:8}}>
+              <span style={{fontSize:19}}>{info.icono}</span>
+              <div style={{minWidth:0,flex:1}}>
+                <strong style={{fontSize:11,display:'block'}}><span className="premios-historial-nombre">{p.jugadorNombre || p.nombre || 'Jugador/a'}</span> · {info.nombre}</strong>
+                <span style={{fontSize:10,color:'#64748b'}}>{p.categoria || 'Sin categoría'} · {p.temporada || 'Temporada no indicada'} · {formatoFecha(p.archivado ? p.retiradoEn || p.fecha : p.fecha)}</span>
+                {p.motivo && <span style={{display:'block',fontSize:10,color:'#475569',marginTop:2}}>{p.motivo}</span>}
+                {p.archivado && <span style={{display:'block',fontSize:10,color:'#991b1b',fontWeight:700}}>RETIRADO{p.retiradoPor ? ' · ' + p.retiradoPor : ''}</span>}
+              </div>
+            </div>;
+          })}
+        </div> : <p style={{fontSize:11,color:'#64748b'}}>El historial aparecerá cuando existan reconocimientos.</p>}
+      </section>
+
+
     </section>
   );
 }
