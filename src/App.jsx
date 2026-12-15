@@ -13477,6 +13477,20 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                           const sub=doc.createElement('h2'); sub.textContent=areaDirectivaActual.titulo; doc.body.appendChild(sub);
                           const p=doc.createElement('p'); p.textContent='Informe interno · '+new Date().toLocaleDateString('es-ES')+' · Registros visibles: '+visibles.length+' · Activos: '+visibles.filter(r=>!r.archivado).length+' · Archivados: '+visibles.filter(r=>r.archivado).length; doc.body.appendChild(p);
                           const nota=doc.createElement('p'); nota.textContent='Resumen de registros cargados y filtrados. No incluye datos personales ni detalles individuales.'; doc.body.appendChild(nota);
+                          const grupos=new Map();
+                          for(const registro of visibles){
+                            const d=registro.datos||{};
+                            const fecha=String(d.fecha||'');
+                            const m=/^(\d{4})-(0[1-9]|1[0-2])-\d{2}$/.exec(fecha);
+                            const inicio=m?Number(m[1])-(Number(m[2])<7?1:0):null;
+                            const temporada=String(d.temporada||'').trim()||(inicio===null?'Sin temporada':inicio+'/'+String(inicio+1).slice(-2));
+                            const g=grupos.get(temporada)||{activos:0,archivados:0};
+                            g[registro.archivado?'archivados':'activos']++; grupos.set(temporada,g);
+                          }
+                          const encabezado=doc.createElement('h2'); encabezado.textContent='Memoria parcial por temporada'; doc.body.appendChild(encabezado);
+                          for(const [temporada,g] of [...grupos.entries()].sort((a,b)=>b[0].localeCompare(a[0]))){
+                            const linea=doc.createElement('p'); linea.textContent=temporada+' · Activos: '+g.activos+' · Archivados: '+g.archivados; doc.body.appendChild(linea);
+                          }
                           ventana.focus(); ventana.print();
                         }}>Imprimir resumen / guardar PDF</button>;
                         const exportarAgenda = areaDirectivaActual.area==='agenda' ? <button type="button" className="btn-rsvp" onClick={()=>{
