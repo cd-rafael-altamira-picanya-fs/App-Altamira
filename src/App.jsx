@@ -13512,6 +13512,19 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                               const p=doc.createElement('p');p.textContent=temporada+' · '+(esCuotas?'Pagadas: '+euros(g.pagada)+' · Pendientes: '+euros(g.pendiente)+' · Parciales (importe nominal, no cobrado): '+euros(g.parcial):'Ingresos: '+euros(g.ingreso)+' · Gastos: '+euros(g.gasto)+' · Saldo: '+euros(g.ingreso-g.gasto))+' · Registros inválidos omitidos: '+g.omitidos;doc.body.appendChild(p);
                             }
                           }
+                          const categoriasInforme=new Map();
+                          for(const registro of visibles){
+                            const categoria=String(registro.datos?.categoria||'').trim();
+                            if(!categoria)continue;
+                            const g=categoriasInforme.get(categoria)||{activos:0,archivados:0};
+                            g[registro.archivado?'archivados':'activos']++;categoriasInforme.set(categoria,g);
+                          }
+                          if(areaDirectivaActual.campos.some(c=>c.key==='categoria') && !['economia','cuotas'].includes(areaDirectivaActual.area) && categoriasInforme.size){
+                            const h=doc.createElement('h2');h.textContent='Desglose por categoría registrada';doc.body.appendChild(h);
+                            for(const [categoria,g] of [...categoriasInforme.entries()].sort((a,b)=>a[0].localeCompare(b[0],'es'))){
+                              const p=doc.createElement('p');p.textContent=categoria+' · Activos: '+g.activos+' · Archivados: '+g.archivados;doc.body.appendChild(p);
+                            }
+                          }
                           ventana.focus(); ventana.print();
                         }}>Imprimir resumen / guardar PDF</button>;
                         const exportarAgenda = areaDirectivaActual.area==='agenda' ? <button type="button" className="btn-rsvp" onClick={()=>{
