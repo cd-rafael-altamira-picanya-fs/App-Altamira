@@ -1531,10 +1531,15 @@ export default async function handler(req, res) {
           await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'crear_tarea_directiva', resource:'tareas_directiva', resourceId:nuevaRef.id });
           return res.status(200).json({ ok: true, tareaId: nuevaRef.id });
         }
-        const actual = await refTarea.get();
-        if (!actual.exists) return res.status(404).json({ error: 'La tarea ya no existe.' });
-        if (actual.data()?.archivada) return res.status(409).json({ error: 'La tarea está archivada y no se puede editar.' });
-        await refTarea.update({ ...campos, firmaUltimaGestion: firmaGestion(user.management), actualizadoPor: user.management.nombre, actualizadoEn: FieldValue.serverTimestamp() });
+        const resultado=await db.runTransaction(async tx=>{
+          const actual=await tx.get(refTarea);
+          if(!actual.exists)return 404;
+          if(actual.data()?.archivada)return 409;
+          tx.create(refTarea.collection('historial').doc(),{anterior:actual.data(),cambios:campos,actorUid:user.uid,actorProfileId:user.management.profileId,fecha:FieldValue.serverTimestamp()});
+          tx.update(refTarea,{...campos,firmaUltimaGestion:firmaGestion(user.management),actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp()});
+          return 200;
+        });
+        if(resultado!==200)return res.status(resultado).json({error:resultado===404?'La tarea ya no existe.':'La tarea está archivada y no se puede editar.'});
         await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'editar_tarea_directiva', resource:'tareas_directiva', resourceId:tareaId });
         return res.status(200).json({ ok: true, tareaId });
       }
