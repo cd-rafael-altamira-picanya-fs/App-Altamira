@@ -13418,6 +13418,16 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                               {registro.firmaDocumento?.texto ? <span>{registro.firmaDocumento.texto}</span> : registro.creadoPor ? <span>Registrado por: {registro.creadoPor}</span> : null}
                               {registro.firmaUltimaGestion?.texto && registro.firmaUltimaGestion.texto !== registro.firmaDocumento?.texto && <span>Última modificación: {registro.firmaUltimaGestion.nombre} · {registro.firmaUltimaGestion.fecha}</span>}
                             </div>
+                            {areaDirectivaActual.area==='cuotas' && !registro.archivado && registro.datos?.estado==='pagada' && String(registro.datos?.importe ?? '').trim()!=='' && Number.isFinite(Number(registro.datos.importe)) && Number(registro.datos.importe)>0 && <button type="button" className="btn-rsvp" onClick={()=>{
+                              const d=registro.datos;
+                              const importe=new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(Number(d.importe));
+                              const contenido=['C.D. Rafael Altamira Picanya FS','JUSTIFICANTE INTERNO DE CUOTA PAGADA','Referencia del registro: '+registro.id,'Jugador / familia: '+String(d.jugador||''),'Categoría: '+String(d.categoria||''),'Temporada: '+String(d.temporada||''),'Importe: '+importe,'Fecha registrada: '+String(d.fecha||'No indicada'),'Estado registrado: Pagada','Documento informativo generado a partir del registro del club. No es factura fiscal ni acreditación bancaria.'].join('\n');
+                              const url=URL.createObjectURL(new Blob([contenido],{type:'text/plain;charset=utf-8'}));
+                              const enlace=document.createElement('a');
+                              enlace.href=url; enlace.download='recibo-cuota-'+registro.id+'.txt';
+                              document.body.appendChild(enlace); enlace.click(); enlace.remove();
+                              setTimeout(()=>URL.revokeObjectURL(url),1000);
+                            }}>Descargar justificante de cuota</button>}
                             {!registro.archivado && <div style={{display:'flex',gap:8,marginTop:10,flexWrap:'wrap'}}>
                               <button type="button" className="btn-rsvp" onClick={()=>{setEditandoRegistroArea(registro.id);setFormAreaDirectiva(registro.datos || {});window.scrollTo({top:0,behavior:'smooth'});}}>Editar</button>
                               <button type="button" className="btn-rsvp" onClick={()=>archivarRegistroAreaDirectiva(registro)}>Archivar</button>
