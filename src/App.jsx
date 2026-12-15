@@ -11196,6 +11196,11 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
           </div>
         )}
 
+            {partidosSubtab === 'partidos' && (
+              <div className="section-header club-themed-header">
+                <h2 className="section-title"><Calendar size={19} /> Por disputar</h2>
+              </div>
+            )}
             {(() => {
               if (partidosSubtab === 'calendario' || partidosSubtab === 'marcadores') return null;
               const listaSegura =
