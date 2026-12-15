@@ -5045,6 +5045,7 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
   let pasadosAJugadosCount = 0;
   const vistos = new Set();
   const fusion = [];
+  const entradasExactas = new Set();
 
   for (const raw of listaEntrante) {
     if (!raw || typeof raw !== 'object') continue;
@@ -5052,6 +5053,10 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
     const fecha = String(raw.fecha || 'Por confirmar').trim();
     const id = String(raw.id || clavePartido({ ...raw, categoria: cat }, cat)).trim();
     const partidoEntrante = { ...raw, categoria: cat };
+    // Solo omitir copias idénticas; las respuestas complementarias se conservan.
+    const firmaEntrada = JSON.stringify(partidoEntrante);
+    if (entradasExactas.has(firmaEntrada)) continue;
+    entradasExactas.add(firmaEntrada);
     const claveId = claveIdPartido(partidoEntrante, cat);
     const claveNatural = claveNaturalPartido(partidoEntrante, cat);
     const claveJornada = claveJornadaPartido(partidoEntrante, cat);
