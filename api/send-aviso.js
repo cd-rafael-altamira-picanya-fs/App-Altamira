@@ -134,6 +134,8 @@ export default async function handler(req, res) {
   }
 
   let envioRef = null;
+  let reservaPropia = false;
+  let envioIniciado = false;
   try {
     const authorization = String(req.headers.authorization || '');
     const token = authorization.startsWith('Bearer ') ? authorization.slice(7) : '';
@@ -161,7 +163,7 @@ export default async function handler(req, res) {
     envioRef = adminDb.collection('avisos_envios').doc(avisoId);
     const reserva = await adminDb.runTransaction(async (tx) => {
       const actual = await tx.get(envioRef);
-      if (actual.exists && ['enviado', 'enviando'].includes(actual.data().estado)) return false;
+      if (actual.exists && ['enviado', 'enviando', 'revision_manual'].includes(actual.data().estado)) return false;
       tx.set(envioRef, {
         estado: 'enviando',
         avisoId,
@@ -172,6 +174,7 @@ export default async function handler(req, res) {
     });
     if (!reserva) return res.status(200).json({ ok: true, duplicado: true, destinatarios: 0 });
 
+    reservaPropia = true;
     const perfilesSnap = await adminDb.collection('perfiles').get();
     const destinatarios = [...new Set(perfilesSnap.docs
       .map(doc => doc.data())
@@ -197,6 +200,7 @@ export default async function handler(req, res) {
         usuario, destinatarios: lote, titulo, mensaje, urgente,
         autor: perfilAutor.nombre || 'Entrenador'
       });
+      envioIniciado = true;
       await enviarPorGmail(accessToken, raw);
     }
 
@@ -208,10 +212,10 @@ export default async function handler(req, res) {
     await adminDb.collection('auditoria_seguridad').add({ actorUid:decoded.uid, actorProfileId:sesionGestion.profileId, actorRole:sesionGestion.rol, action:'enviar_aviso_email', resource:'avisos_envios', resourceId:avisoId, createdAt:FieldValue.serverTimestamp() });
     return res.status(200).json({ ok: true, destinatarios: destinatarios.length });
   } catch (error) {
-    if (envioRef) {
+    if (envioRef && reservaPropia) {
       try {
         await envioRef.set({
-          estado: 'fallido',
+          estado: envioIniciado ? 'revision_manual' : 'fallido',
           motivo: String(error?.message || 'Error de envío').slice(0, 300),
           actualizadoEn: FieldValue.serverTimestamp()
         }, { merge: true });
