@@ -13443,6 +13443,18 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                             {proximos.length===0?<p className="info-card-sub">No hay eventos próximos entre los registros cargados.</p>:proximos.map(r=><div key={r.id} style={{padding:'6px 0'}}><strong>{r.datos.fecha===hoy?'Hoy':r.datos.fecha}</strong> · {r.datos.hora||'Sin hora'} · {r.datos.titulo}</div>)}
                           </div>;
                         })() : null;
+                        const exportarInforme = <button type="button" className="btn-rsvp" onClick={()=>{
+                          const ventana=window.open('','_blank');
+                          if(!ventana){window.alert('Permite abrir ventanas para imprimir el informe.');return;}
+                          ventana.opener=null;
+                          const doc=ventana.document;
+                          doc.title='Altamira · Informe de gestión';
+                          const h=doc.createElement('h1'); h.textContent='C.D. Rafael Altamira Picanya'; doc.body.appendChild(h);
+                          const sub=doc.createElement('h2'); sub.textContent=areaDirectivaActual.titulo; doc.body.appendChild(sub);
+                          const p=doc.createElement('p'); p.textContent='Informe interno · '+new Date().toLocaleDateString('es-ES')+' · Registros visibles: '+visibles.length+' · Activos: '+visibles.filter(r=>!r.archivado).length+' · Archivados: '+visibles.filter(r=>r.archivado).length; doc.body.appendChild(p);
+                          const nota=doc.createElement('p'); nota.textContent='Resumen de registros cargados y filtrados. No incluye datos personales ni detalles individuales.'; doc.body.appendChild(nota);
+                          ventana.focus(); ventana.print();
+                        }}>Imprimir resumen / guardar PDF</button>;
                         const exportarAgenda = areaDirectivaActual.area==='agenda' ? <button type="button" className="btn-rsvp" onClick={()=>{
                           const escapar=v=>String(v||'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');
                           const sello=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
@@ -13460,8 +13472,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                           const url=URL.createObjectURL(new Blob([lineas.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'}));
                           const enlace=document.createElement('a'); enlace.href=url; enlace.download='agenda-altamira.ics'; document.body.appendChild(enlace); enlace.click(); enlace.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
                         }}>Exportar agenda privada (.ics)</button> : null;
-                        if(!visibles.length)return <>{balanceEconomico}{resumenCuotas}{resumenTemporadas}{recordatoriosAgenda}{exportarAgenda}<p className="info-card-sub">No hay registros que coincidan con los filtros.</p></>;
-                        return <div style={{display:'grid',gap:9}}>{balanceEconomico}{resumenCuotas}{resumenTemporadas}{recordatoriosAgenda}{exportarAgenda}{visibles.map(registro=>(
+                        if(!visibles.length)return <>{balanceEconomico}{resumenCuotas}{resumenTemporadas}{recordatoriosAgenda}{exportarAgenda}{exportarInforme}<p className="info-card-sub">No hay registros que coincidan con los filtros.</p></>;
+                        return <div style={{display:'grid',gap:9}}>{balanceEconomico}{resumenCuotas}{resumenTemporadas}{recordatoriosAgenda}{exportarAgenda}{exportarInforme}{visibles.map(registro=>(
                           <article key={registro.id} className="card" style={{padding:12,border:'1px solid rgba(202,170,53,.3)'}}>
                             <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center',flexWrap:'wrap'}}>
                               <strong style={{color:'#f4d36a'}}>{registro.datos?.[areaDirectivaActual.campos[0].key] || 'Registro'}</strong>
