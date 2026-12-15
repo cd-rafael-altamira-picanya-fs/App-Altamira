@@ -13152,7 +13152,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                         </label>
                         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(145px,1fr))',gap:9}}>
                           <label style={{display:'grid',gap:5,color:'#111',fontSize:13}}>Responsable
-                            <input maxLength={100} value={nuevaTareaDirectiva.responsable} onChange={e=>setNuevaTareaDirectiva(v=>({...v,responsable:e.target.value}))} placeholder="Persona encargada" style={{width:'100%',padding:10,borderRadius:8,boxSizing:'border-box',color:'#111',background:'#fff'}}/>
+                            <input maxLength={100} value={nuevaTareaDirectiva.responsable} onChange={e=>setNuevaTareaDirectiva(v=>({...v,responsable:e.target.value}))} list="responsables-tareas-directiva" placeholder="Persona encargada" style={{width:'100%',padding:10,borderRadius:8,boxSizing:'border-box',color:'#111',background:'#fff'}}/>
+                            <datalist id="responsables-tareas-directiva">{Array.from(new Set(tareasDirectiva.map(t=>String(t.responsable||'').trim()).filter(Boolean))).sort((a,b)=>a.localeCompare(b,'es')).map(nombre=><option key={nombre} value={nombre}/>)}</datalist>
                           </label>
                           <label style={{display:'grid',gap:5,color:'#111',fontSize:13}}>Fecha límite
                             <ClubDate  value={nuevaTareaDirectiva.fechaLimite} onChange={e=>setNuevaTareaDirectiva(v=>({...v,fechaLimite:e.target.value}))} style={{width:'100%',padding:10,borderRadius:8,boxSizing:'border-box',color:'#111',background:'#fff'}}/>
