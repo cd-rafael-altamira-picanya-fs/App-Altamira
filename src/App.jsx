@@ -9869,13 +9869,19 @@ export default function App() {
   const renderSelectorCategorias = () => (
     <div className="category-bar section-switcher">
       {categoriasDisponibles.map((cat) => {
-        const activa = normalizarCategoria(categoriaActiva) === normalizarCategoria(cat);
+        const selectorResultados = partidosSubtab === 'marcadores';
+        const categoriaSeleccionada = selectorResultados ? categoriaResultadosActiva : categoriaActiva;
+        const activa = normalizarCategoria(categoriaSeleccionada) === normalizarCategoria(cat);
         return (
           <button
             key={cat}
             type="button"
             className={`category-pill ${activa ? 'active' : ''}`}
-            onClick={() => seleccionarCategoria(cat)}
+            aria-pressed={activa}
+            onClick={() => {
+              if (selectorResultados) setCategoriaResultadosActiva(cat);
+              else seleccionarCategoria(cat);
+            }}
           >
             <>
                 {String(cat).toLowerCase().includes('valenta') ? (
@@ -11056,7 +11062,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               </button>
             </div>
 
-            {partidosSubtab !== 'calendario' && partidosSubtab !== 'marcadores' && renderSelectorCategorias()}
+            {partidosSubtab !== 'calendario' && renderSelectorCategorias()}
 
             <div className="subtabs section-switcher partidos-subtabs">
               <button
@@ -11110,7 +11116,6 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               <h2 className="section-title"><Award size={19} /> Resultados de Liga</h2>
             </div>
             
-            {renderSelectorCategoriasResultados()}
             <div className="card resultados-liga-panel">
               <div className="info-card-title">{categoriaResultadosActiva}</div>
               <div className="resultados-filtro-equipos category-bar section-switcher">
