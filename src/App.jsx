@@ -13403,8 +13403,36 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                             {(sinEstado>0 || invalidos>0) && <p className="info-card-sub">Sin estado reconocido: {sinEstado}. Pendientes con importe inválido: {invalidos}.</p>}
                           </div>;
                         })() : null;
-                        if(!visibles.length)return <>{balanceEconomico}{resumenCuotas}<p className="info-card-sub">No hay registros que coincidan con los filtros.</p></>;
-                        return <div style={{display:'grid',gap:9}}>{balanceEconomico}{resumenCuotas}{visibles.map(registro=>(
+                        const resumenTemporadas = ['economia','cuotas'].includes(areaDirectivaActual.area) ? (() => {
+                          const esCuotas=areaDirectivaActual.area==='cuotas';
+                          const grupos=new Map();
+                          for(const r of registrosAreaDirectiva){
+                            if(r.archivado) continue;
+                            const d=r.datos||{};
+                            const fecha=String(d.fecha||'');
+                            const m=/^(\d{4})-(0[1-9]|1[0-2])-\d{2}$/.exec(fecha);
+                            const inicio=m ? Number(m[1])-(Number(m[2])<7?1:0) : null;
+                            const temporada=esCuotas ? String(d.temporada||'').trim()||'Sin temporada' : inicio===null?'Sin temporada':inicio+'/'+String(inicio+1).slice(-2);
+                            if(!grupos.has(temporada)) grupos.set(temporada,{ingreso:0,gasto:0,pagada:0,pendiente:0,parcial:0,omitidos:0});
+                            const g=grupos.get(temporada);
+                            const tipo=esCuotas?d.estado:d.tipo;
+                            const valor=Math.round(Number(d.importe)*100);
+                            if(d.importe==null||String(d.importe).trim()===''||Number(d.importe)<0||!Number.isSafeInteger(valor)||!(esCuotas?['pagada','pendiente','parcial']:['ingreso','gasto']).includes(tipo)){g.omitidos++;continue;}
+                            g[tipo]+=valor;
+                          }
+                          const euros=v=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(v/100);
+                          return <div className="card" style={{padding:12,marginBottom:12}}>
+                            <strong style={{color:'#f4d36a'}}>Resumen por temporada</strong>
+                            <p className="info-card-sub">{esCuotas?'Cuotas según temporada registrada. Los importes parciales son nominales, no cobros efectivos.':'Movimientos agrupados de julio a junio según su fecha.'} Solo registros activos cargados.</p>
+                            {[...grupos.entries()].sort((a,b)=>a[0]==='Sin temporada'?1:b[0]==='Sin temporada'?-1:b[0].localeCompare(a[0])).map(([temporada,g])=><div key={temporada} style={{padding:'8px 0',borderTop:'1px solid rgba(202,170,53,.3)'}}>
+                              <strong>{temporada}</strong>
+                              <div className="info-card-sub">{esCuotas?'Pagadas: '+euros(g.pagada)+' · Pendientes: '+euros(g.pendiente)+' · Parciales (nominal): '+euros(g.parcial):'Ingresos: '+euros(g.ingreso)+' · Gastos: '+euros(g.gasto)+' · Saldo: '+euros(g.ingreso-g.gasto)}</div>
+                              {g.omitidos>0&&<div className="info-card-sub">Registros inválidos omitidos: {g.omitidos}</div>}
+                            </div>)}
+                          </div>;
+                        })() : null;
+                        if(!visibles.length)return <>{balanceEconomico}{resumenCuotas}{resumenTemporadas}<p className="info-card-sub">No hay registros que coincidan con los filtros.</p></>;
+                        return <div style={{display:'grid',gap:9}}>{balanceEconomico}{resumenCuotas}{resumenTemporadas}{visibles.map(registro=>(
                           <article key={registro.id} className="card" style={{padding:12,border:'1px solid rgba(202,170,53,.3)'}}>
                             <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center',flexWrap:'wrap'}}>
                               <strong style={{color:'#f4d36a'}}>{registro.datos?.[areaDirectivaActual.campos[0].key] || 'Registro'}</strong>
