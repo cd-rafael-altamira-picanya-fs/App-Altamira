@@ -8052,12 +8052,15 @@ export default function App() {
     guardarLocalSeguro('cdra_perfiles_club', limpia);
   };
 
+  const cargaPerfilesEnCursoRef = useRef(false);
   const cargarPerfilesSiToca = useCallback(async (forzar = false) => {
     const ahora = Date.now();
     const ultimaSyncPerfiles = Number(localStorage.getItem('cdra_last_sync_perfiles_at') || '0');
     if (!forzar && ahora - ultimaSyncPerfiles < TTL_SINCRONIZACION_MS) {
       return;
     }
+    if (cargaPerfilesEnCursoRef.current) return;
+    cargaPerfilesEnCursoRef.current = true;
     try {
       const snapPerfiles = await getDocs(query(collection(db, 'perfiles'), limit(100)));
       setFirebaseOk(true);
@@ -8069,6 +8072,8 @@ export default function App() {
         guardarLocalSeguro('cdra_perfiles_club', limpia);
       }
     } catch {
+    } finally {
+      cargaPerfilesEnCursoRef.current = false;
     }
   }, []);
 
