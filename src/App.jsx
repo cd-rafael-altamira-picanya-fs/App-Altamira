@@ -11030,6 +11030,14 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               </button>
               <button
                 type="button"
+                className={`subtab ${partidosSubtab === 'partidos' ? 'active' : ''}`}
+                aria-pressed={partidosSubtab === 'partidos'}
+                onClick={() => setPartidosSubtab('partidos')}
+              >
+                Pendientes
+              </button>
+              <button
+                type="button"
                 className={`subtab ${partidosSubtab === 'calendario' ? 'active' : ''}`}
                 aria-pressed={partidosSubtab === 'calendario'}
                 onClick={() => setPartidosSubtab('calendario')}
