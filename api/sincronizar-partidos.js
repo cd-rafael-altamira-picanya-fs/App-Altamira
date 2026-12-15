@@ -5438,6 +5438,10 @@ export default async function handler(req, res) {
             fecha: oficial.fecha || previo.fecha,
             resultado: oficial.resultado || previo.resultado || '',
             estado: oficial.resultado || previo.resultado ? 'jugados' : previo.estado,
+            ...(oficial.estadoFederativoOriginal ? {
+              estadoFederativoOriginal: oficial.estadoFederativoOriginal,
+              estadoFederativoEspecial: oficial.estadoFederativoEspecial || ''
+            } : {}),
             codActa: oficial.codActa || previo.codActa || '',
             urlPartido: oficial.urlPartido || previo.urlPartido || '',
             actaLocal: oficial.actaLocal || previo.actaLocal || null,
