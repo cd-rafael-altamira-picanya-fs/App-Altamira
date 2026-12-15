@@ -4883,7 +4883,8 @@ async function consultarActasDirectasFfcv(partidos,categoria){
   const local=String(p.local||(condicion==='local'?nombreAltamira:p.rival)||'').trim();
   const visitante=String(p.visitante||(condicion==='visitante'?nombreAltamira:p.rival)||'').trim();
   if(!local||!visitante||/^(descansa|descanso)$/i.test(local)||/^(descansa|descanso)$/i.test(visitante))continue;
-  if(p.actaLocal&&p.actaVisitante&&p.goleadores)continue;
+  const plantillaCompleta = a => Boolean(a && Array.isArray(a.titulares) && a.titulares.length && Array.isArray(a.suplentes) && !(a.sinClasificar || []).length && [...a.titulares,...a.suplentes].every(j => String(j.dorsal ?? '').trim() !== ''));
+  if(plantillaCompleta(p.actaLocal)&&plantillaCompleta(p.actaVisitante)&&p.goleadores)continue;
   // No descargar actas de encuentros todavía pendientes: reduce peticiones y evita
   // consumir API en fichas que aún no contienen alineaciones ni goles definitivos.
   if(String(p.estado||'').toLowerCase()==='pendiente'&&!p.resultado)continue;
