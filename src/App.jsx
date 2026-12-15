@@ -8088,7 +8088,7 @@ export default function App() {
     }
   }, [tab, partidosSubtab, categoriaResultadosActiva]);
 
-  // Al abrir el Top 3 o cambiar de categoría, consultar todas las jornadas y
+  // Al abrir el Top 5 o cambiar de categoría, consultar todas las jornadas y
   // las actas oficiales del grupo. La consulta reutiliza el lector existente.
   useEffect(() => {
     if (tab === 'liga' && ligaSubtab === 'top3') {
@@ -9681,9 +9681,9 @@ export default function App() {
   }, [partidosLista, categoriaActiva, plantilla]);
 
 
-  // Top 3 de goleadores de cada equipo, calculado exclusivamente con las actas
+  // Top 5 de goleadores de cada equipo, calculado exclusivamente con las actas
   // oficiales ya descargadas para todas las jornadas de la categoría seleccionada.
-  const top3GoleadoresLiga = useMemo(() => {
+  const top5GoleadoresLiga = useMemo(() => {
     const categoriaNormalizada = normalizarCategoria(categoriaActiva);
     const claveCategoria = categoriaNormalizada.includes('benjamin') ? 'benjamin'
       : categoriaNormalizada.includes('alevin') ? 'alevin'
@@ -9756,10 +9756,10 @@ export default function App() {
     return [...equipos.values()]
       .map(({ equipo, jugadores }) => {
         const ordenados = [...jugadores.values()].sort((a, b) => b.goles - a.goles || a.nombre.localeCompare(b.nombre, 'es'));
-        const corteTop3 = ordenados[2]?.goles || 0;
+        const corteTop5 = ordenados[4]?.goles || 0;
         return {
           equipo,
-          goleadores: corteTop3 > 0 ? ordenados.filter((jugador, indice) => indice < 3 || jugador.goles === corteTop3) : []
+          goleadores: ordenados.filter((jugador, indice) => indice < 5 || (corteTop5 > 0 && jugador.goles === corteTop5))
         };
       })
       .sort((a, b) => a.equipo.localeCompare(b.equipo, 'es'));
@@ -11964,7 +11964,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 Pichichi Altamira
               </button>
               <button className={`subtab ${ligaSubtab === 'top3' ? 'active' : ''}`} onClick={() => setLigaSubtab('top3')}>
-                Top 3 por equipo
+                Top 5 por equipo
               </button>
             </div>
 
@@ -11977,7 +11977,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 <div className="card" style={{ padding: 15, border: '1px solid rgba(202,170,53,.4)', background: 'linear-gradient(145deg,#123252,#0b1c31)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
                     <div>
-                      <div className="info-card-title"><Trophy size={17} /> Top 3 de goleadores por equipo</div>
+                      <div className="info-card-title"><Trophy size={17} /> Top 5 de goleadores por equipo</div>
                       <p className="info-card-sub" style={{ marginBottom: 0 }}>
                         {categoriaActiva} · todas las jornadas disponibles · actas oficiales FFCV.
                       </p>
@@ -11995,13 +11995,13 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   <div className="card empty-state-card">Consultando las jornadas y las actas oficiales de {categoriaActiva}. Puede tardar un poco.</div>
                 )}
 
-                {!sincronizandoResultadosFfcv && top3GoleadoresLiga.length === 0 && (
+                {!sincronizandoResultadosFfcv && top5GoleadoresLiga.length === 0 && (
                   <div className="card empty-state-card">
                     No hay equipos ni actas cargadas para esta categoría. Pulsa «Actualizar actas» para volver a consultar la competición oficial.
                   </div>
                 )}
 
-                {top3GoleadoresLiga.map((equipo, indiceEquipo) => (
+                {top5GoleadoresLiga.map((equipo, indiceEquipo) => (
                   <article key={normalizarCategoria(equipo.equipo) + '-' + indiceEquipo} className="card" style={{ padding: 14, border: '1px solid rgba(202,170,53,.34)', borderLeft: '4px solid #CAAA35', background: 'linear-gradient(145deg,#123252,#0b1c31)' }}>
                     <h3 className={`goleadores-equipo-titulo ${normalizarCategoria(equipo.equipo).includes('rafael altamira picanya') ? 'altamira' : ''}`} style={{ fontSize: 15, margin: '0 0 10px' }}>{equipo.equipo}</h3>
                     {equipo.goleadores.length === 0 ? (
