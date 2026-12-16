@@ -4544,7 +4544,7 @@ async function leerResultadosJornadaFfcv(body) {
   }
   let debugActas={enlacesEncontrados:partidosConActa.length,consultadas:0,actualizados:0,actasConPlantilla:0,errores:[],jugadoresLocal:0,jugadoresVisitante:0,sinEnlace:0,detalles:[]};
   if(partidosConActa.length){
-    const lecturaActas=await consultarActasDirectasFfcv(partidosConActa,categoria);debugActas=lecturaActas.debug;
+    const lecturaActas=await consultarActasDirectasFfcv(partidosConActa,categoria,2);debugActas=lecturaActas.debug;
     const porCodigo=new Map((lecturaActas.partidos||[]).map(p=>[String(p.codActa||''),p]));
     for(const j of jornadasFinales)j.partidos=(j.partidos||[]).map(p=>{
       const e=porCodigo.get(String(p.codActa||''));if(!e||e===p)return p;
@@ -4913,7 +4913,7 @@ async function fetchActaHtmlFfcv(urlOriginal,equipoLocalEsperado='',equipoVisita
 }
 
 
-async function consultarActasDirectasFfcv(partidos,categoria){
+async function consultarActasDirectasFfcv(partidos,categoria,concurrencia=1){
  if(!Array.isArray(partidos))return {partidos,debug:{consultadas:0,actualizados:0,actasConPlantilla:0,errores:[]}};
  const debug={enlacesEncontrados:0,consultadas:0,actualizados:0,actasConPlantilla:0,actasSinPlantilla:0,actasConGoles:0,jugadoresLocal:0,jugadoresVisitante:0,errores:[],sinEnlace:0,detalles:[]},salida=[...partidos],indices=[],equiposEsperados=new Map();
  const nombreAltamira='C.D. Rafael Altamira Picanya';
@@ -4942,7 +4942,9 @@ async function consultarActasDirectasFfcv(partidos,categoria){
  debug.enlacesEncontrados=indices.length;
  // Una sola descarga a la vez: evita ráfagas contra FFCV y errores HTTP 429.
  // Se reintenta únicamente cuando el proveedor limita temporalmente la consulta.
- for(const idx of indices){
+ let siguiente=0;
+ const trabajador=async()=>{while(siguiente<indices.length){
+  const idx=indices[siguiente++];
   const p=salida[idx],esperado=equiposEsperados.get(idx);
   try{
    let descarga=null,errorDescarga=null;
@@ -4965,6 +4967,8 @@ async function consultarActasDirectasFfcv(partidos,categoria){
    }
   }catch(e){const msg=e?.message||'Error consultando acta';debug.errores.push({jornada:p.jornada,local:esperado.local,visitante:esperado.visitante,error:msg});debug.detalles.push({jornada:p.jornada,local:esperado.local,visitante:esperado.visitante,urlPartido:p.urlPartido,error:msg});}
  }
+ };
+ await Promise.all(Array.from({length:Math.min(concurrencia,indices.length)},()=>trabajador()));
  return {partidos:salida,debug};
 }
 async function consultarResultadosAlternativosFutbuteo(partidos, categoria) {
