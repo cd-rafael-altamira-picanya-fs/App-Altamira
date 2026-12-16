@@ -9629,6 +9629,24 @@ export default function App() {
       partido && partido.estado === 'jugados' &&
       !String(partido.rival || '').toLowerCase().includes('descansa')
     );
+    const nombresOficiales = new Map();
+    for (const p of partidosDeCategoria) {
+      if (normalizarCategoria(p.categoria || '') !== categoriaSeleccionada) continue;
+      const respaldo = obtenerActaRespaldoPorCategoria(p);
+      const lado = String(p.condicion || '').toLowerCase() === 'visitante' ? 'visitante' : 'local';
+      for (const g of combinarListasGoleadores(p.goleadores?.[lado], respaldo?.goleadores?.[lado])) {
+        const n = String(g.nombre || '').trim();
+        if (n) nombresOficiales.set(normalizarNombreGol(n).split(' ').sort().join(' '), n);
+      }
+    }
+    const resolverNombreOficial = nombre => {
+      const t = tokensNombre(nombre);
+      const candidatos = [...nombresOficiales.values()].filter(n => {
+        const u = tokensNombre(n);
+        return u.length > t.length && t.every(x => x.length === 1 ? u.some(y => y.startsWith(x)) : u.includes(x));
+      });
+      return candidatos.length === 1 ? candidatos[0] : nombre;
+    };
     const acumulado = new Map();
     const eventosVistos = new Set();
     for (const partido of partidosDeCategoria) {
@@ -9653,7 +9671,8 @@ export default function App() {
         if (!gol || gol.ownGoal) continue;
         const nombre = String(gol.nombre || '').trim();
         if (!nombre) continue;
-        let ficha = resolverFichaActual(nombre);
+        const nombreCanonico = resolverNombreOficial(nombre);
+        let ficha = resolverFichaActual(nombreCanonico) || resolverFichaActual(nombre);
         // El dorsal solo se usa como respaldo dentro de la misma categoría y equipo.
         if (!ficha && normalizarCategoria(partido.categoria || '') === categoriaSeleccionada) {
           const actaEquipo = partido[ladoClub === 'local' ? 'actaLocal' : 'actaVisitante'] || actaRespaldo?.[ladoClub === 'local' ? 'actaLocal' : 'actaVisitante'];
@@ -9669,9 +9688,9 @@ export default function App() {
           }
         }
         if (!ficha && normalizarCategoria(partido.categoria || '') !== categoriaSeleccionada) continue;
-        const nombreOficial = nombre.includes(',') ? nombre.split(',').map(x => x.trim()).reverse().join(' ') : nombre;
+        const nombreOficial = nombreCanonico.includes(',') ? nombreCanonico.split(',').map(x => x.trim()).reverse().join(' ') : nombreCanonico;
         const fichaVisible = ficha || { nombre: nombreOficial, dorsal: gol.dorsal || '' };
-        const claveJugador = String(ficha?.id || normalizarNombreGol(nombreOficial));
+        const claveJugador = String(ficha?.id || normalizarNombreGol(nombreOficial).split(' ').sort().join(' '));
         const minutosTexto = String(gol.minutos || '').trim();
         const minutosIndividuales = minutosTexto
           ? minutosTexto.split(',').map((minuto) => minuto.trim()).filter(Boolean)
