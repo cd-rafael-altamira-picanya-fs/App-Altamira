@@ -61,7 +61,8 @@ const nombrePremio = premio => CATALOGO_PREMIOS.find(item => item.id === premio?
 
 const fechaSegura = valor => {
   if (!valor) return null;
-  const fecha = valor?.seconds ? new Date(valor.seconds * 1000) : new Date(valor);
+  const partes=typeof valor==='string'?valor.match(/^(\d{2})\/(\d{2})\/(\d{4})$/):null;
+  const fecha = partes ? new Date(Number(partes[3]),Number(partes[2])-1,Number(partes[1]),12) : valor?.seconds ? new Date(valor.seconds * 1000) : new Date(valor);
   return Number.isNaN(fecha.getTime()) ? null : fecha;
 };
 const formatoFecha = valor => {
@@ -100,12 +101,17 @@ function golesPorRivalPremio(premio, partidos, respaldo) {
         if (vistos.has(clave)) continue;
         vistos.add(clave);
         const k = normalizarPremio(rival);
-        const fila = rivales.get(k) || {rival,goles:0};
-        fila.goles++; rivales.set(k,fila);
+        const fila = rivales.get(k) || {rival,goles:0,detalles:[]};
+        fila.goles++; fila.detalles.push({fecha:fecha.toISOString(),minuto}); rivales.set(k,fila);
       }
     }
   }
-  return [...rivales.values()].sort((a,b)=>b.goles-a.goles);
+  const eventos=[...rivales.values()].flatMap(f=>f.detalles.map(d=>({...d,rival:f.rival}))).sort((a,b)=>a.fecha.localeCompare(b.fecha)||parseInt(a.minuto)-parseInt(b.minuto));
+  const limite=({'primer-gol':1,'goleador-5':5,'goleador-10':10,'goleador-15':15,'goleador-20':20})[premio.medallaId];
+  const seleccion=limite?eventos.slice(0,limite):eventos;
+  const grupos=new Map();
+  for(const d of seleccion){const k=normalizarPremio(d.rival);const f=grupos.get(k)||{rival:d.rival,goles:0,detalles:[]};f.goles++;f.detalles.push(d);grupos.set(k,f);}
+  return [...grupos.values()];
 }
 const ajustarMarcoDiploma = marco => {
   if (!marco) return;
@@ -128,7 +134,7 @@ export default function PremiosPanelComplementario({
       if (!p || !svg) return;
       const canvas = document.createElement('canvas');
       const filas = nombrePremio(p).familia==='Goleadores' ? golesPorRivalPremio(p,partidosPremios,obtenerActaPremio) : [];
-      canvas.width=1080; canvas.height=1600 + (filas.length ? 110 + filas.length*65 : 0);
+      canvas.width=1080; canvas.height=1600 + (filas.length ? 110 + filas.reduce((n,f)=>n+65+f.detalles.length*48,0) : 0);
       const ctx=canvas.getContext('2d');
       const fondo=ctx.createRadialGradient(540,480,20,540,650,1100);
       fondo.addColorStop(0,'#294b70'); fondo.addColorStop(1,'#040c19');
@@ -145,8 +151,8 @@ export default function PremiosPanelComplementario({
       ctx.font='32px sans-serif';ctx.fillText([p.categoria,p.temporada].filter(Boolean).join(' · '),540,1205,960);ctx.fillText(formatoFecha(p.fecha),540,1260,960);
       if(p.archivado){ctx.fillStyle='#ffb4a9';ctx.fillText('Reconocimiento retirado',540,1320,960);}
       if(filas.length){
-        ctx.fillStyle='#f4d36a';ctx.font='bold 34px sans-serif';ctx.textAlign='center';ctx.fillText('Goles por equipo rival · temporada',540,1460,950);
-        filas.forEach((f,i)=>{const y=1530+i*65;ctx.textAlign='left';ctx.fillStyle='#fff';ctx.font='30px sans-serif';ctx.fillText(f.rival,85,y,720);ctx.textAlign='right';ctx.fillStyle='#f4d36a';ctx.font='bold 30px sans-serif';ctx.fillText(f.goles+(f.goles===1?' gol':' goles'),995,y,170);ctx.strokeStyle='#53627a';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(85,y+18);ctx.lineTo(995,y+18);ctx.stroke();});
+        ctx.fillStyle='#f4d36a';ctx.font='bold 34px sans-serif';ctx.textAlign='center';ctx.fillText('Detalle de goles en actas guardadas',540,1460,950);
+        let y=1530; filas.forEach(f=>{ctx.textAlign='left';ctx.fillStyle='#fff';ctx.font='30px sans-serif';ctx.fillText(f.rival,85,y,720);ctx.textAlign='right';ctx.fillStyle='#f4d36a';ctx.font='bold 30px sans-serif';ctx.fillText(f.goles+(f.goles===1?' gol':' goles'),995,y,170);ctx.strokeStyle='#53627a';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(85,y+18);ctx.lineTo(995,y+18);ctx.stroke(); y+=55; for(const d of f.detalles){ctx.textAlign='left';ctx.fillStyle='#fff';ctx.font='27px sans-serif';ctx.fillText(formatoFecha(d.fecha)+' · Minuto '+d.minuto,105,y,850);y+=48;} y+=10;});
       }
       const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
       if(!blob) throw new Error('No se pudo crear la imagen');
@@ -778,7 +784,7 @@ export default function PremiosPanelComplementario({
         <h2 style={{color:'#f4d36a',fontSize:27,margin:'0 0 12px'}}>{info.nombre}</h2><h3 style={{color:'#fff',fontSize:23,margin:0}}>{p.jugadorNombre||p.nombre||'Jugador/a'}</h3>
         <p>{p.categoria} · {p.temporada}</p><p>{formatoFecha(p.fecha)}</p>{p.motivo&&<p>{p.motivo}</p>}
         {p.archivado&&<p style={{color:'#ffb4a9'}}>Reconocimiento retirado</p>}
-        {info.familia==='Goleadores'&&<section style={{border:'1px solid #caaa35',borderRadius:16,padding:16,background:'#142b46',textAlign:'left'}}><h3 style={{color:'#f4d36a',marginTop:0}}>Goles por equipo rival</h3><p>Goles identificados en las actas guardadas de la temporada (no necesariamente los del momento de concesión).</p>{(() => {const filas=golesPorRivalPremio(p,partidosPremios,obtenerActaPremio);return filas.length ? filas.map(f=><div key={f.rival} style={{display:'flex',justifyContent:'space-between',gap:12,padding:'12px 0',borderBottom:'1px solid #53627a'}}><span>{f.rival}</span><strong style={{color:'#f4d36a',whiteSpace:'nowrap'}}>{f.goles} {f.goles===1?'gol':'goles'}</strong></div>) : <p>No hay goles verificables vinculados a este nombre en las actas guardadas.</p>})()}</section>}
+        {info.familia==='Goleadores'&&<section style={{border:'1px solid #caaa35',borderRadius:16,padding:16,background:'#142b46',textAlign:'left'}}><h3 style={{color:'#f4d36a',marginTop:0}}>Goles por equipo rival</h3><p>Goles identificados en las actas guardadas de la temporada, ordenados por fecha. El detalle puede estar incompleto.</p>{(() => {const filas=golesPorRivalPremio(p,partidosPremios,obtenerActaPremio);return filas.length ? filas.map(f=><div key={f.rival} style={{display:'flex',justifyContent:'space-between',gap:12,padding:'12px 0',borderBottom:'1px solid #53627a'}}><div><span>{f.rival}</span>{f.detalles.map((d,i)=><div key={i} style={{fontSize:14,marginTop:6,color:'#dbe7f5'}}>{formatoFecha(d.fecha)} · Minuto {d.minuto}</div>)}</div><strong style={{color:'#f4d36a',whiteSpace:'nowrap'}}>{f.goles} {f.goles===1?'gol':'goles'}</strong></div>) : <p>No hay goles verificables vinculados a este nombre en las actas guardadas.</p>})()}</section>}
         </>})()}
         <div style={{display:'grid',gap:10,margin:'24px auto',maxWidth:480}}>
           <button type="button" onClick={()=>exportarPremio(false)} style={{padding:14,borderRadius:12,background:'#d9b94e',color:'#08172e',fontWeight:700,border:0}}>Descargar trofeo</button>
