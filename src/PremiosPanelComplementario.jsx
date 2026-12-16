@@ -321,6 +321,18 @@ export default function PremiosPanelComplementario({
       for(let i=0;i<originales.length;i++){
         const estilo=getComputedStyle(originales[i]);
         for(const propiedad of estilo)clones[i].style.setProperty(propiedad,estilo.getPropertyValue(propiedad));
+        // Evitar que el recorte del contenedor flex corte los ascendentes
+        // de las letras al reconstruir el diploma en SVG para compartir.
+        if(originales[i].classList.contains('d1-contenido')){
+          clones[i].style.setProperty('overflow','visible','important');
+        }
+        if(originales[i].classList.contains('d1-encabezado-contenido')){
+          clones[i].style.setProperty('overflow','visible','important');
+          clones[i].style.setProperty('height','auto','important');
+          clones[i].style.setProperty('min-height','1.35em','important');
+          clones[i].style.setProperty('line-height','1.35','important');
+          clones[i].style.setProperty('flex-shrink','0','important');
+        }
         for(const pseudo of ['::before','::after']){
           const ps=getComputedStyle(originales[i],pseudo);
           if(!ps.content||ps.content==='none'||ps.content==='normal')continue;
