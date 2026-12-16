@@ -420,6 +420,19 @@ export default function PremiosPanelComplementario({
   const temporadasDiploma = [...new Set((jugadorDiploma?.premios || []).map(p => String(p.temporada || '').trim()).filter(Boolean))];
   const temporadaDiploma = temporadasDiploma.join(' · ') || temporadaActual;
   const fechaEmisionDiploma = new Date().toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
+  const identidadDiploma = JSON.stringify([jugadorDiploma?.categoria || '', temporadaDiploma, ...(jugadorDiploma?.premios || []).map(p=>String(p.id || p.playerKey || p.jugadorId || '')).sort()]);
+  const [numeroDiploma, setNumeroDiploma] = useState('');
+  useEffect(()=>{
+    let vigente=true;
+    setNumeroDiploma('');
+    if(jugadorDiploma && globalThis.crypto?.subtle){
+      globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode(identidadDiploma)).then(buffer=>{
+        if(vigente)setNumeroDiploma('ALT-'+Array.from(new Uint8Array(buffer).slice(0,12),b=>b.toString(16).padStart(2,'0')).join('').toUpperCase());
+      }).catch(()=>{});
+    }
+    return ()=>{vigente=false;};
+  },[jugadorDiploma,identidadDiploma]);
+  const categoriaFirma = String(jugadorDiploma?.categoria || '');
   const nombresPremiosDiploma = (jugadorDiploma?.premios || []).map(p => nombrePremio(p).nombre);
   const listaPremiosDiploma = nombresPremiosDiploma.length ? nombresPremiosDiploma : ['Reconocimiento del club'];
 
@@ -793,11 +806,11 @@ export default function PremiosPanelComplementario({
                 </div>
               </div>
               <div className="d1-firmas" style={{alignItems:'center',gap:8}}>
-                <div className="d1-firma">Presidencia · Directiva</div>
+                <div className="d1-firma">Firma del presidente · Directiva</div>
                 <div style={{flexShrink:0,width:'clamp(34px,7vw,72px)',aspectRatio:'1',border:'2px solid #244c79',borderRadius:'50%',padding:3,boxSizing:'border-box',opacity:.8,transform:'rotate(-9deg)'}}><img src="/escudo.png" alt="Sello gráfico del club" style={{width:'100%',height:'100%',objectFit:'contain',borderRadius:'50%',filter:'grayscale(1) sepia(1) hue-rotate(175deg) saturate(2)',mixBlendMode:'multiply'}}/></div>
-                <div className="d1-firma">Entrenador/a</div>
+                <div className="d1-firma">Firma del entrenador/a · {categoriaFirma}</div>
               </div>
-              <div style={{textAlign:'center',fontSize:'clamp(6px,1vw,10px)',color:'#102b4e'}}>Firmas pendientes de autorización</div>
+              <div style={{textAlign:'center',fontSize:'clamp(6px,1vw,10px)',color:'#102b4e'}}>Firmas pendientes de autorización · Nº {numeroDiploma || "Pendiente de generar"}</div>
             </div>
           </div>
         </div>
