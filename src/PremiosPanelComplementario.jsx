@@ -127,12 +127,13 @@ export default function PremiosPanelComplementario({
       const p = premioAbierto, svg = artePremioRef.current;
       if (!p || !svg) return;
       const canvas = document.createElement('canvas');
-      canvas.width=1080; canvas.height=1600;
+      const filas = nombrePremio(p).familia==='Goleadores' ? golesPorRivalPremio(p,partidosPremios,obtenerActaPremio) : [];
+      canvas.width=1080; canvas.height=1600 + (filas.length ? 110 + filas.length*65 : 0);
       const ctx=canvas.getContext('2d');
       const fondo=ctx.createRadialGradient(540,480,20,540,650,1100);
       fondo.addColorStop(0,'#294b70'); fondo.addColorStop(1,'#040c19');
-      ctx.fillStyle=fondo; ctx.fillRect(0,0,1080,1600);
-      ctx.strokeStyle='#caaa35';ctx.lineWidth=5;ctx.strokeRect(28,28,1024,1544);
+      ctx.fillStyle=fondo; ctx.fillRect(0,0,1080,canvas.height);
+      ctx.strokeStyle='#caaa35';ctx.lineWidth=5;ctx.strokeRect(28,28,1024,canvas.height-56);
       const cargar = src => new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=src;});
       const copia=svg.cloneNode(true);copia.setAttribute('xmlns','http://www.w3.org/2000/svg');copia.setAttribute('width','800');copia.setAttribute('height','800');
       const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copia)],{type:'image/svg+xml;charset=utf-8'}));
@@ -143,6 +144,10 @@ export default function PremiosPanelComplementario({
       ctx.fillStyle='#fff';ctx.font='bold 44px sans-serif';ctx.fillText(p.jugadorNombre||p.nombre||'Jugador/a',540,1140,960);
       ctx.font='32px sans-serif';ctx.fillText([p.categoria,p.temporada].filter(Boolean).join(' · '),540,1205,960);ctx.fillText(formatoFecha(p.fecha),540,1260,960);
       if(p.archivado){ctx.fillStyle='#ffb4a9';ctx.fillText('Reconocimiento retirado',540,1320,960);}
+      if(filas.length){
+        ctx.fillStyle='#f4d36a';ctx.font='bold 34px sans-serif';ctx.textAlign='center';ctx.fillText('Goles por equipo rival · temporada',540,1460,950);
+        filas.forEach((f,i)=>{const y=1530+i*65;ctx.textAlign='left';ctx.fillStyle='#fff';ctx.font='30px sans-serif';ctx.fillText(f.rival,85,y,720);ctx.textAlign='right';ctx.fillStyle='#f4d36a';ctx.font='bold 30px sans-serif';ctx.fillText(f.goles+(f.goles===1?' gol':' goles'),995,y,170);ctx.strokeStyle='#53627a';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(85,y+18);ctx.lineTo(995,y+18);ctx.stroke();});
+      }
       const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
       if(!blob) throw new Error('No se pudo crear la imagen');
       const archivo=new File([blob],'Trofeo-Altamira.png',{type:'image/png'});
