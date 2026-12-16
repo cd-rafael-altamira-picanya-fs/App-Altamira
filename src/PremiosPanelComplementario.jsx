@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 const CATALOGO_PREMIOS = [
   { id: 'goleador', nombre: 'Goleador/a', icono: '⚽', familia: 'Rendimiento' },
@@ -81,6 +82,15 @@ export default function PremiosPanelComplementario({
   registros = [], automaticas = [], temporadaActual = '2026/27',
   categoria = 'todo', temporada = 'actual', ultimaActualizacion = '', mostrarAvisoClub
 }) {
+  const [premioAbierto, setPremioAbierto] = useState(null);
+  useEffect(() => {
+    if (!premioAbierto) return;
+    const previo = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const cerrar = e => { if (e.key === 'Escape') setPremioAbierto(null); };
+    window.addEventListener('keydown', cerrar);
+    return () => { document.body.style.overflow = previo; window.removeEventListener('keydown', cerrar); };
+  }, [premioAbierto]);
   const [jugadorDiploma, setJugadorDiploma] = useState(null);
   const diplomaHojaRef = useRef(null);
   const premiosTodos = useMemo(() => [...registros, ...automaticas], [registros, automaticas]);
@@ -666,7 +676,7 @@ export default function PremiosPanelComplementario({
         {premiosFiltrados.length ? <div style={{display:'grid',gap:8,marginTop:9}}>
           {[...premiosFiltrados].sort((a,b) => (fechaSegura(b.fecha || b.retiradoEn)?.getTime() || 0) - (fechaSegura(a.fecha || a.retiradoEn)?.getTime() || 0)).map(p => {
             const info=nombrePremio(p);
-            return <div key={p.id} className={`premios-historial-fila ${p.archivado ? 'premios-reconocimiento-retirado' : ''}`} style={{display:'flex',gap:8,alignItems:'flex-start',padding:8}}>
+            return <div role="button" tabIndex={0} onClick={() => setPremioAbierto(p)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setPremioAbierto(p); } }} key={p.id} className={`premios-historial-fila ${p.archivado ? 'premios-reconocimiento-retirado' : ''}`} style={{display:'flex',gap:8,alignItems:'flex-start',padding:8}}>
               <span style={{fontSize:19}}>{info.icono}</span>
               <div style={{minWidth:0,flex:1}}>
                 <strong style={{fontSize:11,display:'block'}}><span className="premios-historial-nombre">{p.jugadorNombre || p.nombre || 'Jugador/a'}</span> · {info.nombre}</strong>
@@ -678,8 +688,25 @@ export default function PremiosPanelComplementario({
           })}
         </div> : <p style={{fontSize:11,color:'#64748b'}}>El historial aparecerá cuando existan reconocimientos.</p>}
       </section>
-
-
+      {premioAbierto && createPortal(<dialog open aria-label="Trofeo virtual" style={{position:'fixed',inset:0,margin:0,width:'100%',maxWidth:'none',height:'100dvh',maxHeight:'none',boxSizing:'border-box',border:0,zIndex:2147483647,overflowY:'auto',background:'radial-gradient(ellipse at 50% 30%,#294b70,#08172e 65%,#040c19)',color:'#fff',padding:'max(18px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom))',textAlign:'center'}}>
+        <style>{`@keyframes altamiraTrofeoEntrada {from{opacity:0;transform:translateY(16px) scale(.92)}to{opacity:1;transform:none}} @media(prefers-reduced-motion:no-preference){.altamira-trofeo-arte{animation:altamiraTrofeoEntrada .65s ease-out both}}`}</style>
+        <button autoFocus type="button" onClick={()=>setPremioAbierto(null)} style={{display:'block',marginLeft:'auto',border:'1px solid #d5b75b',borderRadius:24,padding:'10px 18px',background:'#142b46',color:'#fff'}}>Cerrar ×</button>
+        <img src="/escudo.png" alt="Escudo del club" style={{width:68,height:68,objectFit:'contain'}}/>
+        <p style={{color:'#f4d36a',fontSize:12,letterSpacing:2}}>C.D. RAFAEL ALTAMIRA PICANYA</p>
+        {(() => {const p=premioAbierto, info=nombrePremio(p), id=String(p.medallaId||''), plata=id==='goleador-10'||id==='partidos-25', bronce=id==='goleador-5'||id==='partidos-10', copa=/20$|hat-trick|mvp|temporada|leyenda/.test(id), metal=plata?['#ffffff','#8999ab','#dce6f2','#475569']:bronce?['#ffe1b3','#a65d30','#e6a56a','#62351d']:['#fff4ba','#b37b17','#f5d477','#69420b'];return <>
+        <svg className="altamira-trofeo-arte" viewBox="0 0 320 320" style={{width:'min(85vw,340px)',display:'block',margin:'0 auto',filter:'drop-shadow(0 15px 20px #0009)'}} aria-hidden="true">
+          <defs><linearGradient id="av-metal" x1="0" x2="1" y1="0" y2="1"><stop stopColor={metal[0]}/><stop offset=".3" stopColor={metal[1]}/><stop offset=".5" stopColor={metal[2]}/><stop offset=".8" stopColor={metal[3]}/><stop offset="1" stopColor={metal[0]}/></linearGradient><radialGradient id="av-glow"><stop stopColor="#f4d36a" stopOpacity=".4"/><stop offset="1" stopColor="#f4d36a" stopOpacity="0"/></radialGradient></defs>
+          <circle cx="160" cy="145" r="145" fill="url(#av-glow)"/>
+          {copa?<g fill="url(#av-metal)" stroke={metal[0]} strokeWidth="2"><path d="M92 65H45V92Q45 155 108 158L110 140Q65 130 65 85H92M228 65H275V92Q275 155 212 158L210 140Q255 130 255 85H228"/><path d="M85 48H235L222 125Q211 174 172 183V229H202V245H118V229H148V183Q109 174 98 125Z"/><rect x="95" y="245" width="130" height="32" rx="6"/><path d="M95 48H225" strokeWidth="6"/></g>:<g><path d="M90 18H138L180 125H130Z" fill="#204b86" stroke="#d7b75d" strokeWidth="2"/><path d="M230 18H182L140 125H190Z" fill="#16345d" stroke="#d7b75d" strokeWidth="2"/><circle cx="160" cy="184" r="98" fill="url(#av-metal)" stroke={metal[0]} strokeWidth="3"/><circle cx="160" cy="184" r="83" fill="none" stroke={metal[3]} strokeWidth="3"/><circle cx="160" cy="184" r="72" fill="none" stroke={metal[0]} strokeWidth="2" strokeDasharray="2 5"/></g>}
+          <g transform={copa?'translate(160 110)':'translate(160 184)'}><path d="M0 -39L12 -13 40 -10 19 10 25 39 0 24 -25 39 -19 10 -40 -10 -12 -13Z" fill={metal[0]} stroke={metal[3]} strokeWidth="2"/></g>
+          <text x="160" y={copa?266:245} fill={metal[3]} fontSize="12" fontWeight="bold" textAnchor="middle">ALTAMIRA</text>
+        </svg>
+        <h2 style={{color:'#f4d36a',fontSize:27,margin:'0 0 12px'}}>{info.nombre}</h2><h3 style={{color:'#fff',fontSize:23,margin:0}}>{p.jugadorNombre||p.nombre||'Jugador/a'}</h3>
+        <p>{p.categoria} · {p.temporada}</p><p>{formatoFecha(p.fecha)}</p>{p.motivo&&<p>{p.motivo}</p>}
+        {p.archivado&&<p style={{color:'#ffb4a9'}}>Reconocimiento retirado</p>}
+        {info.familia==='Goleadores'&&<section style={{border:'1px solid #caaa35',borderRadius:16,padding:16,background:'#142b46',textAlign:'left'}}><h3 style={{color:'#f4d36a',marginTop:0}}>Goles por equipo rival</h3><p>El desglose oficial por rival y partido todavía no está vinculado a este reconocimiento.</p></section>}
+        </>})()}
+      </dialog>,document.body)}
     </section>
   );
 }
