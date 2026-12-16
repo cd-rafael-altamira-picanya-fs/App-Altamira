@@ -218,15 +218,37 @@ export default function PremiosPanelComplementario({
   const exportarDiploma = async compartir => {
     try {
       if(!jugadorDiploma?.premios?.length || jugadorDiploma.premios.some(p=>p.archivado))return;
-      const canvas=document.createElement('canvas');canvas.width=2000;canvas.height=Math.max(1414,900+Math.ceil(listaPremiosDiploma.length/2)*85);
-      const c=canvas.getContext('2d');c.fillStyle='#fffdf5';c.fillRect(0,0,canvas.width,canvas.height);c.strokeStyle='#caaa35';c.lineWidth=12;c.strokeRect(45,45,1910,canvas.height-90);c.strokeStyle='#102b4e';c.lineWidth=4;c.strokeRect(65,65,1870,canvas.height-130);
-      c.textAlign='center';c.fillStyle='#102b4e';c.font='bold 44px sans-serif';c.fillText('C.D. RAFAEL ALTAMIRA PICANYA',1000,250,1800);
-      const img=new Image();img.src='/escudo.png';await img.decode();c.save();c.beginPath();c.arc(1000,145,65,0,Math.PI*2);c.clip();c.drawImage(img,935,80,130,130);c.restore();
-      c.font='bold 72px serif';c.fillText('Diploma de reconocimiento',1000,380,1800);c.font='36px sans-serif';c.fillText('El club reconoce y agradece a',1000,455);
-      c.fillStyle='#102b4e';c.fillRect(150,490,1700,110);c.fillStyle='#f4d36a';c.font='bold 62px serif';c.fillText(jugadorDiploma.nombre,1000,565,1600);
-      c.fillStyle='#102b4e';c.font='36px sans-serif';c.fillText(jugadorDiploma.categoria,1000,655,1700);c.fillText('Temporada: '+temporadaDiploma,1000,710,1700);
-      c.font='bold 42px serif';c.fillText('Reconocimientos',1000,800);c.font='32px sans-serif';listaPremiosDiploma.forEach((p,i)=>c.fillText('• '+p,i%2?1450:550,875+Math.floor(i/2)*85,820));
-      c.font='30px sans-serif';c.fillText('Picanya, '+fechaEmisionDiploma,1000,canvas.height-155);c.fillText('La Directiva · El Club',1000,canvas.height-100);
+      const hoja=diplomaHojaRef.current;
+      if(!hoja)throw Error('Abre el diploma primero');
+      await document.fonts?.ready;
+      const rect=hoja.getBoundingClientRect();
+      if(!rect.width||!rect.height)throw Error('Diploma no visible');
+      const copia=hoja.cloneNode(true);
+      const originales=[hoja,...hoja.querySelectorAll('*')], clones=[copia,...copia.querySelectorAll('*')];
+      for(let i=0;i<originales.length;i++){
+        const estilo=getComputedStyle(originales[i]);
+        for(const propiedad of estilo)clones[i].style.setProperty(propiedad,estilo.getPropertyValue(propiedad));
+        for(const pseudo of ['::before','::after']){
+          const ps=getComputedStyle(originales[i],pseudo);
+          if(!ps.content||ps.content==='none'||ps.content==='normal')continue;
+          const el=document.createElement('span');
+          for(const propiedad of ps)el.style.setProperty(propiedad,ps.getPropertyValue(propiedad));
+          el.textContent=ps.content==='""'||ps.content==="''"?'':ps.content.replace(/^["']|["']$/g,'');
+          if(pseudo==='::before')clones[i].prepend(el);else clones[i].append(el);
+        }
+        if(originales[i] instanceof HTMLImageElement){
+          const imagen=originales[i];await imagen.decode();
+          const c=document.createElement('canvas');c.width=imagen.naturalWidth;c.height=imagen.naturalHeight;c.getContext('2d').drawImage(imagen,0,0);
+          clones[i].src=c.toDataURL('image/png');clones[i].removeAttribute('srcset');
+        }
+      }
+      copia.style.margin='0';copia.style.transform='none';copia.style.width=rect.width+'px';copia.style.height=rect.height+'px';copia.style.boxSizing='border-box';
+      const wrapper=document.createElementNS('http://www.w3.org/1999/xhtml','div');wrapper.style.width=rect.width+'px';wrapper.style.height=rect.height+'px';wrapper.append(copia);
+      const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+rect.width+'" height="'+rect.height+'"><foreignObject width="100%" height="100%">'+new XMLSerializer().serializeToString(wrapper)+'</foreignObject></svg>';
+      const origen='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+      const imagen=new Image();imagen.src=origen;await imagen.decode();
+      const escala=Math.min(8,Math.max(2,2400/rect.width));const canvas=document.createElement('canvas');canvas.width=Math.ceil(rect.width*escala);canvas.height=Math.ceil(rect.height*escala);
+      canvas.getContext('2d').drawImage(imagen,0,0,canvas.width,canvas.height);
       const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('Imagen no disponible');
       const archivo=new File([blob],'Diploma-Altamira.png',{type:'image/png'});
       if(compartir&&navigator.canShare?.({files:[archivo]})){await navigator.share({files:[archivo],title:'Diploma Altamira'});return;}
