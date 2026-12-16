@@ -1,6 +1,44 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+function SelloDiploma() {
+  const [src, setSrc] = useState('');
+  useEffect(() => {
+    let activo = true;
+    const imagen = new Image();
+    imagen.onload = () => {
+      if (!activo) return;
+      const c = document.createElement('canvas');
+      c.width = c.height = 384;
+      const ctx = c.getContext('2d');
+      if (!ctx) return;
+      const escala = Math.min(380 / imagen.width, 380 / imagen.height);
+      const w = imagen.width * escala, h = imagen.height * escala;
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, 384, 384);
+      ctx.drawImage(imagen, (384-w)/2, (384-h)/2, w, h);
+      const original = ctx.getImageData(0,0,384,384).data;
+      const salida = ctx.createImageData(384,384);
+      for (let y=1;y<383;y++) for(let x=1;x<383;x++) {
+        const i=(y*384+x)*4;
+        let borde=0;
+        for(let k=0;k<3;k++) {
+          const gx=original[i+4+k]-original[i-4+k];
+          const gy=original[i+1536+k]-original[i-1536+k];
+          borde=Math.max(borde,Math.hypot(gx,gy));
+        }
+        salida.data[i]=16; salida.data[i+1]=43; salida.data[i+2]=78;
+        salida.data[i+3]=Math.min(255,Math.max(0,(borde-18)*2.8));
+      }
+      ctx.putImageData(salida,0,0);
+      if(activo) setSrc(c.toDataURL('image/png'));
+    };
+    imagen.src='/escudo.png';
+    return () => { activo=false; };
+  }, []);
+  return src ? <img src={src} alt="Sello del club en tinta azul" style={{width:'100%',height:'100%',objectFit:'contain',borderRadius:'50%'}}/> : null;
+}
+
 const CATALOGO_PREMIOS = [
   { id: 'goleador', nombre: 'Goleador/a', icono: '⚽', familia: 'Rendimiento' },
   { id: 'muro-defensivo', nombre: 'Muro defensivo', icono: '🛡️', familia: 'Rendimiento' },
@@ -840,7 +878,7 @@ export default function PremiosPanelComplementario({
               </div>
               <div className="d1-firmas" style={{alignItems:'center',gap:4,flex:'0 0 15%',minHeight:0,width:'72%',background:'#fff',position:'relative',zIndex:3}}>
                 <div className="d1-firma" style={{padding:0,fontSize:"clamp(6px,1.1vw,11px)"}}>Firma del presidente · Directiva</div>
-                <div style={{flexShrink:0,width:'clamp(22px,4vw,48px)',aspectRatio:'1',border:'2px solid #244c79',borderRadius:'50%',padding:3,boxSizing:'border-box',opacity:.8,transform:'rotate(-9deg)'}}><img src="/escudo.png" alt="Sello gráfico del club" style={{width:'100%',height:'100%',objectFit:'contain',borderRadius:'50%',filter:'grayscale(1) sepia(1) hue-rotate(175deg) saturate(2)',mixBlendMode:'multiply'}}/></div>
+                <div style={{flexShrink:0,width:'clamp(22px,4vw,48px)',aspectRatio:'1',border:'2px solid #244c79',borderRadius:'50%',padding:3,boxSizing:'border-box',opacity:.8,transform:'rotate(-9deg)'}}><SelloDiploma /></div>
                 <div className="d1-firma" style={{padding:0,fontSize:"clamp(6px,1.1vw,11px)"}}>Firma del entrenador/a · {categoriaFirma}</div>
               </div>
               <div style={{textAlign:'center',fontSize:'clamp(5px,.8vw,9px)',color:'#102b4e',flexShrink:0,position:'relative',zIndex:3,background:'#fff',maxWidth:'72%',overflowWrap:'anywhere'}}>Firmas pendientes de autorización · Nº {numeroDiploma || "Pendiente de generar"}</div>
