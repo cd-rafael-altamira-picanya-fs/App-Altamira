@@ -9,26 +9,35 @@ function SelloDiploma() {
     imagen.onload = () => {
       if (!activo) return;
       const c = document.createElement('canvas');
-      c.width = c.height = 384;
+      c.width = c.height = 768;
       const ctx = c.getContext('2d');
       if (!ctx) return;
-      const escala = Math.min(380 / imagen.width, 380 / imagen.height);
+      const escala = Math.min(760 / imagen.width, 760 / imagen.height);
       const w = imagen.width * escala, h = imagen.height * escala;
       ctx.fillStyle = '#fff';
-      ctx.fillRect(0, 0, 384, 384);
-      ctx.drawImage(imagen, (384-w)/2, (384-h)/2, w, h);
-      const original = ctx.getImageData(0,0,384,384).data;
-      const salida = ctx.createImageData(384,384);
-      for (let y=1;y<383;y++) for(let x=1;x<383;x++) {
-        const i=(y*384+x)*4;
+      ctx.fillRect(0, 0, 768, 768);
+      ctx.drawImage(imagen, (768-w)/2, (768-h)/2, w, h);
+      const original = ctx.getImageData(0,0,768,768).data;
+      const salida = ctx.createImageData(768,768);
+      for (let y=1;y<767;y++) for(let x=1;x<767;x++) {
+        const i=(y*768+x)*4;
         let borde=0;
         for(let k=0;k<3;k++) {
           const gx=original[i+4+k]-original[i-4+k];
-          const gy=original[i+1536+k]-original[i-1536+k];
+          const gy=original[i+3072+k]-original[i-3072+k];
           borde=Math.max(borde,Math.hypot(gx,gy));
         }
         salida.data[i]=16; salida.data[i+1]=43; salida.data[i+2]=78;
-        salida.data[i+3]=Math.min(255,Math.max(0,(borde-18)*2.8));
+        salida.data[i+3]=borde >= 24 ? 255 : 0;
+      }
+      const tinta = salida.data.slice();
+      for (let y=2;y<766;y++) for(let x=2;x<766;x++) {
+        const i=(y*768+x)*4;
+        let alpha=0;
+        for(let dy=-2;dy<=2;dy++) for(let dx=-2;dx<=2;dx++) {
+          if(dx*dx+dy*dy<=4) alpha=Math.max(alpha,tinta[i+(dy*768+dx)*4+3]);
+        }
+        salida.data[i]=16; salida.data[i+1]=43; salida.data[i+2]=78; salida.data[i+3]=alpha;
       }
       ctx.putImageData(salida,0,0);
       if(activo) setSrc(c.toDataURL('image/png'));
@@ -36,7 +45,7 @@ function SelloDiploma() {
     imagen.src='/escudo.png';
     return () => { activo=false; };
   }, []);
-  return src ? <img src={src} alt="Sello del club en tinta azul" style={{width:'100%',height:'100%',objectFit:'contain',borderRadius:'50%'}}/> : null;
+  return src ? <img src={src} alt="Sello del club en tinta azul" style={{width:'100%',height:'100%',objectFit:'contain',display:'block'}}/> : null;
 }
 
 const CATALOGO_PREMIOS = [
@@ -878,7 +887,7 @@ export default function PremiosPanelComplementario({
               </div>
               <div className="d1-firmas" style={{alignItems:'center',gap:4,flex:'0 0 15%',minHeight:0,width:'72%',background:'#fff',position:'relative',zIndex:3}}>
                 <div className="d1-firma" style={{padding:0,fontSize:"clamp(6px,1.1vw,11px)"}}>Firma del presidente · Directiva</div>
-                <div style={{flexShrink:0,width:'clamp(22px,4vw,48px)',aspectRatio:'1',border:'2px solid #244c79',borderRadius:'50%',padding:3,boxSizing:'border-box',opacity:.8,transform:'rotate(-9deg)'}}><SelloDiploma /></div>
+                <div style={{flexShrink:0,width:'clamp(22px,4vw,48px)',aspectRatio:'1',padding:0,boxSizing:'border-box',opacity:1,transform:'none'}}><SelloDiploma /></div>
                 <div className="d1-firma" style={{padding:0,fontSize:"clamp(6px,1.1vw,11px)"}}>Firma del entrenador/a · {categoriaFirma}</div>
               </div>
               <div style={{textAlign:'center',fontSize:'clamp(5px,.8vw,9px)',color:'#102b4e',flexShrink:0,position:'relative',zIndex:3,background:'#fff',maxWidth:'72%',overflowWrap:'anywhere'}}>Firmas pendientes de autorización · Nº {numeroDiploma || "Pendiente de generar"}</div>
