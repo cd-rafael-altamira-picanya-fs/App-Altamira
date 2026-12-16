@@ -118,7 +118,7 @@ const ajustarMarcoDiploma = marco => {
 
 export default function PremiosPanelComplementario({
   registros = [], automaticas = [], temporadaActual = '2026/27',
-  categoria = 'todo', temporada = 'actual', ultimaActualizacion = '', mostrarAvisoClub, partidosPremios = [], obtenerActaPremio
+  categoria = 'todo', temporada = 'actual', ultimaActualizacion = '', mostrarAvisoClub, partidosPremios = [], obtenerActaPremio, soloVitrina = false
 }) {
   const [premioAbierto, setPremioAbierto] = useState(null);
   const artePremioRef = useRef(null);
@@ -391,6 +391,7 @@ export default function PremiosPanelComplementario({
 
   return (
     <section style={{display:'grid',gap:11,marginTop:14}}>
+      {soloVitrina ? <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:12}}>{registros.map(p=>{const info=nombrePremio(p);return <button key={p.id} type="button" onClick={()=>setPremioAbierto(p)} style={{border:'1px solid #caaa35',borderRadius:14,padding:14,textAlign:'center',background:'#102b4e',color:'#fff'}}><span style={{display:'block',fontSize:42}}>{info.icono}</span><strong style={{color:'#f4d36a'}}>{info.nombre}</strong><p>{p.motivo}</p><small>{p.temporada}</small></button>})}</div> : <>
       <style>{`
         /* Estilo corporativo de las tarjetas de reconocimientos, independiente del diploma. */
         @media screen {
@@ -760,6 +761,7 @@ export default function PremiosPanelComplementario({
           })}
         </div> : <p style={{fontSize:11,color:'#64748b'}}>El historial aparecerá cuando existan reconocimientos.</p>}
       </section>
+      </>}
       {premioAbierto && createPortal(<dialog open aria-label="Trofeo virtual" style={{position:'fixed',inset:0,margin:0,width:'100%',maxWidth:'none',height:'100dvh',maxHeight:'none',boxSizing:'border-box',border:0,zIndex:2147483647,overflowY:'auto',background:'radial-gradient(ellipse at 50% 30%,#294b70,#08172e 65%,#040c19)',color:'#fff',padding:'max(18px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom))',textAlign:'center'}}>
         <style>{`@keyframes altamiraTrofeoEntrada {from{opacity:0;transform:translateY(16px) scale(.92)}to{opacity:1;transform:none}} @media(prefers-reduced-motion:no-preference){.altamira-trofeo-arte{animation:altamiraTrofeoEntrada .65s ease-out both}}`}</style>
         <button autoFocus type="button" onClick={()=>setPremioAbierto(null)} style={{display:'block',marginLeft:'auto',border:'1px solid #d5b75b',borderRadius:24,padding:'10px 18px',background:'#142b46',color:'#fff'}}>Cerrar ×</button>
