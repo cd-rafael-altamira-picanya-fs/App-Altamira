@@ -121,6 +121,35 @@ export default function PremiosPanelComplementario({
   categoria = 'todo', temporada = 'actual', ultimaActualizacion = '', mostrarAvisoClub, partidosPremios = [], obtenerActaPremio
 }) {
   const [premioAbierto, setPremioAbierto] = useState(null);
+  const artePremioRef = useRef(null);
+  const exportarPremio = async compartir => {
+    try {
+      const p = premioAbierto, svg = artePremioRef.current;
+      if (!p || !svg) return;
+      const canvas = document.createElement('canvas');
+      canvas.width=1080; canvas.height=1600;
+      const ctx=canvas.getContext('2d');
+      const fondo=ctx.createRadialGradient(540,480,20,540,650,1100);
+      fondo.addColorStop(0,'#294b70'); fondo.addColorStop(1,'#040c19');
+      ctx.fillStyle=fondo; ctx.fillRect(0,0,1080,1600);
+      ctx.strokeStyle='#caaa35';ctx.lineWidth=5;ctx.strokeRect(28,28,1024,1544);
+      const cargar = src => new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=src;});
+      const copia=svg.cloneNode(true);copia.setAttribute('xmlns','http://www.w3.org/2000/svg');copia.setAttribute('width','800');copia.setAttribute('height','800');
+      const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copia)],{type:'image/svg+xml;charset=utf-8'}));
+      try {const imagen=await cargar(url);ctx.drawImage(imagen,140,210,800,800);} finally {URL.revokeObjectURL(url);}
+      try {const escudo=await cargar('/escudo.png');const escala=Math.min(110/escudo.width,110/escudo.height);ctx.drawImage(escudo,540-escudo.width*escala/2,65,escudo.width*escala,escudo.height*escala);} catch {}
+      ctx.textAlign='center';ctx.fillStyle='#f4d36a';ctx.font='bold 30px sans-serif';ctx.fillText('C.D. RAFAEL ALTAMIRA PICANYA',540,205,970);
+      ctx.font='bold 48px sans-serif';ctx.fillText(nombrePremio(p).nombre,540,1060,960);
+      ctx.fillStyle='#fff';ctx.font='bold 44px sans-serif';ctx.fillText(p.jugadorNombre||p.nombre||'Jugador/a',540,1140,960);
+      ctx.font='32px sans-serif';ctx.fillText([p.categoria,p.temporada].filter(Boolean).join(' · '),540,1205,960);ctx.fillText(formatoFecha(p.fecha),540,1260,960);
+      if(p.archivado){ctx.fillStyle='#ffb4a9';ctx.fillText('Reconocimiento retirado',540,1320,960);}
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+      if(!blob) throw new Error('No se pudo crear la imagen');
+      const archivo=new File([blob],'Trofeo-Altamira.png',{type:'image/png'});
+      if(compartir && navigator.canShare?.({files:[archivo]})){await navigator.share({files:[archivo],title:'Reconocimiento Altamira'});return;}
+      const descarga=URL.createObjectURL(blob);const enlace=document.createElement('a');enlace.href=descarga;enlace.download=archivo.name;document.body.appendChild(enlace);enlace.click();enlace.remove();setTimeout(()=>URL.revokeObjectURL(descarga),30000);
+    } catch(e) {if(e.name!=='AbortError') mostrarAvisoClub?.('No se pudo exportar el trofeo. Inténtalo de nuevo.');}
+  };
   useEffect(() => {
     if (!premioAbierto) return;
     const previo = document.body.style.overflow;
@@ -732,7 +761,7 @@ export default function PremiosPanelComplementario({
         <img src="/escudo.png" alt="Escudo del club" style={{width:68,height:68,objectFit:'contain'}}/>
         <p style={{color:'#f4d36a',fontSize:12,letterSpacing:2}}>C.D. RAFAEL ALTAMIRA PICANYA</p>
         {(() => {const p=premioAbierto, info=nombrePremio(p), id=String(p.medallaId||''), plata=id==='goleador-10'||id==='partidos-25', bronce=id==='goleador-5'||id==='partidos-10', copa=/20$|hat-trick|mvp|temporada|leyenda/.test(id), metal=plata?['#ffffff','#8999ab','#dce6f2','#475569']:bronce?['#ffe1b3','#a65d30','#e6a56a','#62351d']:['#fff4ba','#b37b17','#f5d477','#69420b'];return <>
-        <svg className="altamira-trofeo-arte" viewBox="0 0 320 320" style={{width:'min(85vw,340px)',display:'block',margin:'0 auto',filter:'drop-shadow(0 15px 20px #0009)'}} aria-hidden="true">
+        <svg ref={artePremioRef} className="altamira-trofeo-arte" viewBox="0 0 320 320" style={{width:'min(85vw,340px)',display:'block',margin:'0 auto',filter:'drop-shadow(0 15px 20px #0009)'}} aria-hidden="true">
           <defs><linearGradient id="av-metal" x1="0" x2="1" y1="0" y2="1"><stop stopColor={metal[0]}/><stop offset=".3" stopColor={metal[1]}/><stop offset=".5" stopColor={metal[2]}/><stop offset=".8" stopColor={metal[3]}/><stop offset="1" stopColor={metal[0]}/></linearGradient><radialGradient id="av-glow"><stop stopColor="#f4d36a" stopOpacity=".4"/><stop offset="1" stopColor="#f4d36a" stopOpacity="0"/></radialGradient></defs>
           <circle cx="160" cy="145" r="145" fill="url(#av-glow)"/>
           {copa?<g fill="url(#av-metal)" stroke={metal[0]} strokeWidth="2"><path d="M92 65H45V92Q45 155 108 158L110 140Q65 130 65 85H92M228 65H275V92Q275 155 212 158L210 140Q255 130 255 85H228"/><path d="M85 48H235L222 125Q211 174 172 183V229H202V245H118V229H148V183Q109 174 98 125Z"/><rect x="95" y="245" width="130" height="32" rx="6"/><path d="M95 48H225" strokeWidth="6"/></g>:<g><path d="M90 18H138L180 125H130Z" fill="#204b86" stroke="#d7b75d" strokeWidth="2"/><path d="M230 18H182L140 125H190Z" fill="#16345d" stroke="#d7b75d" strokeWidth="2"/><circle cx="160" cy="184" r="98" fill="url(#av-metal)" stroke={metal[0]} strokeWidth="3"/><circle cx="160" cy="184" r="83" fill="none" stroke={metal[3]} strokeWidth="3"/><circle cx="160" cy="184" r="72" fill="none" stroke={metal[0]} strokeWidth="2" strokeDasharray="2 5"/></g>}
@@ -744,6 +773,10 @@ export default function PremiosPanelComplementario({
         {p.archivado&&<p style={{color:'#ffb4a9'}}>Reconocimiento retirado</p>}
         {info.familia==='Goleadores'&&<section style={{border:'1px solid #caaa35',borderRadius:16,padding:16,background:'#142b46',textAlign:'left'}}><h3 style={{color:'#f4d36a',marginTop:0}}>Goles por equipo rival</h3><p>Goles identificados en las actas guardadas de la temporada (no necesariamente los del momento de concesión).</p>{(() => {const filas=golesPorRivalPremio(p,partidosPremios,obtenerActaPremio);return filas.length ? filas.map(f=><div key={f.rival} style={{display:'flex',justifyContent:'space-between',gap:12,padding:'12px 0',borderBottom:'1px solid #53627a'}}><span>{f.rival}</span><strong style={{color:'#f4d36a',whiteSpace:'nowrap'}}>{f.goles} {f.goles===1?'gol':'goles'}</strong></div>) : <p>No hay goles verificables vinculados a este nombre en las actas guardadas.</p>})()}</section>}
         </>})()}
+        <div style={{display:'grid',gap:10,margin:'24px auto',maxWidth:480}}>
+          <button type="button" onClick={()=>exportarPremio(false)} style={{padding:14,borderRadius:12,background:'#d9b94e',color:'#08172e',fontWeight:700,border:0}}>Descargar trofeo</button>
+          <button type="button" onClick={()=>exportarPremio(true)} style={{padding:14,borderRadius:12,background:'#142b46',color:'#fff',border:'1px solid #d9b94e'}}>Compartir trofeo</button>
+        </div>
       </dialog>,document.body)}
     </section>
   );
