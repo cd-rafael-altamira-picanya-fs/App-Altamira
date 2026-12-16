@@ -267,7 +267,7 @@ export default function PremiosPanelComplementario({
       const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('Imagen no disponible');
       if(imprimir){
         const url=URL.createObjectURL(blob);
-        ventana.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Diploma Altamira</title><style>@page{size:A4 landscape;margin:0}html,body{margin:0;padding:0;background:white}img{display:block;width:297mm;height:210mm;object-fit:contain;break-inside:avoid}</style></head><body></body></html>');
+        ventana.document.write('<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Diploma Altamira</title><style>@page{size:297mm 210mm;margin:0}html,body{margin:0;padding:0;background:white;width:297mm;height:210mm}img{display:block;width:297mm;height:210mm;object-fit:contain;break-inside:avoid}@media print and (orientation:portrait){html,body{width:210mm;height:297mm;overflow:hidden}img{position:absolute;top:0;left:210mm;transform-origin:top left;transform:rotate(90deg)}}</style></head><body></body></html>');
         ventana.document.close();
         const img=ventana.document.createElement('img');img.src=url;ventana.document.body.append(img);
         await img.decode();ventana.onafterprint=()=>{URL.revokeObjectURL(url);ventana.close();};ventana.focus();ventana.print();return;
