@@ -12381,6 +12381,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
             <React.Suspense fallback={<p role="status" className="info-card-sub">Cargando reconocimientos…</p>}>
               <PremiosPanelComplementario
                 mostrarAvisoClub={mostrarAlerta}
+                partidosPremios={partidosLista}
+                obtenerActaPremio={obtenerActaRespaldoPorCategoria}
                 registros={medallasDatos.registros || []}
                 automaticas={medallasDatos.automaticas || []}
                 temporadaActual={medallasDatos.temporadaActual}
