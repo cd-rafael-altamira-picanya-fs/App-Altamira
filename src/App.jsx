@@ -12559,7 +12559,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   <button type="button" className="btn-rsvp" onClick={cargarHistorialJugadores} disabled={historialCargando}>{historialCargando ? 'Actualizando…' : 'Actualizar'}</button>
                 </div>
                 <p style={{ opacity: .8, margin: '8px 0 12px' }}>Altas y bajas del club. Los cambios de categoría actualizan la ficha sin mostrar la categoría anterior.</p>
-                <div className="category-bar section-switcher" style={{ margin: '12px 0' }}>
+                <style>{`html body #root .historial-contraste .historial-category-switcher button.category-pill {user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;min-height:44px;background:#0b192b!important;border:1px solid #d5e0ec!important;color:#e2e8f0!important;border-radius:12px!important;} html body #root .historial-contraste .historial-category-switcher button.category-pill.active {background:#173653!important;border:2px solid #caaa35!important;color:#f4d36a!important;} html body #root .historial-contraste .historial-category-switcher button.category-pill.active span:not(.signo-mujer) {color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;}`}</style>
+                <div className="category-bar section-switcher historial-category-switcher" style={{ margin: '12px 0' }}>
                   {CATEGORIAS_VISIBLES_CLUB.map((cat) => {
                     const activa = normalizarCategoria(categoriaHistorialActiva) === normalizarCategoria(cat);
                     return (
