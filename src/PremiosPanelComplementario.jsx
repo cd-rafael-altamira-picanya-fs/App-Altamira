@@ -86,7 +86,13 @@ function golesPorRivalPremio(premio, partidos, respaldo) {
     const acta = p.codActa || a?.codActa || p.urlPartido || a?.urlPartido;
     if (!rival || !acta) continue;
     for (const g of [...(p.goleadores?.[lado] || []), ...(a?.goleadores?.[lado] || [])]) {
-      if (g.ownGoal || normalizarPremio(g.nombre) !== nombre) continue;
+      if (g.ownGoal) continue;
+      const nombreGol = normalizarPremio(g.nombre);
+      const alineacion = [...(p[lado==='local'?'actaLocal':'actaVisitante']?.titulares || a?.[lado==='local'?'actaLocal':'actaVisitante']?.titulares || []), ...(p[lado==='local'?'actaLocal':'actaVisitante']?.suplentes || a?.[lado==='local'?'actaLocal':'actaVisitante']?.suplentes || [])];
+      const dorsal = String(g.dorsal ?? '').trim();
+      const candidatos = dorsal && /^\d+$/.test(dorsal) ? alineacion.filter(j => String(j.dorsal ?? '').trim() && Number(j.dorsal) === Number(dorsal)) : [];
+      const coincideDorsal = candidatos.length === 1 && normalizarPremio(candidatos[0].nombre) === nombre;
+      if (nombreGol !== nombre && !coincideDorsal) continue;
       for (const m of String(g.minutos ?? g.minuto ?? '').split(',')) {
         const minuto = m.trim().replace(/['’′.]/g,'').replace(/min/gi,'').trim();
         if (!/^\d+(?:\+\d+)?$/.test(minuto)) continue;
