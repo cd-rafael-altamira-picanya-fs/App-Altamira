@@ -13971,7 +13971,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   handleAbrirEditarPerfil={handleAbrirEditarPerfil}
                 />
 
-                {perfil?.rol === 'Jugador' && perfil.authUid && !perfil.gestionProfileId && <VitrinaPersonalAltamira key={perfil.authUid} uid={perfil.authUid} />}
+                {perfil?.rol === 'Jugador' && perfil.authUid && !perfil.gestionProfileId && <VitrinaPersonalAltamira key={perfil.authUid} uid={perfil.authUid} partidos={partidosLista} respaldo={obtenerActaRespaldoPorCategoria} />}
                 {perfil?.rol === 'Jugador' && <EstadisticasIndividuales perfil={perfil} partidos={partidosLista} plantilla={plantilla} />}
                 {sesionIniciada && perfil?.rol === 'Jugador' && !perfil?.gestionProfileId && perfil?.authUid && <PanelMisConvocatorias key={perfil.authUid} uid={perfil.authUid} partidos={partidosLista} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelFichaPrivada key={perfil.id} perfilId={perfil.id} />}
@@ -14697,7 +14697,7 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
   </section>;
 }
 
-function VitrinaPersonalAltamira({uid}) {
+function VitrinaPersonalAltamira({uid,partidos,respaldo}) {
   const [estado,setEstado]=React.useState({cargando:true,registros:[]});
   React.useEffect(()=>{
     let activo=true;
@@ -14715,6 +14715,6 @@ function VitrinaPersonalAltamira({uid}) {
   },[uid]);
   return <section className="card form-box" style={{background:'linear-gradient(145deg,#173653,#08172e)',border:'1px solid #caaa35',color:'#fff'}}>
     <h3 style={{color:'#f4d36a',display:'flex',alignItems:'center',gap:8}}><Trophy size={22}/> Mi vitrina de trofeos</h3>
-    {estado.cargando?<p>Cargando reconocimientos…</p>:estado.error?<p>{estado.error}</p>:!estado.vinculado?<p>Solicita a Directiva la vinculación de tu ficha deportiva.</p>:!estado.registros.length?<p>Tus próximos reconocimientos aparecerán aquí.</p>:<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:12}}>{estado.registros.map(m=><div key={m.id} style={{border:'1px solid #caaa35',borderRadius:14,padding:12,textAlign:'center',background:'#102b4e'}}><Trophy size={48} color="#f4d36a"/><div style={{color:'#f4d36a',fontWeight:700}}>{String(m.medallaId||'Reconocimiento').replace(/-/g,' ')}</div><p>{m.motivo}</p><small>{m.temporada}</small></div>)}</div>}
+    {estado.cargando?<p>Cargando reconocimientos…</p>:estado.error?<p>{estado.error}</p>:!estado.vinculado?<p>Solicita a Directiva la vinculación de tu ficha deportiva.</p>:!estado.registros.length?<p>Tus próximos reconocimientos aparecerán aquí.</p>:<React.Suspense fallback={<p>Cargando trofeos…</p>}><PremiosPanelComplementario soloVitrina registros={estado.registros} partidosPremios={partidos} obtenerActaPremio={respaldo} mostrarAvisoClub={mensaje=>window.alert(mensaje)}/></React.Suspense>}
   </section>;
 }
