@@ -140,7 +140,7 @@ export default function PremiosPanelComplementario({
   const exportarPremio = async compartir => {
     try {
       const p = premioAbierto, svg = artePremioRef.current;
-      if (!p || !svg) return;
+      if (!p || p.archivado || !svg) return;
       const canvas = document.createElement('canvas');
       const filas = nombrePremio(p).familia==='Goleadores' ? detalleOficial(p) : [];
       canvas.width=1080; canvas.height=1600 + (filas.length ? 110 + filas.reduce((n,f)=>n+65+f.detalles.length*48,0) : 0);
@@ -783,22 +783,22 @@ export default function PremiosPanelComplementario({
         <img src="/escudo.png" alt="Escudo del club" style={{width:68,height:68,objectFit:'contain',borderRadius:'50%',clipPath:'circle(49% at 50% 50%)'}}/>
         <p style={{color:'#f4d36a',fontSize:12,letterSpacing:2}}>C.D. RAFAEL ALTAMIRA PICANYA</p>
         {(() => {const p=premioAbierto, info=nombrePremio(p), id=String(p.medallaId||''), plata=id==='goleador-10'||id==='partidos-25', bronce=id==='goleador-5'||id==='partidos-10', copa=/20$|hat-trick|mvp|temporada|leyenda/.test(id), metal=plata?['#ffffff','#8999ab','#dce6f2','#475569']:bronce?['#ffe1b3','#a65d30','#e6a56a','#62351d']:['#fff4ba','#b37b17','#f5d477','#69420b'];return <>
-        <svg ref={artePremioRef} className="altamira-trofeo-arte" viewBox="0 0 320 320" style={{width:'min(85vw,340px)',display:'block',margin:'0 auto',filter:'drop-shadow(0 15px 20px #0009)'}} aria-hidden="true">
+        {!p.archivado && <svg ref={artePremioRef} className="altamira-trofeo-arte" viewBox="0 0 320 320" style={{width:'min(85vw,340px)',display:'block',margin:'0 auto',filter:'drop-shadow(0 15px 20px #0009)'}} aria-hidden="true">
           <defs><linearGradient id="av-metal" x1="0" x2="1" y1="0" y2="1"><stop stopColor={metal[0]}/><stop offset=".3" stopColor={metal[1]}/><stop offset=".5" stopColor={metal[2]}/><stop offset=".8" stopColor={metal[3]}/><stop offset="1" stopColor={metal[0]}/></linearGradient><radialGradient id="av-glow"><stop stopColor="#f4d36a" stopOpacity=".4"/><stop offset="1" stopColor="#f4d36a" stopOpacity="0"/></radialGradient></defs>
           <circle cx="160" cy="145" r="145" fill="url(#av-glow)"/>
           {copa?<g fill="url(#av-metal)" stroke={metal[0]} strokeWidth="2"><path d="M92 65H45V92Q45 155 108 158L110 140Q65 130 65 85H92M228 65H275V92Q275 155 212 158L210 140Q255 130 255 85H228"/><path d="M85 48H235L222 125Q211 174 172 183V229H202V245H118V229H148V183Q109 174 98 125Z"/><rect x="95" y="245" width="130" height="32" rx="6"/><path d="M95 48H225" strokeWidth="6"/></g>:<g><path d="M90 18H138L180 125H130Z" fill="#204b86" stroke="#d7b75d" strokeWidth="2"/><path d="M230 18H182L140 125H190Z" fill="#16345d" stroke="#d7b75d" strokeWidth="2"/><circle cx="160" cy="184" r="98" fill="url(#av-metal)" stroke={metal[0]} strokeWidth="3"/><circle cx="160" cy="184" r="83" fill="none" stroke={metal[3]} strokeWidth="3"/><circle cx="160" cy="184" r="72" fill="none" stroke={metal[0]} strokeWidth="2" strokeDasharray="2 5"/></g>}
           <g transform={copa?'translate(160 110)':'translate(160 184)'}><path d="M0 -39L12 -13 40 -10 19 10 25 39 0 24 -25 39 -19 10 -40 -10 -12 -13Z" fill={metal[0]} stroke={metal[3]} strokeWidth="2"/></g>
           <text x="160" y={copa?266:245} fill={metal[3]} fontSize="12" fontWeight="bold" textAnchor="middle">ALTAMIRA</text>
-        </svg>
+        </svg>}
         <h2 style={{color:'#f4d36a',fontSize:27,margin:'0 0 12px'}}>{info.nombre}</h2><h3 style={{color:'#fff',fontSize:23,margin:0}}>{p.jugadorNombre||p.nombre||'Jugador/a'}</h3>
         <p>{p.categoria} · {p.temporada}</p><p>{formatoFecha(p.fecha)}</p>{p.motivo&&<p>{p.motivo}</p>}
         {p.archivado&&<p style={{color:'#ffb4a9'}}>Reconocimiento retirado</p>}
-        {info.familia==='Goleadores'&&<section style={{border:'1px solid #caaa35',borderRadius:16,padding:16,background:'#142b46',textAlign:'left'}}><h3 style={{color:'#f4d36a',marginTop:0}}>Goles por equipo rival</h3><p>Goles identificados en las actas guardadas de la temporada, ordenados por fecha. El detalle puede estar incompleto.</p>{(() => {const filas=detalleOficial(p);return filas.length ? filas.map(f=><div key={f.rival} style={{display:'flex',justifyContent:'space-between',gap:12,padding:'12px 0',borderBottom:'1px solid #53627a'}}><div><span>{f.rival}</span>{f.detalles.map((d,i)=><div key={i} style={{fontSize:14,marginTop:6,color:'#dbe7f5'}}>{formatoFecha(d.fecha)} · Minuto {d.minuto}</div>)}</div><strong style={{color:'#f4d36a',whiteSpace:'nowrap'}}>{f.goles} {f.goles===1?'gol':'goles'}</strong></div>) : <p>No hay goles verificables vinculados a este nombre en las actas guardadas.</p>})()}</section>}
+        {!p.archivado&&info.familia==='Goleadores'&&<section style={{border:'1px solid #caaa35',borderRadius:16,padding:16,background:'#142b46',textAlign:'left'}}><h3 style={{color:'#f4d36a',marginTop:0}}>Goles por equipo rival</h3><p>Goles identificados en las actas guardadas de la temporada, ordenados por fecha. El detalle puede estar incompleto.</p>{(() => {const filas=detalleOficial(p);return filas.length ? filas.map(f=><div key={f.rival} style={{display:'flex',justifyContent:'space-between',gap:12,padding:'12px 0',borderBottom:'1px solid #53627a'}}><div><span>{f.rival}</span>{f.detalles.map((d,i)=><div key={i} style={{fontSize:14,marginTop:6,color:'#dbe7f5'}}>{formatoFecha(d.fecha)} · Minuto {d.minuto}</div>)}</div><strong style={{color:'#f4d36a',whiteSpace:'nowrap'}}>{f.goles} {f.goles===1?'gol':'goles'}</strong></div>) : <p>No hay goles verificables vinculados a este nombre en las actas guardadas.</p>})()}</section>}
         </>})()}
-        <div style={{display:'grid',gap:10,margin:'24px auto',maxWidth:480}}>
+        {!premioAbierto.archivado && <div style={{display:'grid',gap:10,margin:'24px auto',maxWidth:480}}>
           <button type="button" onClick={()=>exportarPremio(false)} style={{padding:14,borderRadius:12,background:'#d9b94e',color:'#08172e',fontWeight:700,border:0}}>Descargar trofeo</button>
           <button type="button" onClick={()=>exportarPremio(true)} style={{padding:14,borderRadius:12,background:'#142b46',color:'#fff',border:'1px solid #d9b94e'}}>Compartir trofeo</button>
-        </div>
+        </div>}
       </dialog>,document.body)}
     </section>
   );
