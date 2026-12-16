@@ -215,6 +215,24 @@ export default function PremiosPanelComplementario({
     return [...conteo.entries()].sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0], 'es'));
   }, [activos]);
   const totalCategorias = new Set(activos.map(p => p.categoria).filter(Boolean)).size;
+  const exportarDiploma = async compartir => {
+    try {
+      if(!jugadorDiploma?.premios?.length || jugadorDiploma.premios.some(p=>p.archivado))return;
+      const canvas=document.createElement('canvas');canvas.width=2000;canvas.height=Math.max(1414,900+Math.ceil(listaPremiosDiploma.length/2)*85);
+      const c=canvas.getContext('2d');c.fillStyle='#fffdf5';c.fillRect(0,0,canvas.width,canvas.height);c.strokeStyle='#caaa35';c.lineWidth=12;c.strokeRect(45,45,1910,canvas.height-90);c.strokeStyle='#102b4e';c.lineWidth=4;c.strokeRect(65,65,1870,canvas.height-130);
+      c.textAlign='center';c.fillStyle='#102b4e';c.font='bold 44px sans-serif';c.fillText('C.D. RAFAEL ALTAMIRA PICANYA',1000,250,1800);
+      const img=new Image();img.src='/escudo.png';await img.decode();c.save();c.beginPath();c.arc(1000,145,65,0,Math.PI*2);c.clip();c.drawImage(img,935,80,130,130);c.restore();
+      c.font='bold 72px serif';c.fillText('Diploma de reconocimiento',1000,380,1800);c.font='36px sans-serif';c.fillText('El club reconoce y agradece a',1000,455);
+      c.fillStyle='#102b4e';c.fillRect(150,490,1700,110);c.fillStyle='#f4d36a';c.font='bold 62px serif';c.fillText(jugadorDiploma.nombre,1000,565,1600);
+      c.fillStyle='#102b4e';c.font='36px sans-serif';c.fillText(jugadorDiploma.categoria,1000,655,1700);c.fillText('Temporada: '+temporadaDiploma,1000,710,1700);
+      c.font='bold 42px serif';c.fillText('Reconocimientos',1000,800);c.font='32px sans-serif';listaPremiosDiploma.forEach((p,i)=>c.fillText('• '+p,i%2?1450:550,875+Math.floor(i/2)*85,820));
+      c.font='30px sans-serif';c.fillText('Picanya, '+fechaEmisionDiploma,1000,canvas.height-155);c.fillText('La Directiva · El Club',1000,canvas.height-100);
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('Imagen no disponible');
+      const archivo=new File([blob],'Diploma-Altamira.png',{type:'image/png'});
+      if(compartir&&navigator.canShare?.({files:[archivo]})){await navigator.share({files:[archivo],title:'Diploma Altamira'});return;}
+      const url=URL.createObjectURL(blob);const enlace=document.createElement('a');enlace.href=url;enlace.download=archivo.name;enlace.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+    }catch(e){if(e.name!=='AbortError')mostrarAvisoClub?.('No se pudo exportar el diploma.');}
+  };
   const imprimirDiploma = () => {
     if (!jugadorDiploma) return;
     const hojaOriginal = diplomaHojaRef.current;
@@ -406,7 +424,8 @@ export default function PremiosPanelComplementario({
 
   return (
     <section style={{display:'grid',gap:11,marginTop:14}}>
-      {soloVitrina ? <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:12}}>{registros.map(p=>{const info=nombrePremio(p);return <button key={p.id} type="button" onClick={()=>setPremioAbierto(p)} style={{border:'1px solid #caaa35',borderRadius:14,padding:14,textAlign:'center',background:'#102b4e',color:'#fff'}}><span style={{display:'block',fontSize:42}}>{info.icono}</span><strong style={{color:'#f4d36a'}}>{info.nombre}</strong><p>{p.motivo}</p><small>{p.temporada}</small></button>})}</div> : <>
+      {soloVitrina ? <><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:12}}>{registros.filter(p=>!p.archivado).map(p=>{const info=nombrePremio(p);return <button key={p.id} type="button" onClick={()=>setPremioAbierto(p)} style={{border:'1px solid #caaa35',borderRadius:14,padding:14,textAlign:'center',background:'#102b4e',color:'#fff'}}><span style={{display:'block',fontSize:42}}>{info.icono}</span><strong style={{color:'#f4d36a'}}>{info.nombre}</strong><p>{p.motivo}</p><small>{p.temporada}</small></button>})}</div>{jugadores.map(j=><button key={j.key} type="button" className="btn-primary" onClick={()=>setJugadorDiploma(j)}>Ver diploma</button>)}</> : null}
+
       <style>{`
         /* Estilo corporativo de las tarjetas de reconocimientos, independiente del diploma. */
         @media screen {
@@ -664,6 +683,7 @@ export default function PremiosPanelComplementario({
           }
         }
       `}</style>
+      {!soloVitrina && <>
       <section className="card" style={{padding:13,background:'radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%)',border:'1px solid rgba(202,170,53,.7)',color:'#fff'}}>
         <strong className="premios-texto-dorado" style={{color:'#f4d36a'}}>🏆 Resumen de temporada · {temporada === 'todas' ? 'Todas las temporadas' : temporadaActual}</strong>
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(105px,1fr))',gap:8,marginTop:10}}>
@@ -709,6 +729,7 @@ export default function PremiosPanelComplementario({
         </div> : <p style={{fontSize:11,color:'#64748b'}}>No hay jugadores reconocidos en esta selección.</p>}
       </section>
 
+      </>}
       {jugadorDiploma && <section className="card premios-panel-diploma" style={{width:'100%',maxWidth:'100%',minWidth:0,boxSizing:'border-box',overflow:'hidden',padding:14,background:"#fff",color:"#102b4e",border:"2px solid #caaa35"}}>
         <div className="premios-diploma-print premios-diploma-modelo1">
           <div className="d1-hoja" ref={diplomaHojaRef} style={{"--d1-columns": listaPremiosDiploma.length > 20 ? 3 : 2}}>
@@ -756,10 +777,10 @@ export default function PremiosPanelComplementario({
             </div>
           </div>
         </div>
-        <div className="premios-no-print" style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}><button type="button" className="btn-primary" onClick={imprimirDiploma}>Imprimir / Guardar como PDF</button><button type="button" className="btn-rsvp" onClick={() => setJugadorDiploma(null)}>Cerrar diploma</button></div>
+        <div className="premios-no-print" style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}><button type="button" className="btn-primary" onClick={imprimirDiploma}>Imprimir / Guardar como PDF</button><button type="button" className="btn-primary" onClick={()=>exportarDiploma(false)}>Descargar diploma</button><button type="button" className="btn-rsvp" onClick={()=>exportarDiploma(true)}>Compartir diploma</button><button type="button" className="btn-rsvp" onClick={() => setJugadorDiploma(null)}>Cerrar diploma</button></div>
       </section>}
 
-      <section className="card premios-historial-panel" style={{padding:13,background:'radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%)',border:'1px solid #caaa35',color:'#000000'}}>
+      {!soloVitrina && <><section className="card premios-historial-panel" style={{padding:13,background:'radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%)',border:'1px solid #caaa35',color:'#000000'}}>
         <strong>🕘 Historial de reconocimientos</strong>
         {premiosFiltrados.length ? <div style={{display:'grid',gap:8,marginTop:9}}>
           {[...premiosFiltrados].sort((a,b) => (fechaSegura(b.fecha || b.retiradoEn)?.getTime() || 0) - (fechaSegura(a.fecha || a.retiradoEn)?.getTime() || 0)).map(p => {
