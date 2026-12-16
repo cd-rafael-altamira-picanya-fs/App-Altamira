@@ -418,6 +418,17 @@ export default function PremiosPanelComplementario({
           body .premios-diploma-modelo1 .d1-cabecera { padding-right:12% !important; }
           body .premios-diploma-modelo1 .d1-firmas { width:68% !important; }
         }
+      
+        /* Ajuste final exclusivo de impresión: dimensiones físicas y tipografía estable. */
+        body .premios-diploma-modelo1 .d1-cabecera { flex:0 0 17% !important; height:17% !important; padding:0 9% 0 15% !important; }
+        body .premios-diploma-modelo1 .d1-club { font-size:23pt !important; letter-spacing:0 !important; }
+        body .premios-diploma-modelo1 .d1-bandas.arriba { width:21% !important; height:12% !important; }
+        body .premios-diploma-modelo1 .d1-contenido { flex:1 1 0 !important; justify-content:center !important; gap:3mm !important; padding:2mm 10% !important; }
+        body .premios-diploma-modelo1 .d1-firmas { flex:0 0 13% !important; width:78% !important; font-size:12pt !important; }
+        body .premios-diploma-modelo1 .d1-firma { font-size:12pt !important; line-height:1.2 !important; padding-bottom:0 !important; }
+        body .premios-diploma-modelo1 .d1-reconocimientos { font-size:12pt !important; }
+        body .premios-diploma-modelo1 .d1-premio-item { font-size:11pt !important; }
+        body .premios-diploma-modelo1 .d1-cinta { font-size:28pt !important; width:84% !important; }
       </style></head><body></body></html>`);
     printWindow.document.close();
     printWindow.document.body.appendChild(hoja);
