@@ -9542,6 +9542,7 @@ export default function App() {
 
     const totales = new Map();
     const totalesTemporada = new Map();
+    const detallesTemporada = new Map();
     const temporadaObjetivo = String(medallasDatos.temporadaActual || '2026/27');
     const temporadaDePartido = (valor) => {
       const fecha = String(valor || '').trim();
@@ -9599,6 +9600,11 @@ export default function App() {
           if (eventosVistos.has(firmaGol)) continue;
           eventosVistos.add(firmaGol);
           golesNuevos += 1;
+          if (temporadaPartido === temporadaObjetivo && (partido.fuenteActa === 'Acta oficial FFCV' || partido.fuenteResultado === 'Acta oficial FFCV')) {
+            const detalles=detallesTemporada.get(clave)||[];
+            detalles.push({rival:partido.rival || (ladoClub==='local'?respaldo?.visitante||partido.visitante:respaldo?.local||partido.local)||'',fecha:partido.fecha||partido.fechaPartido||partido.fechaISO,minuto:minutoNormalizado==='sin-minuto'?'No consta':minutoNormalizado});
+            detallesTemporada.set(clave,detalles);
+          }
         }
         if (golesNuevos > 0) {
           totales.set(clave, (totales.get(clave) || 0) + golesNuevos);
@@ -9612,6 +9618,7 @@ export default function App() {
     // Conservamos el mapa histórico numérico para el historial deportivo y
     // añadimos el desglose de la temporada vigente para las medallas automáticas.
     totales.temporadaActual = totalesTemporada;
+    totales.detallesTemporada = detallesTemporada;
     return totales;
   }, [partidosLista, plantilla, medallasDatos.temporadaActual]);
 
@@ -12383,6 +12390,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 mostrarAvisoClub={mostrarAlerta}
                 partidosPremios={partidosLista}
                 obtenerActaPremio={obtenerActaRespaldoPorCategoria}
+                detallesGolesPremios={golesPorJugadorHistorial.detallesTemporada}
                 registros={medallasDatos.registros || []}
                 automaticas={medallasDatos.automaticas || []}
                 temporadaActual={medallasDatos.temporadaActual}
@@ -13971,7 +13979,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   handleAbrirEditarPerfil={handleAbrirEditarPerfil}
                 />
 
-                {perfil?.rol === 'Jugador' && perfil.authUid && !perfil.gestionProfileId && <VitrinaPersonalAltamira key={perfil.authUid} uid={perfil.authUid} partidos={partidosLista} respaldo={obtenerActaRespaldoPorCategoria} />}
+                {perfil?.rol === 'Jugador' && perfil.authUid && !perfil.gestionProfileId && <VitrinaPersonalAltamira key={perfil.authUid} uid={perfil.authUid} partidos={partidosLista} respaldo={obtenerActaRespaldoPorCategoria} detalles={golesPorJugadorHistorial.detallesTemporada} />}
                 {perfil?.rol === 'Jugador' && <EstadisticasIndividuales perfil={perfil} partidos={partidosLista} plantilla={plantilla} />}
                 {sesionIniciada && perfil?.rol === 'Jugador' && !perfil?.gestionProfileId && perfil?.authUid && <PanelMisConvocatorias key={perfil.authUid} uid={perfil.authUid} partidos={partidosLista} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelFichaPrivada key={perfil.id} perfilId={perfil.id} />}
@@ -14697,7 +14705,7 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
   </section>;
 }
 
-function VitrinaPersonalAltamira({uid,partidos,respaldo}) {
+function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles}) {
   const [estado,setEstado]=React.useState({cargando:true,registros:[]});
   React.useEffect(()=>{
     let activo=true;
@@ -14715,6 +14723,6 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo}) {
   },[uid]);
   return <section className="card form-box" style={{background:'linear-gradient(145deg,#173653,#08172e)',border:'1px solid #caaa35',color:'#fff'}}>
     <h3 style={{color:'#f4d36a',display:'flex',alignItems:'center',gap:8}}><Trophy size={22}/> Mi vitrina de trofeos</h3>
-    {estado.cargando?<p>Cargando reconocimientos…</p>:estado.error?<p>{estado.error}</p>:!estado.vinculado?<p>Solicita a Directiva la vinculación de tu ficha deportiva.</p>:!estado.registros.length?<p>Tus próximos reconocimientos aparecerán aquí.</p>:<React.Suspense fallback={<p>Cargando trofeos…</p>}><PremiosPanelComplementario soloVitrina registros={estado.registros} partidosPremios={partidos} obtenerActaPremio={respaldo} mostrarAvisoClub={mensaje=>window.alert(mensaje)}/></React.Suspense>}
+    {estado.cargando?<p>Cargando reconocimientos…</p>:estado.error?<p>{estado.error}</p>:!estado.vinculado?<p>Solicita a Directiva la vinculación de tu ficha deportiva.</p>:!estado.registros.length?<p>Tus próximos reconocimientos aparecerán aquí.</p>:<React.Suspense fallback={<p>Cargando trofeos…</p>}><PremiosPanelComplementario soloVitrina registros={estado.registros} partidosPremios={partidos} obtenerActaPremio={respaldo} detallesGolesPremios={detalles} mostrarAvisoClub={mensaje=>window.alert(mensaje)}/></React.Suspense>}
   </section>;
 }
