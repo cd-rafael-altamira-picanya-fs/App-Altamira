@@ -792,10 +792,12 @@ export default function PremiosPanelComplementario({
                   <div className="d1-reconocimientos"><strong className="d1-reconocimientos-titulo">Reconocimientos</strong><div className="d1-lista-reconocimientos">{listaPremiosDiploma.map((premio, indice) => <span className="d1-premio-item" key={indice}>• {premio}</span>)}</div></div>
                 </div>
               </div>
-              <div className="d1-firmas">
-                <div className="d1-firma">La Directiva</div>
-                <div className="d1-firma">El Club</div>
+              <div className="d1-firmas" style={{alignItems:'center',gap:8}}>
+                <div className="d1-firma">Presidencia · Directiva</div>
+                <div style={{flexShrink:0,width:'clamp(34px,7vw,72px)',aspectRatio:'1',border:'2px solid #244c79',borderRadius:'50%',padding:3,boxSizing:'border-box',opacity:.8,transform:'rotate(-9deg)'}}><img src="/escudo.png" alt="Sello gráfico del club" style={{width:'100%',height:'100%',objectFit:'contain',borderRadius:'50%',filter:'grayscale(1) sepia(1) hue-rotate(175deg) saturate(2)',mixBlendMode:'multiply'}}/></div>
+                <div className="d1-firma">Entrenador/a</div>
               </div>
+              <div style={{textAlign:'center',fontSize:'clamp(6px,1vw,10px)',color:'#102b4e'}}>Firmas pendientes de autorización</div>
             </div>
           </div>
         </div>
