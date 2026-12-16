@@ -120,6 +120,16 @@ const ajustarMarcoDiploma = marco => {
   // prácticamente a cero, dejando visibles solo los adornos de la hoja.
   marco.style.transform = 'none';
   marco.style.transformOrigin = 'top center';
+  const contenido=marco.querySelector('.d1-contenido');
+  if(!contenido)return;
+  contenido.style.zoom='1';
+  const disponible=contenido.clientHeight;
+  const necesario=contenido.scrollHeight;
+  if(disponible>0 && necesario>disponible){
+    // Escalar únicamente el bloque central, dejando intactos marco y firmas.
+    contenido.style.zoom=String(Math.max(.35,Math.min(1,disponible/necesario*.94)));
+  }
+
 };
 
 export default function PremiosPanelComplementario({
@@ -790,9 +800,9 @@ export default function PremiosPanelComplementario({
                   <div className="d1-sub">PICANYA · FÚTBOL SALA</div>
                 </div>
               </div>
-              <div className="d1-contenido" style={{width:"100%",minWidth:0,minHeight:0,position:"relative",zIndex:2,flex:"1 1 0",overflow:"hidden"}}>
+              <div className="d1-contenido" style={{width:"100%",minWidth:0,minHeight:0,position:"relative",zIndex:2,flex:"1 1 auto",overflow:"visible"}}>
                 <div className="d1-encabezado-contenido">RECONOCIMIENTO DEL CLUB</div>
-                <div className="d1-columna-principal">
+                <div className="d1-columna-principal" style={{flexShrink:0}}>
                   <h2 className="d1-titulo">Diploma de reconocimiento</h2>
                   <p className="d1-intro">El C.D. Rafael Altamira Picanya reconoce y agradece a</p>
                   <div className="d1-cinta">{jugadorDiploma.nombre}</div>
@@ -801,8 +811,8 @@ export default function PremiosPanelComplementario({
                   <div className="d1-temporada">Temporada: {temporadaDiploma}</div>
                   <div className="d1-fecha">Picanya, {fechaEmisionDiploma}</div>
                 </div>
-                <div className="d1-columna-reconocimientos">
-                  <div className="d1-reconocimientos"><strong className="d1-reconocimientos-titulo">Reconocimientos</strong><div className="d1-lista-reconocimientos">{listaPremiosDiploma.map((premio, indice) => <span className="d1-premio-item" key={indice}>• {premio}</span>)}</div></div>
+                <div className="d1-columna-reconocimientos" style={{flexShrink:0,overflow:"visible"}}>
+                  <div className="d1-reconocimientos"><strong className="d1-reconocimientos-titulo">Reconocimientos</strong><div className="d1-lista-reconocimientos" style={{gridTemplateColumns:"repeat("+Math.min(3,Math.max(1,listaPremiosDiploma.length))+",minmax(0,1fr))",justifyItems:"center"}}>{listaPremiosDiploma.map((premio, indice) => <span className="d1-premio-item" key={indice}>• {premio}</span>)}</div></div>
                 </div>
               </div>
               <div className="d1-firmas" style={{alignItems:'center',gap:4,flex:'0 0 15%',minHeight:0,width:'72%',background:'#fff',position:'relative',zIndex:3}}>
