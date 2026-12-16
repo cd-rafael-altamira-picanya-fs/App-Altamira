@@ -7931,7 +7931,7 @@ export default function App() {
     const catNormalizada = normalizarCategoria(categoria || '');
     const prefijo = ['benjamin', 'alevin', 'juvenil', 'valenta'].find(c => catNormalizada.includes(c)) || 'categoria';
     const cache = resultadosFfcvRef.current || {};
-    const totalConocido = Number(cache[prefijo + '-1']?.totalJornadas) || 0;
+    const totalConocido = Number(cache[prefijo + '-1']?.totalJornadasVerificado) || 0;
     const limite = totalConocido > 0 ? Math.min(40, totalConocido) : 40;
     const consultaCompleta = cache[prefijo + '-1']?.consultaCompletaEn;
     if (!forzar && consultaCompleta && Date.now() - Date.parse(consultaCompleta) < 15 * 60 * 1000) return;
@@ -8053,7 +8053,7 @@ export default function App() {
             consultado,
             url: item.url || previo.url || data.url || '',
             codigos: data.codigos || previo.codigos || null,
-            totalJornadas: Number(item.totalJornadas || data.totalJornadas || previo.totalJornadas) || 0,
+            totalJornadas: Number(previo.totalJornadasVerificado) || 0,
             jornadasRevisadasHasta: Math.max(Number(previo.jornadasRevisadasHasta) || 0, numeroJornada || 0),
             error: item.error || ''
           };
