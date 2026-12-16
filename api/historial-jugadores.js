@@ -737,6 +737,23 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, registros: snap.docs.map(item => { const d = item.data(); return { id: item.id, actorProfileId: d.actorProfileId || '', actorRole: d.actorRole || '', action: d.action || '', resource: d.resource || '', createdAt: d.createdAt || null }; }) });
     }
 
+    if (req.method === 'GET' && String(req.query?.tipo || '') === 'mis-medallas') {
+      res.setHeader('Cache-Control','private, no-store');
+      const user = await authorizeAttendance(req, auth, false);
+      if (user.error || user.management) return res.status(403).json({error:'Solo cuentas individuales verificadas.'});
+      const perfiles = await db.collection('perfiles').where('authUid','==',user.uid).limit(2).get();
+      if (perfiles.size !== 1 || perfiles.docs[0].data().rol !== 'Jugador') return res.status(200).json({ok:true,vinculado:false,registros:[]});
+      const perfil = perfiles.docs[0];
+      const inverso = (await db.collection('vinculos_convocatorias_perfiles').doc(perfil.id).get()).data();
+      const jugadorId = cleanPartidoId(inverso?.jugadorId);
+      if (!jugadorId || inverso.estado !== 'activo') return res.status(200).json({ok:true,vinculado:false,registros:[]});
+      const vinculo = (await db.collection('vinculos_convocatorias_privados').doc(jugadorId).get()).data();
+      if (vinculo?.estado !== 'activo' || vinculo.perfilId !== perfil.id || vinculo.authUid !== user.uid) return res.status(200).json({ok:true,vinculado:false,registros:[]});
+      const snap = await db.collection('medallas_jugadores').where('jugadorId','==',jugadorId).get();
+      const registros = snap.docs.filter(d=>!d.data().archivado).map(d=>{const m=d.data();return {id:d.id,medallaId:m.medallaId||'',motivo:m.motivo||'',categoria:m.categoria||'',temporada:m.temporada||'',fecha:m.fecha||'',jugadorNombre:m.jugadorNombre||''};});
+      return res.status(200).json({ok:true,vinculado:true,registros});
+    }
+
     // Premios y medallas: colección independiente. La galería es visible para
     // cualquier usuario verificado; conceder o retirar requiere sesión de gestión.
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'medallas') {
