@@ -9715,6 +9715,37 @@ export default function App() {
     const jornadasCategoria = Object.entries(resultadosFfcv || {})
       .filter(([clave]) => clave.startsWith(claveCategoria + '-'))
       .flatMap(([, item]) => Array.isArray(item?.partidos) ? item.partidos : []);
+    // Recuperar también las actas ya sincronizadas en Partidos, sin descargar de nuevo.
+    const partidosGuardados = (Array.isArray(partidosLista) ? partidosLista : []).filter(p =>
+      p && normalizarCategoria(p.categoria || '') === categoriaNormalizada &&
+      ['jugado','jugados','finalizado','disputado'].includes(String(p.estado || '').toLowerCase())
+    ).map(p => {
+      const respaldo = obtenerActaRespaldoPorCategoria(p);
+      const visitanteClub = String(p.condicion || '').toLowerCase() === 'visitante';
+      return { ...p,
+        local: p.local || respaldo?.local || (visitanteClub ? p.rival : 'C.D. Rafael Altamira Picanya'),
+        visitante: p.visitante || respaldo?.visitante || (visitanteClub ? 'C.D. Rafael Altamira Picanya' : p.rival),
+        codActa: p.codActa || respaldo?.codActa,
+        urlPartido: p.urlPartido || respaldo?.urlPartido,
+        goleadores: {
+          local: combinarListasGoleadores(p.goleadores?.local, respaldo?.goleadores?.local),
+          visitante: combinarListasGoleadores(p.goleadores?.visitante, respaldo?.goleadores?.visitante)
+        }
+      };
+    });
+    const identidadLiga = p => [String(p.jornada || ''), normalizarNombreLiga(p.local), normalizarNombreLiga(p.visitante)].join('|');
+    for (const p of partidosGuardados) {
+      const i = jornadasCategoria.findIndex(q => (p.codActa && String(q.codActa) === String(p.codActa)) || (p.jornada && identidadLiga(q) === identidadLiga(p)));
+      if (i >= 0) {
+        const q = jornadasCategoria[i];
+        jornadasCategoria[i] = { ...q, goleadores: {
+          local: combinarListasGoleadores(q.goleadores?.local, p.goleadores?.local),
+          visitante: combinarListasGoleadores(q.goleadores?.visitante, p.goleadores?.visitante)
+        }};
+      } else if (p.codActa && !jornadasCategoria.some(q => String(q.codActa || '') === String(p.codActa))) {
+        jornadasCategoria.push(p);
+      }
+    }
     const equipos = new Map();
     const actasVistas = new Set();
     const golesVistos = new Set();
@@ -9734,7 +9765,7 @@ export default function App() {
         if (!equipos.has(claveEquipo)) equipos.set(claveEquipo, { equipo, jugadores: new Map() });
       }
 
-      if (!['jugado', 'jugados'].includes(String(partido.estado || '').toLowerCase())) continue;
+      if (!['jugado', 'jugados', 'finalizado', 'disputado'].includes(String(partido.estado || '').toLowerCase())) continue;
       const goleadores = partido.goleadores && typeof partido.goleadores === 'object'
         ? partido.goleadores : null;
       if (!goleadores) continue;
@@ -9752,7 +9783,7 @@ export default function App() {
           const nombre = String(gol.nombre || '').trim();
           if (!nombre) return;
           const claveJugador = normalizarNombreLiga(nombre);
-          const minutos = String(gol.minutos || '').trim();
+          const minutos = String(gol.minutos ?? gol.minuto ?? '').trim();
           const eventos = minutos
             ? minutos.split(',').map(minuto => minuto.trim()).filter(Boolean)
             : ['sin-minuto-' + indice];
@@ -9779,7 +9810,7 @@ export default function App() {
         };
       })
       .sort((a, b) => a.equipo.localeCompare(b.equipo, 'es'));
-  }, [resultadosFfcv, categoriaActiva]);
+  }, [resultadosFfcv, categoriaActiva, partidosLista]);
   const {
     directivasVisibles,
     entrenadoresVisibles,
