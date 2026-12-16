@@ -7927,7 +7927,14 @@ export default function App() {
   }, [actualizandoPartidosFfcv, categoriaActiva, partidosLista, clasificacionesPorCategoria]);
 
 
-  const sincronizarTodasJornadasResultadosFfcv = async (categoria = categoriaResultadosActiva) => {
+  const sincronizarTodasJornadasResultadosFfcv = async (categoria = categoriaResultadosActiva, forzar = false) => {
+    const catNormalizada = normalizarCategoria(categoria || '');
+    const prefijo = ['benjamin', 'alevin', 'juvenil', 'valenta'].find(c => catNormalizada.includes(c)) || 'categoria';
+    const cache = resultadosFfcvRef.current || {};
+    const totalConocido = Number(cache[prefijo + '-1']?.totalJornadas) || 0;
+    const limite = totalConocido > 0 ? Math.min(40, totalConocido) : 40;
+    const consultaCompleta = cache[prefijo + '-1']?.consultaCompletaEn;
+    if (!forzar && consultaCompleta && Date.now() - Date.parse(consultaCompleta) < 15 * 60 * 1000) return;
     categoriaResultadosPendienteRef.current = categoria;
     if (sincronizacionResultadosEnCursoRef.current) return;
     sincronizacionResultadosEnCursoRef.current = true;
@@ -7941,12 +7948,12 @@ export default function App() {
     try {
       // Una sola llamada de 40 jornadas podía agotar el tiempo de Vercel.
       // Consultamos tres jornadas por petición y guardamos cada bloque al terminar.
-      for (let inicio = 1; inicio <= 40; inicio += 3) {
-        const jornadasBloque = [inicio, inicio + 1, inicio + 2].filter(j => j <= 40);
+      for (let inicio = 1; inicio <= limite; inicio += 3) {
+        const jornadasBloque = [inicio, inicio + 1, inicio + 2].filter(j => j <= limite);
         let data;
-        for (let intento = 0; intento < 3; intento += 1) {
+        for (let intento = 0; intento < 2; intento += 1) {
           const controller = new AbortController();
-          const timeout = setTimeout(() => controller.abort(), 90000);
+          const timeout = setTimeout(() => controller.abort(), 45000);
           try {
             const resp = await fetch(ENDPOINT_SINCRONIZAR_PARTIDOS, {
               method: 'POST',
@@ -7969,7 +7976,7 @@ export default function App() {
             data = respuesta;
             break;
           } catch (error) {
-            if (error.noReintentar || intento === 2) throw error;
+            if (error.noReintentar || intento === 1) throw error;
           } finally {
             clearTimeout(timeout);
           }
@@ -8046,7 +8053,7 @@ export default function App() {
             consultado,
             url: item.url || previo.url || data.url || '',
             codigos: data.codigos || previo.codigos || null,
-            totalJornadas: Number(previo.totalJornadas) || 0,
+            totalJornadas: Number(item.totalJornadas || data.totalJornadas || previo.totalJornadas) || 0,
             jornadasRevisadasHasta: Math.max(Number(previo.jornadasRevisadasHasta) || 0, numeroJornada || 0),
             error: item.error || ''
           };
@@ -8056,6 +8063,12 @@ export default function App() {
         guardarLocalSeguro('cdra_resultados_liga_ffcv', nuevos);
         bloquesCompletados += 1;
         if (ultimaJornadaConPartidos > 0 && jornadasVaciasSeguidas >= 3) break;
+      }
+      if (!jornadasConError && bloquesCompletados > 0 && nuevos[prefijo + '-1']) {
+        nuevos = { ...nuevos, [prefijo + '-1']: { ...nuevos[prefijo + '-1'], consultaCompletaEn: new Date().toISOString() } };
+        resultadosFfcvRef.current = nuevos;
+        setResultadosFfcv(nuevos);
+        guardarLocalSeguro('cdra_resultados_liga_ffcv', nuevos);
       }
       if (jornadasConError) {
         mostrarAlerta(`Consulta de ${categoria}: ${bloquesCompletados} bloque(s) revisado(s). Hay ${jornadasConError} jornada(s) con error; los datos anteriores se han conservado.`);
@@ -11982,12 +11995,12 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                         {categoriaActiva} · todas las jornadas disponibles · actas oficiales FFCV.
                       </p>
                     </div>
-                    <button type="button" className="btn-rsvp" onClick={() => sincronizarTodasJornadasResultadosFfcv(categoriaActiva)} disabled={sincronizandoResultadosFfcv}>
+                    <button type="button" className="btn-rsvp" onClick={() => sincronizarTodasJornadasResultadosFfcv(categoriaActiva, true)} disabled={sincronizandoResultadosFfcv}>
                       <RefreshCw size={15} /> {sincronizandoResultadosFfcv ? 'Consultando…' : 'Actualizar actas'}
                     </button>
                   </div>
                   <p style={{ color: 'rgba(255,255,255,.78)', fontSize: 11, margin: '10px 0 0' }}>
-                    Se muestran los tres primeros de cada equipo. Si hay empate en el tercer puesto, aparecen todos los empatados.
+                    Se muestran los cinco primeros de cada equipo. Si hay empate en el quinto puesto, aparecen todos los empatados.
                   </p>
                 </div>
 
