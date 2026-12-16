@@ -124,16 +124,25 @@ const ajustarMarcoDiploma = marco => {
 
 export default function PremiosPanelComplementario({
   registros = [], automaticas = [], temporadaActual = '2026/27',
-  categoria = 'todo', temporada = 'actual', ultimaActualizacion = '', mostrarAvisoClub, partidosPremios = [], obtenerActaPremio, soloVitrina = false
+  categoria = 'todo', temporada = 'actual', ultimaActualizacion = '', mostrarAvisoClub, partidosPremios = [], obtenerActaPremio, soloVitrina = false, detallesGolesPremios
 }) {
   const [premioAbierto, setPremioAbierto] = useState(null);
   const artePremioRef = useRef(null);
+  const detalleOficial = p => {
+    const eventos = detallesGolesPremios?.get?.(String(p.jugadorId||''));
+    if (!Array.isArray(eventos) || !eventos.length) return golesPorRivalPremio(p,partidosPremios,obtenerActaPremio);
+    const validos=eventos.filter(d=>{const f=fechaSegura(d.fecha);if(!f||!d.rival)return false;const y=f.getFullYear()-(f.getMonth()<6?1:0);return p.temporada===y+'/'+String(y+1).slice(-2);}).sort((a,b)=>fechaSegura(a.fecha)-fechaSegura(b.fecha)||parseInt(a.minuto)-parseInt(b.minuto));
+    const limite=({'primer-gol':1,'goleador-5':5,'goleador-10':10,'goleador-15':15,'goleador-20':20})[p.medallaId];
+    const grupos=new Map();
+    for(const d of limite?validos.slice(0,limite):validos){const k=normalizarPremio(d.rival);const f=grupos.get(k)||{rival:d.rival,goles:0,detalles:[]};f.goles++;f.detalles.push(d);grupos.set(k,f);}
+    return [...grupos.values()];
+  };
   const exportarPremio = async compartir => {
     try {
       const p = premioAbierto, svg = artePremioRef.current;
       if (!p || !svg) return;
       const canvas = document.createElement('canvas');
-      const filas = nombrePremio(p).familia==='Goleadores' ? golesPorRivalPremio(p,partidosPremios,obtenerActaPremio) : [];
+      const filas = nombrePremio(p).familia==='Goleadores' ? detalleOficial(p) : [];
       canvas.width=1080; canvas.height=1600 + (filas.length ? 110 + filas.reduce((n,f)=>n+65+f.detalles.length*48,0) : 0);
       const ctx=canvas.getContext('2d');
       const fondo=ctx.createRadialGradient(540,480,20,540,650,1100);
@@ -784,7 +793,7 @@ export default function PremiosPanelComplementario({
         <h2 style={{color:'#f4d36a',fontSize:27,margin:'0 0 12px'}}>{info.nombre}</h2><h3 style={{color:'#fff',fontSize:23,margin:0}}>{p.jugadorNombre||p.nombre||'Jugador/a'}</h3>
         <p>{p.categoria} · {p.temporada}</p><p>{formatoFecha(p.fecha)}</p>{p.motivo&&<p>{p.motivo}</p>}
         {p.archivado&&<p style={{color:'#ffb4a9'}}>Reconocimiento retirado</p>}
-        {info.familia==='Goleadores'&&<section style={{border:'1px solid #caaa35',borderRadius:16,padding:16,background:'#142b46',textAlign:'left'}}><h3 style={{color:'#f4d36a',marginTop:0}}>Goles por equipo rival</h3><p>Goles identificados en las actas guardadas de la temporada, ordenados por fecha. El detalle puede estar incompleto.</p>{(() => {const filas=golesPorRivalPremio(p,partidosPremios,obtenerActaPremio);return filas.length ? filas.map(f=><div key={f.rival} style={{display:'flex',justifyContent:'space-between',gap:12,padding:'12px 0',borderBottom:'1px solid #53627a'}}><div><span>{f.rival}</span>{f.detalles.map((d,i)=><div key={i} style={{fontSize:14,marginTop:6,color:'#dbe7f5'}}>{formatoFecha(d.fecha)} · Minuto {d.minuto}</div>)}</div><strong style={{color:'#f4d36a',whiteSpace:'nowrap'}}>{f.goles} {f.goles===1?'gol':'goles'}</strong></div>) : <p>No hay goles verificables vinculados a este nombre en las actas guardadas.</p>})()}</section>}
+        {info.familia==='Goleadores'&&<section style={{border:'1px solid #caaa35',borderRadius:16,padding:16,background:'#142b46',textAlign:'left'}}><h3 style={{color:'#f4d36a',marginTop:0}}>Goles por equipo rival</h3><p>Goles identificados en las actas guardadas de la temporada, ordenados por fecha. El detalle puede estar incompleto.</p>{(() => {const filas=detalleOficial(p);return filas.length ? filas.map(f=><div key={f.rival} style={{display:'flex',justifyContent:'space-between',gap:12,padding:'12px 0',borderBottom:'1px solid #53627a'}}><div><span>{f.rival}</span>{f.detalles.map((d,i)=><div key={i} style={{fontSize:14,marginTop:6,color:'#dbe7f5'}}>{formatoFecha(d.fecha)} · Minuto {d.minuto}</div>)}</div><strong style={{color:'#f4d36a',whiteSpace:'nowrap'}}>{f.goles} {f.goles===1?'gol':'goles'}</strong></div>) : <p>No hay goles verificables vinculados a este nombre en las actas guardadas.</p>})()}</section>}
         </>})()}
         <div style={{display:'grid',gap:10,margin:'24px auto',maxWidth:480}}>
           <button type="button" onClick={()=>exportarPremio(false)} style={{padding:14,borderRadius:12,background:'#d9b94e',color:'#08172e',fontWeight:700,border:0}}>Descargar trofeo</button>
