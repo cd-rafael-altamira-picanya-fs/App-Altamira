@@ -12087,9 +12087,10 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   </div>
                 )}
 
+                <style>{`html body #root main.altamira-tema-corporativo .card h3.goleadores-equipo-titulo.altamira.altamira, html body #root main.altamira-tema-corporativo .card h3.goleadores-equipo-titulo.altamira.altamira > span {color:#FFD54F!important;-webkit-text-fill-color:#FFD54F!important;}`}</style>
                 {top5GoleadoresLiga.map((equipo, indiceEquipo) => (
                   <article key={normalizarCategoria(equipo.equipo) + '-' + indiceEquipo} className="card" style={{ padding: 14, border: '1px solid rgba(202,170,53,.34)', borderLeft: '4px solid #CAAA35', background: 'linear-gradient(145deg,#123252,#0b1c31)' }}>
-                    <h3 className={`goleadores-equipo-titulo ${normalizarCategoria(equipo.equipo).includes('rafael altamira picanya') ? 'altamira' : ''}`} style={{ fontSize: 15, margin: '0 0 10px', }}><span style={{ color: esNombreEquipoAltamira(equipo.equipo) ? '#FFD54F' : '#FFFFFF' }}>{equipo.equipo}</span></h3>
+                    <h3 className={`goleadores-equipo-titulo ${esNombreEquipoAltamira(equipo.equipo) ? 'altamira' : ''}`} style={{ fontSize: 15, margin: '0 0 10px', }}><span style={{ color: esNombreEquipoAltamira(equipo.equipo) ? '#FFD54F' : '#FFFFFF' }}>{equipo.equipo}</span></h3>
                     {equipo.goleadores.length === 0 ? (
                       <p className="info-card-sub" style={{ margin: 0 }}>Sin goleadores identificados en las actas consultadas.</p>
                     ) : (
