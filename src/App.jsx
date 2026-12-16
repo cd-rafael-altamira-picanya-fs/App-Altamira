@@ -9653,7 +9653,21 @@ export default function App() {
         if (!gol || gol.ownGoal) continue;
         const nombre = String(gol.nombre || '').trim();
         if (!nombre) continue;
-        const ficha = resolverFichaActual(nombre);
+        let ficha = resolverFichaActual(nombre);
+        // El dorsal solo se usa como respaldo dentro de la misma categoría y equipo.
+        if (!ficha && normalizarCategoria(partido.categoria || '') === categoriaSeleccionada) {
+          const actaEquipo = partido[ladoClub === 'local' ? 'actaLocal' : 'actaVisitante'] || actaRespaldo?.[ladoClub === 'local' ? 'actaLocal' : 'actaVisitante'];
+          const dorsalNormalizado = v => /^\d+$/.test(String(v ?? '').trim()) && Number(v) > 0 ? String(Number(v)) : '';
+          const dorsalGol = dorsalNormalizado(gol.dorsal);
+          const alineacion = [...(actaEquipo?.titulares || []), ...(actaEquipo?.suplentes || [])];
+          const porNombre = alineacion.filter(j => normalizarNombreGol(j.nombre).split(' ').sort().join(' ') === normalizarNombreGol(nombre).split(' ').sort().join(' '));
+          const dorsal = dorsalGol || (porNombre.length === 1 ? dorsalNormalizado(porNombre[0].dorsal) : '');
+          if (dorsal) {
+            const candidatos = jugadoresCategoria.filter(j => dorsalNormalizado(j.dorsal) === dorsal);
+            const enActa = alineacion.filter(j => dorsalNormalizado(j.dorsal) === dorsal);
+            if (candidatos.length === 1 && enActa.length <= 1) ficha = candidatos[0];
+          }
+        }
         if (!ficha && normalizarCategoria(partido.categoria || '') !== categoriaSeleccionada) continue;
         const nombreOficial = nombre.includes(',') ? nombre.split(',').map(x => x.trim()).reverse().join(' ') : nombre;
         const fichaVisible = ficha || { nombre: nombreOficial, dorsal: gol.dorsal || '' };
