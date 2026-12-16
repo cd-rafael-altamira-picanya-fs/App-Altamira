@@ -7948,10 +7948,10 @@ export default function App() {
     try {
       // Una sola llamada de 40 jornadas podía agotar el tiempo de Vercel.
       // Consultamos tres jornadas por petición y guardamos cada bloque al terminar.
-      for (let inicio = 1; inicio <= limite; inicio += 3) {
-        const jornadasBloque = [inicio, inicio + 1, inicio + 2].filter(j => j <= limite);
+      for (let inicio = 1; inicio <= limite; inicio += 1) {
+        const jornadasBloque = [inicio];
         let data;
-        for (let intento = 0; intento < 2; intento += 1) {
+        for (let intento = 0; intento < 1; intento += 1) {
           const controller = new AbortController();
           const timeout = setTimeout(() => controller.abort(), 45000);
           try {
@@ -7976,7 +7976,8 @@ export default function App() {
             data = respuesta;
             break;
           } catch (error) {
-            if (error.noReintentar || intento === 1) throw error;
+            data = { jornadas: [{ jornada: inicio, partidos: [], error: error.name === 'AbortError' ? 'Tiempo de espera agotado' : (error.message || 'Error de consulta') }] };
+            break;
           } finally {
             clearTimeout(timeout);
           }
@@ -8061,7 +8062,8 @@ export default function App() {
         resultadosFfcvRef.current = nuevos;
         setResultadosFfcv(nuevos);
         guardarLocalSeguro('cdra_resultados_liga_ffcv', nuevos);
-        bloquesCompletados += 1;
+        if (!(data.jornadas || []).every(j => j.error)) bloquesCompletados += 1;
+        if (jornadasConError >= 2 && bloquesCompletados === 0) break;
         if (ultimaJornadaConPartidos > 0 && jornadasVaciasSeguidas >= 3) break;
       }
       if (!jornadasConError && bloquesCompletados > 0 && nuevos[prefijo + '-1']) {
