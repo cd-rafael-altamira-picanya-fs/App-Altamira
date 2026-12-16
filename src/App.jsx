@@ -8105,7 +8105,10 @@ export default function App() {
   // las actas oficiales del grupo. La consulta reutiliza el lector existente.
   useEffect(() => {
     if (tab === 'liga' && ligaSubtab === 'top3') {
-      sincronizarTodasJornadasResultadosFfcv(categoriaActiva);
+      const cat = normalizarCategoria(categoriaActiva || '');
+      const prefijo = ['benjamin', 'alevin', 'juvenil', 'valenta'].find(c => cat.includes(c));
+      const guardados = Object.entries(resultadosFfcvRef.current || {}).some(([clave, jornada]) => prefijo && clave.startsWith(prefijo + '-') && jornada?.partidos?.some(p => p.goleadores?.local?.length || p.goleadores?.visitante?.length));
+      if (!guardados) sincronizarTodasJornadasResultadosFfcv(categoriaActiva);
     }
   }, [tab, ligaSubtab, categoriaActiva]);
 
@@ -12007,7 +12010,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 </div>
 
                 {sincronizandoResultadosFfcv && (
-                  <div className="card empty-state-card">Consultando las jornadas y las actas oficiales de {categoriaActiva}. Puede tardar un poco.</div>
+                  <div className="card empty-state-card">Actualizando actas de {categoriaActiva} en segundo plano. Los goleadores disponibles se muestran sin esperar a que termine.</div>
                 )}
 
                 {!sincronizandoResultadosFfcv && top5GoleadoresLiga.length === 0 && (
