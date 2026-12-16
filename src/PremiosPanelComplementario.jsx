@@ -40,6 +40,37 @@ function SelloDiploma() {
         salida.data[i]=16; salida.data[i+1]=43; salida.data[i+2]=78; salida.data[i+3]=alpha;
       }
       ctx.putImageData(salida,0,0);
+      // Conservar el motivo central del escudo y reconstruir la corona tipográfica.
+      ctx.globalCompositeOperation = 'destination-in';
+      ctx.beginPath(); ctx.arc(384,384,252,0,Math.PI*2); ctx.fill();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = '#102b4e';
+      ctx.lineWidth = 12;
+      for (const radio of [258,365]) {
+        ctx.beginPath(); ctx.arc(384,384,radio,0,Math.PI*2); ctx.stroke();
+      }
+      ctx.fillStyle = '#102b4e';
+      ctx.font = '900 65px Arial, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const textoCurvo = (texto, inferior) => {
+        const radio = 310;
+        const letras = Array.from(texto);
+        const anchos = letras.map(letra => ctx.measureText(letra).width + 3);
+        const total = anchos.reduce((a,b)=>a+b,0);
+        let avance = -total/2;
+        letras.forEach((letra,i)=>{
+          const angulo = (avance+anchos[i]/2)/radio;
+          ctx.save(); ctx.translate(384,384);
+          ctx.rotate(inferior ? -angulo : angulo);
+          ctx.translate(0,inferior ? radio : -radio);
+          ctx.fillText(letra,0,0); ctx.restore();
+          avance += anchos[i];
+        });
+      };
+      textoCurvo('RAFAEL ALTAMIRA',false);
+      textoCurvo('FÚTBOL SALA',true);
+      ctx.font = '900 62px Arial, sans-serif';
+      ctx.fillText('C',74,384); ctx.fillText('D',694,384);
       if(activo) setSrc(c.toDataURL('image/png'));
     };
     imagen.src='/escudo.png';
