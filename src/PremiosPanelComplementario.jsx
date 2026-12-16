@@ -351,7 +351,7 @@ export default function PremiosPanelComplementario({
         .d1-lista-reconocimientos { display:grid !important; grid-template-columns:minmax(0,1fr) !important; gap:1mm 2mm !important; justify-items:center !important; }
         .d1-premio-item { font-size:6.5pt !important; line-height:1.12 !important; text-align:center !important; }
         .d1-fecha { font-size:8pt !important; margin:0 !important; }
-        .d1-firmas { flex:0 0 7% !important; font-size:10pt !important; }
+        .d1-firmas { flex:0 0 15% !important; font-size:10pt !important; }
         .d1-escudo { display:block !important; object-fit:contain !important; }
         @media print {
           html, body { width:210mm !important; height:297mm !important; }
@@ -377,7 +377,7 @@ export default function PremiosPanelComplementario({
         .premios-diploma-modelo1 .d1-reconocimientos { font-size:12pt !important; }
         .premios-diploma-modelo1 .d1-premio-item { font-size:11pt !important; }
         .premios-diploma-modelo1 .d1-firmas { font-size:15pt !important; }
-        .premios-diploma-modelo1 .d1-bandas { width:29% !important; height:18% !important; }
+        .premios-diploma-modelo1 .d1-bandas { width:25% !important; height:13% !important; }
         .premios-diploma-modelo1 .d1-laurel { width:10% !important; }
         /* Mantener una única página física, sin unidades de viewport en impresión. */
         @media print {
@@ -596,7 +596,7 @@ export default function PremiosPanelComplementario({
           line-height:1.12 !important; break-inside:avoid; page-break-inside:avoid;
         }
         .premios-diploma-modelo1 .d1-firmas { flex:0 0 7%; font-size:clamp(11px,1.1vw,14px); }
-                .premios-diploma-modelo1 .d1-bandas { position:absolute; z-index:1; pointer-events:none; width:42%; height:24%; }
+                .premios-diploma-modelo1 .d1-bandas { position:absolute; z-index:1; pointer-events:none; width:30%; height:16%; }
         .premios-diploma-modelo1 .d1-bandas.arriba { right:0; top:0; border-radius:0 0 0 100%; background:linear-gradient(145deg,#0b2445 0 24%,#d7a51d 25% 31%,#f9d65b 32% 42%,#fff 43%); }
         .premios-diploma-modelo1 .d1-bandas.abajo { left:0; bottom:0; border-radius:0 100% 0 0; background:linear-gradient(325deg,#0b2445 0 24%,#d7a51d 25% 31%,#f9d65b 32% 42%,#fff 43%); }
         .premios-diploma-modelo1 .d1-laurel { position:absolute; z-index:1; top:25%; width:13%; height:49%; opacity:.95; }
@@ -658,7 +658,7 @@ export default function PremiosPanelComplementario({
           .premios-diploma-modelo1 .d1-premio-item { font-size:6.5pt !important; line-height:1.12 !important; text-align:center !important; }
           .premios-diploma-modelo1 .d1-lista-reconocimientos { grid-template-columns:minmax(0,1fr) !important; gap:1mm 3mm !important; text-align:center !important; justify-items:center !important; }
           .premios-diploma-modelo1 .d1-fecha { font-size:8pt !important; margin:0 !important; }
-          .premios-diploma-modelo1 .d1-firmas { flex:0 0 7% !important; font-size:10pt !important; }
+          .premios-diploma-modelo1 .d1-firmas { flex:0 0 15% !important; font-size:10pt !important; }
           .premios-diploma-modelo1 .d1-reconocimientos { width:100% !important; max-width:100% !important; font-size:7pt !important; line-height:1.12 !important; }
           .premios-diploma-modelo1 .d1-lista-reconocimientos { grid-template-columns:minmax(0,1fr) !important; gap:1mm 2mm !important; }
           .premios-no-print { display: none !important; visibility: hidden !important; }
@@ -805,12 +805,12 @@ export default function PremiosPanelComplementario({
                   <div className="d1-reconocimientos"><strong className="d1-reconocimientos-titulo">Reconocimientos</strong><div className="d1-lista-reconocimientos">{listaPremiosDiploma.map((premio, indice) => <span className="d1-premio-item" key={indice}>• {premio}</span>)}</div></div>
                 </div>
               </div>
-              <div className="d1-firmas" style={{alignItems:'center',gap:8}}>
-                <div className="d1-firma">Firma del presidente · Directiva</div>
-                <div style={{flexShrink:0,width:'clamp(34px,7vw,72px)',aspectRatio:'1',border:'2px solid #244c79',borderRadius:'50%',padding:3,boxSizing:'border-box',opacity:.8,transform:'rotate(-9deg)'}}><img src="/escudo.png" alt="Sello gráfico del club" style={{width:'100%',height:'100%',objectFit:'contain',borderRadius:'50%',filter:'grayscale(1) sepia(1) hue-rotate(175deg) saturate(2)',mixBlendMode:'multiply'}}/></div>
-                <div className="d1-firma">Firma del entrenador/a · {categoriaFirma}</div>
+              <div className="d1-firmas" style={{alignItems:'center',gap:4,flex:'0 0 15%',minHeight:0,width:'72%',background:'#fff',position:'relative',zIndex:3}}>
+                <div className="d1-firma" style={{padding:0,fontSize:"clamp(6px,1.1vw,11px)"}}>Firma del presidente · Directiva</div>
+                <div style={{flexShrink:0,width:'clamp(22px,4vw,48px)',aspectRatio:'1',border:'2px solid #244c79',borderRadius:'50%',padding:3,boxSizing:'border-box',opacity:.8,transform:'rotate(-9deg)'}}><img src="/escudo.png" alt="Sello gráfico del club" style={{width:'100%',height:'100%',objectFit:'contain',borderRadius:'50%',filter:'grayscale(1) sepia(1) hue-rotate(175deg) saturate(2)',mixBlendMode:'multiply'}}/></div>
+                <div className="d1-firma" style={{padding:0,fontSize:"clamp(6px,1.1vw,11px)"}}>Firma del entrenador/a · {categoriaFirma}</div>
               </div>
-              <div style={{textAlign:'center',fontSize:'clamp(6px,1vw,10px)',color:'#102b4e'}}>Firmas pendientes de autorización · Nº {numeroDiploma || "Pendiente de generar"}</div>
+              <div style={{textAlign:'center',fontSize:'clamp(5px,.8vw,9px)',color:'#102b4e',flexShrink:0,position:'relative',zIndex:3,background:'#fff',maxWidth:'72%',overflowWrap:'anywhere'}}>Firmas pendientes de autorización · Nº {numeroDiploma || "Pendiente de generar"}</div>
             </div>
           </div>
         </div>
