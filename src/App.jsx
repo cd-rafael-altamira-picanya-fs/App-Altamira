@@ -13971,6 +13971,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   handleAbrirEditarPerfil={handleAbrirEditarPerfil}
                 />
 
+                {perfil?.rol === 'Jugador' && perfil.authUid && !perfil.gestionProfileId && <VitrinaPersonalAltamira key={perfil.authUid} uid={perfil.authUid} />}
                 {perfil?.rol === 'Jugador' && <EstadisticasIndividuales perfil={perfil} partidos={partidosLista} plantilla={plantilla} />}
                 {sesionIniciada && perfil?.rol === 'Jugador' && !perfil?.gestionProfileId && perfil?.authUid && <PanelMisConvocatorias key={perfil.authUid} uid={perfil.authUid} partidos={partidosLista} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelFichaPrivada key={perfil.id} perfilId={perfil.id} />}
@@ -14693,5 +14694,27 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
         </section>)}
       </div>;
     })()}
+  </section>;
+}
+
+function VitrinaPersonalAltamira({uid}) {
+  const [estado,setEstado]=React.useState({cargando:true,registros:[]});
+  React.useEffect(()=>{
+    let activo=true;
+    const cancelar=onAuthStateChanged(auth,async usuario=>{
+      if(!usuario||usuario.uid!==uid)return;
+      try{
+        const token=await usuario.getIdToken();
+        const respuesta=await fetch('/api/historial-jugadores?tipo=mis-medallas',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+        const datos=await respuesta.json();
+        if(!respuesta.ok||!datos.ok)throw Error(datos.error||'No se pudieron cargar los trofeos.');
+        if(activo)setEstado({cargando:false,vinculado:datos.vinculado,registros:Array.isArray(datos.registros)?datos.registros:[]});
+      }catch(e){if(activo)setEstado({cargando:false,error:e.message,registros:[]});}
+    });
+    return()=>{activo=false;cancelar();};
+  },[uid]);
+  return <section className="card form-box" style={{background:'linear-gradient(145deg,#173653,#08172e)',border:'1px solid #caaa35',color:'#fff'}}>
+    <h3 style={{color:'#f4d36a',display:'flex',alignItems:'center',gap:8}}><Trophy size={22}/> Mi vitrina de trofeos</h3>
+    {estado.cargando?<p>Cargando reconocimientos…</p>:estado.error?<p>{estado.error}</p>:!estado.vinculado?<p>Solicita a Directiva la vinculación de tu ficha deportiva.</p>:!estado.registros.length?<p>Tus próximos reconocimientos aparecerán aquí.</p>:<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:12}}>{estado.registros.map(m=><div key={m.id} style={{border:'1px solid #caaa35',borderRadius:14,padding:12,textAlign:'center',background:'#102b4e'}}><Trophy size={48} color="#f4d36a"/><div style={{color:'#f4d36a',fontWeight:700}}>{String(m.medallaId||'Reconocimiento').replace(/-/g,' ')}</div><p>{m.motivo}</p><small>{m.temporada}</small></div>)}</div>}
   </section>;
 }
