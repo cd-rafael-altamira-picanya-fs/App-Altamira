@@ -138,7 +138,7 @@ export default function PremiosPanelComplementario({
       const copia=svg.cloneNode(true);copia.setAttribute('xmlns','http://www.w3.org/2000/svg');copia.setAttribute('width','800');copia.setAttribute('height','800');
       const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copia)],{type:'image/svg+xml;charset=utf-8'}));
       try {const imagen=await cargar(url);ctx.drawImage(imagen,140,210,800,800);} finally {URL.revokeObjectURL(url);}
-      try {const escudo=await cargar('/escudo.png');const escala=Math.min(110/escudo.width,110/escudo.height);ctx.drawImage(escudo,540-escudo.width*escala/2,65,escudo.width*escala,escudo.height*escala);} catch {}
+      try {const escudo=await cargar('/escudo.png');const escala=Math.min(110/escudo.width,110/escudo.height);ctx.save();ctx.beginPath();ctx.arc(540,120,54,0,Math.PI*2);ctx.clip();ctx.drawImage(escudo,540-escudo.width*escala/2,120-escudo.height*escala/2,escudo.width*escala,escudo.height*escala);ctx.restore();} catch {}
       ctx.textAlign='center';ctx.fillStyle='#f4d36a';ctx.font='bold 30px sans-serif';ctx.fillText('C.D. RAFAEL ALTAMIRA PICANYA',540,205,970);
       ctx.font='bold 48px sans-serif';ctx.fillText(nombrePremio(p).nombre,540,1060,960);
       ctx.fillStyle='#fff';ctx.font='bold 44px sans-serif';ctx.fillText(p.jugadorNombre||p.nombre||'Jugador/a',540,1140,960);
@@ -765,7 +765,7 @@ export default function PremiosPanelComplementario({
       {premioAbierto && createPortal(<dialog open aria-label="Trofeo virtual" style={{position:'fixed',inset:0,margin:0,width:'100%',maxWidth:'none',height:'100dvh',maxHeight:'none',boxSizing:'border-box',border:0,zIndex:2147483647,overflowY:'auto',background:'radial-gradient(ellipse at 50% 30%,#294b70,#08172e 65%,#040c19)',color:'#fff',padding:'max(18px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom))',textAlign:'center'}}>
         <style>{`@keyframes altamiraTrofeoEntrada {from{opacity:0;transform:translateY(16px) scale(.92)}to{opacity:1;transform:none}} @media(prefers-reduced-motion:no-preference){.altamira-trofeo-arte{animation:altamiraTrofeoEntrada .65s ease-out both}}`}</style>
         <button autoFocus type="button" onClick={()=>setPremioAbierto(null)} style={{display:'block',marginLeft:'auto',border:'1px solid #d5b75b',borderRadius:24,padding:'10px 18px',background:'#142b46',color:'#fff'}}>Cerrar ×</button>
-        <img src="/escudo.png" alt="Escudo del club" style={{width:68,height:68,objectFit:'contain'}}/>
+        <img src="/escudo.png" alt="Escudo del club" style={{width:68,height:68,objectFit:'contain',borderRadius:'50%',clipPath:'circle(49% at 50% 50%)'}}/>
         <p style={{color:'#f4d36a',fontSize:12,letterSpacing:2}}>C.D. RAFAEL ALTAMIRA PICANYA</p>
         {(() => {const p=premioAbierto, info=nombrePremio(p), id=String(p.medallaId||''), plata=id==='goleador-10'||id==='partidos-25', bronce=id==='goleador-5'||id==='partidos-10', copa=/20$|hat-trick|mvp|temporada|leyenda/.test(id), metal=plata?['#ffffff','#8999ab','#dce6f2','#475569']:bronce?['#ffe1b3','#a65d30','#e6a56a','#62351d']:['#fff4ba','#b37b17','#f5d477','#69420b'];return <>
         <svg ref={artePremioRef} className="altamira-trofeo-arte" viewBox="0 0 320 320" style={{width:'min(85vw,340px)',display:'block',margin:'0 auto',filter:'drop-shadow(0 15px 20px #0009)'}} aria-hidden="true">
