@@ -69,6 +69,38 @@ const formatoFecha = valor => {
   return fecha ? fecha.toLocaleDateString('es-ES') : 'Fecha no indicada';
 };
 
+const normalizarPremio = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).filter(Boolean).sort().join(' ');
+function golesPorRivalPremio(premio, partidos, respaldo) {
+  const nombre = normalizarPremio(premio.jugadorNombre || premio.nombre);
+  if (!nombre) return [];
+  const vistos = new Set(), rivales = new Map();
+  for (const p of partidos || []) {
+    if (normalizarPremio(p.categoria) !== normalizarPremio(premio.categoria)) continue;
+    const fecha = fechaSegura(p.fecha);
+    if (!fecha) continue;
+    const inicio = fecha.getFullYear() - (fecha.getMonth() < 6 ? 1 : 0);
+    if (premio.temporada !== inicio + '/' + String(inicio+1).slice(-2)) continue;
+    const a = respaldo?.(p);
+    const lado = String(p.condicion || '').toLowerCase() === 'visitante' ? 'visitante' : 'local';
+    const rival = p.rival || (lado === 'local' ? a?.visitante || p.visitante : a?.local || p.local);
+    const acta = p.codActa || a?.codActa || p.urlPartido || a?.urlPartido;
+    if (!rival || !acta) continue;
+    for (const g of [...(p.goleadores?.[lado] || []), ...(a?.goleadores?.[lado] || [])]) {
+      if (g.ownGoal || normalizarPremio(g.nombre) !== nombre) continue;
+      for (const m of String(g.minutos ?? g.minuto ?? '').split(',')) {
+        const minuto = m.trim().replace(/['’′.]/g,'').replace(/min/gi,'').trim();
+        if (!/^\d+(?:\+\d+)?$/.test(minuto)) continue;
+        const clave = acta + '|' + minuto;
+        if (vistos.has(clave)) continue;
+        vistos.add(clave);
+        const k = normalizarPremio(rival);
+        const fila = rivales.get(k) || {rival,goles:0};
+        fila.goles++; rivales.set(k,fila);
+      }
+    }
+  }
+  return [...rivales.values()].sort((a,b)=>b.goles-a.goles);
+}
 const ajustarMarcoDiploma = marco => {
   if (!marco) return;
   // No escalar el marco completo: el cálculo anterior multiplicaba el factor
@@ -80,7 +112,7 @@ const ajustarMarcoDiploma = marco => {
 
 export default function PremiosPanelComplementario({
   registros = [], automaticas = [], temporadaActual = '2026/27',
-  categoria = 'todo', temporada = 'actual', ultimaActualizacion = '', mostrarAvisoClub
+  categoria = 'todo', temporada = 'actual', ultimaActualizacion = '', mostrarAvisoClub, partidosPremios = [], obtenerActaPremio
 }) {
   const [premioAbierto, setPremioAbierto] = useState(null);
   useEffect(() => {
@@ -704,7 +736,7 @@ export default function PremiosPanelComplementario({
         <h2 style={{color:'#f4d36a',fontSize:27,margin:'0 0 12px'}}>{info.nombre}</h2><h3 style={{color:'#fff',fontSize:23,margin:0}}>{p.jugadorNombre||p.nombre||'Jugador/a'}</h3>
         <p>{p.categoria} · {p.temporada}</p><p>{formatoFecha(p.fecha)}</p>{p.motivo&&<p>{p.motivo}</p>}
         {p.archivado&&<p style={{color:'#ffb4a9'}}>Reconocimiento retirado</p>}
-        {info.familia==='Goleadores'&&<section style={{border:'1px solid #caaa35',borderRadius:16,padding:16,background:'#142b46',textAlign:'left'}}><h3 style={{color:'#f4d36a',marginTop:0}}>Goles por equipo rival</h3><p>El desglose oficial por rival y partido todavía no está vinculado a este reconocimiento.</p></section>}
+        {info.familia==='Goleadores'&&<section style={{border:'1px solid #caaa35',borderRadius:16,padding:16,background:'#142b46',textAlign:'left'}}><h3 style={{color:'#f4d36a',marginTop:0}}>Goles por equipo rival</h3><p>Goles identificados en las actas guardadas de la temporada (no necesariamente los del momento de concesión).</p>{(() => {const filas=golesPorRivalPremio(p,partidosPremios,obtenerActaPremio);return filas.length ? filas.map(f=><div key={f.rival} style={{display:'flex',justifyContent:'space-between',gap:12,padding:'12px 0',borderBottom:'1px solid #53627a'}}><span>{f.rival}</span><strong style={{color:'#f4d36a',whiteSpace:'nowrap'}}>{f.goles} {f.goles===1?'gol':'goles'}</strong></div>) : <p>No hay goles verificables vinculados a este nombre en las actas guardadas.</p>})()}</section>}
         </>})()}
       </dialog>,document.body)}
     </section>
