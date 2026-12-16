@@ -6697,6 +6697,44 @@ export default function App() {
     return () => { cancelado = true; };
   }, [avisosSubtab, sesionIniciada, claveLecturasAvisos, perfil?.gestionProfileId]);
 
+  // Recuperar la sesión de gestión en una pestaña nueva únicamente tras validación del servidor.
+  useEffect(() => {
+    if (sesionIniciada) return;
+    let cancelado = false;
+    const cancelarEscucha = onAuthStateChanged(auth, async usuario => {
+      if (!usuario || cancelado) return;
+      try {
+        const token = await usuario.getIdToken();
+        const consultar = action => fetch('/api/gestion-perfil-auth', {
+          method: 'POST', credentials: 'same-origin', cache: 'no-store',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+          body: JSON.stringify({ action })
+        });
+        const respuesta = await consultar('status');
+        if (!respuesta.ok || cancelado) return;
+        const estado = await respuesta.json();
+        if (!estado.ok || estado.mustChangePassword !== false || !['directiva','dani','sergio'].includes(estado.profileId)) return;
+        const lista = await consultar('list-profiles');
+        if (!lista.ok || cancelado) return;
+        const datos = await lista.json();
+        const ficha = datos.perfiles?.find(p => p.gestionProfileId === estado.profileId);
+        if (!ficha || cancelado || auth.currentUser?.uid !== usuario.uid) return;
+        const restaurado = { ...ficha, authUid: usuario.uid, correo: usuario.email, pinUsuario: '', esReservaDirectiva: true, gestionProfileId: estado.profileId };
+        guardarLocalSeguro('cdra_perfil', restaurado);
+        guardarLocalSeguro('cdra_sesion_activa', '1');
+        guardarLocalSeguro('cdra_admin_activa', '1');
+        setPerfil(restaurado);
+        setForzarCambioClaveGestion(false);
+        setForzarOnboarding(false);
+        setIsAdmin(true);
+        setSesionIniciada(true);
+      } catch {
+        // Sin validación positiva no se concede acceso.
+      }
+    });
+    return () => { cancelado = true; cancelarEscucha(); };
+  }, [sesionIniciada]);
+
   // Una sesión antigua guardada en el dispositivo nunca sustituye la cookie segura.
   useEffect(() => {
     if (!sesionIniciada || (!perfil?.esReservaDirectiva && !perfil?.gestionProfileId)) return;
