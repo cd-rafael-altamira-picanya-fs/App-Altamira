@@ -9654,15 +9654,17 @@ export default function App() {
         const nombre = String(gol.nombre || '').trim();
         if (!nombre) continue;
         const ficha = resolverFichaActual(nombre);
-        if (!ficha) continue;
-        const claveJugador = String(ficha.id || normalizarNombreGol(ficha.nombre));
+        if (!ficha && normalizarCategoria(partido.categoria || '') !== categoriaSeleccionada) continue;
+        const nombreOficial = nombre.includes(',') ? nombre.split(',').map(x => x.trim()).reverse().join(' ') : nombre;
+        const fichaVisible = ficha || { nombre: nombreOficial, dorsal: gol.dorsal || '' };
+        const claveJugador = String(ficha?.id || normalizarNombreGol(nombreOficial));
         const minutosTexto = String(gol.minutos || '').trim();
         const minutosIndividuales = minutosTexto
           ? minutosTexto.split(',').map((minuto) => minuto.trim()).filter(Boolean)
           : ['sin-minuto'];
         const previo = acumulado.get(claveJugador) || {
-          id: claveJugador, nombre: ficha.nombre, goles: 0, categoria: categoriaActiva,
-          dorsal: ficha.dorsal || '', foto: ficha.foto || '', posicion: ficha.posicion || '',
+          id: claveJugador, nombre: fichaVisible.nombre, goles: 0, categoria: categoriaActiva,
+          dorsal: fichaVisible.dorsal || '', foto: fichaVisible.foto || '', posicion: fichaVisible.posicion || '',
           partidos: new Set()
         };
         let golesNuevos = 0;
