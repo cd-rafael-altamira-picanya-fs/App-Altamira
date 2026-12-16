@@ -937,7 +937,7 @@ export default function PremiosPanelComplementario({
             </div>
           </div>
         </div>
-        <div className="premios-no-print" style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}><button type="button" className="btn-primary" onClick={imprimirDiploma}>Imprimir / Guardar como PDF</button><button type="button" className="btn-primary" onClick={()=>exportarDiploma(false)}>Descargar diploma</button><button type="button" className="btn-rsvp" onClick={()=>exportarDiploma(true)}>Compartir diploma</button><button type="button" className="btn-rsvp" onClick={() => setJugadorDiploma(null)}>Cerrar diploma</button></div>
+        <div className="premios-no-print" style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}><button type="button" className="btn-primary" onClick={()=>exportarDiploma(false,true)}>Imprimir / Guardar como PDF</button><button type="button" className="btn-primary" onClick={()=>exportarDiploma(false)}>Descargar diploma</button><button type="button" className="btn-rsvp" onClick={()=>exportarDiploma(true)}>Compartir diploma</button><button type="button" className="btn-rsvp" onClick={() => setJugadorDiploma(null)}>Cerrar diploma</button></div>
       </section>}
 
       {!soloVitrina && <><section className="card premios-historial-panel" style={{padding:13,background:'radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%)',border:'1px solid #caaa35',color:'#000000'}}>
