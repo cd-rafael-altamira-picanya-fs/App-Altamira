@@ -7,6 +7,7 @@ const accesos = [
  ['🎯','Misiones Altamira','premios-misiones'],
  ['💙','Orgullo Altamira','premios-familia'],
  ['🏅','Reconocimientos','premios-reconocimientos'],
+ ['🏆','Gala anual','premios-gala'],
  ['📜','Fichas y diplomas','premios-fichas'],
  ['🏆','Palmarés del club','premios-palmares'],
  ['👑','Salón de la Fama','premios-salon'],
