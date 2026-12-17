@@ -1,4 +1,4 @@
-import { prepararConfirmacionFamiliar, aceptarConfirmacionFamiliar } from '../server/cuotas-recordatorios.js';
+import { prepararConfirmacionFamiliar, aceptarConfirmacionFamiliar, entornoCuotasAislado } from '../server/cuotas-recordatorios.js';
 import { convocatoriaCompatible } from '../server/convocatorias.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
@@ -233,9 +233,8 @@ export default async function handler(req, res) {
     // La confirmación de familiares permanece desactivada hasta verificar un Firebase aislado de pruebas.
     if (req.method === 'POST' && ['preparar-confirmacion-cuotas-familiar','aceptar-confirmacion-cuotas-familiar'].includes(req.body?.action)) {
       const proyecto = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || '{}').project_id;
-      if (process.env.VERCEL_ENV !== 'preview' || process.env.VERCEL_GIT_COMMIT_REF !== 'pruebas' ||
-          process.env.ALTAMIRA_CUOTAS_FAMILIARES_HABILITADO !== 'true' || !proyecto ||
-          proyecto !== process.env.ALTAMIRA_CUOTAS_FIREBASE_PRUEBAS_PROJECT_ID)
+      if (!entornoCuotasAislado(process.env,proyecto) ||
+          process.env.ALTAMIRA_CUOTAS_FAMILIARES_HABILITADO !== 'true')
         return res.status(403).json({error:'Confirmación familiar no habilitada en este entorno.'});
       const preparar = req.body.action === 'preparar-confirmacion-cuotas-familiar';
       const user = await authorizeAttendance(req,auth,preparar);

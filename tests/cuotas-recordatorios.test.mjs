@@ -151,3 +151,45 @@ test('ejecutor externo limita el recorrido y devuelve cursor para revisión',asy
  const r=await ejecutarProgramadorCuotas({maxPaginas:1,env:{ALTAMIRA_CUOTAS_EJECUTOR_HABILITADO:'true',ALTAMIRA_CUOTAS_PROGRAMADOR_SECRET:'x'.repeat(48)},fetcher:async()=>({ok:true,json:async()=>({ok:true,errores:0,revisadas:5,enviadas:1,omitidas:4,siguiente:'q5'})})});
  assert.equal(r.paginas,1);assert.equal(r.siguiente,'q5');
 });
+
+test('integración simulada: autorización, aceptación, destino, reserva única y revocación',async()=>{
+ const {prepararConfirmacionFamiliar,aceptarConfirmacionFamiliar,resolverDestinatarioCuota,reservarRecordatorioCuota}=await import('../server/cuotas-recordatorios.js');
+ const {createHash}=await import('node:crypto');
+ const sid='a'.repeat(64),rid='b'.repeat(20);
+ const contacto={nombre:'Tutor ficticio',telefono:'000000000',relacion:'tutor_legal',verificado:true};
+ const huella=createHash('sha256').update(JSON.stringify([contacto.nombre,contacto.telefono,contacto.relacion])).digest('hex');
+ const solicitud={estado:'aprobada_sin_acceso',finalidad:'comunicaciones_economicas',revisionId:rid,contactoId:'principal'};
+ const fecha=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const datos=new Map([
+ ['perfiles/p1',{rol:'Jugador',authUid:'u1',nombre:'Jugador ficticio'}],
+ ['fechas_nacimiento_privadas/p1',{authUid:'u1',fechaNacimiento:fecha,fechaVerificada:fecha}],
+ ['cuotas_club/q1',{archivado:false,datos:{jugadorPerfilId:'p1',jugador:'Jugador ficticio',estado:'pendiente',fecha:'2000-01-01',importe:20}}],
+ ['autorizaciones_familiares_privadas/p1/solicitudes/'+sid,solicitud],
+ ['revisiones_representacion_privadas/p1/revisiones/'+rid,{estado:'revision_documental_registrada',contactoId:'principal',huellaContacto:huella}],
+ ['contactos_tutores_privados/p1',contacto]
+ ]);
+ let secuencia=0;
+ const ref=path=>({path,collection:n=>ref(path+'/'+n),doc:n=>ref(path+'/'+(n??'auto'+(++secuencia))),get:async()=>({exists:datos.has(path),data:()=>structuredClone(datos.get(path))})});
+ const db={collection:n=>ref(n),runTransaction:async fn=>{
+   const cambios=[];
+   const tx={get:r=>r.get(),create:(r,d)=>{assert.equal(datos.has(r.path),false);cambios.push([r.path,d]);},update:(r,d)=>{assert.equal(datos.has(r.path),true);cambios.push([r.path,{...datos.get(r.path),...d}]);}};
+   const resultado=await fn(tx);for(const [k,v] of cambios)datos.set(k,structuredClone(v));return resultado;
+ }};
+ const cuenta={uid:'t1',email:'tutor@example.invalid',emailVerified:true,disabled:false};
+ const auth={getUserByEmail:async correo=>{assert.equal(correo,cuenta.email);return cuenta;},getUser:async uid=>{assert.equal(uid,'t1');return cuenta;}};
+ const FieldValue={serverTimestamp:()=>123};
+ const opciones={permitirFamiliares:true};
+ assert.equal((await resolverDestinatarioCuota(db,auth,'q1',opciones)).ok,false);
+ const invitacion=await prepararConfirmacionFamiliar(db,auth,{perfilId:'p1',solicitudId:sid,correo:cuenta.email,actorUid:'gestion',actorPerfil:'directiva'},FieldValue);
+ assert.equal(invitacion.ok,true);assert.match(invitacion.codigo,/^[a-f0-9]{48}$/);
+ assert.notEqual(datos.get('cuotas_destinatarios_familiares_privados/p1').hashCodigo,invitacion.codigo);
+ assert.equal((await resolverDestinatarioCuota(db,auth,'q1',opciones)).ok,false);
+ assert.equal((await aceptarConfirmacionFamiliar(db,auth,{perfilId:'p1',uid:'t1',codigo:'0'.repeat(48)},FieldValue)).ok,false);
+ assert.equal((await aceptarConfirmacionFamiliar(db,auth,{perfilId:'p1',uid:'t1',codigo:invitacion.codigo},FieldValue)).ok,true);
+ assert.equal((await aceptarConfirmacionFamiliar(db,auth,{perfilId:'p1',uid:'t1',codigo:invitacion.codigo},FieldValue)).ok,false);
+ assert.deepEqual(await resolverDestinatarioCuota(db,auth,'q1',opciones),{ok:true,correo:cuenta.email});
+ assert.equal((await reservarRecordatorioCuota(db,'q1','gestion',FieldValue)).ok,true);
+ assert.equal((await reservarRecordatorioCuota(db,'q1','gestion',FieldValue)).motivo,'recordatorio_ya_reservado');
+ solicitud.estado='revocada';
+ assert.equal((await resolverDestinatarioCuota(db,auth,'q1',opciones)).ok,false);
+});
