@@ -1,5 +1,5 @@
 import React,{useMemo,useState} from 'react';
-import {calcularClubPremios,hoyPremios} from './premios-colectivos.js';
+import {calcularClubPremios,hoyPremios,diasHastaPartido} from './premios-colectivos.js';
 const barra=(actual,meta)=>Math.max(0,Math.min(100,Math.round(actual/meta*100)));
 const objetivos={
  'primera-victoria':'Ganar el primer partido de la temporada.',
@@ -14,7 +14,13 @@ const objetivos={
 const etiquetas={V:'🏆 ¡Victoria! Sigamos trabajando juntos.',E:'🤝 Seguimos sumando. Aprendamos y mejoremos.',D:'🦁 Nos levantamos juntos. El próximo reto nos espera.'};
 export default function PremiosColectivos({resultados={},temporada='2026/27'}){
  const [clave,setClave]=useState('juvenil');
- const hoy=hoyPremios();
+ const [hoy,setHoy]=useState(hoyPremios);
+ React.useEffect(()=>{
+  const actualizar=()=>setHoy(hoyPremios());
+  const timer=setInterval(actualizar,60000);
+  document.addEventListener('visibilitychange',actualizar);
+  return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',actualizar);};
+ },[]);
  const club=useMemo(()=>calcularClubPremios(resultados,hoy),[resultados,hoy]);
  const equipo=club.equipos.find(e=>e.clave===clave);
  const completados=equipo.retos.filter(r=>r.conseguido).length;
@@ -75,6 +81,17 @@ export default function PremiosColectivos({resultados={},temporada='2026/27'}){
  <small>Selección calculada con los datos disponibles, no un registro histórico completo ni permanente. Puede cambiar al corregir o completar marcadores.</small>
  </section>
  <p style={{fontSize:12}}>Las remontadas, títulos, distinciones y logros no acreditados no se conceden automáticamente.</p>
- {equipo.proximo&&<div style={{border:'1px solid #caaa35',padding:12,borderRadius:10,marginTop:12}}><h4 style={{margin:0}}>⚔️ Próxima jornada</h4><p>{equipo.proximo.rival} · {equipo.proximo.fecha}{equipo.proximo.hora?' · '+equipo.proximo.hora:''}</p><small>Competimos para ganar, jugamos unidos y respetamos a todos.</small></div>}
+ {equipo.proximo?(()=>{
+  const dias=diasHastaPartido(equipo.proximo.fecha,hoy);
+  const mensajes=dias===0?'¡Día de partido! Unidos desde el primer minuto.':dias===1?'Mañana toca competir. Descansa y confía en tu equipo.':dias!==null&&dias<=3?'Cada entrenamiento nos acerca al próximo reto.':'Preparamos el próximo encuentro con ilusión y compañerismo.';
+  return <section aria-label="Cuenta atrás del próximo encuentro" style={{border:'1px solid #caaa35',padding:14,borderRadius:12,marginTop:12,background:'#102b4e',textAlign:'center'}}>
+   <h4 style={{margin:0}}>⚔️ RUMBO AL PRÓXIMO ENCUENTRO</h4>
+   <strong style={{display:'block',fontSize:32,margin:'12px 0'}}>{dias===0?'¡HOY!':dias===null?'Fecha pendiente':dias+' '+(dias===1?'día':'días')}</strong>
+   <p style={{fontWeight:800}}><span className="retos-oro">Altamira</span> · {equipo.proximo.rival}</p>
+   <small>{equipo.proximo.fecha.split('-').reverse().join('/')} · {equipo.proximo.hora||'Hora por confirmar'} · {equipo.proximo.local?'En casa':'Fuera'}</small>
+   <p style={{fontSize:14,fontWeight:700}}>{mensajes}</p>
+   <small>Cuenta atrás por días de calendario, hora peninsular. Según calendario guardado; confirma posibles cambios con el entrenador.</small>
+  </section>;
+ })():<p style={{fontSize:12}}>El próximo encuentro se mostrará cuando haya una fecha disponible en el calendario guardado.</p>}
  </section>;
 }
