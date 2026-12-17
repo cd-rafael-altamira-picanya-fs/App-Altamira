@@ -33,10 +33,13 @@ function campoExplicito(o,claves){
  for(const [k,v] of Object.entries(o))if(keys.has(clave(k)))return v;
 }
 export function tipoTarjetaActa(tipo,ruta=''){
- const t=clave(tipo)||clave(ruta);
+ const t=clave(tipo); const contexto=clave(ruta);
  if(/dobleamarilla|segundaamarilla|segundamonestacion/.test(t))return 'doble_amarilla';
  if(/roja|expulsion/.test(t))return 'roja';
  if(/amarilla|amonest/.test(t))return 'amarilla';
+ if(/dobleamarilla|segundaamarilla|segundamonestacion/.test(contexto))return 'doble_amarilla';
+ if(/roja|expulsion/.test(contexto))return 'roja';
+ if(/amarilla|amonest/.test(contexto))return 'amarilla';
  return '';
 }
 export function datosParticipacionActa(j){
@@ -90,4 +93,23 @@ export function comprobarIntegridadActa(p){
   if(m&&((n===null&&Number(m[lado==='local'?1:2])>0)||(n!==null&&n!==Number(m[lado==='local'?1:2]))))faltan.push('Goles por contrastar '+lado);
  }
  return {estado:faltan.length?'revisar':'datos_basicos_coherentes',faltan};
+}
+
+/** Une eventos de disciplina sin perder listas parciales ni repetir copias del acta. */
+export function conservarTarjetasActa(...fuentes){
+ const resultado={local:[],visitante:[]};
+ for(const lado of ['local','visitante']){
+  const eventos=new Map();
+  for(const fuente of fuentes){
+   if(!Array.isArray(fuente?.[lado]))continue;
+   for(const t of fuente[lado]){
+    if(!t?.nombre||!['amarilla','doble_amarilla','roja'].includes(t.tarjeta))continue;
+    const id=[clave(t.nombre),t.tarjeta,String(t.minuto??'').trim().replace(/['′’]/g,'')].join('|');
+    const anterior=eventos.get(id)||{};
+    eventos.set(id,{...anterior,...t,...(t.dorsal||anterior.dorsal?{dorsal:t.dorsal||anterior.dorsal}:{})});
+   }
+  }
+  resultado[lado]=[...eventos.values()];
+ }
+ return resultado.local.length||resultado.visitante.length?resultado:null;
 }
