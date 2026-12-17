@@ -151,6 +151,15 @@ export default function PremiosColectivos({resultados={},temporada='2026/27'}){
  </details>
  <small>Este apartado no concede premios persistentes ni considera como incumplido un logro para el que faltan datos.</small>
  </section>
+ <section aria-label="Muro de récords" style={{marginTop:16,padding:12,border:'1px solid #caaa35',borderRadius:13,background:'#102b4e'}}>
+ <h4 style={{textAlign:'center',fontSize:18,margin:'0 0 6px'}}>📊 MURO DE RÉCORDS</h4>
+ <p style={{fontSize:12}}>{equipo.nombre} · Temporada {temporada}</p>
+ {(equipo.records||[]).length?<div style={{display:'grid',gap:8}}>{equipo.records.map(r=><article key={r.id} className="retos-logro" style={{borderColor:'#caaa35'}}>
+  <strong>{r.icono} {r.nombre}</strong><strong style={{fontSize:24}}>{r.valor}</strong>
+  <details><summary style={{cursor:'pointer',color:'#f4d36a'}}>Ver {r.evidencias.length} encuentro(s) con este récord</summary>{r.evidencias.map(f=><div key={f.id} style={{padding:'8px 0',borderTop:'1px solid #547092'}}><small>{f.fecha.split('-').reverse().join('/')} · Jornada {f.jornada}</small><p style={{margin:'4px 0'}}><span className="retos-oro">Altamira</span> {f.gf}–{f.gc} {f.rival}</p><small>Acta {f.id}</small></div>)}</details>
+ </article>)}</div>:<p style={{fontSize:12}}>Sin marcadores verificables para calcular estos récords.</p>}
+ <small>Máximos observados en los resultados oficiales guardados de esta temporada, incluidos los empates de récord. No constituyen récords históricos absolutos ni un archivo permanente.</small>
+ </section>
  <section aria-label="Muro de hazañas" style={{marginTop:16,padding:12,border:'1px solid #caaa35',borderRadius:12,background:'#102b4e'}}>
  <h4 style={{textAlign:'center',fontSize:18,margin:'0 0 6px'}}>📜 MURO DE HAZAÑAS</h4>
  <p style={{fontSize:12}}>Momentos de {equipo.nombre} que dejan huella en la temporada {temporada}.</p>
