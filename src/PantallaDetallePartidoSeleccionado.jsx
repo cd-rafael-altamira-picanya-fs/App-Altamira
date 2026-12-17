@@ -158,16 +158,16 @@ export default function PantallaDetallePartidoSeleccionado({
     equipoAlineacionTab === 'visitante' && equipoVisitante ? equipoVisitante : equipoLocal;
 
   const pestanasDisponibles = [
-    { id: 'info', label: 'Información' },
+    { id: 'info', label: 'Información', icono: 'ℹ️' },
     ...(esPartidoJugado && !esDescanso
       ? [
-          { id: 'alineaciones', label: 'Alineaciones' },
-          { id: 'cronologia', label: 'Cronología' },
-          { id: 'tarjetas', label: 'Tarjetas' },
-          { id: 'goleadores', label: 'Goleadores' },
-          { id: 'arbitros', label: 'Equipo arbitral' },
-          { id: 'clasificacion', label: 'Clasificación' },
-          { id: 'plantillas', label: 'Plantillas' }
+          { id: 'alineaciones', label: 'Alineaciones', icono: '👥' },
+          { id: 'cronologia', label: 'Cronología', icono: '🕒' },
+          { id: 'tarjetas', label: 'Tarjetas', icono: '🟨' },
+          { id: 'goleadores', label: 'Goleadores', icono: '⚽' },
+          { id: 'arbitros', label: 'Equipo arbitral', icono: '🧑‍⚖️' },
+          { id: 'clasificacion', label: 'Clasificación', icono: '🏆' },
+          { id: 'plantillas', label: 'Plantillas', icono: '📋' }
         ]
       : [])
   ];
@@ -285,7 +285,7 @@ export default function PantallaDetallePartidoSeleccionado({
                 marginBottom: 10
               }}
             >
-              {urlGoogleMaps ? (
+              {!esPartidoJugado && urlGoogleMaps ? (
                 <a
                   href={urlGoogleMaps}
                   target="_blank"
@@ -457,10 +457,15 @@ export default function PantallaDetallePartidoSeleccionado({
                     cursor: 'pointer',
                     whiteSpace: 'normal',
                     overflowWrap: 'anywhere',
-                    textAlign: 'center'
+                    textAlign: 'center',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 7
                   }}
                 >
-                  {pestana.label}
+                  <span aria-hidden="true" style={{fontSize:16,lineHeight:1,flexShrink:0}}>{pestana.icono}</span>
+                  <span style={{minWidth:0}}>{pestana.label}</span>
                 </button>
               );
             })}
@@ -798,7 +803,7 @@ export default function PantallaDetallePartidoSeleccionado({
               <div style={{ fontSize: 13.5, color: '#334155', marginBottom: 8 }}>
                 <strong>Instalación:</strong>{' '}
                 {pabellonTexto ? (
-                  urlGoogleMaps ? (
+                  !esPartidoJugado && urlGoogleMaps ? (
                     <a
                       href={urlGoogleMaps}
                       target="_blank"
@@ -814,11 +819,11 @@ export default function PantallaDetallePartidoSeleccionado({
                   'Por confirmar'
                 )}
               </div>
-              <div style={{ fontSize: 13.5, color: '#334155', marginBottom: urlGoogleMaps ? 12 : 0 }}>
+              <div style={{ fontSize: 13.5, color: '#334155', marginBottom: !esPartidoJugado && urlGoogleMaps ? 12 : 0 }}>
                 <strong>Estado:</strong> {esPartidoJugado ? 'Jugado' : 'Por jugar'} · {condicion}
               </div>
 
-              {urlGoogleMaps && (
+              {!esPartidoJugado && urlGoogleMaps && (
                 <a
                   href={urlGoogleMaps}
                   target="_blank"
