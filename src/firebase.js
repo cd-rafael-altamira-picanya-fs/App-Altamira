@@ -1,8 +1,9 @@
+import { configuracionFirebaseAislada } from './firebase-aislamiento.js';
 import { initializeApp } from "firebase/app";
 import { initializeFirestore, memoryLocalCache, clearIndexedDbPersistence } from "firebase/firestore";
 import { getAuth } from "firebase/auth";
 
-const firebaseConfig = {
+const firebaseConfig = import.meta.env.VITE_ALTAMIRA_FIREBASE_AISLADO === 'true' ? configuracionFirebaseAislada(import.meta.env) : {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyCDfoAPiOkmfc8mNr2UtKBRvona-EqxHwE",
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "cd-rafael-altamira-picanya-fs.firebaseapp.com",
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "cd-rafael-altamira-picanya-fs",

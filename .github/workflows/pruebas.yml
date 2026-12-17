@@ -51,5 +51,7 @@ jobs:
         run: node --test tests/gestion-compartida.test.mjs
       - name: Probar protección de respuestas privadas
         run: node --test tests/proteccion-api.test.mjs
+      - name: Probar coherencia de Firebase aislado
+        run: node --test tests/firebase-aislamiento.test.mjs
       - name: Compilar aplicacion
         run: npm run build
