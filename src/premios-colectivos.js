@@ -99,7 +99,40 @@ export function calcularEquipoPremios(cache,clave,hoy=hoyPremios()){
  if(ultimoValido&&records.some(r=>r.evidencias.some(f=>f.id===ultimoValido.id)))sorpresas.push({id:'record-observado',icono:'⭐',nombre:'Récord de temporada igualado o alcanzado',partido:ultimoValido});
 
  const pendientes=filas.filter(f=>f.tipo==='sin-datos'&&f.jornada<=ultimaJornada).length;
- return {clave,nombre:cfg.nombre,escolar:cfg.escolar,jugados:jugados.length,victorias:totalVictorias,empates:jugados.filter(f=>f.resultado==='E').length,derrotas:jugados.filter(f=>f.resultado==='D').length,gf:jugados.reduce((n,f)=>n+f.gf,0),gc:jugados.reduce((n,f)=>n+f.gc,0),rachaVictorias:victorias,mejorVictorias,mejorInvicto,mejorCasa,mejorCero,pendientes,retos,muro,records,sorpresas,ultimo:[...jugados].sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.jornada-a.jornada)[0]||null,proximo:filas.filter(f=>f.tipo==='futuro').sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.hora.localeCompare(b.hora))[0]||null};
+ return {clave,nombre:cfg.nombre,escolar:cfg.escolar,jugados:jugados.length,victorias:totalVictorias,empates:jugados.filter(f=>f.resultado==='E').length,derrotas:jugados.filter(f=>f.resultado==='D').length,gf:jugados.reduce((n,f)=>n+f.gf,0),gc:jugados.reduce((n,f)=>n+f.gc,0),rachaVictorias:victorias,mejorVictorias,mejorInvicto,mejorCasa,mejorCero,pendientes,retos,muro,records,sorpresas,encuentros:cronologia,ultimo:[...jugados].sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.jornada-a.jornada)[0]||null,proximo:filas.filter(f=>f.tipo==='futuro').sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.hora.localeCompare(b.hora))[0]||null};
+}
+// Remontadas: la secuencia completa debe coincidir con el marcador validado.
+// En goles del mismo minuto se toma el déficit mínimo demostrable (sin inventar orden).
+export function calcularRemontadas(equipo,partidos){
+ const candidatos=new Map(),conflictos=new Set();
+ const victorias=new Map((equipo?.encuentros||[]).filter(f=>f.resultado==='V').map(f=>[String(f.id),f]));
+ for(const p of (Array.isArray(partidos)?partidos:[])){
+  const id=String(p?.codActa||''),f=victorias.get(id);
+  if(!f||p.fuenteActa!=='Acta oficial FFCV'||!['jugado','jugados'].includes(p.estado)||p.estadoFederativoEspecial||/aplaz|suspend|cancel|anulad/i.test(String(p.estadoFederativoOriginal||'')))continue;
+  const lado=f.local?'local':'visitante',otro=f.local?'visitante':'local',m=marcador(p.resultado);
+  if(texto(p.condicion).toLowerCase()!==lado||fechaPremiosISO(p.fecha||p.fechaPartido||p.fechaISO)!==f.fecha||!m||m[f.local?0:1]!==f.gf||m[f.local?1:0]!==f.gc||!Array.isArray(p.goleadores?.local)||!Array.isArray(p.goleadores?.visitante))continue;
+  const minutos=new Map();let valido=true,gf=0,gc=0;
+  for(const origen of [lado,otro])for(const g of p.goleadores[origen]){
+   if(!g||!texto(g.nombre)){valido=false;continue;}
+   const marcas=texto(g.minutos).split(',').map(t=>t.trim().replace(/['’′]$/,''));
+   if(!marcas.length||marcas.some(t=>!/^\d{1,3}$/.test(t)||Number(t)>120)){valido=false;continue;}
+   const favor=g.ownGoal?origen===otro:origen===lado;
+   for(const marca of marcas){
+    const minuto=Number(marca),grupo=minutos.get(minuto)||{gf:0,gc:0};
+    grupo[favor?'gf':'gc']++;minutos.set(minuto,grupo);
+    if(favor)gf++;else gc++;
+   }
+  }
+  if(!valido||gf!==f.gf||gc!==f.gc)continue;
+  let ventaja=0,deficit=0;
+  for(const [,g] of [...minutos].sort((a,b)=>a[0]-b[0])){
+   ventaja+=g.gf-g.gc;deficit=Math.max(deficit,-ventaja);
+  }
+  const fila={...f,deficit};
+  if(candidatos.has(id)&&candidatos.get(id).deficit!==deficit)conflictos.add(id);
+  else candidatos.set(id,fila);
+ }
+ return [...candidatos].filter(([id,f])=>!conflictos.has(id)&&f.deficit>0).map(([,f])=>f).sort((a,b)=>b.deficit-a.deficit||b.fecha.localeCompare(a.fecha));
 }
 // Propuestas de jornada adaptadas al tipo de competición, sin resultados inventados.
 export function desafiosProximaJornada(equipo){
