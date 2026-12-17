@@ -1,3 +1,4 @@
+import { consentimientoMentoriaVigente } from './_mentoria-consentimiento.mjs';
 import { solicitudMutacionPermitida, protegerRespuestaApi, codigoErrorSeguro } from '../server/proteccion-api.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { readManagementCookie } from '../server/management-session.js';
@@ -516,6 +517,44 @@ export default async function handler(req, res) {
       await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'consultar_revisiones_representacion',resource:'revisiones_representacion_privadas',resourceId:id});
 
       return res.status(200).json({ok:true,revisiones,limite:50});
+    }
+
+    // Registro documental privado de mentoría. No habilita participación ni acceso.
+    if(req.method==='POST' && ['registrar-consentimiento-mentoria','revocar-consentimiento-mentoria'].includes(req.body?.action)){
+      const user=await authorizeAttendance(req,auth,true);
+      if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
+      const q=req.body, id=String(q.perfilId||''), sid=String(q.solicitudId||''), temporada=String(q.temporada||'');
+      const revocar=q.action==='revocar-consentimiento-mentoria';
+      if(!id||id.includes('/')||id==='.'||id==='..'||Buffer.byteLength(id,'utf8')>1500||!/^[a-f0-9]{64}$/.test(sid)||!temporadaValidaReto(temporada)||q.confirmacion!==true)return res.status(400).json({error:'Solicitud no válida.'});
+      const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+      const refSolicitud=db.collection('autorizaciones_familiares_privadas').doc(id).collection('solicitudes').doc(sid);
+      const ref=refSolicitud.collection('consentimientos_mentoria').doc(temporada.replace('/','-'));
+      const ok=await db.runTransaction(async tx=>{
+        const cred=(await tx.get(db.collection('gestion_seguridad').doc('perfiles'))).data()?.credenciales?.[user.management.profileId];
+        if(!cred||cred.mustChangePassword!==false||(cred.sessionVersion||0)!==(user.management.sessionVersion||0))return false;
+        const previo=await tx.get(ref);
+        if(revocar){
+          if(!previo.exists||previo.data()?.estado!=='vigente')return false;
+          tx.update(ref,{estado:'revocado',revocadoEn:FieldValue.serverTimestamp(),revocadoPor:user.management.profileId});
+        }else{
+          if(previo.exists||temporadaReto(hoy)!==temporada||q.evidenciaVerificada!==true||q.participacionVoluntaria!==true)return false;
+          const p=(await tx.get(db.collection('perfiles').doc(id))).data(), d=(await tx.get(db.collection('fechas_nacimiento_privadas').doc(id))).data(), solicitud=(await tx.get(refSolicitud)).data();
+          if(!p||!d||d.authUid!==p.authUid||!fechaReto(d.fechaNacimiento)||d.fechaVerificada!==d.fechaNacimiento||!solicitud||!/^[A-Za-z0-9]{20}$/.test(String(solicitud.revisionId||'')))return false;
+          const revision=(await tx.get(db.collection('revisiones_representacion_privadas').doc(id).collection('revisiones').doc(solicitud.revisionId))).data();
+          if(!revision)return false;
+          const contacto=revision.contactoId==='principal'?(await tx.get(db.collection('contactos_tutores_privados').doc(id))).data():(await tx.get(db.collection('contactos_familiares_adicionales').doc(id))).data()?.contactos?.find(x=>x.id===revision.contactoId);
+          if(!contacto?.verificado||!['madre','padre','tutor_legal'].includes(contacto.relacion))return false;
+          const huellaContactoActual=createHash('sha256').update(JSON.stringify([contacto.nombre,contacto.telefono,contacto.relacion])).digest('hex');
+          const fechaConsentimiento=String(q.fechaConsentimiento||''),fechaCaducidad=String(q.fechaCaducidad||'');
+          if(temporadaReto(fechaConsentimiento)!==temporada||temporadaReto(fechaCaducidad)!==temporada)return false;
+          const consentimiento={authUid:p.authUid,estado:'vigente',finalidad:'mentoria_deportiva',versionProtocolo:'1',temporada,solicitudId:sid,revisionId:solicitud.revisionId,huellaContacto:huellaContactoActual,evidenciaVerificada:true,participacionVoluntaria:true,fechaConsentimiento,fechaCaducidad};
+          if(!consentimientoMentoriaVigente({consentimiento,solicitud:{...solicitud,id:sid},revision:{...revision,id:solicitud.revisionId},perfil:p,huellaContactoActual,temporada,hoy}))return false;
+          tx.create(ref,{...consentimiento,registradoPor:user.management.profileId,registradoEn:FieldValue.serverTimestamp(),accesoConcedido:false});
+        }
+        tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,action:revocar?'revocar_consentimiento_mentoria':'registrar_consentimiento_mentoria',resource:'consentimientos_mentoria',resourceId:id,createdAt:FieldValue.serverTimestamp()});
+        return true;
+      });
+      return ok?res.status(200).json({ok:true,estado:revocar?'revocado':'vigente',accesoConcedido:false,participacionHabilitada:false}):res.status(409).json({error:'No se pudo registrar la decisión: comprueba la evidencia, vigencia y revisión familiar.'});
     }
 
     // Consulta privada de solicitudes existentes, sin conceder acceso.
