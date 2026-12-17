@@ -404,6 +404,48 @@ const CATALOGO_MEDALLAS = [
     "modalidad": "directiva"
   },
   {
+    "id": "jugador-semana",
+    "nombre": "Jugador/a de la semana",
+    "icono": "⭐",
+    "familia": "Especial",
+    "modalidad": "entrenador"
+  },
+  {
+    "id": "jugador-mes",
+    "nombre": "Jugador/a del mes",
+    "icono": "🌟",
+    "familia": "Especial",
+    "modalidad": "entrenador"
+  },
+  {
+    "id": "trofeo-vestuario-semanal",
+    "nombre": "Trofeo itinerante del vestuario",
+    "icono": "🏆",
+    "familia": "Especial",
+    "modalidad": "entrenador"
+  },
+  {
+    "id": "mvp-jornada",
+    "nombre": "MVP de la jornada",
+    "icono": "🏆",
+    "familia": "Especial",
+    "modalidad": "entrenador"
+  },
+  {
+    "id": "esfuerzo-jornada",
+    "nombre": "Esfuerzo de la jornada",
+    "icono": "💪",
+    "familia": "Especial",
+    "modalidad": "entrenador"
+  },
+  {
+    "id": "companero-jornada",
+    "nombre": "Compañerismo de la jornada",
+    "icono": "🤝",
+    "familia": "Especial",
+    "modalidad": "entrenador"
+  },
+  {
     "id": "adn-altamira",
     "nombre": "ADN Altamira",
     "icono": "🛡️",
@@ -6727,6 +6769,8 @@ export default function App() {
   const [medallaJugadorId, setMedallaJugadorId] = useState('');
   const [medallaCatalogoId, setMedallaCatalogoId] = useState('mejor-companero');
   const [medallaMotivo, setMedallaMotivo] = useState('');
+  const [medallaPartidoId,setMedallaPartidoId]=useState('');
+  const medallaPorPartido=['mvp-jornada','esfuerzo-jornada','companero-jornada'].includes(medallaCatalogoId);
   const [mostrarFormularioMedalla, setMostrarFormularioMedalla] = useState(false);
   const [guardandoMedalla, setGuardandoMedalla] = useState(false);
   const actualizacionMedallasAutomaticaRef = useRef(false);
@@ -6761,6 +6805,7 @@ export default function App() {
     const jugador = plantilla.find(j => String(j.id) === String(medallaJugadorId));
     if (!jugador) { setMedallasError('Selecciona un jugador o jugadora de la plantilla.'); return; }
     if (!String(medallaMotivo || '').trim()) { setMedallasError('Explica brevemente el motivo del reconocimiento.'); return; }
+    if(medallaPorPartido&&!medallaPartidoId){setMedallasError('Selecciona el encuentro con acta oficial.');return;}
     setGuardandoMedalla(true);
     setMedallasError('');
     try {
@@ -6772,12 +6817,14 @@ export default function App() {
           action: 'conceder-medalla',
           jugador: { id: String(jugador.id), nombre: String(jugador.nombre || ''), categoria: String(jugador.categoria || ''), playerKey: obtenerClaveUnicaPerfil(jugador) },
           medallaId: medallaCatalogoId,
-          motivo: medallaMotivo
+          motivo: medallaMotivo,
+          ...(medallaPorPartido?{partidoId:medallaPartidoId}:{})
         })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo conceder la medalla.');
       setMedallaMotivo('');
+      setMedallaPartidoId('');
       setMostrarFormularioMedalla(false);
       await cargarMedallasClub();
       setMedallasError('Reconocimiento concedido correctamente.');
@@ -12559,10 +12606,19 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   </ClubSelect>
                 </label>
                 <label style={{color:"#ffffff",WebkitTextFillColor:"#ffffff"}}>Medalla
-                  <ClubSelect value={medallaCatalogoId} onChange={e=>setMedallaCatalogoId(e.target.value)}>
+                  <ClubSelect value={medallaCatalogoId} onChange={e=>{setMedallaCatalogoId(e.target.value);setMedallaPartidoId('');}}>
                     {CATALOGO_MEDALLAS.map(m=><option key={m.id} value={m.id}>{m.icono} {m.nombre} · {m.familia} · {m.modalidad==='directiva'?'Directiva':'Entrenador'}</option>)}
                   </ClubSelect>
                 </label>
+                {medallaPorPartido&&<label style={{color:"#ffffff",WebkitTextFillColor:"#ffffff"}}>Encuentro con acta oficial
+                  <ClubSelect value={medallaPartidoId} onChange={e=>setMedallaPartidoId(e.target.value)} placeholder="Selecciona encuentro">
+                    <option value="">Selecciona encuentro</option>
+                    {(Array.isArray(partidosLista)?partidosLista:[]).filter(p=>p?.id&&p.codActa&&['jugado','jugados'].includes(p.estado)&&p.fuenteActa==='Acta oficial FFCV'&&normalizarCategoria(p.categoria)===normalizarCategoria(plantilla.find(j=>String(j.id)===String(medallaJugadorId))?.categoria)).map(p=><option key={p.id} value={String(p.id)}>{p.fecha} · {p.rival||p.local+' / '+p.visitante} · Acta {p.codActa}</option>)}
+                  </ClubSelect>
+                  <small>El servidor comprobará categoría, temporada y acta antes de guardar.</small>
+                </label>}
+                {['jugador-semana','jugador-mes','trofeo-vestuario-semanal'].includes(medallaCatalogoId)&&<p style={{fontSize:12,color:'#fff'}}>Se concede para la semana o mes actual en hora peninsular. El histórico se conserva; no se repite el mismo premio al mismo jugador dentro del periodo.</p>}
+                {medallaCatalogoId==='mejor-jugador-temporada'&&<p style={{fontSize:12,color:'#fff'}}>Balón de Oro: justifica aportación deportiva, evolución, compromiso y deportividad con al menos 30 caracteres.</p>}
                 <label style={{color:"#ffffff",WebkitTextFillColor:"#ffffff"}}>Motivo del reconocimiento
                   <textarea value={medallaMotivo} onChange={e=>setMedallaMotivo(e.target.value)} maxLength={300} required placeholder="Explica qué esfuerzo, actitud o logro quieres reconocer." className="directiva-area-field" rows={3}/>
                 </label>
