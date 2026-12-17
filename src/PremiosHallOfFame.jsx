@@ -5,6 +5,7 @@ import React from 'react';
 const accesos = [
  ['🔥','Operación Gloria','premios-colectivos'],
  ['🎯','Misiones Altamira','premios-misiones'],
+ ['💙','Orgullo Altamira','premios-familia'],
  ['🏅','Reconocimientos','premios-reconocimientos'],
  ['📜','Fichas y diplomas','premios-fichas'],
  ['🏆','Palmarés del club','premios-palmares'],
@@ -58,6 +59,22 @@ function MisionesAltamira(){
   <p style={{fontSize:11,lineHeight:1.5,margin:'8px 0 0'}}>Retos voluntarios que cambian automáticamente cada lunes y cada mes (hora de España peninsular). Son propuestas para entrenar y convivir: no registran cumplimiento ni conceden medallas. El entrenador puede adaptarlas a la edad, salud y disponibilidad.</p>
  </section>;
 }
+const reconocimientosFamilia=[
+ ['🤝','Mejor compañero/a','Ayudar, incluir y animar a los compañeros, especialmente cuando alguien tiene dificultades.'],
+ ['🧭','Liderazgo positivo','Dar ejemplo con respeto, escuchar y ayudar al grupo sin imponer ni culpar.'],
+ ['💙','Espíritu de equipo','Celebrar los esfuerzos de todos y colaborar dentro y fuera de la pista.'],
+ ['🫶','Juego limpio','Respetar a rivales, árbitros y compañeros, también cuando el resultado es adverso.'],
+ ['💛','Espíritu Altamira','Demostrar unión, constancia y orgullo por el escudo mediante acciones concretas.'],
+ ['🏅','Ejemplo deportivo','Mostrar deportividad y apoyar a otros sin buscar protagonismo.']
+];
+function ReconocimientosFamilia(){
+ return <section id="premios-familia" tabIndex={-1} data-hall-destino style={{textAlign:'left',border:'1px solid #caaa35',borderRadius:12,padding:12,margin:'12px 0',background:'#102b4e'}}>
+  <h3 style={{textAlign:'center',margin:'0 0 8px'}}>💙 ORGULLO DE SER ALTAMIRA</h3>
+  <p style={{fontSize:13}}>Los goles nos acercan a la victoria. Los valores nos convierten en una familia.</p>
+  {reconocimientosFamilia.map(([icono,nombre,criterio])=><div className="hall-value" key={nombre}><span aria-hidden="true" style={{fontSize:26,textAlign:'center'}}>{icono}</span><div><strong>{nombre}</strong><p style={{fontSize:13,margin:'4px 0'}}>{criterio}</p></div></div>)}
+  <p style={{fontSize:11,lineHeight:1.5}}>Guía de los reconocimientos existentes. Entrenadores y Directiva valoran acciones observables mediante el procedimiento de concesión ya disponible. No se conceden por popularidad, por una votación entre menores ni de forma automática. Una lesión, ausencia justificada o menor participación no impiden demostrar estos valores.</p>
+ </section>;
+}
 const valores = [
  ['🦁','Coraje','Seguimos luchando hasta el final.'],
  ['🔥','Ambición','Entrenamos para mejorar y competimos para ganar.'],
@@ -108,6 +125,7 @@ export default function PremiosHallOfFame({temporada='2026/27'}){
    <p style={{fontSize:14,lineHeight:1.6,margin:'8px 0'}}>Cada entrenamiento cuenta. Cada partido importa. Cada esfuerzo deja huella.</p>
    <nav className="hall-nav" aria-label="Accesos a premios">{accesos.map(([icono,nombre,id])=><button type="button" key={id} onClick={()=>irA(id)}><span aria-hidden="true" style={{fontSize:28}}>{icono}</span><span className="hall-gold">{nombre}</span></button>)}</nav>
    <MisionesAltamira/>
+   <ReconocimientosFamilia/>
    <h3 style={{fontSize:18,margin:'12px 0 4px'}}>CUATRO EQUIPOS · UN ESCUDO · UNA FAMILIA</h3>
    <div className="hall-teams"><span>Benjamín ♂</span><span>Alevín ♂</span><span>Juvenil ♂</span><span>Valenta ♀</span></div>
    <details><summary>🛡️ ADN Altamira · nuestros cinco valores</summary>{valores.map(([icono,nombre,texto])=><div className="hall-value" key={nombre}><span aria-hidden="true" style={{fontSize:26,textAlign:'center'}}>{icono}</span><div><strong>{nombre}</strong><p style={{fontSize:13,margin:'4px 0'}}>{texto}</p></div></div>)}</details>
