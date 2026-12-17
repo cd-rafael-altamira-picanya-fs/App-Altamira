@@ -1385,11 +1385,11 @@ export default async function handler(req, res) {
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'gestion-directiva') {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({ error:user.error });
-      if (!['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({ error:'Solo Directiva puede consultar estos registros.' });
+      if (!esGestionCompartida(user.management?.profileId)) return res.status(403).json({ error:'Solo Directiva puede consultar estos registros.' });
       const area = String(req.query?.area || '');
       const config = Object.hasOwn(areasGestionDirectiva,area) ? areasGestionDirectiva[area] : null;
       if (!config) return res.status(400).json({ error:'El apartado solicitado no es válido.' });
-      if (['renovaciones','documentacion_jugadores','movimientos_jugadores','disponibilidad_deportiva','seguro_deportivo','botiquines'].includes(area) && user.management.profileId !== 'directiva') return res.status(403).json({ error:'Solo Directiva puede consultar datos privados de jugadores.' });
+      // El acceso ya está limitado a las tres identidades de gestión verificadas.
       const snap = await db.collection(config.collection).limit(500).get();
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'consultar_area_directiva', resource:config.collection, resourceId:area });
       const registros = snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>{
@@ -1418,11 +1418,11 @@ export default async function handler(req, res) {
     if (req.method === 'POST' && ['guardar-registro-directiva','archivar-registro-directiva','recuperar-registro-directiva'].includes(String(req.body?.action || ''))) {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({error:user.error});
-      if (!['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({error:'Solo Directiva puede gestionar estos registros.'});
+      if (!esGestionCompartida(user.management?.profileId)) return res.status(403).json({error:'Solo Directiva puede gestionar estos registros.'});
       const area = String(req.body?.area || '');
       const config = Object.hasOwn(areasGestionDirectiva,area) ? areasGestionDirectiva[area] : null;
       if (!config) return res.status(400).json({error:'El apartado solicitado no es válido.'});
-      if (['renovaciones','documentacion_jugadores','movimientos_jugadores','disponibilidad_deportiva','seguro_deportivo','botiquines'].includes(area) && user.management.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva puede modificar datos privados de jugadores.'});
+      // El acceso ya está limitado a las tres identidades de gestión verificadas.
       const registroId = String(req.body?.registroId || '').trim();
       const ref = registroId && /^[a-zA-Z0-9_-]{1,180}$/.test(registroId) ? db.collection(config.collection).doc(registroId) : null;
       if (req.body.action === 'recuperar-registro-directiva') {

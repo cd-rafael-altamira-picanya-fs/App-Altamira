@@ -14172,7 +14172,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               </section>
             )}
 
-            {perfilSubtab === 'directiva-protocolo-accidentes' && isAdmin && perfil?.gestionProfileId === 'directiva' && (
+            {perfilSubtab === 'directiva-protocolo-accidentes' && isAdmin && esGestionCompartida(perfil?.gestionProfileId) && (
               <section className="card" style={{padding:16}}>
                 <h2 style={{color:'#f4d36a'}}>Protocolo de accidentes deportivos</h2>
                 <p>Guía básica de actuación. No sustituye las instrucciones sanitarias ni las condiciones del seguro deportivo.</p>
