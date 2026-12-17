@@ -36,3 +36,24 @@ test('consulta de auditoría admite los tres gestores sin omitir la comprobació
  assert.match(route,/session\.uid !== decoded\.uid/);
  assert.match(route,/mustChangePassword !== false/);
 });
+
+test('Gmail admite los tres gestores y separa estado OAuth de cookie de sesión',async()=>{
+ const {crearEstadoGmail,leerEstadoGmail,leerSesionGmail,sesionGmailVigente}=await import('../server/gmail-sesion.js');
+ const {createHmac}=await import('node:crypto');
+ const secret='clave-de-pruebas-no-real';
+ for(const [profileId,rol] of Object.entries({directiva:'Directiva',dani:'Entrenador',sergio:'Entrenador'})){
+  const session={profileId,rol,uid:'u',sessionVersion:2,exp:Math.floor(Date.now()/1000)+1200};
+  const payload=Buffer.from(JSON.stringify(session)).toString('base64url');
+  const cookie=payload+'.'+createHmac('sha256',secret).update(payload).digest('base64url');
+  const req=token=>({headers:{cookie:'cdra_gestion_session='+token}});
+  const state=crearEstadoGmail(session,secret);
+  assert.equal(leerEstadoGmail(state,secret).profileId,profileId);
+  assert.equal(leerSesionGmail(req(cookie),secret).profileId,profileId);
+  assert.equal(leerSesionGmail(req(state),secret),null);
+  assert.equal(leerEstadoGmail(cookie,secret),null);
+  assert.equal(sesionGmailVigente(session,{sessionVersion:2,mustChangePassword:false}),true);
+  assert.equal(sesionGmailVigente(session,{sessionVersion:3,mustChangePassword:false}),false);
+  assert.equal(sesionGmailVigente(session,{sessionVersion:2,mustChangePassword:true}),false);
+ }
+ assert.throws(()=>crearEstadoGmail({profileId:'jugador',rol:'Jugador'},secret));
+});

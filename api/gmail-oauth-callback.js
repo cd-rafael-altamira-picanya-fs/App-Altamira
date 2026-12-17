@@ -1,12 +1,12 @@
-import { readManagementCookie, readSignedManagementToken } from '../server/management-session.js';
+import { leerSesionGmail, leerEstadoGmail, sesionGmailVigente } from '../server/gmail-sesion.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 
 function validState(state, secret) {
-  return readSignedManagementToken(state, secret, {directiva:'Directiva'});
+  return leerEstadoGmail(state,secret);
 }
 function uidSesionDirectiva(req, secret) {
-  return readManagementCookie(req, secret, {directiva:'Directiva'});
+  return leerSesionGmail(req,secret);
 }
 
 function getDb() {
@@ -35,7 +35,7 @@ export default async function handler(req, res) {
   try {
     const db = getDb();
     const record = (await db.collection('gestion_seguridad').doc('perfiles').get()).data()?.credenciales?.[sesionOAuth.profileId];
-    if (!record || record.mustChangePassword !== false || (record.sessionVersion || 0) !== (sesionOAuth.sessionVersion || 0)) return res.status(403).send('Sesión individual no vigente.');
+    if (!sesionGmailVigente(sesionOAuth,record)) return res.status(403).send('Sesión individual no vigente.');
     const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -65,7 +65,7 @@ export default async function handler(req, res) {
       conectado: true,
       actualizadoEn: FieldValue.serverTimestamp()
     }, { merge: true });
-    await db.collection('auditoria_seguridad').add({ actorUid:uidSesion, actorProfileId:sesionOAuth.profileId, actorRole:sesionOAuth.profileId === 'directiva' ? 'Directiva' : 'Entrenador', action:'conectar_gmail_oauth', resource:'configuracion_privada', resourceId:'gmail_oauth', createdAt:FieldValue.serverTimestamp() });
+    await db.collection('auditoria_seguridad').add({ actorUid:uidSesion, actorProfileId:sesionOAuth.profileId, actorRole:sesionOAuth.rol, action:'conectar_gmail_oauth', resource:'configuracion_privada', resourceId:'gmail_oauth', createdAt:FieldValue.serverTimestamp() });
     res.setHeader('Cache-Control', 'no-store');
     return res.status(200).send('Cuenta de Gmail conectada correctamente. Ya puedes cerrar esta ventana.');
   } catch (error) {

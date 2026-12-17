@@ -1,21 +1,9 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { leerSesionGmail, sesionGmailVigente } from '../server/gmail-sesion.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
+import { getFirestore, FieldValue } from 'firebase-admin/firestore';
 
 function readDirectivaSession(req) {
-  const secret = process.env.GESTION_SESSION_SECRET;
-  const raw = String(req.headers.cookie || '').split(';').map(v => v.trim()).find(v => v.startsWith('cdra_gestion_session='));
-  if (!secret || !raw) return null;
-  try {
-    const token = decodeURIComponent(raw.slice('cdra_gestion_session='.length));
-    const [payload, signature] = token.split('.');
-    if (!payload || !signature) return false;
-    const expected = createHmac('sha256', secret).update(payload).digest('base64url');
-    const a = Buffer.from(signature), b = Buffer.from(expected);
-    if (a.length !== b.length || !timingSafeEqual(a, b)) return false;
-    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    return data.profileId === 'directiva' && Boolean(data.uid) && data.exp > Math.floor(Date.now() / 1000) ? data : null;
-  } catch { return false; }
+  return leerSesionGmail(req,process.env.GESTION_SESSION_SECRET);
 }
 
 function getDb() {
@@ -39,6 +27,8 @@ export default async function handler(req, res) {
 
   try {
     const db = getDb();
+    const record=(await db.collection('gestion_seguridad').doc('perfiles').get()).data()?.credenciales?.[session.profileId];
+    if(!sesionGmailVigente(session,record))return res.status(403).send('Sesión individual no vigente.');
     const snap = await db.collection('configuracion_privada').doc('gmail_oauth').get();
     const connection = snap.exists ? snap.data() : null;
     if (!connection?.conectado || !connection?.refreshToken ||
@@ -77,7 +67,7 @@ export default async function handler(req, res) {
       '',
       body,
       ''
-    ].join('\\r\\n');
+    ].join('\r\n');
     const raw = Buffer.from(mime, 'utf8').toString('base64url');
     const sendResponse = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
       method: 'POST',
@@ -96,7 +86,7 @@ export default async function handler(req, res) {
       ultimaPruebaEn: new Date(),
       ultimoMessageIdPrueba: sent.id
     }, { merge: true });
-    await db.collection('auditoria_seguridad').add({ actorUid:session.uid, actorProfileId:'directiva', actorRole:'Directiva', action:'prueba_envio_gmail_oauth', resource:'configuracion_privada', resourceId:'gmail_oauth', createdAt:FieldValue.serverTimestamp() });
+    await db.collection('auditoria_seguridad').add({ actorUid:session.uid, actorProfileId:session.profileId, actorRole:session.rol, action:'prueba_envio_gmail_oauth', resource:'configuracion_privada', resourceId:'gmail_oauth', createdAt:FieldValue.serverTimestamp() });
     return res.status(200).send('PRUEBA CORRECTA: Gmail OAuth ha enviado un correo real únicamente a texterdgc@gmail.com. Revisa la bandeja de entrada y spam. ID: ' + sent.id);
   } catch {
     return res.status(500).send('No se pudo completar la prueba de Gmail OAuth. Revisa la configuración y los registros de Preview.');
