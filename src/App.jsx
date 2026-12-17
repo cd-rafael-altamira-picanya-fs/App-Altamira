@@ -5590,6 +5590,33 @@ function AvatarCircular({ src, alt, letra, tamano = 48 }) {
   );
 }
 
+function PizarraTacticaAltamira(){
+  const sistemas={'2-2':[[50,89],[28,65],[72,65],[28,30],[72,30]],'3-1':[[50,89],[20,55],[50,68],[80,55],[50,22]],'4-0':[[50,89],[15,45],[38,55],[62,55],[85,45]],'1-2-1':[[50,89],[50,70],[22,45],[78,45],[50,20]]};
+  const [sistema,setSistema]=useState('3-1');
+  const [posiciones,setPosiciones]=useState(()=>sistemas['3-1']);
+  const [seleccion,setSeleccion]=useState(0);
+  const [balon,setBalon]=useState([50,50]);
+  const mover=(x,y)=>{
+    const punto=[Math.max(5,Math.min(95,x)),Math.max(5,Math.min(95,y))];
+    if(seleccion===5)setBalon(punto);
+    else setPosiciones(prev=>prev.map((p,i)=>i===seleccion?punto:p));
+  };
+  return <section className="card form-box">
+    <h3 style={{color:'#f4d36a'}}>Pizarra táctica de fútbol sala</h3>
+    <label>Sistema táctico<select className="field-input" value={sistema} onChange={e=>{setSistema(e.target.value);setPosiciones(sistemas[e.target.value]);setBalon([50,50]);}}>{Object.keys(sistemas).map(k=><option key={k}>{k}</option>)}</select></label>
+    <p className="info-card-sub">Selecciona una ficha y toca la pista para moverla. Ataque hacia arriba.</p>
+    <div style={{display:'flex',flexWrap:'wrap',gap:6}}>{['POR','1','2','3','4','Balón'].map((n,i)=><button type="button" key={n} className="btn-rsvp" aria-pressed={seleccion===i} style={{border:seleccion===i?'2px solid #f4d36a':undefined}} onClick={()=>setSeleccion(i)}>{n}</button>)}</div>
+    <svg viewBox="0 0 200 400" width="100%" role="img" aria-label="Pista de fútbol sala con cinco jugadores y balón" style={{display:'block',maxWidth:380,margin:'12px auto',background:'#17664d',borderRadius:8,touchAction:'manipulation'}} onClick={e=>{const svg=e.currentTarget;const matrix=svg.getScreenCTM();if(!matrix)return;const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(matrix.inverse());mover(q.x/2,q.y/4);}}>
+      <g fill="none" stroke="#fff" strokeWidth="1.5"><rect x="10" y="10" width="180" height="380"/><path d="M10 200H190 M80 10V3H120V10 M80 390V397H120V390 M45 10 Q45 65 100 65 Q155 65 155 10 M45 390 Q45 335 100 335 Q155 335 155 390"/><circle cx="100" cy="200" r="28"/></g>
+      {posiciones.map(([x,y],i)=><g key={i} pointerEvents="none"><circle cx={x*2} cy={y*4} r="12" fill={i===0?'#d8aa32':'#123b70'} stroke={seleccion===i?'#fff':'#f4d36a'} strokeWidth={seleccion===i?3:1.5}/><text x={x*2} y={y*4+4} fill="white" textAnchor="middle" fontSize="10">{i===0?'POR':i}</text></g>)}
+      <circle cx={balon[0]*2} cy={balon[1]*4} r="5" fill="#fff" stroke="#111" pointerEvents="none"/>
+    </svg>
+    <div style={{display:'flex',gap:6,flexWrap:'wrap',justifyContent:'center'}}>{[['Arriba',0,-5],['Abajo',0,5],['Izquierda',-5,0],['Derecha',5,0]].map(([n,dx,dy])=><button key={n} type="button" className="btn-rsvp" onClick={()=>{const p=seleccion===5?balon:posiciones[seleccion];mover(p[0]+dx,p[1]+dy);}}>{n}</button>)}</div>
+    <button type="button" className="btn-rsvp" onClick={()=>{setPosiciones(sistemas[sistema]);setBalon([50,50]);}}>Restablecer posiciones</button>
+    <p className="info-card-sub">Pizarra temporal: las posiciones no se guardan al salir.</p>
+  </section>;
+}
+
 function TarjetaMiPerfil({
   perfil,
   sinDorsalUsuarioActual,
@@ -6355,7 +6382,7 @@ export default function App() {
     const opcionesPerfil = [
       'panel-directiva', 'mi-perfil', 'usuarios', 'colaboraciones',
       'directiva-tareas', 'directiva-cuotas', 'directiva-renovaciones', 'directiva-documentacion-jugadores', 'directiva-altas-bajas', 'directiva-disponibilidad', 'directiva-protocolo-accidentes', 'directiva-seguro-deportivo', 'directiva-botiquines', 'directiva-convocatorias', 'directiva-inventario',
-      'directiva-entrenamientos', 'directiva-sanciones', 'directiva-incidencias', 'directiva-actas', 'directiva-colaboradores',
+      'directiva-pizarra', 'directiva-entrenamientos', 'directiva-sanciones', 'directiva-incidencias', 'directiva-actas', 'directiva-colaboradores',
       'directiva-documentos', 'directiva-economia', 'directiva-seguimiento',
       'directiva-agenda'
     ];
@@ -13450,6 +13477,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-incidencias');setMenuDirectivaAbierto(false);}}>Gestión de incidencias</button>
 <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-sanciones');setMenuDirectivaAbierto(false);}}>Sanciones federativas</button>
 <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-entrenamientos');setMenuDirectivaAbierto(false);}}>Planificación de entrenamientos</button>
+<button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-pizarra');setMenuDirectivaAbierto(false);}}>Pizarra táctica</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-actas');setMenuDirectivaAbierto(false);}}>Actas de reuniones</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-colaboradores');setMenuDirectivaAbierto(false);}}>Registro de colaboradores</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-documentos');setMenuDirectivaAbierto(false);}}><Camera size={17}/> Documentos y vencimientos</button>
@@ -13540,6 +13568,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
 
               </section>
             )}
+
+            {perfilSubtab === 'directiva-pizarra' && sesionIniciada && isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && <PizarraTacticaAltamira />}
 
             {(['directiva-tareas','directiva-documentos','directiva-economia','directiva-seguimiento','directiva-agenda'].includes(perfilSubtab) || Boolean(AREAS_GESTION_DIRECTIVA[perfilSubtab])) && isAdmin && (perfilSubtab === 'directiva-tareas' ? perfil?.gestionProfileId === 'directiva' : ['directiva','dani','sergio'].includes(perfil?.gestionProfileId)) && (
               <section className="gestion-colaboraciones-panel">
