@@ -4,6 +4,7 @@ import React from 'react';
 // no cambia los permisos y no altera los componentes de diploma.
 const accesos = [
  ['🔥','Operación Gloria','premios-colectivos'],
+ ['🎯','Misiones Altamira','premios-misiones'],
  ['🏅','Reconocimientos','premios-reconocimientos'],
  ['📜','Fichas y diplomas','premios-fichas'],
  ['🏆','Palmarés del club','premios-palmares'],
@@ -11,6 +12,52 @@ const accesos = [
  ['⭐','Distinciones','premios-distinciones'],
  ['🎯','Cómo conseguir medallas','premios-guia']
 ];
+const misionesSemanales=[
+ ['🤝','Nadie juega solo','Anima a un compañero y ayúdale a mejorar en cada entrenamiento.'],
+ ['🎯','Un paso más','Elige con tu entrenador una habilidad que quieras mejorar y practícala a tu ritmo.'],
+ ['🛡️','Juego limpio','Respeta cada decisión arbitral y saluda a los rivales antes y después del partido.'],
+ ['🔥','Ambición con cabeza','Prepara el próximo encuentro con ilusión, descanso y esfuerzo adaptado a tu salud.'],
+ ['💙','Todos contamos','Celebra las buenas acciones de tus compañeros, también desde el banquillo.'],
+ ['🦁','Volvemos más fuertes','Identifica algo aprendido del último partido y ponlo en práctica sin culpar a nadie.']
+];
+const desafiosMensuales=[
+ ['🏆','Una familia, un objetivo','Acordad una meta deportiva común con vuestro entrenador y celebrad juntos cada avance.'],
+ ['🧠','Equipo que aprende','Compartid al final del mes una mejora táctica y una mejora de convivencia.'],
+ ['🛡️','Embajadores del respeto','Haced del juego limpio y del apoyo entre compañeros vuestra seña de identidad.'],
+ ['⚽','Construimos la victoria','Trabajad una jugada colectiva adaptada a vuestra categoría y valorad cómo ha mejorado el equipo.'],
+ ['💪','Superación compartida','Cada jugador puede elegir una meta personal realista y compartir lo aprendido si quiere.'],
+ ['💙','Orgullo Altamira','Reconoced los gestos de compañerismo que ayudan al equipo, sin votaciones ni comparaciones.']
+];
+function periodoMisiones(fecha){
+ const dia=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(fecha);
+ const d=new Date(dia+'T12:00:00Z');
+ const lunes=new Date(d);lunes.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);
+ const domingo=new Date(lunes);domingo.setUTCDate(lunes.getUTCDate()+6);
+ const semana=Math.floor((lunes.getTime()-Date.UTC(2026,0,5,12))/604800000);
+ const mes=d.getUTCFullYear()*12+d.getUTCMonth();
+ const elegir=(lista,n)=>lista[((n%lista.length)+lista.length)%lista.length];
+ const formato=new Intl.DateTimeFormat('es-ES',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'});
+ return {semanal:elegir(misionesSemanales,semana),mensual:elegir(desafiosMensuales,mes),semana:formato.format(lunes)+' – '+formato.format(domingo),mes:new Intl.DateTimeFormat('es-ES',{timeZone:'UTC',month:'long',year:'numeric'}).format(d)};
+}
+function MisionesAltamira(){
+ const [ahora,setAhora]=React.useState(()=>new Date());
+ React.useEffect(()=>{
+  const actualizar=()=>setAhora(new Date());
+  const timer=setInterval(actualizar,60000);
+  document.addEventListener('visibilitychange',actualizar);
+  return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',actualizar);};
+ },[]);
+ const periodo=periodoMisiones(ahora);
+ return <section id="premios-misiones" tabIndex={-1} data-hall-destino style={{textAlign:'left',border:'1px solid #caaa35',borderRadius:12,padding:12,margin:'12px 0',background:'#102b4e'}}>
+  <h3 style={{textAlign:'center',margin:'0 0 8px'}}>🎯 MISIONES ALTAMIRA</h3>
+  {[[periodo.semanal,'Misión de la semana',periodo.semana],[periodo.mensual,'Desafío del mes',periodo.mes]].map(([reto,titulo,fecha])=><article key={titulo} style={{padding:12,border:'1px solid #8199b7',borderRadius:10,margin:'8px 0',background:'#193c65'}}>
+    <small>{titulo} · {fecha}</small>
+    <h3 style={{fontSize:17,margin:'8px 0'}}>{reto[0]} {reto[1]}</h3>
+    <p style={{fontSize:13,lineHeight:1.5,margin:0}}>{reto[2]}</p>
+  </article>)}
+  <p style={{fontSize:11,lineHeight:1.5,margin:'8px 0 0'}}>Retos voluntarios que cambian automáticamente cada lunes y cada mes (hora de España peninsular). Son propuestas para entrenar y convivir: no registran cumplimiento ni conceden medallas. El entrenador puede adaptarlas a la edad, salud y disponibilidad.</p>
+ </section>;
+}
 const valores = [
  ['🦁','Coraje','Seguimos luchando hasta el final.'],
  ['🔥','Ambición','Entrenamos para mejorar y competimos para ganar.'],
@@ -60,6 +107,7 @@ export default function PremiosHallOfFame({temporada='2026/27'}){
    <h3 style={{fontSize:19,margin:'4px 0'}}>EL CAMINO HACIA LA GLORIA</h3>
    <p style={{fontSize:14,lineHeight:1.6,margin:'8px 0'}}>Cada entrenamiento cuenta. Cada partido importa. Cada esfuerzo deja huella.</p>
    <nav className="hall-nav" aria-label="Accesos a premios">{accesos.map(([icono,nombre,id])=><button type="button" key={id} onClick={()=>irA(id)}><span aria-hidden="true" style={{fontSize:28}}>{icono}</span><span className="hall-gold">{nombre}</span></button>)}</nav>
+   <MisionesAltamira/>
    <h3 style={{fontSize:18,margin:'12px 0 4px'}}>CUATRO EQUIPOS · UN ESCUDO · UNA FAMILIA</h3>
    <div className="hall-teams"><span>Benjamín ♂</span><span>Alevín ♂</span><span>Juvenil ♂</span><span>Valenta ♀</span></div>
    <details><summary>🛡️ ADN Altamira · nuestros cinco valores</summary>{valores.map(([icono,nombre,texto])=><div className="hall-value" key={nombre}><span aria-hidden="true" style={{fontSize:26,textAlign:'center'}}>{icono}</span><div><strong>{nombre}</strong><p style={{fontSize:13,margin:'4px 0'}}>{texto}</p></div></div>)}</details>
