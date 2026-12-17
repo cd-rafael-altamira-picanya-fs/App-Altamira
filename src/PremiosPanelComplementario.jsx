@@ -187,6 +187,36 @@ const formatoFecha = valor => {
   return fecha ? fecha.toLocaleDateString('es-ES') : 'Fecha no indicada';
 };
 
+// Legado consultable: resumen de los reconocimientos activos ya disponibles.
+function LegadoAltamira({registros,personal=false}){
+ const temporadas=useMemo(()=>{
+  const grupos=new Map(),vistos=new Set();
+  for(const p of registros){
+   if(!p||p.archivado||!p.id||!/^20\d{2}\/\d{2}$/.test(String(p.temporada||'')))continue;
+   const inicio=Number(p.temporada.slice(0,4));
+   if(inicio<2026||p.temporada.slice(5)!==String(inicio+1).slice(-2))continue;
+   const id=String(p.id);
+   if(vistos.has(id))continue;
+   vistos.add(id);
+   const grupo=grupos.get(p.temporada)||{temporada:p.temporada,total:0,tipos:new Set(),categorias:new Set()};
+   grupo.total++;
+   if(p.medallaId)grupo.tipos.add(p.medallaId);
+   if(p.categoria)grupo.categorias.add(p.categoria);
+   grupos.set(p.temporada,grupo);
+  }
+  return [...grupos.values()].sort((a,b)=>b.temporada.localeCompare(a.temporada));
+ },[registros]);
+ return <section className="premios-no-print" style={{padding:13,border:'1px solid #caaa35',borderRadius:13,background:'linear-gradient(145deg,#193c65,#091d37)',color:'#fff'}}>
+  <h3 style={{color:'#f4d36a',textAlign:'center',margin:'0 0 8px'}}>📜 {personal?'MI LEGADO ALTAMIRA':'EL LEGADO ALTAMIRA'}</h3>
+  <p style={{fontSize:13,color:'#fff'}}>Cada temporada escribe un capítulo de nuestra historia.</p>
+  {temporadas.length?<div style={{display:'grid',gap:9}}>{temporadas.map(t=><article key={t.temporada} style={{borderLeft:'3px solid #d4af37',padding:10,borderRadius:8,background:'#102b4e'}}>
+   <strong style={{color:'#f4d36a'}}>🏅 Temporada {t.temporada}</strong>
+   <p style={{fontSize:12,margin:'6px 0',color:'#fff'}}>{t.total} reconocimiento(s) activo(s) · {t.tipos.size} tipo(s) de premio</p>
+   {!personal&&<small style={{color:'#dbeafe'}}>{t.categorias.size} categoría(s) con reconocimientos</small>}
+  </article>)}</div>:<p style={{fontSize:12,color:'#fff'}}>Los capítulos aparecerán cuando consten reconocimientos activos desde 2026/27.</p>}
+  <p style={{fontSize:11,color:'#dbeafe',marginBottom:0}}>Resumen de los datos disponibles, no un archivo permanente de partidos ni un palmarés oficial. No incluye premios retirados ni temporadas anteriores a 2026/27.</p>
+ </section>;
+}
 const normalizarPremio = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).filter(Boolean).sort().join(' ');
 function golesPorRivalPremio(premio, partidos, respaldo) {
   const nombre = normalizarPremio(premio.jugadorNombre || premio.nombre);
@@ -621,7 +651,7 @@ export default function PremiosPanelComplementario({
 
   return (
     <section style={{display:'grid',gap:11,marginTop:14}}>
-      {soloVitrina ? <><SuperacionPersonal registros={registros}/><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:12}}>{registros.filter(p=>!p.archivado).map(p=>{const info=nombrePremio(p);return <button key={p.id} type="button" onClick={()=>setPremioAbierto(p)} style={{border:'1px solid #caaa35',borderRadius:14,padding:14,textAlign:'center',background:'#102b4e',color:'#fff'}}><span style={{display:'block',fontSize:42}}>{info.icono}</span><strong style={{color:'#f4d36a'}}>{info.nombre}</strong><p>{p.motivo}</p><small>{p.temporada}</small></button>})}</div>{jugadores.map(j=><button key={j.key} type="button" className="btn-primary" onClick={()=>setJugadorDiploma(j)}>Ver diploma</button>)}</> : null}
+      {soloVitrina ? <><SuperacionPersonal registros={registros}/><LegadoAltamira registros={registros} personal/><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:12}}>{registros.filter(p=>!p.archivado).map(p=>{const info=nombrePremio(p);return <button key={p.id} type="button" onClick={()=>setPremioAbierto(p)} style={{border:'1px solid #caaa35',borderRadius:14,padding:14,textAlign:'center',background:'#102b4e',color:'#fff'}}><span style={{display:'block',fontSize:42}}>{info.icono}</span><strong style={{color:'#f4d36a'}}>{info.nombre}</strong><p>{p.motivo}</p><small>{p.temporada}</small></button>})}</div>{jugadores.map(j=><button key={j.key} type="button" className="btn-primary" onClick={()=>setJugadorDiploma(j)}>Ver diploma</button>)}</> : null}
 
       <style>{`
         /* Estilo corporativo de las tarjetas de reconocimientos, independiente del diploma. */
@@ -894,6 +924,7 @@ export default function PremiosPanelComplementario({
         <p style={{fontSize:10,color:'#dbeafe',margin:'9px 0 0'}}>Los reconocimientos se muestran como agradecimientos individuales; no se establece una competición entre compañeros.</p>
       </section>
 
+      <LegadoAltamira registros={premiosFiltrados}/>
       <section className="card premios-panel-claro" style={{padding:13,background:'#fff',color:'#111827'}}>
         <strong>📡 Estado de sincronización de premios</strong>
         <div className="premios-estado-sincronizacion" style={{padding:10,borderRadius:9,background:'#f1f5f9',fontSize:11,color:'#111827'}}>
