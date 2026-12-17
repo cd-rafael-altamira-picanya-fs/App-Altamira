@@ -943,10 +943,20 @@ export default function PremiosPanelComplementario({
   }, [jugadorDiploma, listaPremiosDiploma.join('|')]);
 
   return (
-    <section style={{display:'grid',gap:11,marginTop:14}}>
-      {soloVitrina ? <><SuperacionPersonal registros={registros}/><LegadoAltamira registros={registros} personal/><HistoriaPersonalAltamira registros={registros} abrirPremio={setPremioAbierto}/><ADNPersonalAltamira registros={registros}/><CaminoCampeonAltamira/><VestuarioSuenos/><LeyendaFamiliaAltamira registros={registros}/><InsigniasFidelidad registros={registros}/><TrofeosLegendariosPersonales registros={registros}/><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:12}}>{registros.filter(p=>!p.archivado).map(p=>{const info=nombrePremio(p);return <button key={p.id} type="button" onClick={()=>setPremioAbierto(p)} style={{border:'1px solid #caaa35',borderRadius:14,padding:14,textAlign:'center',background:'#102b4e',color:'#fff'}}><span style={{display:'block',fontSize:42}}>{info.icono}</span><strong style={{color:'#f4d36a'}}>{info.nombre}</strong><p>{p.motivo}</p><small>{p.temporada}</small></button>})}</div>{jugadores.map(j=><button key={j.key} type="button" className="btn-primary" onClick={()=>setJugadorDiploma(j)}>Ver diploma</button>)}</> : null}
+    <section className="premios-panel-adaptable" style={{display:'grid',gridTemplateColumns:'minmax(0,1fr)',gap:11,marginTop:14}}>
+      {soloVitrina ? <><SuperacionPersonal registros={registros}/><LegadoAltamira registros={registros} personal/><HistoriaPersonalAltamira registros={registros} abrirPremio={setPremioAbierto}/><ADNPersonalAltamira registros={registros}/><CaminoCampeonAltamira/><VestuarioSuenos/><LeyendaFamiliaAltamira registros={registros}/><InsigniasFidelidad registros={registros}/><TrofeosLegendariosPersonales registros={registros}/><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,130px),1fr))',gap:12}}>{registros.filter(p=>!p.archivado).map(p=>{const info=nombrePremio(p);return <button key={p.id} type="button" onClick={()=>setPremioAbierto(p)} style={{border:'1px solid #caaa35',borderRadius:14,padding:14,textAlign:'center',background:'#102b4e',color:'#fff'}}><span style={{display:'block',fontSize:42}}>{info.icono}</span><strong style={{color:'#f4d36a'}}>{info.nombre}</strong><p>{p.motivo}</p><small>{p.temporada}</small></button>})}</div>{jugadores.map(j=><button key={j.key} type="button" className="btn-primary" onClick={()=>setJugadorDiploma(j)}>Ver diploma</button>)}</> : null}
 
       <style>{`
+        /* Adaptación táctil de las fichas y controles; no afecta al diseño del diploma. */
+        @media screen {
+          .premios-panel-adaptable { min-width:0; max-width:100%; }
+          .premios-panel-adaptable > :not(.premios-panel-diploma) { min-width:0; max-width:100%; box-sizing:border-box; }
+          .premios-panel-adaptable :is(.premios-no-print,.premios-ficha-jugador,.premios-historial-fila) { min-width:0; overflow-wrap:anywhere; }
+          .premios-panel-adaptable :is(.premios-no-print,.premios-ficha-jugador,.premios-historial-fila) :is(button,input:not([type=checkbox]):not([type=radio]),select,textarea) { min-width:0; max-width:100%; min-height:44px; box-sizing:border-box; }
+          .premios-panel-adaptable :is(.premios-no-print,.premios-ficha-jugador,.premios-historial-fila) :is(button,summary) { white-space:normal; overflow-wrap:anywhere; touch-action:manipulation; }
+          html body .premios-panel-adaptable .premios-ficha-jugador button.btn-rsvp.premios-no-print { min-height:44px !important; white-space:normal !important; }
+          .premios-panel-adaptable .premios-no-print :is(button,summary,a,input,select,textarea):focus-visible { outline:2px solid #f4d36a; outline-offset:2px; }
+        }
         /* Estilo corporativo de las tarjetas de reconocimientos, independiente del diploma. */
         @media screen {
           html body #root .premios-panel-claro .premios-ficha-jugador.premios-ficha-jugador,
