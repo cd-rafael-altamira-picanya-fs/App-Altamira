@@ -1,3 +1,4 @@
+import { validarCambioSancion } from '../server/sanciones-federativas.js';
 import { prepararConfirmacionFamiliar, aceptarConfirmacionFamiliar, entornoCuotasAislado } from '../server/cuotas-recordatorios.js';
 import { convocatoriaCompatible } from '../server/convocatorias.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
@@ -1525,11 +1526,20 @@ export default async function handler(req, res) {
       if (area === 'inventario' && datos.fechaEntrega && datos.fechaDevolucion && datos.fechaDevolucion < datos.fechaEntrega) return res.status(400).json({error:'La devolución no puede ser anterior a la entrega.'});
       if (registroId && !ref) return res.status(400).json({error:'El identificador del registro no es válido.'});
       if (area === 'documentacion_jugadores' && !ref && ['autorizado','emitido'].includes(datos.estado)) return res.status(400).json({error:'Registra primero la solicitud del certificado antes de autorizar o registrar su emisión.'});
+      if (area === 'sanciones_federativas' && !ref && validarCambioSancion(null,datos)!=='ok') return res.status(400).json({error:'Registra primero la sanción como pendiente de verificación.'});
       if (ref) {
         const estadoEdicion = await db.runTransaction(async tx => {
           const actual = await tx.get(ref);
           if (!actual.exists) return 'inexistente';
           if (actual.data()?.archivado) return 'archivado';
+          if (area === 'sanciones_federativas') {
+            const anterior = actual.data()?.datos || {};
+            const validacion = validarCambioSancion(anterior,datos);
+            if (validacion !== 'ok') return validacion;
+            if (anterior.estado !== datos.estado) tx.create(ref.collection('historial').doc(),{
+              estadoAnterior:anterior.estado,estado:datos.estado,actorUid:user.uid,actorProfileId:user.management.profileId,fecha:FieldValue.serverTimestamp()
+            });
+          }
           if (area === 'documentacion_jugadores') {
             const anterior = actual.data()?.datos || {};
             if (datos.estado === 'autorizado' && !['solicitado','en_revision','autorizado'].includes(anterior.estado)) return 'transicion_certificado';
@@ -1548,6 +1558,8 @@ export default async function handler(req, res) {
         if (estadoEdicion === 'archivado') return res.status(409).json({error:'El registro está archivado y no se puede editar.'});
         if (estadoEdicion === 'transicion_certificado') return res.status(409).json({error:'El certificado requiere una solicitud y autorización previas a su emisión.'});
         if (estadoEdicion === 'identidad_certificado') return res.status(409).json({error:'No se puede cambiar el jugador, categoría, temporada o documento durante la autorización o emisión.'});
+        if (estadoEdicion === 'transicion_sancion' || estadoEdicion === 'estado_no_valido') return res.status(409).json({error:'No se permite ese cambio de estado de la sanción. Revisa la resolución oficial.'});
+        if (estadoEdicion === 'identidad_sancion') return res.status(409).json({error:'No se puede cambiar la identidad ni la referencia de una sanción ya verificada.'});
         await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'editar_seguimiento_jugador_o_registro_directiva', resource:'registros_gestion', resourceId:registroId });
         return res.status(200).json({ok:true,registroId});
       }

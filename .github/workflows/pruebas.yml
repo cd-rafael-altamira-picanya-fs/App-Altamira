@@ -31,5 +31,7 @@ jobs:
         run: npm run test:backup
       - name: Probar seguridad de sesiones
         run: npm run test:security
+      - name: Probar control privado de sanciones
+        run: node --test tests/sanciones-federativas.test.mjs
       - name: Compilar aplicacion
         run: npm run build
