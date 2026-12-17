@@ -534,7 +534,7 @@ export default async function handler(req, res) {
         const p=(await tx.get(db.collection('perfiles').doc(id))).data(),s=(await tx.get(ref)).data();
         if(p?.rol!=='Jugador'||!p.authUid||!s||!(decision==='revocar'?['pendiente_revision','aprobada_sin_acceso'].includes(s.estado):s.estado==='pendiente_revision'))return false;
         if(decision==='aprobar'){
-          if(!['asistencia','comunicaciones_deportivas'].includes(s.finalidad)||!/^[A-Za-z0-9]{20}$/.test(String(s.revisionId||'')))return false;
+          if(!['asistencia','comunicaciones_deportivas','desplazamientos','derechos_imagen','torneos_amistosos'].includes(s.finalidad)||!/^[A-Za-z0-9]{20}$/.test(String(s.revisionId||'')))return false;
           const rev=(await tx.get(db.collection('revisiones_representacion_privadas').doc(id).collection('revisiones').doc(s.revisionId))).data();
           const d=(await tx.get(db.collection('fechas_nacimiento_privadas').doc(id))).data();
           if(!rev||rev.estado!=='revision_documental_registrada'||rev.contactoId!==s.contactoId||d?.authUid!==p.authUid||!d.fechaNacimiento||d.fechaVerificada!==d.fechaNacimiento)return false;
@@ -557,7 +557,7 @@ export default async function handler(req, res) {
       const cred=(await db.collection('gestion_seguridad').doc('perfiles').get()).data();
       if(cred?.credenciales?.[user.management.profileId]?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza la contraseña.'});
       const id=String(req.body?.perfilId||''),revisionId=String(req.body?.revisionId||''),finalidad=String(req.body?.finalidad||'');
-      if(!id||id.includes('/')||id==='.'||id==='..'||Buffer.byteLength(id,'utf8')>1500||!/^[A-Za-z0-9]{20}$/.test(revisionId)||!['asistencia','comunicaciones_deportivas'].includes(finalidad)||req.body?.confirmacion!==true)return res.status(400).json({error:'Solicitud no válida.'});
+      if(!id||id.includes('/')||id==='.'||id==='..'||Buffer.byteLength(id,'utf8')>1500||!/^[A-Za-z0-9]{20}$/.test(revisionId)||!['asistencia','comunicaciones_deportivas','desplazamientos','derechos_imagen','torneos_amistosos'].includes(finalidad)||req.body?.confirmacion!==true)return res.status(400).json({error:'Solicitud no válida.'});
       const revisionRef=db.collection('revisiones_representacion_privadas').doc(id).collection('revisiones').doc(revisionId);
       const ref=db.collection('autorizaciones_familiares_privadas').doc(id).collection('solicitudes').doc(createHash('sha256').update(revisionId+':'+finalidad).digest('hex'));
       const ok=await db.runTransaction(async tx=>{
