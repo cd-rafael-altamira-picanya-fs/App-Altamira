@@ -256,6 +256,36 @@ function ReconocimientosPeriodo({registros,abrirPremio}){
   <p style={{fontSize:11,color:'#dbeafe',marginBottom:0}}>Reconocimientos activos concedidos mediante el sistema existente, ordenados por fecha. No son premios nuevos ni se elige un ganador automáticamente. Se mantiene la selección de categoría y temporada de Premios.</p>
  </section>;
 }
+// Gala: presentación de distinciones de temporada ya concedidas, sin crear premios.
+function GalaAnualAltamira({registros,temporadaActual,abrirPremio}){
+ const [elegida,setElegida]=useState('');
+ const datos=useMemo(()=>{
+  const vistos=new Set();
+  return registros.filter(p=>{
+   if(!p||p.archivado||!p.id||vistos.has(String(p.id)))return false;
+   const t=String(p.temporada||'');
+   if(!/^20\d{2}\/\d{2}$/.test(t)||Number(t.slice(0,4))<2026||t.slice(5)!==String(Number(t.slice(0,4))+1).slice(-2))return false;
+   vistos.add(String(p.id));return true;
+  });
+ },[registros]);
+ const temporadas=[...new Set([temporadaActual,...datos.map(p=>p.temporada)].filter(t=>typeof t==='string'&&/^20\d{2}\/\d{2}$/.test(t)&&Number(t.slice(0,4))>=2026&&t.slice(5)===String(Number(t.slice(0,4))+1).slice(-2)))].sort().reverse();
+ const temporada=temporadas.includes(elegida)?elegida:temporadas[0];
+ const lista=datos.filter(p=>p.temporada===temporada);
+ const distinciones=lista.filter(p=>nombrePremio(p).familia==='Distinciones de temporada').sort((a,b)=>String(a.categoria||'').localeCompare(String(b.categoria||''),'es')||nombrePremio(a).nombre.localeCompare(nombrePremio(b).nombre,'es')||String(a.jugadorNombre||'').localeCompare(String(b.jugadorNombre||''),'es'));
+ const categorias=[...new Set(lista.map(p=>p.categoria).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+ return <section id="premios-gala" data-hall-destino tabIndex={-1} className="premios-no-print" style={{padding:14,border:'2px solid #caaa35',borderRadius:15,background:'radial-gradient(ellipse at 50% 0%,#345d87,#102b4e 65%,#08172c)',color:'#fff'}}>
+  <h3 style={{color:'#f4d36a',textAlign:'center',margin:'0 0 6px'}}>🏆 GALA ANUAL ALTAMIRA</h3>
+  <p style={{textAlign:'center',fontSize:13,color:'#fff'}}>Una noche para celebrar el esfuerzo de toda nuestra familia.</p>
+  {temporadas.length>0&&<label style={{display:'block',textAlign:'center',fontSize:12,color:'#fff'}}>Temporada <select value={temporada} onChange={e=>setElegida(e.target.value)} style={{marginLeft:8,padding:8,color:'#fff',background:'#193c65'}}>{temporadas.map(t=><option key={t} value={t}>{t}</option>)}</select></label>}
+  <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,margin:'12px 0'}}>{[[lista.length,'Reconocimientos activos'],[categorias.length,'Categorías representadas']].map(([n,t])=><div key={t} style={{padding:10,border:'1px solid #547092',borderRadius:9,background:'#193c65',textAlign:'center'}}><strong style={{display:'block',fontSize:24,color:'#f4d36a'}}>{n}</strong><small style={{color:'#fff'}}>{t}</small></div>)}</div>
+  <h4 style={{color:'#f4d36a',margin:'10px 0'}}>✨ Distinciones de temporada</h4>
+  {distinciones.length?<div style={{display:'grid',gap:8}}>{distinciones.map(p=>{const info=nombrePremio(p);return <button key={p.id} type="button" onClick={()=>abrirPremio(p)} style={{display:'flex',alignItems:'center',gap:10,textAlign:'left',whiteSpace:'normal',padding:12,border:'1px solid #caaa35',borderRadius:10,background:'#193c65',color:'#fff'}}><span aria-hidden="true" style={{fontSize:30}}>{info.icono}</span><span style={{minWidth:0,overflowWrap:'anywhere'}}><strong style={{display:'block',color:'#f4d36a'}}>{info.nombre}</strong><span style={{display:'block',color:'#fff',fontSize:13}}>{p.jugadorNombre||p.nombre||'Jugador/a'}</span><small style={{color:'#dbeafe'}}>{p.categoria||'Categoría no indicada'}</small></span></button>;})}</div>:<p style={{fontSize:13,color:'#fff'}}>Las distinciones aparecerán cuando los responsables autorizados las concedan.</p>}
+  <h4 style={{color:'#f4d36a'}}>🤝 Un aplauso para cada categoría</h4>
+  {categorias.map(c=><p key={c} style={{fontSize:13,color:'#fff',margin:'5px 0'}}>{c} · {lista.filter(p=>p.categoria===c).length} reconocimiento(s)</p>)}
+  <p style={{fontSize:11,color:'#dbeafe'}}>Resumen de premios activos según los filtros actuales. No confirma que la temporada haya terminado, que la gala esté convocada ni que existan títulos oficiales. Los diplomas se consultan en las fichas individuales existentes.</p>
+  <a href="#premios-fichas" style={{display:'block',textAlign:'center',color:'#f4d36a',fontWeight:800,padding:'10px 0'}}>Consultar fichas y diplomas</a>
+ </section>;
+}
 function LegadoAltamira({registros,personal=false}){
  const temporadas=useMemo(()=>{
   const grupos=new Map(),vistos=new Set();
@@ -994,6 +1024,7 @@ export default function PremiosPanelComplementario({
 
       <LegadoAltamira registros={premiosFiltrados}/>
       <ReconocimientosPeriodo registros={premiosFiltrados} abrirPremio={setPremioAbierto}/>
+      <GalaAnualAltamira registros={premiosFiltrados} temporadaActual={temporadaActual} abrirPremio={setPremioAbierto}/>
       <section className="card premios-panel-claro" style={{padding:13,background:'#fff',color:'#111827'}}>
         <strong>📡 Estado de sincronización de premios</strong>
         <div className="premios-estado-sincronizacion" style={{padding:10,borderRadius:9,background:'#f1f5f9',fontSize:11,color:'#111827'}}>
