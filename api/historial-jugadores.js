@@ -7,6 +7,7 @@ import { validarCambioSancion } from '../server/sanciones-federativas.js';
 import { prepararConfirmacionFamiliar, aceptarConfirmacionFamiliar, entornoCuotasAislado } from '../server/cuotas-recordatorios.js';
 import { convocatoriaCompatible, categoriaConvocatoria } from '../server/convocatorias.js';
 import { CATEGORIAS_RETOS, retoPorId, fechaReto, temporadaReto, temporadaValidaReto, estadoRetoPermitido } from '../server/retos-altamira.js';
+import {extraerEvidenciaRecord,resumirRecords} from '../server/records-altamira.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore, Timestamp, GeoPoint, DocumentReference } from 'firebase-admin/firestore';
@@ -1329,6 +1330,53 @@ export default async function handler(req, res) {
       });
       await registrarAuditoriaSeguridad(db, { actorUid: user.uid, actorProfileId: profileId, actorRole: user.management.rol, action: 'conceder_medalla', resource: 'medallas_jugadores', resourceId: nueva.id });
       return res.status(201).json({ ok: true, registroId: nueva.id, temporada });
+    }
+
+    // Archivo histórico de evidencias de acta. Sin lecturas periódicas ni escrituras automáticas.
+    if ((req.method==='GET'&&String(req.query?.tipo||'')==='records-altamira')||(req.method==='POST'&&req.body?.action==='guardar-evidencia-record')){
+      const escritura=req.method==='POST',user=await authorizeAttendance(req,auth,escritura);
+      if(user.error)return res.status(403).json({error:user.error});
+      const gestion=['directiva','dani','sergio'].includes(user.management?.profileId),q=escritura?req.body:req.query;
+      const temporada=String(q.temporada||''),categoria=String(q.categoria||''),individual=q.ambito==='individual';
+      if(!temporadaValidaReto(temporada)||!['individual','colectivo'].includes(q.ambito)||(!individual&&!Object.hasOwn(CATEGORIAS_RETOS,categoria)))return res.status(400).json({error:'Temporada, ámbito o categoría no válidos.'});
+      let jugadorId='';
+      if(individual){
+        if(gestion){jugadorId=cleanPartidoId(q.jugadorId);}
+        else{
+          const perfiles=await db.collection('perfiles').where('authUid','==',user.uid).limit(2).get();
+          if(perfiles.size!==1||perfiles.docs[0].data().rol!=='Jugador')return res.status(403).json({error:'No hay ficha propia vinculada.'});
+          const perfil=perfiles.docs[0],inverso=(await db.collection('vinculos_convocatorias_perfiles').doc(perfil.id).get()).data();
+          jugadorId=cleanPartidoId(inverso?.jugadorId);
+          if(!jugadorId||inverso?.estado!=='activo')return res.status(403).json({error:'No hay ficha propia vinculada.'});
+          const vinculo=(await db.collection('vinculos_convocatorias_privados').doc(jugadorId).get()).data();
+          if(vinculo?.estado!=='activo'||vinculo.perfilId!==perfil.id||vinculo.authUid!==user.uid)return res.status(403).json({error:'Vínculo no autorizado.'});
+        }
+        if(!jugadorId)return res.status(400).json({error:'Selecciona un jugador.'});
+      }
+      const base=db.collection('records_altamira').doc(temporada.replace('/','-'));
+      const col=individual?base.collection('jugadores').doc(jugadorId).collection('evidencias'):base.collection('equipos').doc(categoria).collection('evidencias');
+      if(!escritura){
+        const snap=await col.limit(201).get();
+        if(snap.size>200)return res.status(409).json({error:'Archivo superior a 200 evidencias; requiere paginación segura.'});
+        const registros=snap.docs.map(d=>{const x=d.data();return {acta:x.acta,categoria:x.categoria,temporada:x.temporada,fecha:x.fecha,jornada:x.jornada,rival:x.rival,gf:x.gf,gc:x.gc,...(individual?{participacion:x.participacion,goles:x.goles}: {})};});
+        return res.status(200).json({ok:true,...resumirRecords(registros,individual)});
+      }
+      if(!gestion)return res.status(403).json({error:'Solo los responsables autorizados pueden archivar evidencias.'});
+      const partidoId=cleanPartidoId(q.partidoId);
+      if(!partidoId||!Object.hasOwn(CATEGORIAS_RETOS,categoria))return res.status(400).json({error:'Selecciona un partido y su categoría.'});
+      const partido=await db.collection('partidos').doc(partidoId).get();
+      const jugador=individual?await db.collection('plantilla').doc(jugadorId).get():null;
+      const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+      const evidencia=partido.exists&&(!individual||jugador?.exists)?extraerEvidenciaRecord(partido.data(),categoria,temporada,hoy,jugador?.data()||null):null;
+      if(!evidencia)return res.status(400).json({error:'No hay evidencia oficial concordante. Para récord individual se requiere identidad inequívoca, nombre y dorsal coincidentes.'});
+      const id=createHash('sha256').update(JSON.stringify(evidencia)).digest('hex'),ref=col.doc(id);
+      const creado=await db.runTransaction(async tx=>{
+        const anterior=await tx.get(ref);if(anterior.exists)return false;
+        tx.create(ref,{...evidencia,partidoId,registradoPorPerfil:user.management.profileId,creadoEn:FieldValue.serverTimestamp()});
+        tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'archivar_evidencia_record',resource:'records_altamira',resourceId:id,createdAt:FieldValue.serverTimestamp()});
+        return true;
+      });
+      return res.status(200).json({ok:true,id,creado});
     }
 
     // Palmarés: registro documental de títulos, sin deducir campeonatos de clasificaciones.
