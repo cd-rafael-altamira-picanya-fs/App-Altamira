@@ -137,6 +137,23 @@ const CATALOGO_PREMIOS = [
 const nombrePremio = premio => CATALOGO_PREMIOS.find(item => item.id === premio?.medallaId) ||
   { nombre: premio?.titulo || 'Reconocimiento del club', icono: '🏅', familia: 'Especial' };
 
+// Evolución personal de la temporada: reconoce valores, esfuerzo y compromiso,
+// sin comparar jugadores ni convertir goles o asistencias en puntos.
+function PrestigioPersonal({jugador,temporadaActual}){
+  const dimensiones=[['💪','Esfuerzo'],['🤝','Valores'],['⭐','Compromiso']];
+  const acreditadas=new Set(jugador.premios.filter(p=>!p.archivado&&p.temporada===temporadaActual&&String(p.playerKey||p.jugadorId||'')===jugador.key&&p.categoria===jugador.categoria).map(p=>CATALOGO_PREMIOS.find(m=>m.id===p.medallaId)?.familia));
+  const n=dimensiones.filter(([,familia])=>acreditadas.has(familia)).length;
+  const niveles=['Camino Altamira','Primera huella','Espíritu de equipo','ADN Altamira'];
+  return <details className="premios-no-print" style={{marginTop:8,padding:10,border:'1px solid #caaa35',borderRadius:10,background:'#102b4e',color:'#fff'}}>
+    <summary style={{cursor:'pointer',fontSize:12,fontWeight:800,color:'#f4d36a'}}>🛡️ Mi evolución · {temporadaActual}</summary>
+    <p style={{margin:'8px 0',fontSize:13,color:'#fff'}}>{niveles[n]} · {n}/3 áreas reconocidas</p>
+    <div role="progressbar" aria-label="Áreas de reconocimiento personal" aria-valuemin={0} aria-valuemax={3} aria-valuenow={n} style={{height:8,background:'#415675',borderRadius:8,overflow:'hidden'}}><div style={{height:'100%',width:(n/3*100)+'%',background:'#dfbd5c'}}/></div>
+    <div style={{display:'grid',gap:5,marginTop:9}}>{dimensiones.map(([icono,familia])=><div key={familia} style={{display:'flex',justifyContent:'space-between',gap:6,fontSize:11,color:'#fff'}}><span>{icono} {familia}</span><span>{acreditadas.has(familia)?'✓ Reconocido':'Por descubrir'}</span></div>)}</div>
+    <p style={{fontSize:11,color:'#fff',margin:'8px 0 0'}}>{n===3?'¡Gracias por crecer y ayudar a tu equipo!':'Cada gesto cuenta. Sigue disfrutando, aprendiendo y apoyando a tus compañeros.'}</p>
+    <p style={{fontSize:10,color:'#dbeafe',margin:'6px 0 0'}}>Orientativo según reconocimientos activos de esta temporada con identidad de jugador registrada; no mide tu valor, no concede premios y no es una clasificación.</p>
+  </details>;
+}
+
 const fechaSegura = valor => {
   if (!valor) return null;
   const partes=typeof valor==='string'?valor.match(/^(\d{2})\/(\d{2})\/(\d{4})$/):null;
@@ -880,6 +897,7 @@ export default function PremiosPanelComplementario({
               <div style={{minWidth:0}}><strong className="premios-ficha-dorado" style={{fontSize:13}}>{j.nombre}</strong><div style={{fontSize:10,color:'#64748b'}}>{j.categoria} · {j.premios.length} reconocimiento(s)</div></div>
               <button type="button" className="btn-rsvp premios-no-print" onClick={() => setJugadorDiploma(j)} style={{flexShrink:0,fontSize:10}}>Ver diploma</button>
             </div>
+            {j.premios.some(p=>String(p.playerKey||p.jugadorId||'')===j.key&&p.temporada===temporadaActual&&p.categoria===j.categoria)&&<PrestigioPersonal jugador={j} temporadaActual={temporadaActual}/>}
             <div style={{display:'grid',gap:5,marginTop:8}}>
               {j.premios.map(p => { const info=nombrePremio(p); return <div key={p.id} style={{display:'flex',gap:7,alignItems:'center',fontSize:11}}><span style={{fontSize:17}}>{info.icono}</span><span className="premios-ficha-dorado" style={{minWidth:0,flex:1}}>{info.nombre}</span><span style={{color:'#64748b',fontSize:10}}>{p.temporada || '—'}</span></div>; })}
             </div>
