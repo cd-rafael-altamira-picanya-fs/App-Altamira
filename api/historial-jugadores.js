@@ -763,7 +763,7 @@ export default async function handler(req, res) {
       if (vinculo?.estado !== 'activo' || vinculo.perfilId !== perfil.id || vinculo.authUid !== user.uid) return res.status(200).json({ok:true,vinculado:false,registros:[]});
       const snap = await db.collection('medallas_jugadores').where('jugadorId','==',jugadorId).get();
       const registros = snap.docs.filter(d=>!d.data().archivado).map(d=>{const m=d.data();return {id:d.id,medallaId:m.medallaId||'',motivo:m.motivo||'',categoria:m.categoria||'',temporada:m.temporada||'',fecha:m.fecha||'',jugadorNombre:m.jugadorNombre||'',acreditadoManual:m.origen==='manual'&&Boolean(m.concedidoPorPerfil),alcance:m.alcance||'',periodo:m.periodo||'',codActa:m.codActa||'',fechaPartido:m.fechaPartido||'',jornada:m.jornada||'',rival:m.rival||''};});
-      return res.status(200).json({ok:true,vinculado:true,registros});
+      return res.status(200).json({ok:true,vinculado:true,jugadorId,registros});
     }
 
     // Premios y medallas: colección independiente. La galería es visible para
