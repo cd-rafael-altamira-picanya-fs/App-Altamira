@@ -22,18 +22,18 @@ Aprobado por el usuario el 17/12/2026. Exclusivamente rama `pruebas`. Este docum
 | 4 | Barras de progreso de logros | Mostrar progreso real y próximo requisito sin dar por confirmado un dato ausente. | Código integrado: barras de progreso y siguiente objetivo; pendiente validar. |
 | 5 | Siete niveles de prestigio | Bronce 1, Plata 3, Oro 6, Platino 10, Diamante 20, Élite 30, Leyenda 50; conservar medallas. | Código integrado en vitrina privada: siete niveles por tipos distintos de medallas activas de la temporada; pendiente validar criterio, compilación y móvil. |
 | 6 | Celebraciones animadas | Confeti dorado, trofeo iluminado, sonido opcional; respetar movimiento reducido y evitar repetición. | Parcial: animación de copa voluntaria con movimiento reducido; faltan confeti y sonido opcional. |
-| 7 | Premios de la semana y del mes | Reconocimientos justificados por técnicos, sin popularidad ni sesgos por puesto. | Pendiente |
+| 7 | Premios de la semana y del mes | Reconocimientos justificados por técnicos, sin popularidad ni sesgos por puesto. | Parcial: vista semanal y mensual de reconocimientos concedidos; falta concesión periódica específica. |
 | 8 | Récords individuales y colectivos | Récords verificados por categoría, temporada y alcance. | Parcial: hitos personales reconocidos y estadísticas colectivas; faltan récords exactos e históricos. |
-| 9 | Carnet deportivo personalizado | Tarjeta estilo videojuego, datos autorizados y estadísticas fiables. | Pendiente |
+| 9 | Carnet deportivo personalizado | Tarjeta estilo videojuego, datos autorizados y estadísticas fiables. | Parcial: carnet privado estilo tarjeta deportiva, dorsal y categoría; faltan estadísticas fiables integradas. |
 | 10 | Galería de trofeos por desbloquear | Colección visible con requisitos y estado conseguido/pendiente; no duplicar vitrina existente. | Código integrado: vitrina colectiva con requisitos y filtros; pendiente validar. |
-| 11 | Gala anual Altamira | Resumen de temporada, premios, títulos y diplomas existentes. | Pendiente |
-| 12 | Balón de Oro Altamira | Distinción deportiva de temporada; criterio y validación técnica explícitos. | Pendiente |
+| 11 | Gala anual Altamira | Resumen de temporada, premios, títulos y diplomas existentes. | Parcial: gala con resumen, distinciones y acceso a diplomas; faltan títulos acreditados y validación. |
+| 12 | Balón de Oro Altamira | Distinción deportiva de temporada; criterio y validación técnica explícitos. | Parcial: presentación de Balón de Oro reutiliza premio de temporada, con criterios orientativos; falta validación técnica. |
 | 13 | Colección de trofeos desbloqueables | Completar el punto 10 con colecciones, filtros y progreso; compartir motor. | Código integrado junto al punto 10; pendiente validar. |
-| 14 | Trofeos legendarios y especiales | Invencible, tres hat-tricks, gol en debut, tres porterías a cero colectivas, remontadas, cinco temporadas y triple corona. | Parcial: invencible y tres porterías a cero; faltan otros trofeos legendarios. |
-| 15 | Desafío de la próxima jornada | Objetivos deportivos y de valores, elegidos por técnico. | Pendiente |
-| 16 | Podio de la jornada | MVP, esfuerzo y compañerismo como tres distinciones diferentes, sin clasificar el valor personal. | Pendiente |
-| 17 | Muro de récords históricos | Presentación histórica del motor del punto 8; fecha y evidencia de cada récord. | Parcial: muro de hazañas calculado por temporada y acta; falta histórico permanente. |
-| 18 | Mi historia en el Altamira | Cronología de hitos reales y logros conservados. | Parcial: legado y resumen privado por temporada, insignias conmemorativas; falta cronología completa. |
+| 14 | Trofeos legendarios y especiales | Invencible, tres hat-tricks, gol en debut, tres porterías a cero colectivas, remontadas, cinco temporadas y triple corona. | Parcial: vitrinas legendarias y requisitos; invencible y porterías a cero calculables, faltan acreditaciones. |
+| 15 | Desafío de la próxima jornada | Objetivos deportivos y de valores, elegidos por técnico. | Parcial: propuestas de jornada adaptadas por categoría; falta selección y validación técnica. |
+| 16 | Podio de la jornada | MVP, esfuerzo y compañerismo como tres distinciones diferentes, sin clasificar el valor personal. | Parcial: podio por fecha de concesión; falta vínculo a partido y concesión recurrente. |
+| 17 | Muro de récords históricos | Presentación histórica del motor del punto 8; fecha y evidencia de cada récord. | Parcial: récords observados por categoría y actas, con empates; falta histórico permanente. |
+| 18 | Mi historia en el Altamira | Cronología de hitos reales y logros conservados. | Parcial: cronología privada de reconocimientos activos y legado; falta historial completo de trayectoria. |
 | 19 | Trofeo itinerante del vestuario | Distinción semanal con histórico y motivo, sin retirar premios previos. | Pendiente |
 | 20 | Gran desafío de temporada | Operación Gloria: objetivos colectivos adaptados a cada competición y edad. | Parcial: objetivos compartidos de temporada; faltan metas adaptadas a datos escolares y validación técnica. |
 | 21 | ADN Altamira | Coraje, ambición, unión, respeto y lealtad; distinción cuando se acrediten los cinco valores. | Parcial: valores, manifiesto y evolución por áreas; falta acreditar los cinco valores y concesión autorizada. |
@@ -86,3 +86,16 @@ Aprobado por el usuario el 17/12/2026. Exclusivamente rama `pruebas`. Este docum
 - `7f124c3`: siete niveles de prestigio por tipos distintos de medallas activas de la temporada seleccionada (criterio por validar).
 
 Último READY comprobado: `4bb0825`. No acredita los commits posteriores ni la ejecución de pruebas unitarias. Siguiente paso: verificar pruebas, compilación y móvil; avanzar en los bloques pendientes sin duplicar lo existente.
+
+
+### Avances del bloque 7–18
+
+- `2dfb431`: reconocimientos por semana y mes.
+- `0c5f31e`: carnet privado deportivo.
+- `0f8f784`, `6c618ce`, `9157fdf`: gala y Balón de Oro.
+- `4fedc2d`, `902aca5`: trofeos legendarios.
+- `4f451f1`, `e686db0`, `288e1aa`: desafío de jornada y prueba.
+- `4b39eb7`: podio provisional y cronología privada.
+- `4044c38`, `62b7991`, `703303f`: récords observados y pruebas.
+
+Pendiente ejecutar pruebas y verificar compilación. No se han modificado permisos ni datos.
