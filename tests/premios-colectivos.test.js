@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {EQUIPOS_PREMIOS_2026,calcularEquipoPremios,calcularClubPremios} from '../src/premios-colectivos.js';
+import {EQUIPOS_PREMIOS_2026,calcularEquipoPremios,calcularClubPremios,diasHastaPartido} from '../src/premios-colectivos.js';
 const hoy='2026-12-17';
 function bloque(k,j,r,extra={}){
  const c=EQUIPOS_PREMIOS_2026[k];
@@ -37,4 +37,14 @@ test('muro de hazañas agrupa logros por acta y excluye partidos futuros',()=>{
  assert.equal(e.muro[1].id,'1001');
  assert.equal(e.muro[1].hitos.length,2);
  assert.equal(calcularEquipoPremios({},'juvenil',hoy).muro.length,0);
+});
+
+test('cuenta atrás por días de calendario y partido pendiente de hoy',()=>{
+ assert.equal(diasHastaPartido('2027-01-01','2026-12-31'),1);
+ assert.equal(diasHastaPartido('2026-12-17',hoy),0);
+ assert.equal(diasHastaPartido('2026-02-30',hoy),null);
+ assert.equal(diasHastaPartido('2026-10-26','2026-10-24'),2);
+ const cache={'juvenil-1':bloque('juvenil',1,'',{fecha:hoy,estado:'pendiente',hora:'18:00'})};
+ assert.equal(calcularEquipoPremios(cache,'juvenil',hoy).proximo.fecha,hoy);
+ assert.equal(calcularEquipoPremios(cache,'juvenil',hoy).jugados,0);
 });
