@@ -199,6 +199,16 @@ const formatoFecha = valor => {
 
 // Legado consultable: resumen de los reconocimientos activos ya disponibles.
 // Colección conmemorativa privada: no infiere antigüedad de fechas parciales.
+function TrofeosLegendariosPersonales({registros}){
+ const leyendas=registros.filter(p=>p&&!p.archivado&&p.medallaId==='leyenda-altamira');
+ const retos=[['⚽','Tres hat-tricks','Tres partidos distintos con al menos tres goles propios acreditados.'],['🌟','Gol en el debut','Primer encuentro con participación efectiva y gol propio verificado.'],['🎖️','Cinco temporadas','Cinco temporadas de pertenencia acreditadas; no se exige continuidad sin interrupciones.']];
+ return <details className="premios-no-print" style={{padding:13,border:'1px solid #caaa35',borderRadius:13,background:'#102b4e',color:'#fff'}}>
+  <summary style={{cursor:'pointer',fontSize:15,fontWeight:800,color:'#f4d36a'}}>👑 Mis trofeos legendarios</summary>
+  <article style={{padding:10,margin:'10px 0',border:'1px solid '+(leyendas.length?'#caaa35':'#547092'),borderRadius:9,background:'#193c65'}}><strong style={{color:'#f4d36a'}}>👑 Leyenda Altamira</strong><p style={{fontSize:12,color:'#fff',margin:'5px 0'}}>{leyendas.length?'✓ Reconocimiento registrado':'Pendiente de valoración autorizada'}</p></article>
+  {retos.map(([icono,nombre,criterio])=><article key={nombre} style={{padding:10,margin:'7px 0',border:'1px solid #547092',borderRadius:9,background:'#193c65'}}><strong style={{color:'#f4d36a'}}>{icono} {nombre}</strong><p style={{fontSize:12,color:'#fff',margin:'5px 0'}}>{criterio}</p><small style={{color:'#dbeafe'}}>Requiere acreditación · No evaluado</small></article>)}
+  <p style={{fontSize:11,color:'#dbeafe',marginBottom:0}}>Los datos actuales no permiten verificar automáticamente todos estos hitos. No se crean premios nuevos, no se confunden las medallas de hat-trick con partidos distintos y no se presume la participación de un suplente.</p>
+ </details>;
+}
 function InsigniasFidelidad({registros}){
  const ids=['debut','primer-partido','temporada-completada','tres-temporadas','embajador-altamira'];
  const vigentes=registros.filter(p=>p&&!p.archivado&&ids.includes(p.medallaId));
@@ -757,7 +767,7 @@ export default function PremiosPanelComplementario({
 
   return (
     <section style={{display:'grid',gap:11,marginTop:14}}>
-      {soloVitrina ? <><SuperacionPersonal registros={registros}/><LegadoAltamira registros={registros} personal/><InsigniasFidelidad registros={registros}/><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:12}}>{registros.filter(p=>!p.archivado).map(p=>{const info=nombrePremio(p);return <button key={p.id} type="button" onClick={()=>setPremioAbierto(p)} style={{border:'1px solid #caaa35',borderRadius:14,padding:14,textAlign:'center',background:'#102b4e',color:'#fff'}}><span style={{display:'block',fontSize:42}}>{info.icono}</span><strong style={{color:'#f4d36a'}}>{info.nombre}</strong><p>{p.motivo}</p><small>{p.temporada}</small></button>})}</div>{jugadores.map(j=><button key={j.key} type="button" className="btn-primary" onClick={()=>setJugadorDiploma(j)}>Ver diploma</button>)}</> : null}
+      {soloVitrina ? <><SuperacionPersonal registros={registros}/><LegadoAltamira registros={registros} personal/><InsigniasFidelidad registros={registros}/><TrofeosLegendariosPersonales registros={registros}/><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:12}}>{registros.filter(p=>!p.archivado).map(p=>{const info=nombrePremio(p);return <button key={p.id} type="button" onClick={()=>setPremioAbierto(p)} style={{border:'1px solid #caaa35',borderRadius:14,padding:14,textAlign:'center',background:'#102b4e',color:'#fff'}}><span style={{display:'block',fontSize:42}}>{info.icono}</span><strong style={{color:'#f4d36a'}}>{info.nombre}</strong><p>{p.motivo}</p><small>{p.temporada}</small></button>})}</div>{jugadores.map(j=><button key={j.key} type="button" className="btn-primary" onClick={()=>setJugadorDiploma(j)}>Ver diploma</button>)}</> : null}
 
       <style>{`
         /* Estilo corporativo de las tarjetas de reconocimientos, independiente del diploma. */
