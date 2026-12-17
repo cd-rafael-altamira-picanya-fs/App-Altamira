@@ -5216,7 +5216,10 @@ export default async function handler(req, res) {
             hallazgos.push({url,rutas,contextos});
           }catch(e){hallazgos.push({url,error:e.message});}
         }
-        return res.status(200).json({ok:true,rutasPortal:extraerRutas(html),scripts:candidatos.map(u=>new URL(u).pathname),hallazgos});
+        const ruta='api/clasificaciones/clasificaciones_ajax.php';
+        const i=html.indexOf(ruta);
+        const contexto=i<0?'':html.slice(Math.max(0,i-500),i+900);
+        return res.status(200).json({ok:true,rutasPortal:extraerRutas(html),contexto,scripts:candidatos.map(u=>new URL(u).pathname),hallazgos});
       }
       if (String(req.query?.listargrupos || '') === '1') {
         const temporadas = await consultarApiFfcv(sesionDiagnostico, 'api/filtros/temporadas_fetch.php');
