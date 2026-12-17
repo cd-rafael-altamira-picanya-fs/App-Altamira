@@ -14071,6 +14071,21 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                               <p className="info-card-sub">Revisa el destinatario y el estado del pago antes de enviar. No se publica ni se envía automáticamente.</p>
                               <textarea className="field-input" readOnly rows={6} value={['Hola, '+String(registro.datos?.jugador||'familia')+'.','Desde el C.D. Rafael Altamira Picanya FS os recordamos que consta una cuota '+(registro.datos?.estado==='parcial'?'con pago parcial':'pendiente de pago')+'.',registro.datos?.temporada?'Temporada: '+registro.datos.temporada:'',registro.datos?.estado==='pendiente' && String(registro.datos?.importe??'').trim()!=='' && Number.isFinite(Number(registro.datos?.importe)) && Number(registro.datos?.importe)>0?'Importe registrado: '+new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(Number(registro.datos.importe)):'', 'Si ya habéis realizado el pago, contactad con Directiva para revisar el registro. Gracias.'].filter(Boolean).join('\n')}/>
                               <p className="info-card-sub">Puedes seleccionar y copiar el texto para enviarlo por un canal privado autorizado.</p>
+                              {registro.datos?.jugadorPerfilId && <button type="button" className="btn-rsvp" onClick={async e=>{
+                                const boton=e.currentTarget;
+                                if(!window.confirm('¿Solicitar un recordatorio privado al titular verificado de esta cuota?'))return;
+                                boton.disabled=true;
+                                try {
+                                  const token=await auth.currentUser?.getIdToken();
+                                  if(!token)throw new Error('Debes iniciar sesión.');
+                                  const respuesta=await fetch('/api/send-aviso',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({accion:'recordatorio_cuota',registroId:registro.id})});
+                                  const resultado=await respuesta.json();
+                                  if(!respuesta.ok||!resultado.ok)throw new Error(resultado.error||'No se ha confirmado el envío.');
+                                  window.alert('Recordatorio privado enviado.');
+                                }catch(error){window.alert(error.message||'No se ha confirmado el envío.');}
+                                finally{boton.disabled=false;}
+                              }}>Enviar recordatorio privado</button>}
+
                             </details>}
                             {!registro.archivado && <div style={{display:'flex',gap:8,marginTop:10,flexWrap:'wrap'}}>
                               <button type="button" className="btn-rsvp" onClick={()=>{setEditandoRegistroArea(registro.id);setFormAreaDirectiva(registro.datos || {});window.scrollTo({top:0,behavior:'smooth'});}}>Editar</button>
