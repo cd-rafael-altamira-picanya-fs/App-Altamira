@@ -260,6 +260,35 @@ function TrofeoVestuario({registros,abrirPremio}){
   <p style={{fontSize:11,color:'#dbeafe'}}>Vista provisional del premio del entrenador por semana de concesión, con los filtros de Premios. No asigna un trofeo itinerante nuevo ni garantiza un único titular. La concesión semanal recurrente requiere una regla autorizada adicional.</p>
  </section>;
 }
+// Trayectoria orientativa: las etapas son propuestas de crecimiento, no rangos por medallas.
+function CaminoCampeonAltamira(){
+ const etapas=[
+ ['🌱','Nace una promesa','Descubre el juego, disfruta y aprende con el equipo.'],
+ ['🦁','Guerrero','Practica con constancia y vuelve con ilusión tras las dificultades.'],
+ ['⭐','Estrella','Desarrolla tus habilidades y comparte lo aprendido.'],
+ ['💙','Orgullo','Ayuda a crear un equipo unido, dentro y fuera de la pista.'],
+ ['🏆','Campeón de corazón','Compite con ambición, humildad y deportividad.'],
+ ['👑','Leyenda','Inspira a otros mediante tu trayectoria y tus valores.']
+ ];
+ return <details className="premios-no-print" style={{padding:13,border:'1px solid #caaa35',borderRadius:13,background:'#102b4e',color:'#fff'}}>
+  <summary style={{cursor:'pointer',fontSize:15,fontWeight:800,color:'#f4d36a'}}>⚔️ El camino del campeón</summary>
+  <p style={{fontSize:12,color:'#fff'}}>Seis etapas de crecimiento deportivo para conversar con tu entrenador.</p>
+  {etapas.map(([icono,nombre,detalle],i)=><article key={nombre} style={{padding:10,margin:'8px 0',borderLeft:'3px solid #d4af37',borderRadius:8,background:'#193c65'}}><small style={{color:'#dbeafe'}}>Etapa {i+1}</small><strong style={{display:'block',color:'#f4d36a'}}>{icono} {nombre}</strong><p style={{fontSize:12,color:'#fff',margin:'5px 0'}}>{detalle}</p></article>)}
+  <p style={{fontSize:11,color:'#dbeafe'}}>No son niveles de prestigio por número de medallas ni una clasificación de jugadores. No se asigna etapa automáticamente; falta acordar un sistema privado de seguimiento voluntario con el entrenador.</p>
+ </details>;
+}
+function LeyendaFamiliaAltamira({registros}){
+ const relacionada=registros.some(p=>p&&!p.archivado&&p.medallaId==='leyenda-altamira');
+ return <section className="premios-no-print" style={{padding:14,border:'2px solid #caaa35',borderRadius:15,background:'radial-gradient(ellipse at 50% 0%,#385b83,#102b4e 75%)',color:'#fff',textAlign:'center'}}>
+  <span aria-hidden="true" style={{fontSize:48}}>👑</span>
+  <h3 style={{color:'#f4d36a',margin:'4px 0 8px'}}>LEYENDA DE LA FAMILIA ALTAMIRA</h3>
+  <p style={{fontSize:13,color:'#fff'}}>Propuesta de máxima distinción por trayectoria, compañerismo, deportividad y contribución positiva al club.</p>
+  <p style={{fontSize:12,color:'#fff'}}>Valoración razonada de los responsables autorizados, con evidencias y respeto a las circunstancias personales. No exige permanencia ininterrumpida, resultados deportivos mínimos ni votaciones.</p>
+  <div style={{padding:9,border:'1px solid #caaa35',borderRadius:8}}><strong style={{color:'#f4d36a'}}>Pendiente de aprobación y concesión específica</strong></div>
+  {relacionada&&<p style={{fontSize:12,color:'#fff'}}>Tu reconocimiento existente Leyenda Altamira se conserva; es una distinción diferente.</p>}
+  <small style={{color:'#dbeafe'}}>Vista de la propuesta, no una medalla concedida. Falta crear su identificador, criterios definitivos y concesión autorizada.</small>
+ </section>;
+}
 function ADNPersonalAltamira({registros}){
  const valores=[['🦁','Coraje','nunca-se-rinde'],['🔥','Ambición','superacion'],['🤝','Unión','espiritu-equipo'],['🛡️','Respeto','respeto'],['💙','Lealtad','compromiso']];
  const validos=registros.filter(p=>p&&!p.archivado&&typeof p.temporada==='string'&&/^20\d{2}\/\d{2}$/.test(p.temporada)&&Number(p.temporada.slice(0,4))>=2026&&p.temporada.slice(5)===String(Number(p.temporada.slice(0,4))+1).slice(-2));
@@ -862,7 +891,7 @@ export default function PremiosPanelComplementario({
 
   return (
     <section style={{display:'grid',gap:11,marginTop:14}}>
-      {soloVitrina ? <><SuperacionPersonal registros={registros}/><LegadoAltamira registros={registros} personal/><HistoriaPersonalAltamira registros={registros} abrirPremio={setPremioAbierto}/><ADNPersonalAltamira registros={registros}/><InsigniasFidelidad registros={registros}/><TrofeosLegendariosPersonales registros={registros}/><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:12}}>{registros.filter(p=>!p.archivado).map(p=>{const info=nombrePremio(p);return <button key={p.id} type="button" onClick={()=>setPremioAbierto(p)} style={{border:'1px solid #caaa35',borderRadius:14,padding:14,textAlign:'center',background:'#102b4e',color:'#fff'}}><span style={{display:'block',fontSize:42}}>{info.icono}</span><strong style={{color:'#f4d36a'}}>{info.nombre}</strong><p>{p.motivo}</p><small>{p.temporada}</small></button>})}</div>{jugadores.map(j=><button key={j.key} type="button" className="btn-primary" onClick={()=>setJugadorDiploma(j)}>Ver diploma</button>)}</> : null}
+      {soloVitrina ? <><SuperacionPersonal registros={registros}/><LegadoAltamira registros={registros} personal/><HistoriaPersonalAltamira registros={registros} abrirPremio={setPremioAbierto}/><ADNPersonalAltamira registros={registros}/><CaminoCampeonAltamira/><LeyendaFamiliaAltamira registros={registros}/><InsigniasFidelidad registros={registros}/><TrofeosLegendariosPersonales registros={registros}/><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:12}}>{registros.filter(p=>!p.archivado).map(p=>{const info=nombrePremio(p);return <button key={p.id} type="button" onClick={()=>setPremioAbierto(p)} style={{border:'1px solid #caaa35',borderRadius:14,padding:14,textAlign:'center',background:'#102b4e',color:'#fff'}}><span style={{display:'block',fontSize:42}}>{info.icono}</span><strong style={{color:'#f4d36a'}}>{info.nombre}</strong><p>{p.motivo}</p><small>{p.temporada}</small></button>})}</div>{jugadores.map(j=><button key={j.key} type="button" className="btn-primary" onClick={()=>setJugadorDiploma(j)}>Ver diploma</button>)}</> : null}
 
       <style>{`
         /* Estilo corporativo de las tarjetas de reconocimientos, independiente del diploma. */
