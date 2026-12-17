@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "prebuild": "node scripts/comprobar-compilacion-firebase.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "test:backup": "node --test tests/firestore-backup.test.js",

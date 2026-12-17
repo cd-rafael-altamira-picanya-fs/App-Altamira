@@ -21,3 +21,9 @@ export function comprobarEntornoFirebaseAislado(env){
   throw new Error('No coincide el proyecto Firebase del navegador y del servidor de pruebas.');
  return {configuracionCoherente:true,proyecto:pruebas};
 }
+
+export function comprobarCompilacionFirebase(env){
+ const funcionesActivas=['ALTAMIRA_CUOTAS_ENVIO_HABILITADO','ALTAMIRA_CUOTAS_FAMILIARES_HABILITADO','ALTAMIRA_CUOTAS_PROGRAMADOR_HABILITADO'].some(k=>env[k]==='true');
+ if(env.VITE_ALTAMIRA_FIREBASE_AISLADO!=='true'&&!funcionesActivas)return {modo:'sin-activar',conexiones:0};
+ return {...comprobarEntornoFirebaseAislado(env),modo:'aislado',conexiones:0};
+}

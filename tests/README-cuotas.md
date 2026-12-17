@@ -24,3 +24,5 @@ Propuesta de horario (no activado): una vez por semana, lunes 09:00 Europe/Madri
 5. Validar acceso de usuarios ficticios, reglas desplegadas y separación efectiva antes de habilitar comunicaciones. Mantener todos los interruptores de envío desactivados hasta entonces.
 
 La rama sigue usando su configuración anterior mientras no se active el modo explícito. No se ha creado un proyecto, configurado credenciales ni activado el aislamiento remoto.
+
+La compilación mediante npm run build ejecuta una comprobación previa sin conexiones. Si se activa el modo aislado o cualquiera de los tres interruptores de cuotas, exige coincidencia de los identificadores públicos y de la credencial del servidor, y bloquea configuraciones incompletas. La compilación habitual sin activar estas funciones no cambia. No sustituye a verificar el aislamiento real, las reglas y el plan gratuito. Usar npm run build como comando de compilación en Vercel.
