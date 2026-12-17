@@ -88,6 +88,18 @@ export function calcularEquipoPremios(cache,clave,hoy=hoyPremios()){
  const pendientes=filas.filter(f=>f.tipo==='sin-datos'&&f.jornada<=ultimaJornada).length;
  return {clave,nombre:cfg.nombre,escolar:cfg.escolar,jugados:jugados.length,victorias:totalVictorias,empates:jugados.filter(f=>f.resultado==='E').length,derrotas:jugados.filter(f=>f.resultado==='D').length,gf:jugados.reduce((n,f)=>n+f.gf,0),gc:jugados.reduce((n,f)=>n+f.gc,0),rachaVictorias:victorias,mejorVictorias,mejorInvicto,mejorCasa,mejorCero,pendientes,retos,muro,ultimo:[...jugados].sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.jornada-a.jornada)[0]||null,proximo:filas.filter(f=>f.tipo==='futuro').sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.hora.localeCompare(b.hora))[0]||null};
 }
+// Propuestas de jornada adaptadas al tipo de competición, sin resultados inventados.
+export function desafiosProximaJornada(equipo){
+ if(!equipo?.proximo)return [];
+ const comunes=[
+  {id:'union',icono:'🤝',titulo:'Unidos hasta el final',detalle:'Animar y ayudar a los compañeros desde el primer minuto.'},
+  {id:'respeto',icono:'🛡️',titulo:'Competir con respeto',detalle:'Respetar las decisiones arbitrales y al rival, sea cual sea el marcador.'}
+ ];
+ const deportivo=equipo.escolar?
+  {id:'aprendizaje',icono:'🌱',titulo:'Aprender jugando',detalle:'Practicar una acción trabajada en el entrenamiento y compartir el balón.'}:
+  {id:'competir',icono:'⚔️',titulo:'Competir como equipo',detalle:'Mantener la concentración, colaborar en defensa y buscar ocasiones juntos.'};
+ return [deportivo,...comunes];
+}
 export function calcularClubPremios(cache,hoy=hoyPremios()){
  const equipos=Object.keys(EQUIPOS_PREMIOS_2026).map(k=>calcularEquipoPremios(cache,k,hoy));
  return {equipos,victorias:equipos.reduce((n,e)=>n+e.victorias,0),partidos:equipos.reduce((n,e)=>n+e.jugados,0),logros:equipos.reduce((n,e)=>n+e.retos.filter(r=>r.conseguido).length,0)};
