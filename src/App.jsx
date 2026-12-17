@@ -14617,21 +14617,23 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               aria-labelledby="alerta-sistema-titulo"
               style={{
                 position: 'fixed', inset: 0, zIndex: 11000, display: 'flex',
-                alignItems: 'center', justifyContent: 'center', padding: 18,
+                alignItems: 'center', justifyContent: 'center', padding: 'max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom))',
+                boxSizing:'border-box', height:'100dvh', overflowY:'auto', overscrollBehavior:'contain',
                 background: 'rgba(5,12,25,.84)', backdropFilter: 'blur(5px)'
               }}
             >
               <div
                 className="card"
                 style={{
-                  width: '100%', maxWidth: 430, padding: 22, boxSizing: 'border-box',
+                  width: '100%', maxWidth: 430, maxHeight:'100%', minHeight:0, padding: 18, boxSizing: 'border-box',
+                  display:'flex',flexDirection:'column',overflow:'hidden',
                   background: 'linear-gradient(145deg,#123252,#0b1c31)',
                   color: '#fff', border: '1px solid rgba(202,170,53,.72)',
                   borderLeft: '5px solid #CAAA35',
                   borderRadius: 18, boxShadow: '0 22px 65px rgba(0,0,0,.48)'
                 }}
               >
-                <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:14}}>
+                <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:14,flexShrink:0}}>
                   <div style={{
                     width:42,height:42,flex:'0 0 42px',borderRadius:14,
                     display:'flex',alignItems:'center',justifyContent:'center',
@@ -14651,7 +14653,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 </div>
                 <p style={{
                   margin:'0 0 20px',fontSize:14,lineHeight:1.6,color:'rgba(255,255,255,.9)',
-                  whiteSpace:'pre-wrap',overflowWrap:'anywhere'
+                  whiteSpace:'pre-wrap',overflowWrap:'anywhere',flex:'0 1 auto',minHeight:0,overflowY:'auto',overscrollBehavior:'contain',touchAction:'pan-y',WebkitOverflowScrolling:'touch'
                 }}>
                   {alertaSistema.mensaje}
                 </p>
@@ -14661,7 +14663,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   autoFocus
                   onClick={() => setAlertaSistema(null)}
                   style={{
-                    width:'100%',minHeight:44,justifyContent:'center',
+                    width:'100%',minHeight:44,justifyContent:'center',flexShrink:0,
                     border:'1px solid rgba(202,170,53,.75)',
                     background:'#CAAA35',color:'#10243b',fontWeight:800,
                     borderRadius:12
