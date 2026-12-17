@@ -849,7 +849,7 @@ export default async function handler(req, res) {
       if (user.error) return res.status(403).json({ error: user.error });
       const miembroPremios=await perteneceClubPremios(db,user);
       if(!miembroPremios)return res.status(403).json({error:'La galería es privada del club. Solicita a Directiva la vinculación de tu ficha deportiva.'});
-      res.setHeader('Cache-Control','private, no-store');
+      // Cache-Control privado ya establecido por protegerRespuestaApi al entrar.
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management?.profileId || '', actorRole:user.management?.rol || 'Jugador', action:'consultar_medallas', resource:'medallas_jugadores', resourceId:'galeria' });
 
       // Lectura original de premios automáticos: se calculan al consultar la galería,
