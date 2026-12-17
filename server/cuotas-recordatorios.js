@@ -39,3 +39,20 @@ export function evaluarDestinatarioTitular(jugador, cuentaAuth, fechaNacimiento,
   if (!jugador?.authUid || cuentaAuth?.uid !== jugador.authUid || cuentaAuth.disabled !== false || cuentaAuth.emailVerified !== true || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(correo) || correo !== String(jugador.correo || '').trim().toLowerCase()) return {ok:false,motivo:'correo_no_verificado'};
   return {ok:true,correo};
 }
+
+ // Lectura privada desde Admin SDK. No invocar desde un endpoint sin autorización de gestión.
+export async function resolverDestinatarioCuota(db, auth, registroId) {
+  if (!/^[A-Za-z0-9_-]{1,180}$/.test(registroId || '')) return {ok:false,motivo:'cuota_no_valida'};
+  const hoy = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const registro = (await db.collection('cuotas_club').doc(registroId).get()).data();
+  const id = registro?.datos?.jugadorPerfilId;
+  if (!/^[A-Za-z0-9_-]{1,180}$/.test(id || '')) return {ok:false,motivo:'perfil_no_vinculado'};
+  const perfil = (await db.collection('perfiles').doc(id).get()).data();
+  const jugador = perfil ? {...perfil,id} : null;
+  const elegibilidad = evaluarCuotaParaRecordatorio(registro,jugador,hoy);
+  if (!elegibilidad.ok) return elegibilidad;
+  const fecha = (await db.collection('fechas_nacimiento_privadas').doc(id).get()).data();
+  if (!fecha?.fechaNacimiento || fecha.fechaVerificada !== fecha.fechaNacimiento || fecha.authUid !== jugador.authUid) return {ok:false,motivo:'edad_no_acreditada'};
+  const cuenta = await auth.getUser(jugador.authUid);
+  return evaluarDestinatarioTitular(jugador,cuenta,fecha.fechaNacimiento,hoy);
+}
