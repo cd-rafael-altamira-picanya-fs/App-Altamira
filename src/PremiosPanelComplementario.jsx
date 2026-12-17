@@ -104,6 +104,13 @@ const CATALOGO_PREMIOS = [
   { id: 'debut', nombre: 'Debut con el equipo', icono: '🎉', familia: 'Hitos' },
   { id: 'primer-partido', nombre: 'Primer partido', icono: '🏟️', familia: 'Hitos' },
   { id: 'leyenda-altamira', nombre: 'Leyenda Altamira', icono: '👑', familia: 'Especial' },
+  { id: 'sangre-azul', nombre: 'Sangre azul', icono: '💙', familia: 'Especial' },
+  { id: 'hermandad-altamira', nombre: 'Hermandad', icono: '🤝', familia: 'Especial' },
+  { id: 'corazon-indomable', nombre: 'Corazón indomable', icono: '🦁', familia: 'Especial' },
+  { id: 'ejemplo-altamira', nombre: 'Ejemplo Altamira', icono: '🌟', familia: 'Especial' },
+  { id: 'defensor-escudo', nombre: 'Defensor del escudo', icono: '🛡️', familia: 'Especial' },
+  { id: 'altamira-para-siempre', nombre: 'Altamira para siempre', icono: '💛', familia: 'Especial' },
+  { id: 'leyenda-familia-altamira', nombre: 'Leyenda de la Familia Altamira', icono: '👑', familia: 'Especial' },
   { id: 'orgullo-club', nombre: 'Orgullo del club', icono: '💛', familia: 'Especial' },
   { id: 'premio-entrenador', nombre: 'Premio del entrenador', icono: '🏆', familia: 'Especial' },
   { id: 'reconocimiento-directiva', nombre: 'Reconocimiento de Directiva', icono: '🥇', familia: 'Especial' },
@@ -302,15 +309,16 @@ function CaminoCampeonAltamira(){
  </details>;
 }
 function LeyendaFamiliaAltamira({registros}){
+ const otorgadas=registros.filter(p=>p&&!p.archivado&&p.medallaId==='leyenda-familia-altamira');
  const relacionada=registros.some(p=>p&&!p.archivado&&p.medallaId==='leyenda-altamira');
  return <section className="premios-no-print" style={{padding:14,border:'2px solid #caaa35',borderRadius:15,background:'radial-gradient(ellipse at 50% 0%,#385b83,#102b4e 75%)',color:'#fff',textAlign:'center'}}>
   <span aria-hidden="true" style={{fontSize:48}}>👑</span>
   <h3 style={{color:'#f4d36a',margin:'4px 0 8px'}}>LEYENDA DE LA FAMILIA ALTAMIRA</h3>
-  <p style={{fontSize:13,color:'#fff'}}>Propuesta de máxima distinción por trayectoria, compañerismo, deportividad y contribución positiva al club.</p>
+  <p style={{fontSize:13,color:'#fff'}}>Máxima distinción por trayectoria, compañerismo, deportividad y contribución positiva al club.</p>
   <p style={{fontSize:12,color:'#fff'}}>Valoración razonada de los responsables autorizados, con evidencias y respeto a las circunstancias personales. No exige permanencia ininterrumpida, resultados deportivos mínimos ni votaciones.</p>
-  <div style={{padding:9,border:'1px solid #caaa35',borderRadius:8}}><strong style={{color:'#f4d36a'}}>Pendiente de aprobación y concesión específica</strong></div>
+  <div style={{padding:9,border:'1px solid #caaa35',borderRadius:8}}><strong style={{color:'#f4d36a'}}>{otorgadas.length?'✓ Distinción concedida':'Pendiente de concesión específica'}</strong>{otorgadas.map(p=><p key={p.id} style={{fontSize:12,color:'#fff',overflowWrap:'anywhere'}}>{p.temporada} · {p.motivo}</p>)}</div>
   {relacionada&&<p style={{fontSize:12,color:'#fff'}}>Tu reconocimiento existente Leyenda Altamira se conserva; es una distinción diferente.</p>}
-  <small style={{color:'#dbeafe'}}>Vista de la propuesta, no una medalla concedida. Falta crear su identificador, criterios definitivos y concesión autorizada.</small>
+  <small style={{color:'#dbeafe'}}>Distinción independiente del catálogo, concedida exclusivamente mediante el procedimiento autorizado de Directiva. No se asigna automáticamente.</small>
  </section>;
 }
 function ADNPersonalAltamira({registros}){
