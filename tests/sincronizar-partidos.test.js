@@ -191,3 +191,12 @@ test('cronología conserva expulsiones, propia puerta, descuento y minutos desco
  assert.equal(eventos[3].orden,Infinity);
  assert.equal(construirCronologiaActa(null,null).length,0);
 });
+
+test('metadatos oficiales del acta conservan competición, grupo, jornada e instalación',async()=>{
+ const {extraerMetadatosActaFfcv}=await import('../api/sincronizar-partidos.js');
+ const fuente={equipo_local:'Equipo Local',equipo_visitante:'Equipo Visitante',goles_local:4,goles_visitante:5,competicion:'2ª Juvenil Futsal',grupo:'Grup - 3',jornada:9,fecha:'21-11-2026',hora:'13:00',campo:'Pista cubierta',jugadores_equipo_local:[{nombre:'Jugador',fecha:'01-01-2010'}]};
+ const r=extraerActaCompletaFfcv(fuente,'Equipo Local','Equipo Visitante');
+ assert.deepEqual(r.metadatosActa,{competicion:'2ª Juvenil Futsal',grupo:'Grup - 3',jornada:'9',fecha:'21-11-2026',hora:'13:00',pabellon:'Pista cubierta'});
+ assert.equal(extraerActaCompletaFfcv(fuente,'Equipo distinto','Equipo Visitante').metadatosActa,undefined);
+ assert.equal(extraerMetadatosActaFfcv({jugadores:[{fecha:'01-01-2010',nombre:'Jugador'}],campo:'Por confirmar'}),null);
+});
