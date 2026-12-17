@@ -264,7 +264,7 @@ export default function PremiosColectivos({resultados={},temporada='2026/27',pue
  <details><summary style={{cursor:'pointer',color:'#f4d36a'}}>Otras sorpresas por descubrir</summary>
  {['Gol relámpago','Gol decisivo final','Unión del equipo','Superación deportiva','Precisión técnica'].map(n=><p key={n} style={{fontSize:12}}>{n} · Concesión autorizada vinculada al acta.</p>)}
  {remontadas.filter(r=>r.deficit>=3).map(r=><p key={r.id} style={{fontSize:12}}>⚡ Remontada de tres goles · {r.fecha} · Acta {r.id}</p>)}
- <p style={{fontSize:12}}>Jornada perfecta: pendiente de definir un criterio colectivo verificable.</p>
+ <article className="retos-logro" data-conseguido={club.jornadasPerfectas?.length>0}><strong>🌟 Jornada perfecta del club</strong><small>Una victoria verificada de cada categoría en una misma semana (lunes a domingo). No exige resultados a las categorías escolares ni supone sanción.</small>{club.jornadasPerfectas?.length?club.jornadasPerfectas.map(j=><details key={j.semana}><summary>Semana del {j.semana} · cuatro victorias</summary>{j.evidencias.map(f=><p key={f.categoria} style={{fontSize:12}}>{club.equipos.find(e=>e.clave===f.categoria)?.nombre} · {f.gf}–{f.gc} · Acta {f.acta}</p>)}</details>):<small>No consta una semana con las cuatro victorias verificadas.</small>}</article>
  </details><small>Hitos informativos del último resultado guardado, no premios concedidos ni permanentes. No se inventan minutos, estadísticas o actuaciones.</small>
  </section>
  <section id="premios-hazanas-equipo" tabIndex={-1} data-hall-destino aria-label="Muro de hazañas" style={{marginTop:16,padding:12,border:'1px solid #caaa35',borderRadius:12,background:'#102b4e'}}>
