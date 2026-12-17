@@ -762,7 +762,7 @@ export default async function handler(req, res) {
       const vinculo = (await db.collection('vinculos_convocatorias_privados').doc(jugadorId).get()).data();
       if (vinculo?.estado !== 'activo' || vinculo.perfilId !== perfil.id || vinculo.authUid !== user.uid) return res.status(200).json({ok:true,vinculado:false,registros:[]});
       const snap = await db.collection('medallas_jugadores').where('jugadorId','==',jugadorId).get();
-      const registros = snap.docs.filter(d=>!d.data().archivado).map(d=>{const m=d.data();return {id:d.id,medallaId:m.medallaId||'',motivo:m.motivo||'',categoria:m.categoria||'',temporada:m.temporada||'',fecha:m.fecha||'',jugadorNombre:m.jugadorNombre||''};});
+      const registros = snap.docs.filter(d=>!d.data().archivado).map(d=>{const m=d.data();return {id:d.id,medallaId:m.medallaId||'',motivo:m.motivo||'',categoria:m.categoria||'',temporada:m.temporada||'',fecha:m.fecha||'',jugadorNombre:m.jugadorNombre||'',acreditadoManual:m.origen==='manual'&&Boolean(m.concedidoPorPerfil)};});
       return res.status(200).json({ok:true,vinculado:true,registros});
     }
 
@@ -1220,7 +1220,7 @@ export default async function handler(req, res) {
         'espiritu-equipo', 'juego-limpio', 'respeto', 'siempre-presente',
         'puntualidad', 'constancia', 'compromiso', 'primer-gol', 'debut',
         'primer-partido', 'leyenda-altamira', 'orgullo-club',
-        'sangre-azul', 'hermandad-altamira', 'corazon-indomable', 'ejemplo-altamira', 'defensor-escudo', 'altamira-para-siempre', 'leyenda-familia-altamira',
+        'sangre-azul', 'hermandad-altamira', 'corazon-indomable', 'ejemplo-altamira', 'defensor-escudo', 'altamira-para-siempre', 'leyenda-familia-altamira', 'adn-altamira',
         'premio-entrenador', 'reconocimiento-directiva',
         'goleador-5', 'goleador-10', 'goleador-15', 'goleador-20',
         'progreso-temporada', 'jugador-regular', 'parada-decisiva',
@@ -1234,7 +1234,7 @@ export default async function handler(req, res) {
       const premiosSoloDirectiva = new Set([
         'compromiso-colectivo', 'espiritu-altamira', 'reconocimiento-directiva',
         'orgullo-club', 'leyenda-altamira', 'orgullo-equipo', 'embajador-altamira',
-        'sangre-azul', 'hermandad-altamira', 'corazon-indomable', 'ejemplo-altamira', 'defensor-escudo', 'altamira-para-siempre', 'leyenda-familia-altamira'
+        'sangre-azul', 'hermandad-altamira', 'corazon-indomable', 'ejemplo-altamira', 'defensor-escudo', 'altamira-para-siempre', 'leyenda-familia-altamira', 'adn-altamira'
       ]);
       const jugadorId = String(req.body?.jugador?.id || '').trim();
       const medallaId = String(req.body?.medallaId || '').trim();
@@ -1266,6 +1266,11 @@ export default async function handler(req, res) {
         return now.getUTCMonth() >= 6 ? year + '/' + String(year + 1).slice(-2) : (year - 1) + '/' + String(year).slice(-2);
       })();
       const existentes = await db.collection('medallas_jugadores').limit(2000).get();
+      if (medallaId === 'adn-altamira') {
+        const requeridas = ['nunca-se-rinde','superacion','espiritu-equipo','respeto','compromiso'];
+        const acreditadas = new Set(existentes.docs.map(d=>d.data()).filter(m=>!m.archivado&&m.origen==='manual'&&m.concedidoPorPerfil&&String(m.jugadorId||'')===jugadorId&&m.temporada===temporada&&typeof m.motivo==='string'&&m.motivo.trim().length>=5).map(m=>m.medallaId));
+        if (motivo.length<30 || !requeridas.every(id=>acreditadas.has(id))) return res.status(400).json({error:'ADN Altamira requiere los cinco reconocimientos de valores de la temporada y una motivación de al menos 30 caracteres.'});
+      }
       const duplicada = existentes.docs.some(d => {
         const m = d.data() || {};
         return !m.archivado && m.origen === 'manual' &&
