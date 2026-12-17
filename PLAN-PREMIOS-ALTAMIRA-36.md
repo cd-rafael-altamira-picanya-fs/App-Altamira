@@ -17,38 +17,38 @@ Aprobado por el usuario el 17/12/2026. Exclusivamente rama `pruebas`. Este docum
 | Nº | Bloque | Alcance | Estado |
 | --- | --- | --- | --- |
 | 1 | Nueva portada Hall of Fame | Portada azul y dorada, navegación a secciones existentes, accesible en móvil. | Código integrado; falta validar compilación y móvil. |
-| 2 | Premios por victorias colectivas | Primera victoria, rachas de 3/5/10, invicto 5, remontada, fortín y campeonato oficial. | Pendiente |
-| 3 | Retos individuales y colectivos | Retos adaptados a la edad, objetivos positivos y comprobación de evidencias. | Pendiente |
-| 4 | Barras de progreso de logros | Mostrar progreso real y próximo requisito sin dar por confirmado un dato ausente. | Pendiente |
-| 5 | Siete niveles de prestigio | Bronce 1, Plata 3, Oro 6, Platino 10, Diamante 20, Élite 30, Leyenda 50; conservar medallas. | Pendiente |
-| 6 | Celebraciones animadas | Confeti dorado, trofeo iluminado, sonido opcional; respetar movimiento reducido y evitar repetición. | Pendiente |
+| 2 | Premios por victorias colectivas | Primera victoria, rachas de 3/5/10, invicto 5, remontada, fortín y campeonato oficial. | Parcial: primera victoria, rachas, invicto y fortín calculados; faltan remontadas y títulos acreditados. |
+| 3 | Retos individuales y colectivos | Retos adaptados a la edad, objetivos positivos y comprobación de evidencias. | Parcial: retos colectivos, misiones semanales y desafíos mensuales; falta gestión técnica de objetivos individuales. |
+| 4 | Barras de progreso de logros | Mostrar progreso real y próximo requisito sin dar por confirmado un dato ausente. | Código integrado: barras de progreso y siguiente objetivo; pendiente validar. |
+| 5 | Siete niveles de prestigio | Bronce 1, Plata 3, Oro 6, Platino 10, Diamante 20, Élite 30, Leyenda 50; conservar medallas. | Código integrado en vitrina privada: siete niveles por tipos distintos de medallas activas de la temporada; pendiente validar criterio, compilación y móvil. |
+| 6 | Celebraciones animadas | Confeti dorado, trofeo iluminado, sonido opcional; respetar movimiento reducido y evitar repetición. | Parcial: animación de copa voluntaria con movimiento reducido; faltan confeti y sonido opcional. |
 | 7 | Premios de la semana y del mes | Reconocimientos justificados por técnicos, sin popularidad ni sesgos por puesto. | Pendiente |
-| 8 | Récords individuales y colectivos | Récords verificados por categoría, temporada y alcance. | Pendiente |
+| 8 | Récords individuales y colectivos | Récords verificados por categoría, temporada y alcance. | Parcial: hitos personales reconocidos y estadísticas colectivas; faltan récords exactos e históricos. |
 | 9 | Carnet deportivo personalizado | Tarjeta estilo videojuego, datos autorizados y estadísticas fiables. | Pendiente |
-| 10 | Galería de trofeos por desbloquear | Colección visible con requisitos y estado conseguido/pendiente; no duplicar vitrina existente. | Pendiente |
+| 10 | Galería de trofeos por desbloquear | Colección visible con requisitos y estado conseguido/pendiente; no duplicar vitrina existente. | Código integrado: vitrina colectiva con requisitos y filtros; pendiente validar. |
 | 11 | Gala anual Altamira | Resumen de temporada, premios, títulos y diplomas existentes. | Pendiente |
 | 12 | Balón de Oro Altamira | Distinción deportiva de temporada; criterio y validación técnica explícitos. | Pendiente |
-| 13 | Colección de trofeos desbloqueables | Completar el punto 10 con colecciones, filtros y progreso; compartir motor. | Pendiente |
-| 14 | Trofeos legendarios y especiales | Invencible, tres hat-tricks, gol en debut, tres porterías a cero colectivas, remontadas, cinco temporadas y triple corona. | Pendiente |
+| 13 | Colección de trofeos desbloqueables | Completar el punto 10 con colecciones, filtros y progreso; compartir motor. | Código integrado junto al punto 10; pendiente validar. |
+| 14 | Trofeos legendarios y especiales | Invencible, tres hat-tricks, gol en debut, tres porterías a cero colectivas, remontadas, cinco temporadas y triple corona. | Parcial: invencible y tres porterías a cero; faltan otros trofeos legendarios. |
 | 15 | Desafío de la próxima jornada | Objetivos deportivos y de valores, elegidos por técnico. | Pendiente |
 | 16 | Podio de la jornada | MVP, esfuerzo y compañerismo como tres distinciones diferentes, sin clasificar el valor personal. | Pendiente |
-| 17 | Muro de récords históricos | Presentación histórica del motor del punto 8; fecha y evidencia de cada récord. | Pendiente |
-| 18 | Mi historia en el Altamira | Cronología de hitos reales y logros conservados. | Pendiente |
+| 17 | Muro de récords históricos | Presentación histórica del motor del punto 8; fecha y evidencia de cada récord. | Parcial: muro de hazañas calculado por temporada y acta; falta histórico permanente. |
+| 18 | Mi historia en el Altamira | Cronología de hitos reales y logros conservados. | Parcial: legado y resumen privado por temporada, insignias conmemorativas; falta cronología completa. |
 | 19 | Trofeo itinerante del vestuario | Distinción semanal con histórico y motivo, sin retirar premios previos. | Pendiente |
-| 20 | Gran desafío de temporada | Operación Gloria: objetivos colectivos adaptados a cada competición y edad. | Pendiente |
-| 21 | ADN Altamira | Coraje, ambición, unión, respeto y lealtad; distinción cuando se acrediten los cinco valores. | Valores y presentación integrados; faltan medallas y regla de concesión. |
-| 22 | El escudo que nos une | Reto de las cuatro categorías, metas comunes adaptadas al calendario. | Pendiente |
-| 23 | Orgullo de vestir nuestra camiseta | Sangre azul, hermandad, corazón indomable, ejemplo, defensor del escudo, Altamira para siempre. | Pendiente |
-| 24 | Mentalidad de campeón | Mensajes positivos tras victoria, empate o derrota, sin presión ni castigo. | Pendiente |
+| 20 | Gran desafío de temporada | Operación Gloria: objetivos colectivos adaptados a cada competición y edad. | Parcial: objetivos compartidos de temporada; faltan metas adaptadas a datos escolares y validación técnica. |
+| 21 | ADN Altamira | Coraje, ambición, unión, respeto y lealtad; distinción cuando se acrediten los cinco valores. | Parcial: valores, manifiesto y evolución por áreas; falta acreditar los cinco valores y concesión autorizada. |
+| 22 | El escudo que nos une | Reto de las cuatro categorías, metas comunes adaptadas al calendario. | Parcial: tres objetivos comunes de club; falta adaptar a calendario y resultados escolares. |
+| 23 | Orgullo de vestir nuestra camiseta | Sangre azul, hermandad, corazón indomable, ejemplo, defensor del escudo, Altamira para siempre. | Parcial: guía de reconocimientos existentes de valores, liderazgo y compañerismo; faltan distinciones específicas. |
+| 24 | Mentalidad de campeón | Mensajes positivos tras victoria, empate o derrota, sin presión ni castigo. | Código integrado: mensajes positivos por resultado; pendiente validar. |
 | 25 | Distinción de compañero a compañero | Agradecimientos positivos, moderación técnica, sin votaciones de popularidad, protección de menores. | Pendiente |
 | 26 | Arenga del vestuario | Mensaje del entrenador para su equipo antes del encuentro. | Pendiente |
-| 27 | Sala de trofeos de cada equipo | Vitrina colectiva con títulos, torneos, distinciones, rachas, récords y logros. | Pendiente |
+| 27 | Sala de trofeos de cada equipo | Vitrina colectiva con títulos, torneos, distinciones, rachas, récords y logros. | Parcial: vitrina de hitos por equipo; faltan títulos y torneos acreditados. |
 | 28 | Leyenda de la Familia Altamira | Máxima distinción por trayectoria y valores; diferenciada de Leyenda Altamira existente. | Pendiente |
 | 29 | El camino del campeón | Nace una promesa, Guerrero, Estrella, Orgullo, Campeón de corazón y Leyenda; diferenciar trayectoria de niveles por medallas. | Pendiente |
 | 30 | La conquista de las estrellas | Constelación colectiva: victorias, unión, esfuerzo, superación, deportividad y trayectoria. | Pendiente |
 | 31 | Premios sorpresa | Gol relámpago, gol decisivo final, remontada de tres, jornada perfecta, unión, recuperación, precisión y récord. | Pendiente |
-| 32 | Cuenta atrás para la victoria | Próximo partido confirmado del calendario, contemplar aplazamientos y descansos. | Pendiente |
-| 33 | El partido inolvidable | Álbum de encuentros especiales, imágenes autorizadas, resultados y valoración del entrenador. | Pendiente |
+| 32 | Cuenta atrás para la victoria | Próximo partido confirmado del calendario, contemplar aplazamientos y descansos. | Código integrado: cuenta atrás por días y mensajes, contempla descansos y estados especiales; pendiente validar casos reales. |
+| 33 | El partido inolvidable | Álbum de encuentros especiales, imágenes autorizadas, resultados y valoración del entrenador. | Parcial: muro de hazañas con marcadores y referencia de acta; faltan álbum y valoración técnica. |
 | 34 | Padrinos deportivos | Mentoría supervisada por el cuerpo técnico, sin mensajería privada entre menores y mayores. | Pendiente |
 | 35 | El vestuario de los sueños | Objetivos personales privados y voluntarios, adaptados al jugador. | Pendiente |
 | 36 | Juramento Altamira | Manifiesto voluntario, sin aceptación obligatoria ni registro de adhesión. | Código integrado; falta validar compilación y móvil. |
@@ -66,3 +66,23 @@ Aprobado por el usuario el 17/12/2026. Exclusivamente rama `pruebas`. Este docum
 - `2163069`: componente de portada, navegación, ADN y manifiesto.
 - `f8516fd`: integración en App.jsx, destinos de navegación existentes.
 - Pendiente validar GitHub Actions y, cuando se restablezca el límite gratuito, Vercel y la vista móvil.
+
+
+### Avances posteriores al inicio
+
+- `7155e13`: pruebas del motor colectivo.
+- `86b159b`: siguiente reto y objetivos.
+- `46be848`: evolución personal por áreas.
+- `e82363c`: misiones rotativas.
+- `2884e74`, `06e4bea`, `65f5158`: muro y prueba.
+- `3128c69`, `4bb0825`, `1c4d7d3`: cuenta atrás y prueba.
+- `8f35d77`: celebraciones.
+- `d544147`: vitrina colectiva.
+- `7ed3955`: hitos personales.
+- `3f8113e`: guía de valores.
+- `506c292`: objetivos del club.
+- `0e6ba9f`: legado.
+- `c072eaa`: insignias conmemorativas privadas.
+- `7f124c3`: siete niveles de prestigio por tipos distintos de medallas activas de la temporada seleccionada (criterio por validar).
+
+Último READY comprobado: `4bb0825`. No acredita los commits posteriores ni la ejecución de pruebas unitarias. Siguiente paso: verificar pruebas, compilación y móvil; avanzar en los bloques pendientes sin duplicar lo existente.
