@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {EQUIPOS_PREMIOS_2026,calcularEquipoPremios,calcularClubPremios} from '../src/premios-colectivos.js';
+const hoy='2026-12-17';
+function bloque(k,j,r,extra={}){
+ const c=EQUIPOS_PREMIOS_2026[k];
+ return {codigos:{grupo:c.grupo,temporada:'22',equipoCodigo:c.equipo},partidos:[{codEquipoLocal:c.equipo,codEquipoVisitante:'rival',local:'Altamira',visitante:'Rival',codActa:String(1000+j),fecha:'2026-11-'+String(j+1).padStart(2,'0'),resultado:r,estado:'jugado',fuente:'FFCV',...extra}]};
+}
+test('rachas y deduplicación',()=>{
+ const cache={};
+ for(let j=1;j<=5;j++)cache['juvenil-'+j]=bloque('juvenil',j,'3-0');
+ cache['juvenil-6']=bloque('juvenil',6,'4-0',{codActa:'1005'});
+ cache['juvenil-7']=bloque('juvenil',7,'2-1');
+ const e=calcularEquipoPremios(cache,'juvenil',hoy);
+ assert.equal(e.victorias,6);assert.equal(e.mejorVictorias,5);assert.equal(e.rachaVictorias,1);
+ assert.equal(e.retos.find(r=>r.id==='imparables').conseguido,true);
+});
+test('descanso conserva racha y hueco la interrumpe',()=>{
+ const c={'juvenil-1':bloque('juvenil',1,'1-0'),'juvenil-2':bloque('juvenil',2,'Descansa',{visitante:'Descansa',estado:'descanso'}),'juvenil-3':bloque('juvenil',3,'2-1'),'juvenil-5':bloque('juvenil',5,'2-1')};
+ const e=calcularEquipoPremios(c,'juvenil',hoy);
+ assert.equal(e.mejorVictorias,2);assert.equal(e.rachaVictorias,1);
+});
+test('excluye resultados escolares ocultos, futuros y grupo ajeno',()=>{
+ const b=bloque('juvenil',1,'4-0');b.codigos.grupo='otro';
+ const c={'juvenil-1':b,'juvenil-2':bloque('juvenil',2,'4-0',{fecha:'2026-12-20'}),'benjamin-1':bloque('benjamin',1,'0-0'),'juvenil-3':bloque('juvenil',3,'2-0',{estadoFederativoEspecial:'aplazado'})};
+ assert.equal(calcularClubPremios(c,hoy).victorias,0);
+ assert.equal(calcularEquipoPremios(c,'benjamin',hoy).jugados,0);
+ assert.equal(calcularEquipoPremios(c,'juvenil',hoy).proximo.fecha,'2026-12-20');
+});
