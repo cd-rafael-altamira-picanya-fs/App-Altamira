@@ -1277,68 +1277,46 @@ export default function PremiosPanelComplementario({
       </>}
       {jugadorDiploma && <section className="card premios-panel-diploma" style={{width:'100%',maxWidth:'100%',minWidth:0,boxSizing:'border-box',overflow:'hidden',padding:14,background:"#fff",color:"#102b4e",border:"2px solid #caaa35"}}>
         <div className="premios-diploma-print premios-diploma-modelo1">
-          <div className="d1-hoja" ref={diplomaHojaRef} style={{"--d1-columns": listaPremiosDiploma.length > 20 ? 3 : 2}}>
-            {/* Ornamentos independientes del contenido y de las dimensiones de impresión. */}
-            <svg aria-hidden="true" focusable="false" viewBox="0 0 1000 707" preserveAspectRatio="none" style={{position:'absolute',inset:0,width:'100%',height:'100%',zIndex:0,pointerEvents:'none'}}>
-              <defs>
-                <linearGradient id="d1-oro-marco" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#82530e"/><stop offset=".18" stopColor="#fff0b0"/><stop offset=".38" stopColor="#bd861e"/><stop offset=".58" stopColor="#fbe49a"/><stop offset=".82" stopColor="#a47114"/><stop offset="1" stopColor="#f8d77b"/></linearGradient>
-                <linearGradient id="d1-azul-marco" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#09192f"/><stop offset=".5" stopColor="#224b77"/><stop offset="1" stopColor="#07162d"/></linearGradient>
-                <radialGradient id="d1-marfil"><stop stopColor="#fffefb"/><stop offset=".78" stopColor="#fffaf0"/><stop offset="1" stopColor="#f1e2c6"/></radialGradient>
-              </defs>
-              <rect width="1000" height="707" fill="url(#d1-marfil)"/>
-              <path d="M0 0H1000V707H0Z M15 15H985V692H15Z" fillRule="evenodd" fill="url(#d1-azul-marco)"/>
-              <path d="M0 0H275C170 14 66 44 0 110Z M1000 0H725C830 14 934 44 1000 110Z M0 707H330C180 693 60 670 0 590Z M1000 707H670C820 693 940 670 1000 590Z" fill="url(#d1-azul-marco)"/>
-              <path d="M0 88Q95 22 275 0M1000 88Q905 22 725 0M0 606Q95 687 330 707M1000 606Q905 687 670 707" fill="none" stroke="url(#d1-oro-marco)" strokeWidth="9"/>
-              <rect x="4" y="4" width="992" height="699" fill="none" stroke="url(#d1-oro-marco)" strokeWidth="5"/>
-              <rect x="15" y="15" width="970" height="677" fill="none" stroke="#b78a20" strokeWidth="1.5"/>
-              {[['0','0',1,1],['1000','0',-1,1],['0','707',1,-1],['1000','707',-1,-1]].map(([x,y,sx,sy])=><g key={x+'-'+y} transform={'translate('+x+' '+y+') scale('+sx+' '+sy+')'} fill="none" stroke="url(#d1-oro-marco)" strokeWidth="2"><path d="M22 78V22H78M29 65V29H65M22 22Q46 34 29 55M22 22Q34 46 55 29"/><path d="M16 16L26 6 36 16 26 26Z" fill="#dfbd64"/></g>)}
-            </svg>
-            <img className="d1-marca-agua" src="/escudo.png" alt="" aria-hidden="true" style={{position:'absolute',left:'50%',top:'49%',transform:'translate(-50%,-50%)',width:'76%',height:'86%',maxWidth:'none',maxHeight:'none',objectFit:'contain',filter:'grayscale(1) sepia(.8)',opacity:.085,zIndex:1,pointerEvents:'none'}}/>
-            <svg className="d1-laurel izq" viewBox="0 0 120 360" aria-hidden="true">
-              <defs><linearGradient id="d1-oro-laurel-i" x1="0" x2="1" y1="0" y2=".6"><stop stopColor="#895b10"/><stop offset=".37" stopColor="#ffe99c"/><stop offset=".62" stopColor="#d7a532"/><stop offset="1" stopColor="#9b6811"/></linearGradient></defs>
-              <g fill="url(#d1-oro-laurel-i)" stroke="#b68b2a" strokeWidth="1">
-                <path d="M104 347C20 310 12 175 59 20" fill="none" strokeWidth="3"/>
-                {Array.from({length:8},(_,i)=>{const y=65+i*33,x=24+Math.pow((i-3)/4,2)*27;return <g key={i} transform={'translate('+x+' '+y+') rotate('+(-12+i*4)+')'}><path d="M0 13Q-32 0 -29 -32Q-1 -24 0 13Z"/><path d="M0 13Q29 4 38 -26Q9 -25 0 13Z"/><path d="M0 13L-24 -25M0 13L31 -20" fill="none" stroke="#fff0bc" strokeWidth=".8"/></g>})}
-                <path d="M55 48Q40 15 71 1Q79 29 55 48Z"/>
-              </g>
-            </svg>
-            <svg className="d1-laurel der" viewBox="0 0 120 360" aria-hidden="true">
-              <defs><linearGradient id="d1-oro-laurel-d" x1="0" x2="1" y1="0" y2=".6"><stop stopColor="#895b10"/><stop offset=".37" stopColor="#ffe99c"/><stop offset=".62" stopColor="#d7a532"/><stop offset="1" stopColor="#9b6811"/></linearGradient></defs>
-              <g fill="url(#d1-oro-laurel-d)" stroke="#b68b2a" strokeWidth="1">
-                <path d="M104 347C20 310 12 175 59 20" fill="none" strokeWidth="3"/>
-                {Array.from({length:8},(_,i)=>{const y=65+i*33,x=24+Math.pow((i-3)/4,2)*27;return <g key={i} transform={'translate('+x+' '+y+') rotate('+(-12+i*4)+')'}><path d="M0 13Q-32 0 -29 -32Q-1 -24 0 13Z"/><path d="M0 13Q29 4 38 -26Q9 -25 0 13Z"/><path d="M0 13L-24 -25M0 13L31 -20" fill="none" stroke="#fff0bc" strokeWidth=".8"/></g>})}
-                <path d="M55 48Q40 15 71 1Q79 29 55 48Z"/>
-              </g>
-            </svg>
-            <div className="d1-marco">
-              <div className="d1-cabecera">
-                <img className="d1-escudo" src="/escudo.png" alt="Escudo oficial C.D. Rafael Altamira Picanya" onLoad={() => ajustarMarcoDiploma(diplomaHojaRef.current?.querySelector(".d1-marco"))} />
-                <div>
-                  <div className="d1-club">C.D. RAFAEL ALTAMIRA PICANYA</div>
-                  <div className="d1-sub">PICANYA · FÚTBOL SALA</div>
-                </div>
-              </div>
-              <div className="d1-contenido" style={{width:"100%",minWidth:0,minHeight:0,position:"relative",zIndex:2,flex:"1 1 auto",overflow:"visible"}}>
-                <div className="d1-encabezado-contenido">RECONOCIMIENTO DEL CLUB</div>
-                <div className="d1-columna-principal" style={{flexShrink:0}}>
-                  <h2 className="d1-titulo">Diploma de reconocimiento</h2>
-                  <p className="d1-intro">El C.D. Rafael Altamira Picanya reconoce y agradece a</p>
-                  <div className="d1-cinta">{jugadorDiploma.nombre}</div>
-                  <div className="d1-categoria">{jugadorDiploma.categoria}</div>
-                  <p className="d1-mensaje">Por su esfuerzo, compañerismo y aportación al equipo.</p>
-                  <div className="d1-temporada">Temporada: {temporadaDiploma}</div>
-                  <div className="d1-fecha">Picanya, {fechaEmisionDiploma}</div>
-                </div>
-                <div className="d1-columna-reconocimientos" style={{flexShrink:0,overflow:"visible"}}>
-                  <div className="d1-reconocimientos"><strong className="d1-reconocimientos-titulo">Reconocimientos</strong><div className="d1-lista-reconocimientos" style={{gridTemplateColumns:"repeat("+Math.min(3,Math.max(1,listaPremiosDiploma.length))+",minmax(0,1fr))",justifyItems:"center"}}>{listaPremiosDiploma.map((premio, indice) => <span className="d1-premio-item" key={indice}>• {premio}</span>)}</div></div>
-                </div>
-              </div>
-              <div className="d1-firmas" style={{alignItems:'center',gap:4,flex:'0 0 15%',minHeight:0,width:'72%',background:'transparent',position:'relative',zIndex:3}}>
-                <div className="d1-firma" style={{padding:0,fontSize:"clamp(6px,1.1vw,11px)",boxShadow:"0 -1px 0 #102b4e"}}>Firma del presidente · Directiva</div>
-                <div style={{flexShrink:0,width:'clamp(22px,4vw,48px)',aspectRatio:'1',padding:0,boxSizing:'border-box',opacity:1,transform:'none'}}><SelloDiploma /></div>
-                <div className="d1-firma" style={{padding:0,fontSize:"clamp(6px,1.1vw,11px)",boxShadow:"0 -1px 0 #102b4e"}}>Firma del entrenador/a · {categoriaFirma}</div>
-              </div>
-              <div style={{textAlign:'center',fontSize:'clamp(5px,.8vw,9px)',color:'#102b4e',flexShrink:0,position:'relative',zIndex:3,background:'transparent',maxWidth:'72%',overflowWrap:'anywhere'}}>Firmas pendientes de autorización · Nº {numeroDiploma || "Pendiente de generar"}</div>
+          <div className="d1-hoja" ref={diplomaHojaRef} style={{"--d1-columns": listaPremiosDiploma.length > 20 ? 3 : 2,padding:0,border:0,boxShadow:'none',background:'#fff'}}>
+            {/* Arte original aprobado, sin redibujar el marco, lazos, laureles, escudo o marca de agua.
+                Los campos personalizados y las firmas ficticias de la muestra se han retirado del recurso. */}
+            <img src="/diploma-altamira-original.webp" alt="" aria-hidden="true" draggable={false}
+              style={{position:'absolute',inset:0,width:'100%',height:'100%',maxWidth:'none',maxHeight:'none',objectFit:'fill',display:'block',pointerEvents:'none',zIndex:0}}/>
+            <div className="d1-marco" style={{position:'absolute',inset:0,width:'100%',height:'100%',minHeight:0,padding:0,border:0,overflow:'hidden',display:'block',background:'transparent',zIndex:2}}>
+              <svg role="img" aria-label={'Diploma de reconocimiento del C.D. Rafael Altamira Picanya para '+jugadorDiploma.nombre+' · '+jugadorDiploma.categoria+' · Temporada '+temporadaDiploma+' · '+fechaEmisionDiploma+' · '+listaPremiosDiploma.join(', ')+' · Firmas pendientes de autorización · '+numeroDiploma}
+                xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1536 1024" preserveAspectRatio="none" style={{display:'block',width:'100%',height:'100%',overflow:'hidden',color:'#081733'}}>
+                {(()=>{
+                  // Coordenadas de los espacios originales, sin alterar el arte ni las medidas de la hoja.
+                  const campo=(valor,x,y,tamano,ancho,opciones={})=>{
+                    const texto=String(valor||'');
+                    const estimado=Array.from(texto).reduce((n,c)=>n+(/[MWÁÉÍÓÚÑ]/.test(c)?0.88:/[ilI1.,: ]/.test(c)?0.30:/[A-Z0-9]/.test(c)?0.66:0.51),0)*tamano;
+                    const ajuste=estimado>ancho?{textLength:ancho,lengthAdjust:'spacingAndGlyphs'}:{};
+                    return <text x={x} y={y} fontFamily="Georgia, 'Times New Roman', serif" fontSize={tamano} fill="#081733" textAnchor="middle" fontWeight={opciones.negrita?'700':'400'} fontStyle={opciones.cursiva?'italic':'normal'} {...ajuste}>{texto}</text>;
+                  };
+                  const premios=listaPremiosDiploma;
+                  const una=premios.length===1;
+                  // En diplomas con varios reconocimientos, usar los espacios libres de los
+                  // tres bloques por encima de las líneas de firma; nunca omitir un premio.
+                  const columnas=premios.length<=3?1:3;
+                  const filas=Math.ceil(premios.length/columnas);
+                  const fuente=una?31:Math.min(19,52/Math.max(1,filas));
+                  const centros=columnas===1?[802]:[431,802,1100];
+                  const anchos=columnas===1?[164]:[300,164,300];
+                  return <>
+                    {campo(jugadorDiploma.nombre,768,502,58,900,{negrita:true,cursiva:true})}
+                    {campo(jugadorDiploma.categoria,768,566,46,200,{negrita:true,cursiva:true})}
+                    {campo('Temporada: '+temporadaDiploma,768,639,29,309,{negrita:true})}
+                    {campo('Picanya, '+fechaEmisionDiploma,768,674,25,440)}
+                    {premios.map((premio,i)=>{
+                      const columna=Math.floor(i/filas),fila=i%filas;
+                      const y=una?766:741+(fila+1)*(52/(filas+1));
+                      return <g key={i}>{campo(premio,centros[columna],y,fuente,anchos[columna],{negrita:true})}</g>;
+                    })}
+                    {campo(categoriaFirma,1101,880,23,300,{negrita:true})}
+                    {campo('Nº '+(numeroDiploma||'Pendiente de generar'),1007,927,17,300)}
+                  </>;
+                })()}
+              </svg>
             </div>
           </div>
         </div>
