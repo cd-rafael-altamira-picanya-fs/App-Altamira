@@ -1,0 +1,20 @@
+name: Pruebas privadas de cuotas
+on:
+  push:
+    branches: [pruebas]
+    paths:
+      - 'server/cuotas-recordatorios.js'
+      - 'tests/cuotas-recordatorios.test.mjs'
+      - '.github/workflows/pruebas-cuotas.yml'
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/cuotas-recordatorios.test.mjs
