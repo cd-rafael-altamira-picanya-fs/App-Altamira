@@ -135,3 +135,18 @@ test('extracción conserva participación de suplente y segunda amarilla',()=>{
  assert.equal(r.actaLocal.suplentes[0].minutosDisputados,9);
  assert.equal(r.tarjetas.local[0].tarjeta,'doble_amarilla');
 });
+
+test('detecta observaciones e incidencias sin publicar texto arbitral',()=>{
+ const r=extraerActaCompletaFfcv({equipo_local:'Equipo Local',equipo_visitante:'Equipo Visitante',observaciones_arbitrales:'Texto privado ficticio',incidencias_acta:[{texto:'Incidencia ficticia'}]},'Equipo Local','Equipo Visitante');
+ assert.deepEqual(r.incidenciasActa,{observaciones:true,incidencias:true});
+ assert.equal(JSON.stringify(r).includes('Texto privado ficticio'),false);
+});
+test('integridad distingue ausencia de datos y marcador incoherente',async()=>{
+ const {comprobarIntegridadActa,conservarIncidenciasActa}=await import('../src/actas-ffcv.js');
+ const a={titulares:[{nombre:'Prueba'}],cuerpoTecnico:[{nombre:'Prueba técnica'}]};
+ const p={resultado:'1 - 0',fuenteActa:'Acta oficial FFCV',actaLocal:a,actaVisitante:a,goleadores:{local:[{nombre:'Prueba',minutos:"1'"}],visitante:[]}};
+ assert.equal(comprobarIntegridadActa(p).estado,'datos_basicos_coherentes');
+ assert.ok(comprobarIntegridadActa({...p,goleadores:null}).faltan.includes('Goles por contrastar local'));
+ assert.equal(comprobarIntegridadActa({...p,actaVisitante:null}).estado,'revisar');
+ assert.deepEqual(conservarIncidenciasActa(null,{observaciones:true}),{observaciones:true,incidencias:false});
+});

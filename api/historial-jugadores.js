@@ -1377,7 +1377,7 @@ export default async function handler(req, res) {
 
       inventario: { collection:'inventario_club', fields:['articulo','cantidad','estado','ubicacion','responsable','observaciones','jugador','talla','temporada','fechaEntrega','fechaDevolucion','estadoDevolucion','recibidoPor'] },
       planes_entrenamiento: { collection:'planes_entrenamiento_privados', fields:['titulo','categoria','fecha','responsable','estado','descripcion','observaciones','minutosTotal','minutosCalentamiento','minutosPrincipal','minutosVueltaCalma'] },
-      sanciones_federativas: { collection:'sanciones_federativas_privadas', fields:['jugador','categoria','temporada','referencia','fecha','estado','descripcion'] },
+      sanciones_federativas: { collection:'sanciones_federativas_privadas', fields:['jugador','categoria','temporada','referencia','codActa','fecha','estado','descripcion'] },
       incidencias: { collection:'incidencias_club', fields:['asunto','categoria','prioridad','estado','fecha','descripcion'] },
       documentos: { collection:'documentos_directiva', fields:['documento','tipo','responsable','fechaVencimiento','estado','notas'] },
       actas: { collection:'actas_directiva', fields:['reunion','fecha','asistentes','acuerdos','responsable','seguimiento'] },
@@ -1528,6 +1528,7 @@ export default async function handler(req, res) {
           suma_incorrecta:'La suma del calentamiento, bloque principal y vuelta a la calma debe coincidir con la duración total.'
         })[duracion]});
       }
+      if (area === 'sanciones_federativas' && datos.codActa && !/^\d{1,20}$/.test(datos.codActa)) return res.status(400).json({error:'Introduce un código numérico de acta FFCV válido.'});
       if (area === 'sanciones_federativas' && !ref && validarCambioSancion(null,datos)!=='ok') return res.status(400).json({error:'Registra primero la sanción como pendiente de verificación.'});
       if (ref) {
         const estadoEdicion = await db.runTransaction(async tx => {

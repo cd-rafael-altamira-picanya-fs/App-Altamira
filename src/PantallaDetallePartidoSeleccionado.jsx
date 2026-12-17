@@ -1,4 +1,4 @@
-import { arbitrosParaMostrar } from './actas-ffcv.js';
+import { arbitrosParaMostrar, comprobarIntegridadActa } from './actas-ffcv.js';
 import { useState, useEffect } from 'react';
 import { Navigation, ExternalLink } from 'lucide-react';
 
@@ -412,6 +412,12 @@ export default function PantallaDetallePartidoSeleccionado({
               <h3 style={{color:'#D4AF37',fontSize:14,margin:'0 0 8px'}}>Equipo arbitral · Acta FFCV</h3>
               {Array.isArray(partido.arbitros) && partido.arbitros.length ? arbitrosParaMostrar(partido.arbitros).map((a,i)=><div key={i} style={{fontSize:12,padding:'4px 0'}}><strong>{a.rol}: </strong>{a.nombre}</div>) : <div style={{fontSize:12,color:'#cbd5e1'}}>Nombre del árbitro no disponible en el acta sincronizada.</div>}
               {/* Un mismo árbitro no se repite por redactar o firmar el acta. */}
+              <div style={{fontSize:12,marginTop:8}}><strong>Observaciones arbitrales:</strong> {partido.incidenciasActa?.observaciones?'Constan en el acta oficial':'No disponibles en la sincronización'}</div>
+              <div style={{fontSize:12,marginTop:4}}><strong>Incidencias arbitrales:</strong> {partido.incidenciasActa?.incidencias?'Constan en el acta oficial':'No disponibles en la sincronización'}</div>
+              {partido.codActa && <div style={{fontSize:12,marginTop:4}}>Referencia FFCV: {partido.codActa}</div>}
+              <div style={{fontSize:12,marginTop:8}}><strong>Integridad del acta:</strong> {comprobarIntegridadActa(partido).estado==='revisar'?'Datos pendientes de contrastar':'Datos básicos coherentes'}</div>
+              {comprobarIntegridadActa(partido).faltan.map(c=><div key={c} style={{fontSize:11,color:'#cbd5e1'}}>• {c}</div>)}
+              <div style={{fontSize:11,color:'#cbd5e1',marginTop:4}}>Las observaciones detalladas y las resoluciones disciplinarias se consultan en su fuente oficial. No se presume que un apartado ausente esté vacío.</div>
             </section>
           )}
           {esPartidoJugado && !esDescanso && (

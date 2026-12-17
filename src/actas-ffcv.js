@@ -57,3 +57,37 @@ export function arbitrosParaMostrar(lista){
  for(const a of lista){if(!a?.nombre||!a?.rol)continue;const k=clave(a.nombre),g=grupos.get(k)||{nombre:a.nombre,roles:[]};if(!g.roles.includes(a.rol))g.roles.push(a.rol);grupos.set(k,g);}
  return [...grupos.values()].map(g=>({nombre:g.nombre,rol:g.roles.some(r=>['Árbitro','Árbitro principal'].includes(r))?(grupos.size===1?'Árbitro del partido':g.roles.includes('Árbitro principal')?'Árbitro principal':'Árbitro'):g.roles.join(' · ')}));
 }
+
+export function detectarIncidenciasActa(obj){
+ const salida={observaciones:false,incidencias:false};const visitados=new Set();
+ const tiene=v=>typeof v==='string'?Boolean(v.trim()&&!/^(ninguna|ninguno|sin incidencias|sin observaciones|no consta|no|-)$/i.test(v.trim())):Array.isArray(v)?v.some(tiene):v&&typeof v==='object'?Object.values(v).some(tiene):false;
+ const recorrer=(o,d=0)=>{if(!o||typeof o!=='object'||d>10||visitados.has(o))return;visitados.add(o);for(const [k,v] of Object.entries(o)){
+  const c=clave(k);
+  if(['observacionesarbitrales','observacionesacta','observacionesdelarbitro'].includes(c)&&tiene(v))salida.observaciones=true;
+  if(['incidenciasarbitrales','incidenciasacta','incidenciasdelpartido'].includes(c)&&tiene(v))salida.incidencias=true;
+  if(v&&typeof v==='object')recorrer(v,d+1);
+ }};
+ recorrer(obj);
+ return salida.observaciones||salida.incidencias?salida:null;
+}
+export function conservarIncidenciasActa(nuevo,previo){
+ const observaciones=nuevo?.observaciones===true||previo?.observaciones===true;
+ const incidencias=nuevo?.incidencias===true||previo?.incidencias===true;
+ return observaciones||incidencias?{observaciones,incidencias}:null;
+}
+export function comprobarIntegridadActa(p){
+ const faltan=[];
+ const m=/^(\d+)\s*[-–:]\s*(\d+)$/.exec(String(p?.resultado||'').trim());
+ if(!m)faltan.push('Marcador');
+ if(p?.fuenteActa!=='Acta oficial FFCV')faltan.push('Procedencia oficial del acta');
+ for(const lado of ['local','visitante']){
+  const a=lado==='local'?p?.actaLocal:p?.actaVisitante;
+  if(!a?.titulares?.length)faltan.push('Titulares '+lado);
+  if(a?.sinClasificar?.length)faltan.push('Alineación sin clasificar '+lado);
+  if(!a?.cuerpoTecnico?.length)faltan.push('Cuerpo técnico '+lado);
+  const g=p?.goleadores?.[lado];
+  const n=Array.isArray(g)?g.reduce((s,x)=>s+(String(x.minutos||'').split(',').filter(t=>t.trim()).length||1),0):null;
+  if(m&&((n===null&&Number(m[lado==='local'?1:2])>0)||(n!==null&&n!==Number(m[lado==='local'?1:2]))))faltan.push('Goles por contrastar '+lado);
+ }
+ return {estado:faltan.length?'revisar':'datos_basicos_coherentes',faltan};
+}

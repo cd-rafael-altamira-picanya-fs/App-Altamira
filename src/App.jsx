@@ -1,4 +1,4 @@
-import { conservarArbitrosActa, datosParticipacionActa } from './actas-ffcv.js';
+import { conservarArbitrosActa, datosParticipacionActa, conservarIncidenciasActa } from './actas-ffcv.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { jugadoresCertificables, seleccionarJugadorCertificado } from './certificados-jugador.js';
 import { descargarExcelResumen } from './exportar-resumen-excel.js';
@@ -5248,7 +5248,7 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
         ? goleadoresFusionados
         : null,
       tarjetas: conservarTarjetasFfcv(raw.tarjetas, previo?.tarjetas),
-      arbitros: conservarArbitrosActa(raw.arbitros, previo?.arbitros),
+      arbitros: conservarArbitrosActa(raw.arbitros, previo?.arbitros), incidenciasActa: conservarIncidenciasActa(raw.incidenciasActa, previo?.incidenciasActa),
       estado: estadoFinal,
       resultado: estadoFinal === 'jugados' ? resultadoPropio : '',
       actaLocal: estadoFinal === 'jugados' ? actaLocalEntrante : null,
@@ -5280,7 +5280,7 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
             visitante: combinarListasGoleadores(registroFusionado.goleadores?.visitante, anterior.goleadores?.visitante)
           },
           tarjetas: conservarTarjetasFfcv(registroFusionado.tarjetas, anterior.tarjetas),
-          arbitros: conservarArbitrosActa(registroFusionado.arbitros, anterior.arbitros),
+          arbitros: conservarArbitrosActa(registroFusionado.arbitros, anterior.arbitros), incidenciasActa: conservarIncidenciasActa(registroFusionado.incidenciasActa, anterior.incidenciasActa),
           asistencia: { ...anterior.asistencia, ...registroFusionado.asistencia }
         };
       }
@@ -6320,7 +6320,7 @@ export default function App() {
       {key:'titulo',label:'Nombre de la sesión',required:true},{key:'categoria',label:'Categoría',required:true},{key:'fecha',label:'Fecha del entrenamiento',type:'date',required:true},{key:'responsable',label:'Entrenador responsable',required:true},{key:'estado',label:'Estado',type:'select',required:true,options:[['borrador','Borrador'],['preparado','Preparado'],['realizado','Realizado'],['cancelado','Cancelado']]},{key:'minutosTotal',label:'Duración total (minutos)',type:'number'},{key:'minutosCalentamiento',label:'Calentamiento (minutos)',type:'number'},{key:'minutosPrincipal',label:'Bloque principal (minutos)',type:'number'},{key:'minutosVueltaCalma',label:'Vuelta a la calma (minutos)',type:'number'},{key:'descripcion',label:'Objetivos, calentamiento, ejercicios, minutos y vuelta a la calma',type:'textarea',required:true},{key:'observaciones',label:'Material necesario y evaluación de la sesión',type:'textarea'}
     ]},
     'directiva-sanciones': { area:'sanciones_federativas', titulo:'Sanciones federativas', descripcion:'Registro privado manual. Crea la sanción como pendiente de verificación. Comprueba la resolución oficial antes de marcarla vigente. Una tarjeta no implica automáticamente una sanción. Los cambios de estado quedan registrados y la identidad de una sanción verificada queda protegida.', campos:[
-      {key:'jugador',label:'Jugador',required:true},{key:'categoria',label:'Categoría',required:true},{key:'temporada',label:'Temporada',required:true},{key:'referencia',label:'Referencia del acta o resolución',required:true},{key:'fecha',label:'Fecha de resolución o revisión',type:'date',required:true},{key:'estado',label:'Estado',type:'select',required:true,options:[['pendiente_verificacion','Pendiente de verificación'],['vigente','Vigente'],['cumplida','Cumplida'],['revocada','Revocada']]},{key:'descripcion',label:'Resolución y seguimiento de partidos de sanción',type:'textarea',required:true}
+      {key:'jugador',label:'Jugador',required:true},{key:'categoria',label:'Categoría',required:true},{key:'temporada',label:'Temporada',required:true},{key:'referencia',label:'Referencia del acta o resolución',required:true},{key:'codActa',label:'Código del partido/acta FFCV (opcional, comprobar en la ficha)'},{key:'fecha',label:'Fecha de resolución o revisión',type:'date',required:true},{key:'estado',label:'Estado',type:'select',required:true,options:[['pendiente_verificacion','Pendiente de verificación'],['vigente','Vigente'],['cumplida','Cumplida'],['revocada','Revocada']]},{key:'descripcion',label:'Resolución y seguimiento de partidos de sanción',type:'textarea',required:true}
     ]},
     'directiva-incidencias': { area:'incidencias', titulo:'Gestión de incidencias', descripcion:'Registro interno de incidencias de instalaciones, material y organización. Acceso exclusivo de Directiva.', campos:[
       {key:'asunto',label:'Asunto',required:true},{key:'categoria',label:'Tipo',type:'select',options:[['instalacion','Instalaciones'],['material','Material'],['organizacion','Organización'],['convivencia','Convivencia'],['otro','Otro']]},
@@ -8223,7 +8223,7 @@ export default function App() {
               actaLocal: fusionarActasEquipo(partido.actaLocal, anterior.actaLocal),
               actaVisitante: fusionarActasEquipo(partido.actaVisitante, anterior.actaVisitante),
               tarjetas: conservarTarjetasFfcv(partido.tarjetas, anterior.tarjetas),
-              arbitros: conservarArbitrosActa(partido.arbitros, anterior.arbitros),
+              arbitros: conservarArbitrosActa(partido.arbitros, anterior.arbitros), incidenciasActa: conservarIncidenciasActa(partido.incidenciasActa, anterior.incidenciasActa),
               goleadores: (goleadores.local.length || goleadores.visitante.length)
                 ? goleadores : (partido.goleadores || anterior.goleadores || null)
             });
