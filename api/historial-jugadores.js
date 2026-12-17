@@ -1220,6 +1220,7 @@ export default async function handler(req, res) {
         'espiritu-equipo', 'juego-limpio', 'respeto', 'siempre-presente',
         'puntualidad', 'constancia', 'compromiso', 'primer-gol', 'debut',
         'primer-partido', 'leyenda-altamira', 'orgullo-club',
+        'sangre-azul', 'hermandad-altamira', 'corazon-indomable', 'ejemplo-altamira', 'defensor-escudo', 'altamira-para-siempre', 'leyenda-familia-altamira',
         'premio-entrenador', 'reconocimiento-directiva',
         'goleador-5', 'goleador-10', 'goleador-15', 'goleador-20',
         'progreso-temporada', 'jugador-regular', 'parada-decisiva',
@@ -1232,7 +1233,8 @@ export default async function handler(req, res) {
       ]);
       const premiosSoloDirectiva = new Set([
         'compromiso-colectivo', 'espiritu-altamira', 'reconocimiento-directiva',
-        'orgullo-club', 'leyenda-altamira', 'orgullo-equipo', 'embajador-altamira'
+        'orgullo-club', 'leyenda-altamira', 'orgullo-equipo', 'embajador-altamira',
+        'sangre-azul', 'hermandad-altamira', 'corazon-indomable', 'ejemplo-altamira', 'defensor-escudo', 'altamira-para-siempre', 'leyenda-familia-altamira'
       ]);
       const jugadorId = String(req.body?.jugador?.id || '').trim();
       const medallaId = String(req.body?.medallaId || '').trim();
@@ -1242,6 +1244,10 @@ export default async function handler(req, res) {
       }
       if (premiosSoloDirectiva.has(medallaId) && !['directiva', 'dani', 'sergio'].includes(profileId)) {
         return res.status(403).json({ error: 'Este reconocimiento especial solo puede concederlo la Directiva.' });
+      }
+      const distincionesFamilia = new Set(['sangre-azul','hermandad-altamira','corazon-indomable','ejemplo-altamira','defensor-escudo','altamira-para-siempre','leyenda-familia-altamira']);
+      if (distincionesFamilia.has(medallaId) && motivo.length < 30) {
+        return res.status(400).json({error:'Explica la acción o trayectoria acreditada en al menos 30 caracteres para esta distinción especial.'});
       }
       const jugadorSnap = await db.collection('plantilla').doc(jugadorId).get();
       if (!jugadorSnap.exists) return res.status(404).json({ error: 'El jugador ya no figura en la plantilla del club.' });
