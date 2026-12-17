@@ -1,12 +1,24 @@
 import React,{useMemo,useState} from 'react';
 import {calcularClubPremios,hoyPremios} from './premios-colectivos.js';
 const barra=(actual,meta)=>Math.max(0,Math.min(100,Math.round(actual/meta*100)));
+const objetivos={
+ 'primera-victoria':'Ganar el primer partido de la temporada.',
+ 'racha-fuego':'Encadenar 3 victorias.',
+ 'imparables':'Encadenar 5 victorias.',
+ 'reyes-pista':'Encadenar 10 victorias.',
+ 'fortaleza':'Encadenar 5 partidos sin perder.',
+ 'fortin':'Encadenar 5 victorias como local.',
+ 'invencible':'Encadenar 10 partidos sin perder.',
+ 'muralla':'Encadenar 3 partidos sin encajar goles.'
+};
 const etiquetas={V:'🏆 ¡Victoria! Sigamos trabajando juntos.',E:'🤝 Seguimos sumando. Aprendamos y mejoremos.',D:'🦁 Nos levantamos juntos. El próximo reto nos espera.'};
 export default function PremiosColectivos({resultados={},temporada='2026/27'}){
  const [clave,setClave]=useState('juvenil');
  const hoy=hoyPremios();
  const club=useMemo(()=>calcularClubPremios(resultados,hoy),[resultados,hoy]);
  const equipo=club.equipos.find(e=>e.clave===clave);
+ const completados=equipo.retos.filter(r=>r.conseguido).length;
+ const siguiente=[...equipo.retos].filter(r=>!r.conseguido).sort((a,b)=>barra(b.actual,b.meta)-barra(a.actual,a.meta)||a.meta-b.meta)[0];
  const disponible=temporada==='2026/27'||temporada==='2026/2027'||temporada==='2026-2027';
  if(!disponible)return <section id="premios-colectivos" tabIndex={-1} data-hall-destino>Retos colectivos: pendiente de configurar los grupos oficiales de esta temporada.</section>;
  return <section id="premios-colectivos" tabIndex={-1} data-hall-destino className="altamira-retos-colectivos" aria-label="Retos colectivos Altamira">
@@ -37,11 +49,17 @@ export default function PremiosColectivos({resultados={},temporada='2026/27'}){
  {equipo.pendientes>0&&<p style={{fontSize:12}}>Hay {equipo.pendientes} jornadas anteriores sin marcador verificable; no se suman a las rachas.</p>}
  {equipo.ultimo?<p style={{fontWeight:800,background:'#17365a',padding:10,borderRadius:10}}>{etiquetas[equipo.ultimo.resultado]}<small style={{display:'block',marginTop:5}}>Último resultado guardado: {equipo.ultimo.gf}–{equipo.ultimo.gc} · {equipo.ultimo.rival}</small></p>:<p style={{fontSize:13}}>Aún no hay marcadores verificables para esta categoría.</p>}
  <div className="retos-stats">{[[equipo.victorias,'Ganados'],[equipo.mejorVictorias,'Mejor racha'],[equipo.mejorInvicto,'Invicto']].map(([n,t])=><div key={t}><strong>{n}</strong><small>{t}</small></div>)}</div>
+ <div style={{margin:'12px 0',padding:12,border:'1px solid #d4af37',borderRadius:12,background:'#102b4e'}}>
+ <h4 style={{margin:'0 0 6px'}}>🎯 Próximo objetivo del equipo</h4>
+ {equipo.jugados===0?<p>Cuando haya marcadores verificables, empezará vuestro camino hacia los retos. Cada entrenamiento y cada esfuerzo cuentan.</p>:siguiente?<><strong>{siguiente.icono} {siguiente.nombre}</strong><p style={{fontSize:13,margin:'5px 0'}}>{objetivos[siguiente.id]} Progreso histórico: {siguiente.actual}/{siguiente.meta}. ¡A seguir luchando juntos!</p><div className="retos-progreso" role="progressbar" aria-label={'Próximo objetivo: '+siguiente.nombre} aria-valuemin={0} aria-valuemax={siguiente.meta} aria-valuenow={siguiente.actual}><div style={{width:barra(siguiente.actual,siguiente.meta)+'%'}}/></div></>:<p>🏆 ¡Habéis alcanzado todos los hitos calculables! Seguid creciendo como equipo.</p>}
+ <small style={{display:'block',marginTop:8}}>Racha actual de victorias: {equipo.rachaVictorias} · Hitos alcanzados: {completados}/{equipo.retos.length}</small>
+ </div>
  <p style={{fontSize:12}}>Rachas según el orden de las jornadas oficiales guardadas; se interrumpen si falta un resultado. No equivalen al orden cronológico si hay aplazamientos.</p>
  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,145px),1fr))',gap:8}}>
  {equipo.retos.map(r=><article className="retos-logro" key={r.id} data-conseguido={r.conseguido}>
   <span aria-hidden="true" style={{fontSize:26}}>{r.icono}</span><strong>{r.nombre}</strong>
-  <small>{r.conseguido?'Hito alcanzado según datos guardados':Math.max(0,r.meta-r.actual)+' para el objetivo'} · {Math.min(r.actual,r.meta)}/{r.meta}</small>
+  <small>{objetivos[r.id]}</small>
+  <small>{r.conseguido?'✓ Hito alcanzado según datos guardados':Math.max(0,r.meta-r.actual)+' para el objetivo'} · {Math.min(r.actual,r.meta)}/{r.meta}</small>
   <div className="retos-progreso" role="progressbar" aria-label={r.nombre} aria-valuemin={0} aria-valuemax={r.meta} aria-valuenow={Math.min(r.actual,r.meta)}><div style={{width:barra(r.actual,r.meta)+'%'}}/></div>
  </article>)}
  </div>
