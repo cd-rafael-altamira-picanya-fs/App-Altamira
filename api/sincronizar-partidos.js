@@ -4297,6 +4297,7 @@ async function crearSesionApiFfcv() {
   }
   return {
     base,
+    htmlPortal:html,
     headers: {
       'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36',
       'Accept': 'application/json, text/javascript, */*; q=0.01',
@@ -5192,6 +5193,31 @@ export default async function handler(req, res) {
         tokenDisponible: Boolean(sesionDiagnostico.headers?.['X-FFCV-Page-Token']),
         cookieDisponible: Boolean(sesionDiagnostico.headers?.Cookie)
       });
+      if (String(req.query?.rutasclasificacion || '') === '1') {
+        // Diagnóstico de solo lectura: descubrir referencias de clasificación
+        // publicadas por el portal oficial, sin revelar token ni cookies.
+        const html=sesionDiagnostico.htmlPortal||'';
+        const extraerRutas=fuente=>[...new Set((String(fuente).match(/(?:api\/|(?:\.\.\/)+api\/)[a-zA-Z0-9_./-]*clasif[a-zA-Z0-9_./-]*\.php/gi)||[]))].slice(0,20);
+        const scripts=[...html.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi)].map(x=>{
+          try{const u=new URL(x[1],sesionDiagnostico.base);return u.origin===new URL(sesionDiagnostico.base).origin?u.href:'';}catch{return '';}
+        }).filter(Boolean);
+        const candidatos=[...new Set(scripts.filter(u=>!/jquery|bootstrap|analytics|vendor|chart|popper|sweetalert/i.test(u)))].sort((a,b)=>Number(/clasif|compet|result/i.test(b))-Number(/clasif|compet|result/i.test(a)));
+        const hallazgos=[];
+        for(const url of candidatos.slice(0,4)){
+          try{
+            const resp=await fetchFfcvConLimite(url,{headers:{'Accept':'application/javascript, */*','Referer':sesionDiagnostico.base},redirect:'error'});
+            if(!resp.ok){hallazgos.push({url,estado:resp.status});continue;}
+            const js=await resp.text();
+            const rutas=extraerRutas(js);
+            const contextos=rutas.flatMap(ruta=>{
+              const i=js.indexOf(ruta);
+              return i<0?[]:[js.slice(Math.max(0,i-120),i+250)];
+            }).slice(0,8);
+            hallazgos.push({url,rutas,contextos});
+          }catch(e){hallazgos.push({url,error:e.message});}
+        }
+        return res.status(200).json({ok:true,rutasPortal:extraerRutas(html),scripts:candidatos.map(u=>new URL(u).pathname),hallazgos});
+      }
       if (String(req.query?.listargrupos || '') === '1') {
         const temporadas = await consultarApiFfcv(sesionDiagnostico, 'api/filtros/temporadas_fetch.php');
         const temporada = (temporadas.temporadas || []).find(x =>
