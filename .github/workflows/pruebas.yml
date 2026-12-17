@@ -49,5 +49,7 @@ jobs:
         run: npm run test:cuotas
       - name: Probar gestión compartida autorizada
         run: node --test tests/gestion-compartida.test.mjs
+      - name: Probar protección de respuestas privadas
+        run: node --test tests/proteccion-api.test.mjs
       - name: Compilar aplicacion
         run: npm run build

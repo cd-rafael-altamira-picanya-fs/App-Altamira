@@ -1,3 +1,4 @@
+import { protegerRespuestaApi } from '../server/proteccion-api.js';
 import { leerSesionGmail, crearEstadoGmail, sesionGmailVigente } from '../server/gmail-sesion.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
@@ -7,6 +8,7 @@ function readManagementSession(req) {
 }
 
 export default async function handler(req, res) {
+  protegerRespuestaApi(res);
   if (req.method !== 'GET') return res.status(405).send('Método no permitido.');
   const session = readManagementSession(req);
   if (!session) return res.status(403).send('Solo Directiva puede conectar la cuenta de correo.');
@@ -30,6 +32,6 @@ export default async function handler(req, res) {
     scope: 'openid email https://www.googleapis.com/auth/gmail.send',
     state
   });
-  res.setHeader('Cache-Control', 'no-store');
+
   return res.redirect(302, 'https://accounts.google.com/o/oauth2/v2/auth?' + params.toString());
 }

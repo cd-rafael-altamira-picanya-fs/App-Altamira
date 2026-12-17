@@ -1,3 +1,4 @@
+import { protegerRespuestaApi, codigoErrorSeguro } from '../server/proteccion-api.js';
 import { readManagementCookie } from '../server/management-session.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
@@ -29,7 +30,8 @@ async function notificar(s){
  const result=await sent.json().catch(()=>({}));if(!sent.ok||!result.id)throw new Error('Gmail no pudo enviar el aviso.');
 }
 export default async function handler(req,res){
- res.setHeader('Cache-Control','no-store, private');res.setHeader('Vary','Cookie');
+  protegerRespuestaApi(res);
+ 
  try{
   const {store,auth}=services();
   if(req.method==='POST'){
@@ -74,5 +76,5 @@ export default async function handler(req,res){
    await ref.update({estado,observaciones,actualizadoEn:FieldValue.serverTimestamp(),actualizadoPor:session.profileId});await store.collection('auditoria_seguridad').add({actorUid:decoded.uid,actorProfileId:session.profileId,actorRole:session.rol,action:'actualizar_solicitud_inscripcion',resource:'solicitudes_inscripcion_jugadores',resourceId:id,createdAt:FieldValue.serverTimestamp()});return res.status(200).json({ok:true,solicitud:serializar(await ref.get())});
   }
   res.setHeader('Allow','GET, POST, PATCH');return res.status(405).json({error:'Método no permitido.'});
- }catch(error){console.error('inscripciones-jugadores:',error);return res.status(500).json({error:'No se pudo procesar la solicitud.'});}
+ }catch(error){console.error('inscripciones-jugadores:', codigoErrorSeguro(error));return res.status(500).json({error:'No se pudo procesar la solicitud.'});}
 }

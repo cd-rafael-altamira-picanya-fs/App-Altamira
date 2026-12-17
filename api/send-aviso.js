@@ -1,3 +1,4 @@
+import { protegerRespuestaApi } from '../server/proteccion-api.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { resolverDestinatarioCuota, reservarRecordatorioCuota, entornoCuotasAislado, listarCandidatosRecordatorio, procesarPaginaRecordatorios, secretoProgramadorValido } from '../server/cuotas-recordatorios.js';
 import { createHmac } from 'node:crypto';
@@ -155,6 +156,7 @@ async function enviarRecordatorioPrivado({adminDb,adminAuth,registroId,opciones,
 }
 
 export default async function handler(req, res) {
+  protegerRespuestaApi(res);
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Método no permitido.' });
@@ -162,7 +164,7 @@ export default async function handler(req, res) {
 
   // Entrada exclusiva de un programador externo; desactivada por defecto.
   if (req.body?.accion === 'programar_recordatorios_cuotas') {
-    res.setHeader('Cache-Control','private, no-store');
+
     if (!secretoProgramadorValido(req.headers.authorization,process.env.ALTAMIRA_CUOTAS_PROGRAMADOR_SECRET))
       return res.status(403).json({error:'Programador no autorizado.'});
     try {

@@ -1,3 +1,4 @@
+import { protegerRespuestaApi } from '../server/proteccion-api.js';
 import { leerSesionGmail, leerEstadoGmail, sesionGmailVigente } from '../server/gmail-sesion.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
@@ -18,6 +19,7 @@ function getDb() {
 }
 
 export default async function handler(req, res) {
+  protegerRespuestaApi(res);
   if (req.method !== 'GET') return res.status(405).send('Método no permitido.');
   if (req.query?.error) return res.status(400).send('Google no ha autorizado el acceso: ' + String(req.query.error).slice(0, 120));
   const code = String(req.query?.code || '');
@@ -66,7 +68,7 @@ export default async function handler(req, res) {
       actualizadoEn: FieldValue.serverTimestamp()
     }, { merge: true });
     await db.collection('auditoria_seguridad').add({ actorUid:uidSesion, actorProfileId:sesionOAuth.profileId, actorRole:sesionOAuth.rol, action:'conectar_gmail_oauth', resource:'configuracion_privada', resourceId:'gmail_oauth', createdAt:FieldValue.serverTimestamp() });
-    res.setHeader('Cache-Control', 'no-store');
+
     return res.status(200).send('Cuenta de Gmail conectada correctamente. Ya puedes cerrar esta ventana.');
   } catch (error) {
     console.error('[gmail-oauth] callback failed:', error?.message || 'unknown error');

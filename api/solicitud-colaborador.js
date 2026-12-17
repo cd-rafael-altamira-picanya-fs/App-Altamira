@@ -1,3 +1,4 @@
+import { protegerRespuestaApi } from '../server/proteccion-api.js';
 import { createHmac, randomInt as cryptoRandomInt, timingSafeEqual } from 'node:crypto';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
@@ -219,7 +220,8 @@ async function enviarCodigoVerificacion(db, email, codigo) {
 
 
 export default async function handler(req, res) {
-  res.setHeader('Cache-Control', 'no-store');
+  protegerRespuestaApi(res);
+
   if (req.method !== 'POST') { res.setHeader('Allow','POST'); return res.status(405).json({error:'Método no permitido.'}); }
   try {
     const body = req.body || {};

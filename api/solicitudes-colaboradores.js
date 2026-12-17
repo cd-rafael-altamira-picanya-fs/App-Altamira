@@ -1,3 +1,4 @@
+import { protegerRespuestaApi, codigoErrorSeguro } from '../server/proteccion-api.js';
 import { readManagementCookie } from '../server/management-session.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
@@ -39,8 +40,8 @@ function serializar(doc) {
 }
 
 export default async function handler(req, res) {
-  res.setHeader('Cache-Control', 'no-store, private');
-  res.setHeader('Vary', 'Cookie');
+  protegerRespuestaApi(res);
+
   const bearer = String(req.headers.authorization || '');
   const token = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
   if (!token) return res.status(401).json({ error:'Inicia sesión con la cuenta verificada de gestión.' });
@@ -84,7 +85,7 @@ export default async function handler(req, res) {
     res.setHeader('Allow', 'GET, PATCH');
     return res.status(405).json({ error: 'Método no permitido.' });
   } catch (error) {
-    console.error('solicitudes-colaboradores:', error);
+    console.error('solicitudes-colaboradores:', codigoErrorSeguro(error));
     return res.status(500).json({ error: 'No se pudieron cargar o actualizar las solicitudes.' });
   }
 }

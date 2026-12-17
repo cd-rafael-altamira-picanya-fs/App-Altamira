@@ -1,3 +1,4 @@
+import { protegerRespuestaApi } from '../server/proteccion-api.js';
 import { leerSesionGmail, sesionGmailVigente } from '../server/gmail-sesion.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
@@ -15,8 +16,9 @@ function getDb() {
 }
 
 export default async function handler(req, res) {
+  protegerRespuestaApi(res);
   if (req.method !== 'GET') return res.status(405).send('Método no permitido.');
-  res.setHeader('Cache-Control', 'no-store');
+
   if (req.query?.confirm !== 'altamira-gmail-test') {
     return res.status(400).send('Para ejecutar la prueba abre el enlace de prueba completo.');
   }

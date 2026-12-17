@@ -1,3 +1,4 @@
+import { protegerRespuestaApi, codigoErrorSeguro } from '../server/proteccion-api.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { readManagementCookie } from '../server/management-session.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
@@ -59,7 +60,8 @@ function validPassword(value) {
   return typeof value === 'string' && value.length >= 8 && value.length <= 128;
 }
 export default async function handler(req, res) {
-  res.setHeader('Cache-Control', 'no-store');
+  protegerRespuestaApi(res);
+
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'Método no permitido.' }); }
   try {
     if (!process.env.GESTION_SESSION_SECRET || process.env.GESTION_SESSION_SECRET.length < 32) {
@@ -240,7 +242,7 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Acción no válida.' });
   } catch (error) {
     if (error?.message === 'BOOTSTRAP_ALREADY_DONE') return res.status(409).json({ error: 'Las contraseñas iniciales ya se han generado. No se pueden volver a mostrar.' });
-    console.error('gestion-perfil-auth:', error);
+    console.error('gestion-perfil-auth:', codigoErrorSeguro(error));
     return res.status(500).json({ error: 'No se pudo completar la operación de seguridad.' });
   }
 }

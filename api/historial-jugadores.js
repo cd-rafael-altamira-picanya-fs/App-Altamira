@@ -1,3 +1,4 @@
+import { protegerRespuestaApi, codigoErrorSeguro } from '../server/proteccion-api.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { readManagementCookie } from '../server/management-session.js';
 import { validarCambioEvento } from '../server/eventos-deportivos.js';
@@ -216,7 +217,8 @@ function cleanEvent(raw, profile) {
 }
 
 export default async function handler(req, res) {
-  res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+  protegerRespuestaApi(res);
+
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
   try {
@@ -458,7 +460,7 @@ export default async function handler(req, res) {
           if(edad>=0&&edad<=120)estado=edad>=18?'adulto_declarado':'menor_declarado';
         }
       }
-      res.setHeader('Cache-Control','private, no-store');
+
       return res.status(200).json({ok:true,estado,edadVerificadaDocumentalmente:estado!=='sin_confirmar'&&d?.fechaVerificada===f,proteccionReforzada:estado!=='adulto_declarado'||d?.fechaVerificada!==f,accesoFamiliarHabilitado:false});
     }
 
@@ -507,7 +509,7 @@ export default async function handler(req, res) {
         revisiones.push({id:doc.id,nombre:c.nombre,relacion:c.relacion,fecha:rev.creadoEn?.toDate?.().toISOString()||null});
       }
       await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'consultar_revisiones_representacion',resource:'revisiones_representacion_privadas',resourceId:id});
-      res.setHeader('Cache-Control','private, no-store');
+
       return res.status(200).json({ok:true,revisiones,limite:50});
     }
 
@@ -525,7 +527,7 @@ export default async function handler(req, res) {
       if(snap.size>100)return res.status(409).json({error:'Demasiadas solicitudes; se requiere paginación.'});
       const solicitudes=snap.docs.map(doc=>{const d=doc.data();return {id:doc.id,finalidad:d.finalidad,estado:d.estado,accesoConcedido:false};});
       await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'consultar_solicitudes_familiares',resource:'autorizaciones_familiares_privadas',resourceId:id});
-      res.setHeader('Cache-Control','private, no-store');
+
       return res.status(200).json({ok:true,solicitudes});
     }
 
@@ -590,7 +592,7 @@ export default async function handler(req, res) {
       if(!id||id.includes('/')||id==='.'||id==='..'||Buffer.byteLength(id,'utf8')>1500)return res.status(400).json({error:'Ficha no válida.'});
       const p=(await db.collection('perfiles').doc(id).get()).data();
       if(p?.authUid!==user.uid||p?.rol!=='Jugador')return res.status(403).json({error:'Ficha no autorizada.'});
-      res.setHeader('Cache-Control','private, no-store');
+
       return res.status(200).json({ok:true,accesoFamiliarHabilitado:false,verificacionEquivaleAutorizacion:false,permisos:{fichaPrivada:false,asistencia:false,documentacion:false,datosPersonales:false},requiereRevisionDirectiva:true});
     }
 
@@ -731,7 +733,7 @@ export default async function handler(req, res) {
       if (Buffer.byteLength(body, 'utf8') > 3000000) return res.status(409).json({ error: 'La copia supera el tamaño permitido.' });
       await registrarAuditoriaSeguridad(db, { actorUid: user.uid, actorProfileId: user.management.profileId, actorRole: user.management.rol, action: 'exportar_copia_deportiva', resource: collection, resourceId: 'exportacion_manual' });
       res.setHeader('Content-Type', 'application/json; charset=utf-8');
-      res.setHeader('Cache-Control', 'private, no-store');
+
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Content-Disposition', 'attachment; filename="altamira-' + collection + '-' + data.fecha.slice(0, 10) + '.json"');
       return res.status(200).send(body);
@@ -747,7 +749,7 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'mis-medallas') {
-      res.setHeader('Cache-Control','private, no-store');
+
       const user = await authorizeAttendance(req, auth, false);
       if (user.error || user.management) return res.status(403).json({error:'Solo cuentas individuales verificadas.'});
       const perfiles = await db.collection('perfiles').where('authUid','==',user.uid).limit(2).get();
@@ -1904,7 +1906,7 @@ export default async function handler(req, res) {
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management?.profileId || '', actorRole:user.management?.rol || 'Usuario verificado', action:'consultar_eventos_club', resource:'eventos_club', resourceId:'calendario' });
       const entrenamientos = Object.fromEntries(entrenamientosSnap.docs.map(item => [item.id, { id: item.id, ...item.data() }]));
       const deportivos=await db.collection('eventos_deportivos_club').where('estado','==','planificado').limit(100).get();
-      res.setHeader('Cache-Control','private, no-store');
+
       return res.status(200).json({ ok: true, eventos: snap.docs.map(item => ({ id: item.id, ...item.data() })), entrenamientos, deportivos:deportivos.docs.map(item=>{const d=item.data();return {id:'deportivo-'+item.id,tipo:d.tipo,titulo:d.nombre,categoria:d.categoria,fecha:d.fecha,lugar:d.lugar,origenDeportivo:true};}) });
     }
 
@@ -2265,7 +2267,7 @@ export default async function handler(req, res) {
       const jugadorId=cleanPartidoId(req.body?.jugadorId);
       if(!jugadorId)return res.status(400).json({error:'Ficha no válida.'});
       const v=(await db.collection('vinculos_convocatorias_privados').doc(jugadorId).get()).data();
-      res.setHeader('Cache-Control','private, no-store');
+
       return res.status(200).json({ok:true,vinculo:v&&v.estado!=='revocado'?{perfilId:v.perfilId}:null});
     }
     if (req.method === 'POST' && req.body?.action === 'revocar-vinculo-convocatoria') {
@@ -2312,7 +2314,7 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'POST' && req.body?.action === 'mi-convocatoria') {
-      res.setHeader('Cache-Control','private, no-store');
+
       const user = await authorizeAttendance(req, auth, false);
       if (user.error || user.management) return res.status(403).json({error:'Solo cuentas individuales verificadas.'});
       const partidoId = cleanPartidoId(req.body?.partidoId);
@@ -2341,7 +2343,7 @@ export default async function handler(req, res) {
     }
 
     if(req.method==='POST'&&req.body?.action==='actualizar-evento-deportivo'){
-      res.setHeader('Cache-Control','private, no-store');
+
       const user=await authorizeAttendance(req,auth,true);
       if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const id=req.body?.id,estado=req.body?.estado;
@@ -2368,7 +2370,7 @@ export default async function handler(req, res) {
     }
 
     if(req.method==='POST'&&['listar-eventos-deportivos','crear-evento-deportivo'].includes(req.body?.action)){
-      res.setHeader('Cache-Control','private, no-store');
+
       const user=await authorizeAttendance(req,auth,true);
       if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const col=db.collection('eventos_deportivos_club');
@@ -2391,7 +2393,7 @@ export default async function handler(req, res) {
     }
 
     if(req.method==='POST'&&req.body?.action==='retirar-pasajero'){
-      res.setHeader('Cache-Control','private, no-store');
+
       const user=await authorizeAttendance(req,auth,true);
       if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const partidoId=cleanPartidoId(req.body?.partidoId),jugadorId=cleanPartidoId(req.body?.jugadorId);
@@ -2408,7 +2410,7 @@ export default async function handler(req, res) {
     }
 
     if(req.method==='POST'&&req.body?.action==='asignar-pasajero'){
-      res.setHeader('Cache-Control','private, no-store');
+
       const user=await authorizeAttendance(req,auth,true);
       if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const partidoId=cleanPartidoId(req.body?.partidoId),jugadorId=cleanPartidoId(req.body?.jugadorId);
@@ -2434,7 +2436,7 @@ export default async function handler(req, res) {
     }
 
     if(req.method==='POST'&&['consultar-vehiculos','guardar-vehiculo'].includes(req.body?.action)){
-      res.setHeader('Cache-Control','private, no-store');
+
       const user=await authorizeAttendance(req,auth,true);
       if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const partidoId=cleanPartidoId(req.body?.partidoId);
@@ -2465,7 +2467,7 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'POST' && ['consultar-desplazamiento','guardar-desplazamiento'].includes(req.body?.action)) {
-      res.setHeader('Cache-Control','private, no-store');
+
       const user=await authorizeAttendance(req,auth,true);
       if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const partidoId=cleanPartidoId(req.body?.partidoId);
@@ -2494,7 +2496,7 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'POST' && req.body?.action === 'confirmaciones-convocados') {
-      res.setHeader('Cache-Control','private, no-store');
+
       const user=await authorizeAttendance(req,auth,true);
       if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const partidoId=cleanPartidoId(req.body?.partidoId);
@@ -2527,7 +2529,7 @@ export default async function handler(req, res) {
       if (!partidoId) return res.status(400).json({error:'Partido no válido.'});
       const snap = await db.collection('convocatorias_club').where('partidoId','==',partidoId).limit(501).get();
       if (snap.size > 500) return res.status(409).json({error:'Demasiados registros para mostrar la convocatoria completa.'});
-      res.setHeader('Cache-Control','no-store');
+
       return res.status(200).json({ok:true,registros:snap.docs.map(d=>({jugadorId:d.data().jugadorId,estado:d.data().estado}))});
     }
     if (req.method === 'POST' && req.body?.action === 'guardar-convocado') {
@@ -2640,7 +2642,7 @@ export default async function handler(req, res) {
     await registrarAuditoriaSeguridad(db, { actorUid:profile.uid, actorProfileId:profile.profileId, actorRole:profile.rol, action:evento.tipo === 'baja' ? 'baja_jugador' : 'registrar_movimiento_jugador', resource:'historial_jugadores', resourceId:eventId });
     return res.status(200).json({ ok: true, id: eventId, duplicado: false });
   } catch (error) {
-    console.error('historial-jugadores:', error);
+    console.error('historial-jugadores:', codigoErrorSeguro(error));
     const detalleTecnico = String(error?.message || '');
     const errorInternoDeRuta = /documentPath|resource path|Value for argument/i.test(detalleTecnico);
     const mensaje = errorInternoDeRuta
