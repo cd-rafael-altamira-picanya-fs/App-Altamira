@@ -1,6 +1,7 @@
 import React,{useMemo,useState} from 'react';
 import RetosTecnicos from './RetosTecnicos.jsx';
 import RecordsAltamira from './RecordsAltamira.jsx';
+import AlbumAltamira from './AlbumAltamira.jsx';
 import {progresoRetoClub} from '../server/retos-altamira.js';
 import {calcularClubPremios,hoyPremios,diasHastaPartido,desafiosProximaJornada,calcularRemontadas} from './premios-colectivos.js';
 const barra=(actual,meta)=>Math.max(0,Math.min(100,Math.round(actual/meta*100)));
@@ -261,7 +262,9 @@ export default function PremiosColectivos({resultados={},temporada='2026/27',pue
  <h4 style={{textAlign:'center',margin:'0 0 8px'}}>🎁 PREMIOS SORPRESA</h4>
  {(equipo.sorpresas||[]).length?equipo.sorpresas.map(r=><article key={r.id} className="retos-logro" style={{marginBottom:8,borderColor:'#caaa35'}}><strong>{r.icono} {r.nombre}</strong><small>{r.partido.fecha.split('-').reverse().join('/')} · Acta {r.partido.id}</small><small>Altamira {r.partido.gf}–{r.partido.gc} {r.partido.rival}</small></article>):<p style={{fontSize:12}}>Sin sorpresas calculables en el último resultado disponible.</p>}
  <details><summary style={{cursor:'pointer',color:'#f4d36a'}}>Otras sorpresas por descubrir</summary>
- {['Gol relámpago','Gol decisivo final','Remontada de tres goles','Jornada perfecta','Unión y recuperación','Precisión'].map(n=><p key={n} style={{fontSize:12}}>{n} · Requiere evidencia y valoración técnica.</p>)}
+ {['Gol relámpago','Gol decisivo final','Unión del equipo','Superación deportiva','Precisión técnica'].map(n=><p key={n} style={{fontSize:12}}>{n} · Concesión autorizada vinculada al acta.</p>)}
+ {remontadas.filter(r=>r.deficit>=3).map(r=><p key={r.id} style={{fontSize:12}}>⚡ Remontada de tres goles · {r.fecha} · Acta {r.id}</p>)}
+ <p style={{fontSize:12}}>Jornada perfecta: pendiente de definir un criterio colectivo verificable.</p>
  </details><small>Hitos informativos del último resultado guardado, no premios concedidos ni permanentes. No se inventan minutos, estadísticas o actuaciones.</small>
  </section>
  <section id="premios-hazanas-equipo" tabIndex={-1} data-hall-destino aria-label="Muro de hazañas" style={{marginTop:16,padding:12,border:'1px solid #caaa35',borderRadius:12,background:'#102b4e'}}>
@@ -273,7 +276,7 @@ export default function PremiosColectivos({resultados={},temporada='2026/27',pue
   <p style={{margin:0,fontWeight:800}}><span className="retos-oro">Altamira</span> {f.gf}–{f.gc} {f.rival}</p>
   <small>Marcador FFCV guardado · Acta {f.id}</small>
  </article>)}</div>:<p style={{fontSize:13}}>Aún no constan hazañas de este tipo en los resultados verificables. ¡La historia la construimos juntos!</p>}
- <details style={{margin:'10px 0'}}><summary style={{cursor:'pointer',color:'#f4d36a'}}>Álbum de recuerdos del equipo</summary><p style={{fontSize:12}}>Las tarjetas anteriores son recuerdos deportivos con actas verificables. Las fotografías y comentarios del entrenador necesitan un registro específico y autorización de imagen; no se muestran imágenes ni valoraciones inventadas.</p></details>
+ <AlbumAltamira key={temporada+'-'+clave+'-'+puedeGestionarRetos} temporadaActual={temporada} categoria={clave} gestion={puedeGestionarRetos} partidos={partidosRetos}/>
  <small>Selección calculada con los datos disponibles, no un registro histórico completo ni permanente. Puede cambiar al corregir o completar marcadores.</small>
  </section>
  <p style={{fontSize:12}}>Las remontadas, títulos, distinciones y logros no acreditados no se conceden automáticamente.</p>
