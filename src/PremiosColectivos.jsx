@@ -137,6 +137,20 @@ export default function PremiosColectivos({resultados={},temporada='2026/27'}){
  </div>
  <p style={{fontSize:11,marginBottom:0}}>Colección orientativa de hitos calculados según marcadores oficiales guardados. No son trofeos federativos ni reconocimientos permanentes; pueden variar al actualizar los resultados.</p>
  </section>
+ <section aria-label="Trofeos legendarios y especiales" style={{marginTop:16,padding:12,border:'1px solid #caaa35',borderRadius:13,background:'#102b4e'}}>
+ <h4 style={{textAlign:'center',fontSize:18,margin:'0 0 6px'}}>👑 TROFEOS LEGENDARIOS</h4>
+ <p style={{fontSize:12}}>Hazañas extraordinarias de {equipo.nombre}. Los trofeos ya calculables enlazan con los hitos de la vitrina, sin duplicarlos.</p>
+ {equipo.retos.filter(r=>['invencible','muralla'].includes(r.id)).map(r=><article key={r.id} className="retos-logro" data-conseguido={r.conseguido} style={{marginBottom:8}}>
+  <strong>{r.icono} {r.nombre}</strong><small>{objetivos[r.id]}</small>
+  <small>{r.conseguido?'✓ Hito alcanzado según marcadores guardados':Math.min(r.actual,r.meta)+'/'+r.meta+' · En camino'}</small>
+  <div className="retos-progreso" role="progressbar" aria-label={r.nombre} aria-valuemin={0} aria-valuemax={r.meta} aria-valuenow={Math.min(r.actual,r.meta)}><div style={{width:barra(r.actual,r.meta)+'%'}}/></div>
+ </article>)}
+ <details>
+  <summary style={{cursor:'pointer',padding:'8px 0',color:'#f4d36a',fontWeight:700}}>✦ Hazañas que requieren acreditación</summary>
+  {[['⚡','Remontada legendaria','Remontar una desventaja de tres goles y ganar; requiere secuencia completa de goles y resultado oficial.'],['🏆','Campeón de competición','Título oficial acreditado, no deducido de una clasificación parcial.'],['👑','Triple corona','Tres títulos oficiales distintos acreditados; el alcance de la distinción debe aprobarlo el club.']].map(([icono,nombre,criterio])=><article className="retos-logro" key={nombre} style={{marginBottom:8}}><strong>{icono} {nombre}</strong><small>{criterio}</small><small>Requiere acreditación · No evaluado</small></article>)}
+ </details>
+ <small>Este apartado no concede premios persistentes ni considera como incumplido un logro para el que faltan datos.</small>
+ </section>
  <section aria-label="Muro de hazañas" style={{marginTop:16,padding:12,border:'1px solid #caaa35',borderRadius:12,background:'#102b4e'}}>
  <h4 style={{textAlign:'center',fontSize:18,margin:'0 0 6px'}}>📜 MURO DE HAZAÑAS</h4>
  <p style={{fontSize:12}}>Momentos de {equipo.nombre} que dejan huella en la temporada {temporada}.</p>
