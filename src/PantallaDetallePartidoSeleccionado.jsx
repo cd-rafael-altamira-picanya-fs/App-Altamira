@@ -1,3 +1,4 @@
+import { arbitrosParaMostrar } from './actas-ffcv.js';
 import { useState, useEffect } from 'react';
 import { Navigation, ExternalLink } from 'lucide-react';
 
@@ -409,8 +410,8 @@ export default function PantallaDetallePartidoSeleccionado({
           {esPartidoJugado && !esDescanso && (
             <section style={{backgroundColor:'#10234d',borderRadius:12,padding:12,marginBottom:12,color:'#fff'}}>
               <h3 style={{color:'#D4AF37',fontSize:14,margin:'0 0 8px'}}>Equipo arbitral · Acta FFCV</h3>
-              {Array.isArray(partido.arbitros) && partido.arbitros.length ? partido.arbitros.map((a,i)=><div key={i} style={{fontSize:12,padding:'4px 0'}}><strong>{a.rol}: </strong>{a.nombre}</div>) : <div style={{fontSize:12,color:'#cbd5e1'}}>Nombre del árbitro no disponible en el acta sincronizada.</div>}
-              {!partido.arbitros?.some(a=>a.rol==='Redactor del acta'||a.rol==='Firmante del acta') && <div style={{fontSize:12,color:'#cbd5e1',marginTop:4}}>Redactor o firmante: no consta por separado.</div>}
+              {Array.isArray(partido.arbitros) && partido.arbitros.length ? arbitrosParaMostrar(partido.arbitros).map((a,i)=><div key={i} style={{fontSize:12,padding:'4px 0'}}><strong>{a.rol}: </strong>{a.nombre}</div>) : <div style={{fontSize:12,color:'#cbd5e1'}}>Nombre del árbitro no disponible en el acta sincronizada.</div>}
+              {/* Un mismo árbitro no se repite por redactar o firmar el acta. */}
             </section>
           )}
           {esPartidoJugado && !esDescanso && (
@@ -422,7 +423,7 @@ export default function PantallaDetallePartidoSeleccionado({
                   <div style={{fontWeight:800,fontSize:12,color:'#D4AF37'}}>{lado === 'local' ? equipoLocal : equipoVisitante}</div>
                   {tarjetas.length ? tarjetas.map((t,i) => <div key={i} style={{display:'flex',alignItems:'center',gap:8,fontSize:12,padding:'4px 0'}}>
                     <span aria-label={'Tarjeta '+t.tarjeta} style={{display:'inline-block',width:12,height:17,borderRadius:2,backgroundColor:t.tarjeta==='roja'?'#dc2626':'#facc15',flexShrink:0}} />
-                    <span style={{flex:1}}>{t.nombre} · {t.tarjeta}</span>
+                    <span style={{flex:1}}>{t.nombre} · {t.tarjeta.replace('_',' ')}</span>
                     <span>{t.minuto ? t.minuto : 'Minuto no disponible'}</span>
                   </div>) : <div style={{fontSize:12,color:'#cbd5e1'}}>Sin sanciones sincronizadas</div>}
                 </div>;
@@ -449,7 +450,7 @@ export default function PantallaDetallePartidoSeleccionado({
                 </div>
                 {(goleadoresPartido.local || []).map((g, idx) => (
                   <div key={`gl_${idx}`} style={{ color: '#f8fafc', fontWeight: 600 }}>
-                    {g.nombre} <span style={{ color: '#fde047' }}>{g.minutos}</span>
+                    {g.nombre}{g.ownGoal?' (propia puerta)':''} <span style={{ color: '#fde047' }}>{g.minutos}</span>
                   </div>
                 ))}
               </div>
@@ -460,7 +461,7 @@ export default function PantallaDetallePartidoSeleccionado({
                   </div>
                   {(goleadoresPartido.visitante || []).map((g, idx) => (
                     <div key={`gv_${idx}`} style={{ color: '#f8fafc', fontWeight: 600 }}>
-                      {g.nombre} <span style={{ color: '#fde047' }}>{g.minutos}</span>
+                      {g.nombre}{g.ownGoal?' (propia puerta)':''} <span style={{ color: '#fde047' }}>{g.minutos}</span>
                     </div>
                   ))}
                 </div>

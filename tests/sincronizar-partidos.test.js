@@ -115,3 +115,23 @@ test('un acta parcial no borra el equipo arbitral anterior',async()=>{
  assert.deepEqual(conservarArbitrosActa(null,previo),previo);
  assert.deepEqual(conservarArbitrosActa(previo,previo),previo);
 });
+
+test('acta distingue doble amarilla, participación expresa y minutos desconocidos',async()=>{
+ const {tipoTarjetaActa,datosParticipacionActa,golPropiaPuerta,arbitrosParaMostrar}=await import('../src/actas-ffcv.js');
+ assert.equal(tipoTarjetaActa('doble amarilla'),'doble_amarilla');
+ assert.equal(tipoTarjetaActa('roja'),'roja');
+ assert.deepEqual(datosParticipacionActa({suplente:true}),{});
+ assert.deepEqual(datosParticipacionActa({participo:false,minutos_jugados:0}),{participacion:'no_disputada',minutosDisputados:0});
+ assert.deepEqual(datosParticipacionActa({minutos_disputados:12}),{participacion:'confirmada',minutosDisputados:12});
+ assert.deepEqual(datosParticipacionActa({participo:false,minutos_jugados:5}),{});
+ assert.equal(golPropiaPuerta({tipo_gol:'propia puerta'}),true);
+ assert.equal(golPropiaPuerta({ownGoal:false}),false);
+ assert.deepEqual(arbitrosParaMostrar([{nombre:'Persona de prueba',rol:'Árbitro principal'},{nombre:'Persona de prueba',rol:'Redactor del acta'}]),[{nombre:'Persona de prueba',rol:'Árbitro del partido'}]);
+});
+test('extracción conserva participación de suplente y segunda amarilla',()=>{
+ const fuente={equipo_local:'Equipo Local',equipo_visitante:'Equipo Visitante',suplentes_local:[{nombre_jugador:'Jugador L',dorsal:4,minutos_jugados:9}],tarjetas_local:[{nombre_jugador:'Jugador L',tipo_tarjeta:'segunda amarilla',minuto:20}]};
+ const r=extraerActaCompletaFfcv(fuente,'Equipo Local','Equipo Visitante');
+ assert.equal(r.actaLocal.suplentes[0].participacion,'confirmada');
+ assert.equal(r.actaLocal.suplentes[0].minutosDisputados,9);
+ assert.equal(r.tarjetas.local[0].tarjeta,'doble_amarilla');
+});

@@ -26,3 +26,34 @@ export function conservarArbitrosActa(nuevo,previo){
  for(const lista of [nuevo,previo])if(Array.isArray(lista))for(const x of lista){if(!x||!texto(x.nombre)||!texto(x.rol))continue;const id=clave(x.nombre)+'|'+x.rol;if(!mapa.has(id))mapa.set(id,{nombre:x.nombre,rol:x.rol});}
  return mapa.size?[...mapa.values()]:null;
 }
+
+function campoExplicito(o,claves){
+ if(!o||typeof o!=='object')return undefined;
+ const keys=new Set(claves.map(clave));
+ for(const [k,v] of Object.entries(o))if(keys.has(clave(k)))return v;
+}
+export function tipoTarjetaActa(tipo,ruta=''){
+ const t=clave(tipo)||clave(ruta);
+ if(/dobleamarilla|segundaamarilla|segundamonestacion/.test(t))return 'doble_amarilla';
+ if(/roja|expulsion/.test(t))return 'roja';
+ if(/amarilla|amonest/.test(t))return 'amarilla';
+ return '';
+}
+export function datosParticipacionActa(j){
+ const raw=campoExplicito(j,['minutos_disputados','minutos_jugados','tiempo_disputado','minutosDisputados']);
+ const minutos=(typeof raw==='number'||typeof raw==='string')&&/^\d{1,3}(?:\.\d{1,2})?$/.test(String(raw).trim())&&Number(raw)<=120?Number(raw):null;
+ const flag=clave(campoExplicito(j,['participo','ha_jugado','jugado','participacion_efectiva','participacion_confirmada','participacion']));
+ const no=['0','false','no','nojugo','noparticipo','nodisputada'].includes(flag);
+ const si=['1','true','si','s','yes','jugado','participo','confirmada','disputado'].includes(flag);
+ if(no&&minutos>0)return {};
+ return {...(no?{participacion:'no_disputada'}:si||minutos>0?{participacion:'confirmada'}:{}),...(minutos!==null?{minutosDisputados:minutos}:{})};
+}
+export function golPropiaPuerta(j){
+ return ['1','true','si','s','yes'].includes(clave(campoExplicito(j,['ownGoal','gol_propia_puerta','autogol','es_autogol'])))||/^(propiapuerta|autogol|golpropiapuerta|owngoal)$/.test(clave(campoExplicito(j,['tipo_gol','tipo_anotacion','tipo'])));
+}
+export function arbitrosParaMostrar(lista){
+ if(!Array.isArray(lista))return [];
+ const grupos=new Map();
+ for(const a of lista){if(!a?.nombre||!a?.rol)continue;const k=clave(a.nombre),g=grupos.get(k)||{nombre:a.nombre,roles:[]};if(!g.roles.includes(a.rol))g.roles.push(a.rol);grupos.set(k,g);}
+ return [...grupos.values()].map(g=>({nombre:g.nombre,rol:g.roles.some(r=>['Árbitro','Árbitro principal'].includes(r))?(grupos.size===1?'Árbitro del partido':g.roles.includes('Árbitro principal')?'Árbitro principal':'Árbitro'):g.roles.join(' · ')}));
+}

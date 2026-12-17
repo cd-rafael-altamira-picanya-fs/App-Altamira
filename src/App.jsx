@@ -1,4 +1,4 @@
-import { conservarArbitrosActa } from './actas-ffcv.js';
+import { conservarArbitrosActa, datosParticipacionActa } from './actas-ffcv.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { jugadoresCertificables, seleccionarJugadorCertificado } from './certificados-jugador.js';
 import { descargarExcelResumen } from './exportar-resumen-excel.js';
@@ -1963,6 +1963,7 @@ function normalizarListaPersonasActa(lista) {
         dorsal,
         ...(badge ? { badge } : {}),
         ...(badgeColor ? { badgeColor } : {}),
+        ...datosParticipacionActa(p),
         foto
       };
     })
@@ -4970,8 +4971,13 @@ function EstadisticasIndividuales({ perfil, partidos, plantilla }) {
     const lado = String(p.condicion || '').toLowerCase() === 'visitante' ? 'visitante' : 'local';
     const acta = lado === 'local' ? p.actaLocal : p.actaVisitante;
     if (!identidadUnica || !acta) continue;
-    const titular = (acta.titulares || []).some(x => normal(x.nombre) === nombre);
-    const suplente = (acta.suplentes || []).some(x => normal(x.nombre) === nombre);
+    const fichaTitular = (acta.titulares || []).find(x => normal(x.nombre) === nombre);
+    const fichaSuplente = (acta.suplentes || []).find(x => normal(x.nombre) === nombre);
+    const titular = Boolean(fichaTitular), suplente = Boolean(fichaSuplente);
+    const ficha = fichaTitular || fichaSuplente;
+    const participacion = ficha?.participacion || (titular?'confirmada':null);
+    const minutosDisputados = Number.isFinite(ficha?.minutosDisputados)?ficha.minutosDisputados:null;
+    const tarjetas = Array.isArray(p.tarjetas?.[lado]) ? p.tarjetas[lado].filter(t=>normal(t.nombre)===nombre) : null;
     if (!titular && !suplente) continue;
     const id = String(p.codActa || p.urlPartido || p.id || '');
     if (!id || filas.has(id)) continue;
@@ -4979,7 +4985,7 @@ function EstadisticasIndividuales({ perfil, partidos, plantilla }) {
     const diferencia = marcador ? (Number(marcador[1])-Number(marcador[2]))*(lado==='local'?1:-1) : null;
     const lista = p.goleadores?.[lado];
     const goles = Array.isArray(lista) ? lista.filter(g => !g.ownGoal && normal(g.nombre)===nombre).reduce((n,g)=>n+(String(g.minutos || '').split(',').filter(x=>x.trim()).length || 1),0) : null;
-    filas.set(id,{id,temp,fecha,orden:year*10000+month*100+Number(m?m[1]:iso[3]),jornada:p.jornada || '—',rival:p.rival,categoria:p.categoria,titular,suplente:!titular&&suplente,goles,resultado:diferencia===null?'—':diferencia>0?'Victoria':diferencia<0?'Derrota':'Empate'});
+    filas.set(id,{id,temp,fecha,orden:year*10000+month*100+Number(m?m[1]:iso[3]),jornada:p.jornada || '—',rival:p.rival,categoria:p.categoria,titular,suplente:!titular&&suplente,goles,participacion,minutosDisputados,tarjetas,resultado:diferencia===null?'—':diferencia>0?'Victoria':diferencia<0?'Derrota':'Empate'});
   }
   const temporadas = [...new Set(['2026/27',...Array.from(filas.values(),x=>x.temp)])].sort().reverse();
   const datos = [...filas.values()].filter(x=>x.temp===temporada).sort((a,b)=>b.orden-a.orden);
@@ -4989,16 +4995,18 @@ function EstadisticasIndividuales({ perfil, partidos, plantilla }) {
     <ClubSelect value={temporada} onChange={e=>setTemporada(e.target.value)} aria-label="Temporada">{temporadas.map(t=><option key={t}>{t}</option>)}</ClubSelect>
     <p className="info-card-sub">Actas oficiales FFCV disponibles · coincidencia inequívoca de nombre.</p>
     <div>Convocatorias acreditadas: {datos.length}</div>
-    <div>Partidos disputados confirmados como titular: {contar(x=>x.titular)}</div>
+    <div>Partidos disputados acreditados: {contar(x=>x.participacion==='confirmada')}</div>
+    <div>Suplentes con participación confirmada: {contar(x=>x.suplente&&x.participacion==='confirmada')} · Sin confirmación: {contar(x=>x.suplente&&!x.participacion)}</div>
+    <div>Minutos disputados registrados: {datos.some(x=>x.minutosDisputados!==null)?datos.reduce((n,x)=>n+(x.minutosDisputados??0),0):'No constan'}</div>
     <div>Titularidades: {contar(x=>x.titular)} · Suplencias: {contar(x=>x.suplente)}</div>
     <div>Goles identificados: {datos.some(x=>x.goles!==null)?datos.reduce((n,x)=>n+(x.goles??0),0):'Sin datos'}</div>
-    <div>Tarjetas: Sin datos oficiales estructurados</div>
+    <div>Tarjetas identificadas: {datos.some(x=>x.tarjetas?.length)?['amarilla','doble_amarilla','roja'].map((tipo,i)=>(['Amarillas','Doble amarilla','Rojas'][i])+': '+datos.reduce((n,x)=>n+(x.tarjetas||[]).filter(t=>t.tarjeta===tipo).length,0)).join(' · '):'Sin eventos identificados'}</div>
     <div>Resultados de convocatorias: {contar(x=>x.resultado==='Victoria')} V · {contar(x=>x.resultado==='Empate')} E · {contar(x=>x.resultado==='Derrota')} D</div>
     <div>Ausencias justificadas: {marcas.filter(x=>x.estado==='justificada').length} · Retrasos: {marcas.filter(x=>x.estado==='retraso').length}</div><div>Asistencia efectiva: {errorAsistencia || (asistencia===null?'Cargando…':sesionesComputables?Math.round(presentes/sesionesComputables*100)+'% ('+presentes+'/'+sesionesComputables+' sesiones computables)':'Sin registros')}</div>
     <p className="info-card-sub">Figurar como suplente no acredita minutos disputados. Los totales son parciales si faltan actas.</p>
     <div className="info-card-title">Historial por jornada</div>
     {!datos.length && <p className="info-card-sub">No hay actas identificadas para esta temporada.</p>}
-    {datos.map(x=><div key={x.id} className="card" style={{padding:10,marginTop:8}}><strong>{x.fecha} · Jornada {x.jornada}</strong><div>{x.categoria} · {x.rival}</div><div>{x.titular?'Titular':'Suplente'} · {x.resultado} · Goles: {x.goles??'Sin datos'}</div></div>)}
+    {datos.map(x=><div key={x.id} className="card" style={{padding:10,marginTop:8}}><strong>{x.fecha} · Jornada {x.jornada}</strong><div>{x.categoria} · {x.rival}</div><div>{x.titular?'Titular':'Suplente'} · {x.resultado} · Goles: {x.goles??'Sin datos'}</div><div>Participación: {x.participacion==='confirmada'?'Confirmada':x.participacion==='no_disputada'?'No disputada':'No consta'} · Minutos: {x.minutosDisputados??'No constan'}</div><div>Tarjetas identificadas: {x.tarjetas?.length?x.tarjetas.map(t=>t.tarjeta.replace('_',' ')+' '+(t.minuto||'')).join(', '):'Sin eventos identificados'}</div></div>)}
   </div>;
 }
 

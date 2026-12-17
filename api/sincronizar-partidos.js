@@ -1,4 +1,4 @@
-import { extraerArbitrosActa, conservarArbitrosActa } from '../src/actas-ffcv.js';
+import { extraerArbitrosActa, conservarArbitrosActa, datosParticipacionActa, tipoTarjetaActa, golPropiaPuerta } from '../src/actas-ffcv.js';
 const URL_PARTIDO_J3_FFCV =
   'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=26577319#alineaciones';
 
@@ -4675,7 +4675,7 @@ function convertirJugadoresActaFfcv(lista,forzada=''){
  for(const j of lista){if(!j||typeof j!=='object')continue;const nombre=String(buscar(j,['nombre_jugador','nombre_real','nombre_visible','nombre_completo','nombre','jugador_nombre','nombre_y_apellidos','jugador','persona'])||'').trim();if(!nombre)continue;
   const dorsal=String(buscar(j,['dorsal','numero','numero_camiseta','num_camiseta','n_camiseta','numero_dorsal','num_dorsal','dorsal_jugador','numero_jugador','camiseta'])??'').trim();
   const posicion=String(buscar(j,['posicion','posicion_jugador_abreviatura','demarcacion','puesto'])||'').trim(),cap=normalizarFlagActaFfcv(buscar(j,['capitan','es_capitan'])),pt=normalizarFlagActaFfcv(buscar(j,['portero','es_portero']));
-  const persona={nombre,dorsal,posicion,foto:'',...(cap?{badge:'C',badgeColor:'#f97316'}:{}),...(pt?{badge:'PT',badgeColor:'#06b6d4'}:{})};
+  const persona={nombre,dorsal,posicion,foto:'',...datosParticipacionActa(j),...(cap?{badge:'C',badgeColor:'#f97316'}:{}),...(pt?{badge:'PT',badgeColor:'#06b6d4'}:{})};
   const tipo=normalizarClave(String(buscar(j,['tipo_alineacion','tipo_jugador','estado_jugador','condicion_jugador','situacion','rol','tipo','estado'])||''));
   const titular=normalizarFlagActaFfcv(buscar(j,['titular','es_titular','is_starter','titularidad','titular_inicial']))||/^(titular|tit|inicial|once inicial|1)$/.test(tipo);
   const suplente=normalizarFlagActaFfcv(buscar(j,['suplente','es_suplente','is_substitute','reserva','es_reserva']))||/^(suplente|supl|reserva|banquillo|2)$/.test(tipo);
@@ -4778,7 +4778,7 @@ function extraerGoleadoresActaFfcv(fuente, marcador) {
       const minuto = minutoTexto
         ? (/['′’]/.test(minutoTexto) ? minutoTexto : `${minutoTexto.replace(/\s*(?:min|mins|minutos)\.?$/i, '')}'`)
         : '';
-      salida.push({ nombre, minutos: minuto });
+      salida.push({ nombre, minutos: minuto, ...(golPropiaPuerta(item)?{ownGoal:true}:{}) });
     }
     return salida;
   };
@@ -4840,8 +4840,7 @@ function extraerTarjetasActaFfcv(obj) {
      if(!x||typeof x!=='object')return [];
      const leer=ks=>buscarCampoObjetoActaFfcv(x,ks,{texto:true});
      const nombre=String(leer(['nombre_jugador','nombre_visible','nombre_real','nombre','jugador'])||'').trim();
-     const tipo=normalizarClave(String(leer(['tipo_tarjeta','tarjeta','tipo','sancion'])||'')+' '+ruta);
-     const tarjeta=/roja|expulsion/.test(tipo)?'roja':/amarilla|amonest/.test(tipo)?'amarilla':'';
+     const tarjeta=tipoTarjetaActa(leer(['tipo_tarjeta','tarjeta','tipo','sancion']),ruta);
      return nombre&&tarjeta?[{nombre,tarjeta,minuto:String(leer(['minuto','minuto_tarjeta','min'])??'').trim()}]:[];
     });
     if(eventos.length>salida[lado].length)salida[lado]=eventos;
