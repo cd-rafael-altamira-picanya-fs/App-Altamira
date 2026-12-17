@@ -128,9 +128,9 @@ function ReconocimientosFamilia(){
   <PadrinosDeportivos/>
   <details>
    <summary>👕 ORGULLO DE VESTIR NUESTRA CAMISETA</summary>
-   <p style={{fontSize:13}}>Seis símbolos de identidad inspirados en nuestros reconocimientos existentes.</p>
-   {orgulloCamiseta.map(([icono,nombre,medalla,criterio])=><div className="hall-value" key={nombre}><span aria-hidden="true" style={{fontSize:26,textAlign:'center'}}>{icono}</span><div><strong>{nombre}</strong><p style={{fontSize:13,margin:'4px 0'}}>{criterio}</p><small>Reconocimiento relacionado: {medalla}</small></div></div>)}
-   <p style={{fontSize:11}}>Guía simbólica, no seis premios nuevos. Su concesión requiere valoración autorizada mediante el catálogo existente.</p>
+   <p style={{fontSize:13}}>Seis distinciones especiales de identidad del club, independientes de los reconocimientos anteriores.</p>
+   {orgulloCamiseta.map(([icono,nombre,medalla,criterio])=><div className="hall-value" key={nombre}><span aria-hidden="true" style={{fontSize:26,textAlign:'center'}}>{icono}</span><div><strong>{nombre}</strong><p style={{fontSize:13,margin:'4px 0'}}>{criterio}</p><small>Valor relacionado: {medalla}</small></div></div>)}
+   <p style={{fontSize:11}}>Distinciones del catálogo de Directiva. Para concederlas se requiere motivación de al menos 30 caracteres y valoración autorizada de acciones concretas. No se asignan automáticamente.</p>
   </details>
   <p style={{fontSize:11,lineHeight:1.5}}>Guía de los reconocimientos existentes. Entrenadores y Directiva valoran acciones observables mediante el procedimiento de concesión ya disponible. No se conceden por popularidad, por una votación entre menores ni de forma automática. Una lesión, ausencia justificada o menor participación no impiden demostrar estos valores.</p>
  </section>;
