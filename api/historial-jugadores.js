@@ -519,6 +519,21 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true,revisiones,limite:50});
     }
 
+    // Consulta a demanda del consentimiento de una temporada, sin exponer datos del representante.
+    if(req.method==='GET' && req.query?.tipo==='consentimiento-mentoria-directiva'){
+      const user=await authorizeAttendance(req,auth,true);
+      if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
+      const q=req.query,id=String(q.perfilId||''),sid=String(q.solicitudId||''),temporada=String(q.temporada||'');
+      if(!id||id.includes('/')||id==='.'||id==='..'||Buffer.byteLength(id,'utf8')>1500||!/^[a-f0-9]{64}$/.test(sid)||!temporadaValidaReto(temporada))return res.status(400).json({error:'Consulta no válida.'});
+      const ref=db.collection('autorizaciones_familiares_privadas').doc(id).collection('solicitudes').doc(sid);
+      const solicitud=(await ref.get()).data();
+      if(solicitud?.finalidad!=='mentoria_deportiva')return res.status(404).json({error:'Solicitud de mentoría no disponible.'});
+      const c=(await ref.collection('consentimientos_mentoria').doc(temporada.replace('/','-')).get()).data();
+      const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+      const estado=!c?'sin_registro':c.estado==='revocado'||solicitud.estado==='revocada'?'revocado':c.estado!=='vigente'||solicitud.estado!=='aprobada_sin_acceso'?'no_disponible':!fechaReto(c.fechaCaducidad)||c.fechaCaducidad<hoy?'caducado':'registrado';
+      return res.status(200).json({ok:true,estado,fechaCaducidad:c?.fechaCaducidad||'',participacionHabilitada:false});
+    }
+
     // Registro documental privado de mentoría. No habilita participación ni acceso.
     if(req.method==='POST' && ['registrar-consentimiento-mentoria','revocar-consentimiento-mentoria'].includes(req.body?.action)){
       const user=await authorizeAttendance(req,auth,true);
