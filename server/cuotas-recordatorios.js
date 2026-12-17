@@ -9,3 +9,21 @@ export function evaluarCuotaParaRecordatorio(registro, jugador, hoy) {
   if (!Number.isFinite(Number(d.importe)) || Number(d.importe)<=0) return {ok:false,motivo:'importe_no_valido'};
   return {ok:true, requiereConfirmacionDestinatario:true};
 }
+
+// Los argumentos deben proceder de registros privados leídos por el servidor,
+// nunca de una declaración del navegador.
+export function evaluarDestinatario(perfilId, solicitud, confirmacion, cuenta) {
+  if (!perfilId || solicitud?.finalidad !== 'comunicaciones_economicas' ||
+      solicitud.estado !== 'aprobada_sin_acceso' || !solicitud.id ||
+      !solicitud.revisionId || !solicitud.contactoId) return {ok:false,motivo:'autorizacion_no_vigente'};
+  if (confirmacion?.perfilId !== perfilId || confirmacion.solicitudId !== solicitud.id ||
+      confirmacion.revisionId !== solicitud.revisionId || confirmacion.contactoId !== solicitud.contactoId ||
+      confirmacion.estado !== 'confirmada' || !confirmacion.authUid ||
+      confirmacion.authUid !== cuenta?.uid || cuenta.emailVerified !== true || cuenta.disabled === true)
+    return {ok:false,motivo:'destinatario_no_confirmado'};
+  const correo = String(cuenta.email || '').trim().toLowerCase();
+  if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(correo) ||
+      correo !== String(confirmacion.correo || '').trim().toLowerCase())
+    return {ok:false,motivo:'correo_no_verificado'};
+  return {ok:true,correo};
+}
