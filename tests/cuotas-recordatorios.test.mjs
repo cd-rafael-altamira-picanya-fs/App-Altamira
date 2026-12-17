@@ -124,3 +124,30 @@ test('programador exige secreto fuerte y exacto',async()=>{
  assert.equal(secretoProgramadorValido('Bearer corta','corta'),false);
  assert.equal(secretoProgramadorValido('Bearer '+s,undefined),false);
 });
+
+test('ejecutor externo desactivado no realiza conexiones',async()=>{
+ const {ejecutarProgramadorCuotas}=await import('../scripts/programar-cuotas.mjs');
+ const r=await ejecutarProgramadorCuotas({fetcher:async()=>assert.fail('No debe conectar')});
+ assert.equal(r.modo,'simulacion');assert.equal(r.paginas,0);
+});
+test('ejecutor externo pagina únicamente en la URL de pruebas y no sigue redirecciones',async()=>{
+ const {ejecutarProgramadorCuotas}=await import('../scripts/programar-cuotas.mjs');
+ const llamadas=[];
+ const r=await ejecutarProgramadorCuotas({env:{ALTAMIRA_CUOTAS_EJECUTOR_HABILITADO:'true',ALTAMIRA_CUOTAS_PROGRAMADOR_SECRET:'x'.repeat(48)},fetcher:async(url,opt)=>{
+   assert.equal(url,'https://app-altamira-fuj8-git-pruebas-app-altamira.vercel.app/api/send-aviso');assert.equal(opt.redirect,'error');
+   llamadas.push(JSON.parse(opt.body).cursor);
+   return {ok:true,json:async()=>({ok:true,errores:0,revisadas:1,enviadas:1,omitidas:0,siguiente:llamadas.length===1?'q1':null})};
+ }});
+ assert.deepEqual(llamadas,[null,'q1']);assert.equal(r.enviadas,2);assert.equal(r.siguiente,null);
+});
+test('ejecutor externo se detiene ante rechazo HTTP sin reintentar',async()=>{
+ const {ejecutarProgramadorCuotas}=await import('../scripts/programar-cuotas.mjs');
+ let llamadas=0;
+ await assert.rejects(ejecutarProgramadorCuotas({env:{ALTAMIRA_CUOTAS_EJECUTOR_HABILITADO:'true',ALTAMIRA_CUOTAS_PROGRAMADOR_SECRET:'x'.repeat(48)},fetcher:async()=>{llamadas++;return {ok:false,status:403}}}),/HTTP 403/);
+ assert.equal(llamadas,1);
+});
+test('ejecutor externo limita el recorrido y devuelve cursor para revisión',async()=>{
+ const {ejecutarProgramadorCuotas}=await import('../scripts/programar-cuotas.mjs');
+ const r=await ejecutarProgramadorCuotas({maxPaginas:1,env:{ALTAMIRA_CUOTAS_EJECUTOR_HABILITADO:'true',ALTAMIRA_CUOTAS_PROGRAMADOR_SECRET:'x'.repeat(48)},fetcher:async()=>({ok:true,json:async()=>({ok:true,errores:0,revisadas:5,enviadas:1,omitidas:4,siguiente:'q5'})})});
+ assert.equal(r.paginas,1);assert.equal(r.siguiente,'q5');
+});

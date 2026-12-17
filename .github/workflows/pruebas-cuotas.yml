@@ -4,6 +4,7 @@ on:
     branches: [pruebas]
     paths:
       - 'server/cuotas-recordatorios.js'
+      - 'scripts/programar-cuotas.mjs'
       - 'tests/cuotas-recordatorios.test.mjs'
       - '.github/workflows/pruebas-cuotas.yml'
 permissions:
