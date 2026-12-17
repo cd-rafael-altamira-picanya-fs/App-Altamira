@@ -27,3 +27,15 @@ export function evaluarDestinatario(perfilId, solicitud, confirmacion, cuenta) {
     return {ok:false,motivo:'correo_no_verificado'};
   return {ok:true,correo};
 }
+
+ // Solo titular adulto; familiares requieren un flujo de autorización independiente.
+ // fechaNacimiento debe proceder de una ficha privada validada, nunca del cliente.
+export function evaluarDestinatarioTitular(jugador, cuentaAuth, fechaNacimiento, hoy) {
+  const fechaValida = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v;
+  if (!fechaValida(fechaNacimiento) || !fechaValida(hoy) || fechaNacimiento > hoy) return {ok:false,motivo:'edad_no_acreditada'};
+  const edad = Number(hoy.slice(0,4))-Number(fechaNacimiento.slice(0,4))-(hoy.slice(5)<fechaNacimiento.slice(5)?1:0);
+  if (edad < 18 || edad > 120) return {ok:false,motivo:'requiere_representante_autorizado'};
+  const correo = String(cuentaAuth?.email || '').trim().toLowerCase();
+  if (!jugador?.authUid || cuentaAuth?.uid !== jugador.authUid || cuentaAuth.disabled !== false || cuentaAuth.emailVerified !== true || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(correo) || correo !== String(jugador.correo || '').trim().toLowerCase()) return {ok:false,motivo:'correo_no_verificado'};
+  return {ok:true,correo};
+}
