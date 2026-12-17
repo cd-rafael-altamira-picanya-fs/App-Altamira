@@ -12,6 +12,11 @@ const objetivos={
  'muralla':'Encadenar 3 partidos sin encajar goles.'
 };
 const etiquetas={V:'🏆 ¡Victoria! Sigamos trabajando juntos.',E:'🤝 Seguimos sumando. Aprendamos y mejoremos.',D:'🦁 Nos levantamos juntos. El próximo reto nos espera.'};
+const reflexiones={
+ V:{titulo:'Ganar con humildad',accion:'Reconoced una buena jugada colectiva y algo que podéis mejorar en el siguiente entrenamiento.'},
+ E:{titulo:'Seguir creciendo',accion:'Identificad qué funcionó y elegid con el entrenador una acción para mejorar.'},
+ D:{titulo:'Volver con ilusión',accion:'Apoyaos, descansad y revisad una mejora concreta con el entrenador, sin buscar culpables.'}
+};
 // Celebración voluntaria, sin sonido, sin persistencia y sin conceder medallas.
 function CelebracionColectiva({equipo}){
  const [celebrando,setCelebrando]=useState(false);
@@ -110,11 +115,27 @@ export default function PremiosColectivos({resultados={},temporada='2026/27'}){
  <div className="retos-stats">{[[club.victorias,'Victorias'],[club.partidos,'Resultados'],[club.logros,'Hitos calculados']].map(([n,t])=><div key={t}><strong>{n}</strong><small>{t}</small></div>)}</div>
  <small>Balance de marcadores oficiales guardados de 2026/27; puede estar incompleto. No es un palmarés ni concede trofeos persistentes.</small>
  <CaminoGloriaClub club={club}/>
+ <section aria-label="El escudo que nos une" style={{margin:'14px 0',padding:12,border:'1px solid #caaa35',borderRadius:13,background:'#102b4e'}}>
+  <h4 style={{textAlign:'center',margin:'0 0 8px'}}>🛡️ EL ESCUDO QUE NOS UNE</h4>
+  <p style={{fontSize:13}}>Una misión común: animar a las cuatro categorías y compartir lo aprendido en cada encuentro.</p>
+  <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>{club.equipos.map(e=><article className="retos-logro" key={e.clave}>
+   <strong>{e.nombre}</strong>
+   {e.proximo?<><small>Próximo encuentro guardado · J{e.proximo.jornada}</small><small>{e.proximo.fecha.split('-').reverse().join('/')} · {e.proximo.rival}</small></>:<small>Sin próximo encuentro verificable en el calendario guardado.</small>}
+   <small>{e.escolar?'Misión: aprender y compartir.':'Misión: competir unidos.'}</small>
+   <button type="button" className="retos-celebrar-btn" onClick={()=>setClave(e.clave)} aria-pressed={clave===e.clave}>Ver equipo</button>
+  </article>)}</div>
+  <small style={{display:'block',marginTop:8}}>Propuesta común sin clasificación entre equipos. No exige marcadores publicados, desplazamientos ni asistencia a otros partidos. Los horarios y cambios deben confirmarse con el entrenador.</small>
+ </section>
  <nav className="retos-tabs" aria-label="Categoría de retos">{club.equipos.map(e=><button key={e.clave} type="button" aria-pressed={e.clave===clave} onClick={()=>setClave(e.clave)}>{e.nombre}</button>)}</nav>
  <h4 style={{fontSize:18,margin:'12px 0 4px'}}>{equipo.nombre} · Camino hacia la gloria</h4>
  {equipo.escolar&&<p style={{fontSize:12}}>Los 0–0 de competición escolar no se interpretan como empates ni victorias reales si el marcador no está confirmado. Los retos pueden requerir validación del entrenador.</p>}
  {equipo.pendientes>0&&<p style={{fontSize:12}}>Hay {equipo.pendientes} jornadas anteriores sin marcador verificable; no se suman a las rachas.</p>}
  {equipo.ultimo?<p style={{fontWeight:800,background:'#17365a',padding:10,borderRadius:10}}>{etiquetas[equipo.ultimo.resultado]}<small style={{display:'block',marginTop:5}}>Último resultado guardado: {equipo.ultimo.gf}–{equipo.ultimo.gc} · {equipo.ultimo.rival}</small></p>:<p style={{fontSize:13}}>Aún no hay marcadores verificables para esta categoría.</p>}
+ <section aria-label="Mentalidad de campeón" style={{padding:12,margin:'12px 0',border:'1px solid #caaa35',borderRadius:12,background:'#102b4e'}}>
+  <h4 style={{margin:'0 0 6px'}}>🦁 MENTALIDAD DE CAMPEÓN</h4>
+  {equipo.ultimo&&!equipo.escolar&&reflexiones[equipo.ultimo.resultado]?<><strong>{reflexiones[equipo.ultimo.resultado].titulo}</strong><p style={{fontSize:13}}>{reflexiones[equipo.ultimo.resultado].accion}</p></>:<><strong>Aprender, disfrutar y mejorar</strong><p style={{fontSize:13}}>Elegid con el entrenador algo aprendido y una acción colectiva para practicar. Cada jugador aporta, haya o no marcador verificable.</p></>}
+  <small>Reflexión voluntaria, sin puntuaciones ni registro. Descansar y cuidar la salud también forma parte de competir bien.</small>
+ </section>
  <CelebracionColectiva key={equipo.clave} equipo={equipo}/>
  <div className="retos-stats">{[[equipo.victorias,'Ganados'],[equipo.mejorVictorias,'Mejor racha'],[equipo.mejorInvicto,'Invicto']].map(([n,t])=><div key={t}><strong>{n}</strong><small>{t}</small></div>)}</div>
  <div style={{margin:'12px 0',padding:12,border:'1px solid #d4af37',borderRadius:12,background:'#102b4e'}}>
