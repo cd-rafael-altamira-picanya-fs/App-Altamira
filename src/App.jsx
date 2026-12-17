@@ -6118,52 +6118,6 @@ function descargarDossierPatrocinioAltamira(){
   document.body.appendChild(a);a.click();a.remove();
 }
 
-function descargarDossierPatrocinioAltamiraAnterior(){
-  // PDF vectorial local: sin bibliotecas, servidores ni datos personales.
-  const esc=valor=>String(valor).replace(/[\\()]/g,'\\export default function App() {').replace(/[^\x20-\x7e]/g,c=>'\\'+(c.charCodeAt(0)<=255?c.charCodeAt(0):63).toString(8).padStart(3,'0'));
-  const comandos=[];
-  const rect=(x,y,w,h,color)=>comandos.push(color+' rg '+[x,y,w,h].join(' ')+' re f');
-  const texto=(t,x,y,tam=11,negrita=false,color='0.08 0.16 0.28')=>comandos.push('BT /'+(negrita?'F2':'F1')+' '+tam+' Tf '+color+' rg 1 0 0 1 '+x+' '+y+' Tm ('+esc(t)+') Tj ET');
-  rect(0,0,595,842,'0.98 0.98 0.96');
-  rect(0,679,595,163,'0.06 0.14 0.25');
-  rect(0,675,595,4,'0.82 0.65 0.23');
-  texto('C.D. RAFAEL ALTAMIRA PICANYA F.S.',34,805,16,true,'0.95 0.83 0.45');
-  texto('DOSSIER DE COLABORACIÓN',34,768,27,true,'1 1 1');
-  texto('Haz crecer el deporte local con nosotros',34,737,18,true,'0.95 0.83 0.45');
-  texto('Temporada 2026/27 | Fútbol sala, formación y comunidad',34,706,11,false,'1 1 1');
-  texto('Una alianza con Picanya',34,646,17,true);
-  texto('Apoya el deporte base, el deporte femenino y la formación deportiva.',34,626);
-  texto('Cuatro categorías: Benjamín, Alevín, Juvenil y Promoción Valenta.',34,608);
-  texto('Modalidades de colaboración',34,576,17,true);
-  const modalidades=[
-    ['Patrocinador oficial','Colaboración principal y presencia destacada según acuerdo.'],
-    ['Oro','Presencia en soportes deportivos y digitales acordados.'],
-    ['Plata','Visibilidad digital y acciones de temporada acordadas.'],
-    ['Bronce','Una opción flexible para comercios y empresas locales.'],
-    ['Amigo del Altamira','Material, servicios, descuentos u otras ayudas.']
-  ];
-  modalidades.forEach(([a,b],i)=>{const y=553-i*43;rect(34,y-23,527,37,i%2?'0.94 0.95 0.96':'0.91 0.93 0.95');texto(a,43,y,12,true);texto(b,43,y-15,10.5);});
-  texto('¿En qué podemos colaborar?',34,326,17,true);
-  texto('Equipaciones, material, formación, torneos y desplazamientos.',34,306);
-  texto('Posible visibilidad: app, web, redes, carteles y eventos del club.',34,288);
-  texto('Las aportaciones, los espacios y las contraprestaciones se acuerdan',34,270);
-  texto('con Directiva y están sujetos a disponibilidad y permisos.',34,254);
-  texto('Reconocimiento Corazón de Oro Altamira',34,220,16,true);
-  texto('Una forma de agradecer a las empresas su compromiso con el club.',34,201);
-  rect(0,0,595,171,'0.06 0.14 0.25');
-  texto('HABLEMOS DE CÓMO COLABORAR',34,143,18,true,'0.95 0.83 0.45');
-  texto('Correo: altamirafutbolsala@gmail.com',34,116,12,false,'1 1 1');
-  texto('Teléfono / WhatsApp: 615 828 621',34,96,12,false,'1 1 1');
-  texto('Web: altamira-futbol-sala.webnode.es',34,76,12,false,'1 1 1');
-  texto('Propuesta informativa, sin compromiso ni tarifas preestablecidas.',34,37,10,false,'1 1 1');
-  const stream=comandos.join('\n')+'\n';
-  const objetos=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>','<< /Length '+stream.length+' >>\nstream\n'+stream+'endstream'];
-  let archivo='%PDF-1.4\n';const offsets=[0];
-  objetos.forEach((obj,i)=>{offsets.push(archivo.length);archivo+=(i+1)+' 0 obj\n'+obj+'\nendobj\n';});
-  const xref=archivo.length;archivo+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n';
-  const url=URL.createObjectURL(new Blob([archivo],{type:'application/pdf'}));const a=document.createElement('a');a.href=url;a.download='Dossier-Patrocinio-Altamira-2026-27.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
-}
-
 export default function App() {
   // Recuperar la pestaña seleccionada para que un refresco de página
   // (incluido deslizar hacia abajo en el móvil) no devuelva al usuario a Inicio.
