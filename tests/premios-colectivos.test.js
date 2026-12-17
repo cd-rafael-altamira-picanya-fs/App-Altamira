@@ -57,3 +57,14 @@ test('desafíos adaptados a categoría, sólo si hay próximo encuentro',()=>{
  assert.deepEqual(desafiosProximaJornada(calcularEquipoPremios(cache,'valenta',hoy)),[]);
  assert.deepEqual(desafiosProximaJornada(null),[]);
 });
+
+
+test('récords observados conservan todos los empates y excluyen encuentros no válidos',()=>{
+ const cache={'juvenil-1':bloque('juvenil',1,'5-2'),'juvenil-2':bloque('juvenil',2,'5-2'),'juvenil-3':bloque('juvenil',3,'4-0'),'juvenil-4':bloque('juvenil',4,'9-0',{fecha:'2026-12-20'})};
+ const e=calcularEquipoPremios(cache,'juvenil',hoy);
+ const goles=e.records.find(r=>r.id==='goles');
+ const margen=e.records.find(r=>r.id==='margen');
+ assert.equal(goles.valor,5);assert.deepEqual(goles.evidencias.map(f=>f.id),['1001','1002']);
+ assert.equal(margen.valor,4);assert.deepEqual(margen.evidencias.map(f=>f.id),['1003']);
+ assert.deepEqual(calcularEquipoPremios({},'juvenil',hoy).records,[]);
+});
