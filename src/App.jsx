@@ -13999,6 +13999,19 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   handleAbrirEditarPerfil={handleAbrirEditarPerfil}
                 />
 
+                {sesionIniciada && perfil?.rol === 'Jugador' && perfil?.authUid && !perfil?.gestionProfileId && (
+                  <section className="card" aria-label="Carnet digital de jugador" style={{background:'linear-gradient(145deg,#102b4e,#07172c)',border:'2px solid #CAAA35',borderRadius:16,padding:18,color:'#fff',margin:'12px 0',overflowWrap:'anywhere'}}>
+                    <div style={{color:'#f4d36a',fontWeight:800,textAlign:'center'}}>C.D. RAFAEL ALTAMIRA PICANYA</div>
+                    <h3 style={{color:'#f4d36a',textAlign:'center',margin:'10px 0'}}>Carnet digital de jugador</h3>
+                    <div style={{display:'grid',gap:8,textAlign:'center'}}>
+                      <strong style={{fontSize:20}}>{perfil.nombre || 'Nombre pendiente'}</strong>
+                      <span>{perfil.categoria || 'Categoría pendiente'}</span>
+                      <span>Dorsal: {perfil.dorsal ?? 'Sin asignar'}</span>
+                    </div>
+                    <p style={{fontSize:12,textAlign:'center',marginTop:14,color:'#dbe7f5'}}>Identificación interna del club · No sustituye la licencia federativa ni acredita su vigencia.</p>
+                  </section>
+                )}
+
                 {perfil?.rol === 'Jugador' && perfil.authUid && !perfil.gestionProfileId && <VitrinaPersonalAltamira key={perfil.authUid} uid={perfil.authUid} partidos={partidosLista} respaldo={obtenerActaRespaldoPorCategoria} detalles={golesPorJugadorHistorial.detallesTemporada} />}
                 {perfil?.rol === 'Jugador' && <EstadisticasIndividuales perfil={perfil} partidos={partidosLista} plantilla={plantilla} />}
                 {sesionIniciada && perfil?.rol === 'Jugador' && !perfil?.gestionProfileId && perfil?.authUid && <PanelMisConvocatorias key={perfil.authUid} uid={perfil.authUid} partidos={partidosLista} />}
