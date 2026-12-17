@@ -156,6 +156,9 @@ const CATALOGO_PREMIOS = [
   { id: 'revelacion-temporada', nombre: 'Revelación de la temporada', icono: '🌟', familia: 'Distinciones de temporada' }
 ];
 
+// La galería de miembros recibe acreditación booleana, sin identidad del concedente ni motivos ajenos.
+const premioManualAcreditado = p => p?.origen==='manual'&&(p.acreditadoManual===true||Boolean(p.concedidoPorPerfil));
+const motivoPremioAcreditado = p => p?.motivoAcreditado===true||(typeof p?.motivo==='string'&&p.motivo.trim().length>=5);
 const nombrePremio = premio => CATALOGO_PREMIOS.find(item => item.id === premio?.medallaId) ||
   { nombre: premio?.titulo || 'Reconocimiento del club', icono: '🏅', familia: 'Especial' };
 
@@ -263,7 +266,7 @@ function TrofeoVestuario({registros,abrirPremio}){
  const actual=inicioSemana(hoy);
  const grupos=new Map(),vistos=new Set();
  for(const p of registros){
-  if(!p||p.archivado||p.medallaId!=='trofeo-vestuario-semanal'||p.alcance!=='semana'||p.origen!=='manual'||!p.id||vistos.has(String(p.id))||!p.concedidoPorPerfil||typeof p.motivo!=='string'||p.motivo.trim().length<5||typeof p.fecha!=='string'||!/^\d{4}-\d{2}-\d{2}T/.test(p.fecha))continue;
+  if(!p||p.archivado||p.medallaId!=='trofeo-vestuario-semanal'||p.alcance!=='semana'||p.origen!=='manual'||!p.id||vistos.has(String(p.id))||!premioManualAcreditado(p)||!motivoPremioAcreditado(p)||typeof p.fecha!=='string'||!/^\d{4}-\d{2}-\d{2}T/.test(p.fecha))continue;
   const f=new Date(p.fecha);
   if(!Number.isFinite(f.getTime())||f>ahora)continue;
   const semana=String(p.periodo||'');if(semana!==inicioSemana(formato.format(f)))continue;vistos.add(String(p.id));
@@ -278,7 +281,7 @@ function TrofeoVestuario({registros,abrirPremio}){
   <h3 style={{color:'#f4d36a',textAlign:'center',margin:'0 0 8px'}}>TROFEO ITINERANTE DEL VESTUARIO</h3>
   <p style={{fontSize:12,color:'#fff'}}>Celebramos las acciones ejemplares reconocidas por el cuerpo técnico, sin quitar a nadie sus premios anteriores.</p>
   <label style={{fontSize:12,color:'#fff'}}>Semana del <select value={semana} onChange={e=>setElegida(e.target.value)} style={{padding:7,color:'#fff',background:'#193c65',maxWidth:'100%'}}>{semanas.map(d=><option key={d} value={d}>{d.split('-').reverse().join('/')}{d===actual?' · Actual':''}</option>)}</select></label>
-  {lista.length?lista.map(p=><article key={p.id} style={{padding:10,marginTop:8,border:'1px solid #caaa35',borderRadius:9,background:'#193c65'}}><strong style={{color:'#f4d36a'}}>{p.jugadorNombre||p.nombre||'Jugador/a'} · {p.categoria||'Categoría no indicada'}</strong><p style={{fontSize:12,color:'#fff',overflowWrap:'anywhere'}}>{p.motivo}</p><button type="button" onClick={()=>abrirPremio(p)} style={{padding:8,background:'#102b4e',color:'#f4d36a',border:'1px solid #caaa35',borderRadius:8}}>Ver reconocimiento</button></article>):<p style={{fontSize:12,color:'#fff'}}>Sin trofeos itinerantes registrados en esta semana.</p>}
+  {lista.length?lista.map(p=><article key={p.id} style={{padding:10,marginTop:8,border:'1px solid #caaa35',borderRadius:9,background:'#193c65'}}><strong style={{color:'#f4d36a'}}>{p.jugadorNombre||p.nombre||'Jugador/a'} · {p.categoria||'Categoría no indicada'}</strong><p style={{fontSize:12,color:'#fff',overflowWrap:'anywhere'}}>{p.motivo||'Reconocimiento acreditado por el cuerpo técnico.'}</p><button type="button" onClick={()=>abrirPremio(p)} style={{padding:8,background:'#102b4e',color:'#f4d36a',border:'1px solid #caaa35',borderRadius:8}}>Ver reconocimiento</button></article>):<p style={{fontSize:12,color:'#fff'}}>Sin trofeos itinerantes registrados en esta semana.</p>}
   <p style={{fontSize:11,color:'#dbeafe'}}>Trofeos concedidos para cada semana. Pueden reconocerse varios jugadores, sin retirar distinciones anteriores.</p>
  </section>;
 }
@@ -361,7 +364,7 @@ function PodioJornada({registros,abrirPremio}){
  const formato=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'});
  const vistos=new Set();
  const datos=registros.flatMap(p=>{
-  if(!p||p.archivado||p.origen!=='manual'||!p.id||vistos.has(String(p.id))||!p.concedidoPorPerfil||!grupos.some(([, ,ids])=>ids.includes(p.medallaId)))return [];
+  if(!p||p.archivado||p.origen!=='manual'||!p.id||vistos.has(String(p.id))||!premioManualAcreditado(p)||!grupos.some(([, ,ids])=>ids.includes(p.medallaId)))return [];
   if(typeof p.fecha!=='string'||!/^\d{4}-\d{2}-\d{2}T/.test(p.fecha))return [];
   const f=new Date(p.fecha);
   if(!Number.isFinite(f.getTime())||f.getTime()>Date.now())return [];
@@ -420,7 +423,7 @@ function ReconocimientosPeriodo({registros,abrirPremio}){
  const desde=periodo==='semana'?lunes.toISOString().slice(0,10):hoy.slice(0,7)+'-01';
  const vistos=new Set();
  const premios=registros.filter(p=>{
-  if(!p||p.archivado||p.origen!=='manual'||!p.id||vistos.has(String(p.id))||typeof p.motivo!=='string'||p.motivo.trim().length<5||!p.concedidoPorPerfil)return false;
+  if(!p||p.archivado||p.origen!=='manual'||!p.id||vistos.has(String(p.id))||!motivoPremioAcreditado(p)||!premioManualAcreditado(p))return false;
   if(typeof p.fecha!=='string'||!/^\d{4}-\d{2}-\d{2}T/.test(p.fecha))return false;
   const fecha=new Date(p.fecha);
   if(!Number.isFinite(fecha.getTime())||fecha>ahora)return false;
