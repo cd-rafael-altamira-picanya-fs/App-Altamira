@@ -8127,7 +8127,9 @@ export default function App() {
     const prefijo = ['benjamin', 'alevin', 'juvenil', 'valenta'].find(c => catNormalizada.includes(c)) || 'categoria';
     const cache = resultadosFfcvRef.current || {};
     const totalConocido = Number(cache[prefijo + '-1']?.totalJornadasVerificado) || 0;
-    const limite = !forzar && totalConocido > 0 ? Math.min(40, totalConocido) : 40;
+    // Totales contrastados con el selector oficial FFCV para los grupos configurados de 2026/27.
+    const limitesTemporada = {benjamin:22,alevin:22,juvenil:30,valenta:14};
+    const limite = limitesTemporada[prefijo] || (totalConocido > 0 ? Math.min(40,totalConocido) : 40);
     const consultaCompleta = cache[prefijo + '-1']?.consultaCompletaEn;
     if (!forzar && consultaCompleta && Date.now() - Date.parse(consultaCompleta) < 15 * 60 * 1000) return;
     categoriaResultadosPendienteRef.current = categoria;
@@ -8151,7 +8153,7 @@ export default function App() {
       // Una sola llamada de 40 jornadas podía agotar el tiempo de Vercel.
       // Consultamos tres jornadas por petición y guardamos cada bloque al terminar.
       for (let inicio = 1; inicio <= limite; inicio += 1) {
-        if(desdeCompleta)setProgresoActasCompleto(prev=>({...prev,detalle:'Jornada '+inicio}));
+        if(desdeCompleta)setProgresoActasCompleto(prev=>({...prev,detalle:'Jornada '+inicio+'/'+limite}));
         const jornadasBloque = [inicio];
         let data;
         for (let intento = 0; intento < 1; intento += 1) {
@@ -8276,7 +8278,7 @@ export default function App() {
         if (!(data.jornadas || []).every(j => j.error)) bloquesCompletados += 1;
         if (actualizacionCompletaActasRef.current && !desdeCompleta) break;
         if (jornadasConError >= 2 && bloquesCompletados === 0) break;
-        if (ultimaJornadaConPartidos > 0 && jornadasVaciasSeguidas >= 3) break;
+        if (!limitesTemporada[prefijo] && ultimaJornadaConPartidos > 0 && jornadasVaciasSeguidas >= 3) break;
       }
       if (forzar) {
         const pendientes=[],vistos=new Set();
