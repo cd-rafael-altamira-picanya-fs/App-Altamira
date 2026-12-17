@@ -4832,3 +4832,9 @@ html, body, #root {
   -webkit-text-fill-color: #f4d36a !important;
   font-weight: 900 !important;
 }
+
+/* Una sola superficie de fondo en pantalla: evita la franja clara bajo #root. */
+@media screen {
+  html body { background: linear-gradient(135deg,#c5d1df 0%,#aebfd1 52%,#9eafc3 100%) fixed !important; }
+  html body #root { background: transparent !important; }
+}

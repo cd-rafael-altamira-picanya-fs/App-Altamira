@@ -1997,6 +1997,48 @@ function esRolSinDorsal(rol) {
   return r.includes('entrenador') || r.includes('directiva') || r.includes('reserva');
 }
 
+function prepararHistorialVisible(registros, plantilla, categoria, busqueda, normalizarCategoria){
+  const texto=v=>String(v||'').trim().toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');
+  const nombreDorsal=j=>texto(j.nombre)+'|'+String(j.dorsal||'').trim();
+  const porId=new Map(plantilla.filter(j=>j.id).map(j=>[String(j.id),j]));
+  const porNombreDorsal=new Map();
+  for(const j of plantilla){
+    if(!texto(j.nombre)||!String(j.dorsal||'').trim())continue;
+    const k=nombreDorsal(j);porNombreDorsal.set(k,[...(porNombreDorsal.get(k)||[]),j]);
+  }
+  const fecha=j=>Date.parse(j.fechaEvento||'')||0;
+  const ultimosCambios=new Map();
+  for(const j of registros){
+    if(j.tipo!=='cambio_categoria'||!j.jugadorId||!j.categoria)continue;
+    const k=String(j.jugadorId),previo=ultimosCambios.get(k);
+    if(!previo||fecha(j)>fecha(previo))ultimosCambios.set(k,j);
+  }
+  const resolverFicha=item=>{
+    const id=String(item.jugadorId||'');
+    if(id&&porId.has(id))return porId.get(id);
+    const candidatos=porNombreDorsal.get(nombreDorsal(item))||[];
+    return candidatos.length===1?candidatos[0]:null;
+  };
+  const altas=new Map(),bajas=[];
+  for(const item of registros){
+    if(!['alta','baja'].includes(item.tipo))continue;
+    const fichaHistorial=item.tipo==='alta'?resolverFicha(item):null;
+    const cambio=ultimosCambios.get(String(item.jugadorId||''));
+    const categoriaVisible=item.tipo==='alta'?(fichaHistorial?.categoria||(cambio&&fecha(cambio)>=fecha(item)?cambio.categoria:'')||item.categoria||''):item.categoria||'';
+    const dorsalVisible=item.tipo==='alta'?(fichaHistorial?.dorsal??item.dorsal):item.dorsal;
+    const nombreVisible=item.tipo==='alta'?(fichaHistorial?.nombre||item.nombre):item.nombre;
+    const fila={...item,fichaHistorial,categoriaVisible,dorsalVisible,nombreVisible};
+    if(item.tipo==='baja'){bajas.push(fila);continue;}
+    const clave=String(fichaHistorial?.id||item.jugadorId||item.id||'');
+    if(!clave)continue;
+    const anterior=altas.get(clave);
+    if(!anterior||fecha(item)>fecha(anterior))altas.set(clave,fila);
+  }
+  const cat=normalizarCategoria(categoria||'');
+  const q=texto(busqueda);
+  return [...altas.values(),...bajas].filter(j=>(!cat||normalizarCategoria(j.categoriaVisible)===cat)&&(!q||texto(j.nombreVisible+' '+j.categoriaVisible).includes(q))).sort((a,b)=>fecha(b)-fecha(a));
+}
+
 function normalizarCategoria(cat) {
   let categoria = String(cat || '')
     .trim()
@@ -13196,7 +13238,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   <h3 style={{ margin: 0 }}>Historial deportivo</h3>
                   <button type="button" className="btn-rsvp" onClick={cargarHistorialJugadores} disabled={historialCargando}>{historialCargando ? 'Actualizando…' : 'Actualizar'}</button>
                 </div>
-                <p style={{ opacity: .8, margin: '8px 0 12px' }}>Altas y bajas del club. Los cambios de categoría actualizan la ficha sin mostrar la categoría anterior.</p>
+                <p style={{ opacity: .8, margin: '8px 0 12px' }}>Altas y bajas del club. Las altas se consultan por la categoría actual del jugador; las bajas, por la categoría que tenía al salir.</p>
                 <style>{`html body #root .historial-contraste .historial-category-switcher button.category-pill {user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;min-height:44px;background:#0b192b!important;border:1px solid #d5e0ec!important;color:#e2e8f0!important;border-radius:12px!important;} html body #root .historial-contraste .historial-category-switcher button.category-pill.active {background:#173653!important;border:2px solid #caaa35!important;color:#f4d36a!important;} html body #root .historial-contraste .historial-category-switcher button.category-pill.active span:not(.signo-mujer) {color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;}`}</style>
                 <div className="category-bar section-switcher historial-category-switcher" style={{ margin: '12px 0' }}>
                   {CATEGORIAS_VISIBLES_CLUB.map((cat) => {
@@ -13227,28 +13269,11 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 {historialCargando && <p>Consultando el historial compartido…</p>}
                 {!historialCargando && !historialError && historialJugadores.length === 0 && <p>Aún no hay movimientos registrados.</p>}
                 <h4 style={{ margin: '22px 0 8px', color: '#f4d36a' }}>Historial de movimientos</h4>
-                {['alta', 'baja'].map((tipoHistorial) => {
-                  const movimientosFiltrados = historialJugadores.filter((item) =>
-                    item.tipo === tipoHistorial &&
-                    (!categoriaHistorialActiva || normalizarCategoria(item.categoria || '') === normalizarCategoria(categoriaHistorialActiva)) &&
-                    (String(item.nombre || '') + ' ' + String(item.categoria || '') + ' ' + String(item.categoriaAnterior || '')).toLowerCase().includes(busquedaHistorial.trim().toLowerCase())
-                  );
-                  // En la vista del historial se muestra una sola alta por jugador
-                  // (nombre + dorsal), aunque existan eventos repetidos con IDs distintos.
-                  // La ficha actual de plantilla aporta la categoría vigente al renderizar.
-                  const registrosTipo = tipoHistorial === 'alta'
-                    ? Array.from(movimientosFiltrados.reduce((unicos, item) => {
-                        const nombre = String(item.nombre || '').trim().toLocaleLowerCase('es')
-                          .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-                        const dorsal = String(item.dorsal || '').trim();
-                        const clave = nombre && dorsal ? nombre + '|' + dorsal : String(item.jugadorId || item.id || '');
-                        const anterior = unicos.get(clave);
-                        const fecha = new Date(item.fechaEvento || 0).getTime() || 0;
-                        const fechaAnterior = anterior ? (new Date(anterior.fechaEvento || 0).getTime() || 0) : -1;
-                        if (!anterior || fecha > fechaAnterior) unicos.set(clave, item);
-                        return unicos;
-                      }, new Map()).values())
-                    : movimientosFiltrados;
+                {(() => {
+                  const visibles = prepararHistorialVisible(historialJugadores, plantilla, categoriaHistorialActiva, busquedaHistorial, normalizarCategoria);
+                  if (!visibles.length) return !historialCargando && !historialError && historialJugadores.length>0 ? <p role="status" style={{padding:'12px 0'}}>No hay movimientos para {categoriaHistorialActiva || 'los filtros seleccionados'}.</p> : null;
+                  return ['alta', 'baja'].map((tipoHistorial) => {
+                  const registrosTipo=visibles.filter(item=>item.tipo===tipoHistorial);
                   if (!registrosTipo.length) return null;
                   const tituloTipo = tipoHistorial === 'alta' ? 'Altas en el club' : 'Bajas del club';
                   return (
@@ -13256,11 +13281,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                       <h4 style={{ margin: '8px 0', paddingBottom: 8, borderBottom: '1px solid rgba(202,170,53,.55)', color: '#f4d36a' }}>{tituloTipo} ({registrosTipo.length})</h4>
                       {registrosTipo.map((item) => {
                   const colorCategoria = (categoria) => String(categoria || '').includes('♀') ? '#f3a6c8' : String(categoria || '').includes('♂') ? '#8fd3ff' : '#ffffff';
-                  const fichaHistorial = plantilla.find(jugador => String(jugador.id || '') === String(item.jugadorId || '')) ||
-                    plantilla.find(jugador =>
-                      String(jugador.nombre || '').trim().toLocaleLowerCase('es') === String(item.nombre || '').trim().toLocaleLowerCase('es') &&
-                      String(jugador.dorsal || '').trim() === String(item.dorsal || '').trim()
-                    );
+                  const fichaHistorial = item.fichaHistorial;
                   const claveGoles = String(fichaHistorial?.id || '');
                   const golesActas = claveGoles ? golesPorJugadorHistorial.get(claveGoles) : undefined;
                   // Si la ficha sigue en plantilla, el total calculado desde
@@ -13274,7 +13295,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   return (
                   <article key={item.id} style={{ borderTop: '1px solid rgba(202,170,53,.35)', padding: '12px 0' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-                      <strong>{item.nombre || 'Jugador'}</strong>
+                      <strong>{item.nombreVisible || 'Jugador'}</strong>
                       <span style={{ fontSize: 12, opacity: .8 }}>{item.fechaEvento ? new Date(item.fechaEvento).toLocaleDateString('es-ES') : 'Fecha no disponible'}</span>
                     </div>
                     <div style={{ marginTop: 4 }}>
@@ -13288,10 +13309,10 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                           <TextoConSignoGenero texto={item.categoria} colorTexto={colorCategoria(item.categoria)} colorMasculino="#8fd3ff" colorFemenino="#f3a6c8" />
                         </>
                       ) : (
-                        <TextoConSignoGenero texto={fichaHistorial?.categoria || item.categoria || 'Sin categoría'} colorTexto={colorCategoria(fichaHistorial?.categoria || item.categoria)} colorMasculino="#8fd3ff" colorFemenino="#f3a6c8" />
+                        <TextoConSignoGenero texto={item.categoriaVisible || 'Sin categoría'} colorTexto={colorCategoria(item.categoriaVisible)} colorMasculino="#8fd3ff" colorFemenino="#f3a6c8" />
                       )}
                       {edadHistorial ? <span style={{ color: '#ffffff' }}> · {edadHistorial} años</span> : ''}
-                      {item.dorsal ? ' · Dorsal ' + item.dorsal : ''}
+                      {item.dorsalVisible ? ' · Dorsal ' + item.dorsalVisible : ''}
                       {item.temporada ? ' · ' + item.temporada : ''}
                       {' · ' + golesRegistrados + ' goles registrados'}
                     </div>
@@ -13300,7 +13321,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                       })}
                     </div>
                   );
-                })}
+                });
+                })()}
               </section>
             ) : (
             <>
