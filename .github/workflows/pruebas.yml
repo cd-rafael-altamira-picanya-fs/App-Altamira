@@ -37,5 +37,7 @@ jobs:
         run: node --test tests/planes-entrenamiento.test.mjs
       - name: Probar pizarra táctica local
         run: node --test tests/pizarra-tactica.test.mjs
+      - name: Probar gestión de eventos deportivos
+        run: node --test tests/eventos-deportivos.test.mjs
       - name: Compilar aplicacion
         run: npm run build

@@ -1,3 +1,4 @@
+import { estadosEventoDisponibles } from '../server/eventos-deportivos.js';
 import { SISTEMAS_PIZARRA, crearPizarra, moverFicha, registrarCambioPizarra, deshacerPizarra, rehacerPizarra } from './pizarra-tactica.js';
 import { convocatoriaCompatible } from '../server/convocatorias.js';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
@@ -14772,7 +14773,7 @@ function PanelEventosDeportivos({solicitar}) {
         <label>Tipo<select value={evento.tipo} disabled={ocupado||!!editando} onChange={e=>setEvento(p=>({...p,tipo:e.target.value}))}><option value="amistoso">Amistoso</option><option value="torneo">Torneo</option></select></label>
         { [['nombre','Nombre del evento',150],['categoria','Categoría',80],['lugar','Lugar',200]].map(([campo,titulo,max])=><label key={campo}>{titulo}<input required maxLength={max} disabled={ocupado} value={evento[campo]} onChange={e=>setEvento(p=>({...p,[campo]:e.target.value}))}/></label>) }
         <label>Fecha<input required type="date" disabled={ocupado} value={evento.fecha} onChange={e=>setEvento(p=>({...p,fecha:e.target.value}))}/></label>
-        {editando&&<label>Estado<select value={estado} disabled={ocupado} onChange={e=>setEstado(e.target.value)}>{['planificado','aplazado','cancelado','finalizado'].map(v=><option key={v} value={v}>{estados[v]||v}</option>)}</select></label>}
+        {editando&&<label>Estado<select value={estado} disabled={ocupado} onChange={e=>setEstado(e.target.value)}>{estadosEventoDisponibles(lista.find(v=>v.id===editando)?.estado).map(v=><option key={v} value={v}>{estados[v]||v}</option>)}</select></label>}
         <button type="submit" className="btn-rsvp" disabled={ocupado}>{editando?'Guardar cambios':'Crear evento'}</button>
         {editando&&<button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setEditando(null);setEvento(inicial);setEstado('planificado');}}>Salir de edición</button>}
       </form>
@@ -14783,8 +14784,8 @@ function PanelEventosDeportivos({solicitar}) {
         <label>Categoría<select value={filtroCategoria} onChange={e=>setFiltroCategoria(e.target.value)}><option value="todas">Todas</option>{[...new Set(lista.map(v=>v.categoria).filter(Boolean))].sort().map(v=><option key={v}>{v}</option>)}</select></label>
       </div>
       {!visibles.length&&<p>No hay eventos que coincidan con los filtros.</p>}
-      {visibles.map(v=><div key={v.id} style={{borderBottom:'1px solid rgba(202,170,53,.3)',padding:8}}><strong style={{color:'#f4d36a'}}>{v.nombre}</strong><p>{v.tipo==='torneo'?'Torneo':'Amistoso'} · {v.categoria} · {v.fecha}</p><p>{v.lugar} · {estados[v.estado]||v.estado}</p><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setEditando(v.id);setEvento({tipo:v.tipo,nombre:v.nombre,categoria:v.categoria,fecha:v.fecha,lugar:v.lugar});setEstado(v.estado);setMensaje('Editando: '+v.nombre);}}>Editar / cambiar estado</button></div>)}
-      <p style={{fontSize:12}}>Últimos 100 eventos. No forman parte de la clasificación oficial.</p>
+      {visibles.map(v=><div key={v.id} style={{borderBottom:'1px solid rgba(202,170,53,.3)',padding:8}}><strong style={{color:'#f4d36a'}}>{v.nombre}</strong><p>{v.tipo==='torneo'?'Torneo':'Amistoso'} · {v.categoria} · {v.fecha}</p><p>{v.lugar} · {estados[v.estado]||v.estado}</p><button type="button" className="btn-rsvp" disabled={ocupado||!estadosEventoDisponibles(v.estado).length} onClick={()=>{setEditando(v.id);setEvento({tipo:v.tipo,nombre:v.nombre,categoria:v.categoria,fecha:v.fecha,lugar:v.lugar});setEstado(v.estado);setMensaje('Editando: '+v.nombre);}}>{estadosEventoDisponibles(v.estado).length?'Editar / cambiar estado':'Evento cerrado'}</button></div>)}
+      <p style={{fontSize:12}}>Últimos 100 eventos. Los finalizados y cancelados se conservan sin edición. No forman parte de la clasificación oficial.</p>
     </>}
     {mensaje&&<p role="status">{mensaje}</p>}
   </section>;

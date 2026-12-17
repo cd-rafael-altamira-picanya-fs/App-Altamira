@@ -1,3 +1,4 @@
+import { validarCambioEvento } from '../server/eventos-deportivos.js';
 import { validarDuracionEntrenamiento } from '../server/planes-entrenamiento.js';
 import { validarCambioSancion } from '../server/sanciones-federativas.js';
 import { prepararConfirmacionFamiliar, aceptarConfirmacionFamiliar, entornoCuotasAislado } from '../server/cuotas-recordatorios.js';
@@ -2361,13 +2362,20 @@ export default async function handler(req, res) {
       const ref=db.collection('eventos_deportivos_club').doc(id);
       const actualizado=await db.runTransaction(async tx=>{
         const snap=await tx.get(ref);
-        if(!snap.exists)return false;
+        if(!snap.exists)return 'inexistente';
         const anterior=snap.data();
-        tx.set(ref,{nombre,categoria,fecha,lugar,estado,actualizadoEn:FieldValue.serverTimestamp(),actualizadoPor:user.management.nombre},{merge:true});
-        tx.create(ref.collection('historial').doc(),{anterior:{nombre:anterior.nombre,categoria:anterior.categoria,fecha:anterior.fecha,lugar:anterior.lugar,estado:anterior.estado},nuevo:{nombre,categoria,fecha,lugar,estado},fechaCambio:FieldValue.serverTimestamp(),responsable:user.management.nombre});
-        return true;
+        const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+        const validacion=validarCambioEvento(anterior,{nombre,categoria,fecha,lugar,estado},hoy);
+        if(validacion!=='ok')return validacion;
+        const datos={nombre,categoria,fecha,lugar,estado};
+        if(Object.keys(datos).every(k=>anterior[k]===datos[k]))return 'ok';
+        tx.set(ref,{...datos,actualizadoEn:FieldValue.serverTimestamp(),actualizadoPor:user.management.nombre},{merge:true});
+        tx.create(ref.collection('historial').doc(),{anterior:{nombre:anterior.nombre,categoria:anterior.categoria,fecha:anterior.fecha,lugar:anterior.lugar,estado:anterior.estado},nuevo:datos,fechaCambio:FieldValue.serverTimestamp(),responsable:user.management.nombre});
+        return 'ok';
       });
-      return res.status(actualizado?200:404).json(actualizado?{ok:true}:{error:'Evento inexistente.'});
+      if(actualizado==='ok')return res.status(200).json({ok:true});
+      if(actualizado==='inexistente')return res.status(404).json({error:'Evento inexistente.'});
+      return res.status(409).json({error:actualizado==='fecha_futura'?'No se puede finalizar un evento con fecha futura.':'No se puede modificar un evento cerrado o realizar ese cambio de estado.'});
     }
 
     if(req.method==='POST'&&['listar-eventos-deportivos','crear-evento-deportivo'].includes(req.body?.action)){
