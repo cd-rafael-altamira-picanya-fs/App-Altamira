@@ -13455,6 +13455,26 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
 
             {perfilSubtab === 'panel-directiva' && isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && (
               <section className="gestion-colaboraciones-panel">
+                <section className="card form-box">
+                  <div className="info-card-title">Certificados y justificantes internos</div>
+                  <p className="info-card-sub">Genera un borrador de pertenencia al club a partir de un perfil registrado. Revisa y firma el documento antes de entregarlo.</p>
+                  <form onSubmit={e=>{
+                    e.preventDefault();
+                    const datos=new FormData(e.currentTarget);
+                    const jugadores=perfilesClub.filter(p=>p.rol==='Jugador' && !p.gestionProfileId && p.nombre);
+                    const jugador=jugadores[Number(datos.get('jugador'))];
+                    if(!jugador || !perfil?.nombre || !['directiva','dani','sergio'].includes(perfil?.gestionProfileId) || !isAdmin || !sesionIniciada) return;
+                    const tipo=datos.get('tipo')==='justificante'?'JUSTIFICANTE INTERNO DE PERTENENCIA':'CERTIFICADO INTERNO DE PERTENENCIA';
+                    const fecha=new Date().toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Europe/Madrid'});
+                    const contenido=['C.D. Rafael Altamira Picanya FS',tipo,'BORRADOR PENDIENTE DE FIRMA','Consta un perfil de jugador registrado a nombre de '+jugador.nombre+'.','Categoría registrada: '+(jugador.categoria||'No indicada'),'Fecha de emisión: '+fecha,'Documento gestionado por '+perfil.nombre+' con fecha '+fecha,'No acredita licencia federativa vigente, asistencia ni pagos.','Firma de la persona responsable: __________________'].join('\n\n');
+                    const url=URL.createObjectURL(new Blob([contenido],{type:'text/plain;charset=utf-8'}));
+                    const enlace=document.createElement('a'); enlace.href=url; enlace.download='documento-interno-altamira.txt'; document.body.appendChild(enlace); enlace.click(); enlace.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+                  }} style={{display:'grid',gap:8}}>
+                    <label>Jugador<select className="field-input" name="jugador" required defaultValue=""><option value="" disabled>Seleccionar jugador</option>{perfilesClub.filter(p=>p.rol==='Jugador' && !p.gestionProfileId && p.nombre).map((p,i)=><option key={i} value={i}>{p.nombre} · {p.categoria||'Sin categoría'}</option>)}</select></label>
+                    <label>Tipo de documento<select className="field-input" name="tipo"><option value="certificado">Certificado de pertenencia</option><option value="justificante">Justificante de pertenencia</option></select></label>
+                    <button className="btn-primary" type="submit">Descargar borrador</button>
+                  </form>
+                </section>
                 <PanelAuditoriaPrivada />
                 <PanelCopiasDeportivas />
                 <PanelRevisionCopiaDeportiva />
