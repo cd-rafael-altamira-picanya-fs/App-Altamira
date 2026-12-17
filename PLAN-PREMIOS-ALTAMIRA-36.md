@@ -34,9 +34,9 @@ Aprobado por el usuario el 17/12/2026. Exclusivamente rama `pruebas`. Este docum
 | 16 | Podio de la jornada | MVP, esfuerzo y compañerismo como tres distinciones diferentes, sin clasificar el valor personal. | Parcial: podio por fecha de concesión; falta vínculo a partido y concesión recurrente. |
 | 17 | Muro de récords históricos | Presentación histórica del motor del punto 8; fecha y evidencia de cada récord. | Parcial: récords observados por categoría y actas, con empates; falta histórico permanente. |
 | 18 | Mi historia en el Altamira | Cronología de hitos reales y logros conservados. | Parcial: cronología privada de reconocimientos activos y legado; falta historial completo de trayectoria. |
-| 19 | Trofeo itinerante del vestuario | Distinción semanal con histórico y motivo, sin retirar premios previos. | Pendiente |
-| 20 | Gran desafío de temporada | Operación Gloria: objetivos colectivos adaptados a cada competición y edad. | Parcial: objetivos compartidos de temporada; faltan metas adaptadas a datos escolares y validación técnica. |
-| 21 | ADN Altamira | Coraje, ambición, unión, respeto y lealtad; distinción cuando se acrediten los cinco valores. | Parcial: valores, manifiesto y evolución por áreas; falta acreditar los cinco valores y concesión autorizada. |
+| 19 | Trofeo itinerante del vestuario | Distinción semanal con histórico y motivo, sin retirar premios previos. | Parcial: vista semanal histórica del premio del entrenador, con motivo y conservación; falta concesión recurrente específica. |
+| 20 | Gran desafío de temporada | Operación Gloria: objetivos colectivos adaptados a cada competición y edad. | Parcial: objetivos compartidos y propuestas diferenciadas para escolares y federados; falta selección y validación técnica. |
+| 21 | ADN Altamira | Coraje, ambición, unión, respeto y lealtad; distinción cuando se acrediten los cinco valores. | Parcial: valores, manifiesto y seguimiento privado de cinco valores mediante correspondencias orientativas; falta validar criterios y concesión autorizada. |
 | 22 | El escudo que nos une | Reto de las cuatro categorías, metas comunes adaptadas al calendario. | Parcial: tres objetivos comunes de club; falta adaptar a calendario y resultados escolares. |
 | 23 | Orgullo de vestir nuestra camiseta | Sangre azul, hermandad, corazón indomable, ejemplo, defensor del escudo, Altamira para siempre. | Parcial: guía de reconocimientos existentes de valores, liderazgo y compañerismo; faltan distinciones específicas. |
 | 24 | Mentalidad de campeón | Mensajes positivos tras victoria, empate o derrota, sin presión ni castigo. | Código integrado: mensajes positivos por resultado; pendiente validar. |
@@ -99,3 +99,11 @@ Aprobado por el usuario el 17/12/2026. Exclusivamente rama `pruebas`. Este docum
 - `4044c38`, `62b7991`, `703303f`: récords observados y pruebas.
 
 Pendiente ejecutar pruebas y verificar compilación. No se han modificado permisos ni datos.
+
+
+### Avances del bloque 19–21
+
+- `6465e92`: historial semanal del trofeo del vestuario y ADN privado.
+- `14cc528`: gran desafío adaptado a categorías escolares y federadas.
+
+Falta validación técnica, concesión recurrente autorizada y verificación de compilación y móvil.
