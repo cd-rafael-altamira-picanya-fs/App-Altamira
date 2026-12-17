@@ -41,6 +41,27 @@ function CelebracionColectiva({equipo}){
  </section>;
 }
 // Metas compartidas: cada categoría aporta al mismo objetivo, sin clasificar equipos.
+function ConstelacionAltamira({club}){
+ const estrellas=[
+ ['victorias','⚽','Victorias',club.equipos.filter(e=>e.victorias>0).length+'/'+club.equipos.length+' categorías con victoria registrada'],
+ ['union','🤝','Unión','Pendiente de valoración colectiva'],
+ ['esfuerzo','💪','Esfuerzo','Pendiente de valoración colectiva'],
+ ['superacion','🌟','Superación','Pendiente de valoración colectiva'],
+ ['deportividad','🛡️','Deportividad','Pendiente de valoración colectiva'],
+ ['trayectoria','📜','Trayectoria','Pendiente de acreditación histórica']
+ ];
+ return <section aria-label="La conquista de las estrellas" style={{margin:'14px 0',padding:12,border:'1px solid #caaa35',borderRadius:13,background:'radial-gradient(ellipse at 50% 20%,#284b73,#091d37 75%)'}}>
+  <h4 style={{textAlign:'center',margin:'0 0 8px'}}>✨ LA CONQUISTA DE LAS ESTRELLAS</h4>
+  <p style={{fontSize:12,textAlign:'center'}}>Seis caminos para construir nuestra historia entre las cuatro categorías.</p>
+  <svg viewBox="0 0 240 158" style={{display:'block',width:'100%',maxWidth:300,margin:'0 auto'}} aria-hidden="true">
+   <path d="M120 18L204 49L204 109L120 140L36 109L36 49Z M120 18V140 M36 49L204 109 M204 49L36 109" fill="none" stroke="#647f9b" strokeWidth="1.5"/>
+   {[[120,18],[204,49],[204,109],[120,140],[36,109],[36,49]].map(([x,y],i)=><g key={i} transform={'translate('+x+' '+y+')'}><path d="M0 -12L3.5 -4L12 -3L5 3L7 12L0 7L-7 12L-5 3L-12 -3L-3.5 -4Z" fill={i===0&&club.equipos.every(e=>e.victorias>0)?'#f4d36a':'#385b83'} stroke="#d4af37" strokeWidth="1.5"/></g>)}
+   <circle cx="120" cy="79" r="13" fill="#102b4e" stroke="#d4af37"/><text x="120" y="84" textAnchor="middle" fill="#f4d36a" fontSize="13">A</text>
+  </svg>
+  <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:7}}>{estrellas.map(([id,icono,nombre,detalle])=><article key={id} className="retos-logro" data-conseguido={id==='victorias'&&club.equipos.every(e=>e.victorias>0)}><strong>{icono} {nombre}</strong><small>{detalle}</small></article>)}</div>
+  <p style={{fontSize:11,marginBottom:0}}>La estrella deportiva usa el mismo objetivo común de victorias, sin sumar una medalla nueva. Las otras cinco estrellas necesitan criterios y acreditación colectiva: no se deducen del marcador ni de premios individuales. Las categorías escolares pueden no disponer de resultados verificables.</p>
+ </section>;
+}
 function CaminoGloriaClub({club}){
  const total=club.equipos.length;
  const metas=[
@@ -132,6 +153,7 @@ export default function PremiosColectivos({resultados={},temporada='2026/27',pue
  <div className="retos-stats">{[[club.victorias,'Victorias'],[club.partidos,'Resultados'],[club.logros,'Hitos calculados']].map(([n,t])=><div key={t}><strong>{n}</strong><small>{t}</small></div>)}</div>
  <small>Balance de marcadores oficiales guardados de 2026/27; puede estar incompleto. No es un palmarés ni concede trofeos persistentes.</small>
  <CaminoGloriaClub club={club}/>
+ <ConstelacionAltamira club={club}/>
  <section aria-label="El escudo que nos une" style={{margin:'14px 0',padding:12,border:'1px solid #caaa35',borderRadius:13,background:'#102b4e'}}>
   <h4 style={{textAlign:'center',margin:'0 0 8px'}}>🛡️ EL ESCUDO QUE NOS UNE</h4>
   <p style={{fontSize:13}}>Una misión común: animar a las cuatro categorías y compartir lo aprendido en cada encuentro.</p>
