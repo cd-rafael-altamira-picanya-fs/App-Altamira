@@ -40,9 +40,9 @@ Aprobado por el usuario el 17/12/2026. Exclusivamente rama `pruebas`. Este docum
 | 22 | El escudo que nos une | Reto de las cuatro categorías, metas comunes adaptadas al calendario. | Parcial: misión común de las cuatro categorías, próximos encuentros guardados y acceso al equipo; falta acreditar cumplimiento. |
 | 23 | Orgullo de vestir nuestra camiseta | Sangre azul, hermandad, corazón indomable, ejemplo, defensor del escudo, Altamira para siempre. | Parcial: seis símbolos vinculados al catálogo existente, con criterios; no son premios nuevos ni concesiones persistentes. |
 | 24 | Mentalidad de campeón | Mensajes positivos tras victoria, empate o derrota, sin presión ni castigo. | Código integrado: mensajes y reflexiones adaptados al resultado, con alternativa escolar; pendiente validar. |
-| 25 | Distinción de compañero a compañero | Agradecimientos positivos, moderación técnica, sin votaciones de popularidad, protección de menores. | Pendiente |
-| 26 | Arenga del vestuario | Mensaje del entrenador para su equipo antes del encuentro. | Pendiente |
-| 27 | Sala de trofeos de cada equipo | Vitrina colectiva con títulos, torneos, distinciones, rachas, récords y logros. | Parcial: vitrina de hitos por equipo; faltan títulos y torneos acreditados. |
+| 25 | Distinción de compañero a compañero | Agradecimientos positivos, moderación técnica, sin votaciones de popularidad, protección de menores. | Parcial: preparación voluntaria de agradecimientos sin datos de destinatario, envío ni votación; falta flujo de moderación y concesión. |
+| 26 | Arenga del vestuario | Mensaje del entrenador para su equipo antes del encuentro. | Parcial: borrador local de arenga por encuentro para perfiles con permiso de avisos; falta publicación específica al equipo, no se envía. |
+| 27 | Sala de trofeos de cada equipo | Vitrina colectiva con títulos, torneos, distinciones, rachas, récords y logros. | Parcial: sala por categoría integra vitrina, récords, hazañas y enlace a palmarés; faltan títulos y torneos acreditados. |
 | 28 | Leyenda de la Familia Altamira | Máxima distinción por trayectoria y valores; diferenciada de Leyenda Altamira existente. | Pendiente |
 | 29 | El camino del campeón | Nace una promesa, Guerrero, Estrella, Orgullo, Campeón de corazón y Leyenda; diferenciar trayectoria de niveles por medallas. | Pendiente |
 | 30 | La conquista de las estrellas | Constelación colectiva: victorias, unión, esfuerzo, superación, deportividad y trayectoria. | Pendiente |
@@ -115,3 +115,11 @@ Falta validación técnica, concesión recurrente autorizada y verificación de 
 - `5b5d0d0`: seis símbolos de orgullo de la camiseta, vinculados a reconocimientos existentes.
 
 Pendiente validar criterios, acreditación y compilación.
+
+
+### Avances del bloque 25–27
+
+- `f77c7cf`: preparación de agradecimientos sin envío ni almacenamiento.
+- `f45c7dd`, `da24c69`: arenga en borrador local y sala de trofeos unificada.
+
+Pendiente flujo autorizado de moderación, publicación por equipo, acreditación de títulos y pruebas de compilación y móvil.
