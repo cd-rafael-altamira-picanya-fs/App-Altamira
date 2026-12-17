@@ -171,6 +171,14 @@ export default function PremiosColectivos({resultados={},temporada='2026/27',pue
  .altamira-retos-colectivos .retos-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center;margin:10px 0}
  .altamira-retos-colectivos .retos-stats div{padding:8px 2px;background:#16365a;border-radius:9px}
  .altamira-retos-colectivos .retos-stats strong{display:block;font-size:23px}
+ @media screen {
+   .altamira-retos-colectivos :is(button,input:not([type=checkbox]):not([type=radio]),select,textarea){max-width:100%;min-width:0;box-sizing:border-box;min-height:44px}
+   .altamira-retos-colectivos :is(button,summary,a){overflow-wrap:anywhere;white-space:normal;touch-action:manipulation}
+   .altamira-retos-colectivos summary{min-height:44px;box-sizing:border-box;padding-block:10px}
+   .altamira-retos-colectivos :is(button,summary,a,input,select,textarea):focus-visible{outline:2px solid #f4d36a;outline-offset:2px}
+   .altamira-retos-colectivos :is(article,details,label,.retos-stats div){min-width:0;overflow-wrap:anywhere}
+ }
+ @media screen and (max-width:360px){.altamira-retos-colectivos{padding:9px}.altamira-retos-colectivos .retos-logro{padding:8px}.altamira-retos-colectivos .retos-stats strong{font-size:20px}}
  @media(min-width:650px){.altamira-retos-colectivos .retos-tabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
  `}</style>
  <h3 style={{textAlign:'center',margin:'0 0 6px',fontSize:20}}>🏆 OPERACIÓN GLORIA</h3>
