@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {EQUIPOS_PREMIOS_2026,calcularEquipoPremios,calcularClubPremios,diasHastaPartido} from '../src/premios-colectivos.js';
+import {EQUIPOS_PREMIOS_2026,calcularEquipoPremios,calcularClubPremios,diasHastaPartido,desafiosProximaJornada} from '../src/premios-colectivos.js';
 const hoy='2026-12-17';
 function bloque(k,j,r,extra={}){
  const c=EQUIPOS_PREMIOS_2026[k];
@@ -47,4 +47,13 @@ test('cuenta atrás por días de calendario y partido pendiente de hoy',()=>{
  const cache={'juvenil-1':bloque('juvenil',1,'',{fecha:hoy,estado:'pendiente',hora:'18:00'})};
  assert.equal(calcularEquipoPremios(cache,'juvenil',hoy).proximo.fecha,hoy);
  assert.equal(calcularEquipoPremios(cache,'juvenil',hoy).jugados,0);
+});
+
+
+test('desafíos adaptados a categoría, sólo si hay próximo encuentro',()=>{
+ const cache={'juvenil-1':bloque('juvenil',1,'',{fecha:'2026-12-20',estado:'pendiente'}),'benjamin-1':bloque('benjamin',1,'',{fecha:'2026-12-20',estado:'pendiente'})};
+ assert.deepEqual(desafiosProximaJornada(calcularEquipoPremios(cache,'juvenil',hoy)).map(r=>r.id),['competir','union','respeto']);
+ assert.deepEqual(desafiosProximaJornada(calcularEquipoPremios(cache,'benjamin',hoy)).map(r=>r.id),['aprendizaje','union','respeto']);
+ assert.deepEqual(desafiosProximaJornada(calcularEquipoPremios(cache,'valenta',hoy)),[]);
+ assert.deepEqual(desafiosProximaJornada(null),[]);
 });
