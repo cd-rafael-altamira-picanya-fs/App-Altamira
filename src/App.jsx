@@ -1,3 +1,4 @@
+import { descargarExcelResumen } from './exportar-resumen-excel.js';
 import { LIMITES_FIRESTORE, calcularConsumoFirestore } from './consumo-firebase.js';
 import { estadosEventoDisponibles } from '../server/eventos-deportivos.js';
 import { SISTEMAS_PIZARRA, crearPizarra, moverFicha, registrarCambioPizarra, deshacerPizarra, rehacerPizarra } from './pizarra-tactica.js';
@@ -14005,8 +14006,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                             {proximos.length===0?<p className="info-card-sub">No hay eventos próximos entre los registros cargados.</p>:proximos.map(r=><div key={r.id} style={{padding:'6px 0'}}><strong>{r.datos.fecha===hoy?'Hoy':r.datos.fecha}</strong> · {r.datos.hora||'Sin hora'} · {r.datos.titulo}</div>)}
                           </div>;
                         })() : null;
-                        const exportarExcel = <button type="button" className="btn-rsvp" style={ESTILO_BOTON_EXPORTACION} onClick={()=>{
-                          const celda=v=>{let t=String(v??'');if(/^[\s]*[=+@-]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';};
+                        const filasResumenExportacion = ()=>{
                           const filas=[['Apartado','Fecha','Registros visibles','Activos','Archivados'],[areaDirectivaActual.titulo,new Date().toLocaleDateString('es-ES'),visibles.length,visibles.filter(r=>!r.archivado).length,visibles.filter(r=>r.archivado).length]];
                           const grupos=new Map();
                           for(const registro of visibles){
@@ -14021,10 +14021,15 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                           filas.push([],['Temporada','Categoría','Activos','Archivados','Total']);
                           for(const g of [...grupos.values()].sort((a,b)=>b.temporada.localeCompare(a.temporada)||a.categoria.localeCompare(b.categoria,'es')))filas.push([g.temporada,g.categoria,g.activos,g.archivados,g.activos+g.archivados]);
                           filas.push([],['Informe interno de registros cargados y filtrados. Sin detalles individuales.']);
+                          return filas;
+                        };
+                        const exportarExcel = <><button type="button" className="btn-rsvp" style={ESTILO_BOTON_EXPORTACION} onClick={()=>{try{descargarExcelResumen(filasResumenExportacion());}catch{window.alert('No se pudo generar el archivo Excel. Puedes usar el formato CSV.');}}}>Exportar Excel (.xlsx)</button><button type="button" className="btn-rsvp" style={ESTILO_BOTON_EXPORTACION} onClick={()=>{
+                          const celda=v=>{let t=String(v??'');if(/^[\s]*[=+@-]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';};
+                          const filas=filasResumenExportacion();
                           const csv='\uFEFF'+filas.map(f=>f.map(celda).join(';')).join('\r\n')+'\r\n';
                           const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
                           const enlace=document.createElement('a'); enlace.href=url; enlace.download='altamira-resumen-gestion.csv'; document.body.appendChild(enlace); enlace.click(); enlace.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
-                        }}>Exportar resumen a Excel (.csv)</button>;
+                        }}>Exportar CSV</button></>;
                         const exportarInforme = <button type="button" className="btn-rsvp" style={ESTILO_BOTON_EXPORTACION} onClick={()=>{
                           const ventana=window.open('','_blank');
                           if(!ventana){window.alert('Permite abrir ventanas para imprimir el informe.');return;}

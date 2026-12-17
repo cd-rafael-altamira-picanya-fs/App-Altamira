@@ -41,5 +41,7 @@ jobs:
         run: node --test tests/eventos-deportivos.test.mjs
       - name: Probar calculadora local de Firebase
         run: node --test tests/consumo-firebase.test.mjs
+      - name: Probar exportación Excel real
+        run: node --test tests/exportar-resumen-excel.test.mjs
       - name: Compilar aplicacion
         run: npm run build
