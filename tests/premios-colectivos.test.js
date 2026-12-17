@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {EQUIPOS_PREMIOS_2026,calcularEquipoPremios,calcularClubPremios,diasHastaPartido,desafiosProximaJornada} from '../src/premios-colectivos.js';
+import {EQUIPOS_PREMIOS_2026,calcularEquipoPremios,calcularClubPremios,diasHastaPartido,desafiosProximaJornada,calcularRemontadas} from '../src/premios-colectivos.js';
 const hoy='2026-12-17';
 function bloque(k,j,r,extra={}){
  const c=EQUIPOS_PREMIOS_2026[k];
@@ -76,4 +76,14 @@ test('sorpresas verificables sólo usan el último encuentro válido',()=>{
  assert.deepEqual(e.sorpresas.map(s=>s.id),['victoria-cero','record-observado']);
  assert.ok(e.sorpresas.every(s=>s.partido.id==='1002'));
  assert.deepEqual(calcularEquipoPremios({},'juvenil',hoy).sorpresas,[]);
+});
+
+
+test('remontadas acreditadas exigen secuencia completa y conservan déficit demostrable',()=>{
+ const equipo=calcularEquipoPremios({'juvenil-1':bloque('juvenil',1,'4-3')},'juvenil',hoy);
+ const f=equipo.encuentros[0];
+ const partido={codActa:f.id,fecha:f.fecha,estado:'jugados',fuenteActa:'Acta oficial FFCV',condicion:f.local?'local':'visitante',resultado:f.local?'4-3':'3-4',goleadores:{[f.local?'local':'visitante']:[{nombre:'A',minutos:'10,15,20,25'}],[f.local?'visitante':'local']:[{nombre:'B',minutos:'1,2,3'}]}};
+ assert.equal(calcularRemontadas(equipo,[partido])[0].deficit,3);
+ assert.deepEqual(calcularRemontadas(equipo,[{...partido,goleadores:{...partido.goleadores,[f.local?'local':'visitante']:[{nombre:'A',minutos:'10,15,20'}]}}]),[]);
+ assert.deepEqual(calcularRemontadas(equipo,[{...partido,fuenteActa:'No verificada'}]),[]);
 });
