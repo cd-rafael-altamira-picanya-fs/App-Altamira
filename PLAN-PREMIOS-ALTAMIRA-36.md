@@ -43,9 +43,9 @@ Aprobado por el usuario el 17/12/2026. Exclusivamente rama `pruebas`. Este docum
 | 25 | Distinción de compañero a compañero | Agradecimientos positivos, moderación técnica, sin votaciones de popularidad, protección de menores. | Parcial: preparación voluntaria de agradecimientos sin datos de destinatario, envío ni votación; falta flujo de moderación y concesión. |
 | 26 | Arenga del vestuario | Mensaje del entrenador para su equipo antes del encuentro. | Parcial: borrador local de arenga por encuentro para perfiles con permiso de avisos; falta publicación específica al equipo, no se envía. |
 | 27 | Sala de trofeos de cada equipo | Vitrina colectiva con títulos, torneos, distinciones, rachas, récords y logros. | Parcial: sala por categoría integra vitrina, récords, hazañas y enlace a palmarés; faltan títulos y torneos acreditados. |
-| 28 | Leyenda de la Familia Altamira | Máxima distinción por trayectoria y valores; diferenciada de Leyenda Altamira existente. | Pendiente |
-| 29 | El camino del campeón | Nace una promesa, Guerrero, Estrella, Orgullo, Campeón de corazón y Leyenda; diferenciar trayectoria de niveles por medallas. | Pendiente |
-| 30 | La conquista de las estrellas | Constelación colectiva: victorias, unión, esfuerzo, superación, deportividad y trayectoria. | Pendiente |
+| 28 | Leyenda de la Familia Altamira | Máxima distinción por trayectoria y valores; diferenciada de Leyenda Altamira existente. | Parcial: presentación de distinción diferenciada de Leyenda Altamira; faltan identificador, criterios definitivos y concesión autorizada. |
+| 29 | El camino del campeón | Nace una promesa, Guerrero, Estrella, Orgullo, Campeón de corazón y Leyenda; diferenciar trayectoria de niveles por medallas. | Parcial: seis etapas de crecimiento diferenciadas de prestigio; falta seguimiento privado voluntario y validación técnica. |
+| 30 | La conquista de las estrellas | Constelación colectiva: victorias, unión, esfuerzo, superación, deportividad y trayectoria. | Parcial: constelación colectiva de seis estrellas, victoria basada en objetivo común; faltan criterios y acreditación de las otras cinco. |
 | 31 | Premios sorpresa | Gol relámpago, gol decisivo final, remontada de tres, jornada perfecta, unión, recuperación, precisión y récord. | Pendiente |
 | 32 | Cuenta atrás para la victoria | Próximo partido confirmado del calendario, contemplar aplazamientos y descansos. | Código integrado: cuenta atrás por días y mensajes, contempla descansos y estados especiales; pendiente validar casos reales. |
 | 33 | El partido inolvidable | Álbum de encuentros especiales, imágenes autorizadas, resultados y valoración del entrenador. | Parcial: muro de hazañas con marcadores y referencia de acta; faltan álbum y valoración técnica. |
@@ -123,3 +123,11 @@ Pendiente validar criterios, acreditación y compilación.
 - `f45c7dd`, `da24c69`: arenga en borrador local y sala de trofeos unificada.
 
 Pendiente flujo autorizado de moderación, publicación por equipo, acreditación de títulos y pruebas de compilación y móvil.
+
+
+### Avances del bloque 28–30
+
+- `2406458`: camino del campeón y propuesta de Leyenda de la Familia.
+- `eb9202b`: constelación colectiva y estrella de victorias.
+
+Pendiente concesión autorizada, criterios técnicos, seguimiento y verificación de compilación y móvil.
