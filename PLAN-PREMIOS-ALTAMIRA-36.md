@@ -49,9 +49,9 @@ Aprobado por el usuario el 17/12/2026. Exclusivamente rama `pruebas`. Este docum
 | 31 | Premios sorpresa | Gol relámpago, gol decisivo final, remontada de tres, jornada perfecta, unión, recuperación, precisión y récord. | Parcial: sorpresas verificables del último encuentro (victoria a cero y récord observado); faltan eventos detallados y concesión autorizada. |
 | 32 | Cuenta atrás para la victoria | Próximo partido confirmado del calendario, contemplar aplazamientos y descansos. | Código integrado: cuenta atrás por días, preparación y mensajes del próximo encuentro; pendiente validar casos reales. |
 | 33 | El partido inolvidable | Álbum de encuentros especiales, imágenes autorizadas, resultados y valoración del entrenador. | Parcial: recuerdos deportivos con marcadores y referencias de acta; faltan álbum de fotografías autorizadas, persistencia y valoración técnica. |
-| 34 | Padrinos deportivos | Mentoría supervisada por el cuerpo técnico, sin mensajería privada entre menores y mayores. | Pendiente |
-| 35 | El vestuario de los sueños | Objetivos personales privados y voluntarios, adaptados al jugador. | Pendiente |
-| 36 | Juramento Altamira | Manifiesto voluntario, sin aceptación obligatoria ni registro de adhesión. | Código integrado; falta validar compilación y móvil. |
+| 34 | Padrinos deportivos | Mentoría supervisada por el cuerpo técnico, sin mensajería privada entre menores y mayores. | Parcial: guía de mentoría grupal supervisada, sin contacto privado; falta procedimiento autorizado de participación. |
+| 35 | El vestuario de los sueños | Objetivos personales privados y voluntarios, adaptados al jugador. | Parcial: objetivos voluntarios privados en borrador local; falta persistencia y seguimiento seguro. |
+| 36 | Juramento Altamira | Manifiesto voluntario, sin aceptación obligatoria ni registro de adhesión. | Código integrado: manifiesto voluntario y modo de lectura colectiva sin registro; pendiente validar compilación y móvil. |
 
 ## Orden de ejecución
 
@@ -140,3 +140,11 @@ Pendiente concesión autorizada, criterios técnicos, seguimiento y verificació
 - `64cdd04`: pruebas unitarias de sorpresas, pendientes de ejecución.
 
 Falta acreditar eventos de acta y reconocimientos, álbum autorizado y valoración técnica. Pendiente compilación y pruebas.
+
+
+### Avances del bloque 34–36
+
+- `fa3613c`: mentoría supervisada y lectura colectiva voluntaria del juramento.
+- `e25cede`: vestuario de los sueños, borrador local privado.
+
+Primera pasada por los 36 puntos terminada. No equivale a 36 funcionalidades completas. Siguiente fase: cerrar las carencias funcionales de cada fila parcial, comprobar permisos y privacidad, ejecutar pruebas y compilar; verificar el despliegue de pruebas antes de cualquier publicación definitiva. No se toca producción.
