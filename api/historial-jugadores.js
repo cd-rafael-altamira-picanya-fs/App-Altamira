@@ -5,7 +5,8 @@ import { validarCambioEvento } from '../server/eventos-deportivos.js';
 import { validarDuracionEntrenamiento } from '../server/planes-entrenamiento.js';
 import { validarCambioSancion } from '../server/sanciones-federativas.js';
 import { prepararConfirmacionFamiliar, aceptarConfirmacionFamiliar, entornoCuotasAislado } from '../server/cuotas-recordatorios.js';
-import { convocatoriaCompatible } from '../server/convocatorias.js';
+import { convocatoriaCompatible, categoriaConvocatoria } from '../server/convocatorias.js';
+import { CATEGORIAS_RETOS, retoPorId, fechaReto, temporadaReto, temporadaValidaReto, estadoRetoPermitido } from '../server/retos-altamira.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore, Timestamp, GeoPoint, DocumentReference } from 'firebase-admin/firestore';
@@ -1328,6 +1329,76 @@ export default async function handler(req, res) {
       });
       await registrarAuditoriaSeguridad(db, { actorUid: user.uid, actorProfileId: profileId, actorRole: user.management.rol, action: 'conceder_medalla', resource: 'medallas_jugadores', resourceId: nueva.id });
       return res.status(201).json({ ok: true, registroId: nueva.id, temporada });
+    }
+
+    // Retos técnicos: consulta bajo demanda; objetivos individuales nunca en la galería colectiva.
+    if ((req.method==='GET'&&String(req.query?.tipo||'')==='retos-altamira')||(req.method==='POST'&&req.body?.action==='gestionar-reto-altamira')) {
+      const escritura=req.method==='POST';
+      const user=await authorizeAttendance(req,auth,escritura);
+      if(user.error)return res.status(403).json({error:user.error});
+      const gestion=['directiva','dani','sergio'].includes(user.management?.profileId);
+      const q=escritura?req.body:req.query;
+      const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+      const temporada=String(q.temporada||'');
+      if(!temporadaValidaReto(temporada))return res.status(400).json({error:'Temporada no válida.'});
+      const base=db.collection('retos_altamira_temporadas').doc(temporada.replace('/','-'));
+      if(!escritura){
+        const ambito=String(q.ambito||'colectivo');
+        let jugadorId='';
+        if(ambito==='individual'){
+          if(gestion){jugadorId=cleanPartidoId(q.jugadorId);}
+          else {
+            const perfiles=await db.collection('perfiles').where('authUid','==',user.uid).limit(2).get();
+            if(perfiles.size!==1||perfiles.docs[0].data().rol!=='Jugador')return res.status(403).json({error:'No hay ficha propia vinculada.'});
+            const perfil=perfiles.docs[0],inverso=(await db.collection('vinculos_convocatorias_perfiles').doc(perfil.id).get()).data();
+            jugadorId=cleanPartidoId(inverso?.jugadorId);
+            if(!jugadorId||inverso?.estado!=='activo')return res.status(403).json({error:'No hay ficha propia vinculada.'});
+            const vinculo=(await db.collection('vinculos_convocatorias_privados').doc(jugadorId).get()).data();
+            if(vinculo?.estado!=='activo'||vinculo.perfilId!==perfil.id||vinculo.authUid!==user.uid)return res.status(403).json({error:'Vínculo no autorizado.'});
+          }
+          if(!jugadorId)return res.status(400).json({error:'Selecciona un jugador.'});
+        }else if(ambito!=='colectivo')return res.status(400).json({error:'Ámbito no válido.'});
+        const query=ambito==='individual'?base.collection('individuales').where('jugadorId','==',jugadorId):base.collection('colectivos');
+        const snap=await query.limit(301).get();
+        if(snap.size>300)return res.status(409).json({error:'Demasiados retos; se requiere paginación segura.'});
+        return res.status(200).json({ok:true,registros:snap.docs.map(d=>{const x=d.data();return {id:d.id,retoId:x.retoId,categoria:x.categoria,estado:x.estado,temporada:x.temporada,partidoId:x.partidoId||'',fechaPartido:x.fechaPartido||'',jornada:x.jornada||'',...(gestion?{evidencia:x.evidencia||'',jugadorId:x.jugadorId||''}:{})};})});
+      }
+      if(!gestion)return res.status(403).json({error:'Solo los responsables autorizados pueden gestionar retos.'});
+      if(temporada!==temporadaReto(hoy))return res.status(400).json({error:'Solo se gestionan retos de la temporada actual.'});
+      const reto=retoPorId(q.retoId),accion=String(q.operacion||''),categoria=String(q.categoria||'');
+      if(!reto||!Object.hasOwn(CATEGORIAS_RETOS,categoria)||!['planificar','acreditar','archivar'].includes(accion))return res.status(400).json({error:'Reto, categoría u operación no válidos.'});
+      const jugadorId=reto.tipo==='individual'?cleanPartidoId(q.jugadorId):'';
+      const partidoId=reto.tipo==='jornada'?cleanPartidoId(q.partidoId):'';
+      const evidencia=String(q.evidencia||'').trim().slice(0,300);
+      if((reto.tipo==='individual'&&!jugadorId)||(reto.tipo==='jornada'&&!partidoId)||evidencia.length<20)return res.status(400).json({error:'Selecciona la ficha o encuentro cuando corresponda y justifica la operación con al menos 20 caracteres.'});
+      const categoriaEsperada=categoriaConvocatoria(CATEGORIAS_RETOS[categoria]);
+      const id=createHash('sha256').update(JSON.stringify([temporada,categoria,reto.id,jugadorId,partidoId])).digest('hex');
+      const ref=base.collection(reto.tipo==='individual'?'individuales':'colectivos').doc(id);
+      const resultado=await db.runTransaction(async tx=>{
+        const anterior=await tx.get(ref);
+        if(!estadoRetoPermitido(anterior.data()?.estado,accion))return 'estado';
+        let datosPartido={};
+        if(jugadorId){
+          const j=await tx.get(db.collection('plantilla').doc(jugadorId));
+          if(!j.exists||categoriaConvocatoria(j.data()?.categoria)!==categoriaEsperada||/directiva|entrenador|reserva|delegado/i.test(String(j.data()?.rol||'')))return 'jugador';
+        }
+        if(partidoId&&accion!=='archivar'){
+          const snap=await tx.get(db.collection('partidos').doc(partidoId)),p=snap.data();
+          const fecha=fechaReto(p?.fecha||p?.fechaPartido||p?.fechaISO);
+          if(!snap.exists||categoriaConvocatoria(p?.categoria)!==categoriaEsperada||temporadaReto(fecha)!==temporada||p?.estadoFederativoEspecial||/descansa|aplaz|suspend|cancel|anulad/i.test(String(p?.estadoFederativoOriginal||'')+' '+String(p?.rival||'')))return 'partido';
+          if(accion==='planificar'&&(fecha<hoy||!['pendiente','pendientes','programado','por disputar'].includes(String(p.estado||''))))return 'partido';
+          if(accion==='acreditar'&&(fecha>hoy||!['jugado','jugados'].includes(String(p.estado||''))))return 'partido';
+          datosPartido={fechaPartido:fecha,jornada:String(p.jornada||'').slice(0,20)};
+        }
+        const estado=accion==='planificar'?'planificado':accion==='acreditar'?'acreditado':'archivado';
+        const evento={accion,evidencia,actorPerfil:user.management.profileId,fecha:new Date().toISOString()};
+        if(accion==='planificar')tx.create(ref,{temporada,categoria,retoId:reto.id,jugadorId,partidoId,...datosPartido,estado,evidencia,historial:[evento],creadoEn:FieldValue.serverTimestamp()});
+        else tx.update(ref,{estado,evidencia,...datosPartido,historial:FieldValue.arrayUnion(evento),actualizadoEn:FieldValue.serverTimestamp()});
+        tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'reto_altamira_'+accion,resource:'retos_altamira_temporadas',resourceId:id,createdAt:FieldValue.serverTimestamp()});
+        return 'ok';
+      });
+      if(resultado!=='ok')return res.status(409).json({error:resultado==='estado'?'Transición no permitida; consulta el estado actual.':'La ficha o el encuentro no corresponde al reto o estado seleccionado.'});
+      return res.status(200).json({ok:true,id});
     }
 
     // Seguimiento interno de jugadores: notas separadas del historial deportivo oficial.
