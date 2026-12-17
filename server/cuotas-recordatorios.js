@@ -71,8 +71,24 @@ export async function resolverDestinatarioFamiliar(db, auth, perfilId, jugadorUi
   return evaluarDestinatario(perfilId,{...solicitud,id:confirmacion.solicitudId},confirmacion,cuenta);
 }
 
+export function edadVerificadaParaCuota(fecha, hoy) {
+  const valida = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0,10) === v;
+  if (!valida(fecha) || !valida(hoy) || fecha > hoy) return null;
+  const edad = Number(hoy.slice(0,4))-Number(fecha.slice(0,4))-(hoy.slice(5)<fecha.slice(5)?1:0);
+  return edad <= 120 ? edad : null;
+}
+
+export function entornoCuotasAislado(env, projectId) {
+  return env.VERCEL_ENV === 'preview' && env.VERCEL_GIT_COMMIT_REF === 'pruebas' &&
+    typeof projectId === 'string' && projectId.length > 0 &&
+    projectId === env.ALTAMIRA_CUOTAS_FIREBASE_PRUEBAS_PROJECT_ID &&
+    typeof env.ALTAMIRA_FIREBASE_PRODUCCION_PROJECT_ID === 'string' &&
+    env.ALTAMIRA_FIREBASE_PRODUCCION_PROJECT_ID.length > 0 &&
+    projectId !== env.ALTAMIRA_FIREBASE_PRODUCCION_PROJECT_ID;
+}
+
  // Lectura privada desde Admin SDK. No invocar desde un endpoint sin autorización de gestión.
-export async function resolverDestinatarioCuota(db, auth, registroId) {
+export async function resolverDestinatarioCuota(db, auth, registroId, {permitirFamiliares=false} = {}) {
   if (!/^[A-Za-z0-9_-]{1,180}$/.test(registroId || '')) return {ok:false,motivo:'cuota_no_valida'};
   const hoy = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
   const registro = (await db.collection('cuotas_club').doc(registroId).get()).data();
@@ -84,6 +100,12 @@ export async function resolverDestinatarioCuota(db, auth, registroId) {
   if (!elegibilidad.ok) return elegibilidad;
   const fecha = (await db.collection('fechas_nacimiento_privadas').doc(id).get()).data();
   if (!fecha?.fechaNacimiento || fecha.fechaVerificada !== fecha.fechaNacimiento || fecha.authUid !== jugador.authUid) return {ok:false,motivo:'edad_no_acreditada'};
+  const edad = edadVerificadaParaCuota(fecha.fechaNacimiento,hoy);
+  if (edad === null) return {ok:false,motivo:'edad_no_acreditada'};
+  if (edad < 18) {
+    if (!permitirFamiliares) return {ok:false,motivo:'requiere_representante_autorizado'};
+    return resolverDestinatarioFamiliar(db,auth,id,jugador.authUid);
+  }
   const cuenta = await auth.getUser(jugador.authUid);
   return evaluarDestinatarioTitular(jugador,cuenta,fecha.fechaNacimiento,hoy);
 }

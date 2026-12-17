@@ -71,3 +71,29 @@ test('aceptación familiar requiere código, identidad propia y vigencia',async(
  assert.equal(evaluarAceptacionFamiliar(p,{...c,emailVerified:false},codigo,ahora),false);
  assert.equal(evaluarAceptacionFamiliar(p,{...c,email:'otro@example.invalid'},codigo,ahora),false);
 });
+
+test('edad verificada distingue menores, mayores y fechas imposibles',async()=>{
+ const {edadVerificadaParaCuota}=await import('../server/cuotas-recordatorios.js');
+ assert.equal(edadVerificadaParaCuota('2008-12-18','2026-12-17'),17);
+ assert.equal(edadVerificadaParaCuota('2008-12-17','2026-12-17'),18);
+ assert.equal(edadVerificadaParaCuota('2026-02-30','2026-12-17'),null);
+ assert.equal(edadVerificadaParaCuota('2027-01-01','2026-12-17'),null);
+ assert.equal(edadVerificadaParaCuota('1900-01-01','2026-12-17'),null);
+});
+test('entorno de cuotas exige proyecto de pruebas distinto de producción',async()=>{
+ const {entornoCuotasAislado}=await import('../server/cuotas-recordatorios.js');
+ const env={VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'pruebas',ALTAMIRA_CUOTAS_FIREBASE_PRUEBAS_PROJECT_ID:'sandbox',ALTAMIRA_FIREBASE_PRODUCCION_PROJECT_ID:'live'};
+ assert.equal(entornoCuotasAislado(env,'sandbox'),true);
+ assert.equal(entornoCuotasAislado(env,'live'),false);
+ assert.equal(entornoCuotasAislado({...env,VERCEL_ENV:'production'},'sandbox'),false);
+ assert.equal(entornoCuotasAislado({...env,ALTAMIRA_FIREBASE_PRODUCCION_PROJECT_ID:'sandbox'},'sandbox'),false);
+ assert.equal(entornoCuotasAislado({...env,ALTAMIRA_FIREBASE_PRODUCCION_PROJECT_ID:undefined},'sandbox'),false);
+});
+test('cuota de menor sin consentimiento no consulta la cuenta del menor',async()=>{
+ const {resolverDestinatarioCuota}=await import('../server/cuotas-recordatorios.js');
+ const registros=new Map([['cuotas_club/q1',{archivado:false,datos:{jugadorPerfilId:'p1',jugador:'Prueba',estado:'pendiente',fecha:'2000-01-01',importe:20}}],['perfiles/p1',{rol:'Jugador',authUid:'u1',nombre:'Prueba'}],['fechas_nacimiento_privadas/p1',{authUid:'u1',fechaNacimiento:new Date().toISOString().slice(0,10),fechaVerificada:new Date().toISOString().slice(0,10)}]]);
+ const ref=p=>({collection:n=>ref(p+'/'+n),doc:n=>ref(p+'/'+n),get:async()=>({data:()=>registros.get(p)})});
+ const db={collection:n=>ref(n)},auth={getUser:async()=>assert.fail('No debe consultar cuenta del menor')};
+ assert.equal((await resolverDestinatarioCuota(db,auth,'q1')).motivo,'requiere_representante_autorizado');
+ assert.equal((await resolverDestinatarioCuota(db,auth,'q1',{permitirFamiliares:true})).motivo,'representante_no_confirmado');
+});

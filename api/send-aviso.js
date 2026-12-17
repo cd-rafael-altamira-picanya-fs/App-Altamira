@@ -1,4 +1,4 @@
-import { resolverDestinatarioCuota, reservarRecordatorioCuota } from '../server/cuotas-recordatorios.js';
+import { resolverDestinatarioCuota, reservarRecordatorioCuota, entornoCuotasAislado } from '../server/cuotas-recordatorios.js';
 import { createHmac } from 'node:crypto';
 import { readManagementCookie } from '../server/management-session.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
@@ -155,9 +155,11 @@ export default async function handler(req, res) {
 
     // Ruta privada independiente del envío colectivo.
     if (req.body?.accion === 'recordatorio_cuota') {
-      if (process.env.VERCEL_ENV !== 'preview' || process.env.VERCEL_GIT_COMMIT_REF !== 'pruebas' || process.env.ALTAMIRA_CUOTAS_ENVIO_HABILITADO !== 'true') return res.status(403).json({error:'Envío privado todavía no habilitado.'});
+      const proyecto = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || '{}').project_id;
+      if (!entornoCuotasAislado(process.env,proyecto) || process.env.ALTAMIRA_CUOTAS_ENVIO_HABILITADO !== 'true' || sesionGestion.profileId !== 'directiva') return res.status(403).json({error:'Envío privado todavía no habilitado en un entorno aislado.'});
+      const opciones = {permitirFamiliares:process.env.ALTAMIRA_CUOTAS_FAMILIARES_HABILITADO === 'true'};
       const registroId = String(req.body?.registroId || '');
-      const destino = await resolverDestinatarioCuota(adminDb,adminAuth,registroId);
+      const destino = await resolverDestinatarioCuota(adminDb,adminAuth,registroId,opciones);
       if (!destino.ok) return res.status(409).json({error:'Destinatario o cuota no elegible.',motivo:destino.motivo});
       const {accessToken,usuario} = await obtenerTokenAcceso(adminDb);
       const reserva = await reservarRecordatorioCuota(adminDb,registroId,decoded.uid,FieldValue);
@@ -165,7 +167,7 @@ export default async function handler(req, res) {
       const ref = adminDb.collection('cuotas_recordatorios_privados').doc(registroId);
       let iniciado = false;
       try {
-        const actual = await resolverDestinatarioCuota(adminDb,adminAuth,registroId);
+        const actual = await resolverDestinatarioCuota(adminDb,adminAuth,registroId,opciones);
         if (!actual.ok || actual.correo !== destino.correo) throw new Error('Destinatario cambiado');
         const raw = crearMensajeRaw({usuario,destinatarios:[actual.correo],titulo:'Comunicación privada del club',mensaje:'Por favor, contacta con la Directiva para revisar el estado de tus cuotas.',urgente:false,autor:sesionGestion.nombre});
         iniciado = true;
