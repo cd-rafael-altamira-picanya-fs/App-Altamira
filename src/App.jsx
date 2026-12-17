@@ -12466,7 +12466,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
             </div>
             <React.Suspense fallback={<p role="status">Cargando Hall of Fame…</p>}>
               <PremiosHallOfFame temporada={medallasDatos.temporadaActual}/>
-              <PremiosColectivos resultados={resultadosFfcv} temporada={medallasDatos.temporadaActual}/>
+              <PremiosColectivos resultados={resultadosFfcv} temporada={medallasDatos.temporadaActual} puedePrepararArenga={Boolean(puedePublicarAvisos)}/>
             </React.Suspense>
 
             <div id="premios-palmares" data-hall-destino tabIndex={-1} className="card" style={{padding:14,marginTop:12,background:'#102b55',border:'1px solid #CAAA35',color:'#fff'}}>
