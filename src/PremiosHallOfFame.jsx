@@ -76,11 +76,29 @@ const orgulloCamiseta=[
  ['🛡️','Defensor del escudo','Respeto y deportividad','Representar al club con respeto hacia compañeros, árbitros y rivales.'],
  ['👑','Altamira para siempre','Embajador/a Altamira','Compartir el legado y los valores del club; no implica obligación de continuar en él.']
 ];
+function AgradecimientoCompanero(){
+ const propuestas=[
+  ['🤝','Gracias por ayudarme','Gracias por ayudarme a mejorar. Tu apoyo hace más fuerte al equipo.'],
+  ['💙','Gracias por animar','Gracias por animarnos incluso en los momentos difíciles.'],
+  ['🛡️','Gracias por tu ejemplo','Gracias por demostrar respeto y deportividad en la pista.'],
+  ['⭐','Gracias por incluir','Gracias por hacer que todos nos sintamos parte del equipo.']
+ ];
+ const [elegido,setElegido]=React.useState('');
+ const propuesta=propuestas.find(([,titulo])=>titulo===elegido);
+ return <details>
+  <summary>🤝 De compañero a compañero</summary>
+  <p style={{fontSize:13}}>Elige un agradecimiento para compartir en persona o con ayuda del entrenador.</p>
+  <div role="group" aria-label="Elegir agradecimiento" style={{display:'grid',gap:6}}>{propuestas.map(([icono,titulo])=><button key={titulo} type="button" aria-pressed={elegido===titulo} onClick={()=>setElegido(titulo)} style={{minHeight:44,padding:8,border:(elegido===titulo?'2':'1')+'px solid #caaa35',borderRadius:8,background:elegido===titulo?'#385b83':'#193c65',color:'#f4d36a'}}>{icono} {titulo}</button>)}</div>
+  {propuesta&&<p role="status" style={{padding:10,border:'1px solid #8199b7',borderRadius:8,fontSize:13}}>{propuesta[2]}</p>}
+  <p style={{fontSize:11}}>Preparación voluntaria, sin destinatarios identificados, envío, votación ni almacenamiento. Si se desea un reconocimiento oficial, debe valorarlo el entrenador mediante el sistema existente.</p>
+ </details>;
+}
 function ReconocimientosFamilia(){
  return <section id="premios-familia" tabIndex={-1} data-hall-destino style={{textAlign:'left',border:'1px solid #caaa35',borderRadius:12,padding:12,margin:'12px 0',background:'#102b4e'}}>
   <h3 style={{textAlign:'center',margin:'0 0 8px'}}>💙 ORGULLO DE SER ALTAMIRA</h3>
   <p style={{fontSize:13}}>Los goles nos acercan a la victoria. Los valores nos convierten en una familia.</p>
   {reconocimientosFamilia.map(([icono,nombre,criterio])=><div className="hall-value" key={nombre}><span aria-hidden="true" style={{fontSize:26,textAlign:'center'}}>{icono}</span><div><strong>{nombre}</strong><p style={{fontSize:13,margin:'4px 0'}}>{criterio}</p></div></div>)}
+  <AgradecimientoCompanero/>
   <details>
    <summary>👕 ORGULLO DE VESTIR NUESTRA CAMISETA</summary>
    <p style={{fontSize:13}}>Seis símbolos de identidad inspirados en nuestros reconocimientos existentes.</p>
