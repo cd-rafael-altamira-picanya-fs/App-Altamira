@@ -261,6 +261,30 @@ function TrofeoVestuario({registros,abrirPremio}){
  </section>;
 }
 // Trayectoria orientativa: las etapas son propuestas de crecimiento, no rangos por medallas.
+function VestuarioSuenos(){
+ const objetivos=[
+  ['tecnica','⚽','Mejorar mi técnica','Elegir una habilidad y practicarla con ayuda del entrenador.'],
+  ['equipo','🤝','Ayudar a mi equipo','Encontrar una forma de incluir y apoyar a los compañeros.'],
+  ['confianza','🌟','Ganar confianza','Identificar un avance personal y celebrarlo sin comparaciones.'],
+  ['habitos','🛡️','Cuidar mis hábitos','Preparar el material, descansar y entrenar según mi disponibilidad y salud.']
+ ];
+ const [elegido,setElegido]=useState('');
+ const [paso,setPaso]=useState('');
+ const [momento,setMomento]=useState('semana');
+ const objetivo=objetivos.find(o=>o[0]===elegido);
+ return <details className="premios-no-print" style={{padding:13,border:'1px solid #caaa35',borderRadius:13,background:'#102b4e',color:'#fff'}}>
+  <summary style={{cursor:'pointer',fontSize:15,fontWeight:800,color:'#f4d36a'}}>✨ El vestuario de los sueños</summary>
+  <p style={{fontSize:12,color:'#fff'}}>Elige un sueño deportivo propio y un pequeño paso realista. No es una obligación ni una competición.</p>
+  <div role="group" aria-label="Elegir objetivo personal" style={{display:'grid',gap:6}}>{objetivos.map(([id,icono,nombre])=><button key={id} type="button" aria-pressed={elegido===id} onClick={()=>{setElegido(id);setPaso('');}} style={{padding:10,border:(elegido===id?'2':'1')+'px solid #caaa35',borderRadius:8,background:elegido===id?'#385b83':'#193c65',color:'#f4d36a'}}>{icono} {nombre}</button>)}</div>
+  {objetivo&&<div style={{marginTop:10,padding:10,background:'#193c65',borderRadius:9}}>
+   <strong style={{color:'#f4d36a'}}>{objetivo[2]}</strong><p style={{fontSize:12,color:'#fff'}}>{objetivo[3]}</p>
+   <label style={{display:'block',fontSize:12,color:'#fff'}}>Mi próximo paso (opcional, sin datos personales)<textarea rows={3} maxLength={240} value={paso} onChange={e=>setPaso(e.target.value)} style={{display:'block',width:'100%',boxSizing:'border-box',padding:8,background:'#102b4e',color:'#fff',border:'1px solid #8199b7',borderRadius:8}}/></label>
+   <label style={{display:'block',margin:'8px 0',fontSize:12,color:'#fff'}}>Quiero revisar mi objetivo <select value={momento} onChange={e=>setMomento(e.target.value)} style={{padding:6,background:'#102b4e',color:'#fff'}}><option value="semana">Esta semana</option><option value="mes">Este mes</option><option value="sin-plazo">A mi ritmo</option></select></label>
+   <button type="button" onClick={()=>{setElegido('');setPaso('');setMomento('semana');}} style={{padding:8,border:'1px solid #caaa35',borderRadius:8,background:'#102b4e',color:'#f4d36a'}}>Limpiar borrador</button>
+  </div>}
+  <p style={{fontSize:11,color:'#dbeafe'}}>Borrador privado de esta pantalla, sin almacenamiento ni envío. No crea recordatorios, no comparte objetivos ni registra cumplimiento. Se pierde al salir. Puedes comentarlo voluntariamente con tu entrenador.</p>
+ </details>;
+}
 function CaminoCampeonAltamira(){
  const etapas=[
  ['🌱','Nace una promesa','Descubre el juego, disfruta y aprende con el equipo.'],
@@ -891,7 +915,7 @@ export default function PremiosPanelComplementario({
 
   return (
     <section style={{display:'grid',gap:11,marginTop:14}}>
-      {soloVitrina ? <><SuperacionPersonal registros={registros}/><LegadoAltamira registros={registros} personal/><HistoriaPersonalAltamira registros={registros} abrirPremio={setPremioAbierto}/><ADNPersonalAltamira registros={registros}/><CaminoCampeonAltamira/><LeyendaFamiliaAltamira registros={registros}/><InsigniasFidelidad registros={registros}/><TrofeosLegendariosPersonales registros={registros}/><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:12}}>{registros.filter(p=>!p.archivado).map(p=>{const info=nombrePremio(p);return <button key={p.id} type="button" onClick={()=>setPremioAbierto(p)} style={{border:'1px solid #caaa35',borderRadius:14,padding:14,textAlign:'center',background:'#102b4e',color:'#fff'}}><span style={{display:'block',fontSize:42}}>{info.icono}</span><strong style={{color:'#f4d36a'}}>{info.nombre}</strong><p>{p.motivo}</p><small>{p.temporada}</small></button>})}</div>{jugadores.map(j=><button key={j.key} type="button" className="btn-primary" onClick={()=>setJugadorDiploma(j)}>Ver diploma</button>)}</> : null}
+      {soloVitrina ? <><SuperacionPersonal registros={registros}/><LegadoAltamira registros={registros} personal/><HistoriaPersonalAltamira registros={registros} abrirPremio={setPremioAbierto}/><ADNPersonalAltamira registros={registros}/><CaminoCampeonAltamira/><VestuarioSuenos/><LeyendaFamiliaAltamira registros={registros}/><InsigniasFidelidad registros={registros}/><TrofeosLegendariosPersonales registros={registros}/><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:12}}>{registros.filter(p=>!p.archivado).map(p=>{const info=nombrePremio(p);return <button key={p.id} type="button" onClick={()=>setPremioAbierto(p)} style={{border:'1px solid #caaa35',borderRadius:14,padding:14,textAlign:'center',background:'#102b4e',color:'#fff'}}><span style={{display:'block',fontSize:42}}>{info.icono}</span><strong style={{color:'#f4d36a'}}>{info.nombre}</strong><p>{p.motivo}</p><small>{p.temporada}</small></button>})}</div>{jugadores.map(j=><button key={j.key} type="button" className="btn-primary" onClick={()=>setJugadorDiploma(j)}>Ver diploma</button>)}</> : null}
 
       <style>{`
         /* Estilo corporativo de las tarjetas de reconocimientos, independiente del diploma. */
