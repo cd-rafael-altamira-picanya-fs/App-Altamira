@@ -431,6 +431,7 @@ export default function PantallaDetallePartidoSeleccionado({
             style={{
               display: 'grid',
               gridTemplateColumns: pestanasDisponibles.length > 1 ? 'repeat(2,minmax(0,1fr))' : '1fr',
+              gridAutoRows: '1fr',
               gap: 8,
               padding: '12px 0 16px',
               borderTop: '1px solid rgba(147, 197, 253, 0.2)'
@@ -453,19 +454,22 @@ export default function PantallaDetallePartidoSeleccionado({
                     fontWeight: 800,
                     minHeight: 44,
                     minWidth: 0,
-                    padding: '9px 5px',
+                    padding: '9px 10px',
                     cursor: 'pointer',
                     whiteSpace: 'normal',
                     overflowWrap: 'anywhere',
-                    textAlign: 'center',
-                    display: 'flex',
+                    textAlign: 'left',
+                    display: 'grid',
+                    gridTemplateColumns: '22px minmax(0,1fr)',
                     alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 7
+                    columnGap: 7,
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    lineHeight: 1.25
                   }}
                 >
-                  <span aria-hidden="true" style={{fontSize:16,lineHeight:1,flexShrink:0}}>{pestana.icono}</span>
-                  <span style={{minWidth:0}}>{pestana.label}</span>
+                  <span aria-hidden="true" style={{display:'grid',placeItems:'center',width:22,height:22,fontSize:16,lineHeight:1}}>{pestana.icono}</span>
+                  <span style={{minWidth:0,textAlign:'left',lineHeight:1.25}}>{pestana.label}</span>
                 </button>
               );
             })}
