@@ -113,3 +113,26 @@ export function conservarTarjetasActa(...fuentes){
  }
  return resultado.local.length||resultado.visitante.length?resultado:null;
 }
+
+/** Cronología derivada de los eventos del acta, sin inventar minutos ni marcadores. */
+export function construirCronologiaActa(goleadores,tarjetas){
+ const eventos=[];
+ const minutoEvento=valor=>{
+  const original=String(valor??'').trim();
+  const m=/^(\d{1,3})(?:\s*\+\s*(\d{1,2}))?\s*['′’]?$/.exec(original);
+  if(!m)return {minuto:original,orden:Infinity,adicional:0};
+  return {minuto:m[1]+(m[2]?'+'+m[2]:'')+"'",orden:Number(m[1]),adicional:Number(m[2]||0)};
+ };
+ for(const lado of ['local','visitante']){
+  for(const g of (Array.isArray(goleadores?.[lado])?goleadores[lado]:[])){
+   if(!g?.nombre)continue;
+   const minutos=String(g.minutos??'').split(',').map(x=>x.trim()).filter(Boolean);
+   for(const minuto of (minutos.length?minutos:['']))eventos.push({lado,nombre:g.nombre,tipo:'gol',ownGoal:g.ownGoal===true,...minutoEvento(minuto)});
+  }
+  for(const t of (Array.isArray(tarjetas?.[lado])?tarjetas[lado]:[])){
+   if(!t?.nombre||!['amarilla','doble_amarilla','roja'].includes(t.tarjeta))continue;
+   eventos.push({lado,nombre:t.nombre,tipo:t.tarjeta,...minutoEvento(t.minuto)});
+  }
+ }
+ return eventos.sort((a,b)=>a.orden===b.orden?a.adicional-b.adicional:a.orden-b.orden);
+}
