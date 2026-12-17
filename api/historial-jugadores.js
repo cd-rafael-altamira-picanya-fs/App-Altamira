@@ -762,7 +762,7 @@ export default async function handler(req, res) {
       const vinculo = (await db.collection('vinculos_convocatorias_privados').doc(jugadorId).get()).data();
       if (vinculo?.estado !== 'activo' || vinculo.perfilId !== perfil.id || vinculo.authUid !== user.uid) return res.status(200).json({ok:true,vinculado:false,registros:[]});
       const snap = await db.collection('medallas_jugadores').where('jugadorId','==',jugadorId).get();
-      const registros = snap.docs.filter(d=>!d.data().archivado).map(d=>{const m=d.data();return {id:d.id,medallaId:m.medallaId||'',motivo:m.motivo||'',categoria:m.categoria||'',temporada:m.temporada||'',fecha:m.fecha||'',jugadorNombre:m.jugadorNombre||'',acreditadoManual:m.origen==='manual'&&Boolean(m.concedidoPorPerfil)};});
+      const registros = snap.docs.filter(d=>!d.data().archivado).map(d=>{const m=d.data();return {id:d.id,medallaId:m.medallaId||'',motivo:m.motivo||'',categoria:m.categoria||'',temporada:m.temporada||'',fecha:m.fecha||'',jugadorNombre:m.jugadorNombre||'',acreditadoManual:m.origen==='manual'&&Boolean(m.concedidoPorPerfil),alcance:m.alcance||'',periodo:m.periodo||'',codActa:m.codActa||'',fechaPartido:m.fechaPartido||'',jornada:m.jornada||'',rival:m.rival||''};});
       return res.status(200).json({ok:true,vinculado:true,registros});
     }
 
@@ -1229,7 +1229,8 @@ export default async function handler(req, res) {
         'guardian-equipo', 'equipo-unido', 'ejemplo-deportivo', 'orgullo-equipo',
         'partidos-10', 'partidos-25', 'partidos-50', 'partidos-100',
         'temporada-completada', 'tres-temporadas', 'embajador-altamira',
-        'mejor-jugador-temporada', 'mejor-portero-temporada', 'revelacion-temporada'
+        'mejor-jugador-temporada', 'mejor-portero-temporada', 'revelacion-temporada',
+        'jugador-semana', 'jugador-mes', 'trofeo-vestuario-semanal', 'mvp-jornada', 'esfuerzo-jornada', 'companero-jornada'
       ]);
       const premiosSoloDirectiva = new Set([
         'compromiso-colectivo', 'espiritu-altamira', 'reconocimiento-directiva',
@@ -1265,6 +1266,43 @@ export default async function handler(req, res) {
         const year = now.getUTCFullYear();
         return now.getUTCMonth() >= 6 ? year + '/' + String(year + 1).slice(-2) : (year - 1) + '/' + String(year).slice(-2);
       })();
+      const semanales = new Set(['jugador-semana','trofeo-vestuario-semanal']);
+      const porPartido = new Set(['mvp-jornada','esfuerzo-jornada','companero-jornada']);
+      const periodica = semanales.has(medallaId)||medallaId==='jugador-mes'||porPartido.has(medallaId);
+      if ((periodica||medallaId==='mejor-jugador-temporada')&&motivo.length<30) return res.status(400).json({error:'Justifica la valoración deportiva y de valores con al menos 30 caracteres.'});
+      if(periodica){
+        const ahora=new Date();
+        const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(ahora);
+        let periodo='', alcance='', partidoDatos={};
+        if(semanales.has(medallaId)){
+          const lunes=new Date(hoy+'T12:00:00Z');lunes.setUTCDate(lunes.getUTCDate()-(lunes.getUTCDay()+6)%7);
+          periodo=lunes.toISOString().slice(0,10);alcance='semana';
+        }else if(medallaId==='jugador-mes'){periodo=hoy.slice(0,7);alcance='mes';}
+        else {
+          const partidoId=cleanPartidoId(req.body?.partidoId);
+          if(!partidoId)return res.status(400).json({error:'Selecciona un encuentro disputado.'});
+          const snap=await db.collection('partidos').doc(partidoId).get(), p=snap.data();
+          const raw=String(p?.fecha||p?.fechaPartido||p?.fechaISO||'').trim();
+          const local=/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(raw);
+          const fecha=local?local[3]+'-'+local[2].padStart(2,'0')+'-'+local[1].padStart(2,'0'):/^\d{4}-\d{2}-\d{2}$/.test(raw)?raw:'';
+          const f=new Date(fecha+'T12:00:00Z');
+          const acta=String(p?.codActa||'').trim();
+          const inicio=Number(temporada.slice(0,4));
+          if(!snap.exists||!convocatoriaCompatible(p,jugador)||!fecha||!Number.isFinite(f.getTime())||f.toISOString().slice(0,10)!==fecha||fecha>hoy||fecha<inicio+'-07-01'||fecha>(inicio+1)+'-06-30'||!['jugado','jugados'].includes(p?.estado)||p?.estadoFederativoEspecial||/aplaz|suspend|cancel|anulad/i.test(String(p?.estadoFederativoOriginal||''))||!/^\d{1,20}$/.test(acta)||p?.fuenteActa!=='Acta oficial FFCV')return res.status(400).json({error:'El encuentro debe estar disputado, con acta oficial guardada, de la misma categoría y temporada.'});
+          alcance='partido';periodo=acta;partidoDatos={partidoId,codActa:acta,fechaPartido:fecha,rival:String(p.rival||'').slice(0,100),jornada:String(p.jornada||'').slice(0,20)};
+        }
+        const id='periodico_'+createHash('sha256').update(JSON.stringify([jugadorId,medallaId,temporada,alcance,periodo])).digest('hex');
+        const ref=db.collection('medallas_jugadores').doc(id);
+        const guardado=await db.runTransaction(async tx=>{
+          const previo=await tx.get(ref);
+          if(previo.exists)return false;
+          tx.create(ref,{jugadorId,playerKey,jugadorNombre:nombre,categoria,medallaId,motivo,modalidad:'entrenador',temporada,origen:'manual',archivado:false,concedidoPor:user.management.nombre,concedidoPorPerfil:profileId,fecha:ahora.toISOString(),alcance,periodo,...partidoDatos,creadoEn:FieldValue.serverTimestamp()});
+          tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:profileId,actorRole:user.management.rol,action:'conceder_medalla_periodica',resource:'medallas_jugadores',resourceId:id,createdAt:FieldValue.serverTimestamp()});
+          return true;
+        });
+        if(!guardado)return res.status(409).json({error:'Ya existe un reconocimiento de este tipo para el jugador en este periodo o partido, incluso si fue retirado.'});
+        return res.status(201).json({ok:true,registroId:id,temporada,alcance,periodo});
+      }
       const existentes = await db.collection('medallas_jugadores').limit(2000).get();
       if (medallaId === 'adn-altamira') {
         const requeridas = ['nunca-se-rinde','superacion','espiritu-equipo','respeto','compromiso'];
