@@ -200,3 +200,27 @@ test('metadatos oficiales del acta conservan competición, grupo, jornada e inst
  assert.equal(extraerActaCompletaFfcv(fuente,'Equipo distinto','Equipo Visitante').metadatosActa,undefined);
  assert.equal(extraerMetadatosActaFfcv({jugadores:[{fecha:'01-01-2010',nombre:'Jugador'}],campo:'Por confirmar'}),null);
 });
+
+test('sincronización incremental reutiliza jornadas cerradas y futuras recientes, nunca errores',async()=>{
+ const {reutilizarJornadaFfcv}=await import('../src/actas-ffcv.js');
+ const ahora=Date.parse('2026-12-17T05:00:00Z');
+ const jornada={consultado:'2026-12-16T05:00:00Z',partidos:[{fecha:'21/11/2026',estado:'jugado'}]};
+ assert.equal(reutilizarJornadaFfcv(jornada,ahora),true);
+ assert.equal(reutilizarJornadaFfcv({...jornada,error:'HTTP 503'},ahora),false);
+ assert.equal(reutilizarJornadaFfcv({...jornada,partidos:[]},ahora),false);
+ assert.equal(reutilizarJornadaFfcv({...jornada,consultado:'2026-12-09T05:00:00Z'},ahora),false);
+ assert.equal(reutilizarJornadaFfcv({...jornada,partidos:[{fecha:'21/11/2026',estado:'pendiente',estadoFederativoEspecial:'aplazado'}]},ahora),false);
+ assert.equal(reutilizarJornadaFfcv({...jornada,consultado:'2026-12-17T04:30:00Z',partidos:[{fecha:'10/01/2027',estado:'pendiente'}]},ahora),true);
+});
+test('actas consultadas se conservan; cambio de resultado o caducidad exige nueva consulta',async()=>{
+ const {planActaFfcv}=await import('../src/actas-ffcv.js');
+ const ahora=Date.parse('2026-12-17T05:00:00Z');
+ const equipo={titulares:[{nombre:'A'}],cuerpoTecnico:[{nombre:'T'}]};
+ const acta={resultado:'1 - 0',actaMarcadorConsultado:'1-0',fuenteActa:'Acta oficial FFCV',revisionDisciplinaActa:3,actaLocal:equipo,actaVisitante:equipo,arbitros:[{nombre:'Árbitro'}],metadatosActa:{pabellon:'Pista'},goleadores:{local:[{nombre:'A',minutos:"9'"}],visitante:[]},actaConsultadaEn:'2026-12-17T04:00:00Z'};
+ assert.equal(planActaFfcv(acta,ahora),'reutilizada');
+ assert.equal(planActaFfcv({...acta,resultado:'2 - 0'},ahora),'consultar');
+ assert.equal(planActaFfcv({...acta,actaConsultadaEn:'2026-12-09T04:00:00Z'},ahora),'consultar');
+ assert.equal(planActaFfcv({...acta,arbitros:null},ahora),'parcial');
+ assert.equal(planActaFfcv({...acta,arbitros:null,actaConsultadaEn:'2026-12-16T20:00:00Z'},ahora),'consultar');
+ assert.equal(planActaFfcv({...acta,actaConsultadaEn:null},ahora),'consultar');
+});
