@@ -14327,10 +14327,21 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   <section className="card" aria-label="Carnet digital de jugador" style={{background:'linear-gradient(145deg,#102b4e,#07172c)',border:'2px solid #CAAA35',borderRadius:16,padding:18,color:'#fff',margin:'12px 0',overflowWrap:'anywhere'}}>
                     <div style={{color:'#f4d36a',fontWeight:800,textAlign:'center'}}>C.D. RAFAEL ALTAMIRA PICANYA</div>
                     <h3 style={{color:'#f4d36a',textAlign:'center',margin:'10px 0'}}>Carnet digital de jugador</h3>
-                    <div style={{display:'grid',gap:8,textAlign:'center'}}>
-                      <strong style={{fontSize:20}}>{perfil.nombre || 'Nombre pendiente'}</strong>
-                      <span>{perfil.categoria || 'Categoría pendiente'}</span>
-                      <span>Dorsal: {perfil.dorsal ?? 'Sin asignar'}</span>
+                    <div style={{position:'relative',isolation:'isolate',maxWidth:360,margin:'12px auto',padding:'18px 12px',border:'2px solid #caaa35',borderRadius:18,background:'radial-gradient(ellipse at 50% 28%,#345d87,#102b4e 56%,#08172c)',textAlign:'center',color:'#fff',overflow:'hidden'}}>
+                      <div aria-hidden="true" style={{position:'absolute',inset:7,border:'1px solid rgba(244,211,106,.35)',borderRadius:12,pointerEvents:'none',zIndex:-1}}/>
+                      <small style={{letterSpacing:2,color:'#f4d36a',fontWeight:800}}>ALTAMIRA · PLAYER CARD</small>
+                      <div style={{display:'flex',justifyContent:'center',alignItems:'center',margin:'14px 0 8px'}}>
+                        <svg viewBox="0 0 140 140" width="118" height="118" aria-hidden="true">
+                          <path d="M47 13L16 32L4 57L29 69L38 53V126H102V53L111 69L136 57L124 32L93 13Q70 32 47 13Z" fill="#204b78" stroke="#f4d36a" strokeWidth="3" strokeLinejoin="round"/>
+                          <path d="M47 13Q70 49 93 13M38 119H102" stroke="#d4af37" strokeWidth="3" fill="none"/>
+                          <path d="M51 47V111M89 47V111" stroke="#37608b" strokeWidth="5"/>
+                          <text x="70" y="93" fontSize="39" fontWeight="800" textAnchor="middle" fill="#f4d36a">{/^\d{1,2}$/.test(String(perfil.dorsal??''))?String(perfil.dorsal):'—'}</text>
+                        </svg>
+                      </div>
+                      <strong style={{display:'block',fontSize:'clamp(16px,5vw,23px)',color:'#f4d36a',overflowWrap:'anywhere'}}>{perfil.nombre || 'Nombre pendiente'}</strong>
+                      <div style={{margin:'8px auto',padding:'7px 10px',border:'1px solid #8199b7',borderRadius:8,background:'#193c65',color:'#fff'}}>{perfil.categoria || 'Categoría pendiente'}</div>
+                      <span style={{color:'#fff',fontSize:13}}>Dorsal: {perfil.dorsal ?? 'Sin asignar'}</span>
+                      <div style={{borderTop:'1px solid #caaa35',paddingTop:10,marginTop:12,color:'#f4d36a',fontSize:11,fontWeight:800}}>UN ESCUDO · UNA FAMILIA · UNA PASIÓN</div>
                     </div>
                     <p style={{fontSize:12,textAlign:'center',marginTop:14,color:'#dbe7f5'}}>Identificación interna del club · No sustituye la licencia federativa ni acredita su vigencia.</p>
                   </section>
