@@ -21,10 +21,10 @@ Aprobado por el usuario el 17/12/2026. Exclusivamente rama `pruebas`. Este docum
 | 3 | Retos individuales y colectivos | Retos adaptados a la edad, objetivos positivos y comprobación de evidencias. | Parcial: retos colectivos, misiones semanales y desafíos mensuales; falta gestión técnica de objetivos individuales. |
 | 4 | Barras de progreso de logros | Mostrar progreso real y próximo requisito sin dar por confirmado un dato ausente. | Código integrado: barras de progreso y siguiente objetivo; pendiente validar. |
 | 5 | Siete niveles de prestigio | Bronce 1, Plata 3, Oro 6, Platino 10, Diamante 20, Élite 30, Leyenda 50; conservar medallas. | Código integrado en vitrina privada: siete niveles por tipos distintos de medallas activas de la temporada; pendiente validar criterio, compilación y móvil. |
-| 6 | Celebraciones animadas | Confeti dorado, trofeo iluminado, sonido opcional; respetar movimiento reducido y evitar repetición. | Parcial: animación de copa voluntaria con movimiento reducido; faltan confeti y sonido opcional. |
+| 6 | Celebraciones animadas | Confeti dorado, trofeo iluminado, sonido opcional; respetar movimiento reducido y evitar repetición. | Código integrado: celebración voluntaria con copa, confeti dorado y sonido opcional; movimiento reducido; falta comprobar compilación y móvil. |
 | 7 | Premios de la semana y del mes | Reconocimientos justificados por técnicos, sin popularidad ni sesgos por puesto. | Parcial: vista semanal y mensual de reconocimientos concedidos; falta concesión periódica específica. |
 | 8 | Récords individuales y colectivos | Récords verificados por categoría, temporada y alcance. | Parcial: hitos personales reconocidos y estadísticas colectivas; faltan récords exactos e históricos. |
-| 9 | Carnet deportivo personalizado | Tarjeta estilo videojuego, datos autorizados y estadísticas fiables. | Parcial: carnet privado estilo tarjeta deportiva, dorsal y categoría; faltan estadísticas fiables integradas. |
+| 9 | Carnet deportivo personalizado | Tarjeta estilo videojuego, datos autorizados y estadísticas fiables. | Parcial: carnet privado con estadísticas de reconocimientos de temporada reutilizando la consulta autorizada; faltan estadísticas exactas de goles y partidos. |
 | 10 | Galería de trofeos por desbloquear | Colección visible con requisitos y estado conseguido/pendiente; no duplicar vitrina existente. | Código integrado: vitrina colectiva con requisitos y filtros; pendiente validar. |
 | 11 | Gala anual Altamira | Resumen de temporada, premios, títulos y diplomas existentes. | Parcial: gala con resumen, distinciones y acceso a diplomas; faltan títulos acreditados y validación. |
 | 12 | Balón de Oro Altamira | Distinción deportiva de temporada; criterio y validación técnica explícitos. | Parcial: presentación de Balón de Oro reutiliza premio de temporada, con criterios orientativos; falta validación técnica. |
@@ -36,14 +36,14 @@ Aprobado por el usuario el 17/12/2026. Exclusivamente rama `pruebas`. Este docum
 | 18 | Mi historia en el Altamira | Cronología de hitos reales y logros conservados. | Parcial: cronología privada de reconocimientos activos y legado; falta historial completo de trayectoria. |
 | 19 | Trofeo itinerante del vestuario | Distinción semanal con histórico y motivo, sin retirar premios previos. | Parcial: vista semanal histórica del premio del entrenador, con motivo y conservación; falta concesión recurrente específica. |
 | 20 | Gran desafío de temporada | Operación Gloria: objetivos colectivos adaptados a cada competición y edad. | Parcial: objetivos compartidos y propuestas diferenciadas para escolares y federados; falta selección y validación técnica. |
-| 21 | ADN Altamira | Coraje, ambición, unión, respeto y lealtad; distinción cuando se acrediten los cinco valores. | Parcial: valores, manifiesto y seguimiento privado de cinco valores mediante correspondencias orientativas; falta validar criterios y concesión autorizada. |
+| 21 | ADN Altamira | Coraje, ambición, unión, respeto y lealtad; distinción cuando se acrediten los cinco valores. | Código integrado: ADN independiente con cinco reconocimientos manuales de la misma temporada, motivo razonado y concesión de Directiva; falta validar ejecución y criterios con el club. |
 | 22 | El escudo que nos une | Reto de las cuatro categorías, metas comunes adaptadas al calendario. | Parcial: misión común de las cuatro categorías, próximos encuentros guardados y acceso al equipo; falta acreditar cumplimiento. |
-| 23 | Orgullo de vestir nuestra camiseta | Sangre azul, hermandad, corazón indomable, ejemplo, defensor del escudo, Altamira para siempre. | Parcial: seis símbolos vinculados al catálogo existente, con criterios; no son premios nuevos ni concesiones persistentes. |
+| 23 | Orgullo de vestir nuestra camiseta | Sangre azul, hermandad, corazón indomable, ejemplo, defensor del escudo, Altamira para siempre. | Código integrado: seis distinciones independientes con catálogo, vitrina y validación de servidor para Directiva; motivo razonado; pendiente verificar. |
 | 24 | Mentalidad de campeón | Mensajes positivos tras victoria, empate o derrota, sin presión ni castigo. | Código integrado: mensajes y reflexiones adaptados al resultado, con alternativa escolar; pendiente validar. |
 | 25 | Distinción de compañero a compañero | Agradecimientos positivos, moderación técnica, sin votaciones de popularidad, protección de menores. | Parcial: preparación voluntaria de agradecimientos sin datos de destinatario, envío ni votación; falta flujo de moderación y concesión. |
 | 26 | Arenga del vestuario | Mensaje del entrenador para su equipo antes del encuentro. | Parcial: borrador local de arenga por encuentro para perfiles con permiso de avisos; falta publicación específica al equipo, no se envía. |
 | 27 | Sala de trofeos de cada equipo | Vitrina colectiva con títulos, torneos, distinciones, rachas, récords y logros. | Parcial: sala por categoría integra vitrina, récords, hazañas y enlace a palmarés; faltan títulos y torneos acreditados. |
-| 28 | Leyenda de la Familia Altamira | Máxima distinción por trayectoria y valores; diferenciada de Leyenda Altamira existente. | Parcial: presentación de distinción diferenciada de Leyenda Altamira; faltan identificador, criterios definitivos y concesión autorizada. |
+| 28 | Leyenda de la Familia Altamira | Máxima distinción por trayectoria y valores; diferenciada de Leyenda Altamira existente. | Código integrado: Leyenda de la Familia independiente, con concesión de Directiva, motivo razonado y visualización privada; pendiente verificar criterios y ejecución. |
 | 29 | El camino del campeón | Nace una promesa, Guerrero, Estrella, Orgullo, Campeón de corazón y Leyenda; diferenciar trayectoria de niveles por medallas. | Parcial: seis etapas de crecimiento diferenciadas de prestigio; falta seguimiento privado voluntario y validación técnica. |
 | 30 | La conquista de las estrellas | Constelación colectiva: victorias, unión, esfuerzo, superación, deportividad y trayectoria. | Parcial: constelación colectiva de seis estrellas, victoria basada en objetivo común; faltan criterios y acreditación de las otras cinco. |
 | 31 | Premios sorpresa | Gol relámpago, gol decisivo final, remontada de tres, jornada perfecta, unión, recuperación, precisión y récord. | Parcial: sorpresas verificables del último encuentro (victoria a cero y récord observado); faltan eventos detallados y concesión autorizada. |
@@ -148,3 +148,12 @@ Falta acreditar eventos de acta y reconocimientos, álbum autorizado y valoraci�
 - `e25cede`: vestuario de los sueños, borrador local privado.
 
 Primera pasada por los 36 puntos terminada. No equivale a 36 funcionalidades completas. Siguiente fase: cerrar las carencias funcionales de cada fila parcial, comprobar permisos y privacidad, ejecutar pruebas y compilar; verificar el despliegue de pruebas antes de cualquier publicación definitiva. No se toca producción.
+
+
+### Segunda fase: bloque 6, 9, 21, 23 y 28
+
+- `eba66a9`: copa, confeti y sonido voluntario.
+- `0bcfeba`, `1e23468`, `ef38784`, `f0f5881`: siete distinciones especiales, catálogo y servidor.
+- `4fd145f`, `11fa540`, `c960bdd`: ADN validado en servidor y carnet con conteos de premios privados.
+
+No se han creado medallas reales ni ejecutado escrituras de Firestore en estas modificaciones. La validación de ADN reutiliza el conjunto de hasta 2000 medallas de la consulta existente; debe revisarse su alcance cuando crezca el historial. Quedan pendientes las estadísticas exactas de goles/partidos, pruebas, compilación y móvil.
