@@ -3699,6 +3699,7 @@ function combinarConCalendarioBase(basePartidos, partidosDetectados, categoria, 
         const visitante = Array.isArray(nuevo.visitante) && nuevo.visitante.length ? nuevo.visitante : (Array.isArray(previo.visitante) ? previo.visitante : []);
         return local.length || visitante.length ? { local, visitante } : null;
       })(),
+      tarjetas: det.tarjetas || basePt.tarjetas || null,
       actaLocal: det.actaLocal || basePt.actaLocal || null,
       actaVisitante: det.actaVisitante || basePt.actaVisitante || null,
       rival: rivalLimpio,
@@ -4548,7 +4549,7 @@ async function leerResultadosJornadaFfcv(body) {
     const porCodigo=new Map((lecturaActas.partidos||[]).map(p=>[String(p.codActa||''),p]));
     for(const j of jornadasFinales)j.partidos=(j.partidos||[]).map(p=>{
       const e=porCodigo.get(String(p.codActa||''));if(!e||e===p)return p;
-      return {...p,...(e.resultado?{resultado:e.resultado}:{}),...(e.actaLocal?{actaLocal:e.actaLocal}:{}),...(e.actaVisitante?{actaVisitante:e.actaVisitante}:{}),...(e.goleadores?{goleadores:e.goleadores}:{}),...(e.fuenteActa?{fuenteActa:e.fuenteActa}:{})};
+      return {...p,...(e.resultado?{resultado:e.resultado}:{}),...(e.actaLocal?{actaLocal:e.actaLocal}:{}),...(e.actaVisitante?{actaVisitante:e.actaVisitante}:{}),...(e.goleadores?{goleadores:e.goleadores}:{}),...(e.tarjetas?{tarjetas:e.tarjetas}:{}),...(e.fuenteActa?{fuenteActa:e.fuenteActa}:{})};
     });
   }
 
@@ -4852,7 +4853,7 @@ function extraerTarjetasActaFfcv(obj) {
  return salida.local.length||salida.visitante.length?salida:null;
 }
 
-function extraerActaCompletaFfcv(fuenteActa,equipoLocalEsperado,equipoVisitanteEsperado){
+export function extraerActaCompletaFfcv(fuenteActa,equipoLocalEsperado,equipoVisitanteEsperado){
  const obj=obtenerObjetoJsonActaFfcv(fuenteActa),fuente=obj?JSON.stringify(obj):String(fuenteActa||'').replace(/<!--[\s\S]*?-->/g,' ');
  const lk=['equipo_local','nombre_equipo_local','equipoLocal','nombreLocal','local_nombre'],vk=['equipo_visitante','nombre_equipo_visitante','equipoVisitante','nombreVisitante','visitante_nombre'];
  const local=buscarCampoObjetoActaFfcv(obj,lk,{texto:true})||lk.map(k=>leerCampoJsonActaFfcv(fuente,k)).find(Boolean)||'',visita=buscarCampoObjetoActaFfcv(obj,vk,{texto:true})||vk.map(k=>leerCampoJsonActaFfcv(fuente,k)).find(Boolean)||'';
@@ -5130,6 +5131,7 @@ export default async function handler(req, res) {
           jugadoresVisitante: lecturaDirecta.recuento?.visitante || 0,
           actaLocal: lecturaDirecta.actaLocal || null, actaVisitante: lecturaDirecta.actaVisitante || null,
           goleadores: lecturaDirecta.goleadores || null,
+          tarjetas: lecturaDirecta.tarjetas || null,
           diagnosticoEventosGoles: diagnosticarEventosGolesActaFfcv(descargaDirecta.html),
           consistenciaGoles: marcadorDirecto ? (golesDirectos === golesEsperados ? 'coincide' : 'revisar') : 'sin-marcador',
           motivo: lecturaDirecta.motivo || ''
@@ -5441,6 +5443,7 @@ export default async function handler(req, res) {
           urlPartido: urlPartidoFinal,
           urlOrigen: urlExitosa,
           goleadores: estado === 'jugados' ? item.actaExtra?.goleadores || null : null,
+          tarjetas: estado === 'jugados' ? item.actaExtra?.tarjetas || null : null,
           actaLocal: estado === 'jugados' ? item.actaExtra?.actaLocal || null : null,
           actaVisitante: estado === 'jugados' ? item.actaExtra?.actaVisitante || null : null
         };
@@ -5495,6 +5498,7 @@ export default async function handler(req, res) {
             actaLocal: oficial.actaLocal || previo.actaLocal || null,
             actaVisitante: oficial.actaVisitante || previo.actaVisitante || null,
             goleadores: oficial.goleadores || previo.goleadores || null,
+            tarjetas: oficial.tarjetas || previo.tarjetas || null,
             ...(oficial.fuenteActa ? { fuenteActa: oficial.fuenteActa } : {})
           };
         });

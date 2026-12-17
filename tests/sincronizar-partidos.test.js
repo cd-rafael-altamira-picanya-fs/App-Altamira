@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import handler, { obtenerCalendarioBaseCategoria } from '../api/sincronizar-partidos.js';
+import handler, { obtenerCalendarioBaseCategoria, extraerActaCompletaFfcv } from '../api/sincronizar-partidos.js';
 
 test('cada equipo usa únicamente su calendario de respaldo y Benjamín no hereda Alevín', () => {
   const casos = [
@@ -89,4 +89,15 @@ test('lee la clasificación de una pestaña FFCV y no duplica el partido del cal
   const partidosJ2 = (res.body?.partidos || []).filter((partido) => partido.fecha === '03/10/2026');
   assert.equal(partidosJ2.length, 1, 'el partido de la jornada 2 debe aparecer una sola vez');
   assert.equal(partidosJ2[0]?.resultado, '3 - 2');
+});
+
+test('acta oficial identifica tarjetas por equipo sin mezclar plantillas',()=>{
+ const fuente={equipo_local:'Equipo Local',equipo_visitante:'Equipo Visitante',tarjetas_local:[{nombre_jugador:'Jugador L',tipo_tarjeta:'amarilla',minuto:12}],tarjetas_visitante:[{nombre_jugador:'Jugador V',tipo_tarjeta:'roja',minuto:30}]};
+ const resultado=extraerActaCompletaFfcv(fuente,'Equipo Local','Equipo Visitante');
+ assert.deepEqual(resultado.tarjetas,{local:[{nombre:'Jugador L',tarjeta:'amarilla',minuto:'12'}],visitante:[{nombre:'Jugador V',tarjeta:'roja',minuto:'30'}]});
+ assert.equal(extraerActaCompletaFfcv(fuente,'Otro club','Equipo Visitante').tarjetas,undefined);
+});
+test('la ausencia de información de tarjetas no equivale a cero sanciones',()=>{
+ const resultado=extraerActaCompletaFfcv({equipo_local:'Equipo Local',equipo_visitante:'Equipo Visitante'},'Equipo Local','Equipo Visitante');
+ assert.equal(resultado.tarjetas,null);
 });
