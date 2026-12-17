@@ -17,27 +17,39 @@ const reflexiones={
  E:{titulo:'Seguir creciendo',accion:'Identificad qué funcionó y elegid con el entrenador una acción para mejorar.'},
  D:{titulo:'Volver con ilusión',accion:'Apoyaos, descansad y revisad una mejora concreta con el entrenador, sin buscar culpables.'}
 };
-// Celebración voluntaria, sin sonido, sin persistencia y sin conceder medallas.
+// Celebración voluntaria, sonido opcional, sin persistencia ni concesión de medallas.
 function CelebracionColectiva({equipo}){
  const [celebrando,setCelebrando]=useState(false);
- const timer=React.useRef(null);
- React.useEffect(()=>()=>clearTimeout(timer.current),[]);
+ const [sonido,setSonido]=useState(false);
+ const timer=React.useRef(null),audio=React.useRef(null);
+ React.useEffect(()=>()=>{clearTimeout(timer.current);if(audio.current)audio.current.close().catch(()=>{});},[]);
  const celebrar=()=>{
   clearTimeout(timer.current);
   setCelebrando(true);
   timer.current=setTimeout(()=>setCelebrando(false),1800);
+  if(sonido){
+   try{
+    const Audio=window.AudioContext||window.webkitAudioContext;
+    if(!Audio)return;
+    const ctx=audio.current||new Audio();audio.current=ctx;
+    const tocar=()=>{if(ctx.state!=='running')return;[523.25,659.25,783.99].forEach((hz,i)=>{const o=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+i*.12;o.type='sine';o.frequency.value=hz;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.035,t+.025);g.gain.exponentialRampToValueAtTime(.001,t+.19);o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+.2);});};
+    if(ctx.state==='suspended')ctx.resume().then(tocar).catch(()=>{});else tocar();
+   }catch{}
+  }
  };
  const logros=equipo.retos.filter(r=>r.conseguido);
  const victoria=equipo.ultimo?.resultado==='V';
  if(!victoria&&!logros.length)return null;
  return <section className="retos-celebracion" aria-label="Celebración de hitos del equipo">
   <span aria-hidden="true" className={celebrando?'retos-copa retos-copa-celebrando':'retos-copa'}>🏆</span>
+  {celebrando&&<div className="retos-confeti" aria-hidden="true">{Array.from({length:18},(_,i)=><span key={i} style={{left:(5+i*5.2)+'%',animationDelay:(i%4)*.08+'s',background:i%3===0?'#fff0ad':'#d4af37',transform:'rotate('+(i*29)+'deg)'}}/>)}</div>}
   <h4 style={{fontSize:19,margin:'4px 0'}}>{victoria?'¡VICTORIA ALTAMIRA!':'¡HITOS QUE DEJAN HUELLA!'}</h4>
   {victoria&&<p style={{margin:'6px 0'}}>Altamira {equipo.ultimo.gf}–{equipo.ultimo.gc} {equipo.ultimo.rival}</p>}
   {logros.length>0&&<p style={{margin:'6px 0'}}>{logros.length} de {equipo.retos.length} hitos alcanzados según los resultados guardados.</p>}
   <p style={{fontSize:13}}>¡Gracias a todo el equipo! Celebramos con humildad, respetamos al rival y seguimos creciendo juntos.</p>
   <button type="button" className="retos-celebrar-btn" onClick={celebrar} disabled={celebrando}> {celebrando?'¡Juntos hacemos historia!':'✨ Celebrar con el equipo'} </button>
-  <small role="status" style={{display:'block',marginTop:8}}>{celebrando?'¡Enhorabuena, familia Altamira!':'Celebración visual voluntaria · sin sonido.'}</small>
+  <label style={{display:'block',fontSize:12,marginTop:8}}><input type="checkbox" checked={sonido} disabled={celebrando} onChange={e=>setSonido(e.target.checked)}/> Activar sonido opcional</label>
+  <small role="status" style={{display:'block',marginTop:8}}>{celebrando?'¡Enhorabuena, familia Altamira!':'Celebración voluntaria · sonido desactivado por defecto.'}</small>
  </section>;
 }
 // Metas compartidas: cada categoría aporta al mismo objetivo, sin clasificar equipos.
@@ -142,7 +154,10 @@ export default function PremiosColectivos({resultados={},temporada='2026/27',pue
  .altamira-retos-colectivos .retos-logro[data-conseguido=true]{background:linear-gradient(145deg,#24476b,#102b4e)}
  .altamira-retos-colectivos .retos-distintivo{font-size:11px;font-weight:800;color:#f4d36a;border:1px solid #caaa35;border-radius:6px;padding:4px 6px;justify-self:start}
  @keyframes altamira-copa-celebrar{0%,100%{transform:scale(1)}35%{transform:scale(1.16) rotate(-5deg)}65%{transform:scale(1.08) rotate(5deg)}}
- @media(prefers-reduced-motion:reduce){.altamira-retos-colectivos .retos-copa-celebrando{animation:none}}
+ .altamira-retos-colectivos .retos-confeti{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+ .altamira-retos-colectivos .retos-confeti span{position:absolute;top:-12px;width:7px;height:12px;opacity:0;animation:altamira-confeti 1.4s ease-out 1}
+ @keyframes altamira-confeti{0%{opacity:0;translate:0 0}15%{opacity:1}85%{opacity:.9}100%{opacity:0;translate:12px 230px;rotate:220deg}}
+ @media(prefers-reduced-motion:reduce){.altamira-retos-colectivos .retos-copa-celebrando{animation:none}.altamira-retos-colectivos .retos-confeti{display:none}}
  .altamira-retos-colectivos .retos-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center;margin:10px 0}
  .altamira-retos-colectivos .retos-stats div{padding:8px 2px;background:#16365a;border-radius:9px}
  .altamira-retos-colectivos .retos-stats strong{display:block;font-size:23px}
