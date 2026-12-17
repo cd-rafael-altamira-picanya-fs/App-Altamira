@@ -56,3 +56,18 @@ test('resolución familiar comprueba autorización, revisión, huella y cuenta',
  solicitud.estado='aprobada_sin_acceso'; contacto.telefono='111111111';
  assert.equal((await resolverDestinatarioFamiliar(db,auth,'p1','u1')).ok,false);
 });
+
+test('aceptación familiar requiere código, identidad propia y vigencia',async()=>{
+ const {evaluarAceptacionFamiliar}=await import('../server/cuotas-recordatorios.js');
+ const {createHash}=await import('node:crypto');
+ const codigo='a'.repeat(48),ahora=1000;
+ const c={uid:'t1',email:'tutor@example.invalid',emailVerified:true,disabled:false};
+ const p={estado:'pendiente_aceptacion',authUid:'t1',jugadorUid:'p1',correo:c.email,caducaEnMs:2000,hashCodigo:createHash('sha256').update(codigo).digest('hex')};
+ assert.equal(evaluarAceptacionFamiliar(p,c,codigo,ahora),true);
+ assert.equal(evaluarAceptacionFamiliar(p,c,'b'.repeat(48),ahora),false);
+ assert.equal(evaluarAceptacionFamiliar(p,c,codigo,2000),false);
+ assert.equal(evaluarAceptacionFamiliar({...p,estado:'confirmada'},c,codigo,ahora),false);
+ assert.equal(evaluarAceptacionFamiliar({...p,jugadorUid:'t1'},c,codigo,ahora),false);
+ assert.equal(evaluarAceptacionFamiliar(p,{...c,emailVerified:false},codigo,ahora),false);
+ assert.equal(evaluarAceptacionFamiliar(p,{...c,email:'otro@example.invalid'},codigo,ahora),false);
+});

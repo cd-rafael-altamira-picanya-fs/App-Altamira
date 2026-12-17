@@ -1,3 +1,4 @@
+import { prepararConfirmacionFamiliar, aceptarConfirmacionFamiliar } from '../server/cuotas-recordatorios.js';
 import { convocatoriaCompatible } from '../server/convocatorias.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
@@ -228,6 +229,23 @@ export default async function handler(req, res) {
   res.setHeader('Referrer-Policy', 'no-referrer');
   try {
     const { auth, db } = services();
+
+    // La confirmación de familiares permanece desactivada hasta verificar un Firebase aislado de pruebas.
+    if (req.method === 'POST' && ['preparar-confirmacion-cuotas-familiar','aceptar-confirmacion-cuotas-familiar'].includes(req.body?.action)) {
+      const proyecto = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || '{}').project_id;
+      if (process.env.VERCEL_ENV !== 'preview' || process.env.VERCEL_GIT_COMMIT_REF !== 'pruebas' ||
+          process.env.ALTAMIRA_CUOTAS_FAMILIARES_HABILITADO !== 'true' || !proyecto ||
+          proyecto !== process.env.ALTAMIRA_CUOTAS_FIREBASE_PRUEBAS_PROJECT_ID)
+        return res.status(403).json({error:'Confirmación familiar no habilitada en este entorno.'});
+      const preparar = req.body.action === 'preparar-confirmacion-cuotas-familiar';
+      const user = await authorizeAttendance(req,auth,preparar);
+      if (user.error || (preparar ? user.management?.profileId !== 'directiva' : Boolean(user.management)) || req.body.confirmacion !== true)
+        return res.status(403).json({error:'Confirmación no autorizada.'});
+      const resultado = preparar
+        ? await prepararConfirmacionFamiliar(db,auth,{perfilId:req.body.perfilId,solicitudId:req.body.solicitudId,correo:req.body.correo,actorUid:user.uid,actorPerfil:user.management.profileId},FieldValue)
+        : await aceptarConfirmacionFamiliar(db,auth,{perfilId:req.body.perfilId,uid:user.uid,codigo:req.body.codigo},FieldValue);
+      return resultado.ok ? res.status(200).json(resultado) : res.status(409).json({error:'No se pudo confirmar. Comprueba los requisitos con Directiva.'});
+    }
 
     // Recogida privada de fecha de nacimiento para el propio jugador autenticado.
     if ((req.method === 'GET' && String(req.query?.tipo || '') === 'fecha-nacimiento') ||

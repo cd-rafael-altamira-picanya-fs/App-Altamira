@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
 // Validación pura: no realiza lecturas, escrituras ni envíos.
 export function evaluarCuotaParaRecordatorio(registro, jugador, hoy) {
@@ -120,4 +120,81 @@ export async function listarCandidatosRecordatorio(db, cursor = null, limite = 2
       typeof d.fecha === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.fecha) && d.fecha < hoy;
   }).map(doc => doc.id);
   return {candidatos, revisadas:pagina.size, siguiente:pagina.size === max ? pagina.docs[pagina.docs.length-1].id : null};
+}
+
+const correoNormalizado = v => String(v || '').trim().toLowerCase();
+const hashCodigo = v => createHash('sha256').update(v).digest('hex');
+const idPerfilValido = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,180}$/.test(v);
+const idSolicitudValido = v => typeof v === 'string' && /^[a-f0-9]{64}$/.test(v);
+const cuentaFamiliarValida = c => Boolean(c?.uid && c.disabled === false && c.emailVerified === true &&
+  /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(correoNormalizado(c.email)) &&
+  correoNormalizado(c.email) !== 'texterdgc@gmail.com');
+
+export function evaluarAceptacionFamiliar(pendiente, cuenta, codigo, ahora = Date.now()) {
+  if (!cuentaFamiliarValida(cuenta) || pendiente?.estado !== 'pendiente_aceptacion' ||
+      pendiente.authUid !== cuenta.uid || pendiente.jugadorUid === cuenta.uid ||
+      correoNormalizado(pendiente.correo) !== correoNormalizado(cuenta.email) ||
+      !Number.isSafeInteger(pendiente.caducaEnMs) || pendiente.caducaEnMs <= ahora ||
+      typeof codigo !== 'string' || !/^[a-f0-9]{48}$/.test(codigo) ||
+      typeof pendiente.hashCodigo !== 'string' || !/^[a-f0-9]{64}$/.test(pendiente.hashCodigo)) return false;
+  return timingSafeEqual(Buffer.from(pendiente.hashCodigo,'hex'),Buffer.from(hashCodigo(codigo),'hex'));
+}
+
+// Comprueba en una transacción los datos vigentes, no datos enviados por el navegador.
+async function leerVinculoFamiliar(tx, db, perfilId, solicitudId) {
+  const p = (await tx.get(db.collection('perfiles').doc(perfilId))).data();
+  const edad = (await tx.get(db.collection('fechas_nacimiento_privadas').doc(perfilId))).data();
+  const s = (await tx.get(db.collection('autorizaciones_familiares_privadas').doc(perfilId).collection('solicitudes').doc(solicitudId))).data();
+  if (p?.rol !== 'Jugador' || !p.authUid || p.gestionProfileId || edad?.authUid !== p.authUid ||
+      !edad.fechaNacimiento || edad.fechaNacimiento !== edad.fechaVerificada ||
+      s?.estado !== 'aprobada_sin_acceso' || s.finalidad !== 'comunicaciones_economicas' ||
+      !/^[A-Za-z0-9]{20}$/.test(s.revisionId || '') ||
+      !(s.contactoId === 'principal' || /^[a-f0-9]{64}$/.test(s.contactoId || ''))) return null;
+  const r = (await tx.get(db.collection('revisiones_representacion_privadas').doc(perfilId).collection('revisiones').doc(s.revisionId))).data();
+  if (r?.estado !== 'revision_documental_registrada' || r.contactoId !== s.contactoId) return null;
+  const c = s.contactoId === 'principal'
+    ? (await tx.get(db.collection('contactos_tutores_privados').doc(perfilId))).data()
+    : (await tx.get(db.collection('contactos_familiares_adicionales').doc(perfilId))).data()?.contactos?.find(x=>x.id===s.contactoId);
+  if (!c?.verificado || !['madre','padre','tutor_legal'].includes(c.relacion) ||
+      createHash('sha256').update(JSON.stringify([c.nombre,c.telefono,c.relacion])).digest('hex') !== r.huellaContacto) return null;
+  return {perfilId,jugadorUid:p.authUid,solicitudId,revisionId:s.revisionId,contactoId:s.contactoId,huellaContacto:r.huellaContacto};
+}
+
+export async function prepararConfirmacionFamiliar(db, auth, {perfilId,solicitudId,correo,actorUid,actorPerfil}, FieldValue) {
+  if (!idPerfilValido(perfilId) || !idSolicitudValido(solicitudId) || !actorUid || actorPerfil !== 'directiva' ||
+      typeof correo !== 'string' || correo.length > 254 || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(correoNormalizado(correo))) return {ok:false};
+  let cuenta;
+  try { cuenta = await auth.getUserByEmail(correoNormalizado(correo)); } catch (e) {
+    if (e?.code === 'auth/user-not-found') return {ok:false};
+    throw e;
+  }
+  if (!cuentaFamiliarValida(cuenta) || cuenta.uid === actorUid) return {ok:false};
+  const codigo = randomBytes(24).toString('hex');
+  const ref = db.collection('cuotas_destinatarios_familiares_privados').doc(perfilId);
+  const ok = await db.runTransaction(async tx => {
+    const v = await leerVinculoFamiliar(tx,db,perfilId,solicitudId);
+    const previo = await tx.get(ref);
+    if (!v || v.jugadorUid === cuenta.uid || previo.exists) return false;
+    tx.create(ref,{...v,authUid:cuenta.uid,correo:correoNormalizado(cuenta.email),estado:'pendiente_aceptacion',
+      hashCodigo:hashCodigo(codigo),caducaEnMs:Date.now()+86400000,creadoPor:actorUid,creadoEn:FieldValue.serverTimestamp()});
+    tx.create(db.collection('auditoria_seguridad').doc(),{actorUid,actorProfileId:actorPerfil,action:'preparar_confirmacion_cuotas_familiar',resource:'cuotas_destinatarios_familiares_privados',resourceId:perfilId,createdAt:FieldValue.serverTimestamp()});
+    return true;
+  });
+  return ok ? {ok:true,codigo} : {ok:false};
+}
+
+export async function aceptarConfirmacionFamiliar(db, auth, {perfilId,uid,codigo}, FieldValue) {
+  if (!idPerfilValido(perfilId) || !uid || typeof codigo !== 'string' || !/^[a-f0-9]{48}$/.test(codigo)) return {ok:false};
+  const cuenta = await auth.getUser(uid);
+  const ref = db.collection('cuotas_destinatarios_familiares_privados').doc(perfilId);
+  const ok = await db.runTransaction(async tx => {
+    const p = (await tx.get(ref)).data();
+    if (p?.perfilId !== perfilId || !evaluarAceptacionFamiliar(p,cuenta,codigo) || !idSolicitudValido(p.solicitudId)) return false;
+    const v = await leerVinculoFamiliar(tx,db,perfilId,p.solicitudId);
+    if (!v || Object.keys(v).some(k=>v[k]!==p[k])) return false;
+    tx.update(ref,{estado:'confirmada',hashCodigo:null,aceptadaEn:FieldValue.serverTimestamp()});
+    tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:uid,action:'aceptar_confirmacion_cuotas_familiar',resource:'cuotas_destinatarios_familiares_privados',resourceId:perfilId,createdAt:FieldValue.serverTimestamp()});
+    return true;
+  });
+  return {ok};
 }
