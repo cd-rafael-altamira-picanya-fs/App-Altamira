@@ -6111,12 +6111,59 @@ function deduplicarPerfilesLista(lista) {
   return Array.from(mapa.values());
 }
 
+function descargarDossierPatrocinioAltamira(){
+  // PDF vectorial local: sin bibliotecas, servidores ni datos personales.
+  const esc=valor=>String(valor).replace(/[\\()]/g,'\\export default function App() {').replace(/[^\x20-\x7e]/g,c=>'\\'+(c.charCodeAt(0)<=255?c.charCodeAt(0):63).toString(8).padStart(3,'0'));
+  const comandos=[];
+  const rect=(x,y,w,h,color)=>comandos.push(color+' rg '+[x,y,w,h].join(' ')+' re f');
+  const texto=(t,x,y,tam=11,negrita=false,color='0.08 0.16 0.28')=>comandos.push('BT /'+(negrita?'F2':'F1')+' '+tam+' Tf '+color+' rg 1 0 0 1 '+x+' '+y+' Tm ('+esc(t)+') Tj ET');
+  rect(0,0,595,842,'0.98 0.98 0.96');
+  rect(0,679,595,163,'0.06 0.14 0.25');
+  rect(0,675,595,4,'0.82 0.65 0.23');
+  texto('C.D. RAFAEL ALTAMIRA PICANYA F.S.',34,805,16,true,'0.95 0.83 0.45');
+  texto('DOSSIER DE COLABORACIÓN',34,768,27,true,'1 1 1');
+  texto('Haz crecer el deporte local con nosotros',34,737,18,true,'0.95 0.83 0.45');
+  texto('Temporada 2026/27 | Fútbol sala, formación y comunidad',34,706,11,false,'1 1 1');
+  texto('Una alianza con Picanya',34,646,17,true);
+  texto('Apoya el deporte base, el deporte femenino y la formación deportiva.',34,626);
+  texto('Cuatro categorías: Benjamín, Alevín, Juvenil y Promoción Valenta.',34,608);
+  texto('Modalidades de colaboración',34,576,17,true);
+  const modalidades=[
+    ['Patrocinador oficial','Colaboración principal y presencia destacada según acuerdo.'],
+    ['Oro','Presencia en soportes deportivos y digitales acordados.'],
+    ['Plata','Visibilidad digital y acciones de temporada acordadas.'],
+    ['Bronce','Una opción flexible para comercios y empresas locales.'],
+    ['Amigo del Altamira','Material, servicios, descuentos u otras ayudas.']
+  ];
+  modalidades.forEach(([a,b],i)=>{const y=553-i*43;rect(34,y-23,527,37,i%2?'0.94 0.95 0.96':'0.91 0.93 0.95');texto(a,43,y,12,true);texto(b,43,y-15,10.5);});
+  texto('¿En qué podemos colaborar?',34,326,17,true);
+  texto('Equipaciones, material, formación, torneos y desplazamientos.',34,306);
+  texto('Posible visibilidad: app, web, redes, carteles y eventos del club.',34,288);
+  texto('Las aportaciones, los espacios y las contraprestaciones se acuerdan',34,270);
+  texto('con Directiva y están sujetos a disponibilidad y permisos.',34,254);
+  texto('Reconocimiento Corazón de Oro Altamira',34,220,16,true);
+  texto('Una forma de agradecer a las empresas su compromiso con el club.',34,201);
+  rect(0,0,595,171,'0.06 0.14 0.25');
+  texto('HABLEMOS DE CÓMO COLABORAR',34,143,18,true,'0.95 0.83 0.45');
+  texto('Correo: altamirafutbolsala@gmail.com',34,116,12,false,'1 1 1');
+  texto('Teléfono / WhatsApp: 615 828 621',34,96,12,false,'1 1 1');
+  texto('Web: altamira-futbol-sala.webnode.es',34,76,12,false,'1 1 1');
+  texto('Propuesta informativa, sin compromiso ni tarifas preestablecidas.',34,37,10,false,'1 1 1');
+  const stream=comandos.join('\n')+'\n';
+  const objetos=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>','<< /Length '+stream.length+' >>\nstream\n'+stream+'endstream'];
+  let archivo='%PDF-1.4\n';const offsets=[0];
+  objetos.forEach((obj,i)=>{offsets.push(archivo.length);archivo+=(i+1)+' 0 obj\n'+obj+'\nendobj\n';});
+  const xref=archivo.length;archivo+='xref\n0 '+offsets.length+'\n0000000000 65535 f \n'+offsets.slice(1).map(n=>String(n).padStart(10,'0')+' 00000 n \n').join('')+'trailer\n<< /Size '+offsets.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF\n';
+  const url=URL.createObjectURL(new Blob([archivo],{type:'application/pdf'}));const a=document.createElement('a');a.href=url;a.download='Dossier-Patrocinio-Altamira-2026-27.pdf';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
 export default function App() {
   // Recuperar la pestaña seleccionada para que un refresco de página
   // (incluido deslizar hacia abajo en el móvil) no devuelva al usuario a Inicio.
   const [tab, setTabState] = useState(() => {
     const pestañasValidas = ['inicio', 'partidos', 'resultados-liga', 'plantilla', 'avisos', 'perfil', 'liga', 'patrocinadores', 'inscripciones', 'premios'];
     try {
+      if (new URLSearchParams(window.location.search).get('vista') === 'patrocinadores') return 'patrocinadores';
       const guardada = sessionStorage.getItem('cdra_tab_activa') || localStorage.getItem('cdra_tab_activa');
       return pestañasValidas.includes(guardada) ? guardada : 'inicio';
     } catch {
@@ -6126,6 +6173,7 @@ export default function App() {
   const setTab = (nuevaTab) => {
     const segura = nuevaTab === 'chat' ? 'partidos' : nuevaTab;
     setTabState(segura);
+    try {const u=new URL(window.location.href);if(u.searchParams.get('vista')==='patrocinadores'&&segura!=='patrocinadores'){u.searchParams.delete('vista');window.history.replaceState(window.history.state,'',u);}} catch {}
     guardarLocalSeguro('cdra_tab_activa', segura);
     try { sessionStorage.setItem('cdra_tab_activa', segura); } catch {}
   };
@@ -7262,6 +7310,8 @@ export default function App() {
   const [mostrarCambioClaveGestion, setMostrarCambioClaveGestion] = useState(false);
   const [mostrarAccesoPublico, setMostrarAccesoPublico] = useState(false);
   const [forzarOnboarding, setForzarOnboarding] = useState(false);
+  const [mostrarEnlacePatrocinio,setMostrarEnlacePatrocinio]=useState(false);
+  const [mensajeEnlacePatrocinio,setMensajeEnlacePatrocinio]=useState('');
   const [formColaborador, setFormColaborador] = useState({ empresa: '', contacto: '', telefono: '', email: '', tipo: '', mensaje: '', consentimiento: false, website: '' });
   const [enviandoColaborador, setEnviandoColaborador] = useState(false);
   const [codigoColaborador, setCodigoColaborador] = useState('');
@@ -13655,49 +13705,94 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
         {tab === 'inscripciones' && <React.Suspense fallback={<p role="status" className="info-card-sub">Cargando inscripciones…</p>}><InscripcionesPublicas esDirectiva={Boolean(isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId))} /></React.Suspense>}
 
         {tab === 'patrocinadores' && (
-          <section className="patrocinadores-page">
+          <section className="patrocinadores-page altamira-patrocinio-v2">
             <div className="section-header club-themed-header">
               <h2 className="section-title"><Handshake size={19} /> Patrocinadores</h2>
             </div>
 
-            <section className="patrocinadores-hero-pro">
-              <div className="patrocinadores-hero-copy">
-                <span className="patrocinadores-kicker">C.D. RAFAEL ALTAMIRA PICANYA F.S.</span>
-                <h3>El futuro del deporte también se construye en equipo.</h3>
-                <p>Invitamos a empresas, comercios y profesionales de Picanya y alrededores a formar parte de un proyecto que une fútbol sala, formación y comunidad.</p>
-                {!sesionIniciada && (
-                  <a className="patrocinadores-cta-principal"
-                    href="#formulario-colaboracion">
-                    <Handshake size={17} /> Hablemos de colaboración
-                  </a>
-                )}
-                <span className="patrocinadores-hero-note">Una alianza local. Un impacto que va más allá de la pista.</span>
+            <style>{`
+              .altamira-patrocinio-v2{display:grid;gap:14px;min-width:0;}
+              .altamira-patrocinio-v2 .ap-panel{background:linear-gradient(145deg,#193c65,#0b203b);border:1px solid #caaa35;border-radius:16px;padding:14px;min-width:0;box-sizing:border-box;color:#fff;overflow:hidden;}
+              html body #root .altamira-patrocinio-v2 :is(.ap-panel,.ap-panel p,.ap-panel span,.ap-panel li){color:#fff;-webkit-text-fill-color:currentColor;}
+              html body #root .altamira-patrocinio-v2 :is(.ap-panel h3,.ap-panel h4,.ap-panel strong,.ap-panel .ap-gold){color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;}
+              .altamira-patrocinio-v2 .ap-panel :is(h3,h4,p){margin:0 0 8px;line-height:1.35;overflow-wrap:anywhere;}
+              .altamira-patrocinio-v2 .ap-kicker{font-size:.72rem;letter-spacing:.08em;font-weight:800;}
+              .altamira-patrocinio-v2 .ap-hero{position:relative;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px;padding:0;align-items:stretch;}
+              .altamira-patrocinio-v2 .ap-copy{padding:16px;min-width:0;display:grid;align-content:center;gap:8px;}
+              .altamira-patrocinio-v2 .ap-copy h3{font-size:clamp(23px,4vw,36px);line-height:1.13;}
+              .altamira-patrocinio-v2 .ap-hero img{width:100%;height:100%;min-height:180px;object-fit:cover;display:block;border-left:3px solid #d5ad42;box-sizing:border-box;}
+              .altamira-patrocinio-v2 .ap-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:8px;}
+              .altamira-patrocinio-v2 .ap-grid-3{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));}
+              .altamira-patrocinio-v2 .ap-card{padding:11px;border:1px solid #aa914e;border-radius:12px;background:#1a3b61;min-width:0;display:grid;align-content:start;gap:5px;overflow-wrap:anywhere;}
+              .altamira-patrocinio-v2 .ap-card svg{color:#f4d36a;flex:none;}
+              html body #root .altamira-patrocinio-v2 .ap-panel .ap-card-light{background:#f4f7fb;color:#102b4e;}
+              html body #root .altamira-patrocinio-v2 .ap-panel .ap-card-light :is(strong,p,span){color:#102b4e!important;-webkit-text-fill-color:#102b4e!important;}
+              .altamira-patrocinio-v2 .ap-card-light svg{color:#a97b19;}
+              .altamira-patrocinio-v2 .ap-actions{display:flex;flex-wrap:wrap;gap:7px;align-items:center;}
+              html body #root .altamira-patrocinio-v2 .ap-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px 12px;border:1px solid #f4d36a;border-radius:24px;background:#102b4e!important;color:#fff!important;-webkit-text-fill-color:#fff!important;font-weight:750;font-size:.92rem;line-height:1.25;box-sizing:border-box;text-decoration:none;white-space:normal;cursor:pointer;text-align:center;}
+              html body #root .altamira-patrocinio-v2 .ap-primary{background:linear-gradient(135deg,#ffe38a,#e7b734)!important;color:#10213b!important;-webkit-text-fill-color:#10213b!important;}
+              .altamira-patrocinio-v2 .ap-action:focus-visible,.altamira-patrocinio-v2 summary:focus-visible{outline:2px solid #fff;outline-offset:3px;}
+              .altamira-patrocinio-v2 .ap-panel summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:700;color:#f4d36a;}
+              .altamira-patrocinio-v2 .ap-panel details{min-width:0;}
+              .altamira-patrocinio-v2 .ap-panel summary::after{content:'+';margin-left:auto;}
+              .altamira-patrocinio-v2 .ap-panel details[open] summary::after{content:'−';}
+              .altamira-patrocinio-v2 .ap-contacto{scroll-margin-top:160px;}
+              .altamira-patrocinio-v2 .ap-link-input{width:100%;min-width:0;box-sizing:border-box;font-size:16px;padding:8px;border-radius:8px;background:#fff;color:#102b4e;}
+              .altamira-patrocinio-v2 .ap-small{font-size:.82rem;line-height:1.4;}
+              .altamira-patrocinio-v2 .ap-directory{text-align:center;border:1px dashed #caaa35;border-radius:12px;padding:12px;}
+              @media(max-width:520px){.altamira-patrocinio-v2 .ap-hero{grid-template-columns:minmax(0,1fr);}.altamira-patrocinio-v2 .ap-hero img{height:170px;min-height:0;border-left:0;border-top:3px solid #d5ad42;object-position:center 45%;}.altamira-patrocinio-v2 .ap-copy{padding:13px;}.altamira-patrocinio-v2 .ap-actions .ap-action{flex:1 1 135px;}.altamira-patrocinio-v2 .ap-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.altamira-patrocinio-v2 .ap-grid-3{grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));}.altamira-patrocinio-v2 .ap-card{padding:9px;}.altamira-patrocinio-v2 .ap-card p{font-size:.86rem;}.altamira-patrocinio-v2 .patrocinadores-contacto-final{display:flex;flex-direction:column;align-items:center;text-align:center;}.altamira-patrocinio-v2 .patrocinadores-contacto-final>img{width:72px;height:72px;object-fit:contain;}}
+              @media(max-width:340px){.altamira-patrocinio-v2 .ap-grid{grid-template-columns:1fr;}}
+            `}</style>
+            <section className="ap-panel ap-hero">
+              <div className="ap-copy">
+                <span className="ap-kicker ap-gold">TEMPORADA 2026/27 · PICANYA</span>
+                <h3>Haz crecer el deporte local con nosotros</h3>
+                <p>No patrocines solo un equipo. Impulsa una familia. Una oportunidad para empresas y profesionales que creen en el deporte, la formación y la comunidad.</p>
+                <div className="ap-actions"><a className="ap-action ap-primary" href={sesionIniciada?'#contacto-patrocinio':'#formulario-colaboracion'}><Handshake size={18}/> Quiero colaborar <ArrowRight size={16}/></a><button type="button" className="ap-action" onClick={descargarDossierPatrocinioAltamira}><Info size={17}/> Descargar dossier PDF</button></div>
               </div>
-              <div className="patrocinadores-escudo-wrap">
-                <img className="patrocinadores-escudo"
-                  src="https://c78ee855be.cbaul-cdnwnd.com/d118c1f388c7253a2a247fc2967e9cfe/200000001-93b3f93b41/escudo-con-color.jpg?ph=c78ee855be"
-                  alt="Escudo oficial del C.D. Rafael Altamira Picanya Fútbol Sala" />
+              <img src="https://c78ee855be.cbaul-cdnwnd.com/d118c1f388c7253a2a247fc2967e9cfe/200000008-09e1d09e20/dando%20instruciones.jpg?ph=c78ee855be" alt="Jugadoras del Altamira durante una sesión deportiva" fetchPriority="high"/>
+            </section>
+            <section className="ap-panel">
+              <h3>¿Por qué colaborar?</h3>
+              <div className="ap-grid ap-grid-3">
+                {[[Award,'Visibilidad local','Acerca tu marca a la comunidad de Picanya.'],[Trophy,'Apoyo al deporte base','Impulsa la formación y el desarrollo deportivo.'],[Handshake,'Valores compartidos','Esfuerzo, respeto, igualdad y trabajo en equipo.']].map(([Icono,titulo,desc])=><article className="ap-card" key={titulo}><Icono size={23}/><strong>{titulo}</strong><p>{desc}</p></article>)}
+              </div>
+              <p className="ap-small" style={{marginTop:10}}>Cuatro categorías: Benjamín, Alevín, Juvenil y Promoción Valenta. Un escudo, una familia.</p>
+            </section>
+            <section className="ap-panel">
+              <h3>Formas de colaborar</h3>
+              <div className="ap-grid">
+                {[[Award,'Apoyo económico','Impulsa las actividades del club.'],[Trophy,'Material y equipamiento','Equipaciones y recursos deportivos.'],[Handshake,'Servicios profesionales','Pon tu experiencia al servicio del proyecto.'],[Calendar,'Patrocinio de eventos','Apoya torneos y actividades especiales.']].map(([Icono,titulo,desc])=><article className="ap-card ap-card-light" key={titulo}><Icono size={23}/><strong>{titulo}</strong><p>{desc}</p></article>)}
               </div>
             </section>
-
-            <section className="patrocinadores-manifiesto">
-              <div>
-                <span className="patrocinadores-etiqueta">NUESTRO PROYECTO</span>
-                <h3>Formamos deportistas.<br />Acompañamos personas.</h3>
-              </div>
-              <p>Creemos en el aprendizaje, el esfuerzo, la humildad, el compañerismo y la responsabilidad. Trabajamos para que cada entrenamiento sea una oportunidad de mejorar, convivir y disfrutar del fútbol sala.</p>
+            <section className="ap-panel">
+              <h3>Empresas que hacen equipo con nosotros</h3>
+              <div className="ap-directory"><Handshake size={28} color="#f4d36a"/><p><strong>Tu empresa puede estar aquí</strong></p><p className="ap-small">Mostraremos las empresas colaboradoras cuando sus acuerdos y permisos de publicación estén confirmados.</p><a className="ap-action ap-primary" href={sesionIniciada?'#contacto-patrocinio':'#formulario-colaboracion'}><Handshake size={18}/> Quiero colaborar <ArrowRight size={16}/></a></div>
             </section>
-
-            <section className="patrocinadores-foto-destacada">
-              <img
-                src="https://c78ee855be.cbaul-cdnwnd.com/d118c1f388c7253a2a247fc2967e9cfe/200000008-09e1d09e20/dando%20instruciones.jpg?ph=c78ee855be"
-                alt="Jugadoras del club escuchando indicaciones durante una sesión deportiva" />
-              <div className="patrocinadores-foto-texto">
-                <span>DEPORTE FEMENINO · FORMACIÓN · EQUIPO</span>
-                <strong>Más oportunidades.<br />Más deporte para todos y todas.</strong>
+            <section className="ap-panel">
+              <h3>Modalidades de patrocinio</h3>
+              <div className="ap-grid">
+                {[['👑','Patrocinador oficial','Colaboración principal y presencia destacada.'],['🥇','Oro','Presencia en soportes deportivos y digitales.'],['🥈','Plata','Visibilidad digital y acciones del club.'],['🥉','Bronce','Una opción flexible para comercios locales.'],['🤝','Amigo del Altamira','Material, servicios, descuentos u otras ayudas.']].map(([icono,titulo,desc])=><article className="ap-card" key={titulo}><strong>{icono} {titulo}</strong><p>{desc}</p></article>)}
               </div>
+              <p className="ap-small" style={{marginTop:9}}>Modalidades orientativas: las aportaciones y contraprestaciones se acuerdan con Directiva, según disponibilidad y permisos.</p>
+              <details><summary>Posibilidades de visibilidad para tu marca</summary><ul><li>Equipaciones, carteles y soportes del club.</li><li>Aplicación, web, redes y comunicaciones.</li><li>Torneos, actividades y gala anual.</li><li>Enlace a tu negocio, agradecimiento y resumen de acciones acordadas.</li></ul></details>
             </section>
-
+            <section className="ap-panel">
+              <h3>Juntos hacemos posible el futuro</h3>
+              <div className="ap-grid">
+                {[['👕','Equipa a nuestros jugadores','Equipaciones y material.'],['⚽','Impulsa el fútbol base','Recursos para entrenar.'],['💗','Deporte femenino','Más oportunidades para nuestras jugadoras.'],['🚌','Acompáñanos en el camino','Desplazamientos y torneos.'],['🏆','Construyendo campeones','Formación y desarrollo.']].map(([icono,titulo,desc])=><article className="ap-card" key={titulo}><strong>{icono} {titulo}</strong><p>{desc}</p></article>)}
+              </div><p className="ap-small" style={{marginTop:9}}>Propuestas de colaboración sujetas a confirmación del club; no son campañas de recaudación ni compromisos ya aprobados.</p>
+            </section>
+            <section className="ap-panel" style={{textAlign:'center'}}>
+              <Award size={38} color="#f4d36a"/>
+              <h3>Corazón de Oro Altamira</h3>
+              <p>Por creer en nuestros jugadores, apoyar nuestros sueños y formar parte de nuestra familia.</p>
+              <p className="ap-small">Propuesta de reconocimiento a empresas colaboradoras, previa aprobación de Directiva.</p>
+            </section>
+            <section className="ap-panel">
+              <details><summary>Nuestro proyecto y nuestros equipos</summary>
+                <h3>Formamos deportistas. Acompañamos personas.</h3>
+                <p>Creemos en el aprendizaje, el esfuerzo, la humildad, el compañerismo y la responsabilidad.</p>
             <section className="patrocinadores-galeria" style={{ margin: '22px 0', padding: '22px', borderRadius: 18, background: 'linear-gradient(145deg, rgba(16,35,62,.96), rgba(28,55,88,.92))', border: '1px solid rgba(202,170,53,.42)' }}>
               <div className="patrocinadores-seccion-cabecera">
                 <span className="patrocinadores-etiqueta" style={{ color: '#CAAA35', fontSize: 13, fontWeight: 900 }}>NUESTROS EQUIPOS</span>
@@ -13724,81 +13819,16 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               </div>
             </section>
 
-            <section className="patrocinadores-razones">
-              <div className="patrocinadores-seccion-cabecera">
-                <span className="patrocinadores-etiqueta">POR QUÉ SUMARTE</span>
-                <h3>Tu empresa puede marcar la diferencia</h3>
-                <p>Colaborar con el Altamira es apoyar el deporte de proximidad y asociar tu marca a valores que construyen comunidad.</p>
-              </div>
-              <div className="patrocinadores-razones-grid">
-                <article className="patrocinadores-razon">
-                  <span className="patrocinadores-numero">01</span>
-                  <Trophy size={23} />
-                  <strong>Impulso al deporte base</strong>
-                  <p>Contribuyes a que chicos y chicas puedan aprender, entrenar y disfrutar del fútbol sala.</p>
-                </article>
-                <article className="patrocinadores-razon">
-                  <span className="patrocinadores-numero">02</span>
-                  <Award size={23} />
-                  <strong>Compromiso con Picanya</strong>
-                  <p>Refuerzas el vínculo de tu negocio con las familias y la vida deportiva de nuestro entorno.</p>
-                </article>
-                <article className="patrocinadores-razon">
-                  <Handshake size={23} />
-                  <strong>Valores que representan</strong>
-                  <p>Tu marca se une al esfuerzo, el respeto, la igualdad y el trabajo en equipo.</p>
-                </article>
-              </div>
-            </section>
 
-            <section className="patrocinadores-formas">
-              <div className="patrocinadores-seccion-cabecera">
-                <span className="patrocinadores-etiqueta">CADA AYUDA CUENTA</span>
-                <h3>Hay muchas formas de colaborar</h3>
-                <p>Adaptamos cada propuesta a las posibilidades y objetivos de la empresa colaboradora.</p>
-              </div>
-              <div className="patrocinadores-formas-grid">
-                <div><strong>Apoyo económico</strong><span>Una aportación para respaldar la actividad y las necesidades deportivas del club.</span></div>
-                <div><strong>Material y equipamiento</strong><span>Ayuda con material deportivo, equipaciones u otros recursos acordados.</span></div>
-                <div><strong>Servicios profesionales</strong><span>Colaboración mediante servicios útiles para el funcionamiento del proyecto.</span></div>
-                <div><strong>Apoyo a iniciativas</strong><span>Participación en actividades o acciones concretas durante la temporada.</span></div>
-              </div>
+              </details>
             </section>
-
-            <section className="patrocinadores-visibilidad">
-              <div className="patrocinadores-visibilidad-imagen">
-                <img
-                  src="https://c78ee855be.cbaul-cdnwnd.com/d118c1f388c7253a2a247fc2967e9cfe/200000228-ebd81ebd83/2A3A7162.jpeg?ph=c78ee855be"
-                  alt="Pancarta del C.D. Rafael Altamira Picanya con el escudo y el lema del club" />
-              </div>
-              <div className="patrocinadores-visibilidad-copy">
-                <span className="patrocinadores-etiqueta">VISIBILIDAD PARA TU MARCA</span>
-                <h3>Que tu compromiso también se vea.</h3>
-                <p>Podemos estudiar conjuntamente distintas formas de dar visibilidad a las empresas colaboradoras, según el tipo de apoyo, los espacios disponibles y los permisos necesarios.</p>
-                <ul>
-                  <li>Presencia en soportes y comunicaciones del club.</li>
-                  <li>Reconocimiento en canales digitales oficiales.</li>
-                  <li>Colaboraciones vinculadas a actividades y eventos.</li>
-                  <li>Acuerdos de temporada adaptados a cada empresa.</li>
-                </ul>
-              </div>
+            <section className="ap-panel">
+              <h3>Comparte nuestro proyecto</h3>
+              <div className="ap-actions"><button type="button" className="ap-action" onClick={async()=>{const u=new URL(window.location.pathname,window.location.origin);u.searchParams.set('vista','patrocinadores');setMostrarEnlacePatrocinio(true);try{await navigator.clipboard.writeText(u.href);setMensajeEnlacePatrocinio('Enlace copiado.');}catch{setMensajeEnlacePatrocinio('Mantén pulsado el enlace para copiarlo.');}}}>Copiar enlace público</button><button type="button" className="ap-action" onClick={descargarDossierPatrocinioAltamira}>Descargar dossier PDF</button></div>
+              {mostrarEnlacePatrocinio&&<div style={{marginTop:8}}><input className="ap-link-input" aria-label="Enlace público de patrocinadores" readOnly value={window.location.origin+window.location.pathname+'?vista=patrocinadores'} onFocus={e=>e.target.select()}/><p role="status" className="ap-small">{mensajeEnlacePatrocinio}</p></div>}
+              <p className="ap-small" style={{marginTop:8}}>Comparte el enlace de esta versión del club con quien esté interesado en colaborar.</p>
             </section>
-
-            <section className="patrocinadores-colaboradores card">
-              <span className="patrocinadores-etiqueta">RED DE COLABORADORES</span>
-              <h3>Empresas que hacen equipo con nosotros</h3>
-              <p>Este espacio se reservará para mostrar a las empresas y comercios que se incorporen al proyecto.</p>
-              <div className="patrocinadores-plaza" style={{ background: "#ffffff", color: "#000000", padding: "22px 14px" }}>
-                <Handshake size={25} color="#b58b22" />
-                <strong style={{ display: "block", color: "#000000", fontSize: "20px", fontWeight: 900, lineHeight: 1.35, textAlign: "center", visibility: "visible", opacity: 1 }}>
-                  Tu empresa puede estar aquí
-                </strong>
-                <span style={{ display: "block", color: "#000000", fontSize: "16px", fontWeight: 700, lineHeight: 1.6, maxWidth: "520px", textAlign: "center", visibility: "visible", opacity: 1 }}>
-                  Queremos agradecer y dar visibilidad a cada entidad que apueste por el deporte local.
-                </span>
-              </div>
-            </section>
-
+            {sesionIniciada&&isAdmin&&['directiva','dani','sergio'].includes(perfil?.gestionProfileId)&&<section className="ap-panel"><h3>Gestión privada · Directiva</h3><div className="ap-actions"><button type="button" className="ap-action" onClick={()=>{setPerfilSubtab('colaboraciones');setTab('perfil');}}>Solicitudes recibidas</button><button type="button" className="ap-action" onClick={()=>{setPerfilSubtab('directiva-colaboradores');setTab('perfil');}}>Acuerdos y renovaciones</button></div></section>}
 {!sesionIniciada && (
             <section id="formulario-colaboracion" className="patrocinadores-formulario card">
               <div className="patrocinadores-seccion-cabecera">
@@ -13873,7 +13903,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
             </section>
             )}
 
-            <section className="patrocinadores-contacto-final">
+            <section id="contacto-patrocinio" className="patrocinadores-contacto-final ap-contacto">
               <img src="https://c78ee855be.cbaul-cdnwnd.com/d118c1f388c7253a2a247fc2967e9cfe/200000001-93b3f93b41/escudo-con-color.jpg?ph=c78ee855be"
                 alt="" />
               <div>
