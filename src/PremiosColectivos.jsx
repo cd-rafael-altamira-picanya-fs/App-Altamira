@@ -35,6 +35,26 @@ function CelebracionColectiva({equipo}){
   <small role="status" style={{display:'block',marginTop:8}}>{celebrando?'¡Enhorabuena, familia Altamira!':'Celebración visual voluntaria · sin sonido.'}</small>
  </section>;
 }
+// Metas compartidas: cada categoría aporta al mismo objetivo, sin clasificar equipos.
+function CaminoGloriaClub({club}){
+ const total=club.equipos.length;
+ const metas=[
+  {id:'inicio',icono:'🏆',nombre:'Cuatro equipos, una primera victoria',actual:club.equipos.filter(e=>e.victorias>=1).length,meta:total,unidad:'equipos',detalle:'Una victoria registrada en cada categoría.'},
+  {id:'fuego',icono:'🔥',nombre:'Un club imparable',actual:club.equipos.filter(e=>e.mejorVictorias>=3).length,meta:total,unidad:'equipos',detalle:'Una racha registrada de tres victorias en cada categoría.'},
+  {id:'coleccion',icono:'👑',nombre:'La colección del club',actual:club.logros,meta:club.equipos.reduce((n,e)=>n+e.retos.length,0),unidad:'hitos',detalle:'Sumar los hitos de la vitrina de las cuatro categorías.'}
+ ];
+ return <section aria-label="Objetivos colectivos de temporada" style={{margin:'14px 0',padding:12,border:'1px solid #caaa35',borderRadius:14,background:'#102b4e'}}>
+  <h4 style={{textAlign:'center',fontSize:18,margin:'0 0 6px'}}>👑 CAMINO HACIA LA GLORIA</h4>
+  <p style={{textAlign:'center',fontSize:13}}>Una temporada, cuatro equipos, un objetivo compartido.</p>
+  <div style={{display:'grid',gap:9}}>{metas.map(m=><article key={m.id} className="retos-logro" data-conseguido={m.actual>=m.meta}>
+   <strong>{m.icono} {m.nombre}</strong>
+   <small>{m.detalle}</small>
+   <small>{m.actual}/{m.meta} {m.unidad} · {m.actual>=m.meta?'¡Objetivo alcanzado!':barra(m.actual,m.meta)+' %'}</small>
+   <div className="retos-progreso" role="progressbar" aria-label={m.nombre} aria-valuemin={0} aria-valuemax={m.meta} aria-valuenow={m.actual}><div style={{width:barra(m.actual,m.meta)+'%'}}/></div>
+  </article>)}</div>
+  <p style={{fontSize:12,marginBottom:0}}>Metas orientativas, no exigencias ni criterios de selección. Se calculan con marcadores guardados; las categorías escolares pueden no disponer de resultados verificables. Ningún equipo pierde reconocimientos por ello. Celebramos el esfuerzo, la mejora y la unión de todos.</p>
+ </section>;
+}
 export default function PremiosColectivos({resultados={},temporada='2026/27'}){
  const [clave,setClave]=useState('juvenil');
  const [filtroVitrina,setFiltroVitrina]=useState('todos');
@@ -84,6 +104,7 @@ export default function PremiosColectivos({resultados={},temporada='2026/27'}){
  <p style={{textAlign:'center',fontSize:13}}>Cuatro equipos, una familia. Cada victoria del Altamira cuenta.</p>
  <div className="retos-stats">{[[club.victorias,'Victorias'],[club.partidos,'Resultados'],[club.logros,'Hitos calculados']].map(([n,t])=><div key={t}><strong>{n}</strong><small>{t}</small></div>)}</div>
  <small>Balance de marcadores oficiales guardados de 2026/27; puede estar incompleto. No es un palmarés ni concede trofeos persistentes.</small>
+ <CaminoGloriaClub club={club}/>
  <nav className="retos-tabs" aria-label="Categoría de retos">{club.equipos.map(e=><button key={e.clave} type="button" aria-pressed={e.clave===clave} onClick={()=>setClave(e.clave)}>{e.nombre}</button>)}</nav>
  <h4 style={{fontSize:18,margin:'12px 0 4px'}}>{equipo.nombre} · Camino hacia la gloria</h4>
  {equipo.escolar&&<p style={{fontSize:12}}>Los 0–0 de competición escolar no se interpretan como empates ni victorias reales si el marcador no está confirmado. Los retos pueden requerir validación del entrenador.</p>}
