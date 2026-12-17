@@ -56,3 +56,19 @@ export async function resolverDestinatarioCuota(db, auth, registroId) {
   const cuenta = await auth.getUser(jugador.authUid);
   return evaluarDestinatarioTitular(jugador,cuenta,fecha.fechaNacimiento,hoy);
 }
+
+ // Reserva conservadora: un recordatorio por cuota, sin reintentos automáticos.
+ // Solo llamar tras autorizar gestión y validar destinatario en servidor.
+export async function reservarRecordatorioCuota(db, registroId, actorUid, FieldValue) {
+  if (!/^[A-Za-z0-9_-]{1,180}$/.test(registroId || '') || !actorUid) throw new Error('Reserva no válida.');
+  const cuotaRef = db.collection('cuotas_club').doc(registroId);
+  const envioRef = db.collection('cuotas_recordatorios_privados').doc(registroId);
+  return db.runTransaction(async tx => {
+    const cuota = (await tx.get(cuotaRef)).data();
+    const previo = await tx.get(envioRef);
+    if (!cuota || cuota.archivado !== false || !['pendiente','parcial'].includes(cuota.datos?.estado)) return {ok:false,motivo:'cuota_no_pendiente'};
+    if (previo.exists) return {ok:false,motivo:'recordatorio_ya_reservado'};
+    tx.create(envioRef,{estado:'reservado',registroId,actorUid,creadoEn:FieldValue.serverTimestamp()});
+    return {ok:true};
+  });
+}
