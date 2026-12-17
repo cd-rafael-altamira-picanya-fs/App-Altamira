@@ -39,5 +39,7 @@ jobs:
         run: node --test tests/pizarra-tactica.test.mjs
       - name: Probar gestión de eventos deportivos
         run: node --test tests/eventos-deportivos.test.mjs
+      - name: Probar calculadora local de Firebase
+        run: node --test tests/consumo-firebase.test.mjs
       - name: Compilar aplicacion
         run: npm run build

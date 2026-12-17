@@ -1,3 +1,4 @@
+import { LIMITES_FIRESTORE, calcularConsumoFirestore } from './consumo-firebase.js';
 import { estadosEventoDisponibles } from '../server/eventos-deportivos.js';
 import { SISTEMAS_PIZARRA, crearPizarra, moverFicha, registrarCambioPizarra, deshacerPizarra, rehacerPizarra } from './pizarra-tactica.js';
 import { convocatoriaCompatible } from '../server/convocatorias.js';
@@ -5653,25 +5654,25 @@ function AvatarCircular({ src, alt, letra, tamano = 48 }) {
 }
 
 function PanelConsumoFirebaseAltamira(){
-  const limites=[['lecturas','Lecturas de documentos',50000],['escrituras','Escrituras de documentos',20000],['eliminaciones','Eliminaciones de documentos',20000]];
   const [valores,setValores]=useState({});
+  const formato=n=>n.toLocaleString('es-ES',{maximumFractionDigits:4});
+  const estados={limite:'Límite de referencia alcanzado',alto:'Consumo elevado',aviso:'Aviso preventivo',normal:'Por debajo del umbral de aviso'};
   return <section className="card form-box">
     <h3 style={{color:'#f4d36a'}}>Control del consumo gratuito de Firebase</h3>
-    <p className="info-card-sub">Calculadora orientativa del consumo diario de Firestore. Introduce los datos de la consola del proyecto; esta pantalla no consulta Firebase ni mide el consumo real automáticamente.</p>
+    <p className="info-card-sub">Calculadora orientativa de Firestore Standard. Introduce los datos de la consola del proyecto; esta pantalla no consulta Firebase ni mide el consumo real automáticamente.</p>
     <a href="https://console.firebase.google.com/" target="_blank" rel="noopener noreferrer" style={{color:'#7dd3fc'}}>Consultar consola oficial de Firebase</a>
-    {limites.map(([id,nombre,limite])=>{
+    {LIMITES_FIRESTORE.map(([id,nombre,limite,periodo,entero])=>{
       const raw=valores[id]??'';
-      const n=Number(raw);
-      const valido=raw!==''&&Number.isSafeInteger(n)&&n>=0;
-      const porcentaje=valido?n/limite*100:0;
+      const resultado=calcularConsumoFirestore(raw,limite,entero);
       return <div key={id} style={{padding:10,border:'1px solid rgba(202,170,53,.4)',borderRadius:10}}>
-        <label>{nombre}<input className="field-input" type="number" min="0" step="1" value={raw} onChange={e=>setValores(p=>({...p,[id]:e.target.value}))}/></label>
-        <p>Referencia diaria: {limite.toLocaleString('es-ES')}</p>
-        {valido?<><progress max="100" value={Math.min(100,porcentaje)} style={{width:'100%'}}/><p role="status" style={{color:porcentaje>=80?'#ffb4b4':'inherit'}}>{porcentaje.toLocaleString('es-ES',{maximumFractionDigits:1})}% · {porcentaje>=100?'Límite de referencia alcanzado':porcentaje>=80?'Consumo elevado':'Por debajo del umbral de aviso'} · Restantes: {Math.max(0,limite-n).toLocaleString('es-ES')}</p></>:<p className="info-card-sub">Sin datos válidos introducidos.</p>}
+        <label>{nombre}<input className="field-input" type="number" min="0" step={entero?'1':'any'} value={raw} onChange={e=>setValores(p=>({...p,[id]:e.target.value}))}/></label>
+        <p>Referencia gratuita: {formato(limite)} {entero?'documentos':'GiB'} / {periodo}</p>
+        {resultado?<><progress max="100" value={Math.min(100,resultado.porcentaje)} aria-label={nombre} style={{width:'100%'}}/><p role="status" style={{color:resultado.estado==='limite'||resultado.estado==='alto'?'#ffb4b4':resultado.estado==='aviso'?'#f4d36a':'inherit'}}>{formato(resultado.porcentaje)}% · {estados[resultado.estado]} · Restantes: {formato(resultado.restante)} {entero?'documentos':'GiB'}</p></>:<p className="info-card-sub">Sin datos válidos introducidos.</p>}
       </div>;
     })}
     <button type="button" className="btn-rsvp" onClick={()=>setValores({})}>Limpiar estimación</button>
-    <p className="info-card-sub">Los límites son referencias de la cuota gratuita de Firestore, no incluyen almacenamiento, transferencia, autenticación ni otros servicios. Confirma los límites vigentes y el consumo de todo el proyecto en la consola oficial. Los avisos son locales y no se envían automáticamente.</p>
+    <p className="info-card-sub">Avisos locales: 60%, 80% y 100%. Las operaciones diarias se restablecen aproximadamente a medianoche del Pacífico; la transferencia es mensual y el almacenamiento es total. Solo una base de datos por proyecto puede acogerse a la cuota gratuita. No se incluyen autenticación, otros servicios ni funciones de pago. Esta calculadora no activa facturación ni impide superar cuotas.</p>
+    <a href="https://firebase.google.com/docs/firestore/quotas?hl=es" target="_blank" rel="noopener noreferrer" style={{color:'#7dd3fc'}}>Consultar límites oficiales de Firestore</a>
   </section>;
 }
 
