@@ -68,3 +68,12 @@ test('récords observados conservan todos los empates y excluyen encuentros no v
  assert.equal(margen.valor,4);assert.deepEqual(margen.evidencias.map(f=>f.id),['1003']);
  assert.deepEqual(calcularEquipoPremios({},'juvenil',hoy).records,[]);
 });
+
+
+test('sorpresas verificables sólo usan el último encuentro válido',()=>{
+ const cache={'juvenil-1':bloque('juvenil',1,'3-1'),'juvenil-2':bloque('juvenil',2,'4-0'),'juvenil-3':bloque('juvenil',3,'9-0',{fecha:'2026-12-20'})};
+ const e=calcularEquipoPremios(cache,'juvenil',hoy);
+ assert.deepEqual(e.sorpresas.map(s=>s.id),['victoria-cero','record-observado']);
+ assert.ok(e.sorpresas.every(s=>s.partido.id==='1002'));
+ assert.deepEqual(calcularEquipoPremios({},'juvenil',hoy).sorpresas,[]);
+});
