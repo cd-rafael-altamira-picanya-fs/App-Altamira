@@ -1,3 +1,4 @@
+import { resolverDestinatarioCuota, reservarRecordatorioCuota } from '../server/cuotas-recordatorios.js';
 import { createHmac } from 'node:crypto';
 import { readManagementCookie } from '../server/management-session.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
@@ -151,6 +152,31 @@ export default async function handler(req, res) {
     const credGestion = (await adminDb.collection('gestion_seguridad').doc('perfiles').get()).data()?.credenciales?.[sesionGestion.profileId];
     if (!credGestion || (credGestion.sessionVersion || 0) !== (sesionGestion.sessionVersion || 0) || credGestion.mustChangePassword !== false) return res.status(403).json({error:'Sesión individual no vigente o contraseña pendiente de actualizar.'});
     const perfilAutor = { nombre: sesionGestion.nombre };
+
+    // Ruta privada independiente del envío colectivo.
+    if (req.body?.accion === 'recordatorio_cuota') {
+      if (process.env.VERCEL_ENV !== 'preview' || process.env.VERCEL_GIT_COMMIT_REF !== 'pruebas' || process.env.ALTAMIRA_CUOTAS_ENVIO_HABILITADO !== 'true') return res.status(403).json({error:'Envío privado todavía no habilitado.'});
+      const registroId = String(req.body?.registroId || '');
+      const destino = await resolverDestinatarioCuota(adminDb,adminAuth,registroId);
+      if (!destino.ok) return res.status(409).json({error:'Destinatario o cuota no elegible.',motivo:destino.motivo});
+      const {accessToken,usuario} = await obtenerTokenAcceso(adminDb);
+      const reserva = await reservarRecordatorioCuota(adminDb,registroId,decoded.uid,FieldValue);
+      if (!reserva.ok) return res.status(409).json({error:'Recordatorio no disponible.',motivo:reserva.motivo});
+      const ref = adminDb.collection('cuotas_recordatorios_privados').doc(registroId);
+      let iniciado = false;
+      try {
+        const actual = await resolverDestinatarioCuota(adminDb,adminAuth,registroId);
+        if (!actual.ok || actual.correo !== destino.correo) throw new Error('Destinatario cambiado');
+        const raw = crearMensajeRaw({usuario,destinatarios:[actual.correo],titulo:'Comunicación privada del club',mensaje:'Por favor, contacta con la Directiva para revisar el estado de tus cuotas.',urgente:false,autor:sesionGestion.nombre});
+        iniciado = true;
+        await enviarPorGmail(accessToken,raw);
+        await ref.update({estado:'enviado',actualizadoEn:FieldValue.serverTimestamp()});
+        return res.status(200).json({ok:true});
+      } catch {
+        await ref.update({estado:iniciado?'revision_manual':'fallido',actualizadoEn:FieldValue.serverTimestamp()}).catch(()=>{});
+        return res.status(500).json({error:'Envío no confirmado. Requiere revisión; no se repetirá automáticamente.'});
+      }
+    }
 
     const avisoId = String(req.body?.avisoId || '').trim();
     const titulo = String(req.body?.titulo || '').trim().slice(0, 180);
