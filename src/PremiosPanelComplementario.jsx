@@ -232,6 +232,56 @@ function InsigniasFidelidad({registros}){
  </details>;
 }
 // Reconocimientos de técnicos por fecha de concesión, no por votaciones ni clasificación.
+// Los reconocimientos actuales no incluyen un identificador de encuentro.
+function PodioJornada({registros,abrirPremio}){
+ const grupos=[['🏆','MVP',['mvp']],['💪','Esfuerzo',['nunca-se-rinde','superacion']],['🤝','Compañerismo',['mejor-companero','espiritu-equipo']]];
+ const [dia,setDia]=useState('');
+ const formato=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'});
+ const vistos=new Set();
+ const datos=registros.flatMap(p=>{
+  if(!p||p.archivado||p.origen!=='manual'||!p.id||vistos.has(String(p.id))||!p.concedidoPorPerfil||!grupos.some(([, ,ids])=>ids.includes(p.medallaId)))return [];
+  if(typeof p.fecha!=='string'||!/^\d{4}-\d{2}-\d{2}T/.test(p.fecha))return [];
+  const f=new Date(p.fecha);
+  if(!Number.isFinite(f.getTime())||f.getTime()>Date.now())return [];
+  vistos.add(String(p.id));return [{p,dia:formato.format(f)}];
+ });
+ const dias=[...new Set(datos.map(d=>d.dia))].sort().reverse();
+ const elegido=dias.includes(dia)?dia:dias[0];
+ return <section className="premios-no-print" style={{padding:13,border:'1px solid #caaa35',borderRadius:13,background:'#102b4e',color:'#fff'}}>
+  <h3 style={{color:'#f4d36a',textAlign:'center',margin:'0 0 8px'}}>🏅 PODIO DE LA JORNADA</h3>
+  <p style={{fontSize:12,color:'#fff'}}>Tres formas de brillar, sin primero, segundo ni tercero. Vista provisional por fecha de concesión.</p>
+  {dias.length>0&&<label style={{fontSize:12,color:'#fff'}}>Fecha de reconocimiento <select value={elegido} onChange={e=>setDia(e.target.value)} style={{maxWidth:'100%',padding:7,color:'#fff',background:'#193c65'}}>{dias.map(d=><option key={d} value={d}>{d.split('-').reverse().join('/')}</option>)}</select></label>}
+  <div style={{display:'grid',gap:8,marginTop:10}}>{grupos.map(([icono,titulo,ids])=><article key={titulo} style={{padding:10,border:'1px solid #caaa35',borderRadius:9,background:'#193c65'}}><strong style={{color:'#f4d36a'}}>{icono} {titulo}</strong>
+   {datos.some(d=>d.dia===elegido&&ids.includes(d.p.medallaId))?datos.filter(d=>d.dia===elegido&&ids.includes(d.p.medallaId)).map(({p})=><button key={p.id} type="button" onClick={()=>abrirPremio(p)} style={{display:'block',width:'100%',textAlign:'left',whiteSpace:'normal',marginTop:6,padding:8,border:'1px solid #547092',borderRadius:8,background:'#102b4e',color:'#fff'}}>{p.jugadorNombre||p.nombre||'Jugador/a'} · {p.categoria||'Categoría no indicada'} · {nombrePremio(p).nombre}</button>):<p style={{fontSize:12,color:'#fff'}}>Sin reconocimiento registrado en esta fecha.</p>}
+  </article>)}</div>
+  <p style={{fontSize:11,color:'#dbeafe',marginBottom:0}}>La fecha de concesión no acredita el partido ni la jornada federativa. No hay elección automática; falta vincular la concesión al encuentro concreto y permitir reconocimientos recurrentes autorizados.</p>
+ </section>;
+}
+function HistoriaPersonalAltamira({registros,abrirPremio}){
+ const [limite,setLimite]=useState(12);
+ const eventos=useMemo(()=>{
+  const vistos=new Set();
+  return registros.filter(p=>{
+   if(!p||p.archivado||!p.id||vistos.has(String(p.id)))return false;
+   const t=String(p.temporada||'');
+   if(!/^20\d{2}\/\d{2}$/.test(t)||Number(t.slice(0,4))<2026||t.slice(5)!==String(Number(t.slice(0,4))+1).slice(-2))return false;
+   vistos.add(String(p.id));return true;
+  }).sort((a,b)=>b.temporada.localeCompare(a.temporada)||(fechaSegura(b.fecha)?.getTime()||0)-(fechaSegura(a.fecha)?.getTime()||0)||String(a.id).localeCompare(String(b.id)));
+ },[registros]);
+ return <section className="premios-no-print" style={{padding:13,border:'1px solid #caaa35',borderRadius:13,background:'#102b4e',color:'#fff'}}>
+  <h3 style={{color:'#f4d36a',textAlign:'center',margin:'0 0 8px'}}>📜 MI HISTORIA EN EL ALTAMIRA</h3>
+  <p style={{fontSize:12,color:'#fff'}}>Tus recuerdos deportivos registrados, desde 2026/27.</p>
+  {eventos.slice(0,limite).map(p=>{const info=nombrePremio(p);return <article key={p.id} style={{borderLeft:'3px solid #d4af37',padding:'8px 10px',marginBottom:8,background:'#193c65',borderRadius:8}}>
+   <small style={{color:'#dbeafe'}}>{p.temporada} · {formatoFecha(p.fecha)}</small>
+   <strong style={{display:'block',color:'#f4d36a',margin:'5px 0'}}>{info.icono} {info.nombre}</strong>
+   <p style={{fontSize:12,color:'#fff',overflowWrap:'anywhere'}}>{p.motivo||'Reconocimiento registrado.'}</p>
+   <button type="button" onClick={()=>abrirPremio(p)} style={{padding:8,background:'#102b4e',color:'#f4d36a',border:'1px solid #caaa35',borderRadius:8}}>Ver trofeo</button>
+  </article>;})}
+  {!eventos.length&&<p style={{fontSize:12,color:'#fff'}}>Tu historia se irá completando con los reconocimientos activos.</p>}
+  {eventos.length>limite&&<button type="button" onClick={()=>setLimite(n=>n+12)} style={{padding:9,background:'#193c65',color:'#f4d36a',border:'1px solid #caaa35',borderRadius:8}}>Mostrar más recuerdos</button>}
+  <p style={{fontSize:11,color:'#dbeafe'}}>Cronología privada de premios activos disponibles. Las fechas son las registradas en cada reconocimiento, no necesariamente las del partido. No incluye altas, bajas ni datos no acreditados.</p>
+ </section>;
+}
 function ReconocimientosPeriodo({registros,abrirPremio}){
  const [periodo,setPeriodo]=useState('semana');
  const [ahora,setAhora]=useState(()=>new Date());
@@ -767,7 +817,7 @@ export default function PremiosPanelComplementario({
 
   return (
     <section style={{display:'grid',gap:11,marginTop:14}}>
-      {soloVitrina ? <><SuperacionPersonal registros={registros}/><LegadoAltamira registros={registros} personal/><InsigniasFidelidad registros={registros}/><TrofeosLegendariosPersonales registros={registros}/><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:12}}>{registros.filter(p=>!p.archivado).map(p=>{const info=nombrePremio(p);return <button key={p.id} type="button" onClick={()=>setPremioAbierto(p)} style={{border:'1px solid #caaa35',borderRadius:14,padding:14,textAlign:'center',background:'#102b4e',color:'#fff'}}><span style={{display:'block',fontSize:42}}>{info.icono}</span><strong style={{color:'#f4d36a'}}>{info.nombre}</strong><p>{p.motivo}</p><small>{p.temporada}</small></button>})}</div>{jugadores.map(j=><button key={j.key} type="button" className="btn-primary" onClick={()=>setJugadorDiploma(j)}>Ver diploma</button>)}</> : null}
+      {soloVitrina ? <><SuperacionPersonal registros={registros}/><LegadoAltamira registros={registros} personal/><HistoriaPersonalAltamira registros={registros} abrirPremio={setPremioAbierto}/><InsigniasFidelidad registros={registros}/><TrofeosLegendariosPersonales registros={registros}/><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:12}}>{registros.filter(p=>!p.archivado).map(p=>{const info=nombrePremio(p);return <button key={p.id} type="button" onClick={()=>setPremioAbierto(p)} style={{border:'1px solid #caaa35',borderRadius:14,padding:14,textAlign:'center',background:'#102b4e',color:'#fff'}}><span style={{display:'block',fontSize:42}}>{info.icono}</span><strong style={{color:'#f4d36a'}}>{info.nombre}</strong><p>{p.motivo}</p><small>{p.temporada}</small></button>})}</div>{jugadores.map(j=><button key={j.key} type="button" className="btn-primary" onClick={()=>setJugadorDiploma(j)}>Ver diploma</button>)}</> : null}
 
       <style>{`
         /* Estilo corporativo de las tarjetas de reconocimientos, independiente del diploma. */
@@ -1042,6 +1092,7 @@ export default function PremiosPanelComplementario({
 
       <LegadoAltamira registros={premiosFiltrados}/>
       <ReconocimientosPeriodo registros={premiosFiltrados} abrirPremio={setPremioAbierto}/>
+      <PodioJornada registros={premiosFiltrados} abrirPremio={setPremioAbierto}/>
       <GalaAnualAltamira registros={premiosFiltrados} temporadaActual={temporadaActual} abrirPremio={setPremioAbierto}/>
       <section className="card premios-panel-claro" style={{padding:13,background:'#fff',color:'#111827'}}>
         <strong>📡 Estado de sincronización de premios</strong>
