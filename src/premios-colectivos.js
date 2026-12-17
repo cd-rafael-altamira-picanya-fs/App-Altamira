@@ -14,6 +14,11 @@ export function fechaPremiosISO(v){
  return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===iso?iso:'';
 }
 export const hoyPremios=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+// Cuenta atrás por días de calendario en España, sin asumir hora de inicio.
+export function diasHastaPartido(fecha,hoy=hoyPremios()){
+ const f=fechaPremiosISO(fecha),h=fechaPremiosISO(hoy);
+ return f&&h?Math.round((Date.parse(f+'T12:00:00Z')-Date.parse(h+'T12:00:00Z'))/86400000):null;
+}
 const marcador=v=>{const m=/^(\d{1,2})\s*[-:]\s*(\d{1,2})$/.exec(texto(v));return m?[Number(m[1]),Number(m[2])]:null;};
 const esDescanso=p=>/^(descansa|descanso)$/i.test(texto(p?.local))||/^(descansa|descanso)$/i.test(texto(p?.visitante));
 export function calcularEquipoPremios(cache,clave,hoy=hoyPremios()){
@@ -31,7 +36,8 @@ export function calcularEquipoPremios(cache,clave,hoy=hoyPremios()){
   if(esDescanso(p)&&texto(p.fuente)==='FFCV'){filas.push({jornada:j,tipo:'descanso',fecha});continue;}
   const base={jornada:j,fecha,local,id,rival:texto(local?p.visitante:p.local)};
   if(!fecha||fecha<'2026-07-01'||fecha>'2027-06-30'||texto(p.fuente)!=='FFCV'||!base.rival||p.estadoFederativoEspecial||/aplaz|suspend|cancel|anulad/i.test(texto(p.estadoFederativoOriginal))){filas.push({...base,tipo:'sin-datos'});continue;}
-  if(fecha>hoy){filas.push({...base,tipo:'futuro',hora:texto(p.hora)});continue;}
+  const estadoPendiente=/^(pendiente|pendientes|programado|por disputar|no disputado|no jugado)$/i.test(texto(p.estado))||/^(pendiente|por disputar|no disputado|no jugado|programado)$/i.test(texto(p.estadoFederativoOriginal));
+  if(fecha>hoy||(fecha===hoy&&estadoPendiente&&!['jugado','jugados'].includes(texto(p.estado)))){filas.push({...base,tipo:'futuro',hora:texto(p.hora)});continue;}
   const m=marcador(p.resultado),estado=texto(p.estado);
   if(!id||vistas.has(id)||!m||!['jugado','jugados'].includes(estado)||/pendiente|por disputar|no disputado|no jugado|programado/i.test(texto(p.estadoFederativoOriginal))||(cfg.escolar&&m[0]===0&&m[1]===0)){
    filas.push({...base,tipo:'sin-datos'});continue;
