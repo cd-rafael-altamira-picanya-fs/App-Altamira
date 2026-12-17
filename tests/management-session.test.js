@@ -32,3 +32,19 @@ test('enforces route-specific roles', () => {
   assert.ok(readSignedManagementToken(token,secret,roles));
   assert.equal(readSignedManagementToken(token,secret,{directiva:'Directiva'}),null);
 });
+
+test('validates all three configured management identities without granting new roles',()=>{
+  const clubRoles={directiva:'Directiva',dani:'Entrenador',sergio:'Entrenador'};
+  for(const [profileId,rol] of Object.entries(clubRoles)){
+    const payload={...base,profileId,rol};
+    assert.deepEqual(readSignedManagementToken(sign(payload),secret,clubRoles),payload);
+  }
+  for(const profileId of ['jugador','segundo','constructor','__proto__','toString']){
+    assert.equal(readSignedManagementToken(sign({...base,profileId}),secret,clubRoles),null);
+  }
+});
+test('rejects malformed signed session fields on shared private route parser',()=>{
+  for(const patch of [{exp:'9999999999'},{exp:null},{exp:Infinity},{sessionVersion:null},{sessionVersion:1.5},{uid:[]},{rol:undefined}]){
+    assert.equal(readManagementCookie({headers:{cookie:'cdra_gestion_session='+sign({...base,...patch})}},secret,roles),null);
+  }
+});

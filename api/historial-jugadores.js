@@ -1,3 +1,4 @@
+import { readManagementCookie } from '../server/management-session.js';
 import { validarCambioEvento } from '../server/eventos-deportivos.js';
 import { validarDuracionEntrenamiento } from '../server/planes-entrenamiento.js';
 import { validarCambioSancion } from '../server/sanciones-federativas.js';
@@ -6,7 +7,7 @@ import { convocatoriaCompatible } from '../server/convocatorias.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore, Timestamp, GeoPoint, DocumentReference } from 'firebase-admin/firestore';
-import { createHmac, timingSafeEqual, createHash } from 'node:crypto';
+import { createHash } from 'node:crypto';
 
 const ROLES = {
   directiva: { nombre: 'José Lázaro López', rol: 'Directiva' },
@@ -22,21 +23,8 @@ function services() {
 }
 
 function session(req) {
-  const secret = process.env.GESTION_SESSION_SECRET;
-  if (!secret) return null;
-  const cookie = String(req.headers.cookie || '').split(';').map(v => v.trim()).find(v => v.startsWith('cdra_gestion_session='));
-  if (!cookie) return null;
-  try {
-    const token = decodeURIComponent(cookie.slice('cdra_gestion_session='.length));
-    const [payload, signature] = token.split('.');
-    if (!payload || !signature) return null;
-    const expected = Buffer.from(createHmac('sha256', secret).update(payload).digest('base64url'));
-    const actual = Buffer.from(signature);
-    if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return null;
-    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
-    if (!ROLES[data.profileId] || !data.uid || Number(data.exp) <= Math.floor(Date.now() / 1000)) return null;
-    return { ...data, ...ROLES[data.profileId] };
-  } catch { return null; }
+  const data = readManagementCookie(req, process.env.GESTION_SESSION_SECRET, Object.fromEntries(Object.entries(ROLES).map(([id,p])=>[id,p.rol])));
+  return data ? {...data,...ROLES[data.profileId]} : null;
 }
 
 import { codificarCopiaFirestore, decodificarDocumentoCopia, identificadoresCopiaValidos } from '../server/firestore-backup.js';
@@ -1398,7 +1386,7 @@ export default async function handler(req, res) {
       if (user.error) return res.status(403).json({ error:user.error });
       if (!['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({ error:'Solo Directiva puede consultar estos registros.' });
       const area = String(req.query?.area || '');
-      const config = areasGestionDirectiva[area];
+      const config = Object.hasOwn(areasGestionDirectiva,area) ? areasGestionDirectiva[area] : null;
       if (!config) return res.status(400).json({ error:'El apartado solicitado no es válido.' });
       if (['renovaciones','documentacion_jugadores','movimientos_jugadores','disponibilidad_deportiva','seguro_deportivo','botiquines'].includes(area) && user.management.profileId !== 'directiva') return res.status(403).json({ error:'Solo Directiva puede consultar datos privados de jugadores.' });
       const snap = await db.collection(config.collection).limit(500).get();
@@ -1431,7 +1419,7 @@ export default async function handler(req, res) {
       if (user.error) return res.status(403).json({error:user.error});
       if (!['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({error:'Solo Directiva puede gestionar estos registros.'});
       const area = String(req.body?.area || '');
-      const config = areasGestionDirectiva[area];
+      const config = Object.hasOwn(areasGestionDirectiva,area) ? areasGestionDirectiva[area] : null;
       if (!config) return res.status(400).json({error:'El apartado solicitado no es válido.'});
       if (['renovaciones','documentacion_jugadores','movimientos_jugadores','disponibilidad_deportiva','seguro_deportivo','botiquines'].includes(area) && user.management.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva puede modificar datos privados de jugadores.'});
       const registroId = String(req.body?.registroId || '').trim();
