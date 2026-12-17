@@ -1,4 +1,4 @@
-import { arbitrosParaMostrar, comprobarIntegridadActa, conservarTarjetasActa, conservarArbitrosActa, conservarIncidenciasActa } from './actas-ffcv.js';
+import { arbitrosParaMostrar, comprobarIntegridadActa, conservarTarjetasActa, conservarArbitrosActa, conservarIncidenciasActa, construirCronologiaActa } from './actas-ffcv.js';
 import { useState, useEffect } from 'react';
 import { Navigation, ExternalLink } from 'lucide-react';
 
@@ -55,7 +55,7 @@ export default function PantallaDetallePartidoSeleccionado({
         if(!d.ok||String(d.codigoActa)!==codigoDisciplina||!d.equiposCoinciden||
            !coincide(d.equipos?.local,localDisciplina)||!coincide(d.equipos?.visitante,visitanteDisciplina)||
            !d.marcador||(marcadorDisciplina&&String(d.marcador).replace(/\s+/g,'')!==marcadorDisciplina))throw Error('Acta no contrastada');
-        if(!controller.signal.aborted)setConsultaDisciplina({codigo:codigoDisciplina,estado:'consultado',tarjetas:d.tarjetas,arbitros:d.arbitros,incidenciasActa:d.incidenciasActa});
+        if(!controller.signal.aborted)setConsultaDisciplina({codigo:codigoDisciplina,estado:'consultado',tarjetas:d.tarjetas,arbitros:d.arbitros,incidenciasActa:d.incidenciasActa,goleadores:d.goleadores});
       }).catch(()=>{if(!controller.signal.aborted)setConsultaDisciplina({codigo:codigoDisciplina,estado:'error'});});
     return ()=>controller.abort();
   },[esPartidoJugado,esDescanso,codigoDisciplina,categoriaDisciplina,jornadaDisciplina,marcadorDisciplina,localDisciplina,visitanteDisciplina,necesitaDisciplina]);
@@ -99,6 +99,7 @@ export default function PantallaDetallePartidoSeleccionado({
       : (Array.isArray(respaldo.visitante) ? respaldo.visitante : []);
     return local.length || visitante.length ? { local, visitante } : null;
   })();
+  const cronologia = construirCronologiaActa(disciplinaConsultada?.goleadores || goleadoresPartido, tarjetasActuales);
   const tieneActaDisponible = Boolean(actaLocal || actaVisitante);
 
   useEffect(() => {
@@ -469,6 +470,40 @@ export default function PantallaDetallePartidoSeleccionado({
                   </div>) : <div style={{fontSize:12,color:'#cbd5e1'}} >{disciplinaConsultada?.estado==='cargando'?'Consultando acta…':'Sin tarjetas identificadas; no equivale a cero sanciones.'}</div>}
                 </div>;
               })}
+            </section>
+          )}
+          {esPartidoJugado && !esDescanso && (
+            <section aria-label="Cronología del partido" style={{backgroundColor:'#10234d',border:'1px solid rgba(147,197,253,.25)',borderRadius:12,padding:'12px 9px',marginBottom:12,color:'#fff'}}>
+              <h3 style={{color:'#D4AF37',fontSize:14,margin:'0 0 12px',textAlign:'center'}}>Cronología del partido</h3>
+              <div style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) 46px minmax(0,1fr)',gap:5,alignItems:'center',fontSize:11,fontWeight:800,padding:'0 2px 9px'}}>
+                <div style={{color:'#93c5fd',textAlign:'right',overflowWrap:'anywhere'}}>{equipoLocal}</div>
+                <div aria-hidden="true" style={{textAlign:'center',color:'#cbd5e1'}}>Min.</div>
+                <div style={{color:'#93c5fd',overflowWrap:'anywhere'}}>{equipoVisitante}</div>
+              </div>
+              {cronologia.length ? <>
+                <div style={{textAlign:'center',fontSize:11,fontWeight:700,color:'#cbd5e1',padding:'5px 0'}}>Inicio</div>
+                {cronologia.map((e,i)=>{
+                  const tipo=e.tipo==='gol'?(e.ownGoal?'Gol en propia puerta':'Gol'):e.tipo==='amarilla'?'Tarjeta amarilla':e.tipo==='doble_amarilla'?'Doble amarilla':'Tarjeta roja';
+                  const icono=e.tipo==='gol'?'⚽':e.tipo==='roja'?'🟥':e.tipo==='doble_amarilla'?'🟨🟥':'🟨';
+                  const evento=<div style={{display:'flex',flexDirection:e.lado==='local'?'row':'row-reverse',alignItems:'center',gap:4,minWidth:0}}>
+                    <div style={{flex:1,minWidth:0,textAlign:e.lado==='local'?'right':'left',overflowWrap:'anywhere'}}>
+                      <div style={{fontWeight:700,fontSize:11,lineHeight:1.35}}>{e.nombre}</div>
+                      <div style={{fontSize:10,color:'#cbd5e1',lineHeight:1.3}}>{tipo}</div>
+                    </div>
+                    <span aria-hidden="true" style={{fontSize:14,flexShrink:0}}>{icono}</span>
+                  </div>;
+                  return <div key={i} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) 46px minmax(0,1fr)',gap:5,alignItems:'center',minHeight:39,borderTop:'1px solid rgba(147,197,253,.12)',padding:'6px 0'}}>
+                    <div>{e.lado==='local'?evento:null}</div>
+                    <div style={{textAlign:'center',color:'#fde047',fontSize:11,fontWeight:800,overflowWrap:'anywhere'}}>{e.minuto||'—'}</div>
+                    <div>{e.lado==='visitante'?evento:null}</div>
+                  </div>;
+                })}
+                <div style={{textAlign:'center',fontSize:11,fontWeight:700,color:'#cbd5e1',padding:'8px 0 2px',borderTop:'1px solid rgba(147,197,253,.12)'}}>Final{resultadoPropio?' · '+resultadoPropio:''}</div>
+                {cronologia.some(e=>!Number.isFinite(e.orden)) && <div style={{fontSize:10,color:'#cbd5e1',textAlign:'center',marginTop:5}}>Los eventos sin minuto confirmado aparecen al final.</div>}
+              </> : <div style={{fontSize:12,color:'#cbd5e1',textAlign:'center'}}>Todavía no hay eventos identificados en el acta.</div>}
+              {partesMarcador && cronologia.filter(e=>e.tipo==='gol').length!==Number(partesMarcador[0])+Number(partesMarcador[1]) && <div style={{fontSize:11,color:'#fde047',textAlign:'center',marginTop:8}}>Goles pendientes de contrastar con el marcador oficial.</div>}
+              {disciplinaConsultada?.estado==='cargando' && <div role="status" style={{fontSize:11,color:'#cbd5e1',textAlign:'center',marginTop:6}}>Consultando el acta oficial…</div>}
+              <div style={{fontSize:10,color:'#cbd5e1',textAlign:'center',marginTop:8}}>Eventos identificados en el acta FFCV · mismo minuto: orden no confirmado.</div>
             </section>
           )}
           {goleadoresPartido && (
