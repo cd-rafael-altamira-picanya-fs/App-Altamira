@@ -6639,6 +6639,24 @@ export default function App() {
     }
   };
 
+  const eliminarMedallaRetirada = async (registro) => {
+    if (!['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) || registro?.archivado !== true || registro?.origen !== 'manual' || !registro.id) return;
+    if (!await confirmarClub('¿Eliminar definitivamente el reconocimiento de '+(registro.jugadorNombre || 'este jugador')+'? Esta acción no se puede deshacer.')) return;
+    setGuardandoMedalla(true);
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/historial-jugadores', {
+        method:'POST', headers:{'Content-Type':'application/json', Authorization:'Bearer '+token},
+        body:JSON.stringify({action:'eliminar-medalla-retirada',registroId:registro.id})
+      });
+      const data = await response.json().catch(()=>({}));
+      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo eliminar el reconocimiento.');
+      await cargarMedallasClub();
+      setMedallasError('Reconocimiento eliminado definitivamente.');
+    } catch(error) { setMedallasError(error.message || 'No se pudo eliminar el reconocimiento.'); }
+    finally { setGuardandoMedalla(false); }
+  };
+
   const revocarMedallaManual = async (registro) => {
     if (!registro?.id || registro.origen === 'automatico' || !await confirmarClub('¿Retirar este reconocimiento? Se conservará en el historial y no se eliminará.')) return;
     setMedallasError('');
@@ -12387,6 +12405,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
             {medallasError && <p role="status" style={{color:'#000000',background:'#ffffff',border:'1px solid rgba(202,170,53,.45)',borderRadius:9,padding:'9px 11px',fontWeight:700,marginTop:10}}>{medallasError}</p>}
             <React.Suspense fallback={<p role="status" className="info-card-sub">Cargando reconocimientos…</p>}>
               <PremiosPanelComplementario
+                onEliminarRetirado={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) ? eliminarMedallaRetirada : undefined}
+                eliminandoRetirado={guardandoMedalla}
                 mostrarAvisoClub={mostrarAlerta}
                 partidosPremios={partidosLista}
                 obtenerActaPremio={obtenerActaRespaldoPorCategoria}
