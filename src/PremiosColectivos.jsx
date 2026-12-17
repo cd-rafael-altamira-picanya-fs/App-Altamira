@@ -52,7 +52,12 @@ function CaminoGloriaClub({club}){
    <small>{m.actual}/{m.meta} {m.unidad} · {m.actual>=m.meta?'¡Objetivo alcanzado!':barra(m.actual,m.meta)+' %'}</small>
    <div className="retos-progreso" role="progressbar" aria-label={m.nombre} aria-valuemin={0} aria-valuemax={m.meta} aria-valuenow={m.actual}><div style={{width:barra(m.actual,m.meta)+'%'}}/></div>
   </article>)}</div>
-  <p style={{fontSize:12,marginBottom:0}}>Metas orientativas, no exigencias ni criterios de selección. Se calculan con marcadores guardados; las categorías escolares pueden no disponer de resultados verificables. Ningún equipo pierde reconocimientos por ello. Celebramos el esfuerzo, la mejora y la unión de todos.</p>
+  <h4 style={{margin:'14px 0 6px'}}>🎯 Gran desafío de temporada por categoría</h4>
+ <div style={{display:'grid',gap:8}}>{club.equipos.map(e=><article key={e.clave} className="retos-logro">
+  <strong>{e.nombre}</strong>
+  {e.escolar?<><small>🌱 Aprender, colaborar y disfrutar de la competición.</small><small>Objetivo para acordar con el entrenador: poner en práctica lo aprendido y apoyar a todos los compañeros. Evaluación técnica pendiente; no se deduce de los marcadores escolares.</small></>:<><small>⚔️ Objetivo deportivo orientativo: encadenar tres victorias.</small><small>{e.jugados?Math.min(e.mejorVictorias,3)+'/3 victorias consecutivas registradas':'Sin marcadores verificables'}</small>{e.jugados>0&&<div className="retos-progreso" role="progressbar" aria-label={'Racha de '+e.nombre} aria-valuemin={0} aria-valuemax={3} aria-valuenow={Math.min(e.mejorVictorias,3)}><div style={{width:barra(e.mejorVictorias,3)+'%'}}/></div>}<small>Objetivo complementario: competir con respeto y mejorar como equipo, pendiente de valoración técnica.</small></>}
+ </article>)}</div>
+ <p style={{fontSize:12,marginBottom:0}}>Metas orientativas, no exigencias ni criterios de selección. Se calculan con marcadores guardados; las categorías escolares pueden no disponer de resultados verificables. Ningún equipo pierde reconocimientos por ello. Celebramos el esfuerzo, la mejora y la unión de todos.</p>
  </section>;
 }
 export default function PremiosColectivos({resultados={},temporada='2026/27'}){
