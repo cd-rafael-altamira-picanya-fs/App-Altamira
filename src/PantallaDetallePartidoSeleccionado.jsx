@@ -104,19 +104,6 @@ export default function PantallaDetallePartidoSeleccionado({
 
   useEffect(() => {
     if (!partido) return;
-    const partidoConCategoria = {
-      ...partido,
-      categoria: partido.categoria || categoriaActiva || ''
-    };
-    const respVal = obtenerActaRespaldoPorCategoria(partidoConCategoria);
-    const actaL = normalizarActaEquipo(partido.actaLocal) || normalizarActaEquipo(respVal?.actaLocal);
-    const actaV = normalizarActaEquipo(partido.actaVisitante) || normalizarActaEquipo(respVal?.actaVisitante);
-    // La ficha admite estados FFCV como "JUGADO", "jugado" o "jugados".
-    // Usamos la misma normalización que controla las pestañas para que el acta
-    // se abra automáticamente cuando existe alineación, sin depender del texto exacto.
-    const partidoFinalizado = ['jugados', 'jugado', 'finalizado', 'disputado'].includes(
-      String(partido.estado || '').trim().toLowerCase()
-    );
     setSeccionActiva('info');
     setEquipoAlineacionTab('local');
   }, [partido]);
@@ -166,7 +153,7 @@ export default function PantallaDetallePartidoSeleccionado({
   const datosVisitante = actaVisitante;
 
   const alineacionActual =
-    equipoAlineacionTab === 'visitante' && datosVisitante ? datosVisitante : datosLocal;
+    equipoAlineacionTab === 'visitante' ? datosVisitante : datosLocal;
   const nombreEquipoActual =
     equipoAlineacionTab === 'visitante' && equipoVisitante ? equipoVisitante : equipoLocal;
 
@@ -862,6 +849,9 @@ export default function PantallaDetallePartidoSeleccionado({
                 boxShadow: '0 8px 24px rgba(2, 6, 23, 0.28)'
               }}
             >
+              {equipoVisitante && <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>
+                {['local','visitante'].map(lado=><button key={lado} type="button" aria-pressed={equipoAlineacionTab===lado} onClick={()=>setEquipoAlineacionTab(lado)} style={{minHeight:44,borderRadius:10,border:equipoAlineacionTab===lado?'1px solid #D4AF37':'1px solid #647da5',backgroundColor:'#10234d',color:equipoAlineacionTab===lado?'#f4d36a':'#ffffff',fontWeight:700,fontSize:12,padding:8,cursor:'pointer',overflowWrap:'anywhere'}}>{lado==='local'?equipoLocal:equipoVisitante}</button>)}
+              </div>}
               {alineacionActual &&
               [...alineacionActual.titulares, ...alineacionActual.suplentes].length > 0 ? (
                 <>
