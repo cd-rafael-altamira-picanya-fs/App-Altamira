@@ -4538,7 +4538,8 @@ function ConsentimientoMentoriaDirectiva({perfilId,solicitudId,estadoSolicitud,d
   const [temporada,setTemporada]=useState(()=>{const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());const y=Number(hoy.slice(0,4))-(Number(hoy.slice(5,7))<7?1:0);return y+'/'+String(y+1).slice(-2);});
   const [operacion,setOperacion]=useState('registrar');
   const [fechaConsentimiento,setFechaConsentimiento]=useState('');
-  const [fechaCaducidad,setFechaCaducidad]=useState('');
+  const [fechaCaducidad,setFechaCaducidad]=useState(()=>String(Number(temporada.slice(0,4))+1)+'-06-30');
+  const [estadoRegistro,setEstadoRegistro]=useState(null);
   const [evidencia,setEvidencia]=useState(false);
   const [voluntad,setVoluntad]=useState(false);
   const [confirmacion,setConfirmacion]=useState(false);
@@ -4546,8 +4547,22 @@ function ConsentimientoMentoriaDirectiva({perfilId,solicitudId,estadoSolicitud,d
   const [mensaje,setMensaje]=useState('');
   const registrar=operacion==='registrar';
   const bloqueado=ocupado||deshabilitado;
-  const listo=!bloqueado&&/^20\d{2}\/\d{2}$/.test(temporada)&&confirmacion&&(!registrar||(estadoSolicitud==='aprobada_sin_acceso'&&evidencia&&voluntad&&fechaConsentimiento&&fechaCaducidad&&fechaConsentimiento<=fechaCaducidad));
+  const listo=!bloqueado&&/^20\d{2}\/\d{2}$/.test(temporada)&&confirmacion&&(!registrar||(estadoSolicitud==='aprobada_sin_acceso'&&(!estadoRegistro||estadoRegistro.estado==='sin_registro')&&evidencia&&voluntad&&fechaConsentimiento&&fechaCaducidad&&fechaConsentimiento<=fechaCaducidad));
   function limpiarConfirmaciones(){setConfirmacion(false);setEvidencia(false);setVoluntad(false);setMensaje('');}
+  async function consultar(){
+    if(bloqueado||!/^20\d{2}\/\d{2}$/.test(temporada))return;
+    setOcupado(true);setMensaje('');setEstadoRegistro(null);
+    try{
+      const token=await auth.currentUser?.getIdToken();
+      if(!token)throw new Error('Inicia sesión con tu cuenta verificada.');
+      const res=await fetch('/api/historial-jugadores?'+new URLSearchParams({tipo:'consentimiento-mentoria-directiva',perfilId,solicitudId,temporada}),{cache:'no-store',credentials:'same-origin',headers:{Authorization:'Bearer '+token}});
+      const data=await res.json();
+      if(!res.ok||!data.ok||data.participacionHabilitada!==false)throw new Error(data.error||'No se pudo consultar.');
+      setEstadoRegistro({estado:data.estado,caducidad:data.fechaCaducidad||''});
+      setConfirmacion(false);
+    }catch(e){setMensaje(e.message||'No se pudo consultar.');}
+    finally{setOcupado(false);}
+  }
   async function guardar(){
     if(!listo)return;
     setOcupado(true);setMensaje('');
@@ -4558,7 +4573,7 @@ function ConsentimientoMentoriaDirectiva({perfilId,solicitudId,estadoSolicitud,d
       const data=await res.json();
       if(!res.ok||!data.ok||data.participacionHabilitada!==false)throw new Error(data.error||'No se pudo confirmar la operación.');
       setMensaje(registrar?'Registro documental guardado. No habilita participación de menores.':'Consentimiento revocado. No se han concedido accesos.');
-      setFechaConsentimiento('');setFechaCaducidad('');
+      setEstadoRegistro({estado:registrar?'registrado':'revocado',caducidad:registrar?fechaCaducidad:''});setFechaConsentimiento('');
     }catch(e){setMensaje(e.message||'No se pudo completar la operación.');}
     finally{setOcupado(false);setConfirmacion(false);setEvidencia(false);setVoluntad(false);}
   }
@@ -4566,7 +4581,9 @@ function ConsentimientoMentoriaDirectiva({perfilId,solicitudId,estadoSolicitud,d
     <summary>Consentimiento familiar de mentoría (pruebas)</summary>
     <p className="info-card-sub">Solo registro documental. Comprueba el consentimiento específico y fechado del representante legal y la voluntad del jugador. La participación de menores sigue deshabilitada. No adjuntes documentos ni firmas.</p>
     <label>Operación<select className="field-input" value={operacion} disabled={bloqueado} onChange={e=>{setOperacion(e.target.value);limpiarConfirmaciones();}}><option value="registrar" disabled={estadoSolicitud!=='aprobada_sin_acceso'}>Registrar consentimiento</option><option value="revocar">Revocar consentimiento</option></select></label>
-    <label>Temporada<input className="field-input" value={temporada} maxLength={7} placeholder="2026/27" disabled={bloqueado} onChange={e=>{setTemporada(e.target.value);limpiarConfirmaciones();}}/></label>
+    <label>Temporada<input className="field-input" value={temporada} maxLength={7} placeholder="2026/27" disabled={bloqueado} onChange={e=>{setTemporada(e.target.value);setEstadoRegistro(null);setFechaCaducidad(/^20\d{2}\/\d{2}$/.test(e.target.value)?String(Number(e.target.value.slice(0,4))+1)+'-06-30':'');limpiarConfirmaciones();}}/></label>
+    <button type="button" className="btn-rsvp" disabled={bloqueado||!/^20\d{2}\/\d{2}$/.test(temporada)} onClick={consultar}>Consultar autorización de la temporada</button>
+    {estadoRegistro&&<p role="status">{({sin_registro:'No consta autorización registrada',registrado:'Autorización registrada (pendiente de validación efectiva)',caducado:'Autorización caducada',revocado:'Autorización revocada',no_disponible:'Autorización no disponible'})[estadoRegistro.estado]||'Estado no reconocido'}{estadoRegistro.caducidad?' · Caducidad: '+estadoRegistro.caducidad:''}</p>}
     {registrar&&<><label>Fecha del consentimiento<input className="field-input" type="date" value={fechaConsentimiento} disabled={bloqueado} onChange={e=>{setFechaConsentimiento(e.target.value);limpiarConfirmaciones();}}/></label><label>Fecha de caducidad<input className="field-input" type="date" min={fechaConsentimiento||undefined} value={fechaCaducidad} disabled={bloqueado} onChange={e=>{setFechaCaducidad(e.target.value);limpiarConfirmaciones();}}/></label>
     <label><input type="checkbox" checked={evidencia} disabled={bloqueado} onChange={e=>{setEvidencia(e.target.checked);setConfirmacion(false);}}/> He comprobado la autorización expresa, específica y fechada del representante legal.</label>
     <label><input type="checkbox" checked={voluntad} disabled={bloqueado} onChange={e=>{setVoluntad(e.target.checked);setConfirmacion(false);}}/> He comprobado que la participación es voluntaria.</label></>}
