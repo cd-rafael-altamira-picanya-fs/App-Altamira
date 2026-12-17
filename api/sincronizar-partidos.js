@@ -4491,7 +4491,8 @@ async function leerResultadosJornadaFfcv(body) {
       const partidos = (respuesta.partidos || []).map(partido => {
         const resultado = String(partido.resultado || '').trim();
         const urlActaRaw = String(partido.url_partido || partido.url_acta || partido.enlace_acta || partido.url_ficha || '').trim();
-        let codActa = String(partido.cod_partido || partido.codpartido || partido.codacta || partido.cod_acta || partido.id_acta || partido.codigo_acta || '').trim();
+        const codigoActaOriginal = String(partido.codacta || partido.cod_acta || partido.id_acta || partido.codigo_acta || '').trim();
+        let codActa = String(partido.cod_partido || partido.codpartido || codigoActaOriginal || '').trim();
         if (!codActa && urlActaRaw) { try { const u = new URL(urlActaRaw, 'https://ffcv.es'); codActa = u.searchParams.get('cod_partido') || u.searchParams.get('cod_acta') || ''; } catch {} }
         const estadoRaw = String(partido.estado || partido.estado_partido || '').trim();
         const estadoNormalizado = normalizarClave(estadoRaw);
@@ -4499,8 +4500,13 @@ async function leerResultadosJornadaFfcv(body) {
           : /\b(suspendid[oa]s?|suspes[oa]?)\b/.test(estadoNormalizado) ? 'suspendido'
           : /\b(cancelad[oa]s?|anulad[oa]s?|anullat[sa]?)\b/.test(estadoNormalizado) ? 'cancelado' : '';
         const esCeroCero = /^0\s*[-:]\s*0$/.test(resultado);
-        const esMarcadorConfirmado = !estadoFederativoEspecial && !/\b(pendiente|por disputar|no disputado|no jugado|programado)\b/.test(estadoNormalizado) && /^\d{1,2}\s*[-:]\s*\d{1,2}$/.test(resultado) &&
-          (!esCeroCero || Boolean(codActa) || /jugad|finaliz|disputad/i.test(estadoRaw));
+        const fechaTexto = String(partido.fecha || '').trim();
+        const fechaEu = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(fechaTexto);
+        const fechaIso = /^\d{4}-\d{2}-\d{2}/.exec(fechaTexto)?.[0] || (fechaEu ? fechaEu[3]+'-'+fechaEu[2].padStart(2,'0')+'-'+fechaEu[1].padStart(2,'0') : '');
+        const hoy = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+        const esFuturo = Boolean(fechaIso && fechaIso > hoy);
+        const esMarcadorConfirmado = !esFuturo && !estadoFederativoEspecial && !/\b(pendiente|por disputar|no disputado|no jugado|programado)\b/.test(estadoNormalizado) && /^\d{1,2}\s*[-:]\s*\d{1,2}$/.test(resultado) &&
+          (!esCeroCero || Boolean(codigoActaOriginal) || /jugad|finaliz|disputad/i.test(estadoRaw));
         const local = String(partido.local || partido.equipo_local || partido.nombre_equipo_local || '');
         const visitante = String(partido.visitante || partido.equipo_visitante || partido.nombre_equipo_visitante || '');
         const esDescanso = /^(descansa|descanso)$/i.test(local) || /^(descansa|descanso)$/i.test(visitante);
