@@ -168,6 +168,12 @@ export default function PremiosHallOfFame({temporada='2026/27'}){
    .altamira-hall-portada .hall-teams span{border:1px solid #8199b7;border-radius:9px;padding:8px 4px;color:#c5dfff!important;-webkit-text-fill-color:#c5dfff!important;font-size:12px;font-weight:800}
    .altamira-hall-portada .hall-teams span:last-child{color:#ffd0e3!important;-webkit-text-fill-color:#ffd0e3!important}
    .medallas-club-section [data-hall-destino]{scroll-margin-top:100px}
+   @media screen {
+     .altamira-hall-portada :is(button,summary){touch-action:manipulation;box-sizing:border-box;min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+     .altamira-hall-portada summary{min-height:44px}
+     .altamira-hall-portada :is(.hall-value > div,details,.hall-teams span){min-width:0;overflow-wrap:anywhere}
+   }
+   @media screen and (max-width:360px){.altamira-hall-portada{padding:12px 8px}.altamira-hall-portada details{padding:9px}.altamira-hall-portada .hall-nav{gap:6px}}
    @media(min-width:650px){.altamira-hall-portada .hall-nav{grid-template-columns:repeat(3,minmax(0,1fr))}.altamira-hall-portada .hall-teams{grid-template-columns:repeat(4,minmax(0,1fr))}}
    `}</style>
    <small className="hall-white">TEMPORADA {temporada}</small>
