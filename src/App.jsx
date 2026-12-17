@@ -244,7 +244,7 @@ const CATALOGO_MEDALLAS = [
     "id": "guante-oro",
     "nombre": "Guante de oro",
     "icono": "🧤",
-    "familia": "Rendimiento"
+    "familia": "Porteros"
   },
   {
     "id": "mvp",
