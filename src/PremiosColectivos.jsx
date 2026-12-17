@@ -2,7 +2,7 @@ import React,{useMemo,useState} from 'react';
 import {calcularClubPremios,hoyPremios,diasHastaPartido} from './premios-colectivos.js';
 const barra=(actual,meta)=>Math.max(0,Math.min(100,Math.round(actual/meta*100)));
 const objetivos={
- 'primera-victoria':'Ganar el primer partido de la temporada.',
+ 'primera-victoria':'Conseguir la primera victoria de la temporada.',
  'racha-fuego':'Encadenar 3 victorias.',
  'imparables':'Encadenar 5 victorias.',
  'reyes-pista':'Encadenar 10 victorias.',
@@ -37,6 +37,7 @@ function CelebracionColectiva({equipo}){
 }
 export default function PremiosColectivos({resultados={},temporada='2026/27'}){
  const [clave,setClave]=useState('juvenil');
+ const [filtroVitrina,setFiltroVitrina]=useState('todos');
  const [hoy,setHoy]=useState(hoyPremios);
  React.useEffect(()=>{
   const actualizar=()=>setHoy(hoyPremios());
@@ -47,6 +48,7 @@ export default function PremiosColectivos({resultados={},temporada='2026/27'}){
  const club=useMemo(()=>calcularClubPremios(resultados,hoy),[resultados,hoy]);
  const equipo=club.equipos.find(e=>e.clave===clave);
  const completados=equipo.retos.filter(r=>r.conseguido).length;
+ const visibles=equipo.retos.filter(r=>filtroVitrina==='todos'||(filtroVitrina==='alcanzados'?r.conseguido:!r.conseguido));
  const siguiente=[...equipo.retos].filter(r=>!r.conseguido).sort((a,b)=>barra(b.actual,b.meta)-barra(a.actual,a.meta)||a.meta-b.meta)[0];
  const disponible=temporada==='2026/27'||temporada==='2026/2027'||temporada==='2026-2027';
  if(!disponible)return <section id="premios-colectivos" tabIndex={-1} data-hall-destino>Retos colectivos: pendiente de configurar los grupos oficiales de esta temporada.</section>;
@@ -95,15 +97,25 @@ export default function PremiosColectivos({resultados={},temporada='2026/27'}){
  <small style={{display:'block',marginTop:8}}>Racha actual de victorias: {equipo.rachaVictorias} · Hitos alcanzados: {completados}/{equipo.retos.length}</small>
  </div>
  <p style={{fontSize:12}}>Rachas según el orden de las jornadas oficiales guardadas; se interrumpen si falta un resultado. No equivalen al orden cronológico si hay aplazamientos.</p>
+ <section aria-label="Vitrina de trofeos colectivos" style={{marginTop:16,padding:12,border:'1px solid #caaa35',borderRadius:14,background:'#102b4e'}}>
+ <h4 style={{textAlign:'center',fontSize:18,margin:'0 0 6px'}}>🏆 VITRINA DE TROFEOS COLECTIVOS</h4>
+ <p style={{textAlign:'center',fontSize:13}}>{equipo.nombre} · {completados} de {equipo.retos.length} insignias alcanzadas</p>
+ <div className="retos-progreso" role="progressbar" aria-label="Colección de insignias alcanzadas" aria-valuemin={0} aria-valuemax={equipo.retos.length} aria-valuenow={completados}><div style={{width:barra(completados,equipo.retos.length)+'%'}}/></div>
+ <div role="group" aria-label="Filtrar insignias" style={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:6,margin:'12px 0'}}>
+ {[[ 'todos','Todas'],['alcanzados','Alcanzadas'],['pendientes','Por conseguir']].map(([id,nombre])=><button type="button" className="retos-celebrar-btn" key={id} aria-pressed={filtroVitrina===id} style={{background:filtroVitrina===id?'#385b83':'#102b4e',borderWidth:filtroVitrina===id?2:1,fontSize:12}} onClick={()=>setFiltroVitrina(id)}>{nombre}</button>)}
+ </div>
+ {visibles.length===0&&<p style={{textAlign:'center',fontSize:13}}>{filtroVitrina==='alcanzados'?'Todavía no constan insignias alcanzadas con los marcadores disponibles. ¡Cada paso cuenta!':'¡Habéis alcanzado todos los hitos calculables!'}</p>}
  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,145px),1fr))',gap:8}}>
- {equipo.retos.map(r=><article className="retos-logro" key={r.id} data-conseguido={r.conseguido}>
-  <span aria-hidden="true" style={{fontSize:26}}>{r.icono}</span><strong>{r.nombre}</strong>
-  {r.conseguido&&<span className="retos-distintivo">✓ LOGRO ALCANZADO</span>}
+ {visibles.map(r=><article className="retos-logro" key={r.id} data-conseguido={r.conseguido}>
+  <span aria-hidden="true" style={{fontSize:32,filter:r.conseguido?'none':'grayscale(1)',opacity:r.conseguido?1:.75}}>{r.icono}</span><strong>{r.nombre}</strong>
+  {r.conseguido?<span className="retos-distintivo">✓ LOGRO ALCANZADO</span>:<small>🔒 Por conseguir</small>}
   <small>{objetivos[r.id]}</small>
   <small>{r.conseguido?'✓ Hito alcanzado según datos guardados':Math.max(0,r.meta-r.actual)+' para el objetivo'} · {Math.min(r.actual,r.meta)}/{r.meta}</small>
   <div className="retos-progreso" role="progressbar" aria-label={r.nombre} aria-valuemin={0} aria-valuemax={r.meta} aria-valuenow={Math.min(r.actual,r.meta)}><div style={{width:barra(r.actual,r.meta)+'%'}}/></div>
  </article>)}
  </div>
+ <p style={{fontSize:11,marginBottom:0}}>Colección orientativa de hitos calculados según marcadores oficiales guardados. No son trofeos federativos ni reconocimientos permanentes; pueden variar al actualizar los resultados.</p>
+ </section>
  <section aria-label="Muro de hazañas" style={{marginTop:16,padding:12,border:'1px solid #caaa35',borderRadius:12,background:'#102b4e'}}>
  <h4 style={{textAlign:'center',fontSize:18,margin:'0 0 6px'}}>📜 MURO DE HAZAÑAS</h4>
  <p style={{fontSize:12}}>Momentos de {equipo.nombre} que dejan huella en la temporada {temporada}.</p>
