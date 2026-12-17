@@ -835,7 +835,7 @@ export default async function handler(req, res) {
       // Lectura original de premios automáticos: se calculan al consultar la galería,
       // sin crear, actualizar ni retirar documentos de Firestore.
       const [medallasSnap, historialSnap, asistenciasSnap, plantillaSnap] = await Promise.all([
-        db.collection('medallas_jugadores').limit(2000).get(),
+        db.collection('medallas_jugadores').limit(2001).get(),
         db.collection('historial_jugadores').limit(1000).get(),
         db.collection('asistencias_sesiones').orderBy('fecha', 'desc').limit(5001).get(),
         db.collection('plantilla').limit(1001).get()
@@ -884,7 +884,7 @@ export default async function handler(req, res) {
 
       const automaticasCalculadas = [];
       let avisoAutomaticas = '';
-      if (asistenciasSnap.size > 5000 || plantillaSnap.size > 1000) {
+      if (medallasSnap.size > 2000 || asistenciasSnap.size > 5000 || plantillaSnap.size > 1000) {
         avisoAutomaticas = 'No se han calculado los premios automáticos porque se ha alcanzado el límite seguro de lectura.';
       } else {
         // Una sola marca por jugador y sesión. Las identidades duplicadas o
@@ -935,7 +935,8 @@ export default async function handler(req, res) {
           grupos.set(key, grupo);
         }
 
-        const yaExisteAutomatico = (grupo, medallaId) => automaticasGuardadas.some(premio =>
+        // Igual que en la persistencia automática: también respetar premios manuales y archivados.
+        const yaExisteAutomatico = (grupo, medallaId) => todos.some(premio =>
           String(premio.medallaId || '') === medallaId &&
           String(premio.temporada || '') === grupo.temporada &&
           (String(premio.jugadorId || '') === grupo.jugadorId ||
