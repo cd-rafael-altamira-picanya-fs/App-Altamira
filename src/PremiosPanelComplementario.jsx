@@ -154,6 +154,28 @@ function PrestigioPersonal({jugador,temporadaActual}){
   </details>;
 }
 
+// Resumen de los hitos ya reconocidos en la vitrina privada del jugador.
+function SuperacionPersonal({registros}){
+ const activos=registros.filter(p=>p&&!p.archivado&&/^20\d{2}\/\d{2}$/.test(String(p.temporada||''))&&CATALOGO_PREMIOS.some(m=>m.id===p.medallaId));
+ const temporadas=[...new Set(activos.map(p=>p.temporada))].sort().reverse();
+ const [seleccion,setSeleccion]=useState('');
+ const temporada=temporadas.includes(seleccion)?seleccion:temporadas[0];
+ const ids=new Set(activos.filter(p=>p.temporada===temporada).map(p=>p.medallaId));
+ const goles=[['primer-gol',1],['goleador-5',5],['goleador-10',10],['goleador-15',15],['goleador-20',20]];
+ const partidos=[['partidos-10',10],['partidos-25',25],['partidos-50',50],['partidos-100',100]];
+ const maximo=lista=>Math.max(0,...lista.filter(([id])=>ids.has(id)).map(([,n])=>n));
+ const familias=new Set(CATALOGO_PREMIOS.filter(m=>ids.has(m.id)).map(m=>m.familia));
+ if(!temporadas.length)return null;
+ return <section className="premios-no-print" style={{padding:13,borderRadius:12,border:'1px solid #caaa35',background:'#102b4e',color:'#fff'}}>
+  <h3 style={{color:'#f4d36a',margin:'0 0 8px'}}>🎯 Mis hitos y superación</h3>
+  <label style={{display:'block',fontSize:12,color:'#fff'}}>Temporada <select value={temporada} onChange={e=>setSeleccion(e.target.value)} style={{marginLeft:8,padding:7,color:'#fff',background:'#193c65'}}>{temporadas.map(t=><option key={t} value={t}>{t}</option>)}</select></label>
+  <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,marginTop:10}}>
+   {[['🏅','Tipos de premios',ids.size],['🧩','Familias reconocidas',familias.size],['⚽','Hito de goles',maximo(goles)?maximo(goles)+'+':'Sin hito'],['🏟️','Hito de partidos',maximo(partidos)?maximo(partidos)+'+':'Sin hito']].map(([icono,titulo,valor])=><div key={titulo} style={{padding:10,border:'1px solid #547092',borderRadius:9,background:'#193c65'}}><strong style={{display:'block',color:'#f4d36a',fontSize:19}}>{icono} {valor}</strong><small style={{color:'#fff'}}>{titulo}</small></div>)}
+  </div>
+  <p style={{fontSize:12,color:'#fff'}}>Cada temporada es una oportunidad para aprender, mejorar y ayudar a tu equipo.</p>
+  <small style={{color:'#dbeafe'}}>Se muestran hitos reconocidos en tu vitrina activa, no totales estadísticos ni récords exactos. Los hitos de partidos pueden ser acumulados de varias temporadas. No se comparan jugadores ni se conceden nuevos premios.</small>
+ </section>;
+}
 const fechaSegura = valor => {
   if (!valor) return null;
   const partes=typeof valor==='string'?valor.match(/^(\d{2})\/(\d{2})\/(\d{4})$/):null;
@@ -599,7 +621,7 @@ export default function PremiosPanelComplementario({
 
   return (
     <section style={{display:'grid',gap:11,marginTop:14}}>
-      {soloVitrina ? <><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:12}}>{registros.filter(p=>!p.archivado).map(p=>{const info=nombrePremio(p);return <button key={p.id} type="button" onClick={()=>setPremioAbierto(p)} style={{border:'1px solid #caaa35',borderRadius:14,padding:14,textAlign:'center',background:'#102b4e',color:'#fff'}}><span style={{display:'block',fontSize:42}}>{info.icono}</span><strong style={{color:'#f4d36a'}}>{info.nombre}</strong><p>{p.motivo}</p><small>{p.temporada}</small></button>})}</div>{jugadores.map(j=><button key={j.key} type="button" className="btn-primary" onClick={()=>setJugadorDiploma(j)}>Ver diploma</button>)}</> : null}
+      {soloVitrina ? <><SuperacionPersonal registros={registros}/><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:12}}>{registros.filter(p=>!p.archivado).map(p=>{const info=nombrePremio(p);return <button key={p.id} type="button" onClick={()=>setPremioAbierto(p)} style={{border:'1px solid #caaa35',borderRadius:14,padding:14,textAlign:'center',background:'#102b4e',color:'#fff'}}><span style={{display:'block',fontSize:42}}>{info.icono}</span><strong style={{color:'#f4d36a'}}>{info.nombre}</strong><p>{p.motivo}</p><small>{p.temporada}</small></button>})}</div>{jugadores.map(j=><button key={j.key} type="button" className="btn-primary" onClick={()=>setJugadorDiploma(j)}>Ver diploma</button>)}</> : null}
 
       <style>{`
         /* Estilo corporativo de las tarjetas de reconocimientos, independiente del diploma. */
