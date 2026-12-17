@@ -230,8 +230,15 @@ export default function PremiosColectivos({resultados={},temporada='2026/27',pue
  </article>)}</div>:<p style={{fontSize:12}}>Sin marcadores verificables para calcular estos récords.</p>}
  <small>Máximos observados en los resultados oficiales guardados de esta temporada, incluidos los empates de récord. No constituyen récords históricos absolutos ni un archivo permanente.</small>
  </section>
+ <section aria-label="Premios sorpresa" style={{marginTop:16,padding:12,border:'1px solid #caaa35',borderRadius:13,background:'#102b4e'}}>
+ <h4 style={{textAlign:'center',margin:'0 0 8px'}}>🎁 PREMIOS SORPRESA</h4>
+ {(equipo.sorpresas||[]).length?equipo.sorpresas.map(r=><article key={r.id} className="retos-logro" style={{marginBottom:8,borderColor:'#caaa35'}}><strong>{r.icono} {r.nombre}</strong><small>{r.partido.fecha.split('-').reverse().join('/')} · Acta {r.partido.id}</small><small>Altamira {r.partido.gf}–{r.partido.gc} {r.partido.rival}</small></article>):<p style={{fontSize:12}}>Sin sorpresas calculables en el último resultado disponible.</p>}
+ <details><summary style={{cursor:'pointer',color:'#f4d36a'}}>Otras sorpresas por descubrir</summary>
+ {['Gol relámpago','Gol decisivo final','Remontada de tres goles','Jornada perfecta','Unión y recuperación','Precisión'].map(n=><p key={n} style={{fontSize:12}}>{n} · Requiere evidencia y valoración técnica.</p>)}
+ </details><small>Hitos informativos del último resultado guardado, no premios concedidos ni permanentes. No se inventan minutos, estadísticas o actuaciones.</small>
+ </section>
  <section id="premios-hazanas-equipo" tabIndex={-1} data-hall-destino aria-label="Muro de hazañas" style={{marginTop:16,padding:12,border:'1px solid #caaa35',borderRadius:12,background:'#102b4e'}}>
- <h4 style={{textAlign:'center',fontSize:18,margin:'0 0 6px'}}>📜 MURO DE HAZAÑAS</h4>
+ <h4 style={{textAlign:'center',fontSize:18,margin:'0 0 6px'}}>📜 EL PARTIDO INOLVIDABLE · MURO DE HAZAÑAS</h4>
  <p style={{fontSize:12}}>Momentos de {equipo.nombre} que dejan huella en la temporada {temporada}.</p>
  {(equipo.muro||[]).length?<div style={{display:'grid',gap:8}}>{equipo.muro.map(f=><article key={f.id} className="retos-logro" style={{borderColor:'#caaa35'}}>
   <small>{f.fecha.split('-').reverse().join('/')} · Jornada {f.jornada} · {f.local?'En casa':'Fuera'}</small>
@@ -239,6 +246,7 @@ export default function PremiosColectivos({resultados={},temporada='2026/27',pue
   <p style={{margin:0,fontWeight:800}}><span className="retos-oro">Altamira</span> {f.gf}–{f.gc} {f.rival}</p>
   <small>Marcador FFCV guardado · Acta {f.id}</small>
  </article>)}</div>:<p style={{fontSize:13}}>Aún no constan hazañas de este tipo en los resultados verificables. ¡La historia la construimos juntos!</p>}
+ <details style={{margin:'10px 0'}}><summary style={{cursor:'pointer',color:'#f4d36a'}}>Álbum de recuerdos del equipo</summary><p style={{fontSize:12}}>Las tarjetas anteriores son recuerdos deportivos con actas verificables. Las fotografías y comentarios del entrenador necesitan un registro específico y autorización de imagen; no se muestran imágenes ni valoraciones inventadas.</p></details>
  <small>Selección calculada con los datos disponibles, no un registro histórico completo ni permanente. Puede cambiar al corregir o completar marcadores.</small>
  </section>
  <p style={{fontSize:12}}>Las remontadas, títulos, distinciones y logros no acreditados no se conceden automáticamente.</p>
@@ -246,7 +254,7 @@ export default function PremiosColectivos({resultados={},temporada='2026/27',pue
   const dias=diasHastaPartido(equipo.proximo.fecha,hoy);
   const mensajes=dias===0?'¡Día de partido! Unidos desde el primer minuto.':dias===1?'Mañana toca competir. Descansa y confía en tu equipo.':dias!==null&&dias<=3?'Cada entrenamiento nos acerca al próximo reto.':'Preparamos el próximo encuentro con ilusión y compañerismo.';
   return <section aria-label="Cuenta atrás del próximo encuentro" style={{border:'1px solid #caaa35',padding:14,borderRadius:12,marginTop:12,background:'#102b4e',textAlign:'center'}}>
-   <h4 style={{margin:0}}>⚔️ RUMBO AL PRÓXIMO ENCUENTRO</h4>
+   <h4 style={{margin:0}}>⚔️ CUENTA ATRÁS PARA LA VICTORIA</h4>
    <strong style={{display:'block',fontSize:32,margin:'12px 0'}}>{dias===0?'¡HOY!':dias===null?'Fecha pendiente':dias+' '+(dias===1?'día':'días')}</strong>
    <p style={{fontWeight:800}}><span className="retos-oro">Altamira</span> · {equipo.proximo.rival}</p>
    <small>{equipo.proximo.fecha.split('-').reverse().join('/')} · {equipo.proximo.hora||'Hora por confirmar'} · {equipo.proximo.local?'En casa':'Fuera'}</small>
@@ -257,6 +265,7 @@ export default function PremiosColectivos({resultados={},temporada='2026/27',pue
     {desafiosProximaJornada(equipo).map(r=><article key={r.id} className="retos-logro" style={{marginBottom:6}}><strong>{r.icono} {r.titulo}</strong><small>{r.detalle}</small></article>)}
     <small>Propuestas para preparar con el entrenador. No son instrucciones técnicas aprobadas, no se registran como cumplidas ni se conceden premios sin acreditación.</small>
    </section>
+   <div style={{margin:'10px 0',padding:9,border:'1px solid #547092',borderRadius:8}}><strong style={{display:'block',color:'#f4d36a'}}>Preparación del equipo</strong><small>{dias===0?'Concentración y calentamiento según el entrenador.':dias===1?'Preparar material, descansar y confirmar la convocatoria.':'Practicar los objetivos de la jornada y cuidar el descanso.'}</small></div>
    <small>Cuenta atrás por días de calendario, hora peninsular. Según calendario guardado; confirma posibles cambios con el entrenador.</small>
   </section>;
  })():<p style={{fontSize:12}}>El próximo encuentro se mostrará cuando haya una fecha disponible en el calendario guardado.</p>}
