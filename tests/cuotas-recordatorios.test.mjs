@@ -16,3 +16,14 @@ for(const cambio of [{emailVerified:false},{disabled:true},{uid:'otro'},{email:'
  test('rechaza cuenta '+JSON.stringify(cambio),()=>assert.equal(evaluarDestinatarioTitular(jugador,{...cuenta,...cambio},'2000-01-01',hoy).ok,false));
 }
 test('aprobación familiar sin confirmación no autoriza',()=>assert.equal(evaluarDestinatario('p1',{id:'s1',finalidad:'comunicaciones_economicas',estado:'aprobada_sin_acceso',revisionId:'r1',contactoId:'c1'},null,cuenta).ok,false));
+
+const solicitudFamiliar={id:'s1',finalidad:'comunicaciones_economicas',estado:'aprobada_sin_acceso',revisionId:'r1',contactoId:'c1'};
+const confirmacionFamiliar={perfilId:'p1',solicitudId:'s1',revisionId:'r1',contactoId:'c1',estado:'confirmada',authUid:'u1',correo:cuenta.email};
+test('familiar con autorización y confirmación vinculadas',()=>assert.deepEqual(evaluarDestinatario('p1',solicitudFamiliar,confirmacionFamiliar,cuenta),{ok:true,correo:cuenta.email}));
+for(const cambio of [{perfilId:'p2'},{solicitudId:'s2'},{revisionId:'r2'},{contactoId:'c2'},{estado:'revocada'},{correo:'otro@example.invalid'}]){
+ test('rechaza confirmación familiar '+JSON.stringify(cambio),()=>assert.equal(evaluarDestinatario('p1',solicitudFamiliar,{...confirmacionFamiliar,...cambio},cuenta).ok,false));
+}
+for(const cambio of [{disabled:undefined},{disabled:true},{emailVerified:false},{uid:'otro'}]){
+ test('rechaza cuenta familiar '+JSON.stringify(cambio),()=>assert.equal(evaluarDestinatario('p1',solicitudFamiliar,confirmacionFamiliar,{...cuenta,...cambio}).ok,false));
+}
+test('rechaza autorización familiar revocada',()=>assert.equal(evaluarDestinatario('p1',{...solicitudFamiliar,estado:'revocada'},confirmacionFamiliar,cuenta).ok,false));

@@ -19,7 +19,7 @@ export function evaluarDestinatario(perfilId, solicitud, confirmacion, cuenta) {
   if (confirmacion?.perfilId !== perfilId || confirmacion.solicitudId !== solicitud.id ||
       confirmacion.revisionId !== solicitud.revisionId || confirmacion.contactoId !== solicitud.contactoId ||
       confirmacion.estado !== 'confirmada' || !confirmacion.authUid ||
-      confirmacion.authUid !== cuenta?.uid || cuenta.emailVerified !== true || cuenta.disabled === true)
+      confirmacion.authUid !== cuenta?.uid || cuenta.emailVerified !== true || cuenta.disabled !== false)
     return {ok:false,motivo:'destinatario_no_confirmado'};
   const correo = String(cuenta.email || '').trim().toLowerCase();
   if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(correo) ||
