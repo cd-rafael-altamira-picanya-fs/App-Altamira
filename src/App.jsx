@@ -4534,6 +4534,48 @@ function ConfirmacionCuotasFamiliar(){
   </details>;
 }
 
+function ConsentimientoMentoriaDirectiva({perfilId,solicitudId,estadoSolicitud,deshabilitado}){
+  const [temporada,setTemporada]=useState(()=>{const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());const y=Number(hoy.slice(0,4))-(Number(hoy.slice(5,7))<7?1:0);return y+'/'+String(y+1).slice(-2);});
+  const [operacion,setOperacion]=useState('registrar');
+  const [fechaConsentimiento,setFechaConsentimiento]=useState('');
+  const [fechaCaducidad,setFechaCaducidad]=useState('');
+  const [evidencia,setEvidencia]=useState(false);
+  const [voluntad,setVoluntad]=useState(false);
+  const [confirmacion,setConfirmacion]=useState(false);
+  const [ocupado,setOcupado]=useState(false);
+  const [mensaje,setMensaje]=useState('');
+  const registrar=operacion==='registrar';
+  const bloqueado=ocupado||deshabilitado;
+  const listo=!bloqueado&&/^20\d{2}\/\d{2}$/.test(temporada)&&confirmacion&&(!registrar||(estadoSolicitud==='aprobada_sin_acceso'&&evidencia&&voluntad&&fechaConsentimiento&&fechaCaducidad&&fechaConsentimiento<=fechaCaducidad));
+  function limpiarConfirmaciones(){setConfirmacion(false);setEvidencia(false);setVoluntad(false);setMensaje('');}
+  async function guardar(){
+    if(!listo)return;
+    setOcupado(true);setMensaje('');
+    try{
+      const token=await auth.currentUser?.getIdToken();
+      if(!token)throw new Error('Inicia sesión con tu cuenta verificada.');
+      const res=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action:registrar?'registrar-consentimiento-mentoria':'revocar-consentimiento-mentoria',perfilId,solicitudId,temporada,confirmacion:true,...(registrar?{fechaConsentimiento,fechaCaducidad,evidenciaVerificada:evidencia,participacionVoluntaria:voluntad}:{})})});
+      const data=await res.json();
+      if(!res.ok||!data.ok||data.participacionHabilitada!==false)throw new Error(data.error||'No se pudo confirmar la operación.');
+      setMensaje(registrar?'Registro documental guardado. No habilita participación de menores.':'Consentimiento revocado. No se han concedido accesos.');
+      setFechaConsentimiento('');setFechaCaducidad('');
+    }catch(e){setMensaje(e.message||'No se pudo completar la operación.');}
+    finally{setOcupado(false);setConfirmacion(false);setEvidencia(false);setVoluntad(false);}
+  }
+  return <details className="card form-box">
+    <summary>Consentimiento familiar de mentoría (pruebas)</summary>
+    <p className="info-card-sub">Solo registro documental. Comprueba el consentimiento específico y fechado del representante legal y la voluntad del jugador. La participación de menores sigue deshabilitada. No adjuntes documentos ni firmas.</p>
+    <label>Operación<select className="field-input" value={operacion} disabled={bloqueado} onChange={e=>{setOperacion(e.target.value);limpiarConfirmaciones();}}><option value="registrar" disabled={estadoSolicitud!=='aprobada_sin_acceso'}>Registrar consentimiento</option><option value="revocar">Revocar consentimiento</option></select></label>
+    <label>Temporada<input className="field-input" value={temporada} maxLength={7} placeholder="2026/27" disabled={bloqueado} onChange={e=>{setTemporada(e.target.value);limpiarConfirmaciones();}}/></label>
+    {registrar&&<><label>Fecha del consentimiento<input className="field-input" type="date" value={fechaConsentimiento} disabled={bloqueado} onChange={e=>{setFechaConsentimiento(e.target.value);limpiarConfirmaciones();}}/></label><label>Fecha de caducidad<input className="field-input" type="date" min={fechaConsentimiento||undefined} value={fechaCaducidad} disabled={bloqueado} onChange={e=>{setFechaCaducidad(e.target.value);limpiarConfirmaciones();}}/></label>
+    <label><input type="checkbox" checked={evidencia} disabled={bloqueado} onChange={e=>{setEvidencia(e.target.checked);setConfirmacion(false);}}/> He comprobado la autorización expresa, específica y fechada del representante legal.</label>
+    <label><input type="checkbox" checked={voluntad} disabled={bloqueado} onChange={e=>{setVoluntad(e.target.checked);setConfirmacion(false);}}/> He comprobado que la participación es voluntaria.</label></>}
+    <label><input type="checkbox" checked={confirmacion} disabled={bloqueado} onChange={e=>setConfirmacion(e.target.checked)}/> Confirmo {registrar?'el registro documental':'la revocación'} de esta temporada.</label>
+    <button type="button" className="btn-primary" disabled={!listo} onClick={guardar}>{ocupado?'Guardando…':registrar?'Registrar consentimiento':'Revocar consentimiento'}</button>
+    {mensaje&&<p role="status">{mensaje}</p>}
+  </details>;
+}
+
 function PanelSolicitudesFamiliares({perfiles}){
   const [id,setId]=useState('');
   const [lista,setLista]=useState(null);
@@ -4599,7 +4641,7 @@ function PanelSolicitudesFamiliares({perfiles}){
     <button type="button" className="btn-primary" disabled={ocupado||!id} onClick={()=>operar(false)}>Consultar revisiones</button>
     {lista&&<div>{!lista.length&&<p>No hay revisiones disponibles.</p>}<label>Representante y revisión<select className="field-input" disabled={ocupado} value={revision} onChange={e=>{setRevision(e.target.value);setConfirmado(false);}}><option value="">Seleccionar revisión</option>{lista.map(c=><option key={c.id} value={c.id}>{c.nombre} · {c.relacion} · {String(c.fecha||'').slice(0,10)}</option>)}</select></label><label>Finalidad<select className="field-input" disabled={ocupado} value={finalidad} onChange={e=>{setFinalidad(e.target.value);setConfirmado(false);}}><option value="asistencia">Consulta de asistencia</option><option value="comunicaciones_deportivas">Comunicaciones deportivas</option><option value="desplazamientos">Desplazamientos deportivos</option><option value="derechos_imagen">Derechos de imagen</option><option value="mentoria_deportiva">Mentoría deportiva grupal (revisión documental)</option><option value="torneos_amistosos">Torneos y amistosos</option><option value="comunicaciones_economicas">Comunicaciones económicas privadas</option></select></label><label><input type="checkbox" disabled={ocupado||!revision} checked={confirmado} onChange={e=>setConfirmado(e.target.checked)}/> Confirmo que procede tramitar esta solicitud específica.</label><button type="button" className="btn-rsvp" disabled={ocupado||!revision||!confirmado} onClick={()=>operar(true)}>Registrar solicitud</button><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setLista(null);setRevision('');setConfirmado(false);}}>Ocultar datos</button></div>}
     <button type="button" className="btn-primary" disabled={ocupado||!id} onClick={consultarSolicitudes}>Consultar solicitudes registradas</button>
-    {solicitudes&&<div>{!solicitudes.length&&<p>No hay solicitudes registradas.</p>}{solicitudes.map(c=><div key={c.id}><strong>{({asistencia:'Asistencia',comunicaciones_deportivas:'Comunicaciones deportivas',desplazamientos:'Desplazamientos deportivos',derechos_imagen:'Derechos de imagen',mentoria_deportiva:'Mentoría deportiva grupal',torneos_amistosos:'Torneos y amistosos',comunicaciones_economicas:'Comunicaciones económicas privadas'})[c.finalidad]||'Finalidad no reconocida'}</strong>{c.finalidad==='comunicaciones_economicas'&&<p role="note">La resolución administrativa no verifica el correo del familiar ni habilita el envío de recordatorios económicos.</p>}{c.finalidad==='comunicaciones_economicas'&&c.estado==='aprobada_sin_acceso'&&<ConfirmacionCuotasDirectiva key={id+':'+c.id} perfilId={id} solicitudId={c.id}/>}<p>{({pendiente_revision:'Pendiente de revisión',aprobada_sin_acceso:'Aprobada sin acceso',denegada:'Denegada',revocada:'Revocada'})[c.estado]||'Estado no reconocido'}</p>{(c.estado==='pendiente_revision'?['aprobar','denegar','revocar']:c.estado==='aprobada_sin_acceso'?['revocar']:[]).map(accion=><button key={accion} type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>setDecision({id:c.id,accion,confirmada:false})}>{({aprobar:'Aprobar',denegar:'Denegar',revocar:'Revocar'})[accion]}</button>)}{decision?.id===c.id&&<div><label><input type="checkbox" disabled={ocupado} checked={decision.confirmada} onChange={e=>setDecision({...decision,confirmada:e.target.checked})}/> Confirmo la decisión de {decision.accion} esta solicitud. No concede acceso.</label><button type="button" className="btn-primary" disabled={ocupado||!decision.confirmada} onClick={resolver}>Confirmar resolución</button><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>setDecision(null)}>Cancelar</button></div>}</div>)}<button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setSolicitudes(null);setDecision(null);}}>Ocultar solicitudes</button></div>}
+    {solicitudes&&<div>{!solicitudes.length&&<p>No hay solicitudes registradas.</p>}{solicitudes.map(c=><div key={c.id}><strong>{({asistencia:'Asistencia',comunicaciones_deportivas:'Comunicaciones deportivas',desplazamientos:'Desplazamientos deportivos',derechos_imagen:'Derechos de imagen',mentoria_deportiva:'Mentoría deportiva grupal',torneos_amistosos:'Torneos y amistosos',comunicaciones_economicas:'Comunicaciones económicas privadas'})[c.finalidad]||'Finalidad no reconocida'}</strong>{c.finalidad==='comunicaciones_economicas'&&<p role="note">La resolución administrativa no verifica el correo del familiar ni habilita el envío de recordatorios económicos.</p>}{c.finalidad==='comunicaciones_economicas'&&c.estado==='aprobada_sin_acceso'&&<ConfirmacionCuotasDirectiva key={id+':'+c.id} perfilId={id} solicitudId={c.id}/>}{c.finalidad==='mentoria_deportiva'&&['aprobada_sin_acceso','revocada'].includes(c.estado)&&<ConsentimientoMentoriaDirectiva key={id+':'+c.id} perfilId={id} solicitudId={c.id} estadoSolicitud={c.estado} deshabilitado={ocupado}/>}<p>{({pendiente_revision:'Pendiente de revisión',aprobada_sin_acceso:'Aprobada sin acceso',denegada:'Denegada',revocada:'Revocada'})[c.estado]||'Estado no reconocido'}</p>{(c.estado==='pendiente_revision'?['aprobar','denegar','revocar']:c.estado==='aprobada_sin_acceso'?['revocar']:[]).map(accion=><button key={accion} type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>setDecision({id:c.id,accion,confirmada:false})}>{({aprobar:'Aprobar',denegar:'Denegar',revocar:'Revocar'})[accion]}</button>)}{decision?.id===c.id&&<div><label><input type="checkbox" disabled={ocupado} checked={decision.confirmada} onChange={e=>setDecision({...decision,confirmada:e.target.checked})}/> Confirmo la decisión de {decision.accion} esta solicitud. No concede acceso.</label><button type="button" className="btn-primary" disabled={ocupado||!decision.confirmada} onClick={resolver}>Confirmar resolución</button><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>setDecision(null)}>Cancelar</button></div>}</div>)}<button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setSolicitudes(null);setDecision(null);}}>Ocultar solicitudes</button></div>}
     {mensaje&&<p role="status">{mensaje}</p>}
   </section>;
 }
