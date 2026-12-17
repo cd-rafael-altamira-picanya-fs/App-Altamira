@@ -8,6 +8,7 @@ import { SISTEMAS_PIZARRA, crearPizarra, moverFicha, registrarCambioPizarra, des
 import { convocatoriaCompatible } from '../server/convocatorias.js';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 const PremiosPanelComplementario = React.lazy(() => import('./PremiosPanelComplementario.jsx'));
+const PremiosHallOfFame = React.lazy(() => import('./PremiosHallOfFame.jsx'));
 const InscripcionesPublicas = React.lazy(() => import('./InscripcionesPublicas.jsx'));
 const PantallaDetallePartidoSeleccionado = React.lazy(() => import('./PantallaDetallePartidoSeleccionado.jsx'));
 import { db, auth } from './firebase';
@@ -12462,13 +12463,11 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 </button>
               )}
             </div>
-            <div className="card" style={{padding:14,background:'radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%)',border:'1px solid rgba(202,170,53,.65)'}}>
-              <div className="premios-texto-dorado" style={{color:'#CAAA35',fontWeight:900,fontSize:19}}>🏆 ALTAMIRA · HALL OF FAME</div>
-              <p style={{color:'#e2e8f0',fontSize:12,margin:'5px 0 0'}}>Reconocemos el esfuerzo, la evolución, el compromiso y el compañerismo de todo el club.</p>
-              <div style={{color:'#fff',fontSize:12,marginTop:8}}>Temporada actual: <strong className="premios-texto-dorado" style={{color:'#f4d36a'}}>{medallasDatos.temporadaActual}</strong> · Ranking público por categoría.</div>
-            </div>
+            <React.Suspense fallback={<p role="status">Cargando Hall of Fame…</p>}>
+              <PremiosHallOfFame temporada={medallasDatos.temporadaActual}/>
+            </React.Suspense>
 
-            <div className="card" style={{padding:14,marginTop:12,background:'#102b55',border:'1px solid #CAAA35',color:'#fff'}}>
+            <div id="premios-palmares" data-hall-destino tabIndex={-1} className="card" style={{padding:14,marginTop:12,background:'#102b55',border:'1px solid #CAAA35',color:'#fff'}}>
               <h3 className="premios-texto-dorado" style={{margin:'0 0 8px',color:'#CAAA35'}}><Trophy size={18}/> Palmarés histórico del club</h3>
               <p style={{fontSize:13,color:'#e2e8f0'}}>Campeonatos, copas y trofeos oficiales por temporada.</p>
               <p style={{fontSize:12,color:'#e2e8f0'}}>Todavía no hay títulos históricos verificados publicados. Los reconocimientos individuales se muestran en el Hall of Fame.</p>
@@ -12526,7 +12525,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               {CATEGORIAS_VISIBLES_CLUB.map((cat,indice)=><button key={cat} type="button" className={`category-pill ${normalizarCategoria(medallasCategoria)===normalizarCategoria(cat)?'active':''}`} aria-pressed={normalizarCategoria(medallasCategoria)===normalizarCategoria(cat)} onClick={()=>setMedallasCategoria(cat)} style={{gridColumn:indice===0?'3 / span 2':indice===1?'5 / span 2':indice===2?'2 / span 2':'4 / span 2',gridRow:indice<2?1:2,width:'100%',minWidth:0,justifyContent:'center'}}><TextoConSignoGenero texto={cat}/></button>)}
             </div></div>
 
-            <section className="card altamira-salon-fama" style={{marginTop:14,padding:14,background:'radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%)',border:'1px solid rgba(202,170,53,.75)',color:'#ffffff'}}>
+            <section id="premios-salon" data-hall-destino tabIndex={-1} className="card altamira-salon-fama" style={{marginTop:14,padding:14,background:'radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%)',border:'1px solid rgba(202,170,53,.75)',color:'#ffffff'}}>
               <div style={{display:'flex',alignItems:'center',gap:9,flexWrap:'wrap'}}>
                 <span style={{fontSize:28}}>🏛️</span>
                 <div style={{minWidth:0,flex:1}}>
@@ -12643,6 +12642,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
             })()}
 
             {medallasError && <p role="status" style={{color:'#000000',background:'#ffffff',border:'1px solid rgba(202,170,53,.45)',borderRadius:9,padding:'9px 11px',fontWeight:700,marginTop:10}}>{medallasError}</p>}
+            <div id="premios-fichas" data-hall-destino tabIndex={-1}>
             <React.Suspense fallback={<p role="status" className="info-card-sub">Cargando reconocimientos…</p>}>
               <PremiosPanelComplementario
                 onEliminarRetirado={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) ? eliminarMedallaRetirada : undefined}
@@ -12659,7 +12659,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 ultimaActualizacion={ultimaActualizacionPremios}
               />
             </React.Suspense>
-            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginTop:12}}>
+            </div>
+            <div id="premios-reconocimientos" data-hall-destino tabIndex={-1} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginTop:12}}>
               <strong style={{color:'#000000'}}>Reconocimientos por jugador/a</strong>
               <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
                 <button type="button" className="btn-rsvp" onClick={cargarMedallasClub} disabled={medallasCargando}>{medallasCargando?'Actualizando…':'Actualizar'}</button>
@@ -12755,7 +12756,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               );
             })()}
 
-            <section className="card" style={{marginTop:14,padding:13,background:'radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%)',border:'1px solid rgba(202,170,53,.65)',color:'#fff'}}>
+            <section id="premios-distinciones" data-hall-destino tabIndex={-1} className="card" style={{marginTop:14,padding:13,background:'radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%)',border:'1px solid rgba(202,170,53,.65)',color:'#fff'}}>
               <strong className="premios-texto-dorado" style={{color:'#f4d36a',fontSize:16}}>🏆 Distinciones de temporada</strong>
               <p style={{fontSize:11,color:'#e2e8f0',margin:'5px 0 10px'}}>Reconocimientos especiales para cerrar cada temporada. Se conceden manualmente por el cuerpo técnico, con motivo y temporada guardados.</p>
               {(() => {
@@ -12789,7 +12790,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 </div>
               ) : <div className="card empty-state-card" style={{background:'#ffffff',color:'#000000'}}>Aún no hay reconocimientos en esta temporada o categoría.</div>;
             })()}
-            <div className="card premios-guia-medallas" style={{marginTop:14,padding:12}}>
+            <div id="premios-guia" data-hall-destino tabIndex={-1} className="card premios-guia-medallas" style={{marginTop:14,padding:12}}>
               <strong className="premios-texto-dorado" style={{color:'#f4d36a'}}>Cómo se consiguen las medallas automáticas</strong>
               <ul style={{paddingLeft:18,margin:'8px 0 0',fontSize:12,lineHeight:1.6}}>
                 <li><strong>Compromiso:</strong> 10 asistencias reales registradas en una temporada.</li>
