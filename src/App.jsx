@@ -13,6 +13,7 @@ const PremiosHallOfFame = React.lazy(() => import('./PremiosHallOfFame.jsx'));
 const PremiosColectivos = React.lazy(() => import('./PremiosColectivos.jsx'));
 const RetosTecnicos = React.lazy(() => import('./RetosTecnicos.jsx'));
 const RecordsAltamira = React.lazy(() => import('./RecordsAltamira.jsx'));
+const VidaAltamira = React.lazy(() => import('./VidaAltamira.jsx'));
 const PalmaresAltamira = React.lazy(() => import('./PalmaresAltamira.jsx'));
 const InscripcionesPublicas = React.lazy(() => import('./InscripcionesPublicas.jsx'));
 const PantallaDetallePartidoSeleccionado = React.lazy(() => import('./PantallaDetallePartidoSeleccionado.jsx'));
@@ -12574,6 +12575,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
             <React.Suspense fallback={<p role="status">Cargando Hall of Fame…</p>}>
               <PremiosHallOfFame temporada={medallasDatos.temporadaActual}/>
               <PremiosColectivos resultados={resultadosFfcv} temporada={medallasDatos.temporadaActual} puedePrepararArenga={Boolean(puedePublicarAvisos)} puedeGestionarRetos={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))} plantillaRetos={plantilla} partidosRetos={partidosLista}/>
+              {['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))&&<VidaAltamira key={String(perfil.gestionProfileId)+'-'+medallasDatos.temporadaActual} temporadaActual={medallasDatos.temporadaActual} gestion plantilla={plantilla} partidos={partidosLista}/>}
             </React.Suspense>
 
             <React.Suspense fallback={<p>Cargando palmarés…</p>}><PalmaresAltamira key={medallasDatos.temporadaActual+'-'+String(perfil?.gestionProfileId||'jugador')} temporadaActual={medallasDatos.temporadaActual} puedeGestionar={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))}/></React.Suspense>
@@ -15263,6 +15265,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
   <section className="card form-box" style={{background:'linear-gradient(145deg,#173653,#08172e)',border:'1px solid #caaa35',color:'#fff'}}>
     <h3 style={{color:'#f4d36a',display:'flex',alignItems:'center',gap:8}}><Trophy size={22}/> Mi vitrina de trofeos</h3>
     {estado.vinculado&&estadisticas?.actas>0&&<details style={{padding:12,border:'1px solid #caaa35',borderRadius:10,margin:'10px 0'}}><summary style={{color:'#f4d36a',fontWeight:800}}>📊 Mis récords acreditados · {temporada}</summary><p>Máximo de goles en un encuentro: {estadisticas.maximoGoles??'Sin datos suficientes'}</p><p>Partidos con tres o más goles: {estadisticas.maximoGoles===null?'Sin datos suficientes':estadisticas.hatTricks}</p><p>Trofeo legendario de tres hat-tricks: {estadisticas.hatTricks>=3?'Hito observado':'No acreditado en las actas disponibles'}</p>{estadisticas.evidencias.map(f=><p key={f.id}>{f.fecha} · {f.rival} · {f.goles} goles · Acta {f.id}</p>)}<small>Datos observados en actas identificadas, no récord histórico absoluto. Sin concesión automática.</small></details>}
+    {estado.vinculado&&<React.Suspense fallback={<p>Cargando vida deportiva…</p>}><VidaAltamira key={uid+'-'+temporada} temporadaActual={temporada} plantilla={plantillaCarnet} categoriaPropia={plantillaCarnet?.find(j=>String(j.id)===String(estado.jugadorId))?.categoria||''} jugadorIdPropio={estado.jugadorId}/></React.Suspense>}
     {estado.vinculado&&<React.Suspense fallback={<p>Cargando archivo de récords…</p>}><RecordsAltamira key={uid+'-'+temporada} temporadaActual={temporada} soloPropio/></React.Suspense>}
     {estado.vinculado&&<React.Suspense fallback={<p>Cargando retos…</p>}><RetosTecnicos key={uid+'-'+temporada} temporada={temporada} soloPropio/></React.Suspense>}
     {estado.cargando?<p>Cargando reconocimientos…</p>:estado.error?<p>{estado.error}</p>:!estado.vinculado?<p>Solicita a Directiva la vinculación de tu ficha deportiva.</p>:<React.Suspense fallback={<p>Cargando trofeos…</p>}><PremiosPanelComplementario soloVitrina registros={estado.registros} partidosPremios={partidos} obtenerActaPremio={respaldo} detallesGolesPremios={detalles} mostrarAvisoClub={mensaje=>window.alert(mensaje)}/></React.Suspense>}
