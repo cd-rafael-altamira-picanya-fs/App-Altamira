@@ -1417,6 +1417,26 @@ export default async function handler(req, res) {
       return res.status(201).json({ ok: true, registroId: nueva.id, temporada });
     }
 
+    // La autorización existente se reutiliza por temporada. No se confía en datos del cliente.
+    async function consentimientoGrupalComprobado(tx, registro, temporada, hoy, perfil){
+      const solicitudes=db.collection('autorizaciones_familiares_privadas').doc(registro.perfilId).collection('solicitudes');
+      const snap=await tx.get(solicitudes.where('finalidad','==','mentoria_deportiva').limit(21));
+      if(snap.size>20)return false;
+      for(const doc of snap.docs){
+        const solicitud=doc.data();
+        if(solicitud.estado!=='aprobada_sin_acceso'||!/^[A-Za-z0-9]{20}$/.test(String(solicitud.revisionId||'')))continue;
+        const c=(await tx.get(doc.ref.collection('consentimientos_mentoria').doc(temporada.replace('/','-')))).data();
+        if(!c||c.estado!=='vigente')continue;
+        const revision=(await tx.get(db.collection('revisiones_representacion_privadas').doc(registro.perfilId).collection('revisiones').doc(solicitud.revisionId))).data();
+        if(!revision||revision.contactoId!==solicitud.contactoId)continue;
+        const contacto=revision.contactoId==='principal'?(await tx.get(db.collection('contactos_tutores_privados').doc(registro.perfilId))).data():(await tx.get(db.collection('contactos_familiares_adicionales').doc(registro.perfilId))).data()?.contactos?.find(t=>t.id===revision.contactoId);
+        if(!contacto?.verificado||!['madre','padre','tutor_legal'].includes(contacto.relacion))continue;
+        const huellaContactoActual=createHash('sha256').update(JSON.stringify([contacto.nombre,contacto.telefono,contacto.relacion])).digest('hex');
+        if(consentimientoMentoriaVigente({consentimiento:c,solicitud:{...solicitud,id:doc.id},revision:{...revision,id:solicitud.revisionId},perfil,huellaContactoActual,temporada,hoy}))return true;
+      }
+      return false;
+    }
+
     // Vida deportiva: acceso individual vinculado y gestión separada, sin chat ni listas públicas.
     if((req.method==='GET'&&req.query?.tipo==='vida-altamira')||(req.method==='POST'&&req.body?.action==='vida-altamira')){
       const escribir=req.method==='POST',q=escribir?req.body:req.query,user=await authorizeAttendance(req,auth,false);
@@ -1495,11 +1515,21 @@ export default async function handler(req, res) {
           const anterior=await tx.get(ref),x=anterior.data();
           if(!anterior.exists||x.categoria!==categoria||x.opcion!==opcion||!transicionVoluntaria(x.estado,op))return false;
           if(op==='validar'&&tipo==='mentoria'){
-            // La finalidad mentoria_deportiva permite tramitar revisión familiar, pero su aprobación administrativa no sustituye el consentimiento específico ni habilita menores.
-            // No dar por autorizada la participación de menores por una simple revisión administrativa.
             const p=(await tx.get(db.collection('perfiles').doc(x.perfilId))).data(),f=(await tx.get(db.collection('fechas_nacimiento_privadas').doc(x.perfilId))).data();
             const fecha=fechaReto(f?.fechaNacimiento);
-            if(!p||p.authUid!==x.uid||f?.authUid!==x.uid||!fecha||f.fechaVerificada!==fecha||Number(hoy.slice(0,4))-Number(fecha.slice(0,4))-(hoy.slice(5)<fecha.slice(5)?1:0)<18)return false;
+            if(p?.rol!=='Jugador'||p.authUid!==x.uid||f?.authUid!==x.uid||!fecha||fecha>hoy||f.fechaVerificada!==fecha)return false;
+            const inv=(await tx.get(db.collection('vinculos_convocatorias_perfiles').doc(x.perfilId))).data();
+            const v=(await tx.get(db.collection('vinculos_convocatorias_privados').doc(x.jugadorId))).data();
+            const j=(await tx.get(db.collection('plantilla').doc(x.jugadorId))).data();
+            if(inv?.estado!=='activo'||inv.jugadorId!==x.jugadorId||v?.estado!=='activo'||v.perfilId!==x.perfilId||v.authUid!==x.uid||!j||categoriaConvocatoria(j.categoria)!==categoriaConvocatoria(CATEGORIAS_RETOS[categoria]))return false;
+            const edad=Number(hoy.slice(0,4))-Number(fecha.slice(0,4))-(hoy.slice(5)<fecha.slice(5)?1:0);
+            if(edad<18){
+              // No activar hasta validar también la revocación posterior y la integración completa.
+              // La consulta comprueba la autorización registrada, no concede participación por sí sola.
+              const autorizado=await consentimientoGrupalComprobado(tx,x,temporada,hoy,p);
+              if(!autorizado)return false;
+              return false;
+            }
           }
           const estado=op==='validar'?'validado':'cerrado';
           tx.update(ref,{estado,actualizadoEn:FieldValue.serverTimestamp()});
