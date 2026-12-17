@@ -1,0 +1,78 @@
+import React,{useState,useRef,useEffect} from 'react';
+import {auth} from './firebase';
+import {CATEGORIAS_RETOS,RETOS_TECNICOS,retoPorId,fechaReto,temporadaReto,progresoRetoClub} from '../server/retos-altamira.js';
+import {categoriaConvocatoria} from '../server/convocatorias.js';
+const estilo={width:'100%',boxSizing:'border-box',padding:8,background:'#193c65',color:'#fff',border:'1px solid #8199b7',borderRadius:8};
+const etiquetas={planificado:'Planificado',acreditado:'Acreditado',archivado:'Archivado'};
+const titulos={individual:'Retos individuales',jornada:'Desafío de jornada',temporada:'Operación Gloria',escudo:'El escudo que nos une',estrella:'Conquista de las estrellas'};
+async function pedir(tipo,datos){
+ const token=await auth.currentUser?.getIdToken();
+ if(!token)throw Error('Inicia sesión con tu cuenta verificada.');
+ const post=tipo==='POST';
+ const r=await fetch('/api/historial-jugadores'+(post?'':'?'+new URLSearchParams({tipo:'retos-altamira',...datos})),{method:tipo,cache:'no-store',credentials:'same-origin',headers:{Authorization:'Bearer '+token,...(post?{'Content-Type':'application/json'}:{})},...(post?{body:JSON.stringify({action:'gestionar-reto-altamira',...datos})}:{})});
+ const d=await r.json().catch(()=>({}));
+ if(!r.ok||!d.ok)throw Error(d.error||'No se pudo completar la operación.');
+ return d;
+}
+export default function RetosTecnicos({temporada,puedeGestionar=false,soloPropio=false,plantilla=[],partidos=[],onColectivos}){
+ const [ambito,setAmbito]=useState(soloPropio?'individual':'colectivo');
+ const [categoria,setCategoria]=useState('juvenil'),[jugadorId,setJugadorId]=useState('');
+ const [retoId,setRetoId]=useState(''),[partidoId,setPartidoId]=useState(''),[evidencia,setEvidencia]=useState('');
+ const [datos,setDatos]=useState(null),[ocupado,setOcupado]=useState(false),[mensaje,setMensaje]=useState('');
+ const version=useRef(0);
+ useEffect(()=>()=>{version.current++;},[]);
+ const individual=ambito==='individual',reto=retoPorId(retoId);
+ const cat=categoriaConvocatoria(CATEGORIAS_RETOS[categoria]);
+ const jugadores=plantilla.filter(j=>categoriaConvocatoria(j?.categoria)===cat&&j?.id&&j?.nombre&&!/directiva|entrenador|reserva|delegado/i.test(String(j.rol||'')));
+ const opciones=partidos.filter(p=>p?.id&&categoriaConvocatoria(p.categoria)===cat&&temporadaReto(fechaReto(p.fecha||p.fechaPartido||p.fechaISO))===temporada&&!/descansa|aplaz|suspend|cancel|anulad/i.test(String(p.rival||'')+' '+String(p.estadoFederativoOriginal||''))&&!p.estadoFederativoEspecial);
+ const reiniciar=()=>{version.current++;setDatos(null);setRetoId('');setPartidoId('');setEvidencia('');setMensaje('');};
+ const consultar=async()=>{
+  if(ocupado)return;
+  const v=++version.current;setOcupado(true);setMensaje('');
+  try{
+   const d=await pedir('GET',{temporada,ambito,...(individual&&puedeGestionar?{jugadorId}:{})});
+   if(v!==version.current)return;
+   const lista=Array.isArray(d.registros)?d.registros:[];
+   setDatos(lista);if(!individual)onColectivos?.(lista);
+  }catch(e){if(v===version.current){setDatos(null);setMensaje(e.message);}}
+  finally{if(v===version.current)setOcupado(false);}
+ };
+ const coincidente=(datos||[]).find(x=>x.retoId===retoId&&x.categoria===categoria&&(!individual||x.jugadorId===jugadorId)&&(reto?.tipo!=='jornada'||x.partidoId===partidoId));
+ const operar=async operacion=>{
+  if(ocupado||!puedeGestionar||!reto||evidencia.trim().length<20)return;
+  const v=++version.current;setOcupado(true);setMensaje('');
+  try{
+   await pedir('POST',{temporada,categoria,retoId,operacion,evidencia,...(individual?{jugadorId}:{}),...(reto.tipo==='jornada'?{partidoId}:{})});
+   if(v!==version.current)return;
+   setEvidencia('');
+   try{const d=await pedir('GET',{temporada,ambito,...(individual?{jugadorId}:{})});if(v!==version.current)return;const lista=Array.isArray(d.registros)?d.registros:[];setDatos(lista);if(!individual)onColectivos?.(lista);setMensaje('Operación registrada correctamente.');}
+   catch(e){if(v===version.current){setDatos(null);setMensaje('Operación guardada. No se pudo actualizar la consulta: '+e.message);}}
+  }catch(e){if(v===version.current)setMensaje(e.message);}
+  finally{if(v===version.current)setOcupado(false);}
+ };
+ const visibles=(datos||[]).filter(r=>individual||!puedeGestionar||r.categoria===categoria);
+ const puedeConsultar=!ocupado&&(!individual||!puedeGestionar||Boolean(jugadorId));
+ return <section className="card premios-no-print" style={{padding:13,border:'1px solid #caaa35',borderRadius:13,background:'#102b4e',color:'#fff',margin:'12px 0'}}>
+  <h3 style={{color:'#f4d36a',textAlign:'center',margin:'0 0 8px'}}>{soloPropio?'🎯 Mis retos acordados':'🎯 RETOS ACREDITADOS ALTAMIRA'}</h3>
+  <p style={{fontSize:12,color:'#fff'}}>Temporada {temporada}. Consulta voluntaria bajo demanda, sin lecturas automáticas.</p>
+  {puedeGestionar&&<div style={{display:'grid',gap:8}}>
+   <label>Ámbito<select disabled={ocupado} value={ambito} onChange={e=>{reiniciar();setAmbito(e.target.value);setJugadorId('');}} style={estilo}><option value="colectivo">Colectivos</option><option value="individual">Individuales privados</option></select></label>
+   <label>Categoría<select disabled={ocupado} value={categoria} onChange={e=>{reiniciar();setCategoria(e.target.value);setJugadorId('');}} style={estilo}>{Object.entries(CATEGORIAS_RETOS).map(([id,n])=><option key={id} value={id}>{n}</option>)}</select></label>
+   {individual&&<label>Jugador/a<select disabled={ocupado} value={jugadorId} onChange={e=>{reiniciar();setJugadorId(e.target.value);}} style={estilo}><option value="">Selecciona jugador/a</option>{jugadores.map(j=><option key={j.id} value={String(j.id)}>{j.nombre}</option>)}</select></label>}
+  </div>}
+  <button type="button" disabled={!puedeConsultar} onClick={consultar} style={{...estilo,margin:'10px 0',borderColor:'#caaa35',fontWeight:800}}>{ocupado?'Consultando…':'Consultar / actualizar retos'}</button>
+  {!individual&&datos!==null&&<div style={{display:'grid',gap:5,margin:'8px 0'}}>
+   {['escudo','estrella-union','estrella-esfuerzo','estrella-superacion','estrella-deportividad','estrella-trayectoria'].map(id=>{const p=progresoRetoClub(datos,id);return <div key={id}><strong style={{color:'#f4d36a'}}>{retoPorId(id).nombre}</strong> · {p.actual}/{p.meta} categorías {p.completo?'✓':''}</div>;})}
+  </div>}
+  {puedeGestionar&&datos!==null&&<div style={{display:'grid',gap:8,padding:10,border:'1px solid #547092',borderRadius:9}}>
+   <label>Objetivo<select disabled={ocupado} value={retoId} onChange={e=>{setRetoId(e.target.value);setPartidoId('');setEvidencia('');}} style={estilo}><option value="">Selecciona objetivo</option>{RETOS_TECNICOS.filter(r=>individual?r.tipo==='individual':r.tipo!=='individual').map(r=><option key={r.id} value={r.id}>{titulos[r.tipo]} · {r.nombre}</option>)}</select></label>
+   {reto&&<p style={{fontSize:12,color:'#fff'}}>{reto.criterio}</p>}
+   {reto?.tipo==='jornada'&&<label>Encuentro<select disabled={ocupado} value={partidoId} onChange={e=>setPartidoId(e.target.value)} style={estilo}><option value="">Selecciona encuentro</option>{opciones.map(p=><option key={p.id} value={String(p.id)}>{p.fecha} · {p.rival||'Encuentro'} · {p.estado}</option>)}</select></label>}
+   {reto&&<><small style={{color:'#fff'}}>Estado: {etiquetas[coincidente?.estado]||'Sin planificar'}</small><label>Motivo o evidencia (20–300 caracteres, sin datos personales ni médicos)<textarea disabled={ocupado} value={evidencia} maxLength={300} onChange={e=>setEvidencia(e.target.value)} rows={3} style={estilo}/></label>
+   <div style={{display:'flex',flexWrap:'wrap',gap:8}}>{(!coincidente?['planificar']:coincidente.estado==='planificado'?['acreditar','archivar']:coincidente.estado==='acreditado'?['archivar']:[]).map(op=><button type="button" key={op} disabled={ocupado||evidencia.trim().length<20||(reto.tipo==='jornada'&&!partidoId)} onClick={()=>operar(op)} style={{padding:10,border:'1px solid #caaa35',borderRadius:8,background:'#193c65',color:'#f4d36a'}}>{{planificar:'Planificar',acreditar:'Acreditar cumplimiento',archivar:'Archivar'}[op]}</button>)}</div></>}
+  </div>}
+  {mensaje&&<p role="status" style={{fontSize:12,color:'#fff'}}>{mensaje}</p>}
+  {datos!==null&&<div style={{display:'grid',gap:7,marginTop:10}}>{visibles.length?visibles.map(r=><article key={r.id} style={{padding:9,border:'1px solid #547092',borderRadius:8,background:'#193c65'}}><strong style={{color:'#f4d36a'}}>{retoPorId(r.retoId)?.nombre||'Reto'}</strong><small style={{display:'block',color:'#fff'}}>{CATEGORIAS_RETOS[r.categoria]} · {etiquetas[r.estado]||'Estado no disponible'}{r.fechaPartido?' · '+r.fechaPartido+' · Jornada '+r.jornada:''}</small>{puedeGestionar&&r.evidencia&&<p style={{fontSize:12,overflowWrap:'anywhere',color:'#fff'}}>{r.evidencia}</p>}</article>):<p style={{fontSize:12,color:'#fff'}}>No hay retos registrados en esta selección.</p>}</div>}
+  <small style={{color:'#dbeafe'}}>El cuerpo técnico acuerda objetivos voluntarios y acredita acciones observables. No se conceden medallas automáticamente. Los retos individuales y sus motivos no se publican en la galería colectiva.</small>
+ </section>;
+}
