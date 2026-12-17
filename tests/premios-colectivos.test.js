@@ -27,3 +27,14 @@ test('excluye resultados escolares ocultos, futuros y grupo ajeno',()=>{
  assert.equal(calcularEquipoPremios(c,'benjamin',hoy).jugados,0);
  assert.equal(calcularEquipoPremios(c,'juvenil',hoy).proximo.fecha,'2026-12-20');
 });
+
+
+test('muro de hazañas agrupa logros por acta y excluye partidos futuros',()=>{
+ const cache={'juvenil-1':bloque('juvenil',1,'2-0'),'juvenil-2':bloque('juvenil',2,'5-1'),'juvenil-3':bloque('juvenil',3,'9-0',{fecha:'2026-12-20'})};
+ const e=calcularEquipoPremios(cache,'juvenil',hoy);
+ assert.equal(e.muro.length,2);
+ assert.equal(e.muro[0].id,'1002');
+ assert.equal(e.muro[1].id,'1001');
+ assert.equal(e.muro[1].hitos.length,2);
+ assert.equal(calcularEquipoPremios({},'juvenil',hoy).muro.length,0);
+});
