@@ -4311,6 +4311,23 @@ async function crearSesionApiFfcv() {
   };
 }
 
+/** No calcular puntos a partir de marcadores: respetar clasificación y sanciones oficiales. */
+export function interpretarClasificacionOficialFfcv(datos,codigos,jornada){
+ if(String(datos?.codigo_grupo||'')!==String(codigos.grupo)||String(datos?.codigo_competicion||'')!==String(codigos.competicion)||Number(datos?.jornada)!==Number(jornada))throw Error('La clasificación no coincide con el grupo, competición y jornada solicitados.');
+ const lista=datos.clasificacion;
+ if(!Array.isArray(lista)||!lista.length)throw Error('FFCV no ha publicado una tabla de clasificación para esta jornada.');
+ const vistos=new Set(),posiciones=new Set();
+ const numero=(v,c,negativo=false)=>{if(!/^-?\d+$/.test(String(v??'').trim())||(!negativo&&Number(v)<0))throw Error('Campo de clasificación no válido: '+c);return Number(v);};
+ const filas=lista.map(f=>{
+  const codigoEquipo=String(f.codequipo||'').trim(),equipo=String(f.nombre||'').trim(),posicion=numero(f.posicion,'posición');
+  if(!codigoEquipo||!equipo||posicion<1||vistos.has(codigoEquipo)||posiciones.has(posicion))throw Error('Identidad o posición duplicada en la clasificación.');
+  vistos.add(codigoEquipo);posiciones.add(posicion);
+  const gf=numero(f.goles_a_favor,'goles a favor'),gc=numero(f.goles_en_contra,'goles en contra');
+  return {codigoEquipo,equipo,posicion,pts:numero(f.puntos,'puntos',true),pj:numero(f.jugados,'jugados'),pg:numero(f.ganados,'ganados'),pe:numero(f.empatados,'empatados'),pp:numero(f.perdidos,'perdidos'),gf,gc,dg:gf-gc,puntosSancion:numero(f.puntos_sancion??0,'sanciones',true),racha:typeof f.racha_partidos==='string'?f.racha_partidos:'',fuente:'FFCV oficial',grupoCodigo:String(codigos.grupo),jornadaOficial:Number(jornada),fechaJornada:String(datos.fecha_jornada||'')};
+ });
+ if(!vistos.has(String(codigos.equipoCodigo)))throw Error('El Altamira no figura en esta clasificación oficial.');
+ return filas.sort((a,b)=>a.posicion-b.posicion);
+}
 async function consultarApiFfcv(sesion, ruta) {
   const respuesta = await fetchFfcvConLimite(new URL(ruta, sesion.base), {
     headers: sesion.headers,
@@ -5272,8 +5289,8 @@ export default async function handler(req, res) {
         if(jornadaDiagnostico>Number(codigosDiagnostico.totalJornadasVerificado||40))return res.status(400).json({ok:false,error:'Jornada fuera del grupo oficial.'});
         const ruta='api/clasificaciones/clasificaciones_ajax.php?cod_grupo='+encodeURIComponent(codigosDiagnostico.grupo)+'&cod_jornada='+encodeURIComponent(jornadaDiagnostico);
         const datos=await consultarApiFfcv(sesionDiagnostico,ruta);
-        const filas=Array.isArray(datos.clasificacion)?datos.clasificacion:[];
-        return res.status(200).json({ok:true,grupo:codigosDiagnostico.grupo,jornada:jornadaDiagnostico,total:filas.length,campos:Object.keys(filas[0]||{}),muestra:filas.slice(0,2).map(f=>Object.fromEntries(Object.entries(f).filter(([k,v])=>/^(?:string|number|boolean)$/.test(typeof v)&&!/token|cookie|correo|email|telefono|dni|password/i.test(k)).map(([k,v])=>[k,String(v).slice(0,200)]))),camposRespuesta:Object.keys(datos)});
+        const filas=interpretarClasificacionOficialFfcv(datos,codigosDiagnostico,jornadaDiagnostico);
+        return res.status(200).json({ok:true,grupo:codigosDiagnostico.grupo,competicion:codigosDiagnostico.competicion,jornada:jornadaDiagnostico,fechaJornada:String(datos.fecha_jornada||''),total:filas.length,clasificacion:filas});
       }
       etapasDiagnostico.push({ paso: 'competicion-y-grupo', ok: true, codigos: codigosDiagnostico });
       const consultaDiagnostico = new URL('api/partidos/resultados_por_grupo_jornada_data.php', sesionDiagnostico.base);
