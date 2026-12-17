@@ -146,7 +146,19 @@ export function desafiosProximaJornada(equipo){
   {id:'competir',icono:'⚔️',titulo:'Competir como equipo',detalle:'Mantener la concentración, colaborar en defensa y buscar ocasiones juntos.'};
  return [deportivo,...comunes];
 }
+// Jornada perfecta: una victoria verificada de cada categoría en una misma semana civil.
+export function jornadasPerfectas(equipos){
+ const semanas=new Map();
+ for(const e of (Array.isArray(equipos)?equipos:[]))for(const f of (e.encuentros||[])){
+  if(f.resultado!=='V'||!f.id||!fechaPremiosISO(f.fecha))continue;
+  const d=new Date(f.fecha+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);
+  const semana=d.toISOString().slice(0,10),categorias=semanas.get(semana)||new Map();
+  if(!categorias.has(e.clave))categorias.set(e.clave,{categoria:e.clave,acta:f.id,fecha:f.fecha,gf:f.gf,gc:f.gc});
+  semanas.set(semana,categorias);
+ }
+ return [...semanas].filter(([,c])=>Object.keys(EQUIPOS_PREMIOS_2026).every(k=>c.has(k))).map(([semana,c])=>({semana,evidencias:[...c.values()]})).sort((a,b)=>b.semana.localeCompare(a.semana));
+}
 export function calcularClubPremios(cache,hoy=hoyPremios()){
  const equipos=Object.keys(EQUIPOS_PREMIOS_2026).map(k=>calcularEquipoPremios(cache,k,hoy));
- return {equipos,victorias:equipos.reduce((n,e)=>n+e.victorias,0),partidos:equipos.reduce((n,e)=>n+e.jugados,0),logros:equipos.reduce((n,e)=>n+e.retos.filter(r=>r.conseguido).length,0)};
+ return {equipos,jornadasPerfectas:jornadasPerfectas(equipos),victorias:equipos.reduce((n,e)=>n+e.victorias,0),partidos:equipos.reduce((n,e)=>n+e.jugados,0),logros:equipos.reduce((n,e)=>n+e.retos.filter(r=>r.conseguido).length,0)};
 }
