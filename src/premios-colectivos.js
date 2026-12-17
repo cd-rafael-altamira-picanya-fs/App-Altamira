@@ -66,8 +66,21 @@ export function calcularEquipoPremios(cache,clave,hoy=hoyPremios()){
   ['invencible','🦁','El invencible',mejorInvicto,10],
   ['muralla','🧱','Muralla infranqueable',mejorCero,3]
  ].map(([id,icono,nombre,actual,meta])=>({id,icono,nombre,actual,meta,conseguido:actual>=meta}));
+ // Muro derivado de resultados ya validados. Un encuentro puede representar varios hitos.
+ const cronologia=[...jugados].sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.jornada-b.jornada);
+ const memorias=new Map();
+ const recordar=(f,icono,titulo)=>{
+  if(!f)return;
+  if(!memorias.has(f.id))memorias.set(f.id,{...f,hitos:[]});
+  memorias.get(f.id).hitos.push({icono,titulo});
+ };
+ const triunfos=cronologia.filter(f=>f.resultado==='V');
+ recordar(triunfos[0],'🏆','Primera victoria registrada');
+ recordar([...triunfos].sort((a,b)=>(b.gf-b.gc)-(a.gf-a.gc)||a.fecha.localeCompare(b.fecha)||a.jornada-b.jornada)[0],'⚡','Mayor diferencia de goles en una victoria registrada');
+ recordar(cronologia.find(f=>f.gc===0),'🛡️','Primera portería a cero registrada');
+ const muro=[...memorias.values()].sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.jornada-a.jornada);
  const pendientes=filas.filter(f=>f.tipo==='sin-datos'&&f.jornada<=ultimaJornada).length;
- return {clave,nombre:cfg.nombre,escolar:cfg.escolar,jugados:jugados.length,victorias:totalVictorias,empates:jugados.filter(f=>f.resultado==='E').length,derrotas:jugados.filter(f=>f.resultado==='D').length,gf:jugados.reduce((n,f)=>n+f.gf,0),gc:jugados.reduce((n,f)=>n+f.gc,0),rachaVictorias:victorias,mejorVictorias,mejorInvicto,mejorCasa,mejorCero,pendientes,retos,ultimo:[...jugados].sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.jornada-a.jornada)[0]||null,proximo:filas.filter(f=>f.tipo==='futuro').sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.hora.localeCompare(b.hora))[0]||null};
+ return {clave,nombre:cfg.nombre,escolar:cfg.escolar,jugados:jugados.length,victorias:totalVictorias,empates:jugados.filter(f=>f.resultado==='E').length,derrotas:jugados.filter(f=>f.resultado==='D').length,gf:jugados.reduce((n,f)=>n+f.gf,0),gc:jugados.reduce((n,f)=>n+f.gc,0),rachaVictorias:victorias,mejorVictorias,mejorInvicto,mejorCasa,mejorCero,pendientes,retos,muro,ultimo:[...jugados].sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.jornada-a.jornada)[0]||null,proximo:filas.filter(f=>f.tipo==='futuro').sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.hora.localeCompare(b.hora))[0]||null};
 }
 export function calcularClubPremios(cache,hoy=hoyPremios()){
  const equipos=Object.keys(EQUIPOS_PREMIOS_2026).map(k=>calcularEquipoPremios(cache,k,hoy));
