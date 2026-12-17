@@ -221,6 +221,41 @@ function InsigniasFidelidad({registros}){
   <p style={{fontSize:11,color:'#dbeafe',marginBottom:0}}>Se muestran los reconocimientos activos de tu ficha; no se calculan aniversarios ni años de permanencia sin un historial acreditado. No se conceden medallas nuevas ni se exige continuidad sin interrupciones.</p>
  </details>;
 }
+// Reconocimientos de técnicos por fecha de concesión, no por votaciones ni clasificación.
+function ReconocimientosPeriodo({registros,abrirPremio}){
+ const [periodo,setPeriodo]=useState('semana');
+ const [ahora,setAhora]=useState(()=>new Date());
+ React.useEffect(()=>{
+  const actualizar=()=>setAhora(new Date());
+  const timer=setInterval(actualizar,60000);
+  document.addEventListener('visibilitychange',actualizar);
+  return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',actualizar);};
+ },[]);
+ const formato=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'});
+ const hoy=formato.format(ahora);
+ const lunes=new Date(hoy+'T12:00:00Z');
+ lunes.setUTCDate(lunes.getUTCDate()-(lunes.getUTCDay()+6)%7);
+ const desde=periodo==='semana'?lunes.toISOString().slice(0,10):hoy.slice(0,7)+'-01';
+ const vistos=new Set();
+ const premios=registros.filter(p=>{
+  if(!p||p.archivado||p.origen!=='manual'||!p.id||vistos.has(String(p.id))||typeof p.motivo!=='string'||p.motivo.trim().length<5||!p.concedidoPorPerfil)return false;
+  if(typeof p.fecha!=='string'||!/^\d{4}-\d{2}-\d{2}T/.test(p.fecha))return false;
+  const fecha=new Date(p.fecha);
+  if(!Number.isFinite(fecha.getTime())||fecha>ahora)return false;
+  const dia=formato.format(fecha);
+  if(dia<desde||dia>hoy)return false;
+  vistos.add(String(p.id));return true;
+ }).sort((a,b)=>a.fecha.localeCompare(b.fecha)||String(a.id).localeCompare(String(b.id)));
+ return <section className="premios-no-print" style={{padding:13,border:'1px solid #caaa35',borderRadius:13,background:'#102b4e',color:'#fff'}}>
+  <h3 style={{color:'#f4d36a',textAlign:'center',margin:'0 0 8px'}}>🌟 RECONOCIMIENTOS DE LA SEMANA Y DEL MES</h3>
+  <div role="group" aria-label="Periodo de reconocimiento" style={{display:'flex',gap:8,justifyContent:'center'}}>
+   {[['semana','Esta semana'],['mes','Este mes']].map(([id,titulo])=><button type="button" key={id} aria-pressed={periodo===id} onClick={()=>setPeriodo(id)} style={{minHeight:44,padding:'8px 12px',background:periodo===id?'#385b83':'#193c65',color:'#f4d36a',border:(periodo===id?'2':'1')+'px solid #caaa35',borderRadius:9,fontWeight:700}}>{titulo}</button>)}
+  </div>
+  <p style={{fontSize:12,color:'#fff'}}>Del {desde.split('-').reverse().join('/')} al {hoy.split('-').reverse().join('/')} · {premios.length} reconocimiento(s)</p>
+  {premios.length?<div style={{display:'grid',gap:7}}>{premios.map(p=>{const info=nombrePremio(p);return <button key={p.id} type="button" onClick={()=>abrirPremio(p)} style={{textAlign:'left',display:'flex',gap:10,alignItems:'center',padding:10,border:'1px solid #547092',borderRadius:9,background:'#193c65',color:'#fff',whiteSpace:'normal'}}><span aria-hidden="true" style={{fontSize:25}}>{info.icono}</span><span style={{minWidth:0,overflowWrap:'anywhere'}}><strong style={{display:'block',color:'#f4d36a'}}>{info.nombre}</strong><span style={{display:'block',fontSize:12,color:'#fff'}}>{p.jugadorNombre||p.nombre||'Jugador/a'} · {p.categoria||''}</span><small style={{color:'#dbeafe'}}>{formatoFecha(p.fecha)}</small></span></button>;})}</div>:<p style={{fontSize:13,color:'#fff'}}>Todavía no constan reconocimientos manuales acreditados en este periodo. Cada esfuerzo merece ser valorado.</p>}
+  <p style={{fontSize:11,color:'#dbeafe',marginBottom:0}}>Reconocimientos activos concedidos mediante el sistema existente, ordenados por fecha. No son premios nuevos ni se elige un ganador automáticamente. Se mantiene la selección de categoría y temporada de Premios.</p>
+ </section>;
+}
 function LegadoAltamira({registros,personal=false}){
  const temporadas=useMemo(()=>{
   const grupos=new Map(),vistos=new Set();
@@ -958,6 +993,7 @@ export default function PremiosPanelComplementario({
       </section>
 
       <LegadoAltamira registros={premiosFiltrados}/>
+      <ReconocimientosPeriodo registros={premiosFiltrados} abrirPremio={setPremioAbierto}/>
       <section className="card premios-panel-claro" style={{padding:13,background:'#fff',color:'#111827'}}>
         <strong>📡 Estado de sincronización de premios</strong>
         <div className="premios-estado-sincronizacion" style={{padding:10,borderRadius:9,background:'#f1f5f9',fontSize:11,color:'#111827'}}>
