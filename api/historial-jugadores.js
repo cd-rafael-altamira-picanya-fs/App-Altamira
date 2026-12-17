@@ -1156,6 +1156,25 @@ export default async function handler(req, res) {
       });
     }
 
+    if (req.method === 'POST' && req.body?.action === 'eliminar-medalla-retirada') {
+      const user = await authorizeAttendance(req, auth, true);
+      const profileId = String(user.management?.profileId || '');
+      if (user.error || !['directiva','dani','sergio'].includes(profileId)) return res.status(403).json({error:'Solo Directiva puede eliminar reconocimientos.'});
+      const registroId = String(req.body?.registroId || '').trim();
+      if (!/^[a-zA-Z0-9_-]{1,180}$/.test(registroId)) return res.status(400).json({error:'Reconocimiento no válido.'});
+      const ref = db.collection('medallas_jugadores').doc(registroId);
+      const estado = await db.runTransaction(async tx => {
+        const snap = await tx.get(ref);
+        if (!snap.exists) return 404;
+        if (snap.data()?.archivado !== true || snap.data()?.origen !== 'manual') return 409;
+        tx.delete(ref);
+        return 200;
+      });
+      if (estado !== 200) return res.status(estado).json({error:'Solo se pueden eliminar reconocimientos manuales retirados que existan.'});
+      await registrarAuditoriaSeguridad(db, {actorUid:user.uid, actorProfileId:profileId, actorRole:user.management.rol, action:'eliminar_medalla_retirada', resource:'medallas_jugadores', resourceId:registroId});
+      return res.status(200).json({ok:true, registroId});
+    }
+
     if (req.method === 'POST' && ['conceder-medalla', 'revocar-medalla'].includes(String(req.body?.action || ''))) {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({ error: user.error });
