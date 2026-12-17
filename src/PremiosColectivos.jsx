@@ -1,7 +1,7 @@
 import React,{useMemo,useState} from 'react';
 import RetosTecnicos from './RetosTecnicos.jsx';
 import {progresoRetoClub} from '../server/retos-altamira.js';
-import {calcularClubPremios,hoyPremios,diasHastaPartido,desafiosProximaJornada} from './premios-colectivos.js';
+import {calcularClubPremios,hoyPremios,diasHastaPartido,desafiosProximaJornada,calcularRemontadas} from './premios-colectivos.js';
 const barra=(actual,meta)=>Math.max(0,Math.min(100,Math.round(actual/meta*100)));
 const objetivos={
  'primera-victoria':'Conseguir la primera victoria de la temporada.',
@@ -134,6 +134,7 @@ export default function PremiosColectivos({resultados={},temporada='2026/27',pue
  },[]);
  const club=useMemo(()=>calcularClubPremios(resultados,hoy),[resultados,hoy]);
  const equipo=club.equipos.find(e=>e.clave===clave);
+ const remontadas=useMemo(()=>calcularRemontadas(equipo,partidosRetos),[equipo,partidosRetos]);
  const completados=equipo.retos.filter(r=>r.conseguido).length;
  const visibles=equipo.retos.filter(r=>filtroVitrina==='todos'||(filtroVitrina==='alcanzados'?r.conseguido:!r.conseguido));
  const siguiente=[...equipo.retos].filter(r=>!r.conseguido).sort((a,b)=>barra(b.actual,b.meta)-barra(a.actual,a.meta)||a.meta-b.meta)[0];
@@ -224,7 +225,7 @@ export default function PremiosColectivos({resultados={},temporada='2026/27',pue
  </article>)}
  </div>
  <div style={{marginTop:12,padding:10,border:'1px solid #547092',borderRadius:9}}>
-  <strong>🏅 Títulos y torneos</strong><p style={{fontSize:12}}>No hay un registro de títulos y torneos acreditados disponible en este motor. No se deducen campeonatos de clasificaciones parciales.</p>
+  <strong>🏅 Títulos y torneos</strong><p style={{fontSize:12}}>Consulta el palmarés documental y filtra por {equipo.nombre}. No se deducen campeonatos de clasificaciones parciales.</p>
   <a href="#premios-palmares" style={{color:'#f4d36a',display:'inline-block',padding:'8px 0'}}>Consultar palmarés del club</a>
  </div>
  <div style={{display:'flex',flexWrap:'wrap',gap:12,margin:'12px 0'}}><a href="#premios-records-equipo" style={{color:'#f4d36a'}}>Ver récords del equipo</a><a href="#premios-hazanas-equipo" style={{color:'#f4d36a'}}>Ver muro de hazañas</a></div>
@@ -238,9 +239,10 @@ export default function PremiosColectivos({resultados={},temporada='2026/27',pue
   <small>{r.conseguido?'✓ Hito alcanzado según marcadores guardados':Math.min(r.actual,r.meta)+'/'+r.meta+' · En camino'}</small>
   <div className="retos-progreso" role="progressbar" aria-label={r.nombre} aria-valuemin={0} aria-valuemax={r.meta} aria-valuenow={Math.min(r.actual,r.meta)}><div style={{width:barra(r.actual,r.meta)+'%'}}/></div>
  </article>)}
+ <article className="retos-logro" style={{marginBottom:8}} data-conseguido={remontadas.length>0}><strong>⚡ Remontadas acreditadas por actas</strong><small>{remontadas.length?remontadas.length+' victoria(s) tras ir por detrás':'No consta una remontada verificable en las actas disponibles.'}</small>{remontadas.map(f=><div key={f.id}><strong>{f.gf}–{f.gc} · {f.rival}</strong><small>{f.fecha} · Desventaja demostrable: {f.deficit} · Acta {f.id}{f.deficit>=3?' · 👑 Remontada legendaria':''}</small></div>)}</article>
  <details>
   <summary style={{cursor:'pointer',padding:'8px 0',color:'#f4d36a',fontWeight:700}}>✦ Hazañas que requieren acreditación</summary>
-  {[['⚡','Remontada legendaria','Remontar una desventaja de tres goles y ganar; requiere secuencia completa de goles y resultado oficial.'],['🏆','Campeón de competición','Título oficial acreditado, no deducido de una clasificación parcial.'],['👑','Triple corona','Tres títulos oficiales distintos acreditados; el alcance de la distinción debe aprobarlo el club.']].map(([icono,nombre,criterio])=><article className="retos-logro" key={nombre} style={{marginBottom:8}}><strong>{icono} {nombre}</strong><small>{criterio}</small><small>Requiere acreditación · No evaluado</small></article>)}
+  {[['🏆','Campeón de competición','Título oficial acreditado, no deducido de una clasificación parcial.'],['👑','Triple corona','Tres títulos oficiales distintos acreditados; el alcance de la distinción debe aprobarlo el club.']].map(([icono,nombre,criterio])=><article className="retos-logro" key={nombre} style={{marginBottom:8}}><strong>{icono} {nombre}</strong><small>{criterio}</small><small>Requiere acreditación · No evaluado</small></article>)}
  </details>
  <small>Este apartado no concede premios persistentes ni considera como incumplido un logro para el que faltan datos.</small>
  </section>
