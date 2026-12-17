@@ -101,9 +101,9 @@ async function perteneceClubPremios(db,user){
     if(!jugadorId||inv?.estado!=='activo')return false;
     const v=(await tx.get(db.collection('vinculos_convocatorias_privados').doc(jugadorId))).data();
     const j=(await tx.get(db.collection('plantilla').doc(jugadorId))).data();
-    return v?.estado==='activo'&&v.perfilId===perfil.id&&v.authUid===user.uid&&!!j&&
+    return (v?.estado==='activo'&&v.perfilId===perfil.id&&v.authUid===user.uid&&!!j&&
       !/directiva|entrenador|reserva|delegado|staff|tecnico/i.test(String(j.rol||''))&&
-      Object.values(CATEGORIAS_RETOS).some(c=>categoriaConvocatoria(c)===categoriaConvocatoria(j.categoria));
+      Object.values(CATEGORIAS_RETOS).some(c=>categoriaConvocatoria(c)===categoriaConvocatoria(j.categoria)))?jugadorId:false;
   });
 }
 
@@ -847,7 +847,9 @@ export default async function handler(req, res) {
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'medallas') {
       const user = await authorizeAttendance(req, auth, false);
       if (user.error) return res.status(403).json({ error: user.error });
-      if(!await perteneceClubPremios(db,user))return res.status(403).json({error:'La galería es privada del club. Solicita a Directiva la vinculación de tu ficha deportiva.'});
+      const miembroPremios=await perteneceClubPremios(db,user);
+      if(!miembroPremios)return res.status(403).json({error:'La galería es privada del club. Solicita a Directiva la vinculación de tu ficha deportiva.'});
+      res.setHeader('Cache-Control','private, no-store');
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management?.profileId || '', actorRole:user.management?.rol || 'Jugador', action:'consultar_medallas', resource:'medallas_jugadores', resourceId:'galeria' });
 
       // Lectura original de premios automáticos: se calculan al consultar la galería,
@@ -1020,11 +1022,26 @@ export default async function handler(req, res) {
         return { ...jugador, reconocimientos };
       }).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
 
+      // Los miembros conservan la galería de reconocimientos, pero no los
+      // expedientes de retirada, motivos ajenos ni identidades de responsables.
+      const esGestion=miembroPremios===true;
+      const visible=m=>{
+        const salida={};
+        for(const k of ['id','medallaId','jugadorId','jugadorNombre','nombre','playerKey','categoria','temporada','fecha','origen','titulo','alcance','periodo','codActa','fechaPartido','jornada','rival','soloLectura']){
+          if(typeof m[k]==='string'||typeof m[k]==='boolean')salida[k]=m[k];
+        }
+        salida.archivado=false;
+        salida.acreditadoManual=m.origen==='manual'&&Boolean(m.concedidoPorPerfil);
+        salida.motivoAcreditado=typeof m.motivo==='string'&&m.motivo.trim().length>=5;
+        if(String(m.jugadorId||'')===miembroPremios&&typeof m.motivo==='string')salida.motivo=m.motivo;
+        return salida;
+      };
+      const filtrar=lista=>esGestion?lista:lista.filter(m=>!m.archivado).map(visible);
       return res.status(200).json({
         ok: true,
-        registros: todos.filter(m => m.origen !== 'automatico'),
-        automaticas,
-        salonFama,
+        registros: filtrar(todos.filter(m => m.origen !== 'automatico')),
+        automaticas:filtrar(automaticas),
+        salonFama:esGestion?salonFama:salonFama.map(({jugadorId,nombre,categoria,dorsal,temporadaBaja,reconocimientos})=>({jugadorId,nombre,categoria,dorsal,temporadaBaja,reconocimientos:filtrar(reconocimientos)})),
         temporadaActual,
         avisoAutomaticas,
         reglasAutomaticas: [
