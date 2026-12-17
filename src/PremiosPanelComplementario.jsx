@@ -1025,8 +1025,8 @@ export default function PremiosPanelComplementario({
         .premios-diploma-modelo1 .d1-separador:before,.premios-diploma-modelo1 .d1-separador:after { content:""; height:2px; flex:1; background:linear-gradient(90deg,#caaa35,#9a7415); }
         .premios-diploma-modelo1 .d1-titulo { font-family:Georgia,serif; color:#102b4e; font-weight:700; font-size:clamp(26px,4.7vw,57px); font-style:italic; line-height:1.05; margin:2px 0 6px; }
         .premios-diploma-modelo1 .d1-intro { font-family:Georgia,serif; font-size:clamp(12px,2vw,24px); color:#102b4e; margin:0 0 8px; }
-        .premios-diploma-modelo1 .d1-cinta { position:relative; width:78%; margin:5px auto 8px; padding:10px 12px; box-sizing:border-box; background:linear-gradient(100deg,#d9a51d,#ffdf59 22%,#f2c334 78%,#c18a0b); border:3px solid #d7a51d; box-shadow:0 2px 3px #8d6a1b; color:#102b4e; font-family:Georgia,serif; font-style:italic; font-weight:700; font-size:clamp(22px,4.4vw,48px); line-height:1.05; overflow-wrap:anywhere; }
-        .premios-diploma-modelo1 .d1-cinta:before,.premios-diploma-modelo1 .d1-cinta:after { content:""; position:absolute; z-index:-1; top:12px; width:9%; height:calc(100% - 24px); background:#c99412; }
+        .premios-diploma-modelo1 .d1-cinta { position:relative; width:78%; margin:5px auto 8px; padding:10px 12px; box-sizing:border-box; background:linear-gradient(105deg,#98600c 0%,#eac15a 9%,#fff0ae 28%,#f8da7a 56%,#c58a17 85%,#f7d67d 96%,#a36b12); border:3px solid #c49732; border-radius:12% / 25%; box-shadow:inset 0 0 0 1px #fff0b1,0 2px 4px #8d6a1b80; color:#102b4e; font-family:Georgia,serif; font-style:italic; font-weight:700; font-size:clamp(22px,4.4vw,48px); line-height:1.05; overflow-wrap:anywhere; }
+        .premios-diploma-modelo1 .d1-cinta:before,.premios-diploma-modelo1 .d1-cinta:after { content:""; position:absolute; z-index:-1; top:12px; width:9%; height:calc(100% - 24px); background:linear-gradient(135deg,#102b4e,#244c78,#091a32); box-shadow:inset 0 0 0 1px #d6aa46; }
         .premios-diploma-modelo1 .d1-cinta:before { left:-8%; clip-path:polygon(0 0,100% 0,72% 50%,100% 100%,0 100%,28% 50%); }
         .premios-diploma-modelo1 .d1-cinta:after { right:-8%; clip-path:polygon(0 0,100% 0,72% 50%,100% 100%,0 100%,28% 50%); transform:scaleX(-1); }
         .premios-diploma-modelo1 .d1-categoria { font-family:Georgia,serif; color:#102b4e; font-size:clamp(19px,3vw,34px); font-style:italic; font-weight:700; margin:0 0 5px; }
@@ -1278,18 +1278,36 @@ export default function PremiosPanelComplementario({
       {jugadorDiploma && <section className="card premios-panel-diploma" style={{width:'100%',maxWidth:'100%',minWidth:0,boxSizing:'border-box',overflow:'hidden',padding:14,background:"#fff",color:"#102b4e",border:"2px solid #caaa35"}}>
         <div className="premios-diploma-print premios-diploma-modelo1">
           <div className="d1-hoja" ref={diplomaHojaRef} style={{"--d1-columns": listaPremiosDiploma.length > 20 ? 3 : 2}}>
-            <div className="d1-bandas arriba" />
-            <div className="d1-bandas abajo" />
+            {/* Ornamentos independientes del contenido y de las dimensiones de impresión. */}
+            <svg aria-hidden="true" focusable="false" viewBox="0 0 1000 707" preserveAspectRatio="none" style={{position:'absolute',inset:0,width:'100%',height:'100%',zIndex:0,pointerEvents:'none'}}>
+              <defs>
+                <linearGradient id="d1-oro-marco" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#82530e"/><stop offset=".18" stopColor="#fff0b0"/><stop offset=".38" stopColor="#bd861e"/><stop offset=".58" stopColor="#fbe49a"/><stop offset=".82" stopColor="#a47114"/><stop offset="1" stopColor="#f8d77b"/></linearGradient>
+                <linearGradient id="d1-azul-marco" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#09192f"/><stop offset=".5" stopColor="#224b77"/><stop offset="1" stopColor="#07162d"/></linearGradient>
+                <radialGradient id="d1-marfil"><stop stopColor="#fffefb"/><stop offset=".78" stopColor="#fffaf0"/><stop offset="1" stopColor="#f1e2c6"/></radialGradient>
+              </defs>
+              <rect width="1000" height="707" fill="url(#d1-marfil)"/>
+              <path d="M0 0H1000V707H0Z M15 15H985V692H15Z" fillRule="evenodd" fill="url(#d1-azul-marco)"/>
+              <path d="M0 0H275C170 14 66 44 0 110Z M1000 0H725C830 14 934 44 1000 110Z M0 707H330C180 693 60 670 0 590Z M1000 707H670C820 693 940 670 1000 590Z" fill="url(#d1-azul-marco)"/>
+              <path d="M0 88Q95 22 275 0M1000 88Q905 22 725 0M0 606Q95 687 330 707M1000 606Q905 687 670 707" fill="none" stroke="url(#d1-oro-marco)" strokeWidth="9"/>
+              <rect x="4" y="4" width="992" height="699" fill="none" stroke="url(#d1-oro-marco)" strokeWidth="5"/>
+              <rect x="15" y="15" width="970" height="677" fill="none" stroke="#b78a20" strokeWidth="1.5"/>
+              {[['0','0',1,1],['1000','0',-1,1],['0','707',1,-1],['1000','707',-1,-1]].map(([x,y,sx,sy])=><g key={x+'-'+y} transform={'translate('+x+' '+y+') scale('+sx+' '+sy+')'} fill="none" stroke="url(#d1-oro-marco)" strokeWidth="2"><path d="M22 78V22H78M29 65V29H65M22 22Q46 34 29 55M22 22Q34 46 55 29"/><path d="M16 16L26 6 36 16 26 26Z" fill="#dfbd64"/></g>)}
+            </svg>
+            <img className="d1-marca-agua" src="/escudo.png" alt="" aria-hidden="true" style={{position:'absolute',left:'50%',top:'49%',transform:'translate(-50%,-50%)',width:'76%',height:'86%',maxWidth:'none',maxHeight:'none',objectFit:'contain',filter:'grayscale(1) sepia(.8)',opacity:.085,zIndex:1,pointerEvents:'none'}}/>
             <svg className="d1-laurel izq" viewBox="0 0 120 360" aria-hidden="true">
-              <g fill="#d9a51d" stroke="#b78a20" strokeWidth="1.5">
-                <path d="M58 344 Q18 250 35 45" fill="none" strokeWidth="4"/>
-                <path d="M45 300 Q5 296 8 260 Q39 261 45 300 M39 260 Q2 246 15 212 Q42 224 39 260 M34 218 Q2 194 24 164 Q47 185 34 218 M32 173 Q7 142 37 118 Q53 148 32 173 M34 128 Q19 94 55 78 Q65 111 34 128 M40 87 Q34 55 72 48 Q74 79 40 87"/>
+              <defs><linearGradient id="d1-oro-laurel-i" x1="0" x2="1" y1="0" y2=".6"><stop stopColor="#895b10"/><stop offset=".37" stopColor="#ffe99c"/><stop offset=".62" stopColor="#d7a532"/><stop offset="1" stopColor="#9b6811"/></linearGradient></defs>
+              <g fill="url(#d1-oro-laurel-i)" stroke="#b68b2a" strokeWidth="1">
+                <path d="M104 347C20 310 12 175 59 20" fill="none" strokeWidth="3"/>
+                {Array.from({length:8},(_,i)=>{const y=65+i*33,x=24+Math.pow((i-3)/4,2)*27;return <g key={i} transform={'translate('+x+' '+y+') rotate('+(-12+i*4)+')'}><path d="M0 13Q-32 0 -29 -32Q-1 -24 0 13Z"/><path d="M0 13Q29 4 38 -26Q9 -25 0 13Z"/><path d="M0 13L-24 -25M0 13L31 -20" fill="none" stroke="#fff0bc" strokeWidth=".8"/></g>})}
+                <path d="M55 48Q40 15 71 1Q79 29 55 48Z"/>
               </g>
             </svg>
             <svg className="d1-laurel der" viewBox="0 0 120 360" aria-hidden="true">
-              <g fill="#d9a51d" stroke="#b78a20" strokeWidth="1.5">
-                <path d="M58 344 Q18 250 35 45" fill="none" strokeWidth="4"/>
-                <path d="M45 300 Q5 296 8 260 Q39 261 45 300 M39 260 Q2 246 15 212 Q42 224 39 260 M34 218 Q2 194 24 164 Q47 185 34 218 M32 173 Q7 142 37 118 Q53 148 32 173 M34 128 Q19 94 55 78 Q65 111 34 128 M40 87 Q34 55 72 48 Q74 79 40 87"/>
+              <defs><linearGradient id="d1-oro-laurel-d" x1="0" x2="1" y1="0" y2=".6"><stop stopColor="#895b10"/><stop offset=".37" stopColor="#ffe99c"/><stop offset=".62" stopColor="#d7a532"/><stop offset="1" stopColor="#9b6811"/></linearGradient></defs>
+              <g fill="url(#d1-oro-laurel-d)" stroke="#b68b2a" strokeWidth="1">
+                <path d="M104 347C20 310 12 175 59 20" fill="none" strokeWidth="3"/>
+                {Array.from({length:8},(_,i)=>{const y=65+i*33,x=24+Math.pow((i-3)/4,2)*27;return <g key={i} transform={'translate('+x+' '+y+') rotate('+(-12+i*4)+')'}><path d="M0 13Q-32 0 -29 -32Q-1 -24 0 13Z"/><path d="M0 13Q29 4 38 -26Q9 -25 0 13Z"/><path d="M0 13L-24 -25M0 13L31 -20" fill="none" stroke="#fff0bc" strokeWidth=".8"/></g>})}
+                <path d="M55 48Q40 15 71 1Q79 29 55 48Z"/>
               </g>
             </svg>
             <div className="d1-marco">
@@ -1315,12 +1333,12 @@ export default function PremiosPanelComplementario({
                   <div className="d1-reconocimientos"><strong className="d1-reconocimientos-titulo">Reconocimientos</strong><div className="d1-lista-reconocimientos" style={{gridTemplateColumns:"repeat("+Math.min(3,Math.max(1,listaPremiosDiploma.length))+",minmax(0,1fr))",justifyItems:"center"}}>{listaPremiosDiploma.map((premio, indice) => <span className="d1-premio-item" key={indice}>• {premio}</span>)}</div></div>
                 </div>
               </div>
-              <div className="d1-firmas" style={{alignItems:'center',gap:4,flex:'0 0 15%',minHeight:0,width:'72%',background:'#fff',position:'relative',zIndex:3}}>
-                <div className="d1-firma" style={{padding:0,fontSize:"clamp(6px,1.1vw,11px)"}}>Firma del presidente · Directiva</div>
+              <div className="d1-firmas" style={{alignItems:'center',gap:4,flex:'0 0 15%',minHeight:0,width:'72%',background:'transparent',position:'relative',zIndex:3}}>
+                <div className="d1-firma" style={{padding:0,fontSize:"clamp(6px,1.1vw,11px)",boxShadow:"0 -1px 0 #102b4e"}}>Firma del presidente · Directiva</div>
                 <div style={{flexShrink:0,width:'clamp(22px,4vw,48px)',aspectRatio:'1',padding:0,boxSizing:'border-box',opacity:1,transform:'none'}}><SelloDiploma /></div>
-                <div className="d1-firma" style={{padding:0,fontSize:"clamp(6px,1.1vw,11px)"}}>Firma del entrenador/a · {categoriaFirma}</div>
+                <div className="d1-firma" style={{padding:0,fontSize:"clamp(6px,1.1vw,11px)",boxShadow:"0 -1px 0 #102b4e"}}>Firma del entrenador/a · {categoriaFirma}</div>
               </div>
-              <div style={{textAlign:'center',fontSize:'clamp(5px,.8vw,9px)',color:'#102b4e',flexShrink:0,position:'relative',zIndex:3,background:'#fff',maxWidth:'72%',overflowWrap:'anywhere'}}>Firmas pendientes de autorización · Nº {numeroDiploma || "Pendiente de generar"}</div>
+              <div style={{textAlign:'center',fontSize:'clamp(5px,.8vw,9px)',color:'#102b4e',flexShrink:0,position:'relative',zIndex:3,background:'transparent',maxWidth:'72%',overflowWrap:'anywhere'}}>Firmas pendientes de autorización · Nº {numeroDiploma || "Pendiente de generar"}</div>
             </div>
           </div>
         </div>
