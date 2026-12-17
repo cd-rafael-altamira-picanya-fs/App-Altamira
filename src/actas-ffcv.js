@@ -52,7 +52,8 @@ export function datosParticipacionActa(j){
  return {...(no?{participacion:'no_disputada'}:si||minutos>0?{participacion:'confirmada'}:{}),...(minutos!==null?{minutosDisputados:minutos}:{})};
 }
 export function golPropiaPuerta(j){
- return ['1','true','si','s','yes'].includes(clave(campoExplicito(j,['ownGoal','gol_propia_puerta','autogol','es_autogol'])))||/^(propiapuerta|autogol|golpropiapuerta|owngoal)$/.test(clave(campoExplicito(j,['tipo_gol','tipo_anotacion','tipo'])));
+ // Código 102 contrastado en ocho fichas oficiales: el autor pertenece al equipo que encaja el gol.
+ return String(campoExplicito(j,['tipo_gol'])??'').trim()==='102'||['1','true','si','s','yes'].includes(clave(campoExplicito(j,['ownGoal','gol_propia_puerta','autogol','es_autogol'])))||/^(propiapuerta|autogol|golpropiapuerta|owngoal)$/.test(clave(campoExplicito(j,['tipo_gol','tipo_anotacion','tipo'])));
 }
 export function arbitrosParaMostrar(lista){
  if(!Array.isArray(lista))return [];
@@ -78,6 +79,21 @@ export function conservarIncidenciasActa(nuevo,previo){
  const incidencias=nuevo?.incidencias===true||previo?.incidencias===true;
  return observaciones||incidencias?{observaciones,incidencias}:null;
 }
+/** Contabiliza por equipo beneficiario; los eventos conservan el equipo del autor. */
+export function contarGolesMarcadorFfcv(goleadores){
+ const total={local:0,visitante:0};
+ for(const lado of ['local','visitante'])for(const g of (Array.isArray(goleadores?.[lado])?goleadores[lado]:[])){
+  const beneficiario=g.ownGoal?(lado==='local'?'visitante':'local'):lado;
+  total[beneficiario]+=String(g.minutos||'').split(',').filter(t=>t.trim()).length||1;
+ }
+ return total;
+}
+export function golesCoincidenMarcadorFfcv(goleadores,resultado){
+ const m=/^(\d+)\s*[-–:]\s*(\d+)$/.exec(String(resultado||'').trim());
+ if(!m)return false;
+ const n=contarGolesMarcadorFfcv(goleadores);
+ return n.local===Number(m[1])&&n.visitante===Number(m[2]);
+}
 export function comprobarIntegridadActa(p){
  const faltan=[];
  const m=/^(\d+)\s*[-–:]\s*(\d+)$/.exec(String(p?.resultado||'').trim());
@@ -88,9 +104,8 @@ export function comprobarIntegridadActa(p){
   if(!a?.titulares?.length)faltan.push('Titulares '+lado);
   if(a?.sinClasificar?.length)faltan.push('Alineación sin clasificar '+lado);
   if(!a?.cuerpoTecnico?.length)faltan.push('Cuerpo técnico '+lado);
-  const g=p?.goleadores?.[lado];
-  const n=Array.isArray(g)?g.reduce((s,x)=>s+(String(x.minutos||'').split(',').filter(t=>t.trim()).length||1),0):null;
-  if(m&&((n===null&&Number(m[lado==='local'?1:2])>0)||(n!==null&&n!==Number(m[lado==='local'?1:2]))))faltan.push('Goles por contrastar '+lado);
+  const n=contarGolesMarcadorFfcv(p?.goleadores)[lado];
+  if(m&&n!==Number(m[lado==='local'?1:2]))faltan.push('Goles por contrastar '+lado);
  }
  return {estado:faltan.length?'revisar':'datos_basicos_coherentes',faltan};
 }
@@ -164,6 +179,7 @@ export function actaConDatosBasicosFfcv(p){
 }
 export function planActaFfcv(p,ahora=Date.now()){
  const marcador=v=>String(v||'').replace(/\s/g,'').replace(/[:–]/g,'-');
+ if(p?.revisionParcialFfcv===1&&!actaConDatosBasicosFfcv(p)&&p?.revisionGolesFfcv!==2)return 'consultar';
  if(p?.actaMarcadorConsultado&&marcador(p.actaMarcadorConsultado)!==marcador(p.resultado))return 'consultar';
  const edad=ahora-Date.parse(p?.actaConsultadaEn||'');
  if(!Number.isFinite(edad)||edad<0)return 'consultar';
