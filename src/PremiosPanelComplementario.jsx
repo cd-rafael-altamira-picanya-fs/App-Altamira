@@ -233,6 +233,51 @@ function InsigniasFidelidad({registros}){
 }
 // Reconocimientos de técnicos por fecha de concesión, no por votaciones ni clasificación.
 // Los reconocimientos actuales no incluyen un identificador de encuentro.
+// Vista histórica del premio del entrenador: no transfiere ni retira registros.
+function TrofeoVestuario({registros,abrirPremio}){
+ const formato=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'});
+ const ahora=new Date(), hoy=formato.format(ahora);
+ const inicioSemana=d=>{const f=new Date(d+'T12:00:00Z');f.setUTCDate(f.getUTCDate()-(f.getUTCDay()+6)%7);return f.toISOString().slice(0,10);};
+ const actual=inicioSemana(hoy);
+ const grupos=new Map(),vistos=new Set();
+ for(const p of registros){
+  if(!p||p.archivado||p.medallaId!=='premio-entrenador'||p.origen!=='manual'||!p.id||vistos.has(String(p.id))||!p.concedidoPorPerfil||typeof p.motivo!=='string'||p.motivo.trim().length<5||typeof p.fecha!=='string'||!/^\d{4}-\d{2}-\d{2}T/.test(p.fecha))continue;
+  const f=new Date(p.fecha);
+  if(!Number.isFinite(f.getTime())||f>ahora)continue;
+  vistos.add(String(p.id));const semana=inicioSemana(formato.format(f));
+  grupos.set(semana,[...(grupos.get(semana)||[]),p]);
+ }
+ const semanas=[...new Set([actual,...grupos.keys()])].sort().reverse();
+ const [elegida,setElegida]=useState('');
+ const semana=semanas.includes(elegida)?elegida:actual;
+ const lista=grupos.get(semana)||[];
+ return <section className="premios-no-print" style={{padding:13,border:'1px solid #caaa35',borderRadius:13,background:'#102b4e',color:'#fff'}}>
+  <div style={{textAlign:'center',fontSize:42}} aria-hidden="true">🏆</div>
+  <h3 style={{color:'#f4d36a',textAlign:'center',margin:'0 0 8px'}}>TROFEO ITINERANTE DEL VESTUARIO</h3>
+  <p style={{fontSize:12,color:'#fff'}}>Celebramos las acciones ejemplares reconocidas por el cuerpo técnico, sin quitar a nadie sus premios anteriores.</p>
+  <label style={{fontSize:12,color:'#fff'}}>Semana del <select value={semana} onChange={e=>setElegida(e.target.value)} style={{padding:7,color:'#fff',background:'#193c65',maxWidth:'100%'}}>{semanas.map(d=><option key={d} value={d}>{d.split('-').reverse().join('/')}{d===actual?' · Actual':''}</option>)}</select></label>
+  {lista.length?lista.map(p=><article key={p.id} style={{padding:10,marginTop:8,border:'1px solid #caaa35',borderRadius:9,background:'#193c65'}}><strong style={{color:'#f4d36a'}}>{p.jugadorNombre||p.nombre||'Jugador/a'} · {p.categoria||'Categoría no indicada'}</strong><p style={{fontSize:12,color:'#fff',overflowWrap:'anywhere'}}>{p.motivo}</p><button type="button" onClick={()=>abrirPremio(p)} style={{padding:8,background:'#102b4e',color:'#f4d36a',border:'1px solid #caaa35',borderRadius:8}}>Ver reconocimiento</button></article>):<p style={{fontSize:12,color:'#fff'}}>Sin premios del entrenador registrados en esta semana.</p>}
+  <p style={{fontSize:11,color:'#dbeafe'}}>Vista provisional del premio del entrenador por semana de concesión, con los filtros de Premios. No asigna un trofeo itinerante nuevo ni garantiza un único titular. La concesión semanal recurrente requiere una regla autorizada adicional.</p>
+ </section>;
+}
+function ADNPersonalAltamira({registros}){
+ const valores=[['🦁','Coraje','nunca-se-rinde'],['🔥','Ambición','superacion'],['🤝','Unión','espiritu-equipo'],['🛡️','Respeto','respeto'],['💙','Lealtad','compromiso']];
+ const validos=registros.filter(p=>p&&!p.archivado&&typeof p.temporada==='string'&&/^20\d{2}\/\d{2}$/.test(p.temporada)&&Number(p.temporada.slice(0,4))>=2026&&p.temporada.slice(5)===String(Number(p.temporada.slice(0,4))+1).slice(-2));
+ const temporadas=[...new Set(validos.map(p=>p.temporada))].sort().reverse();
+ const [seleccion,setSeleccion]=useState('');
+ const temporada=temporadas.includes(seleccion)?seleccion:temporadas[0];
+ const ids=new Set(validos.filter(p=>p.temporada===temporada&&p.origen==='manual'&&p.concedidoPorPerfil&&typeof p.motivo==='string'&&p.motivo.trim().length>=5).map(p=>p.medallaId));
+ const n=valores.filter(([, ,id])=>ids.has(id)).length;
+ return <section className="premios-no-print" style={{padding:13,border:'1px solid #caaa35',borderRadius:13,background:'#102b4e',color:'#fff'}}>
+  <h3 style={{color:'#f4d36a',textAlign:'center',margin:'0 0 8px'}}>🛡️ MI ADN ALTAMIRA</h3>
+  <p style={{fontSize:12,color:'#fff'}}>Cinco valores, un escudo. Orientación mediante reconocimientos manuales existentes.</p>
+  {temporadas.length>0&&<label style={{fontSize:12,color:'#fff'}}>Temporada <select value={temporada} onChange={e=>setSeleccion(e.target.value)} style={{padding:7,color:'#fff',background:'#193c65'}}>{temporadas.map(t=><option key={t} value={t}>{t}</option>)}</select></label>}
+  {valores.map(([icono,nombre,id])=><div key={id} style={{display:'grid',gridTemplateColumns:'30px 1fr',gap:6,padding:'8px 0',borderBottom:'1px solid #547092'}}><span aria-hidden="true">{icono}</span><div><strong style={{color:'#f4d36a'}}>{nombre}</strong><small style={{display:'block',color:'#fff'}}>{ids.has(id)?'✓ Reconocimiento relacionado registrado':'Sin reconocimiento relacionado registrado'} · {CATALOGO_PREMIOS.find(m=>m.id===id)?.nombre}</small></div></div>)}
+  <p style={{fontSize:12,color:'#fff'}}>{n}/5 valores con reconocimiento relacionado.</p>
+  <div role="progressbar" aria-label="Valores con reconocimiento relacionado" aria-valuemin={0} aria-valuemax={5} aria-valuenow={n} style={{height:9,background:'#415675',borderRadius:8,overflow:'hidden'}}><div style={{height:'100%',width:(n/5*100)+'%',background:'#dfbd5c'}}/></div>
+  <p style={{fontSize:11,color:'#dbeafe'}}>Correspondencias orientativas, no una evaluación moral ni acreditación definitiva de los cinco valores. No se concede automáticamente el ADN Altamira. Falta validar estos criterios y la distinción con el cuerpo técnico.</p>
+ </section>;
+}
 function PodioJornada({registros,abrirPremio}){
  const grupos=[['🏆','MVP',['mvp']],['💪','Esfuerzo',['nunca-se-rinde','superacion']],['🤝','Compañerismo',['mejor-companero','espiritu-equipo']]];
  const [dia,setDia]=useState('');
@@ -817,7 +862,7 @@ export default function PremiosPanelComplementario({
 
   return (
     <section style={{display:'grid',gap:11,marginTop:14}}>
-      {soloVitrina ? <><SuperacionPersonal registros={registros}/><LegadoAltamira registros={registros} personal/><HistoriaPersonalAltamira registros={registros} abrirPremio={setPremioAbierto}/><InsigniasFidelidad registros={registros}/><TrofeosLegendariosPersonales registros={registros}/><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:12}}>{registros.filter(p=>!p.archivado).map(p=>{const info=nombrePremio(p);return <button key={p.id} type="button" onClick={()=>setPremioAbierto(p)} style={{border:'1px solid #caaa35',borderRadius:14,padding:14,textAlign:'center',background:'#102b4e',color:'#fff'}}><span style={{display:'block',fontSize:42}}>{info.icono}</span><strong style={{color:'#f4d36a'}}>{info.nombre}</strong><p>{p.motivo}</p><small>{p.temporada}</small></button>})}</div>{jugadores.map(j=><button key={j.key} type="button" className="btn-primary" onClick={()=>setJugadorDiploma(j)}>Ver diploma</button>)}</> : null}
+      {soloVitrina ? <><SuperacionPersonal registros={registros}/><LegadoAltamira registros={registros} personal/><HistoriaPersonalAltamira registros={registros} abrirPremio={setPremioAbierto}/><ADNPersonalAltamira registros={registros}/><InsigniasFidelidad registros={registros}/><TrofeosLegendariosPersonales registros={registros}/><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:12}}>{registros.filter(p=>!p.archivado).map(p=>{const info=nombrePremio(p);return <button key={p.id} type="button" onClick={()=>setPremioAbierto(p)} style={{border:'1px solid #caaa35',borderRadius:14,padding:14,textAlign:'center',background:'#102b4e',color:'#fff'}}><span style={{display:'block',fontSize:42}}>{info.icono}</span><strong style={{color:'#f4d36a'}}>{info.nombre}</strong><p>{p.motivo}</p><small>{p.temporada}</small></button>})}</div>{jugadores.map(j=><button key={j.key} type="button" className="btn-primary" onClick={()=>setJugadorDiploma(j)}>Ver diploma</button>)}</> : null}
 
       <style>{`
         /* Estilo corporativo de las tarjetas de reconocimientos, independiente del diploma. */
@@ -1093,6 +1138,7 @@ export default function PremiosPanelComplementario({
       <LegadoAltamira registros={premiosFiltrados}/>
       <ReconocimientosPeriodo registros={premiosFiltrados} abrirPremio={setPremioAbierto}/>
       <PodioJornada registros={premiosFiltrados} abrirPremio={setPremioAbierto}/>
+      <TrofeoVestuario registros={premiosFiltrados} abrirPremio={setPremioAbierto}/>
       <GalaAnualAltamira registros={premiosFiltrados} temporadaActual={temporadaActual} abrirPremio={setPremioAbierto}/>
       <section className="card premios-panel-claro" style={{padding:13,background:'#fff',color:'#111827'}}>
         <strong>📡 Estado de sincronización de premios</strong>
