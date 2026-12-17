@@ -101,3 +101,17 @@ test('la ausencia de información de tarjetas no equivale a cero sanciones',()=>
  const resultado=extraerActaCompletaFfcv({equipo_local:'Equipo Local',equipo_visitante:'Equipo Visitante'},'Equipo Local','Equipo Visitante');
  assert.equal(resultado.tarjetas,null);
 });
+
+test('acta identifica árbitros y redactor expresos sin atribuir la firma al principal',()=>{
+ const fuente={equipo_local:'Equipo Local',equipo_visitante:'Equipo Visitante',arbitro_principal:{nombre:'Árbitro de prueba'},segundo_arbitro:'Segundo de prueba',redactor_acta:'Redactor de prueba'};
+ const r=extraerActaCompletaFfcv(fuente,'Equipo Local','Equipo Visitante');
+ assert.deepEqual(r.arbitros,[{nombre:'Árbitro de prueba',rol:'Árbitro principal'},{nombre:'Segundo de prueba',rol:'Segundo árbitro'},{nombre:'Redactor de prueba',rol:'Redactor del acta'}]);
+ assert.equal(extraerActaCompletaFfcv({equipo_local:'Equipo Local',equipo_visitante:'Equipo Visitante'},'Equipo Local','Equipo Visitante').arbitros,null);
+ assert.equal(extraerActaCompletaFfcv(fuente,'Otro club','Equipo Visitante').arbitros,undefined);
+});
+test('un acta parcial no borra el equipo arbitral anterior',async()=>{
+ const {conservarArbitrosActa}=await import('../src/actas-ffcv.js');
+ const previo=[{nombre:'Árbitro de prueba',rol:'Árbitro'}];
+ assert.deepEqual(conservarArbitrosActa(null,previo),previo);
+ assert.deepEqual(conservarArbitrosActa(previo,previo),previo);
+});

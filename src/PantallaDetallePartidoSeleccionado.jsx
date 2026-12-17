@@ -408,6 +408,13 @@ export default function PantallaDetallePartidoSeleccionado({
 
           {esPartidoJugado && !esDescanso && (
             <section style={{backgroundColor:'#10234d',borderRadius:12,padding:12,marginBottom:12,color:'#fff'}}>
+              <h3 style={{color:'#D4AF37',fontSize:14,margin:'0 0 8px'}}>Equipo arbitral · Acta FFCV</h3>
+              {Array.isArray(partido.arbitros) && partido.arbitros.length ? partido.arbitros.map((a,i)=><div key={i} style={{fontSize:12,padding:'4px 0'}}><strong>{a.rol}: </strong>{a.nombre}</div>) : <div style={{fontSize:12,color:'#cbd5e1'}}>Nombre del árbitro no disponible en el acta sincronizada.</div>}
+              {!partido.arbitros?.some(a=>a.rol==='Redactor del acta'||a.rol==='Firmante del acta') && <div style={{fontSize:12,color:'#cbd5e1',marginTop:4}}>Redactor o firmante: no consta por separado.</div>}
+            </section>
+          )}
+          {esPartidoJugado && !esDescanso && (
+            <section style={{backgroundColor:'#10234d',borderRadius:12,padding:12,marginBottom:12,color:'#fff'}}>
               <h3 style={{color:'#D4AF37',fontSize:14,margin:'0 0 8px'}}>Sanciones</h3>
               {['local','visitante'].map(lado => {
                 const tarjetas = Array.isArray(partido.tarjetas?.[lado]) ? partido.tarjetas[lado] : [];

@@ -1,3 +1,4 @@
+import { conservarArbitrosActa } from './actas-ffcv.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { jugadoresCertificables, seleccionarJugadorCertificado } from './certificados-jugador.js';
 import { descargarExcelResumen } from './exportar-resumen-excel.js';
@@ -5239,6 +5240,7 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
         ? goleadoresFusionados
         : null,
       tarjetas: conservarTarjetasFfcv(raw.tarjetas, previo?.tarjetas),
+      arbitros: conservarArbitrosActa(raw.arbitros, previo?.arbitros),
       estado: estadoFinal,
       resultado: estadoFinal === 'jugados' ? resultadoPropio : '',
       actaLocal: estadoFinal === 'jugados' ? actaLocalEntrante : null,
@@ -5270,6 +5272,7 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
             visitante: combinarListasGoleadores(registroFusionado.goleadores?.visitante, anterior.goleadores?.visitante)
           },
           tarjetas: conservarTarjetasFfcv(registroFusionado.tarjetas, anterior.tarjetas),
+          arbitros: conservarArbitrosActa(registroFusionado.arbitros, anterior.arbitros),
           asistencia: { ...anterior.asistencia, ...registroFusionado.asistencia }
         };
       }
@@ -8212,6 +8215,7 @@ export default function App() {
               actaLocal: fusionarActasEquipo(partido.actaLocal, anterior.actaLocal),
               actaVisitante: fusionarActasEquipo(partido.actaVisitante, anterior.actaVisitante),
               tarjetas: conservarTarjetasFfcv(partido.tarjetas, anterior.tarjetas),
+              arbitros: conservarArbitrosActa(partido.arbitros, anterior.arbitros),
               goleadores: (goleadores.local.length || goleadores.visitante.length)
                 ? goleadores : (partido.goleadores || anterior.goleadores || null)
             });
