@@ -65,7 +65,24 @@ function CaminoGloriaClub({club}){
  <p style={{fontSize:12,marginBottom:0}}>Metas orientativas, no exigencias ni criterios de selección. Se calculan con marcadores guardados; las categorías escolares pueden no disponer de resultados verificables. Ningún equipo pierde reconocimientos por ello. Celebramos el esfuerzo, la mejora y la unión de todos.</p>
  </section>;
 }
-export default function PremiosColectivos({resultados={},temporada='2026/27'}){
+function ArengaVestuario({equipo,puedePreparar}){
+ const plantillas=[
+  'Confiad en vuestro trabajo. Jugad juntos, disfrutad y respetad al rival. ¡Vamos, Altamira!',
+  'Cada compañero cuenta. Apoyémonos desde el primer minuto hasta el último.',
+  'Coraje, concentración y cabeza. Competimos para mejorar, juntos y con respeto.'
+ ];
+ const [seleccion,setSeleccion]=useState(0);
+ const [borrador,setBorrador]=useState(null);
+ if(!puedePreparar)return <p style={{fontSize:12}}>💬 La arenga del vestuario se prepara con vuestro entrenador antes del encuentro.</p>;
+ return <details style={{margin:'10px 0',padding:10,border:'1px solid #caaa35',borderRadius:10,textAlign:'left'}}>
+  <summary style={{cursor:'pointer',color:'#f4d36a',fontWeight:800}}>📣 Preparar arenga del vestuario</summary>
+  <small>{equipo.nombre} · Jornada {equipo.proximo.jornada}</small>
+  <label style={{display:'block',margin:'8px 0'}}>Modelo <select value={seleccion} onChange={e=>{setSeleccion(Number(e.target.value));setBorrador(null);}} style={{width:'100%',padding:8,background:'#193c65',color:'#fff'}}>{['Confianza','Unión','Coraje'].map((t,i)=><option key={i} value={i}>{t}</option>)}</select></label>
+  <label style={{display:'block'}}>Mensaje de preparación<textarea rows={4} maxLength={400} value={borrador??plantillas[seleccion]} onChange={e=>setBorrador(e.target.value)} style={{width:'100%',boxSizing:'border-box',padding:8,background:'#193c65',color:'#fff',border:'1px solid #8199b7',borderRadius:8}}/></label>
+  <small>Solo borrador local para leer en persona al equipo. No se guarda, publica ni envía ningún mensaje; no introducir datos personales. Desaparece al salir o cambiar de encuentro.</small>
+ </details>;
+}
+export default function PremiosColectivos({resultados={},temporada='2026/27',puedePrepararArenga=false}){
  const [clave,setClave]=useState('juvenil');
  const [filtroVitrina,setFiltroVitrina]=useState('todos');
  const [hoy,setHoy]=useState(hoyPremios);
@@ -144,8 +161,8 @@ export default function PremiosColectivos({resultados={},temporada='2026/27'}){
  <small style={{display:'block',marginTop:8}}>Racha actual de victorias: {equipo.rachaVictorias} · Hitos alcanzados: {completados}/{equipo.retos.length}</small>
  </div>
  <p style={{fontSize:12}}>Rachas según el orden de las jornadas oficiales guardadas; se interrumpen si falta un resultado. No equivalen al orden cronológico si hay aplazamientos.</p>
- <section aria-label="Vitrina de trofeos colectivos" style={{marginTop:16,padding:12,border:'1px solid #caaa35',borderRadius:14,background:'#102b4e'}}>
- <h4 style={{textAlign:'center',fontSize:18,margin:'0 0 6px'}}>🏆 VITRINA DE TROFEOS COLECTIVOS</h4>
+ <section id="premios-sala-equipo" tabIndex={-1} data-hall-destino aria-label="Sala de trofeos del equipo" style={{marginTop:16,padding:12,border:'1px solid #caaa35',borderRadius:14,background:'#102b4e'}}>
+ <h4 style={{textAlign:'center',fontSize:18,margin:'0 0 6px'}}>🏆 SALA DE TROFEOS DEL EQUIPO</h4>
  <p style={{textAlign:'center',fontSize:13}}>{equipo.nombre} · {completados} de {equipo.retos.length} insignias alcanzadas</p>
  <div className="retos-progreso" role="progressbar" aria-label="Colección de insignias alcanzadas" aria-valuemin={0} aria-valuemax={equipo.retos.length} aria-valuenow={completados}><div style={{width:barra(completados,equipo.retos.length)+'%'}}/></div>
  <div role="group" aria-label="Filtrar insignias" style={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:6,margin:'12px 0'}}>
@@ -161,6 +178,11 @@ export default function PremiosColectivos({resultados={},temporada='2026/27'}){
   <div className="retos-progreso" role="progressbar" aria-label={r.nombre} aria-valuemin={0} aria-valuemax={r.meta} aria-valuenow={Math.min(r.actual,r.meta)}><div style={{width:barra(r.actual,r.meta)+'%'}}/></div>
  </article>)}
  </div>
+ <div style={{marginTop:12,padding:10,border:'1px solid #547092',borderRadius:9}}>
+  <strong>🏅 Títulos y torneos</strong><p style={{fontSize:12}}>No hay un registro de títulos y torneos acreditados disponible en este motor. No se deducen campeonatos de clasificaciones parciales.</p>
+  <a href="#premios-palmares" style={{color:'#f4d36a',display:'inline-block',padding:'8px 0'}}>Consultar palmarés del club</a>
+ </div>
+ <div style={{display:'flex',flexWrap:'wrap',gap:12,margin:'12px 0'}}><a href="#premios-records-equipo" style={{color:'#f4d36a'}}>Ver récords del equipo</a><a href="#premios-hazanas-equipo" style={{color:'#f4d36a'}}>Ver muro de hazañas</a></div>
  <p style={{fontSize:11,marginBottom:0}}>Colección orientativa de hitos calculados según marcadores oficiales guardados. No son trofeos federativos ni reconocimientos permanentes; pueden variar al actualizar los resultados.</p>
  </section>
  <section aria-label="Trofeos legendarios y especiales" style={{marginTop:16,padding:12,border:'1px solid #caaa35',borderRadius:13,background:'#102b4e'}}>
@@ -177,7 +199,7 @@ export default function PremiosColectivos({resultados={},temporada='2026/27'}){
  </details>
  <small>Este apartado no concede premios persistentes ni considera como incumplido un logro para el que faltan datos.</small>
  </section>
- <section aria-label="Muro de récords" style={{marginTop:16,padding:12,border:'1px solid #caaa35',borderRadius:13,background:'#102b4e'}}>
+ <section id="premios-records-equipo" tabIndex={-1} data-hall-destino aria-label="Muro de récords" style={{marginTop:16,padding:12,border:'1px solid #caaa35',borderRadius:13,background:'#102b4e'}}>
  <h4 style={{textAlign:'center',fontSize:18,margin:'0 0 6px'}}>📊 MURO DE RÉCORDS</h4>
  <p style={{fontSize:12}}>{equipo.nombre} · Temporada {temporada}</p>
  {(equipo.records||[]).length?<div style={{display:'grid',gap:8}}>{equipo.records.map(r=><article key={r.id} className="retos-logro" style={{borderColor:'#caaa35'}}>
@@ -186,7 +208,7 @@ export default function PremiosColectivos({resultados={},temporada='2026/27'}){
  </article>)}</div>:<p style={{fontSize:12}}>Sin marcadores verificables para calcular estos récords.</p>}
  <small>Máximos observados en los resultados oficiales guardados de esta temporada, incluidos los empates de récord. No constituyen récords históricos absolutos ni un archivo permanente.</small>
  </section>
- <section aria-label="Muro de hazañas" style={{marginTop:16,padding:12,border:'1px solid #caaa35',borderRadius:12,background:'#102b4e'}}>
+ <section id="premios-hazanas-equipo" tabIndex={-1} data-hall-destino aria-label="Muro de hazañas" style={{marginTop:16,padding:12,border:'1px solid #caaa35',borderRadius:12,background:'#102b4e'}}>
  <h4 style={{textAlign:'center',fontSize:18,margin:'0 0 6px'}}>📜 MURO DE HAZAÑAS</h4>
  <p style={{fontSize:12}}>Momentos de {equipo.nombre} que dejan huella en la temporada {temporada}.</p>
  {(equipo.muro||[]).length?<div style={{display:'grid',gap:8}}>{equipo.muro.map(f=><article key={f.id} className="retos-logro" style={{borderColor:'#caaa35'}}>
@@ -207,6 +229,7 @@ export default function PremiosColectivos({resultados={},temporada='2026/27'}){
    <p style={{fontWeight:800}}><span className="retos-oro">Altamira</span> · {equipo.proximo.rival}</p>
    <small>{equipo.proximo.fecha.split('-').reverse().join('/')} · {equipo.proximo.hora||'Hora por confirmar'} · {equipo.proximo.local?'En casa':'Fuera'}</small>
    <p style={{fontSize:14,fontWeight:700}}>{mensajes}</p>
+   <ArengaVestuario key={equipo.clave+"-"+equipo.proximo.jornada+"-"+equipo.proximo.fecha} equipo={equipo} puedePreparar={puedePrepararArenga}/>
    <section aria-label="Desafío de la próxima jornada" style={{margin:'12px 0',padding:10,border:'1px solid #547092',borderRadius:10,textAlign:'left',background:'#193c65'}}>
     <h4 style={{textAlign:'center',margin:'0 0 8px'}}>🎯 DESAFÍO DE LA JORNADA {equipo.proximo.jornada}</h4>
     {desafiosProximaJornada(equipo).map(r=><article key={r.id} className="retos-logro" style={{marginBottom:6}}><strong>{r.icono} {r.titulo}</strong><small>{r.detalle}</small></article>)}
