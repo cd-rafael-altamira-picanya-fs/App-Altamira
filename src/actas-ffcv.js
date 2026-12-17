@@ -152,9 +152,15 @@ export function reutilizarJornadaFfcv(item,ahora=Date.now()){
  const futura=fechas.length>0&&fechas.every(f=>f-ahora>7*86400000);
  return edad<(cerrada?7*86400000:futura?86400000:15*60000);
 }
+export function camposPendientesActaFfcv(p){
+ const faltan=[...comprobarIntegridadActa(p).faltan];
+ if(p?.revisionDisciplinaActa!==3)faltan.push('Revisión de tarjetas');
+ if(!p?.arbitros?.length)faltan.push('Árbitro');
+ if(!(p?.metadatosActa?.pabellon||p?.pabellon&&!/^por confirmar/i.test(p.pabellon)))faltan.push('Pabellón');
+ return faltan;
+}
 export function actaConDatosBasicosFfcv(p){
- const integridad=comprobarIntegridadActa(p);
- return integridad.faltan.length===0&&p?.revisionDisciplinaActa===3&&Boolean(p?.arbitros?.length)&&Boolean(p?.metadatosActa?.pabellon||p?.pabellon&&!/^por confirmar/i.test(p.pabellon));
+ return camposPendientesActaFfcv(p).length===0;
 }
 export function planActaFfcv(p,ahora=Date.now()){
  const marcador=v=>String(v||'').replace(/\s/g,'').replace(/[:–]/g,'-');
