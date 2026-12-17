@@ -1691,7 +1691,7 @@ export default async function handler(req, res) {
       const clave=createHash('sha256').update(JSON.stringify([temporada,categoria,recuerdoId])).digest('hex');
       const foto=db.collection('album_fotos_privadas').doc(clave);
       if(!escribir){
-        res.setHeader('Cache-Control','private, no-store');
+        // La respuesta ya está protegida por protegerRespuestaApi al entrar.
         const datos=await db.runTransaction(async tx=>{
           const r=(await tx.get(recuerdo)).data(),f=(await tx.get(foto)).data();
           if(!r||r.archivado||r.fotoDisponible!==true||!f||f.archivada||f.autorizacionComprobada!==true||!fotoAlbumValida(f.jpeg))return null;
