@@ -1,5 +1,6 @@
 import React,{useMemo,useState} from 'react';
 import RetosTecnicos from './RetosTecnicos.jsx';
+import RecordsAltamira from './RecordsAltamira.jsx';
 import {progresoRetoClub} from '../server/retos-altamira.js';
 import {calcularClubPremios,hoyPremios,diasHastaPartido,desafiosProximaJornada,calcularRemontadas} from './premios-colectivos.js';
 const barra=(actual,meta)=>Math.max(0,Math.min(100,Math.round(actual/meta*100)));
@@ -253,7 +254,8 @@ export default function PremiosColectivos({resultados={},temporada='2026/27',pue
   <strong>{r.icono} {r.nombre}</strong><strong style={{fontSize:24}}>{r.valor}</strong>
   <details><summary style={{cursor:'pointer',color:'#f4d36a'}}>Ver {r.evidencias.length} encuentro(s) con este récord</summary>{r.evidencias.map(f=><div key={f.id} style={{padding:'8px 0',borderTop:'1px solid #547092'}}><small>{f.fecha.split('-').reverse().join('/')} · Jornada {f.jornada}</small><p style={{margin:'4px 0'}}><span className="retos-oro">Altamira</span> {f.gf}–{f.gc} {f.rival}</p><small>Acta {f.id}</small></div>)}</details>
  </article>)}</div>:<p style={{fontSize:12}}>Sin marcadores verificables para calcular estos récords.</p>}
- <small>Máximos observados en los resultados oficiales guardados de esta temporada, incluidos los empates de récord. No constituyen récords históricos absolutos ni un archivo permanente.</small>
+ <small>Máximos observados en los resultados oficiales guardados de esta temporada, incluidos los empates de récord. Consulta el archivo de evidencias para conservar y comparar datos históricos.</small>
+ <RecordsAltamira key={temporada+'-'+clave+'-'+puedeGestionarRetos} temporadaActual={temporada} categoriaInicial={clave} puedeGestionar={puedeGestionarRetos} partidos={partidosRetos} plantilla={plantillaRetos}/>
  </section>
  <section aria-label="Premios sorpresa" style={{marginTop:16,padding:12,border:'1px solid #caaa35',borderRadius:13,background:'#102b4e'}}>
  <h4 style={{textAlign:'center',margin:'0 0 8px'}}>🎁 PREMIOS SORPRESA</h4>
