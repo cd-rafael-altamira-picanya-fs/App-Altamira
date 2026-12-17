@@ -1364,6 +1364,7 @@ export default async function handler(req, res) {
 
 
       inventario: { collection:'inventario_club', fields:['articulo','cantidad','estado','ubicacion','responsable','observaciones','jugador','talla','temporada','fechaEntrega','fechaDevolucion','estadoDevolucion','recibidoPor'] },
+      planes_entrenamiento: { collection:'planes_entrenamiento_privados', fields:['titulo','categoria','fecha','responsable','estado','descripcion','observaciones'] },
       sanciones_federativas: { collection:'sanciones_federativas_privadas', fields:['jugador','categoria','temporada','referencia','fecha','estado','descripcion'] },
       incidencias: { collection:'incidencias_club', fields:['asunto','categoria','prioridad','estado','fecha','descripcion'] },
       documentos: { collection:'documentos_directiva', fields:['documento','tipo','responsable','fechaVencimiento','estado','notas'] },
@@ -1450,7 +1451,7 @@ export default async function handler(req, res) {
         datos[field] = clean;
       }
       const requiredByArea = {
-        sanciones_federativas:['jugador','categoria','temporada','referencia','fecha','estado','descripcion'],cuotas:['jugador','importe'],inventario:['articulo','cantidad'],incidencias:['asunto','descripcion'],
+        planes_entrenamiento:['titulo','categoria','fecha','responsable','estado','descripcion'],sanciones_federativas:['jugador','categoria','temporada','referencia','fecha','estado','descripcion'],cuotas:['jugador','importe'],inventario:['articulo','cantidad'],incidencias:['asunto','descripcion'],
         documentos:['documento'],actas:['reunion','fecha','acuerdos'],colaboradores:['nombre'],economia:['concepto','tipo','importe','fecha'],
         agenda:['titulo','tipo','fecha'],renovaciones:['jugador','categoria','temporada','estado'],documentacion_jugadores:['jugador','categoria','temporada','documento','estado'],movimientos_jugadores:['jugador','categoria','temporada','tipo','fecha'],disponibilidad_deportiva:['jugador','categoria','temporada','estado','fecha'],seguro_deportivo:['aseguradora','poliza','temporada','estado','fechaVencimiento'],botiquines:['articulo','cantidad','ubicacion','estado']
       };
@@ -1458,6 +1459,7 @@ export default async function handler(req, res) {
       if (['cuotas','economia'].includes(area) && (!Number.isFinite(Number(datos.importe)) || Number(datos.importe) <= 0)) return res.status(400).json({error:'Introduce un importe mayor que cero.'});
       if (['inventario','botiquines'].includes(area) && (!Number.isInteger(Number(datos.cantidad)) || Number(datos.cantidad) < 0)) return res.status(400).json({error:'La cantidad debe ser un número entero igual o superior a cero.'});
       const opcionesPorCampo = {
+        'planes_entrenamiento.estado':['borrador','preparado','realizado','cancelado'],
         'sanciones_federativas.estado':['pendiente_verificacion','vigente','cumplida','revocada'],
         'cuotas.estado':['pendiente','pagada','parcial'],
         'colaboradores.estadoAcuerdo':['propuesto','negociacion','vigente','finalizado'],
