@@ -19,3 +19,7 @@ La participación es voluntaria. No se habilita mensajería privada, intercambio
 - Sin exposición de contactos, documentos o datos privados a otros jugadores.
 
 Estado: protocolo preparatorio, no implementación del consentimiento efectivo. Sin cambios en Firebase, permisos o producción. No requiere servicios de pago.
+
+## Ejecución verificada de pruebas unitarias
+
+17/12/2026 — Node.js v22.16.0, `node --test tests/mentoria-consentimiento.test.mjs`: 16 pruebas ejecutadas, 16 correctas, 0 fallos, 0 omitidas. Duración total 153,689248 ms. Los blobs de las copias ejecutadas se comprobaron con `git hash-object`: `api/_mentoria-consentimiento.mjs` = `b9b6cb4dff97d10cd77081b427f201fd94c0f23d`; `tests/mentoria-consentimiento.test.mjs` = `c9f01def27eb036a2d6f94ff7776d36b77ff2acb`. Coinciden con los blobs consultados en pruebas. No se conectó Firebase ni se ejecutó una compilación completa. El bloqueo de menores sigue vigente hasta verificar la integración y revocación.
