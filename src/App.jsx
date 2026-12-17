@@ -7310,6 +7310,7 @@ export default function App() {
   const [mostrarCambioClaveGestion, setMostrarCambioClaveGestion] = useState(false);
   const [mostrarAccesoPublico, setMostrarAccesoPublico] = useState(false);
   const [forzarOnboarding, setForzarOnboarding] = useState(false);
+  const dialogoColaboradorRef=useRef(null);
   const [mostrarEnlacePatrocinio,setMostrarEnlacePatrocinio]=useState(false);
   const [mensajeEnlacePatrocinio,setMensajeEnlacePatrocinio]=useState('');
   const [formColaborador, setFormColaborador] = useState({ empresa: '', contacto: '', telefono: '', email: '', tipo: '', mensaje: '', consentimiento: false, website: '' });
@@ -9876,16 +9877,16 @@ export default function App() {
       if (!codigoColaboradorEnviado) {
         setCodigoColaboradorEnviado(true);
         setCodigoColaborador('');
-        mostrarAlerta('Hemos enviado un código de confirmación de 6 cifras a ' + formColaborador.email + '. Abre tu correo electrónico y busca el mensaje del C.D. Rafael Altamira Picanya. Si no lo ves, revisa también la carpeta de spam o correo no deseado. El código caduca en 10 minutos. Cuando lo tengas, vuelve a este formulario e introdúcelo para confirmar tu dirección y enviar la propuesta.');
+        setResultadoColaborador('Hemos enviado un código de confirmación de 6 cifras a ' + formColaborador.email + '. Abre tu correo electrónico y busca el mensaje del C.D. Rafael Altamira Picanya. Si no lo ves, revisa también la carpeta de spam o correo no deseado. El código caduca en 10 minutos. Cuando lo tengas, vuelve a este formulario e introdúcelo para confirmar tu dirección y enviar la propuesta.');
         return;
       }
       setFormColaborador({ empresa: '', contacto: '', telefono: '', email: '', tipo: '', mensaje: '', consentimiento: false, website: '' });
       setCodigoColaborador('');
       setCodigoColaboradorEnviado(false);
-      mostrarAlerta(
+      setResultadoColaborador(
         result.acuseReciboEnviado
-          ? '¡Muchas gracias por confiar en el C.D. Rafael Altamira Picanya!\n\nTu propuesta de colaboración se ha recibido correctamente y queda registrada. También te hemos enviado un correo de agradecimiento y confirmación de recepción. La Directiva revisará tu propuesta y se pondrá en contacto contigo a la mayor brevedad posible.\n\n¡Gracias por tu interés y por ayudarnos a seguir creciendo!'
-          : '¡Muchas gracias por confiar en el C.D. Rafael Altamira Picanya!\n\nTu propuesta de colaboración se ha recibido correctamente y queda registrada. La Directiva revisará tu propuesta y se pondrá en contacto contigo a la mayor brevedad posible. No hemos podido enviar ahora el correo de confirmación, pero tu propuesta está guardada correctamente.\n\n¡Gracias por tu interés y por ayudarnos a seguir creciendo!'
+          ? 'Tu propuesta de colaboración se ha recibido correctamente y queda registrada. ¡Muchas gracias por confiar en el C.D. Rafael Altamira Picanya! También te hemos enviado un correo de agradecimiento y confirmación de recepción. La Directiva revisará tu propuesta y se pondrá en contacto contigo a la mayor brevedad posible.\n\n¡Gracias por tu interés y por ayudarnos a seguir creciendo!'
+          : 'Tu propuesta de colaboración se ha recibido correctamente y queda registrada. ¡Muchas gracias por confiar en el C.D. Rafael Altamira Picanya! La Directiva revisará tu propuesta y se pondrá en contacto contigo a la mayor brevedad posible. No hemos podido enviar ahora el correo de confirmación, pero tu propuesta está guardada correctamente.\n\n¡Gracias por tu interés y por ayudarnos a seguir creciendo!'
       );
     } catch (error) {
       setResultadoColaborador(error?.message || 'No se pudo procesar la propuesta. Inténtalo de nuevo.');
@@ -13737,6 +13738,19 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               .altamira-patrocinio-v2 .ap-panel summary::after{content:'+';margin-left:auto;}
               .altamira-patrocinio-v2 .ap-panel details[open] summary::after{content:'−';}
               .altamira-patrocinio-v2 .ap-contacto{scroll-margin-top:160px;}
+              html body #root .altamira-patrocinio-v2 dialog.ap-dialogo-colab{position:fixed;inset:0;margin:auto;width:min(94vw,620px);max-width:94vw;max-height:88vh;max-height:88dvh;box-sizing:border-box;padding:14px;border:1px solid #d5b34d;border-radius:16px;background:linear-gradient(145deg,#193c65,#0b203b)!important;color:#fff!important;overflow:auto;overscroll-behavior:contain;box-shadow:0 12px 50px #0008;}
+              .altamira-patrocinio-v2 dialog.ap-dialogo-colab:not([open]){display:none!important;}
+              .altamira-patrocinio-v2 dialog.ap-dialogo-colab::backdrop{background:rgba(3,12,25,.76);}
+              .altamira-patrocinio-v2 .ap-dialogo-cabecera{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;}
+              html body #root .altamira-patrocinio-v2 .ap-dialogo-colab .ap-dialogo-contenido{padding:0!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important;}
+              html body #root .altamira-patrocinio-v2 .ap-dialogo-colab :is(h3,.patrocinadores-etiqueta,.ap-gold){color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;}
+              html body #root .altamira-patrocinio-v2 .ap-dialogo-colab :is(p,label,label span){color:#fff!important;-webkit-text-fill-color:#fff!important;}
+              .altamira-patrocinio-v2 .ap-dialogo-campos{min-inline-size:0;padding:0;border:0;margin:0;}
+              html body #root .altamira-patrocinio-v2 .ap-dialogo-colab :is(input:not([type=checkbox]),select,textarea){background:#fff!important;color:#102b4e!important;-webkit-text-fill-color:#102b4e!important;font-size:16px;max-width:100%;width:100%;box-sizing:border-box;}
+              .altamira-patrocinio-v2 .ap-dialogo-colab .patrocinadores-form-feedback{white-space:pre-line;overflow-wrap:anywhere;}
+              .altamira-patrocinio-v2 .ap-dialogo-colab button:disabled{opacity:.55;cursor:not-allowed;}
+              @media(max-width:520px){.altamira-patrocinio-v2 .ap-dialogo-campos{grid-template-columns:1fr;}.altamira-patrocinio-v2 .ap-dialogo-campos .patrocinadores-campo-completo{grid-column:1;}}
+
               html body #root .altamira-patrocinio-v2 #contacto-patrocinio>img.ap-escudo-limpio{background:transparent!important;padding:0!important;border:0!important;box-shadow:none!important;border-radius:50%;object-fit:cover!important;box-sizing:border-box;aspect-ratio:1;clip-path:circle(50% at 50% 50%);flex-shrink:0;}
               .altamira-patrocinio-v2 .ap-link-input{width:100%;min-width:0;box-sizing:border-box;font-size:16px;padding:8px;border-radius:8px;background:#fff;color:#102b4e;}
               .altamira-patrocinio-v2 .ap-small{font-size:.82rem;line-height:1.4;}
@@ -13749,7 +13763,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 <span className="ap-kicker ap-gold">TEMPORADA 2026/27 · PICANYA</span>
                 <h3>Haz crecer el deporte local con nosotros</h3>
                 <p>No patrocines solo un equipo. Impulsa una familia. Una oportunidad para empresas y profesionales que creen en el deporte, la formación y la comunidad.</p>
-                <div className="ap-actions"><a className="ap-action ap-primary" href={sesionIniciada?'#contacto-patrocinio':'#formulario-colaboracion'}><Handshake size={18}/> Quiero colaborar <ArrowRight size={16}/></a><button type="button" className="ap-action" onClick={descargarDossierPatrocinioAltamira}><Info size={17}/> Descargar dossier PDF</button></div>
+                <div className="ap-actions"><button type="button" className="ap-action ap-primary" aria-haspopup="dialog" onClick={()=>{const dialogo=dialogoColaboradorRef.current;if(dialogo&&!dialogo.open)dialogo.showModal();}}><Handshake size={18}/> Quiero colaborar <ArrowRight size={16}/></button><button type="button" className="ap-action" onClick={descargarDossierPatrocinioAltamira}><Info size={17}/> Descargar dossier PDF</button></div>
               </div>
               <img src="https://c78ee855be.cbaul-cdnwnd.com/d118c1f388c7253a2a247fc2967e9cfe/200000008-09e1d09e20/dando%20instruciones.jpg?ph=c78ee855be" alt="Jugadoras del Altamira durante una sesión deportiva" fetchPriority="high"/>
             </section>
@@ -13768,7 +13782,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
             </section>
             <section className="ap-panel">
               <h3>Empresas que hacen equipo con nosotros</h3>
-              <div className="ap-directory"><Handshake size={28} color="#f4d36a"/><p><strong>Tu empresa puede estar aquí</strong></p><p className="ap-small">Mostraremos las empresas colaboradoras cuando sus acuerdos y permisos de publicación estén confirmados.</p><a className="ap-action ap-primary" href={sesionIniciada?'#contacto-patrocinio':'#formulario-colaboracion'}><Handshake size={18}/> Quiero colaborar <ArrowRight size={16}/></a></div>
+              <div className="ap-directory"><Handshake size={28} color="#f4d36a"/><p><strong>Tu empresa puede estar aquí</strong></p><p className="ap-small">Mostraremos las empresas colaboradoras cuando sus acuerdos y permisos de publicación estén confirmados.</p><button type="button" className="ap-action ap-primary" aria-haspopup="dialog" onClick={()=>{const dialogo=dialogoColaboradorRef.current;if(dialogo&&!dialogo.open)dialogo.showModal();}}><Handshake size={18}/> Quiero colaborar <ArrowRight size={16}/></button></div>
             </section>
             <section className="ap-panel">
               <h3>Modalidades de patrocinio</h3>
@@ -13830,19 +13844,21 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               <p className="ap-small" style={{marginTop:8}}>Comparte el enlace de esta versión del club con quien esté interesado en colaborar.</p>
             </section>
             {sesionIniciada&&isAdmin&&['directiva','dani','sergio'].includes(perfil?.gestionProfileId)&&<section className="ap-panel"><h3>Gestión privada · Directiva</h3><div className="ap-actions"><button type="button" className="ap-action" onClick={()=>{setPerfilSubtab('colaboraciones');setTab('perfil');}}>Solicitudes recibidas</button><button type="button" className="ap-action" onClick={()=>{setPerfilSubtab('directiva-colaboradores');setTab('perfil');}}>Acuerdos y renovaciones</button></div></section>}
-{!sesionIniciada && (
-            <section id="formulario-colaboracion" className="patrocinadores-formulario card">
+            <dialog ref={dialogoColaboradorRef} id="formulario-colaboracion" aria-labelledby="ap-colab-titulo" className="ap-dialogo-colab" onCancel={e=>{if(enviandoColaborador)e.preventDefault();}}>
+              <div className="ap-dialogo-cabecera"><span className="ap-kicker ap-gold">C.D. RAFAEL ALTAMIRA PICANYA</span><button type="button" className="ap-action" disabled={enviandoColaborador} aria-label="Cerrar formulario de colaboración" onClick={()=>dialogoColaboradorRef.current?.close()}>✕</button></div>
+              <section className="patrocinadores-formulario ap-dialogo-contenido">
               <div className="patrocinadores-seccion-cabecera">
                 <span className="patrocinadores-etiqueta">DA EL PASO</span>
-                <h3>¿Tu empresa quiere colaborar?</h3>
+                <h3 id="ap-colab-titulo">¿Tu empresa quiere colaborar?</h3>
                 <p>Cuéntanos tu propuesta. La Directiva del club la revisará y se pondrá en contacto contigo.</p>
               </div>
               {resultadoColaborador && (
-                <div className={`patrocinadores-form-feedback ${resultadoColaborador.startsWith('¡Gracias!') || resultadoColaborador.startsWith('Tu propuesta') ? 'success' : 'error'}`} role="status">
+                <div className={`patrocinadores-form-feedback ${resultadoColaborador.startsWith('Hemos enviado') || resultadoColaborador.startsWith('Tu propuesta') ? 'success' : 'error'}`} role="status">
                   {resultadoColaborador}
                 </div>
               )}
-              <form className="patrocinadores-form-grid" onSubmit={handleEnviarSolicitudColaborador}>
+              <form onSubmit={handleEnviarSolicitudColaborador}>
+                <fieldset className="patrocinadores-form-grid ap-dialogo-campos" disabled={enviandoColaborador}>
                 <div className="patrocinadores-campo">
                   <label htmlFor="colab-empresa">Nombre de la empresa *</label>
                   <input id="colab-empresa" name="empresa" autoComplete="organization" maxLength={120} required value={formColaborador.empresa} onChange={(e) => setFormColaborador(v => ({ ...v, empresa: e.target.value }))} placeholder="Nombre comercial" />
@@ -13861,14 +13877,14 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 </div>
                 <div className="patrocinadores-campo patrocinadores-campo-completo">
                   <label htmlFor="colab-tipo">¿Cómo te gustaría colaborar? *</label>
-                  <ClubSelect id="colab-tipo" name="tipo" required value={formColaborador.tipo} onChange={(e) => setFormColaborador(v => ({ ...v, tipo: e.target.value }))}>
+                  <select id="colab-tipo" name="tipo" required value={formColaborador.tipo} onChange={(e) => setFormColaborador(v => ({ ...v, tipo: e.target.value }))}>
                     <option value="">Selecciona una opción</option>
                     <option value="Apoyo económico">Apoyo económico</option>
                     <option value="Material y equipamiento">Material y equipamiento</option>
                     <option value="Servicios profesionales">Servicios profesionales</option>
                     <option value="Apoyo a actividades o eventos">Apoyo a actividades o eventos</option>
                     <option value="Otra propuesta">Otra propuesta</option>
-                  </ClubSelect>
+                  </select>
                 </div>
                 <div className="patrocinadores-campo patrocinadores-campo-completo">
                   <label htmlFor="colab-mensaje">Cuéntanos tu propuesta (opcional)</label>
@@ -13900,9 +13916,11 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                     </button>
                   )}
                 </div>
+              </fieldset>
               </form>
-            </section>
-            )}
+              <div className="ap-actions" style={{marginTop:14}}><button type="button" className="ap-action" disabled={enviandoColaborador} onClick={()=>dialogoColaboradorRef.current?.close()}>Cerrar formulario</button></div>
+              </section>
+            </dialog>
 
             <section id="contacto-patrocinio" className="patrocinadores-contacto-final ap-contacto">
               <img className="ap-escudo-limpio" src="/escudo.png" alt="" />
