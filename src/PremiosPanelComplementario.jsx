@@ -214,7 +214,7 @@ const ajustarMarcoDiploma = marco => {
 
 export default function PremiosPanelComplementario({
   registros = [], automaticas = [], temporadaActual = '2026/27',
-  categoria = 'todo', temporada = 'actual', ultimaActualizacion = '', mostrarAvisoClub, partidosPremios = [], obtenerActaPremio, soloVitrina = false, detallesGolesPremios
+  categoria = 'todo', temporada = 'actual', ultimaActualizacion = '', mostrarAvisoClub, partidosPremios = [], obtenerActaPremio, soloVitrina = false, detallesGolesPremios, onEliminarRetirado, eliminandoRetirado = false
 }) {
   const [premioAbierto, setPremioAbierto] = useState(null);
   const artePremioRef = useRef(null);
@@ -952,6 +952,7 @@ export default function PremiosPanelComplementario({
                 <span style={{fontSize:10,color:'#64748b'}}>{p.categoria || 'Sin categoría'} · {p.temporada || 'Temporada no indicada'} · {formatoFecha(p.archivado ? p.retiradoEn || p.fecha : p.fecha)}</span>
                 {p.motivo && <span style={{display:'block',fontSize:10,color:'#475569',marginTop:2}}>{p.motivo}</span>}
                 {p.archivado && <span style={{display:'block',fontSize:10,color:'#991b1b',fontWeight:700}}>RETIRADO{p.retiradoPor ? ' · ' + p.retiradoPor : ''}</span>}
+                {p.archivado === true && p.origen === 'manual' && onEliminarRetirado && <button type="button" disabled={eliminandoRetirado} onKeyDown={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();onEliminarRetirado(p);}} style={{display:'block',marginTop:8,padding:'8px 12px',border:'1px solid #ef4444',borderRadius:8,background:'#b91c1c',color:'#fff',fontSize:12,fontWeight:700}}>🗑️ Eliminar definitivamente</button>}
               </div>
             </div>;
           })}
