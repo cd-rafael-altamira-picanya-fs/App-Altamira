@@ -224,3 +224,13 @@ test('actas consultadas se conservan; cambio de resultado o caducidad exige nuev
  assert.equal(planActaFfcv({...acta,arbitros:null,actaConsultadaEn:'2026-12-16T20:00:00Z'},ahora),'consultar');
  assert.equal(planActaFfcv({...acta,actaConsultadaEn:null},ahora),'consultar');
 });
+
+test('un acta parcial identifica los campos que faltan sin alterar los eventos guardados',async()=>{
+ const {camposPendientesActaFfcv,actaConDatosBasicosFfcv}=await import('../src/actas-ffcv.js');
+ const p={resultado:'0 - 0',fuenteActa:'Acta oficial FFCV',revisionDisciplinaActa:3,actaLocal:{titulares:[{nombre:'A'}],cuerpoTecnico:[{nombre:'T'}]},actaVisitante:{titulares:[{nombre:'B'}],cuerpoTecnico:[{nombre:'U'}]},goleadores:{local:[],visitante:[]},metadatosActa:{pabellon:'Pista'}};
+ const original=JSON.stringify(p);
+ assert.deepEqual(camposPendientesActaFfcv(p),['Árbitro']);
+ assert.equal(actaConDatosBasicosFfcv(p),false);
+ assert.equal(JSON.stringify(p),original);
+ assert.equal(actaConDatosBasicosFfcv({...p,arbitros:[{nombre:'Árbitro'}]}),true);
+});
