@@ -180,7 +180,8 @@ export default function PantallaDetallePartidoSeleccionado({
       ? [
           { id: 'clasificacion', label: 'Clasificación' },
           { id: 'plantillas', label: 'Plantillas' },
-          { id: 'alineaciones', label: 'Alineaciones' }
+          { id: 'alineaciones', label: 'Alineaciones' },
+          { id: 'cronologia', label: 'Cronología' }
         ]
       : [])
   ];
@@ -472,40 +473,6 @@ export default function PantallaDetallePartidoSeleccionado({
               })}
             </section>
           )}
-          {esPartidoJugado && !esDescanso && (
-            <section aria-label="Cronología del partido" style={{backgroundColor:'#10234d',border:'1px solid rgba(147,197,253,.25)',borderRadius:12,padding:'12px 9px',marginBottom:12,color:'#fff'}}>
-              <h3 style={{color:'#D4AF37',fontSize:14,margin:'0 0 12px',textAlign:'center'}}>Cronología del partido</h3>
-              <div style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) 46px minmax(0,1fr)',gap:5,alignItems:'center',fontSize:11,fontWeight:800,padding:'0 2px 9px'}}>
-                <div style={{color:'#93c5fd',textAlign:'right',overflowWrap:'anywhere'}}>{equipoLocal}</div>
-                <div aria-hidden="true" style={{textAlign:'center',color:'#cbd5e1'}}>Min.</div>
-                <div style={{color:'#93c5fd',overflowWrap:'anywhere'}}>{equipoVisitante}</div>
-              </div>
-              {cronologia.length ? <>
-                <div style={{textAlign:'center',fontSize:11,fontWeight:700,color:'#cbd5e1',padding:'5px 0'}}>Inicio</div>
-                {cronologia.map((e,i)=>{
-                  const tipo=e.tipo==='gol'?(e.ownGoal?'Gol en propia puerta':'Gol'):e.tipo==='amarilla'?'Tarjeta amarilla':e.tipo==='doble_amarilla'?'Doble amarilla':'Tarjeta roja';
-                  const icono=e.tipo==='gol'?'⚽':e.tipo==='roja'?'🟥':e.tipo==='doble_amarilla'?'🟨🟥':'🟨';
-                  const evento=<div style={{display:'flex',flexDirection:e.lado==='local'?'row':'row-reverse',alignItems:'center',gap:4,minWidth:0}}>
-                    <div style={{flex:1,minWidth:0,textAlign:e.lado==='local'?'right':'left',overflowWrap:'anywhere'}}>
-                      <div style={{fontWeight:700,fontSize:11,lineHeight:1.35}}>{e.nombre}</div>
-                      <div style={{fontSize:10,color:'#cbd5e1',lineHeight:1.3}}>{tipo}</div>
-                    </div>
-                    <span aria-hidden="true" style={{fontSize:14,flexShrink:0}}>{icono}</span>
-                  </div>;
-                  return <div key={i} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) 46px minmax(0,1fr)',gap:5,alignItems:'center',minHeight:39,borderTop:'1px solid rgba(147,197,253,.12)',padding:'6px 0'}}>
-                    <div>{e.lado==='local'?evento:null}</div>
-                    <div style={{textAlign:'center',color:'#fde047',fontSize:11,fontWeight:800,overflowWrap:'anywhere'}}>{e.minuto||'—'}</div>
-                    <div>{e.lado==='visitante'?evento:null}</div>
-                  </div>;
-                })}
-                <div style={{textAlign:'center',fontSize:11,fontWeight:700,color:'#cbd5e1',padding:'8px 0 2px',borderTop:'1px solid rgba(147,197,253,.12)'}}>Final{resultadoPropio?' · '+resultadoPropio:''}</div>
-                {cronologia.some(e=>!Number.isFinite(e.orden)) && <div style={{fontSize:10,color:'#cbd5e1',textAlign:'center',marginTop:5}}>Los eventos sin minuto confirmado aparecen al final.</div>}
-              </> : <div style={{fontSize:12,color:'#cbd5e1',textAlign:'center'}}>Todavía no hay eventos identificados en el acta.</div>}
-              {partesMarcador && cronologia.filter(e=>e.tipo==='gol').length!==Number(partesMarcador[0])+Number(partesMarcador[1]) && <div style={{fontSize:11,color:'#fde047',textAlign:'center',marginTop:8}}>Goles pendientes de contrastar con el marcador oficial.</div>}
-              {disciplinaConsultada?.estado==='cargando' && <div role="status" style={{fontSize:11,color:'#cbd5e1',textAlign:'center',marginTop:6}}>Consultando el acta oficial…</div>}
-              <div style={{fontSize:10,color:'#cbd5e1',textAlign:'center',marginTop:8}}>Eventos identificados en el acta FFCV · mismo minuto: orden no confirmado.</div>
-            </section>
-          )}
           {goleadoresPartido && (
             <div
               style={{
@@ -582,6 +549,43 @@ export default function PantallaDetallePartidoSeleccionado({
         </div>
 
         <div style={{ padding: 14 }}>
+          {seccionActiva === 'cronologia' && esPartidoJugado && !esDescanso && (
+            <section aria-label="Cronología del partido" style={{backgroundColor:'#10234d',border:'1px solid rgba(147,197,253,.25)',borderRadius:12,padding:'12px 9px',marginBottom:12,color:'#fff'}}>
+              <h3 style={{color:'#D4AF37',fontSize:14,margin:'0 0 12px',textAlign:'center'}}>Cronología del partido</h3>
+              <div style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) 46px minmax(0,1fr)',gap:5,alignItems:'center',fontSize:11,fontWeight:800,padding:'0 2px 9px'}}>
+                <div style={{color:'#93c5fd',textAlign:'right',overflowWrap:'anywhere'}}>{equipoLocal}</div>
+                <div aria-hidden="true" style={{textAlign:'center',color:'#cbd5e1'}}>Min.</div>
+                <div style={{color:'#93c5fd',overflowWrap:'anywhere'}}>{equipoVisitante}</div>
+              </div>
+              {cronologia.length ? <>
+                <div style={{textAlign:'center',fontSize:11,fontWeight:700,color:'#cbd5e1',padding:'5px 0'}}>Inicio</div>
+                <div style={{position:'relative'}}>
+                <div aria-hidden="true" style={{position:'absolute',top:0,bottom:0,left:'50%',width:1,backgroundColor:'rgba(147,197,253,.35)',transform:'translateX(-50%)'}}/>
+                {cronologia.map((e,i)=>{
+                  const tipo=e.tipo==='gol'?(e.ownGoal?'Gol en propia puerta':'Gol'):e.tipo==='amarilla'?'Tarjeta amarilla':e.tipo==='doble_amarilla'?'Doble amarilla':'Tarjeta roja';
+                  const icono=e.tipo==='gol'?<span style={{fontSize:17}}>⚽</span>:<span style={{display:'inline-flex',gap:2,alignItems:'center'}}>{(e.tipo==='doble_amarilla'?['#facc15','#dc2626']:[e.tipo==='roja'?'#dc2626':'#facc15']).map((color,j)=><span key={j} style={{width:11,height:16,borderRadius:2,backgroundColor:color,display:'inline-block'}}/>)}</span>;
+                  const evento=<div style={{display:'flex',flexDirection:e.lado==='local'?'row':'row-reverse',alignItems:'center',gap:4,minWidth:0}}>
+                    <div style={{flex:1,minWidth:0,textAlign:e.lado==='local'?'right':'left',overflowWrap:'anywhere'}}>
+                      <div style={{fontWeight:700,fontSize:11,lineHeight:1.35}}>{e.nombre}</div>
+                      <div style={{fontSize:10,color:'#cbd5e1',lineHeight:1.3}}>{tipo}</div>
+                    </div>
+                    <span aria-hidden="true" style={{fontSize:14,flexShrink:0}}>{icono}</span>
+                  </div>;
+                  return <div key={i} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) 46px minmax(0,1fr)',gap:5,alignItems:'center',minHeight:39,padding:'6px 0'}}>
+                    <div>{e.lado==='local'?evento:null}</div>
+                    <div style={{position:'relative',zIndex:1,textAlign:'center',color:'#fde047',fontSize:12,fontWeight:800,overflowWrap:'anywhere',border:'1px solid rgba(212,175,55,.55)',borderRadius:18,backgroundColor:'#10234d',padding:'5px 1px'}}>{e.minuto||'—'}</div>
+                    <div>{e.lado==='visitante'?evento:null}</div>
+                  </div>;
+                })}
+                </div>
+                <div style={{textAlign:'center',fontSize:11,fontWeight:700,color:'#cbd5e1',padding:'8px 0 2px',borderTop:'1px solid rgba(147,197,253,.12)'}}>Final{resultadoPropio?' · '+resultadoPropio:''}</div>
+                {cronologia.some(e=>!Number.isFinite(e.orden)) && <div style={{fontSize:10,color:'#cbd5e1',textAlign:'center',marginTop:5}}>Los eventos sin minuto confirmado aparecen al final.</div>}
+              </> : <div style={{fontSize:12,color:'#cbd5e1',textAlign:'center'}}>Todavía no hay eventos identificados en el acta.</div>}
+              {partesMarcador && cronologia.filter(e=>e.tipo==='gol').length!==Number(partesMarcador[0])+Number(partesMarcador[1]) && <div style={{fontSize:11,color:'#fde047',textAlign:'center',marginTop:8}}>Goles pendientes de contrastar con el marcador oficial.</div>}
+              {disciplinaConsultada?.estado==='cargando' && <div role="status" style={{fontSize:11,color:'#cbd5e1',textAlign:'center',marginTop:6}}>Consultando el acta oficial…</div>}
+              <div style={{fontSize:10,color:'#cbd5e1',textAlign:'center',marginTop:8}}>Eventos identificados en el acta FFCV · mismo minuto: orden no confirmado.</div>
+            </section>
+          )}
           {seccionActiva === 'alineaciones' && esPartidoJugado && !esDescanso && (
             <>
               {!tieneActaDisponible ? (
