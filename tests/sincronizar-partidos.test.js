@@ -250,3 +250,20 @@ test('FFCV tipo 102 contabiliza el gol al contrario, mantiene el autor y conserv
  assert.equal(resultado.goleadores.local[0].ownGoal,true);
  assert.equal(golesCoincidenMarcadorFfcv(resultado.goleadores,resultado.resultado),true);
 });
+
+test('clasificación oficial conserva puntos, orden federativo y sanciones; rechaza otro grupo',async()=>{
+ const {interpretarClasificacionOficialFfcv}=await import('../api/sincronizar-partidos.js');
+ const cfg={grupo:'905431813',competicion:'905431809',equipoCodigo:'904778052'};
+ const fila={codequipo:'904778052',nombre:'Altamira',posicion:'2',jugados:'5',ganados:'0',perdidos:'0',empatados:'5',goles_a_favor:'0',goles_en_contra:'0',puntos:'0',puntos_sancion:'-5',racha_partidos:'E E E E E'};
+ const datos={codigo_grupo:cfg.grupo,codigo_competicion:cfg.competicion,jornada:'5',fecha_jornada:'13/12/2026',clasificacion:[fila,{...fila,codequipo:'21156',nombre:'Otro',posicion:'1',puntos:'5',puntos_sancion:'0'}]};
+ const r=interpretarClasificacionOficialFfcv(datos,cfg,5);
+ assert.equal(r[0].codigoEquipo,'21156');
+ assert.equal(r[1].pts,0);
+ assert.equal(r[1].puntosSancion,-5);
+ assert.equal(r[1].grupoCodigo,cfg.grupo);
+ assert.equal(r[1].jornadaOficial,5);
+ assert.throws(()=>interpretarClasificacionOficialFfcv({...datos,codigo_grupo:'905431799'},cfg,5),/no coincide/);
+ assert.throws(()=>interpretarClasificacionOficialFfcv({...datos,clasificacion:[]},cfg,5),/no ha publicado/);
+ assert.throws(()=>interpretarClasificacionOficialFfcv({...datos,clasificacion:[{...fila,codequipo:'otro'}]},cfg,5),/no figura/);
+ assert.throws(()=>interpretarClasificacionOficialFfcv({...datos,clasificacion:[{...fila,puntos:''}]},cfg,5),/no válido/);
+});
