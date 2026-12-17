@@ -4311,6 +4311,66 @@ function PanelRevisionAsistencia({ perfiles }) {
   </section>;
 }
 
+
+function ConfirmacionCuotasDirectiva({perfilId,solicitudId}){
+  const [correo,setCorreo]=useState('');
+  const [confirmado,setConfirmado]=useState(false);
+  const [ocupado,setOcupado]=useState(false);
+  const [codigo,setCodigo]=useState('');
+  const [mensaje,setMensaje]=useState('');
+  async function preparar(){
+    if(ocupado||!confirmado||!correo.trim()||codigo)return;
+    setOcupado(true);setMensaje('');
+    try{
+      const token=await auth.currentUser?.getIdToken();
+      if(!token)throw new Error('Inicia sesión.');
+      const res=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action:'preparar-confirmacion-cuotas-familiar',perfilId,solicitudId,correo:correo.trim(),confirmacion:true})});
+      const data=await res.json();
+      if(!res.ok||!data.ok||!/^[a-f0-9]{48}$/.test(data.codigo||''))throw new Error(data.error||'No se pudo preparar la confirmación.');
+      setCodigo(data.codigo);setCorreo('');setConfirmado(false);
+    }catch(e){setMensaje(e.message);}finally{setOcupado(false);}
+  }
+  return <details className="card form-box" onToggle={e=>{if(!e.currentTarget.open){setCodigo('');setCorreo('');setConfirmado(false);setMensaje('');}}}>
+    <summary>Confirmar destinatario económico familiar (pruebas)</summary>
+    <p className="info-card-sub">Comprueba presencialmente la identidad del representante y su cuenta de correo verificada. Entrega el identificador y el código únicamente a esa persona. Esta operación no concede acceso a fichas ni envía correos.</p>
+    {!codigo&&<><label>Correo de la cuenta del familiar<input type="email" autoComplete="off" maxLength={254} className="field-input" value={correo} disabled={ocupado} onChange={e=>{setCorreo(e.target.value);setConfirmado(false);}}/></label><label><input type="checkbox" checked={confirmado} disabled={ocupado} onChange={e=>setConfirmado(e.target.checked)}/> He comprobado documentalmente al representante y la titularidad de su cuenta.</label><button type="button" className="btn-primary" disabled={ocupado||!confirmado||!correo.trim()} onClick={preparar}>{ocupado?'Comprobando…':'Generar código privado'}</button></>}
+    {codigo&&<div style={{overflowWrap:'anywhere'}}><p>Identificador: <strong>{perfilId}</strong></p><p>Código privado (24 horas): <strong>{codigo}</strong></p><p>Entrégalo por un canal privado al representante verificado. No lo compartas con grupos. No se volverá a mostrar al cerrar.</p><button type="button" className="btn-rsvp" onClick={()=>setCodigo('')}>Ocultar código</button></div>}
+    {mensaje&&<p role="status">{mensaje}</p>}
+  </details>;
+}
+function ConfirmacionCuotasFamiliar(){
+  const [perfilId,setPerfilId]=useState('');
+  const [codigo,setCodigo]=useState('');
+  const [confirmado,setConfirmado]=useState(false);
+  const [ocupado,setOcupado]=useState(false);
+  const [mensaje,setMensaje]=useState('');
+  async function aceptar(e){
+    e.preventDefault();
+    if(ocupado||!confirmado||!perfilId.trim()||!/^[a-f0-9]{48}$/.test(codigo.trim()))return;
+    setOcupado(true);setMensaje('');
+    try{
+      const token=await auth.currentUser?.getIdToken();
+      if(!token)throw new Error('Inicia sesión con tu propia cuenta verificada.');
+      const res=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action:'aceptar-confirmacion-cuotas-familiar',perfilId:perfilId.trim(),codigo:codigo.trim(),confirmacion:true})});
+      const data=await res.json();
+      if(!res.ok||!data.ok)throw new Error(data.error||'No se pudo confirmar.');
+      setMensaje('Confirmación registrada. No se concede acceso a fichas de jugadores.');
+      setCodigo('');setPerfilId('');setConfirmado(false);
+    }catch(e){setMensaje(e.message);}finally{setOcupado(false);}
+  }
+  return <details className="card form-box" onToggle={e=>{if(!e.currentTarget.open){setCodigo('');setPerfilId('');setConfirmado(false);setMensaje('');}}}>
+    <summary>Confirmar comunicaciones económicas como familiar (pruebas)</summary>
+    <p className="info-card-sub">Solo si Directiva te ha entregado personalmente un código privado y has iniciado sesión con tu propia cuenta verificada. La confirmación es exclusivamente para recibir comunicaciones económicas privadas del club.</p>
+    <form onSubmit={aceptar} autoComplete="off" style={{display:'grid',gap:8}}>
+      <label>Identificador facilitado por Directiva<input className="field-input" required maxLength={180} value={perfilId} disabled={ocupado} onChange={e=>{setPerfilId(e.target.value);setConfirmado(false);}}/></label>
+      <label>Código privado<input type="password" className="field-input" required maxLength={48} autoComplete="off" value={codigo} disabled={ocupado} onChange={e=>{setCodigo(e.target.value);setConfirmado(false);}}/></label>
+      <label><input type="checkbox" checked={confirmado} disabled={ocupado} onChange={e=>setConfirmado(e.target.checked)}/> Acepto recibir comunicaciones económicas privadas para la autorización indicada.</label>
+      <button type="submit" className="btn-primary" disabled={ocupado||!confirmado||!perfilId.trim()||!/^[a-f0-9]{48}$/.test(codigo.trim())}>{ocupado?'Comprobando…':'Confirmar autorización'}</button>
+    </form>
+    {mensaje&&<p role="status">{mensaje}</p>}
+  </details>;
+}
+
 function PanelSolicitudesFamiliares({perfiles}){
   const [id,setId]=useState('');
   const [lista,setLista]=useState(null);
@@ -4376,7 +4436,7 @@ function PanelSolicitudesFamiliares({perfiles}){
     <button type="button" className="btn-primary" disabled={ocupado||!id} onClick={()=>operar(false)}>Consultar revisiones</button>
     {lista&&<div>{!lista.length&&<p>No hay revisiones disponibles.</p>}<label>Representante y revisión<select className="field-input" disabled={ocupado} value={revision} onChange={e=>{setRevision(e.target.value);setConfirmado(false);}}><option value="">Seleccionar revisión</option>{lista.map(c=><option key={c.id} value={c.id}>{c.nombre} · {c.relacion} · {String(c.fecha||'').slice(0,10)}</option>)}</select></label><label>Finalidad<select className="field-input" disabled={ocupado} value={finalidad} onChange={e=>{setFinalidad(e.target.value);setConfirmado(false);}}><option value="asistencia">Consulta de asistencia</option><option value="comunicaciones_deportivas">Comunicaciones deportivas</option><option value="desplazamientos">Desplazamientos deportivos</option><option value="derechos_imagen">Derechos de imagen</option><option value="torneos_amistosos">Torneos y amistosos</option><option value="comunicaciones_economicas">Comunicaciones económicas privadas</option></select></label><label><input type="checkbox" disabled={ocupado||!revision} checked={confirmado} onChange={e=>setConfirmado(e.target.checked)}/> Confirmo que procede tramitar esta solicitud específica.</label><button type="button" className="btn-rsvp" disabled={ocupado||!revision||!confirmado} onClick={()=>operar(true)}>Registrar solicitud</button><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setLista(null);setRevision('');setConfirmado(false);}}>Ocultar datos</button></div>}
     <button type="button" className="btn-primary" disabled={ocupado||!id} onClick={consultarSolicitudes}>Consultar solicitudes registradas</button>
-    {solicitudes&&<div>{!solicitudes.length&&<p>No hay solicitudes registradas.</p>}{solicitudes.map(c=><div key={c.id}><strong>{({asistencia:'Asistencia',comunicaciones_deportivas:'Comunicaciones deportivas',desplazamientos:'Desplazamientos deportivos',derechos_imagen:'Derechos de imagen',torneos_amistosos:'Torneos y amistosos',comunicaciones_economicas:'Comunicaciones económicas privadas'})[c.finalidad]||'Finalidad no reconocida'}</strong>{c.finalidad==='comunicaciones_economicas'&&<p role="note">La resolución administrativa no verifica el correo del familiar ni habilita el envío de recordatorios económicos.</p>}<p>{({pendiente_revision:'Pendiente de revisión',aprobada_sin_acceso:'Aprobada sin acceso',denegada:'Denegada',revocada:'Revocada'})[c.estado]||'Estado no reconocido'}</p>{(c.estado==='pendiente_revision'?['aprobar','denegar','revocar']:c.estado==='aprobada_sin_acceso'?['revocar']:[]).map(accion=><button key={accion} type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>setDecision({id:c.id,accion,confirmada:false})}>{({aprobar:'Aprobar',denegar:'Denegar',revocar:'Revocar'})[accion]}</button>)}{decision?.id===c.id&&<div><label><input type="checkbox" disabled={ocupado} checked={decision.confirmada} onChange={e=>setDecision({...decision,confirmada:e.target.checked})}/> Confirmo la decisión de {decision.accion} esta solicitud. No concede acceso.</label><button type="button" className="btn-primary" disabled={ocupado||!decision.confirmada} onClick={resolver}>Confirmar resolución</button><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>setDecision(null)}>Cancelar</button></div>}</div>)}<button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setSolicitudes(null);setDecision(null);}}>Ocultar solicitudes</button></div>}
+    {solicitudes&&<div>{!solicitudes.length&&<p>No hay solicitudes registradas.</p>}{solicitudes.map(c=><div key={c.id}><strong>{({asistencia:'Asistencia',comunicaciones_deportivas:'Comunicaciones deportivas',desplazamientos:'Desplazamientos deportivos',derechos_imagen:'Derechos de imagen',torneos_amistosos:'Torneos y amistosos',comunicaciones_economicas:'Comunicaciones económicas privadas'})[c.finalidad]||'Finalidad no reconocida'}</strong>{c.finalidad==='comunicaciones_economicas'&&<p role="note">La resolución administrativa no verifica el correo del familiar ni habilita el envío de recordatorios económicos.</p>}{c.finalidad==='comunicaciones_economicas'&&c.estado==='aprobada_sin_acceso'&&<ConfirmacionCuotasDirectiva key={id+':'+c.id} perfilId={id} solicitudId={c.id}/>}<p>{({pendiente_revision:'Pendiente de revisión',aprobada_sin_acceso:'Aprobada sin acceso',denegada:'Denegada',revocada:'Revocada'})[c.estado]||'Estado no reconocido'}</p>{(c.estado==='pendiente_revision'?['aprobar','denegar','revocar']:c.estado==='aprobada_sin_acceso'?['revocar']:[]).map(accion=><button key={accion} type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>setDecision({id:c.id,accion,confirmada:false})}>{({aprobar:'Aprobar',denegar:'Denegar',revocar:'Revocar'})[accion]}</button>)}{decision?.id===c.id&&<div><label><input type="checkbox" disabled={ocupado} checked={decision.confirmada} onChange={e=>setDecision({...decision,confirmada:e.target.checked})}/> Confirmo la decisión de {decision.accion} esta solicitud. No concede acceso.</label><button type="button" className="btn-primary" disabled={ocupado||!decision.confirmada} onClick={resolver}>Confirmar resolución</button><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>setDecision(null)}>Cancelar</button></div>}</div>)}<button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setSolicitudes(null);setDecision(null);}}>Ocultar solicitudes</button></div>}
     {mensaje&&<p role="status">{mensaje}</p>}
   </section>;
 }
@@ -14151,6 +14211,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 {sesionIniciada && perfil?.rol === 'Jugador' && !perfil?.gestionProfileId && perfil?.authUid && <PanelMisConvocatorias key={perfil.authUid} uid={perfil.authUid} partidos={partidosLista} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelFichaPrivada key={perfil.id} perfilId={perfil.id} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelInformeAsistencia key={perfil.id} perfilId={perfil.id} />}
+                {sesionIniciada && !perfil?.gestionProfileId && <ConfirmacionCuotasFamiliar key={perfil?.authUid||'familiar'}/>}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelContactoTutor key={perfil.id} perfilId={perfil.id} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelFamiliaresAdicionales key={perfil.id} perfilId={perfil.id} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelPapeleraFamiliares key={perfil.id} perfilId={perfil.id} />}
