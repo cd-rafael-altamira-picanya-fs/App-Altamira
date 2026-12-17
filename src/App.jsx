@@ -5605,6 +5605,7 @@ function TablaClasificacionFFCV({ filas = [] }) {
   const td = { padding: '10px 8px', fontSize: 12, color: '#ffffff', textAlign: 'center', whiteSpace: 'nowrap', borderBottom: '1px solid rgba(255,255,255,.16)' };
   return (
     <div className="card clasificacion-card" style={{ padding: 12, overflow: 'hidden', background: '#1e3a8a', borderColor: '#1e3a8a', borderLeft: '4px solid #eab308', color: '#ffffff' }}>
+      <div style={{fontSize:12,marginBottom:8,color:"#dbeafe"}}>{filas[0]?.fuente==='FFCV oficial'?'FFCV oficial · Jornada '+filas[0].jornadaOficial+(filas[0].fechaJornada?' · '+filas[0].fechaJornada:''):'Clasificación guardada · pendiente de contrastar con FFCV'}</div>
       <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
         <table style={{ width: '100%', minWidth: 690, borderCollapse: 'collapse' }}>
           <thead><tr>
@@ -6046,16 +6047,13 @@ export default function App() {
       // debe usarse la tabla inicial en vez de ocultar los datos de referencia.
       const benjamin = Array.isArray(datos.benjamin) && datos.benjamin.length > 0 ? datos.benjamin : null;
       const alevin = Array.isArray(datos.alevin) && datos.alevin.length > 0 ? datos.alevin : null;
-      // Benjamín y Alevín pertenecen al mismo grupo de liga en FFCV.
-      // Se usa una única tabla compartida: primero la referencia Benjamín
-      // (código FFCV 904778052) y, si aún no existe, la tabla Alevín guardada.
-      // Así se unifican también las tablas antiguas distintas del almacenamiento local.
-      const clasificacionCompartida = benjamin || alevin || CLASIFICACIONES_FFCV_INICIALES.benjamin;
+      // Los grupos oficiales de Benjamín y Alevín son distintos en 2026/27.
+      // Se conserva el diseño común, nunca se copia una tabla oficial al otro grupo.
       return {
         ...CLASIFICACIONES_FFCV_INICIALES,
         ...datos,
-        benjamin: clasificacionCompartida,
-        alevin: clasificacionCompartida
+        benjamin: benjamin || CLASIFICACIONES_FFCV_INICIALES.benjamin,
+        alevin: alevin || CLASIFICACIONES_FFCV_INICIALES.alevin || []
       };
     } catch {
       return { ...CLASIFICACIONES_FFCV_INICIALES };
@@ -7916,7 +7914,6 @@ export default function App() {
     let jugadosTotales = 0;
     const resumen = [];
     const errores = [];
-    let clasificacionComunActualizada = false;
 
     try {
       // Consultas secuenciales para no saturar FFCV y conservar los datos
@@ -7956,36 +7953,15 @@ export default function App() {
             jugadosTotales += fusion.pasadosAJugadosCount;
           }
 
-          const categoriaNormalizadaSync = normalizarCategoria(categoria);
-          const esBenjaminOAlevin = categoriaNormalizadaSync.includes('benjamin') || categoriaNormalizadaSync.includes('alevin');
-          const claveClasificacion = categoriaNormalizadaSync.includes('valenta')
-            ? 'promocion valenta'
-            : esBenjaminOAlevin
-            ? 'benjamin'
-            : 'juvenil';
-
-          if (
-            data?.clasificacionActualizada &&
-            Array.isArray(data.clasificacion) &&
-            data.clasificacion.length > 0 &&
-            (!esBenjaminOAlevin || !clasificacionComunActualizada)
-          ) {
-            clasificacionesAcumuladas = {
-              ...clasificacionesAcumuladas,
-              [claveClasificacion]: data.clasificacion,
-              ...(esBenjaminOAlevin ? { alevin: data.clasificacion } : {})
-            };
-            if (esBenjaminOAlevin) clasificacionComunActualizada = true;
-          }
+          // La clasificación oficial se obtiene al finalizar la revisión de jornadas.
+          // No sustituir tablas válidas con HTML antiguo ni cruzar categorías.
 
           const detallePartidos = descargadosFfcv === entrantes.length
             ? `${descargadosFfcv} partidos descargados de FFCV`
             : `${descargadosFfcv} descargados de FFCV; ${entrantes.length} en el calendario final (incluye respaldo)`;
           resumen.push(
             `✓ ${categoria}: ${detallePartidos}` +
-            (data?.clasificacionActualizada
-              ? `, clasificación actualizada (${data.clasificacion.length} equipos)`
-              : ', clasificación anterior conservada')
+            ', clasificación: consulta oficial al finalizar la revisión'
           );
         } catch (errorCategoria) {
           const mensaje = errorCategoria?.message || 'Error de consulta';
@@ -8374,12 +8350,40 @@ export default function App() {
         const r=await sincronizarTodasJornadasResultadosFfcv(categorias[i],true,true);
         resumen.push(r || {categoria:categorias[i],erroresJornadas:1,erroresActas:0,jornadasRevisadas:0});
       }
-      const fallos=resumen.reduce((n,r)=>n+r.erroresJornadas+r.erroresActas+(r.errorGuardado?1:0),0);
+      const gruposOficiales={benjamin:'905431813',alevin:'905431799',juvenil:'905431686','promocion valenta':'905431730'};
+      const detalleClasificaciones=[];
+      let clasificacionesNuevas={...clasificacionesPorCategoria};
+      let erroresClasificaciones=0;
+      for(let i=0;i<categorias.length;i++){
+        const categoria=categorias[i],clave=normalizarCategoria(categoria),prefijo=clave==='promocion valenta'?'valenta':clave;
+        const grupo=gruposOficiales[clave];
+        const ultimaJornada=Math.max(0,...Object.entries(resultadosFfcvRef.current||{}).filter(([k,v])=>k.startsWith(prefijo+'-')&&!v.error&&v.partidos?.some(p=>['jugado','jugados','finalizado','disputado'].includes(String(p.estado||'').toLowerCase())&&!p.estadoFederativoEspecial)).map(([k])=>Number(k.slice(prefijo.length+1))).filter(Number.isInteger));
+        setProgresoActasCompleto({actual:i+1,total:4,categoria:'Clasificación · '+categoria});
+        try{
+          if(!ultimaJornada)throw Error('No hay jornada disputada confirmada para consultar');
+          const previa=clasificacionesNuevas[clave];
+          if(previa?.[0]?.grupoCodigo===grupo&&Number(previa[0].jornadaOficial)>ultimaJornada)throw Error('Jornada local anterior a la clasificación conservada');
+          const query=new URLSearchParams({diagnostico:'ffcv',clasificacion:'1',categoria,jornada:String(ultimaJornada)});
+          const resp=await fetch(ENDPOINT_SINCRONIZAR_PARTIDOS+'?'+query,{signal:AbortSignal.timeout(25000),cache:'no-store'});
+          const d=await resp.json().catch(()=>({}));
+          if(!resp.ok||!d.ok||String(d.grupo)!==grupo||Number(d.jornada)!==ultimaJornada||!Array.isArray(d.clasificacion)||!d.clasificacion.length||!d.clasificacion.every(f=>f.fuente==='FFCV oficial'&&f.grupoCodigo===grupo&&f.jornadaOficial===ultimaJornada))throw Error(d.error||'Clasificación oficial no validada');
+          if(previa?.length&&previa[0]?.fuente!=='FFCV oficial'){
+            const respaldo=JSON.parse(localStorage.getItem('cdra_clasificaciones_ffcv_respaldo')||'{}');
+            if(!respaldo[clave])localStorage.setItem('cdra_clasificaciones_ffcv_respaldo',JSON.stringify({...respaldo,[clave]:previa}));
+          }
+          const siguiente={...clasificacionesNuevas,[clave]:d.clasificacion};
+          localStorage.setItem('cdra_clasificaciones_ffcv',JSON.stringify(siguiente));
+          clasificacionesNuevas=siguiente;
+          setClasificacionesPorCategoria(siguiente);
+          detalleClasificaciones.push('✓ '+categoria+': '+d.clasificacion.length+' equipos · Jornada '+ultimaJornada+' · FFCV oficial');
+        }catch(e){erroresClasificaciones++;detalleClasificaciones.push('✕ '+categoria+': '+(e.message||'Error')+'; clasificación anterior conservada');}
+      }
+      const fallos=resumen.reduce((n,r)=>n+r.erroresJornadas+r.erroresActas+(r.errorGuardado?1:0),0)+erroresClasificaciones;
       const calendarioCorrecto=informeCalendario.startsWith('Sincronización completa de las cuatro categorías.');
       const parciales=resumen.reduce((n,r)=>n+(r.actasParciales||0),0);
       const detalle=resumen.flatMap(r=>(r.detallesParciales||[]).map(t=>r.categoria+': '+t));
       const estado=fallos||!calendarioCorrecto?'error':parciales?'info':'success';
-      mostrarAlerta(informeCalendario+'\n\nRevisión de actas de las cuatro categorías:\n'+resumen.map(r=>r.categoria+': '+r.jornadasRevisadas+' jornadas consultadas, '+(r.jornadasReutilizadas||0)+' reutilizadas; '+(r.actasRecuperadas||0)+' actas con datos básicos, '+(r.actasReutilizadas||0)+' reutilizadas, '+(r.actasParciales||0)+' parciales; '+(r.erroresJornadas+r.erroresActas)+' errores'+(r.detallesErrores?.length?' ('+r.detallesErrores.slice(0,2).join('; ')+')':'')).join('\n')+(detalle.length?'\n\nActas con campos pendientes:\n'+detalle.join('\n'):'')+(fallos?'\nDatos anteriores conservados.':'\nConsultas finalizadas sin errores de descarga. Los campos pendientes no se dan por confirmados.'),estado);
+      mostrarAlerta(informeCalendario+'\n\nRevisión de actas de las cuatro categorías:\n'+resumen.map(r=>r.categoria+': '+r.jornadasRevisadas+' jornadas consultadas, '+(r.jornadasReutilizadas||0)+' reutilizadas; '+(r.actasRecuperadas||0)+' actas con datos básicos, '+(r.actasReutilizadas||0)+' reutilizadas, '+(r.actasParciales||0)+' parciales; '+(r.erroresJornadas+r.erroresActas)+' errores'+(r.detallesErrores?.length?' ('+r.detallesErrores.slice(0,2).join('; ')+')':'')).join('\n')+(detalle.length?'\n\nActas con campos pendientes:\n'+detalle.join('\n'):'')+'\n\nClasificaciones oficiales:\n'+detalleClasificaciones.join('\n')+(fallos?'\nDatos anteriores conservados.':'\nConsultas finalizadas sin errores de descarga. Los campos pendientes no se dan por confirmados.'),estado);
     } finally {
       actualizacionCompletaActasRef.current=false;
       setProgresoActasCompleto(null);
