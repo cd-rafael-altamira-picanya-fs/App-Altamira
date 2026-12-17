@@ -234,3 +234,19 @@ test('un acta parcial identifica los campos que faltan sin alterar los eventos g
  assert.equal(JSON.stringify(p),original);
  assert.equal(actaConDatosBasicosFfcv({...p,arbitros:[{nombre:'Árbitro'}]}),true);
 });
+
+test('FFCV tipo 102 contabiliza el gol al contrario, mantiene el autor y conserva cada evento',async()=>{
+ const {golPropiaPuerta,contarGolesMarcadorFfcv,golesCoincidenMarcadorFfcv}=await import('../src/actas-ffcv.js');
+ assert.equal(golPropiaPuerta({tipo_gol:'102'}),true);
+ assert.equal(golPropiaPuerta({tipo_gol:102}),true);
+ assert.equal(golPropiaPuerta({tipo_gol:100}),false);
+ assert.equal(golPropiaPuerta({tipo_gol:'101'}),false);
+ const eventos={local:[{nombre:'A',minutos:"2'",ownGoal:true},{nombre:'B',minutos:"7', 9'"}],visitante:[{nombre:'C',minutos:"11'"}]};
+ assert.deepEqual(contarGolesMarcadorFfcv(eventos),{local:2,visitante:2});
+ assert.equal(golesCoincidenMarcadorFfcv(eventos,'2 - 2'),true);
+ assert.equal(golesCoincidenMarcadorFfcv(eventos,'3 - 1'),false);
+ const fuente={equipo_local:'Equipo Local',equipo_visitante:'Equipo Visitante',goles_local:1,goles_visitante:1,goles_equipo_local:[{nombre_jugador:'A',minuto:2,tipo_gol:102},{nombre_jugador:'B',minuto:7,tipo_gol:100}],goles_equipo_visitante:[]};
+ const resultado=extraerActaCompletaFfcv(fuente,'Equipo Local','Equipo Visitante');
+ assert.equal(resultado.goleadores.local[0].ownGoal,true);
+ assert.equal(golesCoincidenMarcadorFfcv(resultado.goleadores,resultado.resultado),true);
+});
