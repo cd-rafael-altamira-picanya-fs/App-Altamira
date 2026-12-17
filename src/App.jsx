@@ -5059,7 +5059,9 @@ function resolverUbicacionPartido(raw, previo, fecha, categoria = '') {
   const pabellonPrevioLimpio = limpiarNombreInstalacion(previo?.pabellon);
 
   const candidatoPabellon =
+    limpiarNombreInstalacion(raw?.metadatosActa?.pabellon) ||
     limpiarNombreInstalacion(raw?.pabellon) ||
+    limpiarNombreInstalacion(raw?.campo) ||
     limpiarNombreInstalacion(raw?.instalacion) ||
     limpiarNombreInstalacion(raw?.ubicacion) ||
     limpiarNombreInstalacion(ubicPorFecha?.pabellon) ||
@@ -5236,6 +5238,9 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
       pabellon,
       urlMapa,
       urlPartido: raw.urlPartido || previo?.urlPartido || '',
+      codActa: raw.codActa || previo?.codActa || '',
+      competicion: raw.competicion || previo?.competicion || '', grupo: raw.grupo || previo?.grupo || '', temporada: raw.temporada || previo?.temporada || '',
+      metadatosActa: {...previo?.metadatosActa,...raw.metadatosActa},
       // Une las fuentes por cada lado: una respuesta parcial o vacía de FFCV
       // no puede borrar goles guardados previamente ni los del acta de respaldo.
       goleadores: (goleadoresFusionados.local.length || goleadoresFusionados.visitante.length)
@@ -5343,6 +5348,8 @@ function formatearFechaCortaSeleccionada(fechaStr) {
 }
 
 function obtenerNumeroJornada(pt, listaCategoria = null) {
+  const oficial = Number(pt?.metadatosActa?.jornada || pt?.jornada);
+  if (Number.isInteger(oficial) && oficial >= 1 && oficial <= 40) return oficial;
   const texto = `${pt?.pabellon || ''} ${pt?.id || ''}`;
   const match = /jornada\s*(\d+)/i.exec(texto) || /_j(\d+)/i.exec(texto);
   if (match) return Number(match[1]);
@@ -5360,7 +5367,7 @@ function extraerJornadaSeleccionada(pt, listaCategoria = null) {
 }
 
 function extraerPabellonSeleccionado(pt) {
-  return limpiarNombreInstalacion(pt?.pabellon);
+  return limpiarNombreInstalacion(pt?.metadatosActa?.pabellon) || limpiarNombreInstalacion(pt?.pabellon) || limpiarNombreInstalacion(pt?.campo);
 }
 
 function EscudoEquipoDetalle({ nombreEquipo, escudoCargado, tamano = 42 }) {
@@ -5962,6 +5969,8 @@ export default function App() {
   // Evita perder el cambio de categoría si el usuario pulsa otra mientras FFCV responde.
   const sincronizacionResultadosEnCursoRef = useRef(false);
   const categoriaResultadosPendienteRef = useRef(null);
+  const actualizacionCompletaActasRef = useRef(false);
+  const [progresoActasCompleto,setProgresoActasCompleto] = useState(null);
 
 
   const [partidoSeleccionadoDetalle, setPartidoSeleccionadoDetalle] = useState(null);
@@ -8111,12 +8120,13 @@ export default function App() {
   }, [actualizandoPartidosFfcv, categoriaActiva, partidosLista, clasificacionesPorCategoria]);
 
 
-  const sincronizarTodasJornadasResultadosFfcv = async (categoria = categoriaResultadosActiva, forzar = false) => {
+  const sincronizarTodasJornadasResultadosFfcv = async (categoria = categoriaResultadosActiva, forzar = false, desdeCompleta = false) => {
+    if (actualizacionCompletaActasRef.current && !desdeCompleta) return;
     const catNormalizada = normalizarCategoria(categoria || '');
     const prefijo = ['benjamin', 'alevin', 'juvenil', 'valenta'].find(c => catNormalizada.includes(c)) || 'categoria';
     const cache = resultadosFfcvRef.current || {};
     const totalConocido = Number(cache[prefijo + '-1']?.totalJornadasVerificado) || 0;
-    const limite = totalConocido > 0 ? Math.min(40, totalConocido) : 40;
+    const limite = !forzar && totalConocido > 0 ? Math.min(40, totalConocido) : 40;
     const consultaCompleta = cache[prefijo + '-1']?.consultaCompletaEn;
     if (!forzar && consultaCompleta && Date.now() - Date.parse(consultaCompleta) < 15 * 60 * 1000) return;
     categoriaResultadosPendienteRef.current = categoria;
@@ -8129,6 +8139,7 @@ export default function App() {
     let jornadasVaciasSeguidas = 0;
     let jornadasConError = 0;
     let bloquesCompletados = 0;
+    let erroresActas = 0;
     try {
       // Una sola llamada de 40 jornadas podía agotar el tiempo de Vercel.
       // Consultamos tres jornadas por petición y guardamos cada bloque al terminar.
@@ -8167,6 +8178,7 @@ export default function App() {
           }
           await new Promise(resolve => setTimeout(resolve, 1500 * (intento + 1)));
         }
+        erroresActas += Array.isArray(data.debugActas?.errores) ? data.debugActas.errores.length : 0;
         const consultado = new Date().toISOString();
         const claveCat = normalizarCategoria(categoria || '');
         const claveCategoria = claveCat.includes('benjamin') ? 'benjamin'
@@ -8216,6 +8228,9 @@ export default function App() {
               estado: resultado && resultado !== 'Descansa' ? 'jugado' : (anterior.estado || partido.estado || 'pendiente'),
               urlPartido: partido.urlPartido || anterior.urlPartido || '',
               codActa: partido.codActa || anterior.codActa || '',
+              competicion: partido.competicion || anterior.competicion || data.codigos?.competicionTexto || '', grupo: partido.grupo || anterior.grupo || data.codigos?.grupoTexto || '', temporada: partido.temporada || anterior.temporada || data.codigos?.temporadaTexto || '',
+              pabellon: partido.pabellon || partido.campo || anterior.pabellon || anterior.campo || '',
+              metadatosActa: {...anterior.metadatosActa,...partido.metadatosActa},
               actaLocal: fusionarActasEquipo(partido.actaLocal, anterior.actaLocal),
               actaVisitante: fusionarActasEquipo(partido.actaVisitante, anterior.actaVisitante),
               tarjetas: conservarTarjetasFfcv(partido.tarjetas, anterior.tarjetas),
@@ -8252,27 +8267,29 @@ export default function App() {
         if (jornadasConError >= 2 && bloquesCompletados === 0) break;
         if (ultimaJornadaConPartidos > 0 && jornadasVaciasSeguidas >= 3) break;
       }
-      if (!jornadasConError && bloquesCompletados > 0 && nuevos[prefijo + '-1']) {
+      if (!jornadasConError && !erroresActas && bloquesCompletados > 0 && nuevos[prefijo + '-1']) {
         nuevos = { ...nuevos, [prefijo + '-1']: { ...nuevos[prefijo + '-1'], consultaCompletaEn: new Date().toISOString() } };
         resultadosFfcvRef.current = nuevos;
         setResultadosFfcv(nuevos);
         guardarLocalSeguro('cdra_resultados_liga_ffcv', nuevos);
       }
-      if (jornadasConError) {
-        mostrarAlerta(`Consulta de ${categoria}: ${bloquesCompletados} bloque(s) revisado(s). Hay ${jornadasConError} jornada(s) con error; los datos anteriores se han conservado.`);
+      if (jornadasConError || erroresActas) {
+        mostrarAlerta(`Consulta de ${categoria}: ${bloquesCompletados} jornada(s) revisada(s), ${jornadasConError} con error de calendario y ${erroresActas} consultas de acta con error. Se conservan los datos anteriores.`);
       }
+      return {categoria,jornadasRevisadas:bloquesCompletados,erroresJornadas:jornadasConError,erroresActas};
     } catch (error) {
       // Los bloques ya guardados se mantienen aunque falle una petición posterior.
       resultadosFfcvRef.current = nuevos;
       setResultadosFfcv(nuevos);
       guardarLocalSeguro('cdra_resultados_liga_ffcv', nuevos);
       mostrarAlerta(`La consulta de ${categoria} se ha detenido tras ${bloquesCompletados} bloque(s): ${error?.message || 'error'}. Los datos anteriores no se han borrado.`);
+      return {categoria,jornadasRevisadas:bloquesCompletados,erroresJornadas:jornadasConError+1,erroresActas};
     } finally {
       sincronizacionResultadosEnCursoRef.current = false;
       setSincronizandoResultadosFfcv(false);
       const categoriaPendiente = categoriaResultadosPendienteRef.current;
       if (
-        categoriaPendiente &&
+        !actualizacionCompletaActasRef.current && categoriaPendiente &&
         normalizarCategoria(categoriaPendiente) !== normalizarCategoria(categoriaConsultada)
       ) {
         categoriaResultadosPendienteRef.current = null;
@@ -8280,6 +8297,25 @@ export default function App() {
       } else {
         categoriaResultadosPendienteRef.current = null;
       }
+    }
+  };
+
+  const actualizarActasCuatroCategorias = async () => {
+    if (actualizacionCompletaActasRef.current || sincronizacionResultadosEnCursoRef.current) return;
+    actualizacionCompletaActasRef.current = true;
+    const categorias=['Benjamín ♂','Alevín ♂','Juvenil ♂','Promoción Valenta ♀'];
+    const resumen=[];
+    try {
+      for(let i=0;i<categorias.length;i++){
+        setProgresoActasCompleto({actual:i+1,total:4,categoria:categorias[i]});
+        const r=await sincronizarTodasJornadasResultadosFfcv(categorias[i],true,true);
+        resumen.push(r || {categoria:categorias[i],erroresJornadas:1,erroresActas:0,jornadasRevisadas:0});
+      }
+      const fallos=resumen.reduce((n,r)=>n+r.erroresJornadas+r.erroresActas,0);
+      mostrarAlerta('Revisión de las cuatro categorías: '+resumen.map(r=>r.categoria+': '+r.jornadasRevisadas+' jornadas, '+(r.erroresJornadas+r.erroresActas)+' errores').join(' · ')+(fallos?' · Datos anteriores conservados.':' · Consultas finalizadas; los campos que FFCV no publica siguen sin confirmar.'));
+    } finally {
+      actualizacionCompletaActasRef.current=false;
+      setProgresoActasCompleto(null);
     }
   };
 
@@ -11425,6 +11461,9 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
             
             <div className="card resultados-liga-panel">
               <div className="info-card-title">{categoriaResultadosActiva}</div>
+              <button type="button" className="btn-rsvp" onClick={actualizarActasCuatroCategorias} disabled={sincronizandoResultadosFfcv || Boolean(progresoActasCompleto)} style={{width:'100%',justifyContent:'center',margin:'8px 0'}}>
+                <RefreshCw size={14}/> {progresoActasCompleto ? 'Actas '+progresoActasCompleto.actual+'/4 · '+progresoActasCompleto.categoria : 'Actualizar actas de las 4 categorías'}
+              </button>
               <div className="resultados-filtro-equipos category-bar section-switcher">
                 <button type="button" className={`btn-secondary category-pill ${!soloAltamiraResultados ? 'active' : ''}`} aria-pressed={!soloAltamiraResultados} onClick={() => setSoloAltamiraResultados(false)}>Todos los partidos</button>
                 <button type="button" className={`btn-secondary category-pill ${soloAltamiraResultados ? 'active' : ''}`} aria-pressed={soloAltamiraResultados} onClick={() => setSoloAltamiraResultados(true)}>Solo Altamira</button>
@@ -11480,6 +11519,9 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                       setPartidoSeleccionadoDetalle({
                         ...p,
                         categoria: p.categoria || categoriaResultadosActiva,
+                        competicion: p.competicion || resultadosFfcv[claveCat+'-'+p.jornada]?.codigos?.competicionTexto || '',
+                        grupo: p.grupo || resultadosFfcv[claveCat+'-'+p.jornada]?.codigos?.grupoTexto || '',
+                        temporada: p.temporada || resultadosFfcv[claveCat+'-'+p.jornada]?.codigos?.temporadaTexto || '',
                         estado: ['jugado', 'jugados', 'finalizado', 'disputado'].includes(String(p.estado || '').toLowerCase())
                           ? 'jugados'
                           : (p.estado || 'por-jugar')
