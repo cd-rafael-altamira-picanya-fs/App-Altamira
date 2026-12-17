@@ -82,12 +82,17 @@ test('edad verificada distingue menores, mayores y fechas imposibles',async()=>{
 });
 test('entorno de cuotas exige proyecto de pruebas distinto de producción',async()=>{
  const {entornoCuotasAislado}=await import('../server/cuotas-recordatorios.js');
- const env={VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'pruebas',ALTAMIRA_CUOTAS_FIREBASE_PRUEBAS_PROJECT_ID:'sandbox',ALTAMIRA_FIREBASE_PRODUCCION_PROJECT_ID:'live'};
+ const env={VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'pruebas',ALTAMIRA_CUOTAS_FIREBASE_PRUEBAS_PROJECT_ID:'sandbox',ALTAMIRA_FIREBASE_PRODUCCION_PROJECT_ID:'live',VITE_ALTAMIRA_FIREBASE_AISLADO:'true',VITE_ALTAMIRA_FIREBASE_PRUEBAS_PROJECT_ID:'sandbox',VITE_ALTAMIRA_FIREBASE_PRODUCCION_PROJECT_ID:'live',VITE_FIREBASE_PROJECT_ID:'sandbox',VITE_FIREBASE_API_KEY:'clave-ficticia',VITE_FIREBASE_AUTH_DOMAIN:'sandbox.firebaseapp.com',VITE_FIREBASE_STORAGE_BUCKET:'sandbox.firebasestorage.app',VITE_FIREBASE_MESSAGING_SENDER_ID:'123',VITE_FIREBASE_APP_ID:'1:123:web:demo',FIREBASE_SERVICE_ACCOUNT:JSON.stringify({project_id:'sandbox',client_email:'demo@sandbox.iam.gserviceaccount.com',private_key:'-----BEGIN PRIVATE KEY----- ficticia'})};
  assert.equal(entornoCuotasAislado(env,'sandbox'),true);
  assert.equal(entornoCuotasAislado(env,'live'),false);
  assert.equal(entornoCuotasAislado({...env,VERCEL_ENV:'production'},'sandbox'),false);
  assert.equal(entornoCuotasAislado({...env,ALTAMIRA_FIREBASE_PRODUCCION_PROJECT_ID:'sandbox'},'sandbox'),false);
  assert.equal(entornoCuotasAislado({...env,ALTAMIRA_FIREBASE_PRODUCCION_PROJECT_ID:undefined},'sandbox'),false);
+ assert.equal(entornoCuotasAislado({...env,VITE_ALTAMIRA_FIREBASE_AISLADO:'false'},'sandbox'),false);
+ assert.equal(entornoCuotasAislado({...env,VITE_FIREBASE_PROJECT_ID:'otro'},'sandbox'),false);
+ assert.equal(entornoCuotasAislado({...env,FIREBASE_SERVICE_ACCOUNT:'{}'},'sandbox'),false);
+ const historico='cd-rafael-altamira-picanya-fs';
+ assert.equal(entornoCuotasAislado({...env,ALTAMIRA_CUOTAS_FIREBASE_PRUEBAS_PROJECT_ID:historico,VITE_ALTAMIRA_FIREBASE_PRUEBAS_PROJECT_ID:historico,VITE_FIREBASE_PROJECT_ID:historico,VITE_FIREBASE_AUTH_DOMAIN:historico+'.firebaseapp.com',VITE_FIREBASE_STORAGE_BUCKET:historico+'.firebasestorage.app',FIREBASE_SERVICE_ACCOUNT:JSON.stringify({project_id:historico,client_email:'demo@'+historico+'.iam.gserviceaccount.com',private_key:'-----BEGIN PRIVATE KEY----- ficticia'})},historico),false);
 });
 test('cuota de menor sin consentimiento no consulta la cuenta del menor',async()=>{
  const {resolverDestinatarioCuota}=await import('../server/cuotas-recordatorios.js');

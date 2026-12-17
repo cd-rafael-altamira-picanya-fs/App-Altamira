@@ -1,3 +1,4 @@
+import { comprobarEntornoFirebaseAislado } from '../src/firebase-aislamiento.js';
 import { esGestionCompartida } from './gestion-compartida.js';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
@@ -80,12 +81,12 @@ export function edadVerificadaParaCuota(fecha, hoy) {
 }
 
 export function entornoCuotasAislado(env, projectId) {
-  return env.VERCEL_ENV === 'preview' && env.VERCEL_GIT_COMMIT_REF === 'pruebas' &&
-    typeof projectId === 'string' && projectId.length > 0 &&
-    projectId === env.ALTAMIRA_CUOTAS_FIREBASE_PRUEBAS_PROJECT_ID &&
-    typeof env.ALTAMIRA_FIREBASE_PRODUCCION_PROJECT_ID === 'string' &&
-    env.ALTAMIRA_FIREBASE_PRODUCCION_PROJECT_ID.length > 0 &&
-    projectId !== env.ALTAMIRA_FIREBASE_PRODUCCION_PROJECT_ID;
+  try {
+    const comprobacion = comprobarEntornoFirebaseAislado(env);
+    return comprobacion.configuracionCoherente === true && comprobacion.proyecto === projectId;
+  } catch {
+    return false;
+  }
 }
 
  // Lectura privada desde Admin SDK. No invocar desde un endpoint sin autorización de gestión.
