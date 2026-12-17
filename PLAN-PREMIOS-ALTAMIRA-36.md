@@ -37,9 +37,9 @@ Aprobado por el usuario el 17/12/2026. Exclusivamente rama `pruebas`. Este docum
 | 19 | Trofeo itinerante del vestuario | Distinción semanal con histórico y motivo, sin retirar premios previos. | Parcial: vista semanal histórica del premio del entrenador, con motivo y conservación; falta concesión recurrente específica. |
 | 20 | Gran desafío de temporada | Operación Gloria: objetivos colectivos adaptados a cada competición y edad. | Parcial: objetivos compartidos y propuestas diferenciadas para escolares y federados; falta selección y validación técnica. |
 | 21 | ADN Altamira | Coraje, ambición, unión, respeto y lealtad; distinción cuando se acrediten los cinco valores. | Parcial: valores, manifiesto y seguimiento privado de cinco valores mediante correspondencias orientativas; falta validar criterios y concesión autorizada. |
-| 22 | El escudo que nos une | Reto de las cuatro categorías, metas comunes adaptadas al calendario. | Parcial: tres objetivos comunes de club; falta adaptar a calendario y resultados escolares. |
-| 23 | Orgullo de vestir nuestra camiseta | Sangre azul, hermandad, corazón indomable, ejemplo, defensor del escudo, Altamira para siempre. | Parcial: guía de reconocimientos existentes de valores, liderazgo y compañerismo; faltan distinciones específicas. |
-| 24 | Mentalidad de campeón | Mensajes positivos tras victoria, empate o derrota, sin presión ni castigo. | Código integrado: mensajes positivos por resultado; pendiente validar. |
+| 22 | El escudo que nos une | Reto de las cuatro categorías, metas comunes adaptadas al calendario. | Parcial: misión común de las cuatro categorías, próximos encuentros guardados y acceso al equipo; falta acreditar cumplimiento. |
+| 23 | Orgullo de vestir nuestra camiseta | Sangre azul, hermandad, corazón indomable, ejemplo, defensor del escudo, Altamira para siempre. | Parcial: seis símbolos vinculados al catálogo existente, con criterios; no son premios nuevos ni concesiones persistentes. |
+| 24 | Mentalidad de campeón | Mensajes positivos tras victoria, empate o derrota, sin presión ni castigo. | Código integrado: mensajes y reflexiones adaptados al resultado, con alternativa escolar; pendiente validar. |
 | 25 | Distinción de compañero a compañero | Agradecimientos positivos, moderación técnica, sin votaciones de popularidad, protección de menores. | Pendiente |
 | 26 | Arenga del vestuario | Mensaje del entrenador para su equipo antes del encuentro. | Pendiente |
 | 27 | Sala de trofeos de cada equipo | Vitrina colectiva con títulos, torneos, distinciones, rachas, récords y logros. | Parcial: vitrina de hitos por equipo; faltan títulos y torneos acreditados. |
@@ -107,3 +107,11 @@ Pendiente ejecutar pruebas y verificar compilación. No se han modificado permis
 - `14cc528`: gran desafío adaptado a categorías escolares y federadas.
 
 Falta validación técnica, concesión recurrente autorizada y verificación de compilación y móvil.
+
+
+### Avances del bloque 22–24
+
+- `edacf98`: misión común del escudo y reflexión deportiva por resultado.
+- `5b5d0d0`: seis símbolos de orgullo de la camiseta, vinculados a reconocimientos existentes.
+
+Pendiente validar criterios, acreditación y compilación.
