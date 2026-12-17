@@ -1,0 +1,75 @@
+// Motor puro de logros colectivos. Sólo resultados guardados, sin red ni Firebase.
+export const EQUIPOS_PREMIOS_2026 = Object.freeze({
+ benjamin:{nombre:'Benjamín ♂',grupo:'905431813',equipo:'904778052',jornadas:22,escolar:true},
+ alevin:{nombre:'Alevín ♂',grupo:'905431799',equipo:'28929097',jornadas:22,escolar:true},
+ juvenil:{nombre:'Juvenil ♂',grupo:'905431686',equipo:'905540140',jornadas:30,escolar:false},
+ valenta:{nombre:'Valenta ♀',grupo:'905431730',equipo:'26848',jornadas:14,escolar:false}
+});
+const texto=v=>String(v??'').trim();
+export function fechaPremiosISO(v){
+ const s=texto(v),m=/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(s);
+ const iso=m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):/^\d{4}-\d{2}-\d{2}$/.test(s)?s:'';
+ if(!iso)return '';
+ const d=new Date(iso+'T12:00:00Z');
+ return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===iso?iso:'';
+}
+export const hoyPremios=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const marcador=v=>{const m=/^(\d{1,2})\s*[-:]\s*(\d{1,2})$/.exec(texto(v));return m?[Number(m[1]),Number(m[2])]:null;};
+const esDescanso=p=>/^(descansa|descanso)$/i.test(texto(p?.local))||/^(descansa|descanso)$/i.test(texto(p?.visitante));
+export function calcularEquipoPremios(cache,clave,hoy=hoyPremios()){
+ const cfg=EQUIPOS_PREMIOS_2026[clave];
+ if(!cfg)return null;
+ const filas=[],vistas=new Set();
+ for(let j=1;j<=cfg.jornadas;j++){
+  const bloque=cache?.[clave+'-'+j],c=bloque?.codigos;
+  if(!bloque||bloque.error||texto(c?.grupo)!==cfg.grupo||texto(c?.temporada)!=='22'||texto(c?.equipoCodigo)!==cfg.equipo||!Array.isArray(bloque.partidos)){
+   filas.push({jornada:j,tipo:'sin-datos'});continue;
+  }
+  const propios=bloque.partidos.filter(p=>texto(p.codEquipoLocal)===cfg.equipo||texto(p.codEquipoVisitante)===cfg.equipo);
+  if(propios.length!==1){filas.push({jornada:j,tipo:'sin-datos'});continue;}
+  const p=propios[0],local=texto(p.codEquipoLocal)===cfg.equipo,fecha=fechaPremiosISO(p.fecha),id=texto(p.codActa);
+  if(esDescanso(p)&&texto(p.fuente)==='FFCV'){filas.push({jornada:j,tipo:'descanso',fecha});continue;}
+  const base={jornada:j,fecha,local,id,rival:texto(local?p.visitante:p.local)};
+  if(!fecha||fecha<'2026-07-01'||fecha>'2027-06-30'||texto(p.fuente)!=='FFCV'||!base.rival||p.estadoFederativoEspecial||/aplaz|suspend|cancel|anulad/i.test(texto(p.estadoFederativoOriginal))){filas.push({...base,tipo:'sin-datos'});continue;}
+  if(fecha>hoy){filas.push({...base,tipo:'futuro',hora:texto(p.hora)});continue;}
+  const m=marcador(p.resultado),estado=texto(p.estado);
+  if(!id||vistas.has(id)||!m||!['jugado','jugados'].includes(estado)||/pendiente|por disputar|no disputado|no jugado|programado/i.test(texto(p.estadoFederativoOriginal))||(cfg.escolar&&m[0]===0&&m[1]===0)){
+   filas.push({...base,tipo:'sin-datos'});continue;
+  }
+  vistas.add(id);
+  const gf=m[local?0:1],gc=m[local?1:0];
+  filas.push({...base,tipo:'jugado',gf,gc,resultado:gf>gc?'V':gf===gc?'E':'D'});
+ }
+ const jugados=filas.filter(f=>f.tipo==='jugado');
+ const ultimaJornada=Math.max(0,...jugados.map(f=>f.jornada));
+ let victorias=0,invicto=0,casa=0,cero=0,mejorVictorias=0,mejorInvicto=0,mejorCasa=0,mejorCero=0;
+ // Orden de jornadas oficial. Una jornada anterior sin datos rompe la racha;
+ // un descanso acreditado no cuenta como partido ni rompe la racha.
+ for(const f of filas.filter(f=>f.jornada<=ultimaJornada)){
+  if(f.tipo==='descanso')continue;
+  if(f.tipo!=='jugado'){victorias=invicto=casa=cero=0;continue;}
+  victorias=f.resultado==='V'?victorias+1:0;
+  invicto=f.resultado!=='D'?invicto+1:0;
+  if(f.local)casa=f.resultado==='V'?casa+1:0;
+  cero=f.gc===0?cero+1:0;
+  mejorVictorias=Math.max(mejorVictorias,victorias);mejorInvicto=Math.max(mejorInvicto,invicto);
+  mejorCasa=Math.max(mejorCasa,casa);mejorCero=Math.max(mejorCero,cero);
+ }
+ const totalVictorias=jugados.filter(f=>f.resultado==='V').length;
+ const retos=[
+  ['primera-victoria','🏆','Primera victoria',totalVictorias,1],
+  ['racha-fuego','🔥','Racha de fuego',mejorVictorias,3],
+  ['imparables','⚡','Imparables',mejorVictorias,5],
+  ['reyes-pista','👑','Reyes de la pista',mejorVictorias,10],
+  ['fortaleza','🛡️','Fortaleza Altamira',mejorInvicto,5],
+  ['fortin','🏰','Nuestro fortín',mejorCasa,5],
+  ['invencible','🦁','El invencible',mejorInvicto,10],
+  ['muralla','🧱','Muralla infranqueable',mejorCero,3]
+ ].map(([id,icono,nombre,actual,meta])=>({id,icono,nombre,actual,meta,conseguido:actual>=meta}));
+ const pendientes=filas.filter(f=>f.tipo==='sin-datos'&&f.jornada<=ultimaJornada).length;
+ return {clave,nombre:cfg.nombre,escolar:cfg.escolar,jugados:jugados.length,victorias:totalVictorias,empates:jugados.filter(f=>f.resultado==='E').length,derrotas:jugados.filter(f=>f.resultado==='D').length,gf:jugados.reduce((n,f)=>n+f.gf,0),gc:jugados.reduce((n,f)=>n+f.gc,0),rachaVictorias:victorias,mejorVictorias,mejorInvicto,mejorCasa,mejorCero,pendientes,retos,ultimo:[...jugados].sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.jornada-a.jornada)[0]||null,proximo:filas.filter(f=>f.tipo==='futuro').sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.hora.localeCompare(b.hora))[0]||null};
+}
+export function calcularClubPremios(cache,hoy=hoyPremios()){
+ const equipos=Object.keys(EQUIPOS_PREMIOS_2026).map(k=>calcularEquipoPremios(cache,k,hoy));
+ return {equipos,victorias:equipos.reduce((n,e)=>n+e.victorias,0),partidos:equipos.reduce((n,e)=>n+e.jugados,0),logros:equipos.reduce((n,e)=>n+e.retos.filter(r=>r.conseguido).length,0)};
+}
