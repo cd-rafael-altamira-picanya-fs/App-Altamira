@@ -466,6 +466,7 @@ function GalaAnualAltamira({registros,temporadaActual,abrirPremio}){
   <h4 style={{color:'#f4d36a'}}>🤝 Un aplauso para cada categoría</h4>
   {categorias.map(c=><p key={c} style={{fontSize:13,color:'#fff',margin:'5px 0'}}>{c} · {lista.filter(p=>p.categoria===c).length} reconocimiento(s)</p>)}
   <p style={{fontSize:11,color:'#dbeafe'}}>Resumen de premios activos según los filtros actuales. No confirma que la temporada haya terminado, que la gala esté convocada ni que existan títulos oficiales. Los diplomas se consultan en las fichas individuales existentes.</p>
+  <a href="#premios-palmares" style={{display:'block',textAlign:'center',color:'#f4d36a',fontWeight:800,padding:'10px 0'}}>Consultar títulos y torneos acreditados de la temporada</a>
   <a href="#premios-fichas" style={{display:'block',textAlign:'center',color:'#f4d36a',fontWeight:800,padding:'10px 0'}}>Consultar fichas y diplomas</a>
  </section>;
 }
