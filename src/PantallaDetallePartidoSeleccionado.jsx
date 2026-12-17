@@ -41,7 +41,7 @@ export default function PantallaDetallePartidoSeleccionado({
   const localDisciplina = String(partido?.local || (condicion.toLowerCase()==='visitante'?rival:NOMBRE_CLUB_APP) || '');
   const visitanteDisciplina = String(partido?.visitante || (condicion.toLowerCase()==='visitante'?NOMBRE_CLUB_APP:rival) || '');
   const [consultaDisciplina,setConsultaDisciplina] = useState(null);
-  const necesitaDisciplina = partido?.revisionDisciplinaActa !== 2;
+  const necesitaDisciplina = partido?.revisionDisciplinaActa !== 3 || !partido?.metadatosActa?.pabellon || !partido?.arbitros?.length;
   useEffect(()=>{
     if(!esPartidoJugado || esDescanso || !/^\d+$/.test(codigoDisciplina) || !necesitaDisciplina)return;
     const controller=new AbortController();
@@ -55,7 +55,7 @@ export default function PantallaDetallePartidoSeleccionado({
         if(!d.ok||String(d.codigoActa)!==codigoDisciplina||!d.equiposCoinciden||
            !coincide(d.equipos?.local,localDisciplina)||!coincide(d.equipos?.visitante,visitanteDisciplina)||
            !d.marcador||(marcadorDisciplina&&String(d.marcador).replace(/\s+/g,'')!==marcadorDisciplina))throw Error('Acta no contrastada');
-        if(!controller.signal.aborted)setConsultaDisciplina({codigo:codigoDisciplina,estado:'consultado',tarjetas:d.tarjetas,arbitros:d.arbitros,incidenciasActa:d.incidenciasActa,goleadores:d.goleadores});
+        if(!controller.signal.aborted)setConsultaDisciplina({codigo:codigoDisciplina,estado:'consultado',tarjetas:d.tarjetas,arbitros:d.arbitros,incidenciasActa:d.incidenciasActa,goleadores:d.goleadores,metadatosActa:d.metadatosActa,actaLocal:d.actaLocal,actaVisitante:d.actaVisitante});
       }).catch(()=>{if(!controller.signal.aborted)setConsultaDisciplina({codigo:codigoDisciplina,estado:'error'});});
     return ()=>controller.abort();
   },[esPartidoJugado,esDescanso,codigoDisciplina,categoriaDisciplina,jornadaDisciplina,marcadorDisciplina,localDisciplina,visitanteDisciplina,necesitaDisciplina]);
@@ -68,17 +68,19 @@ export default function PantallaDetallePartidoSeleccionado({
   const partidoConCategoriaRespaldo = partido
     ? { ...partido, categoria: partido.categoria || categoriaActiva || '' }
     : null;
+  // Los respaldos por fecha solo corresponden a encuentros del club, nunca a rivales de la liga.
+  const esEncuentroAltamira = !partido?.local && !partido?.visitante || /rafael\s+altamira/i.test(String(partido?.local||'')+' '+String(partido?.visitante||''));
   const respaldoValenta =
-    esPartidoJugado && !esDescanso
+    esPartidoJugado && !esDescanso && esEncuentroAltamira && partido?.fuenteActa !== 'Acta oficial FFCV'
       ? obtenerActaRespaldoPorCategoria(partidoConCategoriaRespaldo)
       : null;
   const actaLocal =
     esPartidoJugado && !esDescanso
-      ? normalizarActaEquipo(partido?.actaLocal) || normalizarActaEquipo(respaldoValenta?.actaLocal)
+      ? normalizarActaEquipo(disciplinaConsultada?.actaLocal) || normalizarActaEquipo(partido?.actaLocal) || normalizarActaEquipo(respaldoValenta?.actaLocal)
       : null;
   const actaVisitante =
     esPartidoJugado && !esDescanso
-      ? normalizarActaEquipo(partido?.actaVisitante) || normalizarActaEquipo(respaldoValenta?.actaVisitante)
+      ? normalizarActaEquipo(disciplinaConsultada?.actaVisitante) || normalizarActaEquipo(partido?.actaVisitante) || normalizarActaEquipo(respaldoValenta?.actaVisitante)
       : null;
   const goleadoresPartido = (() => {
     if (!esPartidoJugado || esDescanso) return null;
@@ -110,9 +112,12 @@ export default function PantallaDetallePartidoSeleccionado({
 
   if (!partido) return null;
 
-  const fechaCorta = formatearFechaCortaSeleccionada(partido.fecha);
-  const jornadaTexto = extraerJornadaSeleccionada(partido, partidosCategoria);
-  const pabellonTexto = extraerPabellonSeleccionado(partido);
+  const metaActa = {...partido.metadatosActa,...disciplinaConsultada?.metadatosActa};
+  const fechaActa = String(metaActa.fecha || partido.fecha || '').replace(/^(\d{2})-(\d{2})-(\d{4})$/,'$1/$2/$3').replace(/^(\d{4})-(\d{2})-(\d{2})$/,'$3/$2/$1');
+  const fechaCorta = formatearFechaCortaSeleccionada(fechaActa);
+  const jornadaTexto = extraerJornadaSeleccionada({...partido,metadatosActa:metaActa}, partidosCategoria);
+  const pabellonTexto = extraerPabellonSeleccionado({...partido,metadatosActa:metaActa});
+  const horaPartido = metaActa.hora || partido.hora;
   const urlGoogleMaps = construirUrlGoogleMapsPartido(
     pabellonTexto || partido.pabellon,
     partido.urlMapa || obtenerUbicacionConocidaFfcv(partido.categoria || categoriaActiva, partido.fecha)?.urlMapa || ''
@@ -143,11 +148,11 @@ export default function PantallaDetallePartidoSeleccionado({
     ? resultadoPropio.split(/\s*-\s*/)
     : null;
 
-  const competicionTitulo = `Campionat ${String(
-    partido.categoria || categoriaActiva || 'Benjamín ♂'
-  )
-    .replace(/[♂♀]/g, '')
-    .trim()} Futsal Escolar - Grup - 4`;
+  const competicionOficial = String(metaActa.competicion || partido.competicion || '').trim();
+  const grupoOficial = String(metaActa.grupo || partido.grupo || '').trim();
+  const competicionTitulo = competicionOficial
+    ? [competicionOficial,grupoOficial].filter(Boolean).join(' · ')
+    : String(partido.categoria || categoriaActiva || 'FFCV')+' · Competición pendiente de verificar';
 
   const datosLocal = actaLocal;
   const datosVisitante = actaVisitante;
@@ -386,7 +391,7 @@ export default function PantallaDetallePartidoSeleccionado({
                   flexShrink: 0
                 }}
               >
-                {partido.hora ? partido.hora : 'Por jugar'}
+                {horaPartido || 'Por jugar'}
               </div>
             )}
 
@@ -799,9 +804,9 @@ export default function PantallaDetallePartidoSeleccionado({
               <div style={{ fontSize: 13.5, color: '#334155', marginBottom: 6 }}>
                 <strong>Fecha y jornada:</strong> {[fechaCorta, jornadaTexto].filter(Boolean).join(' · ') || 'Por confirmar'}
               </div>
-              {partido.hora && (
+              {horaPartido && (
                 <div style={{ fontSize: 13.5, color: '#334155', marginBottom: 6 }}>
-                  <strong>Hora:</strong> {partido.hora}
+                  <strong>Hora:</strong> {horaPartido}
                 </div>
               )}
               <div style={{ fontSize: 13.5, color: '#334155', marginBottom: 8 }}>
