@@ -111,6 +111,7 @@ const CATALOGO_PREMIOS = [
   { id: 'defensor-escudo', nombre: 'Defensor del escudo', icono: '🛡️', familia: 'Especial' },
   { id: 'altamira-para-siempre', nombre: 'Altamira para siempre', icono: '💛', familia: 'Especial' },
   { id: 'leyenda-familia-altamira', nombre: 'Leyenda de la Familia Altamira', icono: '👑', familia: 'Especial' },
+  { id: 'adn-altamira', nombre: 'ADN Altamira', icono: '🛡️', familia: 'Especial' },
   { id: 'orgullo-club', nombre: 'Orgullo del club', icono: '💛', familia: 'Especial' },
   { id: 'premio-entrenador', nombre: 'Premio del entrenador', icono: '🏆', familia: 'Especial' },
   { id: 'reconocimiento-directiva', nombre: 'Reconocimiento de Directiva', icono: '🥇', familia: 'Especial' },
@@ -327,7 +328,7 @@ function ADNPersonalAltamira({registros}){
  const temporadas=[...new Set(validos.map(p=>p.temporada))].sort().reverse();
  const [seleccion,setSeleccion]=useState('');
  const temporada=temporadas.includes(seleccion)?seleccion:temporadas[0];
- const ids=new Set(validos.filter(p=>p.temporada===temporada&&p.origen==='manual'&&p.concedidoPorPerfil&&typeof p.motivo==='string'&&p.motivo.trim().length>=5).map(p=>p.medallaId));
+ const ids=new Set(validos.filter(p=>p.temporada===temporada&&(p.acreditadoManual===true||(p.origen==='manual'&&p.concedidoPorPerfil))&&typeof p.motivo==='string'&&p.motivo.trim().length>=5).map(p=>p.medallaId));
  const n=valores.filter(([, ,id])=>ids.has(id)).length;
  return <section className="premios-no-print" style={{padding:13,border:'1px solid #caaa35',borderRadius:13,background:'#102b4e',color:'#fff'}}>
   <h3 style={{color:'#f4d36a',textAlign:'center',margin:'0 0 8px'}}>🛡️ MI ADN ALTAMIRA</h3>
@@ -335,8 +336,9 @@ function ADNPersonalAltamira({registros}){
   {temporadas.length>0&&<label style={{fontSize:12,color:'#fff'}}>Temporada <select value={temporada} onChange={e=>setSeleccion(e.target.value)} style={{padding:7,color:'#fff',background:'#193c65'}}>{temporadas.map(t=><option key={t} value={t}>{t}</option>)}</select></label>}
   {valores.map(([icono,nombre,id])=><div key={id} style={{display:'grid',gridTemplateColumns:'30px 1fr',gap:6,padding:'8px 0',borderBottom:'1px solid #547092'}}><span aria-hidden="true">{icono}</span><div><strong style={{color:'#f4d36a'}}>{nombre}</strong><small style={{display:'block',color:'#fff'}}>{ids.has(id)?'✓ Reconocimiento relacionado registrado':'Sin reconocimiento relacionado registrado'} · {CATALOGO_PREMIOS.find(m=>m.id===id)?.nombre}</small></div></div>)}
   <p style={{fontSize:12,color:'#fff'}}>{n}/5 valores con reconocimiento relacionado.</p>
+  {validos.some(p=>p.temporada===temporada&&p.medallaId==='adn-altamira')?<strong style={{display:'block',color:'#f4d36a'}}>✓ ADN Altamira concedido</strong>:<small style={{display:'block',color:'#dbeafe'}}>{n===5?'Requisitos registrados · pendiente de valoración de Directiva':'Distinción todavía no concedida'}</small>}
   <div role="progressbar" aria-label="Valores con reconocimiento relacionado" aria-valuemin={0} aria-valuemax={5} aria-valuenow={n} style={{height:9,background:'#415675',borderRadius:8,overflow:'hidden'}}><div style={{height:'100%',width:(n/5*100)+'%',background:'#dfbd5c'}}/></div>
-  <p style={{fontSize:11,color:'#dbeafe'}}>Correspondencias orientativas, no una evaluación moral ni acreditación definitiva de los cinco valores. No se concede automáticamente el ADN Altamira. Falta validar estos criterios y la distinción con el cuerpo técnico.</p>
+  <p style={{fontSize:11,color:'#dbeafe'}}>Los cinco reconocimientos manuales de la misma temporada son requisitos para que Directiva conceda ADN Altamira con motivo razonado. No se concede automáticamente ni constituye una evaluación moral.</p>
  </section>;
 }
 function PodioJornada({registros,abrirPremio}){
