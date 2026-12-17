@@ -9,6 +9,7 @@ import { convocatoriaCompatible } from '../server/convocatorias.js';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 const PremiosPanelComplementario = React.lazy(() => import('./PremiosPanelComplementario.jsx'));
 const PremiosHallOfFame = React.lazy(() => import('./PremiosHallOfFame.jsx'));
+const PremiosColectivos = React.lazy(() => import('./PremiosColectivos.jsx'));
 const InscripcionesPublicas = React.lazy(() => import('./InscripcionesPublicas.jsx'));
 const PantallaDetallePartidoSeleccionado = React.lazy(() => import('./PantallaDetallePartidoSeleccionado.jsx'));
 import { db, auth } from './firebase';
@@ -12465,6 +12466,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
             </div>
             <React.Suspense fallback={<p role="status">Cargando Hall of Fame…</p>}>
               <PremiosHallOfFame temporada={medallasDatos.temporadaActual}/>
+              <PremiosColectivos resultados={resultadosFfcv} temporada={medallasDatos.temporadaActual}/>
             </React.Suspense>
 
             <div id="premios-palmares" data-hall-destino tabIndex={-1} className="card" style={{padding:14,marginTop:12,background:'#102b55',border:'1px solid #CAAA35',color:'#fff'}}>
