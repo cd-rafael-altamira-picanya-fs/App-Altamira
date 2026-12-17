@@ -1,3 +1,4 @@
+import { fotoAlbumValida, MAX_FOTOS_ALBUM } from '../server/album-fotos.js';
 import { consentimientoMentoriaVigente } from './_mentoria-consentimiento.mjs';
 import { solicitudMutacionPermitida, protegerRespuestaApi, codigoErrorSeguro } from '../server/proteccion-api.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
@@ -1609,6 +1610,63 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true,id,creado});
     }
 
+    // Fotografías privadas: carga individual, cupo global y sin enlaces públicos.
+    if((req.method==='GET'&&req.query?.tipo==='foto-album-altamira')||(req.method==='POST'&&['guardar-foto-album-altamira','archivar-foto-album-altamira'].includes(req.body?.action))){
+      const escribir=req.method==='POST',q=escribir?req.body:req.query,user=await authorizeAttendance(req,auth,escribir);
+      if(user.error)return res.status(403).json({error:user.error});
+      const gestion=esGestionCompartida(user.management?.profileId);
+      if(escribir&&!gestion)return res.status(403).json({error:'Solo Directiva.'});
+      if(!gestion){
+        if(user.management)return res.status(403).json({error:'Acceso no autorizado.'});
+        const perfiles=await db.collection('perfiles').where('authUid','==',user.uid).limit(2).get();
+        if(perfiles.size!==1||perfiles.docs[0].data().rol!=='Jugador')return res.status(403).json({error:'Se requiere una ficha deportiva vinculada.'});
+        const perfilId=perfiles.docs[0].id, inv=(await db.collection('vinculos_convocatorias_perfiles').doc(perfilId).get()).data();
+        const jid=cleanPartidoId(inv?.jugadorId);
+        if(!jid||inv.estado!=='activo')return res.status(403).json({error:'Ficha no vinculada.'});
+        const v=(await db.collection('vinculos_convocatorias_privados').doc(jid).get()).data();
+        const j=(await db.collection('plantilla').doc(jid).get()).data();
+        if(v?.estado!=='activo'||v.perfilId!==perfilId||v.authUid!==user.uid||!j||/directiva|entrenador|reserva|delegado/i.test(String(j.rol||''))||!Object.values(CATEGORIAS_RETOS).some(c=>categoriaConvocatoria(c)===categoriaConvocatoria(j.categoria)))return res.status(403).json({error:'Ficha deportiva no disponible.'});
+      }
+      const temporada=String(q.temporada||''),categoria=String(q.categoria||''),recuerdoId=String(q.recuerdoId||'');
+      if(!temporadaValidaReto(temporada)||!Object.hasOwn(CATEGORIAS_RETOS,categoria)||!/^[a-f0-9]{64}$/.test(recuerdoId))return res.status(400).json({error:'Recuerdo no válido.'});
+      const recuerdo=db.collection('album_altamira').doc(temporada.replace('/','-')).collection('categorias').doc(categoria).collection('recuerdos').doc(recuerdoId);
+      const clave=createHash('sha256').update(JSON.stringify([temporada,categoria,recuerdoId])).digest('hex');
+      const foto=db.collection('album_fotos_privadas').doc(clave);
+      if(!escribir){
+        res.setHeader('Cache-Control','private, no-store');
+        const datos=await db.runTransaction(async tx=>{
+          const r=(await tx.get(recuerdo)).data(),f=(await tx.get(foto)).data();
+          if(!r||r.archivado||r.fotoDisponible!==true||!f||f.archivada||f.autorizacionComprobada!==true||!fotoAlbumValida(f.jpeg))return null;
+          return {jpeg:f.jpeg};
+        });
+        return datos?res.status(200).json({ok:true,...datos}):res.status(404).json({error:'Fotografía no disponible.'});
+      }
+      if(q.confirmacion!==true)return res.status(400).json({error:'Confirma la operación.'});
+      const archivar=q.action==='archivar-foto-album-altamira',meta=archivar?null:fotoAlbumValida(q.jpeg);
+      if(!archivar&&(!meta||q.autorizacionComprobada!==true))return res.status(400).json({error:'Selecciona una imagen JPEG válida y comprueba las autorizaciones de todas las personas identificables.'});
+      const cupo=db.collection('album_fotos_privadas').doc('limites');
+      const ok=await db.runTransaction(async tx=>{
+        const cred=(await tx.get(db.collection('gestion_seguridad').doc('perfiles'))).data()?.credenciales?.[user.management.profileId];
+        if(!cred||cred.mustChangePassword!==false||(cred.sessionVersion||0)!==(user.management.sessionVersion||0))return false;
+        const r=(await tx.get(recuerdo)).data(),f=await tx.get(foto);
+        if(!r||r.archivado)return false;
+        if(archivar){
+          if(!f.exists||f.data().archivada)return false;
+          tx.update(foto,{archivada:true,archivadaEn:FieldValue.serverTimestamp(),archivadaPor:user.management.profileId});
+          tx.update(recuerdo,{fotoDisponible:false});
+        }else{
+          const contador=await tx.get(cupo),n=contador.exists?contador.data()?.total:0;
+          if(f.exists||!Number.isSafeInteger(n)||n<0||n>=MAX_FOTOS_ALBUM)return false;
+          tx.create(foto,{temporada,categoria,recuerdoId,jpeg:q.jpeg,bytes:meta.bytes,ancho:meta.ancho,alto:meta.alto,autorizacionComprobada:true,archivada:false,autor:user.management.profileId,creadaEn:FieldValue.serverTimestamp()});
+          tx.set(cupo,{total:n+1},{merge:true});
+          tx.update(recuerdo,{fotoDisponible:true});
+        }
+        tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,action:archivar?'archivar_foto_album':'guardar_foto_album',resource:'album_fotos_privadas',resourceId:clave,createdAt:FieldValue.serverTimestamp()});
+        return true;
+      });
+      return ok?res.status(200).json({ok:true}):res.status(409).json({error:'Recuerdo no disponible, fotografía existente o límite gratuito del álbum alcanzado.'});
+    }
+
     // Recuerdos técnicos, sin fotografías de personas ni datos personales.
     if((req.method==='GET'&&req.query?.tipo==='album-altamira')||(req.method==='POST'&&req.body?.action==='guardar-recuerdo-altamira')){
       const escribir=req.method==='POST',q=escribir?req.body:req.query,user=await authorizeAttendance(req,auth,escribir);
@@ -1619,7 +1677,7 @@ export default async function handler(req, res) {
       if(!escribir){
         const snap=await col.limit(101).get();
         if(snap.size>100)return res.status(409).json({error:'Se requiere paginación del álbum.'});
-        return res.status(200).json({ok:true,registros:snap.docs.filter(d=>!d.data().archivado).map(d=>{const x=d.data();return {id:d.id,acta:x.acta,fecha:x.fecha,rival:x.rival,gf:x.gf,gc:x.gc,titulo:x.titulo,comentario:x.comentario};}).sort((a,b)=>b.fecha.localeCompare(a.fecha))});
+        return res.status(200).json({ok:true,registros:snap.docs.filter(d=>!d.data().archivado).map(d=>{const x=d.data();return {id:d.id,acta:x.acta,fecha:x.fecha,rival:x.rival,gf:x.gf,gc:x.gc,titulo:x.titulo,comentario:x.comentario,fotoDisponible:x.fotoDisponible===true};}).sort((a,b)=>b.fecha.localeCompare(a.fecha))});
       }
       if(!gestion)return res.status(403).json({error:'Solo Directiva puede guardar recuerdos.'});
       const partidoId=cleanPartidoId(q.partidoId),titulo=String(q.titulo||'').trim(),comentario=String(q.comentario||'').trim();
