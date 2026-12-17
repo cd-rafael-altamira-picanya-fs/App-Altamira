@@ -4344,6 +4344,37 @@ function conservarTarjetasFfcv(entrantes, anteriores) {
   return conservarTarjetasActa(entrantes, anteriores);
 }
 
+function nombreRankingLiga(valor) {
+  const partes=String(valor||'').trim().split(',');
+  const nombre=partes.length===2 ? partes[1].trim()+' '+partes[0].trim() : partes.join(' ').trim();
+  const clave=nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+  const visible=nombre===nombre.toUpperCase()?nombre.toLocaleLowerCase('es').replace(/(^|[\s'-])\p{L}/gu,x=>x.toLocaleUpperCase('es')):nombre;
+  return {clave,nombre:visible};
+}
+
+function golesUnicosRankingLiga(lista) {
+  const porJugador=new Map();
+  for(const gol of lista){
+    if(!gol||gol.ownGoal)continue;
+    const identidad=nombreRankingLiga(gol.nombre);
+    if(!identidad.clave)continue;
+    const variante=String(gol.nombre).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');
+    const jugador=porJugador.get(identidad.clave)||{...identidad,variantes:new Map()};
+    const eventos=jugador.variantes.get(variante)||new Map();
+    const minutos=String(gol.minutos??gol.minuto??'').trim().split(',').map(m=>m.toLowerCase().replace(/\s+/g,'').replace(/['’′.]/g,'').replace(/min/g,'')).filter(Boolean);
+    for(const minuto of minutos.length?minutos:['sin-minuto'])eventos.set(minuto,(eventos.get(minuto)||0)+1);
+    jugador.variantes.set(variante,eventos);
+    porJugador.set(identidad.clave,jugador);
+  }
+  return [...porJugador.values()].map(({clave,nombre,variantes})=>{
+    const maximos=new Map();
+    for(const eventos of variantes.values())for(const [minuto,cantidad] of eventos)maximos.set(minuto,Math.max(maximos.get(minuto)||0,cantidad));
+    // Un registro sin minuto puede repetir un evento ya documentado.
+    const sinMinuto=maximos.get('sin-minuto')||0;maximos.delete('sin-minuto');
+    return {clave,nombre,goles:Math.max(sinMinuto,[...maximos.values()].reduce((a,b)=>a+b,0))};
+  });
+}
+
 function combinarListasGoleadores(...listas) {
   // Unión por multiplicidad: si un mismo jugador marca dos veces en el mismo
   // minuto, se conservan ambos eventos. Si dos fuentes repiten el mismo acta,
@@ -6196,6 +6227,7 @@ export default function App() {
   const setJornadaResultadosActiva = valor => { setJornadaResultadosActivaState(valor); guardarPreferenciaNavegacion('cdra_jornada_resultados', valor); };
   const resultadosFfcvRef = useRef(resultadosFfcv);
   const [sincronizandoResultadosFfcv, setSincronizandoResultadosFfcv] = useState(false);
+  const [progresoRankingActas, setProgresoRankingActas] = useState(null);
   // Evita perder el cambio de categoría si el usuario pulsa otra mientras FFCV responde.
   const sincronizacionResultadosEnCursoRef = useRef(false);
   const categoriaResultadosPendienteRef = useRef(null);
@@ -8373,6 +8405,7 @@ export default function App() {
     if (sincronizacionResultadosEnCursoRef.current) return;
     sincronizacionResultadosEnCursoRef.current = true;
     const categoriaConsultada = categoria;
+    setProgresoRankingActas({categoria:categoriaConsultada,jornada:0,total:limite});
     setSincronizandoResultadosFfcv(true);
     let nuevos = { ...resultadosFfcvRef.current };
     let ultimaJornadaConPartidos = 0;
@@ -8392,6 +8425,7 @@ export default function App() {
     try {
       // Reutilizar jornadas válidas recientes, y consultar por separado las pendientes.
       for (let inicio = 1; inicio <= limite; inicio += 1) {
+        setProgresoRankingActas({categoria:categoriaConsultada,jornada:inicio,total:limite});
         if(reutilizarJornadaFfcv(nuevos[prefijo+'-'+inicio])){jornadasReutilizadas++;ultimaJornadaConPartidos=inicio;continue;}
         if(desdeCompleta)setProgresoActasCompleto(prev=>({...prev,detalle:'Jornada '+inicio+'/'+limite}));
         const jornadasBloque = [inicio];
@@ -8581,6 +8615,7 @@ export default function App() {
     } finally {
       sincronizacionResultadosEnCursoRef.current = false;
       setSincronizandoResultadosFfcv(false);
+      setProgresoRankingActas(null);
       const categoriaPendiente = categoriaResultadosPendienteRef.current;
       if (
         !actualizacionCompletaActasRef.current && categoriaPendiente &&
@@ -10346,7 +10381,6 @@ export default function App() {
     }
     const equipos = new Map();
     const actasVistas = new Set();
-    const golesVistos = new Set();
 
     for (const partido of jornadasCategoria) {
       if (!partido) continue;
@@ -10376,25 +10410,11 @@ export default function App() {
         const claveEquipo = normalizarNombreLiga(equipo);
         const registroEquipo = equipos.get(claveEquipo);
         const listaGoles = Array.isArray(goleadores[lado]) ? goleadores[lado] : [];
-        listaGoles.forEach((gol, indice) => {
-          if (!gol || gol.ownGoal) return;
-          const nombre = String(gol.nombre || '').trim();
-          if (!nombre) return;
-          const claveJugador = normalizarNombreLiga(nombre);
-          const minutos = String(gol.minutos ?? gol.minuto ?? '').trim();
-          const eventos = minutos
-            ? minutos.split(',').map(minuto => minuto.trim()).filter(Boolean)
-            : ['sin-minuto-' + indice];
-          for (const minuto of eventos) {
-            const minutoNormalizado = minuto.toLowerCase().replace(/\s+/g, '').replace(/['’′.]/g, '').replace(/min/g, '');
-            const firmaGol = [firmaActa, lado, claveEquipo, claveJugador, minutoNormalizado].join('|');
-            if (golesVistos.has(firmaGol)) continue;
-            golesVistos.add(firmaGol);
-            const jugadorPrevio = registroEquipo.jugadores.get(claveJugador) || { nombre, goles: 0 };
-            jugadorPrevio.goles += 1;
-            registroEquipo.jugadores.set(claveJugador, jugadorPrevio);
-          }
-        });
+        for (const jugador of golesUnicosRankingLiga(listaGoles)) {
+          const previo = registroEquipo.jugadores.get(jugador.clave) || { nombre: jugador.nombre, goles: 0 };
+          previo.goles += jugador.goles;
+          registroEquipo.jugadores.set(jugador.clave, previo);
+        }
       }
     }
 
@@ -10407,7 +10427,7 @@ export default function App() {
           goleadores: ordenados.filter((jugador, indice) => indice < 5 || (corteTop5 > 0 && jugador.goles === corteTop5))
         };
       })
-      .sort((a, b) => a.equipo.localeCompare(b.equipo, 'es'));
+      .sort((a, b) => Number(esNombreEquipoAltamira(b.equipo)) - Number(esNombreEquipoAltamira(a.equipo)) || a.equipo.localeCompare(b.equipo, 'es'));
   }, [resultadosFfcv, categoriaActiva, partidosLista]);
   const {
     directivasVisibles,
@@ -10537,7 +10557,7 @@ export default function App() {
   const renderSelectorCategorias = () => (
     <div className="category-bar section-switcher">
       {categoriasDisponibles.map((cat) => {
-        const selectorResultados = partidosSubtab === 'marcadores';
+        const selectorResultados = tab === 'partidos' && partidosSubtab === 'marcadores';
         const categoriaSeleccionada = selectorResultados ? categoriaResultadosActiva : categoriaActiva;
         const activa = normalizarCategoria(categoriaSeleccionada) === normalizarCategoria(cat);
         return (
@@ -12642,7 +12662,11 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 </div>
 
                 {sincronizandoResultadosFfcv && (
-                  <div className="card empty-state-card">Actualizando actas de {categoriaActiva} en segundo plano. Los goleadores disponibles se muestran sin esperar a que termine.</div>
+                  <div className="card" role="status" style={{padding:14,background:'#102944',border:'1px solid #b99a50',borderRadius:14}}>
+                    <div style={{fontWeight:800,color:'#e9c873',marginBottom:8}}>Actualizando actas de {progresoRankingActas?.categoria || 'la categoría en curso'}</div>
+                    {progresoRankingActas && <><div style={{fontSize:12,color:'#fff'}}>Jornada {progresoRankingActas.jornada} de {progresoRankingActas.total}</div><progress aria-label="Jornada en revisión" value={progresoRankingActas.jornada} max={progresoRankingActas.total} style={{width:'100%',height:10,accentColor:'#e9c873'}}/></>}
+                    <p style={{fontSize:12,color:'#e2e8f0',margin:'7px 0 0'}}>Los datos disponibles de {categoriaActiva} siguen visibles.</p>
+                  </div>
                 )}
 
                 {!sincronizandoResultadosFfcv && top5GoleadoresLiga.length === 0 && (
@@ -12651,24 +12675,55 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   </div>
                 )}
 
-                <style>{`html body #root main.altamira-tema-corporativo .card h3.goleadores-equipo-titulo.altamira.altamira, html body #root main.altamira-tema-corporativo .card h3.goleadores-equipo-titulo.altamira.altamira > span {color:#FFD54F!important;-webkit-text-fill-color:#FFD54F!important;}`}</style>
-                {top5GoleadoresLiga.map((equipo, indiceEquipo) => (
-                  <article key={normalizarCategoria(equipo.equipo) + '-' + indiceEquipo} className="card" style={{ padding: 14, border: '1px solid rgba(202,170,53,.34)', borderLeft: '4px solid #CAAA35', background: 'linear-gradient(145deg,#123252,#0b1c31)' }}>
-                    <h3 className={`goleadores-equipo-titulo ${esNombreEquipoAltamira(equipo.equipo) ? 'altamira' : ''}`} style={{ fontSize: 15, margin: '0 0 10px', }}><span style={{ color: esNombreEquipoAltamira(equipo.equipo) ? '#FFD54F' : '#FFFFFF' }}>{equipo.equipo}</span></h3>
-                    {equipo.goleadores.length === 0 ? (
-                      <p className="info-card-sub" style={{ margin: 0 }}>Sin goleadores identificados en las actas consultadas.</p>
-                    ) : (
-                      <div style={{ display: 'grid', gap: 8 }}>
-                        {equipo.goleadores.map((jugador, indice) => (
-                          <div key={normalizarCategoria(jugador.nombre) + '-' + indice} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '8px 10px', borderRadius: 9, background: 'rgba(255,255,255,.07)' }}>
-                            <span style={{ color: '#fff', fontSize: 13, fontWeight: 700, flex: '1 1 0', minWidth: 0, overflowWrap: 'anywhere' }}>{indice + 1}. {jugador.nombre}</span>
-                            <span className="tag result" style={{ flex: '0 0 100px', width: 100, minWidth: 100, boxSizing: 'border-box', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4, whiteSpace: 'nowrap', fontSize: 11, paddingInline: 4 }}><Award size={12} style={{ flexShrink: 0 }} /> {jugador.goles} {jugador.goles === 1 ? 'gol' : 'goles'}</span>
+                <style>{`
+                  .ranking-gol-equipo{overflow:hidden;padding:0!important;background:linear-gradient(145deg,#173b60,#0a1b30)!important;border:1px solid #aa925b!important;border-radius:17px!important;color:#fff}
+                  .ranking-gol-equipo.ranking-altamira{border:2px solid #e4c36e!important}
+                  .ranking-gol-equipo summary{display:flex;align-items:center;gap:10px;padding:15px;cursor:pointer;list-style:none;color:#fff!important}
+                  .ranking-gol-equipo summary::-webkit-details-marker{display:none}
+                  .ranking-gol-equipo summary::after{content:'⌄';font-size:21px;color:#e4c36e;flex-shrink:0}
+                  .ranking-gol-equipo[open] summary::after{transform:rotate(180deg)}
+                  .ranking-gol-equipo .ranking-nombre-equipo{font-size:15px;font-weight:800;line-height:1.35;overflow-wrap:anywhere;color:#fff!important}
+                  .ranking-gol-equipo.ranking-altamira .ranking-nombre-equipo{color:#f4d36a!important}
+                  .ranking-gol-equipo .ranking-categoria{display:block;color:#b9c9dd!important;font-size:10px;letter-spacing:.07em;margin-top:3px}
+                  .ranking-gol-equipo .ranking-cuerpo{display:grid;gap:8px;padding:0 12px 13px}
+                  .ranking-gol-equipo .ranking-fila{min-width:0;background:#ffffff0b;border:1px solid #ffffff13;border-radius:12px;padding:10px}
+                  .ranking-gol-equipo .ranking-fila-lider{background:linear-gradient(120deg,#bb9b4b22,#ffffff08);border:1px solid #e4c36e80;padding:13px 10px}
+                  .ranking-gol-equipo .ranking-fila-main{display:flex;align-items:center;gap:9px}
+                  .ranking-gol-equipo .ranking-pos{display:grid;place-items:center;flex:0 0 29px;height:29px;border:1px solid currentColor;border-radius:50%;font-weight:900;font-size:13px;background:#0a1b30}
+                  .ranking-gol-equipo .ranking-nombre-jugador{min-width:0;flex:1;font-size:14px;line-height:1.35;color:#fff!important;font-weight:700;overflow-wrap:anywhere}
+                  .ranking-gol-equipo .ranking-cifra{display:grid;text-align:center;flex:0 0 49px;font-weight:900;font-size:21px;line-height:1.1;font-variant-numeric:tabular-nums}
+                  .ranking-gol-equipo .ranking-cifra small{color:#cbd8e8!important;font-size:9px;letter-spacing:.06em;margin-top:3px}
+                  .ranking-gol-equipo .ranking-barra{height:5px;border-radius:9px;background:#ffffff13;overflow:hidden;margin-top:9px}
+                  .ranking-gol-equipo .ranking-barra>span{display:block;height:100%;border-radius:9px}
+                  .ranking-gol-equipo .ranking-lider-label{display:flex;align-items:center;gap:5px;color:#f4d36a!important;font-size:10px;font-weight:800;letter-spacing:.08em;margin-bottom:8px}
+                  .ranking-gol-equipo .ranking-lema{color:#e4c36e!important;text-align:center;font-size:11px;margin:6px 0 0;padding-top:10px;border-top:1px solid #e4c36e30}
+                `}</style>
+                {top5GoleadoresLiga.map((equipo) => {
+                  const altamira=esNombreEquipoAltamira(equipo.equipo);
+                  const maximo=equipo.goleadores[0]?.goles||0;
+                  return <details key={normalizarCategoria(categoriaActiva)+'|'+normalizarCategoria(equipo.equipo)} className={`card ranking-gol-equipo ${altamira?'ranking-altamira':''}`} open={altamira||undefined}>
+                    <summary>
+                      {altamira?<img src="/escudo.png" alt="" style={{width:36,height:36,borderRadius:'50%',objectFit:'cover',flexShrink:0}}/>:<Trophy size={21} color="#e4c36e" style={{flexShrink:0}}/>}
+                      <span style={{flex:1,minWidth:0}}><span className="ranking-nombre-equipo">{equipo.equipo}</span><small className="ranking-categoria">{categoriaActiva} · RANKING GOLEADOR</small></span>
+                    </summary>
+                    <div className="ranking-cuerpo">
+                      {equipo.goleadores.length===0?<p className="info-card-sub">Sin goleadores identificados en las actas consultadas.</p>:equipo.goleadores.map((jugador,indice)=>{
+                        const puesto=equipo.goleadores.findIndex(j=>j.goles===jugador.goles)+1;
+                        const color=puesto===1?'#e9c36a':puesto===2?'#ced8e4':puesto===3?'#d9a475':'#a9bfd5';
+                        return <div key={nombreRankingLiga(jugador.nombre).clave+'-'+indice} className={`ranking-fila ${puesto===1?'ranking-fila-lider':''}`}>
+                          {puesto===1&&<div className="ranking-lider-label"><Trophy size={14}/> {equipo.goleadores.filter(j=>j.goles===maximo).length>1?'LIDERATO COMPARTIDO':'MÁXIMO GOLEADOR'}</div>}
+                          <div className="ranking-fila-main">
+                            <span className="ranking-pos" style={{color}} aria-label={`Puesto ${puesto}`}>{puesto}</span>
+                            <span className="ranking-nombre-jugador">{jugador.nombre}</span>
+                            <span className="ranking-cifra" style={{color}}>{jugador.goles}<small>{jugador.goles===1?'GOL':'GOLES'}</small></span>
                           </div>
-                        ))}
-                      </div>
-                    )}
-                  </article>
-                ))}
+                          <div className="ranking-barra" aria-hidden="true"><span style={{width:(maximo?jugador.goles/maximo*100:0)+'%',background:color}}/></div>
+                        </div>;
+                      })}
+                      {altamira&&equipo.goleadores.length>0&&<p className="ranking-lema">Cada gol cuenta. Cada esfuerzo suma.</p>}
+                    </div>
+                  </details>;
+                })}
               </section>
             )}
 
