@@ -169,11 +169,12 @@ function fetchFfcvConLimite(url, opciones = {}) {
       const espera = Math.max(0, 1200 - (Date.now() - ultimaPeticionFfcv));
       if (espera) await new Promise(resolve => setTimeout(resolve, espera));
       ultimaPeticionFfcv = Date.now();
-      const respuesta = await fetch(url, opciones);
+      const respuesta = await fetch(url, { ...opciones, signal: opciones.signal || AbortSignal.timeout(10000) });
       if (respuesta.status !== 429 || intento === 2) return respuesta;
       let esperaReintento = 2000 * (intento + 1);
       const retryAfter = Number(respuesta.headers.get('retry-after'));
       if (Number.isFinite(retryAfter) && retryAfter > 0) {
+        if (retryAfter > 5) return respuesta; // No insistir durante una limitación larga del proveedor.
         esperaReintento = Math.max(esperaReintento, retryAfter * 1000);
       }
       try { await respuesta.body?.cancel(); } catch {}
@@ -4464,7 +4465,8 @@ async function resolverCodigosCompeticionFfcv(categoria, sesionExistente = null)
 }
 
 async function leerResultadosJornadaFfcv(body) {
-  const { jornada, categoria, todas, jornadas: jornadasEntrada, soloAltamira = false } = body || {};
+  const { jornada, categoria, todas, jornadas: jornadasEntrada, soloAltamira = false, soloCalendario = false, codigosActa } = body || {};
+  const filtroActas = Array.isArray(codigosActa) ? new Set(codigosActa.map(String).filter(c=>/^\d+$/.test(c))) : null;
   if (!categoria) throw new Error('Falta indicar la categoría para descubrir su competición oficial.');
   const jornadasSolicitadas = todas ? null : Array.isArray(jornadasEntrada)
     ? [...new Set(jornadasEntrada.map(Number).filter(j => Number.isInteger(j) && j >= 1 && j <= 40))].sort((a, b) => a - b)
@@ -4553,6 +4555,8 @@ async function leerResultadosJornadaFfcv(body) {
     if(!codActa||!urlPartido||!partido.local||!partido.visitante)continue;
     if(/^(descansa|descanso)$/i.test(partido.local)||/^(descansa|descanso)$/i.test(partido.visitante))continue;
     if(soloAltamira && String(partido.codEquipoLocal||'')!==String(codigos.equipoCodigo) && String(partido.codEquipoVisitante||'')!==String(codigos.equipoCodigo))continue;
+    if(soloCalendario || (filtroActas && !filtroActas.has(codActa)))continue;
+    if(partido.estado!=='jugado' || partido.estadoFederativoEspecial)continue;
     partidosConActa.push({...partido,codActa,urlPartido});
   }
   let debugActas={enlacesEncontrados:partidosConActa.length,consultadas:0,actualizados:0,actasConPlantilla:0,errores:[],jugadoresLocal:0,jugadoresVisitante:0,sinEnlace:0,detalles:[]};
@@ -4940,6 +4944,8 @@ async function fetchActaHtmlFfcv(urlOriginal,equipoLocalEsperado='',equipoVisita
   const okL=equipoLocalEsperado ? coincideNombreEquipoActaFfcv(local,equipoLocalEsperado) : Boolean(local),okV=equipoVisitanteEsperado ? coincideNombreEquipoActaFfcv(visita,equipoVisitanteEsperado) : Boolean(visita),players=/jugadores_equipo_(?:local|visitante)|jugadores_(?:local|visitante)|titulares_(?:local|visitante)|nombre_jugador|numero_camiseta|es_titular|is_starter/i.test(fuente);
   if(!payload&&!/jugadores|alineaciones|acta arbitral|equipo_local|goles_local/i.test(html))throw Error('Respuesta sin datos reconocibles de acta. '+apiError);
   candidatas.push({fuente,url,puntuacion:(okL?8:0)+(okV?8:0)+(players?5:0)+(payload?3:0),diagnostico:{equipoLocal:local||'',equipoVisitante:visita||'',coincideLocal:okL,coincideVisitante:okV,contieneJugadores:players,origen:payload?'JSON AJAX':'HTML',detalleApi:apiError}});
+  // 24 es la puntuación máxima; el algoritmo anterior también elegiría esta primera respuesta.
+  if(okL && okV && players && payload)break;
  }catch(e){errores.push(e?.message||'Error consultando acta');}
  if(!candidatas.length)throw Error(errores.join(' | ')||'No se pudo descargar el acta FFCV.');candidatas.sort((a,b)=>b.puntuacion-a.puntuacion);const best=candidatas[0];
  if(!best.diagnostico.coincideLocal||!best.diagnostico.coincideVisitante)throw Error('El acta no coincide con los equipos esperados. Detectados: '+(best.diagnostico.equipoLocal||'sin local')+' / '+(best.diagnostico.equipoVisitante||'sin visitante'));
@@ -5427,7 +5433,7 @@ export default async function handler(req, res) {
 
         // Consultar también la ficha del encuentro cuando falte el marcador,
         // aunque ya tengamos pabellón y ubicación desde el calendario.
-        if ((!pabellonDetectado || !resultadoDetectado) && !item.esDescanso && urlPartidoFinal) {
+        if (req.body?.soloCalendario !== true && (!pabellonDetectado || !resultadoDetectado) && !item.esDescanso && urlPartidoFinal) {
           try {
             const htmlFicha = await fetchHtmlFfcv(urlPartidoFinal);
             const ficha = extraerDatosDeFichaPartidoHtml(htmlFicha);
@@ -5506,7 +5512,7 @@ export default async function handler(req, res) {
       const jornadasPasadas = obtenerJornadasPasadasCategoria(categoria);
       if (jornadasPasadas.length) {
         const datosOficiales = await leerResultadosJornadaFfcv({
-          categoria, jornadas: jornadasPasadas, soloAltamira: true
+          categoria, jornadas: jornadasPasadas, soloAltamira: true, soloCalendario: req.body?.soloCalendario === true
         });
         const codigoAltamira = String(FFCV_RESULTADOS_CATEGORIAS[obtenerClaveCategoriaResultados(categoria)]?.equipoCodigo || '');
         const oficiales = (datosOficiales.jornadas || []).flatMap(j => j.partidos || [])
@@ -5562,7 +5568,7 @@ export default async function handler(req, res) {
     console.log('[recuperacion-actas-ffcv]', JSON.stringify({ categoria, ...recuperacionOficial }));
 
     // Segundo intento: enlaces directos que ya estuvieran archivados en el calendario.
-    const lecturaActasFfcv = await consultarActasDirectasFfcv(partidosFinales, categoria);
+    const lecturaActasFfcv = req.body?.soloCalendario === true ? {partidos:partidosFinales,debug:{consultadas:0,errores:[]}} : await consultarActasDirectasFfcv(partidosFinales, categoria);
     partidosFinales = lecturaActasFfcv.partidos;
     console.log('[actas-ffcv]', JSON.stringify({
       categoria,
@@ -5572,7 +5578,7 @@ export default async function handler(req, res) {
 
     // Si FFCV no aporta marcador, consultamos Futbuteo como fuente alternativa.
     // Se actualiza el partido ya existente: nunca se añade un segundo encuentro.
-    const resultadoAlternativo = await consultarResultadosAlternativosFutbuteo(partidosFinales, categoria);
+    const resultadoAlternativo = req.body?.soloCalendario === true ? {partidos:partidosFinales,debug:{consultada:false}} : await consultarResultadosAlternativosFutbuteo(partidosFinales, categoria);
     partidosFinales = resultadoAlternativo.partidos;
 
     return res.status(200).json({
