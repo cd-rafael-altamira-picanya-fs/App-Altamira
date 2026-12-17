@@ -451,6 +451,62 @@ const CATALOGO_MEDALLAS = [
     "modalidad": "entrenador"
   },
   {
+    "id": "legendario-tres-hattricks",
+    "nombre": "Tres hat-tricks",
+    "icono": "⚽",
+    "familia": "Especial",
+    "modalidad": "directiva"
+  },
+  {
+    "id": "legendario-debut-gol",
+    "nombre": "Gol en el debut",
+    "icono": "🌟",
+    "familia": "Especial",
+    "modalidad": "directiva"
+  },
+  {
+    "id": "legendario-cinco-temporadas",
+    "nombre": "Cinco temporadas",
+    "icono": "🎖️",
+    "familia": "Especial",
+    "modalidad": "directiva"
+  },
+  {
+    "id": "sorpresa-relampago",
+    "nombre": "Gol relámpago",
+    "icono": "⚡",
+    "familia": "Especial",
+    "modalidad": "directiva"
+  },
+  {
+    "id": "sorpresa-decisivo",
+    "nombre": "Gol decisivo final",
+    "icono": "🎯",
+    "familia": "Especial",
+    "modalidad": "directiva"
+  },
+  {
+    "id": "sorpresa-union",
+    "nombre": "Unión del equipo",
+    "icono": "🤝",
+    "familia": "Especial",
+    "modalidad": "directiva"
+  },
+  {
+    "id": "sorpresa-recuperacion",
+    "nombre": "Superación deportiva",
+    "icono": "🔥",
+    "familia": "Especial",
+    "modalidad": "directiva"
+  },
+  {
+    "id": "sorpresa-precision",
+    "nombre": "Precisión técnica",
+    "icono": "🎯",
+    "familia": "Especial",
+    "modalidad": "directiva"
+  },
+  {
     "id": "adn-altamira",
     "nombre": "ADN Altamira",
     "icono": "🛡️",
@@ -6775,7 +6831,8 @@ export default function App() {
   const [medallaCatalogoId, setMedallaCatalogoId] = useState('mejor-companero');
   const [medallaMotivo, setMedallaMotivo] = useState('');
   const [medallaPartidoId,setMedallaPartidoId]=useState('');
-  const medallaPorPartido=['mvp-jornada','esfuerzo-jornada','companero-jornada'].includes(medallaCatalogoId);
+  const medallaPorPartido=['mvp-jornada','esfuerzo-jornada','companero-jornada','legendario-debut-gol','sorpresa-relampago','sorpresa-decisivo','sorpresa-union','sorpresa-recuperacion','sorpresa-precision'].includes(medallaCatalogoId);
+  const [debutConfirmado,setDebutConfirmado]=useState(false);
   const [mostrarFormularioMedalla, setMostrarFormularioMedalla] = useState(false);
   const [guardandoMedalla, setGuardandoMedalla] = useState(false);
   const actualizacionMedallasAutomaticaRef = useRef(false);
@@ -6811,6 +6868,7 @@ export default function App() {
     if (!jugador) { setMedallasError('Selecciona un jugador o jugadora de la plantilla.'); return; }
     if (!String(medallaMotivo || '').trim()) { setMedallasError('Explica brevemente el motivo del reconocimiento.'); return; }
     if(medallaPorPartido&&!medallaPartidoId){setMedallasError('Selecciona el encuentro con acta oficial.');return;}
+    if(medallaCatalogoId==='legendario-debut-gol'&&!debutConfirmado){setMedallasError('Confirma documentalmente que es su debut.');return;}
     setGuardandoMedalla(true);
     setMedallasError('');
     try {
@@ -6823,7 +6881,8 @@ export default function App() {
           jugador: { id: String(jugador.id), nombre: String(jugador.nombre || ''), categoria: String(jugador.categoria || ''), playerKey: obtenerClaveUnicaPerfil(jugador) },
           medallaId: medallaCatalogoId,
           motivo: medallaMotivo,
-          ...(medallaPorPartido?{partidoId:medallaPartidoId}:{})
+          ...(medallaPorPartido?{partidoId:medallaPartidoId}:{}),
+          ...(medallaCatalogoId==='legendario-debut-gol'?{debutConfirmado}:{})
         })
       });
       const data = await response.json().catch(() => ({}));
@@ -12608,18 +12667,22 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   </ClubSelect>
                 </label>
                 <label style={{color:"#ffffff",WebkitTextFillColor:"#ffffff"}}>Medalla
-                  <ClubSelect value={medallaCatalogoId} onChange={e=>{setMedallaCatalogoId(e.target.value);setMedallaPartidoId('');}}>
+                  <ClubSelect value={medallaCatalogoId} onChange={e=>{setMedallaCatalogoId(e.target.value);setMedallaPartidoId('');setDebutConfirmado(false);}}>
                     {CATALOGO_MEDALLAS.map(m=><option key={m.id} value={m.id}>{m.icono} {m.nombre} · {m.familia} · {m.modalidad==='directiva'?'Directiva':'Entrenador'}</option>)}
                   </ClubSelect>
                 </label>
                 {medallaPorPartido&&<label style={{color:"#ffffff",WebkitTextFillColor:"#ffffff"}}>Encuentro con acta oficial
-                  <ClubSelect value={medallaPartidoId} onChange={e=>setMedallaPartidoId(e.target.value)} placeholder="Selecciona encuentro">
+                  <ClubSelect value={medallaPartidoId} onChange={e=>{setMedallaPartidoId(e.target.value);setDebutConfirmado(false);}} placeholder="Selecciona encuentro">
                     <option value="">Selecciona encuentro</option>
                     {(Array.isArray(partidosLista)?partidosLista:[]).filter(p=>p?.id&&p.codActa&&['jugado','jugados'].includes(p.estado)&&p.fuenteActa==='Acta oficial FFCV'&&normalizarCategoria(p.categoria)===normalizarCategoria(plantilla.find(j=>String(j.id)===String(medallaJugadorId))?.categoria)).map(p=><option key={p.id} value={String(p.id)}>{p.fecha} · {p.rival||p.local+' / '+p.visitante} · Acta {p.codActa}</option>)}
                   </ClubSelect>
                   <small>El servidor comprobará categoría, temporada y acta antes de guardar.</small>
                 </label>}
                 {['jugador-semana','jugador-mes','trofeo-vestuario-semanal'].includes(medallaCatalogoId)&&<p style={{fontSize:12,color:'#fff'}}>Se concede para la semana o mes actual en hora peninsular. El histórico se conserva; no se repite el mismo premio al mismo jugador dentro del periodo.</p>}
+                {medallaCatalogoId==='legendario-debut-gol'&&<label style={{display:'block',color:'#fff'}}><input type="checkbox" checked={debutConfirmado} onChange={e=>setDebutConfirmado(e.target.checked)}/> He comprobado documentalmente que el encuentro corresponde al debut del jugador en el club y explico la evidencia en el motivo.</label>}
+                {medallaCatalogoId==='legendario-tres-hattricks'&&<p style={{fontSize:12,color:'#fff'}}>Tres actas distintas de la temporada archivadas con al menos tres goles propios cada una.</p>}
+                {medallaCatalogoId==='legendario-cinco-temporadas'&&<p style={{fontSize:12,color:'#fff'}}>Cinco temporadas distintas acreditadas mediante temporada completada.</p>}
+                {medallaCatalogoId.startsWith('sorpresa-')&&<p style={{fontSize:12,color:'#fff'}}>El servidor comprueba el acta. Gol relámpago: minutos 0–2. Gol decisivo final: desde el minuto 35 en victoria federada por un gol. Los criterios son orientativos y requieren justificación.</p>}
                 {medallaCatalogoId==='mejor-jugador-temporada'&&<p style={{fontSize:12,color:'#fff'}}>Balón de Oro: justifica aportación deportiva, evolución, compromiso y deportividad con al menos 30 caracteres.</p>}
                 <label style={{color:"#ffffff",WebkitTextFillColor:"#ffffff"}}>Motivo del reconocimiento
                   <textarea value={medallaMotivo} onChange={e=>setMedallaMotivo(e.target.value)} maxLength={300} required placeholder="Explica qué esfuerzo, actitud o logro quieres reconocer." className="directiva-area-field" rows={3}/>
