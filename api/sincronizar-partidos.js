@@ -4150,6 +4150,7 @@ const FFCV_RESULTADOS_CATEGORIAS = {
     equipoCodigo: '904778052',
     temporadaCodigo2026: '22',
     competicionCodigo2026: '905431809',
+    totalJornadas2026: 22,
     grupoCodigoTemporada2026: '905431813'
   },
   alevin: {
@@ -4159,6 +4160,7 @@ const FFCV_RESULTADOS_CATEGORIAS = {
     equipoCodigo: '28929097',
     temporadaCodigo2026: '22',
     competicionCodigo2026: '905431795',
+    totalJornadas2026: 22,
     grupoCodigoTemporada2026: '905431799'
   },
   juvenil: {
@@ -4168,11 +4170,13 @@ const FFCV_RESULTADOS_CATEGORIAS = {
     equipoCodigo: '905540140',
     temporadaCodigo2026: '22',
     competicionCodigo2026: '905431683',
+    totalJornadas2026: 30,
     grupoCodigoTemporada2026: '905431686'
   },
   valenta: {
     etiqueta: 'Promoción Valenta',
     grupo: 2,
+    totalJornadas2026: 14,
     grupoCodigoTemporada2026: '905431730',
     temporadaCodigo2026: '22',
     competicionCodigo2026: '905431728',
@@ -4363,7 +4367,8 @@ async function resolverCodigosCompeticionFfcv(categoria, sesionExistente = null)
           : 'Lliga Promoció Valenta Futsal',
         grupoTexto: 'Grup - ' + cfg.grupo,
         equipoCodigo: cfg.equipoCodigo,
-        equipoValidado: true
+        equipoValidado: true,
+        totalJornadasVerificado: cfg.totalJornadas2026
       };
       cacheConfiguracionesFfcv.set(clave, { consultado: Date.now(), datos: datosFijos });
       return datosFijos;
@@ -4479,7 +4484,7 @@ async function leerResultadosJornadaFfcv(body) {
   // La FFCV no tiene el mismo número de jornadas en todas las competiciones.
   // Consultamos secuencialmente hasta detectar tres jornadas vacías consecutivas,
   // con un límite de seguridad amplio para no truncar calendarios más largos.
-  const jornadas = jornadasSolicitadas || Array.from({ length: 40 }, (_, i) => i + 1);
+  const jornadas = jornadasSolicitadas || Array.from({ length: codigos.totalJornadasVerificado || 40 }, (_, i) => i + 1);
   let ultimaJornadaConPartidos = 0;
   let jornadasVaciasSeguidas = 0;
   for (const j of jornadas) {
@@ -5518,10 +5523,22 @@ export default async function handler(req, res) {
         const oficiales = (datosOficiales.jornadas || []).flatMap(j => j.partidos || [])
           .filter(p => String(p.codEquipoLocal || '') === codigoAltamira || String(p.codEquipoVisitante || '') === codigoAltamira);
         const porJornada = new Map(oficiales.map(p => [Number(p.jornada), p]));
+        // Añadir encuentros oficiales ausentes del calendario local (Benjamín no tiene respaldo).
+        // Nunca quitar entradas previas ni sustituir un encuentro de identidad diferente.
+        const jornadaDe=p=>Number(p.jornada || /_j(\d+)/i.exec(String(p.id||''))?.[1]);
+        const jornadasExistentes=new Set(partidosFinales.map(jornadaDe));
+        for(const p of oficiales){
+          const j=Number(p.jornada);
+          if(!j||jornadasExistentes.has(j))continue;
+          const local=String(p.codEquipoLocal||'')===codigoAltamira;
+          partidosFinales.push({id:'ffcv_'+codigoAltamira+'_j'+j,jornada:j,categoria,rival:local?p.visitante:p.local,condicion:local?'Local':'Visitante',fecha:p.fecha,hora:p.hora,pabellon:p.pabellon||p.campo||'',resultado:p.resultado||'',estado:p.estado==='jugado'||p.estado==='descanso'?'jugados':'por-jugar',codActa:p.codActa||'',urlPartido:p.urlPartido||''});
+          jornadasExistentes.add(j);
+        }
         partidosFinales = partidosFinales.map(previo => {
           const jornada = Number(previo.jornada || /_j(\\d+)/i.exec(String(previo.id || ''))?.[1]);
           const oficial = porJornada.get(jornada);
           if (!oficial) return previo;
+          if(previo.codActa && oficial.codActa && String(previo.codActa)!==String(oficial.codActa))return previo;
           const altamiraLocal = String(oficial.codEquipoLocal || '') === codigoAltamira;
           const altamiraVisitante = String(oficial.codEquipoVisitante || '') === codigoAltamira;
           if (!altamiraLocal && !altamiraVisitante) return previo;
@@ -5559,7 +5576,7 @@ export default async function handler(req, res) {
           jornadasConsultadas: jornadasPasadas,
           partidosConActa: oficiales.length,
           actasConPlantilla: oficiales.filter(p => p.actaLocal || p.actaVisitante).length,
-          error: ''
+          error: (datosOficiales.jornadas||[]).filter(j=>j.error).map(j=>'Jornada '+j.jornada+': '+j.error).join('; ')
         };
       }
     } catch (errorRecuperacion) {
@@ -5589,7 +5606,7 @@ export default async function handler(req, res) {
       debug: {
         categoria,
         codigoEquipo: codEquipoMatch?.[1] || '',
-        partidosDetectadosFfcv: partidos.length,
+        partidosDetectadosFfcv: Math.max(partidos.length, recuperacionOficial.partidosConActa),
         partidosDevueltos: partidosFinales.length,
         intentos,
         clasificacionUrl: resultadoClasificacion.url || '',
