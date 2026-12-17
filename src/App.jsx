@@ -1,4 +1,4 @@
-import { conservarArbitrosActa, datosParticipacionActa, conservarIncidenciasActa, conservarTarjetasActa, reutilizarJornadaFfcv, planActaFfcv, actaConDatosBasicosFfcv, camposPendientesActaFfcv } from './actas-ffcv.js';
+import { conservarArbitrosActa, datosParticipacionActa, conservarIncidenciasActa, conservarTarjetasActa, reutilizarJornadaFfcv, planActaFfcv, actaConDatosBasicosFfcv, camposPendientesActaFfcv, golesCoincidenMarcadorFfcv } from './actas-ffcv.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { jugadoresCertificables, seleccionarJugadorCertificado } from './certificados-jugador.js';
 import { descargarExcelResumen } from './exportar-resumen-excel.js';
@@ -8311,8 +8311,14 @@ export default function App() {
             const coincide=(a,b)=>{const x=normal(a),y=normal(b);return Boolean(x&&y&&(x===y||x+'a'===y||y+'a'===x));};
             if(!resp.ok||!d.ok||String(d.codigoActa)!==codigo||!d.equiposCoinciden||!coincide(d.equipos?.local,p.local)||!coincide(d.equipos?.visitante,p.visitante)||!d.marcador||normal(d.marcador)!==normal(p.resultado))throw Error(d.error||(!resp.ok?'HTTP '+resp.status:'Identidad o marcador no confirmado'));
             const actual=(nuevos[clave]?.partidos||[]).find(x=>String(x.codActa)===codigo)||p;
-            const goles={local:combinarListasGoleadores(d.goleadores?.local,actual.goleadores?.local),visitante:combinarListasGoleadores(d.goleadores?.visitante,actual.goleadores?.visitante)};
-            const nuevo={...actual,actaLocal:fusionarActasEquipo(d.actaLocal,actual.actaLocal),actaVisitante:fusionarActasEquipo(d.actaVisitante,actual.actaVisitante),goleadores:goles,tarjetas:conservarTarjetasFfcv(d.tarjetas,actual.tarjetas),arbitros:conservarArbitrosActa(d.arbitros,actual.arbitros),incidenciasActa:conservarIncidenciasActa(d.incidenciasActa,actual.incidenciasActa),metadatosActa:{...actual.metadatosActa,...d.metadatosActa},revisionDisciplinaActa:d.revisionDisciplinaActa||actual.revisionDisciplinaActa,actaConsultadaEn:new Date().toISOString(),actaMarcadorConsultado:d.marcador,revisionParcialFfcv:1,fuenteActa:'Acta oficial FFCV'};
+            const oficiales=d.goleadores||{local:[],visitante:[]};
+            const golesVerificados=golesCoincidenMarcadorFfcv(oficiales,d.marcador);
+            // Si los eventos oficiales cuadran, usar una única versión activa.
+            // La versión anterior se conserva para auditoría; no mezclar un autogol antiguo sin etiqueta.
+            const goles=golesVerificados?oficiales:{local:combinarListasGoleadores(d.goleadores?.local,actual.goleadores?.local),visitante:combinarListasGoleadores(d.goleadores?.visitante,actual.goleadores?.visitante)};
+            const historialGoles=Array.isArray(actual.historialGoleadoresFfcv)?actual.historialGoleadoresFfcv:[];
+            const anteriorDistinto=actual.goleadores&&JSON.stringify(actual.goleadores)!==JSON.stringify(goles)&&!historialGoles.some(h=>JSON.stringify(h.goleadores)===JSON.stringify(actual.goleadores));
+            const nuevo={...actual,actaLocal:fusionarActasEquipo(d.actaLocal,actual.actaLocal),actaVisitante:fusionarActasEquipo(d.actaVisitante,actual.actaVisitante),goleadores:goles,revisionGolesFfcv:2,goleadoresContrastadosFfcv:golesVerificados,...(anteriorDistinto?{historialGoleadoresFfcv:[...historialGoles,{fecha:new Date().toISOString(),goleadores:actual.goleadores}]}:{}),tarjetas:conservarTarjetasFfcv(d.tarjetas,actual.tarjetas),arbitros:conservarArbitrosActa(d.arbitros,actual.arbitros),incidenciasActa:conservarIncidenciasActa(d.incidenciasActa,actual.incidenciasActa),metadatosActa:{...actual.metadatosActa,...d.metadatosActa},revisionDisciplinaActa:d.revisionDisciplinaActa||actual.revisionDisciplinaActa,actaConsultadaEn:new Date().toISOString(),actaMarcadorConsultado:d.marcador,revisionParcialFfcv:1,fuenteActa:'Acta oficial FFCV'};
             nuevos[clave]={...nuevos[clave],partidos:nuevos[clave].partidos.map(x=>String(x.codActa)===codigo?nuevo:x)};
             guardarResultados();
             if(actaConDatosBasicosFfcv(nuevo))actasRecuperadas++;else {actasParciales++;describirParcial(nuevo);}
