@@ -5268,6 +5268,13 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true, temporada: temporada.nombre, salida });
       }
       const codigosDiagnostico = await resolverCodigosCompeticionFfcv(categoriaDiagnostico, sesionDiagnostico);
+      if (String(req.query?.clasificacion || '') === '1') {
+        if(jornadaDiagnostico>Number(codigosDiagnostico.totalJornadasVerificado||40))return res.status(400).json({ok:false,error:'Jornada fuera del grupo oficial.'});
+        const ruta='api/clasificaciones/clasificaciones_ajax.php?cod_grupo='+encodeURIComponent(codigosDiagnostico.grupo)+'&cod_jornada='+encodeURIComponent(jornadaDiagnostico);
+        const datos=await consultarApiFfcv(sesionDiagnostico,ruta);
+        const filas=Array.isArray(datos.clasificacion)?datos.clasificacion:[];
+        return res.status(200).json({ok:true,grupo:codigosDiagnostico.grupo,jornada:jornadaDiagnostico,total:filas.length,campos:Object.keys(filas[0]||{}),muestra:filas.slice(0,2).map(f=>Object.fromEntries(Object.entries(f).filter(([k,v])=>/^(?:string|number|boolean)$/.test(typeof v)&&!/token|cookie|correo|email|telefono|dni|password/i.test(k)).map(([k,v])=>[k,String(v).slice(0,200)]))),camposRespuesta:Object.keys(datos)});
+      }
       etapasDiagnostico.push({ paso: 'competicion-y-grupo', ok: true, codigos: codigosDiagnostico });
       const consultaDiagnostico = new URL('api/partidos/resultados_por_grupo_jornada_data.php', sesionDiagnostico.base);
       consultaDiagnostico.searchParams.set('cod_temporada', codigosDiagnostico.temporada);
