@@ -93,12 +93,39 @@ function AgradecimientoCompanero(){
   <p style={{fontSize:11}}>Preparación voluntaria, sin destinatarios identificados, envío, votación ni almacenamiento. Si se desea un reconocimiento oficial, debe valorarlo el entrenador mediante el sistema existente.</p>
  </details>;
 }
+function PadrinosDeportivos(){
+ const actividades=[
+  ['🤝','Bienvenida al equipo','En grupo, presentar las normas y ayudar a quienes se incorporan.'],
+  ['⚽','Aprender juntos','Compartir una habilidad durante una actividad dirigida por el entrenador.'],
+  ['🛡️','Ejemplo positivo','Practicar el juego limpio y animar a todos los compañeros.']
+ ];
+ return <details>
+  <summary>🤝 Padrinos deportivos · crecer juntos</summary>
+  <p style={{fontSize:13}}>Propuesta de mentoría voluntaria y grupal, organizada y supervisada por el cuerpo técnico. El entrenador y, cuando corresponda, las familias deben aprobar la participación.</p>
+  {actividades.map(([icono,nombre,detalle])=><div key={nombre} className="hall-value"><span aria-hidden="true" style={{fontSize:26,textAlign:'center'}}>{icono}</span><div><strong>{nombre}</strong><p style={{fontSize:13,margin:'4px 0'}}>{detalle}</p></div></div>)}
+  <p style={{fontSize:11}}>Sin asignaciones individuales, contacto privado, mensajería, publicación de nombres ni encuentros a solas. Falta un procedimiento autorizado de participación y supervisión. Cualquier jugador puede rechazar o abandonar la actividad.</p>
+ </details>;
+}
+function JuramentoAltamira(){
+ const [lectura,setLectura]=React.useState(false);
+ return <details>
+  <summary>💙 Juramento Altamira · manifiesto voluntario</summary>
+  <p style={{fontSize:13}}>Una invitación a vivir el deporte con orgullo, sin obligación de aceptar ni registrar nada.</p>
+  <button type="button" aria-expanded={lectura} onClick={()=>setLectura(v=>!v)} style={{width:'100%',minHeight:44,padding:8,border:'1px solid #caaa35',borderRadius:8,background:'#193c65',color:'#f4d36a',fontWeight:800}}>{lectura?'Volver a la lectura normal':'Leer juntos en el vestuario'}</button>
+  <div style={{padding:lectura?12:0,textAlign:lectura?'center':'left',background:lectura?'#193c65':'transparent',borderRadius:10,margin:'8px 0'}}>
+   {manifiesto.map(texto=><p key={texto} style={{fontSize:lectura?18:13,lineHeight:1.6}}>✦ {texto}</p>)}
+   <strong style={{fontSize:lectura?20:14}}>Por mi equipo. Por mi escudo. Por mi familia Altamira.</strong>
+  </div>
+  <small>Modo de lectura local. No registra adhesiones ni modifica ningún permiso.</small>
+ </details>;
+}
 function ReconocimientosFamilia(){
  return <section id="premios-familia" tabIndex={-1} data-hall-destino style={{textAlign:'left',border:'1px solid #caaa35',borderRadius:12,padding:12,margin:'12px 0',background:'#102b4e'}}>
   <h3 style={{textAlign:'center',margin:'0 0 8px'}}>💙 ORGULLO DE SER ALTAMIRA</h3>
   <p style={{fontSize:13}}>Los goles nos acercan a la victoria. Los valores nos convierten en una familia.</p>
   {reconocimientosFamilia.map(([icono,nombre,criterio])=><div className="hall-value" key={nombre}><span aria-hidden="true" style={{fontSize:26,textAlign:'center'}}>{icono}</span><div><strong>{nombre}</strong><p style={{fontSize:13,margin:'4px 0'}}>{criterio}</p></div></div>)}
   <AgradecimientoCompanero/>
+  <PadrinosDeportivos/>
   <details>
    <summary>👕 ORGULLO DE VESTIR NUESTRA CAMISETA</summary>
    <p style={{fontSize:13}}>Seis símbolos de identidad inspirados en nuestros reconocimientos existentes.</p>
@@ -162,7 +189,7 @@ export default function PremiosHallOfFame({temporada='2026/27'}){
    <h3 style={{fontSize:18,margin:'12px 0 4px'}}>CUATRO EQUIPOS · UN ESCUDO · UNA FAMILIA</h3>
    <div className="hall-teams"><span>Benjamín ♂</span><span>Alevín ♂</span><span>Juvenil ♂</span><span>Valenta ♀</span></div>
    <details><summary>🛡️ ADN Altamira · nuestros cinco valores</summary>{valores.map(([icono,nombre,texto])=><div className="hall-value" key={nombre}><span aria-hidden="true" style={{fontSize:26,textAlign:'center'}}>{icono}</span><div><strong>{nombre}</strong><p style={{fontSize:13,margin:'4px 0'}}>{texto}</p></div></div>)}</details>
-   <details><summary>💙 Juramento Altamira · manifiesto voluntario</summary><p style={{fontSize:13}}>Una invitación a vivir el deporte con orgullo, sin obligación de aceptar ni registrar nada.</p>{manifiesto.map(texto=><p key={texto} style={{fontSize:13,lineHeight:1.5}}>✦ {texto}</p>)}<strong>Por mi equipo. Por mi escudo. Por mi familia Altamira.</strong></details>
+   <JuramentoAltamira/>
    <p style={{fontSize:12,lineHeight:1.6}}>La victoria es nuestro objetivo. El esfuerzo es nuestro camino. La unión es nuestra fuerza.</p>
    <strong style={{fontSize:19}}>¡JUNTOS HACEMOS HISTORIA!</strong>
  </section>;
