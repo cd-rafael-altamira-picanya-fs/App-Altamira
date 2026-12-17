@@ -1305,7 +1305,7 @@ export default async function handler(req, res) {
           }
           alcance='partido';periodo=acta;partidoDatos={partidoId,codActa:acta,fechaPartido:fecha,rival:String(p.rival||'').slice(0,100),jornada:String(p.jornada||'').slice(0,20)};
         }
-        const id='periodico_'+createHash('sha256').update(JSON.stringify([jugadorId,medallaId,temporada,alcance,periodo])).digest('hex');
+        const id='periodico_'+createHash('sha256').update(JSON.stringify(medallaId==='legendario-debut-gol'?[jugadorId,medallaId,'trayectoria']:[jugadorId,medallaId,temporada,alcance,periodo])).digest('hex');
         const ref=db.collection('medallas_jugadores').doc(id);
         const guardado=await db.runTransaction(async tx=>{
           const previo=await tx.get(ref);
@@ -1522,6 +1522,36 @@ export default async function handler(req, res) {
         return true;
       });
       return res.status(200).json({ok:true,id,creado});
+    }
+
+    // Recuerdos técnicos, sin fotografías de personas ni datos personales.
+    if((req.method==='GET'&&req.query?.tipo==='album-altamira')||(req.method==='POST'&&req.body?.action==='guardar-recuerdo-altamira')){
+      const escribir=req.method==='POST',q=escribir?req.body:req.query,user=await authorizeAttendance(req,auth,escribir);
+      if(user.error)return res.status(403).json({error:user.error});
+      const gestion=['directiva','dani','sergio'].includes(user.management?.profileId),temporada=String(q.temporada||''),categoria=String(q.categoria||'');
+      if(!temporadaValidaReto(temporada)||!Object.hasOwn(CATEGORIAS_RETOS,categoria))return res.status(400).json({error:'Temporada o categoría no válidas.'});
+      const col=db.collection('album_altamira').doc(temporada.replace('/','-')).collection('categorias').doc(categoria).collection('recuerdos');
+      if(!escribir){
+        const snap=await col.limit(101).get();
+        if(snap.size>100)return res.status(409).json({error:'Se requiere paginación del álbum.'});
+        return res.status(200).json({ok:true,registros:snap.docs.filter(d=>!d.data().archivado).map(d=>{const x=d.data();return {id:d.id,acta:x.acta,fecha:x.fecha,rival:x.rival,gf:x.gf,gc:x.gc,titulo:x.titulo,comentario:x.comentario};}).sort((a,b)=>b.fecha.localeCompare(a.fecha))});
+      }
+      if(!gestion)return res.status(403).json({error:'Solo Directiva puede guardar recuerdos.'});
+      const partidoId=cleanPartidoId(q.partidoId),titulo=String(q.titulo||'').trim(),comentario=String(q.comentario||'').trim();
+      if(!partidoId||titulo.length<3||titulo.length>80||comentario.length<20||comentario.length>300||q.confirmacion!==true)return res.status(400).json({error:'Completa el encuentro, título, valoración deportiva y confirmación de privacidad.'});
+      const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+      const ref=col.doc(createHash('sha256').update(JSON.stringify([partidoId,titulo,comentario])).digest('hex'));
+      const ok=await db.runTransaction(async tx=>{
+        const partido=await tx.get(db.collection('partidos').doc(partidoId)),previo=await tx.get(ref);
+        const evidencia=partido.exists?extraerEvidenciaRecord(partido.data(),categoria,temporada,hoy):null;
+        if(!evidencia)return false;
+        if(!previo.exists){
+          tx.create(ref,{...evidencia,partidoId,titulo,comentario,archivado:false,autor:user.management.profileId,creadoEn:FieldValue.serverTimestamp()});
+          tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,action:'guardar_recuerdo_altamira',resource:'album_altamira',resourceId:ref.id,createdAt:FieldValue.serverTimestamp()});
+        }
+        return true;
+      });
+      return ok?res.status(200).json({ok:true}):res.status(400).json({error:'El encuentro no tiene evidencia oficial suficiente.'});
     }
 
     // Palmarés: registro documental de títulos, sin deducir campeonatos de clasificaciones.
