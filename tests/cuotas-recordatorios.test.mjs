@@ -97,3 +97,30 @@ test('cuota de menor sin consentimiento no consulta la cuenta del menor',async()
  assert.equal((await resolverDestinatarioCuota(db,auth,'q1')).motivo,'requiere_representante_autorizado');
  assert.equal((await resolverDestinatarioCuota(db,auth,'q1',{permitirFamiliares:true})).motivo,'representante_no_confirmado');
 });
+
+test('programador limita cada página y evita identificadores duplicados',async()=>{
+ const {procesarPaginaRecordatorios}=await import('../server/cuotas-recordatorios.js');
+ const llamados=[];
+ const r=await procesarPaginaRecordatorios({limite:100,listar:async(c,l)=>{assert.equal(l,5);return {candidatos:['q1','q1','q2'],revisadas:3,siguiente:'q2'}},procesar:async id=>{llamados.push(id);return {ok:id==='q1'}}});
+ assert.deepEqual(llamados,['q1','q2']);assert.deepEqual(r,{revisadas:3,enviadas:1,omitidas:1,errores:0,siguiente:'q2'});
+});
+test('programador detiene la página en caso de error y conserva el cursor',async()=>{
+ const {procesarPaginaRecordatorios}=await import('../server/cuotas-recordatorios.js');
+ const llamados=[];
+ const r=await procesarPaginaRecordatorios({cursor:'q0',listar:async()=>({candidatos:['q1','q2','q3'],revisadas:3,siguiente:'q3'}),procesar:async id=>{llamados.push(id);return {ok:false,error:'simulado'}}});
+ assert.deepEqual(llamados,['q1']);assert.equal(r.errores,1);assert.equal(r.siguiente,'q0');
+});
+test('programador rechaza páginas y cursores inválidos',async()=>{
+ const {procesarPaginaRecordatorios}=await import('../server/cuotas-recordatorios.js');
+ const procesar=async()=>assert.fail('No debe enviar');
+ await assert.rejects(procesarPaginaRecordatorios({cursor:'a/b',listar:async()=>assert.fail(),procesar}));
+ await assert.rejects(procesarPaginaRecordatorios({listar:async()=>({candidatos:['a','b','c','d','e','f'],revisadas:6,siguiente:null}),procesar}));
+});
+test('programador exige secreto fuerte y exacto',async()=>{
+ const {secretoProgramadorValido}=await import('../server/cuotas-recordatorios.js');
+ const s='x'.repeat(48);
+ assert.equal(secretoProgramadorValido('Bearer '+s,s),true);
+ assert.equal(secretoProgramadorValido('Bearer '+s+'x',s),false);
+ assert.equal(secretoProgramadorValido('Bearer corta','corta'),false);
+ assert.equal(secretoProgramadorValido('Bearer '+s,undefined),false);
+});

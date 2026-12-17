@@ -1,4 +1,4 @@
-import { resolverDestinatarioCuota, reservarRecordatorioCuota, entornoCuotasAislado } from '../server/cuotas-recordatorios.js';
+import { resolverDestinatarioCuota, reservarRecordatorioCuota, entornoCuotasAislado, listarCandidatosRecordatorio, procesarPaginaRecordatorios, secretoProgramadorValido } from '../server/cuotas-recordatorios.js';
 import { createHmac } from 'node:crypto';
 import { readManagementCookie } from '../server/management-session.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
@@ -128,10 +128,60 @@ async function enviarPorGmail(accessToken, raw) {
   return result.id;
 }
 
+async function enviarRecordatorioPrivado({adminDb,adminAuth,registroId,opciones,actorUid,autor}) {
+  if (!/^[A-Za-z0-9_-]{1,180}$/.test(registroId || '')) return {ok:false,motivo:'cuota_no_valida'};
+  const previo = await adminDb.collection('cuotas_recordatorios_privados').doc(registroId).get();
+  if (previo.exists) return {ok:false,motivo:'recordatorio_ya_reservado'};
+  const destino = await resolverDestinatarioCuota(adminDb,adminAuth,registroId,opciones);
+  if (!destino.ok) return destino;
+  const {accessToken,usuario} = await obtenerTokenAcceso(adminDb);
+  const reserva = await reservarRecordatorioCuota(adminDb,registroId,actorUid,FieldValue);
+  if (!reserva.ok) return reserva;
+  const ref = adminDb.collection('cuotas_recordatorios_privados').doc(registroId);
+  let iniciado=false;
+  try {
+    const actual=await resolverDestinatarioCuota(adminDb,adminAuth,registroId,opciones);
+    if (!actual.ok || actual.correo!==destino.correo) throw new Error('Destinatario cambiado');
+    const raw=crearMensajeRaw({usuario,destinatarios:[actual.correo],titulo:'Comunicación privada del club',mensaje:'Por favor, contacta con la Directiva para revisar el estado de tus cuotas.',urgente:false,autor});
+    iniciado=true;
+    await enviarPorGmail(accessToken,raw);
+    await ref.update({estado:'enviado',actualizadoEn:FieldValue.serverTimestamp()});
+    return {ok:true};
+  } catch {
+    await ref.update({estado:iniciado?'revision_manual':'fallido',actualizadoEn:FieldValue.serverTimestamp()}).catch(()=>{});
+    return {ok:false,error:'Envío no confirmado. Requiere revisión; no se repetirá automáticamente.'};
+  }
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Método no permitido.' });
+  }
+
+  // Entrada exclusiva de un programador externo; desactivada por defecto.
+  if (req.body?.accion === 'programar_recordatorios_cuotas') {
+    res.setHeader('Cache-Control','private, no-store');
+    if (!secretoProgramadorValido(req.headers.authorization,process.env.ALTAMIRA_CUOTAS_PROGRAMADOR_SECRET))
+      return res.status(403).json({error:'Programador no autorizado.'});
+    try {
+      const proyecto = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || '{}').project_id;
+      if (!entornoCuotasAislado(process.env,proyecto) ||
+          process.env.ALTAMIRA_CUOTAS_PROGRAMADOR_HABILITADO !== 'true' ||
+          process.env.ALTAMIRA_CUOTAS_ENVIO_HABILITADO !== 'true')
+        return res.status(403).json({error:'Programación no habilitada en pruebas aisladas.'});
+      const cursor=req.body.cursor ?? null;
+      if(cursor!==null && (typeof cursor!=='string'||!/^[A-Za-z0-9_-]{1,180}$/.test(cursor)))
+        return res.status(400).json({error:'Cursor no válido.'});
+      const {adminAuth,adminDb}=getAdminServices();
+      const opciones={permitirFamiliares:process.env.ALTAMIRA_CUOTAS_FAMILIARES_HABILITADO==='true'};
+      const resumen=await procesarPaginaRecordatorios({
+        cursor,limite:5,
+        listar:(c,l)=>listarCandidatosRecordatorio(adminDb,c,l),
+        procesar:registroId=>enviarRecordatorioPrivado({adminDb,adminAuth,registroId,opciones,actorUid:'programador-cuotas',autor:'Directiva'})
+      });
+      return res.status(resumen.errores?503:200).json({ok:resumen.errores===0,...resumen});
+    } catch { return res.status(503).json({error:'Ejecución no confirmada. No se repetirán reservas existentes.'}); }
   }
 
   let envioRef = null;
@@ -159,25 +209,8 @@ export default async function handler(req, res) {
       if (!entornoCuotasAislado(process.env,proyecto) || process.env.ALTAMIRA_CUOTAS_ENVIO_HABILITADO !== 'true' || sesionGestion.profileId !== 'directiva') return res.status(403).json({error:'Envío privado todavía no habilitado en un entorno aislado.'});
       const opciones = {permitirFamiliares:process.env.ALTAMIRA_CUOTAS_FAMILIARES_HABILITADO === 'true'};
       const registroId = String(req.body?.registroId || '');
-      const destino = await resolverDestinatarioCuota(adminDb,adminAuth,registroId,opciones);
-      if (!destino.ok) return res.status(409).json({error:'Destinatario o cuota no elegible.',motivo:destino.motivo});
-      const {accessToken,usuario} = await obtenerTokenAcceso(adminDb);
-      const reserva = await reservarRecordatorioCuota(adminDb,registroId,decoded.uid,FieldValue);
-      if (!reserva.ok) return res.status(409).json({error:'Recordatorio no disponible.',motivo:reserva.motivo});
-      const ref = adminDb.collection('cuotas_recordatorios_privados').doc(registroId);
-      let iniciado = false;
-      try {
-        const actual = await resolverDestinatarioCuota(adminDb,adminAuth,registroId,opciones);
-        if (!actual.ok || actual.correo !== destino.correo) throw new Error('Destinatario cambiado');
-        const raw = crearMensajeRaw({usuario,destinatarios:[actual.correo],titulo:'Comunicación privada del club',mensaje:'Por favor, contacta con la Directiva para revisar el estado de tus cuotas.',urgente:false,autor:sesionGestion.nombre});
-        iniciado = true;
-        await enviarPorGmail(accessToken,raw);
-        await ref.update({estado:'enviado',actualizadoEn:FieldValue.serverTimestamp()});
-        return res.status(200).json({ok:true});
-      } catch {
-        await ref.update({estado:iniciado?'revision_manual':'fallido',actualizadoEn:FieldValue.serverTimestamp()}).catch(()=>{});
-        return res.status(500).json({error:'Envío no confirmado. Requiere revisión; no se repetirá automáticamente.'});
-      }
+      const resultado = await enviarRecordatorioPrivado({adminDb,adminAuth,registroId,opciones,actorUid:decoded.uid,autor:sesionGestion.nombre});
+      return res.status(resultado.ok?200:resultado.error?500:409).json(resultado.ok?{ok:true}:{error:resultado.error||'Recordatorio no disponible.',motivo:resultado.motivo});
     }
 
     const avisoId = String(req.body?.avisoId || '').trim();

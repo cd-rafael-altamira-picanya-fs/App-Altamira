@@ -220,3 +220,32 @@ export async function aceptarConfirmacionFamiliar(db, auth, {perfilId,uid,codigo
   });
   return {ok};
 }
+
+ // Una página por invocación. Nunca recibe correos ni identificadores de cuotas del solicitante.
+export async function procesarPaginaRecordatorios({listar, procesar, cursor=null, limite=5}) {
+  if (cursor !== null && !idPerfilValido(cursor)) throw new Error('Cursor no válido.');
+  const max = Number.isInteger(limite) ? Math.min(5,Math.max(1,limite)) : 5;
+  const pagina = await listar(cursor,max);
+  if (!Array.isArray(pagina.candidatos) || pagina.candidatos.length>max || !Number.isInteger(pagina.revisadas) || pagina.revisadas>max || pagina.revisadas<0 ||
+      (pagina.siguiente!==null && (!idPerfilValido(pagina.siguiente)||pagina.siguiente===cursor))) throw new Error('Página no válida.');
+  const resumen={revisadas:pagina.revisadas,enviadas:0,omitidas:0,errores:0,siguiente:pagina.siguiente};
+  for (const id of new Set(pagina.candidatos)) {
+    if (!idPerfilValido(id)) { resumen.omitidas++; continue; }
+    try {
+      const r=await procesar(id);
+      if (r?.ok) resumen.enviadas++;
+      else if (r?.error) { resumen.errores++; break; }
+      else resumen.omitidas++;
+    } catch { resumen.errores++; break; }
+  }
+  // No avanzar el cursor si el servicio falla. Las reservas existentes impiden duplicados al reanudar.
+  if(resumen.errores) resumen.siguiente=cursor;
+  return resumen;
+}
+
+export function secretoProgramadorValido(authorization, secreto) {
+  if (typeof secreto !== 'string' || secreto.length < 32 || secreto.length > 256 || typeof authorization !== 'string' || !authorization.startsWith('Bearer ')) return false;
+  const recibido=authorization.slice(7);
+  if (recibido.length > 256) return false;
+  return timingSafeEqual(Buffer.from(hashCodigo(recibido),'hex'),Buffer.from(hashCodigo(secreto),'hex'));
+}
