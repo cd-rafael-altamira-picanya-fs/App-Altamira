@@ -3,6 +3,7 @@ import React from 'react';
 // Portada de identidad del club. No concede medallas, no lee Firebase,
 // no cambia los permisos y no altera los componentes de diploma.
 const accesos = [
+ ['🔥','Operación Gloria','premios-colectivos'],
  ['🏅','Reconocimientos','premios-reconocimientos'],
  ['📜','Fichas y diplomas','premios-fichas'],
  ['🏆','Palmarés del club','premios-palmares'],
