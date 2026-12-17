@@ -13737,6 +13737,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               .altamira-patrocinio-v2 .ap-panel summary::after{content:'+';margin-left:auto;}
               .altamira-patrocinio-v2 .ap-panel details[open] summary::after{content:'−';}
               .altamira-patrocinio-v2 .ap-contacto{scroll-margin-top:160px;}
+              html body #root .altamira-patrocinio-v2 #contacto-patrocinio>img.ap-escudo-limpio{background:transparent!important;padding:0!important;border:0!important;box-shadow:none!important;border-radius:50%;object-fit:cover!important;box-sizing:border-box;aspect-ratio:1;clip-path:circle(50% at 50% 50%);flex-shrink:0;}
               .altamira-patrocinio-v2 .ap-link-input{width:100%;min-width:0;box-sizing:border-box;font-size:16px;padding:8px;border-radius:8px;background:#fff;color:#102b4e;}
               .altamira-patrocinio-v2 .ap-small{font-size:.82rem;line-height:1.4;}
               .altamira-patrocinio-v2 .ap-directory{text-align:center;border:1px dashed #caaa35;border-radius:12px;padding:12px;}
@@ -13904,8 +13905,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
             )}
 
             <section id="contacto-patrocinio" className="patrocinadores-contacto-final ap-contacto">
-              <img src="https://c78ee855be.cbaul-cdnwnd.com/d118c1f388c7253a2a247fc2967e9cfe/200000001-93b3f93b41/escudo-con-color.jpg?ph=c78ee855be"
-                alt="" />
+              <img className="ap-escudo-limpio" src="/escudo.png" alt="" />
               <div>
                 <span className="patrocinadores-etiqueta">¿LO HACEMOS JUNTOS?</span>
                 <h3>Hablemos de cómo colaborar.</h3>
