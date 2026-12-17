@@ -1438,6 +1438,18 @@ export default async function handler(req, res) {
       return false;
     }
 
+    // La validación histórica no equivale a autorización vigente. Comprobar también en cada consulta.
+    async function mentoriaDisponible(tx,x,categoria,temporada,hoy){
+      if(!x||!x.perfilId||!x.uid||!cleanPartidoId(x.jugadorId)||x.categoria!==categoria||x.temporada!==temporada||temporadaReto(hoy)!==temporada)return false;
+      const p=(await tx.get(db.collection('perfiles').doc(x.perfilId))).data(),f=(await tx.get(db.collection('fechas_nacimiento_privadas').doc(x.perfilId))).data();
+      const fecha=fechaReto(f?.fechaNacimiento);
+      if(p?.rol!=='Jugador'||p.authUid!==x.uid||f?.authUid!==x.uid||!fecha||fecha>hoy||f.fechaVerificada!==fecha)return false;
+      const inv=(await tx.get(db.collection('vinculos_convocatorias_perfiles').doc(x.perfilId))).data(),v=(await tx.get(db.collection('vinculos_convocatorias_privados').doc(x.jugadorId))).data(),j=(await tx.get(db.collection('plantilla').doc(x.jugadorId))).data();
+      if(inv?.estado!=='activo'||inv.jugadorId!==x.jugadorId||v?.estado!=='activo'||v.perfilId!==x.perfilId||v.authUid!==x.uid||!j||/directiva|entrenador|reserva|delegado/i.test(String(j.rol||''))||categoriaConvocatoria(j.categoria)!==categoriaConvocatoria(CATEGORIAS_RETOS[categoria]))return false;
+      const edad=Number(hoy.slice(0,4))-Number(fecha.slice(0,4))-(hoy.slice(5)<fecha.slice(5)?1:0);
+      return edad>=18||await consentimientoGrupalComprobado(tx,x,temporada,hoy,p);
+    }
+
     // Vida deportiva: acceso individual vinculado y gestión separada, sin chat ni listas públicas.
     if((req.method==='GET'&&req.query?.tipo==='vida-altamira')||(req.method==='POST'&&req.body?.action==='vida-altamira')){
       const escribir=req.method==='POST',q=escribir?req.body:req.query,user=await authorizeAttendance(req,auth,false);
@@ -1486,7 +1498,20 @@ export default async function handler(req, res) {
         }else query=base.where('jugadorId','==',jugadorId);
         const snap=await query.limit(101).get();
         if(snap.size>100)return res.status(409).json({error:'Se requiere paginación.'});
-        const registros=snap.docs.map(d=>{const x=d.data();return {id:d.id,opcion:x.opcion,estado:x.estado,fecha:x.fecha,partidoId:x.partidoId||'',fechaPartido:x.fechaPartido||'',jornada:x.jornada||'',...(gestion?{jugadorId:x.jugadorId||'',destinatarioId:x.destinatarioId||''}:{})};}).filter(x=>tipo!=='arenga'||(x.estado==='validado'&&x.fechaPartido>=hoy));
+        const registros=[];
+        for(const d of snap.docs){
+          const x=d.data();
+          if(!gestion&&tipo!=='arenga'&&(x.uid!==user.uid||x.perfilId!==perfilId))continue;
+          if(tipo==='arenga'&&(x.estado!=='validado'||x.fechaPartido<hoy))continue;
+          let participacionVigente;
+          if(tipo==='mentoria'&&x.estado==='validado'){
+            participacionVigente=await db.runTransaction(async tx=>{
+              const actual=(await tx.get(d.ref)).data();
+              return actual?.estado==='validado'&&actual.uid===x.uid&&await mentoriaDisponible(tx,actual,categoria,temporada,hoy);
+            });
+          }
+          registros.push({id:d.id,opcion:x.opcion,estado:x.estado,fecha:x.fecha,partidoId:x.partidoId||'',fechaPartido:x.fechaPartido||'',jornada:x.jornada||'',...(tipo==='mentoria'&&x.estado==='validado'?{participacionVigente:participacionVigente===true}:{}),...(gestion?{jugadorId:x.jugadorId||'',destinatarioId:x.destinatarioId||''}:{})});
+        }
         return res.status(200).json({ok:true,registros});
       }
       const opcion=String(q.opcion||'');
@@ -1516,28 +1541,15 @@ export default async function handler(req, res) {
           const anterior=await tx.get(ref),x=anterior.data();
           if(!anterior.exists||x.categoria!==categoria||x.opcion!==opcion||!transicionVoluntaria(x.estado,op))return false;
           if(op==='validar'&&tipo==='mentoria'){
-            const p=(await tx.get(db.collection('perfiles').doc(x.perfilId))).data(),f=(await tx.get(db.collection('fechas_nacimiento_privadas').doc(x.perfilId))).data();
-            const fecha=fechaReto(f?.fechaNacimiento);
-            if(p?.rol!=='Jugador'||p.authUid!==x.uid||f?.authUid!==x.uid||!fecha||fecha>hoy||f.fechaVerificada!==fecha)return false;
-            const inv=(await tx.get(db.collection('vinculos_convocatorias_perfiles').doc(x.perfilId))).data();
-            const v=(await tx.get(db.collection('vinculos_convocatorias_privados').doc(x.jugadorId))).data();
-            const j=(await tx.get(db.collection('plantilla').doc(x.jugadorId))).data();
-            if(inv?.estado!=='activo'||inv.jugadorId!==x.jugadorId||v?.estado!=='activo'||v.perfilId!==x.perfilId||v.authUid!==x.uid||!j||categoriaConvocatoria(j.categoria)!==categoriaConvocatoria(CATEGORIAS_RETOS[categoria]))return false;
-            const edad=Number(hoy.slice(0,4))-Number(fecha.slice(0,4))-(hoy.slice(5)<fecha.slice(5)?1:0);
-            if(edad<18){
-              // No activar hasta validar también la revocación posterior y la integración completa.
-              // La consulta comprueba la autorización registrada, no concede participación por sí sola.
-              const autorizado=await consentimientoGrupalComprobado(tx,x,temporada,hoy,p);
-              if(!autorizado)return false;
-              return false;
-            }
+            const cred=(await tx.get(db.collection('gestion_seguridad').doc('perfiles'))).data()?.credenciales?.[user.management.profileId];
+            if(!cred||cred.mustChangePassword!==false||(cred.sessionVersion||0)!==(user.management.sessionVersion||0)||!await mentoriaDisponible(tx,x,categoria,temporada,hoy))return false;
           }
           const estado=op==='validar'?'validado':'cerrado';
           tx.update(ref,{estado,actualizadoEn:FieldValue.serverTimestamp()});
           tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,action:'vida_'+tipo+'_'+op,resource:'vida_altamira',resourceId:id,createdAt:FieldValue.serverTimestamp()});
           return true;
         });
-        return ok?res.status(200).json({ok:true}):res.status(409).json({error:'Estado no disponible. La mentoría de menores requiere un procedimiento familiar específico aún no habilitado.'});
+        return ok?res.status(200).json({ok:true}):res.status(409).json({error:'Estado no disponible. Para mentoría comprueba la vinculación y, en menores, la autorización familiar vigente de la temporada.'});
       }
       if(!['solicitar','retirar'].includes(op))return res.status(403).json({error:'Operación no autorizada.'});
       let destinatarioId='',periodo='';
