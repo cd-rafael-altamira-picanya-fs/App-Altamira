@@ -11,6 +11,7 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 const PremiosPanelComplementario = React.lazy(() => import('./PremiosPanelComplementario.jsx'));
 const PremiosHallOfFame = React.lazy(() => import('./PremiosHallOfFame.jsx'));
 const PremiosColectivos = React.lazy(() => import('./PremiosColectivos.jsx'));
+const RetosTecnicos = React.lazy(() => import('./RetosTecnicos.jsx'));
 const InscripcionesPublicas = React.lazy(() => import('./InscripcionesPublicas.jsx'));
 const PantallaDetallePartidoSeleccionado = React.lazy(() => import('./PantallaDetallePartidoSeleccionado.jsx'));
 import { db, auth } from './firebase';
@@ -12570,7 +12571,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
             </div>
             <React.Suspense fallback={<p role="status">Cargando Hall of Fame…</p>}>
               <PremiosHallOfFame temporada={medallasDatos.temporadaActual}/>
-              <PremiosColectivos resultados={resultadosFfcv} temporada={medallasDatos.temporadaActual} puedePrepararArenga={Boolean(puedePublicarAvisos)}/>
+              <PremiosColectivos resultados={resultadosFfcv} temporada={medallasDatos.temporadaActual} puedePrepararArenga={Boolean(puedePublicarAvisos)} puedeGestionarRetos={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))} plantillaRetos={plantilla} partidosRetos={partidosLista}/>
             </React.Suspense>
 
             <div id="premios-palmares" data-hall-destino tabIndex={-1} className="card" style={{padding:14,marginTop:12,background:'#102b55',border:'1px solid #CAAA35',color:'#fff'}}>
@@ -15261,6 +15262,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
   )}
   <section className="card form-box" style={{background:'linear-gradient(145deg,#173653,#08172e)',border:'1px solid #caaa35',color:'#fff'}}>
     <h3 style={{color:'#f4d36a',display:'flex',alignItems:'center',gap:8}}><Trophy size={22}/> Mi vitrina de trofeos</h3>
+    {estado.vinculado&&<React.Suspense fallback={<p>Cargando retos…</p>}><RetosTecnicos key={uid+'-'+temporada} temporada={temporada} soloPropio/></React.Suspense>}
     {estado.cargando?<p>Cargando reconocimientos…</p>:estado.error?<p>{estado.error}</p>:!estado.vinculado?<p>Solicita a Directiva la vinculación de tu ficha deportiva.</p>:<React.Suspense fallback={<p>Cargando trofeos…</p>}><PremiosPanelComplementario soloVitrina registros={estado.registros} partidosPremios={partidos} obtenerActaPremio={respaldo} detallesGolesPremios={detalles} mostrarAvisoClub={mensaje=>window.alert(mensaje)}/></React.Suspense>}
   </section></>;
 }
