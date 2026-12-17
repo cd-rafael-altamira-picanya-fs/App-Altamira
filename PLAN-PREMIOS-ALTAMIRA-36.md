@@ -22,19 +22,19 @@ Aprobado por el usuario el 17/12/2026. Exclusivamente rama `pruebas`. Este docum
 | 4 | Barras de progreso de logros | Mostrar progreso real y próximo requisito sin dar por confirmado un dato ausente. | Código integrado: barras de progreso y siguiente objetivo; pendiente validar. |
 | 5 | Siete niveles de prestigio | Bronce 1, Plata 3, Oro 6, Platino 10, Diamante 20, Élite 30, Leyenda 50; conservar medallas. | Código integrado en vitrina privada: siete niveles por tipos distintos de medallas activas de la temporada; pendiente validar criterio, compilación y móvil. |
 | 6 | Celebraciones animadas | Confeti dorado, trofeo iluminado, sonido opcional; respetar movimiento reducido y evitar repetición. | Código integrado: celebración voluntaria con copa, confeti dorado y sonido opcional; movimiento reducido; falta comprobar compilación y móvil. |
-| 7 | Premios de la semana y del mes | Reconocimientos justificados por técnicos, sin popularidad ni sesgos por puesto. | Parcial: vista semanal y mensual de reconocimientos concedidos; falta concesión periódica específica. |
+| 7 | Premios de la semana y del mes | Reconocimientos justificados por técnicos, sin popularidad ni sesgos por puesto. | Código integrado: concesión semanal y mensual independiente, con periodo calculado en servidor, transacción, auditoría y vitrina; pendiente pruebas y móvil. |
 | 8 | Récords individuales y colectivos | Récords verificados por categoría, temporada y alcance. | Parcial: hitos personales reconocidos y estadísticas colectivas; faltan récords exactos e históricos. |
-| 9 | Carnet deportivo personalizado | Tarjeta estilo videojuego, datos autorizados y estadísticas fiables. | Parcial: carnet privado con estadísticas de reconocimientos de temporada reutilizando la consulta autorizada; faltan estadísticas exactas de goles y partidos. |
+| 9 | Carnet deportivo personalizado | Tarjeta estilo videojuego, datos autorizados y estadísticas fiables. | Código integrado: carnet privado con premios, partidos y goles acreditados en actas identificadas mediante vínculo propio; totales parciales si faltan actas, pendiente validar. |
 | 10 | Galería de trofeos por desbloquear | Colección visible con requisitos y estado conseguido/pendiente; no duplicar vitrina existente. | Código integrado: vitrina colectiva con requisitos y filtros; pendiente validar. |
 | 11 | Gala anual Altamira | Resumen de temporada, premios, títulos y diplomas existentes. | Parcial: gala con resumen, distinciones y acceso a diplomas; faltan títulos acreditados y validación. |
-| 12 | Balón de Oro Altamira | Distinción deportiva de temporada; criterio y validación técnica explícitos. | Parcial: presentación de Balón de Oro reutiliza premio de temporada, con criterios orientativos; falta validación técnica. |
+| 12 | Balón de Oro Altamira | Distinción deportiva de temporada; criterio y validación técnica explícitos. | Código integrado: Balón de Oro reutiliza premio de temporada, guía de criterios y motivo mínimo de 30 caracteres en servidor; pendiente validar criterios con técnicos y ejecutar pruebas. |
 | 13 | Colección de trofeos desbloqueables | Completar el punto 10 con colecciones, filtros y progreso; compartir motor. | Código integrado junto al punto 10; pendiente validar. |
 | 14 | Trofeos legendarios y especiales | Invencible, tres hat-tricks, gol en debut, tres porterías a cero colectivas, remontadas, cinco temporadas y triple corona. | Parcial: vitrinas legendarias y requisitos; invencible y porterías a cero calculables, faltan acreditaciones. |
 | 15 | Desafío de la próxima jornada | Objetivos deportivos y de valores, elegidos por técnico. | Parcial: propuestas de jornada adaptadas por categoría; falta selección y validación técnica. |
-| 16 | Podio de la jornada | MVP, esfuerzo y compañerismo como tres distinciones diferentes, sin clasificar el valor personal. | Parcial: podio por fecha de concesión; falta vínculo a partido y concesión recurrente. |
+| 16 | Podio de la jornada | MVP, esfuerzo y compañerismo como tres distinciones diferentes, sin clasificar el valor personal. | Código integrado: tres distinciones por encuentro con acta oficial, selección de partido, comprobación de categoría/temporada y deduplicación transaccional; pendiente pruebas con documentos reales. |
 | 17 | Muro de récords históricos | Presentación histórica del motor del punto 8; fecha y evidencia de cada récord. | Parcial: récords observados por categoría y actas, con empates; falta histórico permanente. |
 | 18 | Mi historia en el Altamira | Cronología de hitos reales y logros conservados. | Parcial: cronología privada de reconocimientos activos y legado; falta historial completo de trayectoria. |
-| 19 | Trofeo itinerante del vestuario | Distinción semanal con histórico y motivo, sin retirar premios previos. | Parcial: vista semanal histórica del premio del entrenador, con motivo y conservación; falta concesión recurrente específica. |
+| 19 | Trofeo itinerante del vestuario | Distinción semanal con histórico y motivo, sin retirar premios previos. | Código integrado: trofeo itinerante semanal independiente con historial, motivo, auditoría y deduplicación por jugador y semana; admite varios reconocidos; pendiente validar. |
 | 20 | Gran desafío de temporada | Operación Gloria: objetivos colectivos adaptados a cada competición y edad. | Parcial: objetivos compartidos y propuestas diferenciadas para escolares y federados; falta selección y validación técnica. |
 | 21 | ADN Altamira | Coraje, ambición, unión, respeto y lealtad; distinción cuando se acrediten los cinco valores. | Código integrado: ADN independiente con cinco reconocimientos manuales de la misma temporada, motivo razonado y concesión de Directiva; falta validar ejecución y criterios con el club. |
 | 22 | El escudo que nos une | Reto de las cuatro categorías, metas comunes adaptadas al calendario. | Parcial: misión común de las cuatro categorías, próximos encuentros guardados y acceso al equipo; falta acreditar cumplimiento. |
@@ -157,3 +157,12 @@ Primera pasada por los 36 puntos terminada. No equivale a 36 funcionalidades com
 - `4fd145f`, `11fa540`, `c960bdd`: ADN validado en servidor y carnet con conteos de premios privados.
 
 No se han creado medallas reales ni ejecutado escrituras de Firestore en estas modificaciones. La validación de ADN reutiliza el conjunto de hasta 2000 medallas de la consulta existente; debe revisarse su alcance cuando crezca el historial. Quedan pendientes las estadísticas exactas de goles/partidos, pruebas, compilación y móvil.
+
+
+### Segunda fase: bloque 7, 9, 12, 16 y 19
+
+- `e95ade2`, `c67ecc8`, `3ed8795`: seis premios periódicos y por partido, concesión transaccional, auditoría y presentación.
+- `dd590bf`, `48f723d`: carnet con estadísticas de actas oficiales e identidad propia vinculada, sin consulta adicional de Firebase.
+- Balón de Oro: justificación técnica de al menos 30 caracteres en servidor y criterios indicados en formulario.
+
+Inspección estática de coherencia del catálogo realizada. No se han ejecutado pruebas ni compilación ni escrituras reales en Firebase. Falta validar que los documentos de partidos guardados contienen los datos de acta requeridos, verificar privacidad y probar los flujos desde móvil. Los datos del carnet son los acreditados disponibles, no totales históricos absolutos. No se limita el premio periódico a un único ganador por equipo.
