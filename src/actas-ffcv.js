@@ -136,3 +136,33 @@ export function construirCronologiaActa(goleadores,tarjetas){
  }
  return eventos.sort((a,b)=>a.orden===b.orden?a.adicional-b.adicional:a.orden-b.orden);
 }
+
+/** Política incremental: no borrar datos ni considerar una respuesta parcial completa. */
+export function fechaFfcvISO(valor){
+ const t=String(valor||'').trim();
+ const m=/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(t);
+ return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'): /^\d{4}-\d{2}-\d{2}$/.test(t)?t:'';
+}
+export function reutilizarJornadaFfcv(item,ahora=Date.now()){
+ if(!item||item.error||!Array.isArray(item.partidos)||!item.partidos.length)return false;
+ const edad=ahora-Date.parse(item.consultado||'');
+ if(!Number.isFinite(edad)||edad<0)return false;
+ const fechas=item.partidos.filter(p=>p.estado!=='descanso').map(p=>Date.parse(fechaFfcvISO(p.fecha)));
+ const cerrada=item.partidos.every(p=>p.estado==='descanso'||(!p.estadoFederativoEspecial&&['jugado','jugados'].includes(p.estado)&&ahora-Date.parse(fechaFfcvISO(p.fecha))>14*86400000));
+ const futura=fechas.length>0&&fechas.every(f=>f-ahora>7*86400000);
+ return edad<(cerrada?7*86400000:futura?86400000:15*60000);
+}
+export function actaConDatosBasicosFfcv(p){
+ const integridad=comprobarIntegridadActa(p);
+ return integridad.faltan.length===0&&p?.revisionDisciplinaActa===3&&Boolean(p?.arbitros?.length)&&Boolean(p?.metadatosActa?.pabellon||p?.pabellon&&!/^por confirmar/i.test(p.pabellon));
+}
+export function planActaFfcv(p,ahora=Date.now()){
+ const marcador=v=>String(v||'').replace(/\s/g,'').replace(/[:–]/g,'-');
+ if(p?.actaMarcadorConsultado&&marcador(p.actaMarcadorConsultado)!==marcador(p.resultado))return 'consultar';
+ const edad=ahora-Date.parse(p?.actaConsultadaEn||'');
+ if(!Number.isFinite(edad)||edad<0)return 'consultar';
+ const basica=actaConDatosBasicosFfcv(p);
+ if(basica&&edad<7*86400000)return 'reutilizada';
+ if(!basica&&edad<6*3600000)return 'parcial';
+ return 'consultar';
+}
