@@ -68,11 +68,25 @@ const reconocimientosFamilia=[
  ['💛','Espíritu Altamira','Demostrar unión, constancia y orgullo por el escudo mediante acciones concretas.'],
  ['🏅','Ejemplo deportivo','Mostrar deportividad y apoyar a otros sin buscar protagonismo.']
 ];
+const orgulloCamiseta=[
+ ['💙','Sangre azul','Espíritu Altamira','Compartir los valores del club con orgullo, sin exigir permanencia ni exclusividad.'],
+ ['🤝','Hermandad','Espíritu de equipo','Ayudar e incluir a todos los compañeros.'],
+ ['🦁','Corazón indomable','Nunca se rinde','Aprender de las dificultades, respetando la salud y el descanso.'],
+ ['🌟','Ejemplo','Ejemplo deportivo','Dar ejemplo de deportividad dentro y fuera de la pista.'],
+ ['🛡️','Defensor del escudo','Respeto y deportividad','Representar al club con respeto hacia compañeros, árbitros y rivales.'],
+ ['👑','Altamira para siempre','Embajador/a Altamira','Compartir el legado y los valores del club; no implica obligación de continuar en él.']
+];
 function ReconocimientosFamilia(){
  return <section id="premios-familia" tabIndex={-1} data-hall-destino style={{textAlign:'left',border:'1px solid #caaa35',borderRadius:12,padding:12,margin:'12px 0',background:'#102b4e'}}>
   <h3 style={{textAlign:'center',margin:'0 0 8px'}}>💙 ORGULLO DE SER ALTAMIRA</h3>
   <p style={{fontSize:13}}>Los goles nos acercan a la victoria. Los valores nos convierten en una familia.</p>
   {reconocimientosFamilia.map(([icono,nombre,criterio])=><div className="hall-value" key={nombre}><span aria-hidden="true" style={{fontSize:26,textAlign:'center'}}>{icono}</span><div><strong>{nombre}</strong><p style={{fontSize:13,margin:'4px 0'}}>{criterio}</p></div></div>)}
+  <details>
+   <summary>👕 ORGULLO DE VESTIR NUESTRA CAMISETA</summary>
+   <p style={{fontSize:13}}>Seis símbolos de identidad inspirados en nuestros reconocimientos existentes.</p>
+   {orgulloCamiseta.map(([icono,nombre,medalla,criterio])=><div className="hall-value" key={nombre}><span aria-hidden="true" style={{fontSize:26,textAlign:'center'}}>{icono}</span><div><strong>{nombre}</strong><p style={{fontSize:13,margin:'4px 0'}}>{criterio}</p><small>Reconocimiento relacionado: {medalla}</small></div></div>)}
+   <p style={{fontSize:11}}>Guía simbólica, no seis premios nuevos. Su concesión requiere valoración autorizada mediante el catálogo existente.</p>
+  </details>
   <p style={{fontSize:11,lineHeight:1.5}}>Guía de los reconocimientos existentes. Entrenadores y Directiva valoran acciones observables mediante el procedimiento de concesión ya disponible. No se conceden por popularidad, por una votación entre menores ni de forma automática. Una lesión, ausencia justificada o menor participación no impiden demostrar estos valores.</p>
  </section>;
 }
