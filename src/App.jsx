@@ -1,3 +1,4 @@
+import { jugadoresCertificables, seleccionarJugadorCertificado } from './certificados-jugador.js';
 import { descargarExcelResumen } from './exportar-resumen-excel.js';
 import { LIMITES_FIRESTORE, calcularConsumoFirestore } from './consumo-firebase.js';
 import { estadosEventoDisponibles } from '../server/eventos-deportivos.js';
@@ -13584,8 +13585,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   <form onSubmit={e=>{
                     e.preventDefault();
                     const datos=new FormData(e.currentTarget);
-                    const jugadores=perfilesClub.filter(p=>p.rol==='Jugador' && !p.gestionProfileId && p.nombre);
-                    const jugador=jugadores[Number(datos.get('jugador'))];
+                    const jugador=seleccionarJugadorCertificado(perfilesClub,datos.get('jugador'));
+                    if(!jugador){window.alert('El perfil seleccionado ya no está disponible o no es único. Selecciona de nuevo.');return;}
                     if(!jugador || !perfil?.nombre || !['directiva','dani','sergio'].includes(perfil?.gestionProfileId) || !isAdmin || !sesionIniciada) return;
                     const tipo=datos.get('tipo')==='justificante'?'JUSTIFICANTE INTERNO DE PERTENENCIA':'CERTIFICADO INTERNO DE PERTENENCIA';
                     const fecha=new Date().toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Europe/Madrid'});
@@ -13606,7 +13607,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                     const url=URL.createObjectURL(new Blob([contenido],{type:'text/plain;charset=utf-8'}));
                     const enlace=document.createElement('a'); enlace.href=url; enlace.download='documento-interno-altamira.txt'; document.body.appendChild(enlace); enlace.click(); enlace.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
                   }} style={{display:'grid',gap:8}}>
-                    <label>Jugador<select className="field-input" name="jugador" required defaultValue=""><option value="" disabled>Seleccionar jugador</option>{perfilesClub.filter(p=>p.rol==='Jugador' && !p.gestionProfileId && p.nombre).map((p,i)=><option key={i} value={i}>{p.nombre} · {p.categoria||'Sin categoría'}</option>)}</select></label>
+                    <label>Jugador<select className="field-input" name="jugador" required defaultValue=""><option value="" disabled>Seleccionar jugador</option>{jugadoresCertificables(perfilesClub).map(p=><option key={p.id} value={p.id}>{p.nombre} · {p.categoria||'Sin categoría'}</option>)}</select></label>
                     <label>Tipo de documento<select className="field-input" name="tipo"><option value="certificado">Certificado de pertenencia</option><option value="justificante">Justificante de pertenencia</option></select></label>
                     <button className="btn-primary" type="submit">Descargar borrador</button><button className="btn-rsvp" type="submit" value="pdf">Imprimir / guardar como PDF</button>
                   </form>

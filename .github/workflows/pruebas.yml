@@ -43,5 +43,9 @@ jobs:
         run: node --test tests/consumo-firebase.test.mjs
       - name: Probar exportación Excel real
         run: node --test tests/exportar-resumen-excel.test.mjs
+      - name: Probar identidad de certificados
+        run: node --test tests/certificados-jugador.test.mjs
+      - name: Probar recordatorios privados de cuotas
+        run: npm run test:cuotas
       - name: Compilar aplicacion
         run: npm run build
