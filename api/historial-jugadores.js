@@ -230,7 +230,7 @@ export default async function handler(req, res) {
         return res.status(403).json({error:'Confirmación familiar no habilitada en este entorno.'});
       const preparar = req.body.action === 'preparar-confirmacion-cuotas-familiar';
       const user = await authorizeAttendance(req,auth,preparar);
-      if (user.error || (preparar ? user.management?.profileId !== 'directiva' : Boolean(user.management)) || req.body.confirmacion !== true)
+      if (user.error || (preparar ? !esGestionCompartida(user.management?.profileId) : Boolean(user.management)) || req.body.confirmacion !== true)
         return res.status(403).json({error:'Confirmación no autorizada.'});
       const resultado = preparar
         ? await prepararConfirmacionFamiliar(db,auth,{perfilId:req.body.perfilId,solicitudId:req.body.solicitudId,correo:req.body.correo,actorUid:user.uid,actorPerfil:user.management.profileId},FieldValue)
@@ -270,7 +270,7 @@ export default async function handler(req, res) {
     // Consulta individual de contacto familiar por Directiva, sin listado masivo.
     if (req.method === 'GET' && req.query?.tipo === 'contacto-tutor-directiva') {
       const user = await authorizeAttendance(req, auth, true);
-      if (user.error || user.management?.profileId !== 'directiva') return res.status(403).json({ error: 'Solo Directiva.' });
+      if (user.error || !esGestionCompartida(user.management?.profileId)) return res.status(403).json({ error: 'Solo Directiva.' });
       const credentials = await db.collection('gestion_seguridad').doc('perfiles').get();
       if (credentials.data()?.credenciales?.[user.management.profileId]?.mustChangePassword !== false) return res.status(403).json({ error: 'Actualiza primero tu contraseña individual.' });
       const id = String(req.query?.perfilId || '');
@@ -285,7 +285,7 @@ export default async function handler(req, res) {
     // Revisión documental de tutor, sin conceder acceso a cuentas ni almacenar documentos.
     if (req.method === 'POST' && req.body?.action === 'revisar-tutor-directiva') {
       const user = await authorizeAttendance(req, auth, true);
-      if (user.error || user.management?.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva.'});
+      if (user.error || !esGestionCompartida(user.management?.profileId)) return res.status(403).json({error:'Solo Directiva.'});
       const credentials = await db.collection('gestion_seguridad').doc('perfiles').get();
       if (credentials.data()?.credenciales?.[user.management.profileId]?.mustChangePassword !== false) return res.status(403).json({error:'Actualiza primero tu contraseña individual.'});
       const id = String(req.body?.perfilId || '');
@@ -309,7 +309,7 @@ export default async function handler(req, res) {
     if ((req.method === 'GET' && req.query?.tipo === 'familiares-adicionales-directiva') ||
         (req.method === 'POST' && req.body?.action === 'revisar-familiar-adicional')) {
       const user = await authorizeAttendance(req, auth, true);
-      if (user.error || user.management?.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva.'});
+      if (user.error || !esGestionCompartida(user.management?.profileId)) return res.status(403).json({error:'Solo Directiva.'});
       const credentials = await db.collection('gestion_seguridad').doc('perfiles').get();
       if (credentials.data()?.credenciales?.[user.management.profileId]?.mustChangePassword !== false) return res.status(403).json({error:'Actualiza primero tu contraseña individual.'});
       const id = String((req.method==='GET'?req.query?.perfilId:req.body?.perfilId)||'');
@@ -422,7 +422,7 @@ export default async function handler(req, res) {
     // Registro de comprobación documental, sin almacenar documentos de identidad.
     if(req.method==='POST' && req.body?.action==='comprobar-edad-directiva'){
       const user=await authorizeAttendance(req,auth,true);
-      if(user.error||user.management?.profileId !== 'directiva')return res.status(403).json({error:'Solo Directiva.'});
+      if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const cred=(await db.collection('gestion_seguridad').doc('perfiles').get()).data();
       if(cred?.credenciales?.[user.management.profileId]?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza la contraseña.'});
       const id=String(req.body?.perfilId||''),fecha=String(req.body?.fechaComprobada||'');
@@ -465,7 +465,7 @@ export default async function handler(req, res) {
     // Constancia de revisión de representación legal: no habilita acceso ni sustituye el documento.
     if(req.method==='POST' && req.body?.action==='registrar-revision-representacion'){
       const user=await authorizeAttendance(req,auth,true);
-      if(user.error||user.management?.profileId !== 'directiva')return res.status(403).json({error:'Solo Directiva.'});
+      if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const cred=(await db.collection('gestion_seguridad').doc('perfiles').get()).data();
       if(cred?.credenciales?.[user.management.profileId]?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza la contraseña.'});
       const id=String(req.body?.perfilId||''),contactoId=String(req.body?.contactoId||'');
@@ -489,7 +489,7 @@ export default async function handler(req, res) {
     // Consulta individual de revisiones para preparar solicitudes, sin exponer huellas privadas.
     if(req.method==='GET' && req.query?.tipo==='revisiones-representacion-directiva'){
       const user=await authorizeAttendance(req,auth,true);
-      if(user.error||user.management?.profileId !== 'directiva')return res.status(403).json({error:'Solo Directiva.'});
+      if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const cred=(await db.collection('gestion_seguridad').doc('perfiles').get()).data();
       if(cred?.credenciales?.[user.management.profileId]?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza la contraseña.'});
       const id=String(req.query?.perfilId||'');
@@ -514,7 +514,7 @@ export default async function handler(req, res) {
     // Consulta privada de solicitudes existentes, sin conceder acceso.
     if(req.method==='GET' && req.query?.tipo==='solicitudes-familiares-directiva'){
       const user=await authorizeAttendance(req,auth,true);
-      if(user.error||user.management?.profileId !== 'directiva')return res.status(403).json({error:'Solo Directiva.'});
+      if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const cred=(await db.collection('gestion_seguridad').doc('perfiles').get()).data();
       if(cred?.credenciales?.[user.management.profileId]?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza la contraseña.'});
       const id=String(req.query?.perfilId||'');
@@ -532,7 +532,7 @@ export default async function handler(req, res) {
     // Resolución administrativa de solicitudes; no habilita acceso hasta disponer de identidad familiar autenticada.
     if(req.method==='POST' && req.body?.action==='resolver-solicitud-familiar'){
       const user=await authorizeAttendance(req,auth,true);
-      if(user.error||user.management?.profileId !== 'directiva')return res.status(403).json({error:'Solo Directiva.'});
+      if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const cred=(await db.collection('gestion_seguridad').doc('perfiles').get()).data();
       if(cred?.credenciales?.[user.management.profileId]?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza la contraseña.'});
       const id=String(req.body?.perfilId||''),sid=String(req.body?.solicitudId||''),decision=String(req.body?.decision||'');
@@ -562,7 +562,7 @@ export default async function handler(req, res) {
     // Solicitud de autorización específica: pendiente de revisión, nunca concede acceso.
     if(req.method==='POST' && req.body?.action==='registrar-solicitud-autorizacion-familiar'){
       const user=await authorizeAttendance(req,auth,true);
-      if(user.error||user.management?.profileId !== 'directiva')return res.status(403).json({error:'Solo Directiva.'});
+      if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const cred=(await db.collection('gestion_seguridad').doc('perfiles').get()).data();
       if(cred?.credenciales?.[user.management.profileId]?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza la contraseña.'});
       const id=String(req.body?.perfilId||''),revisionId=String(req.body?.revisionId||''),finalidad=String(req.body?.finalidad||'');

@@ -1,3 +1,4 @@
+import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { resolverDestinatarioCuota, reservarRecordatorioCuota, entornoCuotasAislado, listarCandidatosRecordatorio, procesarPaginaRecordatorios, secretoProgramadorValido } from '../server/cuotas-recordatorios.js';
 import { createHmac } from 'node:crypto';
 import { readManagementCookie } from '../server/management-session.js';
@@ -206,7 +207,7 @@ export default async function handler(req, res) {
     // Ruta privada independiente del envío colectivo.
     if (req.body?.accion === 'recordatorio_cuota') {
       const proyecto = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || '{}').project_id;
-      if (!entornoCuotasAislado(process.env,proyecto) || process.env.ALTAMIRA_CUOTAS_ENVIO_HABILITADO !== 'true' || sesionGestion.profileId !== 'directiva') return res.status(403).json({error:'Envío privado todavía no habilitado en un entorno aislado.'});
+      if (!entornoCuotasAislado(process.env,proyecto) || process.env.ALTAMIRA_CUOTAS_ENVIO_HABILITADO !== 'true' || !esGestionCompartida(sesionGestion.profileId)) return res.status(403).json({error:'Envío privado todavía no habilitado en un entorno aislado.'});
       const opciones = {permitirFamiliares:process.env.ALTAMIRA_CUOTAS_FAMILIARES_HABILITADO === 'true'};
       const registroId = String(req.body?.registroId || '');
       const resultado = await enviarRecordatorioPrivado({adminDb,adminAuth,registroId,opciones,actorUid:decoded.uid,autor:sesionGestion.nombre});

@@ -1,3 +1,4 @@
+import { esGestionCompartida } from './gestion-compartida.js';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 
 // Validación pura: no realiza lecturas, escrituras ni envíos.
@@ -183,7 +184,7 @@ async function leerVinculoFamiliar(tx, db, perfilId, solicitudId) {
 }
 
 export async function prepararConfirmacionFamiliar(db, auth, {perfilId,solicitudId,correo,actorUid,actorPerfil}, FieldValue) {
-  if (!idPerfilValido(perfilId) || !idSolicitudValido(solicitudId) || !actorUid || actorPerfil !== 'directiva' ||
+  if (!idPerfilValido(perfilId) || !idSolicitudValido(solicitudId) || !actorUid || !esGestionCompartida(actorPerfil) ||
       typeof correo !== 'string' || correo.length > 254 || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(correoNormalizado(correo))) return {ok:false};
   let cuenta;
   try { cuenta = await auth.getUserByEmail(correoNormalizado(correo)); } catch (e) {

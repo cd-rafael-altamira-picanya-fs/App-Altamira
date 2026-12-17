@@ -193,3 +193,14 @@ test('integración simulada: autorización, aceptación, destino, reserva única
  solicitud.estado='revocada';
  assert.equal((await resolverDestinatarioCuota(db,auth,'q1',opciones)).ok,false);
 });
+
+test('preparación familiar admite únicamente los tres perfiles autorizados antes de consultar Auth',async()=>{
+ const {prepararConfirmacionFamiliar}=await import('../server/cuotas-recordatorios.js');
+ let consultas=0;
+ const auth={getUserByEmail:async()=>{consultas++;return {uid:'familiar',disabled:true,emailVerified:true,email:'familiar@example.invalid'};}};
+ const args={perfilId:'p1',solicitudId:'a'.repeat(64),correo:'familiar@example.invalid',actorUid:'gestion'};
+ for(const actorPerfil of ['directiva','dani','sergio'])assert.deepEqual(await prepararConfirmacionFamiliar(null,auth,{...args,actorPerfil},null),{ok:false});
+ assert.equal(consultas,3);
+ for(const actorPerfil of ['jugador','segundo','entrenador','constructor',null])assert.deepEqual(await prepararConfirmacionFamiliar(null,auth,{...args,actorPerfil},null),{ok:false});
+ assert.equal(consultas,3);
+});
