@@ -150,3 +150,24 @@ test('integridad distingue ausencia de datos y marcador incoherente',async()=>{
  assert.equal(comprobarIntegridadActa({...p,actaVisitante:null}).estado,'revisar');
  assert.deepEqual(conservarIncidenciasActa(null,{observaciones:true}),{observaciones:true,incidencias:false});
 });
+
+test('acta con tarjetas en listas separadas conserva cuatro eventos y evita duplicados',()=>{
+ const amarilla={nombre_jugador:'Jugador L',tipo_tarjeta:'amarilla',minuto:12};
+ const fuente={equipo_local:'Equipo Local',equipo_visitante:'Equipo Visitante',
+   tarjetas_local:[amarilla],amonestaciones_local:[amarilla,{nombre_jugador:'Otro L',minuto:15}],
+   expulsiones_local:[{nombre_tecnico:'Técnico L',minuto:30}],
+   tarjetas_visitante:[{nombre_jugador:'Jugador V',tipo_tarjeta:'segunda amarilla',minuto:40}]};
+ const r=extraerActaCompletaFfcv(fuente,'Equipo Local','Equipo Visitante');
+ assert.equal(r.tarjetas.local.length+r.tarjetas.visitante.length,4);
+ assert.equal(r.tarjetas.local.filter(x=>x.tarjeta==='amarilla').length,2);
+ assert.equal(r.tarjetas.local.filter(x=>x.tarjeta==='roja').length,1);
+ assert.equal(r.tarjetas.visitante[0].tarjeta,'doble_amarilla');
+});
+test('acta combina eventos disciplinarios mixtos con lado explícito y campos JSON',()=>{
+ const fuente={equipo_local:'Equipo Local',equipo_visitante:'Equipo Visitante',
+ tarjetas_local:JSON.stringify([{nombre_jugador:'Jugador L',tipo_tarjeta:'amarilla',minuto:9,dorsal:4}]),
+ incidencias:[{nombre_jugador:'Jugador V',tipo_evento:'tarjeta roja',lado:'visitante',minuto:22},{nombre_jugador:'Otro',tipo_evento:'gol',lado:'visitante',minuto:23}]};
+ const r=extraerActaCompletaFfcv(fuente,'Equipo Local','Equipo Visitante');
+ assert.equal(r.tarjetas.local[0].dorsal,'4');
+ assert.deepEqual(r.tarjetas.visitante,[{nombre:'Jugador V',tarjeta:'roja',minuto:'22'}]);
+});
