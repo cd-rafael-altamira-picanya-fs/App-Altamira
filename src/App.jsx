@@ -1,4 +1,4 @@
-import { conservarArbitrosActa, datosParticipacionActa, conservarIncidenciasActa } from './actas-ffcv.js';
+import { conservarArbitrosActa, datosParticipacionActa, conservarIncidenciasActa, conservarTarjetasActa } from './actas-ffcv.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { jugadoresCertificables, seleccionarJugadorCertificado } from './certificados-jugador.js';
 import { descargarExcelResumen } from './exportar-resumen-excel.js';
@@ -4180,13 +4180,7 @@ function obtenerActaRespaldoPorCategoria(partido) {
 // Combina listas de goleadores de distintas fuentes sin perder anotaciones
 // locales ni duplicar el mismo jugador/minuto cuando el acta ya está archivada.
 function conservarTarjetasFfcv(entrantes, anteriores) {
-  const salida = {};
-  for (const lado of ['local','visitante']) {
-    const nueva = Array.isArray(entrantes?.[lado]) ? entrantes[lado] : [];
-    const previa = Array.isArray(anteriores?.[lado]) ? anteriores[lado] : [];
-    salida[lado] = nueva.length > previa.length ? nueva : previa;
-  }
-  return salida.local.length || salida.visitante.length ? salida : null;
+  return conservarTarjetasActa(entrantes, anteriores);
 }
 
 function combinarListasGoleadores(...listas) {
@@ -5248,6 +5242,7 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
         ? goleadoresFusionados
         : null,
       tarjetas: conservarTarjetasFfcv(raw.tarjetas, previo?.tarjetas),
+      revisionDisciplinaActa: raw.revisionDisciplinaActa || previo?.revisionDisciplinaActa || null,
       arbitros: conservarArbitrosActa(raw.arbitros, previo?.arbitros), incidenciasActa: conservarIncidenciasActa(raw.incidenciasActa, previo?.incidenciasActa),
       estado: estadoFinal,
       resultado: estadoFinal === 'jugados' ? resultadoPropio : '',
@@ -5280,6 +5275,7 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
             visitante: combinarListasGoleadores(registroFusionado.goleadores?.visitante, anterior.goleadores?.visitante)
           },
           tarjetas: conservarTarjetasFfcv(registroFusionado.tarjetas, anterior.tarjetas),
+          revisionDisciplinaActa: registroFusionado.revisionDisciplinaActa || anterior.revisionDisciplinaActa || null,
           arbitros: conservarArbitrosActa(registroFusionado.arbitros, anterior.arbitros), incidenciasActa: conservarIncidenciasActa(registroFusionado.incidenciasActa, anterior.incidenciasActa),
           asistencia: { ...anterior.asistencia, ...registroFusionado.asistencia }
         };
@@ -8223,6 +8219,7 @@ export default function App() {
               actaLocal: fusionarActasEquipo(partido.actaLocal, anterior.actaLocal),
               actaVisitante: fusionarActasEquipo(partido.actaVisitante, anterior.actaVisitante),
               tarjetas: conservarTarjetasFfcv(partido.tarjetas, anterior.tarjetas),
+              revisionDisciplinaActa: partido.revisionDisciplinaActa || anterior.revisionDisciplinaActa || null,
               arbitros: conservarArbitrosActa(partido.arbitros, anterior.arbitros), incidenciasActa: conservarIncidenciasActa(partido.incidenciasActa, anterior.incidenciasActa),
               goleadores: (goleadores.local.length || goleadores.visitante.length)
                 ? goleadores : (partido.goleadores || anterior.goleadores || null)
