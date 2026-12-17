@@ -165,10 +165,20 @@ function SuperacionPersonal({registros}){
  const partidos=[['partidos-10',10],['partidos-25',25],['partidos-50',50],['partidos-100',100]];
  const maximo=lista=>Math.max(0,...lista.filter(([id])=>ids.has(id)).map(([,n])=>n));
  const familias=new Set(CATALOGO_PREMIOS.filter(m=>ids.has(m.id)).map(m=>m.familia));
+ const niveles=[['🥉','Bronce',1],['🥈','Plata',3],['🥇','Oro',6],['💠','Platino',10],['💎','Diamante',20],['⭐','Élite',30],['👑','Leyenda',50]];
+ const nivel=[...niveles].reverse().find(([, ,meta])=>ids.size>=meta);
+ const siguiente=niveles.find(([, ,meta])=>ids.size<meta);
  if(!temporadas.length)return null;
  return <section className="premios-no-print" style={{padding:13,borderRadius:12,border:'1px solid #caaa35',background:'#102b4e',color:'#fff'}}>
   <h3 style={{color:'#f4d36a',margin:'0 0 8px'}}>🎯 Mis hitos y superación</h3>
   <label style={{display:'block',fontSize:12,color:'#fff'}}>Temporada <select value={temporada} onChange={e=>setSeleccion(e.target.value)} style={{marginLeft:8,padding:7,color:'#fff',background:'#193c65'}}>{temporadas.map(t=><option key={t} value={t}>{t}</option>)}</select></label>
+  <section aria-label="Nivel de prestigio personal" style={{marginTop:10,padding:12,border:'1px solid #caaa35',borderRadius:10,background:'#193c65'}}>
+   <strong style={{display:'block',fontSize:19,color:'#f4d36a'}}>{nivel?nivel[0]+' '+nivel[1]:'🌱 Primer paso'} · Prestigio</strong>
+   <p style={{fontSize:12,color:'#fff'}}>{ids.size} tipos de medallas activas en la temporada seleccionada.</p>
+   {siguiente?<><small style={{color:'#fff'}}>Próximo nivel: {siguiente[1]} · {siguiente[2]-ids.size} tipos por descubrir</small><div role="progressbar" aria-label="Progreso al siguiente nivel de prestigio" aria-valuemin={0} aria-valuemax={siguiente[2]} aria-valuenow={ids.size} style={{height:9,marginTop:6,background:'#415675',borderRadius:8,overflow:'hidden'}}><div style={{height:'100%',width:(ids.size/siguiente[2]*100)+'%',background:'#dfbd5c'}}/></div></>:<p style={{fontSize:12,color:'#fff'}}>Has alcanzado el último nivel de esta colección.</p>}
+   <details style={{marginTop:8}}><summary style={{cursor:'pointer',fontSize:12,color:'#f4d36a'}}>Ver los siete niveles</summary>{niveles.map(([icono,nombre,meta])=><div key={nombre} style={{display:'flex',justifyContent:'space-between',gap:6,padding:'6px 0',fontSize:12,color:'#fff'}}><span>{icono} {nombre}</span><span>{ids.size>=meta?'✓ ':''}{meta} tipos</span></div>)}</details>
+   <p style={{fontSize:11,color:'#dbeafe',marginBottom:0}}>Nivel orientativo y privado por tipos distintos de medallas, sin sumar duplicados ni premios retirados. No mide tu valor deportivo ni concede una nueva medalla.</p>
+  </section>
   <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8,marginTop:10}}>
    {[['🏅','Tipos de premios',ids.size],['🧩','Familias reconocidas',familias.size],['⚽','Hito de goles',maximo(goles)?maximo(goles)+'+':'Sin hito'],['🏟️','Hito de partidos',maximo(partidos)?maximo(partidos)+'+':'Sin hito']].map(([icono,titulo,valor])=><div key={titulo} style={{padding:10,border:'1px solid #547092',borderRadius:9,background:'#193c65'}}><strong style={{display:'block',color:'#f4d36a',fontSize:19}}>{icono} {valor}</strong><small style={{color:'#fff'}}>{titulo}</small></div>)}
   </div>
