@@ -1,3 +1,4 @@
+import { validarDuracionEntrenamiento } from '../server/planes-entrenamiento.js';
 import { validarCambioSancion } from '../server/sanciones-federativas.js';
 import { prepararConfirmacionFamiliar, aceptarConfirmacionFamiliar, entornoCuotasAislado } from '../server/cuotas-recordatorios.js';
 import { convocatoriaCompatible } from '../server/convocatorias.js';
@@ -1382,7 +1383,7 @@ export default async function handler(req, res) {
 
 
       inventario: { collection:'inventario_club', fields:['articulo','cantidad','estado','ubicacion','responsable','observaciones','jugador','talla','temporada','fechaEntrega','fechaDevolucion','estadoDevolucion','recibidoPor'] },
-      planes_entrenamiento: { collection:'planes_entrenamiento_privados', fields:['titulo','categoria','fecha','responsable','estado','descripcion','observaciones'] },
+      planes_entrenamiento: { collection:'planes_entrenamiento_privados', fields:['titulo','categoria','fecha','responsable','estado','descripcion','observaciones','minutosTotal','minutosCalentamiento','minutosPrincipal','minutosVueltaCalma'] },
       sanciones_federativas: { collection:'sanciones_federativas_privadas', fields:['jugador','categoria','temporada','referencia','fecha','estado','descripcion'] },
       incidencias: { collection:'incidencias_club', fields:['asunto','categoria','prioridad','estado','fecha','descripcion'] },
       documentos: { collection:'documentos_directiva', fields:['documento','tipo','responsable','fechaVencimiento','estado','notas'] },
@@ -1526,6 +1527,14 @@ export default async function handler(req, res) {
       if (area === 'inventario' && datos.fechaEntrega && datos.fechaDevolucion && datos.fechaDevolucion < datos.fechaEntrega) return res.status(400).json({error:'La devolución no puede ser anterior a la entrega.'});
       if (registroId && !ref) return res.status(400).json({error:'El identificador del registro no es válido.'});
       if (area === 'documentacion_jugadores' && !ref && ['autorizado','emitido'].includes(datos.estado)) return res.status(400).json({error:'Registra primero la solicitud del certificado antes de autorizar o registrar su emisión.'});
+      if (area === 'planes_entrenamiento') {
+        const duracion = validarDuracionEntrenamiento(datos);
+        if (duracion !== 'ok') return res.status(400).json({error:({
+          desglose_incompleto:'Completa los cuatro campos de minutos o déjalos todos vacíos.',
+          minutos_invalidos:'Introduce minutos enteros entre 0 y 240, con una duración y bloque principal mayores que cero.',
+          suma_incorrecta:'La suma del calentamiento, bloque principal y vuelta a la calma debe coincidir con la duración total.'
+        })[duracion]});
+      }
       if (area === 'sanciones_federativas' && !ref && validarCambioSancion(null,datos)!=='ok') return res.status(400).json({error:'Registra primero la sanción como pendiente de verificación.'});
       if (ref) {
         const estadoEdicion = await db.runTransaction(async tx => {

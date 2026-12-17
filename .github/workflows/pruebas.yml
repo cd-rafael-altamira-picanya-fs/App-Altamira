@@ -33,5 +33,7 @@ jobs:
         run: npm run test:security
       - name: Probar control privado de sanciones
         run: node --test tests/sanciones-federativas.test.mjs
+      - name: Probar duración de entrenamientos
+        run: node --test tests/planes-entrenamiento.test.mjs
       - name: Compilar aplicacion
         run: npm run build

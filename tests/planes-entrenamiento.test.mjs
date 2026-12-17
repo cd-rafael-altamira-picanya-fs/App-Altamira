@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { validarDuracionEntrenamiento } from '../server/planes-entrenamiento.js';
+const plan={minutosTotal:'90',minutosCalentamiento:'15',minutosPrincipal:'65',minutosVueltaCalma:'10'};
+test('conserva compatibilidad con planes anteriores',()=>{assert.equal(validarDuracionEntrenamiento({}),'ok');assert.equal(validarDuracionEntrenamiento(Object.fromEntries(Object.keys(plan).map(k=>[k,'']))),'ok');});
+test('acepta duración de 90 minutos correctamente distribuida',()=>assert.equal(validarDuracionEntrenamiento(plan),'ok'));
+test('rechaza desglose parcial',()=>assert.equal(validarDuracionEntrenamiento({...plan,minutosPrincipal:''}),'desglose_incompleto'));
+test('rechaza discrepancias de suma',()=>assert.equal(validarDuracionEntrenamiento({...plan,minutosTotal:'91'}),'suma_incorrecta'));
+test('rechaza negativos, fracciones, excesos y bloque principal nulo',()=>{for(const v of ['-1','1.5','241','abc','0'])assert.equal(validarDuracionEntrenamiento({...plan,minutosPrincipal:v}),'minutos_invalidos');});
+test('acepta calentamiento o vuelta a la calma de cero si el total coincide',()=>assert.equal(validarDuracionEntrenamiento({...plan,minutosCalentamiento:'0',minutosTotal:'75'}),'ok'));
