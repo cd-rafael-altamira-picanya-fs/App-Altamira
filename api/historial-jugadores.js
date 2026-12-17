@@ -8,6 +8,7 @@ import { prepararConfirmacionFamiliar, aceptarConfirmacionFamiliar, entornoCuota
 import { convocatoriaCompatible, categoriaConvocatoria } from '../server/convocatorias.js';
 import { CATEGORIAS_RETOS, retoPorId, fechaReto, temporadaReto, temporadaValidaReto, estadoRetoPermitido } from '../server/retos-altamira.js';
 import {extraerEvidenciaRecord,resumirRecords} from '../server/records-altamira.js';
+import {SUEÑOS_ALTAMIRA,ETAPAS_ALTAMIRA,GRATITUD_ALTAMIRA,ARENGAS_ALTAMIRA,MENTORIA_ALTAMIRA,tieneOpcion,transicionVoluntaria} from '../server/vida-altamira.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore, Timestamp, GeoPoint, DocumentReference } from 'firebase-admin/firestore';
@@ -1330,6 +1331,120 @@ export default async function handler(req, res) {
       });
       await registrarAuditoriaSeguridad(db, { actorUid: user.uid, actorProfileId: profileId, actorRole: user.management.rol, action: 'conceder_medalla', resource: 'medallas_jugadores', resourceId: nueva.id });
       return res.status(201).json({ ok: true, registroId: nueva.id, temporada });
+    }
+
+    // Vida deportiva: acceso individual vinculado y gestión separada, sin chat ni listas públicas.
+    if((req.method==='GET'&&req.query?.tipo==='vida-altamira')||(req.method==='POST'&&req.body?.action==='vida-altamira')){
+      const escribir=req.method==='POST',q=escribir?req.body:req.query,user=await authorizeAttendance(req,auth,false);
+      if(user.error)return res.status(403).json({error:user.error});
+      const gestion=['directiva','dani','sergio'].includes(user.management?.profileId);
+      const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+      const temporada=String(q.temporada||''),tipo=String(q.ambito||''),op=String(q.operacion||'');
+      if(!temporadaValidaReto(temporada)||!['historia','suenos','etapas','gratitud','arenga','mentoria'].includes(tipo)||(escribir&&temporada!==temporadaReto(hoy)))return res.status(400).json({error:'Ámbito o temporada no válidos.'});
+      let jugadorId='',perfilId='',jugador=null,categoria='';
+      if(!gestion){
+        if(user.management)return res.status(403).json({error:'Perfil no autorizado.'});
+        const perfiles=await db.collection('perfiles').where('authUid','==',user.uid).limit(2).get();
+        if(perfiles.size!==1||perfiles.docs[0].data().rol!=='Jugador')return res.status(403).json({error:'Se requiere una ficha individual vinculada.'});
+        perfilId=perfiles.docs[0].id;
+        const inv=(await db.collection('vinculos_convocatorias_perfiles').doc(perfilId).get()).data();
+        jugadorId=cleanPartidoId(inv?.jugadorId);
+        if(!jugadorId||inv?.estado!=='activo')return res.status(403).json({error:'Ficha no vinculada.'});
+        const v=(await db.collection('vinculos_convocatorias_privados').doc(jugadorId).get()).data();
+        if(v?.estado!=='activo'||v.perfilId!==perfilId||v.authUid!==user.uid)return res.status(403).json({error:'Vínculo no autorizado.'});
+        const j=await db.collection('plantilla').doc(jugadorId).get();jugador=j.data();
+        if(!j.exists||/directiva|entrenador|reserva|delegado/i.test(String(jugador?.rol||'')))return res.status(403).json({error:'Ficha deportiva no disponible.'});
+        categoria=Object.keys(CATEGORIAS_RETOS).find(k=>categoriaConvocatoria(CATEGORIAS_RETOS[k])===categoriaConvocatoria(jugador.categoria))||'';
+      }else{
+        categoria=String(q.categoria||'');
+      }
+      if(tipo==='historia'){
+        if(gestion||escribir)return res.status(403).json({error:'Consulta reservada al titular.'});
+        const snap=await db.collection('historial_jugadores').where('jugadorId','==',jugadorId).limit(301).get();
+        if(snap.size>300)return res.status(409).json({error:'Se requiere paginación del historial.'});
+        const registros=snap.docs.map(d=>{const x=d.data();return {id:d.id,tipo:x.tipo,fecha:x.fechaEvento,categoria:x.categoria,categoriaAnterior:x.categoriaAnterior};}).filter(x=>['alta','cambio_categoria','baja'].includes(x.tipo)&&typeof x.fecha==='string'&&temporadaReto(x.fecha.slice(0,10))===temporada&&x.fecha.slice(0,10)<=hoy).sort((a,b)=>b.fecha.localeCompare(a.fecha));
+        return res.status(200).json({ok:true,registros});
+      }
+      if(!Object.hasOwn(CATEGORIAS_RETOS,categoria))return res.status(400).json({error:'Categoría no válida.'});
+      if(tipo==='suenos'&&gestion)return res.status(403).json({error:'Los objetivos personales son privados del titular.'});
+      const base=db.collection('vida_altamira').doc(temporada.replace('/','-')).collection(tipo);
+      const catalogo=({suenos:SUEÑOS_ALTAMIRA,etapas:ETAPAS_ALTAMIRA,gratitud:GRATITUD_ALTAMIRA,arenga:ARENGAS_ALTAMIRA,mentoria:MENTORIA_ALTAMIRA})[tipo];
+      if(!escribir){
+        let query;
+        if(tipo==='arenga')query=base.where('categoria','==',categoria);
+        else if(gestion)query=base.where('categoria','==',categoria);
+        else if(tipo==='gratitud'){
+          const [enviados,recibidos]=await Promise.all([base.where('jugadorId','==',jugadorId).limit(101).get(),base.where('destinatarioId','==',jugadorId).limit(101).get()]);
+          if(enviados.size>100||recibidos.size>100)return res.status(409).json({error:'Se requiere paginación de agradecimientos.'});
+          const registros=[...enviados.docs.map(d=>({id:d.id,opcion:d.data().opcion,estado:d.data().estado,direccion:'enviado'})),...recibidos.docs.filter(d=>d.data().estado==='validado').map(d=>({id:d.id,opcion:d.data().opcion,estado:'validado',direccion:'recibido'}))];
+          return res.status(200).json({ok:true,registros});
+        }else query=base.where('jugadorId','==',jugadorId);
+        const snap=await query.limit(101).get();
+        if(snap.size>100)return res.status(409).json({error:'Se requiere paginación.'});
+        const registros=snap.docs.map(d=>{const x=d.data();return {id:d.id,opcion:x.opcion,estado:x.estado,fecha:x.fecha,partidoId:x.partidoId||'',fechaPartido:x.fechaPartido||'',jornada:x.jornada||'',...(gestion?{jugadorId:x.jugadorId||'',destinatarioId:x.destinatarioId||''}:{})};}).filter(x=>tipo!=='arenga'||(x.estado==='validado'&&x.fechaPartido>=hoy));
+        return res.status(200).json({ok:true,registros});
+      }
+      const opcion=String(q.opcion||'');
+      if(!tieneOpcion(catalogo,opcion))return res.status(400).json({error:'Selecciona una opción del catálogo.'});
+      if(tipo==='arenga'){
+        if(!gestion||op!=='publicar')return res.status(403).json({error:'Solo los responsables pueden publicar arengas.'});
+        const partidoId=cleanPartidoId(q.partidoId);
+        if(!partidoId)return res.status(400).json({error:'Selecciona un encuentro.'});
+        const ref=base.doc(createHash('sha256').update(JSON.stringify([categoria,partidoId,opcion])).digest('hex'));
+        const ok=await db.runTransaction(async tx=>{
+          const [p,previo]=await Promise.all([tx.get(db.collection('partidos').doc(partidoId)),tx.get(ref)]);
+          const x=p.data(),fecha=fechaReto(x?.fecha||x?.fechaPartido||x?.fechaISO);
+          if(!p.exists||categoriaConvocatoria(x?.categoria)!==categoriaConvocatoria(CATEGORIAS_RETOS[categoria])||!fecha||fecha<hoy||temporadaReto(fecha)!==temporada||!['pendiente','pendientes','programado','por disputar'].includes(String(x?.estado||''))||x?.estadoFederativoEspecial||/descansa|aplaz|suspend|cancel|anulad/i.test(String(x?.estadoFederativoOriginal||'')+' '+String(x?.rival||'')))return false;
+          if(!previo.exists){
+            tx.create(ref,{categoria,temporada,opcion,estado:'validado',fecha:hoy,partidoId,fechaPartido:fecha,jornada:String(x.jornada||'').slice(0,20),autor:user.management.profileId,creadoEn:FieldValue.serverTimestamp()});
+            tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,action:'publicar_arenga',resource:'vida_altamira',resourceId:ref.id,createdAt:FieldValue.serverTimestamp()});
+          }
+          return true;
+        });
+        return ok?res.status(200).json({ok:true}):res.status(409).json({error:'El encuentro ya no está disponible para publicar.'});
+      }
+      if(gestion){
+        if(!['etapas','gratitud','mentoria'].includes(tipo)||!['validar','cerrar'].includes(op))return res.status(403).json({error:'Operación reservada al titular o no permitida.'});
+        const id=String(q.registroId||'');if(!/^[a-f0-9]{64}$/.test(id))return res.status(400).json({error:'Registro no válido.'});
+        const ref=base.doc(id);
+        const ok=await db.runTransaction(async tx=>{
+          const anterior=await tx.get(ref),x=anterior.data();
+          if(!anterior.exists||x.categoria!==categoria||x.opcion!==opcion||!transicionVoluntaria(x.estado,op))return false;
+          if(op==='validar'&&tipo==='mentoria'){
+            // No dar por autorizada la participación de menores por una simple revisión administrativa.
+            const p=(await tx.get(db.collection('perfiles').doc(x.perfilId))).data(),f=(await tx.get(db.collection('fechas_nacimiento_privadas').doc(x.perfilId))).data();
+            const fecha=fechaReto(f?.fechaNacimiento);
+            if(!p||p.authUid!==x.uid||f?.authUid!==x.uid||!fecha||f.fechaVerificada!==fecha||Number(hoy.slice(0,4))-Number(fecha.slice(0,4))-(hoy.slice(5)<fecha.slice(5)?1:0)<18)return false;
+          }
+          const estado=op==='validar'?'validado':'cerrado';
+          tx.update(ref,{estado,actualizadoEn:FieldValue.serverTimestamp()});
+          tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,action:'vida_'+tipo+'_'+op,resource:'vida_altamira',resourceId:id,createdAt:FieldValue.serverTimestamp()});
+          return true;
+        });
+        return ok?res.status(200).json({ok:true}):res.status(409).json({error:'Estado no disponible. La mentoría de menores requiere un procedimiento familiar específico aún no habilitado.'});
+      }
+      if(!['solicitar','retirar'].includes(op))return res.status(403).json({error:'Operación no autorizada.'});
+      let destinatarioId='',periodo='';
+      if(tipo==='gratitud'){
+        destinatarioId=cleanPartidoId(q.destinatarioId);
+        if(!destinatarioId||destinatarioId===jugadorId)return res.status(400).json({error:'Selecciona un compañero distinto de ti.'});
+        const j=await db.collection('plantilla').doc(destinatarioId).get();
+        if(!j.exists||!convocatoriaCompatible({categoria:jugador.categoria},j.data()))return res.status(400).json({error:'El compañero debe pertenecer a tu categoría.'});
+        const lunes=new Date(hoy+'T12:00:00Z');lunes.setUTCDate(lunes.getUTCDate()-(lunes.getUTCDay()+6)%7);periodo=lunes.toISOString().slice(0,10);
+      }
+      const id=createHash('sha256').update(JSON.stringify([jugadorId,tipo,opcion,destinatarioId,periodo])).digest('hex'),ref=base.doc(id);
+      const ok=await db.runTransaction(async tx=>{
+        const anterior=await tx.get(ref),x=anterior.data();
+        if(x&&x.uid!==user.uid)return false;
+        if(!transicionVoluntaria(x?.estado,op))return false;
+        const estado=op==='retirar'?'retirado':tipo==='suenos'?'validado':'solicitado';
+        const evento={estado,fecha:new Date().toISOString()};
+        if(!anterior.exists)tx.create(ref,{jugadorId,perfilId,uid:user.uid,categoria,temporada,opcion,destinatarioId,periodo,estado,fecha:hoy,historial:[evento],creadoEn:FieldValue.serverTimestamp()});
+        else tx.update(ref,{estado,historial:FieldValue.arrayUnion(evento),actualizadoEn:FieldValue.serverTimestamp()});
+        tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,action:'vida_'+tipo+'_'+op,resource:'vida_altamira',resourceId:id,createdAt:FieldValue.serverTimestamp()});
+        return true;
+      });
+      return ok?res.status(200).json({ok:true}):res.status(409).json({error:'La solicitud ya existe o no puede cambiarse en ese estado.'});
     }
 
     // Archivo histórico de evidencias de acta. Sin lecturas periódicas ni escrituras automáticas.
