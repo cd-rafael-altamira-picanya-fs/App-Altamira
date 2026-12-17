@@ -12,6 +12,29 @@ const objetivos={
  'muralla':'Encadenar 3 partidos sin encajar goles.'
 };
 const etiquetas={V:'🏆 ¡Victoria! Sigamos trabajando juntos.',E:'🤝 Seguimos sumando. Aprendamos y mejoremos.',D:'🦁 Nos levantamos juntos. El próximo reto nos espera.'};
+// Celebración voluntaria, sin sonido, sin persistencia y sin conceder medallas.
+function CelebracionColectiva({equipo}){
+ const [celebrando,setCelebrando]=useState(false);
+ const timer=React.useRef(null);
+ React.useEffect(()=>()=>clearTimeout(timer.current),[]);
+ const celebrar=()=>{
+  clearTimeout(timer.current);
+  setCelebrando(true);
+  timer.current=setTimeout(()=>setCelebrando(false),1800);
+ };
+ const logros=equipo.retos.filter(r=>r.conseguido);
+ const victoria=equipo.ultimo?.resultado==='V';
+ if(!victoria&&!logros.length)return null;
+ return <section className="retos-celebracion" aria-label="Celebración de hitos del equipo">
+  <span aria-hidden="true" className={celebrando?'retos-copa retos-copa-celebrando':'retos-copa'}>🏆</span>
+  <h4 style={{fontSize:19,margin:'4px 0'}}>{victoria?'¡VICTORIA ALTAMIRA!':'¡HITOS QUE DEJAN HUELLA!'}</h4>
+  {victoria&&<p style={{margin:'6px 0'}}>Altamira {equipo.ultimo.gf}–{equipo.ultimo.gc} {equipo.ultimo.rival}</p>}
+  {logros.length>0&&<p style={{margin:'6px 0'}}>{logros.length} de {equipo.retos.length} hitos alcanzados según los resultados guardados.</p>}
+  <p style={{fontSize:13}}>¡Gracias a todo el equipo! Celebramos con humildad, respetamos al rival y seguimos creciendo juntos.</p>
+  <button type="button" className="retos-celebrar-btn" onClick={celebrar} disabled={celebrando}> {celebrando?'¡Juntos hacemos historia!':'✨ Celebrar con el equipo'} </button>
+  <small role="status" style={{display:'block',marginTop:8}}>{celebrando?'¡Enhorabuena, familia Altamira!':'Celebración visual voluntaria · sin sonido.'}</small>
+ </section>;
+}
 export default function PremiosColectivos({resultados={},temporada='2026/27'}){
  const [clave,setClave]=useState('juvenil');
  const [hoy,setHoy]=useState(hoyPremios);
@@ -40,6 +63,16 @@ export default function PremiosColectivos({resultados={},temporada='2026/27'}){
  .altamira-retos-colectivos .retos-progreso div{height:100%;background:#dfbd5c;border-radius:10px}
  .altamira-retos-colectivos .retos-logro{padding:10px;background:#102b4e;border:1px solid #547092;border-radius:10px;display:grid;gap:6px;min-width:0}
  .altamira-retos-colectivos .retos-logro[data-conseguido=true]{border-color:#d4af37}
+ .altamira-retos-colectivos .retos-celebracion{position:relative;text-align:center;padding:16px 10px;margin:12px 0;border:1px solid #d4af37;border-radius:14px;background:radial-gradient(ellipse at 50% 0%,#385b83,#102b4e 75%);overflow:hidden}
+ .altamira-retos-colectivos .retos-copa{display:inline-block;font-size:52px;line-height:1.3}
+ .altamira-retos-colectivos .retos-copa-celebrando{animation:altamira-copa-celebrar 1.4s ease-in-out 1}
+ .altamira-retos-colectivos .retos-celebrar-btn{min-height:44px;padding:8px 14px;border:1px solid #f4d36a;border-radius:10px;background:#193c65;color:#f4d36a;font:inherit;font-weight:800;cursor:pointer}
+ .altamira-retos-colectivos .retos-celebrar-btn:focus-visible{outline:2px solid white;outline-offset:3px}
+ .altamira-retos-colectivos .retos-celebrar-btn:disabled{cursor:default}
+ .altamira-retos-colectivos .retos-logro[data-conseguido=true]{background:linear-gradient(145deg,#24476b,#102b4e)}
+ .altamira-retos-colectivos .retos-distintivo{font-size:11px;font-weight:800;color:#f4d36a;border:1px solid #caaa35;border-radius:6px;padding:4px 6px;justify-self:start}
+ @keyframes altamira-copa-celebrar{0%,100%{transform:scale(1)}35%{transform:scale(1.16) rotate(-5deg)}65%{transform:scale(1.08) rotate(5deg)}}
+ @media(prefers-reduced-motion:reduce){.altamira-retos-colectivos .retos-copa-celebrando{animation:none}}
  .altamira-retos-colectivos .retos-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center;margin:10px 0}
  .altamira-retos-colectivos .retos-stats div{padding:8px 2px;background:#16365a;border-radius:9px}
  .altamira-retos-colectivos .retos-stats strong{display:block;font-size:23px}
@@ -54,6 +87,7 @@ export default function PremiosColectivos({resultados={},temporada='2026/27'}){
  {equipo.escolar&&<p style={{fontSize:12}}>Los 0–0 de competición escolar no se interpretan como empates ni victorias reales si el marcador no está confirmado. Los retos pueden requerir validación del entrenador.</p>}
  {equipo.pendientes>0&&<p style={{fontSize:12}}>Hay {equipo.pendientes} jornadas anteriores sin marcador verificable; no se suman a las rachas.</p>}
  {equipo.ultimo?<p style={{fontWeight:800,background:'#17365a',padding:10,borderRadius:10}}>{etiquetas[equipo.ultimo.resultado]}<small style={{display:'block',marginTop:5}}>Último resultado guardado: {equipo.ultimo.gf}–{equipo.ultimo.gc} · {equipo.ultimo.rival}</small></p>:<p style={{fontSize:13}}>Aún no hay marcadores verificables para esta categoría.</p>}
+ <CelebracionColectiva key={equipo.clave} equipo={equipo}/>
  <div className="retos-stats">{[[equipo.victorias,'Ganados'],[equipo.mejorVictorias,'Mejor racha'],[equipo.mejorInvicto,'Invicto']].map(([n,t])=><div key={t}><strong>{n}</strong><small>{t}</small></div>)}</div>
  <div style={{margin:'12px 0',padding:12,border:'1px solid #d4af37',borderRadius:12,background:'#102b4e'}}>
  <h4 style={{margin:'0 0 6px'}}>🎯 Próximo objetivo del equipo</h4>
@@ -64,6 +98,7 @@ export default function PremiosColectivos({resultados={},temporada='2026/27'}){
  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,145px),1fr))',gap:8}}>
  {equipo.retos.map(r=><article className="retos-logro" key={r.id} data-conseguido={r.conseguido}>
   <span aria-hidden="true" style={{fontSize:26}}>{r.icono}</span><strong>{r.nombre}</strong>
+  {r.conseguido&&<span className="retos-distintivo">✓ LOGRO ALCANZADO</span>}
   <small>{objetivos[r.id]}</small>
   <small>{r.conseguido?'✓ Hito alcanzado según datos guardados':Math.max(0,r.meta-r.actual)+' para el objetivo'} · {Math.min(r.actual,r.meta)}/{r.meta}</small>
   <div className="retos-progreso" role="progressbar" aria-label={r.nombre} aria-valuemin={0} aria-valuemax={r.meta} aria-valuenow={Math.min(r.actual,r.meta)}><div style={{width:barra(r.actual,r.meta)+'%'}}/></div>
