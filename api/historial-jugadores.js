@@ -8,6 +8,7 @@ import { prepararConfirmacionFamiliar, aceptarConfirmacionFamiliar, entornoCuota
 import { convocatoriaCompatible, categoriaConvocatoria } from '../server/convocatorias.js';
 import { CATEGORIAS_RETOS, retoPorId, fechaReto, temporadaReto, temporadaValidaReto, estadoRetoPermitido } from '../server/retos-altamira.js';
 import {extraerEvidenciaRecord,resumirRecords} from '../server/records-altamira.js';
+import {LEGENDARIOS,SORPRESAS,sorpresaVerificada} from '../server/distinciones-altamira.js';
 import {SUEÑOS_ALTAMIRA,ETAPAS_ALTAMIRA,GRATITUD_ALTAMIRA,ARENGAS_ALTAMIRA,MENTORIA_ALTAMIRA,tieneOpcion,transicionVoluntaria} from '../server/vida-altamira.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
@@ -1233,7 +1234,7 @@ export default async function handler(req, res) {
         'partidos-10', 'partidos-25', 'partidos-50', 'partidos-100',
         'temporada-completada', 'tres-temporadas', 'embajador-altamira',
         'mejor-jugador-temporada', 'mejor-portero-temporada', 'revelacion-temporada',
-        'jugador-semana', 'jugador-mes', 'trofeo-vestuario-semanal', 'mvp-jornada', 'esfuerzo-jornada', 'companero-jornada'
+        'jugador-semana', 'jugador-mes', 'trofeo-vestuario-semanal', 'mvp-jornada', 'esfuerzo-jornada', 'companero-jornada', ...Object.keys(LEGENDARIOS), ...Object.keys(SORPRESAS)
       ]);
       const premiosSoloDirectiva = new Set([
         'compromiso-colectivo', 'espiritu-altamira', 'reconocimiento-directiva',
@@ -1270,7 +1271,7 @@ export default async function handler(req, res) {
         return now.getUTCMonth() >= 6 ? year + '/' + String(year + 1).slice(-2) : (year - 1) + '/' + String(year).slice(-2);
       })();
       const semanales = new Set(['jugador-semana','trofeo-vestuario-semanal']);
-      const porPartido = new Set(['mvp-jornada','esfuerzo-jornada','companero-jornada']);
+      const porPartido = new Set(['mvp-jornada','esfuerzo-jornada','companero-jornada','legendario-debut-gol',...Object.keys(SORPRESAS)]);
       const periodica = semanales.has(medallaId)||medallaId==='jugador-mes'||porPartido.has(medallaId);
       if ((periodica||medallaId==='mejor-jugador-temporada')&&motivo.length<30) return res.status(400).json({error:'Justifica la valoración deportiva y de valores con al menos 30 caracteres.'});
       if(periodica){
@@ -1292,6 +1293,16 @@ export default async function handler(req, res) {
           const acta=String(p?.codActa||'').trim();
           const inicio=Number(temporada.slice(0,4));
           if(!snap.exists||!convocatoriaCompatible(p,jugador)||!fecha||!Number.isFinite(f.getTime())||f.toISOString().slice(0,10)!==fecha||fecha>hoy||fecha<inicio+'-07-01'||fecha>(inicio+1)+'-06-30'||!['jugado','jugados'].includes(p?.estado)||p?.estadoFederativoEspecial||/aplaz|suspend|cancel|anulad/i.test(String(p?.estadoFederativoOriginal||''))||!/^\d{1,20}$/.test(acta)||p?.fuenteActa!=='Acta oficial FFCV')return res.status(400).json({error:'El encuentro debe estar disputado, con acta oficial guardada, de la misma categoría y temporada.'});
+          if(Object.hasOwn(SORPRESAS,medallaId)||medallaId==='legendario-debut-gol'){
+            const clave=Object.keys(CATEGORIAS_RETOS).find(k=>categoriaConvocatoria(CATEGORIAS_RETOS[k])===categoriaConvocatoria(jugador.categoria));
+            const evidencia=extraerEvidenciaRecord(p,clave,temporada,hoy,jugador);
+            if(medallaId==='legendario-debut-gol'){
+              // La condición de debut requiere constatación documental humana; el gol se comprueba por acta.
+              if(!evidencia||evidencia.participacion==='no_disputada'||!Number.isInteger(evidencia.goles)||evidencia.goles<1||req.body?.debutConfirmado!==true)return res.status(400).json({error:'Acredita documentalmente el debut y el gol propio en el encuentro.'});
+              const archivo=await db.collection('records_altamira').doc(temporada.replace('/','-')).collection('jugadores').doc(jugadorId).collection('evidencias').limit(201).get();
+              if(archivo.size>200||archivo.docs.some(d=>d.data().fecha<fecha&&(d.data().participacion==='confirmada'||d.data().goles>0)))return res.status(409).json({error:'Hay participación anterior archivada o el historial requiere revisión.'});
+            }else if(!sorpresaVerificada(medallaId,p,evidencia,jugador))return res.status(400).json({error:'El acta no acredita el criterio de esta distinción.'});
+          }
           alcance='partido';periodo=acta;partidoDatos={partidoId,codActa:acta,fechaPartido:fecha,rival:String(p.rival||'').slice(0,100),jornada:String(p.jornada||'').slice(0,20)};
         }
         const id='periodico_'+createHash('sha256').update(JSON.stringify([jugadorId,medallaId,temporada,alcance,periodo])).digest('hex');
@@ -1305,6 +1316,25 @@ export default async function handler(req, res) {
         });
         if(!guardado)return res.status(409).json({error:'Ya existe un reconocimiento de este tipo para el jugador en este periodo o partido, incluso si fue retirado.'});
         return res.status(201).json({ok:true,registroId:id,temporada,alcance,periodo});
+      }
+      if(['legendario-tres-hattricks','legendario-cinco-temporadas'].includes(medallaId)){
+        if(motivo.length<30)return res.status(400).json({error:'Justifica la distinción legendaria.'});
+        if(medallaId==='legendario-tres-hattricks'){
+          const snap=await db.collection('records_altamira').doc(temporada.replace('/','-')).collection('jugadores').doc(jugadorId).collection('evidencias').limit(201).get();
+          if(snap.size>200||Number(resumirRecords(snap.docs.map(d=>d.data()),true).records.find(r=>r.id==='hat-tricks')?.valor||0)<3)return res.status(400).json({error:'Se requieren tres hat-tricks de actas distintas, archivadas y concordantes.'});
+        }else{
+          const snap=await db.collection('medallas_jugadores').where('jugadorId','==',jugadorId).limit(501).get();
+          const temporadas=new Set(snap.docs.map(d=>d.data()).filter(m=>!m.archivado&&m.medallaId==='temporada-completada'&&m.origen==='manual'&&m.concedidoPorPerfil&&temporadaValidaReto(m.temporada)&&m.temporada<=temporada).map(m=>m.temporada));
+          if(snap.size>500||temporadas.size<5)return res.status(400).json({error:'Se requieren cinco temporadas distintas completadas y acreditadas.'});
+        }
+        const id='legendario_'+createHash('sha256').update(JSON.stringify([jugadorId,medallaId,medallaId==='legendario-cinco-temporadas'?'trayectoria':temporada])).digest('hex'),ref=db.collection('medallas_jugadores').doc(id);
+        const guardado=await db.runTransaction(async tx=>{
+          const anterior=await tx.get(ref);if(anterior.exists)return false;
+          tx.create(ref,{jugadorId,playerKey,jugadorNombre:nombre,categoria,medallaId,motivo,modalidad:'directiva',temporada,origen:'manual',archivado:false,concedidoPor:user.management.nombre,concedidoPorPerfil:profileId,fecha:new Date().toISOString(),creadoEn:FieldValue.serverTimestamp()});
+          tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:profileId,action:'conceder_legendario',resource:'medallas_jugadores',resourceId:id,createdAt:FieldValue.serverTimestamp()});
+          return true;
+        });
+        return guardado?res.status(201).json({ok:true,registroId:id,temporada}):res.status(409).json({error:'La distinción ya está registrada.'});
       }
       const existentes = await db.collection('medallas_jugadores').limit(2000).get();
       if (medallaId === 'adn-altamira') {
