@@ -1354,7 +1354,7 @@ export default async function handler(req, res) {
 
     // Módulos de gestión de Directiva: colecciones independientes y acceso exclusivo a Directiva.
     const areasGestionDirectiva = {
-      cuotas: { collection:'cuotas_club', fields:['jugador','categoria','temporada','importe','estado','fecha','observaciones'] },
+      cuotas: { collection:'cuotas_club', fields:['jugador','jugadorPerfilId','categoria','temporada','importe','estado','fecha','observaciones'] },
       renovaciones: { collection:'renovaciones_jugadores', fields:['jugador','categoria','temporada','estado','fechaLimite','responsable','observaciones'] },
       documentacion_jugadores: { collection:'documentacion_jugadores_privada', fields:['jugador','categoria','temporada','documento','estado','fechaVencimiento','responsable','observaciones','tipoDocumento'] },
       botiquines: { collection:'botiquines_club', fields:['articulo','cantidad','ubicacion','fechaVencimiento','responsable','estado'] },
@@ -1449,6 +1449,13 @@ export default async function handler(req, res) {
           clean = clean.slice(0, field === 'observaciones' || field === 'descripcion' || field === 'notas' || field === 'acuerdos' || field === 'asistentes' ? 1500 : 180);
         }
         datos[field] = clean;
+      }
+      if (area === 'cuotas' && datos.jugadorPerfilId) {
+        const id=datos.jugadorPerfilId;
+        if (!/^[A-Za-z0-9_-]{1,180}$/.test(id)) return res.status(400).json({error:'Identificador de jugador no válido.'});
+        const jugador=(await db.collection('perfiles').doc(id).get()).data();
+        if (!jugador || jugador.rol !== 'Jugador' || jugador.gestionProfileId || !String(jugador.nombre||'').trim()) return res.status(400).json({error:'El perfil seleccionado no corresponde a un jugador.'});
+        if (String(jugador.nombre).trim() !== datos.jugador) return res.status(400).json({error:'El nombre de la cuota no coincide con el perfil seleccionado.'});
       }
       const requiredByArea = {
         planes_entrenamiento:['titulo','categoria','fecha','responsable','estado','descripcion'],sanciones_federativas:['jugador','categoria','temporada','referencia','fecha','estado','descripcion'],cuotas:['jugador','importe'],inventario:['articulo','cantidad'],incidencias:['asunto','descripcion'],
