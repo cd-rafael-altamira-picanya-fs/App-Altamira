@@ -117,11 +117,7 @@ export default function PantallaDetallePartidoSeleccionado({
     const partidoFinalizado = ['jugados', 'jugado', 'finalizado', 'disputado'].includes(
       String(partido.estado || '').trim().toLowerCase()
     );
-    if (partidoFinalizado && (actaL || actaV)) {
-      setSeccionActiva('alineaciones');
-    } else {
-      setSeccionActiva('info');
-    }
+    setSeccionActiva('info');
     setEquipoAlineacionTab('local');
   }, [partido]);
 
@@ -175,13 +171,16 @@ export default function PantallaDetallePartidoSeleccionado({
     equipoAlineacionTab === 'visitante' && equipoVisitante ? equipoVisitante : equipoLocal;
 
   const pestanasDisponibles = [
-    { id: 'info', label: 'Información del partido' },
+    { id: 'info', label: 'Información' },
     ...(esPartidoJugado && !esDescanso
       ? [
-          { id: 'clasificacion', label: 'Clasificación' },
-          { id: 'plantillas', label: 'Plantillas' },
           { id: 'alineaciones', label: 'Alineaciones' },
-          { id: 'cronologia', label: 'Cronología' }
+          { id: 'cronologia', label: 'Cronología' },
+          { id: 'tarjetas', label: 'Tarjetas' },
+          { id: 'goleadores', label: 'Goleadores' },
+          { id: 'arbitros', label: 'Equipo arbitral' },
+          { id: 'clasificacion', label: 'Clasificación' },
+          { id: 'plantillas', label: 'Plantillas' }
         ]
       : [])
   ];
@@ -441,7 +440,48 @@ export default function PantallaDetallePartidoSeleccionado({
             )}
           </div>
 
-          {esPartidoJugado && !esDescanso && (
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: pestanasDisponibles.length > 1 ? 'repeat(2,minmax(0,1fr))' : '1fr',
+              gap: 8,
+              padding: '12px 0 16px',
+              borderTop: '1px solid rgba(147, 197, 253, 0.2)'
+            }}
+          >
+            {pestanasDisponibles.map((pestana) => {
+              const activa = seccionActiva === pestana.id;
+              return (
+                <button
+                  key={pestana.id}
+                  type="button"
+                  onClick={() => setSeccionActiva(pestana.id)}
+                  aria-pressed={activa}
+                  style={{
+                    background: activa ? 'linear-gradient(135deg,#234b89,#17346a)' : 'rgba(15,35,77,.86)',
+                    border: activa ? '1px solid #D4AF37' : '1px solid rgba(147,197,253,.38)',
+                    borderRadius: 10,
+                    color: activa ? '#f4d36a' : '#ffffff',
+                    fontSize: 12,
+                    fontWeight: 800,
+                    minHeight: 44,
+                    minWidth: 0,
+                    padding: '9px 5px',
+                    cursor: 'pointer',
+                    whiteSpace: 'normal',
+                    overflowWrap: 'anywhere',
+                    textAlign: 'center'
+                  }}
+                >
+                  {pestana.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div style={{ padding: 14 }}>
+          {seccionActiva === 'arbitros' && esPartidoJugado && !esDescanso && (
             <section style={{backgroundColor:'#10234d',borderRadius:12,padding:12,marginBottom:12,color:'#fff'}}>
               <h3 style={{color:'#D4AF37',fontSize:14,margin:'0 0 8px'}}>Equipo arbitral · Acta FFCV</h3>
               {Array.isArray(arbitrosActuales) && arbitrosActuales.length ? arbitrosParaMostrar(arbitrosActuales).map((a,i)=><div key={i} style={{fontSize:12,padding:'4px 0'}}><strong>{a.rol}: </strong>{a.nombre}</div>) : <div style={{fontSize:12,color:'#cbd5e1'}}>Nombre del árbitro no disponible en el acta sincronizada.</div>}
@@ -454,7 +494,7 @@ export default function PantallaDetallePartidoSeleccionado({
               <div style={{fontSize:11,color:'#cbd5e1',marginTop:4}}>Las observaciones detalladas y las resoluciones disciplinarias se consultan en su fuente oficial. No se presume que un apartado ausente esté vacío.</div>
             </section>
           )}
-          {esPartidoJugado && !esDescanso && (
+          {seccionActiva === 'tarjetas' && esPartidoJugado && !esDescanso && (
             <section style={{backgroundColor:'#10234d',borderRadius:12,padding:12,marginBottom:12,color:'#fff'}}>
               <h3 style={{color:'#D4AF37',fontSize:14,margin:'0 0 8px'}}>Sanciones · Acta FFCV</h3>
               {disciplinaConsultada?.estado==='cargando' && <div role="status" style={{fontSize:12,marginBottom:8}}>Consultando tarjetas y árbitro del acta oficial…</div>}
@@ -473,13 +513,13 @@ export default function PantallaDetallePartidoSeleccionado({
               })}
             </section>
           )}
-          {goleadoresPartido && (
+          {seccionActiva === 'goleadores' && esPartidoJugado && !esDescanso && (
             <div
               style={{
                 display: 'grid',
                 gridTemplateColumns: equipoVisitante ? '1fr 1fr' : '1fr',
                 gap: 10,
-                backgroundColor: 'rgba(15, 23, 42, 0.52)',
+                backgroundColor: '#10234d',
                 border: '1px solid rgba(147, 197, 253, 0.25)',
                 borderRadius: 12,
                 padding: '9px 12px',
@@ -487,11 +527,13 @@ export default function PantallaDetallePartidoSeleccionado({
                 fontSize: 12
               }}
             >
+              <h3 style={{gridColumn:'1 / -1',color:'#D4AF37',fontSize:14,margin:0}}>Goleadores del partido</h3>
+              {!(disciplinaConsultada?.goleadores || goleadoresPartido) && <div style={{gridColumn:'1 / -1',color:'#cbd5e1'}}>No hay goles identificados en el acta sincronizada.</div>}
               <div>
                 <div style={{ fontSize: 10.5, fontWeight: 800, color: '#93c5fd', marginBottom: 3 }}>
                   ⚽ Goleadores local
                 </div>
-                {(goleadoresPartido.local || []).map((g, idx) => (
+                {((disciplinaConsultada?.goleadores || goleadoresPartido)?.local || []).map((g, idx) => (
                   <div key={`gl_${idx}`} style={{ color: '#f8fafc', fontWeight: 600 }}>
                     {g.nombre}{g.ownGoal?' (propia puerta)':''} <span style={{ color: '#fde047' }}>{g.minutos}</span>
                   </div>
@@ -502,7 +544,7 @@ export default function PantallaDetallePartidoSeleccionado({
                   <div style={{ fontSize: 10.5, fontWeight: 800, color: '#93c5fd', marginBottom: 3 }}>
                     ⚽ Goleadores visitante
                   </div>
-                  {(goleadoresPartido.visitante || []).map((g, idx) => (
+                  {((disciplinaConsultada?.goleadores || goleadoresPartido)?.visitante || []).map((g, idx) => (
                     <div key={`gv_${idx}`} style={{ color: '#f8fafc', fontWeight: 600 }}>
                       {g.nombre}{g.ownGoal?' (propia puerta)':''} <span style={{ color: '#fde047' }}>{g.minutos}</span>
                     </div>
@@ -512,43 +554,6 @@ export default function PantallaDetallePartidoSeleccionado({
             </div>
           )}
 
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 14,
-              overflowX: 'auto',
-              borderTop: '1px solid rgba(147, 197, 253, 0.2)'
-            }}
-          >
-            {pestanasDisponibles.map((pestana) => {
-              const activa = seccionActiva === pestana.id;
-              return (
-                <button
-                  key={pestana.id}
-                  type="button"
-                  onClick={() => setSeccionActiva(pestana.id)}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    borderBottom: activa ? '3px solid #f97316' : '3px solid transparent',
-                    color: activa ? '#ffffff' : '#cbd5e1',
-                    fontSize: 12,
-                    fontWeight: activa ? 800 : 600,
-                    padding: '10px 2px',
-                    cursor: 'pointer',
-                    whiteSpace: 'nowrap',
-                    flexShrink: 0
-                  }}
-                >
-                  {pestana.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div style={{ padding: 14 }}>
           {seccionActiva === 'cronologia' && esPartidoJugado && !esDescanso && (
             <section aria-label="Cronología del partido" style={{backgroundColor:'#10234d',border:'1px solid rgba(147,197,253,.25)',borderRadius:12,padding:'12px 9px',marginBottom:12,color:'#fff'}}>
               <h3 style={{color:'#D4AF37',fontSize:14,margin:'0 0 12px',textAlign:'center'}}>Cronología del partido</h3>
