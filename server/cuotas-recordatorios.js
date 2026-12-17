@@ -72,3 +72,21 @@ export async function reservarRecordatorioCuota(db, registroId, actorUid, FieldV
     return {ok:true};
   });
 }
+
+ // Selección de candidatos, sin envíos ni escrituras. El llamador debe estar autorizado.
+ // Cada página tiene un máximo de 25 lecturas de cuotas; continuar mediante cursor.
+export async function listarCandidatosRecordatorio(db, cursor = null, limite = 25) {
+  const max = Math.min(25, Math.max(1, Number.isInteger(limite) ? limite : 25));
+  if (cursor !== null && !/^[A-Za-z0-9_-]{1,180}$/.test(cursor)) throw new Error('Cursor no válido.');
+  let consulta = db.collection('cuotas_club').orderBy('__name__').limit(max);
+  if (cursor) consulta = consulta.startAfter(cursor);
+  const pagina = await consulta.get();
+  const hoy = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const candidatos = pagina.docs.filter(doc => {
+    const r = doc.data(), d = r.datos;
+    return r.archivado === false && ['pendiente','parcial'].includes(d?.estado) &&
+      /^[A-Za-z0-9_-]{1,180}$/.test(d.jugadorPerfilId || '') &&
+      typeof d.fecha === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.fecha) && d.fecha < hoy;
+  }).map(doc => doc.id);
+  return {candidatos, revisadas:pagina.size, siguiente:pagina.size === max ? pagina.docs[pagina.docs.length-1].id : null};
+}
