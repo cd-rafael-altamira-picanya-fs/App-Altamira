@@ -22,7 +22,7 @@ export function extraerEvidenciaRecord(p,categoria,temporada,hoy,jugador=null){
  if(candidatos.length!==1||dorsal(candidatos[0].dorsal)!==numero)return null;
  const ficha=candidatos[0],participacion=ficha.participacion==='confirmada'||(titulares.includes(ficha)&&ficha.participacion!=='no_disputada')?'confirmada':ficha.participacion==='no_disputada'?'no_disputada':'no_consta';
  let goles=null;
- if(Array.isArray(p.goleadores?.local)&&Array.isArray(p.goleadores?.visitante)&&golesCoincidenMarcadorFfcv(p.goleadores,p.resultado)){
+ if(Array.isArray(p.goleadores?.local)&&Array.isArray(p.goleadores?.visitante)&&['local','visitante'].every(l=>p.goleadores[l].every(g=>g&&typeof g==='object'&&normal(g.nombre)))&&golesCoincidenMarcadorFfcv(p.goleadores,p.resultado)){
   const propios=p.goleadores[lado].filter(g=>g&&!g.ownGoal&&normal(g.nombre)===nombre);
   const marcas=propios.flatMap(g=>String(g.minutos||'').split(',').map(m=>m.trim().replace(/['’′\s]/g,'')).filter(Boolean));
   if(!propios.length)goles=0;
@@ -44,7 +44,7 @@ export function resumirRecords(registros,individual=false){
  }
  const validos=[...porActa].filter(([k])=>!conflictos.has(k)).map(([,v])=>v.r);
  const record=(id,nombre,filas,valor)=>{if(!filas.length)return null;const max=Math.max(...filas.map(valor));return {id,nombre,valor:max,evidencias:filas.filter(f=>valor(f)===max)};};
- const records=individual?[record('goles-personales','Máximo de goles en un partido',validos.filter(f=>Number.isInteger(f.goles)),f=>f.goles),record('hat-tricks','Partidos con tres o más goles',validos.filter(f=>Number.isInteger(f.goles)),()=>0)].filter(Boolean):[record('goles','Máximo de goles a favor',validos,f=>f.gf),record('margen','Mayor diferencia en victoria',validos.filter(f=>f.gf>f.gc),f=>f.gf-f.gc)].filter(Boolean);
- if(individual){const h=records.find(r=>r.id==='hat-tricks');if(h){h.evidencias=h.evidencias.filter(f=>f.goles>=3);h.valor=h.evidencias.length;}}
+ const golesValidos=validos.filter(f=>Number.isInteger(f.goles)),triples=golesValidos.filter(f=>f.goles>=3);
+ const records=individual?[record('goles-personales','Máximo de goles en un partido',golesValidos,f=>f.goles),golesValidos.length?{id:'hat-tricks',nombre:'Partidos con tres o más goles',valor:triples.length,evidencias:triples}:null].filter(Boolean):[record('goles','Máximo de goles a favor',validos,f=>f.gf),record('margen','Mayor diferencia en victoria',validos.filter(f=>f.gf>f.gc),f=>f.gf-f.gc)].filter(Boolean);
  return {records,actas:validos.length,conflictos:conflictos.size};
 }
