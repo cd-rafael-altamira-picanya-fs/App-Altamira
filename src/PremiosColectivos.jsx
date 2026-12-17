@@ -1,5 +1,5 @@
 import React,{useMemo,useState} from 'react';
-import {calcularClubPremios,hoyPremios,diasHastaPartido} from './premios-colectivos.js';
+import {calcularClubPremios,hoyPremios,diasHastaPartido,desafiosProximaJornada} from './premios-colectivos.js';
 const barra=(actual,meta)=>Math.max(0,Math.min(100,Math.round(actual/meta*100)));
 const objetivos={
  'primera-victoria':'Conseguir la primera victoria de la temporada.',
@@ -172,6 +172,11 @@ export default function PremiosColectivos({resultados={},temporada='2026/27'}){
    <p style={{fontWeight:800}}><span className="retos-oro">Altamira</span> · {equipo.proximo.rival}</p>
    <small>{equipo.proximo.fecha.split('-').reverse().join('/')} · {equipo.proximo.hora||'Hora por confirmar'} · {equipo.proximo.local?'En casa':'Fuera'}</small>
    <p style={{fontSize:14,fontWeight:700}}>{mensajes}</p>
+   <section aria-label="Desafío de la próxima jornada" style={{margin:'12px 0',padding:10,border:'1px solid #547092',borderRadius:10,textAlign:'left',background:'#193c65'}}>
+    <h4 style={{textAlign:'center',margin:'0 0 8px'}}>🎯 DESAFÍO DE LA JORNADA {equipo.proximo.jornada}</h4>
+    {desafiosProximaJornada(equipo).map(r=><article key={r.id} className="retos-logro" style={{marginBottom:6}}><strong>{r.icono} {r.titulo}</strong><small>{r.detalle}</small></article>)}
+    <small>Propuestas para preparar con el entrenador. No son instrucciones técnicas aprobadas, no se registran como cumplidas ni se conceden premios sin acreditación.</small>
+   </section>
    <small>Cuenta atrás por días de calendario, hora peninsular. Según calendario guardado; confirma posibles cambios con el entrenador.</small>
   </section>;
  })():<p style={{fontSize:12}}>El próximo encuentro se mostrará cuando haya una fecha disponible en el calendario guardado.</p>}
