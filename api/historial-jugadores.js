@@ -1392,31 +1392,40 @@ export default async function handler(req, res) {
         });
         return guardado?res.status(201).json({ok:true,registroId:id,temporada}):res.status(409).json({error:'La distinción ya está registrada.'});
       }
-      const existentes = await db.collection('medallas_jugadores').limit(2000).get();
-      if (medallaId === 'adn-altamira') {
-        const requeridas = ['nunca-se-rinde','superacion','espiritu-equipo','respeto','compromiso'];
-        const acreditadas = new Set(existentes.docs.map(d=>d.data()).filter(m=>!m.archivado&&m.origen==='manual'&&m.concedidoPorPerfil&&String(m.jugadorId||'')===jugadorId&&m.temporada===temporada&&typeof m.motivo==='string'&&m.motivo.trim().length>=5).map(m=>m.medallaId));
-        if (motivo.length<30 || !requeridas.every(id=>acreditadas.has(id))) return res.status(400).json({error:'ADN Altamira requiere los cinco reconocimientos de valores de la temporada y una motivación de al menos 30 caracteres.'});
-      }
-      const duplicada = existentes.docs.some(d => {
-        const m = d.data() || {};
-        return !m.archivado && m.origen === 'manual' &&
-          String(m.jugadorId || '') === jugadorId &&
-          String(m.medallaId || '') === medallaId &&
-          String(m.temporada || '') === temporada;
+      // Serializa concesiones manuales por jugador, tipo y temporada. Conserva los
+      // documentos históricos y permite una nueva concesión tras archivar la anterior.
+      const medallas=db.collection('medallas_jugadores');
+      const claveConcesion=createHash('sha256').update(JSON.stringify([jugadorId,medallaId,temporada])).digest('hex');
+      const control=db.collection('medallas_concesiones_control').doc(claveConcesion);
+      const nueva=medallas.doc();
+      const resultado=await db.runTransaction(async tx=>{
+        // Leer el mismo documento de control garantiza que dos operaciones
+        // concurrentes se serialicen, incluso si todavía no existe una medalla.
+        await tx.get(control);
+        const existentes=await tx.get(medallas.where('jugadorId','==',jugadorId).limit(501));
+        if(existentes.size>500)return 'limite';
+        const registros=existentes.docs.map(d=>d.data()||{});
+        if(medallaId==='adn-altamira'){
+          const requeridas=['nunca-se-rinde','superacion','espiritu-equipo','respeto','compromiso'];
+          const acreditadas=new Set(registros.filter(m=>!m.archivado&&m.origen==='manual'&&m.concedidoPorPerfil&&m.temporada===temporada&&typeof m.motivo==='string'&&m.motivo.trim().length>=5).map(m=>m.medallaId));
+          if(motivo.length<30||!requeridas.every(id=>acreditadas.has(id)))return 'adn';
+        }
+        if(registros.some(m=>!m.archivado&&m.origen==='manual'&&String(m.medallaId||'')===medallaId&&String(m.temporada||'')===temporada))return 'duplicada';
+        tx.create(nueva,{
+          jugadorId,playerKey,jugadorNombre:nombre,categoria,medallaId,motivo,
+          modalidad:premiosSoloDirectiva.has(medallaId)?'directiva':'entrenador',
+          temporada,origen:'manual',archivado:false,
+          concedidoPor:user.management.nombre,concedidoPorPerfil:profileId,
+          fecha:new Date().toISOString(),creadoEn:FieldValue.serverTimestamp()
+        });
+        tx.set(control,{registroId:nueva.id,actualizadoEn:FieldValue.serverTimestamp()},{merge:true});
+        tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:profileId,actorRole:user.management.rol,action:'conceder_medalla',resource:'medallas_jugadores',resourceId:nueva.id,createdAt:FieldValue.serverTimestamp()});
+        return 'ok';
       });
-      if (duplicada) return res.status(409).json({ error: 'Este jugador ya tiene esa medalla en la temporada actual.' });
-      const nueva = db.collection('medallas_jugadores').doc();
-      await nueva.set({
-        jugadorId, playerKey, jugadorNombre: nombre, categoria, medallaId, motivo,
-        modalidad: premiosSoloDirectiva.has(medallaId) ? 'directiva' : 'entrenador',
-        temporada, origen: 'manual', archivado: false,
-        concedidoPor: user.management.nombre, concedidoPorPerfil: profileId,
-        fecha: new Date().toISOString(),
-        creadoEn: FieldValue.serverTimestamp()
-      });
-      await registrarAuditoriaSeguridad(db, { actorUid: user.uid, actorProfileId: profileId, actorRole: user.management.rol, action: 'conceder_medalla', resource: 'medallas_jugadores', resourceId: nueva.id });
-      return res.status(201).json({ ok: true, registroId: nueva.id, temporada });
+      if(resultado==='limite')return res.status(409).json({error:'El historial de este jugador supera el límite seguro. Requiere revisión antes de conceder premios.'});
+      if(resultado==='adn')return res.status(400).json({error:'ADN Altamira requiere los cinco reconocimientos de valores de la temporada y una motivación de al menos 30 caracteres.'});
+      if(resultado==='duplicada')return res.status(409).json({error:'Este jugador ya tiene esa medalla en la temporada actual.'});
+      return res.status(201).json({ok:true,registroId:nueva.id,temporada});
     }
 
     // La autorización existente se reutiliza por temporada. No se confía en datos del cliente.
