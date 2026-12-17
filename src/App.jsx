@@ -5590,6 +5590,29 @@ function AvatarCircular({ src, alt, letra, tamano = 48 }) {
   );
 }
 
+function PanelConsumoFirebaseAltamira(){
+  const limites=[['lecturas','Lecturas de documentos',50000],['escrituras','Escrituras de documentos',20000],['eliminaciones','Eliminaciones de documentos',20000]];
+  const [valores,setValores]=useState({});
+  return <section className="card form-box">
+    <h3 style={{color:'#f4d36a'}}>Control del consumo gratuito de Firebase</h3>
+    <p className="info-card-sub">Calculadora orientativa del consumo diario de Firestore. Introduce los datos de la consola del proyecto; esta pantalla no consulta Firebase ni mide el consumo real automáticamente.</p>
+    <a href="https://console.firebase.google.com/" target="_blank" rel="noopener noreferrer" style={{color:'#7dd3fc'}}>Consultar consola oficial de Firebase</a>
+    {limites.map(([id,nombre,limite])=>{
+      const raw=valores[id]??'';
+      const n=Number(raw);
+      const valido=raw!==''&&Number.isSafeInteger(n)&&n>=0;
+      const porcentaje=valido?n/limite*100:0;
+      return <div key={id} style={{padding:10,border:'1px solid rgba(202,170,53,.4)',borderRadius:10}}>
+        <label>{nombre}<input className="field-input" type="number" min="0" step="1" value={raw} onChange={e=>setValores(p=>({...p,[id]:e.target.value}))}/></label>
+        <p>Referencia diaria: {limite.toLocaleString('es-ES')}</p>
+        {valido?<><progress max="100" value={Math.min(100,porcentaje)} style={{width:'100%'}}/><p role="status" style={{color:porcentaje>=80?'#ffb4b4':'inherit'}}>{porcentaje.toLocaleString('es-ES',{maximumFractionDigits:1})}% · {porcentaje>=100?'Límite de referencia alcanzado':porcentaje>=80?'Consumo elevado':'Por debajo del umbral de aviso'} · Restantes: {Math.max(0,limite-n).toLocaleString('es-ES')}</p></>:<p className="info-card-sub">Sin datos válidos introducidos.</p>}
+      </div>;
+    })}
+    <button type="button" className="btn-rsvp" onClick={()=>setValores({})}>Limpiar estimación</button>
+    <p className="info-card-sub">Los límites son referencias de la cuota gratuita de Firestore, no incluyen almacenamiento, transferencia, autenticación ni otros servicios. Confirma los límites vigentes y el consumo de todo el proyecto en la consola oficial. Los avisos son locales y no se envían automáticamente.</p>
+  </section>;
+}
+
 function PizarraTacticaAltamira(){
   const sistemas={'2-2':[[50,89],[28,65],[72,65],[28,30],[72,30]],'3-1':[[50,89],[20,55],[50,68],[80,55],[50,22]],'4-0':[[50,89],[15,45],[38,55],[62,55],[85,45]],'1-2-1':[[50,89],[50,70],[22,45],[78,45],[50,20]]};
   const [sistema,setSistema]=useState('3-1');
@@ -6382,7 +6405,7 @@ export default function App() {
     const opcionesPerfil = [
       'panel-directiva', 'mi-perfil', 'usuarios', 'colaboraciones',
       'directiva-tareas', 'directiva-cuotas', 'directiva-renovaciones', 'directiva-documentacion-jugadores', 'directiva-altas-bajas', 'directiva-disponibilidad', 'directiva-protocolo-accidentes', 'directiva-seguro-deportivo', 'directiva-botiquines', 'directiva-convocatorias', 'directiva-inventario',
-      'directiva-pizarra', 'directiva-entrenamientos', 'directiva-sanciones', 'directiva-incidencias', 'directiva-actas', 'directiva-colaboradores',
+      'directiva-consumo-firebase', 'directiva-pizarra', 'directiva-entrenamientos', 'directiva-sanciones', 'directiva-incidencias', 'directiva-actas', 'directiva-colaboradores',
       'directiva-documentos', 'directiva-economia', 'directiva-seguimiento',
       'directiva-agenda'
     ];
@@ -13478,6 +13501,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
 <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-sanciones');setMenuDirectivaAbierto(false);}}>Sanciones federativas</button>
 <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-entrenamientos');setMenuDirectivaAbierto(false);}}>Planificación de entrenamientos</button>
 <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-pizarra');setMenuDirectivaAbierto(false);}}>Pizarra táctica</button>
+<button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-consumo-firebase');setMenuDirectivaAbierto(false);}}>Consumo de Firebase</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-actas');setMenuDirectivaAbierto(false);}}>Actas de reuniones</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-colaboradores');setMenuDirectivaAbierto(false);}}>Registro de colaboradores</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-documentos');setMenuDirectivaAbierto(false);}}><Camera size={17}/> Documentos y vencimientos</button>
@@ -13568,6 +13592,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
 
               </section>
             )}
+
+            {perfilSubtab === 'directiva-consumo-firebase' && sesionIniciada && isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && <PanelConsumoFirebaseAltamira />}
 
             {perfilSubtab === 'directiva-pizarra' && sesionIniciada && isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && <PizarraTacticaAltamira />}
 
