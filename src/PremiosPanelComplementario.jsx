@@ -345,7 +345,7 @@ function ADNPersonalAltamira({registros}){
  const temporadas=[...new Set(validos.map(p=>p.temporada))].sort().reverse();
  const [seleccion,setSeleccion]=useState('');
  const temporada=temporadas.includes(seleccion)?seleccion:temporadas[0];
- const ids=new Set(validos.filter(p=>p.temporada===temporada&&(p.acreditadoManual===true||(p.origen==='manual'&&p.concedidoPorPerfil))&&typeof p.motivo==='string'&&p.motivo.trim().length>=5).map(p=>p.medallaId));
+ const ids=new Set(validos.filter(p=>p.temporada===temporada&&premioManualAcreditado(p)&&motivoPremioAcreditado(p)).map(p=>p.medallaId));
  const n=valores.filter(([, ,id])=>ids.has(id)).length;
  return <section className="premios-no-print" style={{padding:13,border:'1px solid #caaa35',borderRadius:13,background:'#102b4e',color:'#fff'}}>
   <h3 style={{color:'#f4d36a',textAlign:'center',margin:'0 0 8px'}}>🛡️ MI ADN ALTAMIRA</h3>
