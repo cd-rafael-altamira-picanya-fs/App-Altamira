@@ -362,6 +362,55 @@ const CATALOGO_MEDALLAS = [
     "familia": "Hitos"
   },
   {
+    "id": "sangre-azul",
+    "nombre": "Sangre azul",
+    "icono": "💙",
+    "familia": "Especial",
+    "modalidad": "directiva"
+  },
+  {
+    "id": "hermandad-altamira",
+    "nombre": "Hermandad",
+    "icono": "🤝",
+    "familia": "Especial",
+    "modalidad": "directiva"
+  },
+  {
+    "id": "corazon-indomable",
+    "nombre": "Corazón indomable",
+    "icono": "🦁",
+    "familia": "Especial",
+    "modalidad": "directiva"
+  },
+  {
+    "id": "ejemplo-altamira",
+    "nombre": "Ejemplo Altamira",
+    "icono": "🌟",
+    "familia": "Especial",
+    "modalidad": "directiva"
+  },
+  {
+    "id": "defensor-escudo",
+    "nombre": "Defensor del escudo",
+    "icono": "🛡️",
+    "familia": "Especial",
+    "modalidad": "directiva"
+  },
+  {
+    "id": "altamira-para-siempre",
+    "nombre": "Altamira para siempre",
+    "icono": "💛",
+    "familia": "Especial",
+    "modalidad": "directiva"
+  },
+  {
+    "id": "leyenda-familia-altamira",
+    "nombre": "Leyenda de la Familia Altamira",
+    "icono": "👑",
+    "familia": "Especial",
+    "modalidad": "directiva"
+  },
+  {
     "id": "leyenda-altamira",
     "nombre": "Leyenda Altamira",
     "icono": "👑",
