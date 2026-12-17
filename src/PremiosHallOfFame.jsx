@@ -150,8 +150,8 @@ const manifiesto = [
  'Aprender de las derrotas y volver con ilusión.',
  'No dejar solo a ningún compañero.'
 ];
-export default function PremiosHallOfFame({temporada='2026/27'}){
- const irA=id=>{const el=document.getElementById(id);if(el){el.scrollIntoView({block:'start',behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});el.focus({preventScroll:true});}};
+export default function PremiosHallOfFame({temporada='2026/27',vista='inicio',onNavegar,puedeGestionar=false}){
+ const irA=id=>{if(onNavegar){onNavegar(id);return;}const el=document.getElementById(id);if(el){el.scrollIntoView({block:'start',behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});el.focus({preventScroll:true});}};
  return <section className="altamira-hall-portada" aria-label="Altamira Hall of Fame">
    <style>{`
    .altamira-hall-portada{background:radial-gradient(ellipse at 50% 12%,#294e79 0%,#102b55 42%,#081b32 100%);border:1px solid #caaa35;border-radius:20px;padding:18px 12px;color:#fff;text-align:center;overflow:hidden}
@@ -176,6 +176,7 @@ export default function PremiosHallOfFame({temporada='2026/27'}){
    @media screen and (max-width:360px){.altamira-hall-portada{padding:12px 8px}.altamira-hall-portada details{padding:9px}.altamira-hall-portada .hall-nav{gap:6px}}
    @media(min-width:650px){.altamira-hall-portada .hall-nav{grid-template-columns:repeat(3,minmax(0,1fr))}.altamira-hall-portada .hall-teams{grid-template-columns:repeat(4,minmax(0,1fr))}}
    `}</style>
+{vista==='inicio' && <>
    <small className="hall-white">TEMPORADA {temporada}</small>
    <h2 className="hall-gold" style={{fontSize:'clamp(20px,5vw,29px)',margin:'8px 0'}}>ALTAMIRA · HALL OF FAME</h2>
    <svg className="hall-cup" viewBox="0 0 240 162" role="img" aria-label="Copa dorada del Hall of Fame">
@@ -190,12 +191,14 @@ export default function PremiosHallOfFame({temporada='2026/27'}){
    <h3 style={{fontSize:19,margin:'4px 0'}}>EL CAMINO HACIA LA GLORIA</h3>
    <p style={{fontSize:14,lineHeight:1.6,margin:'8px 0'}}>Cada entrenamiento cuenta. Cada partido importa. Cada esfuerzo deja huella.</p>
    <nav className="hall-nav" aria-label="Accesos a premios">{accesos.map(([icono,nombre,id])=><button type="button" key={id} onClick={()=>irA(id)}><span aria-hidden="true" style={{fontSize:28}}>{icono}</span><span className="hall-gold">{nombre}</span></button>)}</nav>
-   <MisionesAltamira/>
-   <ReconocimientosFamilia/>
+   {puedeGestionar&&<button type="button" className="premios-menu-accion" onClick={()=>irA('premios-gestion')}>⚙️ Gestión de premios</button>}
+</>}
+   {vista==='premios-misiones'&&<MisionesAltamira/>}
+   {vista==='premios-familia'&&<ReconocimientosFamilia/>}
    <h3 style={{fontSize:18,margin:'12px 0 4px'}}>CUATRO EQUIPOS · UN ESCUDO · UNA FAMILIA</h3>
    <div className="hall-teams"><span>Benjamín ♂</span><span>Alevín ♂</span><span>Juvenil ♂</span><span>Valenta ♀</span></div>
-   <details><summary>🛡️ ADN Altamira · nuestros cinco valores</summary>{valores.map(([icono,nombre,texto])=><div className="hall-value" key={nombre}><span aria-hidden="true" style={{fontSize:26,textAlign:'center'}}>{icono}</span><div><strong>{nombre}</strong><p style={{fontSize:13,margin:'4px 0'}}>{texto}</p></div></div>)}</details>
-   <JuramentoAltamira/>
+   {vista==='premios-familia'&&<><details><summary>🛡️ ADN Altamira · nuestros cinco valores</summary>{valores.map(([icono,nombre,texto])=><div className="hall-value" key={nombre}><span aria-hidden="true" style={{fontSize:26,textAlign:'center'}}>{icono}</span><div><strong>{nombre}</strong><p style={{fontSize:13,margin:'4px 0'}}>{texto}</p></div></div>)}</details>
+   <JuramentoAltamira/></>}
    <p style={{fontSize:12,lineHeight:1.6}}>La victoria es nuestro objetivo. El esfuerzo es nuestro camino. La unión es nuestra fuerza.</p>
    <strong style={{fontSize:19}}>¡JUNTOS HACEMOS HISTORIA!</strong>
  </section>;

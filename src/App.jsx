@@ -6893,6 +6893,25 @@ export default function App() {
   const medallaPorPartido=['mvp-jornada','esfuerzo-jornada','companero-jornada','legendario-debut-gol','sorpresa-relampago','sorpresa-decisivo','sorpresa-union','sorpresa-recuperacion','sorpresa-precision'].includes(medallaCatalogoId);
   const [debutConfirmado,setDebutConfirmado]=useState(false);
   const [mostrarFormularioMedalla, setMostrarFormularioMedalla] = useState(false);
+  const [vistaPremios, setVistaPremios] = useState('inicio');
+  const titulosVistaPremios = {"premios-colectivos":"Operación Gloria","premios-misiones":"Misiones Altamira","premios-familia":"Orgullo Altamira","premios-reconocimientos":"Reconocimientos","premios-gala":"Gala anual","premios-fichas":"Fichas y diplomas","premios-palmares":"Palmarés del club","premios-salon":"Salón de la Fama","premios-distinciones":"Distinciones","premios-guia":"Cómo conseguir medallas","premios-gestion":"Gestión de premios"};
+  const gestionPremiosVisible = ['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || ''));
+  const premiosRequierenDatos = ['premios-reconocimientos','premios-gala','premios-fichas','premios-salon','premios-distinciones','premios-gestion'].includes(vistaPremios);
+  const abrirVistaPremios = id => {
+    if(id!=='inicio'&&!Object.prototype.hasOwnProperty.call(titulosVistaPremios,id))return;
+    if(id==='premios-gestion'&&!gestionPremiosVisible)return;
+    setMostrarFormularioMedalla(false);
+    setVistaPremios(id);
+  };
+  useEffect(()=>{
+    if(tab!=='premios'){setVistaPremios('inicio');setMostrarFormularioMedalla(false);}
+    else if(vistaPremios==='premios-gestion'&&!gestionPremiosVisible){setVistaPremios('inicio');setMostrarFormularioMedalla(false);}
+  },[tab,vistaPremios,gestionPremiosVisible]);
+  useEffect(()=>{
+    if(tab!=='premios')return;
+    const destino=document.getElementById('premios-navegacion-superior');
+    if(destino){destino.scrollIntoView({block:'start',behavior:'auto'});destino.focus({preventScroll:true});}
+  },[tab,vistaPremios]);
   const [guardandoMedalla, setGuardandoMedalla] = useState(false);
   const actualizacionMedallasAutomaticaRef = useRef(false);
 
@@ -7040,7 +7059,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (tab !== 'premios' || !sesionIniciada) return undefined;
+    if (tab !== 'premios' || !sesionIniciada || !premiosRequierenDatos) return undefined;
     let cancelado = false;
     // Espera a que Firebase restaure la sesión antes de consultar los logros.
     // Así, al volver a esta pestaña, no se queda vacía por un auth.currentUser temporalmente nulo.
@@ -7051,7 +7070,7 @@ export default function App() {
       cancelado = true;
       cancelarEscucha();
     };
-  }, [tab, sesionIniciada, cargarMedallasClub]);
+  }, [tab, sesionIniciada, cargarMedallasClub, premiosRequierenDatos]);
 
   useEffect(() => {
     if (avisosSubtab !== 'notificaciones' || !sesionIniciada || !auth.currentUser) return;
@@ -12682,24 +12701,57 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
         )}
 
         {tab === 'premios' && (
-          <section className="medallas-club-section">
+          <section className="medallas-club-section premios-navegacion" onClick={e=>{
+            const enlace=e.target.closest?.('a[href^="#premios-"]');
+            const id=enlace?.getAttribute('href')?.slice(1);
+            if(id&&Object.prototype.hasOwnProperty.call(titulosVistaPremios,id)){
+              e.preventDefault();abrirVistaPremios(id);
+            }
+          }}>
+            <style>{`
+              @media screen {
+                .premios-navegacion{min-width:0}
+                html body #root .premios-navegacion .premios-boton-actualizar{min-height:44px;background:#193c65!important;border:1px solid #caaa35!important;color:#fff!important;-webkit-text-fill-color:#fff!important;white-space:normal;overflow-wrap:anywhere;max-width:100%}
+                .premios-navegacion #premios-navegacion-superior{scroll-margin-top:160px}
+                html body #root .premios-navegacion .premios-menu-accion{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;width:100%;padding:10px 12px;border:1px solid #caaa35;border-radius:10px;background:#193c65!important;color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;font-weight:800;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box}
+                html body #root .premios-navegacion .premios-menu-accion:focus-visible{outline:2px solid #fff;outline-offset:3px}
+              }
+            `}</style>
+                  <style>{`
+                html body #root .medallas-ranking-lista .medallas-ranking-fila.medallas-ranking-fila.medallas-ranking-fila, html body #root .premios-retirados-panel .premios-retirados-fila.premios-retirados-fila.premios-retirados-fila, html body #root .premios-retirados-panel .premios-retirados-toggle.premios-retirados-toggle.premios-retirados-toggle { background:radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%) !important; background-color:#102b4e !important; background-image:radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%) !important; color:#fff !important; -webkit-text-fill-color:#fff !important; border:1px solid #caaa35 !important; }
+                html body #root .medallas-ranking-lista .medallas-ranking-fila.medallas-ranking-fila.medallas-ranking-fila *, html body #root .premios-retirados-panel .premios-retirados-fila.premios-retirados-fila.premios-retirados-fila *, html body #root .premios-retirados-panel .premios-retirados-toggle.premios-retirados-toggle.premios-retirados-toggle * { color:#fff !important; -webkit-text-fill-color:#fff !important; }
+                html body #root .medallas-ranking-lista .medallas-ranking-fila.medallas-ranking-fila.medallas-ranking-fila .premios-resumen-nombre, html body #root .premios-retirados-panel .premios-retirados-fila.premios-retirados-fila.premios-retirados-fila .premios-retirados-nombre { color:#caaa35 !important; -webkit-text-fill-color:#caaa35 !important; }
+                html body #root .premios-retirados-panel .premios-retirados-fila.premios-retirados-fila.premios-retirados-fila .premios-retirados-etiqueta { background:#991b1b !important; color:#fff !important; -webkit-text-fill-color:#fff !important; }
+              html body #root .premios-retirados-panel .premios-retirados-toggle.premios-retirados-toggle.premios-retirados-toggle span, html body #root .premios-retirados-panel .premios-retirados-fila.premios-retirados-fila.premios-retirados-fila div, html body #root .premios-retirados-panel .premios-retirados-fila.premios-retirados-fila.premios-retirados-fila strong, html body #root .premios-retirados-panel .premios-retirados-fila.premios-retirados-fila.premios-retirados-fila span:not(.premios-retirados-etiqueta), html body #root .medallas-ranking-lista .medallas-ranking-fila.medallas-ranking-fila.medallas-ranking-fila * { background:transparent !important; background-color:transparent !important; background-image:none !important; }
+
+ @media screen {
+ html body #root .medallas-club-section .medallas-galeria-tarjeta.medallas-galeria-tarjeta, html body #root .medallas-club-section .premios-guia-medallas.premios-guia-medallas {background:radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%) !important; border:1px solid #caaa35 !important; color:#fff !important; -webkit-text-fill-color:#fff !important;}
+ html body #root .medallas-club-section .medallas-galeria-tarjeta.medallas-galeria-tarjeta div, html body #root .medallas-club-section .premios-guia-medallas.premios-guia-medallas :is(ul,li,strong,p) {background:transparent !important; color:#fff !important; -webkit-text-fill-color:#fff !important; opacity:1 !important;}
+ html body #root .medallas-club-section .medallas-galeria-tarjeta.medallas-galeria-tarjeta :is(.medallas-galeria-titulo,.medallas-galeria-jugador), html body #root .medallas-club-section .premios-guia-medallas.premios-guia-medallas strong {color:#caaa35 !important; -webkit-text-fill-color:#caaa35 !important;}
+ }
+ `}</style>
+            <div id="premios-navegacion-superior" tabIndex={-1} style={{outline:'none'}}/>
             <div className="section-header club-themed-header" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
               <h2 className="section-title"><Award size={20}/> Premios y medallas</h2>
-              {['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) && (
+              {vistaPremios==='premios-gestion' && gestionPremiosVisible && (
                 <button type="button" className="btn-primary" onClick={() => setMostrarFormularioMedalla(v => !v)}>
                   <Award size={16}/> {mostrarFormularioMedalla ? 'Cerrar' : 'Conceder medalla'}
                 </button>
               )}
             </div>
+            {vistaPremios!=='inicio'&&<div className="premios-no-print" style={{margin:'10px 0',display:'grid',gap:8}}>
+              <button type="button" className="premios-menu-accion" onClick={()=>abrirVistaPremios('inicio')}>← Volver a Hall of Fame</button>
+              <h3 style={{color:'#102b4e',margin:'4px 0',textAlign:'center'}}>{titulosVistaPremios[vistaPremios]}</h3>
+            </div>}
             <React.Suspense fallback={<p role="status">Cargando Hall of Fame…</p>}>
-              <PremiosHallOfFame temporada={medallasDatos.temporadaActual}/>
-              <PremiosColectivos resultados={resultadosFfcv} temporada={medallasDatos.temporadaActual} puedePrepararArenga={Boolean(puedePublicarAvisos)} puedeGestionarRetos={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))} plantillaRetos={plantilla} partidosRetos={partidosLista}/>
-              {['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))&&<VidaAltamira key={String(perfil.gestionProfileId)+'-'+medallasDatos.temporadaActual} temporadaActual={medallasDatos.temporadaActual} gestion plantilla={plantilla} partidos={partidosLista}/>}
+              {['inicio','premios-misiones','premios-familia'].includes(vistaPremios)&&<PremiosHallOfFame temporada={medallasDatos.temporadaActual} vista={vistaPremios} onNavegar={abrirVistaPremios} puedeGestionar={gestionPremiosVisible}/>}
+              {vistaPremios==='premios-colectivos'&&<PremiosColectivos resultados={resultadosFfcv} temporada={medallasDatos.temporadaActual} puedePrepararArenga={Boolean(puedePublicarAvisos)} puedeGestionarRetos={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))} plantillaRetos={plantilla} partidosRetos={partidosLista}/>}
+              {vistaPremios==='premios-gestion'&&gestionPremiosVisible&&<VidaAltamira key={String(perfil.gestionProfileId)+'-'+medallasDatos.temporadaActual} temporadaActual={medallasDatos.temporadaActual} gestion plantilla={plantilla} partidos={partidosLista}/>}
             </React.Suspense>
 
-            <React.Suspense fallback={<p>Cargando palmarés…</p>}><PalmaresAltamira key={medallasDatos.temporadaActual+'-'+String(perfil?.gestionProfileId||'jugador')} temporadaActual={medallasDatos.temporadaActual} puedeGestionar={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))}/></React.Suspense>
+            {vistaPremios==='premios-palmares'&&<React.Suspense fallback={<p>Cargando palmarés…</p>}><PalmaresAltamira key={medallasDatos.temporadaActual+'-'+String(perfil?.gestionProfileId||'jugador')} temporadaActual={medallasDatos.temporadaActual} puedeGestionar={gestionPremiosVisible}/></React.Suspense>}
 
-            {['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) && !medallasCargando && <div className="card" style={{padding:14,marginTop:12,background:'#102b55',color:'#fff'}}>
+            {vistaPremios==='premios-gestion' && gestionPremiosVisible && !medallasCargando && <div className="card" style={{padding:14,marginTop:12,background:'#102b55',color:'#fff'}}>
               <strong style={{color:'#f4d36a'}}>Resumen de reconocimientos cargados</strong>
               <p>Registros de reconocimientos: {medallasDatos.registros.length} · Logros automáticos: {medallasDatos.automaticas.length} · Jugadores en Hall of Fame: {medallasDatos.salonFama.length}</p>
               <small>Recuento de las listas recibidas; no suma premios ni acredita títulos oficiales.</small>
@@ -12716,7 +12768,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               })()}
               <small>Memoria parcial de las listas cargadas, no balance deportivo ni económico anual.</small>
             </div>}
-            {mostrarFormularioMedalla && ['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) && (
+            {vistaPremios==='premios-gestion' && mostrarFormularioMedalla && gestionPremiosVisible && (
               <form className="card directiva-area-form medallas-conceder-form" onSubmit={concederMedallaManual} style={{padding:14,marginTop:12}}>
                 <style>{`.medallas-conceder-form > strong,.medallas-conceder-form label,.medallas-conceder-form .medallas-temporada-ayuda{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}.medallas-conceder-form .club-select-trigger,.medallas-conceder-form .club-select-trigger span,.medallas-conceder-form .club-select-placeholder{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}.medallas-conceder-form .club-select-option{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}`}</style>
                 <strong style={{color:"#ffffff",WebkitTextFillColor:"#ffffff"}}>Conceder reconocimiento manual</strong>
@@ -12755,6 +12807,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               </form>
             )}
 
+{['premios-reconocimientos','premios-gala','premios-fichas','premios-distinciones','premios-gestion'].includes(vistaPremios) && <>
             <div className="subtabs section-switcher" style={{marginTop:12}}>
               <button type="button" className={`subtab ${medallasTemporada==='actual'?'active':''}`} onClick={()=>setMedallasTemporada('actual')}>Temporada {medallasDatos.temporadaActual}</button>
               <button type="button" className={`subtab ${medallasTemporada==='todas'?'active':''}`} onClick={()=>setMedallasTemporada('todas')}>Histórico completo</button>
@@ -12764,6 +12817,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               {CATEGORIAS_VISIBLES_CLUB.map((cat,indice)=><button key={cat} type="button" className={`category-pill ${normalizarCategoria(medallasCategoria)===normalizarCategoria(cat)?'active':''}`} aria-pressed={normalizarCategoria(medallasCategoria)===normalizarCategoria(cat)} onClick={()=>setMedallasCategoria(cat)} style={{gridColumn:indice===0?'3 / span 2':indice===1?'5 / span 2':indice===2?'2 / span 2':'4 / span 2',gridRow:indice<2?1:2,width:'100%',minWidth:0,justifyContent:'center'}}><TextoConSignoGenero texto={cat}/></button>)}
             </div></div>
 
+</>}
+{vistaPremios==='premios-salon' && <>
             <section id="premios-salon" data-hall-destino tabIndex={-1} className="card altamira-salon-fama" style={{marginTop:14,padding:14,background:'radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%)',border:'1px solid rgba(202,170,53,.75)',color:'#ffffff'}}>
               <div style={{display:'flex',alignItems:'center',gap:9,flexWrap:'wrap'}}>
                 <span style={{fontSize:28}}>🏛️</span>
@@ -12809,6 +12864,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               ) : <p style={{fontSize:12,color:'#e2e8f0',margin:'12px 0 0'}}>Todavía no hay bajas históricas registradas para mostrar. Cuando existan registros reales, aparecerán aquí con sus reconocimientos vinculados.</p>}
             </section>
 
+</>}
+{vistaPremios==='premios-reconocimientos' && <>
             {(() => {
               const premiosActivos = [...(medallasDatos.registros||[]), ...(medallasDatos.automaticas||[])].filter(m =>
                 !m.archivado &&
@@ -12880,10 +12937,14 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               </section>;
             })()}
 
-            {medallasError && <p role="status" style={{color:'#000000',background:'#ffffff',border:'1px solid rgba(202,170,53,.45)',borderRadius:9,padding:'9px 11px',fontWeight:700,marginTop:10}}>{medallasError}</p>}
+</>}
+            {premiosRequierenDatos && medallasError && <p role="status" style={{color:'#000000',background:'#ffffff',border:'1px solid rgba(202,170,53,.45)',borderRadius:9,padding:'9px 11px',fontWeight:700,marginTop:10}}>{medallasError}</p>}
+{['premios-fichas','premios-reconocimientos','premios-gala','premios-gestion'].includes(vistaPremios) && <>
             <div id="premios-fichas" data-hall-destino tabIndex={-1}>
             <React.Suspense fallback={<p role="status" className="info-card-sub">Cargando reconocimientos…</p>}>
               <PremiosPanelComplementario
+                key={vistaPremios}
+                vistaPremios={vistaPremios}
                 onEliminarRetirado={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) ? eliminarMedallaRetirada : undefined}
                 eliminandoRetirado={guardandoMedalla}
                 mostrarAvisoClub={mostrarAlerta}
@@ -12899,11 +12960,13 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               />
             </React.Suspense>
             </div>
+</>}
+{(vistaPremios==='premios-reconocimientos'||(vistaPremios==='premios-gestion'&&gestionPremiosVisible)) && <>
             <div id="premios-reconocimientos" data-hall-destino tabIndex={-1} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginTop:12}}>
               <strong style={{color:'#000000'}}>Reconocimientos por jugador/a</strong>
               <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
-                <button type="button" className="btn-rsvp" onClick={cargarMedallasClub} disabled={medallasCargando}>{medallasCargando?'Actualizando…':'Actualizar'}</button>
-                {['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) && <button type="button" className="btn-rsvp" onClick={actualizarLogrosAutomaticos} disabled={guardandoMedalla}>{guardandoMedalla?'Calculando logros…':'Actualizar logros automáticos'}</button>}
+                <button type="button" className="btn-rsvp premios-boton-actualizar" onClick={cargarMedallasClub} disabled={medallasCargando}>{medallasCargando?'Actualizando…':'Actualizar'}</button>
+                {['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) && <button type="button" className="btn-rsvp premios-boton-actualizar" onClick={actualizarLogrosAutomaticos} disabled={guardandoMedalla}>{guardandoMedalla?'Calculando logros…':'Actualizar logros automáticos'}</button>}
               </div>
             </div>
             {medallasCargando && <p className="info-card-sub">Cargando reconocimientos del club…</p>}
@@ -12932,6 +12995,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               ) : <div className="card empty-state-card" style={{marginTop:9,background:'#ffffff',color:'#000000'}}>Todavía no hay medallas concedidas para esta selección. ¡Los primeros reconocimientos están por llegar!</div>;
             })()}
 
+</>}
+{vistaPremios==='premios-gestion'&&gestionPremiosVisible && <>
             {(() => {
               const retirados = [...(medallasDatos.registros||[]), ...(medallasDatos.automaticas||[])].filter(m =>
                 Boolean(m.archivado) &&
@@ -12948,19 +13013,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                     </div>
                     <strong style={{fontSize:18,color:'#f4d36a'}}>{retirados.length}</strong>
                   </div>
-                  <style>{`
-                html body #root .medallas-ranking-lista .medallas-ranking-fila.medallas-ranking-fila.medallas-ranking-fila, html body #root .premios-retirados-panel .premios-retirados-fila.premios-retirados-fila.premios-retirados-fila, html body #root .premios-retirados-panel .premios-retirados-toggle.premios-retirados-toggle.premios-retirados-toggle { background:radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%) !important; background-color:#102b4e !important; background-image:radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%) !important; color:#fff !important; -webkit-text-fill-color:#fff !important; border:1px solid #caaa35 !important; }
-                html body #root .medallas-ranking-lista .medallas-ranking-fila.medallas-ranking-fila.medallas-ranking-fila *, html body #root .premios-retirados-panel .premios-retirados-fila.premios-retirados-fila.premios-retirados-fila *, html body #root .premios-retirados-panel .premios-retirados-toggle.premios-retirados-toggle.premios-retirados-toggle * { color:#fff !important; -webkit-text-fill-color:#fff !important; }
-                html body #root .medallas-ranking-lista .medallas-ranking-fila.medallas-ranking-fila.medallas-ranking-fila .premios-resumen-nombre, html body #root .premios-retirados-panel .premios-retirados-fila.premios-retirados-fila.premios-retirados-fila .premios-retirados-nombre { color:#caaa35 !important; -webkit-text-fill-color:#caaa35 !important; }
-                html body #root .premios-retirados-panel .premios-retirados-fila.premios-retirados-fila.premios-retirados-fila .premios-retirados-etiqueta { background:#991b1b !important; color:#fff !important; -webkit-text-fill-color:#fff !important; }
-              html body #root .premios-retirados-panel .premios-retirados-toggle.premios-retirados-toggle.premios-retirados-toggle span, html body #root .premios-retirados-panel .premios-retirados-fila.premios-retirados-fila.premios-retirados-fila div, html body #root .premios-retirados-panel .premios-retirados-fila.premios-retirados-fila.premios-retirados-fila strong, html body #root .premios-retirados-panel .premios-retirados-fila.premios-retirados-fila.premios-retirados-fila span:not(.premios-retirados-etiqueta), html body #root .medallas-ranking-lista .medallas-ranking-fila.medallas-ranking-fila.medallas-ranking-fila * { background:transparent !important; background-color:transparent !important; background-image:none !important; }
 
- @media screen {
- html body #root .medallas-club-section .medallas-galeria-tarjeta.medallas-galeria-tarjeta, html body #root .medallas-club-section .premios-guia-medallas.premios-guia-medallas {background:radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%) !important; border:1px solid #caaa35 !important; color:#fff !important; -webkit-text-fill-color:#fff !important;}
- html body #root .medallas-club-section .medallas-galeria-tarjeta.medallas-galeria-tarjeta div, html body #root .medallas-club-section .premios-guia-medallas.premios-guia-medallas :is(ul,li,strong,p) {background:transparent !important; color:#fff !important; -webkit-text-fill-color:#fff !important; opacity:1 !important;}
- html body #root .medallas-club-section .medallas-galeria-tarjeta.medallas-galeria-tarjeta :is(.medallas-galeria-titulo,.medallas-galeria-jugador), html body #root .medallas-club-section .premios-guia-medallas.premios-guia-medallas strong {color:#caaa35 !important; -webkit-text-fill-color:#caaa35 !important;}
- }
- `}</style>
                   <button
                     type="button"
                     className="btn-rsvp premios-retirados-toggle"
@@ -12995,6 +13048,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               );
             })()}
 
+</>}
+{vistaPremios==='premios-distinciones' && <>
             <section id="premios-distinciones" data-hall-destino tabIndex={-1} className="card" style={{marginTop:14,padding:13,background:'radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%)',border:'1px solid rgba(202,170,53,.65)',color:'#fff'}}>
               <strong className="premios-texto-dorado" style={{color:'#f4d36a',fontSize:16}}>🏆 Distinciones de temporada</strong>
               <p style={{fontSize:11,color:'#e2e8f0',margin:'5px 0 10px'}}>Reconocimientos especiales para cerrar cada temporada. Se conceden manualmente por el cuerpo técnico, con motivo y temporada guardados.</p>
@@ -13005,6 +13060,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               })()}
             </section>
 
+</>}
+{(vistaPremios==='premios-reconocimientos'||(vistaPremios==='premios-gestion'&&gestionPremiosVisible)) && <>
             <h3 style={{color:'#000000',margin:'18px 0 9px'}}>Galería de reconocimientos</h3>
             {(() => {
               const lista = [...(medallasDatos.registros||[]), ...(medallasDatos.automaticas||[])].filter(m=>!m.archivado).filter(m=>
@@ -13029,6 +13086,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 </div>
               ) : <div className="card empty-state-card" style={{background:'#ffffff',color:'#000000'}}>Aún no hay reconocimientos en esta temporada o categoría.</div>;
             })()}
+</>}
+{vistaPremios==='premios-guia' && <>
             <div id="premios-guia" data-hall-destino tabIndex={-1} className="card premios-guia-medallas" style={{marginTop:14,padding:12}}>
               <strong className="premios-texto-dorado" style={{color:'#f4d36a'}}>Cómo se consiguen las medallas automáticas</strong>
               <ul style={{paddingLeft:18,margin:'8px 0 0',fontSize:12,lineHeight:1.6}}>
@@ -13043,6 +13102,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               </ul>
               <p style={{fontSize:11,opacity:.72,marginBottom:0}}>Las confirmaciones «Asisto / No asisto» no cuentan. Los premios automáticos se calculan con registros reales de asistencia del club. Los hitos deportivos se conceden manualmente hasta disponer de un recuento fiable de actas.</p>
             </div>
+</>}
           </section>
         )}
 

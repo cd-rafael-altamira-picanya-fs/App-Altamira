@@ -576,7 +576,7 @@ const ajustarMarcoDiploma = marco => {
 
 export default function PremiosPanelComplementario({
   registros = [], automaticas = [], temporadaActual = '2026/27',
-  categoria = 'todo', temporada = 'actual', ultimaActualizacion = '', mostrarAvisoClub, partidosPremios = [], obtenerActaPremio, soloVitrina = false, detallesGolesPremios, onEliminarRetirado, eliminandoRetirado = false
+  categoria = 'todo', temporada = 'actual', ultimaActualizacion = '', mostrarAvisoClub, partidosPremios = [], obtenerActaPremio, soloVitrina = false, vistaPremios = 'todas', detallesGolesPremios, onEliminarRetirado, eliminandoRetirado = false
 }) {
   const [premioAbierto, setPremioAbierto] = useState(null);
   const artePremioRef = useRef(null);
@@ -955,6 +955,7 @@ export default function PremiosPanelComplementario({
           .premios-panel-adaptable :is(.premios-no-print,.premios-ficha-jugador,.premios-historial-fila) :is(button,input:not([type=checkbox]):not([type=radio]),select,textarea) { min-width:0; max-width:100%; min-height:44px; box-sizing:border-box; }
           .premios-panel-adaptable :is(.premios-no-print,.premios-ficha-jugador,.premios-historial-fila) :is(button,summary) { white-space:normal; overflow-wrap:anywhere; touch-action:manipulation; }
           html body .premios-panel-adaptable .premios-ficha-jugador button.btn-rsvp.premios-no-print { min-height:44px !important; white-space:normal !important; }
+          html body #root .premios-panel-adaptable .premios-ficha-jugador details.premios-no-print > summary {color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;}
           .premios-panel-adaptable .premios-no-print :is(button,summary,a,input,select,textarea):focus-visible { outline:2px solid #f4d36a; outline-offset:2px; }
         }
         /* Estilo corporativo de las tarjetas de reconocimientos, independiente del diploma. */
@@ -1214,6 +1215,7 @@ export default function PremiosPanelComplementario({
         }
       `}</style>
       {!soloVitrina && <>
+{['todas','premios-gestion'].includes(vistaPremios) && <>
       <section className="card" style={{padding:13,background:'radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%)',border:'1px solid rgba(202,170,53,.7)',color:'#fff'}}>
         <strong className="premios-texto-dorado" style={{color:'#f4d36a'}}>🏆 Resumen de temporada · {temporada === 'todas' ? 'Todas las temporadas' : temporadaActual}</strong>
         <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(105px,1fr))',gap:8,marginTop:10}}>
@@ -1227,11 +1229,15 @@ export default function PremiosPanelComplementario({
         <p style={{fontSize:10,color:'#dbeafe',margin:'9px 0 0'}}>Los reconocimientos se muestran como agradecimientos individuales; no se establece una competición entre compañeros.</p>
       </section>
 
+</>}
+{['todas','premios-reconocimientos'].includes(vistaPremios) && <>
       <LegadoAltamira registros={premiosFiltrados}/>
       <ReconocimientosPeriodo registros={premiosFiltrados} abrirPremio={setPremioAbierto}/>
       <PodioJornada registros={premiosFiltrados} abrirPremio={setPremioAbierto}/>
       <TrofeoVestuario registros={premiosFiltrados} abrirPremio={setPremioAbierto}/>
-      <GalaAnualAltamira registros={premiosFiltrados} temporadaActual={temporadaActual} abrirPremio={setPremioAbierto}/>
+</>}
+      {['todas','premios-gala'].includes(vistaPremios)&&<GalaAnualAltamira registros={premiosFiltrados} temporadaActual={temporadaActual} abrirPremio={setPremioAbierto}/>}
+{['todas','premios-gestion'].includes(vistaPremios) && <>
       <section className="card premios-panel-claro" style={{padding:13,background:'#fff',color:'#111827'}}>
         <strong>📡 Estado de sincronización de premios</strong>
         <div className="premios-estado-sincronizacion" style={{padding:10,borderRadius:9,background:'#f1f5f9',fontSize:11,color:'#111827'}}>
@@ -1248,6 +1254,8 @@ export default function PremiosPanelComplementario({
         </div> : <p style={{fontSize:11,color:'#ffffff'}}>Todavía no hay reconocimientos activos en esta selección.</p>}
       </section>
 
+</>}
+{['todas','premios-fichas'].includes(vistaPremios) && <>
       <section className="card premios-panel-claro" style={{padding:13,background:'#fff',color:'#111827'}}>
         <strong>👥 Fichas individuales de reconocimiento</strong>
         <p style={{fontSize:10,color:'#64748b',margin:'4px 0 8px'}}>Orden alfabético, sin posiciones ni clasificación competitiva.</p>
@@ -1265,6 +1273,7 @@ export default function PremiosPanelComplementario({
         </div> : <p style={{fontSize:11,color:'#64748b'}}>No hay jugadores reconocidos en esta selección.</p>}
       </section>
 
+</>}
       </>}
       {jugadorDiploma && <section className="card premios-panel-diploma" style={{width:'100%',maxWidth:'100%',minWidth:0,boxSizing:'border-box',overflow:'hidden',padding:14,background:"#fff",color:"#102b4e",border:"2px solid #caaa35"}}>
         <div className="premios-diploma-print premios-diploma-modelo1">
@@ -1318,7 +1327,7 @@ export default function PremiosPanelComplementario({
         <div className="premios-no-print" style={{display:"flex",gap:8,flexWrap:"wrap",marginTop:10}}><button type="button" className="btn-primary" onClick={()=>exportarDiploma(false,true)}>Imprimir / Guardar como PDF</button><button type="button" className="btn-primary" onClick={()=>exportarDiploma(false)}>Descargar diploma</button><button type="button" className="btn-rsvp" onClick={()=>exportarDiploma(true)}>Compartir diploma</button><button type="button" className="btn-rsvp" onClick={() => setJugadorDiploma(null)}>Cerrar diploma</button></div>
       </section>}
 
-      {!soloVitrina && <><section className="card premios-historial-panel" style={{padding:13,background:'radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%)',border:'1px solid #caaa35',color:'#000000'}}>
+      {!soloVitrina && ['todas','premios-reconocimientos','premios-gestion'].includes(vistaPremios) && <><section className="card premios-historial-panel" style={{padding:13,background:'radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%)',border:'1px solid #caaa35',color:'#000000'}}>
         <strong>🕘 Historial de reconocimientos</strong>
         {premiosFiltrados.length ? <div style={{display:'grid',gap:8,marginTop:9}}>
           {[...premiosFiltrados].sort((a,b) => (fechaSegura(b.fecha || b.retiradoEn)?.getTime() || 0) - (fechaSegura(a.fecha || a.retiradoEn)?.getTime() || 0)).map(p => {
