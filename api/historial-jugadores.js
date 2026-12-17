@@ -89,6 +89,24 @@ async function authorizeAttendance(req, adminAuth, requireManagement = false) {
   };
 }
 
+// El correo verificado acredita la cuenta, no la pertenencia al club.
+async function perteneceClubPremios(db,user){
+  if(esGestionCompartida(user.management?.profileId))return true;
+  if(user.management||!user.uid)return false;
+  return db.runTransaction(async tx=>{
+    const perfiles=await tx.get(db.collection('perfiles').where('authUid','==',user.uid).limit(2));
+    if(perfiles.size!==1||perfiles.docs[0].data().rol!=='Jugador')return false;
+    const perfil=perfiles.docs[0],inv=(await tx.get(db.collection('vinculos_convocatorias_perfiles').doc(perfil.id))).data();
+    const jugadorId=cleanPartidoId(inv?.jugadorId);
+    if(!jugadorId||inv?.estado!=='activo')return false;
+    const v=(await tx.get(db.collection('vinculos_convocatorias_privados').doc(jugadorId))).data();
+    const j=(await tx.get(db.collection('plantilla').doc(jugadorId))).data();
+    return v?.estado==='activo'&&v.perfilId===perfil.id&&v.authUid===user.uid&&!!j&&
+      !/directiva|entrenador|reserva|delegado|staff|tecnico/i.test(String(j.rol||''))&&
+      Object.values(CATEGORIAS_RETOS).some(c=>categoriaConvocatoria(c)===categoriaConvocatoria(j.categoria));
+  });
+}
+
 function cleanPartidoId(value) {
   const id = String(value || '').trim();
   return /^[a-zA-Z0-9_-]{1,180}$/.test(id) ? id : '';
@@ -825,11 +843,11 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true,vinculado:true,jugadorId,registros});
     }
 
-    // Premios y medallas: colección independiente. La galería es visible para
-    // cualquier usuario verificado; conceder o retirar requiere sesión de gestión.
+    // Galería interna: solo gestión autorizada o jugador con ficha vinculada activa.
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'medallas') {
       const user = await authorizeAttendance(req, auth, false);
       if (user.error) return res.status(403).json({ error: user.error });
+      if(!await perteneceClubPremios(db,user))return res.status(403).json({error:'La galería es privada del club. Solicita a Directiva la vinculación de tu ficha deportiva.'});
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management?.profileId || '', actorRole:user.management?.rol || 'Jugador', action:'consultar_medallas', resource:'medallas_jugadores', resourceId:'galeria' });
 
       // Lectura original de premios automáticos: se calculan al consultar la galería,
@@ -1592,6 +1610,7 @@ export default async function handler(req, res) {
       const gestion=['directiva','dani','sergio'].includes(user.management?.profileId),q=escritura?req.body:req.query;
       const temporada=String(q.temporada||''),categoria=String(q.categoria||''),individual=q.ambito==='individual';
       if(!temporadaValidaReto(temporada)||!['individual','colectivo'].includes(q.ambito)||(!individual&&!Object.hasOwn(CATEGORIAS_RETOS,categoria)))return res.status(400).json({error:'Temporada, ámbito o categoría no válidos.'});
+      if(!escritura&&!individual&&!await perteneceClubPremios(db,user))return res.status(403).json({error:'Consulta reservada a miembros del club con ficha vinculada.'});
       let jugadorId='';
       if(individual){
         if(gestion){jugadorId=cleanPartidoId(q.jugadorId);}
@@ -1695,6 +1714,7 @@ export default async function handler(req, res) {
       if(user.error)return res.status(403).json({error:user.error});
       const gestion=['directiva','dani','sergio'].includes(user.management?.profileId),temporada=String(q.temporada||''),categoria=String(q.categoria||'');
       if(!temporadaValidaReto(temporada)||!Object.hasOwn(CATEGORIAS_RETOS,categoria))return res.status(400).json({error:'Temporada o categoría no válidas.'});
+      if(!escribir&&!await perteneceClubPremios(db,user))return res.status(403).json({error:'Álbum privado del club. Solicita a Directiva la vinculación de tu ficha.'});
       const col=db.collection('album_altamira').doc(temporada.replace('/','-')).collection('categorias').doc(categoria).collection('recuerdos');
       if(!escribir){
         const snap=await col.limit(101).get();
@@ -1725,6 +1745,7 @@ export default async function handler(req, res) {
       if(user.error)return res.status(403).json({error:user.error});
       const q=escritura?req.body:req.query,temporada=String(q.temporada||'');
       if(!temporadaValidaReto(temporada))return res.status(400).json({error:'Temporada no válida.'});
+      if(!escritura&&!await perteneceClubPremios(db,user))return res.status(403).json({error:'Palmarés reservado a miembros del club con ficha vinculada.'});
       const coleccion=db.collection('palmares_altamira').doc(temporada.replace('/','-')).collection('titulos');
       if(!escritura){
         const snap=await coleccion.limit(201).get();
@@ -1774,6 +1795,7 @@ export default async function handler(req, res) {
           }
           if(!jugadorId)return res.status(400).json({error:'Selecciona un jugador.'});
         }else if(ambito!=='colectivo')return res.status(400).json({error:'Ámbito no válido.'});
+        if(ambito==='colectivo'&&!await perteneceClubPremios(db,user))return res.status(403).json({error:'Retos colectivos reservados a miembros del club con ficha vinculada.'});
         const query=ambito==='individual'?base.collection('individuales').where('jugadorId','==',jugadorId):base.collection('colectivos');
         const snap=await query.limit(301).get();
         if(snap.size>300)return res.status(409).json({error:'Demasiados retos; se requiere paginación segura.'});
