@@ -1,4 +1,4 @@
-import { extraerArbitrosActa, conservarArbitrosActa, datosParticipacionActa, tipoTarjetaActa, golPropiaPuerta, detectarIncidenciasActa, conservarIncidenciasActa } from '../src/actas-ffcv.js';
+import { extraerArbitrosActa, conservarArbitrosActa, datosParticipacionActa, tipoTarjetaActa, golPropiaPuerta, detectarIncidenciasActa, conservarIncidenciasActa, conservarTarjetasActa } from '../src/actas-ffcv.js';
 const URL_PARTIDO_J3_FFCV =
   'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=26577319#alineaciones';
 
@@ -3700,7 +3700,8 @@ function combinarConCalendarioBase(basePartidos, partidosDetectados, categoria, 
         const visitante = Array.isArray(nuevo.visitante) && nuevo.visitante.length ? nuevo.visitante : (Array.isArray(previo.visitante) ? previo.visitante : []);
         return local.length || visitante.length ? { local, visitante } : null;
       })(),
-      tarjetas: det.tarjetas || basePt.tarjetas || null,
+      tarjetas: conservarTarjetasActa(det.tarjetas, basePt.tarjetas),
+       revisionDisciplinaActa: det.revisionDisciplinaActa || basePt.revisionDisciplinaActa || null,
       arbitros: conservarArbitrosActa(det.arbitros, basePt.arbitros),
       incidenciasActa: conservarIncidenciasActa(det.incidenciasActa, basePt.incidenciasActa),
       actaLocal: det.actaLocal || basePt.actaLocal || null,
@@ -4552,7 +4553,7 @@ async function leerResultadosJornadaFfcv(body) {
     const porCodigo=new Map((lecturaActas.partidos||[]).map(p=>[String(p.codActa||''),p]));
     for(const j of jornadasFinales)j.partidos=(j.partidos||[]).map(p=>{
       const e=porCodigo.get(String(p.codActa||''));if(!e||e===p)return p;
-      return {...p,...(e.resultado?{resultado:e.resultado}:{}),...(e.actaLocal?{actaLocal:e.actaLocal}:{}),...(e.actaVisitante?{actaVisitante:e.actaVisitante}:{}),...(e.goleadores?{goleadores:e.goleadores}:{}),...(e.tarjetas?{tarjetas:e.tarjetas}:{}),...(e.arbitros?{arbitros:e.arbitros}:{}),...(e.incidenciasActa?{incidenciasActa:e.incidenciasActa}:{}),...(e.fuenteActa?{fuenteActa:e.fuenteActa}:{})};
+      return {...p,...(e.resultado?{resultado:e.resultado}:{}),...(e.actaLocal?{actaLocal:e.actaLocal}:{}),...(e.actaVisitante?{actaVisitante:e.actaVisitante}:{}),...(e.goleadores?{goleadores:e.goleadores}:{}),...(e.tarjetas?{tarjetas:conservarTarjetasActa(e.tarjetas,p.tarjetas)}:{}),...(e.revisionDisciplinaActa?{revisionDisciplinaActa:e.revisionDisciplinaActa}:{}),...(e.arbitros?{arbitros:e.arbitros}:{}),...(e.incidenciasActa?{incidenciasActa:e.incidenciasActa}:{}),...(e.fuenteActa?{fuenteActa:e.fuenteActa}:{})};
     });
   }
 
@@ -4832,27 +4833,37 @@ function diagnosticarEventosGolesActaFfcv(fuenteActa) {
 }
 
 function extraerTarjetasActaFfcv(obj) {
- const salida={local:[],visitante:[]};
+ const fuentes=[],vistas=new Set();
+ const ladoClave=k=>/visitante|equipo2/i.test(k)?'visitante':/local|equipo1/i.test(k)?'local':'';
+ const disciplina=/tarjet|amonest|expulsi|sancion/i;
  const visitar=(o,lado='',ruta='',nivel=0)=>{
-  if(!o||typeof o!=='object'||nivel>12)return;
+  if(nivel>12||!o)return;
+  if(typeof o==='string'&&disciplina.test(ruta)&&/^[\[{]/.test(o.trim())){try{visitar(JSON.parse(o),lado,ruta,nivel+1);}catch{}return;}
+  if(typeof o!=='object'||vistas.has(o))return;vistas.add(o);
   if(Array.isArray(o)){
-   if(lado && /tarjet|amonest|expulsion/i.test(ruta)){
-    const eventos=o.flatMap(x=>{
-     if(!x||typeof x!=='object')return [];
-     const leer=ks=>buscarCampoObjetoActaFfcv(x,ks,{texto:true});
-     const nombre=String(leer(['nombre_jugador','nombre_visible','nombre_real','nombre','jugador'])||'').trim();
-     const tarjeta=tipoTarjetaActa(leer(['tipo_tarjeta','tarjeta','tipo','sancion']),ruta);
-     return nombre&&tarjeta?[{nombre,tarjeta,minuto:String(leer(['minuto','minuto_tarjeta','min'])??'').trim()}]:[];
-    });
-    if(eventos.length>salida[lado].length)salida[lado]=eventos;
+   const eventos={local:[],visitante:[]};
+   for(const x of o){
+    if(!x||typeof x!=='object'||Array.isArray(x))continue;
+    const leer=ks=>buscarCampoObjetoActaFfcv(x,ks,{texto:true});
+    const tipo=leer(['tipo_tarjeta','tarjeta','tipo_amonestacion','tipo_sancion','sancion','tipo_evento','tipo']);
+    const tarjeta=tipoTarjetaActa(tipo,disciplina.test(ruta)?ruta:'');
+    if(!tarjeta||(!disciplina.test(ruta)&&!/(evento|incidenc)/i.test(ruta)))continue;
+    const ladoEvento=ladoClave(leer(['lado','condicion','equipo','tipo_equipo','local_visitante']))||lado;
+    if(!ladoEvento)continue;
+    const nombre=String(leer(['nombre_jugador','nombre_visible','nombre_real','nombre_tecnico','nombre_persona','nombre_completo','nombre','jugador','tecnico'])||'').trim();
+    if(!nombre)continue;
+    const dorsal=String(leer(['dorsal','numero_camiseta','numero_dorsal','dorsal_jugador'])||'').trim();
+    const minuto=String(leer(['minuto','minuto_tarjeta','minuto_amonestacion','min'])??'').trim();
+    eventos[ladoEvento].push({nombre,tarjeta,minuto,...(dorsal?{dorsal}:{})});
    }
+   fuentes.push(eventos);
    for(const x of o)visitar(x,lado,ruta,nivel+1);
    return;
   }
-  for(const [k,v] of Object.entries(o))visitar(v,/visitante|equipo2/i.test(k)?'visitante':/local|equipo1/i.test(k)?'local':lado,ruta+'.'+k,nivel+1);
+  for(const [k,v] of Object.entries(o))visitar(v,ladoClave(k)||lado,ruta+'.'+k,nivel+1);
  };
  visitar(obj);
- return salida.local.length||salida.visitante.length?salida:null;
+ return conservarTarjetasActa(...fuentes);
 }
 
 export function extraerActaCompletaFfcv(fuenteActa,equipoLocalEsperado,equipoVisitanteEsperado){
@@ -4933,7 +4944,7 @@ async function consultarActasDirectasFfcv(partidos,categoria,concurrencia=1){
     const esperados = Number(marcadorOficial[i+1]);
     return esperados === 0 ? (!lista || (Array.isArray(lista) && lista.length === 0)) : Array.isArray(lista) && lista.length === esperados && lista.every(g => String(g.nombre || '').trim() && String(g.minutos ?? '').trim());
   }));
-  if(plantillaCompleta(p.actaLocal)&&plantillaCompleta(p.actaVisitante)&&golesCompletos)continue;
+  if(plantillaCompleta(p.actaLocal)&&plantillaCompleta(p.actaVisitante)&&golesCompletos&&p.revisionDisciplinaActa===2)continue;
   // No descargar actas de encuentros todavía pendientes: reduce peticiones y evita
   // consumir API en fichas que aún no contienen alineaciones ni goles definitivos.
   if(String(p.estado||'').toLowerCase()==='pendiente'&&!p.resultado)continue;
@@ -4963,7 +4974,7 @@ async function consultarActasDirectasFfcv(partidos,categoria,concurrencia=1){
    debug.detalles.push({jornada:p.jornada,codActa:p.codActa||'',local:esperado.local,visitante:esperado.visitante,resultado:lectura.resultado||'',jugadoresLocal:lectura.recuento?.local||0,jugadoresVisitante:lectura.recuento?.visitante||0,golesDetectados:goles,motivo:lectura.motivo||'',diagnosticoDescarga:descarga.diagnostico});
    if(!lectura.resultado&&!plantilla&&!lectura.goleadores){debug.errores.push({jornada:p.jornada,local:esperado.local,visitante:esperado.visitante,motivo:lectura.motivo||'El acta no contiene datos interpretables.'});}
    else{
-    salida[idx]={...p,...(lectura.resultado?{resultado:lectura.resultado,fuenteResultado:'Acta oficial FFCV'}:{}),estado:'jugados',...(lectura.actaLocal?{actaLocal:lectura.actaLocal}:{}),...(lectura.actaVisitante?{actaVisitante:lectura.actaVisitante}:{}),...(lectura.goleadores?{goleadores:lectura.goleadores}:{}),...(lectura.tarjetas?{tarjetas:lectura.tarjetas}:{}),...(lectura.arbitros?{arbitros:lectura.arbitros}:{}),...(lectura.incidenciasActa?{incidenciasActa:lectura.incidenciasActa}:{}),fuenteActa:'Acta oficial FFCV'};
+    salida[idx]={...p,...(lectura.resultado?{resultado:lectura.resultado,fuenteResultado:'Acta oficial FFCV'}:{}),estado:'jugados',...(lectura.actaLocal?{actaLocal:lectura.actaLocal}:{}),...(lectura.actaVisitante?{actaVisitante:lectura.actaVisitante}:{}),...(lectura.goleadores?{goleadores:lectura.goleadores}:{}),...(lectura.tarjetas?{tarjetas:conservarTarjetasActa(lectura.tarjetas,p.tarjetas)}:{}),...(lectura.resultado?{revisionDisciplinaActa:2}:{}),...(lectura.arbitros?{arbitros:lectura.arbitros}:{}),...(lectura.incidenciasActa?{incidenciasActa:lectura.incidenciasActa}:{}),fuenteActa:'Acta oficial FFCV'};
     if(lectura.resultado)debug.actualizados++;
     if(plantilla)debug.actasConPlantilla++;else debug.actasSinPlantilla++;
     if(goles)debug.actasConGoles++;
@@ -5134,6 +5145,7 @@ export default async function handler(req, res) {
           actaLocal: lecturaDirecta.actaLocal || null, actaVisitante: lecturaDirecta.actaVisitante || null,
           goleadores: lecturaDirecta.goleadores || null,
           tarjetas: lecturaDirecta.tarjetas || null,
+          revisionDisciplinaActa: lecturaDirecta.resultado ? 2 : null,
           arbitros: lecturaDirecta.arbitros || null,
           incidenciasActa: lecturaDirecta.incidenciasActa || null,
           diagnosticoEventosGoles: diagnosticarEventosGolesActaFfcv(descargaDirecta.html),
@@ -5504,7 +5516,8 @@ export default async function handler(req, res) {
             actaLocal: oficial.actaLocal || previo.actaLocal || null,
             actaVisitante: oficial.actaVisitante || previo.actaVisitante || null,
             goleadores: oficial.goleadores || previo.goleadores || null,
-            tarjetas: oficial.tarjetas || previo.tarjetas || null,
+            tarjetas: conservarTarjetasActa(oficial.tarjetas, previo.tarjetas),
+            revisionDisciplinaActa: oficial.revisionDisciplinaActa || previo.revisionDisciplinaActa || null,
             arbitros: conservarArbitrosActa(oficial.arbitros, previo.arbitros),
             incidenciasActa: conservarIncidenciasActa(oficial.incidenciasActa, previo.incidenciasActa),
             ...(oficial.fuenteActa ? { fuenteActa: oficial.fuenteActa } : {})
