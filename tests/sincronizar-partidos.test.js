@@ -171,3 +171,23 @@ test('acta combina eventos disciplinarios mixtos con lado explícito y campos JS
  assert.equal(r.tarjetas.local[0].dorsal,'4');
  assert.deepEqual(r.tarjetas.visitante,[{nombre:'Jugador V',tarjeta:'roja',minuto:'22'}]);
 });
+
+test('cronología ordena los nueve goles y tres tarjetas por minuto sin perder goles simultáneos',async()=>{
+ const {construirCronologiaActa}=await import('../src/actas-ffcv.js');
+ const goles={local:[{nombre:'Local 1',minutos:"9'"},{nombre:'Local 2',minutos:"13'"},{nombre:'Local 3',minutos:"13'"},{nombre:'Local 4',minutos:"26'"}],visitante:[{nombre:'Visitante 1',minutos:"24', 41'"},{nombre:'Visitante 2',minutos:"32'"},{nombre:'Visitante 3',minutos:"35'"},{nombre:'Visitante 4',minutos:"48'"}]};
+ const tarjetas={local:[{nombre:'Local 5',tarjeta:'amarilla',minuto:'47'}],visitante:[{nombre:'Visitante 5',tarjeta:'amarilla',minuto:'17'},{nombre:'Visitante 6',tarjeta:'amarilla',minuto:'37'}]};
+ const eventos=construirCronologiaActa(goles,tarjetas);
+ assert.deepEqual(eventos.map(x=>x.orden),[9,13,13,17,24,26,32,35,37,41,47,48]);
+ assert.equal(eventos.filter(x=>x.tipo==='gol').length,9);
+ assert.equal(eventos.filter(x=>x.tipo==='amarilla').length,3);
+ assert.equal(eventos[3].lado,'visitante');
+ assert.equal(eventos[10].lado,'local');
+});
+test('cronología conserva expulsiones, propia puerta, descuento y minutos desconocidos',async()=>{
+ const {construirCronologiaActa}=await import('../src/actas-ffcv.js');
+ const eventos=construirCronologiaActa({local:[{nombre:'A',minutos:"40+2'",ownGoal:true},{nombre:'B'}]}, {visitante:[{nombre:'C',tarjeta:'doble_amarilla',minuto:'40+1'},{nombre:'D',tarjeta:'roja',minuto:'39'}]});
+ assert.deepEqual(eventos.map(x=>x.tipo),['roja','doble_amarilla','gol','gol']);
+ assert.equal(eventos[2].ownGoal,true);
+ assert.equal(eventos[3].orden,Infinity);
+ assert.equal(construirCronologiaActa(null,null).length,0);
+});
