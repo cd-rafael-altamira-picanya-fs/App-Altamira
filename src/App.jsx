@@ -1,3 +1,4 @@
+import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { jugadoresCertificables, seleccionarJugadorCertificado } from './certificados-jugador.js';
 import { descargarExcelResumen } from './exportar-resumen-excel.js';
 import { LIMITES_FIRESTORE, calcularConsumoFirestore } from './consumo-firebase.js';
@@ -13674,7 +13675,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
 
             {perfilSubtab === 'directiva-pizarra' && sesionIniciada && isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && <PizarraTacticaAltamira />}
 
-            {(['directiva-tareas','directiva-documentos','directiva-economia','directiva-seguimiento','directiva-agenda'].includes(perfilSubtab) || Boolean(AREAS_GESTION_DIRECTIVA[perfilSubtab])) && isAdmin && (perfilSubtab === 'directiva-tareas' ? perfil?.gestionProfileId === 'directiva' : ['directiva','dani','sergio'].includes(perfil?.gestionProfileId)) && (
+            {(['directiva-tareas','directiva-documentos','directiva-economia','directiva-seguimiento','directiva-agenda'].includes(perfilSubtab) || Boolean(AREAS_GESTION_DIRECTIVA[perfilSubtab])) && isAdmin && esGestionCompartida(perfil?.gestionProfileId) && (
               <section className="gestion-colaboraciones-panel">
                 <div className="card gestion-colaboraciones-cabecera">
                   <div className="info-card-title"><Shield size={19}/> Área de gestión de Directiva</div>
@@ -14189,7 +14190,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 <button type="button" className="btn-primary" onClick={()=>setPerfilSubtab('panel-directiva')}>Volver al Panel Directiva</button>
               </section>
             )}
-            {perfilSubtab === 'directiva-convocatorias' && isAdmin && perfil?.gestionProfileId === 'directiva' && (
+            {perfilSubtab === 'directiva-convocatorias' && isAdmin && esGestionCompartida(perfil?.gestionProfileId) && (
               <PanelConvocatoriasClub partidos={partidosLista} jugadores={plantilla} perfiles={perfilesClub} />
             )}
             {perfilSubtab === 'mi-perfil' && (

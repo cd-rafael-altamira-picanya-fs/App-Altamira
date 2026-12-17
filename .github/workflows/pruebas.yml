@@ -47,5 +47,7 @@ jobs:
         run: node --test tests/certificados-jugador.test.mjs
       - name: Probar recordatorios privados de cuotas
         run: npm run test:cuotas
+      - name: Probar gestión compartida autorizada
+        run: node --test tests/gestion-compartida.test.mjs
       - name: Compilar aplicacion
         run: npm run build

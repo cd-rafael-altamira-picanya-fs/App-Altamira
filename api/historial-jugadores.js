@@ -1,3 +1,4 @@
+import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { readManagementCookie } from '../server/management-session.js';
 import { validarCambioEvento } from '../server/eventos-deportivos.js';
 import { validarDuracionEntrenamiento } from '../server/planes-entrenamiento.js';
@@ -1399,11 +1400,11 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true,registros});
     }
 
-    // Tareas de Directiva: colección aislada, con acceso exclusivo al perfil Directiva.
+    // Tareas de Directiva: colección aislada, con acceso a los tres perfiles autorizados.
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'tareas-directiva') {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({ error: user.error });
-      if (user.management?.profileId !== 'directiva') return res.status(403).json({ error: 'Solo Directiva puede consultar estas tareas.' });
+      if (!esGestionCompartida(user.management?.profileId)) return res.status(403).json({ error: 'Solo Directiva puede consultar estas tareas.' });
       const snap = await db.collection('tareas_directiva').limit(300).get();
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'consultar_tareas_directiva', resource:'tareas_directiva', resourceId:'listado' });
       const tareas = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => {
@@ -1589,7 +1590,7 @@ export default async function handler(req, res) {
     if (req.method === 'POST' && ['crear-tarea-directiva', 'actualizar-tarea-directiva', 'estado-tarea-directiva', 'archivar-tarea-directiva'].includes(String(req.body?.action || ''))) {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({ error: user.error });
-      if (user.management?.profileId !== 'directiva') return res.status(403).json({ error: 'Solo Directiva puede gestionar estas tareas.' });
+      if (!esGestionCompartida(user.management?.profileId)) return res.status(403).json({ error: 'Solo Directiva puede gestionar estas tareas.' });
       const actionTarea = String(req.body.action);
       const tareaId = String(req.body?.tareaId || '').trim();
       const refTarea = tareaId && /^[a-zA-Z0-9_-]{1,180}$/.test(tareaId) ? db.collection('tareas_directiva').doc(tareaId) : null;
@@ -2260,7 +2261,7 @@ export default async function handler(req, res) {
 
     if (req.method === 'POST' && req.body?.action === 'consultar-vinculo-convocatoria') {
       const user=await authorizeAttendance(req,auth,true);
-      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
+      if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const jugadorId=cleanPartidoId(req.body?.jugadorId);
       if(!jugadorId)return res.status(400).json({error:'Ficha no válida.'});
       const v=(await db.collection('vinculos_convocatorias_privados').doc(jugadorId).get()).data();
@@ -2269,7 +2270,7 @@ export default async function handler(req, res) {
     }
     if (req.method === 'POST' && req.body?.action === 'revocar-vinculo-convocatoria') {
       const user=await authorizeAttendance(req,auth,true);
-      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
+      if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const jugadorId=cleanPartidoId(req.body?.jugadorId),perfilId=cleanPartidoId(req.body?.perfilId);
       if(!jugadorId||!perfilId||req.body?.confirmacion!==true)return res.status(400).json({error:'Confirma el vínculo que deseas revocar.'});
       const ref=db.collection('vinculos_convocatorias_privados').doc(jugadorId),inverso=db.collection('vinculos_convocatorias_perfiles').doc(perfilId);
@@ -2289,7 +2290,7 @@ export default async function handler(req, res) {
 
     if (req.method === 'POST' && req.body?.action === 'vincular-ficha-convocatoria') {
       const user = await authorizeAttendance(req, auth, true);
-      if (user.error || user.management?.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva.'});
+      if (user.error || !esGestionCompartida(user.management?.profileId)) return res.status(403).json({error:'Solo Directiva.'});
       const jugadorId=cleanPartidoId(req.body?.jugadorId), perfilId=cleanPartidoId(req.body?.perfilId);
       if(!jugadorId||!perfilId||req.body?.confirmacion!==true)return res.status(400).json({error:'Selecciona ambas fichas y confirma la identidad.'});
       const ref=db.collection('vinculos_convocatorias_privados').doc(jugadorId);
@@ -2342,7 +2343,7 @@ export default async function handler(req, res) {
     if(req.method==='POST'&&req.body?.action==='actualizar-evento-deportivo'){
       res.setHeader('Cache-Control','private, no-store');
       const user=await authorizeAttendance(req,auth,true);
-      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
+      if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const id=req.body?.id,estado=req.body?.estado;
       const nombre=String(req.body?.nombre||'').trim(),categoria=String(req.body?.categoria||'').trim(),fecha=String(req.body?.fecha||''),lugar=String(req.body?.lugar||'').trim();
       const dia=new Date(fecha+'T00:00:00Z');
@@ -2369,7 +2370,7 @@ export default async function handler(req, res) {
     if(req.method==='POST'&&['listar-eventos-deportivos','crear-evento-deportivo'].includes(req.body?.action)){
       res.setHeader('Cache-Control','private, no-store');
       const user=await authorizeAttendance(req,auth,true);
-      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
+      if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const col=db.collection('eventos_deportivos_club');
       if(req.body.action==='listar-eventos-deportivos'){
         const snap=await col.orderBy('fecha','desc').limit(100).get();
@@ -2392,7 +2393,7 @@ export default async function handler(req, res) {
     if(req.method==='POST'&&req.body?.action==='retirar-pasajero'){
       res.setHeader('Cache-Control','private, no-store');
       const user=await authorizeAttendance(req,auth,true);
-      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
+      if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const partidoId=cleanPartidoId(req.body?.partidoId),jugadorId=cleanPartidoId(req.body?.jugadorId);
       if(!partidoId||!jugadorId)return res.status(400).json({error:'Datos no válidos.'});
       const ref=db.collection('transporte_club').doc(partidoId);
@@ -2409,7 +2410,7 @@ export default async function handler(req, res) {
     if(req.method==='POST'&&req.body?.action==='asignar-pasajero'){
       res.setHeader('Cache-Control','private, no-store');
       const user=await authorizeAttendance(req,auth,true);
-      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
+      if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const partidoId=cleanPartidoId(req.body?.partidoId),jugadorId=cleanPartidoId(req.body?.jugadorId);
       const vehiculoId=req.body?.vehiculoId;
       if(!partidoId||!jugadorId||typeof vehiculoId!=='string'||!/^[a-f0-9]{64}$/.test(vehiculoId))return res.status(400).json({error:'Asignación no válida.'});
@@ -2435,7 +2436,7 @@ export default async function handler(req, res) {
     if(req.method==='POST'&&['consultar-vehiculos','guardar-vehiculo'].includes(req.body?.action)){
       res.setHeader('Cache-Control','private, no-store');
       const user=await authorizeAttendance(req,auth,true);
-      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
+      if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const partidoId=cleanPartidoId(req.body?.partidoId);
       if(!partidoId)return res.status(400).json({error:'Partido no válido.'});
       const ref=db.collection('transporte_club').doc(partidoId);
@@ -2466,7 +2467,7 @@ export default async function handler(req, res) {
     if (req.method === 'POST' && ['consultar-desplazamiento','guardar-desplazamiento'].includes(req.body?.action)) {
       res.setHeader('Cache-Control','private, no-store');
       const user=await authorizeAttendance(req,auth,true);
-      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
+      if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const partidoId=cleanPartidoId(req.body?.partidoId);
       if(!partidoId)return res.status(400).json({error:'Partido no válido.'});
       const ref=db.collection('desplazamientos_club').doc(partidoId);
@@ -2495,7 +2496,7 @@ export default async function handler(req, res) {
     if (req.method === 'POST' && req.body?.action === 'confirmaciones-convocados') {
       res.setHeader('Cache-Control','private, no-store');
       const user=await authorizeAttendance(req,auth,true);
-      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
+      if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const partidoId=cleanPartidoId(req.body?.partidoId);
       if(!partidoId)return res.status(400).json({error:'Partido no válido.'});
       const registros=await db.runTransaction(async tx=>{
@@ -2521,7 +2522,7 @@ export default async function handler(req, res) {
 
     if (req.method === 'POST' && req.body?.action === 'listar-convocados') {
       const user = await authorizeAttendance(req, auth, true);
-      if (user.error || user.management?.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva puede consultar convocatorias.'});
+      if (user.error || !esGestionCompartida(user.management?.profileId)) return res.status(403).json({error:'Solo Directiva puede consultar convocatorias.'});
       const partidoId = cleanPartidoId(req.body?.partidoId);
       if (!partidoId) return res.status(400).json({error:'Partido no válido.'});
       const snap = await db.collection('convocatorias_club').where('partidoId','==',partidoId).limit(501).get();
@@ -2531,7 +2532,7 @@ export default async function handler(req, res) {
     }
     if (req.method === 'POST' && req.body?.action === 'guardar-convocado') {
       const user = await authorizeAttendance(req, auth, true);
-      if (user.error || user.management?.profileId !== 'directiva') return res.status(403).json({error:'Solo Directiva puede gestionar convocatorias.'});
+      if (user.error || !esGestionCompartida(user.management?.profileId)) return res.status(403).json({error:'Solo Directiva puede gestionar convocatorias.'});
       const partidoId = cleanPartidoId(req.body?.partidoId);
       const jugadorId = cleanPartidoId(req.body?.jugadorId);
       const estado = req.body?.estado;
