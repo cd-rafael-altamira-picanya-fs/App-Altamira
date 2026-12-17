@@ -1,4 +1,4 @@
-import { protegerRespuestaApi, codigoErrorSeguro } from '../server/proteccion-api.js';
+import { solicitudMutacionPermitida, protegerRespuestaApi, codigoErrorSeguro } from '../server/proteccion-api.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { readManagementCookie } from '../server/management-session.js';
 import { validarCambioEvento } from '../server/eventos-deportivos.js';
@@ -218,6 +218,7 @@ function cleanEvent(raw, profile) {
 
 export default async function handler(req, res) {
   protegerRespuestaApi(res);
+  if(!solicitudMutacionPermitida(req))return res.status(403).json({error:'Solicitud desde un origen no autorizado.'});
 
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');

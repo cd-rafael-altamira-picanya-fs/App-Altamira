@@ -1,4 +1,4 @@
-import { protegerRespuestaApi, codigoErrorSeguro } from '../server/proteccion-api.js';
+import { solicitudMutacionPermitida, protegerRespuestaApi, codigoErrorSeguro } from '../server/proteccion-api.js';
 import { readManagementCookie } from '../server/management-session.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
@@ -41,6 +41,7 @@ function serializar(doc) {
 
 export default async function handler(req, res) {
   protegerRespuestaApi(res);
+  if(!solicitudMutacionPermitida(req))return res.status(403).json({error:'Solicitud desde un origen no autorizado.'});
 
   const bearer = String(req.headers.authorization || '');
   const token = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';

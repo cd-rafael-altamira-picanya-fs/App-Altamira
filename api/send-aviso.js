@@ -1,4 +1,4 @@
-import { protegerRespuestaApi } from '../server/proteccion-api.js';
+import { solicitudMutacionPermitida, protegerRespuestaApi } from '../server/proteccion-api.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { resolverDestinatarioCuota, reservarRecordatorioCuota, entornoCuotasAislado, listarCandidatosRecordatorio, procesarPaginaRecordatorios, secretoProgramadorValido } from '../server/cuotas-recordatorios.js';
 import { createHmac } from 'node:crypto';
@@ -157,6 +157,7 @@ async function enviarRecordatorioPrivado({adminDb,adminAuth,registroId,opciones,
 
 export default async function handler(req, res) {
   protegerRespuestaApi(res);
+  if(!solicitudMutacionPermitida(req))return res.status(403).json({error:'Solicitud desde un origen no autorizado.'});
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Método no permitido.' });

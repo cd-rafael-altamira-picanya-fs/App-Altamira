@@ -1,4 +1,4 @@
-import { protegerRespuestaApi, codigoErrorSeguro } from '../server/proteccion-api.js';
+import { solicitudMutacionPermitida, protegerRespuestaApi, codigoErrorSeguro } from '../server/proteccion-api.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { readManagementCookie } from '../server/management-session.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
@@ -61,6 +61,7 @@ function validPassword(value) {
 }
 export default async function handler(req, res) {
   protegerRespuestaApi(res);
+  if(!solicitudMutacionPermitida(req))return res.status(403).json({error:'Solicitud desde un origen no autorizado.'});
 
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'Método no permitido.' }); }
   try {
