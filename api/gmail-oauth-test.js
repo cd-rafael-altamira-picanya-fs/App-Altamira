@@ -1,4 +1,4 @@
-import { protegerRespuestaApi } from '../server/proteccion-api.js';
+import { protegerRespuestaApi, solicitudMutacionPermitida } from '../server/proteccion-api.js';
 import { leerSesionGmail, sesionGmailVigente } from '../server/gmail-sesion.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore, FieldValue } from 'firebase-admin/firestore';
@@ -17,16 +17,20 @@ function getDb() {
 
 export default async function handler(req, res) {
   protegerRespuestaApi(res);
-  if (req.method !== 'GET') return res.status(405).send('Método no permitido.');
-
-  if (req.query?.confirm !== 'altamira-gmail-test') {
-    return res.status(400).send('Para ejecutar la prueba abre el enlace de prueba completo.');
-  }
+  if (!['GET','POST'].includes(req.method)) {res.setHeader('Allow','GET, POST');return res.status(405).send('Método no permitido.');}
   const session = readDirectivaSession(req);
   if (!session) {
     return res.status(403).send('Inicia sesión en la aplicación de pruebas como Directiva y vuelve a abrir este enlace.');
   }
-
+  if(req.method==='GET'){
+    if(req.query?.confirm!=='altamira-gmail-test')return res.status(400).send('Para ejecutar la prueba abre el enlace de prueba completo.');
+    res.setHeader('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
+    res.setHeader('Content-Type','text/html; charset=utf-8');
+    return res.status(200).send('<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Confirmar prueba Gmail</title><body style="font:16px Arial,sans-serif;background:#102b4e;color:white;padding:24px;line-height:1.6"><h1 style="color:#f4d36a">Prueba de Gmail</h1><p>Solo se enviará un correo de prueba a la cuenta de gestión. No se enviará a jugadores ni familias.</p><form method="post" action="/api/gmail-oauth-test?confirm=altamira-gmail-test"><button type="submit" name="confirmacion" value="enviar" style="padding:14px 20px;font-size:16px">Confirmar envío de prueba</button></form></body></html>');
+  }
+  if(!solicitudMutacionPermitida(req)||(!req.headers?.origin&&req.headers?.['sec-fetch-site']!=='same-origin'))return res.status(403).send('Solicitud desde un origen no autorizado.');
+  const confirmacion=typeof req.body==='string'?new URLSearchParams(req.body).get('confirmacion'):req.body?.confirmacion;
+  if(req.query?.confirm!=='altamira-gmail-test'||confirmacion!=='enviar')return res.status(400).send('Confirma expresamente el envío de prueba.');
   try {
     const db = getDb();
     const record=(await db.collection('gestion_seguridad').doc('perfiles').get()).data()?.credenciales?.[session.profileId];

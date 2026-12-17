@@ -26,3 +26,19 @@ test('las seis API de mutación comprueban origen antes de acceder a servicios',
   assert.match(s,/export default async function handler\(req,\s*res\)\s*\{\s*protegerRespuestaApi\(res\);\s*if\(!solicitudMutacionPermitida\(req\)\)return res.status\(403\)/);
  }
 });
+
+test('Gmail de prueba muestra confirmación por GET y solo accede a servicios tras POST autorizado',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const s=await readFile(new URL('../api/gmail-oauth-test.js',import.meta.url),'utf8');
+ const h=s.slice(s.indexOf('export default async function handler'));
+ const get=h.indexOf("if(req.method==='GET')");
+ const post=h.indexOf('if(!solicitudMutacionPermitida(req)');
+ const db=h.indexOf('const db = getDb()');
+ assert.ok(get>=0&&post>get&&db>post);
+ const pagina=h.slice(get,post);
+ assert.match(pagina,/return res.status\(200\).send/);
+ assert.match(pagina,/form method="post"/);
+ assert.doesNotMatch(pagina,/getDb\(|fetch\(/);
+ assert.match(h.slice(post,db),/confirmacion!=='enviar'/);
+ assert.match(h.slice(post,db),/sec-fetch-site/);
+});
