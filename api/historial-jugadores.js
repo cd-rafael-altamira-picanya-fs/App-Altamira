@@ -1331,6 +1331,34 @@ export default async function handler(req, res) {
       return res.status(201).json({ ok: true, registroId: nueva.id, temporada });
     }
 
+    // Palmarés: registro documental de títulos, sin deducir campeonatos de clasificaciones.
+    if ((req.method==='GET'&&String(req.query?.tipo||'')==='palmares-altamira')||(req.method==='POST'&&req.body?.action==='registrar-titulo-altamira')){
+      const escritura=req.method==='POST',user=await authorizeAttendance(req,auth,escritura);
+      if(user.error)return res.status(403).json({error:user.error});
+      const q=escritura?req.body:req.query,temporada=String(q.temporada||'');
+      if(!temporadaValidaReto(temporada))return res.status(400).json({error:'Temporada no válida.'});
+      const coleccion=db.collection('palmares_altamira').doc(temporada.replace('/','-')).collection('titulos');
+      if(!escritura){
+        const snap=await coleccion.limit(201).get();
+        if(snap.size>200)return res.status(409).json({error:'Se requiere paginación del palmarés.'});
+        return res.status(200).json({ok:true,registros:snap.docs.filter(d=>!d.data().archivado).map(d=>{const x=d.data();return {id:d.id,categoria:x.categoria,temporada:x.temporada,tipo:x.tipo,competicion:x.competicion,fecha:x.fecha,referencia:x.referencia};})});
+      }
+      if(!['directiva','dani','sergio'].includes(user.management?.profileId))return res.status(403).json({error:'Solo Directiva puede acreditar títulos.'});
+      const categoria=String(q.categoria||''),tipo=String(q.tipo||''),competicion=String(q.competicion||'').trim(),fecha=fechaReto(q.fecha),referencia=String(q.referencia||'').trim();
+      const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+      if(!Object.hasOwn(CATEGORIAS_RETOS,categoria)||!['liga','copa','torneo'].includes(tipo)||competicion.length<3||competicion.length>120||referencia.length<12||referencia.length>250||temporadaReto(fecha)!==temporada||fecha>hoy)return res.status(400).json({error:'Completa categoría, competición, fecha pasada y referencia documental verificable.'});
+      const clave=competicion.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ');
+      const id=createHash('sha256').update(JSON.stringify([temporada,categoria,clave])).digest('hex'),ref=coleccion.doc(id);
+      const creado=await db.runTransaction(async tx=>{
+        const anterior=await tx.get(ref);if(anterior.exists)return false;
+        tx.create(ref,{temporada,categoria,tipo,competicion,fecha,referencia,archivado:false,acreditadoPorPerfil:user.management.profileId,creadoEn:FieldValue.serverTimestamp()});
+        tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'acreditar_titulo_altamira',resource:'palmares_altamira',resourceId:id,createdAt:FieldValue.serverTimestamp()});
+        return true;
+      });
+      if(!creado)return res.status(409).json({error:'Ya existe un título de esa competición y categoría en la temporada.'});
+      return res.status(201).json({ok:true,id});
+    }
+
     // Retos técnicos: consulta bajo demanda; objetivos individuales nunca en la galería colectiva.
     if ((req.method==='GET'&&String(req.query?.tipo||'')==='retos-altamira')||(req.method==='POST'&&req.body?.action==='gestionar-reto-altamira')) {
       const escritura=req.method==='POST';
