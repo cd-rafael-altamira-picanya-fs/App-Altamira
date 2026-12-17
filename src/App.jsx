@@ -6112,6 +6112,13 @@ function deduplicarPerfilesLista(lista) {
 }
 
 function descargarDossierPatrocinioAltamira(){
+  const a=document.createElement('a');
+  a.href='/Dosier_Altamira_2026-2027_optimizado.pdf';
+  a.download='Dosier_Altamira_2026-2027_optimizado.pdf';
+  document.body.appendChild(a);a.click();a.remove();
+}
+
+function descargarDossierPatrocinioAltamiraAnterior(){
   // PDF vectorial local: sin bibliotecas, servidores ni datos personales.
   const esc=valor=>String(valor).replace(/[\\()]/g,'\\export default function App() {').replace(/[^\x20-\x7e]/g,c=>'\\'+(c.charCodeAt(0)<=255?c.charCodeAt(0):63).toString(8).padStart(3,'0'));
   const comandos=[];
