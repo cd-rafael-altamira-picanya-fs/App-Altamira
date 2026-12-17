@@ -6,6 +6,7 @@ import { LIMITES_FIRESTORE, calcularConsumoFirestore } from './consumo-firebase.
 import { estadosEventoDisponibles } from '../server/eventos-deportivos.js';
 import { SISTEMAS_PIZARRA, crearPizarra, moverFicha, registrarCambioPizarra, deshacerPizarra, rehacerPizarra } from './pizarra-tactica.js';
 import { convocatoriaCompatible } from '../server/convocatorias.js';
+import { fechaPremiosISO, hoyPremios } from './premios-colectivos.js';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 const PremiosPanelComplementario = React.lazy(() => import('./PremiosPanelComplementario.jsx'));
 const PremiosHallOfFame = React.lazy(() => import('./PremiosHallOfFame.jsx'));
@@ -14435,7 +14436,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   handleAbrirEditarPerfil={handleAbrirEditarPerfil}
                 />
 
-                {perfil?.rol === 'Jugador' && perfil.authUid && !perfil.gestionProfileId && <VitrinaPersonalAltamira key={perfil.authUid} uid={perfil.authUid} perfilCarnet={sesionIniciada?perfil:null} temporada={medallasDatos.temporadaActual} partidos={partidosLista} respaldo={obtenerActaRespaldoPorCategoria} detalles={golesPorJugadorHistorial.detallesTemporada} />}
+                {perfil?.rol === 'Jugador' && perfil.authUid && !perfil.gestionProfileId && <VitrinaPersonalAltamira key={perfil.authUid} uid={perfil.authUid} perfilCarnet={sesionIniciada?perfil:null} temporada={medallasDatos.temporadaActual} plantillaCarnet={plantilla} partidos={partidosLista} respaldo={obtenerActaRespaldoPorCategoria} detalles={golesPorJugadorHistorial.detallesTemporada} />}
                 {perfil?.rol === 'Jugador' && <EstadisticasIndividuales perfil={perfil} partidos={partidosLista} plantilla={plantilla} />}
                 {sesionIniciada && perfil?.rol === 'Jugador' && !perfil?.gestionProfileId && perfil?.authUid && <PanelMisConvocatorias key={perfil.authUid} uid={perfil.authUid} partidos={partidosLista} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelFichaPrivada key={perfil.id} perfilId={perfil.id} />}
@@ -15175,7 +15176,44 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
   </section>;
 }
 
-function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,temporada}) {
+// Totales observados en actas oficiales, no una estimación de la trayectoria completa.
+function estadisticasCarnetActas(partidos,plantilla,jugadorId,temporada){
+  const normal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).sort().join(' ');
+  const jugadores=Array.isArray(plantilla)?plantilla:[];
+  const jugador=jugadores.find(j=>String(j?.id||'')===String(jugadorId||''));
+  const nombre=normal(jugador?.nombre);
+  if(!jugadorId||!jugador||!nombre||jugadores.filter(j=>normal(j?.nombre)===nombre).length!==1||!/^20\d{2}\/\d{2}$/.test(String(temporada||'')))return null;
+  const inicio=Number(temporada.slice(0,4)),hoy=hoyPremios();
+  const vistos=new Map(),conflictos=new Set();
+  for(const p of (Array.isArray(partidos)?partidos:[])){
+    if(!p||!convocatoriaCompatible(p,jugador)||!['jugado','jugados'].includes(p.estado)||p.fuenteActa!=='Acta oficial FFCV'||p.estadoFederativoEspecial||/aplaz|suspend|cancel|anulad/i.test(String(p.estadoFederativoOriginal||'')))continue;
+    const fecha=fechaPremiosISO(p.fecha||p.fechaPartido||p.fechaISO),id=String(p.codActa||'');
+    if(!fecha||fecha>hoy||fecha<inicio+'-07-01'||fecha>(inicio+1)+'-06-30'||!/^\d{1,20}$/.test(id))continue;
+    const lado=String(p.condicion||'').toLowerCase();
+    if(!['local','visitante'].includes(lado))continue;
+    const acta=lado==='local'?p.actaLocal:p.actaVisitante;
+    const titulares=(Array.isArray(acta?.titulares)?acta.titulares:[]).filter(x=>normal(x?.nombre)===nombre);
+    const suplentes=(Array.isArray(acta?.suplentes)?acta.suplentes:[]).filter(x=>normal(x?.nombre)===nombre);
+    if(titulares.length+suplentes.length!==1)continue;
+    const ficha=titulares[0]||suplentes[0];
+    const participo=ficha.participacion==='confirmada'||(titulares.length===1&&ficha.participacion!=='no_disputada');
+    let goles=null;
+    if(Array.isArray(p.goleadores?.[lado])&&golesCoincidenMarcadorFfcv(p.goleadores,p.resultado)){
+      const propios=p.goleadores[lado].filter(g=>g&&!g.ownGoal&&normal(g.nombre)===nombre);
+      const marcas=propios.flatMap(g=>String(g.minutos||'').split(',').map(m=>m.trim().replace(/['’′\s]/g,'')).filter(Boolean));
+      // Sin minuto sólo se cuenta un gol si hay una única anotación sin ambigüedad.
+      if(propios.length===0)goles=0;
+      else if(marcas.length&&propios.every(g=>String(g.minutos||'').trim())&&new Set(marcas).size===marcas.length)goles=marcas.length;
+      else if(propios.length===1&&marcas.length===0)goles=1;
+    }
+    const fila={participo,goles};
+    if(vistos.has(id)&&JSON.stringify(vistos.get(id))!==JSON.stringify(fila))conflictos.add(id);
+    else vistos.set(id,fila);
+  }
+  const filas=[...vistos].filter(([id])=>!conflictos.has(id)).map(([,v])=>v);
+  return {actas:filas.length,partidos:filas.filter(f=>f.participo).length,goles:filas.some(f=>f.goles!==null)?filas.reduce((n,f)=>n+(f.goles??0),0):null};
+}
+function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,temporada,plantillaCarnet}) {
   const [estado,setEstado]=React.useState({cargando:true,registros:[]});
   React.useEffect(()=>{
     let activo=true;
@@ -15186,13 +15224,14 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
         const respuesta=await fetch('/api/historial-jugadores?tipo=mis-medallas',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
         const datos=await respuesta.json();
         if(!respuesta.ok||!datos.ok)throw Error(datos.error||'No se pudieron cargar los trofeos.');
-        if(activo)setEstado({cargando:false,vinculado:datos.vinculado,registros:Array.isArray(datos.registros)?datos.registros:[]});
+        if(activo)setEstado({cargando:false,vinculado:datos.vinculado,jugadorId:datos.vinculado?datos.jugadorId:null,registros:Array.isArray(datos.registros)?datos.registros:[]});
       }catch(e){if(activo)setEstado({cargando:false,error:e.message,registros:[]});}
     });
     return()=>{activo=false;cancelar();};
   },[uid]);
   const perfil=perfilCarnet;
   const registrosTemporada=estado.registros.filter(p=>p&&!p.archivado&&p.medallaId&&p.temporada===temporada);
+  const estadisticas=React.useMemo(()=>estado.vinculado?estadisticasCarnetActas(partidos,plantillaCarnet,estado.jugadorId,temporada):null,[estado.vinculado,estado.jugadorId,partidos,plantillaCarnet,temporada]);
   return <>{perfil&&(
                   <section className="card" aria-label="Carnet digital de jugador" style={{background:'linear-gradient(145deg,#102b4e,#07172c)',border:'2px solid #CAAA35',borderRadius:16,padding:18,color:'#fff',margin:'12px 0',overflowWrap:'anywhere'}}>
                     <div style={{color:'#f4d36a',fontWeight:800,textAlign:'center'}}>C.D. RAFAEL ALTAMIRA PICANYA</div>
@@ -15212,8 +15251,8 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
                       <div style={{margin:'8px auto',padding:'7px 10px',border:'1px solid #8199b7',borderRadius:8,background:'#193c65',color:'#fff'}}>{perfil.categoria || 'Categoría pendiente'}</div>
                       <span style={{color:'#fff',fontSize:13}}>Dorsal: {perfil.dorsal ?? 'Sin asignar'}</span>
                       {estado.cargando?<small>Cargando hitos acreditados…</small>:estado.error||!estado.vinculado?<small>Estadísticas de premios no disponibles</small>:<div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:6,marginTop:12}}>
-                        {[['Reconocimientos',registrosTemporada.length],['Tipos de medallas',new Set(registrosTemporada.map(p=>p.medallaId)).size]].map(([titulo,n])=><div key={titulo} style={{padding:8,border:'1px solid #8199b7',borderRadius:8,background:'#193c65'}}><strong style={{display:'block',fontSize:22,color:'#f4d36a'}}>{n}</strong><small>{titulo}</small></div>)}
-                        <small style={{gridColumn:'1/-1'}}>Temporada {temporada} · premios activos, no estadísticas exactas de goles ni partidos.</small>
+                        {[['Reconocimientos',registrosTemporada.length],['Tipos de medallas',new Set(registrosTemporada.map(p=>p.medallaId)).size],['Partidos acreditados',estadisticas?.actas?estadisticas.partidos:'—'],['Goles acreditados',estadisticas?.goles??'—']].map(([titulo,n])=><div key={titulo} style={{padding:8,border:'1px solid #8199b7',borderRadius:8,background:'#193c65'}}><strong style={{display:'block',fontSize:22,color:'#f4d36a'}}>{n}</strong><small>{titulo}</small></div>)}
+                        <small style={{gridColumn:'1/-1'}}>Temporada {temporada} · premios activos y actas oficiales identificadas ({estadisticas?.actas??'—'}). Los totales son parciales si faltan actas o datos; — significa sin evidencia suficiente.</small>
                       </div>}
                       <div style={{borderTop:'1px solid #caaa35',paddingTop:10,marginTop:12,color:'#f4d36a',fontSize:11,fontWeight:800}}>UN ESCUDO · UNA FAMILIA · UNA PASIÓN</div>
                     </div>
