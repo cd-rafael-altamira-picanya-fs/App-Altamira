@@ -13933,6 +13933,19 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                         const exportarExcel = <button type="button" className="btn-rsvp" style={ESTILO_BOTON_EXPORTACION} onClick={()=>{
                           const celda=v=>{let t=String(v??'');if(/^[\s]*[=+@-]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';};
                           const filas=[['Apartado','Fecha','Registros visibles','Activos','Archivados'],[areaDirectivaActual.titulo,new Date().toLocaleDateString('es-ES'),visibles.length,visibles.filter(r=>!r.archivado).length,visibles.filter(r=>r.archivado).length]];
+                          const grupos=new Map();
+                          for(const registro of visibles){
+                            const d=registro.datos||{};
+                            const inicio=inicioTemporadaInforme(String(d.fecha||''));
+                            const temporada=String(d.temporada||'').trim()||(inicio===null?'Sin temporada':inicio+'/'+String(inicio+1).slice(-2));
+                            const categoria=String(d.categoria||'').trim()||'Sin categoría';
+                            const clave=JSON.stringify([temporada,categoria]);
+                            const g=grupos.get(clave)||{temporada,categoria,activos:0,archivados:0};
+                            g[registro.archivado?'archivados':'activos']++;grupos.set(clave,g);
+                          }
+                          filas.push([],['Temporada','Categoría','Activos','Archivados','Total']);
+                          for(const g of [...grupos.values()].sort((a,b)=>b.temporada.localeCompare(a.temporada)||a.categoria.localeCompare(b.categoria,'es')))filas.push([g.temporada,g.categoria,g.activos,g.archivados,g.activos+g.archivados]);
+                          filas.push([],['Informe interno de registros cargados y filtrados. Sin detalles individuales.']);
                           const csv='\uFEFF'+filas.map(f=>f.map(celda).join(';')).join('\r\n')+'\r\n';
                           const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
                           const enlace=document.createElement('a'); enlace.href=url; enlace.download='altamira-resumen-gestion.csv'; document.body.appendChild(enlace); enlace.click(); enlace.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
@@ -13993,6 +14006,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                               const p=doc.createElement('p');p.textContent=categoria+' · Activos: '+g.activos+' · Archivados: '+g.archivados;doc.body.appendChild(p);
                             }
                           }
+                          const firma=doc.createElement('p');firma.textContent='Documento gestionado por '+String(perfil?.nombre||perfil?.nombreCompleto||'Directiva')+' con fecha '+new Date().toLocaleDateString('es-ES');doc.body.appendChild(firma);
+                          const estilo=doc.createElement('style');estilo.textContent='body{font-family:Arial,sans-serif;color:#142d50;margin:24px;line-height:1.45}h1{font-size:22px;border-bottom:2px solid #aa842b;padding-bottom:8px}h2{font-size:17px}p{overflow-wrap:anywhere} @media print{body{margin:0}h2{break-after:avoid}}';doc.head.appendChild(estilo);
                           ventana.focus(); ventana.print();
                         }}>Imprimir resumen / guardar PDF</button>;
                         const exportarAgenda = areaDirectivaActual.area==='agenda' ? <button type="button" className="btn-rsvp" style={ESTILO_BOTON_EXPORTACION} onClick={()=>{
