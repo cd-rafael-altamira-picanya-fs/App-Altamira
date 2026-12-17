@@ -12,6 +12,7 @@ const PremiosPanelComplementario = React.lazy(() => import('./PremiosPanelComple
 const PremiosHallOfFame = React.lazy(() => import('./PremiosHallOfFame.jsx'));
 const PremiosColectivos = React.lazy(() => import('./PremiosColectivos.jsx'));
 const RetosTecnicos = React.lazy(() => import('./RetosTecnicos.jsx'));
+const PalmaresAltamira = React.lazy(() => import('./PalmaresAltamira.jsx'));
 const InscripcionesPublicas = React.lazy(() => import('./InscripcionesPublicas.jsx'));
 const PantallaDetallePartidoSeleccionado = React.lazy(() => import('./PantallaDetallePartidoSeleccionado.jsx'));
 import { db, auth } from './firebase';
@@ -12574,11 +12575,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               <PremiosColectivos resultados={resultadosFfcv} temporada={medallasDatos.temporadaActual} puedePrepararArenga={Boolean(puedePublicarAvisos)} puedeGestionarRetos={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))} plantillaRetos={plantilla} partidosRetos={partidosLista}/>
             </React.Suspense>
 
-            <div id="premios-palmares" data-hall-destino tabIndex={-1} className="card" style={{padding:14,marginTop:12,background:'#102b55',border:'1px solid #CAAA35',color:'#fff'}}>
-              <h3 className="premios-texto-dorado" style={{margin:'0 0 8px',color:'#CAAA35'}}><Trophy size={18}/> Palmarés histórico del club</h3>
-              <p style={{fontSize:13,color:'#e2e8f0'}}>Campeonatos, copas y trofeos oficiales por temporada.</p>
-              <p style={{fontSize:12,color:'#e2e8f0'}}>Todavía no hay títulos históricos verificados publicados. Los reconocimientos individuales se muestran en el Hall of Fame.</p>
-            </div>
+            <React.Suspense fallback={<p>Cargando palmarés…</p>}><PalmaresAltamira key={medallasDatos.temporadaActual+'-'+String(perfil?.gestionProfileId||'jugador')} temporadaActual={medallasDatos.temporadaActual} puedeGestionar={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))}/></React.Suspense>
 
             {['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) && !medallasCargando && <div className="card" style={{padding:14,marginTop:12,background:'#102b55',color:'#fff'}}>
               <strong style={{color:'#f4d36a'}}>Resumen de reconocimientos cargados</strong>
@@ -15207,12 +15204,14 @@ function estadisticasCarnetActas(partidos,plantilla,jugadorId,temporada){
       else if(marcas.length&&propios.every(g=>String(g.minutos||'').trim())&&new Set(marcas).size===marcas.length)goles=marcas.length;
       else if(propios.length===1&&marcas.length===0)goles=1;
     }
-    const fila={participo,goles};
+    const fila={participo,goles,fecha,rival:String(p.rival||'')};
     if(vistos.has(id)&&JSON.stringify(vistos.get(id))!==JSON.stringify(fila))conflictos.add(id);
     else vistos.set(id,fila);
   }
   const filas=[...vistos].filter(([id])=>!conflictos.has(id)).map(([,v])=>v);
-  return {actas:filas.length,partidos:filas.filter(f=>f.participo).length,goles:filas.some(f=>f.goles!==null)?filas.reduce((n,f)=>n+(f.goles??0),0):null};
+  const validas=[...vistos].filter(([id])=>!conflictos.has(id)&&vistos.get(id).goles!==null);
+  const maximo=validas.length?Math.max(...validas.map(([,v])=>v.goles)):null;
+  return {actas:filas.length,partidos:filas.filter(f=>f.participo).length,goles:filas.some(f=>f.goles!==null)?filas.reduce((n,f)=>n+(f.goles??0),0):null,maximoGoles:maximo,hatTricks:validas.filter(([,v])=>v.goles>=3).length,evidencias:validas.filter(([,v])=>v.goles===maximo).map(([id,v])=>({id,...v}))};
 }
 function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,temporada,plantillaCarnet}) {
   const [estado,setEstado]=React.useState({cargando:true,registros:[]});
@@ -15262,6 +15261,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
   )}
   <section className="card form-box" style={{background:'linear-gradient(145deg,#173653,#08172e)',border:'1px solid #caaa35',color:'#fff'}}>
     <h3 style={{color:'#f4d36a',display:'flex',alignItems:'center',gap:8}}><Trophy size={22}/> Mi vitrina de trofeos</h3>
+    {estado.vinculado&&estadisticas?.actas>0&&<details style={{padding:12,border:'1px solid #caaa35',borderRadius:10,margin:'10px 0'}}><summary style={{color:'#f4d36a',fontWeight:800}}>📊 Mis récords acreditados · {temporada}</summary><p>Máximo de goles en un encuentro: {estadisticas.maximoGoles??'Sin datos suficientes'}</p><p>Partidos con tres o más goles: {estadisticas.maximoGoles===null?'Sin datos suficientes':estadisticas.hatTricks}</p><p>Trofeo legendario de tres hat-tricks: {estadisticas.hatTricks>=3?'Hito observado':'No acreditado en las actas disponibles'}</p>{estadisticas.evidencias.map(f=><p key={f.id}>{f.fecha} · {f.rival} · {f.goles} goles · Acta {f.id}</p>)}<small>Datos observados en actas identificadas, no récord histórico absoluto. Sin concesión automática.</small></details>}
     {estado.vinculado&&<React.Suspense fallback={<p>Cargando retos…</p>}><RetosTecnicos key={uid+'-'+temporada} temporada={temporada} soloPropio/></React.Suspense>}
     {estado.cargando?<p>Cargando reconocimientos…</p>:estado.error?<p>{estado.error}</p>:!estado.vinculado?<p>Solicita a Directiva la vinculación de tu ficha deportiva.</p>:<React.Suspense fallback={<p>Cargando trofeos…</p>}><PremiosPanelComplementario soloVitrina registros={estado.registros} partidosPremios={partidos} obtenerActaPremio={respaldo} detallesGolesPremios={detalles} mostrarAvisoClub={mensaje=>window.alert(mensaje)}/></React.Suspense>}
   </section></>;
