@@ -6190,6 +6190,9 @@ export default function App() {
       {key:'articulo',label:'Artículo',required:true},{key:'cantidad',label:'Cantidad',type:'number',required:true},{key:'estado',label:'Estado',type:'select',options:[['disponible','Disponible'],['asignado','Asignado'],['reponer','Necesita reposición'],['reparacion','En reparación']]},
       {key:'ubicacion',label:'Ubicación'},{key:'responsable',label:'Responsable'},{key:'jugador',label:'Jugador receptor (entrega individual)'},{key:'talla',label:'Talla'},{key:'temporada',label:'Temporada',placeholder:'2026/27'},{key:'fechaEntrega',label:'Fecha de entrega',type:'date'},{key:'fechaDevolucion',label:'Fecha de devolución',type:'date'},{key:'estadoDevolucion',label:'Estado del material devuelto',type:'select',options:[['bueno','Buen estado'],['desgastado','Desgastado'],['danado','Dañado'],['incompleto','Incompleto']]},{key:'recibidoPor',label:'Responsable que recibe la devolución'},{key:'observaciones',label:'Observaciones',type:'textarea'}
     ]},
+    'directiva-sanciones': { area:'sanciones_federativas', titulo:'Sanciones federativas', descripcion:'Registro privado manual. Verifica la resolución oficial antes de marcar una sanción vigente. Una tarjeta no implica automáticamente una sanción.', campos:[
+      {key:'jugador',label:'Jugador',required:true},{key:'categoria',label:'Categoría',required:true},{key:'temporada',label:'Temporada',required:true},{key:'referencia',label:'Referencia del acta o resolución',required:true},{key:'fecha',label:'Fecha de resolución o revisión',type:'date',required:true},{key:'estado',label:'Estado',type:'select',required:true,options:[['pendiente_verificacion','Pendiente de verificación'],['vigente','Vigente'],['cumplida','Cumplida'],['revocada','Revocada']]},{key:'descripcion',label:'Resolución y seguimiento de partidos de sanción',type:'textarea',required:true}
+    ]},
     'directiva-incidencias': { area:'incidencias', titulo:'Gestión de incidencias', descripcion:'Registro interno de incidencias de instalaciones, material y organización. Acceso exclusivo de Directiva.', campos:[
       {key:'asunto',label:'Asunto',required:true},{key:'categoria',label:'Tipo',type:'select',options:[['instalacion','Instalaciones'],['material','Material'],['organizacion','Organización'],['convivencia','Convivencia'],['otro','Otro']]},
       {key:'prioridad',label:'Prioridad',type:'select',options:[['baja','Baja'],['media','Media'],['alta','Alta'],['urgente','Urgente']]},
@@ -6349,7 +6352,7 @@ export default function App() {
     const opcionesPerfil = [
       'panel-directiva', 'mi-perfil', 'usuarios', 'colaboraciones',
       'directiva-tareas', 'directiva-cuotas', 'directiva-renovaciones', 'directiva-documentacion-jugadores', 'directiva-altas-bajas', 'directiva-disponibilidad', 'directiva-protocolo-accidentes', 'directiva-seguro-deportivo', 'directiva-botiquines', 'directiva-convocatorias', 'directiva-inventario',
-      'directiva-incidencias', 'directiva-actas', 'directiva-colaboradores',
+      'directiva-sanciones', 'directiva-incidencias', 'directiva-actas', 'directiva-colaboradores',
       'directiva-documentos', 'directiva-economia', 'directiva-seguimiento',
       'directiva-agenda'
     ];
@@ -13442,6 +13445,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-convocatorias');setMenuDirectivaAbierto(false);}}>Convocatorias</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-inventario');setMenuDirectivaAbierto(false);}}>Inventario de material</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-incidencias');setMenuDirectivaAbierto(false);}}>Gestión de incidencias</button>
+<button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-sanciones');setMenuDirectivaAbierto(false);}}>Sanciones federativas</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-actas');setMenuDirectivaAbierto(false);}}>Actas de reuniones</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-colaboradores');setMenuDirectivaAbierto(false);}}>Registro de colaboradores</button>
                     <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-documentos');setMenuDirectivaAbierto(false);}}><Camera size={17}/> Documentos y vencimientos</button>
