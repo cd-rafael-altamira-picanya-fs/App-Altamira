@@ -1,3 +1,4 @@
+import { SISTEMAS_PIZARRA, crearPizarra, moverFicha, registrarCambioPizarra, deshacerPizarra, rehacerPizarra } from './pizarra-tactica.js';
 import { convocatoriaCompatible } from '../server/convocatorias.js';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 const PremiosPanelComplementario = React.lazy(() => import('./PremiosPanelComplementario.jsx'));
@@ -5674,19 +5675,13 @@ function PanelConsumoFirebaseAltamira(){
 }
 
 function PizarraTacticaAltamira(){
-  const sistemas={'2-2':[[50,89],[28,65],[72,65],[28,30],[72,30]],'3-1':[[50,89],[20,55],[50,68],[80,55],[50,22]],'4-0':[[50,89],[15,45],[38,55],[62,55],[85,45]],'1-2-1':[[50,89],[50,70],[22,45],[78,45],[50,20]]};
-  const [sistema,setSistema]=useState('3-1');
-  const [posiciones,setPosiciones]=useState(()=>sistemas['3-1']);
+  const [historial,setHistorial]=useState(()=>({actual:crearPizarra(),anteriores:[],posteriores:[]}));
+  const {sistema,posiciones,balon}=historial.actual;
   const [seleccion,setSeleccion]=useState(0);
-  const [balon,setBalon]=useState([50,50]);
-  const mover=(x,y)=>{
-    const punto=[Math.max(5,Math.min(95,x)),Math.max(5,Math.min(95,y))];
-    if(seleccion===5)setBalon(punto);
-    else setPosiciones(prev=>prev.map((p,i)=>i===seleccion?punto:p));
-  };
+  const mover=(x,y)=>setHistorial(prev=>registrarCambioPizarra(prev,moverFicha(prev.actual,seleccion,x,y)));
   return <section className="card form-box">
     <h3 style={{color:'#f4d36a'}}>Pizarra táctica de fútbol sala</h3>
-    <label>Sistema táctico<select className="field-input" value={sistema} onChange={e=>{setSistema(e.target.value);setPosiciones(sistemas[e.target.value]);setBalon([50,50]);}}>{Object.keys(sistemas).map(k=><option key={k}>{k}</option>)}</select></label>
+    <label>Sistema táctico<select className="field-input" value={sistema} onChange={e=>{setHistorial(prev=>registrarCambioPizarra(prev,crearPizarra(e.target.value)));}}>{Object.keys(SISTEMAS_PIZARRA).map(k=><option key={k}>{k}</option>)}</select></label>
     <p className="info-card-sub">Selecciona una ficha y toca la pista para moverla. Ataque hacia arriba.</p>
     <div style={{display:'flex',flexWrap:'wrap',gap:6}}>{['POR','1','2','3','4','Balón'].map((n,i)=><button type="button" key={n} className="btn-rsvp" aria-pressed={seleccion===i} style={{border:seleccion===i?'2px solid #f4d36a':undefined}} onClick={()=>setSeleccion(i)}>{n}</button>)}</div>
     <svg viewBox="0 0 200 400" width="100%" role="img" aria-label="Pista de fútbol sala con cinco jugadores y balón" style={{display:'block',maxWidth:380,margin:'12px auto',background:'#17664d',borderRadius:8,touchAction:'manipulation'}} onClick={e=>{const svg=e.currentTarget;const matrix=svg.getScreenCTM();if(!matrix)return;const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(matrix.inverse());mover(q.x/2,q.y/4);}}>
@@ -5695,8 +5690,12 @@ function PizarraTacticaAltamira(){
       <circle cx={balon[0]*2} cy={balon[1]*4} r="5" fill="#fff" stroke="#111" pointerEvents="none"/>
     </svg>
     <div style={{display:'flex',gap:6,flexWrap:'wrap',justifyContent:'center'}}>{[['Arriba',0,-5],['Abajo',0,5],['Izquierda',-5,0],['Derecha',5,0]].map(([n,dx,dy])=><button key={n} type="button" className="btn-rsvp" onClick={()=>{const p=seleccion===5?balon:posiciones[seleccion];mover(p[0]+dx,p[1]+dy);}}>{n}</button>)}</div>
-    <button type="button" className="btn-rsvp" onClick={()=>{setPosiciones(sistemas[sistema]);setBalon([50,50]);}}>Restablecer posiciones</button>
-    <p className="info-card-sub">Pizarra temporal: las posiciones no se guardan al salir.</p>
+    <button type="button" className="btn-rsvp" onClick={()=>{setHistorial(prev=>registrarCambioPizarra(prev,crearPizarra(sistema)));}}>Restablecer posiciones</button>
+    <div style={{display:'flex',gap:8,flexWrap:'wrap',justifyContent:'center'}}>
+      <button type="button" className="btn-rsvp" disabled={!historial.anteriores.length} onClick={()=>setHistorial(deshacerPizarra)}>Deshacer</button>
+      <button type="button" className="btn-rsvp" disabled={!historial.posteriores.length} onClick={()=>setHistorial(rehacerPizarra)}>Rehacer</button>
+    </div>
+    <p className="info-card-sub">Puedes deshacer hasta 30 cambios, incluidos cambios de sistema. Pizarra temporal: las posiciones no se guardan al salir.</p>
   </section>;
 }
 

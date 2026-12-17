@@ -35,5 +35,7 @@ jobs:
         run: node --test tests/sanciones-federativas.test.mjs
       - name: Probar duración de entrenamientos
         run: node --test tests/planes-entrenamiento.test.mjs
+      - name: Probar pizarra táctica local
+        run: node --test tests/pizarra-tactica.test.mjs
       - name: Compilar aplicacion
         run: npm run build
