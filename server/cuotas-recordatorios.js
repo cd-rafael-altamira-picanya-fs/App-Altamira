@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 // Validación pura: no realiza lecturas, escrituras ni envíos.
 export function evaluarCuotaParaRecordatorio(registro, jugador, hoy) {
   const d = registro?.datos;
@@ -38,6 +40,35 @@ export function evaluarDestinatarioTitular(jugador, cuentaAuth, fechaNacimiento,
   const correo = String(cuentaAuth?.email || '').trim().toLowerCase();
   if (!jugador?.authUid || cuentaAuth?.uid !== jugador.authUid || cuentaAuth.disabled !== false || cuentaAuth.emailVerified !== true || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(correo) || correo !== String(jugador.correo || '').trim().toLowerCase()) return {ok:false,motivo:'correo_no_verificado'};
   return {ok:true,correo};
+}
+
+// Read-only: requires a separate identity confirmation and a current documentary review.
+export async function resolverDestinatarioFamiliar(db, auth, perfilId, jugadorUid) {
+  const denegar = {ok:false,motivo:'representante_no_confirmado'};
+  if (!/^[A-Za-z0-9_-]{1,180}$/.test(perfilId || '') || !jugadorUid) return denegar;
+  const confirmacion = (await db.collection('cuotas_destinatarios_familiares_privados').doc(perfilId).get()).data();
+  if (confirmacion?.estado !== 'confirmada' || confirmacion.perfilId !== perfilId ||
+      confirmacion.jugadorUid !== jugadorUid || !confirmacion.authUid || confirmacion.authUid === jugadorUid ||
+      !/^[a-f0-9]{64}$/.test(confirmacion.solicitudId || '') ||
+      !/^[A-Za-z0-9]{20}$/.test(confirmacion.revisionId || '') ||
+      !(confirmacion.contactoId === 'principal' || /^[a-f0-9]{64}$/.test(confirmacion.contactoId || ''))) return denegar;
+  const solicitud = (await db.collection('autorizaciones_familiares_privadas').doc(perfilId).collection('solicitudes').doc(confirmacion.solicitudId).get()).data();
+  if (solicitud?.estado !== 'aprobada_sin_acceso' || solicitud.finalidad !== 'comunicaciones_economicas' ||
+      solicitud.contactoId !== confirmacion.contactoId || solicitud.revisionId !== confirmacion.revisionId) return denegar;
+  const revision = (await db.collection('revisiones_representacion_privadas').doc(perfilId).collection('revisiones').doc(confirmacion.revisionId).get()).data();
+  if (revision?.estado !== 'revision_documental_registrada' || revision.contactoId !== confirmacion.contactoId ||
+      !revision.huellaContacto || confirmacion.huellaContacto !== revision.huellaContacto) return denegar;
+  const contacto = confirmacion.contactoId === 'principal'
+    ? (await db.collection('contactos_tutores_privados').doc(perfilId).get()).data()
+    : (await db.collection('contactos_familiares_adicionales').doc(perfilId).get()).data()?.contactos?.find(c=>c.id===confirmacion.contactoId);
+  if (!contacto?.verificado || !['madre','padre','tutor_legal'].includes(contacto.relacion) ||
+      createHash('sha256').update(JSON.stringify([contacto.nombre,contacto.telefono,contacto.relacion])).digest('hex') !== revision.huellaContacto) return denegar;
+  let cuenta;
+  try { cuenta = await auth.getUser(confirmacion.authUid); } catch (e) {
+    if (e?.code === 'auth/user-not-found') return denegar;
+    throw e;
+  }
+  return evaluarDestinatario(perfilId,{...solicitud,id:confirmacion.solicitudId},confirmacion,cuenta);
 }
 
  // Lectura privada desde Admin SDK. No invocar desde un endpoint sin autorización de gestión.

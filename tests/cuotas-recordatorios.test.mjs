@@ -27,3 +27,32 @@ for(const cambio of [{disabled:undefined},{disabled:true},{emailVerified:false},
  test('rechaza cuenta familiar '+JSON.stringify(cambio),()=>assert.equal(evaluarDestinatario('p1',solicitudFamiliar,confirmacionFamiliar,{...cuenta,...cambio}).ok,false));
 }
 test('rechaza autorización familiar revocada',()=>assert.equal(evaluarDestinatario('p1',{...solicitudFamiliar,estado:'revocada'},confirmacionFamiliar,cuenta).ok,false));
+
+test('resolución familiar sin confirmación privada deniega sin consultar Auth',async()=>{
+ const {resolverDestinatarioFamiliar}=await import('../server/cuotas-recordatorios.js');
+ let consultado=false;
+ const db={collection:n=>({doc:id=>({get:async()=>({data:()=>undefined})})})};
+ const resultado=await resolverDestinatarioFamiliar(db,{getUser:async()=>{consultado=true;}},'p1','u1');
+ assert.equal(resultado.ok,false);
+ assert.equal(consultado,false);
+});
+test('resolución familiar comprueba autorización, revisión, huella y cuenta',async()=>{
+ const {resolverDestinatarioFamiliar}=await import('../server/cuotas-recordatorios.js');
+ const {createHash}=await import('node:crypto');
+ const contacto={nombre:'Tutor de prueba',telefono:'000000000',relacion:'tutor_legal',verificado:true};
+ const huella=createHash('sha256').update(JSON.stringify([contacto.nombre,contacto.telefono,contacto.relacion])).digest('hex');
+ const sid='a'.repeat(64),rid='b'.repeat(20);
+ const solicitud={estado:'aprobada_sin_acceso',finalidad:'comunicaciones_economicas',revisionId:rid,contactoId:'principal'};
+ const registros=new Map([
+ ['cuotas_destinatarios_familiares_privados/p1',{perfilId:'p1',jugadorUid:'u1',authUid:'t1',correo:'tutor@example.invalid',estado:'confirmada',solicitudId:sid,revisionId:rid,contactoId:'principal',huellaContacto:huella}],
+ ['autorizaciones_familiares_privadas/p1/solicitudes/'+sid,solicitud],
+ ['revisiones_representacion_privadas/p1/revisiones/'+rid,{estado:'revision_documental_registrada',contactoId:'principal',huellaContacto:huella}],
+ ['contactos_tutores_privados/p1',contacto]]);
+ const ref=path=>({collection:n=>ref(path+'/'+n),doc:n=>ref(path+'/'+n),get:async()=>({data:()=>registros.get(path)})});
+ const db={collection:n=>ref(n)},auth={getUser:async()=>({uid:'t1',email:'tutor@example.invalid',emailVerified:true,disabled:false})};
+ assert.equal((await resolverDestinatarioFamiliar(db,auth,'p1','u1')).ok,true);
+ solicitud.estado='revocada';
+ assert.equal((await resolverDestinatarioFamiliar(db,auth,'p1','u1')).ok,false);
+ solicitud.estado='aprobada_sin_acceso'; contacto.telefono='111111111';
+ assert.equal((await resolverDestinatarioFamiliar(db,auth,'p1','u1')).ok,false);
+});
