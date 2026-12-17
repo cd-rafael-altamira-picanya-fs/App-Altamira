@@ -6402,6 +6402,7 @@ export default function App() {
     enviarLecturasAvisosCompartidas(ids);
   };
   const [menuDirectivaAbierto, setMenuDirectivaAbierto] = useState(false);
+  const [areaMenuDirectiva, setAreaMenuDirectiva] = useState('');
   const [tareasDirectiva, setTareasDirectiva] = useState([]);
   const [cargandoTareasDirectiva, setCargandoTareasDirectiva] = useState(false);
   const [guardandoTareaDirectiva, setGuardandoTareaDirectiva] = useState(false);
@@ -13919,7 +13920,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   type="button"
                   aria-label="Abrir menú de Directiva"
                   aria-expanded={menuDirectivaAbierto}
-                  onClick={() => setMenuDirectivaAbierto(true)}
+                  onClick={() => {setAreaMenuDirectiva('');setMenuDirectivaAbierto(true);}}
                   style={{display:'inline-flex',alignItems:'center',gap:8,background:'#102b4e',color:'#f4d36a',border:'1px solid #CAAA35',borderRadius:10,padding:'9px 13px',fontWeight:700,cursor:'pointer',flexShrink:0}}
                 >
                   <Menu size={21}/> Menú
@@ -13937,62 +13938,75 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   role="dialog"
                   aria-modal="true"
                   aria-label="Menú de gestión de Directiva"
+                  className="altamira-menu-directiva"
+                  onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setMenuDirectivaAbierto(false);}}}
                   onClick={(e) => e.stopPropagation()}
                   style={{width:'min(88vw,360px)',height:'100%',overflowY:'auto',background:'#102b4e',borderRight:'3px solid #CAAA35',boxShadow:'8px 0 28px rgba(0,0,0,.35)',padding:'18px 14px',boxSizing:'border-box'}}
                 >
                   <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,paddingBottom:14,borderBottom:'1px solid rgba(244,211,106,.35)'}}>
                     <div>
                       <div style={{fontWeight:800,color:'#f4d36a',fontSize:18}}>C.D. Rafael Altamira</div>
-                      <div style={{fontSize:12,color:'#dbe7f5'}}>Menú de Directiva</div>
+                      <div style={{fontSize:12,color:'#dbe7f5'}}>Centro de gestión de Directiva</div>
                     </div>
-                    <button type="button" aria-label="Cerrar menú" onClick={() => setMenuDirectivaAbierto(false)} style={{background:'rgba(255,255,255,.1)',color:'#fff',border:'1px solid rgba(255,255,255,.25)',borderRadius:9,padding:'7px 11px',fontSize:22,cursor:'pointer',lineHeight:1}}>×</button>
+                    <button type="button" autoFocus aria-label="Cerrar menú" onClick={() => setMenuDirectivaAbierto(false)} style={{background:'rgba(255,255,255,.1)',color:'#fff',border:'1px solid rgba(255,255,255,.25)',borderRadius:9,padding:'7px 11px',fontSize:22,cursor:'pointer',lineHeight:1}}>×</button>
                   </div>
-                  <div style={{display:'grid',gap:7,marginTop:14}}>
-                    <div style={{fontSize:11,fontWeight:800,letterSpacing:'.08em',color:'#f4d36a',padding:'5px 8px'}}>GESTIÓN PRINCIPAL</div>
-                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('panel-directiva');setMenuDirectivaAbierto(false);}}><Shield size={17}/> Panel Directiva</button>
-                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('mi-perfil');setMenuDirectivaAbierto(false);}}><User size={17}/> Mi perfil</button>
-                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('usuarios');setMenuDirectivaAbierto(false);cargarPerfilesSiToca(true);}}><User size={17}/> Usuarios del club ({totalPerfilesVisibles})</button>
-                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('colaboraciones');setMenuDirectivaAbierto(false);}}><Handshake size={17}/> Solicitudes de colaboración</button>
-                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'space-between'}} onClick={() => {setTab('avisos');setMenuDirectivaAbierto(false);}}>
-                      <span style={{display:'inline-flex',alignItems:'center',gap:8}}><Bell size={17}/> Avisos y comunicación</span>
-                      <span style={{display:'inline-flex',gap:5,alignItems:'center',fontSize:11}}>
-                        <span style={{background:'#334155',color:'#fff',borderRadius:12,padding:'3px 7px'}}>Sin leer: {resumenPanelDirectiva.avisosSinLeer}</span>
-                        <span style={{background:'#8b1e2d',color:'#fff',borderRadius:12,padding:'3px 7px'}}>Urgentes: {resumenPanelDirectiva.avisosUrgentes}</span>
-                      </span>
-                    </button>
-
-                    <div style={{fontSize:11,fontWeight:800,letterSpacing:'.08em',color:'#f4d36a',padding:'12px 8px 5px',borderTop:'1px solid rgba(244,211,106,.25)',marginTop:5}}>ACCESOS DIRECTOS</div>
-                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('usuarios');setMenuDirectivaAbierto(false);cargarPerfilesSiToca(true);}}><User size={17}/> Usuarios y perfiles</button>
-                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setTab('plantilla');setMenuDirectivaAbierto(false);}}><Trophy size={17}/> Equipos y plantilla</button>
-                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setTab('partidos');setMenuDirectivaAbierto(false);}}><Calendar size={17}/> Actividad deportiva</button>
-                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setTab('avisos');setMenuDirectivaAbierto(false);}}><Bell size={17}/> Comunicación y avisos</button>
-                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('colaboraciones');setMenuDirectivaAbierto(false);}}><Handshake size={17}/> Colaboraciones</button>
-                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('mi-perfil');setMenuDirectivaAbierto(false);}}><Lock size={17}/> Seguridad y cuenta</button>
-
-                    <div style={{fontSize:11,fontWeight:800,letterSpacing:'.08em',color:'#f4d36a',padding:'12px 8px 5px',borderTop:'1px solid rgba(244,211,106,.25)',marginTop:5}}>NUEVAS ÁREAS DE GESTIÓN</div>
-                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-tareas');setMenuDirectivaAbierto(false);}}><Pencil size={17}/> Tareas de Directiva</button>
-                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-cuotas');setMenuDirectivaAbierto(false);}}>Control de cuotas</button>
-                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-renovaciones');setMenuDirectivaAbierto(false);}}>Renovaciones de jugadores</button>
-                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-documentacion-jugadores');setMenuDirectivaAbierto(false);}}>Documentación de jugadores</button>
-                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-altas-bajas');setMenuDirectivaAbierto(false);}}>Altas y bajas de jugadores</button>
-                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-disponibilidad');setMenuDirectivaAbierto(false);}}>Disponibilidad deportiva</button>
-                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-protocolo-accidentes');setMenuDirectivaAbierto(false);}}>Protocolo de accidentes</button>
-                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-seguro-deportivo');setMenuDirectivaAbierto(false);}}>Seguro deportivo</button>
-                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-botiquines');setMenuDirectivaAbierto(false);}}>Botiquines y caducidades</button>
-                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-convocatorias');setMenuDirectivaAbierto(false);}}>Convocatorias</button>
-                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-inventario');setMenuDirectivaAbierto(false);}}>Inventario de material</button>
-                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-incidencias');setMenuDirectivaAbierto(false);}}>Gestión de incidencias</button>
-<button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-sanciones');setMenuDirectivaAbierto(false);}}>Sanciones federativas</button>
-<button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-entrenamientos');setMenuDirectivaAbierto(false);}}>Planificación de entrenamientos</button>
-<button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-pizarra');setMenuDirectivaAbierto(false);}}>Pizarra táctica</button>
-<button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-consumo-firebase');setMenuDirectivaAbierto(false);}}>Consumo de Firebase</button>
-                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-actas');setMenuDirectivaAbierto(false);}}>Actas de reuniones</button>
-                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-colaboradores');setMenuDirectivaAbierto(false);}}>Registro de colaboradores</button>
-                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-documentos');setMenuDirectivaAbierto(false);}}><Camera size={17}/> Documentos y vencimientos</button>
-                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-economia');setMenuDirectivaAbierto(false);}}><Lock size={17}/> Economía del club</button>
-                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-seguimiento');setMenuDirectivaAbierto(false);}}><User size={17}/> Seguimiento de jugadores</button>
-                    <button type="button" className="btn-rsvp" style={{textAlign:'left',justifyContent:'flex-start'}} onClick={() => {setPerfilSubtab('directiva-agenda');setMenuDirectivaAbierto(false);}}><Calendar size={17}/> Agenda interna</button>
-                  </div>
+                  <style>{`
+                    .altamira-menu-directiva .amd-area,.altamira-menu-directiva .amd-acceso{
+                      appearance:none;display:flex;align-items:center;text-align:left;gap:10px;width:100%;min-width:0;min-height:44px;
+                      box-sizing:border-box;border-radius:10px;font:inherit;line-height:1.3;cursor:pointer;white-space:normal;
+                      overflow-wrap:anywhere;touch-action:manipulation;
+                    }
+                    html body #root .altamira-menu-directiva .amd-area{background:#19395e!important;border:1px solid #b99b50!important;color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;padding:11px 12px;font-weight:750;}
+                    html body #root .altamira-menu-directiva .amd-area[aria-expanded=true]{background:#254c77!important;border-color:#f4d36a!important;}
+                    html body #root .altamira-menu-directiva .amd-acceso{background:#102b4e!important;border:1px solid #49617c!important;color:#fff!important;-webkit-text-fill-color:#fff!important;padding:9px 10px;}
+                    html body #root .altamira-menu-directiva .amd-acceso[aria-current=page]{border-color:#f4d36a!important;background:#254c77!important;}
+                    .altamira-menu-directiva :is(.amd-area,.amd-acceso):focus-visible{outline:2px solid #f4d36a;outline-offset:2px;}
+                    .altamira-menu-directiva :is(.amd-area,.amd-acceso) svg{flex-shrink:0;}
+                    .altamira-menu-directiva .amd-texto{flex:1;min-width:0;}
+                    .altamira-menu-directiva .amd-submenu{display:grid;gap:5px;padding:7px 0 3px 12px;border-left:1px solid #b99b50;margin-left:12px;}
+                    .altamira-menu-directiva .amd-contadores{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;font-size:11px;font-weight:600;}
+                    html body #root .altamira-menu-directiva .amd-contador{background:#334155;color:#fff!important;-webkit-text-fill-color:#fff!important;border-radius:12px;padding:3px 7px;}
+                    html body #root .altamira-menu-directiva .amd-urgente{background:#8b1e2d;}
+                  `}</style>
+                  <nav aria-label="Áreas de gestión de Directiva" style={{display:'grid',gap:8,marginTop:14}}>
+                    {[
+                      {id:"panel",titulo:"Panel de Directiva",Icono:Shield,abrir:()=>{setPerfilSubtab('panel-directiva');setMenuDirectivaAbierto(false);}},
+                      {id:"jugadores",titulo:"Gestión de jugadores",Icono:User,items:[{id:"plantilla",titulo:"Equipos y plantilla",abrir:()=>{setTab('plantilla');setMenuDirectivaAbierto(false);}},{id:"directiva-altas-bajas",titulo:"Altas y bajas de jugadores",abrir:()=>{setPerfilSubtab('directiva-altas-bajas');setMenuDirectivaAbierto(false);}},{id:"directiva-renovaciones",titulo:"Renovaciones de jugadores",abrir:()=>{setPerfilSubtab('directiva-renovaciones');setMenuDirectivaAbierto(false);}},{id:"directiva-documentacion-jugadores",titulo:"Documentación de jugadores",abrir:()=>{setPerfilSubtab('directiva-documentacion-jugadores');setMenuDirectivaAbierto(false);}},{id:"directiva-seguimiento",titulo:"Seguimiento de jugadores",abrir:()=>{setPerfilSubtab('directiva-seguimiento');setMenuDirectivaAbierto(false);}}]},
+                      {id:"deportiva",titulo:"Gestión deportiva",Icono:Trophy,items:[{id:"partidos",titulo:"Actividad deportiva",abrir:()=>{setTab('partidos');setMenuDirectivaAbierto(false);}},{id:"directiva-convocatorias",titulo:"Convocatorias",abrir:()=>{setPerfilSubtab('directiva-convocatorias');setMenuDirectivaAbierto(false);}},{id:"directiva-disponibilidad",titulo:"Disponibilidad deportiva",abrir:()=>{setPerfilSubtab('directiva-disponibilidad');setMenuDirectivaAbierto(false);}},{id:"directiva-entrenamientos",titulo:"Planificación de entrenamientos",abrir:()=>{setPerfilSubtab('directiva-entrenamientos');setMenuDirectivaAbierto(false);}},{id:"directiva-pizarra",titulo:"Pizarra táctica",abrir:()=>{setPerfilSubtab('directiva-pizarra');setMenuDirectivaAbierto(false);}},{id:"directiva-sanciones",titulo:"Sanciones federativas",abrir:()=>{setPerfilSubtab('directiva-sanciones');setMenuDirectivaAbierto(false);}}]},
+                      {id:"salud",titulo:"Salud y seguridad deportiva",Icono:CheckCircle2,items:[{id:"directiva-protocolo-accidentes",titulo:"Protocolo de accidentes",abrir:()=>{setPerfilSubtab('directiva-protocolo-accidentes');setMenuDirectivaAbierto(false);}},{id:"directiva-seguro-deportivo",titulo:"Seguro deportivo",abrir:()=>{setPerfilSubtab('directiva-seguro-deportivo');setMenuDirectivaAbierto(false);}},{id:"directiva-botiquines",titulo:"Botiquines y caducidades",abrir:()=>{setPerfilSubtab('directiva-botiquines');setMenuDirectivaAbierto(false);}}]},
+                      {id:"economia",titulo:"Economía y cuotas",Icono:Lock,items:[{id:"directiva-economia",titulo:"Economía del club",abrir:()=>{setPerfilSubtab('directiva-economia');setMenuDirectivaAbierto(false);}},{id:"directiva-cuotas",titulo:"Control de cuotas",abrir:()=>{setPerfilSubtab('directiva-cuotas');setMenuDirectivaAbierto(false);}}]},
+                      {id:"administracion",titulo:"Administración del club",Icono:Pencil,items:[{id:"directiva-tareas",titulo:"Tareas de Directiva",abrir:()=>{setPerfilSubtab('directiva-tareas');setMenuDirectivaAbierto(false);}},{id:"directiva-actas",titulo:"Actas de reuniones",abrir:()=>{setPerfilSubtab('directiva-actas');setMenuDirectivaAbierto(false);}},{id:"directiva-documentos",titulo:"Documentos y vencimientos",abrir:()=>{setPerfilSubtab('directiva-documentos');setMenuDirectivaAbierto(false);}},{id:"directiva-inventario",titulo:"Inventario de material",abrir:()=>{setPerfilSubtab('directiva-inventario');setMenuDirectivaAbierto(false);}},{id:"directiva-incidencias",titulo:"Gestión de incidencias",abrir:()=>{setPerfilSubtab('directiva-incidencias');setMenuDirectivaAbierto(false);}},{id:"directiva-agenda",titulo:"Agenda interna",abrir:()=>{setPerfilSubtab('directiva-agenda');setMenuDirectivaAbierto(false);}}]},
+                      {id:"avisos",titulo:"Avisos y comunicación",Icono:Bell,abrir:()=>{setTab('avisos');setMenuDirectivaAbierto(false);}},
+                      {id:"colaboradores",titulo:"Colaboradores",Icono:Handshake,items:[{id:"colaboraciones",titulo:"Solicitudes de colaboración",abrir:()=>{setPerfilSubtab('colaboraciones');setMenuDirectivaAbierto(false);}},{id:"directiva-colaboradores",titulo:"Registro de colaboradores",abrir:()=>{setPerfilSubtab('directiva-colaboradores');setMenuDirectivaAbierto(false);}}]},
+                      {id:"seguridad",titulo:"Usuarios y seguridad",Icono:Shield,items:[{id:"usuarios",titulo:"Usuarios y perfiles",abrir:()=>{setPerfilSubtab('usuarios');setMenuDirectivaAbierto(false);cargarPerfilesSiToca(true);}},{id:"directiva-consumo-firebase",titulo:"Consumo de Firebase",abrir:()=>{setPerfilSubtab('directiva-consumo-firebase');setMenuDirectivaAbierto(false);}}]},
+                      {id:"perfil",titulo:"Mi perfil y seguridad de cuenta",Icono:User,abrir:()=>{setPerfilSubtab('mi-perfil');setMenuDirectivaAbierto(false);}}
+                    ].map(area=>{
+                      const abierto=areaMenuDirectiva===area.id;
+                      const Icono=area.Icono;
+                      const tareasPendientes=tareasDirectiva.filter(t=>!t.archivada&&['pendiente','en_curso'].includes(t.estado)).length;
+                      return <div key={area.id}>
+                        <button type="button" className="amd-area"
+                          aria-expanded={area.items?abierto:undefined}
+                          aria-controls={area.items?'amd-submenu-'+area.id:undefined}
+                          onClick={area.abrir||(()=>setAreaMenuDirectiva(actual=>actual===area.id?'':area.id))}>
+                          <Icono size={20} aria-hidden="true"/>
+                          <span className="amd-texto">{area.titulo}
+                            {area.id==='avisos'&&<span className="amd-contadores">
+                              <span className="amd-contador">Sin leer: {resumenPanelDirectiva.avisosSinLeer}</span>
+                              <span className="amd-contador amd-urgente">Urgentes: {resumenPanelDirectiva.avisosUrgentes}</span>
+                            </span>}
+                            {area.id==='administracion'&&tareasPendientes>0&&<span className="amd-contadores"><span className="amd-contador">Tareas abiertas cargadas: {tareasPendientes}</span></span>}
+                          </span>
+                          <span aria-hidden="true" style={{fontSize:17,flexShrink:0}}>{area.items?(abierto?'⌃':'⌄'):'›'}</span>
+                        </button>
+                        {area.items&&<div id={'amd-submenu-'+area.id} hidden={!abierto} style={abierto?undefined:{display:'none'}} className="amd-submenu">
+                          {area.items.map(item=><button type="button" key={item.id} className="amd-acceso" aria-current={perfilSubtab===item.id?'page':undefined} onClick={item.abrir}>
+                            <span className="amd-texto">{item.titulo}{item.id==='usuarios'?' ('+totalPerfilesVisibles+')':''}</span><span aria-hidden="true">›</span>
+                          </button>)}
+                        </div>}
+                      </div>;
+                    })}
+                  </nav>
                 </aside>
               </div>
             )}
