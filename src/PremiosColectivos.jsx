@@ -63,6 +63,17 @@ export default function PremiosColectivos({resultados={},temporada='2026/27'}){
   <div className="retos-progreso" role="progressbar" aria-label={r.nombre} aria-valuemin={0} aria-valuemax={r.meta} aria-valuenow={Math.min(r.actual,r.meta)}><div style={{width:barra(r.actual,r.meta)+'%'}}/></div>
  </article>)}
  </div>
+ <section aria-label="Muro de hazañas" style={{marginTop:16,padding:12,border:'1px solid #caaa35',borderRadius:12,background:'#102b4e'}}>
+ <h4 style={{textAlign:'center',fontSize:18,margin:'0 0 6px'}}>📜 MURO DE HAZAÑAS</h4>
+ <p style={{fontSize:12}}>Momentos de {equipo.nombre} que dejan huella en la temporada {temporada}.</p>
+ {(equipo.muro||[]).length?<div style={{display:'grid',gap:8}}>{equipo.muro.map(f=><article key={f.id} className="retos-logro" style={{borderColor:'#caaa35'}}>
+  <small>{f.fecha.split('-').reverse().join('/')} · Jornada {f.jornada} · {f.local?'En casa':'Fuera'}</small>
+  {f.hitos.map(h=><strong key={h.titulo}>{h.icono} {h.titulo}</strong>)}
+  <p style={{margin:0,fontWeight:800}}><span className="retos-oro">Altamira</span> {f.gf}–{f.gc} {f.rival}</p>
+  <small>Marcador FFCV guardado · Acta {f.id}</small>
+ </article>)}</div>:<p style={{fontSize:13}}>Aún no constan hazañas de este tipo en los resultados verificables. ¡La historia la construimos juntos!</p>}
+ <small>Selección calculada con los datos disponibles, no un registro histórico completo ni permanente. Puede cambiar al corregir o completar marcadores.</small>
+ </section>
  <p style={{fontSize:12}}>Las remontadas, títulos, distinciones y logros no acreditados no se conceden automáticamente.</p>
  {equipo.proximo&&<div style={{border:'1px solid #caaa35',padding:12,borderRadius:10,marginTop:12}}><h4 style={{margin:0}}>⚔️ Próxima jornada</h4><p>{equipo.proximo.rival} · {equipo.proximo.fecha}{equipo.proximo.hora?' · '+equipo.proximo.hora:''}</p><small>Competimos para ganar, jugamos unidos y respetamos a todos.</small></div>}
  </section>;
