@@ -1,4 +1,4 @@
-import { arbitrosParaMostrar, comprobarIntegridadActa } from './actas-ffcv.js';
+import { arbitrosParaMostrar, comprobarIntegridadActa, conservarTarjetasActa, conservarArbitrosActa, conservarIncidenciasActa } from './actas-ffcv.js';
 import { useState, useEffect } from 'react';
 import { Navigation, ExternalLink } from 'lucide-react';
 
@@ -32,6 +32,38 @@ export default function PantallaDetallePartidoSeleccionado({
   const condicion = String(partido?.condicion || 'Local');
   const rival = String(partido?.rival || '');
   const esDescanso = condicion === 'Descanso' || rival.toLowerCase() === 'descansa';
+  // Las fichas archivadas antes de la revisión disciplinaria se completan
+  // al abrirse: una consulta oficial, sin escrituras ni alterar la alineación.
+  const codigoDisciplina = String(partido?.codActa || '').trim();
+  const categoriaDisciplina = String(partido?.categoria || categoriaActiva || '');
+  const marcadorDisciplina = String(partido?.resultado || '').replace(/\s+/g,'');
+  const jornadaDisciplina = Math.max(1,Math.min(40,Number(partido?.jornada)||1));
+  const localDisciplina = String(partido?.local || (condicion.toLowerCase()==='visitante'?rival:NOMBRE_CLUB_APP) || '');
+  const visitanteDisciplina = String(partido?.visitante || (condicion.toLowerCase()==='visitante'?NOMBRE_CLUB_APP:rival) || '');
+  const [consultaDisciplina,setConsultaDisciplina] = useState(null);
+  const necesitaDisciplina = partido?.revisionDisciplinaActa !== 2;
+  useEffect(()=>{
+    if(!esPartidoJugado || esDescanso || !/^\d+$/.test(codigoDisciplina) || !necesitaDisciplina)return;
+    const controller=new AbortController();
+    const normal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’"]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+    const coincide=(a,b)=>{const x=normal(a),y=normal(b);return Boolean(x&&y&&(x===y||x+' a'===y||y+' a'===x));};
+    const q=new URLSearchParams({diagnostico:'ffcv',categoria:categoriaDisciplina||'FFCV',jornada:String(jornadaDisciplina),codActa:codigoDisciplina});
+    setConsultaDisciplina({codigo:codigoDisciplina,estado:'cargando'});
+    fetch('/api/sincronizar-partidos?'+q.toString(),{signal:controller.signal,cache:'no-store'})
+      .then(async r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();})
+      .then(d=>{
+        if(!d.ok||String(d.codigoActa)!==codigoDisciplina||!d.equiposCoinciden||
+           !coincide(d.equipos?.local,localDisciplina)||!coincide(d.equipos?.visitante,visitanteDisciplina)||
+           !d.marcador||(marcadorDisciplina&&String(d.marcador).replace(/\s+/g,'')!==marcadorDisciplina))throw Error('Acta no contrastada');
+        if(!controller.signal.aborted)setConsultaDisciplina({codigo:codigoDisciplina,estado:'consultado',tarjetas:d.tarjetas,arbitros:d.arbitros,incidenciasActa:d.incidenciasActa});
+      }).catch(()=>{if(!controller.signal.aborted)setConsultaDisciplina({codigo:codigoDisciplina,estado:'error'});});
+    return ()=>controller.abort();
+  },[esPartidoJugado,esDescanso,codigoDisciplina,categoriaDisciplina,jornadaDisciplina,marcadorDisciplina,localDisciplina,visitanteDisciplina,necesitaDisciplina]);
+  const disciplinaConsultada=consultaDisciplina?.codigo===codigoDisciplina?consultaDisciplina:null;
+  const tarjetasActuales=conservarTarjetasActa(disciplinaConsultada?.tarjetas,partido?.tarjetas);
+  const arbitrosActuales=conservarArbitrosActa(disciplinaConsultada?.arbitros,partido?.arbitros);
+  const incidenciasActuales=conservarIncidenciasActa(disciplinaConsultada?.incidenciasActa,partido?.incidenciasActa);
+
 
   const partidoConCategoriaRespaldo = partido
     ? { ...partido, categoria: partido.categoria || categoriaActiva || '' }
@@ -410,10 +442,10 @@ export default function PantallaDetallePartidoSeleccionado({
           {esPartidoJugado && !esDescanso && (
             <section style={{backgroundColor:'#10234d',borderRadius:12,padding:12,marginBottom:12,color:'#fff'}}>
               <h3 style={{color:'#D4AF37',fontSize:14,margin:'0 0 8px'}}>Equipo arbitral · Acta FFCV</h3>
-              {Array.isArray(partido.arbitros) && partido.arbitros.length ? arbitrosParaMostrar(partido.arbitros).map((a,i)=><div key={i} style={{fontSize:12,padding:'4px 0'}}><strong>{a.rol}: </strong>{a.nombre}</div>) : <div style={{fontSize:12,color:'#cbd5e1'}}>Nombre del árbitro no disponible en el acta sincronizada.</div>}
+              {Array.isArray(arbitrosActuales) && arbitrosActuales.length ? arbitrosParaMostrar(arbitrosActuales).map((a,i)=><div key={i} style={{fontSize:12,padding:'4px 0'}}><strong>{a.rol}: </strong>{a.nombre}</div>) : <div style={{fontSize:12,color:'#cbd5e1'}}>Nombre del árbitro no disponible en el acta sincronizada.</div>}
               {/* Un mismo árbitro no se repite por redactar o firmar el acta. */}
-              <div style={{fontSize:12,marginTop:8}}><strong>Observaciones arbitrales:</strong> {partido.incidenciasActa?.observaciones?'Constan en el acta oficial':'No disponibles en la sincronización'}</div>
-              <div style={{fontSize:12,marginTop:4}}><strong>Incidencias arbitrales:</strong> {partido.incidenciasActa?.incidencias?'Constan en el acta oficial':'No disponibles en la sincronización'}</div>
+              <div style={{fontSize:12,marginTop:8}}><strong>Observaciones arbitrales:</strong> {incidenciasActuales?.observaciones?'Constan en el acta oficial':'No disponibles en la sincronización'}</div>
+              <div style={{fontSize:12,marginTop:4}}><strong>Incidencias arbitrales:</strong> {incidenciasActuales?.incidencias?'Constan en el acta oficial':'No disponibles en la sincronización'}</div>
               {partido.codActa && <div style={{fontSize:12,marginTop:4}}>Referencia FFCV: {partido.codActa}</div>}
               <div style={{fontSize:12,marginTop:8}}><strong>Integridad del acta:</strong> {comprobarIntegridadActa(partido).estado==='revisar'?'Datos pendientes de contrastar':'Datos básicos coherentes'}</div>
               {comprobarIntegridadActa(partido).faltan.map(c=><div key={c} style={{fontSize:11,color:'#cbd5e1'}}>• {c}</div>)}
@@ -422,16 +454,19 @@ export default function PantallaDetallePartidoSeleccionado({
           )}
           {esPartidoJugado && !esDescanso && (
             <section style={{backgroundColor:'#10234d',borderRadius:12,padding:12,marginBottom:12,color:'#fff'}}>
-              <h3 style={{color:'#D4AF37',fontSize:14,margin:'0 0 8px'}}>Sanciones</h3>
+              <h3 style={{color:'#D4AF37',fontSize:14,margin:'0 0 8px'}}>Sanciones · Acta FFCV</h3>
+              {disciplinaConsultada?.estado==='cargando' && <div role="status" style={{fontSize:12,marginBottom:8}}>Consultando tarjetas y árbitro del acta oficial…</div>}
+              {disciplinaConsultada?.estado==='error' && <div role="status" style={{fontSize:12,marginBottom:8}}>No se pudo contrastar el acta ahora. Se conservan los datos sincronizados.</div>}
+              {tarjetasActuales && <div style={{fontSize:12,marginBottom:8}}>Tarjetas identificadas: {tarjetasActuales.local.length+tarjetasActuales.visitante.length}</div>}
               {['local','visitante'].map(lado => {
-                const tarjetas = Array.isArray(partido.tarjetas?.[lado]) ? partido.tarjetas[lado] : [];
+                const tarjetas = Array.isArray(tarjetasActuales?.[lado]) ? tarjetasActuales[lado] : [];
                 return <div key={lado} style={{marginBottom:8}}>
                   <div style={{fontWeight:800,fontSize:12,color:'#D4AF37'}}>{lado === 'local' ? equipoLocal : equipoVisitante}</div>
                   {tarjetas.length ? tarjetas.map((t,i) => <div key={i} style={{display:'flex',alignItems:'center',gap:8,fontSize:12,padding:'4px 0'}}>
                     <span aria-label={'Tarjeta '+t.tarjeta} style={{display:'inline-block',width:12,height:17,borderRadius:2,backgroundColor:t.tarjeta==='roja'?'#dc2626':'#facc15',flexShrink:0}} />
-                    <span style={{flex:1}}>{t.nombre} · {t.tarjeta.replace('_',' ')}</span>
+                    <span style={{flex:1}}>{t.dorsal ? 'N.º '+t.dorsal+' · ' : ''}{t.nombre} · {t.tarjeta.replace('_',' ')}</span>
                     <span>{t.minuto ? t.minuto : 'Minuto no disponible'}</span>
-                  </div>) : <div style={{fontSize:12,color:'#cbd5e1'}}>Sin sanciones sincronizadas</div>}
+                  </div>) : <div style={{fontSize:12,color:'#cbd5e1'}} >{disciplinaConsultada?.estado==='cargando'?'Consultando acta…':'Sin tarjetas identificadas; no equivale a cero sanciones.'}</div>}
                 </div>;
               })}
             </section>
