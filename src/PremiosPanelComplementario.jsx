@@ -112,6 +112,12 @@ const CATALOGO_PREMIOS = [
   { id: 'altamira-para-siempre', nombre: 'Altamira para siempre', icono: '💛', familia: 'Especial' },
   { id: 'leyenda-familia-altamira', nombre: 'Leyenda de la Familia Altamira', icono: '👑', familia: 'Especial' },
   { id: 'adn-altamira', nombre: 'ADN Altamira', icono: '🛡️', familia: 'Especial' },
+  { id: 'jugador-semana', nombre: 'Jugador/a de la semana', icono: '⭐', familia: 'Especial' },
+  { id: 'jugador-mes', nombre: 'Jugador/a del mes', icono: '🌟', familia: 'Especial' },
+  { id: 'trofeo-vestuario-semanal', nombre: 'Trofeo itinerante del vestuario', icono: '🏆', familia: 'Especial' },
+  { id: 'mvp-jornada', nombre: 'MVP de la jornada', icono: '🏆', familia: 'Especial' },
+  { id: 'esfuerzo-jornada', nombre: 'Esfuerzo de la jornada', icono: '💪', familia: 'Especial' },
+  { id: 'companero-jornada', nombre: 'Compañerismo de la jornada', icono: '🤝', familia: 'Especial' },
   { id: 'orgullo-club', nombre: 'Orgullo del club', icono: '💛', familia: 'Especial' },
   { id: 'premio-entrenador', nombre: 'Premio del entrenador', icono: '🏆', familia: 'Especial' },
   { id: 'reconocimiento-directiva', nombre: 'Reconocimiento de Directiva', icono: '🥇', familia: 'Especial' },
@@ -249,10 +255,10 @@ function TrofeoVestuario({registros,abrirPremio}){
  const actual=inicioSemana(hoy);
  const grupos=new Map(),vistos=new Set();
  for(const p of registros){
-  if(!p||p.archivado||p.medallaId!=='premio-entrenador'||p.origen!=='manual'||!p.id||vistos.has(String(p.id))||!p.concedidoPorPerfil||typeof p.motivo!=='string'||p.motivo.trim().length<5||typeof p.fecha!=='string'||!/^\d{4}-\d{2}-\d{2}T/.test(p.fecha))continue;
+  if(!p||p.archivado||p.medallaId!=='trofeo-vestuario-semanal'||p.alcance!=='semana'||p.origen!=='manual'||!p.id||vistos.has(String(p.id))||!p.concedidoPorPerfil||typeof p.motivo!=='string'||p.motivo.trim().length<5||typeof p.fecha!=='string'||!/^\d{4}-\d{2}-\d{2}T/.test(p.fecha))continue;
   const f=new Date(p.fecha);
   if(!Number.isFinite(f.getTime())||f>ahora)continue;
-  vistos.add(String(p.id));const semana=inicioSemana(formato.format(f));
+  const semana=String(p.periodo||'');if(semana!==inicioSemana(formato.format(f)))continue;vistos.add(String(p.id));
   grupos.set(semana,[...(grupos.get(semana)||[]),p]);
  }
  const semanas=[...new Set([actual,...grupos.keys()])].sort().reverse();
@@ -264,8 +270,8 @@ function TrofeoVestuario({registros,abrirPremio}){
   <h3 style={{color:'#f4d36a',textAlign:'center',margin:'0 0 8px'}}>TROFEO ITINERANTE DEL VESTUARIO</h3>
   <p style={{fontSize:12,color:'#fff'}}>Celebramos las acciones ejemplares reconocidas por el cuerpo técnico, sin quitar a nadie sus premios anteriores.</p>
   <label style={{fontSize:12,color:'#fff'}}>Semana del <select value={semana} onChange={e=>setElegida(e.target.value)} style={{padding:7,color:'#fff',background:'#193c65',maxWidth:'100%'}}>{semanas.map(d=><option key={d} value={d}>{d.split('-').reverse().join('/')}{d===actual?' · Actual':''}</option>)}</select></label>
-  {lista.length?lista.map(p=><article key={p.id} style={{padding:10,marginTop:8,border:'1px solid #caaa35',borderRadius:9,background:'#193c65'}}><strong style={{color:'#f4d36a'}}>{p.jugadorNombre||p.nombre||'Jugador/a'} · {p.categoria||'Categoría no indicada'}</strong><p style={{fontSize:12,color:'#fff',overflowWrap:'anywhere'}}>{p.motivo}</p><button type="button" onClick={()=>abrirPremio(p)} style={{padding:8,background:'#102b4e',color:'#f4d36a',border:'1px solid #caaa35',borderRadius:8}}>Ver reconocimiento</button></article>):<p style={{fontSize:12,color:'#fff'}}>Sin premios del entrenador registrados en esta semana.</p>}
-  <p style={{fontSize:11,color:'#dbeafe'}}>Vista provisional del premio del entrenador por semana de concesión, con los filtros de Premios. No asigna un trofeo itinerante nuevo ni garantiza un único titular. La concesión semanal recurrente requiere una regla autorizada adicional.</p>
+  {lista.length?lista.map(p=><article key={p.id} style={{padding:10,marginTop:8,border:'1px solid #caaa35',borderRadius:9,background:'#193c65'}}><strong style={{color:'#f4d36a'}}>{p.jugadorNombre||p.nombre||'Jugador/a'} · {p.categoria||'Categoría no indicada'}</strong><p style={{fontSize:12,color:'#fff',overflowWrap:'anywhere'}}>{p.motivo}</p><button type="button" onClick={()=>abrirPremio(p)} style={{padding:8,background:'#102b4e',color:'#f4d36a',border:'1px solid #caaa35',borderRadius:8}}>Ver reconocimiento</button></article>):<p style={{fontSize:12,color:'#fff'}}>Sin trofeos itinerantes registrados en esta semana.</p>}
+  <p style={{fontSize:11,color:'#dbeafe'}}>Trofeos concedidos para cada semana. Pueden reconocerse varios jugadores, sin retirar distinciones anteriores.</p>
  </section>;
 }
 // Trayectoria orientativa: las etapas son propuestas de crecimiento, no rangos por medallas.
@@ -342,7 +348,7 @@ function ADNPersonalAltamira({registros}){
  </section>;
 }
 function PodioJornada({registros,abrirPremio}){
- const grupos=[['🏆','MVP',['mvp']],['💪','Esfuerzo',['nunca-se-rinde','superacion']],['🤝','Compañerismo',['mejor-companero','espiritu-equipo']]];
+ const grupos=[['🏆','MVP',['mvp-jornada']],['💪','Esfuerzo',['esfuerzo-jornada']],['🤝','Compañerismo',['companero-jornada']]];
  const [dia,setDia]=useState('');
  const formato=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'});
  const vistos=new Set();
@@ -351,18 +357,18 @@ function PodioJornada({registros,abrirPremio}){
   if(typeof p.fecha!=='string'||!/^\d{4}-\d{2}-\d{2}T/.test(p.fecha))return [];
   const f=new Date(p.fecha);
   if(!Number.isFinite(f.getTime())||f.getTime()>Date.now())return [];
-  vistos.add(String(p.id));return [{p,dia:formato.format(f)}];
+  if(p.alcance!=='partido'||!/^\d{1,20}$/.test(String(p.codActa||''))||!/^\d{4}-\d{2}-\d{2}$/.test(String(p.fechaPartido||'')))return []; vistos.add(String(p.id));return [{p,dia:p.fechaPartido+' · Acta '+p.codActa}];
  });
  const dias=[...new Set(datos.map(d=>d.dia))].sort().reverse();
  const elegido=dias.includes(dia)?dia:dias[0];
  return <section className="premios-no-print" style={{padding:13,border:'1px solid #caaa35',borderRadius:13,background:'#102b4e',color:'#fff'}}>
   <h3 style={{color:'#f4d36a',textAlign:'center',margin:'0 0 8px'}}>🏅 PODIO DE LA JORNADA</h3>
-  <p style={{fontSize:12,color:'#fff'}}>Tres formas de brillar, sin primero, segundo ni tercero. Vista provisional por fecha de concesión.</p>
-  {dias.length>0&&<label style={{fontSize:12,color:'#fff'}}>Fecha de reconocimiento <select value={elegido} onChange={e=>setDia(e.target.value)} style={{maxWidth:'100%',padding:7,color:'#fff',background:'#193c65'}}>{dias.map(d=><option key={d} value={d}>{d.split('-').reverse().join('/')}</option>)}</select></label>}
+  <p style={{fontSize:12,color:'#fff'}}>Tres formas de brillar, sin primero, segundo ni tercero. Distinciones vinculadas al acta oficial.</p>
+  {dias.length>0&&<label style={{fontSize:12,color:'#fff'}}>Encuentro <select value={elegido} onChange={e=>setDia(e.target.value)} style={{maxWidth:'100%',padding:7,color:'#fff',background:'#193c65'}}>{dias.map(d=><option key={d} value={d}>{d}</option>)}</select></label>}
   <div style={{display:'grid',gap:8,marginTop:10}}>{grupos.map(([icono,titulo,ids])=><article key={titulo} style={{padding:10,border:'1px solid #caaa35',borderRadius:9,background:'#193c65'}}><strong style={{color:'#f4d36a'}}>{icono} {titulo}</strong>
    {datos.some(d=>d.dia===elegido&&ids.includes(d.p.medallaId))?datos.filter(d=>d.dia===elegido&&ids.includes(d.p.medallaId)).map(({p})=><button key={p.id} type="button" onClick={()=>abrirPremio(p)} style={{display:'block',width:'100%',textAlign:'left',whiteSpace:'normal',marginTop:6,padding:8,border:'1px solid #547092',borderRadius:8,background:'#102b4e',color:'#fff'}}>{p.jugadorNombre||p.nombre||'Jugador/a'} · {p.categoria||'Categoría no indicada'} · {nombrePremio(p).nombre}</button>):<p style={{fontSize:12,color:'#fff'}}>Sin reconocimiento registrado en esta fecha.</p>}
   </article>)}</div>
-  <p style={{fontSize:11,color:'#dbeafe',marginBottom:0}}>La fecha de concesión no acredita el partido ni la jornada federativa. No hay elección automática; falta vincular la concesión al encuentro concreto y permitir reconocimientos recurrentes autorizados.</p>
+  <p style={{fontSize:11,color:'#dbeafe',marginBottom:0}}>Reconocimientos manuales por encuentro verificado. La valoración técnica no es una clasificación personal ni una elección automática.</p>
  </section>;
 }
 function HistoriaPersonalAltamira({registros,abrirPremio}){
@@ -412,6 +418,7 @@ function ReconocimientosPeriodo({registros,abrirPremio}){
   if(!Number.isFinite(fecha.getTime())||fecha>ahora)return false;
   const dia=formato.format(fecha);
   if(dia<desde||dia>hoy)return false;
+  if(periodo==='semana'?(p.medallaId!=='jugador-semana'||p.alcance!=='semana'||p.periodo!==desde):(p.medallaId!=='jugador-mes'||p.alcance!=='mes'||p.periodo!==hoy.slice(0,7)))return false;
   vistos.add(String(p.id));return true;
  }).sort((a,b)=>a.fecha.localeCompare(b.fecha)||String(a.id).localeCompare(String(b.id)));
  return <section className="premios-no-print" style={{padding:13,border:'1px solid #caaa35',borderRadius:13,background:'#102b4e',color:'#fff'}}>
@@ -421,7 +428,7 @@ function ReconocimientosPeriodo({registros,abrirPremio}){
   </div>
   <p style={{fontSize:12,color:'#fff'}}>Del {desde.split('-').reverse().join('/')} al {hoy.split('-').reverse().join('/')} · {premios.length} reconocimiento(s)</p>
   {premios.length?<div style={{display:'grid',gap:7}}>{premios.map(p=>{const info=nombrePremio(p);return <button key={p.id} type="button" onClick={()=>abrirPremio(p)} style={{textAlign:'left',display:'flex',gap:10,alignItems:'center',padding:10,border:'1px solid #547092',borderRadius:9,background:'#193c65',color:'#fff',whiteSpace:'normal'}}><span aria-hidden="true" style={{fontSize:25}}>{info.icono}</span><span style={{minWidth:0,overflowWrap:'anywhere'}}><strong style={{display:'block',color:'#f4d36a'}}>{info.nombre}</strong><span style={{display:'block',fontSize:12,color:'#fff'}}>{p.jugadorNombre||p.nombre||'Jugador/a'} · {p.categoria||''}</span><small style={{color:'#dbeafe'}}>{formatoFecha(p.fecha)}</small></span></button>;})}</div>:<p style={{fontSize:13,color:'#fff'}}>Todavía no constan reconocimientos manuales acreditados en este periodo. Cada esfuerzo merece ser valorado.</p>}
-  <p style={{fontSize:11,color:'#dbeafe',marginBottom:0}}>Reconocimientos activos concedidos mediante el sistema existente, ordenados por fecha. No son premios nuevos ni se elige un ganador automáticamente. Se mantiene la selección de categoría y temporada de Premios.</p>
+  <p style={{fontSize:11,color:'#dbeafe',marginBottom:0}}>Premios específicos semanales y mensuales concedidos por responsables autorizados. No se elige un ganador automáticamente; se conserva el historial en la galería.</p>
  </section>;
 }
 // Gala: presentación de distinciones de temporada ya concedidas, sin crear premios.
