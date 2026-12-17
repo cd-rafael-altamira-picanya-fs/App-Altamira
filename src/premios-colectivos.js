@@ -92,8 +92,14 @@ export function calcularEquipoPremios(cache,clave,hoy=hoyPremios()){
   return {id,icono,nombre,valor:maximo,evidencias:filas.filter(f=>valor(f)===maximo).map(f=>({id:f.id,fecha:f.fecha,jornada:f.jornada,gf:f.gf,gc:f.gc,rival:f.rival}))};
  };
  const records=[record('goles','⚽','Más goles a favor en un encuentro',cronologia,f=>f.gf),record('margen','⚡','Mayor diferencia en una victoria',triunfos,f=>f.gf-f.gc)].filter(Boolean);
+ // Sorpresas calculables con el último marcador válido. Sin inferir minutos, remontadas ni rendimiento individual.
+ const ultimoValido=cronologia[cronologia.length-1]||null;
+ const sorpresas=[];
+ if(ultimoValido&&ultimoValido.resultado==='V'&&ultimoValido.gc===0)sorpresas.push({id:'victoria-cero',icono:'🛡️',nombre:'Victoria con portería a cero',partido:ultimoValido});
+ if(ultimoValido&&records.some(r=>r.evidencias.some(f=>f.id===ultimoValido.id)))sorpresas.push({id:'record-observado',icono:'⭐',nombre:'Récord de temporada igualado o alcanzado',partido:ultimoValido});
+
  const pendientes=filas.filter(f=>f.tipo==='sin-datos'&&f.jornada<=ultimaJornada).length;
- return {clave,nombre:cfg.nombre,escolar:cfg.escolar,jugados:jugados.length,victorias:totalVictorias,empates:jugados.filter(f=>f.resultado==='E').length,derrotas:jugados.filter(f=>f.resultado==='D').length,gf:jugados.reduce((n,f)=>n+f.gf,0),gc:jugados.reduce((n,f)=>n+f.gc,0),rachaVictorias:victorias,mejorVictorias,mejorInvicto,mejorCasa,mejorCero,pendientes,retos,muro,records,ultimo:[...jugados].sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.jornada-a.jornada)[0]||null,proximo:filas.filter(f=>f.tipo==='futuro').sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.hora.localeCompare(b.hora))[0]||null};
+ return {clave,nombre:cfg.nombre,escolar:cfg.escolar,jugados:jugados.length,victorias:totalVictorias,empates:jugados.filter(f=>f.resultado==='E').length,derrotas:jugados.filter(f=>f.resultado==='D').length,gf:jugados.reduce((n,f)=>n+f.gf,0),gc:jugados.reduce((n,f)=>n+f.gc,0),rachaVictorias:victorias,mejorVictorias,mejorInvicto,mejorCasa,mejorCero,pendientes,retos,muro,records,sorpresas,ultimo:[...jugados].sort((a,b)=>b.fecha.localeCompare(a.fecha)||b.jornada-a.jornada)[0]||null,proximo:filas.filter(f=>f.tipo==='futuro').sort((a,b)=>a.fecha.localeCompare(b.fecha)||a.hora.localeCompare(b.hora))[0]||null};
 }
 // Propuestas de jornada adaptadas al tipo de competición, sin resultados inventados.
 export function desafiosProximaJornada(equipo){
