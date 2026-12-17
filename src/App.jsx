@@ -14610,6 +14610,11 @@ function PanelEventosDeportivos({solicitar}) {
   const [editando,setEditando]=useState(null);
   const [estado,setEstado]=useState('planificado');
   const [lista,setLista]=useState(null);
+  const [filtroTipo,setFiltroTipo]=useState('todos');
+  const [filtroEstado,setFiltroEstado]=useState('todos');
+  const [filtroCategoria,setFiltroCategoria]=useState('todas');
+  const estados={planificado:'Planificado',aplazado:'Aplazado',cancelado:'Cancelado',finalizado:'Finalizado'};
+  const visibles=(lista||[]).filter(v=>(filtroTipo==='todos'||v.tipo===filtroTipo)&&(filtroEstado==='todos'||v.estado===filtroEstado)&&(filtroCategoria==='todas'||v.categoria===filtroCategoria)).sort((a,b)=>{const cerrados=v=>['finalizado','cancelado'].includes(v.estado);return Number(cerrados(a))-Number(cerrados(b))||(cerrados(a)?String(b.fecha||'').localeCompare(String(a.fecha||'')):String(a.fecha||'').localeCompare(String(b.fecha||'')));});
   const [ocupado,setOcupado]=useState(false);
   const [mensaje,setMensaje]=useState('');
   async function operar(crear){
@@ -14637,12 +14642,18 @@ function PanelEventosDeportivos({solicitar}) {
         <label>Tipo<select value={evento.tipo} disabled={ocupado||!!editando} onChange={e=>setEvento(p=>({...p,tipo:e.target.value}))}><option value="amistoso">Amistoso</option><option value="torneo">Torneo</option></select></label>
         { [['nombre','Nombre del evento',150],['categoria','Categoría',80],['lugar','Lugar',200]].map(([campo,titulo,max])=><label key={campo}>{titulo}<input required maxLength={max} disabled={ocupado} value={evento[campo]} onChange={e=>setEvento(p=>({...p,[campo]:e.target.value}))}/></label>) }
         <label>Fecha<input required type="date" disabled={ocupado} value={evento.fecha} onChange={e=>setEvento(p=>({...p,fecha:e.target.value}))}/></label>
-        {editando&&<label>Estado<select value={estado} disabled={ocupado} onChange={e=>setEstado(e.target.value)}>{['planificado','aplazado','cancelado','finalizado'].map(v=><option key={v} value={v}>{v}</option>)}</select></label>}
+        {editando&&<label>Estado<select value={estado} disabled={ocupado} onChange={e=>setEstado(e.target.value)}>{['planificado','aplazado','cancelado','finalizado'].map(v=><option key={v} value={v}>{estados[v]||v}</option>)}</select></label>}
         <button type="submit" className="btn-rsvp" disabled={ocupado}>{editando?'Guardar cambios':'Crear evento'}</button>
         {editando&&<button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setEditando(null);setEvento(inicial);setEstado('planificado');}}>Salir de edición</button>}
       </form>
-      <p>Eventos registrados: {lista.length}</p>
-      {lista.map(v=><div key={v.id} style={{borderBottom:'1px solid rgba(202,170,53,.3)',padding:8}}><strong style={{color:'#f4d36a'}}>{v.nombre}</strong><p>{v.tipo==='torneo'?'Torneo':'Amistoso'} · {v.categoria} · {v.fecha}</p><p>{v.lugar} · {v.estado}</p><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setEditando(v.id);setEvento({tipo:v.tipo,nombre:v.nombre,categoria:v.categoria,fecha:v.fecha,lugar:v.lugar});setEstado(v.estado);setMensaje('Editando: '+v.nombre);}}>Editar / cambiar estado</button></div>)}
+      <p>Eventos registrados: {lista.length} · Mostrados: {visibles.length}</p>
+      <div style={{display:'grid',gap:8}}>
+        <label>Tipo<select value={filtroTipo} onChange={e=>setFiltroTipo(e.target.value)}><option value="todos">Todos</option><option value="torneo">Torneos</option><option value="amistoso">Amistosos</option></select></label>
+        <label>Estado<select value={filtroEstado} onChange={e=>setFiltroEstado(e.target.value)}><option value="todos">Todos</option>{Object.entries(estados).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+        <label>Categoría<select value={filtroCategoria} onChange={e=>setFiltroCategoria(e.target.value)}><option value="todas">Todas</option>{[...new Set(lista.map(v=>v.categoria).filter(Boolean))].sort().map(v=><option key={v}>{v}</option>)}</select></label>
+      </div>
+      {!visibles.length&&<p>No hay eventos que coincidan con los filtros.</p>}
+      {visibles.map(v=><div key={v.id} style={{borderBottom:'1px solid rgba(202,170,53,.3)',padding:8}}><strong style={{color:'#f4d36a'}}>{v.nombre}</strong><p>{v.tipo==='torneo'?'Torneo':'Amistoso'} · {v.categoria} · {v.fecha}</p><p>{v.lugar} · {estados[v.estado]||v.estado}</p><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setEditando(v.id);setEvento({tipo:v.tipo,nombre:v.nombre,categoria:v.categoria,fecha:v.fecha,lugar:v.lugar});setEstado(v.estado);setMensaje('Editando: '+v.nombre);}}>Editar / cambiar estado</button></div>)}
       <p style={{fontSize:12}}>Últimos 100 eventos. No forman parte de la clasificación oficial.</p>
     </>}
     {mensaje&&<p role="status">{mensaje}</p>}
