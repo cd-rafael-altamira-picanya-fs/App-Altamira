@@ -7897,7 +7897,7 @@ export default function App() {
     }
   };
 
-  const sincronizarPartidosDesdeFfcv = useCallback(async () => {
+  const sincronizarPartidosDesdeFfcv = useCallback(async (integral = false) => {
     if (actualizandoPartidosFfcv) return;
     setActualizandoPartidosFfcv(true);
 
@@ -8109,11 +8109,11 @@ export default function App() {
       const encabezado = errores.length === 0
         ? 'Sincronización completa de las cuatro categorías.'
         : `Sincronización terminada con ${errores.length} categoría(s) pendiente(s).`;
-      mostrarAlerta(
-        `${encabezado}\n\n${resumen.join('\n')}\n\n` +
+      const informe = `${encabezado}\n\n${resumen.join('\n')}\n\n` +
         `Balance: ${nuevosTotales} partido(s) nuevo(s) y ${jugadosTotales} actualizado(s) a Jugados.` +
-        (errores.length ? `\n\nDetalle de errores:\n${errores.join('\n')}` : '')
-      );
+        (errores.length ? `\n\nDetalle de errores:\n${errores.join('\n')}` : '');
+      if (!integral) mostrarAlerta(informe);
+      return informe;
     } finally {
       setActualizandoPartidosFfcv(false);
     }
@@ -8273,7 +8273,7 @@ export default function App() {
         setResultadosFfcv(nuevos);
         guardarLocalSeguro('cdra_resultados_liga_ffcv', nuevos);
       }
-      if (jornadasConError || erroresActas) {
+      if (!desdeCompleta && (jornadasConError || erroresActas)) {
         mostrarAlerta(`Consulta de ${categoria}: ${bloquesCompletados} jornada(s) revisada(s), ${jornadasConError} con error de calendario y ${erroresActas} consultas de acta con error. Se conservan los datos anteriores.`);
       }
       return {categoria,jornadasRevisadas:bloquesCompletados,erroresJornadas:jornadasConError,erroresActas};
@@ -8282,7 +8282,7 @@ export default function App() {
       resultadosFfcvRef.current = nuevos;
       setResultadosFfcv(nuevos);
       guardarLocalSeguro('cdra_resultados_liga_ffcv', nuevos);
-      mostrarAlerta(`La consulta de ${categoria} se ha detenido tras ${bloquesCompletados} bloque(s): ${error?.message || 'error'}. Los datos anteriores no se han borrado.`);
+      if (!desdeCompleta) mostrarAlerta(`La consulta de ${categoria} se ha detenido tras ${bloquesCompletados} bloque(s): ${error?.message || 'error'}. Los datos anteriores no se han borrado.`);
       return {categoria,jornadasRevisadas:bloquesCompletados,erroresJornadas:jornadasConError+1,erroresActas};
     } finally {
       sincronizacionResultadosEnCursoRef.current = false;
@@ -8301,18 +8301,22 @@ export default function App() {
   };
 
   const actualizarActasCuatroCategorias = async () => {
-    if (actualizacionCompletaActasRef.current || sincronizacionResultadosEnCursoRef.current) return;
+    if (actualizacionCompletaActasRef.current || sincronizacionResultadosEnCursoRef.current || actualizandoPartidosFfcv) return;
     actualizacionCompletaActasRef.current = true;
     const categorias=['Benjamín ♂','Alevín ♂','Juvenil ♂','Promoción Valenta ♀'];
     const resumen=[];
+    let informeCalendario='';
     try {
+      setProgresoActasCompleto({actual:0,total:4,categoria:'Calendario y clasificación'});
+      try { informeCalendario=await sincronizarPartidosDesdeFfcv(true) || 'Calendario: sin informe de actualización.'; }
+      catch(error){informeCalendario='Calendario: '+(error?.message || 'Error de consulta')+'. Se conservan los datos existentes.';}
       for(let i=0;i<categorias.length;i++){
         setProgresoActasCompleto({actual:i+1,total:4,categoria:categorias[i]});
         const r=await sincronizarTodasJornadasResultadosFfcv(categorias[i],true,true);
         resumen.push(r || {categoria:categorias[i],erroresJornadas:1,erroresActas:0,jornadasRevisadas:0});
       }
       const fallos=resumen.reduce((n,r)=>n+r.erroresJornadas+r.erroresActas,0);
-      mostrarAlerta('Revisión de las cuatro categorías: '+resumen.map(r=>r.categoria+': '+r.jornadasRevisadas+' jornadas, '+(r.erroresJornadas+r.erroresActas)+' errores').join(' · ')+(fallos?' · Datos anteriores conservados.':' · Consultas finalizadas; los campos que FFCV no publica siguen sin confirmar.'));
+      mostrarAlerta(informeCalendario+'\n\nRevisión de actas de las cuatro categorías:\n'+resumen.map(r=>r.categoria+': '+r.jornadasRevisadas+' jornadas, '+(r.erroresJornadas+r.erroresActas)+' errores').join('\n')+(fallos?'\nDatos anteriores conservados.':'\nConsultas finalizadas; los campos que FFCV no publica siguen sin confirmar.'));
     } finally {
       actualizacionCompletaActasRef.current=false;
       setProgresoActasCompleto(null);
@@ -11391,10 +11395,10 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 type="button"
                 className="btn-rsvp partidos-sync-button"
                 title="Sincronizar las cuatro categorías desde la FFCV"
-                onClick={sincronizarPartidosDesdeFfcv}
-                disabled={actualizandoPartidosFfcv}
+                onClick={actualizarActasCuatroCategorias}
+                disabled={actualizandoPartidosFfcv || sincronizandoResultadosFfcv || Boolean(progresoActasCompleto)}
               >
-                <RefreshCw size={14} /> {actualizandoPartidosFfcv ? 'Sincronizando las 4...' : 'Sincronizar las 4 categorías'}
+                <RefreshCw size={14} /> {progresoActasCompleto ? (progresoActasCompleto.actual === 0 ? 'Sincronizando calendario y clasificación…' : 'Actas '+progresoActasCompleto.actual+'/4 · '+progresoActasCompleto.categoria) : sincronizandoResultadosFfcv ? 'Consultando FFCV…' : 'Sincronizar las 4 categorías'}
               </button>
             </div>
 
@@ -11461,9 +11465,6 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
             
             <div className="card resultados-liga-panel">
               <div className="info-card-title">{categoriaResultadosActiva}</div>
-              <button type="button" className="btn-rsvp" onClick={actualizarActasCuatroCategorias} disabled={sincronizandoResultadosFfcv || Boolean(progresoActasCompleto)} style={{width:'100%',justifyContent:'center',margin:'8px 0'}}>
-                <RefreshCw size={14}/> {progresoActasCompleto ? 'Actas '+progresoActasCompleto.actual+'/4 · '+progresoActasCompleto.categoria : 'Actualizar actas de las 4 categorías'}
-              </button>
               <div className="resultados-filtro-equipos category-bar section-switcher">
                 <button type="button" className={`btn-secondary category-pill ${!soloAltamiraResultados ? 'active' : ''}`} aria-pressed={!soloAltamiraResultados} onClick={() => setSoloAltamiraResultados(false)}>Todos los partidos</button>
                 <button type="button" className={`btn-secondary category-pill ${soloAltamiraResultados ? 'active' : ''}`} aria-pressed={soloAltamiraResultados} onClick={() => setSoloAltamiraResultados(true)}>Solo Altamira</button>
