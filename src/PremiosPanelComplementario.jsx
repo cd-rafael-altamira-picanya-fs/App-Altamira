@@ -112,6 +112,14 @@ const CATALOGO_PREMIOS = [
   { id: 'altamira-para-siempre', nombre: 'Altamira para siempre', icono: '💛', familia: 'Especial' },
   { id: 'leyenda-familia-altamira', nombre: 'Leyenda de la Familia Altamira', icono: '👑', familia: 'Especial' },
   { id: 'adn-altamira', nombre: 'ADN Altamira', icono: '🛡️', familia: 'Especial' },
+  { id: 'legendario-tres-hattricks', nombre: 'Tres hat-tricks', icono: '⚽', familia: 'Especial' },
+  { id: 'legendario-debut-gol', nombre: 'Gol en el debut', icono: '🌟', familia: 'Especial' },
+  { id: 'legendario-cinco-temporadas', nombre: 'Cinco temporadas', icono: '🎖️', familia: 'Especial' },
+  { id: 'sorpresa-relampago', nombre: 'Gol relámpago', icono: '⚡', familia: 'Especial' },
+  { id: 'sorpresa-decisivo', nombre: 'Gol decisivo final', icono: '🎯', familia: 'Especial' },
+  { id: 'sorpresa-union', nombre: 'Unión del equipo', icono: '🤝', familia: 'Especial' },
+  { id: 'sorpresa-recuperacion', nombre: 'Superación deportiva', icono: '🔥', familia: 'Especial' },
+  { id: 'sorpresa-precision', nombre: 'Precisión técnica', icono: '🎯', familia: 'Especial' },
   { id: 'jugador-semana', nombre: 'Jugador/a de la semana', icono: '⭐', familia: 'Especial' },
   { id: 'jugador-mes', nombre: 'Jugador/a del mes', icono: '🌟', familia: 'Especial' },
   { id: 'trofeo-vestuario-semanal', nombre: 'Trofeo itinerante del vestuario', icono: '🏆', familia: 'Especial' },
@@ -215,12 +223,12 @@ const formatoFecha = valor => {
 // Colección conmemorativa privada: no infiere antigüedad de fechas parciales.
 function TrofeosLegendariosPersonales({registros}){
  const leyendas=registros.filter(p=>p&&!p.archivado&&p.medallaId==='leyenda-altamira');
- const retos=[['⚽','Tres hat-tricks','Tres partidos distintos con al menos tres goles propios acreditados.'],['🌟','Gol en el debut','Primer encuentro con participación efectiva y gol propio verificado.'],['🎖️','Cinco temporadas','Cinco temporadas de pertenencia acreditadas; no se exige continuidad sin interrupciones.']];
+ const retos=[['⚽','Tres hat-tricks','Tres partidos distintos con al menos tres goles propios acreditados.','legendario-tres-hattricks'],['🌟','Gol en el debut','Debut acreditado documentalmente y gol propio verificado.','legendario-debut-gol'],['🎖️','Cinco temporadas','Cinco temporadas completadas acreditadas.','legendario-cinco-temporadas']];
  return <details className="premios-no-print" style={{padding:13,border:'1px solid #caaa35',borderRadius:13,background:'#102b4e',color:'#fff'}}>
   <summary style={{cursor:'pointer',fontSize:15,fontWeight:800,color:'#f4d36a'}}>👑 Mis trofeos legendarios</summary>
   <article style={{padding:10,margin:'10px 0',border:'1px solid '+(leyendas.length?'#caaa35':'#547092'),borderRadius:9,background:'#193c65'}}><strong style={{color:'#f4d36a'}}>👑 Leyenda Altamira</strong><p style={{fontSize:12,color:'#fff',margin:'5px 0'}}>{leyendas.length?'✓ Reconocimiento registrado':'Pendiente de valoración autorizada'}</p></article>
-  {retos.map(([icono,nombre,criterio])=><article key={nombre} style={{padding:10,margin:'7px 0',border:'1px solid #547092',borderRadius:9,background:'#193c65'}}><strong style={{color:'#f4d36a'}}>{icono} {nombre}</strong><p style={{fontSize:12,color:'#fff',margin:'5px 0'}}>{criterio}</p><small style={{color:'#dbeafe'}}>Requiere acreditación · No evaluado</small></article>)}
-  <p style={{fontSize:11,color:'#dbeafe',marginBottom:0}}>Los datos actuales no permiten verificar automáticamente todos estos hitos. No se crean premios nuevos, no se confunden las medallas de hat-trick con partidos distintos y no se presume la participación de un suplente.</p>
+  {retos.map(([icono,nombre,criterio,id])=><article key={nombre} style={{padding:10,margin:'7px 0',border:'1px solid #547092',borderRadius:9,background:'#193c65'}}><strong style={{color:'#f4d36a'}}>{icono} {nombre}</strong><p style={{fontSize:12,color:'#fff',margin:'5px 0'}}>{criterio}</p><small style={{color:'#dbeafe'}}>{registros.some(p=>p&&!p.archivado&&p.medallaId===id)?'✓ Distinción concedida':'Pendiente de acreditación y concesión'}</small></article>)}
+  <p style={{fontSize:11,color:'#dbeafe',marginBottom:0}}>Distinciones del catálogo con validación de servidor. El debut necesita acreditación documental de Directiva; el gol y los hat-tricks se contrastan con actas. No se conceden automáticamente.</p>
  </details>;
 }
 function InsigniasFidelidad({registros}){
