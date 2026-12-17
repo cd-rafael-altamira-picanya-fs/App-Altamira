@@ -14,3 +14,25 @@ test('las dos rutas de gestión general aplican la misma lista de perfiles antes
     assert.doesNotMatch(section,/user\.management\.profileId !== 'directiva'/);
   }
 });
+
+test('inscripciones comprueba la credencial y registra el gestor individual',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const s=await readFile(new URL('../api/solicitudes-inscripcion-jugadores.js',import.meta.url),'utf8');
+ assert.match(s,/readManagementCookie\(req,secret,\{directiva:'Directiva',dani:'Entrenador',sergio:'Entrenador'\}\)/);
+ assert.match(s,/credenciales\?\.\[session\.profileId\]/);
+ assert.match(s,/session\.uid!==decoded\.uid/);
+ assert.equal((s.match(/actorProfileId:session\.profileId,actorRole:session\.rol/g)||[]).length,2);
+ assert.match(s,/actualizadoPor:session\.profileId/);
+});
+test('consulta de auditoría admite los tres gestores sin omitir la comprobación de sesión',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const s=await readFile(new URL('../api/gestion-perfil-auth.js',import.meta.url),'utf8');
+ const start=s.indexOf("if (action === 'audit-list')");
+ const end=s.indexOf("if (action === 'status')",start);
+ assert.ok(start>=0&&end>start);
+ const route=s.slice(start,end);
+ assert.match(route,/!esGestionCompartida\(session\.profileId\)/);
+ assert.match(route,/sessionIsCurrent\(db, session\)/);
+ assert.match(route,/session\.uid !== decoded\.uid/);
+ assert.match(route,/mustChangePassword !== false/);
+});

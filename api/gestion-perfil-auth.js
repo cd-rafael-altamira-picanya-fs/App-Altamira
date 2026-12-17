@@ -1,3 +1,4 @@
+import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { readManagementCookie } from '../server/management-session.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
@@ -169,7 +170,7 @@ export default async function handler(req, res) {
       if (!token) return res.status(401).json({ error: 'Sesión requerida.' });
       const decoded = await auth.verifyIdToken(token, true);
       const session = readSession(req);
-      if (!session || session.profileId !== 'directiva' || session.rol !== 'Directiva' || !(await sessionIsCurrent(db, session)) || session.uid !== decoded.uid ||
+      if (!session || !esGestionCompartida(session.profileId) || !(await sessionIsCurrent(db, session)) || session.uid !== decoded.uid ||
           decoded.email_verified !== true || String(decoded.email || '').toLowerCase() !== 'texterdgc@gmail.com') {
         return res.status(403).json({ error: 'Acceso reservado a Directiva.' });
       }

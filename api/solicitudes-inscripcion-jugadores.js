@@ -10,7 +10,7 @@ function db(){return services().store;}
 function directiva(req){
  const secret=process.env.GESTION_SESSION_SECRET;
  if(!secret||secret.length<32)return null;
- return readManagementCookie(req,secret,{directiva:'Directiva'});
+ return readManagementCookie(req,secret,{directiva:'Directiva',dani:'Entrenador',sergio:'Entrenador'});
 }
 
 const clean=(v,n)=>String(v??'').trim().replace(/[\u0000-\u001f\u007f]/g,' ').slice(0,n);
@@ -64,14 +64,14 @@ export default async function handler(req,res){
   if(!token)return res.status(401).json({error:'Inicia sesión con la cuenta verificada de gestión.'});
   let decoded;try{decoded=await auth.verifyIdToken(token, true);}catch(error){if(['auth/id-token-expired','auth/id-token-revoked','auth/invalid-id-token','auth/argument-error','auth/user-disabled','auth/user-not-found'].includes(error?.code))return res.status(401).json({error:'La sesión de gestión no es válida o ha caducado.'});throw error;}const session=directiva(req);
   if(decoded.email_verified!==true||String(decoded.email||'').trim().toLowerCase()!=='texterdgc@gmail.com'||!session||session.uid!==decoded.uid)return res.status(403).json({error:'Solo Directiva con sesión individual vinculada a esta cuenta puede gestionar las inscripciones.'});
-   const credencial=(await store.collection('gestion_seguridad').doc('perfiles').get()).data()?.credenciales?.directiva;
+   const credencial=(await store.collection('gestion_seguridad').doc('perfiles').get()).data()?.credenciales?.[session.profileId];
    if(!credencial||credencial.mustChangePassword!==false||(credencial.sessionVersion||0)!==(session.sessionVersion||0))return res.status(403).json({error:'La sesión de Directiva ha caducado, ha sido revocada o requiere cambiar la contraseña.'});
-  if(req.method==='GET'){const snap=await store.collection('solicitudes_inscripcion_jugadores').orderBy('creadoEn','desc').limit(200).get();await store.collection('auditoria_seguridad').add({actorUid:decoded.uid,actorProfileId:'directiva',actorRole:'Directiva',action:'consultar_solicitudes_inscripcion',resource:'solicitudes_inscripcion_jugadores',resourceId:'ultimas_200',createdAt:FieldValue.serverTimestamp()});return res.status(200).json({ok:true,solicitudes:snap.docs.map(serializar)});}
+  if(req.method==='GET'){const snap=await store.collection('solicitudes_inscripcion_jugadores').orderBy('creadoEn','desc').limit(200).get();await store.collection('auditoria_seguridad').add({actorUid:decoded.uid,actorProfileId:session.profileId,actorRole:session.rol,action:'consultar_solicitudes_inscripcion',resource:'solicitudes_inscripcion_jugadores',resourceId:'ultimas_200',createdAt:FieldValue.serverTimestamp()});return res.status(200).json({ok:true,solicitudes:snap.docs.map(serializar)});}
   if(req.method==='PATCH'){
    const id=clean(req.body?.id,150),estado=clean(req.body?.estado,30),observaciones=clean(req.body?.observaciones,2000);
    if(!id||id.includes('/')||!ESTADOS.has(estado))return res.status(400).json({error:'Solicitud o estado no válido.'});
    const ref=store.collection('solicitudes_inscripcion_jugadores').doc(id);const snap=await ref.get();if(!snap.exists)return res.status(404).json({error:'La solicitud ya no existe.'});
-   await ref.update({estado,observaciones,actualizadoEn:FieldValue.serverTimestamp(),actualizadoPor:'directiva'});await store.collection('auditoria_seguridad').add({actorUid:decoded.uid,actorProfileId:'directiva',actorRole:'Directiva',action:'actualizar_solicitud_inscripcion',resource:'solicitudes_inscripcion_jugadores',resourceId:id,createdAt:FieldValue.serverTimestamp()});return res.status(200).json({ok:true,solicitud:serializar(await ref.get())});
+   await ref.update({estado,observaciones,actualizadoEn:FieldValue.serverTimestamp(),actualizadoPor:session.profileId});await store.collection('auditoria_seguridad').add({actorUid:decoded.uid,actorProfileId:session.profileId,actorRole:session.rol,action:'actualizar_solicitud_inscripcion',resource:'solicitudes_inscripcion_jugadores',resourceId:id,createdAt:FieldValue.serverTimestamp()});return res.status(200).json({ok:true,solicitud:serializar(await ref.get())});
   }
   res.setHeader('Allow','GET, POST, PATCH');return res.status(405).json({error:'Método no permitido.'});
  }catch(error){console.error('inscripciones-jugadores:',error);return res.status(500).json({error:'No se pudo procesar la solicitud.'});}
