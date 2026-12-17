@@ -1,4 +1,4 @@
-import { conservarArbitrosActa, datosParticipacionActa, conservarIncidenciasActa, conservarTarjetasActa, reutilizarJornadaFfcv, planActaFfcv, actaConDatosBasicosFfcv } from './actas-ffcv.js';
+import { conservarArbitrosActa, datosParticipacionActa, conservarIncidenciasActa, conservarTarjetasActa, reutilizarJornadaFfcv, planActaFfcv, actaConDatosBasicosFfcv, camposPendientesActaFfcv } from './actas-ffcv.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { jugadoresCertificables, seleccionarJugadorCertificado } from './certificados-jugador.js';
 import { descargarExcelResumen } from './exportar-resumen-excel.js';
@@ -6603,13 +6603,13 @@ export default function App() {
     document.addEventListener('keydown', manejarTeclaDialogo);
     return () => document.removeEventListener('keydown', manejarTeclaDialogo);
   }, [dialogoClub]);
-  const mostrarAlerta = (mensaje) => {
+  const mostrarAlerta = (mensaje, tipoExplicito = null) => {
     const texto = String(mensaje ?? 'Ha ocurrido algo inesperado.');
     const esError = /error|no se pudo|no se ha podido|no encontramos|no se encontr|no existe|incorrect|obligatorio|no coincide|falló|fallo|caducad|bloqueado|denegad|no podrás|no puede haber/i.test(texto);
     const esExito = /correctamente|se ha enviado|hemos enviado|aviso publicado|cuenta creada|perfil guardado|perfil de .* creado|actualizado correctamente|restablecido a/i.test(texto);
     setAlertaSistema({
       mensaje: texto,
-      tipo: esError ? 'error' : esExito ? 'success' : 'info'
+      tipo: ['error','success','info'].includes(tipoExplicito) ? tipoExplicito : esError ? 'error' : esExito ? 'success' : 'info'
     });
   };
   useEffect(() => {
@@ -8145,7 +8145,8 @@ export default function App() {
     let erroresActas = 0;
     let jornadasReutilizadas=0, actasReutilizadas=0, actasRecuperadas=0, actasParciales=0;
     let errorGuardado=false;
-    const detallesErrores=[];
+    const detallesErrores=[], detallesParciales=[];
+    const describirParcial=p=>detallesParciales.push('Acta '+p.codActa+' · J'+p.jornada+' · '+camposPendientesActaFfcv(p).join(', '));
     const guardarResultados = () => {
       resultadosFfcvRef.current = nuevos;
       setResultadosFfcv(nuevos);
@@ -8295,7 +8296,7 @@ export default function App() {
             if(vistos.has(codigo))continue;vistos.add(codigo);
             const plan=planActaFfcv(p);
             if(plan==='reutilizada')actasReutilizadas++;
-            else if(plan==='parcial')actasParciales++;
+            else if(plan==='parcial' && p.revisionParcialFfcv===1){actasParciales++;describirParcial(p);}
             else pendientes.push({clave,p,codigo});
           }
         }
@@ -8311,10 +8312,10 @@ export default function App() {
             if(!resp.ok||!d.ok||String(d.codigoActa)!==codigo||!d.equiposCoinciden||!coincide(d.equipos?.local,p.local)||!coincide(d.equipos?.visitante,p.visitante)||!d.marcador||normal(d.marcador)!==normal(p.resultado))throw Error(d.error||(!resp.ok?'HTTP '+resp.status:'Identidad o marcador no confirmado'));
             const actual=(nuevos[clave]?.partidos||[]).find(x=>String(x.codActa)===codigo)||p;
             const goles={local:combinarListasGoleadores(d.goleadores?.local,actual.goleadores?.local),visitante:combinarListasGoleadores(d.goleadores?.visitante,actual.goleadores?.visitante)};
-            const nuevo={...actual,actaLocal:fusionarActasEquipo(d.actaLocal,actual.actaLocal),actaVisitante:fusionarActasEquipo(d.actaVisitante,actual.actaVisitante),goleadores:goles,tarjetas:conservarTarjetasFfcv(d.tarjetas,actual.tarjetas),arbitros:conservarArbitrosActa(d.arbitros,actual.arbitros),incidenciasActa:conservarIncidenciasActa(d.incidenciasActa,actual.incidenciasActa),metadatosActa:{...actual.metadatosActa,...d.metadatosActa},revisionDisciplinaActa:d.revisionDisciplinaActa||actual.revisionDisciplinaActa,actaConsultadaEn:new Date().toISOString(),actaMarcadorConsultado:d.marcador,fuenteActa:'Acta oficial FFCV'};
+            const nuevo={...actual,actaLocal:fusionarActasEquipo(d.actaLocal,actual.actaLocal),actaVisitante:fusionarActasEquipo(d.actaVisitante,actual.actaVisitante),goleadores:goles,tarjetas:conservarTarjetasFfcv(d.tarjetas,actual.tarjetas),arbitros:conservarArbitrosActa(d.arbitros,actual.arbitros),incidenciasActa:conservarIncidenciasActa(d.incidenciasActa,actual.incidenciasActa),metadatosActa:{...actual.metadatosActa,...d.metadatosActa},revisionDisciplinaActa:d.revisionDisciplinaActa||actual.revisionDisciplinaActa,actaConsultadaEn:new Date().toISOString(),actaMarcadorConsultado:d.marcador,revisionParcialFfcv:1,fuenteActa:'Acta oficial FFCV'};
             nuevos[clave]={...nuevos[clave],partidos:nuevos[clave].partidos.map(x=>String(x.codActa)===codigo?nuevo:x)};
             guardarResultados();
-            if(actaConDatosBasicosFfcv(nuevo))actasRecuperadas++;else actasParciales++;
+            if(actaConDatosBasicosFfcv(nuevo))actasRecuperadas++;else {actasParciales++;describirParcial(nuevo);}
           }catch(error){erroresActas++;detallesErrores.push('Acta '+codigo+': '+(error.message||'Error'));}
         }
       }
@@ -8326,14 +8327,14 @@ export default function App() {
         mostrarAlerta(`Consulta de ${categoria}: ${bloquesCompletados} jornada(s) revisada(s), ${jornadasConError} con error de calendario y ${erroresActas} consultas de acta con error. Se conservan los datos anteriores.`);
       }
       if(errorGuardado)detallesErrores.unshift('No se pudo guardar todo en el navegador; no borrar datos ni recargar hasta comprobar el almacenamiento.');
-      return {categoria,jornadasRevisadas:bloquesCompletados,jornadasReutilizadas,actasReutilizadas,actasRecuperadas,actasParciales,errorGuardado,erroresJornadas:jornadasConError,erroresActas,detallesErrores};
+      return {categoria,jornadasRevisadas:bloquesCompletados,jornadasReutilizadas,actasReutilizadas,actasRecuperadas,actasParciales,detallesParciales,errorGuardado,erroresJornadas:jornadasConError,erroresActas,detallesErrores};
     } catch (error) {
       // Los bloques ya guardados se mantienen aunque falle una petición posterior.
       resultadosFfcvRef.current = nuevos;
       setResultadosFfcv(nuevos);
       guardarLocalSeguro('cdra_resultados_liga_ffcv', nuevos);
       if (!desdeCompleta && !actualizacionCompletaActasRef.current) mostrarAlerta(`La consulta de ${categoria} se ha detenido tras ${bloquesCompletados} bloque(s): ${error?.message || 'error'}. Los datos anteriores no se han borrado.`);
-      return {categoria,jornadasRevisadas:bloquesCompletados,jornadasReutilizadas,actasReutilizadas,actasRecuperadas,actasParciales,errorGuardado,erroresJornadas:jornadasConError+1,erroresActas,detallesErrores:[...detallesErrores,error?.message||'Error inesperado']};
+      return {categoria,jornadasRevisadas:bloquesCompletados,jornadasReutilizadas,actasReutilizadas,actasRecuperadas,actasParciales,detallesParciales,errorGuardado,erroresJornadas:jornadasConError+1,erroresActas,detallesErrores:[...detallesErrores,error?.message||'Error inesperado']};
     } finally {
       sincronizacionResultadosEnCursoRef.current = false;
       setSincronizandoResultadosFfcv(false);
@@ -8368,7 +8369,11 @@ export default function App() {
         resumen.push(r || {categoria:categorias[i],erroresJornadas:1,erroresActas:0,jornadasRevisadas:0});
       }
       const fallos=resumen.reduce((n,r)=>n+r.erroresJornadas+r.erroresActas+(r.errorGuardado?1:0),0);
-      mostrarAlerta(informeCalendario+'\n\nRevisión de actas de las cuatro categorías:\n'+resumen.map(r=>r.categoria+': '+r.jornadasRevisadas+' jornadas consultadas, '+(r.jornadasReutilizadas||0)+' reutilizadas; '+(r.actasRecuperadas||0)+' actas con datos básicos, '+(r.actasReutilizadas||0)+' reutilizadas, '+(r.actasParciales||0)+' parciales; '+(r.erroresJornadas+r.erroresActas)+' errores'+(r.detallesErrores?.length?' ('+r.detallesErrores.slice(0,2).join('; ')+')':'')).join('\n')+(fallos?'\nDatos anteriores conservados.':'\nConsultas finalizadas; los campos que FFCV no publica siguen sin confirmar.'));
+      const calendarioCorrecto=informeCalendario.startsWith('Sincronización completa de las cuatro categorías.');
+      const parciales=resumen.reduce((n,r)=>n+(r.actasParciales||0),0);
+      const detalle=resumen.flatMap(r=>(r.detallesParciales||[]).map(t=>r.categoria+': '+t));
+      const estado=fallos||!calendarioCorrecto?'error':parciales?'info':'success';
+      mostrarAlerta(informeCalendario+'\n\nRevisión de actas de las cuatro categorías:\n'+resumen.map(r=>r.categoria+': '+r.jornadasRevisadas+' jornadas consultadas, '+(r.jornadasReutilizadas||0)+' reutilizadas; '+(r.actasRecuperadas||0)+' actas con datos básicos, '+(r.actasReutilizadas||0)+' reutilizadas, '+(r.actasParciales||0)+' parciales; '+(r.erroresJornadas+r.erroresActas)+' errores'+(r.detallesErrores?.length?' ('+r.detallesErrores.slice(0,2).join('; ')+')':'')).join('\n')+(detalle.length?'\n\nActas con campos pendientes:\n'+detalle.join('\n'):'')+(fallos?'\nDatos anteriores conservados.':'\nConsultas finalizadas sin errores de descarga. Los campos pendientes no se dan por confirmados.'),estado);
     } finally {
       actualizacionCompletaActasRef.current=false;
       setProgresoActasCompleto(null);
