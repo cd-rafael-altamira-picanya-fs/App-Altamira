@@ -1816,7 +1816,7 @@ export default async function handler(req, res) {
         const query=ambito==='individual'?base.collection('individuales').where('jugadorId','==',jugadorId):base.collection('colectivos');
         const snap=await query.limit(301).get();
         if(snap.size>300)return res.status(409).json({error:'Demasiados retos; se requiere paginación segura.'});
-        return res.status(200).json({ok:true,registros:snap.docs.map(d=>{const x=d.data();return {id:d.id,retoId:x.retoId,categoria:x.categoria,estado:x.estado,temporada:x.temporada,partidoId:x.partidoId||'',fechaPartido:x.fechaPartido||'',jornada:x.jornada||'',...(gestion?{evidencia:x.evidencia||'',jugadorId:x.jugadorId||''}:{})};})});
+        return res.status(200).json({ok:true,registros:snap.docs.map(d=>{const x=d.data();return {id:d.id,retoId:x.retoId,categoria:x.categoria,estado:x.estado,temporada:x.temporada,partidoId:x.partidoId||'',fechaPartido:x.fechaPartido||'',jornada:x.jornada||'',...(ambito==='individual'?{fechaAcreditacion:x.estado==='acreditado'?(Array.isArray(x.historial)?x.historial.find(e=>e.accion==='acreditar')?.fecha||'':''):''}:{}),...(gestion?{evidencia:x.evidencia||'',jugadorId:x.jugadorId||''}:{})};})});
       }
       if(!gestion)return res.status(403).json({error:'Solo los responsables autorizados pueden gestionar retos.'});
       if(temporada!==temporadaReto(hoy))return res.status(400).json({error:'Solo se gestionan retos de la temporada actual.'});
