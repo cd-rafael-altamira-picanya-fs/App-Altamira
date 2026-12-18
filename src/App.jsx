@@ -9,6 +9,33 @@ import { SISTEMAS_PIZARRA, crearPizarra, moverFicha, registrarCambioPizarra, des
 import { convocatoriaCompatible } from '../server/convocatorias.js';
 import { fechaPremiosISO, hoyPremios } from './premios-colectivos.js';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+
+function SelectorNacimientoAltamira({value,onChange,id='fecha-nacimiento-registro'}) {
+  const [partes,setPartes]=React.useState(()=>value?value.split('-'):['','','']);
+  const hoy=new Date();
+  const [a,m,d]=partes;
+  const dias=a&&m?new Date(Number(a),Number(m),0).getDate():31;
+  React.useEffect(()=>{if(value)setPartes(value.split('-'));},[value]);
+  const cambiar=(i,v)=>{
+    const p=[...partes];p[i]=v;
+    if(p[0]&&p[1]&&Number(p[2])>new Date(Number(p[0]),Number(p[1]),0).getDate())p[2]='';
+    setPartes(p);
+    const fecha=p.every(Boolean)?p.join('-'):'';
+    const limite=[hoy.getFullYear(),String(hoy.getMonth()+1).padStart(2,'0'),String(hoy.getDate()).padStart(2,'0')].join('-');
+    onChange(fecha&&fecha<=limite?fecha:'');
+  };
+  const estilo={width:'100%',minWidth:0,boxSizing:'border-box',background:'#102744',color:'#fff',border:'1px solid #CAAA35',borderRadius:10,padding:'12px 4px',fontSize:16,colorScheme:'dark'};
+  const pad=n=>String(n).padStart(2,'0');
+  return <div id={id} role="group" aria-label="Fecha de nacimiento" style={{display:'grid',gap:10}}>
+    <div style={{display:'grid',gridTemplateColumns:'0.8fr 1.4fr 1fr',gap:6}}>
+      <label style={{color:'#f4d36a'}}>Día<select required autoComplete="bday-day" style={estilo} value={d} onChange={e=>cambiar(2,e.target.value)}><option value="">Día</option>{Array.from({length:dias},(_,i)=><option key={i} value={pad(i+1)}>{i+1}</option>)}</select></label>
+      <label style={{color:'#f4d36a'}}>Mes<select required autoComplete="bday-month" style={estilo} value={m} onChange={e=>cambiar(1,e.target.value)}><option value="">Mes</option>{['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'].map((nombre,i)=><option key={i} value={pad(i+1)}>{nombre}</option>)}</select></label>
+      <label style={{color:'#f4d36a'}}>Año<select required autoComplete="bday-year" style={estilo} value={a} onChange={e=>cambiar(0,e.target.value)}><option value="">Año</option>{Array.from({length:121},(_,i)=>hoy.getFullYear()-i).map(n=><option key={n} value={String(n)}>{n}</option>)}</select></label>
+    </div>
+    <div aria-live="polite" style={{border:'1px solid #CAAA35',borderRadius:10,padding:10,textAlign:'center',color:'#f4d36a'}}>{value?value.split('-').reverse().join('/'):a&&m&&d?'Fecha no válida o futura':'DD/MM/AAAA'}</div>
+  </div>;
+}
+
 const PremiosPanelComplementario = React.lazy(() => import('./PremiosPanelComplementario.jsx'));
 const PremiosHallOfFame = React.lazy(() => import('./PremiosHallOfFame.jsx'));
 const PremiosColectivos = React.lazy(() => import('./PremiosColectivos.jsx'));
@@ -11020,16 +11047,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
 
               <div className="field-group">
                 <label className="field-label">Fecha de nacimiento completa (día/mes/año) *</label>
-                <input
-                  type="date"
-                  className="field-input"
-                  value={formFechaNacimiento}
-                  onChange={(e) => setFormFechaNacimiento(e.target.value)}
-                  max={new Date().toISOString().slice(0, 10)}
-                  autoComplete="bday"
-                  aria-label="Fecha de nacimiento completa, día, mes y año, obligatoria"
-                  required
-                />
+                <SelectorNacimientoAltamira value={formFechaNacimiento} onChange={setFormFechaNacimiento} />
                 <small className="info-card-sub">Indica el día, el mes y el año de nacimiento. Este dato es obligatorio.</small>
               </div>
               <div className="field-group">
@@ -11190,7 +11208,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                 <h2 id="fecha-nacimiento-obligatoria-titulo" style={{color:'#f4d36a',margin:'10px 0'}}>Fecha de nacimiento obligatoria</h2>
                 <p style={{color:'#fff'}}>Para completar tu ficha del club, necesitamos tu fecha de nacimiento completa. El dato se guardará de forma privada.</p>
                 <label htmlFor="fecha-nacimiento-existente" style={{display:'block',color:'#fff',fontWeight:700,marginBottom:8}}>Fecha de nacimiento (día/mes/año) *</label>
-                <input id="fecha-nacimiento-existente" type="date" className="field-input" value={fechaNacimientoExistente} max={new Date().toISOString().slice(0,10)} autoComplete="bday" required onChange={e=>setFechaNacimientoExistente(e.target.value)} style={{width:'100%',boxSizing:'border-box',padding:14,borderRadius:12}} />
+                <SelectorNacimientoAltamira id="fecha-nacimiento-existente" value={fechaNacimientoExistente} onChange={setFechaNacimientoExistente} />
                 {errorFechaNacimiento && <p role="alert" style={{color:'#ffd0d0',fontWeight:700}}>{errorFechaNacimiento}</p>}
                 <button type="submit" className="btn-primary" disabled={guardandoFechaNacimiento} style={{width:'100%',marginTop:16,border:'2px solid #CAAA35'}}>{guardandoFechaNacimiento ? 'Guardando…' : 'Guardar fecha y continuar'}</button>
               </form>
