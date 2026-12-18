@@ -12357,7 +12357,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                     onClick={() => setPartidoSeleccionadoDetalle(pt)}
                     style={{ cursor: 'pointer', ...(esSiguientePendiente ? {border:'2px solid #caaa35'} : {}) }}
                   >
-                    {esSiguientePendiente && <div style={{textAlign:"center",color:"#f4d36a",fontWeight:850,marginBottom:8}}>PRÓXIMO ENCUENTRO · Faltan {cuentaPendiente}</div>}
+                    {esSiguientePendiente && <div style={{textAlign:"center",color:"#f4d36a",fontWeight:850,marginBottom:8}}><div>PRÓXIMO ENCUENTRO</div><div style={{whiteSpace:"nowrap",fontSize:"0.85em",WebkitTextFillColor:"#f4d36a"}}>Faltan {cuentaPendiente}</div></div>}
                     <div className="aviso-card-top partido-cabecera-bandera">
                       <span className="tag">
                         {jornadaTarjeta ? `${jornadaTarjeta} · ` : ''}
@@ -12582,11 +12582,11 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                       {[
                         { value: 'todos', label: 'Todo' },
                         { value: 'partidos', label: 'Partidos' },
-                        { value: 'entrenamientos', label: 'Entrenamientos' },
+                        { value: 'entrenamientos', label: 'Entrenos' },
                         { value: 'eventos', label: 'Eventos' }
                       ].map(opcion => (
                         <button key={opcion.value} type="button" className={`category-pill ${calendarioFiltroTipo === opcion.value ? 'active' : ''}`}
-                          aria-pressed={calendarioFiltroTipo === opcion.value}
+                          aria-label={opcion.value === 'entrenamientos' ? 'Entrenamientos' : opcion.label} aria-pressed={calendarioFiltroTipo === opcion.value}
                           onClick={() => setCalendarioFiltroTipo(opcion.value)}>{opcion.label}</button>
                       ))}
                     </div>
@@ -12597,7 +12597,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                     {calendarioVista === 'mes' ? (
                       <div style={{ marginTop: 12 }}>
                         <div style={{display:'flex',justifyContent:'center',marginBottom:8}}><button type="button" className="btn-rsvp" onClick={()=>{setCalendarioMesVisible(new Date(hoy.getFullYear(),hoy.getMonth(),1));setCalendarioDiaSeleccionado(claveFechaCalendario(hoy));}}>Hoy</button></div>
-                        <div style={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:10,marginBottom:10,fontSize:12}}>{['partido','entrenamiento','evento'].map(tipo=><span key={tipo} style={{color:colorTipoAgenda({tipoAgenda:tipo})}}>{resumenMesCalendario.filter(item=>item.tipoAgenda===tipo).length} {tipo==='partido'?'Partidos':tipo==='entrenamiento'?'Entrenamientos':'Eventos'}</span>)}</div>
+                        <div style={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:10,marginBottom:10,fontSize:12}}><span style={{flexBasis:'100%',textAlign:'center'}}>Actividades pendientes del mes</span>{['partido','entrenamiento','evento'].map(tipo=><span key={tipo} style={{color:colorTipoAgenda({tipoAgenda:tipo})}}>{resumenMesCalendario.filter(item=>item.tipoAgenda===tipo).length} {tipo==='partido'?'Partidos':tipo==='entrenamiento'?'Entrenamientos':'Eventos'}</span>)}</div>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
                           <button type="button" className="btn-rsvp" aria-label="Mes anterior" disabled={calendarioMesVisible <= mesMinimoCalendario} onClick={() => cambiarMesCalendario(-1)} style={{ minWidth: 42 }}>‹</button>
                           <strong style={{ color: '#f4d36a', textTransform: 'capitalize', textAlign: 'center' }}>{calendarioMesVisible.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}</strong>
@@ -12703,9 +12703,9 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                                 </div>
                                 {sesionIniciada && perfil?.rol === 'Jugador' && !perfil?.gestionProfileId && perfil?.authUid && item.id && <MiConvocatoriaPartido key={perfil.authUid+':'+item.id} uid={perfil.authUid} partidoId={item.id} />}
                                 <div className="edit-aviso-actions" style={{ marginTop: 10 }}>
-                                  <button type="button" className={`btn-rsvp yes ${miEstadoCalendario === 'si' ? 'active' : ''}`}
+                                  <button type="button" className={`btn-rsvp yes ${miEstadoCalendario === 'si' ? 'active' : ''}`} style={{background:'rgba(22,163,74,.22)',color:'#86efac',WebkitTextFillColor:'#86efac',borderColor:'#4ade80'}}
                                     onClick={() => marcarAsistenciaPartido(item.id, 'si')}>Asisto</button>
-                                  <button type="button" className={`btn-rsvp no ${miEstadoCalendario === 'no' ? 'active' : ''}`}
+                                  <button type="button" className={`btn-rsvp no ${miEstadoCalendario === 'no' ? 'active' : ''}`} style={{background:'rgba(220,38,38,.22)',color:'#fca5a5',WebkitTextFillColor:'#fca5a5',borderColor:'#f87171'}}
                                     onClick={() => marcarAsistenciaPartido(item.id, 'no')}>No asisto</button>
                                   <span style={{ fontSize: 12, color: 'var(--muted)', marginLeft: 'auto' }}>
                                     Confirmados: {confirmadosCalendario}
