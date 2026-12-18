@@ -12042,6 +12042,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   : (miClavePerfil || 'usuario_actual');
 
               if (partidosSubtab === 'asistencia') {
+                if (!sesionIniciada || !['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || ''))) return <div className="card">Acceso reservado a perfiles autorizados.</div>;
                 if (filtrados.length === 0) {
                   return <div><div className="card empty-state-card">No hay próximos partidos para consultar las respuestas de {String(categoriaActiva || 'esta categoría')}.</div>{renderControlRegistroAsistencia()}</div>;
                 }
@@ -12079,12 +12080,17 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                         return normalizarCategoria(categoriaJugador) === normalizarCategoria(categoriaAsistencia) &&
                           generoJugador === generoAsistencia;
                       });
-                      const nombresRespondidos = new Set(validas.map(respuesta =>
-                        String(respuesta.nombre || '').trim().toLocaleLowerCase('es')
-                      ).filter(Boolean));
-                      const jugadoresSinRespuesta = jugadoresCategoriaAsistencia.filter(jugador =>
-                        !nombresRespondidos.has(String(jugador.nombre || '').trim().toLocaleLowerCase('es'))
-                      );
+                      const normalizarNombreRespuesta = nombre => String(nombre || '').trim().toLocaleLowerCase('es');
+                      const coincideRespuesta = (jugador,respuesta) => {
+                        const uid = String(jugador.authUid || jugador.uid || '');
+                        if (uid && String(respuesta.actorKey || '').startsWith('uid:')) return respuesta.actorKey === 'uid:'+uid;
+                        const nombre = normalizarNombreRespuesta(jugador.nombre);
+                        return Boolean(nombre) && nombre === normalizarNombreRespuesta(respuesta.nombre) && jugadoresCategoriaAsistencia.filter(j=>normalizarNombreRespuesta(j.nombre)===nombre).length===1;
+                      };
+                      const jugadoresSinRespuesta = jugadoresCategoriaAsistencia.filter(j=>!validas.some(v=>coincideRespuesta(j,v)));
+                      const totalDisponibilidad = jugadoresCategoriaAsistencia.length;
+                      const disponibles = jugadoresCategoriaAsistencia.filter(j=>si.some(v=>coincideRespuesta(j,v)) && !no.some(v=>coincideRespuesta(j,v))).length;
+                      const porcentajeDisponibilidad = totalDisponibilidad ? Math.round(disponibles*100/totalDisponibilidad) : null;
                       const fecha = String(pt.fecha || 'Fecha pendiente');
                       const rival = String(pt.rival || 'Rival por confirmar');
                       return (
@@ -12097,6 +12103,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                             <span style={{ padding: '5px 9px', borderRadius: 9, background: 'rgba(239,68,68,.16)', color: '#fca5a5', fontWeight: 800, fontSize: 12 }}>No asisten: {no.length}</span>
                             <span style={{ padding: '5px 9px', borderRadius: 9, background: 'rgba(148,163,184,.16)', color: '#cbd5e1', fontWeight: 800, fontSize: 12 }}>Sin respuesta: {jugadoresSinRespuesta.length} / {jugadoresCategoriaAsistencia.length}</span>
                           </div>
+                          <div style={{marginTop:12}}><strong>Disponibilidad prevista: {porcentajeDisponibilidad === null ? 'Sin plantilla' : porcentajeDisponibilidad+' %'}</strong><div role="progressbar" aria-label="Disponibilidad prevista" aria-valuenow={porcentajeDisponibilidad ?? 0} style={{height:10,borderRadius:8,background:'rgba(255,255,255,.15)',overflow:'hidden',marginTop:6}}><div style={{height:'100%',width:(porcentajeDisponibilidad ?? 0)+'%',background:'#86efac'}}/></div><small>No equivale a asistencia real.</small></div>
+                          <details style={{marginTop:10}}><summary>Filtrar respuestas por estado</summary>{[['si','Asisten'],['no','No asisten']].map(([estado,titulo])=><details key={estado}><summary>{titulo}</summary><div>{validas.filter(v=>v.estado===estado).map(v=><div key={v.actorKey}>{v.nombre || 'Perfil sin nombre'}</div>)}</div></details>)}<details><summary>Sin respuesta</summary>{jugadoresSinRespuesta.map((j,i)=><div key={j.id || i}>{j.nombre}</div>)}</details></details>
                           {jugadoresSinRespuesta.length > 0 && (
                             <div className="info-card-sub" style={{ marginTop: 10 }}>
                               Pendientes de responder: {jugadoresSinRespuesta.map(jugador => jugador.nombre).join(', ')}.
@@ -12107,7 +12115,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                               {[...validas].sort((a,b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es')).map((respuesta, i) => {
                                 const estadoRespuesta = String(respuesta.estado || '').trim().toLowerCase();
                                 return (
-                                  <div key={`${pt.id || idx}-respuesta-${i}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '8px 10px', borderRadius: 9, background: 'rgba(255,255,255,.06)' }}>
+                                  <div key={`${pt.id || idx}-respuesta-${respuesta.actorKey}`} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: '8px 10px', borderRadius: 9, background: 'rgba(255,255,255,.06)' }}>
                                     <span style={{ color: '#fff', fontSize: 13, flex: 1 }}>{String(respuesta.nombre || 'Perfil sin nombre')}</span>
                                     <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                                       <strong style={{ color: estadoRespuesta === 'si' ? '#86efac' : '#fca5a5', fontSize: 12 }}>{estadoRespuesta === 'si' ? 'ASISTE' : 'NO ASISTE'}</strong>
