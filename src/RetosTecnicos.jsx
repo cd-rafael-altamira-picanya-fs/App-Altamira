@@ -76,6 +76,13 @@ export default function RetosTecnicos({temporada,puedeGestionar=false,soloPropio
    {datos===null?<small>Consulta los retos para conocer los logros acreditados.</small>:['jornada-union','estrella-union','estrella-deportividad','estrella-esfuerzo'].map(id=>{const categorias=new Set(visibles.filter(r=>r.retoId===id&&r.estado==='acreditado').map(r=>r.categoria));const meta=puedeGestionar?1:Object.keys(CATEGORIAS_RETOS).length;return <div key={id} style={{marginTop:8}}><span>{retoPorId(id)?.nombre} · {categorias.size}/{meta} categorías</span><progress aria-label={retoPorId(id)?.nombre} value={Math.min(categorias.size,meta)} max={meta} style={{display:'block',width:'100%',accentColor:'#f4d36a'}}/></div>;})}
    <small>Solo logros colectivos acreditados; sin clasificaciones individuales ni premios automáticos.</small>
   </article>}
+  {!individual&&<article style={{padding:14,border:'1px solid #caaa35',borderRadius:13,margin:'10px 0',background:'linear-gradient(145deg,#193c65,#091b36)',textAlign:'center'}}>
+   <h3 style={{color:'#f4d36a',margin:'0 0 8px'}}>🛡️ ORGULLO ALTAMIRA</h3>
+   <p>Cuatro categorías. Una familia. Un mismo escudo.</p>
+   <p style={{fontSize:12}}>Cada acción de compañerismo, superación y juego limpio construye nuestra historia.</p>
+   {datos!==null?<div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>{Object.entries(CATEGORIAS_RETOS).filter(([id])=>!puedeGestionar||id===categoria).map(([id,nombre])=>{const logros=new Set(visibles.filter(r=>r.categoria===id&&r.estado==='acreditado'&&['escudo','estrella-union','estrella-esfuerzo','estrella-superacion','estrella-deportividad','estrella-trayectoria'].includes(r.retoId)).map(r=>r.retoId));return <div key={id} style={{padding:8,border:'1px solid #caaa35',borderRadius:8}}><strong style={{color:'#f4d36a'}}>{nombre}</strong><p style={{margin:'6px 0'}}>★ {logros.size} de 6 hitos</p></div>;})}</div>:<small>Consulta los retos para descubrir los hitos acreditados del club.</small>}
+   <p style={{fontSize:12,marginBottom:0}}>El orgullo de pertenecer no depende de ganar ni de alcanzar todos los hitos.</p>
+  </article>}
   {puedeGestionar&&<div style={{display:'grid',gap:8}}>
    <label>Ámbito<select disabled={ocupado} value={ambito} onChange={e=>{reiniciar();setAmbito(e.target.value);setJugadorId('');}} style={estilo}><option value="colectivo">Colectivos</option><option value="individual">Individuales privados</option></select></label>
    <label>Categoría<select disabled={ocupado} value={categoria} onChange={e=>{reiniciar();setCategoria(e.target.value);setJugadorId('');}} style={estilo}>{Object.entries(CATEGORIAS_RETOS).map(([id,n])=><option key={id} value={id}>{n}</option>)}</select></label>
