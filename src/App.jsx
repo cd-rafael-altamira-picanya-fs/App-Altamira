@@ -10589,10 +10589,10 @@ export default function App() {
       ? usuariosFemeninosOrdenados
       : usuariosMasculinosOrdenados;
 
-  const renderSelectorCategorias = () => (
+  const renderSelectorCategorias = (forzarResultados = false) => (
     <div className="category-bar section-switcher">
-      {categoriasDisponibles.map((cat) => {
-        const selectorResultados = tab === 'partidos' && partidosSubtab === 'marcadores';
+      {(forzarResultados === true ? CATEGORIAS_VISIBLES_CLUB : categoriasDisponibles).map((cat) => {
+        const selectorResultados = forzarResultados === true || (tab === 'partidos' && partidosSubtab === 'marcadores');
         const categoriaSeleccionada = selectorResultados ? categoriaResultadosActiva : categoriaActiva;
         const activa = normalizarCategoria(categoriaSeleccionada) === normalizarCategoria(cat);
         return (
@@ -10626,36 +10626,7 @@ export default function App() {
     </div>
   );
 
-  const renderSelectorCategoriasResultados = () => (
-    <div className="category-bar section-switcher">
-      {CATEGORIAS_VISIBLES_CLUB.map((cat) => {
-        const activa = normalizarCategoria(categoriaResultadosActiva) === normalizarCategoria(cat);
-        return (
-          <button
-            key={cat}
-            type="button"
-            className={`category-pill ${activa ? 'active' : ''}`}
-            onClick={() => setCategoriaResultadosActiva(cat)}
-          >
-            <>
-                {String(cat).toLowerCase().includes('valenta') ? (
-                  <>
-                    <span className="valenta-symbol signo-mujer" aria-hidden="true">♀</span>
-                    <span>Valenta</span>
-                  </>
-                ) : (
-                  <TextoConSignoGenero
-                    texto={cat}
-                    colorTexto={activa ? '#f4d36a' : '#e2e8f0'}
-                    colorMasculino={activa ? '#f4d36a' : '#e2e8f0'}
-                  />
-                )}
-              </>
-          </button>
-        );
-      })}
-    </div>
-  );
+  const renderSelectorCategoriasResultados = () => renderSelectorCategorias(true);
 
   const renderFilaPerfil = (item) => {
     const esEspecialItem = esRolSinDorsal(item.rol);
@@ -10790,6 +10761,7 @@ export default function App() {
       <div className="public-home">
         <header className="header header-altamira-unificada"><style>{`
 .header-altamira-unificada .header-branding h1 { color: #f4d36a; }
+.partido-card .partido-equipo-club, .partido-card .partido-descanso-nombre { color: #f4d36a !important; -webkit-text-fill-color: #f4d36a !important; }
 .header-altamira-unificada .header-subtitle { color: #fff; }
 .header-altamira-unificada .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .bottom-nav .nav-btn.active { color: #f4d36a !important; border-color: #caaa35 !important; box-shadow: inset 0 -2px 0 #caaa35; }
@@ -10848,6 +10820,7 @@ export default function App() {
       <div>
         <header className="header header-altamira-unificada"><style>{`
 .header-altamira-unificada .header-branding h1 { color: #f4d36a; }
+.partido-card .partido-equipo-club, .partido-card .partido-descanso-nombre { color: #f4d36a !important; -webkit-text-fill-color: #f4d36a !important; }
 .header-altamira-unificada .header-subtitle { color: #fff; }
 .header-altamira-unificada .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .bottom-nav .nav-btn.active { color: #f4d36a !important; border-color: #caaa35 !important; box-shadow: inset 0 -2px 0 #caaa35; }
@@ -11348,6 +11321,7 @@ export default function App() {
       <div>
         <header className="header header-altamira-unificada"><style>{`
 .header-altamira-unificada .header-branding h1 { color: #f4d36a; }
+.partido-card .partido-equipo-club, .partido-card .partido-descanso-nombre { color: #f4d36a !important; -webkit-text-fill-color: #f4d36a !important; }
 .header-altamira-unificada .header-subtitle { color: #fff; }
 .header-altamira-unificada .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .bottom-nav .nav-btn.active { color: #f4d36a !important; border-color: #caaa35 !important; box-shadow: inset 0 -2px 0 #caaa35; }
@@ -11566,6 +11540,7 @@ export default function App() {
 
       <header className="header header-altamira-unificada"><style>{`
 .header-altamira-unificada .header-branding h1 { color: #f4d36a; }
+.partido-card .partido-equipo-club, .partido-card .partido-descanso-nombre { color: #f4d36a !important; -webkit-text-fill-color: #f4d36a !important; }
 .header-altamira-unificada .header-subtitle { color: #fff; }
 .header-altamira-unificada .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .bottom-nav .nav-btn.active { color: #f4d36a !important; border-color: #caaa35 !important; box-shadow: inset 0 -2px 0 #caaa35; }
@@ -11942,8 +11917,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                     const visitante = visitanteDescansa ? 'Descansa' : p.visitante;
                     const descanso = p.estado === 'descanso' || localDescansa || visitanteDescansa;
                     const esPartidoDelGrupo = !descanso;
-                    const clubLocal = String(p.codEquipoLocal || '') === codigoAltamira || esNombreEquipoAltamira(local);
-                    const clubVisitante = String(p.codEquipoVisitante || '') === codigoAltamira || esNombreEquipoAltamira(visitante);
+                    const clubLocal = (Boolean(codigoAltamira) && String(p.codEquipoLocal || '') === codigoAltamira) || esNombreEquipoAltamira(local);
+                    const clubVisitante = (Boolean(codigoAltamira) && String(p.codEquipoVisitante || '') === codigoAltamira) || esNombreEquipoAltamira(visitante);
                     const golesResultado = String(p.resultado || '').match(/^\s*(\d+)\s*[-–—:]\s*(\d+)\s*$/);
                     const diferenciaClub = golesResultado && clubLocal !== clubVisitante ? (Number(golesResultado[1])-Number(golesResultado[2]))*(clubLocal?1:-1) : null;
                     const etiquetaResultado = diferenciaClub === null ? '' : diferenciaClub > 0 ? 'Victoria' : diferenciaClub < 0 ? 'Derrota' : 'Empate';
@@ -12073,10 +12048,10 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                       const si = validas.filter(v => String(v.estado || '').trim().toLowerCase() === 'si');
                       const no = validas.filter(v => String(v.estado || '').trim().toLowerCase() === 'no');
                       const categoriaAsistencia = String(pt.categoria || categoriaActiva);
-                      const generoAsistencia = categoriaAsistencia.endsWith('♀') ? '♀' : '♂';
+                      const generoAsistencia = /♀|valenta|femenina/i.test(categoriaAsistencia) ? '♀' : '♂';
                       const jugadoresCategoriaAsistencia = plantilla.filter(jugador => {
                         const categoriaJugador = String(jugador.categoria || '').trim();
-                        const generoJugador = categoriaJugador.endsWith('♀') ? '♀' : '♂';
+                        const generoJugador = /♀|valenta|femenina/i.test(categoriaJugador) ? '♀' : '♂';
                         return normalizarCategoria(categoriaJugador) === normalizarCategoria(categoriaAsistencia) &&
                           generoJugador === generoAsistencia;
                       });
