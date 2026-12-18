@@ -6508,7 +6508,7 @@ export default function App() {
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudieron cargar las tareas.');
       setTareasDirectiva(Array.isArray(data.tareas) ? data.tareas : []);
     } catch (error) {
-      setErrorTareasDirectiva(error.message || 'No se pudieron cargar las tareas.');
+      setErrorTareasDirectiva('No se pudieron cargar las tareas.');
     } finally {
       setCargandoTareasDirectiva(false);
     }
@@ -6538,7 +6538,7 @@ export default function App() {
       await cargarTareasDirectiva();
       setErrorTareasDirectiva(eraEdicion ? 'Tarea actualizada.' : 'Tarea creada correctamente.');
     } catch (error) {
-      setErrorTareasDirectiva(error.message || 'No se pudo guardar la tarea.');
+      setErrorTareasDirectiva('No se pudo guardar la tarea.');
     } finally {
       setGuardandoTareaDirectiva(false);
     }
@@ -6557,7 +6557,7 @@ export default function App() {
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo cambiar el estado.');
       await cargarTareasDirectiva();
     } catch (error) {
-      setErrorTareasDirectiva(error.message || 'No se pudo cambiar el estado.');
+      setErrorTareasDirectiva('No se pudo cambiar el estado.');
     }
   };
   const archivarTareaDirectiva = async (tarea) => {
@@ -6580,7 +6580,7 @@ export default function App() {
       await cargarTareasDirectiva();
       setErrorTareasDirectiva('Tarea archivada. Se conserva en el historial.');
     } catch (error) {
-      setErrorTareasDirectiva(error.message || 'No se pudo archivar la tarea.');
+      setErrorTareasDirectiva('No se pudo archivar la tarea.');
     }
   };
   const AREAS_GESTION_DIRECTIVA = {
@@ -6684,7 +6684,7 @@ export default function App() {
       const data = await response.json().catch(()=>({}));
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudieron cargar los registros.');
       setRegistrosAreaDirectiva(Array.isArray(data.registros) ? data.registros : []);
-    } catch (error) { setErrorAreaDirectiva(error.message || 'No se pudieron cargar los registros.'); }
+    } catch (error) { setErrorAreaDirectiva('No se pudieron cargar los registros.'); }
     finally { setCargandoAreaDirectiva(false); }
   };
   const guardarRegistroAreaDirectiva = async (event) => {
@@ -6710,7 +6710,7 @@ export default function App() {
       setFormAreaDirectiva({}); setEditandoRegistroArea('');
       await cargarRegistrosAreaDirectiva(areaDirectivaActual.area);
       setErrorAreaDirectiva(editandoRegistroArea ? 'Registro actualizado.' : 'Registro guardado correctamente.');
-    } catch (error) { setErrorAreaDirectiva(error.message || 'No se pudo guardar el registro.'); }
+    } catch (error) { setErrorAreaDirectiva('No se pudo guardar el registro.'); }
     finally { setGuardandoAreaDirectiva(false); }
   };
   const recuperarRegistroAreaDirectiva = async (registro) => {
@@ -6721,7 +6721,7 @@ export default function App() {
       const data = await response.json().catch(()=>({}));
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo recuperar el registro.');
       await cargarRegistrosAreaDirectiva(areaDirectivaActual.area);
-    } catch (error) { setErrorAreaDirectiva(error.message || 'No se pudo recuperar el registro.'); }
+    } catch (error) { setErrorAreaDirectiva('No se pudo recuperar el registro.'); }
   };
   const archivarRegistroAreaDirectiva = async (registro) => {
     if (!registro?.id || !await confirmarClub('¿Archivar este registro? Se conservará y no se eliminará definitivamente.')) return;
@@ -6733,7 +6733,7 @@ export default function App() {
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo archivar el registro.');
       if (editandoRegistroArea === registro.id) { setEditandoRegistroArea(''); setFormAreaDirectiva({}); }
       await cargarRegistrosAreaDirectiva(areaDirectivaActual.area);
-    } catch (error) { setErrorAreaDirectiva(error.message || 'No se pudo archivar el registro.'); }
+    } catch (error) { setErrorAreaDirectiva('No se pudo archivar el registro.'); }
   };
   const cargarSeguimientoJugador = async (jugadorId = jugadorSeguimientoId) => {
     if (!auth.currentUser || !jugadorId) { setNotasSeguimientoJugador([]); return; }
@@ -6744,7 +6744,7 @@ export default function App() {
       const data = await response.json().catch(()=>({}));
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo cargar el seguimiento.');
       setNotasSeguimientoJugador(Array.isArray(data.registros) ? data.registros : []);
-    } catch (error) { setErrorSeguimientoJugador(error.message || 'No se pudo cargar el seguimiento.'); }
+    } catch (error) { setErrorSeguimientoJugador('No se pudo cargar el seguimiento.'); }
     finally { setCargandoSeguimientoJugador(false); }
   };
   const guardarSeguimientoJugador = async (event) => {
@@ -6762,7 +6762,7 @@ export default function App() {
       setFormSeguimientoJugador({tipo:'observacion',fecha:new Date().toISOString().slice(0,10),estado:'abierto',responsable:'',proximaFecha:'',asunto:'',detalle:''});
       await cargarSeguimientoJugador(jugador.id);
       setErrorSeguimientoJugador('Seguimiento guardado correctamente.');
-    } catch (error) { setErrorSeguimientoJugador(error.message || 'No se pudo guardar el seguimiento.'); }
+    } catch (error) { setErrorSeguimientoJugador('No se pudo guardar el seguimiento.'); }
     finally { setGuardandoSeguimientoJugador(false); }
   };
   const recuperarSeguimientoJugador = async (registro) => {
@@ -6773,7 +6773,7 @@ export default function App() {
       const data = await response.json().catch(()=>({}));
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo recuperar el registro.');
       await cargarSeguimientoJugador();
-    } catch (error) { setErrorSeguimientoJugador(error.message || 'No se pudo recuperar el registro.'); }
+    } catch (error) { setErrorSeguimientoJugador('No se pudo recuperar el registro.'); }
   };
   const archivarSeguimientoJugador = async (registro) => {
     if (!registro?.id || !await confirmarClub('¿Archivar esta nota de seguimiento? Se conservará en el historial y no se eliminará.')) return;
@@ -6783,7 +6783,7 @@ export default function App() {
       const data = await response.json().catch(()=>({}));
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo archivar la nota.');
       await cargarSeguimientoJugador();
-    } catch (error) { setErrorSeguimientoJugador(error.message || 'No se pudo archivar la nota.'); }
+    } catch (error) { setErrorSeguimientoJugador('No se pudo archivar la nota.'); }
   };
   const [perfilSubtab, setPerfilSubtabState] = useState(() => {
     const opcionesPerfil = [
@@ -7019,7 +7019,7 @@ export default function App() {
         temporadaActual: String(data.temporadaActual || '2026/27')
       });
     } catch (error) {
-      setMedallasError(error.message || 'No se pudieron cargar los premios.');
+      setMedallasError('No se pudieron cargar los premios.');
     } finally {
       setMedallasCargando(false);
     }
@@ -7057,7 +7057,7 @@ export default function App() {
       await cargarMedallasClub();
       setMedallasError('Reconocimiento concedido correctamente.');
     } catch (error) {
-      setMedallasError(error.message || 'No se pudo conceder la medalla.');
+      setMedallasError('No se pudo conceder la medalla.');
     } finally {
       setGuardandoMedalla(false);
     }
@@ -7101,7 +7101,7 @@ export default function App() {
         : 'Los logros automáticos están actualizados. No hay nuevos objetivos alcanzados.');
     } catch (error) {
       if (silencioso) console.warn('[medallas-automaticas] No se pudieron actualizar:', error.message || error);
-      else setMedallasError(error.message || 'No se pudieron actualizar los logros automáticos.');
+      else setMedallasError('No se pudieron actualizar los logros automáticos.');
     } finally {
       setGuardandoMedalla(false);
     }
@@ -7121,7 +7121,7 @@ export default function App() {
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo eliminar el reconocimiento.');
       await cargarMedallasClub();
       setMedallasError('Reconocimiento eliminado definitivamente.');
-    } catch(error) { setMedallasError(error.message || 'No se pudo eliminar el reconocimiento.'); }
+    } catch(error) { setMedallasError('No se pudo eliminar el reconocimiento.'); }
     finally { setGuardandoMedalla(false); }
   };
 
@@ -7139,7 +7139,7 @@ export default function App() {
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo retirar el reconocimiento.');
       await cargarMedallasClub();
     } catch (error) {
-      setMedallasError(error.message || 'No se pudo retirar el reconocimiento.');
+      setMedallasError('No se pudo retirar el reconocimiento.');
     }
   };
 
@@ -7383,7 +7383,7 @@ export default function App() {
           observaciones:item.observaciones || ''
         }])));
       } catch (error) {
-        if (!cancelado) setErrorSolicitudesColaborador(error.message || 'No se pudieron cargar las solicitudes.');
+        if (!cancelado) setErrorSolicitudesColaborador('No se pudieron cargar las solicitudes.');
       } finally {
         if (!cancelado) setCargandoSolicitudesColaborador(false);
       }
@@ -7598,7 +7598,7 @@ export default function App() {
         return siguiente;
       });
     } catch (error) {
-      setErrorAsistenciaCompartida(error.message || 'No se pudieron consultar las respuestas compartidas.');
+      setErrorAsistenciaCompartida('No se pudieron consultar las respuestas compartidas.');
     } finally {
       setCargandoAsistenciaCompartida(false);
     }
@@ -7624,7 +7624,7 @@ export default function App() {
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudieron cargar las estadísticas de asistencia.');
       setRegistrosAsistenciaSesiones(Array.isArray(data.registros) ? data.registros : []);
     } catch (error) {
-      setErrorRegistroAsistencia(error.message || 'No se pudieron cargar las estadísticas.');
+      setErrorRegistroAsistencia('No se pudieron cargar las estadísticas.');
     } finally {
       setCargandoRegistrosAsistencia(false);
     }
@@ -7659,7 +7659,7 @@ export default function App() {
       await cargarRegistrosAsistenciaSesiones();
       setErrorRegistroAsistencia(`Guardadas ${data.guardadas} marcas de asistencia.`);
     } catch (error) {
-      setErrorRegistroAsistencia(error.message || 'No se pudo guardar la asistencia.');
+      setErrorRegistroAsistencia('No se pudo guardar la asistencia.');
     } finally {
       setGuardandoRegistroAsistencia(false);
     }
@@ -7686,7 +7686,7 @@ export default function App() {
       await cargarRegistrosAsistenciaSesiones();
       setErrorRegistroAsistencia('Marca de ' + nombre + ' eliminada de esa sesión.');
     } catch (error) {
-      setErrorRegistroAsistencia(error.message || 'No se pudo eliminar la marca de asistencia.');
+      setErrorRegistroAsistencia('No se pudo eliminar la marca de asistencia.');
     }
   };
 
@@ -7881,7 +7881,7 @@ export default function App() {
       setEventosDeportivosAgenda(Array.isArray(data.deportivos)?data.deportivos:[]);
       setEntrenamientosCalendarioOverrides(data.entrenamientos && typeof data.entrenamientos === 'object' ? data.entrenamientos : {});
     } catch (error) {
-      setErrorEventosClub(error.message || 'No se pudieron cargar los eventos.');
+      setErrorEventosClub('No se pudieron cargar los eventos.');
     } finally {
       setCargandoEventosClub(false);
     }
@@ -8168,7 +8168,7 @@ export default function App() {
         return siguiente;
       });
     } catch (error) {
-      mostrarAlerta(error.message || 'No se pudo eliminar la respuesta.');
+      mostrarAlerta('No se pudo eliminar la respuesta.');
     }
   };
 
@@ -8227,7 +8227,7 @@ export default function App() {
         return siguiente;
       });
     } catch (error) {
-      mostrarAlerta(error.message || 'No se pudo guardar la asistencia compartida. No se ha cambiado la respuesta local.');
+      mostrarAlerta('No se pudo guardar la asistencia compartida. No se ha cambiado la respuesta local.');
     }
   };
 
@@ -9374,7 +9374,7 @@ export default function App() {
         setSolicitudFechaNacimiento(true);
       }
     } catch (error) {
-      mostrarAlerta(error.message || 'No se pudo comprobar la fecha de nacimiento. Vuelve a iniciar sesión.');
+      mostrarAlerta('No se pudo comprobar la fecha de nacimiento. Vuelve a iniciar sesión.');
     }
   };
 
@@ -9401,7 +9401,7 @@ export default function App() {
       setSolicitudFechaNacimiento(false);
       mostrarAlerta('Fecha de nacimiento guardada de forma privada.');
     } catch (error) {
-      setErrorFechaNacimiento(error.message || 'No se pudo guardar la fecha. Inténtalo de nuevo.');
+      setErrorFechaNacimiento('No se pudo guardar la fecha. Inténtalo de nuevo.');
     } finally {
       setGuardandoFechaNacimiento(false);
     }
@@ -10013,7 +10013,7 @@ export default function App() {
       if (!response.ok) throw new Error(data.error || 'No se pudo cargar el historial.');
       setHistorialJugadores(Array.isArray(data.registros) ? data.registros : []);
     } catch (error) {
-      setHistorialError(error.message || 'No se pudo cargar el historial.');
+      setHistorialError('No se pudo cargar el historial.');
     } finally {
       setHistorialCargando(false);
     }
@@ -11249,7 +11249,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                     setCorreoPendienteVerificacion(''); setPinLoginInput(''); setSelectorPerfilesGestion(null); setPerfilGestionPendiente(null); setClaveGestionInput('');
                     setForzarCambioClaveGestion(Boolean(data.mustChangePassword));
                     if(!data.mustChangePassword) irAAvisosAlEntrar();
-                  } catch(err) { setErrorGestionAuth(err.message||'Error de acceso.'); }
+                  } catch(err) { setErrorGestionAuth('Error de acceso.'); }
                 }}>Entrar</button>
                 {String(perfilGestionPendiente.nombre||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes('jose') && (
                   <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:10}} onClick={async()=>{
@@ -11260,7 +11260,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                       const data=await response.json();
                       if(!response.ok) throw new Error(data.error||'No se pudo generar la configuración inicial.');
                       setCredencialesInicialesGestion(data.credentials);
-                    } catch(err) { setErrorGestionAuth(err.message||'No se pudo configurar.'); }
+                    } catch(err) { setErrorGestionAuth('No se pudo configurar.'); }
                   }}>Generar las tres contraseñas iniciales</button>
                 )}
                 <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:10}} onClick={()=>{setPerfilGestionPendiente(null);setClaveGestionInput('');setErrorGestionAuth('');}}>Volver al selector</button>
@@ -11291,7 +11291,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                   const data=await response.json();
                   if(!response.ok) throw new Error(data.error||'No se pudo cambiar la contraseña.');
                   setForzarCambioClaveGestion(false);setMostrarCambioClaveGestion(false);if(forzarCambioClaveGestion){const autorizado=['directiva','dani','sergio'].includes(perfil?.gestionProfileId);setIsAdmin(autorizado);if(autorizado)guardarLocalSeguro('cdra_admin_activa','1');guardarLocalSeguro('cdra_sesion_activa','1');setSesionIniciada(true);irAAvisosAlEntrar();}setClaveActualGestion('');setClaveNuevaGestion('');setClaveConfirmGestion('');setErrorGestionAuth('');
-                } catch(err){setErrorGestionAuth(err.message||'No se pudo cambiar la contraseña.');}
+                } catch(err){setErrorGestionAuth('No se pudo cambiar la contraseña.');}
               }}>
                 <h2 style={{marginTop:0}}>{forzarCambioClaveGestion?'Crea tu contraseña personal':'Cambiar contraseña individual'}</h2>
                 <p>{forzarCambioClaveGestion?'Por seguridad, debes cambiar la contraseña temporal antes de continuar.':'Introduce tu contraseña actual y elige una nueva.'} Mínimo 8 caracteres.</p>
@@ -14859,7 +14859,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                                   const resultado=await respuesta.json();
                                   if(!respuesta.ok||!resultado.ok)throw new Error(resultado.error||'No se ha confirmado el envío.');
                                   window.alert('Recordatorio privado enviado.');
-                                }catch(error){window.alert(error.message||'No se ha confirmado el envío.');}
+                                }catch(error){window.alert('No se ha confirmado el envío.');}
                                 finally{boton.disabled=false;}
                               }}>Enviar recordatorio privado</button>}
 
@@ -15099,7 +15099,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                             setBorradoresSolicitudesColaborador(v => ({...v,[item.id]:{estado:data.solicitud.estado,observaciones:data.solicitud.observaciones}}));
                             mostrarAlerta('Seguimiento de la solicitud actualizado correctamente.');
                           } catch (error) {
-                            mostrarAlerta(error.message || 'No se pudo guardar el seguimiento.');
+                            mostrarAlerta('No se pudo guardar el seguimiento.');
                           } finally {
                             setGuardandoSolicitudColaborador('');
                           }
@@ -15174,7 +15174,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 const data=await response.json();
                 if(!response.ok) throw new Error(data.error||'No se pudo cambiar la contraseña.');
                 setMostrarCambioClaveGestion(false);setClaveActualGestion('');setClaveNuevaGestion('');setClaveConfirmGestion('');setErrorGestionAuth('');
-              } catch(err){setErrorGestionAuth(err.message||'No se pudo cambiar la contraseña.');}
+              } catch(err){setErrorGestionAuth('No se pudo cambiar la contraseña.');}
             }}>
               <h2 style={{marginTop:0}}>Cambiar contraseña individual</h2>
               <p>Introduce tu contraseña actual y elige una nueva de al menos 8 caracteres.</p>
