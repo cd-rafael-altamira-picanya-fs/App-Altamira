@@ -15784,6 +15784,13 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
         {t===temporada&&<><p>Categoría actual: {perfil?.categoria||'Sin asignar'}</p><p>Partidos acreditados: {estadisticas?.actas?estadisticas.partidos:'Sin datos suficientes'}</p><p>Goles acreditados: {estadisticas?.goles??'Sin datos suficientes'}</p></>}
       </div>;
     })}
+    <h4 style={{color:'#f4d36a'}}>Evolución de reconocimientos</h4>
+    {temporadasCarrera.map(t=>{
+      const n=estado.registros.filter(p=>p&&!p.archivado&&p.medallaId&&p.temporada===t).length;
+      const max=Math.max(1,...temporadasCarrera.map(x=>estado.registros.filter(p=>p&&!p.archivado&&p.medallaId&&p.temporada===x).length));
+      return <div key={t} style={{margin:'8px 0'}}><span>{t} · {n} reconocimientos</span><div style={{height:9,background:'#345d87',borderRadius:8,overflow:'hidden'}}><div style={{height:'100%',width:(100*n/max)+'%',background:'#caaa35'}}/></div></div>;
+    })}
+    <small>Comparación de reconocimientos registrados, no una valoración del rendimiento deportivo.</small>
     <small>Historial parcial basado en reconocimientos y actas disponibles. No acredita temporadas sin registros ni sustituye el historial federativo.</small>
   </section>}
   <section className="card form-box" style={{background:'linear-gradient(145deg,#173653,#08172e)',border:'1px solid #caaa35',color:'#fff'}}>
