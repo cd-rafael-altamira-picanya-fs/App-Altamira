@@ -70,6 +70,12 @@ export default function RetosTecnicos({temporada,puedeGestionar=false,soloPropio
    <p style={{margin:'6px 0'}}>{['Apoya a un compañero y celebra su esfuerzo.','Practica una habilidad técnica acordada con tu entrenador.','Demuestra juego limpio y respeto.','Comparte una acción positiva de trabajo en equipo.'][Math.floor(semanaActual/604800000)%4]}</p>
    <small>Semana del {new Date(semanaActual).toLocaleDateString('es-ES',{timeZone:'UTC'})}. Participación voluntaria, adaptada a cada categoría. El cuerpo técnico puede acreditar el objetivo mediante los retos existentes.</small>
   </article>
+  {!individual&&<article style={{padding:12,border:'1px solid #caaa35',borderRadius:10,margin:'10px 0',background:'#193c65'}}>
+   <strong style={{color:'#f4d36a'}}>🤝 Espíritu de equipo</strong>
+   <p style={{margin:'6px 0'}}>Un equipo, un escudo. Celebramos la unión, el respeto y el esfuerzo colectivo.</p>
+   {datos===null?<small>Consulta los retos para conocer los logros acreditados.</small>:['jornada-union','estrella-union','estrella-deportividad','estrella-esfuerzo'].map(id=>{const categorias=new Set(visibles.filter(r=>r.retoId===id&&r.estado==='acreditado').map(r=>r.categoria));const meta=puedeGestionar?1:Object.keys(CATEGORIAS_RETOS).length;return <div key={id} style={{marginTop:8}}><span>{retoPorId(id)?.nombre} · {categorias.size}/{meta} categorías</span><progress aria-label={retoPorId(id)?.nombre} value={Math.min(categorias.size,meta)} max={meta} style={{display:'block',width:'100%',accentColor:'#f4d36a'}}/></div>;})}
+   <small>Solo logros colectivos acreditados; sin clasificaciones individuales ni premios automáticos.</small>
+  </article>}
   {puedeGestionar&&<div style={{display:'grid',gap:8}}>
    <label>Ámbito<select disabled={ocupado} value={ambito} onChange={e=>{reiniciar();setAmbito(e.target.value);setJugadorId('');}} style={estilo}><option value="colectivo">Colectivos</option><option value="individual">Individuales privados</option></select></label>
    <label>Categoría<select disabled={ocupado} value={categoria} onChange={e=>{reiniciar();setCategoria(e.target.value);setJugadorId('');}} style={estilo}>{Object.entries(CATEGORIAS_RETOS).map(([id,n])=><option key={id} value={id}>{n}</option>)}</select></label>
