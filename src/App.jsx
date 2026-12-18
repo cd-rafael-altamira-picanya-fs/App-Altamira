@@ -7790,7 +7790,7 @@ export default function App() {
               <TextoConSignoGenero
                 texto={cat}
                 colorTexto={activa ? '#f4d36a' : '#e2e8f0'}
-                colorMasculino={activa ? '#f4d36a' : '#e2e8f0'}
+                colorMasculino="#93c5fd"
               />
             )}
           </button>;
@@ -11995,7 +11995,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
             <div className="section-header club-themed-header">
               <h2 className="section-title"><Award size={19} /> Resultados de Liga</h2>
             </div>
-            {renderSelectorCategorias()}
+            {renderSelectorCategoriasResultados()}
             
             <div className="card resultados-liga-panel">
               <div className="info-card-title">{categoriaResultadosActiva}</div>
@@ -12030,14 +12030,14 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                     && !/^(descansa|descanso)$/i.test(String(p.visitante || '').trim())
                     && !p.estadoFederativoEspecial)
                   .filter(p => !soloAltamiraResultados ||
-                    [String(p.codEquipoLocal || ''), String(p.codEquipoVisitante || '')].includes(codigoAltamira) ||
+                    (Boolean(codigoAltamira) && [String(p.codEquipoLocal || ''), String(p.codEquipoVisitante || '')].includes(codigoAltamira)) ||
                     String(p.local || '').toLowerCase().includes('rafael altamira') ||
                     String(p.visitante || '').toLowerCase().includes('rafael altamira'))
                   .sort((a,b) => fechaOrdenResultado(b.fecha) - fechaOrdenResultado(a.fecha) || b.jornada - a.jornada);
                 // Ocultar exclusivamente copias idénticas en pantalla; conservar registros originales y discrepancias.
                 const clavesResultado = new Set();
                 const partidos = partidosOriginales.filter(p => {
-                  const clave = JSON.stringify([p.jornada,p.fecha,p.local,p.visitante,p.codEquipoLocal,p.codEquipoVisitante,p.resultado,p.actaLocal,p.actaVisitante,p.goleadores,p.tarjetas,p.arbitros]);
+                  const clave = JSON.stringify(p);
                   if (clavesResultado.has(clave)) return false;
                   clavesResultado.add(clave); return true;
                 });
