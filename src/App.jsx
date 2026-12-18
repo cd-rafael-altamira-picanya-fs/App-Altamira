@@ -11902,6 +11902,21 @@ html body #root main.altamira-tema-corporativo {padding-inline:10px;}
 html body #root main.altamira-tema-corporativo .partido-card {padding:12px;}
 }
 }
+
+@media screen {
+html body #root main.altamira-tema-corporativo :is(.subtabs,.category-bar.section-switcher):not(:is(.premios-diploma-modelo1 *,.premios-diploma-hoja *)) {
+ background:#091d37!important;border:1px solid #caaa35!important;border-radius:14px!important;padding:5px!important;gap:5px!important;box-shadow:none!important;box-sizing:border-box;
+}
+html body #root main.altamira-tema-corporativo :is(.subtabs,.category-bar.section-switcher) > :is(button.subtab,button.category-pill):not(:is(.premios-diploma-modelo1 *,.premios-diploma-hoja *)) {
+ border:1px solid #cbd5e1!important;border-radius:10px!important;min-height:44px;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.2;box-shadow:none!important;
+}
+html body #root main.altamira-tema-corporativo :is(.subtabs,.category-bar.section-switcher) > :is(button.subtab,button.category-pill).active:not(:is(.premios-diploma-modelo1 *,.premios-diploma-hoja *)) {
+ background:#17375c!important;border:2px solid #caaa35!important;color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;
+}
+html body #root main.altamira-tema-corporativo > .info-card-sub,
+html body #root main.altamira-tema-corporativo .info-card-sub:not(:is(.card *,.premios-diploma-modelo1 *,.premios-diploma-hoja *,[role="dialog"] *,.auth-card *)) {color:#dbe5f1!important;-webkit-text-fill-color:#dbe5f1!important;}
+html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-diploma-modelo1 *,.premios-diploma-hoja *)) {color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;font-weight:800;}
+}
 `}</style>
         {alertaAvisoEntrante && (
           <div className={`card alert-banner ${alertaAvisoEntrante.urgente ? 'is-urgent' : 'is-normal'}`}>
@@ -12647,9 +12662,7 @@ html body #root main.altamira-tema-corporativo .partido-card {padding:12px;}
                             const itemsDia = agendaFiltrada.filter(item => claveFechaCalendario(item.fechaCalendario) === clave);
                             const seleccionado = calendarioDiaSeleccionado === clave;
                             const hoyCalendario = claveFechaCalendario(hoy) === clave;
-                            const itemsVisiblesDia = itemsDia.slice(0, 3);
-                            const actividadesOcultasDia = itemsDia.slice(itemsVisiblesDia.length);
-                            const actividadesRestantesDia = actividadesOcultasDia.length;
+                            const itemsVisiblesDia = itemsDia;
                             return (
                               <button key={clave} type="button" onClick={() => setCalendarioDiaSeleccionado(clave)} aria-pressed={seleccionado}
                                 style={{ minWidth: 0, minHeight: 94, padding: '5px 2px', borderRadius: 9, border: seleccionado ? '2px solid #f4d36a' : hoyCalendario ? '1px solid #7dd3fc' : '1px solid rgba(255,255,255,.13)', background: seleccionado ? 'rgba(202,170,53,.22)' : 'rgba(255,255,255,.045)', color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', gap: 4 }}>
@@ -12663,7 +12676,7 @@ html body #root main.altamira-tema-corporativo .partido-card {padding:12px;}
                                     </span>
                                   );
                                 })}
-                                {actividadesRestantesDia > 0 && <small title={actividadesOcultasDia.map(item => `${nombreTipoAgenda(item)} · ${item.categoria || 'Todo el club'}`).join(' | ')} style={{ display: 'block', width: '100%', maxWidth: '100%', color: '#fff', fontSize: 10, lineHeight: 1.2, textAlign: 'center', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>+{actividadesRestantesDia}</small>}
+
                               </button>
                             );
                           })}
