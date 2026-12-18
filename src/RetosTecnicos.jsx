@@ -54,6 +54,13 @@ export default function RetosTecnicos({temporada,puedeGestionar=false,soloPropio
  const objetivosActivos=visibles.filter(r=>r.estado==='planificado'||r.estado==='acreditado');
  const objetivosCumplidos=objetivosActivos.filter(r=>r.estado==='acreditado').length;
  const porcentajeObjetivos=objetivosActivos.length?Math.round(objetivosCumplidos*100/objetivosActivos.length):0;
+ const semanaDe=valor=>{const d=new Date(valor);if(!valor||!Number.isFinite(d.getTime()))return null;const iso=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);const lunes=new Date(iso+'T00:00:00Z');lunes.setUTCDate(lunes.getUTCDate()-(lunes.getUTCDay()+6)%7);return lunes.getTime();};
+ const semanaActual=semanaDe(new Date());
+ const semanas=Array.from(new Set(objetivosActivos.filter(r=>r.estado==='acreditado').map(r=>semanaDe(r.fechaAcreditacion)).filter(v=>v!==null&&v<=semanaActual))).sort((a,b)=>a-b);
+ const pasoSemana=604800000;
+ let mejorRacha=0,racha=0;
+ semanas.forEach((v,i)=>{racha=i&&v-semanas[i-1]===pasoSemana?racha+1:1;mejorRacha=Math.max(mejorRacha,racha);});
+ const rachaActual=semanas.length&&semanaActual-semanas[semanas.length-1]<=pasoSemana?racha:0;
  const puedeConsultar=!ocupado&&(!individual||!puedeGestionar||Boolean(jugadorId));
  return <section className="card premios-no-print" style={{padding:13,border:'1px solid #caaa35',borderRadius:13,background:'#102b4e',color:'#fff',margin:'12px 0'}}>
   <h3 style={{color:'#f4d36a',textAlign:'center',margin:'0 0 8px'}}>{soloPropio?'🎯 Mis objetivos individuales':'🎯 RETOS ACREDITADOS ALTAMIRA'}</h3>
@@ -65,6 +72,7 @@ export default function RetosTecnicos({temporada,puedeGestionar=false,soloPropio
   </div>}
   <button type="button" disabled={!puedeConsultar} onClick={consultar} style={{...estilo,margin:'10px 0',borderColor:'#caaa35',fontWeight:800}}>{ocupado?'Consultando…':'Consultar / actualizar retos'}</button>
   {soloPropio&&datos!==null&&<div style={{padding:12,border:'1px solid #caaa35',borderRadius:10,margin:'8px 0'}}>
+   <div style={{padding:10,border:'1px solid #caaa35',borderRadius:10,marginBottom:12}}><strong style={{color:'#f4d36a'}}>🔥 Mi racha de compromiso</strong><p>Racha vigente: {rachaActual} semanas · Mejor racha: {mejorRacha} semanas</p><small>Semanas consecutivas con al menos un reto individual acreditado. Cada semana cuenta una sola vez. No penaliza ausencias ni implica premios automáticos.</small>{!semanas.length&&<p>No hay acreditaciones con fecha disponible.</p>}</div>
    <strong style={{color:'#f4d36a'}}>Mi progreso personal</strong>
    <p>{objetivosCumplidos} de {objetivosActivos.length} objetivos acreditados</p>
    {objetivosActivos.length>0?<><div role="progressbar" aria-label="Objetivos acreditados" aria-valuenow={porcentajeObjetivos} aria-valuemin={0} aria-valuemax={100} style={{height:9,background:'#547092',borderRadius:9,overflow:'hidden'}}><div style={{height:'100%',width:porcentajeObjetivos+'%',background:'#86efac'}}/></div><small>{porcentajeObjetivos}% · {objetivosActivos.length-objetivosCumplidos} pendientes</small></>:<small>Todavía no hay objetivos activos acordados.</small>}
