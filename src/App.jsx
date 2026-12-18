@@ -10762,6 +10762,18 @@ export default function App() {
         <header className="header header-altamira-unificada"><style>{`
 .header-altamira-unificada .header-branding h1 { color: #f4d36a; }
 @media screen {
+html body #root .resultados-filtro-equipos button.category-pill.active,
+html body #root .category-bar.section-switcher button.category-pill.active,
+html body #root .subtab.active {color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;}
+html body #root .partido-card .resultado-estado-victoria {color:#86efac!important;-webkit-text-fill-color:#86efac!important;}
+html body #root .partido-card .resultado-estado-empate {color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;}
+html body #root .partido-card .resultado-estado-derrota {color:#fca5a5!important;-webkit-text-fill-color:#fca5a5!important;}
+html body #root .partido-card .partido-equipo.partido-equipo-club {color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;}
+html body #root .category-pill .signo-mujer {color:#f9a8d4!important;-webkit-text-fill-color:#f9a8d4!important;}
+html body #root .category-pill .signo-hombre {color:#93c5fd!important;-webkit-text-fill-color:#93c5fd!important;}
+}
+
+@media screen {
 .header-altamira-unificada, .bottom-nav, main.container { font-family: inherit; }
 main.container .section-header { margin-block: 14px 10px; }
 main.container .section-header .section-title { color:#f4d36a; font-weight:800; line-height:1.35; overflow-wrap:anywhere; }
@@ -10841,6 +10853,18 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
       <div>
         <header className="header header-altamira-unificada"><style>{`
 .header-altamira-unificada .header-branding h1 { color: #f4d36a; }
+@media screen {
+html body #root .resultados-filtro-equipos button.category-pill.active,
+html body #root .category-bar.section-switcher button.category-pill.active,
+html body #root .subtab.active {color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;}
+html body #root .partido-card .resultado-estado-victoria {color:#86efac!important;-webkit-text-fill-color:#86efac!important;}
+html body #root .partido-card .resultado-estado-empate {color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;}
+html body #root .partido-card .resultado-estado-derrota {color:#fca5a5!important;-webkit-text-fill-color:#fca5a5!important;}
+html body #root .partido-card .partido-equipo.partido-equipo-club {color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;}
+html body #root .category-pill .signo-mujer {color:#f9a8d4!important;-webkit-text-fill-color:#f9a8d4!important;}
+html body #root .category-pill .signo-hombre {color:#93c5fd!important;-webkit-text-fill-color:#93c5fd!important;}
+}
+
 @media screen {
 .header-altamira-unificada, .bottom-nav, main.container { font-family: inherit; }
 main.container .section-header { margin-block: 14px 10px; }
@@ -11364,6 +11388,18 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
         <header className="header header-altamira-unificada"><style>{`
 .header-altamira-unificada .header-branding h1 { color: #f4d36a; }
 @media screen {
+html body #root .resultados-filtro-equipos button.category-pill.active,
+html body #root .category-bar.section-switcher button.category-pill.active,
+html body #root .subtab.active {color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;}
+html body #root .partido-card .resultado-estado-victoria {color:#86efac!important;-webkit-text-fill-color:#86efac!important;}
+html body #root .partido-card .resultado-estado-empate {color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;}
+html body #root .partido-card .resultado-estado-derrota {color:#fca5a5!important;-webkit-text-fill-color:#fca5a5!important;}
+html body #root .partido-card .partido-equipo.partido-equipo-club {color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;}
+html body #root .category-pill .signo-mujer {color:#f9a8d4!important;-webkit-text-fill-color:#f9a8d4!important;}
+html body #root .category-pill .signo-hombre {color:#93c5fd!important;-webkit-text-fill-color:#93c5fd!important;}
+}
+
+@media screen {
 .header-altamira-unificada, .bottom-nav, main.container { font-family: inherit; }
 main.container .section-header { margin-block: 14px 10px; }
 main.container .section-header .section-title { color:#f4d36a; font-weight:800; line-height:1.35; overflow-wrap:anywhere; }
@@ -11603,6 +11639,18 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
 
       <header className="header header-altamira-unificada"><style>{`
 .header-altamira-unificada .header-branding h1 { color: #f4d36a; }
+@media screen {
+html body #root .resultados-filtro-equipos button.category-pill.active,
+html body #root .category-bar.section-switcher button.category-pill.active,
+html body #root .subtab.active {color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;}
+html body #root .partido-card .resultado-estado-victoria {color:#86efac!important;-webkit-text-fill-color:#86efac!important;}
+html body #root .partido-card .resultado-estado-empate {color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;}
+html body #root .partido-card .resultado-estado-derrota {color:#fca5a5!important;-webkit-text-fill-color:#fca5a5!important;}
+html body #root .partido-card .partido-equipo.partido-equipo-club {color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;}
+html body #root .category-pill .signo-mujer {color:#f9a8d4!important;-webkit-text-fill-color:#f9a8d4!important;}
+html body #root .category-pill .signo-hombre {color:#93c5fd!important;-webkit-text-fill-color:#93c5fd!important;}
+}
+
 @media screen {
 .header-altamira-unificada, .bottom-nav, main.container { font-family: inherit; }
 main.container .section-header { margin-block: 14px 10px; }
@@ -12031,12 +12079,12 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                     };
                     return <button key={`${claveCat}-${p.jornada}-${i}`} type="button" className="card partido-card" onClick={abrirFichaPartido} disabled={!esPartidoDelGrupo} style={{ width: '100%', textAlign: 'left', cursor: esPartidoDelGrupo ? 'pointer' : 'default' }}>
                       <div className="aviso-card-top partido-cabecera-bandera">
-                        <span className="tag">Jornada {p.jornada} · {fechaVisible(p.fecha)}</span>{etiquetaResultado && <span style={{color:colorResultado,fontWeight:800,fontSize:12}}>{etiquetaResultado}</span>}
+                        <span className="tag">Jornada {p.jornada} · {fechaVisible(p.fecha)}</span>{etiquetaResultado && <span className={`resultado-estado-${etiquetaResultado.toLowerCase()}`} style={{color:colorResultado,WebkitTextFillColor:colorResultado,fontWeight:800,fontSize:12}}>{etiquetaResultado}</span>}
                       </div>
                       <div className="partido-equipos" style={{minWidth:0,overflowWrap:"anywhere"}}>
-                        <div className={`partido-equipo partido-equipo-local ${esNombreEquipoAltamira(local) ? "partido-equipo-club" : ""}`}>{local}</div>
+                        <div className={`partido-equipo partido-equipo-local ${clubLocal ? "partido-equipo-club" : ""}`}>{local}</div>
                         <div className="partido-centro"><strong>{descanso ? 'Descansa' : ['jugado', 'jugados', 'finalizado', 'disputado'].includes(String(p.estado || '').toLowerCase()) && p.resultado ? p.resultado : p.hora || 'Pendiente'}</strong></div>
-                        <div className={`partido-equipo partido-equipo-visitante ${esNombreEquipoAltamira(visitante) ? "partido-equipo-club" : ""}`}>{visitante}</div>
+                        <div className={`partido-equipo partido-equipo-visitante ${clubVisitante ? "partido-equipo-club" : ""}`}>{visitante}</div>
                       </div>
                       <div style={{marginTop:10,paddingTop:8,borderTop:"1px solid rgba(202,170,53,.35)",textAlign:"center",fontSize:12,color:"#f4d36a",overflowWrap:"anywhere"}}>{estadoFicha} · Consultar acta y alineaciones</div>
                     </button>;
