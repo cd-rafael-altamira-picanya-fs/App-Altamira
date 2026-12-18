@@ -36,11 +36,11 @@ function SelectorNacimientoAltamira({value,onChange,id='fecha-nacimiento-registr
   </div>;
 }
 
-function RelacionFamiliarAltamira({value,onChange,options,required=false}) {
+function RelacionFamiliarAltamira({value,onChange,options,required=false,etiqueta='Relación familiar',placeholder='Seleccionar'}) {
  const [abierto,setAbierto]=React.useState(false);
  return <div style={{display:'grid',gap:6,minWidth:0}}>
- <button type="button" aria-expanded={abierto} aria-label="Relación familiar" onClick={()=>setAbierto(v=>!v)} style={{background:'#102744',color:'#fff',border:'1px solid #CAAA35',borderRadius:12,padding:14,textAlign:'left',fontSize:16,width:'100%'}}>{options[value]||'Seleccionar'} <span style={{float:'right',color:'#f4d36a'}}>⌄</span></button>
- {abierto&&<div role="group" aria-label="Opciones de relación" style={{display:'grid',gap:4,border:'1px solid #CAAA35',borderRadius:12,padding:6,background:'#102744'}}>{Object.entries(options).map(([v,n])=><button key={v} type="button" aria-pressed={value===v} onClick={()=>{onChange(v);setAbierto(false);}} style={{padding:12,border:'1px solid #CAAA35',borderRadius:8,textAlign:'left',background:value===v?'#CAAA35':'#102744',color:value===v?'#102744':'#fff'}}>{n}</button>)}</div>}
+ <button type="button" aria-expanded={abierto} aria-label={etiqueta} onClick={()=>setAbierto(v=>!v)} style={{background:'#102744',color:'#fff',border:'1px solid #CAAA35',borderRadius:12,padding:14,textAlign:'left',fontSize:16,width:'100%'}}>{options[value]||placeholder} <span style={{float:'right',color:'#f4d36a'}}>⌄</span></button>
+ {abierto&&<div role="group" aria-label={etiqueta} style={{display:'grid',gap:4,border:'1px solid #CAAA35',borderRadius:12,padding:6,background:'#102744'}}>{Object.entries(options).map(([v,n])=><button key={v} type="button" aria-pressed={value===v} onClick={()=>{onChange(v);setAbierto(false);}} style={{padding:12,border:'1px solid #CAAA35',borderRadius:8,textAlign:'left',background:value===v?'#CAAA35':'#102744',color:value===v?'#102744':'#fff'}}>{n}</button>)}</div>}
  {required&&!value&&<small style={{color:'#f4d36a'}}>Selecciona una relación.</small>}
  </div>;
 }
@@ -14984,7 +14984,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
 
                 {perfil?.rol === 'Jugador' && perfil.authUid && !perfil.gestionProfileId && <VitrinaPersonalAltamira key={perfil.authUid} uid={perfil.authUid} perfilCarnet={sesionIniciada?perfil:null} temporada={medallasDatos.temporadaActual} plantillaCarnet={plantilla} partidos={partidosEstadisticos} respaldo={obtenerActaRespaldoPorCategoria} detalles={golesPorJugadorHistorial.detallesTemporada} />}
                 {perfil?.rol === 'Jugador' && <EstadisticasIndividuales perfil={perfil} partidos={partidosEstadisticos} plantilla={plantilla} />}
-                {sesionIniciada && perfil?.rol === 'Jugador' && !perfil?.gestionProfileId && perfil?.authUid && <PanelMisConvocatorias key={perfil.authUid} uid={perfil.authUid} partidos={partidosLista} />}
+                {sesionIniciada && perfil?.rol === 'Jugador' && !perfil?.gestionProfileId && perfil?.authUid && <PanelMisConvocatorias key={perfil.authUid} uid={perfil.authUid} partidos={partidosLista} categoria={perfil.categoria} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelFichaPrivada key={perfil.id} perfilId={perfil.id} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelInformeAsistencia key={perfil.id} perfilId={perfil.id} />}
                 {sesionIniciada && !perfil?.gestionProfileId && <ConfirmacionCuotasFamiliar key={perfil?.authUid||'familiar'}/>}
@@ -15352,19 +15352,20 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
   );
 }
 
-function PanelMisConvocatorias({partidos,uid}) {
+function PanelMisConvocatorias({partidos,uid,categoria}) {
   const [partidoId,setPartidoId]=useState('');
-  const lista=Array.isArray(partidos)?partidos.filter(p=>p?.id):[];
+  const normalizar=v=>String(v||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[♂♀]/g,'').trim();
+  const fechaOrden=v=>{const f=String(v||'');const m=f.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);return m?m[3]+'-'+m[2]+'-'+m[1]:f;};
+  const lista=Array.isArray(partidos)&&categoria?partidos.filter(p=>p?.id&&normalizar(p.categoria)===normalizar(categoria)&&!p.descansa&&!/descansa|descanso/i.test([p.rival,p.local,p.visitante,p.estado].join(' '))).sort((a,b)=>fechaOrden(a.fecha).localeCompare(fechaOrden(b.fecha))):[];
+  const opciones=Object.fromEntries(lista.map(p=>[String(p.id),[p.fecha,p.rival||[p.local,p.visitante].filter(Boolean).join(' – ')].filter(Boolean).join(' · ')]));
   const seleccionado=lista.find(p=>String(p.id)===partidoId);
   return <section className="card form-box">
     <div className="info-card-title">Mis convocatorias</div>
     <p className="info-card-sub">Consulta tu convocatoria por partido. No modifica tu disponibilidad ni tu asistencia real.</p>
-    <label style={{display:'grid',gap:6}}>Partido
-      <select value={partidoId} onChange={e=>setPartidoId(e.target.value)}>
-        <option value="">Seleccionar partido</option>
-        {lista.map(p=><option key={p.id} value={String(p.id)}>{[p.fecha,p.categoria,p.local,p.visitante,p.rival].filter(Boolean).join(' · ')||p.id}</option>)}
-      </select>
-    </label>
+    <div>Partido
+      <RelacionFamiliarAltamira value={partidoId} onChange={setPartidoId} options={opciones} etiqueta="Partido" placeholder="Seleccionar partido"/>
+      {!lista.length&&<p>No hay partidos disponibles de tu categoría.</p>}
+    </div>
     {seleccionado&&<MiConvocatoriaPartido key={uid+':'+partidoId} uid={uid} partidoId={partidoId}/>}
   </section>;
 }
