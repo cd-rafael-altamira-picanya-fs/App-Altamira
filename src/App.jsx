@@ -36,6 +36,15 @@ function SelectorNacimientoAltamira({value,onChange,id='fecha-nacimiento-registr
   </div>;
 }
 
+function RelacionFamiliarAltamira({value,onChange,options,required=false}) {
+ const [abierto,setAbierto]=React.useState(false);
+ return <div style={{display:'grid',gap:6,minWidth:0}}>
+ <button type="button" aria-expanded={abierto} aria-label="Relación familiar" onClick={()=>setAbierto(v=>!v)} style={{background:'#102744',color:'#fff',border:'1px solid #CAAA35',borderRadius:12,padding:14,textAlign:'left',fontSize:16,width:'100%'}}>{options[value]||'Seleccionar'} <span style={{float:'right',color:'#f4d36a'}}>⌄</span></button>
+ {abierto&&<div role="group" aria-label="Opciones de relación" style={{display:'grid',gap:4,border:'1px solid #CAAA35',borderRadius:12,padding:6,background:'#102744'}}>{Object.entries(options).map(([v,n])=><button key={v} type="button" aria-pressed={value===v} onClick={()=>{onChange(v);setAbierto(false);}} style={{padding:12,border:'1px solid #CAAA35',borderRadius:8,textAlign:'left',background:value===v?'#CAAA35':'#102744',color:value===v?'#102744':'#fff'}}>{n}</button>)}</div>}
+ {required&&!value&&<small style={{color:'#f4d36a'}}>Selecciona una relación.</small>}
+ </div>;
+}
+
 const PremiosPanelComplementario = React.lazy(() => import('./PremiosPanelComplementario.jsx'));
 const PremiosHallOfFame = React.lazy(() => import('./PremiosHallOfFame.jsx'));
 const PremiosColectivos = React.lazy(() => import('./PremiosColectivos.jsx'));
@@ -5117,12 +5126,12 @@ function PanelFamiliaresAdicionales({perfilId}){
     {mensaje&&<p role="status">{mensaje}</p>}
     {contactos&&<div className="info-card-sub">
       {contactos.map(c=><div key={c.id}><strong>{c.nombre}</strong><p>{relaciones[c.relacion]} · {c.telefono}</p><p>{c.verificado?'Verificado':'Pendiente de verificar'}</p><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setEditando(c);setNombre(c.nombre);setTelefono(c.telefono);setRelacion(c.relacion);setPermiso(false);setMensaje('');}}>Editar familiar</button><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>setRetirando(c.id)}>Retirar familiar</button>{retirando===c.id&&<div role="group"><p>¿Confirmas retirar a {c.nombre}? Se conservará en archivo privado y perderá su verificación.</p><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>retirar(c)}>Confirmar retirada</button><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>setRetirando(null)}>Cancelar</button></div>}</div>)}
-      <p>{contactos.length} de 4 contactos adicionales.</p>
+      <p style={{color:"#f4d36a",border:"1px solid #CAAA35",borderRadius:10,padding:10}}>{contactos.length} de 4 contactos adicionales.</p>
       {(editando||contactos.length<4)&&<fieldset disabled={ocupado} style={{border:0,padding:0,display:'grid',gap:8}}>
         <label>Nombre<input className="field-input" value={nombre} maxLength={120} onChange={e=>setNombre(e.target.value)}/></label>
         <label>Teléfono<input className="field-input" type="tel" value={telefono} maxLength={25} onChange={e=>setTelefono(e.target.value)}/></label>
-        <label>Relación<select className="field-input" value={relacion} onChange={e=>setRelacion(e.target.value)}>{Object.entries(relaciones).map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label>
-        <label><input type="checkbox" checked={permiso} onChange={e=>setPermiso(e.target.checked)}/> Confirmo que este familiar autoriza el contacto.</label>
+        <div>Relación<RelacionFamiliarAltamira value={relacion} onChange={setRelacion} options={relaciones}/></div>
+        <label style={{display:'flex',alignItems:'flex-start',gap:10,textAlign:'left'}}><input style={{width:22,height:22,flex:'0 0 22px',margin:3,accentColor:'#CAAA35'}} type="checkbox" checked={permiso} onChange={e=>setPermiso(e.target.checked)}/> Confirmo que este familiar autoriza el contacto.</label>
         <button type="button" className="btn-rsvp" disabled={!permiso||nombre.trim().length<2||telefono.replace(/[^0-9]/g,'').length<7||ocupado} onClick={()=>operar(true)}>{editando?'Guardar cambios':'Añadir familiar'}</button>{editando&&<button type="button" className="btn-rsvp" onClick={()=>{setEditando(null);setNombre('');setTelefono('');setPermiso(false);}}>Cancelar edición</button>}
       </fieldset>}
       <button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setContactos(null);setRetirando(null);setEditando(null);setNombre('');setTelefono('');setPermiso(false);setMensaje('');}}>Ocultar datos</button>
@@ -5171,9 +5180,9 @@ function PanelContactoTutor({ perfilId }) {
     <fieldset disabled={ocupado} style={{display:'grid',gap:10,border:0,padding:0,minWidth:0}}>
       <label>Nombre y apellidos<input className="field-input" value={nombre} onChange={e=>setNombre(e.target.value)} required minLength={2} maxLength={120}/></label>
       <label>Teléfono<input className="field-input" type="tel" value={telefono} onChange={e=>setTelefono(e.target.value)} required maxLength={25}/></label>
-      <label>Relación<select className="field-input" required value={relacion} onChange={e=>setRelacion(e.target.value)}><option value="">Seleccionar</option><option value="madre">Madre</option><option value="padre">Padre</option><option value="tutor_legal">Tutor legal</option></select></label>
-      <label><input type="checkbox" required checked={permiso} onChange={e=>setPermiso(e.target.checked)}/> Declaro que tengo permiso para facilitar este contacto.</label>
-      <button className="btn-primary" type="submit" disabled={!permiso||ocupado}>{ocupado?'Procesando…':'Guardar contacto'}</button>
+      <div>Relación<RelacionFamiliarAltamira required value={relacion} onChange={setRelacion} options={{madre:"Madre",padre:"Padre",tutor_legal:"Tutor legal"}}/></div>
+      <label style={{display:'flex',alignItems:'flex-start',gap:10,textAlign:'left'}}><input style={{width:22,height:22,flex:'0 0 22px',margin:3,accentColor:'#CAAA35'}} type="checkbox" required checked={permiso} onChange={e=>setPermiso(e.target.checked)}/> Declaro que tengo permiso para facilitar este contacto.</label>
+      <button className="btn-primary" type="submit" disabled={!permiso||!relacion||ocupado}>{ocupado?'Procesando…':'Guardar contacto'}</button>
     </fieldset>
     {mensaje&&<p role="status">{mensaje}</p>}
   </form>;
