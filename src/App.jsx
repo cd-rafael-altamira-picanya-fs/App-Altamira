@@ -10761,6 +10761,27 @@ export default function App() {
       <div className="public-home">
         <header className="header header-altamira-unificada"><style>{`
 .header-altamira-unificada .header-branding h1 { color: #f4d36a; }
+@media screen {
+.header-altamira-unificada, .bottom-nav, main.container { font-family: inherit; }
+main.container .section-header { margin-block: 14px 10px; }
+main.container .section-header .section-title { color:#f4d36a; font-weight:800; line-height:1.35; overflow-wrap:anywhere; }
+main.container .category-bar.section-switcher { gap:6px; align-items:stretch; }
+main.container .category-bar.section-switcher .category-pill, main.container .subtab, .bottom-nav .nav-btn { font-family:inherit; line-height:1.25; border-radius:12px; }
+main.container .category-bar.section-switcher .category-pill:focus-visible, main.container .subtab:focus-visible, .bottom-nav .nav-btn:focus-visible, .header-altamira-unificada button:focus-visible { outline:2px solid #f4d36a; outline-offset:2px; }
+main.container .category-bar.section-switcher .category-pill.active { border-color:#caaa35; }
+main.container .partido-card .partido-fecha { line-height:1.4; overflow-wrap:anywhere; }
+main.container .info-card-sub[role="status"], main.container .info-card-sub[role="alert"] { line-height:1.5; overflow-wrap:anywhere; }
+@media (max-width:600px) {
+main.container .category-bar.section-switcher { flex-wrap:wrap; }
+main.container .category-bar.section-switcher .category-pill { min-height:44px; min-width:0; }
+main.container .section-header .section-title { font-size:clamp(16px,4.5vw,20px); }
+main.container .partido-card .partido-equipo { min-width:0; overflow-wrap:anywhere; }
+}
+@media (prefers-reduced-motion:no-preference) {
+main.container .category-bar.section-switcher .category-pill, main.container .subtab, .bottom-nav .nav-btn, .header-altamira-unificada button { transition:background-color .16s ease,color .16s ease,border-color .16s ease; }
+}
+}
+
 .partido-card .partido-equipo-club, .partido-card .partido-descanso-nombre { color: #f4d36a !important; -webkit-text-fill-color: #f4d36a !important; }
 .header-altamira-unificada .header-subtitle { color: #fff; }
 .header-altamira-unificada .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -10820,6 +10841,27 @@ export default function App() {
       <div>
         <header className="header header-altamira-unificada"><style>{`
 .header-altamira-unificada .header-branding h1 { color: #f4d36a; }
+@media screen {
+.header-altamira-unificada, .bottom-nav, main.container { font-family: inherit; }
+main.container .section-header { margin-block: 14px 10px; }
+main.container .section-header .section-title { color:#f4d36a; font-weight:800; line-height:1.35; overflow-wrap:anywhere; }
+main.container .category-bar.section-switcher { gap:6px; align-items:stretch; }
+main.container .category-bar.section-switcher .category-pill, main.container .subtab, .bottom-nav .nav-btn { font-family:inherit; line-height:1.25; border-radius:12px; }
+main.container .category-bar.section-switcher .category-pill:focus-visible, main.container .subtab:focus-visible, .bottom-nav .nav-btn:focus-visible, .header-altamira-unificada button:focus-visible { outline:2px solid #f4d36a; outline-offset:2px; }
+main.container .category-bar.section-switcher .category-pill.active { border-color:#caaa35; }
+main.container .partido-card .partido-fecha { line-height:1.4; overflow-wrap:anywhere; }
+main.container .info-card-sub[role="status"], main.container .info-card-sub[role="alert"] { line-height:1.5; overflow-wrap:anywhere; }
+@media (max-width:600px) {
+main.container .category-bar.section-switcher { flex-wrap:wrap; }
+main.container .category-bar.section-switcher .category-pill { min-height:44px; min-width:0; }
+main.container .section-header .section-title { font-size:clamp(16px,4.5vw,20px); }
+main.container .partido-card .partido-equipo { min-width:0; overflow-wrap:anywhere; }
+}
+@media (prefers-reduced-motion:no-preference) {
+main.container .category-bar.section-switcher .category-pill, main.container .subtab, .bottom-nav .nav-btn, .header-altamira-unificada button { transition:background-color .16s ease,color .16s ease,border-color .16s ease; }
+}
+}
+
 .partido-card .partido-equipo-club, .partido-card .partido-descanso-nombre { color: #f4d36a !important; -webkit-text-fill-color: #f4d36a !important; }
 .header-altamira-unificada .header-subtitle { color: #fff; }
 .header-altamira-unificada .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -11321,6 +11363,27 @@ export default function App() {
       <div>
         <header className="header header-altamira-unificada"><style>{`
 .header-altamira-unificada .header-branding h1 { color: #f4d36a; }
+@media screen {
+.header-altamira-unificada, .bottom-nav, main.container { font-family: inherit; }
+main.container .section-header { margin-block: 14px 10px; }
+main.container .section-header .section-title { color:#f4d36a; font-weight:800; line-height:1.35; overflow-wrap:anywhere; }
+main.container .category-bar.section-switcher { gap:6px; align-items:stretch; }
+main.container .category-bar.section-switcher .category-pill, main.container .subtab, .bottom-nav .nav-btn { font-family:inherit; line-height:1.25; border-radius:12px; }
+main.container .category-bar.section-switcher .category-pill:focus-visible, main.container .subtab:focus-visible, .bottom-nav .nav-btn:focus-visible, .header-altamira-unificada button:focus-visible { outline:2px solid #f4d36a; outline-offset:2px; }
+main.container .category-bar.section-switcher .category-pill.active { border-color:#caaa35; }
+main.container .partido-card .partido-fecha { line-height:1.4; overflow-wrap:anywhere; }
+main.container .info-card-sub[role="status"], main.container .info-card-sub[role="alert"] { line-height:1.5; overflow-wrap:anywhere; }
+@media (max-width:600px) {
+main.container .category-bar.section-switcher { flex-wrap:wrap; }
+main.container .category-bar.section-switcher .category-pill { min-height:44px; min-width:0; }
+main.container .section-header .section-title { font-size:clamp(16px,4.5vw,20px); }
+main.container .partido-card .partido-equipo { min-width:0; overflow-wrap:anywhere; }
+}
+@media (prefers-reduced-motion:no-preference) {
+main.container .category-bar.section-switcher .category-pill, main.container .subtab, .bottom-nav .nav-btn, .header-altamira-unificada button { transition:background-color .16s ease,color .16s ease,border-color .16s ease; }
+}
+}
+
 .partido-card .partido-equipo-club, .partido-card .partido-descanso-nombre { color: #f4d36a !important; -webkit-text-fill-color: #f4d36a !important; }
 .header-altamira-unificada .header-subtitle { color: #fff; }
 .header-altamira-unificada .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -11540,6 +11603,27 @@ export default function App() {
 
       <header className="header header-altamira-unificada"><style>{`
 .header-altamira-unificada .header-branding h1 { color: #f4d36a; }
+@media screen {
+.header-altamira-unificada, .bottom-nav, main.container { font-family: inherit; }
+main.container .section-header { margin-block: 14px 10px; }
+main.container .section-header .section-title { color:#f4d36a; font-weight:800; line-height:1.35; overflow-wrap:anywhere; }
+main.container .category-bar.section-switcher { gap:6px; align-items:stretch; }
+main.container .category-bar.section-switcher .category-pill, main.container .subtab, .bottom-nav .nav-btn { font-family:inherit; line-height:1.25; border-radius:12px; }
+main.container .category-bar.section-switcher .category-pill:focus-visible, main.container .subtab:focus-visible, .bottom-nav .nav-btn:focus-visible, .header-altamira-unificada button:focus-visible { outline:2px solid #f4d36a; outline-offset:2px; }
+main.container .category-bar.section-switcher .category-pill.active { border-color:#caaa35; }
+main.container .partido-card .partido-fecha { line-height:1.4; overflow-wrap:anywhere; }
+main.container .info-card-sub[role="status"], main.container .info-card-sub[role="alert"] { line-height:1.5; overflow-wrap:anywhere; }
+@media (max-width:600px) {
+main.container .category-bar.section-switcher { flex-wrap:wrap; }
+main.container .category-bar.section-switcher .category-pill { min-height:44px; min-width:0; }
+main.container .section-header .section-title { font-size:clamp(16px,4.5vw,20px); }
+main.container .partido-card .partido-equipo { min-width:0; overflow-wrap:anywhere; }
+}
+@media (prefers-reduced-motion:no-preference) {
+main.container .category-bar.section-switcher .category-pill, main.container .subtab, .bottom-nav .nav-btn, .header-altamira-unificada button { transition:background-color .16s ease,color .16s ease,border-color .16s ease; }
+}
+}
+
 .partido-card .partido-equipo-club, .partido-card .partido-descanso-nombre { color: #f4d36a !important; -webkit-text-fill-color: #f4d36a !important; }
 .header-altamira-unificada .header-subtitle { color: #fff; }
 .header-altamira-unificada .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -11951,7 +12035,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   })}
                 </div>;
               })()}
-              {sincronizandoResultadosFfcv && <div className="info-card-sub" style={{ marginTop: 10 }}>Actualizando resultados de la competición…</div>}
+              {sincronizandoResultadosFfcv && <div className="info-card-sub" role="status" aria-live="polite" style={{ marginTop: 10 }}>Actualizando resultados de la competición…</div>}
             </div>
           </div>
         )}
