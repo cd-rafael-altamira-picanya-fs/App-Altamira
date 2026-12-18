@@ -11974,7 +11974,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   return iso ? Number(iso[1])*10000 + Number(iso[2])*100 + Number(iso[3])
                     : eu ? Number(eu[3])*10000 + Number(eu[2])*100 + Number(eu[1]) : 0;
                 };
-                const partidos = cargadas.flatMap(x => (x.partidos || []).map(p => ({ ...p, jornada: x.jornada })))
+                const partidosOriginales = cargadas.flatMap(x => (x.partidos || []).map(p => ({ ...p, jornada: x.jornada })))
                   .filter(p => ['jugado', 'jugados', 'finalizado', 'disputado'].includes(String(p.estado || '').trim().toLowerCase())
                     && esMarcadorValidoPartido(String(p.resultado || '').trim())
                     && !/^(descansa|descanso)$/i.test(String(p.resultado || '').trim())
@@ -11986,6 +11986,13 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                     String(p.local || '').toLowerCase().includes('rafael altamira') ||
                     String(p.visitante || '').toLowerCase().includes('rafael altamira'))
                   .sort((a,b) => fechaOrdenResultado(b.fecha) - fechaOrdenResultado(a.fecha) || b.jornada - a.jornada);
+                // Ocultar exclusivamente copias idénticas en pantalla; conservar registros originales y discrepancias.
+                const clavesResultado = new Set();
+                const partidos = partidosOriginales.filter(p => {
+                  const clave = JSON.stringify([p.jornada,p.fecha,p.local,p.visitante,p.codEquipoLocal,p.codEquipoVisitante,p.resultado,p.actaLocal,p.actaVisitante,p.goleadores,p.tarjetas,p.arbitros]);
+                  if (clavesResultado.has(clave)) return false;
+                  clavesResultado.add(clave); return true;
+                });
                 if (!partidos.length) return <div className="empty-state-card" style={{ padding: 18, textAlign: 'center' }}>{totalPartidos ? 'No hay partidos disputados para este filtro.' : 'Todavía no se han recuperado partidos de FFCV para esta categoría.'}</div>;
                 const fechaVisible = valor => {
                   const f = String(valor || '').trim();
@@ -11993,7 +12000,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   if (m) return `${m[3].padStart(2,"0")}/${m[2].padStart(2,"0")}/${m[1]}`;
                   return f || 'Fecha sin confirmar';
                 };
-                return <div style={{ display: 'grid', gap: 10 }}>
+                return <div style={{ display: 'grid', gap: 10, minWidth:0 }}>
+                  {partidosOriginales.length > partidos.length && <div role="status" className="info-card-sub">{partidosOriginales.length-partidos.length} copias coincidentes ocultas en esta vista. Datos originales conservados.</div>}
                   {partidos.map((p, i) => {
                     const localDescansa = /^(descansa|descanso)$/i.test(p.local || '');
                     const visitanteDescansa = /^(descansa|descanso)$/i.test(p.visitante || '');
