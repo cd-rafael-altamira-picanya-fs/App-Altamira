@@ -15789,6 +15789,23 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
   <section className="card form-box" style={{background:'linear-gradient(145deg,#173653,#08172e)',border:'1px solid #caaa35',color:'#fff'}}>
     <h3 style={{color:'#f4d36a',display:'flex',alignItems:'center',gap:8}}><Trophy size={22}/> Mi vitrina de trofeos</h3>
     {estado.vinculado&&estadisticas?.actas>0&&<details style={{padding:12,border:'1px solid #caaa35',borderRadius:10,margin:'10px 0'}}><summary style={{color:'#f4d36a',fontWeight:800}}>📊 Mis récords acreditados · {temporada}</summary><p>Máximo de goles en un encuentro: {estadisticas.maximoGoles??'Sin datos suficientes'}</p><p>Partidos con tres o más goles: {estadisticas.maximoGoles===null?'Sin datos suficientes':estadisticas.hatTricks}</p><p>Trofeo legendario de tres hat-tricks: {estadisticas.hatTricks>=3?'Hito observado':'No acreditado en las actas disponibles'}</p>{estadisticas.evidencias.map(f=><p key={f.id}>{f.fecha} · {f.rival} · {f.goles} goles · Acta {f.id}</p>)}<small>Datos observados en actas identificadas, no récord histórico absoluto. Sin concesión automática.</small></details>}
+    {estado.vinculado&&<section aria-label="ADN de campeones" style={{padding:12,border:'1px solid #caaa35',borderRadius:14,margin:'12px 0',background:'#091d37'}}>
+      <h3 style={{color:'#f4d36a',textAlign:'center'}}>ALTAMIRA · ADN DE CAMPEONES</h3>
+      <p style={{textAlign:'center',color:'#fff'}}>Cada esfuerzo cuenta. Cada compañero importa.</p>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>
+        {[
+          ['🔥','Racha de compromiso','Constancia en los objetivos acordados. Consulta tus retos.'],
+          ['🏆','Leyendas Altamira','Consulta tus récords acreditados y trofeos.'],
+          ['🎯','Reto semanal','Acuerda un objetivo alcanzable con tu entrenador.'],
+          ['🤝','Espíritu de equipo','Reconoce a tus compañeros en Mi vida deportiva.'],
+          ['🛡️','Orgullo Altamira','Consulta tu trayectoria y tus reconocimientos.'],
+          ['⭐','Jugador revelación','Celebra la mejora personal, no solo los goles.']
+        ].map(([icono,titulo,descripcion])=><article key={titulo} style={{padding:10,border:'1px solid #547092',borderRadius:10,background:'#17375c',textAlign:'center',minWidth:0}}>
+          <span aria-hidden="true" style={{fontSize:24}}>{icono}</span><strong style={{display:'block',color:'#f4d36a',margin:'5px 0'}}>{titulo}</strong><small style={{color:'#fff'}}>{descripcion}</small>
+        </article>)}
+      </div>
+      <p style={{fontSize:12,color:'#dbeafe'}}>Participación voluntaria. Los reconocimientos requieren acreditación; no se asignan premios ni rachas automáticamente.</p>
+    </section>}
     {estado.vinculado&&<React.Suspense fallback={<p>Cargando vida deportiva…</p>}><VidaAltamira key={uid+'-'+temporada} temporadaActual={temporada} plantilla={plantillaCarnet} categoriaPropia={plantillaCarnet?.find(j=>String(j.id)===String(estado.jugadorId))?.categoria||''} jugadorIdPropio={estado.jugadorId}/></React.Suspense>}
     {estado.vinculado&&<React.Suspense fallback={<p>Cargando archivo de récords…</p>}><RecordsAltamira key={uid+'-'+temporada} temporadaActual={temporada} soloPropio/></React.Suspense>}
     {estado.vinculado&&<React.Suspense fallback={<p>Cargando retos…</p>}><RetosTecnicos key={uid+'-'+temporada} temporada={temporada} soloPropio/></React.Suspense>}
