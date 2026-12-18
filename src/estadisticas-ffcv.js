@@ -1,0 +1,81 @@
+import { golesCoincidenMarcadorFfcv, golPropiaPuerta, conservarTarjetasActa } from './actas-ffcv.js';
+import { EQUIPOS_PREMIOS_2026 } from './premios-colectivos.js';
+
+const marcador = valor => String(valor ?? '').replace(/\s/g, '').replace(/[–:]/g, '-');
+const jugado = p => ['jugado','jugados','finalizado','disputado'].includes(String(p?.estado || '').toLowerCase())
+  && !p.estadoFederativoEspecial && !/aplaz|suspend|cancel|anulad/i.test(p.estadoFederativoOriginal || '');
+
+// Una sola versión del acta por partido. No completar goles dudosos con una copia antigua.
+// null indica información pendiente, y dos listas vacías representan un 0-0 validado.
+export function golesParaEstadisticas(p) {
+  if (!jugado(p) || p.goleadoresContrastadosFfcv === false ||
+      (p.actaMarcadorConsultado && marcador(p.actaMarcadorConsultado) !== marcador(p.resultado))) return null;
+  const listas = {};
+  for (const lado of ['local','visitante']) {
+    const lista = p.goleadores?.[lado] ?? [];
+    if (!Array.isArray(lista) || lista.some(g => !String(g?.nombre ?? '').trim())) return null;
+    listas[lado] = lista.map(g => ({ ...g, minutos: String(g.minutos ?? g.minuto ?? ''), ownGoal: golPropiaPuerta(g) }));
+  }
+  return golesCoincidenMarcadorFfcv(listas, p.resultado) ? listas : null;
+}
+
+// Un segundo gol del mismo jugador en el mismo minuto es otro evento dentro
+// del acta validada. Las copias del acta reutilizan los mismos ordinales.
+export function ordinalGol(contadores, firma) {
+  const n = (contadores.get(firma) || 0) + 1;
+  contadores.set(firma, n);
+  return firma + '|' + n;
+}
+
+export function minutosDelJugador(p, lado, coincide) {
+  const lista = golesParaEstadisticas(p)?.[lado];
+  if (!lista) return null;
+  return lista.filter(g => !g.ownGoal && coincide(g.nombre)).flatMap(g => {
+    const minutos = g.minutos.split(',').map(m => m.trim()).filter(Boolean);
+    return minutos.length ? minutos : ['No consta'];
+  });
+}
+
+const categoria = texto => String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+  .match(/\b(benjamin|alevin|juvenil|valenta)\b/)?.[1];
+
+// Esta vista no modifica ni el calendario ni el archivo de actas.
+export function partidosParaEstadisticas(partidos, resultados, respaldo) {
+  const porActa = new Map();
+  for (const [clave, jornada] of Object.entries(resultados || {})) {
+    const cat = clave.split('-')[0];
+    if (!EQUIPOS_PREMIOS_2026[cat]?.equipo || !Array.isArray(jornada?.partidos)) continue;
+    for (const q of jornada.partidos) {
+      if (!q?.codActa || q.fuenteActa !== 'Acta oficial FFCV') continue;
+      const id = cat + '|' + q.codActa;
+      const previo = porActa.get(id);
+      if (!previo || String(q.actaConsultadaEn || '') > String(previo.actaConsultadaEn || '')) porActa.set(id, q);
+    }
+  }
+  return (Array.isArray(partidos) ? partidos : []).map(p => {
+    if (!jugado(p)) return p ? {...p, goleadores:null, goleadoresContrastadosFfcv:false} : p;
+    const cat = categoria(p.categoria);
+    const q = porActa.get(cat + '|' + p.codActa);
+    const lado = String(p.condicion || '').trim().toLowerCase();
+    if (!['local','visitante'].includes(lado)) return {...p, goleadores:null, goleadoresContrastadosFfcv:false};
+    if (q) {
+      const codigo = lado === 'local' ? q.codEquipoLocal : q.codEquipoVisitante;
+      const esClub = codigo ? String(codigo) === EQUIPOS_PREMIOS_2026[cat].equipo : /\brafael\s+altamira\b/i.test(q[lado] || '');
+      if (!esClub || !jugado(q) || marcador(q.resultado) !== marcador(p.resultado) ||
+          (q.jornada && p.jornada && Number(q.jornada) !== Number(p.jornada))) {
+        return {...p, goleadores:null, goleadoresContrastadosFfcv:false};
+      }
+      const goles = golesParaEstadisticas(q);
+      return {...p, fuenteActa:q.fuenteActa, goleadores:goles, goleadoresContrastadosFfcv:!!goles,
+        actaMarcadorConsultado:q.resultado, actaLocal:q.actaLocal || p.actaLocal,
+        actaVisitante:q.actaVisitante || p.actaVisitante, tarjetas:conservarTarjetasActa(p.tarjetas,q.tarjetas)};
+    }
+    const copia = respaldo?.(p);
+    const sinEventos = !p.goleadores?.local?.length && !p.goleadores?.visitante?.length;
+    const usarCopia = sinEventos && !p.actaConsultadaEn && p.fuenteActa !== 'Acta oficial FFCV'
+      && copia?.goleadores && marcador(copia.resultado) === marcador(p.resultado)
+      && (!p.codActa || !copia.codActa || String(copia.codActa) === String(p.codActa));
+    const goles = golesParaEstadisticas(usarCopia ? {...p, goleadores:copia.goleadores} : p);
+    return {...p, goleadores:goles, goleadoresContrastadosFfcv:!!goles};
+  });
+}

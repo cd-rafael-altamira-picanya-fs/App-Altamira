@@ -83,8 +83,9 @@ export function conservarIncidenciasActa(nuevo,previo){
 export function contarGolesMarcadorFfcv(goleadores){
  const total={local:0,visitante:0};
  for(const lado of ['local','visitante'])for(const g of (Array.isArray(goleadores?.[lado])?goleadores[lado]:[])){
-  const beneficiario=g.ownGoal?(lado==='local'?'visitante':'local'):lado;
-  total[beneficiario]+=String(g.minutos||'').split(',').filter(t=>t.trim()).length||1;
+  if (!g || typeof g !== 'object') continue;
+  const beneficiario=golPropiaPuerta(g)?(lado==='local'?'visitante':'local'):lado;
+  total[beneficiario]+=String(g.minutos??g.minuto??'').split(',').filter(t=>t.trim()).length||1;
  }
  return total;
 }
@@ -169,10 +170,23 @@ export function reutilizarJornadaFfcv(item,ahora=Date.now()){
 }
 export function camposPendientesActaFfcv(p){
  const faltan=[...comprobarIntegridadActa(p).faltan];
+ if(p?.goleadoresContrastadosFfcv===false&&!faltan.some(c=>c.startsWith('Goles por contrastar')))faltan.push('Goles sin confirmar en la última consulta oficial');
  if(p?.revisionDisciplinaActa!==3)faltan.push('Revisión de tarjetas');
  if(!p?.arbitros?.length)faltan.push('Árbitro');
  if(!(p?.metadatosActa?.pabellon||p?.pabellon&&!/^por confirmar/i.test(p.pabellon)))faltan.push('Pabellón');
  return faltan;
+}
+export function describirPendientesActaFfcv(p){
+ const marcador=/^(\d+)\s*[-–:]\s*(\d+)$/.exec(String(p?.resultado||'').trim());
+ const goles=contarGolesMarcadorFfcv(p?.goleadores);
+ return camposPendientesActaFfcv(p).map(campo=>{
+   const lado=campo.endsWith('visitante')?'visitante':'local';
+   if(campo.startsWith('Titulares '))return 'Sin titulares identificados del equipo '+lado;
+   if(marcador&&campo.startsWith('Goles por contrastar ')){
+     return 'Equipo '+lado+' · '+goles[lado]+' goles registrados y '+marcador[lado==='local'?1:2]+' en el marcador. Goles individuales pendientes';
+   }
+   return campo;
+ }).join(' · ');
 }
 export function actaConDatosBasicosFfcv(p){
  return camposPendientesActaFfcv(p).length===0;

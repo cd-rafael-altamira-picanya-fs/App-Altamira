@@ -1,4 +1,5 @@
-import { conservarArbitrosActa, datosParticipacionActa, conservarIncidenciasActa, conservarTarjetasActa, reutilizarJornadaFfcv, planActaFfcv, actaConDatosBasicosFfcv, camposPendientesActaFfcv, golesCoincidenMarcadorFfcv } from './actas-ffcv.js';
+import { golesParaEstadisticas, partidosParaEstadisticas, ordinalGol, minutosDelJugador } from './estadisticas-ffcv.js';
+import { conservarArbitrosActa, datosParticipacionActa, conservarIncidenciasActa, conservarTarjetasActa, reutilizarJornadaFfcv, planActaFfcv, actaConDatosBasicosFfcv, describirPendientesActaFfcv, golesCoincidenMarcadorFfcv } from './actas-ffcv.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { jugadoresCertificables, seleccionarJugadorCertificado } from './certificados-jugador.js';
 import { descargarExcelResumen } from './exportar-resumen-excel.js';
@@ -5258,21 +5259,21 @@ function EstadisticasIndividuales({ perfil, partidos, plantilla }) {
     const lado = String(p.condicion || '').toLowerCase() === 'visitante' ? 'visitante' : 'local';
     const acta = lado === 'local' ? p.actaLocal : p.actaVisitante;
     if (!identidadUnica || !acta) continue;
-    const fichaTitular = (acta.titulares || []).find(x => normal(x.nombre) === nombre);
-    const fichaSuplente = (acta.suplentes || []).find(x => normal(x.nombre) === nombre);
-    const titular = Boolean(fichaTitular), suplente = Boolean(fichaSuplente);
-    const ficha = fichaTitular || fichaSuplente;
+    const titulares = (acta.titulares || []).filter(x => normal(x?.nombre) === nombre);
+    const suplentes = (acta.suplentes || []).filter(x => normal(x?.nombre) === nombre);
+    if (titulares.length + suplentes.length !== 1) continue;
+    const titular = titulares.length === 1, suplente = !titular;
+    const ficha = titulares[0] || suplentes[0];
     const participacion = ficha?.participacion || (titular?'confirmada':null);
     const minutosDisputados = Number.isFinite(ficha?.minutosDisputados)?ficha.minutosDisputados:null;
-    const tarjetas = Array.isArray(p.tarjetas?.[lado]) ? p.tarjetas[lado].filter(t=>normal(t.nombre)===nombre) : null;
-    if (!titular && !suplente) continue;
+    const tarjetas = Array.isArray(p.tarjetas?.[lado]) ? p.tarjetas[lado].filter(t=>normal(t?.nombre)===nombre) : null;
     const id = String(p.codActa || p.urlPartido || p.id || '');
     if (!id || filas.has(id)) continue;
     const marcador = String(p.resultado || '').match(/^(\d+)\s*[-–:]\s*(\d+)$/);
     const diferencia = marcador ? (Number(marcador[1])-Number(marcador[2]))*(lado==='local'?1:-1) : null;
-    const lista = p.goleadores?.[lado];
-    const goles = Array.isArray(lista) ? lista.filter(g => !g.ownGoal && normal(g.nombre)===nombre).reduce((n,g)=>n+(String(g.minutos || '').split(',').filter(x=>x.trim()).length || 1),0) : null;
-    filas.set(id,{id,temp,fecha,orden:year*10000+month*100+Number(m?m[1]:iso[3]),jornada:p.jornada || '—',rival:p.rival,categoria:p.categoria,titular,suplente:!titular&&suplente,goles,participacion,minutosDisputados,tarjetas,resultado:diferencia===null?'—':diferencia>0?'Victoria':diferencia<0?'Derrota':'Empate'});
+    const anotaciones = minutosDelJugador(p, lado, n => normal(n)===nombre);
+    const goles = anotaciones?.length ?? null;
+    filas.set(id,{id,temp,fecha,orden:year*10000+month*100+Number(m?m[1]:iso[3]),jornada:p.jornada || '—',rival:p.rival,categoria:p.categoria,titular,suplente:!titular&&suplente,goles,anotaciones,participacion,minutosDisputados,tarjetas,resultado:diferencia===null?'—':diferencia>0?'Victoria':diferencia<0?'Derrota':'Empate'});
   }
   const temporadas = [...new Set(['2026/27',...Array.from(filas.values(),x=>x.temp)])].sort().reverse();
   const datos = [...filas.values()].filter(x=>x.temp===temporada).sort((a,b)=>b.orden-a.orden);
@@ -5286,14 +5287,14 @@ function EstadisticasIndividuales({ perfil, partidos, plantilla }) {
     <div>Suplentes con participación confirmada: {contar(x=>x.suplente&&x.participacion==='confirmada')} · Sin confirmación: {contar(x=>x.suplente&&!x.participacion)}</div>
     <div>Minutos disputados registrados: {datos.some(x=>x.minutosDisputados!==null)?datos.reduce((n,x)=>n+(x.minutosDisputados??0),0):'No constan'}</div>
     <div>Titularidades: {contar(x=>x.titular)} · Suplencias: {contar(x=>x.suplente)}</div>
-    <div>Goles identificados: {datos.some(x=>x.goles!==null)?datos.reduce((n,x)=>n+(x.goles??0),0):'Sin datos'}</div>
+    <div>Goles contrastados: {datos.some(x=>x.goles!==null)?datos.reduce((n,x)=>n+(x.goles??0),0):'Sin datos'}</div>
     <div>Tarjetas identificadas: {datos.some(x=>x.tarjetas?.length)?['amarilla','doble_amarilla','roja'].map((tipo,i)=>(['Amarillas','Doble amarilla','Rojas'][i])+': '+datos.reduce((n,x)=>n+(x.tarjetas||[]).filter(t=>t.tarjeta===tipo).length,0)).join(' · '):'Sin eventos identificados'}</div>
     <div>Resultados de convocatorias: {contar(x=>x.resultado==='Victoria')} V · {contar(x=>x.resultado==='Empate')} E · {contar(x=>x.resultado==='Derrota')} D</div>
     <div>Ausencias justificadas: {marcas.filter(x=>x.estado==='justificada').length} · Retrasos: {marcas.filter(x=>x.estado==='retraso').length}</div><div>Asistencia efectiva: {errorAsistencia || (asistencia===null?'Cargando…':sesionesComputables?Math.round(presentes/sesionesComputables*100)+'% ('+presentes+'/'+sesionesComputables+' sesiones computables)':'Sin registros')}</div>
     <p className="info-card-sub">Figurar como suplente no acredita minutos disputados. Los totales son parciales si faltan actas.</p>
     <div className="info-card-title">Historial por jornada</div>
     {!datos.length && <p className="info-card-sub">No hay actas identificadas para esta temporada.</p>}
-    {datos.map(x=><div key={x.id} className="card" style={{padding:10,marginTop:8}}><strong>{x.fecha} · Jornada {x.jornada}</strong><div>{x.categoria} · {x.rival}</div><div>{x.titular?'Titular':'Suplente'} · {x.resultado} · Goles: {x.goles??'Sin datos'}</div><div>Participación: {x.participacion==='confirmada'?'Confirmada':x.participacion==='no_disputada'?'No disputada':'No consta'} · Minutos: {x.minutosDisputados??'No constan'}</div><div>Tarjetas identificadas: {x.tarjetas?.length?x.tarjetas.map(t=>t.tarjeta.replace('_',' ')+' '+(t.minuto||'')).join(', '):'Sin eventos identificados'}</div></div>)}
+    {datos.map(x=><div key={x.id} className="card" style={{padding:10,marginTop:8}}><strong>{x.fecha} · Jornada {x.jornada}</strong><div>{x.categoria} · {x.rival}</div><div>{x.titular?'Titular':'Suplente'} · {x.resultado} · Goles: {x.goles??'Pendientes de contraste'}</div>{x.anotaciones?.length>0&&<div>Minutos de gol · {x.anotaciones.join(', ')}</div>}<div>Participación: {x.participacion==='confirmada'?'Confirmada':x.participacion==='no_disputada'?'No disputada':'No consta'} · Minutos: {x.minutosDisputados??'No constan'}</div><div>Tarjetas identificadas: {x.tarjetas?.length?x.tarjetas.map(t=>t.tarjeta.replace('_',' ')+' '+(t.minuto||'')).join(', '):'Sin eventos identificados'}</div></div>)}
   </div>;
 }
 
@@ -8458,7 +8459,7 @@ export default function App() {
     let jornadasReutilizadas=0, actasReutilizadas=0, actasRecuperadas=0, actasParciales=0;
     let errorGuardado=false;
     const detallesErrores=[], detallesParciales=[];
-    const describirParcial=p=>detallesParciales.push('Acta '+p.codActa+' · J'+p.jornada+' · '+camposPendientesActaFfcv(p).join(', '));
+    const describirParcial=p=>detallesParciales.push('Acta '+p.codActa+' · J'+p.jornada+' · '+describirPendientesActaFfcv(p));
     const guardarResultados = () => {
       resultadosFfcvRef.current = nuevos;
       setResultadosFfcv(nuevos);
@@ -10079,6 +10080,11 @@ export default function App() {
     return lista;
   }, []);
 
+  // Vista de lectura compartida. Las fichas y los premios usan la misma revisión de cada acta.
+  const partidosEstadisticos = useMemo(() =>
+    partidosParaEstadisticas(partidosLista, resultadosFfcv, obtenerActaRespaldoPorCategoria),
+    [partidosLista, resultadosFfcv]);
+  const revisandoActas = Boolean(progresoActasCompleto || sincronizandoResultadosFfcv || actualizandoPartidosFfcv);
   // Totales para el Historial deportivo: identifica los nombres abreviados de las actas
   // con una ficha de plantilla solo cuando la coincidencia es inequívoca.
   const golesPorJugadorHistorial = useMemo(() => {
@@ -10092,14 +10098,7 @@ export default function App() {
       .trim();
     const particulas = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'van', 'von']);
     const tokensNombre = (valor) => normalizarNombre(valor).split(' ').filter(Boolean);
-    const categoriaCompatible = (a, b) => {
-      const ca = normalizarCategoria(a);
-      const cb = normalizarCategoria(b);
-      if (ca === cb) return true;
-      const grupoInfantilCompartido = (ca.includes('benjamin') || ca.includes('alevin')) &&
-        (cb.includes('benjamin') || cb.includes('alevin'));
-      return grupoInfantilCompartido;
-    };
+    const categoriaCompatible = (a, b) => normalizarCategoria(a) === normalizarCategoria(b);
     const resolverJugador = (nombreGol, categoria) => {
       const tokensGol = tokensNombre(nombreGol);
       const iniciales = tokensGol.filter(token => token.length === 1);
@@ -10127,8 +10126,10 @@ export default function App() {
       // Esto cubre fichas que han cambiado de categoría (p. ej. Alevín actual
       // con goles anotados cuando figuraban en Juvenil), sin usar iniciales ni
       // coincidencias parciales que puedan mezclar jugadores distintos.
+      if (iniciales.length || tokensGol.length<2) return null;
+      const completo = [...tokensGol].sort().join(' ');
       const coincidenciasExactas = plantilla.filter(jugador =>
-        tokensNombre(jugador.nombre).join(' ') === tokensGol.join(' ')
+        tokensNombre(jugador.nombre).sort().join(' ') === completo
       );
       return coincidenciasExactas.length === 1 ? coincidenciasExactas[0] : null;
     };
@@ -10148,27 +10149,20 @@ export default function App() {
       return month >= 7 ? year + '/' + String(year + 1).slice(-2) : (year - 1) + '/' + String(year).slice(-2);
     };
     const eventosVistos = new Set();
-    const lista = Array.isArray(partidosLista) ? partidosLista : [];
+    const lista = partidosEstadisticos;
     for (const partido of lista) {
       if (!partido || partido.estado !== 'jugados' ||
           String(partido.rival || '').toLowerCase().includes('descansa')) continue;
       const temporadaPartido = temporadaDePartido(partido.fecha || partido.fechaPartido || partido.fechaISO);
       const respaldo = obtenerActaRespaldoPorCategoria(partido);
-      const golesPartido = partido.goleadores && typeof partido.goleadores === 'object' ? partido.goleadores : {};
-      const golesRespaldo = respaldo?.goleadores && typeof respaldo.goleadores === 'object' ? respaldo.goleadores : {};
-      const listas = {
-        local: combinarListasGoleadores(golesPartido.local, golesRespaldo.local),
-        visitante: combinarListasGoleadores(golesPartido.visitante, golesRespaldo.visitante)
-      };
+      const listas = partido.goleadores;
+      if (!listas || partido.goleadoresContrastadosFfcv !== true) continue;
+      const repeticiones = new Map();
       const ladoClub = String(partido.condicion || '').toLowerCase() === 'visitante' ? 'visitante' : 'local';
       const rivalNorm = normalizarNombre(partido.rival || partido.visitante || partido.local || '');
       const categoriaPartido = normalizarCategoria(partido.categoria);
-       // Benjamín y Alevín comparten grupo; el resto de categorías nunca se
-       // mezclan. Priorizar el identificador oficial del acta para reconocer
-       // el mismo encuentro aunque llegue por varias sincronizaciones.
-       const grupoPartido = (categoriaPartido.includes('benjamin') || categoriaPartido.includes('alevin'))
-         ? 'benjamin-alevin'
-         : categoriaPartido;
+       // Benjamín y Alevín tienen grupos distintos, incluso cuando coinciden fecha y rival.
+       const grupoPartido = categoriaPartido;
        const identidadPartido = String(partido.codActa || partido.urlPartido || '').trim();
        const firmaPartido = identidadPartido
          ? [grupoPartido, identidadPartido].join('|')
@@ -10189,7 +10183,7 @@ export default function App() {
           const minutoNormalizado = minuto === 'sin-minuto'
             ? minuto
             : minuto.toLowerCase().replace(/\s+/g, '').replace(/['’′.]/g, '').replace(/min/g, '');
-          const firmaGol = [firmaPartido, clave, minutoNormalizado].join('|');
+          const firmaGol = ordinalGol(repeticiones, [firmaPartido, clave, minutoNormalizado].join('|'));
           if (eventosVistos.has(firmaGol)) continue;
           eventosVistos.add(firmaGol);
           golesNuevos += 1;
@@ -10213,20 +10207,20 @@ export default function App() {
     totales.temporadaActual = totalesTemporada;
     totales.detallesTemporada = detallesTemporada;
     return totales;
-  }, [partidosLista, plantilla, medallasDatos.temporadaActual]);
+  }, [partidosEstadisticos, plantilla, medallasDatos.temporadaActual]);
 
   // Concede los premios de goles al sincronizar actas oficiales y cuando
   // se incorpora una nueva ficha de jugador. La API deduplica por jugador,
   // temporada y premio, por lo que repetir este cálculo no duplica medallas.
   useEffect(() => {
-    if (!sesionIniciada || !auth.currentUser ||
+    if (revisandoActas || !sesionIniciada || !auth.currentUser ||
         !['directiva', 'dani', 'sergio'].includes(String(perfil?.gestionProfileId || '')) ||
         !plantilla.length || actualizacionMedallasAutomaticaRef.current) return;
     actualizacionMedallasAutomaticaRef.current = true;
     actualizarLogrosAutomaticos({ silencioso: true }).finally(() => {
       actualizacionMedallasAutomaticaRef.current = false;
     });
-  }, [golesPorJugadorHistorial, plantilla, sesionIniciada, perfil?.gestionProfileId]);
+  }, [revisandoActas, golesPorJugadorHistorial, plantilla, sesionIniciada, perfil?.gestionProfileId]);
 
   // Pichichi calculado desde los goleadores de las actas de los partidos
   // jugados de la categoría seleccionada. Solo suma los goles del C.D. Rafael Altamira.
@@ -10262,17 +10256,16 @@ export default function App() {
     // Se recorren también las actas de categorías anteriores: el jugador
     // conserva sus goles al cambiar de categoría. Solo se atribuyen si el
     // nombre del acta identifica inequívocamente una ficha de la categoría actual.
-    const listaPartidos = Array.isArray(partidosLista) ? partidosLista : [];
+    const listaPartidos = partidosEstadisticos;
     const partidosDeCategoria = listaPartidos.filter((partido) =>
-      partido && partido.estado === 'jugados' &&
+      partido?.goleadoresContrastadosFfcv === true && partido.estado === 'jugados' &&
       !String(partido.rival || '').toLowerCase().includes('descansa')
     );
     const nombresOficiales = new Map();
     for (const p of partidosDeCategoria) {
       if (normalizarCategoria(p.categoria || '') !== categoriaSeleccionada) continue;
-      const respaldo = obtenerActaRespaldoPorCategoria(p);
       const lado = String(p.condicion || '').toLowerCase() === 'visitante' ? 'visitante' : 'local';
-      for (const g of combinarListasGoleadores(p.goleadores?.[lado], respaldo?.goleadores?.[lado])) {
+      for (const g of p.goleadores[lado]) {
         const n = String(g.nombre || '').trim();
         if (n) nombresOficiales.set(normalizarNombreGol(n).split(' ').sort().join(' '), n);
       }
@@ -10289,14 +10282,8 @@ export default function App() {
     const eventosVistos = new Set();
     for (const partido of partidosDeCategoria) {
       const actaRespaldo = obtenerActaRespaldoPorCategoria(partido);
-      const goleadoresPartido = partido.goleadores && typeof partido.goleadores === 'object'
-        ? partido.goleadores : {};
-      const goleadoresRespaldo = actaRespaldo?.goleadores && typeof actaRespaldo.goleadores === 'object'
-        ? actaRespaldo.goleadores : {};
-      const goleadores = {
-        local: combinarListasGoleadores(goleadoresPartido.local, goleadoresRespaldo.local),
-        visitante: combinarListasGoleadores(goleadoresPartido.visitante, goleadoresRespaldo.visitante)
-      };
+      const goleadores = partido.goleadores;
+      const repeticiones = new Map();
       const ladoClub = String(partido.condicion || '').toLowerCase() === 'visitante' ? 'visitante' : 'local';
       const identidadActa = String(partido.codActa || partido.urlPartido || partido.id || '').trim();
       const identidadPartido = identidadActa || [
@@ -10309,8 +10296,17 @@ export default function App() {
         if (!gol || gol.ownGoal) continue;
         const nombre = String(gol.nombre || '').trim();
         if (!nombre) continue;
-        const nombreCanonico = resolverNombreOficial(nombre);
-        let ficha = resolverFichaActual(nombreCanonico) || resolverFichaActual(nombre);
+        const mismaCategoria = normalizarCategoria(partido.categoria) === categoriaSeleccionada;
+        const nombreCanonico = mismaCategoria ? resolverNombreOficial(nombre) : nombre;
+        let ficha = mismaCategoria ? (resolverFichaActual(nombreCanonico) || resolverFichaActual(nombre)) : null;
+        if (!mismaCategoria) {
+          // Solo conservar el historial previo de una ficha con nombre completo único.
+          const tokens = tokensNombre(nombre).sort();
+          if (tokens.length < 2 || tokens.some(t=>t.length===1)) continue;
+          const exactas = plantilla.filter(j=>tokensNombre(j.nombre).sort().join(' ')===tokens.join(' '));
+          if (exactas.length!==1 || !jugadoresCategoria.includes(exactas[0])) continue;
+          ficha = exactas[0];
+        }
         // El dorsal solo se usa como respaldo dentro de la misma categoría y equipo.
         if (!ficha && normalizarCategoria(partido.categoria || '') === categoriaSeleccionada) {
           const actaEquipo = partido[ladoClub === 'local' ? 'actaLocal' : 'actaVisitante'] || actaRespaldo?.[ladoClub === 'local' ? 'actaLocal' : 'actaVisitante'];
@@ -10345,7 +10341,7 @@ export default function App() {
           const minutoNormalizado = minuto === 'sin-minuto'
             ? minuto
             : minuto.toLowerCase().replace(/\s+/g, '').replace(/['’′.]/g, '').replace(/min/g, '');
-          const firmaEvento = [identidadPartido, claveJugador, minutoNormalizado].join('|');
+          const firmaEvento = ordinalGol(repeticiones, [identidadPartido, claveJugador, minutoNormalizado].join('|'));
           if (eventosVistos.has(firmaEvento)) continue;
           eventosVistos.add(firmaEvento);
           golesNuevos += 1;
@@ -10369,7 +10365,7 @@ export default function App() {
         partidos: item.partidos.size
       }))
       .sort((a, b) => b.goles - a.goles || a.nombre.localeCompare(b.nombre, 'es'));
-  }, [partidosLista, categoriaActiva, plantilla]);
+  }, [partidosEstadisticos, categoriaActiva, plantilla]);
 
 
   // Top 5 de goleadores de cada equipo, calculado exclusivamente con las actas
@@ -10391,7 +10387,7 @@ export default function App() {
       .filter(([clave]) => clave.startsWith(claveCategoria + '-'))
       .flatMap(([, item]) => Array.isArray(item?.partidos) ? item.partidos : []);
     // Recuperar también las actas ya sincronizadas en Partidos, sin descargar de nuevo.
-    const partidosGuardados = (Array.isArray(partidosLista) ? partidosLista : []).filter(p =>
+    const partidosGuardados = partidosEstadisticos.filter(p =>
       p && normalizarCategoria(p.categoria || '') === categoriaNormalizada &&
       ['jugado','jugados','finalizado','disputado'].includes(String(p.estado || '').toLowerCase())
     ).map(p => {
@@ -10401,22 +10397,20 @@ export default function App() {
         local: p.local || respaldo?.local || (visitanteClub ? p.rival : 'C.D. Rafael Altamira Picanya'),
         visitante: p.visitante || respaldo?.visitante || (visitanteClub ? 'C.D. Rafael Altamira Picanya' : p.rival),
         codActa: p.codActa || respaldo?.codActa,
-        urlPartido: p.urlPartido || respaldo?.urlPartido,
-        goleadores: {
-          local: combinarListasGoleadores(p.goleadores?.local, respaldo?.goleadores?.local),
-          visitante: combinarListasGoleadores(p.goleadores?.visitante, respaldo?.goleadores?.visitante)
-        }
+        urlPartido: p.urlPartido || respaldo?.urlPartido
       };
     });
     const identidadLiga = p => [String(p.jornada || ''), normalizarNombreLiga(p.local), normalizarNombreLiga(p.visitante)].join('|');
     for (const p of partidosGuardados) {
-      const i = jornadasCategoria.findIndex(q => (p.codActa && String(q.codActa) === String(p.codActa)) || (p.jornada && identidadLiga(q) === identidadLiga(p)));
+      const i = jornadasCategoria.findIndex(q => q && (p.codActa && q.codActa
+        ? String(q.codActa) === String(p.codActa) : (p.jornada && identidadLiga(q) === identidadLiga(p))));
       if (i >= 0) {
         const q = jornadasCategoria[i];
-        jornadasCategoria[i] = { ...q, goleadores: {
-          local: combinarListasGoleadores(q.goleadores?.local, p.goleadores?.local),
-          visitante: combinarListasGoleadores(q.goleadores?.visitante, p.goleadores?.visitante)
-        }};
+        // Un acta oficial revisada prevalece incluso cuando faltan goles por contrastar.
+        if (q.fuenteActa !== 'Acta oficial FFCV' && q.goleadoresContrastadosFfcv !== false &&
+            !golesParaEstadisticas(q) && p.goleadoresContrastadosFfcv === true) {
+          jornadasCategoria[i] = { ...q, goleadores:p.goleadores };
+        }
       } else if (p.codActa && !jornadasCategoria.some(q => String(q.codActa || '') === String(p.codActa))) {
         jornadasCategoria.push(p);
       }
@@ -10440,8 +10434,7 @@ export default function App() {
       }
 
       if (!['jugado', 'jugados', 'finalizado', 'disputado'].includes(String(partido.estado || '').toLowerCase())) continue;
-      const goleadores = partido.goleadores && typeof partido.goleadores === 'object'
-        ? partido.goleadores : null;
+      const goleadores = golesParaEstadisticas(partido);
       if (!goleadores) continue;
       const firmaActa = claveCategoria + '|' + identidadActa;
       if (actasVistas.has(firmaActa)) continue;
@@ -10470,7 +10463,7 @@ export default function App() {
         };
       })
       .sort((a, b) => Number(esNombreEquipoAltamira(b.equipo)) - Number(esNombreEquipoAltamira(a.equipo)) || a.equipo.localeCompare(b.equipo, 'es'));
-  }, [resultadosFfcv, categoriaActiva, partidosLista]);
+  }, [resultadosFfcv, categoriaActiva, partidosEstadisticos]);
   const {
     directivasVisibles,
     entrenadoresVisibles,
@@ -12699,7 +12692,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                     </button>
                   </div>
                   <p style={{ color: 'rgba(255,255,255,.78)', fontSize: 11, margin: '10px 0 0' }}>
-                    Se muestran los cinco primeros de cada equipo. Si hay empate en el quinto puesto, aparecen todos los empatados.
+                    Solo se suman los goles que cuadran con el marcador del acta. Los empates en el quinto puesto se incluyen.
                   </p>
                 </div>
 
@@ -12855,7 +12848,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
             </div>}
             <React.Suspense fallback={<p role="status">Cargando Hall of Fame…</p>}>
               {['inicio','premios-misiones','premios-familia'].includes(vistaPremios)&&<PremiosHallOfFame temporada={medallasDatos.temporadaActual} vista={vistaPremios} onNavegar={abrirVistaPremios} puedeGestionar={gestionPremiosVisible}/>}
-              {vistaPremios==='premios-colectivos'&&<PremiosColectivos resultados={resultadosFfcv} temporada={medallasDatos.temporadaActual} puedePrepararArenga={Boolean(puedePublicarAvisos)} puedeGestionarRetos={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))} plantillaRetos={plantilla} partidosRetos={partidosLista}/>}
+              {vistaPremios==='premios-colectivos'&&<PremiosColectivos resultados={resultadosFfcv} temporada={medallasDatos.temporadaActual} puedePrepararArenga={Boolean(puedePublicarAvisos)} puedeGestionarRetos={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))} plantillaRetos={plantilla} partidosRetos={partidosEstadisticos}/>}
               {vistaPremios==='premios-gestion'&&gestionPremiosVisible&&<VidaAltamira key={String(perfil.gestionProfileId)+'-'+medallasDatos.temporadaActual} temporadaActual={medallasDatos.temporadaActual} gestion plantilla={plantilla} partidos={partidosLista}/>}
             </React.Suspense>
 
@@ -13058,7 +13051,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 onEliminarRetirado={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) ? eliminarMedallaRetirada : undefined}
                 eliminandoRetirado={guardandoMedalla}
                 mostrarAvisoClub={mostrarAlerta}
-                partidosPremios={partidosLista}
+                partidosPremios={partidosEstadisticos}
                 obtenerActaPremio={obtenerActaRespaldoPorCategoria}
                 detallesGolesPremios={golesPorJugadorHistorial.detallesTemporada}
                 registros={medallasDatos.registros || []}
@@ -14720,8 +14713,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                   handleAbrirEditarPerfil={handleAbrirEditarPerfil}
                 />
 
-                {perfil?.rol === 'Jugador' && perfil.authUid && !perfil.gestionProfileId && <VitrinaPersonalAltamira key={perfil.authUid} uid={perfil.authUid} perfilCarnet={sesionIniciada?perfil:null} temporada={medallasDatos.temporadaActual} plantillaCarnet={plantilla} partidos={partidosLista} respaldo={obtenerActaRespaldoPorCategoria} detalles={golesPorJugadorHistorial.detallesTemporada} />}
-                {perfil?.rol === 'Jugador' && <EstadisticasIndividuales perfil={perfil} partidos={partidosLista} plantilla={plantilla} />}
+                {perfil?.rol === 'Jugador' && perfil.authUid && !perfil.gestionProfileId && <VitrinaPersonalAltamira key={perfil.authUid} uid={perfil.authUid} perfilCarnet={sesionIniciada?perfil:null} temporada={medallasDatos.temporadaActual} plantillaCarnet={plantilla} partidos={partidosEstadisticos} respaldo={obtenerActaRespaldoPorCategoria} detalles={golesPorJugadorHistorial.detallesTemporada} />}
+                {perfil?.rol === 'Jugador' && <EstadisticasIndividuales perfil={perfil} partidos={partidosEstadisticos} plantilla={plantilla} />}
                 {sesionIniciada && perfil?.rol === 'Jugador' && !perfil?.gestionProfileId && perfil?.authUid && <PanelMisConvocatorias key={perfil.authUid} uid={perfil.authUid} partidos={partidosLista} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelFichaPrivada key={perfil.id} perfilId={perfil.id} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelInformeAsistencia key={perfil.id} perfilId={perfil.id} />}
@@ -15481,15 +15474,7 @@ function estadisticasCarnetActas(partidos,plantilla,jugadorId,temporada){
     if(titulares.length+suplentes.length!==1)continue;
     const ficha=titulares[0]||suplentes[0];
     const participo=ficha.participacion==='confirmada'||(titulares.length===1&&ficha.participacion!=='no_disputada');
-    let goles=null;
-    if(Array.isArray(p.goleadores?.[lado])&&golesCoincidenMarcadorFfcv(p.goleadores,p.resultado)){
-      const propios=p.goleadores[lado].filter(g=>g&&!g.ownGoal&&normal(g.nombre)===nombre);
-      const marcas=propios.flatMap(g=>String(g.minutos||'').split(',').map(m=>m.trim().replace(/['’′\s]/g,'')).filter(Boolean));
-      // Sin minuto sólo se cuenta un gol si hay una única anotación sin ambigüedad.
-      if(propios.length===0)goles=0;
-      else if(marcas.length&&propios.every(g=>String(g.minutos||'').trim())&&new Set(marcas).size===marcas.length)goles=marcas.length;
-      else if(propios.length===1&&marcas.length===0)goles=1;
-    }
+    const goles=minutosDelJugador(p, lado, n=>normal(n)===nombre)?.length ?? null;
     const fila={participo,goles,fecha,rival:String(p.rival||'')};
     if(vistos.has(id)&&JSON.stringify(vistos.get(id))!==JSON.stringify(fila))conflictos.add(id);
     else vistos.set(id,fila);

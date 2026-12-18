@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-
+import { golesParaEstadisticas, ordinalGol } from './estadisticas-ffcv.js';
 function SelloDiploma() {
   const [src, setSrc] = useState('');
   useEffect(() => {
@@ -526,7 +526,8 @@ function golesPorRivalPremio(premio, partidos, respaldo) {
     const rival = p.rival || (lado === 'local' ? a?.visitante || p.visitante : a?.local || p.local);
     const acta = p.codActa || a?.codActa || p.urlPartido || a?.urlPartido;
     if (!rival || !acta) continue;
-    for (const g of [...(p.goleadores?.[lado] || []), ...(a?.goleadores?.[lado] || [])]) {
+    const repeticiones = new Map();
+    for (const g of golesParaEstadisticas(p)?.[lado] || []) {
       if (g.ownGoal) continue;
       const nombreGol = normalizarPremio(g.nombre);
       const alineacion = [...(p[lado==='local'?'actaLocal':'actaVisitante']?.titulares || a?.[lado==='local'?'actaLocal':'actaVisitante']?.titulares || []), ...(p[lado==='local'?'actaLocal':'actaVisitante']?.suplentes || a?.[lado==='local'?'actaLocal':'actaVisitante']?.suplentes || [])];
@@ -537,7 +538,7 @@ function golesPorRivalPremio(premio, partidos, respaldo) {
       for (const m of String(g.minutos ?? g.minuto ?? '').split(',')) {
         const minuto = m.trim().replace(/['’′.]/g,'').replace(/min/gi,'').trim();
         if (!/^\d+(?:\+\d+)?$/.test(minuto)) continue;
-        const clave = acta + '|' + minuto;
+        const clave = ordinalGol(repeticiones, acta + '|' + minuto);
         if (vistos.has(clave)) continue;
         vistos.add(clave);
         const k = normalizarPremio(rival);
