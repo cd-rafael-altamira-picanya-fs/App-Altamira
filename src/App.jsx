@@ -12319,12 +12319,13 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
             {partidosSubtab === 'calendario' && (() => {
               const hoy = new Date();
               hoy.setHours(0, 0, 0, 0);
+              const fechaValidaCalendario = (y,m,d) => { const f = new Date(y,m-1,d); return f.getFullYear()===y && f.getMonth()===m-1 && f.getDate()===d ? f : null; };
               const parsearFechaCalendario = (valor) => {
                 const texto = String(valor || '').trim();
                 let m = texto.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-                if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+                if (m) return fechaValidaCalendario(Number(m[3]), Number(m[2]), Number(m[1]));
                 m = texto.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-                if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+                if (m) return fechaValidaCalendario(Number(m[1]), Number(m[2]), Number(m[3]));
                 return null;
               };
               const categoriaCalendarioActiva = normalizarCategoria(categoriaActiva || '');
@@ -12332,6 +12333,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 .filter(pt =>
                   pt &&
                   typeof pt === 'object' &&
+                  String(pt.estadoFederativoEspecial || '').trim().toLowerCase() !== 'cancelado' &&
+                  String(pt.estado || '').trim().toLowerCase() !== 'cancelado' &&
                   (calendarioCategoriaFiltro === 'todo' || normalizarCategoria(pt.categoria || '') === normalizarCategoria(calendarioCategoriaFiltro)) &&
                   !['jugado','jugados','finalizado','disputado'].includes(String(pt.estado || '').toLowerCase()) &&
                   String(pt.rival || '').toLowerCase() !== 'descansa' &&
@@ -12396,6 +12399,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
               const claveFechaCalendario = fecha => `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`;
               const inicioMesCalendario = new Date(calendarioMesVisible.getFullYear(), calendarioMesVisible.getMonth(), 1);
               const desplazamientoMesCalendario = (inicioMesCalendario.getDay() + 6) % 7;
+              const resumenMesCalendario = agendaFiltrada.filter(item => item.fechaCalendario.getFullYear() === calendarioMesVisible.getFullYear() && item.fechaCalendario.getMonth() === calendarioMesVisible.getMonth());
               const diasMesCalendario = new Date(calendarioMesVisible.getFullYear(), calendarioMesVisible.getMonth() + 1, 0).getDate();
               const totalCeldasCalendario = Math.ceil((desplazamientoMesCalendario + diasMesCalendario) / 7) * 7;
               const celdasCalendario = Array.from({ length: totalCeldasCalendario }, (_, indice) => {
@@ -12469,6 +12473,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                     </div>
                     {calendarioVista === 'mes' ? (
                       <div style={{ marginTop: 12 }}>
+                        <div style={{display:'flex',justifyContent:'center',marginBottom:8}}><button type="button" className="btn-rsvp" onClick={()=>{setCalendarioMesVisible(new Date(hoy.getFullYear(),hoy.getMonth(),1));setCalendarioDiaSeleccionado(claveFechaCalendario(hoy));}}>Hoy</button></div>
+                        <div style={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:10,marginBottom:10,fontSize:12}}>{['partido','entrenamiento','evento'].map(tipo=><span key={tipo} style={{color:colorTipoAgenda({tipoAgenda:tipo})}}>{resumenMesCalendario.filter(item=>item.tipoAgenda===tipo).length} {tipo==='partido'?'Partidos':tipo==='entrenamiento'?'Entrenamientos':'Eventos'}</span>)}</div>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
                           <button type="button" className="btn-rsvp" aria-label="Mes anterior" disabled={calendarioMesVisible <= mesMinimoCalendario} onClick={() => cambiarMesCalendario(-1)} style={{ minWidth: 42 }}>‹</button>
                           <strong style={{ color: '#f4d36a', textTransform: 'capitalize', textAlign: 'center' }}>{calendarioMesVisible.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}</strong>
@@ -12486,7 +12492,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                             const itemsDia = agendaFiltrada.filter(item => claveFechaCalendario(item.fechaCalendario) === clave);
                             const seleccionado = calendarioDiaSeleccionado === clave;
                             const hoyCalendario = claveFechaCalendario(hoy) === clave;
-                            const itemsVisiblesDia = itemsDia.slice(0, 4);
+                            const itemsVisiblesDia = itemsDia.slice(0, 3);
                             const actividadesOcultasDia = itemsDia.slice(itemsVisiblesDia.length);
                             const actividadesRestantesDia = actividadesOcultasDia.length;
                             return (
@@ -12497,12 +12503,12 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                                   const colorActividad = colorTipoAgenda(item);
                                   return (
                                     <span key={item.id || `${clave}-actividad-${itemIndice}`} title={`${nombreTipoAgenda(item)} · ${item.categoria || 'Todo el club'}`}
-                                      style={{ display: 'block', width: '100%', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', borderRadius: 4, padding: '2px 1px', background: item.tipoAgenda === 'partido' ? 'rgba(244,211,106,.18)' : item.tipoAgenda === 'entrenamiento' ? 'rgba(125,211,252,.18)' : 'rgba(134,239,172,.16)', color: colorActividad, fontSize: 7, lineHeight: 1.15, fontWeight: 900, textAlign: 'center' }}>
-                                      {siglaTipoAgenda(item)} {etiquetaCategoriaAgenda(item)}
+                                      style={{ display: 'block', width: '100%', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', borderRadius: 4, padding: '2px 1px', background: item.tipoAgenda === 'partido' ? 'rgba(244,211,106,.18)' : item.tipoAgenda === 'entrenamiento' ? 'rgba(125,211,252,.18)' : 'rgba(134,239,172,.16)', color: colorActividad, fontSize: 10, lineHeight: 1.2, fontWeight: 900, textAlign: 'center' }}>
+                                      {siglaTipoAgenda(item)}
                                     </span>
                                   );
                                 })}
-                                {actividadesRestantesDia > 0 && <small title={actividadesOcultasDia.map(item => `${nombreTipoAgenda(item)} · ${item.categoria || 'Todo el club'}`).join(' | ')} style={{ display: 'block', width: '100%', maxWidth: '100%', color: '#fff', fontSize: 7, lineHeight: 1.15, textAlign: 'center', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>+{actividadesRestantesDia}: {actividadesOcultasDia.map(item => `${siglaTipoAgenda(item)} ${etiquetaCategoriaAgenda(item)}`).join(' · ')}</small>}
+                                {actividadesRestantesDia > 0 && <small title={actividadesOcultasDia.map(item => `${nombreTipoAgenda(item)} · ${item.categoria || 'Todo el club'}`).join(' | ')} style={{ display: 'block', width: '100%', maxWidth: '100%', color: '#fff', fontSize: 10, lineHeight: 1.2, textAlign: 'center', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>+{actividadesRestantesDia}</small>}
                               </button>
                             );
                           })}
@@ -12511,7 +12517,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                           <span><strong style={{ color: '#f4d36a' }}>P.</strong> Partido</span>
                           <span><strong style={{ color: '#7dd3fc' }}>E.</strong> Entrenamiento</span>
                           <span><strong style={{ color: '#86efac' }}>EV</strong> Evento</span>
-                          <span>La abreviatura indica la categoría (Benj., Alev., Juv., Val. o Club).</span>
+                          <span>Pulsa un día para consultar todas las actividades y categorías.</span>
                         </div>
                         <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,.12)' }}>
                           <div style={{ color: '#f4d36a', fontWeight: 850, textTransform: 'capitalize', marginBottom: 9 }}>
