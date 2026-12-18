@@ -12177,6 +12177,21 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                     </div>
                   );
                 }
+                const estadoEspecialPendiente = String(pt.estadoFederativoEspecial || '').trim().toLowerCase();
+                const instantePendiente = partido => {
+                  if (['aplazado','suspendido','cancelado'].includes(String(partido.estadoFederativoEspecial || '').trim().toLowerCase())) return null;
+                  const fecha = fechaOrdenMarcador(partido);
+                  const hora = String(partido.hora || '').trim().match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
+                  if (!fecha || !hora) return null;
+                  const d = new Date(fecha);
+                  d.setHours(Number(hora[1]), Number(hora[2]), 0, 0);
+                  return d.getTime();
+                };
+                const ahoraPendientes = Date.now();
+                const siguientePendiente = filtrados.filter(p => (instantePendiente(p) || 0) > ahoraPendientes).sort((a,b)=>instantePendiente(a)-instantePendiente(b))[0];
+                const esSiguientePendiente = pt === siguientePendiente;
+                const minutosPendientes = esSiguientePendiente ? Math.ceil((instantePendiente(pt)-ahoraPendientes)/60000) : 0;
+                const cuentaPendiente = minutosPendientes >= 1440 ? Math.floor(minutosPendientes/1440)+' d · '+Math.floor(minutosPendientes%1440/60)+' h' : Math.floor(minutosPendientes/60)+' h · '+minutosPendientes%60+' min';
                 const asistenciaObj =
                   pt?.asistencia && typeof pt.asistencia === 'object' ? pt.asistencia : {};
                 const miEstadoAsis = asistenciaObj?.[claveUsr]?.estado || asistenciaObj?.[miClavePerfil]?.estado || '';
@@ -12217,17 +12232,18 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                     key={pt?.id || `pt_${idx}`}
                     className="card partido-card"
                     onClick={() => setPartidoSeleccionadoDetalle(pt)}
-                    style={{ cursor: 'pointer' }}
+                    style={{ cursor: 'pointer', ...(esSiguientePendiente ? {border:'2px solid #caaa35'} : {}) }}
                   >
+                    {esSiguientePendiente && <div style={{textAlign:"center",color:"#f4d36a",fontWeight:850,marginBottom:8}}>PRÓXIMO ENCUENTRO · Faltan {cuentaPendiente}</div>}
                     <div className="aviso-card-top partido-cabecera-bandera">
                       <span className="tag">
                         {jornadaTarjeta ? `${jornadaTarjeta} · ` : ''}
                         {condicionSegura} · <span style={{ color: '#000000', WebkitTextFillColor: '#000000', fontWeight: 900, opacity: 1, visibility: 'visible' }}>{String(pt?.categoria || categoriaActiva || '').trim()}</span>
                       </span>
                     </div>
-                    {['aplazado', 'suspendido', 'cancelado'].includes(pt?.estadoFederativoEspecial) && (
+                    {['aplazado', 'suspendido', 'cancelado'].includes(estadoEspecialPendiente) && (
                       <div role="status" style={{ color: pt.estadoFederativoEspecial === 'cancelado' ? '#fca5a5' : '#f4d36a', fontWeight: 800, textAlign: 'center', margin: '8px 0' }}>
-                        {pt.estadoFederativoEspecial.toUpperCase()} · FFCV
+                        {estadoEspecialPendiente.toUpperCase()} · FFCV{estadoEspecialPendiente === 'aplazado' || estadoEspecialPendiente === 'suspendido' ? ' · Pendiente de confirmación federativa' : ''}
                       </div>
                     )}
                     {esDescansoTarjeta ? (
