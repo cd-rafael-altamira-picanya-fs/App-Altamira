@@ -51,9 +51,12 @@ export default function RetosTecnicos({temporada,puedeGestionar=false,soloPropio
   finally{if(v===version.current)setOcupado(false);}
  };
  const visibles=(datos||[]).filter(r=>individual||!puedeGestionar||r.categoria===categoria);
+ const objetivosActivos=visibles.filter(r=>r.estado==='planificado'||r.estado==='acreditado');
+ const objetivosCumplidos=objetivosActivos.filter(r=>r.estado==='acreditado').length;
+ const porcentajeObjetivos=objetivosActivos.length?Math.round(objetivosCumplidos*100/objetivosActivos.length):0;
  const puedeConsultar=!ocupado&&(!individual||!puedeGestionar||Boolean(jugadorId));
  return <section className="card premios-no-print" style={{padding:13,border:'1px solid #caaa35',borderRadius:13,background:'#102b4e',color:'#fff',margin:'12px 0'}}>
-  <h3 style={{color:'#f4d36a',textAlign:'center',margin:'0 0 8px'}}>{soloPropio?'🎯 Mis retos acordados':'🎯 RETOS ACREDITADOS ALTAMIRA'}</h3>
+  <h3 style={{color:'#f4d36a',textAlign:'center',margin:'0 0 8px'}}>{soloPropio?'🎯 Mis objetivos individuales':'🎯 RETOS ACREDITADOS ALTAMIRA'}</h3>
   <p style={{fontSize:12,color:'#fff'}}>Temporada {temporada}. Consulta voluntaria bajo demanda, sin lecturas automáticas.</p>
   {puedeGestionar&&<div style={{display:'grid',gap:8}}>
    <label>Ámbito<select disabled={ocupado} value={ambito} onChange={e=>{reiniciar();setAmbito(e.target.value);setJugadorId('');}} style={estilo}><option value="colectivo">Colectivos</option><option value="individual">Individuales privados</option></select></label>
@@ -61,6 +64,12 @@ export default function RetosTecnicos({temporada,puedeGestionar=false,soloPropio
    {individual&&<label>Jugador/a<select disabled={ocupado} value={jugadorId} onChange={e=>{reiniciar();setJugadorId(e.target.value);}} style={estilo}><option value="">Selecciona jugador/a</option>{jugadores.map(j=><option key={j.id} value={String(j.id)}>{j.nombre}</option>)}</select></label>}
   </div>}
   <button type="button" disabled={!puedeConsultar} onClick={consultar} style={{...estilo,margin:'10px 0',borderColor:'#caaa35',fontWeight:800}}>{ocupado?'Consultando…':'Consultar / actualizar retos'}</button>
+  {soloPropio&&datos!==null&&<div style={{padding:12,border:'1px solid #caaa35',borderRadius:10,margin:'8px 0'}}>
+   <strong style={{color:'#f4d36a'}}>Mi progreso personal</strong>
+   <p>{objetivosCumplidos} de {objetivosActivos.length} objetivos acreditados</p>
+   {objetivosActivos.length>0?<><div role="progressbar" aria-label="Objetivos acreditados" aria-valuenow={porcentajeObjetivos} aria-valuemin={0} aria-valuemax={100} style={{height:9,background:'#547092',borderRadius:9,overflow:'hidden'}}><div style={{height:'100%',width:porcentajeObjetivos+'%',background:'#86efac'}}/></div><small>{porcentajeObjetivos}% · {objetivosActivos.length-objetivosCumplidos} pendientes</small></>:<small>Todavía no hay objetivos activos acordados.</small>}
+   <p style={{fontSize:12}}>Los objetivos se acuerdan con el cuerpo técnico. Cada jugador progresa a su ritmo.</p>
+  </div>}
   {!individual&&datos!==null&&<div style={{display:'grid',gap:5,margin:'8px 0'}}>
    {['escudo','estrella-union','estrella-esfuerzo','estrella-superacion','estrella-deportividad','estrella-trayectoria'].map(id=>{const p=progresoRetoClub(datos,id);return <div key={id}><strong style={{color:'#f4d36a'}}>{retoPorId(id).nombre}</strong> · {p.actual}/{p.meta} categorías {p.completo?'✓':''}</div>;})}
   </div>}
