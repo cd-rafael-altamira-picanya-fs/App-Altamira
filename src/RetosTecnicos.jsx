@@ -65,6 +65,11 @@ export default function RetosTecnicos({temporada,puedeGestionar=false,soloPropio
  return <section className="card premios-no-print" style={{padding:13,border:'1px solid #caaa35',borderRadius:13,background:'#102b4e',color:'#fff',margin:'12px 0'}}>
   <h3 style={{color:'#f4d36a',textAlign:'center',margin:'0 0 8px'}}>{soloPropio?'🎯 Mis objetivos individuales':'🎯 RETOS ACREDITADOS ALTAMIRA'}</h3>
   <p style={{fontSize:12,color:'#fff'}}>Temporada {temporada}. Consulta voluntaria bajo demanda, sin lecturas automáticas.</p>
+  <article style={{padding:12,border:'1px solid #caaa35',borderRadius:10,margin:'10px 0',background:'#193c65'}}>
+   <strong style={{color:'#f4d36a'}}>🎯 Reto semanal Altamira</strong>
+   <p style={{margin:'6px 0'}}>{['Apoya a un compañero y celebra su esfuerzo.','Practica una habilidad técnica acordada con tu entrenador.','Demuestra juego limpio y respeto.','Comparte una acción positiva de trabajo en equipo.'][Math.floor(semanaActual/604800000)%4]}</p>
+   <small>Semana del {new Date(semanaActual).toLocaleDateString('es-ES',{timeZone:'UTC'})}. Participación voluntaria, adaptada a cada categoría. El cuerpo técnico puede acreditar el objetivo mediante los retos existentes.</small>
+  </article>
   {puedeGestionar&&<div style={{display:'grid',gap:8}}>
    <label>Ámbito<select disabled={ocupado} value={ambito} onChange={e=>{reiniciar();setAmbito(e.target.value);setJugadorId('');}} style={estilo}><option value="colectivo">Colectivos</option><option value="individual">Individuales privados</option></select></label>
    <label>Categoría<select disabled={ocupado} value={categoria} onChange={e=>{reiniciar();setCategoria(e.target.value);setJugadorId('');}} style={estilo}>{Object.entries(CATEGORIAS_RETOS).map(([id,n])=><option key={id} value={id}>{n}</option>)}</select></label>
