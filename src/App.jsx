@@ -12130,7 +12130,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 const valor = String(pt?.fecha || '').trim();
                 const europea = valor.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
                 if (europea) {
-                  return new Date(Number(europea[3]), Number(europea[2]) - 1, Number(europea[1])).getTime();
+                  const d = new Date(Number(europea[3]), Number(europea[2]) - 1, Number(europea[1])); return d.getFullYear() === Number(europea[3]) && d.getMonth() === Number(europea[2])-1 && d.getDate() === Number(europea[1]) ? d.getTime() : 0;
                 }
                 const iso = valor.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
                 if (iso) {
@@ -12181,7 +12181,7 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                           return [];
                         }
                       })();
-                      const validas = Object.entries(pt?.asistencia && typeof pt.asistencia === 'object' ? pt.asistencia : {}).map(([actorKey, respuesta]) => ({ ...respuesta, actorKey })).filter(v =>
+                      const validas = Object.entries(pt?.asistencia && typeof pt.asistencia === 'object' ? pt.asistencia : {}).map(([actorKey, respuesta]) => ({ ...respuesta, actorKey, estado: String(respuesta?.estado || '').trim().toLowerCase() })).filter(v =>
                         v && typeof v === 'object' &&
                         ['si', 'no'].includes(String(v.estado || '').trim().toLowerCase())
                       );
