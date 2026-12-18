@@ -10788,11 +10788,22 @@ export default function App() {
   if (!sesionIniciada && !mostrarAccesoPublico && tab !== 'patrocinadores' && tab !== 'inscripciones') {
     return (
       <div className="public-home">
-        <header className="header">
+        <header className="header header-altamira-unificada"><style>{`
+.header-altamira-unificada .header-branding h1 { color: #f4d36a; }
+.header-altamira-unificada .header-subtitle { color: #fff; }
+.header-altamira-unificada .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.bottom-nav .nav-btn.active { color: #f4d36a !important; border-color: #caaa35 !important; box-shadow: inset 0 -2px 0 #caaa35; }
+@media (max-width: 600px) {
+.header-altamira-unificada .header-content { min-width: 0; }
+.header-altamira-unificada .header-branding h1 { overflow-wrap: anywhere; }
+.header-altamira-unificada .header-actions button { min-height: 40px; max-width: 100%; }
+.bottom-nav .nav-btn { min-height: 44px; }
+}
+`}</style>
           {escudoCargado ? (
             <img src="/escudo.png" alt={`Escudo ${NOMBRE_CLUB_APP}`} className="escudo-img" onError={() => setEscudoCargado(false)} />
           ) : (
-            <div className="badge-escudo">RA</div>
+            <div className="badge-escudo">CDRA</div>
           )}
           <div className="header-content header-branding">
             <h1>{NOMBRE_CLUB_APP}</h1>
@@ -10835,7 +10846,18 @@ export default function App() {
   if (!sesionIniciada && tab !== 'patrocinadores' && tab !== 'inscripciones') {
     return (
       <div>
-        <header className="header">
+        <header className="header header-altamira-unificada"><style>{`
+.header-altamira-unificada .header-branding h1 { color: #f4d36a; }
+.header-altamira-unificada .header-subtitle { color: #fff; }
+.header-altamira-unificada .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.bottom-nav .nav-btn.active { color: #f4d36a !important; border-color: #caaa35 !important; box-shadow: inset 0 -2px 0 #caaa35; }
+@media (max-width: 600px) {
+.header-altamira-unificada .header-content { min-width: 0; }
+.header-altamira-unificada .header-branding h1 { overflow-wrap: anywhere; }
+.header-altamira-unificada .header-actions button { min-height: 40px; max-width: 100%; }
+.bottom-nav .nav-btn { min-height: 44px; }
+}
+`}</style>
           {escudoCargado ? (
             <img
               src="/escudo.png"
@@ -10847,8 +10869,8 @@ export default function App() {
             <div className="badge-escudo">CDRA</div>
           )}
           <div className="header-content">
-            <h1>{NOMBRE_CLUB_APP}</h1>
-            <p>Picanya Fútbol Sala · Acceso del Club</p>
+            <div className="header-branding"><h1>{NOMBRE_CLUB_APP}</h1><p className="header-subtitle">PICANYA · FÚTBOL SALA</p></div>
+            <p className="header-usuario">Acceso del Club</p>
           </div>
         </header>
 
@@ -11324,7 +11346,18 @@ export default function App() {
     const editandoEspecial = esRolSinDorsal(formRol);
     return (
       <div>
-        <header className="header">
+        <header className="header header-altamira-unificada"><style>{`
+.header-altamira-unificada .header-branding h1 { color: #f4d36a; }
+.header-altamira-unificada .header-subtitle { color: #fff; }
+.header-altamira-unificada .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.bottom-nav .nav-btn.active { color: #f4d36a !important; border-color: #caaa35 !important; box-shadow: inset 0 -2px 0 #caaa35; }
+@media (max-width: 600px) {
+.header-altamira-unificada .header-content { min-width: 0; }
+.header-altamira-unificada .header-branding h1 { overflow-wrap: anywhere; }
+.header-altamira-unificada .header-actions button { min-height: 40px; max-width: 100%; }
+.bottom-nav .nav-btn { min-height: 44px; }
+}
+`}</style>
           {escudoCargado ? (
             <img
               src="/escudo.png"
@@ -11336,7 +11369,7 @@ export default function App() {
             <div className="badge-escudo">CDRA</div>
           )}
           <div className="header-content">
-            <h1>{NOMBRE_CLUB_APP}</h1>
+            <div className="header-branding"><h1>{NOMBRE_CLUB_APP}</h1><p className="header-subtitle">PICANYA · FÚTBOL SALA</p></div>
             <div className="header-actions">
               <button type="button" className="admin-btn" onClick={handleCerrarSesion}>
                 <LogOut size={14} /> Salir
@@ -11531,7 +11564,18 @@ export default function App() {
         </React.Suspense>
       )}
 
-      <header className="header">
+      <header className="header header-altamira-unificada"><style>{`
+.header-altamira-unificada .header-branding h1 { color: #f4d36a; }
+.header-altamira-unificada .header-subtitle { color: #fff; }
+.header-altamira-unificada .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.bottom-nav .nav-btn.active { color: #f4d36a !important; border-color: #caaa35 !important; box-shadow: inset 0 -2px 0 #caaa35; }
+@media (max-width: 600px) {
+.header-altamira-unificada .header-content { min-width: 0; }
+.header-altamira-unificada .header-branding h1 { overflow-wrap: anywhere; }
+.header-altamira-unificada .header-actions button { min-height: 40px; max-width: 100%; }
+.bottom-nav .nav-btn { min-height: 44px; }
+}
+`}</style>
         {escudoCargado ? (
           <img
             src="/escudo.png"
@@ -11554,7 +11598,7 @@ export default function App() {
               onClick={() => cargarDatosUnaVez(true, true)}
               disabled={refrescandoDatos}
             >
-              <RefreshCw size={14} /> {refrescandoDatos ? '...' : 'Sync'}
+              <RefreshCw size={14} /> {refrescandoDatos ? 'Actualizando…' : 'Actualizar'}
             </button>
             <button
               type="button"
