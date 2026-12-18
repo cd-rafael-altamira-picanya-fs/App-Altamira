@@ -15795,6 +15795,18 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
   </section>}
   <section className="card form-box" style={{background:'linear-gradient(145deg,#173653,#08172e)',border:'1px solid #caaa35',color:'#fff'}}>
     <h3 style={{color:'#f4d36a',display:'flex',alignItems:'center',gap:8}}><Trophy size={22}/> Mi vitrina de trofeos</h3>
+    {estado.vinculado&&<details style={{padding:12,border:'1px solid #caaa35',borderRadius:10,margin:'10px 0'}}>
+      <summary style={{color:'#f4d36a',fontWeight:800}}>Mi álbum digital de reconocimientos</summary>
+      <p>Temporada {temporada} · Colección personal de medallas acreditadas.</p>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>
+        {Array.from(new Set(registrosTemporada.map(p=>p.medallaId))).map(id=>{
+          const piezas=registrosTemporada.filter(p=>p.medallaId===id);
+          const nombre=piezas[0]?.medallaNombre||piezas[0]?.nombreMedalla||String(id);
+          return <article key={id} style={{padding:10,border:'1px solid #caaa35',borderRadius:12,background:'#193c65',textAlign:'center',overflowWrap:'anywhere'}}><Trophy size={30} color="#f4d36a"/><strong style={{display:'block',color:'#f4d36a'}}>{nombre}</strong><small>{piezas.length} reconocimientos</small></article>;
+        })}
+      </div>
+      {!registrosTemporada.length&&<p>Tu colección está esperando sus primeros reconocimientos acreditados.</p>}
+    </details>}
     {estado.vinculado&&estadisticas?.actas>0&&<details style={{padding:12,border:'1px solid #caaa35',borderRadius:10,margin:'10px 0'}}><summary style={{color:'#f4d36a',fontWeight:800}}>📊 Mis récords acreditados · {temporada}</summary><p>Máximo de goles en un encuentro: {estadisticas.maximoGoles??'Sin datos suficientes'}</p><p>Partidos con tres o más goles: {estadisticas.maximoGoles===null?'Sin datos suficientes':estadisticas.hatTricks}</p><p>Trofeo legendario de tres hat-tricks: {estadisticas.hatTricks>=3?'Hito observado':'No acreditado en las actas disponibles'}</p>{estadisticas.evidencias.map(f=><p key={f.id}>{f.fecha} · {f.rival} · {f.goles} goles · Acta {f.id}</p>)}<small>Datos observados en actas identificadas, no récord histórico absoluto. Sin concesión automática.</small></details>}
     {estado.vinculado&&<section aria-label="ADN de campeones" style={{padding:12,border:'1px solid #caaa35',borderRadius:14,margin:'12px 0',background:'#091d37'}}>
       <h3 style={{color:'#f4d36a',textAlign:'center'}}>ALTAMIRA · ADN DE CAMPEONES</h3>
