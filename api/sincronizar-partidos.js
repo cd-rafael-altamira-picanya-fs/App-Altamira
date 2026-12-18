@@ -4149,7 +4149,7 @@ const FFCV_RESULTADOS_CATEGORIAS = {
     competicion: /^campionat benjami futsal escolar$/i,
     equipoCodigo: '904778052',
     temporadaCodigo2026: '22',
-    competicionCodigo2026: '905431809',
+    competicionCodigo2026: '905431808',
     totalJornadas2026: 22,
     grupoCodigoTemporada2026: '905431813'
   },

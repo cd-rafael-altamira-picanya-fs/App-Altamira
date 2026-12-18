@@ -253,7 +253,7 @@ test('FFCV tipo 102 contabiliza el gol al contrario, mantiene el autor y conserv
 
 test('clasificación oficial conserva puntos, orden federativo y sanciones; rechaza otro grupo',async()=>{
  const {interpretarClasificacionOficialFfcv}=await import('../api/sincronizar-partidos.js');
- const cfg={grupo:'905431813',competicion:'905431809',equipoCodigo:'904778052'};
+ const cfg={grupo:'905431813',competicion:'905431808',equipoCodigo:'904778052'};
  const fila={codequipo:'904778052',nombre:'Altamira',posicion:'2',jugados:'5',ganados:'0',perdidos:'0',empatados:'5',goles_a_favor:'0',goles_en_contra:'0',puntos:'0',puntos_sancion:'-5',racha_partidos:'E E E E E'};
  const datos={codigo_grupo:cfg.grupo,codigo_competicion:cfg.competicion,jornada:'5',fecha_jornada:'13/12/2026',clasificacion:[fila,{...fila,codequipo:'21156',nombre:'Otro',posicion:'1',puntos:'5',puntos_sancion:'0'}]};
  const r=interpretarClasificacionOficialFfcv(datos,cfg,5);
@@ -263,7 +263,37 @@ test('clasificación oficial conserva puntos, orden federativo y sanciones; rech
  assert.equal(r[1].grupoCodigo,cfg.grupo);
  assert.equal(r[1].jornadaOficial,5);
  assert.throws(()=>interpretarClasificacionOficialFfcv({...datos,codigo_grupo:'905431799'},cfg,5),/no coincide/);
+ assert.throws(()=>interpretarClasificacionOficialFfcv({...datos,codigo_competicion:'905431809'},cfg,5),/no coincide/);
  assert.throws(()=>interpretarClasificacionOficialFfcv({...datos,clasificacion:[]},cfg,5),/no ha publicado/);
  assert.throws(()=>interpretarClasificacionOficialFfcv({...datos,clasificacion:[{...fila,codequipo:'otro'}]},cfg,5),/no figura/);
  assert.throws(()=>interpretarClasificacionOficialFfcv({...datos,clasificacion:[{...fila,puntos:''}]},cfg,5),/no válido/);
+});
+
+test('Benjamín J5 valida con la competición 905431808 y el grupo 905431813 de la FFCV',async t=>{
+  // Fila de ejemplo basada en la tabla de la jornada 5. El código de grupo 6
+  // (905431809) no es el identificador de la competición escolar.
+  const tabla={
+    codigo_competicion:'905431808', codigo_grupo:'905431813', jornada:'5',
+    clasificacion:[{
+      codequipo:'904778052',nombre:'C.D. Rafael Altamira Picanya',posicion:'10',
+      puntos:'0',jugados:'4',ganados:'0',empatados:'4',perdidos:'0',
+      goles_a_favor:'0',goles_en_contra:'0'
+    }]
+  };
+  t.mock.method(globalThis,'fetch',async url=>{
+    const u=new URL(url);
+    assert.equal(u.origin,'https://competiciones.ffcv.es');
+    if(u.pathname==='/')return new Response('<meta name="ffcv-pt" content="test">',{headers:{'Set-Cookie':'session=test'}});
+    assert.equal(u.pathname,'/api/clasificaciones/clasificaciones_ajax.php');
+    assert.equal(u.searchParams.get('cod_grupo'),tabla.codigo_grupo);
+    assert.equal(u.searchParams.get('cod_jornada'),tabla.jornada);
+    return Response.json(tabla);
+  });
+  const res={status(code){this.code=code;return this;},json(body){this.body=body;}};
+  await handler({method:'GET',query:{diagnostico:'ffcv',clasificacion:'1',categoria:'Benjamín ♂',jornada:'5'}},res);
+  assert.equal(res.code,200,JSON.stringify(res.body));
+  assert.equal(res.body.competicion,tabla.codigo_competicion);
+  assert.equal(res.body.grupo,tabla.codigo_grupo);
+  assert.equal(res.body.clasificacion[0].posicion,10);
+  assert.equal(res.body.clasificacion[0].pts,0);
 });
