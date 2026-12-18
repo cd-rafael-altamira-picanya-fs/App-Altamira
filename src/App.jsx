@@ -11930,8 +11930,8 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                 if (!partidos.length) return <div className="empty-state-card" style={{ padding: 18, textAlign: 'center' }}>{totalPartidos ? 'No hay partidos disputados para este filtro.' : 'Todavía no se han recuperado partidos de FFCV para esta categoría.'}</div>;
                 const fechaVisible = valor => {
                   const f = String(valor || '').trim();
-                  const m = /^(\\d{4})-(\\d{2})-(\\d{2})/.exec(f);
-                  if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+                  const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(f);
+                  if (m) return `${m[3].padStart(2,"0")}/${m[2].padStart(2,"0")}/${m[1]}`;
                   return f || 'Fecha sin confirmar';
                 };
                 return <div style={{ display: 'grid', gap: 10 }}>
@@ -11942,6 +11942,13 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                     const visitante = visitanteDescansa ? 'Descansa' : p.visitante;
                     const descanso = p.estado === 'descanso' || localDescansa || visitanteDescansa;
                     const esPartidoDelGrupo = !descanso;
+                    const clubLocal = String(p.codEquipoLocal || '') === codigoAltamira || esNombreEquipoAltamira(local);
+                    const clubVisitante = String(p.codEquipoVisitante || '') === codigoAltamira || esNombreEquipoAltamira(visitante);
+                    const golesResultado = String(p.resultado || '').match(/^\s*(\d+)\s*[-–—:]\s*(\d+)\s*$/);
+                    const diferenciaClub = golesResultado && clubLocal !== clubVisitante ? (Number(golesResultado[1])-Number(golesResultado[2]))*(clubLocal?1:-1) : null;
+                    const etiquetaResultado = diferenciaClub === null ? '' : diferenciaClub > 0 ? 'Victoria' : diferenciaClub < 0 ? 'Derrota' : 'Empate';
+                    const colorResultado = diferenciaClub > 0 ? '#86efac' : diferenciaClub < 0 ? '#fca5a5' : '#f4d36a';
+                    const estadoFicha = actaConDatosBasicosFfcv(p) ? 'Acta con datos básicos' : p.actaConsultadaEn ? 'Acta incompleta' : 'Acta pendiente de verificar';
                     const abrirFichaPartido = () => {
                       if (!esPartidoDelGrupo) return;
                       setPartidoSeleccionadoDetalle({
@@ -11957,13 +11964,14 @@ html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rs
                     };
                     return <button key={`${claveCat}-${p.jornada}-${i}`} type="button" className="card partido-card" onClick={abrirFichaPartido} disabled={!esPartidoDelGrupo} style={{ width: '100%', textAlign: 'left', cursor: esPartidoDelGrupo ? 'pointer' : 'default' }}>
                       <div className="aviso-card-top partido-cabecera-bandera">
-                        <span className="tag">Jornada {p.jornada} · {fechaVisible(p.fecha)}</span>
+                        <span className="tag">Jornada {p.jornada} · {fechaVisible(p.fecha)}</span>{etiquetaResultado && <span style={{color:colorResultado,fontWeight:800,fontSize:12}}>{etiquetaResultado}</span>}
                       </div>
-                      <div className="partido-equipos">
+                      <div className="partido-equipos" style={{minWidth:0,overflowWrap:"anywhere"}}>
                         <div className={`partido-equipo partido-equipo-local ${esNombreEquipoAltamira(local) ? "partido-equipo-club" : ""}`}>{local}</div>
                         <div className="partido-centro"><strong>{descanso ? 'Descansa' : ['jugado', 'jugados', 'finalizado', 'disputado'].includes(String(p.estado || '').toLowerCase()) && p.resultado ? p.resultado : p.hora || 'Pendiente'}</strong></div>
                         <div className={`partido-equipo partido-equipo-visitante ${esNombreEquipoAltamira(visitante) ? "partido-equipo-club" : ""}`}>{visitante}</div>
                       </div>
+                      <div style={{marginTop:10,paddingTop:8,borderTop:"1px solid rgba(202,170,53,.35)",textAlign:"center",fontSize:12,color:"#f4d36a",overflowWrap:"anywhere"}}>{estadoFicha} · Consultar acta y alineaciones</div>
                     </button>;
                   })}
                 </div>;
