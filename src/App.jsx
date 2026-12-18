@@ -15745,6 +15745,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
   const perfil=perfilCarnet;
   const registrosTemporada=estado.registros.filter(p=>p&&!p.archivado&&p.medallaId&&p.temporada===temporada);
   const estadisticas=React.useMemo(()=>estado.vinculado?estadisticasCarnetActas(partidos,plantillaCarnet,estado.jugadorId,temporada):null,[estado.vinculado,estado.jugadorId,partidos,plantillaCarnet,temporada]);
+  const temporadasCarrera=Array.from(new Set([temporada,...estado.registros.filter(p=>p&&!p.archivado&&p.medallaId&&/^\d{4}\/\d{2}$/.test(String(p.temporada))).map(p=>p.temporada)])).filter(Boolean).sort().reverse();
   return <>{perfil&&(
                   <section className="card" aria-label="Carnet digital de jugador" style={{background:'linear-gradient(145deg,#102b4e,#07172c)',border:'2px solid #CAAA35',borderRadius:16,padding:18,color:'#fff',margin:'12px 0',overflowWrap:'anywhere'}}>
                     <div style={{color:'#f4d36a',fontWeight:800,textAlign:'center'}}>C.D. RAFAEL ALTAMIRA PICANYA</div>
@@ -15772,6 +15773,19 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
                     <p style={{fontSize:12,textAlign:'center',marginTop:14,color:'#dbe7f5'}}>Identificación interna del club · No sustituye la licencia federativa ni acredita su vigencia.</p>
                   </section>
   )}
+  {estado.vinculado&&<section className="card" aria-label="Mi carrera deportiva">
+    <h3 className="info-card-title"><Trophy size={20}/> Mi carrera deportiva</h3>
+    <p className="info-card-sub">Tu trayectoria acreditada en el Altamira, por temporadas.</p>
+    {temporadasCarrera.map(t=>{
+      const premios=estado.registros.filter(p=>p&&!p.archivado&&p.medallaId&&p.temporada===t);
+      return <div key={t} style={{padding:12,marginTop:8,border:'1px solid #caaa35',borderRadius:10}}>
+        <strong style={{color:'#f4d36a'}}>Temporada {t}</strong>
+        <p>Reconocimientos registrados: {premios.length}</p>
+        {t===temporada&&<><p>Categoría actual: {perfil?.categoria||'Sin asignar'}</p><p>Partidos acreditados: {estadisticas?.actas?estadisticas.partidos:'Sin datos suficientes'}</p><p>Goles acreditados: {estadisticas?.goles??'Sin datos suficientes'}</p></>}
+      </div>;
+    })}
+    <small>Historial parcial basado en reconocimientos y actas disponibles. No acredita temporadas sin registros ni sustituye el historial federativo.</small>
+  </section>}
   <section className="card form-box" style={{background:'linear-gradient(145deg,#173653,#08172e)',border:'1px solid #caaa35',color:'#fff'}}>
     <h3 style={{color:'#f4d36a',display:'flex',alignItems:'center',gap:8}}><Trophy size={22}/> Mi vitrina de trofeos</h3>
     {estado.vinculado&&estadisticas?.actas>0&&<details style={{padding:12,border:'1px solid #caaa35',borderRadius:10,margin:'10px 0'}}><summary style={{color:'#f4d36a',fontWeight:800}}>📊 Mis récords acreditados · {temporada}</summary><p>Máximo de goles en un encuentro: {estadisticas.maximoGoles??'Sin datos suficientes'}</p><p>Partidos con tres o más goles: {estadisticas.maximoGoles===null?'Sin datos suficientes':estadisticas.hatTricks}</p><p>Trofeo legendario de tres hat-tricks: {estadisticas.hatTricks>=3?'Hito observado':'No acreditado en las actas disponibles'}</p>{estadisticas.evidencias.map(f=><p key={f.id}>{f.fecha} · {f.rival} · {f.goles} goles · Acta {f.id}</p>)}<small>Datos observados en actas identificadas, no récord histórico absoluto. Sin concesión automática.</small></details>}
