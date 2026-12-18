@@ -136,7 +136,7 @@ const CATALOGO_PREMIOS = [
   { id: 'hat-trick', nombre: 'Hat-trick · 3 goles en un partido', icono: '⚽', familia: 'Goleadores' },
   { id: 'compromiso-colectivo', nombre: 'Compromiso con el grupo', icono: '🤝', familia: 'Valores' },
   { id: 'espiritu-altamira', nombre: 'Espíritu Altamira', icono: '💛', familia: 'Especial' },
-  { id: 'estrella-emergente', nombre: 'Estrella emergente', icono: '🌟', familia: 'Esfuerzo' },
+  { id: 'estrella-emergente', nombre: 'Jugador/a revelación Altamira', icono: '🌟', familia: 'Esfuerzo' },
   { id: 'liderazgo-positivo', nombre: 'Liderazgo positivo', icono: '🧭', familia: 'Valores' },
   { id: 'reflejos-acero', nombre: 'Reflejos de acero', icono: '🧤', familia: 'Porteros' },
   { id: 'muro-altamira', nombre: 'Muro Altamira', icono: '🧱', familia: 'Porteros' },
