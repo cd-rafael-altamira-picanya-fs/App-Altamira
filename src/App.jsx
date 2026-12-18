@@ -11870,6 +11870,38 @@ html body #root main.altamira-tema-corporativo .card :is(input.field-input,input
 html body #root main.altamira-tema-corporativo .card :is(input.field-input,input[aria-label="Buscar en el historial"],.altamira-password-field > input)::placeholder {color:#475569!important;-webkit-text-fill-color:#475569!important;opacity:1!important;}
 html body #root main.altamira-tema-corporativo .card.historial-contraste .btn-rsvp {background:#f1f5fb!important;color:#102544!important;-webkit-text-fill-color:#102544!important;}
 }
+
+/* Acabado deportivo: exclusivamente pantalla, sin alterar colores de partidos ni documentos. */
+@media screen {
+html body #root:has(main.altamira-tema-corporativo) {background:#091d37;}
+html body #root .header-altamira-unificada {padding:10px 12px;gap:10px;box-shadow:none;}
+html body #root .header-altamira-unificada .escudo-img {width:64px;height:64px;object-fit:contain;flex-shrink:0;}
+html body #root .header-altamira-unificada .header-branding h1 {font-size:clamp(15px,4vw,22px);line-height:1.15;letter-spacing:.015em;margin:0;}
+html body #root .header-altamira-unificada .header-subtitle {font-size:10px;letter-spacing:.12em;margin:4px 0;}
+html body #root .header-altamira-unificada .header-actions {gap:5px;margin-top:5px;}
+html body #root .bottom-nav {gap:5px;padding:6px 8px;scroll-padding-inline:8px;scrollbar-width:thin;}
+html body #root .bottom-nav .nav-btn {border-radius:9px!important;box-shadow:none;white-space:nowrap;min-height:44px;}
+html body #root .bottom-nav .nav-btn.active {background:#17375c!important;box-shadow:inset 0 -3px 0 #caaa35!important;}
+html body #root main.altamira-tema-corporativo {background:#091d37;box-sizing:border-box;padding-inline:12px;padding-top:12px;}
+html body #root main.altamira-tema-corporativo .section-header:not(:is(.premios-diploma-modelo1 *,.premios-diploma-hoja *)) {background:transparent!important;border:0!important;border-bottom:1px solid rgba(202,170,53,.35)!important;border-radius:0!important;box-shadow:none!important;padding:8px 0!important;margin:14px 0 10px!important;}
+html body #root main.altamira-tema-corporativo .section-title {font-size:clamp(17px,4.6vw,23px);line-height:1.25;letter-spacing:.015em;}
+html body #root main.altamira-tema-corporativo .category-bar.section-switcher {gap:6px;padding:6px;border-radius:12px;box-shadow:none;}
+html body #root main.altamira-tema-corporativo .category-pill,
+html body #root main.altamira-tema-corporativo .subtab {border-radius:9px!important;min-height:44px;line-height:1.2;font-size:clamp(11px,3vw,14px);padding:7px 8px;}
+html body #root main.altamira-tema-corporativo .partido-card:not(:is(.premios-diploma-modelo1 *,.premios-diploma-hoja *)) {border-radius:14px!important;padding:14px;box-sizing:border-box;box-shadow:0 3px 12px rgba(0,0,0,.15)!important;}
+html body #root main.altamira-tema-corporativo .partido-equipos {gap:8px;align-items:center;}
+html body #root main.altamira-tema-corporativo .partido-equipo {line-height:1.35;min-width:0;overflow-wrap:anywhere;}
+html body #root main.altamira-tema-corporativo .calendario-club {gap:12px!important;}
+html body #root main.altamira-tema-corporativo .calendario-club button {line-height:1.25;}
+html body #root main.altamira-tema-corporativo .control-asistencia-lista {gap:10px!important;}
+html body #root main.altamira-tema-corporativo .control-asistencia-lista [role="progressbar"] {border-radius:999px;overflow:hidden;}
+html body #root main.altamira-tema-corporativo .info-card-sub:not(:is(.premios-diploma-modelo1 *,.premios-diploma-hoja *)) {line-height:1.5;overflow-wrap:anywhere;}
+@media(max-width:600px){
+html body #root .header-altamira-unificada .escudo-img {width:52px;height:52px;}
+html body #root main.altamira-tema-corporativo {padding-inline:10px;}
+html body #root main.altamira-tema-corporativo .partido-card {padding:12px;}
+}
+}
 `}</style>
         {alertaAvisoEntrante && (
           <div className={`card alert-banner ${alertaAvisoEntrante.urgente ? 'is-urgent' : 'is-normal'}`}>
