@@ -16193,7 +16193,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
         const respuesta=await fetch('/api/historial-jugadores?tipo=mis-medallas',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
         const datos=await respuesta.json();
         if(!respuesta.ok||!datos.ok)throw Error(datos.error||'No se pudieron cargar los trofeos.');
-        if(activo)setEstado({cargando:false,vinculado:datos.vinculado,jugadorId:datos.vinculado?datos.jugadorId:null,registros:Array.isArray(datos.registros)?datos.registros:[]});
+        if(activo)setEstado({cargando:false,vinculado:datos.vinculado,altaClub:datos.altaClub===true,jugadorId:datos.vinculado?datos.jugadorId:null,registros:Array.isArray(datos.registros)?datos.registros:[]});
       }catch(e){if(activo)setEstado({cargando:false,error:e.message,registros:[]});}
     });
     return()=>{activo=false;cancelar();};
@@ -16219,6 +16219,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
                     <div style={{position:'relative',isolation:'isolate',maxWidth:360,margin:'12px auto',padding:'18px 12px',border:'2px solid #caaa35',borderRadius:18,background:'radial-gradient(ellipse at 50% 28%,#345d87,#102b4e 56%,#08172c)',textAlign:'center',color:'#fff',overflow:'hidden'}}>
                       <div aria-hidden="true" style={{position:'absolute',inset:7,border:'1px solid rgba(244,211,106,.35)',borderRadius:12,pointerEvents:'none',zIndex:-1}}/>
                       <small style={{letterSpacing:2,color:'#f4d36a',fontWeight:800}}>ALTAMIRA · PLAYER CARD</small>
+                      <div role="status" style={{margin:'8px auto',padding:'5px 10px',borderRadius:8,border:'1px solid '+(estado.altaClub===true?'#86efac':'#f4d36a'),color:estado.altaClub===true?'#86efac':'#f4d36a',fontSize:12,fontWeight:700}}>{estado.cargando?'Comprobando alta…':estado.error?'Alta no verificable':estado.altaClub===true?'● Alta en plantilla confirmada':'● Alta pendiente de confirmar'}</div>
                       <img src="/escudo.png" alt="Escudo oficial del C.D. Rafael Altamira Picanya" width={76} height={76} style={{display:'block',margin:'12px auto 0',objectFit:'contain'}} />
                       <div style={{display:'flex',justifyContent:'center',alignItems:'center',gap:12,margin:'14px 0 8px'}}>
                         <div style={{width:96,height:96,flexShrink:0,border:'2px solid #caaa35',borderRadius:'50%',overflow:'hidden',background:'#193c65',display:'grid',placeItems:'center'}}>
