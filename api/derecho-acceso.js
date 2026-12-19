@@ -1,0 +1,41 @@
+import {cert,initializeApp,getApps} from 'firebase-admin/app';
+import {getAuth} from 'firebase-admin/auth';
+import {getFirestore,FieldValue} from 'firebase-admin/firestore';
+import {comprobarEntornoFirebaseAislado} from '../src/firebase-aislamiento.js';
+import {protegerRespuestaApi,solicitudMutacionPermitida,codigoErrorSeguro} from '../server/proteccion-api.js';
+
+export default async function handler(req,res){
+ protegerRespuestaApi(res);
+ if(req.method!=='POST'){res.setHeader('Allow','POST');return res.status(405).json({error:'Método no permitido.'});}
+ if(!solicitudMutacionPermitida(req))return res.status(403).json({error:'Origen no autorizado.'});
+ if(process.env.ALTAMIRA_DERECHO_ACCESO_HABILITADO!=='true')return res.status(503).json({error:'Función pendiente de activación segura.'});
+ let proyecto;
+ try{proyecto=comprobarEntornoFirebaseAislado(process.env).proyecto;}catch{return res.status(503).json({error:'Entorno de pruebas no aislado.'});}
+ try{
+ const token=String(req.headers.authorization||'');
+ if(!token.startsWith('Bearer '))return res.status(401).json({error:'Inicia sesión.'});
+ const name='altamira-derecho-acceso';
+ const app=getApps().find(a=>a.name===name)||initializeApp({credential:cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)),projectId:proyecto},name);
+ if(app.options.projectId!==proyecto)return res.status(503).json({error:'Proyecto no autorizado.'});
+ let user;
+ try{user=await getAuth(app).verifyIdToken(token.slice(7),true);}catch{return res.status(401).json({error:'Sesión no válida.'});}
+ if(!user.uid||user.email_verified!==true||String(user.email||'').toLowerCase()==='texterdgc@gmail.com')return res.status(403).json({error:'Se requiere una cuenta personal verificada.'});
+ const body=req.body||{};
+ if(Object.keys(body).some(k=>k!=='action'))return res.status(400).json({error:'No se admiten identificadores de terceros.'});
+ const db=getFirestore(app);
+ const ref=db.collection('rgpd_acceso_solicitudes').doc(user.uid);
+ if(body.action==='consultar'){
+ const snap=await ref.get();
+ const d=snap.data();
+ return res.status(200).json({ok:true,solicitud:d?{estado:d.estado,recibidaEn:d.recibidaEn?.toDate?.().toISOString()||null}:null});
+ }
+ if(body.action!=='solicitar')return res.status(400).json({error:'Acción no válida.'});
+ const creada=await db.runTransaction(async tx=>{
+ const snap=await tx.get(ref);
+ if(snap.exists)return false;
+ tx.create(ref,{uid:user.uid,estado:'pendiente',tipo:'acceso_art15',recibidaEn:FieldValue.serverTimestamp()});
+ return true;
+ });
+ return res.status(creada?201:409).json({ok:creada,mensaje:creada?'Solicitud registrada. Plazo ordinario de respuesta: un mes.':'Ya existe una solicitud registrada; contacta con el club para seguimiento.'});
+ }catch(error){console.error('derecho-acceso:',codigoErrorSeguro(error));return res.status(500).json({error:'No se pudo tramitar la solicitud.'});}
+}
