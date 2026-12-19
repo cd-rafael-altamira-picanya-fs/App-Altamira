@@ -7889,7 +7889,8 @@ export default function App() {
         <strong style={{color:'#f4d36a'}}>Jugadores del club · {jugadoresFiltradosRegistroAsistencia.length} de {jugadoresCategoriaRegistroAsistencia.length}</strong>
         <span className="info-card-sub">Marca el estado de asistencia</span>
       </div>
-      <div className="category-bar section-switcher" style={{marginTop:10}} aria-label="Filtrar jugadores por categoría">
+      <div className="info-card-sub" style={{marginTop:10}}>Categoría para registrar asistencia real</div>
+      <div className="category-bar section-switcher" style={{marginTop:6}} aria-label="Filtrar jugadores por categoría">
         {[...CATEGORIAS_VISIBLES_CLUB, ...Array.from(new Set(jugadoresCategoriaRegistroAsistencia.map(j => String(j.categoria || '').trim()).filter(cat => normalizarCategoria(cat) === 'cadete' && !CATEGORIAS_VISIBLES_CLUB.some(c => normalizarCategoria(c) === 'cadete'))))].map(cat => {
           const activa = categoriaSesionAsistencia === cat;
           return <button key={cat} type="button" className={`category-pill ${activa ? 'active' : ''}`} aria-pressed={activa} onClick={() => setCategoriaSesionAsistencia(activa ? '' : cat)}>
@@ -12136,6 +12137,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 <div className="section-header club-themed-header">
                   <h2 className="section-title"><Calendar size={19} /> Control de asistencia</h2>
                 </div>
+                <div className="info-card-sub">Categoría para consultar disponibilidad de partidos</div>
                 {renderSelectorCategorias()}
               </>
             )}
