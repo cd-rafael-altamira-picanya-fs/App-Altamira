@@ -2,6 +2,7 @@ import React,{useState} from 'react';
 export default function PanelGestionAcceso({auth}){
  const [items,setItems]=useState([]),[mensaje,setMensaje]=useState(''),[ocupado,setOcupado]=useState(false);
  const [perfilId,setPerfilId]=useState(''),[representanteUid,setRepresentanteUid]=useState(''),[revisionId,setRevisionId]=useState(''),[contactoId,setContactoId]=useState('principal'),[confirmacion,setConfirmacion]=useState(false);
+ const [entregas,setEntregas]=useState({});
  async function ejecutar(action,id){
   const usuario=auth.currentUser;
   if(!usuario||ocupado)return;
@@ -20,7 +21,7 @@ export default function PanelGestionAcceso({auth}){
     if(auth.currentUser?.uid===usuario.uid){setMensaje(action==='gestion-autorizar'?'Autorización registrada.':'Autorización revocada.');setConfirmacion(false);}
     return;
    }
-   if(action!=='gestion-listar')await llamar({action,id,...(action==='gestion-resolver'?{entregaConfirmada:true}:{})});
+   if(action!=='gestion-listar')await llamar({action,id,...(action==='gestion-resolver'?{entregaConfirmada:true,identidadVerificada:entregas[id]?.identidad===true,tercerosRevisados:entregas[id]?.terceros===true,respuestaCompleta:entregas[id]?.completa===true,canalEntrega:entregas[id]?.canal}:{})});
    const d=await llamar({action:'gestion-listar'});
    if(auth.currentUser?.uid!==usuario.uid)return;
    setItems(Array.isArray(d.solicitudes)?d.solicitudes:[]);
@@ -50,7 +51,11 @@ export default function PanelGestionAcceso({auth}){
    <p>Referencia: {s.id}</p><p>{s.representacion?'Representación legal':'Solicitud personal'} · {s.estado==='pendiente'?'Pendiente':'En revisión'}</p>
    <p>Recibida: {s.recibidaEn?new Date(s.recibidaEn).toLocaleDateString('es-ES'):'Sin fecha'}</p>
    {s.estado==='pendiente'&&<button type="button" className="btn-primary" disabled={ocupado} onClick={()=>ejecutar('gestion-revisar',s.id)}>Iniciar revisión</button>}
-   {s.estado==='en_revision'&&<button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>ejecutar('gestion-resolver',s.id)}>Registrar respuesta entregada</button>}
+   {s.estado==='en_revision'&&<fieldset disabled={ocupado} style={{display:'grid',gap:8}}>
+    {[[ 'identidad','Identidad y representación comprobadas'],['terceros','Datos de terceros revisados'],['completa','Respuesta completa y entregada']].map(([k,label])=><label key={k}><input type="checkbox" checked={entregas[s.id]?.[k]===true} onChange={e=>{const checked=e.target.checked;setEntregas(prev=>({...prev,[s.id]:{...prev[s.id],[k]:checked}}));}}/>{label}</label>)}
+    <label>Canal de entrega<select value={entregas[s.id]?.canal||''} onChange={e=>{const canal=e.target.value;setEntregas(prev=>({...prev,[s.id]:{...prev[s.id],canal}}));}}><option value="">Selecciona canal</option><option value="presencial">Presencial</option><option value="transferencia_cifrada">Transferencia cifrada</option></select></label>
+    <button type="button" className="btn-rsvp" disabled={ocupado||!entregas[s.id]?.identidad||!entregas[s.id]?.terceros||!entregas[s.id]?.completa||!entregas[s.id]?.canal} onClick={()=>ejecutar('gestion-resolver',s.id)}>Registrar respuesta entregada</button>
+   </fieldset>}
   </section>)}
  </details>;
 }
