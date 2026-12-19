@@ -4612,6 +4612,14 @@ function ConfirmacionCuotasDirectiva({perfilId,solicitudId}){
     {mensaje&&<p role="status">{mensaje}</p>}
   </details>;
 }
+function MarcadorManualAltamira({categoria,partidos}){
+  const lista=(Array.isArray(partidos)?partidos:[]).filter(p=>p&&normalizarCategoria(p.categoria||'')===normalizarCategoria(categoria||'')&&p.estado==='por-jugar'&&!/descans/i.test(String(p.rival||'')+' '+String(p.condicion||''))&&!p.estadoFederativoEspecial);
+  const [partido,setPartido]=useState(null);
+  const [goles,setGoles]=useState([0,0]);
+  const [estado,setEstado]=useState('preparado');
+  return <details className="card form-box"><summary style={{color:'#f4d36a',fontWeight:800}}>🔴 Marcador manual · {categoria}</summary><p>Control local de prueba. No se retransmite a otros usuarios ni modifica FFCV.</p>{estado==='preparado'&&<select className="field-input" defaultValue="" onChange={e=>{setPartido(e.target.value===''?null:lista[Number(e.target.value)]);setGoles([0,0]);}}><option value="">Selecciona un encuentro</option>{lista.map((p,i)=><option key={i} value={String(i)}>{p.fecha} · {p.rival}</option>)}</select>}{partido&&<><h3 style={{color:'#f4d36a',textAlign:'center'}}>Altamira {goles[0]} – {goles[1]} {partido.rival}</h3><p role="status">{({preparado:'Sin iniciar',jugando:'En juego',descanso:'Descanso',finalizado:'Finalizado provisional'})[estado]}</p>{estado==='jugando'&&<div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>{goles.map((g,i)=><div key={i}><strong>{i===0?'Altamira':'Rival'}</strong><button type="button" className="btn-secondary" onClick={()=>setGoles(v=>v.map((n,j)=>j===i?n+1:n))}>+ Gol</button><button type="button" className="btn-secondary" disabled={!g} onClick={()=>setGoles(v=>v.map((n,j)=>j===i?Math.max(0,n-1):n))}>− Corregir</button></div>)}</div>}<div style={{display:'flex',gap:8,flexWrap:'wrap'}}>{['preparado','descanso'].includes(estado)&&<button type="button" className="btn-primary" onClick={()=>setEstado('jugando')}>{estado==='descanso'?'Reanudar':'Iniciar'}</button>}{estado==='jugando'&&<button type="button" className="btn-secondary" onClick={()=>setEstado('descanso')}>Descanso</button>}{['jugando','descanso'].includes(estado)&&<button type="button" className="btn-secondary" onClick={()=>setEstado('finalizado')}>Finalizar</button>}{estado==='finalizado'&&<button type="button" className="btn-secondary" onClick={()=>{setEstado('preparado');setPartido(null);setGoles([0,0]);}}>Nuevo encuentro</button>}</div></>}</details>;
+}
+
 function EquiposFavoritosAltamira({uid}){
   const equipos=['Benjamín','Alevín','Juvenil','Promoción Valenta'];
   const clave='altamira:favoritos:'+uid;
@@ -12287,6 +12295,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 <h2 className="section-title"><Calendar size={19} /> Por disputar</h2>
               </div>
               {renderSelectorCategorias()}
+              {sesionIniciada && ['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||'')) && <MarcadorManualAltamira key={String(categoriaActiva)} categoria={categoriaActiva} partidos={partidosLista}/>} 
               </>
             )}
             {(() => {
