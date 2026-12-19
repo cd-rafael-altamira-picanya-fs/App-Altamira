@@ -7595,7 +7595,7 @@ export default function App() {
   const jugadoresFiltradosRegistroAsistencia = useMemo(() => {
     const termino = String(busquedaJugadorAsistencia || '').trim().toLocaleLowerCase('es')
       .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    const porCategoria = categoriaSesionAsistencia ? jugadoresCategoriaRegistroAsistencia.filter(j => normalizarCategoria(j.categoria) === normalizarCategoria(categoriaSesionAsistencia)) : jugadoresCategoriaRegistroAsistencia;
+    const porCategoria = categoriaSesionAsistencia ? jugadoresCategoriaRegistroAsistencia.filter(j => { const genero = c => /♀|valenta|\bfemenin[oa]\b|\bfem\b/i.test(String(c || '')) ? '♀' : /♂|\bmasculin[oa]\b|\bmasc\b/i.test(String(c || '')) ? '♂' : ''; const a = genero(j.categoria), b = genero(categoriaSesionAsistencia); return normalizarCategoria(j.categoria) === normalizarCategoria(categoriaSesionAsistencia) && (!a || !b || a === b); }) : jugadoresCategoriaRegistroAsistencia;
     if (!termino) return porCategoria;
     return porCategoria.filter(j => String(j.nombre || '')
       .toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes(termino));
