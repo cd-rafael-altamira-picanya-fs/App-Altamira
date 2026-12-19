@@ -15909,6 +15909,12 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
         {t===temporada&&<><p>Categoría actual: {perfil?.categoria||'Sin asignar'}</p><p>Partidos acreditados: {estadisticas?.actas?estadisticas.partidos:'Sin datos suficientes'}</p><p>Goles acreditados: {estadisticas?.goles??'Sin datos suficientes'}</p></>}
       </div>;
     })}
+    <div style={{padding:12,margin:'12px 0',border:'1px solid #caaa35',borderRadius:10}}>
+      <strong style={{color:'#f4d36a'}}>Mi balance de temporada · {temporada}</strong>
+      <p>{registrosTemporada.length} reconocimientos acreditados · {new Set(registrosTemporada.map(p=>p.medallaId)).size} tipos de mérito</p>
+      <p>{estadisticas?.actas ? estadisticas.actas+' actas identificadas' : 'Actas todavía no acreditadas'}</p>
+      <small>Tu progreso es personal. Los datos pendientes no cuentan como falta de esfuerzo.</small>
+    </div>
     <h4 style={{color:'#f4d36a'}}>Evolución de reconocimientos</h4>
     {temporadasCarrera.map(t=>{
       const n=estado.registros.filter(p=>p&&!p.archivado&&p.medallaId&&p.temporada===t).length;
