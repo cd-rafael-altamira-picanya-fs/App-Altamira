@@ -14756,6 +14756,22 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                         activas.filter(t=>t.estado!=='completada').forEach(t=>{const nombre=String(t.responsable||'').trim()||'Sin asignar';responsables.set(nombre,(responsables.get(nombre)||0)+1);});
                         return <section style={{padding:12,border:'1px solid #caaa35',borderRadius:12}}>
                           <h4 style={{color:'#f4d36a'}}>Seguimiento de tareas y acuerdos</h4>
+                          {(()=>{
+                            const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+                            const limite=new Date(hoy+'T00:00:00Z');limite.setUTCDate(limite.getUTCDate()+7);
+                            const hasta=limite.toISOString().slice(0,10);
+                            const valida=f=>{if(typeof f!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(f))return false;const d=new Date(f+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===f;};
+                            const recordatorios=activas.filter(t=>t.estado!=='completada'&&valida(t.fechaLimite)&&t.fechaLimite<=hasta).sort((a,b)=>a.fechaLimite.localeCompare(b.fechaLimite));
+                            return <div style={{margin:'10px 0',padding:10,border:'1px solid rgba(202,170,53,.35)',borderRadius:8}}>
+                              <strong style={{color:'#f4d36a'}}>Recordatorios · vencidas y próximos 7 días</strong>
+                              {recordatorios.map(t=><div key={t.id} style={{padding:'6px 0'}}>
+                                <strong style={{color:t.fechaLimite<hoy?'#fca5a5':'#f4d36a'}}>{t.fechaLimite<hoy?'Vencida':t.fechaLimite===hoy?'Vence hoy':'Próximo vencimiento'} · {t.fechaLimite.split('-').reverse().join('/')}</strong>
+                                <div>{t.titulo||'Tarea sin título'} · {t.responsable||'Sin responsable'}</div>
+                              </div>)}
+                              {!recordatorios.length&&<p className="info-card-sub">No hay tareas abiertas con vencimiento válido en este intervalo.</p>}
+                              <p className="info-card-sub">Recordatorios visuales calculados al consultar el panel, sin notificaciones externas ni tareas programadas.</p>
+                            </div>;
+                          })()}
                           <p className="info-card-sub">{hechas} de {activas.length} tareas no archivadas completadas</p>
                           <progress aria-label="Progreso de tareas" max={100} value={porcentaje} style={{width:'100%',accentColor:'#4ade80'}}/>
                           <strong>{activas.length?porcentaje+' %':'Sin tareas registradas'}</strong>
