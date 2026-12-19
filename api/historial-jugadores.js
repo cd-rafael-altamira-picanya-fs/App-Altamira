@@ -916,13 +916,13 @@ export default async function handler(req, res) {
       const user = await authorizeAttendance(req, auth, false);
       if (user.error || user.management) return res.status(403).json({error:'Solo cuentas individuales verificadas.'});
       const perfiles = await db.collection('perfiles').where('authUid','==',user.uid).limit(2).get();
-      if (perfiles.size !== 1 || perfiles.docs[0].data().rol !== 'Jugador') return res.status(200).json({ok:true,vinculado:false,registros:[]});
+      if (perfiles.size !== 1 || perfiles.docs[0].data().rol !== 'Jugador') return res.status(200).json({ok:true,vinculado:false,motivo:'perfil_no_verificado',registros:[]});
       const perfil = perfiles.docs[0];
       const inverso = (await db.collection('vinculos_convocatorias_perfiles').doc(perfil.id).get()).data();
       const jugadorId = cleanPartidoId(inverso?.jugadorId);
-      if (!jugadorId || inverso.estado !== 'activo') return res.status(200).json({ok:true,vinculado:false,registros:[]});
+      if (!jugadorId || inverso.estado !== 'activo') return res.status(200).json({ok:true,vinculado:false,motivo:'vinculo_pendiente',registros:[]});
       const vinculo = (await db.collection('vinculos_convocatorias_privados').doc(jugadorId).get()).data();
-      if (vinculo?.estado !== 'activo' || vinculo.perfilId !== perfil.id || vinculo.authUid !== user.uid) return res.status(200).json({ok:true,vinculado:false,registros:[]});
+      if (vinculo?.estado !== 'activo' || vinculo.perfilId !== perfil.id || vinculo.authUid !== user.uid) return res.status(200).json({ok:true,vinculado:false,motivo:'vinculo_inconsistente',registros:[]});
       const snap = await db.collection('medallas_jugadores').where('jugadorId','==',jugadorId).get();
       const registros = snap.docs.filter(d=>!d.data().archivado).map(d=>{const m=d.data();return {id:d.id,medallaId:m.medallaId||'',motivo:m.motivo||'',categoria:m.categoria||'',temporada:m.temporada||'',fecha:m.fecha||'',jugadorNombre:m.jugadorNombre||'',acreditadoManual:m.origen==='manual'&&Boolean(m.concedidoPorPerfil),alcance:m.alcance||'',periodo:m.periodo||'',codActa:m.codActa||'',fechaPartido:m.fechaPartido||'',jornada:m.jornada||'',rival:m.rival||''};});
       const fichaAlta = await db.collection('plantilla').doc(jugadorId).get();
