@@ -164,7 +164,7 @@ export function reutilizarJornadaFfcv(item,ahora=Date.now()){
  const edad=ahora-Date.parse(item.consultado||'');
  if(!Number.isFinite(edad)||edad<0)return false;
  const fechas=item.partidos.filter(p=>p.estado!=='descanso').map(p=>Date.parse(fechaFfcvISO(p.fecha)));
- const cerrada=item.partidos.every(p=>p.estado==='descanso'||(!p.estadoFederativoEspecial&&['jugado','jugados'].includes(p.estado)&&ahora-Date.parse(fechaFfcvISO(p.fecha))>14*86400000));
+ const cerrada=item.partidos.every(p=>p.estado==='descanso'||(!p.estadoFederativoEspecial&&['jugado','jugados'].includes(p.estado)&&actaConDatosBasicosFfcv(p)&&ahora-Date.parse(fechaFfcvISO(p.fecha))>14*86400000));
  const futura=fechas.length>0&&fechas.every(f=>f-ahora>7*86400000);
  return edad<(cerrada?7*86400000:futura?86400000:15*60000);
 }
