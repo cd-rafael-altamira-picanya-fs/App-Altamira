@@ -1951,6 +1951,7 @@ export default async function handler(req, res) {
 
 
       inventario: { collection:'inventario_club', fields:['articulo','cantidad','estado','ubicacion','responsable','observaciones','jugador','talla','temporada','fechaEntrega','fechaDevolucion','estadoDevolucion','recibidoPor'] },
+      planificacion_temporada: { collection:'planificacion_temporada_privada', fields:['categoria','temporada','titulo','fecha','fechaLimite','responsable','estado','descripcion','observaciones'] },
       informes_pospartido: { collection:'informes_pospartido_privados', fields:['categoria','fecha','rival','resultado','responsable','descripcion','observaciones','acuerdos'] },
       minutos_jugadores: { collection:'minutos_jugadores_privados', fields:['jugador','categoria','fecha','rival','minutos','duracion','responsable','observaciones'] },
       evaluaciones_trimestrales: { collection:'evaluaciones_trimestrales_privadas', fields:['jugador','categoria','temporada','trimestre','valoracion','observaciones','responsable'] },
@@ -2049,6 +2050,7 @@ export default async function handler(req, res) {
         if (String(jugador.nombre).trim() !== datos.jugador) return res.status(400).json({error:'El nombre de la cuota no coincide con el perfil seleccionado.'});
       }
       const requiredByArea = {
+        planificacion_temporada:['categoria','temporada','titulo','fecha','fechaLimite','responsable','estado','descripcion'],
         informes_pospartido:['categoria','fecha','rival','resultado','responsable','descripcion'],
         minutos_jugadores:['jugador','categoria','fecha','rival','minutos','duracion','responsable'],
         evaluaciones_trimestrales:['jugador','categoria','temporada','trimestre','valoracion','responsable'],
@@ -2062,6 +2064,7 @@ export default async function handler(req, res) {
       if (['cuotas','economia'].includes(area) && (!Number.isFinite(Number(datos.importe)) || Number(datos.importe) <= 0)) return res.status(400).json({error:'Introduce un importe mayor que cero.'});
       if (['inventario','botiquines'].includes(area) && (!Number.isInteger(Number(datos.cantidad)) || Number(datos.cantidad) < 0)) return res.status(400).json({error:'La cantidad debe ser un número entero igual o superior a cero.'});
       const opcionesPorCampo = {
+        'planificacion_temporada.estado':['previsto','en_curso','completado','aplazado'],
         'evaluaciones_trimestrales.trimestre':['1','2','3'],
         'evaluaciones_trimestrales.valoracion':['1','2','3','4','5'],
         'analisis_rivales.categoria':["Benjamín","Alevín","Juvenil","Promoción Valenta"],
