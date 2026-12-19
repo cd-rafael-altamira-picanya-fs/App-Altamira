@@ -91,7 +91,7 @@ export function contarGolesMarcadorFfcv(goleadores){
 }
 export function golesCoincidenMarcadorFfcv(goleadores,resultado){
  const m=/^(\d+)\s*[-–:]\s*(\d+)$/.exec(String(resultado||'').trim());
- if(!m)return false;
+ if(!m||!Array.isArray(goleadores?.local)||!Array.isArray(goleadores?.visitante))return false;
  const n=contarGolesMarcadorFfcv(goleadores);
  return n.local===Number(m[1])&&n.visitante===Number(m[2]);
 }
