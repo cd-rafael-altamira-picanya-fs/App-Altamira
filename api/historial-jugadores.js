@@ -1951,6 +1951,7 @@ export default async function handler(req, res) {
 
 
       inventario: { collection:'inventario_club', fields:['articulo','cantidad','estado','ubicacion','responsable','observaciones','jugador','talla','temporada','fechaEntrega','fechaDevolucion','estadoDevolucion','recibidoPor'] },
+      informes_pospartido: { collection:'informes_pospartido_privados', fields:['categoria','fecha','rival','resultado','responsable','descripcion','observaciones','acuerdos'] },
       minutos_jugadores: { collection:'minutos_jugadores_privados', fields:['jugador','categoria','fecha','rival','minutos','duracion','responsable','observaciones'] },
       evaluaciones_trimestrales: { collection:'evaluaciones_trimestrales_privadas', fields:['jugador','categoria','temporada','trimestre','valoracion','observaciones','responsable'] },
       analisis_rivales: { collection:'analisis_rivales_privados', fields:["rival","categoria","fecha","sistema","fortalezas","debilidades","estrategia"] },
@@ -2048,6 +2049,7 @@ export default async function handler(req, res) {
         if (String(jugador.nombre).trim() !== datos.jugador) return res.status(400).json({error:'El nombre de la cuota no coincide con el perfil seleccionado.'});
       }
       const requiredByArea = {
+        informes_pospartido:['categoria','fecha','rival','resultado','responsable','descripcion'],
         minutos_jugadores:['jugador','categoria','fecha','rival','minutos','duracion','responsable'],
         evaluaciones_trimestrales:['jugador','categoria','temporada','trimestre','valoracion','responsable'],
         analisis_rivales:['rival','categoria','fecha','estrategia'],
