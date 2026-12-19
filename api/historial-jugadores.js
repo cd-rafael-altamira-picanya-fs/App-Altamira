@@ -1951,6 +1951,7 @@ export default async function handler(req, res) {
 
 
       inventario: { collection:'inventario_club', fields:['articulo','cantidad','estado','ubicacion','responsable','observaciones','jugador','talla','temporada','fechaEntrega','fechaDevolucion','estadoDevolucion','recibidoPor'] },
+      minutos_jugadores: { collection:'minutos_jugadores_privados', fields:['jugador','categoria','fecha','rival','minutos','duracion','responsable','observaciones'] },
       evaluaciones_trimestrales: { collection:'evaluaciones_trimestrales_privadas', fields:['jugador','categoria','temporada','trimestre','valoracion','observaciones','responsable'] },
       analisis_rivales: { collection:'analisis_rivales_privados', fields:["rival","categoria","fecha","sistema","fortalezas","debilidades","estrategia"] },
       planes_entrenamiento: { collection:'planes_entrenamiento_privados', fields:['titulo','categoria','fecha','responsable','estado','descripcion','observaciones','minutosTotal','minutosCalentamiento','minutosPrincipal','minutosVueltaCalma'] },
@@ -2047,6 +2048,7 @@ export default async function handler(req, res) {
         if (String(jugador.nombre).trim() !== datos.jugador) return res.status(400).json({error:'El nombre de la cuota no coincide con el perfil seleccionado.'});
       }
       const requiredByArea = {
+        minutos_jugadores:['jugador','categoria','fecha','rival','minutos','duracion','responsable'],
         evaluaciones_trimestrales:['jugador','categoria','temporada','trimestre','valoracion','responsable'],
         analisis_rivales:['rival','categoria','fecha','estrategia'],
         planes_entrenamiento:['titulo','categoria','fecha','responsable','estado','descripcion'],sanciones_federativas:['jugador','categoria','temporada','referencia','fecha','estado','descripcion'],cuotas:['jugador','importe'],inventario:['articulo','cantidad'],incidencias:['asunto','descripcion'],
@@ -2054,6 +2056,7 @@ export default async function handler(req, res) {
         agenda:['titulo','tipo','fecha'],renovaciones:['jugador','categoria','temporada','estado'],documentacion_jugadores:['jugador','categoria','temporada','documento','estado'],movimientos_jugadores:['jugador','categoria','temporada','tipo','fecha'],disponibilidad_deportiva:['jugador','categoria','temporada','estado','fecha'],seguro_deportivo:['aseguradora','poliza','temporada','estado','fechaVencimiento'],botiquines:['articulo','cantidad','ubicacion','estado']
       };
       if ((requiredByArea[area] || []).some(field => !String(datos[field] || '').trim())) return res.status(400).json({error:'Completa todos los campos obligatorios.'});
+      if (area === 'minutos_jugadores' && (!Number.isInteger(Number(datos.minutos)) || !Number.isInteger(Number(datos.duracion)) || Number(datos.minutos)<0 || Number(datos.duracion)<=0 || Number(datos.duracion)>120 || Number(datos.minutos)>Number(datos.duracion))) return res.status(400).json({error:'Los minutos deben estar entre cero y la duración del partido (máximo 120).'});
       if (['cuotas','economia'].includes(area) && (!Number.isFinite(Number(datos.importe)) || Number(datos.importe) <= 0)) return res.status(400).json({error:'Introduce un importe mayor que cero.'});
       if (['inventario','botiquines'].includes(area) && (!Number.isInteger(Number(datos.cantidad)) || Number(datos.cantidad) < 0)) return res.status(400).json({error:'La cantidad debe ser un número entero igual o superior a cero.'});
       const opcionesPorCampo = {
