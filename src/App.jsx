@@ -12362,7 +12362,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                         <article key={pt.id || `asistencia-${idx}`} className="card" style={{ padding: 14, borderLeft: '4px solid #CAAA35' }}>
                           <div className="tag"><span style={{ color: '#000000', WebkitTextFillColor: '#000000', fontWeight: 900, opacity: 1, visibility: 'visible' }}>{String(pt.categoria || categoriaActiva || '').trim()}</span></div>
                           <div style={{ color: '#f4d36a', fontWeight: 800, marginTop: 7 }}>{fecha} · {pt.hora || 'Hora pendiente'}</div>
-                          <div style={{ color: '#fff', fontWeight: 800, marginTop: 5 }}>{pt.condicion === 'Visitante' ? `${rival} · C.D. Rafael Altamira` : `C.D. Rafael Altamira · ${rival}`}</div>
+                          <div style={{ color: '#fff', fontWeight: 800, marginTop: 5 }}>{pt.condicion === 'Visitante' && <>{rival} · </>}<span style={{color:'#f4d36a'}}>C.D. Rafael Altamira</span>{pt.condicion !== 'Visitante' && <> · {rival}</>}</div>
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
                             <span style={{ padding: '5px 9px', borderRadius: 9, background: 'rgba(34,197,94,.16)', color: '#86efac', fontWeight: 800, fontSize: 12 }}>Asisten: {si.length}</span>
                             <span style={{ padding: '5px 9px', borderRadius: 9, background: 'rgba(239,68,68,.16)', color: '#fca5a5', fontWeight: 800, fontSize: 12 }}>No asisten: {no.length}</span>
