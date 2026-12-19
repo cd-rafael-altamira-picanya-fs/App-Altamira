@@ -16220,6 +16220,36 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
     return()=>{activo=false;};
   },[uid,perfil?.authUid]);
   const registrosTemporada=estado.registros.filter(p=>p&&!p.archivado&&p.medallaId&&p.temporada===temporada);
+  const [errorDescargaCarnet,setErrorDescargaCarnet]=React.useState('');
+  async function descargarCarnetPersonal(){
+    setErrorDescargaCarnet('');
+    if(!uid||perfil?.authUid!==uid||auth.currentUser?.uid!==uid||numeroCarnet?.uid!==uid)return;
+    try{
+      const canvas=document.createElement('canvas');canvas.width=900;canvas.height=1200;
+      const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas no disponible');
+      ctx.fillStyle='#102b4e';ctx.fillRect(0,0,900,1200);ctx.strokeStyle='#caaa35';ctx.lineWidth=8;ctx.strokeRect(20,20,860,1160);
+      ctx.textAlign='center';
+      const texto=(valor,y,tam=32,color='#ffffff')=>{ctx.font='bold '+tam+'px sans-serif';ctx.fillStyle=color;ctx.fillText(String(valor),450,y,810);};
+      const cargar=src=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=src;});
+      const escudo=await cargar('/escudo.png');const escala=Math.min(150/escudo.width,150/escudo.height);ctx.drawImage(escudo,450-escudo.width*escala/2,120,escudo.width*escala,escudo.height*escala);
+      texto('C.D. RAFAEL ALTAMIRA PICANYA',75,35,'#f4d36a');
+      texto('CARNET DIGITAL DE JUGADOR',310,34,'#f4d36a');
+      let foto=null;
+      if(perfil.foto){try{const url=new URL(perfil.foto,location.origin);if(url.origin===location.origin||/^data:image\/(png|jpeg|webp);base64,/i.test(perfil.foto))foto=await cargar(perfil.foto);}catch{}}
+      ctx.save();ctx.beginPath();ctx.arc(450,445,100,0,Math.PI*2);ctx.clip();ctx.fillStyle='#193c65';ctx.fillRect(350,345,200,200);
+      if(foto){const lado=Math.min(foto.width,foto.height);ctx.drawImage(foto,(foto.width-lado)/2,(foto.height-lado)/2,lado,lado,350,345,200,200);}else{ctx.fillStyle='#8199b7';ctx.beginPath();ctx.arc(450,410,36,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(450,530,76,Math.PI,0);ctx.fill();}
+      ctx.restore();ctx.beginPath();ctx.arc(450,445,100,0,Math.PI*2);ctx.stroke();
+      texto(perfil.nombre||'Nombre pendiente',610,42,'#f4d36a');texto(perfil.categoria||'Categoría pendiente',670);texto('Dorsal: '+(perfil.dorsal??'Sin asignar'),730);
+      texto(numeroCarnet.numero,790,30,'#f4d36a');texto('Temporada '+temporada,850);
+      texto(estado.altaClub===true?'Alta en plantilla confirmada al descargar':'Alta pendiente de confirmar',910,28);
+      texto('Copia personal · '+new Date().toLocaleDateString('es-ES'),970,25);
+      texto('No sustituye la licencia federativa',1020,25);texto('UN ESCUDO · UNA FAMILIA · UNA PASIÓN',1120,27,'#f4d36a');
+      if(auth.currentUser?.uid!==uid)return;
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('No se pudo crear el carnet');
+      if(auth.currentUser?.uid!==uid)return;
+      const url=URL.createObjectURL(blob);const enlace=document.createElement('a');enlace.href=url;enlace.download='carnet-altamira.png';document.body.appendChild(enlace);enlace.click();enlace.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    }catch{setErrorDescargaCarnet('No se pudo descargar el carnet. Inténtalo de nuevo.');}
+  }
   const estadisticas=React.useMemo(()=>estado.vinculado?estadisticasCarnetActas(partidos,plantillaCarnet,estado.jugadorId,temporada):null,[estado.vinculado,estado.jugadorId,partidos,plantillaCarnet,temporada]);
   const temporadasCarrera=Array.from(new Set([temporada,...estado.registros.filter(p=>p&&!p.archivado&&p.medallaId&&/^\d{4}\/\d{2}$/.test(String(p.temporada))).map(p=>p.temporada)])).filter(Boolean).sort().reverse();
   return <>{perfil&&(
@@ -16256,6 +16286,9 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
                       <div style={{borderTop:'1px solid #caaa35',paddingTop:10,marginTop:12,color:'#f4d36a',fontSize:11,fontWeight:800}}>UN ESCUDO · UNA FAMILIA · UNA PASIÓN</div>
                     </div>
                     </div>
+                    <button type="button" disabled={numeroCarnet?.uid!==uid} onClick={descargarCarnetPersonal} style={{display:'block',margin:'10px auto',color:'#f4d36a',background:'#193c65',border:'1px solid #caaa35',borderRadius:8,padding:'10px 14px'}}>Descargar carnet (PNG)</button>
+                    <small style={{display:'block',textAlign:'center'}}>Copia personal: guárdala en un lugar privado.</small>
+                    {errorDescargaCarnet&&<p role="alert">{errorDescargaCarnet}</p>}
                     <p style={{fontSize:12,textAlign:'center',marginTop:14,color:'#dbe7f5'}}>Identificación interna del club · No sustituye la licencia federativa ni acredita su vigencia.</p>
                   </section>
   )}
