@@ -16199,6 +16199,16 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
     return()=>{activo=false;cancelar();};
   },[uid]);
   const perfil=perfilCarnet;
+  const [numeroCarnet,setNumeroCarnet]=React.useState(null);
+  React.useEffect(()=>{
+    let activo=true;
+    setNumeroCarnet(null);
+    if(!uid || perfil?.authUid!==uid || auth.currentUser?.uid!==uid || !globalThis.crypto?.subtle)return;
+    globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode('ALTAMIRA-CARNET-v1:'+uid)).then(buffer=>{
+      if(activo)setNumeroCarnet({uid,numero:'ALT-'+Array.from(new Uint8Array(buffer).slice(0,12),b=>b.toString(16).padStart(2,'0')).join('').toUpperCase().match(/.{1,6}/g).join('-')});
+    }).catch(()=>{if(activo)setNumeroCarnet(null);});
+    return()=>{activo=false;};
+  },[uid,perfil?.authUid]);
   const registrosTemporada=estado.registros.filter(p=>p&&!p.archivado&&p.medallaId&&p.temporada===temporada);
   const estadisticas=React.useMemo(()=>estado.vinculado?estadisticasCarnetActas(partidos,plantillaCarnet,estado.jugadorId,temporada):null,[estado.vinculado,estado.jugadorId,partidos,plantillaCarnet,temporada]);
   const temporadasCarrera=Array.from(new Set([temporada,...estado.registros.filter(p=>p&&!p.archivado&&p.medallaId&&/^\d{4}\/\d{2}$/.test(String(p.temporada))).map(p=>p.temporada)])).filter(Boolean).sort().reverse();
@@ -16224,6 +16234,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
                       <strong style={{display:'block',fontSize:'clamp(16px,5vw,23px)',color:'#f4d36a',overflowWrap:'anywhere'}}>{perfil.nombre || 'Nombre pendiente'}</strong>
                       <div style={{margin:'8px auto',padding:'7px 10px',border:'1px solid #8199b7',borderRadius:8,background:'#193c65',color:'#fff'}}>{perfil.categoria || 'Categoría pendiente'}</div>
                       <span style={{color:'#fff',fontSize:13}}>Dorsal: {perfil.dorsal ?? 'Sin asignar'}</span>
+                      <div style={{marginTop:8,fontSize:12,color:'#f4d36a',overflowWrap:'anywhere'}}>N.º de carnet: {numeroCarnet?.uid===uid && perfil.authUid===uid && auth.currentUser?.uid===uid ? numeroCarnet.numero : 'Pendiente de verificar'}</div>
                       {estado.cargando?<small>Cargando hitos acreditados…</small>:estado.error||!estado.vinculado?<small>Estadísticas de premios no disponibles</small>:<div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:6,marginTop:12}}>
                         {[['Reconocimientos',registrosTemporada.length],['Tipos de medallas',new Set(registrosTemporada.map(p=>p.medallaId)).size],['Partidos acreditados',estadisticas?.actas?estadisticas.partidos:'—'],['Goles acreditados',estadisticas?.goles??'—']].map(([titulo,n])=><div key={titulo} style={{padding:8,border:'1px solid #8199b7',borderRadius:8,background:'#193c65'}}><strong style={{display:'block',fontSize:22,color:'#f4d36a'}}>{n}</strong><small>{titulo}</small></div>)}
                         <small style={{gridColumn:'1/-1'}}>Temporada {temporada} · premios activos y actas oficiales identificadas ({estadisticas?.actas??'—'}). Los totales son parciales si faltan actas o datos; — significa sin evidencia suficiente.</small>
