@@ -12427,6 +12427,19 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                             <span style={{ padding: '5px 9px', borderRadius: 9, background: 'rgba(148,163,184,.16)', color: '#cbd5e1', fontWeight: 800, fontSize: 12 }}>{jugadoresCategoriaAsistencia.length ? `Sin respuesta: ${jugadoresSinRespuesta.length} / ${jugadoresCategoriaAsistencia.length}` : 'Sin jugadores en esta categoría'}</span>
                           </div>
                           <div style={{marginTop:12}}><strong>Disponibilidad prevista: {porcentajeDisponibilidad === null ? 'Sin plantilla' : porcentajeDisponibilidad+' %'}</strong><div role="progressbar" aria-label="Disponibilidad prevista" aria-valuenow={porcentajeDisponibilidad ?? 0} style={{height:10,borderRadius:8,background:'rgba(255,255,255,.15)',overflow:'hidden',marginTop:6}}><div style={{height:'100%',width:(porcentajeDisponibilidad ?? 0)+'%',background:'#86efac'}}/></div><small>No equivale a asistencia real.</small></div>
+                          {totalDisponibilidad>0&&(()=>{
+                            const respondidos=totalDisponibilidad-jugadoresSinRespuesta.length;
+                            const porcentaje=Math.round(respondidos*100/totalDisponibilidad);
+                            const conflictos=jugadoresCategoriaAsistencia.filter(j=>si.some(v=>coincideRespuesta(j,v))&&no.some(v=>coincideRespuesta(j,v))).length;
+                            return <section style={{marginTop:10,padding:10,border:'1px solid rgba(202,170,53,.35)',borderRadius:10}}>
+                              <strong style={{color:'#f4d36a'}}>Seguimiento automático de respuestas</strong>
+                              <div>{respondidos} de {totalDisponibilidad} jugadores han respondido · {porcentaje} %</div>
+                              <progress aria-label="Respuestas de disponibilidad" max={100} value={porcentaje} style={{width:'100%',accentColor:'#4ade80'}}/>
+                              {jugadoresSinRespuesta.length>0?<p style={{color:'#f4d36a'}}>Pendientes de confirmar: {jugadoresSinRespuesta.length}</p>:<p style={{color:'#86efac'}}>Toda la plantilla ha respondido.</p>}
+                              {conflictos>0&&<p style={{color:'#fca5a5'}}>Revisar respuestas contradictorias: {conflictos}</p>}
+                              <small>Indicador de disponibilidad, no de asistencia real. No envía avisos automáticamente.</small>
+                            </section>;
+                          })()}
                           <details style={{marginTop:10}}><summary>Filtrar respuestas por estado</summary>{[['si','Asisten'],['no','No asisten']].map(([estado,titulo])=><details key={estado}><summary>{titulo}</summary><div>{validas.filter(v=>v.estado===estado).map(v=><div key={v.actorKey}>{v.nombre || 'Perfil sin nombre'}</div>)}</div></details>)}<details><summary>Sin respuesta</summary>{jugadoresSinRespuesta.map((j,i)=><div key={j.id || i}>{j.nombre}</div>)}</details></details>
 
                           {validas.length > 0 ? (
