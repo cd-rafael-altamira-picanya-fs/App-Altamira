@@ -14618,6 +14618,33 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                      perfilSubtab === 'directiva-seguimiento' ? 'Anotaciones privadas, evolución deportiva y objetivos individuales con revisión del cuerpo técnico.' :
                      'Aquí centralizaremos reuniones, actos y recordatorios, aprovechando la agenda de eventos que ya existe en la aplicación.')}
                   </p>
+                  {perfilSubtab==='directiva-documentos'&&!cargandoAreaDirectiva&&(()=>{
+                    const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+                    const limite=new Date(hoy+'T00:00:00Z');limite.setUTCDate(limite.getUTCDate()+30);
+                    const hasta=limite.toISOString().slice(0,10);
+                    const activos=registrosAreaDirectiva.filter(r=>!r.archivado);
+                    const fechaValida=r=>{const f=String(r.fechaVencimiento||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(f))return false;const d=new Date(f+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===f;};
+                    const vencidos=activos.filter(r=>fechaValida(r)&&r.fechaVencimiento<hoy);
+                    const proximos=activos.filter(r=>fechaValida(r)&&r.fechaVencimiento>=hoy&&r.fechaVencimiento<=hasta);
+                    return <section style={{marginTop:12,padding:12,border:'1px solid #caaa35',borderRadius:12}}>
+                      <h4 style={{color:'#f4d36a'}}>Control de vencimientos documentales</h4>
+                      <div className="gestion-colaboraciones-resumen">
+                        <div><strong style={{color:'#fca5a5'}}>{vencidos.length}</strong><span>Vencidos</span></div>
+                        <div><strong style={{color:'#f4d36a'}}>{proximos.length}</strong><span>Próximos 30 días</span></div>
+                        <div><strong>{activos.filter(r=>!fechaValida(r)).length}</strong><span>Sin fecha válida</span></div>
+                        <div><strong>{activos.filter(r=>!String(r.responsable||'').trim()).length}</strong><span>Sin responsable</span></div>
+                      </div>
+                      <div style={{display:'grid',gap:8,marginTop:10}}>
+                        {[...vencidos,...proximos].sort((a,b)=>a.fechaVencimiento.localeCompare(b.fechaVencimiento)).map(r=><article key={r.id} style={{padding:8,border:'1px solid rgba(202,170,53,.35)',borderRadius:8}}>
+                          <strong>{r.documento||'Documento sin nombre'}</strong>
+                          <p style={{color:r.fechaVencimiento<hoy?'#fca5a5':'#f4d36a',margin:'4px 0'}}>{r.fechaVencimiento<hoy?'Vencido':'Próximo vencimiento'} · {r.fechaVencimiento.split('-').reverse().join('/')}</p>
+                          <span className="info-card-sub">Responsable: {r.responsable||'Sin asignar'}</span>
+                        </article>)}
+                        {!vencidos.length&&!proximos.length&&<p className="info-card-sub">No hay vencimientos próximos ni vencidos entre los registros cargados con fecha válida.</p>}
+                      </div>
+                      <p className="info-card-sub">Revisión de documentos activos cargados (máximo 500). Las fechas ausentes o inválidas requieren revisión; no se envían avisos automáticos.</p>
+                    </section>;
+                  })()}
                   {perfilSubtab==='directiva-economia'&&!cargandoAreaDirectiva&&(()=>{
                     const activos=registrosAreaDirectiva.filter(r=>!r.archivado);
                     const validos=activos.filter(r=>['ingreso','gasto'].includes(r.tipo)&&r.importe!==null&&String(r.importe??'').trim()!==''&&Number.isFinite(Number(r.importe))&&Number(r.importe)>0);
