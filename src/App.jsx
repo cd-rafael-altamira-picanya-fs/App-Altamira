@@ -14618,6 +14618,26 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
 
                 <div className="card form-box" style={{marginTop:12,border:'1px solid rgba(202,170,53,.35)'}}>
                   <div className="info-card-title"><Calendar size={17}/> Partidos pendientes</div>
+                  {(()=>{
+                    const fechaMadrid=d=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+                    const hoy=fechaMadrid(new Date());
+                    const limite=new Date(hoy+'T00:00:00Z');limite.setUTCDate(limite.getUTCDate()+7);
+                    const hasta=limite.toISOString().slice(0,10);
+                    const proximos=resumenPanelDirectiva.partidosPendientes.map(p=>{
+                      const f=String(p.fecha||'').trim();const m=f.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+                      const iso=m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):f.slice(0,10);
+                      const d=new Date(iso+'T00:00:00Z');return {p,iso,valida:/^\d{4}-\d{2}-\d{2}$/.test(iso)&&Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===iso};
+                    }).filter(x=>x.valida&&x.iso>=hoy&&x.iso<=hasta).sort((a,b)=>a.iso.localeCompare(b.iso));
+                    return <section style={{padding:10,marginTop:8,border:'1px solid rgba(202,170,53,.35)',borderRadius:10}}>
+                      <h4 style={{color:'#f4d36a'}}>Recordatorios deportivos · próximos 7 días</h4>
+                      {proximos.map(({p,iso},i)=><article key={p.id||p.codActa||i} style={{padding:'6px 0'}}>
+                        <strong style={{color:'#f4d36a'}}>{iso===hoy?'Hoy':iso.split('-').reverse().join('/')}{p.hora?' · '+p.hora:' · Hora por confirmar'}</strong>
+                        <div>{p.categoria||'Categoría sin indicar'} · {p.rival||'Rival por confirmar'}</div>
+                      </article>)}
+                      {!proximos.length&&<p className="info-card-sub">No hay encuentros con fecha válida en los próximos siete días entre los datos cargados.</p>}
+                      <p className="info-card-sub">Recordatorio visual para Directiva; no envía convocatorias ni notificaciones automáticas.</p>
+                    </section>;
+                  })()}
                   <div className="gestion-colaboraciones-resumen" style={{marginTop:8}}>
                     <div><strong>{resumenPanelDirectiva.partidosPendientes.length}</strong><span>Próximos por disputar</span></div>
                   </div>
