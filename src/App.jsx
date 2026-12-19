@@ -16270,11 +16270,17 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
   React.useEffect(()=>{
     let activo=true;
     setNumeroCarnet(null);
-    if(!uid || perfil?.authUid!==uid || auth.currentUser?.uid!==uid || !globalThis.crypto?.subtle)return;
-    globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode('ALTAMIRA-CARNET-v1:'+uid)).then(buffer=>{
-      if(activo)setNumeroCarnet({uid,numero:'ALT-'+Array.from(new Uint8Array(buffer).slice(0,12),b=>b.toString(16).padStart(2,'0')).join('').toUpperCase().match(/.{1,6}/g).join('-')});
-    }).catch(()=>{if(activo)setNumeroCarnet(null);});
-    return()=>{activo=false;};
+    if(!uid || perfil?.authUid!==uid || !globalThis.crypto?.subtle)return;
+    let intento=0;
+    const cancelar=onAuthStateChanged(auth,usuario=>{
+      const actual=++intento;
+      setNumeroCarnet(null);
+      if(!usuario||usuario.uid!==uid||!usuario.emailVerified)return;
+      globalThis.crypto.subtle.digest('SHA-256',new TextEncoder().encode('ALTAMIRA-CARNET-v1:'+uid)).then(buffer=>{
+        if(activo&&actual===intento&&auth.currentUser?.uid===uid)setNumeroCarnet({uid,numero:'ALT-'+Array.from(new Uint8Array(buffer).slice(0,12),b=>b.toString(16).padStart(2,'0')).join('').toUpperCase().match(/.{1,6}/g).join('-')});
+      }).catch(()=>{if(activo&&actual===intento)setNumeroCarnet(null);});
+    });
+    return()=>{activo=false;cancelar();};
   },[uid,perfil?.authUid]);
   const [qrCarnet,setQrCarnet]=React.useState(null);
   React.useEffect(()=>{
