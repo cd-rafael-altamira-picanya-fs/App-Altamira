@@ -5449,63 +5449,73 @@ function resolverUbicacionPartido(raw, previo, fecha, categoria = '') {
   };
 }
 
-// La ficha de equipo puede incluir solo jornadas pasadas. Consultar el grupo
-// por bloques para no agotar el tiempo de una sola petición a Vercel.
-async function verificarPendientesJuvenil(lista, anteriores, categoria) {
-  const equipo = '905540140';
-  const pendientes = lista.filter(p => p.estado === 'por-jugar' && !esMarcadorValidoPartido(p.resultado));
-  const jornadas = [...new Set(pendientes.map(p => obtenerNumeroJornada(p)).filter(j => j >= 1 && j <= 30))];
-  const oficiales = new Map();
-  for (let i = 0; i < jornadas.length; i += 5) {
-    const bloque = jornadas.slice(i, i + 5);
+// Una sola lectura por jornada para el calendario del club y los resultados del grupo.
+const gruposCalendarioFfcv = {
+  benjamin: {equipo:'904778052', grupo:'905431813', total:22, id:'ffcv_904778052'},
+  alevin: {equipo:'28929097', grupo:'905431799', total:22, id:'ffcv_28929097_alevin'},
+  juvenil: {equipo:'905540140', grupo:'905431686', total:30, id:'ffcv_905540140_juvenil'},
+  valenta: {equipo:'26848', grupo:'905431730', total:14, id:'ffcv_26848_valenta'}
+};
+
+async function calendarioGrupoFfcv(categoria, anteriores, lecturas, progreso) {
+  const cat = normalizarCategoria(categoria);
+  const clave = cat === 'promocion valenta' ? 'valenta' : cat;
+  const {equipo, grupo, total, id} = gruposCalendarioFfcv[clave];
+  const partidos = [], sinConfirmar = [];
+  const previos = anteriores.filter(p => normalizarCategoria(p?.categoria) === cat);
+  for (let inicio = 1; inicio <= total; inicio += 5) {
+    const bloque = Array.from({length:Math.min(5,total-inicio+1)}, (_,i)=>inicio+i);
+    progreso(bloque.at(-1), total);
+    let datos, fallo;
     try {
-      const respuesta = await fetch(ENDPOINT_SINCRONIZAR_PARTIDOS, {
-        method: 'POST', headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({modo:'resultados-liga', categoria, jornadas:bloque, soloCalendario:true, soloAltamira:true}),
-        signal: AbortSignal.timeout(25000)
+      const resp = await fetch(ENDPOINT_SINCRONIZAR_PARTIDOS, {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({modo:'resultados-liga', categoria, jornadas:bloque, soloCalendario:true, soloAltamira:false}),
+        signal:AbortSignal.timeout(25000)
       });
-      if (!respuesta.ok) continue;
-      const datos = await respuesta.json();
-      if (!datos.ok || String(datos.codigos?.grupo) !== '905431686' || String(datos.codigos?.temporada) !== '22') continue;
-      for (const fila of datos.jornadas || []) {
-        const j = Number(fila.jornada);
-        if (!bloque.includes(j) || fila.error || !Array.isArray(fila.partidos)) continue;
-        const delClub = fila.partidos.filter(p => Number(p.jornada) === j &&
-          (String(p.codEquipoLocal) === equipo || String(p.codEquipoVisitante) === equipo));
-        if (delClub.length === 1) oficiales.set(j, delClub[0]);
+      if (!resp.ok) throw Error('HTTP '+resp.status);
+      const d = await resp.json();
+      if (!d.ok || !Array.isArray(d.jornadas) || String(d.codigos?.grupo)!==grupo ||
+          String(d.codigos?.temporada)!=='22' || String(d.codigos?.equipoCodigo)!==equipo)
+        throw Error(d.error || 'Grupo, equipo o temporada sin verificar');
+      datos = d;
+    } catch (e) { fallo = e.name === 'TimeoutError' ? 'Tiempo agotado' : e.message; }
+    for (const j of bloque) {
+      const fila = datos?.jornadas.find(x=>Number(x?.jornada)===j);
+      const error = fallo || fila?.error || (!Array.isArray(fila?.partidos) || !fila.partidos.length || fila.partidos.some(p=>!p || Number(p.jornada)!==j) ? 'Sin partidos' : '');
+      const llave = clave+'-'+j;
+      if (error) {
+        lecturas.set(llave,{jornadas:[{jornada:j,partidos:[],error}]});
+        sinConfirmar.push(j);
+        continue;
       }
-    } catch { /* El informe identifica las jornadas sin verificar. */ }
-  }
-  const sinConfirmar = [];
-  const revisar = new Set(pendientes);
-  const partidos = lista.map(base => {
-    if (!revisar.has(base)) return base;
-    const j = obtenerNumeroJornada(base);
-    const previo = anteriores.find(p => p.categoria === categoria && p.id && p.id === base.id);
-    const p = oficiales.get(j);
-    const local = String(p?.codEquipoLocal) === equipo;
-    const rival = local ? p?.visitante : p?.local;
-    const conflicto = [previo, base].some(x => x?.codActa && p?.codActa && String(x.codActa) !== String(p.codActa));
-    if (!p || !rival || conflicto || !['pendiente','jugado','descanso'].includes(p.estado)) {
-      sinConfirmar.push(j || '?');
-      return previo || base;
+      lecturas.set(llave,{codigos:datos.codigos,jornadas:[fila]});
+      const delClub = fila.partidos.filter(p=>Number(p.jornada)===j &&
+        [String(p.codEquipoLocal),String(p.codEquipoVisitante)].includes(equipo));
+      const p = delClub[0];
+      const local = String(p?.codEquipoLocal)===equipo;
+      const rival = local ? p?.visitante : p?.local;
+      const candidatos = previos.filter(x=>obtenerNumeroJornada(x)===j && /^ffcv_/.test(x.id));
+      const anterior = candidatos[0];
+      if (candidatos.length>1 || delClub.length!==1 || !rival || !['jugado','pendiente','descanso'].includes(p.estado) ||
+          (anterior?.codActa && p.codActa && String(anterior.codActa)!==String(p.codActa))) {
+        sinConfirmar.push(j);
+        continue;
+      }
+      const descanso = p.estado==='descanso';
+      const resultado = descanso ? 'Descansa' : p.estado==='jugado' && esMarcadorValidoPartido(p.resultado) ? p.resultado : '';
+      const pabellon = p.pabellon || p.campo || anterior?.pabellon || '';
+      partidos.push({
+        ...p, categoria, jornada:j, id:anterior?.id || id+'_j'+j,
+        rival:descanso?'Descansa':rival, condicion:descanso?'Descanso':local?'Local':'Visitante',
+        fecha:p.fecha || anterior?.fecha, hora:p.hora || anterior?.hora, pabellon,
+        urlMapa:pabellon && pabellon!==anterior?.pabellon
+          ? 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(pabellon) : anterior?.urlMapa,
+        estado:resultado?'jugados':'por-jugar', resultado
+      });
     }
-    const anterior = previo || base;
-    const descanso = p.estado === 'descanso';
-    const resultado = descanso ? 'Descansa' : p.estado === 'jugado' && esMarcadorValidoPartido(p.resultado) ? p.resultado : '';
-    const pabellon = p.pabellon || p.campo || anterior.pabellon;
-    return {
-      ...base, jornada:j, rival:descanso ? 'Descansa' : rival,
-      condicion:descanso ? 'Descanso' : local ? 'Local' : 'Visitante',
-      fecha:p.fecha || anterior.fecha, hora:p.hora || anterior.hora, pabellon,
-      urlMapa:pabellon && pabellon !== anterior.pabellon
-        ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(pabellon) : anterior.urlMapa,
-      codActa:p.codActa || anterior.codActa, urlPartido:p.urlPartido || anterior.urlPartido,
-      estadoFederativoEspecial:p.estadoFederativoEspecial || '', estadoFederativoOriginal:p.estadoFederativoOriginal || '',
-      estado:resultado ? 'jugados' : 'por-jugar', resultado
-    };
-  });
-  return {partidos, sinConfirmar, total:pendientes.length};
+  }
+  return {partidos,sinConfirmar,total};
 }
 
 function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
@@ -5716,41 +5726,8 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
     const claveId = claveIdPartido(previo, previo.categoria || categoriaActiva);
     if (claveId && vistos.has(claveId)) continue;
 
-    const fechaPrev = String(previo.fecha || '').trim();
-    const { pabellon, urlMapa } = resolverUbicacionPartido(previo, previo, fechaPrev, previo.categoria || categoriaActiva);
-
-    const esDescanso =
-      previo.condicion === 'Descanso' || String(previo.rival || '').toLowerCase() === 'descansa';
-    const resultadoPrevio = String(previo.resultado || '').trim();
-    const resultadoEfectivo = esDescanso
-      ? 'Descansa'
-      : esMarcadorValidoPartido(resultadoPrevio)
-      ? resultadoPrevio
-      : '';
-    const tieneResultadoReal = esDescanso || Boolean(resultadoEfectivo);
-    const estadoFinal = tieneResultadoReal ? 'jugados' : 'por-jugar';
-
-    if (previo.estado !== 'jugados' && estadoFinal === 'jugados') {
-      pasadosAJugadosCount += 1;
-    }
-
-    fusion.push({
-      ...previo,
-      id,
-      pabellon,
-      urlMapa,
-      urlPartido: previo.urlPartido || '',
-      estado: estadoFinal,
-      resultado: estadoFinal === 'jugados' ? resultadoEfectivo : '',
-      actaLocal:
-        estadoFinal === 'jugados' && !esDescanso
-          ? normalizarActaEquipo(previo.actaLocal)
-          : null,
-      actaVisitante:
-        estadoFinal === 'jugados' && !esDescanso
-          ? normalizarActaEquipo(previo.actaVisitante)
-          : null
-    });
+    // Una jornada no confirmada o de otra categoría se conserva íntegra.
+    fusion.push(previo);
   }
 
   return {
@@ -8511,7 +8488,7 @@ export default function App() {
     }
   };
 
-  const sincronizarPartidosDesdeFfcv = useCallback(async (integral = false) => {
+  const sincronizarPartidosDesdeFfcv = useCallback(async (integral = false, lecturas = new Map()) => {
     if (actualizandoPartidosFfcv) return;
     setActualizandoPartidosFfcv(true);
 
@@ -8536,58 +8513,17 @@ export default function App() {
       // de cada categoría aunque otra consulta falle.
       for (const categoria of categoriasSincronizacion) {
         try {
-          const url = URLS_FFCV_POR_CATEGORIA[categoria];
-          const resp = await fetch(ENDPOINT_SINCRONIZAR_PARTIDOS, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ url, categoria, soloCalendario: true }),
-            signal: AbortSignal.timeout(35000)
-          });
-          const data = await resp.json().catch(() => ({}));
-          if (!resp.ok || data?.ok === false) {
-            throw new Error(
-              data?.error ||
-              (Array.isArray(data?.errores) && data.errores[0]) ||
-              `HTTP ${resp.status}`
-            );
-          }
-
-          let entrantes = Array.isArray(data?.partidos) ? data.partidos : [];
-          let revisionJuvenil = '';
-          let parcial = false;
-          if (categoria === 'Juvenil ♂' && entrantes.length) {
-            const revision = await verificarPendientesJuvenil(entrantes, partidosAcumulados, categoria);
-            entrantes = revision.partidos;
-            parcial = revision.sinConfirmar.length > 0;
-            revisionJuvenil = ' · Pendientes contrastados con FFCV: ' + (revision.total - revision.sinConfirmar.length) + '/' + revision.total;
-            if (parcial) errores.push(categoria + ': sin confirmar J' + revision.sinConfirmar.join(', J') + '. Se mantienen los datos disponibles.');
-          }
-          const descargadosFfcv = Number.isFinite(Number(data?.debug?.partidosDetectadosFfcv))
-            ? Number(data.debug.partidosDetectadosFfcv)
-            : entrantes.length;
-          // Una respuesta vacía no elimina los partidos que ya están guardados.
-          // Si tampoco hay calendario de respaldo, se marca como pendiente en vez
-          // de presentar una respuesta vacía como sincronización correcta.
-          if (entrantes.length === 0) {
-            throw new Error('FFCV no devolvió partidos para esta categoría; se conservan los datos existentes.');
-          }
-          if (entrantes.length > 0) {
-            const fusion = fusionarPartidosFfcv(partidosAcumulados, entrantes, categoria);
+          const revision = await calendarioGrupoFfcv(categoria, partidosAcumulados, lecturas, (j,total) =>
+            setProgresoActasCompleto({actual:categoriasSincronizacion.indexOf(categoria)+1,total:4,categoria,detalle:'Calendario hasta J'+j+'/'+total}));
+          const parcial = revision.sinConfirmar.length > 0;
+          if (parcial) errores.push(categoria + ': sin confirmar J' + revision.sinConfirmar.join(', J') + '. Se mantienen los datos disponibles.');
+          if (revision.partidos.length) {
+            const fusion = fusionarPartidosFfcv(partidosAcumulados, revision.partidos, categoria);
             partidosAcumulados = fusion.partidos;
             nuevosTotales += fusion.nuevosCount;
             jugadosTotales += fusion.pasadosAJugadosCount;
           }
-
-          // La clasificación oficial se obtiene al finalizar la revisión de jornadas.
-          // No sustituir tablas válidas con HTML antiguo ni cruzar categorías.
-
-          const detallePartidos = descargadosFfcv === entrantes.length
-            ? `${descargadosFfcv} partidos descargados de FFCV`
-            : `${descargadosFfcv} descargados de FFCV; ${entrantes.length} en el calendario final (incluye respaldo)`;
-          resumen.push(
-            `${parcial ? "⚠" : "✓"} ${categoria}: ${detallePartidos}${revisionJuvenil}` +
-            ', clasificación: consulta oficial al finalizar la revisión'
-          );
+          resumen.push((parcial ? '⚠ ' : '✓ ') + categoria + ': ' + revision.partidos.length + '/' + revision.total + ' jornadas verificadas en FFCV');
         } catch (errorCategoria) {
           const mensaje = errorCategoria?.message || 'Error de consulta';
           errores.push(`${categoria}: ${mensaje}`);
@@ -8596,7 +8532,9 @@ export default function App() {
       }
 
       setPartidosLista(partidosAcumulados);
-      guardarLocalSeguro(CLAVE_PARTIDOS_LOCAL, partidosAcumulados);
+      let falloCalendario = false;
+      try { localStorage.setItem(CLAVE_PARTIDOS_LOCAL, JSON.stringify(partidosAcumulados)); }
+      catch { falloCalendario = true; }
 
       // Publica una copia de solo lectura de la agenda para que el backend
       // pueda calcular recordatorios aunque ningún móvil tenga la app abierta.
@@ -8708,7 +8646,9 @@ export default function App() {
       if (partidosCategoriaActiva.length > 0) {
 }
 
-      const encabezado = errores.length === 0
+      const encabezado = falloCalendario
+        ? 'No se pudo guardar el calendario en el navegador. Comprueba el espacio disponible antes de recargar.'
+        : errores.length === 0
         ? 'Sincronización completa de las cuatro categorías.'
         : `Sincronización terminada con ${errores.length} categoría(s) pendiente(s).`;
       const informe = `${encabezado}\n\n${resumen.join('\n')}\n\n` +
@@ -8722,7 +8662,7 @@ export default function App() {
   }, [actualizandoPartidosFfcv, categoriaActiva, partidosLista, clasificacionesPorCategoria]);
 
 
-  const sincronizarTodasJornadasResultadosFfcv = async (categoria = categoriaResultadosActiva, forzar = false, desdeCompleta = false) => {
+  const sincronizarTodasJornadasResultadosFfcv = async (categoria = categoriaResultadosActiva, forzar = false, desdeCompleta = false, lecturas = null) => {
     if (actualizacionCompletaActasRef.current && !desdeCompleta) return;
     const catNormalizada = normalizarCategoria(categoria || '');
     const prefijo = ['benjamin', 'alevin', 'juvenil', 'valenta'].find(c => catNormalizada.includes(c)) || 'categoria';
@@ -8758,11 +8698,11 @@ export default function App() {
       // Reutilizar jornadas válidas recientes, y consultar por separado las pendientes.
       for (let inicio = 1; inicio <= limite; inicio += 1) {
         setProgresoRankingActas({categoria:categoriaConsultada,jornada:inicio,total:limite});
-        if(reutilizarJornadaFfcv(nuevos[prefijo+'-'+inicio])){jornadasReutilizadas++;ultimaJornadaConPartidos=inicio;continue;}
+        if(!forzar && reutilizarJornadaFfcv(nuevos[prefijo+'-'+inicio])){jornadasReutilizadas++;ultimaJornadaConPartidos=inicio;continue;}
         if(desdeCompleta)setProgresoActasCompleto(prev=>({...prev,detalle:'Jornada '+inicio+'/'+limite}));
         const jornadasBloque = [inicio];
-        let data;
-        for (let intento = 0; intento < 1; intento += 1) {
+        let data = lecturas?.get(prefijo+'-'+inicio);
+        if (!data) {
           const controller = new AbortController();
           const timeout = setTimeout(() => controller.abort(), 25000);
           try {
@@ -8786,14 +8726,11 @@ export default function App() {
               throw error;
             }
             data = respuesta;
-            break;
           } catch (error) {
             data = { jornadas: [{ jornada: inicio, partidos: [], error: error.name === 'AbortError' ? 'Tiempo de espera agotado' : (error.message || 'Error de consulta') }] };
-            break;
           } finally {
             clearTimeout(timeout);
           }
-          await new Promise(resolve => setTimeout(resolve, 1500 * (intento + 1)));
         }
         erroresActas += Array.isArray(data.debugActas?.errores) ? data.debugActas.errores.length : 0;
         const consultado = new Date().toISOString();
@@ -8880,10 +8817,10 @@ export default function App() {
             error: item.error || ''
           };
         }
-        guardarResultados();
+        if (!lecturas || inicio===limite || inicio%5===0) guardarResultados();
         if (!(data.jornadas || []).every(j => j.error)) bloquesCompletados += 1;
         if (actualizacionCompletaActasRef.current && !desdeCompleta) break;
-        if (jornadasConError >= 2 && bloquesCompletados === 0 && jornadasReutilizadas===0) break;
+        if (!lecturas && jornadasConError >= 2 && bloquesCompletados === 0 && jornadasReutilizadas===0) break;
         if (!limitesTemporada[prefijo] && ultimaJornadaConPartidos > 0 && jornadasVaciasSeguidas >= 3) break;
       }
       if (forzar) {
@@ -8966,16 +8903,17 @@ export default function App() {
     actualizacionCompletaActasRef.current = true;
     const categorias=['Benjamín ♂','Alevín ♂','Juvenil ♂','Promoción Valenta ♀'];
     const resumen=[];
+    const lecturas = new Map();
     let informeCalendario='';
     try {
       setProgresoActasCompleto({actual:0,total:4,categoria:'Preparando sincronización'});
       while(sincronizacionResultadosEnCursoRef.current)await new Promise(resolve=>setTimeout(resolve,300));
       setProgresoActasCompleto({actual:0,total:4,categoria:'Calendario y clasificación'});
-      try { informeCalendario=await sincronizarPartidosDesdeFfcv(true) || 'Calendario: sin informe de actualización.'; }
+      try { informeCalendario=await sincronizarPartidosDesdeFfcv(true, lecturas) || 'Calendario: sin informe de actualización.'; }
       catch(error){informeCalendario='Calendario: '+(error?.message || 'Error de consulta')+'. Se conservan los datos existentes.';}
       for(let i=0;i<categorias.length;i++){
         setProgresoActasCompleto({actual:i+1,total:4,categoria:categorias[i]});
-        const r=await sincronizarTodasJornadasResultadosFfcv(categorias[i],true,true);
+        const r=await sincronizarTodasJornadasResultadosFfcv(categorias[i],true,true,lecturas);
         resumen.push(r || {categoria:categorias[i],erroresJornadas:1,erroresActas:0,jornadasRevisadas:0});
       }
       const gruposOficiales={benjamin:'905431813',alevin:'905431799',juvenil:'905431686','promocion valenta':'905431730'};
