@@ -9274,7 +9274,7 @@ export default function App() {
     e.preventDefault();
     const idRaw = identificadorLoginInput.trim();
     const idIntroducido = idRaw.toLowerCase();
-    const pinIntroducido = pinLoginInput.trim();
+    const pinIntroducido = idIntroducido.includes('@') ? pinLoginInput : pinLoginInput.trim();
 
     if (!pinIntroducido) {
       mostrarAlerta('Introduce tu contraseña o PIN.');
@@ -9352,7 +9352,10 @@ export default function App() {
       } catch (error) {
         if (error?.code !== 'auth/user-not-found') {
           const mensajes = {
-            'auth/invalid-credential': 'El correo o la contraseña no son correctos.',
+            'auth/invalid-credential': 'No se ha podido verificar el correo y la contraseña en este entorno. Comprueba los datos o utiliza Recuperar contraseña. Las cuentas de pruebas y producción pueden ser distintas.',
+            'auth/invalid-email': 'Introduce un correo electrónico válido.',
+            'auth/user-disabled': 'Esta cuenta está deshabilitada. Contacta con Directiva.',
+            'permission-denied': 'Tu correo está autenticado, pero Firebase no permite consultar la ficha del club. Contacta con Directiva.',
             'auth/too-many-requests': 'Se han realizado demasiados intentos. Espera un poco y vuelve a probar.',
             'auth/network-request-failed': 'No hay conexión. Comprueba internet e inténtalo de nuevo.'
           };
@@ -9507,7 +9510,7 @@ export default function App() {
 
   const handleReenviarVerificacion = async () => {
     const correo = (correoPendienteVerificacion || identificadorLoginInput).trim().toLowerCase();
-    const clave = pinLoginInput.trim();
+    const clave = pinLoginInput;
     if (!correo || !correo.includes('@')) {
       mostrarAlerta('Escribe el correo de la cuenta que está pendiente de verificación.');
       return;
