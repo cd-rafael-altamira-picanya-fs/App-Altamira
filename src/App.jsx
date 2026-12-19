@@ -15400,6 +15400,8 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 />
 
                 {perfil?.rol === 'Jugador' && perfil.authUid && !perfil.gestionProfileId && <VitrinaPersonalAltamira key={perfil.authUid} uid={perfil.authUid} perfilCarnet={sesionIniciada?perfil:null} temporada={medallasDatos.temporadaActual} plantillaCarnet={plantilla} partidos={partidosEstadisticos} respaldo={obtenerActaRespaldoPorCategoria} detalles={golesPorJugadorHistorial.detallesTemporada} />}
+                <details className="card" style={{padding:14,border:'1px solid #CAAA35'}}>
+                  <summary style={{color:'#f4d36a',fontWeight:800,cursor:'pointer',padding:'8px 0'}}>Más opciones de mi perfil</summary>
                 <details className="card" style={{padding:14}}><summary style={{color:'#f4d36a',fontWeight:800}}>📊 Mi trayectoria deportiva</summary>
 {perfil?.rol === 'Jugador' && <EstadisticasIndividuales perfil={perfil} partidos={partidosEstadisticos} plantilla={plantilla} />}
                 </details>
@@ -15464,6 +15466,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   </div>
                 )}
 
+                </details>
                 {isAdmin && (
                   <div className="card form-box">
                     <div className="info-card-title">
