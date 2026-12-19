@@ -16209,6 +16209,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
                     <div style={{position:'relative',isolation:'isolate',maxWidth:360,margin:'12px auto',padding:'18px 12px',border:'2px solid #caaa35',borderRadius:18,background:'radial-gradient(ellipse at 50% 28%,#345d87,#102b4e 56%,#08172c)',textAlign:'center',color:'#fff',overflow:'hidden'}}>
                       <div aria-hidden="true" style={{position:'absolute',inset:7,border:'1px solid rgba(244,211,106,.35)',borderRadius:12,pointerEvents:'none',zIndex:-1}}/>
                       <small style={{letterSpacing:2,color:'#f4d36a',fontWeight:800}}>ALTAMIRA · PLAYER CARD</small>
+                      <img src="/escudo.png" alt="Escudo oficial del C.D. Rafael Altamira Picanya" width={76} height={76} style={{display:'block',margin:'12px auto 0',objectFit:'contain'}} />
                       <div style={{display:'flex',justifyContent:'center',alignItems:'center',margin:'14px 0 8px'}}>
                         <svg viewBox="0 0 140 140" width="118" height="118" aria-hidden="true">
                           <path d="M47 13L16 32L4 57L29 69L38 53V126H102V53L111 69L136 57L124 32L93 13Q70 32 47 13Z" fill="#204b78" stroke="#f4d36a" strokeWidth="3" strokeLinejoin="round"/>
