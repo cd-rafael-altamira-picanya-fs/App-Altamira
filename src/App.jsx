@@ -14551,6 +14551,27 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
 
                 <div className="card form-box" style={{marginTop:12,border:'1px solid rgba(202,170,53,.35)'}}>
                   <div className="info-card-title"><Trophy size={17}/> Situación de los equipos</div>
+                  {(()=>{
+                    const total=Array.isArray(plantilla)?plantilla.length:0;
+                    const asignadas=Math.max(0,total-resumenPanelDirectiva.jugadoresSinCategoria);
+                    const avisosTotal=Array.isArray(avisos)?avisos.length:0;
+                    const leidos=Math.max(0,avisosTotal-resumenPanelDirectiva.avisosSinLeer);
+                    const indicadores=[{titulo:'Fichas con categoría',n:asignadas,total},{titulo:'Avisos leídos por esta cuenta',n:leidos,total:avisosTotal}];
+                    return <section style={{padding:12,border:'1px solid #caaa35',borderRadius:12,marginTop:10}}>
+                      <h4 style={{color:'#f4d36a'}}>Indicadores generales del club</h4>
+                      <div className="gestion-colaboraciones-resumen">
+                        <div><strong>{resumenPanelDirectiva.equipos.length}</strong><span>Categorías con fichas</span></div>
+                        <div><strong>{resumenPanelDirectiva.partidosPendientes.length}</strong><span>Partidos pendientes</span></div>
+                        <div><strong>{eventosClub.length}</strong><span>Eventos cargados</span></div>
+                      </div>
+                      {indicadores.map(({titulo,n,total})=><div key={titulo} style={{marginTop:10}}>
+                        <div style={{display:'flex',justifyContent:'space-between',gap:8}}><span>{titulo}</span><strong>{total?Math.round(n*100/total)+' %':'Sin datos'}</strong></div>
+                        <progress aria-label={titulo} max={100} value={total?Math.round(n*100/total):0} style={{width:'100%',accentColor:'#4ade80'}}/>
+                        <span className="info-card-sub">{n} de {total}</span>
+                      </div>)}
+                      <p className="info-card-sub">Indicadores de la sesión actual, no una valoración global del rendimiento ni de la lectura de avisos por todos los socios.</p>
+                    </section>;
+                  })()}
                   <button type="button" className="btn-secondary" style={{marginTop:8}} onClick={()=>{
                     const fecha=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
                     const filas=[['C.D. Rafael Altamira · Informe interno de gestión',fecha],['Indicador','Cantidad'],['Fichas de plantilla',plantilla.length],['Fichas sin categoría',resumenPanelDirectiva.jugadoresSinCategoria],['Avisos publicados',avisos.length],['Avisos urgentes',resumenPanelDirectiva.avisosUrgentes],['Avisos sin leer en esta cuenta',resumenPanelDirectiva.avisosSinLeer],['Eventos del club',eventosClub.length],['Partidos pendientes',resumenPanelDirectiva.partidosPendientes.length],...resumenPanelDirectiva.equipos.map(([categoria,cantidad])=>['Fichas · '+categoria,cantidad]),['Alcance','Datos cargados en esta sesión; no es una auditoría completa']];
