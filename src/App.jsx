@@ -14578,6 +14578,25 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 <div className="card form-box" style={{marginTop:12,border:'1px solid rgba(202,170,53,.35)'}}>
                   <section style={{padding:12,border:'1px solid #caaa35',borderRadius:12,marginBottom:12}}>
                     <h4 style={{color:'#f4d36a'}}>Centro inteligente de alertas del club</h4>
+                    {(()=>{
+                      const recomendaciones=[
+                        {nivel:1,titulo:'Revisar comunicaciones urgentes',n:resumenPanelDirectiva.avisosUrgentes,detalle:'Comprobar si requieren actuación o seguimiento.',destino:null},
+                        {nivel:2,titulo:'Confirmar fechas de encuentros',n:resumenPanelDirectiva.partidosPendientes.filter(p=>!p.fechaPanel).length,detalle:'Revisar el calendario y contrastar la información federativa.',destino:null},
+                        {nivel:3,titulo:'Completar categorías de plantilla',n:resumenPanelDirectiva.jugadoresSinCategoria,detalle:'Revisar las fichas antes de utilizar estadísticas por categoría.',destino:null},
+                        {nivel:4,titulo:'Revisar comunicaciones pendientes',n:resumenPanelDirectiva.avisosSinLeer,detalle:'Consultar los avisos no leídos de esta cuenta.',destino:null}
+                      ].filter(x=>x.n>0).sort((a,b)=>a.nivel-b.nivel);
+                      return <details style={{margin:'10px 0',padding:10,border:'1px solid rgba(202,170,53,.35)',borderRadius:10}}>
+                        <summary style={{color:'#f4d36a',fontWeight:800}}>Asistente inteligente de gestión</summary>
+                        {recomendaciones.map(x=><article key={x.nivel} style={{padding:'8px 0'}}>
+                          <strong style={{color:x.nivel===1?'#fca5a5':x.nivel<=3?'#f4d36a':'#93c5fd'}}>{x.titulo} · {x.n}</strong>
+                          <p className="info-card-sub">{x.detalle}</p>
+                        </article>)}
+                        {!recomendaciones.length&&<p style={{color:'#86efac'}}>Sin recomendaciones pendientes según estos cuatro indicadores cargados.</p>}
+                        <p className="info-card-sub">Revisiones complementarias: consulta las tareas, vencimientos documentales y compromisos en sus módulos.</p>
+                        <button type="button" className="btn-rsvp" onClick={()=>setPerfilSubtab('directiva-tareas')}>Revisar tareas y plazos</button>
+                        <p className="info-card-sub">Asistente basado en reglas locales. No utiliza IA externa, no modifica registros y no evalúa datos que no están cargados.</p>
+                      </details>;
+                    })()}
                     {[
                       {titulo:'Avisos marcados urgentes',n:resumenPanelDirectiva.avisosUrgentes,color:'#fca5a5'},
                       {titulo:'Fichas sin categoría',n:resumenPanelDirectiva.jugadoresSinCategoria,color:'#f4d36a'},
