@@ -16239,7 +16239,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
         const respuesta=await fetch('/api/historial-jugadores?tipo=mis-medallas',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
         const datos=await respuesta.json();
         if(!respuesta.ok||!datos.ok)throw Error(datos.error||'No se pudieron cargar los trofeos.');
-        if(activo)setEstado({cargando:false,vinculado:datos.vinculado,altaClub:datos.altaClub===true,jugadorId:datos.vinculado?datos.jugadorId:null,registros:Array.isArray(datos.registros)?datos.registros:[]});
+        if(activo)setEstado({cargando:false,vinculado:datos.vinculado,motivo:datos.motivo,altaClub:datos.altaClub===true,jugadorId:datos.vinculado?datos.jugadorId:null,registros:Array.isArray(datos.registros)?datos.registros:[]});
       }catch(e){if(activo)setEstado({cargando:false,error:e.message,registros:[]});}
     });
     return()=>{activo=false;cancelar();};
@@ -16357,7 +16357,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
                       <div style={{margin:'8px auto',padding:'7px 10px',border:'1px solid #8199b7',borderRadius:8,background:'#193c65',color:'#fff'}}>{perfil.categoria || 'Categoría pendiente'}</div>
                       <span style={{color:'#fff',fontSize:13}}>Dorsal: {perfil.dorsal ?? 'Sin asignar'}</span>
                       <div style={{marginTop:8,fontSize:12,color:'#f4d36a',overflowWrap:'anywhere'}}>N.º de carnet: {numeroCarnet?.uid===uid && perfil.authUid===uid && auth.currentUser?.uid===uid ? numeroCarnet.numero : 'Pendiente de verificar'}</div>
-                      {estado.cargando?<small>Cargando hitos acreditados…</small>:estado.error||!estado.vinculado?<small>Estadísticas de premios no disponibles</small>:<div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:6,marginTop:12}}>
+                      {estado.cargando?<small>Cargando hitos acreditados…</small>:estado.error||!estado.vinculado?<small>{estado.error?'No se pudieron consultar los premios. Vuelve a abrir el carnet.':estado.motivo==='perfil_no_verificado'?'Premios pendientes de verificar la cuenta.':estado.motivo==='vinculo_inconsistente'?'Premios pendientes de revisar la vinculación con Directiva.':'Premios pendientes de vincular la cuenta con la plantilla. Solicita la confirmación a Directiva.'}</small>:<div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:6,marginTop:12}}>
                         {[['Reconocimientos',registrosTemporada.length],['Tipos de medallas',new Set(registrosTemporada.map(p=>p.medallaId)).size],['Partidos acreditados',estadisticas?.actas?estadisticas.partidos:'—'],['Goles acreditados',estadisticas?.goles??'—']].map(([titulo,n])=><div key={titulo} style={{padding:8,border:'1px solid #8199b7',borderRadius:8,background:'#193c65'}}><strong style={{display:'block',fontSize:22,color:'#f4d36a'}}>{n}</strong><small>{titulo}</small></div>)}
                         <small style={{gridColumn:'1/-1'}}>Temporada {temporada} · premios activos y actas oficiales identificadas ({estadisticas?.actas??'—'}). Los totales son parciales si faltan actas o datos; — significa sin evidencia suficiente.</small>
                       </div>}
