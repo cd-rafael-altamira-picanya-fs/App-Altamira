@@ -840,6 +840,42 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, registros: snap.docs.map(item => { const d = item.data(); return { id: item.id, actorProfileId: d.actorProfileId || '', actorRole: d.actorRole || '', action: d.action || '', resource: d.resource || '', createdAt: d.createdAt || null }; }) });
     }
 
+    if (req.method === 'POST' && req.body?.action === 'validar-carnet-privado') {
+      const user=await authorizeAttendance(req,auth,true);
+      if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo gestión autorizada.'});
+      const cred=await db.collection('gestion_seguridad').doc('perfiles').get();
+      if(cred.data()?.credenciales?.[user.management.profileId]?.mustChangePassword!==false)return res.status(403).json({error:'Actualiza primero tu contraseña individual.'});
+      const codigo=String(req.body?.codigo||'').trim();
+      const m=/^ALTAMIRA:CARNET:v1:(ALT-[A-F0-9]{6}(?:-[A-F0-9]{6}){3}):(\d{4}\/\d{2})$/.exec(codigo);
+      if(!m)return res.status(400).json({error:'Código de carnet no válido.'});
+      const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+      const anio=Number(hoy.slice(0,4))-(Number(hoy.slice(5,7))<7?1:0);
+      if(m[2]!==anio+'/'+String(anio+1).slice(-2))return res.status(200).json({ok:true,valido:false,motivo:'Temporada no vigente.'});
+      const perfiles=await db.collection('perfiles').where('rol','==','Jugador').limit(501).get();
+      if(perfiles.size>500)return res.status(409).json({error:'Validación no disponible: límite de fichas superado.'});
+      const coincidencias=perfiles.docs.filter(d=>{
+        const uid=d.data().authUid;
+        return typeof uid==='string'&&uid&&'ALT-'+createHash('sha256').update('ALTAMIRA-CARNET-v1:'+uid).digest('hex').slice(0,24).toUpperCase().match(/.{1,6}/g).join('-')===m[1];
+      });
+      if(coincidencias.length!==1)return res.status(200).json({ok:true,valido:false,motivo:'Carnet no identificado de forma inequívoca.'});
+      const p=coincidencias[0],uid=p.data().authUid;
+      const cuenta=await auth.getUser(uid).catch(()=>null);
+      if(!cuenta||cuenta.disabled||!cuenta.emailVerified)return res.status(200).json({ok:true,valido:false,motivo:'Cuenta no vigente o no verificada.'});
+      const resultado=await db.runTransaction(async tx=>{
+        const perfil=(await tx.get(p.ref)).data();
+        if(perfil?.authUid!==uid||perfil.rol!=='Jugador')return null;
+        const inv=(await tx.get(db.collection('vinculos_convocatorias_perfiles').doc(p.id))).data();
+        const jid=cleanPartidoId(inv?.jugadorId);
+        if(!jid||inv.estado!=='activo')return null;
+        const v=(await tx.get(db.collection('vinculos_convocatorias_privados').doc(jid))).data();
+        const j=(await tx.get(db.collection('plantilla').doc(jid))).data();
+        if(v?.estado!=='activo'||v.perfilId!==p.id||v.authUid!==uid||!j||/directiva|entrenador|reserva|delegado|staff|tecnico/i.test(String(j.rol||''))||!Object.values(CATEGORIAS_RETOS).some(c=>categoriaConvocatoria(c)===categoriaConvocatoria(j.categoria)))return null;
+        return {nombre:String(j.nombre||''),categoria:String(j.categoria||''),dorsal:String(j.dorsal??'')};
+      });
+      await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'validar_carnet',resource:'perfiles',resourceId:p.id});
+      return res.status(200).json(resultado?{ok:true,valido:true,temporada:m[2],jugador:resultado}:{ok:true,valido:false,motivo:'Alta no confirmada.'});
+    }
+
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'mis-medallas') {
 
       const user = await authorizeAttendance(req, auth, false);
