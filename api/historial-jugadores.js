@@ -1860,7 +1860,7 @@ export default async function handler(req, res) {
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'seguimiento-jugadores') {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({error:user.error});
-      if (!['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({error:'Solo Directiva puede consultar el seguimiento de jugadores.'});
+      if (!['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({error:'Solo Directiva y entrenadores autorizados pueden consultar el seguimiento de jugadores.'});
       const jugadorId = String(req.query?.jugadorId || '').trim();
       if (!/^[a-zA-Z0-9_-]{1,180}$/.test(jugadorId)) return res.status(400).json({error:'Selecciona un jugador válido.'});
       const snap = await db.collection('seguimiento_jugadores').where('jugadorId','==',jugadorId).limit(300).get();
@@ -1871,7 +1871,7 @@ export default async function handler(req, res) {
     if (req.method === 'POST' && ['guardar-seguimiento-jugador','archivar-seguimiento-jugador','recuperar-seguimiento-jugador'].includes(String(req.body?.action || ''))) {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({error:user.error});
-      if (!['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({error:'Solo Directiva puede gestionar el seguimiento de jugadores.'});
+      if (!['directiva', 'dani', 'sergio'].includes(user.management?.profileId)) return res.status(403).json({error:'Solo Directiva y entrenadores autorizados pueden gestionar el seguimiento de jugadores.'});
       const registroId = String(req.body?.registroId || '').trim();
       if (req.body.action === 'recuperar-seguimiento-jugador') {
         if (!/^[a-zA-Z0-9_-]{1,180}$/.test(registroId)) return res.status(400).json({error:'El registro seleccionado no es válido.'});
@@ -1911,7 +1911,7 @@ export default async function handler(req, res) {
         detalle:String(raw.detalle||'').trim().slice(0,1500)
       };
       if (!datos.asunto || !datos.detalle || !datos.fecha) return res.status(400).json({error:'Completa el asunto, el detalle y la fecha.'});
-      if (!['observacion','deportivo','asistencia','bienestar','administrativo','reunion'].includes(datos.tipo)) return res.status(400).json({error:'El tipo de seguimiento no es válido.'});
+      if (!['observacion','deportivo','tecnica','tactica','fortaleza','mejora','objetivo','asistencia','bienestar','administrativo','reunion'].includes(datos.tipo)) return res.status(400).json({error:'El tipo de seguimiento no es válido.'});
       if (!['abierto','en_seguimiento','resuelto'].includes(datos.estado)) return res.status(400).json({error:'El estado del seguimiento no es válido.'});
       for (const field of ['fecha','proximaFecha']) {
         if (datos[field]) {
@@ -1930,7 +1930,7 @@ export default async function handler(req, res) {
         if(actual.data()?.archivado) return res.status(409).json({error:'La nota está archivada y no se puede editar.'});
         if(String(actual.data()?.jugadorId||'')!==jugadorId) return res.status(409).json({error:'La nota no pertenece al jugador seleccionado.'});
         await ref.update({datos,actualizadoPor:user.management.nombre,actualizadoEn:FieldValue.serverTimestamp()});
-        await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'editar_registro_directiva', resource:config.collection, resourceId:registroId });
+        await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'editar_seguimiento_jugador', resource:'seguimiento_jugadores', resourceId:registroId });
         return res.status(200).json({ok:true,registroId});
       }
       const ref=collection.doc();
