@@ -7890,7 +7890,7 @@ export default function App() {
         <span className="info-card-sub">Marca el estado de asistencia</span>
       </div>
       <div className="category-bar section-switcher" style={{marginTop:10}} aria-label="Filtrar jugadores por categoría">
-        {CATEGORIAS_VISIBLES_CLUB.map(cat => {
+        {[...CATEGORIAS_VISIBLES_CLUB, ...Array.from(new Set(jugadoresCategoriaRegistroAsistencia.map(j => String(j.categoria || '').trim()).filter(cat => normalizarCategoria(cat) === 'cadete' && !CATEGORIAS_VISIBLES_CLUB.some(c => normalizarCategoria(c) === 'cadete'))))].map(cat => {
           const activa = categoriaSesionAsistencia === cat;
           return <button key={cat} type="button" className={`category-pill ${activa ? 'active' : ''}`} aria-pressed={activa} onClick={() => setCategoriaSesionAsistencia(activa ? '' : cat)}>
             {String(cat).toLowerCase().includes('valenta') ? (
