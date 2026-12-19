@@ -15414,6 +15414,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   <p className="info-card-sub">Pendiente de confirmar: identidad jurídica y contacto del responsable, bases legales por finalidad, destinatarios y proveedores, transferencias internacionales, plazos de conservación y canal formal de derechos. Esta información provisional no sustituye la política definitiva ni constituye una solicitud de consentimiento.</p>
                 </details>
                 {sesionIniciada && esGestionCompartida(perfil?.gestionProfileId) && <PanelGestionAcceso key={perfil.gestionProfileId} auth={auth}/>}
+                {sesionIniciada && esGestionCompartida(perfil?.gestionProfileId) && <ComprobadorCarnetAltamira key={perfil.gestionProfileId}/> }
                 {sesionIniciada && !perfil?.gestionProfileId && <PanelDerechoAcceso key={perfil?.authUid||'acceso'} auth={auth}/>}
                 {sesionIniciada && !perfil?.gestionProfileId && <ConfirmacionCuotasFamiliar key={perfil?.authUid||'familiar'}/>}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelContactoTutor key={perfil.id} perfilId={perfil.id} />}
@@ -16182,6 +16183,43 @@ function estadisticasCarnetActas(partidos,plantilla,jugadorId,temporada){
   const maximo=validas.length?Math.max(...validas.map(([,v])=>v.goles)):null;
   return {actas:filas.length,partidos:filas.filter(f=>f.participo).length,goles:filas.some(f=>f.goles!==null)?filas.reduce((n,f)=>n+(f.goles??0),0):null,maximoGoles:maximo,hatTricks:validas.filter(([,v])=>v.goles>=3).length,evidencias:validas.filter(([,v])=>v.goles===maximo).map(([id,v])=>({id,...v}))};
 }
+function ComprobadorCarnetAltamira(){
+  const [codigo,setCodigo]=React.useState('');
+  const [resultado,setResultado]=React.useState(null);
+  const [cargando,setCargando]=React.useState(false);
+  const [error,setError]=React.useState('');
+  const secuencia=React.useRef(0);
+  React.useEffect(()=>()=>{secuencia.current++;},[]);
+  async function comprobar(e){
+    e.preventDefault();const intento=++secuencia.current;
+    setResultado(null);setError('');setCargando(true);
+    try{
+      const usuario=auth.currentUser;if(!usuario)throw Error('Inicia sesión de nuevo.');
+      const token=await usuario.getIdToken();
+      const respuesta=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'validar-carnet',codigo:codigo.trim()})});
+      const datos=await respuesta.json();
+      if(secuencia.current!==intento||auth.currentUser?.uid!==usuario.uid)return;
+      if(!respuesta.ok||datos.ok!==true)throw Error(datos.error||'No se pudo comprobar el carnet.');
+      setResultado(datos);
+    }catch(e){if(secuencia.current===intento)setError(e.message||'Error de comprobación.');}
+    finally{if(secuencia.current===intento)setCargando(false);}
+  }
+  return <section className="card" aria-label="Validación privada de carnets">
+    <h3 className="info-card-title">Validar carnet digital</h3>
+    <p>Escanea el QR con el lector de tu móvil y copia aquí el código completo.</p>
+    <form onSubmit={comprobar}>
+      <label>Código QR del carnet<input type="text" value={codigo} maxLength={100} autoComplete="off" spellCheck={false} required disabled={cargando} onChange={e=>{setCodigo(e.target.value);setResultado(null);setError('');}} placeholder="ALTAMIRA:CARNET:v1:…"/></label>
+      <button type="submit" className="subtab" disabled={cargando||!codigo.trim()}>{cargando?'Comprobando…':'Comprobar carnet'}</button>
+    </form>
+    {error&&<p role="alert">{error}</p>}
+    {resultado&&<div role="status" style={{marginTop:12,color:resultado.valido?'#86efac':'#fca5a5'}}>
+      <strong>{resultado.valido?'Carnet vigente · alta confirmada':'Carnet no validado'}</strong>
+      {resultado.valido?<p>{resultado.nombre} · {resultado.categoria} · Dorsal {resultado.dorsal||'sin asignar'} · {resultado.temporada}</p>:<p>{resultado.motivo||'No consta una vinculación activa válida.'}</p>}
+      <small>Comprobación interna; no acredita licencia federativa ni identidad del portador.</small>
+    </div>}
+  </section>;
+}
+
 function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,temporada,plantillaCarnet}) {
   const [estado,setEstado]=React.useState({cargando:true,registros:[]});
   React.useEffect(()=>{
