@@ -12370,11 +12370,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                           </div>
                           <div style={{marginTop:12}}><strong>Disponibilidad prevista: {porcentajeDisponibilidad === null ? 'Sin plantilla' : porcentajeDisponibilidad+' %'}</strong><div role="progressbar" aria-label="Disponibilidad prevista" aria-valuenow={porcentajeDisponibilidad ?? 0} style={{height:10,borderRadius:8,background:'rgba(255,255,255,.15)',overflow:'hidden',marginTop:6}}><div style={{height:'100%',width:(porcentajeDisponibilidad ?? 0)+'%',background:'#86efac'}}/></div><small>No equivale a asistencia real.</small></div>
                           <details style={{marginTop:10}}><summary>Filtrar respuestas por estado</summary>{[['si','Asisten'],['no','No asisten']].map(([estado,titulo])=><details key={estado}><summary>{titulo}</summary><div>{validas.filter(v=>v.estado===estado).map(v=><div key={v.actorKey}>{v.nombre || 'Perfil sin nombre'}</div>)}</div></details>)}<details><summary>Sin respuesta</summary>{jugadoresSinRespuesta.map((j,i)=><div key={j.id || i}>{j.nombre}</div>)}</details></details>
-                          {jugadoresSinRespuesta.length > 0 && (
-                            <div className="info-card-sub" style={{ marginTop: 10 }}>
-                              Pendientes de responder: {jugadoresSinRespuesta.map(jugador => jugador.nombre).join(', ')}.
-                            </div>
-                          )}
+
                           {validas.length > 0 ? (
                             <div style={{ display: 'grid', gap: 6, marginTop: 12 }}>
                               {[...validas].sort((a,b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es')).map((respuesta, i) => {
