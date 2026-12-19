@@ -8881,7 +8881,8 @@ export default function App() {
             const codigo=String(p.codActa||'');
             if(!/^\d+$/.test(codigo)){erroresActas++;detallesErrores.push('Jornada '+p.jornada+': sin código de acta');continue;}
             if(vistos.has(codigo))continue;vistos.add(codigo);
-            const plan=planActaFfcv(p);
+            // La sincronización forzada audita todas las actas, incluso las completas en caché.
+            const plan=forzar?'consultar':planActaFfcv(p);
             if(plan==='reutilizada')actasReutilizadas++;
             else if(plan==='parcial' && p.revisionParcialFfcv===1){actasParciales++;describirParcial(p);}
             else pendientes.push({clave,p,codigo});
