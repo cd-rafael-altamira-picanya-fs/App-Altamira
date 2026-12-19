@@ -23,14 +23,27 @@ export default async function handler(req,res){
  try{user=await getAuth(app).verifyIdToken(token.slice(7),true);}catch{return res.status(401).json({error:'Sesión no válida.'});}
  if(!user.uid||user.email_verified!==true)return res.status(403).json({error:'Se requiere una cuenta personal verificada.'});
  const body=req.body||{};
- if(body.action==='gestion-listar'){
+ if(['gestion-listar','gestion-revisar'].includes(body.action)){
   if(user.email_verified!==true||String(user.email||'').toLowerCase()!=='texterdgc@gmail.com')return res.status(403).json({error:'Acceso reservado a gestión.'});
   const session=readManagementCookie(req,process.env.GESTION_SESSION_SECRET,{directiva:'Directiva',dani:'Entrenador',sergio:'Entrenador'});
   if(!session||session.uid!==user.uid||!esGestionCompartida(session.profileId)||String(process.env.GESTION_SESSION_SECRET||'').length<32)return res.status(403).json({error:'Sesión de gestión no válida.'});
   const db=getFirestore(app);
   const record=(await db.collection('gestion_seguridad').doc('perfiles').get()).data()?.credenciales?.[session.profileId];
   if(!record||record.mustChangePassword!==false||(record.sessionVersion||0)!==session.sessionVersion)return res.status(403).json({error:'Sesión revocada o contraseña pendiente.'});
-  const snapshot=await db.collection('rgpd_acceso_solicitudes').where('estado','==','pendiente').limit(50).get();
+  if(body.action==='gestion-revisar'){
+   if(typeof body.id!=='string'||!body.id||body.id.length>128||body.id.includes('/'))return res.status(400).json({error:'Identificador no válido.'});
+   const ref=db.collection('rgpd_acceso_solicitudes').doc(body.id);
+   const audit=db.collection('auditoria_seguridad').doc();
+   const changed=await db.runTransaction(async tx=>{
+    const snap=await tx.get(ref);
+    if(!snap.exists||snap.data().estado!=='pendiente')return false;
+    tx.update(ref,{estado:'en_revision',revisadaEn:FieldValue.serverTimestamp()});
+    tx.create(audit,{actorUid:user.uid,actorProfileId:session.profileId,actorRole:session.rol,action:'revisar_solicitud_acceso',resource:'rgpd_acceso_solicitudes',resourceId:body.id,createdAt:FieldValue.serverTimestamp()});
+    return true;
+   });
+   return res.status(changed?200:409).json({ok:changed});
+  }
+  const snapshot=await db.collection('rgpd_acceso_solicitudes').where('estado','in',['pendiente','en_revision']).limit(50).get();
   await db.collection('auditoria_seguridad').add({actorUid:user.uid,actorProfileId:session.profileId,actorRole:session.rol,action:'listar_solicitudes_acceso',resource:'rgpd_acceso_solicitudes',createdAt:FieldValue.serverTimestamp()});
   return res.status(200).json({ok:true,solicitudes:snapshot.docs.map(doc=>({id:doc.id,estado:doc.data().estado,recibidaEn:doc.data().recibidaEn?.toDate?.().toISOString()||null})),limite:50});
  }
