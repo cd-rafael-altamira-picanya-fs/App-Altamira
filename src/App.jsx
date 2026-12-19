@@ -16283,12 +16283,14 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
     return()=>{activo=false;cancelar();};
   },[uid,perfil?.authUid]);
   const [qrCarnet,setQrCarnet]=React.useState(null);
+  const [errorQrCarnet,setErrorQrCarnet]=React.useState(false);
+  const [reintentoQrCarnet,setReintentoQrCarnet]=React.useState(0);
   React.useEffect(()=>{
-    let activo=true;setQrCarnet(null);
+    let activo=true;setQrCarnet(null);setErrorQrCarnet(false);
     if(numeroCarnet?.uid!==uid||perfil?.authUid!==uid||auth.currentUser?.uid!==uid)return;
-    import('qrcode').then(m=>(m.default||m).toDataURL('ALTAMIRA:CARNET:v1:'+numeroCarnet.numero+':'+temporadaCarnet,{width:240,margin:4,errorCorrectionLevel:'M'})).then(src=>{if(activo)setQrCarnet({uid,temporada:temporadaCarnet,src});}).catch(()=>{if(activo)setQrCarnet(null);});
+    import('qrcode').then(m=>(m.default||m).toDataURL('ALTAMIRA:CARNET:v1:'+numeroCarnet.numero+':'+temporadaCarnet,{width:240,margin:4,errorCorrectionLevel:'M'})).then(src=>{if(activo)setQrCarnet({uid,temporada:temporadaCarnet,src});}).catch(()=>{if(activo){setQrCarnet(null);setErrorQrCarnet(true);}});
     return()=>{activo=false;};
-  },[uid,perfil?.authUid,numeroCarnet,temporadaCarnet]);
+  },[uid,perfil?.authUid,numeroCarnet,temporadaCarnet,reintentoQrCarnet]);
   const qrPersonal=qrCarnet?.uid===uid&&qrCarnet?.temporada===temporadaCarnet&&perfil?.authUid===uid&&auth.currentUser?.uid===uid?qrCarnet.src:null;
   const registrosTemporada=estado.registros.filter(p=>p&&!p.archivado&&p.medallaId&&p.temporada===temporada);
   const [errorDescargaCarnet,setErrorDescargaCarnet]=React.useState('');
@@ -16361,6 +16363,8 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
                         {[['Reconocimientos',registrosTemporada.length],['Tipos de medallas',new Set(registrosTemporada.map(p=>p.medallaId)).size],['Partidos acreditados',estadisticas?.actas?estadisticas.partidos:'—'],['Goles acreditados',estadisticas?.goles??'—']].map(([titulo,n])=><div key={titulo} style={{padding:8,border:'1px solid #8199b7',borderRadius:8,background:'#193c65'}}><strong style={{display:'block',fontSize:22,color:'#f4d36a'}}>{n}</strong><small>{titulo}</small></div>)}
                         <small style={{gridColumn:'1/-1'}}>Temporada {temporada} · premios activos y actas oficiales identificadas ({estadisticas?.actas??'—'}). Los totales son parciales si faltan actas o datos; — significa sin evidencia suficiente.</small>
                       </div>}
+                      {!perfil.foto&&<small style={{display:'block',marginTop:8}}>Sin fotografía registrada en tu perfil.</small>}
+                      {errorQrCarnet&&numeroCarnet?.uid===uid&&<button type="button" className="subtab" onClick={()=>setReintentoQrCarnet(n=>n+1)}>Reintentar generar QR</button>}
                       {qrPersonal&&<div style={{margin:'12px auto'}}><img src={qrPersonal} alt="Código QR del identificador del carnet" width={144} height={144}/><small style={{display:'block'}}>Identificador QR · no acredita por sí solo el alta</small></div>}
                       <div style={{borderTop:'1px solid #caaa35',paddingTop:10,marginTop:12,color:'#f4d36a',fontSize:11,fontWeight:800}}>UN ESCUDO · UNA FAMILIA · UNA PASIÓN</div>
                     </div>
