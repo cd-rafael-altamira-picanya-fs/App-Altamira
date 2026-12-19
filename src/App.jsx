@@ -14551,6 +14551,14 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
 
                 <div className="card form-box" style={{marginTop:12,border:'1px solid rgba(202,170,53,.35)'}}>
                   <div className="info-card-title"><Trophy size={17}/> Situación de los equipos</div>
+                  <button type="button" className="btn-secondary" style={{marginTop:8}} onClick={()=>{
+                    const fecha=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+                    const filas=[['C.D. Rafael Altamira · Informe interno de gestión',fecha],['Indicador','Cantidad'],['Fichas de plantilla',plantilla.length],['Fichas sin categoría',resumenPanelDirectiva.jugadoresSinCategoria],['Avisos publicados',avisos.length],['Avisos urgentes',resumenPanelDirectiva.avisosUrgentes],['Avisos sin leer en esta cuenta',resumenPanelDirectiva.avisosSinLeer],['Eventos del club',eventosClub.length],['Partidos pendientes',resumenPanelDirectiva.partidosPendientes.length],...resumenPanelDirectiva.equipos.map(([categoria,cantidad])=>['Fichas · '+categoria,cantidad]),['Alcance','Datos cargados en esta sesión; no es una auditoría completa']];
+                    const celda=v=>{let t=String(v??'');if(/^[\s]*[=+@-]/.test(t)||/^[\t\r\n]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';};
+                    const blob=new Blob(['\uFEFF'+filas.map(f=>f.map(celda).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+                    const url=URL.createObjectURL(blob);const enlace=document.createElement('a');enlace.href=url;enlace.download='altamira-informe-gestion-'+fecha+'.csv';document.body.appendChild(enlace);enlace.click();enlace.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+                  }}>Descargar informe de gestión (CSV)</button>
+                  <p className="info-card-sub">Informe interno de indicadores agregados, compatible con Excel. No incluye nombres de jugadores ni datos de contacto.</p>
                   <details style={{padding:10,border:'1px solid #caaa35',borderRadius:10,marginTop:8}}>
                     <summary style={{color:'#f4d36a',fontWeight:800}}>📋 Prioridades de gestión</summary>
                     <p className="info-card-sub">Indicadores de esta sesión, sin consultas adicionales ni cambios en los registros.</p>
