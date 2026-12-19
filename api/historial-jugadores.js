@@ -1951,6 +1951,7 @@ export default async function handler(req, res) {
 
 
       inventario: { collection:'inventario_club', fields:['articulo','cantidad','estado','ubicacion','responsable','observaciones','jugador','talla','temporada','fechaEntrega','fechaDevolucion','estadoDevolucion','recibidoPor'] },
+      evaluaciones_trimestrales: { collection:'evaluaciones_trimestrales_privadas', fields:['jugador','categoria','temporada','trimestre','valoracion','observaciones','responsable'] },
       analisis_rivales: { collection:'analisis_rivales_privados', fields:["rival","categoria","fecha","sistema","fortalezas","debilidades","estrategia"] },
       planes_entrenamiento: { collection:'planes_entrenamiento_privados', fields:['titulo','categoria','fecha','responsable','estado','descripcion','observaciones','minutosTotal','minutosCalentamiento','minutosPrincipal','minutosVueltaCalma'] },
       sanciones_federativas: { collection:'sanciones_federativas_privadas', fields:['jugador','categoria','temporada','referencia','codActa','fecha','estado','descripcion'] },
@@ -2046,6 +2047,7 @@ export default async function handler(req, res) {
         if (String(jugador.nombre).trim() !== datos.jugador) return res.status(400).json({error:'El nombre de la cuota no coincide con el perfil seleccionado.'});
       }
       const requiredByArea = {
+        evaluaciones_trimestrales:['jugador','categoria','temporada','trimestre','valoracion','responsable'],
         analisis_rivales:['rival','categoria','fecha','estrategia'],
         planes_entrenamiento:['titulo','categoria','fecha','responsable','estado','descripcion'],sanciones_federativas:['jugador','categoria','temporada','referencia','fecha','estado','descripcion'],cuotas:['jugador','importe'],inventario:['articulo','cantidad'],incidencias:['asunto','descripcion'],
         documentos:['documento'],actas:['reunion','fecha','acuerdos'],colaboradores:['nombre'],economia:['concepto','tipo','importe','fecha'],
@@ -2055,6 +2057,8 @@ export default async function handler(req, res) {
       if (['cuotas','economia'].includes(area) && (!Number.isFinite(Number(datos.importe)) || Number(datos.importe) <= 0)) return res.status(400).json({error:'Introduce un importe mayor que cero.'});
       if (['inventario','botiquines'].includes(area) && (!Number.isInteger(Number(datos.cantidad)) || Number(datos.cantidad) < 0)) return res.status(400).json({error:'La cantidad debe ser un número entero igual o superior a cero.'});
       const opcionesPorCampo = {
+        'evaluaciones_trimestrales.trimestre':['1','2','3'],
+        'evaluaciones_trimestrales.valoracion':['1','2','3','4','5'],
         'analisis_rivales.categoria':["Benjamín","Alevín","Juvenil","Promoción Valenta"],
         'planes_entrenamiento.estado':['borrador','preparado','realizado','cancelado'],
         'sanciones_federativas.estado':['pendiente_verificacion','vigente','cumplida','revocada'],
