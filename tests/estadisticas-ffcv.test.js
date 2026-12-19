@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { golesParaEstadisticas, minutosDelJugador, partidosParaEstadisticas, ordinalGol } from '../src/estadisticas-ffcv.js';
-import { describirPendientesActaFfcv, datosParticipacionActa, planActaFfcv, conservarTarjetasActa } from '../src/actas-ffcv.js';
+import { describirPendientesActaFfcv, datosParticipacionActa, planActaFfcv, reutilizarJornadaFfcv, conservarTarjetasActa } from '../src/actas-ffcv.js';
 
 const equipo = {titulares:[{nombre:'A'}], cuerpoTecnico:[{nombre:'T'}]};
 const base = {estado:'jugados', condicion:'Local', categoria:'Benjamín ♂', jornada:5, codActa:'26577332',
@@ -36,7 +36,7 @@ test('un respaldo no convierte en confirmado un desglose pendiente ni impide su 
   const p={...base,resultado:'1-0',goleadores:{local:goles(1)},goleadoresContrastadosFfcv:false,
     revisionParcialFfcv:1,revisionGolesFfcv:2,actaConsultadaEn:'2026-12-18T00:00:00Z'};
   assert.equal(golesParaEstadisticas(p),null);
-  assert.equal(planActaFfcv(p,Date.parse('2026-12-18T01:00:00Z')),'parcial');
+  assert.equal(planActaFfcv(p,Date.parse('2026-12-18T01:00:00Z')),'consultar');
   assert.equal(planActaFfcv(p,Date.parse('2026-12-18T06:00:00Z')),'consultar');
 });
 test('doblete en el mismo minuto y autogol acreditado únicamente al rival',()=>{
@@ -80,4 +80,12 @@ test('suplencia, minutos y tarjetas se tratan como datos independientes',()=>{
   const t=conservarTarjetasActa(fuente,fuente);
   assert.equal(t.local.length,3);
   assert.deepEqual(t.visitante,[]);
+});
+
+test('una jornada reciente con goles omitidos no se reutiliza',()=>{
+ const ahora=Date.parse('2026-12-18T01:00:00Z');
+ const p={...base,resultado:'3-0',goleadores:{local:goles(2),visitante:[]},actaConsultadaEn:'2026-12-18T00:59:00Z'};
+ assert.equal(planActaFfcv(p,ahora),'consultar');
+ assert.equal(reutilizarJornadaFfcv({consultado:p.actaConsultadaEn,partidos:[p]},ahora),false);
+ assert.equal(reutilizarJornadaFfcv({consultado:p.actaConsultadaEn,partidos:[{...p,goleadores:{local:goles(3),visitante:[]}}]},ahora),true);
 });
