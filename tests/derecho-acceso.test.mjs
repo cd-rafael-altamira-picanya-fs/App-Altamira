@@ -7,3 +7,48 @@ const huellaContacto=createHash('sha256').update(JSON.stringify([contacto.nombre
 const base={uid:'adulto',perfil:{id:'menor',rol:'Jugador',authUid:'jugador'},edad:12,ahora:1000,contacto,revision:{id:'revision',estado:'revision_documental_registrada',contactoId:'principal',huellaContacto},autorizacion:{finalidad:'derecho_acceso_art15',estado:'vigente',representanteUid:'adulto',jugadorUid:'jugador',perfilId:'menor',revisionId:'revision',contactoId:'principal',huellaContacto,caducaEnMs:2000}};
 test('representación válida',()=>assert.equal(representanteAccesoValido(base),true));
 for(const [nombre,cambio] of Object.entries({revocada:{autorizacion:{...base.autorizacion,estado:'revocada'}},caducada:{ahora:2000},mayor:{edad:18},edadNegativa:{edad:-1},otroUid:{uid:'intruso'},otraFinalidad:{autorizacion:{...base.autorizacion,finalidad:'economica'}},sinRevision:{revision:null},contactoAlterado:{contacto:{...contacto,telefono:'111'}},contactoNoVerificado:{contacto:{...contacto,verificado:false}},otroJugador:{perfil:{...base.perfil,id:'otro'}},gestion:{perfil:{...base.perfil,gestionProfileId:'directiva'}},sinAutorizacion:{autorizacion:null}}))test(nombre,()=>assert.equal(representanteAccesoValido({...base,...cambio}),false));
+
+
+import {registrarAutorizacionAcceso,revocarAutorizacionAcceso} from '../server/autorizacion-derecho-acceso.js';
+import {verificarRepresentacionAcceso} from '../server/representacion-derecho-acceso.js';
+function entornoSimulado(){
+ const revisionId='abcdefghijklmnopqrst';
+ const registros=new Map([
+ ['perfiles/menor',{rol:'Jugador',authUid:'jugador'}],
+ ['fechas_nacimiento_privadas/menor',{authUid:'jugador',fechaNacimiento:'2015-01-01',fechaVerificada:'2015-01-01'}],
+ ['revisiones_representacion_privadas/menor/revisiones/'+revisionId,{estado:'revision_documental_registrada',contactoId:'principal',huellaContacto}],
+ ['contactos_tutores_privados/menor',{...contacto}]
+ ]);
+ let n=0;
+ const ref=p=>({path:p,collection:c=>col(p+'/'+c),get:async()=>({exists:registros.has(p),data:()=>registros.get(p)})});
+ const col=p=>({doc:(id='auto'+(++n))=>ref(p+'/'+id)});
+ const db={collection:col,runTransaction:async fn=>fn({get:r=>r.get(),set:(r,d)=>registros.set(r.path,d),create:(r,d)=>{assert.equal(registros.has(r.path),false);registros.set(r.path,d)},update:(r,d)=>registros.set(r.path,{...registros.get(r.path),...d})})};
+ const auth={getUser:async()=>({emailVerified:true,disabled:false,email:'ficticio@example.invalid'})};
+ const actor={uid:'gestion',profileId:'directiva'};
+ const body={perfilId:'menor',representanteUid:'adulto',revisionId,contactoId:'principal',confirmacion:true};
+ const fv={serverTimestamp:()=>0};
+ return {registros,db,auth,actor,body,fv};
+}
+test('integración simulada: conceder, verificar y revocar con historial',async()=>{
+ const {registros,db,auth,actor,body,fv}=entornoSimulado();
+ assert.equal(await verificarRepresentacionAcceso(db,'adulto','menor'),false);
+ assert.equal(await registrarAutorizacionAcceso(db,auth,actor,body,fv),true);
+ assert.equal(await verificarRepresentacionAcceso(db,'adulto','menor'),true);
+ assert.equal(await verificarRepresentacionAcceso(db,'intruso','menor'),false);
+ assert.equal(await revocarAutorizacionAcceso(db,actor,body,fv),true);
+ assert.equal(await verificarRepresentacionAcceso(db,'adulto','menor'),false);
+ assert.equal(await revocarAutorizacionAcceso(db,actor,body,fv),false);
+ assert.equal([...registros.keys()].filter(k=>k.includes('/historial/')).length,1);
+ assert.equal([...registros.keys()].filter(k=>k.startsWith('auditoria_seguridad/')).length,2);
+});
+test('integración simulada: rechazar contacto con verificación no booleana',async()=>{
+ const {registros,db,auth,actor,body,fv}=entornoSimulado();
+ registros.set('contactos_tutores_privados/menor',{...contacto,verificado:'true'});
+ assert.equal(await registrarAutorizacionAcceso(db,auth,actor,body,fv),false);
+ assert.equal(await verificarRepresentacionAcceso(db,'adulto','menor'),false);
+});
+test('integración simulada: rechazar gestión no autorizada y cuenta no verificada',async()=>{
+ const {db,auth,actor,body,fv}=entornoSimulado();
+ assert.equal(await registrarAutorizacionAcceso(db,auth,{...actor,profileId:'jugador'},body,fv),false);
+ assert.equal(await registrarAutorizacionAcceso(db,{getUser:async()=>({emailVerified:false})},actor,body,fv),false);
+});
