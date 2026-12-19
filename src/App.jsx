@@ -4495,11 +4495,10 @@ function golesUnicosRankingLiga(lista) {
     porJugador.set(identidad.clave,jugador);
   }
   return [...porJugador.values()].map(({clave,nombre,variantes})=>{
-    const maximos=new Map();
-    for(const eventos of variantes.values())for(const [minuto,cantidad] of eventos)maximos.set(minuto,Math.max(maximos.get(minuto)||0,cantidad));
-    // Un registro sin minuto puede repetir un evento ya documentado.
-    const sinMinuto=maximos.get('sin-minuto')||0;maximos.delete('sin-minuto');
-    return {clave,nombre,goles:Math.max(sinMinuto,[...maximos.values()].reduce((a,b)=>a+b,0))};
+    // La entrada es una única acta contrastada con el marcador: cada evento cuenta,
+    // incluso sin minuto o con una variante del nombre del mismo goleador.
+    const goles=[...variantes.values()].reduce((total,eventos)=>total+[...eventos.values()].reduce((a,b)=>a+b,0),0);
+    return {clave,nombre,goles};
   });
 }
 
