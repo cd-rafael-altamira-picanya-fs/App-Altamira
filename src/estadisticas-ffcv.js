@@ -12,7 +12,7 @@ export function golesParaEstadisticas(p) {
       (p.actaMarcadorConsultado && marcador(p.actaMarcadorConsultado) !== marcador(p.resultado))) return null;
   const listas = {};
   for (const lado of ['local','visitante']) {
-    const lista = p.goleadores?.[lado] ?? [];
+    const lista = p.goleadores?.[lado];
     if (!Array.isArray(lista) || lista.some(g => !String(g?.nombre ?? '').trim())) return null;
     listas[lado] = lista.map(g => ({ ...g, minutos: String(g.minutos ?? g.minuto ?? ''), ownGoal: golPropiaPuerta(g) }));
   }
