@@ -4833,6 +4833,27 @@ function extraerGoleadoresActaFfcv(fuente, marcador) {
     // colapsar goles legítimos por compartir jugador y minuto.
     const listasInterpretadas = candidatos[lado].map(convertir);
     listas[lado] = listasInterpretadas.sort((a,b) => b.length-a.length || b.filter(g=>g.minutos).length-a.filter(g=>g.minutos).length)[0] || [];
+    // Combinar copias parciales por multiplicidad máxima de cada evento.
+    // No sumar copias repetidas ni colapsar dos goles del mismo minuto.
+    const firma = g => JSON.stringify([normalizarCampo(g.nombre),String(g.minutos||'').trim(),!!g.ownGoal]);
+    const maximos = new Map();
+    for (const lista of listasInterpretadas) {
+      const conteos = new Map();
+      for (const g of lista) {
+        const k = firma(g);
+        const n = (conteos.get(k)||0)+1;
+        conteos.set(k,n);
+        const previo = maximos.get(k);
+        if (!previo || n>previo.n) maximos.set(k,{n,g});
+      }
+    }
+    const combinada = [...maximos.values()].flatMap(({n,g})=>Array.from({length:n},()=>({...g})));
+    const esperado = Number(marcador?.[lado] ?? /^([0-9]+)\\s*[-:]\\s*([0-9]+)$/.exec(String(marcador?.resultado||'').trim())?.[lado==='local'?1:2]);
+    // Solo adoptar la unión si cuadra con el marcador y no hay autogoles
+    // ni minutos ausentes que puedan representar copias del mismo evento.
+    if (combinada.length>listas[lado].length && combinada.length===esperado &&
+        combinada.every(g=>g.minutos&&!g.ownGoal) &&
+        candidatos.local.concat(candidatos.visitante).every(lista=>lista.every(g=>!golPropiaPuerta(g)))) listas[lado]=combinada;
   }
   const partesMarcador = /^(\d{1,2})\s*[-:]\s*(\d{1,2})$/.exec(String(marcador?.resultado || '').trim());
   const marcadorLocal = Number(marcador?.local ?? partesMarcador?.[1]);
