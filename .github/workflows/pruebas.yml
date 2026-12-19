@@ -53,5 +53,7 @@ jobs:
         run: node --test tests/proteccion-api.test.mjs
       - name: Probar coherencia de Firebase aislado
         run: node --test tests/firebase-aislamiento.test.mjs
+      - name: Probar derecho de acceso RGPD
+        run: node --test tests/derecho-acceso.test.mjs
       - name: Compilar aplicacion
         run: npm run build
