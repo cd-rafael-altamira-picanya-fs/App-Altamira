@@ -4144,7 +4144,7 @@ function extraerResultadosJornadaFfcv(html, jornada, categoria) {
 
 const FFCV_RESULTADOS_CATEGORIAS = {
   copa: {
-    etiqueta:'Copa Valenta', grupo:2, equipoCodigo:'26848',
+    etiqueta:'Copa Valenta', grupo:2, equipoCodigo:'26848', competicionCodigo2026:'905432516',
     competicion:/^\s*v\s+la nostra copa valenta futsal\s*$/i
   },
   benjamin: {
@@ -4411,7 +4411,7 @@ async function resolverCodigosCompeticionFfcv(categoria, sesionExistente = null)
     );
     const competiciones = (listadoCompeticiones.competiciones || []).filter(x =>
       String(x.codigo_tipo_juego) === '3' &&
-      String(x.Activa ?? '1') === '1' &&
+      (cfg.etiqueta==='Copa Valenta' ? String(x.codigo)===cfg.competicionCodigo2026 : String(x.Activa ?? '1') === '1') &&
       cfg.competicion.test(normalizarClaveFfcvResolver(x.nombre))
     );
     if (!competiciones.length) {
@@ -5253,15 +5253,15 @@ export default async function handler(req, res) {
         const comps = await consultarApiFfcv(sesionDiagnostico, `api/filtros/competiciones_fetch.php?temporada=${encodeURIComponent(temporada.cod_temporada)}`);
         const cfg = FFCV_RESULTADOS_CATEGORIAS[obtenerClaveCategoriaResultados(categoriaDiagnostico)];
         const candidatas = (comps.competiciones || []).filter(x =>
-          String(x.codigo_tipo_juego) === '3' && String(x.Activa ?? '1') === '1' &&
+          String(x.codigo_tipo_juego) === '3' && (cfg.etiqueta==='Copa Valenta' ? String(x.codigo)===cfg.competicionCodigo2026 : String(x.Activa ?? '1') === '1') &&
           cfg.competicion.test(normalizarClaveFfcvResolver(x.nombre))
         );
         const salida = [];
         for (const comp of candidatas) {
           const gs = await consultarApiFfcv(sesionDiagnostico, `api/filtros/grupos_fetch.php?cod_competicion=${encodeURIComponent(comp.codigo)}`);
-          const gruposValencia = (gs.grupos || []).filter(g => /val[eè]ncia/i.test(String(g.nombre_delegacion || '')));
+          const gruposValencia = (gs.grupos || []).filter(g => cfg.etiqueta==='Copa Valenta' ? /grup[o]?\s*[- ]?\s*2\b/i.test(g.nombre) : /val[eè]ncia/i.test(String(g.nombre_delegacion || '')));
           const gruposVerificados = [];
-          if (String(req.query?.validarequipo || '') === '1' && normalizarClaveFfcvResolver(comp.nombre).includes('lliga promocio valenta futsal')) {
+          if (String(req.query?.validarequipo || '') === '1' && (cfg.etiqueta==='Copa Valenta' || normalizarClaveFfcvResolver(comp.nombre).includes('lliga promocio valenta futsal'))) {
             for (const grupo of gruposValencia) {
               const ruta = 'api/partidos/resultados_por_grupo_jornada_data.php?cod_temporada=' +
                 encodeURIComponent(temporada.cod_temporada) + '&cod_competicion=' +
@@ -5272,8 +5272,8 @@ export default async function handler(req, res) {
                 codigo: grupo.codigo, nombre: grupo.nombre, nombre_delegacion: grupo.nombre_delegacion,
                 contieneAltamira: equipoEstaEnResultadosFfcv(partidos, '26848'),
                 totalPartidos: partidos.length,
-                coincidencias: partidos.filter(p => String(p?.cod_equipo_local || '') === '26848' || String(p?.cod_equipo_visitante || '') === '26848')
-                  .map(p => ({ local: p.nombre_equipo_local, visitante: p.nombre_equipo_visitante, codigoLocal: p.cod_equipo_local, codigoVisitante: p.cod_equipo_visitante }))
+                coincidencias: partidos.filter(p => /altamira/i.test([p.local,p.visitante,p.nombre_equipo_local,p.nombre_equipo_visitante].join(' ')) || String(p?.cod_equipo_local || '') === '26848' || String(p?.cod_equipo_visitante || '') === '26848')
+                  .map(p => ({ local: p.nombre_equipo_local||p.local, visitante: p.nombre_equipo_visitante||p.visitante, fecha:p.fecha,hora:p.hora,codigoLocal: p.cod_equipo_local, codigoVisitante: p.cod_equipo_visitante }))
               });
             }
           }
