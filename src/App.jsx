@@ -5449,6 +5449,65 @@ function resolverUbicacionPartido(raw, previo, fecha, categoria = '') {
   };
 }
 
+// La ficha de equipo puede incluir solo jornadas pasadas. Consultar el grupo
+// por bloques para no agotar el tiempo de una sola petición a Vercel.
+async function verificarPendientesJuvenil(lista, anteriores, categoria) {
+  const equipo = '905540140';
+  const pendientes = lista.filter(p => p.estado === 'por-jugar' && !esMarcadorValidoPartido(p.resultado));
+  const jornadas = [...new Set(pendientes.map(p => obtenerNumeroJornada(p)).filter(j => j >= 1 && j <= 30))];
+  const oficiales = new Map();
+  for (let i = 0; i < jornadas.length; i += 5) {
+    const bloque = jornadas.slice(i, i + 5);
+    try {
+      const respuesta = await fetch(ENDPOINT_SINCRONIZAR_PARTIDOS, {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({modo:'resultados-liga', categoria, jornadas:bloque, soloCalendario:true, soloAltamira:true}),
+        signal: AbortSignal.timeout(25000)
+      });
+      if (!respuesta.ok) continue;
+      const datos = await respuesta.json();
+      if (!datos.ok || String(datos.codigos?.grupo) !== '905431686' || String(datos.codigos?.temporada) !== '22') continue;
+      for (const fila of datos.jornadas || []) {
+        const j = Number(fila.jornada);
+        if (!bloque.includes(j) || fila.error || !Array.isArray(fila.partidos)) continue;
+        const delClub = fila.partidos.filter(p => Number(p.jornada) === j &&
+          (String(p.codEquipoLocal) === equipo || String(p.codEquipoVisitante) === equipo));
+        if (delClub.length === 1) oficiales.set(j, delClub[0]);
+      }
+    } catch { /* El informe identifica las jornadas sin verificar. */ }
+  }
+  const sinConfirmar = [];
+  const revisar = new Set(pendientes);
+  const partidos = lista.map(base => {
+    if (!revisar.has(base)) return base;
+    const j = obtenerNumeroJornada(base);
+    const previo = anteriores.find(p => p.categoria === categoria && p.id && p.id === base.id);
+    const p = oficiales.get(j);
+    const local = String(p?.codEquipoLocal) === equipo;
+    const rival = local ? p?.visitante : p?.local;
+    const conflicto = [previo, base].some(x => x?.codActa && p?.codActa && String(x.codActa) !== String(p.codActa));
+    if (!p || !rival || conflicto || !['pendiente','jugado','descanso'].includes(p.estado)) {
+      sinConfirmar.push(j || '?');
+      return previo || base;
+    }
+    const anterior = previo || base;
+    const descanso = p.estado === 'descanso';
+    const resultado = descanso ? 'Descansa' : p.estado === 'jugado' && esMarcadorValidoPartido(p.resultado) ? p.resultado : '';
+    const pabellon = p.pabellon || p.campo || anterior.pabellon;
+    return {
+      ...base, jornada:j, rival:descanso ? 'Descansa' : rival,
+      condicion:descanso ? 'Descanso' : local ? 'Local' : 'Visitante',
+      fecha:p.fecha || anterior.fecha, hora:p.hora || anterior.hora, pabellon,
+      urlMapa:pabellon && pabellon !== anterior.pabellon
+        ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(pabellon) : anterior.urlMapa,
+      codActa:p.codActa || anterior.codActa, urlPartido:p.urlPartido || anterior.urlPartido,
+      estadoFederativoEspecial:p.estadoFederativoEspecial || '', estadoFederativoOriginal:p.estadoFederativoOriginal || '',
+      estado:resultado ? 'jugados' : 'por-jugar', resultado
+    };
+  });
+  return {partidos, sinConfirmar, total:pendientes.length};
+}
+
 function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
   const listaActual = Array.isArray(actuales) && actuales.length > 0 ? actuales : PARTIDOS_BASE_FFCV;
   const listaEntrante = Array.isArray(entrantes) ? entrantes : [];
@@ -8493,7 +8552,16 @@ export default function App() {
             );
           }
 
-          const entrantes = Array.isArray(data?.partidos) ? data.partidos : [];
+          let entrantes = Array.isArray(data?.partidos) ? data.partidos : [];
+          let revisionJuvenil = '';
+          let parcial = false;
+          if (categoria === 'Juvenil ♂' && entrantes.length) {
+            const revision = await verificarPendientesJuvenil(entrantes, partidosAcumulados, categoria);
+            entrantes = revision.partidos;
+            parcial = revision.sinConfirmar.length > 0;
+            revisionJuvenil = ' · Pendientes contrastados con FFCV: ' + (revision.total - revision.sinConfirmar.length) + '/' + revision.total;
+            if (parcial) errores.push(categoria + ': sin confirmar J' + revision.sinConfirmar.join(', J') + '. Se mantienen los datos disponibles.');
+          }
           const descargadosFfcv = Number.isFinite(Number(data?.debug?.partidosDetectadosFfcv))
             ? Number(data.debug.partidosDetectadosFfcv)
             : entrantes.length;
@@ -8517,7 +8585,7 @@ export default function App() {
             ? `${descargadosFfcv} partidos descargados de FFCV`
             : `${descargadosFfcv} descargados de FFCV; ${entrantes.length} en el calendario final (incluye respaldo)`;
           resumen.push(
-            `✓ ${categoria}: ${detallePartidos}` +
+            `${parcial ? "⚠" : "✓"} ${categoria}: ${detallePartidos}${revisionJuvenil}` +
             ', clasificación: consulta oficial al finalizar la revisión'
           );
         } catch (errorCategoria) {
