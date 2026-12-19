@@ -854,7 +854,10 @@ export default async function handler(req, res) {
       if (vinculo?.estado !== 'activo' || vinculo.perfilId !== perfil.id || vinculo.authUid !== user.uid) return res.status(200).json({ok:true,vinculado:false,registros:[]});
       const snap = await db.collection('medallas_jugadores').where('jugadorId','==',jugadorId).get();
       const registros = snap.docs.filter(d=>!d.data().archivado).map(d=>{const m=d.data();return {id:d.id,medallaId:m.medallaId||'',motivo:m.motivo||'',categoria:m.categoria||'',temporada:m.temporada||'',fecha:m.fecha||'',jugadorNombre:m.jugadorNombre||'',acreditadoManual:m.origen==='manual'&&Boolean(m.concedidoPorPerfil),alcance:m.alcance||'',periodo:m.periodo||'',codActa:m.codActa||'',fechaPartido:m.fechaPartido||'',jornada:m.jornada||'',rival:m.rival||''};});
-      return res.status(200).json({ok:true,vinculado:true,jugadorId,registros});
+      const fichaAlta = await db.collection('plantilla').doc(jugadorId).get();
+      const jugadorAlta = fichaAlta.data();
+      const altaClub = fichaAlta.exists && !/directiva|entrenador|reserva|delegado|staff|tecnico/i.test(String(jugadorAlta?.rol||'')) && Object.values(CATEGORIAS_RETOS).some(c=>categoriaConvocatoria(c)===categoriaConvocatoria(jugadorAlta?.categoria));
+      return res.status(200).json({ok:true,vinculado:true,jugadorId,registros,altaClub});
     }
 
     // Galería interna: solo gestión autorizada o jugador con ficha vinculada activa.
