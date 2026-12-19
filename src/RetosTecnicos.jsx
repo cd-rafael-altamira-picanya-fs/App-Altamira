@@ -92,6 +92,11 @@ export default function RetosTecnicos({temporada,puedeGestionar=false,soloPropio
    <p>Cuatro categorías. Una familia. Un mismo escudo.</p>
    <p style={{fontSize:12}}>Cada acción de compañerismo, superación y juego limpio construye nuestra historia.</p>
    {datos!==null?<div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>{Object.entries(CATEGORIAS_RETOS).filter(([id])=>!puedeGestionar||id===categoria).map(([id,nombre])=>{const logros=new Set(visibles.filter(r=>r.categoria===id&&r.estado==='acreditado'&&['escudo','estrella-union','estrella-esfuerzo','estrella-superacion','estrella-deportividad','estrella-trayectoria'].includes(r.retoId)).map(r=>r.retoId));return <div key={id} style={{padding:8,border:'1px solid #caaa35',borderRadius:8}}><strong style={{color:'#f4d36a'}}>{nombre}</strong><p style={{margin:'6px 0'}}>★ {logros.size} de 6 hitos</p></div>;})}</div>:<small>Consulta los retos para descubrir los hitos acreditados del club.</small>}
+   {datos!==null&&<div style={{margin:'12px 0',padding:10,border:'1px solid #caaa35',borderRadius:10}}>
+    <strong style={{color:'#f4d36a'}}>Nuestro escudo, nuestros valores</strong>
+    {['escudo','estrella-union','estrella-esfuerzo','estrella-superacion','estrella-deportividad','estrella-trayectoria'].map(id=>{const categorias=new Set(visibles.filter(r=>r.retoId===id&&r.estado==='acreditado').map(r=>r.categoria));const total=puedeGestionar?1:Object.keys(CATEGORIAS_RETOS).length;return <div key={id} style={{marginTop:8,textAlign:'left'}}><span>{retoPorId(id)?.nombre||id} · {categorias.size}/{total}</span><progress aria-label={retoPorId(id)?.nombre||id} value={Math.min(categorias.size,total)} max={total} style={{display:'block',width:'100%',accentColor:'#f4d36a'}}/></div>})}
+    <small>Hitos colectivos acreditados de la selección consultada, sin comparar jugadores.</small>
+   </div>}
    <p style={{fontSize:12,marginBottom:0}}>El orgullo de pertenecer no depende de ganar ni de alcanzar todos los hitos.</p>
   </article>}
   {puedeGestionar&&<div style={{display:'grid',gap:8}}>
