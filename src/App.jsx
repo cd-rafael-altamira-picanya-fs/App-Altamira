@@ -1,3 +1,4 @@
+import PanelGestionAcceso from './PanelGestionAcceso.jsx';
 import PanelDerechoAcceso from './PanelDerechoAcceso.jsx';
 import BibliotecaEjercicios from './BibliotecaEjercicios.jsx';
 import { golesParaEstadisticas, partidosParaEstadisticas, ordinalGol, minutosDelJugador } from './estadisticas-ffcv.js';
@@ -15412,6 +15413,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   <p>Puedes solicitar información sobre tus datos, rectificación, supresión, limitación, oposición y portabilidad cuando procedan, así como retirar el consentimiento cuando sea la base del tratamiento. Contacta con Directiva para conocer el procedimiento aplicable. Puedes consultar la autoridad de control en <a href="https://www.aepd.es/" target="_blank" rel="noopener noreferrer">www.aepd.es</a>.</p>
                   <p className="info-card-sub">Pendiente de confirmar: identidad jurídica y contacto del responsable, bases legales por finalidad, destinatarios y proveedores, transferencias internacionales, plazos de conservación y canal formal de derechos. Esta información provisional no sustituye la política definitiva ni constituye una solicitud de consentimiento.</p>
                 </details>
+                {sesionIniciada && esGestionCompartida(perfil?.gestionProfileId) && <PanelGestionAcceso key={perfil.gestionProfileId} auth={auth}/>}
                 {sesionIniciada && !perfil?.gestionProfileId && <PanelDerechoAcceso key={perfil?.authUid||'acceso'} auth={auth}/>}
                 {sesionIniciada && !perfil?.gestionProfileId && <ConfirmacionCuotasFamiliar key={perfil?.authUid||'familiar'}/>}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelContactoTutor key={perfil.id} perfilId={perfil.id} />}
