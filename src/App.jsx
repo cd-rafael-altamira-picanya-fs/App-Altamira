@@ -16282,9 +16282,9 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
     setErrorDescargaCarnet('');
     if(!uid||perfil?.authUid!==uid||auth.currentUser?.uid!==uid||numeroCarnet?.uid!==uid)return;
     try{
-      const canvas=document.createElement('canvas');canvas.width=900;canvas.height=1200;
+      const canvas=document.createElement('canvas');canvas.width=900;canvas.height=1450;
       const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas no disponible');
-      ctx.fillStyle='#102b4e';ctx.fillRect(0,0,900,1200);ctx.strokeStyle='#caaa35';ctx.lineWidth=8;ctx.strokeRect(20,20,860,1160);
+      ctx.fillStyle='#102b4e';ctx.fillRect(0,0,900,1200);ctx.strokeStyle='#caaa35';ctx.lineWidth=8;ctx.strokeRect(20,20,860,1410);
       ctx.textAlign='center';
       const texto=(valor,y,tam=32,color='#ffffff')=>{ctx.font='bold '+tam+'px sans-serif';ctx.fillStyle=color;ctx.fillText(String(valor),450,y,810);};
       const cargar=src=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=src;});
@@ -16300,7 +16300,12 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
       texto(numeroCarnet.numero,790,30,'#f4d36a');texto('Temporada '+temporadaCarnet+' · hasta '+finCarnet,850,27);
       texto(estado.altaClub===true?'Alta en plantilla confirmada al descargar':'Alta pendiente de confirmar',910,28);
       texto('Copia personal · '+new Date().toLocaleDateString('es-ES'),970,25);
-      texto('No sustituye la licencia federativa',1020,25);texto('UN ESCUDO · UNA FAMILIA · UNA PASIÓN',1120,27,'#f4d36a');
+      texto('No sustituye la licencia federativa',1020,25);
+      const generador=await import('qrcode');
+      const qr=await cargar(await (generador.default||generador).toDataURL('ALTAMIRA:CARNET:v1:'+numeroCarnet.numero+':'+temporadaCarnet,{width:240,margin:4,errorCorrectionLevel:'M'}));
+      ctx.drawImage(qr,330,1040,240,240);
+      texto('Validación privada por el club',1320,25);
+      texto('UN ESCUDO · UNA FAMILIA · UNA PASIÓN',1390,27,'#f4d36a');
       if(auth.currentUser?.uid!==uid)return;
       const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('No se pudo crear el carnet');
       if(auth.currentUser?.uid!==uid)return;
