@@ -23,22 +23,24 @@ export default async function handler(req,res){
  try{user=await getAuth(app).verifyIdToken(token.slice(7),true);}catch{return res.status(401).json({error:'Sesión no válida.'});}
  if(!user.uid||user.email_verified!==true)return res.status(403).json({error:'Se requiere una cuenta personal verificada.'});
  const body=req.body||{};
- if(['gestion-listar','gestion-revisar'].includes(body.action)){
+ if(['gestion-listar','gestion-revisar','gestion-resolver'].includes(body.action)){
   if(user.email_verified!==true||String(user.email||'').toLowerCase()!=='texterdgc@gmail.com')return res.status(403).json({error:'Acceso reservado a gestión.'});
   const session=readManagementCookie(req,process.env.GESTION_SESSION_SECRET,{directiva:'Directiva',dani:'Entrenador',sergio:'Entrenador'});
   if(!session||session.uid!==user.uid||!esGestionCompartida(session.profileId)||String(process.env.GESTION_SESSION_SECRET||'').length<32)return res.status(403).json({error:'Sesión de gestión no válida.'});
   const db=getFirestore(app);
   const record=(await db.collection('gestion_seguridad').doc('perfiles').get()).data()?.credenciales?.[session.profileId];
   if(!record||record.mustChangePassword!==false||(record.sessionVersion||0)!==session.sessionVersion)return res.status(403).json({error:'Sesión revocada o contraseña pendiente.'});
-  if(body.action==='gestion-revisar'){
+  if(['gestion-revisar','gestion-resolver'].includes(body.action)){
+   const resolver=body.action==='gestion-resolver';
+   if(resolver&&body.entregaConfirmada!==true)return res.status(400).json({error:'Confirma que la respuesta se ha entregado por un canal seguro.'});
    if(typeof body.id!=='string'||!body.id||body.id.length>128||body.id.includes('/'))return res.status(400).json({error:'Identificador no válido.'});
    const ref=db.collection('rgpd_acceso_solicitudes').doc(body.id);
    const audit=db.collection('auditoria_seguridad').doc();
    const changed=await db.runTransaction(async tx=>{
     const snap=await tx.get(ref);
-    if(!snap.exists||snap.data().estado!=='pendiente')return false;
-    tx.update(ref,{estado:'en_revision',revisadaEn:FieldValue.serverTimestamp()});
-    tx.create(audit,{actorUid:user.uid,actorProfileId:session.profileId,actorRole:session.rol,action:'revisar_solicitud_acceso',resource:'rgpd_acceso_solicitudes',resourceId:body.id,createdAt:FieldValue.serverTimestamp()});
+    if(!snap.exists||snap.data().estado!==(resolver?'en_revision':'pendiente'))return false;
+    tx.update(ref,resolver?{estado:'respondida',respondidaEn:FieldValue.serverTimestamp(),entregaDeclarada:true}:{estado:'en_revision',revisadaEn:FieldValue.serverTimestamp()});
+    tx.create(audit,{actorUid:user.uid,actorProfileId:session.profileId,actorRole:session.rol,action:resolver?'registrar_respuesta_acceso':'revisar_solicitud_acceso',resource:'rgpd_acceso_solicitudes',resourceId:body.id,createdAt:FieldValue.serverTimestamp()});
     return true;
    });
    return res.status(changed?200:409).json({ok:changed});
@@ -59,8 +61,12 @@ export default async function handler(req,res){
  if(body.action!=='solicitar')return res.status(400).json({error:'Acción no válida.'});
  const creada=await db.runTransaction(async tx=>{
  const snap=await tx.get(ref);
- if(snap.exists)return false;
- tx.create(ref,{uid:user.uid,estado:'pendiente',tipo:'acceso_art15',recibidaEn:FieldValue.serverTimestamp()});
+ if(snap.exists){
+  if(snap.data().estado!=='respondida')return false;
+  const historial=ref.collection('historial').doc();
+  tx.create(historial,snap.data());
+  tx.update(ref,{estado:'pendiente',recibidaEn:FieldValue.serverTimestamp(),revisadaEn:null,respondidaEn:null,entregaDeclarada:false});
+ }else tx.create(ref,{uid:user.uid,estado:'pendiente',tipo:'acceso_art15',recibidaEn:FieldValue.serverTimestamp()});
  return true;
  });
  return res.status(creada?201:409).json({ok:creada,mensaje:creada?'Solicitud registrada. Plazo ordinario de respuesta: un mes.':'Ya existe una solicitud registrada; contacta con el club para seguimiento.'});
