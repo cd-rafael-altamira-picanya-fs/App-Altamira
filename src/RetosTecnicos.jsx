@@ -94,6 +94,10 @@ export default function RetosTecnicos({temporada,puedeGestionar=false,soloPropio
    <strong style={{color:'#f4d36a'}}>Mi progreso personal</strong>
    <p>{objetivosCumplidos} de {objetivosActivos.length} objetivos acreditados</p>
    {objetivosActivos.length>0?<><div role="progressbar" aria-label="Objetivos acreditados" aria-valuenow={porcentajeObjetivos} aria-valuemin={0} aria-valuemax={100} style={{height:9,background:'#547092',borderRadius:9,overflow:'hidden'}}><div style={{height:'100%',width:porcentajeObjetivos+'%',background:'#86efac'}}/></div><small>{porcentajeObjetivos}% · {objetivosActivos.length-objetivosCumplidos} pendientes</small></>:<small>Todavía no hay objetivos activos acordados.</small>}
+   {objetivosActivos.filter(r=>r.estado==='planificado').length>0&&<div style={{marginTop:12,padding:10,border:'1px solid #547092',borderRadius:8}}>
+    <strong style={{color:'#f4d36a'}}>Mis próximos objetivos</strong>
+    {objetivosActivos.filter(r=>r.estado==='planificado').map(r=><div key={r.id} style={{marginTop:8}}><strong>{retoPorId(r.retoId)?.nombre||'Objetivo acordado'}</strong><p style={{fontSize:12,margin:'4px 0'}}>{retoPorId(r.retoId)?.criterio||'Consulta el criterio con tu entrenador.'}</p></div>)}
+   </div>}
    <p style={{fontSize:12}}>Los objetivos se acuerdan con el cuerpo técnico. Cada jugador progresa a su ritmo.</p>
   </div>}
   {!individual&&datos!==null&&<div style={{display:'grid',gap:5,margin:'8px 0'}}>
