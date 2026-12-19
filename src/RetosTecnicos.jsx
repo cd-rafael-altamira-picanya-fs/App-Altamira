@@ -80,6 +80,11 @@ export default function RetosTecnicos({temporada,puedeGestionar=false,soloPropio
    <strong style={{color:'#f4d36a'}}>🤝 Espíritu de equipo</strong>
    <p style={{margin:'6px 0'}}>Un equipo, un escudo. Celebramos la unión, el respeto y el esfuerzo colectivo.</p>
    {datos===null?<small>Consulta los retos para conocer los logros acreditados.</small>:['jornada-union','estrella-union','estrella-deportividad','estrella-esfuerzo'].map(id=>{const categorias=new Set(visibles.filter(r=>r.retoId===id&&r.estado==='acreditado').map(r=>r.categoria));const meta=puedeGestionar?1:Object.keys(CATEGORIAS_RETOS).length;return <div key={id} style={{marginTop:8}}><span>{retoPorId(id)?.nombre} · {categorias.size}/{meta} categorías</span><progress aria-label={retoPorId(id)?.nombre} value={Math.min(categorias.size,meta)} max={meta} style={{display:'block',width:'100%',accentColor:'#f4d36a'}}/></div>;})}
+   {datos!==null&&<div style={{marginTop:12,padding:10,border:'1px solid #547092',borderRadius:8}}>
+    <strong style={{color:'#f4d36a'}}>Nuestros hitos de compañerismo</strong>
+    {['jornada-union','estrella-union','estrella-deportividad','estrella-esfuerzo'].map(id=>{const hitos=visibles.filter(r=>r.retoId===id&&r.estado==='acreditado');return <div key={id} style={{padding:'6px 0',borderBottom:'1px solid #547092'}}>{retoPorId(id)?.nombre||id} · {hitos.length} {hitos.length===1?'logro acreditado':'logros acreditados'}</div>})}
+    <p style={{fontSize:12,marginBottom:0}}>Cada gesto suma: anima, ayuda, respeta y celebra el esfuerzo de tus compañeros.</p>
+   </div>}
    <small>Solo logros colectivos acreditados; sin clasificaciones individuales ni premios automáticos.</small>
   </article>}
   {!individual&&<article style={{padding:14,border:'1px solid #caaa35',borderRadius:13,margin:'10px 0',background:'linear-gradient(145deg,#193c65,#091b36)',textAlign:'center'}}>
