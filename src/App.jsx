@@ -15084,6 +15084,12 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 {sesionIniciada && perfil?.rol === 'Jugador' && !perfil?.gestionProfileId && perfil?.authUid && <PanelMisConvocatorias key={perfil.authUid} uid={perfil.authUid} partidos={partidosLista} categoria={perfil.categoria} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelFichaPrivada key={perfil.id} perfilId={perfil.id} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelInformeAsistencia key={perfil.id} perfilId={perfil.id} />}
+                {sesionIniciada && !perfil?.gestionProfileId && <details className="card form-box">
+                  <summary style={{color:'#f4d36a',fontWeight:800}}>👨‍👩‍👧‍👦 Espacio familiar · Vinculación de hijos</summary>
+                  <p>Si tienes varios hijos en el club, solicita a Directiva la revisión individual de cada vínculo familiar.</p>
+                  <p>La verificación de un contacto o una autorización económica no concede acceso a fichas deportivas, asistencia ni documentación.</p>
+                  <small>El selector de hijos permanece deshabilitado hasta que se implanten y comprueben los permisos individuales del servidor.</small>
+                </details>}
                 {sesionIniciada && !perfil?.gestionProfileId && <ConfirmacionCuotasFamiliar key={perfil?.authUid||'familiar'}/>}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelContactoTutor key={perfil.id} perfilId={perfil.id} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelFamiliaresAdicionales key={perfil.id} perfilId={perfil.id} />}
