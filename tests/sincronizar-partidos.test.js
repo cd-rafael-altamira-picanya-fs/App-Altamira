@@ -204,7 +204,11 @@ test('metadatos oficiales del acta conservan competición, grupo, jornada e inst
 test('sincronización incremental reutiliza jornadas cerradas y futuras recientes, nunca errores',async()=>{
  const {reutilizarJornadaFfcv}=await import('../src/actas-ffcv.js');
  const ahora=Date.parse('2026-12-17T05:00:00Z');
- const jornada={consultado:'2026-12-16T05:00:00Z',partidos:[{fecha:'21/11/2026',estado:'jugado'}]};
+ const equipo={titulares:[{nombre:'A'}],cuerpoTecnico:[{nombre:'T'}]};
+ const partido={fecha:'21/11/2026',estado:'jugado',resultado:'1 - 0',actaMarcadorConsultado:'1-0',fuenteActa:'Acta oficial FFCV',revisionDisciplinaActa:3,actaLocal:equipo,actaVisitante:equipo,arbitros:[{nombre:'Árbitro'}],metadatosActa:{pabellon:'Pista'},goleadores:{local:[{nombre:'A',minutos:"9'"}],visitante:[]}};
+ const jornada={consultado:'2026-12-16T05:00:00Z',partidos:[partido]};
+ assert.equal(reutilizarJornadaFfcv({...jornada,partidos:[{fecha:'21/11/2026',estado:'jugado'}]},ahora),false);
+ assert.equal(reutilizarJornadaFfcv({...jornada,partidos:[{...partido,arbitros:null}]},ahora),false);
  assert.equal(reutilizarJornadaFfcv(jornada,ahora),true);
  assert.equal(reutilizarJornadaFfcv({...jornada,error:'HTTP 503'},ahora),false);
  assert.equal(reutilizarJornadaFfcv({...jornada,partidos:[]},ahora),false);
