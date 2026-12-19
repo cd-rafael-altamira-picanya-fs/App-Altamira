@@ -6287,8 +6287,10 @@ export default function App() {
       return 'inicio';
     }
   });
-  const setTab = (nuevaTab) => {
+  const historialPestanas = React.useRef([]);
+  const setTab = (nuevaTab, registrar = true) => {
     const segura = nuevaTab === 'chat' ? 'partidos' : nuevaTab;
+    if (registrar && segura !== tab) historialPestanas.current = [...historialPestanas.current.slice(-39), tab];
     setTabState(segura);
     try {const u=new URL(window.location.href);if(u.searchParams.get('vista')==='patrocinadores'&&segura!=='patrocinadores'){u.searchParams.delete('vista');window.history.replaceState(window.history.state,'',u);}} catch {}
     guardarLocalSeguro('cdra_tab_activa', segura);
@@ -11626,6 +11628,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
 
         <main className="container" style={{ touchAction: "pan-y" }}>
           <form className="card onboarding-form" onSubmit={handleGuardarConfiguracionObligatoria}>
+{forzarOnboarding && (sinDorsalUsuarioActual || perfilJugadorCompleto(perfil)) && <button type="button" className="btn-rsvp" onClick={()=>{setFormPinNuevo('');setFormPinConfirm('');setForzarOnboarding(false);}}>← Volver sin guardar</button>}
             <div className="section-title">
               <KeyRound size={19} /> {editandoEspecial ? `Editar Perfil (${formRol})` : 'Completa tu Perfil de Jugador'}
             </div>
@@ -11755,12 +11758,20 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
             </div>
 
             <button type="submit" className="btn-primary" style={{border:'2px solid #CAAA35'}}>Guardar y Entrar a la App</button>
+{forzarOnboarding && (sinDorsalUsuarioActual || perfilJugadorCompleto(perfil)) && <button type="button" className="btn-rsvp" onClick={()=>{setFormPinNuevo('');setFormPinConfirm('');setForzarOnboarding(false);}}>← Volver sin guardar</button>}
           </form>
         </main>
       </div>
     );
   }
 
+  const volverPantallaAltamira = () => {
+    if (partidoSeleccionadoDetalle) { setPartidoSeleccionadoDetalle(null); return; }
+    if (showForm) { setShowForm(false); setEditandoAvisoId(null); return; }
+    if (tab === 'perfil' && perfilSubtab.startsWith('directiva-')) { setPerfilSubtab('panel-directiva'); return; }
+    const anterior = historialPestanas.current.pop() || 'inicio';
+    setTab(anterior, false);
+  };
   const dorsalCabecera = String(perfil?.dorsal || '').trim();
   const mostrarDorsalCabecera = !sinDorsalUsuarioActual && dorsalCabecera !== '' && dorsalCabecera !== '0';
   const etiquetaUsuarioCabecera = formatearEtiquetaUsuarioCabecera(
@@ -11904,6 +11915,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
         </div>
       </header>
 
+      {(tab !== 'inicio' || showForm || partidoSeleccionadoDetalle) && <div style={{padding:'8px 12px'}} className="navegacion-retorno"><button type="button" className="btn-rsvp" onClick={volverPantallaAltamira}>← Volver atrás</button></div>}
       <nav className="bottom-nav" aria-label="Navegación principal">
         {!sesionIniciada ? (
           <>
