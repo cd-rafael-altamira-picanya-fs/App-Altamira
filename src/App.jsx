@@ -14551,6 +14551,17 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
 
                 <div className="card form-box" style={{marginTop:12,border:'1px solid rgba(202,170,53,.35)'}}>
                   <div className="info-card-title"><Trophy size={17}/> Situación de los equipos</div>
+                  <details style={{padding:10,border:'1px solid #caaa35',borderRadius:10,marginTop:8}}>
+                    <summary style={{color:'#f4d36a',fontWeight:800}}>📋 Prioridades de gestión</summary>
+                    <p className="info-card-sub">Indicadores de esta sesión, sin consultas adicionales ni cambios en los registros.</p>
+                    <div style={{display:'grid',gap:8}}>
+                      <div>Fichas sin categoría: <strong>{resumenPanelDirectiva.jugadoresSinCategoria}</strong></div>
+                      <div>Avisos urgentes cargados: <strong>{resumenPanelDirectiva.avisosUrgentes}</strong></div>
+                      <div>Avisos sin leer en esta cuenta: <strong>{resumenPanelDirectiva.avisosSinLeer}</strong></div>
+                      <div>Partidos pendientes sin fecha interpretada: <strong>{resumenPanelDirectiva.partidosPendientes.filter(p=>!p.fechaPanel).length}</strong></div>
+                    </div>
+                    <button type="button" className="btn-secondary" onClick={()=>setPerfilSubtab('directiva-tareas')}>Consultar tareas de Directiva</button>
+                  </details>
                   {resumenPanelDirectiva.equipos.length ? (
                     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(145px,1fr))',gap:8,marginTop:10}}>
                       {resumenPanelDirectiva.equipos.map(([categoria,cantidad]) => (
