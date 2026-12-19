@@ -4612,6 +4612,15 @@ function ConfirmacionCuotasDirectiva({perfilId,solicitudId}){
     {mensaje&&<p role="status">{mensaje}</p>}
   </details>;
 }
+function EquiposFavoritosAltamira({uid}){
+  const equipos=['Benjamín','Alevín','Juvenil','Promoción Valenta'];
+  const clave='altamira:favoritos:'+uid;
+  const [favoritos,setFavoritos]=useState(()=>{try{const v=JSON.parse(localStorage.getItem(clave)||'[]');return Array.isArray(v)?equipos.filter(e=>v.includes(e)):[];}catch{return [];}});
+  const [mensaje,setMensaje]=useState('');
+  function alternar(e){const siguiente=favoritos.includes(e)?favoritos.filter(x=>x!==e):[...favoritos,e];try{localStorage.setItem(clave,JSON.stringify(siguiente));setFavoritos(siguiente);setMensaje('Preferencias guardadas en este dispositivo.');}catch{setMensaje('No se pudieron guardar las preferencias.');}}
+  return <details className="card form-box"><summary style={{color:'#f4d36a',fontWeight:800}}>⭐ Mis equipos favoritos</summary><p>Elige las categorías que animas. Esta preferencia no concede permisos ni activa avisos.</p><div style={{display:'grid',gap:8}}>{equipos.map(e=><button key={e} type="button" className="btn-rsvp" aria-pressed={favoritos.includes(e)} onClick={()=>alternar(e)}>{favoritos.includes(e)?'★':'☆'} {e}</button>)}</div><p role="status">{mensaje}</p><small>Preferencias privadas de esta cuenta en este navegador.</small></details>;
+}
+
 function ConfirmacionCuotasFamiliar(){
   const [perfilId,setPerfilId]=useState('');
   const [codigo,setCodigo]=useState('');
@@ -15090,6 +15099,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   <p>La verificación de un contacto o una autorización económica no concede acceso a fichas deportivas, asistencia ni documentación.</p>
                   <small>El selector de hijos permanece deshabilitado hasta que se implanten y comprueben los permisos individuales del servidor.</small>
                 </details>}
+                {sesionIniciada && !perfil?.gestionProfileId && perfil?.authUid && <EquiposFavoritosAltamira key={perfil.authUid} uid={perfil.authUid}/>}
                 {sesionIniciada && !perfil?.gestionProfileId && <ConfirmacionCuotasFamiliar key={perfil?.authUid||'familiar'}/>}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelContactoTutor key={perfil.id} perfilId={perfil.id} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelFamiliaresAdicionales key={perfil.id} perfilId={perfil.id} />}
