@@ -14576,6 +14576,25 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 </div>
 
                 <div className="card form-box" style={{marginTop:12,border:'1px solid rgba(202,170,53,.35)'}}>
+                  <section style={{padding:12,border:'1px solid #caaa35',borderRadius:12,marginBottom:12}}>
+                    <h4 style={{color:'#f4d36a'}}>Centro inteligente de alertas del club</h4>
+                    {[
+                      {titulo:'Avisos marcados urgentes',n:resumenPanelDirectiva.avisosUrgentes,color:'#fca5a5'},
+                      {titulo:'Fichas sin categoría',n:resumenPanelDirectiva.jugadoresSinCategoria,color:'#f4d36a'},
+                      {titulo:'Partidos pendientes sin fecha interpretada',n:resumenPanelDirectiva.partidosPendientes.filter(p=>!p.fechaPanel).length,color:'#f4d36a'},
+                      {titulo:'Avisos sin leer en esta cuenta',n:resumenPanelDirectiva.avisosSinLeer,color:'#93c5fd'}
+                    ].map(x=><div key={x.titulo} style={{display:'flex',justifyContent:'space-between',gap:8,padding:'6px 0'}}><span>{x.titulo}</span><strong style={{color:x.n?x.color:'#86efac'}}>{x.n}</strong></div>)}
+                    <h5 style={{color:'#f4d36a'}}>Consultar alertas por apartado</h5>
+                    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:8}}>
+                      {[
+                        ['directiva-tareas','Tareas y plazos'],
+                        ['directiva-documentos','Documentación'],
+                        ['directiva-colaboradores','Colaboradores'],
+                        ['directiva-consumo-firebase','Consumo Firebase']
+                      ].map(([id,titulo])=><button key={id} type="button" className="btn-rsvp" onClick={()=>setPerfilSubtab(id)}>{titulo}</button>)}
+                    </div>
+                    <p className="info-card-sub">Alertas de datos cargados, no auditoría completa. Consulta asistencia y próximos encuentros en sus apartados habituales. Los demás indicadores se calculan al abrir cada módulo; no se consultan en segundo plano ni se envían notificaciones.</p>
+                  </section>
                   <div className="info-card-title"><Trophy size={17}/> Situación de los equipos</div>
                   {(()=>{
                     const total=Array.isArray(plantilla)?plantilla.length:0;
