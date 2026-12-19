@@ -11100,7 +11100,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
         <button className={`nav-btn ${tab === 'plantilla' ? 'active' : ''}`} onClick={() => { setTab('plantilla'); setShowForm(false); setEditandoAvisoId(null); }}><Shield />Plantilla</button>
         <button className={`nav-btn ${tab === 'patrocinadores' ? 'active' : ''}`} onClick={() => { setTab('patrocinadores'); setShowForm(false); setEditandoAvisoId(null); }}><Handshake />Patrocinadores</button>
             <button className={`nav-btn ${tab === 'inscripciones' ? 'active' : ''}`} onClick={() => { setTab('inscripciones'); setShowForm(false); setEditandoAvisoId(null); }}><UserPlus />Inscripción de nuevos jugadores</button>
-        <button className={`nav-btn ${tab === 'perfil' ? 'active' : ''}`} onClick={() => { setTab('perfil'); setShowForm(false); setEditandoAvisoId(null); }}><User />El club</button>
+        <button className={`nav-btn ${tab === 'perfil' ? 'active' : ''}`} onClick={() => { setPerfilSubtab(isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) ? 'panel-directiva' : 'mi-perfil'); setTab('perfil'); setShowForm(false); setEditandoAvisoId(null); }}><User />El club</button>
 
       </nav>
 
@@ -11921,7 +11921,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
             <button className={`nav-btn ${tab === 'plantilla' ? 'active' : ''}`} onClick={() => { setTab('plantilla'); setShowForm(false); setEditandoAvisoId(null); }}><Shield />Plantilla</button>
             <button className={`nav-btn ${tab === 'premios' ? 'active' : ''}`} onClick={() => { setTab('premios'); setShowForm(false); setEditandoAvisoId(null); }}><Award />Premios</button>
             <button className={`nav-btn ${tab === 'patrocinadores' ? 'active' : ''}`} onClick={() => { setTab('patrocinadores'); setShowForm(false); setEditandoAvisoId(null); }}><Handshake />Patrocinadores</button>
-            <button className={`nav-btn ${tab === 'perfil' ? 'active' : ''}`} onClick={() => { setTab('perfil'); setShowForm(false); setEditandoAvisoId(null); }}><User />El club</button>
+            <button className={`nav-btn ${tab === 'perfil' ? 'active' : ''}`} onClick={() => { setPerfilSubtab(isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) ? 'panel-directiva' : 'mi-perfil'); setTab('perfil'); setShowForm(false); setEditandoAvisoId(null); }}><User />El club</button>
           </>
         )}
       </nav>
