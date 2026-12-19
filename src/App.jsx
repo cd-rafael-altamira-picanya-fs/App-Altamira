@@ -16210,7 +16210,10 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
                       <div aria-hidden="true" style={{position:'absolute',inset:7,border:'1px solid rgba(244,211,106,.35)',borderRadius:12,pointerEvents:'none',zIndex:-1}}/>
                       <small style={{letterSpacing:2,color:'#f4d36a',fontWeight:800}}>ALTAMIRA · PLAYER CARD</small>
                       <img src="/escudo.png" alt="Escudo oficial del C.D. Rafael Altamira Picanya" width={76} height={76} style={{display:'block',margin:'12px auto 0',objectFit:'contain'}} />
-                      <div style={{display:'flex',justifyContent:'center',alignItems:'center',margin:'14px 0 8px'}}>
+                      <div style={{display:'flex',justifyContent:'center',alignItems:'center',gap:12,margin:'14px 0 8px'}}>
+                        <div style={{width:96,height:96,flexShrink:0,border:'2px solid #caaa35',borderRadius:'50%',overflow:'hidden',background:'#193c65',display:'grid',placeItems:'center'}}>
+                          {perfil.authUid===uid && auth.currentUser?.uid===uid && perfil.foto ? <img src={perfil.foto} alt="Mi fotografía de perfil" width={92} height={92} style={{width:'100%',height:'100%',objectFit:'cover'}} /> : <svg viewBox="0 0 96 96" width="92" height="92" aria-label="Sin fotografía de perfil"><circle cx="48" cy="33" r="17" fill="#8199b7"/><path d="M14 88V80a34 34 0 0 1 68 0v8" fill="#8199b7"/></svg>}
+                        </div>
                         <svg viewBox="0 0 140 140" width="118" height="118" aria-hidden="true">
                           <path d="M47 13L16 32L4 57L29 69L38 53V126H102V53L111 69L136 57L124 32L93 13Q70 32 47 13Z" fill="#204b78" stroke="#f4d36a" strokeWidth="3" strokeLinejoin="round"/>
                           <path d="M47 13Q70 49 93 13M38 119H102" stroke="#d4af37" strokeWidth="3" fill="none"/>
