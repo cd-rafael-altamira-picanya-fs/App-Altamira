@@ -249,6 +249,41 @@ export default async function handler(req, res) {
   try {
     const { auth, db } = services();
 
+    // Validación privada del identificador QR; no modifica fichas ni crea colecciones.
+    if(req.method==='POST'&&req.body?.action==='validar-carnet'){
+      const user=await authorizeAttendance(req,auth,true);
+      if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Validación reservada a Directiva y entrenadores.'});
+      const codigo=typeof req.body.codigo==='string'?req.body.codigo.trim():'';
+      const m=/^ALTAMIRA:CARNET:v1:(ALT-(?:[A-F0-9]{6}-){3}[A-F0-9]{6}):(\d{4}\/\d{2})$/.exec(codigo);
+      if(!m)return res.status(400).json({error:'Código de carnet incorrecto.'});
+      const partes=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Madrid',year:'numeric',month:'numeric'}).formatToParts(new Date());
+      const year=Number(partes.find(p=>p.type==='year').value)-(Number(partes.find(p=>p.type==='month').value)<7?1:0);
+      const temporada=year+'/'+String(year+1).slice(-2);
+      if(m[2]!==temporada)return res.status(200).json({ok:true,valido:false,motivo:'Temporada no vigente.'});
+      const resultado=await db.runTransaction(async tx=>{
+        const perfiles=await tx.get(db.collection('perfiles').where('rol','==','Jugador').limit(1001));
+        if(perfiles.size>1000)return {indeterminado:true};
+        const candidatos=perfiles.docs.filter(p=>{
+          const uid=p.data().authUid;
+          if(typeof uid!=='string'||!uid)return false;
+          const numero='ALT-'+createHash('sha256').update('ALTAMIRA-CARNET-v1:'+uid).digest('hex').slice(0,24).toUpperCase().match(/.{1,6}/g).join('-');
+          return numero===m[1];
+        });
+        if(candidatos.length!==1)return {valido:false};
+        const perfil=candidatos[0],uid=perfil.data().authUid;
+        const inv=(await tx.get(db.collection('vinculos_convocatorias_perfiles').doc(perfil.id))).data();
+        const jugadorId=cleanPartidoId(inv?.jugadorId);
+        if(!jugadorId||inv?.estado!=='activo')return {valido:false};
+        const v=(await tx.get(db.collection('vinculos_convocatorias_privados').doc(jugadorId))).data();
+        const j=(await tx.get(db.collection('plantilla').doc(jugadorId))).data();
+        if(v?.estado!=='activo'||v.perfilId!==perfil.id||v.authUid!==uid||!j||/directiva|entrenador|reserva|delegado|staff|tecnico/i.test(String(j.rol||''))||!Object.values(CATEGORIAS_RETOS).some(c=>categoriaConvocatoria(c)===categoriaConvocatoria(j.categoria)))return {valido:false};
+        return {valido:true,temporada,nombre:String(j.nombre||'').slice(0,120),categoria:String(j.categoria||'').slice(0,60),dorsal:String(j.dorsal??'').slice(0,8)};
+      });
+      if(resultado.indeterminado)return res.status(503).json({error:'No se pudo completar la comprobación dentro del límite de consulta.'});
+      return res.status(200).json({ok:true,...resultado});
+    }
+
+
     // La confirmación de familiares permanece desactivada hasta verificar un Firebase aislado de pruebas.
     if (req.method === 'POST' && ['preparar-confirmacion-cuotas-familiar','aceptar-confirmacion-cuotas-familiar'].includes(req.body?.action)) {
       const proyecto = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || '{}').project_id;
