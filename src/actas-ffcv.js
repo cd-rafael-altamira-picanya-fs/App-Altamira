@@ -159,8 +159,10 @@ export function fechaFfcvISO(valor){
  const m=/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(t);
  return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'): /^\d{4}-\d{2}-\d{2}$/.test(t)?t:'';
 }
+const requiereRevisionGolesFfcv=p=>['jugado','jugados','finalizado','disputado'].includes(String(p?.estado||'').toLowerCase())&&!p.estadoFederativoEspecial&&(p.goleadoresContrastadosFfcv===false||!golesCoincidenMarcadorFfcv(p.goleadores,p.resultado));
 export function reutilizarJornadaFfcv(item,ahora=Date.now()){
  if(!item||item.error||!Array.isArray(item.partidos)||!item.partidos.length)return false;
+ if(item.partidos.some(requiereRevisionGolesFfcv))return false;
  const edad=ahora-Date.parse(item.consultado||'');
  if(!Number.isFinite(edad)||edad<0)return false;
  const fechas=item.partidos.filter(p=>p.estado!=='descanso').map(p=>Date.parse(fechaFfcvISO(p.fecha)));
@@ -193,6 +195,7 @@ export function actaConDatosBasicosFfcv(p){
 }
 export function planActaFfcv(p,ahora=Date.now()){
  const marcador=v=>String(v||'').replace(/\s/g,'').replace(/[:–]/g,'-');
+ if(requiereRevisionGolesFfcv(p))return 'consultar';
  if(p?.revisionParcialFfcv===1&&!actaConDatosBasicosFfcv(p)&&p?.revisionGolesFfcv!==2)return 'consultar';
  if(p?.actaMarcadorConsultado&&marcador(p.actaMarcadorConsultado)!==marcador(p.resultado))return 'consultar';
  const edad=ahora-Date.parse(p?.actaConsultadaEn||'');
