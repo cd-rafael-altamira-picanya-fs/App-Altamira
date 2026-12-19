@@ -15397,6 +15397,14 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 <details className="card" style={{padding:14,border:'1px solid rgba(202,170,53,.45)'}}>
                   <summary style={{color:'#f4d36a',fontWeight:800}}>Privacidad y protección de datos</summary>
                   <p><strong>Información provisional · pendiente de validación por el club</strong></p>
+                  <section style={{padding:10,border:'1px solid rgba(202,170,53,.35)',borderRadius:8}}>
+                    <h4 style={{color:'#f4d36a'}}>Responsable del tratamiento</h4>
+                    <p>Entidad deportiva asociada a la aplicación: C.D. Rafael Altamira Picanya F.S.</p>
+                    <p className="info-card-sub">Identidad jurídica del responsable: pendiente de confirmación oficial.</p>
+                    <p className="info-card-sub">NIF, domicilio y contacto de privacidad: pendientes de confirmación oficial.</p>
+                    <p className="info-card-sub">Delegado de protección de datos: pendiente de determinar si procede su designación y, en su caso, publicar su contacto.</p>
+                    <p>Mientras se valida esta información, consulta a Directiva por los canales habituales del club. No envíes documentos de identidad ni información sensible por canales no verificados.</p>
+                  </section>
                   <p>App Altamira trata información de cuentas, fichas deportivas, asistencia, competiciones y gestión del club. Según las funciones utilizadas, puede tratar fechas de nacimiento, contactos familiares y autorizaciones.</p>
                   <p>La finalidad de estas funciones es organizar la actividad deportiva, gestionar la participación y las comunicaciones del club. Los datos privados deben limitarse a las personas autorizadas y a lo necesario para cada finalidad.</p>
                   <p>Los menores requieren especial protección. Una solicitud familiar aprobada no habilita por sí sola el acceso a su ficha privada. No introduzcas diagnósticos médicos ni información sensible innecesaria en campos de texto.</p>
