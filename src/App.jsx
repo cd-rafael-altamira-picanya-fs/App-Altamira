@@ -16199,6 +16199,17 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
     return()=>{activo=false;cancelar();};
   },[uid]);
   const perfil=perfilCarnet;
+  // Vigencia interna por temporada (julio-junio), independiente del número permanente.
+  const [fechaCarnet,setFechaCarnet]=React.useState(()=>hoyPremios());
+  React.useEffect(()=>{
+    const actualizar=()=>setFechaCarnet(hoyPremios());
+    const timer=setInterval(actualizar,60000);
+    window.addEventListener('focus',actualizar);
+    return()=>{clearInterval(timer);window.removeEventListener('focus',actualizar);};
+  },[]);
+  const anioCarnet=Number(fechaCarnet.slice(0,4))-(Number(fechaCarnet.slice(5,7))<7?1:0);
+  const temporadaCarnet=anioCarnet+'/'+String(anioCarnet+1).slice(-2);
+  const finCarnet='30/06/'+(anioCarnet+1);
   const carnetRef=React.useRef(null);
   const [carnetAmpliado,setCarnetAmpliado]=React.useState(false);
   React.useEffect(()=>{
@@ -16240,7 +16251,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
       if(foto){const lado=Math.min(foto.width,foto.height);ctx.drawImage(foto,(foto.width-lado)/2,(foto.height-lado)/2,lado,lado,350,345,200,200);}else{ctx.fillStyle='#8199b7';ctx.beginPath();ctx.arc(450,410,36,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(450,530,76,Math.PI,0);ctx.fill();}
       ctx.restore();ctx.beginPath();ctx.arc(450,445,100,0,Math.PI*2);ctx.stroke();
       texto(perfil.nombre||'Nombre pendiente',610,42,'#f4d36a');texto(perfil.categoria||'Categoría pendiente',670);texto('Dorsal: '+(perfil.dorsal??'Sin asignar'),730);
-      texto(numeroCarnet.numero,790,30,'#f4d36a');texto('Temporada '+temporada,850);
+      texto(numeroCarnet.numero,790,30,'#f4d36a');texto('Temporada '+temporadaCarnet+' · hasta '+finCarnet,850,27);
       texto(estado.altaClub===true?'Alta en plantilla confirmada al descargar':'Alta pendiente de confirmar',910,28);
       texto('Copia personal · '+new Date().toLocaleDateString('es-ES'),970,25);
       texto('No sustituye la licencia federativa',1020,25);texto('UN ESCUDO · UNA FAMILIA · UNA PASIÓN',1120,27,'#f4d36a');
@@ -16262,6 +16273,8 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
                     <div style={{position:'relative',isolation:'isolate',width:carnetAmpliado?'100%':undefined,boxSizing:'border-box',maxWidth:360,margin:'12px auto',padding:'18px 12px',border:'2px solid #caaa35',borderRadius:18,background:'radial-gradient(ellipse at 50% 28%,#345d87,#102b4e 56%,#08172c)',textAlign:'center',color:'#fff',overflow:'hidden'}}>
                       <div aria-hidden="true" style={{position:'absolute',inset:7,border:'1px solid rgba(244,211,106,.35)',borderRadius:12,pointerEvents:'none',zIndex:-1}}/>
                       <small style={{letterSpacing:2,color:'#f4d36a',fontWeight:800}}>ALTAMIRA · PLAYER CARD</small>
+                      <div style={{marginTop:6,color:'#f4d36a',fontSize:12}}>Temporada {temporadaCarnet} · hasta {finCarnet}</div>
+                      <small style={{display:'block',color:'#dbe7f5'}}>Renovación de temporada automática · alta sujeta a comprobación</small>
                       <div role="status" style={{margin:'8px auto',padding:'5px 10px',borderRadius:8,border:'1px solid '+(estado.altaClub===true?'#86efac':'#f4d36a'),color:estado.altaClub===true?'#86efac':'#f4d36a',fontSize:12,fontWeight:700}}>{estado.cargando?'Comprobando alta…':estado.error?'Alta no verificable':estado.altaClub===true?'● Alta en plantilla confirmada':'● Alta pendiente de confirmar'}</div>
                       <img src="/escudo.png" alt="Escudo oficial del C.D. Rafael Altamira Picanya" width={76} height={76} style={{display:'block',margin:'12px auto 0',objectFit:'contain'}} />
                       <div style={{display:'flex',justifyContent:'center',alignItems:'center',gap:12,margin:'14px 0 8px'}}>
