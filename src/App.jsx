@@ -1,3 +1,4 @@
+import BibliotecaEjercicios from './BibliotecaEjercicios.jsx';
 import { golesParaEstadisticas, partidosParaEstadisticas, ordinalGol, minutosDelJugador } from './estadisticas-ffcv.js';
 import { conservarArbitrosActa, datosParticipacionActa, conservarIncidenciasActa, conservarTarjetasActa, reutilizarJornadaFfcv, planActaFfcv, actaConDatosBasicosFfcv, describirPendientesActaFfcv, golesCoincidenMarcadorFfcv } from './actas-ffcv.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
@@ -14681,6 +14682,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                              <CampoDirectivaFecha className="directiva-area-field" required={Boolean(campo.required)} type={campo.type || 'text'} min={campo.type==='number' ? (campo.key==='importe' ? '0.01' : '0') : undefined} step={campo.type==='number' ? (campo.key==='cantidad' || campo.key.startsWith('minutos') ? '1' : '0.01') : undefined} maxLength={campo.type==='number' || campo.type==='date' ? undefined : 180} placeholder={campo.placeholder || ''} value={formAreaDirectiva[campo.key] || ''} onChange={e=>setFormAreaDirectiva(v=>({...v,[campo.key]:e.target.value}))} style={{padding:10,borderRadius:8,color:'#111',background:'#fff',width:'100%',boxSizing:'border-box'}}/>}
                           </label>
                         ))}
+                        {areaDirectivaActual.area==='planes_entrenamiento'&&<BibliotecaEjercicios plan={formAreaDirectiva} onIncorporar={setFormAreaDirectiva} ocupado={guardandoAreaDirectiva}/>}
                         <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
                           <button type="submit" className="btn-primary" disabled={guardandoAreaDirectiva}>{guardandoAreaDirectiva ? 'Guardando…' : editandoRegistroArea ? 'Guardar cambios' : 'Guardar registro'}</button>
                           {editandoRegistroArea && <button type="button" className="btn-rsvp" onClick={()=>{setEditandoRegistroArea('');setFormAreaDirectiva({});}}>Cancelar edición</button>}
