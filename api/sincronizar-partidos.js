@@ -4143,6 +4143,10 @@ function extraerResultadosJornadaFfcv(html, jornada, categoria) {
 }
 
 const FFCV_RESULTADOS_CATEGORIAS = {
+  copa: {
+    etiqueta:'Copa Valenta', grupo:2, equipoCodigo:'26848',
+    competicion:/^\s*v\s+la nostra copa valenta futsal\s*$/i
+  },
   benjamin: {
     etiqueta: 'Benjamín',
     grupo: 4,
@@ -4238,6 +4242,7 @@ function obtenerClaveCategoriaResultados(categoria) {
   if (cat.includes('benjamin')) return 'benjamin';
   if (cat.includes('alevin')) return 'alevin';
   if (cat.includes('juvenil')) return 'juvenil';
+  if (cat.includes('copa') && cat.includes('valenta')) return 'copa';
   if (cat.includes('valenta')) return 'valenta';
   throw new Error('Categoría no configurada para resultados FFCV 2026/2027.');
 }
@@ -4423,7 +4428,7 @@ async function resolverCodigosCompeticionFfcv(categoria, sesionExistente = null)
         `api/filtros/grupos_fetch.php?cod_competicion=${encodeURIComponent(competicion.codigo)}`
       );
       const gruposValencia = (respuestaGrupos.grupos || []).filter(grupo =>
-        normalizarClaveFfcvResolver(grupo.nombre_delegacion).includes('valencia')
+        clave === 'copa' || normalizarClaveFfcvResolver(grupo.nombre_delegacion).includes('valencia')
       );
       const codigoGrupoValidado = clave === 'valenta' && /2026\s*[-/]\s*2027/.test(normalizarClaveFfcvResolver(temporada.nombre))
         ? String(cfg.grupoCodigoTemporada2026 || '') : '';
@@ -4472,7 +4477,8 @@ async function resolverCodigosCompeticionFfcv(categoria, sesionExistente = null)
       competicionTexto: competicion.nombre,
       grupoTexto: grupo.nombre,
       equipoCodigo: cfg.equipoCodigo,
-      equipoValidado: true
+      equipoValidado: true,
+      totalJornadasVerificado: Number(grupo.total_jornadas) || undefined
     };
     cacheConfiguracionesFfcv.set(clave, { consultado: Date.now(), datos });
     return datos;
@@ -5282,7 +5288,8 @@ export default async function handler(req, res) {
             ...(gruposVerificados.length ? { verificacionEquipo26848Jornada1: gruposVerificados } : {})
           });
         }
-        return res.status(200).json({ ok: true, temporada: temporada.nombre, salida });
+        const copas = cfg.etiqueta==='Copa Valenta' ? (comps.competiciones||[]).filter(x=>/copa/i.test(x.nombre)&&/valenta/i.test(x.nombre)).map(x=>({nombre:x.nombre,codigo:x.codigo,tipo:x.codigo_tipo_juego})) : undefined;
+        return res.status(200).json({ ok: true, temporada: temporada.nombre, salida, copas });
       }
       const codigosDiagnostico = await resolverCodigosCompeticionFfcv(categoriaDiagnostico, sesionDiagnostico);
       if (String(req.query?.clasificacion || '') === '1') {
@@ -5304,6 +5311,10 @@ export default async function handler(req, res) {
       );
       const partidosDiagnostico = Array.isArray(respuestaDiagnostico.partidos) ? respuestaDiagnostico.partidos : [];
       etapasDiagnostico.push({ paso: 'jornada', ok: true, partidosEncontrados: partidosDiagnostico.length });
+      if (obtenerClaveCategoriaResultados(categoriaDiagnostico)==='copa') {
+        const encuentros=partidosDiagnostico.map(p=>({local:p.local||p.equipo_local||p.nombre_equipo_local,visitante:p.visitante||p.equipo_visitante||p.nombre_equipo_visitante,fecha:p.fecha,hora:p.hora,club:equipoEstaEnResultadosFfcv([p],codigosDiagnostico.equipoCodigo)}));
+        return res.status(200).json({ok:true,grupo:codigosDiagnostico.grupo,etapas:etapasDiagnostico,encuentros});
+      }
       const candidatosActa = partidosDiagnostico.filter(p => {
         const url = String(p.url_partido || p.url_acta || p.enlace_acta || p.url_ficha || '').trim();
         const cod = String(p.codacta || p.cod_acta || p.id_acta || p.codigo_acta || '').trim();
