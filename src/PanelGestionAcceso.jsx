@@ -1,6 +1,7 @@
 import React,{useState} from 'react';
 export default function PanelGestionAcceso({auth}){
  const [items,setItems]=useState([]),[mensaje,setMensaje]=useState(''),[ocupado,setOcupado]=useState(false);
+ const [perfilId,setPerfilId]=useState(''),[representanteUid,setRepresentanteUid]=useState(''),[revisionId,setRevisionId]=useState(''),[contactoId,setContactoId]=useState('principal'),[confirmacion,setConfirmacion]=useState(false);
  async function ejecutar(action,id){
   const usuario=auth.currentUser;
   if(!usuario||ocupado)return;
@@ -12,6 +13,13 @@ export default function PanelGestionAcceso({auth}){
     const r=await fetch('/api/derecho-acceso',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(body)});
     const d=await r.json();if(!r.ok)throw new Error(d.error||'No se pudo completar la operación.');return d;
    };
+   if(['gestion-autorizar','gestion-revocar'].includes(action)){
+    if(!confirmacion)throw new Error('Confirma la revisión de identidad y representación.');
+    if(!window.confirm(action==='gestion-autorizar'?'¿Conceder autorización específica durante 30 días?':'¿Revocar esta autorización?'))return;
+    await llamar({action,perfilId:perfilId.trim(),representanteUid:representanteUid.trim(),revisionId:revisionId.trim(),contactoId:contactoId.trim(),confirmacion:true});
+    if(auth.currentUser?.uid===usuario.uid){setMensaje(action==='gestion-autorizar'?'Autorización registrada.':'Autorización revocada.');setConfirmacion(false);}
+    return;
+   }
    if(action!=='gestion-listar')await llamar({action,id,...(action==='gestion-resolver'?{entregaConfirmada:true}:{})});
    const d=await llamar({action:'gestion-listar'});
    if(auth.currentUser?.uid!==usuario.uid)return;
@@ -24,6 +32,19 @@ export default function PanelGestionAcceso({auth}){
   <summary style={{color:'#f4d36a',fontWeight:800}}>Derecho de acceso · Gestión RGPD</summary>
   <p>Tramita solicitudes de acceso. Plazo ordinario: un mes. No se entregan datos desde este panel.</p>
   <button type="button" className="btn-primary" disabled={ocupado} onClick={()=>ejecutar('gestion-listar')}>Consultar solicitudes</button>
+  <details style={{marginTop:12}}>
+   <summary style={{color:'#f4d36a'}}>Autorizaciones de representantes legales</summary>
+   <p>Comprueba presencialmente o mediante un canal seguro la identidad del titular de la cuenta y la representación legal vigente. No introduzcas documentos de identidad aquí.</p>
+   <fieldset disabled={ocupado} style={{display:'grid',gap:8}}>
+    <label>Referencia del jugador<input value={perfilId} onChange={e=>{setPerfilId(e.target.value);setConfirmacion(false);}} maxLength={128}/></label>
+    <label>UID de la cuenta del representante<input value={representanteUid} onChange={e=>{setRepresentanteUid(e.target.value);setConfirmacion(false);}} maxLength={128}/></label>
+    <label>Referencia de revisión documental<input value={revisionId} onChange={e=>{setRevisionId(e.target.value);setConfirmacion(false);}} maxLength={20}/></label>
+    <label>Referencia del contacto<input value={contactoId} onChange={e=>{setContactoId(e.target.value);setConfirmacion(false);}} maxLength={64}/></label>
+    <label><input type="checkbox" checked={confirmacion} onChange={e=>setConfirmacion(e.target.checked)}/> Confirmo que he comprobado la identidad y la representación para esta actuación.</label>
+    <button type="button" className="btn-primary" disabled={ocupado||!confirmacion||!perfilId.trim()||!representanteUid.trim()||!revisionId.trim()||!contactoId.trim()} onClick={()=>ejecutar('gestion-autorizar')}>Conceder autorización (30 días)</button>
+    <button type="button" className="btn-danger" disabled={ocupado||!confirmacion||!perfilId.trim()||!representanteUid.trim()} onClick={()=>ejecutar('gestion-revocar')}>Revocar autorización</button>
+   </fieldset>
+  </details>
   <p role="status">{ocupado?'Consultando…':mensaje}</p>
   {items.map(s=><section key={s.id} style={{padding:10,border:'1px solid rgba(202,170,53,.35)',borderRadius:8}}>
    <p>Referencia: {s.id}</p><p>{s.representacion?'Representación legal':'Solicitud personal'} · {s.estado==='pendiente'?'Pendiente':'En revisión'}</p>
