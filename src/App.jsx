@@ -16296,11 +16296,11 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
   const [errorDescargaCarnet,setErrorDescargaCarnet]=React.useState('');
   async function descargarCarnetPersonal(){
     setErrorDescargaCarnet('');
-    if(!uid||perfil?.authUid!==uid||auth.currentUser?.uid!==uid||numeroCarnet?.uid!==uid)return;
+    if(!uid||perfil?.authUid!==uid||auth.currentUser?.uid!==uid||numeroCarnet?.uid!==uid){setErrorDescargaCarnet('El número de carnet aún no está verificado. Comprueba tu sesión y vuelve a abrir el carnet.');return;}
     try{
       const canvas=document.createElement('canvas');canvas.width=900;canvas.height=1450;
       const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas no disponible');
-      ctx.fillStyle='#102b4e';ctx.fillRect(0,0,900,1200);ctx.strokeStyle='#caaa35';ctx.lineWidth=8;ctx.strokeRect(20,20,860,1410);
+      ctx.fillStyle='#102b4e';ctx.fillRect(0,0,900,1450);ctx.strokeStyle='#caaa35';ctx.lineWidth=8;ctx.strokeRect(20,20,860,1410);
       ctx.textAlign='center';
       const texto=(valor,y,tam=32,color='#ffffff')=>{ctx.font='bold '+tam+'px sans-serif';ctx.fillStyle=color;ctx.fillText(String(valor),450,y,810);};
       const cargar=src=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=src;});
@@ -16325,7 +16325,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
       if(auth.currentUser?.uid!==uid)return;
       const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('No se pudo crear el carnet');
       if(auth.currentUser?.uid!==uid)return;
-      const url=URL.createObjectURL(blob);const enlace=document.createElement('a');enlace.href=url;enlace.download='carnet-altamira.png';document.body.appendChild(enlace);enlace.click();enlace.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+      const url=URL.createObjectURL(blob);const enlace=document.createElement('a');enlace.href=url;enlace.download='carnet-altamira.png';document.body.appendChild(enlace);enlace.click();enlace.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
     }catch{setErrorDescargaCarnet('No se pudo descargar el carnet. Inténtalo de nuevo.');}
   }
   const estadisticas=React.useMemo(()=>estado.vinculado?estadisticasCarnetActas(partidos,plantillaCarnet,estado.jugadorId,temporada):null,[estado.vinculado,estado.jugadorId,partidos,plantillaCarnet,temporada]);
@@ -16369,7 +16369,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
                       <div style={{borderTop:'1px solid #caaa35',paddingTop:10,marginTop:12,color:'#f4d36a',fontSize:11,fontWeight:800}}>UN ESCUDO · UNA FAMILIA · UNA PASIÓN</div>
                     </div>
                     </div>
-                    <button type="button" disabled={numeroCarnet?.uid!==uid} onClick={descargarCarnetPersonal} style={{display:'block',margin:'10px auto',color:'#f4d36a',background:'#193c65',border:'1px solid #caaa35',borderRadius:8,padding:'10px 14px'}}>Descargar carnet (PNG)</button>
+                    <button type="button" onClick={descargarCarnetPersonal} style={{display:'block',margin:'10px auto',color:'#f4d36a',background:'#193c65',border:'1px solid #caaa35',borderRadius:8,padding:'10px 14px'}}>Descargar carnet (PNG)</button>
                     <small style={{display:'block',textAlign:'center'}}>Copia personal: guárdala en un lugar privado.</small>
                     {errorDescargaCarnet&&<p role="alert">{errorDescargaCarnet}</p>}
                     <p style={{fontSize:12,textAlign:'center',marginTop:14,color:'#dbe7f5'}}>Identificación interna del club · No sustituye la licencia federativa ni acredita su vigencia.</p>
