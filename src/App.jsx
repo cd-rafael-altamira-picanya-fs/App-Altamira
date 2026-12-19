@@ -16107,6 +16107,11 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
       <button type="button" className="btn-rsvp" disabled={ocupado||!seleccionMultiple.length} onClick={convocarGrupo}>Convocar seleccionados ({seleccionMultiple.length})</button>
     </section>}
     <h3>Vincular cuenta del jugador</h3>
+    <p>Confirma el alta del carnet vinculando la cuenta registrada con la ficha oficial de plantilla. No es necesario seleccionar un partido.</p>
+    <select aria-label="Jugador de plantilla para vincular carnet" value={jugadorId} disabled={ocupado} onChange={e=>{setJugadorId(e.target.value);setPerfilId('');setVinculo(null);setVinculoConsultado('');setMensaje('');}}>
+      <option value="">Seleccionar jugador de plantilla</option>
+      {jugadores.filter(j=>j.id&&j.nombre&&!/directiva|entrenador|reserva|delegado|staff|tecnico/i.test(String(j.rol||''))).map(j=><option key={j.id} value={String(j.id)}>{j.nombre} · {j.categoria}</option>)}
+    </select>
     <button type="button" className="btn-rsvp" disabled={ocupado||!jugadorId} onClick={()=>revisarVinculo()}>Consultar vínculo activo</button>
     {vinculoConsultado===jugadorId&&jugadorId&&<p>{vinculo?'Cuenta vinculada: '+((Array.isArray(perfiles)?perfiles:[]).find(p=>String(p.id)===vinculo.perfilId)?.nombre||vinculo.perfilId):'Sin vínculo activo'}</p>}
     {vinculo&&vinculoConsultado===jugadorId&&<button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>revisarVinculo(true)}>Revocar vínculo</button>}
