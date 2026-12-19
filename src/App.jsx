@@ -16199,6 +16199,16 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
     return()=>{activo=false;cancelar();};
   },[uid]);
   const perfil=perfilCarnet;
+  const carnetRef=React.useRef(null);
+  const [carnetAmpliado,setCarnetAmpliado]=React.useState(false);
+  React.useEffect(()=>{
+    if(!carnetAmpliado)return;
+    const anterior=document.activeElement;
+    const cerrar=e=>{if(e.key==='Escape')setCarnetAmpliado(false);};
+    document.addEventListener('keydown',cerrar);
+    carnetRef.current?.focus();
+    return()=>{document.removeEventListener('keydown',cerrar);anterior?.focus?.();};
+  },[carnetAmpliado]);
   const [numeroCarnet,setNumeroCarnet]=React.useState(null);
   React.useEffect(()=>{
     let activo=true;
@@ -16216,7 +16226,10 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
                   <section className="card" aria-label="Carnet digital de jugador" style={{background:'linear-gradient(145deg,#102b4e,#07172c)',border:'2px solid #CAAA35',borderRadius:16,padding:18,color:'#fff',margin:'12px 0',overflowWrap:'anywhere'}}>
                     <div style={{color:'#f4d36a',fontWeight:800,textAlign:'center'}}>C.D. RAFAEL ALTAMIRA PICANYA</div>
                     <h3 style={{color:'#f4d36a',textAlign:'center',margin:'10px 0'}}>Carnet digital de jugador</h3>
-                    <div style={{position:'relative',isolation:'isolate',maxWidth:360,margin:'12px auto',padding:'18px 12px',border:'2px solid #caaa35',borderRadius:18,background:'radial-gradient(ellipse at 50% 28%,#345d87,#102b4e 56%,#08172c)',textAlign:'center',color:'#fff',overflow:'hidden'}}>
+                    <button type="button" onClick={()=>setCarnetAmpliado(true)} style={{display:'block',margin:'8px auto',color:'#f4d36a',background:'#193c65',border:'1px solid #caaa35',borderRadius:8,padding:'8px 14px'}}>Ver carnet a pantalla completa</button>
+                    <div ref={carnetRef} tabIndex={carnetAmpliado?0:undefined} role={carnetAmpliado?'dialog':undefined} aria-label={carnetAmpliado?'Carnet digital ampliado':undefined} style={carnetAmpliado?{position:'fixed',inset:0,zIndex:9999,background:'#07172c',overflowY:'auto',padding:'16px',display:'flex',flexDirection:'column',alignItems:'center'}:{}}>
+                    {carnetAmpliado&&<button type="button" onClick={()=>setCarnetAmpliado(false)} style={{alignSelf:'flex-end',color:'#f4d36a',background:'#193c65',border:'1px solid #caaa35',borderRadius:8,padding:12}}>Cerrar ✕</button>}
+                    <div style={{position:'relative',isolation:'isolate',width:carnetAmpliado?'100%':undefined,boxSizing:'border-box',maxWidth:360,margin:'12px auto',padding:'18px 12px',border:'2px solid #caaa35',borderRadius:18,background:'radial-gradient(ellipse at 50% 28%,#345d87,#102b4e 56%,#08172c)',textAlign:'center',color:'#fff',overflow:'hidden'}}>
                       <div aria-hidden="true" style={{position:'absolute',inset:7,border:'1px solid rgba(244,211,106,.35)',borderRadius:12,pointerEvents:'none',zIndex:-1}}/>
                       <small style={{letterSpacing:2,color:'#f4d36a',fontWeight:800}}>ALTAMIRA · PLAYER CARD</small>
                       <div role="status" style={{margin:'8px auto',padding:'5px 10px',borderRadius:8,border:'1px solid '+(estado.altaClub===true?'#86efac':'#f4d36a'),color:estado.altaClub===true?'#86efac':'#f4d36a',fontSize:12,fontWeight:700}}>{estado.cargando?'Comprobando alta…':estado.error?'Alta no verificable':estado.altaClub===true?'● Alta en plantilla confirmada':'● Alta pendiente de confirmar'}</div>
@@ -16241,6 +16254,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
                         <small style={{gridColumn:'1/-1'}}>Temporada {temporada} · premios activos y actas oficiales identificadas ({estadisticas?.actas??'—'}). Los totales son parciales si faltan actas o datos; — significa sin evidencia suficiente.</small>
                       </div>}
                       <div style={{borderTop:'1px solid #caaa35',paddingTop:10,marginTop:12,color:'#f4d36a',fontSize:11,fontWeight:800}}>UN ESCUDO · UNA FAMILIA · UNA PASIÓN</div>
+                    </div>
                     </div>
                     <p style={{fontSize:12,textAlign:'center',marginTop:14,color:'#dbe7f5'}}>Identificación interna del club · No sustituye la licencia federativa ni acredita su vigencia.</p>
                   </section>
