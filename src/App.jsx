@@ -6705,6 +6705,9 @@ export default function App() {
   const [busquedaAreaDirectiva, setBusquedaAreaDirectiva] = useState('');
   const [jugadorSeguimientoId, setJugadorSeguimientoId] = useState('');
   const [notasSeguimientoJugador, setNotasSeguimientoJugador] = useState([]);
+  const versionSeguimientoJugador = useRef(0);
+  const [filtroSeguimientoTecnico, setFiltroSeguimientoTecnico] = useState('todos');
+  const tiposSeguimientoTecnico = {observacion:'Observación general',deportivo:'Deportivo',tecnica:'Evolución técnica',tactica:'Evolución táctica',fortaleza:'Fortalezas',mejora:'Aspectos a mejorar',objetivo:'Objetivo individual',asistencia:'Asistencia / participación',bienestar:'Bienestar y acompañamiento',administrativo:'Administrativo',reunion:'Reunión con familia'};
   const [mostrarArchivadosSeguimiento, setMostrarArchivadosSeguimientoState] = useState(() => { try { return (sessionStorage.getItem('cdra_seguimiento_archivados') || localStorage.getItem('cdra_seguimiento_archivados')) === '1'; } catch { return false; } });
   const [formSeguimientoJugador, setFormSeguimientoJugador] = useState({tipo:'observacion',fecha:new Date().toISOString().slice(0,10),estado:'abierto',responsable:'',proximaFecha:'',asunto:'',detalle:''});
   const [editandoSeguimientoJugador, setEditandoSeguimientoJugador] = useState('');
@@ -6772,16 +6775,17 @@ export default function App() {
     } catch (error) { setErrorAreaDirectiva('No se pudo archivar el registro.'); }
   };
   const cargarSeguimientoJugador = async (jugadorId = jugadorSeguimientoId) => {
-    if (!auth.currentUser || !jugadorId) { setNotasSeguimientoJugador([]); return; }
+    const version = ++versionSeguimientoJugador.current;
+    if (!auth.currentUser || !jugadorId) { setNotasSeguimientoJugador([]); setCargandoSeguimientoJugador(false); return; }
     setCargandoSeguimientoJugador(true); setErrorSeguimientoJugador('');
     try {
       const token = await auth.currentUser.getIdToken();
       const response = await fetch('/api/historial-jugadores?tipo=seguimiento-jugadores&jugadorId=' + encodeURIComponent(jugadorId), {headers:{Authorization:'Bearer '+token},cache:'no-store'});
       const data = await response.json().catch(()=>({}));
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo cargar el seguimiento.');
-      setNotasSeguimientoJugador(Array.isArray(data.registros) ? data.registros : []);
-    } catch (error) { setErrorSeguimientoJugador('No se pudo cargar el seguimiento.'); }
-    finally { setCargandoSeguimientoJugador(false); }
+      if (version === versionSeguimientoJugador.current) setNotasSeguimientoJugador(Array.isArray(data.registros) ? data.registros : []);
+    } catch (error) { if (version === versionSeguimientoJugador.current) { setNotasSeguimientoJugador([]); setErrorSeguimientoJugador('No se pudo cargar el seguimiento.'); } }
+    finally { if (version === versionSeguimientoJugador.current) setCargandoSeguimientoJugador(false); }
   };
   const guardarSeguimientoJugador = async (event) => {
     event?.preventDefault?.();
@@ -7472,7 +7476,12 @@ export default function App() {
     leerListaLocal('cdra_plantilla_local', []).filter((jugador) => !esJugadorDeDemostracion(jugador))
   );
   useEffect(() => {
-    if (tab !== 'perfil' || perfilSubtab !== 'directiva-seguimiento' || !isAdmin || !['directiva','dani','sergio'].includes(perfil?.gestionProfileId)) return;
+    if (tab !== 'perfil' || perfilSubtab !== 'directiva-seguimiento' || !isAdmin || !['directiva','dani','sergio'].includes(perfil?.gestionProfileId)) {
+      versionSeguimientoJugador.current++;
+      setNotasSeguimientoJugador([]); setCargandoSeguimientoJugador(false); setEditandoSeguimientoJugador('');
+      setFormSeguimientoJugador({tipo:'observacion',fecha:new Date().toISOString().slice(0,10),estado:'abierto',responsable:'',proximaFecha:'',asunto:'',detalle:''});
+      return;
+    }
     const primerJugador = plantilla.find(j=>String(j?.id||'').trim());
     if (!jugadorSeguimientoId && primerJugador) setJugadorSeguimientoId(String(primerJugador.id));
     if (jugadorSeguimientoId) cargarSeguimientoJugador(jugadorSeguimientoId);
@@ -14319,7 +14328,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   <nav aria-label="Áreas de gestión de Directiva" style={{display:'grid',gap:8,marginTop:14}}>
                     {[
                       {id:"panel",titulo:"Panel de Directiva",Icono:Shield,abrir:()=>{setPerfilSubtab('panel-directiva');setMenuDirectivaAbierto(false);}},
-                      {id:"jugadores",titulo:"Gestión de jugadores",Icono:User,items:[{id:"plantilla",titulo:"Equipos y plantilla",abrir:()=>{setTab('plantilla');setMenuDirectivaAbierto(false);}},{id:"directiva-altas-bajas",titulo:"Altas y bajas de jugadores",abrir:()=>{setPerfilSubtab('directiva-altas-bajas');setMenuDirectivaAbierto(false);}},{id:"directiva-renovaciones",titulo:"Renovaciones de jugadores",abrir:()=>{setPerfilSubtab('directiva-renovaciones');setMenuDirectivaAbierto(false);}},{id:"directiva-documentacion-jugadores",titulo:"Documentación de jugadores",abrir:()=>{setPerfilSubtab('directiva-documentacion-jugadores');setMenuDirectivaAbierto(false);}},{id:"directiva-seguimiento",titulo:"Seguimiento de jugadores",abrir:()=>{setPerfilSubtab('directiva-seguimiento');setMenuDirectivaAbierto(false);}}]},
+                      {id:"jugadores",titulo:"Gestión de jugadores",Icono:User,items:[{id:"plantilla",titulo:"Equipos y plantilla",abrir:()=>{setTab('plantilla');setMenuDirectivaAbierto(false);}},{id:"directiva-altas-bajas",titulo:"Altas y bajas de jugadores",abrir:()=>{setPerfilSubtab('directiva-altas-bajas');setMenuDirectivaAbierto(false);}},{id:"directiva-renovaciones",titulo:"Renovaciones de jugadores",abrir:()=>{setPerfilSubtab('directiva-renovaciones');setMenuDirectivaAbierto(false);}},{id:"directiva-documentacion-jugadores",titulo:"Documentación de jugadores",abrir:()=>{setPerfilSubtab('directiva-documentacion-jugadores');setMenuDirectivaAbierto(false);}},{id:"directiva-seguimiento",titulo:"📒 Cuaderno del entrenador",abrir:()=>{setPerfilSubtab('directiva-seguimiento');setMenuDirectivaAbierto(false);}}]},
                       {id:"deportiva",titulo:"Gestión deportiva",Icono:Trophy,items:[{id:"partidos",titulo:"Actividad deportiva",abrir:()=>{setTab('partidos');setMenuDirectivaAbierto(false);}},{id:"directiva-convocatorias",titulo:"Convocatorias",abrir:()=>{setPerfilSubtab('directiva-convocatorias');setMenuDirectivaAbierto(false);}},{id:"directiva-disponibilidad",titulo:"Disponibilidad deportiva",abrir:()=>{setPerfilSubtab('directiva-disponibilidad');setMenuDirectivaAbierto(false);}},{id:"directiva-entrenamientos",titulo:"Planificación de entrenamientos",abrir:()=>{setPerfilSubtab('directiva-entrenamientos');setMenuDirectivaAbierto(false);}},{id:"directiva-pizarra",titulo:"Pizarra táctica",abrir:()=>{setPerfilSubtab('directiva-pizarra');setMenuDirectivaAbierto(false);}},{id:"directiva-sanciones",titulo:"Sanciones federativas",abrir:()=>{setPerfilSubtab('directiva-sanciones');setMenuDirectivaAbierto(false);}}]},
                       {id:"salud",titulo:"Salud y seguridad deportiva",Icono:CheckCircle2,items:[{id:"directiva-protocolo-accidentes",titulo:"Protocolo de accidentes",abrir:()=>{setPerfilSubtab('directiva-protocolo-accidentes');setMenuDirectivaAbierto(false);}},{id:"directiva-seguro-deportivo",titulo:"Seguro deportivo",abrir:()=>{setPerfilSubtab('directiva-seguro-deportivo');setMenuDirectivaAbierto(false);}},{id:"directiva-botiquines",titulo:"Botiquines y caducidades",abrir:()=>{setPerfilSubtab('directiva-botiquines');setMenuDirectivaAbierto(false);}}]},
                       {id:"economia",titulo:"Economía y cuotas",Icono:Lock,items:[{id:"directiva-economia",titulo:"Economía del club",abrir:()=>{setPerfilSubtab('directiva-economia');setMenuDirectivaAbierto(false);}},{id:"directiva-cuotas",titulo:"Control de cuotas",abrir:()=>{setPerfilSubtab('directiva-cuotas');setMenuDirectivaAbierto(false);}}]},
@@ -14465,14 +14474,14 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                      areaDirectivaActual?.titulo ||
                      (perfilSubtab === 'directiva-documentos' ? 'Documentos y vencimientos' :
                      perfilSubtab === 'directiva-economia' ? 'Economía del club' :
-                     perfilSubtab === 'directiva-seguimiento' ? 'Seguimiento de jugadores' : 'Agenda interna')}
+                     perfilSubtab === 'directiva-seguimiento' ? '📒 Cuaderno del entrenador' : 'Agenda interna')}
                   </h3>
                   <p className="info-card-sub">
                     {perfilSubtab === 'directiva-tareas' ? 'Aquí organizaremos las tareas, responsables, prioridades, fechas límite y su estado.' :
                      areaDirectivaActual?.descripcion ||
                      (perfilSubtab === 'directiva-documentos' ? 'Aquí organizaremos los documentos del club y sus fechas de caducidad o renovación.' :
                      perfilSubtab === 'directiva-economia' ? 'Aquí llevaremos el registro económico, cuotas, ingresos, gastos y resúmenes.' :
-                     perfilSubtab === 'directiva-seguimiento' ? 'Aquí reuniremos el seguimiento administrativo y deportivo de los jugadores, sin sustituir sus historiales oficiales.' :
+                     perfilSubtab === 'directiva-seguimiento' ? 'Anotaciones privadas, evolución deportiva y objetivos individuales con revisión del cuerpo técnico.' :
                      'Aquí centralizaremos reuniones, actos y recordatorios, aprovechando la agenda de eventos que ya existe en la aplicación.')}
                   </p>
                   {perfilSubtab === 'directiva-tareas' ? (
@@ -14569,7 +14578,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     <div className="directiva-area-management" style={{marginTop:14,display:'grid',gap:12}}>
                       <div className="form-box" style={{padding:12,border:'1px solid rgba(202,170,53,.35)',borderRadius:12}}>
                         <label style={{display:'grid',gap:7,fontSize:13,color:'#000000',WebkitTextFillColor:'#000000'}}>Seleccionar jugador
-                          <ClubSelect value={jugadorSeguimientoId} onChange={e=>{setJugadorSeguimientoId(e.target.value);setEditandoSeguimientoJugador('');setNotasSeguimientoJugador([]);setErrorSeguimientoJugador('');}} style={{width:'100%',padding:10,borderRadius:9}}>
+                          <ClubSelect disabled={guardandoSeguimientoJugador} value={jugadorSeguimientoId} onChange={e=>{versionSeguimientoJugador.current++;setJugadorSeguimientoId(e.target.value);setEditandoSeguimientoJugador('');setNotasSeguimientoJugador([]);setErrorSeguimientoJugador('');setFiltroSeguimientoTecnico('todos');setFormSeguimientoJugador({tipo:'observacion',fecha:new Date().toISOString().slice(0,10),estado:'abierto',responsable:'',proximaFecha:'',asunto:'',detalle:''});}} style={{width:'100%',padding:10,borderRadius:9}}>
                             <option value="">Selecciona un jugador…</option>
                             {plantilla.filter(j=>String(j?.id||'').trim()).slice().sort((a,b)=>String(a.nombre||'').localeCompare(String(b.nombre||''),'es')).map(j=><option key={j.id} value={String(j.id)}>{j.nombre}{j.categoria ? ' · '+j.categoria : ''}</option>)}
                           </ClubSelect>
@@ -14588,12 +14597,12 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                               <span className="info-card-sub" style={{fontSize:11}}>{item.label}</span>
                             </div>)}
                           </div>
-                          <p className="info-card-sub" style={{margin:0}}>Registro interno de Directiva. No modifica las fichas, las asistencias ni el historial deportivo oficial del jugador. Anota únicamente información objetiva y necesaria.</p>
+                          <p className="info-card-sub" style={{margin:0}}>Cuaderno privado de Directiva y entrenadores autorizados. Anota observaciones deportivas objetivas, fortalezas, mejoras y objetivos alcanzables. Evita información médica o personal innecesaria.</p>
                           <form onSubmit={guardarSeguimientoJugador} className="form-box directiva-area-form" style={{display:'grid',gap:10,border:'1px solid rgba(202,170,53,.35)',borderRadius:12,padding:12}}>
                             <strong style={{color:'#000000',WebkitTextFillColor:'#000000'}}>{editandoSeguimientoJugador ? 'Editar nota de seguimiento' : 'Añadir nota de seguimiento'}</strong>
                             <label>Tipo de seguimiento
                               <ClubSelect className="directiva-area-field" value={formSeguimientoJugador.tipo} onChange={e=>setFormSeguimientoJugador(v=>({...v,tipo:e.target.value}))}>
-                                <option value="observacion">Observación general</option><option value="deportivo">Deportivo</option><option value="asistencia">Asistencia / participación</option><option value="bienestar">Bienestar y acompañamiento</option><option value="administrativo">Administrativo</option><option value="reunion">Reunión con familia</option>
+                                {Object.entries(tiposSeguimientoTecnico).map(([id,nombre])=><option key={id} value={id}>{nombre}</option>)}
                               </ClubSelect>
                             </label>
                             <label>Asunto *
@@ -14625,15 +14634,16 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                           </form>
                           {errorSeguimientoJugador && <p className="info-card-sub" role="status">{errorSeguimientoJugador}</p>}
                           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap'}}>
-                            <strong>Historial de seguimiento</strong>
+                            <strong>Historial del cuaderno</strong>
+                            <label>Filtrar por tipo <ClubSelect value={filtroSeguimientoTecnico} onChange={e=>setFiltroSeguimientoTecnico(e.target.value)}><option value="todos">Todos</option>{Object.entries(tiposSeguimientoTecnico).map(([id,nombre])=><option key={id} value={id}>{nombre}</option>)}</ClubSelect></label>
                             <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
                               <button type="button" className="btn-rsvp" onClick={()=>setMostrarArchivadosSeguimiento(v=>!v)}>{mostrarArchivadosSeguimiento?'Ver activos':'Ver archivados'}</button>
                               <button type="button" className="btn-rsvp" onClick={()=>cargarSeguimientoJugador()} disabled={cargandoSeguimientoJugador}>{cargandoSeguimientoJugador?'Actualizando…':'Actualizar'}</button>
                             </div>
                           </div>
-                          {cargandoSeguimientoJugador ? <p className="info-card-sub">Cargando seguimiento…</p> : notasSeguimientoJugador.filter(r=>Boolean(r.archivado)===mostrarArchivadosSeguimiento).length ? (
+                          {cargandoSeguimientoJugador ? <p className="info-card-sub">Cargando seguimiento…</p> : notasSeguimientoJugador.filter(r=>Boolean(r.archivado)===mostrarArchivadosSeguimiento&&(filtroSeguimientoTecnico==='todos'||r.datos?.tipo===filtroSeguimientoTecnico)).length ? (
                             <div style={{display:'grid',gap:9}}>
-                              {notasSeguimientoJugador.filter(r=>Boolean(r.archivado)===mostrarArchivadosSeguimiento).map(r=>(
+                              {notasSeguimientoJugador.filter(r=>Boolean(r.archivado)===mostrarArchivadosSeguimiento&&(filtroSeguimientoTecnico==='todos'||r.datos?.tipo===filtroSeguimientoTecnico)).map(r=>(
                                 <article key={r.id} className="card" style={{padding:12,border:'1px solid rgba(202,170,53,.3)'}}>
                                   <div style={{display:'flex',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
                                     <strong style={{color:'#f4d36a'}}>{r.datos?.asunto || 'Seguimiento'}</strong>
@@ -14641,7 +14651,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                                   </div>
                                   <p className="info-card-sub" style={{margin:'8px 0',whiteSpace:'pre-wrap'}}>{r.datos?.detalle}</p>
                                   <div className="info-card-sub" style={{display:'grid',gap:3}}>
-                                    <span>Tipo: {r.datos?.tipo || 'Observación'}</span><span>Estado: {r.datos?.estado || 'Abierto'}</span>
+                                    <span>Tipo: {tiposSeguimientoTecnico[r.datos?.tipo] || 'Observación'}</span><span>Estado: {r.datos?.estado || 'Abierto'}</span>
                                     {r.datos?.responsable && <span>Responsable: {r.datos.responsable}</span>}
                                     {r.datos?.proximaFecha && <span>Próxima revisión: {String(r.datos.proximaFecha).split('-').reverse().join('/')}</span>}
                                     {r.firmaDocumento?.texto ? <span>{r.firmaDocumento.texto}</span> : r.creadoPor ? <span>Registrado por: {r.creadoPor}</span> : null}
@@ -14655,7 +14665,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                                 </article>
                               ))}
                             </div>
-                          ) : <p className="info-card-sub">Todavía no hay notas de seguimiento para este jugador.</p>}
+                          ) : <p className="info-card-sub">No hay anotaciones para este jugador con los filtros seleccionados.</p>}
                         </>
                       )}
                     </div>
