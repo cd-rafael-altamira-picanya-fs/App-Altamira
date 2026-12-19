@@ -14618,6 +14618,22 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                      perfilSubtab === 'directiva-seguimiento' ? 'Anotaciones privadas, evolución deportiva y objetivos individuales con revisión del cuerpo técnico.' :
                      'Aquí centralizaremos reuniones, actos y recordatorios, aprovechando la agenda de eventos que ya existe en la aplicación.')}
                   </p>
+                  {perfilSubtab==='directiva-economia'&&!cargandoAreaDirectiva&&(()=>{
+                    const activos=registrosAreaDirectiva.filter(r=>!r.archivado);
+                    const validos=activos.filter(r=>['ingreso','gasto'].includes(r.tipo)&&r.importe!==null&&String(r.importe??'').trim()!==''&&Number.isFinite(Number(r.importe))&&Number(r.importe)>0);
+                    const total=tipo=>validos.filter(r=>r.tipo===tipo).reduce((s,r)=>s+Math.round(Number(r.importe)*100),0);
+                    const ingresos=total('ingreso'),gastos=total('gasto');
+                    const euros=n=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(n/100);
+                    return <section style={{marginTop:12,padding:12,border:'1px solid #caaa35',borderRadius:12}}>
+                      <h4 style={{color:'#f4d36a'}}>Resumen económico de registros cargados</h4>
+                      <div className="gestion-colaboraciones-resumen">
+                        <div><strong style={{color:'#86efac'}}>{euros(ingresos)}</strong><span>Ingresos</span></div>
+                        <div><strong style={{color:'#fca5a5'}}>{euros(gastos)}</strong><span>Gastos</span></div>
+                        <div><strong style={{color:ingresos>=gastos?'#86efac':'#fca5a5'}}>{euros(ingresos-gastos)}</strong><span>Balance de movimientos</span></div>
+                      </div>
+                      <p className="info-card-sub">{validos.length} movimientos válidos · {activos.length-validos.length} excluidos por datos inválidos. No incluye archivados ni saldo inicial; no equivale al saldo bancario. El servidor limita la consulta a 500 registros.</p>
+                    </section>;
+                  })()}
                   {perfilSubtab === 'directiva-tareas' ? (
                     <div className="directiva-tareas-content" style={{marginTop:14,display:'grid',gap:12}}>
                       <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>
