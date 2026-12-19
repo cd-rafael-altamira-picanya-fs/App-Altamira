@@ -11438,11 +11438,16 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                     setErrorGestionAuth('');
                     const ids = {'jose lazaro lopez':'directiva','dani lazaro':'dani','sergio lazaro':'sergio'};
                     const norm = String(perfilGestionPendiente.nombre||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
-                    const profileId = ids[norm];
+                    const profileId = perfilGestionPendiente.gestionProfileId || ids[norm];
+                    if (!['directiva','dani','sergio'].includes(profileId)) { setErrorGestionAuth('Perfil de gestión no válido. Vuelve al selector.'); return; }
+                    if (!claveGestionInput) { setErrorGestionAuth('Introduce tu contraseña personal.'); return; }
                     const firebaseToken = await auth.currentUser?.getIdToken();
                     const response = await fetch('/api/gestion-perfil-auth',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(firebaseToken||'')},body:JSON.stringify({action:'login',profileId,password:claveGestionInput})});
-                    const data = await response.json();
-                    if(!response.ok) throw new Error(data.error||'No se pudo validar la contraseña.');
+                    const data = await response.json().catch(()=>null);
+                    if(!response.ok || !data?.ok) {
+                      setErrorGestionAuth(typeof data?.error === 'string' ? data.error : 'No se pudo validar el acceso (HTTP '+response.status+').');
+                      return;
+                    }
                     const perfilGestion = {...perfilGestionPendiente,authUid:selectorPerfilesGestion?.uid||auth.currentUser?.uid,correo:'texterdgc@gmail.com',pinUsuario:'',esReservaDirectiva:true,gestionProfileId:profileId};
                     setPerfil(perfilGestion); if(['directiva','dani','sergio'].includes(profileId)) setPerfilSubtab('panel-directiva'); else setPerfilSubtab('mi-perfil'); guardarLocalSeguro('cdra_perfil',perfilGestion); guardarLocalSeguro('cdra_sesion_activa',data.mustChangePassword?'0':'1');
                     if(['directiva','dani','sergio'].includes(profileId)) guardarLocalSeguro('cdra_admin_activa','1'); else localStorage.removeItem('cdra_admin_activa'); sessionStorage.removeItem('cdra_admin_activa');
@@ -11450,7 +11455,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                     setCorreoPendienteVerificacion(''); setPinLoginInput(''); setSelectorPerfilesGestion(null); setPerfilGestionPendiente(null); setClaveGestionInput('');
                     setForzarCambioClaveGestion(Boolean(data.mustChangePassword));
                     if(!data.mustChangePassword) irAAvisosAlEntrar();
-                  } catch(err) { setErrorGestionAuth('Error de acceso.'); }
+                  } catch(err) { setErrorGestionAuth(err?.code === 'auth/network-request-failed' || err instanceof TypeError ? 'No se pudo conectar. Comprueba tu conexión e inténtalo de nuevo.' : 'No se pudo comprobar la sesión de Firebase. Vuelve al selector e inténtalo de nuevo.'); }
                 }}>Entrar</button>
                 {String(perfilGestionPendiente.nombre||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes('jose') && (
                   <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:10}} onClick={async()=>{
