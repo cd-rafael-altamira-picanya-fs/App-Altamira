@@ -15394,6 +15394,15 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   <small>El selector de hijos permanece deshabilitado hasta que se implanten y comprueben los permisos individuales del servidor.</small>
                 </details>}
                 {sesionIniciada && !perfil?.gestionProfileId && perfil?.authUid && <EquiposFavoritosAltamira key={perfil.authUid} uid={perfil.authUid}/>}
+                <details className="card" style={{padding:14,border:'1px solid rgba(202,170,53,.45)'}}>
+                  <summary style={{color:'#f4d36a',fontWeight:800}}>Privacidad y protección de datos</summary>
+                  <p><strong>Información provisional · pendiente de validación por el club</strong></p>
+                  <p>App Altamira trata información de cuentas, fichas deportivas, asistencia, competiciones y gestión del club. Según las funciones utilizadas, puede tratar fechas de nacimiento, contactos familiares y autorizaciones.</p>
+                  <p>La finalidad de estas funciones es organizar la actividad deportiva, gestionar la participación y las comunicaciones del club. Los datos privados deben limitarse a las personas autorizadas y a lo necesario para cada finalidad.</p>
+                  <p>Los menores requieren especial protección. Una solicitud familiar aprobada no habilita por sí sola el acceso a su ficha privada. No introduzcas diagnósticos médicos ni información sensible innecesaria en campos de texto.</p>
+                  <p>Puedes solicitar información sobre tus datos, rectificación, supresión, limitación, oposición y portabilidad cuando procedan, así como retirar el consentimiento cuando sea la base del tratamiento. Contacta con Directiva para conocer el procedimiento aplicable. Puedes consultar la autoridad de control en <a href="https://www.aepd.es/" target="_blank" rel="noopener noreferrer">www.aepd.es</a>.</p>
+                  <p className="info-card-sub">Pendiente de confirmar: identidad jurídica y contacto del responsable, bases legales por finalidad, destinatarios y proveedores, transferencias internacionales, plazos de conservación y canal formal de derechos. Esta información provisional no sustituye la política definitiva ni constituye una solicitud de consentimiento.</p>
+                </details>
                 {sesionIniciada && !perfil?.gestionProfileId && <ConfirmacionCuotasFamiliar key={perfil?.authUid||'familiar'}/>}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelContactoTutor key={perfil.id} perfilId={perfil.id} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelFamiliaresAdicionales key={perfil.id} perfilId={perfil.id} />}
