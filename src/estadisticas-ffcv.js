@@ -36,15 +36,17 @@ export function minutosDelJugador(p, lado, coincide) {
   });
 }
 
+// La Copa comparte equipo con la liga, pero conserva su propio archivo de actas.
+const equiposEstadisticas = {...EQUIPOS_PREMIOS_2026, copa:{equipo:'26848'}};
 const categoria = texto => String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
-  .match(/\b(benjamin|alevin|juvenil|valenta)\b/)?.[1];
+  .match(/\b(benjamin|alevin|juvenil|copa|valenta)\b/)?.[1];
 
 // Esta vista no modifica ni el calendario ni el archivo de actas.
 export function partidosParaEstadisticas(partidos, resultados, respaldo) {
   const porActa = new Map();
   for (const [clave, jornada] of Object.entries(resultados || {})) {
     const cat = clave.split('-')[0];
-    if (!EQUIPOS_PREMIOS_2026[cat]?.equipo || !Array.isArray(jornada?.partidos)) continue;
+    if (!equiposEstadisticas[cat]?.equipo || !Array.isArray(jornada?.partidos)) continue;
     for (const q of jornada.partidos) {
       if (!q?.codActa || q.fuenteActa !== 'Acta oficial FFCV') continue;
       const id = cat + '|' + q.codActa;
@@ -60,7 +62,7 @@ export function partidosParaEstadisticas(partidos, resultados, respaldo) {
     if (!['local','visitante'].includes(lado)) return {...p, goleadores:null, goleadoresContrastadosFfcv:false};
     if (q) {
       const codigo = lado === 'local' ? q.codEquipoLocal : q.codEquipoVisitante;
-      const esClub = codigo ? String(codigo) === EQUIPOS_PREMIOS_2026[cat].equipo : /\brafael\s+altamira\b/i.test(q[lado] || '');
+      const esClub = codigo ? String(codigo) === equiposEstadisticas[cat].equipo : /\brafael\s+altamira\b/i.test(q[lado] || '');
       if (!esClub || !jugado(q) || marcador(q.resultado) !== marcador(p.resultado) ||
           (q.jornada && p.jornada && Number(q.jornada) !== Number(p.jornada))) {
         return {...p, goleadores:null, goleadoresContrastadosFfcv:false};

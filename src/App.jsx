@@ -1786,6 +1786,52 @@ const CATEGORIAS_VISIBLES_CLUB = [
   'Alevín ♂',
   'Promoción Valenta ♀'
 ];
+// Calendario oficial consultado el 19/12/2026. La sincronización tiene prioridad.
+const copaValentaInicial = [
+  {
+    "jornada": 1,
+    "rival": "Santa Ana Algemesí C.D.",
+    "condicion": "Visitante",
+    "fecha": "24/01/2027",
+    "hora": "11:00"
+  },
+  {
+    "jornada": 2,
+    "rival": "C.F.S. Navarti 'A'",
+    "condicion": "Local",
+    "fecha": "30/01/2027",
+    "hora": "20:30"
+  },
+  {
+    "jornada": 3,
+    "rival": "C.D. Esclavas Sagrado Corazón",
+    "condicion": "Visitante",
+    "fecha": "13/02/2027",
+    "hora": "13:00"
+  },
+  {
+    "jornada": 4,
+    "rival": "C.D.P. Col. Santa Ana 'B'",
+    "condicion": "Local",
+    "fecha": "20/02/2027",
+    "hora": "20:30"
+  },
+  {
+    "jornada": 5,
+    "rival": "FEME Castellón C.F.S. 'B'",
+    "condicion": "Visitante",
+    "fecha": "06/03/2027",
+    "hora": "18:00"
+  }
+].map(p=>({...p, categoria:'Copa Valenta ♀', id:'ffcv_26848_copa_j'+p.jornada,
+  estado:'por-jugar', resultado:'', competicion:'V La Nostra Copa Valenta Futsal', grupo:'Grup - 2', temporada:'2026-2027'}));
+
+function completarCopaValenta(lista) {
+  const jornadas = new Set(lista.filter(p=>normalizarCategoria(p?.categoria)==='copa valenta').map(p=>obtenerNumeroJornada(p)));
+  return [...lista, ...copaValentaInicial.filter(p=>!jornadas.has(p.jornada))];
+}
+
+const COMPETICIONES_FFCV = [...CATEGORIAS_VISIBLES_CLUB, 'Copa Valenta ♀'];
 
 function guardarLocalSeguro(clave, valor) {
   try {
@@ -4402,7 +4448,7 @@ const ACTAS_JUVENIL_APP_FFCV = {
 function obtenerActaValentaRespaldo(partido) {
   const fecha = String(partido?.fecha || '').trim();
   const cat = String(partido?.categoria || '').toLowerCase();
-  if (ACTAS_VALENTA_APP_FFCV[fecha] && (!cat || cat.includes('valenta'))) {
+  if (ACTAS_VALENTA_APP_FFCV[fecha] && (!cat || normalizarCategoria(cat) === 'promocion valenta')) {
     return ACTAS_VALENTA_APP_FFCV[fecha];
   }
   return null;
@@ -5454,12 +5500,13 @@ const gruposCalendarioFfcv = {
   benjamin: {equipo:'904778052', grupo:'905431813', total:22, id:'ffcv_904778052'},
   alevin: {equipo:'28929097', grupo:'905431799', total:22, id:'ffcv_28929097_alevin'},
   juvenil: {equipo:'905540140', grupo:'905431686', total:30, id:'ffcv_905540140_juvenil'},
-  valenta: {equipo:'26848', grupo:'905431730', total:14, id:'ffcv_26848_valenta'}
+  valenta: {equipo:'26848', grupo:'905431730', total:14, id:'ffcv_26848_valenta'},
+  copa: {equipo:'26848', grupo:'908272186', total:5, id:'ffcv_26848_copa'}
 };
 
 async function calendarioGrupoFfcv(categoria, anteriores, lecturas, progreso) {
   const cat = normalizarCategoria(categoria);
-  const clave = cat === 'promocion valenta' ? 'valenta' : cat;
+  const clave = cat === 'promocion valenta' ? 'valenta' : cat === 'copa valenta' ? 'copa' : cat;
   const {equipo, grupo, total, id} = gruposCalendarioFfcv[clave];
   const partidos = [], sinConfirmar = [];
   const previos = anteriores.filter(p => normalizarCategoria(p?.categoria) === cat);
@@ -5722,7 +5769,6 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
 
   for (const previo of listaActual) {
     if (!previo || typeof previo !== 'object') continue;
-    const id = clavePartido(previo, previo.categoria || categoriaActiva);
     const claveId = claveIdPartido(previo, previo.categoria || categoriaActiva);
     if (claveId && vistos.has(claveId)) continue;
 
@@ -6373,25 +6419,25 @@ export default function App() {
   const [categoriaActiva, setCategoriaActiva] = useState(() => {
     try {
       const guardada = localStorage.getItem('cdra_categoria_activa') || '';
-      if (guardada && CATEGORIAS_VISIBLES_CLUB.some((c) => normalizarCategoria(c) === normalizarCategoria(guardada))) {
+      if (guardada && COMPETICIONES_FFCV.some((c) => normalizarCategoria(c) === normalizarCategoria(guardada))) {
         return guardada;
       }
     } catch (error) {
       console.warn('No se pudo recuperar la categoría guardada; se usará la inicial.', error);
     }
-    return CATEGORIAS_VISIBLES_CLUB[0];
+    return COMPETICIONES_FFCV[0];
   });
 
   const seleccionarCategoria = (cat) => {
     const valida =
-      CATEGORIAS_VISIBLES_CLUB.find((c) => normalizarCategoria(c) === normalizarCategoria(cat)) ||
-      CATEGORIAS_VISIBLES_CLUB[0];
+      COMPETICIONES_FFCV.find((c) => normalizarCategoria(c) === normalizarCategoria(cat)) ||
+      COMPETICIONES_FFCV[0];
     setCategoriaActiva(valida);
     guardarLocalSeguro('cdra_categoria_activa', valida);
   };
 
   // Selector independiente para la nueva sección de resultados de toda la liga.
-  const [categoriaResultadosActiva, setCategoriaResultadosActivaState] = useState(() => { try { const v=sessionStorage.getItem('cdra_categoria_resultados') || localStorage.getItem('cdra_categoria_resultados'); return CATEGORIAS_VISIBLES_CLUB.includes(v) ? v : CATEGORIAS_VISIBLES_CLUB[0]; } catch { return CATEGORIAS_VISIBLES_CLUB[0]; } });
+  const [categoriaResultadosActiva, setCategoriaResultadosActivaState] = useState(() => { try { const v=sessionStorage.getItem('cdra_categoria_resultados') || localStorage.getItem('cdra_categoria_resultados'); return COMPETICIONES_FFCV.includes(v) ? v : COMPETICIONES_FFCV[0]; } catch { return COMPETICIONES_FFCV[0]; } });
   const [vistaResultadosLiga, setVistaResultadosLigaState] = useState(() => { try { const v=sessionStorage.getItem('cdra_vista_resultados_liga') || localStorage.getItem('cdra_vista_resultados_liga'); return ['jornadas','lista'].includes(v) ? v : 'jornadas'; } catch { return 'jornadas'; } });
   const [soloAltamiraResultados, setSoloAltamiraResultadosState] = useState(() => { try { return (sessionStorage.getItem('cdra_solo_altamira_resultados') || localStorage.getItem('cdra_solo_altamira_resultados')) === '1'; } catch { return false; } });
   const [jornadaResultadosActiva, setJornadaResultadosActivaState] = useState(() => { try { const n=Number(sessionStorage.getItem('cdra_jornada_resultados') || localStorage.getItem('cdra_jornada_resultados')); return Number.isInteger(n) && n>0 ? n : 10; } catch { return 10; } });
@@ -6414,7 +6460,7 @@ export default function App() {
 
   const [partidoSeleccionadoDetalle, setPartidoSeleccionadoDetalle] = useState(null);
   const [partidosLista, setPartidosLista] = useState(() =>
-    leerListaLocal(CLAVE_PARTIDOS_LOCAL, PARTIDOS_BASE_FFCV)
+    completarCopaValenta(leerListaLocal(CLAVE_PARTIDOS_LOCAL, PARTIDOS_BASE_FFCV))
   );
   const [asistenciasCompartidas, setAsistenciasCompartidas] = useState({});
   const [cargandoAsistenciaCompartida, setCargandoAsistenciaCompartida] = useState(false);
@@ -6465,7 +6511,7 @@ export default function App() {
   const [calendarioCategoriaFiltro, setCalendarioCategoriaFiltroState] = useState(() => {
     try {
       const guardada = sessionStorage.getItem('cdra_calendario_categoria') || localStorage.getItem('cdra_calendario_categoria');
-      return ['todo', 'Benjamín ♂', 'Juvenil ♂', 'Alevín ♂', 'Promoción Valenta ♀'].includes(guardada) ? guardada : 'todo';
+      return ['todo', ...COMPETICIONES_FFCV].includes(guardada) ? guardada : 'todo';
     } catch { return 'todo'; }
   });
   const [calendarioVista, setCalendarioVistaState] = useState(() => { try { const v = sessionStorage.getItem('cdra_calendario_vista') || localStorage.getItem('cdra_calendario_vista'); return ['mes','lista'].includes(v) ? v : 'mes'; } catch { return 'mes'; } });
@@ -8496,7 +8542,8 @@ export default function App() {
       'Benjamín ♂',
       'Alevín ♂',
       'Juvenil ♂',
-      'Promoción Valenta ♀'
+      'Promoción Valenta ♀',
+      'Copa Valenta ♀'
     ];
     let partidosAcumulados =
       Array.isArray(partidosLista) && partidosLista.length > 0
@@ -8514,7 +8561,7 @@ export default function App() {
       for (const categoria of categoriasSincronizacion) {
         try {
           const revision = await calendarioGrupoFfcv(categoria, partidosAcumulados, lecturas, (j,total) =>
-            setProgresoActasCompleto({actual:categoriasSincronizacion.indexOf(categoria)+1,total:4,categoria,detalle:'Calendario hasta J'+j+'/'+total}));
+            setProgresoActasCompleto({actual:categoriasSincronizacion.indexOf(categoria)+1,total:5,categoria,detalle:'Calendario hasta J'+j+'/'+total}));
           const parcial = revision.sinConfirmar.length > 0;
           if (parcial) errores.push(categoria + ': sin confirmar J' + revision.sinConfirmar.join(', J') + '. Se mantienen los datos disponibles.');
           if (revision.partidos.length) {
@@ -8649,7 +8696,7 @@ export default function App() {
       const encabezado = falloCalendario
         ? 'No se pudo guardar el calendario en el navegador. Comprueba el espacio disponible antes de recargar.'
         : errores.length === 0
-        ? 'Sincronización completa de las cuatro categorías.'
+        ? 'Sincronización completa de las cinco categorías.'
         : `Sincronización terminada con ${errores.length} categoría(s) pendiente(s).`;
       const informe = `${encabezado}\n\n${resumen.join('\n')}\n\n` +
         `Balance: ${nuevosTotales} partido(s) nuevo(s) y ${jugadosTotales} actualizado(s) a Jugados.` +
@@ -8665,11 +8712,11 @@ export default function App() {
   const sincronizarTodasJornadasResultadosFfcv = async (categoria = categoriaResultadosActiva, forzar = false, desdeCompleta = false, lecturas = null) => {
     if (actualizacionCompletaActasRef.current && !desdeCompleta) return;
     const catNormalizada = normalizarCategoria(categoria || '');
-    const prefijo = ['benjamin', 'alevin', 'juvenil', 'valenta'].find(c => catNormalizada.includes(c)) || 'categoria';
+    const prefijo = ['benjamin', 'alevin', 'juvenil', 'copa', 'valenta'].find(c => catNormalizada.includes(c)) || 'categoria';
     const cache = resultadosFfcvRef.current || {};
     const totalConocido = Number(cache[prefijo + '-1']?.totalJornadasVerificado) || 0;
     // Totales contrastados con el selector oficial FFCV para los grupos configurados de 2026/27.
-    const limitesTemporada = {benjamin:22,alevin:22,juvenil:30,valenta:14};
+    const limitesTemporada = {benjamin:22,alevin:22,juvenil:30,valenta:14,copa:gruposCalendarioFfcv.copa.total};
     const limite = limitesTemporada[prefijo] || (totalConocido > 0 ? Math.min(40,totalConocido) : 40);
     const consultaCompleta = cache[prefijo + '-1']?.consultaCompletaEn;
     if (!forzar && consultaCompleta && Date.now() - Date.parse(consultaCompleta) < 15 * 60 * 1000) return;
@@ -8738,7 +8785,7 @@ export default function App() {
         const claveCategoria = claveCat.includes('benjamin') ? 'benjamin'
           : claveCat.includes('alevin') ? 'alevin'
           : claveCat.includes('juvenil') ? 'juvenil'
-          : claveCat.includes('valenta') ? 'valenta' : 'categoria';
+          : claveCat.includes('copa') ? 'copa' : claveCat.includes('valenta') ? 'valenta' : 'categoria';
         for (const item of (data.jornadas || [])) {
           const numeroJornada = Number(item.jornada);
           const clave = claveCategoria + '-' + numeroJornada;
@@ -8898,34 +8945,35 @@ export default function App() {
     }
   };
 
-  const actualizarActasCuatroCategorias = async () => {
+  const actualizarActasCompeticiones = async () => {
     if (actualizacionCompletaActasRef.current || actualizandoPartidosFfcv) return;
     actualizacionCompletaActasRef.current = true;
-    const categorias=['Benjamín ♂','Alevín ♂','Juvenil ♂','Promoción Valenta ♀'];
+    const categorias=['Benjamín ♂','Alevín ♂','Juvenil ♂','Promoción Valenta ♀','Copa Valenta ♀'];
     const resumen=[];
     const lecturas = new Map();
     let informeCalendario='';
     try {
-      setProgresoActasCompleto({actual:0,total:4,categoria:'Preparando sincronización'});
+      setProgresoActasCompleto({actual:0,total:5,categoria:'Preparando sincronización'});
       while(sincronizacionResultadosEnCursoRef.current)await new Promise(resolve=>setTimeout(resolve,300));
-      setProgresoActasCompleto({actual:0,total:4,categoria:'Calendario y clasificación'});
+      setProgresoActasCompleto({actual:0,total:5,categoria:'Calendario y clasificación'});
       try { informeCalendario=await sincronizarPartidosDesdeFfcv(true, lecturas) || 'Calendario: sin informe de actualización.'; }
       catch(error){informeCalendario='Calendario: '+(error?.message || 'Error de consulta')+'. Se conservan los datos existentes.';}
       for(let i=0;i<categorias.length;i++){
-        setProgresoActasCompleto({actual:i+1,total:4,categoria:categorias[i]});
+        setProgresoActasCompleto({actual:i+1,total:5,categoria:categorias[i]});
         const r=await sincronizarTodasJornadasResultadosFfcv(categorias[i],true,true,lecturas);
         resumen.push(r || {categoria:categorias[i],erroresJornadas:1,erroresActas:0,jornadasRevisadas:0});
       }
-      const gruposOficiales={benjamin:'905431813',alevin:'905431799',juvenil:'905431686','promocion valenta':'905431730'};
+      const gruposOficiales={benjamin:'905431813',alevin:'905431799',juvenil:'905431686','promocion valenta':'905431730','copa valenta':gruposCalendarioFfcv.copa.grupo};
       const detalleClasificaciones=[];
       let clasificacionesNuevas={...clasificacionesPorCategoria};
       let erroresClasificaciones=0;
       for(let i=0;i<categorias.length;i++){
-        const categoria=categorias[i],clave=normalizarCategoria(categoria),prefijo=clave==='promocion valenta'?'valenta':clave;
+        const categoria=categorias[i],clave=normalizarCategoria(categoria),prefijo=clave==='promocion valenta'?'valenta':clave==='copa valenta'?'copa':clave;
         const grupo=gruposOficiales[clave];
         const ultimaJornada=Math.max(0,...Object.entries(resultadosFfcvRef.current||{}).filter(([k,v])=>k.startsWith(prefijo+'-')&&!v.error&&v.partidos?.some(p=>['jugado','jugados','finalizado','disputado'].includes(String(p.estado||'').toLowerCase())&&!p.estadoFederativoEspecial)).map(([k])=>Number(k.slice(prefijo.length+1))).filter(Number.isInteger));
-        setProgresoActasCompleto({actual:i+1,total:4,categoria:'Clasificación · '+categoria});
+        setProgresoActasCompleto({actual:i+1,total:5,categoria:'Clasificación · '+categoria});
         try{
+          if (!ultimaJornada && prefijo==='copa') { detalleClasificaciones.push(categoria+' · Clasificación pendiente del primer resultado oficial'); continue; }
           if(!ultimaJornada)throw Error('No hay jornada disputada confirmada para consultar');
           const previa=clasificacionesNuevas[clave];
           if(previa?.[0]?.grupoCodigo===grupo&&Number(previa[0].jornadaOficial)>ultimaJornada)throw Error('Jornada local anterior a la clasificación conservada');
@@ -8945,11 +8993,11 @@ export default function App() {
         }catch(e){erroresClasificaciones++;detalleClasificaciones.push('✕ '+categoria+': '+(e.message||'Error')+'; clasificación anterior conservada');}
       }
       const fallos=resumen.reduce((n,r)=>n+r.erroresJornadas+r.erroresActas+(r.errorGuardado?1:0),0)+erroresClasificaciones;
-      const calendarioCorrecto=informeCalendario.startsWith('Sincronización completa de las cuatro categorías.');
+      const calendarioCorrecto=informeCalendario.startsWith('Sincronización completa de las cinco categorías.');
       const parciales=resumen.reduce((n,r)=>n+(r.actasParciales||0),0);
       const detalle=resumen.flatMap(r=>(r.detallesParciales||[]).map(t=>r.categoria+': '+t));
       const estado=fallos||!calendarioCorrecto?'error':parciales?'info':'success';
-      mostrarAlerta(informeCalendario+'\n\nRevisión de actas de las cuatro categorías:\n'+resumen.map(r=>r.categoria+': '+r.jornadasRevisadas+' jornadas consultadas, '+(r.jornadasReutilizadas||0)+' reutilizadas; '+(r.actasRecuperadas||0)+' actas con datos básicos, '+(r.actasReutilizadas||0)+' reutilizadas, '+(r.actasParciales||0)+' parciales; '+(r.erroresJornadas+r.erroresActas)+' errores'+(r.detallesErrores?.length?' ('+r.detallesErrores.slice(0,2).join('; ')+')':'')).join('\n')+(detalle.length?'\n\nActas con campos pendientes:\n'+detalle.join('\n'):'')+'\n\nClasificaciones oficiales:\n'+detalleClasificaciones.join('\n')+(fallos?'\nDatos anteriores conservados.':'\nConsultas finalizadas sin errores de descarga. Los campos pendientes no se dan por confirmados.'),estado);
+      mostrarAlerta(informeCalendario+'\n\nRevisión de actas de las cinco categorías:\n'+resumen.map(r=>r.categoria+': '+r.jornadasRevisadas+' jornadas consultadas, '+(r.jornadasReutilizadas||0)+' reutilizadas; '+(r.actasRecuperadas||0)+' actas con datos básicos, '+(r.actasReutilizadas||0)+' reutilizadas, '+(r.actasParciales||0)+' parciales; '+(r.erroresJornadas+r.erroresActas)+' errores'+(r.detallesErrores?.length?' ('+r.detallesErrores.slice(0,2).join('; ')+')':'')).join('\n')+(detalle.length?'\n\nActas con campos pendientes:\n'+detalle.join('\n'):'')+'\n\nClasificaciones oficiales:\n'+detalleClasificaciones.join('\n')+(fallos?'\nDatos anteriores conservados.':'\nConsultas finalizadas sin errores de descarga. Los campos pendientes no se dan por confirmados.'),estado);
     } finally {
       actualizacionCompletaActasRef.current=false;
       setProgresoActasCompleto(null);
@@ -8967,7 +9015,7 @@ export default function App() {
   useEffect(() => {
     if (tab === 'liga' && ligaSubtab === 'top3') {
       const cat = normalizarCategoria(categoriaActiva || '');
-      const prefijo = ['benjamin', 'alevin', 'juvenil', 'valenta'].find(c => cat.includes(c));
+      const prefijo = ['benjamin', 'alevin', 'juvenil', 'copa', 'valenta'].find(c => cat.includes(c));
       const guardados = Object.entries(resultadosFfcvRef.current || {}).some(([clave, jornada]) => prefijo && clave.startsWith(prefijo + '-') && jornada?.partidos?.some(p => p.goleadores?.local?.length || p.goleadores?.visitante?.length));
       if (!guardados) sincronizarTodasJornadasResultadosFfcv(categoriaActiva);
     }
@@ -10300,7 +10348,7 @@ export default function App() {
   const categoriasDisponibles = useMemo(() => {
     const vistas = new Set();
     const lista = [];
-    for (const cat of CATEGORIAS_VISIBLES_CLUB) {
+    for (const cat of COMPETICIONES_FFCV) {
       const norm = normalizarCategoria(cat);
       if (norm && !vistas.has(norm) && !norm.startsWith('senior')) {
         vistas.add(norm);
@@ -10605,7 +10653,7 @@ export default function App() {
     const claveCategoria = categoriaNormalizada.includes('benjamin') ? 'benjamin'
       : categoriaNormalizada.includes('alevin') ? 'alevin'
       : categoriaNormalizada.includes('juvenil') ? 'juvenil'
-      : categoriaNormalizada.includes('valenta') ? 'valenta' : '';
+      : categoriaNormalizada.includes('copa') ? 'copa' : categoriaNormalizada.includes('valenta') ? 'valenta' : '';
     if (!claveCategoria) return [];
 
     const normalizarNombreLiga = valor => String(valor || '')
@@ -10820,8 +10868,8 @@ export default function App() {
       : usuariosMasculinosOrdenados;
 
   const renderSelectorCategorias = (forzarResultados = false) => (
-    <div className="category-bar section-switcher">
-      {(forzarResultados === true ? CATEGORIAS_VISIBLES_CLUB : categoriasDisponibles).map((cat) => {
+    <div className="category-bar section-switcher" style={{display:"flex",flexWrap:"wrap",justifyContent:"center"}}>
+      {(forzarResultados === true ? COMPETICIONES_FFCV : categoriasDisponibles).map((cat) => {
         const selectorResultados = forzarResultados === true || (tab === 'partidos' && partidosSubtab === 'marcadores');
         const categoriaSeleccionada = selectorResultados ? categoriaResultadosActiva : categoriaActiva;
         const activa = normalizarCategoria(categoriaSeleccionada) === normalizarCategoria(cat);
@@ -10840,7 +10888,7 @@ export default function App() {
                 {String(cat).toLowerCase().includes('valenta') ? (
                   <>
                     <span className="valenta-symbol signo-mujer" aria-hidden="true">♀</span>
-                    <span>Valenta</span>
+                    <span>{cat==='Copa Valenta ♀' ? 'Copa Valenta' : 'Valenta'}</span>
                   </>
                 ) : (
                   <TextoConSignoGenero
@@ -12211,11 +12259,11 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               <button
                 type="button"
                 className="btn-rsvp partidos-sync-button"
-                title="Sincronizar las cuatro categorías desde la FFCV"
-                onClick={actualizarActasCuatroCategorias}
+                title="Sincronizar las cinco categorías desde la FFCV"
+                onClick={actualizarActasCompeticiones}
                 disabled={actualizandoPartidosFfcv || Boolean(progresoActasCompleto)}
               >
-                <RefreshCw size={14} /> {progresoActasCompleto ? (progresoActasCompleto.actual === 0 ? 'Sincronizando calendario y clasificación…' : progresoActasCompleto.actual+'/4 · '+progresoActasCompleto.categoria+' · '+(progresoActasCompleto.detalle||'Preparando')) : 'Sincronizar las 4 categorías'}
+                <RefreshCw size={14} /> {progresoActasCompleto ? (progresoActasCompleto.actual === 0 ? 'Sincronizando calendario y clasificación…' : progresoActasCompleto.actual+'/5 · '+progresoActasCompleto.categoria+' · '+(progresoActasCompleto.detalle||'Preparando')) : 'Sincronizar las 5 categorías'}
               </button>
             </div>
 
@@ -12277,7 +12325,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             {partidosSubtab === 'marcadores' && (
           <div>
             <div className="section-header club-themed-header">
-              <h2 className="section-title"><Award size={19} /> Resultados de Liga</h2>
+              <h2 className="section-title"><Award size={19} /> {categoriaResultadosActiva==='Copa Valenta ♀' ? 'Resultados de Copa' : 'Resultados de Liga'}</h2>
             </div>
             {renderSelectorCategoriasResultados()}
             
@@ -12289,16 +12337,16 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               </div>
               {(() => {
                 const cat = normalizarCategoria(categoriaResultadosActiva || '');
-                const claveCat = cat.includes('benjamin') ? 'benjamin' : cat.includes('alevin') ? 'alevin' : cat.includes('juvenil') ? 'juvenil' : cat.includes('valenta') ? 'valenta' : '';
+                const claveCat = cat.includes('benjamin') ? 'benjamin' : cat.includes('alevin') ? 'alevin' : cat.includes('juvenil') ? 'juvenil' : cat.includes('copa') ? 'copa' : cat.includes('valenta') ? 'valenta' : '';
                 const totalJornadasFFCV = Number(resultadosFfcv[`${claveCat}-1`]?.totalJornadas) || 0;
-                const maxJornadas = totalJornadasFFCV || (['benjamin', 'alevin'].includes(claveCat) ? 22 : 30);
+                const maxJornadas = totalJornadasFFCV || gruposCalendarioFfcv[claveCat]?.total || 30;
                 const jornadas = Array.from({ length: maxJornadas }, (_, i) => i + 1);
                 const cargadas = jornadas.map(j => ({ jornada: j, ...(resultadosFfcv[`${claveCat}-${j}`] || {}) }));
                 const totalPartidos = cargadas.reduce((n, x) => n + (x.partidos?.length || 0), 0);
                 if (sincronizandoResultadosFfcv && totalPartidos === 0) {
                   return <div className="empty-state-card" style={{ padding: 18, textAlign: 'center' }}>Consultando automáticamente todas las jornadas de FFCV…</div>;
                 }
-                const codigoAltamira = ({ benjamin: '904778052', alevin: '28929097', juvenil: '905540140', valenta: '26848' })[claveCat];
+                const codigoAltamira = ({ benjamin: '904778052', alevin: '28929097', juvenil: '905540140', valenta: '26848', copa: gruposCalendarioFfcv.copa.equipo })[claveCat];
                 const fechaOrdenResultado = valor => {
                   const f = String(valor || '').trim();
                   const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(f);
@@ -12392,6 +12440,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 <h2 className="section-title"><Calendar size={19} /> Por disputar</h2>
               </div>
               {renderSelectorCategorias()}
+              {categoriaActiva==='Copa Valenta ♀' && <p className="info-card-sub" style={{textAlign:'center'}}>V La Nostra Copa Valenta Futsal · Grupo 2</p>}
               {sesionIniciada && ['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||'')) && <MarcadorManualAltamira key={String(categoriaActiva)} categoria={categoriaActiva} partidos={partidosLista}/>} 
               </>
             )}
@@ -12484,7 +12533,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                         if (esRolSinDorsal(jugador?.rol) || !String(jugador?.nombre || '').trim()) return false;
                         const categoriaJugador = String(jugador.categoria || '').trim();
                         const generoJugador = /♀|valenta|femenina/i.test(categoriaJugador) ? '♀' : '♂';
-                        return normalizarCategoria(categoriaJugador) === normalizarCategoria(categoriaAsistencia) &&
+                        return normalizarCategoria(categoriaJugador) === normalizarCategoria(categoriaAsistencia==='Copa Valenta ♀'?'Promoción Valenta ♀':categoriaAsistencia) &&
                           generoJugador === generoAsistencia;
                       });
                       const normalizarNombreRespuesta = nombre => String(nombre || '').trim().toLocaleLowerCase('es');
@@ -12783,6 +12832,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 if (filtroCategoriaEntrenos.includes('benjamin')) return categoria.includes('benjamin');
                 if (filtroCategoriaEntrenos.includes('alevin')) return categoria.includes('alevin');
                 if (filtroCategoriaEntrenos.includes('juvenil')) return categoria.includes('juvenil');
+                if (filtroCategoriaEntrenos === 'copa valenta') return false;
                 if (filtroCategoriaEntrenos.includes('valenta')) return categoria.includes('seniorfemenino') || categoria.includes('valenta');
                 return false;
               };
@@ -12852,6 +12902,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 if (normal.includes('benjamin')) return 'Benj.';
                 if (normal.includes('alevin')) return 'Alev.';
                 if (normal.includes('juvenil')) return 'Juv.';
+                if (normal.includes('copa')) return 'Copa';
                 if (normal.includes('valenta') || normal.includes('femenino')) return 'Val.';
                 return categoria.length > 6 ? categoria.slice(0, 5) + '.' : categoria;
               };
@@ -12870,9 +12921,9 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 <div className="info-card-title" style={{ marginBottom: 9 }}>Consultar calendario</div>
                 <div className="category-bar section-switcher calendario-filtros-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 7, alignItems: 'center' }}>
                   <button type="button" className={`category-pill ${calendarioCategoriaFiltro === 'todo' ? 'active' : ''}`} aria-pressed={calendarioCategoriaFiltro === 'todo'} onClick={() => setCalendarioCategoriaFiltro('todo')} style={{ gridColumn: '1 / span 2', gridRow: 1, width: '100%', minWidth: 0, justifyContent: 'center' }}>Todo el club</button>
-                  {CATEGORIAS_VISIBLES_CLUB.map((cat, indice) => (
-                    <button key={cat} type="button" className={`category-pill ${normalizarCategoria(calendarioCategoriaFiltro) === normalizarCategoria(cat) ? 'active' : ''}`} aria-pressed={normalizarCategoria(calendarioCategoriaFiltro) === normalizarCategoria(cat)} onClick={() => setCalendarioCategoriaFiltro(cat)} style={{ gridColumn: indice === 0 ? '3 / span 2' : indice === 1 ? '5 / span 2' : indice === 2 ? '2 / span 2' : '4 / span 2', gridRow: indice < 2 ? 1 : 2, width: '100%', minWidth: 0, justifyContent: 'center' }}>
-                      {String(cat).toLowerCase().includes('valenta') ? <><span className="valenta-symbol signo-mujer" aria-hidden="true">♀</span><span>Valenta</span></> : <TextoConSignoGenero texto={cat} colorTexto={normalizarCategoria(calendarioCategoriaFiltro) === normalizarCategoria(cat) ? '#f4d36a' : '#e2e8f0'} colorMasculino={normalizarCategoria(calendarioCategoriaFiltro) === normalizarCategoria(cat) ? '#f4d36a' : '#e2e8f0'} />}
+                  {COMPETICIONES_FFCV.map((cat, indice) => (
+                    <button key={cat} type="button" className={`category-pill ${normalizarCategoria(calendarioCategoriaFiltro) === normalizarCategoria(cat) ? 'active' : ''}`} aria-pressed={normalizarCategoria(calendarioCategoriaFiltro) === normalizarCategoria(cat)} onClick={() => setCalendarioCategoriaFiltro(cat)} style={{ gridColumn: ((indice+1)%3*2+1)+' / span 2', gridRow: indice < 2 ? 1 : 2, width: '100%', minWidth: 0, justifyContent: 'center' }}>
+                      {String(cat).toLowerCase().includes('valenta') ? <><span className="valenta-symbol signo-mujer" aria-hidden="true">♀</span><span>{cat==='Copa Valenta ♀' ? 'Copa Valenta' : 'Valenta'}</span></> : <TextoConSignoGenero texto={cat} colorTexto={normalizarCategoria(calendarioCategoriaFiltro) === normalizarCategoria(cat) ? '#f4d36a' : '#e2e8f0'} colorMasculino={normalizarCategoria(calendarioCategoriaFiltro) === normalizarCategoria(cat) ? '#f4d36a' : '#e2e8f0'} />}
                     </button>
                   ))}
                 </div>
@@ -12880,7 +12931,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               <div className="calendario-club" style={{ display: 'grid', gap: 14, marginTop: 14 }}>
                   <section className="card contraste-agenda-avisos" style={{ padding: 16, border: '1px solid rgba(202,170,53,.34)', borderRadius: 16, background: 'rgba(8,28,52,.88)' }}>
                     <div className="info-card-title"><Calendar size={18} /> Agenda próxima: {calendarioCategoriaFiltro === 'todo' ? 'Todo el club' : calendarioCategoriaFiltro}</div>
-                    <p className="info-card-sub">{calendarioCategoriaFiltro === 'todo' ? 'Partidos de Benjamín, Alevín, Juvenil y Valenta, junto con entrenamientos y eventos publicados del club.' : `Partidos, entrenamientos y eventos de ${calendarioCategoriaFiltro}.`} Todo ordenado por fecha y hora.</p>
+                    <p className="info-card-sub">{calendarioCategoriaFiltro === 'todo' ? 'Partidos de Benjamín, Alevín, Juvenil, Promoción Valenta y Copa Valenta, junto con entrenamientos y eventos publicados del club.' : `Partidos, entrenamientos y eventos de ${calendarioCategoriaFiltro}.`} Todo ordenado por fecha y hora.</p>
                     <div className="category-bar section-switcher" style={{ display: 'flex', flexWrap: 'wrap', gap: 7, marginTop: 10 }}>
                       {[
                         { value: 'todos', label: 'Todo' },
@@ -13161,7 +13212,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
 
             <div className="subtabs section-switcher">
               <button className={`subtab ${ligaSubtab === 'tabla' ? 'active' : ''}`} onClick={() => setLigaSubtab('tabla')}>
-                Tabla de Liga
+                {categoriaActiva==='Copa Valenta ♀' ? 'Tabla de Copa' : 'Tabla de Liga'}
               </button>
               <button className={`subtab ${ligaSubtab === 'goles' ? 'active' : ''}`} onClick={() => setLigaSubtab('goles')}>
                 Pichichi Altamira
@@ -13172,7 +13223,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             </div>
 
             {ligaSubtab === 'tabla' && (
-              <TablaClasificacionFFCV filas={clasificacionesPorCategoria[normalizarCategoria(categoriaActiva)] || []} />
+              categoriaActiva==='Copa Valenta ♀' && !clasificacionesPorCategoria['copa valenta']?.length ? <div className="card">La clasificación de Copa estará disponible cuando la FFCV publique resultados.</div> : <TablaClasificacionFFCV filas={clasificacionesPorCategoria[normalizarCategoria(categoriaActiva)] || []} />
             )}
 
             {ligaSubtab === 'top3' && (
@@ -14301,7 +14352,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               <div className="ap-grid ap-grid-3">
                 {[[Award,'Visibilidad local','Acerca tu marca a la comunidad de Picanya.'],[Trophy,'Apoyo al deporte base','Impulsa la formación y el desarrollo deportivo.'],[Handshake,'Valores compartidos','Esfuerzo, respeto, igualdad y trabajo en equipo.']].map(([Icono,titulo,desc])=><article className="ap-card" key={titulo}><Icono size={23}/><strong>{titulo}</strong><p>{desc}</p></article>)}
               </div>
-              <p className="ap-small" style={{marginTop:10}}>Cuatro categorías: Benjamín, Alevín, Juvenil y Promoción Valenta. Un escudo, una familia.</p>
+              <p className="ap-small" style={{marginTop:10}}>Cuatro equipos y cinco competiciones, incluida la Copa Valenta. Un escudo, una familia.</p>
             </section>
             <section className="ap-panel">
               <h3>Formas de colaborar</h3>

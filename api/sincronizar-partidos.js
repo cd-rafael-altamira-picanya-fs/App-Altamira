@@ -4145,6 +4145,7 @@ function extraerResultadosJornadaFfcv(html, jornada, categoria) {
 const FFCV_RESULTADOS_CATEGORIAS = {
   copa: {
     etiqueta:'Copa Valenta', grupo:2, equipoCodigo:'26848', competicionCodigo2026:'905432516',
+    grupoCodigoTemporada2026:'908272186', temporadaCodigo2026:'22', totalJornadas2026:5,
     competicion:/^\s*v\s+la nostra copa valenta futsal\s*$/i
   },
   benjamin: {
@@ -4384,7 +4385,8 @@ async function resolverCodigosCompeticionFfcv(categoria, sesionExistente = null)
         grupo: String(cfg.grupoCodigoTemporada2026),
         origen: 'Referencias oficiales FFCV 2026/27 previamente verificadas',
         temporadaTexto: '2026-2027',
-        competicionTexto: cfg.etiqueta === 'Benjamín' ? 'Campionat Benjamí Futsal Escolar'
+        competicionTexto: clave === 'copa' ? 'V La Nostra Copa Valenta Futsal'
+          : cfg.etiqueta === 'Benjamín' ? 'Campionat Benjamí Futsal Escolar'
           : cfg.etiqueta === 'Alevín' ? 'Campionat Aleví Futsal Escolar'
           : cfg.etiqueta === 'Juvenil' ? '2ª Juvenil Futsal'
           : 'Lliga Promoció Valenta Futsal',
@@ -5042,7 +5044,7 @@ async function consultarActasDirectasFfcv(partidos,categoria,concurrencia=1){
 }
 async function consultarResultadosAlternativosFutbuteo(partidos, categoria) {
   const categoriaNorm = normalizarClave(categoria);
-  const claveFuente = categoriaNorm.includes('valenta')
+  const claveFuente = categoriaNorm.includes('valenta') && !categoriaNorm.includes('copa')
     ? 'promocion valenta'
     : categoriaNorm.includes('juvenil')
     ? 'juvenil'
@@ -5288,8 +5290,7 @@ export default async function handler(req, res) {
             ...(gruposVerificados.length ? { verificacionEquipo26848Jornada1: gruposVerificados } : {})
           });
         }
-        const copas = cfg.etiqueta==='Copa Valenta' ? (comps.competiciones||[]).filter(x=>/copa/i.test(x.nombre)&&/valenta/i.test(x.nombre)).map(x=>({nombre:x.nombre,codigo:x.codigo,tipo:x.codigo_tipo_juego})) : undefined;
-        return res.status(200).json({ ok: true, temporada: temporada.nombre, salida, copas });
+        return res.status(200).json({ ok: true, temporada: temporada.nombre, salida });
       }
       const codigosDiagnostico = await resolverCodigosCompeticionFfcv(categoriaDiagnostico, sesionDiagnostico);
       if (String(req.query?.clasificacion || '') === '1') {
@@ -5422,6 +5423,9 @@ export default async function handler(req, res) {
 
     const codEquipoMatch = /[?&]cod_equipo=(\d+)/i.exec(url);
     const claveCategoriaSolicitada = obtenerClaveCategoriaResultados(categoria);
+    if (claveCategoriaSolicitada==='copa') {
+      return res.status(400).json({ok:false,error:'Para Copa Valenta utiliza resultados-liga con el grupo de Copa.'});
+    }
     const codigoEquipoEsperado = FFCV_RESULTADOS_CATEGORIAS[claveCategoriaSolicitada]?.equipoCodigo || '';
     if (!codEquipoMatch || codEquipoMatch[1] !== codigoEquipoEsperado) {
       return res.status(400).json({
