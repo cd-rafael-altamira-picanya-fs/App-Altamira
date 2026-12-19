@@ -289,7 +289,21 @@ export default async function handler(req, res) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaNacimiento)) return res.status(400).json({ error: 'Indica día, mes y año.' });
       const fecha = new Date(fechaNacimiento + 'T00:00:00.000Z');
       if (!Number.isFinite(fecha.getTime()) || fecha.toISOString().slice(0, 10) !== fechaNacimiento || fecha > new Date()) return res.status(400).json({ error: 'La fecha de nacimiento no es válida.' });
-      await fechaRef.set({ fechaNacimiento, authUid: decoded.uid, fechaVerificada: null, verificadaEn: null, verificadaPor: null, actualizadoEn: FieldValue.serverTimestamp() }, { merge: true });
+      const hoyMadrid = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+      const edad = Number(hoyMadrid.slice(0,4))-Number(fechaNacimiento.slice(0,4))-(hoyMadrid.slice(5)<fechaNacimiento.slice(5)?1:0);
+      if(edad<0||edad>120)return res.status(400).json({error:'La fecha de nacimiento no es válida.'});
+      const resultadoFecha=await db.runTransaction(async tx=>{
+        const ficha=(await tx.get(perfilRef)).data();
+        if(ficha?.authUid!==decoded.uid||ficha?.rol!=='Jugador')return 'no_autorizado';
+        const anterior=(await tx.get(fechaRef)).data();
+        if(anterior?.authUid===decoded.uid&&anterior.fechaNacimiento===fechaNacimiento)return 'sin_cambios';
+        if(anterior?.authUid===decoded.uid&&anterior.fechaNacimiento&&anterior.fechaVerificada===anterior.fechaNacimiento)return 'requiere_revision';
+        tx.set(fechaRef,{fechaNacimiento,authUid:decoded.uid,fechaVerificada:null,verificadaEn:null,verificadaPor:null,actualizadoEn:FieldValue.serverTimestamp()},{merge:true});
+        return 'guardada';
+      });
+      if(resultadoFecha==='no_autorizado')return res.status(403).json({error:'Ficha no autorizada.'});
+      if(resultadoFecha==='requiere_revision')return res.status(409).json({error:'La fecha está verificada documentalmente. Solicita a Directiva su rectificación.'});
+      if(resultadoFecha==='sin_cambios')return res.status(200).json({ok:true,guardada:true,sinCambios:true});
       await registrarAuditoriaSeguridad(db, { actorUid: decoded.uid, actorRole: 'Jugador', action: 'guardar_fecha_nacimiento', resource: 'fechas_nacimiento_privadas', resourceId: perfilId });
       return res.status(200).json({ ok: true, guardada: true });
     }
