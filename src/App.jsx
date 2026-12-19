@@ -12228,6 +12228,12 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   return f || 'Fecha sin confirmar';
                 };
                 return <div style={{ display: 'grid', gap: 10, minWidth:0 }}>
+                  <details className="card" style={{padding:12,border:'1px solid #caaa35',borderRadius:12}}>
+                    <summary style={{color:'#f4d36a',fontWeight:800}}>📰 Crónicas deportivas · {categoriaResultadosActiva}</summary>
+                    <p className="info-card-sub">Resúmenes automáticos de marcadores federativos disponibles, sin valoraciones inventadas ni datos personales.</p>
+                    {partidos.filter(p=>(Boolean(codigoAltamira)&&[String(p.codEquipoLocal||''),String(p.codEquipoVisitante||'')].includes(codigoAltamira))||esNombreEquipoAltamira(p.local)||esNombreEquipoAltamira(p.visitante)).slice(0,5).map((p,i)=><article key={i} style={{padding:'10px 0',borderBottom:'1px solid #547092'}}><strong style={{color:'#f4d36a'}}>Jornada {p.jornada} · {fechaVisible(p.fecha)}</strong><p>{p.local} {p.resultado} {p.visitante}</p><small>{actaConDatosBasicosFfcv(p)?'Acta con datos básicos disponibles.':'Acta pendiente de completar o verificar.'}</small></article>)}
+                    {!partidos.some(p=>(Boolean(codigoAltamira)&&[String(p.codEquipoLocal||''),String(p.codEquipoVisitante||'')].includes(codigoAltamira))||esNombreEquipoAltamira(p.local)||esNombreEquipoAltamira(p.visitante))&&<p>No hay encuentros del club disponibles para este filtro.</p>}
+                  </details>
                   {partidosOriginales.length > partidos.length && <div role="status" className="info-card-sub">{partidosOriginales.length-partidos.length} copias coincidentes ocultas en esta vista. Datos originales conservados.</div>}
                   {partidos.map((p, i) => {
                     const localDescansa = /^(descansa|descanso)$/i.test(p.local || '');
