@@ -1,3 +1,4 @@
+import {registrarAutorizacionAcceso,revocarAutorizacionAcceso} from '../server/autorizacion-derecho-acceso.js';
 import {verificarRepresentacionAcceso} from '../server/representacion-derecho-acceso.js';
 import {createHash} from 'node:crypto';
 import {readManagementCookie} from '../server/management-session.js';
@@ -25,13 +26,18 @@ export default async function handler(req,res){
  try{user=await getAuth(app).verifyIdToken(token.slice(7),true);}catch{return res.status(401).json({error:'Sesión no válida.'});}
  if(!user.uid||user.email_verified!==true)return res.status(403).json({error:'Se requiere una cuenta personal verificada.'});
  const body=req.body||{};
- if(['gestion-listar','gestion-revisar','gestion-resolver'].includes(body.action)){
+ if(['gestion-listar','gestion-revisar','gestion-resolver','gestion-autorizar','gestion-revocar'].includes(body.action)){
   if(user.email_verified!==true||String(user.email||'').toLowerCase()!=='texterdgc@gmail.com')return res.status(403).json({error:'Acceso reservado a gestión.'});
   const session=readManagementCookie(req,process.env.GESTION_SESSION_SECRET,{directiva:'Directiva',dani:'Entrenador',sergio:'Entrenador'});
   if(!session||session.uid!==user.uid||!esGestionCompartida(session.profileId)||String(process.env.GESTION_SESSION_SECRET||'').length<32)return res.status(403).json({error:'Sesión de gestión no válida.'});
   const db=getFirestore(app);
   const record=(await db.collection('gestion_seguridad').doc('perfiles').get()).data()?.credenciales?.[session.profileId];
   if(!record||record.mustChangePassword!==false||(record.sessionVersion||0)!==session.sessionVersion)return res.status(403).json({error:'Sesión revocada o contraseña pendiente.'});
+  if(['gestion-autorizar','gestion-revocar'].includes(body.action)){
+   const actor={uid:user.uid,profileId:session.profileId};
+   const ok=body.action==='gestion-autorizar'?await registrarAutorizacionAcceso(db,getAuth(app),actor,body,FieldValue):await revocarAutorizacionAcceso(db,actor,body,FieldValue);
+   return res.status(ok?200:409).json({ok,...(!ok?{error:'No se cumplen los requisitos de autorización.'}:{})});
+  }
   if(['gestion-revisar','gestion-resolver'].includes(body.action)){
    const resolver=body.action==='gestion-resolver';
    if(resolver&&body.entregaConfirmada!==true)return res.status(400).json({error:'Confirma que la respuesta se ha entregado por un canal seguro.'});
