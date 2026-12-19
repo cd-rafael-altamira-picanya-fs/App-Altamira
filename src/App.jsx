@@ -15974,6 +15974,14 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
       </div>
       <p style={{fontSize:12,color:'#dbeafe'}}>Participación voluntaria. Los reconocimientos requieren acreditación; no se asignan premios ni rachas automáticamente.</p>
     </section>}
+    {estado.vinculado&&<article style={{padding:14,border:'1px solid #caaa35',borderRadius:13,margin:'12px 0',background:'linear-gradient(145deg,#193c65,#091b36)'}}>
+      <h3 style={{color:'#f4d36a',textAlign:'center'}}>⭐ Jugador revelación</h3>
+      <p>Tu evolución importa: aprendizaje, constancia, superación y aportación al equipo.</p>
+      {registrosTemporada.some(p=>p.medallaId==='revelacion-temporada')?<p style={{color:'#f4d36a',fontWeight:800}}>🏆 Revelación de la temporada · Reconocimiento acreditado</p>:<p>La distinción se decide al cierre de temporada por el cuerpo técnico, con motivo escrito.</p>}
+      <strong style={{color:'#f4d36a'}}>Mis méritos relacionados · {temporada}</strong>
+      {['superacion','progreso-temporada','jugador-regular','mejor-companero'].map((id,i)=><div key={id} style={{padding:'6px 0',borderBottom:'1px solid #547092'}}>{['Superación','Progreso deportivo','Regularidad','Compañerismo'][i]} · {registrosTemporada.filter(p=>p.medallaId===id).length} reconocimientos</div>)}
+      <small>Estos méritos no constituyen una puntuación ni garantizan la distinción. No se generan premios automáticos.</small>
+    </article>}
     {estado.vinculado&&<React.Suspense fallback={<p>Cargando vida deportiva…</p>}><VidaAltamira key={uid+'-'+temporada} temporadaActual={temporada} plantilla={plantillaCarnet} categoriaPropia={plantillaCarnet?.find(j=>String(j.id)===String(estado.jugadorId))?.categoria||''} jugadorIdPropio={estado.jugadorId}/></React.Suspense>}
     {estado.vinculado&&<React.Suspense fallback={<p>Cargando archivo de récords…</p>}><RecordsAltamira key={uid+'-'+temporada} temporadaActual={temporada} soloPropio/></React.Suspense>}
     {estado.vinculado&&<React.Suspense fallback={<p>Cargando retos…</p>}><RetosTecnicos key={uid+'-'+temporada} temporada={temporada} soloPropio/></React.Suspense>}
