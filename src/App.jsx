@@ -14618,6 +14618,37 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                      perfilSubtab === 'directiva-seguimiento' ? 'Anotaciones privadas, evolución deportiva y objetivos individuales con revisión del cuerpo técnico.' :
                      'Aquí centralizaremos reuniones, actos y recordatorios, aprovechando la agenda de eventos que ya existe en la aplicación.')}
                   </p>
+                  {perfilSubtab==='directiva-colaboradores'&&!cargandoAreaDirectiva&&(()=>{
+                    const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+                    const limite=new Date(hoy+'T00:00:00Z');limite.setUTCDate(limite.getUTCDate()+30);
+                    const hasta=limite.toISOString().slice(0,10);
+                    const activos=registrosAreaDirectiva.filter(r=>!r.archivado);
+                    const vigentes=activos.filter(r=>r.estadoAcuerdo==='vigente');
+                    const fechaValida=f=>{if(typeof f!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(f))return false;const d=new Date(f+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===f;};
+                    const vencimientos=vigentes.filter(r=>fechaValida(r.fechaFinAcuerdo)&&r.fechaFinAcuerdo<=hasta);
+                    const revisiones=activos.filter(r=>r.estadoAcuerdo!=='finalizado'&&fechaValida(r.fechaRevisionAcuerdo)&&r.fechaRevisionAcuerdo<=hasta);
+                    const compromisos=activos.filter(r=>['pendiente','en_curso','incumplido'].includes(r.estadoCompromiso)&&fechaValida(r.fechaLimiteCompromiso)&&r.fechaLimiteCompromiso<hoy);
+                    const avisos=[...vencimientos.map(r=>({r,t:'Vencimiento de acuerdo',f:r.fechaFinAcuerdo})),...revisiones.map(r=>({r,t:'Revisión de acuerdo',f:r.fechaRevisionAcuerdo})),...compromisos.map(r=>({r,t:'Compromiso vencido',f:r.fechaLimiteCompromiso}))].sort((a,b)=>a.f.localeCompare(b.f));
+                    return <section style={{marginTop:12,padding:12,border:'1px solid #caaa35',borderRadius:12}}>
+                      <h4 style={{color:'#f4d36a'}}>Seguimiento de colaboradores y patrocinadores</h4>
+                      <div className="gestion-colaboraciones-resumen">
+                        <div><strong>{activos.length}</strong><span>Colaboradores registrados</span></div>
+                        <div><strong style={{color:'#86efac'}}>{vigentes.length}</strong><span>Acuerdos marcados vigentes</span></div>
+                        <div><strong>{activos.filter(r=>['propuesto','negociacion'].includes(r.estadoAcuerdo)).length}</strong><span>Propuestas y negociaciones</span></div>
+                        <div><strong style={{color:'#f4d36a'}}>{vencimientos.length}</strong><span>Vencidos o próximos 30 días</span></div>
+                        <div><strong style={{color:'#fca5a5'}}>{compromisos.length}</strong><span>Compromisos vencidos</span></div>
+                      </div>
+                      <div style={{display:'grid',gap:8,marginTop:10}}>
+                        {avisos.map(({r,t,f})=><article key={r.id+'-'+t} style={{padding:8,border:'1px solid rgba(202,170,53,.35)',borderRadius:8}}>
+                          <strong>{r.nombre||'Colaborador sin nombre'}</strong>
+                          <p style={{color:f<hoy?'#fca5a5':'#f4d36a',margin:'4px 0'}}>{t} · {f.split('-').reverse().join('/')}</p>
+                          <span className="info-card-sub">Responsable: {(t==='Compromiso vencido'?r.responsableCompromiso:r.responsableAcuerdo)||'Sin asignar'}</span>
+                        </article>)}
+                        {!avisos.length&&<p className="info-card-sub">No hay alertas de fechas válidas en los registros cargados.</p>}
+                      </div>
+                      <p className="info-card-sub">Resumen privado de registros no archivados (máximo 500). Alertas visuales, sin envío automático ni modificación de acuerdos.</p>
+                    </section>;
+                  })()}
                   {perfilSubtab==='directiva-documentos'&&!cargandoAreaDirectiva&&(()=>{
                     const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
                     const limite=new Date(hoy+'T00:00:00Z');limite.setUTCDate(limite.getUTCDate()+30);
