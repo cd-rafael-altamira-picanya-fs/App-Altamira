@@ -16304,7 +16304,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
       ctx.textAlign='center';
       const texto=(valor,y,tam=32,color='#ffffff')=>{ctx.font='bold '+tam+'px sans-serif';ctx.fillStyle=color;ctx.fillText(String(valor),450,y,810);};
       const cargar=src=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=src;});
-      const escudo=await cargar('/escudo.png');const escala=Math.min(150/escudo.width,150/escudo.height);ctx.drawImage(escudo,450-escudo.width*escala/2,120,escudo.width*escala,escudo.height*escala);
+      const escudo=await cargar('/escudo.png');const ladoEscudo=Math.min(escudo.width,escudo.height);ctx.save();ctx.beginPath();ctx.arc(450,195,75,0,Math.PI*2);ctx.clip();ctx.drawImage(escudo,(escudo.width-ladoEscudo)/2,(escudo.height-ladoEscudo)/2,ladoEscudo,ladoEscudo,375,120,150,150);ctx.restore();
       texto('C.D. RAFAEL ALTAMIRA PICANYA',75,35,'#f4d36a');
       texto('CARNET DIGITAL DE JUGADOR',310,34,'#f4d36a');
       let foto=null;
@@ -16343,7 +16343,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
                       <div style={{marginTop:6,color:'#f4d36a',fontSize:12}}>Temporada {temporadaCarnet} · hasta {finCarnet}</div>
                       <small style={{display:'block',color:'#dbe7f5'}}>Renovación de temporada automática · alta sujeta a comprobación</small>
                       <div role="status" style={{margin:'8px auto',padding:'5px 10px',borderRadius:8,border:'1px solid '+(estado.altaClub===true?'#86efac':'#f4d36a'),color:estado.altaClub===true?'#86efac':'#f4d36a',fontSize:12,fontWeight:700}}>{estado.cargando?'Comprobando alta…':estado.error?'Alta no verificable':estado.altaClub===true?'● Alta en plantilla confirmada':'● Alta pendiente de confirmar'}</div>
-                      <img src="/escudo.png" alt="Escudo oficial del C.D. Rafael Altamira Picanya" width={76} height={76} style={{display:'block',margin:'12px auto 0',objectFit:'contain'}} />
+                      <img src="/escudo.png" alt="Escudo oficial del C.D. Rafael Altamira Picanya" width={76} height={76} style={{display:'block',margin:'12px auto 0',objectFit:'cover',borderRadius:'50%',clipPath:'circle(50%)'}} />
                       <div style={{display:'flex',justifyContent:'center',alignItems:'center',gap:12,margin:'14px 0 8px'}}>
                         <div style={{width:96,height:96,flexShrink:0,border:'2px solid #caaa35',borderRadius:'50%',overflow:'hidden',background:'#193c65',display:'grid',placeItems:'center'}}>
                           {perfil.authUid===uid && auth.currentUser?.uid===uid && perfil.foto ? <img src={perfil.foto} alt="Mi fotografía de perfil" width={92} height={92} style={{width:'100%',height:'100%',objectFit:'cover'}} /> : <svg viewBox="0 0 96 96" width="92" height="92" aria-label="Sin fotografía de perfil"><circle cx="48" cy="33" r="17" fill="#8199b7"/><path d="M14 88V80a34 34 0 0 1 68 0v8" fill="#8199b7"/></svg>}
