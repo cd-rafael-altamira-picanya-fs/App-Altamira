@@ -1951,6 +1951,7 @@ export default async function handler(req, res) {
 
 
       inventario: { collection:'inventario_club', fields:['articulo','cantidad','estado','ubicacion','responsable','observaciones','jugador','talla','temporada','fechaEntrega','fechaDevolucion','estadoDevolucion','recibidoPor'] },
+      analisis_rivales: { collection:'analisis_rivales_privados', fields:["rival","categoria","fecha","sistema","fortalezas","debilidades","estrategia"] },
       planes_entrenamiento: { collection:'planes_entrenamiento_privados', fields:['titulo','categoria','fecha','responsable','estado','descripcion','observaciones','minutosTotal','minutosCalentamiento','minutosPrincipal','minutosVueltaCalma'] },
       sanciones_federativas: { collection:'sanciones_federativas_privadas', fields:['jugador','categoria','temporada','referencia','codActa','fecha','estado','descripcion'] },
       incidencias: { collection:'incidencias_club', fields:['asunto','categoria','prioridad','estado','fecha','descripcion'] },
@@ -2033,7 +2034,7 @@ export default async function handler(req, res) {
           if (clean && (!Number.isFinite(Number(clean)) || Number(clean) < 0 || Number(clean) > 100000000)) return res.status(400).json({error:'El importe o la cantidad no son válidos.'});
           clean = clean ? String(Number(clean)) : '';
         } else {
-          clean = clean.slice(0, field === 'observaciones' || field === 'descripcion' || field === 'notas' || field === 'acuerdos' || field === 'asistentes' ? 1500 : 180);
+          clean = clean.slice(0, (area === 'analisis_rivales' && ['fortalezas','debilidades','estrategia'].includes(field)) || field === 'observaciones' || field === 'descripcion' || field === 'notas' || field === 'acuerdos' || field === 'asistentes' ? 1500 : 180);
         }
         datos[field] = clean;
       }
@@ -2045,6 +2046,7 @@ export default async function handler(req, res) {
         if (String(jugador.nombre).trim() !== datos.jugador) return res.status(400).json({error:'El nombre de la cuota no coincide con el perfil seleccionado.'});
       }
       const requiredByArea = {
+        analisis_rivales:['rival','categoria','fecha','estrategia'],
         planes_entrenamiento:['titulo','categoria','fecha','responsable','estado','descripcion'],sanciones_federativas:['jugador','categoria','temporada','referencia','fecha','estado','descripcion'],cuotas:['jugador','importe'],inventario:['articulo','cantidad'],incidencias:['asunto','descripcion'],
         documentos:['documento'],actas:['reunion','fecha','acuerdos'],colaboradores:['nombre'],economia:['concepto','tipo','importe','fecha'],
         agenda:['titulo','tipo','fecha'],renovaciones:['jugador','categoria','temporada','estado'],documentacion_jugadores:['jugador','categoria','temporada','documento','estado'],movimientos_jugadores:['jugador','categoria','temporada','tipo','fecha'],disponibilidad_deportiva:['jugador','categoria','temporada','estado','fecha'],seguro_deportivo:['aseguradora','poliza','temporada','estado','fechaVencimiento'],botiquines:['articulo','cantidad','ubicacion','estado']
@@ -2053,6 +2055,7 @@ export default async function handler(req, res) {
       if (['cuotas','economia'].includes(area) && (!Number.isFinite(Number(datos.importe)) || Number(datos.importe) <= 0)) return res.status(400).json({error:'Introduce un importe mayor que cero.'});
       if (['inventario','botiquines'].includes(area) && (!Number.isInteger(Number(datos.cantidad)) || Number(datos.cantidad) < 0)) return res.status(400).json({error:'La cantidad debe ser un número entero igual o superior a cero.'});
       const opcionesPorCampo = {
+        'analisis_rivales.categoria':["Benjamín","Alevín","Juvenil","Promoción Valenta"],
         'planes_entrenamiento.estado':['borrador','preparado','realizado','cancelado'],
         'sanciones_federativas.estado':['pendiente_verificacion','vigente','cumplida','revocada'],
         'cuotas.estado':['pendiente','pagada','parcial'],

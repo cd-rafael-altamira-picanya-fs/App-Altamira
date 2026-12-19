@@ -6661,6 +6661,72 @@ export default function App() {
       {key:'articulo',label:'Artículo',required:true},{key:'cantidad',label:'Cantidad',type:'number',required:true},{key:'estado',label:'Estado',type:'select',options:[['disponible','Disponible'],['asignado','Asignado'],['reponer','Necesita reposición'],['reparacion','En reparación']]},
       {key:'ubicacion',label:'Ubicación'},{key:'responsable',label:'Responsable'},{key:'jugador',label:'Jugador receptor (entrega individual)'},{key:'talla',label:'Talla'},{key:'temporada',label:'Temporada',placeholder:'2026/27'},{key:'fechaEntrega',label:'Fecha de entrega',type:'date'},{key:'fechaDevolucion',label:'Fecha de devolución',type:'date'},{key:'estadoDevolucion',label:'Estado del material devuelto',type:'select',options:[['bueno','Buen estado'],['desgastado','Desgastado'],['danado','Dañado'],['incompleto','Incompleto']]},{key:'recibidoPor',label:'Responsable que recibe la devolución'},{key:'observaciones',label:'Observaciones',type:'textarea'}
     ]},
+    'directiva-rivales': {
+      "area": "analisis_rivales",
+      "titulo": "🔍 Análisis del rival",
+      "descripcion": "Ficha táctica privada. Describe patrones de juego del equipo sin identificar a jugadores.",
+      "campos": [
+        {
+          "key": "rival",
+          "label": "Equipo rival",
+          "required": true
+        },
+        {
+          "key": "categoria",
+          "label": "Categoría",
+          "required": true,
+          "type": "select",
+          "options": [
+            [
+              "Benjamín",
+              "Benjamín"
+            ],
+            [
+              "Alevín",
+              "Alevín"
+            ],
+            [
+              "Juvenil",
+              "Juvenil"
+            ],
+            [
+              "Promoción Valenta",
+              "Promoción Valenta"
+            ]
+          ]
+        },
+        {
+          "key": "fecha",
+          "label": "Fecha del análisis",
+          "required": true,
+          "type": "date"
+        },
+        {
+          "key": "sistema",
+          "label": "Sistema táctico observado",
+          "required": false,
+          "placeholder": "Ej. 3-1 en ataque y presión alta"
+        },
+        {
+          "key": "fortalezas",
+          "label": "Fortalezas del rival",
+          "required": false,
+          "type": "textarea"
+        },
+        {
+          "key": "debilidades",
+          "label": "Debilidades del rival",
+          "required": false,
+          "type": "textarea"
+        },
+        {
+          "key": "estrategia",
+          "label": "Plan de partido",
+          "required": true,
+          "type": "textarea"
+        }
+      ]
+    },
     'directiva-entrenamientos': { area:'planes_entrenamiento', titulo:'Planificación de entrenamientos', descripcion:'Plan privado de sesiones deportivas. No crea ni modifica eventos del calendario. Puedes desglosar la duración en tres fases; si lo haces, completa los cuatro campos de minutos. Evita incluir datos médicos o personales.', campos:[
       {key:'titulo',label:'Nombre de la sesión',required:true},{key:'categoria',label:'Categoría',required:true},{key:'fecha',label:'Fecha del entrenamiento',type:'date',required:true},{key:'responsable',label:'Entrenador responsable',required:true},{key:'estado',label:'Estado',type:'select',required:true,options:[['borrador','Borrador'],['preparado','Preparado'],['realizado','Realizado'],['cancelado','Cancelado']]},{key:'minutosTotal',label:'Duración total (minutos)',type:'number'},{key:'minutosCalentamiento',label:'Calentamiento (minutos)',type:'number'},{key:'minutosPrincipal',label:'Bloque principal (minutos)',type:'number'},{key:'minutosVueltaCalma',label:'Vuelta a la calma (minutos)',type:'number'},{key:'descripcion',label:'Objetivos, calentamiento, ejercicios, minutos y vuelta a la calma',type:'textarea',required:true},{key:'observaciones',label:'Material necesario y evaluación de la sesión',type:'textarea'}
     ]},
@@ -6830,7 +6896,7 @@ export default function App() {
     const opcionesPerfil = [
       'panel-directiva', 'mi-perfil', 'usuarios', 'colaboraciones',
       'directiva-tareas', 'directiva-cuotas', 'directiva-renovaciones', 'directiva-documentacion-jugadores', 'directiva-altas-bajas', 'directiva-disponibilidad', 'directiva-protocolo-accidentes', 'directiva-seguro-deportivo', 'directiva-botiquines', 'directiva-convocatorias', 'directiva-inventario',
-      'directiva-consumo-firebase', 'directiva-pizarra', 'directiva-entrenamientos', 'directiva-sanciones', 'directiva-incidencias', 'directiva-actas', 'directiva-colaboradores',
+      'directiva-consumo-firebase', 'directiva-rivales', 'directiva-pizarra', 'directiva-entrenamientos', 'directiva-sanciones', 'directiva-incidencias', 'directiva-actas', 'directiva-colaboradores',
       'directiva-documentos', 'directiva-economia', 'directiva-seguimiento',
       'directiva-agenda'
     ];
@@ -14330,7 +14396,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     {[
                       {id:"panel",titulo:"Panel de Directiva",Icono:Shield,abrir:()=>{setPerfilSubtab('panel-directiva');setMenuDirectivaAbierto(false);}},
                       {id:"jugadores",titulo:"Gestión de jugadores",Icono:User,items:[{id:"plantilla",titulo:"Equipos y plantilla",abrir:()=>{setTab('plantilla');setMenuDirectivaAbierto(false);}},{id:"directiva-altas-bajas",titulo:"Altas y bajas de jugadores",abrir:()=>{setPerfilSubtab('directiva-altas-bajas');setMenuDirectivaAbierto(false);}},{id:"directiva-renovaciones",titulo:"Renovaciones de jugadores",abrir:()=>{setPerfilSubtab('directiva-renovaciones');setMenuDirectivaAbierto(false);}},{id:"directiva-documentacion-jugadores",titulo:"Documentación de jugadores",abrir:()=>{setPerfilSubtab('directiva-documentacion-jugadores');setMenuDirectivaAbierto(false);}},{id:"directiva-seguimiento",titulo:"📒 Cuaderno del entrenador",abrir:()=>{setPerfilSubtab('directiva-seguimiento');setMenuDirectivaAbierto(false);}}]},
-                      {id:"deportiva",titulo:"Gestión deportiva",Icono:Trophy,items:[{id:"partidos",titulo:"Actividad deportiva",abrir:()=>{setTab('partidos');setMenuDirectivaAbierto(false);}},{id:"directiva-convocatorias",titulo:"Convocatorias",abrir:()=>{setPerfilSubtab('directiva-convocatorias');setMenuDirectivaAbierto(false);}},{id:"directiva-disponibilidad",titulo:"Disponibilidad deportiva",abrir:()=>{setPerfilSubtab('directiva-disponibilidad');setMenuDirectivaAbierto(false);}},{id:"directiva-entrenamientos",titulo:"Planificación de entrenamientos",abrir:()=>{setPerfilSubtab('directiva-entrenamientos');setMenuDirectivaAbierto(false);}},{id:"directiva-pizarra",titulo:"Pizarra táctica",abrir:()=>{setPerfilSubtab('directiva-pizarra');setMenuDirectivaAbierto(false);}},{id:"directiva-sanciones",titulo:"Sanciones federativas",abrir:()=>{setPerfilSubtab('directiva-sanciones');setMenuDirectivaAbierto(false);}}]},
+                      {id:"deportiva",titulo:"Gestión deportiva",Icono:Trophy,items:[{id:"partidos",titulo:"Actividad deportiva",abrir:()=>{setTab('partidos');setMenuDirectivaAbierto(false);}},{id:"directiva-convocatorias",titulo:"Convocatorias",abrir:()=>{setPerfilSubtab('directiva-convocatorias');setMenuDirectivaAbierto(false);}},{id:"directiva-disponibilidad",titulo:"Disponibilidad deportiva",abrir:()=>{setPerfilSubtab('directiva-disponibilidad');setMenuDirectivaAbierto(false);}},{id:"directiva-rivales",titulo:"🔍 Análisis del rival",abrir:()=>{setPerfilSubtab('directiva-rivales');setMenuDirectivaAbierto(false);}},{id:"directiva-entrenamientos",titulo:"Planificación de entrenamientos",abrir:()=>{setPerfilSubtab('directiva-entrenamientos');setMenuDirectivaAbierto(false);}},{id:"directiva-pizarra",titulo:"Pizarra táctica",abrir:()=>{setPerfilSubtab('directiva-pizarra');setMenuDirectivaAbierto(false);}},{id:"directiva-sanciones",titulo:"Sanciones federativas",abrir:()=>{setPerfilSubtab('directiva-sanciones');setMenuDirectivaAbierto(false);}}]},
                       {id:"salud",titulo:"Salud y seguridad deportiva",Icono:CheckCircle2,items:[{id:"directiva-protocolo-accidentes",titulo:"Protocolo de accidentes",abrir:()=>{setPerfilSubtab('directiva-protocolo-accidentes');setMenuDirectivaAbierto(false);}},{id:"directiva-seguro-deportivo",titulo:"Seguro deportivo",abrir:()=>{setPerfilSubtab('directiva-seguro-deportivo');setMenuDirectivaAbierto(false);}},{id:"directiva-botiquines",titulo:"Botiquines y caducidades",abrir:()=>{setPerfilSubtab('directiva-botiquines');setMenuDirectivaAbierto(false);}}]},
                       {id:"economia",titulo:"Economía y cuotas",Icono:Lock,items:[{id:"directiva-economia",titulo:"Economía del club",abrir:()=>{setPerfilSubtab('directiva-economia');setMenuDirectivaAbierto(false);}},{id:"directiva-cuotas",titulo:"Control de cuotas",abrir:()=>{setPerfilSubtab('directiva-cuotas');setMenuDirectivaAbierto(false);}}]},
                       {id:"administracion",titulo:"Administración del club",Icono:Pencil,items:[{id:"directiva-tareas",titulo:"Tareas de Directiva",abrir:()=>{setPerfilSubtab('directiva-tareas');setMenuDirectivaAbierto(false);}},{id:"directiva-actas",titulo:"Actas de reuniones",abrir:()=>{setPerfilSubtab('directiva-actas');setMenuDirectivaAbierto(false);}},{id:"directiva-documentos",titulo:"Documentos y vencimientos",abrir:()=>{setPerfilSubtab('directiva-documentos');setMenuDirectivaAbierto(false);}},{id:"directiva-inventario",titulo:"Inventario de material",abrir:()=>{setPerfilSubtab('directiva-inventario');setMenuDirectivaAbierto(false);}},{id:"directiva-incidencias",titulo:"Gestión de incidencias",abrir:()=>{setPerfilSubtab('directiva-incidencias');setMenuDirectivaAbierto(false);}},{id:"directiva-agenda",titulo:"Agenda interna",abrir:()=>{setPerfilSubtab('directiva-agenda');setMenuDirectivaAbierto(false);}}]},
@@ -14691,7 +14757,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       {errorAreaDirectiva && <p className="info-card-sub" role="status">{errorAreaDirectiva}</p>}
                       <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center',flexWrap:'wrap'}}>
                         <strong>Registros guardados</strong>
-                        <input className="directiva-area-filter" aria-label="Buscar registros por jugador, categoría, temporada o texto" placeholder="Buscar jugador, categoría, temporada…" value={busquedaAreaDirectiva} onChange={e=>setBusquedaAreaDirectiva(e.target.value)} style={{padding:8,borderRadius:8,minWidth:190}} />
+                        <input className="directiva-area-filter" aria-label="Buscar registros por jugador, categoría, temporada o texto" placeholder={areaDirectivaActual.area==='analisis_rivales'?'Buscar rival, categoría o sistema…':'Buscar jugador, categoría, temporada…'} value={busquedaAreaDirectiva} onChange={e=>setBusquedaAreaDirectiva(e.target.value)} style={{padding:8,borderRadius:8,minWidth:190}} />
                         <ClubSelect className="directiva-area-filter" aria-label="Filtrar registros" value={filtroAreaDirectiva} onChange={e=>setFiltroAreaDirectiva(e.target.value)} style={{padding:8,borderRadius:8}}>
                           <option value="activos">Activos</option><option value="todos">Todos, incluidos archivados</option>{['documentacion_jugadores','renovaciones','disponibilidad_deportiva','seguro_deportivo','botiquines'].includes(areaDirectivaActual.area) && <><option value="caducados">{areaDirectivaActual.area==='disponibilidad_deportiva'?'Revisión atrasada':areaDirectivaActual.area==='renovaciones'?'Plazo vencido':'Caducados'}</option><option value="proximos">{areaDirectivaActual.area==='disponibilidad_deportiva'?'Revisión en 30 días':'Vencen en 30 días'}</option></>}
                         </ClubSelect>
