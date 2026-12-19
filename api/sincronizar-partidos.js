@@ -4834,12 +4834,12 @@ function extraerGoleadoresActaFfcv(fuente, marcador) {
     const listasInterpretadas = candidatos[lado].map(convertir);
     listas[lado] = listasInterpretadas.sort((a,b) => b.length-a.length || b.filter(g=>g.minutos).length-a.filter(g=>g.minutos).length)[0] || [];
   }
-  if (!listas.local.length && !listas.visitante.length) return null;
   const partesMarcador = /^(\d{1,2})\s*[-:]\s*(\d{1,2})$/.exec(String(marcador?.resultado || '').trim());
   const marcadorLocal = Number(marcador?.local ?? partesMarcador?.[1]);
   const marcadorVisitante = Number(marcador?.visitante ?? partesMarcador?.[2]);
-  // No descartamos una lista parcial cuando la FFCV omite algún minuto o evento.
-  // El marcador oficial se conserva por separado; una lista vacía sigue siendo null.
+  // Un marcador oficial 0-0 no necesita eventos de gol.
+  if (!listas.local.length && !listas.visitante.length && !(marcadorLocal === 0 && marcadorVisitante === 0)) return null;
+  // Conservar listas parciales sin inventar autores.
   return listas;
 }
 
