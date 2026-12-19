@@ -12342,6 +12342,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       const categoriaAsistencia = String(pt.categoria || categoriaActiva);
                       const generoAsistencia = /♀|valenta|femenina/i.test(categoriaAsistencia) ? '♀' : '♂';
                       const jugadoresCategoriaAsistencia = plantilla.filter(jugador => {
+                        if (esRolSinDorsal(jugador?.rol) || !String(jugador?.nombre || '').trim()) return false;
                         const categoriaJugador = String(jugador.categoria || '').trim();
                         const generoJugador = /♀|valenta|femenina/i.test(categoriaJugador) ? '♀' : '♂';
                         return normalizarCategoria(categoriaJugador) === normalizarCategoria(categoriaAsistencia) &&
