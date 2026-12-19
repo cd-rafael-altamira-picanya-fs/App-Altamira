@@ -14632,6 +14632,25 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 <div className="card form-box" style={{marginTop:12,border:'1px solid rgba(202,170,53,.35)'}}>
                   <div className="info-card-title"><Calendar size={17}/> Partidos pendientes</div>
                   {(()=>{
+                    const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+                    const lunes=new Date(hoy+'T00:00:00Z');lunes.setUTCDate(lunes.getUTCDate()-(lunes.getUTCDay()+6)%7);
+                    const domingo=new Date(lunes);domingo.setUTCDate(domingo.getUTCDate()+6);
+                    const desde=lunes.toISOString().slice(0,10),hasta=domingo.toISOString().slice(0,10);
+                    const fecha=p=>{const f=String(p.fecha||'').trim();const m=f.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);const iso=m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):f.slice(0,10);const d=new Date(iso+'T00:00:00Z');return /^\d{4}-\d{2}-\d{2}$/.test(iso)&&Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===iso?iso:'';};
+                    const semana=resumenPanelDirectiva.partidosPendientes.filter(p=>fecha(p)>=desde&&fecha(p)<=hasta);
+                    const formato=f=>f.split('-').reverse().join('/');
+                    return <section style={{padding:10,marginTop:8,border:'1px solid rgba(202,170,53,.35)',borderRadius:10}}>
+                      <h4 style={{color:'#f4d36a'}}>Resumen semanal de gestión</h4>
+                      <p className="info-card-sub">{formato(desde)} – {formato(hasta)} · Semana actual</p>
+                      <div className="gestion-colaboraciones-resumen">
+                        <div><strong>{semana.length}</strong><span>Partidos aún pendientes esta semana</span></div>
+                        <div><strong>{resumenPanelDirectiva.avisosUrgentes}</strong><span>Avisos urgentes cargados</span></div>
+                        <div><strong>{resumenPanelDirectiva.jugadoresSinCategoria}</strong><span>Fichas sin categoría</span></div>
+                      </div>
+                      <p className="info-card-sub">El resumen cambia con la semana de Madrid al consultar el panel. Los avisos y fichas son cifras actuales, no históricos semanales. No se guarda ni envía automáticamente.</p>
+                    </section>;
+                  })()}
+                  {(()=>{
                     const fechaMadrid=d=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
                     const hoy=fechaMadrid(new Date());
                     const limite=new Date(hoy+'T00:00:00Z');limite.setUTCDate(limite.getUTCDate()+7);
