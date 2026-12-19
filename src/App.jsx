@@ -6032,7 +6032,7 @@ function AvatarCircular({ src, alt, letra, tamano = 48 }) {
   );
 }
 
-function PanelConsumoFirebaseAltamira(){
+function PanelConsumoFirebaseAltamira({sincronizando=false}){
   const [valores,setValores]=useState({});
   const formato=n=>n.toLocaleString('es-ES',{maximumFractionDigits:4});
   const estados={limite:'Límite de referencia alcanzado',alto:'Consumo elevado',aviso:'Aviso preventivo',normal:'Por debajo del umbral de aviso'};
@@ -6049,6 +6049,19 @@ function PanelConsumoFirebaseAltamira(){
         {resultado?<><progress max="100" value={Math.min(100,resultado.porcentaje)} aria-label={nombre} style={{width:'100%'}}/><p role="status" style={{color:resultado.estado==='limite'||resultado.estado==='alto'?'#ffb4b4':resultado.estado==='aviso'?'#f4d36a':'inherit'}}>{formato(resultado.porcentaje)}% · {estados[resultado.estado]} · Restantes: {formato(resultado.restante)} {entero?'documentos':'GiB'}</p></>:<p className="info-card-sub">Sin datos válidos introducidos.</p>}
       </div>;
     })}
+    {(()=>{
+      const medidas=LIMITES_FIRESTORE.map(([id,nombre,limite,periodo,entero])=>({nombre,periodo,resultado:calcularConsumoFirestore(valores[id]??'',limite,entero)}));
+      const validas=medidas.filter(m=>m.resultado);
+      const alertas=validas.filter(m=>m.resultado.porcentaje>=60).sort((a,b)=>b.resultado.porcentaje-a.resultado.porcentaje);
+      return <section style={{padding:12,border:'1px solid #caaa35',borderRadius:10}}>
+        <h4 style={{color:'#f4d36a'}}>Supervisión preventiva</h4>
+        <p>Sincronización FFCV en esta sesión: <strong>{sincronizando?'En curso':'Sin proceso activo detectado'}</strong></p>
+        <p>Mediciones introducidas: {validas.length} de {medidas.length}</p>
+        {alertas.map(m=><p key={m.nombre} style={{color:m.resultado.porcentaje>=80?'#fca5a5':'#f4d36a'}}>{m.nombre}: {formato(m.resultado.porcentaje)} % · {m.periodo}</p>)}
+        {!alertas.length&&<p className="info-card-sub">{validas.length?'Ninguna medición introducida supera el umbral preventivo.':'Consumo desconocido: introduce mediciones de la consola.'}</p>}
+        <p className="info-card-sub">No confirma la última sincronización ni consulta cuotas reales. No bloquea operaciones, programa procesos ni envía alertas externas.</p>
+      </section>;
+    })()}
     <button type="button" className="btn-rsvp" onClick={()=>setValores({})}>Limpiar estimación</button>
     <p className="info-card-sub">Avisos locales: 60%, 80% y 100%. Las operaciones diarias se restablecen aproximadamente a medianoche del Pacífico; la transferencia es mensual y el almacenamiento es total. Solo una base de datos por proyecto puede acogerse a la cuota gratuita. No se incluyen autenticación, otros servicios ni funciones de pago. Esta calculadora no activa facturación ni impide superar cuotas.</p>
     <a href="https://firebase.google.com/docs/firestore/quotas?hl=es" target="_blank" rel="noopener noreferrer" style={{color:'#7dd3fc'}}>Consultar límites oficiales de Firestore</a>
@@ -14688,7 +14701,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               </section>
             )}
 
-            {perfilSubtab === 'directiva-consumo-firebase' && sesionIniciada && isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && <PanelConsumoFirebaseAltamira />}
+            {perfilSubtab === 'directiva-consumo-firebase' && sesionIniciada && isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && <PanelConsumoFirebaseAltamira sincronizando={sincronizandoResultadosFfcv} />}
 
             {perfilSubtab === 'directiva-pizarra' && sesionIniciada && isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && <PizarraTacticaAltamira />}
 
