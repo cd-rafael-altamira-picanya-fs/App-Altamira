@@ -14582,6 +14582,18 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   <p className="info-card-sub">Informe interno de indicadores agregados, compatible con Excel. No incluye nombres de jugadores ni datos de contacto.</p>
                   <details style={{padding:10,border:'1px solid #caaa35',borderRadius:10,marginTop:8}}>
                     <summary style={{color:'#f4d36a',fontWeight:800}}>📋 Prioridades de gestión</summary>
+                    {(()=>{
+                      const alertas=[
+                        {n:resumenPanelDirectiva.jugadoresSinCategoria,t:'Revisar fichas sin categoría'},
+                        {n:resumenPanelDirectiva.avisosUrgentes,t:'Revisar avisos marcados urgentes'},
+                        {n:resumenPanelDirectiva.partidosPendientes.filter(p=>!p.fechaPanel).length,t:'Confirmar fechas de partidos pendientes'}
+                      ].filter(x=>x.n>0);
+                      return <div role="status" style={{marginTop:8,padding:10,border:'1px solid rgba(202,170,53,.35)',borderRadius:8}}>
+                        <strong style={{color:'#f4d36a'}}>Detección automática de prioridades</strong>
+                        {alertas.length?alertas.map(x=><p key={x.t} style={{margin:'6px 0'}}>{x.t}: <strong>{x.n}</strong></p>):<p className="info-card-sub">Sin alertas de estos tipos en los datos cargados.</p>}
+                        <p className="info-card-sub">Se recalcula al actualizar los datos de la sesión. No ejecuta acciones ni envía mensajes automáticamente.</p>
+                      </div>;
+                    })()}
                     <p className="info-card-sub">Indicadores de esta sesión, sin consultas adicionales ni cambios en los registros.</p>
                     <div style={{display:'grid',gap:8}}>
                       <div>Fichas sin categoría: <strong>{resumenPanelDirectiva.jugadoresSinCategoria}</strong></div>
