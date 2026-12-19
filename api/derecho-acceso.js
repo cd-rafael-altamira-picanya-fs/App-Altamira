@@ -40,14 +40,15 @@ export default async function handler(req,res){
   }
   if(['gestion-revisar','gestion-resolver'].includes(body.action)){
    const resolver=body.action==='gestion-resolver';
-   if(resolver&&body.entregaConfirmada!==true)return res.status(400).json({error:'Confirma que la respuesta se ha entregado por un canal seguro.'});
+   if(resolver&&(body.entregaConfirmada!==true||body.identidadVerificada!==true||body.tercerosRevisados!==true||body.respuestaCompleta!==true||!['presencial','transferencia_cifrada'].includes(body.canalEntrega)))return res.status(400).json({error:'Completa las comprobaciones obligatorias de entrega segura.'});
    if(typeof body.id!=='string'||!body.id||body.id.length>128||body.id.includes('/'))return res.status(400).json({error:'Identificador no válido.'});
    const ref=db.collection('rgpd_acceso_solicitudes').doc(body.id);
    const audit=db.collection('auditoria_seguridad').doc();
+   if(resolver){const previo=(await ref.get()).data();if(previo?.perfilRepresentadoId&&!(await verificarRepresentacionAcceso(db,previo.uid,previo.perfilRepresentadoId)))return res.status(409).json({error:'Representación no vigente. Revisa la solicitud antes de resolver.'});}
    const changed=await db.runTransaction(async tx=>{
     const snap=await tx.get(ref);
     if(!snap.exists||snap.data().estado!==(resolver?'en_revision':'pendiente'))return false;
-    tx.update(ref,resolver?{estado:'respondida',respondidaEn:FieldValue.serverTimestamp(),entregaDeclarada:true}:{estado:'en_revision',revisadaEn:FieldValue.serverTimestamp()});
+    tx.update(ref,resolver?{estado:'respondida',respondidaEn:FieldValue.serverTimestamp(),entregaDeclarada:true,canalEntrega:body.canalEntrega,identidadVerificada:true,tercerosRevisados:true,respuestaCompleta:true}:{estado:'en_revision',revisadaEn:FieldValue.serverTimestamp()});
     tx.create(audit,{actorUid:user.uid,actorProfileId:session.profileId,actorRole:session.rol,action:resolver?'registrar_respuesta_acceso':'revisar_solicitud_acceso',resource:'rgpd_acceso_solicitudes',resourceId:body.id,createdAt:FieldValue.serverTimestamp()});
     return true;
    });
@@ -76,7 +77,7 @@ export default async function handler(req,res){
   if(snap.data().estado!=='respondida')return false;
   const historial=ref.collection('historial').doc();
   tx.create(historial,snap.data());
-  tx.update(ref,{estado:'pendiente',recibidaEn:FieldValue.serverTimestamp(),revisadaEn:null,respondidaEn:null,entregaDeclarada:false});
+  tx.update(ref,{estado:'pendiente',recibidaEn:FieldValue.serverTimestamp(),revisadaEn:null,respondidaEn:null,entregaDeclarada:false,canalEntrega:null,identidadVerificada:false,tercerosRevisados:false,respuestaCompleta:false});
  }else tx.create(ref,{uid:user.uid,...(familiar?{perfilRepresentadoId:body.perfilId}:{}),estado:'pendiente',tipo:'acceso_art15',recibidaEn:FieldValue.serverTimestamp()});
  return true;
  });
