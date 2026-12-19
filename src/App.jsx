@@ -7355,6 +7355,35 @@ export default function App() {
     return () => { cancelado = true; };
   }, [avisosSubtab, sesionIniciada, claveLecturasAvisos, perfil?.gestionProfileId]);
 
+  // Restaurar una cuenta individual autenticada sin depender de sessionStorage.
+  useEffect(() => {
+    if (sesionIniciada) return;
+    let cancelado = false;
+    const cancelarEscucha = onAuthStateChanged(auth, async usuario => {
+      if (!usuario?.emailVerified || !usuario.email || cancelado) return;
+      try {
+        const correo = usuario.email.trim().toLowerCase();
+        const snap = await getDocs(query(collection(db, 'perfiles'), where('authUid', '==', usuario.uid), limit(2)));
+        if (cancelado || auth.currentUser?.uid !== usuario.uid || snap.size !== 1) return;
+        const docPerfil = snap.docs[0];
+        const ficha = docPerfil.data();
+        if (ficha.rol !== 'Jugador' || ficha.gestionProfileId || ficha.esReservaDirectiva || String(ficha.correo || '').trim().toLowerCase() !== correo) return;
+        const restaurado = { ...ficha, id: docPerfil.id, authUid: usuario.uid, pinUsuario: '' };
+        guardarLocalSeguro('cdra_perfil', restaurado);
+        guardarLocalSeguro('cdra_sesion_activa', '1');
+        localStorage.removeItem('cdra_admin_activa');
+        sessionStorage.removeItem('cdra_admin_activa');
+        setPerfil(restaurado);
+        setIsAdmin(false);
+        setForzarOnboarding(!perfilJugadorCompleto(restaurado));
+        setSesionIniciada(true);
+      } catch {
+        // No se concede acceso sin comprobar la identidad; no se cierra Firebase.
+      }
+    });
+    return () => { cancelado = true; cancelarEscucha(); };
+  }, [sesionIniciada]);
+
   // Recuperar la sesión de gestión en una pestaña nueva únicamente tras validación del servidor.
   useEffect(() => {
     if (sesionIniciada) return;
