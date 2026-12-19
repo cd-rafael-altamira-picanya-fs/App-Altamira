@@ -1,3 +1,5 @@
+import {verificarRepresentacionAcceso} from '../server/representacion-derecho-acceso.js';
+import {createHash} from 'node:crypto';
 import {readManagementCookie} from '../server/management-session.js';
 import {esGestionCompartida} from '../server/gestion-compartida.js';
 import {cert,initializeApp,getApps} from 'firebase-admin/app';
@@ -47,18 +49,21 @@ export default async function handler(req,res){
   }
   const snapshot=await db.collection('rgpd_acceso_solicitudes').where('estado','in',['pendiente','en_revision']).limit(50).get();
   await db.collection('auditoria_seguridad').add({actorUid:user.uid,actorProfileId:session.profileId,actorRole:session.rol,action:'listar_solicitudes_acceso',resource:'rgpd_acceso_solicitudes',createdAt:FieldValue.serverTimestamp()});
-  return res.status(200).json({ok:true,solicitudes:snapshot.docs.map(doc=>({id:doc.id,estado:doc.data().estado,recibidaEn:doc.data().recibidaEn?.toDate?.().toISOString()||null})),limite:50});
+  return res.status(200).json({ok:true,solicitudes:snapshot.docs.map(doc=>({id:doc.id,representacion:Boolean(doc.data().perfilRepresentadoId),estado:doc.data().estado,recibidaEn:doc.data().recibidaEn?.toDate?.().toISOString()||null})),limite:50});
  }
  if(String(user.email||'').toLowerCase()==='texterdgc@gmail.com')return res.status(403).json({error:'Se requiere una cuenta personal.'});
- if(Object.keys(body).some(k=>k!=='action'))return res.status(400).json({error:'No se admiten identificadores de terceros.'});
+ const familiar=['solicitar-representado','consultar-representado'].includes(body.action);
+ if(Object.keys(body).some(k=>k!=='action'&&!(familiar&&k==='perfilId')))return res.status(400).json({error:'Parámetros no permitidos.'});
  const db=getFirestore(app);
- const ref=db.collection('rgpd_acceso_solicitudes').doc(user.uid);
- if(body.action==='consultar'){
+ if(familiar&&!(await verificarRepresentacionAcceso(db,user.uid,body.perfilId)))return res.status(403).json({error:'Representación legal no autorizada.'});
+ const id=familiar?'rep_'+createHash('sha256').update(JSON.stringify([user.uid,body.perfilId])).digest('hex'):user.uid;
+ const ref=db.collection('rgpd_acceso_solicitudes').doc(id);
+ if(body.action==='consultar'||body.action==='consultar-representado'){
  const snap=await ref.get();
  const d=snap.data();
  return res.status(200).json({ok:true,solicitud:d?{estado:d.estado,recibidaEn:d.recibidaEn?.toDate?.().toISOString()||null}:null});
  }
- if(body.action!=='solicitar')return res.status(400).json({error:'Acción no válida.'});
+ if(!['solicitar','solicitar-representado'].includes(body.action))return res.status(400).json({error:'Acción no válida.'});
  const creada=await db.runTransaction(async tx=>{
  const snap=await tx.get(ref);
  if(snap.exists){
@@ -66,7 +71,7 @@ export default async function handler(req,res){
   const historial=ref.collection('historial').doc();
   tx.create(historial,snap.data());
   tx.update(ref,{estado:'pendiente',recibidaEn:FieldValue.serverTimestamp(),revisadaEn:null,respondidaEn:null,entregaDeclarada:false});
- }else tx.create(ref,{uid:user.uid,estado:'pendiente',tipo:'acceso_art15',recibidaEn:FieldValue.serverTimestamp()});
+ }else tx.create(ref,{uid:user.uid,...(familiar?{perfilRepresentadoId:body.perfilId}:{}),estado:'pendiente',tipo:'acceso_art15',recibidaEn:FieldValue.serverTimestamp()});
  return true;
  });
  return res.status(creada?201:409).json({ok:creada,mensaje:creada?'Solicitud registrada. Plazo ordinario de respuesta: un mes.':'Ya existe una solicitud registrada; contacta con el club para seguimiento.'});
