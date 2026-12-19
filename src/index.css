@@ -2076,7 +2076,7 @@ body { background: linear-gradient(135deg, #edf3fa 0%, #e5edf6 100%) fixed !impo
 .header-content { gap: 5px; }
 .header-branding { min-width: 0; }
 .header h1 {
-  color: #fff; font-size: clamp(17px, 2.7vw, 29px);
+  color: #f4d36a; font-size: clamp(17px, 2.7vw, 29px);
   font-weight: 850; letter-spacing: .015em; white-space: normal; overflow: visible;
 }
 .header-subtitle {
