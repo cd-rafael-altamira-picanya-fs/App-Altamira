@@ -14715,6 +14715,27 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                           <span className="info-card-sub">{item.label}</span>
                         </div>)}
                       </div>
+                      {(()=>{
+                        const activas=tareasDirectiva.filter(t=>!t.archivada);
+                        const hechas=activas.filter(t=>t.estado==='completada').length;
+                        const porcentaje=activas.length?Math.round(hechas*100/activas.length):0;
+                        const responsables=new Map();
+                        activas.filter(t=>t.estado!=='completada').forEach(t=>{const nombre=String(t.responsable||'').trim()||'Sin asignar';responsables.set(nombre,(responsables.get(nombre)||0)+1);});
+                        return <section style={{padding:12,border:'1px solid #caaa35',borderRadius:12}}>
+                          <h4 style={{color:'#f4d36a'}}>Seguimiento de tareas y acuerdos</h4>
+                          <p className="info-card-sub">{hechas} de {activas.length} tareas no archivadas completadas</p>
+                          <progress aria-label="Progreso de tareas" max={100} value={porcentaje} style={{width:'100%',accentColor:'#4ade80'}}/>
+                          <strong>{activas.length?porcentaje+' %':'Sin tareas registradas'}</strong>
+                          <h5 style={{color:'#f4d36a'}}>Carga pendiente por responsable</h5>
+                          {Array.from(responsables.entries()).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'es')).map(([nombre,n])=><div key={nombre} style={{display:'flex',justifyContent:'space-between',gap:8,padding:'4px 0'}}><span>{nombre}</span><strong>{n}</strong></div>)}
+                          {!responsables.size&&<p className="info-card-sub">No hay tareas abiertas en los datos cargados.</p>}
+                          <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:10}}>
+                            <button type="button" className="btn-rsvp" onClick={()=>setPerfilSubtab('directiva-actas')}>Consultar actas y acuerdos</button>
+                            <button type="button" className="btn-rsvp" onClick={()=>setPerfilSubtab('directiva-colaboradores')}>Consultar compromisos de colaboradores</button>
+                          </div>
+                          <p className="info-card-sub">Indicadores de tareas cargadas. Los acuerdos se consultan en sus apartados originales; no se crean vínculos ni se modifican registros automáticamente.</p>
+                        </section>;
+                      })()}
                       <form onSubmit={guardarTareaDirectiva} className="form-box directiva-tareas-form" style={{color:'#111',display:'grid',gap:9,border:'1px solid rgba(202,170,53,.35)',borderRadius:12,padding:12}}>
                         <strong>{editandoTareaDirectiva ? 'Editar tarea' : 'Crear nueva tarea'}</strong>
                         <label style={{display:'grid',gap:5,color:'#111',fontSize:13}}>Título *
