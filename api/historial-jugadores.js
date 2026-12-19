@@ -2496,10 +2496,18 @@ export default async function handler(req, res) {
       if (user.error) return res.status(403).json({ error: user.error });
       const [snap, entrenamientosSnap] = await Promise.all([db.collection('eventos_club').orderBy('fecha', 'asc').limit(300).get(), db.collection('entrenamientos_calendario').limit(500).get()]);
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management?.profileId || '', actorRole:user.management?.rol || 'Usuario verificado', action:'consultar_eventos_club', resource:'eventos_club', resourceId:'calendario' });
-      const entrenamientos = Object.fromEntries(entrenamientosSnap.docs.map(item => [item.id, { id: item.id, ...item.data() }]));
+      // Minimización: los usuarios sin sesión de gestión reciben únicamente campos del calendario.
+      const proyectarCalendario=(item,campos)=>{
+        const datos=item.data();
+        if(user.management)return {...datos,id:item.id};
+        const salida={id:item.id};
+        for(const campo of campos)if(typeof datos[campo]==='string'||typeof datos[campo]==='boolean'||typeof datos[campo]==='number')salida[campo]=datos[campo];
+        return salida;
+      };
+      const entrenamientos = Object.fromEntries(entrenamientosSnap.docs.map(item => [item.id, proyectarCalendario(item,['fecha','horario','hora'])]));
       const deportivos=await db.collection('eventos_deportivos_club').where('estado','==','planificado').limit(100).get();
 
-      return res.status(200).json({ ok: true, eventos: snap.docs.map(item => ({ id: item.id, ...item.data() })), entrenamientos, deportivos:deportivos.docs.map(item=>{const d=item.data();return {id:'deportivo-'+item.id,tipo:d.tipo,titulo:d.nombre,categoria:d.categoria,fecha:d.fecha,lugar:d.lugar,origenDeportivo:true};}) });
+      return res.status(200).json({ ok: true, eventos: snap.docs.map(item => proyectarCalendario(item,['titulo','tipo','fecha','hora','lugar','descripcion','categoria'])), entrenamientos, deportivos:deportivos.docs.map(item=>{const d=item.data();return {id:'deportivo-'+item.id,tipo:d.tipo,titulo:d.nombre,categoria:d.categoria,fecha:d.fecha,lugar:d.lugar,origenDeportivo:true};}) });
     }
 
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'papelera-eventos-club') {
