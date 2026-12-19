@@ -68,6 +68,12 @@ export default function RetosTecnicos({temporada,puedeGestionar=false,soloPropio
   <article style={{padding:12,border:'1px solid #caaa35',borderRadius:10,margin:'10px 0',background:'#193c65'}}>
    <strong style={{color:'#f4d36a'}}>🎯 Reto semanal Altamira</strong>
    <p style={{margin:'6px 0'}}>{['Apoya a un compañero y celebra su esfuerzo.','Practica una habilidad técnica acordada con tu entrenador.','Demuestra juego limpio y respeto.','Comparte una acción positiva de trabajo en equipo.'][Math.floor(semanaActual/604800000)%4]}</p>
+   {soloPropio&&datos!==null&&<div style={{padding:8,margin:'8px 0',border:'1px solid #547092',borderRadius:8}}>
+    <strong style={{color:'#f4d36a'}}>Mi compromiso esta semana</strong>
+    <p style={{margin:'6px 0'}}>{semanas.includes(semanaActual)?'✓ Ya tienes un objetivo individual acreditado esta semana. ¡Sigue creciendo!':'Acuerda una acción concreta con tu entrenador y ponla en práctica a tu ritmo.'}</p>
+    <small>La acreditación semanal puede corresponder a cualquier objetivo individual, no necesariamente al reto sugerido.</small>
+   </div>}
+   <p style={{fontSize:12,margin:'6px 0'}}>Disponible hasta el {new Date(semanaActual+6*86400000).toLocaleDateString('es-ES',{timeZone:'UTC'})}. Cada lunes se propone una nueva actividad.</p>
    <small>Semana del {new Date(semanaActual).toLocaleDateString('es-ES',{timeZone:'UTC'})}. Participación voluntaria, adaptada a cada categoría. El cuerpo técnico puede acreditar el objetivo mediante los retos existentes.</small>
   </article>
   {!individual&&<article style={{padding:12,border:'1px solid #caaa35',borderRadius:10,margin:'10px 0',background:'#193c65'}}>
