@@ -1,3 +1,4 @@
+import diagnosticoActa from '../server/diagnostico-acta-26520751.js';
 import sincronizarPartidos from './sincronizar-partidos.js';
 
 const CATEGORIAS = {
@@ -24,6 +25,7 @@ function lineupCounts(acta) {
 }
 
 export default async function handler(req, res) {
+  if (req.query?.diagnostico === 'acta' || new URL(req.url || '/', 'https://localhost').pathname === '/api/diagnostico-acta-26520751') return diagnosticoActa(req, res);
   res.setHeader('Cache-Control', 'no-store, max-age=0');
   if (req.method !== 'GET') return res.status(405).json({ ok: false, error: 'Método no permitido' });
   const selected = CATEGORIAS[String(req.query?.categoria || '').toLowerCase()];

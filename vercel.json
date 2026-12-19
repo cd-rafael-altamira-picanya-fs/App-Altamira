@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/diagnostico-acta-26520751",
+      "destination": "/api/diagnostico-sincronizacion-ffcv?diagnostico=acta"
+    }
+  ]
+}
