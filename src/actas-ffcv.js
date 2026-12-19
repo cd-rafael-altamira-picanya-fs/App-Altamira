@@ -106,7 +106,7 @@ export function comprobarIntegridadActa(p){
   if(a?.sinClasificar?.length)faltan.push('Alineación sin clasificar '+lado);
   if(!a?.cuerpoTecnico?.length)faltan.push('Cuerpo técnico '+lado);
   const n=contarGolesMarcadorFfcv(p?.goleadores)[lado];
-  if(m&&(!Array.isArray(p?.goleadores?.local)||!Array.isArray(p?.goleadores?.visitante)||n!==Number(m[lado==='local'?1:2])))faltan.push('Goles por contrastar '+lado);
+  if(m&&(!Array.isArray(p?.goleadores?.local)||!Array.isArray(p?.goleadores?.visitante)||p.goleadores[lado].some(g=>!g||typeof g!=='object'||!String(g.nombre??'').trim())||n!==Number(m[lado==='local'?1:2])))faltan.push('Goles por contrastar '+lado);
  }
  return {estado:faltan.length?'revisar':'datos_basicos_coherentes',faltan};
 }
