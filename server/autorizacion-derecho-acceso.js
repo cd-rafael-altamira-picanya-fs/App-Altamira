@@ -25,3 +25,17 @@ export async function registrarAutorizacionAcceso(db,auth,actor,{perfilId,repres
   return true;
  });
 }
+
+export async function revocarAutorizacionAcceso(db,actor,{perfilId,representanteUid,confirmacion},FieldValue){
+ const valido=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(v);
+ if(!actor?.uid||!['directiva','dani','sergio'].includes(actor.profileId)||!valido(perfilId)||!valido(representanteUid)||confirmacion!==true)return false;
+ const ref=db.collection('rgpd_representaciones_privadas').doc(perfilId).collection('representantes').doc(representanteUid);
+ return db.runTransaction(async tx=>{
+  const snap=await tx.get(ref);
+  if(!snap.exists||snap.data().estado!=='vigente')return false;
+  tx.create(ref.collection('historial').doc(),snap.data());
+  tx.update(ref,{estado:'revocada',revocadaEn:FieldValue.serverTimestamp(),revocadaPor:actor.profileId});
+  tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:actor.uid,actorProfileId:actor.profileId,action:'revocar_representacion_acceso',resource:'rgpd_representaciones_privadas',resourceId:perfilId,createdAt:FieldValue.serverTimestamp()});
+  return true;
+ });
+}
