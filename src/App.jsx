@@ -12561,6 +12561,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                         <button
                           type="button"
                           className={`btn-rsvp yes ${miEstadoAsis === 'si' ? 'active' : ''}`}
+                          style={{background:'rgba(22,163,74,.22)',color:'#86efac',WebkitTextFillColor:'#86efac',borderColor:'#4ade80'}}
                           disabled={['aplazado', 'suspendido', 'cancelado'].includes(pt?.estadoFederativoEspecial)}
                           onClick={() => marcarAsistenciaPartido(pt.id, 'si')}
                         >
@@ -12569,6 +12570,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                         <button
                           type="button"
                           className={`btn-rsvp no ${miEstadoAsis === 'no' ? 'active' : ''}`}
+                          style={{background:'rgba(220,38,38,.22)',color:'#fca5a5',WebkitTextFillColor:'#fca5a5',borderColor:'#f87171'}}
                           disabled={['aplazado', 'suspendido', 'cancelado'].includes(pt?.estadoFederativoEspecial)}
                           onClick={() => marcarAsistenciaPartido(pt.id, 'no')}
                         >
