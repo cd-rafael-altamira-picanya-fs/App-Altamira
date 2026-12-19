@@ -15388,10 +15388,14 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 />
 
                 {perfil?.rol === 'Jugador' && perfil.authUid && !perfil.gestionProfileId && <VitrinaPersonalAltamira key={perfil.authUid} uid={perfil.authUid} perfilCarnet={sesionIniciada?perfil:null} temporada={medallasDatos.temporadaActual} plantillaCarnet={plantilla} partidos={partidosEstadisticos} respaldo={obtenerActaRespaldoPorCategoria} detalles={golesPorJugadorHistorial.detallesTemporada} />}
-                {perfil?.rol === 'Jugador' && <EstadisticasIndividuales perfil={perfil} partidos={partidosEstadisticos} plantilla={plantilla} />}
-                {sesionIniciada && perfil?.rol === 'Jugador' && !perfil?.gestionProfileId && perfil?.authUid && <PanelMisConvocatorias key={perfil.authUid} uid={perfil.authUid} partidos={partidosLista} categoria={perfil.categoria} />}
+                <details className="card" style={{padding:14}}><summary style={{color:'#f4d36a',fontWeight:800}}>📊 Mi trayectoria deportiva</summary>
+{perfil?.rol === 'Jugador' && <EstadisticasIndividuales perfil={perfil} partidos={partidosEstadisticos} plantilla={plantilla} />}
+                </details>
+                <details className="card" style={{padding:14}}><summary style={{color:'#f4d36a',fontWeight:800}}>📋 Mis convocatorias, ficha y asistencia</summary>
+{sesionIniciada && perfil?.rol === 'Jugador' && !perfil?.gestionProfileId && perfil?.authUid && <PanelMisConvocatorias key={perfil.authUid} uid={perfil.authUid} partidos={partidosLista} categoria={perfil.categoria} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelFichaPrivada key={perfil.id} perfilId={perfil.id} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelInformeAsistencia key={perfil.id} perfilId={perfil.id} />}
+                </details>
                 {sesionIniciada && !perfil?.gestionProfileId && <details className="card form-box">
                   <summary style={{color:'#f4d36a',fontWeight:800}}>👨‍👩‍👧‍👦 Espacio familiar · Vinculación de hijos</summary>
                   <p>Si tienes varios hijos en el club, solicita a Directiva la revisión individual de cada vínculo familiar.</p>
@@ -15420,9 +15424,11 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 {sesionIniciada && esGestionCompartida(perfil?.gestionProfileId) && <ComprobadorCarnetAltamira key={perfil.gestionProfileId}/> }
                 {sesionIniciada && !perfil?.gestionProfileId && <PanelDerechoAcceso key={perfil?.authUid||'acceso'} auth={auth}/>}
                 {sesionIniciada && !perfil?.gestionProfileId && <ConfirmacionCuotasFamiliar key={perfil?.authUid||'familiar'}/>}
-                {perfil?.rol === 'Jugador' && perfil.id && <PanelContactoTutor key={perfil.id} perfilId={perfil.id} />}
+                <details className="card" style={{padding:14}}><summary style={{color:'#f4d36a',fontWeight:800}}>👨‍👩‍👧‍👦 Mi información familiar</summary>
+{perfil?.rol === 'Jugador' && perfil.id && <PanelContactoTutor key={perfil.id} perfilId={perfil.id} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelFamiliaresAdicionales key={perfil.id} perfilId={perfil.id} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelPapeleraFamiliares key={perfil.id} perfilId={perfil.id} />}
+                </details>
                 {perfil?.rol === 'Jugador' && !perfil?.gestionProfileId && (
                   <div className="card form-box">
                     <div className="info-card-title">Seguridad de la cuenta</div>
