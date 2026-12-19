@@ -52,3 +52,21 @@ test('integración simulada: rechazar gestión no autorizada y cuenta no verific
  assert.equal(await registrarAutorizacionAcceso(db,auth,{...actor,profileId:'jugador'},body,fv),false);
  assert.equal(await registrarAutorizacionAcceso(db,{getUser:async()=>({emailVerified:false})},actor,body,fv),false);
 });
+
+
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+// Ejecuta la condición real del endpoint, sin Firebase ni datos personales.
+const fuenteApi=readFileSync(new URL('../api/derecho-acceso.js',import.meta.url),'utf8');
+const condicionEntrega=fuenteApi.match(/if\(resolver&&\(([^\n]+)\)\)return res\.status\(400\)/)?.[1];
+const entrega={entregaConfirmada:true,identidadVerificada:true,tercerosRevisados:true,respuestaCompleta:true,canalEntrega:'presencial'};
+test('entrega segura: ambos canales permitidos y controles completos',()=>{
+ assert.ok(condicionEntrega);
+ for(const canalEntrega of ['presencial','transferencia_cifrada'])assert.equal(runInNewContext(condicionEntrega,{body:{...entrega,canalEntrega}}),false);
+});
+for(const campo of ['entregaConfirmada','identidadVerificada','tercerosRevisados','respuestaCompleta'])test('entrega segura: exige '+campo,()=>{
+ for(const valor of [false,undefined,'true'])assert.equal(runInNewContext(condicionEntrega,{body:{...entrega,[campo]:valor}}),true);
+});
+test('entrega segura: rechaza canales no permitidos',()=>{
+ for(const canalEntrega of ['correo','publico',undefined])assert.equal(runInNewContext(condicionEntrega,{body:{...entrega,canalEntrega}}),true);
+});
