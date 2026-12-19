@@ -2,7 +2,7 @@ import { golesCoincidenMarcadorFfcv, golPropiaPuerta, conservarTarjetasActa } fr
 import { EQUIPOS_PREMIOS_2026 } from './premios-colectivos.js';
 
 const marcador = valor => String(valor ?? '').replace(/\s/g, '').replace(/[–:]/g, '-');
-const jugado = p => ['jugado','jugados','finalizado','disputado'].includes(String(p?.estado || '').toLowerCase())
+const jugado = p => ['jugado','jugados','finalizado','disputado'].includes(String(p?.estado || '').trim().toLowerCase())
   && !p.estadoFederativoEspecial && !/aplaz|suspend|cancel|anulad/i.test(p.estadoFederativoOriginal || '');
 
 // Una sola versión del acta por partido. No completar goles dudosos con una copia antigua.
