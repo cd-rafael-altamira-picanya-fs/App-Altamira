@@ -15921,6 +15921,15 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
       const max=Math.max(1,...temporadasCarrera.map(x=>estado.registros.filter(p=>p&&!p.archivado&&p.medallaId&&p.temporada===x).length));
       return <div key={t} style={{margin:'8px 0'}}><span>{t} · {n} reconocimientos</span><div style={{height:9,background:'#345d87',borderRadius:8,overflow:'hidden'}}><div style={{height:'100%',width:(100*n/max)+'%',background:'#caaa35'}}/></div></div>;
     })}
+    <div style={{padding:12,margin:'12px 0',border:'1px solid #547092',borderRadius:10,background:'#17375c'}}>
+      <strong style={{color:'#f4d36a'}}>Mis hitos de evolución</strong>
+      {temporadasCarrera.map(t=>{
+        const piezas=estado.registros.filter(p=>p&&!p.archivado&&p.medallaId&&p.temporada===t);
+        const tipos=new Set(piezas.map(p=>p.medallaId)).size;
+        return <div key={t} style={{padding:'8px 0',borderBottom:'1px solid #547092'}}><strong>{t}</strong><p style={{margin:'4px 0'}}>{piezas.length?tipos+' tipos de mérito acreditados':'Sin reconocimientos registrados todavía'}</p></div>;
+      })}
+      <small>Valora también el aprendizaje, el compañerismo y la constancia. Una temporada sin registros no significa un retroceso.</small>
+    </div>
     <small>Comparación de reconocimientos registrados, no una valoración del rendimiento deportivo.</small>
     <small>Historial parcial basado en reconocimientos y actas disponibles. No acredita temporadas sin registros ni sustituye el historial federativo.</small>
   </section>}
