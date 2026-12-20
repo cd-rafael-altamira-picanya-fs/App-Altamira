@@ -81,3 +81,27 @@ export function partidosParaEstadisticas(partidos, resultados, respaldo) {
     return {...p, goleadores:goles, goleadoresContrastadosFfcv:!!goles};
   });
 }
+
+// Cobertura de los partidos cargados, no de la temporada completa. El marcador 
+// no permite atribuir goles individuales cuando la cronología es inconsistente.
+export function coberturaActaRanking(p, lado) {
+  if (!jugado(p) || !['local','visitante'].includes(lado)) return null;
+  const m = marcador(p.resultado).match(/^(\d+)-(\d+)$/);
+  if (!m) return null;
+  const golesMarcador = Number(m[lado === 'local' ? 1 : 2]);
+  const listas = golesParaEstadisticas(p);
+  return { partidos: 1, actasValidadas: listas ? 1 : 0, actasPendientes: listas ? 0 : 1,
+    golesMarcador, golesSinDesgloseValidado: listas ? 0 : golesMarcador };
+}
+
+const competicionesRanking = {
+  benjamin:['905431808','905431813'], alevin:['905431795','905431799'],
+  juvenil:['905431683','905431686'], valenta:['905431728','905431730'], copa:['905432516','908272186']
+};
+export function urlRankingOficialFfcv(cat) {
+  const clave = categoria(String(cat || '').toLowerCase().includes('copa') ? 'copa' : cat);
+  const ids = competicionesRanking[clave];
+  if (!ids) return null;
+  const query = new URLSearchParams({cod_temporada:'22', codcompeticion:ids[0], codgrupo:ids[1]});
+  return 'https://competiciones.ffcv.es/estadisticas/estadisticas.php?' + query;
+}

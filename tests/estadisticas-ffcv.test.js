@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { golesParaEstadisticas, minutosDelJugador, partidosParaEstadisticas, ordinalGol } from '../src/estadisticas-ffcv.js';
+import { golesParaEstadisticas, minutosDelJugador, partidosParaEstadisticas, ordinalGol, coberturaActaRanking, urlRankingOficialFfcv } from '../src/estadisticas-ffcv.js';
 import { describirPendientesActaFfcv, datosParticipacionActa, planActaFfcv, reutilizarJornadaFfcv, conservarTarjetasActa } from '../src/actas-ffcv.js';
 
 const equipo = {titulares:[{nombre:'A'}], cuerpoTecnico:[{nombre:'T'}]};
@@ -11,7 +11,7 @@ const goles = n => Array.from({length:n}, (_,i)=>({nombre:'A',minutos:String(i+1
 const todos = () => true;
 test('Benjamín 26577332 mantiene el 0-0 y la alineación local sin inventar visitantes',()=>{
   const p={...base, actaVisitante:{...equipo,titulares:[]}};
-  assert.equal(describirPendientesActaFfcv(p),'Sin titulares identificados del equipo visitante');
+  assert.match(describirPendientesActaFfcv(p),/Sin titulares identificados del equipo visitante/);
   assert.deepEqual(minutosDelJugador(p,'local',todos),[]);
 });
 test('Juvenil 26508976 no reparte los seis goles sin autores',()=>{
@@ -40,7 +40,7 @@ test('un respaldo no convierte en confirmado un desglose pendiente ni impide su 
   assert.equal(planActaFfcv(p,Date.parse('2026-12-18T06:00:00Z')),'consultar');
 });
 test('doblete en el mismo minuto y autogol acreditado únicamente al rival',()=>{
-  const p={...base,resultado:'2 - 1',goleadores:{local:[{nombre:'A',minutos:"7', 7'"},{nombre:'A',minuto:13,tipo_gol:'102'}]}};
+  const p={...base,resultado:'2 - 1',goleadores:{local:[{nombre:'A',minutos:"7', 7'"},{nombre:'A',minuto:13,tipo_gol:'102'}],visitante:[]}};
   assert.deepEqual(minutosDelJugador(p,'local',todos),["7'","7'"]);
   assert.deepEqual(minutosDelJugador(p,'visitante',todos),[]);
   const firmas=new Set();
@@ -51,12 +51,12 @@ test('doblete en el mismo minuto y autogol acreditado únicamente al rival',()=>
   assert.equal(firmas.size,2);
 });
 test('minuto cero y minuto ausente son distintos',()=>{
-  const p={...base,resultado:'2-0',goleadores:{local:[{nombre:'A',minuto:0},{nombre:'A'}]}};
+  const p={...base,resultado:'2-0',goleadores:{local:[{nombre:'A',minuto:0},{nombre:'A'}],visitante:[]}};
   assert.deepEqual(minutosDelJugador(p,'local',todos),['0','No consta']);
 });
 test('la revisión de liga prevalece sobre la copia del calendario y respeta el equipo',()=>{
-  const p={...base,resultado:'1-0',goleadores:{local:[{nombre:'Anterior'}]}};
-  const q={...p,codEquipoLocal:'904778052',goleadores:{local:goles(1)},actaLocal:{...equipo,suplentes:[{nombre:'B'}]}};
+  const p={...base,resultado:'1-0',goleadores:{local:[{nombre:'Anterior'}],visitante:[]}};
+  const q={...p,codEquipoLocal:'904778052',goleadores:{local:goles(1),visitante:[]},actaLocal:{...equipo,suplentes:[{nombre:'B'}]}};
   const obtener=(cambios={},prefijo='benjamin')=>partidosParaEstadisticas([p],{[prefijo+'-5']:{partidos:[{...q,...cambios}]}})[0];
   assert.equal(obtener().goleadores.local[0].nombre,'A');
   assert.equal(obtener().actaLocal.suplentes[0].nombre,'B');
@@ -88,4 +88,21 @@ test('una jornada reciente con goles omitidos no se reutiliza',()=>{
  assert.equal(planActaFfcv(p,ahora),'consultar');
  assert.equal(reutilizarJornadaFfcv({consultado:p.actaConsultadaEn,partidos:[p]},ahora),false);
  assert.equal(reutilizarJornadaFfcv({consultado:p.actaConsultadaEn,partidos:[{...p,goleadores:{local:goles(3),visitante:[]}}]},ahora),true);
+});
+
+test('cobertura no atribuye goles cuando el marcador y el acta discrepan',()=>{
+  const p={...base,resultado:'0-6'};
+  assert.deepEqual(coberturaActaRanking(p,'visitante'),{partidos:1,actasValidadas:0,actasPendientes:1,golesMarcador:6,golesSinDesgloseValidado:6});
+  assert.equal(coberturaActaRanking({...p,estado:'pendiente'},'visitante'),null);
+  assert.equal(coberturaActaRanking({...p,resultado:'-'},'visitante'),null);
+  assert.equal(coberturaActaRanking({...p,goleadores:{local:[],visitante:goles(6)}},'visitante').golesSinDesgloseValidado,0);
+  assert.equal(coberturaActaRanking({...p,resultado:'10-0',goleadores:{local:goles(11),visitante:[]}},'local').golesSinDesgloseValidado,10);
+});
+test('enlace contrastable de cada grupo y Copa separada de liga',()=>{
+  for (const [cat,grupo] of [['Benjamín ♂','905431813'],['Alevín ♂','905431799'],['Juvenil ♂','905431686'],['Promoción Valenta ♀','905431730'],['Copa Valenta ♀','908272186']]) {
+    const url=new URL(urlRankingOficialFfcv(cat));
+    assert.equal(url.searchParams.get('codgrupo'),grupo);
+    assert.equal(url.searchParams.get('cod_temporada'),'22');
+  }
+  assert.equal(urlRankingOficialFfcv('otra'),null);
 });

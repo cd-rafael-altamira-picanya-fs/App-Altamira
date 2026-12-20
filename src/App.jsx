@@ -5,7 +5,7 @@ import { validarClasificacionRecibidaFfcv, mostrarPuntosSancionFfcv, diferenciaP
 import PanelGestionAcceso from './PanelGestionAcceso.jsx';
 import PanelDerechoAcceso from './PanelDerechoAcceso.jsx';
 import BibliotecaEjercicios from './BibliotecaEjercicios.jsx';
-import { golesParaEstadisticas, partidosParaEstadisticas, ordinalGol, minutosDelJugador } from './estadisticas-ffcv.js';
+import { golesParaEstadisticas, partidosParaEstadisticas, ordinalGol, minutosDelJugador, coberturaActaRanking, urlRankingOficialFfcv } from './estadisticas-ffcv.js';
 import { conservarArbitrosActa, datosParticipacionActa, conservarIncidenciasActa, conservarTarjetasActa, reutilizarJornadaFfcv, planificarConsultasActasFfcv, actaConDatosBasicosFfcv, describirPendientesActaFfcv, golesCoincidenMarcadorFfcv, reconciliarGolesActaFfcv, conservarPlantillasFederativasFfcv, fusionarConvocatoriaFfcv, normalizarDorsalActaFfcv, normalizarPosicionActaFfcv, funcionesJugadorActaFfcv, insigniasJugadorActaFfcv, conservarCuerpoTecnicoFfcv } from './actas-ffcv.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { jugadoresCertificables, seleccionarJugadorCertificado } from './certificados-jugador.js';
@@ -10654,8 +10654,26 @@ export default function App() {
     }
     const equipos = new Map();
     const actasVistas = new Set();
+    // Si hay copias de un acta, usar la versión oficial más reciente, incluso
+    // cuando está pendiente de contrastar; nunca rescatar goles de una copia antigua.
+    const jornadaPorActa = new Map();
+    for (const p of jornadasCategoria) {
+      if (!p) continue;
+      const id = String(p.codActa || p.urlPartido || [
+        p.jornada || '', p.fecha || '', p.local || '', p.visitante || ''
+      ].join('|')).trim();
+      const previa = jornadaPorActa.get(id);
+      const prioridad = q => Number(q?.fuenteActa === 'Acta oficial FFCV');
+      const nuevaFecha = String(p.actaConsultadaEn || '');
+      const anteriorFecha = String(previa?.actaConsultadaEn || '');
+      if (!previa || prioridad(p) > prioridad(previa) ||
+          (prioridad(p) === prioridad(previa) && (nuevaFecha > anteriorFecha ||
+          (nuevaFecha === anteriorFecha && !golesParaEstadisticas(p) && golesParaEstadisticas(previa))))) {
+        jornadaPorActa.set(id,p);
+      }
+    }
 
-    for (const partido of jornadasCategoria) {
+    for (const partido of jornadaPorActa.values()) {
       if (!partido) continue;
       const identidadActa = String(partido.codActa || partido.urlPartido || [
         partido.jornada || '', partido.fecha || '', partido.local || '', partido.visitante || ''
@@ -10667,20 +10685,22 @@ export default function App() {
       for (const { equipo } of lados) {
         if (!equipo || /^(descansa|descanso)$/i.test(equipo)) continue;
         const claveEquipo = normalizarNombreLiga(equipo);
-        if (!equipos.has(claveEquipo)) equipos.set(claveEquipo, { equipo, jugadores: new Map() });
+        if (!equipos.has(claveEquipo)) equipos.set(claveEquipo, { equipo, jugadores: new Map(), cobertura:{partidos:0,actasValidadas:0,actasPendientes:0,golesMarcador:0,golesSinDesgloseValidado:0} });
       }
 
       if (!['jugado', 'jugados', 'finalizado', 'disputado'].includes(String(partido.estado || '').toLowerCase())) continue;
-      const goleadores = golesParaEstadisticas(partido);
-      if (!goleadores) continue;
       const firmaActa = claveCategoria + '|' + identidadActa;
       if (actasVistas.has(firmaActa)) continue;
       actasVistas.add(firmaActa);
+      const goleadores = golesParaEstadisticas(partido);
 
       for (const { lado, equipo } of lados) {
         if (!equipo || /^(descansa|descanso)$/i.test(equipo)) continue;
         const claveEquipo = normalizarNombreLiga(equipo);
         const registroEquipo = equipos.get(claveEquipo);
+        const cobertura = coberturaActaRanking(partido,lado);
+        if (cobertura) for (const k of Object.keys(cobertura)) registroEquipo.cobertura[k] += cobertura[k];
+        if (!goleadores) continue;
         const listaGoles = Array.isArray(goleadores[lado]) ? goleadores[lado] : [];
         for (const jugador of golesUnicosRankingLiga(listaGoles)) {
           const previo = registroEquipo.jugadores.get(jugador.clave) || { nombre: jugador.nombre, goles: 0 };
@@ -10691,11 +10711,11 @@ export default function App() {
     }
 
     return [...equipos.values()]
-      .map(({ equipo, jugadores }) => {
+      .map(({ equipo, jugadores, cobertura }) => {
         const ordenados = [...jugadores.values()].sort((a, b) => b.goles - a.goles || a.nombre.localeCompare(b.nombre, 'es'));
         const corteTop5 = ordenados[4]?.goles || 0;
         return {
-          equipo,
+          equipo, cobertura,
           goleadores: ordenados.filter((jugador, indice) => indice < 5 || (corteTop5 > 0 && jugador.goles === corteTop5))
         };
       })
@@ -13200,8 +13220,9 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     </button>
                   </div>
                   <p style={{ color: 'rgba(255,255,255,.78)', fontSize: 11, margin: '10px 0 0' }}>
-                    Solo se suman los goles que cuadran con el marcador del acta. Los empates en el quinto puesto se incluyen.
+                    Solo se suman los goles de actas contrastadas. El total oficial del ranking FFCV puede ser distinto. Los empates en el quinto puesto se incluyen.
                   </p>
+                  {urlRankingOficialFfcv(categoriaActiva) && <a className="btn-rsvp" style={{display:'inline-flex',marginTop:10,textDecoration:'none'}} href={urlRankingOficialFfcv(categoriaActiva)} target="_blank" rel="noopener noreferrer">Consultar ranking oficial FFCV</a>}
                 </div>
 
                 {sincronizandoResultadosFfcv && (
@@ -13250,6 +13271,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       <span style={{flex:1,minWidth:0}}><span className="ranking-nombre-equipo">{equipo.equipo}</span><small className="ranking-categoria">{categoriaActiva} · RANKING GOLEADOR</small></span>
                     </summary>
                     <div className="ranking-cuerpo">
+                      <div className="ranking-fila" style={{fontSize:12,color:equipo.cobertura.actasPendientes?'#f4d36a':'#d9e7f2'}}>Actas cargadas contrastadas: {equipo.cobertura.actasValidadas} de {equipo.cobertura.partidos}. {equipo.cobertura.actasPendientes>0 && <>Pendientes: {equipo.cobertura.actasPendientes}. Goles en marcadores sin desglose validado: {equipo.cobertura.golesSinDesgloseValidado}.</>} No incluye partidos aún sin descargar.</div>
                       {equipo.goleadores.length===0?<p className="info-card-sub">Sin goleadores identificados en las actas consultadas.</p>:equipo.goleadores.map((jugador,indice)=>{
                         const puesto=equipo.goleadores.findIndex(j=>j.goles===jugador.goles)+1;
                         const color=puesto===1?'#e9c36a':puesto===2?'#ced8e4':puesto===3?'#d9a475':'#a9bfd5';
@@ -13258,7 +13280,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                           <div className="ranking-fila-main">
                             <span className="ranking-pos" style={{color}} aria-label={`Puesto ${puesto}`}>{puesto}</span>
                             <span className="ranking-nombre-jugador">{jugador.nombre}</span>
-                            <span className="ranking-cifra" style={{color}}>{jugador.goles}<small>{jugador.goles===1?'GOL':'GOLES'}</small></span>
+                            <span className="ranking-cifra" style={{color}}>{jugador.goles}<small>{jugador.goles===1?'GOL':'GOLES'}<br/>EN ACTAS</small></span>
                           </div>
                           <div className="ranking-barra" aria-hidden="true"><span style={{width:(maximo?jugador.goles/maximo*100:0)+'%',background:color}}/></div>
                         </div>;
