@@ -172,7 +172,7 @@ export function fechaFfcvISO(valor){
  const m=/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(t);
  return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'): /^\d{4}-\d{2}-\d{2}$/.test(t)?t:'';
 }
-const requiereRevisionGolesFfcv=p=>['jugado','jugados','finalizado','disputado'].includes(String(p?.estado||'').toLowerCase())&&!p.estadoFederativoEspecial&&(p.goleadoresContrastadosFfcv===false||!golesCoincidenMarcadorFfcv(p.goleadores,p.resultado));
+const requiereRevisionGolesFfcv=p=>['jugado','jugados','finalizado','disputado'].includes(String(p?.estado||'').toLowerCase())&&!p.estadoFederativoEspecial&&(p.revisionGolesPendienteFfcv===true||p.goleadoresContrastadosFfcv===false||!golesCoincidenMarcadorFfcv(p.goleadores,p.resultado));
 export function reutilizarJornadaFfcv(item,ahora=Date.now()){
  if(!item||item.error||!Array.isArray(item.partidos)||!item.partidos.length)return false;
  if(item.partidos.some(requiereRevisionGolesFfcv))return false;
@@ -185,7 +185,7 @@ export function reutilizarJornadaFfcv(item,ahora=Date.now()){
 }
 export function camposPendientesActaFfcv(p){
  const faltan=[...comprobarIntegridadActa(p).faltan];
- if(p?.goleadoresContrastadosFfcv===false&&!faltan.some(c=>c.startsWith('Goles por contrastar')))faltan.push('Goles sin confirmar en la última consulta oficial');
+ if((p?.revisionGolesPendienteFfcv===true||p?.goleadoresContrastadosFfcv===false)&&!faltan.some(c=>c.startsWith('Goles por contrastar')))faltan.push('Goles sin confirmar en la última consulta oficial');
  if(p?.revisionDisciplinaActa!==3)faltan.push('Revisión de tarjetas');
  if(!p?.arbitros?.length)faltan.push('Árbitro');
  if(!(p?.metadatosActa?.pabellon||p?.pabellon&&!/^por confirmar/i.test(p.pabellon)))faltan.push('Pabellón');
@@ -226,4 +226,28 @@ export function seleccionarGolesActaFfcv(consultados,guardados,resultado){
  const total=g=>{const c=contarGolesMarcadorFfcv(g);return c.local+c.visitante;};
  if(consultados&&total(consultados)>total(guardados))return consultados;
  return guardados||consultados||null;
+}
+
+/** Las listas de goles son versiones del mismo acta, nunca se suman entre sí. */
+export function reconciliarGolesActaFfcv(nuevo={},previo={},resultado='',consultaOficial=false){
+ const n=nuevo?.goleadores||null,p=previo?.goleadores||null;
+ const normal=v=>String(v||'').replace(/\s/g,'').replace(/[–:]/g,'-');
+ const completo=v=>golesCoincidenMarcadorFfcv(v,resultado);
+ const previoConfirmado=completo(p)&&previo?.goleadoresContrastadosFfcv===true&&(!previo.actaMarcadorConsultado||normal(previo.actaMarcadorConsultado)===normal(resultado));
+ const nuevoConfirmado=completo(n)&&(consultaOficial||nuevo?.goleadoresContrastadosFfcv===true||nuevo?.goleadoresContrastadosFfcv!==false&&nuevo?.fuenteActa==='Acta oficial FFCV')&&(!nuevo.actaMarcadorConsultado||normal(nuevo.actaMarcadorConsultado)===normal(resultado));
+ const goleadores=nuevoConfirmado?n:previoConfirmado?p:seleccionarGolesActaFfcv(n,p,resultado);
+ const confirmado=nuevoConfirmado||previoConfirmado;
+ const revisar=consultaOficial&&!nuevoConfirmado||nuevo?.revisionGolesPendienteFfcv===true||(!nuevoConfirmado&&previo?.revisionGolesPendienteFfcv===true)||!confirmado;
+ const historial=[...(Array.isArray(previo?.historialGoleadoresFfcv)?previo.historialGoleadoresFfcv:[])];
+ const entradas=new Set(historial.map(x=>JSON.stringify(x)));
+ for(const entrada of (Array.isArray(nuevo?.historialGoleadoresFfcv)?nuevo.historialGoleadoresFfcv:[])){
+   const k=JSON.stringify(entrada);if(!entradas.has(k)){entradas.add(k);historial.push(entrada);}
+ }
+ const vistos=new Set([JSON.stringify(goleadores),...historial.map(x=>JSON.stringify(x?.goleadores))]);
+ for(const lista of [p,n]){
+   if(!lista)continue;
+   const k=JSON.stringify(lista);
+   if(!vistos.has(k)){vistos.add(k);historial.push({fecha:new Date().toISOString(),goleadores:lista});}
+ }
+ return {goleadores,goleadoresContrastadosFfcv:confirmado,revisionGolesPendienteFfcv:revisar,...(historial.length?{historialGoleadoresFfcv:historial}:{})};
 }

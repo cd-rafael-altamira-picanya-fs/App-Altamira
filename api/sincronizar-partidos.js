@@ -1,4 +1,4 @@
-import { extraerArbitrosActa, conservarArbitrosActa, datosParticipacionActa, tipoTarjetaActa, golPropiaPuerta, detectarIncidenciasActa, conservarIncidenciasActa, conservarTarjetasActa } from '../src/actas-ffcv.js';
+import { extraerArbitrosActa, conservarArbitrosActa, datosParticipacionActa, tipoTarjetaActa, golPropiaPuerta, detectarIncidenciasActa, conservarIncidenciasActa, conservarTarjetasActa, contarGolesMarcadorFfcv, golesCoincidenMarcadorFfcv, reconciliarGolesActaFfcv } from '../src/actas-ffcv.js';
 const URL_PARTIDO_J3_FFCV =
   'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=26577319#alineaciones';
 
@@ -3694,13 +3694,7 @@ function combinarConCalendarioBase(basePartidos, partidosDetectados, categoria, 
       // Un calendario alternativo puede traer urlPartido vacío. Nunca debe
       // borrar el enlace oficial que ya teníamos para consultar el acta.
       urlPartido: det.urlPartido || basePt.urlPartido || '',
-      goleadores: (() => {
-        const previo = basePt.goleadores && typeof basePt.goleadores === 'object' ? basePt.goleadores : {};
-        const nuevo = det.goleadores && typeof det.goleadores === 'object' ? det.goleadores : {};
-        const local = Array.isArray(nuevo.local) && nuevo.local.length ? nuevo.local : (Array.isArray(previo.local) ? previo.local : []);
-        const visitante = Array.isArray(nuevo.visitante) && nuevo.visitante.length ? nuevo.visitante : (Array.isArray(previo.visitante) ? previo.visitante : []);
-        return local.length || visitante.length ? { local, visitante } : null;
-      })(),
+      ...reconciliarGolesActaFfcv(det,basePt,resultadoLimpio),
       tarjetas: conservarTarjetasActa(det.tarjetas, basePt.tarjetas),
        revisionDisciplinaActa: det.revisionDisciplinaActa || basePt.revisionDisciplinaActa || null,
       arbitros: conservarArbitrosActa(det.arbitros, basePt.arbitros),
@@ -4596,7 +4590,7 @@ async function leerResultadosJornadaFfcv(body) {
     const porCodigo=new Map((lecturaActas.partidos||[]).map(p=>[String(p.codActa||''),p]));
     for(const j of jornadasFinales)j.partidos=(j.partidos||[]).map(p=>{
       const e=porCodigo.get(String(p.codActa||''));if(!e||e===p)return p;
-      return {...p,...(e.resultado?{resultado:e.resultado}:{}),...(e.metadatosActa?{metadatosActa:e.metadatosActa}:{}),...(e.actaLocal?{actaLocal:e.actaLocal}:{}),...(e.actaVisitante?{actaVisitante:e.actaVisitante}:{}),...(e.goleadores?{goleadores:e.goleadores}:{}),...(e.tarjetas?{tarjetas:conservarTarjetasActa(e.tarjetas,p.tarjetas)}:{}),...(e.revisionDisciplinaActa?{revisionDisciplinaActa:e.revisionDisciplinaActa}:{}),...(e.arbitros?{arbitros:e.arbitros}:{}),...(e.incidenciasActa?{incidenciasActa:e.incidenciasActa}:{}),...(e.fuenteActa?{fuenteActa:e.fuenteActa}:{})};
+      return {...p,...(e.resultado?{resultado:e.resultado}:{}),...(e.metadatosActa?{metadatosActa:e.metadatosActa}:{}),...(e.actaLocal?{actaLocal:e.actaLocal}:{}),...(e.actaVisitante?{actaVisitante:e.actaVisitante}:{}),...reconciliarGolesActaFfcv(e,p,e.resultado||p.resultado),...(e.tarjetas?{tarjetas:conservarTarjetasActa(e.tarjetas,p.tarjetas)}:{}),...(e.revisionDisciplinaActa?{revisionDisciplinaActa:e.revisionDisciplinaActa}:{}),...(e.arbitros?{arbitros:e.arbitros}:{}),...(e.incidenciasActa?{incidenciasActa:e.incidenciasActa}:{}),...(e.fuenteActa?{fuenteActa:e.fuenteActa}:{})};
     });
   }
 
@@ -4758,7 +4752,7 @@ function coincideNombreEquipoActaFfcv(texto, equipo) {
   return tokens.length > 0 && tokens.filter(token => base.includes(token)).length >= Math.min(2, tokens.length);
 }
 
-function extraerGoleadoresActaFfcv(fuente, marcador) {
+export function extraerGoleadoresActaFfcv(fuente, marcador) {
   const datos = obtenerObjetoJsonActaFfcv(fuente);
   if (!datos) return null;
   const normalizarCampo = valor => normalizarClave(String(valor || '')).replace(/[^a-z0-9]/g, '');
@@ -4773,6 +4767,7 @@ function extraerGoleadoresActaFfcv(fuente, marcador) {
       for (const [clave, valor] of Object.entries(actual)) {
         if (buscadas.has(normalizarCampo(clave)) && valor !== null && valor !== undefined && String(valor).trim()) {
           if (typeof valor === 'string' || typeof valor === 'number') return valor;
+          if (Array.isArray(valor) && valor.every(x=>typeof x==='number'||typeof x==='string')) return valor.join(', ');
           if (valor && typeof valor === 'object' && !Array.isArray(valor)) {
             const nombre = valor.nombre_visible || valor.nombre_real || valor.nombre_completo || valor.nombre || valor.nombre_jugador || valor.jugador;
             if (nombre) return nombre;
@@ -4816,17 +4811,20 @@ function extraerGoleadoresActaFfcv(fuente, marcador) {
         'nombre_completo','nombre_visible','nombre_real','nombre','jugador','anotador'
       ]) || '').trim();
       const minutoRaw = buscarValor(item, [
-        'minuto_gol','minuto_anotacion','minuto','min','tiempo_gol','tiempo','minuto_juego'
+        'minuto_gol','minuto_anotacion','minuto','minutos','min','tiempo_gol','tiempo','minuto_juego'
       ]);
       if (!nombre) continue;
       const minutoTexto = String(minutoRaw ?? '').trim();
-      const minuto = minutoTexto
-        ? (/['′’]/.test(minutoTexto) ? minutoTexto : `${minutoTexto.replace(/\s*(?:min|mins|minutos)\.?$/i, '')}'`)
-        : '';
-      salida.push({ nombre, minutos: minuto, ...(golPropiaPuerta(item)?{ownGoal:true}:{}) });
+      const minutos = minutoTexto.split(',').map(x=>x.trim()).filter(Boolean);
+      // Un autor puede tener varios minutos agrupados en una sola fila oficial.
+      for (const m of (minutos.length?minutos:[''])) {
+        const minuto=m ? (/['′’]$/.test(m)?m:`${m.replace(/\s*(?:min|mins|minutos)\.?$/i,'')}'`) : '';
+        salida.push({ nombre, minutos: minuto, ...(golPropiaPuerta(item)?{ownGoal:true}:{}) });
+      }
     }
     return salida;
   };
+  const opciones={local:[],visitante:[]};
   for (const lado of ['local','visitante']) {
     // La FFCV puede registrar dos tantos del mismo jugador en el mismo minuto.
     // Elegimos el listado oficial más completo y conservamos cada evento, sin
@@ -4848,13 +4846,17 @@ function extraerGoleadoresActaFfcv(fuente, marcador) {
       }
     }
     const combinada = [...maximos.values()].flatMap(({n,g})=>Array.from({length:n},()=>({...g})));
-    const esperado = Number(marcador?.[lado] ?? /^([0-9]+)\\s*[-:]\\s*([0-9]+)$/.exec(String(marcador?.resultado||'').trim())?.[lado==='local'?1:2]);
+    const esperado = Number(marcador?.[lado] ?? /^([0-9]+)\s*[-:]\s*([0-9]+)$/.exec(String(marcador?.resultado||'').trim())?.[lado==='local'?1:2]);
     // Solo adoptar la unión si cuadra con el marcador y no hay autogoles
     // ni minutos ausentes que puedan representar copias del mismo evento.
     if (combinada.length>listas[lado].length && combinada.length===esperado &&
         combinada.every(g=>g.minutos&&!g.ownGoal) &&
         candidatos.local.concat(candidatos.visitante).every(lista=>lista.every(g=>!golPropiaPuerta(g)))) listas[lado]=combinada;
+    opciones[lado]=[listas[lado],...listasInterpretadas].sort((a,b)=>b.filter(g=>g.minutos).length-a.filter(g=>g.minutos).length).slice(0,30);
   }
+  // Validar por equipo beneficiario, incluyendo los autogoles; no solo por número total.
+  const verificado=opciones.local.flatMap(local=>opciones.visitante.map(visitante=>({local,visitante}))).find(g=>golesCoincidenMarcadorFfcv(g,marcador?.resultado));
+  if(verificado)return verificado;
   const partesMarcador = /^(\d{1,2})\s*[-:]\s*(\d{1,2})$/.exec(String(marcador?.resultado || '').trim());
   const marcadorLocal = Number(marcador?.local ?? partesMarcador?.[1]);
   const marcadorVisitante = Number(marcador?.visitante ?? partesMarcador?.[2]);
@@ -5016,12 +5018,7 @@ async function consultarActasDirectasFfcv(partidos,categoria,concurrencia=1){
   const visitante=String(p.visitante||(condicion==='visitante'?nombreAltamira:p.rival)||'').trim();
   if(!local||!visitante||/^(descansa|descanso)$/i.test(local)||/^(descansa|descanso)$/i.test(visitante))continue;
   const plantillaCompleta = a => Boolean(a && Array.isArray(a.titulares) && a.titulares.length && Array.isArray(a.suplentes) && !(a.sinClasificar || []).length && [...a.titulares,...a.suplentes].every(j => String(j.dorsal ?? '').trim() !== ''));
-  const marcadorOficial = /^(\d{1,2})\s*[-:]\s*(\d{1,2})$/.exec(String(p.resultado || '').trim());
-  const golesCompletos = Boolean(marcadorOficial && ['local','visitante'].every((lado,i) => {
-    const lista = p.goleadores?.[lado];
-    const esperados = Number(marcadorOficial[i+1]);
-    return esperados === 0 ? (!lista || (Array.isArray(lista) && lista.length === 0)) : Array.isArray(lista) && lista.length === esperados && lista.every(g => String(g.nombre || '').trim() && String(g.minutos ?? '').trim());
-  }));
+  const golesCompletos = p.goleadoresContrastadosFfcv!==false && !p.revisionGolesPendienteFfcv && golesCoincidenMarcadorFfcv(p.goleadores,p.resultado);
   if(plantillaCompleta(p.actaLocal)&&plantillaCompleta(p.actaVisitante)&&golesCompletos&&p.revisionDisciplinaActa===3&&p.arbitros?.length&&p.metadatosActa?.pabellon)continue;
   // No descargar actas de encuentros todavía pendientes: reduce peticiones y evita
   // consumir API en fichas que aún no contienen alineaciones ni goles definitivos.
@@ -5047,12 +5044,12 @@ async function consultarActasDirectasFfcv(partidos,categoria,concurrencia=1){
    if(!descarga)throw errorDescarga||new Error('No se pudo descargar el acta.');
    debug.consultadas++;
    const lectura=extraerActaCompletaFfcv(descarga.html,esperado.local,esperado.visitante),plantilla=Boolean(lectura.actaLocal||lectura.actaVisitante);
-   const goles=(lectura.goleadores?.local?.length||0)+(lectura.goleadores?.visitante?.length||0);
+   const conteo=contarGolesMarcadorFfcv(lectura.goleadores);const goles=conteo.local+conteo.visitante;
    debug.jugadoresLocal+=lectura.recuento?.local||0;debug.jugadoresVisitante+=lectura.recuento?.visitante||0;
    debug.detalles.push({jornada:p.jornada,codActa:p.codActa||'',local:esperado.local,visitante:esperado.visitante,resultado:lectura.resultado||'',jugadoresLocal:lectura.recuento?.local||0,jugadoresVisitante:lectura.recuento?.visitante||0,golesDetectados:goles,motivo:lectura.motivo||'',diagnosticoDescarga:descarga.diagnostico});
    if(!lectura.resultado&&!plantilla&&!lectura.goleadores){debug.errores.push({jornada:p.jornada,local:esperado.local,visitante:esperado.visitante,motivo:lectura.motivo||'El acta no contiene datos interpretables.'});}
    else{
-    salida[idx]={...p,...(lectura.resultado?{resultado:lectura.resultado,fuenteResultado:'Acta oficial FFCV'}:{}),estado:'jugados',...(lectura.actaLocal?{actaLocal:lectura.actaLocal}:{}),...(lectura.actaVisitante?{actaVisitante:lectura.actaVisitante}:{}),...(lectura.goleadores?{goleadores:lectura.goleadores}:{}),...(lectura.tarjetas?{tarjetas:conservarTarjetasActa(lectura.tarjetas,p.tarjetas)}:{}),...(lectura.resultado?{revisionDisciplinaActa:3}:{}),...(lectura.metadatosActa?{metadatosActa:{...p.metadatosActa,...lectura.metadatosActa}}:{}),...(lectura.arbitros?{arbitros:lectura.arbitros}:{}),...(lectura.incidenciasActa?{incidenciasActa:lectura.incidenciasActa}:{}),fuenteActa:'Acta oficial FFCV'};
+    salida[idx]={...p,...(lectura.resultado?{resultado:lectura.resultado,fuenteResultado:'Acta oficial FFCV'}:{}),estado:'jugados',...(lectura.actaLocal?{actaLocal:lectura.actaLocal}:{}),...(lectura.actaVisitante?{actaVisitante:lectura.actaVisitante}:{}),...reconciliarGolesActaFfcv(lectura,p,lectura.resultado||p.resultado,Boolean(lectura.resultado)),...(lectura.tarjetas?{tarjetas:conservarTarjetasActa(lectura.tarjetas,p.tarjetas)}:{}),...(lectura.resultado?{revisionDisciplinaActa:3}:{}),...(lectura.metadatosActa?{metadatosActa:{...p.metadatosActa,...lectura.metadatosActa}}:{}),...(lectura.arbitros?{arbitros:lectura.arbitros}:{}),...(lectura.incidenciasActa?{incidenciasActa:lectura.incidenciasActa}:{}),fuenteActa:'Acta oficial FFCV'};
     if(lectura.resultado)debug.actualizados++;
     if(plantilla)debug.actasConPlantilla++;else debug.actasSinPlantilla++;
     if(goles)debug.actasConGoles++;
@@ -5210,9 +5207,10 @@ export default async function handler(req, res) {
         const descargaDirecta = await fetchActaHtmlFfcv(urlActaDirecta);
         const equiposDirectos = descargaDirecta.diagnostico || {};
         const lecturaDirecta = extraerActaCompletaFfcv(descargaDirecta.html, equiposDirectos.equipoLocal || '', equiposDirectos.equipoVisitante || '');
-        const golesDirectos = (lecturaDirecta.goleadores?.local?.length || 0) + (lecturaDirecta.goleadores?.visitante?.length || 0);
+        const conteoDirecto=contarGolesMarcadorFfcv(lecturaDirecta.goleadores);
+        const golesDirectos=conteoDirecto.local+conteoDirecto.visitante;
         const marcadorDirecto = String(lecturaDirecta.resultado || '');
-        const golesEsperados = (marcadorDirecto.match(/\d+/g) || []).map(Number).reduce((a,b) => a+b, 0);
+
         return res.status(200).json({
           ok: true, categoria: categoriaDiagnostico, codigoActa: codActaSolicitada,
           origen: equiposDirectos.origen || '', equipos: { local: equiposDirectos.equipoLocal || '', visitante: equiposDirectos.equipoVisitante || '' },
@@ -5228,7 +5226,8 @@ export default async function handler(req, res) {
           arbitros: lecturaDirecta.arbitros || null,
           incidenciasActa: lecturaDirecta.incidenciasActa || null,
           diagnosticoEventosGoles: diagnosticarEventosGolesActaFfcv(descargaDirecta.html),
-          consistenciaGoles: marcadorDirecto ? (golesDirectos === golesEsperados ? 'coincide' : 'revisar') : 'sin-marcador',
+          golesPorEquipo: conteoDirecto,
+          consistenciaGoles: marcadorDirecto ? (golesCoincidenMarcadorFfcv(lecturaDirecta.goleadores,marcadorDirecto) ? 'coincide' : 'revisar') : 'sin-marcador',
           motivo: lecturaDirecta.motivo || ''
         });
       }
@@ -5653,7 +5652,7 @@ export default async function handler(req, res) {
             urlPartido: oficial.urlPartido || previo.urlPartido || '',
             actaLocal: oficial.actaLocal || previo.actaLocal || null,
             actaVisitante: oficial.actaVisitante || previo.actaVisitante || null,
-            goleadores: oficial.goleadores || previo.goleadores || null,
+            ...reconciliarGolesActaFfcv(oficial,previo,oficial.resultado||previo.resultado),
             tarjetas: conservarTarjetasActa(oficial.tarjetas, previo.tarjetas),
             revisionDisciplinaActa: oficial.revisionDisciplinaActa || previo.revisionDisciplinaActa || null,
             arbitros: conservarArbitrosActa(oficial.arbitros, previo.arbitros),

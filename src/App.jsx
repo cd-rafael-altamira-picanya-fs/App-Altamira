@@ -2,7 +2,7 @@ import PanelGestionAcceso from './PanelGestionAcceso.jsx';
 import PanelDerechoAcceso from './PanelDerechoAcceso.jsx';
 import BibliotecaEjercicios from './BibliotecaEjercicios.jsx';
 import { golesParaEstadisticas, partidosParaEstadisticas, ordinalGol, minutosDelJugador } from './estadisticas-ffcv.js';
-import { conservarArbitrosActa, datosParticipacionActa, conservarIncidenciasActa, conservarTarjetasActa, reutilizarJornadaFfcv, planActaFfcv, actaConDatosBasicosFfcv, describirPendientesActaFfcv, golesCoincidenMarcadorFfcv } from './actas-ffcv.js';
+import { conservarArbitrosActa, datosParticipacionActa, conservarIncidenciasActa, conservarTarjetasActa, reutilizarJornadaFfcv, planActaFfcv, actaConDatosBasicosFfcv, describirPendientesActaFfcv, golesCoincidenMarcadorFfcv, reconciliarGolesActaFfcv } from './actas-ffcv.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { jugadoresCertificables, seleccionarJugadorCertificado } from './certificados-jugador.js';
 import { descargarExcelResumen } from './exportar-resumen-excel.js';
@@ -5699,11 +5699,9 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
 
     if (claveId) vistos.add(claveId);
     if (previo) vistos.add(claveIdPartido(previo, cat));
-    const respaldoGoleadores = obtenerActaRespaldoPorCategoria({ categoria: categoriaActiva || cat, fecha })?.goleadores || {};
-    const goleadoresFusionados = {
-      local: combinarListasGoleadores(raw.goleadores?.local, previo?.goleadores?.local, respaldoGoleadores.local),
-      visitante: combinarListasGoleadores(raw.goleadores?.visitante, previo?.goleadores?.visitante, respaldoGoleadores.visitante)
-    };
+    const respaldoGoleadores = conservarActaPrevia ? actaRespaldo?.goleadores : null;
+    const golesPrevios = previo?.goleadores ? previo : {...previo,goleadores:respaldoGoleadores};
+    const golesFusionados = reconciliarGolesActaFfcv(raw,golesPrevios,resultadoPropio);
     const registroFusionado = {
       ...(previo || {}),
       ...raw,
@@ -5719,11 +5717,7 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
       codActa: raw.codActa || previo?.codActa || '',
       competicion: raw.competicion || previo?.competicion || '', grupo: raw.grupo || previo?.grupo || '', temporada: raw.temporada || previo?.temporada || '',
       metadatosActa: {...previo?.metadatosActa,...raw.metadatosActa},
-      // Une las fuentes por cada lado: una respuesta parcial o vacía de FFCV
-      // no puede borrar goles guardados previamente ni los del acta de respaldo.
-      goleadores: (goleadoresFusionados.local.length || goleadoresFusionados.visitante.length)
-        ? goleadoresFusionados
-        : null,
+      ...golesFusionados,
       tarjetas: conservarTarjetasFfcv(raw.tarjetas, previo?.tarjetas),
       revisionDisciplinaActa: raw.revisionDisciplinaActa || previo?.revisionDisciplinaActa || null,
       arbitros: conservarArbitrosActa(raw.arbitros, previo?.arbitros), incidenciasActa: conservarIncidenciasActa(raw.incidenciasActa, previo?.incidenciasActa),
@@ -5753,10 +5747,7 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
           codActa: registroFusionado.codActa || anterior.codActa || '',
           actaLocal: fusionarActasEquipo(registroFusionado.actaLocal, anterior.actaLocal),
           actaVisitante: fusionarActasEquipo(registroFusionado.actaVisitante, anterior.actaVisitante),
-          goleadores: {
-            local: combinarListasGoleadores(registroFusionado.goleadores?.local, anterior.goleadores?.local),
-            visitante: combinarListasGoleadores(registroFusionado.goleadores?.visitante, anterior.goleadores?.visitante)
-          },
+          ...reconciliarGolesActaFfcv(registroFusionado,anterior,resultado),
           tarjetas: conservarTarjetasFfcv(registroFusionado.tarjetas, anterior.tarjetas),
           revisionDisciplinaActa: registroFusionado.revisionDisciplinaActa || anterior.revisionDisciplinaActa || null,
           arbitros: conservarArbitrosActa(registroFusionado.arbitros, anterior.arbitros), incidenciasActa: conservarIncidenciasActa(registroFusionado.incidenciasActa, anterior.incidenciasActa),
@@ -8808,12 +8799,6 @@ export default function App() {
             const provisional = !fusionados.has(idPartido) && coincidencias.length === 1 ? coincidencias[0] : null;
             const anterior = fusionados.get(idPartido) || provisional?.[1] || {};
             if (provisional) fusionados.delete(provisional[0]);
-            const golesPrevios = anterior.goleadores || {};
-            const golesEntrantes = partido.goleadores || {};
-            const goleadores = {
-              local: combinarListasGoleadores(golesEntrantes.local, golesPrevios.local),
-              visitante: combinarListasGoleadores(golesEntrantes.visitante, golesPrevios.visitante)
-            };
             const resultadoEntrante = String(partido.resultado || '').trim();
             const resultado = esMarcadorValidoPartido(resultadoEntrante)
               ? resultadoEntrante
@@ -8837,8 +8822,7 @@ export default function App() {
               tarjetas: conservarTarjetasFfcv(partido.tarjetas, anterior.tarjetas),
               revisionDisciplinaActa: partido.revisionDisciplinaActa || anterior.revisionDisciplinaActa || null,
               arbitros: conservarArbitrosActa(partido.arbitros, anterior.arbitros), incidenciasActa: conservarIncidenciasActa(partido.incidenciasActa, anterior.incidenciasActa),
-              goleadores: (goleadores.local.length || goleadores.visitante.length)
-                ? goleadores : (partido.goleadores || anterior.goleadores || null)
+              ...reconciliarGolesActaFfcv(partido,anterior,resultado)
             });
           }
           if (item.error) {
@@ -8898,14 +8882,8 @@ export default function App() {
             const coincide=(a,b)=>{const x=normal(a),y=normal(b);return Boolean(x&&y&&(x===y||x+'a'===y||y+'a'===x));};
             if(!resp.ok||!d.ok||String(d.codigoActa)!==codigo||!d.equiposCoinciden||!coincide(d.equipos?.local,p.local)||!coincide(d.equipos?.visitante,p.visitante)||!d.marcador||normal(d.marcador)!==normal(p.resultado))throw Error(d.error||(!resp.ok?'HTTP '+resp.status:'Identidad o marcador no confirmado'));
             const actual=(nuevos[clave]?.partidos||[]).find(x=>String(x.codActa)===codigo)||p;
-            const oficiales=d.goleadores||{local:[],visitante:[]};
-            const golesVerificados=golesCoincidenMarcadorFfcv(oficiales,d.marcador);
-            // Si los eventos oficiales cuadran, usar una única versión activa.
-            // La versión anterior se conserva para auditoría; no mezclar un autogol antiguo sin etiqueta.
-            const goles=golesVerificados?oficiales:{local:combinarListasGoleadores(d.goleadores?.local,actual.goleadores?.local),visitante:combinarListasGoleadores(d.goleadores?.visitante,actual.goleadores?.visitante)};
-            const historialGoles=Array.isArray(actual.historialGoleadoresFfcv)?actual.historialGoleadoresFfcv:[];
-            const anteriorDistinto=actual.goleadores&&JSON.stringify(actual.goleadores)!==JSON.stringify(goles)&&!historialGoles.some(h=>JSON.stringify(h.goleadores)===JSON.stringify(actual.goleadores));
-            const nuevo={...actual,actaLocal:fusionarActasEquipo(d.actaLocal,actual.actaLocal),actaVisitante:fusionarActasEquipo(d.actaVisitante,actual.actaVisitante),goleadores:goles,revisionGolesFfcv:2,goleadoresContrastadosFfcv:golesVerificados,...(anteriorDistinto?{historialGoleadoresFfcv:[...historialGoles,{fecha:new Date().toISOString(),goleadores:actual.goleadores}]}:{}),tarjetas:conservarTarjetasFfcv(d.tarjetas,actual.tarjetas),arbitros:conservarArbitrosActa(d.arbitros,actual.arbitros),incidenciasActa:conservarIncidenciasActa(d.incidenciasActa,actual.incidenciasActa),metadatosActa:{...actual.metadatosActa,...d.metadatosActa},revisionDisciplinaActa:d.revisionDisciplinaActa||actual.revisionDisciplinaActa,actaConsultadaEn:new Date().toISOString(),actaMarcadorConsultado:d.marcador,revisionParcialFfcv:1,fuenteActa:'Acta oficial FFCV'};
+            const golesActualizados=reconciliarGolesActaFfcv(d,actual,d.marcador,true);
+            const nuevo={...actual,actaLocal:fusionarActasEquipo(d.actaLocal,actual.actaLocal),actaVisitante:fusionarActasEquipo(d.actaVisitante,actual.actaVisitante),...golesActualizados,revisionGolesFfcv:2,tarjetas:conservarTarjetasFfcv(d.tarjetas,actual.tarjetas),arbitros:conservarArbitrosActa(d.arbitros,actual.arbitros),incidenciasActa:conservarIncidenciasActa(d.incidenciasActa,actual.incidenciasActa),metadatosActa:{...actual.metadatosActa,...d.metadatosActa},revisionDisciplinaActa:d.revisionDisciplinaActa||actual.revisionDisciplinaActa,actaConsultadaEn:new Date().toISOString(),actaMarcadorConsultado:d.marcador,revisionParcialFfcv:1,fuenteActa:'Acta oficial FFCV'};
             nuevos[clave]={...nuevos[clave],partidos:nuevos[clave].partidos.map(x=>String(x.codActa)===codigo?nuevo:x)};
             guardarResultados();
             if(actaConDatosBasicosFfcv(nuevo))actasRecuperadas++;else {actasParciales++;describirParcial(nuevo);}
