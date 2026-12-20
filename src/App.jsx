@@ -5704,6 +5704,7 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
       metadatosActa: conservarMetadatosActaFfcv(raw.metadatosActa,previo?.metadatosActa),
       ...golesFusionados,
       tarjetas: conservarTarjetasFfcv(raw.tarjetas, previo?.tarjetas),
+      coberturaTarjetas: raw.coberturaTarjetas || previo?.coberturaTarjetas || null,
       revisionDisciplinaActa: raw.revisionDisciplinaActa || previo?.revisionDisciplinaActa || null,
       arbitros: conservarArbitrosActa(raw.arbitros, previo?.arbitros), incidenciasActa: conservarIncidenciasActa(raw.incidenciasActa, previo?.incidenciasActa),
       estado: estadoFinal,
@@ -5734,6 +5735,7 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
           actaVisitante: fusionarActasEquipo(registroFusionado.actaVisitante, anterior.actaVisitante),
           ...reconciliarGolesActaFfcv(registroFusionado,anterior,resultado),
           tarjetas: conservarTarjetasFfcv(registroFusionado.tarjetas, anterior.tarjetas),
+          coberturaTarjetas: registroFusionado.coberturaTarjetas || anterior.coberturaTarjetas || null,
           revisionDisciplinaActa: registroFusionado.revisionDisciplinaActa || anterior.revisionDisciplinaActa || null,
           arbitros: conservarArbitrosActa(registroFusionado.arbitros, anterior.arbitros), incidenciasActa: conservarIncidenciasActa(registroFusionado.incidenciasActa, anterior.incidenciasActa),
           asistencia: { ...anterior.asistencia, ...registroFusionado.asistencia }
@@ -8798,6 +8800,7 @@ export default function App() {
               actaLocal: fusionarActasEquipo(partido.actaLocal, anterior.actaLocal),
               actaVisitante: fusionarActasEquipo(partido.actaVisitante, anterior.actaVisitante),
               tarjetas: conservarTarjetasFfcv(partido.tarjetas, anterior.tarjetas),
+              coberturaTarjetas: partido.coberturaTarjetas || anterior.coberturaTarjetas || null,
               revisionDisciplinaActa: partido.revisionDisciplinaActa || anterior.revisionDisciplinaActa || null,
               arbitros: conservarArbitrosActa(partido.arbitros, anterior.arbitros), incidenciasActa: conservarIncidenciasActa(partido.incidenciasActa, anterior.incidenciasActa),
               ...reconciliarGolesActaFfcv(partido,anterior,resultado)
@@ -8852,7 +8855,7 @@ export default function App() {
             if(!resp.ok||!d.ok||String(d.codigoActa)!==codigo||!d.equiposCoinciden||!coincide(d.equipos?.local,p.local)||!coincide(d.equipos?.visitante,p.visitante)||!d.marcador||normal(d.marcador)!==normal(p.resultado))throw Error(d.error||(!resp.ok?'HTTP '+resp.status:'Identidad o marcador no confirmado'));
             const actual=(nuevos[clave]?.partidos||[]).find(x=>String(x.codActa)===codigo)||p;
             const golesActualizados=reconciliarGolesActaFfcv(d,actual,d.marcador,true);
-            const nuevo={...actual,actaLocal:fusionarActasEquipo(d.actaLocal,actual.actaLocal),actaVisitante:fusionarActasEquipo(d.actaVisitante,actual.actaVisitante),...golesActualizados,revisionGolesFfcv:2,tarjetas:conservarTarjetasFfcv(d.tarjetas,actual.tarjetas),arbitros:conservarArbitrosActa(d.arbitros,actual.arbitros),incidenciasActa:conservarIncidenciasActa(d.incidenciasActa,actual.incidenciasActa),metadatosActa:conservarMetadatosActaFfcv(d.metadatosActa,actual.metadatosActa),revisionDisciplinaActa:d.revisionDisciplinaActa||actual.revisionDisciplinaActa,actaConsultadaEn:new Date().toISOString(),actaMarcadorConsultado:d.marcador,actaIntentadaEn:new Date().toISOString(),actaMarcadorIntentado:p.resultado,actaUltimoIntento:'ok',revisionParcialFfcv:1,fuenteActa:'Acta oficial FFCV'};
+            const nuevo={...actual,actaLocal:fusionarActasEquipo(d.actaLocal,actual.actaLocal),actaVisitante:fusionarActasEquipo(d.actaVisitante,actual.actaVisitante),...golesActualizados,revisionGolesFfcv:2,tarjetas:conservarTarjetasFfcv(d.tarjetas,actual.tarjetas),arbitros:conservarArbitrosActa(d.arbitros,actual.arbitros),incidenciasActa:conservarIncidenciasActa(d.incidenciasActa,actual.incidenciasActa),metadatosActa:conservarMetadatosActaFfcv(d.metadatosActa,actual.metadatosActa),coberturaTarjetas:d.coberturaTarjetas||actual.coberturaTarjetas||null,revisionDisciplinaActa:d.revisionDisciplinaActa||actual.revisionDisciplinaActa,actaConsultadaEn:new Date().toISOString(),actaMarcadorConsultado:d.marcador,actaIntentadaEn:new Date().toISOString(),actaMarcadorIntentado:p.resultado,actaUltimoIntento:'ok',revisionParcialFfcv:1,fuenteActa:'Acta oficial FFCV'};
             nuevos[clave]={...nuevos[clave],partidos:nuevos[clave].partidos.map(x=>String(x.codActa)===codigo?nuevo:x)};
             guardarResultados();
             if(actaConDatosBasicosFfcv(nuevo))actasRecuperadas++;else {actasParciales++;describirParcial(nuevo);}

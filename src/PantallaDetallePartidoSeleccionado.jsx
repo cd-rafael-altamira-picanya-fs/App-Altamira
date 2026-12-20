@@ -1,5 +1,5 @@
 import { conservarMetadatosActaFfcv, estadoEspecialEncuentroFfcv } from './metadatos-ffcv.js';
-import { arbitrosParaMostrar, comprobarIntegridadActa, conservarTarjetasActa, conservarArbitrosActa, conservarIncidenciasActa, construirCronologiaActa, seleccionarGolesActaFfcv, etiquetasTarjetasFfcv, minutoEventoActaFfcv, golesCoincidenMarcadorFfcv, conservarPlantillaEnActaFfcv } from './actas-ffcv.js';
+import { arbitrosParaMostrar, camposPendientesActaFfcv, camposOpcionalesSinConfirmarActaFfcv, conservarTarjetasActa, conservarArbitrosActa, conservarIncidenciasActa, construirCronologiaActa, seleccionarGolesActaFfcv, etiquetasTarjetasFfcv, minutoEventoActaFfcv, golesCoincidenMarcadorFfcv, conservarPlantillaEnActaFfcv } from './actas-ffcv.js';
 import { useState, useEffect } from 'react';
 import { Navigation, ExternalLink } from 'lucide-react';
 
@@ -45,7 +45,7 @@ export default function PantallaDetallePartidoSeleccionado({
   const localDisciplina = String(partido?.local || (condicion.toLowerCase()==='visitante'?rival:NOMBRE_CLUB_APP) || '');
   const visitanteDisciplina = String(partido?.visitante || (condicion.toLowerCase()==='visitante'?NOMBRE_CLUB_APP:rival) || '');
   const [consultaDisciplina,setConsultaDisciplina] = useState(null);
-  const necesitaDisciplina = partido?.revisionDisciplinaActa !== 3 || !partido?.metadatosActa?.pabellon || !partido?.arbitros?.length;
+  const necesitaDisciplina = partido?.revisionDisciplinaActa !== 3 || !partido?.coberturaTarjetas || !partido?.metadatosActa?.pabellon || !partido?.arbitros?.length;
   useEffect(()=>{
     if(!esPartidoJugado || esDescanso || !/^\d+$/.test(codigoDisciplina) || !necesitaDisciplina)return;
     const controller=new AbortController();
@@ -59,7 +59,7 @@ export default function PantallaDetallePartidoSeleccionado({
         if(!d.ok||String(d.codigoActa)!==codigoDisciplina||!d.equiposCoinciden||
            !coincide(d.equipos?.local,localDisciplina)||!coincide(d.equipos?.visitante,visitanteDisciplina)||
            !d.marcador||(marcadorDisciplina&&String(d.marcador).replace(/\s+/g,'')!==marcadorDisciplina))throw Error('Acta no contrastada');
-        if(!controller.signal.aborted)setConsultaDisciplina({codigo:codigoDisciplina,estado:'consultado',tarjetas:d.tarjetas,arbitros:d.arbitros,incidenciasActa:d.incidenciasActa,goleadores:d.goleadores,metadatosActa:d.metadatosActa,actaLocal:d.actaLocal,actaVisitante:d.actaVisitante});
+        if(!controller.signal.aborted)setConsultaDisciplina({codigo:codigoDisciplina,estado:'consultado',tarjetas:d.tarjetas,coberturaTarjetas:d.coberturaTarjetas,arbitros:d.arbitros,incidenciasActa:d.incidenciasActa,goleadores:d.goleadores,metadatosActa:d.metadatosActa,actaLocal:d.actaLocal,actaVisitante:d.actaVisitante});
       }).catch(()=>{if(!controller.signal.aborted)setConsultaDisciplina({codigo:codigoDisciplina,estado:'error'});});
     return ()=>controller.abort();
   },[esPartidoJugado,esDescanso,codigoDisciplina,categoriaDisciplina,jornadaDisciplina,marcadorDisciplina,localDisciplina,visitanteDisciplina,necesitaDisciplina]);
@@ -107,6 +107,10 @@ export default function PantallaDetallePartidoSeleccionado({
   })();
   const golesVisibles = seleccionarGolesActaFfcv(disciplinaConsultada?.goleadores, goleadoresPartido, partido?.resultado);
   const cronologia = construirCronologiaActa(golesVisibles, tarjetasActuales);
+  const coberturaTarjetas = disciplinaConsultada?.coberturaTarjetas || partido?.coberturaTarjetas;
+  const actaRevision = {...partido,fuenteActa:disciplinaConsultada?.estado==='consultado'?'Acta oficial FFCV':partido?.fuenteActa,actaLocal,actaVisitante,goleadores:golesVisibles,tarjetas:tarjetasActuales,coberturaTarjetas,arbitros:arbitrosActuales,metadatosActa:conservarMetadatosActaFfcv(disciplinaConsultada?.metadatosActa,partido?.metadatosActa),...(disciplinaConsultada?.estado==='consultado'?{goleadoresContrastadosFfcv:golesCoincidenMarcadorFfcv(disciplinaConsultada.goleadores,partido?.resultado),revisionGolesPendienteFfcv:!golesCoincidenMarcadorFfcv(disciplinaConsultada.goleadores,partido?.resultado)}:{})};
+  const camposPendientes=camposPendientesActaFfcv(actaRevision);
+  const opcionalesPendientes=camposOpcionalesSinConfirmarActaFfcv(actaRevision);
   const tieneActaDisponible = [actaLocal,actaVisitante].some(a=>a&&['titulares','suplentes','sinClasificar','cuerpoTecnico'].some(k=>a[k]?.length));
 
   useEffect(() => {
@@ -497,8 +501,9 @@ export default function PantallaDetallePartidoSeleccionado({
               <div style={{fontSize:12,marginTop:4}}><strong>Incidencias arbitrales:</strong> {incidenciasActuales?.incidencias?'Constan en el acta oficial':'No disponibles en la sincronización'}</div>
               {partido.codActa && <div style={{fontSize:12,marginTop:4}}>Referencia FFCV: {partido.codActa}</div>}
               <div style={{borderTop:'1px solid rgba(147,197,253,.25)',marginTop:12,paddingTop:10,fontSize:12}}><strong style={{color:'#f4d36a'}}>Otros datos arbitrales</strong><div style={{marginTop:4}}>Faltas acumuladas · Tiempos muertos · Dobles penaltis</div><div style={{color:'#cbd5e1',marginTop:4}}>Disponibilidad en la ficha pública FFCV sin confirmar. No se contabilizan como cero.</div></div>
-              <div style={{fontSize:12,marginTop:8}}><strong>Integridad del acta:</strong> {comprobarIntegridadActa(partido).estado==='revisar'?'Datos pendientes de contrastar':'Datos básicos coherentes'}</div>
-              {comprobarIntegridadActa(partido).faltan.map(c=><div key={c} style={{fontSize:11,color:'#cbd5e1'}}>• {c}</div>)}
+              <div style={{fontSize:12,marginTop:8}}><strong>Integridad del acta:</strong> {camposPendientes.length>0?'Datos pendientes de contrastar':'Datos básicos coherentes'}</div>
+              {camposPendientes.map(c=><div key={c} style={{fontSize:11,color:'#cbd5e1'}}>• {c}</div>)}
+              {opcionalesPendientes.length>0&&<div style={{fontSize:11,color:'#cbd5e1',marginTop:8}}>Otros datos sin confirmar: {opcionalesPendientes.join(' · ')}.</div>}
               <div style={{fontSize:11,color:'#cbd5e1',marginTop:4}}>Las observaciones detalladas y las resoluciones disciplinarias se consultan en su fuente oficial. No se presume que un apartado ausente esté vacío.</div>
             </section>
           )}
@@ -516,7 +521,7 @@ export default function PantallaDetallePartidoSeleccionado({
                     <span aria-label={etiquetasTarjetasFfcv[t.tarjeta]} style={{display:'inline-flex',gap:2,flexShrink:0}}>{(t.tarjeta==='doble_amarilla'?['#facc15','#dc2626']:[t.tarjeta==='roja'?'#dc2626':'#facc15']).map((color,j)=><span key={j} style={{display:'inline-block',width:12,height:17,borderRadius:2,backgroundColor:color}} />)}</span>
                     <span style={{flex:1}}>{t.dorsal ? 'N.º '+t.dorsal+' · ' : ''}{t.nombre}{t.rol?' · '+t.rol:''} · {etiquetasTarjetasFfcv[t.tarjeta]}</span>
                     <span>{minutoEventoActaFfcv(t.minuto).minuto || 'Minuto no disponible'}</span>
-                  </div>) : <div style={{fontSize:12,color:'#cbd5e1'}} >{disciplinaConsultada?.estado==='cargando'?'Consultando acta…':'Sin tarjetas identificadas; no equivale a cero sanciones.'}</div>}
+                  </div>) : <div style={{fontSize:12,color:'#cbd5e1'}} >{disciplinaConsultada?.estado==='cargando'?'Consultando acta…':coberturaTarjetas?.[lado]==='sin_eventos_confirmado'?'La lista oficial está vacía (0 tarjetas).':'Sin tarjetas identificadas; no equivale a cero sanciones.'}</div>}
                 </div>;
               })}
             </section>

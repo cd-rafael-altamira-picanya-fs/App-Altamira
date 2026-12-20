@@ -1,4 +1,4 @@
-import { estadoEspecialEncuentroFfcv } from './metadatos-ffcv.js';
+import { estadoEspecialEncuentroFfcv, conservarMetadatosActaFfcv } from './metadatos-ffcv.js';
 const clave=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const texto=v=>typeof v==='string'?v.trim():'';
 function nombre(v){
@@ -205,13 +205,60 @@ export function reutilizarJornadaFfcv(item,ahora=Date.now()){
  const futura=fechas.length>0&&fechas.every(f=>f-ahora>7*86400000);
  return edad<(cerrada?7*86400000:futura?86400000:15*60000);
 }
+
+/** Solo una lista disciplinaria explícita permite distinguir cero de ausencia de datos. */
+export function coberturaTarjetasActaFfcv(obj,tarjetas){
+ const campos={local:['tarjetaslocal','tarjetasequipolocal'],visitante:['tarjetasvisitante','tarjetasequipovisitante'],ambos:['tarjetas','tarjetaspartido','tarjetasacta']};
+ const listas={local:[],visitante:[],ambos:[]},vistos=new Set(),q=[obj];
+ const contenedores=new Set(['data','datos','partido','ficha','acta','informacionpartido','disciplina']);
+ while(q.length&&vistos.size<30){
+  const o=q.shift();if(!o||typeof o!=='object'||Array.isArray(o)||vistos.has(o))continue;vistos.add(o);
+  for(const [k,v] of Object.entries(o)){
+   const kk=clave(k);
+   if(contenedores.has(kk)&&v&&typeof v==='object'&&!Array.isArray(v))q.push(v);
+   for(const lado of ['local','visitante','ambos'])if(campos[lado].includes(kk)){
+    let arr=v;if(typeof v==='string'&&v.trim().startsWith('[')){try{arr=JSON.parse(v);}catch{arr=null;}}
+    if(Array.isArray(arr))listas[lado].push(arr.length);
+   }
+  }
+ }
+ const n={local:tarjetas?.local?.length||0,visitante:tarjetas?.visitante?.length||0};
+ const total=n.local+n.visitante;
+ const global=listas.ambos.length>0&&listas.ambos.every(x=>x===total);
+ return Object.fromEntries(['local','visitante'].map(lado=>{
+  const hay= listas[lado].length>0;
+  const coincide=hay?listas[lado].every(x=>x===n[lado]):global;
+  return [lado,coincide?(n[lado]?'eventos_confirmados':'sin_eventos_confirmado'):(hay||listas.ambos.length||n[lado]?'parcial':'sin_confirmar')];
+ }));
+}
+export function camposOpcionalesSinConfirmarActaFfcv(p){
+ const faltan=[];
+ for(const lado of ['local','visitante']){
+  const a=lado==='local'?p?.actaLocal:p?.actaVisitante;
+  const jugadores=[...(a?.titulares||[]),...(a?.suplentes||[]),...(a?.sinClasificar||[])];
+  if(!a?.plantillaFederativa?.length)faltan.push('Plantilla federativa '+lado);
+  if(jugadores.length&&jugadores.some(j=>!j.participacion||j.minutosDisputados==null))faltan.push('Participación efectiva o minutos jugados '+lado);
+  if(jugadores.length&&jugadores.some(j=>!j.posicion))faltan.push('Demarcaciones '+lado);
+ }
+ return faltan;
+}
+
 export function camposPendientesActaFfcv(p){
  const faltan=[...comprobarIntegridadActa(p).faltan];
  if((p?.revisionGolesPendienteFfcv===true||p?.goleadoresContrastadosFfcv===false)&&!faltan.some(c=>c.startsWith('Goles por contrastar')))faltan.push('Goles sin confirmar en la última consulta oficial');
- if(p?.revisionDisciplinaActa!==3)faltan.push('Revisión de tarjetas');
  if(!p?.arbitros?.length)faltan.push('Árbitro');
- if(!(p?.metadatosActa?.pabellon||p?.pabellon&&!/^por confirmar/i.test(p.pabellon)))faltan.push('Pabellón');
- return faltan;
+ const meta=conservarMetadatosActaFfcv(p?.metadatosActa,{...p,pabellon:p?.pabellon||p?.campo});
+ for(const [k,label] of Object.entries({pabellon:'Pabellón',fecha:'Fecha',hora:'Hora',jornada:'Jornada',competicion:'Competición',grupo:'Grupo',temporada:'Temporada'}))if(!meta[k])faltan.push(label);
+ for(const lado of ['local','visitante']){
+  const a=lado==='local'?p?.actaLocal:p?.actaVisitante;
+  const jugadores=[...(a?.titulares||[]),...(a?.suplentes||[]),...(a?.sinClasificar||[])];
+  if(jugadores.some(j=>!normalizarDorsalActaFfcv(j.dorsal)))faltan.push('Dorsales '+lado);
+  if(a?.titulares?.length&&!Array.isArray(a?.suplentes))faltan.push('Lista de suplentes '+lado);
+  if(!['eventos_confirmados','sin_eventos_confirmado'].includes(p?.coberturaTarjetas?.[lado])||(p?.coberturaTarjetas?.[lado]==='sin_eventos_confirmado'&&p?.tarjetas?.[lado]?.length))faltan.push('Tarjetas por contrastar '+lado);
+  if((p?.tarjetas?.[lado]||[]).some(t=>!Number.isFinite(minutoEventoActaFfcv(t.minuto).orden)))faltan.push('Minutos de tarjetas '+lado);
+  if((p?.goleadores?.[lado]||[]).some(g=>!String(g.minutos??g.minuto??'').trim()||String(g.minutos??g.minuto??'').split(',').some(t=>!Number.isFinite(minutoEventoActaFfcv(t).orden))))faltan.push('Minutos de goles '+lado);
+ }
+ return [...new Set(faltan)];
 }
 export function describirPendientesActaFfcv(p){
  const marcador=/^(\d+)\s*[-–:]\s*(\d+)$/.exec(String(p?.resultado||'').trim());
