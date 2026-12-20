@@ -1,4 +1,4 @@
-import { totalEquiposClasificacionFfcv, validarClasificacionRecibidaFfcv, interpretarPuntosSancionFfcv } from '../src/clasificacion-ffcv.js';
+import { totalEquiposClasificacionFfcv, validarClasificacionRecibidaFfcv, interpretarPuntosSancionFfcv, interpretarDiferenciaGolesFfcv, interpretarRachaClasificacionFfcv } from '../src/clasificacion-ffcv.js';
 import { extraerArbitrosActa, conservarArbitrosActa, datosParticipacionActa, tipoTarjetaActa, golPropiaPuerta, detectarIncidenciasActa, conservarIncidenciasActa, conservarTarjetasActa, contarGolesMarcadorFfcv, golesCoincidenMarcadorFfcv, reconciliarGolesActaFfcv, conservarPlantillasFederativasFfcv, conservarPlantillaEnActaFfcv, fusionarConvocatoriaFfcv, normalizarDorsalActaFfcv, normalizarPosicionActaFfcv, funcionesJugadorActaFfcv, insigniasJugadorActaFfcv, conservarCuerpoTecnicoFfcv, normalizarRolTecnicoFfcv } from '../src/actas-ffcv.js';
 const URL_PARTIDO_J3_FFCV =
   'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=26577319#alineaciones';
@@ -4324,7 +4324,7 @@ export function interpretarClasificacionOficialFfcv(datos,codigos,jornada){
   if(!codigoEquipo||!equipo||posicion<1||vistos.has(codigoEquipo)||posiciones.has(posicion))throw Error('Identidad o posición duplicada en la clasificación.');
   vistos.add(codigoEquipo);posiciones.add(posicion);
   const gf=numero(f.goles_a_favor,'goles a favor'),gc=numero(f.goles_en_contra,'goles en contra');
-  return {codigoEquipo,equipo,posicion,pts:numero(f.puntos,'puntos',true),pj:numero(f.jugados,'jugados'),pg:numero(f.ganados,'ganados'),pe:numero(f.empatados,'empatados'),pp:numero(f.perdidos,'perdidos'),gf,gc,dg:gf-gc,...interpretarPuntosSancionFfcv(f.puntos_sancion),racha:typeof f.racha_partidos==='string'?f.racha_partidos:'',fuente:'FFCV oficial',grupoCodigo:String(codigos.grupo),competicionCodigo:String(codigos.competicion),jornadaOficial:Number(jornada),fechaJornada:String(datos.fecha_jornada||'')};
+  return {codigoEquipo,equipo,posicion,pts:numero(f.puntos,'puntos',true),pj:numero(f.jugados,'jugados'),pg:numero(f.ganados,'ganados'),pe:numero(f.empatados,'empatados'),pp:numero(f.perdidos,'perdidos'),gf,gc,...interpretarDiferenciaGolesFfcv(f,gf,gc),...interpretarPuntosSancionFfcv(f.puntos_sancion),racha:interpretarRachaClasificacionFfcv(f.racha_partidos??f.racha),fuente:'FFCV oficial',grupoCodigo:String(codigos.grupo),competicionCodigo:String(codigos.competicion),jornadaOficial:Number(jornada),fechaJornada:String(datos.fecha_jornada||'')};
  });
  if(!vistos.has(String(codigos.equipoCodigo)))throw Error('El Altamira no figura en esta clasificación oficial.');
  return validarClasificacionRecibidaFfcv({ok:true,grupo:codigos.grupo,competicion:codigos.competicion,jornada,clasificacion:filas,totalEquiposOficial:totalEquiposClasificacionFfcv(datos.total_equipos??codigos.totalEquiposVerificado)}, {grupo:codigos.grupo,competicion:codigos.competicion,equipo:codigos.equipoCodigo,jornada});

@@ -43,3 +43,39 @@ export function mostrarPuntosSancionFfcv(fila){
  if(fila.puntosSancionPublicado===undefined&&Number.isSafeInteger(fila.puntosSancion)&&fila.puntosSancion!==0)return String(fila.puntosSancion);
  return '—';
 }
+
+/** Conservar la diferencia publicada, o derivarla únicamente de GF y GC conocidos. */
+export function interpretarDiferenciaGolesFfcv(fila,gf,gc){
+ for(const valor of [fila?.diferencia_goles,fila?.diferencia,fila?.dg]){
+  const t=typeof valor==='number'||typeof valor==='string'?String(valor).trim():'';
+  if(/^[+-]?\d+$/.test(t)&&Number.isSafeInteger(Number(t)))return {dg:Number(t)||0,dgPublicado:true};
+ }
+ return {dg:Number.isSafeInteger(gf)&&Number.isSafeInteger(gc)?gf-gc:null,dgPublicado:false};
+}
+/** La racha mantiene el orden de la fuente y no se reconstruye desde el calendario. */
+export function interpretarRachaClasificacionFfcv(valor){
+ if(typeof valor==='string'){
+  const t=valor.trim();
+  if(!t||/^(?:-|—|null|undefined|n\/d|no consta)$/i.test(t))return '';
+  if(t.startsWith('[')){try{return interpretarRachaClasificacionFfcv(JSON.parse(t));}catch{return '';}}
+  // No presentar HTML ni contenido ajeno a resultados.
+  return /^[\p{L}\s,;|/·+\-—]+$/u.test(t)&&t.length<=150?t.replace(/\s+/g,' '):'';
+ }
+ if(!Array.isArray(valor)||!valor.length)return '';
+ const tokens=valor.map(v=>{
+  const raw=typeof v==='string'?v:(v&&typeof v==='object'?v.resultado??v.resultado_texto:'');
+  const t=typeof raw==='string'?raw.trim():'';
+  return /^(?:G|E|P|V|D|W|L|ganado|ganada|victoria|empate|empatado|empatada|perdido|perdida|derrota|win|draw|loss)$/i.test(t)?t:'—';
+ });
+ return tokens.some(t=>t!=='—')?tokens.join(' '):'';
+}
+export function diferenciaParaTablaFfcv(fila){
+ if(Number.isSafeInteger(fila?.dg))return fila.dg;
+ return Number.isSafeInteger(fila?.gf)&&Number.isSafeInteger(fila?.gc)?fila.gf-fila.gc:null;
+}
+export function incidenciasEstadisticasClasificacionFfcv(fila){
+ const incidencias=[];
+ if(['pj','pg','pe','pp'].every(k=>Number.isSafeInteger(fila?.[k]))&&fila.pj!==fila.pg+fila.pe+fila.pp)incidencias.push('PJ no coincide con PG + PE + PP');
+ if(fila?.dgPublicado===true&&Number.isSafeInteger(fila.dg)&&Number.isSafeInteger(fila.gf)&&Number.isSafeInteger(fila.gc)&&fila.dg!==fila.gf-fila.gc)incidencias.push('DG publicada no coincide con GF − GC');
+ return incidencias;
+}

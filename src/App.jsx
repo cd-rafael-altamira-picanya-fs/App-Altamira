@@ -1,4 +1,4 @@
-import { validarClasificacionRecibidaFfcv, mostrarPuntosSancionFfcv } from './clasificacion-ffcv.js';
+import { validarClasificacionRecibidaFfcv, mostrarPuntosSancionFfcv, diferenciaParaTablaFfcv, interpretarRachaClasificacionFfcv, incidenciasEstadisticasClasificacionFfcv } from './clasificacion-ffcv.js';
 import PanelGestionAcceso from './PanelGestionAcceso.jsx';
 import PanelDerechoAcceso from './PanelDerechoAcceso.jsx';
 import BibliotecaEjercicios from './BibliotecaEjercicios.jsx';
@@ -6008,6 +6008,8 @@ function TablaClasificacionFFCV({ filas = [] }) {
     return <div className="card clasificacion-card" style={{ padding: 14, color: '#ffffff', borderLeft: '4px solid #eab308' }}>Todavía no hay una clasificación cargada para esta categoría.</div>;
   }
   const haySancionesPublicadas = filas.some(f => mostrarPuntosSancionFfcv(f) !== '—');
+  const hayDgCalculada = filas.some(f => f.dgPublicado!==true && diferenciaParaTablaFfcv(f)!==null);
+  const incidencias = filas.flatMap(f => incidenciasEstadisticasClasificacionFfcv(f).map(m => f.equipo+': '+m));
   const th = { padding: '9px 8px', fontSize: 11, color: '#dbeafe', fontWeight: 800, whiteSpace: 'nowrap', textAlign: 'center', borderBottom: '1px solid rgba(255,255,255,.24)' };
   const td = { padding: '10px 8px', fontSize: 12, color: '#ffffff', textAlign: 'center', whiteSpace: 'nowrap', borderBottom: '1px solid rgba(255,255,255,.16)' };
   return (
@@ -6021,18 +6023,21 @@ function TablaClasificacionFFCV({ filas = [] }) {
           <tbody>{filas.map((f) => {
             const esAltamira = String(f.equipo || '').toLowerCase().includes('rafael altamira');
             const tdFila = esAltamira ? { ...td, fontWeight: 800 } : td;
+            const avisosFila = incidenciasEstadisticasClasificacionFfcv(f);
             return (
               <tr key={`${f.posicion}-${f.equipo}`} style={esAltamira ? { background: 'rgba(255,255,255,.16)' } : undefined}>
                 <td style={{ ...tdFila, fontWeight: 800 }}>{f.posicion}</td>
-                <td className={esAltamira ? 'clasificacion-equipo-altamira' : undefined} style={{ ...tdFila, textAlign: 'left', whiteSpace: 'normal', minWidth: 190 }}>{esAltamira ? <span ref={el => { if (el) { el.style.setProperty('color', '#CAAA35', 'important'); el.style.setProperty('-webkit-text-fill-color', '#CAAA35', 'important'); } }}>{f.equipo}</span> : f.equipo}</td>
-                {[f.pts, ...(haySancionesPublicadas ? [mostrarPuntosSancionFfcv(f)] : []), f.pj, f.pg, f.pe, f.pp, f.gf, f.gc, Number(f.gf || 0) - Number(f.gc || 0)].map((v, i) => <td key={i} style={tdFila}>{v}</td>)}
-                <td style={{ ...tdFila, letterSpacing: 1 }}>{f.racha || '—'}</td>
+                <td className={esAltamira ? 'clasificacion-equipo-altamira' : undefined} style={{ ...tdFila, textAlign: 'left', whiteSpace: 'normal', minWidth: 190 }}>{esAltamira ? <span ref={el => { if (el) { el.style.setProperty('color', '#CAAA35', 'important'); el.style.setProperty('-webkit-text-fill-color', '#CAAA35', 'important'); } }}>{f.equipo}</span> : f.equipo}{avisosFila.length>0&&<span title={avisosFila.join(' · ')} style={{color:'#fde68a',marginLeft:5}}>*</span>}</td>
+                {[f.pts, ...(haySancionesPublicadas ? [mostrarPuntosSancionFfcv(f)] : []), f.pj, f.pg, f.pe, f.pp, f.gf, f.gc, diferenciaParaTablaFfcv(f)].map((v, i) => <td key={i} style={tdFila}>{v??'—'}</td>)}
+                <td style={{ ...tdFila, letterSpacing: 1 }}>{interpretarRachaClasificacionFfcv(f.racha) || '—'}</td>
               </tr>
             );
           })}</tbody>
         </table>
       </div>
       <div style={{ color: '#dbeafe', fontSize: 11, marginTop: 9 }}>{filas[0]?.fuente === 'FFCV oficial' ? 'Puntos oficiales de la FFCV; no se recalculan.' : 'Datos guardados pendientes de contraste.'} {haySancionesPublicadas ? 'Sanc. pts: valor publicado de sanciones en puntos (—: no consta). No se vuelve a descontar.' : 'Sanciones en puntos: no constan en la tabla disponible.'} Desliza horizontalmente para ver todas las columnas.</div>
+      <div style={{color:'#dbeafe',fontSize:11,marginTop:6}}>PJ: jugados · PG: ganados · PE: empatados · PP: perdidos · GF: goles a favor · GC: goles en contra · DG: diferencia de goles.{hayDgCalculada?' Si no consta DG publicada, se obtiene de GF − GC.':''} Racha: orden publicado por la FFCV.</div>
+      {incidencias.length>0&&<div style={{color:'#fde68a',fontSize:11,marginTop:6}}>* Datos pendientes de contraste: {incidencias.join(' · ')}. Se conservan las cifras publicadas.</div>}
     </div>
   );
 }
