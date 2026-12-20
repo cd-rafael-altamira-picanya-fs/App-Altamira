@@ -771,7 +771,7 @@ export default function PantallaDetallePartidoSeleccionado({
                       {alineacionActual.cuerpoTecnico.length > 0 && (
                         <>
                           <div style={{ background: 'linear-gradient(125deg, #102b68 0%, #17458a 55%, #0c2458 100%)', border: '1px solid rgba(244, 211, 106, 0.62)', borderRadius: 9, padding: '8px 11px', fontSize: 15, fontWeight: 900, color: '#f4d36a', marginBottom: 10 }}>
-                            Cuerpo técnico
+                            Cuerpo técnico y delegados
                           </div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                             {alineacionActual.cuerpoTecnico.map((miembro, i) => (

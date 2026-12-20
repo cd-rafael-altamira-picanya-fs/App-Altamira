@@ -285,12 +285,35 @@ export function conservarPlantillasFederativasFfcv(...fuentes){
  }
  return [...personas.values()];
 }
+
+/** Conservar cargos explícitos por persona sin mezclar jugadores y técnicos. */
+export function normalizarRolTecnicoFfcv(valor){
+ const t=texto(valor), k=clave(t);
+ if(!t||!/[a-z]/i.test(k)||['cuerpotecnico','tecnico','tecnica','staff','noconsta','sincargo','cargonoindicado','porconfirmar','pendiente','null','undefined','otros'].includes(k))return '';
+ const roles={entrenador:'Entrenador/a',entrenadora:'Entrenador/a',entrenadoraa:'Entrenador/a',primerentrenador:'Entrenador/a',primerentrenadora:'Entrenador/a',entrenadorprincipal:'Entrenador/a',segundoentrenador:'Segundo entrenador/a',segundoentrenadora:'Segundo entrenador/a',entrenador2:'Segundo entrenador/a',delegado:'Delegado/a',delegada:'Delegado/a',delegadoequipo:'Delegado/a',asistentetecnico:'Asistente técnico/a',asistentetecnica:'Asistente técnico/a',preparadorfisico:'Preparador/a físico/a',preparadorafisica:'Preparador/a físico/a',fisioterapeuta:'Fisioterapeuta'};
+ return roles[k]||t.slice(0,100);
+}
+export function conservarCuerpoTecnicoFfcv(...fuentes){
+ const personas=new Map();
+ for(const fuente of fuentes)for(const p of (Array.isArray(fuente)?fuente:[])){
+  const n=texto(typeof p==='string'?p:p?.nombre);
+  if(!n||!/[a-z]/i.test(clave(n))||['noconsta','sinnombre','null','undefined','true','false','pendiente'].includes(clave(n)))continue;
+  const rol=normalizarRolTecnicoFfcv(p?.rol)||normalizarRolTecnicoFfcv(p?.posicion)||'';
+  const k=clave(n)+'|'+clave(rol);
+  const fila=personas.get(k);
+  if(!fila)personas.set(k,{nombre:n,rol:rol||'Cuerpo técnico',posicion:rol||'Cargo no indicado',foto:texto(p?.foto)});
+  else if(!fila.foto&&texto(p?.foto))fila.foto=texto(p.foto);
+ }
+ const especificos=new Set([...personas.values()].filter(p=>p.rol!=='Cuerpo técnico').map(p=>clave(p.nombre)));
+ return [...personas.values()].filter(p=>p.rol!=='Cuerpo técnico'||!especificos.has(clave(p.nombre)));
+}
+
 export function conservarPlantillaEnActaFfcv(nuevo,previo){
  const base=nuevo||previo;
  if(!base)return null;
  const plantillaFederativa=conservarPlantillasFederativasFfcv(nuevo?.plantillaFederativa,previo?.plantillaFederativa);
  const salida={...previo,...nuevo,...(plantillaFederativa.length?{plantillaFederativa}:{})};
- if(!nuevo?.cuerpoTecnico?.length&&previo?.cuerpoTecnico?.length)salida.cuerpoTecnico=previo.cuerpoTecnico;
+ if(nuevo?.cuerpoTecnico||previo?.cuerpoTecnico)salida.cuerpoTecnico=conservarCuerpoTecnicoFfcv(nuevo?.cuerpoTecnico,previo?.cuerpoTecnico);
  return {...salida,...fusionarConvocatoriaFfcv(nuevo,previo)};
 }
 

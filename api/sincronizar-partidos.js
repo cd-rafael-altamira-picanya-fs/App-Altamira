@@ -1,4 +1,4 @@
-import { extraerArbitrosActa, conservarArbitrosActa, datosParticipacionActa, tipoTarjetaActa, golPropiaPuerta, detectarIncidenciasActa, conservarIncidenciasActa, conservarTarjetasActa, contarGolesMarcadorFfcv, golesCoincidenMarcadorFfcv, reconciliarGolesActaFfcv, conservarPlantillasFederativasFfcv, conservarPlantillaEnActaFfcv, fusionarConvocatoriaFfcv, normalizarDorsalActaFfcv, normalizarPosicionActaFfcv, funcionesJugadorActaFfcv, insigniasJugadorActaFfcv } from '../src/actas-ffcv.js';
+import { extraerArbitrosActa, conservarArbitrosActa, datosParticipacionActa, tipoTarjetaActa, golPropiaPuerta, detectarIncidenciasActa, conservarIncidenciasActa, conservarTarjetasActa, contarGolesMarcadorFfcv, golesCoincidenMarcadorFfcv, reconciliarGolesActaFfcv, conservarPlantillasFederativasFfcv, conservarPlantillaEnActaFfcv, fusionarConvocatoriaFfcv, normalizarDorsalActaFfcv, normalizarPosicionActaFfcv, funcionesJugadorActaFfcv, insigniasJugadorActaFfcv, conservarCuerpoTecnicoFfcv, normalizarRolTecnicoFfcv } from '../src/actas-ffcv.js';
 const URL_PARTIDO_J3_FFCV =
   'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=26577319#alineaciones';
 
@@ -4972,9 +4972,33 @@ export function extraerActaCompletaFfcv(fuenteActa,equipoLocalEsperado,equipoVis
    return conservarPlantillasFederativasFfcv(p.titulares,p.suplentes,p.sinClasificar);
  };
  const pl=convertirJugadoresActaFfcv(jugadores('local')),pv=convertirJugadoresActaFfcv(jugadores('visitante')),plantillaLocal=plantilla('local'),plantillaVisitante=plantilla('visitante');
- const staff=lado=>{const out=[],add=(n,r)=>{n=String(n||'').trim();if(n&&!out.some(x=>normalizarClave(x.nombre)===normalizarClave(n)&&x.rol===r))out.push({nombre:n,rol:r,foto:''});};
-  for(const [keys,role] of [[['entrenador_'+lado,'nombre_entrenador_'+lado,'tecnico_'+lado],'Entrenador'],[['entrenador2_'+lado,'segundo_entrenador_'+lado],'Segundo entrenador'],[['delegado_'+lado,'nombre_delegado_'+lado],'Delegado']])add(buscarCampoObjetoActaFfcv(obj,keys,{texto:true})||keys.map(k=>leerCampoJsonActaFfcv(fuente,k)).find(Boolean),role);
-  for(const x of extraerArrayJsonActaFfcv(fuente,['otros_tecnicos_'+lado,'cuerpo_tecnico_'+lado,'tecnicos_'+lado]))if(x&&typeof x==='object')add(valorTextoActaFfcv(x,['nombre_visible','nombre_real','nombre','nombre_tecnico','nombre_persona']),valorTextoActaFfcv(x,['tipo_tecnico','tipo','rol','cargo'])||'Cuerpo técnico');return out;};
+ const staff=lado=>{
+  const out=[];
+  const nombres=['nombre_visible','nombre_real','nombre_completo','nombre_tecnico','nombre_entrenador','nombre_delegado','nombre_persona','nombre'];
+  const add=(x,def='')=>{
+   const n=typeof x==='string'?x:valorTextoActaFfcv(x,nombres);
+   if(!n)return;
+   const rol=normalizarRolTecnicoFfcv(valorTextoActaFfcv(x&&typeof x==='object'?x:null,['tipo_tecnico','cargo','rol','tipo']))||def;
+   out.push({nombre:n,rol});
+  };
+  const roles=[
+   [['entrenador','nombre_entrenador','entrenadores'],'Entrenador/a'],
+   [['entrenador2','segundo_entrenador','nombre_segundo_entrenador','segundos_entrenadores'],'Segundo entrenador/a'],
+   [['delegado','nombre_delegado','delegados'],'Delegado/a'],
+   [['asistente_tecnico','asistentes_tecnicos'],'Asistente técnico/a'],
+   [['preparador_fisico','preparadores_fisicos'],'Preparador/a físico/a'],
+   [['fisioterapeuta','fisioterapeutas'],'Fisioterapeuta'],
+   [['tecnico','tecnicos','otros_tecnicos','cuerpo_tecnico','staff_tecnico'],'']
+  ];
+  for(const [keys,def] of roles)for(const base of keys){
+   const k=base+'_'+lado;
+   const arr=extraerArrayJsonActaFfcv(fuente,k);
+   if(arr.length){arr.forEach(x=>add(x,def));continue;}
+   const raw=buscarCampoObjetoActaFfcv(obj,[k],{texto:false});
+   if(!Array.isArray(raw))add(raw||leerCampoJsonActaFfcv(fuente,k),def);
+  }
+  return conservarCuerpoTecnicoFfcv(out);
+ };
  const tl=staff('local'),tv=staff('visitante'),make=(p,e,t,plantillaFederativa)=>p.titulares.length||p.suplentes.length||p.sinClasificar.length||t.length||plantillaFederativa.length?{sistema:e||'',titulares:p.titulares,suplentes:p.suplentes,sinClasificar:p.sinClasificar.filter(j=>![...p.titulares,...p.suplentes].some(k=>normalizarClave(k.nombre)===normalizarClave(j.nombre)&&k.dorsal===j.dorsal)),cuerpoTecnico:t,...(plantillaFederativa.length?{plantillaFederativa}:{})}:null;
  const al=make(pl,leerCampoJsonActaFfcv(fuente,'esquema_local'),tl,plantillaLocal),av=make(pv,leerCampoJsonActaFfcv(fuente,'esquema_visitante'),tv,plantillaVisitante),marcador=extraerMarcadorActaFfcv(fuente,equipoLocalEsperado,equipoVisitanteEsperado);
  return {resultado:marcador.resultado||'',metadatosActa:extraerMetadatosActaFfcv(obj),goleadores:extraerGoleadoresActaFfcv(fuente,marcador),tarjetas:extraerTarjetasActaFfcv(obj),arbitros:extraerArbitrosActa(obj),incidenciasActa:detectarIncidenciasActa(obj),actaLocal:al,actaVisitante:av,recuento:{local:pl.titulares.length+pl.suplentes.length,visitante:pv.titulares.length+pv.suplentes.length},motivo:!al&&!av?'El acta oficial no contiene listas interpretables.':''};

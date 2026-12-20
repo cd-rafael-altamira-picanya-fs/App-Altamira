@@ -2,7 +2,7 @@ import PanelGestionAcceso from './PanelGestionAcceso.jsx';
 import PanelDerechoAcceso from './PanelDerechoAcceso.jsx';
 import BibliotecaEjercicios from './BibliotecaEjercicios.jsx';
 import { golesParaEstadisticas, partidosParaEstadisticas, ordinalGol, minutosDelJugador } from './estadisticas-ffcv.js';
-import { conservarArbitrosActa, datosParticipacionActa, conservarIncidenciasActa, conservarTarjetasActa, reutilizarJornadaFfcv, planActaFfcv, actaConDatosBasicosFfcv, describirPendientesActaFfcv, golesCoincidenMarcadorFfcv, reconciliarGolesActaFfcv, conservarPlantillasFederativasFfcv, fusionarConvocatoriaFfcv, normalizarDorsalActaFfcv, normalizarPosicionActaFfcv, funcionesJugadorActaFfcv, insigniasJugadorActaFfcv } from './actas-ffcv.js';
+import { conservarArbitrosActa, datosParticipacionActa, conservarIncidenciasActa, conservarTarjetasActa, reutilizarJornadaFfcv, planActaFfcv, actaConDatosBasicosFfcv, describirPendientesActaFfcv, golesCoincidenMarcadorFfcv, reconciliarGolesActaFfcv, conservarPlantillasFederativasFfcv, fusionarConvocatoriaFfcv, normalizarDorsalActaFfcv, normalizarPosicionActaFfcv, funcionesJugadorActaFfcv, insigniasJugadorActaFfcv, conservarCuerpoTecnicoFfcv } from './actas-ffcv.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { jugadoresCertificables, seleccionarJugadorCertificado } from './certificados-jugador.js';
 import { descargarExcelResumen } from './exportar-resumen-excel.js';
@@ -5419,7 +5419,7 @@ function normalizarActaEquipo(rawActa) {
   if (!rawActa || typeof rawActa !== 'object') return null;
   const titulares = normalizarListaPersonasActa(rawActa.titulares);
   const suplentes = normalizarListaPersonasActa(rawActa.suplentes);
-  const cuerpoTecnico = normalizarListaPersonasActa(rawActa.cuerpoTecnico);
+  const cuerpoTecnico = conservarCuerpoTecnicoFfcv(rawActa.cuerpoTecnico);
   const sinClasificar = normalizarListaPersonasActa(rawActa.sinClasificar);
   const plantillaFederativa = conservarPlantillasFederativasFfcv(rawActa.plantillaFederativa);
   if (titulares.length === 0 && suplentes.length === 0 && cuerpoTecnico.length === 0 && sinClasificar.length === 0 && plantillaFederativa.length === 0) {
@@ -5436,29 +5436,10 @@ function normalizarActaEquipo(rawActa) {
 function fusionarActasEquipo(...fuentes) {
   const actas = fuentes.map(normalizarActaEquipo).filter(Boolean);
   if (!actas.length) return null;
-  const combinarPersonas = campo => {
-    const personas = new Map();
-    for (const acta of actas) {
-      for (const persona of acta[campo] || []) {
-        const clave = [
-          String(persona.nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, ''),
-          campo === 'cuerpoTecnico' ? slugBase(persona.rol || '') : String(persona.dorsal || '').trim()
-        ].join('|');
-        if (!clave || clave === '|') continue;
-        const anterior = personas.get(clave) || {};
-        const combinado = { ...anterior };
-        for (const [key, value] of Object.entries(persona)) {
-          if (value !== null && value !== undefined && String(value).trim() !== '') combinado[key] = value;
-        }
-        personas.set(clave, combinado);
-      }
-    }
-    return Array.from(personas.values());
-  };
   return {
     sistema: actas.find(acta => acta.sistema)?.sistema || '',
     ...fusionarConvocatoriaFfcv(...actas),
-    cuerpoTecnico: combinarPersonas('cuerpoTecnico'),
+    cuerpoTecnico: conservarCuerpoTecnicoFfcv(...actas.map(x=>x.cuerpoTecnico)),
     plantillaFederativa: conservarPlantillasFederativasFfcv(...actas.map(x=>x.plantillaFederativa))
   };
 }
