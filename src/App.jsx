@@ -1,3 +1,4 @@
+import { validarClasificacionRecibidaFfcv } from './clasificacion-ffcv.js';
 import PanelGestionAcceso from './PanelGestionAcceso.jsx';
 import PanelDerechoAcceso from './PanelDerechoAcceso.jsx';
 import BibliotecaEjercicios from './BibliotecaEjercicios.jsx';
@@ -8911,13 +8912,14 @@ export default function App() {
         const r=await sincronizarTodasJornadasResultadosFfcv(categorias[i],true,true,lecturas);
         resumen.push(r || {categoria:categorias[i],erroresJornadas:1,erroresActas:0,jornadasRevisadas:0});
       }
-      const gruposOficiales={benjamin:'905431813',alevin:'905431799',juvenil:'905431686','promocion valenta':'905431730','copa valenta':gruposCalendarioFfcv.copa.grupo};
+      const competicionesOficiales={benjamin:'905431808',alevin:'905431795',juvenil:'905431683',valenta:'905431728',copa:'905432516'};
       const detalleClasificaciones=[];
       let clasificacionesNuevas={...clasificacionesPorCategoria};
       let erroresClasificaciones=0;
       for(let i=0;i<categorias.length;i++){
         const categoria=categorias[i],clave=normalizarCategoria(categoria),prefijo=clave==='promocion valenta'?'valenta':clave==='copa valenta'?'copa':clave;
-        const grupo=gruposOficiales[clave];
+        const {grupo,equipo}=gruposCalendarioFfcv[prefijo];
+        const competicion=competicionesOficiales[prefijo];
         const ultimaJornada=Math.max(0,...Object.entries(resultadosFfcvRef.current||{}).filter(([k,v])=>k.startsWith(prefijo+'-')&&!v.error&&v.partidos?.some(p=>['jugado','jugados','finalizado','disputado'].includes(String(p.estado||'').toLowerCase())&&!p.estadoFederativoEspecial)).map(([k])=>Number(k.slice(prefijo.length+1))).filter(Number.isInteger));
         setProgresoActasCompleto({actual:i+1,total:5,categoria:'Clasificación · '+categoria});
         try{
@@ -8928,12 +8930,13 @@ export default function App() {
           const query=new URLSearchParams({diagnostico:'ffcv',clasificacion:'1',categoria,jornada:String(ultimaJornada)});
           const resp=await fetch(ENDPOINT_SINCRONIZAR_PARTIDOS+'?'+query,{signal:AbortSignal.timeout(25000),cache:'no-store'});
           const d=await resp.json().catch(()=>({}));
-          if(!resp.ok||!d.ok||String(d.grupo)!==grupo||Number(d.jornada)!==ultimaJornada||!Array.isArray(d.clasificacion)||!d.clasificacion.length||!d.clasificacion.every(f=>f.fuente==='FFCV oficial'&&f.grupoCodigo===grupo&&f.jornadaOficial===ultimaJornada))throw Error(d.error||'Clasificación oficial no validada');
+          if(!resp.ok)throw Error(d.error||'HTTP '+resp.status);
+          const nueva=validarClasificacionRecibidaFfcv(d,{grupo,competicion,equipo,jornada:ultimaJornada},previa);
           if(previa?.length&&previa[0]?.fuente!=='FFCV oficial'){
             const respaldo=JSON.parse(localStorage.getItem('cdra_clasificaciones_ffcv_respaldo')||'{}');
             if(!respaldo[clave])localStorage.setItem('cdra_clasificaciones_ffcv_respaldo',JSON.stringify({...respaldo,[clave]:previa}));
           }
-          const siguiente={...clasificacionesNuevas,[clave]:d.clasificacion};
+          const siguiente={...clasificacionesNuevas,[clave]:nueva};
           localStorage.setItem('cdra_clasificaciones_ffcv',JSON.stringify(siguiente));
           clasificacionesNuevas=siguiente;
           setClasificacionesPorCategoria(siguiente);

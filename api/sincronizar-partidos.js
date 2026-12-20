@@ -1,3 +1,4 @@
+import { totalEquiposClasificacionFfcv, validarClasificacionRecibidaFfcv } from '../src/clasificacion-ffcv.js';
 import { extraerArbitrosActa, conservarArbitrosActa, datosParticipacionActa, tipoTarjetaActa, golPropiaPuerta, detectarIncidenciasActa, conservarIncidenciasActa, conservarTarjetasActa, contarGolesMarcadorFfcv, golesCoincidenMarcadorFfcv, reconciliarGolesActaFfcv, conservarPlantillasFederativasFfcv, conservarPlantillaEnActaFfcv, fusionarConvocatoriaFfcv, normalizarDorsalActaFfcv, normalizarPosicionActaFfcv, funcionesJugadorActaFfcv, insigniasJugadorActaFfcv, conservarCuerpoTecnicoFfcv, normalizarRolTecnicoFfcv } from '../src/actas-ffcv.js';
 const URL_PARTIDO_J3_FFCV =
   'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=26577319#alineaciones';
@@ -4323,10 +4324,10 @@ export function interpretarClasificacionOficialFfcv(datos,codigos,jornada){
   if(!codigoEquipo||!equipo||posicion<1||vistos.has(codigoEquipo)||posiciones.has(posicion))throw Error('Identidad o posición duplicada en la clasificación.');
   vistos.add(codigoEquipo);posiciones.add(posicion);
   const gf=numero(f.goles_a_favor,'goles a favor'),gc=numero(f.goles_en_contra,'goles en contra');
-  return {codigoEquipo,equipo,posicion,pts:numero(f.puntos,'puntos',true),pj:numero(f.jugados,'jugados'),pg:numero(f.ganados,'ganados'),pe:numero(f.empatados,'empatados'),pp:numero(f.perdidos,'perdidos'),gf,gc,dg:gf-gc,puntosSancion:numero(f.puntos_sancion??0,'sanciones',true),racha:typeof f.racha_partidos==='string'?f.racha_partidos:'',fuente:'FFCV oficial',grupoCodigo:String(codigos.grupo),jornadaOficial:Number(jornada),fechaJornada:String(datos.fecha_jornada||'')};
+  return {codigoEquipo,equipo,posicion,pts:numero(f.puntos,'puntos',true),pj:numero(f.jugados,'jugados'),pg:numero(f.ganados,'ganados'),pe:numero(f.empatados,'empatados'),pp:numero(f.perdidos,'perdidos'),gf,gc,dg:gf-gc,puntosSancion:numero(f.puntos_sancion??0,'sanciones',true),racha:typeof f.racha_partidos==='string'?f.racha_partidos:'',fuente:'FFCV oficial',grupoCodigo:String(codigos.grupo),competicionCodigo:String(codigos.competicion),jornadaOficial:Number(jornada),fechaJornada:String(datos.fecha_jornada||'')};
  });
  if(!vistos.has(String(codigos.equipoCodigo)))throw Error('El Altamira no figura en esta clasificación oficial.');
- return filas.sort((a,b)=>a.posicion-b.posicion);
+ return validarClasificacionRecibidaFfcv({ok:true,grupo:codigos.grupo,competicion:codigos.competicion,jornada,clasificacion:filas,totalEquiposOficial:totalEquiposClasificacionFfcv(datos.total_equipos??codigos.totalEquiposVerificado)}, {grupo:codigos.grupo,competicion:codigos.competicion,equipo:codigos.equipoCodigo,jornada});
 }
 async function consultarApiFfcv(sesion, ruta) {
   const respuesta = await fetchFfcvConLimite(new URL(ruta, sesion.base), {
@@ -4474,7 +4475,8 @@ async function resolverCodigosCompeticionFfcv(categoria, sesionExistente = null)
       grupoTexto: grupo.nombre,
       equipoCodigo: cfg.equipoCodigo,
       equipoValidado: true,
-      totalJornadasVerificado: Number(grupo.total_jornadas) || undefined
+      totalJornadasVerificado: Number(grupo.total_jornadas) || undefined,
+      totalEquiposVerificado: Number(grupo.total_equipos) || undefined
     };
     cacheConfiguracionesFfcv.set(clave, { consultado: Date.now(), datos });
     return datos;
@@ -5363,7 +5365,7 @@ export default async function handler(req, res) {
         const ruta='api/clasificaciones/clasificaciones_ajax.php?cod_grupo='+encodeURIComponent(codigosDiagnostico.grupo)+'&cod_jornada='+encodeURIComponent(jornadaDiagnostico);
         const datos=await consultarApiFfcv(sesionDiagnostico,ruta);
         const filas=interpretarClasificacionOficialFfcv(datos,codigosDiagnostico,jornadaDiagnostico);
-        return res.status(200).json({ok:true,grupo:codigosDiagnostico.grupo,competicion:codigosDiagnostico.competicion,jornada:jornadaDiagnostico,fechaJornada:String(datos.fecha_jornada||''),total:filas.length,clasificacion:filas});
+        return res.status(200).json({ok:true,grupo:codigosDiagnostico.grupo,competicion:codigosDiagnostico.competicion,jornada:jornadaDiagnostico,fechaJornada:String(datos.fecha_jornada||''),total:filas.length,totalEquiposOficial:totalEquiposClasificacionFfcv(datos.total_equipos??codigosDiagnostico.totalEquiposVerificado),clasificacion:filas});
       }
       etapasDiagnostico.push({ paso: 'competicion-y-grupo', ok: true, codigos: codigosDiagnostico });
       const consultaDiagnostico = new URL('api/partidos/resultados_por_grupo_jornada_data.php', sesionDiagnostico.base);
