@@ -6,18 +6,31 @@ function nombre(v){
  for(const k of ['nombre_completo','nombre_visible','nombre_real','nombre_arbitro','nombre_persona','nombre']){const n=texto(v[k]);if(n)return n.slice(0,160);}
  return '';
 }
+const ROLES_ARBITRALES={
+ arbitro:'Árbitro',arbitros:'Árbitro',nombrearbitro:'Árbitro',
+ arbitroprincipal:'Árbitro principal',nombrearbitroprincipal:'Árbitro principal',arbitro1:'Árbitro principal',
+ arbitro2:'Segundo árbitro',segundoarbitro:'Segundo árbitro',nombresegundoarbitro:'Segundo árbitro',
+ arbitroasistente:'Árbitro asistente',nombrearbitroasistente:'Árbitro asistente',asistentearbitral:'Árbitro asistente',
+ tercerarbitro:'Tercer árbitro',arbitro3:'Tercer árbitro',cuartoarbitro:'Cuarto árbitro',arbitro4:'Cuarto árbitro',
+ cronometrador:'Cronometrador',nombrecronometrador:'Cronometrador',anotador:'Anotador',
+ redactoracta:'Redactor del acta',arbitroredactor:'Redactor del acta',firmanteacta:'Firmante del acta',arbitrofirmante:'Firmante del acta'
+};
 export function extraerArbitrosActa(obj){
  const salida=[],vistos=new Set(),visitados=new Set();
  const agregar=(v,rol)=>{
   if(Array.isArray(v)){for(const x of v)agregar(x,rol);return;}
   const n=nombre(v);
-  if(!n||/^(no consta|sin asignar|pendiente|ninguno|-)$/i.test(n))return;
+  if(!n||/^(no consta|sin asignar|pendiente|ninguno|-)$/i.test(n)||/^\d+$/.test(n))return;
   const r=clave(v?.rol||v?.cargo||v?.tipo_arbitro||'');
-  const cargo=rol==='Árbitro'?(r==='arbitroprincipal'?'Árbitro principal':r==='segundoarbitro'||r==='arbitro2'?'Segundo árbitro':r==='cronomet rador'.replace(' ','')?'Cronometrador':rol):rol;
+  const cargo=rol==='Árbitro'?(ROLES_ARBITRALES[r]||rol):rol;
   const id=clave(n)+'|'+cargo;if(!vistos.has(id)){vistos.add(id);salida.push({nombre:n,rol:cargo});}
  };
- const roles={arbitro:'Árbitro',arbitros:'Árbitro',nombrearbitro:'Árbitro',arbitroprincipal:'Árbitro principal',nombrearbitroprincipal:'Árbitro principal',arbitro1:'Árbitro principal',arbitro2:'Segundo árbitro',segundoarbitro:'Segundo árbitro',nombresegundoarbitro:'Segundo árbitro',cronometrador:'Cronometrador',redactoracta:'Redactor del acta',arbitroredactor:'Redactor del acta',firmanteacta:'Firmante del acta',arbitrofirmante:'Firmante del acta'};
- const recorrer=(o,d=0)=>{if(!o||typeof o!=='object'||d>10||visitados.has(o))return;visitados.add(o);for(const [k,v] of Object.entries(o)){const rol=Object.hasOwn(roles,clave(k))?roles[clave(k)]:null;if(rol)agregar(v,rol);else if(v&&typeof v==='object')recorrer(v,d+1);}};
+ const recorrer=(o,d=0)=>{if(!o||typeof o!=='object'||d>10||visitados.has(o))return;visitados.add(o);for(const [k,v] of Object.entries(o)){
+  const rol=Object.hasOwn(ROLES_ARBITRALES,clave(k))?ROLES_ARBITRALES[clave(k)]:null;
+  if(rol)agregar(v,rol);
+  // Un contenedor arbitral puede incluir campos específicos por cargo.
+  if(v&&typeof v==='object'&&(!rol||!Array.isArray(v)&&!nombre(v)))recorrer(v,d+1);
+ }};
  recorrer(obj);
  return salida.length?salida:null;
 }
@@ -59,7 +72,7 @@ export function arbitrosParaMostrar(lista){
  if(!Array.isArray(lista))return [];
  const grupos=new Map();
  for(const a of lista){if(!a?.nombre||!a?.rol)continue;const k=clave(a.nombre),g=grupos.get(k)||{nombre:a.nombre,roles:[]};if(!g.roles.includes(a.rol))g.roles.push(a.rol);grupos.set(k,g);}
- return [...grupos.values()].map(g=>({nombre:g.nombre,rol:g.roles.some(r=>['Árbitro','Árbitro principal'].includes(r))?(grupos.size===1?'Árbitro del partido':g.roles.includes('Árbitro principal')?'Árbitro principal':'Árbitro'):g.roles.join(' · ')}));
+ return [...grupos.values()].map(g=>({nombre:g.nombre,rol:(g.roles.length>1?g.roles.filter(r=>r!=='Árbitro'):g.roles).join(' · ')||'Árbitro'}));
 }
 
 export function detectarIncidenciasActa(obj){
@@ -204,4 +217,13 @@ export function planActaFfcv(p,ahora=Date.now()){
  if(basica&&edad<7*86400000)return 'reutilizada';
  if(!basica&&edad<6*3600000)return 'parcial';
  return 'consultar';
+}
+
+/** Selecciona una sola lista de goles para no ocultar una versión completa por una consulta parcial. */
+export function seleccionarGolesActaFfcv(consultados,guardados,resultado){
+ if(golesCoincidenMarcadorFfcv(consultados,resultado))return consultados;
+ if(golesCoincidenMarcadorFfcv(guardados,resultado))return guardados;
+ const total=g=>{const c=contarGolesMarcadorFfcv(g);return c.local+c.visitante;};
+ if(consultados&&total(consultados)>total(guardados))return consultados;
+ return guardados||consultados||null;
 }

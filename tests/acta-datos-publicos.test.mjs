@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {extraerArbitrosActa,arbitrosParaMostrar,conservarArbitrosActa,seleccionarGolesActaFfcv,construirCronologiaActa} from '../src/actas-ffcv.js';
+const a=extraerArbitrosActa({equipo_arbitral:{arbitro_principal:'Óscar Reina',arbitro_asistente:'David Sáez'}});
+assert.deepEqual(a,[{nombre:'Óscar Reina',rol:'Árbitro principal'},{nombre:'David Sáez',rol:'Árbitro asistente'}]);
+assert.deepEqual(extraerArbitrosActa({arbitros:[{nombre:'A',rol:'Árbitro asistente'},{nombre:'B',rol:'Cronometrador'}]}),[{nombre:'A',rol:'Árbitro asistente'},{nombre:'B',rol:'Cronometrador'}]);
+assert.equal(arbitrosParaMostrar(conservarArbitrosActa(a,[{nombre:'David Sáez',rol:'Árbitro'}]))[1].rol,'Árbitro asistente');
+assert.equal(arbitrosParaMostrar([{nombre:'A',rol:'Árbitro principal'}])[0].rol,'Árbitro principal');
+assert.equal(extraerArbitrosActa({arbitro:'1234'}),null);
+const completo={local:[{nombre:'A',minutos:"1', 2'"}],visitante:[{nombre:'B',minutos:"3'"}]};
+const parcial={local:[{nombre:'A',minutos:"1'"}],visitante:[]};
+assert.equal(seleccionarGolesActaFfcv(parcial,completo,'2 - 1'),completo);
+assert.equal(seleccionarGolesActaFfcv(completo,parcial,'2 - 1'),completo);
+assert.equal(construirCronologiaActa(seleccionarGolesActaFfcv(parcial,completo,'2 - 1'),null).length,3);
+assert.equal(seleccionarGolesActaFfcv({local:[],visitante:[]},null,'0 - 0').local.length,0);
+assert.equal(seleccionarGolesActaFfcv(null,completo,'2 - 1'),completo);
+console.log('10 comprobaciones correctas');

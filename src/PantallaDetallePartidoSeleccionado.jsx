@@ -1,4 +1,4 @@
-import { arbitrosParaMostrar, comprobarIntegridadActa, conservarTarjetasActa, conservarArbitrosActa, conservarIncidenciasActa, construirCronologiaActa } from './actas-ffcv.js';
+import { arbitrosParaMostrar, comprobarIntegridadActa, conservarTarjetasActa, conservarArbitrosActa, conservarIncidenciasActa, construirCronologiaActa, seleccionarGolesActaFfcv } from './actas-ffcv.js';
 import { useState, useEffect } from 'react';
 import { Navigation, ExternalLink } from 'lucide-react';
 
@@ -101,7 +101,8 @@ export default function PantallaDetallePartidoSeleccionado({
       : (Array.isArray(respaldo.visitante) ? respaldo.visitante : []);
     return local.length || visitante.length ? { local, visitante } : null;
   })();
-  const cronologia = construirCronologiaActa(disciplinaConsultada?.goleadores || goleadoresPartido, tarjetasActuales);
+  const golesVisibles = seleccionarGolesActaFfcv(disciplinaConsultada?.goleadores, goleadoresPartido, partido?.resultado);
+  const cronologia = construirCronologiaActa(golesVisibles, tarjetasActuales);
   const tieneActaDisponible = Boolean(actaLocal || actaVisitante);
 
   useEffect(() => {
@@ -172,7 +173,7 @@ export default function PantallaDetallePartidoSeleccionado({
           { id: 'goleadores', label: 'Goleadores', icono: '⚽' },
           { id: 'arbitros', label: 'Equipo arbitral', icono: '🧑‍⚖️' },
           { id: 'clasificacion', label: 'Clasificación', icono: '🏆' },
-          { id: 'plantillas', label: 'Plantillas', icono: '📋' }
+          { id: 'plantillas', label: 'Convocados', icono: '📋' }
         ]
       : [])
   ];
@@ -490,6 +491,7 @@ export default function PantallaDetallePartidoSeleccionado({
               <div style={{fontSize:12,marginTop:8}}><strong>Observaciones arbitrales:</strong> {incidenciasActuales?.observaciones?'Constan en el acta oficial':'No disponibles en la sincronización'}</div>
               <div style={{fontSize:12,marginTop:4}}><strong>Incidencias arbitrales:</strong> {incidenciasActuales?.incidencias?'Constan en el acta oficial':'No disponibles en la sincronización'}</div>
               {partido.codActa && <div style={{fontSize:12,marginTop:4}}>Referencia FFCV: {partido.codActa}</div>}
+              <div style={{borderTop:'1px solid rgba(147,197,253,.25)',marginTop:12,paddingTop:10,fontSize:12}}><strong style={{color:'#f4d36a'}}>Otros datos arbitrales</strong><div style={{marginTop:4}}>Faltas acumuladas · Tiempos muertos · Dobles penaltis</div><div style={{color:'#cbd5e1',marginTop:4}}>Disponibilidad en la ficha pública FFCV sin confirmar. No se contabilizan como cero.</div></div>
               <div style={{fontSize:12,marginTop:8}}><strong>Integridad del acta:</strong> {comprobarIntegridadActa(partido).estado==='revisar'?'Datos pendientes de contrastar':'Datos básicos coherentes'}</div>
               {comprobarIntegridadActa(partido).faltan.map(c=><div key={c} style={{fontSize:11,color:'#cbd5e1'}}>• {c}</div>)}
               <div style={{fontSize:11,color:'#cbd5e1',marginTop:4}}>Las observaciones detalladas y las resoluciones disciplinarias se consultan en su fuente oficial. No se presume que un apartado ausente esté vacío.</div>
@@ -529,12 +531,12 @@ export default function PantallaDetallePartidoSeleccionado({
               }}
             >
               <h3 style={{gridColumn:'1 / -1',color:'#D4AF37',fontSize:14,margin:0}}>Goleadores del partido</h3>
-              {!(disciplinaConsultada?.goleadores || goleadoresPartido) && <div style={{gridColumn:'1 / -1',color:'#cbd5e1'}}>No hay goles identificados en el acta sincronizada.</div>}
+              {!golesVisibles && <div style={{gridColumn:'1 / -1',color:'#cbd5e1'}}>No hay goles identificados en el acta sincronizada.</div>}
               <div>
                 <div style={{ fontSize: 10.5, fontWeight: 800, color: '#93c5fd', marginBottom: 3 }}>
                   ⚽ Goleadores local
                 </div>
-                {((disciplinaConsultada?.goleadores || goleadoresPartido)?.local || []).map((g, idx) => (
+                {(golesVisibles?.local || []).map((g, idx) => (
                   <div key={`gl_${idx}`} style={{ color: '#f8fafc', fontWeight: 600 }}>
                     {g.nombre}{g.ownGoal?' (propia puerta)':''} <span style={{ color: '#fde047' }}>{g.minutos}</span>
                   </div>
@@ -545,7 +547,7 @@ export default function PantallaDetallePartidoSeleccionado({
                   <div style={{ fontSize: 10.5, fontWeight: 800, color: '#93c5fd', marginBottom: 3 }}>
                     ⚽ Goleadores visitante
                   </div>
-                  {((disciplinaConsultada?.goleadores || goleadoresPartido)?.visitante || []).map((g, idx) => (
+                  {(golesVisibles?.visitante || []).map((g, idx) => (
                     <div key={`gv_${idx}`} style={{ color: '#f8fafc', fontWeight: 600 }}>
                       {g.nombre}{g.ownGoal?' (propia puerta)':''} <span style={{ color: '#fde047' }}>{g.minutos}</span>
                     </div>
