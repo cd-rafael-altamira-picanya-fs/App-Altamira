@@ -759,6 +759,7 @@ export default function PantallaDetallePartidoSeleccionado({
                       {Array.isArray(alineacionActual.sinClasificar) && alineacionActual.sinClasificar.length > 0 && (
                         <>
                           <div style={{ background: '#102b68', border: '1px solid rgba(244, 211, 106, 0.62)', borderRadius: 9, padding: '8px 11px', fontSize: 15, fontWeight: 900, color: '#f4d36a', marginBottom: 10 }}>Titularidad sin confirmar</div>
+                          <div style={{fontSize:12,color:'#dbeafe',marginBottom:8}}>No se asigna titularidad ni suplencia si la información oficial es contradictoria o incompleta.</div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
                             {alineacionActual.sinClasificar.map((jug, i) => (
                               <FilaJugadorAlineacion key={`sc_${i}`} jugador={jug} mostrarDorsal={true} temaGenero={true} tonoFemenino={esCategoriaFemenina} />
@@ -871,6 +872,7 @@ export default function PantallaDetallePartidoSeleccionado({
               <div style={{fontWeight:900,color:'#f4d36a',fontSize:15}}>Plantilla federativa · {nombreEquipoActual}</div>
               {alineacionActual?.plantillaFederativa?.length ? alineacionActual.plantillaFederativa.map((jug,i)=><FilaJugadorAlineacion key={'plantilla_'+i} jugador={jug} mostrarDorsal={true} temaAzul={true}/>) : <div style={{color:'#dbeafe',fontSize:12}}>Plantilla federativa no disponible en la ficha sincronizada.</div>}
               <div style={{borderTop:'1px solid rgba(244,211,106,.55)',marginTop:8,paddingTop:10,fontWeight:900,color:'#f4d36a',fontSize:15}}>Convocados del partido</div>
+              {alineacionActual&&<div style={{fontSize:12,color:'#dbeafe'}}>Titulares: {alineacionActual.titulares.length} · Suplentes: {alineacionActual.suplentes.length} · Sin clasificar: {alineacionActual.sinClasificar?.length||0}</div>}
               {alineacionActual &&
               [...alineacionActual.titulares, ...alineacionActual.suplentes].length > 0 ? (
                 <>

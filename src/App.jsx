@@ -2,7 +2,7 @@ import PanelGestionAcceso from './PanelGestionAcceso.jsx';
 import PanelDerechoAcceso from './PanelDerechoAcceso.jsx';
 import BibliotecaEjercicios from './BibliotecaEjercicios.jsx';
 import { golesParaEstadisticas, partidosParaEstadisticas, ordinalGol, minutosDelJugador } from './estadisticas-ffcv.js';
-import { conservarArbitrosActa, datosParticipacionActa, conservarIncidenciasActa, conservarTarjetasActa, reutilizarJornadaFfcv, planActaFfcv, actaConDatosBasicosFfcv, describirPendientesActaFfcv, golesCoincidenMarcadorFfcv, reconciliarGolesActaFfcv, conservarPlantillasFederativasFfcv } from './actas-ffcv.js';
+import { conservarArbitrosActa, datosParticipacionActa, conservarIncidenciasActa, conservarTarjetasActa, reutilizarJornadaFfcv, planActaFfcv, actaConDatosBasicosFfcv, describirPendientesActaFfcv, golesCoincidenMarcadorFfcv, reconciliarGolesActaFfcv, conservarPlantillasFederativasFfcv, fusionarConvocatoriaFfcv } from './actas-ffcv.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { jugadoresCertificables, seleccionarJugadorCertificado } from './certificados-jugador.js';
 import { descargarExcelResumen } from './exportar-resumen-excel.js';
@@ -2253,6 +2253,8 @@ function normalizarListaPersonasActa(lista) {
         ...(badge ? { badge } : {}),
         ...(badgeColor ? { badgeColor } : {}),
         ...datosParticipacionActa(p),
+        ...(p.titularidadEnRevision===true?{titularidadEnRevision:true}:{}),
+        ...(Array.isArray(p.rolesObservadosActa)?{rolesObservadosActa:p.rolesObservadosActa}:{}),
         foto
       };
     })
@@ -5378,7 +5380,7 @@ function EstadisticasIndividuales({ perfil, partidos, plantilla }) {
     if (titulares.length + suplentes.length !== 1) continue;
     const titular = titulares.length === 1, suplente = !titular;
     const ficha = titulares[0] || suplentes[0];
-    const participacion = ficha?.participacion || (titular?'confirmada':null);
+    const participacion = ficha?.participacionEnRevision ? null : ficha?.participacion || (titular?'confirmada':null);
     const minutosDisputados = Number.isFinite(ficha?.minutosDisputados)?ficha.minutosDisputados:null;
     const tarjetas = Array.isArray(p.tarjetas?.[lado]) ? p.tarjetas[lado].filter(t=>normal(t?.nombre)===nombre) : null;
     const id = String(p.codActa || p.urlPartido || p.id || '');
@@ -5424,9 +5426,7 @@ function normalizarActaEquipo(rawActa) {
   }
   return {
     sistema: String(rawActa.sistema || '1-1-2-1').trim(),
-    titulares,
-    suplentes,
-    sinClasificar,
+    ...fusionarConvocatoriaFfcv({titulares,suplentes,sinClasificar}),
     cuerpoTecnico,
     ...(plantillaFederativa.length?{plantillaFederativa}:{})
   };
@@ -5456,9 +5456,7 @@ function fusionarActasEquipo(...fuentes) {
   };
   return {
     sistema: actas.find(acta => acta.sistema)?.sistema || '1-1-2-1',
-    titulares: combinarPersonas('titulares'),
-    suplentes: combinarPersonas('suplentes'),
-    sinClasificar: combinarPersonas('sinClasificar').filter(j => ![...combinarPersonas('titulares'), ...combinarPersonas('suplentes')].some(k => slugBase(k.nombre) === slugBase(j.nombre) && String(k.dorsal || '') === String(j.dorsal || ''))),
+    ...fusionarConvocatoriaFfcv(...actas),
     cuerpoTecnico: combinarPersonas('cuerpoTecnico'),
     plantillaFederativa: conservarPlantillasFederativasFfcv(...actas.map(x=>x.plantillaFederativa))
   };
@@ -16287,7 +16285,7 @@ function estadisticasCarnetActas(partidos,plantilla,jugadorId,temporada){
     const suplentes=(Array.isArray(acta?.suplentes)?acta.suplentes:[]).filter(x=>normal(x?.nombre)===nombre);
     if(titulares.length+suplentes.length!==1)continue;
     const ficha=titulares[0]||suplentes[0];
-    const participo=ficha.participacion==='confirmada'||(titulares.length===1&&ficha.participacion!=='no_disputada');
+    const participo=!ficha.participacionEnRevision&&(ficha.participacion==='confirmada'||(titulares.length===1&&ficha.participacion!=='no_disputada'));
     const goles=minutosDelJugador(p, lado, n=>normal(n)===nombre)?.length ?? null;
     const fila={participo,goles,fecha,rival:String(p.rival||'')};
     if(vistos.has(id)&&JSON.stringify(vistos.get(id))!==JSON.stringify(fila))conflictos.add(id);

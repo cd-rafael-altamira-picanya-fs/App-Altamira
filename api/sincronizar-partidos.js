@@ -1,4 +1,4 @@
-import { extraerArbitrosActa, conservarArbitrosActa, datosParticipacionActa, tipoTarjetaActa, golPropiaPuerta, detectarIncidenciasActa, conservarIncidenciasActa, conservarTarjetasActa, contarGolesMarcadorFfcv, golesCoincidenMarcadorFfcv, reconciliarGolesActaFfcv, conservarPlantillasFederativasFfcv, conservarPlantillaEnActaFfcv } from '../src/actas-ffcv.js';
+import { extraerArbitrosActa, conservarArbitrosActa, datosParticipacionActa, tipoTarjetaActa, golPropiaPuerta, detectarIncidenciasActa, conservarIncidenciasActa, conservarTarjetasActa, contarGolesMarcadorFfcv, golesCoincidenMarcadorFfcv, reconciliarGolesActaFfcv, conservarPlantillasFederativasFfcv, conservarPlantillaEnActaFfcv, fusionarConvocatoriaFfcv } from '../src/actas-ffcv.js';
 const URL_PARTIDO_J3_FFCV =
   'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=26577319#alineaciones';
 
@@ -4718,23 +4718,10 @@ function convertirJugadoresActaFfcv(lista,forzada=''){
   const tipo=normalizarClave(String(buscar(j,['tipo_alineacion','tipo_jugador','estado_jugador','condicion_jugador','situacion','rol','tipo','estado'])||''));
   const titular=normalizarFlagActaFfcv(buscar(j,['titular','es_titular','is_starter','titularidad','titular_inicial']))||/^(titular|tit|inicial|once inicial|1)$/.test(tipo);
   const suplente=normalizarFlagActaFfcv(buscar(j,['suplente','es_suplente','is_substitute','reserva','es_reserva']))||/^(suplente|supl|reserva|banquillo|2)$/.test(tipo);
-  if(forzada==='titular'||titular)titulares.push(persona);else if(forzada==='suplente'||suplente)suplentes.push(persona);else sinClasificar.push(persona);
+  const esTitular=forzada==='titular'||titular,esSuplente=forzada==='suplente'||suplente;
+  if(esTitular&&esSuplente)sinClasificar.push({...persona,titularidadEnRevision:true,rolesObservadosActa:['titulares','suplentes']});else if(esTitular)titulares.push(persona);else if(esSuplente)suplentes.push(persona);else sinClasificar.push(persona);
  }
- // Consolidar únicamente identidades inequívocas dentro de cada equipo.
- const unicos = new Map();
- for (const [rol, listaRol] of [['sinClasificar',sinClasificar],['suplentes',suplentes],['titulares',titulares]]) {
-   for (const jugador of listaRol) {
-     const nombre = normalizarClave(jugador.nombre);
-     const dorsal = String(jugador.dorsal ?? '').trim();
-     const clave = nombre + '|' + dorsal;
-     const previo = unicos.get(clave);
-     const datos = {...(previo?.jugador || {}), ...Object.fromEntries(Object.entries(jugador).filter(([,v]) => v !== '' && v != null))};
-     unicos.set(clave,{rol,jugador:datos});
-   }
- }
- const salida = {titulares:[],suplentes:[],sinClasificar:[]};
- for (const {rol,jugador} of unicos.values()) salida[rol].push(jugador);
- return salida;
+ return fusionarConvocatoriaFfcv({titulares,suplentes,sinClasificar});
 }
 
 function normalizarNombreEquipoActaFfcv(valor) {

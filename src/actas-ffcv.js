@@ -61,7 +61,8 @@ export function datosParticipacionActa(j){
  const flag=clave(campoExplicito(j,['participo','ha_jugado','jugado','participacion_efectiva','participacion_confirmada','participacion']));
  const no=['0','false','no','nojugo','noparticipo','nodisputada'].includes(flag);
  const si=['1','true','si','s','yes','jugado','participo','confirmada','disputado'].includes(flag);
- if(no&&minutos>0)return {};
+ if(no&&minutos>0)return {participacionEnRevision:true};
+ if(j?.participacionEnRevision===true)return {participacionEnRevision:true};
  return {...(no?{participacion:'no_disputada'}:si||minutos>0?{participacion:'confirmada'}:{}),...(minutos!==null?{minutosDisputados:minutos}:{})};
 }
 export function golPropiaPuerta(j){
@@ -289,6 +290,56 @@ export function conservarPlantillaEnActaFfcv(nuevo,previo){
  if(!base)return null;
  const plantillaFederativa=conservarPlantillasFederativasFfcv(nuevo?.plantillaFederativa,previo?.plantillaFederativa);
  const salida={...previo,...nuevo,...(plantillaFederativa.length?{plantillaFederativa}:{})};
- for(const campo of ['titulares','suplentes','sinClasificar','cuerpoTecnico'])if(!nuevo?.[campo]?.length&&previo?.[campo]?.length)salida[campo]=previo[campo];
+ if(!nuevo?.cuerpoTecnico?.length&&previo?.cuerpoTecnico?.length)salida.cuerpoTecnico=previo.cuerpoTecnico;
+ return {...salida,...fusionarConvocatoriaFfcv(nuevo,previo)};
+}
+
+/** Consolida por nombre y dorsal inequívocos, manteniendo las evidencias de titularidad. */
+export function fusionarConvocatoriaFfcv(...fuentes){
+ const roles=['titulares','suplentes','sinClasificar'];
+ const dorsalesPorNombre=new Map(),filas=[];
+ fuentes.forEach((acta,fuente)=>{
+  for(const rol of roles)for(const p of (Array.isArray(acta?.[rol])?acta[rol]:[])){
+   if(!p||!texto(p.nombre))continue;
+   const nombre=clave(p.nombre),dorsal=String(p.dorsal??'').trim();
+   const ds=dorsalesPorNombre.get(nombre)||new Set();if(dorsal)ds.add(dorsal);dorsalesPorNombre.set(nombre,ds);
+   filas.push({p,nombre,dorsal,rol,fuente});
+  }
+ });
+ const grupos=new Map();
+ for(const f of filas){
+  const ds=dorsalesPorNombre.get(f.nombre);
+  const dorsal=f.dorsal|| (ds.size===1?[...ds][0]:'');
+  const k=f.nombre+'|'+dorsal;const g=grupos.get(k)||{dorsal,filas:[]};g.filas.push(f);grupos.set(k,g);
+ }
+ const salida={titulares:[],suplentes:[],sinClasificar:[]};
+ for(const {dorsal,filas:items} of grupos.values()){
+  const datos={};
+  for(const {p} of items)for(const [k,v] of Object.entries(p))if(v!==null&&v!==undefined&&v!==''&&(!Object.hasOwn(datos,k)||datos[k]===''))datos[k]=v;
+  if(dorsal)datos.dorsal=dorsal;
+  // La fuente más reciente con clasificación explícita prevalece. Una contradicción en
+  // esa misma fuente se conserva como pendiente, no como titular ni suplente.
+  const clasificadas=items.filter(x=>x.rol!=='sinClasificar'||x.p.titularidadEnRevision===true);
+  const primera=clasificadas[0]?.fuente;
+  const relevantes=clasificadas.filter(x=>x.fuente===primera);
+  const vistos=new Set(relevantes.flatMap(x=>[...(x.rol!=='sinClasificar'?[x.rol]:[]),...(x.p.titularidadEnRevision===true?['titulares','suplentes']:[])]));
+  const historicos=[...new Set(items.flatMap(x=>[...(x.rol!=='sinClasificar'?[x.rol]:[]),...(Array.isArray(x.p.rolesObservadosActa)?x.p.rolesObservadosActa:[])]))].filter(x=>x==='titulares'||x==='suplentes');
+  const identidadAmbigua=!dorsal&&dorsalesPorNombre.get(items[0].nombre)?.size>1;
+  const rol=vistos.size===1&&!identidadAmbigua?[...vistos][0]:'sinClasificar';
+  delete datos.titularidadEnRevision;delete datos.rolesObservadosActa;
+  if(vistos.size>1||identidadAmbigua)datos.titularidadEnRevision=true;
+  if(historicos.length>1)datos.rolesObservadosActa=historicos;
+  // Participación: no combinar minutos y estado de consultas incompatibles.
+  delete datos.participacion;delete datos.minutosDisputados;delete datos.participacionEnRevision;
+  const evidencias=items.map(x=>({fuente:x.fuente,d:datosParticipacionActa(x.p)})).filter(x=>Object.keys(x.d).length);
+  if(evidencias.length){
+   const grupo=evidencias.filter(x=>x.fuente===evidencias[0].fuente).map(x=>x.d);
+   const estados=new Set(grupo.map(x=>x.participacion).filter(Boolean));
+   const tiempos=new Set(grupo.map(x=>x.minutosDisputados).filter(Number.isFinite));
+   if(grupo.some(x=>x.participacionEnRevision)||estados.size>1||tiempos.size>1)datos.participacionEnRevision=true;
+   else Object.assign(datos,...grupo);
+  }
+  salida[rol].push(datos);
+ }
  return salida;
 }
