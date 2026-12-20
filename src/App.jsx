@@ -2,7 +2,7 @@ import PanelGestionAcceso from './PanelGestionAcceso.jsx';
 import PanelDerechoAcceso from './PanelDerechoAcceso.jsx';
 import BibliotecaEjercicios from './BibliotecaEjercicios.jsx';
 import { golesParaEstadisticas, partidosParaEstadisticas, ordinalGol, minutosDelJugador } from './estadisticas-ffcv.js';
-import { conservarArbitrosActa, datosParticipacionActa, conservarIncidenciasActa, conservarTarjetasActa, reutilizarJornadaFfcv, planActaFfcv, actaConDatosBasicosFfcv, describirPendientesActaFfcv, golesCoincidenMarcadorFfcv, reconciliarGolesActaFfcv, conservarPlantillasFederativasFfcv, fusionarConvocatoriaFfcv } from './actas-ffcv.js';
+import { conservarArbitrosActa, datosParticipacionActa, conservarIncidenciasActa, conservarTarjetasActa, reutilizarJornadaFfcv, planActaFfcv, actaConDatosBasicosFfcv, describirPendientesActaFfcv, golesCoincidenMarcadorFfcv, reconciliarGolesActaFfcv, conservarPlantillasFederativasFfcv, fusionarConvocatoriaFfcv, normalizarDorsalActaFfcv, normalizarPosicionActaFfcv, funcionesJugadorActaFfcv, insigniasJugadorActaFfcv } from './actas-ffcv.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { jugadoresCertificables, seleccionarJugadorCertificado } from './certificados-jugador.js';
 import { descargarExcelResumen } from './exportar-resumen-excel.js';
@@ -2240,8 +2240,8 @@ function normalizarListaPersonasActa(lista) {
     .map((p) => {
       if (!p || typeof p !== 'object') return null;
       const nombre = String(p.nombre || '').trim();
-      const posicion = String(p.posicion || p.rol || '').trim();
-      const dorsal = String(p.dorsal || '').trim();
+      const posicion = normalizarPosicionActaFfcv(p.posicion || p.rol || '');
+      const dorsal = normalizarDorsalActaFfcv(p.dorsal);
       const badge = String(p.badge || '').trim();
       const badgeColor = String(p.badgeColor || '').trim();
       const foto = String(p.foto || '').trim();
@@ -2252,6 +2252,7 @@ function normalizarListaPersonasActa(lista) {
         dorsal,
         ...(badge ? { badge } : {}),
         ...(badgeColor ? { badgeColor } : {}),
+        ...funcionesJugadorActaFfcv({...p,posicion}),
         ...datosParticipacionActa(p),
         ...(p.titularidadEnRevision===true?{titularidadEnRevision:true}:{}),
         ...(Array.isArray(p.rolesObservadosActa)?{rolesObservadosActa:p.rolesObservadosActa}:{}),
@@ -5425,7 +5426,7 @@ function normalizarActaEquipo(rawActa) {
     return null;
   }
   return {
-    sistema: String(rawActa.sistema || '1-1-2-1').trim(),
+    sistema: String(rawActa.sistema || '').trim(),
     ...fusionarConvocatoriaFfcv({titulares,suplentes,sinClasificar}),
     cuerpoTecnico,
     ...(plantillaFederativa.length?{plantillaFederativa}:{})
@@ -5455,7 +5456,7 @@ function fusionarActasEquipo(...fuentes) {
     return Array.from(personas.values());
   };
   return {
-    sistema: actas.find(acta => acta.sistema)?.sistema || '1-1-2-1',
+    sistema: actas.find(acta => acta.sistema)?.sistema || '',
     ...fusionarConvocatoriaFfcv(...actas),
     cuerpoTecnico: combinarPersonas('cuerpoTecnico'),
     plantillaFederativa: conservarPlantillasFederativasFfcv(...actas.map(x=>x.plantillaFederativa))
@@ -5942,22 +5943,9 @@ function FilaJugadorAlineacion({ jugador, mostrarDorsal = true, temaAzul = false
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-        {jugador?.badge && (
-          <span
-            style={{
-              backgroundColor: jugador.badgeColor || '#06b6d4',
-              color: '#ffffff',
-              fontSize: 11.5,
-              fontWeight: 800,
-              padding: '4px 8px',
-              borderRadius: 6,
-              letterSpacing: 0.4
-            }}
-          >
-            {jugador.badge}
-          </span>
-        )}
-        {mostrarDorsal && jugador?.dorsal && (
+        {insigniasJugadorActaFfcv(jugador).map(i=><span key={i.label} aria-label={i.titulo} title={i.titulo} style={{backgroundColor:i.color,color:'#ffffff',fontSize:11.5,fontWeight:800,padding:'4px 8px',borderRadius:6,letterSpacing:.4}}>{i.label}</span>)}
+        {jugador?.funcionesEnRevision?.length>0&&<span title="Cargo pendiente de contrastar" style={{fontSize:12,color:temaAzul?'#f4d36a':'#854d0e'}}>?</span>}
+        {mostrarDorsal && normalizarDorsalActaFfcv(jugador?.dorsal) !== '' && (
           <span
             style={{
               background: temaAzul ? 'linear-gradient(145deg, #f4d36a, #d6a928)' : temaGenero ? (tonoFemenino ? '#f9a8d4' : '#93c5fd') : '#07154b',

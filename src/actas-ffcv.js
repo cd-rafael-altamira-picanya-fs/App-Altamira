@@ -278,7 +278,7 @@ export function conservarPlantillasFederativasFfcv(...fuentes){
  const personas=new Map();
  for(const lista of fuentes)if(Array.isArray(lista))for(const p of lista){
   if(!p||!texto(p.nombre))continue;
-  const nombre=texto(p.nombre),dorsal=String(p.dorsal??'').trim(),posicion=texto(p.posicion);
+  const nombre=texto(p.nombre),dorsal=normalizarDorsalActaFfcv(p.dorsal),posicion=normalizarPosicionActaFfcv(p.posicion);
   const k=clave(nombre)+'|'+dorsal;
   if(!personas.has(k))personas.set(k,{nombre,dorsal,posicion});
   else if(!personas.get(k).posicion&&posicion)personas.get(k).posicion=posicion;
@@ -301,7 +301,7 @@ export function fusionarConvocatoriaFfcv(...fuentes){
  fuentes.forEach((acta,fuente)=>{
   for(const rol of roles)for(const p of (Array.isArray(acta?.[rol])?acta[rol]:[])){
    if(!p||!texto(p.nombre))continue;
-   const nombre=clave(p.nombre),dorsal=String(p.dorsal??'').trim();
+   const nombre=clave(p.nombre),dorsal=normalizarDorsalActaFfcv(p.dorsal);
    const ds=dorsalesPorNombre.get(nombre)||new Set();if(dorsal)ds.add(dorsal);dorsalesPorNombre.set(nombre,ds);
    filas.push({p,nombre,dorsal,rol,fuente});
   }
@@ -316,7 +316,23 @@ export function fusionarConvocatoriaFfcv(...fuentes){
  for(const {dorsal,filas:items} of grupos.values()){
   const datos={};
   for(const {p} of items)for(const [k,v] of Object.entries(p))if(v!==null&&v!==undefined&&v!==''&&(!Object.hasOwn(datos,k)||datos[k]===''))datos[k]=v;
-  if(dorsal)datos.dorsal=dorsal;
+  datos.dorsal=dorsal;
+  const posicion=items.map(x=>normalizarPosicionActaFfcv(x.p.posicion)).find(Boolean);if(posicion)datos.posicion=posicion;else if(Object.hasOwn(datos,'posicion'))datos.posicion='';
+  // Los cargos son independientes: capitán y portero pueden ser la misma persona.
+  const revisiones=[];
+  for(const campo of ['capitan','portero']){
+   delete datos[campo];
+   const candidatas=items.map(x=>({fuente:x.fuente,v:funcionesJugadorActaFfcv(x.p)})).filter(x=>x.v[campo]!==undefined||x.v.funcionesEnRevision?.includes(campo));
+   if(!candidatas.length)continue;
+   const actuales=candidatas.filter(x=>x.fuente===candidatas[0].fuente);
+   const valores=new Set(actuales.map(x=>x.v[campo]).filter(x=>x!==undefined));
+   if(valores.size!==1||actuales.some(x=>x.v.funcionesEnRevision?.includes(campo)))revisiones.push(campo);
+   else datos[campo]=[...valores][0];
+  }
+  delete datos.badge;delete datos.badgeColor;delete datos.funcionesEnRevision;
+  if(revisiones.length)datos.funcionesEnRevision=revisiones;
+  const insignia=insigniasJugadorActaFfcv(datos)[0];
+  if(insignia){datos.badge=insignia.label;datos.badgeColor=insignia.color;}
   // La fuente más reciente con clasificación explícita prevalece. Una contradicción en
   // esa misma fuente se conserva como pendiente, no como titular ni suplente.
   const clasificadas=items.filter(x=>x.rol!=='sinClasificar'||x.p.titularidadEnRevision===true);
@@ -342,4 +358,37 @@ export function fusionarConvocatoriaFfcv(...fuentes){
   salida[rol].push(datos);
  }
  return salida;
+}
+
+/** Solo dorsales publicados, sin convertir identificadores federativos en camisetas. */
+export function normalizarDorsalActaFfcv(valor){
+ const t=String(valor??'').trim();
+ const m=/^(?:#\s*|(?:dorsal|n[.º°o]+)\s*)?(\d{1,3})$/i.exec(t);
+ return m?m[1]:'';
+}
+export function normalizarPosicionActaFfcv(valor){
+ const t=texto(valor),k=clave(t);
+ if(!t||/^(noconsta|sinposicion|porconfirmar|pendiente|null|undefined)$/.test(k)||!/[a-z]/i.test(k))return '';
+ const nombres={pt:'Portero/a',por:'Portero/a'};
+ return nombres[k]||t;
+}
+function banderaJugadorActa(v){
+ const k=clave(v);
+ if(['1','true','s','si','yes','y'].includes(k))return true;
+ if(['0','false','n','no'].includes(k))return false;
+}
+export function funcionesJugadorActaFfcv(p={}){
+ const cap=banderaJugadorActa(campoExplicito(p,['capitan','es_capitan','es_capitana','is_captain']));
+ const por=banderaJugadorActa(campoExplicito(p,['portero','es_portero','es_portera','is_goalkeeper']));
+ const badge=clave(p.badge),revision=Array.isArray(p.funcionesEnRevision)?p.funcionesEnRevision:[];
+ const capitan=revision.includes('capitan')?undefined:cap??(['c','capitan','capitana'].includes(badge)?true:undefined);
+ const portero=revision.includes('portero')?undefined:por??(['pt','portero','portera'].includes(badge)||['portero','portera','porteroa','guardameta'].includes(clave(normalizarPosicionActaFfcv(p.posicion)))?true:undefined);
+ return {...(capitan!==undefined?{capitan}:{}),...(portero!==undefined?{portero}:{}),...(revision.length?{funcionesEnRevision:revision}:{})};
+}
+export function insigniasJugadorActaFfcv(p={}){
+ const funciones=funcionesJugadorActaFfcv(p);
+ const out=[];
+ if(funciones.capitan===true)out.push({label:'C',titulo:'Capitán o capitana',color:'#f97316'});
+ if(funciones.portero===true)out.push({label:'PT',titulo:'Portero o portera',color:'#06b6d4'});
+ return out;
 }
