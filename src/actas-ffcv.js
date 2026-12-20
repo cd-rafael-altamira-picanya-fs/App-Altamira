@@ -1,3 +1,4 @@
+import { estadoEspecialEncuentroFfcv } from './metadatos-ffcv.js';
 const clave=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const texto=v=>typeof v==='string'?v.trim():'';
 function nombre(v){
@@ -229,7 +230,10 @@ export function actaConDatosBasicosFfcv(p){
 }
 export function planActaFfcv(p,ahora=Date.now()){
  const marcador=v=>String(v||'').replace(/\s/g,'').replace(/[:–]/g,'-');
- if(requiereRevisionGolesFfcv(p))return 'consultar';
+ const ultimoIntento=ahora-Date.parse(p?.actaIntentadaEn||'');
+ const mismoMarcador=marcador(p?.actaMarcadorIntentado)===marcador(p?.resultado);
+ if(mismoMarcador&&Number.isFinite(ultimoIntento)&&ultimoIntento>=0&&ultimoIntento<15*60000&&p?.actaUltimoIntento==='error')return 'espera';
+ if(requiereRevisionGolesFfcv(p))return mismoMarcador&&Number.isFinite(ultimoIntento)&&ultimoIntento>=0&&ultimoIntento<15*60000?'parcial':'consultar';
  if(p?.revisionParcialFfcv===1&&!actaConDatosBasicosFfcv(p)&&p?.revisionGolesFfcv!==2)return 'consultar';
  if(p?.actaMarcadorConsultado&&marcador(p.actaMarcadorConsultado)!==marcador(p.resultado))return 'consultar';
  const edad=ahora-Date.parse(p?.actaConsultadaEn||'');
@@ -238,6 +242,36 @@ export function planActaFfcv(p,ahora=Date.now()){
  if(basica&&edad<7*86400000)return 'reutilizada';
  if(!basica&&edad<6*3600000)return 'parcial';
  return 'consultar';
+}
+
+
+/** Cola incremental: los partidos pendientes no tienen acta y los errores no bloquean la recuperación de otros encuentros. */
+export function planificarConsultasActasFfcv(jornadas,prefijo,limite,{forzar=false,ahora=Date.now(),maximo=6}={}){
+ const candidatos=[],sinCodigo=[],conflictos=[],porCodigo=new Map(),reutilizadas=[],parciales=[],enEspera=[];
+ for(const [claveJ,item] of Object.entries(jornadas||{})){
+  if(!claveJ.startsWith(prefijo+'-'))continue;
+  const j=Number(claveJ.slice(prefijo.length+1));if(!Number.isInteger(j)||j<1||j>limite)continue;
+  for(const p of (Array.isArray(item?.partidos)?item.partidos:[])){
+   if(!['jugado','jugados','finalizado','disputado'].includes(String(p?.estado||'').toLowerCase())||estadoEspecialEncuentroFfcv(p)||!/^\d{1,2}\s*[-–:]\s*\d{1,2}$/.test(String(p?.resultado||'').trim()))continue;
+   const codigo=String(p.codActa||'').trim();
+   const registro={clave:claveJ,p,codigo};
+   if(!/^\d+$/.test(codigo)){sinCodigo.push(registro);continue;}
+   const grupo=porCodigo.get(codigo)||[];grupo.push(registro);porCodigo.set(codigo,grupo);
+  }
+ }
+ for(const grupo of porCodigo.values()){
+  const primero=grupo[0],firma=r=>[r.clave,clave(r.p.local),clave(r.p.visitante),String(r.p.resultado||'').replace(/\s/g,'').replace(/[:–]/g,'-')].join('|');
+  if(grupo.some(r=>firma(r)!==firma(primero))){conflictos.push(...grupo);continue;}
+  const plan=forzar?'consultar':planActaFfcv(primero.p,ahora);
+  if(plan==='reutilizada')reutilizadas.push(primero);
+  else if(plan==='parcial')parciales.push(primero);
+  else if(plan==='espera')enEspera.push(primero);
+  else candidatos.push(primero);
+ }
+ const intento=r=>Date.parse(r.p.actaIntentadaEn||r.p.actaConsultadaEn||'')||0;
+ candidatos.sort((a,b)=>Number(requiereRevisionGolesFfcv(b.p))-Number(requiereRevisionGolesFfcv(a.p))||intento(a)-intento(b)||Number(a.p.jornada||0)-Number(b.p.jornada||0));
+ const tope=forzar?candidatos.length:Math.max(1,Math.min(20,Number(maximo)||6));
+ return {consultar:candidatos.slice(0,tope),aplazadas:candidatos.slice(tope),reutilizadas,parciales,enEspera,sinCodigo,conflictos};
 }
 
 /** Selecciona una sola lista de goles para no ocultar una versión completa por una consulta parcial. */
