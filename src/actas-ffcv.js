@@ -46,14 +46,14 @@ function campoExplicito(o,claves){
  for(const [k,v] of Object.entries(o))if(keys.has(clave(k)))return v;
 }
 export function tipoTarjetaActa(tipo,ruta=''){
- const t=clave(tipo); const contexto=clave(ruta);
- if(/dobleamarilla|segundaamarilla|segundamonestacion/.test(t))return 'doble_amarilla';
- if(/roja|expulsion/.test(t))return 'roja';
- if(/amarilla|amonest/.test(t))return 'amarilla';
- if(/dobleamarilla|segundaamarilla|segundamonestacion/.test(contexto))return 'doble_amarilla';
- if(/roja|expulsion/.test(contexto))return 'roja';
- if(/amarilla|amonest/.test(contexto))return 'amarilla';
- return '';
+ const reconocer=v=>{
+  const t=clave(v);
+  if(/dobleamarilla|segundaamarilla|segundaamonestacion|segundamonestacion|dobleamonestacion|2amarilla|2aamarilla|2amonestacion|2aamonestacion|segundatarjetaamarilla|2atarjetaamarilla/.test(t))return 'doble_amarilla';
+  if(/roja|expulsion|expulsado|expulsada/.test(t))return 'roja';
+  if(/amarilla|amonest/.test(t))return 'amarilla';
+  return '';
+ };
+ return reconocer(tipo)||reconocer(ruta);
 }
 export function datosParticipacionActa(j){
  const raw=campoExplicito(j,['minutos_disputados','minutos_jugados','tiempo_disputado','minutosDisputados']);
@@ -124,21 +124,47 @@ export function comprobarIntegridadActa(p){
  return {estado:faltan.length?'revisar':'datos_basicos_coherentes',faltan};
 }
 
-/** Une eventos de disciplina sin perder listas parciales ni repetir copias del acta. */
+/** Normaliza minutos explícitos sin asignar un minuto a eventos que no lo tienen. */
+export function minutoEventoActaFfcv(valor){
+ const original=String(valor??'').trim();
+ const m=/^(\d{1,3})(?:\s*\+\s*(\d{1,2}))?\s*(?:['′’ºª]|min(?:uto)?s?\.?)?$/i.exec(original);
+ if(!m)return {minuto:original,orden:Infinity,adicional:0};
+ return {minuto:Number(m[1])+(m[2]?'+'+Number(m[2]):'')+"'",orden:Number(m[1]),adicional:Number(m[2]||0)};
+}
+const ordenEvento=(a,b)=>a.orden===b.orden?a.adicional-b.adicional:a.orden-b.orden;
+export const etiquetasTarjetasFfcv={amarilla:'Tarjeta amarilla',doble_amarilla:'Expulsión por doble amarilla',roja:'Tarjeta roja'};
+
+/** Preserva eventos distintos, incluso en el mismo minuto; no suma copias repetidas. */
 export function conservarTarjetasActa(...fuentes){
  const resultado={local:[],visitante:[]};
+ const completar=(anterior,nuevo)=>Object.fromEntries(Object.entries({...nuevo,...anterior}).map(([k,v])=>[k,v==null||v===''?nuevo[k]:v]).filter(([,v])=>v!==undefined));
  for(const lado of ['local','visitante']){
-  const eventos=new Map();
+  const grupos=new Map(),eventosId=new Map();
   for(const fuente of fuentes){
    if(!Array.isArray(fuente?.[lado]))continue;
+   const vistosFuente=new Map();
    for(const t of fuente[lado]){
     if(!t?.nombre||!['amarilla','doble_amarilla','roja'].includes(t.tarjeta))continue;
-    const id=[clave(t.nombre),t.tarjeta,String(t.minuto??'').trim().replace(/['′’]/g,'')].join('|');
-    const anterior=eventos.get(id)||{};
-    eventos.set(id,{...anterior,...t,...(t.dorsal||anterior.dorsal?{dorsal:t.dorsal||anterior.dorsal}:{})});
+    const min=minutoEventoActaFfcv(t.minuto);
+    const firma=[clave(t.nombre),t.tarjeta,min.minuto].join('|');
+    const id=String(t.idEvento??'').trim();
+    const usados=vistosFuente.get(firma)||new Set();vistosFuente.set(firma,usados);
+    if(id&&eventosId.has(id)){
+      const celda=eventosId.get(id);
+      celda.valor=completar(celda.valor,t);
+      usados.add(celda);
+      continue;
+    }
+    const lista=grupos.get(firma)||[];
+    grupos.set(firma,lista);
+    let celda=lista.find(c=>!usados.has(c)&&(!id||!c.valor.idEvento));
+    if(celda){celda.valor=completar(celda.valor,t);}
+    else{celda={valor:{...t}};lista.push(celda);}
+    usados.add(celda);
+    if(id)eventosId.set(id,celda);
    }
   }
-  resultado[lado]=[...eventos.values()];
+  resultado[lado]=[...grupos.values()].flatMap(lista=>lista.map(c=>c.valor)).sort((a,b)=>ordenEvento(minutoEventoActaFfcv(a.minuto),minutoEventoActaFfcv(b.minuto)));
  }
  return resultado.local.length||resultado.visitante.length?resultado:null;
 }
@@ -146,24 +172,18 @@ export function conservarTarjetasActa(...fuentes){
 /** Cronología derivada de los eventos del acta, sin inventar minutos ni marcadores. */
 export function construirCronologiaActa(goleadores,tarjetas){
  const eventos=[];
- const minutoEvento=valor=>{
-  const original=String(valor??'').trim();
-  const m=/^(\d{1,3})(?:\s*\+\s*(\d{1,2}))?\s*['′’]?$/.exec(original);
-  if(!m)return {minuto:original,orden:Infinity,adicional:0};
-  return {minuto:m[1]+(m[2]?'+'+m[2]:'')+"'",orden:Number(m[1]),adicional:Number(m[2]||0)};
- };
  for(const lado of ['local','visitante']){
   for(const g of (Array.isArray(goleadores?.[lado])?goleadores[lado]:[])){
    if(!g?.nombre)continue;
-   const minutos=String(g.minutos??'').split(',').map(x=>x.trim()).filter(Boolean);
-   for(const minuto of (minutos.length?minutos:['']))eventos.push({lado,nombre:g.nombre,tipo:'gol',ownGoal:g.ownGoal===true,...minutoEvento(minuto)});
+   const minutos=String(g.minutos??g.minuto??'').split(',').map(x=>x.trim()).filter(Boolean);
+   for(const minuto of (minutos.length?minutos:['']))eventos.push({lado,nombre:g.nombre,tipo:'gol',ownGoal:golPropiaPuerta(g),...minutoEventoActaFfcv(minuto)});
   }
   for(const t of (Array.isArray(tarjetas?.[lado])?tarjetas[lado]:[])){
    if(!t?.nombre||!['amarilla','doble_amarilla','roja'].includes(t.tarjeta))continue;
-   eventos.push({lado,nombre:t.nombre,tipo:t.tarjeta,...minutoEvento(t.minuto)});
+   eventos.push({lado,nombre:t.nombre,tipo:t.tarjeta,...(t.rol?{rol:t.rol}:{}),...(t.dorsal?{dorsal:t.dorsal}:{}),...minutoEventoActaFfcv(t.minuto)});
   }
  }
- return eventos.sort((a,b)=>a.orden===b.orden?a.adicional-b.adicional:a.orden-b.orden);
+ return eventos.sort(ordenEvento);
 }
 
 /** Política incremental: no borrar datos ni considerar una respuesta parcial completa. */

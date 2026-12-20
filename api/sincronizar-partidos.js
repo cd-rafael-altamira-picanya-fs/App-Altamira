@@ -4898,13 +4898,25 @@ function diagnosticarEventosGolesActaFfcv(fuenteActa) {
   return salida;
 }
 
-function extraerTarjetasActaFfcv(obj) {
+export function extraerTarjetasActaFfcv(obj) {
  const fuentes=[],vistas=new Set();
- const ladoClave=k=>/visitante|equipo2/i.test(k)?'visitante':/local|equipo1/i.test(k)?'local':'';
+ const normal=v=>normalizarClaveActaFfcv(v);
+ const ladoClave=k=>/visitante|equipo2|team2/.test(normal(k))?'visitante':/local|equipo1|team1/.test(normal(k))?'local':'';
  const disciplina=/tarjet|amonest|expulsi|sancion/i;
+ // Solo atribuir un evento por nombre/código exacto de equipo, nunca por semejanza.
+ const equipos={};
+ for(const lado of ['local','visitante']){
+   const ks=['equipo_'+lado,'nombre_equipo_'+lado,'equipo'+lado];
+   equipos[lado]={nombre:normal(buscarCampoObjetoActaFfcv(obj,ks,{texto:true})),codigo:String(buscarCampoObjetoActaFfcv(obj,['cod_equipo_'+lado,'codigo_equipo_'+lado,'id_equipo_'+lado],{texto:true})||'').trim()};
+ }
+ const ladoPorEquipo=(nombre,codigo)=>{
+   const n=normal(nombre),c=String(codigo||'').trim();
+   const coincidencias=['local','visitante'].filter(l=>(n&&equipos[l].nombre===n)||(c&&equipos[l].codigo===c));
+   return coincidencias.length===1?coincidencias[0]:'';
+ };
  const visitar=(o,lado='',ruta='',nivel=0)=>{
   if(nivel>12||!o)return;
-  if(typeof o==='string'&&disciplina.test(ruta)&&/^[\[{]/.test(o.trim())){try{visitar(JSON.parse(o),lado,ruta,nivel+1);}catch{}return;}
+  if(typeof o==='string'&&(disciplina.test(ruta)||/evento|cronolog|incidenc/i.test(ruta))&&/^[\[{]/.test(o.trim())){try{visitar(JSON.parse(o),lado,ruta,nivel+1);}catch{}return;}
   if(typeof o!=='object'||vistas.has(o))return;vistas.add(o);
   if(Array.isArray(o)){
    const eventos={local:[],visitante:[]};
@@ -4912,15 +4924,24 @@ function extraerTarjetasActaFfcv(obj) {
     if(!x||typeof x!=='object'||Array.isArray(x))continue;
     const leer=ks=>buscarCampoObjetoActaFfcv(x,ks,{texto:true});
     const tipo=leer(['tipo_tarjeta','tarjeta','tipo_amonestacion','tipo_sancion','sancion','tipo_evento','tipo']);
-    const tarjeta=tipoTarjetaActa(tipo,disciplina.test(ruta)?ruta:'');
-    if(!tarjeta||(!disciplina.test(ruta)&&!/(evento|incidenc)/i.test(ruta)))continue;
-    const ladoEvento=ladoClave(leer(['lado','condicion','equipo','tipo_equipo','local_visitante']))||lado;
+    const descripcion=leer(['descripcion_tarjeta','color_tarjeta','nombre_tipo_tarjeta','descripcion_evento']);
+    const tarjeta=tipoTarjetaActa(tipo)||tipoTarjetaActa(descripcion,disciplina.test(ruta)?ruta:'');
+    if(!tarjeta||(!disciplina.test(ruta)&&!/(evento|incidenc|cronolog)/i.test(ruta)))continue;
+    const valorEquipo=leer(['equipo','nombre_equipo','equipo_nombre']);
+    const etiquetaEquipo=normal(valorEquipo);
+    const ladoExplicito=ladoClave(leer(['lado','condicion','tipo_equipo','local_visitante']))||(['local','visitante'].includes(etiquetaEquipo)?etiquetaEquipo:'');
+    const ladoEquipo=ladoPorEquipo(valorEquipo,leer(['cod_equipo','codigo_equipo','id_equipo'])||(/^\d+$/.test(valorEquipo)?valorEquipo:''));
+    if(ladoExplicito&&ladoEquipo&&ladoExplicito!==ladoEquipo)continue;
+    if(lado&&(ladoExplicito||ladoEquipo)&&lado!==(ladoExplicito||ladoEquipo))continue;
+    const ladoEvento=ladoExplicito||ladoEquipo||lado;
     if(!ladoEvento)continue;
-    const nombre=String(leer(['nombre_jugador','nombre_visible','nombre_real','nombre_tecnico','nombre_persona','nombre_completo','nombre','jugador','tecnico'])||'').trim();
-    if(!nombre)continue;
+    const nombre=String(leer(['nombre_jugador','nombre_visible','nombre_real','nombre_tecnico','nombre_persona','nombre_completo','nombre_jugador_sancionado','jugador','tecnico'])||leer(['nombre'])||'').trim();
+    if(!nombre||/^\d+$/.test(nombre))continue;
     const dorsal=String(leer(['dorsal','numero_camiseta','numero_dorsal','dorsal_jugador'])||'').trim();
-    const minuto=String(leer(['minuto','minuto_tarjeta','minuto_amonestacion','min'])??'').trim();
-    eventos[ladoEvento].push({nombre,tarjeta,minuto,...(dorsal?{dorsal}:{})});
+    const minuto=String(leer(['minuto','minuto_tarjeta','minuto_amonestacion','minuto_expulsion','minuto_evento','min'])??'').trim();
+    const idEvento=String(leer(['id_evento','cod_evento','codigo_evento','id_tarjeta','cod_tarjeta'])||'').trim();
+    const rol=String(leer(['rol_sancionado','tipo_persona','cargo','rol'])||'').trim();
+    eventos[ladoEvento].push({nombre,tarjeta,minuto,...(dorsal?{dorsal}:{}),...(idEvento?{idEvento}:{}),...(rol?{rol}:{})});
    }
    fuentes.push(eventos);
    for(const x of o)visitar(x,lado,ruta,nivel+1);

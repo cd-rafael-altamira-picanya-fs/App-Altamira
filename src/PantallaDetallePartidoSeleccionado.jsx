@@ -1,4 +1,4 @@
-import { arbitrosParaMostrar, comprobarIntegridadActa, conservarTarjetasActa, conservarArbitrosActa, conservarIncidenciasActa, construirCronologiaActa, seleccionarGolesActaFfcv } from './actas-ffcv.js';
+import { arbitrosParaMostrar, comprobarIntegridadActa, conservarTarjetasActa, conservarArbitrosActa, conservarIncidenciasActa, construirCronologiaActa, seleccionarGolesActaFfcv, etiquetasTarjetasFfcv, minutoEventoActaFfcv, golesCoincidenMarcadorFfcv } from './actas-ffcv.js';
 import { useState, useEffect } from 'react';
 import { Navigation, ExternalLink } from 'lucide-react';
 
@@ -502,15 +502,15 @@ export default function PantallaDetallePartidoSeleccionado({
               <h3 style={{color:'#D4AF37',fontSize:14,margin:'0 0 8px'}}>Sanciones · Acta FFCV</h3>
               {disciplinaConsultada?.estado==='cargando' && <div role="status" style={{fontSize:12,marginBottom:8}}>Consultando tarjetas y árbitro del acta oficial…</div>}
               {disciplinaConsultada?.estado==='error' && <div role="status" style={{fontSize:12,marginBottom:8}}>No se pudo contrastar el acta ahora. Se conservan los datos sincronizados.</div>}
-              {tarjetasActuales && <div style={{fontSize:12,marginBottom:8}}>Tarjetas identificadas: {tarjetasActuales.local.length+tarjetasActuales.visitante.length}</div>}
+              {tarjetasActuales && <div style={{fontSize:12,marginBottom:8}}>Eventos disciplinarios identificados: {tarjetasActuales.local.length+tarjetasActuales.visitante.length}</div>}
               {['local','visitante'].map(lado => {
                 const tarjetas = Array.isArray(tarjetasActuales?.[lado]) ? tarjetasActuales[lado] : [];
                 return <div key={lado} style={{marginBottom:8}}>
                   <div style={{fontWeight:800,fontSize:12,color:'#D4AF37'}}>{lado === 'local' ? equipoLocal : equipoVisitante}</div>
                   {tarjetas.length ? tarjetas.map((t,i) => <div key={i} style={{display:'flex',alignItems:'center',gap:8,fontSize:12,padding:'4px 0'}}>
-                    <span aria-label={'Tarjeta '+t.tarjeta} style={{display:'inline-block',width:12,height:17,borderRadius:2,backgroundColor:t.tarjeta==='roja'?'#dc2626':'#facc15',flexShrink:0}} />
-                    <span style={{flex:1}}>{t.dorsal ? 'N.º '+t.dorsal+' · ' : ''}{t.nombre} · {t.tarjeta.replace('_',' ')}</span>
-                    <span>{t.minuto ? t.minuto : 'Minuto no disponible'}</span>
+                    <span aria-label={etiquetasTarjetasFfcv[t.tarjeta]} style={{display:'inline-flex',gap:2,flexShrink:0}}>{(t.tarjeta==='doble_amarilla'?['#facc15','#dc2626']:[t.tarjeta==='roja'?'#dc2626':'#facc15']).map((color,j)=><span key={j} style={{display:'inline-block',width:12,height:17,borderRadius:2,backgroundColor:color}} />)}</span>
+                    <span style={{flex:1}}>{t.dorsal ? 'N.º '+t.dorsal+' · ' : ''}{t.nombre}{t.rol?' · '+t.rol:''} · {etiquetasTarjetasFfcv[t.tarjeta]}</span>
+                    <span>{minutoEventoActaFfcv(t.minuto).minuto || 'Minuto no disponible'}</span>
                   </div>) : <div style={{fontSize:12,color:'#cbd5e1'}} >{disciplinaConsultada?.estado==='cargando'?'Consultando acta…':'Sin tarjetas identificadas; no equivale a cero sanciones.'}</div>}
                 </div>;
               })}
@@ -570,11 +570,11 @@ export default function PantallaDetallePartidoSeleccionado({
                 <div style={{position:'relative'}}>
                 <div aria-hidden="true" style={{position:'absolute',top:0,bottom:0,left:'50%',width:1,backgroundColor:'rgba(147,197,253,.35)',transform:'translateX(-50%)'}}/>
                 {cronologia.map((e,i)=>{
-                  const tipo=e.tipo==='gol'?(e.ownGoal?'Gol en propia puerta':'Gol'):e.tipo==='amarilla'?'Tarjeta amarilla':e.tipo==='doble_amarilla'?'Doble amarilla':'Tarjeta roja';
+                  const tipo=e.tipo==='gol'?(e.ownGoal?'Gol en propia puerta':'Gol'):etiquetasTarjetasFfcv[e.tipo];
                   const icono=e.tipo==='gol'?<span style={{fontSize:17}}>⚽</span>:<span style={{display:'inline-flex',gap:2,alignItems:'center'}}>{(e.tipo==='doble_amarilla'?['#facc15','#dc2626']:[e.tipo==='roja'?'#dc2626':'#facc15']).map((color,j)=><span key={j} style={{width:11,height:16,borderRadius:2,backgroundColor:color,display:'inline-block'}}/>)}</span>;
                   const evento=<div style={{display:'flex',flexDirection:e.lado==='local'?'row':'row-reverse',alignItems:'center',gap:4,minWidth:0}}>
                     <div style={{flex:1,minWidth:0,textAlign:e.lado==='local'?'right':'left',overflowWrap:'anywhere'}}>
-                      <div style={{fontWeight:700,fontSize:11,lineHeight:1.35}}>{e.nombre}</div>
+                      <div style={{fontWeight:700,fontSize:11,lineHeight:1.35}}>{e.dorsal?'N.º '+e.dorsal+' · ':''}{e.nombre}{e.rol?' · '+e.rol:''}</div>
                       <div style={{fontSize:10,color:'#cbd5e1',lineHeight:1.3}}>{tipo}</div>
                     </div>
                     <span aria-hidden="true" style={{fontSize:14,flexShrink:0}}>{icono}</span>
@@ -589,7 +589,7 @@ export default function PantallaDetallePartidoSeleccionado({
                 <div style={{textAlign:'center',fontSize:11,fontWeight:700,color:'#cbd5e1',padding:'8px 0 2px',borderTop:'1px solid rgba(147,197,253,.12)'}}>Final{resultadoPropio?' · '+resultadoPropio:''}</div>
                 {cronologia.some(e=>!Number.isFinite(e.orden)) && <div style={{fontSize:10,color:'#cbd5e1',textAlign:'center',marginTop:5}}>Los eventos sin minuto confirmado aparecen al final.</div>}
               </> : <div style={{fontSize:12,color:'#cbd5e1',textAlign:'center'}}>Todavía no hay eventos identificados en el acta.</div>}
-              {partesMarcador && cronologia.filter(e=>e.tipo==='gol').length!==Number(partesMarcador[0])+Number(partesMarcador[1]) && <div style={{fontSize:11,color:'#fde047',textAlign:'center',marginTop:8}}>Goles pendientes de contrastar con el marcador oficial.</div>}
+              {partesMarcador && !golesCoincidenMarcadorFfcv(golesVisibles,resultadoPropio) && <div style={{fontSize:11,color:'#fde047',textAlign:'center',marginTop:8}}>Goles pendientes de contrastar con el marcador oficial.</div>}
               {disciplinaConsultada?.estado==='cargando' && <div role="status" style={{fontSize:11,color:'#cbd5e1',textAlign:'center',marginTop:6}}>Consultando el acta oficial…</div>}
               <div style={{fontSize:10,color:'#cbd5e1',textAlign:'center',marginTop:8}}>Eventos identificados en el acta FFCV · mismo minuto: orden no confirmado.</div>
             </section>
