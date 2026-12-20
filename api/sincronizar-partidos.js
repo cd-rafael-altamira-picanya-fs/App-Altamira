@@ -1,3 +1,4 @@
+import { interpretarRankingOficial } from '../src/ranking-oficial-ffcv.js';
 import { coincideEquipoFederativoFfcv } from '../src/identidad-ffcv.js';
 import { fusionarEstadoEncuentroFfcv, marcadorParaConservarActaFfcv } from '../src/estado-encuentro-ffcv.js';
 import { estadoEspecialEncuentroFfcv } from '../src/metadatos-ffcv.js';
@@ -5282,7 +5283,7 @@ export default async function handler(req, res) {
           motivo: lecturaDirecta.motivo || ''
         });
       }
-      if (String(req.query?.rutasranking || '') === '1') {
+      if (String(req.query?.rutasranking || '') === '1' || String(req.query?.ranking || '') === '1') {
         // Descubrimiento limitado de referencias públicas del ranking. Nunca devuelve
         // cookies, tokens, nombres de jugadores ni el HTML completo.
         const clave = obtenerClaveCategoriaResultados(categoriaDiagnostico);
@@ -5295,6 +5296,11 @@ export default async function handler(req, res) {
         const resp = await fetchFfcvConLimite(pagina,{headers,redirect:'error',cache:'no-store'});
         if(!resp.ok) throw Error('FFCV respondió '+resp.status+' consultando ranking.');
         const html = await resp.text();
+        if (String(req.query?.ranking || '') === '1') {
+          const ranking = interpretarRankingOficial(html,clave);
+          res.setHeader('Cache-Control','no-store, max-age=0');
+          return res.status(200).json({ok:true,...ranking,consultadoEn:new Date().toISOString()});
+        }
         const extraerRutas = fuente => [...new Set((String(fuente).match(/(?:\.\.\/|\/)?api\/[a-zA-Z0-9_./-]*(?:estadistic|ranking|goleador)[a-zA-Z0-9_./-]*\.php/gi)||[]))].slice(0,20);
         const scripts = [...new Set([...html.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi)].map(m=>{
           try{const u=new URL(m[1],pagina);return u.origin===pagina.origin && /\.js$/i.test(u.pathname) && /estadistic|ranking|goleador/i.test(u.pathname)?u.href:'';}catch{return '';}

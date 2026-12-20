@@ -1,3 +1,4 @@
+import { compararJugadorRanking } from './ranking-oficial-ffcv.js';
 import { coincideEquipoFederativoFfcv, identidadCompatibleEncuentroFfcv, categoriaFederativaFfcv } from './identidad-ffcv.js';
 import { fusionarEstadoEncuentroFfcv, marcadorParaConservarActaFfcv } from './estado-encuentro-ffcv.js';
 import { conservarMetadatosActaFfcv, fechaOficialFfcv, horaOficialFfcv } from './metadatos-ffcv.js';
@@ -6413,6 +6414,22 @@ export default function App() {
   const resultadosFfcvRef = useRef(resultadosFfcv);
   const [sincronizandoResultadosFfcv, setSincronizandoResultadosFfcv] = useState(false);
   const [progresoRankingActas, setProgresoRankingActas] = useState(null);
+  const [rankingOficial, setRankingOficial] = useState({});
+  const consultarRankingOficial = async categoria => {
+    const clave = normalizarCategoria(categoria);
+    if (!['juvenil','promocion valenta'].includes(clave)) return;
+    setRankingOficial(prev=>({...prev,[clave]:{...prev[clave],cargando:true,error:''}}));
+    try {
+      const query = new URLSearchParams({diagnostico:'ffcv',ranking:'1',categoria});
+      const resp = await fetch(ENDPOINT_SINCRONIZAR_PARTIDOS+'?'+query,{cache:'no-store',signal:AbortSignal.timeout(25000)});
+      const datos = await resp.json();
+      const grupo = clave==='juvenil'?'905431686':'905431730';
+      if(!resp.ok||!datos.ok||datos.grupo!==grupo||datos.temporada!=='22'||!Array.isArray(datos.filas))throw Error(datos.etapas?.at(-1)?.mensaje||datos.error||'No se pudo confirmar el ranking oficial.');
+      setRankingOficial(prev=>({...prev,[clave]:{datos,cargando:false,error:''}}));
+    } catch(e) {
+      setRankingOficial(prev=>({...prev,[clave]:{...prev[clave],cargando:false,error:e?.message||'No se pudo consultar la FFCV.'}}));
+    }
+  };
   // Evita perder el cambio de categoría si el usuario pulsa otra mientras FFCV responde.
   const sincronizacionResultadosEnCursoRef = useRef(false);
   const categoriaResultadosPendienteRef = useRef(null);
@@ -10715,7 +10732,7 @@ export default function App() {
         const ordenados = [...jugadores.values()].sort((a, b) => b.goles - a.goles || a.nombre.localeCompare(b.nombre, 'es'));
         const corteTop5 = ordenados[4]?.goles || 0;
         return {
-          equipo, cobertura,
+          equipo, cobertura, goleadoresTodos:ordenados,
           goleadores: ordenados.filter((jugador, indice) => indice < 5 || (corteTop5 > 0 && jugador.goles === corteTop5))
         };
       })
@@ -13225,6 +13242,26 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   {['benjamin','alevin'].includes(normalizarCategoria(categoriaActiva)) ? <p className="info-card-sub" style={{margin:'10px 0 0'}}>La FFCV no publica un ranking individual para esta categoría de formación. Los datos de esta vista proceden únicamente de las actas cargadas.</p> : urlRankingOficialFfcv(categoriaActiva) && <a className="btn-rsvp" style={{display:'inline-flex',marginTop:10,textDecoration:'none'}} href={urlRankingOficialFfcv(categoriaActiva)} target="_blank" rel="noopener noreferrer">Consultar ranking oficial FFCV</a>}
                 </div>
 
+                {['juvenil','promocion valenta'].includes(normalizarCategoria(categoriaActiva)) && (() => {
+                  const clave = normalizarCategoria(categoriaActiva);
+                  const r = rankingOficial[clave] || {};
+                  return <div className="card" style={{padding:14,background:'#102944',border:'1px solid #aa925b'}}>
+                    <div className="info-card-title">Contraste de goleadores FFCV</div>
+                    <p className="info-card-sub">Primeros 10 de la competición publicados por FFCV. El recuento en actas cargadas no se sustituye por estos totales.</p>
+                    <button className="btn-rsvp" type="button" onClick={()=>consultarRankingOficial(categoriaActiva)} disabled={r.cargando}>{r.cargando?'Consultando…':'Comparar ranking oficial'}</button>
+                    {r.error && <p role="status" style={{color:'#f4d36a'}}>{r.error} {r.datos?'Se conserva la consulta anterior.':''}</p>}
+                    {r.datos && <><p className="info-card-sub">Consultado: {new Date(r.datos.consultadoEn).toLocaleString('es-ES')}</p>
+                      {r.datos.filas.map((j,i)=>{
+                        const c=compararJugadorRanking(j,top5GoleadoresLiga);
+                        return <div key={i} style={{padding:'9px 0',borderTop:'1px solid #ffffff22'}}>
+                          <div style={{fontWeight:700,color:'#fff'}}>{j.puesto}. {j.nombre}</div>
+                          <div className="info-card-sub">{j.equipo}</div>
+                          <div style={{color:'#e4c36e'}}>FFCV: {j.goles} · Actas: {c.golesActas ?? 'Sin coincidencia inequívoca'}{c.diferencia!==null?' · Diferencia: '+c.diferencia:''}</div>
+                        </div>;
+                      })}
+                    </>}
+                  </div>;
+                })()}
                 {sincronizandoResultadosFfcv && (
                   <div className="card" role="status" style={{padding:14,background:'#102944',border:'1px solid #b99a50',borderRadius:14}}>
                     <div style={{fontWeight:800,color:'#e9c873',marginBottom:8}}>Actualizando actas de {progresoRankingActas?.categoria || 'la categoría en curso'}</div>
