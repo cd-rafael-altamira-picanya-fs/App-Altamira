@@ -1,3 +1,4 @@
+import { coincideEquipoFederativoFfcv, identidadCompatibleEncuentroFfcv, categoriaFederativaFfcv } from './identidad-ffcv.js';
 import { fusionarEstadoEncuentroFfcv, marcadorParaConservarActaFfcv } from './estado-encuentro-ffcv.js';
 import { conservarMetadatosActaFfcv, fechaOficialFfcv, horaOficialFfcv } from './metadatos-ffcv.js';
 import { validarClasificacionRecibidaFfcv, mostrarPuntosSancionFfcv, diferenciaParaTablaFfcv, interpretarRachaClasificacionFfcv, incidenciasEstadisticasClasificacionFfcv } from './clasificacion-ffcv.js';
@@ -5583,7 +5584,8 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
 
   for (const pt of listaActual) {
     if (!pt || typeof pt !== 'object') continue;
-    mapaActual.set(claveIdPartido(pt, categoriaActiva), pt);
+    const idClave=claveIdPartido(pt,categoriaActiva);
+    mapaActual.set(idClave,mapaActual.has(idClave)?null:pt);
     const natural = claveNaturalPartido(pt, categoriaActiva);
     if (natural) mapaNaturalActual.set(natural, mapaNaturalActual.has(natural) ? null : pt);
     const jornada = claveJornadaPartido(pt, categoriaActiva);
@@ -5591,6 +5593,7 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
   }
 
   let nuevosCount = 0;
+  let conflictosIdentidad = 0;
   let pasadosAJugadosCount = 0;
   const vistos = new Set();
   const fusion = [];
@@ -5599,6 +5602,7 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
   for (const raw of listaEntrante) {
     if (!raw || typeof raw !== 'object') continue;
     const cat = categoriaActiva || raw.categoria || 'Benjamín ♂';
+    if(raw.categoria&&categoriaFederativaFfcv(raw.categoria)!==categoriaFederativaFfcv(cat)){conflictosIdentidad++;continue;}
     let fecha = fechaOficialFfcv(raw.fecha) || String(raw.fecha || '').trim();
     const id = String(raw.id || clavePartido({ ...raw, categoria: cat }, cat)).trim();
     const partidoEntrante = { ...raw, categoria: cat };
@@ -5612,10 +5616,10 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
     // FFCV puede cambiar el ID o la fecha del partido. Primero usamos el ID,
     // después categoría + fecha y, como último recurso, categoría + jornada.
     // Así se mantienen las actas y datos manuales del encuentro existente.
-    const previo =
-      (claveId ? mapaActual.get(claveId) : null) ||
-      (claveNatural ? mapaNaturalActual.get(claveNatural) : null) ||
-      (claveJornada ? mapaJornadaActual.get(claveJornada) : null);
+    const porId=claveId?mapaActual.get(claveId):null;
+    // Si un ID ya se asocia a otro encuentro, no sustituir ni mezclar el registro guardado.
+    if(claveId&&mapaActual.has(claveId)&&(!porId||!identidadCompatibleEncuentroFfcv(porId,partidoEntrante))){conflictosIdentidad++;continue;}
+    const previo=[porId,claveNatural?mapaNaturalActual.get(claveNatural):null,claveJornada?mapaJornadaActual.get(claveJornada):null].find(p=>p&&identidadCompatibleEncuentroFfcv(p,partidoEntrante))||null;
     const idConservado = previo?.id || id;
     fecha=fechaOficialFfcv(raw.fecha)||fechaOficialFfcv(previo?.fecha)||fecha||'Por confirmar';
 
@@ -5707,12 +5711,12 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
       fusion.push(registroFusionado);
     } else {
       const anterior = fusion[indiceExistente];
-      // Mantener ambos registros si existe una discrepancia de identidad.
+      // Evitar sustituir o duplicar un registro cuando el mismo ID presenta datos incompatibles.
       if (slugBase(anterior.rival || '') !== slugBase(registroFusionado.rival || '') ||
           slugBase(anterior.condicion || '') !== slugBase(registroFusionado.condicion || '') ||
           (anterior.codActa && registroFusionado.codActa && String(anterior.codActa) !== String(registroFusionado.codActa)) ||
           (anterior.resultado && registroFusionado.resultado && anterior.resultado !== registroFusionado.resultado && !(anterior.codActa&&registroFusionado.codActa&&String(anterior.codActa)===String(registroFusionado.codActa)))) {
-        fusion.push(registroFusionado);
+        conflictosIdentidad++;
       } else {
         const estadoFusionado=fusionarEstadoEncuentroFfcv(registroFusionado,anterior,true);
         fusion[indiceExistente] = {
@@ -5743,7 +5747,8 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
   return {
     partidos: fusion.length > 0 ? fusion : PARTIDOS_BASE_FFCV,
     nuevosCount,
-    pasadosAJugadosCount
+    pasadosAJugadosCount,
+    conflictosIdentidad
   };
 }
 
@@ -8519,11 +8524,12 @@ export default function App() {
         try {
           const revision = await calendarioGrupoFfcv(categoria, partidosAcumulados, lecturas, (j,total) =>
             setProgresoActasCompleto({actual:categoriasSincronizacion.indexOf(categoria)+1,total:5,categoria,detalle:'Calendario hasta J'+j+'/'+total}));
-          const parcial = revision.sinConfirmar.length > 0;
+          let parcial = revision.sinConfirmar.length > 0;
           if (parcial) errores.push(categoria + ': sin confirmar J' + revision.sinConfirmar.join(', J') + '. Se mantienen los datos disponibles.');
           if (revision.partidos.length) {
             const fusion = fusionarPartidosFfcv(partidosAcumulados, revision.partidos, categoria);
             partidosAcumulados = fusion.partidos;
+            if(fusion.conflictosIdentidad){parcial=true;errores.push(categoria+': '+fusion.conflictosIdentidad+' conflictos de identidad; registros anteriores conservados.');}
             nuevosTotales += fusion.nuevosCount;
             jugadosTotales += fusion.pasadosAJugadosCount;
           }
@@ -8753,16 +8759,24 @@ export default function App() {
             partido?.codActa || partido?.id ||
             [partido?.jornada || numeroJornada, partido?.fecha || '', partido?.local || '', partido?.visitante || ''].join('|')
           );
-          const fusionados = new Map(anteriores.map(partido => [clavePartido(partido), partido]));
+          const fusionados = new Map(), idsAmbiguos=new Set();
+          for(const [i,p] of anteriores.entries()){
+            const k=clavePartido(p);
+            if(fusionados.has(k)){idsAmbiguos.add(k);fusionados.set(k+'#conservado-'+i,p);}else fusionados.set(k,p);
+          }
+          let errorIdentidad='';
           for (const partido of entrantes) {
             const idPartido = clavePartido(partido);
+            if(idsAmbiguos.has(idPartido)||!identidadCompatibleEncuentroFfcv({categoria,jornada:numeroJornada},partido)||(fusionados.has(idPartido)&&!identidadCompatibleEncuentroFfcv(fusionados.get(idPartido),partido))){
+              errorIdentidad='Conflicto de identidad federativa · '+idPartido;detallesErrores.push(errorIdentidad);continue;
+            }
             const identidadEquipo = valor => String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
             const coincidencias = [...fusionados.entries()].filter(([claveAnterior, p]) =>
               claveAnterior !== idPartido && (!p.codActa || !partido.codActa) &&
               Number(p.jornada || numeroJornada) === Number(partido.jornada || numeroJornada) &&
               identidadEquipo(partido.local) && identidadEquipo(partido.visitante) &&
               identidadEquipo(p.local) === identidadEquipo(partido.local) &&
-              identidadEquipo(p.visitante) === identidadEquipo(partido.visitante));
+              identidadEquipo(p.visitante) === identidadEquipo(partido.visitante)&&identidadCompatibleEncuentroFfcv(p,partido));
             const provisional = !fusionados.has(idPartido) && coincidencias.length === 1 ? coincidencias[0] : null;
             const anterior = fusionados.get(idPartido) || provisional?.[1] || {};
             if (provisional) fusionados.delete(provisional[0]);
@@ -8790,8 +8804,8 @@ export default function App() {
               ...reconciliarGolesActaFfcv(partido,anterior,marcadorParaConservarActaFfcv(estadoFusionado,anterior))
             });
           }
-          if (item.error) {
-            detallesErrores.push('Jornada '+numeroJornada+': '+item.error);
+          if (item.error || errorIdentidad) {
+            if(item.error)detallesErrores.push('Jornada '+numeroJornada+': '+item.error);
             jornadasConError += 1;
             jornadasVaciasSeguidas = 0;
           } else if (entrantes.length > 0) {
@@ -8809,7 +8823,7 @@ export default function App() {
             totalJornadas: limite,
             totalJornadasVerificado: limite,
             jornadasRevisadasHasta: Math.max(Number(previo.jornadasRevisadasHasta) || 0, numeroJornada || 0),
-            error: item.error || ''
+            error: item.error || errorIdentidad || ''
           };
         }
         if (!lecturas || inicio===limite || inicio%5===0) guardarResultados();
@@ -8835,7 +8849,7 @@ export default function App() {
             const resp=await fetch(ENDPOINT_SINCRONIZAR_PARTIDOS+'?'+query.toString(),{signal:AbortSignal.timeout(35000),cache:'no-store'});
             const d=await resp.json().catch(()=>({}));
             const normal=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
-            const coincide=(a,b)=>{const x=normal(a),y=normal(b);return Boolean(x&&y&&(x===y||x+'a'===y||y+'a'===x));};
+            const coincide=coincideEquipoFederativoFfcv;
             if(!resp.ok||!d.ok||String(d.codigoActa)!==codigo||!d.equiposCoinciden||!coincide(d.equipos?.local,p.local)||!coincide(d.equipos?.visitante,p.visitante)||!d.marcador||normal(d.marcador)!==normal(p.resultado))throw Error(d.error||(!resp.ok?'HTTP '+resp.status:'Identidad o marcador no confirmado'));
             const actual=(nuevos[clave]?.partidos||[]).find(x=>String(x.codActa)===codigo)||p;
             const golesActualizados=reconciliarGolesActaFfcv(d,actual,d.marcador,true);

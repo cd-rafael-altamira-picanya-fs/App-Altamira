@@ -1,3 +1,4 @@
+import { coincideEquipoFederativoFfcv } from '../src/identidad-ffcv.js';
 import { fusionarEstadoEncuentroFfcv, marcadorParaConservarActaFfcv } from '../src/estado-encuentro-ffcv.js';
 import { estadoEspecialEncuentroFfcv } from '../src/metadatos-ffcv.js';
 import { conservarMetadatosActaFfcv } from '../src/metadatos-ffcv.js';
@@ -4737,13 +4738,7 @@ function normalizarNombreEquipoActaFfcv(valor) {
     .trim();
 }
 
-function coincideNombreEquipoActaFfcv(texto, equipo) {
-  const base = normalizarNombreEquipoActaFfcv(texto);
-  const objetivo = normalizarNombreEquipoActaFfcv(equipo);
-  const ignorar = new Set(['c', 'cd', 'cf', 'cfs', 'fs', 'futsal', 'futbol', 'sala', 'de', 'del', 'la', 'el', 'a']);
-  const tokens = objetivo.split(/\s+/).filter(t => t.length > 2 && !ignorar.has(t));
-  return tokens.length > 0 && tokens.filter(token => base.includes(token)).length >= Math.min(2, tokens.length);
-}
+function coincideNombreEquipoActaFfcv(texto,equipo){return coincideEquipoFederativoFfcv(texto,equipo);}
 
 export function extraerGoleadoresActaFfcv(fuente, marcador) {
   const datos = obtenerObjetoJsonActaFfcv(fuente);
@@ -5264,6 +5259,7 @@ export default async function handler(req, res) {
         const conteoDirecto=contarGolesMarcadorFfcv(lecturaDirecta.goleadores);
         const golesDirectos=conteoDirecto.local+conteoDirecto.visitante;
         const marcadorDirecto = String(lecturaDirecta.resultado || '');
+        if(lecturaDirecta.metadatosActa?.jornada&&Number(lecturaDirecta.metadatosActa.jornada)!==jornadaDiagnostico)return res.status(409).json({ok:false,error:'La jornada publicada en el acta no coincide con la solicitada.'});
 
         return res.status(200).json({
           ok: true, categoria: categoriaDiagnostico, codigoActa: codActaSolicitada,

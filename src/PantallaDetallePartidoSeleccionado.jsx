@@ -1,3 +1,4 @@
+import { coincideEquipoFederativoFfcv } from './identidad-ffcv.js';
 import { conservarMetadatosActaFfcv, estadoEspecialEncuentroFfcv } from './metadatos-ffcv.js';
 import { arbitrosParaMostrar, camposPendientesActaFfcv, camposOpcionalesSinConfirmarActaFfcv, conservarTarjetasActa, conservarArbitrosActa, conservarIncidenciasActa, construirCronologiaActa, seleccionarGolesActaFfcv, etiquetasTarjetasFfcv, minutoEventoActaFfcv, golesCoincidenMarcadorFfcv, conservarPlantillaEnActaFfcv } from './actas-ffcv.js';
 import { useState, useEffect } from 'react';
@@ -50,7 +51,7 @@ export default function PantallaDetallePartidoSeleccionado({
     if(!esPartidoJugado || esDescanso || !/^\d+$/.test(codigoDisciplina) || !necesitaDisciplina)return;
     const controller=new AbortController();
     const normal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/['’"]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
-    const coincide=(a,b)=>{const x=normal(a),y=normal(b);return Boolean(x&&y&&(x===y||x+' a'===y||y+' a'===x));};
+    const coincide=coincideEquipoFederativoFfcv;
     const q=new URLSearchParams({diagnostico:'ffcv',categoria:categoriaDisciplina||'FFCV',jornada:String(jornadaDisciplina),codActa:codigoDisciplina});
     setConsultaDisciplina({codigo:codigoDisciplina,estado:'cargando'});
     fetch('/api/sincronizar-partidos?'+q.toString(),{signal:controller.signal,cache:'no-store'})
