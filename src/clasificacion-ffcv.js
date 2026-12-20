@@ -17,6 +17,8 @@ export function validarClasificacionRecibidaFfcv(d,esperado,previa=[]){
   if(!codigo||!String(f?.equipo||'').trim()||f.fuente!=='FFCV oficial'||String(f.grupoCodigo)!==String(grupo)||String(f.competicionCodigo)!==String(competicion)||Number(f.jornadaOficial)!==Number(jornada))throw Error('Fila de clasificación no validada.');
   if(equipos.has(codigo)||!Number.isInteger(f.posicion)||f.posicion<1||posiciones.has(f.posicion))throw Error('Identidad o posición duplicada/no válida.');
   for(const k of ['pts','pj','pg','pe','pp','gf','gc','dg'])if(!Number.isSafeInteger(f[k])||(!['pts','dg'].includes(k)&&f[k]<0))throw Error('Dato de clasificación ausente o no válido: '+k);
+  if(f.puntosSancionPublicado===true&&!Number.isSafeInteger(f.puntosSancion))throw Error('Puntos de sanción publicados no válidos.');
+  if(f.puntosSancionPublicado===false&&f.puntosSancion!==null)throw Error('Puntos de sanción sin confirmar.');
   equipos.add(codigo);posiciones.add(f.posicion);
  }
  if(!equipos.has(String(equipo)))throw Error('El Altamira no figura en esta clasificación oficial.');
@@ -25,4 +27,19 @@ export function validarClasificacionRecibidaFfcv(d,esperado,previa=[]){
  if(anterior.some(f=>Number(f.jornadaOficial)>Number(jornada)))throw Error('La clasificación recibida es anterior a la conservada.');
  if(total===null&&anterior.some(f=>f.codigoEquipo&&!equipos.has(String(f.codigoEquipo))))throw Error('Faltan equipos de la clasificación anterior; no hay un total oficial que confirme el cambio.');
  return [...filas].sort((a,b)=>a.posicion-b.posicion);
+}
+
+/** Los puntos de sanción se transcriben con su signo original; no se recalculan. */
+export function interpretarPuntosSancionFfcv(valor){
+ const t=typeof valor==='number'||typeof valor==='string'?String(valor).trim():'';
+ if(!/^[+-]?\d+$/.test(t)||!Number.isSafeInteger(Number(t)))return {puntosSancion:null,puntosSancionPublicado:false};
+ return {puntosSancion:Number(t)||0,puntosSancionPublicado:true};
+}
+export function mostrarPuntosSancionFfcv(fila){
+ if(fila?.fuente!=='FFCV oficial')return '—';
+ if(fila.puntosSancionPublicado===true&&Number.isSafeInteger(fila.puntosSancion))return String(fila.puntosSancion);
+ // Las versiones previas registraban cero también cuando el dato no constaba.
+ // Un valor no nulo distinto de cero sí procedía de un campo explícito.
+ if(fila.puntosSancionPublicado===undefined&&Number.isSafeInteger(fila.puntosSancion)&&fila.puntosSancion!==0)return String(fila.puntosSancion);
+ return '—';
 }

@@ -1,4 +1,4 @@
-import { validarClasificacionRecibidaFfcv } from './clasificacion-ffcv.js';
+import { validarClasificacionRecibidaFfcv, mostrarPuntosSancionFfcv } from './clasificacion-ffcv.js';
 import PanelGestionAcceso from './PanelGestionAcceso.jsx';
 import PanelDerechoAcceso from './PanelDerechoAcceso.jsx';
 import BibliotecaEjercicios from './BibliotecaEjercicios.jsx';
@@ -6007,15 +6007,16 @@ function TablaClasificacionFFCV({ filas = [] }) {
   if (!Array.isArray(filas) || filas.length === 0) {
     return <div className="card clasificacion-card" style={{ padding: 14, color: '#ffffff', borderLeft: '4px solid #eab308' }}>Todavía no hay una clasificación cargada para esta categoría.</div>;
   }
+  const haySancionesPublicadas = filas.some(f => mostrarPuntosSancionFfcv(f) !== '—');
   const th = { padding: '9px 8px', fontSize: 11, color: '#dbeafe', fontWeight: 800, whiteSpace: 'nowrap', textAlign: 'center', borderBottom: '1px solid rgba(255,255,255,.24)' };
   const td = { padding: '10px 8px', fontSize: 12, color: '#ffffff', textAlign: 'center', whiteSpace: 'nowrap', borderBottom: '1px solid rgba(255,255,255,.16)' };
   return (
     <div className="card clasificacion-card" style={{ padding: 12, overflow: 'hidden', background: '#1e3a8a', borderColor: '#1e3a8a', borderLeft: '4px solid #eab308', color: '#ffffff' }}>
       <div style={{fontSize:12,marginBottom:8,color:"#dbeafe"}}>{filas[0]?.fuente==='FFCV oficial'?'FFCV oficial · Jornada '+filas[0].jornadaOficial+(filas[0].fechaJornada?' · '+filas[0].fechaJornada:''):'Clasificación guardada · pendiente de contrastar con FFCV'}</div>
       <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-        <table style={{ width: '100%', minWidth: 690, borderCollapse: 'collapse' }}>
+        <table style={{ width: '100%', minWidth: haySancionesPublicadas ? 760 : 690, borderCollapse: 'collapse' }}>
           <thead><tr>
-            {['Pos', 'Equipo', 'Pts', 'PJ', 'PG', 'PE', 'PP', 'GF', 'GC', 'DG', 'Racha'].map((h) => <th key={h} style={th}>{h}</th>)}
+            {['Pos', 'Equipo', 'Pts', ...(haySancionesPublicadas ? ['Sanc. pts'] : []), 'PJ', 'PG', 'PE', 'PP', 'GF', 'GC', 'DG', 'Racha'].map((h) => <th key={h} style={th}>{h}</th>)}
           </tr></thead>
           <tbody>{filas.map((f) => {
             const esAltamira = String(f.equipo || '').toLowerCase().includes('rafael altamira');
@@ -6024,14 +6025,14 @@ function TablaClasificacionFFCV({ filas = [] }) {
               <tr key={`${f.posicion}-${f.equipo}`} style={esAltamira ? { background: 'rgba(255,255,255,.16)' } : undefined}>
                 <td style={{ ...tdFila, fontWeight: 800 }}>{f.posicion}</td>
                 <td className={esAltamira ? 'clasificacion-equipo-altamira' : undefined} style={{ ...tdFila, textAlign: 'left', whiteSpace: 'normal', minWidth: 190 }}>{esAltamira ? <span ref={el => { if (el) { el.style.setProperty('color', '#CAAA35', 'important'); el.style.setProperty('-webkit-text-fill-color', '#CAAA35', 'important'); } }}>{f.equipo}</span> : f.equipo}</td>
-                {[f.pts, f.pj, f.pg, f.pe, f.pp, f.gf, f.gc, Number(f.gf || 0) - Number(f.gc || 0)].map((v, i) => <td key={i} style={tdFila}>{v}</td>)}
+                {[f.pts, ...(haySancionesPublicadas ? [mostrarPuntosSancionFfcv(f)] : []), f.pj, f.pg, f.pe, f.pp, f.gf, f.gc, Number(f.gf || 0) - Number(f.gc || 0)].map((v, i) => <td key={i} style={tdFila}>{v}</td>)}
                 <td style={{ ...tdFila, letterSpacing: 1 }}>{f.racha || '—'}</td>
               </tr>
             );
           })}</tbody>
         </table>
       </div>
-      <div style={{ color: '#dbeafe', fontSize: 11, marginTop: 9 }}>Clasificación transcrita de la FFCV. Desliza horizontalmente para ver todas las columnas.</div>
+      <div style={{ color: '#dbeafe', fontSize: 11, marginTop: 9 }}>{filas[0]?.fuente === 'FFCV oficial' ? 'Puntos oficiales de la FFCV; no se recalculan.' : 'Datos guardados pendientes de contraste.'} {haySancionesPublicadas ? 'Sanc. pts: valor publicado de sanciones en puntos (—: no consta). No se vuelve a descontar.' : 'Sanciones en puntos: no constan en la tabla disponible.'} Desliza horizontalmente para ver todas las columnas.</div>
     </div>
   );
 }
