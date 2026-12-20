@@ -1,3 +1,4 @@
+import { conservarMetadatosActaFfcv, estadoEspecialEncuentroFfcv } from './metadatos-ffcv.js';
 import { arbitrosParaMostrar, comprobarIntegridadActa, conservarTarjetasActa, conservarArbitrosActa, conservarIncidenciasActa, construirCronologiaActa, seleccionarGolesActaFfcv, etiquetasTarjetasFfcv, minutoEventoActaFfcv, golesCoincidenMarcadorFfcv, conservarPlantillaEnActaFfcv } from './actas-ffcv.js';
 import { useState, useEffect } from 'react';
 import { Navigation, ExternalLink } from 'lucide-react';
@@ -26,12 +27,15 @@ export default function PantallaDetallePartidoSeleccionado({
   const esCategoriaFemenina = /valenta|femenin|♀/i.test(String(partido?.categoria || categoriaActiva || ''));
   const [equipoAlineacionTab, setEquipoAlineacionTab] = useState('local');
 
-  const esPartidoJugado = ['jugados', 'jugado', 'finalizado', 'disputado'].includes(
+  const estadoEspecial = estadoEspecialEncuentroFfcv(partido);
+  const esPartidoJugado = !estadoEspecial && ['jugados', 'jugado', 'finalizado', 'disputado'].includes(
     String(partido?.estado || '').toLowerCase()
   );
   const condicion = String(partido?.condicion || 'Local');
   const rival = String(partido?.rival || '');
-  const esDescanso = condicion === 'Descanso' || rival.toLowerCase() === 'descansa';
+  const esDescanso = condicion === 'Descanso' || rival.toLowerCase() === 'descansa' || partido?.estado==='descanso';
+  const estadoFicha = estadoEspecial || (esDescanso ? 'Descanso' : esPartidoJugado ? 'Jugado' : 'Por jugar');
+  const mostrarMapa = !esPartidoJugado && !estadoEspecial && !esDescanso;
   // Las fichas archivadas antes de la revisión disciplinaria se completan
   // al abrirse: una consulta oficial, sin escrituras ni alterar la alineación.
   const codigoDisciplina = String(partido?.codActa || '').trim();
@@ -113,12 +117,13 @@ export default function PantallaDetallePartidoSeleccionado({
 
   if (!partido) return null;
 
-  const metaActa = {...partido.metadatosActa,...disciplinaConsultada?.metadatosActa};
-  const fechaActa = String(metaActa.fecha || partido.fecha || '').replace(/^(\d{2})-(\d{2})-(\d{4})$/,'$1/$2/$3').replace(/^(\d{4})-(\d{2})-(\d{2})$/,'$3/$2/$1');
+  const metaActa = conservarMetadatosActaFfcv(disciplinaConsultada?.metadatosActa,partido.metadatosActa);
+  const datosEncuentro = conservarMetadatosActaFfcv(metaActa,{...partido,pabellon:partido.pabellon||partido.campo});
+  const fechaActa = datosEncuentro.fecha || '';
   const fechaCorta = formatearFechaCortaSeleccionada(fechaActa);
-  const jornadaTexto = extraerJornadaSeleccionada({...partido,metadatosActa:metaActa}, partidosCategoria);
-  const pabellonTexto = extraerPabellonSeleccionado({...partido,metadatosActa:metaActa});
-  const horaPartido = metaActa.hora || partido.hora;
+  const jornadaTexto = datosEncuentro.jornada ? 'Jornada '+datosEncuentro.jornada : '';
+  const pabellonTexto = extraerPabellonSeleccionado({metadatosActa:datosEncuentro});
+  const horaPartido = datosEncuentro.hora || '';
   const urlGoogleMaps = construirUrlGoogleMapsPartido(
     pabellonTexto || partido.pabellon,
     partido.urlMapa || obtenerUbicacionConocidaFfcv(partido.categoria || categoriaActiva, partido.fecha)?.urlMapa || ''
@@ -149,8 +154,8 @@ export default function PantallaDetallePartidoSeleccionado({
     ? resultadoPropio.split(/\s*-\s*/)
     : null;
 
-  const competicionOficial = String(metaActa.competicion || partido.competicion || '').trim();
-  const grupoOficial = String(metaActa.grupo || partido.grupo || '').trim();
+  const competicionOficial = datosEncuentro.competicion || '';
+  const grupoOficial = datosEncuentro.grupo || '';
   const competicionTitulo = competicionOficial
     ? [competicionOficial,grupoOficial].filter(Boolean).join(' · ')
     : String(partido.categoria || categoriaActiva || 'FFCV')+' · Competición pendiente de verificar';
@@ -229,7 +234,7 @@ export default function PantallaDetallePartidoSeleccionado({
                 borderRadius: 9999
               }}
             >
-              {esPartidoJugado ? 'FFCV · Partido Jugado' : 'FFCV · Partido por Jugar'}
+              {'FFCV · '+estadoFicha}
             </span>
             <button
               type="button"
@@ -291,7 +296,7 @@ export default function PantallaDetallePartidoSeleccionado({
                 marginBottom: 10
               }}
             >
-              {!esPartidoJugado && urlGoogleMaps ? (
+              {mostrarMapa && urlGoogleMaps ? (
                 <a
                   href={urlGoogleMaps}
                   target="_blank"
@@ -802,20 +807,24 @@ export default function PantallaDetallePartidoSeleccionado({
                 Información del partido
               </div>
               <div style={{ fontSize: 13.5, color: '#334155', marginBottom: 6 }}>
-                <strong>Competición:</strong> {competicionTitulo}
+                <strong>Competición:</strong> {competicionOficial || 'Por confirmar'}
               </div>
               <div style={{ fontSize: 13.5, color: '#334155', marginBottom: 6 }}>
-                <strong>Fecha y jornada:</strong> {[fechaCorta, jornadaTexto].filter(Boolean).join(' · ') || 'Por confirmar'}
+                <strong>Grupo:</strong> {grupoOficial || 'Por confirmar'}
               </div>
-              {horaPartido && (
-                <div style={{ fontSize: 13.5, color: '#334155', marginBottom: 6 }}>
-                  <strong>Hora:</strong> {horaPartido}
-                </div>
-              )}
+              <div style={{ fontSize: 13.5, color: '#334155', marginBottom: 6 }}>
+                <strong>Temporada:</strong> {datosEncuentro.temporada || 'Por confirmar'}
+              </div>
+              <div style={{ fontSize: 13.5, color: '#334155', marginBottom: 6 }}>
+                <strong>Fecha y jornada:</strong> {[fechaActa || 'Fecha por confirmar', jornadaTexto || 'Jornada por confirmar'].join(' · ')}
+              </div>
+              <div style={{ fontSize: 13.5, color: '#334155', marginBottom: 6 }}>
+                <strong>Hora:</strong> {horaPartido || 'Por confirmar'}
+              </div>
               <div style={{ fontSize: 13.5, color: '#334155', marginBottom: 8 }}>
                 <strong>Instalación:</strong>{' '}
                 {pabellonTexto ? (
-                  !esPartidoJugado && urlGoogleMaps ? (
+                  mostrarMapa && urlGoogleMaps ? (
                     <a
                       href={urlGoogleMaps}
                       target="_blank"
@@ -831,11 +840,13 @@ export default function PantallaDetallePartidoSeleccionado({
                   'Por confirmar'
                 )}
               </div>
-              <div style={{ fontSize: 13.5, color: '#334155', marginBottom: !esPartidoJugado && urlGoogleMaps ? 12 : 0 }}>
-                <strong>Estado:</strong> {esPartidoJugado ? 'Jugado' : 'Por jugar'} · {condicion}
+              <div style={{ fontSize: 13.5, color: '#334155', marginBottom: mostrarMapa && urlGoogleMaps ? 12 : 0 }}>
+                <strong>Estado:</strong> {estadoFicha} · {condicion}
+                {estadoEspecial && <div style={{color:'#92400e',marginTop:4}}>Estado federativo especial; no se muestra como encuentro disputado.</div>}
               </div>
 
-              {!esPartidoJugado && urlGoogleMaps && (
+              {/^\d+$/.test(String(partido.codActa||'')) && <div style={{ fontSize: 13.5, color: '#334155', marginTop: 6 }}><strong>Referencia federativa:</strong> {partido.codActa}</div>}
+              {mostrarMapa && urlGoogleMaps && (
                 <a
                   href={urlGoogleMaps}
                   target="_blank"

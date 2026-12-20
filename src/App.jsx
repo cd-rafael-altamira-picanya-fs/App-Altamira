@@ -1,3 +1,4 @@
+import { conservarMetadatosActaFfcv } from './metadatos-ffcv.js';
 import { validarClasificacionRecibidaFfcv, mostrarPuntosSancionFfcv, diferenciaParaTablaFfcv, interpretarRachaClasificacionFfcv, incidenciasEstadisticasClasificacionFfcv } from './clasificacion-ffcv.js';
 import PanelGestionAcceso from './PanelGestionAcceso.jsx';
 import PanelDerechoAcceso from './PanelDerechoAcceso.jsx';
@@ -5700,7 +5701,7 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
       urlPartido: raw.urlPartido || previo?.urlPartido || '',
       codActa: raw.codActa || previo?.codActa || '',
       competicion: raw.competicion || previo?.competicion || '', grupo: raw.grupo || previo?.grupo || '', temporada: raw.temporada || previo?.temporada || '',
-      metadatosActa: {...previo?.metadatosActa,...raw.metadatosActa},
+      metadatosActa: conservarMetadatosActaFfcv(raw.metadatosActa,previo?.metadatosActa),
       ...golesFusionados,
       tarjetas: conservarTarjetasFfcv(raw.tarjetas, previo?.tarjetas),
       revisionDisciplinaActa: raw.revisionDisciplinaActa || previo?.revisionDisciplinaActa || null,
@@ -8793,7 +8794,7 @@ export default function App() {
               codActa: partido.codActa || anterior.codActa || '',
               competicion: partido.competicion || anterior.competicion || data.codigos?.competicionTexto || '', grupo: partido.grupo || anterior.grupo || data.codigos?.grupoTexto || '', temporada: partido.temporada || anterior.temporada || data.codigos?.temporadaTexto || '',
               pabellon: partido.pabellon || partido.campo || anterior.pabellon || anterior.campo || '',
-              metadatosActa: {...anterior.metadatosActa,...partido.metadatosActa},
+              metadatosActa: conservarMetadatosActaFfcv(partido.metadatosActa,anterior.metadatosActa),
               actaLocal: fusionarActasEquipo(partido.actaLocal, anterior.actaLocal),
               actaVisitante: fusionarActasEquipo(partido.actaVisitante, anterior.actaVisitante),
               tarjetas: conservarTarjetasFfcv(partido.tarjetas, anterior.tarjetas),
@@ -8860,7 +8861,7 @@ export default function App() {
             if(!resp.ok||!d.ok||String(d.codigoActa)!==codigo||!d.equiposCoinciden||!coincide(d.equipos?.local,p.local)||!coincide(d.equipos?.visitante,p.visitante)||!d.marcador||normal(d.marcador)!==normal(p.resultado))throw Error(d.error||(!resp.ok?'HTTP '+resp.status:'Identidad o marcador no confirmado'));
             const actual=(nuevos[clave]?.partidos||[]).find(x=>String(x.codActa)===codigo)||p;
             const golesActualizados=reconciliarGolesActaFfcv(d,actual,d.marcador,true);
-            const nuevo={...actual,actaLocal:fusionarActasEquipo(d.actaLocal,actual.actaLocal),actaVisitante:fusionarActasEquipo(d.actaVisitante,actual.actaVisitante),...golesActualizados,revisionGolesFfcv:2,tarjetas:conservarTarjetasFfcv(d.tarjetas,actual.tarjetas),arbitros:conservarArbitrosActa(d.arbitros,actual.arbitros),incidenciasActa:conservarIncidenciasActa(d.incidenciasActa,actual.incidenciasActa),metadatosActa:{...actual.metadatosActa,...d.metadatosActa},revisionDisciplinaActa:d.revisionDisciplinaActa||actual.revisionDisciplinaActa,actaConsultadaEn:new Date().toISOString(),actaMarcadorConsultado:d.marcador,revisionParcialFfcv:1,fuenteActa:'Acta oficial FFCV'};
+            const nuevo={...actual,actaLocal:fusionarActasEquipo(d.actaLocal,actual.actaLocal),actaVisitante:fusionarActasEquipo(d.actaVisitante,actual.actaVisitante),...golesActualizados,revisionGolesFfcv:2,tarjetas:conservarTarjetasFfcv(d.tarjetas,actual.tarjetas),arbitros:conservarArbitrosActa(d.arbitros,actual.arbitros),incidenciasActa:conservarIncidenciasActa(d.incidenciasActa,actual.incidenciasActa),metadatosActa:conservarMetadatosActaFfcv(d.metadatosActa,actual.metadatosActa),revisionDisciplinaActa:d.revisionDisciplinaActa||actual.revisionDisciplinaActa,actaConsultadaEn:new Date().toISOString(),actaMarcadorConsultado:d.marcador,revisionParcialFfcv:1,fuenteActa:'Acta oficial FFCV'};
             nuevos[clave]={...nuevos[clave],partidos:nuevos[clave].partidos.map(x=>String(x.codActa)===codigo?nuevo:x)};
             guardarResultados();
             if(actaConDatosBasicosFfcv(nuevo))actasRecuperadas++;else {actasParciales++;describirParcial(nuevo);}

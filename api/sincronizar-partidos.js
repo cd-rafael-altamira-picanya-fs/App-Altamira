@@ -1,3 +1,4 @@
+import { conservarMetadatosActaFfcv } from '../src/metadatos-ffcv.js';
 import { totalEquiposClasificacionFfcv, validarClasificacionRecibidaFfcv, interpretarPuntosSancionFfcv, interpretarDiferenciaGolesFfcv, interpretarRachaClasificacionFfcv } from '../src/clasificacion-ffcv.js';
 import { extraerArbitrosActa, conservarArbitrosActa, datosParticipacionActa, tipoTarjetaActa, golPropiaPuerta, detectarIncidenciasActa, conservarIncidenciasActa, conservarTarjetasActa, contarGolesMarcadorFfcv, golesCoincidenMarcadorFfcv, reconciliarGolesActaFfcv, conservarPlantillasFederativasFfcv, conservarPlantillaEnActaFfcv, fusionarConvocatoriaFfcv, normalizarDorsalActaFfcv, normalizarPosicionActaFfcv, funcionesJugadorActaFfcv, insigniasJugadorActaFfcv, conservarCuerpoTecnicoFfcv, normalizarRolTecnicoFfcv } from '../src/actas-ffcv.js';
 const URL_PARTIDO_J3_FFCV =
@@ -4592,7 +4593,7 @@ async function leerResultadosJornadaFfcv(body) {
     const porCodigo=new Map((lecturaActas.partidos||[]).map(p=>[String(p.codActa||''),p]));
     for(const j of jornadasFinales)j.partidos=(j.partidos||[]).map(p=>{
       const e=porCodigo.get(String(p.codActa||''));if(!e||e===p)return p;
-      return {...p,...(e.resultado?{resultado:e.resultado}:{}),...(e.metadatosActa?{metadatosActa:e.metadatosActa}:{}),...(e.actaLocal?{actaLocal:conservarPlantillaEnActaFfcv(e.actaLocal,p.actaLocal)}:{}),...(e.actaVisitante?{actaVisitante:conservarPlantillaEnActaFfcv(e.actaVisitante,p.actaVisitante)}:{}),...reconciliarGolesActaFfcv(e,p,e.resultado||p.resultado),...(e.tarjetas?{tarjetas:conservarTarjetasActa(e.tarjetas,p.tarjetas)}:{}),...(e.revisionDisciplinaActa?{revisionDisciplinaActa:e.revisionDisciplinaActa}:{}),...(e.arbitros?{arbitros:e.arbitros}:{}),...(e.incidenciasActa?{incidenciasActa:e.incidenciasActa}:{}),...(e.fuenteActa?{fuenteActa:e.fuenteActa}:{})};
+      return {...p,...(e.resultado?{resultado:e.resultado}:{}),...(e.metadatosActa?{metadatosActa:conservarMetadatosActaFfcv(e.metadatosActa,p.metadatosActa)}:{}),...(e.actaLocal?{actaLocal:conservarPlantillaEnActaFfcv(e.actaLocal,p.actaLocal)}:{}),...(e.actaVisitante?{actaVisitante:conservarPlantillaEnActaFfcv(e.actaVisitante,p.actaVisitante)}:{}),...reconciliarGolesActaFfcv(e,p,e.resultado||p.resultado),...(e.tarjetas?{tarjetas:conservarTarjetasActa(e.tarjetas,p.tarjetas)}:{}),...(e.revisionDisciplinaActa?{revisionDisciplinaActa:e.revisionDisciplinaActa}:{}),...(e.arbitros?{arbitros:e.arbitros}:{}),...(e.incidenciasActa?{incidenciasActa:e.incidenciasActa}:{}),...(e.fuenteActa?{fuenteActa:e.fuenteActa}:{})};
     });
   }
 
@@ -4945,13 +4946,16 @@ export function extraerTarjetasActaFfcv(obj) {
 
 
 export function extraerMetadatosActaFfcv(obj){
- // Solo campos de la ficha; no buscar fechas o nombres dentro de jugadores.
- const raiz=Array.isArray(obj)?null:obj;
- if(!raiz||typeof raiz!=='object')return null;
- const fuentes=[raiz,...['data','datos','partido','ficha','acta','informacion_partido'].map(k=>raiz[k]).filter(x=>x&&typeof x==='object'&&!Array.isArray(x))];
- const leer=ks=>{for(const o of fuentes)for(const k of ks){const v=o[k];if(typeof v==='string'||typeof v==='number'){const t=String(v).trim();if(t&&!/^(por confirmar|no consta|null|undefined|-)$/i.test(t))return t;}}return '';};
- const salida={competicion:leer(['nombre_competicion','competicion_nombre','competicionTexto','competicion']),grupo:leer(['nombre_grupo','grupo_nombre','grupoTexto','grupo']),temporada:leer(['nombre_temporada','temporadaTexto','temporada']),jornada:leer(['numero_jornada','num_jornada','jornada']),fecha:leer(['fecha_partido','fecha']),hora:leer(['hora_partido','hora']),pabellon:leer(['nombre_campo','nombre_instalacion','nombre_pabellon','campo','pabellon','instalacion','terreno_juego'])};
- for(const k of Object.keys(salida))if(!salida[k]||(['competicion','grupo','temporada','pabellon'].includes(k)&&/^\d+$/.test(salida[k])))delete salida[k];
+ // Solo contenedores de la ficha; nunca tomar los datos de jugadores o técnicos.
+ if(!obj||typeof obj!=='object'||Array.isArray(obj))return null;
+ const fuentes=[obj],contenedores=['data','datos','partido','ficha','acta','informacion_partido'];
+ for(let i=0;i<fuentes.length&&i<20;i++)for(const k of contenedores){
+  const v=fuentes[i]?.[k];if(v&&typeof v==='object'&&!Array.isArray(v)&&!fuentes.includes(v))fuentes.push(v);
+ }
+ const textoCampo=(v)=>v&&typeof v==='object'&&!Array.isArray(v)?v.nombre??v.descripcion??v.texto??v.numero:v;
+ const campos={competicion:['nombre_competicion','competicion_nombre','competicionTexto','competicion'],grupo:['nombre_grupo','grupo_nombre','grupoTexto','grupo'],temporada:['nombre_temporada','temporadaTexto','temporada'],jornada:['numero_jornada','num_jornada','jornada'],fecha:['fecha_partido','fecha'],hora:['hora_partido','hora'],pabellon:['nombre_campo','nombre_instalacion','nombre_pabellon','campo','pabellon','instalacion','terreno_juego']};
+ const candidatos=Object.entries(campos).flatMap(([k,aliases])=>aliases.flatMap(alias=>fuentes.map(o=>({[k]:textoCampo(o[alias])}))));
+ const salida=conservarMetadatosActaFfcv(...candidatos);
  return Object.keys(salida).length?salida:null;
 }
 
@@ -5096,7 +5100,7 @@ async function consultarActasDirectasFfcv(partidos,categoria,concurrencia=1){
    debug.detalles.push({jornada:p.jornada,codActa:p.codActa||'',local:esperado.local,visitante:esperado.visitante,resultado:lectura.resultado||'',jugadoresLocal:lectura.recuento?.local||0,jugadoresVisitante:lectura.recuento?.visitante||0,golesDetectados:goles,motivo:lectura.motivo||'',diagnosticoDescarga:descarga.diagnostico});
    if(!lectura.resultado&&!plantilla&&!lectura.goleadores){debug.errores.push({jornada:p.jornada,local:esperado.local,visitante:esperado.visitante,motivo:lectura.motivo||'El acta no contiene datos interpretables.'});}
    else{
-    salida[idx]={...p,...(lectura.resultado?{resultado:lectura.resultado,fuenteResultado:'Acta oficial FFCV'}:{}),estado:'jugados',...(lectura.actaLocal?{actaLocal:conservarPlantillaEnActaFfcv(lectura.actaLocal,p.actaLocal)}:{}),...(lectura.actaVisitante?{actaVisitante:conservarPlantillaEnActaFfcv(lectura.actaVisitante,p.actaVisitante)}:{}),...reconciliarGolesActaFfcv(lectura,p,lectura.resultado||p.resultado,Boolean(lectura.resultado)),...(lectura.tarjetas?{tarjetas:conservarTarjetasActa(lectura.tarjetas,p.tarjetas)}:{}),...(lectura.resultado?{revisionDisciplinaActa:3}:{}),...(lectura.metadatosActa?{metadatosActa:{...p.metadatosActa,...lectura.metadatosActa}}:{}),...(lectura.arbitros?{arbitros:lectura.arbitros}:{}),...(lectura.incidenciasActa?{incidenciasActa:lectura.incidenciasActa}:{}),fuenteActa:'Acta oficial FFCV'};
+    salida[idx]={...p,...(lectura.resultado?{resultado:lectura.resultado,fuenteResultado:'Acta oficial FFCV'}:{}),estado:'jugados',...(lectura.actaLocal?{actaLocal:conservarPlantillaEnActaFfcv(lectura.actaLocal,p.actaLocal)}:{}),...(lectura.actaVisitante?{actaVisitante:conservarPlantillaEnActaFfcv(lectura.actaVisitante,p.actaVisitante)}:{}),...reconciliarGolesActaFfcv(lectura,p,lectura.resultado||p.resultado,Boolean(lectura.resultado)),...(lectura.tarjetas?{tarjetas:conservarTarjetasActa(lectura.tarjetas,p.tarjetas)}:{}),...(lectura.resultado?{revisionDisciplinaActa:3}:{}),...(lectura.metadatosActa?{metadatosActa:conservarMetadatosActaFfcv(lectura.metadatosActa,p.metadatosActa)}:{}),...(lectura.arbitros?{arbitros:lectura.arbitros}:{}),...(lectura.incidenciasActa?{incidenciasActa:lectura.incidenciasActa}:{}),fuenteActa:'Acta oficial FFCV'};
     if(lectura.resultado)debug.actualizados++;
     if(plantilla)debug.actasConPlantilla++;else debug.actasSinPlantilla++;
     if(goles)debug.actasConGoles++;
@@ -5688,7 +5692,7 @@ export default async function handler(req, res) {
             jornada: oficial.jornada || previo.jornada,
             competicion: oficial.competicion || previo.competicion || '', grupo: oficial.grupo || previo.grupo || '', temporada: oficial.temporada || previo.temporada || '',
             pabellon: oficial.metadatosActa?.pabellon || oficial.pabellon || oficial.campo || previo.pabellon || '',
-            metadatosActa: {...previo.metadatosActa,...oficial.metadatosActa},
+            metadatosActa: conservarMetadatosActaFfcv(oficial.metadatosActa,previo.metadatosActa),
             resultado: oficial.resultado || previo.resultado || '',
             estado: oficial.resultado || previo.resultado ? 'jugados' : previo.estado,
             ...(oficial.estadoFederativoOriginal ? {
