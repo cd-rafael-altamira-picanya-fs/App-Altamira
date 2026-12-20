@@ -5282,6 +5282,32 @@ export default async function handler(req, res) {
           motivo: lecturaDirecta.motivo || ''
         });
       }
+      if (String(req.query?.rutasranking || '') === '1') {
+        // Descubrimiento limitado de referencias públicas del ranking. Nunca devuelve
+        // cookies, tokens, nombres de jugadores ni el HTML completo.
+        const clave = obtenerClaveCategoriaResultados(categoriaDiagnostico);
+        const grupos = {juvenil:['905431683','905431686'],valenta:['905431728','905431730']};
+        if (!grupos[clave]) return res.status(400).json({ok:false,error:'Ranking disponible para consulta técnica de Juvenil y Promoción Valenta.'});
+        const [comp,grupo] = grupos[clave];
+        const pagina = new URL('https://competiciones.ffcv.es/estadisticas/estadisticas.php');
+        pagina.search = new URLSearchParams({cod_temporada:'22',codcompeticion:comp,codgrupo:grupo}).toString();
+        const headers = {'User-Agent':'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36','Referer':'https://competiciones.ffcv.es/'};
+        const resp = await fetchFfcvConLimite(pagina,{headers,redirect:'error',cache:'no-store'});
+        if(!resp.ok) throw Error('FFCV respondió '+resp.status+' consultando ranking.');
+        const html = await resp.text();
+        const extraerRutas = fuente => [...new Set((String(fuente).match(/(?:\.\.\/|\/)?api\/[a-zA-Z0-9_./-]*(?:estadistic|ranking|goleador)[a-zA-Z0-9_./-]*\.php/gi)||[]))].slice(0,20);
+        const scripts = [...new Set([...html.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi)].map(m=>{
+          try{const u=new URL(m[1],pagina);return u.origin===pagina.origin && /\.js$/i.test(u.pathname) && /estadistic|ranking|goleador/i.test(u.pathname)?u.href:'';}catch{return '';}
+        }).filter(Boolean))].slice(0,3);
+        const hallazgos = [];
+        for (const url of scripts) {
+          try{
+            const r = await fetchFfcvConLimite(url,{headers,redirect:'error',cache:'no-store'});
+            hallazgos.push({script:new URL(url).pathname,estado:r.status,rutas:r.ok?extraerRutas(await r.text()):[]});
+          }catch(e){hallazgos.push({script:new URL(url).pathname,error:'No se pudo consultar el script público.'});}
+        }
+        return res.status(200).json({ok:true,grupo,competicion:comp,rutasPagina:extraerRutas(html),hallazgos,tablaEnHtml:/<tbody\b[^>]*>[\s\S]*?<tr\b/i.test(html)});
+      }
       const sesionDiagnostico = await crearSesionApiFfcv();
       etapasDiagnostico.push({
         paso: 'sesion',

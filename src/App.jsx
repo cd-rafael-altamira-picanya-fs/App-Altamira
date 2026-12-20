@@ -13222,7 +13222,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   <p style={{ color: 'rgba(255,255,255,.78)', fontSize: 11, margin: '10px 0 0' }}>
                     Solo se suman los goles de actas contrastadas. El total oficial del ranking FFCV puede ser distinto. Los empates en el quinto puesto se incluyen.
                   </p>
-                  {urlRankingOficialFfcv(categoriaActiva) && <a className="btn-rsvp" style={{display:'inline-flex',marginTop:10,textDecoration:'none'}} href={urlRankingOficialFfcv(categoriaActiva)} target="_blank" rel="noopener noreferrer">Consultar ranking oficial FFCV</a>}
+                  {['benjamin','alevin'].includes(normalizarCategoria(categoriaActiva)) ? <p className="info-card-sub" style={{margin:'10px 0 0'}}>La FFCV no publica un ranking individual para esta categoría de formación. Los datos de esta vista proceden únicamente de las actas cargadas.</p> : urlRankingOficialFfcv(categoriaActiva) && <a className="btn-rsvp" style={{display:'inline-flex',marginTop:10,textDecoration:'none'}} href={urlRankingOficialFfcv(categoriaActiva)} target="_blank" rel="noopener noreferrer">Consultar ranking oficial FFCV</a>}
                 </div>
 
                 {sincronizandoResultadosFfcv && (
