@@ -1,4 +1,4 @@
-import { arbitrosParaMostrar, comprobarIntegridadActa, conservarTarjetasActa, conservarArbitrosActa, conservarIncidenciasActa, construirCronologiaActa, seleccionarGolesActaFfcv, etiquetasTarjetasFfcv, minutoEventoActaFfcv, golesCoincidenMarcadorFfcv } from './actas-ffcv.js';
+import { arbitrosParaMostrar, comprobarIntegridadActa, conservarTarjetasActa, conservarArbitrosActa, conservarIncidenciasActa, construirCronologiaActa, seleccionarGolesActaFfcv, etiquetasTarjetasFfcv, minutoEventoActaFfcv, golesCoincidenMarcadorFfcv, conservarPlantillaEnActaFfcv } from './actas-ffcv.js';
 import { useState, useEffect } from 'react';
 import { Navigation, ExternalLink } from 'lucide-react';
 
@@ -76,11 +76,11 @@ export default function PantallaDetallePartidoSeleccionado({
       : null;
   const actaLocal =
     esPartidoJugado && !esDescanso
-      ? normalizarActaEquipo(disciplinaConsultada?.actaLocal) || normalizarActaEquipo(partido?.actaLocal) || normalizarActaEquipo(respaldoValenta?.actaLocal)
+      ? normalizarActaEquipo(conservarPlantillaEnActaFfcv(disciplinaConsultada?.actaLocal,partido?.actaLocal)) || normalizarActaEquipo(respaldoValenta?.actaLocal)
       : null;
   const actaVisitante =
     esPartidoJugado && !esDescanso
-      ? normalizarActaEquipo(disciplinaConsultada?.actaVisitante) || normalizarActaEquipo(partido?.actaVisitante) || normalizarActaEquipo(respaldoValenta?.actaVisitante)
+      ? normalizarActaEquipo(conservarPlantillaEnActaFfcv(disciplinaConsultada?.actaVisitante,partido?.actaVisitante)) || normalizarActaEquipo(respaldoValenta?.actaVisitante)
       : null;
   const goleadoresPartido = (() => {
     if (!esPartidoJugado || esDescanso) return null;
@@ -103,7 +103,7 @@ export default function PantallaDetallePartidoSeleccionado({
   })();
   const golesVisibles = seleccionarGolesActaFfcv(disciplinaConsultada?.goleadores, goleadoresPartido, partido?.resultado);
   const cronologia = construirCronologiaActa(golesVisibles, tarjetasActuales);
-  const tieneActaDisponible = Boolean(actaLocal || actaVisitante);
+  const tieneActaDisponible = [actaLocal,actaVisitante].some(a=>a&&['titulares','suplentes','sinClasificar','cuerpoTecnico'].some(k=>a[k]?.length));
 
   useEffect(() => {
     if (!partido) return;
@@ -173,7 +173,7 @@ export default function PantallaDetallePartidoSeleccionado({
           { id: 'goleadores', label: 'Goleadores', icono: '⚽' },
           { id: 'arbitros', label: 'Equipo arbitral', icono: '🧑‍⚖️' },
           { id: 'clasificacion', label: 'Clasificación', icono: '🏆' },
-          { id: 'plantillas', label: 'Convocados', icono: '📋' }
+          { id: 'plantillas', label: 'Plantillas', icono: '📋' }
         ]
       : [])
   ];
@@ -868,21 +868,22 @@ export default function PantallaDetallePartidoSeleccionado({
               {equipoVisitante && <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>
                 {['local','visitante'].map(lado=><button key={lado} type="button" aria-pressed={equipoAlineacionTab===lado} onClick={()=>setEquipoAlineacionTab(lado)} style={{minHeight:44,borderRadius:10,border:equipoAlineacionTab===lado?'1px solid #D4AF37':'1px solid #647da5',backgroundColor:'#10234d',color:equipoAlineacionTab===lado?'#f4d36a':'#ffffff',fontWeight:700,fontSize:12,padding:8,cursor:'pointer',overflowWrap:'anywhere'}}>{lado==='local'?equipoLocal:equipoVisitante}</button>)}
               </div>}
+              <div style={{fontWeight:900,color:'#f4d36a',fontSize:15}}>Plantilla federativa · {nombreEquipoActual}</div>
+              {alineacionActual?.plantillaFederativa?.length ? alineacionActual.plantillaFederativa.map((jug,i)=><FilaJugadorAlineacion key={'plantilla_'+i} jugador={jug} mostrarDorsal={true} temaAzul={true}/>) : <div style={{color:'#dbeafe',fontSize:12}}>Plantilla federativa no disponible en la ficha sincronizada.</div>}
+              <div style={{borderTop:'1px solid rgba(244,211,106,.55)',marginTop:8,paddingTop:10,fontWeight:900,color:'#f4d36a',fontSize:15}}>Convocados del partido</div>
               {alineacionActual &&
               [...alineacionActual.titulares, ...alineacionActual.suplentes].length > 0 ? (
                 <>
-                  <div style={{ fontSize: 15, fontWeight: 900, color: '#f4d36a', textShadow: '0 1px 5px rgba(0,0,0,0.3)' }}>
-                    CONVOCADOS · {nombreEquipoActual}
-                  </div>
-                  {[...alineacionActual.titulares, ...alineacionActual.suplentes].map((jug, i) => (
+                   {[...alineacionActual.titulares, ...alineacionActual.suplentes].map((jug, i) => (
                     <FilaJugadorAlineacion key={`conv_${i}`} jugador={jug} mostrarDorsal={true} temaAzul={true} />
                   ))}
                 </>
               ) : (
                 <div style={{ color: '#dbeafe', fontSize: 13.5, textAlign: 'center', fontWeight: 700 }}>
-                  Sin plantilla cargada en el acta de este partido.
+                  Sin convocados identificados en el acta de este partido.
                 </div>
               )}
+              {alineacionActual?.sinClasificar?.length>0&&<><div style={{fontWeight:800,color:'#f4d36a',fontSize:13}}>Jugadores sin titularidad confirmada</div>{alineacionActual.sinClasificar.map((jug,i)=><FilaJugadorAlineacion key={'pendiente_'+i} jugador={jug} mostrarDorsal={true} temaAzul={true}/>)}</>}
             </div>
           )}
         </div>

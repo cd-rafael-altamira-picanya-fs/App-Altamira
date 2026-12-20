@@ -2,7 +2,7 @@ import PanelGestionAcceso from './PanelGestionAcceso.jsx';
 import PanelDerechoAcceso from './PanelDerechoAcceso.jsx';
 import BibliotecaEjercicios from './BibliotecaEjercicios.jsx';
 import { golesParaEstadisticas, partidosParaEstadisticas, ordinalGol, minutosDelJugador } from './estadisticas-ffcv.js';
-import { conservarArbitrosActa, datosParticipacionActa, conservarIncidenciasActa, conservarTarjetasActa, reutilizarJornadaFfcv, planActaFfcv, actaConDatosBasicosFfcv, describirPendientesActaFfcv, golesCoincidenMarcadorFfcv, reconciliarGolesActaFfcv } from './actas-ffcv.js';
+import { conservarArbitrosActa, datosParticipacionActa, conservarIncidenciasActa, conservarTarjetasActa, reutilizarJornadaFfcv, planActaFfcv, actaConDatosBasicosFfcv, describirPendientesActaFfcv, golesCoincidenMarcadorFfcv, reconciliarGolesActaFfcv, conservarPlantillasFederativasFfcv } from './actas-ffcv.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { jugadoresCertificables, seleccionarJugadorCertificado } from './certificados-jugador.js';
 import { descargarExcelResumen } from './exportar-resumen-excel.js';
@@ -5418,7 +5418,8 @@ function normalizarActaEquipo(rawActa) {
   const suplentes = normalizarListaPersonasActa(rawActa.suplentes);
   const cuerpoTecnico = normalizarListaPersonasActa(rawActa.cuerpoTecnico);
   const sinClasificar = normalizarListaPersonasActa(rawActa.sinClasificar);
-  if (titulares.length === 0 && suplentes.length === 0 && cuerpoTecnico.length === 0 && sinClasificar.length === 0) {
+  const plantillaFederativa = conservarPlantillasFederativasFfcv(rawActa.plantillaFederativa);
+  if (titulares.length === 0 && suplentes.length === 0 && cuerpoTecnico.length === 0 && sinClasificar.length === 0 && plantillaFederativa.length === 0) {
     return null;
   }
   return {
@@ -5426,7 +5427,8 @@ function normalizarActaEquipo(rawActa) {
     titulares,
     suplentes,
     sinClasificar,
-    cuerpoTecnico
+    cuerpoTecnico,
+    ...(plantillaFederativa.length?{plantillaFederativa}:{})
   };
 }
 
@@ -5457,7 +5459,8 @@ function fusionarActasEquipo(...fuentes) {
     titulares: combinarPersonas('titulares'),
     suplentes: combinarPersonas('suplentes'),
     sinClasificar: combinarPersonas('sinClasificar').filter(j => ![...combinarPersonas('titulares'), ...combinarPersonas('suplentes')].some(k => slugBase(k.nombre) === slugBase(j.nombre) && String(k.dorsal || '') === String(j.dorsal || ''))),
-    cuerpoTecnico: combinarPersonas('cuerpoTecnico')
+    cuerpoTecnico: combinarPersonas('cuerpoTecnico'),
+    plantillaFederativa: conservarPlantillasFederativasFfcv(...actas.map(x=>x.plantillaFederativa))
   };
 }
 

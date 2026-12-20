@@ -271,3 +271,24 @@ export function reconciliarGolesActaFfcv(nuevo={},previo={},resultado='',consult
  }
  return {goleadores,goleadoresContrastadosFfcv:confirmado,revisionGolesPendienteFfcv:revisar,...(historial.length?{historialGoleadoresFfcv:historial}:{})};
 }
+
+/** Conserva las plantillas federativas como información distinta de la convocatoria. */
+export function conservarPlantillasFederativasFfcv(...fuentes){
+ const personas=new Map();
+ for(const lista of fuentes)if(Array.isArray(lista))for(const p of lista){
+  if(!p||!texto(p.nombre))continue;
+  const nombre=texto(p.nombre),dorsal=String(p.dorsal??'').trim(),posicion=texto(p.posicion);
+  const k=clave(nombre)+'|'+dorsal;
+  if(!personas.has(k))personas.set(k,{nombre,dorsal,posicion});
+  else if(!personas.get(k).posicion&&posicion)personas.get(k).posicion=posicion;
+ }
+ return [...personas.values()];
+}
+export function conservarPlantillaEnActaFfcv(nuevo,previo){
+ const base=nuevo||previo;
+ if(!base)return null;
+ const plantillaFederativa=conservarPlantillasFederativasFfcv(nuevo?.plantillaFederativa,previo?.plantillaFederativa);
+ const salida={...previo,...nuevo,...(plantillaFederativa.length?{plantillaFederativa}:{})};
+ for(const campo of ['titulares','suplentes','sinClasificar','cuerpoTecnico'])if(!nuevo?.[campo]?.length&&previo?.[campo]?.length)salida[campo]=previo[campo];
+ return salida;
+}
