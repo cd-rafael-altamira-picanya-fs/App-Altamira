@@ -848,6 +848,7 @@ export default function PantallaDetallePartidoSeleccionado({
               <div style={{ fontSize: 13.5, color: '#334155', marginBottom: mostrarMapa && urlGoogleMaps ? 12 : 0 }}>
                 <strong>Estado:</strong> {estadoFicha} · {condicion}
                 {estadoEspecial && <div style={{color:'#92400e',marginTop:4}}>Estado federativo especial; no se muestra como encuentro disputado.</div>}
+                {!esPartidoJugado && partido.resultadoArchivadoFfcv && <div style={{color:'#92400e',marginTop:4}}>Marcador anterior archivado: {partido.resultadoArchivadoFfcv} (no vigente).</div>}
               </div>
 
               {/^\d+$/.test(String(partido.codActa||'')) && <div style={{ fontSize: 13.5, color: '#334155', marginTop: 6 }}><strong>Referencia federativa:</strong> {partido.codActa}</div>}

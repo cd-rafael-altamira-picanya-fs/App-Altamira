@@ -1,3 +1,5 @@
+import { fusionarEstadoEncuentroFfcv, marcadorParaConservarActaFfcv } from '../src/estado-encuentro-ffcv.js';
+import { estadoEspecialEncuentroFfcv } from '../src/metadatos-ffcv.js';
 import { conservarMetadatosActaFfcv } from '../src/metadatos-ffcv.js';
 import { totalEquiposClasificacionFfcv, validarClasificacionRecibidaFfcv, interpretarPuntosSancionFfcv, interpretarDiferenciaGolesFfcv, interpretarRachaClasificacionFfcv } from '../src/clasificacion-ffcv.js';
 import { extraerArbitrosActa, conservarArbitrosActa, datosParticipacionActa, tipoTarjetaActa, golPropiaPuerta, detectarIncidenciasActa, conservarIncidenciasActa, conservarTarjetasActa, contarGolesMarcadorFfcv, golesCoincidenMarcadorFfcv, reconciliarGolesActaFfcv, conservarPlantillasFederativasFfcv, conservarPlantillaEnActaFfcv, fusionarConvocatoriaFfcv, normalizarDorsalActaFfcv, normalizarPosicionActaFfcv, funcionesJugadorActaFfcv, insigniasJugadorActaFfcv, conservarCuerpoTecnicoFfcv, normalizarRolTecnicoFfcv, coberturaTarjetasActaFfcv } from '../src/actas-ffcv.js';
@@ -5064,7 +5066,7 @@ async function consultarActasDirectasFfcv(partidos,categoria,concurrencia=1){
  const debug={enlacesEncontrados:0,consultadas:0,actualizados:0,actasConPlantilla:0,actasSinPlantilla:0,actasConGoles:0,jugadoresLocal:0,jugadoresVisitante:0,errores:[],sinEnlace:0,detalles:[]},salida=[...partidos],indices=[],equiposEsperados=new Map();
  const nombreAltamira='C.D. Rafael Altamira Picanya';
  for(let i=0;i<salida.length;i++){
-  const p=salida[i];if(!p)continue;
+  const p=salida[i];if(!p||estadoEspecialEncuentroFfcv(p))continue;
   const condicion=String(p.condicion||'').trim().toLowerCase();
   const local=String(p.local||(condicion==='local'?nombreAltamira:p.rival)||'').trim();
   const visitante=String(p.visitante||(condicion==='visitante'?nombreAltamira:p.rival)||'').trim();
@@ -5685,6 +5687,7 @@ export default async function handler(req, res) {
           if (!altamiraLocal && !altamiraVisitante) return previo;
           const rivalOficial = altamiraLocal ? oficial.visitante : oficial.local;
           const condicionOficial = altamiraLocal ? 'Local' : 'Visitante';
+          const estadoFusionado=fusionarEstadoEncuentroFfcv(oficial,previo,true);
           return {
             ...previo,
             rival: rivalOficial || previo.rival,
@@ -5695,17 +5698,12 @@ export default async function handler(req, res) {
             competicion: oficial.competicion || previo.competicion || '', grupo: oficial.grupo || previo.grupo || '', temporada: oficial.temporada || previo.temporada || '',
             pabellon: oficial.metadatosActa?.pabellon || oficial.pabellon || oficial.campo || previo.pabellon || '',
             metadatosActa: conservarMetadatosActaFfcv(oficial.metadatosActa,previo.metadatosActa),
-            resultado: oficial.resultado || previo.resultado || '',
-            estado: oficial.resultado || previo.resultado ? 'jugados' : previo.estado,
-            ...(oficial.estadoFederativoOriginal ? {
-              estadoFederativoOriginal: oficial.estadoFederativoOriginal,
-              estadoFederativoEspecial: oficial.estadoFederativoEspecial || ''
-            } : {}),
+            ...estadoFusionado,
             codActa: oficial.codActa || previo.codActa || '',
             urlPartido: oficial.urlPartido || previo.urlPartido || '',
             actaLocal: conservarPlantillaEnActaFfcv(oficial.actaLocal,previo.actaLocal),
             actaVisitante: conservarPlantillaEnActaFfcv(oficial.actaVisitante,previo.actaVisitante),
-            ...reconciliarGolesActaFfcv(oficial,previo,oficial.resultado||previo.resultado),
+            ...reconciliarGolesActaFfcv(oficial,previo,marcadorParaConservarActaFfcv(estadoFusionado,previo)),
             tarjetas: conservarTarjetasActa(oficial.tarjetas, previo.tarjetas),
             coberturaTarjetas: oficial.coberturaTarjetas || previo.coberturaTarjetas || null,
             revisionDisciplinaActa: oficial.revisionDisciplinaActa || previo.revisionDisciplinaActa || null,
