@@ -13695,7 +13695,19 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     {(() => { const normal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).sort().join(' ');
                       const exactas=plantilla.filter(p=>normalizarCategoria(p.categoria)===normalizarCategoria(j.categoria)&&normal(p.nombre)===normal(j.nombre));
                       const ficha=plantilla.find(p=>j.jugadorId && String(p.id)===j.jugadorId)||(exactas.length===1?exactas[0]:null);
-                      return ficha ? renderFichaCompartida(ficha) : <details data-ficha-deportiva="true"><summary style={{color:'#f4d36a',fontWeight:700}}>Ver ficha deportiva</summary><p>Categoría: {j.categoria} · Dorsal: {j.dorsal||'Sin asignar'}</p><p>Goles acreditados en el ranking: {j.goles}</p><p>Partidos con gol: {j.partidos}</p><p>Trayectoria y premios personales pendientes de vinculación inequívoca con la plantilla.</p></details>; })()}
+                      return ficha ? renderFichaCompartida(ficha) : <details data-ficha-deportiva="true"><summary style={{color:'#f4d36a',fontWeight:700}}>Ver ficha deportiva</summary><p>Categoría: {j.categoria} · Dorsal: {j.dorsal||'Sin asignar'}</p><p>Goles acreditados en el ranking: {j.goles}</p><p>Partidos con gol: {j.partidos}</p>{(() => {
+                        const actual=String(medallasDatos.temporadaActual||'2026/27');
+                        const oficial={id:'acta:'+normal(j.nombre),nombre:j.nombre,categoria:j.categoria,dorsal:j.dorsal};
+                        const datos=estadisticasCarnetActas(partidosEstadisticos,[...plantilla,oficial],oficial.id,actual);
+                        return <><h4 style={{color:'#f4d36a'}}>Trayectoria acreditada · {actual}</h4>
+                        <p>Partidos acreditados: {datos?.actas?datos.partidos:'Sin datos suficientes'}</p>
+                        <p>Actas con presencia identificada: {datos?.actas??'Sin datos suficientes'}</p>
+                        <p>Goles de la temporada: {datos?.goles??'Sin datos suficientes'}</p>
+                        <p>Media por partido confirmado: {datos?.mediaGolesConfirmados==null?'Sin datos suficientes':datos.mediaGolesConfirmados.toLocaleString('es-ES',{maximumFractionDigits:2})}</p>
+                        <p>Máximo de goles en un partido: {datos?.maximoGoles??'Sin datos suficientes'}</p>
+                        <p>Partidos con tres o más goles: {datos?.maximoGoles==null?'Sin datos suficientes':datos.hatTricks}</p>
+                        <h4 style={{color:'#f4d36a'}}>Premios y reconocimientos</h4><p>Pendientes de vinculación con la ficha personal.</p></>;
+                      })()}</details>; })()}
                   </div>
                 ))}
               </div>
