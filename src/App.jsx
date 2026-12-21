@@ -11318,6 +11318,8 @@ export default function App() {
     return (
       <div className="public-home">
         <header className="header header-altamira-unificada"><style>{`
+@media screen{.header-altamira-unificada{background:linear-gradient(145deg,#193c65,#0c1f3b)!important;border-bottom:1px solid #caaa35!important}.header-altamira-unificada .header-branding h1{font-weight:850;line-height:1.2;letter-spacing:.015em}.header-altamira-unificada .escudo-img{object-fit:contain;flex-shrink:0}.bottom-nav .nav-btn{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.2}.bottom-nav .nav-btn.active{background:linear-gradient(145deg,#244b76,#0c1f3b)!important;color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important}.bottom-nav .nav-btn svg{flex-shrink:0}.bottom-nav .nav-btn:focus-visible{outline:2px solid #f4d36a;outline-offset:-2px}}
+
 @media screen {
   html body #root .ficha-tarjeta-vertical {display:block!important; min-width:0!important; max-width:100%!important; box-sizing:border-box!important;}
   html body #root .ficha-tarjeta-vertical > .player-row {display:flex!important; min-width:0!important; width:100%!important; box-sizing:border-box!important;}
@@ -11422,6 +11424,8 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
     return (
       <div>
         <header className="header header-altamira-unificada"><style>{`
+@media screen{.header-altamira-unificada{background:linear-gradient(145deg,#193c65,#0c1f3b)!important;border-bottom:1px solid #caaa35!important}.header-altamira-unificada .header-branding h1{font-weight:850;line-height:1.2;letter-spacing:.015em}.header-altamira-unificada .escudo-img{object-fit:contain;flex-shrink:0}.bottom-nav .nav-btn{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.2}.bottom-nav .nav-btn.active{background:linear-gradient(145deg,#244b76,#0c1f3b)!important;color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important}.bottom-nav .nav-btn svg{flex-shrink:0}.bottom-nav .nav-btn:focus-visible{outline:2px solid #f4d36a;outline-offset:-2px}}
+
 .header-altamira-unificada .header-branding h1 { color: #f4d36a; }
 @media screen {
 html body #root .resultados-filtro-equipos button.category-pill.active,
@@ -11963,6 +11967,8 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
     return (
       <div>
         <header className="header header-altamira-unificada"><style>{`
+@media screen{.header-altamira-unificada{background:linear-gradient(145deg,#193c65,#0c1f3b)!important;border-bottom:1px solid #caaa35!important}.header-altamira-unificada .header-branding h1{font-weight:850;line-height:1.2;letter-spacing:.015em}.header-altamira-unificada .escudo-img{object-fit:contain;flex-shrink:0}.bottom-nav .nav-btn{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.2}.bottom-nav .nav-btn.active{background:linear-gradient(145deg,#244b76,#0c1f3b)!important;color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important}.bottom-nav .nav-btn svg{flex-shrink:0}.bottom-nav .nav-btn:focus-visible{outline:2px solid #f4d36a;outline-offset:-2px}}
+
 .header-altamira-unificada .header-branding h1 { color: #f4d36a; }
 @media screen {
 html body #root .resultados-filtro-equipos button.category-pill.active,
@@ -12235,6 +12241,8 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
       )}
 
       <header className="header header-altamira-unificada"><style>{`
+@media screen{.header-altamira-unificada{background:linear-gradient(145deg,#193c65,#0c1f3b)!important;border-bottom:1px solid #caaa35!important}.header-altamira-unificada .header-branding h1{font-weight:850;line-height:1.2;letter-spacing:.015em}.header-altamira-unificada .escudo-img{object-fit:contain;flex-shrink:0}.bottom-nav .nav-btn{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.2}.bottom-nav .nav-btn.active{background:linear-gradient(145deg,#244b76,#0c1f3b)!important;color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important}.bottom-nav .nav-btn svg{flex-shrink:0}.bottom-nav .nav-btn:focus-visible{outline:2px solid #f4d36a;outline-offset:-2px}}
+
 .header-altamira-unificada .header-branding h1 { color: #f4d36a; }
 @media screen {
 html body #root .resultados-filtro-equipos button.category-pill.active,
