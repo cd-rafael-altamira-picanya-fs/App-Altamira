@@ -278,6 +278,21 @@ export default async function handler(req, res) {
       return saved ? res.status(200).json({ok:true,revision:revision+1}) : res.status(409).json({error:'Otro entrenador ha guardado cambios. Descarga tu informe y vuelve a abrir la categoría.'});
     }
 
+    if (req.query?.tipo === 'consultas-familias') {
+      const gestion = req.method === 'GET';
+      const user = await authorizeAttendance(req, auth, gestion);
+      if (user.error || !(await perteneceClubPremios(db,user))) return res.status(403).json({error:'Acceso reservado a miembros vinculados.'});
+      const consultas = db.collection('consultas_familias_privadas');
+      if (gestion && esGestionCompartida(user.management?.profileId)) {
+        const snap = await consultas.orderBy('fecha','desc').limit(50).get();
+        return res.status(200).json({ok:true,consultas:snap.docs.map(d=>({id:d.id,tipo:d.get('tipo'),mensaje:d.get('mensaje'),fecha:d.get('fecha')?.toDate()?.toISOString()}))});
+      }
+      const {tipo,mensaje,id}=req.body||{};
+      if(req.method!=='POST'||!['Información general','Calendario','Equipación','Gestión administrativa'].includes(tipo)||typeof mensaje!=='string'||!mensaje.trim()||mensaje.length>1500||!/^[-a-f0-9]{36}$/.test(id))return res.status(400).json({error:'Consulta no válida.'});
+      const ref=consultas.doc(createHash('sha256').update(user.uid+'|'+id).digest('hex'));
+      await db.runTransaction(async tx=>{if(!(await tx.get(ref)).exists)tx.create(ref,{uid:user.uid,tipo,mensaje:mensaje.trim(),fecha:FieldValue.serverTimestamp()});});
+      return res.status(200).json({ok:true});
+    }
     // Proyección deportiva: nunca enviar contactos ni documentos completos a jugadores.
     if(req.method==='GET' && req.query?.tipo==='plantilla-deportiva'){
       const user=await authorizeAttendance(req,auth);
