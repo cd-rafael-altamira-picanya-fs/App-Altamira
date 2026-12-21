@@ -1,3 +1,5 @@
+import ProximoDesplazamiento from './components/ProximoDesplazamiento.jsx';
+import AnadirCalendario from './components/AnadirCalendario.jsx';
 import CronologiaOficial from './components/CronologiaOficial.jsx';
 import AlineacionPista from './components/AlineacionPista.jsx';
 import { coincideEquipoFederativoFfcv } from './identidad-ffcv.js';
@@ -152,6 +154,7 @@ export default function PantallaDetallePartidoSeleccionado({
     : String(partido?.visitante || '').trim() ||
       (condicion === 'Visitante' ? NOMBRE_CLUB_APP : rival);
 
+  const eventoCalendario = (()=>{if(!mostrarMapa||!esEquipoClub(equipoLocal)&&!esEquipoClub(equipoVisitante))return null;const fechaHora=partido.fechaHora; if(typeof fechaHora!=='string'||!/(?:Z|[+-]\d{2}:\d{2})$/.test(fechaHora)||!Number.isFinite(Date.parse(fechaHora)))return null;return {id:partido.id||partido.codActa,estado:'pendiente',fechaHora,esVisitante:esEquipoClub(equipoVisitante)&&!esEquipoClub(equipoLocal),rival:esEquipoClub(equipoLocal)?equipoVisitante:equipoLocal,categoria:partido.categoria,pabellon:pabellonTexto||partido.pabellon};})();
   const resultadoRespaldo = respaldoValenta?.resultado;
   const resultadoPropio =
     esPartidoJugado && esMarcadorValidoPartido(partido.resultado)
@@ -834,7 +837,7 @@ export default function PantallaDetallePartidoSeleccionado({
                 <strong>Fecha y jornada:</strong> {[fechaActa || 'Fecha por confirmar', jornadaTexto || 'Jornada por confirmar'].join(' · ')}
               </div>
               <div style={{ fontSize: 13.5, color: '#334155', marginBottom: 6 }}>
-                <strong>Hora:</strong> {horaPartido || 'Por confirmar'}
+                <strong>Hora:</strong> {horaPartido || 'Por confirmar'}{mostrarMapa&&eventoCalendario&&<div style={{marginTop:10}}>{eventoCalendario.esVisitante&&<ProximoDesplazamiento partidos={[eventoCalendario]}/>}<AnadirCalendario partido={eventoCalendario}/></div>}
               </div>
               <div style={{ fontSize: 13.5, color: '#334155', marginBottom: 8 }}>
                 <strong>Instalación:</strong>{' '}
