@@ -15,12 +15,12 @@ class AppErrorBoundary extends React.Component {
 
   componentDidCatch(error, info) {
     console.error("Error de renderizado de C.D. Rafael Altamira Picanya:", error, info);
-    // Recover once per browser tab from stale chunks after a deployment.
+    // Recover at most once per minute from stale chunks after a deployment.
     if (/Failed to fetch dynamically imported module|Importing a module script failed|ChunkLoadError|error loading dynamically imported module/i.test(String(error?.message || error))) {
       try {
         const key = "cdra_chunk_reload_at";
         const last = Number(sessionStorage.getItem(key) || 0);
-        if (Date.now() - last > 60000) {
+        if (navigator.onLine !== false && Date.now() - last > 60000) {
           sessionStorage.setItem(key, String(Date.now()));
           window.location.reload();
         }
@@ -57,7 +57,7 @@ class AppErrorBoundary extends React.Component {
             </h1>
             <p style={{ lineHeight: 1.6, margin: "0 0 22px" }}>
               Esta pantalla no se ha podido mostrar correctamente. Tus datos guardados no se han borrado.
-              Puedes volver a cargar la aplicación para intentarlo de nuevo.
+              Puedes intentar recuperar la pantalla sin recargar la página o volver a cargar la aplicación.
             </p>
             <pre
               style={{
@@ -76,6 +76,9 @@ class AppErrorBoundary extends React.Component {
             >
               {this.state.error ? String(this.state.error.stack || this.state.error.message || this.state.error) : "Error sin detalle disponible"}
             </pre>
+            <button type="button" onClick={() => this.setState({ hasError: false, error: null })} style={{ border: "1px solid #f4d36a", borderRadius: 10, background: "transparent", color: "#f4d36a", padding: "12px 20px", minHeight: 46, margin: "0 8px 8px 0", cursor: "pointer" }}>
+              Reintentar pantalla
+            </button>
             <button
               type="button"
               onClick={() => window.location.reload()}
