@@ -7528,7 +7528,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (tab !== 'premios' || !sesionIniciada || !premiosRequierenDatos) return undefined;
+    if (!sesionIniciada || (tab === 'premios' && !premiosRequierenDatos)) return undefined;
     let cancelado = false;
     // Espera a que Firebase restaure la sesión antes de consultar los logros.
     // Así, al volver a esta pestaña, no se queda vacía por un auth.currentUser temporalmente nulo.
@@ -10583,7 +10583,7 @@ export default function App() {
                         const registros=[...(medallasDatos.registros||[]),...(medallasDatos.automaticas||[])];
                         const vistos=new Set();
                         const premios=registros.filter(m=>{
-                          if(!m||m.archivado||m.retirado||m.privado||m.visible===false||!m.medallaId||!j.id||String(m.jugadorId||m.playerKey||'')!==String(j.id))return false;
+                          if(!m||m.archivado||m.retirado||m.privado||m.visible===false||!m.medallaId||!j.id||!(String(m.jugadorId||'')===String(j.id)||(m.playerKey&&String(m.playerKey)===obtenerClaveUnicaPerfil(j)&&plantilla.filter(p=>obtenerClaveUnicaPerfil(p)===m.playerKey).length===1)))return false;
                           const clave=String(m.id||[m.medallaId,m.temporada,m.fecha].join('|'));
                           if(vistos.has(clave))return false;
                           vistos.add(clave);return true;
@@ -10591,7 +10591,7 @@ export default function App() {
                         return premios.length?<div><p>Total de reconocimientos disponibles: {premios.length}</p>{[...new Set(premios.map(m=>m.temporada||'Sin temporada'))].sort().reverse().map(temporada=><div key={temporada}><strong>{temporada}</strong>{premios.filter(m=>(m.temporada||'Sin temporada')===temporada).map((m,i)=>{
                           const info=CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId);
                           return <div key={m.id||i}><span>{info?.icono||'🏅'} {info?.nombre||'Reconocimiento'}</span><small> · {info?.familia||'Reconocimiento deportivo'}</small></div>;
-                        })}</div>)}</div>:<p>No hay reconocimientos disponibles para mostrar.</p>;
+                        })}</div>)}</div>:<p>{medallasCargando?'Cargando reconocimientos…':medallasError?'No se han podido consultar los reconocimientos.':'No hay reconocimientos disponibles para mostrar.'}</p>;
                       })()}
                       <h4 style={{color:'#f4d36a'}}>Trayectoria acreditada</h4>
                       {(() => {
@@ -13741,7 +13741,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                             vistos.add(clave);return true;
                           });
                           const identidades=new Set(premios.map(m=>String(m.jugadorId||m.playerKey||'')).filter(Boolean));
-                          if(identidades.size!==1||!premios.length)return <p>No hay reconocimientos públicos vinculados de forma inequívoca.</p>;
+                          if(identidades.size!==1||!premios.length)return <p>{medallasCargando?'Cargando reconocimientos…':medallasError?'No se han podido consultar los reconocimientos.':'No hay reconocimientos públicos vinculados de forma inequívoca.'}</p>;
                           return <div>{premios.map((m,i)=>{const info=CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId);return <p key={m.id||i}>{info?.icono||'🏅'} {info?.nombre||'Reconocimiento'} · {m.temporada||'Sin temporada'}</p>;})}</div>;
                         })()}</>;
                       })()}</details>; })()}
