@@ -126,7 +126,7 @@ test('acta distingue doble amarilla, participación expresa y minutos desconocid
  assert.deepEqual(datosParticipacionActa({participo:false,minutos_jugados:5}),{participacionEnRevision:true});
  assert.equal(golPropiaPuerta({tipo_gol:'propia puerta'}),true);
  assert.equal(golPropiaPuerta({ownGoal:false}),false);
- assert.deepEqual(arbitrosParaMostrar([{nombre:'Persona de prueba',rol:'Árbitro principal'},{nombre:'Persona de prueba',rol:'Redactor del acta'}]),[{nombre:'Persona de prueba',rol:'Árbitro del partido'}]);
+ assert.deepEqual(arbitrosParaMostrar([{nombre:'Persona de prueba',rol:'Árbitro principal'},{nombre:'Persona de prueba',rol:'Redactor del acta'}]),[{nombre:'Persona de prueba',rol:'Árbitro principal · Redactor del acta'}]);
 });
 test('extracción conserva participación de suplente y segunda amarilla',()=>{
  const fuente={equipo_local:'Equipo Local',equipo_visitante:'Equipo Visitante',suplentes_local:[{nombre_jugador:'Jugador L',dorsal:4,minutos_jugados:9}],tarjetas_local:[{nombre_jugador:'Jugador L',tipo_tarjeta:'segunda amarilla',minuto:20}]};
@@ -205,7 +205,7 @@ test('sincronización incremental reutiliza jornadas cerradas y futuras reciente
  const {reutilizarJornadaFfcv}=await import('../src/actas-ffcv.js');
  const ahora=Date.parse('2026-12-17T05:00:00Z');
  const equipo={titulares:[{nombre:'A',dorsal:1}],suplentes:[],cuerpoTecnico:[{nombre:'T'}]};
- const partido={fecha:'21/11/2026',estado:'jugado',resultado:'1 - 0',actaMarcadorConsultado:'1-0',fuenteActa:'Acta oficial FFCV',revisionDisciplinaActa:3,actaLocal:equipo,actaVisitante:equipo,arbitros:[{nombre:'Árbitro'}],metadatosActa:{pabellon:'Pista',fecha:'21/11/2026',hora:'13:00',jornada:'5',competicion:'Juvenil',grupo:'3',temporada:'2026/2027'},coberturaTarjetas:{local:'sin_eventos_confirmado',visitante:'sin_eventos_confirmado'},tarjetas:{local:[],visitante:[]},goleadores:{local:[{nombre:'A',minutos:"9'"}],visitante:[]}};
+ const partido={fecha:'21/11/2026',estado:'jugado',resultado:'1 - 0',actaMarcadorConsultado:'1-0',fuenteActa:'Acta oficial FFCV',revisionDisciplinaActa:3,actaLocal:equipo,actaVisitante:equipo,arbitros:[{nombre:'Árbitro'}],metadatosActa:{pabellon:'Pista',fecha:'21/11/2026',hora:'13:00',jornada:'5',competicion:'Juvenil',grupo:'Grupo 3',temporada:'2026/2027'},coberturaTarjetas:{local:'sin_eventos_confirmado',visitante:'sin_eventos_confirmado'},tarjetas:{local:[],visitante:[]},goleadores:{local:[{nombre:'A',minutos:"9'"}],visitante:[]}};
  const jornada={consultado:'2026-12-16T05:00:00Z',partidos:[partido]};
  assert.equal(reutilizarJornadaFfcv({...jornada,partidos:[{fecha:'21/11/2026',estado:'jugado'}]},ahora),false);
  assert.equal(reutilizarJornadaFfcv({...jornada,partidos:[{...partido,arbitros:null}]},ahora),false);
@@ -220,7 +220,7 @@ test('actas consultadas se conservan; cambio de resultado o caducidad exige nuev
  const {planActaFfcv}=await import('../src/actas-ffcv.js');
  const ahora=Date.parse('2026-12-17T05:00:00Z');
  const equipo={titulares:[{nombre:'A',dorsal:1}],suplentes:[],cuerpoTecnico:[{nombre:'T'}]};
- const acta={resultado:'1 - 0',actaMarcadorConsultado:'1-0',fuenteActa:'Acta oficial FFCV',revisionDisciplinaActa:3,actaLocal:equipo,actaVisitante:equipo,arbitros:[{nombre:'Árbitro'}],metadatosActa:{pabellon:'Pista',fecha:'21/11/2026',hora:'13:00',jornada:'5',competicion:'Juvenil',grupo:'3',temporada:'2026/2027'},coberturaTarjetas:{local:'sin_eventos_confirmado',visitante:'sin_eventos_confirmado'},tarjetas:{local:[],visitante:[]},goleadores:{local:[{nombre:'A',minutos:"9'"}],visitante:[]},actaConsultadaEn:'2026-12-17T04:00:00Z'};
+ const acta={resultado:'1 - 0',actaMarcadorConsultado:'1-0',fuenteActa:'Acta oficial FFCV',revisionDisciplinaActa:3,actaLocal:equipo,actaVisitante:equipo,arbitros:[{nombre:'Árbitro'}],metadatosActa:{pabellon:'Pista',fecha:'21/11/2026',hora:'13:00',jornada:'5',competicion:'Juvenil',grupo:'Grupo 3',temporada:'2026/2027'},coberturaTarjetas:{local:'sin_eventos_confirmado',visitante:'sin_eventos_confirmado'},tarjetas:{local:[],visitante:[]},goleadores:{local:[{nombre:'A',minutos:"9'"}],visitante:[]},actaConsultadaEn:'2026-12-17T04:00:00Z'};
  assert.equal(planActaFfcv(acta,ahora),'reutilizada');
  assert.equal(planActaFfcv({...acta,resultado:'2 - 0'},ahora),'consultar');
  assert.equal(planActaFfcv({...acta,actaConsultadaEn:'2026-12-09T04:00:00Z'},ahora),'consultar');
@@ -231,7 +231,7 @@ test('actas consultadas se conservan; cambio de resultado o caducidad exige nuev
 
 test('un acta parcial identifica los campos que faltan sin alterar los eventos guardados',async()=>{
  const {camposPendientesActaFfcv,actaConDatosBasicosFfcv}=await import('../src/actas-ffcv.js');
- const p={resultado:'0 - 0',fuenteActa:'Acta oficial FFCV',revisionDisciplinaActa:3,actaLocal:{titulares:[{nombre:'A',dorsal:1}],suplentes:[],cuerpoTecnico:[{nombre:'T'}]},actaVisitante:{titulares:[{nombre:'B',dorsal:2}],suplentes:[],cuerpoTecnico:[{nombre:'U'}]},goleadores:{local:[],visitante:[]},metadatosActa:{pabellon:'Pista',fecha:'21/11/2026',hora:'13:00',jornada:'5',competicion:'Juvenil',grupo:'3',temporada:'2026/2027'},coberturaTarjetas:{local:'sin_eventos_confirmado',visitante:'sin_eventos_confirmado'},tarjetas:{local:[],visitante:[]}};
+ const p={resultado:'0 - 0',fuenteActa:'Acta oficial FFCV',revisionDisciplinaActa:3,actaLocal:{titulares:[{nombre:'A',dorsal:1}],suplentes:[],cuerpoTecnico:[{nombre:'T'}]},actaVisitante:{titulares:[{nombre:'B',dorsal:2}],suplentes:[],cuerpoTecnico:[{nombre:'U'}]},goleadores:{local:[],visitante:[]},metadatosActa:{pabellon:'Pista',fecha:'21/11/2026',hora:'13:00',jornada:'5',competicion:'Juvenil',grupo:'Grupo 3',temporada:'2026/2027'},coberturaTarjetas:{local:'sin_eventos_confirmado',visitante:'sin_eventos_confirmado'},tarjetas:{local:[],visitante:[]}};
  const original=JSON.stringify(p);
  assert.deepEqual(camposPendientesActaFfcv(p),['Árbitro']);
  assert.equal(actaConDatosBasicosFfcv(p),false);
