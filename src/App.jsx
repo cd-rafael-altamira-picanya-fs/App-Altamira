@@ -13570,6 +13570,41 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                             <span className="ranking-nombre-jugador">{jugador.nombre}</span>
                             <span className="ranking-cifra" style={{color}}>{jugador.goles}<small>{jugador.goles===1?'GOL':'GOLES'}<br/>EN ACTAS</small></span>
                           </div>
+                          {altamira&&sesionIniciada&&(()=>{
+                            const normal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).sort().join(' ');
+                            const candidatos=plantilla.filter(p=>normalizarCategoria(p.categoria)===normalizarCategoria(categoriaActiva)&&normal(p.nombre)===normal(jugador.nombre));
+                            if(candidatos.length!==1)return null;
+                            const j=candidatos[0];
+                            return <>{/* Ficha deportiva del jugador identificado */}{sesionIniciada && (
+                    <details style={{width:'100%',marginTop:8,borderTop:'1px solid rgba(202,170,53,.35)',paddingTop:8}}>
+                      <summary style={{color:'#f4d36a',fontWeight:700,cursor:'pointer'}}>Ver ficha deportiva</summary>
+                      <p>Categoría: {j.categoria || 'Sin asignar'} · Dorsal: {j.dorsal || 'Sin asignar'}</p>
+                      <p>Posición: {j.posicion || 'Sin asignar'}</p>
+                      <p>Goles acreditados en actas: {golesPorJugadorHistorial.get(String(j.id)) ?? 0}</p>
+                      <p>Goles acreditados esta temporada: {golesPorJugadorHistorial.temporadaActual.get(String(j.id)) ?? 0}</p>
+                      <h4 style={{color:'#f4d36a'}}>🏆 Premios y reconocimientos</h4>
+                      {(() => {
+                        const registros=[...(medallasDatos.registros||[]),...(medallasDatos.automaticas||[])];
+                        const vistos=new Set();
+                        const premios=registros.filter(m=>{
+                          if(!m||m.archivado||m.retirado||m.privado||m.visible===false||!m.medallaId||!j.id||String(m.jugadorId||m.playerKey||'')!==String(j.id))return false;
+                          const clave=String(m.id||[m.medallaId,m.temporada,m.fecha].join('|'));
+                          if(vistos.has(clave))return false;
+                          vistos.add(clave);return true;
+                        });
+                        return premios.length?<div>{premios.map((m,i)=><p key={i}>🏅 {CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId)?.nombre||'Reconocimiento'} · {m.temporada||'Sin temporada'}</p>)}</div>:<p>No hay reconocimientos disponibles para mostrar.</p>;
+                      })()}
+                      <h4 style={{color:'#f4d36a'}}>Trayectoria acreditada</h4>
+                      {(() => {
+                        const temporada=String(medallasDatos.temporadaActual || '2026/27');
+                        const datos=estadisticasCarnetActas(partidosEstadisticos,plantilla,j.id,temporada);
+                        return <div><strong>{temporada}</strong><p>Partidos acreditados: {datos?.actas ? datos.partidos : 'Sin datos suficientes'}</p><p>Máximo de goles en un partido: {datos?.maximoGoles ?? 'Sin datos suficientes'}</p><p>Partidos con tres o más goles: {datos?.maximoGoles != null ? datos.hatTricks : 'Sin datos suficientes'}</p><small>Según las actas oficiales disponibles.</small></div>;
+                      })()}
+
+                      {(golesPorJugadorHistorial.detallesTemporada.get(String(j.id)) || []).map((gol,i)=><div key={i}>{gol.fecha} · {gol.rival} · Minuto: {gol.minuto}</div>)}
+                    </details>
+                  )}</>;
+                          })()}
                           <div className="ranking-barra" aria-hidden="true"><span style={{width:(maximo?jugador.goles/maximo*100:0)+'%',background:color}}/></div>
                         </div>;
                       })}
