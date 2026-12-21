@@ -169,6 +169,11 @@ export default function PremiosHallOfFame({temporada='2026/27',vista='inicio',on
    .altamira-hall-portada .hall-teams span:last-child{color:#ffd0e3!important;-webkit-text-fill-color:#ffd0e3!important}
    .medallas-club-section [data-hall-destino]{scroll-margin-top:100px}
    @media screen {
+     .altamira-hall-portada{border:2px solid #caaa35;box-shadow:inset 0 0 0 4px #0c1f3b,0 8px 22px #0003}
+     .altamira-hall-portada .hall-cup{filter:drop-shadow(0 8px 12px #0008)}
+     html body #root .altamira-hall-portada .hall-nav button{background:linear-gradient(145deg,#244b76,#0c1f3b);border-radius:16px;min-height:100px;box-shadow:0 3px 8px #0003}
+     .altamira-hall-portada .hall-nav button>span:first-child{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid #d4af3788;background:#d4af3718}
+     .altamira-hall-portada .hall-nav button:active{transform:scale(.98)}
      .altamira-hall-portada :is(button,summary){touch-action:manipulation;box-sizing:border-box;min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}
      .altamira-hall-portada summary{min-height:44px}
      .altamira-hall-portada :is(.hall-value > div,details,.hall-teams span){min-width:0;overflow-wrap:anywhere}
