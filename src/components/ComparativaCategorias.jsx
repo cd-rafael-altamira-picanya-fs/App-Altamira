@@ -1,0 +1,7 @@
+import React,{useState} from 'react';
+function oficiales(partidos){return [...new Map((Array.isArray(partidos)?partidos:[]).filter(p=>p?.id&&p.oficial===true&&p.disputado===true&&[p.golesFavor,p.golesContra].every(n=>Number.isInteger(n)&&n>=0)).map(p=>[p.id,p])).values()];}
+export default function ComparativaCategorias({partidos=[],puedeVer=false}){
+ if(!puedeVer)return null;
+ const grupos=new Map();for(const p of oficiales(partidos)){if(!p.categoria)continue;const r=grupos.get(p.categoria)||{pj:0,v:0,e:0,d:0,gf:0,gc:0};r.pj++;r.gf+=p.golesFavor;r.gc+=p.golesContra;if(p.golesFavor>p.golesContra)r.v++;else if(p.golesFavor===p.golesContra)r.e++;else r.d++;grupos.set(p.categoria,r);}
+ return <section style={{background:'#142740',color:'#fff',padding:16,border:'1px solid #d4af37',borderRadius:12}}><h3 style={{color:'#d4af37'}}>Comparativa de categorías</h3>{!grupos.size?<p>No hay resultados oficiales disponibles.</p>:<div style={{overflowX:'auto'}}><table style={{width:'100%'}}><thead><tr>{['Categoría','PJ','V','E','D','GF','GC','% V'].map(n=><th key={n} scope="col">{n}</th>)}</tr></thead><tbody>{[...grupos.entries()].sort(([a],[b])=>a.localeCompare(b,'es')).map(([c,r])=><tr key={c}><th scope="row">{c}</th>{[r.pj,r.v,r.e,r.d,r.gf,r.gc,Math.round(r.v/r.pj*100)+'%'].map((v,i)=><td key={i}>{v}</td>)}</tr>)}</tbody></table></div>}<small>Datos descriptivos de competiciones distintas; no constituyen un ranking de equipos ni jugadores.</small></section>;
+}
