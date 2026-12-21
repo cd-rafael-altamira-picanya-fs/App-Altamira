@@ -1,3 +1,4 @@
+import { COLECCION_FOTOS, LOTE_VALENTA, prepararLoteValenta, esValenta, fotoUnicaValenta } from '../server/fotos-valenta.js';
 import { fotoAlbumValida, MAX_FOTOS_ALBUM } from '../server/album-fotos.js';
 import { consentimientoMentoriaVigente } from './_mentoria-consentimiento.mjs';
 import { solicitudMutacionPermitida, protegerRespuestaApi, codigoErrorSeguro } from '../server/proteccion-api.js';
@@ -248,6 +249,65 @@ export default async function handler(req, res) {
   res.setHeader('Referrer-Policy', 'no-referrer');
   try {
     const { auth, db } = services();
+
+
+    // Fotografías privadas preasignadas: nunca se guardan en perfiles ni en plantilla.
+    if(req.method==='POST'&&['importar-fotos-valenta','retirar-foto-valenta'].includes(req.body?.action)||req.method==='GET'&&req.query?.tipo==='fotos-valenta-directiva'){
+      const user=await authorizeAttendance(req,auth,true);
+      if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
+      const ref=db.collection(COLECCION_FOTOS).doc(LOTE_VALENTA);
+      if(req.method==='GET'){
+        const registros=(await ref.get()).data()?.registros||[];
+        await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,action:'consultar_fotos_valenta',resource:COLECCION_FOTOS,resourceId:LOTE_VALENTA});
+        return res.status(200).json({ok:true,registros:registros.map(({id,nombre,dorsal,activa})=>({id,nombre,dorsal,activa}))});
+      }
+      if(req.body.action==='retirar-foto-valenta'){
+        await db.runTransaction(async tx=>{
+          const registros=(await tx.get(ref)).data()?.registros||[];
+          if(!registros.some(r=>r.id===req.body.id))throw Error('Foto no disponible.');
+          tx.set(ref,{registros:registros.map(r=>r.id===req.body.id?{...r,activa:false}:r)},{merge:true});
+          tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,action:'retirar_foto_valenta',resource:COLECCION_FOTOS,resourceId:String(req.body.id),createdAt:FieldValue.serverTimestamp()});
+        });
+        return res.status(200).json({ok:true});
+      }
+      if(req.body?.autorizacionConfirmada!==true)return res.status(400).json({error:'Confirma la autorización de todas las fotografías.'});
+      let nuevas;
+      try{nuevas=prepararLoteValenta(req.body.registros);}catch(e){return res.status(400).json({error:e.message});}
+      const resultado=await db.runTransaction(async tx=>{
+        const anteriores=(await tx.get(ref)).data()?.registros||[];
+        const insertar=nuevas.filter(r=>!anteriores.some(a=>a.id===r.id));
+        if(anteriores.length+insertar.length>60||insertar.some(r=>anteriores.some(a=>r.alias.some(n=>a.alias.includes(n))||r.dorsal&&r.dorsal===a.dorsal)))return null;
+        if(insertar.length){
+          tx.set(ref,{registros:[...anteriores,...insertar],actualizadoEn:FieldValue.serverTimestamp()},{merge:true});
+          tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,action:'importar_fotos_valenta',resource:COLECCION_FOTOS,resourceId:LOTE_VALENTA,createdAt:FieldValue.serverTimestamp()});
+        }
+        return {nuevas:insertar.length,conservadas:nuevas.length-insertar.length};
+      });
+      return resultado?res.status(200).json({ok:true,...resultado}):res.status(409).json({error:'Hay identidades o dorsales en conflicto; no se modificó ninguna foto.'});
+    }
+    if(req.method==='GET'&&req.query?.tipo==='mi-foto-verificada'){
+      const user=await authorizeAttendance(req,auth);
+      if(user.error||user.management)return res.status(403).json({error:'Consulta reservada al titular de la ficha.'});
+      const id=cleanPartidoId(req.query.perfilId);
+      if(!id)return res.status(400).json({error:'Ficha no válida.'});
+      const foto=await db.runTransaction(async tx=>{
+        const perfil=(await tx.get(db.collection('perfiles').doc(id))).data();
+        if(!perfil||perfil.rol!=='Jugador'||perfil.authUid!==user.uid)return null;
+        const inv=(await tx.get(db.collection('vinculos_convocatorias_perfiles').doc(id))).data();
+        const jugadorId=cleanPartidoId(inv?.jugadorId);
+        if(!jugadorId||inv.estado!=='activo')return null;
+        const v=(await tx.get(db.collection('vinculos_convocatorias_privados').doc(jugadorId))).data();
+        if(v?.estado!=='activo'||v.perfilId!==id||v.authUid!==user.uid)return null;
+        const j=(await tx.get(db.collection('plantilla').doc(jugadorId))).data();
+        if(!j||!esValenta(j.categoria))return null;
+        const registros=(await tx.get(db.collection(COLECCION_FOTOS).doc(LOTE_VALENTA))).data()?.registros||[];
+        if(!registros.length)return null;
+        const plantilla=await tx.get(db.collection('plantilla').limit(1001));
+        if(plantilla.size>1000)return null;
+        return fotoUnicaValenta(registros,j,plantilla.docs.map(d=>d.data()));
+      });
+      return res.status(200).json({ok:true,foto});
+    }
 
     // Validación privada del identificador QR; no modifica fichas ni crea colecciones.
     if(req.method==='POST'&&req.body?.action==='validar-carnet'){

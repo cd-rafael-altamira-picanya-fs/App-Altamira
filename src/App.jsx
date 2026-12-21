@@ -52,6 +52,68 @@ function AccesoDirectiva({titulo, icono, indicador, alAbrir, destino}) {
   </button>;
 }
 
+
+function useFotoValentaVerificada(perfil, sesion, vista) {
+  const [resultado,setResultado]=useState(null);
+  const id=perfil?.id||'', uid=perfil?.authUid||'';
+  const elegible=Boolean(sesion&&id&&uid&&perfil?.rol==='Jugador'&&!perfil?.gestionProfileId);
+  useEffect(()=>{
+    setResultado(null);
+    if(!elegible||!vista||auth.currentUser?.uid!==uid)return;
+    const control=new AbortController();
+    const consultar=async()=>{
+      try{
+        const token=await auth.currentUser?.getIdToken();
+        if(!token||control.signal.aborted)return;
+        const r=await fetch('/api/historial-jugadores?tipo=mi-foto-verificada&perfilId='+encodeURIComponent(id),{cache:'no-store',credentials:'same-origin',headers:{Authorization:'Bearer '+token},signal:control.signal});
+        const data=await r.json();
+        if(!control.signal.aborted&&r.ok&&data.ok&&auth.currentUser?.uid===uid)setResultado({id,uid,foto:typeof data.foto==='string'&&data.foto.startsWith('data:image/webp;base64,')?data.foto:''});
+      }catch{}
+    };
+    consultar();
+    const volver=()=>{if(document.visibilityState==='visible')consultar();};
+    document.addEventListener('visibilitychange',volver);
+    return ()=>{control.abort();document.removeEventListener('visibilitychange',volver);};
+  },[id,uid,elegible,vista]);
+  return elegible&&vista&&resultado?.id===id&&resultado?.uid===uid&&auth.currentUser?.uid===uid?resultado.foto:'';
+}
+
+function PanelFotosValenta(){
+  const [archivo,setArchivo]=useState(null),[autorizada,setAutorizada]=useState(false),[lista,setLista]=useState(null),[mensaje,setMensaje]=useState(''),[ocupado,setOcupado]=useState(false);
+  async function solicitar(body){
+    const token=await auth.currentUser?.getIdToken();
+    if(!token)throw Error('Inicia sesión con tu cuenta de gestión.');
+    const r=await fetch('/api/historial-jugadores'+(body?'':'?tipo=fotos-valenta-directiva'),{method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
+    const d=await r.json();
+    if(!r.ok||!d.ok)throw Error(d.error||'No se pudo completar la operación.');
+    return d;
+  }
+  async function ejecutar(accion){
+    setOcupado(true);setMensaje('');
+    try{await accion();}catch(e){setMensaje(e.message||'No se pudo completar la operación.');}finally{setOcupado(false);}
+  }
+  return <section className="card form-box">
+    <p className="info-card-sub">Importa el paquete privado de fotos de Valenta. Solo se muestran en el perfil y carnet de una cuenta vinculada por Directiva a la ficha oficial; nombre completo y dorsal deben coincidir de forma única. No se publican en la plantilla.</p>
+    <p className="info-card-sub">Para cuentas nuevas y existentes sin vínculo, confirma primero la ficha en Asistencia y convocatorias → Convocatorias. No basta con declararse un nombre o dorsal al registrarse.</p>
+    <label>Paquete JSON de fotografías<input type="file" accept=".json,application/json" onChange={e=>{setArchivo(e.target.files?.[0]||null);setAutorizada(false);}}/></label>
+    <label><input type="checkbox" checked={autorizada} onChange={e=>setAutorizada(e.target.checked)}/> He comprobado la autorización vigente para el uso privado de todas las fotos del archivo.</label>
+    <button className="btn-primary" type="button" disabled={!archivo||!autorizada||ocupado} onClick={()=>ejecutar(async()=>{
+      if(archivo.size>950000)throw Error('Archivo demasiado grande.');
+      const paquete=JSON.parse(await archivo.text());
+      if(paquete.formato!=='altamira-fotos-valenta-v1'||!Array.isArray(paquete.registros))throw Error('Selecciona el paquete de Valenta preparado.');
+      const d=await solicitar({action:'importar-fotos-valenta',registros:paquete.registros,autorizacionConfirmada:true});
+      setMensaje('Importadas: '+d.nuevas+'. Conservadas: '+d.conservadas+'.');
+      setLista((await solicitar()).registros);setAutorizada(false);
+    })}>Importar fotos privadas</button>
+    <button className="btn-rsvp" type="button" disabled={ocupado} onClick={()=>ejecutar(async()=>{setLista((await solicitar()).registros);})}>Consultar fotos importadas</button>
+    {mensaje&&<p role="status">{mensaje}</p>}
+    {lista&&<div>{lista.map(r=><div key={r.id} style={{padding:'8px 0',borderBottom:'1px solid rgba(202,170,53,.35)'}}>
+      <strong>{r.nombre} · {r.dorsal?'#'+r.dorsal:'Sin dorsal'}</strong> · {r.activa?'Disponible para ficha verificada':'Retirada'}
+      {r.activa&&<button className="btn-rsvp" type="button" disabled={ocupado} onClick={()=>{if(window.confirm('¿Dejar de mostrar esta foto privada?'))ejecutar(async()=>{await solicitar({action:'retirar-foto-valenta',id:r.id});setLista((await solicitar()).registros);setMensaje('Foto retirada.');});}}>Retirar autorización</button>}
+    </div>)}</div>}
+  </section>;
+}
+
 function SelectorNacimientoAltamira({value,onChange,id='fecha-nacimiento-registro'}) {
   const [partes,setPartes]=React.useState(()=>value?value.split('-'):['','','']);
   const hoy=new Date();
@@ -7227,6 +7289,7 @@ export default function App() {
 
   // La identidad almacenada no prueba que sea la cuenta actual de Firebase.
   const [sesionIniciada, setSesionIniciada] = useState(false);
+  const fotoPrivadaValenta=useFotoValentaVerificada(perfil,sesionIniciada,tab==='perfil'&&perfilSubtab==='mi-perfil');
   const accesoEnCursoRef = useRef(false);
   const cierreEnCursoRef = useRef(null);
   const revisionSesionRef = useRef(0);
@@ -15000,7 +15063,11 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   <SeccionDirectiva titulo="Copias de seguridad deportivas" icono={<Shield size={19} aria-hidden="true" />}>
                 <PanelCopiasDeportivas />
                 </SeccionDirectiva>
-                  <SeccionDirectiva titulo="Revisar copia para recuperación" icono={<Shield size={19} aria-hidden="true" />}>
+                  <SeccionDirectiva titulo="Fotos privadas de Valenta" icono={<Camera size={19} aria-hidden="true" />}>
+                <PanelFotosValenta />
+                </SeccionDirectiva>
+
+                <SeccionDirectiva titulo="Revisar copia para recuperación" icono={<Shield size={19} aria-hidden="true" />}>
                 <PanelRevisionCopiaDeportiva />
                 </SeccionDirectiva>
                   <SeccionDirectiva titulo="Revisión de familiares adicionales" icono={<Shield size={19} aria-hidden="true" />}>
@@ -15660,12 +15727,12 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             {perfilSubtab === 'mi-perfil' && (
               <div>
                 <TarjetaMiPerfil
-                  perfil={perfil}
+                  perfil={fotoPrivadaValenta?{...perfil,foto:fotoPrivadaValenta}:perfil}
                   sinDorsalUsuarioActual={sinDorsalUsuarioActual}
                   handleAbrirEditarPerfil={handleAbrirEditarPerfil}
                 />
 
-                {perfil?.rol === 'Jugador' && perfil.authUid && !perfil.gestionProfileId && <VitrinaPersonalAltamira key={perfil.authUid} uid={perfil.authUid} perfilCarnet={sesionIniciada?perfil:null} temporada={medallasDatos.temporadaActual} plantillaCarnet={plantilla} partidos={partidosEstadisticos} respaldo={obtenerActaRespaldoPorCategoria} detalles={golesPorJugadorHistorial.detallesTemporada} />}
+                {perfil?.rol === 'Jugador' && perfil.authUid && !perfil.gestionProfileId && <VitrinaPersonalAltamira key={perfil.authUid} uid={perfil.authUid} perfilCarnet={sesionIniciada?(fotoPrivadaValenta?{...perfil,foto:fotoPrivadaValenta}:perfil):null} temporada={medallasDatos.temporadaActual} plantillaCarnet={plantilla} partidos={partidosEstadisticos} respaldo={obtenerActaRespaldoPorCategoria} detalles={golesPorJugadorHistorial.detallesTemporada} />}
                 <details className="card" style={{padding:14,border:'1px solid #CAAA35'}}>
                   <summary style={{color:'#f4d36a',fontWeight:800,cursor:'pointer',padding:'8px 0'}}>Más opciones de mi perfil</summary>
                 <details className="card" style={{padding:14}}><summary style={{color:'#f4d36a',fontWeight:800}}>📊 Mi trayectoria deportiva</summary>

@@ -1,0 +1,35 @@
+import { categoriaConvocatoria } from './convocatorias.js';
+import { createHash } from 'node:crypto';
+export const COLECCION_FOTOS='fotos_perfiles_privadas';
+export const LOTE_VALENTA='valenta-2026-27';
+export function nombreFoto(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
+export function dorsalFoto(d){const s=String(d??'').trim();return !s||s==='0'?'':/^\d{1,3}$/.test(s)?String(Number(s)):null;}
+export function esValenta(c){return categoriaConvocatoria(c)==='promocion valenta|f';}
+export function fotoValentaValida(f){
+ if(typeof f!=='string'||f.length>21000||!/^data:image\/webp;base64,[A-Za-z0-9+/]+={0,2}$/.test(f))return false;
+ const b=Buffer.from(f.slice(23),'base64');
+ return b.length>=30&&b.length<=15000&&b.toString('ascii',0,4)==='RIFF'&&b.toString('ascii',8,12)==='WEBP'&&b.readUInt32LE(4)===b.length-8;
+}
+export function prepararLoteValenta(datos){
+ if(!Array.isArray(datos)||!datos.length||datos.length>60)throw Error('Lote de fotos no válido.');
+ const ids=new Set(),dorsales=new Set(),nombres=new Set();
+ return datos.map(r=>{
+  const nombre=String(r?.nombre||'').trim(),alternativo=String(r?.nombreFederativo||'').trim(),dorsal=dorsalFoto(r?.dorsal);
+  const alias=[...new Set([nombreFoto(nombre),nombreFoto(alternativo)])].filter(Boolean).sort();
+  if(nombre.length>140||alternativo.length>140||!alias.length||alias.some(a=>a.split(' ').length<2)||dorsal===null||!fotoValentaValida(r?.foto))throw Error('Registro de foto no válido.');
+  if(alias.some(a=>nombres.has(a))||dorsal&&dorsales.has(dorsal))throw Error('Datos duplicados en el lote.');
+  alias.forEach(a=>nombres.add(a));if(dorsal)dorsales.add(dorsal);
+  const id=createHash('sha256').update(alias.join('|')+'|'+dorsal).digest('hex').slice(0,32);
+  if(ids.has(id))throw Error('Identidad repetida.');
+  ids.add(id);return {id,nombre,nombreFederativo:alternativo,alias,dorsal,foto:r.foto,activa:true};
+ });
+}
+export function coincideFotoValenta(registro,jugador){
+ return Boolean(registro?.activa===true&&esValenta(jugador?.categoria)&&!(/directiva|entrenador|reserva|delegado|staff|tecnico/i.test(String(jugador?.rol||'')))&&registro.dorsal===dorsalFoto(jugador?.dorsal)&&registro.alias?.includes(nombreFoto(jugador?.nombre)));
+}
+export function fotoUnicaValenta(registros,jugador,plantilla){
+ const candidatos=(registros||[]).filter(r=>coincideFotoValenta(r,jugador));
+ if(candidatos.length!==1)return null;
+ const r=candidatos[0];
+ return (plantilla||[]).filter(j=>coincideFotoValenta(r,j)).length===1?r.foto:null;
+}
