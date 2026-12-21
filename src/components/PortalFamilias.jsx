@@ -19,10 +19,10 @@ export default function PortalFamilias({categoria,partidos,avisos,gestion,abrir,
  const [estado,setEstado]=useState('');
  const intento=useRef({});
  const clave='altamira:filtros-familia:'+uid;
- const [filtro,setFiltro]=useState(()=>{try{return localStorage.getItem(clave)||'Todos';}catch{return 'Todos';}});
+ const [filtro,setFiltro]=useState(()=>{try{const v=localStorage.getItem(clave);return ['Todos','Club','Mi categoría'].includes(v)?v:'Todos';}catch{return 'Todos';}});
  const categorias=categoria?[categoria]:[];
- const agenda=partidos.filter(p=>p.categoria===categoria);
- const noticias=avisos.filter(a=>a?.publicado===true&&a.destinoFamilias===true&&(a.general===true||a.categoria===categoria));
+ const agenda=(Array.isArray(partidos)?partidos:[]).filter(p=>categoria&&p?.categoria===categoria);
+ const noticias=(Array.isArray(avisos)?avisos:[]).filter(a=>a?.publicado===true&&a.destinoFamilias===true&&(a.general===true||a.categoria===categoria));
  const visibles=noticias.filter(a=>filtro==='Todos'||(filtro==='Club'?a.general===true:a.general!==true));
  async function api(opciones){
   const token=await auth.currentUser?.getIdToken();
@@ -37,9 +37,9 @@ export default function PortalFamilias({categoria,partidos,avisos,gestion,abrir,
   const data=await api({method:'POST',body:JSON.stringify({...datos,id:intento.current.id})});
   intento.current={};return data;
  }
- async function leer(){try{const data=await api({method:'GET'});setBuzon(data.consultas);setEstado('');}catch{setEstado('No se pudo consultar el buzón.');}}
+ async function leer(){try{const data=await api({method:'GET'});setBuzon(Array.isArray(data.consultas)?data.consultas:[]);setEstado('');}catch{setEstado('No se pudo consultar el buzón.');}}
  return <details onToggle={e=>setAbierto(e.currentTarget.open)}><summary>Espacio de familias</summary>{abierto&&<>
- <h3>Mi resumen familiar</h3><p>{categoria||'Categoría pendiente'} · {agenda.length} partidos pendientes · {visibles.length} avisos familiares visibles</p>
+ <h3>Mi resumen familiar</h3><p>{categoria||'Categoría pendiente'} · {agenda.filter(p=>p.estado==='por-jugar').length} partidos pendientes · {visibles.length} avisos familiares visibles</p>
  <details><summary>Información y avisos</summary><CentroFamilias puedeVer categoriasPermitidas={categorias} avisos={visibles}/><button type="button" onClick={()=>abrir('avisos')}>Ver noticias del club</button></details>
  <details><summary>Preferencias de avisos</summary><label>Mostrar en este dispositivo <select value={filtro} onChange={e=>{const v=e.target.value;setFiltro(v);try{localStorage.setItem(clave,v);}catch{setEstado('Preferencia aplicada solo en esta sesión.');}}}>{['Todos','Club','Mi categoría'].map(v=><option key={v}>{v}</option>)}</select></label></details>
  <details><summary>Agenda familiar</summary><AgendaFamiliar puedeVer categoriasPermitidas={categorias} actividades={agenda}/><button type="button" onClick={()=>abrir('calendario')}>Abrir calendario completo</button></details>
