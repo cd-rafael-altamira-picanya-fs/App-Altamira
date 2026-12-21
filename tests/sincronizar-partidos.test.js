@@ -282,7 +282,7 @@ test('Benjamín J5 valida con la competición 905431808 y el grupo 905431813 de 
       codequipo:'904778052',nombre:'C.D. Rafael Altamira Picanya',posicion:'10',
       puntos:'0',jugados:'4',ganados:'0',empatados:'4',perdidos:'0',
       goles_a_favor:'0',goles_en_contra:'0'
-    }]
+    },...Array.from({length:9},(_,i)=>({codequipo:String(100000+i),nombre:'Equipo ficticio '+(i+1),posicion:String(i+1),puntos:'4',jugados:'4',ganados:'0',empatados:'4',perdidos:'0',goles_a_favor:'0',goles_en_contra:'0'}))]
   };
   t.mock.method(globalThis,'fetch',async url=>{
     const u=new URL(url);
@@ -298,6 +298,8 @@ test('Benjamín J5 valida con la competición 905431808 y el grupo 905431813 de 
   assert.equal(res.code,200,JSON.stringify(res.body));
   assert.equal(res.body.competicion,tabla.codigo_competicion);
   assert.equal(res.body.grupo,tabla.codigo_grupo);
-  assert.equal(res.body.clasificacion[0].posicion,10);
-  assert.equal(res.body.clasificacion[0].pts,0);
+  const altamira=res.body.clasificacion.find(f=>f.codigoEquipo==='904778052');
+  assert.ok(altamira);
+  assert.equal(altamira.posicion,10);
+  assert.equal(altamira.pts,0);
 });
