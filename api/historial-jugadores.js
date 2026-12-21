@@ -250,6 +250,20 @@ export default async function handler(req, res) {
   try {
     const { auth, db } = services();
 
+    // Proyección deportiva: nunca enviar contactos ni documentos completos a jugadores.
+    if(req.method==='GET' && req.query?.tipo==='plantilla-deportiva'){
+      const user=await authorizeAttendance(req,auth);
+      if(user.error || !(await perteneceClubPremios(db,user)))return res.status(403).json({error:'Acceso reservado a miembros autorizados del club.'});
+      const snap=await db.collection('plantilla').limit(1001).get();
+      if(snap.size>1000)return res.status(503).json({error:'No se pudo consultar la plantilla completa.'});
+      const plantilla=snap.docs.map(doc=>{
+        const j=doc.data();
+        return {id:doc.id,nombre:String(j.nombre||''),categoria:String(j.categoria||''),dorsal:String(j.dorsal||''),posicion:String(j.posicion||'')};
+      });
+      return res.status(200).json({ok:true,plantilla});
+    }
+
+
 
     // Fotografías privadas preasignadas: nunca se guardan en perfiles ni en plantilla.
     const operacionFotos=String(req.method==='POST'?req.body?.action||'':req.query?.tipo||'');
