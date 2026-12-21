@@ -13279,7 +13279,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   ))}
                 </div>
               </div>
-              <div className="calendario-club" style={{ display: 'grid', gap: 14, marginTop: 14 }}>
+              <div className="calendario-club" style={{ display: 'grid', gap: 14, marginTop: 14 }}><style>{`@media screen{.calendario-club{min-width:0}.calendario-club .card{min-width:0;border-radius:16px!important}.calendario-club .info-card-title{color:#f4d36a;letter-spacing:.015em}.calendario-club .btn-rsvp{min-height:42px;border-radius:10px}.calendario-club .btn-rsvp[aria-pressed=true]{border-color:#d4af37!important;box-shadow:inset 0 0 0 1px #d4af37}.calendario-club .partido-card{border-radius:14px!important;min-width:0;overflow-wrap:anywhere}.calendario-club .calendario-maps-link{display:inline-block;padding:8px 0;line-height:1.4}.calendario-club .category-pill{min-height:36px}.calendario-club button:focus-visible{outline:2px solid #f4d36a;outline-offset:2px}}`}</style>
                   <section className="card contraste-agenda-avisos" style={{ padding: 16, border: '1px solid rgba(202,170,53,.34)', borderRadius: 16, background: 'rgba(8,28,52,.88)' }}>
                     <div className="info-card-title"><Calendar size={18} /> Agenda próxima: {calendarioCategoriaFiltro === 'todo' ? 'Todo el club' : calendarioCategoriaFiltro}</div>
                     <p className="info-card-sub">{calendarioCategoriaFiltro === 'todo' ? 'Partidos de Benjamín, Alevín, Juvenil, Promoción Valenta y Copa Valenta, junto con entrenamientos y eventos publicados del club.' : `Partidos, entrenamientos y eventos de ${calendarioCategoriaFiltro}.`} Todo ordenado por fecha y hora.</p>
