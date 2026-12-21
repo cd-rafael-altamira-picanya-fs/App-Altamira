@@ -14062,6 +14062,41 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       {(['partidos-10','partidos-25','partidos-50','partidos-100'].includes(m.medallaId)) && <span style={{alignSelf:'center',fontSize:9,fontWeight:900,letterSpacing:.5,padding:'3px 8px',borderRadius:20,background:m.medallaId==='partidos-10'?'#9a5b32':m.medallaId==='partidos-25'?'#64748b':m.medallaId==='partidos-50'?'#b7791f':'#334155',color:'#fff'}}>{m.medallaId==='partidos-10'?'BRONCE':m.medallaId==='partidos-25'?'PLATA':m.medallaId==='partidos-50'?'ORO':'PLATINO'}</span>}
                       <div className="medallas-galeria-texto medallas-galeria-titulo" style={{textAlign:'center',fontWeight:900,marginTop:4}}>{info.nombre}</div>
                       <div className="medallas-galeria-texto medallas-galeria-jugador" style={{textAlign:'center',fontSize:12,fontWeight:750,marginTop:4}}>{m.jugadorNombre||m.nombre||'Jugador/a'}</div>
+                      {sesionIniciada&&!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false&&(()=>{
+                        const candidatos=plantilla.filter(p=>p.id&&String(p.id)===String(m.jugadorId||m.playerKey||''));
+                        if(candidatos.length!==1)return null;
+                        const j=candidatos[0];
+                        return <div style={{textAlign:'left'}}>{sesionIniciada && (
+                    <details style={{width:'100%',marginTop:8,borderTop:'1px solid rgba(202,170,53,.35)',paddingTop:8}}>
+                      <summary style={{color:'#f4d36a',fontWeight:700,cursor:'pointer'}}>Ver ficha deportiva</summary>
+                      <p>Categoría: {j.categoria || 'Sin asignar'} · Dorsal: {j.dorsal || 'Sin asignar'}</p>
+                      <p>Posición: {j.posicion || 'Sin asignar'}</p>
+                      <p>Goles acreditados en actas: {golesPorJugadorHistorial.get(String(j.id)) ?? 0}</p>
+                      <p>Goles acreditados esta temporada: {golesPorJugadorHistorial.temporadaActual.get(String(j.id)) ?? 0}</p>
+                      <h4 style={{color:'#f4d36a'}}>🏆 Premios y reconocimientos</h4>
+                      {(() => {
+                        const registros=[...(medallasDatos.registros||[]),...(medallasDatos.automaticas||[])];
+                        const vistos=new Set();
+                        const premios=registros.filter(m=>{
+                          if(!m||m.archivado||m.retirado||m.privado||m.visible===false||!m.medallaId||!j.id||String(m.jugadorId||m.playerKey||'')!==String(j.id))return false;
+                          const clave=String(m.id||[m.medallaId,m.temporada,m.fecha].join('|'));
+                          if(vistos.has(clave))return false;
+                          vistos.add(clave);return true;
+                        });
+                        return premios.length?<div>{premios.map((m,i)=><p key={i}>🏅 {CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId)?.nombre||'Reconocimiento'} · {m.temporada||'Sin temporada'}</p>)}</div>:<p>No hay reconocimientos disponibles para mostrar.</p>;
+                      })()}
+                      <h4 style={{color:'#f4d36a'}}>Trayectoria acreditada</h4>
+                      {(() => {
+                        const temporada=String(medallasDatos.temporadaActual || '2026/27');
+                        const datos=estadisticasCarnetActas(partidosEstadisticos,plantilla,j.id,temporada);
+                        return <div><strong>{temporada}</strong><p>Partidos acreditados: {datos?.actas ? datos.partidos : 'Sin datos suficientes'}</p><p>Máximo de goles en un partido: {datos?.maximoGoles ?? 'Sin datos suficientes'}</p><p>Partidos con tres o más goles: {datos?.maximoGoles != null ? datos.hatTricks : 'Sin datos suficientes'}</p><small>Según las actas oficiales disponibles.</small></div>;
+                      })()}
+
+                      {(golesPorJugadorHistorial.detallesTemporada.get(String(j.id)) || []).map((gol,i)=><div key={i}>{gol.fecha} · {gol.rival} · Minuto: {gol.minuto}</div>)}
+                    </details>
+                  )}</div>;
+                      })()}
+
                       <div className="medallas-galeria-texto medallas-galeria-categoria" style={{textAlign:'center',fontSize:10,marginTop:3}}>{m.categoria} · {m.temporada}</div>
                       {m.motivo && <p className="medallas-galeria-texto medallas-galeria-motivo" style={{fontSize:11,margin:'8px 0',textAlign:'center'}}>{m.motivo}</p>}
                       <div className="medallas-galeria-texto medallas-galeria-concesion" style={{fontSize:10,textAlign:'center'}}>{m.origen==='automatico'?'Conseguida automáticamente':'Concedida por '+(m.concedidoPor||'Entrenador/Directiva')}</div>
