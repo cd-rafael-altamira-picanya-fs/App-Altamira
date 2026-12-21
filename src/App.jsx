@@ -13816,7 +13816,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               {medallasDatos.salonFama.length ? (
                 <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))',gap:9,marginTop:13}}>
                   {medallasDatos.salonFama.map(j=>{
-                    const premios = Array.isArray(j.reconocimientos) ? j.reconocimientos : [];
+                    const premios = (Array.isArray(j.reconocimientos) ? j.reconocimientos : []).filter(p=>p&&!p.archivado&&!p.retirado&&!p.privado&&p.visible!==false);
                     return <article key={j.jugadorId} className="altamira-salon-fama-ficha" style={{background:'rgba(255,255,255,.97)',color:'#111827',borderRadius:11,padding:12,border:'1px solid rgba(202,170,53,.65)',minWidth:0}}>
                       <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:8}}>
                         <div style={{minWidth:0}}>
@@ -13827,6 +13827,13 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                         <span style={{fontSize:23,flexShrink:0}}>🏅</span>
                       </div>
                       <div style={{height:1,background:'#e2e8f0',margin:'9px 0'}}/>
+                      <details>
+                      <summary style={{color:'#102b4e',fontWeight:700,cursor:'pointer'}}>Ver ficha deportiva histórica</summary>
+                      <p>Categoría histórica: {j.categoria||'Sin datos'}</p>
+                      <p>Dorsal: {j.dorsal||'Sin datos'}</p>
+                      <p>Temporadas con reconocimientos: {[...new Set(premios.map(p=>p.temporada).filter(Boolean))].sort().join(', ')||'Sin datos'}</p>
+                      <p>Reconocimientos disponibles: {premios.length}</p>
+                      </details>
                       <strong style={{fontSize:11,color:'#102b4e'}}>Reconocimientos ({premios.length})</strong>
                       {premios.length ? (
                         <div style={{display:'grid',gap:6,marginTop:7}}>
