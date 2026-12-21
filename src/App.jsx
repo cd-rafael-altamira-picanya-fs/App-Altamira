@@ -13721,7 +13721,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                         <p>Actas con presencia identificada: {datos?.actas??'Sin datos suficientes'}</p>
                         <p>Goles de la temporada: {datos?.goles??'Sin datos suficientes'}</p>
                         <p>Media por partido confirmado: {datos?.mediaGolesConfirmados==null?'Sin datos suficientes':datos.mediaGolesConfirmados.toLocaleString('es-ES',{maximumFractionDigits:2})}</p>
-                        <p>Máximo de goles en un partido: {datos?.maximoGoles??'Sin datos suficientes'}</p>
+                        <p>Partidos con gol acreditados: {datos?.partidosConGol??'Sin datos suficientes'}</p><p>Máximo de goles en un partido: {datos?.maximoGoles??'Sin datos suficientes'}</p>
                         <p>Partidos con tres o más goles: {datos?.maximoGoles==null?'Sin datos suficientes':datos.hatTricks}</p>
                         </div><h4 style={{color:'#f4d36a'}}>Premios y reconocimientos</h4>{(() => {
                           const registros=[...(medallasDatos.registros||[]),...(medallasDatos.automaticas||[])];
@@ -16752,9 +16752,9 @@ function estadisticasCarnetActas(partidos,plantilla,jugadorId,temporada){
     const presenciaIdentificada=titulares.length+suplentes.length===1;
     if(!presenciaIdentificada&&!(goles>0))continue;
     const ficha=presenciaIdentificada?(titulares[0]||suplentes[0]):null;
-    const participo=Boolean(ficha&&!ficha.participacionEnRevision&&(ficha.participacion==='confirmada'||(titulares.length===1&&ficha.participacion!=='no_disputada')));
+    const participo=Boolean(goles>0||ficha&&!ficha.participacionEnRevision&&(ficha.participacion==='confirmada'||(titulares.length===1&&ficha.participacion!=='no_disputada')));
     // Un gol oficial identificado acredita el gol, incluso sin alineación disponible.
-    // No convierte automáticamente una participación dudosa en confirmada.
+    // Un gol oficial inequívoco acredita participación en ese partido.
     const fila={participo,presenciaIdentificada,goles,fecha,rival:String(p.rival||'')};
     if(vistos.has(id)&&JSON.stringify(vistos.get(id))!==JSON.stringify(fila))conflictos.add(id);
     else vistos.set(id,fila);
@@ -16764,7 +16764,7 @@ function estadisticasCarnetActas(partidos,plantilla,jugadorId,temporada){
   const maximo=validas.length?Math.max(...validas.map(([,v])=>v.goles)):null;
   const confirmados=filas.filter(f=>f.participo);
   const coberturaCompleta=confirmados.length>0&&confirmados.every(f=>f.goles!==null);
-  return {mediaGolesConfirmados:coberturaCompleta?confirmados.reduce((n,f)=>n+f.goles,0)/confirmados.length:null,partidosConGol:coberturaCompleta?confirmados.filter(f=>f.goles>0).length:null,actas:filas.filter(f=>f.presenciaIdentificada).length,partidos:confirmados.length,goles:filas.some(f=>f.goles!==null)?filas.reduce((n,f)=>n+(f.goles??0),0):null,maximoGoles:maximo,hatTricks:validas.filter(([,v])=>v.goles>=3).length,evidencias:validas.filter(([,v])=>v.goles===maximo).map(([id,v])=>({id,...v}))};
+  return {mediaGolesConfirmados:coberturaCompleta?confirmados.reduce((n,f)=>n+f.goles,0)/confirmados.length:null,partidosConGol:validas.length?validas.filter(([,f])=>f.goles>0).length:null,actas:filas.filter(f=>f.presenciaIdentificada).length,partidos:confirmados.length,goles:filas.some(f=>f.goles!==null)?filas.reduce((n,f)=>n+(f.goles??0),0):null,maximoGoles:maximo,hatTricks:validas.filter(([,v])=>v.goles>=3).length,evidencias:validas.filter(([,v])=>v.goles===maximo).map(([id,v])=>({id,...v}))};
 }
 function ComprobadorCarnetAltamira(){
   const [codigo,setCodigo]=React.useState('');
