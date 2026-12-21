@@ -17,6 +17,9 @@ jobs:
       - name: Validar sintaxis de todas las API
         run: for file in api/*.js; do node --check "$file"; done
       - run: npm run build
+      - name: Auditoría técnica Altamira punto 50
+        if: github.ref == 'refs/heads/pruebas'
+        run: node scripts/auditoria-altamira-50.mjs
       - run: node --test tests/sincronizar-partidos.test.js
       - name: Probar serialización y restauración tipada de Firestore
         run: npm run test:backup
