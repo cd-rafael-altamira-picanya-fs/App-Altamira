@@ -8931,6 +8931,7 @@ export default function App() {
     let erroresActas = 0;
     let jornadasReutilizadas=0, actasReutilizadas=0, actasRecuperadas=0, actasParciales=0, actasPendientes=0;
     let errorGuardado=false;
+    const publicarContadores=()=>setProgresoRankingActas(prev=>prev?({...prev,jornadasRevisadas:bloquesCompletados,jornadasReutilizadas,actasReutilizadas,actasRecuperadas,actasParciales,actasPendientes,errores:jornadasConError+erroresActas}):prev);
     const detallesErrores=[], detallesParciales=[];
     const describirParcial=p=>detallesParciales.push('Acta '+p.codActa+' · J'+p.jornada+' · '+describirPendientesActaFfcv(p));
     const guardarResultados = () => {
@@ -8941,7 +8942,8 @@ export default function App() {
     try {
       // Reutilizar jornadas válidas recientes, y consultar por separado las pendientes.
       for (let inicio = 1; inicio <= limite; inicio += 1) {
-        setProgresoRankingActas({categoria:categoriaConsultada,jornada:inicio,total:limite});
+        setProgresoRankingActas(prev=>({...prev,categoria:categoriaConsultada,jornada:inicio,total:limite}));
+        publicarContadores();
         if(!forzar && reutilizarJornadaFfcv(nuevos[prefijo+'-'+inicio])){jornadasReutilizadas++;ultimaJornadaConPartidos=inicio;continue;}
         if(desdeCompleta)setProgresoActasCompleto(prev=>({...prev,detalle:'Jornada '+inicio+'/'+limite}));
         const jornadasBloque = [inicio];
@@ -9075,7 +9077,9 @@ export default function App() {
         actasPendientes+=cola.aplazadas.length+cola.enEspera.length;
         for(const {p} of cola.sinCodigo){erroresActas++;detallesErrores.push('Jornada '+p.jornada+': sin código de acta');}
         for(const {p,codigo} of cola.conflictos){erroresActas++;detallesErrores.push('Acta '+codigo+' · J'+p.jornada+': código asociado a encuentros distintos; no se mezcla.');}
+        publicarContadores();
         for(let i=0;i<pendientes.length;i++){
+          setProgresoRankingActas(prev=>prev?({...prev,actaActual:i+1,totalActas:pendientes.length}):prev);
           const {clave,p,codigo}=pendientes[i];
           if(desdeCompleta)setProgresoActasCompleto(prev=>({...prev,detalle:'Acta '+(i+1)+'/'+pendientes.length}));
           try{
@@ -9099,6 +9103,7 @@ export default function App() {
               guardarResultados();
             }
           }
+          publicarContadores();
         }
       }
       if (bloquesCompletados+jornadasReutilizadas > 0 && nuevos[prefijo + '-1']) {
@@ -12685,7 +12690,11 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                           <div>{progresoActasCompleto.categoria} · {progresoActasCompleto.detalle||"Consultando datos oficiales…"}</div>
                           <progress aria-label="Fases de sincronización finalizadas" max={11} value={progresoActasCompleto.completadas||0} style={{width:"100%",accentColor:"#e9c873"}}/>
                           <small>{progresoActasCompleto.completadas||0}/11 fases finalizadas · {Math.floor((progresoActasCompleto.completadas||0)*100/11)} %</small>
-                          {progresoRankingActas&&<div><small>Jornada en consulta: {progresoRankingActas.jornada}/{progresoRankingActas.total}</small></div>}
+                          {progresoRankingActas&&<div><small>Jornada en consulta: {progresoRankingActas.jornada}/{progresoRankingActas.total}</small>
+                            {progresoRankingActas.totalActas>0&&<div>Acta en consulta: {progresoRankingActas.actaActual}/{progresoRankingActas.totalActas}</div>}
+                            <div style={{fontSize:12,marginTop:6}}>Jornadas revisadas: {progresoRankingActas.jornadasRevisadas||0} · Reutilizadas: {progresoRankingActas.jornadasReutilizadas||0}</div>
+                            <div style={{fontSize:12}}>Actas recuperadas: {progresoRankingActas.actasRecuperadas||0} · Reutilizadas: {progresoRankingActas.actasReutilizadas||0} · Parciales: {progresoRankingActas.actasParciales||0} · Aplazadas o en espera: {progresoRankingActas.actasPendientes||0} · Errores: {progresoRankingActas.errores||0}</div>
+                          </div>}
                         </div>}<div className="subtabs section-switcher partidos-subtabs">
               <button
                 type="button"
