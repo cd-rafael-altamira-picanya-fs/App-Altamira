@@ -7097,10 +7097,8 @@ export default function App() {
 
   const areaDirectivaActual = AREAS_GESTION_DIRECTIVA[perfilSubtab];
   const [generoPerfilesTab, setGeneroPerfilesTabState] = useState(() => { try { const v=sessionStorage.getItem('cdra_genero_perfiles') || localStorage.getItem('cdra_genero_perfiles'); return ['masculina','femenina'].includes(v) ? v : 'masculina'; } catch { return 'masculina'; } });
-  const [isAdmin, setIsAdmin] = useState(() => {
-    try { return sessionStorage.getItem('cdra_admin_activa') === '1'; }
-    catch (error) { console.warn('No se pudo leer el estado local de Directiva.', error); return false; }
-  });
+  // Los permisos de gestión nunca se restauran desde el almacenamiento local.
+  const [isAdmin, setIsAdmin] = useState(false);
   useEffect(() => {
     if (tab !== 'perfil' || !areaDirectivaActual || !isAdmin || !['directiva','dani','sergio'].includes(perfil?.gestionProfileId)) return;
     setFormAreaDirectiva({}); setEditandoRegistroArea('');
@@ -7191,21 +7189,9 @@ export default function App() {
     deduplicarPerfilesLista(leerListaLocal('cdra_perfiles_club', []))
   );
 
-  const [sesionIniciada, setSesionIniciada] = useState(() => {
-    // Una marca de sesión antigua no debe bloquear el acceso público.
-    // Solo se restaura automáticamente si el perfil guardado está completo.
-    try {
-      if (sessionStorage.getItem('cdra_sesion_activa') !== '1') return false;
-      const perfilGuardado = JSON.parse(sessionStorage.getItem('cdra_perfil') || 'null');
-      return Boolean(perfilGuardado && typeof perfilGuardado === 'object' && (
-        esRolSinDorsal(perfilGuardado.rol) ||
-        perfilJugadorCompleto(perfilGuardado)
-      ));
-    } catch (error) {
-      console.warn('No se pudo restaurar la sesión local; se mostrará el acceso público.', error);
-      return false;
-    }
-  });
+  // La identidad almacenada no prueba que sea la cuenta actual de Firebase.
+  const [sesionIniciada, setSesionIniciada] = useState(false);
+  const accesoEnCursoRef = useRef(false);
 
   const [medallasDatos, setMedallasDatos] = useState({ registros: [], automaticas: [], salonFama: [], temporadaActual: '2026/27' });
   const [medallasCargando, setMedallasCargando] = useState(false);
@@ -7435,11 +7421,13 @@ export default function App() {
     if (sesionIniciada) return;
     let cancelado = false;
     const cancelarEscucha = onAuthStateChanged(auth, async usuario => {
-      if (!usuario?.emailVerified || !usuario.email || cancelado) return;
+      if (!usuario?.emailVerified || !usuario.email || cancelado || accesoEnCursoRef.current) return;
       try {
         const correo = usuario.email.trim().toLowerCase();
+        // La cuenta compartida nunca representa a un jugador, aunque exista una ficha antigua con su UID.
+        if (correo === 'texterdgc@gmail.com') return;
         const snap = await getDocs(query(collection(db, 'perfiles'), where('authUid', '==', usuario.uid), limit(2)));
-        if (cancelado || auth.currentUser?.uid !== usuario.uid || snap.size !== 1) return;
+        if (cancelado || accesoEnCursoRef.current || auth.currentUser?.uid !== usuario.uid || snap.size !== 1) return;
         const docPerfil = snap.docs[0];
         const ficha = docPerfil.data();
         if (ficha.rol !== 'Jugador' || ficha.gestionProfileId || ficha.esReservaDirectiva || String(ficha.correo || '').trim().toLowerCase() !== correo) return;
@@ -7459,39 +7447,59 @@ export default function App() {
     return () => { cancelado = true; cancelarEscucha(); };
   }, [sesionIniciada]);
 
-  // Recuperar la sesión de gestión en una pestaña nueva únicamente tras validación del servidor.
+  // La cuenta compartida restaura Firebase, pero no el perfil operativo anterior.
+  // Tanto una recarga como un acceso nuevo deben pasar por el selector y la clave individual.
+  const abrirSelectorGestion = async (usuario, sigueVigente = () => true) => {
+    const correo = String(usuario?.email || '').trim().toLowerCase();
+    if (!usuario?.emailVerified || correo !== 'texterdgc@gmail.com') throw new Error('Cuenta del club no verificada.');
+    const vigente = () => sigueVigente() && auth.currentUser?.uid === usuario.uid;
+    const token = await usuario.getIdToken();
+    if (!vigente()) return;
+    const consultar = action => fetch('/api/gestion-perfil-auth', {
+      method: 'POST', credentials: 'same-origin', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ action })
+    });
+    // Elimina solo la sesión operativa previa, no la cuenta ni los datos del club.
+    const anterior = await consultar('logout');
+    if (!vigente()) return;
+    if (!anterior.ok) throw new Error('No se pudo cerrar el perfil anterior de forma segura.');
+    const respuesta = await consultar('list-profiles');
+    const datos = await respuesta.json();
+    if (!vigente()) return;
+    if (!respuesta.ok || !datos.ok || !Array.isArray(datos.perfiles) || !datos.perfiles.length) {
+      throw new Error(datos.error || 'No se pudieron recuperar los perfiles de gestión.');
+    }
+    guardarLocalSeguro('cdra_sesion_activa', '0');
+    localStorage.removeItem('cdra_admin_activa'); sessionStorage.removeItem('cdra_admin_activa');
+    setIsAdmin(false);
+    setPerfil({ nombre: '', correo, rol: '', pinUsuario: '' });
+    setPerfilGestionPendiente(null);
+    setClaveGestionInput('');
+    setErrorGestionAuth('');
+    setForzarCambioClaveGestion(false);
+    setModoRegistroJugador(false);
+    setMostrarAccesoPublico(true);
+    setTab('inicio');
+    setSelectorPerfilesGestion({
+      disponibles: datos.perfiles,
+      pendientes: Array.isArray(datos.pendientes) ? datos.pendientes : [],
+      uid: usuario.uid, correo
+    });
+  };
+
   useEffect(() => {
     if (sesionIniciada) return;
     let cancelado = false;
     const cancelarEscucha = onAuthStateChanged(auth, async usuario => {
-      if (!usuario || cancelado) return;
+      if (!usuario?.emailVerified || String(usuario.email || '').trim().toLowerCase() !== 'texterdgc@gmail.com' || cancelado || accesoEnCursoRef.current) return;
       try {
-        const token = await usuario.getIdToken();
-        const consultar = action => fetch('/api/gestion-perfil-auth', {
-          method: 'POST', credentials: 'same-origin', cache: 'no-store',
-          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-          body: JSON.stringify({ action })
-        });
-        const respuesta = await consultar('status');
-        if (!respuesta.ok || cancelado) return;
-        const estado = await respuesta.json();
-        if (!estado.ok || estado.mustChangePassword !== false || !['directiva','dani','sergio'].includes(estado.profileId)) return;
-        const lista = await consultar('list-profiles');
-        if (!lista.ok || cancelado) return;
-        const datos = await lista.json();
-        const ficha = datos.perfiles?.find(p => p.gestionProfileId === estado.profileId);
-        if (!ficha || cancelado || auth.currentUser?.uid !== usuario.uid) return;
-        const restaurado = { ...ficha, authUid: usuario.uid, correo: usuario.email, pinUsuario: '', esReservaDirectiva: true, gestionProfileId: estado.profileId };
-        guardarLocalSeguro('cdra_perfil', restaurado);
-        guardarLocalSeguro('cdra_sesion_activa', '1');
-        guardarLocalSeguro('cdra_admin_activa', '1');
-        setPerfil(restaurado);
-        setForzarCambioClaveGestion(false);
-        setForzarOnboarding(false);
-        setIsAdmin(true);
-        setSesionIniciada(true);
-      } catch {
-        // Sin validación positiva no se concede acceso.
+        await abrirSelectorGestion(usuario, () => !cancelado && !accesoEnCursoRef.current);
+      } catch (error) {
+        if (!cancelado && !accesoEnCursoRef.current && auth.currentUser?.uid === usuario.uid) {
+          setMostrarAccesoPublico(true);
+          mostrarAlerta(error.message || 'No se pudieron recuperar los perfiles de gestión.');
+        }
       }
     });
     return () => { cancelado = true; cancelarEscucha(); };
@@ -9359,6 +9367,8 @@ export default function App() {
  
     // Las cuentas nuevas se autentican siempre mediante Firebase Authentication.
     if (idIntroducido.includes('@')) {
+      if (accesoEnCursoRef.current) return;
+      accesoEnCursoRef.current = true;
       try {
         const credencial = await signInWithEmailAndPassword(auth, idIntroducido, pinIntroducido);
         await reload(credencial.user);
@@ -9371,24 +9381,7 @@ export default function App() {
 
         // Cuenta común de gestión: una autenticación segura y selección del perfil operativo.
         if (idIntroducido === 'texterdgc@gmail.com') {
-          const token = await credencial.user.getIdToken();
-          const respuesta = await fetch('/api/gestion-perfil-auth', {
-            method: 'POST', credentials: 'same-origin', cache: 'no-store',
-            headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ action: 'list-profiles' })
-          });
-          const datos = await respuesta.json();
-          if (!respuesta.ok || !datos.ok || !Array.isArray(datos.perfiles) || datos.perfiles.length === 0) {
-            mostrarAlerta(datos.error || 'No se pudieron recuperar los perfiles de gestión.');
-            return;
-          }
-          const disponibles = datos.perfiles;
-          setSelectorPerfilesGestion({
-            disponibles,
-            pendientes: Array.isArray(datos.pendientes) ? datos.pendientes : [],
-            uid: credencial.user.uid,
-            correo: idIntroducido
-          });
+          await abrirSelectorGestion(credencial.user);
           return;
         }
 
@@ -9437,7 +9430,11 @@ export default function App() {
           mostrarAlerta(mensajes[error?.code] || 'No se pudo iniciar sesión con Firebase. Comprueba tus datos e inténtalo de nuevo.');
           return;
         }
+        // La cuenta compartida tampoco puede usar el acceso antiguo por PIN.
+        if (idIntroducido === 'texterdgc@gmail.com') { mostrarAlerta('La cuenta del club requiere autenticación de Firebase.'); return; }
         // Si no existe en Firebase, se permite continuar con el acceso antiguo por PIN.
+      } finally {
+        accesoEnCursoRef.current = false;
       }
     }
 
@@ -9458,6 +9455,9 @@ export default function App() {
       pinIntroducido === pinDirectiva || pinIntroducido === PIN_DIRECTIVA_INICIAL;
 
     if (coincidenciaIdentidad) {
+      if (String(coincidenciaIdentidad.correo || '').trim().toLowerCase() === 'texterdgc@gmail.com') {
+        mostrarAlerta('La cuenta del club requiere elegir un perfil de gestión.'); return;
+      }
       const esCuentaDirectiva =
         coincidenciaIdentidad.rol === 'Directiva' ||
         coincidenciaIdentidad.nombre.trim().toLowerCase() === 'directiva';
@@ -9978,7 +9978,11 @@ export default function App() {
 
   const handleCerrarSesion = () => {
     fetch('/api/gestion-perfil-auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout' }) }).catch(() => {});
-    signOut(auth).catch(() => {});
+    accesoEnCursoRef.current = true;
+    signOut(auth).catch(() => {}).finally(() => { accesoEnCursoRef.current = false; });
+    setSelectorPerfilesGestion(null);
+    setPerfilGestionPendiente(null);
+    setForzarCambioClaveGestion(false);
     localStorage.removeItem('cdra_sesion_activa'); sessionStorage.removeItem('cdra_sesion_activa');
     localStorage.removeItem('cdra_admin_activa'); sessionStorage.removeItem('cdra_admin_activa');
     localStorage.removeItem('cdra_perfil'); sessionStorage.removeItem('cdra_perfil');
@@ -11505,17 +11509,21 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                     const profileId = perfilGestionPendiente.gestionProfileId || ids[norm];
                     if (!['directiva','dani','sergio'].includes(profileId)) { setErrorGestionAuth('Perfil de gestión no válido. Vuelve al selector.'); return; }
                     if (!claveGestionInput) { setErrorGestionAuth('Introduce tu contraseña personal.'); return; }
-                    const firebaseToken = await auth.currentUser?.getIdToken();
-                    const response = await fetch('/api/gestion-perfil-auth',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(firebaseToken||'')},body:JSON.stringify({action:'login',profileId,password:claveGestionInput})});
+                    const usuario = auth.currentUser;
+                    if (!usuario || usuario.uid !== selectorPerfilesGestion?.uid || String(usuario.email || '').trim().toLowerCase() !== 'texterdgc@gmail.com') { setErrorGestionAuth('La cuenta del club ha cambiado. Vuelve a iniciar sesión.'); return; }
+                    const firebaseToken = await usuario.getIdToken();
+                    const response = await fetch('/api/gestion-perfil-auth',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Authorization':'Bearer '+firebaseToken},body:JSON.stringify({action:'login',profileId,password:claveGestionInput})});
                     const data = await response.json().catch(()=>null);
                     if(!response.ok || !data?.ok) {
                       setErrorGestionAuth(typeof data?.error === 'string' ? data.error : 'No se pudo validar el acceso (HTTP '+response.status+').');
                       return;
                     }
-                    const perfilGestion = {...perfilGestionPendiente,authUid:selectorPerfilesGestion?.uid||auth.currentUser?.uid,correo:'texterdgc@gmail.com',pinUsuario:'',esReservaDirectiva:true,gestionProfileId:profileId};
+                    if (auth.currentUser?.uid !== usuario.uid || data.profileId !== profileId) { setErrorGestionAuth('La identidad del perfil no coincide. Vuelve al selector.'); return; }
+                    const perfilGestion = {...perfilGestionPendiente,nombre:data.nombre,rol:data.rol,authUid:usuario.uid,correo:'texterdgc@gmail.com',pinUsuario:'',esReservaDirectiva:true,gestionProfileId:profileId};
                     setPerfil(perfilGestion); if(['directiva','dani','sergio'].includes(profileId)) setPerfilSubtab('panel-directiva'); else setPerfilSubtab('mi-perfil'); guardarLocalSeguro('cdra_perfil',perfilGestion); guardarLocalSeguro('cdra_sesion_activa',data.mustChangePassword?'0':'1');
-                    if(['directiva','dani','sergio'].includes(profileId)) guardarLocalSeguro('cdra_admin_activa','1'); else localStorage.removeItem('cdra_admin_activa'); sessionStorage.removeItem('cdra_admin_activa');
-                    setIsAdmin(['directiva','dani','sergio'].includes(profileId)); setSesionIniciada(!data.mustChangePassword); setForzarOnboarding(false);
+                    const autorizado = !data.mustChangePassword && ['directiva','dani','sergio'].includes(profileId);
+                    if(autorizado) guardarLocalSeguro('cdra_admin_activa','1'); else { localStorage.removeItem('cdra_admin_activa'); sessionStorage.removeItem('cdra_admin_activa'); }
+                    setIsAdmin(autorizado); setSesionIniciada(!data.mustChangePassword); setForzarOnboarding(false);
                     setCorreoPendienteVerificacion(''); setPinLoginInput(''); setSelectorPerfilesGestion(null); setPerfilGestionPendiente(null); setClaveGestionInput('');
                     setForzarCambioClaveGestion(Boolean(data.mustChangePassword));
                     if(!data.mustChangePassword) irAAvisosAlEntrar();
