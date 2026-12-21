@@ -13703,6 +13703,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
 
             {ligaSubtab === 'goles' && (
               <div>
+                {goleadoresOrdenados.length>0&&<section aria-label="Podio de goleadores" style={{padding:12,marginBottom:12,border:'1px solid #caaa35',borderRadius:16,background:'linear-gradient(145deg,#193c65,#0a1d38)',color:'#fff'}}><h3 style={{textAlign:'center',color:'#f4d36a',margin:'0 0 12px'}}>🏆 Podio Pichichi</h3><div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:6,alignItems:'end'}}>{goleadoresOrdenados.slice(0,3).map((j,i)=><div key={j.id} style={{textAlign:'center',padding:'8px 4px',minWidth:0,border:'1px solid '+['#d4af37','#bfc9d5','#cd9564'][i],borderRadius:10}}><div aria-hidden="true" style={{fontSize:24}}>{['🥇','🥈','🥉'][i]}</div><strong style={{display:'block',overflowWrap:'anywhere',fontSize:12}}>{j.nombre}</strong><div style={{color:'#f4d36a',fontSize:22,fontWeight:800}}>{j.goles}</div><small>Goles en actas</small></div>)}</div><p style={{fontSize:11,textAlign:'center',margin:'8px 0 0'}}>Clasificación según goles acreditados. Fichas deportivas debajo.</p></section>}
                 {goleadoresOrdenados.length === 0 ? (
                   <div className="card empty-state-card liga-goleador-card">Todavía no hay goles registrados en las actas de {categoriaActiva}.</div>
                 ) : goleadoresOrdenados.map((j, idx) => (
