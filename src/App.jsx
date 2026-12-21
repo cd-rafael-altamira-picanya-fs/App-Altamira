@@ -5673,6 +5673,23 @@ const gruposCalendarioFfcv = {
   copa: {equipo:'26848', grupo:'908272186', total:5, id:'ffcv_26848_copa'}
 };
 
+function ladoAltamiraParaPodio(partido) {
+  const categoria = normalizarCategoria(partido.categoria || '');
+  const clave = categoria === 'promocion valenta' ? 'valenta' : categoria === 'copa valenta' ? 'copa' : categoria;
+  const codigo = gruposCalendarioFfcv[clave]?.equipo;
+  const local = String(partido.codEquipoLocal || '').trim();
+  const visitante = String(partido.codEquipoVisitante || '').trim();
+  if (codigo && (local === codigo || visitante === codigo)) {
+    if (local === visitante) return null;
+    return local === codigo ? 'local' : 'visitante';
+  }
+  const nombreLocal = esNombreEquipoAltamira(partido.local || '');
+  const nombreVisitante = esNombreEquipoAltamira(partido.visitante || '');
+  if (nombreLocal === nombreVisitante) return null;
+  if (codigo && (nombreLocal ? local : visitante)) return null;
+  return nombreLocal ? 'local' : 'visitante';
+}
+
 async function calendarioGrupoFfcv(categoria, anteriores, lecturas, progreso) {
   const cat = normalizarCategoria(categoria);
   const clave = cat === 'promocion valenta' ? 'valenta' : cat === 'copa valenta' ? 'copa' : cat;
@@ -10859,7 +10876,8 @@ export default function App() {
     const nombresOficiales = new Map();
     for (const p of partidosDeCategoria) {
       if (normalizarCategoria(p.categoria || '') !== categoriaSeleccionada) continue;
-      const lado = String(p.condicion || '').toLowerCase() === 'visitante' ? 'visitante' : 'local';
+      const lado = ladoAltamiraParaPodio(p);
+      if (!lado || !Array.isArray(p.goleadores?.[lado])) continue;
       for (const g of p.goleadores[lado]) {
         const n = String(g.nombre || '').trim();
         if (n) nombresOficiales.set(normalizarNombreGol(n).split(' ').sort().join(' '), n);
@@ -10879,7 +10897,8 @@ export default function App() {
       const actaRespaldo = obtenerActaRespaldoPorCategoria(partido);
       const goleadores = partido.goleadores;
       const repeticiones = new Map();
-      const ladoClub = String(partido.condicion || '').toLowerCase() === 'visitante' ? 'visitante' : 'local';
+      const ladoClub = ladoAltamiraParaPodio(partido);
+      if (!ladoClub || !Array.isArray(partido.goleadores?.[ladoClub])) continue;
       const identidadActa = String(partido.codActa || partido.urlPartido || partido.id || '').trim();
       const identidadPartido = identidadActa || [
         normalizarCategoria(partido.categoria),
