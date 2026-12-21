@@ -10625,7 +10625,7 @@ export default function App() {
     const particulas = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'van', 'von']);
     const tokensNombre = (valor) => normalizarNombre(valor).split(' ').filter(Boolean);
     const categoriaCompatible = (a, b) => normalizarCategoria(a) === normalizarCategoria(b);
-    const resolverJugador = (nombreGol, categoria) => {
+    const resolverJugador = (nombreGol, categoria, dorsal) => {
       const tokensGol = tokensNombre(nombreGol);
       const iniciales = tokensGol.filter(token => token.length === 1);
       const palabras = tokensGol.filter(token => token.length > 1 && !particulas.has(token));
@@ -10634,7 +10634,7 @@ export default function App() {
         const tokensFicha = tokensNombre(jugador.nombre);
         const fichaCompleta = tokensFicha.join(' ');
         const golCompleto = tokensGol.join(' ');
-        if (fichaCompleta === golCompleto) return true;
+        if (fichaCompleta === golCompleto || [...tokensFicha].sort().join(' ') === [...tokensGol].sort().join(' ')) return true;
         const apellidosCoinciden = palabras.every(token => tokensFicha.includes(token));
         const inicialesCoinciden = iniciales.every(inicial =>
           tokensFicha.some(token => token.startsWith(inicial))
@@ -10642,7 +10642,7 @@ export default function App() {
         return apellidosCoinciden && inicialesCoinciden;
       };
       const candidatos = plantilla.filter(jugador =>
-        categoriaCompatible(jugador.categoria, categoria) && coincideNombre(jugador)
+        categoriaCompatible(jugador.categoria, categoria) && coincideNombre(jugador) && (!dorsal || !jugador.dorsal || normalizarDorsal(dorsal)===normalizarDorsal(jugador.dorsal))
       );
       if (candidatos.length === 1) return candidatos[0];
       if (candidatos.length > 1) return null;
@@ -10697,7 +10697,7 @@ export default function App() {
         if (!gol || gol.ownGoal) continue;
         const nombreGol = String(gol.nombre || '').trim();
         if (!nombreGol) continue;
-        const jugador = resolverJugador(nombreGol, partido.categoria);
+        const jugador = resolverJugador(nombreGol, partido.categoria, gol.dorsal);
         if (!jugador) continue;
         const clave = String(jugador.id || normalizarNombre(jugador.nombre));
         const minutosTexto = String(gol.minutos || '').trim();
@@ -10765,14 +10765,15 @@ export default function App() {
     const jugadoresCategoria = plantilla.filter((jugador) =>
       normalizarCategoria(jugador.categoria) === categoriaSeleccionada
     );
-    const resolverFichaActual = (nombreGol) => {
+    const resolverFichaActual = (nombreGol, dorsal) => {
       const tokensGol = tokensNombre(nombreGol);
       const palabras = tokensGol.filter((token) => token.length > 1 && !particulas.has(token));
       const iniciales = tokensGol.filter((token) => token.length === 1);
       if (palabras.length<2) return null;
       const candidatos = jugadoresCategoria.filter((jugador) => {
+        if(dorsal && jugador.dorsal && normalizarDorsal(dorsal)!==normalizarDorsal(jugador.dorsal)) return false;
         const tokensFicha = tokensNombre(jugador.nombre);
-        if (tokensFicha.join(' ') === tokensGol.join(' ')) return true;
+        if (tokensFicha.join(' ') === tokensGol.join(' ') || [...tokensFicha].sort().join(' ') === [...tokensGol].sort().join(' ')) return true;
         return palabras.every((token) => tokensFicha.includes(token)) &&
           iniciales.every((inicial) => tokensFicha.some((token) => token.startsWith(inicial)));
       });
@@ -10824,7 +10825,7 @@ export default function App() {
         if (!nombre) continue;
         const mismaCategoria = normalizarCategoria(partido.categoria) === categoriaSeleccionada;
         const nombreCanonico = mismaCategoria ? resolverNombreOficial(nombre) : nombre;
-        let ficha = mismaCategoria ? (resolverFichaActual(nombreCanonico) || resolverFichaActual(nombre)) : null;
+        let ficha = mismaCategoria ? (resolverFichaActual(nombreCanonico,gol.dorsal) || resolverFichaActual(nombre,gol.dorsal)) : null;
         if (!mismaCategoria) {
           // Solo conservar el historial previo de una ficha con nombre completo único.
           const tokens = tokensNombre(nombre).sort();
