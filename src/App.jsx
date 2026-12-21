@@ -11387,7 +11387,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
         </header>
         <main className="container">
           <section className="home-hero">
-            <div className="home-hero-inner">
+            <div className="home-hero-inner"><style>{`@media screen{.home-hero .home-quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:16px 0}.home-hero .home-quick-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:88px;padding:10px 5px;border:1px solid #caaa35;border-radius:14px;background:linear-gradient(145deg,#244b76,#0c1f3b);color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;font-weight:800;white-space:normal;overflow-wrap:anywhere}.home-hero .home-quick-grid button:focus-visible{outline:2px solid #fff;outline-offset:2px}}`}</style>
               <div className="home-eyebrow">FÚTBOL SALA · PICANYA</div>
               <h2>C.D. Rafael Altamira <span>Picanya</span></h2>
               <p className="home-description">
@@ -12580,7 +12580,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             <div className="home-hero-inner">
               <div className="home-eyebrow">FÚTBOL SALA · PICANYA</div>
               <h2>C.D. Rafael Altamira <span>Picanya</span></h2>
-              <p className="home-description"><strong>Bienvenido al C.D. Rafael Altamira Picanya.</strong><br /><br />
+              <div className="home-quick-grid" aria-label="Accesos deportivos rápidos">{[['⚽','Próximos partidos','partidos'],['🏆','Resultados','marcadores'],['📅','Calendario','calendario']].map(([icono,nombre,vista])=><button type="button" key={vista} onClick={()=>{setPartidosSubtab(vista);setTab('partidos');}}><span aria-hidden="true" style={{fontSize:26}}>{icono}</span>{nombre}</button>)}<button type="button" onClick={()=>setTab('premios')}><span aria-hidden="true" style={{fontSize:26}}>🏅</span>Premios</button></div><p className="home-description"><strong>Bienvenido al C.D. Rafael Altamira Picanya.</strong><br /><br />
                 Aquí tienes toda la actualidad del club: próximos partidos, resultados, clasificación, plantilla, noticias y mucho más.<br /><br />
                 Si formas parte del equipo, accede a tu espacio privado para jugadores y cuerpo técnico.<br /><br />
                 Y si eres colaborador, apoyas nuestro proyecto o te gustaría formar parte de nuestro club, gracias por acercarte a nosotros y ayudarnos a seguir creciendo. ¡Este club también es vuestro!<br /><br />
