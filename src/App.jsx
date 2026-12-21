@@ -1,4 +1,5 @@
 import './marcador-manual.css';
+import './directiva-acordeon.css';
 import { crearControlAusencia } from './sesion-ausencia.js';
 import { compararJugadorRanking } from './ranking-oficial-ffcv.js';
 import { coincideEquipoFederativoFfcv, identidadCompatibleEncuentroFfcv, categoriaFederativaFfcv } from './identidad-ffcv.js';
@@ -19,6 +20,19 @@ import { SISTEMAS_PIZARRA, crearPizarra, moverFicha, registrarCambioPizarra, des
 import { convocatoriaCompatible } from '../server/convocatorias.js';
 import { fechaPremiosISO, hoyPremios } from './premios-colectivos.js';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+
+
+// Los apartados se pliegan sin desmontar formularios ni alterar sus permisos o datos.
+function SeccionDirectiva({titulo, icono, children}) {
+  return (
+    <details className="directiva-acordeon">
+      <summary className="directiva-acordeon-titulo">
+        <span className="directiva-acordeon-etiqueta">{icono}{titulo}</span>
+      </summary>
+      <div className="directiva-acordeon-contenido">{children}</div>
+    </details>
+  );
+}
 
 function SelectorNacimientoAltamira({value,onChange,id='fecha-nacimiento-registro'}) {
   const [partes,setPartes]=React.useState(()=>value?value.split('-'):['','','']);
@@ -14762,6 +14776,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
 
             {perfilSubtab === 'panel-directiva' && isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && (
               <section className="gestion-colaboraciones-panel">
+                <SeccionDirectiva titulo="Certificados y justificantes internos">
                 <section className="card form-box">
                   <div className="info-card-title">Certificados y justificantes internos</div>
                   <p className="info-card-sub">Genera un borrador de pertenencia al club a partir de un perfil registrado. Revisa y firma el documento antes de entregarlo.</p>
@@ -14795,17 +14810,39 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     <button className="btn-primary" type="submit">Descargar borrador</button><button className="btn-rsvp" type="submit" value="pdf">Imprimir / guardar como PDF</button>
                   </form>
                 </section>
+                </SeccionDirectiva>
+                <SeccionDirectiva titulo="Auditoría privada de seguridad" icono={<Shield size={19} aria-hidden="true" />}>
                 <PanelAuditoriaPrivada />
+                </SeccionDirectiva>
+                <SeccionDirectiva titulo="Copias de seguridad deportivas" icono={<Shield size={19} aria-hidden="true" />}>
                 <PanelCopiasDeportivas />
+                </SeccionDirectiva>
+                <SeccionDirectiva titulo="Revisar copia para recuperación" icono={<Shield size={19} aria-hidden="true" />}>
                 <PanelRevisionCopiaDeportiva />
+                </SeccionDirectiva>
+                <SeccionDirectiva titulo="Contactos familiares privados" icono={<Shield size={19} aria-hidden="true" />}>
                 <PanelTutoresDirectiva perfiles={perfilesClub} />
+                </SeccionDirectiva>
+                <SeccionDirectiva titulo="Revisión de familiares adicionales" icono={<Shield size={19} aria-hidden="true" />}>
                 <PanelRevisionFamiliares perfiles={perfilesClub} />
+                </SeccionDirectiva>
+                <SeccionDirectiva titulo="Comprobación documental de edad">
                 <PanelComprobacionEdad perfiles={perfilesClub} />
+                </SeccionDirectiva>
+                <SeccionDirectiva titulo="Revisión de representación legal">
                 <PanelRepresentacionLegal perfiles={perfilesClub} />
+                </SeccionDirectiva>
+                <SeccionDirectiva titulo="Solicitudes de autorización familiar">
                 <PanelSolicitudesFamiliares perfiles={perfilesClub} />
+                </SeccionDirectiva>
+                <SeccionDirectiva titulo="Revisión de asistencias históricas" icono={<Shield size={19} aria-hidden="true" />}>
                 <PanelRevisionAsistencia perfiles={perfilesClub} />
+                </SeccionDirectiva>
+                <SeccionDirectiva titulo="Registro de asistencia real" icono={<Calendar size={19} aria-hidden="true" />}>
                 {renderControlRegistroAsistencia()}
+                </SeccionDirectiva>
 
+                <SeccionDirectiva titulo="Centro de gestión del club" icono={<Shield size={19} aria-hidden="true" />}>
                 <div className="card gestion-colaboraciones-cabecera">
                   <div className="info-card-title"><Shield size={19} /> Centro de gestión del club</div>
                   <p className="info-card-sub">Resumen de la información disponible y acceso directo a las áreas de trabajo de Directiva.</p>
@@ -14817,10 +14854,12 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   </div>
                   <p className="info-card-sub" style={{marginTop:10}}>Las cifras reflejan los datos que ya están cargados en esta sesión; abrir este panel no ejecuta sincronizaciones ni modifica registros.</p>
                 </div>
+                </SeccionDirectiva>
 
+                <SeccionDirectiva titulo="Centro inteligente de alertas del club" icono={<Bell size={19} aria-hidden="true" />}>
                 <div className="card form-box" style={{marginTop:12,border:'1px solid rgba(202,170,53,.35)'}}>
                   <section style={{padding:12,border:'1px solid #caaa35',borderRadius:12,marginBottom:12}}>
-                    <h4 style={{color:'#f4d36a'}}>Centro inteligente de alertas del club</h4>
+
                     {(()=>{
                       const recomendaciones=[
                         {nivel:1,titulo:'Revisar comunicaciones urgentes',n:resumenPanelDirectiva.avisosUrgentes,detalle:'Comprobar si requieren actuación o seguimiento.',destino:null},
@@ -14857,6 +14896,10 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     </div>
                     <p className="info-card-sub">Alertas de datos cargados, no auditoría completa. Consulta asistencia y próximos encuentros en sus apartados habituales. Los demás indicadores se calculan al abrir cada módulo; no se consultan en segundo plano ni se envían notificaciones.</p>
                   </section>
+                </div>
+                </SeccionDirectiva>
+                <SeccionDirectiva titulo="Situación de los equipos" icono={<Trophy size={19} aria-hidden="true" />}>
+                <div className="card form-box" style={{marginTop:12,border:'1px solid rgba(202,170,53,.35)'}}>
                   <div className="info-card-title"><Trophy size={17}/> Situación de los equipos</div>
                   {(()=>{
                     const total=Array.isArray(plantilla)?plantilla.length:0;
@@ -14922,9 +14965,10 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   ) : <p className="info-card-sub">No hay fichas de equipo cargadas.</p>}
                   {resumenPanelDirectiva.jugadoresSinCategoria > 0 && <p className="info-card-sub" style={{marginTop:8}}>Jugadores sin categoría asignada: {resumenPanelDirectiva.jugadoresSinCategoria}.</p>}
                 </div>
+                </SeccionDirectiva>
 
-                <div className="card form-box" style={{marginTop:12,border:'1px solid rgba(202,170,53,.35)'}}>
-                  <div className="info-card-title"><Calendar size={17}/> Partidos pendientes</div>
+                <SeccionDirectiva titulo="Resumen semanal de gestión" icono={<Calendar size={19} aria-hidden="true" />}>
+                <div className="card form-box">
                   {(()=>{
                     const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
                     const lunes=new Date(hoy+'T00:00:00Z');lunes.setUTCDate(lunes.getUTCDate()-(lunes.getUTCDay()+6)%7);
@@ -14933,8 +14977,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     const fecha=p=>{const f=String(p.fecha||'').trim();const m=f.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);const iso=m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):f.slice(0,10);const d=new Date(iso+'T00:00:00Z');return /^\d{4}-\d{2}-\d{2}$/.test(iso)&&Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===iso?iso:'';};
                     const semana=resumenPanelDirectiva.partidosPendientes.filter(p=>fecha(p)>=desde&&fecha(p)<=hasta);
                     const formato=f=>f.split('-').reverse().join('/');
-                    return <section style={{padding:10,marginTop:8,border:'1px solid rgba(202,170,53,.35)',borderRadius:10}}>
-                      <h4 style={{color:'#f4d36a'}}>Resumen semanal de gestión</h4>
+                    return <section>
                       <p className="info-card-sub">{formato(desde)} – {formato(hasta)} · Semana actual</p>
                       <div className="gestion-colaboraciones-resumen">
                         <div><strong>{semana.length}</strong><span>Partidos aún pendientes esta semana</span></div>
@@ -14944,6 +14987,10 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       <p className="info-card-sub">El resumen cambia con la semana de Madrid al consultar el panel. Los avisos y fichas son cifras actuales, no históricos semanales. No se guarda ni envía automáticamente.</p>
                     </section>;
                   })()}
+                </div>
+                </SeccionDirectiva>
+                <SeccionDirectiva titulo="Recordatorios deportivos · próximos 7 días" icono={<Bell size={19} aria-hidden="true" />}>
+                <div className="card form-box">
                   {(()=>{
                     const fechaMadrid=d=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
                     const hoy=fechaMadrid(new Date());
@@ -14954,8 +15001,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       const iso=m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):f.slice(0,10);
                       const d=new Date(iso+'T00:00:00Z');return {p,iso,valida:/^\d{4}-\d{2}-\d{2}$/.test(iso)&&Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===iso};
                     }).filter(x=>x.valida&&x.iso>=hoy&&x.iso<=hasta).sort((a,b)=>a.iso.localeCompare(b.iso));
-                    return <section style={{padding:10,marginTop:8,border:'1px solid rgba(202,170,53,.35)',borderRadius:10}}>
-                      <h4 style={{color:'#f4d36a'}}>Recordatorios deportivos · próximos 7 días</h4>
+                    return <section>
                       {proximos.map(({p,iso},i)=><article key={p.id||p.codActa||i} style={{padding:'6px 0'}}>
                         <strong style={{color:'#f4d36a'}}>{iso===hoy?'Hoy':iso.split('-').reverse().join('/')}{p.hora?' · '+p.hora:' · Hora por confirmar'}</strong>
                         <div>{p.categoria||'Categoría sin indicar'} · {p.rival||'Rival por confirmar'}</div>
@@ -14964,6 +15010,11 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       <p className="info-card-sub">Recordatorio visual para Directiva; no envía convocatorias ni notificaciones automáticas.</p>
                     </section>;
                   })()}
+                </div>
+                </SeccionDirectiva>
+                <SeccionDirectiva titulo="Partidos pendientes" icono={<Calendar size={19} aria-hidden="true" />}>
+                <div className="card form-box" style={{marginTop:12,border:'1px solid rgba(202,170,53,.35)'}}>
+                  <div className="info-card-title"><Calendar size={17}/> Partidos pendientes</div>
                   <div className="gestion-colaboraciones-resumen" style={{marginTop:8}}>
                     <div><strong>{resumenPanelDirectiva.partidosPendientes.length}</strong><span>Próximos por disputar</span></div>
                   </div>
@@ -14978,6 +15029,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     </div>
                   ) : <p className="info-card-sub">No hay partidos pendientes con fecha actual o futura en los datos cargados.</p>}
                 </div>
+                </SeccionDirectiva>
 
               </section>
             )}

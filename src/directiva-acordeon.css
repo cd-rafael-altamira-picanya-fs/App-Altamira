@@ -1,0 +1,49 @@
+/* Lista compacta de módulos del panel de Directiva; el resto de la app no cambia. */
+.gestion-colaboraciones-panel > .directiva-acordeon {
+  margin: 0 0 8px;
+  min-width: 0;
+  border: 1px solid #caaa35;
+  border-radius: 12px;
+  background: linear-gradient(130deg, #193b61, #0d2340);
+  color: #fff;
+}
+.directiva-acordeon > .directiva-acordeon-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 13px;
+  min-height: 48px;
+  box-sizing: border-box;
+  cursor: pointer;
+  list-style: none;
+  color: #f4d36a;
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.35;
+}
+.directiva-acordeon > summary::-webkit-details-marker { display: none; }
+.directiva-acordeon-etiqueta { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.directiva-acordeon-etiqueta > svg { flex: 0 0 auto; }
+.directiva-acordeon > summary::after {
+  content: '';
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  border-right: 2px solid #f4d36a;
+  border-bottom: 2px solid #f4d36a;
+  transform: rotate(45deg);
+  margin: 0 4px 4px 0;
+}
+.directiva-acordeon[open] > summary::after { transform: rotate(225deg); margin-bottom: -4px; }
+.directiva-acordeon > summary:focus-visible { outline: 2px solid #fff; outline-offset: -4px; border-radius: 10px; }
+.directiva-acordeon[open] > summary { border-bottom: 1px solid rgba(202,170,53,.55); }
+.directiva-acordeon > .directiva-acordeon-contenido > .card {
+  margin: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  min-width: 0;
+}
+/* El nombre del apartado ya está en su summary accesible. */
+.directiva-acordeon > .directiva-acordeon-contenido > .card > .info-card-title:first-child { display: none !important; }
