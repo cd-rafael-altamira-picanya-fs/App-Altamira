@@ -12124,6 +12124,15 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
             extraerPabellonSeleccionado={extraerPabellonSeleccionado}
             EscudoEquipoDetalle={EscudoEquipoDetalle}
             FilaJugadorAlineacion={FilaJugadorAlineacion}
+            renderFichaDeportiva={(jug,equipo,cat)=>{
+              if(!sesionIniciada||!esNombreEquipoAltamira(equipo))return null;
+              const normal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().split(/\s+/).sort().join(' ');
+              const candidatos=plantilla.filter(p=>p.id&&normalizarCategoria(p.categoria)===normalizarCategoria(cat)&&normal(p.nombre)&&normal(p.nombre)===normal(jug?.nombre));
+              if(candidatos.length!==1)return null;
+              const j=candidatos[0];
+              return <details><summary>Ver ficha deportiva · {j.nombre}</summary><p>{j.categoria} · Dorsal {j.dorsal||'Sin asignar'}</p><p>Goles acreditados: {golesPorJugadorHistorial.get(String(j.id))??0}</p><p>Posición: {j.posicion||'Sin asignar'}</p></details>;
+            }}
+
             TablaClasificacionFFCV={TablaClasificacionFFCV}
           />
         </React.Suspense>
