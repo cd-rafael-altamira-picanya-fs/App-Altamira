@@ -10547,11 +10547,28 @@ export default function App() {
     const ficha=e.currentTarget.querySelector('details[data-ficha-deportiva]');
     if(ficha)ficha.open=!ficha.open;
   };
+  const posicionFichaDeportiva = j => {
+    const valida=v=>{const t=String(v||'').trim();return t&&!/sin asignar|no consta|desconocid/i.test(t)?t:'';};
+    if(valida(j.posicion))return valida(j.posicion);
+    const normal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).sort().join(' ');
+    const posiciones=new Set();
+    for(const p of partidosEstadisticos){
+      if(normalizarCategoria(p.categoria)!==normalizarCategoria(j.categoria)||p.fuenteActa!=='Acta oficial FFCV')continue;
+      const lado=String(p.condicion||'').toLowerCase();
+      if(!['local','visitante'].includes(lado))continue;
+      const acta=lado==='local'?p.actaLocal:p.actaVisitante;
+      const candidatos=[...(acta?.titulares||[]),...(acta?.suplentes||[])].filter(x=>normal(x.nombre)===normal(j.nombre));
+      if(candidatos.length!==1)continue;
+      const pos=valida(candidatos[0].posicion);
+      if(pos)posiciones.add(pos);
+    }
+    return posiciones.size===1?[...posiciones][0]:'Pendiente de confirmar';
+  };
   const renderFichaCompartida = (j) => sesionIniciada && (
                     <details data-ficha-deportiva="true" className="ficha-deportiva-premium" style={{width:'100%',minWidth:0,maxWidth:'100%',boxSizing:'border-box',flex:'0 0 100%',gridColumn:'1 / -1',order:99,overflowWrap:'anywhere',marginTop:8,borderTop:'1px solid rgba(202,170,53,.35)',paddingTop:8}}>
                       <style>{`.ficha-deportiva-premium summary{color:#f4d36a!important;font-size:1rem;padding:10px 0}.ficha-deportiva-premium h4{font-size:.95rem!important;margin:16px 0 8px!important;padding-bottom:6px;border-bottom:1px solid rgba(244,211,106,.35)}.ficha-deportiva-premium p{font-size:.85rem!important;line-height:1.45;margin:0!important}.ficha-datos-premium{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}.ficha-datos-premium p{padding:10px;background:rgba(5,20,40,.35);border:1px solid rgba(244,211,106,.2);border-radius:10px;overflow-wrap:anywhere}.ficha-temporada-premium>strong{display:inline-block;color:#f4d36a;background:rgba(244,211,106,.1);border-radius:8px;padding:5px 10px}.ficha-gol-premium{font-size:.82rem!important;line-height:1.4;padding:9px 10px;margin-top:6px;border-left:3px solid #d5b65b;background:rgba(5,20,40,.25);border-radius:0 8px 8px 0}.ficha-deportiva-premium small{display:block;font-size:.75rem!important;line-height:1.4;margin:8px 0;opacity:.85}@media(max-width:340px){.ficha-datos-premium{grid-template-columns:1fr}}`}</style><summary style={{color:'#f4d36a',fontWeight:700,cursor:'pointer'}}>Ver ficha deportiva</summary>
                       <div className="ficha-datos-premium"><p>Categoría: {j.categoria || 'Sin asignar'} · Dorsal: {j.dorsal || 'Sin asignar'}</p>
-                      <p>Posición: {j.posicion || 'Sin asignar'}</p>
+                      <p>Posición: {posicionFichaDeportiva(j)}</p>
                       <p>Goles acreditados en actas: {golesPorJugadorHistorial.get(String(j.id)) ?? 0}</p>
                       <p>Goles acreditados esta temporada: {golesPorJugadorHistorial.temporadaActual.get(String(j.id)) ?? 0}</p>
                       </div><h4 style={{color:'#f4d36a'}}>🏆 Premios y reconocimientos</h4>
@@ -13695,7 +13712,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     {(() => { const normal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).sort().join(' ');
                       const exactas=plantilla.filter(p=>normalizarCategoria(p.categoria)===normalizarCategoria(j.categoria)&&normal(p.nombre)===normal(j.nombre));
                       const ficha=plantilla.find(p=>j.jugadorId && String(p.id)===j.jugadorId)||(exactas.length===1?exactas[0]:null);
-                      return ficha ? renderFichaCompartida(ficha) : <details data-ficha-deportiva="true" className="ficha-deportiva-premium" style={{width:"100%",minWidth:0,marginTop:8,borderTop:"1px solid rgba(202,170,53,.35)",paddingTop:8}}><style>{`.ficha-deportiva-premium summary{color:#f4d36a!important;font-size:1rem;padding:10px 0}.ficha-deportiva-premium h4{font-size:.95rem!important;margin:16px 0 8px!important;padding-bottom:6px;border-bottom:1px solid rgba(244,211,106,.35)}.ficha-deportiva-premium p{font-size:.85rem!important;line-height:1.45;margin:0!important}.ficha-datos-premium{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}.ficha-datos-premium p{padding:10px;background:rgba(5,20,40,.35);border:1px solid rgba(244,211,106,.2);border-radius:10px;overflow-wrap:anywhere}.ficha-temporada-premium>strong{display:inline-block;color:#f4d36a;background:rgba(244,211,106,.1);border-radius:8px;padding:5px 10px}.ficha-gol-premium{font-size:.82rem!important;line-height:1.4;padding:9px 10px;margin-top:6px;border-left:3px solid #d5b65b;background:rgba(5,20,40,.25);border-radius:0 8px 8px 0}.ficha-deportiva-premium small{display:block;font-size:.75rem!important;line-height:1.4;margin:8px 0;opacity:.85}@media(max-width:340px){.ficha-datos-premium{grid-template-columns:1fr}}`}</style><summary style={{color:'#f4d36a',fontWeight:700}}>Ver ficha deportiva</summary><div className="ficha-datos-premium"><p>Categoría: {j.categoria} · Dorsal: {j.dorsal||'Sin asignar'}</p><p>Goles acreditados en el ranking: {j.goles}</p><p>Partidos con gol: {j.partidos}</p></div>{(() => {
+                      return ficha ? renderFichaCompartida(ficha) : <details data-ficha-deportiva="true" className="ficha-deportiva-premium" style={{width:"100%",minWidth:0,marginTop:8,borderTop:"1px solid rgba(202,170,53,.35)",paddingTop:8}}><style>{`.ficha-deportiva-premium summary{color:#f4d36a!important;font-size:1rem;padding:10px 0}.ficha-deportiva-premium h4{font-size:.95rem!important;margin:16px 0 8px!important;padding-bottom:6px;border-bottom:1px solid rgba(244,211,106,.35)}.ficha-deportiva-premium p{font-size:.85rem!important;line-height:1.45;margin:0!important}.ficha-datos-premium{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}.ficha-datos-premium p{padding:10px;background:rgba(5,20,40,.35);border:1px solid rgba(244,211,106,.2);border-radius:10px;overflow-wrap:anywhere}.ficha-temporada-premium>strong{display:inline-block;color:#f4d36a;background:rgba(244,211,106,.1);border-radius:8px;padding:5px 10px}.ficha-gol-premium{font-size:.82rem!important;line-height:1.4;padding:9px 10px;margin-top:6px;border-left:3px solid #d5b65b;background:rgba(5,20,40,.25);border-radius:0 8px 8px 0}.ficha-deportiva-premium small{display:block;font-size:.75rem!important;line-height:1.4;margin:8px 0;opacity:.85}@media(max-width:340px){.ficha-datos-premium{grid-template-columns:1fr}}`}</style><summary style={{color:'#f4d36a',fontWeight:700}}>Ver ficha deportiva</summary><div className="ficha-datos-premium"><p>Categoría: {j.categoria} · Dorsal: {j.dorsal||'Sin asignar'}</p><p>Posición: {posicionFichaDeportiva(j)}</p><p>Goles acreditados en el ranking: {j.goles}</p><p>Partidos con gol: {j.partidos}</p></div>{(() => {
                         const actual=String(medallasDatos.temporadaActual||'2026/27');
                         const oficial={id:'acta:'+normal(j.nombre),nombre:j.nombre,categoria:j.categoria,dorsal:j.dorsal};
                         const datos=estadisticasCarnetActas(partidosEstadisticos,[...plantilla,oficial],oficial.id,actual);
