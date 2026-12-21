@@ -13804,7 +13804,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))',gap:9,marginTop:13}}>
                   {medallasDatos.salonFama.map(j=>{
                     const premios = (Array.isArray(j.reconocimientos) ? j.reconocimientos : []).filter(p=>p&&!p.archivado&&!p.retirado&&!p.privado&&p.visible!==false);
-                    return <article key={j.jugadorId} className="altamira-salon-fama-ficha" style={{background:'rgba(255,255,255,.97)',color:'#111827',borderRadius:11,padding:12,border:'1px solid rgba(202,170,53,.65)',minWidth:0}}>
+                    return <article key={j.jugadorId} className="altamira-salon-fama-ficha" onClick={abrirFichaDesdeTarjeta} style={{background:'rgba(255,255,255,.97)',color:'#111827',borderRadius:11,padding:12,border:'1px solid rgba(202,170,53,.65)',minWidth:0}}>
                       <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:8}}>
                         <div style={{minWidth:0}}>
                           <strong style={{display:'block',fontSize:14,overflowWrap:'anywhere'}}>{j.nombre}</strong>
@@ -13814,7 +13814,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                         <span style={{fontSize:23,flexShrink:0}}>🏅</span>
                       </div>
                       <div style={{height:1,background:'#e2e8f0',margin:'9px 0'}}/>
-                      <details>
+                      <details data-ficha-deportiva="true">
                       <summary style={{color:'#102b4e',fontWeight:700,cursor:'pointer'}}>Ver ficha deportiva histórica</summary>
                       <p>Categoría histórica: {j.categoria||'Sin datos'}</p>
                       <p>Dorsal: {j.dorsal||'Sin datos'}</p>
@@ -14051,7 +14051,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(145px,1fr))',gridAutoRows:'1fr',alignItems:'stretch',gap:9}}>
                   {lista.map(m=>{
                     const info=CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId)||{nombre:m.titulo||'Reconocimiento',icono:'🏅',familia:'Especial'};
-                    return <article key={m.id} className="card medallas-galeria-tarjeta" style={{padding:11,border:'1px solid rgba(202,170,53,.45)',background:'#ffffff',color:'#000000',display:'flex',flexDirection:'column',height:'100%',boxSizing:'border-box'}}>
+                    return <article key={m.id} className="card medallas-galeria-tarjeta" onClick={abrirFichaDesdeTarjeta} style={{padding:11,border:'1px solid rgba(202,170,53,.45)',background:'#ffffff',color:'#000000',display:'flex',flexDirection:'column',height:'100%',boxSizing:'border-box'}}>
                       <div className="medallas-galeria-icono" style={{fontSize:30,textAlign:'center'}}>{info.icono}</div>
                       {(['partidos-10','partidos-25','partidos-50','partidos-100'].includes(m.medallaId)) && <span style={{alignSelf:'center',fontSize:9,fontWeight:900,letterSpacing:.5,padding:'3px 8px',borderRadius:20,background:m.medallaId==='partidos-10'?'#9a5b32':m.medallaId==='partidos-25'?'#64748b':m.medallaId==='partidos-50'?'#b7791f':'#334155',color:'#fff'}}>{m.medallaId==='partidos-10'?'BRONCE':m.medallaId==='partidos-25'?'PLATA':m.medallaId==='partidos-50'?'ORO':'PLATINO'}</span>}
                       <div className="medallas-galeria-texto medallas-galeria-titulo" style={{textAlign:'center',fontWeight:900,marginTop:4}}>{info.nombre}</div>
