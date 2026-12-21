@@ -204,8 +204,8 @@ test('metadatos oficiales del acta conservan competición, grupo, jornada e inst
 test('sincronización incremental reutiliza jornadas cerradas y futuras recientes, nunca errores',async()=>{
  const {reutilizarJornadaFfcv}=await import('../src/actas-ffcv.js');
  const ahora=Date.parse('2026-12-17T05:00:00Z');
- const equipo={titulares:[{nombre:'A'}],cuerpoTecnico:[{nombre:'T'}]};
- const partido={fecha:'21/11/2026',estado:'jugado',resultado:'1 - 0',actaMarcadorConsultado:'1-0',fuenteActa:'Acta oficial FFCV',revisionDisciplinaActa:3,actaLocal:equipo,actaVisitante:equipo,arbitros:[{nombre:'Árbitro'}],metadatosActa:{pabellon:'Pista'},goleadores:{local:[{nombre:'A',minutos:"9'"}],visitante:[]}};
+ const equipo={titulares:[{nombre:'A',dorsal:1}],suplentes:[],cuerpoTecnico:[{nombre:'T'}]};
+ const partido={fecha:'21/11/2026',estado:'jugado',resultado:'1 - 0',actaMarcadorConsultado:'1-0',fuenteActa:'Acta oficial FFCV',revisionDisciplinaActa:3,actaLocal:equipo,actaVisitante:equipo,arbitros:[{nombre:'Árbitro'}],metadatosActa:{pabellon:'Pista',fecha:'21/11/2026',hora:'13:00',jornada:'5',competicion:'Juvenil',grupo:'3',temporada:'2026/2027'},coberturaTarjetas:{local:'sin_eventos_confirmado',visitante:'sin_eventos_confirmado'},tarjetas:{local:[],visitante:[]},goleadores:{local:[{nombre:'A',minutos:"9'"}],visitante:[]}};
  const jornada={consultado:'2026-12-16T05:00:00Z',partidos:[partido]};
  assert.equal(reutilizarJornadaFfcv({...jornada,partidos:[{fecha:'21/11/2026',estado:'jugado'}]},ahora),false);
  assert.equal(reutilizarJornadaFfcv({...jornada,partidos:[{...partido,arbitros:null}]},ahora),false);
@@ -219,8 +219,8 @@ test('sincronización incremental reutiliza jornadas cerradas y futuras reciente
 test('actas consultadas se conservan; cambio de resultado o caducidad exige nueva consulta',async()=>{
  const {planActaFfcv}=await import('../src/actas-ffcv.js');
  const ahora=Date.parse('2026-12-17T05:00:00Z');
- const equipo={titulares:[{nombre:'A'}],cuerpoTecnico:[{nombre:'T'}]};
- const acta={resultado:'1 - 0',actaMarcadorConsultado:'1-0',fuenteActa:'Acta oficial FFCV',revisionDisciplinaActa:3,actaLocal:equipo,actaVisitante:equipo,arbitros:[{nombre:'Árbitro'}],metadatosActa:{pabellon:'Pista'},goleadores:{local:[{nombre:'A',minutos:"9'"}],visitante:[]},actaConsultadaEn:'2026-12-17T04:00:00Z'};
+ const equipo={titulares:[{nombre:'A',dorsal:1}],suplentes:[],cuerpoTecnico:[{nombre:'T'}]};
+ const acta={resultado:'1 - 0',actaMarcadorConsultado:'1-0',fuenteActa:'Acta oficial FFCV',revisionDisciplinaActa:3,actaLocal:equipo,actaVisitante:equipo,arbitros:[{nombre:'Árbitro'}],metadatosActa:{pabellon:'Pista',fecha:'21/11/2026',hora:'13:00',jornada:'5',competicion:'Juvenil',grupo:'3',temporada:'2026/2027'},coberturaTarjetas:{local:'sin_eventos_confirmado',visitante:'sin_eventos_confirmado'},tarjetas:{local:[],visitante:[]},goleadores:{local:[{nombre:'A',minutos:"9'"}],visitante:[]},actaConsultadaEn:'2026-12-17T04:00:00Z'};
  assert.equal(planActaFfcv(acta,ahora),'reutilizada');
  assert.equal(planActaFfcv({...acta,resultado:'2 - 0'},ahora),'consultar');
  assert.equal(planActaFfcv({...acta,actaConsultadaEn:'2026-12-09T04:00:00Z'},ahora),'consultar');
@@ -231,7 +231,7 @@ test('actas consultadas se conservan; cambio de resultado o caducidad exige nuev
 
 test('un acta parcial identifica los campos que faltan sin alterar los eventos guardados',async()=>{
  const {camposPendientesActaFfcv,actaConDatosBasicosFfcv}=await import('../src/actas-ffcv.js');
- const p={resultado:'0 - 0',fuenteActa:'Acta oficial FFCV',revisionDisciplinaActa:3,actaLocal:{titulares:[{nombre:'A'}],cuerpoTecnico:[{nombre:'T'}]},actaVisitante:{titulares:[{nombre:'B'}],cuerpoTecnico:[{nombre:'U'}]},goleadores:{local:[],visitante:[]},metadatosActa:{pabellon:'Pista'}};
+ const p={resultado:'0 - 0',fuenteActa:'Acta oficial FFCV',revisionDisciplinaActa:3,actaLocal:{titulares:[{nombre:'A',dorsal:1}],suplentes:[],cuerpoTecnico:[{nombre:'T'}]},actaVisitante:{titulares:[{nombre:'B',dorsal:2}],suplentes:[],cuerpoTecnico:[{nombre:'U'}]},goleadores:{local:[],visitante:[]},metadatosActa:{pabellon:'Pista',fecha:'21/11/2026',hora:'13:00',jornada:'5',competicion:'Juvenil',grupo:'3',temporada:'2026/2027'},coberturaTarjetas:{local:'sin_eventos_confirmado',visitante:'sin_eventos_confirmado'},tarjetas:{local:[],visitante:[]}};
  const original=JSON.stringify(p);
  assert.deepEqual(camposPendientesActaFfcv(p),['Árbitro']);
  assert.equal(actaConDatosBasicosFfcv(p),false);
