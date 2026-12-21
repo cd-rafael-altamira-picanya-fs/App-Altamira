@@ -14237,6 +14237,18 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       <p>Posición: {j.posicion || 'Sin asignar'}</p>
                       <p>Goles acreditados en actas: {golesPorJugadorHistorial.get(String(j.id)) ?? 0}</p>
                       <p>Goles acreditados esta temporada: {golesPorJugadorHistorial.temporadaActual.get(String(j.id)) ?? 0}</p>
+                      <h4 style={{color:'#f4d36a'}}>🏆 Premios y reconocimientos</h4>
+                      {(() => {
+                        const registros=[...(medallasDatos.registros||[]),...(medallasDatos.automaticas||[])];
+                        const vistos=new Set();
+                        const premios=registros.filter(m=>{
+                          if(!m||m.archivado||m.retirado||m.privado||m.visible===false||!m.medallaId||!j.id||String(m.jugadorId||m.playerKey||'')!==String(j.id))return false;
+                          const clave=String(m.id||[m.medallaId,m.temporada,m.fecha].join('|'));
+                          if(vistos.has(clave))return false;
+                          vistos.add(clave);return true;
+                        });
+                        return premios.length?<div>{premios.map((m,i)=><p key={i}>🏅 {CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId)?.nombre||'Reconocimiento'} · {m.temporada||'Sin temporada'}</p>)}</div>:<p>No hay reconocimientos disponibles para mostrar.</p>;
+                      })()}
                       <h4 style={{color:'#f4d36a'}}>Trayectoria acreditada</h4>
                       {(() => {
                         const temporada=String(medallasDatos.temporadaActual || '2026/27');
