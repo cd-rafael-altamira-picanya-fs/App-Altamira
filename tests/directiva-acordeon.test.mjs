@@ -9,6 +9,7 @@ test('panel autorizado contiene 17 apartados independientes',()=>{
   const titulos=[...panel.matchAll(/<SeccionDirectiva titulo="([^"]+)"/g)].map(x=>x[1]);
   assert.equal(titulos.length,17);
   assert.equal(new Set(titulos).size,17);
+  assert.deepEqual(titulos,[...titulos].sort((a,b)=>a.localeCompare(b,'es')));
   assert.equal((panel.match(/<\/SeccionDirectiva>/g)||[]).length,17);
   for(const p of ['PanelAuditoriaPrivada','PanelCopiasDeportivas','PanelRevisionCopiaDeportiva','PanelTutoresDirectiva','PanelRevisionFamiliares','PanelComprobacionEdad','PanelRepresentacionLegal','PanelSolicitudesFamiliares','PanelRevisionAsistencia','renderControlRegistroAsistencia'])assert.ok(panel.includes(p),p);
 });

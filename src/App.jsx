@@ -14776,70 +14776,8 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
 
             {perfilSubtab === 'panel-directiva' && isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && (
               <section className="gestion-colaboraciones-panel">
-                <SeccionDirectiva titulo="Certificados y justificantes internos">
-                <section className="card form-box">
-                  <div className="info-card-title">Certificados y justificantes internos</div>
-                  <p className="info-card-sub">Genera un borrador de pertenencia al club a partir de un perfil registrado. Revisa y firma el documento antes de entregarlo.</p>
-                  <form onSubmit={e=>{
-                    e.preventDefault();
-                    const datos=new FormData(e.currentTarget);
-                    const jugador=seleccionarJugadorCertificado(perfilesClub,datos.get('jugador'));
-                    if(!jugador){window.alert('El perfil seleccionado ya no está disponible o no es único. Selecciona de nuevo.');return;}
-                    if(!jugador || !perfil?.nombre || !['directiva','dani','sergio'].includes(perfil?.gestionProfileId) || !isAdmin || !sesionIniciada) return;
-                    const tipo=datos.get('tipo')==='justificante'?'JUSTIFICANTE INTERNO DE PERTENENCIA':'CERTIFICADO INTERNO DE PERTENENCIA';
-                    const fecha=new Date().toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Europe/Madrid'});
-                    const contenido=['C.D. Rafael Altamira Picanya FS',tipo,'BORRADOR PENDIENTE DE FIRMA','Consta un perfil de jugador registrado a nombre de '+jugador.nombre+'.','Categoría registrada: '+(jugador.categoria||'No indicada'),'Fecha de emisión: '+fecha,'Documento gestionado por '+perfil.nombre+' con fecha '+fecha,'No acredita licencia federativa vigente, asistencia ni pagos.','Firma de la persona responsable: __________________'].join('\n\n');
-                    if(e.nativeEvent.submitter?.value==='pdf'){
-                      const ventana=window.open('','_blank');
-                      if(!ventana){window.alert('Permite las ventanas emergentes para imprimir el documento.');return;}
-                      ventana.opener=null;
-                      const doc=ventana.document;
-                      doc.title='Documento interno Altamira';
-                      const estilo=doc.createElement('style');
-                      estilo.textContent='@page{size:A4;margin:25mm}body{font:16px/1.6 Arial,sans-serif;color:#142b45;margin:24px}h1{font-size:23px;border-bottom:2px solid #aa862c;padding-bottom:12px}p{white-space:pre-wrap;overflow-wrap:anywhere}';
-                      doc.head.appendChild(estilo);
-                      const titulo=doc.createElement('h1');titulo.textContent='C.D. Rafael Altamira Picanya FS';doc.body.appendChild(titulo);
-                      const cuerpo=doc.createElement('p');cuerpo.textContent=contenido.split('\n\n').slice(1).join('\n\n');doc.body.appendChild(cuerpo);
-                      ventana.focus();ventana.print();return;
-                    }
-                    const url=URL.createObjectURL(new Blob([contenido],{type:'text/plain;charset=utf-8'}));
-                    const enlace=document.createElement('a'); enlace.href=url; enlace.download='documento-interno-altamira.txt'; document.body.appendChild(enlace); enlace.click(); enlace.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
-                  }} style={{display:'grid',gap:8}}>
-                    <label>Jugador<select className="field-input" name="jugador" required defaultValue=""><option value="" disabled>Seleccionar jugador</option>{jugadoresCertificables(perfilesClub).map(p=><option key={p.id} value={p.id}>{p.nombre} · {p.categoria||'Sin categoría'}</option>)}</select></label>
-                    <label>Tipo de documento<select className="field-input" name="tipo"><option value="certificado">Certificado de pertenencia</option><option value="justificante">Justificante de pertenencia</option></select></label>
-                    <button className="btn-primary" type="submit">Descargar borrador</button><button className="btn-rsvp" type="submit" value="pdf">Imprimir / guardar como PDF</button>
-                  </form>
-                </section>
-                </SeccionDirectiva>
                 <SeccionDirectiva titulo="Auditoría privada de seguridad" icono={<Shield size={19} aria-hidden="true" />}>
                 <PanelAuditoriaPrivada />
-                </SeccionDirectiva>
-                <SeccionDirectiva titulo="Copias de seguridad deportivas" icono={<Shield size={19} aria-hidden="true" />}>
-                <PanelCopiasDeportivas />
-                </SeccionDirectiva>
-                <SeccionDirectiva titulo="Revisar copia para recuperación" icono={<Shield size={19} aria-hidden="true" />}>
-                <PanelRevisionCopiaDeportiva />
-                </SeccionDirectiva>
-                <SeccionDirectiva titulo="Contactos familiares privados" icono={<Shield size={19} aria-hidden="true" />}>
-                <PanelTutoresDirectiva perfiles={perfilesClub} />
-                </SeccionDirectiva>
-                <SeccionDirectiva titulo="Revisión de familiares adicionales" icono={<Shield size={19} aria-hidden="true" />}>
-                <PanelRevisionFamiliares perfiles={perfilesClub} />
-                </SeccionDirectiva>
-                <SeccionDirectiva titulo="Comprobación documental de edad">
-                <PanelComprobacionEdad perfiles={perfilesClub} />
-                </SeccionDirectiva>
-                <SeccionDirectiva titulo="Revisión de representación legal">
-                <PanelRepresentacionLegal perfiles={perfilesClub} />
-                </SeccionDirectiva>
-                <SeccionDirectiva titulo="Solicitudes de autorización familiar">
-                <PanelSolicitudesFamiliares perfiles={perfilesClub} />
-                </SeccionDirectiva>
-                <SeccionDirectiva titulo="Revisión de asistencias históricas" icono={<Shield size={19} aria-hidden="true" />}>
-                <PanelRevisionAsistencia perfiles={perfilesClub} />
-                </SeccionDirectiva>
-                <SeccionDirectiva titulo="Registro de asistencia real" icono={<Calendar size={19} aria-hidden="true" />}>
-                {renderControlRegistroAsistencia()}
                 </SeccionDirectiva>
 
                 <SeccionDirectiva titulo="Centro de gestión del club" icono={<Shield size={19} aria-hidden="true" />}>
@@ -14898,6 +14836,141 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   </section>
                 </div>
                 </SeccionDirectiva>
+
+                <SeccionDirectiva titulo="Certificados y justificantes internos">
+                <section className="card form-box">
+                  <div className="info-card-title">Certificados y justificantes internos</div>
+                  <p className="info-card-sub">Genera un borrador de pertenencia al club a partir de un perfil registrado. Revisa y firma el documento antes de entregarlo.</p>
+                  <form onSubmit={e=>{
+                    e.preventDefault();
+                    const datos=new FormData(e.currentTarget);
+                    const jugador=seleccionarJugadorCertificado(perfilesClub,datos.get('jugador'));
+                    if(!jugador){window.alert('El perfil seleccionado ya no está disponible o no es único. Selecciona de nuevo.');return;}
+                    if(!jugador || !perfil?.nombre || !['directiva','dani','sergio'].includes(perfil?.gestionProfileId) || !isAdmin || !sesionIniciada) return;
+                    const tipo=datos.get('tipo')==='justificante'?'JUSTIFICANTE INTERNO DE PERTENENCIA':'CERTIFICADO INTERNO DE PERTENENCIA';
+                    const fecha=new Date().toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Europe/Madrid'});
+                    const contenido=['C.D. Rafael Altamira Picanya FS',tipo,'BORRADOR PENDIENTE DE FIRMA','Consta un perfil de jugador registrado a nombre de '+jugador.nombre+'.','Categoría registrada: '+(jugador.categoria||'No indicada'),'Fecha de emisión: '+fecha,'Documento gestionado por '+perfil.nombre+' con fecha '+fecha,'No acredita licencia federativa vigente, asistencia ni pagos.','Firma de la persona responsable: __________________'].join('\n\n');
+                    if(e.nativeEvent.submitter?.value==='pdf'){
+                      const ventana=window.open('','_blank');
+                      if(!ventana){window.alert('Permite las ventanas emergentes para imprimir el documento.');return;}
+                      ventana.opener=null;
+                      const doc=ventana.document;
+                      doc.title='Documento interno Altamira';
+                      const estilo=doc.createElement('style');
+                      estilo.textContent='@page{size:A4;margin:25mm}body{font:16px/1.6 Arial,sans-serif;color:#142b45;margin:24px}h1{font-size:23px;border-bottom:2px solid #aa862c;padding-bottom:12px}p{white-space:pre-wrap;overflow-wrap:anywhere}';
+                      doc.head.appendChild(estilo);
+                      const titulo=doc.createElement('h1');titulo.textContent='C.D. Rafael Altamira Picanya FS';doc.body.appendChild(titulo);
+                      const cuerpo=doc.createElement('p');cuerpo.textContent=contenido.split('\n\n').slice(1).join('\n\n');doc.body.appendChild(cuerpo);
+                      ventana.focus();ventana.print();return;
+                    }
+                    const url=URL.createObjectURL(new Blob([contenido],{type:'text/plain;charset=utf-8'}));
+                    const enlace=document.createElement('a'); enlace.href=url; enlace.download='documento-interno-altamira.txt'; document.body.appendChild(enlace); enlace.click(); enlace.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+                  }} style={{display:'grid',gap:8}}>
+                    <label>Jugador<select className="field-input" name="jugador" required defaultValue=""><option value="" disabled>Seleccionar jugador</option>{jugadoresCertificables(perfilesClub).map(p=><option key={p.id} value={p.id}>{p.nombre} · {p.categoria||'Sin categoría'}</option>)}</select></label>
+                    <label>Tipo de documento<select className="field-input" name="tipo"><option value="certificado">Certificado de pertenencia</option><option value="justificante">Justificante de pertenencia</option></select></label>
+                    <button className="btn-primary" type="submit">Descargar borrador</button><button className="btn-rsvp" type="submit" value="pdf">Imprimir / guardar como PDF</button>
+                  </form>
+                </section>
+                </SeccionDirectiva>
+
+                <SeccionDirectiva titulo="Comprobación documental de edad">
+                <PanelComprobacionEdad perfiles={perfilesClub} />
+                </SeccionDirectiva>
+
+                <SeccionDirectiva titulo="Contactos familiares privados" icono={<Shield size={19} aria-hidden="true" />}>
+                <PanelTutoresDirectiva perfiles={perfilesClub} />
+                </SeccionDirectiva>
+
+                <SeccionDirectiva titulo="Copias de seguridad deportivas" icono={<Shield size={19} aria-hidden="true" />}>
+                <PanelCopiasDeportivas />
+                </SeccionDirectiva>
+
+                <SeccionDirectiva titulo="Partidos pendientes" icono={<Calendar size={19} aria-hidden="true" />}>
+                <div className="card form-box" style={{marginTop:12,border:'1px solid rgba(202,170,53,.35)'}}>
+                  <div className="info-card-title"><Calendar size={17}/> Partidos pendientes</div>
+                  <div className="gestion-colaboraciones-resumen" style={{marginTop:8}}>
+                    <div><strong>{resumenPanelDirectiva.partidosPendientes.length}</strong><span>Próximos por disputar</span></div>
+                  </div>
+                  {resumenPanelDirectiva.partidosPendientes.length ? (
+                    <div style={{display:'grid',gap:8,marginTop:10}}>
+                      {resumenPanelDirectiva.partidosPendientes.slice(0,3).map((partido,indice) => (
+                        <div key={partido.id || partido.codActa || `pendiente-${indice}`} style={{padding:'9px 11px',borderRadius:10,background:'rgba(255,255,255,.06)'}}>
+                          <strong style={{display:'block',color:'#f4d36a'}}>{partido.fecha || 'Fecha por confirmar'}{partido.hora ? ` · ${partido.hora}` : ''}</strong>
+                          <span className="info-card-sub">{partido.categoria || 'Categoría sin indicar'} · {partido.condicion === 'Visitante' ? `${partido.rival || 'Rival por confirmar'} vs C.D. Rafael Altamira` : `C.D. Rafael Altamira vs ${partido.rival || 'Rival por confirmar'}`}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : <p className="info-card-sub">No hay partidos pendientes con fecha actual o futura en los datos cargados.</p>}
+                </div>
+                </SeccionDirectiva>
+
+                <SeccionDirectiva titulo="Recordatorios deportivos · próximos 7 días" icono={<Bell size={19} aria-hidden="true" />}>
+                <div className="card form-box">
+                  {(()=>{
+                    const fechaMadrid=d=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+                    const hoy=fechaMadrid(new Date());
+                    const limite=new Date(hoy+'T00:00:00Z');limite.setUTCDate(limite.getUTCDate()+7);
+                    const hasta=limite.toISOString().slice(0,10);
+                    const proximos=resumenPanelDirectiva.partidosPendientes.map(p=>{
+                      const f=String(p.fecha||'').trim();const m=f.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+                      const iso=m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):f.slice(0,10);
+                      const d=new Date(iso+'T00:00:00Z');return {p,iso,valida:/^\d{4}-\d{2}-\d{2}$/.test(iso)&&Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===iso};
+                    }).filter(x=>x.valida&&x.iso>=hoy&&x.iso<=hasta).sort((a,b)=>a.iso.localeCompare(b.iso));
+                    return <section>
+                      {proximos.map(({p,iso},i)=><article key={p.id||p.codActa||i} style={{padding:'6px 0'}}>
+                        <strong style={{color:'#f4d36a'}}>{iso===hoy?'Hoy':iso.split('-').reverse().join('/')}{p.hora?' · '+p.hora:' · Hora por confirmar'}</strong>
+                        <div>{p.categoria||'Categoría sin indicar'} · {p.rival||'Rival por confirmar'}</div>
+                      </article>)}
+                      {!proximos.length&&<p className="info-card-sub">No hay encuentros con fecha válida en los próximos siete días entre los datos cargados.</p>}
+                      <p className="info-card-sub">Recordatorio visual para Directiva; no envía convocatorias ni notificaciones automáticas.</p>
+                    </section>;
+                  })()}
+                </div>
+                </SeccionDirectiva>
+
+                <SeccionDirectiva titulo="Registro de asistencia real" icono={<Calendar size={19} aria-hidden="true" />}>
+                {renderControlRegistroAsistencia()}
+                </SeccionDirectiva>
+
+                <SeccionDirectiva titulo="Resumen semanal de gestión" icono={<Calendar size={19} aria-hidden="true" />}>
+                <div className="card form-box">
+                  {(()=>{
+                    const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+                    const lunes=new Date(hoy+'T00:00:00Z');lunes.setUTCDate(lunes.getUTCDate()-(lunes.getUTCDay()+6)%7);
+                    const domingo=new Date(lunes);domingo.setUTCDate(domingo.getUTCDate()+6);
+                    const desde=lunes.toISOString().slice(0,10),hasta=domingo.toISOString().slice(0,10);
+                    const fecha=p=>{const f=String(p.fecha||'').trim();const m=f.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);const iso=m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):f.slice(0,10);const d=new Date(iso+'T00:00:00Z');return /^\d{4}-\d{2}-\d{2}$/.test(iso)&&Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===iso?iso:'';};
+                    const semana=resumenPanelDirectiva.partidosPendientes.filter(p=>fecha(p)>=desde&&fecha(p)<=hasta);
+                    const formato=f=>f.split('-').reverse().join('/');
+                    return <section>
+                      <p className="info-card-sub">{formato(desde)} – {formato(hasta)} · Semana actual</p>
+                      <div className="gestion-colaboraciones-resumen">
+                        <div><strong>{semana.length}</strong><span>Partidos aún pendientes esta semana</span></div>
+                        <div><strong>{resumenPanelDirectiva.avisosUrgentes}</strong><span>Avisos urgentes cargados</span></div>
+                        <div><strong>{resumenPanelDirectiva.jugadoresSinCategoria}</strong><span>Fichas sin categoría</span></div>
+                      </div>
+                      <p className="info-card-sub">El resumen cambia con la semana de Madrid al consultar el panel. Los avisos y fichas son cifras actuales, no históricos semanales. No se guarda ni envía automáticamente.</p>
+                    </section>;
+                  })()}
+                </div>
+                </SeccionDirectiva>
+
+                <SeccionDirectiva titulo="Revisar copia para recuperación" icono={<Shield size={19} aria-hidden="true" />}>
+                <PanelRevisionCopiaDeportiva />
+                </SeccionDirectiva>
+
+                <SeccionDirectiva titulo="Revisión de asistencias históricas" icono={<Shield size={19} aria-hidden="true" />}>
+                <PanelRevisionAsistencia perfiles={perfilesClub} />
+                </SeccionDirectiva>
+
+                <SeccionDirectiva titulo="Revisión de familiares adicionales" icono={<Shield size={19} aria-hidden="true" />}>
+                <PanelRevisionFamiliares perfiles={perfilesClub} />
+                </SeccionDirectiva>
+
+                <SeccionDirectiva titulo="Revisión de representación legal">
+                <PanelRepresentacionLegal perfiles={perfilesClub} />
+                </SeccionDirectiva>
+
                 <SeccionDirectiva titulo="Situación de los equipos" icono={<Trophy size={19} aria-hidden="true" />}>
                 <div className="card form-box" style={{marginTop:12,border:'1px solid rgba(202,170,53,.35)'}}>
                   <div className="info-card-title"><Trophy size={17}/> Situación de los equipos</div>
@@ -14967,68 +15040,8 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 </div>
                 </SeccionDirectiva>
 
-                <SeccionDirectiva titulo="Resumen semanal de gestión" icono={<Calendar size={19} aria-hidden="true" />}>
-                <div className="card form-box">
-                  {(()=>{
-                    const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-                    const lunes=new Date(hoy+'T00:00:00Z');lunes.setUTCDate(lunes.getUTCDate()-(lunes.getUTCDay()+6)%7);
-                    const domingo=new Date(lunes);domingo.setUTCDate(domingo.getUTCDate()+6);
-                    const desde=lunes.toISOString().slice(0,10),hasta=domingo.toISOString().slice(0,10);
-                    const fecha=p=>{const f=String(p.fecha||'').trim();const m=f.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);const iso=m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):f.slice(0,10);const d=new Date(iso+'T00:00:00Z');return /^\d{4}-\d{2}-\d{2}$/.test(iso)&&Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===iso?iso:'';};
-                    const semana=resumenPanelDirectiva.partidosPendientes.filter(p=>fecha(p)>=desde&&fecha(p)<=hasta);
-                    const formato=f=>f.split('-').reverse().join('/');
-                    return <section>
-                      <p className="info-card-sub">{formato(desde)} – {formato(hasta)} · Semana actual</p>
-                      <div className="gestion-colaboraciones-resumen">
-                        <div><strong>{semana.length}</strong><span>Partidos aún pendientes esta semana</span></div>
-                        <div><strong>{resumenPanelDirectiva.avisosUrgentes}</strong><span>Avisos urgentes cargados</span></div>
-                        <div><strong>{resumenPanelDirectiva.jugadoresSinCategoria}</strong><span>Fichas sin categoría</span></div>
-                      </div>
-                      <p className="info-card-sub">El resumen cambia con la semana de Madrid al consultar el panel. Los avisos y fichas son cifras actuales, no históricos semanales. No se guarda ni envía automáticamente.</p>
-                    </section>;
-                  })()}
-                </div>
-                </SeccionDirectiva>
-                <SeccionDirectiva titulo="Recordatorios deportivos · próximos 7 días" icono={<Bell size={19} aria-hidden="true" />}>
-                <div className="card form-box">
-                  {(()=>{
-                    const fechaMadrid=d=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
-                    const hoy=fechaMadrid(new Date());
-                    const limite=new Date(hoy+'T00:00:00Z');limite.setUTCDate(limite.getUTCDate()+7);
-                    const hasta=limite.toISOString().slice(0,10);
-                    const proximos=resumenPanelDirectiva.partidosPendientes.map(p=>{
-                      const f=String(p.fecha||'').trim();const m=f.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-                      const iso=m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):f.slice(0,10);
-                      const d=new Date(iso+'T00:00:00Z');return {p,iso,valida:/^\d{4}-\d{2}-\d{2}$/.test(iso)&&Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===iso};
-                    }).filter(x=>x.valida&&x.iso>=hoy&&x.iso<=hasta).sort((a,b)=>a.iso.localeCompare(b.iso));
-                    return <section>
-                      {proximos.map(({p,iso},i)=><article key={p.id||p.codActa||i} style={{padding:'6px 0'}}>
-                        <strong style={{color:'#f4d36a'}}>{iso===hoy?'Hoy':iso.split('-').reverse().join('/')}{p.hora?' · '+p.hora:' · Hora por confirmar'}</strong>
-                        <div>{p.categoria||'Categoría sin indicar'} · {p.rival||'Rival por confirmar'}</div>
-                      </article>)}
-                      {!proximos.length&&<p className="info-card-sub">No hay encuentros con fecha válida en los próximos siete días entre los datos cargados.</p>}
-                      <p className="info-card-sub">Recordatorio visual para Directiva; no envía convocatorias ni notificaciones automáticas.</p>
-                    </section>;
-                  })()}
-                </div>
-                </SeccionDirectiva>
-                <SeccionDirectiva titulo="Partidos pendientes" icono={<Calendar size={19} aria-hidden="true" />}>
-                <div className="card form-box" style={{marginTop:12,border:'1px solid rgba(202,170,53,.35)'}}>
-                  <div className="info-card-title"><Calendar size={17}/> Partidos pendientes</div>
-                  <div className="gestion-colaboraciones-resumen" style={{marginTop:8}}>
-                    <div><strong>{resumenPanelDirectiva.partidosPendientes.length}</strong><span>Próximos por disputar</span></div>
-                  </div>
-                  {resumenPanelDirectiva.partidosPendientes.length ? (
-                    <div style={{display:'grid',gap:8,marginTop:10}}>
-                      {resumenPanelDirectiva.partidosPendientes.slice(0,3).map((partido,indice) => (
-                        <div key={partido.id || partido.codActa || `pendiente-${indice}`} style={{padding:'9px 11px',borderRadius:10,background:'rgba(255,255,255,.06)'}}>
-                          <strong style={{display:'block',color:'#f4d36a'}}>{partido.fecha || 'Fecha por confirmar'}{partido.hora ? ` · ${partido.hora}` : ''}</strong>
-                          <span className="info-card-sub">{partido.categoria || 'Categoría sin indicar'} · {partido.condicion === 'Visitante' ? `${partido.rival || 'Rival por confirmar'} vs C.D. Rafael Altamira` : `C.D. Rafael Altamira vs ${partido.rival || 'Rival por confirmar'}`}</span>
-                        </div>
-                      ))}
-                    </div>
-                  ) : <p className="info-card-sub">No hay partidos pendientes con fecha actual o futura en los datos cargados.</p>}
-                </div>
+                <SeccionDirectiva titulo="Solicitudes de autorización familiar">
+                <PanelSolicitudesFamiliares perfiles={perfilesClub} />
                 </SeccionDirectiva>
 
               </section>
