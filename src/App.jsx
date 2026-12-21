@@ -10579,7 +10579,7 @@ export default function App() {
                         return <div>{[...temporadas].sort().reverse().map(temporada=>{
                           const datos=estadisticasCarnetActas(partidosEstadisticos,plantilla,j.id,temporada);
                           if(temporada!==actual&&!datos?.actas)return null;
-                          return <div key={temporada}><strong>{temporada}</strong><p>Partidos acreditados: {datos?.actas ? datos.partidos : 'Sin datos suficientes'}</p><p>Goles acreditados: {datos?.goles ?? 'Sin datos suficientes'}</p><p>Máximo de goles en un partido: {datos?.maximoGoles ?? 'Sin datos suficientes'}</p><p>Partidos con tres o más goles: {datos?.maximoGoles != null ? datos.hatTricks : 'Sin datos suficientes'}</p></div>;
+                          return <div key={temporada}><strong>{temporada}</strong><p>Partidos acreditados: {datos?.actas ? datos.partidos : 'Sin datos suficientes'}</p><p>Goles acreditados: {datos?.goles ?? 'Sin datos suficientes'}</p><p>Actas con presencia identificada: {datos?.actas ?? 'Sin datos suficientes'}</p><p>Media de goles por partido confirmado: {datos?.mediaGolesConfirmados==null?'Sin datos suficientes':datos.mediaGolesConfirmados.toLocaleString('es-ES',{maximumFractionDigits:2})}</p><p>Partidos confirmados con gol: {datos?.partidosConGol ?? 'Sin datos suficientes'}</p><p>Máximo de goles en un partido: {datos?.maximoGoles ?? 'Sin datos suficientes'}</p><p>Partidos con tres o más goles: {datos?.maximoGoles != null ? datos.hatTricks : 'Sin datos suficientes'}</p></div>;
                         })}<small>Según las actas oficiales disponibles desde 2026/27; las temporadas sin evidencias no se muestran.</small></div>;
                       })()}
 
@@ -16680,7 +16680,9 @@ function estadisticasCarnetActas(partidos,plantilla,jugadorId,temporada){
   const filas=[...vistos].filter(([id])=>!conflictos.has(id)).map(([,v])=>v);
   const validas=[...vistos].filter(([id])=>!conflictos.has(id)&&vistos.get(id).goles!==null);
   const maximo=validas.length?Math.max(...validas.map(([,v])=>v.goles)):null;
-  return {actas:filas.length,partidos:filas.filter(f=>f.participo).length,goles:filas.some(f=>f.goles!==null)?filas.reduce((n,f)=>n+(f.goles??0),0):null,maximoGoles:maximo,hatTricks:validas.filter(([,v])=>v.goles>=3).length,evidencias:validas.filter(([,v])=>v.goles===maximo).map(([id,v])=>({id,...v}))};
+  const confirmados=filas.filter(f=>f.participo);
+  const coberturaCompleta=confirmados.length>0&&confirmados.every(f=>f.goles!==null);
+  return {mediaGolesConfirmados:coberturaCompleta?confirmados.reduce((n,f)=>n+f.goles,0)/confirmados.length:null,partidosConGol:coberturaCompleta?confirmados.filter(f=>f.goles>0).length:null,actas:filas.length,partidos:confirmados.length,goles:filas.some(f=>f.goles!==null)?filas.reduce((n,f)=>n+(f.goles??0),0):null,maximoGoles:maximo,hatTricks:validas.filter(([,v])=>v.goles>=3).length,evidencias:validas.filter(([,v])=>v.goles===maximo).map(([id,v])=>({id,...v}))};
 }
 function ComprobadorCarnetAltamira(){
   const [codigo,setCodigo]=React.useState('');
