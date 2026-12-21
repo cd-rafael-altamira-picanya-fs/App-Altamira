@@ -130,7 +130,11 @@ import {
   EyeOff,
   AlertCircle,
   CheckCircle2,
-  Info
+  Info,
+  FileBadge,
+  IdCard,
+  Scale,
+  UsersRound
 } from 'lucide-react';
 
 
@@ -14837,7 +14841,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 </div>
                 </SeccionDirectiva>
 
-                <SeccionDirectiva titulo="Certificados y justificantes internos">
+                <SeccionDirectiva titulo="Certificados y justificantes internos" icono={<FileBadge size={19} aria-hidden="true" />}>
                 <section className="card form-box">
                   <div className="info-card-title">Certificados y justificantes internos</div>
                   <p className="info-card-sub">Genera un borrador de pertenencia al club a partir de un perfil registrado. Revisa y firma el documento antes de entregarlo.</p>
@@ -14873,7 +14877,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 </section>
                 </SeccionDirectiva>
 
-                <SeccionDirectiva titulo="Comprobación documental de edad">
+                <SeccionDirectiva titulo="Comprobación documental de edad" icono={<IdCard size={19} aria-hidden="true" />}>
                 <PanelComprobacionEdad perfiles={perfilesClub} />
                 </SeccionDirectiva>
 
@@ -14967,7 +14971,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 <PanelRevisionFamiliares perfiles={perfilesClub} />
                 </SeccionDirectiva>
 
-                <SeccionDirectiva titulo="Revisión de representación legal">
+                <SeccionDirectiva titulo="Revisión de representación legal" icono={<Scale size={19} aria-hidden="true" />}>
                 <PanelRepresentacionLegal perfiles={perfilesClub} />
                 </SeccionDirectiva>
 
@@ -15040,7 +15044,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 </div>
                 </SeccionDirectiva>
 
-                <SeccionDirectiva titulo="Solicitudes de autorización familiar">
+                <SeccionDirectiva titulo="Solicitudes de autorización familiar" icono={<UsersRound size={19} aria-hidden="true" />}>
                 <PanelSolicitudesFamiliares perfiles={perfilesClub} />
                 </SeccionDirectiva>
 
