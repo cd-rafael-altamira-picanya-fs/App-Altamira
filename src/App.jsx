@@ -1,3 +1,4 @@
+import IndicadoresClasificacion from './components/IndicadoresClasificacion.jsx';
 import EscudoOficial from './components/EscudoOficial.jsx';
 import './marcador-manual.css';
 import './directiva-acordeon.css';
@@ -6153,7 +6154,7 @@ function TablaClasificacionFFCV({ filas = [] }) {
   return (
     <div className="card clasificacion-card" style={{ padding: 12, overflow: 'hidden', background: 'linear-gradient(145deg,#193c65,#0c1f3b)', borderColor: '#caaa3566', borderLeft: '4px solid #eab308', color: '#ffffff',borderRadius:16 }}><style>{`@media screen{.clasificacion-card table{font-variant-numeric:tabular-nums}.clasificacion-card th{background:#102b4e}.clasificacion-card tbody tr:nth-child(even):not(.altamira-fila-clasificacion){background:#ffffff08}.clasificacion-card .altamira-fila-clasificacion td{background:#3a4651;border-top:1px solid #d4af37;border-bottom:1px solid #d4af37}.clasificacion-card td:nth-child(3){font-weight:900;color:#f4d36a!important}.clasificacion-card th:nth-child(3){color:#f4d36a!important}}`}</style>
       <div style={{fontSize:12,marginBottom:8,color:"#dbeafe"}}>{filas[0]?.fuente==='FFCV oficial'?'FFCV oficial · Jornada '+filas[0].jornadaOficial+(filas[0].fechaJornada?' · '+filas[0].fechaJornada:''):'Clasificación guardada · pendiente de contrastar con FFCV'}</div>
-      <div style={{marginBottom:8,color:"#f4d36a"}}>{filas.filter(f=>String(f.equipo||"").toLowerCase().includes("rafael altamira")).map(f=><p key={f.equipo}>Posición actual: {f.posicion} · {f.pts??"—"} puntos</p>)}<small>La variación de posiciones requiere una clasificación anterior contrastada.</small></div><div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+      {filas.filter(f=>String(f.equipo||"").toLowerCase().includes("rafael altamira")).map(f=><IndicadoresClasificacion key={f.equipo} actual={{posicion:f.posicion,puntos:f.pts,golesFavor:f.gf,golesContra:f.gc}} totalEquipos={filas.length}/>)}<div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
         <table style={{ width: '100%', minWidth: haySancionesPublicadas ? 760 : 690, borderCollapse: 'collapse' }}>
           <thead><tr>
             {['Pos', 'Equipo', 'Pts', ...(haySancionesPublicadas ? ['Sanc. pts'] : []), 'PJ', 'PG', 'PE', 'PP', 'GF', 'GC', 'DG', 'Racha'].map((h) => <th key={h} style={th}>{h}</th>)}
