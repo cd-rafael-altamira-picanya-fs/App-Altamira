@@ -12786,7 +12786,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
         )}
 
             {partidosSubtab === 'partidos' && (
-              <>
+              <><style>{`@media screen{.partido-card{min-width:0;border-radius:16px!important}.partido-card .partido-equipos{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(0,1fr);align-items:center;gap:8px}.partido-card .partido-equipo{min-width:0;overflow-wrap:anywhere;line-height:1.35;font-weight:750}.partido-card .partido-centro{min-width:0;max-width:110px;text-align:center}.partido-card .partido-marcador{font-size:clamp(14px,4vw,22px);font-variant-numeric:tabular-nums;font-weight:850;overflow-wrap:anywhere}.partido-card .partido-fecha{font-weight:650;line-height:1.5}.partido-card .partido-pabellon{line-height:1.5}.partido-card .partido-cabecera-bandera{flex-wrap:wrap;gap:6px}}`}</style>
               <div className="section-header club-themed-header">
                 <h2 className="section-title"><Calendar size={19} /> Por disputar</h2>
               </div>
