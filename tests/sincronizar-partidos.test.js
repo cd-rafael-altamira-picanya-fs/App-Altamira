@@ -123,7 +123,7 @@ test('acta distingue doble amarilla, participación expresa y minutos desconocid
  assert.deepEqual(datosParticipacionActa({suplente:true}),{});
  assert.deepEqual(datosParticipacionActa({participo:false,minutos_jugados:0}),{participacion:'no_disputada',minutosDisputados:0});
  assert.deepEqual(datosParticipacionActa({minutos_disputados:12}),{participacion:'confirmada',minutosDisputados:12});
- assert.deepEqual(datosParticipacionActa({participo:false,minutos_jugados:5}),{});
+ assert.deepEqual(datosParticipacionActa({participo:false,minutos_jugados:5}),{participacionEnRevision:true});
  assert.equal(golPropiaPuerta({tipo_gol:'propia puerta'}),true);
  assert.equal(golPropiaPuerta({ownGoal:false}),false);
  assert.deepEqual(arbitrosParaMostrar([{nombre:'Persona de prueba',rol:'Árbitro principal'},{nombre:'Persona de prueba',rol:'Redactor del acta'}]),[{nombre:'Persona de prueba',rol:'Árbitro del partido'}]);
@@ -196,7 +196,7 @@ test('metadatos oficiales del acta conservan competición, grupo, jornada e inst
  const {extraerMetadatosActaFfcv}=await import('../api/sincronizar-partidos.js');
  const fuente={equipo_local:'Equipo Local',equipo_visitante:'Equipo Visitante',goles_local:4,goles_visitante:5,competicion:'2ª Juvenil Futsal',grupo:'Grup - 3',jornada:9,fecha:'21-11-2026',hora:'13:00',campo:'Pista cubierta',jugadores_equipo_local:[{nombre:'Jugador',fecha:'01-01-2010'}]};
  const r=extraerActaCompletaFfcv(fuente,'Equipo Local','Equipo Visitante');
- assert.deepEqual(r.metadatosActa,{competicion:'2ª Juvenil Futsal',grupo:'Grup - 3',jornada:'9',fecha:'21-11-2026',hora:'13:00',pabellon:'Pista cubierta'});
+ assert.deepEqual(r.metadatosActa,{competicion:'2ª Juvenil Futsal',grupo:'Grup - 3',jornada:'9',fecha:'21/11/2026',hora:'13:00',pabellon:'Pista cubierta'});
  assert.equal(extraerActaCompletaFfcv(fuente,'Equipo distinto','Equipo Visitante').metadatosActa,undefined);
  assert.equal(extraerMetadatosActaFfcv({jugadores:[{fecha:'01-01-2010',nombre:'Jugador'}],campo:'Por confirmar'}),null);
 });
