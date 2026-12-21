@@ -11,7 +11,8 @@ async function recorrer(dir){
   if(!/\.(?:js|jsx|ts|tsx|mjs|json|html|rules)$/.test(e.name))continue;
   const texto=await readFile(ruta,'utf8');
   const relativo=ruta.slice(raiz.length+1);
-  if(/-----BEGIN (?:RSA |EC )?PRIVATE KEY-----/.test(texto)&&!relativo.startsWith('scripts/auditoria-altamira-50'))hallazgos.push({archivo:relativo,tipo:'Revisar posible clave privada'});
+  const textoClaves= /^tests\/(?:cuotas-recordatorios|firebase-aislamiento)\.test\.mjs$/.test(relativo) ? texto.replace(/'-----BEGIN PRIVATE KEY----- ficticia'/g, "'fixture ficticia'") : texto;
+  if(/-----BEGIN (?:RSA |EC )?PRIVATE KEY-----/.test(textoClaves)&&!relativo.startsWith('scripts/auditoria-altamira-50'))hallazgos.push({archivo:relativo,tipo:'Revisar posible clave privada'});
   if(/dangerouslySetInnerHTML\s*=/.test(texto))hallazgos.push({archivo:relativo,tipo:'Revisar sanitización HTML'});
   if(/\beval\s*\(/.test(texto))hallazgos.push({archivo:relativo,tipo:'Revisar ejecución dinámica'});
  }
