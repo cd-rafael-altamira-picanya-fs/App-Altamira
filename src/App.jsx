@@ -14230,6 +14230,16 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       )}
                     </div>
                   </div>
+                  {sesionIniciada && (
+                    <details style={{width:'100%',marginTop:8,borderTop:'1px solid rgba(202,170,53,.35)',paddingTop:8}}>
+                      <summary style={{color:'#f4d36a',fontWeight:700,cursor:'pointer'}}>Ver ficha deportiva</summary>
+                      <p>Categoría: {j.categoria || 'Sin asignar'} · Dorsal: {j.dorsal || 'Sin asignar'}</p>
+                      <p>Posición: {j.posicion || 'Sin asignar'}</p>
+                      <p>Goles acreditados en actas: {golesPorJugadorHistorial.get(String(j.id)) ?? 0}</p>
+                      <p>Goles acreditados esta temporada: {golesPorJugadorHistorial.temporadaActual.get(String(j.id)) ?? 0}</p>
+                      {(golesPorJugadorHistorial.detallesTemporada.get(String(j.id)) || []).map((gol,i)=><div key={i}>{gol.fecha} · {gol.rival} · Minuto: {gol.minuto}</div>)}
+                    </details>
+                  )}
                   {isAdmin && (
                     <button className="btn-danger" onClick={() => handleDelete('plantilla', j.id)}>
                       <Trash2 size={14} />
