@@ -16703,11 +16703,14 @@ function estadisticasCarnetActas(partidos,plantilla,jugadorId,temporada){
     const acta=lado==='local'?p.actaLocal:p.actaVisitante;
     const titulares=(Array.isArray(acta?.titulares)?acta.titulares:[]).filter(x=>identifica(x?.nombre,p));
     const suplentes=(Array.isArray(acta?.suplentes)?acta.suplentes:[]).filter(x=>identifica(x?.nombre,p));
-    if(titulares.length+suplentes.length!==1)continue;
-    const ficha=titulares[0]||suplentes[0];
-    const participo=!ficha.participacionEnRevision&&(ficha.participacion==='confirmada'||(titulares.length===1&&ficha.participacion!=='no_disputada'));
     const goles=minutosDelJugador(p, lado, n=>identifica(n,p))?.length ?? null;
-    const fila={participo,goles,fecha,rival:String(p.rival||'')};
+    const presenciaIdentificada=titulares.length+suplentes.length===1;
+    if(!presenciaIdentificada&&!(goles>0))continue;
+    const ficha=presenciaIdentificada?(titulares[0]||suplentes[0]):null;
+    const participo=Boolean(ficha&&!ficha.participacionEnRevision&&(ficha.participacion==='confirmada'||(titulares.length===1&&ficha.participacion!=='no_disputada')));
+    // Un gol oficial identificado acredita el gol, incluso sin alineación disponible.
+    // No convierte automáticamente una participación dudosa en confirmada.
+    const fila={participo,presenciaIdentificada,goles,fecha,rival:String(p.rival||'')};
     if(vistos.has(id)&&JSON.stringify(vistos.get(id))!==JSON.stringify(fila))conflictos.add(id);
     else vistos.set(id,fila);
   }
@@ -16716,7 +16719,7 @@ function estadisticasCarnetActas(partidos,plantilla,jugadorId,temporada){
   const maximo=validas.length?Math.max(...validas.map(([,v])=>v.goles)):null;
   const confirmados=filas.filter(f=>f.participo);
   const coberturaCompleta=confirmados.length>0&&confirmados.every(f=>f.goles!==null);
-  return {mediaGolesConfirmados:coberturaCompleta?confirmados.reduce((n,f)=>n+f.goles,0)/confirmados.length:null,partidosConGol:coberturaCompleta?confirmados.filter(f=>f.goles>0).length:null,actas:filas.length,partidos:confirmados.length,goles:filas.some(f=>f.goles!==null)?filas.reduce((n,f)=>n+(f.goles??0),0):null,maximoGoles:maximo,hatTricks:validas.filter(([,v])=>v.goles>=3).length,evidencias:validas.filter(([,v])=>v.goles===maximo).map(([id,v])=>({id,...v}))};
+  return {mediaGolesConfirmados:coberturaCompleta?confirmados.reduce((n,f)=>n+f.goles,0)/confirmados.length:null,partidosConGol:coberturaCompleta?confirmados.filter(f=>f.goles>0).length:null,actas:filas.filter(f=>f.presenciaIdentificada).length,partidos:confirmados.length,goles:filas.some(f=>f.goles!==null)?filas.reduce((n,f)=>n+(f.goles??0),0):null,maximoGoles:maximo,hatTricks:validas.filter(([,v])=>v.goles>=3).length,evidencias:validas.filter(([,v])=>v.goles===maximo).map(([id,v])=>({id,...v}))};
 }
 function ComprobadorCarnetAltamira(){
   const [codigo,setCodigo]=React.useState('');
