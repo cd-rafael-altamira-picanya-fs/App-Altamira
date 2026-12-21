@@ -7461,7 +7461,7 @@ export default function App() {
         .map(jugador => ({
           jugadorId: String(jugador.id),
           playerKey: obtenerClaveUnicaPerfil(jugador),
-          goles: Number(golesTemporada.get(String(jugador.id)) || 0)
+          goles: Number(golesTemporada.get(String(jugador.id)) || estadisticasCarnetActas(partidosEstadisticos,plantilla,jugador.id,medallasDatos.temporadaActual)?.goles || 0)
         }))
         .filter(item => Number.isInteger(item.goles) && item.goles > 0);
       const response = await fetch('/api/historial-jugadores', {
@@ -10576,14 +10576,14 @@ export default function App() {
                       <style>{`.ficha-deportiva-premium summary{color:#f4d36a!important;font-size:1rem;padding:10px 0}.ficha-deportiva-premium h4{font-size:.95rem!important;margin:16px 0 8px!important;padding-bottom:6px;border-bottom:1px solid rgba(244,211,106,.35)}.ficha-deportiva-premium p{font-size:.85rem!important;line-height:1.45;margin:0!important}.ficha-datos-premium{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}.ficha-datos-premium p{padding:10px;background:rgba(5,20,40,.35);border:1px solid rgba(244,211,106,.2);border-radius:10px;overflow-wrap:anywhere}.ficha-temporada-premium>strong{display:inline-block;color:#f4d36a;background:rgba(244,211,106,.1);border-radius:8px;padding:5px 10px}.ficha-gol-premium{font-size:.82rem!important;line-height:1.4;padding:9px 10px;margin-top:6px;border-left:3px solid #d5b65b;background:rgba(5,20,40,.25);border-radius:0 8px 8px 0}.ficha-deportiva-premium small{display:block;font-size:.75rem!important;line-height:1.4;margin:8px 0;opacity:.85}@media(max-width:340px){.ficha-datos-premium{grid-template-columns:1fr}}`}</style><summary style={{color:'#f4d36a',fontWeight:700,cursor:'pointer'}}>Ver ficha deportiva</summary>
                       <div className="ficha-datos-premium"><p>Categoría: {j.categoria || 'Sin asignar'} · Dorsal: {j.dorsal || 'Sin asignar'}</p>
                       <p>Posición: {posicionFichaDeportiva(j)}</p>
-                      <p>Goles acreditados en actas: {golesPorJugadorHistorial.get(String(j.id)) ?? 0}</p>
-                      <p>Goles acreditados esta temporada: {golesPorJugadorHistorial.temporadaActual.get(String(j.id)) ?? 0}</p>
+                      <p>Goles acreditados en actas: {j.soloActa ? j.goles : (golesPorJugadorHistorial.get(String(j.id)) ?? 0)}</p>
+                      <p>Goles acreditados esta temporada: {j.soloActa ? (estadisticasCarnetActas(partidosEstadisticos,[...plantilla,j],j.id,medallasDatos.temporadaActual)?.goles ?? 'Sin datos suficientes') : (golesPorJugadorHistorial.temporadaActual.get(String(j.id)) ?? 0)}</p>
                       </div><h4 style={{color:'#f4d36a'}}>🏆 Premios y reconocimientos</h4>
                       {(() => {
                         const registros=[...(medallasDatos.registros||[]),...(medallasDatos.automaticas||[])];
                         const vistos=new Set();
                         const premios=registros.filter(m=>{
-                          if(!m||m.archivado||m.retirado||m.privado||m.visible===false||!m.medallaId||!j.id||!(String(m.jugadorId||'')===String(j.id)||(m.playerKey&&String(m.playerKey)===obtenerClaveUnicaPerfil(j)&&plantilla.filter(p=>obtenerClaveUnicaPerfil(p)===m.playerKey).length===1)))return false;
+                          if(j.soloActa||!m||m.archivado||m.retirado||m.privado||m.visible===false||!m.medallaId||!j.id||!(String(m.jugadorId||'')===String(j.id)||(m.playerKey&&String(m.playerKey)===obtenerClaveUnicaPerfil(j)&&plantilla.filter(p=>obtenerClaveUnicaPerfil(p)===m.playerKey).length===1)))return false;
                           const clave=String(m.id||[m.medallaId,m.temporada,m.fecha].join('|'));
                           if(vistos.has(clave))return false;
                           vistos.add(clave);return true;
@@ -10591,7 +10591,7 @@ export default function App() {
                         return premios.length?<div><p>Total de reconocimientos disponibles: {premios.length}</p>{[...new Set(premios.map(m=>m.temporada||'Sin temporada'))].sort().reverse().map(temporada=><div key={temporada}><strong>{temporada}</strong>{premios.filter(m=>(m.temporada||'Sin temporada')===temporada).map((m,i)=>{
                           const info=CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId);
                           return <div key={m.id||i}><span>{info?.icono||'🏅'} {info?.nombre||'Reconocimiento'}</span><small> · {info?.familia||'Reconocimiento deportivo'}</small></div>;
-                        })}</div>)}<button type="button" className="btn-rsvp" onClick={()=>{setTab('premios');setVistaPremios('premios-fichas');setMedallasCategoria(j.categoria);setMedallasTemporada('todas');}}>Consultar diplomas</button></div>:<p>{medallasCargando?'Cargando reconocimientos…':medallasError?'No se han podido consultar los reconocimientos.':'No hay reconocimientos disponibles para mostrar.'}</p>;
+                        })}</div>)}<button type="button" className="btn-rsvp" onClick={()=>{setTab('premios');setVistaPremios('premios-fichas');setMedallasCategoria(j.categoria);setMedallasTemporada('todas');}}>Consultar diplomas</button></div>:<p>{medallasCargando?'Cargando reconocimientos…':medallasError?'No se han podido consultar los reconocimientos.':j.soloActa?'Ficha oficial pendiente de vinculación con la plantilla para conceder reconocimientos.':'No hay reconocimientos disponibles para mostrar.'}</p>;
                       })()}
                       <h4 style={{color:'#f4d36a'}}>Trayectoria acreditada</h4>
                       {(() => {
@@ -10604,7 +10604,7 @@ export default function App() {
                           if(inicio>=2026)temporadas.add(inicio+'/'+String(inicio+1).slice(-2));
                         }
                         return <div>{[...temporadas].sort().reverse().map(temporada=>{
-                          const datos=estadisticasCarnetActas(partidosEstadisticos,plantilla,j.id,temporada);
+                          const datos=estadisticasCarnetActas(partidosEstadisticos,j.soloActa?[...plantilla,j]:plantilla,j.id,temporada);
                           if(temporada!==actual&&!datos?.actas)return null;
                           return <div key={temporada} className="ficha-temporada-premium"><strong>{temporada}</strong><div className="ficha-datos-premium"><p>Partidos acreditados: {datos?.actas ? datos.partidos : 'Sin datos suficientes'}</p><p>Goles acreditados: {datos?.goles ?? 'Sin datos suficientes'}</p><p>Actas con presencia identificada: {datos?.actas ?? 'Sin datos suficientes'}</p><p>Media de goles por partido confirmado: {datos?.mediaGolesConfirmados==null?(datos?.partidos>0&&datos?.goles!=null?'Al menos '+(datos.goles/datos.partidos).toLocaleString('es-ES',{maximumFractionDigits:2})+' (actas parciales)':'Sin datos suficientes'):datos.mediaGolesConfirmados.toLocaleString('es-ES',{maximumFractionDigits:2})}</p><p>Partidos confirmados con gol: {datos?.partidosConGol ?? 'Sin datos suficientes'}</p><p>Máximo de goles en un partido: {datos?.maximoGoles ?? 'Sin datos suficientes'}</p><p>Partidos con tres o más goles: {datos?.maximoGoles != null ? datos.hatTricks : 'Sin datos suficientes'}</p></div></div>;
                         })}<small>Según las actas oficiales disponibles desde 2026/27; las temporadas sin evidencias no se muestran.</small></div>;
@@ -13719,32 +13719,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     {(() => { const normal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).sort().join(' ');
                       const exactas=plantilla.filter(p=>normalizarCategoria(p.categoria)===normalizarCategoria(j.categoria)&&normal(p.nombre)===normal(j.nombre)&&(!j.dorsal||!p.dorsal||normalizarDorsal(p.dorsal)===normalizarDorsal(j.dorsal)));
                       const ficha=plantilla.find(p=>j.jugadorId && String(p.id)===j.jugadorId)||(exactas.length===1?exactas[0]:null);
-                      return ficha ? renderFichaCompartida(ficha) : <details data-ficha-deportiva="true" className="ficha-deportiva-premium" style={{width:"100%",minWidth:0,marginTop:8,borderTop:"1px solid rgba(202,170,53,.35)",paddingTop:8}}><style>{`.ficha-deportiva-premium summary{color:#f4d36a!important;font-size:1rem;padding:10px 0}.ficha-deportiva-premium h4{font-size:.95rem!important;margin:16px 0 8px!important;padding-bottom:6px;border-bottom:1px solid rgba(244,211,106,.35)}.ficha-deportiva-premium p{font-size:.85rem!important;line-height:1.45;margin:0!important}.ficha-datos-premium{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}.ficha-datos-premium p{padding:10px;background:rgba(5,20,40,.35);border:1px solid rgba(244,211,106,.2);border-radius:10px;overflow-wrap:anywhere}.ficha-temporada-premium>strong{display:inline-block;color:#f4d36a;background:rgba(244,211,106,.1);border-radius:8px;padding:5px 10px}.ficha-gol-premium{font-size:.82rem!important;line-height:1.4;padding:9px 10px;margin-top:6px;border-left:3px solid #d5b65b;background:rgba(5,20,40,.25);border-radius:0 8px 8px 0}.ficha-deportiva-premium small{display:block;font-size:.75rem!important;line-height:1.4;margin:8px 0;opacity:.85}@media(max-width:340px){.ficha-datos-premium{grid-template-columns:1fr}}`}</style><summary style={{color:'#f4d36a',fontWeight:700}}>Ver ficha deportiva</summary><div className="ficha-datos-premium"><p>Categoría: {j.categoria} · Dorsal: {j.dorsal||'Sin asignar'}</p><p>Posición: {posicionFichaDeportiva(j)}</p><p>Goles acreditados en el ranking: {j.goles}</p><p>Partidos con gol: {j.partidos}</p></div>{(() => {
-                        const actual=String(medallasDatos.temporadaActual||'2026/27');
-                        const oficial={id:'acta:'+normal(j.nombre),nombre:j.nombre,categoria:j.categoria,dorsal:j.dorsal};
-                        const datos=estadisticasCarnetActas(partidosEstadisticos,[...plantilla,oficial],oficial.id,actual);
-                        return <><h4 style={{color:'#f4d36a'}}>Trayectoria acreditada · {actual}</h4>
-                        <div className="ficha-datos-premium"><p>Partidos acreditados: {datos?.actas?datos.partidos:'Sin datos suficientes'}</p>
-                        <p>Actas con presencia identificada: {datos?.actas??'Sin datos suficientes'}</p>
-                        <p>Goles de la temporada: {datos?.goles??'Sin datos suficientes'}</p>
-                        <p>Media por partido confirmado: {datos?.mediaGolesConfirmados==null?(datos?.partidos>0&&datos?.goles!=null?'Al menos '+(datos.goles/datos.partidos).toLocaleString('es-ES',{maximumFractionDigits:2})+' (actas parciales)':'Sin datos suficientes'):datos.mediaGolesConfirmados.toLocaleString('es-ES',{maximumFractionDigits:2})}</p>
-                        <p>Partidos con gol acreditados: {datos?.partidosConGol??'Sin datos suficientes'}</p><p>Máximo de goles en un partido: {datos?.maximoGoles??'Sin datos suficientes'}</p>
-                        <p>Partidos con tres o más goles: {datos?.maximoGoles==null?'Sin datos suficientes':datos.hatTricks}</p>
-                        </div><h4 style={{color:'#f4d36a'}}>Premios y reconocimientos</h4>{(() => {
-                          const registros=[...(medallasDatos.registros||[]),...(medallasDatos.automaticas||[])];
-                          const vistos=new Set();
-                          const premios=registros.filter(m=>{
-                            if(!m||m.archivado||m.retirado||m.privado||m.visible===false||!m.medallaId)return false;
-                            if(normal(m.jugadorNombre||m.nombre)!==normal(j.nombre)||normalizarCategoria(m.categoria||m.jugadorCategoria)!==normalizarCategoria(j.categoria))return false;
-                            const clave=String(m.id||[m.medallaId,m.temporada,m.fecha].join('|'));
-                            if(vistos.has(clave))return false;
-                            vistos.add(clave);return true;
-                          });
-                          const identidades=new Set(premios.map(m=>String(m.jugadorId||m.playerKey||'')).filter(Boolean));
-                          if(identidades.size!==1||!premios.length)return <p>{medallasCargando?'Cargando reconocimientos…':medallasError?'No se han podido consultar los reconocimientos.':'No hay reconocimientos públicos vinculados de forma inequívoca.'}</p>;
-                          return <div>{premios.map((m,i)=>{const info=CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId);return <p key={m.id||i}>{info?.icono||'🏅'} {info?.nombre||'Reconocimiento'} · {m.temporada||'Sin temporada'}</p>;})}</div>;
-                        })()}</>;
-                      })()}</details>; })()}
+                      return ficha ? renderFichaCompartida(ficha) : renderFichaCompartida({...j,id:'acta:'+normal(j.nombre),soloActa:true}); })()}
                   </div>
                 ))}
               </div>
