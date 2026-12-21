@@ -10548,7 +10548,7 @@ export default function App() {
     if(ficha)ficha.open=!ficha.open;
   };
   const renderFichaCompartida = (j) => sesionIniciada && (
-                    <details data-ficha-deportiva="true" style={{width:'100%',marginTop:8,borderTop:'1px solid rgba(202,170,53,.35)',paddingTop:8}}>
+                    <details data-ficha-deportiva="true" style={{width:'100%',minWidth:0,maxWidth:'100%',boxSizing:'border-box',flex:'0 0 100%',gridColumn:'1 / -1',order:99,overflowWrap:'anywhere',marginTop:8,borderTop:'1px solid rgba(202,170,53,.35)',paddingTop:8}}>
                       <summary style={{color:'#f4d36a',fontWeight:700,cursor:'pointer'}}>Ver ficha deportiva</summary>
                       <p>Categoría: {j.categoria || 'Sin asignar'} · Dorsal: {j.dorsal || 'Sin asignar'}</p>
                       <p>Posición: {j.posicion || 'Sin asignar'}</p>
@@ -11281,6 +11281,14 @@ export default function App() {
     return (
       <div className="public-home">
         <header className="header header-altamira-unificada"><style>{`
+@media screen {
+  :is(div,article,li):has(> details[data-ficha-deportiva]) { flex-wrap:wrap !important; min-width:0; }
+  :is(div,article,li) > details[data-ficha-deportiva] { flex:0 0 100% !important; grid-column:1 / -1 !important; order:99; width:100% !important; min-width:0 !important; max-width:100% !important; box-sizing:border-box; overflow-wrap:anywhere; text-align:left; }
+  details[data-ficha-deportiva] p { margin:6px 0; font-size:0.9rem; line-height:1.45; }
+  details[data-ficha-deportiva] summary { font-size:0.9rem; }
+  details[data-ficha-deportiva] h4 { margin:12px 0 6px; }
+}
+
 .header-altamira-unificada .header-branding h1 { color: #f4d36a; }
 @media screen {
 html body #root .resultados-filtro-equipos button.category-pill.active,
