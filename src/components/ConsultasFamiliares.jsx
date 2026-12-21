@@ -1,0 +1,8 @@
+import React,{useState} from 'react';
+export default function ConsultasFamiliares({puedeEnviar=false,onEnviar}){
+ const [tipo,setTipo]=useState(''),[mensaje,setMensaje]=useState(''),[estado,setEstado]=useState(''),[ocupado,setOcupado]=useState(false);
+ if(!puedeEnviar)return null;
+ const tipos=['Información general','Calendario','Equipación','Gestión administrativa'];
+ async function enviar(e){e.preventDefault();if(ocupado||!tipos.includes(tipo)||!mensaje.trim()||typeof onEnviar!=='function')return;setOcupado(true);try{const r=await onEnviar({tipo,mensaje:mensaje.trim()});if(r?.ok===true){setEstado('Consulta enviada.');setMensaje('');setTipo('');}else setEstado('Envío sin confirmar.');}catch{setEstado('No se pudo enviar la consulta.');}finally{setOcupado(false);}}
+ return <section style={{background:'#142740',color:'#fff',padding:16,border:'1px solid #d4af37',borderRadius:12}}><h3 style={{color:'#d4af37'}}>Consultas familiares</h3><form onSubmit={enviar}><fieldset disabled={ocupado}><label>Motivo <select required value={tipo} onChange={e=>setTipo(e.target.value)}><option value="">Seleccionar</option>{tipos.map(t=><option key={t}>{t}</option>)}</select></label><label>Consulta<textarea required maxLength={1500} value={mensaje} onChange={e=>setMensaje(e.target.value)} style={{display:'block',width:'100%'}}/></label><p>No incluyas datos médicos, contraseñas ni información personal de terceros. No es un canal de emergencias.</p><button disabled={!tipo||!mensaje.trim()||typeof onEnviar!=='function'}>Enviar consulta</button></fieldset></form><p role="status">{estado}</p></section>;
+}
