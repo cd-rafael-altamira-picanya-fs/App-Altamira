@@ -13689,10 +13689,13 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     </div>
                     <div className="goal-controls">
                       <span className="tag result"><Award size={12} className="goal-award-icon" /> {j.goles}</span>
-                      <span className="player-sub" style={{ textAlign: 'right' }}>{j.partidos} {j.partidos === 1 ? 'partido' : 'partidos'}</span>
+                      <span className="player-sub" style={{ textAlign: 'right' }}>{j.partidos} {j.partidos === 1 ? 'partido con gol' : 'partidos con gol'}</span>
                     </div>
                     </div>
-                    {(() => { const ficha=plantilla.find(p=>j.jugadorId && String(p.id)===j.jugadorId); return ficha ? renderFichaCompartida(ficha) : <p className="player-sub">Ficha de plantilla pendiente de vinculación con el acta oficial.</p>; })()}
+                    {(() => { const normal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).sort().join(' ');
+                      const exactas=plantilla.filter(p=>normalizarCategoria(p.categoria)===normalizarCategoria(j.categoria)&&normal(p.nombre)===normal(j.nombre));
+                      const ficha=plantilla.find(p=>j.jugadorId && String(p.id)===j.jugadorId)||(exactas.length===1?exactas[0]:null);
+                      return ficha ? renderFichaCompartida(ficha) : <details data-ficha-deportiva="true"><summary style={{color:'#f4d36a',fontWeight:700}}>Ver ficha deportiva</summary><p>Categoría: {j.categoria} · Dorsal: {j.dorsal||'Sin asignar'}</p><p>Goles acreditados en el ranking: {j.goles}</p><p>Partidos con gol: {j.partidos}</p><p>Trayectoria y premios personales pendientes de vinculación inequívoca con la plantilla.</p></details>; })()}
                   </div>
                 ))}
               </div>
