@@ -25,3 +25,9 @@ if(process.env.ALTAMIRA_ALEVIN_FOTOS_PRIVADAS){
  if(registros.length!==16){console.error('Paquete privado de Alevín no disponible o incompleto para pruebas.');process.exitCode=1;}
  else console.log('Alevín: '+registros.length+' fotografías privadas verificadas ('+registros.filter(r=>r.nombreParcial).length+' con nombre de pila y dorsal); sin escritura en Firebase.');
 }
+
+if(process.env.ALTAMIRA_BENJAMIN_FOTOS_PRIVADAS){
+ const n=registrosFotosValenta([],process.env,'benjamin').length;
+ if(n!==10){console.error('Paquete privado de Benjamín no disponible o incompleto para pruebas.');process.exitCode=1;}
+ else console.log('Benjamín: '+n+' fotografías privadas verificadas en pruebas; sin escritura en Firebase.');
+}

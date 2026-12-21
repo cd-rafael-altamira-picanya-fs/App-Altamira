@@ -4,10 +4,12 @@ export const COLECCION_FOTOS='fotos_perfiles_privadas';
 export const LOTE_VALENTA='valenta-2026-27';
 export const LOTE_JUVENIL='juvenil-2026-27';
 export const LOTE_ALEVIN='alevin-2026-27';
+export const LOTE_BENJAMIN='benjamin-2026-27';
+export function esBenjamin(c){return categoriaConvocatoria(c)==='benjamin|m';}
 export function esAlevin(c){return categoriaConvocatoria(c)==='alevin|m';}
 export function esJuvenil(c){return categoriaConvocatoria(c)==='juvenil|m';}
-export function grupoFotos(c){return esValenta(c)?'valenta':esJuvenil(c)?'juvenil':esAlevin(c)?'alevin':null;}
-export function loteFotos(g){return g==='valenta'?LOTE_VALENTA:g==='juvenil'?LOTE_JUVENIL:g==='alevin'?LOTE_ALEVIN:null;}
+export function grupoFotos(c){return esValenta(c)?'valenta':esJuvenil(c)?'juvenil':esAlevin(c)?'alevin':esBenjamin(c)?'benjamin':null;}
+export function loteFotos(g){return g==='valenta'?LOTE_VALENTA:g==='juvenil'?LOTE_JUVENIL:g==='alevin'?LOTE_ALEVIN:g==='benjamin'?LOTE_BENJAMIN:null;}
 export function nombreFoto(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
 export function dorsalFoto(d){const s=String(d??'').trim();return !s||s==='0'?'':/^\d{1,3}$/.test(s)?String(Number(s)):null;}
 export function esValenta(c){return categoriaConvocatoria(c)==='promocion valenta|f';}
@@ -57,7 +59,7 @@ export function fotoUnicaValenta(registros,jugador,plantilla,grupo='valenta'){
 /** Paquete privado de la vista previa; no se incluye en el cliente ni se escribe en Firebase. */
 export function registrosFotosValenta(almacenados,env=process.env,grupo='valenta'){
  const existentes=Array.isArray(almacenados)?almacenados:[];
- const raw=grupo==='valenta'?env.ALTAMIRA_VALENTA_FOTOS_PRIVADAS:grupo==='juvenil'?env.ALTAMIRA_JUVENIL_FOTOS_PRIVADAS:grupo==='alevin'?env.ALTAMIRA_ALEVIN_FOTOS_PRIVADAS:null;
+ const raw=grupo==='valenta'?env.ALTAMIRA_VALENTA_FOTOS_PRIVADAS:grupo==='juvenil'?env.ALTAMIRA_JUVENIL_FOTOS_PRIVADAS:grupo==='alevin'?env.ALTAMIRA_ALEVIN_FOTOS_PRIVADAS:grupo==='benjamin'?env.ALTAMIRA_BENJAMIN_FOTOS_PRIVADAS:null;
  if(env.VERCEL_ENV!=='preview'||env.VERCEL_GIT_COMMIT_REF!=='pruebas'||!raw)return existentes;
  let nuevas;
  try{

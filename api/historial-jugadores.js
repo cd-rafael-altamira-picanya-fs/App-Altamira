@@ -253,7 +253,7 @@ export default async function handler(req, res) {
 
     // Fotografías privadas preasignadas: nunca se guardan en perfiles ni en plantilla.
     const operacionFotos=String(req.method==='POST'?req.body?.action||'':req.query?.tipo||'');
-    const grupoFotosSolicitado=/^(?:importar-fotos-|retirar-foto-|fotos-)(valenta|juvenil|alevin)(?:-directiva|-plantilla)?$/.exec(operacionFotos)?.[1];
+    const grupoFotosSolicitado=/^(?:importar-fotos-|retirar-foto-|fotos-)(valenta|juvenil|alevin|benjamin)(?:-directiva|-plantilla)?$/.exec(operacionFotos)?.[1];
     if(grupoFotosSolicitado&&(req.method==='POST'&&['importar-fotos-','retirar-foto-'].some(p=>operacionFotos===p+grupoFotosSolicitado)||req.method==='GET'&&operacionFotos==='fotos-'+grupoFotosSolicitado+'-directiva')){
       const user=await authorizeAttendance(req,auth,true);
       if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});

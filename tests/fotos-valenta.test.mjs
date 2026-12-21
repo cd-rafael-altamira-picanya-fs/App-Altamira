@@ -79,3 +79,19 @@ test('Alevín permite nombre de pila exacto y dorsal único solo en su categorí
  assert.equal(fotoUnicaValenta(lote,j,[al,j],'alevin'),null);
  assert.equal(fotoUnicaValenta([{...lote[0],activa:false}],al,[al],'alevin'),null);
 });
+
+test('Benjamín: coincidencia única por nombre, dorsal y categoría; ámbito privado',()=>{
+ const env={VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'pruebas',ALTAMIRA_BENJAMIN_FOTOS_PRIVADAS:JSON.stringify({formato:'altamira-fotos-benjamin-v1',registros:[r]})};
+ const lote=registrosFotosValenta([],env,'benjamin');
+ const be={...j,categoria:'Benjamín ♂'};
+ assert.equal(lote.length,1);
+ assert.equal(fotoUnicaValenta(lote,be,[j,be],'benjamin'),foto);
+ assert.equal(fotoUnicaValenta(lote,j,[j,be],'benjamin'),null);
+ assert.equal(fotoUnicaValenta(lote,{...be,dorsal:8},[be],'benjamin'),null);
+ assert.equal(fotoUnicaValenta(lote,be,[be,{...be,nombre:'Otra Persona'}],'benjamin'),null);
+ assert.equal(fotoUnicaValenta(lote,{...be,rol:'Directiva'},[be],'benjamin'),null);
+ assert.deepEqual(registrosFotosValenta([],env,'alevin'),[]);
+ assert.deepEqual(registrosFotosValenta([],{...env,VERCEL_ENV:'production'},'benjamin'),[]);
+ assert.deepEqual(registrosFotosValenta([],{...env,VERCEL_GIT_COMMIT_REF:'otra'},'benjamin'),[]);
+ assert.equal(fotoUnicaValenta([{...lote[0],activa:false}],be,[be],'benjamin'),null);
+});
