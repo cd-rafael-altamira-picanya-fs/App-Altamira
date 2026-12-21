@@ -11282,6 +11282,10 @@ export default function App() {
       <div className="public-home">
         <header className="header header-altamira-unificada"><style>{`
 @media screen {
+  html body #root .ficha-tarjeta-vertical {display:block!important; min-width:0!important; max-width:100%!important; box-sizing:border-box!important;}
+  html body #root .ficha-tarjeta-vertical > .player-row {display:flex!important; min-width:0!important; width:100%!important; box-sizing:border-box!important;}
+  html body #root .ficha-tarjeta-vertical > .player-row > .player-info {flex:1 1 0!important;min-width:0!important;overflow-wrap:anywhere;}
+  html body #root .ficha-tarjeta-vertical > details[data-ficha-deportiva] {display:block!important; width:100%!important; position:static!important;}
   :is(div,article,li):has(> details[data-ficha-deportiva]) { flex-wrap:wrap !important; min-width:0; }
   :is(div,article,li) > details[data-ficha-deportiva] { flex:0 0 100% !important; grid-column:1 / -1 !important; order:99; width:100% !important; min-width:0 !important; max-width:100% !important; box-sizing:border-box; overflow-wrap:anywhere; text-align:left; }
   details[data-ficha-deportiva] p { margin:6px 0; font-size:0.9rem; line-height:1.45; }
@@ -13656,7 +13660,8 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 {goleadoresOrdenados.length === 0 ? (
                   <div className="card empty-state-card liga-goleador-card">Todavía no hay goles registrados en las actas de {categoriaActiva}.</div>
                 ) : goleadoresOrdenados.map((j, idx) => (
-                  <div key={j.id} className="card player-row liga-goleador-card" onClick={abrirFichaDesdeTarjeta}>
+                  <div key={j.id} className="card liga-goleador-card ficha-tarjeta-vertical" style={{display:'block',minWidth:0,maxWidth:'100%'}} onClick={abrirFichaDesdeTarjeta}>
+                    <div className="player-row" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,minWidth:0}}>
                     <div className="player-info">
                       <div className="player-avatar-col">
                         <AvatarCircular src={j.foto || fotoGolPrivada(fotosGolesLiga?.fotos,j.nombre,j.dorsal)} alt={j.nombre} letra={j.nombre?.[0] || 'J'} tamano={46} />
@@ -13681,11 +13686,12 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                         </div>
                       </div>
                     </div>
-                  {renderFichaCompartida(j)}
                     <div className="goal-controls">
                       <span className="tag result"><Award size={12} className="goal-award-icon" /> {golesPorJugadorHistorial.get(String(j.id)) ?? 0}</span>
                       <span className="player-sub" style={{ textAlign: 'right' }}>{j.partidos} {j.partidos === 1 ? 'partido' : 'partidos'}</span>
                     </div>
+                    </div>
+                    {renderFichaCompartida(j)}
                   </div>
                 ))}
               </div>
@@ -14288,7 +14294,8 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               const telJugador = limpiarTelefono(j.telefono || '');
               const edadJugador = normalizarEdad(j.edad || '');
               return (
-                <div key={j.id} className="card player-row" onClick={abrirFichaDesdeTarjeta}>
+                <div key={j.id} className="card ficha-tarjeta-vertical" style={{display:'block',minWidth:0,maxWidth:'100%'}} onClick={abrirFichaDesdeTarjeta}>
+                  <div className="player-row" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,minWidth:0}}>
                   <div className="player-info">
                     <div className="player-avatar-col">
                       <AvatarCircular src={j.foto || fotosPlantillaValenta?.fotos.get(String(j.id))} alt={j.nombre} letra={j.nombre?.[0] || 'J'} tamano={46} />
@@ -14316,12 +14323,13 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       )}
                     </div>
                   </div>
-                  {renderFichaCompartida(j)}
                   {isAdmin && (
                     <button className="btn-danger" onClick={() => handleDelete('plantilla', j.id)}>
                       <Trash2 size={14} />
                     </button>
                   )}
+                  </div>
+                  {renderFichaCompartida(j)}
                 </div>
               );
             })}
