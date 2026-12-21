@@ -1,0 +1,24 @@
+import React from 'react';
+
+const campos={fechaHora:'Fecha y hora',pabellon:'Pabellón',direccion:'Dirección',localidad:'Localidad'};
+const normalizar=v=>typeof v==='string'?v.trim().replace(/\s+/g,' '):'';
+const valor=(campo,v)=>campo==='fechaHora' && /(?:Z|[+-]\d{2}:\d{2})$/.test(v) && Number.isFinite(Date.parse(v))?String(Date.parse(v)):v;
+export function detectarCambiosPartidos(anteriores=[],actuales=[]) {
+ const previos=new Map(anteriores.filter(p=>p && p.id!=null).map(p=>[String(p.id),p]));
+ return actuales.flatMap(p=>{
+  if(!p || p.id==null || p.estado!=='pendiente' || p.confirmado!==true) return [];
+  const anterior=previos.get(String(p.id));
+  if(!anterior || anterior.confirmado!==true) return [];
+  const cambios=Object.entries(campos).flatMap(([campo,etiqueta])=>{
+   const antes=normalizar(anterior[campo]),despues=normalizar(p[campo]);
+   return antes && despues && valor(campo,antes)!==valor(campo,despues)?[{campo,etiqueta,antes,despues}]:[];
+  });
+  return cambios.length?[{id:String(p.id),rival:p.rival,categoria:p.categoria,cambios}]:[];
+ });
+}
+function mostrar(campo,v){return campo==='fechaHora' && /(?:Z|[+-]\d{2}:\d{2})$/.test(v) && Number.isFinite(Date.parse(v))?new Intl.DateTimeFormat('es-ES',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Madrid'}).format(new Date(v)):v;}
+export default function AvisosCambiosPartidos({avisos=[]}) {
+ return <section aria-label="Cambios de encuentros"><h3 style={{color:'#d4af37'}}>🔔 Cambios de horarios y pabellones</h3>
+ {!avisos.length?<p>No hay cambios confirmados.</p>:avisos.map((a,i)=><article key={a.id || i} style={{padding:12,border:'1px solid #d4af37',borderRadius:10,marginBottom:8,background:'#142740',color:'#fff'}}><strong>{a.rival || 'Encuentro'} {a.categoria || ''}</strong>{a.cambios.map(c=><div key={c.campo}><strong>{c.etiqueta}</strong><div>Anterior: {mostrar(c.campo,c.antes)}</div><div>Nuevo: {mostrar(c.campo,c.despues)}</div></div>)}</article>)}
+ <small>Comparación de registros confirmados. No implica envío de notificaciones externas.</small></section>;
+}
