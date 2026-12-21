@@ -14,7 +14,7 @@ import BalanceGoleador from './components/BalanceGoleador.jsx';
 import ComparativaPeriodos from './components/ComparativaPeriodos.jsx';
 import HistorialRivales from './components/HistorialRivales.jsx';
 import EstadisticasLocalVisitante from './components/EstadisticasLocalVisitante.jsx';
-import {AccesibilidadAltamira,ContenedorAccesible,preferenciasAccesiblesIniciales} from './components/AccesibilidadAltamira.jsx';
+import {AccesibilidadAltamira,ContenedorAccesible,preferenciasAccesiblesIniciales,validarPreferenciasAccesibles} from './components/AccesibilidadAltamira.jsx';
 import InicioPersonalizable from './components/InicioPersonalizable.jsx';
 import CentroCompartir from './components/CentroCompartir.jsx';
 import MuseoVirtualAltamira from './components/MuseoVirtualAltamira.jsx';
@@ -17117,7 +17117,16 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
   </section></>;
 }
 
-function PreferenciasInicioAltamira({onAbrir}){const [preferencias,setPreferencias]=React.useState(preferenciasAccesiblesIniciales);const [accesos,setAccesos]=React.useState(['inicio','patrocinadores']);return <ContenedorAccesible preferencias={preferencias}><AccesibilidadAltamira preferencias={preferencias} onChange={setPreferencias}/><InicioPersonalizable accesos={[{id:'inicio',titulo:'Inicio',permitido:true},{id:'patrocinadores',titulo:'Colaboradores',permitido:true}]} preferencias={accesos} onAbrir={id=>{if(['inicio','patrocinadores'].includes(id))onAbrir(id);}} onGuardar={async ids=>{setAccesos(ids);return {ok:true};}}/><small>Preferencias temporales de esta pantalla; no se guardan entre sesiones.</small></ContenedorAccesible>;}
+function PreferenciasInicioAltamira({onAbrir}){
+ const clave='altamira_preferencias_dispositivo_v1';
+ const permitidos=['inicio','patrocinadores'];
+ const leer=()=>{try{return JSON.parse(localStorage.getItem(clave)||'{}')||{};}catch{return {};}};
+ const [preferencias,setPreferencias]=React.useState(()=>validarPreferenciasAccesibles(leer().accesibilidad));
+ const [accesos,setAccesos]=React.useState(()=>{const a=leer().accesos;return Array.isArray(a)?[...new Set(a.filter(id=>permitidos.includes(id)))]:permitidos;});
+ const [aviso,setAviso]=React.useState('');
+ function persistir(p,a){try{localStorage.setItem(clave,JSON.stringify({accesibilidad:p,accesos:a}));setAviso('Preferencias guardadas en este dispositivo.');return true;}catch{setAviso('No se pudo guardar en este dispositivo.');return false;}}
+ return <ContenedorAccesible preferencias={preferencias}><AccesibilidadAltamira preferencias={preferencias} onChange={p=>{const v=validarPreferenciasAccesibles(p);setPreferencias(v);persistir(v,accesos);}}/><InicioPersonalizable accesos={[{id:'inicio',titulo:'Inicio',permitido:true},{id:'patrocinadores',titulo:'Colaboradores',permitido:true}]} preferencias={accesos} onAbrir={id=>{if(permitidos.includes(id))onAbrir(id);}} onGuardar={async ids=>{const a=[...new Set(ids.filter(id=>permitidos.includes(id)))];if(!persistir(preferencias,a))return {ok:false};setAccesos(a);return {ok:true};}}/><small>Preferencias de este dispositivo, compartidas por quienes lo utilicen. No contienen datos personales ni cambian permisos.</small><p role="status">{aviso}</p></ContenedorAccesible>;
+}
 
 const claveHistorialControl='altamira_historial_ffcv_v1';
 function leerHistorialControl(){
