@@ -1224,7 +1224,7 @@ export default async function handler(req, res) {
         if(String(m.jugadorId||'')===miembroPremios&&typeof m.motivo==='string')salida.motivo=m.motivo;
         return salida;
       };
-      const filtrar=lista=>esGestion?lista:lista.filter(m=>!m.archivado).map(visible);
+      const filtrar=lista=>esGestion?lista:lista.filter(m=>!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false).map(visible);
       return res.status(200).json({
         ok: true,
         registros: filtrar(todos.filter(m => m.origen !== 'automatico')),
