@@ -1,0 +1,8 @@
+import React,{useState} from 'react';
+const tareas=['Revisar convocatoria','Confirmar horario y pabellón','Comprobar equipaciones','Preparar material deportivo','Revisar planteamiento táctico','Confirmar indicaciones al equipo'];
+export default function ListaPreparacionPartido({partido,puedeEditar=false,onGuardar}){return partido?.id&&puedeEditar?<Preparacion key={partido.id} partido={partido} onGuardar={onGuardar}/>:null;}
+function Preparacion({partido,onGuardar}){
+ const [marcados,setMarcados]=useState([]),[estado,setEstado]=useState(''),[ocupado,setOcupado]=useState(false);
+ async function guardar(){if(ocupado||typeof onGuardar!=='function')return;setOcupado(true);try{const r=await onGuardar({partidoId:partido.id,tareasCompletadas:marcados});setEstado(r?.ok===true?'Preparación guardada.':'Guardado sin confirmar.');}catch{setEstado('No se pudo guardar.');}finally{setOcupado(false);}}
+ return <section style={{background:'#142740',color:'#fff',padding:16,border:'1px solid #d4af37',borderRadius:12}}><h3 style={{color:'#d4af37'}}>Preparación del partido</h3><p>{partido.categoria} · {partido.rival} · {partido.fecha}</p><p>{marcados.length} de {tareas.length} comprobaciones</p><progress max={tareas.length} value={marcados.length} aria-label="Preparación completada"/>{tareas.map((t,i)=><label key={i} style={{display:'block'}}><input type="checkbox" disabled={ocupado} checked={marcados.includes(i)} onChange={e=>setMarcados(p=>e.target.checked?[...p,i]:p.filter(x=>x!==i))}/>{t}</label>)}<button type="button" disabled={ocupado||typeof onGuardar!=='function'} onClick={guardar}>Guardar preparación</button><p role="status">{estado}</p></section>;
+}
