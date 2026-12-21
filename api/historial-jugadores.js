@@ -250,6 +250,34 @@ export default async function handler(req, res) {
   try {
     const { auth, db } = services();
 
+    if (req.query?.tipo === 'cuaderno-entrenador' && ['GET','POST'].includes(req.method)) {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error || !esGestionCompartida(user.management?.profileId)) return res.status(403).json({error:'Acceso reservado al cuerpo técnico.'});
+      const categoria = req.query.categoria;
+      if (typeof categoria !== 'string' || !categoria.trim() || categoria.length > 100) return res.status(400).json({error:'Categoría no válida.'});
+      const ref = db.collection('cuadernos_entrenador').doc(createHash('sha256').update(categoria).digest('hex'));
+      if (req.method === 'GET') {
+        const snap = await ref.get();
+        return res.status(200).json({ok:true,revision:snap.get('revision') || 0,registro:snap.get('registro') || null});
+      }
+      const {revision,registro} = req.body || {};
+      const str = (v,max) => typeof v === 'string' && v.length <= max;
+      const count = v => Number.isInteger(v) && v >= 0 && v <= 1000;
+      const rows = (items,valid) => Array.isArray(items) && items.length <= 100 && items.every(x=>x && str(x.id,64) && x.id && valid(x)) && new Set(items.map(x=>x.id)).size === items.length;
+      const valid = Number.isSafeInteger(revision) && revision >= 0 && registro &&
+        rows(registro.material,m=>str(m.nombre,100) && count(m.cantidad) && ['Disponible','Revisar','Reponer'].includes(m.estado)) &&
+        rows(registro.sesiones,s=>str(s.fecha,10) && str(s.hora,5) && str(s.lugar,100) && str(s.objetivo,200) && count(s.previstos) && (s.asistentes===null || count(s.asistentes) && s.asistentes<=s.previstos) && [null,'Parcial','Alcanzado','No alcanzado'].includes(s.evaluacion)) &&
+        str(registro.rival,100) && str(registro.fechaPartido,10) && Array.isArray(registro.preparacion) && registro.preparacion.length<=5 && registro.preparacion.every(v=>str(v,100)) && Buffer.byteLength(JSON.stringify(registro))<160000;
+      if (!valid) return res.status(400).json({error:'Revisa los datos del cuaderno.'});
+      const saved = await db.runTransaction(async tx=>{
+        const current = await tx.get(ref);
+        if ((current.get('revision') || 0)!==revision) return false;
+        tx.set(ref,{categoria,registro,revision:revision+1,actualizadoPor:user.uid,actualizadoEn:FieldValue.serverTimestamp()});
+        return true;
+      });
+      return saved ? res.status(200).json({ok:true,revision:revision+1}) : res.status(409).json({error:'Otro entrenador ha guardado cambios. Descarga tu informe y vuelve a abrir la categoría.'});
+    }
+
     // Proyección deportiva: nunca enviar contactos ni documentos completos a jugadores.
     if(req.method==='GET' && req.query?.tipo==='plantilla-deportiva'){
       const user=await authorizeAttendance(req,auth);
