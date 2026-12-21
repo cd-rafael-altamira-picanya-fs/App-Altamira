@@ -16678,6 +16678,20 @@ function estadisticasCarnetActas(partidos,plantilla,jugadorId,temporada){
   const jugador=jugadores.find(j=>String(j?.id||'')===String(jugadorId||''));
   const nombre=normal(jugador?.nombre);
   if(!jugadorId||!jugador||!nombre||jugadores.filter(j=>normal(j?.nombre)===nombre).length!==1||!/^20\d{2}\/\d{2}$/.test(String(temporada||'')))return null;
+  const identifica=(valor,p)=>{
+    const clave=normal(valor);
+    if(!clave)return false;
+    const tokens=clave.split(' ').filter(Boolean);
+    const palabras=tokens.filter(t=>t.length>1);
+    const candidatos=jugadores.filter(j=>{
+      const ficha=normal(j?.nombre);
+      if(ficha===clave)return true;
+      if(!convocatoriaCompatible(p,j)||palabras.length<2)return false;
+      const partes=ficha.split(' ');
+      return tokens.every(t=>t.length===1?partes.some(x=>x.startsWith(t)):partes.includes(t));
+    });
+    return candidatos.length===1&&String(candidatos[0].id)===String(jugadorId);
+  };
   const inicio=Number(temporada.slice(0,4)),hoy=hoyPremios();
   const vistos=new Map(),conflictos=new Set();
   for(const p of (Array.isArray(partidos)?partidos:[])){
@@ -16687,12 +16701,12 @@ function estadisticasCarnetActas(partidos,plantilla,jugadorId,temporada){
     const lado=String(p.condicion||'').toLowerCase();
     if(!['local','visitante'].includes(lado))continue;
     const acta=lado==='local'?p.actaLocal:p.actaVisitante;
-    const titulares=(Array.isArray(acta?.titulares)?acta.titulares:[]).filter(x=>normal(x?.nombre)===nombre);
-    const suplentes=(Array.isArray(acta?.suplentes)?acta.suplentes:[]).filter(x=>normal(x?.nombre)===nombre);
+    const titulares=(Array.isArray(acta?.titulares)?acta.titulares:[]).filter(x=>identifica(x?.nombre,p));
+    const suplentes=(Array.isArray(acta?.suplentes)?acta.suplentes:[]).filter(x=>identifica(x?.nombre,p));
     if(titulares.length+suplentes.length!==1)continue;
     const ficha=titulares[0]||suplentes[0];
     const participo=!ficha.participacionEnRevision&&(ficha.participacion==='confirmada'||(titulares.length===1&&ficha.participacion!=='no_disputada'));
-    const goles=minutosDelJugador(p, lado, n=>normal(n)===nombre)?.length ?? null;
+    const goles=minutosDelJugador(p, lado, n=>identifica(n,p))?.length ?? null;
     const fila={participo,goles,fecha,rival:String(p.rival||'')};
     if(vistos.has(id)&&JSON.stringify(vistos.get(id))!==JSON.stringify(fila))conflictos.add(id);
     else vistos.set(id,fila);
