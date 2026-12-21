@@ -13,3 +13,9 @@ if(process.env.ALTAMIRA_VALENTA_FOTOS_PRIVADAS){
  if(n!==12){console.error('Paquete privado de Valenta no disponible o incompleto para pruebas.');process.exitCode=1;}
  else console.log('Valenta: '+n+' fotografías privadas verificadas en pruebas; sin escritura en Firebase.');
 }
+
+if(process.env.ALTAMIRA_JUVENIL_FOTOS_PRIVADAS){
+ const n=registrosFotosValenta([],process.env,'juvenil').length;
+ if(n!==11){console.error('Paquete privado de Juvenil no disponible o incompleto para pruebas.');process.exitCode=1;}
+ else console.log('Juvenil: '+n+' fotografías privadas verificadas en pruebas; sin escritura en Firebase.');
+}

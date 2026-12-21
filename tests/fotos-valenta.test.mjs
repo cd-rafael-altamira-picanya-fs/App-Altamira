@@ -43,3 +43,18 @@ test('paquete privado exclusivo de pruebas y retirada persistente',()=>{
  assert.deepEqual(registrosFotosValenta([otra],env),[otra]);
  assert.equal(registrosFotosValenta([],{...env,ALTAMIRA_VALENTA_FOTOS_PRIVADAS:'malformado'}).length,0);
 });
+
+test('Juvenil independiente de Valenta y con dorsal único en su categoría',()=>{
+ const env={VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'pruebas',ALTAMIRA_JUVENIL_FOTOS_PRIVADAS:JSON.stringify({formato:'altamira-fotos-juvenil-v1',registros:[r]})};
+ const lote=registrosFotosValenta([],env,'juvenil');
+ const ju={...j,categoria:'Juvenil ♂'};
+ assert.equal(lote.length,1);
+ assert.equal(fotoUnicaValenta(lote,ju,[j,ju],'juvenil'),foto);
+ assert.equal(fotoUnicaValenta(lote,j,[j,ju],'juvenil'),null);
+ assert.equal(fotoUnicaValenta(lote,ju,[j,ju]),null);
+ assert.equal(fotoUnicaValenta(lote,ju,[j,ju,{...ju,nombre:'Otra Persona'}],'juvenil'),null);
+ assert.deepEqual(registrosFotosValenta([],env),[]);
+ assert.deepEqual(registrosFotosValenta([],{...env,VERCEL_ENV:'production'},'juvenil'),[]);
+ const retirada={...lote[0],activa:false};
+ assert.deepEqual(registrosFotosValenta([retirada],env,'juvenil'),[retirada]);
+});

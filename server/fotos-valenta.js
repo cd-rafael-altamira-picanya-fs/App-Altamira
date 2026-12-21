@@ -2,6 +2,10 @@ import { categoriaConvocatoria } from './convocatorias.js';
 import { createHash } from 'node:crypto';
 export const COLECCION_FOTOS='fotos_perfiles_privadas';
 export const LOTE_VALENTA='valenta-2026-27';
+export const LOTE_JUVENIL='juvenil-2026-27';
+export function esJuvenil(c){return categoriaConvocatoria(c)==='juvenil|m';}
+export function grupoFotos(c){return esValenta(c)?'valenta':esJuvenil(c)?'juvenil':null;}
+export function loteFotos(g){return g==='valenta'?LOTE_VALENTA:g==='juvenil'?LOTE_JUVENIL:null;}
 export function nombreFoto(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
 export function dorsalFoto(d){const s=String(d??'').trim();return !s||s==='0'?'':/^\d{1,3}$/.test(s)?String(Number(s)):null;}
 export function esValenta(c){return categoriaConvocatoria(c)==='promocion valenta|f';}
@@ -24,8 +28,8 @@ export function prepararLoteValenta(datos){
   ids.add(id);return {id,nombre,nombreFederativo:alternativo,alias,dorsal,foto:r.foto,activa:true};
  });
 }
-function jugadorValenta(j){
- return esValenta(j?.categoria)&&!(/directiva|entrenador|reserva|delegado|staff|tecnico/i.test(String(j?.rol||'')));
+function jugadorValenta(j,grupo='valenta'){
+ return Boolean(grupo&&grupoFotos(j?.categoria)===grupo)&&!(/directiva|entrenador|reserva|delegado|staff|tecnico/i.test(String(j?.rol||'')));
 }
 function nombreAbreviadoValenta(r){
  const partes=String(r?.nombreFederativo||'').split(',');
@@ -34,26 +38,27 @@ function nombreAbreviadoValenta(r){
  if(!apellidos||!nombres||nombreFoto(r.nombre)!==nombres+' '+apellidos)return '';
  return nombres.split(' ')[0]+' '+apellidos.split(' ')[0];
 }
-export function coincideFotoValenta(registro,jugador){
+export function coincideFotoValenta(registro,jugador,grupo='valenta'){
  const nombre=nombreFoto(jugador?.nombre);
- return Boolean(nombre&&registro?.activa===true&&jugadorValenta(jugador)&&registro.dorsal===dorsalFoto(jugador?.dorsal)&&(registro.alias?.includes(nombre)||nombreAbreviadoValenta(registro)===nombre));
+ return Boolean(nombre&&registro?.activa===true&&jugadorValenta(jugador,grupo)&&registro.dorsal===dorsalFoto(jugador?.dorsal)&&(registro.alias?.includes(nombre)||nombreAbreviadoValenta(registro)===nombre));
 }
-export function fotoUnicaValenta(registros,jugador,plantilla){
- const candidatos=(registros||[]).filter(r=>coincideFotoValenta(r,jugador));
+export function fotoUnicaValenta(registros,jugador,plantilla,grupo='valenta'){
+ const candidatos=(registros||[]).filter(r=>coincideFotoValenta(r,jugador,grupo));
  if(candidatos.length!==1)return null;
  const r=candidatos[0], roster=plantilla||[];
- if(r.dorsal&&roster.filter(j=>jugadorValenta(j)&&dorsalFoto(j.dorsal)===r.dorsal).length!==1)return null;
- return roster.filter(j=>coincideFotoValenta(r,j)).length===1?r.foto:null;
+ if(r.dorsal&&roster.filter(j=>jugadorValenta(j,grupo)&&dorsalFoto(j.dorsal)===r.dorsal).length!==1)return null;
+ return roster.filter(j=>coincideFotoValenta(r,j,grupo)).length===1?r.foto:null;
 }
 
 /** Paquete privado de la vista previa; no se incluye en el cliente ni se escribe en Firebase. */
-export function registrosFotosValenta(almacenados,env=process.env){
+export function registrosFotosValenta(almacenados,env=process.env,grupo='valenta'){
  const existentes=Array.isArray(almacenados)?almacenados:[];
- if(env.VERCEL_ENV!=='preview'||env.VERCEL_GIT_COMMIT_REF!=='pruebas'||!env.ALTAMIRA_VALENTA_FOTOS_PRIVADAS)return existentes;
+ const raw=grupo==='valenta'?env.ALTAMIRA_VALENTA_FOTOS_PRIVADAS:grupo==='juvenil'?env.ALTAMIRA_JUVENIL_FOTOS_PRIVADAS:null;
+ if(env.VERCEL_ENV!=='preview'||env.VERCEL_GIT_COMMIT_REF!=='pruebas'||!raw)return existentes;
  let nuevas;
  try{
-  const p=JSON.parse(env.ALTAMIRA_VALENTA_FOTOS_PRIVADAS);
-  if(p.formato!=='altamira-fotos-valenta-v1')return existentes;
+  const p=JSON.parse(raw);
+  if(p.formato!==('altamira-fotos-'+grupo+'-v1'))return existentes;
   nuevas=prepararLoteValenta(p.registros);
  }catch{return existentes;}
  const conflictos=(a,r)=>a.id===r.id||Boolean(r.dorsal&&r.dorsal===a.dorsal)||r.alias.some(n=>a.alias?.includes(n));

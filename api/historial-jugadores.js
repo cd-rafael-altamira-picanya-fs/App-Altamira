@@ -1,4 +1,4 @@
-import { COLECCION_FOTOS, LOTE_VALENTA, prepararLoteValenta, esValenta, fotoUnicaValenta, registrosFotosValenta } from '../server/fotos-valenta.js';
+import { COLECCION_FOTOS, LOTE_VALENTA, prepararLoteValenta, esValenta, fotoUnicaValenta, registrosFotosValenta, grupoFotos, loteFotos } from '../server/fotos-valenta.js';
 import { fotoAlbumValida, MAX_FOTOS_ALBUM } from '../server/album-fotos.js';
 import { consentimientoMentoriaVigente } from './_mentoria-consentimiento.mjs';
 import { solicitudMutacionPermitida, protegerRespuestaApi, codigoErrorSeguro } from '../server/proteccion-api.js';
@@ -252,26 +252,28 @@ export default async function handler(req, res) {
 
 
     // Fotografías privadas preasignadas: nunca se guardan en perfiles ni en plantilla.
-    if(req.method==='POST'&&['importar-fotos-valenta','retirar-foto-valenta'].includes(req.body?.action)||req.method==='GET'&&req.query?.tipo==='fotos-valenta-directiva'){
+    const operacionFotos=String(req.method==='POST'?req.body?.action||'':req.query?.tipo||'');
+    const grupoFotosSolicitado=/^(?:importar-fotos-|retirar-foto-|fotos-)(valenta|juvenil)(?:-directiva|-plantilla)?$/.exec(operacionFotos)?.[1];
+    if(grupoFotosSolicitado&&(req.method==='POST'&&['importar-fotos-','retirar-foto-'].some(p=>operacionFotos===p+grupoFotosSolicitado)||req.method==='GET'&&operacionFotos==='fotos-'+grupoFotosSolicitado+'-directiva')){
       const user=await authorizeAttendance(req,auth,true);
       if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
-      const ref=db.collection(COLECCION_FOTOS).doc(LOTE_VALENTA);
+      const ref=db.collection(COLECCION_FOTOS).doc(loteFotos(grupoFotosSolicitado));
       if(req.method==='GET'){
-        const registros=registrosFotosValenta((await ref.get()).data()?.registros);
-        await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,action:'consultar_fotos_valenta',resource:COLECCION_FOTOS,resourceId:LOTE_VALENTA});
+        const registros=registrosFotosValenta((await ref.get()).data()?.registros,process.env,grupoFotosSolicitado);
+        await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,action:'consultar_fotos_'+grupoFotosSolicitado,resource:COLECCION_FOTOS,resourceId:loteFotos(grupoFotosSolicitado)});
         return res.status(200).json({ok:true,registros:registros.map(({id,nombre,dorsal,activa})=>({id,nombre,dorsal,activa}))});
       }
-      if(req.body.action==='retirar-foto-valenta'){
+      if(req.body.action==='retirar-foto-'+grupoFotosSolicitado){
         await db.runTransaction(async tx=>{
           const guardados=(await tx.get(ref)).data()?.registros||[];
-          const registros=registrosFotosValenta(guardados);
+          const registros=registrosFotosValenta(guardados,process.env,grupoFotosSolicitado);
           const elegida=registros.find(r=>r.id===req.body.id);
           if(!elegida)throw Error('Foto no disponible.');
           const {foto:omitida,...metadatos}=elegida;
           const retirada={...metadatos,activa:false};
           const actualizados=guardados.some(r=>r.id===elegida.id)?guardados.map(r=>r.id===elegida.id?{...r,activa:false}:r):[...guardados,retirada];
           tx.set(ref,{registros:actualizados},{merge:true});
-          tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,action:'retirar_foto_valenta',resource:COLECCION_FOTOS,resourceId:String(req.body.id),createdAt:FieldValue.serverTimestamp()});
+          tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,action:'retirar_foto_'+grupoFotosSolicitado,resource:COLECCION_FOTOS,resourceId:String(req.body.id),createdAt:FieldValue.serverTimestamp()});
         });
         return res.status(200).json({ok:true});
       }
@@ -280,31 +282,31 @@ export default async function handler(req, res) {
       try{nuevas=prepararLoteValenta(req.body.registros);}catch(e){return res.status(400).json({error:e.message});}
       const resultado=await db.runTransaction(async tx=>{
         const guardados=(await tx.get(ref)).data()?.registros||[];
-        const anteriores=registrosFotosValenta(guardados);
+        const anteriores=registrosFotosValenta(guardados,process.env,grupoFotosSolicitado);
         const insertar=nuevas.filter(r=>!anteriores.some(a=>a.id===r.id));
         if(anteriores.length+insertar.length>60||insertar.some(r=>anteriores.some(a=>r.alias.some(n=>a.alias.includes(n))||r.dorsal&&r.dorsal===a.dorsal)))return null;
         if(insertar.length){
           tx.set(ref,{registros:[...guardados,...insertar],actualizadoEn:FieldValue.serverTimestamp()},{merge:true});
-          tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,action:'importar_fotos_valenta',resource:COLECCION_FOTOS,resourceId:LOTE_VALENTA,createdAt:FieldValue.serverTimestamp()});
+          tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,action:'importar_fotos_'+grupoFotosSolicitado,resource:COLECCION_FOTOS,resourceId:loteFotos(grupoFotosSolicitado),createdAt:FieldValue.serverTimestamp()});
         }
         return {nuevas:insertar.length,conservadas:nuevas.length-insertar.length};
       });
       return resultado?res.status(200).json({ok:true,...resultado}):res.status(409).json({error:'Hay identidades o dorsales en conflicto; no se modificó ninguna foto.'});
     }
-    if(req.method==='GET'&&req.query?.tipo==='fotos-valenta-plantilla'){
+    if(req.method==='GET'&&grupoFotosSolicitado&&operacionFotos==='fotos-'+grupoFotosSolicitado+'-plantilla'){
       const user=await authorizeAttendance(req,auth,true);
       if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const resultado=await db.runTransaction(async tx=>{
-        const registros=registrosFotosValenta((await tx.get(db.collection(COLECCION_FOTOS).doc(LOTE_VALENTA))).data()?.registros);
+        const registros=registrosFotosValenta((await tx.get(db.collection(COLECCION_FOTOS).doc(loteFotos(grupoFotosSolicitado)))).data()?.registros,process.env,grupoFotosSolicitado);
         const activas=registros.filter(r=>r.activa===true);
         if(!activas.length)return {fotos:[],importadas:0};
         const snap=await tx.get(db.collection('plantilla').limit(1001));
         if(snap.size>1000)throw Error('No se pudo verificar la unicidad de la plantilla.');
         const plantilla=snap.docs.map(d=>({...d.data(),id:d.id}));
-        const fotos=plantilla.filter(j=>esValenta(j.categoria)).map(j=>({id:j.id,foto:fotoUnicaValenta(activas,j,plantilla)})).filter(j=>j.foto);
+        const fotos=plantilla.filter(j=>grupoFotos(j.categoria)===grupoFotosSolicitado).map(j=>({id:j.id,foto:fotoUnicaValenta(activas,j,plantilla,grupoFotosSolicitado)})).filter(j=>j.foto);
         return {fotos,importadas:activas.length};
       });
-      if(resultado.fotos.length)await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'consultar_fotos_plantilla_valenta',resource:COLECCION_FOTOS,resourceId:LOTE_VALENTA});
+      if(resultado.fotos.length)await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'consultar_fotos_plantilla_'+grupoFotosSolicitado,resource:COLECCION_FOTOS,resourceId:loteFotos(grupoFotosSolicitado)});
       return res.status(200).json({ok:true,...resultado});
     }
     if(req.method==='GET'&&req.query?.tipo==='mi-foto-verificada'){
@@ -321,12 +323,13 @@ export default async function handler(req, res) {
         const v=(await tx.get(db.collection('vinculos_convocatorias_privados').doc(jugadorId))).data();
         if(v?.estado!=='activo'||v.perfilId!==id||v.authUid!==user.uid)return null;
         const j=(await tx.get(db.collection('plantilla').doc(jugadorId))).data();
-        if(!j||!esValenta(j.categoria))return null;
-        const registros=registrosFotosValenta((await tx.get(db.collection(COLECCION_FOTOS).doc(LOTE_VALENTA))).data()?.registros);
+        const grupo=grupoFotos(j?.categoria);
+        if(!grupo)return null;
+        const registros=registrosFotosValenta((await tx.get(db.collection(COLECCION_FOTOS).doc(loteFotos(grupo)))).data()?.registros,process.env,grupo);
         if(!registros.length)return null;
         const plantilla=await tx.get(db.collection('plantilla').limit(1001));
         if(plantilla.size>1000)return null;
-        return fotoUnicaValenta(registros,j,plantilla.docs.map(d=>d.data()));
+        return fotoUnicaValenta(registros,j,plantilla.docs.map(d=>d.data()),grupo);
       });
       return res.status(200).json({ok:true,foto});
     }

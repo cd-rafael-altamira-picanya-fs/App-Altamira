@@ -78,10 +78,10 @@ function useFotoValentaVerificada(perfil, sesion, vista) {
   return elegible&&vista&&resultado?.id===id&&resultado?.uid===uid&&auth.currentUser?.uid===uid?resultado.foto:'';
 }
 
-function useFotosValentaPlantilla(perfil, vista, revision){
+function useFotosValentaPlantilla(perfil, vista, revision,grupo){
   const [resultado,setResultado]=useState(null);
   const uid=perfil?.authUid||'', gestor=perfil?.gestionProfileId||'';
-  const elegible=Boolean(vista&&uid&&['directiva','dani','sergio'].includes(gestor));
+  const elegible=Boolean(vista&&grupo&&uid&&['directiva','dani','sergio'].includes(gestor));
   useEffect(()=>{
     setResultado(null);
     if(!elegible||auth.currentUser?.uid!==uid)return;
@@ -92,28 +92,29 @@ function useFotosValentaPlantilla(perfil, vista, revision){
       try{
         const token=await auth.currentUser?.getIdToken();
         if(!token||control.signal.aborted)return;
-        const r=await fetch('/api/historial-jugadores?tipo=fotos-valenta-plantilla',{cache:'no-store',credentials:'same-origin',headers:{Authorization:'Bearer '+token},signal:control.signal});
+        const r=await fetch('/api/historial-jugadores?tipo=fotos-'+grupo+'-plantilla',{cache:'no-store',credentials:'same-origin',headers:{Authorization:'Bearer '+token},signal:control.signal});
         const data=await r.json();
         if(control.signal.aborted||actual!==version||auth.currentUser?.uid!==uid)return;
         if(!r.ok||!data.ok)throw Error('No se pudieron consultar las fotos privadas.');
         const fotos=new Map((Array.isArray(data.fotos)?data.fotos:[]).filter(x=>typeof x.id==='string'&&typeof x.foto==='string'&&x.foto.startsWith('data:image/webp;base64,')).map(x=>[x.id,x.foto]));
-        setResultado({uid,gestor,revision,fotos,importadas:data.importadas,error:false});
-      }catch{if(!control.signal.aborted&&actual===version)setResultado({uid,gestor,revision,fotos:new Map(),error:true});}
+        setResultado({uid,gestor,revision,grupo,fotos,importadas:data.importadas,error:false});
+      }catch{if(!control.signal.aborted&&actual===version)setResultado({uid,gestor,revision,grupo,fotos:new Map(),error:true});}
     };
     consultar();
     const volver=()=>{if(document.visibilityState==='visible')consultar();};
     document.addEventListener('visibilitychange',volver);
     return ()=>{control.abort();document.removeEventListener('visibilitychange',volver);};
-  },[uid,gestor,elegible,revision]);
-  return elegible&&auth.currentUser?.uid===uid&&resultado?.uid===uid&&resultado?.gestor===gestor&&resultado?.revision===revision?resultado:null;
+  },[uid,gestor,elegible,revision,grupo]);
+  return elegible&&auth.currentUser?.uid===uid&&resultado?.uid===uid&&resultado?.gestor===gestor&&resultado?.revision===revision&&resultado?.grupo===grupo?resultado:null;
 }
 
-function PanelFotosValenta(){
+function PanelFotosValenta({grupo='valenta'}){
+  const categoria=grupo==='juvenil'?'Juvenil':'Valenta';
   const [archivo,setArchivo]=useState(null),[autorizada,setAutorizada]=useState(false),[lista,setLista]=useState(null),[mensaje,setMensaje]=useState(''),[ocupado,setOcupado]=useState(false);
   async function solicitar(body){
     const token=await auth.currentUser?.getIdToken();
     if(!token)throw Error('Inicia sesión con tu cuenta de gestión.');
-    const r=await fetch('/api/historial-jugadores'+(body?'':'?tipo=fotos-valenta-directiva'),{method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
+    const r=await fetch('/api/historial-jugadores'+(body?'':'?tipo=fotos-'+grupo+'-directiva'),{method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',headers:{Authorization:'Bearer '+token,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
     const d=await r.json();
     if(!r.ok||!d.ok)throw Error(d.error||'No se pudo completar la operación.');
     return d;
@@ -123,15 +124,15 @@ function PanelFotosValenta(){
     try{await accion();}catch(e){setMensaje(e.message||'No se pudo completar la operación.');}finally{setOcupado(false);}
   }
   return <section className="card form-box">
-    <p className="info-card-sub">Las fotos privadas de Valenta preparadas para pruebas se incorporan automáticamente. Se muestran en la plantilla privada de Directiva y en el perfil y carnet de la cuenta vinculada a la ficha oficial. El nombre y dorsal deben coincidir de forma única. No se publican para otros usuarios.</p>
+    <p className="info-card-sub">Las fotos privadas de {categoria} preparadas para pruebas se incorporan automáticamente. Se muestran en la plantilla privada de Directiva y en el perfil y carnet de la cuenta vinculada a la ficha oficial. El nombre y dorsal deben coincidir de forma única. No se publican para otros usuarios.</p>
     <p className="info-card-sub">Para cuentas nuevas y existentes sin vínculo, confirma primero la ficha en Asistencia y convocatorias → Convocatorias. No basta con declararse un nombre o dorsal al registrarse.</p>
     <details><summary>Importar otro paquete autorizado (opcional)</summary><label>Paquete JSON de fotografías<input type="file" accept=".json,application/json" onChange={e=>{setArchivo(e.target.files?.[0]||null);setAutorizada(false);}}/></label>
     <label><input type="checkbox" checked={autorizada} onChange={e=>setAutorizada(e.target.checked)}/> He comprobado la autorización vigente para el uso privado de todas las fotos del archivo.</label>
     <button className="btn-primary" type="button" disabled={!archivo||!autorizada||ocupado} onClick={()=>ejecutar(async()=>{
       if(archivo.size>950000)throw Error('Archivo demasiado grande.');
       const paquete=JSON.parse(await archivo.text());
-      if(paquete.formato!=='altamira-fotos-valenta-v1'||!Array.isArray(paquete.registros))throw Error('Selecciona el paquete de Valenta preparado.');
-      const d=await solicitar({action:'importar-fotos-valenta',registros:paquete.registros,autorizacionConfirmada:true});
+      if(paquete.formato!=='altamira-fotos-'+grupo+'-v1'||!Array.isArray(paquete.registros))throw Error('Selecciona el paquete de '+categoria+' preparado.');
+      const d=await solicitar({action:'importar-fotos-'+grupo,registros:paquete.registros,autorizacionConfirmada:true});
       setMensaje('Importadas: '+d.nuevas+'. Conservadas: '+d.conservadas+'.');
       setLista((await solicitar()).registros);setAutorizada(false);
     })}>Importar fotos privadas</button></details>
@@ -139,7 +140,7 @@ function PanelFotosValenta(){
     {mensaje&&<p role="status">{mensaje}</p>}
     {lista&&<div>{lista.map(r=><div key={r.id} style={{padding:'8px 0',borderBottom:'1px solid rgba(202,170,53,.35)'}}>
       <strong>{r.nombre} · {r.dorsal?'#'+r.dorsal:'Sin dorsal'}</strong> · {r.activa?'Disponible para ficha verificada':'Retirada'}
-      {r.activa&&<button className="btn-rsvp" type="button" disabled={ocupado} onClick={()=>{if(window.confirm('¿Dejar de mostrar esta foto privada?'))ejecutar(async()=>{await solicitar({action:'retirar-foto-valenta',id:r.id});setLista((await solicitar()).registros);setMensaje('Foto retirada.');});}}>Retirar autorización</button>}
+      {r.activa&&<button className="btn-rsvp" type="button" disabled={ocupado} onClick={()=>{if(window.confirm('¿Dejar de mostrar esta foto privada?'))ejecutar(async()=>{await solicitar({action:'retirar-foto-'+grupo,id:r.id});setLista((await solicitar()).registros);setMensaje('Foto retirada.');});}}>Retirar autorización</button>}
     </div>)}</div>}
   </section>;
 }
@@ -7872,8 +7873,9 @@ export default function App() {
   }, [tab, perfilSubtab, isAdmin, perfil?.gestionProfileId, jugadorSeguimientoId, plantilla.length]);
 
   const [vistaPlantilla, setVistaPlantillaState] = useState(() => { try { const v=sessionStorage.getItem('cdra_vista_plantilla') || localStorage.getItem('cdra_vista_plantilla'); return ['activa','historial'].includes(v) ? v : 'activa'; } catch { return 'activa'; } });
-  const revisionFotosValenta=JSON.stringify(plantilla.filter(j=>normalizarCategoria(j.categoria||'')===normalizarCategoria('Promoción Valenta ♀')).map(j=>[j.id,j.nombre,j.dorsal,j.categoria,j.rol]));
-  const fotosPlantillaValenta=useFotosValentaPlantilla(perfil,sesionIniciada&&isAdmin&&tab==='plantilla'&&vistaPlantilla==='activa'&&normalizarCategoria(categoriaPlantillaActiva)===normalizarCategoria('Promoción Valenta ♀'),revisionFotosValenta);
+  const grupoFotosPlantilla=normalizarCategoria(categoriaPlantillaActiva)===normalizarCategoria('Promoción Valenta ♀')?'valenta':normalizarCategoria(categoriaPlantillaActiva)===normalizarCategoria('Juvenil ♂')?'juvenil':null;
+  const revisionFotosValenta=JSON.stringify(plantilla.filter(j=>normalizarCategoria(j.categoria||'')===normalizarCategoria(categoriaPlantillaActiva)).map(j=>[j.id,j.nombre,j.dorsal,j.categoria,j.rol]));
+  const fotosPlantillaValenta=useFotosValentaPlantilla(perfil,sesionIniciada&&isAdmin&&tab==='plantilla'&&vistaPlantilla==='activa'&&Boolean(grupoFotosPlantilla),revisionFotosValenta,grupoFotosPlantilla);
   const [historialJugadores, setHistorialJugadores] = useState([]);
   const [historialCargando, setHistorialCargando] = useState(false);
   const [historialError, setHistorialError] = useState('');
@@ -14173,7 +14175,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             </div>
 
             <div className="plantilla-selected-heading">{String(categoriaPlantillaActiva || '').replace(/[♂♀]/g, '').trim()}</div>
-            {fotosPlantillaValenta?.error ? <p className="info-card-sub">No se pudieron consultar las fotos privadas.</p> : fotosPlantillaValenta?.importadas===0 ? <p className="info-card-sub">No hay fotos privadas de Valenta disponibles en esta versión.</p> : null}
+            {fotosPlantillaValenta?.error ? <p className="info-card-sub">No se pudieron consultar las fotos privadas.</p> : fotosPlantillaValenta?.importadas===0 ? <p className="info-card-sub">No hay fotos privadas disponibles en esta categoría.</p> : null}
             {jugadoresCategoriaActiva.length === 0 ? (
               <div className="card empty-state-card plantilla-empty-state">
                 <strong><TextoConSignoGenero texto={categoriaPlantillaActiva} colorTexto={categoriaPlantillaActiva.includes('♀') ? '#f3a6c8' : categoriaPlantillaActiva.includes('♂') ? '#8fd3ff' : '#ffffff'} colorMasculino="#8fd3ff" colorFemenino="#f3a6c8" /></strong>
@@ -15098,6 +15100,9 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 </SeccionDirectiva>
                   <SeccionDirectiva titulo="Fotos privadas de Valenta" icono={<Camera size={19} aria-hidden="true" />}>
                 <PanelFotosValenta />
+                </SeccionDirectiva>
+                  <SeccionDirectiva titulo="Fotos privadas de Juvenil" icono={<Camera size={19} aria-hidden="true" />}>
+                <PanelFotosValenta grupo="juvenil" />
                 </SeccionDirectiva>
 
                 <SeccionDirectiva titulo="Revisar copia para recuperación" icono={<Shield size={19} aria-hidden="true" />}>
