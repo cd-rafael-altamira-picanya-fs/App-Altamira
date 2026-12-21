@@ -6150,7 +6150,7 @@ function TablaClasificacionFFCV({ filas = [] }) {
   const th = { padding: '9px 8px', fontSize: 11, color: '#dbeafe', fontWeight: 800, whiteSpace: 'nowrap', textAlign: 'center', borderBottom: '1px solid rgba(255,255,255,.24)' };
   const td = { padding: '10px 8px', fontSize: 12, color: '#ffffff', textAlign: 'center', whiteSpace: 'nowrap', borderBottom: '1px solid rgba(255,255,255,.16)' };
   return (
-    <div className="card clasificacion-card" style={{ padding: 12, overflow: 'hidden', background: '#1e3a8a', borderColor: '#1e3a8a', borderLeft: '4px solid #eab308', color: '#ffffff' }}>
+    <div className="card clasificacion-card" style={{ padding: 12, overflow: 'hidden', background: 'linear-gradient(145deg,#193c65,#0c1f3b)', borderColor: '#caaa3566', borderLeft: '4px solid #eab308', color: '#ffffff',borderRadius:16 }}><style>{`@media screen{.clasificacion-card table{font-variant-numeric:tabular-nums}.clasificacion-card th{background:#102b4e}.clasificacion-card tbody tr:nth-child(even):not(.altamira-fila-clasificacion){background:#ffffff08}.clasificacion-card .altamira-fila-clasificacion td{background:#3a4651;border-top:1px solid #d4af37;border-bottom:1px solid #d4af37}.clasificacion-card td:nth-child(3){font-weight:900;color:#f4d36a!important}.clasificacion-card th:nth-child(3){color:#f4d36a!important}}`}</style>
       <div style={{fontSize:12,marginBottom:8,color:"#dbeafe"}}>{filas[0]?.fuente==='FFCV oficial'?'FFCV oficial · Jornada '+filas[0].jornadaOficial+(filas[0].fechaJornada?' · '+filas[0].fechaJornada:''):'Clasificación guardada · pendiente de contrastar con FFCV'}</div>
       <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
         <table style={{ width: '100%', minWidth: haySancionesPublicadas ? 760 : 690, borderCollapse: 'collapse' }}>
@@ -6162,7 +6162,7 @@ function TablaClasificacionFFCV({ filas = [] }) {
             const tdFila = esAltamira ? { ...td, fontWeight: 800 } : td;
             const avisosFila = incidenciasEstadisticasClasificacionFfcv(f);
             return (
-              <tr key={`${f.posicion}-${f.equipo}`} style={esAltamira ? { background: 'rgba(255,255,255,.16)' } : undefined}>
+              <tr className={esAltamira?'altamira-fila-clasificacion':undefined} key={`${f.posicion}-${f.equipo}`} style={esAltamira ? { background: 'rgba(255,255,255,.16)' } : undefined}>
                 <td style={{ ...tdFila, fontWeight: 800 }}>{f.posicion}</td>
                 <td className={esAltamira ? 'clasificacion-equipo-altamira' : undefined} style={{ ...tdFila, textAlign: 'left', whiteSpace: 'normal', minWidth: 190 }}>{esAltamira ? <span ref={el => { if (el) { el.style.setProperty('color', '#CAAA35', 'important'); el.style.setProperty('-webkit-text-fill-color', '#CAAA35', 'important'); } }}>{f.equipo}</span> : f.equipo}{avisosFila.length>0&&<span title={avisosFila.join(' · ')} style={{color:'#fde68a',marginLeft:5}}>*</span>}</td>
                 {[f.pts, ...(haySancionesPublicadas ? [mostrarPuntosSancionFfcv(f)] : []), f.pj, f.pg, f.pe, f.pp, f.gf, f.gc, diferenciaParaTablaFfcv(f)].map((v, i) => <td key={i} style={tdFila}>{v??'—'}</td>)}
