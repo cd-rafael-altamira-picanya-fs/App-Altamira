@@ -1,10 +1,10 @@
 import { auth } from '../firebase';
 import React,{useState} from 'react';
 export default function AgendaEntrenador({sesiones=[],puedeVer=false,categoriasPermitidas=[]}){
- const [categoria,setCategoria]=useState('');
+ const [categoria,setCategoria]=useState(''),[fechaFiltro,setFechaFiltro]=useState('');
  if(!puedeVer)return null;
- const lista=(Array.isArray(sesiones)?sesiones:[]).filter(s=>s?.id&&categoriasPermitidas.includes(s.categoria)&&s.cancelada!==true&&(!categoria||s.categoria===categoria)).sort((a,b)=>String(a.fecha||'').localeCompare(String(b.fecha||'')));
- return <section style={{background:'#142740',color:'#fff',padding:16,border:'1px solid #d4af37',borderRadius:12}}><h3 style={{color:'#d4af37'}}>Agenda del entrenador</h3><label>Categoría <select value={categoria} onChange={e=>setCategoria(e.target.value)}><option value="">Todas las autorizadas</option>{categoriasPermitidas.map(c=><option key={c}>{c}</option>)}</select></label>{!lista.length&&<p>No hay sesiones disponibles.</p>}{lista.map(s=><article key={s.id}><h4>{s.titulo||'Entrenamiento'}</h4><p>{s.fecha} · {s.hora} · {s.categoria}</p><p>{s.lugar}</p><p>{s.objetivo}</p></article>)}<HerramientasEntrenador categoriasPermitidas={categoriasPermitidas}/></section>;
+ const lista=(Array.isArray(sesiones)?sesiones:[]).filter(s=>s?.id&&categoriasPermitidas.includes(s.categoria)&&s.cancelada!==true&&(!fechaFiltro||String(s.fecha||'').slice(0,10)===fechaFiltro)&&(!categoria||s.categoria===categoria)).sort((a,b)=>(String(a.fecha||'')+' '+String(a.hora||'')).localeCompare(String(b.fecha||'')+' '+String(b.hora||'')));
+ return <section style={{background:'#142740',color:'#fff',padding:16,border:'1px solid #d4af37',borderRadius:12}}><h3 style={{color:'#d4af37'}}>Agenda del entrenador</h3><label>Categoría <select value={categoria} onChange={e=>setCategoria(e.target.value)}><option value="">Todas las autorizadas</option>{categoriasPermitidas.map(c=><option key={c}>{c}</option>)}</select></label><label>Fecha <input type="date" value={fechaFiltro} onChange={e=>setFechaFiltro(e.target.value)}/></label><button type="button" onClick={()=>{setCategoria('');setFechaFiltro('');}}>Limpiar filtros</button><p role="status">{lista.length} sesiones</p>{!lista.length&&<p>No hay sesiones disponibles.</p>}{lista.map(s=><article key={s.id}><h4>{s.titulo||'Entrenamiento'}</h4><p>{s.fecha} · {s.hora} · {s.categoria}</p><p>{s.lugar}</p><p>{s.objetivo}</p></article>)}<HerramientasEntrenador categoriasPermitidas={categoriasPermitidas}/></section>;
 }
 
 const h = React.createElement;
