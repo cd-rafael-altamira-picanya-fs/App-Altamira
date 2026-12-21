@@ -78,6 +78,36 @@ function useFotoValentaVerificada(perfil, sesion, vista) {
   return elegible&&vista&&resultado?.id===id&&resultado?.uid===uid&&auth.currentUser?.uid===uid?resultado.foto:'';
 }
 
+function useFotosValentaPlantilla(perfil, vista, revision){
+  const [resultado,setResultado]=useState(null);
+  const uid=perfil?.authUid||'', gestor=perfil?.gestionProfileId||'';
+  const elegible=Boolean(vista&&uid&&['directiva','dani','sergio'].includes(gestor));
+  useEffect(()=>{
+    setResultado(null);
+    if(!elegible||auth.currentUser?.uid!==uid)return;
+    const control=new AbortController();
+    let version=0;
+    const consultar=async()=>{
+      const actual=++version;
+      try{
+        const token=await auth.currentUser?.getIdToken();
+        if(!token||control.signal.aborted)return;
+        const r=await fetch('/api/historial-jugadores?tipo=fotos-valenta-plantilla',{cache:'no-store',credentials:'same-origin',headers:{Authorization:'Bearer '+token},signal:control.signal});
+        const data=await r.json();
+        if(control.signal.aborted||actual!==version||auth.currentUser?.uid!==uid)return;
+        if(!r.ok||!data.ok)throw Error('No se pudieron consultar las fotos privadas.');
+        const fotos=new Map((Array.isArray(data.fotos)?data.fotos:[]).filter(x=>typeof x.id==='string'&&typeof x.foto==='string'&&x.foto.startsWith('data:image/webp;base64,')).map(x=>[x.id,x.foto]));
+        setResultado({uid,gestor,revision,fotos,importadas:data.importadas,error:false});
+      }catch{if(!control.signal.aborted&&actual===version)setResultado({uid,gestor,revision,fotos:new Map(),error:true});}
+    };
+    consultar();
+    const volver=()=>{if(document.visibilityState==='visible')consultar();};
+    document.addEventListener('visibilitychange',volver);
+    return ()=>{control.abort();document.removeEventListener('visibilitychange',volver);};
+  },[uid,gestor,elegible,revision]);
+  return elegible&&auth.currentUser?.uid===uid&&resultado?.uid===uid&&resultado?.gestor===gestor&&resultado?.revision===revision?resultado:null;
+}
+
 function PanelFotosValenta(){
   const [archivo,setArchivo]=useState(null),[autorizada,setAutorizada]=useState(false),[lista,setLista]=useState(null),[mensaje,setMensaje]=useState(''),[ocupado,setOcupado]=useState(false);
   async function solicitar(body){
@@ -93,7 +123,7 @@ function PanelFotosValenta(){
     try{await accion();}catch(e){setMensaje(e.message||'No se pudo completar la operación.');}finally{setOcupado(false);}
   }
   return <section className="card form-box">
-    <p className="info-card-sub">Importa el paquete privado de fotos de Valenta. Solo se muestran en el perfil y carnet de una cuenta vinculada por Directiva a la ficha oficial; nombre completo y dorsal deben coincidir de forma única. No se publican en la plantilla.</p>
+    <p className="info-card-sub">Importa el paquete privado de fotos de Valenta. Se muestran en la plantilla privada de Directiva y en el perfil y carnet de la cuenta vinculada a la ficha oficial. El nombre y dorsal deben coincidir de forma única. No se publican para otros usuarios.</p>
     <p className="info-card-sub">Para cuentas nuevas y existentes sin vínculo, confirma primero la ficha en Asistencia y convocatorias → Convocatorias. No basta con declararse un nombre o dorsal al registrarse.</p>
     <label>Paquete JSON de fotografías<input type="file" accept=".json,application/json" onChange={e=>{setArchivo(e.target.files?.[0]||null);setAutorizada(false);}}/></label>
     <label><input type="checkbox" checked={autorizada} onChange={e=>setAutorizada(e.target.checked)}/> He comprobado la autorización vigente para el uso privado de todas las fotos del archivo.</label>
@@ -7842,6 +7872,8 @@ export default function App() {
   }, [tab, perfilSubtab, isAdmin, perfil?.gestionProfileId, jugadorSeguimientoId, plantilla.length]);
 
   const [vistaPlantilla, setVistaPlantillaState] = useState(() => { try { const v=sessionStorage.getItem('cdra_vista_plantilla') || localStorage.getItem('cdra_vista_plantilla'); return ['activa','historial'].includes(v) ? v : 'activa'; } catch { return 'activa'; } });
+  const revisionFotosValenta=JSON.stringify(plantilla.filter(j=>normalizarCategoria(j.categoria||'')===normalizarCategoria('Promoción Valenta ♀')).map(j=>[j.id,j.nombre,j.dorsal,j.categoria,j.rol]));
+  const fotosPlantillaValenta=useFotosValentaPlantilla(perfil,sesionIniciada&&isAdmin&&tab==='plantilla'&&vistaPlantilla==='activa'&&normalizarCategoria(categoriaPlantillaActiva)===normalizarCategoria('Promoción Valenta ♀'),revisionFotosValenta);
   const [historialJugadores, setHistorialJugadores] = useState([]);
   const [historialCargando, setHistorialCargando] = useState(false);
   const [historialError, setHistorialError] = useState('');
@@ -14141,6 +14173,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             </div>
 
             <div className="plantilla-selected-heading">{String(categoriaPlantillaActiva || '').replace(/[♂♀]/g, '').trim()}</div>
+            {fotosPlantillaValenta?.error ? <p className="info-card-sub">No se pudieron consultar las fotos privadas.</p> : fotosPlantillaValenta?.importadas===0 ? <p className="info-card-sub">Aún no se han importado fotos privadas de Valenta. Importa el paquete desde Gestión Directiva, en Fotos privadas de Valenta.</p> : null}
             {jugadoresCategoriaActiva.length === 0 ? (
               <div className="card empty-state-card plantilla-empty-state">
                 <strong><TextoConSignoGenero texto={categoriaPlantillaActiva} colorTexto={categoriaPlantillaActiva.includes('♀') ? '#f3a6c8' : categoriaPlantillaActiva.includes('♂') ? '#8fd3ff' : '#ffffff'} colorMasculino="#8fd3ff" colorFemenino="#f3a6c8" /></strong>
@@ -14153,7 +14186,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 <div key={j.id} className="card player-row">
                   <div className="player-info">
                     <div className="player-avatar-col">
-                      <AvatarCircular src={j.foto} alt={j.nombre} letra={j.nombre?.[0] || 'J'} tamano={46} />
+                      <AvatarCircular src={j.foto || fotosPlantillaValenta?.fotos.get(String(j.id))} alt={j.nombre} letra={j.nombre?.[0] || 'J'} tamano={46} />
                       {j.dorsal && j.dorsal !== '0' && (
                         <span className="player-dorsal-label">#{j.dorsal}</span>
                       )}

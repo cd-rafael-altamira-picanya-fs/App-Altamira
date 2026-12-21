@@ -15,3 +15,17 @@ test('nombre completo, dorsal y categoría únicos',()=>{
  assert.throws(()=>prepararLoteValenta([r,{...r,nombre:'Otra Persona',nombreFederativo:'Persona, Otra'}]));
  assert.equal(fotoValentaValida('https://ejemplo.com/persona.webp'),false);
 });
+
+test('abreviatura federativa exacta solo con dorsal único de Valenta',()=>{
+ const lote=prepararLoteValenta([{...r,nombre:'Nombre Apellido Segundo',nombreFederativo:'APELLIDO SEGUNDO, NOMBRE'}]);
+ const breve={...j,nombre:'NOMBRE APELLIDO'};
+ assert.equal(fotoUnicaValenta(lote,breve,[breve]),foto);
+ assert.equal(fotoUnicaValenta(lote,{...breve,nombre:'Nombre Otro'},[breve]),null);
+ assert.equal(fotoUnicaValenta(lote,{...breve,dorsal:8},[breve]),null);
+ assert.equal(fotoUnicaValenta(lote,breve,[breve,{...breve,nombre:'Otra Persona'}]),null);
+ assert.equal(fotoUnicaValenta(lote,breve,[breve,{...breve,nombre:'Nombre Apellido Segundo'}]),null);
+ assert.equal(fotoUnicaValenta(lote,breve,[breve,{...breve,categoria:'Juvenil'}]),foto);
+ const sinDorsal=prepararLoteValenta([{...r,nombre:'Nombre Apellido Segundo',nombreFederativo:'APELLIDO SEGUNDO, NOMBRE',dorsal:''}]);
+ const noDorsal={...breve,dorsal:''};
+ assert.equal(fotoUnicaValenta(sinDorsal,noDorsal,[noDorsal]),null);
+});

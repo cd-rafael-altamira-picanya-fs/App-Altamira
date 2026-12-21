@@ -285,6 +285,22 @@ export default async function handler(req, res) {
       });
       return resultado?res.status(200).json({ok:true,...resultado}):res.status(409).json({error:'Hay identidades o dorsales en conflicto; no se modificó ninguna foto.'});
     }
+    if(req.method==='GET'&&req.query?.tipo==='fotos-valenta-plantilla'){
+      const user=await authorizeAttendance(req,auth,true);
+      if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
+      const resultado=await db.runTransaction(async tx=>{
+        const registros=(await tx.get(db.collection(COLECCION_FOTOS).doc(LOTE_VALENTA))).data()?.registros||[];
+        const activas=registros.filter(r=>r.activa===true);
+        if(!activas.length)return {fotos:[],importadas:0};
+        const snap=await tx.get(db.collection('plantilla').limit(1001));
+        if(snap.size>1000)throw Error('No se pudo verificar la unicidad de la plantilla.');
+        const plantilla=snap.docs.map(d=>({...d.data(),id:d.id}));
+        const fotos=plantilla.filter(j=>esValenta(j.categoria)).map(j=>({id:j.id,foto:fotoUnicaValenta(activas,j,plantilla)})).filter(j=>j.foto);
+        return {fotos,importadas:activas.length};
+      });
+      if(resultado.fotos.length)await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'consultar_fotos_plantilla_valenta',resource:COLECCION_FOTOS,resourceId:LOTE_VALENTA});
+      return res.status(200).json({ok:true,...resultado});
+    }
     if(req.method==='GET'&&req.query?.tipo==='mi-foto-verificada'){
       const user=await authorizeAttendance(req,auth);
       if(user.error||user.management)return res.status(403).json({error:'Consulta reservada al titular de la ficha.'});

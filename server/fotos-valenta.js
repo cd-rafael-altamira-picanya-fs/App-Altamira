@@ -24,12 +24,24 @@ export function prepararLoteValenta(datos){
   ids.add(id);return {id,nombre,nombreFederativo:alternativo,alias,dorsal,foto:r.foto,activa:true};
  });
 }
+function jugadorValenta(j){
+ return esValenta(j?.categoria)&&!(/directiva|entrenador|reserva|delegado|staff|tecnico/i.test(String(j?.rol||'')));
+}
+function nombreAbreviadoValenta(r){
+ const partes=String(r?.nombreFederativo||'').split(',');
+ if(!r?.dorsal||partes.length!==2)return '';
+ const apellidos=nombreFoto(partes[0]),nombres=nombreFoto(partes[1]);
+ if(!apellidos||!nombres||nombreFoto(r.nombre)!==nombres+' '+apellidos)return '';
+ return nombres.split(' ')[0]+' '+apellidos.split(' ')[0];
+}
 export function coincideFotoValenta(registro,jugador){
- return Boolean(registro?.activa===true&&esValenta(jugador?.categoria)&&!(/directiva|entrenador|reserva|delegado|staff|tecnico/i.test(String(jugador?.rol||'')))&&registro.dorsal===dorsalFoto(jugador?.dorsal)&&registro.alias?.includes(nombreFoto(jugador?.nombre)));
+ const nombre=nombreFoto(jugador?.nombre);
+ return Boolean(nombre&&registro?.activa===true&&jugadorValenta(jugador)&&registro.dorsal===dorsalFoto(jugador?.dorsal)&&(registro.alias?.includes(nombre)||nombreAbreviadoValenta(registro)===nombre));
 }
 export function fotoUnicaValenta(registros,jugador,plantilla){
  const candidatos=(registros||[]).filter(r=>coincideFotoValenta(r,jugador));
  if(candidatos.length!==1)return null;
- const r=candidatos[0];
- return (plantilla||[]).filter(j=>coincideFotoValenta(r,j)).length===1?r.foto:null;
+ const r=candidatos[0], roster=plantilla||[];
+ if(r.dorsal&&roster.filter(j=>jugadorValenta(j)&&dorsalFoto(j.dorsal)===r.dorsal).length!==1)return null;
+ return roster.filter(j=>coincideFotoValenta(r,j)).length===1?r.foto:null;
 }
