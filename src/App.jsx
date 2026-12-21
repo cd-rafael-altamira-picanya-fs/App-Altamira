@@ -8205,7 +8205,7 @@ export default function App() {
   };
 
   const renderControlRegistroAsistencia = () => (
-    <div className="card form-box" style={{marginTop:12,border:'1px solid rgba(202,170,53,.4)'}}>
+    <div className="card form-box altamira-asistencia-premium" style={{marginTop:12,border:'1px solid rgba(202,170,53,.4)'}}>
       <div className="info-card-title"><Calendar size={17}/> Registro de asistencia real</div>
       <p className="info-card-sub">El entrenador o Directiva marca quién acudió y quién faltó. Las respuestas de disponibilidad «Asisto / No asisto» no se cuentan como asistencia real.</p>
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:9,marginTop:10}}>
@@ -8281,7 +8281,7 @@ export default function App() {
           <div style={{display:'grid',gap:7,marginTop:10}}>
             {resumenEstadisticasAsistencia.jugadores.map(j=><div key={j.nombre+'-'+j.categoria} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) auto',gap:8,alignItems:'center',padding:'8px 9px',borderRadius:8,background:'rgba(255,255,255,.05)'}}>
               <span style={{color:'#fff'}}>{j.nombre}<span className="info-card-sub"> · {j.categoria}</span><span className="info-card-sub" style={{display:'block'}}>Entrenamientos: {j.porcentajeEntrenamientos===null?'Sin datos':j.porcentajeEntrenamientos+'%'} · Partidos: {j.porcentajePartidos===null?'Sin datos':j.porcentajePartidos+'%'}</span></span>
-              <strong style={{color:'#f4d36a',whiteSpace:'nowrap'}}>{j.porcentaje===null?'—':j.porcentaje+'%'} total</strong>
+              <div style={{display:'grid',justifyItems:'center',gap:3}}><div role="img" aria-label={j.porcentaje===null?'Asistencia sin datos':'Asistencia total '+j.porcentaje+'%'} style={{width:62,height:62,borderRadius:'50%',display:'grid',placeItems:'center',background:j.porcentaje===null?'#355274':'conic-gradient(#d4af37 '+Math.max(0,Math.min(100,Number(j.porcentaje)||0))+'%,#355274 0)'}}><strong style={{width:50,height:50,borderRadius:'50%',background:'#0c1f3b',color:'#f4d36a',display:'grid',placeItems:'center',fontSize:14}}>{j.porcentaje===null?'—':j.porcentaje+'%'}</strong></div><small style={{color:'#f4d36a'}}>Total</small></div>
             </div>)}
           </div>
         ) : <p className="info-card-sub" style={{marginTop:8}}>Todavía no hay asistencias reales registradas. Las estadísticas comenzarán cuando se guarden las primeras sesiones; no se inventan datos anteriores.</p>}
