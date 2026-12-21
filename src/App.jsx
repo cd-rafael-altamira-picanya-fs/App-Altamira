@@ -1,3 +1,4 @@
+import { crearControlAusencia } from './sesion-ausencia.js';
 import { compararJugadorRanking } from './ranking-oficial-ffcv.js';
 import { coincideEquipoFederativoFfcv, identidadCompatibleEncuentroFfcv, categoriaFederativaFfcv } from './identidad-ffcv.js';
 import { fusionarEstadoEncuentroFfcv, marcadorParaConservarActaFfcv } from './estado-encuentro-ffcv.js';
@@ -7192,6 +7193,17 @@ export default function App() {
   // La identidad almacenada no prueba que sea la cuenta actual de Firebase.
   const [sesionIniciada, setSesionIniciada] = useState(false);
   const accesoEnCursoRef = useRef(false);
+  const cierreEnCursoRef = useRef(null);
+  const revisionSesionRef = useRef(0);
+  const sesionActivaRef = useRef(false);
+  sesionActivaRef.current = sesionIniciada;
+  const controlAusenciaRef = useRef(null);
+  if (!controlAusenciaRef.current) {
+    let almacen;
+    try { almacen = window.localStorage; } catch {}
+    controlAusenciaRef.current = crearControlAusencia({storage: almacen});
+  }
+  const controlAusencia = controlAusenciaRef.current;
 
   const [medallasDatos, setMedallasDatos] = useState({ registros: [], automaticas: [], salonFama: [], temporadaActual: '2026/27' });
   const [medallasCargando, setMedallasCargando] = useState(false);
@@ -7421,13 +7433,13 @@ export default function App() {
     if (sesionIniciada) return;
     let cancelado = false;
     const cancelarEscucha = onAuthStateChanged(auth, async usuario => {
-      if (!usuario?.emailVerified || !usuario.email || cancelado || accesoEnCursoRef.current) return;
+      if (!usuario?.emailVerified || !usuario.email || cancelado || accesoEnCursoRef.current || controlAusencia.caducada()) return;
       try {
         const correo = usuario.email.trim().toLowerCase();
         // La cuenta compartida nunca representa a un jugador, aunque exista una ficha antigua con su UID.
         if (correo === 'texterdgc@gmail.com') return;
         const snap = await getDocs(query(collection(db, 'perfiles'), where('authUid', '==', usuario.uid), limit(2)));
-        if (cancelado || accesoEnCursoRef.current || auth.currentUser?.uid !== usuario.uid || snap.size !== 1) return;
+        if (cancelado || accesoEnCursoRef.current || controlAusencia.caducada() || auth.currentUser?.uid !== usuario.uid || snap.size !== 1) return;
         const docPerfil = snap.docs[0];
         const ficha = docPerfil.data();
         if (ficha.rol !== 'Jugador' || ficha.gestionProfileId || ficha.esReservaDirectiva || String(ficha.correo || '').trim().toLowerCase() !== correo) return;
@@ -7492,9 +7504,9 @@ export default function App() {
     if (sesionIniciada) return;
     let cancelado = false;
     const cancelarEscucha = onAuthStateChanged(auth, async usuario => {
-      if (!usuario?.emailVerified || String(usuario.email || '').trim().toLowerCase() !== 'texterdgc@gmail.com' || cancelado || accesoEnCursoRef.current) return;
+      if (!usuario?.emailVerified || String(usuario.email || '').trim().toLowerCase() !== 'texterdgc@gmail.com' || cancelado || accesoEnCursoRef.current || controlAusencia.caducada()) return;
       try {
-        await abrirSelectorGestion(usuario, () => !cancelado && !accesoEnCursoRef.current);
+        await abrirSelectorGestion(usuario, () => !cancelado && !accesoEnCursoRef.current && !controlAusencia.caducada());
       } catch (error) {
         if (!cancelado && !accesoEnCursoRef.current && auth.currentUser?.uid === usuario.uid) {
           setMostrarAccesoPublico(true);
@@ -7519,7 +7531,7 @@ export default function App() {
           body: JSON.stringify({ action: 'status' })
         }) : null;
         const data = response?.ok ? await response.json() : null;
-        if (cancelado) return;
+        if (cancelado || controlAusencia.caducada()) return;
         if (data?.ok && perfil?.gestionProfileId && data.profileId === perfil.gestionProfileId) {
           const autorizado = ['directiva','dani','sergio'].includes(data.profileId);
           setForzarCambioClaveGestion(data.mustChangePassword === true);
@@ -9355,6 +9367,8 @@ export default function App() {
 
   const handleIniciarSesion = async (e) => {
     e.preventDefault();
+    if (cierreEnCursoRef.current || accesoEnCursoRef.current) return;
+    const revision = revisionSesionRef.current;
     const idRaw = identificadorLoginInput.trim();
     const idIntroducido = idRaw.toLowerCase();
     const pinIntroducido = idIntroducido.includes('@') ? pinLoginInput : pinLoginInput.trim();
@@ -9372,6 +9386,7 @@ export default function App() {
       try {
         const credencial = await signInWithEmailAndPassword(auth, idIntroducido, pinIntroducido);
         await reload(credencial.user);
+        if (revision !== revisionSesionRef.current) { await signOut(auth).catch(()=>{}); return; }
         if (!credencial.user.emailVerified) {
           setCorreoPendienteVerificacion(idIntroducido);
           await signOut(auth);
@@ -9381,7 +9396,8 @@ export default function App() {
 
         // Cuenta común de gestión: una autenticación segura y selección del perfil operativo.
         if (idIntroducido === 'texterdgc@gmail.com') {
-          await abrirSelectorGestion(credencial.user);
+          controlAusencia.reactivar();
+          await abrirSelectorGestion(credencial.user, () => revision === revisionSesionRef.current && !controlAusencia.caducada());
           return;
         }
 
@@ -9390,6 +9406,7 @@ export default function App() {
           where('correo', '==', idIntroducido),
           limit(100)
         ));
+        if (revision !== revisionSesionRef.current) return;
         const perfilesCorreo = deduplicarPerfilesLista([
           ...snapPerfilesJugador.docs.map((d) => ({ id: d.id, ...d.data() })),
           ...perfilesClub.filter((item) => String(item.correo || '').trim().toLowerCase() === idIntroducido)
@@ -9399,6 +9416,7 @@ export default function App() {
           mostrarAlerta('El acceso está verificado, pero no encontramos la ficha del club asociada a ese correo. Contacta con la directiva.');
           return;
         }
+        controlAusencia.reactivar();
         if (perfilesCorreo.length > 1) {
           setSelectorPerfilesJugador({ disponibles: perfilesCorreo, uid: credencial.user.uid, correo: idIntroducido });
           return;
@@ -9418,6 +9436,7 @@ export default function App() {
         await comprobarFechaNacimientoPendiente(perfilRecuperado);
         return;
       } catch (error) {
+        if (revision !== revisionSesionRef.current) return;
         if (error?.code !== 'auth/user-not-found') {
           const mensajes = {
             'auth/invalid-credential': 'No se ha podido verificar el correo y la contraseña en este entorno. Comprueba los datos o utiliza Recuperar contraseña. Las cuentas de pruebas y producción pueden ser distintas.',
@@ -9496,6 +9515,7 @@ export default function App() {
         tipoSlot: coincidenciaIdentidad.tipoSlot || ''
       };
 
+      controlAusencia.reactivar();
       setPerfil(perfilRecuperado);
       guardarLocalSeguro('cdra_perfil', perfilRecuperado);
       guardarLocalSeguro('cdra_sesion_activa', '1');
@@ -9539,6 +9559,7 @@ export default function App() {
         pinUsuario: '',
         esReservaDirectiva: false
       };
+      controlAusencia.reactivar();
       setPerfil(perfilInicial);
       setFormNombre(perfilInicial.nombre);
       setFormCorreo(perfilInicial.correo);
@@ -9977,9 +9998,26 @@ export default function App() {
   };
 
   const handleCerrarSesion = () => {
-    fetch('/api/gestion-perfil-auth', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout' }) }).catch(() => {});
+    if (cierreEnCursoRef.current) return cierreEnCursoRef.current;
+    revisionSesionRef.current++;
+    controlAusencia.cerrar();
     accesoEnCursoRef.current = true;
-    signOut(auth).catch(() => {}).finally(() => { accesoEnCursoRef.current = false; });
+    const cierre = Promise.allSettled([
+      fetch('/api/gestion-perfil-auth', { method: 'POST', credentials: 'same-origin', keepalive: true, signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(10000) : undefined, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout' }) }),
+      signOut(auth)
+    ]).finally(() => {
+      cierreEnCursoRef.current = null;
+      accesoEnCursoRef.current = false;
+    });
+    cierreEnCursoRef.current = cierre;
+    setSelectorPerfilesJugador(null);
+    setClaveGestionInput('');
+    setClaveActualGestion('');
+    setClaveNuevaGestion('');
+    setClaveConfirmGestion('');
+    setMostrarCambioClaveGestion(false);
+    setSolicitudFechaNacimiento(false);
+    setCredencialesInicialesGestion(null);
     setSelectorPerfilesGestion(null);
     setPerfilGestionPendiente(null);
     setForzarCambioClaveGestion(false);
@@ -9994,7 +10032,19 @@ export default function App() {
     setModoRegistroJugador(false);
     setIdentificadorLoginInput('');
     setPinLoginInput('');
+    setPerfil({nombre:'',correo:'',rol:'',pinUsuario:''});
+    setMostrarAccesoPublico(true);
+    setTab('inicio');
+    return cierre;
   };
+
+  // Los móviles pueden suspender JavaScript; al volver, el plazo persistido se verifica
+  // antes de restaurar cualquier sesión o permiso. No borra ningún documento remoto.
+  useEffect(() => controlAusencia.conectar({
+    documento: document, ventana: window,
+    haySesion: () => sesionActivaRef.current || !!auth.currentUser || accesoEnCursoRef.current,
+    alCaducar: () => { handleCerrarSesion(); mostrarAlerta('La sesión se ha cerrado tras 5 minutos fuera de la aplicación. Vuelve a identificarte.'); }
+  }), [controlAusencia]);
 
   const handleRevocarGestion = async (e) => {
     e.preventDefault();
@@ -11477,6 +11527,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                 <div style={{display:'grid',gap:10}}>
                   {selectorPerfilesJugador.disponibles.map((item,indice)=>(
                     <button key={item.id || indice} type="button" className="btn-rsvp selector-perfil-option" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,width:'100%',padding:14,textAlign:'left',border:'1px solid rgba(202,170,53,.45)',borderRadius:12,background:'rgba(30,58,95,.72)',color:'#fff'}} onClick={async()=>{
+                      if (controlAusencia.caducada() || auth.currentUser?.uid !== selectorPerfilesJugador.uid) return;
                       const elegido={...item,authUid:selectorPerfilesJugador.uid,correo:selectorPerfilesJugador.correo,pinUsuario:''};
                       setPerfil(elegido); guardarLocalSeguro('cdra_perfil',elegido); guardarLocalSeguro('cdra_sesion_activa','1');
                       localStorage.removeItem('cdra_admin_activa'); sessionStorage.removeItem('cdra_admin_activa'); setIsAdmin(false); setSesionIniciada(true);
@@ -11509,6 +11560,8 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                     const profileId = perfilGestionPendiente.gestionProfileId || ids[norm];
                     if (!['directiva','dani','sergio'].includes(profileId)) { setErrorGestionAuth('Perfil de gestión no válido. Vuelve al selector.'); return; }
                     if (!claveGestionInput) { setErrorGestionAuth('Introduce tu contraseña personal.'); return; }
+                    const revision = revisionSesionRef.current;
+                    if (controlAusencia.caducada() || cierreEnCursoRef.current) return;
                     const usuario = auth.currentUser;
                     if (!usuario || usuario.uid !== selectorPerfilesGestion?.uid || String(usuario.email || '').trim().toLowerCase() !== 'texterdgc@gmail.com') { setErrorGestionAuth('La cuenta del club ha cambiado. Vuelve a iniciar sesión.'); return; }
                     const firebaseToken = await usuario.getIdToken();
@@ -11518,6 +11571,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                       setErrorGestionAuth(typeof data?.error === 'string' ? data.error : 'No se pudo validar el acceso (HTTP '+response.status+').');
                       return;
                     }
+                    if (revision !== revisionSesionRef.current || controlAusencia.caducada()) return;
                     if (auth.currentUser?.uid !== usuario.uid || data.profileId !== profileId) { setErrorGestionAuth('La identidad del perfil no coincide. Vuelve al selector.'); return; }
                     const perfilGestion = {...perfilGestionPendiente,nombre:data.nombre,rol:data.rol,authUid:usuario.uid,correo:'texterdgc@gmail.com',pinUsuario:'',esReservaDirectiva:true,gestionProfileId:profileId};
                     setPerfil(perfilGestion); if(['directiva','dani','sergio'].includes(profileId)) setPerfilSubtab('panel-directiva'); else setPerfilSubtab('mi-perfil'); guardarLocalSeguro('cdra_perfil',perfilGestion); guardarLocalSeguro('cdra_sesion_activa',data.mustChangePassword?'0':'1');
@@ -11564,10 +11618,13 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                 if(claveNuevaGestion.length<8){setErrorGestionAuth('La nueva contraseña debe tener al menos 8 caracteres.');return;}
                 if(claveNuevaGestion!==claveConfirmGestion){setErrorGestionAuth('Las contraseñas nuevas no coinciden.');return;}
                 try {
+                  const revision = revisionSesionRef.current;
+                  if (controlAusencia.caducada() || cierreEnCursoRef.current) return;
                   const firebaseToken=await auth.currentUser?.getIdToken();
                   const response=await fetch('/api/gestion-perfil-auth',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+(firebaseToken||'')},body:JSON.stringify({action:'change',currentPassword:claveActualGestion,newPassword:claveNuevaGestion})});
                   const data=await response.json();
                   if(!response.ok) throw new Error(data.error||'No se pudo cambiar la contraseña.');
+                  if (revision !== revisionSesionRef.current || controlAusencia.caducada()) return;
                   setForzarCambioClaveGestion(false);setMostrarCambioClaveGestion(false);if(forzarCambioClaveGestion){const autorizado=['directiva','dani','sergio'].includes(perfil?.gestionProfileId);setIsAdmin(autorizado);if(autorizado)guardarLocalSeguro('cdra_admin_activa','1');guardarLocalSeguro('cdra_sesion_activa','1');setSesionIniciada(true);irAAvisosAlEntrar();}setClaveActualGestion('');setClaveNuevaGestion('');setClaveConfirmGestion('');setErrorGestionAuth('');
                 } catch(err){setErrorGestionAuth('No se pudo cambiar la contraseña.');}
               }}>
