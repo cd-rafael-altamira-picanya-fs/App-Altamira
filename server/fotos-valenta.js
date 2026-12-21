@@ -3,9 +3,11 @@ import { createHash } from 'node:crypto';
 export const COLECCION_FOTOS='fotos_perfiles_privadas';
 export const LOTE_VALENTA='valenta-2026-27';
 export const LOTE_JUVENIL='juvenil-2026-27';
+export const LOTE_ALEVIN='alevin-2026-27';
+export function esAlevin(c){return categoriaConvocatoria(c)==='alevin|m';}
 export function esJuvenil(c){return categoriaConvocatoria(c)==='juvenil|m';}
-export function grupoFotos(c){return esValenta(c)?'valenta':esJuvenil(c)?'juvenil':null;}
-export function loteFotos(g){return g==='valenta'?LOTE_VALENTA:g==='juvenil'?LOTE_JUVENIL:null;}
+export function grupoFotos(c){return esValenta(c)?'valenta':esJuvenil(c)?'juvenil':esAlevin(c)?'alevin':null;}
+export function loteFotos(g){return g==='valenta'?LOTE_VALENTA:g==='juvenil'?LOTE_JUVENIL:g==='alevin'?LOTE_ALEVIN:null;}
 export function nombreFoto(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
 export function dorsalFoto(d){const s=String(d??'').trim();return !s||s==='0'?'':/^\d{1,3}$/.test(s)?String(Number(s)):null;}
 export function esValenta(c){return categoriaConvocatoria(c)==='promocion valenta|f';}
@@ -14,18 +16,19 @@ export function fotoValentaValida(f){
  const b=Buffer.from(f.slice(23),'base64');
  return b.length>=30&&b.length<=15000&&b.toString('ascii',0,4)==='RIFF'&&b.toString('ascii',8,12)==='WEBP'&&b.readUInt32LE(4)===b.length-8;
 }
-export function prepararLoteValenta(datos){
+export function prepararLoteValenta(datos,grupo='valenta'){
  if(!Array.isArray(datos)||!datos.length||datos.length>60)throw Error('Lote de fotos no válido.');
  const ids=new Set(),dorsales=new Set(),nombres=new Set();
  return datos.map(r=>{
   const nombre=String(r?.nombre||'').trim(),alternativo=String(r?.nombreFederativo||'').trim(),dorsal=dorsalFoto(r?.dorsal);
   const alias=[...new Set([nombreFoto(nombre),nombreFoto(alternativo)])].filter(Boolean).sort();
-  if(nombre.length>140||alternativo.length>140||!alias.length||alias.some(a=>a.split(' ').length<2)||dorsal===null||!fotoValentaValida(r?.foto))throw Error('Registro de foto no válido.');
+  const pendiente=grupo==='alevin'&&r?.pendienteIdentidad===true&&Boolean(dorsal)&&alias.length===1&&alias[0].split(' ').length===1;
+  if(nombre.length>140||alternativo.length>140||!alias.length||(!pendiente&&alias.some(a=>a.split(' ').length<2))||dorsal===null||!fotoValentaValida(r?.foto))throw Error('Registro de foto no válido.');
   if(alias.some(a=>nombres.has(a))||dorsal&&dorsales.has(dorsal))throw Error('Datos duplicados en el lote.');
   alias.forEach(a=>nombres.add(a));if(dorsal)dorsales.add(dorsal);
   const id=createHash('sha256').update(alias.join('|')+'|'+dorsal).digest('hex').slice(0,32);
   if(ids.has(id))throw Error('Identidad repetida.');
-  ids.add(id);return {id,nombre,nombreFederativo:alternativo,alias,dorsal,foto:r.foto,activa:true};
+  ids.add(id);return {id,nombre,nombreFederativo:alternativo,alias,dorsal,foto:r.foto,activa:!pendiente,...(pendiente?{pendienteIdentidad:true}:{})};
  });
 }
 function jugadorValenta(j,grupo='valenta'){
@@ -40,7 +43,7 @@ function nombreAbreviadoValenta(r){
 }
 export function coincideFotoValenta(registro,jugador,grupo='valenta'){
  const nombre=nombreFoto(jugador?.nombre);
- return Boolean(nombre&&registro?.activa===true&&jugadorValenta(jugador,grupo)&&registro.dorsal===dorsalFoto(jugador?.dorsal)&&(registro.alias?.includes(nombre)||nombreAbreviadoValenta(registro)===nombre));
+ return Boolean(nombre&&registro?.activa===true&&registro?.pendienteIdentidad!==true&&jugadorValenta(jugador,grupo)&&registro.dorsal===dorsalFoto(jugador?.dorsal)&&(registro.alias?.includes(nombre)||nombreAbreviadoValenta(registro)===nombre));
 }
 export function fotoUnicaValenta(registros,jugador,plantilla,grupo='valenta'){
  const candidatos=(registros||[]).filter(r=>coincideFotoValenta(r,jugador,grupo));
@@ -53,13 +56,13 @@ export function fotoUnicaValenta(registros,jugador,plantilla,grupo='valenta'){
 /** Paquete privado de la vista previa; no se incluye en el cliente ni se escribe en Firebase. */
 export function registrosFotosValenta(almacenados,env=process.env,grupo='valenta'){
  const existentes=Array.isArray(almacenados)?almacenados:[];
- const raw=grupo==='valenta'?env.ALTAMIRA_VALENTA_FOTOS_PRIVADAS:grupo==='juvenil'?env.ALTAMIRA_JUVENIL_FOTOS_PRIVADAS:null;
+ const raw=grupo==='valenta'?env.ALTAMIRA_VALENTA_FOTOS_PRIVADAS:grupo==='juvenil'?env.ALTAMIRA_JUVENIL_FOTOS_PRIVADAS:grupo==='alevin'?env.ALTAMIRA_ALEVIN_FOTOS_PRIVADAS:null;
  if(env.VERCEL_ENV!=='preview'||env.VERCEL_GIT_COMMIT_REF!=='pruebas'||!raw)return existentes;
  let nuevas;
  try{
   const p=JSON.parse(raw);
   if(p.formato!==('altamira-fotos-'+grupo+'-v1'))return existentes;
-  nuevas=prepararLoteValenta(p.registros);
+  nuevas=prepararLoteValenta(p.registros,grupo);
  }catch{return existentes;}
  const conflictos=(a,r)=>a.id===r.id||Boolean(r.dorsal&&r.dorsal===a.dorsal)||r.alias.some(n=>a.alias?.includes(n));
  return [...existentes,...nuevas.filter(r=>!existentes.some(a=>conflictos(a,r)))].slice(0,Math.max(60,existentes.length));

@@ -58,3 +58,18 @@ test('Juvenil independiente de Valenta y con dorsal único en su categoría',()=
  const retirada={...lote[0],activa:false};
  assert.deepEqual(registrosFotosValenta([retirada],env,'juvenil'),[retirada]);
 });
+
+test('Alevín guarda fotos de nombre incompleto sin asignarlas automáticamente',()=>{
+ const incompleto={...r,nombre:'Nombre',nombreFederativo:'Nombre',pendienteIdentidad:true};
+ assert.throws(()=>prepararLoteValenta([incompleto]));
+ const lote=prepararLoteValenta([incompleto],'alevin');
+ assert.equal(lote[0].pendienteIdentidad,true);
+ assert.equal(lote[0].activa,false);
+ const al={...j,nombre:'Nombre',categoria:'Alevín ♂'};
+ assert.equal(fotoUnicaValenta(lote,al,[al],'alevin'),null);
+ assert.equal(fotoUnicaValenta([{...lote[0],activa:true}],al,[al],'alevin'),null);
+ const completo=prepararLoteValenta([r],'alevin');
+ const real={...j,categoria:'Alevín ♂'};
+ assert.equal(fotoUnicaValenta(completo,real,[real,j],'alevin'),foto);
+ assert.equal(fotoUnicaValenta(completo,j,[real,j],'alevin'),null);
+});

@@ -109,7 +109,7 @@ function useFotosValentaPlantilla(perfil, vista, revision,grupo){
 }
 
 function PanelFotosValenta({grupo='valenta'}){
-  const categoria=grupo==='juvenil'?'Juvenil':'Valenta';
+  const categoria=grupo==='juvenil'?'Juvenil':grupo==='alevin'?'Alevín':'Valenta';
   const [archivo,setArchivo]=useState(null),[autorizada,setAutorizada]=useState(false),[lista,setLista]=useState(null),[mensaje,setMensaje]=useState(''),[ocupado,setOcupado]=useState(false);
   async function solicitar(body){
     const token=await auth.currentUser?.getIdToken();
@@ -139,7 +139,7 @@ function PanelFotosValenta({grupo='valenta'}){
     <button className="btn-rsvp" type="button" disabled={ocupado} onClick={()=>ejecutar(async()=>{setLista((await solicitar()).registros);})}>Consultar fotos disponibles</button>
     {mensaje&&<p role="status">{mensaje}</p>}
     {lista&&<div>{lista.map(r=><div key={r.id} style={{padding:'8px 0',borderBottom:'1px solid rgba(202,170,53,.35)'}}>
-      <strong>{r.nombre} · {r.dorsal?'#'+r.dorsal:'Sin dorsal'}</strong> · {r.activa?'Disponible para ficha verificada':'Retirada'}
+      <strong>{r.nombre} · {r.dorsal?'#'+r.dorsal:'Sin dorsal'}</strong> · {r.pendienteIdentidad?'Pendiente de identificar':r.activa?'Disponible para ficha verificada':'Retirada'}
       {r.activa&&<button className="btn-rsvp" type="button" disabled={ocupado} onClick={()=>{if(window.confirm('¿Dejar de mostrar esta foto privada?'))ejecutar(async()=>{await solicitar({action:'retirar-foto-'+grupo,id:r.id});setLista((await solicitar()).registros);setMensaje('Foto retirada.');});}}>Retirar autorización</button>}
     </div>)}</div>}
   </section>;
@@ -7873,7 +7873,7 @@ export default function App() {
   }, [tab, perfilSubtab, isAdmin, perfil?.gestionProfileId, jugadorSeguimientoId, plantilla.length]);
 
   const [vistaPlantilla, setVistaPlantillaState] = useState(() => { try { const v=sessionStorage.getItem('cdra_vista_plantilla') || localStorage.getItem('cdra_vista_plantilla'); return ['activa','historial'].includes(v) ? v : 'activa'; } catch { return 'activa'; } });
-  const grupoFotosPlantilla=normalizarCategoria(categoriaPlantillaActiva)===normalizarCategoria('Promoción Valenta ♀')?'valenta':normalizarCategoria(categoriaPlantillaActiva)===normalizarCategoria('Juvenil ♂')?'juvenil':null;
+  const grupoFotosPlantilla=normalizarCategoria(categoriaPlantillaActiva)===normalizarCategoria('Promoción Valenta ♀')?'valenta':normalizarCategoria(categoriaPlantillaActiva)===normalizarCategoria('Juvenil ♂')?'juvenil':normalizarCategoria(categoriaPlantillaActiva)===normalizarCategoria('Alevín ♂')?'alevin':null;
   const revisionFotosValenta=JSON.stringify(plantilla.filter(j=>normalizarCategoria(j.categoria||'')===normalizarCategoria(categoriaPlantillaActiva)).map(j=>[j.id,j.nombre,j.dorsal,j.categoria,j.rol]));
   const fotosPlantillaValenta=useFotosValentaPlantilla(perfil,sesionIniciada&&isAdmin&&tab==='plantilla'&&vistaPlantilla==='activa'&&Boolean(grupoFotosPlantilla),revisionFotosValenta,grupoFotosPlantilla);
   const [historialJugadores, setHistorialJugadores] = useState([]);
@@ -15103,6 +15103,9 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 </SeccionDirectiva>
                   <SeccionDirectiva titulo="Fotos privadas de Juvenil" icono={<Camera size={19} aria-hidden="true" />}>
                 <PanelFotosValenta grupo="juvenil" />
+                </SeccionDirectiva>
+                  <SeccionDirectiva titulo="Fotos privadas de Alevín" icono={<Camera size={19} aria-hidden="true" />}>
+                <PanelFotosValenta grupo="alevin" />
                 </SeccionDirectiva>
 
                 <SeccionDirectiva titulo="Revisar copia para recuperación" icono={<Shield size={19} aria-hidden="true" />}>

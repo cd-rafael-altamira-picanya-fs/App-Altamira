@@ -253,7 +253,7 @@ export default async function handler(req, res) {
 
     // Fotografías privadas preasignadas: nunca se guardan en perfiles ni en plantilla.
     const operacionFotos=String(req.method==='POST'?req.body?.action||'':req.query?.tipo||'');
-    const grupoFotosSolicitado=/^(?:importar-fotos-|retirar-foto-|fotos-)(valenta|juvenil)(?:-directiva|-plantilla)?$/.exec(operacionFotos)?.[1];
+    const grupoFotosSolicitado=/^(?:importar-fotos-|retirar-foto-|fotos-)(valenta|juvenil|alevin)(?:-directiva|-plantilla)?$/.exec(operacionFotos)?.[1];
     if(grupoFotosSolicitado&&(req.method==='POST'&&['importar-fotos-','retirar-foto-'].some(p=>operacionFotos===p+grupoFotosSolicitado)||req.method==='GET'&&operacionFotos==='fotos-'+grupoFotosSolicitado+'-directiva')){
       const user=await authorizeAttendance(req,auth,true);
       if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
@@ -261,7 +261,7 @@ export default async function handler(req, res) {
       if(req.method==='GET'){
         const registros=registrosFotosValenta((await ref.get()).data()?.registros,process.env,grupoFotosSolicitado);
         await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,action:'consultar_fotos_'+grupoFotosSolicitado,resource:COLECCION_FOTOS,resourceId:loteFotos(grupoFotosSolicitado)});
-        return res.status(200).json({ok:true,registros:registros.map(({id,nombre,dorsal,activa})=>({id,nombre,dorsal,activa}))});
+        return res.status(200).json({ok:true,registros:registros.map(({id,nombre,dorsal,activa,pendienteIdentidad})=>({id,nombre,dorsal,activa,pendienteIdentidad:pendienteIdentidad===true}))});
       }
       if(req.body.action==='retirar-foto-'+grupoFotosSolicitado){
         await db.runTransaction(async tx=>{
@@ -279,7 +279,7 @@ export default async function handler(req, res) {
       }
       if(req.body?.autorizacionConfirmada!==true)return res.status(400).json({error:'Confirma la autorización de todas las fotografías.'});
       let nuevas;
-      try{nuevas=prepararLoteValenta(req.body.registros);}catch(e){return res.status(400).json({error:e.message});}
+      try{nuevas=prepararLoteValenta(req.body.registros,grupoFotosSolicitado);}catch(e){return res.status(400).json({error:e.message});}
       const resultado=await db.runTransaction(async tx=>{
         const guardados=(await tx.get(ref)).data()?.registros||[];
         const anteriores=registrosFotosValenta(guardados,process.env,grupoFotosSolicitado);
