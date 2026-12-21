@@ -17,7 +17,7 @@ import { descargarExcelResumen } from './exportar-resumen-excel.js';
 import { LIMITES_FIRESTORE, calcularConsumoFirestore } from './consumo-firebase.js';
 import { estadosEventoDisponibles } from '../server/eventos-deportivos.js';
 import { SISTEMAS_PIZARRA, crearPizarra, moverFicha, registrarCambioPizarra, deshacerPizarra, rehacerPizarra } from './pizarra-tactica.js';
-import { convocatoriaCompatible } from '../server/convocatorias.js';
+import { convocatoriaCompatible, categoriaConvocatoria } from '../server/convocatorias.js';
 import { fechaPremiosISO, hoyPremios } from './premios-colectivos.js';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 
@@ -78,7 +78,7 @@ function useFotoValentaVerificada(perfil, sesion, vista) {
   return elegible&&vista&&resultado?.id===id&&resultado?.uid===uid&&auth.currentUser?.uid===uid?resultado.foto:'';
 }
 
-function useFotosValentaPlantilla(perfil, vista, revision,grupo){
+function useFotosValentaPlantilla(perfil, vista, revision,grupo,tipo='plantilla'){
   const [resultado,setResultado]=useState(null);
   const uid=perfil?.authUid||'', gestor=perfil?.gestionProfileId||'';
   const elegible=Boolean(vista&&grupo&&uid&&['directiva','dani','sergio'].includes(gestor));
@@ -92,22 +92,32 @@ function useFotosValentaPlantilla(perfil, vista, revision,grupo){
       try{
         const token=await auth.currentUser?.getIdToken();
         if(!token||control.signal.aborted)return;
-        const r=await fetch('/api/historial-jugadores?tipo=fotos-'+grupo+'-plantilla',{cache:'no-store',credentials:'same-origin',headers:{Authorization:'Bearer '+token},signal:control.signal});
+        const r=await fetch('/api/historial-jugadores?tipo=fotos-'+grupo+'-'+tipo,{cache:'no-store',credentials:'same-origin',headers:{Authorization:'Bearer '+token},signal:control.signal});
         const data=await r.json();
         if(control.signal.aborted||actual!==version||auth.currentUser?.uid!==uid)return;
         if(!r.ok||!data.ok)throw Error('No se pudieron consultar las fotos privadas.');
         const fotos=new Map((Array.isArray(data.fotos)?data.fotos:[]).filter(x=>typeof x.id==='string'&&typeof x.foto==='string'&&x.foto.startsWith('data:image/webp;base64,')).map(x=>[x.id,x.foto]));
-        setResultado({uid,gestor,revision,grupo,fotos,importadas:data.importadas,error:false});
-      }catch{if(!control.signal.aborted&&actual===version)setResultado({uid,gestor,revision,grupo,fotos:new Map(),error:true});}
+        setResultado({uid,gestor,revision,grupo,tipo,fotos,importadas:data.importadas,error:false});
+      }catch{if(!control.signal.aborted&&actual===version)setResultado({uid,gestor,revision,grupo,tipo,fotos:new Map(),error:true});}
     };
     consultar();
     const volver=()=>{if(document.visibilityState==='visible')consultar();};
     document.addEventListener('visibilitychange',volver);
     return ()=>{control.abort();document.removeEventListener('visibilitychange',volver);};
-  },[uid,gestor,elegible,revision,grupo]);
-  return elegible&&auth.currentUser?.uid===uid&&resultado?.uid===uid&&resultado?.gestor===gestor&&resultado?.revision===revision&&resultado?.grupo===grupo?resultado:null;
+  },[uid,gestor,elegible,revision,grupo,tipo]);
+  return elegible&&auth.currentUser?.uid===uid&&resultado?.uid===uid&&resultado?.gestor===gestor&&resultado?.revision===revision&&resultado?.grupo===grupo&&resultado?.tipo===tipo?resultado:null;
 }
 
+function grupoFotosEstadisticas(categoria){
+ const c=categoriaConvocatoria(categoria);
+ return ({'benjamin|m':'benjamin','alevin|m':'alevin','juvenil|m':'juvenil','promocion valenta|f':'valenta'})[c]||null;
+}
+function fotoGolPrivada(mapa,nombre,dorsal){
+ const raw=String(dorsal??'').trim();
+ if(raw&&!/^\d{1,3}$/.test(raw))return '';
+ const n=nombreRankingLiga(nombre).clave;
+ return mapa?.get(n+'|'+(Number(raw)>0?String(Number(raw)):''))||'';
+}
 function PanelFotosValenta({grupo='valenta'}){
   const categoria=grupo==='juvenil'?'Juvenil':grupo==='alevin'?'Alevín':grupo==='benjamin'?'Benjamín':'Valenta';
   const [archivo,setArchivo]=useState(null),[autorizada,setAutorizada]=useState(false),[lista,setLista]=useState(null),[mensaje,setMensaje]=useState(''),[ocupado,setOcupado]=useState(false);
@@ -7876,6 +7886,11 @@ export default function App() {
   const grupoFotosPlantilla=normalizarCategoria(categoriaPlantillaActiva)===normalizarCategoria('Promoción Valenta ♀')?'valenta':normalizarCategoria(categoriaPlantillaActiva)===normalizarCategoria('Juvenil ♂')?'juvenil':normalizarCategoria(categoriaPlantillaActiva)===normalizarCategoria('Alevín ♂')?'alevin':normalizarCategoria(categoriaPlantillaActiva)===normalizarCategoria('Benjamín ♂')?'benjamin':null;
   const revisionFotosValenta=JSON.stringify(plantilla.filter(j=>normalizarCategoria(j.categoria||'')===normalizarCategoria(categoriaPlantillaActiva)).map(j=>[j.id,j.nombre,j.dorsal,j.categoria,j.rol]));
   const fotosPlantillaValenta=useFotosValentaPlantilla(perfil,sesionIniciada&&isAdmin&&tab==='plantilla'&&vistaPlantilla==='activa'&&Boolean(grupoFotosPlantilla),revisionFotosValenta,grupoFotosPlantilla);
+  const grupoGolesLiga=grupoFotosEstadisticas(categoriaActiva);
+  const grupoGolesDetalle=grupoFotosEstadisticas(partidoSeleccionadoDetalle?.categoria||categoriaActiva);
+  const revisionFotosGoles=JSON.stringify(plantilla.map(j=>[j.id,j.nombre,j.dorsal,j.categoria,j.rol]));
+  const fotosGolesLiga=useFotosValentaPlantilla(perfil,sesionIniciada&&isAdmin&&tab==='liga'&&['goles','top3'].includes(ligaSubtab)&&!partidoSeleccionadoDetalle,revisionFotosGoles,grupoGolesLiga,'goles');
+  const fotosGolesDetalle=useFotosValentaPlantilla(perfil,sesionIniciada&&isAdmin&&Boolean(partidoSeleccionadoDetalle),revisionFotosGoles,grupoGolesDetalle,'goles');
   const [historialJugadores, setHistorialJugadores] = useState([]);
   const [historialCargando, setHistorialCargando] = useState(false);
   const [historialError, setHistorialError] = useState('');
@@ -10683,7 +10698,7 @@ export default function App() {
       const tokensGol = tokensNombre(nombreGol);
       const palabras = tokensGol.filter((token) => token.length > 1 && !particulas.has(token));
       const iniciales = tokensGol.filter((token) => token.length === 1);
-      if (!palabras.length) return null;
+      if (palabras.length<2) return null;
       const candidatos = jugadoresCategoria.filter((jugador) => {
         const tokensFicha = tokensNombre(jugador.nombre);
         if (tokensFicha.join(' ') === tokensGol.join(' ')) return true;
@@ -10747,23 +10762,22 @@ export default function App() {
           if (exactas.length!==1 || !jugadoresCategoria.includes(exactas[0])) continue;
           ficha = exactas[0];
         }
-        // El dorsal solo se usa como respaldo dentro de la misma categoría y equipo.
-        if (!ficha && normalizarCategoria(partido.categoria || '') === categoriaSeleccionada) {
+        // El dorsal identifica una camiseta, no una persona. Conservamos el autor oficial si no coincide el nombre.
+        let dorsalOficial=gol.dorsal||'';
+        if (normalizarCategoria(partido.categoria || '') === categoriaSeleccionada) {
           const actaEquipo = partido[ladoClub === 'local' ? 'actaLocal' : 'actaVisitante'] || actaRespaldo?.[ladoClub === 'local' ? 'actaLocal' : 'actaVisitante'];
           const dorsalNormalizado = v => /^\d+$/.test(String(v ?? '').trim()) && Number(v) > 0 ? String(Number(v)) : '';
           const dorsalGol = dorsalNormalizado(gol.dorsal);
           const alineacion = [...(actaEquipo?.titulares || []), ...(actaEquipo?.suplentes || [])];
           const porNombre = alineacion.filter(j => normalizarNombreGol(j.nombre).split(' ').sort().join(' ') === normalizarNombreGol(nombre).split(' ').sort().join(' '));
           const dorsal = dorsalGol || (porNombre.length === 1 ? dorsalNormalizado(porNombre[0].dorsal) : '');
-          if (dorsal) {
-            const candidatos = jugadoresCategoria.filter(j => dorsalNormalizado(j.dorsal) === dorsal);
-            const enActa = alineacion.filter(j => dorsalNormalizado(j.dorsal) === dorsal);
-            if (candidatos.length === 1 && enActa.length <= 1) ficha = candidatos[0];
-          }
+          if(dorsal) dorsalOficial=dorsal;
+          // Una ficha con otro dorsal no puede reemplazar la identidad del acta.
+          if(ficha&&dorsal&&dorsalNormalizado(ficha.dorsal)&&dorsalNormalizado(ficha.dorsal)!==dorsal)ficha=null;
         }
         if (!ficha && normalizarCategoria(partido.categoria || '') !== categoriaSeleccionada) continue;
         const nombreOficial = nombreCanonico.includes(',') ? nombreCanonico.split(',').map(x => x.trim()).reverse().join(' ') : nombreCanonico;
-        const fichaVisible = ficha || { nombre: nombreOficial, dorsal: gol.dorsal || '' };
+        const fichaVisible = ficha || { nombre: nombreOficial, dorsal: dorsalOficial };
         const claveJugador = String(ficha?.id || normalizarNombreGol(nombreOficial).split(' ').sort().join(' '));
         const minutosTexto = String(gol.minutos || '').trim();
         const minutosIndividuales = minutosTexto
@@ -12084,6 +12098,8 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
         <React.Suspense fallback={<p role="status" className="info-card-sub">Cargando acta del partido…</p>}>
           <PantallaDetallePartidoSeleccionado
             partido={partidoSeleccionadoDetalle}
+            fotoGoleador={(nombre,dorsal)=>fotoGolPrivada(fotosGolesDetalle?.fotos,nombre,dorsal)}
+            esEquipoClub={esNombreEquipoAltamira}
             partidosCategoria={
               Array.isArray(partidosLista)
                 ? partidosLista.filter(
@@ -13550,6 +13566,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                           {puesto===1&&<div className="ranking-lider-label"><Trophy size={14}/> {equipo.goleadores.filter(j=>j.goles===maximo).length>1?'LIDERATO COMPARTIDO':'MÁXIMO GOLEADOR'}</div>}
                           <div className="ranking-fila-main">
                             <span className="ranking-pos" style={{color}} aria-label={`Puesto ${puesto}`}>{puesto}</span>
+                            {altamira&&fotoGolPrivada(fotosGolesLiga?.fotos,jugador.nombre,jugador.dorsal)&&<AvatarCircular src={fotoGolPrivada(fotosGolesLiga?.fotos,jugador.nombre,jugador.dorsal)} alt={jugador.nombre} letra={jugador.nombre?.[0]} tamano={34} />}
                             <span className="ranking-nombre-jugador">{jugador.nombre}</span>
                             <span className="ranking-cifra" style={{color}}>{jugador.goles}<small>{jugador.goles===1?'GOL':'GOLES'}<br/>EN ACTAS</small></span>
                           </div>
@@ -13571,7 +13588,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   <div key={j.id} className="card player-row liga-goleador-card">
                     <div className="player-info">
                       <div className="player-avatar-col">
-                        <AvatarCircular src={j.foto} alt={j.nombre} letra={j.nombre?.[0] || 'J'} tamano={46} />
+                        <AvatarCircular src={j.foto || fotoGolPrivada(fotosGolesLiga?.fotos,j.nombre,j.dorsal)} alt={j.nombre} letra={j.nombre?.[0] || 'J'} tamano={46} />
                         {j.dorsal && j.dorsal !== '0' && (
                           <span className="player-dorsal-label">#{j.dorsal}</span>
                         )}

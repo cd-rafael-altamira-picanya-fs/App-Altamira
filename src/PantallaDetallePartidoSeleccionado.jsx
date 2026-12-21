@@ -6,6 +6,8 @@ import { Navigation, ExternalLink } from 'lucide-react';
 
 export default function PantallaDetallePartidoSeleccionado({
   partido,
+  fotoGoleador=()=>'',
+  esEquipoClub=()=>false,
   partidosCategoria = [],
   escudoCargado,
   categoriaActiva,
@@ -549,6 +551,7 @@ export default function PantallaDetallePartidoSeleccionado({
                 </div>
                 {(golesVisibles?.local || []).map((g, idx) => (
                   <div key={`gl_${idx}`} style={{ color: '#f8fafc', fontWeight: 600 }}>
+                    {esEquipoClub(equipoLocal)&&!g.ownGoal&&fotoGoleador(g.nombre,g.dorsal)&&<img src={fotoGoleador(g.nombre,g.dorsal)} alt="" loading="lazy" style={{width:32,height:32,borderRadius:'50%',objectFit:'cover',verticalAlign:'middle',marginRight:5}}/>}
                     {g.nombre}{g.ownGoal?' (propia puerta)':''} <span style={{ color: '#fde047' }}>{g.minutos}</span>
                   </div>
                 ))}
@@ -560,6 +563,7 @@ export default function PantallaDetallePartidoSeleccionado({
                   </div>
                   {(golesVisibles?.visitante || []).map((g, idx) => (
                     <div key={`gv_${idx}`} style={{ color: '#f8fafc', fontWeight: 600 }}>
+                    {esEquipoClub(equipoVisitante)&&!g.ownGoal&&fotoGoleador(g.nombre,g.dorsal)&&<img src={fotoGoleador(g.nombre,g.dorsal)} alt="" loading="lazy" style={{width:32,height:32,borderRadius:'50%',objectFit:'cover',verticalAlign:'middle',marginRight:5}}/>}
                       {g.nombre}{g.ownGoal?' (propia puerta)':''} <span style={{ color: '#fde047' }}>{g.minutos}</span>
                     </div>
                   ))}

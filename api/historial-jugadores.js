@@ -1,4 +1,4 @@
-import { COLECCION_FOTOS, LOTE_VALENTA, prepararLoteValenta, esValenta, fotoUnicaValenta, registrosFotosValenta, grupoFotos, loteFotos } from '../server/fotos-valenta.js';
+import { COLECCION_FOTOS, LOTE_VALENTA, prepararLoteValenta, esValenta, fotoUnicaValenta, registrosFotosValenta, grupoFotos, loteFotos, fotosGoleadoresPrivadas } from '../server/fotos-valenta.js';
 import { fotoAlbumValida, MAX_FOTOS_ALBUM } from '../server/album-fotos.js';
 import { consentimientoMentoriaVigente } from './_mentoria-consentimiento.mjs';
 import { solicitudMutacionPermitida, protegerRespuestaApi, codigoErrorSeguro } from '../server/proteccion-api.js';
@@ -253,7 +253,7 @@ export default async function handler(req, res) {
 
     // Fotografías privadas preasignadas: nunca se guardan en perfiles ni en plantilla.
     const operacionFotos=String(req.method==='POST'?req.body?.action||'':req.query?.tipo||'');
-    const grupoFotosSolicitado=/^(?:importar-fotos-|retirar-foto-|fotos-)(valenta|juvenil|alevin|benjamin)(?:-directiva|-plantilla)?$/.exec(operacionFotos)?.[1];
+    const grupoFotosSolicitado=/^(?:importar-fotos-|retirar-foto-|fotos-)(valenta|juvenil|alevin|benjamin)(?:-directiva|-plantilla|-goles)?$/.exec(operacionFotos)?.[1];
     if(grupoFotosSolicitado&&(req.method==='POST'&&['importar-fotos-','retirar-foto-'].some(p=>operacionFotos===p+grupoFotosSolicitado)||req.method==='GET'&&operacionFotos==='fotos-'+grupoFotosSolicitado+'-directiva')){
       const user=await authorizeAttendance(req,auth,true);
       if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
@@ -293,7 +293,8 @@ export default async function handler(req, res) {
       });
       return resultado?res.status(200).json({ok:true,...resultado}):res.status(409).json({error:'Hay identidades o dorsales en conflicto; no se modificó ninguna foto.'});
     }
-    if(req.method==='GET'&&grupoFotosSolicitado&&operacionFotos==='fotos-'+grupoFotosSolicitado+'-plantilla'){
+    if(req.method==='GET'&&grupoFotosSolicitado&&['fotos-'+grupoFotosSolicitado+'-plantilla','fotos-'+grupoFotosSolicitado+'-goles'].includes(operacionFotos)){
+      const paraGoles=operacionFotos.endsWith('-goles');
       const user=await authorizeAttendance(req,auth,true);
       if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
       const resultado=await db.runTransaction(async tx=>{
@@ -303,10 +304,10 @@ export default async function handler(req, res) {
         const snap=await tx.get(db.collection('plantilla').limit(1001));
         if(snap.size>1000)throw Error('No se pudo verificar la unicidad de la plantilla.');
         const plantilla=snap.docs.map(d=>({...d.data(),id:d.id}));
-        const fotos=plantilla.filter(j=>grupoFotos(j.categoria)===grupoFotosSolicitado).map(j=>({id:j.id,foto:fotoUnicaValenta(activas,j,plantilla,grupoFotosSolicitado)})).filter(j=>j.foto);
+        const fotos=paraGoles?fotosGoleadoresPrivadas(activas,plantilla,grupoFotosSolicitado):plantilla.filter(j=>grupoFotos(j.categoria)===grupoFotosSolicitado).map(j=>({id:j.id,foto:fotoUnicaValenta(activas,j,plantilla,grupoFotosSolicitado)})).filter(j=>j.foto);
         return {fotos,importadas:activas.length};
       });
-      if(resultado.fotos.length)await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'consultar_fotos_plantilla_'+grupoFotosSolicitado,resource:COLECCION_FOTOS,resourceId:loteFotos(grupoFotosSolicitado)});
+      if(resultado.fotos.length)await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'consultar_fotos_'+(paraGoles?'goles_':'plantilla_')+grupoFotosSolicitado,resource:COLECCION_FOTOS,resourceId:loteFotos(grupoFotosSolicitado)});
       return res.status(200).json({ok:true,...resultado});
     }
     if(req.method==='GET'&&req.query?.tipo==='mi-foto-verificada'){

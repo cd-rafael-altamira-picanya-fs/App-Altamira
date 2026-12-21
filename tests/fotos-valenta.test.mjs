@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {prepararLoteValenta,fotoUnicaValenta,fotoValentaValida,registrosFotosValenta} from '../server/fotos-valenta.js';
+import {prepararLoteValenta,fotoUnicaValenta,fotoValentaValida,registrosFotosValenta,fotosGoleadoresPrivadas} from '../server/fotos-valenta.js';
 const b=Buffer.alloc(32);b.write('RIFF');b.writeUInt32LE(24,4);b.write('WEBP',8);
 const foto='data:image/webp;base64,'+b.toString('base64');
 const r={nombre:'Nombre Apellido',nombreFederativo:'Apellido, Nombre',dorsal:'07',foto};
@@ -94,4 +94,20 @@ test('Benjamín: coincidencia única por nombre, dorsal y categoría; ámbito pr
  assert.deepEqual(registrosFotosValenta([],{...env,VERCEL_ENV:'production'},'benjamin'),[]);
  assert.deepEqual(registrosFotosValenta([],{...env,VERCEL_GIT_COMMIT_REF:'otra'},'benjamin'),[]);
  assert.equal(fotoUnicaValenta([{...lote[0],activa:false}],be,[be],'benjamin'),null);
+});
+
+test('goleadores: nombre oficial completo aun sin ficha, nunca otro nombre por dorsal',()=>{
+ const lote=prepararLoteValenta([r],'juvenil');
+ const mapa=new Map(fotosGoleadoresPrivadas(lote,[{...j,nombre:'Otra Persona',categoria:'Juvenil ♂'}],'juvenil').map(x=>[x.id,x.foto]));
+ assert.equal(mapa.get('nombre apellido|'),foto);
+ assert.equal(mapa.get('nombre apellido|7'),foto);
+ assert.equal(mapa.get('otra persona|7'),undefined);
+ assert.equal(mapa.get('nombre apellido|8'),undefined);
+ assert.equal(fotosGoleadoresPrivadas([{...lote[0],activa:false}],[],'juvenil').length,0);
+ const parcial=prepararLoteValenta([{...r,nombre:'Nombre',nombreFederativo:'Nombre',pendienteIdentidad:true}],'alevin');
+ assert.equal(fotosGoleadoresPrivadas(parcial,[],'alevin').length,0);
+ const jugador={...j,nombre:'Nombre Apellido',categoria:'Alevín ♂'};
+ const m=new Map(fotosGoleadoresPrivadas(parcial,[jugador],'alevin').map(x=>[x.id,x.foto]));
+ assert.equal(m.get('nombre apellido|7'),foto);
+ assert.equal(m.get('nombre apellido|'),undefined);
 });

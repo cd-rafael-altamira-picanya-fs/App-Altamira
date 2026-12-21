@@ -70,3 +70,27 @@ export function registrosFotosValenta(almacenados,env=process.env,grupo='valenta
  const conflictos=(a,r)=>a.id===r.id||Boolean(r.dorsal&&r.dorsal===a.dorsal)||r.alias.some(n=>a.alias?.includes(n));
  return [...existentes,...nuevas.filter(r=>!existentes.some(a=>conflictos(a,r)))].slice(0,Math.max(60,existentes.length));
 }
+
+/** Fotografías para estadísticas de Directiva; no vincula cuentas ni modifica fichas. */
+export function fotosGoleadoresPrivadas(registros,plantilla,grupo){
+ const activos=(registros||[]).filter(r=>r?.activa===true&&r?.pendienteIdentidad!==true&&fotoValentaValida(r.foto));
+ const candidatos=new Map();
+ function agregar(clave,r){
+  if(!candidatos.has(clave))candidatos.set(clave,new Map());
+  candidatos.get(clave).set(r.id,r.foto);
+ }
+ for(const r of activos){
+  if(r.dorsal&&activos.filter(x=>x.dorsal===r.dorsal).length!==1)continue;
+  if(r.nombreParcial!==true){
+   for(const alias of r.alias||[]){
+    if(alias.split(' ').length<2)continue;
+    agregar(alias+'|'+r.dorsal,r);agregar(alias+'|',r);
+   }
+  }
+  for(const j of plantilla||[]){
+   if(!coincideFotoValenta(r,j,grupo)||!fotoUnicaValenta(activos,j,plantilla,grupo))continue;
+   agregar(nombreFoto(j.nombre)+'|'+r.dorsal,r);
+  }
+ }
+ return [...candidatos].filter(([,v])=>v.size===1).map(([id,v])=>({id,foto:[...v.values()][0]}));
+}
