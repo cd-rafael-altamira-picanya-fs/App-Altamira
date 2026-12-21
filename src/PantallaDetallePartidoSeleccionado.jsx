@@ -24,6 +24,7 @@ export default function PantallaDetallePartidoSeleccionado({
   extraerPabellonSeleccionado,
   EscudoEquipoDetalle,
   FilaJugadorAlineacion,
+  renderFichaDeportiva,
   TablaClasificacionFFCV
 }) {
   const [seccionActiva, setSeccionActiva] = useState('info');
@@ -751,7 +752,7 @@ export default function PantallaDetallePartidoSeleccionado({
                           <div style={{ background: 'linear-gradient(125deg, #102b68 0%, #17458a 55%, #0c2458 100%)', border: '1px solid rgba(244, 211, 106, 0.62)', borderRadius: 9, padding: '8px 11px', fontSize: 15, fontWeight: 900, color: '#f4d36a', marginBottom: 10 }}>Titulares</div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
                             {alineacionActual.titulares.map((jug, i) => (
-                              <FilaJugadorAlineacion key={`tit_${i}`} jugador={jug} mostrarDorsal={true} temaGenero={true} tonoFemenino={esCategoriaFemenina} />
+                              <React.Fragment key={`tit_${i}`}><FilaJugadorAlineacion key={`tit_${i}`} jugador={jug} mostrarDorsal={true} temaGenero={true} tonoFemenino={esCategoriaFemenina} />{renderFichaDeportiva?.(jug,nombreEquipoActual,partido?.categoria||categoriaActiva)}</React.Fragment>
                             ))}
                           </div>
                         </>
@@ -765,7 +766,7 @@ export default function PantallaDetallePartidoSeleccionado({
                           </div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
                             {alineacionActual.suplentes.map((jug, i) => (
-                              <FilaJugadorAlineacion key={`sup_${i}`} jugador={jug} mostrarDorsal={true} temaGenero={true} tonoFemenino={esCategoriaFemenina} />
+                              <React.Fragment key={`sup_${i}`}><FilaJugadorAlineacion key={`sup_${i}`} jugador={jug} mostrarDorsal={true} temaGenero={true} tonoFemenino={esCategoriaFemenina} />{renderFichaDeportiva?.(jug,nombreEquipoActual,partido?.categoria||categoriaActiva)}</React.Fragment>
                             ))}
                           </div>
                         </>
@@ -777,7 +778,7 @@ export default function PantallaDetallePartidoSeleccionado({
                           <div style={{fontSize:12,color:'#dbeafe',marginBottom:8}}>No se asigna titularidad ni suplencia si la información oficial es contradictoria o incompleta.</div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
                             {alineacionActual.sinClasificar.map((jug, i) => (
-                              <FilaJugadorAlineacion key={`sc_${i}`} jugador={jug} mostrarDorsal={true} temaGenero={true} tonoFemenino={esCategoriaFemenina} />
+                              <React.Fragment key={`sc_${i}`}><FilaJugadorAlineacion key={`sc_${i}`} jugador={jug} mostrarDorsal={true} temaGenero={true} tonoFemenino={esCategoriaFemenina} />{renderFichaDeportiva?.(jug,nombreEquipoActual,partido?.categoria||categoriaActiva)}</React.Fragment>
                             ))}
                           </div>
                         </>
@@ -899,7 +900,7 @@ export default function PantallaDetallePartidoSeleccionado({
               [...alineacionActual.titulares, ...alineacionActual.suplentes].length > 0 ? (
                 <>
                    {[...alineacionActual.titulares, ...alineacionActual.suplentes].map((jug, i) => (
-                    <FilaJugadorAlineacion key={`conv_${i}`} jugador={jug} mostrarDorsal={true} temaAzul={true} />
+                    <React.Fragment key={`conv_${i}`}><FilaJugadorAlineacion key={`conv_${i}`} jugador={jug} mostrarDorsal={true} temaAzul={true} />{renderFichaDeportiva?.(jug,nombreEquipoActual,partido?.categoria||categoriaActiva)}</React.Fragment>
                   ))}
                 </>
               ) : (
