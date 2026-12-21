@@ -1,0 +1,8 @@
+import React,{useState} from 'react';
+export default function BalanceAsistenciaEntrenos({registros=[],categoriasPermitidas=[],puedeVer=false}){
+ const [categoria,setCategoria]=useState('');
+ if(!puedeVer)return null;
+ const datos=[...new Map((Array.isArray(registros)?registros:[]).filter(r=>r?.sesionId&&r.jugadorId&&categoriasPermitidas.includes(r.categoria)&&['presente','ausente','justificada','pendiente'].includes(r.estado)).map(r=>[JSON.stringify([r.sesionId,r.jugadorId]),r])).values()].filter(r=>!categoria||r.categoria===categoria);
+ const presentes=datos.filter(r=>r.estado==='presente').length,ausentes=datos.filter(r=>r.estado==='ausente').length,justificadas=datos.filter(r=>r.estado==='justificada').length,pendientes=datos.filter(r=>r.estado==='pendiente').length,total=presentes+ausentes+justificadas;
+ return <section style={{background:'#142740',color:'#fff',padding:16,border:'1px solid #d4af37',borderRadius:12}}><h3 style={{color:'#d4af37'}}>Balance de asistencia</h3><label>Categoría <select value={categoria} onChange={e=>setCategoria(e.target.value)}><option value="">Todas las autorizadas</option>{categoriasPermitidas.map(c=><option key={c}>{c}</option>)}</select></label><dl>{[['Presencias',presentes],['Ausencias',ausentes],['Ausencias justificadas',justificadas],['Pendientes',pendientes],['Asistencia registrada',total?Math.round(presentes/total*100)+'%':'Sin datos']].map(([k,v])=><React.Fragment key={k}><dt>{k}</dt><dd>{v}</dd></React.Fragment>)}</dl>{total>0&&<progress aria-label="Asistencia registrada" max={total} value={presentes}/>}<small>Las ausencias justificadas se cuentan por separado; los registros pendientes no entran en el porcentaje. No se muestran nombres.</small></section>;
+}
