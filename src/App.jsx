@@ -13611,7 +13611,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       </div>
                     </div>
                     <div className="goal-controls">
-                      <span className="tag result"><Award size={12} className="goal-award-icon" /> {j.goles || 0}</span>
+                      <span className="tag result"><Award size={12} className="goal-award-icon" /> {golesPorJugadorHistorial.get(String(j.id)) ?? 0}</span>
                       <span className="player-sub" style={{ textAlign: 'right' }}>{j.partidos} {j.partidos === 1 ? 'partido' : 'partidos'}</span>
                     </div>
                   </div>
@@ -14219,7 +14219,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                         </span>
                         {edadJugador ? <span style={{ color: '#ffffff' }}> · {edadJugador} años</span> : ''}
                         {puedeGestionarAlaYGoles && j.posicion && j.posicion !== 'Sin asignar' ? ` · ${j.posicion}` : ''}
-                        {puedeGestionarAlaYGoles ? <span style={{ color: '#ffffff', WebkitTextFillColor: '#ffffff' }}>{` · ${j.goles || 0} goles`}</span> : ''}
+                        {puedeGestionarAlaYGoles ? <span style={{ color: '#ffffff', WebkitTextFillColor: '#ffffff' }}>{` · ${golesPorJugadorHistorial.get(String(j.id)) ?? 0} goles`}</span> : ''}
                       </div>
                       {puedeVerTelefonosPrivados && telJugador && (
                         <div className="player-phone">
