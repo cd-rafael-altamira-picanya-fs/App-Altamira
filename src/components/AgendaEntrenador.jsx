@@ -3,5 +3,94 @@ export default function AgendaEntrenador({sesiones=[],puedeVer=false,categoriasP
  const [categoria,setCategoria]=useState('');
  if(!puedeVer)return null;
  const lista=(Array.isArray(sesiones)?sesiones:[]).filter(s=>s?.id&&categoriasPermitidas.includes(s.categoria)&&s.cancelada!==true&&(!categoria||s.categoria===categoria)).sort((a,b)=>String(a.fecha||'').localeCompare(String(b.fecha||'')));
- return <section style={{background:'#142740',color:'#fff',padding:16,border:'1px solid #d4af37',borderRadius:12}}><h3 style={{color:'#d4af37'}}>Agenda del entrenador</h3><label>Categoría <select value={categoria} onChange={e=>setCategoria(e.target.value)}><option value="">Todas las autorizadas</option>{categoriasPermitidas.map(c=><option key={c}>{c}</option>)}</select></label>{!lista.length&&<p>No hay sesiones disponibles.</p>}{lista.map(s=><article key={s.id}><h4>{s.titulo||'Entrenamiento'}</h4><p>{s.fecha} · {s.hora} · {s.categoria}</p><p>{s.lugar}</p><p>{s.objetivo}</p></article>)}</section>;
+ return <section style={{background:'#142740',color:'#fff',padding:16,border:'1px solid #d4af37',borderRadius:12}}><h3 style={{color:'#d4af37'}}>Agenda del entrenador</h3><label>Categoría <select value={categoria} onChange={e=>setCategoria(e.target.value)}><option value="">Todas las autorizadas</option>{categoriasPermitidas.map(c=><option key={c}>{c}</option>)}</select></label>{!lista.length&&<p>No hay sesiones disponibles.</p>}{lista.map(s=><article key={s.id}><h4>{s.titulo||'Entrenamiento'}</h4><p>{s.fecha} · {s.hora} · {s.categoria}</p><p>{s.lugar}</p><p>{s.objetivo}</p></article>)}<HerramientasEntrenador categoriasPermitidas={categoriasPermitidas}/></section>;
+}
+
+const h = React.createElement;
+const checklistPartido = ['Horario y pabellón comprobados','Material y equipación preparados','Convocatoria revisada','Plan táctico preparado','Calentamiento organizado'];
+const nuevoRegistro = () => ({material:[],sesiones:[],fechaPartido:'',rival:'',preparacion:[]});
+const texto = (s,max=100) => String(s||'').trim().slice(0,max);
+const entero = (s) => /^\d+$/.test(String(s)) && Number(s)<=1000 ? Number(s) : null;
+const fechaValida = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s+'T00:00:00Z')) && new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
+export function calcularBalanceEntrenador(sesiones=[]){
+ const registradas=sesiones.filter(s=>s.asistentes!==null);
+ const previstos=registradas.reduce((n,s)=>n+s.previstos,0);
+ const asistentes=registradas.reduce((n,s)=>n+s.asistentes,0);
+ return {convocadas:sesiones.length,registradas:registradas.length,previstos,asistentes,porcentaje:previstos?Math.round(asistentes*100/previstos):null,evaluadas:sesiones.filter(s=>s.evaluacion!==null).length};
+}
+function HerramientasEntrenador({categoriasPermitidas=[]}){
+ const categorias=Array.isArray(categoriasPermitidas)?[...new Set(categoriasPermitidas.filter(c=>typeof c==='string'&&c))]:[];
+ const [seleccion,setSeleccion]=useState('');
+ const [datos,setDatos]=useState({});
+ const [material,setMaterial]=useState({nombre:'',cantidad:'',estado:'Disponible'});
+ const [sesion,setSesion]=useState({fecha:'',hora:'',lugar:'',objetivo:'',previstos:''});
+ const [mensaje,setMensaje]=useState('');
+ const categoria=categorias.includes(seleccion)?seleccion:'';
+ const registro=categoria&&Object.prototype.hasOwnProperty.call(datos,categoria)?datos[categoria]:nuevoRegistro();
+ const actualizar=fn=>{if(categoria)setDatos(prev=>({...prev,[categoria]:fn(Object.prototype.hasOwnProperty.call(prev,categoria)?prev[categoria]:nuevoRegistro())}));};
+ const actualizarSesion=(id,fn)=>actualizar(r=>({...r,sesiones:r.sesiones.map(s=>s.id===id?fn(s):s)}));
+ const balance=calcularBalanceEntrenador(registro.sesiones);
+ const campo=(nombre,props)=>h('label',{style:{display:'grid',gap:4,margin:'8px 0',textAlign:'left'}},nombre,h('input',{...props,style:{width:'100%',boxSizing:'border-box'}}));
+ const selector=(nombre,valor,onChange,opciones)=>h('label',{style:{display:'grid',gap:4,margin:'8px 0',textAlign:'left'}},nombre,h('select',{value:valor,onChange:e=>onChange(e.target.value)},opciones.map(([v,t])=>h('option',{key:v,value:v},t))));
+ const boton=(texto,onClick,disabled=false)=>h('button',{type:'button',className:'btn-rsvp',onClick,disabled},texto);
+ const panel=(titulo,...contenido)=>h('details',{style:{borderTop:'1px solid #6b7891',padding:'10px 0',textAlign:'left'}},h('summary',{style:{color:'#f4d36a',fontWeight:600}},titulo),...contenido);
+ const cantidad=entero(material.cantidad);
+ const previstos=entero(sesion.previstos);
+ const materialValido=!!texto(material.nombre)&&cantidad!==null&&registro.material.length<100;
+ const sesionValida=fechaValida(sesion.fecha)&&/^([01]\d|2[0-3]):[0-5]\d$/.test(sesion.hora)&&!!texto(sesion.lugar)&&!!texto(sesion.objetivo)&&previstos!==null&&registro.sesiones.length<100;
+ function agregarMaterial(){
+  if(!materialValido)return;
+  actualizar(r=>({...r,material:[...r.material,{id:crypto.randomUUID(),nombre:texto(material.nombre),cantidad,estado:material.estado}]}));
+  setMaterial({nombre:'',cantidad:'',estado:'Disponible'});setMensaje('Material añadido al registro temporal.');
+ }
+ function convocar(){
+  if(!sesionValida)return;
+  actualizar(r=>({...r,sesiones:[...r.sesiones,{id:crypto.randomUUID(),fecha:sesion.fecha,hora:sesion.hora,lugar:texto(sesion.lugar),objetivo:texto(sesion.objetivo,200),previstos,asistentes:null,evaluacion:null}]}));
+  setSesion({fecha:'',hora:'',lugar:'',objetivo:'',previstos:''});setMensaje('Convocatoria preparada. No se ha enviado ninguna notificación.');
+ }
+ function exportar(){
+  try{
+   const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,categoria,...registro,balance},null,2)],{type:'application/json'}));
+   const a=document.createElement('a');a.href=url;a.download='altamira-entrenador-'+categoria.replace(/[^a-z0-9]+/gi,'-')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+   setMensaje('Se ha solicitado la descarga del informe de '+categoria+'.');
+  }catch{setMensaje('No se pudo preparar la descarga.');}
+ }
+ return h('section',{style:{background:'#142740',color:'#fff',padding:12,border:'1px solid #d4af37',borderRadius:12,marginTop:12,textAlign:'left'}},
+  h('h3',{style:{color:'#f4d36a'}},'Gestión de entrenamientos y partidos'),
+  h('p',null,'Modo básico: registros temporales de esta pantalla. Descarga el informe antes de salir. No se guardan en Firebase ni se envían avisos. No introduzcas datos personales de jugadores.'),
+  selector('Categoría',categoria,c=>{setSeleccion(c);setMaterial({nombre:'',cantidad:'',estado:'Disponible'});setSesion({fecha:'',hora:'',lugar:'',objetivo:'',previstos:''});setMensaje('');},[['','Seleccionar categoría'],...categorias.map(c=>[c,c])]),
+  !categoria?h('p',null,'Selecciona una categoría autorizada.'):h(React.Fragment,null,
+   panel('Control de material deportivo',
+    campo('Material',{value:material.nombre,maxLength:100,onChange:e=>setMaterial({...material,nombre:e.target.value})}),
+    campo('Unidades',{type:'number',min:0,max:1000,step:1,value:material.cantidad,onChange:e=>setMaterial({...material,cantidad:e.target.value})}),
+    selector('Estado',material.estado,v=>setMaterial({...material,estado:v}),['Disponible','Revisar','Reponer'].map(v=>[v,v])),
+    boton('Añadir material',agregarMaterial,!materialValido),
+    ...registro.material.map(m=>h('article',{key:m.id,style:{margin:'8px 0'}},h('strong',null,m.nombre),campo('Unidades actuales',{type:'number',min:0,max:1000,step:1,value:m.cantidad,onChange:e=>{const n=entero(e.target.value);if(n!==null)actualizar(r=>({...r,material:r.material.map(x=>x.id===m.id?{...x,cantidad:n}:x)}));}}),selector('Estado actual',m.estado,v=>actualizar(r=>({...r,material:r.material.map(x=>x.id===m.id?{...x,estado:v}:x)})),['Disponible','Revisar','Reponer'].map(v=>[v,v])))),
+    h('p',null,registro.material.length+' registros · '+registro.material.filter(m=>m.estado!=='Disponible').length+' por revisar o reponer')),
+   panel('Convocatorias de entrenamiento',
+    campo('Fecha',{type:'date',value:sesion.fecha,onChange:e=>setSesion({...sesion,fecha:e.target.value})}),
+    campo('Hora',{type:'time',value:sesion.hora,onChange:e=>setSesion({...sesion,hora:e.target.value})}),
+    campo('Lugar',{value:sesion.lugar,maxLength:100,onChange:e=>setSesion({...sesion,lugar:e.target.value})}),
+    campo('Objetivo deportivo',{value:sesion.objetivo,maxLength:200,onChange:e=>setSesion({...sesion,objetivo:e.target.value})}),
+    campo('Participantes previstos (total)',{type:'number',min:0,max:1000,value:sesion.previstos,onChange:e=>setSesion({...sesion,previstos:e.target.value})}),
+    boton('Preparar convocatoria',convocar,!sesionValida),
+    ...registro.sesiones.map(s=>h('p',{key:s.id},s.fecha+' · '+s.hora+' · '+s.lugar+' · '+s.objetivo+' · '+s.previstos+' previstos')),
+    h('small',null,'Convocatorias en borrador, sin envío a familias.')),
+   panel('Balance de asistencia a entrenamientos',
+    h('p',null,balance.registradas+' de '+balance.convocadas+' sesiones con asistencia registrada · '+(balance.porcentaje===null?'Sin porcentaje disponible':balance.porcentaje+' % de asistencia')),
+    ...registro.sesiones.map(s=>h('article',{key:s.id},h('p',null,s.fecha+' · '+s.hora+' · '+s.objetivo+' ('+s.previstos+' previstos)'),
+     campo('Asistentes (vacío = sin registrar)',{type:'number',min:0,max:s.previstos,step:1,value:s.asistentes===null?'':s.asistentes,onChange:e=>{const v=e.target.value;if(v===''){actualizarSesion(s.id,x=>({...x,asistentes:null}));return;}const n=entero(v);if(n!==null&&n<=s.previstos)actualizarSesion(s.id,x=>({...x,asistentes:n}));else setMensaje('La asistencia no puede superar los participantes previstos.');}}))),
+    !registro.sesiones.length&&h('p',null,'Prepara primero una sesión.')),
+   panel('Evaluación de entrenamientos',
+    ...registro.sesiones.map(s=>h('article',{key:s.id},h('p',null,s.fecha+' · '+s.hora+' · '+s.objetivo),selector('Cumplimiento del objetivo',s.evaluacion||'',v=>actualizarSesion(s.id,x=>({...x,evaluacion:v||null})),[['','Sin evaluar'],['No alcanzado','No alcanzado'],['Parcial','Parcial'],['Alcanzado','Alcanzado']]))),
+    !registro.sesiones.length&&h('p',null,'No hay entrenamientos que evaluar.')),
+   panel('Resumen de actividad del entrenador',
+    h('ul',null,h('li',null,'Convocatorias preparadas: '+balance.convocadas),h('li',null,'Asistencias registradas: '+balance.registradas),h('li',null,'Total asistentes / previstos registrados: '+balance.asistentes+' / '+balance.previstos),h('li',null,'Entrenamientos evaluados: '+balance.evaluadas),h('li',null,'Material pendiente de revisión: '+registro.material.filter(x=>x.estado!=='Disponible').length),h('li',null,'Preparación del partido: '+registro.preparacion.length+' / '+checklistPartido.length)),
+    boton('Descargar informe de la categoría',exportar)),
+   panel('Preparación previa al partido',
+    campo('Fecha del encuentro',{type:'date',value:registro.fechaPartido,onChange:e=>{const v=e.target.value;if(!v||fechaValida(v))actualizar(r=>({...r,fechaPartido:v,preparacion:[]}));}}),
+    campo('Rival',{value:registro.rival,maxLength:100,onChange:e=>{const v=e.target.value;actualizar(r=>({...r,rival:v,preparacion:[]}));}}),
+    ...checklistPartido.map(v=>h('label',{key:v,style:{display:'flex',alignItems:'center',gap:8,margin:'8px 0'}},h('input',{type:'checkbox',disabled:!registro.fechaPartido||!texto(registro.rival),checked:registro.preparacion.includes(v),onChange:e=>{const marcado=e.target.checked;actualizar(r=>({...r,preparacion:marcado?[...new Set([...r.preparacion,v])]:r.preparacion.filter(x=>x!==v)}));}}),v)),
+    h('p',null,registro.preparacion.length+' de '+checklistPartido.length+' tareas completadas. Fecha y rival introducidos manualmente.'))
+  ),h('p',{role:'status'},mensaje));
 }
