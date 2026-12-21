@@ -13844,7 +13844,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                               <div style={{minWidth:0,flex:1}}>
                                 <strong style={{display:'block',color:'#111827'}}>{info.nombre}</strong>
                                 <span style={{display:'block',color:'#64748b'}}>{p.temporada || 'Temporada no indicada'}{p.fecha ? ' · '+new Date(p.fecha).toLocaleDateString('es-ES') : ''}</span>
-                                {p.motivo && <span style={{display:'block',color:'#475569',marginTop:2}}>{p.motivo}</span>}
+                                {puedeVerTelefonosPrivados && p.motivo && <span style={{display:'block',color:'#475569',marginTop:2}}>{p.motivo}</span>}
                               </div>
                             </div>;
                           })}
