@@ -10857,6 +10857,7 @@ export default function App() {
     return [...acumulado.values()]
       .map((item) => ({
         id: `pichichi_${normalizarNombreGol(item.nombre).replace(/ /g, '_')}_${item.id}`,
+        jugadorId: plantilla.some(p=>String(p.id)===String(item.id)) ? String(item.id) : null,
         nombre: item.nombre,
         categoria: categoriaActiva,
         goles: item.goles,
@@ -13687,11 +13688,11 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       </div>
                     </div>
                     <div className="goal-controls">
-                      <span className="tag result"><Award size={12} className="goal-award-icon" /> {golesPorJugadorHistorial.get(String(j.id)) ?? 0}</span>
+                      <span className="tag result"><Award size={12} className="goal-award-icon" /> {j.goles}</span>
                       <span className="player-sub" style={{ textAlign: 'right' }}>{j.partidos} {j.partidos === 1 ? 'partido' : 'partidos'}</span>
                     </div>
                     </div>
-                    {renderFichaCompartida(j)}
+                    {(() => { const ficha=plantilla.find(p=>j.jugadorId && String(p.id)===j.jugadorId); return ficha ? renderFichaCompartida(ficha) : <p className="player-sub">Ficha de plantilla pendiente de vinculación con el acta oficial.</p>; })()}
                   </div>
                 ))}
               </div>
