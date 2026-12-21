@@ -1,0 +1,10 @@
+import React,{useState} from 'react';
+function oficiales(partidos){return [...new Map(partidos.filter(p=>p?.id&&p.oficial===true&&p.disputado===true&&typeof p.fecha==='string'&&Number.isFinite(Date.parse(p.fecha))&&Number.isInteger(p.golesFavor)&&p.golesFavor>=0&&Number.isInteger(p.golesContra)&&p.golesContra>=0).map(p=>[p.id,p])).values()].sort((a,b)=>Date.parse(a.fecha)-Date.parse(b.fecha));}
+export default function RachasResultados({partidos=[],puedeVer=false}){
+ const [categoria,setCategoria]=useState('');
+ if(!puedeVer)return null;
+ const datos=oficiales(partidos),categorias=[...new Set(datos.map(p=>p.categoria).filter(Boolean))],lista=datos.filter(p=>p.categoria===categoria);
+ const resultados=lista.map(p=>p.golesFavor>p.golesContra?'V':p.golesFavor===p.golesContra?'E':'D');
+ let victorias=0,invicto=0,maxV=0,maxI=0;for(const r of resultados){victorias=r==='V'?victorias+1:0;invicto=r!=='D'?invicto+1:0;maxV=Math.max(maxV,victorias);maxI=Math.max(maxI,invicto);}
+ return <section style={{background:'#142740',color:'#fff',padding:16,border:'1px solid #d4af37',borderRadius:12}}><h3 style={{color:'#d4af37'}}>Rachas de resultados</h3><label>Categoría <select value={categoria} onChange={e=>setCategoria(e.target.value)}><option value="">Seleccionar</option>{categorias.map(c=><option key={c}>{c}</option>)}</select></label>{!lista.length?<p>Selecciona una categoría con resultados oficiales.</p>:<><div style={{display:'flex',gap:6,flexWrap:'wrap'}}>{resultados.slice(-5).map((r,i)=><span key={i} aria-label={r==='V'?'Victoria':r==='E'?'Empate':'Derrota'} style={{padding:8,borderRadius:6,background:r==='V'?'#166534':r==='E'?'#795600':'#991b1b'}}>{r}</span>)}</div><dl><dt>Victorias consecutivas actuales</dt><dd>{victorias}</dd><dt>Partidos actuales sin perder</dt><dd>{invicto}</dd><dt>Mejor racha de victorias</dt><dd>{maxV}</dd><dt>Mejor racha invicta</dt><dd>{maxI}</dd></dl><small>Según los partidos oficiales recibidos, sin garantizar que el historial esté completo.</small></>}</section>;
+}
