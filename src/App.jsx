@@ -9152,7 +9152,7 @@ export default function App() {
       try { informeCalendario=await sincronizarPartidosDesdeFfcv(true, lecturas) || 'Calendario: sin informe de actualización.'; }
       catch(error){informeCalendario='Calendario: '+(error?.message || 'Error de consulta')+'. Se conservan los datos existentes.';}
       for(let i=0;i<categorias.length;i++){
-        setProgresoActasCompleto({actual:i+1,total:5,categoria:categorias[i]});
+        setProgresoActasCompleto({actual:i+1,total:5,categoria:categorias[i],completadas:i+1});
         const r=await sincronizarTodasJornadasResultadosFfcv(categorias[i],true,true,lecturas);
         resumen.push(r || {categoria:categorias[i],erroresJornadas:1,erroresActas:0,jornadasRevisadas:0});
       }
@@ -9165,7 +9165,7 @@ export default function App() {
         const {grupo,equipo}=gruposCalendarioFfcv[prefijo];
         const competicion=competicionesOficiales[prefijo];
         const ultimaJornada=Math.max(0,...Object.entries(resultadosFfcvRef.current||{}).filter(([k,v])=>k.startsWith(prefijo+'-')&&!v.error&&v.partidos?.some(p=>['jugado','jugados','finalizado','disputado'].includes(String(p.estado||'').toLowerCase())&&!p.estadoFederativoEspecial)).map(([k])=>Number(k.slice(prefijo.length+1))).filter(Number.isInteger));
-        setProgresoActasCompleto({actual:i+1,total:5,categoria:'Clasificación · '+categoria});
+        setProgresoActasCompleto({actual:i+1,total:5,categoria:'Clasificación · '+categoria,completadas:6+i});
         try{
           if (!ultimaJornada && prefijo==='copa') { detalleClasificaciones.push(categoria+' · Clasificación pendiente del primer resultado oficial'); continue; }
           if(!ultimaJornada)throw Error('No hay jornada disputada confirmada para consultar');
@@ -12680,7 +12680,13 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               </button>
             </div>
 
-                        {progresoActasCompleto&&<IndicadorSincronizacion general={{nombre:progresoActasCompleto.categoria||"FFCV",estado:"procesando"}}/>}<div className="subtabs section-switcher partidos-subtabs">
+                        {progresoActasCompleto&&<div role="status" aria-live="polite" style={{margin:"10px 0",color:"#fff"}}>
+                          <IndicadorSincronizacion general={{nombre:progresoActasCompleto.categoria||"FFCV",estado:"procesando"}}/>
+                          <div>{progresoActasCompleto.categoria} · {progresoActasCompleto.detalle||"Consultando datos oficiales…"}</div>
+                          <progress aria-label="Fases de sincronización finalizadas" max={11} value={progresoActasCompleto.completadas||0} style={{width:"100%",accentColor:"#e9c873"}}/>
+                          <small>{progresoActasCompleto.completadas||0}/11 fases finalizadas · {Math.floor((progresoActasCompleto.completadas||0)*100/11)} %</small>
+                          {progresoRankingActas&&<div><small>Jornada en consulta: {progresoRankingActas.jornada}/{progresoRankingActas.total}</small></div>}
+                        </div>}<div className="subtabs section-switcher partidos-subtabs">
               <button
                 type="button"
                 className={`subtab ${partidosSubtab === 'marcadores' ? 'active' : ''}`}
