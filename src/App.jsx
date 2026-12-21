@@ -12130,10 +12130,47 @@ html body #root main.altamira-tema-corporativo .card.contraste-agenda-avisos :is
 html body #root main.altamira-tema-corporativo .card.contraste-agenda-avisos :is(input,textarea) {border:1px solid #caaa35 !important;border-radius:9px;padding:10px;min-width:0;box-sizing:border-box;color-scheme:light;}
 html body #root main.altamira-tema-corporativo .card.contraste-agenda-avisos .btn-rsvp.active {background:#153452 !important;color:#f4d36a !important;-webkit-text-fill-color:#f4d36a !important;border-color:#caaa35 !important;}
 html body #root main.altamira-tema-corporativo .card.contraste-agenda-avisos .btn-rsvp:disabled {opacity:.75 !important;}
-/* Contraste de controles claros: no heredar el relleno blanco de la tarjeta.
+/* Contraste de controles claros: texto oscuro únicamente sobre campos claros.
    Solo pantalla; se excluyen diploma, alertas y diálogos. */
-html body #root main.altamira-tema-corporativo .card :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),textarea,select):not(:is(.premios-diploma-modelo1 *,.premios-diploma-hoja *,.premios-diploma-print *,[role="dialog"] *,.club-select *)) {
+html body #root main.altamira-tema-corporativo .card :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),textarea):not(:is(.premios-diploma-modelo1 *,.premios-diploma-hoja *,.premios-diploma-print *,[role="dialog"] *,.club-select *)) {
   color:#102544 !important; -webkit-text-fill-color:#102544 !important; color-scheme:light;
+}
+/* Contraste corporativo de controles nativos: el desplegable es azul, no blanco. */
+html body #root main.altamira-tema-corporativo .card select:not(:is(.premios-diploma-modelo1 *,.premios-diploma-hoja *,.premios-diploma-print *,[role="dialog"] *,.club-select *)) {
+  background-color:#102b49 !important; color:#ffffff !important; -webkit-text-fill-color:#ffffff !important;
+  color-scheme:dark; opacity:1; min-height:44px; min-width:0; max-width:100%; box-sizing:border-box;
+}
+html body #root main.altamira-tema-corporativo .card select:not(:is(.premios-diploma-modelo1 *,.premios-diploma-hoja *,.premios-diploma-print *,[role="dialog"] *,.club-select *)) option {
+  background:#102b49 !important; color:#ffffff !important; -webkit-text-fill-color:#ffffff !important;
+}
+html body #root main.altamira-tema-corporativo .card select:disabled:not(:is(.premios-diploma-modelo1 *,.premios-diploma-hoja *,.premios-diploma-print *,[role="dialog"] *,.club-select *)) {
+  background-color:#263d54 !important; color:#c4cfda !important; -webkit-text-fill-color:#c4cfda !important; opacity:1; cursor:not-allowed;
+}
+/* Botones secundarios o sin una clase visual: mismo tratamiento que los controles claros.
+   Los controles especializados, de asistencia, los diplomas y las ventanas se conservan. */
+html body #root main.altamira-tema-corporativo .card :is(button:not([class]):not([style]),button.btn-secondary,a.btn-rsvp):not(:is(.active,.yes,.no,.resultados-filtro-equipos *,.premios-diploma-modelo1 *,.premios-diploma-hoja *,.premios-diploma-print *,[role="dialog"] *,.alert-banner *,.alerta-sistema-card *,.club-select *)) {
+  appearance:none; -webkit-appearance:none; background:#f1f5fb !important; color:#102544 !important; -webkit-text-fill-color:#102544 !important;
+  border:1px solid #caaa35 !important; border-radius:10px; min-height:44px;
+  max-width:100%; min-width:0; box-sizing:border-box; padding:9px 13px;
+  font:inherit; font-size:14px; font-weight:700; line-height:1.28; text-align:center;
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; white-space:normal;
+  overflow-wrap:anywhere; text-decoration:none; cursor:pointer; touch-action:manipulation;
+}
+html body #root main.altamira-tema-corporativo .card :is(button:not([class]):not([style]),button.btn-secondary,a.btn-rsvp):not(:is(.active,.yes,.no,.resultados-filtro-equipos *,.premios-diploma-modelo1 *,.premios-diploma-hoja *,.premios-diploma-print *,[role="dialog"] *,.alert-banner *,.alerta-sistema-card *,.club-select *)) :is(span,strong,small,svg) {
+  color:inherit !important; -webkit-text-fill-color:currentColor !important;
+}
+html body #root main.altamira-tema-corporativo .card :is(button:not([class]):not([style]),button.btn-secondary):disabled:not(:is(.active,.yes,.no,.resultados-filtro-equipos *,.premios-diploma-modelo1 *,.premios-diploma-hoja *,.premios-diploma-print *,[role="dialog"] *,.alert-banner *,.alerta-sistema-card *,.club-select *)) {
+  background:#dbe3ec !important; color:#46566b !important; -webkit-text-fill-color:#46566b !important; opacity:1; cursor:not-allowed;
+}
+html body #root main.altamira-tema-corporativo .card :is(button:not([class]):not([style]),button.btn-secondary,a.btn-rsvp,select):focus-visible:not(:is(.premios-diploma-modelo1 *,.premios-diploma-hoja *,.premios-diploma-print *,[role="dialog"] *,.club-select *)) {
+  outline:2px solid #f4d36a; outline-offset:3px;
+}
+/* Alineación de las confirmaciones documentales en formularios estrechos. */
+html body #root main.altamira-tema-corporativo :is(.card.form-box,.card .form-box) label:has(> input[type="checkbox"]):not(:is(.premios-diploma-modelo1 *,.premios-diploma-hoja *,.premios-diploma-print *,[role="dialog"] *)) {
+  display:flex; flex-direction:row; align-items:flex-start; gap:10px; line-height:1.45;
+}
+html body #root main.altamira-tema-corporativo :is(.card.form-box,.card .form-box) label > input[type="checkbox"]:not(:is(.premios-diploma-modelo1 *,.premios-diploma-hoja *,.premios-diploma-print *,[role="dialog"] *)) {
+  flex:0 0 20px; width:20px; min-width:20px; height:20px; padding:0; margin:3px 0 0; accent-color:#f4d36a;
 }
 html body #root main.altamira-tema-corporativo .card :is(input,textarea):not(:is(.premios-diploma-modelo1 *,.premios-diploma-hoja *,.premios-diploma-print *,[role="dialog"] *))::placeholder {
   color:#475569 !important; -webkit-text-fill-color:#475569 !important; opacity:1;
