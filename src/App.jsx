@@ -10568,9 +10568,19 @@ export default function App() {
                       })()}
                       <h4 style={{color:'#f4d36a'}}>Trayectoria acreditada</h4>
                       {(() => {
-                        const temporada=String(medallasDatos.temporadaActual || '2026/27');
-                        const datos=estadisticasCarnetActas(partidosEstadisticos,plantilla,j.id,temporada);
-                        return <div><strong>{temporada}</strong><p>Partidos acreditados: {datos?.actas ? datos.partidos : 'Sin datos suficientes'}</p><p>Máximo de goles en un partido: {datos?.maximoGoles ?? 'Sin datos suficientes'}</p><p>Partidos con tres o más goles: {datos?.maximoGoles != null ? datos.hatTricks : 'Sin datos suficientes'}</p><small>Según las actas oficiales disponibles.</small></div>;
+                        const actual=String(medallasDatos.temporadaActual || '2026/27');
+                        const temporadas=new Set([actual]);
+                        for(const p of (partidosEstadisticos||[])){
+                          const fecha=fechaPremiosISO(p?.fecha||p?.fechaPartido||p?.fechaISO);
+                          if(!fecha||!/^20\d{2}-\d{2}-\d{2}$/.test(fecha))continue;
+                          const inicio=Number(fecha.slice(0,4))-(Number(fecha.slice(5,7))<7?1:0);
+                          if(inicio>=2026)temporadas.add(inicio+'/'+String(inicio+1).slice(-2));
+                        }
+                        return <div>{[...temporadas].sort().reverse().map(temporada=>{
+                          const datos=estadisticasCarnetActas(partidosEstadisticos,plantilla,j.id,temporada);
+                          if(temporada!==actual&&!datos?.actas)return null;
+                          return <div key={temporada}><strong>{temporada}</strong><p>Partidos acreditados: {datos?.actas ? datos.partidos : 'Sin datos suficientes'}</p><p>Goles acreditados: {datos?.goles ?? 'Sin datos suficientes'}</p><p>Máximo de goles en un partido: {datos?.maximoGoles ?? 'Sin datos suficientes'}</p><p>Partidos con tres o más goles: {datos?.maximoGoles != null ? datos.hatTricks : 'Sin datos suficientes'}</p></div>;
+                        })}<small>Según las actas oficiales disponibles desde 2026/27; las temporadas sin evidencias no se muestran.</small></div>;
                       })()}
 
                       {(golesPorJugadorHistorial.detallesTemporada.get(String(j.id)) || []).map((gol,i)=><div key={i}>{gol.fecha} · {gol.rival} · Minuto: {gol.minuto}</div>)}
