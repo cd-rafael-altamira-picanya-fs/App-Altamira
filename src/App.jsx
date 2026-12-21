@@ -14237,6 +14237,13 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       <p>Posición: {j.posicion || 'Sin asignar'}</p>
                       <p>Goles acreditados en actas: {golesPorJugadorHistorial.get(String(j.id)) ?? 0}</p>
                       <p>Goles acreditados esta temporada: {golesPorJugadorHistorial.temporadaActual.get(String(j.id)) ?? 0}</p>
+                      <h4 style={{color:'#f4d36a'}}>Trayectoria acreditada</h4>
+                      {(() => {
+                        const temporada=String(medallasDatos.temporadaActual || '2026/27');
+                        const datos=estadisticasCarnetActas(partidosEstadisticos,plantilla,j.id,temporada);
+                        return <div><strong>{temporada}</strong><p>Partidos acreditados: {datos?.actas ? datos.partidos : 'Sin datos suficientes'}</p><p>Máximo de goles en un partido: {datos?.maximoGoles ?? 'Sin datos suficientes'}</p><p>Partidos con tres o más goles: {datos?.maximoGoles != null ? datos.hatTricks : 'Sin datos suficientes'}</p><small>Según las actas oficiales disponibles.</small></div>;
+                      })()}
+
                       {(golesPorJugadorHistorial.detallesTemporada.get(String(j.id)) || []).map((gol,i)=><div key={i}>{gol.fecha} · {gol.rival} · Minuto: {gol.minuto}</div>)}
                     </details>
                   )}
