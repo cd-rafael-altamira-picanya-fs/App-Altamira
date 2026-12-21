@@ -1,0 +1,3 @@
+import React from 'react';
+export default function PruebasNavegacionAltamira({registros=[],puedeVer=false}){if(!puedeVer)return null;const datos=[...new Map((Array.isArray(registros)?registros:[]).filter(r=>r?.id&&r.accesoAutorizado===true).map(r=>[r.id,r])).values()];return <section style={{background:'#142740',color:'#fff',padding:16,border:'1px solid #d4af37',borderRadius:12}}><h3 style={{color:'#d4af37'}}>Pruebas de navegación</h3><Contenido datos={datos}/><small>Requiere integración y autorización efectiva del servidor. No certifica resultados ni ejecuta pruebas automatizadas.</small></section>;}
+function Contenido({datos}){return <>{datos.map(r=><article key={r.id}><h4>{r.origen} → {r.destino}</h4><p>{r.resultado||'Pendiente'} · {r.fecha}</p></article>)}</>}
