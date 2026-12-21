@@ -10549,6 +10549,17 @@ export default function App() {
   };
   // Posiciones de las capturas de plantilla FFCV aportadas por el club; solo coincidencias inequívocas.
   const posicionesCapturasFfcv = [["benjamin","23","SANCHEZ GUILLEM LUCAS","Portero/a"],["benjamin","7","ACERO BENITEZ MARC","Cierre"],["benjamin","31","MORENO LOPEZ GAEL","Cierre"],["benjamin","8","ZABALA ABAD CHRISTOPHER","Ala"],["benjamin","12","PEREZ PASCUAL PAULA","Ala"],["benjamin","19","CHITA ADRIAN","Ala"],["benjamin","2","FERNANDEZ CALZADO ADAY","Pivot"],["benjamin","6","RODRIGUEZ BURDEUS THIAGO","Pivot"],["benjamin","10","LAZARO FERNANDEZ MATEO","Pivot"],["alevin","1","ABAD PLAZA GUILLERMO","Portero/a"],["alevin","5","AXEL","Portero/a"],["alevin","4","LAYUNTA ORTEGA RUBEN","Cierre"],["alevin","10","LAZARO FERNANDEZ DYLAN","Cierre"],["alevin","2","MARCOS","Ala"],["alevin","8","GABRIEL","Ala"],["alevin","14","QUESADA MAESTRO MANEL","Ala"],["alevin","15","MARTINEZ ORTELLS SERGIO","Ala"],["alevin","18","ROMERO ESCAMILLA AITANA","Ala"],["alevin","21","MARTINEZ MORENO ERIK","Ala"],["alevin","25","BARRABINO BENNETT SIMON","Ala"],["alevin","7","RUBEN","Pivot"],["alevin","9","DIDAC","Pivot"],["alevin","11","VISO BRAULIO ALEIX","Pivot"],["alevin","13","CHAMORRO ARRIBAS MARC","Pivot"],["alevin","74","ARGUELLO MARTINEZ ERIC","Pivot"],["juvenil","10","BAIROUKI ZAROUKI ALI","Cierre"],["juvenil","14","NAVARRO PEREZ MARIO","Cierre"],["juvenil","7","LOPEZ MORO FRANCISCO JOSE","Ala"],["juvenil","8","VERA HERRAIZ PAU","Ala"],["juvenil","9","COLMENA GIMENEZ DANIEL","Ala"],["juvenil","19","ANCHEL CANALES DANIEL","Ala"],["juvenil","27","COLMENA GIMENEZ JAVIER","Ala"],["juvenil","28","VERGARA BEJARANO SEBASTIAN","Ala"],["juvenil","11","CORONADO MAMANY EMANUEL","Pivot"]];
+  const auditoriaIdentidadFfcv = () => {
+    const normal = v => String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).filter(Boolean).sort().join(' ');
+    const grupos = new Map();
+    for(const p of plantilla){
+      if(!p?.id || !p.nombre || !p.categoria || esRolSinDorsal(p.rol)) continue;
+      const clave = normalizarCategoria(p.categoria)+'|'+normal(p.nombre);
+      if(!grupos.has(clave)) grupos.set(clave,[]);
+      grupos.get(clave).push(p);
+    }
+    return [...grupos.values()].filter(g=>g.length>1);
+  };
   const posicionFichaDeportiva = j => {
     const tokensCaptura = v => String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).filter(Boolean).sort().join(' ');
     const catCaptura = tokensCaptura(j.categoria).split(' ');
@@ -13728,6 +13739,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
           </div>
         )}
 
+        {tab === 'premios' && puedeGestionarAlaYGoles && (()=>{const grupos=auditoriaIdentidadFfcv();return <details className="card"><summary>Revisión de identidades deportivas · {grupos.length} posibles duplicados</summary><p>Comprobación de nombres completos normalizados por categoría. No fusiona ni elimina registros.</p>{grupos.map((g,i)=><div key={i}><strong>{g[0].nombre} · {g[0].categoria}</strong><p>{g.map(p=>'Dorsal '+(p.dorsal||'sin asignar')+' · ID '+p.id).join(' / ')}</p></div>)}</details>})()}
         {tab === 'premios' && (
           <section className="medallas-club-section premios-navegacion" onClick={e=>{
             const enlace=e.target.closest?.('a[href^="#premios-"]');
