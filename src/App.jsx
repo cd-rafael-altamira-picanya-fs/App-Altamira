@@ -10591,7 +10591,7 @@ export default function App() {
                         return premios.length?<div><p>Total de reconocimientos disponibles: {premios.length}</p>{[...new Set(premios.map(m=>m.temporada||'Sin temporada'))].sort().reverse().map(temporada=><div key={temporada}><strong>{temporada}</strong>{premios.filter(m=>(m.temporada||'Sin temporada')===temporada).map((m,i)=>{
                           const info=CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId);
                           return <div key={m.id||i}><span>{info?.icono||'🏅'} {info?.nombre||'Reconocimiento'}</span><small> · {info?.familia||'Reconocimiento deportivo'}</small></div>;
-                        })}</div>)}</div>:<p>{medallasCargando?'Cargando reconocimientos…':medallasError?'No se han podido consultar los reconocimientos.':'No hay reconocimientos disponibles para mostrar.'}</p>;
+                        })}</div>)}<button type="button" className="btn-rsvp" onClick={()=>{setTab('premios');setVistaPremios('premios-fichas');setMedallasCategoria(j.categoria);setMedallasTemporada('todas');}}>Consultar diplomas</button></div>:<p>{medallasCargando?'Cargando reconocimientos…':medallasError?'No se han podido consultar los reconocimientos.':'No hay reconocimientos disponibles para mostrar.'}</p>;
                       })()}
                       <h4 style={{color:'#f4d36a'}}>Trayectoria acreditada</h4>
                       {(() => {
