@@ -10542,8 +10542,13 @@ export default function App() {
   const revisandoActas = Boolean(progresoActasCompleto || sincronizandoResultadosFfcv || actualizandoPartidosFfcv);
   // Totales para el Historial deportivo: identifica los nombres abreviados de las actas
   // con una ficha de plantilla solo cuando la coincidencia es inequívoca.
+  const abrirFichaDesdeTarjeta = (e) => {
+    if(!sesionIniciada||e.target.closest?.('button,a,input,select,textarea,details,label,[role="button"]'))return;
+    const ficha=e.currentTarget.querySelector('details[data-ficha-deportiva]');
+    if(ficha)ficha.open=!ficha.open;
+  };
   const renderFichaCompartida = (j) => sesionIniciada && (
-                    <details style={{width:'100%',marginTop:8,borderTop:'1px solid rgba(202,170,53,.35)',paddingTop:8}}>
+                    <details data-ficha-deportiva="true" style={{width:'100%',marginTop:8,borderTop:'1px solid rgba(202,170,53,.35)',paddingTop:8}}>
                       <summary style={{color:'#f4d36a',fontWeight:700,cursor:'pointer'}}>Ver ficha deportiva</summary>
                       <p>Categoría: {j.categoria || 'Sin asignar'} · Dorsal: {j.dorsal || 'Sin asignar'}</p>
                       <p>Posición: {j.posicion || 'Sin asignar'}</p>
@@ -13600,7 +13605,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       {equipo.goleadores.length===0?<p className="info-card-sub">Sin goleadores identificados en las actas consultadas.</p>:equipo.goleadores.map((jugador,indice)=>{
                         const puesto=equipo.goleadores.findIndex(j=>j.goles===jugador.goles)+1;
                         const color=puesto===1?'#e9c36a':puesto===2?'#ced8e4':puesto===3?'#d9a475':'#a9bfd5';
-                        return <div key={nombreRankingLiga(jugador.nombre).clave+'-'+indice} className={`ranking-fila ${puesto===1?'ranking-fila-lider':''}`}>
+                        return <div key={nombreRankingLiga(jugador.nombre).clave+'-'+indice} className={`ranking-fila ${puesto===1?'ranking-fila-lider':''}`} onClick={abrirFichaDesdeTarjeta}>
                           {puesto===1&&<div className="ranking-lider-label"><Trophy size={14}/> {equipo.goleadores.filter(j=>j.goles===maximo).length>1?'LIDERATO COMPARTIDO':'MÁXIMO GOLEADOR'}</div>}
                           <div className="ranking-fila-main">
                             <span className="ranking-pos" style={{color}} aria-label={`Puesto ${puesto}`}>{puesto}</span>
@@ -13630,7 +13635,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 {goleadoresOrdenados.length === 0 ? (
                   <div className="card empty-state-card liga-goleador-card">Todavía no hay goles registrados en las actas de {categoriaActiva}.</div>
                 ) : goleadoresOrdenados.map((j, idx) => (
-                  <div key={j.id} className="card player-row liga-goleador-card">
+                  <div key={j.id} className="card player-row liga-goleador-card" onClick={abrirFichaDesdeTarjeta}>
                     <div className="player-info">
                       <div className="player-avatar-col">
                         <AvatarCircular src={j.foto || fotoGolPrivada(fotosGolesLiga?.fotos,j.nombre,j.dorsal)} alt={j.nombre} letra={j.nombre?.[0] || 'J'} tamano={46} />
@@ -14262,7 +14267,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               const telJugador = limpiarTelefono(j.telefono || '');
               const edadJugador = normalizarEdad(j.edad || '');
               return (
-                <div key={j.id} className="card player-row">
+                <div key={j.id} className="card player-row" onClick={abrirFichaDesdeTarjeta}>
                   <div className="player-info">
                     <div className="player-avatar-col">
                       <AvatarCircular src={j.foto || fotosPlantillaValenta?.fotos.get(String(j.id))} alt={j.nombre} letra={j.nombre?.[0] || 'J'} tamano={46} />
