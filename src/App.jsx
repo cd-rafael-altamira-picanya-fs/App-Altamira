@@ -123,9 +123,9 @@ function PanelFotosValenta(){
     try{await accion();}catch(e){setMensaje(e.message||'No se pudo completar la operación.');}finally{setOcupado(false);}
   }
   return <section className="card form-box">
-    <p className="info-card-sub">Importa el paquete privado de fotos de Valenta. Se muestran en la plantilla privada de Directiva y en el perfil y carnet de la cuenta vinculada a la ficha oficial. El nombre y dorsal deben coincidir de forma única. No se publican para otros usuarios.</p>
+    <p className="info-card-sub">Las fotos privadas de Valenta preparadas para pruebas se incorporan automáticamente. Se muestran en la plantilla privada de Directiva y en el perfil y carnet de la cuenta vinculada a la ficha oficial. El nombre y dorsal deben coincidir de forma única. No se publican para otros usuarios.</p>
     <p className="info-card-sub">Para cuentas nuevas y existentes sin vínculo, confirma primero la ficha en Asistencia y convocatorias → Convocatorias. No basta con declararse un nombre o dorsal al registrarse.</p>
-    <label>Paquete JSON de fotografías<input type="file" accept=".json,application/json" onChange={e=>{setArchivo(e.target.files?.[0]||null);setAutorizada(false);}}/></label>
+    <details><summary>Importar otro paquete autorizado (opcional)</summary><label>Paquete JSON de fotografías<input type="file" accept=".json,application/json" onChange={e=>{setArchivo(e.target.files?.[0]||null);setAutorizada(false);}}/></label>
     <label><input type="checkbox" checked={autorizada} onChange={e=>setAutorizada(e.target.checked)}/> He comprobado la autorización vigente para el uso privado de todas las fotos del archivo.</label>
     <button className="btn-primary" type="button" disabled={!archivo||!autorizada||ocupado} onClick={()=>ejecutar(async()=>{
       if(archivo.size>950000)throw Error('Archivo demasiado grande.');
@@ -134,8 +134,8 @@ function PanelFotosValenta(){
       const d=await solicitar({action:'importar-fotos-valenta',registros:paquete.registros,autorizacionConfirmada:true});
       setMensaje('Importadas: '+d.nuevas+'. Conservadas: '+d.conservadas+'.');
       setLista((await solicitar()).registros);setAutorizada(false);
-    })}>Importar fotos privadas</button>
-    <button className="btn-rsvp" type="button" disabled={ocupado} onClick={()=>ejecutar(async()=>{setLista((await solicitar()).registros);})}>Consultar fotos importadas</button>
+    })}>Importar fotos privadas</button></details>
+    <button className="btn-rsvp" type="button" disabled={ocupado} onClick={()=>ejecutar(async()=>{setLista((await solicitar()).registros);})}>Consultar fotos disponibles</button>
     {mensaje&&<p role="status">{mensaje}</p>}
     {lista&&<div>{lista.map(r=><div key={r.id} style={{padding:'8px 0',borderBottom:'1px solid rgba(202,170,53,.35)'}}>
       <strong>{r.nombre} · {r.dorsal?'#'+r.dorsal:'Sin dorsal'}</strong> · {r.activa?'Disponible para ficha verificada':'Retirada'}
@@ -14173,7 +14173,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             </div>
 
             <div className="plantilla-selected-heading">{String(categoriaPlantillaActiva || '').replace(/[♂♀]/g, '').trim()}</div>
-            {fotosPlantillaValenta?.error ? <p className="info-card-sub">No se pudieron consultar las fotos privadas.</p> : fotosPlantillaValenta?.importadas===0 ? <p className="info-card-sub">Aún no se han importado fotos privadas de Valenta. Importa el paquete desde Gestión Directiva, en Fotos privadas de Valenta.</p> : null}
+            {fotosPlantillaValenta?.error ? <p className="info-card-sub">No se pudieron consultar las fotos privadas.</p> : fotosPlantillaValenta?.importadas===0 ? <p className="info-card-sub">No hay fotos privadas de Valenta disponibles en esta versión.</p> : null}
             {jugadoresCategoriaActiva.length === 0 ? (
               <div className="card empty-state-card plantilla-empty-state">
                 <strong><TextoConSignoGenero texto={categoriaPlantillaActiva} colorTexto={categoriaPlantillaActiva.includes('♀') ? '#f3a6c8' : categoriaPlantillaActiva.includes('♂') ? '#8fd3ff' : '#ffffff'} colorMasculino="#8fd3ff" colorFemenino="#f3a6c8" /></strong>

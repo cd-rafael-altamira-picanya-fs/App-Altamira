@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {prepararLoteValenta,fotoUnicaValenta,fotoValentaValida} from '../server/fotos-valenta.js';
+import {prepararLoteValenta,fotoUnicaValenta,fotoValentaValida,registrosFotosValenta} from '../server/fotos-valenta.js';
 const b=Buffer.alloc(32);b.write('RIFF');b.writeUInt32LE(24,4);b.write('WEBP',8);
 const foto='data:image/webp;base64,'+b.toString('base64');
 const r={nombre:'Nombre Apellido',nombreFederativo:'Apellido, Nombre',dorsal:'07',foto};
@@ -28,4 +28,18 @@ test('abreviatura federativa exacta solo con dorsal único de Valenta',()=>{
  const sinDorsal=prepararLoteValenta([{...r,nombre:'Nombre Apellido Segundo',nombreFederativo:'APELLIDO SEGUNDO, NOMBRE',dorsal:''}]);
  const noDorsal={...breve,dorsal:''};
  assert.equal(fotoUnicaValenta(sinDorsal,noDorsal,[noDorsal]),null);
+});
+
+test('paquete privado exclusivo de pruebas y retirada persistente',()=>{
+ const env={VERCEL_ENV:'preview',VERCEL_GIT_COMMIT_REF:'pruebas',ALTAMIRA_VALENTA_FOTOS_PRIVADAS:JSON.stringify({formato:'altamira-fotos-valenta-v1',registros:[r]})};
+ const [precargada]=registrosFotosValenta([],env);
+ assert.equal(precargada.foto,foto);
+ assert.deepEqual(registrosFotosValenta([],{...env,VERCEL_ENV:'production'}),[]);
+ assert.deepEqual(registrosFotosValenta([],{...env,VERCEL_GIT_COMMIT_REF:'otra'}),[]);
+ const retirada={...precargada,activa:false};delete retirada.foto;
+ assert.deepEqual(registrosFotosValenta([retirada],env),[retirada]);
+ assert.equal(fotoUnicaValenta(registrosFotosValenta([retirada],env),j,[j]),null);
+ const otra={...precargada,id:'otra',alias:['otro nombre'],activa:false};
+ assert.deepEqual(registrosFotosValenta([otra],env),[otra]);
+ assert.equal(registrosFotosValenta([],{...env,ALTAMIRA_VALENTA_FOTOS_PRIVADAS:'malformado'}).length,0);
 });

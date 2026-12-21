@@ -45,3 +45,17 @@ export function fotoUnicaValenta(registros,jugador,plantilla){
  if(r.dorsal&&roster.filter(j=>jugadorValenta(j)&&dorsalFoto(j.dorsal)===r.dorsal).length!==1)return null;
  return roster.filter(j=>coincideFotoValenta(r,j)).length===1?r.foto:null;
 }
+
+/** Paquete privado de la vista previa; no se incluye en el cliente ni se escribe en Firebase. */
+export function registrosFotosValenta(almacenados,env=process.env){
+ const existentes=Array.isArray(almacenados)?almacenados:[];
+ if(env.VERCEL_ENV!=='preview'||env.VERCEL_GIT_COMMIT_REF!=='pruebas'||!env.ALTAMIRA_VALENTA_FOTOS_PRIVADAS)return existentes;
+ let nuevas;
+ try{
+  const p=JSON.parse(env.ALTAMIRA_VALENTA_FOTOS_PRIVADAS);
+  if(p.formato!=='altamira-fotos-valenta-v1')return existentes;
+  nuevas=prepararLoteValenta(p.registros);
+ }catch{return existentes;}
+ const conflictos=(a,r)=>a.id===r.id||Boolean(r.dorsal&&r.dorsal===a.dorsal)||r.alias.some(n=>a.alias?.includes(n));
+ return [...existentes,...nuevas.filter(r=>!existentes.some(a=>conflictos(a,r)))].slice(0,Math.max(60,existentes.length));
+}
