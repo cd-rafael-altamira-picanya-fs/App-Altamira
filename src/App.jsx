@@ -34,6 +34,24 @@ function SeccionDirectiva({titulo, icono, children}) {
   );
 }
 
+// Navegación única: los módulos existentes siguen montados dentro de su área.
+function GrupoDirectiva({titulo, icono, children}) {
+  return (
+    <details className="directiva-acordeon directiva-grupo">
+      <summary className="directiva-acordeon-titulo">
+        <span className="directiva-acordeon-etiqueta">{icono}{titulo}</span>
+      </summary>
+      <div className="directiva-grupo-contenido">{children}</div>
+    </details>
+  );
+}
+
+function AccesoDirectiva({titulo, icono, indicador, alAbrir, destino}) {
+  return <button type="button" className="directiva-acceso" data-destino={destino} onClick={alAbrir}>
+    {icono}<span className="directiva-acceso-texto">{titulo}{indicador&&<small>{indicador}</small>}</span><span aria-hidden="true">›</span>
+  </button>;
+}
+
 function SelectorNacimientoAltamira({value,onChange,id='fecha-nacimiento-registro'}) {
   const [partes,setPartes]=React.useState(()=>value?value.split('-'):['','','']);
   const hoy=new Date();
@@ -6664,8 +6682,6 @@ export default function App() {
     guardarLocalSeguro(claveLecturasAvisos, JSON.stringify(Array.from(siguiente)));
     enviarLecturasAvisosCompartidas(ids);
   };
-  const [menuDirectivaAbierto, setMenuDirectivaAbierto] = useState(false);
-  const [areaMenuDirectiva, setAreaMenuDirectiva] = useState('');
   const [tareasDirectiva, setTareasDirectiva] = useState([]);
   const [cargandoTareasDirectiva, setCargandoTareasDirectiva] = useState(false);
   const [guardandoTareaDirectiva, setGuardandoTareaDirectiva] = useState(false);
@@ -14681,110 +14697,18 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
         {tab === 'perfil' && (
           <div>
             <div className="section-header club-themed-header" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12}}>
-              <h2 className="section-title"><User size={19} /> Mi Perfil y Usuarios</h2>
-              {isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && (
-                <button
-                  type="button"
-                  aria-label="Abrir menú de Directiva"
-                  aria-expanded={menuDirectivaAbierto}
-                  onClick={() => {setAreaMenuDirectiva('');setMenuDirectivaAbierto(true);}}
-                  style={{display:'inline-flex',alignItems:'center',gap:8,background:'#102b4e',color:'#f4d36a',border:'1px solid #CAAA35',borderRadius:10,padding:'9px 13px',fontWeight:700,cursor:'pointer',flexShrink:0}}
-                >
-                  <Menu size={21}/> Menú
-                </button>
+              <h2 className="section-title"><User size={19} /> {perfilSubtab === 'panel-directiva' && isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) ? 'Gestión de Directiva' : 'Mi Perfil y Usuarios'}</h2>
+              {perfilSubtab !== 'panel-directiva' && isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && (
+                <button type="button" className="directiva-volver-panel" onClick={()=>setPerfilSubtab('panel-directiva')} aria-label="Volver a gestión de Directiva">‹ Volver</button>
               )}
             </div>
 
-            {menuDirectivaAbierto && isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && (
-              <div
-                role="presentation"
-                onClick={() => setMenuDirectivaAbierto(false)}
-                style={{position:'fixed',inset:0,zIndex:3000,background:'rgba(3,10,20,.72)',display:'flex',justifyContent:'flex-start'}}
-              >
-                <aside
-                  role="dialog"
-                  aria-modal="true"
-                  aria-label="Menú de gestión de Directiva"
-                  className="altamira-menu-directiva"
-                  onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setMenuDirectivaAbierto(false);}}}
-                  onClick={(e) => e.stopPropagation()}
-                  style={{width:'min(88vw,360px)',height:'100%',overflowY:'auto',background:'#102b4e',borderRight:'3px solid #CAAA35',boxShadow:'8px 0 28px rgba(0,0,0,.35)',padding:'18px 14px',boxSizing:'border-box'}}
-                >
-                  <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,paddingBottom:14,borderBottom:'1px solid rgba(244,211,106,.35)'}}>
-                    <div>
-                      <div style={{fontWeight:800,color:'#f4d36a',fontSize:18}}>C.D. Rafael Altamira</div>
-                      <div style={{fontSize:12,color:'#dbe7f5'}}>Centro de gestión de Directiva</div>
-                    </div>
-                    <button type="button" autoFocus aria-label="Cerrar menú" onClick={() => setMenuDirectivaAbierto(false)} style={{background:'rgba(255,255,255,.1)',color:'#fff',border:'1px solid rgba(255,255,255,.25)',borderRadius:9,padding:'7px 11px',fontSize:22,cursor:'pointer',lineHeight:1}}>×</button>
-                  </div>
-                  <style>{`
-                    .altamira-menu-directiva .amd-area,.altamira-menu-directiva .amd-acceso{
-                      appearance:none;display:flex;align-items:center;text-align:left;gap:10px;width:100%;min-width:0;min-height:44px;
-                      box-sizing:border-box;border-radius:10px;font:inherit;line-height:1.3;cursor:pointer;white-space:normal;
-                      overflow-wrap:anywhere;touch-action:manipulation;
-                    }
-                    html body #root .altamira-menu-directiva .amd-area{background:#19395e!important;border:1px solid #b99b50!important;color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;padding:11px 12px;font-weight:750;}
-                    html body #root .altamira-menu-directiva .amd-area[aria-expanded=true]{background:#254c77!important;border-color:#f4d36a!important;}
-                    html body #root .altamira-menu-directiva .amd-acceso{background:#102b4e!important;border:1px solid #49617c!important;color:#fff!important;-webkit-text-fill-color:#fff!important;padding:9px 10px;}
-                    html body #root .altamira-menu-directiva .amd-acceso[aria-current=page]{border-color:#f4d36a!important;background:#254c77!important;}
-                    .altamira-menu-directiva :is(.amd-area,.amd-acceso):focus-visible{outline:2px solid #f4d36a;outline-offset:2px;}
-                    .altamira-menu-directiva :is(.amd-area,.amd-acceso) svg{flex-shrink:0;}
-                    .altamira-menu-directiva .amd-texto{flex:1;min-width:0;}
-                    .altamira-menu-directiva .amd-submenu{display:grid;gap:5px;padding:7px 0 3px 12px;border-left:1px solid #b99b50;margin-left:12px;}
-                    .altamira-menu-directiva .amd-contadores{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;font-size:11px;font-weight:600;}
-                    html body #root .altamira-menu-directiva .amd-contador{background:#334155;color:#fff!important;-webkit-text-fill-color:#fff!important;border-radius:12px;padding:3px 7px;}
-                    html body #root .altamira-menu-directiva .amd-urgente{background:#8b1e2d;}
-                  `}</style>
-                  <nav aria-label="Áreas de gestión de Directiva" style={{display:'grid',gap:8,marginTop:14}}>
-                    {[
-                      {id:"panel",titulo:"Panel de Directiva",Icono:Shield,abrir:()=>{setPerfilSubtab('panel-directiva');setMenuDirectivaAbierto(false);}},
-                      {id:"jugadores",titulo:"Gestión de jugadores",Icono:User,items:[{id:"plantilla",titulo:"Equipos y plantilla",abrir:()=>{setTab('plantilla');setMenuDirectivaAbierto(false);}},{id:"directiva-altas-bajas",titulo:"Altas y bajas de jugadores",abrir:()=>{setPerfilSubtab('directiva-altas-bajas');setMenuDirectivaAbierto(false);}},{id:"directiva-renovaciones",titulo:"Renovaciones de jugadores",abrir:()=>{setPerfilSubtab('directiva-renovaciones');setMenuDirectivaAbierto(false);}},{id:"directiva-documentacion-jugadores",titulo:"Documentación de jugadores",abrir:()=>{setPerfilSubtab('directiva-documentacion-jugadores');setMenuDirectivaAbierto(false);}},{id:"directiva-seguimiento",titulo:"📒 Cuaderno del entrenador",abrir:()=>{setPerfilSubtab('directiva-seguimiento');setMenuDirectivaAbierto(false);}}]},
-                      {id:"deportiva",titulo:"Gestión deportiva",Icono:Trophy,items:[{id:"partidos",titulo:"Actividad deportiva",abrir:()=>{setTab('partidos');setMenuDirectivaAbierto(false);}},{id:"directiva-convocatorias",titulo:"Convocatorias",abrir:()=>{setPerfilSubtab('directiva-convocatorias');setMenuDirectivaAbierto(false);}},{id:"directiva-disponibilidad",titulo:"Disponibilidad deportiva",abrir:()=>{setPerfilSubtab('directiva-disponibilidad');setMenuDirectivaAbierto(false);}},{id:"directiva-plan-temporada",titulo:"Planificación de temporada",abrir:()=>{setPerfilSubtab('directiva-plan-temporada');setMenuDirectivaAbierto(false);} },{id:"directiva-pospartido",titulo:"Informe pospartido",abrir:()=>{setPerfilSubtab('directiva-pospartido');setMenuDirectivaAbierto(false);} },{id:"directiva-minutos",titulo:"Control de minutos",abrir:()=>{setPerfilSubtab('directiva-minutos');setMenuDirectivaAbierto(false);} },{id:"directiva-evaluaciones",titulo:"Evaluación trimestral",abrir:()=>{setPerfilSubtab('directiva-evaluaciones');setMenuDirectivaAbierto(false);} },{id:"directiva-rivales",titulo:"🔍 Análisis del rival",abrir:()=>{setPerfilSubtab('directiva-rivales');setMenuDirectivaAbierto(false);}},{id:"directiva-entrenamientos",titulo:"Planificación de entrenamientos",abrir:()=>{setPerfilSubtab('directiva-entrenamientos');setMenuDirectivaAbierto(false);}},{id:"directiva-pizarra",titulo:"Pizarra táctica",abrir:()=>{setPerfilSubtab('directiva-pizarra');setMenuDirectivaAbierto(false);}},{id:"directiva-sanciones",titulo:"Sanciones federativas",abrir:()=>{setPerfilSubtab('directiva-sanciones');setMenuDirectivaAbierto(false);}}]},
-                      {id:"salud",titulo:"Salud y seguridad deportiva",Icono:CheckCircle2,items:[{id:"directiva-protocolo-accidentes",titulo:"Protocolo de accidentes",abrir:()=>{setPerfilSubtab('directiva-protocolo-accidentes');setMenuDirectivaAbierto(false);}},{id:"directiva-seguro-deportivo",titulo:"Seguro deportivo",abrir:()=>{setPerfilSubtab('directiva-seguro-deportivo');setMenuDirectivaAbierto(false);}},{id:"directiva-botiquines",titulo:"Botiquines y caducidades",abrir:()=>{setPerfilSubtab('directiva-botiquines');setMenuDirectivaAbierto(false);}}]},
-                      {id:"economia",titulo:"Economía y cuotas",Icono:Lock,items:[{id:"directiva-economia",titulo:"Economía del club",abrir:()=>{setPerfilSubtab('directiva-economia');setMenuDirectivaAbierto(false);}},{id:"directiva-cuotas",titulo:"Control de cuotas",abrir:()=>{setPerfilSubtab('directiva-cuotas');setMenuDirectivaAbierto(false);}}]},
-                      {id:"administracion",titulo:"Administración del club",Icono:Pencil,items:[{id:"directiva-tareas",titulo:"Tareas de Directiva",abrir:()=>{setPerfilSubtab('directiva-tareas');setMenuDirectivaAbierto(false);}},{id:"directiva-actas",titulo:"Actas de reuniones",abrir:()=>{setPerfilSubtab('directiva-actas');setMenuDirectivaAbierto(false);}},{id:"directiva-documentos",titulo:"Documentos y vencimientos",abrir:()=>{setPerfilSubtab('directiva-documentos');setMenuDirectivaAbierto(false);}},{id:"directiva-inventario",titulo:"Inventario de material",abrir:()=>{setPerfilSubtab('directiva-inventario');setMenuDirectivaAbierto(false);}},{id:"directiva-incidencias",titulo:"Gestión de incidencias",abrir:()=>{setPerfilSubtab('directiva-incidencias');setMenuDirectivaAbierto(false);}},{id:"directiva-agenda",titulo:"Agenda interna",abrir:()=>{setPerfilSubtab('directiva-agenda');setMenuDirectivaAbierto(false);}}]},
-                      {id:"avisos",titulo:"Avisos y comunicación",Icono:Bell,abrir:()=>{setTab('avisos');setMenuDirectivaAbierto(false);}},
-                      {id:"colaboradores",titulo:"Colaboradores",Icono:Handshake,items:[{id:"colaboraciones",titulo:"Solicitudes de colaboración",abrir:()=>{setPerfilSubtab('colaboraciones');setMenuDirectivaAbierto(false);}},{id:"directiva-colaboradores",titulo:"Registro de colaboradores",abrir:()=>{setPerfilSubtab('directiva-colaboradores');setMenuDirectivaAbierto(false);}}]},
-                      {id:"seguridad",titulo:"Usuarios y seguridad",Icono:Shield,items:[{id:"usuarios",titulo:"Usuarios y perfiles",abrir:()=>{setPerfilSubtab('usuarios');setMenuDirectivaAbierto(false);cargarPerfilesSiToca(true);}},{id:"directiva-consumo-firebase",titulo:"Consumo de Firebase",abrir:()=>{setPerfilSubtab('directiva-consumo-firebase');setMenuDirectivaAbierto(false);}}]},
-                      {id:"perfil",titulo:"Mi perfil y seguridad de cuenta",Icono:User,abrir:()=>{setPerfilSubtab('mi-perfil');setMenuDirectivaAbierto(false);}}
-                    ].map(area=>{
-                      const abierto=areaMenuDirectiva===area.id;
-                      const Icono=area.Icono;
-                      const tareasPendientes=tareasDirectiva.filter(t=>!t.archivada&&['pendiente','en_curso'].includes(t.estado)).length;
-                      return <div key={area.id}>
-                        <button type="button" className="amd-area"
-                          aria-expanded={area.items?abierto:undefined}
-                          aria-controls={area.items?'amd-submenu-'+area.id:undefined}
-                          onClick={area.abrir||(()=>setAreaMenuDirectiva(actual=>actual===area.id?'':area.id))}>
-                          <Icono size={20} aria-hidden="true"/>
-                          <span className="amd-texto">{area.titulo}
-                            {area.id==='avisos'&&<span className="amd-contadores">
-                              <span className="amd-contador">Sin leer: {resumenPanelDirectiva.avisosSinLeer}</span>
-                              <span className="amd-contador amd-urgente">Urgentes: {resumenPanelDirectiva.avisosUrgentes}</span>
-                            </span>}
-                            {area.id==='administracion'&&tareasPendientes>0&&<span className="amd-contadores"><span className="amd-contador">Tareas abiertas cargadas: {tareasPendientes}</span></span>}
-                          </span>
-                          <span aria-hidden="true" style={{fontSize:17,flexShrink:0}}>{area.items?(abierto?'⌃':'⌄'):'›'}</span>
-                        </button>
-                        {area.items&&<div id={'amd-submenu-'+area.id} hidden={!abierto} style={abierto?undefined:{display:'none'}} className="amd-submenu">
-                          {area.items.map(item=><button type="button" key={item.id} className="amd-acceso" aria-current={perfilSubtab===item.id?'page':undefined} onClick={item.abrir}>
-                            <span className="amd-texto">{item.titulo}{item.id==='usuarios'?' ('+totalPerfilesVisibles+')':''}</span><span aria-hidden="true">›</span>
-                          </button>)}
-                        </div>}
-                      </div>;
-                    })}
-                  </nav>
-                </aside>
-              </div>
-            )}
-
             {perfilSubtab === 'panel-directiva' && isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && (
-              <section className="gestion-colaboraciones-panel">
-                <SeccionDirectiva titulo="Auditoría privada de seguridad" icono={<Shield size={19} aria-hidden="true" />}>
-                <PanelAuditoriaPrivada />
-                </SeccionDirectiva>
-
-                <SeccionDirectiva titulo="Centro de gestión del club" icono={<Shield size={19} aria-hidden="true" />}>
+              <section className="gestion-colaboraciones-panel directiva-panel-unificado">
+                <GrupoDirectiva titulo="Administración del club" icono={<Pencil size={20} aria-hidden="true" />}>
+                  <AccesoDirectiva destino="directiva-actas" titulo="Actas de reuniones" icono={<Pencil size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-actas');}} />
+                  <AccesoDirectiva destino="directiva-agenda" titulo="Agenda interna" icono={<Pencil size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-agenda');}} />
+                  <SeccionDirectiva titulo="Centro de gestión del club" icono={<Shield size={19} aria-hidden="true" />}>
                 <div className="card gestion-colaboraciones-cabecera">
                   <div className="info-card-title"><Shield size={19} /> Centro de gestión del club</div>
                   <p className="info-card-sub">Resumen de la información disponible y acceso directo a las áreas de trabajo de Directiva.</p>
@@ -14797,8 +14721,83 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   <p className="info-card-sub" style={{marginTop:10}}>Las cifras reflejan los datos que ya están cargados en esta sesión; abrir este panel no ejecuta sincronizaciones ni modifica registros.</p>
                 </div>
                 </SeccionDirectiva>
+                  <SeccionDirectiva titulo="Certificados y justificantes internos" icono={<FileBadge size={19} aria-hidden="true" />}>
+                <section className="card form-box">
+                  <div className="info-card-title">Certificados y justificantes internos</div>
+                  <p className="info-card-sub">Genera un borrador de pertenencia al club a partir de un perfil registrado. Revisa y firma el documento antes de entregarlo.</p>
+                  <form onSubmit={e=>{
+                    e.preventDefault();
+                    const datos=new FormData(e.currentTarget);
+                    const jugador=seleccionarJugadorCertificado(perfilesClub,datos.get('jugador'));
+                    if(!jugador){window.alert('El perfil seleccionado ya no está disponible o no es único. Selecciona de nuevo.');return;}
+                    if(!jugador || !perfil?.nombre || !['directiva','dani','sergio'].includes(perfil?.gestionProfileId) || !isAdmin || !sesionIniciada) return;
+                    const tipo=datos.get('tipo')==='justificante'?'JUSTIFICANTE INTERNO DE PERTENENCIA':'CERTIFICADO INTERNO DE PERTENENCIA';
+                    const fecha=new Date().toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Europe/Madrid'});
+                    const contenido=['C.D. Rafael Altamira Picanya FS',tipo,'BORRADOR PENDIENTE DE FIRMA','Consta un perfil de jugador registrado a nombre de '+jugador.nombre+'.','Categoría registrada: '+(jugador.categoria||'No indicada'),'Fecha de emisión: '+fecha,'Documento gestionado por '+perfil.nombre+' con fecha '+fecha,'No acredita licencia federativa vigente, asistencia ni pagos.','Firma de la persona responsable: __________________'].join('\n\n');
+                    if(e.nativeEvent.submitter?.value==='pdf'){
+                      const ventana=window.open('','_blank');
+                      if(!ventana){window.alert('Permite las ventanas emergentes para imprimir el documento.');return;}
+                      ventana.opener=null;
+                      const doc=ventana.document;
+                      doc.title='Documento interno Altamira';
+                      const estilo=doc.createElement('style');
+                      estilo.textContent='@page{size:A4;margin:25mm}body{font:16px/1.6 Arial,sans-serif;color:#142b45;margin:24px}h1{font-size:23px;border-bottom:2px solid #aa862c;padding-bottom:12px}p{white-space:pre-wrap;overflow-wrap:anywhere}';
+                      doc.head.appendChild(estilo);
+                      const titulo=doc.createElement('h1');titulo.textContent='C.D. Rafael Altamira Picanya FS';doc.body.appendChild(titulo);
+                      const cuerpo=doc.createElement('p');cuerpo.textContent=contenido.split('\n\n').slice(1).join('\n\n');doc.body.appendChild(cuerpo);
+                      ventana.focus();ventana.print();return;
+                    }
+                    const url=URL.createObjectURL(new Blob([contenido],{type:'text/plain;charset=utf-8'}));
+                    const enlace=document.createElement('a'); enlace.href=url; enlace.download='documento-interno-altamira.txt'; document.body.appendChild(enlace); enlace.click(); enlace.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+                  }} style={{display:'grid',gap:8}}>
+                    <label>Jugador<select className="field-input" name="jugador" required defaultValue=""><option value="" disabled>Seleccionar jugador</option>{jugadoresCertificables(perfilesClub).map(p=><option key={p.id} value={p.id}>{p.nombre} · {p.categoria||'Sin categoría'}</option>)}</select></label>
+                    <label>Tipo de documento<select className="field-input" name="tipo"><option value="certificado">Certificado de pertenencia</option><option value="justificante">Justificante de pertenencia</option></select></label>
+                    <button className="btn-primary" type="submit">Descargar borrador</button><button className="btn-rsvp" type="submit" value="pdf">Imprimir / guardar como PDF</button>
+                  </form>
+                </section>
+                </SeccionDirectiva>
+                  <AccesoDirectiva destino="directiva-documentos" titulo="Documentos y vencimientos" icono={<Pencil size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-documentos');}} />
+                  <AccesoDirectiva destino="directiva-incidencias" titulo="Gestión de incidencias" icono={<Pencil size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-incidencias');}} />
+                  <AccesoDirectiva destino="directiva-inventario" titulo="Inventario de material" icono={<Pencil size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-inventario');}} />
+                  <SeccionDirectiva titulo="Resumen semanal de gestión" icono={<Calendar size={19} aria-hidden="true" />}>
+                <div className="card form-box">
+                  {(()=>{
+                    const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+                    const lunes=new Date(hoy+'T00:00:00Z');lunes.setUTCDate(lunes.getUTCDate()-(lunes.getUTCDay()+6)%7);
+                    const domingo=new Date(lunes);domingo.setUTCDate(domingo.getUTCDate()+6);
+                    const desde=lunes.toISOString().slice(0,10),hasta=domingo.toISOString().slice(0,10);
+                    const fecha=p=>{const f=String(p.fecha||'').trim();const m=f.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);const iso=m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):f.slice(0,10);const d=new Date(iso+'T00:00:00Z');return /^\d{4}-\d{2}-\d{2}$/.test(iso)&&Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===iso?iso:'';};
+                    const semana=resumenPanelDirectiva.partidosPendientes.filter(p=>fecha(p)>=desde&&fecha(p)<=hasta);
+                    const formato=f=>f.split('-').reverse().join('/');
+                    return <section>
+                      <p className="info-card-sub">{formato(desde)} – {formato(hasta)} · Semana actual</p>
+                      <div className="gestion-colaboraciones-resumen">
+                        <div><strong>{semana.length}</strong><span>Partidos aún pendientes esta semana</span></div>
+                        <div><strong>{resumenPanelDirectiva.avisosUrgentes}</strong><span>Avisos urgentes cargados</span></div>
+                        <div><strong>{resumenPanelDirectiva.jugadoresSinCategoria}</strong><span>Fichas sin categoría</span></div>
+                      </div>
+                      <p className="info-card-sub">El resumen cambia con la semana de Madrid al consultar el panel. Los avisos y fichas son cifras actuales, no históricos semanales. No se guarda ni envía automáticamente.</p>
+                    </section>;
+                  })()}
+                </div>
+                </SeccionDirectiva>
+                  <AccesoDirectiva destino="directiva-tareas" titulo="Tareas de Directiva" icono={<Pencil size={19} aria-hidden="true" />} indicador={`${tareasDirectiva.filter(t=>!t.archivada&&['pendiente','en_curso'].includes(t.estado)).length} tareas abiertas cargadas`} alAbrir={()=>{setPerfilSubtab('directiva-tareas');}} />
+                </GrupoDirectiva>
 
-                <SeccionDirectiva titulo="Centro inteligente de alertas del club" icono={<Bell size={19} aria-hidden="true" />}>
+                <GrupoDirectiva titulo="Asistencia y convocatorias" icono={<Calendar size={20} aria-hidden="true" />}>
+                  <AccesoDirectiva destino="directiva-convocatorias" titulo="Convocatorias" icono={<Calendar size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-convocatorias');}} />
+                  <AccesoDirectiva destino="directiva-disponibilidad" titulo="Disponibilidad deportiva" icono={<Calendar size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-disponibilidad');}} />
+                  <SeccionDirectiva titulo="Registro de asistencia real" icono={<Calendar size={19} aria-hidden="true" />}>
+                {renderControlRegistroAsistencia()}
+                </SeccionDirectiva>
+                  <SeccionDirectiva titulo="Revisión de asistencias históricas" icono={<Shield size={19} aria-hidden="true" />}>
+                <PanelRevisionAsistencia perfiles={perfilesClub} />
+                </SeccionDirectiva>
+                </GrupoDirectiva>
+
+                <GrupoDirectiva titulo="Avisos y comunicación" icono={<Bell size={20} aria-hidden="true" />}>
+                  <AccesoDirectiva destino="avisos" titulo="Abrir avisos del club" icono={<Bell size={19} aria-hidden="true" />} indicador={`Sin leer: ${resumenPanelDirectiva.avisosSinLeer} · Urgentes: ${resumenPanelDirectiva.avisosUrgentes}`} alAbrir={()=>{setTab('avisos');}} />
+                  <SeccionDirectiva titulo="Centro inteligente de alertas del club" icono={<Bell size={19} aria-hidden="true" />}>
                 <div className="card form-box" style={{marginTop:12,border:'1px solid rgba(202,170,53,.35)'}}>
                   <section style={{padding:12,border:'1px solid #caaa35',borderRadius:12,marginBottom:12}}>
 
@@ -14840,75 +14839,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   </section>
                 </div>
                 </SeccionDirectiva>
-
-                <SeccionDirectiva titulo="Certificados y justificantes internos" icono={<FileBadge size={19} aria-hidden="true" />}>
-                <section className="card form-box">
-                  <div className="info-card-title">Certificados y justificantes internos</div>
-                  <p className="info-card-sub">Genera un borrador de pertenencia al club a partir de un perfil registrado. Revisa y firma el documento antes de entregarlo.</p>
-                  <form onSubmit={e=>{
-                    e.preventDefault();
-                    const datos=new FormData(e.currentTarget);
-                    const jugador=seleccionarJugadorCertificado(perfilesClub,datos.get('jugador'));
-                    if(!jugador){window.alert('El perfil seleccionado ya no está disponible o no es único. Selecciona de nuevo.');return;}
-                    if(!jugador || !perfil?.nombre || !['directiva','dani','sergio'].includes(perfil?.gestionProfileId) || !isAdmin || !sesionIniciada) return;
-                    const tipo=datos.get('tipo')==='justificante'?'JUSTIFICANTE INTERNO DE PERTENENCIA':'CERTIFICADO INTERNO DE PERTENENCIA';
-                    const fecha=new Date().toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Europe/Madrid'});
-                    const contenido=['C.D. Rafael Altamira Picanya FS',tipo,'BORRADOR PENDIENTE DE FIRMA','Consta un perfil de jugador registrado a nombre de '+jugador.nombre+'.','Categoría registrada: '+(jugador.categoria||'No indicada'),'Fecha de emisión: '+fecha,'Documento gestionado por '+perfil.nombre+' con fecha '+fecha,'No acredita licencia federativa vigente, asistencia ni pagos.','Firma de la persona responsable: __________________'].join('\n\n');
-                    if(e.nativeEvent.submitter?.value==='pdf'){
-                      const ventana=window.open('','_blank');
-                      if(!ventana){window.alert('Permite las ventanas emergentes para imprimir el documento.');return;}
-                      ventana.opener=null;
-                      const doc=ventana.document;
-                      doc.title='Documento interno Altamira';
-                      const estilo=doc.createElement('style');
-                      estilo.textContent='@page{size:A4;margin:25mm}body{font:16px/1.6 Arial,sans-serif;color:#142b45;margin:24px}h1{font-size:23px;border-bottom:2px solid #aa862c;padding-bottom:12px}p{white-space:pre-wrap;overflow-wrap:anywhere}';
-                      doc.head.appendChild(estilo);
-                      const titulo=doc.createElement('h1');titulo.textContent='C.D. Rafael Altamira Picanya FS';doc.body.appendChild(titulo);
-                      const cuerpo=doc.createElement('p');cuerpo.textContent=contenido.split('\n\n').slice(1).join('\n\n');doc.body.appendChild(cuerpo);
-                      ventana.focus();ventana.print();return;
-                    }
-                    const url=URL.createObjectURL(new Blob([contenido],{type:'text/plain;charset=utf-8'}));
-                    const enlace=document.createElement('a'); enlace.href=url; enlace.download='documento-interno-altamira.txt'; document.body.appendChild(enlace); enlace.click(); enlace.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
-                  }} style={{display:'grid',gap:8}}>
-                    <label>Jugador<select className="field-input" name="jugador" required defaultValue=""><option value="" disabled>Seleccionar jugador</option>{jugadoresCertificables(perfilesClub).map(p=><option key={p.id} value={p.id}>{p.nombre} · {p.categoria||'Sin categoría'}</option>)}</select></label>
-                    <label>Tipo de documento<select className="field-input" name="tipo"><option value="certificado">Certificado de pertenencia</option><option value="justificante">Justificante de pertenencia</option></select></label>
-                    <button className="btn-primary" type="submit">Descargar borrador</button><button className="btn-rsvp" type="submit" value="pdf">Imprimir / guardar como PDF</button>
-                  </form>
-                </section>
-                </SeccionDirectiva>
-
-                <SeccionDirectiva titulo="Comprobación documental de edad" icono={<IdCard size={19} aria-hidden="true" />}>
-                <PanelComprobacionEdad perfiles={perfilesClub} />
-                </SeccionDirectiva>
-
-                <SeccionDirectiva titulo="Contactos familiares privados" icono={<Shield size={19} aria-hidden="true" />}>
-                <PanelTutoresDirectiva perfiles={perfilesClub} />
-                </SeccionDirectiva>
-
-                <SeccionDirectiva titulo="Copias de seguridad deportivas" icono={<Shield size={19} aria-hidden="true" />}>
-                <PanelCopiasDeportivas />
-                </SeccionDirectiva>
-
-                <SeccionDirectiva titulo="Partidos pendientes" icono={<Calendar size={19} aria-hidden="true" />}>
-                <div className="card form-box" style={{marginTop:12,border:'1px solid rgba(202,170,53,.35)'}}>
-                  <div className="info-card-title"><Calendar size={17}/> Partidos pendientes</div>
-                  <div className="gestion-colaboraciones-resumen" style={{marginTop:8}}>
-                    <div><strong>{resumenPanelDirectiva.partidosPendientes.length}</strong><span>Próximos por disputar</span></div>
-                  </div>
-                  {resumenPanelDirectiva.partidosPendientes.length ? (
-                    <div style={{display:'grid',gap:8,marginTop:10}}>
-                      {resumenPanelDirectiva.partidosPendientes.slice(0,3).map((partido,indice) => (
-                        <div key={partido.id || partido.codActa || `pendiente-${indice}`} style={{padding:'9px 11px',borderRadius:10,background:'rgba(255,255,255,.06)'}}>
-                          <strong style={{display:'block',color:'#f4d36a'}}>{partido.fecha || 'Fecha por confirmar'}{partido.hora ? ` · ${partido.hora}` : ''}</strong>
-                          <span className="info-card-sub">{partido.categoria || 'Categoría sin indicar'} · {partido.condicion === 'Visitante' ? `${partido.rival || 'Rival por confirmar'} vs C.D. Rafael Altamira` : `C.D. Rafael Altamira vs ${partido.rival || 'Rival por confirmar'}`}</span>
-                        </div>
-                      ))}
-                    </div>
-                  ) : <p className="info-card-sub">No hay partidos pendientes con fecha actual o futura en los datos cargados.</p>}
-                </div>
-                </SeccionDirectiva>
-
-                <SeccionDirectiva titulo="Recordatorios deportivos · próximos 7 días" icono={<Bell size={19} aria-hidden="true" />}>
+                  <SeccionDirectiva titulo="Recordatorios deportivos · próximos 7 días" icono={<Bell size={19} aria-hidden="true" />}>
                 <div className="card form-box">
                   {(()=>{
                     const fechaMadrid=d=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
@@ -14931,51 +14862,55 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   })()}
                 </div>
                 </SeccionDirectiva>
+                </GrupoDirectiva>
 
-                <SeccionDirectiva titulo="Registro de asistencia real" icono={<Calendar size={19} aria-hidden="true" />}>
-                {renderControlRegistroAsistencia()}
-                </SeccionDirectiva>
+                <GrupoDirectiva titulo="Colaboradores y patrocinadores" icono={<Handshake size={20} aria-hidden="true" />}>
+                  <AccesoDirectiva destino="directiva-colaboradores" titulo="Registro de colaboradores" icono={<Handshake size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-colaboradores');}} />
+                  <AccesoDirectiva destino="colaboraciones" titulo="Solicitudes de colaboración" icono={<Handshake size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('colaboraciones');}} />
+                </GrupoDirectiva>
 
-                <SeccionDirectiva titulo="Resumen semanal de gestión" icono={<Calendar size={19} aria-hidden="true" />}>
-                <div className="card form-box">
-                  {(()=>{
-                    const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-                    const lunes=new Date(hoy+'T00:00:00Z');lunes.setUTCDate(lunes.getUTCDate()-(lunes.getUTCDay()+6)%7);
-                    const domingo=new Date(lunes);domingo.setUTCDate(domingo.getUTCDate()+6);
-                    const desde=lunes.toISOString().slice(0,10),hasta=domingo.toISOString().slice(0,10);
-                    const fecha=p=>{const f=String(p.fecha||'').trim();const m=f.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);const iso=m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):f.slice(0,10);const d=new Date(iso+'T00:00:00Z');return /^\d{4}-\d{2}-\d{2}$/.test(iso)&&Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===iso?iso:'';};
-                    const semana=resumenPanelDirectiva.partidosPendientes.filter(p=>fecha(p)>=desde&&fecha(p)<=hasta);
-                    const formato=f=>f.split('-').reverse().join('/');
-                    return <section>
-                      <p className="info-card-sub">{formato(desde)} – {formato(hasta)} · Semana actual</p>
-                      <div className="gestion-colaboraciones-resumen">
-                        <div><strong>{semana.length}</strong><span>Partidos aún pendientes esta semana</span></div>
-                        <div><strong>{resumenPanelDirectiva.avisosUrgentes}</strong><span>Avisos urgentes cargados</span></div>
-                        <div><strong>{resumenPanelDirectiva.jugadoresSinCategoria}</strong><span>Fichas sin categoría</span></div>
-                      </div>
-                      <p className="info-card-sub">El resumen cambia con la semana de Madrid al consultar el panel. Los avisos y fichas son cifras actuales, no históricos semanales. No se guarda ni envía automáticamente.</p>
-                    </section>;
-                  })()}
+                <GrupoDirectiva titulo="Economía y cuotas" icono={<Lock size={20} aria-hidden="true" />}>
+                  <AccesoDirectiva destino="directiva-cuotas" titulo="Control de cuotas" icono={<Lock size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-cuotas');}} />
+                  <AccesoDirectiva destino="directiva-economia" titulo="Economía del club" icono={<Lock size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-economia');}} />
+                </GrupoDirectiva>
+
+                <GrupoDirectiva titulo="Gestión de jugadores" icono={<User size={20} aria-hidden="true" />}>
+                  <AccesoDirectiva destino="directiva-altas-bajas" titulo="Altas y bajas de jugadores" icono={<User size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-altas-bajas');}} />
+                  <AccesoDirectiva destino="directiva-seguimiento" titulo="Cuaderno del entrenador" icono={<Pencil size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-seguimiento');}} />
+                  <AccesoDirectiva destino="directiva-documentacion-jugadores" titulo="Documentación de jugadores" icono={<User size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-documentacion-jugadores');}} />
+                  <AccesoDirectiva destino="plantilla" titulo="Equipos y plantilla" icono={<User size={19} aria-hidden="true" />} alAbrir={()=>{setTab('plantilla');}} />
+                  <AccesoDirectiva destino="directiva-renovaciones" titulo="Renovaciones de jugadores" icono={<User size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-renovaciones');}} />
+                </GrupoDirectiva>
+
+                <GrupoDirectiva titulo="Gestión deportiva" icono={<Trophy size={20} aria-hidden="true" />}>
+                  <AccesoDirectiva destino="partidos" titulo="Actividad deportiva" icono={<Trophy size={19} aria-hidden="true" />} alAbrir={()=>{setTab('partidos');}} />
+                  <AccesoDirectiva destino="directiva-rivales" titulo="Análisis del rival" icono={<Eye size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-rivales');}} />
+                  <AccesoDirectiva destino="directiva-minutos" titulo="Control de minutos" icono={<Trophy size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-minutos');}} />
+                  <AccesoDirectiva destino="directiva-evaluaciones" titulo="Evaluación trimestral" icono={<Trophy size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-evaluaciones');}} />
+                  <AccesoDirectiva destino="directiva-pospartido" titulo="Informe pospartido" icono={<Trophy size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-pospartido');}} />
+                  <SeccionDirectiva titulo="Partidos pendientes" icono={<Calendar size={19} aria-hidden="true" />}>
+                <div className="card form-box" style={{marginTop:12,border:'1px solid rgba(202,170,53,.35)'}}>
+                  <div className="info-card-title"><Calendar size={17}/> Partidos pendientes</div>
+                  <div className="gestion-colaboraciones-resumen" style={{marginTop:8}}>
+                    <div><strong>{resumenPanelDirectiva.partidosPendientes.length}</strong><span>Próximos por disputar</span></div>
+                  </div>
+                  {resumenPanelDirectiva.partidosPendientes.length ? (
+                    <div style={{display:'grid',gap:8,marginTop:10}}>
+                      {resumenPanelDirectiva.partidosPendientes.slice(0,3).map((partido,indice) => (
+                        <div key={partido.id || partido.codActa || `pendiente-${indice}`} style={{padding:'9px 11px',borderRadius:10,background:'rgba(255,255,255,.06)'}}>
+                          <strong style={{display:'block',color:'#f4d36a'}}>{partido.fecha || 'Fecha por confirmar'}{partido.hora ? ` · ${partido.hora}` : ''}</strong>
+                          <span className="info-card-sub">{partido.categoria || 'Categoría sin indicar'} · {partido.condicion === 'Visitante' ? `${partido.rival || 'Rival por confirmar'} vs C.D. Rafael Altamira` : `C.D. Rafael Altamira vs ${partido.rival || 'Rival por confirmar'}`}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : <p className="info-card-sub">No hay partidos pendientes con fecha actual o futura en los datos cargados.</p>}
                 </div>
                 </SeccionDirectiva>
-
-                <SeccionDirectiva titulo="Revisar copia para recuperación" icono={<Shield size={19} aria-hidden="true" />}>
-                <PanelRevisionCopiaDeportiva />
-                </SeccionDirectiva>
-
-                <SeccionDirectiva titulo="Revisión de asistencias históricas" icono={<Shield size={19} aria-hidden="true" />}>
-                <PanelRevisionAsistencia perfiles={perfilesClub} />
-                </SeccionDirectiva>
-
-                <SeccionDirectiva titulo="Revisión de familiares adicionales" icono={<Shield size={19} aria-hidden="true" />}>
-                <PanelRevisionFamiliares perfiles={perfilesClub} />
-                </SeccionDirectiva>
-
-                <SeccionDirectiva titulo="Revisión de representación legal" icono={<Scale size={19} aria-hidden="true" />}>
-                <PanelRepresentacionLegal perfiles={perfilesClub} />
-                </SeccionDirectiva>
-
-                <SeccionDirectiva titulo="Situación de los equipos" icono={<Trophy size={19} aria-hidden="true" />}>
+                  <AccesoDirectiva destino="directiva-pizarra" titulo="Pizarra táctica" icono={<Trophy size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-pizarra');}} />
+                  <AccesoDirectiva destino="directiva-entrenamientos" titulo="Planificación de entrenamientos" icono={<Trophy size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-entrenamientos');}} />
+                  <AccesoDirectiva destino="directiva-plan-temporada" titulo="Planificación de temporada" icono={<Trophy size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-plan-temporada');}} />
+                  <AccesoDirectiva destino="directiva-sanciones" titulo="Sanciones federativas" icono={<Trophy size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-sanciones');}} />
+                  <SeccionDirectiva titulo="Situación de los equipos" icono={<Trophy size={19} aria-hidden="true" />}>
                 <div className="card form-box" style={{marginTop:12,border:'1px solid rgba(202,170,53,.35)'}}>
                   <div className="info-card-title"><Trophy size={17}/> Situación de los equipos</div>
                   {(()=>{
@@ -15043,10 +14978,46 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   {resumenPanelDirectiva.jugadoresSinCategoria > 0 && <p className="info-card-sub" style={{marginTop:8}}>Jugadores sin categoría asignada: {resumenPanelDirectiva.jugadoresSinCategoria}.</p>}
                 </div>
                 </SeccionDirectiva>
+                </GrupoDirectiva>
 
-                <SeccionDirectiva titulo="Solicitudes de autorización familiar" icono={<UsersRound size={19} aria-hidden="true" />}>
+                <GrupoDirectiva titulo="Salud deportiva" icono={<CheckCircle2 size={20} aria-hidden="true" />}>
+                  <AccesoDirectiva destino="directiva-botiquines" titulo="Botiquines y caducidades" icono={<CheckCircle2 size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-botiquines');}} />
+                  <AccesoDirectiva destino="directiva-protocolo-accidentes" titulo="Protocolo de accidentes" icono={<CheckCircle2 size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-protocolo-accidentes');}} />
+                  <AccesoDirectiva destino="directiva-seguro-deportivo" titulo="Seguro deportivo" icono={<CheckCircle2 size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-seguro-deportivo');}} />
+                </GrupoDirectiva>
+
+                <GrupoDirectiva titulo="Seguridad y protección de datos" icono={<Shield size={20} aria-hidden="true" />}>
+                  <SeccionDirectiva titulo="Auditoría privada de seguridad" icono={<Shield size={19} aria-hidden="true" />}>
+                <PanelAuditoriaPrivada />
+                </SeccionDirectiva>
+                  <SeccionDirectiva titulo="Comprobación documental de edad" icono={<IdCard size={19} aria-hidden="true" />}>
+                <PanelComprobacionEdad perfiles={perfilesClub} />
+                </SeccionDirectiva>
+                  <AccesoDirectiva destino="directiva-consumo-firebase" titulo="Consumo de Firebase" icono={<Shield size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-consumo-firebase');}} />
+                  <SeccionDirectiva titulo="Contactos familiares privados" icono={<Shield size={19} aria-hidden="true" />}>
+                <PanelTutoresDirectiva perfiles={perfilesClub} />
+                </SeccionDirectiva>
+                  <SeccionDirectiva titulo="Copias de seguridad deportivas" icono={<Shield size={19} aria-hidden="true" />}>
+                <PanelCopiasDeportivas />
+                </SeccionDirectiva>
+                  <SeccionDirectiva titulo="Revisar copia para recuperación" icono={<Shield size={19} aria-hidden="true" />}>
+                <PanelRevisionCopiaDeportiva />
+                </SeccionDirectiva>
+                  <SeccionDirectiva titulo="Revisión de familiares adicionales" icono={<Shield size={19} aria-hidden="true" />}>
+                <PanelRevisionFamiliares perfiles={perfilesClub} />
+                </SeccionDirectiva>
+                  <SeccionDirectiva titulo="Revisión de representación legal" icono={<Scale size={19} aria-hidden="true" />}>
+                <PanelRepresentacionLegal perfiles={perfilesClub} />
+                </SeccionDirectiva>
+                  <SeccionDirectiva titulo="Solicitudes de autorización familiar" icono={<UsersRound size={19} aria-hidden="true" />}>
                 <PanelSolicitudesFamiliares perfiles={perfilesClub} />
                 </SeccionDirectiva>
+                </GrupoDirectiva>
+
+                <GrupoDirectiva titulo="Usuarios y perfiles" icono={<UsersRound size={20} aria-hidden="true" />}>
+                  <AccesoDirectiva destino="usuarios" titulo="Gestionar usuarios y perfiles" icono={<UsersRound size={19} aria-hidden="true" />} indicador={`${totalPerfilesVisibles} perfiles`} alAbrir={()=>{setPerfilSubtab('usuarios');cargarPerfilesSiToca(true);}} />
+                  <AccesoDirectiva destino="perfil" titulo="Mi perfil y seguridad de cuenta" icono={<UsersRound size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('mi-perfil');}} />
+                </GrupoDirectiva>
 
               </section>
             )}

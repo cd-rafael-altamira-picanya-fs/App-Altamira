@@ -1,6 +1,6 @@
 /* Lista compacta de módulos del panel de Directiva; el resto de la app no cambia. */
-.gestion-colaboraciones-panel > .directiva-acordeon {
-  margin: 0 0 8px;
+.directiva-panel-unificado .directiva-acordeon {
+  margin: 0;
   min-width: 0;
   border: 1px solid #caaa35;
   border-radius: 12px;
@@ -47,3 +47,53 @@
 }
 /* El nombre del apartado ya está en su summary accesible. */
 .directiva-acordeon > .directiva-acordeon-contenido > .card > .info-card-title:first-child { display: none !important; }
+
+/* Un único índice de Directiva, con los mismos componentes en sus áreas. */
+.directiva-panel-unificado {
+  display: grid;
+  gap: 8px !important;
+}
+.directiva-grupo > .directiva-grupo-contenido {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  padding: 8px;
+}
+.directiva-grupo .directiva-acordeon {
+  background: #102b4e;
+  border-color: rgba(202,170,53,.65);
+}
+.directiva-grupo .directiva-acordeon > .directiva-acordeon-titulo {
+  font-size: 14px;
+  padding: 11px 10px;
+  min-height: 46px;
+}
+html body #root .directiva-panel-unificado .directiva-acceso,
+html body #root .directiva-volver-panel {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  box-sizing: border-box;
+  min-height: 44px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid rgba(202,170,53,.65) !important;
+  border-radius: 10px;
+  color: #f4d36a !important;
+  -webkit-text-fill-color: #f4d36a !important;
+  background: #102b4e !important;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+.directiva-panel-unificado .directiva-acceso { width: 100%; }
+.directiva-acceso > svg { flex: 0 0 auto; }
+.directiva-acceso > .directiva-acceso-texto { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.directiva-acceso-texto > small { display: block; font-size: 11px; margin-top: 4px; font-weight: 500; }
+.directiva-acceso > span:last-child { flex: 0 0 auto; font-size: 20px; }
+.directiva-volver-panel { flex-shrink: 0; }
+.directiva-acceso:focus-visible, .directiva-volver-panel:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
