@@ -1,3 +1,4 @@
+import CronologiaOficial from './components/CronologiaOficial.jsx';
 import AlineacionPista from './components/AlineacionPista.jsx';
 import { coincideEquipoFederativoFfcv } from './identidad-ffcv.js';
 import { conservarMetadatosActaFfcv, estadoEspecialEncuentroFfcv } from './metadatos-ffcv.js';
@@ -582,6 +583,7 @@ export default function PantallaDetallePartidoSeleccionado({
                 <div aria-hidden="true" style={{textAlign:'center',color:'#cbd5e1'}}>Min.</div>
                 <div style={{color:'#93c5fd',overflowWrap:'anywhere'}}>{equipoVisitante}</div>
               </div>
+              {cronologia.length>0 && <details style={{marginBottom:12}}><summary style={{color:"#f4d36a",cursor:"pointer"}}>Ver cronología en lista</summary><CronologiaOficial eventos={cronologia.map(e=>({tipo:e.tipo==="gol"&&e.ownGoal?"autogol":e.tipo==="doble_amarilla"?"dobleAmarilla":e.tipo,minuto:e.minuto,jugador:e.nombre,equipo:e.lado==="local"?equipoLocal:e.lado==="visitante"?equipoVisitante:undefined}))}/></details>}
               {cronologia.length ? <>
                 <div style={{textAlign:'center',fontSize:11,fontWeight:700,color:'#cbd5e1',padding:'5px 0'}}>Inicio</div>
                 <div style={{position:'relative'}}>
