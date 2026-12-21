@@ -12680,7 +12680,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             </div>
             {renderSelectorCategoriasResultados()}
             
-            <div className="card resultados-liga-panel">
+            <div className="card resultados-liga-panel"><style>{`@media screen{.resultados-liga-panel .partido-card{border-radius:16px!important;padding:14px!important;min-width:0}.resultados-liga-panel .partido-equipos{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;padding:14px 0}.resultados-liga-panel .partido-equipo{font-weight:750;overflow-wrap:anywhere;min-width:0}.resultados-liga-panel .partido-centro strong{display:inline-block;font-size:clamp(15px,4.5vw,24px);font-variant-numeric:tabular-nums;padding:9px 10px;border:1px solid #caaa3566;border-radius:10px;background:#0002;white-space:nowrap}.resultados-liga-panel .partido-cabecera-bandera{gap:8px;flex-wrap:wrap}}`}</style>
               <div className="info-card-title">{categoriaResultadosActiva}</div>
               <div className="resultados-filtro-equipos category-bar section-switcher">
                 <button type="button" className={`btn-secondary category-pill ${!soloAltamiraResultados ? 'active' : ''}`} aria-pressed={!soloAltamiraResultados} onClick={() => setSoloAltamiraResultados(false)}>Todos los partidos</button>
