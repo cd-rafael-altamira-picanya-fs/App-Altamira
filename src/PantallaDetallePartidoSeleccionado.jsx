@@ -1,3 +1,4 @@
+import AlineacionPista from './components/AlineacionPista.jsx';
 import { coincideEquipoFederativoFfcv } from './identidad-ffcv.js';
 import { conservarMetadatosActaFfcv, estadoEspecialEncuentroFfcv } from './metadatos-ffcv.js';
 import { arbitrosParaMostrar, camposPendientesActaFfcv, camposOpcionalesSinConfirmarActaFfcv, conservarTarjetasActa, conservarArbitrosActa, conservarIncidenciasActa, construirCronologiaActa, seleccionarGolesActaFfcv, etiquetasTarjetasFfcv, minutoEventoActaFfcv, golesCoincidenMarcadorFfcv, conservarPlantillaEnActaFfcv } from './actas-ffcv.js';
@@ -747,6 +748,7 @@ export default function PantallaDetallePartidoSeleccionado({
                         </h4>
                       </div>
 
+                      <details style={{marginBottom:16}}><summary style={{color:"#f4d36a",fontWeight:800,cursor:"pointer"}}>Ver alineación visual en pista</summary><AlineacionPista titulares={alineacionActual.titulares} suplentes={alineacionActual.suplentes}/></details>
                       {alineacionActual.titulares.length > 0 && (
                         <>
                           <div style={{ background: 'linear-gradient(125deg, #102b68 0%, #17458a 55%, #0c2458 100%)', border: '1px solid rgba(244, 211, 106, 0.62)', borderRadius: 9, padding: '8px 11px', fontSize: 15, fontWeight: 900, color: '#f4d36a', marginBottom: 10 }}>Titulares</div>
