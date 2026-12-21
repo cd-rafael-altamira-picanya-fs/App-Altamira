@@ -139,7 +139,7 @@ function PanelFotosValenta({grupo='valenta'}){
     <button className="btn-rsvp" type="button" disabled={ocupado} onClick={()=>ejecutar(async()=>{setLista((await solicitar()).registros);})}>Consultar fotos disponibles</button>
     {mensaje&&<p role="status">{mensaje}</p>}
     {lista&&<div>{lista.map(r=><div key={r.id} style={{padding:'8px 0',borderBottom:'1px solid rgba(202,170,53,.35)'}}>
-      <strong>{r.nombre} · {r.dorsal?'#'+r.dorsal:'Sin dorsal'}</strong> · {r.pendienteIdentidad?'Pendiente de identificar':r.activa?'Disponible para ficha verificada':'Retirada'}
+      <strong>{r.nombre} · {r.dorsal?'#'+r.dorsal:'Sin dorsal'}</strong> · {r.pendienteIdentidad?'Pendiente de identificar':r.activa?(r.nombreParcial?'Disponible: nombre de pila y dorsal único':'Disponible para ficha verificada'):'Retirada'}
       {r.activa&&<button className="btn-rsvp" type="button" disabled={ocupado} onClick={()=>{if(window.confirm('¿Dejar de mostrar esta foto privada?'))ejecutar(async()=>{await solicitar({action:'retirar-foto-'+grupo,id:r.id});setLista((await solicitar()).registros);setMensaje('Foto retirada.');});}}>Retirar autorización</button>}
     </div>)}</div>}
   </section>;

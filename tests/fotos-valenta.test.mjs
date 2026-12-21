@@ -59,17 +59,23 @@ test('Juvenil independiente de Valenta y con dorsal único en su categoría',()=
  assert.deepEqual(registrosFotosValenta([retirada],env,'juvenil'),[retirada]);
 });
 
-test('Alevín guarda fotos de nombre incompleto sin asignarlas automáticamente',()=>{
+
+test('Alevín permite nombre de pila exacto y dorsal único solo en su categoría',()=>{
  const incompleto={...r,nombre:'Nombre',nombreFederativo:'Nombre',pendienteIdentidad:true};
  assert.throws(()=>prepararLoteValenta([incompleto]));
  const lote=prepararLoteValenta([incompleto],'alevin');
- assert.equal(lote[0].pendienteIdentidad,true);
- assert.equal(lote[0].activa,false);
- const al={...j,nombre:'Nombre',categoria:'Alevín ♂'};
- assert.equal(fotoUnicaValenta(lote,al,[al],'alevin'),null);
- assert.equal(fotoUnicaValenta([{...lote[0],activa:true}],al,[al],'alevin'),null);
- const completo=prepararLoteValenta([r],'alevin');
- const real={...j,categoria:'Alevín ♂'};
- assert.equal(fotoUnicaValenta(completo,real,[real,j],'alevin'),foto);
- assert.equal(fotoUnicaValenta(completo,j,[real,j],'alevin'),null);
+ assert.equal(lote[0].nombreParcial,true);
+ assert.equal(lote[0].activa,true);
+ const al={...j,nombre:'NOMBRE',categoria:'Alevín ♂'};
+ assert.equal(fotoUnicaValenta(lote,al,[al],'alevin'),foto);
+ const completo={...al,nombre:'Nombre Apellido Otro'};
+ assert.equal(fotoUnicaValenta(lote,completo,[completo],'alevin'),foto);
+ const federado={...al,nombre:'Apellido Otro, NOMBRE'};
+ assert.equal(fotoUnicaValenta(lote,federado,[federado],'alevin'),foto);
+ assert.equal(fotoUnicaValenta(lote,{...al,nombre:'Otro'},[al],'alevin'),null);
+ assert.equal(fotoUnicaValenta(lote,{...al,dorsal:8},[al],'alevin'),null);
+ assert.equal(fotoUnicaValenta(lote,al,[al,{...al,nombre:'Otra Persona'}],'alevin'),null);
+ assert.equal(fotoUnicaValenta(lote,al,[al,{...al,nombre:'Nombre Otro',dorsal:4}],'alevin'),foto);
+ assert.equal(fotoUnicaValenta(lote,j,[al,j],'alevin'),null);
+ assert.equal(fotoUnicaValenta([{...lote[0],activa:false}],al,[al],'alevin'),null);
 });

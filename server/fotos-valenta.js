@@ -28,7 +28,7 @@ export function prepararLoteValenta(datos,grupo='valenta'){
   alias.forEach(a=>nombres.add(a));if(dorsal)dorsales.add(dorsal);
   const id=createHash('sha256').update(alias.join('|')+'|'+dorsal).digest('hex').slice(0,32);
   if(ids.has(id))throw Error('Identidad repetida.');
-  ids.add(id);return {id,nombre,nombreFederativo:alternativo,alias,dorsal,foto:r.foto,activa:!pendiente,...(pendiente?{pendienteIdentidad:true}:{})};
+  ids.add(id);return {id,nombre,nombreFederativo:alternativo,alias,dorsal,foto:r.foto,activa:true,...(pendiente?{nombreParcial:true}:{})};
  });
 }
 function jugadorValenta(j,grupo='valenta'){
@@ -41,9 +41,10 @@ function nombreAbreviadoValenta(r){
  if(!apellidos||!nombres||nombreFoto(r.nombre)!==nombres+' '+apellidos)return '';
  return nombres.split(' ')[0]+' '+apellidos.split(' ')[0];
 }
+function primerNombreFoto(nombre){const partes=String(nombre||'').split(',');return nombreFoto(partes.length===2?partes[1]:nombre).split(' ')[0];}
 export function coincideFotoValenta(registro,jugador,grupo='valenta'){
  const nombre=nombreFoto(jugador?.nombre);
- return Boolean(nombre&&registro?.activa===true&&registro?.pendienteIdentidad!==true&&jugadorValenta(jugador,grupo)&&registro.dorsal===dorsalFoto(jugador?.dorsal)&&(registro.alias?.includes(nombre)||nombreAbreviadoValenta(registro)===nombre));
+ return Boolean(nombre&&registro?.activa===true&&registro?.pendienteIdentidad!==true&&jugadorValenta(jugador,grupo)&&registro.dorsal===dorsalFoto(jugador?.dorsal)&&(registro.nombreParcial===true?(grupo==='alevin'&&Boolean(registro.dorsal)&&registro.alias?.length===1&&registro.alias[0]===primerNombreFoto(jugador.nombre)):(registro.alias?.includes(nombre)||nombreAbreviadoValenta(registro)===nombre)));
 }
 export function fotoUnicaValenta(registros,jugador,plantilla,grupo='valenta'){
  const candidatos=(registros||[]).filter(r=>coincideFotoValenta(r,jugador,grupo));

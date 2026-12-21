@@ -261,7 +261,7 @@ export default async function handler(req, res) {
       if(req.method==='GET'){
         const registros=registrosFotosValenta((await ref.get()).data()?.registros,process.env,grupoFotosSolicitado);
         await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,action:'consultar_fotos_'+grupoFotosSolicitado,resource:COLECCION_FOTOS,resourceId:loteFotos(grupoFotosSolicitado)});
-        return res.status(200).json({ok:true,registros:registros.map(({id,nombre,dorsal,activa,pendienteIdentidad})=>({id,nombre,dorsal,activa,pendienteIdentidad:pendienteIdentidad===true}))});
+        return res.status(200).json({ok:true,registros:registros.map(({id,nombre,dorsal,activa,pendienteIdentidad,nombreParcial})=>({id,nombre,dorsal,activa,pendienteIdentidad:pendienteIdentidad===true,nombreParcial:nombreParcial===true}))});
       }
       if(req.body.action==='retirar-foto-'+grupoFotosSolicitado){
         await db.runTransaction(async tx=>{

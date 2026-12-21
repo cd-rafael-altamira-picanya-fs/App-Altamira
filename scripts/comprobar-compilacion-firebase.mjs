@@ -23,5 +23,5 @@ if(process.env.ALTAMIRA_JUVENIL_FOTOS_PRIVADAS){
 if(process.env.ALTAMIRA_ALEVIN_FOTOS_PRIVADAS){
  const registros=registrosFotosValenta([],process.env,'alevin');
  if(registros.length!==16){console.error('Paquete privado de Alevín no disponible o incompleto para pruebas.');process.exitCode=1;}
- else console.log('Alevín: '+registros.length+' fotografías privadas verificadas ('+registros.filter(r=>r.pendienteIdentidad).length+' pendientes de identidad); sin escritura en Firebase.');
+ else console.log('Alevín: '+registros.length+' fotografías privadas verificadas ('+registros.filter(r=>r.nombreParcial).length+' con nombre de pila y dorsal); sin escritura en Firebase.');
 }
