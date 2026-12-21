@@ -13706,7 +13706,20 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                         <p>Media por partido confirmado: {datos?.mediaGolesConfirmados==null?'Sin datos suficientes':datos.mediaGolesConfirmados.toLocaleString('es-ES',{maximumFractionDigits:2})}</p>
                         <p>Máximo de goles en un partido: {datos?.maximoGoles??'Sin datos suficientes'}</p>
                         <p>Partidos con tres o más goles: {datos?.maximoGoles==null?'Sin datos suficientes':datos.hatTricks}</p>
-                        <h4 style={{color:'#f4d36a'}}>Premios y reconocimientos</h4><p>Pendientes de vinculación con la ficha personal.</p></>;
+                        <h4 style={{color:'#f4d36a'}}>Premios y reconocimientos</h4>{(() => {
+                          const registros=[...(medallasDatos.registros||[]),...(medallasDatos.automaticas||[])];
+                          const vistos=new Set();
+                          const premios=registros.filter(m=>{
+                            if(!m||m.archivado||m.retirado||m.privado||m.visible===false||!m.medallaId)return false;
+                            if(normal(m.jugadorNombre||m.nombre)!==normal(j.nombre)||normalizarCategoria(m.categoria||m.jugadorCategoria)!==normalizarCategoria(j.categoria))return false;
+                            const clave=String(m.id||[m.medallaId,m.temporada,m.fecha].join('|'));
+                            if(vistos.has(clave))return false;
+                            vistos.add(clave);return true;
+                          });
+                          const identidades=new Set(premios.map(m=>String(m.jugadorId||m.playerKey||'')).filter(Boolean));
+                          if(identidades.size!==1||!premios.length)return <p>No hay reconocimientos públicos vinculados de forma inequívoca.</p>;
+                          return <div>{premios.map((m,i)=>{const info=CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId);return <p key={m.id||i}>{info?.icono||'🏅'} {info?.nombre||'Reconocimiento'} · {m.temporada||'Sin temporada'}</p>;})}</div>;
+                        })()}</>;
                       })()}</details>; })()}
                   </div>
                 ))}
