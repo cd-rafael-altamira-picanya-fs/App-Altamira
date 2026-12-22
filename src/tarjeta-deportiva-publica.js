@@ -22,3 +22,20 @@ export async function generarTarjetaDeportiva(datos){
  const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('PNG no disponible.')),'image/png'));
  return new File([blob],'altamira-reconocimiento.png',{type:'image/png'});
 }
+
+export function descargarTarjetaDeportiva(archivo){
+ if(!(archivo instanceof File)||archivo.type!=='image/png'||archivo.name!=='altamira-reconocimiento.png')throw new Error('Archivo no válido.');
+ const url=URL.createObjectURL(archivo);
+ const enlace=document.createElement('a');
+ enlace.href=url;enlace.download=archivo.name;
+ document.body.appendChild(enlace);
+ try{enlace.click();}finally{enlace.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+}
+export async function compartirTarjetaDeportiva(archivo){
+ if(!(archivo instanceof File)||archivo.type!=='image/png'||archivo.name!=='altamira-reconocimiento.png')throw new Error('Archivo no válido.');
+ if(typeof navigator.share==='function'&&navigator.canShare?.({files:[archivo]})){
+  try{await navigator.share({files:[archivo]});return 'compartida';}
+  catch(e){if(e?.name==='AbortError')return 'cancelada';throw e;}
+ }
+ descargarTarjetaDeportiva(archivo);return 'descarga_solicitada';
+}
