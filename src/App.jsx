@@ -6708,7 +6708,7 @@ export default function App() {
     } catch { return 'todos'; }
   });
   const [calendarioMesVisible, setCalendarioMesVisibleState] = useState(() => { try { const v = sessionStorage.getItem('cdra_calendario_mes') || localStorage.getItem('cdra_calendario_mes'); if (/^\d{4}-(0[1-9]|1[0-2])$/.test(v || '')) { const [y,m] = v.split('-').map(Number); return new Date(y,m-1,1); } } catch {} const ahora = new Date(); return new Date(ahora.getFullYear(), ahora.getMonth(), 1); });
-  const [calendarioDiaSeleccionado, setCalendarioDiaSeleccionadoState] = useState(() => { try { const v = sessionStorage.getItem('cdra_calendario_dia') || localStorage.getItem('cdra_calendario_dia'); if (/^\d{4}-\d{2}-\d{2}$/.test(v || '')) return v; } catch {} const ahora = new Date(); return `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`; });
+  const [calendarioDiaSeleccionado, setCalendarioDiaSeleccionadoState] = useState(() => { try { const v = sessionStorage.getItem('cdra_calendario_dia') || localStorage.getItem('cdra_calendario_dia'); if (/^\d{4}-\d{2}-\d{2}$/.test(v || '')) { const [y,m,d]=v.split('-').map(Number); const fecha=new Date(y,m-1,d); if(fecha.getFullYear()===y&&fecha.getMonth()===m-1&&fecha.getDate()===d)return v; } } catch {} const ahora = new Date(); return `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`; });
   const [clasificacionesPorCategoria, setClasificacionesPorCategoria] = useState(() => {
     try {
       const guardadas = JSON.parse(localStorage.getItem('cdra_clasificaciones_ffcv') || '{}');
@@ -13271,8 +13271,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 .filter(pt =>
                   pt &&
                   typeof pt === 'object' &&
-                  String(pt.estadoFederativoEspecial || '').trim().toLowerCase() !== 'cancelado' &&
-                  String(pt.estado || '').trim().toLowerCase() !== 'cancelado' &&
+                  !/cancelad|anulad/i.test([pt.estadoFederativoEspecial,pt.estadoFederativoOriginal,pt.estado].join(' ')) &&
                   (calendarioCategoriaFiltro === 'todo' || normalizarCategoria(pt.categoria || '') === normalizarCategoria(calendarioCategoriaFiltro)) &&
                   !['jugado','jugados','finalizado','disputado'].includes(String(pt.estado || '').toLowerCase()) &&
                   String(pt.rival || '').toLowerCase() !== 'descansa' &&
@@ -13331,7 +13330,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 });
               });
               const agendaGeneral = [...listaCalendario, ...eventosCalendario, ...entrenamientosCalendario]
-                .sort((a, b) => a.fechaCalendario - b.fechaCalendario || a.horaAgenda.localeCompare(b.horaAgenda));
+                .sort((a, b) => a.fechaCalendario - b.fechaCalendario || a.horaAgenda.localeCompare(b.horaAgenda,'es',{numeric:true}));
               const agendaFiltrada = agendaGeneral.filter(item => calendarioFiltroTipo === 'todos' || item.tipoAgenda === (calendarioFiltroTipo === 'partidos' ? 'partido' : calendarioFiltroTipo === 'entrenamientos' ? 'entrenamiento' : 'evento'));
               const formatoFechaCalendario = fecha => fecha.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
               const etiquetasEventoCalendario = { reunion: 'Reunión', amistoso:'Amistoso', torneo: 'Torneo', convivencia: 'Convivencia', excursion: 'Excursión', celebracion: 'Celebración', otro: 'Evento del club' };
