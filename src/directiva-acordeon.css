@@ -97,3 +97,14 @@ html body #root .directiva-volver-panel {
 .directiva-acceso > span:last-child { flex: 0 0 auto; font-size: 20px; }
 .directiva-volver-panel { flex-shrink: 0; }
 .directiva-acceso:focus-visible, .directiva-volver-panel:focus-visible { outline: 2px solid #fff; outline-offset: -3px; }
+
+/* Una sola flecha y controles compactos, únicamente en pantalla. */
+@media screen {
+  .directiva-acordeon > summary::marker { content: ''; }
+  .directiva-acordeon > summary::before { content: none !important; }
+  .directiva-acordeon > summary::after { box-sizing: border-box; }
+  .directiva-acordeon-contenido, .directiva-grupo-contenido { min-width: 0; }
+  .directiva-acordeon-contenido > details.card { margin: 0; box-shadow: none; }
+  .directiva-area-form :is(.btn-primary,.btn-rsvp),
+  .gestion-colaboraciones-panel :is(.btn-primary,.btn-rsvp) { min-height: 44px; max-width: 100%; white-space: normal; overflow-wrap: break-word; }
+}
