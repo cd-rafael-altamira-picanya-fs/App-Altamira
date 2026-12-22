@@ -5219,6 +5219,7 @@ function PanelInformeAsistencia({ perfilId }) {
   const [error,setError]=useState('');
   const [ocupado,setOcupado]=useState(false);
   async function consultar(){
+    if(ocupado||!perfilId)return;
     setOcupado(true);setError('');setInforme(null);
     try{
       const token=await auth.currentUser?.getIdToken();
@@ -5230,7 +5231,7 @@ function PanelInformeAsistencia({ perfilId }) {
     }catch(e){setError(e.message);}
     finally{setOcupado(false);}
   }
-  const r=informe?.resumen;
+  const r=informe?.resumen?Object.fromEntries(['asistio','falto','justificada','retraso','otros'].map(k=>{const n=Number(informe.resumen[k]);return [k,Number.isFinite(n)&&n>=0?Math.trunc(n):0];})):null;
   const total=r?r.asistio+r.falto+r.justificada+r.retraso:0;
   function imprimirInforme(){
     if(!r)return;
@@ -5262,10 +5263,10 @@ function PanelInformeAsistencia({ perfilId }) {
   return <section className="card">
     <div className="info-card-title"><Shield size={17}/> Mi informe de asistencia</div>
     <p className="info-card-sub">Incluye únicamente registros vinculados a tu ficha. Los históricos pendientes de revisión no aparecen.</p>
-    <label>Temporada deportiva<ClubSelect className="field-input" value={temporada} disabled={ocupado} onChange={e=>{setTemporada(e.target.value);setInforme(null);setError('');}}><option value="">Todas las temporadas</option>{temporadas.map(t=><option key={t} value={t}>{t}</option>)}</ClubSelect></label>
-    <button type="button" className="btn-primary" disabled={ocupado} onClick={consultar}>{ocupado?'Consultando…':'Consultar informe'}</button>
+    <label style={{display:'grid',gap:6,minWidth:0}}>Temporada deportiva<ClubSelect style={{width:'100%',minWidth:0}} className="field-input" value={temporada} disabled={ocupado} onChange={e=>{setTemporada(e.target.value);setInforme(null);setError('');}}><option value="">Todas las temporadas</option>{temporadas.map(t=><option key={t} value={t}>{t}</option>)}</ClubSelect></label>
+    <button type="button" className="btn-primary" aria-busy={ocupado} disabled={ocupado||!perfilId} onClick={consultar}>{ocupado?'Consultando…':'Consultar informe'}</button>
     {error&&<p role="alert">{error}</p>}
-    {r&&<div className="info-card-sub" style={{display:'grid',gap:8,marginTop:10}}>
+    {r&&<div className="info-card-sub" style={{display:'grid',gap:8,marginTop:10,minWidth:0,overflowWrap:'anywhere',background:'#132744',color:'#fff',padding:10,borderRadius:8}}>
       <strong style={{color:'#f4d36a'}}>Asistencia efectiva: {r.asistio+r.falto+r.retraso?Math.round((r.asistio+r.retraso)/(r.asistio+r.falto+r.retraso)*100)+'%':'Sin sesiones computables'}</strong>
       <span>Sesiones consideradas para el porcentaje: {r.asistio+r.falto+r.retraso}</span>
       <span>Temporada: {informe.temporada||'Todas'}</span><span>Sesiones contabilizadas: {total}</span>
@@ -5275,8 +5276,8 @@ function PanelInformeAsistencia({ perfilId }) {
       <span style={{color:'#f4d36a'}}>Retrasos: {r.retraso}</span>
       {r.otros>0&&<span>Registros con estado no reconocido: {r.otros}</span>}
       <p>Los retrasos cuentan como presencia. Las ausencias justificadas se muestran por separado y no penalizan el porcentaje efectivo.</p>
-      <button type="button" className="btn-rsvp" onClick={imprimirInforme}>Imprimir / Guardar como PDF</button>
-      <button type="button" className="btn-rsvp" onClick={()=>setInforme(null)}>Ocultar informe</button>
+      <button type="button" className="btn-rsvp" style={{minHeight:44,maxWidth:'100%',whiteSpace:'normal'}} onClick={imprimirInforme}>Imprimir / Guardar como PDF</button>
+      <button type="button" className="btn-rsvp" style={{minHeight:44,maxWidth:'100%',whiteSpace:'normal'}} onClick={()=>setInforme(null)}>Ocultar informe</button>
     </div>}
   </section>;
 }
