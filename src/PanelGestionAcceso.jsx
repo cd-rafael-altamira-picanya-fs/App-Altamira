@@ -1,3 +1,4 @@
+import ClubSelect from './components/ClubSelect.jsx';
 import React,{useState} from 'react';
 const confirmarAltamira=mensaje=>new Promise(resolver=>{const detail={tipo:'confirm',mensaje,resolver};window.dispatchEvent(new CustomEvent('altamira-dialogo',{detail}));});
 export default function PanelGestionAcceso({auth}){
@@ -54,7 +55,7 @@ export default function PanelGestionAcceso({auth}){
    {s.estado==='pendiente'&&<button type="button" className="btn-primary" disabled={ocupado} onClick={()=>ejecutar('gestion-revisar',s.id)}>Iniciar revisión</button>}
    {s.estado==='en_revision'&&<fieldset disabled={ocupado} style={{display:'grid',gap:8}}>
     {[[ 'identidad','Identidad y representación comprobadas'],['terceros','Datos de terceros revisados'],['completa','Respuesta completa y entregada']].map(([k,label])=><label key={k}><input type="checkbox" checked={entregas[s.id]?.[k]===true} onChange={e=>{const checked=e.target.checked;setEntregas(prev=>({...prev,[s.id]:{...prev[s.id],[k]:checked}}));}}/>{label}</label>)}
-    <label>Canal de entrega<select value={entregas[s.id]?.canal||''} onChange={e=>{const canal=e.target.value;setEntregas(prev=>({...prev,[s.id]:{...prev[s.id],canal}}));}}><option value="">Selecciona canal</option><option value="presencial">Presencial</option><option value="transferencia_cifrada">Transferencia cifrada</option></select></label>
+    <label>Canal de entrega<ClubSelect value={entregas[s.id]?.canal||''} onChange={e=>{const canal=e.target.value;setEntregas(prev=>({...prev,[s.id]:{...prev[s.id],canal}}));}}><option value="">Selecciona canal</option><option value="presencial">Presencial</option><option value="transferencia_cifrada">Transferencia cifrada</option></ClubSelect></label>
     <button type="button" className="btn-rsvp" disabled={ocupado||!entregas[s.id]?.identidad||!entregas[s.id]?.terceros||!entregas[s.id]?.completa||!entregas[s.id]?.canal} onClick={()=>ejecutar('gestion-resolver',s.id)}>Registrar respuesta entregada</button>
    </fieldset>}
   </section>)}
