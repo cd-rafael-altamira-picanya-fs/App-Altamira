@@ -13939,13 +13939,13 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               <button type="button" className="premios-menu-accion" onClick={()=>abrirVistaPremios('inicio')}>← Volver a Hall of Fame</button>
               <h3 style={{color:'#102b4e',margin:'4px 0',textAlign:'center'}}>{titulosVistaPremios[vistaPremios]}</h3>
             </div>}
-            <React.Suspense fallback={<p role="status">Cargando Hall of Fame…</p>}>
+            <React.Suspense fallback={<IndicadorCarga texto="Cargando Hall of Fame…"/>}>
               {['inicio','premios-misiones','premios-familia'].includes(vistaPremios)&&<PremiosHallOfFame temporada={medallasDatos.temporadaActual} vista={vistaPremios} onNavegar={abrirVistaPremios} puedeGestionar={gestionPremiosVisible}/>}
               {vistaPremios==='premios-colectivos'&&<PremiosColectivos resultados={resultadosFfcv} temporada={medallasDatos.temporadaActual} puedePrepararArenga={Boolean(puedePublicarAvisos)} puedeGestionarRetos={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))} plantillaRetos={plantilla} partidosRetos={partidosEstadisticos}/>}
               {vistaPremios==='premios-gestion'&&gestionPremiosVisible&&<VidaAltamira key={String(perfil.gestionProfileId)+'-'+medallasDatos.temporadaActual} temporadaActual={medallasDatos.temporadaActual} gestion plantilla={plantilla} partidos={partidosLista}/>}
             </React.Suspense>
 
-            {vistaPremios==='premios-palmares'&&<React.Suspense fallback={<p role="status">Cargando palmarés…</p>}><PalmaresAltamira key={medallasDatos.temporadaActual+'-'+String(perfil?.gestionProfileId||'jugador')} temporadaActual={medallasDatos.temporadaActual} puedeGestionar={gestionPremiosVisible}/></React.Suspense>}
+            {vistaPremios==='premios-palmares'&&<React.Suspense fallback={<IndicadorCarga texto="Cargando palmarés…"/>}><PalmaresAltamira key={medallasDatos.temporadaActual+'-'+String(perfil?.gestionProfileId||'jugador')} temporadaActual={medallasDatos.temporadaActual} puedeGestionar={gestionPremiosVisible}/></React.Suspense>}
 
             {vistaPremios==='premios-gestion' && gestionPremiosVisible && !medallasCargando && <div className="card" style={{padding:14,marginTop:12,background:'#102b55',color:'#fff'}}>
               <strong style={{color:'#f4d36a'}}>Resumen de reconocimientos cargados</strong>
@@ -14144,7 +14144,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             {premiosRequierenDatos && medallasError && <p role="status" style={{color:'#000000',background:'#ffffff',border:'1px solid rgba(202,170,53,.45)',borderRadius:9,padding:'9px 11px',fontWeight:700,marginTop:10}}>{medallasError}</p>}
 {['premios-fichas','premios-reconocimientos','premios-gala','premios-gestion'].includes(vistaPremios) && <>
             <div id="premios-fichas" data-hall-destino tabIndex={-1}>
-            <React.Suspense fallback={<p role="status" className="info-card-sub">Cargando reconocimientos…</p>}>
+            <React.Suspense fallback={<IndicadorCarga texto="Cargando reconocimientos…"/>}>
               <PremiosPanelComplementario
                 key={vistaPremios}
                 vistaPremios={vistaPremios}
@@ -14847,7 +14847,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
           </div>
         )}
 
-        {tab === 'inscripciones' && <React.Suspense fallback={<p role="status" className="info-card-sub">Cargando inscripciones…</p>}><InscripcionesPublicas esDirectiva={Boolean(isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId))} /></React.Suspense>}
+        {tab === 'inscripciones' && <React.Suspense fallback={<IndicadorCarga texto="Cargando inscripciones…"/>}><InscripcionesPublicas esDirectiva={Boolean(isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId))} /></React.Suspense>}
 
         {tab === 'patrocinadores' && (
           <section className="patrocinadores-page altamira-patrocinio-v2"><details><summary>Espacio de colaboradores</summary><EspacioColaboradores colaboradores={[]} onContacto={()=>{window.location.href='mailto:altamirafutbolsala@gmail.com?subject=Colaboraci%C3%B3n%20Altamira';}}/><small>Directorio pendiente de registros autorizados.</small></details>
@@ -17232,10 +17232,10 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
       {['superacion','progreso-temporada','jugador-regular','mejor-companero'].map((id,i)=><div key={id} style={{padding:'6px 0',borderBottom:'1px solid #547092'}}>{['Superación','Progreso deportivo','Regularidad','Compañerismo'][i]} · {registrosTemporada.filter(p=>p.medallaId===id).length} reconocimientos</div>)}
       <small>Estos méritos no constituyen una puntuación ni garantizan la distinción. No se generan premios automáticos.</small>
     </article>}
-    {estado.vinculado&&<React.Suspense fallback={<p role="status">Cargando vida deportiva…</p>}><VidaAltamira key={uid+'-'+temporada} temporadaActual={temporada} plantilla={plantillaCarnet} categoriaPropia={plantillaCarnet?.find(j=>String(j.id)===String(estado.jugadorId))?.categoria||''} jugadorIdPropio={estado.jugadorId}/></React.Suspense>}
-    {estado.vinculado&&<React.Suspense fallback={<p role="status">Cargando archivo de récords…</p>}><RecordsAltamira key={uid+'-'+temporada} temporadaActual={temporada} soloPropio/></React.Suspense>}
-    {estado.vinculado&&<React.Suspense fallback={<p role="status">Cargando retos…</p>}><RetosTecnicos key={uid+'-'+temporada} temporada={temporada} soloPropio/></React.Suspense>}
-    {estado.cargando?<p>Cargando reconocimientos…</p>:estado.error?<p>{estado.error}</p>:!estado.vinculado?<p>Solicita a Directiva la vinculación de tu ficha deportiva.</p>:<React.Suspense fallback={<p>Cargando trofeos…</p>}><PremiosPanelComplementario soloVitrina registros={estado.registros} partidosPremios={partidos} obtenerActaPremio={respaldo} detallesGolesPremios={detalles} mostrarAvisoClub={mensaje=>avisarDialogoAltamira(mensaje)}/></React.Suspense>}
+    {estado.vinculado&&<React.Suspense fallback={<IndicadorCarga texto="Cargando vida deportiva…"/>}><VidaAltamira key={uid+'-'+temporada} temporadaActual={temporada} plantilla={plantillaCarnet} categoriaPropia={plantillaCarnet?.find(j=>String(j.id)===String(estado.jugadorId))?.categoria||''} jugadorIdPropio={estado.jugadorId}/></React.Suspense>}
+    {estado.vinculado&&<React.Suspense fallback={<IndicadorCarga texto="Cargando archivo de récords…"/>}><RecordsAltamira key={uid+'-'+temporada} temporadaActual={temporada} soloPropio/></React.Suspense>}
+    {estado.vinculado&&<React.Suspense fallback={<IndicadorCarga texto="Cargando retos…"/>}><RetosTecnicos key={uid+'-'+temporada} temporada={temporada} soloPropio/></React.Suspense>}
+    {estado.cargando?<p>Cargando reconocimientos…</p>:estado.error?<p>{estado.error}</p>:!estado.vinculado?<p>Solicita a Directiva la vinculación de tu ficha deportiva.</p>:<React.Suspense fallback={<IndicadorCarga texto="Cargando trofeos…"/>}><PremiosPanelComplementario soloVitrina registros={estado.registros} partidosPremios={partidos} obtenerActaPremio={respaldo} detallesGolesPremios={detalles} mostrarAvisoClub={mensaje=>avisarDialogoAltamira(mensaje)}/></React.Suspense>}
   </section></>;
 }
 
