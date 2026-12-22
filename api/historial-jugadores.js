@@ -2382,6 +2382,7 @@ export default async function handler(req, res) {
         }
       }
       if (area === 'colaboradores' && datos.fechaInicioAcuerdo && datos.fechaFinAcuerdo && datos.fechaFinAcuerdo < datos.fechaInicioAcuerdo) return res.status(400).json({error:'El vencimiento no puede ser anterior al inicio del acuerdo.'});
+      if (area === 'inventario' && datos.fechaDevolucion && !datos.fechaEntrega) return res.status(400).json({error:'Indica la fecha de entrega antes de registrar la devolución.'});
       if (area === 'inventario' && datos.fechaEntrega && datos.fechaDevolucion && datos.fechaDevolucion < datos.fechaEntrega) return res.status(400).json({error:'La devolución no puede ser anterior a la entrega.'});
       if (registroId && !ref) return res.status(400).json({error:'El identificador del registro no es válido.'});
       if (area === 'documentacion_jugadores' && !ref && ['autorizado','emitido'].includes(datos.estado)) return res.status(400).json({error:'Registra primero la solicitud del certificado antes de autorizar o registrar su emisión.'});
