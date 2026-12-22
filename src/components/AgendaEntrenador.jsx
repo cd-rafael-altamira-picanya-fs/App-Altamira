@@ -1,3 +1,4 @@
+import ClubSelect from './ClubSelect.jsx';
 import { auth } from '../firebase';
 import React,{useState} from 'react';
 const confirmarAltamira=mensaje=>new Promise(resolver=>{const detail={tipo:'confirm',mensaje,resolver};window.dispatchEvent(new CustomEvent('altamira-dialogo',{detail}));});
@@ -5,7 +6,7 @@ export default function AgendaEntrenador({sesiones=[],puedeVer=false,categoriasP
  const [categoria,setCategoria]=useState(''),[fechaFiltro,setFechaFiltro]=useState('');
  if(!puedeVer)return null;
  const lista=(Array.isArray(sesiones)?sesiones:[]).filter(s=>s?.id&&categoriasPermitidas.includes(s.categoria)&&s.cancelada!==true&&(!fechaFiltro||String(s.fecha||'').slice(0,10)===fechaFiltro)&&(!categoria||s.categoria===categoria)).sort((a,b)=>(String(a.fecha||'')+' '+String(a.hora||'')).localeCompare(String(b.fecha||'')+' '+String(b.hora||'')));
- return <section style={{background:'#142740',color:'#fff',padding:16,border:'1px solid #d4af37',borderRadius:12}}><h3 style={{color:'#d4af37'}}>Agenda del entrenador</h3><label>Categoría <select value={categoria} onChange={e=>setCategoria(e.target.value)}><option value="">Todas las autorizadas</option>{categoriasPermitidas.map(c=><option key={c}>{c}</option>)}</select></label><label>Fecha <input type="date" value={fechaFiltro} onChange={e=>setFechaFiltro(e.target.value)}/></label><button type="button" onClick={()=>{setCategoria('');setFechaFiltro('');}}>Limpiar filtros</button><p role="status">{lista.length} sesiones</p>{!lista.length&&<p>No hay sesiones disponibles.</p>}{lista.map(s=><article key={s.id}><h4>{s.titulo||'Entrenamiento'}</h4><p>{s.fecha} · {s.hora} · {s.categoria}</p><p>{s.lugar}</p><p>{s.objetivo}</p></article>)}<HerramientasEntrenador categoriasPermitidas={categoriasPermitidas}/></section>;
+ return <section style={{background:'#142740',color:'#fff',padding:16,border:'1px solid #d4af37',borderRadius:12}}><h3 style={{color:'#d4af37'}}>Agenda del entrenador</h3><label>Categoría <ClubSelect value={categoria} onChange={e=>setCategoria(e.target.value)}><option value="">Todas las autorizadas</option>{categoriasPermitidas.map(c=><option key={c}>{c}</option>)}</ClubSelect></label><label>Fecha <input type="date" value={fechaFiltro} onChange={e=>setFechaFiltro(e.target.value)}/></label><button type="button" onClick={()=>{setCategoria('');setFechaFiltro('');}}>Limpiar filtros</button><p role="status">{lista.length} sesiones</p>{!lista.length&&<p>No hay sesiones disponibles.</p>}{lista.map(s=><article key={s.id}><h4>{s.titulo||'Entrenamiento'}</h4><p>{s.fecha} · {s.hora} · {s.categoria}</p><p>{s.lugar}</p><p>{s.objetivo}</p></article>)}<HerramientasEntrenador categoriasPermitidas={categoriasPermitidas}/></section>;
 }
 
 const h = React.createElement;
@@ -62,7 +63,7 @@ function HerramientasEntrenador({categoriasPermitidas=[]}){
  const actualizarSesion=(id,fn)=>actualizar(r=>({...r,sesiones:r.sesiones.map(s=>s.id===id?fn(s):s)}));
  const balance=calcularBalanceEntrenador(registro.sesiones);
  const campo=(nombre,props)=>h('label',{style:{display:'grid',gap:4,margin:'8px 0',textAlign:'left'}},nombre,h('input',{...props,style:{width:'100%',boxSizing:'border-box'}}));
- const selector=(nombre,valor,onChange,opciones)=>h('label',{style:{display:'grid',gap:4,margin:'8px 0',textAlign:'left'}},nombre,h('select',{value:valor,onChange:e=>onChange(e.target.value)},opciones.map(([v,t])=>h('option',{key:v,value:v},t))));
+ const selector=(nombre,valor,onChange,opciones)=>h('label',{style:{display:'grid',gap:4,margin:'8px 0',textAlign:'left'}},nombre,h(ClubSelect,{value:valor,onChange:e=>onChange(e.target.value)},opciones.map(([v,t])=>h('option',{key:v,value:v},t))));
  const boton=(texto,onClick,disabled=false)=>h('button',{type:'button',className:'btn-rsvp',onClick,disabled},texto);
  const panel=(titulo,...contenido)=>h('details',{style:{borderTop:'1px solid #6b7891',padding:'10px 0',textAlign:'left'}},h('summary',{style:{color:'#f4d36a',fontWeight:600}},titulo),...contenido);
  const cantidad=entero(material.cantidad);
