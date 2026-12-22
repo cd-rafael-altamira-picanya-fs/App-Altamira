@@ -16214,48 +16214,9 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 </details>
                 {isAdmin && (
                   <div className="card form-box">
-                    <div className="info-card-title">
-                      Perfiles especiales sin dorsal ({perfilesEspecialesCreados.length}/{MAX_PERFILES_ESPECIALES_DIRECTIVA})
-                    </div>
-                    <div className="info-card-sub">
-                      Crea hasta 5 perfiles de Directiva, entrenadores o segundos entrenadores sin número de dorsal.
-                    </div>
-                    <form onSubmit={handleCrearPerfilEspecialDirectiva} className="edit-aviso-form">
-                      <ClubSelect
-                        className="field-input"
-                        value={nuevoPerfilEspecial.rolEspecial}
-                        onChange={(e) =>
-                          setNuevoPerfilEspecial({ ...nuevoPerfilEspecial, rolEspecial: e.target.value })
-                        }
-                      >
-                        {ROLES_ESPECIALES_DIRECTIVA.map((r) => (
-                          <option key={r.value} value={r.value}>
-                            {r.label}
-                          </option>
-                        ))}
-                      </ClubSelect>
-                      <input
-                        className="field-input"
-                        placeholder="Nombre o seudónimo *"
-                        value={nuevoPerfilEspecial.nombre}
-                        onChange={(e) =>
-                          setNuevoPerfilEspecial({ ...nuevoPerfilEspecial, nombre: e.target.value })
-                        }
-                        required
-                      />
-                      <PasswordInput
-                        className="field-input"
-                        placeholder="Contraseña o PIN (mín. 4) *"
-                        value={nuevoPerfilEspecial.pinUsuario}
-                        onChange={(e) =>
-                          setNuevoPerfilEspecial({ ...nuevoPerfilEspecial, pinUsuario: e.target.value })
-                        }
-                        required
-                      />
-                      <button type="submit" className="btn-primary">
-                        Crear perfil especial
-                      </button>
-                    </form>
+                    <div className="info-card-title">Perfiles especiales de gestión</div>
+                    <p className="info-card-sub">El acceso de Directiva y entrenadores utiliza perfiles autenticados con contraseña individual. La creación antigua mediante PIN local está deshabilitada.</p>
+                    <p className="info-card-sub">Los registros antiguos se conservan. Su número no representa las cuentas de gestión activas.</p>
                   </div>
                 )}
 
