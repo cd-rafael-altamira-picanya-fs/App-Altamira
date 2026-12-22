@@ -2055,7 +2055,7 @@ function guardarLocalSeguro(clave, valor) {
     if (clave === 'cdra_plantilla_local') {
       const listaSesionSegura = Array.isArray(valor) ? valor.map(item => {
         const seguro = item && typeof item === 'object' ? { ...item } : {};
-        for (const campo of ['pinUsuario','password','contrasena','fechaNacimiento','tutorNombre','tutorDni','tutorTelefono','tutorEmail','telefono','correo','email','authUid','uid']) delete seguro[campo];
+        for (const campo of ['pinUsuario','password','contrasena','fechaNacimiento','tutorNombre','tutorDni','tutorTelefono','tutorEmail','telefono','correo','email','authUid','uid','foto']) delete seguro[campo];
         return seguro;
       }) : [];
       sessionStorage.setItem(clave, JSON.stringify(listaSesionSegura));
@@ -2104,7 +2104,7 @@ function leerListaLocal(clave, respaldo) {
         if (clave === 'cdra_plantilla_local') {
           const listaSesionSegura = parsed.map(item => {
             const seguro = item && typeof item === 'object' ? { ...item } : {};
-            for (const campo of ['pinUsuario','password','contrasena','fechaNacimiento','tutorNombre','tutorDni','tutorTelefono','tutorEmail','telefono','correo','email','authUid','uid']) delete seguro[campo];
+            for (const campo of ['pinUsuario','password','contrasena','fechaNacimiento','tutorNombre','tutorDni','tutorTelefono','tutorEmail','telefono','correo','email','authUid','uid','foto']) delete seguro[campo];
             return seguro;
           });
           sessionStorage.setItem(clave, JSON.stringify(listaSesionSegura));
