@@ -16147,14 +16147,14 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 {sesionIniciada && perfil?.rol==='Jugador' && !perfil.gestionProfileId && perfil.authUid && perfil.authUid===auth.currentUser?.uid && <details className="card" style={{padding:14,border:"1px solid #caaa35"}}><summary style={{color:"#f4d36a",fontWeight:800}}>📸 Mi álbum privado</summary><p>Temporada {medallasDatos.temporadaActual||"2026/27"}</p>{(fotoPrivadaValenta||perfil.foto)?<img src={fotoPrivadaValenta||perfil.foto} alt="Mi fotografía de perfil" loading="lazy" decoding="async" style={{width:120,maxWidth:"100%",height:"auto",objectFit:"contain",borderRadius:12}}/>:<p>No hay fotografía personal disponible.</p>}<p>Vista de tu fotografía existente. Las galerías de equipo y nuevas fotografías requieren autorización y almacenamiento privado.</p></details>}
                 <details className="card" style={{padding:14,border:'1px solid #CAAA35'}}>
                   <summary style={{color:'#f4d36a',fontWeight:800,cursor:'pointer',padding:'8px 0'}}>Más opciones de mi perfil</summary>
-                <details className="card" style={{padding:14}}><summary style={{color:'#f4d36a',fontWeight:800}}>📊 Mi trayectoria y resumen de temporada</summary>
+                {perfil?.rol === 'Jugador' && !perfil?.gestionProfileId && (<details className="card" style={{padding:14}}><summary style={{color:'#f4d36a',fontWeight:800}}>📊 Mi trayectoria y resumen de temporada</summary>
 {perfil?.rol === 'Jugador' && <EstadisticasIndividuales perfil={perfil} partidos={partidosEstadisticos} plantilla={plantilla} />}
-                </details>
-                <details className="card" style={{padding:14}}><summary style={{color:'#f4d36a',fontWeight:800}}>📋 Mis convocatorias, ficha y asistencia</summary>
+                </details>)}
+                {perfil?.rol === 'Jugador' && !perfil?.gestionProfileId && (<details className="card" style={{padding:14}}><summary style={{color:'#f4d36a',fontWeight:800}}>📋 Mis convocatorias, ficha y asistencia</summary>
 {sesionIniciada && perfil?.rol === 'Jugador' && !perfil?.gestionProfileId && perfil?.authUid && <PanelMisConvocatorias key={perfil.authUid} uid={perfil.authUid} partidos={partidosLista} categoria={perfil.categoria} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelFichaPrivada key={perfil.id} perfilId={perfil.id} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelInformeAsistencia key={perfil.id} perfilId={perfil.id} />}
-                </details>
+                </details>)}
                 {sesionIniciada && !perfil?.gestionProfileId && <details className="card form-box">
                   <summary style={{color:'#f4d36a',fontWeight:800}}>👨‍👩‍👧‍👦 Espacio familiar · Vinculación de hijos</summary>
                   <p>Si tienes varios hijos en el club, solicita a Directiva la revisión individual de cada vínculo familiar.</p>
@@ -16183,11 +16183,11 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 {sesionIniciada && esGestionCompartida(perfil?.gestionProfileId) && <ComprobadorCarnetAltamira key={perfil.gestionProfileId}/> }
                 {sesionIniciada && !perfil?.gestionProfileId && <PanelDerechoAcceso key={perfil?.authUid||'acceso'} auth={auth}/>}
                 {sesionIniciada && !perfil?.gestionProfileId && <ConfirmacionCuotasFamiliar key={perfil?.authUid||'familiar'}/>}
-                <details className="card" style={{padding:14}}><summary style={{color:'#f4d36a',fontWeight:800}}>👨‍👩‍👧‍👦 Mi información familiar</summary>
+                {perfil?.rol === 'Jugador' && !perfil?.gestionProfileId && (<details className="card" style={{padding:14}}><summary style={{color:'#f4d36a',fontWeight:800}}>👨‍👩‍👧‍👦 Mi información familiar</summary>
 {perfil?.rol === 'Jugador' && perfil.id && <PanelContactoTutor key={perfil.id} perfilId={perfil.id} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelFamiliaresAdicionales key={perfil.id} perfilId={perfil.id} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelPapeleraFamiliares key={perfil.id} perfilId={perfil.id} />}
-                </details>
+                </details>)}
                 {perfil?.rol === 'Jugador' && !perfil?.gestionProfileId && (
                   <div className="card form-box">
                     <div className="info-card-title">Seguridad de la cuenta</div>
