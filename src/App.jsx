@@ -13018,7 +13018,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       String(pt?.condicion || '').trim().toLowerCase() !== 'descanso' &&
                       String(pt?.rival || '').trim().toLowerCase() !== 'descansa' &&
                       String(pt?.resultado || pt?.marcador || '').trim().toLowerCase() !== 'descansa'
-                    : !esJugado(pt) && String(pt.estado || '') === 'por-jugar')
+                    : !esJugado(pt) && ['por-jugar', 'pendiente', 'programado', 'por disputar', 'por jugar'].includes(String(pt.estado || '').trim().toLowerCase()))
               );
               const fechaOrdenMarcador = (pt) => {
                 const valor = String(pt?.fecha || '').trim();
