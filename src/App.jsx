@@ -17367,11 +17367,11 @@ function AvisoConexionAltamira({partidos}){
   let vigente=true;
   import('./deporte-offline.js').then(m=>{
    if(!vigente)return;
-   if(conectado){m.guardarDeporteOffline((Array.isArray(partidos)?partidos:[]).filter(p=>p?.fuenteActa==='Acta oficial FFCV'&&['jugado','jugados','finalizado','disputado'].includes(String(p.estado||'').toLowerCase())));setCopia(null);}
+   if(conectado){m.guardarDeporteOffline((Array.isArray(partidos)?partidos:[]).filter(p=>(p?.fuenteActa==='Acta oficial FFCV'&&['jugado','jugados','finalizado','disputado'].includes(String(p.estado||'').toLowerCase()))||(p?.estado==='por-jugar'&&/^\d+$/.test(String(p.codActa||''))&&!p.estadoFederativoEspecial)));setCopia(null);}
    else setCopia(m.leerDeporteOffline());
   }).catch(()=>{});
   return()=>{vigente=false;};
  },[conectado,partidos]);
  if(conectado)return null;
- return <div role="status" style={{padding:12,marginBottom:12,border:'1px solid #d4af37',borderRadius:10,background:'#0b1930',color:'#fff'}}><strong style={{color:'#f4d36a'}}>Sin conexión a Internet</strong><p style={{margin:'4px 0'}}>Los datos visibles pueden estar desactualizados. No se garantiza el guardado de cambios hasta recuperar la conexión.</p>{copia?.partidos?.length>0&&<details><summary>Consultar resultados guardados</summary><small>Copia del {new Date(copia.fecha).toLocaleString('es-ES')} · No actualizada en directo</small>{copia.partidos.map((p,i)=><p key={i}>{p.categoria} · {p.fecha} · {p.local&&p.visitante?p.local+' – '+p.visitante:p.rival} · {p.resultado}</p>)}</details>}</div>;
+ return <div role="status" style={{padding:12,marginBottom:12,border:'1px solid #d4af37',borderRadius:10,background:'#0b1930',color:'#fff'}}><strong style={{color:'#f4d36a'}}>Sin conexión a Internet</strong><p style={{margin:'4px 0'}}>Los datos visibles pueden estar desactualizados. No se garantiza el guardado de cambios hasta recuperar la conexión.</p>{copia?.partidos?.length>0&&<details><summary>Consultar resultados y próximos encuentros guardados</summary><small>Copia del {new Date(copia.fecha).toLocaleString('es-ES')} · No actualizada en directo</small>{copia.partidos.map((p,i)=><p key={i}>{p.categoria} · {p.fecha} · {p.local&&p.visitante?p.local+' – '+p.visitante:p.rival} · {p.estado==='por-jugar'?'Por disputar · '+(p.hora||'Hora pendiente'):p.resultado}</p>)}</details>}</div>;
 }
