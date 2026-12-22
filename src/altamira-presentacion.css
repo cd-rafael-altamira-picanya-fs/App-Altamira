@@ -188,3 +188,14 @@
     html body #root .altamira-acceso-contenido {padding-inline:10px;}
   }
 }
+
+/* Escudos oficiales: recorte circular exclusivamente del escudo del Altamira;
+   los rivales conservan su forma y proporciones originales. */
+@media screen {
+  html body #root img.altamira-escudo-circular {border-radius:50%!important;clip-path:circle(49.5% at 50% 50%);background:transparent!important;object-fit:contain!important;}
+  html body #root .altamira-portada-saludo > img.altamira-escudo-circular {border:0!important;padding:0!important;}
+  html body #root main[data-vista-altamira="partidos"] .partido-card .partido-equipo:has(>img.altamira-escudo-circular,>img.altamira-escudo-rival,>[role="img"]) {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;}
+  html body #root main[data-vista-altamira="partidos"] .partido-card .partido-equipo .altamira-equipo-nombre {color:inherit!important;-webkit-text-fill-color:currentColor!important;line-height:1.3;overflow-wrap:anywhere;min-width:0;}
+  html body #root img.altamira-escudo-rival {object-fit:contain!important;border-radius:8px;max-width:100%;flex-shrink:0;}
+  html body #root .altamira-liga-equipo > img.altamira-escudo-rival {border-radius:5px!important;}
+}

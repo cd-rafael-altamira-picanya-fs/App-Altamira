@@ -5916,70 +5916,8 @@ function extraerPabellonSeleccionado(pt) {
   return limpiarNombreInstalacion(pt?.metadatosActa?.pabellon) || limpiarNombreInstalacion(pt?.pabellon) || limpiarNombreInstalacion(pt?.campo);
 }
 
-function EscudoEquipoDetalle({ nombreEquipo, escudoCargado, tamano = 42 }) {
-  const esClub = nombreEquipo === NOMBRE_CLUB_APP;
-  if (esClub && escudoCargado) {
-    return (
-      <div
-        style={{
-          width: tamano,
-          height: tamano,
-          borderRadius: '9999px',
-          overflow: 'hidden',
-          backgroundColor: '#ffffff',
-          border: '2px solid rgba(191, 219, 254, 0.9)',
-          boxShadow: '0 6px 18px rgba(0, 0, 0, 0.45)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexShrink: 0
-        }}
-      >
-        <img
-          src="/escudo.png"
-          alt={nombreEquipo}
-          style={{
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover'
-          }}
-        />
-      </div>
-    );
-  }
-
-  const iniciales =
-    String(nombreEquipo || 'EQ')
-      .replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9\s]/g, '')
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((p) => p[0])
-      .join('')
-      .toUpperCase() || 'EQ';
-
-  return (
-    <div
-      style={{
-        width: tamano,
-        height: tamano,
-        borderRadius: '9999px',
-        background: 'linear-gradient(145deg, #1e40af 0%, #0f172a 100%)',
-        border: '2px solid rgba(147, 197, 253, 0.65)',
-        boxShadow: '0 6px 16px rgba(0, 0, 0, 0.45)',
-        color: '#ffffff',
-        fontWeight: 800,
-        fontSize: Math.max(11, Math.round(tamano * 0.3)),
-        letterSpacing: 0.5,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        flexShrink: 0
-      }}
-    >
-      {iniciales}
-    </div>
-  );
+function EscudoEquipoDetalle({ nombreEquipo, codigoEquipo, tamano = 42 }) {
+  return <EscudoOficial equipo={nombreEquipo} codigoEquipo={codigoEquipo} size={tamano}/>;
 }
 
 function FilaJugadorAlineacion({ jugador, mostrarDorsal = true, temaAzul = false, temaGenero = false, tonoFemenino = false }) {
@@ -6154,7 +6092,7 @@ function TablaClasificacionFFCV({ filas = [] }) {
             return (
               <tr className={esAltamira?'altamira-fila-clasificacion':undefined} key={`${f.posicion}-${f.equipo}`} style={esAltamira ? { background: 'rgba(255,255,255,.16)' } : undefined}>
                 <td style={{ ...tdFila, fontWeight: 800 }}><span className="altamira-liga-posicion">{f.posicion}</span></td>
-                <td className={esAltamira ? 'clasificacion-equipo-altamira' : undefined} style={{ ...tdFila, textAlign: 'left', whiteSpace: 'normal', minWidth: 190 }}><div className="altamira-liga-equipo"><EscudoOficial equipo={f.equipo} escudoOficial={esAltamira?'/escudo.png':undefined} size={30}/>{esAltamira ? <span ref={el => { if (el) { el.style.setProperty('color', '#CAAA35', 'important'); el.style.setProperty('-webkit-text-fill-color', '#CAAA35', 'important'); } }}>{f.equipo}</span> : <span>{f.equipo}</span>}{avisosFila.length>0&&<span title={avisosFila.join(' · ')} style={{color:'#fde68a',marginLeft:5}}>*</span>}</div></td>
+                <td className={esAltamira ? 'clasificacion-equipo-altamira' : undefined} style={{ ...tdFila, textAlign: 'left', whiteSpace: 'normal', minWidth: 190 }}><div className="altamira-liga-equipo"><EscudoOficial equipo={f.equipo} codigoEquipo={f.codigoEquipo} size={30}/>{esAltamira ? <span ref={el => { if (el) { el.style.setProperty('color', '#CAAA35', 'important'); el.style.setProperty('-webkit-text-fill-color', '#CAAA35', 'important'); } }}>{f.equipo}</span> : <span>{f.equipo}</span>}{avisosFila.length>0&&<span title={avisosFila.join(' · ')} style={{color:'#fde68a',marginLeft:5}}>*</span>}</div></td>
                 {[f.pts, ...(haySancionesPublicadas ? [mostrarPuntosSancionFfcv(f)] : []), f.pj, f.pg, f.pe, f.pp, f.gf, f.gc, diferenciaParaTablaFfcv(f)].map((v, i) => <td key={i} style={tdFila}>{v??'—'}</td>)}
                 <td style={{ ...tdFila, letterSpacing: 1 }}><RachaVisualAltamira texto={interpretarRachaClasificacionFfcv(f.racha)}/></td>
               </tr>
@@ -13118,11 +13056,11 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                         <div className="partido-descanso-nombre">{NOMBRE_CLUB_APP} · DESCANSA</div>
                       ) : (
                         <div className="partido-equipos">
-                          <div className={`partido-equipo partido-equipo-local ${esNombreEquipoAltamira(localMarcador) ? "partido-equipo-club" : ""}`}>{localMarcador}</div>
+                          <div className={`partido-equipo partido-equipo-local ${esNombreEquipoAltamira(localMarcador) ? "partido-equipo-club" : ""}`}>{<EscudoOficial equipo={localMarcador} codigoEquipo={pt?.codEquipoLocal} size={38}/>}<span className="altamira-equipo-nombre">{localMarcador}</span></div>
                           <div className="partido-centro">
                             <span className="partido-marcador">{marcador || 'Marcador no disponible'}</span>
                           </div>
-                          <div className={`partido-equipo partido-equipo-visitante ${esNombreEquipoAltamira(visitanteMarcador) ? "partido-equipo-club" : ""}`}>{visitanteMarcador}</div>
+                          <div className={`partido-equipo partido-equipo-visitante ${esNombreEquipoAltamira(visitanteMarcador) ? "partido-equipo-club" : ""}`}>{<EscudoOficial equipo={visitanteMarcador} codigoEquipo={pt?.codEquipoVisitante} size={38}/>}<span className="altamira-equipo-nombre">{visitanteMarcador}</span></div>
                         </div>
                       )}
                       <div className="partido-fecha">📅 {fechaMarcador}</div>
@@ -13192,7 +13130,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       <div className="partido-descanso-nombre">{NOMBRE_CLUB_APP} · DESCANSA</div>
                     ) : (
                       <div className="partido-equipos">
-                        <div className={`partido-equipo partido-equipo-local ${esNombreEquipoAltamira(equipoLocalTarjeta) ? "partido-equipo-club" : ""}`}>{equipoLocalTarjeta}</div>
+                        <div className={`partido-equipo partido-equipo-local ${esNombreEquipoAltamira(equipoLocalTarjeta) ? "partido-equipo-club" : ""}`}>{<EscudoOficial equipo={equipoLocalTarjeta} codigoEquipo={pt?.codEquipoLocal} size={38}/>}<span className="altamira-equipo-nombre">{equipoLocalTarjeta}</span></div>
                         <div className="partido-centro">
                           {resultadoPropioTarjeta ? (
                             <span className="partido-marcador">{resultadoPropioTarjeta}</span>
@@ -13200,7 +13138,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                             <span className="partido-vs">VS</span>
                           )}
                         </div>
-                        <div className={`partido-equipo partido-equipo-visitante ${esNombreEquipoAltamira(equipoVisitanteTarjeta) ? "partido-equipo-club" : ""}`}>{equipoVisitanteTarjeta}</div>
+                        <div className={`partido-equipo partido-equipo-visitante ${esNombreEquipoAltamira(equipoVisitanteTarjeta) ? "partido-equipo-club" : ""}`}>{<EscudoOficial equipo={equipoVisitanteTarjeta} codigoEquipo={pt?.codEquipoVisitante} size={38}/>}<span className="altamira-equipo-nombre">{equipoVisitanteTarjeta}</span></div>
                       </div>
                     )}
                     <div className="partido-fecha">

@@ -345,7 +345,7 @@ export default function PantallaDetallePartidoSeleccionado({
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 }}>
-              <EscudoEquipoDetalle nombreEquipo={equipoLocal} escudoCargado={escudoCargado} tamano={42} />
+              <EscudoEquipoDetalle nombreEquipo={equipoLocal} codigoEquipo={partido?.codEquipoLocal} escudoCargado={escudoCargado} tamano={42} />
               <div style={{ minWidth: 0 }}>
                 <div
                   style={{
@@ -442,7 +442,7 @@ export default function PantallaDetallePartidoSeleccionado({
                     VISITANTE
                   </div>
                 </div>
-                <EscudoEquipoDetalle nombreEquipo={equipoVisitante} escudoCargado={escudoCargado} tamano={42} />
+                <EscudoEquipoDetalle nombreEquipo={equipoVisitante} codigoEquipo={partido?.codEquipoVisitante} escudoCargado={escudoCargado} tamano={42} />
               </div>
             ) : (
               <div style={{ flex: 1, textAlign: 'right', fontSize: 12, color: '#93c5fd', fontWeight: 700 }}>
@@ -667,7 +667,7 @@ export default function PantallaDetallePartidoSeleccionado({
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <EscudoEquipoDetalle nombreEquipo={equipoLocal} escudoCargado={escudoCargado} tamano={20} />
+                          <EscudoEquipoDetalle nombreEquipo={equipoLocal} codigoEquipo={partido?.codEquipoLocal} escudoCargado={escudoCargado} tamano={20} />
                           <span
                             style={{
                               fontSize: 12.5,
@@ -709,7 +709,7 @@ export default function PantallaDetallePartidoSeleccionado({
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <EscudoEquipoDetalle nombreEquipo={equipoVisitante} escudoCargado={escudoCargado} tamano={20} />
+                          <EscudoEquipoDetalle nombreEquipo={equipoVisitante} codigoEquipo={partido?.codEquipoVisitante} escudoCargado={escudoCargado} tamano={20} />
                           <span
                             style={{
                               fontSize: 12.5,
@@ -741,7 +741,7 @@ export default function PantallaDetallePartidoSeleccionado({
                       }}
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-                        <EscudoEquipoDetalle nombreEquipo={nombreEquipoActual} escudoCargado={escudoCargado} tamano={36} />
+                        <EscudoEquipoDetalle nombreEquipo={nombreEquipoActual} codigoEquipo={equipoAlineacionTab==='visitante'?partido?.codEquipoVisitante:partido?.codEquipoLocal} escudoCargado={escudoCargado} tamano={36} />
                         <h4
                           style={{
                             margin: 0,
