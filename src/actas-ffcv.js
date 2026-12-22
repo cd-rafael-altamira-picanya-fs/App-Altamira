@@ -105,14 +105,14 @@ export function contarGolesMarcadorFfcv(goleadores){
  return total;
 }
 export function golesCoincidenMarcadorFfcv(goleadores,resultado){
- const m=/^(\d+)\s*[-–:]\s*(\d+)$/.exec(String(resultado||'').trim());
+ const m=/^(\d+)\s*[-–—:]\s*(\d+)$/.exec(String(resultado||'').trim());
  if(!m||!Array.isArray(goleadores?.local)||!Array.isArray(goleadores?.visitante)||[...goleadores.local,...goleadores.visitante].some(g=>!g||typeof g!=='object'||!String(g.nombre??'').trim()))return false;
  const n=contarGolesMarcadorFfcv(goleadores);
  return n.local===Number(m[1])&&n.visitante===Number(m[2]);
 }
 export function comprobarIntegridadActa(p){
  const faltan=[];
- const m=/^(\d+)\s*[-–:]\s*(\d+)$/.exec(String(p?.resultado||'').trim());
+ const m=/^(\d+)\s*[-–—:]\s*(\d+)$/.exec(String(p?.resultado||'').trim());
  if(!m)faltan.push('Marcador');
  if(p?.fuenteActa!=='Acta oficial FFCV')faltan.push('Procedencia oficial del acta');
  for(const lado of ['local','visitante']){
@@ -261,7 +261,7 @@ export function camposPendientesActaFfcv(p){
  return [...new Set(faltan)];
 }
 export function describirPendientesActaFfcv(p){
- const marcador=/^(\d+)\s*[-–:]\s*(\d+)$/.exec(String(p?.resultado||'').trim());
+ const marcador=/^(\d+)\s*[-–—:]\s*(\d+)$/.exec(String(p?.resultado||'').trim());
  const goles=contarGolesMarcadorFfcv(p?.goleadores);
  return camposPendientesActaFfcv(p).map(campo=>{
    const lado=campo.endsWith('visitante')?'visitante':'local';
@@ -299,7 +299,7 @@ export function planificarConsultasActasFfcv(jornadas,prefijo,limite,{forzar=fal
   if(!claveJ.startsWith(prefijo+'-'))continue;
   const j=Number(claveJ.slice(prefijo.length+1));if(!Number.isInteger(j)||j<1||j>limite)continue;
   for(const p of (Array.isArray(item?.partidos)?item.partidos:[])){
-   if(!['jugado','jugados','finalizado','disputado'].includes(String(p?.estado||'').toLowerCase())||estadoEspecialEncuentroFfcv(p)||!/^\d{1,2}\s*[-–:]\s*\d{1,2}$/.test(String(p?.resultado||'').trim()))continue;
+   if(!['jugado','jugados','finalizado','disputado'].includes(String(p?.estado||'').toLowerCase())||estadoEspecialEncuentroFfcv(p)||!/^\d{1,2}\s*[-–—:]\s*\d{1,2}$/.test(String(p?.resultado||'').trim()))continue;
    const codigo=String(p.codActa||'').trim();
    const registro={clave:claveJ,p,codigo};
    if(!/^\d+$/.test(codigo)){sinCodigo.push(registro);continue;}
