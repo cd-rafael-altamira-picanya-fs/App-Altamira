@@ -55,17 +55,18 @@ export function PortadaDeportivaAltamira({perfil,partidos,esEquipoClub,normaliza
   const fecha=siguiente?new Intl.DateTimeFormat('es-ES',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(siguiente.fecha.utc)):'';
   return <section className="altamira-portada-deportiva" aria-label="Resumen de inicio">
     <div className="altamira-portada-saludo"><img className="altamira-escudo-circular" src="/escudo.png" alt="" width="58" height="58"/><div><h3>{nombre?'Hola, '+nombre:'Bienvenido al club'}</h3><p>{esGestor?'Gestión del club':esTecnico?'Cuerpo técnico':categoria||'Tu espacio deportivo'}</p></div></div>
-    <div className="altamira-accesos-rapidos">{accesos.map(([id,texto,Icono])=><button type="button" key={id} onClick={()=>onAbrir(id)}><Icono size={21} aria-hidden="true"/><span>{texto}</span>{id==='avisos'&&avisosSinLeer>0&&<small aria-label={avisosSinLeer+' avisos sin leer'}>{avisosSinLeer}</small>}</button>)}</div>
     <article className="altamira-cartel-encuentro">
       <div className="altamira-cartel-cabecera"><span>Próximo partido{jugador?' de tu categoría':''}</span>{p&&<span className={String(p.categoria||'').includes('♀')?'signo-mujer':String(p.categoria||'').includes('♂')?'signo-hombre':''}>{p.categoria}</span>}</div>
       {!p?<div className="altamira-cartel-vacio"><Calendar size={28} aria-hidden="true"/><p>No hay próximos encuentros con fecha disponible{jugador?' para tu categoría':''}.</p><button type="button" onClick={()=>onAbrir('calendario')}>Consultar calendario <ArrowRight size={17} aria-hidden="true"/></button></div>:<>
-        <div className="altamira-cartel-equipos">{[[local,'Local',p.codEquipoLocal],[fuera,'Visitante',p.codEquipoVisitante]].map(([equipo,condicion,codigoEquipo],i)=><React.Fragment key={condicion}>{i===1&&<strong className="altamira-cartel-vs">VS</strong>}<div><EscudoOficial equipo={equipo} codigoEquipo={codigoEquipo} size={58}/><strong>{equipo||'Por confirmar'}</strong><small>{condicion}</small></div></React.Fragment>)}</div>
+        <div className="altamira-cartel-equipos">{[[local,'Local',p.codEquipoLocal],[fuera,'Visitante',p.codEquipoVisitante]].map(([equipo,condicion,codigoEquipo],i)=><React.Fragment key={condicion}>{i===1&&<strong className="altamira-cartel-vs">VS</strong>}<div><EscudoOficial equipo={equipo} codigoEquipo={codigoEquipo} size={72}/><strong>{equipo||'Por confirmar'}</strong><small>{condicion}</small></div></React.Fragment>)}</div>
         <div className="altamira-cartel-fecha"><Calendar size={16} aria-hidden="true"/><span>{fecha}</span><Clock size={16} aria-hidden="true"/><span>{siguiente.instante!==null?p.hora:'Hora por confirmar'}</span></div>
         {p.pabellon&&<p className="altamira-cartel-lugar"><Navigation size={15} aria-hidden="true"/>{p.pabellon}</p>}
         <BloquesCuenta restante={restanteEncuentro(siguiente.instante,ahora)}/>
         <button type="button" onClick={()=>onPartido(p)}>Ver partido <ArrowRight size={17} aria-hidden="true"/></button>
       </>}
     </article>
+    <div className="altamira-accesos-rapidos">{accesos.map(([id,texto,Icono])=><button type="button" key={id} onClick={()=>onAbrir(id)}><Icono size={21} aria-hidden="true"/><span>{texto}</span>{id==='avisos'&&avisosSinLeer>0&&<small aria-label={avisosSinLeer+' avisos sin leer'}>{avisosSinLeer}</small>}</button>)}</div>
+
   </section>;
 }
 export function RachaVisualAltamira({texto}){

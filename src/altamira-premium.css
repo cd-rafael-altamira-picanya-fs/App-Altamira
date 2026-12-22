@@ -1,0 +1,170 @@
+/* Acabado deportivo premium. Se limita a vistas y componentes deportivos.
+   No se cambian paletas de resultados, premios, copa, diplomas, dosier ni permisos. */
+@media screen {
+  html body #root .premium-encuentro-fondo {
+    position:fixed;inset:0;z-index:9999;background:#030a16eb;display:grid;place-items:center;
+    padding:clamp(7px,2.4vw,16px);box-sizing:border-box;backdrop-filter:blur(4px);
+  }
+  html body #root .premium-encuentro {
+    --premium-panel:#122b4a;--premium-gold:#f4d36a;--premium-muted:#b8cce1;
+    width:100%;max-width:680px;max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain;
+    box-sizing:border-box;border:1px solid #617c98;border-radius:20px;color:#f8fafc;background:#0b1c33;
+    box-shadow:0 24px 70px #000a;scrollbar-color:#57758d transparent;scrollbar-width:thin;
+  }
+  html body #root .premium-encuentro-cabecera {
+    position:relative;padding:clamp(12px,3vw,24px);background:
+      radial-gradient(ellipse at 2% 0%,#385e8a 0%,transparent 42%),
+      radial-gradient(ellipse at 98% 0%,#335b88 0%,transparent 42%),
+      linear-gradient(160deg,#102c51,#0b1c33 72%);
+    border-bottom:1px solid #caaa3566;
+  }
+  html body #root .premium-encuentro-superior {display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;}
+  html body #root .premium-encuentro-estado {
+    padding:5px 10px;border:1px solid #93b4d680;border-radius:999px;background:#16365e;color:#b9dafd!important;
+    font-weight:800;font-size:11px;letter-spacing:.045em;line-height:1.3;text-transform:uppercase;
+  }
+  html body #root button.premium-encuentro-cerrar {
+    display:grid;place-items:center;min-height:44px;min-width:44px;padding:0;border:1px solid #86a4c4;border-radius:12px;
+    background:#0b203b!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+  }
+  html body #root .premium-encuentro-cabecera h2 {
+    margin:6px auto 10px;color:#fff!important;text-align:center;line-height:1.22;
+    font-size:clamp(18px,4.7vw,27px);font-weight:850;max-width:34ch;overflow-wrap:break-word;
+  }
+  html body #root .premium-encuentro-meta {
+    display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;
+    color:#d5e5f5!important;font-size:clamp(12px,3vw,14px);line-height:1.4;margin:5px 0;text-align:center;
+  }
+  html body #root .premium-encuentro-meta svg {flex-shrink:0;color:#9ebbdc!important;}
+  html body #root .premium-encuentro-meta a {color:#bfdbfe!important;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;min-width:0;}
+  html body #root .premium-encuentro-lugar {margin-bottom:13px;}
+  html body #root .premium-marcador {
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(0,1fr);align-items:center;gap:clamp(5px,1.8vw,16px);min-width:0;
+    padding:clamp(10px,2.5vw,20px) clamp(6px,1.8vw,14px);border:1px solid #85a9ca60;border-radius:16px;
+    background:radial-gradient(ellipse at 15% 0%,#325278 0%,transparent 45%),radial-gradient(ellipse at 85% 0%,#325278 0%,transparent 45%),#0a1c35;
+    box-shadow:0 6px 18px #0003,inset 0 1px 0 #ffffff12;
+  }
+  html body #root .premium-marcador-equipo {display:grid;justify-items:center;align-content:start;gap:6px;min-width:0;text-align:center;}
+  html body #root .premium-marcador-equipo > :is(img,[role="img"]) {width:clamp(47px,15vw,76px)!important;height:clamp(47px,15vw,76px)!important;max-width:100%;object-fit:contain;filter:drop-shadow(0 5px 6px #0006);}
+  html body #root .premium-marcador-equipo strong {color:#fff!important;font-size:clamp(11px,3.2vw,15px);line-height:1.3;min-width:0;overflow-wrap:break-word;word-break:normal;hyphens:auto;}
+  html body #root .premium-marcador-equipo small,html body #root .premium-marcador-centro small {color:#b8cce1!important;font-size:10px;font-weight:700;letter-spacing:.035em;text-transform:uppercase;}
+  html body #root .premium-marcador-centro {display:grid;justify-items:center;gap:6px;align-self:start;margin-top:clamp(10px,3vw,20px);min-width:0;max-width:100%;text-align:center;}
+  html body #root .premium-marcador-centro > strong {max-width:100px;padding:9px 5px;color:#bed9fa!important;font-size:13px;overflow-wrap:break-word;line-height:1.2;}
+  html body #root .premium-marcador-centro.premium-marcador-jugado > strong,html body #root .premium-marcador-resultado {
+    /* Conserva los azules previos del resultado, sin alterar sus colores. */
+    background:linear-gradient(180deg,#2563eb,#1d4ed8);border:1px solid #bfdbfe80;color:#fff!important;
+    border-radius:11px;box-shadow:0 6px 16px #1d4ed84d;
+  }
+  html body #root .premium-marcador-resultado {
+    display:flex;align-items:center;justify-content:center;padding:clamp(8px,2vw,14px) clamp(6px,1.7vw,12px);gap:clamp(3px,1vw,8px);
+    font-size:clamp(18px,5.9vw,34px);font-weight:900;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums;
+  }
+  html body #root .premium-marcador-resultado span {color:#fff!important;-webkit-text-fill-color:#fff!important;}
+  html body #root .premium-marcador-resultado span:nth-child(2) {font-size:.57em;opacity:.8;}
+  html body #root .premium-encuentro-tabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:14px;}
+  html body #root .premium-encuentro-tabs button {
+    display:flex;align-items:center;justify-content:flex-start;gap:8px;min-height:44px;min-width:0;padding:8px 10px;
+    border:1px solid #6784a4;border-radius:10px;background:#112946!important;color:#e5edf8!important;
+    -webkit-text-fill-color:#e5edf8!important;line-height:1.25;font-size:clamp(11px,3vw,14px);font-weight:700;text-align:left;overflow-wrap:break-word;
+  }
+  html body #root .premium-encuentro-tabs button svg {flex:0 0 auto;color:#a6c4df!important;}
+  html body #root .premium-encuentro-tabs button[aria-pressed="true"] {background:#254971!important;border-color:#d4af37!important;color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;box-shadow:inset 0 -2px 0 #d4af37;}
+  html body #root .premium-encuentro-tabs button[aria-pressed="true"] svg {color:#f4d36a!important;}
+  html body #root .premium-encuentro-tabs button span {color:inherit!important;-webkit-text-fill-color:currentColor!important;min-width:0;}
+  html body #root .premium-encuentro-cuerpo {padding:clamp(10px,3vw,20px);min-width:0;color:#f8fafc;}
+  html body #root .premium-encuentro-info {background:#122b4a;border:1px solid #6481a0;border-radius:14px;padding:clamp(12px,3vw,18px);overflow-wrap:break-word;line-height:1.55;}
+  html body #root .premium-encuentro-info h3 {color:#f4d36a!important;font-size:18px;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid #caaa3555;}
+  html body #root .premium-encuentro-info > div {padding:5px 0;border-bottom:1px solid #b1c5db19;}
+  html body #root .premium-encuentro-info > div:last-of-type {border-bottom:0;}
+  html body #root .premium-encuentro-info strong {color:#fff!important;font-weight:750;}
+  html body #root .premium-encuentro-info a:not(.btn-primary) {color:#bfdbfe!important;}
+  html body #root .premium-encuentro-info [role="status"] {background:#192c44;border-radius:8px;padding:9px;color:#f4d36a!important;border:1px solid #caaa3566;}
+  html body #root .premium-alineacion-selector {min-height:56px;min-width:0;overflow-wrap:break-word;}
+  html body #root .premium-alineacion-selector > div {flex-wrap:wrap;justify-content:center;}
+  html body #root .premium-encuentro :is(button,a,summary):focus-visible {outline:2px solid #f4d36a;outline-offset:2px;}
+  html body #root .premium-encuentro summary {min-height:44px;display:list-item;padding:10px 0;box-sizing:border-box;}
+  /* Campo ilustrativo: las posiciones reales sólo se indican si existen en el acta. */
+  html body #root .premium-pista {min-width:0;text-align:left;color:#fff;padding-block:6px;}
+  html body #root .premium-pista h3 {font-size:16px;color:#f4d36a!important;margin:12px 0 8px;}
+  html body #root .premium-pista p {font-size:12px;color:#dbeafe!important;line-height:1.45;margin:6px 0 10px;}
+  html body #root .premium-pista-campo {position:relative;isolation:isolate;border:2px solid #a6d9cd;border-radius:14px;min-height:200px;padding:22px 10px;color:#fff;background:repeating-linear-gradient(90deg,#174d46 0%,#174d46 20%,#195b50 20%,#195b50 40%);overflow:hidden;}
+  html body #root .premium-pista-lineas {position:absolute;inset:12px;border:1px solid #ffffff94;border-radius:4px;pointer-events:none;z-index:-1;}
+  html body #root .premium-pista-lineas i {position:absolute;inset:0 auto 0 50%;border-left:1px solid #ffffff94;}
+  html body #root .premium-pista-lineas b {position:absolute;top:50%;left:50%;width:18%;aspect-ratio:1;transform:translate(-50%,-50%);border:1px solid #ffffff94;border-radius:50%;}
+  html body #root .premium-pista-lineas span,html body #root .premium-pista-lineas em {position:absolute;top:25%;bottom:25%;width:13%;border:1px solid #ffffff94;}
+  html body #root .premium-pista-lineas span {left:0;border-left:0;border-radius:0 40% 40% 0;}
+  html body #root .premium-pista-lineas em {right:0;border-right:0;border-radius:40% 0 0 40%;}
+  html body #root .premium-pista-titulares,html body #root .premium-pista-suplentes {display:flex;align-items:flex-start;justify-content:center;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:0;}
+  html body #root .premium-pista-titulares {min-height:164px;align-content:center;}
+  html body #root .premium-pista-jugador {display:flex;flex-direction:column;align-items:center;gap:6px;width:clamp(65px,20vw,112px);min-width:0;color:#fff;text-align:center;}
+  html body #root .premium-pista-dorsal {display:grid;place-items:center;width:40px;height:40px;background:#d4af37;border:2px solid #ffeea4;border-radius:50%;color:#102039!important;-webkit-text-fill-color:#102039!important;font-size:17px;font-weight:900;box-shadow:0 3px 6px #0006;}
+  html body #root .premium-pista-jugador strong {display:block;width:100%;padding:5px 3px;background:#071e32e8;border-radius:6px;font-size:11px;line-height:1.3;color:#fff!important;box-sizing:border-box;overflow-wrap:break-word;}
+  html body #root .premium-pista-suplentes {justify-content:flex-start;background:#0d223e;padding:10px;border:1px solid #6f8dab60;border-radius:12px;}
+  html body #root .premium-cronologia-lista {list-style:none;padding:0;margin:10px 0;}
+  html body #root .premium-cronologia-evento {display:grid;grid-template-columns:44px 25px minmax(0,1fr) auto;gap:7px;align-items:center;padding:10px 5px;border-bottom:1px solid #8eabc533;overflow-wrap:break-word;}
+  html body #root .premium-cronologia-minuto {color:#f4d36a!important;text-align:center;background:#0b203c;border:1px solid #caaa3566;border-radius:8px;padding:7px 3px;font-size:12px;}
+  html body #root .premium-cronologia-icono {font-size:17px;text-align:center;}
+  html body #root .premium-cronologia-evento small {color:#dbeafe!important;}
+  /* Portada y navegación: la próxima cita recibe el protagonismo. */
+  html body #root .altamira-portada-deportiva {gap:14px;}
+  html body #root .altamira-portada-saludo {padding:12px 15px;border-radius:16px;box-shadow:inset 0 1px 0 #ffffff12;}
+  html body #root .altamira-cartel-encuentro {position:relative;isolation:isolate;overflow:hidden;padding:clamp(15px,4vw,28px);border-radius:20px;background:radial-gradient(ellipse at 10% 0%,#40638a 0%,transparent 45%),radial-gradient(ellipse at 90% 0%,#30557b 0%,transparent 45%),linear-gradient(160deg,#153858,#091b33 72%);box-shadow:0 10px 24px #0004,inset 0 1px 0 #fff2;}
+  html body #root .altamira-cartel-equipos {margin-block:24px 12px;gap:8px;}
+  html body #root .altamira-cartel-equipos > div > :is(img,[role="img"]) {width:clamp(54px,17vw,80px)!important;height:clamp(54px,17vw,80px)!important;filter:drop-shadow(0 5px 7px #0006);max-width:100%;}
+  html body #root .altamira-cartel-equipos > div > strong {overflow-wrap:break-word;word-break:normal;}
+  html body #root .altamira-cartel-vs {padding:7px 9px;border-radius:9px;background:#071d35;border:1px solid #caaa3575;}
+  html body #root .altamira-cartel-cabecera {font-size:16px;}
+  html body #root .altamira-cuenta-atras > div {background:linear-gradient(170deg,#162d4d,#0a1e36);border-radius:12px;padding:10px 5px;}
+  html body #root .altamira-accesos-rapidos button {min-height:68px;border-radius:14px;background:linear-gradient(150deg,#1d3b5d,#122a47)!important;box-shadow:inset 0 1px 0 #ffffff12;}
+  html body #root .altamira-accesos-rapidos button svg {width:24px;height:24px;}
+  html body #root .altamira-nav-movil-btn.actual {box-shadow:inset 0 -2px 0 #caaa35;}
+  html body #root .altamira-nav-movil-btn:not(.actual) {border-color:transparent!important;}
+  html body #root .header-altamira-unificada .escudo-img {object-fit:contain;clip-path:circle(49.5% at 50% 50%);border-radius:50%;flex-shrink:0;}
+  html body #root .header-altamira-unificada .header-branding h1 {line-height:1.2;overflow-wrap:break-word;}
+  html body #root .header-altamira-unificada .header-subtitle {letter-spacing:.06em;}
+  html body #root .header-altamira-unificada .header-actions button {min-height:44px;}
+  html body #root .header-altamira-unificada .header-logout-btn {min-width:44px;}
+  /* Plantilla y actualidad; no se aplican reglas a las tarjetas de premios. */
+  html body #root main[data-vista-altamira="plantilla"] .ficha-tarjeta-vertical[data-genero-deportivo] {
+    border-radius:16px!important;box-shadow:0 7px 18px #0003,inset 0 1px 0 #fff1;isolation:isolate;
+  }
+  html body #root main[data-vista-altamira="plantilla"] .ficha-tarjeta-vertical[data-genero-deportivo] .avatar-circular-box {box-shadow:0 6px 16px #0005,0 0 0 4px #ffffff12;}
+  html body #root main[data-vista-altamira="plantilla"] .ficha-tarjeta-vertical[data-genero-deportivo] .player-dorsal-label {font-size:20px!important;font-weight:900;font-variant-numeric:tabular-nums;}
+  html body #root main[data-vista-altamira="plantilla"] .ficha-tarjeta-vertical[data-genero-deportivo] .player-name {line-height:1.24;overflow-wrap:break-word;}
+  html body #root main[data-vista-altamira="avisos"] .aviso-club-card {background:linear-gradient(150deg,#1b3c60,#102744)!important;border:1px solid #7795b475!important;box-shadow:0 5px 14px #0003;}
+  html body #root main[data-vista-altamira="avisos"] .aviso-club-card.aviso-club-no-leido {border-inline-start:4px solid #f4d36a!important;}
+  html body #root main[data-vista-altamira="avisos"] .aviso-club-card.aviso-club-urgente {border-inline-start:4px solid #ef4444!important;}
+  html body #root main[data-vista-altamira="avisos"] .aviso-club-cabecera {display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;}
+  html body #root main[data-vista-altamira="avisos"] .aviso-club-fecha {font-size:12px;line-height:1.4;color:#dbeafe!important;}
+  html body #root main[data-vista-altamira="avisos"] .aviso-club-mensaje {overflow-wrap:break-word;line-height:1.65;}
+  html body #root .altamira-estadisticas .altamira-estadisticas-metricas > div,html body #root .altamira-indicadores-liga .altamira-indicadores-metricas > div {background:linear-gradient(150deg,#204365,#102b4e);border-radius:15px;}
+  html body #root .premium-grafico-distribucion {display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:center;padding:12px 0;}
+  html body #root .premium-grafico-anillo {width:132px;height:132px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;box-shadow:0 6px 13px #0003;}
+  html body #root .premium-grafico-anillo-centro {width:91px;height:91px;border-radius:50%;background:#102b4e;display:grid;align-content:center;justify-items:center;line-height:1.1;gap:4px;}
+  html body #root .premium-grafico-anillo-centro strong {font-variant-numeric:tabular-nums;font-size:27px;color:#fff!important;}
+  html body #root .premium-grafico-anillo-centro small {font-size:11px;color:#dbeafe!important;}
+  html body #root .premium-grafico-distribucion .altamira-grafico-leyenda {flex:1;min-width:115px;margin:0;}
+  html body #root .altamira-indicador-carga {display:grid;gap:10px;border-radius:15px!important;box-shadow:inset 0 1px 0 #ffffff14;}
+  html body #root .altamira-indicador-carga img {border-radius:50%;clip-path:circle(49.5% at 50% 50%);object-fit:contain;}
+  @media(min-width:570px) {
+    html body #root .premium-encuentro-tabs {grid-template-columns:repeat(4,minmax(0,1fr));}
+    html body #root .premium-encuentro-tabs button {font-size:12px;padding-inline:7px;}
+    html body #root .premium-marcador-centro {margin-top:20px;}
+  }
+  @media(max-width:375px) {
+    html body #root .premium-encuentro-cabecera {padding:10px;}
+    html body #root .premium-marcador {gap:4px;padding-inline:5px;}
+    html body #root .premium-marcador-equipo strong {font-size:11px;}
+    html body #root .premium-encuentro-tabs button {padding-inline:7px;gap:5px;}
+    html body #root .premium-encuentro-tabs button svg {width:16px;height:16px;}
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    html body #root .premium-encuentro {animation:premium-entrada .18s ease-out both;}
+    html body #root :is(.premium-encuentro-tabs,.altamira-accesos-rapidos) button {transition:background .15s ease,border-color .15s ease,transform .15s ease;}
+    html body #root :is(.premium-encuentro-tabs,.altamira-accesos-rapidos) button:active {transform:scale(.98);}
+    @keyframes premium-entrada {from {opacity:0;transform:translateY(5px);}to {opacity:1;transform:translateY(0);}}
+  }
+  @media (prefers-reduced-motion:reduce) {
+    html body #root .premium-encuentro,html body #root :is(.premium-encuentro-tabs,.altamira-accesos-rapidos) button {animation:none!important;transition:none!important;}
+  }
+}

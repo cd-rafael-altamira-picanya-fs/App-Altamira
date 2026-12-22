@@ -4,6 +4,7 @@ import App from "./App.jsx";
 import "./index.css";
 import "./altamira-diseno.css";
 import "./altamira-presentacion.css";
+import "./altamira-premium.css";
 
 class AppErrorBoundary extends React.Component {
   constructor(props) {
