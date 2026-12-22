@@ -14098,14 +14098,14 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                         <span style={{fontSize:23,flexShrink:0}}>🏅</span>
                       </div>
                       <div style={{height:1,background:'#e2e8f0',margin:'9px 0'}}/>
-                      <details data-ficha-deportiva="true">
-                      <summary style={{color:'#102b4e',fontWeight:700,cursor:'pointer'}}>Ver ficha deportiva histórica</summary>
-                      <p>Categoría histórica: {j.categoria||'Sin datos'}</p>
+                      <details data-ficha-deportiva="true" style={{color:'#111827',overflowWrap:'anywhere'}}>
+                      <summary style={{color:'#102b4e',WebkitTextFillColor:'#102b4e',background:'#f1f5f9',padding:8,borderRadius:6,fontWeight:700,cursor:'pointer'}}>Ver ficha deportiva histórica</summary>
+                      <p style={{color:'#111827',WebkitTextFillColor:'#111827'}}>Categoría histórica: {j.categoria||'Sin datos'}</p>
                       <p>Dorsal: {j.dorsal||'Sin datos'}</p>
-                      <p>Temporadas con reconocimientos: {[...new Set(premios.map(p=>p.temporada).filter(Boolean))].sort().join(', ')||'Sin datos'}</p>
+                      <p style={{color:'#111827',WebkitTextFillColor:'#111827',overflowWrap:'anywhere'}}>Temporadas con reconocimientos: {[...new Set(premios.map(p=>p.temporada).filter(Boolean))].sort().join(', ')||'Sin datos'}</p>
                       <p>Reconocimientos disponibles: {premios.length}</p>
                       </details>
-                      <strong style={{fontSize:11,color:'#102b4e'}}>Reconocimientos ({premios.length})</strong>
+                      <strong style={{fontSize:11,color:'#102b4e',WebkitTextFillColor:'#102b4e',background:'#ffffff'}}>Reconocimientos ({premios.length})</strong>
                       {premios.length ? (
                         <div style={{display:'grid',gap:6,marginTop:7}}>
                           {premios.map(p=>{
