@@ -2,7 +2,7 @@ const CLAVE='altamira_deporte_publico_v1';
 const LIMITE=300;
 const texto=(v,n)=>typeof v==='string'?v.slice(0,n):'';
 export function prepararDeporteOffline(partidos){
- return (Array.isArray(partidos)?partidos:[]).filter(p=>p&&typeof p==='object'&&['jugado','jugados','finalizado','disputado','pendiente','programado'].includes(String(p.estado||'').toLowerCase())).slice(0,LIMITE).map(p=>({
+ return (Array.isArray(partidos)?partidos:[]).filter(p=>p&&typeof p==='object'&&['jugado','jugados','finalizado','disputado','pendiente','programado','por-jugar'].includes(String(p.estado||'').toLowerCase())).slice(0,LIMITE).map(p=>({
  categoria:texto(p.categoria,80),fecha:texto(p.fecha,40),hora:texto(p.hora,10),
  local:texto(p.local,120),visitante:texto(p.visitante,120),
  rival:texto(p.rival,120),condicion:texto(p.condicion,20),
