@@ -16978,7 +16978,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
     try{
       const canvas=document.createElement('canvas');canvas.width=900;canvas.height=1450;
       const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas no disponible');
-      ctx.fillStyle='#102b4e';ctx.fillRect(0,0,900,1450);ctx.strokeStyle='#caaa35';ctx.lineWidth=8;ctx.strokeRect(20,20,860,1410);
+      const fondo=ctx.createRadialGradient(450,406,0,450,725,850);fondo.addColorStop(0,'#345d87');fondo.addColorStop(.56,'#102b4e');fondo.addColorStop(1,'#08172c');ctx.fillStyle=fondo;ctx.fillRect(0,0,900,1450);ctx.strokeStyle='#caaa35';ctx.lineWidth=8;ctx.strokeRect(20,20,860,1410);ctx.save();ctx.strokeStyle='rgba(244,211,106,.35)';ctx.lineWidth=2;ctx.strokeRect(34,34,832,1382);ctx.restore();
       ctx.textAlign='center';
       const texto=(valor,y,tam=32,color='#ffffff')=>{ctx.font='bold '+tam+'px sans-serif';ctx.fillStyle=color;ctx.fillText(String(valor),450,y,810);};
       const cargar=src=>new Promise((resolve,reject)=>{const img=new Image();const limite=setTimeout(()=>{img.onload=null;img.onerror=null;reject(new Error('Tiempo de carga de imagen agotado'));},12000);img.onload=()=>{clearTimeout(limite);resolve(img);};img.onerror=()=>{clearTimeout(limite);reject(new Error('No se pudo cargar la imagen'));};img.src=src;});
