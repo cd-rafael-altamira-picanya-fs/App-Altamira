@@ -435,7 +435,7 @@ function ClubSelect({ children, value: valorControlado, defaultValue, onChange, 
         <span className="club-select-chevron" aria-hidden="true">⌄</span>
       </button>
       {abierto && !props.disabled && (
-        <div id={props.id ? `${props.id}-opciones` : undefined} className="club-select-menu" role="listbox" aria-label={props['aria-label'] || 'Opciones'}>
+        <div id={props.id ? `${props.id}-opciones` : undefined} className="club-select-menu" style={{position:"fixed",top:"50%",left:"50%",transform:"translate(-50%,-50%)",width:"min(92vw,480px)",maxHeight:"min(65dvh,520px)",overflowY:"auto",overscrollBehavior:"contain",zIndex:12500,boxSizing:"border-box",margin:0}} role="listbox" aria-label={props['aria-label'] || 'Opciones'}>
           {opciones.map((opcion) => (
             <button
               key={opcion.value}
