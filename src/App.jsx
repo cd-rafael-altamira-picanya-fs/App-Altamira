@@ -14489,7 +14489,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   const telJugador = limpiarTelefono(j.telefono || '');
                   const edadJugador = normalizarEdad(j.edad || '');
                   return (
-                    <div key={j.id} className="card player-row">
+                    <div key={j.id} className="card ficha-tarjeta-vertical" style={{display:"block",minWidth:0,maxWidth:"100%"}} onClick={abrirFichaDesdeTarjeta}>
                       <div className="player-info">
                         <div className="player-avatar-col">
                           <AvatarCircular src={j.foto} alt={j.nombre} letra={j.nombre?.[0] || 'J'} tamano={46} />
@@ -14517,6 +14517,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                           <Trash2 size={14} />
                         </button>
                       )}
+                    {renderFichaCompartida(j)}
                     </div>
                   );
                 })}
