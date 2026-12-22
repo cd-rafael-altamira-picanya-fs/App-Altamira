@@ -2280,6 +2280,7 @@ export default async function handler(req, res) {
       if (!config) return res.status(400).json({error:'El apartado solicitado no es válido.'});
       // El acceso ya está limitado a las tres identidades de gestión verificadas.
       const registroId = String(req.body?.registroId || '').trim();
+      if (registroId && !/^[a-zA-Z0-9_-]{1,180}$/.test(registroId)) return res.status(400).json({error:'El identificador del registro no es válido.'});
       const ref = registroId && /^[a-zA-Z0-9_-]{1,180}$/.test(registroId) ? db.collection(config.collection).doc(registroId) : null;
       if (req.body.action === 'recuperar-registro-directiva') {
         if (!ref) return res.status(400).json({error:'El registro seleccionado no es válido.'});
