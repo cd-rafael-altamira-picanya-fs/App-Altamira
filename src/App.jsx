@@ -13410,7 +13410,15 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   });
                 });
               });
+              const clavesAgendaVistas = new Set();
               const agendaGeneral = [...listaCalendario, ...eventosCalendario, ...entrenamientosCalendario]
+                .filter(item => {
+                  if (item.id == null || String(item.id).trim() === '') return true;
+                  const clave = JSON.stringify([item.tipoAgenda, item.categoria || '', String(item.id)]);
+                  if (clavesAgendaVistas.has(clave)) return false;
+                  clavesAgendaVistas.add(clave);
+                  return true;
+                })
                 .sort((a, b) => a.fechaCalendario - b.fechaCalendario || a.horaAgenda.localeCompare(b.horaAgenda,'es',{numeric:true}));
               const agendaFiltrada = agendaGeneral.filter(item => calendarioFiltroTipo === 'todos' || item.tipoAgenda === (calendarioFiltroTipo === 'partidos' ? 'partido' : calendarioFiltroTipo === 'entrenamientos' ? 'entrenamiento' : 'evento'));
               const formatoFechaCalendario = fecha => fecha.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
