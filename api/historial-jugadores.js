@@ -3188,6 +3188,21 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true});
     }
 
+    if(req.method==='POST'&&req.body?.action==='cuentas-vinculables'){
+      const user=await authorizeAttendance(req,auth,true);
+      if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
+      const id=cleanPartidoId(req.body?.jugadorId);
+      if(!id)return res.status(400).json({error:'Ficha no válida.'});
+      const ficha=(await db.collection('plantilla').doc(id).get()).data();
+      if(!ficha)return res.status(404).json({error:'Ficha no disponible.'});
+      const normal=x=>String(x||'').trim().normalize('NFC').toLowerCase();
+      if(!normal(ficha.correo))return res.status(200).json({ok:true,cuentas:[],motivo:'La ficha oficial no tiene correo electrónico.'});
+      const snap=await db.collection('perfiles').where('rol','==','Jugador').limit(1001).get();
+      if(snap.size>1000)return res.status(409).json({error:'Demasiadas fichas; requiere revisión.'});
+      const cuentas=snap.docs.filter(d=>{const p=d.data();return p.authUid&&normal(p.nombre)===normal(ficha.nombre)&&normal(p.correo)===normal(ficha.correo)&&convocatoriaCompatible(ficha,p);}).map(d=>{const p=d.data();return {id:d.id,nombre:p.nombre,categoria:p.categoria,correo:p.correo};});
+      return res.status(200).json({ok:true,cuentas,motivo:cuentas.length?'':'No hay cuentas con nombre, correo y categoría coincidentes.'});
+    }
+
     if (req.method === 'POST' && req.body?.action === 'vincular-ficha-convocatoria') {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error || !esGestionCompartida(user.management?.profileId)) return res.status(403).json({error:'Solo Directiva.'});
