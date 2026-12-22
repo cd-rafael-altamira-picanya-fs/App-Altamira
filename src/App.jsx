@@ -11202,7 +11202,8 @@ export default function App() {
         String(partido.visitante || '').trim().toLowerCase() !== 'descansa'
       )
       .map((partido) => ({ ...partido, fechaPanel: parsearFechaPanel(partido.fecha) }))
-      .filter((partido) => !partido.fechaPanel || partido.fechaPanel >= hoy)
+      // Conservar encuentros pendientes vencidos hasta recibir confirmación federativa.
+      .filter((partido) => !/cancelad|anulad/i.test(String(partido.estadoFederativoOriginal || '')))
       .sort((a, b) => {
         if (!a.fechaPanel && !b.fechaPanel) return 0;
         if (!a.fechaPanel) return 1;
