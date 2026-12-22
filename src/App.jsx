@@ -7327,6 +7327,7 @@ export default function App() {
     }
     return 'default';
   });
+  const [preferenciaAlertasMovil, setPreferenciaAlertasMovil] = useState(() => { try { const v=localStorage.getItem('cdra_preferencia_alertas_dispositivo'); return ['todas','urgentes','ninguna'].includes(v)?v:'todas'; } catch { return 'todas'; } });
   const [alertaAvisoEntrante, setAlertaAvisoEntrante] = useState(null);
   const [alertaSistema, setAlertaSistema] = useState(null);
   const [dialogoClub, setDialogoClub] = useState(null);
@@ -9298,7 +9299,7 @@ export default function App() {
       autor: avisoObj.autor || 'Directiva / Entrenador'
     });
 
-    if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+    if (preferenciaAlertasMovil !== 'ninguna' && (preferenciaAlertasMovil !== 'urgentes' || avisoObj.urgente === true) && typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
       try {
         const prefijo = avisoObj.urgente ? '🚨 URGENTE · ' : '🔔 ';
         const noti = new Notification(`${prefijo}Nuevo aviso del club`, {
@@ -9314,7 +9315,7 @@ export default function App() {
       } catch {
       }
     }
-  }, []);
+  }, [preferenciaAlertasMovil]);
 
   const solicitarPermisoNotificacionesMovil = async () => {
     if (typeof window === 'undefined' || !('Notification' in window)) {
@@ -14605,6 +14606,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     <ExternalLink size={14} /> Conectar Gmail
                   </button>
                 )}
+                <label style={{fontSize:12,color:'#cbd5e1'}}>Alertas del sistema en este dispositivo <select aria-label="Preferencia de alertas del sistema" value={preferenciaAlertasMovil} onChange={e=>{const v=e.target.value;setPreferenciaAlertasMovil(v);try{localStorage.setItem('cdra_preferencia_alertas_dispositivo',v);}catch{}}}><option value="todas">Todas</option><option value="urgentes">Solo urgentes</option><option value="ninguna">Desactivadas</option></select></label>
                 {permisoNotifMovil !== 'granted' && (
                   <button type="button" className="subtab" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:5,whiteSpace:"normal",minWidth:0,userSelect:"none"}} onClick={solicitarPermisoNotificacionesMovil}>
                     <Bell size={14} /> Activar alertas móvil
