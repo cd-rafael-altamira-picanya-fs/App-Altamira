@@ -17016,9 +17016,9 @@ function ComprobadorCarnetAltamira(){
   return <section className="card" aria-label="Validación privada de carnets">
     <h3 className="info-card-title">Validar carnet digital</h3>
     <p>Escanea el QR con el lector de tu móvil y copia aquí el código completo.</p>
-    <form onSubmit={comprobar}>
-      <label>Código QR del carnet<input type="text" value={codigo} maxLength={100} autoComplete="off" spellCheck={false} required disabled={cargando} onChange={e=>{setCodigo(e.target.value);setResultado(null);setError('');}} placeholder="ALTAMIRA:CARNET:v1:…"/></label>
-      <button type="submit" className="subtab" disabled={cargando||!codigo.trim()}>{cargando?'Comprobando…':'Comprobar carnet'}</button>
+    <form onSubmit={comprobar} className="form-box" style={{display:"grid",gap:12,minWidth:0}}>
+      <label style={{display:"grid",gap:6,minWidth:0}}>Código QR del carnet<input className="field-input" style={{width:"100%",minWidth:0,boxSizing:"border-box"}} type="text" value={codigo} maxLength={100} autoComplete="off" spellCheck={false} required disabled={cargando} onChange={e=>{setCodigo(e.target.value);setResultado(null);setError('');}} placeholder="ALTAMIRA:CARNET:v1:…"/></label>
+      <button type="submit" className="btn-primary" style={{width:"100%",minHeight:44}} disabled={cargando||!codigo.trim()}>{cargando?'Comprobando…':'Comprobar carnet'}</button>
     </form>
     {error&&<p role="alert">{error}</p>}
     {resultado&&<div role="status" style={{marginTop:12,color:resultado.valido?'#86efac':'#fca5a5'}}>
