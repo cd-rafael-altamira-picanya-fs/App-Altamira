@@ -4655,10 +4655,13 @@ function obtenerActaRespaldoPorCategoria(partido) {
   // Las actas de Benjamín se consultan también desde este respaldo fijo,
   // igual que Juvenil y Promoción Valenta. Así no dependen de que el
   // partido guardado anteriormente en el móvil ya tuviera el acta enlazada.
-  if (cat.includes('benjam')) return ACTAS_CAPTURAS_FFCV[fecha] || null;
-  if (cat.includes('alevin')) return ACTAS_ALEVIN_APP_FFCV[fecha] || null;
-  if (cat.includes('juvenil')) return ACTAS_JUVENIL_APP_FFCV[fecha] || null;
-  return obtenerActaValentaRespaldo(partido);
+  const respaldo = cat.includes('benjam') ? ACTAS_CAPTURAS_FFCV[fecha] : cat.includes('alevin') ? ACTAS_ALEVIN_APP_FFCV[fecha] : cat.includes('juvenil') ? ACTAS_JUVENIL_APP_FFCV[fecha] : obtenerActaValentaRespaldo(partido);
+  if (!respaldo) return null;
+  const codigo = url => String(url || '').match(/[?&]cod_partido=(\d+)/i)?.[1] || '';
+  const oficial = codigo(partido?.urlPartido);
+  const archivado = codigo(respaldo.urlPartido);
+  if (oficial && archivado && oficial !== archivado) return null;
+  return respaldo;
 }
 
 // Combina listas de goleadores de distintas fuentes sin perder anotaciones
@@ -5862,7 +5865,7 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
     // Si la respuesta de sincronización no trae alineaciones, recuperamos el
     // acta oficial ya archivada por categoría y fecha. Así una sincronización
     // parcial no hace desaparecer titulares, suplentes ni cuerpo técnico.
-    const actaRespaldo = obtenerActaRespaldoPorCategoria({ categoria: categoriaActiva || cat, fecha });
+    const actaRespaldo = obtenerActaRespaldoPorCategoria({ ...previo, ...raw, categoria: categoriaActiva || cat, fecha });
     const actaLocalEntrante =
       !esDescanso
         ? fusionarActasEquipo(
