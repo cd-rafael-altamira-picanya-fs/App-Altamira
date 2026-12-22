@@ -13950,6 +13950,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             </div>}
             <React.Suspense fallback={<IndicadorCarga texto="Cargando Hall of Fame…"/>}>
               {['inicio','premios-misiones','premios-familia'].includes(vistaPremios)&&<PremiosHallOfFame temporada={medallasDatos.temporadaActual} vista={vistaPremios} onNavegar={abrirVistaPremios} puedeGestionar={gestionPremiosVisible}/>}
+              {vistaPremios==='premios-colectivos'&&<TarjetasColectivasCompartibles temporada={medallasDatos.temporadaActual}/>}
               {vistaPremios==='premios-colectivos'&&<PremiosColectivos resultados={resultadosFfcv} temporada={medallasDatos.temporadaActual} puedePrepararArenga={Boolean(puedePublicarAvisos)} puedeGestionarRetos={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))} plantillaRetos={plantilla} partidosRetos={partidosEstadisticos}/>}
               {vistaPremios==='premios-gestion'&&gestionPremiosVisible&&<VidaAltamira key={String(perfil.gestionProfileId)+'-'+medallasDatos.temporadaActual} temporadaActual={medallasDatos.temporadaActual} gestion plantilla={plantilla} partidos={partidosLista}/>}
             </React.Suspense>
@@ -17315,4 +17316,24 @@ function ControlCalidadFFCV({partidos,jugadores,categorias}){
  <p>{encuentros.length} encuentros disponibles para revisión.</p>
  {informe.map(({titulo,filas})=><details key={titulo}><summary>{titulo} ({filas.length})</summary>{filas.length?filas.map((p,i)=><p key={i}>{p.categoria} · {p.rival||'Rival pendiente'} · {p.fecha||'Fecha pendiente'} · Acta {p.acta||'sin código'}</p>):<p>Sin coincidencias en los encuentros revisados.</p>}</details>)}
  <button type="button" onClick={descargar}>Descargar informe de controles e historial</button></details>;
+}
+
+function TarjetasColectivasCompartibles({temporada}){
+ const [categoria,setCategoria]=React.useState('Benjamín');
+ const [archivo,setArchivo]=React.useState(null);
+ const [estado,setEstado]=React.useState('');
+ const [ocupado,setOcupado]=React.useState(false);
+ const temporadaTexto=String(temporada||'').replace(/^(20\d{2})[-/](\d{2})$/,'$1/20$2').replace(/^(20\d{2})-(20\d{2})$/,'$1/$2');
+ const preparar=async()=>{
+  setOcupado(true);setArchivo(null);setEstado('');
+  try{const m=await import('./tarjeta-deportiva-publica.js');setArchivo(await m.generarTarjetaDeportiva({categoria,temporada:temporadaTexto,logro:'esfuerzo'}));setEstado('Tarjeta preparada.');}
+  catch{setEstado('No se pudo preparar la tarjeta.');}finally{setOcupado(false);}
+ };
+ return <section className="card" style={{background:'#0b1930',color:'#fff',border:'1px solid #d4af37'}}>
+  <h3 style={{color:'#d4af37'}}>Tarjetas deportivas del equipo</h3>
+  <label>Categoría <select value={categoria} disabled={ocupado} onChange={e=>{setCategoria(e.target.value);setArchivo(null);setEstado('');}}>{['Benjamín','Alevín','Juvenil','Promoción Valenta','Copa Valenta'].map(c=><option key={c}>{c}</option>)}</select></label>
+  <button type="button" className="subtab" disabled={ocupado} onClick={preparar}>Preparar tarjeta</button>
+  {archivo&&<button type="button" className="subtab" onClick={async()=>{try{const m=await import('./tarjeta-deportiva-publica.js');const r=await m.compartirTarjetaDeportiva(archivo);setEstado(r==='cancelada'?'Compartición cancelada.':r==='compartida'?'Compartición solicitada.':'Descarga solicitada.');}catch{setEstado('No se pudo compartir la tarjeta.');}}}>Compartir o descargar PNG</button>}
+  <p role="status">{estado}</p><small>Reconocimiento colectivo sin nombres ni fotografías.</small>
+ </section>;
 }
