@@ -2328,6 +2328,9 @@ function normalizarCategoria(cat) {
     .replace(/\s+/g, ' ')
     .trim();
 
+  // Unificar las denominaciones valencianas de las categorías escolares.
+  if (categoria === 'benjami') categoria = 'benjamin';
+  if (categoria === 'alevi') categoria = 'alevin';
   // En registros antiguos Valenta podía aparecer abreviado, sin "Promoción".
   if (categoria === 'valenta' || categoria === 'promocion valenta') {
     categoria = 'promocion valenta';
