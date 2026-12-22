@@ -1,3 +1,4 @@
+import ClubSelect from './ClubSelect.jsx';
 import React,{useState,useRef} from 'react';
 import {auth} from '../firebase';
 import CentroFamilias from './CentroFamilias';
@@ -41,7 +42,7 @@ export default function PortalFamilias({categoria,partidos,avisos,gestion,abrir,
  return <details onToggle={e=>setAbierto(e.currentTarget.open)}><summary>Espacio de familias</summary>{abierto&&<>
  <h3>Mi resumen familiar</h3><p>{categoria||'Categoría pendiente'} · {agenda.filter(p=>p.estado==='por-jugar').length} partidos pendientes · {visibles.length} avisos familiares visibles</p>
  <details><summary>Información y avisos</summary><CentroFamilias puedeVer categoriasPermitidas={categorias} avisos={visibles}/><button type="button" onClick={()=>abrir('avisos')}>Ver noticias del club</button></details>
- <details><summary>Preferencias de avisos</summary><label>Mostrar en este dispositivo <select value={filtro} onChange={e=>{const v=e.target.value;setFiltro(v);try{localStorage.setItem(clave,v);}catch{setEstado('Preferencia aplicada solo en esta sesión.');}}}>{['Todos','Club','Mi categoría'].map(v=><option key={v}>{v}</option>)}</select></label></details>
+ <details><summary>Preferencias de avisos</summary><label>Mostrar en este dispositivo <ClubSelect value={filtro} onChange={e=>{const v=e.target.value;setFiltro(v);try{localStorage.setItem(clave,v);}catch{setEstado('Preferencia aplicada solo en esta sesión.');}}}>{['Todos','Club','Mi categoría'].map(v=><option key={v}>{v}</option>)}</ClubSelect></label></details>
  <details><summary>Agenda familiar</summary><AgendaFamiliar puedeVer categoriasPermitidas={categorias} actividades={agenda}/><button type="button" onClick={()=>abrir('calendario')}>Abrir calendario completo</button></details>
  <details><summary>Confirmar asistencia</summary><p>Selecciona el encuentro para consultar las opciones de tu perfil.</p><button type="button" onClick={()=>abrir('calendario')}>Elegir encuentro</button></details>
  <details><summary>Desplazamientos</summary><GuiaDesplazamientosFamilias puedeVer categoriasPermitidas={categorias} partidos={agenda}/></details>
