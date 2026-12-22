@@ -15821,7 +15821,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     </div>
                   ) : areaDirectivaActual ? (
                     <div className="directiva-area-management" style={{marginTop:14,display:'grid',gap:12}}>
-                      <form onSubmit={guardarRegistroAreaDirectiva} className={`form-box directiva-area-form ${perfilSubtab === 'directiva-cuotas' ? 'directiva-cuotas-form' : perfilSubtab === 'directiva-inventario' ? 'directiva-inventario-form' : ''}`} style={{display:'grid',gap:10,border:'1px solid rgba(202,170,53,.35)',borderRadius:12,padding:12}}>
+                      <form onSubmit={guardarRegistroAreaDirectiva} className={`form-box directiva-area-form ${perfilSubtab === 'directiva-cuotas' ? 'directiva-cuotas-form' : perfilSubtab === 'directiva-inventario' ? 'directiva-inventario-form' : perfilSubtab === 'directiva-colaboradores' ? 'directiva-colaboradores-form' : ''}`} style={{display:'grid',gap:10,border:'1px solid rgba(202,170,53,.35)',borderRadius:12,padding:12}}>
                         <strong style={{color:'#000000',WebkitTextFillColor:'#000000'}}>{editandoRegistroArea ? 'Editar registro' : 'Nuevo registro'}</strong>
                         {areaDirectivaActual.campos.map(campo => (
                           <label key={campo.key} style={{display:'grid',gap:5,fontSize:13}}>
@@ -16162,7 +16162,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   <small>El selector de hijos permanece deshabilitado hasta que se implanten y comprueben los permisos individuales del servidor.</small>
                 </details>}
                 {sesionIniciada && !perfil?.gestionProfileId && perfil?.authUid && <EquiposFavoritosAltamira key={perfil.authUid} uid={perfil.authUid}/>}
-                <details className="card" style={{padding:14,border:'1px solid rgba(202,170,53,.45)'}}>
+                <details className="card altamira-privacidad-perfil" style={{padding:14,border:'1px solid rgba(202,170,53,.45)'}}>
                   <summary style={{color:'#f4d36a',fontWeight:800}}>Privacidad y protección de datos</summary>
                   <p><strong>Información provisional · pendiente de validación por el club</strong></p>
                   <section style={{padding:10,border:'1px solid rgba(202,170,53,.35)',borderRadius:8}}>
