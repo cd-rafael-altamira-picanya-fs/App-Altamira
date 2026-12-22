@@ -7799,7 +7799,7 @@ export default function App() {
         return;
       }
       const objetivo = evento.target;
-      if (objetivo.closest('.bottom-nav, input, textarea, select, button, a, [data-no-swipe], .table-wrap, .carousel, .horizontal-scroll')) {
+      if (!objetivo?.closest || objetivo.closest('.bottom-nav, input, textarea, select, button, a, [data-no-swipe], .table-wrap, .carousel, .horizontal-scroll')) {
         objetivoInicio = null;
         return;
       }
@@ -7818,7 +7818,7 @@ export default function App() {
       const diferenciaX = evento.changedTouches[0].clientX - inicioX;
       const diferenciaY = evento.changedTouches[0].clientY - inicioY;
       objetivoInicio = null;
-      if (Math.abs(diferenciaX) < 65 || Math.abs(diferenciaY) > 85) return;
+      if (Math.abs(diferenciaX) < 65 || Math.abs(diferenciaY) > 85 || Math.abs(diferenciaX) <= Math.abs(diferenciaY)) return;
 
       const indiceActual = pestañasDeslizables.indexOf(tab);
       if (indiceActual < 0) return;
