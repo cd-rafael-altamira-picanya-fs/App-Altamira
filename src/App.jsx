@@ -13045,7 +13045,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   return <div><div className="card empty-state-card">No hay próximos partidos para consultar las respuestas de {String(categoriaActiva || 'esta categoría')}.</div>{renderControlRegistroAsistencia()}</div>;
                 }
                 return (
-                  <div className="control-asistencia-lista" style={{ display: 'grid', gap: 12, marginTop: 12 }}>
+                  <div className="control-asistencia-lista" style={{ display: 'grid', gap: 12, marginTop: 12 }}><style>{`@media screen{.control-asistencia-lista{min-width:0;font-variant-numeric:tabular-nums}.control-asistencia-lista article.card{min-width:0;overflow-wrap:break-word}.control-asistencia-lista summary{padding:10px 0;min-height:44px;box-sizing:border-box;cursor:pointer}.control-asistencia-lista .btn-rsvp{min-height:44px}.control-asistencia-lista [role=progressbar]{border:1px solid rgba(255,255,255,.25)}.control-asistencia-lista summary:focus-visible{outline:2px solid #f4d36a;outline-offset:2px}}`}</style>
                     <div className="info-card-sub">Vista compartida para Directiva y entrenadores. Las respuestas se consultan desde el servidor del club.</div>
                     {renderControlRegistroAsistencia()}
                     <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>
