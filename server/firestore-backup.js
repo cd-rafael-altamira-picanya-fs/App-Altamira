@@ -47,7 +47,7 @@ function decodificarCopiaFirestore(value, depth = 0) {
       if (!Array.isArray(value.v)) return invalid();
       const entries = [], keys = new Set();
       for (const pair of value.v) {
-        if (!Array.isArray(pair) || pair.length !== 2 || typeof pair[0] !== 'string' || keys.has(pair[0])) return invalid();
+        if (!Array.isArray(pair) || pair.length !== 2 || typeof pair[0] !== 'string' || keys.has(pair[0]) || Buffer.from(pair[0],'utf8').toString('utf8') !== pair[0]) return invalid();
         keys.add(pair[0]);
         entries.push([pair[0],decodificarCopiaFirestore(pair[1],depth+1)]);
       }
