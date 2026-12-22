@@ -5772,7 +5772,7 @@ function fusionarPartidosFfcv(actuales, entrantes, categoriaActiva) {
   };
   const claveNaturalPartido = (pt, categoriaRespaldo) => {
     const categoria = normalizarCategoria(pt?.categoria || categoriaRespaldo);
-    const fecha = String(pt?.fecha || '').trim();
+    const fecha = fechaOficialFfcv(pt?.fecha) || String(pt?.fecha || '').trim();
     const rival = slugBase(pt?.rival || '');
     const condicion = slugBase(pt?.condicion || '');
     return categoria && fecha && rival && condicion ? `${categoria}|fecha:${fecha}|${rival}|${condicion}` : '';
