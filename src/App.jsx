@@ -10635,7 +10635,10 @@ export default function App() {
     const grupos = new Map();
     for(const p of plantilla){
       if(!p?.id || !p.nombre || !p.categoria || esRolSinDorsal(p.rol)) continue;
-      const clave = normalizarCategoria(p.categoria)+'|'+normal(p.nombre);
+      const nombreNormalizado=normal(p.nombre);
+      const categoriaNormalizada=normalizarCategoria(p.categoria);
+      if(!nombreNormalizado||!categoriaNormalizada)continue;
+      const clave = categoriaNormalizada+'|'+nombreNormalizado;
       if(!grupos.has(clave)) grupos.set(clave,[]);
       grupos.get(clave).push(p);
     }
@@ -13847,7 +13850,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
           </div>
         )}
 
-        {tab === 'premios' && puedeGestionarAlaYGoles && (()=>{const grupos=auditoriaIdentidadFfcv();return <details className="card"><summary>Revisión de identidades deportivas · {grupos.length} posibles duplicados</summary><p>Comprobación de nombres completos normalizados por categoría. No fusiona ni elimina registros.</p>{grupos.map((g,i)=><div key={i}><strong>{g[0].nombre} · {g[0].categoria}</strong><p>{g.map(p=>'Dorsal '+(p.dorsal||'sin asignar')+' · ID '+p.id).join(' / ')}</p></div>)}</details>})()}
+        {['premios','plantilla'].includes(tab) && puedeGestionarAlaYGoles && (()=>{const grupos=auditoriaIdentidadFfcv();return <details className="card"><summary>Revisión de identidades deportivas · {grupos.length} posibles duplicados</summary><p>Comprobación de nombres completos normalizados por categoría. No fusiona ni elimina registros.</p>{grupos.map((g,i)=><div key={i}><strong>{g[0].nombre} · {g[0].categoria}</strong><p>{g.map(p=>'Dorsal '+(p.dorsal||'sin asignar')+' · ID '+p.id).join(' / ')}</p></div>)}</details>})()}
         {tab === 'premios' && (
           <section className="medallas-club-section premios-navegacion" onClick={e=>{
             const enlace=e.target.closest?.('a[href^="#premios-"]');
