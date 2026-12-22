@@ -4918,3 +4918,12 @@ html, body, #root {
   html { scroll-behavior: auto !important; }
   .plantilla-category-chevron.open { transform: rotate(180deg) !important; }
 }
+
+/* Adaptación móvil de filas de jugadores y tablas, sin afectar a diplomas impresos. */
+@media screen and (max-width:600px) {
+  .player-row { min-width: 0; flex-wrap: wrap; }
+  .player-row .player-info { min-width: 0; flex: 1 1 180px; }
+  .player-row .player-avatar-col { flex-shrink: 0; }
+  .player-row :is(.player-name,.player-sub,.player-phone) { min-width: 0; overflow-wrap: anywhere; line-height: 1.4; }
+  .table-wrap, .league-table-wrap { min-width: 0; max-width: 100%; overflow-x: auto; }
+}
