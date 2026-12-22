@@ -3707,7 +3707,7 @@ button.admin-btn {
   min-width: 0;
   max-width: 100%;
   white-space: normal !important;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   word-break: normal;
   line-height: 1.2;
 }
@@ -4832,4 +4832,15 @@ html, body, #root {
 @media screen {
   html body { background: linear-gradient(135deg,#c5d1df 0%,#aebfd1 52%,#9eafc3 100%) fixed !important; }
   html body #root { background: transparent !important; }
+}
+
+/* Controles de navegación: foco perceptible sin cambiar colores de asistencia ni premios. */
+@media screen {
+  :is(.category-bar, .subtabs, .section-switcher) > button:focus-visible {
+    outline: 2px solid #f4d36a;
+    outline-offset: -3px;
+  }
+  :is(.category-bar, .subtabs, .section-switcher) > button {
+    min-height: 44px;
+  }
 }
