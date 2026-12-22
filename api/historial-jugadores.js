@@ -3487,6 +3487,7 @@ export default async function handler(req, res) {
     if (req.method === 'POST' && req.body?.action === 'asistencia') {
       const user = await authorizeAttendance(req, auth, false);
       if (user.error) return res.status(403).json({ error: user.error });
+      if (!(await perteneceClubPremios(db,user))) return res.status(403).json({error:'La cuenta debe estar vinculada a un jugador del club o a un perfil de gestión autorizado.'});
       const partidoId = cleanPartidoId(req.body?.partidoId);
       const estado = String(req.body?.estado || '');
       if (!partidoId || !['si', 'no'].includes(estado)) {
@@ -3496,7 +3497,7 @@ export default async function handler(req, res) {
       const id = createHash('sha256').update(`${partidoId}:${user.actorKey}`).digest('hex');
       const aceptada = await db.runTransaction(async tx => {
         const partido = await tx.get(db.collection('partidos').doc(partidoId));
-        if (['aplazado', 'suspendido', 'cancelado'].includes(partido.data()?.estadoFederativoEspecial)) return false;
+        if (/aplaz|suspend|cancel|anulad|descans/i.test([partido.data()?.estadoFederativoEspecial,partido.data()?.estadoFederativoOriginal,partido.data()?.estado].join(' '))) return false;
         tx.set(db.collection('asistencias_partidos').doc(id), {
           partidoId,
           actorKey: user.actorKey,
