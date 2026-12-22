@@ -217,6 +217,20 @@ export default async function handler(req, res) {
       return res.status(resultado.ok?200:resultado.error?500:409).json(resultado.ok?{ok:true}:{error:resultado.error||'Recordatorio no disponible.',motivo:resultado.motivo});
     }
 
+    if (req.body?.accion === 'registrar_cambio_partido') {
+      const proyecto = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || '{}').project_id;
+      if (proyecto !== 'altamira-pruebas' || process.env.VERCEL_ENV !== 'preview' || process.env.VERCEL_GIT_COMMIT_REF !== 'pruebas' || !esGestionCompartida(sesionGestion.profileId)) return res.status(403).json({error:'Registro limitado a gestión de pruebas.'});
+      const {id,categoria,titulo,mensaje,encuentroId} = req.body;
+      if (!/^cambio_[a-f0-9]{64}$/.test(id || '') || ![categoria,titulo,mensaje,encuentroId].every(v=>typeof v==='string' && v.trim()) || categoria.length>100 || titulo.length>180 || mensaje.length>4000 || encuentroId.length>200 || !encuentroId.startsWith(categoria+'|')) return res.status(400).json({error:'Cambio no válido.'});
+      const ref = adminDb.collection('avisos_cambios_pendientes').doc(id);
+      const creado = await adminDb.runTransaction(async tx=>{
+        if ((await tx.get(ref)).exists) return false;
+        tx.create(ref,{categoria,titulo,mensaje,encuentroId,estado:'pendiente_revision',autorUid:decoded.uid,createdAt:FieldValue.serverTimestamp()});
+        return true;
+      });
+      return res.status(200).json({ok:true,duplicado:!creado});
+    }
+
     const avisoId = String(req.body?.avisoId || '').trim();
     const titulo = String(req.body?.titulo || '').trim().slice(0, 180);
     const mensaje = String(req.body?.mensaje || '').trim().slice(0, 12000);
