@@ -9567,7 +9567,7 @@ export default function App() {
       edad: edadLimpia,
       goles: existente?.goles ?? 0,
       ...(incluirFoto ? { foto: perfilDatos.foto || '' } : {}),
-      createdAt: serverTimestamp()
+      ...(!existente ? { createdAt: serverTimestamp() } : {})
     };
 
     const sinDuplicado = plantilla.filter((j) => j.id !== idJugador);
