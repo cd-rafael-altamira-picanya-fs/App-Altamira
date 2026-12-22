@@ -312,7 +312,18 @@ export default async function handler(req, res) {
     reservaPropia = true;
     const perfilesSnap = await adminDb.collection('perfiles').get();
     const perfilesDestino = perfilesSnap.docs.map(doc => doc.data()).filter(p => !categoriaDestino || (p.rol === 'Jugador' && p.categoria === categoriaDestino));
-    const destinatarios = [...new Set(perfilesDestino
+    // Los cambios deportivos solo se envían a identidades verificadas y vinculadas.
+    const perfilesVerificados=[];
+    if(categoriaDestino){
+      for(const perfil of perfilesDestino){
+        if(typeof perfil.authUid!=='string'||!perfil.authUid||perfil.baja===true||perfil.activo===false)continue;
+        try{
+          const cuenta=await adminAuth.getUser(perfil.authUid);
+          if(!cuenta.disabled&&cuenta.emailVerified&&normalizarCorreo(cuenta.email)===normalizarCorreo(perfil.correo))perfilesVerificados.push(perfil);
+        }catch(error){if(error?.code!=='auth/user-not-found')throw error;}
+      }
+    }else perfilesVerificados.push(...perfilesDestino);
+    const destinatarios = [...new Set(perfilesVerificados
       .map(perfil => normalizarCorreo(perfil.correo))
       .filter(email => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))];
 
@@ -357,7 +368,7 @@ export default async function handler(req, res) {
           const {getMessaging}=await import('firebase-admin/messaging');
           const {enviarPushPruebas}=await import('../server/envio-push-pruebas.js');
           const app=getApps().find(a=>a.name==='altamira-push-pruebas')||initializeApp({credential:cert(cuenta),projectId:'altamira-pruebas'},'altamira-push-pruebas');
-          const uids=[...new Set(perfilesDestino.filter(p=>p.rol==='Jugador'&&destinatarios.includes(normalizarCorreo(p.correo))&&typeof p.authUid==='string'&&p.authUid).map(p=>p.authUid))];
+          const uids=[...new Set(perfilesVerificados.filter(p=>p.rol==='Jugador'&&destinatarios.includes(normalizarCorreo(p.correo))&&typeof p.authUid==='string'&&p.authUid).map(p=>p.authUid))];
           push=await enviarPushPruebas({db:getFirestore(app),messaging:getMessaging(app),uidsAutorizados:uids,urgente});
         }
       }catch{push={error:'Envío push no confirmado; no se repetirá automáticamente.'};}
