@@ -250,6 +250,21 @@ export default async function handler(req, res) {
   try {
     const { auth, db } = services();
 
+    if (req.method === 'GET' && req.query?.tipo === 'mis-perfiles') {
+      const bearer = String(req.headers.authorization || '');
+      if (!bearer.startsWith('Bearer ')) return res.status(401).json({error:'Inicia sesión.'});
+      const identity = await auth.verifyIdToken(bearer.slice(7), true);
+      if (!identity.uid || identity.email_verified !== true) return res.status(403).json({error:'Correo no verificado.'});
+      const email = String(identity.email || '').trim().toLowerCase();
+      const snap = await db.collection('perfiles').where('authUid','==',identity.uid).limit(100).get();
+      const perfiles = snap.docs.filter(d => d.get('rol') === 'Jugador' && String(d.get('correo') || '').trim().toLowerCase() === email).map(d => {
+        const p = d.data();
+        return {id:d.id, authUid:identity.uid, correo:email, rol:'Jugador', nombre:p.nombre || '', categoria:p.categoria || '', dorsal:p.dorsal || '', telefono:p.telefono || '', edad:p.edad || '', foto:p.foto || ''};
+      });
+      return res.status(200).json({perfiles});
+    }
+
+
     if (req.query?.tipo === 'cuaderno-entrenador' && ['GET','POST'].includes(req.method)) {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error || !esGestionCompartida(user.management?.profileId)) return res.status(403).json({error:'Acceso reservado al cuerpo técnico.'});
