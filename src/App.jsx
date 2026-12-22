@@ -14452,8 +14452,8 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   <div className="player-info">
                     <div className="player-avatar-col">
                       <AvatarCircular src={j.foto || fotosPlantillaValenta?.fotos.get(String(j.id))} alt={j.nombre} letra={j.nombre?.[0] || 'J'} tamano={46} />
-                      {j.dorsal && j.dorsal !== '0' && (
-                        <span className="player-dorsal-label">#{j.dorsal}</span>
+                      {String(j.dorsal ?? '').trim().replace(/^#/, '') && String(j.dorsal ?? '').trim().replace(/^#/, '') !== '0' && (
+                        <span className="player-dorsal-label">#{String(j.dorsal).trim().replace(/^#/, '')}</span>
                       )}
                     </div>
                     <div>
@@ -14499,8 +14499,8 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       <div className="player-info">
                         <div className="player-avatar-col">
                           <AvatarCircular src={j.foto} alt={j.nombre} letra={j.nombre?.[0] || 'J'} tamano={46} />
-                          {j.dorsal && j.dorsal !== '0' && (
-                            <span className="player-dorsal-label">#{j.dorsal}</span>
+                          {String(j.dorsal ?? '').trim().replace(/^#/, '') && String(j.dorsal ?? '').trim().replace(/^#/, '') !== '0' && (
+                            <span className="player-dorsal-label">#{String(j.dorsal).trim().replace(/^#/, '')}</span>
                           )}
                         </div>
                         <div>
