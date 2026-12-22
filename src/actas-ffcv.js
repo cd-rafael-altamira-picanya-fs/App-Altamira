@@ -276,7 +276,7 @@ export function actaConDatosBasicosFfcv(p){
  return camposPendientesActaFfcv(p).length===0;
 }
 export function planActaFfcv(p,ahora=Date.now()){
- const marcador=v=>String(v||'').replace(/\s/g,'').replace(/[:–]/g,'-');
+ const marcador=v=>String(v||'').replace(/\s/g,'').replace(/[:–—]/g,'-');
  const ultimoIntento=ahora-Date.parse(p?.actaIntentadaEn||'');
  const mismoMarcador=marcador(p?.actaMarcadorIntentado)===marcador(p?.resultado);
  if(mismoMarcador&&Number.isFinite(ultimoIntento)&&ultimoIntento>=0&&ultimoIntento<15*60000&&p?.actaUltimoIntento==='error')return 'espera';
@@ -307,7 +307,7 @@ export function planificarConsultasActasFfcv(jornadas,prefijo,limite,{forzar=fal
   }
  }
  for(const grupo of porCodigo.values()){
-  const primero=grupo[0],firma=r=>[r.clave,clave(r.p.local),clave(r.p.visitante),String(r.p.resultado||'').replace(/\s/g,'').replace(/[:–]/g,'-')].join('|');
+  const primero=grupo[0],firma=r=>[r.clave,clave(r.p.local),clave(r.p.visitante),String(r.p.resultado||'').replace(/\s/g,'').replace(/[:–—]/g,'-')].join('|');
   if(grupo.some(r=>firma(r)!==firma(primero))){conflictos.push(...grupo);continue;}
   const plan=forzar?'consultar':planActaFfcv(primero.p,ahora);
   if(plan==='reutilizada')reutilizadas.push(primero);
@@ -333,7 +333,7 @@ export function seleccionarGolesActaFfcv(consultados,guardados,resultado){
 /** Las listas de goles son versiones del mismo acta, nunca se suman entre sí. */
 export function reconciliarGolesActaFfcv(nuevo={},previo={},resultado='',consultaOficial=false){
  const n=nuevo?.goleadores||null,p=previo?.goleadores||null;
- const normal=v=>String(v||'').replace(/\s/g,'').replace(/[–:]/g,'-');
+ const normal=v=>String(v||'').replace(/\s/g,'').replace(/[–—:]/g,'-');
  const completo=v=>golesCoincidenMarcadorFfcv(v,resultado);
  const previoConfirmado=completo(p)&&previo?.goleadoresContrastadosFfcv===true&&(!previo.actaMarcadorConsultado||normal(previo.actaMarcadorConsultado)===normal(resultado));
  const nuevoConfirmado=completo(n)&&(consultaOficial||nuevo?.goleadoresContrastadosFfcv===true||nuevo?.goleadoresContrastadosFfcv!==false&&nuevo?.fuenteActa==='Acta oficial FFCV')&&(!nuevo.actaMarcadorConsultado||normal(nuevo.actaMarcadorConsultado)===normal(resultado));
