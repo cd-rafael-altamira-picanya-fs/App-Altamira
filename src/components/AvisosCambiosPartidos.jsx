@@ -20,7 +20,15 @@ function resumenAviso(a) {
  return ['Cambio de encuentro: '+(a.rival || 'Encuentro')+' '+(a.categoria || ''), ...a.cambios.map(c=>`${c.etiqueta}: ${mostrar(c.campo,c.antes)} → ${mostrar(c.campo,c.despues)}`)].join('\n');
 }
 function mostrar(campo,v){return campo==='fechaHora' && /(?:Z|[+-]\d{2}:\d{2})$/.test(v) && Number.isFinite(Date.parse(v))?new Intl.DateTimeFormat('es-ES',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Madrid'}).format(new Date(v)):v;}
-export default function AvisosCambiosPartidos({avisos=[]}) {
+export default function AvisosCambiosPartidos({avisos=[],consultarPendientes}) {
+ const [pendientes,setPendientes]=React.useState([]);
+ const [estadoConsulta,setEstadoConsulta]=React.useState('');
+ async function cargarPendientes(){
+   setEstadoConsulta('Consultando…');setPendientes([]);
+   try{const datos=await consultarPendientes();setPendientes(Array.isArray(datos)?datos:[]);setEstadoConsulta(datos.length?'Avisos pendientes de revisión.':'No hay avisos pendientes.');}
+   catch{setEstadoConsulta('No se pudo consultar. Comprueba tu sesión de gestión.');}
+ }
+
  const [mensaje,setMensaje]=React.useState('');
  const [categoria,setCategoria]=React.useState('');
  const categorias=[...new Set(avisos.map(a=>a.categoria).filter(Boolean))].sort();
@@ -29,5 +37,6 @@ export default function AvisosCambiosPartidos({avisos=[]}) {
  return <section aria-label="Cambios de encuentros"><h3 style={{color:'#d4af37'}}>🔔 Cambios de horarios y pabellones</h3>
  <label>Filtrar por categoría <select value={categoria} onChange={e=>setCategoria(e.target.value)}><option value="">Todas</option>{categorias.map(c=><option key={c} value={c}>{c}</option>)}</select></label>
  {!visibles.length?<p>No hay cambios confirmados para esta selección.</p>:visibles.map((a,i)=><article key={a.id || i} style={{padding:12,border:'1px solid #d4af37',borderRadius:10,marginBottom:8,background:'#142740',color:'#fff'}}><strong>{a.rival || 'Encuentro'} {a.categoria || ''}</strong>{a.cambios.map(c=><div key={c.campo}><strong>{c.etiqueta}</strong><div>Anterior: {mostrar(c.campo,c.antes)}</div><div>Nuevo: {mostrar(c.campo,c.despues)}</div></div>)}<button type="button" onClick={()=>copiar(a)} style={{marginTop:8}}>Copiar aviso</button></article>)}
+ {consultarPendientes && <section><h4>Avisos pendientes de gestión</h4><button type="button" onClick={cargarPendientes} disabled={estadoConsulta==='Consultando…'}>Consultar pendientes</button><p role="status">{estadoConsulta}</p>{pendientes.map(p=><article key={p.id}><strong>{p.titulo} · {p.categoria}</strong><p style={{whiteSpace:'pre-wrap'}}>{p.mensaje}</p></article>)}</section>}
  <p role="status">{mensaje}</p><small>Comparación de registros confirmados. No implica envío de notificaciones externas.</small></section>;
 }
