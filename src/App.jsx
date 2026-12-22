@@ -9622,16 +9622,14 @@ export default function App() {
           return;
         }
 
-        const snapPerfilesJugador = await getDocs(query(
-          collection(db, 'perfiles'),
-          where('correo', '==', idIntroducido),
-          limit(100)
-        ));
+        const respuestaPerfiles = await fetch('/api/historial-jugadores?tipo=mis-perfiles', {
+          headers: { Authorization: 'Bearer ' + await credencial.user.getIdToken() },
+          cache: 'no-store'
+        });
+        if (!respuestaPerfiles.ok) throw new Error('No se pudo consultar la ficha autorizada.');
+        const datosPerfiles = await respuestaPerfiles.json();
         if (revision !== revisionSesionRef.current) return;
-        const perfilesCorreo = deduplicarPerfilesLista([
-          ...snapPerfilesJugador.docs.map((d) => ({ id: d.id, ...d.data() })),
-          ...perfilesClub.filter((item) => String(item.correo || '').trim().toLowerCase() === idIntroducido)
-        ]).filter((item) => String(item.correo || '').trim().toLowerCase() === idIntroducido);
+        const perfilesCorreo = deduplicarPerfilesLista(Array.isArray(datosPerfiles.perfiles) ? datosPerfiles.perfiles : []).filter(item => item.authUid === credencial.user.uid && item.rol === 'Jugador');
         if (!perfilesCorreo.length) {
           await signOut(auth);
           mostrarAlerta('El acceso está verificado, pero no encontramos la ficha del club asociada a ese correo. Contacta con la directiva.');
