@@ -1,4 +1,5 @@
 import React,{useState} from 'react';
+const confirmarAltamira=mensaje=>new Promise(resolver=>{const detail={tipo:'confirm',mensaje,resolver};window.dispatchEvent(new CustomEvent('altamira-dialogo',{detail}));});
 export default function PanelGestionAcceso({auth}){
  const [items,setItems]=useState([]),[mensaje,setMensaje]=useState(''),[ocupado,setOcupado]=useState(false);
  const [perfilId,setPerfilId]=useState(''),[representanteUid,setRepresentanteUid]=useState(''),[revisionId,setRevisionId]=useState(''),[contactoId,setContactoId]=useState('principal'),[confirmacion,setConfirmacion]=useState(false);
@@ -6,7 +7,7 @@ export default function PanelGestionAcceso({auth}){
  async function ejecutar(action,id){
   const usuario=auth.currentUser;
   if(!usuario||ocupado)return;
-  if(action==='gestion-resolver'&&!window.confirm('¿Confirmas que la respuesta ya se ha entregado por un canal seguro y que se ha comprobado la identidad y representación vigente?'))return;
+  if(action==='gestion-resolver'&&!await confirmarAltamira('¿Confirmas que la respuesta ya se ha entregado por un canal seguro y que se ha comprobado la identidad y representación vigente?'))return;
   setOcupado(true);setMensaje('');
   try{
    const token=await usuario.getIdToken();
@@ -16,7 +17,7 @@ export default function PanelGestionAcceso({auth}){
    };
    if(['gestion-autorizar','gestion-revocar'].includes(action)){
     if(!confirmacion)throw new Error('Confirma la revisión de identidad y representación.');
-    if(!window.confirm(action==='gestion-autorizar'?'¿Conceder autorización específica durante 30 días?':'¿Revocar esta autorización?'))return;
+    if(!await confirmarAltamira(action==='gestion-autorizar'?'¿Conceder autorización específica durante 30 días?':'¿Revocar esta autorización?'))return;
     await llamar({action,perfilId:perfilId.trim(),representanteUid:representanteUid.trim(),revisionId:revisionId.trim(),contactoId:contactoId.trim(),confirmacion:true});
     if(auth.currentUser?.uid===usuario.uid){setMensaje(action==='gestion-autorizar'?'Autorización registrada.':'Autorización revocada.');setConfirmacion(false);}
     return;
