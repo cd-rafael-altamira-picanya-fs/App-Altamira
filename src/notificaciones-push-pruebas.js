@@ -33,3 +33,17 @@ export async function registrarPushPruebas(auth, preferencia) {
   if (!respuesta.ok) throw new Error('Registro push no confirmado por el servidor.');
   return true;
 }
+
+export async function retirarPushPruebas(auth) {
+  if (location.hostname !== 'app-altamira-fuj8-git-pruebas-app-altamira.vercel.app' ||
+      auth?.app?.options?.projectId !== 'altamira-pruebas' || !auth.currentUser)
+    throw new Error('Sesión de pruebas requerida.');
+  const usuario=auth.currentUser;
+  const {getMessaging,deleteToken,isSupported}=await import('firebase/messaging');
+  if (!(await isSupported())) return false;
+  // Revocar el token local evita que el dispositivo siga recibiendo mensajes.
+  // El servidor deberá retirar los tokens inválidos al procesar envíos.
+  const eliminado=await deleteToken(getMessaging(auth.app));
+  if(auth.currentUser!==usuario || !eliminado) throw new Error('Retirada push no confirmada.');
+  return true;
+}
