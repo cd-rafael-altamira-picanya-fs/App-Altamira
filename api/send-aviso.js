@@ -283,7 +283,21 @@ export default async function handler(req, res) {
       actualizadoEn: FieldValue.serverTimestamp()
     }, { merge: true });
     await adminDb.collection('auditoria_seguridad').add({ actorUid:decoded.uid, actorProfileId:sesionGestion.profileId, actorRole:sesionGestion.rol, action:'enviar_aviso_email', resource:'avisos_envios', resourceId:avisoId, createdAt:FieldValue.serverTimestamp() });
-    return res.status(200).json({ ok: true, destinatarios: destinatarios.length });
+    let push = null;
+    // Solo avisos colectivos ya autorizados; nunca recordatorios privados.
+    if(process.env.ALTAMIRA_PUSH_HABILITADO==='true' && process.env.VERCEL_ENV==='preview' && process.env.VERCEL_GIT_COMMIT_REF==='pruebas'){
+      try{
+        const cuenta=JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT||'{}');
+        if(cuenta.project_id==='altamira-pruebas'){
+          const {getMessaging}=await import('firebase-admin/messaging');
+          const {enviarPushPruebas}=await import('../server/envio-push-pruebas.js');
+          const app=getApps().find(a=>a.name==='altamira-push-pruebas')||initializeApp({credential:cert(cuenta),projectId:'altamira-pruebas'},'altamira-push-pruebas');
+          const uids=[...new Set(perfilesSnap.docs.map(d=>d.data()).filter(p=>p.rol==='Jugador'&&destinatarios.includes(normalizarCorreo(p.correo))&&typeof p.authUid==='string'&&p.authUid).map(p=>p.authUid))];
+          push=await enviarPushPruebas({db:getFirestore(app),messaging:getMessaging(app),uidsAutorizados:uids,urgente});
+        }
+      }catch{push={error:'Envío push no confirmado; no se repetirá automáticamente.'};}
+    }
+    return res.status(200).json({ ok: true, destinatarios: destinatarios.length, push });
   } catch (error) {
     if (envioRef && reservaPropia) {
       try {
