@@ -1,3 +1,4 @@
+import {useConexionAltamira} from './conexion-altamira.js';
 import RevisionDuplicadosFFCV from './components/RevisionDuplicadosFFCV.jsx';
 import PortalFamilias from './components/PortalFamilias.jsx';
 import AgendaEntrenador from './components/AgendaEntrenador.jsx';
@@ -12508,6 +12509,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
       </nav>
 
       <main className="container altamira-tema-corporativo">
+        <AvisoConexionAltamira/>
         <style>{`
           @media screen {
             html body #root main.altamira-tema-corporativo :is(.card,.medallas-ranking-fila,.premios-retirados-fila,.premios-ficha-jugador,.premios-estado-sincronizacion,.premios-historial-fila):not(:is(.premios-diploma-modelo1,.premios-diploma-modelo1 *,.premios-diploma-hoja,.premios-diploma-hoja *,.alert-banner,.alert-banner *,.alerta-sistema-card,.alerta-sistema-card *,[role="dialog"],[role="dialog"] *,.auth-card,.auth-card *)) {
@@ -17356,4 +17358,10 @@ function ComparativaTemporadasAltamira({partidos}){
  {filas.length<2&&<p>Aún no hay dos temporadas disponibles para comparar.</p>}
  {filas.map(f=><article key={f.temporada} className="card"><strong>{f.temporada}</strong><p>Partidos: {f.partidos} · V: {f.victorias} · E: {f.empates} · D: {f.derrotas}</p><p>Goles a favor: {f.golesFavor} · En contra: {f.golesContra}</p><p>Victorias: {f.porcentajeVictorias===null?'Sin datos':f.porcentajeVictorias+'%'}</p>{f.porcentajeVictorias!==null&&<progress max={100} value={f.porcentajeVictorias} aria-label={'Porcentaje de victorias '+f.temporada}/>}<small>Registros omitidos: {f.omitidos}</small></article>)}
  </section>;
+}
+
+function AvisoConexionAltamira(){
+ const conectado=useConexionAltamira();
+ if(conectado)return null;
+ return <div role="status" style={{padding:12,marginBottom:12,border:'1px solid #d4af37',borderRadius:10,background:'#0b1930',color:'#fff'}}><strong style={{color:'#f4d36a'}}>Sin conexión a Internet</strong><p style={{margin:'4px 0'}}>Los datos visibles pueden estar desactualizados. No se garantiza el guardado de cambios hasta recuperar la conexión.</p></div>;
 }
