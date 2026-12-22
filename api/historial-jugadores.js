@@ -836,7 +836,7 @@ export default async function handler(req, res) {
           const d=(await tx.get(db.collection('fechas_nacimiento_privadas').doc(id))).data();
           if(!rev||rev.estado!=='revision_documental_registrada'||rev.contactoId!==s.contactoId||d?.authUid!==p.authUid||!d.fechaNacimiento||d.fechaVerificada!==d.fechaNacimiento)return false;
           const c=rev.contactoId==='principal'?(await tx.get(db.collection('contactos_tutores_privados').doc(id))).data():(await tx.get(db.collection('contactos_familiares_adicionales').doc(id))).data()?.contactos?.find(x=>x.id===rev.contactoId);
-          if(!c?.verificado||createHash('sha256').update(JSON.stringify([c.nombre,c.telefono,c.relacion])).digest('hex')!==rev.huellaContacto)return false;
+          if(c?.verificado!==true||createHash('sha256').update(JSON.stringify([c.nombre,c.telefono,c.relacion])).digest('hex')!==rev.huellaContacto)return false;
         }
         tx.update(ref,{estado,accesoConcedido:false,resueltoPor:user.management.profileId,resueltoEn:FieldValue.serverTimestamp()});
         tx.create(ref.collection('historial').doc(),{estadoAnterior:s.estado,estado,actorProfileId:user.management.profileId,creadoEn:FieldValue.serverTimestamp()});
@@ -861,7 +861,7 @@ export default async function handler(req, res) {
         const p=(await tx.get(db.collection('perfiles').doc(id))).data(),rev=(await tx.get(revisionRef)).data(),existente=await tx.get(ref);
         if(p?.rol!=='Jugador'||!p.authUid||rev?.estado!=='revision_documental_registrada'||existente.exists)return false;
         const c=rev.contactoId==='principal'?(await tx.get(db.collection('contactos_tutores_privados').doc(id))).data():(await tx.get(db.collection('contactos_familiares_adicionales').doc(id))).data()?.contactos?.find(x=>x.id===rev.contactoId);
-        if(!c?.verificado||createHash('sha256').update(JSON.stringify([c.nombre,c.telefono,c.relacion])).digest('hex')!==rev.huellaContacto)return false;
+        if(c?.verificado!==true||createHash('sha256').update(JSON.stringify([c.nombre,c.telefono,c.relacion])).digest('hex')!==rev.huellaContacto)return false;
         tx.create(ref,{revisionId,contactoId:rev.contactoId,finalidad,estado:'pendiente_revision',accesoConcedido:false,creadoPor:user.management.profileId,creadoEn:FieldValue.serverTimestamp()});
         tx.set(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'solicitar_autorizacion_familiar',resource:'autorizaciones_familiares_privadas',resourceId:id,createdAt:FieldValue.serverTimestamp()});
         return true;
