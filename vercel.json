@@ -1,6 +1,18 @@
 {
   "rewrites": [
     {
+      "source": "/api/gmail-oauth-start",
+      "destination": "/api/gmail-oauth?__gmail_route=start"
+    },
+    {
+      "source": "/api/gmail-oauth-callback",
+      "destination": "/api/gmail-oauth?__gmail_route=callback"
+    },
+    {
+      "source": "/api/gmail-oauth-test",
+      "destination": "/api/gmail-oauth?__gmail_route=test"
+    },
+    {
       "source": "/api/diagnostico-acta-26520751",
       "destination": "/api/diagnostico-sincronizacion-ffcv?diagnostico=acta"
     }
