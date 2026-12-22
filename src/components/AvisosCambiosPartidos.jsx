@@ -20,7 +20,7 @@ function resumenAviso(a) {
  return ['Cambio de encuentro: '+(a.rival || 'Encuentro')+' '+(a.categoria || ''), ...a.cambios.map(c=>`${c.etiqueta}: ${mostrar(c.campo,c.antes)} → ${mostrar(c.campo,c.despues)}`)].join('\n');
 }
 function mostrar(campo,v){return campo==='fechaHora' && /(?:Z|[+-]\d{2}:\d{2})$/.test(v) && Number.isFinite(Date.parse(v))?new Intl.DateTimeFormat('es-ES',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Madrid'}).format(new Date(v)):v;}
-export default function AvisosCambiosPartidos({avisos=[],consultarPendientes,publicarPendiente}) {
+export default function AvisosCambiosPartidos({avisos=[],consultarPendientes,publicarPendiente, categoriasPermitidas=[], SelectorCategoria}) {
  const [publicando,setPublicando]=React.useState(false);
  async function publicar(p){if(publicando||!publicarPendiente||!window.confirm('¿Publicar este aviso de '+p.categoria+'? No se enviará correo todavía.'))return;setPublicando(true);try{await publicarPendiente(p.id);setPendientes(prev=>prev.filter(a=>a.id!==p.id));setEstadoConsulta('Aviso publicado.');}catch{setEstadoConsulta('No se pudo confirmar la publicación. Consulta de nuevo.');}finally{setPublicando(false);}}
  const [pendientes,setPendientes]=React.useState([]);
@@ -33,12 +33,13 @@ export default function AvisosCambiosPartidos({avisos=[],consultarPendientes,pub
 
  const [mensaje,setMensaje]=React.useState('');
  const [categoria,setCategoria]=React.useState('');
- const categorias=[...new Set(avisos.map(a=>a.categoria).filter(Boolean))].sort();
+ const categorias=[...new Set([...categoriasPermitidas,...avisos.map(a=>a.categoria).filter(Boolean)])];
+ const Selector=SelectorCategoria || "select";
  const visibles=avisos.filter(a=>!categoria||a.categoria===categoria);
  async function copiar(a){try{await navigator.clipboard.writeText(resumenAviso(a));setMensaje('Aviso copiado.');}catch{setMensaje('No se pudo copiar el aviso.');}}
  return <section aria-label="Cambios de encuentros"><h3 style={{color:'#d4af37'}}>🔔 Cambios de horarios y pabellones</h3>
- <label>Filtrar por categoría <select value={categoria} onChange={e=>setCategoria(e.target.value)}><option value="">Todas</option>{categorias.map(c=><option key={c} value={c}>{c}</option>)}</select></label>
- {!visibles.length?<p>No hay cambios confirmados para esta selección.</p>:visibles.map((a,i)=><article key={a.id || i} style={{padding:12,border:'1px solid #d4af37',borderRadius:10,marginBottom:8,background:'#142740',color:'#fff'}}><strong>{a.rival || 'Encuentro'} {a.categoria || ''}</strong>{a.cambios.map(c=><div key={c.campo}><strong>{c.etiqueta}</strong><div>Anterior: {mostrar(c.campo,c.antes)}</div><div>Nuevo: {mostrar(c.campo,c.despues)}</div></div>)}<button type="button" onClick={()=>copiar(a)} style={{marginTop:8}}>Copiar aviso</button></article>)}
- {consultarPendientes && <section><h4>Avisos pendientes de gestión</h4><button type="button" onClick={cargarPendientes} disabled={estadoConsulta==='Consultando…'}>Consultar pendientes</button><p role="status">{estadoConsulta}</p>{pendientes.map(p=><article key={p.id}><strong>{p.titulo} · {p.categoria}</strong><p style={{whiteSpace:'pre-wrap'}}>{p.mensaje}</p>{publicarPendiente&&<button type="button" disabled={publicando} onClick={()=>publicar(p)}>Publicar aviso</button>}</article>)}</section>}
+ <label>Filtrar por categoría <Selector aria-label="Filtrar por categoría" value={categoria} onChange={e=>setCategoria(e.target.value)}><option value="">Todas</option>{categorias.map(c=><option key={c} value={c}>{c}</option>)}</Selector></label>
+ {!visibles.length?<p>No hay cambios confirmados para esta selección.</p>:visibles.map((a,i)=><article key={a.id || i} style={{padding:12,border:'1px solid #d4af37',borderRadius:10,marginBottom:8,background:'#142740',color:'#fff'}}><strong>{a.rival || 'Encuentro'} {a.categoria || ''}</strong>{a.cambios.map(c=><div key={c.campo}><strong>{c.etiqueta}</strong><div>Anterior: {mostrar(c.campo,c.antes)}</div><div>Nuevo: {mostrar(c.campo,c.despues)}</div></div>)}<button className="btn-rsvp" type="button" onClick={()=>copiar(a)} style={{marginTop:8}}>Copiar aviso</button></article>)}
+ {consultarPendientes && <section><h4>Avisos pendientes de gestión</h4><button className="btn-rsvp" type="button" onClick={cargarPendientes} disabled={estadoConsulta==='Consultando…'}>Consultar pendientes</button><p role="status">{estadoConsulta}</p>{pendientes.map(p=><article key={p.id}><strong>{p.titulo} · {p.categoria}</strong><p style={{whiteSpace:'pre-wrap'}}>{p.mensaje}</p>{publicarPendiente&&<button className="btn-rsvp" type="button" disabled={publicando} onClick={()=>publicar(p)}>Publicar aviso</button>}</article>)}</section>}
  <p role="status">{mensaje}</p><small>Comparación de registros confirmados. No implica envío de notificaciones externas.</small></section>;
 }
