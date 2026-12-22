@@ -12418,9 +12418,9 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
       <nav className="bottom-nav" aria-label="Navegación principal">
         {!sesionIniciada ? (
           <>
-            <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} aria-current={tab === 'inicio' ? 'page' : undefined} onClick={() => setTab('inicio')}>Inicio</button>
-            <button className={`nav-btn ${tab === 'patrocinadores' ? 'active' : ''}`} aria-current={tab === 'patrocinadores' ? 'page' : undefined} onClick={() => setTab('patrocinadores')}><Handshake />Colaboradores</button>
-            <button className={`nav-btn ${tab === 'inscripciones' ? 'active' : ''}`} aria-current={tab === 'inscripciones' ? 'page' : undefined} onClick={() => setTab('inscripciones')}><UserPlus />Inscripción de nuevos jugadores</button>
+            <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} aria-current={tab === 'inicio' ? 'page' : undefined} onClick={() => { setTab('inicio'); setShowForm(false); setEditandoAvisoId(null); }}>Inicio</button>
+            <button className={`nav-btn ${tab === 'patrocinadores' ? 'active' : ''}`} aria-current={tab === 'patrocinadores' ? 'page' : undefined} onClick={() => { setTab('patrocinadores'); setShowForm(false); setEditandoAvisoId(null); }}><Handshake />Colaboradores</button>
+            <button className={`nav-btn ${tab === 'inscripciones' ? 'active' : ''}`} aria-current={tab === 'inscripciones' ? 'page' : undefined} onClick={() => { setTab('inscripciones'); setShowForm(false); setEditandoAvisoId(null); }}><UserPlus />Inscripción de nuevos jugadores</button>
             <button className="nav-btn" onClick={() => { setTab('inicio'); setModoRegistroJugador(false); setMostrarAccesoPublico(true); }}>Acceso del Club</button>
           </>
         ) : (
