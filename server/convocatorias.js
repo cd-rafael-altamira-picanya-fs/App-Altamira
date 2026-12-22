@@ -6,9 +6,11 @@ export function categoriaConvocatoria(valor) {
   let base=raw.replace(/[♂♀]/g,'').replace(/\b(masculino|masculina|femenino|femenina|masc|fem)\b/g,'').replace(/\s+/g,' ').trim();
   if(base==='valenta')base='promocion valenta';
   if(!base)return '';
-  return base+'|'+(femenino||(!masculino&&base==='promocion valenta')?'f':'m');
+  return base+'|'+(femenino||(!masculino&&['promocion valenta','copa valenta'].includes(base))?'f':'m');
 }
 export function convocatoriaCompatible(partido,jugador) {
   const categoria=categoriaConvocatoria(partido?.categoria);
-  return Boolean(categoria&&categoria===categoriaConvocatoria(jugador?.categoria)&&!/entrenador|directiva|reserva/i.test(String(jugador?.rol||'')));
+  const categoriaJugador=categoriaConvocatoria(jugador?.categoria);
+  const compatible=categoria===categoriaJugador||(categoria==='copa valenta|f'&&categoriaJugador==='promocion valenta|f');
+  return Boolean(categoria&&compatible&&!/entrenador|directiva|reserva/i.test(String(jugador?.rol||'')));
 }
