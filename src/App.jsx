@@ -4797,6 +4797,7 @@ function PanelRevisionAsistencia({ perfiles }) {
   const [error,setError]=useState('');
   const [ocupado,setOcupado]=useState(false);
   async function consultar(){
+    if(ocupado||!id)return;
     setOcupado(true);setDatos(null);setError('');setConfirmado('');
     try{
       const token=await auth.currentUser?.getIdToken();
@@ -4818,18 +4819,18 @@ function PanelRevisionAsistencia({ perfiles }) {
       const response=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action:'confirmar-vinculo-asistencia',perfilId:id,registroId,identidadComprobada:true})});
       const data=await response.json();
       if(!response.ok||!data.ok)throw new Error(data.error||'No se pudo vincular.');
-      setDatos(actual=>actual.filter(d=>d.id!==registroId));
+      setDatos(actual=>Array.isArray(actual)?actual.filter(d=>d.id!==registroId):actual);
       setConfirmado('');
     }catch(e){setError(e.message);}
     finally{setOcupado(false);}
   }
   return <section className="card form-box">
-    <div className="info-card-title"><Shield size={17}/> Revisión de asistencias históricas</div>
+    <div className="info-card-title" style={{overflowWrap:'anywhere',flexWrap:'wrap'}}><Shield size={17}/> Revisión de asistencias históricas</div>
     <p className="info-card-sub">La búsqueda es de solo lectura. Vincula únicamente después de verificar la identidad.</p>
-    <label>Jugador<ClubSelect className="field-input" value={id} disabled={ocupado} onChange={e=>{setId(e.target.value);setDatos(null);setError('');setConfirmado('');}}><option value="">Seleccionar jugador</option>{(Array.isArray(perfiles)?perfiles:[]).filter(p=>p?.rol==='Jugador'&&p.id).map(p=><option key={p.id} value={p.id}>{p.nombre} · {p.categoria||'Sin categoría'}</option>)}</ClubSelect></label>
-    <button type="button" className="btn-primary" disabled={!id||ocupado} onClick={consultar}>{ocupado?'Revisando…':'Buscar posibles coincidencias'}</button>
+    <label style={{display:'grid',gap:6,minWidth:0}}>Jugador<ClubSelect style={{width:'100%',minWidth:0}} className="field-input" value={id} disabled={ocupado} onChange={e=>{setId(e.target.value);setDatos(null);setError('');setConfirmado('');}}><option value="">Seleccionar jugador</option>{(Array.isArray(perfiles)?perfiles:[]).filter(p=>p?.rol==='Jugador'&&p.id).map(p=><option key={p.id} value={p.id}>{p.nombre} · {p.categoria||'Sin categoría'}</option>)}</ClubSelect></label>
+    <button type="button" className="btn-primary" aria-busy={ocupado} disabled={!id||ocupado} onClick={consultar}>{ocupado?'Revisando…':'Buscar posibles coincidencias'}</button>
     {error&&<p role="alert">{error}</p>}
-    {datos&&<div className="info-card-sub"><p>{datos.length} posibles coincidencias pendientes de verificar.</p>{datos.map(d=><div key={d.id} style={{padding:8,borderBottom:'1px solid rgba(202,170,53,.25)'}}>{d.fecha||'Sin fecha'} · {d.tipo==='partido'?'Partido':'Entrenamiento'} · {({asistio:'Asistió',falto:'Faltó',justificada:'Justificada',retraso:'Llegó tarde'})[d.estado]||'Sin estado'}<div style={{marginTop:8}}><label><input type="checkbox" disabled={ocupado} checked={confirmado===d.id} onChange={e=>setConfirmado(e.target.checked?d.id:'')}/> He comprobado la identidad con documentación o registros fiables, no solo el nombre.</label><button type="button" className="btn-rsvp" disabled={ocupado||confirmado!==d.id} onClick={()=>vincular(d.id)}>Confirmar vínculo individual</button></div></div>)}<button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setDatos(null);setConfirmado('');}}>Cerrar revisión</button></div>}
+    {datos&&<div className="info-card-sub"><p>{datos.length?`${datos.length} posibles coincidencias pendientes de verificar.`:'No se han encontrado coincidencias pendientes.'}</p>{datos.map(d=><div key={d.id} style={{padding:8,minWidth:0,overflowWrap:'anywhere',borderBottom:'1px solid rgba(202,170,53,.25)'}}>{d.fecha||'Sin fecha'} · {d.tipo==='partido'?'Partido':'Entrenamiento'} · {({asistio:'Asistió',falto:'Faltó',justificada:'Justificada',retraso:'Llegó tarde'})[d.estado]||'Sin estado'}<div style={{marginTop:8}}><label style={{display:'flex',alignItems:'flex-start',gap:8,overflowWrap:'anywhere'}}><input type="checkbox" style={{flexShrink:0}} disabled={ocupado} checked={confirmado===d.id} onChange={e=>setConfirmado(e.target.checked?d.id:'')}/> He comprobado la identidad con documentación o registros fiables, no solo el nombre.</label><button type="button" className="btn-rsvp" style={{minHeight:44,maxWidth:'100%',whiteSpace:'normal'}} disabled={ocupado||confirmado!==d.id} onClick={()=>vincular(d.id)}>Confirmar vínculo individual</button></div></div>)}<button type="button" className="btn-rsvp" style={{minHeight:44,maxWidth:'100%',whiteSpace:'normal'}} disabled={ocupado} onClick={()=>{setDatos(null);setConfirmado('');}}>Cerrar revisión</button></div>}
   </section>;
 }
 
