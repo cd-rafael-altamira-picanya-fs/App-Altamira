@@ -173,11 +173,13 @@ export default function PremiosHallOfFame({temporada='2026/27',vista='inicio',on
      .altamira-hall-portada .hall-cup{filter:drop-shadow(0 8px 12px #0008)}
      html body #root .altamira-hall-portada .hall-nav button{background:linear-gradient(145deg,#244b76,#0c1f3b);border-radius:16px;min-height:100px;box-shadow:0 3px 8px #0003}
      .altamira-hall-portada .hall-nav button>span:first-child{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid #d4af3788;background:#d4af3718}
+     .altamira-hall-portada .hall-nav button>span:last-child{min-width:0;max-width:100%;line-height:1.35;overflow-wrap:break-word}
      .altamira-hall-portada .hall-nav button:active{transform:scale(.98)}
      .altamira-hall-portada :is(button,summary){touch-action:manipulation;box-sizing:border-box;min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}
      .altamira-hall-portada summary{min-height:44px}
      .altamira-hall-portada :is(.hall-value > div,details,.hall-teams span){min-width:0;overflow-wrap:anywhere}
    }
+   @media screen and (prefers-reduced-motion:reduce){.altamira-hall-portada .hall-nav button:active{transform:none}.altamira-hall-portada .hall-nav button{transition:none!important}}
    @media screen and (max-width:360px){.altamira-hall-portada{padding:12px 8px}.altamira-hall-portada details{padding:9px}.altamira-hall-portada .hall-nav{gap:6px}}
    @media(min-width:650px){.altamira-hall-portada .hall-nav{grid-template-columns:repeat(3,minmax(0,1fr))}.altamira-hall-portada .hall-teams{grid-template-columns:repeat(4,minmax(0,1fr))}}
    `}</style>
