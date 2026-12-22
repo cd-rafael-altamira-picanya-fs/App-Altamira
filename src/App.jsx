@@ -4861,7 +4861,7 @@ function ConfirmacionCuotasDirectiva({perfilId,solicitudId}){
   </details>;
 }
 function MarcadorManualAltamira({categoria,partidos}){
-  const lista=(Array.isArray(partidos)?partidos:[]).filter(p=>p&&normalizarCategoria(p.categoria||'')===normalizarCategoria(categoria||'')&&p.estado==='por-jugar'&&!/descans/i.test(String(p.rival||'')+' '+String(p.condicion||''))&&!p.estadoFederativoEspecial);
+  const lista=(Array.isArray(partidos)?partidos:[]).filter(p=>p&&normalizarCategoria(p.categoria||'')===normalizarCategoria(categoria||'')&&['por-jugar','pendiente','programado','por disputar','por jugar'].includes(String(p.estado||'').trim().toLowerCase())&&!/descans/i.test(String(p.rival||'')+' '+String(p.condicion||''))&&!p.estadoFederativoEspecial);
   const [partido,setPartido]=useState(null);
   const [eventos,setEventos]=useState([]);
   const goles=[0,1].map(e=>eventos.filter(v=>v.equipo===e&&v.tipo==='gol').length);
@@ -8101,8 +8101,8 @@ export default function App() {
     for (const pt of listaSegura) {
       if (!pt || typeof pt !== 'object') continue;
       if (normalizarCategoria(pt.categoria || '') !== catNorm) continue;
-      if (pt.estado === 'jugados') jugados += 1;
-      else if (pt.estado === 'por-jugar') porJugar += 1;
+      if (['jugados','jugado','finalizado','disputado'].includes(String(pt.estado||'').trim().toLowerCase())) jugados += 1;
+      else if (['por-jugar','pendiente','programado','por disputar','por jugar'].includes(String(pt.estado||'').trim().toLowerCase())) porJugar += 1;
     }
 
     return {
@@ -8985,8 +8985,8 @@ export default function App() {
           partido &&
           normalizarCategoria(partido.categoria || '') === categoriaActivaNormalizada
       );
-      const porJugar = partidosCategoriaActiva.filter((partido) => partido.estado === 'por-jugar').length;
-      const jugados = partidosCategoriaActiva.filter((partido) => partido.estado === 'jugados').length;
+      const porJugar = partidosCategoriaActiva.filter((partido) => ['por-jugar','pendiente','programado','por disputar','por jugar'].includes(String(partido.estado||'').trim().toLowerCase())).length;
+      const jugados = partidosCategoriaActiva.filter((partido) => ['jugados','jugado','finalizado','disputado'].includes(String(partido.estado||'').trim().toLowerCase())).length;
       if (partidosCategoriaActiva.length > 0) {
 }
 
