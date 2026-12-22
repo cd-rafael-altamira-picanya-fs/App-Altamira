@@ -22,7 +22,7 @@ export function categoriaFederativaFfcv(v){
  const n=normal(v).replace(/\b(masculino|masculina|femenino|femenina|masc|fem)\b/g,'').replace(/\s+/g,' ').trim();
  return n==='valenta'?'promocion valenta':n;
 }
-function temporada(v){const t=normal(v);const m=/^(\d{4}) (\d{2}|\d{4})$/.exec(t);return m?m[1]+' '+(m[2].length===2?m[1].slice(0,2)+m[2]:m[2]):t;}
+function temporada(v){const t=normal(v);const m=/^(\d{4}) (\d{2}|\d{4})$/.exec(t);return m?m[1]+' '+(m[2].length===2?String(Number(m[1])+((Number(m[2])-Number(m[1].slice(-2))+100)%100)):m[2]):t;}
 export function identidadCompatibleEncuentroFfcv(a={},b={}){
  for(const k of ['codActa','codEquipoLocal','codEquipoVisitante','grupoCodigo','competicionCodigo']){
   if(texto(a[k])&&texto(b[k])&&texto(a[k])!==texto(b[k]))return false;
