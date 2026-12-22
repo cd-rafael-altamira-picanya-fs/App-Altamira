@@ -4864,7 +4864,7 @@ function MarcadorManualAltamira({categoria,partidos}){
   const [acumulado,setAcumulado]=useState(0);
   const [inicio,setInicio]=useState(null);
   const [ahora,setAhora]=useState(Date.now);
-  React.useEffect(()=>{if(inicio===null)return;const id=setInterval(()=>setAhora(Date.now()),250);return ()=>clearInterval(id);},[inicio]);
+  React.useEffect(()=>{if(inicio===null)return;const id=setInterval(()=>setAhora(Date.now()),500);return ()=>clearInterval(id);},[inicio]);
   const segundos=Math.floor((acumulado+(inicio===null?0:Math.max(0,ahora-inicio)))/1000);
   const reloj=String(Math.floor(segundos/60)).padStart(2,'0')+':'+String(segundos%60).padStart(2,'0');
   function arrancar(){const t=Date.now();setAhora(t);setInicio(t);setEstado('jugando');}
