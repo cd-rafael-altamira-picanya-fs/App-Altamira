@@ -267,9 +267,9 @@ export default async function handler(req, res) {
     }
 
     const avisoId = String(req.body?.avisoId || '').trim();
-    const titulo = String(req.body?.titulo || '').trim().slice(0, 180);
-    const mensaje = String(req.body?.mensaje || '').trim().slice(0, 12000);
-    const urgente = Boolean(req.body?.urgente);
+    let titulo = String(req.body?.titulo || '').trim().slice(0, 180);
+    let mensaje = String(req.body?.mensaje || '').trim().slice(0, 12000);
+    let urgente = Boolean(req.body?.urgente);
     if (!/^[A-Za-z0-9_-]{1,180}$/.test(avisoId) || !titulo || !mensaje) {
       return res.status(400).json({ error: 'Faltan datos del aviso.' });
     }
@@ -284,6 +284,12 @@ export default async function handler(req, res) {
     if (categoria !== undefined && categoria !== categoriaGuardada) return res.status(400).json({error:'La categoría no coincide con el aviso registrado.'});
     if (categoriaGuardada != null && typeof categoriaGuardada !== 'string') return res.status(400).json({error:'Categoría registrada no válida.'});
     const categoriaDestino = categoriaGuardada?.trim() || '';
+    const datosAviso=avisoGuardado.data();
+    if(typeof datosAviso.titulo!=='string'||typeof datosAviso.mensaje!=='string'||!datosAviso.titulo.trim()||!datosAviso.mensaje.trim()) return res.status(409).json({error:'Contenido registrado no válido.'});
+    titulo=datosAviso.titulo.trim().slice(0,180);
+    mensaje=datosAviso.mensaje.trim().slice(0,12000);
+    urgente=datosAviso.urgente===true;
+    if(avisoId.startsWith('cambio_')&&!categoriaDestino) return res.status(409).json({error:'Un cambio de partido requiere categoría específica.'});
     envioRef = adminDb.collection('avisos_envios').doc(avisoId);
     const reserva = await adminDb.runTransaction(async (tx) => {
       const actual = await tx.get(envioRef);
