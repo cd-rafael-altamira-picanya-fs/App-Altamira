@@ -8853,12 +8853,16 @@ export default function App() {
             const firma = JSON.stringify([cambio.id,cambio.cambios.map(c=>[c.campo,c.antes,c.despues])]);
             const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(firma));
             const id = 'cambio_'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
-            await setDoc(doc(db,'avisos_cambios_pendientes',id),{
-              categoria:cambio.categoria,
-              titulo:'Cambio de encuentro: '+(cambio.rival||'Altamira'),
-              mensaje:cambio.cambios.map(c=>c.etiqueta+': '+c.antes+' → '+c.despues).join('\n'),
-              encuentroId:cambio.id
-            },{merge:true});
+            const token = await auth.currentUser.getIdToken();
+            const respuesta = await fetch('/api/send-aviso',{
+              method:'POST',credentials:'same-origin',
+              headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+              body:JSON.stringify({accion:'registrar_cambio_partido',id,categoria:cambio.categoria,
+                titulo:'Cambio de encuentro: '+(cambio.rival||'Altamira'),
+                mensaje:cambio.cambios.map(c=>c.etiqueta+': '+c.antes+' → '+c.despues).join('\n'),
+                encuentroId:cambio.id})
+            });
+            if (!respuesta.ok) throw new Error('El servidor no pudo registrar el cambio.');
           } catch (error) {
             errores.push('No se pudo registrar un aviso de cambio: '+(error?.message||'Error'));
           }
