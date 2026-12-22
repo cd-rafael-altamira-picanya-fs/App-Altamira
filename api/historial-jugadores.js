@@ -1074,9 +1074,16 @@ export default async function handler(req, res) {
 
       const user = await authorizeAttendance(req, auth, false);
       if (user.error || user.management) return res.status(403).json({error:'Solo cuentas individuales verificadas.'});
-      const perfiles = await db.collection('perfiles').where('authUid','==',user.uid).limit(2).get();
-      if (perfiles.size !== 1 || perfiles.docs[0].data().rol !== 'Jugador') return res.status(200).json({ok:true,vinculado:false,motivo:'perfil_no_verificado',registros:[]});
-      const perfil = perfiles.docs[0];
+      const perfilId=cleanPartidoId(req.query?.perfilId);
+      let perfil;
+      if(perfilId){
+        perfil=await db.collection('perfiles').doc(perfilId).get();
+        if(!perfil.exists||perfil.data()?.authUid!==user.uid||perfil.data()?.rol!=='Jugador')return res.status(403).json({error:'Ficha no autorizada.'});
+      }else{
+        const perfiles=await db.collection('perfiles').where('authUid','==',user.uid).limit(2).get();
+        if(perfiles.size!==1||perfiles.docs[0].data().rol!=='Jugador')return res.status(200).json({ok:true,vinculado:false,motivo:'perfil_no_verificado',registros:[]});
+        perfil=perfiles.docs[0];
+      }
       const inverso = (await db.collection('vinculos_convocatorias_perfiles').doc(perfil.id).get()).data();
       const jugadorId = cleanPartidoId(inverso?.jugadorId);
       if (!jugadorId || inverso.estado !== 'activo') return res.status(200).json({ok:true,vinculado:false,motivo:'vinculo_pendiente',registros:[]});
