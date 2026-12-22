@@ -13789,7 +13789,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                           </div>
                           {altamira&&sesionIniciada&&(()=>{
                             const normal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).sort().join(' ');
-                            const candidatos=plantilla.filter(p=>normalizarCategoria(p.categoria)===normalizarCategoria(categoriaActiva)&&normal(p.nombre)===normal(jugador.nombre));
+                            const candidatos=plantilla.filter(p=>p.id&&!esRolSinDorsal(p.rol)&&normalizarCategoria(p.categoria)===normalizarCategoria(categoriaActiva)&&normal(p.nombre)===normal(jugador.nombre));
                             if(candidatos.length!==1)return null;
                             const j=candidatos[0];
                             return <>{/* Ficha deportiva del jugador identificado */}{renderFichaCompartida(j)}</>;
@@ -13821,7 +13821,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       </div>
                       <div>
                         <div className="player-name">
-                          {idx + 1}º · {j.nombre}
+                          {goleadoresOrdenados.findIndex(p=>p.goles===j.goles)+1}º · {j.nombre}
                         </div>
                         <div className="player-sub">
                           <span style={{ color: String(j.categoria || '').includes('♀') ? '#f3a6c8' : String(j.categoria || '').includes('♂') ? '#8fd3ff' : '#ffffff', fontWeight: 700 }}>
