@@ -1,9 +1,9 @@
 import React,{Suspense,useState} from 'react';
 
-export function IndicadorCarga({texto='Cargando contenido…'}){
- return <div role="status" aria-live="polite" className="altamira-indicador-carga" style={{padding:16,border:'1px solid #caaa35',borderRadius:12,background:'#102b4e',color:'#fff',minWidth:0}}>
+export function IndicadorCarga({texto='Cargando contenido…',corporativo=false}){
+ return <div role="status" aria-live="polite" className={"altamira-indicador-carga"+(corporativo?" altamira-carga-marca":"")} style={{padding:16,border:'1px solid #caaa35',borderRadius:12,background:'#102b4e',color:'#fff',minWidth:0}}>
   <style>{`@media screen{html body #root .altamira-indicador-carga .carga-texto{color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;font-weight:750;line-height:1.5;overflow-wrap:break-word}.altamira-indicador-carga progress{accent-color:#f4d36a}}@media screen and (prefers-reduced-motion:reduce){.altamira-indicador-carga progress{display:none!important}}`}</style>
-  <span className="carga-texto">{texto}</span><progress aria-label={texto} style={{display:'block',width:'100%',height:10,marginTop:10}}/>
+  {corporativo&&<img src="/escudo.png" alt="" width="44" height="44"/>}<span className="carga-texto">{texto}</span><progress aria-label={texto} style={{display:'block',width:'100%',height:10,marginTop:10}}/>
  </div>;
 }
 export function PantallaProgresiva({children,texto}){

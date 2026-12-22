@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
 import "./index.css";
 import "./altamira-diseno.css";
+import "./altamira-presentacion.css";
 
 class AppErrorBoundary extends React.Component {
   constructor(props) {

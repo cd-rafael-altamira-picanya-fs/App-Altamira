@@ -1,4 +1,6 @@
 import ClubSelectCompartido from './components/ClubSelect.jsx';
+import {NavegacionMovilAltamira,PortadaDeportivaAltamira,CuentaAtrasEncuentro,RachaVisualAltamira} from './components/PresentacionDeportivaAltamira.jsx';
+import {instanteEncuentro} from './presentacion-deportiva.js';
 import {useConexionAltamira} from './conexion-altamira.js';
 import RevisionDuplicadosFFCV from './components/RevisionDuplicadosFFCV.jsx';
 import PortalFamilias from './components/PortalFamilias.jsx';
@@ -270,6 +272,7 @@ import {
 } from 'firebase/firestore';
 import {
   Calendar,
+  Home,
   Menu,
   Bell,
   Shield,
@@ -6150,10 +6153,10 @@ function TablaClasificacionFFCV({ filas = [] }) {
             const avisosFila = incidenciasEstadisticasClasificacionFfcv(f);
             return (
               <tr className={esAltamira?'altamira-fila-clasificacion':undefined} key={`${f.posicion}-${f.equipo}`} style={esAltamira ? { background: 'rgba(255,255,255,.16)' } : undefined}>
-                <td style={{ ...tdFila, fontWeight: 800 }}>{f.posicion}</td>
-                <td className={esAltamira ? 'clasificacion-equipo-altamira' : undefined} style={{ ...tdFila, textAlign: 'left', whiteSpace: 'normal', minWidth: 190 }}>{esAltamira ? <span ref={el => { if (el) { el.style.setProperty('color', '#CAAA35', 'important'); el.style.setProperty('-webkit-text-fill-color', '#CAAA35', 'important'); } }}>{f.equipo}</span> : f.equipo}{avisosFila.length>0&&<span title={avisosFila.join(' · ')} style={{color:'#fde68a',marginLeft:5}}>*</span>}</td>
+                <td style={{ ...tdFila, fontWeight: 800 }}><span className="altamira-liga-posicion">{f.posicion}</span></td>
+                <td className={esAltamira ? 'clasificacion-equipo-altamira' : undefined} style={{ ...tdFila, textAlign: 'left', whiteSpace: 'normal', minWidth: 190 }}><div className="altamira-liga-equipo"><EscudoOficial equipo={f.equipo} escudoOficial={esAltamira?'/escudo.png':undefined} size={30}/>{esAltamira ? <span ref={el => { if (el) { el.style.setProperty('color', '#CAAA35', 'important'); el.style.setProperty('-webkit-text-fill-color', '#CAAA35', 'important'); } }}>{f.equipo}</span> : <span>{f.equipo}</span>}{avisosFila.length>0&&<span title={avisosFila.join(' · ')} style={{color:'#fde68a',marginLeft:5}}>*</span>}</div></td>
                 {[f.pts, ...(haySancionesPublicadas ? [mostrarPuntosSancionFfcv(f)] : []), f.pj, f.pg, f.pe, f.pp, f.gf, f.gc, diferenciaParaTablaFfcv(f)].map((v, i) => <td key={i} style={tdFila}>{v??'—'}</td>)}
-                <td style={{ ...tdFila, letterSpacing: 1 }}>{interpretarRachaClasificacionFfcv(f.racha) || '—'}</td>
+                <td style={{ ...tdFila, letterSpacing: 1 }}><RachaVisualAltamira texto={interpretarRachaClasificacionFfcv(f.racha)}/></td>
               </tr>
             );
           })}</tbody>
@@ -6281,7 +6284,7 @@ function TarjetaMiPerfil({
   const edadLimpia = normalizarEdad(perfil?.edad || '');
 
   return (
-    <div className="card mi-perfil-card">
+    <div className={`card mi-perfil-card ${sinDorsalUsuarioActual?'altamira-ficha-cuerpo-tecnico':''}`}>
       <div className="mi-perfil-foto-wrap">
         <AvatarCircular
           src={perfil.foto}
@@ -11305,10 +11308,10 @@ export default function App() {
       String(item.nombre || '').trim().toLowerCase() === 'directiva';
     const nombreVisible = esDirectivaPrincipal ? 'JOSE LÁZARO LOPÉZ' : item.nombre;
     return (
-      <div key={obtenerClaveUnicaPerfil(item)} className="card player-row">
+      <div key={obtenerClaveUnicaPerfil(item)} className={`card player-row ${esEspecialItem?'altamira-ficha-cuerpo-tecnico':''}`}>
         <div className="player-info">
           <div className="player-avatar-col">
-            <AvatarCircular src={item.foto} alt={item.nombre} letra={item.nombre?.[0] || 'U'} tamano={46} />
+            <AvatarCircular src={item.foto} alt={item.nombre} letra={item.nombre?.[0] || 'U'} tamano={esEspecialItem?58:46} colorBorde={esEspecialItem?'#caaa35':undefined} />
             {!esEspecialItem && dorsalItem && dorsalItem !== '0' && (
               <span className="player-dorsal-label" style={{ color: '#ffffff', WebkitTextFillColor: '#ffffff' }}>#{dorsalItem}</span>
             )}
@@ -11412,7 +11415,7 @@ export default function App() {
 
   if (!sesionIniciada && !mostrarAccesoPublico && tab !== 'patrocinadores' && tab !== 'inscripciones') {
     return (
-      <div className="public-home">
+      <div className="public-home altamira-portada-publica">
         <header className="header header-altamira-unificada"><style>{`
 @media screen{.header-altamira-unificada{background:linear-gradient(145deg,#193c65,#0c1f3b)!important;border-bottom:1px solid #caaa35!important}.header-altamira-unificada .header-branding h1{font-weight:850;line-height:1.2;letter-spacing:.015em}.header-altamira-unificada .escudo-img{object-fit:contain;flex-shrink:0}.bottom-nav .nav-btn{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.2}.bottom-nav .nav-btn.active{background:linear-gradient(145deg,#244b76,#0c1f3b)!important;color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important}.bottom-nav .nav-btn svg{flex-shrink:0}.bottom-nav .nav-btn:focus-visible{outline:2px solid #f4d36a;outline-offset:-2px}}
 
@@ -11487,7 +11490,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
           <section className="home-hero">
             <div className="home-hero-inner"><style>{`@media screen{.home-hero .home-quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:16px 0}.home-hero .home-quick-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:88px;padding:10px 5px;border:1px solid #caaa35;border-radius:14px;background:linear-gradient(145deg,#244b76,#0c1f3b);color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;font-weight:800;white-space:normal;overflow-wrap:anywhere}.home-hero .home-quick-grid button:focus-visible{outline:2px solid #fff;outline-offset:2px}}`}</style>
               <div className="home-eyebrow">FÚTBOL SALA · PICANYA</div>
-              {sesionIniciada && perfil && <PortalFamilias key={perfil.id||perfil.authUid} uid={perfil.authUid||perfil.id} categoria={perfil.categoria} gestion={isAdmin&&gestionPremiosVisible} avisos={Array.isArray(avisos)?avisos:[]} partidos={(Array.isArray(partidosLista)?partidosLista:[]).filter(p=>p?.id&&['por-jugar','pendiente','programado','por disputar','por jugar'].includes(String(p.estado||'').trim().toLowerCase())&&!p.estadoFederativoEspecial&&p.rival&&!/descans/i.test(p.rival+' '+p.condicion)).map(p=>({id:p.id,categoria:p.categoria,rival:p.rival,titulo:'Partido contra '+p.rival,tipo:'Partido',fecha:fechaPremiosISO(p.fecha)||p.fecha,hora:p.hora,lugar:p.pabellon,pabellon:p.pabellon,direccion:p.direccion,ubicacionConfirmada:p.ubicacionConfirmada===true,visibleFamilias:true,disputado:false,esLocal:String(p.condicion).toLowerCase()!=='visitante'}))} abrir={destino=>{if(destino==='calendario'){setPartidosSubtab('calendario');setTab('partidos');}else if(destino==='perfil'){setPerfilSubtab('mi-perfil');setTab('perfil');}else setTab('avisos');}}/>}<img className="altamira-bienvenida-escudo" src="/escudo.png" alt="Escudo del club" width="64" height="64" style={{borderRadius:"50%",objectFit:"contain"}}/><style>{`@media screen and (prefers-reduced-motion:no-preference){.altamira-bienvenida-escudo{animation:altamiraEscudo .5s ease-out}@keyframes altamiraEscudo{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}}@media (prefers-reduced-motion:reduce){.altamira-bienvenida-escudo{animation:none!important;transform:none!important}}`}</style>
+              {sesionIniciada && perfil && <PortalFamilias key={perfil.id||perfil.authUid} uid={perfil.authUid||perfil.id} categoria={perfil.categoria} gestion={isAdmin&&gestionPremiosVisible} avisos={Array.isArray(avisos)?avisos:[]} partidos={(Array.isArray(partidosLista)?partidosLista:[]).filter(p=>p?.id&&['por-jugar','pendiente','programado','por disputar','por jugar'].includes(String(p.estado||'').trim().toLowerCase())&&!p.estadoFederativoEspecial&&p.rival&&!/descans/i.test(p.rival+' '+p.condicion)).map(p=>({id:p.id,categoria:p.categoria,rival:p.rival,titulo:'Partido contra '+p.rival,tipo:'Partido',fecha:fechaPremiosISO(p.fecha)||p.fecha,hora:p.hora,lugar:p.pabellon,pabellon:p.pabellon,direccion:p.direccion,ubicacionConfirmada:p.ubicacionConfirmada===true,visibleFamilias:true,disputado:false,esLocal:String(p.condicion).toLowerCase()!=='visitante'}))} abrir={destino=>{if(destino==='calendario'){setPartidosSubtab('calendario');setTab('partidos');}else if(destino==='perfil'){setPerfilSubtab('mi-perfil');setTab('perfil');}else setTab('avisos');}}/>}<img className="altamira-bienvenida-escudo" src="/escudo.png" alt="Escudo del club" width="96" height="96" style={{borderRadius:"50%",objectFit:"contain"}}/><style>{`@media screen and (prefers-reduced-motion:no-preference){.altamira-bienvenida-escudo{animation:altamiraEscudo .5s ease-out}@keyframes altamiraEscudo{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}}@media (prefers-reduced-motion:reduce){.altamira-bienvenida-escudo{animation:none!important;transform:none!important}}`}</style>
               <h2>C.D. Rafael Altamira <span>Picanya</span></h2>
               <div className="home-actions">
                 <button type="button" className="home-secondary-btn" onClick={() => { setModoRegistroJugador(false); setMostrarAccesoPublico(true); }}>
@@ -11585,10 +11588,10 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
         </header>
 
       <nav className="bottom-nav nav-publica" aria-label="Navegación principal">
-        <button type="button" className="nav-btn" onClick={() => { setTab('inicio'); setMostrarAccesoPublico(false); setShowForm(false); setEditandoAvisoId(null); }}>Inicio</button>
+        <button type="button" className="nav-btn" onClick={() => { setTab('inicio'); setMostrarAccesoPublico(false); setShowForm(false); setEditandoAvisoId(null); }}><Home size={18}/><Home size={18} aria-hidden="true"/>Inicio</button>
         <button type="button" className="nav-btn" onClick={() => { setTab('patrocinadores'); setShowForm(false); setEditandoAvisoId(null); }}><Handshake />Colaboradores</button>
         <button type="button" className="nav-btn" onClick={() => { setTab('inscripciones'); setShowForm(false); setEditandoAvisoId(null); }}><UserPlus />Inscripción de nuevos jugadores</button>
-        <button type="button" className="nav-btn active" aria-current="page" onClick={() => { setTab('inicio'); setModoRegistroJugador(false); setMostrarAccesoPublico(true); }}>Acceso del Club</button>
+        <button type="button" className="nav-btn active" aria-current="page" onClick={() => { setTab('inicio'); setModoRegistroJugador(false); setMostrarAccesoPublico(true); }}><Lock size={18}/><Lock size={18} aria-hidden="true"/>Acceso del Club</button>
       </nav>
 
         <main
@@ -12287,11 +12290,11 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
   const inicialesPerfilCabecera = String(perfil?.nombre || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((parte) => parte.charAt(0).toUpperCase()).join('') || 'P';
 
   return (
-    <div
+    <div className={sesionIniciada ? "altamira-app-autenticada" : ""}
       style={{ touchAction: 'pan-y' }}
     >
       {partidoSeleccionadoDetalle && (
-        <RecuperacionErrores><React.Suspense fallback={<IndicadorCarga texto="Cargando acta del partido…"/>}>
+        <RecuperacionErrores><React.Suspense fallback={<IndicadorCarga texto="Cargando acta del partido…" corporativo/>}>
           <PantallaDetallePartidoSeleccionado
             partido={partidoSeleccionadoDetalle}
             fotoGoleador={(nombre,dorsal)=>fotoGolPrivada(fotosGolesDetalle?.fotos,nombre,dorsal)}
@@ -12440,14 +12443,14 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
       <nav className={`bottom-nav ${sesionIniciada?"nav-privada":"nav-publica"}`} aria-label="Navegación principal">
         {!sesionIniciada ? (
           <>
-            <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} aria-current={tab === 'inicio' ? 'page' : undefined} onClick={() => { setTab('inicio'); setShowForm(false); setEditandoAvisoId(null); }}>Inicio</button>
+            <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} aria-current={tab === 'inicio' ? 'page' : undefined} onClick={() => { setTab('inicio'); setShowForm(false); setEditandoAvisoId(null); }}><Home size={18}/><Home size={18} aria-hidden="true"/>Inicio</button>
             <button className={`nav-btn ${tab === 'patrocinadores' ? 'active' : ''}`} aria-current={tab === 'patrocinadores' ? 'page' : undefined} onClick={() => { setTab('patrocinadores'); setShowForm(false); setEditandoAvisoId(null); }}><Handshake />Colaboradores</button>
             <button className={`nav-btn ${tab === 'inscripciones' ? 'active' : ''}`} aria-current={tab === 'inscripciones' ? 'page' : undefined} onClick={() => { setTab('inscripciones'); setShowForm(false); setEditandoAvisoId(null); }}><UserPlus />Inscripción de nuevos jugadores</button>
-            <button className="nav-btn" onClick={() => { setTab('inicio'); setModoRegistroJugador(false); setMostrarAccesoPublico(true); }}>Acceso del Club</button>
+            <button className="nav-btn" onClick={() => { setTab('inicio'); setModoRegistroJugador(false); setMostrarAccesoPublico(true); }}><Lock size={18}/><Lock size={18} aria-hidden="true"/>Acceso del Club</button>
           </>
         ) : (
           <>
-            <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} aria-current={tab === 'inicio' ? 'page' : undefined} onClick={() => { setTab('inicio'); setShowForm(false); setEditandoAvisoId(null); }}>Inicio</button>
+            <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} aria-current={tab === 'inicio' ? 'page' : undefined} onClick={() => { setTab('inicio'); setShowForm(false); setEditandoAvisoId(null); }}><Home size={18}/><Home size={18} aria-hidden="true"/>Inicio</button>
             <button className={`nav-btn ${tab === 'avisos' ? 'active' : ''}`} aria-current={tab === 'avisos' ? 'page' : undefined} onClick={() => { setTab('avisos'); setShowForm(false); setEditandoAvisoId(null); }}><Bell />Noticias</button>
             <button className={`nav-btn ${tab === 'partidos' ? 'active' : ''}`} aria-current={tab === 'partidos' ? 'page' : undefined} onClick={() => { setTab('partidos'); setShowForm(false); setEditandoAvisoId(null); }}><Calendar />Partidos</button>
             <button className={`nav-btn ${tab === 'liga' ? 'active' : ''}`} aria-current={tab === 'liga' ? 'page' : undefined} onClick={() => { setTab('liga'); setShowForm(false); setEditandoAvisoId(null); }}><Trophy />Liga</button>
@@ -12458,9 +12461,9 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
           </>
         )}
       </nav>
-      {sesionIniciada&&<p className="altamira-nav-hint">Desliza el menú para ver más opciones</p>}
+      {sesionIniciada&&<NavegacionMovilAltamira tab={tab} oculta={Boolean(partidoSeleccionadoDetalle)} onAbrir={id=>{if(id==='perfil')setPerfilSubtab(isAdmin&&['directiva','dani','sergio'].includes(perfil?.gestionProfileId)?'panel-directiva':'mi-perfil');setTab(id);setShowForm(false);setEditandoAvisoId(null);}}/>}
 
-      <main className="container altamira-tema-corporativo">
+      <main className="container altamira-tema-corporativo" data-vista-altamira={tab}>
         <AvisoConexionAltamira partidos={partidosEstadisticos}/>
         <style>{`
           @media screen {
@@ -12683,10 +12686,13 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
         )}
 
         {tab === 'inicio' && (
-          <section className="home-hero">
+          <section className="home-hero altamira-inicio-privado">
             <div className="home-hero-inner">
               <div className="home-eyebrow">FÚTBOL SALA · PICANYA</div>
               <h2>C.D. Rafael Altamira <span>Picanya</span></h2>
+              {sesionIniciada && perfil&&<PortadaDeportivaAltamira perfil={perfil} partidos={partidosLista} esEquipoClub={esNombreEquipoAltamira} normalizarCategoria={normalizarCategoria} nombreClub={NOMBRE_CLUB_APP} esGestor={Boolean(isAdmin&&['directiva','dani','sergio'].includes(perfil?.gestionProfileId))} esTecnico={esEntrenador(perfil)} avisosSinLeer={resumenPanelDirectiva.avisosSinLeer}
+                onAbrir={id=>{setShowForm(false);setEditandoAvisoId(null);if(id==='gestion'){setPerfilSubtab('panel-directiva');setTab('perfil');}else if(id==='asistencia'||id==='calendario'){setPartidosSubtab(id);setTab('partidos');}else if(id==='perfil'){setPerfilSubtab('mi-perfil');setTab('perfil');}else if(id==='plantilla'){if(CATEGORIAS_CLUB.includes(perfil.categoria))setCategoriaPlantillaActiva(perfil.categoria);setTab('plantilla');}else setTab(id);}}
+                onPartido={p=>{setPartidosSubtab('partidos');setTab('partidos');setPartidoSeleccionadoDetalle(p);}}/>}
               {sesionIniciada && perfil?.rol==='Jugador' && <section aria-label="Mi espacio deportivo" style={{margin:'14px 0',padding:14,border:'1px solid #caaa35',borderRadius:16,background:'linear-gradient(145deg,#244b76,#0c1f3b)',color:'#fff'}}><h3 style={{color:'#f4d36a',margin:'0 0 8px'}}>Mi espacio deportivo</h3><div style={{margin:"8px 0",fontSize:12}}>Tu espacio privado · Temporada {medallasDatos.temporadaActual||"2026/27"}</div><details><summary>Orientación sobre objetivos deportivos (sin registro de objetivos)</summary><p style={{color:"#f4d36a"}}>Cada entrenamiento cuenta. Compite con respeto y mejora a tu ritmo.</p><p>El esfuerzo, el compañerismo y el juego limpio también son victorias.</p><p>Elige con tu entrenador objetivos de esfuerzo, asistencia y mejora técnica. Consulta tus progresos en tu ficha deportiva.</p></details><button type="button" className="btn-rsvp" onClick={()=>setTab('avisos')}>Mis avisos del club</button><small style={{display:"block",marginTop:4}}>Consulta los avisos disponibles para tu perfil.</small>{(()=>{const f=String(perfil.fechaNacimiento||"");const hoy=new Date();const mes=String(hoy.getMonth()+1).padStart(2,"0");const dia=String(hoy.getDate()).padStart(2,"0");return /^\d{4}-\d{2}-\d{2}$/.test(f)&&f.slice(5)===mes+"-"+dia?<p role="status" style={{color:"#f4d36a"}}>🎂 ¡Feliz cumpleaños de parte de tu familia Altamira!</p>:null})()}<a className="btn-rsvp" style={{display:"block",textAlign:"center",marginTop:8}} href={"https://wa.me/?text="+encodeURIComponent("C.D. Rafael Altamira Picanya · Un escudo, una familia. "+window.location.origin)} target="_blank" rel="noopener noreferrer">Compartir enlace del club</a><p>{perfil.categoria||'Categoría pendiente de asignar'}</p><div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}><button type="button" className="btn-rsvp" onClick={()=>{setPerfilSubtab('mi-perfil');setTab('perfil');}}>Mi perfil deportivo</button><button type="button" className="btn-rsvp" onClick={()=>{if(CATEGORIAS_CLUB.includes(perfil.categoria))setCategoriaPlantillaActiva(perfil.categoria);setTab('plantilla');}}>Mi equipo</button><button type="button" className="btn-rsvp" onClick={()=>{setPartidosSubtab('calendario');setTab('partidos');}}>Calendario</button><button type="button" className="btn-rsvp" onClick={()=>setTab('premios')}>Premios</button></div></section>}
               <div style={{border:"1px solid #caaa35",borderRadius:12,padding:12,marginTop:12,textAlign:"center",color:"#f4d36a"}}><strong>UN ESCUDO · UNA FAMILIA</strong><details><summary>Valores y equipación del club</summary><details><summary>Guía de bienvenida para familias</summary><GuiaBienvenidaFamilias/></details><details><summary>Centro de ayuda</summary><CentroAyuda/></details><details><summary>Altamira TV</summary><AltamiraTV puedeVer={true}/></details><details><summary>Centro para compartir</summary><CentroCompartir origenPublico="https://altamira-futbol-sala.webnode.es" contenidos={[{id:"web-club",titulo:"Web oficial del club",url:"https://altamira-futbol-sala.webnode.es/",publico:true,compartirAutorizado:true}]}/></details><PreferenciasInicioAltamira onAbrir={id=>setTab(id)}/><details><summary>Zona de prensa</summary><ZonaPrensa puedeVer={true}/></details><details><summary>Centro de estadísticas</summary><CentroEstadisticas puedeVer={true} partidos={(Array.isArray(partidosLista)?partidosLista:[]).flatMap(p=>{if(!p?.id||!['jugado','jugados'].includes(p.estado)||p.estadoFederativoEspecial||p.fuenteActa!=='Acta oficial FFCV')return [];const m=String(p.resultado||'').match(/^\s*(\d+)\s*[-–—:]\s*(\d+)\s*$/);const local=esNombreEquipoAltamira(p.local),visitante=esNombreEquipoAltamira(p.visitante);if(!m||local===visitante)return [];return [{id:normalizarCategoria(p.categoria)+'|'+String(p.codActa||p.id),categoria:p.categoria,rival:p.rival,fecha:p.fecha,oficial:true,disputado:true,golesFavor:Number(m[local?1:2]),golesContra:Number(m[local?2:1])}];})}/></details><details><summary>Historial de enfrentamientos</summary><HistorialRivales puedeVer={true} partidos={(Array.isArray(partidosLista)?partidosLista:[]).flatMap(p=>{if(!p?.id||!['jugado','jugados'].includes(p.estado)||p.estadoFederativoEspecial||p.fuenteActa!=='Acta oficial FFCV')return [];const m=String(p.resultado||'').match(/^\s*(\d+)\s*[-–—:]\s*(\d+)\s*$/);const local=esNombreEquipoAltamira(p.local),visitante=esNombreEquipoAltamira(p.visitante);if(!m||local===visitante)return [];return [{id:normalizarCategoria(p.categoria)+'|'+String(p.codActa||p.id),categoria:p.categoria,esLocal:local,rivalId:String((local?p.codEquipoVisitante:p.codEquipoLocal)||''),rival:p.rival,fecha:p.fecha,oficial:true,disputado:true,golesFavor:Number(m[local?1:2]),golesContra:Number(m[local?2:1])}];})}/></details><details><summary>Estadísticas local y visitante</summary><EstadisticasLocalVisitante puedeVer={true} partidos={(Array.isArray(partidosLista)?partidosLista:[]).flatMap(p=>{if(!p?.id||!['jugado','jugados'].includes(p.estado)||p.estadoFederativoEspecial||p.fuenteActa!=='Acta oficial FFCV')return [];const m=String(p.resultado||'').match(/^\s*(\d+)\s*[-–—:]\s*(\d+)\s*$/);const local=esNombreEquipoAltamira(p.local),visitante=esNombreEquipoAltamira(p.visitante);if(!m||local===visitante)return [];return [{id:normalizarCategoria(p.categoria)+'|'+String(p.codActa||p.id),categoria:p.categoria,esLocal:local,rivalId:String((local?p.codEquipoVisitante:p.codEquipoLocal)||''),rival:p.rival,fecha:p.fecha,oficial:true,disputado:true,golesFavor:Number(m[local?1:2]),golesContra:Number(m[local?2:1])}];})}/></details><details><summary>Evolución del rendimiento</summary><EvolucionRendimiento puedeVer={true} partidos={(Array.isArray(partidosLista)?partidosLista:[]).flatMap(p=>{if(!p?.id||!['jugado','jugados'].includes(p.estado)||p.estadoFederativoEspecial||p.fuenteActa!=='Acta oficial FFCV')return [];const m=String(p.resultado||'').match(/^\s*(\d+)\s*[-–—:]\s*(\d+)\s*$/);const local=esNombreEquipoAltamira(p.local),visitante=esNombreEquipoAltamira(p.visitante);if(!m||local===visitante)return [];return [{id:normalizarCategoria(p.categoria)+'|'+String(p.codActa||p.id),categoria:p.categoria,esLocal:local,rivalId:String((local?p.codEquipoVisitante:p.codEquipoLocal)||''),rival:p.rival,fecha:fechaPremiosISO(p.fecha),oficial:true,disputado:true,golesFavor:Number(m[local?1:2]),golesContra:Number(m[local?2:1])}];})}/></details><details><summary>Rachas de resultados</summary><RachasResultados puedeVer={true} partidos={(Array.isArray(partidosLista)?partidosLista:[]).flatMap(p=>{if(!p?.id||!['jugado','jugados'].includes(p.estado)||p.estadoFederativoEspecial||p.fuenteActa!=='Acta oficial FFCV')return [];const m=String(p.resultado||'').match(/^\s*(\d+)\s*[-–—:]\s*(\d+)\s*$/);const local=esNombreEquipoAltamira(p.local),visitante=esNombreEquipoAltamira(p.visitante);if(!m||local===visitante)return [];return [{id:normalizarCategoria(p.categoria)+'|'+String(p.codActa||p.id),categoria:p.categoria,esLocal:local,rivalId:String((local?p.codEquipoVisitante:p.codEquipoLocal)||''),rival:p.rival,fecha:fechaPremiosISO(p.fecha),oficial:true,disputado:true,golesFavor:Number(m[local?1:2]),golesContra:Number(m[local?2:1])}];})}/></details><details><summary>Balance goleador</summary><BalanceGoleador puedeVer={true} partidos={(Array.isArray(partidosLista)?partidosLista:[]).flatMap(p=>{if(!p?.id||!['jugado','jugados'].includes(p.estado)||p.estadoFederativoEspecial||p.fuenteActa!=='Acta oficial FFCV')return [];const m=String(p.resultado||'').match(/^\s*(\d+)\s*[-–—:]\s*(\d+)\s*$/);const local=esNombreEquipoAltamira(p.local),visitante=esNombreEquipoAltamira(p.visitante);if(!m||local===visitante)return [];return [{id:normalizarCategoria(p.categoria)+'|'+String(p.codActa||p.id),categoria:p.categoria,esLocal:local,rivalId:String((local?p.codEquipoVisitante:p.codEquipoLocal)||''),rival:p.rival,fecha:fechaPremiosISO(p.fecha),oficial:true,disputado:true,golesFavor:Number(m[local?1:2]),golesContra:Number(m[local?2:1])}];})}/></details><details><summary>Comparativa por periodos</summary><ComparativaPeriodos puedeVer={true} partidos={(Array.isArray(partidosLista)?partidosLista:[]).flatMap(p=>{if(!p?.id||!['jugado','jugados'].includes(p.estado)||p.estadoFederativoEspecial||p.fuenteActa!=='Acta oficial FFCV')return [];const m=String(p.resultado||'').match(/^\s*(\d+)\s*[-–—:]\s*(\d+)\s*$/);const local=esNombreEquipoAltamira(p.local),visitante=esNombreEquipoAltamira(p.visitante);if(!m||local===visitante)return [];return [{id:normalizarCategoria(p.categoria)+'|'+String(p.codActa||p.id),categoria:p.categoria,esLocal:local,rivalId:String((local?p.codEquipoVisitante:p.codEquipoLocal)||''),rival:p.rival,fecha:fechaPremiosISO(p.fecha),oficial:true,disputado:true,golesFavor:Number(m[local?1:2]),golesContra:Number(m[local?2:1])}];})}/></details><details><summary>Porterías a cero</summary><PorteriasACero puedeVer={true} partidos={(Array.isArray(partidosLista)?partidosLista:[]).flatMap(p=>{if(!p?.id||!['jugado','jugados'].includes(p.estado)||p.estadoFederativoEspecial||p.fuenteActa!=='Acta oficial FFCV')return [];const m=String(p.resultado||'').match(/^\s*(\d+)\s*[-–—:]\s*(\d+)\s*$/);const local=esNombreEquipoAltamira(p.local),visitante=esNombreEquipoAltamira(p.visitante);if(!m||local===visitante)return [];return [{id:normalizarCategoria(p.categoria)+'|'+String(p.codActa||p.id),categoria:p.categoria,esLocal:local,rivalId:String((local?p.codEquipoVisitante:p.codEquipoLocal)||''),rival:p.rival,fecha:fechaPremiosISO(p.fecha),temporada:(()=>{const f=fechaPremiosISO(p.fecha);if(!/^\d{4}-\d{2}-\d{2}$/.test(f||''))return '';const y=Number(f.slice(0,4))-(Number(f.slice(5,7))<7?1:0);return y+'/'+String(y+1).slice(-2);})(),oficial:true,disputado:true,golesFavor:Number(m[local?1:2]),golesContra:Number(m[local?2:1])}];})}/></details><details><summary>Márgenes de resultados</summary><MargenesResultados puedeVer={true} partidos={(Array.isArray(partidosLista)?partidosLista:[]).flatMap(p=>{if(!p?.id||!['jugado','jugados'].includes(p.estado)||p.estadoFederativoEspecial||p.fuenteActa!=='Acta oficial FFCV')return [];const m=String(p.resultado||'').match(/^\s*(\d+)\s*[-–—:]\s*(\d+)\s*$/);const local=esNombreEquipoAltamira(p.local),visitante=esNombreEquipoAltamira(p.visitante);if(!m||local===visitante)return [];return [{id:normalizarCategoria(p.categoria)+'|'+String(p.codActa||p.id),categoria:p.categoria,esLocal:local,rivalId:String((local?p.codEquipoVisitante:p.codEquipoLocal)||''),rival:p.rival,fecha:fechaPremiosISO(p.fecha),temporada:(()=>{const f=fechaPremiosISO(p.fecha);if(!/^\d{4}-\d{2}-\d{2}$/.test(f||''))return '';const y=Number(f.slice(0,4))-(Number(f.slice(5,7))<7?1:0);return y+'/'+String(y+1).slice(-2);})(),oficial:true,disputado:true,golesFavor:Number(m[local?1:2]),golesContra:Number(m[local?2:1])}];})}/></details><details><summary>Comparativa entre temporadas</summary><ComparativaTemporadasAltamira partidos={partidosLista}/></details><details><summary>Comparativa entre categorías</summary><ComparativaCategorias puedeVer={true} partidos={(Array.isArray(partidosLista)?partidosLista:[]).flatMap(p=>{if(!p?.id||!['jugado','jugados'].includes(p.estado)||p.estadoFederativoEspecial||p.fuenteActa!=='Acta oficial FFCV')return [];const m=String(p.resultado||'').match(/^\s*(\d+)\s*[-–—:]\s*(\d+)\s*$/);const local=esNombreEquipoAltamira(p.local),visitante=esNombreEquipoAltamira(p.visitante);if(!m||local===visitante)return [];return [{id:normalizarCategoria(p.categoria)+'|'+String(p.codActa||p.id),categoria:p.categoria,esLocal:local,rivalId:String((local?p.codEquipoVisitante:p.codEquipoLocal)||''),rival:p.rival,fecha:fechaPremiosISO(p.fecha),temporada:(()=>{const f=fechaPremiosISO(p.fecha);if(!/^\d{4}-\d{2}-\d{2}$/.test(f||''))return '';const y=Number(f.slice(0,4))-(Number(f.slice(5,7))<7?1:0);return y+'/'+String(y+1).slice(-2);})(),oficial:true,disputado:true,golesFavor:Number(m[local?1:2]),golesContra:Number(m[local?2:1])}];})}/></details><details><summary>Resumen de temporada</summary><ResumenTemporada puedeVer={true} partidos={(Array.isArray(partidosLista)?partidosLista:[]).flatMap(p=>{if(!p?.id||!['jugado','jugados'].includes(p.estado)||p.estadoFederativoEspecial||p.fuenteActa!=='Acta oficial FFCV')return [];const m=String(p.resultado||'').match(/^\s*(\d+)\s*[-–—:]\s*(\d+)\s*$/);const local=esNombreEquipoAltamira(p.local),visitante=esNombreEquipoAltamira(p.visitante);if(!m||local===visitante)return [];return [{id:normalizarCategoria(p.categoria)+'|'+String(p.codActa||p.id),categoria:p.categoria,esLocal:local,rivalId:String((local?p.codEquipoVisitante:p.codEquipoLocal)||''),rival:p.rival,fecha:fechaPremiosISO(p.fecha),temporada:(()=>{const f=fechaPremiosISO(p.fecha);if(!/^\d{4}-\d{2}-\d{2}$/.test(f||''))return '';const y=Number(f.slice(0,4))-(Number(f.slice(5,7))<7?1:0);return y+'/'+String(y+1).slice(-2);})(),oficial:true,disputado:true,golesFavor:Number(m[local?1:2]),golesContra:Number(m[local?2:1])}];})}/></details>{isAdmin&&gestionPremiosVisible&&<><ControlCalidadFFCV partidos={partidosLista} jugadores={plantilla} categorias={CATEGORIAS_VISIBLES_CLUB}/><details><summary>Herramientas del entrenador</summary><AgendaEntrenador puedeVer={true} categoriasPermitidas={CATEGORIAS_VISIBLES_CLUB} sesiones={[]}/><BibliotecaEjerciciosCatalogo puedeVer={true} categoriasPermitidas={CATEGORIAS_VISIBLES_CLUB} ejercicios={[]}/><PlanSesionEntrenamiento puedeEditar={true} categoriasPermitidas={CATEGORIAS_VISIBLES_CLUB} onGuardar={async plan=>{const url=URL.createObjectURL(new Blob([JSON.stringify(plan,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='altamira-plan-entrenamiento.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return {ok:true};}}/><small>El plan se descarga al dispositivo; no se guarda en Firebase. Agenda, biblioteca y objetivos pendientes de registros autorizados.</small><ObjetivosEquipo puedeVer={true} categoriasPermitidas={CATEGORIAS_VISIBLES_CLUB} objetivos={[]}/></details><details><summary>Laboratorio táctico</summary><LaboratorioTactico puedeVer={true}/><small>Consulta y edición temporal; guardado pendiente.</small></details><details><summary>Informe pospartido</summary>{((Array.isArray(partidosLista)?partidosLista:[]).flatMap(p=>{if(!p?.id||!['jugado','jugados'].includes(p.estado)||p.estadoFederativoEspecial||p.fuenteActa!=='Acta oficial FFCV')return [];const m=String(p.resultado||'').match(/^\s*(\d+)\s*[-–—:]\s*(\d+)\s*$/);const local=esNombreEquipoAltamira(p.local),visitante=esNombreEquipoAltamira(p.visitante);if(!m||local===visitante)return [];return [{id:normalizarCategoria(p.categoria)+'|'+String(p.codActa||p.id),categoria:p.categoria,rival:p.rival,fecha:p.fecha,oficial:true,disputado:true,golesFavor:Number(m[local?1:2]),golesContra:Number(m[local?2:1])}];})).slice(0,1).map(p=><InformePospartido key={p.id} partido={p} puedeVer={true}/>)}<small>Vista preliminar de un encuentro oficial; selección y guardado pendientes.</small></details></>}<details><summary>Resumen semanal de partidos</summary><ResumenSemanalClub actividades={(Array.isArray(partidosLista)?partidosLista:[]).filter(p=>p&&p.estado==='por-jugar'&&p.rival&&String(p.rival).toLowerCase()!=='descansa'&&typeof p.fechaHora==='string').map(p=>({id:p.id,tipo:'partido',visible:true,fechaHora:p.fechaHora,rival:p.rival,categoria:p.categoria,pabellon:p.pabellon}))}/><small>Solo encuentros del calendario con fecha y zona horaria disponibles.</small></details><details><summary>Consulta de cambios de partidos</summary><AvisosCambiosPartidos SelectorCategoria={ClubSelect} categoriasPermitidas={COMPETICIONES_FFCV} avisos={avisosCambiosCalendario}/><small>Historial de hasta 100 cambios guardado en este navegador. No se envían avisos externos ni se sincroniza entre dispositivos.</small></details><p>Respeto · Esfuerzo · Compañerismo · Superación</p><p>Colores corporativos: azul y dorado.</p><EscudoOficial equipo="C.D. Rafael Altamira Picanya" escudoOficial="/escudo.png" size={70}/><GaleriaEquipaciones equipaciones={[]}/><small>Galería pendiente de incorporar fotografías oficiales autorizadas.</small></details><details style={{marginTop:8}}><summary>Memoria deportiva del club</summary><details><summary>Museo virtual Altamira</summary><MuseoVirtualAltamira puedeVer={true}/><small>Exposición pendiente de material autorizado.</small></details><LibroRecuerdos recuerdos={[]}/><small>Archivo de recuerdos pendiente de registros autorizados.</small><p style={{color:"#fff"}}>Consulta los resultados oficiales y reconocimientos conservados por temporada, desde 2026/27. Esta sección enlaza a los registros disponibles; no crea nuevos recuerdos.</p><button type="button" className="btn-rsvp" onClick={()=>{setPartidosSubtab("marcadores");setTab("partidos");}}>Resultados históricos disponibles</button><button type="button" className="btn-rsvp" onClick={()=>setTab("premios")}>Palmarés y reconocimientos</button></details><p style={{margin:"6px 0",color:"#fff"}}>Esfuerzo, respeto, compañerismo y orgullo Altamira.</p></div><style>{`@media screen{.home-hero .home-quick-grid button{min-height:64px!important;gap:4px!important;padding:6px!important;min-width:0;overflow-wrap:anywhere;white-space:normal}}`}</style><style>{`@media screen and (prefers-reduced-motion:no-preference){.home-hero-inner{animation:altamiraEntrada .22s ease-out}@keyframes altamiraEntrada{from{opacity:.7;transform:translateY(3px)}to{opacity:1;transform:none}}}@media (prefers-reduced-motion:reduce){.home-hero-inner{animation:none!important;transition:none!important}}@media screen{.home-hero button:focus-visible{outline:2px solid #fff;outline-offset:3px}}`}</style><section style={{padding:12,border:"1px solid #caaa35",borderRadius:12,margin:"10px 0",color:"#fff"}}><h3 style={{color:"#f4d36a",margin:"0 0 8px"}}>🏟️ Día de partido</h3><p>Consulta los encuentros oficiales y prepara el próximo partido.</p>{(()=>{const ahora=Date.now();const proximos=(Array.isArray(partidosLista)?partidosLista:[]).filter(p=>p?.estado==='por-jugar'&&!/descans/i.test(String(p.rival||"")+" "+String(p.condicion||""))&&!p.estadoFederativoEspecial).map(p=>{const f=fechaPremiosISO(p.fecha);const h=String(p.hora||"");return {p,t:/^\d{4}-\d{2}-\d{2}$/.test(f||"")&&/^\d{2}:\d{2}$/.test(h)?new Date(f+"T"+h+":00").getTime():NaN}}).filter(x=>x.t>ahora).sort((a,b)=>a.t-b.t);const x=proximos[0];return x?<p><strong>{x.p.categoria} · {Math.ceil((x.t-ahora)/3600000)} horas aproximadamente</strong><br/>Hasta el próximo encuentro con horario disponible (estimación al abrir la pantalla).</p>:<p>No hay próximos encuentros con fecha y hora confirmadas.</p>})()}<button type="button" className="btn-rsvp" onClick={()=>{setPartidosSubtab('partidos');setTab('partidos');}}>Ver próximos encuentros</button></section><details style={{margin:"12px 0"}}><summary style={{color:"#f4d36a"}}>Índice de contenidos del club</summary><div style={{display:"grid",gap:6,marginTop:8}}>{[['Plantillas y jugadores','plantilla'],['Premios y reconocimientos','premios'],['Avisos y noticias','avisos'],['Perfil y carnet','perfil'],['Clasificación y goles','liga']].map(([nombre,vista])=><button type="button" className="btn-rsvp" key={vista} onClick={()=>{if(vista==='perfil')setPerfilSubtab('mi-perfil');setTab(vista)}}>{nombre}</button>)}</div></details><div className="home-quick-grid" role="group" aria-label="Accesos deportivos rápidos">{[['⚽','Próximos partidos','partidos'],['🏆','Resultados','marcadores'],['📅','Calendario','calendario']].map(([icono,nombre,vista])=><button type="button" key={vista} onClick={()=>{setPartidosSubtab(vista);setTab('partidos');}}><span aria-hidden="true" style={{fontSize:26}}>{icono}</span>{nombre}</button>)}<button type="button" onClick={()=>setTab('premios')}><span aria-hidden="true" style={{fontSize:26}}>🏅</span>Premios</button></div><p className="home-description"><strong>Bienvenido al C.D. Rafael Altamira Picanya.</strong><br /><br />
                 Aquí tienes toda la actualidad del club: próximos partidos, resultados, clasificación, plantilla, noticias y mucho más.<br /><br />
@@ -13078,6 +13084,9 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 );
               }
 
+              // El próximo encuentro se determina una sola vez por listado, no por tarjeta.
+              const ahoraPendientes = Date.now();
+              const siguientePendiente = partidosSubtab==='partidos' ? filtrados.map(partido=>({partido,instante:/descans/i.test(String(partido?.rival||'')+' '+String(partido?.condicion||''))?null:instanteEncuentro(partido)})).filter(item=>item.instante>ahoraPendientes).sort((a,b)=>a.instante-b.instante)[0] : null;
               return filtrados.map((pt, idx) => {
                 if (partidosSubtab === 'marcadores') {
                   const condicionMarcador = String(pt?.condicion || 'Local');
@@ -13121,20 +13130,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   );
                 }
                 const estadoEspecialPendiente = String(pt.estadoFederativoEspecial || '').trim().toLowerCase();
-                const instantePendiente = partido => {
-                  if (['aplazado','suspendido','cancelado'].includes(String(partido.estadoFederativoEspecial || '').trim().toLowerCase())) return null;
-                  const fecha = fechaOrdenMarcador(partido);
-                  const hora = String(partido.hora || '').trim().match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
-                  if (!fecha || !hora) return null;
-                  const d = new Date(fecha);
-                  d.setHours(Number(hora[1]), Number(hora[2]), 0, 0);
-                  return d.getTime();
-                };
-                const ahoraPendientes = Date.now();
-                const siguientePendiente = filtrados.filter(p => (instantePendiente(p) || 0) > ahoraPendientes).sort((a,b)=>instantePendiente(a)-instantePendiente(b))[0];
-                const esSiguientePendiente = pt === siguientePendiente;
-                const minutosPendientes = esSiguientePendiente ? Math.ceil((instantePendiente(pt)-ahoraPendientes)/60000) : 0;
-                const cuentaPendiente = minutosPendientes >= 1440 ? Math.floor(minutosPendientes/1440)+' d · '+Math.floor(minutosPendientes%1440/60)+' h' : Math.floor(minutosPendientes/60)+' h · '+minutosPendientes%60+' min';
+                const esSiguientePendiente = pt === siguientePendiente?.partido;
                 const asistenciaObj =
                   pt?.asistencia && typeof pt.asistencia === 'object' ? pt.asistencia : {};
                 const miEstadoAsis = asistenciaObj?.[claveUsr]?.estado || asistenciaObj?.[miClavePerfil]?.estado || '';
@@ -13177,7 +13173,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     onClick={() => setPartidoSeleccionadoDetalle(pt)}
                     style={{ cursor: 'pointer', ...(esSiguientePendiente ? {border:'2px solid #caaa35'} : {}) }}
                   >
-                    {esSiguientePendiente && <div style={{textAlign:"center",color:"#f4d36a",fontWeight:850,marginBottom:8}}><div>PRÓXIMO ENCUENTRO</div><div style={{whiteSpace:"nowrap",fontSize:"0.85em",WebkitTextFillColor:"#f4d36a"}}>Faltan {cuentaPendiente}</div></div>}
+                    {esSiguientePendiente && <CuentaAtrasEncuentro instante={siguientePendiente.instante}/>}
                     <div className="aviso-card-top partido-cabecera-bandera">
                       <span className="tag">
                         {jornadaTarjeta ? `${jornadaTarjeta} · ` : ''}
@@ -13439,7 +13435,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                             <div key={dia + indice} style={{ textAlign: 'center', color: '#f4d36a', fontSize: 12, fontWeight: 850, padding: '5px 0' }}>{dia}</div>
                           ))}
                         </div>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 }}>
+                        <div className="altamira-calendario-mes" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4 }}>
                           {celdasCalendario.map((fecha, indice) => {
                             if (!fecha) return <div key={`vacio-${indice}`} style={{ minHeight: 66 }} />;
                             const clave = claveFechaCalendario(fecha);
@@ -13448,10 +13444,10 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                             const hoyCalendario = claveFechaCalendario(hoy) === clave;
                             const itemsVisiblesDia = itemsDia;
                             return (
-                              <button key={clave} type="button" onClick={() => setCalendarioDiaSeleccionado(clave)} aria-pressed={seleccionado}
+                              <button key={clave} type="button" className="altamira-calendario-dia" onClick={() => setCalendarioDiaSeleccionado(clave)} aria-pressed={seleccionado} aria-current={hoyCalendario?'date':undefined} aria-label={formatoFechaCalendario(fecha)+' · '+itemsDia.length+' actividades'}
                                 style={{ minWidth: 0, minHeight: 94, padding: '5px 2px', borderRadius: 9, border: seleccionado ? '2px solid #f4d36a' : hoyCalendario ? '1px solid #7dd3fc' : '1px solid rgba(255,255,255,.13)', background: seleccionado ? 'rgba(202,170,53,.22)' : 'rgba(255,255,255,.045)', color: '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'flex-start', gap: 4 }}>
                                 <span style={{ fontSize: 13, fontWeight: seleccionado || hoyCalendario ? 900 : 650, color: seleccionado ? '#f4d36a' : '#fff' }}>{fecha.getDate()}</span>
-                                {itemsVisiblesDia.map((item, itemIndice) => {
+                                {itemsVisiblesDia.slice(0,3).map((item, itemIndice) => {
                                   const colorActividad = colorTipoAgenda(item);
                                   return (
                                     <span key={item.id || `${clave}-actividad-${itemIndice}`} title={`${nombreTipoAgenda(item)} · ${item.categoria || 'Todo el club'}`}
@@ -13461,6 +13457,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                                   );
                                 })}
 
+                              {itemsVisiblesDia.length>3&&<small className="altamira-calendario-mas">+{itemsVisiblesDia.length-3}</small>}
                               </button>
                             );
                           })}
@@ -14468,11 +14465,11 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               const telJugador = limpiarTelefono(j.telefono || '');
               const edadJugador = normalizarEdad(j.edad || '');
               return (
-                <div key={j.id} className="card ficha-tarjeta-vertical" style={{display:'block',minWidth:0,maxWidth:'100%'}} tabIndex={0} role="group" aria-label={"Ficha deportiva de "+j.nombre} aria-keyshortcuts="Enter Space" onKeyDown={e=>{if(e.target===e.currentTarget && (e.key==="Enter"||e.key===" ")){e.preventDefault();abrirFichaDesdeTarjeta(e);}}} onClick={abrirFichaDesdeTarjeta}>
+                <div key={j.id} className="card ficha-tarjeta-vertical" data-genero-deportivo={String(j.categoria||'').includes('♀')?'femenino':String(j.categoria||'').includes('♂')?'masculino':'sin-genero'} style={{display:'block',minWidth:0,maxWidth:'100%'}} tabIndex={0} role="group" aria-label={"Ficha deportiva de "+j.nombre} aria-keyshortcuts="Enter Space" onKeyDown={e=>{if(e.target===e.currentTarget && (e.key==="Enter"||e.key===" ")){e.preventDefault();abrirFichaDesdeTarjeta(e);}}} onClick={abrirFichaDesdeTarjeta}>
                   <div className="player-row" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,minWidth:0}}>
                   <div className="player-info">
                     <div className="player-avatar-col">
-                      <AvatarCircular src={j.foto || fotosPlantillaValenta?.fotos.get(String(j.id))} alt={j.nombre} letra={j.nombre?.[0] || 'J'} tamano={46} />
+                      <AvatarCircular src={j.foto || fotosPlantillaValenta?.fotos.get(String(j.id))} alt={j.nombre} letra={j.nombre?.[0] || 'J'} tamano={60} colorBorde={String(j.categoria||'').includes('♀')?'#f3a6c8':'#8fd3ff'}/>
                       {String(j.dorsal ?? '').trim().replace(/^#/, '') && String(j.dorsal ?? '').trim().replace(/^#/, '') !== '0' && (
                         <span className="player-dorsal-label">#{String(j.dorsal).trim().replace(/^#/, '')}</span>
                       )}
@@ -14634,7 +14631,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             {avisosSubtab === 'avisos' && (
               <>
                 {puedePublicarAvisos && showForm && (
-                  <form className="form-box" onSubmit={handleAddAviso}>
+                  <form className="form-box altamira-form-comunicado" onSubmit={handleAddAviso}>
                     <input placeholder="Título del aviso *" required value={nuevoAviso.titulo} onChange={(e) => setNuevoAviso({ ...nuevoAviso, titulo: e.target.value })} />
                     <textarea rows="3" placeholder="Mensaje para jugadores y familias *" required value={nuevoAviso.mensaje} onChange={(e) => setNuevoAviso({ ...nuevoAviso, mensaje: e.target.value })} />
                     <label className="checkbox-inline">
@@ -14720,7 +14717,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                               </div>
                             )}
                           </div>
-                          <h3 className="aviso-heading" style={{color:"#CAAA35"}}>{a.titulo}</h3>
+                          <h3 className="aviso-heading" style={{color:"#CAAA35"}}><Bell aria-hidden="true" size={18}/>{a.titulo}</h3>
                           <p className="aviso-body">{a.mensaje}</p>
                         </>
                       )}
@@ -14838,7 +14835,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
           </div>
         )}
 
-        {tab === 'inscripciones' && <React.Suspense fallback={<IndicadorCarga texto="Cargando inscripciones…"/>}><InscripcionesPublicas esDirectiva={Boolean(isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId))} /></React.Suspense>}
+        {tab === 'inscripciones' && <React.Suspense fallback={<IndicadorCarga texto="Cargando inscripciones…" corporativo/>}><InscripcionesPublicas esDirectiva={Boolean(isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId))} /></React.Suspense>}
 
         {tab === 'patrocinadores' && (
           <section className="patrocinadores-page altamira-patrocinio-v2"><details className="altamira-panel-colaboradores"><summary>Espacio de colaboradores</summary><EspacioColaboradores colaboradores={[]} onContacto={()=>{window.location.href='mailto:altamirafutbolsala@gmail.com?subject=Colaboraci%C3%B3n%20Altamira';}}/><small>Directorio pendiente de registros autorizados.</small></details>
