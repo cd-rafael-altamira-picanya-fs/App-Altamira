@@ -16,8 +16,8 @@ export function evaluarCuotaParaRecordatorio(registro, jugador, hoy) {
 
 // Los argumentos deben proceder de registros privados leídos por el servidor,
 // nunca de una declaración del navegador.
-export function evaluarDestinatario(perfilId, solicitud, confirmacion, cuenta) {
-  if (!perfilId || solicitud?.finalidad !== 'comunicaciones_economicas' ||
+export function evaluarDestinatario(perfilId, solicitud, confirmacion, cuenta, deportivo = false) {
+  if (!perfilId || solicitud?.finalidad !== (deportivo ? 'comunicaciones_deportivas' : 'comunicaciones_economicas') ||
       solicitud.estado !== 'aprobada_sin_acceso' || !solicitud.id ||
       !solicitud.revisionId || !solicitud.contactoId) return {ok:false,motivo:'autorizacion_no_vigente'};
   if (confirmacion?.perfilId !== perfilId || confirmacion.solicitudId !== solicitud.id ||
@@ -45,17 +45,17 @@ export function evaluarDestinatarioTitular(jugador, cuentaAuth, fechaNacimiento,
 }
 
 // Read-only: requires a separate identity confirmation and a current documentary review.
-export async function resolverDestinatarioFamiliar(db, auth, perfilId, jugadorUid) {
+export async function resolverDestinatarioFamiliar(db, auth, perfilId, jugadorUid, deportivo = false) {
   const denegar = {ok:false,motivo:'representante_no_confirmado'};
   if (!/^[A-Za-z0-9_-]{1,180}$/.test(perfilId || '') || !jugadorUid) return denegar;
-  const confirmacion = (await db.collection('cuotas_destinatarios_familiares_privados').doc(perfilId).get()).data();
+  const confirmacion = (await db.collection(deportivo ? 'deporte_destinatarios_familiares_privados' : 'cuotas_destinatarios_familiares_privados').doc(perfilId).get()).data();
   if (confirmacion?.estado !== 'confirmada' || confirmacion.perfilId !== perfilId ||
       confirmacion.jugadorUid !== jugadorUid || !confirmacion.authUid || confirmacion.authUid === jugadorUid ||
       !/^[a-f0-9]{64}$/.test(confirmacion.solicitudId || '') ||
       !/^[A-Za-z0-9]{20}$/.test(confirmacion.revisionId || '') ||
       !(confirmacion.contactoId === 'principal' || /^[a-f0-9]{64}$/.test(confirmacion.contactoId || ''))) return denegar;
   const solicitud = (await db.collection('autorizaciones_familiares_privadas').doc(perfilId).collection('solicitudes').doc(confirmacion.solicitudId).get()).data();
-  if (solicitud?.estado !== 'aprobada_sin_acceso' || solicitud.finalidad !== 'comunicaciones_economicas' ||
+  if (solicitud?.estado !== 'aprobada_sin_acceso' || solicitud.finalidad !== (deportivo ? 'comunicaciones_deportivas' : 'comunicaciones_economicas') ||
       solicitud.contactoId !== confirmacion.contactoId || solicitud.revisionId !== confirmacion.revisionId) return denegar;
   const revision = (await db.collection('revisiones_representacion_privadas').doc(perfilId).collection('revisiones').doc(confirmacion.revisionId).get()).data();
   if (revision?.estado !== 'revision_documental_registrada' || revision.contactoId !== confirmacion.contactoId ||
@@ -70,7 +70,7 @@ export async function resolverDestinatarioFamiliar(db, auth, perfilId, jugadorUi
     if (e?.code === 'auth/user-not-found') return denegar;
     throw e;
   }
-  return evaluarDestinatario(perfilId,{...solicitud,id:confirmacion.solicitudId},confirmacion,cuenta);
+  return evaluarDestinatario(perfilId,{...solicitud,id:confirmacion.solicitudId},confirmacion,cuenta,deportivo);
 }
 
 export function edadVerificadaParaCuota(fecha, hoy) {
