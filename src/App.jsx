@@ -7969,6 +7969,7 @@ export default function App() {
   const [categoriaHistorialActiva, setCategoriaHistorialActiva] = useState('');
   const [busquedaHistorial, setBusquedaHistorialState] = useState(() => { try { return sessionStorage.getItem('cdra_busqueda_historial') ?? localStorage.getItem('cdra_busqueda_historial') ?? ''; } catch { return ''; } });
   const jugadoresCategoriaActiva = plantilla.filter((jugador) => {
+    if(esRolSinDorsal(jugador.rol))return false;
     const categoriaJugador = String(jugador.categoria || '').trim();
     if (!categoriaJugador) return false;
     const generoJugador = categoriaJugador.endsWith('♀') ? '♀' : categoriaJugador.endsWith('♂') ? '♂' : '';
