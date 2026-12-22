@@ -1,3 +1,4 @@
+import ClubSelect from './ClubSelect.jsx';
 import React, { useState } from 'react';
 
 function imagenSegura(valor) {
@@ -23,7 +24,7 @@ export default function GaleriaEquipaciones({ equipaciones = [] }) {
   const visibles = lista.filter(e=>!filtro || e.temporada===filtro);
   return <section aria-label="Galería de equipaciones">
     <h3 style={{color:'#d4af37'}}>Equipaciones del Altamira</h3>
-    {temporadas.length > 1 && <label>Temporada <select value={filtro} onChange={e=>setFiltro(e.target.value)}><option value="">Todas</option>{temporadas.map(t=><option key={t} value={t}>{t}</option>)}</select></label>}
+    {temporadas.length > 1 && <label>Temporada <ClubSelect value={filtro} onChange={e=>setFiltro(e.target.value)}><option value="">Todas</option>{temporadas.map(t=><option key={t} value={t}>{t}</option>)}</ClubSelect></label>}
     {visibles.length ? <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(140px,1fr))',gap:12,marginTop:12}}>{visibles.map((e,i)=><FotoEquipacion key={e.id || i} equipacion={e}/>)}</div> : <p>No hay equipaciones disponibles para mostrar.</p>}
   </section>;
 }
