@@ -16259,47 +16259,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   </div>
                 )}
 
-                {isAdmin && (
-                  <form className="card form-box" onSubmit={handleCambiarPinDirectiva}>
-                    <div className="info-card-title">Seguridad de Directiva</div>
-                    <div className="info-card-sub">
-                      Cambia el PIN de acceso de Directiva cuando lo necesites.
-                    </div>
-                    <PasswordInput
-                      className="field-input"
-                      placeholder="PIN actual de directiva *"
-                      value={pinDirActualInput}
-                      onChange={(e) => setPinDirActualInput(e.target.value)}
-                      required
-                    />
-                    <PasswordInput
-                      className="field-input"
-                      placeholder="Nuevo PIN de directiva (mín. 4) *"
-                      value={pinDirNuevoInput}
-                      onChange={(e) => setPinDirNuevoInput(e.target.value)}
-                      required
-                    />
-                    <PasswordInput
-                      className="field-input"
-                      placeholder="Confirmar nuevo PIN de directiva *"
-                      value={pinDirConfirmInput}
-                      onChange={(e) => setPinDirConfirmInput(e.target.value)}
-                      required
-                    />
-                    <div className="edit-aviso-actions">
-                      <button type="submit" className="btn-primary">
-                        Guardar nuevo PIN
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-rsvp"
-                        onClick={handleRestablecerPinDirectiva}
-                      >
-                        Restablecer ({PIN_DIRECTIVA_INICIAL})
-                      </button>
-                    </div>
-                  </form>
-                )}
+
               </div>
             )}
 
