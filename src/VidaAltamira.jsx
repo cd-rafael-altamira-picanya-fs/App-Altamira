@@ -1,3 +1,4 @@
+import ClubSelect from './components/ClubSelect.jsx';
 import React,{useState} from 'react';
 import {auth} from './firebase';
 import {CATEGORIAS_RETOS,fechaReto,temporadaReto,temporadaValidaReto} from '../server/retos-altamira.js';
@@ -28,13 +29,13 @@ export default function VidaAltamira({temporadaActual='2026/27',gestion=false,pl
   <h3 style={{color:'#f4d36a',textAlign:'center'}}>{gestion?'💙 Gestión de vida deportiva':'💙 Mi vida deportiva Altamira'}</h3>
   <p style={{fontSize:12}}>Consulta bajo demanda. Sin envío de mensajes privados, clasificaciones ni participación obligatoria.</p>
   <label>Temporada<input disabled={ocupado} value={temporada} maxLength={7} onChange={e=>{limpiar();setTemporada(e.target.value);}} style={campo}/></label>
-  <label>Apartado<select disabled={ocupado} value={ambito} onChange={e=>{limpiar();setAmbito(e.target.value);}} style={campo}>{(gestion?['arenga','etapas','gratitud','mentoria']:Object.keys(titulos)).map(k=><option key={k} value={k}>{titulos[k]}</option>)}</select></label>
-  {gestion&&<label>Categoría<select disabled={ocupado} value={categoria} onChange={e=>{limpiar();setCategoria(e.target.value);}} style={campo}>{Object.entries(CATEGORIAS_RETOS).map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label>}
+  <label>Apartado<ClubSelect disabled={ocupado} value={ambito} onChange={e=>{limpiar();setAmbito(e.target.value);}}>{(gestion?['arenga','etapas','gratitud','mentoria']:Object.keys(titulos)).map(k=><option key={k} value={k}>{titulos[k]}</option>)}</ClubSelect></label>
+  {gestion&&<label>Categoría<ClubSelect disabled={ocupado} value={categoria} onChange={e=>{limpiar();setCategoria(e.target.value);}}>{Object.entries(CATEGORIAS_RETOS).map(([k,n])=><option key={k} value={k}>{n}</option>)}</ClubSelect></label>}
   <button type="button" disabled={ocupado||!temporadaValidaReto(temporada)} onClick={consultar} style={{...campo,margin:'10px 0',borderColor:'#caaa35'}}>Consultar / actualizar</button>
   {actual&&((!gestion&&['suenos','etapas','gratitud','mentoria'].includes(ambito))||(gestion&&ambito==='arenga'))&&<div style={{display:'grid',gap:8}}>
-    <label>Elegir {ambito==='arenga'?'arenga':'opción'}<select disabled={ocupado} value={opcion} onChange={e=>setOpcion(e.target.value)} style={campo}><option value="">Selecciona</option>{Object.entries(catalogos[ambito]||{}).map(([k,n])=><option key={k} value={k}>{n}</option>)}</select></label>
-    {ambito==='gratitud'&&<label>Compañero/a de tu categoría<select disabled={ocupado} value={destinatarioId} onChange={e=>setDestinatario(e.target.value)} style={campo}><option value="">Selecciona</option>{jugadores.map(j=><option key={j.id} value={String(j.id)}>{j.nombre}</option>)}</select></label>}
-    {ambito==='arenga'&&<label>Encuentro<select disabled={ocupado} value={partidoId} onChange={e=>setPartido(e.target.value)} style={campo}><option value="">Selecciona</option>{encuentros.map(p=><option key={p.id} value={String(p.id)}>{p.fecha} · {p.rival||'Encuentro'}</option>)}</select></label>}
+    <label>Elegir {ambito==='arenga'?'arenga':'opción'}<ClubSelect disabled={ocupado} value={opcion} onChange={e=>setOpcion(e.target.value)}><option value="">Selecciona</option>{Object.entries(catalogos[ambito]||{}).map(([k,n])=><option key={k} value={k}>{n}</option>)}</ClubSelect></label>
+    {ambito==='gratitud'&&<label>Compañero/a de tu categoría<ClubSelect disabled={ocupado} value={destinatarioId} onChange={e=>setDestinatario(e.target.value)}><option value="">Selecciona</option>{jugadores.map(j=><option key={j.id} value={String(j.id)}>{j.nombre}</option>)}</ClubSelect></label>}
+    {ambito==='arenga'&&<label>Encuentro<ClubSelect disabled={ocupado} value={partidoId} onChange={e=>setPartido(e.target.value)}><option value="">Selecciona</option>{encuentros.map(p=><option key={p.id} value={String(p.id)}>{p.fecha} · {p.rival||'Encuentro'}</option>)}</ClubSelect></label>}
     {ambito==='mentoria'&&<p style={{fontSize:12}}>Actividad grupal voluntaria y supervisada por el entrenador. Para menores, Directiva comprueba la autorización familiar vigente de la temporada. No se permite contacto privado.</p>}
     {ambito==='gratitud'&&<p style={{fontSize:12}}>El destinatario solo verá el agradecimiento aprobado, sin identidad del remitente. El entrenador revisa la solicitud.</p>}
     <button type="button" disabled={ocupado||!opcion||(ambito==='gratitud'&&!destinatarioId)||(ambito==='arenga'&&!partidoId)} onClick={()=>operar(gestion?'publicar':'solicitar',{...(ambito==='gratitud'?{destinatarioId}:{}),...(ambito==='arenga'?{partidoId}:{})})} style={{...campo,borderColor:'#caaa35'}}>{ambito==='arenga'?'Publicar para el equipo':ambito==='suenos'?'Guardar objetivo privado':'Registrar solicitud voluntaria'}</button>

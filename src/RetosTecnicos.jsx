@@ -1,3 +1,4 @@
+import ClubSelect from './components/ClubSelect.jsx';
 import React,{useState,useRef,useEffect} from 'react';
 import {auth} from './firebase';
 import {CATEGORIAS_RETOS,RETOS_TECNICOS,retoPorId,fechaReto,temporadaReto,progresoRetoClub} from '../server/retos-altamira.js';
@@ -100,9 +101,9 @@ export default function RetosTecnicos({temporada,puedeGestionar=false,soloPropio
    <p style={{fontSize:12,marginBottom:0}}>El orgullo de pertenecer no depende de ganar ni de alcanzar todos los hitos.</p>
   </article>}
   {puedeGestionar&&<div style={{display:'grid',gap:8}}>
-   <label>Ámbito<select disabled={ocupado} value={ambito} onChange={e=>{reiniciar();setAmbito(e.target.value);setJugadorId('');}} style={estilo}><option value="colectivo">Colectivos</option><option value="individual">Individuales privados</option></select></label>
-   <label>Categoría<select disabled={ocupado} value={categoria} onChange={e=>{reiniciar();setCategoria(e.target.value);setJugadorId('');}} style={estilo}>{Object.entries(CATEGORIAS_RETOS).map(([id,n])=><option key={id} value={id}>{n}</option>)}</select></label>
-   {individual&&<label>Jugador/a<select disabled={ocupado} value={jugadorId} onChange={e=>{reiniciar();setJugadorId(e.target.value);}} style={estilo}><option value="">Selecciona jugador/a</option>{jugadores.map(j=><option key={j.id} value={String(j.id)}>{j.nombre}</option>)}</select></label>}
+   <label>Ámbito<ClubSelect disabled={ocupado} value={ambito} onChange={e=>{reiniciar();setAmbito(e.target.value);setJugadorId('');}}><option value="colectivo">Colectivos</option><option value="individual">Individuales privados</option></ClubSelect></label>
+   <label>Categoría<ClubSelect disabled={ocupado} value={categoria} onChange={e=>{reiniciar();setCategoria(e.target.value);setJugadorId('');}}>{Object.entries(CATEGORIAS_RETOS).map(([id,n])=><option key={id} value={id}>{n}</option>)}</ClubSelect></label>
+   {individual&&<label>Jugador/a<ClubSelect disabled={ocupado} value={jugadorId} onChange={e=>{reiniciar();setJugadorId(e.target.value);}}><option value="">Selecciona jugador/a</option>{jugadores.map(j=><option key={j.id} value={String(j.id)}>{j.nombre}</option>)}</ClubSelect></label>}
   </div>}
   <button type="button" disabled={!puedeConsultar} onClick={consultar} style={{...estilo,margin:'10px 0',borderColor:'#caaa35',fontWeight:800}}>{ocupado?'Consultando…':'Consultar / actualizar retos'}</button>
   {soloPropio&&datos!==null&&<div style={{padding:12,border:'1px solid #caaa35',borderRadius:10,margin:'8px 0'}}>
@@ -120,9 +121,9 @@ export default function RetosTecnicos({temporada,puedeGestionar=false,soloPropio
    {['escudo','estrella-union','estrella-esfuerzo','estrella-superacion','estrella-deportividad','estrella-trayectoria'].map(id=>{const p=progresoRetoClub(datos,id);return <div key={id}><strong style={{color:'#f4d36a'}}>{retoPorId(id).nombre}</strong> · {p.actual}/{p.meta} categorías {p.completo?'✓':''}</div>;})}
   </div>}
   {puedeGestionar&&datos!==null&&<div style={{display:'grid',gap:8,padding:10,border:'1px solid #547092',borderRadius:9}}>
-   <label>Objetivo<select disabled={ocupado} value={retoId} onChange={e=>{setRetoId(e.target.value);setPartidoId('');setEvidencia('');}} style={estilo}><option value="">Selecciona objetivo</option>{RETOS_TECNICOS.filter(r=>individual?r.tipo==='individual':r.tipo!=='individual').map(r=><option key={r.id} value={r.id}>{titulos[r.tipo]} · {r.nombre}</option>)}</select></label>
+   <label>Objetivo<ClubSelect disabled={ocupado} value={retoId} onChange={e=>{setRetoId(e.target.value);setPartidoId('');setEvidencia('');}}><option value="">Selecciona objetivo</option>{RETOS_TECNICOS.filter(r=>individual?r.tipo==='individual':r.tipo!=='individual').map(r=><option key={r.id} value={r.id}>{titulos[r.tipo]} · {r.nombre}</option>)}</ClubSelect></label>
    {reto&&<p style={{fontSize:12,color:'#fff'}}>{reto.criterio}</p>}
-   {reto?.tipo==='jornada'&&<label>Encuentro<select disabled={ocupado} value={partidoId} onChange={e=>setPartidoId(e.target.value)} style={estilo}><option value="">Selecciona encuentro</option>{opciones.map(p=><option key={p.id} value={String(p.id)}>{p.fecha} · {p.rival||'Encuentro'} · {p.estado}</option>)}</select></label>}
+   {reto?.tipo==='jornada'&&<label>Encuentro<ClubSelect disabled={ocupado} value={partidoId} onChange={e=>setPartidoId(e.target.value)}><option value="">Selecciona encuentro</option>{opciones.map(p=><option key={p.id} value={String(p.id)}>{p.fecha} · {p.rival||'Encuentro'} · {p.estado}</option>)}</ClubSelect></label>}
    {reto&&<><small style={{color:'#fff'}}>Estado: {etiquetas[coincidente?.estado]||'Sin planificar'}</small><label>Motivo o evidencia (20–300 caracteres, sin datos personales ni médicos)<textarea disabled={ocupado} value={evidencia} maxLength={300} onChange={e=>setEvidencia(e.target.value)} rows={3} style={estilo}/></label>
    <div style={{display:'flex',flexWrap:'wrap',gap:8}}>{(!coincidente?['planificar']:coincidente.estado==='planificado'?['acreditar','archivar']:coincidente.estado==='acreditado'?['archivar']:[]).map(op=><button type="button" key={op} disabled={ocupado||evidencia.trim().length<20||(reto.tipo==='jornada'&&!partidoId)} onClick={()=>operar(op)} style={{padding:10,border:'1px solid #caaa35',borderRadius:8,background:'#193c65',color:'#f4d36a'}}>{{planificar:'Planificar',acreditar:'Acreditar cumplimiento',archivar:'Archivar'}[op]}</button>)}</div></>}
   </div>}

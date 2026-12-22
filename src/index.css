@@ -4949,3 +4949,31 @@ html, body, #root {
   html body #root .club-select .club-select-menu .club-select-option:focus-visible { outline:2px solid #fff !important; outline-offset:-3px; }
   html body #root .club-select .club-select-trigger:disabled { opacity:.55; cursor:not-allowed; }
 }
+
+/* Selector corporativo único: capa de opciones independiente del desplazamiento de tarjetas. */
+@media screen {
+  html body #root .club-select-popup {
+    position: fixed !important; inset: 0 !important; z-index: 12500 !important;
+    width: 100% !important; height: 100% !important; margin: 0 !important;
+    padding: 0 !important; box-sizing: border-box;
+  }
+  html body #root .club-select-popup .club-select-menu {
+    position: absolute !important; top: 50% !important; left: 50% !important; right: auto !important;
+    transform: translate(-50%, -50%) !important;
+    width: min(92vw, 480px) !important; max-height: min(65vh, 520px) !important;
+    max-height: min(65dvh, 520px) !important; margin: 0 !important; box-sizing: border-box;
+    overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+  }
+  html body #root .club-select-popup .club-select-option {
+    box-sizing: border-box; cursor: pointer; min-width: 0;
+  }
+  html body #root .club-select-popup .club-select-option > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+  html body #root .club-select-popup .club-select-option.is-active { outline: 2px solid #fff !important; outline-offset: -3px; }
+  html body #root .club-select-popup .club-select-option[aria-disabled=true] { opacity: .48; cursor: not-allowed; }
+  html body #root .club-select .club-select-trigger[aria-invalid=true] { border-color: #fecaca !important; }
+  html body #root .club-select .club-select-trigger { box-sizing: border-box; }
+}
+@media screen and (max-width: 600px) {
+  html body #root .club-select .club-select-trigger,
+  html body #root .club-select-popup .club-select-option { font-size: 16px !important; }
+}
