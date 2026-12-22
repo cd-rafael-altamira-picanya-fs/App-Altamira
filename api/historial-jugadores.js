@@ -2386,6 +2386,7 @@ export default async function handler(req, res) {
           if (fecha.getUTCFullYear() !== Number(match[1]) || fecha.getUTCMonth() !== Number(match[2])-1 || fecha.getUTCDate() !== Number(match[3])) return res.status(400).json({error:'Una de las fechas no existe en el calendario.'});
         }
       }
+      if (area === 'colaboradores' && datos.fechaRevisionAcuerdo && datos.fechaInicioAcuerdo && datos.fechaRevisionAcuerdo < datos.fechaInicioAcuerdo) return res.status(400).json({error:'La revisión del acuerdo no puede ser anterior a su inicio.'});
       if (area === 'colaboradores' && datos.fechaInicioAcuerdo && datos.fechaFinAcuerdo && datos.fechaFinAcuerdo < datos.fechaInicioAcuerdo) return res.status(400).json({error:'El vencimiento no puede ser anterior al inicio del acuerdo.'});
       if (area === 'inventario' && datos.fechaDevolucion && !datos.fechaEntrega) return res.status(400).json({error:'Indica la fecha de entrega antes de registrar la devolución.'});
       if (area === 'inventario' && datos.fechaEntrega && datos.fechaDevolucion && datos.fechaDevolucion < datos.fechaEntrega) return res.status(400).json({error:'La devolución no puede ser anterior a la entrega.'});
