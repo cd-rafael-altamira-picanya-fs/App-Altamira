@@ -38,8 +38,11 @@ export function minutosDelJugador(p, lado, coincide) {
 
 // La Copa comparte equipo con la liga, pero conserva su propio archivo de actas.
 const equiposEstadisticas = {...EQUIPOS_PREMIOS_2026, copa:{equipo:'26848'}};
-const categoria = texto => String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
-  .match(/\b(benjamin|alevin|juvenil|copa|valenta)\b/)?.[1];
+const categoria = texto => {
+  const normal = String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  if (/\bcopa\b/.test(normal)) return 'copa';
+  return normal.match(/\b(benjamin|alevin|juvenil|valenta)\b/)?.[1];
+};
 
 // Esta vista no modifica ni el calendario ni el archivo de actas.
 export function partidosParaEstadisticas(partidos, resultados, respaldo) {
