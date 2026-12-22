@@ -159,7 +159,7 @@ export function conservarTarjetasActa(...fuentes){
     }
     const lista=grupos.get(firma)||[];
     grupos.set(firma,lista);
-    let celda=lista.find(c=>!usados.has(c)&&(!id||!c.valor.idEvento));
+    let celda=lista.find(c=>!usados.has(c)&&(!id||!c.valor.idEvento)&&(!normalizarDorsalActaFfcv(t.dorsal)||!normalizarDorsalActaFfcv(c.valor.dorsal)||normalizarDorsalActaFfcv(t.dorsal)===normalizarDorsalActaFfcv(c.valor.dorsal)));
     if(celda){celda.valor=completar(celda.valor,t);}
     else{celda={valor:{...t}};lista.push(celda);}
     usados.add(celda);
