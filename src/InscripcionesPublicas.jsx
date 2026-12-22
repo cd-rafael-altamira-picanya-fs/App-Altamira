@@ -39,7 +39,7 @@ export default function InscripcionesPublicas({ esDirectiva=false }) {
   const enviar=async e=>{
     e.preventDefault(); if(enviando)return; setEnviando(true);setMensaje('');
     try{
-      const r=await fetch('/api/solicitudes-inscripcion-jugadores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(form)});
+      const r=await fetch('/api/solicitudes-inscripcion-jugadores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(menor?form:{...form,tutorNombre:'',tutorDni:'',tutorParentesco:'',tutorTelefono:'',tutorEmail:''})});
       const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||'No se pudo enviar la solicitud.');
       setForm(inicial);setMensaje('¡Solicitud recibida! La Directiva del C.D. Rafael Altamira Picanya la revisará y se pondrá en contacto contigo. Esta solicitud no crea todavía una ficha ni garantiza una plaza.');
     }catch(err){setMensaje(err.message||'No se pudo enviar la solicitud.');}finally{setEnviando(false);}
