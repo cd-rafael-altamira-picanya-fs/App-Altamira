@@ -17339,7 +17339,7 @@ function AvisoConexionAltamira({partidos}){
   let vigente=true;
   import('./deporte-offline.js').then(m=>{
    if(!vigente)return;
-   if(conectado){m.guardarDeporteOffline((Array.isArray(partidos)?partidos:[]).filter(p=>(p?.fuenteActa==='Acta oficial FFCV'&&['jugado','jugados','finalizado','disputado'].includes(String(p.estado||'').toLowerCase()))||(p?.estado==='por-jugar'&&/^\d+$/.test(String(p.codActa||''))&&!p.estadoFederativoEspecial)));setCopia(null);}
+   if(conectado){m.guardarDeporteOffline((Array.isArray(partidos)?partidos:[]).filter(p=>(p?.fuenteActa==='Acta oficial FFCV'&&['jugado','jugados','finalizado','disputado'].includes(String(p.estado||'').toLowerCase()))||(['por-jugar','pendiente','programado','por disputar','por jugar'].includes(String(p?.estado||'').trim().toLowerCase())&&/^\d+$/.test(String(p.codActa||''))&&!p.estadoFederativoEspecial)));setCopia(null);}
    else setCopia(m.leerDeporteOffline());
   }).catch(()=>{});
   return()=>{vigente=false;};
