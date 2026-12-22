@@ -14668,6 +14668,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
 
             {avisosSubtab === 'pistas' && <div className="card"><GaleriaEquipaciones /></div>}
             {avisosSubtab === "pistas" && <div className="card"><LibroRecuerdos /></div>}
+            {avisosSubtab === 'avisos' && <div className="card"><AvisosCambiosPartidos avisos={avisosCambiosCalendario.map(a=>({...a,cambios:a.cambios.map(c=>({...c,etiqueta:({fecha:'Fecha',hora:'Hora',pabellon:'Pabellón'})[c.campo]}))}))}/></div>}
             {avisosSubtab === 'avisos' && (
               <>
                 {puedePublicarAvisos && showForm && (
