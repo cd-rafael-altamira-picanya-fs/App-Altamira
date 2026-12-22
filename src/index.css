@@ -3960,7 +3960,7 @@ body .patrocinadores-page .patrocinadores-contacto-final p {
   font-size: 11px;
   font-weight: 650;
 }
-.aviso-club-leido { opacity: .78; }
+.aviso-club-leido { opacity: 1; }
 .aviso-club-no-leido { box-shadow: 0 0 0 1px rgba(202,170,53,.18), 0 9px 24px rgba(4,15,30,.24); }
 .aviso-club-card .aviso-card-actions .btn-rsvp {
   background: rgba(202,170,53,.14);
@@ -4886,3 +4886,12 @@ html, body, #root {
   .plantilla-category-picker button:focus-visible { outline: 2px solid #f4d36a; outline-offset: -3px; }
 }
 @media (prefers-reduced-motion: reduce) { .plantilla-category-chevron { transition: none; } }
+
+/* Avisos: mantener contraste incluso tras la lectura y facilitar acciones táctiles. */
+@media screen {
+  .aviso-club-card .aviso-card-actions { flex-wrap: wrap; gap: 8px; }
+  .aviso-club-card .aviso-card-actions button { min-height: 44px; }
+  .aviso-club-card .aviso-club-fecha { font-variant-numeric: tabular-nums; line-height: 1.4; }
+  .aviso-club-card.aviso-club-urgente :is(.aviso-heading,.aviso-club-titulo) { color: #fecaca !important; -webkit-text-fill-color: #fecaca !important; }
+  .aviso-club-card button:focus-visible { outline: 2px solid #f4d36a; outline-offset: 2px; }
+}
