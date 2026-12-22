@@ -14813,7 +14813,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   avisos.map(a => {
                     const leido = avisosLeidos.has(String(a.id));
                     const fechaOrigen = a.createdAt?.toDate ? a.createdAt.toDate() : a.createdAt?.seconds ? new Date(a.createdAt.seconds * 1000) : a.fecha ? new Date(a.fecha) : null;
-                    const fechaTexto = fechaOrigen && !Number.isNaN(fechaOrigen.getTime()) ? fechaOrigen.toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' }) : 'Fecha no disponible';
+                    const fechaTexto = fechaOrigen && !Number.isNaN(fechaOrigen.getTime()) ? fechaOrigen.toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Fecha no disponible';
                     return (
                       <article key={a.id} className={`card aviso-club-card aviso-club-centro ${a.urgente ? 'aviso-club-urgente' : 'aviso-club-normal'} ${leido ? 'aviso-club-leido' : 'aviso-club-no-leido'}`}>
                         <div className="aviso-club-cabecera">
@@ -15840,7 +15840,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       {errorAreaDirectiva && <p className="info-card-sub" role="status">{errorAreaDirectiva}</p>}
                       <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center',flexWrap:'wrap'}}>
                         <strong>Registros guardados</strong>
-                        <input className="directiva-area-filter" aria-label="Buscar registros por jugador, categoría, temporada o texto" placeholder={areaDirectivaActual.area==='analisis_rivales'?'Buscar rival, categoría o sistema…':'Buscar jugador, categoría, temporada…'} value={busquedaAreaDirectiva} onChange={e=>setBusquedaAreaDirectiva(e.target.value)} style={{padding:8,borderRadius:8,minWidth:190}} />
+                        <input className="directiva-area-filter" aria-label="Buscar registros por jugador, categoría, temporada o texto" placeholder={areaDirectivaActual.area==='analisis_rivales'?'Buscar rival, categoría o sistema…':'Buscar jugador, categoría, temporada…'} value={busquedaAreaDirectiva} onChange={e=>setBusquedaAreaDirectiva(e.target.value)} style={{padding:10,borderRadius:8,minWidth:0,width:"100%",boxSizing:"border-box",minHeight:44,background:"#102b4e",color:"#ffffff",border:"1px solid #caaa35"}} />
                         <ClubSelect className="directiva-area-filter" aria-label="Filtrar registros" value={filtroAreaDirectiva} onChange={e=>setFiltroAreaDirectiva(e.target.value)} style={{padding:8,borderRadius:8}}>
                           <option value="activos">Activos</option><option value="todos">Todos, incluidos archivados</option>{['documentacion_jugadores','renovaciones','disponibilidad_deportiva','seguro_deportivo','botiquines'].includes(areaDirectivaActual.area) && <><option value="caducados">{areaDirectivaActual.area==='disponibilidad_deportiva'?'Revisión atrasada':areaDirectivaActual.area==='renovaciones'?'Plazo vencido':'Caducados'}</option><option value="proximos">{areaDirectivaActual.area==='disponibilidad_deportiva'?'Revisión en 30 días':'Vencen en 30 días'}</option></>}
                         </ClubSelect>
@@ -16247,7 +16247,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 )}
                 {solicitudesColaborador.map(item => {
                   const borrador = borradoresSolicitudesColaborador[item.id] || { estado: item.estado || 'pendiente', observaciones: item.observaciones || '' };
-                  const fecha = item.creadoEn ? new Date(item.creadoEn).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' }) : 'Fecha no disponible';
+                  const fecha = item.creadoEn ? new Date(item.creadoEn).toLocaleString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Fecha no disponible';
                   return (
                     <article className="card gestion-solicitud-colaborador" key={item.id}>
                       <div className="gestion-solicitud-titulo">
