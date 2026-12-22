@@ -1,7 +1,7 @@
 :root {
   --primary: #0f294a;
   --accent: #eab308;
-  --bg: #7f1d1d;
+  --bg: #aebfd1;
   --card: rgba(255, 255, 255, 0.95);
   --text: #0f172a;
   --muted: #475569;
@@ -20,14 +20,9 @@
 }
 
 body {
-  /* Fondo fijo y mucho más suave: conserva la gama valenciana sin rayos ni contrastes fuertes. */
-  background-color: #a98b78;
-  background-image: linear-gradient(
-    135deg,
-    #b99a78 0%,
-    #b58b78 48%,
-    #a97870 100%
-  );
+  /* Fondo corporativo: coincide con la superficie de pantalla vigente. */
+  background-color: #aebfd1;
+  background-image: linear-gradient(135deg, #c5d1df 0%, #aebfd1 52%, #9eafc3 100%);
   background-attachment: fixed;
   background-size: cover;
   color: var(--text);
