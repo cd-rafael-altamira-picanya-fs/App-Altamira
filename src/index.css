@@ -2291,7 +2291,7 @@ body,
 }
 .plantilla-category-option {
   width: 100%;
-  min-height: 42px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -4878,3 +4878,11 @@ html, body, #root {
 .partido-card .partido-fecha { font-variant-numeric: tabular-nums; line-height: 1.4; }
 .partido-card .partido-pabellon { overflow-wrap: break-word; line-height: 1.4; }
 .resultados-liga-partido .resultados-liga-hora { color: #f4d36a !important; -webkit-text-fill-color: #f4d36a !important; }
+
+/* Selector de plantilla: contador legible y foco visible, sin modificar perfiles. */
+@media screen {
+  .plantilla-category-option .plantilla-category-count { flex-shrink: 0; background: #e8edf3; color: #102b4e !important; -webkit-text-fill-color: #102b4e !important; font-variant-numeric: tabular-nums; }
+  .plantilla-category-option .plantilla-category-name { min-width: 0; overflow-wrap: break-word; }
+  .plantilla-category-picker button:focus-visible { outline: 2px solid #f4d36a; outline-offset: -3px; }
+}
+@media (prefers-reduced-motion: reduce) { .plantilla-category-chevron { transition: none; } }
