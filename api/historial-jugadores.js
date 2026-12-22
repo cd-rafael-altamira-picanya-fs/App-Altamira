@@ -3480,6 +3480,7 @@ export default async function handler(req, res) {
       const resultado = await db.runTransaction(async tx => {
         const [partido,jugador,actual] = await Promise.all([tx.get(db.collection('partidos').doc(partidoId)),tx.get(db.collection('plantilla').doc(jugadorId)),tx.get(ref)]);
         if (!partido.exists || !jugador.exists) return 'inexistente';
+        if (estado === 'convocado' && (partido.data()?.descansa || /descans|cancelad|anulad/i.test([partido.data()?.estado,partido.data()?.estadoFederativoEspecial,partido.data()?.estadoFederativoOriginal,partido.data()?.rival].join(' ')))) return 'partido_no_convocable';
         if (estado === 'convocado' && !convocatoriaCompatible(partido.data(),jugador.data())) return 'categoria_incompatible';
         if (!actual.exists && estado === 'desconvocado') return 'inexistente';
         if(estado==='desconvocado'){
@@ -3495,6 +3496,7 @@ export default async function handler(req, res) {
         tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'guardar_convocado',resource:'convocatorias_club',resourceId:id,createdAt:FieldValue.serverTimestamp()});
         return 'guardado';
       });
+      if (resultado === 'partido_no_convocable') return res.status(409).json({error:'No se puede convocar para un partido cancelado, anulado o de descanso.'});
       if (resultado === 'categoria_incompatible') return res.status(400).json({error:'El jugador no pertenece a la categoría del partido.'});
       if (resultado === 'inexistente') return res.status(404).json({error:'No existe el partido, jugador o convocatoria indicada.'});
       return res.status(200).json({ok:true,id,estado,resultado});
