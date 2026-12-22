@@ -17007,10 +17007,11 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
   // Vigencia interna por temporada (julio-junio), independiente del número permanente.
   const [fechaCarnet,setFechaCarnet]=React.useState(()=>hoyPremios());
   React.useEffect(()=>{
-    const actualizar=()=>setFechaCarnet(hoyPremios());
+    const actualizar=()=>{if(!document.hidden)setFechaCarnet(hoyPremios());};
     const timer=setInterval(actualizar,60000);
     window.addEventListener('focus',actualizar);
-    return()=>{clearInterval(timer);window.removeEventListener('focus',actualizar);};
+    document.addEventListener('visibilitychange',actualizar);
+    return()=>{clearInterval(timer);window.removeEventListener('focus',actualizar);document.removeEventListener('visibilitychange',actualizar);};
   },[]);
   const anioCarnet=Number(fechaCarnet.slice(0,4))-(Number(fechaCarnet.slice(5,7))<7?1:0);
   const temporadaCarnet=anioCarnet+'/'+String(anioCarnet+1).slice(-2);
