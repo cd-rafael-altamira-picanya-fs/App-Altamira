@@ -13,7 +13,7 @@ function minuto(e) {
 }
 export default function CronologiaOficial({ eventos = [] }) {
   const ordenados = (Array.isArray(eventos) ? eventos : []).map((e,i)=>({e,i})).filter(({e})=>e && typeof e === 'object').sort((a,b)=>minuto(a.e)-minuto(b.e)||a.i-b.i);
-  return <section aria-label="Cronología del acta">
+  return <section aria-label="Cronología del acta" className="altamira-modulo-controles">
     <h3>Cronología de goles y tarjetas</h3>
     {!ordenados.length ? <p>No hay incidencias disponibles en el acta.</p> :
     <ol style={{listStyle:'none',padding:0,margin:0}}>

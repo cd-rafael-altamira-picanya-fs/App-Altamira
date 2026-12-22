@@ -5,7 +5,7 @@ export default function AlineacionPista({ titulares = [], suplentes = [] }) {
   suplentes=Array.isArray(suplentes)?suplentes.filter(p=>p&&typeof p==='object'):[];
   const nombre = p => p.nombreCompleto || p.nombre || 'Nombre no disponible';
   const ficha = (p, i) => <li key={String(p.id??'jugador')+'-'+i} style={{padding:8,textAlign:'center',overflowWrap:'anywhere'}}><span style={{display:'inline-grid',placeItems:'center',width:36,height:36,borderRadius:'50%',background:'#d4af37',color:'#102039',fontWeight:700}}>{p.dorsal ?? '—'}</span><div>{nombre(p)}</div></li>;
-  return <section aria-label="Alineación oficial">
+  return <section aria-label="Alineación oficial" className="altamira-modulo-controles">
     <h3>Titulares en pista ({titulares.length})</h3>
     <p>Distribución ilustrativa, sin posiciones tácticas confirmadas.</p>
     <div style={{position:'relative',background:'#174d46',color:'#fff',border:'2px solid #fff',borderRadius:8,padding:12,minHeight:180}}>

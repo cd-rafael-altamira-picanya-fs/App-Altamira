@@ -212,9 +212,9 @@ function SelectorNacimientoAltamira({value,onChange,id='fecha-nacimiento-registr
     const limite=[hoy.getFullYear(),String(hoy.getMonth()+1).padStart(2,'0'),String(hoy.getDate()).padStart(2,'0')].join('-');
     onChange(fecha&&fecha<=limite?fecha:'');
   };
-  const estilo={width:'100%',minWidth:0,boxSizing:'border-box',background:'#102744',color:'#fff',border:'1px solid #CAAA35',borderRadius:10,padding:'12px 4px',fontSize:16,colorScheme:'dark'};
+  const estilo={width:'100%',minWidth:0,boxSizing:'border-box',fontSize:16};
   const pad=n=>String(n).padStart(2,'0');
-  return <div id={id} role="group" aria-label="Fecha de nacimiento" style={{display:'grid',gap:10}}>
+  return <div id={id} role="group" aria-label="Fecha de nacimiento" className="altamira-fecha-nacimiento" style={{display:'grid',gap:10}}>
     <div style={{display:'grid',gridTemplateColumns:'0.8fr 1.4fr 1fr',gap:6}}>
       <label style={{color:'#f4d36a'}}>Día<ClubSelect required autoComplete="bday-day" style={estilo} value={d} onChange={e=>cambiar(2,e.target.value)}><option value="">Día</option>{Array.from({length:dias},(_,i)=><option key={i} value={pad(i+1)}>{i+1}</option>)}</ClubSelect></label>
       <label style={{color:'#f4d36a'}}>Mes<ClubSelect required autoComplete="bday-month" style={estilo} value={m} onChange={e=>cambiar(1,e.target.value)}><option value="">Mes</option>{['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'].map((nombre,i)=><option key={i} value={pad(i+1)}>{nombre}</option>)}</ClubSelect></label>
@@ -6139,7 +6139,7 @@ function TablaClasificacionFFCV({ filas = [] }) {
   return (
     <div className="card clasificacion-card" style={{ padding: 12, overflow: 'hidden', background: 'linear-gradient(145deg,#193c65,#0c1f3b)', borderColor: '#caaa3566', borderLeft: '4px solid #eab308', color: '#ffffff',borderRadius:16 }}><style>{`@media screen{.clasificacion-card table{font-variant-numeric:tabular-nums}.clasificacion-card th{background:#102b4e}.clasificacion-card tbody tr:nth-child(even):not(.altamira-fila-clasificacion){background:#ffffff08}.clasificacion-card .altamira-fila-clasificacion td{background:#3a4651;border-top:1px solid #d4af37;border-bottom:1px solid #d4af37}.clasificacion-card td:nth-child(3){font-weight:900;color:#f4d36a!important}.clasificacion-card th:nth-child(3){color:#f4d36a!important}}`}</style>
       <div style={{fontSize:12,marginBottom:8,color:"#dbeafe"}}>{filas[0]?.fuente==='FFCV oficial'?'FFCV oficial · Jornada '+filas[0].jornadaOficial+(filas[0].fechaJornada?' · '+filas[0].fechaJornada:''):'Clasificación guardada · pendiente de contrastar con FFCV'}</div>
-      {filas.filter(f=>String(f.equipo||"").toLowerCase().includes("rafael altamira")).map(f=><IndicadoresClasificacion key={f.equipo} actual={{posicion:f.posicion,puntos:f.pts,golesFavor:f.gf,golesContra:f.gc}} anterior={{posicion:f.posicionAnterior}} totalEquipos={filas.length} racha={String(interpretarRachaClasificacionFfcv(f.racha)||"").match(/[VGEDP]/g)?.map(v=>v==="G"?"V":v==="P"?"D":v)||[]}/>)}<div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+      {filas.filter(f=>String(f.equipo||"").toLowerCase().includes("rafael altamira")).map(f=><IndicadoresClasificacion key={f.equipo} actual={{posicion:f.posicion,puntos:f.pts,golesFavor:f.gf,golesContra:f.gc}} anterior={{posicion:f.posicionAnterior}} totalEquipos={filas.length} racha={String(interpretarRachaClasificacionFfcv(f.racha)||"").match(/[VGEDP]/g)?.map(v=>v==="G"?"V":v==="P"?"D":v)||[]}/>)}<div className="league-table-wrap altamira-tabla-clasificacion" role="region" aria-label="Clasificación: tabla desplazable horizontalmente" tabIndex={0} style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
         <table style={{ width: '100%', minWidth: haySancionesPublicadas ? 760 : 690, borderCollapse: 'collapse' }}>
           <thead><tr>
             {['Pos', 'Equipo', 'Pts', ...(haySancionesPublicadas ? ['Sanc. pts'] : []), 'PJ', 'PG', 'PE', 'PP', 'GF', 'GC', 'DG', 'Racha'].map((h) => <th key={h} style={th}>{h}</th>)}
@@ -11489,13 +11489,6 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
               <div className="home-eyebrow">FÚTBOL SALA · PICANYA</div>
               {sesionIniciada && perfil && <PortalFamilias key={perfil.id||perfil.authUid} uid={perfil.authUid||perfil.id} categoria={perfil.categoria} gestion={isAdmin&&gestionPremiosVisible} avisos={Array.isArray(avisos)?avisos:[]} partidos={(Array.isArray(partidosLista)?partidosLista:[]).filter(p=>p?.id&&['por-jugar','pendiente','programado','por disputar','por jugar'].includes(String(p.estado||'').trim().toLowerCase())&&!p.estadoFederativoEspecial&&p.rival&&!/descans/i.test(p.rival+' '+p.condicion)).map(p=>({id:p.id,categoria:p.categoria,rival:p.rival,titulo:'Partido contra '+p.rival,tipo:'Partido',fecha:fechaPremiosISO(p.fecha)||p.fecha,hora:p.hora,lugar:p.pabellon,pabellon:p.pabellon,direccion:p.direccion,ubicacionConfirmada:p.ubicacionConfirmada===true,visibleFamilias:true,disputado:false,esLocal:String(p.condicion).toLowerCase()!=='visitante'}))} abrir={destino=>{if(destino==='calendario'){setPartidosSubtab('calendario');setTab('partidos');}else if(destino==='perfil'){setPerfilSubtab('mi-perfil');setTab('perfil');}else setTab('avisos');}}/>}<img className="altamira-bienvenida-escudo" src="/escudo.png" alt="Escudo del club" width="64" height="64" style={{borderRadius:"50%",objectFit:"contain"}}/><style>{`@media screen and (prefers-reduced-motion:no-preference){.altamira-bienvenida-escudo{animation:altamiraEscudo .5s ease-out}@keyframes altamiraEscudo{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}}@media (prefers-reduced-motion:reduce){.altamira-bienvenida-escudo{animation:none!important;transform:none!important}}`}</style>
               <h2>C.D. Rafael Altamira <span>Picanya</span></h2>
-              <p className="home-description">
-                <strong>Bienvenido al C.D. Rafael Altamira Picanya.</strong><br /><br />
-                Aquí tienes toda la actualidad del club: próximos partidos, resultados, clasificación, plantilla, noticias y mucho más.<br /><br />
-                Si formas parte del equipo, accede a tu espacio privado para jugadores y cuerpo técnico.<br /><br />
-                Y si eres colaborador, apoyas nuestro proyecto o te gustaría formar parte de nuestro club, gracias por acercarte a nosotros y ayudarnos a seguir creciendo. ¡Este club también es vuestro!<br /><br />
-                <strong>Somos más que un equipo: somos una familia que crece gracias al esfuerzo, la ilusión y el apoyo de todos.</strong>
-              </p>
               <div className="home-actions">
                 <button type="button" className="home-secondary-btn" onClick={() => { setModoRegistroJugador(false); setMostrarAccesoPublico(true); }}>
                   <Lock size={20} /> Acceso del Club
@@ -11510,6 +11503,13 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                   <UserPlus size={20} /> Inscripción de nuevos jugadores
                 </button>
               </div>
+              <p className="home-description">
+                <strong>Bienvenido al C.D. Rafael Altamira Picanya.</strong><br /><br />
+                Aquí tienes toda la actualidad del club: próximos partidos, resultados, clasificación, plantilla, noticias y mucho más.<br /><br />
+                Si formas parte del equipo, accede a tu espacio privado para jugadores y cuerpo técnico.<br /><br />
+                Y si eres colaborador, apoyas nuestro proyecto o te gustaría formar parte de nuestro club, gracias por acercarte a nosotros y ayudarnos a seguir creciendo. ¡Este club también es vuestro!<br /><br />
+                <strong>Somos más que un equipo: somos una familia que crece gracias al esfuerzo, la ilusión y el apoyo de todos.</strong>
+              </p>
             </div>
           </section>
         </main>
@@ -11584,16 +11584,11 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
           </div>
         </header>
 
-      <nav className="bottom-nav" aria-label="Navegación principal">
-        <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} aria-current={tab === 'inicio' ? 'page' : undefined} onClick={() => { setTab('inicio'); setShowForm(false); setEditandoAvisoId(null); }}>Inicio</button>
-        <button className={`nav-btn ${tab === 'avisos' ? 'active' : ''}`} aria-current={tab === 'avisos' ? 'page' : undefined} onClick={() => { setTab('avisos'); setShowForm(false); setEditandoAvisoId(null); }}><Bell />Noticias</button>
-        <button className={`nav-btn ${tab === 'partidos' ? 'active' : ''}`} aria-current={tab === 'partidos' ? 'page' : undefined} onClick={() => { setTab('partidos'); setShowForm(false); setEditandoAvisoId(null); }}><Calendar />Partidos</button>
-        <button className={`nav-btn ${tab === 'liga' ? 'active' : ''}`} aria-current={tab === 'liga' ? 'page' : undefined} onClick={() => { setTab('liga'); setShowForm(false); setEditandoAvisoId(null); }}><Trophy />Liga</button>
-        <button className={`nav-btn ${tab === 'plantilla' ? 'active' : ''}`} aria-current={tab === 'plantilla' ? 'page' : undefined} onClick={() => { setTab('plantilla'); setShowForm(false); setEditandoAvisoId(null); }}><Shield />Plantilla</button>
-        <button className={`nav-btn ${tab === 'patrocinadores' ? 'active' : ''}`} aria-current={tab === 'patrocinadores' ? 'page' : undefined} onClick={() => { setTab('patrocinadores'); setShowForm(false); setEditandoAvisoId(null); }}><Handshake />Patrocinadores</button>
-            <button className={`nav-btn ${tab === 'inscripciones' ? 'active' : ''}`} aria-current={tab === 'inscripciones' ? 'page' : undefined} onClick={() => { setTab('inscripciones'); setShowForm(false); setEditandoAvisoId(null); }}><UserPlus />Inscripción de nuevos jugadores</button>
-        <button className={`nav-btn ${tab === 'perfil' ? 'active' : ''}`} aria-current={tab === 'perfil' ? 'page' : undefined} onClick={() => { setPerfilSubtab(isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) ? 'panel-directiva' : 'mi-perfil'); setTab('perfil'); setShowForm(false); setEditandoAvisoId(null); }}><User />El club</button>
-
+      <nav className="bottom-nav nav-publica" aria-label="Navegación principal">
+        <button type="button" className="nav-btn" onClick={() => { setTab('inicio'); setMostrarAccesoPublico(false); setShowForm(false); setEditandoAvisoId(null); }}>Inicio</button>
+        <button type="button" className="nav-btn" onClick={() => { setTab('patrocinadores'); setShowForm(false); setEditandoAvisoId(null); }}><Handshake />Colaboradores</button>
+        <button type="button" className="nav-btn" onClick={() => { setTab('inscripciones'); setShowForm(false); setEditandoAvisoId(null); }}><UserPlus />Inscripción de nuevos jugadores</button>
+        <button type="button" className="nav-btn active" aria-current="page" onClick={() => { setTab('inicio'); setModoRegistroJugador(false); setMostrarAccesoPublico(true); }}>Acceso del Club</button>
       </nav>
 
         <main
@@ -11609,12 +11604,14 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
               </p>
               <input
                 type="text"
+                aria-label="Correo electrónico o nombre antiguo" autoComplete="username"
                 placeholder="Correo electrónico o nombre antiguo *"
                 className="auth-input auth-input-lg"
                 value={identificadorLoginInput}
                 onChange={(e) => setIdentificadorLoginInput(e.target.value)}
               />
               <PasswordInput
+                aria-label="Contraseña o PIN de cuentas antiguas" autoComplete="current-password"
                 placeholder="Contraseña * / PIN de cuentas antiguas"
                 className="auth-input auth-input-lg"
                 value={pinLoginInput}
@@ -11649,10 +11646,10 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
               </div>
 
               <div className="field-group">
-                <label className="field-label">Nombre y apellidos *</label>
+                <label className="field-label" htmlFor="registro-nombre">Nombre y apellidos *</label>
                 <input
                   className="field-input"
-                  placeholder="Nombre y apellidos *"
+                  id="registro-nombre" placeholder="Nombre y apellidos *"
                   value={formNombre}
                   onChange={(e) => setFormNombre(e.target.value)}
                   autoComplete="name"
@@ -11661,10 +11658,10 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
               </div>
 
               <div className="field-group">
-                <label className="field-label">Correo electrónico *</label>
+                <label className="field-label" htmlFor="registro-correo">Correo electrónico *</label>
                 <input
                   type="email"
-                  name="correo-registro"
+                  id="registro-correo" name="correo-registro"
                   className={`field-input ${formCorreoConfirm.trim() ? (formCorreo.trim().toLowerCase() === formCorreoConfirm.trim().toLowerCase() ? 'validation-match' : 'validation-mismatch') : ''}`}
                   placeholder="Correo electrónico *"
                   value={formCorreo}
@@ -11675,10 +11672,10 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
               </div>
 
               <div className="field-group">
-                <label className="field-label">Confirmar correo electrónico *</label>
+                <label className="field-label" htmlFor="registro-confirmar-correo">Confirmar correo electrónico *</label>
                 <input
                   type="email"
-                  name="confirmacion-correo-manual"
+                  id="registro-confirmar-correo" name="confirmacion-correo-manual"
                   inputMode="email"
                   autoComplete="email"
                   className={`field-input ${formCorreoConfirm.trim() ? (formCorreo.trim().toLowerCase() === formCorreoConfirm.trim().toLowerCase() ? 'validation-match' : 'validation-mismatch') : ''}`}
@@ -11695,11 +11692,11 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                 <small className="info-card-sub">Indica el día, el mes y el año de nacimiento. Este dato es obligatorio.</small>
               </div>
               <div className="field-group">
-                <label className="field-label">Teléfono de contacto (ficha del club) *</label>
+                <label className="field-label" htmlFor="registro-telefono">Teléfono de contacto (ficha del club) *</label>
                 <input
                   type="tel"
                   className="field-input"
-                  placeholder="Teléfono de contacto *"
+                  id="registro-telefono" placeholder="Teléfono de contacto *"
                   value={formTelefono}
                   onChange={(e) => setFormTelefono(e.target.value)}
                   autoComplete="tel"
@@ -11708,10 +11705,10 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
               </div>
 
               <div className="field-group">
-                <label className="field-label">Contraseña personal * (mínimo 8 caracteres, una mayúscula y una minúscula). Símbolos permitidos: @#€_&-+()/*"':;.!?=%\~</label>
+                <label className="field-label" htmlFor="registro-password">Contraseña personal * (mínimo 8 caracteres, una mayúscula y una minúscula). Símbolos permitidos: @#€_&-+()/*"':;.!?=%\~</label>
                 <PasswordInput
                   className={`field-input ${formPinConfirm ? (formPinNuevo === formPinConfirm ? 'validation-match' : 'validation-mismatch') : ''}`}
-                  placeholder="Contraseña personal *"
+                  id="registro-password" placeholder="Contraseña personal *"
                   value={formPinNuevo}
                   onChange={(e) => setFormPinNuevo(e.target.value)}
                   autoComplete="new-password"
@@ -11720,10 +11717,10 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
               </div>
 
               <div className="field-group">
-                <label className="field-label">Confirmar contraseña *</label>
+                <label className="field-label" htmlFor="registro-confirmar-password">Confirmar contraseña *</label>
                 <PasswordInput
                   className={`field-input ${formPinConfirm ? (formPinNuevo === formPinConfirm ? 'validation-match' : 'validation-mismatch') : ''}`}
-                  placeholder="Confirmar contraseña *"
+                  id="registro-confirmar-password" placeholder="Confirmar contraseña *"
                   value={formPinConfirm}
                   onChange={(e) => setFormPinConfirm(e.target.value)}
                   autoComplete="new-password"
@@ -12440,7 +12437,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
       </header>
 
       {(tab !== 'inicio' || showForm || partidoSeleccionadoDetalle) && <div style={{padding:'8px 12px'}} className="navegacion-retorno"><button type="button" className="btn-rsvp" aria-label="Volver a la pantalla anterior" onClick={volverPantallaAltamira}>← Volver atrás</button></div>}
-      <nav className="bottom-nav" aria-label="Navegación principal">
+      <nav className={`bottom-nav ${sesionIniciada?"nav-privada":"nav-publica"}`} aria-label="Navegación principal">
         {!sesionIniciada ? (
           <>
             <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} aria-current={tab === 'inicio' ? 'page' : undefined} onClick={() => { setTab('inicio'); setShowForm(false); setEditandoAvisoId(null); }}>Inicio</button>
@@ -12461,6 +12458,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
           </>
         )}
       </nav>
+      {sesionIniciada&&<p className="altamira-nav-hint">Desliza el menú para ver más opciones</p>}
 
       <main className="container altamira-tema-corporativo">
         <AvisoConexionAltamira partidos={partidosEstadisticos}/>
@@ -13795,7 +13793,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       {equipo.goleadores.length===0?<p className="info-card-sub">Sin goleadores identificados en las actas consultadas.</p>:equipo.goleadores.map((jugador,indice)=>{
                         const puesto=equipo.goleadores.findIndex(j=>j.goles===jugador.goles)+1;
                         const color=puesto===1?'#e9c36a':puesto===2?'#ced8e4':puesto===3?'#d9a475':'#a9bfd5';
-                        return <div key={nombreRankingLiga(jugador.nombre).clave+'-'+indice} className={`ranking-fila ${puesto===1?'ranking-fila-lider':''}`} onClick={abrirFichaDesdeTarjeta}>
+                        return <div key={nombreRankingLiga(jugador.nombre).clave+'-'+indice} className={`ranking-fila ${puesto===1?'ranking-fila-lider':''}`} tabIndex={0} role="group" aria-label={"Ficha deportiva de "+jugador.nombre} aria-keyshortcuts="Enter Space" onKeyDown={e=>{if(e.target===e.currentTarget && (e.key==="Enter"||e.key===" ")){e.preventDefault();abrirFichaDesdeTarjeta(e);}}} onClick={abrirFichaDesdeTarjeta}>
                           {puesto===1&&<div className="ranking-lider-label"><Trophy size={14}/> {equipo.goleadores.filter(j=>j.goles===maximo).length>1?'LIDERATO COMPARTIDO':'MÁXIMO GOLEADOR'}</div>}
                           <div className="ranking-fila-main">
                             <span className="ranking-pos" style={{color}} aria-label={`Puesto ${puesto}`}>{puesto}</span>
@@ -13826,7 +13824,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 {goleadoresOrdenados.length === 0 ? (
                   <div className="card empty-state-card liga-goleador-card">Todavía no hay goles registrados en las actas de {categoriaActiva}.</div>
                 ) : goleadoresOrdenados.map((j, idx) => (
-                  <div key={j.id} className="card liga-goleador-card ficha-tarjeta-vertical" style={{display:'block',minWidth:0,maxWidth:'100%'}} onClick={abrirFichaDesdeTarjeta}>
+                  <div key={j.id} className="card liga-goleador-card ficha-tarjeta-vertical" style={{display:'block',minWidth:0,maxWidth:'100%'}} tabIndex={0} role="group" aria-label={"Ficha deportiva de "+j.nombre} aria-keyshortcuts="Enter Space" onKeyDown={e=>{if(e.target===e.currentTarget && (e.key==="Enter"||e.key===" ")){e.preventDefault();abrirFichaDesdeTarjeta(e);}}} onClick={abrirFichaDesdeTarjeta}>
                     <div className="player-row" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,minWidth:0}}>
                     <div className="player-info">
                       <div className="player-avatar-col">
@@ -14412,7 +14410,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 aria-expanded={mostrarMenuCategoriasPlantilla}
                 aria-controls="plantilla-category-menu"
               >
-                <span>Seleccionar categoría</span>
+                <span>{categoriaPlantillaActiva ? <TextoConSignoGenero texto={categoriaPlantillaActiva}/> : "Seleccionar categoría"}</span>
                 <span className={`plantilla-category-chevron ${mostrarMenuCategoriasPlantilla ? 'open' : ''}`}>▾</span>
               </button>
               {mostrarMenuCategoriasPlantilla && (
@@ -14470,7 +14468,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               const telJugador = limpiarTelefono(j.telefono || '');
               const edadJugador = normalizarEdad(j.edad || '');
               return (
-                <div key={j.id} className="card ficha-tarjeta-vertical" style={{display:'block',minWidth:0,maxWidth:'100%'}} onClick={abrirFichaDesdeTarjeta}>
+                <div key={j.id} className="card ficha-tarjeta-vertical" style={{display:'block',minWidth:0,maxWidth:'100%'}} tabIndex={0} role="group" aria-label={"Ficha deportiva de "+j.nombre} aria-keyshortcuts="Enter Space" onKeyDown={e=>{if(e.target===e.currentTarget && (e.key==="Enter"||e.key===" ")){e.preventDefault();abrirFichaDesdeTarjeta(e);}}} onClick={abrirFichaDesdeTarjeta}>
                   <div className="player-row" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,minWidth:0}}>
                   <div className="player-info">
                     <div className="player-avatar-col">
@@ -14518,7 +14516,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   const telJugador = limpiarTelefono(j.telefono || '');
                   const edadJugador = normalizarEdad(j.edad || '');
                   return (
-                    <div key={j.id} className="card ficha-tarjeta-vertical" style={{display:"block",minWidth:0,maxWidth:"100%"}} onClick={abrirFichaDesdeTarjeta}>
+                    <div key={j.id} className="card ficha-tarjeta-vertical" style={{display:"block",minWidth:0,maxWidth:"100%"}} tabIndex={0} role="group" aria-label={"Ficha deportiva de "+j.nombre} aria-keyshortcuts="Enter Space" onKeyDown={e=>{if(e.target===e.currentTarget && (e.key==="Enter"||e.key===" ")){e.preventDefault();abrirFichaDesdeTarjeta(e);}}} onClick={abrirFichaDesdeTarjeta}>
                       <div className="player-info">
                         <div className="player-avatar-col">
                           <AvatarCircular src={j.foto} alt={j.nombre} letra={j.nombre?.[0] || 'J'} tamano={46} />
@@ -14843,7 +14841,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
         {tab === 'inscripciones' && <React.Suspense fallback={<IndicadorCarga texto="Cargando inscripciones…"/>}><InscripcionesPublicas esDirectiva={Boolean(isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId))} /></React.Suspense>}
 
         {tab === 'patrocinadores' && (
-          <section className="patrocinadores-page altamira-patrocinio-v2"><details><summary>Espacio de colaboradores</summary><EspacioColaboradores colaboradores={[]} onContacto={()=>{window.location.href='mailto:altamirafutbolsala@gmail.com?subject=Colaboraci%C3%B3n%20Altamira';}}/><small>Directorio pendiente de registros autorizados.</small></details>
+          <section className="patrocinadores-page altamira-patrocinio-v2"><details className="altamira-panel-colaboradores"><summary>Espacio de colaboradores</summary><EspacioColaboradores colaboradores={[]} onContacto={()=>{window.location.href='mailto:altamirafutbolsala@gmail.com?subject=Colaboraci%C3%B3n%20Altamira';}}/><small>Directorio pendiente de registros autorizados.</small></details>
             <div className="section-header club-themed-header">
               <h2 className="section-title"><Handshake size={19} /> Patrocinadores</h2>
             </div>

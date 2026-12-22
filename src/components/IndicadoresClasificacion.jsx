@@ -16,7 +16,7 @@ export default function IndicadoresClasificacion({ actual = {}, anterior = {}, t
     ['Evolución',cambio === null ? 'Sin comparación' : cambio > 0 ? '↑ '+cambio : cambio < 0 ? '↓ '+Math.abs(cambio) : 'Sin cambios'],
     ['Diferencia de goles',diferencia === null ? '—' : (diferencia > 0 ? '+' : '')+diferencia]
   ];
-  return <section aria-label="Indicadores de clasificación">
+  return <section aria-label="Indicadores de clasificación" className="altamira-modulo-controles">
     <h3 style={{color:'#d4af37'}}>Situación en liga</h3>
     <dl style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>
       {datos.map(([label,value])=><div key={label} style={{padding:12,border:'1px solid #d4af3750',borderRadius:8}}><dt>{label}</dt><dd style={{margin:0,fontWeight:700,fontSize:18,color:label==="Evolución"?(cambio>0?"#86efac":cambio<0?"#fca5a5":"#cbd5e1"):undefined}}>{value}</dd></div>)}
