@@ -4644,7 +4644,7 @@ const ACTAS_JUVENIL_APP_FFCV = {
 };
 
 function obtenerActaValentaRespaldo(partido) {
-  const fecha = String(partido?.fecha || '').trim();
+  const fecha = fechaOficialFfcv(partido?.fecha) || String(partido?.fecha || '').trim();
   const cat = String(partido?.categoria || '').toLowerCase();
   if (ACTAS_VALENTA_APP_FFCV[fecha] && (!cat || normalizarCategoria(cat) === 'promocion valenta')) {
     return ACTAS_VALENTA_APP_FFCV[fecha];
@@ -11114,7 +11114,7 @@ export default function App() {
         urlPartido: p.urlPartido || respaldo?.urlPartido
       };
     });
-    const identidadLiga = p => [String(p.jornada || ''), normalizarNombreLiga(p.local), normalizarNombreLiga(p.visitante)].join('|');
+    const identidadLiga = p => [String(p.jornada || '').trim(), normalizarNombreLiga(p.local), normalizarNombreLiga(p.visitante)].join('|');
     const identidadFederativaLiga = p => {
       const url = String(p.urlPartido || '');
       const codigo = url.match(/[?&]cod_partido=(\d+)/i)?.[1];
@@ -13105,7 +13105,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       const rival = String(pt.rival || 'Rival por confirmar');
                       return (
                         <article key={pt.id || `asistencia-${idx}`} className="card" style={{ padding: 14, borderLeft: '4px solid #CAAA35' }}>
-                          <div className="tag"><span style={{ color: '#000000', WebkitTextFillColor: '#000000', fontWeight: 900, opacity: 1, visibility: 'visible' }}>{String(pt.categoria || categoriaActiva || '').trim()}</span></div>
+                          <div className="tag"><span style={{ color: '#ffffff', WebkitTextFillColor: '#ffffff', background: '#132744', borderRadius: 4, padding: '1px 4px', fontWeight: 900, opacity: 1, visibility: 'visible' }}>{String(pt.categoria || categoriaActiva || '').trim()}</span></div>
                           <div style={{ color: '#f4d36a', fontWeight: 800, marginTop: 7 }}>{fecha} · {pt.hora || 'Hora pendiente'}</div>
                           <div style={{ color: '#fff', fontWeight: 800, marginTop: 5 }}>{pt.condicion === 'Visitante' && <>{rival} · </>}<span style={{color:'#f4d36a'}}>C.D. Rafael Altamira</span>{pt.condicion !== 'Visitante' && <> · {rival}</>}</div>
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
@@ -13183,7 +13183,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       <div className="aviso-card-top partido-cabecera-bandera">
                         <span className="tag">
                           {jornadaMarcador ? `${jornadaMarcador} · ` : ''}
-                          <span style={{ color: '#000000', WebkitTextFillColor: '#000000', fontWeight: 900, opacity: 1, visibility: 'visible' }}>{String(pt?.categoria || categoriaActiva || '').trim()}</span> · JUGADO
+                          <span style={{ color: '#ffffff', WebkitTextFillColor: '#ffffff', background: '#132744', borderRadius: 4, padding: '1px 4px', fontWeight: 900, opacity: 1, visibility: 'visible' }}>{String(pt?.categoria || categoriaActiva || '').trim()}</span> · JUGADO
                         </span>
                       </div>
                       {esDescansoMarcador ? (
@@ -13265,7 +13265,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     <div className="aviso-card-top partido-cabecera-bandera">
                       <span className="tag">
                         {jornadaTarjeta ? `${jornadaTarjeta} · ` : ''}
-                        {condicionSegura} · <span style={{ color: '#000000', WebkitTextFillColor: '#000000', fontWeight: 900, opacity: 1, visibility: 'visible' }}>{String(pt?.categoria || categoriaActiva || '').trim()}</span>
+                        {condicionSegura} · <span style={{ color: '#ffffff', WebkitTextFillColor: '#ffffff', background: '#132744', borderRadius: 4, padding: '1px 4px', fontWeight: 900, opacity: 1, visibility: 'visible' }}>{String(pt?.categoria || categoriaActiva || '').trim()}</span>
                       </span>
                     </div>
                     {['aplazado', 'suspendido', 'cancelado'].includes(estadoEspecialPendiente) && (
@@ -13600,7 +13600,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                             ) || construirUrlGoogleMapsPartido(pabellonCalendario);
                             return (
                               <article key={item.id || `agenda-partido-${idx}`} className="partido-card" style={{ padding: 13, borderRadius: 13 }}>
-                                <div className="tag"><span style={{ color: '#000000', WebkitTextFillColor: '#000000', fontWeight: 900, opacity: 1, visibility: 'visible' }}>{String(item.categoria || 'Partido').trim()}</span> · Partido · {condicionCalendario.toUpperCase()}</div>
+                                <div className="tag"><span style={{ color: '#ffffff', WebkitTextFillColor: '#ffffff', background: '#132744', borderRadius: 4, padding: '1px 4px', fontWeight: 900, opacity: 1, visibility: 'visible' }}>{String(item.categoria || 'Partido').trim()}</span> · Partido · {condicionCalendario.toUpperCase()}</div>
                                 <div style={{ color: '#f4d36a', fontWeight: 800, textTransform: 'capitalize', marginTop: 8 }}>{fechaTexto}</div>
                                 <div className="partido-equipos" style={{ marginTop: 8 }}>
                                   <div className={`partido-equipo partido-equipo-local ${esNombreEquipoAltamira(local) ? 'partido-equipo-club' : ''}`}>{local}</div>
@@ -17273,7 +17273,7 @@ function ControlCalidadFFCV({partidos,jugadores,categorias}){
   ['Resultados por revisar',p=>disputado(p)&&!/^\s*\d+\s*[-–—:]\s*\d+\s*$/.test(String(p.resultado||''))],
   ['Fechas por confirmar',p=>!/^\d{4}-\d{2}-\d{2}$/.test(fechaPremiosISO(p.fecha)||'')],
   ['Rivales por identificar',p=>!String(p.rival||'').trim()],
-  ['Desplazamientos sin pabellón',p=>p.estado==='por-jugar'&&String(p.condicion||'').toLowerCase()==='visitante'&&!String(p.pabellon||'').trim()],
+  ['Desplazamientos sin pabellón',p=>['por-jugar','pendiente','programado','por disputar','por jugar'].includes(String(p.estado||'').trim().toLowerCase())&&String(p.condicion||'').toLowerCase()==='visitante'&&!String(p.pabellon||'').trim()],
   ['Errores de consulta de acta',p=>p.actaUltimoIntento==='error']
  ];
  const informe=controles.map(([titulo,filtro])=>({titulo,filas:encuentros.filter(filtro).map(p=>({categoria:p.categoria,rival:p.rival||'',fecha:p.fecha||'',acta:String(p.codActa||'')}))}));
@@ -17306,7 +17306,7 @@ function TarjetasColectivasCompartibles({temporada}){
  return <section className="card" style={{background:'#0b1930',color:'#fff',border:'1px solid #d4af37'}}>
   <h3 style={{color:'#d4af37'}}>Tarjetas deportivas del equipo</h3>
   <label>Categoría <select value={categoria} disabled={ocupado} onChange={e=>{setCategoria(e.target.value);setArchivo(null);setEstado('');}}>{['Benjamín','Alevín','Juvenil','Promoción Valenta','Copa Valenta'].map(c=><option key={c}>{c}</option>)}</select></label>
-  <button type="button" className="subtab" disabled={ocupado} onClick={preparar}>Preparar tarjeta</button>
+  <button type="button" className="subtab" style={{background:'#132744',color:'#ffffff',border:'1px solid #caaa35',WebkitTextFillColor:'#ffffff'}} disabled={ocupado} onClick={preparar}>Preparar tarjeta</button>
   {archivo&&<button type="button" className="subtab" onClick={async()=>{try{const m=await import('./tarjeta-deportiva-publica.js');const r=await m.compartirTarjetaDeportiva(archivo);setEstado(r==='cancelada'?'Compartición cancelada.':r==='compartida'?'Compartición solicitada.':'Descarga solicitada.');}catch{setEstado('No se pudo compartir la tarjeta.');}}}>Compartir o descargar PNG</button>}
   <p role="status">{estado}</p><small>Reconocimiento colectivo sin nombres ni fotografías.</small>
  </section>;
