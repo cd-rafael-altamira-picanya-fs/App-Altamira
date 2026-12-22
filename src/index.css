@@ -965,6 +965,7 @@ table {
 .league-table {
   min-width: 520px;
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
 th,
@@ -4858,3 +4859,7 @@ html, body, #root {
     min-height: 44px;
   }
 }
+
+/* Clasificación: puntos legibles sobre el fondo corporativo y desplazamiento local. */
+.clasificacion-card .league-table-wrap { min-width: 0; max-width: 100%; overflow-x: auto; }
+.clasificacion-card .league-table .pts-highlight { color: #f4d36a !important; font-weight: 900; }
