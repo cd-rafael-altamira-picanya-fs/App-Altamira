@@ -7405,6 +7405,9 @@ export default function App() {
   const generacionAsistenciaRef=useRef(0);
   useEffect(() => {
     generacionAsistenciaRef.current+=1;
+    setCargandoAsistenciaCompartida(false);
+    setCargandoRegistrosAsistencia(false);
+    setGuardandoRegistroAsistencia(false);
     setAsistenciasCompartidas({});
     setRegistrosAsistenciaSesiones([]);
     setPartidosLista(actual=>actual.map(({asistencia,...partido})=>partido));
@@ -8170,6 +8173,9 @@ export default function App() {
   }, []);
 
   const guardarRegistroAsistenciaSesion = async () => {
+    const generacion=generacionAsistenciaRef.current;
+    const uidOperacion=auth.currentUser?.uid;
+    const vigente=()=>generacion===generacionAsistenciaRef.current&&uidOperacion===auth.currentUser?.uid;
     if (!auth.currentUser) { setErrorRegistroAsistencia('Inicia sesión con una cuenta de gestión.'); return; }
     const seleccionados = jugadoresCategoriaRegistroAsistencia.filter(j => ['asistio','falto','justificada','retraso'].includes(marcasSesionAsistencia[obtenerClaveUnicaPerfil(j)]));
     if (!seleccionados.length) { setErrorRegistroAsistencia('Marca quién asistió o faltó antes de guardar.'); return; }
@@ -8194,13 +8200,16 @@ export default function App() {
         })
       });
       const data = await response.json().catch(() => ({}));
+      if(!vigente())return;
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo guardar la asistencia.');
       await cargarRegistrosAsistenciaSesiones();
+      if(!vigente())return;
       setErrorRegistroAsistencia(`Guardadas ${data.guardadas} marcas de asistencia.`);
     } catch (error) {
+      if(!vigente())return;
       setErrorRegistroAsistencia('No se pudo guardar la asistencia.');
     } finally {
-      setGuardandoRegistroAsistencia(false);
+      if(vigente())setGuardandoRegistroAsistencia(false);
     }
   };
 
@@ -8672,11 +8681,15 @@ export default function App() {
   };
 
   const eliminarRespuestaAsistencia = async (partidoId, actorKey, nombre) => {
+    const generacion=generacionAsistenciaRef.current;
+    const uidOperacion=auth.currentUser?.uid;
+    const vigente=()=>generacion===generacionAsistenciaRef.current&&uidOperacion===auth.currentUser?.uid;
     if (!['directiva', 'dani', 'sergio'].includes(String(perfil?.gestionProfileId || ''))) {
       mostrarAlerta('Solo Directiva y entrenadores pueden eliminar respuestas.');
       return;
     }
     if (!await confirmarClub(`¿Eliminar la respuesta de asistencia de ${nombre || 'este jugador'}? Volverá a quedar sin responder.`)) return;
+    if(!vigente())return;
     const usuario = auth.currentUser;
     if (!usuario) {
       mostrarAlerta('Inicia sesión con tu cuenta verificada del club.');
@@ -8690,6 +8703,7 @@ export default function App() {
         body: JSON.stringify({ action: 'eliminar-asistencia', partidoId, actorKey })
       });
       const data = await response.json().catch(() => ({}));
+      if(!vigente())return;
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo eliminar la respuesta.');
       setAsistenciasCompartidas(actual => {
         const siguiente = { ...actual, [partidoId]: { ...(actual[partidoId] || {}) } };
@@ -8708,11 +8722,15 @@ export default function App() {
         return siguiente;
       });
     } catch (error) {
+      if(!vigente())return;
       mostrarAlerta('No se pudo eliminar la respuesta.');
     }
   };
 
   const marcarAsistenciaPartido = async (partidoId, estadoAsis) => {
+    const generacion=generacionAsistenciaRef.current;
+    const uidOperacion=auth.currentUser?.uid;
+    const vigente=()=>generacion===generacionAsistenciaRef.current&&uidOperacion===auth.currentUser?.uid;
     const partidoActual = (Array.isArray(partidosLista) ? partidosLista : []).find(pt => String(pt?.id) === String(partidoId));
     if (['aplazado', 'suspendido', 'cancelado'].includes(partidoActual?.estadoFederativoEspecial)) {
       mostrarAlerta('No se puede confirmar asistencia mientras el partido esté aplazado, suspendido o cancelado.');
@@ -8741,6 +8759,7 @@ export default function App() {
         })
       });
       const data = await response.json().catch(() => ({}));
+      if(!vigente())return;
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo guardar la respuesta.');
       const claveUsr = perfil?.gestionProfileId
         ? `gestion:${perfil.gestionProfileId}`
@@ -8767,6 +8786,7 @@ export default function App() {
         return siguiente;
       });
     } catch (error) {
+      if(!vigente())return;
       mostrarAlerta('No se pudo guardar la asistencia compartida. No se ha cambiado la respuesta local.');
     }
   };
