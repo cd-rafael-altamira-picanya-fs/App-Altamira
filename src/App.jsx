@@ -12414,7 +12414,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
         </div>
       </header>
 
-      {(tab !== 'inicio' || showForm || partidoSeleccionadoDetalle) && <div style={{padding:'8px 12px'}} className="navegacion-retorno"><button type="button" className="btn-rsvp" onClick={volverPantallaAltamira}>← Volver atrás</button></div>}
+      {(tab !== 'inicio' || showForm || partidoSeleccionadoDetalle) && <div style={{padding:'8px 12px'}} className="navegacion-retorno"><button type="button" className="btn-rsvp" aria-label="Volver a la pantalla anterior" onClick={volverPantallaAltamira}>← Volver atrás</button></div>}
       <nav className="bottom-nav" aria-label="Navegación principal">
         {!sesionIniciada ? (
           <>
