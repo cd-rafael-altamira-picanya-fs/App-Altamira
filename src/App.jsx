@@ -11563,14 +11563,14 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
         </header>
 
       <nav className="bottom-nav" aria-label="Navegación principal">
-        <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} onClick={() => { setTab('inicio'); setShowForm(false); setEditandoAvisoId(null); }}>Inicio</button>
-        <button className={`nav-btn ${tab === 'avisos' ? 'active' : ''}`} onClick={() => { setTab('avisos'); setShowForm(false); setEditandoAvisoId(null); }}><Bell />Noticias</button>
-        <button className={`nav-btn ${tab === 'partidos' ? 'active' : ''}`} onClick={() => { setTab('partidos'); setShowForm(false); setEditandoAvisoId(null); }}><Calendar />Partidos</button>
-        <button className={`nav-btn ${tab === 'liga' ? 'active' : ''}`} onClick={() => { setTab('liga'); setShowForm(false); setEditandoAvisoId(null); }}><Trophy />Liga</button>
-        <button className={`nav-btn ${tab === 'plantilla' ? 'active' : ''}`} onClick={() => { setTab('plantilla'); setShowForm(false); setEditandoAvisoId(null); }}><Shield />Plantilla</button>
-        <button className={`nav-btn ${tab === 'patrocinadores' ? 'active' : ''}`} onClick={() => { setTab('patrocinadores'); setShowForm(false); setEditandoAvisoId(null); }}><Handshake />Patrocinadores</button>
-            <button className={`nav-btn ${tab === 'inscripciones' ? 'active' : ''}`} onClick={() => { setTab('inscripciones'); setShowForm(false); setEditandoAvisoId(null); }}><UserPlus />Inscripción de nuevos jugadores</button>
-        <button className={`nav-btn ${tab === 'perfil' ? 'active' : ''}`} onClick={() => { setPerfilSubtab(isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) ? 'panel-directiva' : 'mi-perfil'); setTab('perfil'); setShowForm(false); setEditandoAvisoId(null); }}><User />El club</button>
+        <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} aria-current={tab === 'inicio' ? 'page' : undefined} onClick={() => { setTab('inicio'); setShowForm(false); setEditandoAvisoId(null); }}>Inicio</button>
+        <button className={`nav-btn ${tab === 'avisos' ? 'active' : ''}`} aria-current={tab === 'avisos' ? 'page' : undefined} onClick={() => { setTab('avisos'); setShowForm(false); setEditandoAvisoId(null); }}><Bell />Noticias</button>
+        <button className={`nav-btn ${tab === 'partidos' ? 'active' : ''}`} aria-current={tab === 'partidos' ? 'page' : undefined} onClick={() => { setTab('partidos'); setShowForm(false); setEditandoAvisoId(null); }}><Calendar />Partidos</button>
+        <button className={`nav-btn ${tab === 'liga' ? 'active' : ''}`} aria-current={tab === 'liga' ? 'page' : undefined} onClick={() => { setTab('liga'); setShowForm(false); setEditandoAvisoId(null); }}><Trophy />Liga</button>
+        <button className={`nav-btn ${tab === 'plantilla' ? 'active' : ''}`} aria-current={tab === 'plantilla' ? 'page' : undefined} onClick={() => { setTab('plantilla'); setShowForm(false); setEditandoAvisoId(null); }}><Shield />Plantilla</button>
+        <button className={`nav-btn ${tab === 'patrocinadores' ? 'active' : ''}`} aria-current={tab === 'patrocinadores' ? 'page' : undefined} onClick={() => { setTab('patrocinadores'); setShowForm(false); setEditandoAvisoId(null); }}><Handshake />Patrocinadores</button>
+            <button className={`nav-btn ${tab === 'inscripciones' ? 'active' : ''}`} aria-current={tab === 'inscripciones' ? 'page' : undefined} onClick={() => { setTab('inscripciones'); setShowForm(false); setEditandoAvisoId(null); }}><UserPlus />Inscripción de nuevos jugadores</button>
+        <button className={`nav-btn ${tab === 'perfil' ? 'active' : ''}`} aria-current={tab === 'perfil' ? 'page' : undefined} onClick={() => { setPerfilSubtab(isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) ? 'panel-directiva' : 'mi-perfil'); setTab('perfil'); setShowForm(false); setEditandoAvisoId(null); }}><User />El club</button>
 
       </nav>
 
@@ -12418,21 +12418,21 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
       <nav className="bottom-nav" aria-label="Navegación principal">
         {!sesionIniciada ? (
           <>
-            <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} onClick={() => setTab('inicio')}>Inicio</button>
-            <button className={`nav-btn ${tab === 'patrocinadores' ? 'active' : ''}`} onClick={() => setTab('patrocinadores')}><Handshake />Colaboradores</button>
-            <button className={`nav-btn ${tab === 'inscripciones' ? 'active' : ''}`} onClick={() => setTab('inscripciones')}><UserPlus />Inscripción de nuevos jugadores</button>
+            <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} aria-current={tab === 'inicio' ? 'page' : undefined} onClick={() => setTab('inicio')}>Inicio</button>
+            <button className={`nav-btn ${tab === 'patrocinadores' ? 'active' : ''}`} aria-current={tab === 'patrocinadores' ? 'page' : undefined} onClick={() => setTab('patrocinadores')}><Handshake />Colaboradores</button>
+            <button className={`nav-btn ${tab === 'inscripciones' ? 'active' : ''}`} aria-current={tab === 'inscripciones' ? 'page' : undefined} onClick={() => setTab('inscripciones')}><UserPlus />Inscripción de nuevos jugadores</button>
             <button className="nav-btn" onClick={() => { setTab('inicio'); setModoRegistroJugador(false); setMostrarAccesoPublico(true); }}>Acceso del Club</button>
           </>
         ) : (
           <>
-            <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} onClick={() => { setTab('inicio'); setShowForm(false); setEditandoAvisoId(null); }}>Inicio</button>
-            <button className={`nav-btn ${tab === 'avisos' ? 'active' : ''}`} onClick={() => { setTab('avisos'); setShowForm(false); setEditandoAvisoId(null); }}><Bell />Noticias</button>
-            <button className={`nav-btn ${tab === 'partidos' ? 'active' : ''}`} onClick={() => { setTab('partidos'); setShowForm(false); setEditandoAvisoId(null); }}><Calendar />Partidos</button>
-            <button className={`nav-btn ${tab === 'liga' ? 'active' : ''}`} onClick={() => { setTab('liga'); setShowForm(false); setEditandoAvisoId(null); }}><Trophy />Liga</button>
-            <button className={`nav-btn ${tab === 'plantilla' ? 'active' : ''}`} onClick={() => { setTab('plantilla'); setShowForm(false); setEditandoAvisoId(null); }}><Shield />Plantilla</button>
-            <button className={`nav-btn ${tab === 'premios' ? 'active' : ''}`} onClick={() => { setTab('premios'); setShowForm(false); setEditandoAvisoId(null); }}><Award />Premios</button>
-            <button className={`nav-btn ${tab === 'patrocinadores' ? 'active' : ''}`} onClick={() => { setTab('patrocinadores'); setShowForm(false); setEditandoAvisoId(null); }}><Handshake />Patrocinadores</button>
-            <button className={`nav-btn ${tab === 'perfil' ? 'active' : ''}`} onClick={() => { setPerfilSubtab(isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) ? 'panel-directiva' : 'mi-perfil'); setTab('perfil'); setShowForm(false); setEditandoAvisoId(null); }}><User />El club</button>
+            <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} aria-current={tab === 'inicio' ? 'page' : undefined} onClick={() => { setTab('inicio'); setShowForm(false); setEditandoAvisoId(null); }}>Inicio</button>
+            <button className={`nav-btn ${tab === 'avisos' ? 'active' : ''}`} aria-current={tab === 'avisos' ? 'page' : undefined} onClick={() => { setTab('avisos'); setShowForm(false); setEditandoAvisoId(null); }}><Bell />Noticias</button>
+            <button className={`nav-btn ${tab === 'partidos' ? 'active' : ''}`} aria-current={tab === 'partidos' ? 'page' : undefined} onClick={() => { setTab('partidos'); setShowForm(false); setEditandoAvisoId(null); }}><Calendar />Partidos</button>
+            <button className={`nav-btn ${tab === 'liga' ? 'active' : ''}`} aria-current={tab === 'liga' ? 'page' : undefined} onClick={() => { setTab('liga'); setShowForm(false); setEditandoAvisoId(null); }}><Trophy />Liga</button>
+            <button className={`nav-btn ${tab === 'plantilla' ? 'active' : ''}`} aria-current={tab === 'plantilla' ? 'page' : undefined} onClick={() => { setTab('plantilla'); setShowForm(false); setEditandoAvisoId(null); }}><Shield />Plantilla</button>
+            <button className={`nav-btn ${tab === 'premios' ? 'active' : ''}`} aria-current={tab === 'premios' ? 'page' : undefined} onClick={() => { setTab('premios'); setShowForm(false); setEditandoAvisoId(null); }}><Award />Premios</button>
+            <button className={`nav-btn ${tab === 'patrocinadores' ? 'active' : ''}`} aria-current={tab === 'patrocinadores' ? 'page' : undefined} onClick={() => { setTab('patrocinadores'); setShowForm(false); setEditandoAvisoId(null); }}><Handshake />Patrocinadores</button>
+            <button className={`nav-btn ${tab === 'perfil' ? 'active' : ''}`} aria-current={tab === 'perfil' ? 'page' : undefined} onClick={() => { setPerfilSubtab(isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) ? 'panel-directiva' : 'mi-perfil'); setTab('perfil'); setShowForm(false); setEditandoAvisoId(null); }}><User />El club</button>
           </>
         )}
       </nav>
