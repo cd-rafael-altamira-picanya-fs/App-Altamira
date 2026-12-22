@@ -14618,6 +14618,17 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   </button>
                 )}
                 <label style={{fontSize:12,color:'#cbd5e1'}}>Alertas del sistema en este dispositivo <select aria-label="Preferencia de alertas del sistema" value={preferenciaAlertasMovil} onChange={e=>{const v=e.target.value;setPreferenciaAlertasMovil(v);try{localStorage.setItem('cdra_preferencia_alertas_dispositivo',v);}catch{}}}><option value="todas">Todas</option><option value="urgentes">Solo urgentes</option><option value="ninguna">Desactivadas</option></select></label>
+                {import.meta.env.VITE_ALTAMIRA_PUSH_HABILITADO === 'true' && auth.app.options.projectId === 'altamira-pruebas' && sesionIniciada && permisoNotifMovil === 'granted' && preferenciaAlertasMovil !== 'ninguna' && (
+                  <button type="button" className="subtab" onClick={async(e)=>{
+                    const boton=e.currentTarget; boton.disabled=true;
+                    try {
+                      const {registrarPushPruebas}=await import('./notificaciones-push-pruebas.js');
+                      await registrarPushPruebas(auth,preferenciaAlertasMovil);
+                      mostrarAlerta('Dispositivo registrado para notificaciones push. Falta confirmar la recepción de un aviso de prueba.');
+                    } catch { mostrarAlerta('No se pudo confirmar la activación push. Comprueba los permisos y la conexión.'); }
+                    finally { boton.disabled=false; }
+                  }}><Bell size={14}/> Activar avisos en segundo plano</button>
+                )}
                 {permisoNotifMovil !== 'granted' && (
                   <button type="button" className="subtab" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:5,whiteSpace:"normal",minWidth:0,userSelect:"none"}} onClick={solicitarPermisoNotificacionesMovil}>
                     <Bell size={14} /> Activar alertas móvil
