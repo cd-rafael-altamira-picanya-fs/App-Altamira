@@ -12313,7 +12313,10 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
             renderFichaDeportiva={(jug,equipo,cat)=>{
               if(!sesionIniciada||!esNombreEquipoAltamira(equipo))return null;
               const normal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().split(/\s+/).sort().join(' ');
-              const candidatos=plantilla.filter(p=>p.id&&normalizarCategoria(p.categoria)===normalizarCategoria(cat)&&normal(p.nombre)&&normal(p.nombre)===normal(jug?.nombre));
+              const nombreOficial=normal(jug?.nombre);
+              const categoriaOficial=normalizarCategoria(cat);
+              if(!nombreOficial||!categoriaOficial)return null;
+              const candidatos=plantilla.filter(p=>p.id&&!esRolSinDorsal(p.rol)&&normalizarCategoria(p.categoria)===categoriaOficial&&normal(p.nombre)===nombreOficial);
               if(candidatos.length!==1)return null;
               const j=candidatos[0];
               return renderFichaCompartida(j);
