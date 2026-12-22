@@ -16672,6 +16672,9 @@ function confirmarDialogoAltamira(mensaje){return new Promise(resolver=>window.d
 function avisarDialogoAltamira(mensaje){window.dispatchEvent(new CustomEvent('altamira-dialogo',{detail:{tipo:'alert',mensaje}}));}
 
 function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
+  const [categoriaConvocatoria,setCategoriaConvocatoria]=useState('todo');
+  const fechaConvocatoriaOrden=p=>{const f=String(p.fecha||'');const m=f.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):f;};
+  const partidosConvocables=(Array.isArray(partidos)?partidos:[]).filter(p=>p?.id&&!p.descansa&&!/descans|cancelad|anulad/i.test([p.rival,p.local,p.visitante,p.estado,p.estadoFederativoEspecial,p.estadoFederativoOriginal].join(' '))&&(categoriaConvocatoria==='todo'||normalizarCategoria(p.categoria)===normalizarCategoria(categoriaConvocatoria))).sort((a,b)=>fechaConvocatoriaOrden(a).localeCompare(fechaConvocatoriaOrden(b)));
   const [perfilId,setPerfilId]=useState('');
   const [vinculo,setVinculo]=useState(null);
   const [vinculoConsultado,setVinculoConsultado]=useState('');
@@ -16763,9 +16766,11 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
     <h2 style={{color:'#f4d36a'}}>Convocatorias</h2>
     <PanelEventosDeportivos solicitar={solicitar}/>
     <p>Selecciona un partido y un jugador. La convocatoria no modifica su respuesta de asistencia.</p>
+    <ClubSelect aria-label="Filtrar categoría de convocatoria" value={categoriaConvocatoria} disabled={ocupado} onChange={e=>setCategoriaConvocatoria(e.target.value)}><option value="todo">Todas las categorías</option>{COMPETICIONES_FFCV.map(cat=><option key={cat} value={cat}>{cat}</option>)}</ClubSelect>
+    {!partidosConvocables.length&&<p>No hay partidos disponibles en esta categoría.</p>}
     <ClubSelect aria-label="Partido" value={partidoId} disabled={ocupado} onChange={e=>{setPartidoId(e.target.value);setConfirmaciones(null);setSeleccionMultiple([]);setRegistros([]);setCargado('');setJugadorId('');setPerfilId('');setVinculo(null);setVinculoConsultado('');setMensaje('');}}>
       <option value="">Seleccionar partido</option>
-      {partidos.filter(p=>p.id).map(p=><option key={p.id} value={String(p.id)}>{[p.fecha,p.categoria,p.rival,p.local,p.visitante].filter(Boolean).join(' · ')||p.id}</option>)}
+      {partidosConvocables.map(p=><option key={p.id} value={String(p.id)}>{[p.fecha,p.categoria,p.rival,p.local,p.visitante].filter(Boolean).join(' · ')||p.id}</option>)}
     </ClubSelect>
     <button type="button" className="btn-rsvp" disabled={!partidoId||ocupado} onClick={()=>cargar()}>Consultar convocatoria</button>
     <ClubSelect aria-label="Jugador" value={jugadorId} disabled={ocupado} onChange={e=>{setJugadorId(e.target.value);setPerfilId('');setVinculo(null);setVinculoConsultado('');}}>
