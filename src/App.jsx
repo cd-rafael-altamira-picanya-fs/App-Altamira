@@ -4654,7 +4654,7 @@ function obtenerActaValentaRespaldo(partido) {
 
 function obtenerActaRespaldoPorCategoria(partido) {
   const cat = String(partido?.categoria || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const fecha = String(partido?.fecha || '').trim();
+  const fecha = fechaOficialFfcv(partido?.fecha) || String(partido?.fecha || '').trim();
   // Las actas de Benjamín se consultan también desde este respaldo fijo,
   // igual que Juvenil y Promoción Valenta. Así no dependen de que el
   // partido guardado anteriormente en el móvil ya tuviera el acta enlazada.
