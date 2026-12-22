@@ -373,6 +373,8 @@ function ClubSelect({ children, value: valorControlado, defaultValue, onChange, 
   const value=valorControlado!==undefined?valorControlado:valorInterno;
   const [abierto, setAbierto] = useState(false);
   const contenedorRef = useRef(null);
+  const menuId = React.useId();
+  useEffect(() => { if (abierto) contenedorRef.current?.querySelector('.club-select-option[aria-selected="true"]:not(:disabled), .club-select-option:not(:disabled)')?.focus(); }, [abierto]);
   const botonRef = useRef(null);
   const opciones = React.Children.toArray(children)
     .filter((child) => React.isValidElement(child) && child.type === 'option')
@@ -423,7 +425,7 @@ function ClubSelect({ children, value: valorControlado, defaultValue, onChange, 
         aria-haspopup="listbox"
         aria-expanded={abierto}
         aria-label={props['aria-label'] || props['ariaLabel']}
-        aria-controls={props.id ? `${props.id}-opciones` : undefined}
+        aria-controls={menuId}
         onClick={() => setAbierto((actual) => !actual)}
         onKeyDown={(event) => {
           if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
@@ -436,7 +438,7 @@ function ClubSelect({ children, value: valorControlado, defaultValue, onChange, 
         <span className="club-select-chevron" aria-hidden="true">⌄</span>
       </button>
       {abierto && !props.disabled && (
-        <div id={props.id ? `${props.id}-opciones` : undefined} className="club-select-menu" style={{position:"fixed",top:"50%",left:"50%",transform:"translate(-50%,-50%)",width:"min(92vw,480px)",maxHeight:"min(65dvh,520px)",overflowY:"auto",overscrollBehavior:"contain",zIndex:12500,boxSizing:"border-box",margin:0}} role="listbox" aria-label={props['aria-label'] || 'Opciones'}>
+        <div id={menuId} className="club-select-menu" style={{position:"fixed",top:"50%",left:"50%",transform:"translate(-50%,-50%)",width:"min(92vw,480px)",maxHeight:"min(65dvh,520px)",overflowY:"auto",overscrollBehavior:"contain",zIndex:12500,boxSizing:"border-box",margin:0}} onKeyDown={event => { const items = Array.from(event.currentTarget.querySelectorAll('button:not(:disabled)')); const i = items.indexOf(document.activeElement); if (['ArrowDown','ArrowUp','Home','End'].includes(event.key)) { event.preventDefault(); const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length-1 : (i + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; items[next]?.focus(); } }} role="listbox" aria-label={props['aria-label'] || 'Opciones'}>
           {opciones.map((opcion) => (
             <button
               key={opcion.value}
@@ -14670,7 +14672,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     <ExternalLink size={14} /> Conectar Gmail
                   </button>
                 )}
-                <label style={{gridColumn:'1 / -1',display:'flex',flexDirection:'column',gap:6,minWidth:0,fontSize:13,color:'#cbd5e1',padding:'8px 4px',order:1}}>Alertas del sistema en este dispositivo <select style={{width:'100%',minWidth:0,minHeight:42,boxSizing:'border-box',border:'1px solid #d4af37',borderRadius:8,background:'#142740',color:'#fff',padding:'8px 10px',fontSize:14}} aria-label="Preferencia de alertas del sistema" value={preferenciaAlertasMovil} onChange={async e=>{const v=e.target.value;setPreferenciaAlertasMovil(v);try{localStorage.setItem('cdra_preferencia_alertas_dispositivo',v);}catch{} if(import.meta.env.VITE_ALTAMIRA_PUSH_HABILITADO!=='true'||auth.app.options.projectId!=='altamira-pruebas'||!auth.currentUser||!('serviceWorker' in navigator))return;try{const registro=await navigator.serviceWorker.getRegistration('/');if(registro?.active?.scriptURL!==location.origin+'/altamira-push-sw.js')return;const modulo=await import('./notificaciones-push-pruebas.js');if(v==='ninguna'){await modulo.retirarPushPruebas(auth);}else{await modulo.registrarPushPruebas(auth,v);}}catch{mostrarAlerta('Preferencia local guardada. No se pudo confirmar el cambio de alertas push en el servidor.');}}}><option value="todas">Todas</option><option value="urgentes">Solo urgentes</option><option value="ninguna">Desactivadas</option></select></label>
+                <label style={{gridColumn:'1 / -1',display:'flex',flexDirection:'column',gap:6,minWidth:0,fontSize:13,color:'#cbd5e1',padding:'8px 4px',order:1}}>Alertas del sistema en este dispositivo <ClubSelect style={{width:'100%',minWidth:0,minHeight:42,boxSizing:'border-box',border:'1px solid #d4af37',borderRadius:8,background:'#142740',color:'#fff',padding:'8px 10px',fontSize:14}} aria-label="Preferencia de alertas del sistema" value={preferenciaAlertasMovil} onChange={async e=>{const v=e.target.value;setPreferenciaAlertasMovil(v);try{localStorage.setItem('cdra_preferencia_alertas_dispositivo',v);}catch{} if(import.meta.env.VITE_ALTAMIRA_PUSH_HABILITADO!=='true'||auth.app.options.projectId!=='altamira-pruebas'||!auth.currentUser||!('serviceWorker' in navigator))return;try{const registro=await navigator.serviceWorker.getRegistration('/');if(registro?.active?.scriptURL!==location.origin+'/altamira-push-sw.js')return;const modulo=await import('./notificaciones-push-pruebas.js');if(v==='ninguna'){await modulo.retirarPushPruebas(auth);}else{await modulo.registrarPushPruebas(auth,v);}}catch{mostrarAlerta('Preferencia local guardada. No se pudo confirmar el cambio de alertas push en el servidor.');}}}><option value="todas">Todas</option><option value="urgentes">Solo urgentes</option><option value="ninguna">Desactivadas</option></ClubSelect></label>
                 {import.meta.env.VITE_ALTAMIRA_PUSH_HABILITADO === 'true' && auth.app.options.projectId === 'altamira-pruebas' && sesionIniciada && permisoNotifMovil === 'granted' && preferenciaAlertasMovil !== 'ninguna' && (
                   <button type="button" className="subtab" style={{minWidth:0,minHeight:44,width:"100%",whiteSpace:"normal",wordBreak:"normal",overflowWrap:"normal"}} onClick={async(e)=>{
                     const boton=e.currentTarget; boton.disabled=true;
@@ -17307,7 +17309,7 @@ function TarjetasColectivasCompartibles({temporada}){
  };
  return <section className="card" style={{background:'#0b1930',color:'#fff',border:'1px solid #d4af37'}}>
   <h3 style={{color:'#f4d36a',WebkitTextFillColor:'#f4d36a',overflowWrap:'anywhere'}}>Tarjetas deportivas del equipo</h3>
-  <label style={{display:'grid',gap:6,color:'#fff',WebkitTextFillColor:'#fff',marginBottom:10}}>Categoría <select style={{width:'100%',minWidth:0,background:'#132744',color:'#fff',WebkitTextFillColor:'#fff',padding:10,border:'1px solid #caaa35',borderRadius:8}} value={categoria} disabled={ocupado} onChange={e=>{setCategoria(e.target.value);setArchivo(null);setEstado('');}}>{['Benjamín','Alevín','Juvenil','Promoción Valenta','Copa Valenta'].map(c=><option key={c}>{c}</option>)}</select></label>
+  <label style={{display:'grid',gap:6,color:'#fff',WebkitTextFillColor:'#fff',marginBottom:10}}>Categoría <ClubSelect style={{width:'100%',minWidth:0,background:'#132744',color:'#fff',WebkitTextFillColor:'#fff',padding:10,border:'1px solid #caaa35',borderRadius:8}} value={categoria} disabled={ocupado} onChange={e=>{setCategoria(e.target.value);setArchivo(null);setEstado('');}}>{['Benjamín','Alevín','Juvenil','Promoción Valenta','Copa Valenta'].map(c=><option key={c}>{c}</option>)}</ClubSelect></label>
   <button type="button" className="subtab" style={{background:'#132744',color:'#ffffff',border:'1px solid #caaa35',WebkitTextFillColor:'#ffffff'}} disabled={ocupado} aria-busy={ocupado} onClick={preparar}>{ocupado?'Preparando tarjeta…':'Preparar tarjeta'}</button>
   {archivo&&<button type="button" className="subtab" style={{background:'#132744',color:'#fff',WebkitTextFillColor:'#fff',border:'1px solid #caaa35',whiteSpace:'normal',maxWidth:'100%'}} onClick={async()=>{try{const m=await import('./tarjeta-deportiva-publica.js');const r=await m.compartirTarjetaDeportiva(archivo);setEstado(r==='cancelada'?'Compartición cancelada.':r==='compartida'?'Compartición solicitada.':'Descarga solicitada.');}catch{setEstado('No se pudo compartir la tarjeta.');}}}>Compartir o descargar PNG</button>}
   <p role="status" style={{color:'#fff',WebkitTextFillColor:'#fff',overflowWrap:'anywhere'}}>{estado}</p><small style={{color:'#e2e8f0',WebkitTextFillColor:'#e2e8f0'}}>Reconocimiento colectivo sin nombres ni fotografías.</small>
@@ -17326,7 +17328,7 @@ function ComparativaTemporadasAltamira({partidos}){
  const temporadas=[...new Set(lista.map(m.temporadaPartido).filter(t=>t&&Number(t.slice(0,4))>=2026))].sort();
  if(vigente)setFilas(m.compararTemporadas(lista,temporadas,activa));
  }).catch(()=>{if(vigente)setError('No se pudo calcular la comparativa.');});return()=>{vigente=false;};},[partidos,activa]);
- return <section style={{color:'#fff',minWidth:0}}><label style={{display:'grid',gap:6}}>Categoría <select style={{width:'100%',minWidth:0,background:'#132744',color:'#fff',WebkitTextFillColor:'#fff',padding:10,border:'1px solid #caaa35',borderRadius:8}} value={activa} disabled={!categorias.length} onChange={e=>setCategoria(e.target.value)}>{categorias.map(c=><option key={c}>{c}</option>)}</select></label>
+ return <section style={{color:'#fff',minWidth:0}}><label style={{display:'grid',gap:6}}>Categoría <ClubSelect style={{width:'100%',minWidth:0,background:'#132744',color:'#fff',WebkitTextFillColor:'#fff',padding:10,border:'1px solid #caaa35',borderRadius:8}} value={activa} disabled={!categorias.length} onChange={e=>setCategoria(e.target.value)}>{categorias.map(c=><option key={c}>{c}</option>)}</ClubSelect></label>
  <p>Solo partidos con actas oficiales disponibles desde 2026/27. Los datos pueden ser parciales.</p>
  {error&&<p role="alert">{error}</p>}
  {!error&&filas.length<2&&<p style={{color:'#e2e8f0'}}>{categorias.length?'Aún no hay dos temporadas disponibles para comparar.':'No hay actas oficiales disponibles para comparar temporadas.'}</p>}
