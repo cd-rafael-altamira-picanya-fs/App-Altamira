@@ -867,6 +867,7 @@ export default function PantallaDetallePartidoSeleccionado({
               </div>
 
               {/^\d+$/.test(String(partido.codActa||'')) && <div style={{ fontSize: 13.5, color: '#334155', marginTop: 6 }}><strong>Referencia federativa:</strong> {partido.codActa}</div>}
+              {esPartidoJugado && !esDescanso && camposPendientes.length>0 && <div role="status" style={{fontSize:12,color:'#92400e',marginTop:8}}><strong>Acta pendiente de contraste</strong><ul style={{paddingLeft:18,margin:'4px 0'}}>{camposPendientes.map(c=><li key={c}>{c}</li>)}</ul>Los datos no confirmados no se consideran cero.</div>}
               {mostrarMapa && urlGoogleMaps && (
                 <a
                   href={urlGoogleMaps}
