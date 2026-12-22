@@ -663,7 +663,8 @@ body {
 }
 
 .mi-perfil-card {
-  padding: 20px;
+  min-width: 0;
+  padding: clamp(14px, 4vw, 20px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -697,6 +698,8 @@ img[alt*="Foto de perfil"] {
 
 .mi-perfil-texto-wrap {
   width: 100%;
+  min-width: 0;
+  overflow-wrap: break-word;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2852,11 +2855,16 @@ body,
 
 /* Colores comunes para la tarjeta Mi perfil, aplicados a todos los usuarios. */
 .mi-perfil-card .mi-perfil-nombre {
+  max-width: 100%;
+  font-size: clamp(18px, 5vw, 23px);
+  line-height: 1.25;
   color: #f4d36a !important;
   -webkit-text-fill-color: #f4d36a !important;
   font-weight: 900 !important;
 }
 .mi-perfil-card .mi-perfil-rol {
+  font-size: 14px;
+  line-height: 1.4;
   color: #ffffff !important;
   -webkit-text-fill-color: #ffffff !important;
 }
