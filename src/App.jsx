@@ -7976,7 +7976,7 @@ export default function App() {
     return normalizarCategoria(categoriaJugador) === normalizarCategoria(categoriaPlantillaActiva) &&
       (!generoJugador || generoJugador === generoSeleccionado);
   });
-  const jugadoresSinCategoria = plantilla.filter((jugador) => !String(jugador.categoria || '').trim());
+  const jugadoresSinCategoria = plantilla.filter((jugador) => !esRolSinDorsal(jugador.rol) && !String(jugador.categoria || '').trim());
   const [avisos, setAvisos] = useState(() => leerListaLocal('cdra_avisos_local', DEMO_AVISOS));
   const [editandoAvisoId, setEditandoAvisoId] = useState(null);
   const [formEdicionAviso, setFormEdicionAviso] = useState({
@@ -14490,7 +14490,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             {jugadoresSinCategoria.length > 0 && (
               <section className="plantilla-unassigned-section">
                 <h3>Jugadores pendientes de categoría</h3>
-                <p>Estos jugadores aparecerán aquí hasta que completen los datos de su perfil y se les asigne un equipo.</p>
+                <p>Estos jugadores aparecerán aquí hasta que completen los datos de su perfil y se les asigne un equipo. Su trayectoria solo refleja actas acreditadas; la falta de datos no equivale a cero partidos.</p>
                 {jugadoresSinCategoria.map((j) => {
                   const telJugador = limpiarTelefono(j.telefono || '');
                   const edadJugador = normalizarEdad(j.edad || '');
