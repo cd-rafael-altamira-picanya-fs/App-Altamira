@@ -504,6 +504,8 @@ export default function PantallaDetallePartidoSeleccionado({
           {seccionActiva === 'arbitros' && esPartidoJugado && !esDescanso && (
             <section style={{backgroundColor:'#10234d',borderRadius:12,padding:12,marginBottom:12,color:'#fff'}}>
               <h3 style={{color:'#D4AF37',fontSize:14,margin:'0 0 8px'}}>Equipo arbitral · Acta FFCV</h3>
+              {disciplinaConsultada?.estado==='cargando' && <div role="status" style={{fontSize:12,marginBottom:8}}>Contrastando el equipo arbitral con el acta oficial…</div>}
+              {disciplinaConsultada?.estado==='error' && <div role="status" style={{fontSize:12,marginBottom:8}}>No se pudo actualizar el acta. Se muestran los datos conservados.</div>}
               {Array.isArray(arbitrosActuales) && arbitrosActuales.length ? arbitrosParaMostrar(arbitrosActuales).map((a,i)=><div key={i} style={{fontSize:12,padding:'4px 0'}}><strong>{a.rol}: </strong>{a.nombre}</div>) : <div style={{fontSize:12,color:'#cbd5e1'}}>Nombre del árbitro no disponible en el acta sincronizada.</div>}
               {/* Un mismo árbitro no se repite por redactar o firmar el acta. */}
               <div style={{fontSize:12,marginTop:8}}><strong>Observaciones arbitrales:</strong> {incidenciasActuales?.observaciones?'Constan en el acta oficial':'No disponibles en la sincronización'}</div>
@@ -521,7 +523,7 @@ export default function PantallaDetallePartidoSeleccionado({
               <h3 style={{color:'#D4AF37',fontSize:14,margin:'0 0 8px'}}>Sanciones · Acta FFCV</h3>
               {disciplinaConsultada?.estado==='cargando' && <div role="status" style={{fontSize:12,marginBottom:8}}>Consultando tarjetas y árbitro del acta oficial…</div>}
               {disciplinaConsultada?.estado==='error' && <div role="status" style={{fontSize:12,marginBottom:8}}>No se pudo contrastar el acta ahora. Se conservan los datos sincronizados.</div>}
-              {tarjetasActuales && <div style={{fontSize:12,marginBottom:8}}>Eventos disciplinarios identificados: {tarjetasActuales.local.length+tarjetasActuales.visitante.length}</div>}
+              {tarjetasActuales && <div style={{fontSize:12,marginBottom:8}}>Eventos disciplinarios identificados: {(Array.isArray(tarjetasActuales.local)?tarjetasActuales.local.length:0)+(Array.isArray(tarjetasActuales.visitante)?tarjetasActuales.visitante.length:0)}</div>}
               {['local','visitante'].map(lado => {
                 const tarjetas = Array.isArray(tarjetasActuales?.[lado]) ? tarjetasActuales[lado] : [];
                 return <div key={lado} style={{marginBottom:8}}>
