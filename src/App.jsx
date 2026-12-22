@@ -11522,7 +11522,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
 
   if (!sesionIniciada && tab !== 'patrocinadores' && tab !== 'inscripciones') {
     return (
-      <div>
+      <div className="altamira-acceso-publico">
         <header className="header header-altamira-unificada"><style>{`
 @media screen{.header-altamira-unificada{background:linear-gradient(145deg,#193c65,#0c1f3b)!important;border-bottom:1px solid #caaa35!important}.header-altamira-unificada .header-branding h1{font-weight:850;line-height:1.2;letter-spacing:.015em}.header-altamira-unificada .escudo-img{object-fit:contain;flex-shrink:0}.bottom-nav .nav-btn{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.2}.bottom-nav .nav-btn.active{background:linear-gradient(145deg,#244b76,#0c1f3b)!important;color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important}.bottom-nav .nav-btn svg{flex-shrink:0}.bottom-nav .nav-btn:focus-visible{outline:2px solid #f4d36a;outline-offset:-2px}}
 
@@ -11588,41 +11588,44 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
         </header>
 
       <nav className="bottom-nav nav-publica" aria-label="Navegación principal">
-        <button type="button" className="nav-btn" onClick={() => { setTab('inicio'); setMostrarAccesoPublico(false); setShowForm(false); setEditandoAvisoId(null); }}><Home size={18}/><Home size={18} aria-hidden="true"/>Inicio</button>
+        <button type="button" className="nav-btn" onClick={() => { setTab('inicio'); setMostrarAccesoPublico(false); setShowForm(false); setEditandoAvisoId(null); }}><Home size={18} aria-hidden="true"/>Inicio</button>
         <button type="button" className="nav-btn" onClick={() => { setTab('patrocinadores'); setShowForm(false); setEditandoAvisoId(null); }}><Handshake />Colaboradores</button>
         <button type="button" className="nav-btn" onClick={() => { setTab('inscripciones'); setShowForm(false); setEditandoAvisoId(null); }}><UserPlus />Inscripción de nuevos jugadores</button>
-        <button type="button" className="nav-btn active" aria-current="page" onClick={() => { setTab('inicio'); setModoRegistroJugador(false); setMostrarAccesoPublico(true); }}><Lock size={18}/><Lock size={18} aria-hidden="true"/>Acceso del Club</button>
+        <button type="button" className="nav-btn active" aria-current="page" onClick={() => { setTab('inicio'); setModoRegistroJugador(false); setMostrarAccesoPublico(true); }}><Lock size={18} aria-hidden="true"/>Acceso del Club</button>
       </nav>
 
-        <main
-        className="container"
-      >
+        <main className="container altamira-acceso-contenido">
           {!modoRegistroJugador ? (
-            <form className="card auth-card" onSubmit={handleIniciarSesion}>
+            <form className="card auth-card altamira-acceso-form" onSubmit={handleIniciarSesion}>
               <div className="section-title">
                 <Lock size={19} /> Iniciar Sesión
               </div>
               <p className="auth-help">
-                Tu espacio dentro del club empieza aquí. Accede con tus datos personales o crea tu perfil utilizando el PIN inicial 1234.
+                Accede con tu correo y contraseña. Para cuentas antiguas, utiliza tu nombre y PIN.
               </p>
-              <input
-                type="text"
-                aria-label="Correo electrónico o nombre antiguo" autoComplete="username"
-                placeholder="Correo electrónico o nombre antiguo *"
-                className="auth-input auth-input-lg"
-                value={identificadorLoginInput}
-                onChange={(e) => setIdentificadorLoginInput(e.target.value)}
-              />
-              <PasswordInput
-                aria-label="Contraseña o PIN de cuentas antiguas" autoComplete="current-password"
-                placeholder="Contraseña * / PIN de cuentas antiguas"
-                className="auth-input auth-input-lg"
-                value={pinLoginInput}
-                onChange={(e) => setPinLoginInput(e.target.value)}
-                required
-              />
-              <button type="submit" className="btn-primary" style={{border:'2px solid #CAAA35'}}>Entrar</button>
-              <button type="button" className="btn-rsvp auth-secondary-btn" onClick={handleRecuperarContrasena}>
+              <div className="field-group altamira-acceso-campo">
+                <label className="field-label" htmlFor="altamira-login-usuario">Correo electrónico o nombre de usuario</label>
+                <input
+                  id="altamira-login-usuario" type="text" autoComplete="username"
+                  placeholder="Correo o usuario"
+                  className="auth-input auth-input-lg"
+                  value={identificadorLoginInput}
+                  onChange={(e) => setIdentificadorLoginInput(e.target.value)}
+                />
+              </div>
+              <div className="field-group altamira-acceso-campo">
+                <label className="field-label" htmlFor="altamira-login-clave">Contraseña o PIN</label>
+                <PasswordInput
+                  id="altamira-login-clave" autoComplete="current-password"
+                  placeholder="Contraseña o PIN"
+                  className="auth-input auth-input-lg"
+                  value={pinLoginInput}
+                  onChange={(e) => setPinLoginInput(e.target.value)}
+                  required
+                />
+              </div>
+              <button type="submit" className="btn-primary altamira-acceso-entrar" style={{border:'2px solid #CAAA35'}}>Entrar</button>
+              <button type="button" className="btn-rsvp auth-secondary-btn altamira-acceso-enlace" onClick={handleRecuperarContrasena}>
                 ¿Has olvidado tu contraseña?
               </button>
               {correoPendienteVerificacion && (
@@ -11630,10 +11633,10 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                   Reenviar correo de verificación
                 </button>
               )}
-              <button type="button" className="btn-rsvp auth-secondary-btn" onClick={() => setMostrarAccesoPublico(false)}>Volver a la portada</button>
+              <button type="button" className="btn-rsvp auth-secondary-btn altamira-acceso-enlace" onClick={() => setMostrarAccesoPublico(false)}>Volver a la portada</button>
               <button
                 type="button"
-                className="btn-rsvp auth-secondary-btn"
+                className="btn-rsvp auth-secondary-btn altamira-acceso-registro"
                 onClick={() => {
                   prepararFormularioRegistroNuevo();
                   setModoRegistroJugador(true);
@@ -12443,14 +12446,14 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
       <nav className={`bottom-nav ${sesionIniciada?"nav-privada":"nav-publica"}`} aria-label="Navegación principal">
         {!sesionIniciada ? (
           <>
-            <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} aria-current={tab === 'inicio' ? 'page' : undefined} onClick={() => { setTab('inicio'); setShowForm(false); setEditandoAvisoId(null); }}><Home size={18}/><Home size={18} aria-hidden="true"/>Inicio</button>
+            <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} aria-current={tab === 'inicio' ? 'page' : undefined} onClick={() => { setTab('inicio'); setShowForm(false); setEditandoAvisoId(null); }}><Home size={18} aria-hidden="true"/>Inicio</button>
             <button className={`nav-btn ${tab === 'patrocinadores' ? 'active' : ''}`} aria-current={tab === 'patrocinadores' ? 'page' : undefined} onClick={() => { setTab('patrocinadores'); setShowForm(false); setEditandoAvisoId(null); }}><Handshake />Colaboradores</button>
             <button className={`nav-btn ${tab === 'inscripciones' ? 'active' : ''}`} aria-current={tab === 'inscripciones' ? 'page' : undefined} onClick={() => { setTab('inscripciones'); setShowForm(false); setEditandoAvisoId(null); }}><UserPlus />Inscripción de nuevos jugadores</button>
-            <button className="nav-btn" onClick={() => { setTab('inicio'); setModoRegistroJugador(false); setMostrarAccesoPublico(true); }}><Lock size={18}/><Lock size={18} aria-hidden="true"/>Acceso del Club</button>
+            <button className="nav-btn" onClick={() => { setTab('inicio'); setModoRegistroJugador(false); setMostrarAccesoPublico(true); }}><Lock size={18} aria-hidden="true"/>Acceso del Club</button>
           </>
         ) : (
           <>
-            <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} aria-current={tab === 'inicio' ? 'page' : undefined} onClick={() => { setTab('inicio'); setShowForm(false); setEditandoAvisoId(null); }}><Home size={18}/><Home size={18} aria-hidden="true"/>Inicio</button>
+            <button className={`nav-btn ${tab === 'inicio' ? 'active' : ''}`} aria-current={tab === 'inicio' ? 'page' : undefined} onClick={() => { setTab('inicio'); setShowForm(false); setEditandoAvisoId(null); }}><Home size={18} aria-hidden="true"/>Inicio</button>
             <button className={`nav-btn ${tab === 'avisos' ? 'active' : ''}`} aria-current={tab === 'avisos' ? 'page' : undefined} onClick={() => { setTab('avisos'); setShowForm(false); setEditandoAvisoId(null); }}><Bell />Noticias</button>
             <button className={`nav-btn ${tab === 'partidos' ? 'active' : ''}`} aria-current={tab === 'partidos' ? 'page' : undefined} onClick={() => { setTab('partidos'); setShowForm(false); setEditandoAvisoId(null); }}><Calendar />Partidos</button>
             <button className={`nav-btn ${tab === 'liga' ? 'active' : ''}`} aria-current={tab === 'liga' ? 'page' : undefined} onClick={() => { setTab('liga'); setShowForm(false); setEditandoAvisoId(null); }}><Trophy />Liga</button>
