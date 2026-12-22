@@ -10968,7 +10968,7 @@ export default function App() {
     // nombre del acta identifica inequívocamente una ficha de la categoría actual.
     const listaPartidos = partidosEstadisticos;
     const partidosDeCategoria = listaPartidos.filter((partido) =>
-      partido?.goleadoresContrastadosFfcv === true && partido.estado === 'jugados' &&
+      partido?.goleadoresContrastadosFfcv === true && ['jugados','jugado','finalizado','disputado'].includes(String(partido.estado||'').trim().toLowerCase()) &&
       !String(partido.rival || '').toLowerCase().includes('descansa')
     );
     const nombresOficiales = new Map();
