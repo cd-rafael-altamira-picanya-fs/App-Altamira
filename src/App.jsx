@@ -14667,6 +14667,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             </div>
 
             {avisosSubtab === 'pistas' && <div className="card"><GaleriaEquipaciones /></div>}
+            {avisosSubtab === "pistas" && <div className="card"><LibroRecuerdos /></div>}
             {avisosSubtab === 'avisos' && (
               <>
                 {puedePublicarAvisos && showForm && (
