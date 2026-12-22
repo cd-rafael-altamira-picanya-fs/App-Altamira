@@ -2060,7 +2060,7 @@ body {
 :root { --primary: #0b223d; --accent: #f7cf35; }
 body { background: linear-gradient(135deg, #edf3fa 0%, #e5edf6 100%) fixed !important; color: #0b223d; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
 .header {
-  position: relative; top: auto; min-height: 112px;
+  min-height: 112px;
   padding: 18px clamp(18px, 4vw, 52px); gap: 22px;
   background: #0b223d; border-top: 4px solid #f7cf35; box-shadow: none;
 }
@@ -2069,10 +2069,10 @@ body { background: linear-gradient(135deg, #edf3fa 0%, #e5edf6 100%) fixed !impo
   background: #173653; color: #fff; font-size: 24px;
 }
 .header-content { gap: 5px; }
-.header-branding { min-width: 0; }
+.header-branding { min-width: 0; max-width: 100%; }
 .header h1 {
   color: #f4d36a; font-size: clamp(17px, 2.7vw, 29px);
-  font-weight: 850; letter-spacing: .015em; white-space: normal; overflow: visible;
+  font-weight: 850; letter-spacing: .015em; white-space: normal; overflow: visible; overflow-wrap: break-word;
 }
 .header-subtitle {
   color: #aab8c9 !important; font-size: clamp(11px, 1.8vw, 17px) !important;
@@ -2153,7 +2153,7 @@ body { background: linear-gradient(135deg, #edf3fa 0%, #e5edf6 100%) fixed !impo
   .header { gap: 10px; padding-left: 12px; padding-right: 10px; }
   .escudo-img, .badge-escudo { width: 54px; height: 54px; }
   .header h1 { font-size: 15px; }
-  .header-subtitle { font-size: 9px !important; }
+  .header-subtitle { font-size: 11px !important; letter-spacing: .1em; }
   .home-actions { flex-direction: column; align-items: stretch; }
 }
 
