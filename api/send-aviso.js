@@ -225,6 +225,16 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'Faltan datos del aviso.' });
     }
 
+    const categoria = req.body?.categoria;
+    if (categoria !== undefined && (typeof categoria !== 'string' || !categoria.trim() || categoria.length > 100)) {
+      return res.status(400).json({error:'Categoría no válida.'});
+    }
+    const avisoGuardado = await adminDb.collection('avisos').doc(avisoId).get();
+    if (!avisoGuardado.exists) return res.status(404).json({error:'Aviso no registrado.'});
+    const categoriaGuardada = avisoGuardado.data()?.categoria;
+    if (categoria !== undefined && categoria !== categoriaGuardada) return res.status(400).json({error:'La categoría no coincide con el aviso registrado.'});
+    if (categoriaGuardada != null && typeof categoriaGuardada !== 'string') return res.status(400).json({error:'Categoría registrada no válida.'});
+    const categoriaDestino = categoriaGuardada?.trim() || '';
     envioRef = adminDb.collection('avisos_envios').doc(avisoId);
     const reserva = await adminDb.runTransaction(async (tx) => {
       const actual = await tx.get(envioRef);
@@ -246,8 +256,8 @@ export default async function handler(req, res) {
 
     reservaPropia = true;
     const perfilesSnap = await adminDb.collection('perfiles').get();
-    const destinatarios = [...new Set(perfilesSnap.docs
-      .map(doc => doc.data())
+    const perfilesDestino = perfilesSnap.docs.map(doc => doc.data()).filter(p => !categoriaDestino || (p.rol === 'Jugador' && p.categoria === categoriaDestino));
+    const destinatarios = [...new Set(perfilesDestino
       .map(perfil => normalizarCorreo(perfil.correo))
       .filter(email => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))];
 
@@ -292,7 +302,7 @@ export default async function handler(req, res) {
           const {getMessaging}=await import('firebase-admin/messaging');
           const {enviarPushPruebas}=await import('../server/envio-push-pruebas.js');
           const app=getApps().find(a=>a.name==='altamira-push-pruebas')||initializeApp({credential:cert(cuenta),projectId:'altamira-pruebas'},'altamira-push-pruebas');
-          const uids=[...new Set(perfilesSnap.docs.map(d=>d.data()).filter(p=>p.rol==='Jugador'&&destinatarios.includes(normalizarCorreo(p.correo))&&typeof p.authUid==='string'&&p.authUid).map(p=>p.authUid))];
+          const uids=[...new Set(perfilesDestino.filter(p=>p.rol==='Jugador'&&destinatarios.includes(normalizarCorreo(p.correo))&&typeof p.authUid==='string'&&p.authUid).map(p=>p.authUid))];
           push=await enviarPushPruebas({db:getFirestore(app),messaging:getMessaging(app),uidsAutorizados:uids,urgente});
         }
       }catch{push={error:'Envío push no confirmado; no se repetirá automáticamente.'};}
