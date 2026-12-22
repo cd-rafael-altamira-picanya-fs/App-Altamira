@@ -56,9 +56,11 @@ class AppErrorBoundary extends React.Component {
               Hemos detectado un problema
             </h1>
             <p style={{ lineHeight: 1.6, margin: "0 0 22px" }}>
-              Esta pantalla no se ha podido mostrar correctamente. Tus datos guardados no se han borrado.
+              Esta pantalla no se ha podido mostrar correctamente. Este aviso no implica que se hayan borrado tus datos guardados.
               Puedes intentar recuperar la pantalla sin recargar la página o volver a cargar la aplicación.
             </p>
+            <details style={{ textAlign: "left", margin: "0 0 18px" }}>
+              <summary style={{ cursor: "pointer", minHeight: 44, padding: "10px 0", color: "#f4d36a", boxSizing: "border-box" }}>Ver detalles técnicos</summary>
             <pre
               style={{
                 whiteSpace: "pre-wrap",
@@ -76,6 +78,7 @@ class AppErrorBoundary extends React.Component {
             >
               {this.state.error ? String(this.state.error.stack || this.state.error.message || this.state.error) : "Error sin detalle disponible"}
             </pre>
+            </details>
             <button type="button" onClick={() => this.setState({ hasError: false, error: null })} style={{ border: "1px solid #f4d36a", borderRadius: 10, background: "transparent", color: "#f4d36a", padding: "12px 20px", minHeight: 46, margin: "0 8px 8px 0", cursor: "pointer" }}>
               Reintentar pantalla
             </button>
