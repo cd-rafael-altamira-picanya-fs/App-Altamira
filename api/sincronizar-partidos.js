@@ -1025,8 +1025,8 @@ const ACTAS_VALENTA_CAPTURAS_FFCV = {
 };
 
 // Respaldo de actas de Alevín; se rellenará al incorporar las actas de cada jornada.
-// Alevín y Benjamín del Altamira comparten plantilla y actas; reutilizamos las actas completas por fecha.
-const ACTAS_ALEVIN_CAPTURAS_FFCV = ACTAS_CAPTURAS_FFCV;
+// No atribuir actas de otra competición por coincidencia de fecha.
+const ACTAS_ALEVIN_CAPTURAS_FFCV = {};
 
 const PARTIDOS_ALEVIN_CAPTURAS_FFCV = [
   {
