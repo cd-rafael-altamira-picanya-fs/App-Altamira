@@ -2531,14 +2531,34 @@ export default async function handler(req, res) {
             const id = createHash('sha256').update(tipo + ':' + idOriginal).digest('hex');
             if (idsProcesados.has(id)) { duplicadas++; continue; }
             idsProcesados.add(id);
-            batch.set(db.collection('agenda_recordatorios').doc(id), {
+            const referencia = db.collection('agenda_recordatorios').doc(id);
+            const actividad = {
               actividadId: idOriginal, tipo, titulo,
               categoria: String(raw?.categoria || '').trim().slice(0, 80),
               fecha, hora, lugar: String(raw?.lugar || '').trim().slice(0, 180),
               urlMapa: String(raw?.urlMapa || '').trim().slice(0, 1000),
               activa: true, sincronizadaEn: FieldValue.serverTimestamp(),
               sincronizadaPor: user.management.profileId
-            }, { merge: true });
+            };
+            if (tipo === 'partido') {
+              await db.runTransaction(async tx => {
+                const anterior = (await tx.get(referencia)).data();
+                const cambios = ['fecha', 'hora', 'lugar'].flatMap(campo => {
+                  const antes = anterior?.[campo];
+                  const despues = actividad[campo];
+                  return antes && despues && antes !== despues ? [{ campo, antes, despues }] : [];
+                });
+                if (cambios.length && actividad.categoria && anterior.categoria === actividad.categoria) {
+                  tx.set(db.collection('cambios_partidos_pendientes').doc(), {
+                    actividadId: idOriginal, categoria: actividad.categoria, titulo, cambios,
+                    estado: 'pendiente', creadoEn: FieldValue.serverTimestamp()
+                  });
+                }
+                tx.set(referencia, actividad, { merge: true });
+              });
+            } else {
+              batch.set(referencia, actividad, { merge: true });
+            }
             guardadas++;
           }
           await batch.commit();
