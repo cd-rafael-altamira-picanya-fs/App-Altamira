@@ -3756,7 +3756,6 @@ button.admin-btn {
    en móviles, sin recortar el texto ni reducirlo hasta hacerlo ilegible. */
 .partidos-subtabs {
   display: grid !important;
-  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   align-items: stretch;
   gap: 7px !important;
   width: 100%;
@@ -3790,7 +3789,6 @@ button.admin-btn {
 /* Marcadores, Calendario del club y Control de asistencia en una sola fila. */
 .partidos-subtabs {
   display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
   flex-wrap: nowrap !important;
   align-items: stretch !important;
   overflow: hidden !important;
@@ -4885,7 +4883,6 @@ html, body, #root {
   .plantilla-category-option .plantilla-category-name { min-width: 0; overflow-wrap: break-word; }
   .plantilla-category-picker button:focus-visible { outline: 2px solid #f4d36a; outline-offset: -3px; }
 }
-@media (prefers-reduced-motion: reduce) { .plantilla-category-chevron { transition: none; } }
 
 /* Avisos: mantener contraste incluso tras la lectura y facilitar acciones táctiles. */
 @media screen {
