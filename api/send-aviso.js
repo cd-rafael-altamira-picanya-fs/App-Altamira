@@ -237,7 +237,11 @@ export default async function handler(req, res) {
       }, { merge: true });
       return true;
     });
-    if (!reserva) return res.status(200).json({ ok: true, duplicado: true, destinatarios: 0 });
+    if (!reserva) {
+      const estado = (await envioRef.get()).data()?.estado;
+      if (estado === 'enviado') return res.status(200).json({ ok: true, duplicado: true, destinatarios: 0 });
+      return res.status(409).json({ error: estado === 'revision_manual' ? 'El envío requiere revisión manual. No se repetirá automáticamente.' : 'Ya existe un envío en curso. No se enviará de nuevo.', duplicado: true });
+    }
 
     reservaPropia = true;
     const perfilesSnap = await adminDb.collection('perfiles').get();
