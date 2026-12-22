@@ -10994,7 +10994,9 @@ export default function App() {
       const repeticiones = new Map();
       const ladoClub = ladoAltamiraParaPodio(partido);
       if (!ladoClub || !Array.isArray(partido.goleadores?.[ladoClub])) continue;
-      const identidadActa = String(partido.codActa || partido.urlPartido || partido.id || '').trim();
+      const urlFederativa = String(partido.urlPartido || '');
+      const codigoPartidoFederativo = urlFederativa.match(/[?&]cod_partido=(\d+)/i)?.[1];
+      const identidadActa = String(codigoPartidoFederativo ? `ffcv:${codigoPartidoFederativo}` : partido.codActa || urlFederativa.split('#')[0] || partido.id || '').trim();
       const identidadPartido = identidadActa || [
         normalizarCategoria(partido.categoria),
         String(partido.fecha || ''),
