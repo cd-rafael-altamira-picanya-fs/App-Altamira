@@ -428,18 +428,19 @@ export default async function handler(req, res) {
 
 
     // La confirmación de familiares permanece desactivada hasta verificar un Firebase aislado de pruebas.
-    if (req.method === 'POST' && ['preparar-confirmacion-cuotas-familiar','aceptar-confirmacion-cuotas-familiar'].includes(req.body?.action)) {
+    if (req.method === 'POST' && ['preparar-confirmacion-cuotas-familiar','aceptar-confirmacion-cuotas-familiar','preparar-confirmacion-deporte-familiar','aceptar-confirmacion-deporte-familiar'].includes(req.body?.action)) {
+      const deportivo = req.body.action.endsWith('-deporte-familiar');
       const proyecto = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || '{}').project_id;
       if (!entornoCuotasAislado(process.env,proyecto) ||
-          process.env.ALTAMIRA_CUOTAS_FAMILIARES_HABILITADO !== 'true')
+          (deportivo ? process.env.ALTAMIRA_AVISOS_FAMILIARES_HABILITADO : process.env.ALTAMIRA_CUOTAS_FAMILIARES_HABILITADO) !== 'true')
         return res.status(403).json({error:'Confirmación familiar no habilitada en este entorno.'});
-      const preparar = req.body.action === 'preparar-confirmacion-cuotas-familiar';
+      const preparar = req.body.action.startsWith('preparar-');
       const user = await authorizeAttendance(req,auth,preparar);
       if (user.error || (preparar ? !esGestionCompartida(user.management?.profileId) : Boolean(user.management)) || req.body.confirmacion !== true)
         return res.status(403).json({error:'Confirmación no autorizada.'});
       const resultado = preparar
-        ? await prepararConfirmacionFamiliar(db,auth,{perfilId:req.body.perfilId,solicitudId:req.body.solicitudId,correo:req.body.correo,actorUid:user.uid,actorPerfil:user.management.profileId},FieldValue)
-        : await aceptarConfirmacionFamiliar(db,auth,{perfilId:req.body.perfilId,uid:user.uid,codigo:req.body.codigo},FieldValue);
+        ? await prepararConfirmacionFamiliar(db,auth,{perfilId:req.body.perfilId,solicitudId:req.body.solicitudId,correo:req.body.correo,actorUid:user.uid,actorPerfil:user.management.profileId},FieldValue,deportivo)
+        : await aceptarConfirmacionFamiliar(db,auth,{perfilId:req.body.perfilId,uid:user.uid,codigo:req.body.codigo},FieldValue,deportivo);
       return resultado.ok ? res.status(200).json(resultado) : res.status(409).json({error:'No se pudo confirmar. Comprueba los requisitos con Directiva.'});
     }
 
