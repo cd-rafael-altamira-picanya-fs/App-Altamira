@@ -217,6 +217,16 @@ export default async function handler(req, res) {
       return res.status(resultado.ok?200:resultado.error?500:409).json(resultado.ok?{ok:true}:{error:resultado.error||'Recordatorio no disponible.',motivo:resultado.motivo});
     }
 
+    if (req.body?.accion === 'listar_cambios_pendientes') {
+      const proyecto = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || '{}').project_id;
+      if (proyecto !== 'altamira-pruebas' || process.env.VERCEL_ENV !== 'preview' || process.env.VERCEL_GIT_COMMIT_REF !== 'pruebas' || !esGestionCompartida(sesionGestion.profileId)) return res.status(403).json({error:'Consulta limitada a gestión de pruebas.'});
+      const snap = await adminDb.collection('avisos_cambios_pendientes').where('estado','==','pendiente_revision').limit(50).get();
+      return res.status(200).json({ok:true,avisos:snap.docs.map(d=>{
+        const {categoria,titulo,mensaje,encuentroId}=d.data();
+        return {id:d.id,categoria,titulo,mensaje,encuentroId};
+      })});
+    }
+
     if (req.body?.accion === 'registrar_cambio_partido') {
       const proyecto = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || '{}').project_id;
       if (proyecto !== 'altamira-pruebas' || process.env.VERCEL_ENV !== 'preview' || process.env.VERCEL_GIT_COMMIT_REF !== 'pruebas' || !esGestionCompartida(sesionGestion.profileId)) return res.status(403).json({error:'Registro limitado a gestión de pruebas.'});
