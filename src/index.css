@@ -4895,3 +4895,14 @@ html, body, #root {
   .aviso-club-card.aviso-club-urgente :is(.aviso-heading,.aviso-club-titulo) { color: #fecaca !important; -webkit-text-fill-color: #fecaca !important; }
   .aviso-club-card button:focus-visible { outline: 2px solid #f4d36a; outline-offset: 2px; }
 }
+
+/* Formularios de pantalla: controles táctiles sin alterar validaciones ni impresión. */
+@media screen {
+  .form-box :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range]):not([type=color]),select,textarea) { box-sizing: border-box; min-width: 0; max-width: 100%; min-height: 44px; }
+  .form-box textarea { line-height: 1.5; resize: vertical; }
+  .form-box :is(input,select,textarea,button):focus-visible { outline: 2px solid #b08a24; outline-offset: 2px; }
+  .form-box button[type=submit] { min-height: 44px; }
+}
+@media screen and (max-width:600px) {
+  .form-box :is(input:not([type=checkbox]):not([type=radio]),select,textarea) { font-size: 16px; }
+}
