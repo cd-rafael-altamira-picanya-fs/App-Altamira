@@ -2073,7 +2073,7 @@ function guardarLocalSeguro(clave, valor) {
       sessionStorage.removeItem(clave);
       return;
     }
-    localStorage.setItem(clave, serializado);
+    if (localStorage.getItem(clave) !== serializado) localStorage.setItem(clave, serializado);
   } catch {}
 }
 
