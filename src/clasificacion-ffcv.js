@@ -23,7 +23,7 @@ export function validarClasificacionRecibidaFfcv(d,esperado,previa=[]){
  }
  if(!equipos.has(String(equipo)))throw Error('El Altamira no figura en esta clasificación oficial.');
  for(let pos=1;pos<=filas.length;pos++)if(!posiciones.has(pos))throw Error('Faltan posiciones en la clasificación.');
- const anterior=Array.isArray(previa)?previa.filter(f=>f?.fuente==='FFCV oficial'&&String(f.grupoCodigo)===String(grupo)): [];
+ const anterior=Array.isArray(previa)?previa.filter(f=>f?.fuente==='FFCV oficial'&&String(f.grupoCodigo)===String(grupo)&&String(f.competicionCodigo)===String(competicion)): [];
  if(anterior.some(f=>Number(f.jornadaOficial)>Number(jornada)))throw Error('La clasificación recibida es anterior a la conservada.');
  if(total===null&&anterior.some(f=>f.codigoEquipo&&!equipos.has(String(f.codigoEquipo))))throw Error('Faltan equipos de la clasificación anterior; no hay un total oficial que confirme el cambio.');
  return [...filas].sort((a,b)=>a.posicion-b.posicion);
