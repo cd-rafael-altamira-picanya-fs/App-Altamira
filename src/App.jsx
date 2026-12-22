@@ -16928,6 +16928,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
   const [estado,setEstado]=React.useState({cargando:true,registros:[]});
   React.useEffect(()=>{
     let activo=true;
+    setEstado({cargando:true,registros:[]});
     const cancelar=onAuthStateChanged(auth,async usuario=>{
       if(!usuario||usuario.uid!==uid)return;
       try{
