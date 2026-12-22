@@ -6646,7 +6646,7 @@ export default function App() {
 
   const [partidoSeleccionadoDetalle, setPartidoSeleccionadoDetalle] = useState(null);
   const [partidosLista, setPartidosLista] = useState(() =>
-    completarCopaValenta(leerListaLocal(CLAVE_PARTIDOS_LOCAL, PARTIDOS_BASE_FFCV))
+    completarCopaValenta(leerListaLocal(CLAVE_PARTIDOS_LOCAL, PARTIDOS_BASE_FFCV)).map(({asistencia,...partido})=>partido)
   );
   const [asistenciasCompartidas, setAsistenciasCompartidas] = useState({});
   const [cargandoAsistenciaCompartida, setCargandoAsistenciaCompartida] = useState(false);
@@ -8115,7 +8115,7 @@ export default function App() {
             ...(compartidas[String(pt?.id || '')] || {})
           }
         }));
-        guardarLocalSeguro(CLAVE_PARTIDOS_LOCAL, siguiente);
+        guardarLocalSeguro(CLAVE_PARTIDOS_LOCAL, siguiente.map(({asistencia,...partido})=>partido));
         return siguiente;
       });
     } catch (error) {
@@ -8686,7 +8686,7 @@ export default function App() {
           delete asistencia[actorKey];
           return { ...pt, asistencia };
         });
-        guardarLocalSeguro(CLAVE_PARTIDOS_LOCAL, siguiente);
+        guardarLocalSeguro(CLAVE_PARTIDOS_LOCAL, siguiente.map(({asistencia,...partido})=>partido));
         return siguiente;
       });
     } catch (error) {
@@ -8745,7 +8745,7 @@ export default function App() {
             [claveUsr]: respuesta
           }
         }));
-        guardarLocalSeguro(CLAVE_PARTIDOS_LOCAL, siguiente);
+        guardarLocalSeguro(CLAVE_PARTIDOS_LOCAL, siguiente.map(({asistencia,...partido})=>partido));
         return siguiente;
       });
     } catch (error) {
@@ -8804,7 +8804,7 @@ export default function App() {
       setPartidosLista(partidosAcumulados);
       if(cambiosCalendario.length)setAvisosCambiosCalendario(prev=>{const firma=a=>JSON.stringify([a.id,a.cambios.map(c=>[c.campo,c.antes,c.despues])]);const fechaDeteccion=new Date().toISOString();const nuevos=cambiosCalendario.map(a=>({...a,fechaDeteccion}));const vistos=new Set();return [...nuevos,...prev].filter(a=>{const f=firma(a);if(vistos.has(f))return false;vistos.add(f);return true;}).slice(0,100);});
       let falloCalendario = false;
-      try { localStorage.setItem(CLAVE_PARTIDOS_LOCAL, JSON.stringify(partidosAcumulados)); }
+      try { localStorage.setItem(CLAVE_PARTIDOS_LOCAL, JSON.stringify(partidosAcumulados.map(({asistencia,...partido})=>partido))); }
       catch { falloCalendario = true; }
 
       // Publica una copia de solo lectura de la agenda para que el backend
