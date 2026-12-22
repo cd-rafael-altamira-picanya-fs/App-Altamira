@@ -1,7 +1,7 @@
 import { golesCoincidenMarcadorFfcv, golPropiaPuerta, conservarTarjetasActa } from './actas-ffcv.js';
 import { EQUIPOS_PREMIOS_2026 } from './premios-colectivos.js';
 
-const marcador = valor => String(valor ?? '').replace(/\s/g, '').replace(/[–:]/g, '-');
+const marcador = valor => String(valor ?? '').replace(/\s/g, '').replace(/[–—:]/g, '-');
 const jugado = p => ['jugado','jugados','finalizado','disputado'].includes(String(p?.estado || '').trim().toLowerCase())
   && !p.estadoFederativoEspecial && !/aplaz|suspend|cancel|anulad/i.test(p.estadoFederativoOriginal || '');
 
@@ -79,7 +79,7 @@ export function partidosParaEstadisticas(partidos, resultados, respaldo) {
     const sinEventos = !p.goleadores?.local?.length && !p.goleadores?.visitante?.length;
     const usarCopia = sinEventos && !p.actaConsultadaEn && p.fuenteActa !== 'Acta oficial FFCV'
       && copia?.goleadores && marcador(copia.resultado) === marcador(p.resultado)
-      && (!p.codActa || !copia.codActa || String(copia.codActa) === String(p.codActa));
+      && p.codActa && copia.codActa && String(copia.codActa) === String(p.codActa);
     const goles = golesParaEstadisticas(usarCopia ? {...p, goleadores:copia.goleadores} : p);
     return {...p, goleadores:goles, goleadoresContrastadosFfcv:!!goles};
   });
