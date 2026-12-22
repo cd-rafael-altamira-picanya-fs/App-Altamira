@@ -47,6 +47,7 @@ export default async function handler(req,res){
    const nacimiento=new Date(data.fechaNacimiento+'T00:00:00Z');if(!/^\d{4}-\d{2}-\d{2}$/.test(data.fechaNacimiento)||Number.isNaN(nacimiento.getTime())||nacimiento.toISOString().slice(0,10)!==data.fechaNacimiento||nacimiento>new Date())return res.status(400).json({error:'La fecha de nacimiento no es válida.'});
    const hoy=new Date();let edad=hoy.getUTCFullYear()-nacimiento.getUTCFullYear();const mm=hoy.getUTCMonth()-nacimiento.getUTCMonth();if(mm<0||(mm===0&&hoy.getUTCDate()<nacimiento.getUTCDate()))edad--;
    if(edad<18&&(!data.tutorNombre||!data.tutorTelefono||!data.tutorEmail||!data.tutorParentesco))return res.status(400).json({error:'Para menores de edad son obligatorios los datos del padre, madre o tutor legal.'});
+   if(edad>=18)for(const campo of ['tutorNombre','tutorDni','tutorParentesco','tutorTelefono','tutorEmail'])data[campo]='';
    if(data.tutorEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.tutorEmail))return res.status(400).json({error:'Introduce un correo electrónico válido del tutor.'});
    if(data.tutorTelefono&&data.tutorTelefono.replace(/\D/g,'').length<6)return res.status(400).json({error:'Comprueba el teléfono del tutor.'});
    if(data.emergenciaTelefono2&&data.emergenciaTelefono2.replace(/\D/g,'').length<6)return res.status(400).json({error:'Comprueba el segundo teléfono de emergencia.'});
