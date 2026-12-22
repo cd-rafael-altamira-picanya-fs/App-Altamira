@@ -1350,7 +1350,7 @@ export default async function handler(req, res) {
         if (!id || !clave || !nombre || !categoria) continue;
         if (jugadoresPorClave.has(clave)) jugadoresPorClave.set(clave, null);
         else jugadoresPorClave.set(clave, { id, nombre, categoria });
-        jugadoresPorId.set(id, { id, nombre, categoria, clave });
+        jugadoresPorId.set(id, { id, nombre, categoria, clave, dorsal: jugador.dorsal });
       }
       const temporadaDeFecha = fecha => {
         const texto = String(fecha || '').trim();
@@ -1481,9 +1481,25 @@ export default async function handler(req, res) {
         jugadoresGolesUnicos.add(jugadorId);
         resumenGolesValidado.push({ jugadorId, playerKey, goles });
       }
+      // Nunca acreditar goles a partir de un total enviado por el cliente.
+      const partidosPremios = resumenGolesValidado.length ? await db.collection('partidos').limit(1001).get() : null;
+      if (partidosPremios && partidosPremios.size > 1000) return res.status(409).json({error:'El historial de actas supera el límite seguro de revisión.'});
+      const hoyPremios = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
       for (const item of resumenGolesValidado) {
         const jugador = jugadoresPorId.get(item.jugadorId);
-        if (!jugador || jugador.clave !== item.playerKey) continue;
+        if (!jugador || jugador.clave !== item.playerKey || !jugadoresPorClave.get(jugador.clave)) continue;
+        const categoriaActa = Object.keys(CATEGORIAS_RETOS).find(k=>categoriaConvocatoria(CATEGORIAS_RETOS[k])===categoriaConvocatoria(jugador.categoria));
+        if (!categoriaActa) continue;
+        const evidencias = new Map(), repetidas = new Set();
+        for (const doc of partidosPremios.docs) {
+          const p = doc.data();
+          const acta = String(p?.codActa || '').trim();
+          if (!acta) continue;
+          if (evidencias.has(acta)) repetidas.add(acta);
+          const evidencia = extraerEvidenciaRecord(p,categoriaActa,temporadaActual,hoyPremios,jugador);
+          evidencias.set(acta,evidencia);
+        }
+        const golesOficiales = [...evidencias].reduce((total,[acta,e])=>total+(!repetidas.has(acta)&&Number.isInteger(e?.goles)?e.goles:0),0);
         const grupo = {
           jugadorId: jugador.id, playerKey: item.playerKey, nombre: jugador.nombre,
           categoria: jugador.categoria, temporada: temporadaActual,
@@ -1497,7 +1513,7 @@ export default async function handler(req, res) {
           { goles: 20, id: 'goleador-20', motivo: 'Ha alcanzado 20 goles oficiales con el C.D. Rafael Altamira en la temporada ' + temporadaActual + '.' }
         ];
         for (const hito of hitos) {
-          if (item.goles >= hito.goles && crearAutomatica(grupo, hito.id, hito.motivo)) nuevasGoles += 1;
+          if (golesOficiales >= hito.goles && crearAutomatica(grupo, hito.id, hito.motivo)) nuevasGoles += 1;
         }
       }
 
