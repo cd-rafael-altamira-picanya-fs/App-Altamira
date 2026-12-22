@@ -11426,11 +11426,11 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
         </header>
         <main className="container">
           <section className="home-hero">
-            <div className="home-hero-inner"><style>{`@media screen{.home-hero .home-quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:16px 0}.home-hero .home-quick-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:88px;padding:10px 5px;border:1px solid #caaa35;border-radius:14px;background:linear-gradient(145deg,#244b76,#0c1f3b);color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;font-weight:800;white-space:normal;overflow-wrap:anywhere}.home-hero .home-quick-grid button:focus-visible{outline:2px solid #fff;outline-offset:2px}}`}</style>
-              <div className="home-eyebrow">FÚTBOL SALA · PICANYA</div>
+            <div className="home-hero-inner portada-impacto-publica"><style>{`@media screen{.home-hero .home-quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:16px 0}.home-hero .home-quick-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:88px;padding:10px 5px;border:1px solid #caaa35;border-radius:14px;background:linear-gradient(145deg,#244b76,#0c1f3b);color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;font-weight:800;white-space:normal;overflow-wrap:anywhere}.home-hero .home-quick-grid button:focus-visible{outline:2px solid #fff;outline-offset:2px}}`}</style>
+              <div className="portada-impacto-cubierta"><div className="portada-impacto-marca"><div className="home-eyebrow">FÚTBOL SALA · PICANYA</div><h2>C.D. Rafael Altamira <span>Picanya</span></h2><p>Un escudo. Una familia.</p></div><div className="portada-impacto-emblema">
               {sesionIniciada && perfil && <PortalFamilias key={perfil.id||perfil.authUid} uid={perfil.authUid||perfil.id} categoria={perfil.categoria} gestion={isAdmin&&gestionPremiosVisible} avisos={Array.isArray(avisos)?avisos:[]} partidos={(Array.isArray(partidosLista)?partidosLista:[]).filter(p=>p?.id&&['por-jugar','pendiente','programado','por disputar','por jugar'].includes(String(p.estado||'').trim().toLowerCase())&&!p.estadoFederativoEspecial&&p.rival&&!/descans/i.test(p.rival+' '+p.condicion)).map(p=>({id:p.id,categoria:p.categoria,rival:p.rival,titulo:'Partido contra '+p.rival,tipo:'Partido',fecha:fechaPremiosISO(p.fecha)||p.fecha,hora:p.hora,lugar:p.pabellon,pabellon:p.pabellon,direccion:p.direccion,ubicacionConfirmada:p.ubicacionConfirmada===true,visibleFamilias:true,disputado:false,esLocal:String(p.condicion).toLowerCase()!=='visitante'}))} abrir={destino=>{if(destino==='calendario'){setPartidosSubtab('calendario');setTab('partidos');}else if(destino==='perfil'){setPerfilSubtab('mi-perfil');setTab('perfil');}else setTab('avisos');}}/>}<img className="altamira-bienvenida-escudo" src="/escudo.png" alt="Escudo del club" width="96" height="96" style={{borderRadius:"50%",objectFit:"contain"}}/><style>{`@media screen and (prefers-reduced-motion:no-preference){.altamira-bienvenida-escudo{animation:altamiraEscudo .5s ease-out}@keyframes altamiraEscudo{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}}@media (prefers-reduced-motion:reduce){.altamira-bienvenida-escudo{animation:none!important;transform:none!important}}`}</style>
-              <h2>C.D. Rafael Altamira <span>Picanya</span></h2>
-              <div className="home-actions">
+              </div></div>
+              <div className="home-actions portada-impacto-acciones">
                 <button type="button" className="home-secondary-btn" onClick={() => { setModoRegistroJugador(false); setMostrarAccesoPublico(true); }}>
                   <Lock size={20} /> Acceso del Club
                 </button>
@@ -11445,11 +11445,8 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                 </button>
               </div>
               <p className="home-description">
-                <strong>Bienvenido al C.D. Rafael Altamira Picanya.</strong><br /><br />
-                Aquí tienes toda la actualidad del club: próximos partidos, resultados, clasificación, plantilla, noticias y mucho más.<br /><br />
-                Si formas parte del equipo, accede a tu espacio privado para jugadores y cuerpo técnico.<br /><br />
-                Y si eres colaborador, apoyas nuestro proyecto o te gustaría formar parte de nuestro club, gracias por acercarte a nosotros y ayudarnos a seguir creciendo. ¡Este club también es vuestro!<br /><br />
-                <strong>Somos más que un equipo: somos una familia que crece gracias al esfuerzo, la ilusión y el apoyo de todos.</strong>
+                <strong>Bienvenido al club.</strong><br /><br />
+                Consulta los partidos, la liga, la plantilla y las noticias del club. Los jugadores y el cuerpo técnico disponen de su espacio privado.<br /><br /><strong>Gracias por formar parte de nuestra familia y apoyar el fútbol sala de Picanya.</strong>
               </p>
             </div>
           </section>
@@ -12627,10 +12624,9 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
         )}
 
         {tab === 'inicio' && (
-          <section className="home-hero altamira-inicio-privado">
+          <section className="home-hero altamira-inicio-privado portada-impacto-privada">
             <div className="home-hero-inner">
-              <div className="home-eyebrow">FÚTBOL SALA · PICANYA</div>
-              <h2>C.D. Rafael Altamira <span>Picanya</span></h2>
+              <h2 className="portada-impacto-inicio-titulo">Inicio<span> · Altamira</span></h2>
               {sesionIniciada && perfil&&<PortadaDeportivaAltamira perfil={perfil} partidos={partidosLista} esEquipoClub={esNombreEquipoAltamira} normalizarCategoria={normalizarCategoria} nombreClub={NOMBRE_CLUB_APP} esGestor={Boolean(isAdmin&&['directiva','dani','sergio'].includes(perfil?.gestionProfileId))} esTecnico={esEntrenador(perfil)} avisosSinLeer={resumenPanelDirectiva.avisosSinLeer}
                 onAbrir={id=>{setShowForm(false);setEditandoAvisoId(null);if(id==='gestion'){setPerfilSubtab('panel-directiva');setTab('perfil');}else if(id==='asistencia'||id==='calendario'){setPartidosSubtab(id);setTab('partidos');}else if(id==='perfil'){setPerfilSubtab('mi-perfil');setTab('perfil');}else if(id==='plantilla'){if(CATEGORIAS_CLUB.includes(perfil.categoria))setCategoriaPlantillaActiva(perfil.categoria);setTab('plantilla');}else setTab(id);}}
                 onPartido={p=>{setPartidosSubtab('partidos');setTab('partidos');setPartidoSeleccionadoDetalle(p);}}/>}
@@ -12642,7 +12638,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 <strong>Somos más que un equipo: somos una familia que crece gracias al esfuerzo, la ilusión y el apoyo de todos.</strong></p>
               <div className="card" style={{marginTop:16,padding:14,border:'1px solid #CAAA35',background:'#102b55',color:'#fff'}}>
                 <div style={{color:'#CAAA35',fontWeight:800}}>Información de la aplicación</div>
-                <div style={{fontSize:12,marginTop:8}}>Versión: {import.meta.env.VITE_APP_VERSION || 'pruebas · 2026.12.14'}</div>
+                <div style={{fontSize:12,marginTop:8}}>Versión: {import.meta.env.VITE_APP_VERSION || 'pruebas'} · Diseño 2026.12.22-r2</div>
                 <div style={{fontSize:12,marginTop:5}}>Última sincronización de datos: {(() => {try {const t=Number(localStorage.getItem('cdra_last_sync_at'));return t>0 && Number.isFinite(t)?new Date(t).toLocaleString('es-ES'):'Sin registro disponible';}catch{return 'Sin registro disponible';}})()}</div>
                 <div style={{display:'grid',gap:8,marginTop:12}}>
                   <button type="button" className="btn-rsvp" onClick={()=>{setPartidosSubtab('calendario');setTab('partidos');}}>Calendario deportivo</button>

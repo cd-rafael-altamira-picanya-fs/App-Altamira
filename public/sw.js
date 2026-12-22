@@ -1,4 +1,4 @@
-const CACHE_NAME = "altamira-fs-cache-v6";
+const CACHE_NAME = "altamira-fs-cache-v7";
 const ARCHIVOS_BASE = [
   "/",
   "/index.html",
@@ -11,7 +11,7 @@ self.addEventListener("install", (event) => {
     caches
       .open(CACHE_NAME)
       .then(async (cache) => {
-        await cache.addAll(ARCHIVOS_BASE);
+        await cache.addAll(ARCHIVOS_BASE.map(ruta=>new Request(ruta,{cache:"reload"})));
         const pagina = await cache.match("/index.html");
         const html = await pagina.text();
         const recursos = [...html.matchAll(/(?:src|href)=["'](\/assets\/[^"'?#]+\.(?:js|css))["']/g)];
@@ -69,7 +69,7 @@ self.addEventListener("fetch", (event) => {
   if (request.mode !== "navigate") return;
 
   event.respondWith(
-    fetch(request)
+    fetch(request, { cache: "no-store" })
       .then(async (response) => {
         if (response && response.status === 200 && !response.redirected &&
             (url.pathname === "/" || url.pathname === "/index.html") && !url.search &&

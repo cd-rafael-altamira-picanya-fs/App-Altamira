@@ -168,3 +168,94 @@
     html body #root .premium-encuentro,html body #root :is(.premium-encuentro-tabs,.altamira-accesos-rapidos) button {animation:none!important;transition:none!important;}
   }
 }
+
+/* Impacto visual en la primera pantalla: composición de portada, no altera premios. */
+@media screen {
+  html body #root .altamira-portada-publica .home-hero {background:#081b32!important;padding:clamp(12px,4vw,36px)!important;align-items:flex-start;}
+  html body #root .altamira-portada-publica .portada-impacto-publica {width:100%;max-width:1100px;margin-inline:auto;min-width:0;}
+  html body #root .portada-impacto-cubierta,html body #root .portada-impacto-saludo {
+    position:relative;isolation:isolate;overflow:hidden;
+    background:radial-gradient(ellipse at 87% 30%,#3b648e 0%,transparent 42%),linear-gradient(125deg,#183859 0%,#102744 48%,#071a31 75%)!important;
+    border:1px solid #bf9b37!important;border-radius:22px!important;box-shadow:0 12px 30px #0005,inset 0 1px 0 #ffffff20;
+  }
+  html body #root .portada-impacto-cubierta {
+    display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,.8fr);align-items:center;gap:14px;padding:clamp(18px,4vw,50px);
+    min-height:clamp(220px,32vw,350px);box-sizing:border-box;
+  }
+  html body #root :is(.portada-impacto-cubierta,.portada-impacto-saludo)::before {
+    content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;
+    background:linear-gradient(132deg,transparent 58%,#d4af371a 58%,#d4af371a 59%,transparent 59%,transparent 63%,#d4af3750 63%,#d4af3750 63.5%,transparent 63.5%);
+  }
+  html body #root :is(.portada-impacto-cubierta,.portada-impacto-saludo)::after {
+    content:"";position:absolute;z-index:-1;inset:auto -12% -50% auto;width:65%;aspect-ratio:1;border:1px solid #b1c9df33;
+    border-radius:50%;box-shadow:0 0 0 22px #ffffff08,0 0 0 44px #ffffff08,0 0 0 70px #ffffff07;pointer-events:none;
+  }
+  html body #root .portada-impacto-marca {min-width:0;text-align:left;}
+  html body #root .portada-impacto-marca .home-eyebrow {display:inline-flex;padding:5px 0!important;background:transparent!important;border:0!important;color:#f4d36a!important;font-size:clamp(9px,2.1vw,12px);letter-spacing:.13em;line-height:1.4;margin:0;}
+  html body #root .portada-impacto-marca h2 {margin:9px 0!important;font-size:clamp(27px,5.5vw,63px)!important;font-weight:900;line-height:1.02;overflow-wrap:break-word;word-break:normal;text-shadow:0 3px 15px #0005;}
+  html body #root .portada-impacto-marca h2 span {display:block;color:#f4d36a!important;}
+  html body #root .portada-impacto-marca p {color:#e0eaf7!important;line-height:1.3;font-weight:650;font-size:clamp(13px,3vw,20px);margin:14px 0 0;}
+  html body #root .portada-impacto-emblema,html body #root .portada-impacto-saludo-emblema {position:relative;isolation:isolate;justify-self:center;display:grid;place-items:center;aspect-ratio:1;width:100%;max-width:248px;}
+  html body #root :is(.portada-impacto-emblema,.portada-impacto-saludo-emblema)::before {content:"";position:absolute;inset:4%;z-index:-1;border:1px solid #f4d36a80;border-radius:50%;background:radial-gradient(circle,#7797b254,#0b1c3333 65%);box-shadow:0 0 0 7px #caaa3510,0 0 0 14px #caaa3509,0 0 35px #0e1e36aa;}
+  html body #root .portada-impacto-emblema img.altamira-bienvenida-escudo {
+    width:76%!important;height:auto!important;aspect-ratio:1;padding:0!important;border:0!important;clip-path:circle(49.5% at 50% 50%);
+    object-fit:contain;filter:drop-shadow(0 10px 12px #0007);margin:0!important;
+  }
+  html body #root .portada-impacto-acciones {display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px!important;margin:16px 0!important;}
+  html body #root .portada-impacto-acciones>button {display:flex;justify-content:center;align-items:center;gap:8px;min-width:0;min-height:60px!important;border-radius:14px!important;font-size:clamp(13px,3.8vw,16px)!important;white-space:normal!important;text-align:center;line-height:1.3!important;overflow-wrap:break-word;}
+  html body #root .portada-impacto-acciones>button:first-child {grid-column:1/-1;min-height:54px!important;color:#102544!important;background:linear-gradient(110deg,#f4d36a,#e7bd37)!important;border-color:#fff0a0!important;box-shadow:0 7px 17px #0003;}
+  html body #root .portada-impacto-acciones>button:last-child {grid-column:1/-1;}
+  html body #root .portada-impacto-acciones>button svg {flex-shrink:0;}
+  html body #root .altamira-portada-publica .portada-impacto-publica .home-description {border:1px solid #6f8dab60!important;padding:clamp(15px,3vw,24px)!important;border-radius:16px;background:#102b4b!important;margin:14px 0 0!important;line-height:1.55!important;color:#dce7f3!important;}
+  html body #root .portada-impacto-privada {background:#081b32!important;padding:clamp(12px,3vw,28px)!important;}
+  html body #root .portada-impacto-privada>.home-hero-inner {width:100%;max-width:1100px;min-width:0;margin-inline:auto;}
+  html body #root .portada-impacto-inicio-titulo {font-size:clamp(20px,4.7vw,28px)!important;line-height:1.2!important;margin:0 0 12px!important;font-weight:800;}
+  html body #root .portada-impacto-inicio-titulo span {font-weight:600;color:#f4d36a!important;}
+  html body #root .portada-impacto-privada .altamira-portada-deportiva {margin:0 0 18px!important;gap:16px!important;text-align:left;}
+  html body #root .portada-impacto-saludo {display:grid!important;grid-template-columns:minmax(0,1fr) minmax(80px,29%);gap:8px!important;align-items:center;min-height:142px;padding:clamp(16px,4.2vw,26px)!important;box-sizing:border-box;}
+  html body #root .portada-impacto-saludo-texto {z-index:1;min-width:0;}
+  html body #root .portada-impacto-saludo-texto p {margin:0 0 8px!important;font-size:12px!important;font-weight:700;color:#f4d36a!important;letter-spacing:.06em;text-transform:uppercase;overflow-wrap:break-word;}
+  html body #root .portada-impacto-saludo-texto h3 {font-size:clamp(25px,6.6vw,43px)!important;line-height:1.05!important;color:#fff!important;overflow-wrap:break-word;}
+  html body #root .portada-impacto-saludo-texto span {display:block;margin-top:8px;color:#dbe5f1!important;font-size:clamp(12px,3.3vw,15px);}
+  html body #root .portada-impacto-saludo-emblema {max-width:132px;}
+  html body #root .portada-impacto-saludo-emblema img {width:77%!important;height:auto!important;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 7px 7px #0006);}
+  html body #root .portada-impacto-privada .altamira-cartel-encuentro {border-radius:20px!important;padding:0!important;background:#102b4b!important;overflow:hidden;box-shadow:0 9px 23px #0005;}
+  html body #root .portada-impacto-privada .altamira-cartel-cabecera {padding:13px 15px;border-bottom:1px solid #b99a3555;border-radius:0;background:#183c62;gap:7px;}
+  html body #root .portada-impacto-privada .altamira-cartel-equipos {position:relative;isolation:isolate;overflow:hidden;margin:0!important;padding:22px 10px 18px;background:radial-gradient(ellipse at 9% 3%,#4a759d 0%,transparent 45%),radial-gradient(ellipse at 91% 3%,#31577e 0%,transparent 45%),linear-gradient(114deg,#102c4d 50%,#0a1e36 50%);border-bottom:1px solid #7494b340;}
+  html body #root .portada-impacto-privada .altamira-cartel-equipos::before {content:"";position:absolute;z-index:-1;left:50%;top:0;bottom:0;width:1px;background:#b4cbe933;transform:rotate(12deg);}
+  html body #root .portada-impacto-privada .altamira-cartel-equipos > div > :is(img,[role="img"]) {width:clamp(56px,19vw,93px)!important;height:clamp(56px,19vw,93px)!important;}
+  html body #root .portada-impacto-privada .altamira-cartel-fecha {margin:14px 12px 6px;}
+  html body #root .portada-impacto-privada .altamira-cartel-lugar {margin:7px 12px;}
+  html body #root .portada-impacto-privada .altamira-cuenta-atras {padding-inline:10px;}
+  html body #root .portada-impacto-privada .altamira-cartel-encuentro button {width:calc(100% - 24px)!important;margin:14px 12px 12px!important;min-height:48px!important;}
+  html body #root .portada-impacto-privada .altamira-cartel-vacio {padding:0 12px;}
+  html body #root .portada-impacto-privada .altamira-cartel-vacio button {width:100%!important;margin-inline:0!important;}
+  html body #root .portada-impacto-accesos h3,html body #root .portada-impacto-ultimo h3 {font-size:16px;color:#f4d36a!important;font-weight:850;margin:0 0 9px;}
+  html body #root .portada-impacto-privada .altamira-accesos-rapidos {grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important;}
+  html body #root .portada-impacto-privada .altamira-accesos-rapidos button {min-height:68px!important;display:grid!important;grid-template-columns:38px minmax(0,1fr);justify-items:start;gap:9px!important;padding:10px!important;text-align:left;font-size:clamp(12px,3.2vw,15px)!important;position:relative;overflow-wrap:break-word;}
+  html body #root .portada-impacto-privada .altamira-accesos-rapidos button svg {box-sizing:border-box;width:38px;height:38px;padding:8px;background:#0b2241;border:1px solid #caaa3555;border-radius:11px;}
+  html body #root .portada-impacto-ultimo {min-width:0;border:1px solid #6487aa;border-radius:16px;padding:13px;background:#122e4b;}
+  html body #root .portada-impacto-ultimo-cabecera {display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;}
+  html body #root .portada-impacto-ultimo-cabecera span {font-size:12px;color:#dce7f3!important;}
+  html body #root .portada-impacto-ultimo-equipos {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:7px;padding:10px 0;}
+  html body #root .portada-impacto-ultimo-equipos>div {display:grid;justify-items:center;gap:5px;min-width:0;text-align:center;}
+  html body #root .portada-impacto-ultimo-equipos strong {font-size:12px;line-height:1.25;color:#fff!important;overflow-wrap:break-word;}
+  html body #root .portada-impacto-ultimo-resultado strong {padding:8px;background:linear-gradient(180deg,#2563eb,#1d4ed8);border:1px solid #bfdbfe80;border-radius:10px;font-size:clamp(19px,5vw,27px);font-variant-numeric:tabular-nums;white-space:nowrap;}
+  html body #root .portada-impacto-ultimo-resultado small {color:#dbeafe!important;font-size:10px;text-transform:uppercase;}
+  html body #root .portada-impacto-ultimo>button {width:100%;min-height:44px;background:transparent!important;border:1px solid #769abc!important;color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;border-radius:10px;display:flex;justify-content:center;align-items:center;gap:10px;font-weight:700;padding:8px;font-size:13px;}
+  html body #root .portada-impacto-ultimo>button svg {flex:0 0 auto;}
+  @media(min-width:650px) {
+    html body #root .portada-impacto-acciones {grid-template-columns:repeat(4,minmax(0,1fr));}
+    html body #root .portada-impacto-acciones>button:first-child,html body #root .portada-impacto-acciones>button:last-child {grid-column:auto;}
+    html body #root .portada-impacto-privada .altamira-portada-deportiva {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;}
+    html body #root .portada-impacto-privada .altamira-portada-saludo {grid-column:1/-1;}
+    html body #root .portada-impacto-privada .altamira-cartel-encuentro {grid-row:span 2;}
+  }
+  @media(max-width:375px) {
+    html body #root .portada-impacto-cubierta {grid-template-columns:minmax(0,1fr) 92px;gap:7px;padding:13px!important;min-height:190px;}
+    html body #root .portada-impacto-marca h2 {font-size:25px!important;}
+    html body #root .portada-impacto-saludo {grid-template-columns:minmax(0,1fr) 80px;}
+    html body #root .portada-impacto-privada .altamira-accesos-rapidos button {grid-template-columns:30px minmax(0,1fr);padding:8px!important;gap:5px!important;}
+    html body #root .portada-impacto-privada .altamira-accesos-rapidos button svg {width:30px;height:30px;padding:5px;}
+  }
+}
