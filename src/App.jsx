@@ -2046,7 +2046,7 @@ function guardarLocalSeguro(clave, valor) {
       sessionStorage.setItem(clave, JSON.stringify(listaSesionSegura));
       const listaSegura = listaSesionSegura.map(item => {
         const seguro = { ...item };
-        for (const campo of ['pinUsuario','telefono','correo','email','foto','fechaNacimiento','authUid','uid']) delete seguro[campo];
+        for (const campo of ['pinUsuario','telefono','correo','email','foto','fechaNacimiento','authUid','uid','tutorNombre','tutorDni','tutorTelefono','tutorEmail']) delete seguro[campo];
         return seguro;
       });
       localStorage.setItem(clave, JSON.stringify(listaSegura));
@@ -2094,7 +2094,7 @@ function leerListaLocal(clave, respaldo) {
           if (!guardadaSesion) {
             const listaLocalSegura = listaSesionSegura.map(item => {
               const seguro = { ...item };
-              for (const campo of ['pinUsuario','telefono','correo','email','foto','fechaNacimiento','authUid','uid']) delete seguro[campo];
+              for (const campo of ['pinUsuario','telefono','correo','email','foto','fechaNacimiento','authUid','uid','tutorNombre','tutorDni','tutorTelefono','tutorEmail']) delete seguro[campo];
               return seguro;
             });
             localStorage.setItem(clave, JSON.stringify(listaLocalSegura));
