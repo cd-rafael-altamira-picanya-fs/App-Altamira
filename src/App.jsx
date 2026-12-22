@@ -7402,6 +7402,12 @@ export default function App() {
 
   // La identidad almacenada no prueba que sea la cuenta actual de Firebase.
   const [sesionIniciada, setSesionIniciada] = useState(false);
+  useEffect(() => {
+    setAsistenciasCompartidas({});
+    setRegistrosAsistenciaSesiones([]);
+    setPartidosLista(actual=>actual.map(({asistencia,...partido})=>partido));
+    setPartidoSeleccionadoDetalle(null);
+  }, [sesionIniciada, perfil?.gestionProfileId, perfil?.authUid, perfil?.correo]);
   const fotoPrivadaValenta=useFotoValentaVerificada(perfil,sesionIniciada,tab==='perfil'&&perfilSubtab==='mi-perfil');
   const accesoEnCursoRef = useRef(false);
   const cierreEnCursoRef = useRef(null);
