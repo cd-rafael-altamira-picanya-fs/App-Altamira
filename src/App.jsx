@@ -67,11 +67,11 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 // Los apartados se pliegan sin desmontar formularios ni alterar sus permisos o datos.
 function SeccionDirectiva({titulo, icono, children}) {
   return (
-    <details className="directiva-acordeon">
+    <details className="directiva-acordeon" style={{minWidth:0,overflowWrap:'anywhere'}}>
       <summary className="directiva-acordeon-titulo">
         <span className="directiva-acordeon-etiqueta">{icono}{titulo}</span>
       </summary>
-      <div className="directiva-acordeon-contenido">{children}</div>
+      <div className="directiva-acordeon-contenido" style={{minWidth:0,maxWidth:'100%'}}>{children}</div>
     </details>
   );
 }
@@ -79,18 +79,18 @@ function SeccionDirectiva({titulo, icono, children}) {
 // Navegación única: los módulos existentes siguen montados dentro de su área.
 function GrupoDirectiva({titulo, icono, children}) {
   return (
-    <details className="directiva-acordeon directiva-grupo">
+    <details className="directiva-acordeon directiva-grupo" style={{minWidth:0,overflowWrap:'anywhere'}}>
       <summary className="directiva-acordeon-titulo">
         <span className="directiva-acordeon-etiqueta">{icono}{titulo}</span>
       </summary>
-      <div className="directiva-grupo-contenido">{children}</div>
+      <div className="directiva-grupo-contenido" style={{minWidth:0,maxWidth:'100%'}}>{children}</div>
     </details>
   );
 }
 
 function AccesoDirectiva({titulo, icono, indicador, alAbrir, destino}) {
-  return <button type="button" className="directiva-acceso" data-destino={destino} onClick={alAbrir}>
-    {icono}<span className="directiva-acceso-texto">{titulo}{indicador&&<small>{indicador}</small>}</span><span aria-hidden="true">›</span>
+  return <button type="button" className="directiva-acceso" style={{minWidth:0,maxWidth:'100%',whiteSpace:'normal',minHeight:44}} data-destino={destino} onClick={alAbrir}>
+    {icono}<span className="directiva-acceso-texto" style={{minWidth:0,overflowWrap:'anywhere'}}>{titulo}{indicador&&<small>{indicador}</small>}</span><span aria-hidden="true">›</span>
   </button>;
 }
 
@@ -16940,7 +16940,7 @@ function ComprobadorCarnetAltamira(){
   const secuencia=React.useRef(0);
   React.useEffect(()=>()=>{secuencia.current++;},[]);
   async function comprobar(e){
-    e.preventDefault();const intento=++secuencia.current;
+    e.preventDefault();if(cargando||!codigo.trim())return;const intento=++secuencia.current;
     setResultado(null);setError('');setCargando(true);
     try{
       const usuario=auth.currentUser;if(!usuario)throw Error('Inicia sesión de nuevo.');
@@ -16953,15 +16953,15 @@ function ComprobadorCarnetAltamira(){
     }catch(e){if(secuencia.current===intento)setError(e.message||'Error de comprobación.');}
     finally{if(secuencia.current===intento)setCargando(false);}
   }
-  return <section className="card" aria-label="Validación privada de carnets">
+  return <section className="card" style={{minWidth:0,overflowWrap:'anywhere'}} aria-label="Validación privada de carnets">
     <h3 className="info-card-title">Validar carnet digital</h3>
     <p>Escanea el QR con el lector de tu móvil y copia aquí el código completo.</p>
     <form onSubmit={comprobar} className="form-box" style={{display:"grid",gap:12,minWidth:0}}>
       <label style={{display:"grid",gap:6,minWidth:0}}>Código QR del carnet<input className="field-input" style={{width:"100%",minWidth:0,boxSizing:"border-box"}} type="text" value={codigo} maxLength={100} autoComplete="off" spellCheck={false} required disabled={cargando} onChange={e=>{setCodigo(e.target.value);setResultado(null);setError('');}} placeholder="ALTAMIRA:CARNET:v1:…"/></label>
-      <button type="submit" className="btn-primary" style={{width:"100%",minHeight:44}} disabled={cargando||!codigo.trim()}>{cargando?'Comprobando…':'Comprobar carnet'}</button>
+      <button type="submit" className="btn-primary" style={{width:"100%",minHeight:44}} aria-busy={cargando} disabled={cargando||!codigo.trim()}>{cargando?'Comprobando…':'Comprobar carnet'}</button>
     </form>
     {error&&<p role="alert">{error}</p>}
-    {resultado&&<div role="status" style={{marginTop:12,color:resultado.valido?'#86efac':'#fca5a5'}}>
+    {resultado&&<div role="status" style={{marginTop:12,background:'#132744',borderRadius:8,padding:10,overflowWrap:'anywhere',color:resultado.valido?'#86efac':'#fca5a5'}}>
       <strong>{resultado.valido?'Carnet vigente · alta confirmada':'Carnet no validado'}</strong>
       {resultado.valido?<p>{resultado.nombre} · {resultado.categoria} · Dorsal {resultado.dorsal||'sin asignar'} · {resultado.temporada}</p>:<p>{resultado.motivo||'No consta una vinculación activa válida.'}</p>}
       <small>Comprobación interna; no acredita licencia federativa ni identidad del portador.</small>
