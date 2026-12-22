@@ -165,13 +165,13 @@ export function evaluarAceptacionFamiliar(pendiente, cuenta, codigo, ahora = Dat
 }
 
 // Comprueba en una transacción los datos vigentes, no datos enviados por el navegador.
-async function leerVinculoFamiliar(tx, db, perfilId, solicitudId) {
+async function leerVinculoFamiliar(tx, db, perfilId, solicitudId, deportivo) {
   const p = (await tx.get(db.collection('perfiles').doc(perfilId))).data();
   const edad = (await tx.get(db.collection('fechas_nacimiento_privadas').doc(perfilId))).data();
   const s = (await tx.get(db.collection('autorizaciones_familiares_privadas').doc(perfilId).collection('solicitudes').doc(solicitudId))).data();
   if (p?.rol !== 'Jugador' || !p.authUid || p.gestionProfileId || edad?.authUid !== p.authUid ||
       !edad.fechaNacimiento || edad.fechaNacimiento !== edad.fechaVerificada ||
-      s?.estado !== 'aprobada_sin_acceso' || s.finalidad !== 'comunicaciones_economicas' ||
+      s?.estado !== 'aprobada_sin_acceso' || s.finalidad !== (deportivo ? 'comunicaciones_deportivas' : 'comunicaciones_economicas') ||
       !/^[A-Za-z0-9]{20}$/.test(s.revisionId || '') ||
       !(s.contactoId === 'principal' || /^[a-f0-9]{64}$/.test(s.contactoId || ''))) return null;
   const r = (await tx.get(db.collection('revisiones_representacion_privadas').doc(perfilId).collection('revisiones').doc(s.revisionId))).data();
@@ -184,7 +184,7 @@ async function leerVinculoFamiliar(tx, db, perfilId, solicitudId) {
   return {perfilId,jugadorUid:p.authUid,solicitudId,revisionId:s.revisionId,contactoId:s.contactoId,huellaContacto:r.huellaContacto};
 }
 
-export async function prepararConfirmacionFamiliar(db, auth, {perfilId,solicitudId,correo,actorUid,actorPerfil}, FieldValue) {
+export async function prepararConfirmacionFamiliar(db, auth, {perfilId,solicitudId,correo,actorUid,actorPerfil}, FieldValue, deportivo = false) {
   if (!idPerfilValido(perfilId) || !idSolicitudValido(solicitudId) || !actorUid || !esGestionCompartida(actorPerfil) ||
       typeof correo !== 'string' || correo.length > 254 || !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(correoNormalizado(correo))) return {ok:false};
   let cuenta;
@@ -194,30 +194,30 @@ export async function prepararConfirmacionFamiliar(db, auth, {perfilId,solicitud
   }
   if (!cuentaFamiliarValida(cuenta) || cuenta.uid === actorUid) return {ok:false};
   const codigo = randomBytes(24).toString('hex');
-  const ref = db.collection('cuotas_destinatarios_familiares_privados').doc(perfilId);
+  const ref = db.collection(deportivo ? 'deporte_destinatarios_familiares_privados' : 'cuotas_destinatarios_familiares_privados').doc(perfilId);
   const ok = await db.runTransaction(async tx => {
-    const v = await leerVinculoFamiliar(tx,db,perfilId,solicitudId);
+    const v = await leerVinculoFamiliar(tx,db,perfilId,solicitudId,deportivo);
     const previo = await tx.get(ref);
     if (!v || v.jugadorUid === cuenta.uid || previo.exists) return false;
     tx.create(ref,{...v,authUid:cuenta.uid,correo:correoNormalizado(cuenta.email),estado:'pendiente_aceptacion',
       hashCodigo:hashCodigo(codigo),caducaEnMs:Date.now()+86400000,creadoPor:actorUid,creadoEn:FieldValue.serverTimestamp()});
-    tx.create(db.collection('auditoria_seguridad').doc(),{actorUid,actorProfileId:actorPerfil,action:'preparar_confirmacion_cuotas_familiar',resource:'cuotas_destinatarios_familiares_privados',resourceId:perfilId,createdAt:FieldValue.serverTimestamp()});
+    tx.create(db.collection('auditoria_seguridad').doc(),{actorUid,actorProfileId:actorPerfil,action:deportivo?'preparar_confirmacion_deportiva_familiar':'preparar_confirmacion_cuotas_familiar',resource:ref.parent.id,resourceId:perfilId,createdAt:FieldValue.serverTimestamp()});
     return true;
   });
   return ok ? {ok:true,codigo} : {ok:false};
 }
 
-export async function aceptarConfirmacionFamiliar(db, auth, {perfilId,uid,codigo}, FieldValue) {
+export async function aceptarConfirmacionFamiliar(db, auth, {perfilId,uid,codigo}, FieldValue, deportivo = false) {
   if (!idPerfilValido(perfilId) || !uid || typeof codigo !== 'string' || !/^[a-f0-9]{48}$/.test(codigo)) return {ok:false};
   const cuenta = await auth.getUser(uid);
-  const ref = db.collection('cuotas_destinatarios_familiares_privados').doc(perfilId);
+  const ref = db.collection(deportivo ? 'deporte_destinatarios_familiares_privados' : 'cuotas_destinatarios_familiares_privados').doc(perfilId);
   const ok = await db.runTransaction(async tx => {
     const p = (await tx.get(ref)).data();
     if (p?.perfilId !== perfilId || !evaluarAceptacionFamiliar(p,cuenta,codigo) || !idSolicitudValido(p.solicitudId)) return false;
-    const v = await leerVinculoFamiliar(tx,db,perfilId,p.solicitudId);
+    const v = await leerVinculoFamiliar(tx,db,perfilId,p.solicitudId,deportivo);
     if (!v || Object.keys(v).some(k=>v[k]!==p[k])) return false;
     tx.update(ref,{estado:'confirmada',hashCodigo:null,aceptadaEn:FieldValue.serverTimestamp()});
-    tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:uid,action:'aceptar_confirmacion_cuotas_familiar',resource:'cuotas_destinatarios_familiares_privados',resourceId:perfilId,createdAt:FieldValue.serverTimestamp()});
+    tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:uid,action:deportivo?'aceptar_confirmacion_deportiva_familiar':'aceptar_confirmacion_cuotas_familiar',resource:ref.parent.id,resourceId:perfilId,createdAt:FieldValue.serverTimestamp()});
     return true;
   });
   return {ok};
