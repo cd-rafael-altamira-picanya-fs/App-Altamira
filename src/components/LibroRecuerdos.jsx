@@ -1,3 +1,4 @@
+import ClubSelect from './ClubSelect.jsx';
 import React, {useState} from 'react';
 
 function fotoSegura(valor) {
@@ -22,7 +23,7 @@ export default function LibroRecuerdos({ recuerdos = [] }) {
  return <section aria-label="Libro de recuerdos">
   <h3 style={{color:'#d4af37'}}>📖 Nuestra historia Altamira</h3>
   <p>Momentos que nos unen como equipo y como club.</p>
-  {temporadas.length>1 && <label>Temporada <select value={temporada} onChange={e=>setTemporada(e.target.value)}><option value="">Todas</option>{temporadas.map(t=><option key={t}>{t}</option>)}</select></label>}
+  {temporadas.length>1 && <label>Temporada <ClubSelect value={temporada} onChange={e=>setTemporada(e.target.value)}><option value="">Todas</option>{temporadas.map(t=><option key={t}>{t}</option>)}</ClubSelect></label>}
   <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(180px,1fr))',gap:12,marginTop:12}}>{visibles.map((r,i)=><Recuerdo key={r.id || i} r={r}/>)}</div>
   {!visibles.length && <p>No hay recuerdos autorizados disponibles.</p>}
  </section>;
