@@ -11112,6 +11112,11 @@ export default function App() {
       };
     });
     const identidadLiga = p => [String(p.jornada || ''), normalizarNombreLiga(p.local), normalizarNombreLiga(p.visitante)].join('|');
+    const identidadFederativaLiga = p => {
+      const url = String(p.urlPartido || '');
+      const codigo = url.match(/[?&]cod_partido=(\d+)/i)?.[1];
+      return String(codigo ? `ffcv:${codigo}` : p.codActa || url.split('#')[0] || [p.jornada || '', p.fecha || '', normalizarNombreLiga(p.local), normalizarNombreLiga(p.visitante)].join('|')).trim();
+    };
     for (const p of partidosGuardados) {
       const i = jornadasCategoria.findIndex(q => q && (p.codActa && q.codActa
         ? String(q.codActa) === String(p.codActa) : (p.jornada && identidadLiga(q) === identidadLiga(p))));
@@ -11133,9 +11138,7 @@ export default function App() {
     const jornadaPorActa = new Map();
     for (const p of jornadasCategoria) {
       if (!p) continue;
-      const id = String(p.codActa || p.urlPartido || [
-        p.jornada || '', p.fecha || '', p.local || '', p.visitante || ''
-      ].join('|')).trim();
+      const id = identidadFederativaLiga(p);
       const previa = jornadaPorActa.get(id);
       const prioridad = q => Number(q?.fuenteActa === 'Acta oficial FFCV');
       const nuevaFecha = String(p.actaConsultadaEn || '');
@@ -11149,9 +11152,7 @@ export default function App() {
 
     for (const partido of jornadaPorActa.values()) {
       if (!partido) continue;
-      const identidadActa = String(partido.codActa || partido.urlPartido || [
-        partido.jornada || '', partido.fecha || '', partido.local || '', partido.visitante || ''
-      ].join('|')).trim();
+      const identidadActa = identidadFederativaLiga(partido);
       const lados = [
         { lado: 'local', equipo: String(partido.local || '').trim() },
         { lado: 'visitante', equipo: String(partido.visitante || '').trim() }
