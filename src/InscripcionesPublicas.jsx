@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { getAuth } from 'firebase/auth';
+async function cabecerasGestionInscripciones(){const usuario=getAuth().currentUser;if(!usuario)throw new Error('Inicia sesión con la cuenta de gestión.');return {Authorization:'Bearer '+await usuario.getIdToken(),'Content-Type':'application/json'};}
 
 const inicial = {
   nombre:'', apellido1:'', apellido2:'', fechaNacimiento:'', nacionalidad:'', dni:'', direccion:'', codigoPostal:'', localidad:'',
@@ -30,7 +32,7 @@ export default function InscripcionesPublicas({ esDirectiva=false }) {
   useEffect(()=>{
     if(!esDirectiva){setSolicitudes([]);setBorradores({});setError('');setCargando(false);return;}
     let cancelado=false; setCargando(true); setError('');
-    fetch('/api/solicitudes-inscripcion-jugadores',{credentials:'same-origin',cache:'no-store'})
+    cabecerasGestionInscripciones().then(headers=>fetch('/api/solicitudes-inscripcion-jugadores',{credentials:'same-origin',cache:'no-store',headers}))
       .then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'No se pudieron cargar las inscripciones.');if(!cancelado){const items=d.solicitudes||[];setSolicitudes(items);setBorradores(Object.fromEntries(items.map(x=>[x.id,{estado:x.estado||'pendiente',observaciones:x.observaciones||''}])));}})
       .catch(e=>{if(!cancelado)setError(e.message);}).finally(()=>{if(!cancelado)setCargando(false);});
     return()=>{cancelado=true;};
@@ -46,7 +48,7 @@ export default function InscripcionesPublicas({ esDirectiva=false }) {
   };
   const guardar=async item=>{
     const b=borradores[item.id]||{estado:item.estado||'pendiente',observaciones:''};setGuardando(item.id);
-    try{const r=await fetch('/api/solicitudes-inscripcion-jugadores',{method:'PATCH',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:item.id,...b})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||'No se pudo guardar.');setSolicitudes(v=>v.map(x=>x.id===item.id?d.solicitud:x));}
+    try{const r=await fetch('/api/solicitudes-inscripcion-jugadores',{method:'PATCH',credentials:'same-origin',headers:await cabecerasGestionInscripciones(),body:JSON.stringify({id:item.id,...b})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||'No se pudo guardar.');setSolicitudes(v=>v.map(x=>x.id===item.id?d.solicitud:x));}
     catch(e){setError(e.message);}finally{setGuardando('');}
   };
   const inp=(label,name,type='text',required=false,extra={})=><label style={estilos.label}>{label}{required?' *':''}<input style={estilos.input} type={type} required={required} maxLength={extra.maxLength||160} value={form[name]||''} onChange={e=>actualizar(name,e.target.value)} autoComplete={extra.autoComplete||'off'}/></label>;
