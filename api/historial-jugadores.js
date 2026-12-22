@@ -2376,6 +2376,7 @@ export default async function handler(req, res) {
         const [areaCampo, campo] = clave.split('.');
         if (areaCampo === area && datos[campo] && !opciones.includes(datos[campo])) return res.status(400).json({error:'El valor seleccionado en «'+campo+'» no es válido.'});
       }
+      if (area === 'colaboradores' && datos.telefono && !/^[+\d\s().-]{5,30}$/.test(datos.telefono)) return res.status(400).json({error:'Introduce un teléfono de contacto válido.'});
       if (datos.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(datos.email)) return res.status(400).json({error:'Introduce un correo electrónico válido.'});
       if (datos.hora && !/^([01]\d|2[0-3]):[0-5]\d$/.test(datos.hora)) return res.status(400).json({error:'La hora debe tener el formato HH:MM.'});
       for (const field of ['fecha','fechaVencimiento','seguimiento','fechaLimite','fechaEntrega','fechaDevolucion','fechaInicioAcuerdo','fechaFinAcuerdo','fechaRevisionAcuerdo','fechaLimiteCompromiso']) {
