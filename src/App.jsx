@@ -2455,7 +2455,8 @@ function normalizarListaPersonasActa(lista) {
 
 // Respaldo de actas de Alevín. Se completará con las actas que se vayan aportando.
 // Alevín y Benjamín del Altamira comparten plantilla y actas; reutilizamos las actas completas por fecha.
-const ACTAS_ALEVIN_APP_FFCV = ACTAS_CAPTURAS_FFCV;
+// No reutilizar alineaciones de Benjamín en Alevín: son categorías distintas.
+const ACTAS_ALEVIN_APP_FFCV = Object.freeze({});
 
 const ACTAS_VALENTA_APP_FFCV = {
   '31/10/2026': {
