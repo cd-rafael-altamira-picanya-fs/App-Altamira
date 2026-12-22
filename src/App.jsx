@@ -7201,6 +7201,8 @@ export default function App() {
   };
   const guardarSeguimientoJugador = async (event) => {
     event?.preventDefault?.();
+    if (guardandoSeguimientoJugador) return;
+    if (!auth.currentUser) { setErrorSeguimientoJugador('Inicia sesión para guardar el seguimiento.'); return; }
     const jugador = plantilla.find(j=>String(j.id)===String(jugadorSeguimientoId));
     if (!jugador) { setErrorSeguimientoJugador('Selecciona un jugador de la plantilla.'); return; }
     if (!String(formSeguimientoJugador.asunto||'').trim() || !String(formSeguimientoJugador.detalle||'').trim()) { setErrorSeguimientoJugador('Completa el asunto y el detalle.'); return; }
