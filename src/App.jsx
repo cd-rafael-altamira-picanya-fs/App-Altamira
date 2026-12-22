@@ -16998,7 +16998,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
       const generador=await import('qrcode');
       const qr=await cargar(await (generador.default||generador).toDataURL('ALTAMIRA:CARNET:v1:'+numeroCarnet.numero+':'+temporadaCarnet,{width:240,margin:4,errorCorrectionLevel:'M'}));
       ctx.drawImage(qr,330,1040,240,240);
-      texto('Validación privada por el club',1320,25);
+      texto('Identificador QR · no acredita por sí solo el alta',1320,25);
       texto('UN ESCUDO · UNA FAMILIA · UNA PASIÓN',1390,27,'#f4d36a');
       if(auth.currentUser?.uid!==uid)return;
       const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('No se pudo crear el carnet');
