@@ -236,7 +236,10 @@ export default async function handler(req, res) {
         return 'publicado';
       });
       if(!['publicado','duplicado'].includes(resultado))return res.status(409).json({error:'Aviso no disponible para publicar.'});
-      return res.status(200).json({ok:true,avisoId:id,duplicado:resultado==='duplicado'});
+      // Reutilizar el envío autorizado y su reserva idempotente, nunca texto del cliente.
+      const publicado=(await aviso.get()).data();
+      if(!publicado || ![publicado.categoria,publicado.titulo,publicado.mensaje].every(v=>typeof v==='string'&&v.trim())) return res.status(409).json({error:'Aviso publicado sin datos válidos.'});
+      req.body={avisoId:id,categoria:publicado.categoria,titulo:publicado.titulo,mensaje:publicado.mensaje,urgente:publicado.urgente===true};
     }
 
     if (req.body?.accion === 'listar_cambios_pendientes') {
@@ -353,7 +356,7 @@ export default async function handler(req, res) {
         }
       }catch{push={error:'Envío push no confirmado; no se repetirá automáticamente.'};}
     }
-    return res.status(200).json({ ok: true, destinatarios: destinatarios.length, push });
+    return res.status(200).json({ ok: true, avisoId, destinatarios: destinatarios.length, push });
   } catch (error) {
     if (envioRef && reservaPropia) {
       try {
