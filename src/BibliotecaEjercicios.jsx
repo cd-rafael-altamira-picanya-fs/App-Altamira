@@ -1,3 +1,4 @@
+import ClubSelect from './components/ClubSelect.jsx';
 import React,{useState} from 'react';
 import {ejercicios,buscarEjercicios,categoriaEjercicio,incorporarEjercicio} from './bibliotecaEjercicios.js';
 
@@ -25,10 +26,10 @@ export default function BibliotecaEjercicios({plan={},onIncorporar,ocupado=false
   <summary style={{color:'#f4d36a',fontWeight:800,cursor:'pointer'}}>📚 Biblioteca de ejercicios de fútbol sala</summary>
   <p style={{fontSize:12,color:'#fff'}}>Busca ejercicios y añádelos a la descripción de la sesión. Ajusta la intensidad, los descansos y el espacio al grupo.</p>
   <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%,140px),1fr))',gap:8}}>
-   <label style={{color:'#fff'}}>Categoría<select style={campo} value={categoria} onChange={e=>{setCategoria(e.target.value);setMensaje('');}}><option value="">{catSesion?'De la sesión: '+catSesion:'Todas'}</option>{categorias.map(c=><option key={c}>{c}</option>)}</select></label>
-   <label style={{color:'#fff'}}>Objetivo<select style={campo} value={objetivo} onChange={e=>setObjetivo(e.target.value)}><option value="">Todos</option>{objetivos.map(o=><option key={o}>{o}</option>)}</select></label>
-   <label style={{color:'#fff'}}>Dificultad<select style={campo} value={dificultad} onChange={e=>setDificultad(e.target.value)}><option value="">Todas</option>{['Inicial','Media','Avanzada'].map(d=><option key={d}>{d}</option>)}</select></label>
-   <label style={{color:'#fff'}}>Duración máxima<select style={campo} value={duracion} onChange={e=>setDuracion(e.target.value)}><option value="">Cualquiera</option>{[8,10,12,15,20].map(n=><option key={n} value={n}>{n} min</option>)}</select></label>
+   <label style={{color:'#fff'}}>Categoría<ClubSelect style={campo} value={categoria} onChange={e=>{setCategoria(e.target.value);setMensaje('');}}><option value="">{catSesion?'De la sesión: '+catSesion:'Todas'}</option>{categorias.map(c=><option key={c}>{c}</option>)}</ClubSelect></label>
+   <label style={{color:'#fff'}}>Objetivo<ClubSelect style={campo} value={objetivo} onChange={e=>setObjetivo(e.target.value)}><option value="">Todos</option>{objetivos.map(o=><option key={o}>{o}</option>)}</ClubSelect></label>
+   <label style={{color:'#fff'}}>Dificultad<ClubSelect style={campo} value={dificultad} onChange={e=>setDificultad(e.target.value)}><option value="">Todas</option>{['Inicial','Media','Avanzada'].map(d=><option key={d}>{d}</option>)}</ClubSelect></label>
+   <label style={{color:'#fff'}}>Duración máxima<ClubSelect style={campo} value={duracion} onChange={e=>setDuracion(e.target.value)}><option value="">Cualquiera</option>{[8,10,12,15,20].map(n=><option key={n} value={n}>{n} min</option>)}</ClubSelect></label>
    <label style={{color:'#fff',gridColumn:'1/-1'}}>Buscar<input style={campo} value={texto} onChange={e=>setTexto(e.target.value)} placeholder="Pases, defensa, finalización…"/></label>
   </div>
   <p style={{fontSize:12,color:'#fff'}}>{lista.length} ejercicios disponibles. {catSesion?'Sesión: '+catSesion:'Selecciona una categoría oficial en el formulario para incorporar ejercicios.'}</p>
