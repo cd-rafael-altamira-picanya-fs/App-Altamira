@@ -6241,7 +6241,7 @@ function TablaClasificacionFFCV({ filas = [] }) {
   );
 }
 
-function AvatarCircular({ src, alt, letra, tamano = 48 }) {
+function AvatarCircular({ src, alt, letra, tamano = 48, colorBorde = '#ec4899' }) {
   return (
     <div
       className="avatar-circular-box"
@@ -6260,7 +6260,7 @@ function AvatarCircular({ src, alt, letra, tamano = 48 }) {
         color: '#ffffff',
         fontWeight: 800,
         fontSize: `${Math.max(11, Math.round(tamano * 0.36))}px`,
-        border: '3px solid #ec4899'
+        border: `3px solid ${colorBorde}`
       }}
     >
       {src ? (
@@ -6363,6 +6363,7 @@ function TarjetaMiPerfil({
           alt={perfil.nombre || 'Foto de perfil'}
           letra={perfil.nombre?.[0] || 'U'}
           tamano={72}
+          colorBorde={perfil?.gestionProfileId ? '#caaa35' : undefined}
         />
       </div>
 
