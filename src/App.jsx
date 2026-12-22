@@ -13943,6 +13943,10 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             <style>{`
               @media screen {
                 .premios-navegacion{min-width:0}
+                .premios-navegacion .medallas-galeria-tarjeta{min-width:0;overflow-wrap:break-word}
+                .premios-navegacion .medallas-galeria-tarjeta :is(.medallas-galeria-titulo,.medallas-galeria-jugador){line-height:1.35}
+                .premios-navegacion .medallas-ranking-fila{min-width:0;font-variant-numeric:tabular-nums;overflow-wrap:break-word}
+                .premios-navegacion .premios-resumen-nombre{min-width:0;line-height:1.35}
                 html body #root .premios-navegacion .premios-boton-actualizar{min-height:44px;background:#193c65!important;border:1px solid #caaa35!important;color:#fff!important;-webkit-text-fill-color:#fff!important;white-space:normal;overflow-wrap:anywhere;max-width:100%}
                 .premios-navegacion #premios-navegacion-superior{scroll-margin-top:160px}
                 html body #root .premios-navegacion .premios-menu-accion{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;width:100%;padding:10px 12px;border:1px solid #caaa35;border-radius:10px;background:#193c65!important;color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;font-weight:800;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box}
