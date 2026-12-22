@@ -14691,7 +14691,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
 
             {avisosSubtab === 'pistas' && <div className="card"><GaleriaEquipaciones /></div>}
             {avisosSubtab === "pistas" && <div className="card"><LibroRecuerdos /></div>}
-            {avisosSubtab === 'avisos' && <div className="card"><AvisosCambiosPartidos avisos={avisosCambiosCalendario.map(a=>({...a,cambios:a.cambios.map(c=>({...c,etiqueta:({fecha:'Fecha',hora:'Hora',pabellon:'Pabellón'})[c.campo]}))}))}/></div>}
+            {avisosSubtab === 'avisos' && <div className="card"><AvisosCambiosPartidos consultarPendientes={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||'')) ? async()=>{if(!auth.currentUser)throw new Error('Sesión no disponible');const token=await auth.currentUser.getIdToken();const respuesta=await fetch('/api/send-aviso',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({accion:'listar_cambios_pendientes'})});const datos=await respuesta.json();if(!respuesta.ok||!Array.isArray(datos.avisos))throw new Error('Consulta no autorizada');return datos.avisos;} : undefined} avisos={avisosCambiosCalendario.map(a=>({...a,cambios:a.cambios.map(c=>({...c,etiqueta:({fecha:'Fecha',hora:'Hora',pabellon:'Pabellón'})[c.campo]}))}))}/></div>}
             {avisosSubtab === 'avisos' && (
               <>
                 {puedePublicarAvisos && showForm && (
