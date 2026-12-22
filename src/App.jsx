@@ -2040,7 +2040,7 @@ function guardarLocalSeguro(clave, valor) {
     if (clave === 'cdra_perfiles_club') {
       const listaSesionSegura = Array.isArray(valor) ? valor.map(item => {
         const seguro = item && typeof item === 'object' ? { ...item } : {};
-        for (const campo of ['password','contrasena']) delete seguro[campo];
+        for (const campo of ['pinUsuario','password','contrasena']) delete seguro[campo];
         return seguro;
       }) : [];
       sessionStorage.setItem(clave, JSON.stringify(listaSesionSegura));
@@ -2087,7 +2087,7 @@ function leerListaLocal(clave, respaldo) {
         if (clave === 'cdra_perfiles_club') {
           const listaSesionSegura = parsed.map(item => {
             const seguro = item && typeof item === 'object' ? { ...item } : {};
-            for (const campo of ['password','contrasena']) delete seguro[campo];
+            for (const campo of ['pinUsuario','password','contrasena']) delete seguro[campo];
             return seguro;
           });
           sessionStorage.setItem(clave, JSON.stringify(listaSesionSegura));
