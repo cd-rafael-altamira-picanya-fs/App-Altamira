@@ -12947,7 +12947,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   ? filtradosBase.filter(pt =>
                       !/^(descanso|descansa)$/i.test(String(pt.condicion || '').trim()) &&
                       !/^(descanso|descansa)$/i.test(String(pt.rival || '').trim()) &&
-                      String(pt.estadoFederativoEspecial || '').toLowerCase() !== 'cancelado'
+                      !/cancelad|anulad/i.test(String(pt.estadoFederativoEspecial || '')+' '+String(pt.estadoFederativoOriginal || ''))
                     ).sort((a, b) =>
                       (fechaOrdenMarcador(a) || Infinity) - (fechaOrdenMarcador(b) || Infinity) ||
                       String(a.hora || '').localeCompare(String(b.hora || ''), 'es', { numeric: true }) ||
