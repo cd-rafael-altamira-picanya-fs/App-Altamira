@@ -7,7 +7,7 @@ import { readManagementCookie } from '../server/management-session.js';
 import { validarCambioEvento } from '../server/eventos-deportivos.js';
 import { validarDuracionEntrenamiento } from '../server/planes-entrenamiento.js';
 import { validarCambioSancion } from '../server/sanciones-federativas.js';
-import { prepararConfirmacionFamiliar, aceptarConfirmacionFamiliar, entornoCuotasAislado } from '../server/cuotas-recordatorios.js';
+import { resolverDestinatarioFamiliar, prepararConfirmacionFamiliar, aceptarConfirmacionFamiliar, entornoCuotasAislado } from '../server/cuotas-recordatorios.js';
 import { convocatoriaCompatible, categoriaConvocatoria } from '../server/convocatorias.js';
 import { CATEGORIAS_RETOS, retoPorId, fechaReto, temporadaReto, temporadaValidaReto, estadoRetoPermitido } from '../server/retos-altamira.js';
 import {extraerEvidenciaRecord,resumirRecords} from '../server/records-altamira.js';
@@ -2612,6 +2612,37 @@ export default async function handler(req, res) {
       const bearer = String(req.headers.authorization || '');
       if (!secret || bearer !== 'Bearer ' + secret || process.env.RECORDATORIOS_ACTIVOS !== 'true') {
         return res.status(403).json({ ok: false, error: 'El envío automático todavía no está activado.' });
+      }
+      if (process.env.ALTAMIRA_AVISOS_FAMILIARES_HABILITADO === 'true' &&
+          entornoCuotasAislado(process.env, JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || '{}').project_id)) {
+        const cola = await db.collection('cambios_partidos_pendientes').where('estado', '==', 'pendiente').limit(5).get();
+        for (const aviso of cola.docs) {
+          const cambio = aviso.data();
+          const perfiles = await db.collection('perfiles').where('categoria', '==', cambio.categoria).get();
+          const correos = new Set();
+          for (const perfil of perfiles.docs) {
+            const jugador = perfil.data();
+            if (jugador.rol !== 'Jugador' || !jugador.authUid || jugador.gestionProfileId) continue;
+            const familiar = await resolverDestinatarioFamiliar(db, auth, perfil.id, jugador.authUid, true);
+            if (familiar.ok) correos.add(familiar.correo);
+          }
+          const token = correos.size ? await obtenerTokenGmailRecordatorios(db) : null;
+          const reservado = await db.runTransaction(async tx => {
+            if ((await tx.get(aviso.ref)).data()?.estado !== 'pendiente') return false;
+            tx.update(aviso.ref, {estado: correos.size ? 'enviando' : 'sin_destinatarios', actualizadoEn: FieldValue.serverTimestamp()});
+            return true;
+          });
+          if (!reservado || !correos.size) continue;
+          try {
+            const cuerpo = cambio.cambios.map(c => (c.campo === 'lugar' ? 'Pabellón' : c.campo) + ': ' + c.antes + ' → ' + c.despues).join('\n');
+            const raw = crearCorreoRecordatorio({usuario:'texterdgc@gmail.com', destinatarios:[...correos],
+              titulo:'Cambio de partido · ' + cambio.categoria, mensaje:cambio.titulo + '\n' + cuerpo});
+            await enviarCorreoRecordatorio(token, raw);
+            await aviso.ref.update({estado:'enviado', destinatarios:correos.size, actualizadoEn:FieldValue.serverTimestamp()});
+          } catch {
+            await aviso.ref.update({estado:'revision_manual', actualizadoEn:FieldValue.serverTimestamp()});
+          }
+        }
       }
       const ahora = Date.now();
       const snap = await db.collection('agenda_recordatorios').where('activa', '==', true).limit(500).get();
