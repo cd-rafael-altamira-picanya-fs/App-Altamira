@@ -191,7 +191,7 @@ function PanelFotosValenta({grupo='valenta'}){
     {mensaje&&<p role="status">{mensaje}</p>}
     {lista&&<div>{lista.map(r=><div key={r.id} style={{padding:'8px 0',borderBottom:'1px solid rgba(202,170,53,.35)'}}>
       <strong>{r.nombre} · {r.dorsal?'#'+r.dorsal:'Sin dorsal'}</strong> · {r.pendienteIdentidad?'Pendiente de identificar':r.activa?(r.nombreParcial?'Disponible: nombre de pila y dorsal único':'Disponible para ficha verificada'):'Retirada'}
-      {r.activa&&<button className="btn-rsvp" type="button" disabled={ocupado} onClick={()=>{if(window.confirm('¿Dejar de mostrar esta foto privada?'))ejecutar(async()=>{await solicitar({action:'retirar-foto-'+grupo,id:r.id});setLista((await solicitar()).registros);setMensaje('Foto retirada.');});}}>Retirar autorización</button>}
+      {r.activa&&<button className="btn-rsvp" type="button" disabled={ocupado} onClick={async()=>{if(await confirmarDialogoAltamira('¿Dejar de mostrar esta foto privada?'))ejecutar(async()=>{await solicitar({action:'retirar-foto-'+grupo,id:r.id});setLista((await solicitar()).registros);setMensaje('Foto retirada.');});}}>Retirar autorización</button>}
     </div>)}</div>}
   </section>;
 }
@@ -4750,7 +4750,7 @@ function PanelRevisionCopiaDeportiva() {
   }
   async function restaurar() {
     if (!copiaValidada || !resultado?.ausentes?.length || ocupado) return;
-    if (!window.confirm('Se crearán únicamente los registros ausentes. Los existentes no se modificarán. ¿Continuar?')) return;
+    if (!await confirmarDialogoAltamira('Se crearán únicamente los registros ausentes. Los existentes no se modificarán. ¿Continuar?')) return;
     setOcupado(true); setMensaje('');
     try {
       const token = await auth.currentUser?.getIdToken();
@@ -7334,6 +7334,12 @@ export default function App() {
     setDialogoClub(config);
   });
   const confirmarClub = (mensaje, titulo = 'Confirmar acción') => abrirDialogoClub({ tipo: 'confirm', mensaje: String(mensaje), titulo });
+  useEffect(()=>{
+    const recibir=e=>{const d=e.detail;if(d?.tipo==='confirm')confirmarClub(d.mensaje).then(d.resolver);else if(d?.tipo==='alert')mostrarAlerta(d.mensaje);};
+    window.addEventListener('altamira-dialogo',recibir);
+    return()=>window.removeEventListener('altamira-dialogo',recibir);
+  },[]);
+
   const solicitarEntradaClub = (mensaje, titulo = 'Introduce el dato') => abrirDialogoClub({ tipo: 'prompt', mensaje: String(mensaje), titulo });
   const cerrarDialogoClub = (resultado) => {
     const resolver = resolverDialogoClubRef.current;
@@ -10283,7 +10289,7 @@ export default function App() {
   };
 
   const handleRevocarSesionesPropias = async () => {
-    if (!window.confirm('¿Cerrar todas las sesiones de tu cuenta, incluida la de este móvil?')) return;
+    if (!await confirmarDialogoAltamira('¿Cerrar todas las sesiones de tu cuenta, incluida la de este móvil?')) return;
     try {
       const token = await auth.currentUser?.getIdToken(true);
       if (!token) throw Error('Vuelve a iniciar sesión.');
@@ -12830,7 +12836,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   <details className="card" style={{padding:12,border:'1px solid #caaa35',borderRadius:12}}>
                     <summary style={{color:'#f4d36a',fontWeight:800}}>📰 Crónicas deportivas · {categoriaResultadosActiva}</summary>
                     <p className="info-card-sub">Resúmenes automáticos de marcadores federativos disponibles, sin valoraciones inventadas ni datos personales.</p>
-                    {partidos.filter(p=>(Boolean(codigoAltamira)&&[String(p.codEquipoLocal||''),String(p.codEquipoVisitante||'')].includes(codigoAltamira))||esNombreEquipoAltamira(p.local)||esNombreEquipoAltamira(p.visitante)).slice(0,5).map((p,i)=><article key={i} style={{padding:'10px 0',borderBottom:'1px solid #547092'}}><strong style={{color:'#f4d36a'}}>Jornada {p.jornada} · {fechaVisible(p.fecha)}</strong><p>{p.local} {p.resultado} {p.visitante}</p><div style={{display:'flex',flexWrap:'wrap',gap:8,marginBottom:8}}><a className="btn-secondary" href={'https://wa.me/?text='+encodeURIComponent(mensajeResultadoAltamira(p,categoriaResultadosActiva,codigoAltamira,fechaVisible(p.fecha)))} target="_blank" rel="noopener noreferrer">WhatsApp</a><button type="button" className="btn-secondary" onClick={async()=>{const texto=mensajeResultadoAltamira(p,categoriaResultadosActiva,codigoAltamira,fechaVisible(p.fecha));try{if(navigator.share){await navigator.share({text:texto});}else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(texto);window.alert('Resultado copiado.');}else{window.prompt('Copia el resultado:',texto);}}catch(e){if(e?.name!=='AbortError')window.prompt('Copia el resultado:',texto);}}}>Compartir resultado</button></div><small>{actaConDatosBasicosFfcv(p)?'Acta con datos básicos disponibles.':'Acta pendiente de completar o verificar.'}</small></article>)}
+                    {partidos.filter(p=>(Boolean(codigoAltamira)&&[String(p.codEquipoLocal||''),String(p.codEquipoVisitante||'')].includes(codigoAltamira))||esNombreEquipoAltamira(p.local)||esNombreEquipoAltamira(p.visitante)).slice(0,5).map((p,i)=><article key={i} style={{padding:'10px 0',borderBottom:'1px solid #547092'}}><strong style={{color:'#f4d36a'}}>Jornada {p.jornada} · {fechaVisible(p.fecha)}</strong><p>{p.local} {p.resultado} {p.visitante}</p><div style={{display:'flex',flexWrap:'wrap',gap:8,marginBottom:8}}><a className="btn-secondary" href={'https://wa.me/?text='+encodeURIComponent(mensajeResultadoAltamira(p,categoriaResultadosActiva,codigoAltamira,fechaVisible(p.fecha)))} target="_blank" rel="noopener noreferrer">WhatsApp</a><button type="button" className="btn-secondary" onClick={async()=>{const texto=mensajeResultadoAltamira(p,categoriaResultadosActiva,codigoAltamira,fechaVisible(p.fecha));try{if(navigator.share){await navigator.share({text:texto});}else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(texto);avisarDialogoAltamira('Resultado copiado.');}else{window.prompt('Copia el resultado:',texto);}}catch(e){if(e?.name!=='AbortError')window.prompt('Copia el resultado:',texto);}}}>Compartir resultado</button></div><small>{actaConDatosBasicosFfcv(p)?'Acta con datos básicos disponibles.':'Acta pendiente de completar o verificar.'}</small></article>)}
                     {!partidos.some(p=>(Boolean(codigoAltamira)&&[String(p.codEquipoLocal||''),String(p.codEquipoVisitante||'')].includes(codigoAltamira))||esNombreEquipoAltamira(p.local)||esNombreEquipoAltamira(p.visitante))&&<p>No hay encuentros del club disponibles para este filtro.</p>}
                   </details>
                   {partidosOriginales.length > partidos.length && <div role="status" className="info-card-sub">{partidosOriginales.length-partidos.length} copias coincidentes ocultas en esta vista. Datos originales conservados.</div>}
@@ -15077,14 +15083,14 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     e.preventDefault();
                     const datos=new FormData(e.currentTarget);
                     const jugador=seleccionarJugadorCertificado(perfilesClub,datos.get('jugador'));
-                    if(!jugador){window.alert('El perfil seleccionado ya no está disponible o no es único. Selecciona de nuevo.');return;}
+                    if(!jugador){avisarDialogoAltamira('El perfil seleccionado ya no está disponible o no es único. Selecciona de nuevo.');return;}
                     if(!jugador || !perfil?.nombre || !['directiva','dani','sergio'].includes(perfil?.gestionProfileId) || !isAdmin || !sesionIniciada) return;
                     const tipo=datos.get('tipo')==='justificante'?'JUSTIFICANTE INTERNO DE PERTENENCIA':'CERTIFICADO INTERNO DE PERTENENCIA';
                     const fecha=new Date().toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Europe/Madrid'});
                     const contenido=['C.D. Rafael Altamira Picanya FS',tipo,'BORRADOR PENDIENTE DE FIRMA','Consta un perfil de jugador registrado a nombre de '+jugador.nombre+'.','Categoría registrada: '+(jugador.categoria||'No indicada'),'Fecha de emisión: '+fecha,'Documento gestionado por '+perfil.nombre+' con fecha '+fecha,'No acredita licencia federativa vigente, asistencia ni pagos.','Firma de la persona responsable: __________________'].join('\n\n');
                     if(e.nativeEvent.submitter?.value==='pdf'){
                       const ventana=window.open('','_blank');
-                      if(!ventana){window.alert('Permite las ventanas emergentes para imprimir el documento.');return;}
+                      if(!ventana){avisarDialogoAltamira('Permite las ventanas emergentes para imprimir el documento.');return;}
                       ventana.opener=null;
                       const doc=ventana.document;
                       doc.title='Documento interno Altamira';
@@ -15850,7 +15856,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                           filas.push([],['Informe interno de registros cargados y filtrados. Sin detalles individuales.']);
                           return filas;
                         };
-                        const exportarExcel = <><button type="button" className="btn-rsvp" style={ESTILO_BOTON_EXPORTACION} onClick={()=>{try{descargarExcelResumen(filasResumenExportacion());}catch{window.alert('No se pudo generar el archivo Excel. Puedes usar el formato CSV.');}}}>Exportar Excel (.xlsx)</button><button type="button" className="btn-rsvp" style={ESTILO_BOTON_EXPORTACION} onClick={()=>{
+                        const exportarExcel = <><button type="button" className="btn-rsvp" style={ESTILO_BOTON_EXPORTACION} onClick={()=>{try{descargarExcelResumen(filasResumenExportacion());}catch{avisarDialogoAltamira('No se pudo generar el archivo Excel. Puedes usar el formato CSV.');}}}>Exportar Excel (.xlsx)</button><button type="button" className="btn-rsvp" style={ESTILO_BOTON_EXPORTACION} onClick={()=>{
                           const celda=v=>{let t=String(v??'');if(/^[\s]*[=+@-]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';};
                           const filas=filasResumenExportacion();
                           const csv='\uFEFF'+filas.map(f=>f.map(celda).join(';')).join('\r\n')+'\r\n';
@@ -15859,7 +15865,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                         }}>Exportar CSV</button></>;
                         const exportarInforme = <button type="button" className="btn-rsvp" style={ESTILO_BOTON_EXPORTACION} onClick={()=>{
                           const ventana=window.open('','_blank');
-                          if(!ventana){window.alert('Permite abrir ventanas para imprimir el informe.');return;}
+                          if(!ventana){avisarDialogoAltamira('Permite abrir ventanas para imprimir el informe.');return;}
                           ventana.opener=null;
                           const doc=ventana.document;
                           doc.title='Altamira · Informe de gestión';
@@ -15966,7 +15972,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                               <p className="info-card-sub">Puedes seleccionar y copiar el texto para enviarlo por un canal privado autorizado.</p>
                               {registro.datos?.jugadorPerfilId && <button type="button" className="btn-rsvp" onClick={async e=>{
                                 const boton=e.currentTarget;
-                                if(!window.confirm('¿Solicitar un recordatorio privado al titular verificado de esta cuota?'))return;
+                                if(!await confirmarDialogoAltamira('¿Solicitar un recordatorio privado al titular verificado de esta cuota?'))return;
                                 boton.disabled=true;
                                 try {
                                   const token=await auth.currentUser?.getIdToken();
@@ -15974,8 +15980,8 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                                   const respuesta=await fetch('/api/send-aviso',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({accion:'recordatorio_cuota',registroId:registro.id})});
                                   const resultado=await respuesta.json();
                                   if(!respuesta.ok||!resultado.ok)throw new Error(resultado.error||'No se ha confirmado el envío.');
-                                  window.alert('Recordatorio privado enviado.');
-                                }catch(error){window.alert('No se ha confirmado el envío.');}
+                                  avisarDialogoAltamira('Recordatorio privado enviado.');
+                                }catch(error){avisarDialogoAltamira('No se ha confirmado el envío.');}
                                 finally{boton.disabled=false;}
                               }}>Enviar recordatorio privado</button>}
 
@@ -16490,7 +16496,7 @@ function PanelVehiculosPartido({solicitar,convocados}) {
   const [pasajero,setPasajero]=useState('');
   const [destino,setDestino]=useState('');
   async function retirar(id){
-    if(ocupado||!window.confirm('¿Liberar esta plaza sin desconvocar al jugador?'))return;
+    if(ocupado||!await confirmarDialogoAltamira('¿Liberar esta plaza sin desconvocar al jugador?'))return;
     setOcupado(true);setMensaje('');
     try{
       const data=await solicitar('retirar-pasajero',{jugadorId:id});
@@ -16614,7 +16620,7 @@ function PanelEventosDeportivos({solicitar}) {
     try{
       if(crear){
         if(editando){
-          if(!window.confirm('¿Guardar los cambios del evento?'))return;
+          if(!await confirmarDialogoAltamira('¿Guardar los cambios del evento?'))return;
           await solicitar('actualizar-evento-deportivo',{...evento,id:editando,estado});
         }else await solicitar('crear-evento-deportivo',evento);
         setEvento(inicial);setEditando(null);setEstado('planificado');setMensaje('Evento guardado.');
@@ -16651,6 +16657,9 @@ function PanelEventosDeportivos({solicitar}) {
   </section>;
 }
 
+function confirmarDialogoAltamira(mensaje){return new Promise(resolver=>window.dispatchEvent(new CustomEvent('altamira-dialogo',{detail:{tipo:'confirm',mensaje,resolver}})));}
+function avisarDialogoAltamira(mensaje){window.dispatchEvent(new CustomEvent('altamira-dialogo',{detail:{tipo:'alert',mensaje}}));}
+
 function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
   const [perfilId,setPerfilId]=useState('');
   const [vinculo,setVinculo]=useState(null);
@@ -16666,7 +16675,7 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
   async function convocarGrupo(){
     if(ocupado||!partidoId||cargado!==partidoId)return;
     const ids=[...new Set(seleccionMultiple)].filter(id=>elegibles.some(j=>String(j.id)===id));
-    if(!ids.length||!window.confirm('¿Convocar a '+ids.length+' jugadores?'))return;
+    if(!ids.length||!await confirmarDialogoAltamira('¿Convocar a '+ids.length+' jugadores?'))return;
     setOcupado(true);setConfirmaciones(null);setMensaje('');setCargado('');
     let completados=0;const fallos=[];
     try{
@@ -16709,7 +16718,7 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
   },[jugadorId]);
   async function revisarVinculo(revocar=false) {
     if(ocupado||!jugadorId)return;
-    if(revocar&&(!vinculo||vinculoConsultado!==jugadorId||!window.confirm('¿Revocar este vínculo? Se conservará el historial.')))return;
+    if(revocar&&(!vinculo||vinculoConsultado!==jugadorId||!await confirmarDialogoAltamira('¿Revocar este vínculo? Se conservará el historial.')))return;
     setOcupado(true);setConfirmaciones(null);setMensaje('');
     try{
       if(revocar)await solicitar('revocar-vinculo-convocatoria',{jugadorId,perfilId:vinculo.perfilId,confirmacion:true});
@@ -16722,7 +16731,7 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
   async function vincular() {
     if(ocupado||!jugadorId||!perfilId)return;
     const j=jugadores.find(x=>String(x.id)===jugadorId),p=(cuentasVinculables.jugadorId===jugadorId?cuentasVinculables.cuentas:[]).find(x=>String(x.id)===perfilId);
-    if(!j||!p||!window.confirm('Confirma que '+j.nombre+' y '+p.nombre+' corresponden a la misma persona.'))return;
+    if(!j||!p||!await confirmarDialogoAltamira('Confirma que '+j.nombre+' y '+p.nombre+' corresponden a la misma persona.'))return;
     setOcupado(true);setConfirmaciones(null);setMensaje('');
     try{await solicitar('vincular-ficha-convocatoria',{jugadorId,perfilId,confirmacion:true});setMensaje('Vínculo registrado.');setVinculo({perfilId});setVinculoConsultado(jugadorId);setPerfilId('');}
     catch(e){setMensaje(e.message);}
@@ -16739,7 +16748,7 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
     }catch(e){setMensaje(e.message);setRegistros([]);}
     finally{setOcupado(false);}
   }
-  return <section className="card" style={{padding:16,display:'grid',gap:12}}>
+  return <section className="card" style={{padding:16,display:'grid',gap:12,minWidth:0,maxWidth:'100%',gridTemplateColumns:'minmax(0,1fr)',overflowWrap:'anywhere',boxSizing:'border-box'}}>
     <h2 style={{color:'#f4d36a'}}>Convocatorias</h2>
     <PanelEventosDeportivos solicitar={solicitar}/>
     <p>Selecciona un partido y un jugador. La convocatoria no modifica su respuesta de asistencia.</p>
@@ -16769,7 +16778,7 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
       {jugadores.filter(j=>j.id&&j.nombre&&!/directiva|entrenador|reserva|delegado|staff|tecnico/i.test(String(j.rol||''))).map(j=><option key={j.id} value={String(j.id)}>{j.nombre} · {j.categoria}</option>)}
     </select>
     <button type="button" className="btn-rsvp" disabled={ocupado||!jugadorId} onClick={()=>revisarVinculo()}>Consultar vínculo activo</button>
-    {vinculoConsultado===jugadorId&&jugadorId&&<p>{vinculo?'Cuenta vinculada: '+((Array.isArray(perfiles)?perfiles:[]).find(p=>String(p.id)===vinculo.perfilId)?.nombre||vinculo.perfilId):'Sin vínculo activo'}</p>}
+    {vinculoConsultado===jugadorId&&jugadorId&&<p>{vinculo?'Cuenta vinculada: '+(cuentasVinculables.cuentas.find(p=>String(p.id)===vinculo.perfilId)?.nombre||jugadores.find(j=>String(j.id)===jugadorId)?.nombre||'Cuenta verificada'):'Sin vínculo activo'}</p>}
     {vinculo&&vinculoConsultado===jugadorId&&<button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>revisarVinculo(true)}>Revocar vínculo</button>}
     <p>Directiva debe comprobar la identidad antes de confirmar.</p>
     <select aria-label="Cuenta del jugador" value={perfilId} disabled={ocupado||!jugadorId} onChange={e=>setPerfilId(e.target.value)}><option value="">Seleccionar cuenta</option>{(cuentasVinculables.jugadorId===jugadorId?cuentasVinculables.cuentas:[]).map(p=><option key={p.id} value={String(p.id)}>{p.nombre} · {p.categoria} · {p.correo}</option>)}</select>
@@ -16912,14 +16921,14 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
       if(!usuario||usuario.uid!==uid)return;
       try{
         const token=await usuario.getIdToken();
-        const respuesta=await fetch('/api/historial-jugadores?tipo=mis-medallas',{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+        const respuesta=await fetch('/api/historial-jugadores?tipo=mis-medallas&perfilId='+encodeURIComponent(perfilCarnet?.id||''),{headers:{Authorization:'Bearer '+token},cache:'no-store'});
         const datos=await respuesta.json();
         if(!respuesta.ok||!datos.ok)throw Error(datos.error||'No se pudieron cargar los trofeos.');
         if(activo)setEstado({cargando:false,vinculado:datos.vinculado,motivo:datos.motivo,altaClub:datos.altaClub===true,jugadorId:datos.vinculado?datos.jugadorId:null,registros:Array.isArray(datos.registros)?datos.registros:[]});
       }catch(e){if(activo)setEstado({cargando:false,error:e.message,registros:[]});}
     });
     return()=>{activo=false;cancelar();};
-  },[uid]);
+  },[uid,perfilCarnet?.id]);
   const perfil=perfilCarnet;
   const [fotoCarnetVerificada,setFotoCarnetVerificada]=React.useState(null);
   React.useEffect(()=>{
@@ -17164,7 +17173,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
     {estado.vinculado&&<React.Suspense fallback={<p>Cargando vida deportiva…</p>}><VidaAltamira key={uid+'-'+temporada} temporadaActual={temporada} plantilla={plantillaCarnet} categoriaPropia={plantillaCarnet?.find(j=>String(j.id)===String(estado.jugadorId))?.categoria||''} jugadorIdPropio={estado.jugadorId}/></React.Suspense>}
     {estado.vinculado&&<React.Suspense fallback={<p>Cargando archivo de récords…</p>}><RecordsAltamira key={uid+'-'+temporada} temporadaActual={temporada} soloPropio/></React.Suspense>}
     {estado.vinculado&&<React.Suspense fallback={<p>Cargando retos…</p>}><RetosTecnicos key={uid+'-'+temporada} temporada={temporada} soloPropio/></React.Suspense>}
-    {estado.cargando?<p>Cargando reconocimientos…</p>:estado.error?<p>{estado.error}</p>:!estado.vinculado?<p>Solicita a Directiva la vinculación de tu ficha deportiva.</p>:<React.Suspense fallback={<p>Cargando trofeos…</p>}><PremiosPanelComplementario soloVitrina registros={estado.registros} partidosPremios={partidos} obtenerActaPremio={respaldo} detallesGolesPremios={detalles} mostrarAvisoClub={mensaje=>window.alert(mensaje)}/></React.Suspense>}
+    {estado.cargando?<p>Cargando reconocimientos…</p>:estado.error?<p>{estado.error}</p>:!estado.vinculado?<p>Solicita a Directiva la vinculación de tu ficha deportiva.</p>:<React.Suspense fallback={<p>Cargando trofeos…</p>}><PremiosPanelComplementario soloVitrina registros={estado.registros} partidosPremios={partidos} obtenerActaPremio={respaldo} detallesGolesPremios={detalles} mostrarAvisoClub={mensaje=>avisarDialogoAltamira(mensaje)}/></React.Suspense>}
   </section></>;
 }
 
