@@ -14634,20 +14634,20 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
           <div>
             <div className="section-header club-themed-header">
               <h2 className="section-title"><Bell size={19} /> Club y Avisos</h2>
-              <div className="subtabs section-switcher club-themed-tabs" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit, minmax(0, 1fr))",width:"100%",margin:0}}>
+              <div className="subtabs section-switcher club-themed-tabs" style={{display:"grid",gridTemplateColumns:"repeat(auto-fit, minmax(min(100%, 140px), 1fr))",width:"100%",margin:0,gap:8,alignItems:"stretch"}}>
                 {['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && sesionIniciada && (
                   <button
                     type="button"
-                    className="subtab" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:5,whiteSpace:"normal",minWidth:0,userSelect:"none"}}
+                    className="subtab" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:5,whiteSpace:"normal",minWidth:0,minHeight:44,width:"100%",wordBreak:"normal",overflowWrap:"normal",userSelect:"none"}}
                     onClick={() => { window.location.href = '/api/gmail-oauth-start'; }}
                     title="Conectar la cuenta de Gmail de Directiva"
                   >
                     <ExternalLink size={14} /> Conectar Gmail
                   </button>
                 )}
-                <label style={{fontSize:12,color:'#cbd5e1'}}>Alertas del sistema en este dispositivo <select aria-label="Preferencia de alertas del sistema" value={preferenciaAlertasMovil} onChange={async e=>{const v=e.target.value;setPreferenciaAlertasMovil(v);try{localStorage.setItem('cdra_preferencia_alertas_dispositivo',v);}catch{} if(import.meta.env.VITE_ALTAMIRA_PUSH_HABILITADO!=='true'||auth.app.options.projectId!=='altamira-pruebas'||!auth.currentUser||!('serviceWorker' in navigator))return;try{const registro=await navigator.serviceWorker.getRegistration('/');if(registro?.active?.scriptURL!==location.origin+'/altamira-push-sw.js')return;const modulo=await import('./notificaciones-push-pruebas.js');if(v==='ninguna'){await modulo.retirarPushPruebas(auth);}else{await modulo.registrarPushPruebas(auth,v);}}catch{mostrarAlerta('Preferencia local guardada. No se pudo confirmar el cambio de alertas push en el servidor.');}}}><option value="todas">Todas</option><option value="urgentes">Solo urgentes</option><option value="ninguna">Desactivadas</option></select></label>
+                <label style={{gridColumn:'1 / -1',display:'flex',flexDirection:'column',gap:6,minWidth:0,fontSize:13,color:'#cbd5e1',padding:'8px 4px',order:1}}>Alertas del sistema en este dispositivo <select style={{width:'100%',minWidth:0,minHeight:42,boxSizing:'border-box',border:'1px solid #d4af37',borderRadius:8,background:'#142740',color:'#fff',padding:'8px 10px',fontSize:14}} aria-label="Preferencia de alertas del sistema" value={preferenciaAlertasMovil} onChange={async e=>{const v=e.target.value;setPreferenciaAlertasMovil(v);try{localStorage.setItem('cdra_preferencia_alertas_dispositivo',v);}catch{} if(import.meta.env.VITE_ALTAMIRA_PUSH_HABILITADO!=='true'||auth.app.options.projectId!=='altamira-pruebas'||!auth.currentUser||!('serviceWorker' in navigator))return;try{const registro=await navigator.serviceWorker.getRegistration('/');if(registro?.active?.scriptURL!==location.origin+'/altamira-push-sw.js')return;const modulo=await import('./notificaciones-push-pruebas.js');if(v==='ninguna'){await modulo.retirarPushPruebas(auth);}else{await modulo.registrarPushPruebas(auth,v);}}catch{mostrarAlerta('Preferencia local guardada. No se pudo confirmar el cambio de alertas push en el servidor.');}}}><option value="todas">Todas</option><option value="urgentes">Solo urgentes</option><option value="ninguna">Desactivadas</option></select></label>
                 {import.meta.env.VITE_ALTAMIRA_PUSH_HABILITADO === 'true' && auth.app.options.projectId === 'altamira-pruebas' && sesionIniciada && permisoNotifMovil === 'granted' && preferenciaAlertasMovil !== 'ninguna' && (
-                  <button type="button" className="subtab" onClick={async(e)=>{
+                  <button type="button" className="subtab" style={{minWidth:0,minHeight:44,width:"100%",whiteSpace:"normal",wordBreak:"normal",overflowWrap:"normal"}} onClick={async(e)=>{
                     const boton=e.currentTarget; boton.disabled=true;
                     try {
                       const {registrarPushPruebas}=await import('./notificaciones-push-pruebas.js');
@@ -14658,14 +14658,14 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   }}><Bell size={14}/> Activar avisos en segundo plano</button>
                 )}
                 {permisoNotifMovil !== 'granted' && (
-                  <button type="button" className="subtab" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:5,whiteSpace:"normal",minWidth:0,userSelect:"none"}} onClick={solicitarPermisoNotificacionesMovil}>
+                  <button type="button" className="subtab" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:5,whiteSpace:"normal",minWidth:0,minHeight:44,width:"100%",wordBreak:"normal",overflowWrap:"normal",userSelect:"none"}} onClick={solicitarPermisoNotificacionesMovil}>
                     <Bell size={14} /> Activar alertas móvil
                   </button>
                 )}
                 {puedePublicarAvisos && avisosSubtab === 'avisos' && (
                   <button
                     type="button"
-                    className="subtab" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:5,whiteSpace:"normal",minWidth:0,userSelect:"none"}}
+                    className="subtab" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:5,whiteSpace:"normal",minWidth:0,minHeight:44,width:"100%",wordBreak:"normal",overflowWrap:"normal",userSelect:"none"}}
                     onClick={() => {
                       setShowForm(!showForm);
                       setEditandoAvisoId(null);
