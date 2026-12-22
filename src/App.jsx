@@ -9325,10 +9325,7 @@ export default function App() {
       const resultado = await Notification.requestPermission();
       setPermisoNotifMovil(resultado);
       if (resultado === 'granted') {
-        new Notification(NOMBRE_CLUB_APP, {
-          body: 'Permiso concedido. Recibirás alertas mientras la aplicación esté abierta.',
-          icon: '/escudo.png'
-        });
+        mostrarAlerta('Permiso concedido. Recibirás alertas dentro de la aplicación mientras esté abierta. Las notificaciones del sistema dependen de la compatibilidad del navegador.');
       } else if (resultado === 'denied') {
         mostrarAlerta('Has bloqueado las notificaciones del navegador. Puedes activarlas en los ajustes del sitio en tu móvil.');
       }
