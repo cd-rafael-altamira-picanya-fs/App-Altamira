@@ -9004,7 +9004,7 @@ export default function App() {
     const guardarResultados = () => {
       resultadosFfcvRef.current = nuevos;
       setResultadosFfcv(nuevos);
-      try { localStorage.setItem('cdra_resultados_liga_ffcv',JSON.stringify(nuevos)); } catch { errorGuardado=true; }
+      try { const serializado=JSON.stringify(nuevos); if(localStorage.getItem('cdra_resultados_liga_ffcv')!==serializado)localStorage.setItem('cdra_resultados_liga_ffcv',serializado); } catch { errorGuardado=true; }
     };
     try {
       // Reutilizar jornadas válidas recientes, y consultar por separado las pendientes.
