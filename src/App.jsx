@@ -6707,7 +6707,7 @@ export default function App() {
       return ['todos', 'partidos', 'entrenamientos', 'eventos'].includes(guardado) ? guardado : 'todos';
     } catch { return 'todos'; }
   });
-  const [calendarioMesVisible, setCalendarioMesVisibleState] = useState(() => { try { const v = sessionStorage.getItem('cdra_calendario_mes') || localStorage.getItem('cdra_calendario_mes'); if (/^\d{4}-\d{2}$/.test(v || '')) { const [y,m] = v.split('-').map(Number); return new Date(y,m-1,1); } } catch {} const ahora = new Date(); return new Date(ahora.getFullYear(), ahora.getMonth(), 1); });
+  const [calendarioMesVisible, setCalendarioMesVisibleState] = useState(() => { try { const v = sessionStorage.getItem('cdra_calendario_mes') || localStorage.getItem('cdra_calendario_mes'); if (/^\d{4}-(0[1-9]|1[0-2])$/.test(v || '')) { const [y,m] = v.split('-').map(Number); return new Date(y,m-1,1); } } catch {} const ahora = new Date(); return new Date(ahora.getFullYear(), ahora.getMonth(), 1); });
   const [calendarioDiaSeleccionado, setCalendarioDiaSeleccionadoState] = useState(() => { try { const v = sessionStorage.getItem('cdra_calendario_dia') || localStorage.getItem('cdra_calendario_dia'); if (/^\d{4}-\d{2}-\d{2}$/.test(v || '')) return v; } catch {} const ahora = new Date(); return `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-${String(ahora.getDate()).padStart(2, '0')}`; });
   const [clasificacionesPorCategoria, setClasificacionesPorCategoria] = useState(() => {
     try {
