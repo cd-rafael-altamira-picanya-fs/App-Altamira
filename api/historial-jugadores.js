@@ -681,7 +681,7 @@ export default async function handler(req, res) {
       const id=String(req.query?.perfilId||'');
       if(!id||id.includes('/')||id==='.'||id==='..'||Buffer.byteLength(id,'utf8')>1500)return res.status(400).json({error:'Ficha no válida.'});
       const p=(await db.collection('perfiles').doc(id).get()).data();
-      if(p?.authUid!==user.uid||p?.rol!=='Jugador')return res.status(403).json({error:'Ficha no autorizada.'});
+      if(!user.uid||p?.authUid!==user.uid||p?.rol!=='Jugador')return res.status(403).json({error:'Ficha no autorizada.'});
       const d=(await db.collection('fechas_nacimiento_privadas').doc(id).get()).data();
       const f=String(d?.fechaNacimiento||'');
       const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -877,7 +877,7 @@ export default async function handler(req, res) {
       const id=String(req.query?.perfilId||'');
       if(!id||id.includes('/')||id==='.'||id==='..'||Buffer.byteLength(id,'utf8')>1500)return res.status(400).json({error:'Ficha no válida.'});
       const p=(await db.collection('perfiles').doc(id).get()).data();
-      if(p?.authUid!==user.uid||p?.rol!=='Jugador')return res.status(403).json({error:'Ficha no autorizada.'});
+      if(!user.uid||p?.authUid!==user.uid||p?.rol!=='Jugador')return res.status(403).json({error:'Ficha no autorizada.'});
 
       return res.status(200).json({ok:true,accesoFamiliarHabilitado:false,verificacionEquivaleAutorizacion:false,permisos:{fichaPrivada:false,asistencia:false,documentacion:false,datosPersonales:false},requiereRevisionDirectiva:true});
     }
