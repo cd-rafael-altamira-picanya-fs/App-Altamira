@@ -17304,11 +17304,11 @@ function TarjetasColectivasCompartibles({temporada}){
   catch{setEstado('No se pudo preparar la tarjeta.');}finally{setOcupado(false);}
  };
  return <section className="card" style={{background:'#0b1930',color:'#fff',border:'1px solid #d4af37'}}>
-  <h3 style={{color:'#d4af37'}}>Tarjetas deportivas del equipo</h3>
-  <label>Categoría <select value={categoria} disabled={ocupado} onChange={e=>{setCategoria(e.target.value);setArchivo(null);setEstado('');}}>{['Benjamín','Alevín','Juvenil','Promoción Valenta','Copa Valenta'].map(c=><option key={c}>{c}</option>)}</select></label>
-  <button type="button" className="subtab" style={{background:'#132744',color:'#ffffff',border:'1px solid #caaa35',WebkitTextFillColor:'#ffffff'}} disabled={ocupado} onClick={preparar}>Preparar tarjeta</button>
-  {archivo&&<button type="button" className="subtab" onClick={async()=>{try{const m=await import('./tarjeta-deportiva-publica.js');const r=await m.compartirTarjetaDeportiva(archivo);setEstado(r==='cancelada'?'Compartición cancelada.':r==='compartida'?'Compartición solicitada.':'Descarga solicitada.');}catch{setEstado('No se pudo compartir la tarjeta.');}}}>Compartir o descargar PNG</button>}
-  <p role="status">{estado}</p><small>Reconocimiento colectivo sin nombres ni fotografías.</small>
+  <h3 style={{color:'#f4d36a',WebkitTextFillColor:'#f4d36a',overflowWrap:'anywhere'}}>Tarjetas deportivas del equipo</h3>
+  <label style={{display:'grid',gap:6,color:'#fff',WebkitTextFillColor:'#fff',marginBottom:10}}>Categoría <select style={{width:'100%',minWidth:0,background:'#132744',color:'#fff',WebkitTextFillColor:'#fff',padding:10,border:'1px solid #caaa35',borderRadius:8}} value={categoria} disabled={ocupado} onChange={e=>{setCategoria(e.target.value);setArchivo(null);setEstado('');}}>{['Benjamín','Alevín','Juvenil','Promoción Valenta','Copa Valenta'].map(c=><option key={c}>{c}</option>)}</select></label>
+  <button type="button" className="subtab" style={{background:'#132744',color:'#ffffff',border:'1px solid #caaa35',WebkitTextFillColor:'#ffffff'}} disabled={ocupado} aria-busy={ocupado} onClick={preparar}>{ocupado?'Preparando tarjeta…':'Preparar tarjeta'}</button>
+  {archivo&&<button type="button" className="subtab" style={{background:'#132744',color:'#fff',WebkitTextFillColor:'#fff',border:'1px solid #caaa35',whiteSpace:'normal',maxWidth:'100%'}} onClick={async()=>{try{const m=await import('./tarjeta-deportiva-publica.js');const r=await m.compartirTarjetaDeportiva(archivo);setEstado(r==='cancelada'?'Compartición cancelada.':r==='compartida'?'Compartición solicitada.':'Descarga solicitada.');}catch{setEstado('No se pudo compartir la tarjeta.');}}}>Compartir o descargar PNG</button>}
+  <p role="status" style={{color:'#fff',WebkitTextFillColor:'#fff',overflowWrap:'anywhere'}}>{estado}</p><small style={{color:'#e2e8f0',WebkitTextFillColor:'#e2e8f0'}}>Reconocimiento colectivo sin nombres ni fotografías.</small>
  </section>;
 }
 
