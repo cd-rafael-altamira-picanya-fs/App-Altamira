@@ -16913,6 +16913,19 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
     return()=>{activo=false;cancelar();};
   },[uid]);
   const perfil=perfilCarnet;
+  const [fotoCarnetVerificada,setFotoCarnetVerificada]=React.useState(null);
+  React.useEffect(()=>{
+    let activo=true;setFotoCarnetVerificada(null);
+    const usuario=auth.currentUser;
+    if(!uid||usuario?.uid!==uid||perfil?.authUid!==uid||!perfil?.id)return;
+    const id=perfil.id;
+    usuario.getIdToken().then(token=>fetch('/api/historial-jugadores?tipo=mi-foto-verificada&perfilId='+encodeURIComponent(id),{headers:{Authorization:'Bearer '+token},cache:'no-store'})).then(async respuesta=>respuesta.ok?respuesta.json():null).then(datos=>{
+      if(activo&&auth.currentUser?.uid===uid&&datos?.ok&&typeof datos.foto==='string')setFotoCarnetVerificada({uid,id,foto:datos.foto});
+    }).catch(()=>{});
+    return()=>{activo=false;};
+  },[uid,perfil?.id,perfil?.authUid]);
+  const fotoCarnet=perfil?.authUid===uid&&auth.currentUser?.uid===uid?(fotoCarnetVerificada?.uid===uid&&fotoCarnetVerificada?.id===perfil?.id?fotoCarnetVerificada.foto:perfil?.foto):null;
+
   // Vigencia interna por temporada (julio-junio), independiente del número permanente.
   const [fechaCarnet,setFechaCarnet]=React.useState(()=>hoyPremios());
   React.useEffect(()=>{
@@ -16986,7 +16999,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
       texto('C.D. RAFAEL ALTAMIRA PICANYA',75,35,'#f4d36a');
       texto('CARNET DIGITAL DE JUGADOR',310,34,'#f4d36a');
       let foto=null;
-      if(perfil.foto){try{const url=new URL(perfil.foto,location.origin);if(url.origin===location.origin||/^data:image\/(png|jpeg|webp);base64,/i.test(perfil.foto))foto=await cargar(perfil.foto);}catch{}}
+      if(fotoCarnet){try{const url=new URL(fotoCarnet,location.origin);if(url.origin===location.origin||/^data:image\/(png|jpeg|webp);base64,/i.test(fotoCarnet))foto=await cargar(fotoCarnet);}catch{}}
       ctx.save();ctx.beginPath();ctx.arc(300,445,100,0,Math.PI*2);ctx.clip();ctx.fillStyle='#193c65';ctx.fillRect(200,345,200,200);
       if(foto){const lado=Math.min(foto.width,foto.height);ctx.drawImage(foto,(foto.width-lado)/2,(foto.height-lado)/2,lado,lado,200,345,200,200);}else{ctx.fillStyle='#8199b7';ctx.beginPath();ctx.arc(300,410,36,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(300,530,76,Math.PI,0);ctx.fill();}
       ctx.restore();ctx.beginPath();ctx.arc(300,445,100,0,Math.PI*2);ctx.stroke();
@@ -17026,7 +17039,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
                       <img src="/escudo.png" alt="Escudo oficial del C.D. Rafael Altamira Picanya" width={76} height={76} style={{display:'block',margin:'12px auto 0',objectFit:'cover',borderRadius:'50%',clipPath:'circle(50%)'}} />
                       <div style={{display:'flex',justifyContent:'center',alignItems:'center',gap:12,margin:'14px 0 8px'}}>
                         <div style={{width:96,height:96,flexShrink:0,border:'2px solid #caaa35',borderRadius:'50%',overflow:'hidden',background:'#193c65',display:'grid',placeItems:'center'}}>
-                          {perfil.authUid===uid && auth.currentUser?.uid===uid && perfil.foto ? <img src={perfil.foto} alt="Mi fotografía de perfil" width={92} height={92} style={{width:'100%',height:'100%',objectFit:'cover'}} /> : <svg viewBox="0 0 96 96" width="92" height="92" aria-label="Sin fotografía de perfil"><circle cx="48" cy="33" r="17" fill="#8199b7"/><path d="M14 88V80a34 34 0 0 1 68 0v8" fill="#8199b7"/></svg>}
+                          {perfil.authUid===uid && auth.currentUser?.uid===uid && fotoCarnet ? <img src={fotoCarnet} alt="Mi fotografía de perfil" width={92} height={92} style={{width:'100%',height:'100%',objectFit:'cover'}} /> : <svg viewBox="0 0 96 96" width="92" height="92" aria-label="Sin fotografía de perfil"><circle cx="48" cy="33" r="17" fill="#8199b7"/><path d="M14 88V80a34 34 0 0 1 68 0v8" fill="#8199b7"/></svg>}
                         </div>
                         <svg viewBox="0 0 140 140" width="118" height="118" aria-hidden="true">
                           <path d="M47 13L16 32L4 57L29 69L38 53V126H102V53L111 69L136 57L124 32L93 13Q70 32 47 13Z" fill="#204b78" stroke="#f4d36a" strokeWidth="3" strokeLinejoin="round"/>
@@ -17043,7 +17056,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
                         {[['Reconocimientos',registrosTemporada.length],['Tipos de medallas',new Set(registrosTemporada.map(p=>p.medallaId)).size],['Partidos acreditados',estadisticas?.actas?estadisticas.partidos:'—'],['Goles acreditados',estadisticas?.goles??'—']].map(([titulo,n])=><div key={titulo} style={{padding:8,border:'1px solid #8199b7',borderRadius:8,background:'#193c65'}}><strong style={{display:'block',fontSize:22,color:'#f4d36a'}}>{n}</strong><small>{titulo}</small></div>)}
                         <small style={{gridColumn:'1/-1'}}>Temporada {temporada} · premios activos y actas oficiales identificadas ({estadisticas?.actas??'—'}). Los totales son parciales si faltan actas o datos; — significa sin evidencia suficiente.</small>
                       </div>}
-                      {!perfil.foto&&<small style={{display:'block',marginTop:8}}>Sin fotografía registrada en tu perfil.</small>}
+                      {!fotoCarnet&&<small style={{display:'block',marginTop:8}}>Sin fotografía registrada en tu perfil.</small>}
                       {errorQrCarnet&&numeroCarnet?.uid===uid&&<button type="button" className="subtab" onClick={()=>setReintentoQrCarnet(n=>n+1)}>Reintentar generar QR</button>}
                       {qrPersonal&&<div style={{margin:'12px auto'}}><img src={qrPersonal} alt="Código QR del identificador del carnet" width={144} height={144}/><small style={{display:'block'}}>Identificador QR · no acredita por sí solo el alta</small></div>}
                       <div style={{borderTop:'1px solid #caaa35',paddingTop:10,marginTop:12,color:'#f4d36a',fontSize:11,fontWeight:800}}>UN ESCUDO · UNA FAMILIA · UNA PASIÓN</div>
