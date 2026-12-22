@@ -221,7 +221,7 @@ export default async function handler(req, res) {
     const titulo = String(req.body?.titulo || '').trim().slice(0, 180);
     const mensaje = String(req.body?.mensaje || '').trim().slice(0, 12000);
     const urgente = Boolean(req.body?.urgente);
-    if (!avisoId || !titulo || !mensaje) {
+    if (!/^[A-Za-z0-9_-]{1,180}$/.test(avisoId) || !titulo || !mensaje) {
       return res.status(400).json({ error: 'Faltan datos del aviso.' });
     }
 
