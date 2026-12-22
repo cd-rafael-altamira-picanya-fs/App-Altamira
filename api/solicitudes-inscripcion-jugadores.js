@@ -44,9 +44,11 @@ export default async function handler(req,res){
    if(required.some(k=>!data[k]))return res.status(400).json({error:'Completa todos los campos obligatorios.'});
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email))return res.status(400).json({error:'Introduce un correo electrónico válido.'});
    if(data.telefono.replace(/\D/g,'').length<6||data.emergenciaTelefono.replace(/\D/g,'').length<6)return res.status(400).json({error:'Comprueba los teléfonos de contacto.'});
+   if(!/^\d{5}$/.test(data.codigoPostal))return res.status(400).json({error:'Introduce un código postal español de cinco cifras.'});
    const nacimiento=new Date(data.fechaNacimiento+'T00:00:00Z');if(!/^\d{4}-\d{2}-\d{2}$/.test(data.fechaNacimiento)||Number.isNaN(nacimiento.getTime())||nacimiento.toISOString().slice(0,10)!==data.fechaNacimiento||nacimiento>new Date())return res.status(400).json({error:'La fecha de nacimiento no es válida.'});
    const hoy=new Date();let edad=hoy.getUTCFullYear()-nacimiento.getUTCFullYear();const mm=hoy.getUTCMonth()-nacimiento.getUTCMonth();if(mm<0||(mm===0&&hoy.getUTCDate()<nacimiento.getUTCDate()))edad--;
    if(edad<18&&(!data.tutorNombre||!data.tutorTelefono||!data.tutorEmail||!data.tutorParentesco))return res.status(400).json({error:'Para menores de edad son obligatorios los datos del padre, madre o tutor legal.'});
+   if(edad<18&&!['Madre','Padre','Tutor/a legal'].includes(data.tutorParentesco))return res.status(400).json({error:'Selecciona un parentesco válido del tutor legal.'});
    if(edad>=18)for(const campo of ['tutorNombre','tutorDni','tutorParentesco','tutorTelefono','tutorEmail'])data[campo]='';
    if(data.tutorEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.tutorEmail))return res.status(400).json({error:'Introduce un correo electrónico válido del tutor.'});
    if(data.tutorTelefono&&data.tutorTelefono.replace(/\D/g,'').length<6)return res.status(400).json({error:'Comprueba el teléfono del tutor.'});
