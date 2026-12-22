@@ -4209,7 +4209,7 @@ form select option,
   outline:2px solid rgba(244,211,106,.45); outline-offset:1px; border-color:#f4d36a !important;
 }
 .directiva-area-form select.directiva-area-field,
-.directiva-area-management .directiva-area-filter {
+.directiva-area-management select.directiva-area-filter {
   appearance:none !important; -webkit-appearance:none !important;
   color:#ffffff !important; -webkit-text-fill-color:#ffffff !important;
   background-color:#102b49 !important;
@@ -4923,4 +4923,14 @@ html, body, #root {
   .player-row .player-avatar-col { flex-shrink: 0; }
   .player-row :is(.player-name,.player-sub,.player-phone) { min-width: 0; overflow-wrap: anywhere; line-height: 1.4; }
   .table-wrap, .league-table-wrap { min-width: 0; max-width: 100%; overflow-x: auto; }
+}
+
+@media screen {
+ .directiva-area-management input.directiva-area-filter { background-image:none !important; padding:10px 12px !important; width:100%; min-height:44px; }
+ .directiva-area-management input.directiva-area-filter::placeholder { color:#dbe5f1 !important; opacity:1; }
+ .directiva-area-management .club-select.directiva-area-filter { background:transparent !important; border:0 !important; padding:0 !important; }
+}
+@media screen and (max-width:600px) {
+ .header.header-altamira-unificada { min-height:80px; padding-block:8px; gap:9px; }
+ .header.header-altamira-unificada .escudo-img { width:52px; height:52px; }
 }
