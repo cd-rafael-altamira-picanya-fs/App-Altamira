@@ -2297,9 +2297,13 @@ export default async function handler(req, res) {
       }
       if (req.body.action === 'archivar-registro-directiva') {
         if (!ref) return res.status(400).json({error:'El registro seleccionado no es válido.'});
-        const actual = await ref.get();
-        if (!actual.exists) return res.status(404).json({error:'El registro ya no existe.'});
-        if (!actual.data()?.archivado) await ref.update({archivado:true,archivadoPor:user.management.nombre,archivadoEn:FieldValue.serverTimestamp(),actualizadoEn:FieldValue.serverTimestamp()});
+        const existe = await db.runTransaction(async tx => {
+          const actual = await tx.get(ref);
+          if (!actual.exists) return false;
+          if (!actual.data()?.archivado) tx.update(ref,{archivado:true,archivadoPor:user.management.nombre,archivadoEn:FieldValue.serverTimestamp(),actualizadoEn:FieldValue.serverTimestamp()});
+          return true;
+        });
+        if (!existe) return res.status(404).json({error:'El registro ya no existe.'});
         await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'archivar_registro_directiva', resource:config.collection, resourceId:registroId });
         return res.status(200).json({ok:true,archivado:true,registroId});
       }
