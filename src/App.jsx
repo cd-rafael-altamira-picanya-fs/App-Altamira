@@ -10275,7 +10275,18 @@ export default function App() {
     accesoEnCursoRef.current = true;
     const cierre = Promise.allSettled([
       fetch('/api/gestion-perfil-auth', { method: 'POST', credentials: 'same-origin', keepalive: true, signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(10000) : undefined, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout' }) }),
-      signOut(auth)
+      (async()=>{
+        try {
+          if (auth.currentUser && auth.app.options.projectId==='altamira-pruebas' && 'serviceWorker' in navigator) {
+            const registro=await navigator.serviceWorker.getRegistration('/');
+            if(registro?.active?.scriptURL===location.origin+'/altamira-push-sw.js') {
+              const {retirarPushPruebas}=await import('./notificaciones-push-pruebas.js');
+              await Promise.race([retirarPushPruebas(auth),new Promise(resolve=>setTimeout(resolve,3000))]);
+            }
+          }
+        } catch { /* No impedir el cierre de sesión si falla la retirada push. */ }
+        finally { await signOut(auth); }
+      })()
     ]).finally(() => {
       cierreEnCursoRef.current = null;
       accesoEnCursoRef.current = false;
