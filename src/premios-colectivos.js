@@ -46,6 +46,11 @@ export function calcularEquipoPremios(cache,clave,hoy=hoyPremios()){
   const gf=m[local?0:1],gc=m[local?1:0];
   filas.push({...base,tipo:'jugado',gf,gc,resultado:gf>gc?'V':gf===gc?'E':'D'});
  }
+ // Si un acta aparece en varias jornadas, ninguna de sus apariciones acredita un logro.
+ const repetidas=new Set();
+ const actasVistas=new Set();
+ for(const f of filas){if(!f.id)continue;if(actasVistas.has(f.id))repetidas.add(f.id);else actasVistas.add(f.id);}
+ for(const f of filas){if(repetidas.has(f.id))f.tipo='sin-datos';}
  const jugados=filas.filter(f=>f.tipo==='jugado');
  const ultimaJornada=Math.max(0,...jugados.map(f=>f.jornada));
  let victorias=0,invicto=0,casa=0,cero=0,mejorVictorias=0,mejorInvicto=0,mejorCasa=0,mejorCero=0;
