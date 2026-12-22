@@ -28,7 +28,7 @@ export default function InscripcionesPublicas({ esDirectiva=false }) {
   const [recargar,setRecargar]=useState(0);
   const menor=useMemo(()=>{ if(!form.fechaNacimiento)return false; const n=new Date(form.fechaNacimiento+'T00:00:00'); const hoy=new Date(); let edad=hoy.getFullYear()-n.getFullYear(); const m=hoy.getMonth()-n.getMonth(); if(m<0||(m===0&&hoy.getDate()<n.getDate()))edad--; return edad<18; },[form.fechaNacimiento]);
   useEffect(()=>{
-    if(!esDirectiva)return;
+    if(!esDirectiva){setSolicitudes([]);setBorradores({});setError('');setCargando(false);return;}
     let cancelado=false; setCargando(true); setError('');
     fetch('/api/solicitudes-inscripcion-jugadores',{credentials:'same-origin',cache:'no-store'})
       .then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'No se pudieron cargar las inscripciones.');if(!cancelado){const items=d.solicitudes||[];setSolicitudes(items);setBorradores(Object.fromEntries(items.map(x=>[x.id,{estado:x.estado||'pendiente',observaciones:x.observaciones||''}])));}})
