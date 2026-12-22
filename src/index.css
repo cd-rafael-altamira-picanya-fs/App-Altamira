@@ -4863,3 +4863,10 @@ html, body, #root {
 /* Clasificación: puntos legibles sobre el fondo corporativo y desplazamiento local. */
 .clasificacion-card .league-table-wrap { min-width: 0; max-width: 100%; overflow-x: auto; }
 .clasificacion-card .league-table .pts-highlight { color: #f4d36a !important; font-weight: 900; }
+
+/* Goleadores: cifras destacadas con contraste sobre fondo oscuro, sin cambiar el ranking. */
+.liga-goleador-card .player-info { min-width: 0; flex: 1 1 auto; }
+.liga-goleador-card .player-info > div:last-child { min-width: 0; overflow-wrap: break-word; }
+.liga-goleador-card .goal-controls { flex: 0 0 auto; max-width: 38%; }
+.liga-goleador-card .goal-controls .tag.result { background: #102b4e !important; color: #f4d36a !important; -webkit-text-fill-color: #f4d36a !important; font-size: 16px; font-variant-numeric: tabular-nums; }
+.liga-goleador-card .goal-controls .goal-award-icon { color: #f4d36a !important; }
