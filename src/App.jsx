@@ -13814,7 +13814,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   const maximo=equipo.goleadores[0]?.goles||0;
                   return <details key={normalizarCategoria(categoriaActiva)+'|'+normalizarCategoria(equipo.equipo)} className={`card ranking-gol-equipo ${altamira?'ranking-altamira':''}`} open={altamira||undefined}>
                     <summary>
-                      {altamira?<img src="/escudo.png" alt="" style={{width:36,height:36,borderRadius:'50%',objectFit:'cover',flexShrink:0}}/>:<Trophy size={21} color="#e4c36e" style={{flexShrink:0}}/>}
+                      {altamira?<img src="/escudo.png" alt="" loading="lazy" decoding="async" style={{width:36,height:36,borderRadius:'50%',objectFit:'cover',flexShrink:0}}/>:<Trophy size={21} color="#e4c36e" style={{flexShrink:0}}/>}
                       <span style={{flex:1,minWidth:0}}><span className="ranking-nombre-equipo">{equipo.equipo}</span><small className="ranking-categoria">{categoriaActiva} · RANKING GOLEADOR</small></span>
                     </summary>
                     <div className="ranking-cuerpo">
@@ -15067,7 +15067,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             </dialog>
 
             <section id="contacto-patrocinio" className="patrocinadores-contacto-final ap-contacto">
-              <img className="ap-escudo-limpio" src="/escudo.png" alt="" />
+              <img className="ap-escudo-limpio" src="/escudo.png" alt="" decoding="async" />
               <div>
                 <span className="patrocinadores-etiqueta">¿LO HACEMOS JUNTOS?</span>
                 <h3>Hablemos de cómo colaborar.</h3>
