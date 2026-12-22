@@ -16962,9 +16962,13 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
   const qrPersonal=qrCarnet?.uid===uid&&qrCarnet?.temporada===temporadaCarnet&&perfil?.authUid===uid&&auth.currentUser?.uid===uid?qrCarnet.src:null;
   const registrosTemporada=estado.registros.filter(p=>p&&!p.archivado&&p.medallaId&&p.temporada===temporada);
   const [errorDescargaCarnet,setErrorDescargaCarnet]=React.useState('');
+  const [descargandoCarnet,setDescargandoCarnet]=React.useState(false);
+  const descargaCarnetEnCurso=React.useRef(false);
   async function descargarCarnetPersonal(){
     setErrorDescargaCarnet('');
     if(!uid||perfil?.authUid!==uid||auth.currentUser?.uid!==uid||numeroCarnet?.uid!==uid){setErrorDescargaCarnet('El número de carnet aún no está verificado. Comprueba tu sesión y vuelve a abrir el carnet.');return;}
+    if(descargaCarnetEnCurso.current)return;
+    descargaCarnetEnCurso.current=true;setDescargandoCarnet(true);
     try{
       const canvas=document.createElement('canvas');canvas.width=900;canvas.height=1450;
       const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas no disponible');
@@ -16994,7 +16998,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
       const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!blob)throw Error('No se pudo crear el carnet');
       if(auth.currentUser?.uid!==uid)return;
       const url=URL.createObjectURL(blob);const enlace=document.createElement('a');enlace.href=url;enlace.download='carnet-altamira.png';document.body.appendChild(enlace);enlace.click();enlace.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-    }catch{setErrorDescargaCarnet('No se pudo descargar el carnet. Inténtalo de nuevo.');}
+    }catch{setErrorDescargaCarnet('No se pudo descargar el carnet. Inténtalo de nuevo.');}finally{descargaCarnetEnCurso.current=false;setDescargandoCarnet(false);}
   }
   const estadisticas=React.useMemo(()=>estado.vinculado?estadisticasCarnetActas(partidos,plantillaCarnet,estado.jugadorId,temporada):null,[estado.vinculado,estado.jugadorId,partidos,plantillaCarnet,temporada]);
   const temporadasCarrera=Array.from(new Set([temporada,...estado.registros.filter(p=>p&&!p.archivado&&p.medallaId&&/^\d{4}\/\d{2}$/.test(String(p.temporada))).map(p=>p.temporada)])).filter(Boolean).sort().reverse();
@@ -17037,7 +17041,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
                       <div style={{borderTop:'1px solid #caaa35',paddingTop:10,marginTop:12,color:'#f4d36a',fontSize:11,fontWeight:800}}>UN ESCUDO · UNA FAMILIA · UNA PASIÓN</div>
                     </div>
                     </div>
-                    <button type="button" onClick={descargarCarnetPersonal} style={{display:'block',margin:'10px auto',color:'#f4d36a',background:'#193c65',border:'1px solid #caaa35',borderRadius:8,padding:'10px 14px'}}>Descargar carnet (PNG)</button>
+                    <button type="button" onClick={descargarCarnetPersonal} disabled={descargandoCarnet} aria-busy={descargandoCarnet} style={{display:'block',margin:'10px auto',color:'#f4d36a',background:'#193c65',border:'1px solid #caaa35',borderRadius:8,padding:'10px 14px'}}>{descargandoCarnet?'Preparando carnet…':'Descargar carnet (PNG)'}</button>
                     <small style={{display:'block',textAlign:'center'}}>Copia personal: guárdala en un lugar privado.</small>
                     {errorDescargaCarnet&&<p role="alert">{errorDescargaCarnet}</p>}
                     <p style={{fontSize:12,textAlign:'center',marginTop:14,color:'#dbe7f5'}}>Identificación interna del club · No sustituye la licencia federativa ni acredita su vigencia.</p>
