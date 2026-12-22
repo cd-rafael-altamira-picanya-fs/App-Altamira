@@ -9299,8 +9299,8 @@ export default function App() {
     if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
       try {
         const prefijo = avisoObj.urgente ? '🚨 URGENTE · ' : '🔔 ';
-        const noti = new Notification(`${prefijo}${avisoObj.titulo || 'Aviso C.D. Rafael Altamira'}`, {
-          body: `${avisoObj.mensaje || ''}${avisoObj.autor ? ` (${avisoObj.autor})` : ''}`,
+        const noti = new Notification(`${prefijo}Nuevo aviso del club`, {
+          body: 'Abre la aplicación para consultar el aviso del club.',
           icon: '/escudo.png',
           tag: avisoObj.id || `aviso_${Date.now()}`
         });
@@ -9324,7 +9324,7 @@ export default function App() {
       setPermisoNotifMovil(resultado);
       if (resultado === 'granted') {
         new Notification(NOMBRE_CLUB_APP, {
-          body: 'Notificaciones activadas. Te avisaremos cuando haya un aviso nuevo.',
+          body: 'Permiso concedido. Recibirás alertas mientras la aplicación esté abierta.',
           icon: '/escudo.png'
         });
       } else if (resultado === 'denied') {
