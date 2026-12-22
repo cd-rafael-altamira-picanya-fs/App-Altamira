@@ -4802,7 +4802,7 @@ html, body, #root {
 
 /* Navegación de partidos: palabras completas y centradas en pantallas estrechas. */
 .partidos-subtabs {
-  grid-template-columns: repeat(auto-fit, minmax(0, 1fr)) !important;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)) !important;
 }
 .partidos-subtabs > button.subtab {
   font-size: clamp(10px, 2.8vw, 14px) !important;
