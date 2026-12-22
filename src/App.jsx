@@ -7402,7 +7402,9 @@ export default function App() {
 
   // La identidad almacenada no prueba que sea la cuenta actual de Firebase.
   const [sesionIniciada, setSesionIniciada] = useState(false);
+  const generacionAsistenciaRef=useRef(0);
   useEffect(() => {
+    generacionAsistenciaRef.current+=1;
     setAsistenciasCompartidas({});
     setRegistrosAsistenciaSesiones([]);
     setPartidosLista(actual=>actual.map(({asistencia,...partido})=>partido));
@@ -8095,6 +8097,9 @@ export default function App() {
   }, [partidosLista, categoriaActiva]);
 
   const cargarAsistenciasCompartidas = useCallback(async () => {
+    const generacion=generacionAsistenciaRef.current;
+    const uidConsulta=auth.currentUser?.uid;
+    const vigente=()=>generacion===generacionAsistenciaRef.current&&uidConsulta===auth.currentUser?.uid;
     if (!auth.currentUser) {
       setErrorAsistenciaCompartida('Inicia sesión con tu cuenta verificada para consultar las respuestas compartidas.');
       return;
@@ -8109,6 +8114,7 @@ export default function App() {
         headers: { Authorization: `Bearer ${token}` }
       });
       const data = await response.json().catch(() => ({}));
+      if(!vigente())return;
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudieron consultar las respuestas compartidas.');
       const compartidas = data.asistencias && typeof data.asistencias === 'object' ? data.asistencias : {};
       setAsistenciasCompartidas(compartidas);
@@ -8125,9 +8131,10 @@ export default function App() {
         return siguiente;
       });
     } catch (error) {
+      if(!vigente())return;
       setErrorAsistenciaCompartida('No se pudieron consultar las respuestas compartidas.');
     } finally {
-      setCargandoAsistenciaCompartida(false);
+      if(vigente())setCargandoAsistenciaCompartida(false);
     }
   }, []);
 
@@ -8138,6 +8145,9 @@ export default function App() {
   }, [tab, sesionIniciada, perfil?.gestionProfileId, cargarAsistenciasCompartidas]);
 
   const cargarRegistrosAsistenciaSesiones = useCallback(async () => {
+    const generacion=generacionAsistenciaRef.current;
+    const uidConsulta=auth.currentUser?.uid;
+    const vigente=()=>generacion===generacionAsistenciaRef.current&&uidConsulta===auth.currentUser?.uid;
     if (!auth.currentUser) return;
     setCargandoRegistrosAsistencia(true);
     setErrorRegistroAsistencia('');
@@ -8148,12 +8158,14 @@ export default function App() {
         headers: { Authorization: 'Bearer ' + token }, cache: 'no-store'
       });
       const data = await response.json().catch(() => ({}));
+      if(!vigente())return;
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudieron cargar las estadísticas de asistencia.');
       setRegistrosAsistenciaSesiones(Array.isArray(data.registros) ? data.registros : []);
     } catch (error) {
+      if(!vigente())return;
       setErrorRegistroAsistencia('No se pudieron cargar las estadísticas.');
     } finally {
-      setCargandoRegistrosAsistencia(false);
+      if(vigente())setCargandoRegistrosAsistencia(false);
     }
   }, []);
 
