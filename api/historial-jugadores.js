@@ -2167,9 +2167,12 @@ export default async function handler(req, res) {
       }
       const jugador = req.body?.jugador || {};
       const jugadorId = String(jugador.id || '').trim();
-      const nombre = String(jugador.nombre || '').trim().slice(0,100);
-      const categoria = String(jugador.categoria || '').trim().slice(0,100);
-      if (!/^[a-zA-Z0-9_-]{1,180}$/.test(jugadorId) || !nombre) return res.status(400).json({error:'El jugador seleccionado no es válido.'});
+      if (!/^[a-zA-Z0-9_-]{1,180}$/.test(jugadorId)) return res.status(400).json({error:'El jugador seleccionado no es válido.'});
+      const fichaSeguimiento = await db.collection('plantilla').doc(jugadorId).get();
+      if (!fichaSeguimiento.exists) return res.status(404).json({error:'El jugador no existe en la plantilla.'});
+      const nombre = String(fichaSeguimiento.data()?.nombre || '').trim().slice(0,100);
+      const categoria = String(fichaSeguimiento.data()?.categoria || '').trim().slice(0,100);
+      if (!nombre) return res.status(400).json({error:'La ficha del jugador no tiene nombre válido.'});
       const raw = req.body?.datos && typeof req.body.datos === 'object' ? req.body.datos : {};
       const datos = {
         tipo:String(raw.tipo||'observacion').trim(),
