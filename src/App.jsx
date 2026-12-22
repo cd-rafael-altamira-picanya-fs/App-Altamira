@@ -16981,7 +16981,7 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
       ctx.fillStyle='#102b4e';ctx.fillRect(0,0,900,1450);ctx.strokeStyle='#caaa35';ctx.lineWidth=8;ctx.strokeRect(20,20,860,1410);
       ctx.textAlign='center';
       const texto=(valor,y,tam=32,color='#ffffff')=>{ctx.font='bold '+tam+'px sans-serif';ctx.fillStyle=color;ctx.fillText(String(valor),450,y,810);};
-      const cargar=src=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=src;});
+      const cargar=src=>new Promise((resolve,reject)=>{const img=new Image();const limite=setTimeout(()=>{img.onload=null;img.onerror=null;reject(new Error('Tiempo de carga de imagen agotado'));},12000);img.onload=()=>{clearTimeout(limite);resolve(img);};img.onerror=()=>{clearTimeout(limite);reject(new Error('No se pudo cargar la imagen'));};img.src=src;});
       const escudo=await cargar('/escudo.png');const ladoEscudo=Math.min(escudo.width,escudo.height);ctx.save();ctx.beginPath();ctx.arc(450,195,75,0,Math.PI*2);ctx.clip();ctx.drawImage(escudo,(escudo.width-ladoEscudo)/2,(escudo.height-ladoEscudo)/2,ladoEscudo,ladoEscudo,375,120,150,150);ctx.restore();
       texto('C.D. RAFAEL ALTAMIRA PICANYA',75,35,'#f4d36a');
       texto('CARNET DIGITAL DE JUGADOR',310,34,'#f4d36a');
