@@ -6214,7 +6214,7 @@ function TablaClasificacionFFCV({ filas = [] }) {
   return (
     <div className="card clasificacion-card" style={{ padding: 12, overflow: 'hidden', background: 'linear-gradient(145deg,#193c65,#0c1f3b)', borderColor: '#caaa3566', borderLeft: '4px solid #eab308', color: '#ffffff',borderRadius:16 }}><style>{`@media screen{.clasificacion-card table{font-variant-numeric:tabular-nums}.clasificacion-card th{background:#102b4e}.clasificacion-card tbody tr:nth-child(even):not(.altamira-fila-clasificacion){background:#ffffff08}.clasificacion-card .altamira-fila-clasificacion td{background:#3a4651;border-top:1px solid #d4af37;border-bottom:1px solid #d4af37}.clasificacion-card td:nth-child(3){font-weight:900;color:#f4d36a!important}.clasificacion-card th:nth-child(3){color:#f4d36a!important}}`}</style>
       <div style={{fontSize:12,marginBottom:8,color:"#dbeafe"}}>{filas[0]?.fuente==='FFCV oficial'?'FFCV oficial · Jornada '+filas[0].jornadaOficial+(filas[0].fechaJornada?' · '+filas[0].fechaJornada:''):'Clasificación guardada · pendiente de contrastar con FFCV'}</div>
-      {filas.filter(f=>String(f.equipo||"").toLowerCase().includes("rafael altamira")).map(f=><IndicadoresClasificacion key={f.equipo} actual={{posicion:f.posicion,puntos:f.pts,golesFavor:f.gf,golesContra:f.gc}} totalEquipos={filas.length} racha={String(interpretarRachaClasificacionFfcv(f.racha)||"").match(/[VGEDP]/g)?.map(v=>v==="G"?"V":v==="P"?"D":v)||[]}/>)}<div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+      {filas.filter(f=>String(f.equipo||"").toLowerCase().includes("rafael altamira")).map(f=><IndicadoresClasificacion key={f.equipo} actual={{posicion:f.posicion,puntos:f.pts,golesFavor:f.gf,golesContra:f.gc}} anterior={{posicion:f.posicionAnterior}} totalEquipos={filas.length} racha={String(interpretarRachaClasificacionFfcv(f.racha)||"").match(/[VGEDP]/g)?.map(v=>v==="G"?"V":v==="P"?"D":v)||[]}/>)}<div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
         <table style={{ width: '100%', minWidth: haySancionesPublicadas ? 760 : 690, borderCollapse: 'collapse' }}>
           <thead><tr>
             {['Pos', 'Equipo', 'Pts', ...(haySancionesPublicadas ? ['Sanc. pts'] : []), 'PJ', 'PG', 'PE', 'PP', 'GF', 'GC', 'DG', 'Racha'].map((h) => <th key={h} style={th}>{h}</th>)}
@@ -9254,7 +9254,9 @@ export default function App() {
             const respaldo=JSON.parse(localStorage.getItem('cdra_clasificaciones_ffcv_respaldo')||'{}');
             if(!respaldo[clave])localStorage.setItem('cdra_clasificaciones_ffcv_respaldo',JSON.stringify({...respaldo,[clave]:previa}));
           }
-          const siguiente={...clasificacionesNuevas,[clave]:nueva};
+          const comparable=previa?.[0]?.fuente==='FFCV oficial' && nueva[0]?.fuente==='FFCV oficial' && String(previa[0].grupoCodigo)===String(nueva[0].grupoCodigo) && Number(previa[0].jornadaOficial)===Number(nueva[0].jornadaOficial)-1;
+          const misma=previa?.[0]?.fuente==='FFCV oficial' && String(previa[0].grupoCodigo)===String(nueva[0]?.grupoCodigo) && Number(previa[0].jornadaOficial)===Number(nueva[0]?.jornadaOficial);
+          const siguiente={...clasificacionesNuevas,[clave]:nueva.map(f=>{const coincidencias=(previa||[]).filter(p=>p.equipo===f.equipo);return {...f,posicionAnterior:coincidencias.length===1?(comparable?coincidencias[0].posicion:misma?coincidencias[0].posicionAnterior??null:null):null};})};
           localStorage.setItem('cdra_clasificaciones_ffcv',JSON.stringify(siguiente));
           clasificacionesNuevas=siguiente;
           setClasificacionesPorCategoria(siguiente);
