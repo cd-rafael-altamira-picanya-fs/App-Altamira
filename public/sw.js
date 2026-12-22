@@ -1,4 +1,4 @@
-const CACHE_NAME = "altamira-fs-cache-v5";
+const CACHE_NAME = "altamira-fs-cache-v6";
 const ARCHIVOS_BASE = [
   "/",
   "/index.html",
@@ -42,12 +42,11 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/")) return;
+  if (url.pathname.startsWith("/api/") || url.pathname === "/api") return;
 
   const esArchivoEstatico =
-    request.destination === "image" ||
-    request.destination === "style" ||
-    request.destination === "script" ||
+    (url.pathname.startsWith("/assets/") &&
+      ["script", "style", "font", "image"].includes(request.destination)) ||
     url.pathname === "/manifest.json" ||
     url.pathname === "/escudo.png";
 
@@ -67,12 +66,16 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  if (request.mode !== "navigate") return;
+
   event.respondWith(
     fetch(request)
-      .then((response) => {
-        if (response && response.status === 200) {
+      .then(async (response) => {
+        if (response && response.status === 200 && !response.redirected &&
+            (url.pathname === "/" || url.pathname === "/index.html") && !url.search &&
+            (response.headers.get("content-type") || "").includes("text/html")) {
           const copia = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copia));
+          await caches.open(CACHE_NAME).then((cache) => cache.put("/index.html", copia));
         }
         return response;
       })
