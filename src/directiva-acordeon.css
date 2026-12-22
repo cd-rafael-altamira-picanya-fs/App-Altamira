@@ -108,3 +108,12 @@ html body #root .directiva-volver-panel {
   .directiva-area-form :is(.btn-primary,.btn-rsvp),
   .gestion-colaboraciones-panel :is(.btn-primary,.btn-rsvp) { min-height: 44px; max-width: 100%; white-space: normal; overflow-wrap: break-word; }
 }
+
+@media screen {
+ .directiva-colaboradores-form { min-width:0; gap:8px !important; padding:10px !important; }
+ .directiva-colaboradores-form > label { min-width:0; line-height:1.4; }
+ .directiva-colaboradores-form .directiva-area-field { min-width:0; max-width:100%; box-sizing:border-box; }
+ .altamira-privacidad-perfil p { line-height:1.6; overflow-wrap:break-word; margin:8px 0; }
+ .altamira-privacidad-perfil section { min-width:0; }
+ .altamira-privacidad-perfil a { color:#8fd3ff !important; text-decoration:underline; }
+}
