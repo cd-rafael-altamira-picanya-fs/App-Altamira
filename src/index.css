@@ -4934,3 +4934,18 @@ html, body, #root {
  .header.header-altamira-unificada { min-height:80px; padding-block:8px; gap:9px; }
  .header.header-altamira-unificada .escudo-img { width:52px; height:52px; }
 }
+
+/* Selector corporativo: estados coherentes en todas las pantallas, solo en pantalla. */
+@media screen {
+  html body #root .club-select .club-select-trigger { min-height:44px !important; }
+  html body #root .club-select .club-select-trigger > span:first-child { min-width:0; overflow-wrap:anywhere; white-space:normal; }
+  html body #root .club-select .club-select-menu { background:linear-gradient(145deg,#123252,#0b1c31) !important; border:1px solid #caaa35 !important; color:#fff !important; }
+  html body #root .club-select .club-select-menu .club-select-option { min-height:44px !important; white-space:normal !important; overflow-wrap:anywhere; }
+  html body #root .club-select .club-select-menu .club-select-option:not(.is-selected),
+  html body #root .club-select .club-select-menu .club-select-option:not(.is-selected) * { color:#fff !important; -webkit-text-fill-color:#fff !important; }
+  html body #root .club-select .club-select-menu .club-select-option.is-selected { background:#f4d36a !important; border-color:#caaa35 !important; }
+  html body #root .club-select .club-select-menu .club-select-option.is-selected,
+  html body #root .club-select .club-select-menu .club-select-option.is-selected * { color:#102b4e !important; -webkit-text-fill-color:#102b4e !important; }
+  html body #root .club-select .club-select-menu .club-select-option:focus-visible { outline:2px solid #fff !important; outline-offset:-3px; }
+  html body #root .club-select .club-select-trigger:disabled { opacity:.55; cursor:not-allowed; }
+}
