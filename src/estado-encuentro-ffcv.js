@@ -1,7 +1,7 @@
 import { estadoEspecialEncuentroFfcv } from './metadatos-ffcv.js';
 const texto=v=>typeof v==='string'||typeof v==='number'?String(v).trim():'';
 function marcador(v){
- const m=/^(\d{1,2})\s*[-–:]\s*(\d{1,2})$/.exec(texto(v));
+ const m=/^(\d{1,2})\s*[-–—:]\s*(\d{1,2})$/.exec(texto(v));
  return m?Number(m[1])+' - '+Number(m[2]):'';
 }
 /** Separar estado vigente del partido de marcadores que ya no están vigentes. */
