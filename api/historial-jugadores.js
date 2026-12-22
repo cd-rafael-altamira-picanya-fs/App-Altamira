@@ -2336,6 +2336,7 @@ export default async function handler(req, res) {
       if ((requiredByArea[area] || []).some(field => !String(datos[field] || '').trim())) return res.status(400).json({error:'Completa todos los campos obligatorios.'});
       if (area === 'minutos_jugadores' && (!Number.isInteger(Number(datos.minutos)) || !Number.isInteger(Number(datos.duracion)) || Number(datos.minutos)<0 || Number(datos.duracion)<=0 || Number(datos.duracion)>120 || Number(datos.minutos)>Number(datos.duracion))) return res.status(400).json({error:'Los minutos deben estar entre cero y la duración del partido (máximo 120).'});
       if (['cuotas','economia'].includes(area) && (!Number.isFinite(Number(datos.importe)) || Number(datos.importe) <= 0)) return res.status(400).json({error:'Introduce un importe mayor que cero.'});
+      if (['cuotas','economia'].includes(area) && Math.abs(Number(datos.importe)*100-Math.round(Number(datos.importe)*100))>0.00001) return res.status(400).json({error:'El importe admite como máximo dos decimales.'});
       if (['inventario','botiquines'].includes(area) && (!Number.isInteger(Number(datos.cantidad)) || Number(datos.cantidad) < 0)) return res.status(400).json({error:'La cantidad debe ser un número entero igual o superior a cero.'});
       const opcionesPorCampo = {
         'planificacion_temporada.estado':['previsto','en_curso','completado','aplazado'],
