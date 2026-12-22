@@ -2093,13 +2093,13 @@ body { background: linear-gradient(135deg, #edf3fa 0%, #e5edf6 100%) fixed !impo
 .bottom-nav::-webkit-scrollbar { display: none; }
 .bottom-nav .nav-btn {
   position: relative; flex: 0 0 auto; min-width: max-content; min-height: 52px;
-  padding: 10px 22px; border: 0; border-radius: 15px; color: #5b6b7d;
+  padding: 10px 22px; border: 1px solid transparent; border-radius: 15px; color: #dbe5f1;
   background: transparent; display: inline-flex; flex-direction: row;
   align-items: center; justify-content: center; gap: 8px;
   font-size: clamp(15px, 2vw, 21px); font-weight: 600; letter-spacing: 0;
 }
 .bottom-nav .nav-btn svg { width: 19px; height: 19px; }
-.bottom-nav .nav-btn.active { color: #0b223d; background: #f0f2f5; border: 0; box-shadow: none; }
+.bottom-nav .nav-btn.active { color: #f4d36a; background: var(--card-club-blue-mid); border-color: var(--card-club-gold); box-shadow: none; }
 .bottom-nav .nav-btn.active::before { display: none; }
 .container { max-width: 1180px; padding: 26px clamp(16px, 4vw, 52px); }
 .home-hero {
@@ -2140,7 +2140,7 @@ body { background: linear-gradient(135deg, #edf3fa 0%, #e5edf6 100%) fixed !impo
   .header-actions { gap: 4px; }
   .admin-btn { padding: 4px 6px; font-size: 10px; }
   .bottom-nav { gap: 3px; padding: 9px 8px; }
-  .bottom-nav .nav-btn { min-height: 48px; padding: 9px 15px; font-size: 16px; }
+  .bottom-nav .nav-btn { min-height: 48px; padding: 9px 12px; font-size: 14px; }
   .bottom-nav .nav-btn svg { width: 17px; height: 17px; }
   .home-hero { min-height: calc(100svh - 170px); padding: 58px 20px 70px; align-items: flex-start; }
   .home-eyebrow { padding: 9px 15px; letter-spacing: .16em; }
