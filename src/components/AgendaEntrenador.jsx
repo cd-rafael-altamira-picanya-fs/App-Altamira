@@ -1,5 +1,6 @@
 import { auth } from '../firebase';
 import React,{useState} from 'react';
+const confirmarAltamira=mensaje=>new Promise(resolver=>{const detail={tipo:'confirm',mensaje,resolver};window.dispatchEvent(new CustomEvent('altamira-dialogo',{detail}));});
 export default function AgendaEntrenador({sesiones=[],puedeVer=false,categoriasPermitidas=[]}){
  const [categoria,setCategoria]=useState(''),[fechaFiltro,setFechaFiltro]=useState('');
  if(!puedeVer)return null;
@@ -88,7 +89,7 @@ function HerramientasEntrenador({categoriasPermitidas=[]}){
  return h('section',{style:{background:'#142740',color:'#fff',padding:12,border:'1px solid #d4af37',borderRadius:12,marginTop:12,textAlign:'left'}},
   h('h3',{style:{color:'#f4d36a'}},'Gestión de entrenamientos y partidos'),
   h('p',null,'Guarda los cambios para que el cuerpo técnico pueda consultarlos desde otro dispositivo. Registra solo datos de equipo.'),
-  selector('Categoría',categoria,c=>{if(guardando || (pendiente&&!window.confirm('¿Salir de esta categoría sin guardar los cambios?')))return;setRevision(null);setPendiente(false);setSeleccion(c);setMaterial({nombre:'',cantidad:'',estado:'Disponible'});setSesion({fecha:'',hora:'',lugar:'',objetivo:'',previstos:''});setMensaje('');},[['','Seleccionar categoría'],...categorias.map(c=>[c,c])]),
+  selector('Categoría',categoria,async c=>{if(guardando || (pendiente&&!await confirmarAltamira('¿Salir de esta categoría sin guardar los cambios?')))return;setRevision(null);setPendiente(false);setSeleccion(c);setMaterial({nombre:'',cantidad:'',estado:'Disponible'});setSesion({fecha:'',hora:'',lugar:'',objetivo:'',previstos:''});setMensaje('');},[['','Seleccionar categoría'],...categorias.map(c=>[c,c])]),
   !categoria?h('p',null,'Selecciona una categoría autorizada.'):revision===null?h('p',null,mensaje?'Cuaderno no disponible.':'Cargando cuaderno…'):h('fieldset',{disabled:guardando,style:{minWidth:0}},
    boton(guardando?'Guardando…':pendiente?'Guardar cambios pendientes':'Cambios guardados',guardar,guardando||!pendiente),
    panel('Control de material deportivo',
