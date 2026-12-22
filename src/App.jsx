@@ -8836,7 +8836,7 @@ export default function App() {
           if (parcial) errores.push(categoria + ': sin confirmar J' + revision.sinConfirmar.join(', J') + '. Se mantienen los datos disponibles.');
           if (revision.partidos.length) {
             const fusion = fusionarPartidosFfcv(partidosAcumulados, revision.partidos, categoria);
-            if(!fusion.conflictosIdentidad){for(const raw of revision.partidos){if(!raw?.id||raw.estadoFederativoEspecial)continue;const previos=partidosAcumulados.filter(p=>String(p.id)===String(raw.id)&&normalizarCategoria(p.categoria)===normalizarCategoria(categoria)&&p.estado==='por-jugar');const nuevos=fusion.partidos.filter(p=>String(p.id)===String(raw.id)&&normalizarCategoria(p.categoria)===normalizarCategoria(categoria)&&p.estado==='por-jugar'&&!p.estadoFederativoEspecial);if(previos.length!==1||nuevos.length!==1)continue;const previo=previos[0],nuevo=nuevos[0];const cambios=[['fecha','Fecha',fechaOficialFfcv],['hora','Hora',horaOficialFfcv],['pabellon','Pabellón',v=>String(v||'').trim()]].flatMap(([campo,etiqueta,normal])=>{const antes=normal(previo[campo]),despues=normal(raw[campo]);return antes&&despues&&antes!==despues&&normal(nuevo[campo])===despues?[{campo,etiqueta,antes,despues}]:[]});if(cambios.length)cambiosCalendario.push({id:categoria+'|'+raw.id,rival:nuevo.rival,categoria,cambios});}}
+            if(!fusion.conflictosIdentidad){for(const raw of revision.partidos){if(!raw?.id||raw.estadoFederativoEspecial)continue;const previos=partidosAcumulados.filter(p=>String(p.id)===String(raw.id)&&normalizarCategoria(p.categoria)===normalizarCategoria(categoria)&&['por-jugar','pendiente','programado','por disputar','por jugar'].includes(String(p.estado||'').trim().toLowerCase()));const nuevos=fusion.partidos.filter(p=>String(p.id)===String(raw.id)&&normalizarCategoria(p.categoria)===normalizarCategoria(categoria)&&['por-jugar','pendiente','programado','por disputar','por jugar'].includes(String(p.estado||'').trim().toLowerCase())&&!p.estadoFederativoEspecial);if(previos.length!==1||nuevos.length!==1)continue;const previo=previos[0],nuevo=nuevos[0];const cambios=[['fecha','Fecha',fechaOficialFfcv],['hora','Hora',horaOficialFfcv],['pabellon','Pabellón',v=>String(v||'').trim()]].flatMap(([campo,etiqueta,normal])=>{const antes=normal(previo[campo]),despues=normal(raw[campo]);return antes&&despues&&antes!==despues&&normal(nuevo[campo])===despues?[{campo,etiqueta,antes,despues}]:[]});if(cambios.length)cambiosCalendario.push({id:categoria+'|'+raw.id,rival:nuevo.rival,categoria,cambios});}}
 
             partidosAcumulados = fusion.partidos;
             if(fusion.conflictosIdentidad){parcial=true;errores.push(categoria+': '+fusion.conflictosIdentidad+' conflictos de identidad; registros anteriores conservados.');}
@@ -13081,13 +13081,13 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       );
                       const si = validas.filter(v => String(v.estado || '').trim().toLowerCase() === 'si');
                       const no = validas.filter(v => String(v.estado || '').trim().toLowerCase() === 'no');
-                      const categoriaAsistencia = String(pt.categoria || categoriaActiva);
+                      const categoriaAsistencia = String(pt.categoria || categoriaActiva).trim();
                       const generoAsistencia = /♀|valenta|femenina/i.test(categoriaAsistencia) ? '♀' : '♂';
                       const jugadoresCategoriaAsistencia = plantilla.filter(jugador => {
                         if (esRolSinDorsal(jugador?.rol) || !String(jugador?.nombre || '').trim()) return false;
                         const categoriaJugador = String(jugador.categoria || '').trim();
                         const generoJugador = /♀|valenta|femenina/i.test(categoriaJugador) ? '♀' : '♂';
-                        return normalizarCategoria(categoriaJugador) === normalizarCategoria(categoriaAsistencia==='Copa Valenta ♀'?'Promoción Valenta ♀':categoriaAsistencia) &&
+                        return normalizarCategoria(categoriaJugador) === normalizarCategoria(normalizarCategoria(categoriaAsistencia)==='copa valenta'?'Promoción Valenta ♀':categoriaAsistencia) &&
                           generoJugador === generoAsistencia;
                       });
                       const normalizarNombreRespuesta = nombre => String(nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLocaleLowerCase('es').replace(/\s+/g, ' ');
@@ -13996,7 +13996,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             </div>
             {vistaPremios!=='inicio'&&<div className="premios-no-print" style={{margin:'10px 0',display:'grid',gap:8}}>
               <button type="button" className="premios-menu-accion" onClick={()=>abrirVistaPremios('inicio')}>← Volver a Hall of Fame</button>
-              <h3 style={{color:'#102b4e',margin:'4px 0',textAlign:'center'}}>{titulosVistaPremios[vistaPremios]}</h3>
+              <h3 style={{color:'#f4d36a',background:'#132744',borderRadius:8,padding:'6px 8px',margin:'4px 0',textAlign:'center',overflowWrap:'anywhere'}}>{titulosVistaPremios[vistaPremios]}</h3>
             </div>}
             <React.Suspense fallback={<IndicadorCarga texto="Cargando Hall of Fame…"/>}>
               {['inicio','premios-misiones','premios-familia'].includes(vistaPremios)&&<PremiosHallOfFame temporada={medallasDatos.temporadaActual} vista={vistaPremios} onNavegar={abrirVistaPremios} puedeGestionar={gestionPremiosVisible}/>}
