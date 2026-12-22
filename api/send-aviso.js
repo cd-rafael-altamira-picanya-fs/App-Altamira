@@ -217,6 +217,28 @@ export default async function handler(req, res) {
       return res.status(resultado.ok?200:resultado.error?500:409).json(resultado.ok?{ok:true}:{error:resultado.error||'Recordatorio no disponible.',motivo:resultado.motivo});
     }
 
+    if (req.body?.accion === 'publicar_cambio_partido') {
+      const proyecto = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || '{}').project_id;
+      if (proyecto !== 'altamira-pruebas' || process.env.VERCEL_ENV !== 'preview' || process.env.VERCEL_GIT_COMMIT_REF !== 'pruebas' || !esGestionCompartida(sesionGestion.profileId)) return res.status(403).json({error:'Publicación limitada a gestión de pruebas.'});
+      const id=req.body.id;
+      if(typeof id!=='string'||!/^cambio_[a-f0-9]{64}$/.test(id))return res.status(400).json({error:'Identificador no válido.'});
+      const pendiente=adminDb.collection('avisos_cambios_pendientes').doc(id);
+      const aviso=adminDb.collection('avisos').doc(id);
+      const resultado=await adminDb.runTransaction(async tx=>{
+        const p=await tx.get(pendiente), existente=await tx.get(aviso);
+        if(!p.exists)return 'no_existe';
+        if(p.data().estado==='publicado'&&existente.exists)return 'duplicado';
+        if(p.data().estado!=='pendiente_revision'||existente.exists)return 'conflicto';
+        const {categoria,titulo,mensaje}=p.data();
+        if(![categoria,titulo,mensaje].every(v=>typeof v==='string'&&v.trim()))return 'conflicto';
+        tx.create(aviso,{categoria,titulo,mensaje,urgente:false,autor:sesionGestion.nombre,rolAutor:sesionGestion.rol,createdAt:FieldValue.serverTimestamp()});
+        tx.update(pendiente,{estado:'publicado',publicadoPor:decoded.uid,publicadoEn:FieldValue.serverTimestamp()});
+        return 'publicado';
+      });
+      if(!['publicado','duplicado'].includes(resultado))return res.status(409).json({error:'Aviso no disponible para publicar.'});
+      return res.status(200).json({ok:true,avisoId:id,duplicado:resultado==='duplicado'});
+    }
+
     if (req.body?.accion === 'listar_cambios_pendientes') {
       const proyecto = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || '{}').project_id;
       if (proyecto !== 'altamira-pruebas' || process.env.VERCEL_ENV !== 'preview' || process.env.VERCEL_GIT_COMMIT_REF !== 'pruebas' || !esGestionCompartida(sesionGestion.profileId)) return res.status(403).json({error:'Consulta limitada a gestión de pruebas.'});
