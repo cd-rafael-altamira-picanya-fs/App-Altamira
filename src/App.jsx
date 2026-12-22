@@ -9378,6 +9378,7 @@ export default function App() {
     }
   }, []);
 
+  const cargaDatosEnCursoRef = useRef(false);
   const cargarDatosUnaVez = useCallback(async (forzar = false, incluirPerfiles = false) => {
     const ahora = Date.now();
     const ultimaSync = Number(localStorage.getItem('cdra_last_sync_at') || '0');
@@ -9391,6 +9392,8 @@ export default function App() {
       return;
     }
 
+    if (cargaDatosEnCursoRef.current) return;
+    cargaDatosEnCursoRef.current = true;
     setRefrescandoDatos(true);
     try {
       const peticiones = [
@@ -9449,6 +9452,7 @@ export default function App() {
     } catch {
       setFirebaseOk(false);
     } finally {
+      cargaDatosEnCursoRef.current = false;
       setRefrescandoDatos(false);
     }
   }, [cargarPerfilesSiToca, dispararNotificacionMovilAviso]);
