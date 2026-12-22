@@ -14110,7 +14110,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 </div>
                 <div className="card" style={{padding:13,background:'#fff',color:'#111827'}}>
                   <strong>Desglose por tipo de premio</strong>
-                  {familiaOrden.length ? <div style={{display:'grid',gap:7,marginTop:9}}>{familiaOrden.map(([familia,total])=><div key={familia} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) auto',gap:8,fontSize:12}}><span>{familia}</span><strong>{total}</strong></div>)}</div> : <p style={{fontSize:11,color:'#64748b'}}>Todavía no hay estadísticas disponibles.</p>}
+                  {familiaOrden.length ? <div style={{display:'grid',gap:7,marginTop:9}}>{familiaOrden.map(([familia,total])=><div key={familia} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) auto',gap:8,fontSize:12}}><span>{familia}</span><strong>{total}</strong></div>)}</div> : <p style={{fontSize:11,color:'#cbd5e1'}}>Todavía no hay estadísticas disponibles.</p>}
                   <div style={{height:1,background:'#e2e8f0',margin:'10px 0'}}/>
                   <strong style={{fontSize:12}}>Reconocimientos por temporada</strong>
                   {temporadaOrden.length ? <div style={{display:'grid',gap:6,marginTop:8}}>{temporadaOrden.map(([temporada,total])=><div key={temporada} style={{display:'flex',justifyContent:'space-between',fontSize:11}}><span>{temporada}</span><strong>{total}</strong></div>)}</div> : <p style={{fontSize:11,color:'#64748b'}}>Sin temporadas registradas.</p>}
