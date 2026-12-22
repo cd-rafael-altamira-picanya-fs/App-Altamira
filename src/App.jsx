@@ -13072,7 +13072,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                           return [];
                         }
                       })();
-                      const validas = Object.entries(pt?.asistencia && typeof pt.asistencia === 'object' ? pt.asistencia : {}).map(([actorKey, respuesta]) => ({ ...respuesta, actorKey, estado: String(respuesta?.estado || '').trim().toLowerCase() })).filter(v =>
+                      const validas = Object.entries(pt?.asistencia && typeof pt.asistencia === 'object' ? pt.asistencia : {}).map(([actorKey, respuesta]) => ({ ...respuesta, actorKey, estado: String(respuesta?.estado || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase() })).filter(v =>
                         v && typeof v === 'object' &&
                         ['si', 'no'].includes(String(v.estado || '').trim().toLowerCase())
                       );
@@ -13087,7 +13087,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                         return normalizarCategoria(categoriaJugador) === normalizarCategoria(categoriaAsistencia==='Copa Valenta ♀'?'Promoción Valenta ♀':categoriaAsistencia) &&
                           generoJugador === generoAsistencia;
                       });
-                      const normalizarNombreRespuesta = nombre => String(nombre || '').trim().toLocaleLowerCase('es');
+                      const normalizarNombreRespuesta = nombre => String(nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLocaleLowerCase('es').replace(/\s+/g, ' ');
                       const coincideRespuesta = (jugador,respuesta) => {
                         const uid = String(jugador.authUid || jugador.uid || '');
                         if (uid && String(respuesta.actorKey || '').startsWith('uid:')) return respuesta.actorKey === 'uid:'+uid;
