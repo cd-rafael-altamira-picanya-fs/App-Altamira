@@ -1,4 +1,4 @@
-const CACHE_NAME = "altamira-fs-cache-v4";
+const CACHE_NAME = "altamira-fs-cache-v5";
 const ARCHIVOS_BASE = [
   "/",
   "/index.html",
@@ -10,8 +10,13 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(ARCHIVOS_BASE))
-      .catch(() => Promise.resolve())
+      .then(async (cache) => {
+        await cache.addAll(ARCHIVOS_BASE);
+        const pagina = await cache.match("/index.html");
+        const html = await pagina.text();
+        const recursos = [...html.matchAll(/(?:src|href)=["'](\/assets\/[^"'?#]+\.(?:js|css))["']/g)];
+        await cache.addAll([...new Set(recursos.map(coincidencia => coincidencia[1]))]);
+      })
   );
   self.skipWaiting();
 });
@@ -23,7 +28,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key !== CACHE_NAME)
+            .filter((key) => key.startsWith("altamira-fs-cache-") && key !== CACHE_NAME)
             .map((key) => caches.delete(key))
         )
       )
@@ -71,6 +76,8 @@ self.addEventListener("fetch", (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(request))
+      .catch(async () => (await caches.match(request)) ||
+        (request.mode === "navigate" && await caches.match("/index.html")) ||
+        Response.error())
   );
 });
