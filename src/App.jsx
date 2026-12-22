@@ -13945,7 +13945,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               {vistaPremios==='premios-gestion'&&gestionPremiosVisible&&<VidaAltamira key={String(perfil.gestionProfileId)+'-'+medallasDatos.temporadaActual} temporadaActual={medallasDatos.temporadaActual} gestion plantilla={plantilla} partidos={partidosLista}/>}
             </React.Suspense>
 
-            {vistaPremios==='premios-palmares'&&<React.Suspense fallback={<p>Cargando palmarés…</p>}><PalmaresAltamira key={medallasDatos.temporadaActual+'-'+String(perfil?.gestionProfileId||'jugador')} temporadaActual={medallasDatos.temporadaActual} puedeGestionar={gestionPremiosVisible}/></React.Suspense>}
+            {vistaPremios==='premios-palmares'&&<React.Suspense fallback={<p role="status">Cargando palmarés…</p>}><PalmaresAltamira key={medallasDatos.temporadaActual+'-'+String(perfil?.gestionProfileId||'jugador')} temporadaActual={medallasDatos.temporadaActual} puedeGestionar={gestionPremiosVisible}/></React.Suspense>}
 
             {vistaPremios==='premios-gestion' && gestionPremiosVisible && !medallasCargando && <div className="card" style={{padding:14,marginTop:12,background:'#102b55',color:'#fff'}}>
               <strong style={{color:'#f4d36a'}}>Resumen de reconocimientos cargados</strong>
@@ -17232,9 +17232,9 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
       {['superacion','progreso-temporada','jugador-regular','mejor-companero'].map((id,i)=><div key={id} style={{padding:'6px 0',borderBottom:'1px solid #547092'}}>{['Superación','Progreso deportivo','Regularidad','Compañerismo'][i]} · {registrosTemporada.filter(p=>p.medallaId===id).length} reconocimientos</div>)}
       <small>Estos méritos no constituyen una puntuación ni garantizan la distinción. No se generan premios automáticos.</small>
     </article>}
-    {estado.vinculado&&<React.Suspense fallback={<p>Cargando vida deportiva…</p>}><VidaAltamira key={uid+'-'+temporada} temporadaActual={temporada} plantilla={plantillaCarnet} categoriaPropia={plantillaCarnet?.find(j=>String(j.id)===String(estado.jugadorId))?.categoria||''} jugadorIdPropio={estado.jugadorId}/></React.Suspense>}
-    {estado.vinculado&&<React.Suspense fallback={<p>Cargando archivo de récords…</p>}><RecordsAltamira key={uid+'-'+temporada} temporadaActual={temporada} soloPropio/></React.Suspense>}
-    {estado.vinculado&&<React.Suspense fallback={<p>Cargando retos…</p>}><RetosTecnicos key={uid+'-'+temporada} temporada={temporada} soloPropio/></React.Suspense>}
+    {estado.vinculado&&<React.Suspense fallback={<p role="status">Cargando vida deportiva…</p>}><VidaAltamira key={uid+'-'+temporada} temporadaActual={temporada} plantilla={plantillaCarnet} categoriaPropia={plantillaCarnet?.find(j=>String(j.id)===String(estado.jugadorId))?.categoria||''} jugadorIdPropio={estado.jugadorId}/></React.Suspense>}
+    {estado.vinculado&&<React.Suspense fallback={<p role="status">Cargando archivo de récords…</p>}><RecordsAltamira key={uid+'-'+temporada} temporadaActual={temporada} soloPropio/></React.Suspense>}
+    {estado.vinculado&&<React.Suspense fallback={<p role="status">Cargando retos…</p>}><RetosTecnicos key={uid+'-'+temporada} temporada={temporada} soloPropio/></React.Suspense>}
     {estado.cargando?<p>Cargando reconocimientos…</p>:estado.error?<p>{estado.error}</p>:!estado.vinculado?<p>Solicita a Directiva la vinculación de tu ficha deportiva.</p>:<React.Suspense fallback={<p>Cargando trofeos…</p>}><PremiosPanelComplementario soloVitrina registros={estado.registros} partidosPremios={partidos} obtenerActaPremio={respaldo} detallesGolesPremios={detalles} mostrarAvisoClub={mensaje=>avisarDialogoAltamira(mensaje)}/></React.Suspense>}
   </section></>;
 }
