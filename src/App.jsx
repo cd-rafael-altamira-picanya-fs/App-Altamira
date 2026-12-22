@@ -8310,7 +8310,7 @@ export default function App() {
     <div className="card form-box altamira-asistencia-premium" style={{marginTop:12,border:'1px solid rgba(202,170,53,.4)'}}>
       <div className="info-card-title"><Calendar size={17}/> Registro de asistencia real</div>
       <p className="info-card-sub">El entrenador o Directiva marca quién acudió y quién faltó. Las respuestas de disponibilidad «Asisto / No asisto» no se cuentan como asistencia real.</p>
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:9,marginTop:10}}>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 150px),1fr))',gap:9,marginTop:10}}>
         <label style={{display:'grid',gap:5,color:'#fff',fontSize:13}}>Tipo de sesión
           <ClubSelect value={tipoSesionAsistencia} onChange={e=>{setTipoSesionAsistencia(e.target.value);setTituloSesionAsistencia(e.target.value==='partido'?'Partido':'Entrenamiento');setMarcasSesionAsistencia({});}} style={{width:'100%',padding:10,borderRadius:9}}>
             <option value="entrenamiento">Entrenamiento</option><option value="partido">Partido</option>
@@ -14025,7 +14025,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 <span className="premios-texto-dorado" style={{color:'#f4d36a',fontWeight:900,fontSize:13}}>{medallasDatos.salonFama.length} históricos</span>
               </div>
               {medallasDatos.salonFama.length ? (
-                <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))',gap:9,marginTop:13}}>
+                <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 210px),1fr))',gap:9,marginTop:13}}>
                   {medallasDatos.salonFama.map(j=>{
                     const premios = (Array.isArray(j.reconocimientos) ? j.reconocimientos : []).filter(p=>p&&!p.archivado&&!p.retirado&&!p.privado&&p.visible!==false);
                     return <article key={j.jugadorId} className="altamira-salon-fama-ficha" onClick={abrirFichaDesdeTarjeta} style={{background:'rgba(255,255,255,.97)',color:'#111827',borderRadius:11,padding:12,border:'1px solid rgba(202,170,53,.65)',minWidth:0}}>
@@ -14101,7 +14101,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               return <section style={{marginTop:14,display:'grid',gap:10}}>
                 <div className="card" style={{padding:13,background:'radial-gradient(circle at 85% 15%, rgba(244,211,106,.16), transparent 35%), linear-gradient(135deg,#1d4778 0%,#102b55 68%,#091d37 100%)',border:'1px solid rgba(202,170,53,.65)',color:'#fff'}}>
                   <strong className="premios-texto-dorado" style={{color:'#f4d36a'}}>📊 Resumen estadístico de premios</strong>
-                  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(115px,1fr))',gap:8,marginTop:10}}>
+                  <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 115px),1fr))',gap:8,marginTop:10}}>
                     <div style={{background:'rgba(255,255,255,.1)',borderRadius:9,padding:9}}><span style={{fontSize:10,color:'#dbeafe'}}>Reconocimientos</span><strong style={{display:'block',fontSize:22,color:'#fff'}}>{premiosActivos.length}</strong></div>
                     <div style={{background:'rgba(255,255,255,.1)',borderRadius:9,padding:9}}><span style={{fontSize:10,color:'#dbeafe'}}>Jugadores premiados</span><strong style={{display:'block',fontSize:22,color:'#fff'}}>{jugadores.size}</strong></div>
                     <div style={{background:'rgba(255,255,255,.1)',borderRadius:9,padding:9}}><span style={{fontSize:10,color:'#dbeafe'}}>Premio más concedido</span><strong className="premios-texto-dorado" style={{display:'block',fontSize:12,color:'#f4d36a',marginTop:5}}>{tipoTop?tipoTop[0]+' · '+tipoTop[1]:'Aún sin datos'}</strong></div>
@@ -14229,7 +14229,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   </button>
                   {mostrarPremiosRetirados && (
                     retirados.length ? (
-                      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(190px,1fr))',gap:8,marginTop:10}}>
+                      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 190px),1fr))',gap:8,marginTop:10}}>
                         {retirados.map(m => {
                           const info=CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId)||{nombre:m.titulo||'Reconocimiento',icono:'🏅'};
                           return (
@@ -14272,7 +14272,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 (medallasCategoria==='todo' || normalizarCategoria(m.categoria)===normalizarCategoria(medallasCategoria))
               ).sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')));
               return lista.length ? (
-                <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(145px,1fr))',gridAutoRows:'1fr',alignItems:'stretch',gap:9}}>
+                <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 145px),1fr))',gridAutoRows:'1fr',alignItems:'stretch',gap:9}}>
                   {lista.map(m=>{
                     const info=CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId)||{nombre:m.titulo||'Reconocimiento',icono:'🏅',familia:'Especial'};
                     return <article key={m.id} className="card medallas-galeria-tarjeta" onClick={abrirFichaDesdeTarjeta} style={{padding:11,border:'1px solid rgba(202,170,53,.45)',background:'#ffffff',color:'#000000',display:'flex',flexDirection:'column',height:'100%',boxSizing:'border-box'}}>
@@ -15236,7 +15236,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       {titulo:'Avisos sin leer en esta cuenta',n:resumenPanelDirectiva.avisosSinLeer,color:'#93c5fd'}
                     ].map(x=><div key={x.titulo} style={{display:'flex',justifyContent:'space-between',gap:8,padding:'6px 0'}}><span>{x.titulo}</span><strong style={{color:x.n?x.color:'#86efac'}}>{x.n}</strong></div>)}
                     <h5 style={{color:'#f4d36a'}}>Consultar alertas por apartado</h5>
-                    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:8}}>
+                    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 130px),1fr))',gap:8}}>
                       {[
                         ['directiva-tareas','Tareas y plazos'],
                         ['directiva-documentos','Documentación'],
@@ -15375,7 +15375,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     <button type="button" className="btn-secondary" onClick={()=>setPerfilSubtab('directiva-tareas')}>Consultar tareas de Directiva</button>
                   </details>
                   {resumenPanelDirectiva.equipos.length ? (
-                    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(145px,1fr))',gap:8,marginTop:10}}>
+                    <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 145px),1fr))',gap:8,marginTop:10}}>
                       {resumenPanelDirectiva.equipos.map(([categoria,cantidad]) => (
                         <div key={categoria} style={{padding:'9px 11px',borderRadius:10,background:'rgba(255,255,255,.06)'}}>
                           <strong style={{display:'block',color:'#f4d36a'}}>{cantidad}</strong>
@@ -15601,7 +15601,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                         <label style={{display:'grid',gap:5,color:'#111',fontSize:13}}>Descripción
                           <textarea maxLength={1000} rows={3} value={nuevaTareaDirectiva.descripcion} onChange={e=>setNuevaTareaDirectiva(v=>({...v,descripcion:e.target.value}))} placeholder="Detalles, notas o pasos que hay que realizar…" style={{width:'100%',padding:10,borderRadius:8,boxSizing:'border-box',resize:'vertical',color:'#111',background:'#fff'}}/>
                         </label>
-                        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(145px,1fr))',gap:9}}>
+                        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 145px),1fr))',gap:9}}>
                           <label style={{display:'grid',gap:5,color:'#111',fontSize:13}}>Responsable
                             <input maxLength={100} value={nuevaTareaDirectiva.responsable} onChange={e=>setNuevaTareaDirectiva(v=>({...v,responsable:e.target.value}))} list="responsables-tareas-directiva" placeholder="Persona encargada" style={{width:'100%',padding:10,borderRadius:8,boxSizing:'border-box',color:'#111',background:'#fff'}}/>
                             <datalist id="responsables-tareas-directiva">{Array.from(new Set(tareasDirectiva.map(t=>String(t.responsable||'').trim()).filter(Boolean))).sort((a,b)=>a.localeCompare(b,'es')).map(nombre=><option key={nombre} value={nombre}/>)}</datalist>
@@ -15705,7 +15705,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                             <label>Detalle *
                               <textarea className="directiva-area-field" required rows={4} maxLength={1500} value={formSeguimientoJugador.detalle} onChange={e=>setFormSeguimientoJugador(v=>({...v,detalle:e.target.value}))} placeholder="Anota información objetiva y necesaria para el seguimiento del jugador."/>
                             </label>
-                            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(140px,1fr))',gap:9}}>
+                            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 140px),1fr))',gap:9}}>
                               <label>Fecha
                                 <ClubDate className="directiva-area-field" required  value={formSeguimientoJugador.fecha} onChange={e=>setFormSeguimientoJugador(v=>({...v,fecha:e.target.value}))}/>
                               </label>
