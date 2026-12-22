@@ -289,7 +289,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true,codigoEnviado:true});
     }
 
-    const codigo = limpiar(body.codigo, 6);
+    const codigo = String(body.codigo ?? '').trim();
     if (!/^\d{6}$/.test(codigo)) return res.status(400).json({error:'Introduce el código de 6 cifras que hemos enviado a tu correo.'});
 
     const rateRef = db.collection('solicitudes_colaboradores_limites').doc(ipHash);
