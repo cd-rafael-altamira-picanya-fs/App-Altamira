@@ -14,3 +14,22 @@ export async function obtenerTokenPushPruebas(auth, registration) {
   if (!(await isSupported())) throw new Error('Este navegador no admite notificaciones push.');
   return getToken(getMessaging(auth.app), { vapidKey: VAPID_PUBLICA, serviceWorkerRegistration: registration });
 }
+
+export async function registrarPushPruebas(auth, preferencia) {
+  if (location.hostname !== 'app-altamira-fuj8-git-pruebas-app-altamira.vercel.app' ||
+      auth?.app?.options?.projectId !== 'altamira-pruebas' ||
+      !auth.currentUser?.emailVerified || !['todas','urgentes'].includes(preferencia))
+    throw new Error('Registro push no disponible en esta sesión.');
+  if (!('serviceWorker' in navigator) || Notification.permission !== 'granted')
+    throw new Error('Activa los permisos de notificaciones primero.');
+  const usuario = auth.currentUser;
+  const registration = await navigator.serviceWorker.register('/altamira-push-sw.js', {scope:'/'});
+  const token = await obtenerTokenPushPruebas(auth, registration);
+  if (!token || auth.currentUser !== usuario) throw new Error('Sesión cambiada o dispositivo no disponible.');
+  const respuesta = await fetch('/api/dispositivos-push', {
+    method:'POST', headers:{'Content-Type':'application/json',Authorization:'Bearer '+await usuario.getIdToken()},
+    body:JSON.stringify({accion:'registrar',token,preferencia})
+  });
+  if (!respuesta.ok) throw new Error('Registro push no confirmado por el servidor.');
+  return true;
+}
