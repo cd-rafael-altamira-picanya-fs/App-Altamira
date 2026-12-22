@@ -201,7 +201,7 @@ export async function prepararConfirmacionFamiliar(db, auth, {perfilId,solicitud
     if (!v || v.jugadorUid === cuenta.uid || previo.exists) return false;
     tx.create(ref,{...v,authUid:cuenta.uid,correo:correoNormalizado(cuenta.email),estado:'pendiente_aceptacion',
       hashCodigo:hashCodigo(codigo),caducaEnMs:Date.now()+86400000,creadoPor:actorUid,creadoEn:FieldValue.serverTimestamp()});
-    tx.create(db.collection('auditoria_seguridad').doc(),{actorUid,actorProfileId:actorPerfil,action:deportivo?'preparar_confirmacion_deportiva_familiar':'preparar_confirmacion_cuotas_familiar',resource:ref.parent.id,resourceId:perfilId,createdAt:FieldValue.serverTimestamp()});
+    tx.create(db.collection('auditoria_seguridad').doc(),{actorUid,actorProfileId:actorPerfil,action:deportivo?'preparar_confirmacion_deportiva_familiar':'preparar_confirmacion_cuotas_familiar',resource:deportivo?'deporte_destinatarios_familiares_privados':'cuotas_destinatarios_familiares_privados',resourceId:perfilId,createdAt:FieldValue.serverTimestamp()});
     return true;
   });
   return ok ? {ok:true,codigo} : {ok:false};
@@ -217,7 +217,7 @@ export async function aceptarConfirmacionFamiliar(db, auth, {perfilId,uid,codigo
     const v = await leerVinculoFamiliar(tx,db,perfilId,p.solicitudId,deportivo);
     if (!v || Object.keys(v).some(k=>v[k]!==p[k])) return false;
     tx.update(ref,{estado:'confirmada',hashCodigo:null,aceptadaEn:FieldValue.serverTimestamp()});
-    tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:uid,action:deportivo?'aceptar_confirmacion_deportiva_familiar':'aceptar_confirmacion_cuotas_familiar',resource:ref.parent.id,resourceId:perfilId,createdAt:FieldValue.serverTimestamp()});
+    tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:uid,action:deportivo?'aceptar_confirmacion_deportiva_familiar':'aceptar_confirmacion_cuotas_familiar',resource:deportivo?'deporte_destinatarios_familiares_privados':'cuotas_destinatarios_familiares_privados',resourceId:perfilId,createdAt:FieldValue.serverTimestamp()});
     return true;
   });
   return {ok};
