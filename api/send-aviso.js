@@ -233,6 +233,7 @@ export default async function handler(req, res) {
         estado: 'enviando',
         avisoId,
         autorUid: decoded.uid,
+        destinatariosConfirmados: 0,
         actualizadoEn: FieldValue.serverTimestamp()
       }, { merge: true });
       return true;
@@ -264,6 +265,7 @@ export default async function handler(req, res) {
     for (let i = 0; i < destinatarios.length; i += 90) {
       lotes.push(destinatarios.slice(i, i + 90));
     }
+    let destinatariosConfirmados = 0;
     for (const lote of lotes) {
       const raw = crearMensajeRaw({
         usuario, destinatarios: lote, titulo, mensaje, urgente,
@@ -271,6 +273,8 @@ export default async function handler(req, res) {
       });
       envioIniciado = true;
       await enviarPorGmail(accessToken, raw);
+      destinatariosConfirmados += lote.length;
+      await envioRef.set({ destinatariosConfirmados, actualizadoEn: FieldValue.serverTimestamp() }, { merge: true });
     }
 
     await envioRef.set({
