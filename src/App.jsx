@@ -16987,9 +16987,10 @@ function VitrinaPersonalAltamira({uid,partidos,respaldo,detalles,perfilCarnet,te
       texto('CARNET DIGITAL DE JUGADOR',310,34,'#f4d36a');
       let foto=null;
       if(perfil.foto){try{const url=new URL(perfil.foto,location.origin);if(url.origin===location.origin||/^data:image\/(png|jpeg|webp);base64,/i.test(perfil.foto))foto=await cargar(perfil.foto);}catch{}}
-      ctx.save();ctx.beginPath();ctx.arc(450,445,100,0,Math.PI*2);ctx.clip();ctx.fillStyle='#193c65';ctx.fillRect(350,345,200,200);
-      if(foto){const lado=Math.min(foto.width,foto.height);ctx.drawImage(foto,(foto.width-lado)/2,(foto.height-lado)/2,lado,lado,350,345,200,200);}else{ctx.fillStyle='#8199b7';ctx.beginPath();ctx.arc(450,410,36,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(450,530,76,Math.PI,0);ctx.fill();}
-      ctx.restore();ctx.beginPath();ctx.arc(450,445,100,0,Math.PI*2);ctx.stroke();
+      ctx.save();ctx.beginPath();ctx.arc(300,445,100,0,Math.PI*2);ctx.clip();ctx.fillStyle='#193c65';ctx.fillRect(200,345,200,200);
+      if(foto){const lado=Math.min(foto.width,foto.height);ctx.drawImage(foto,(foto.width-lado)/2,(foto.height-lado)/2,lado,lado,200,345,200,200);}else{ctx.fillStyle='#8199b7';ctx.beginPath();ctx.arc(300,410,36,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(300,530,76,Math.PI,0);ctx.fill();}
+      ctx.restore();ctx.beginPath();ctx.arc(300,445,100,0,Math.PI*2);ctx.stroke();
+      ctx.save();ctx.translate(590,345);ctx.scale(1.35,1.35);ctx.fillStyle='#204b78';ctx.strokeStyle='#f4d36a';ctx.lineWidth=3;ctx.lineJoin='round';const camiseta=new Path2D('M47 13L16 32L4 57L29 69L38 53V126H102V53L111 69L136 57L124 32L93 13Q70 32 47 13Z');ctx.fill(camiseta);ctx.stroke(camiseta);ctx.strokeStyle='#d4af37';ctx.stroke(new Path2D('M47 13Q70 49 93 13M38 119H102'));ctx.strokeStyle='#37608b';ctx.lineWidth=5;ctx.stroke(new Path2D('M51 47V111M89 47V111'));ctx.fillStyle='#f4d36a';ctx.font='bold 39px sans-serif';ctx.fillText(/^\\d{1,2}$/.test(String(perfil.dorsal??''))?String(perfil.dorsal):'—',70,93);ctx.restore();
       texto(perfil.nombre||'Nombre pendiente',610,42,'#f4d36a');texto(perfil.categoria||'Categoría pendiente',670);texto('Dorsal: '+(perfil.dorsal??'Sin asignar'),730);
       texto(numeroCarnet.numero,790,30,'#f4d36a');texto('Temporada '+temporadaCarnet+' · hasta '+finCarnet,850,27);
       texto(estado.altaClub===true?'Alta en plantilla confirmada al descargar':'Alta pendiente de confirmar',910,28);
