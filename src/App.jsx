@@ -13459,9 +13459,9 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                         <div style={{display:'flex',justifyContent:'center',marginBottom:8}}><button type="button" className="btn-rsvp" onClick={()=>{setCalendarioMesVisible(new Date(hoy.getFullYear(),hoy.getMonth(),1));setCalendarioDiaSeleccionado(claveFechaCalendario(hoy));}}>Hoy</button></div>
                         <div style={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:10,marginBottom:10,fontSize:12}}><span style={{flexBasis:'100%',textAlign:'center'}}>Actividades pendientes del mes</span>{['partido','entrenamiento','evento'].map(tipo=><span key={tipo} style={{color:colorTipoAgenda({tipoAgenda:tipo})}}>{resumenMesCalendario.filter(item=>item.tipoAgenda===tipo).length} {tipo==='partido'?'Partidos':tipo==='entrenamiento'?'Entrenamientos':'Eventos'}</span>)}</div>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
-                          <button type="button" className="btn-rsvp" aria-label="Mes anterior" disabled={calendarioMesVisible <= mesMinimoCalendario} onClick={() => cambiarMesCalendario(-1)} style={{ minWidth: 42 }}>‹</button>
+                          <button type="button" className="btn-rsvp" aria-label="Mes anterior" title="Mes anterior" disabled={calendarioMesVisible <= mesMinimoCalendario} onClick={() => cambiarMesCalendario(-1)} style={{ minWidth: 42 }}>‹</button>
                           <strong style={{ color: '#f4d36a', textTransform: 'capitalize', textAlign: 'center' }}>{calendarioMesVisible.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}</strong>
-                          <button type="button" className="btn-rsvp" aria-label="Mes siguiente" onClick={() => cambiarMesCalendario(1)} style={{ minWidth: 42 }}>›</button>
+                          <button type="button" className="btn-rsvp" aria-label="Mes siguiente" title="Mes siguiente" onClick={() => cambiarMesCalendario(1)} style={{ minWidth: 42 }}>›</button>
                         </div>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 4, marginBottom: 5 }}>
                           {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((dia, indice) => (
