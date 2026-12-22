@@ -8845,6 +8845,25 @@ export default function App() {
 
       setPartidosLista(partidosAcumulados);
       if(cambiosCalendario.length)setAvisosCambiosCalendario(prev=>{const firma=a=>JSON.stringify([a.id,a.cambios.map(c=>[c.campo,c.antes,c.despues])]);const fechaDeteccion=new Date().toISOString();const nuevos=cambiosCalendario.map(a=>({...a,fechaDeteccion}));const vistos=new Set();return [...nuevos,...prev].filter(a=>{const f=firma(a);if(vistos.has(f))return false;vistos.add(f);return true;}).slice(0,100);});
+      // Preparar avisos de cambios confirmados con identidad estable, sin envío externo.
+      if (firebaseOk && auth.currentUser && ['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) && globalThis.crypto?.subtle) {
+        for (const cambio of cambiosCalendario) {
+          try {
+            if (!CATEGORIAS_CLUB.includes(cambio.categoria)) continue;
+            const firma = JSON.stringify([cambio.id,cambio.cambios.map(c=>[c.campo,c.antes,c.despues])]);
+            const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(firma));
+            const id = 'cambio_'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+            await setDoc(doc(db,'avisos_cambios_pendientes',id),{
+              categoria:cambio.categoria,
+              titulo:'Cambio de encuentro: '+(cambio.rival||'Altamira'),
+              mensaje:cambio.cambios.map(c=>c.etiqueta+': '+c.antes+' → '+c.despues).join('\n'),
+              encuentroId:cambio.id
+            },{merge:true});
+          } catch (error) {
+            errores.push('No se pudo registrar un aviso de cambio: '+(error?.message||'Error'));
+          }
+        }
+      }
       let falloCalendario = false;
       try { localStorage.setItem(CLAVE_PARTIDOS_LOCAL, JSON.stringify(partidosAcumulados.map(({asistencia,...partido})=>partido))); }
       catch { falloCalendario = true; }
