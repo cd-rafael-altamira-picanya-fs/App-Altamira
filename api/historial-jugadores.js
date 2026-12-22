@@ -2261,7 +2261,8 @@ export default async function handler(req, res) {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({ error: user.error });
       if (!esGestionCompartida(user.management?.profileId)) return res.status(403).json({ error: 'Solo Directiva puede consultar estas tareas.' });
-      const snap = await db.collection('tareas_directiva').limit(300).get();
+      const snap = await db.collection('tareas_directiva').limit(301).get();
+      if (snap.size > 300) return res.status(409).json({error:'Hay más de 300 tareas; no se puede mostrar un listado completo.'});
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'consultar_tareas_directiva', resource:'tareas_directiva', resourceId:'listado' });
       const tareas = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => {
         const fechaA = String(a.fechaLimite || '9999-12-31');
