@@ -10757,7 +10757,23 @@ export default function App() {
     // Se recorren también las actas de categorías anteriores: el jugador
     // conserva sus goles al cambiar de categoría. Solo se atribuyen si el
     // nombre del acta identifica inequívocamente una ficha de la categoría actual.
-    const listaPartidos = partidosEstadisticos;
+    // Priorizar las actas oficiales del mismo archivo que alimenta el Top 5.
+    const porActaRanking = new Map();
+    const categoriasRanking = {benjamin:'Benjamín',alevin:'Alevín',juvenil:'Juvenil',valenta:'Promoción Valenta',copa:'Copa Valenta'};
+    for (const [clave, jornada] of Object.entries(resultadosFfcv || {})) {
+      const cat = categoriasRanking[clave.split('-')[0]];
+      if (!cat) continue;
+      for (const p of jornada?.partidos || []) {
+        if (!p.codActa || p.fuenteActa !== 'Acta oficial FFCV') continue;
+        const candidato = {...p,categoria:cat};
+        const goles = golesParaEstadisticas(candidato);
+        if (!goles || !ladoAltamiraParaPodio(candidato)) continue;
+        const id = normalizarCategoria(cat)+'|'+String(p.codActa);
+        const anterior = porActaRanking.get(id);
+        if (!anterior || String(p.actaConsultadaEn || '') >= String(anterior.actaConsultadaEn || '')) porActaRanking.set(id,{...candidato,goleadores:goles,goleadoresContrastadosFfcv:true});
+      }
+    }
+    const listaPartidos = [...porActaRanking.values(), ...partidosEstadisticos.filter(p => !porActaRanking.has(normalizarCategoria(p.categoria)+'|'+String(p.codActa)))];
     const partidosDeCategoria = listaPartidos.filter((partido) =>
       partido?.goleadoresContrastadosFfcv === true && ['jugados','jugado','finalizado','disputado'].includes(String(partido.estado||'').trim().toLowerCase()) &&
       !String(partido.rival || '').toLowerCase().includes('descansa')
@@ -10870,7 +10886,7 @@ export default function App() {
         partidos: item.partidos.size
       }))
       .sort((a, b) => b.goles - a.goles || a.nombre.localeCompare(b.nombre, 'es'));
-  }, [partidosEstadisticos, categoriaActiva, plantilla]);
+  }, [partidosEstadisticos, resultadosFfcv, categoriaActiva, plantilla]);
 
 
   // Top 5 de goleadores de cada equipo, calculado exclusivamente con las actas
