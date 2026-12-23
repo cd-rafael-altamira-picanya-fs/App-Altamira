@@ -10496,9 +10496,27 @@ export default function App() {
   }, []);
 
   // Vista de lectura compartida. Las fichas y los premios usan la misma revisión de cada acta.
-  const partidosEstadisticos = useMemo(() =>
-    partidosParaEstadisticas(partidosLista, resultadosFfcv, obtenerActaRespaldoPorCategoria),
-    [partidosLista, resultadosFfcv]);
+  const partidosEstadisticos = useMemo(() => {
+    const base = partidosParaEstadisticas(partidosLista, resultadosFfcv, obtenerActaRespaldoPorCategoria);
+    // Priorizar las actas oficiales del mismo archivo que alimenta el Top 5.
+    const porActaRanking = new Map();
+    const categoriasRanking = {benjamin:'Benjamín',alevin:'Alevín',juvenil:'Juvenil',valenta:'Promoción Valenta',copa:'Copa Valenta'};
+    for (const [clave, jornada] of Object.entries(resultadosFfcv || {})) {
+      const cat = categoriasRanking[clave.split('-')[0]];
+      if (!cat) continue;
+      for (const p of jornada?.partidos || []) {
+        if (!p.codActa || p.fuenteActa !== 'Acta oficial FFCV') continue;
+        const candidato = {...p,categoria:cat};
+        const goles = golesParaEstadisticas(candidato);
+        const lado = ladoAltamiraParaPodio(candidato);
+        if (!goles || !lado) continue;
+        const id = normalizarCategoria(cat)+'|'+String(p.codActa);
+        const anterior = porActaRanking.get(id);
+        if (!anterior || String(p.actaConsultadaEn || '') >= String(anterior.actaConsultadaEn || '')) porActaRanking.set(id,{...candidato,estado:'jugados',condicion:lado,rival:lado==='local'?p.visitante:p.local,goleadores:goles,goleadoresContrastadosFfcv:true});
+      }
+    }
+    return [...porActaRanking.values(), ...base.filter(p => !porActaRanking.has(normalizarCategoria(p.categoria)+'|'+String(p.codActa)))];
+  }, [partidosLista, resultadosFfcv]);
   const revisandoActas = Boolean(progresoActasCompleto || sincronizandoResultadosFfcv || actualizandoPartidosFfcv);
   // Totales para el Historial deportivo: identifica los nombres abreviados de las actas
   // con una ficha de plantilla solo cuando la coincidencia es inequívoca.
@@ -10757,23 +10775,7 @@ export default function App() {
     // Se recorren también las actas de categorías anteriores: el jugador
     // conserva sus goles al cambiar de categoría. Solo se atribuyen si el
     // nombre del acta identifica inequívocamente una ficha de la categoría actual.
-    // Priorizar las actas oficiales del mismo archivo que alimenta el Top 5.
-    const porActaRanking = new Map();
-    const categoriasRanking = {benjamin:'Benjamín',alevin:'Alevín',juvenil:'Juvenil',valenta:'Promoción Valenta',copa:'Copa Valenta'};
-    for (const [clave, jornada] of Object.entries(resultadosFfcv || {})) {
-      const cat = categoriasRanking[clave.split('-')[0]];
-      if (!cat) continue;
-      for (const p of jornada?.partidos || []) {
-        if (!p.codActa || p.fuenteActa !== 'Acta oficial FFCV') continue;
-        const candidato = {...p,categoria:cat};
-        const goles = golesParaEstadisticas(candidato);
-        if (!goles || !ladoAltamiraParaPodio(candidato)) continue;
-        const id = normalizarCategoria(cat)+'|'+String(p.codActa);
-        const anterior = porActaRanking.get(id);
-        if (!anterior || String(p.actaConsultadaEn || '') >= String(anterior.actaConsultadaEn || '')) porActaRanking.set(id,{...candidato,goleadores:goles,goleadoresContrastadosFfcv:true});
-      }
-    }
-    const listaPartidos = [...porActaRanking.values(), ...partidosEstadisticos.filter(p => !porActaRanking.has(normalizarCategoria(p.categoria)+'|'+String(p.codActa)))];
+    const listaPartidos = partidosEstadisticos;
     const partidosDeCategoria = listaPartidos.filter((partido) =>
       partido?.goleadoresContrastadosFfcv === true && ['jugados','jugado','finalizado','disputado'].includes(String(partido.estado||'').trim().toLowerCase()) &&
       !String(partido.rival || '').toLowerCase().includes('descansa')
