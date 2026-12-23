@@ -1163,6 +1163,15 @@ export default async function handler(req, res) {
       // Cache-Control privado ya establecido por protegerRespuestaApi al entrar.
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management?.profileId || '', actorRole:user.management?.rol || 'Jugador', action:'consultar_medallas', resource:'medallas_jugadores', resourceId:'galeria' });
 
+      if (String(req.query?.soloGuardadas || '') === '1' && miembroPremios === true) {
+        const snap = await db.collection('medallas_jugadores').limit(2001).get();
+        if (snap.size > 2000) return res.status(409).json({error:'Se supera el límite de consulta de reconocimientos.'});
+        const todos = snap.docs.map(d => ({id:d.id,...d.data()}));
+        const now = new Date(), year = now.getUTCFullYear();
+        const temporadaActual = now.getUTCMonth() >= 6 ? year+'/'+String(year+1).slice(-2) : (year-1)+'/'+String(year).slice(-2);
+        return res.status(200).json({ok:true,registros:todos.filter(m=>m.origen!=='automatico'),automaticas:todos.filter(m=>m.origen==='automatico'),salonFama:[],temporadaActual});
+      }
+
       // Lectura original de premios automáticos: se calculan al consultar la galería,
       // sin crear, actualizar ni retirar documentos de Firestore.
       const [medallasSnap, historialSnap, asistenciasSnap, plantillaSnap] = await Promise.all([
