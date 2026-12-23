@@ -1163,13 +1163,24 @@ export default async function handler(req, res) {
       // Cache-Control privado ya establecido por protegerRespuestaApi al entrar.
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management?.profileId || '', actorRole:user.management?.rol || 'Jugador', action:'consultar_medallas', resource:'medallas_jugadores', resourceId:'galeria' });
 
-      if (String(req.query?.soloGuardadas || '') === '1' && miembroPremios === true) {
-        const snap = await db.collection('medallas_jugadores').limit(2001).get();
-        if (snap.size > 2000) return res.status(409).json({error:'Se supera el límite de consulta de reconocimientos.'});
-        const todos = snap.docs.map(d => ({id:d.id,...d.data()}));
+      if (String(req.query?.soloGuardadas || '') === '1') {
+        const jugadorId = cleanPartidoId(req.query?.jugadorId);
+        if (!jugadorId) return res.status(400).json({error:'Ficha no válida.'});
+        const ficha = await db.collection('plantilla').doc(jugadorId).get();
+        if (!ficha.exists) return res.status(404).json({error:'Ficha no encontrada.'});
+        const snap = await db.collection('medallas_jugadores').where('jugadorId','==',jugadorId).limit(2001).get();
+        if (snap.size > 2000) return res.status(409).json({error:'Se supera el límite de consulta.'});
+        const todos = snap.docs.map(d=>({id:d.id,...d.data()})).filter(m=>!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false).map(m=>{
+          const salida={};
+          for(const k of ['id','medallaId','jugadorId','jugadorNombre','nombre','playerKey','categoria','temporada','fecha','origen','titulo','alcance','periodo','codActa','fechaPartido','jornada','rival','soloLectura']) if(typeof m[k]==='string'||typeof m[k]==='boolean') salida[k]=m[k];
+          salida.acreditadoManual=m.origen==='manual'&&Boolean(m.concedidoPorPerfil);
+          salida.motivoAcreditado=typeof m.motivo==='string'&&m.motivo.trim().length>=5;
+          if(miembroPremios===true||miembroPremios===jugadorId) salida.motivo=m.motivo||'';
+          return salida;
+        });
         const now = new Date(), year = now.getUTCFullYear();
         const temporadaActual = now.getUTCMonth() >= 6 ? year+'/'+String(year+1).slice(-2) : (year-1)+'/'+String(year).slice(-2);
-        return res.status(200).json({ok:true,registros:todos.filter(m=>m.origen!=='automatico'),automaticas:todos.filter(m=>m.origen==='automatico'),salonFama:[],temporadaActual});
+        return res.status(200).json({ok:true,registros:todos.filter(m=>m.origen!=='automatico'),automaticas:todos.filter(m=>m.origen==='automatico'),temporadaActual});
       }
 
       // Lectura original de premios automáticos: se calculan al consultar la galería,
