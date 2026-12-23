@@ -11802,7 +11802,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
               <div className="card" style={{width:'100%',maxWidth:420,padding:22,border:'1px solid rgba(202,170,53,.7)'}}>
                 <h2 id="gestion-auth-title" style={{marginTop:0}}>Acceso individual · {perfilGestionPendiente.nombre}</h2>
                 <p style={{fontSize:13,opacity:.8}}>Introduce tu contraseña personal para acceder a este perfil.</p>
-                <PasswordInput value={claveGestionInput} onChange={e=>setClaveGestionInput(e.target.value)} autoComplete="current-password" placeholder="Contraseña individual" style={{width:'100%',padding:12,marginBottom:10}} />
+                <PasswordInput id="altamira-clave-individual" value={claveGestionInput} onChange={e=>setClaveGestionInput(e.target.value)} autoComplete="current-password" placeholder="Contraseña individual" style={{width:'100%',padding:12,marginBottom:10}} />
                 {errorGestionAuth && <p role="alert" style={{color:'#d9534f',fontSize:13}}>{errorGestionAuth}</p>}
                 <button type="button" className="btn-primary" style={{width:'100%',border:'2px solid #CAAA35'}} onClick={async()=>{
                   try {
@@ -11811,19 +11811,20 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                     const norm = String(perfilGestionPendiente.nombre||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
                     const profileId = perfilGestionPendiente.gestionProfileId || ids[norm];
                     if (!['directiva','dani','sergio'].includes(profileId)) { setErrorGestionAuth('Perfil de gestión no válido. Vuelve al selector.'); return; }
-                    if (!claveGestionInput) { setErrorGestionAuth('Introduce tu contraseña personal.'); return; }
+                    const claveReal = document.getElementById('altamira-clave-individual')?.value ?? claveGestionInput;
+                    if (!claveReal) { setErrorGestionAuth('Introduce tu contraseña personal.'); return; }
                     const revision = revisionSesionRef.current;
-                    if (controlAusencia.caducada() || cierreEnCursoRef.current) return;
+                    if (controlAusencia.caducada() || cierreEnCursoRef.current) { setErrorGestionAuth('La sesión ha caducado o se está cerrando. Vuelve a iniciar sesión.'); return; }
                     const usuario = auth.currentUser;
                     if (!usuario || usuario.uid !== selectorPerfilesGestion?.uid || String(usuario.email || '').trim().toLowerCase() !== 'texterdgc@gmail.com') { setErrorGestionAuth('La cuenta del club ha cambiado. Vuelve a iniciar sesión.'); return; }
                     const firebaseToken = await usuario.getIdToken();
-                    const response = await fetch('/api/gestion-perfil-auth',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Authorization':'Bearer '+firebaseToken},body:JSON.stringify({action:'login',profileId,password:claveGestionInput})});
+                    const response = await fetch('/api/gestion-perfil-auth',{method:'POST',credentials:'same-origin',signal:typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(15000) : undefined,headers:{'Content-Type':'application/json','Authorization':'Bearer '+firebaseToken},body:JSON.stringify({action:'login',profileId,password:claveReal})});
                     const data = await response.json().catch(()=>null);
                     if(!response.ok || !data?.ok) {
                       setErrorGestionAuth(typeof data?.error === 'string' ? data.error : 'No se pudo validar el acceso (HTTP '+response.status+').');
                       return;
                     }
-                    if (revision !== revisionSesionRef.current || controlAusencia.caducada()) return;
+                    if (revision !== revisionSesionRef.current || controlAusencia.caducada()) { setErrorGestionAuth('La sesión ha cambiado. Vuelve a iniciar sesión.'); return; }
                     if (auth.currentUser?.uid !== usuario.uid || data.profileId !== profileId) { setErrorGestionAuth('La identidad del perfil no coincide. Vuelve al selector.'); return; }
                     const perfilGestion = {...perfilGestionPendiente,nombre:data.nombre,rol:data.rol,authUid:usuario.uid,correo:'texterdgc@gmail.com',pinUsuario:'',esReservaDirectiva:true,gestionProfileId:profileId};
                     setPerfil(perfilGestion); if(['directiva','dani','sergio'].includes(profileId)) setPerfilSubtab('panel-directiva'); else setPerfilSubtab('mi-perfil'); guardarLocalSeguro('cdra_perfil',perfilGestion); guardarLocalSeguro('cdra_sesion_activa',data.mustChangePassword?'0':'1');
