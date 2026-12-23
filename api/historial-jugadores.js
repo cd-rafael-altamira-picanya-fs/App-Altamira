@@ -1183,9 +1183,18 @@ export default async function handler(req, res) {
         if (!jugadorId || jugadorId.length > 180 || /[\/\\\x00-\x1f]/.test(jugadorId) || jugadorId === '.' || jugadorId === '..' || jugadorId.startsWith('acta:')) return res.status(400).json({error:'Ficha no válida.'});
         const ficha = await db.collection('plantilla').doc(jugadorId).get();
         if (!ficha.exists) return res.status(404).json({error:'Ficha no encontrada.'});
-        const snap = await db.collection('medallas_jugadores').where('jugadorId','==',jugadorId).limit(2001).get();
+        const p = ficha.data() || {};
+        const slug = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+        const dorsal = String(p.dorsal ?? '').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'') || 'sin_dorsal';
+        const playerKey = p.nombre && p.categoria ? 'jugador:'+slug(p.nombre)+':'+slug(p.categoria)+':'+dorsal : '';
+        const coleccion = db.collection('medallas_jugadores');
+        const consultas = [coleccion.where('jugadorId','==',jugadorId).limit(2001).get()];
+        if(playerKey) consultas.push(coleccion.where('playerKey','==',playerKey).limit(2001).get());
+        const resultados = await Promise.all(consultas);
+        const docs = [...new Map(resultados.flatMap(q=>q.docs).map(d=>[d.id,d])).values()];
+        const snap = {docs,size:docs.length};
         if (snap.size > 2000) return res.status(409).json({error:'Se supera el límite de consulta.'});
-        const todos = snap.docs.map(d=>({id:d.id,...d.data()})).filter(m=>!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false).map(m=>{
+        const todos = snap.docs.map(d=>({id:d.id,...d.data(),jugadorId})).filter(m=>!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false).map(m=>{
           const salida={};
           for(const k of ['id','medallaId','jugadorId','jugadorNombre','nombre','playerKey','categoria','temporada','fecha','origen','titulo','alcance','periodo','codActa','fechaPartido','jornada','rival','soloLectura']) if(typeof m[k]==='string'||typeof m[k]==='boolean') salida[k]=m[k];
           salida.acreditadoManual=m.origen==='manual'&&Boolean(m.concedidoPorPerfil);
