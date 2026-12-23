@@ -7521,7 +7521,7 @@ export default function App() {
     if (!vigente()) return;
     const consultar = action => fetch('/api/gestion-perfil-auth', {
       method: 'POST', credentials: 'same-origin', cache: 'no-store',
-      signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(15000) : undefined,
+      signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(45000) : undefined,
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
       body: JSON.stringify({ action })
     });
