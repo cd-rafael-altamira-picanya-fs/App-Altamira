@@ -17,7 +17,7 @@ import {LEGENDARIOS,SORPRESAS,sorpresaVerificada} from '../server/distinciones-a
 import {SUEÑOS_ALTAMIRA,ETAPAS_ALTAMIRA,GRATITUD_ALTAMIRA,ARENGAS_ALTAMIRA,MENTORIA_ALTAMIRA,tieneOpcion,transicionVoluntaria} from '../server/vida-altamira.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import { FieldValue, getFirestore, Timestamp, GeoPoint, DocumentReference } from 'firebase-admin/firestore';
+import { FieldValue, getFirestore, initializeFirestore, Timestamp, GeoPoint, DocumentReference } from 'firebase-admin/firestore';
 import { createHash } from 'node:crypto';
 
 const ROLES = {
@@ -26,11 +26,15 @@ const ROLES = {
   sergio: { nombre: 'Sergio Lazaro', rol: 'Entrenador' }
 };
 
+let serviciosPremios;
 function services() {
+  if (serviciosPremios) return serviciosPremios;
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
   if (!raw) throw new Error('Falta FIREBASE_SERVICE_ACCOUNT.');
   const app = getApps()[0] || initializeApp({ credential: cert(JSON.parse(raw)) });
-  return { auth: getAuth(app), db: getFirestore(app) };
+  const db = initializeFirestore(app, { preferRest: true });
+  serviciosPremios = { auth: getAuth(app), db };
+  return serviciosPremios;
 }
 
 function session(req) {
@@ -59,7 +63,7 @@ async function registrarAuditoriaSeguridad(db, { actorUid = '', actorProfileId =
 
 async function gestionSessionIsCurrent(management) {
   if (!management) return false;
-  const snap = await getFirestore().collection('gestion_seguridad').doc('perfiles').get();
+  const snap = await services().db.collection('gestion_seguridad').doc('perfiles').get();
   const record = snap.data()?.credenciales?.[management.profileId];
   return Boolean(record && record.mustChangePassword === false && (record.sessionVersion || 0) === (management.sessionVersion || 0));
 }
