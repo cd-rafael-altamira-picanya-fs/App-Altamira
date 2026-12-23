@@ -1223,8 +1223,8 @@ export default async function handler(req, res) {
       };
       const [historialSnap, asistenciasSnap, plantillaSnap] = await Promise.all([
         lecturaAuxiliar('historial', db.collection('historial_jugadores').limit(1000)),
-        lecturaAuxiliar('asistencias', db.collection('asistencias_sesiones').orderBy('fecha', 'desc').limit(5001)),
-        lecturaAuxiliar('plantilla', db.collection('plantilla').limit(1001))
+        Promise.resolve({docs:[],size:0}),
+        Promise.resolve({docs:[],size:0})
       ]);
 
       const todos = medallasSnap.docs.map(d => ({ id: d.id, ...d.data() }))
