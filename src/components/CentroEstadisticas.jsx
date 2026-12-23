@@ -1,15 +1,63 @@
 import ClubSelect from './ClubSelect.jsx';
-import React,{useState} from 'react';
+import React,{useMemo,useState} from 'react';
+import {BarChart3,CalendarDays,Target,ShieldCheck,TrendingUp,RotateCcw} from 'lucide-react';
+import EscudoOficial from './EscudoOficial.jsx';
+import {prepararResultadosVisuales,resumirResultadosVisuales,evolucionMensual,ultimosResultadosVisuales} from '../estadisticas-visuales.js';
+
+const mesTexto=mes=>new Intl.DateTimeFormat('es-ES',{month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(mes+'-01T00:00:00Z'));
+const fechaTexto=iso=>new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(iso+'T00:00:00Z'));
+const diferencia=n=>n>0?'+'+n:String(n);
+const resultado=p=>p.golesFavor>p.golesContra?'Victoria':p.golesFavor===p.golesContra?'Empate':'Derrota';
+
+function TarjetaMetrica({icono:Icono,label,valor,detalle}){
+ return <div className="b1-metrica"><Icono size={20} aria-hidden="true"/><dt>{label}</dt><dd>{valor}</dd>{detalle&&<small>{detalle}</small>}</div>;
+}
+function Pista({n,max,color}){
+ return <span className="b1-pista" aria-hidden="true"><i style={{width:Math.max(0,Math.min(100,n/Math.max(1,max)*100))+'%',background:color}}/></span>;
+}
 export default function CentroEstadisticas({partidos=[],puedeVer=false}){
  const [categoria,setCategoria]=useState(''),[periodo,setPeriodo]=useState('');
+ const {partidos:unicos,conflictos}=useMemo(()=>prepararResultadosVisuales(puedeVer?partidos:[]),[partidos,puedeVer]);
  if(!puedeVer)return null;
- const validos=(Array.isArray(partidos)?partidos:[]).filter(p=>p?.oficial===true&&p.disputado===true&&p.id&&Number.isInteger(p.golesFavor)&&p.golesFavor>=0&&Number.isInteger(p.golesContra)&&p.golesContra>=0);
- const agrupados=new Map(),conflictos=new Set();for(const p of validos){const clave=JSON.stringify([p.categoria||'',String(p.id)]);const previo=agrupados.get(clave);if(previo&&(previo.golesFavor!==p.golesFavor||previo.golesContra!==p.golesContra))conflictos.add(clave);else agrupados.set(clave,p);}const unicos=[...agrupados].filter(([k])=>!conflictos.has(k)).map(([,p])=>p);
- const categorias=[...new Set(unicos.map(p=>p.categoria).filter(Boolean))];
- const mes=p=>{const f=String(p.fecha||'');const m=f.match(/^(\d{4})-(\d{2})-\d{2}$/)||f.match(/^(\d{4})-(\d{2})-\d{2}T/);if(m&&Number(m[2])>=1&&Number(m[2])<=12)return m[1]+'-'+m[2];const d=f.match(/^\d{1,2}[/-](\d{1,2})[/-](\d{4})$/);return d&&Number(d[1])>=1&&Number(d[1])<=12?d[2]+'-'+d[1].padStart(2,'0'):'';};
- const meses=[...new Set(unicos.map(mes).filter(Boolean))].sort().reverse();
- const lista=unicos.filter(p=>(!categoria||p.categoria===categoria)&&(!periodo||mes(p)===periodo));
- const v=lista.filter(p=>p.golesFavor>p.golesContra).length,e=lista.filter(p=>p.golesFavor===p.golesContra).length,d=lista.length-v-e;
- const gf=lista.reduce((s,p)=>s+p.golesFavor,0),gc=lista.reduce((s,p)=>s+p.golesContra,0);
- return <section className="altamira-modulo altamira-estadisticas"><h3 style={{color:'#d4af37'}}>Centro de estadísticas</h3><label>Categoría <ClubSelect value={categoria} onChange={ev=>setCategoria(ev.target.value)}><option value="">Todas</option>{categorias.map(c=><option key={c}>{c}</option>)}</ClubSelect></label><label style={{display:'block',marginTop:8}}>Mes <ClubSelect value={periodo} onChange={ev=>setPeriodo(ev.target.value)}><option value="">Todos</option>{meses.map(m=><option key={m} value={m}>{m.slice(5)}/{m.slice(0,4)}</option>)}</ClubSelect></label><button type="button" onClick={()=>{setCategoria('');setPeriodo('');}}>Limpiar filtros</button>{!lista.length?<p>No hay resultados oficiales disponibles.</p>:<><dl className="altamira-estadisticas-metricas">{[['Partidos',lista.length],['Victorias',v],['Empates',e],['Derrotas',d],['Goles a favor',gf],['Goles en contra',gc],['Diferencia',gf-gc],['Victorias (%)',Math.round(v*100/lista.length)],['Media goles a favor',(gf/lista.length).toFixed(2)],['Media goles en contra',(gc/lista.length).toFixed(2)],['Porterías a cero',lista.filter(p=>p.golesContra===0).length],['Partidos marcando',lista.filter(p=>p.golesFavor>0).length],['Empates (%)',Math.round(e*100/lista.length)],['Derrotas (%)',Math.round(d*100/lista.length)],['Partidos sin perder',v+e],['Mayor número de goles a favor',Math.max(...lista.map(p=>p.golesFavor))]].map(([k,val])=><div key={k}><dt>{k}</dt><dd>{val}{k.endsWith("(%)")?"%":""}</dd></div>)}</dl><figure className="altamira-grafico-resultados"><figcaption>Distribución de resultados</figcaption><div className="premium-grafico-distribucion"><div className="premium-grafico-anillo" style={{background:'conic-gradient(#22c55e 0% '+(v*100/lista.length)+'%, #eab308 '+(v*100/lista.length)+'% '+((v+e)*100/lista.length)+'%, #ef4444 '+((v+e)*100/lista.length)+'% 100%)'}} role="img" aria-label={`Victorias ${v}, empates ${e}, derrotas ${d}`}><div className="premium-grafico-anillo-centro" aria-hidden="true"><strong>{lista.length}</strong><small>Partidos</small></div></div><div className="altamira-grafico-leyenda">{[['Victorias',v,'#22c55e'],['Empates',e,'#eab308'],['Derrotas',d,'#ef4444']].map(([label,n,color])=><div key={label}><i style={{background:color}} aria-hidden="true"/><span>{label}</span><strong>{n}</strong></div>)}</div></div><h4>Goles a favor y en contra</h4><div className="altamira-grafico-goles">{[['A favor',gf,'#93c5fd'],['En contra',gc,'#f4d36a']].map(([label,n,color])=><div key={label}><span>{label}</span><div className="altamira-grafico-pista" aria-hidden="true"><i style={{width:(n/Math.max(1,gf,gc)*100)+'%',background:color}}/></div><strong>{n}</strong></div>)}</div></figure><h4 style={{color:'#d4af37'}}>Comparativa por categoría</h4><div className="altamira-estadisticas-tabla" role="region" aria-label="Comparativa por categoría" tabIndex={0}><table style={{width:'100%',textAlign:'center'}}><thead><tr>{['Categoría','PJ','V','E','D','GF','GC'].map(k=><th key={k} scope="col">{k}</th>)}</tr></thead><tbody>{[...new Set(lista.map(p=>p.categoria||'Sin categoría'))].map(c=>{const l=lista.filter(p=>(p.categoria||'Sin categoría')===c);return <tr key={c}><th scope="row">{c}</th><td>{l.length}</td><td>{l.filter(p=>p.golesFavor>p.golesContra).length}</td><td>{l.filter(p=>p.golesFavor===p.golesContra).length}</td><td>{l.filter(p=>p.golesFavor<p.golesContra).length}</td><td>{l.reduce((n,p)=>n+p.golesFavor,0)}</td><td>{l.reduce((n,p)=>n+p.golesContra,0)}</td></tr>;})}</tbody></table></div></>}{conflictos.size>0&&<p role="status">{conflictos.size} encuentros excluidos por marcadores contradictorios.</p>}<small>Solo resultados oficiales recibidos; no equivale a la clasificación federativa.</small></section>;
+ const categorias=[...new Set(unicos.map(p=>p.categoria).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+ const meses=[...new Set(unicos.filter(p=>!categoria||p.categoria===categoria).map(p=>p.mes).filter(Boolean))].sort().reverse();
+ const lista=unicos.filter(p=>(!categoria||p.categoria===categoria)&&(!periodo||p.mes===periodo));
+ const r=resumirResultadosVisuales(lista),{pj,v,e,d,gf,gc}=r;
+ const tendencia=evolucionMensual(lista);
+ const recientes=ultimosResultadosVisuales(lista);
+ const condiciones=[['Local',resumirResultadosVisuales(lista.filter(p=>p.esLocal===true))],['Visitante',resumirResultadosVisuales(lista.filter(p=>p.esLocal===false))]];
+ const sinFecha=lista.filter(p=>!p.fechaIso).length, sinCondicion=lista.filter(p=>typeof p.esLocal!=='boolean').length;
+ const maxMes=Math.max(1,...tendencia.map(m=>Math.max(m.gf,m.gc)));
+ const media=n=>pj?(n/pj).toFixed(2):'—';
+ return <section className="altamira-modulo altamira-estadisticas b1-centro-estadisticas">
+  <header className="b1-estad-cabecera"><span className="b1-estad-icono"><BarChart3 size={25} aria-hidden="true"/></span><div><h3>Centro de estadísticas</h3><p>Resultados oficiales recibidos de la FFCV</p></div></header>
+  <div className="b1-estad-filtros">
+   <label>Categoría <ClubSelect value={categoria} onChange={ev=>{setCategoria(ev.target.value);setPeriodo('');}}><option value="">Todas</option>{categorias.map(cat=><option key={cat} value={cat}>{cat}</option>)}</ClubSelect></label>
+   <label>Mes <ClubSelect value={periodo} onChange={ev=>setPeriodo(ev.target.value)}><option value="">Todos</option>{meses.map(m=><option key={m} value={m}>{mesTexto(m)}</option>)}</ClubSelect></label>
+   <button type="button" className="b1-estad-reset" disabled={!categoria&&!periodo} onClick={()=>{setCategoria('');setPeriodo('');}}><RotateCcw size={16} aria-hidden="true"/> Limpiar filtros</button>
+  </div>
+  {!pj?<div className="b1-estad-vacio"><CalendarDays size={28} aria-hidden="true"/><p>No hay resultados oficiales disponibles para este filtro.</p></div>:<>
+   <dl className="b1-metricas-principales">
+    <TarjetaMetrica icono={CalendarDays} label="Partidos" valor={pj}/>
+    <TarjetaMetrica icono={TrendingUp} label="Victorias" valor={r.porcentajeVictoria+'%'} detalle={v+' de '+pj}/>
+    <TarjetaMetrica icono={Target} label="Goles a favor" valor={gf} detalle={media(gf)+' por partido'}/>
+    <TarjetaMetrica icono={ShieldCheck} label="Porterías a cero" valor={r.porteriasCero}/>
+   </dl>
+   <figure className="altamira-grafico-resultados b1-panel">
+    <figcaption>Distribución de resultados</figcaption>
+    <div className="premium-grafico-distribucion"><div className="premium-grafico-anillo" style={{background:'conic-gradient(#22c55e 0% '+(v*100/pj)+'%, #eab308 '+(v*100/pj)+'% '+((v+e)*100/pj)+'%, #ef4444 '+((v+e)*100/pj)+'% 100%)'}} role="img" aria-label={`Victorias ${v}, empates ${e}, derrotas ${d}`}><div className="premium-grafico-anillo-centro" aria-hidden="true"><strong>{pj}</strong><small>Partidos</small></div></div><div className="altamira-grafico-leyenda">{[['Victorias',v,'#22c55e'],['Empates',e,'#eab308'],['Derrotas',d,'#ef4444']].map(([label,n,color])=><div key={label}><i style={{background:color}} aria-hidden="true"/><span>{label}</span><strong>{n} · {Math.round(n*100/pj)}%</strong></div>)}</div></div>
+    <h4>Balance goleador</h4><div className="altamira-grafico-goles">{[['A favor',gf,'#93c5fd'],['En contra',gc,'#f4d36a']].map(([label,n,color])=><div key={label}><span>{label}</span><Pista n={n} max={Math.max(gf,gc)} color={color}/><strong>{n}</strong></div>)}</div><p className="b1-balance">Diferencia de goles <strong>{diferencia(gf-gc)}</strong></p>
+   </figure>
+   <section className="b1-panel"><h4>Evolución mensual</h4><div className="b1-leyenda"><span><i style={{background:'#93c5fd'}}/> Goles a favor</span><span><i style={{background:'#f4d36a'}}/> Goles en contra</span></div>
+    {!tendencia.length?<p>No consta la fecha de los encuentros.</p>:<div className="b1-evolucion">{tendencia.map(m=><div className="b1-mes" key={m.mes}><div><strong>{mesTexto(m.mes)}</strong><small>{m.pj} PJ · {m.v} V · {m.e} E · {m.d} D</small></div><div aria-label={m.gf+' goles a favor'}><Pista n={m.gf} max={maxMes} color="#93c5fd"/><strong>{m.gf}</strong></div><div aria-label={m.gc+' goles en contra'}><Pista n={m.gc} max={maxMes} color="#f4d36a"/><strong>{m.gc}</strong></div></div>)}</div>}
+    {sinFecha>0&&<small>{sinFecha} encuentros sin fecha confirmada no se incluyen en la evolución.</small>}
+   </section>
+   <section className="b1-panel"><h4>Local y visitante</h4><div className="b1-condiciones">{condiciones.map(([label,n])=><div key={label}><strong>{label}</strong>{n.pj?<><span>{n.pj} partidos</span><Pista n={n.v} max={n.pj} color="#86efac"/><small>{n.porcentajeVictoria}% victorias · {n.gf} GF / {n.gc} GC</small></>:<small>Sin datos confirmados</small>}</div>)}</div>{sinCondicion>0&&<small>{sinCondicion} encuentros sin condición confirmada.</small>}</section>
+   {recientes.length>0&&<section className="b1-panel"><h4>Últimos resultados disponibles</h4><ul className="b1-recientes">{recientes.map(p=><li key={JSON.stringify([p.categoria,p.id])}><EscudoOficial equipo={p.rival} codigoEquipo={p.rivalCodigo} size={40}/><div><strong>{p.rival||'Rival sin confirmar'}</strong><small>{p.categoria||'Sin categoría'} · {fechaTexto(p.fechaIso)}{typeof p.esLocal==='boolean'?' · '+(p.esLocal?'Local':'Visitante'):''}</small></div><div className="b1-reciente-resultado"><strong>{p.golesFavor} – {p.golesContra}</strong><small data-resultado={resultado(p)}>{resultado(p)}</small></div></li>)}</ul><small>Marcadores desde la perspectiva del Altamira.</small></section>}
+   <details className="b1-panel b1-estad-detalles"><summary>Ver todos los indicadores</summary><dl className="altamira-estadisticas-metricas">{[['Partidos',pj],['Victorias',v],['Empates',e],['Derrotas',d],['Goles a favor',gf],['Goles en contra',gc],['Diferencia',diferencia(gf-gc)],['Victorias (%)',r.porcentajeVictoria+'%'],['Media goles a favor',media(gf)],['Media goles en contra',media(gc)],['Porterías a cero',r.porteriasCero],['Partidos marcando',r.marcando],['Empates (%)',Math.round(e*100/pj)+'%'],['Derrotas (%)',Math.round(d*100/pj)+'%'],['Partidos sin perder',v+e],['Mayor número de goles a favor',r.maxGF]].map(([k,val])=><div key={k}><dt>{k}</dt><dd>{val}</dd></div>)}</dl></details>
+   <section className="b1-panel"><h4>Comparativa por categoría</h4><div className="altamira-estadisticas-tabla" role="region" aria-label="Comparativa por categoría" tabIndex={0}><table><thead><tr>{['Categoría','PJ','V','E','D','GF','GC','DG'].map(k=><th key={k} scope="col">{k}</th>)}</tr></thead><tbody>{[...new Set(lista.map(p=>p.categoria||'Sin categoría'))].map(cat=>{const n=resumirResultadosVisuales(lista.filter(p=>(p.categoria||'Sin categoría')===cat));return <tr key={cat}><th scope="row">{cat}</th>{[n.pj,n.v,n.e,n.d,n.gf,n.gc,diferencia(n.gf-n.gc)].map((valor,i)=><td key={i}>{valor}</td>)}</tr>;})}</tbody></table></div></section>
+  </>}
+  {conflictos>0&&<p role="status">{conflictos} encuentros excluidos por marcadores contradictorios.</p>}
+  <small>Los indicadores reflejan únicamente los resultados oficiales recibidos. No equivalen a la clasificación federativa ni garantizan que la temporada esté completa.</small>
+ </section>;
 }

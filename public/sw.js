@@ -1,4 +1,4 @@
-const CACHE_NAME = "altamira-fs-cache-v7";
+const CACHE_NAME = "altamira-fs-cache-v8";
 const ARCHIVOS_BASE = [
   "/",
   "/index.html",

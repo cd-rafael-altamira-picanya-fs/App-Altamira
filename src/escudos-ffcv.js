@@ -58,7 +58,10 @@ const url = ruta=>ruta==='/escudo.png'?ruta:BASE+ruta+'?nova=1';
 const normalizar = nombre=>String(nombre||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const baseClub = nombre=>normalizar(String(nombre||'').trim().replace(/['"‘’´]\s*[a-z]\s*['"‘’´]\s*$/i,''));
 const porCodigo = new Map(EQUIPOS.map(([codigo,,ruta])=>[codigo,url(ruta)]));
-const porNombre = new Map(),porClub = new Map();
+const porNombre = new Map(),porClub = new Map(),porAlias = new Map();
+// Equivalencias de escritura, no búsqueda por parecido. En caso de colisión,
+// no se selecciona una imagen al azar.
+const aliasClub = nombre => baseClub(nombre).replace(/\b(?:club deportivo|club futbol sala|club de futbol sala|colegio|c d p|c b|c e|c d|c f s|s d|f s|c f|col)\b/g,' ').replace(/\s+[a-z]$/,'').replace(/\s+/g,' ').trim();
 function agregar(mapa,clave,valor){
   if(!clave)return;
   if(!mapa.has(clave))mapa.set(clave,valor);
@@ -67,15 +70,18 @@ function agregar(mapa,clave,valor){
 for(const [,nombre,ruta] of EQUIPOS){
   agregar(porNombre,normalizar(nombre),url(ruta));
   agregar(porClub,baseClub(nombre),url(ruta));
+  agregar(porAlias,aliasClub(nombre),url(ruta));
 }
 // Nombres históricos comprobados en el catálogo, no coincidencias parciales.
 export function resolverEscudoEquipo(nombre,codigoEquipo){
   const n=normalizar(nombre);
-  if(!n||/^(descansa|descanso|rival por confirmar|por confirmar)$/.test(n))return undefined;
+  if(/^(descansa|descanso|rival por confirmar|por confirmar)$/.test(n))return undefined;
   const codigo=String(codigoEquipo??'').trim();
-  if(porCodigo.has(codigo))return porCodigo.get(codigo);
-  if(/\brafael altamira\b/.test(n))return '/escudo.png';
-  return porNombre.get(n)||porClub.get(baseClub(nombre))||undefined;
+  const nominal=porNombre.get(n)||porClub.get(baseClub(nombre))||porAlias.get(aliasClub(nombre))||(/\brafael altamira\b/.test(n)?'/escudo.png':undefined);
+  const identificado=porCodigo.get(codigo);
+  // Una discrepancia entre dos identidades conocidas no debe enseñar un escudo equivocado.
+  if(identificado&&nominal&&identificado!==nominal)return undefined;
+  return identificado||nominal||undefined;
 }
 export const TOTAL_EQUIPOS_ESCUDOS=EQUIPOS.length;
 
@@ -90,4 +96,24 @@ export function resolverFichaEquipoFfcv(nombre,codigoEquipo){
   const coincidencias=codigo?compatibles.filter(([id])=>id===codigo):compatibles;
   if(coincidencias.length!==1)return undefined;
   return 'https://competiciones.ffcv.es/equipos/equipo.php?codigo_equipo='+encodeURIComponent(coincidencias[0][0]);
+}
+
+// Mantener el recurso original; reintentar sin el parámetro de la galería si falla.
+export function candidatosEscudoEquipo(nombre,codigoEquipo,escudoOficial){
+  const identificado=resolverEscudoEquipo(nombre,codigoEquipo);
+  const candidatos=[identificado,escudoOficial].filter(v=>typeof v==='string'&&v.trim());
+  const salida=[];
+  for(const valor of candidatos){
+    // No aceptar esquemas de ejecución ni direcciones con credenciales.
+    if(valor==='/escudo.png'){salida.push(valor);continue;}
+    try{
+      const u=new URL(valor);
+      if(u.protocol!=='https:'||u.username||u.password)continue;
+      salida.push(u.href);
+      if(u.hostname==='appwebffcv.novanet.es'&&u.searchParams.get('nova')==='1'){
+        u.searchParams.delete('nova');salida.push(u.href);
+      }
+    }catch{ /* referencia no válida */ }
+  }
+  return [...new Set(salida)];
 }

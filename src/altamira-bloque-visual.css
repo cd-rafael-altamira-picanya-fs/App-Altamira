@@ -1,0 +1,156 @@
+/* Bloque 1: presentación deportiva y accesibilidad móvil.
+   Alcance deliberado: portada, acceso, noticias, calendario, resultados,
+   liga, plantilla y detalle deportivo. No modifica premios, diplomas,
+   Hall of Fame, dosier ni colores semánticos de resultados. */
+@media screen {
+  :root{
+    --b1-marino:#0b1c31;
+    --b1-panel:#142d49;
+    --b1-elevado:#193957;
+    --b1-oro:#f4d36a;
+    --b1-linea:#7191b448;
+    --b1-secundario:#b9cde3;
+    --b1-radio:16px;
+  }
+  /* Identidad: eliminar esquina blanca incluso en las variantes históricas. */
+  #root :is(.header-altamira-unificada .escudo-img,.altamira-bienvenida-escudo,.ap-escudo-limpio,img.altamira-escudo-circular){
+    clip-path:circle(49.5% at 50% 50%)!important;
+    border-radius:50%!important;object-fit:contain!important;background:transparent!important;
+  }
+  #root .altamira-escudo-pendiente{color:var(--b1-oro);background:var(--b1-panel);border:1px solid #7695b56b;text-align:center;line-height:1;box-sizing:border-box;}
+  /* Una única representación de cada accesso cuando el botón ya tiene icono. */
+  html body #root .bottom-nav .nav-btn:has(>svg)::before{content:none!important;display:none!important;}
+  html body #root .header-altamira-unificada .header-branding{min-width:0;}
+  html body #root .header-altamira-unificada .header-branding h1{font-size:clamp(16px,4vw,25px)!important;line-height:1.16!important;letter-spacing:-.02em;overflow-wrap:normal;}
+  html body #root .header-altamira-unificada .header-subtitle{font-size:clamp(10px,2.7vw,13px)!important;letter-spacing:.1em;line-height:1.25;}
+  html body #root .header-altamira-unificada .header-actions{gap:7px;flex-wrap:wrap;}
+  html body #root .header-altamira-unificada .header-actions button{min-height:44px;}
+  html body #root .header-altamira-unificada .header-content{min-width:0;gap:6px;}
+  html body #root .header-altamira-unificada .header-usuario{font-size:12px!important;margin-block:0;}
+  /* Formulario de acceso: máximo aprovechamiento de la anchura real. */
+  html body #root .altamira-acceso-publico .altamira-acceso-contenido{padding-top:clamp(16px,5vw,36px);padding-bottom:32px;}
+  html body #root .altamira-acceso-form{max-width:480px;margin-inline:auto;box-shadow:0 12px 28px #020b1a45!important;}
+  html body #root .altamira-acceso-form .auth-help{color:var(--b1-secundario)!important;}
+  html body #root .altamira-acceso-publico .bottom-nav.nav-publica .nav-btn{min-width:0;line-height:1.25;}
+  /* Encabezados y tarjetas: no se cambian fondos ni colores de los resultados. */
+  html body #root main:is([data-vista-altamira="inicio"],[data-vista-altamira="partidos"],[data-vista-altamira="liga"],[data-vista-altamira="plantilla"],[data-vista-altamira="avisos"]) {
+    min-width:0;max-width:1180px;box-sizing:border-box;
+  }
+  html body #root main:is([data-vista-altamira="partidos"],[data-vista-altamira="liga"],[data-vista-altamira="plantilla"],[data-vista-altamira="avisos"]) .section-header.club-themed-header{
+    gap:10px;padding-block:12px;margin-bottom:12px;min-width:0;
+  }
+  html body #root main:is([data-vista-altamira="partidos"],[data-vista-altamira="liga"],[data-vista-altamira="plantilla"],[data-vista-altamira="avisos"]) .section-header.club-themed-header .section-title{
+    line-height:1.25;font-size:clamp(19px,4.7vw,25px)!important;letter-spacing:-.015em;overflow-wrap:anywhere;min-width:0;
+  }
+  html body #root main[data-vista-altamira="partidos"] .partido-card {
+    border-radius:var(--b1-radio)!important;min-width:0;box-shadow:0 6px 18px #020b1a26;
+  }
+  html body #root main[data-vista-altamira="partidos"] .partido-card .partido-equipos{
+    display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,auto) minmax(0,1fr)!important;gap:8px;align-items:center;
+  }
+  html body #root main[data-vista-altamira="partidos"] .partido-card .partido-equipo{
+    min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center;
+  }
+  html body #root main[data-vista-altamira="partidos"] .partido-card .partido-equipo .altamira-equipo-nombre{
+    font-size:clamp(12px,3.3vw,15px);line-height:1.25;overflow-wrap:anywhere;hyphens:auto;
+  }
+  html body #root main[data-vista-altamira="partidos"] .partido-card .partido-centro{
+    max-width:110px;text-align:center;min-width:0;font-variant-numeric:tabular-nums;overflow-wrap:break-word;
+  }
+  html body #root main[data-vista-altamira="partidos"] .partido-card .partido-equipo :is(img,.altamira-escudo-pendiente){max-width:100%;margin-inline:auto;}
+  html body #root main[data-vista-altamira="partidos"] .partido-card .partido-cabecera-bandera{gap:6px;flex-wrap:wrap;}
+  html body #root main[data-vista-altamira="partidos"] .partido-card:focus-visible,
+  html body #root main[data-vista-altamira="liga"] .liga-goleador-card:focus-visible,
+  html body #root main[data-vista-altamira="plantilla"] .ficha-tarjeta-vertical:focus-visible{outline:2px solid var(--b1-oro);outline-offset:3px;}
+  /* Clasificación: el desbordamiento queda dentro del cuadro, no de la vista. */
+  #root .altamira-tabla-clasificacion{max-width:100%;overflow:auto;overscroll-behavior-inline:contain;scrollbar-color:#b99a45 #10243e;}
+  #root .altamira-liga-equipo{display:flex;align-items:center;gap:9px;min-width:0;}
+  #root .altamira-liga-equipo span{overflow-wrap:normal;word-break:normal;}
+  /* Fichas y retratos. Se aplican sólo a zonas deportivas que no son premios. */
+  #root main:is([data-vista-altamira="plantilla"],[data-vista-altamira="liga"],[data-vista-altamira="partidos"]) .ficha-deportiva-premium .altamira-ficha-identidad,
+  #root .premium-encuentro .ficha-deportiva-premium .altamira-ficha-identidad{
+    border-radius:16px;gap:12px;padding:12px;background:linear-gradient(125deg,#203f61,#0d2038)!important;box-shadow:inset 0 1px 0 #ffffff0a;
+  }
+  #root .altamira-ficha-retrato{flex:0 0 auto;display:inline-flex;}
+  #root .altamira-ficha-retrato .avatar-circular-box{box-shadow:0 5px 13px #020a1660;}
+  #root main:is([data-vista-altamira="plantilla"],[data-vista-altamira="liga"],[data-vista-altamira="partidos"]) .ficha-deportiva-premium .altamira-ficha-dorsal,
+  #root .premium-encuentro .ficha-deportiva-premium .altamira-ficha-dorsal{font-size:clamp(27px,7vw,38px);font-variant-numeric:tabular-nums;}
+  #root main:is([data-vista-altamira="plantilla"],[data-vista-altamira="liga"]) .player-info{gap:10px;min-width:0;}
+  #root main:is([data-vista-altamira="plantilla"],[data-vista-altamira="liga"]) .player-info>div:last-child{min-width:0;}
+  #root main:is([data-vista-altamira="plantilla"],[data-vista-altamira="liga"]) .player-name{line-height:1.25;overflow-wrap:anywhere;}
+  #root .premium-encuentro .competicion-avatar-jugador{flex-shrink:0;}
+  #root .premium-encuentro-tabs{gap:7px;}
+  #root .premium-encuentro-tabs button{min-height:46px;line-height:1.2;white-space:normal;}
+  /* Centro de estadísticas: métricas legibles y gráficos con cifras visibles. */
+  html body #root .b1-centro-estadisticas{display:grid;min-width:0;gap:14px;padding:clamp(12px,3vw,20px);background:#0d2239!important;border:1px solid var(--b1-linea);border-radius:18px;color:#fff;}
+  #root .b1-estad-cabecera{display:flex;align-items:center;gap:10px;min-width:0;}
+  #root .b1-estad-icono{width:44px;height:44px;display:grid;place-items:center;flex-shrink:0;border-radius:12px;background:#254662;color:var(--b1-oro);}
+  #root .b1-estad-cabecera h3{margin:0!important;color:var(--b1-oro)!important;font-size:clamp(19px,5vw,25px)!important;line-height:1.2;}
+  #root .b1-estad-cabecera p{margin:5px 0 0;font-size:12px;color:var(--b1-secundario)!important;line-height:1.45;}
+  #root .b1-estad-filtros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0;}
+  #root .b1-estad-filtros label{display:grid;min-width:0;gap:6px;font-size:12px;color:var(--b1-secundario)!important;}
+  #root .b1-estad-reset{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border-radius:10px;border:1px solid #7191b477;background:#173650;color:#fff;font-weight:650;}
+  #root .b1-estad-reset:disabled{opacity:.55;}
+  #root .b1-estad-reset:focus-visible{outline:2px solid var(--b1-oro);outline-offset:2px;}
+  #root .b1-estad-vacio{text-align:center;padding:24px 12px;color:var(--b1-secundario);}
+  #root .b1-metricas-principales{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:0;}
+  #root .b1-metrica{display:grid;gap:5px;min-width:0;padding:13px 10px;background:linear-gradient(145deg,#244561,#112a43);border:1px solid var(--b1-linea);border-radius:14px;}
+  #root .b1-metrica svg{color:var(--b1-oro);}
+  #root .b1-metrica dt{font-size:12px!important;line-height:1.25;color:var(--b1-secundario)!important;overflow-wrap:anywhere;}
+  #root .b1-metrica dd{margin:0;font-size:clamp(23px,6.6vw,35px)!important;font-weight:850;font-variant-numeric:tabular-nums;line-height:1.15;color:#fff!important;}
+  #root .b1-metrica small{font-size:11px;color:var(--b1-secundario)!important;line-height:1.3;}
+  #root .b1-panel{display:block;min-width:0;margin:0;padding:14px;background:#142d49!important;border:1px solid var(--b1-linea);border-radius:14px;box-sizing:border-box;}
+  #root .b1-panel :is(h4,figcaption,summary){font-size:15px!important;font-weight:800;color:var(--b1-oro)!important;line-height:1.35;margin:0 0 12px;}
+  #root .b1-panel h4:not(:first-child){margin-top:16px;}
+  #root .b1-panel small{color:var(--b1-secundario)!important;}
+  #root .b1-balance{display:flex;align-items:center;justify-content:space-between;margin:12px 0 0;padding-top:10px;border-top:1px solid var(--b1-linea);font-size:13px;}
+  #root .b1-balance strong{font-size:20px!important;color:var(--b1-oro)!important;font-variant-numeric:tabular-nums;}
+  #root .b1-pista{height:9px;display:block;min-width:0;overflow:hidden;border-radius:99px;background:#0a1a2e;}
+  #root .b1-pista i{display:block;height:100%;border-radius:inherit;}
+  #root .b1-leyenda{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:13px;font-size:11px;color:var(--b1-secundario);}
+  #root .b1-leyenda span{display:inline-flex;align-items:center;gap:5px;}
+  #root .b1-leyenda i{width:9px;height:9px;border-radius:3px;}
+  #root .b1-evolucion{display:grid;gap:12px;}
+  #root .b1-mes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px;}
+  #root .b1-mes>div:first-child{display:grid;gap:3px;min-width:0;}
+  #root .b1-mes>div:not(:first-child){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:center;min-width:0;font-variant-numeric:tabular-nums;}
+  #root .b1-mes strong{font-size:12px!important;line-height:1.3;}
+  #root .b1-mes small{font-size:10px;line-height:1.3;}
+  #root .b1-condiciones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}
+  #root .b1-condiciones>div{display:grid;gap:8px;border:1px solid var(--b1-linea);border-radius:10px;padding:10px;min-width:0;}
+  #root .b1-condiciones>div>strong{color:var(--b1-oro)!important;font-size:15px;}
+  #root .b1-condiciones>div>span:not(.b1-pista){font-size:13px;}
+  #root .b1-recientes{list-style:none;padding:0;margin:0;display:grid;gap:8px;}
+  #root .b1-recientes li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid var(--b1-linea);}
+  #root .b1-recientes li>div{display:grid;gap:4px;min-width:0;}
+  #root .b1-recientes li>div>strong{font-size:13px!important;line-height:1.3;overflow-wrap:anywhere;}
+  #root .b1-recientes li small{font-size:11px;line-height:1.2;}
+  #root .b1-reciente-resultado{text-align:right;font-variant-numeric:tabular-nums;}
+  #root .b1-reciente-resultado>strong{font-size:17px!important;color:#fff!important;white-space:nowrap;}
+  #root .b1-reciente-resultado [data-resultado="Victoria"]{color:#86efac!important;}
+  #root .b1-reciente-resultado [data-resultado="Derrota"]{color:#fca5a5!important;}
+  #root .b1-reciente-resultado [data-resultado="Empate"]{color:#f4d36a!important;}
+  #root .b1-panel.b1-estad-detalles summary{cursor:pointer;min-height:34px;margin-bottom:0;}
+  #root .b1-panel.b1-estad-detalles[open] summary{margin-bottom:13px;}
+  #root .b1-panel .altamira-estadisticas-tabla{max-width:100%;overflow-x:auto;}
+  #root .b1-panel table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;}
+  #root .b1-panel table :is(th,td){padding:10px 7px;border-bottom:1px solid var(--b1-linea);font-size:12px;text-align:center;white-space:nowrap;}
+  #root .b1-panel table th[scope="row"]{text-align:left;white-space:normal;min-width:100px;}
+  @media(max-width:600px){
+    #root .b1-metricas-principales{grid-template-columns:repeat(2,minmax(0,1fr));}
+    html body #root .header-altamira-unificada{padding:10px 12px!important;}
+    html body #root .header-altamira-unificada .escudo-img{width:48px!important;height:48px!important;}
+    html body #root main:is([data-vista-altamira="inicio"],[data-vista-altamira="partidos"],[data-vista-altamira="liga"],[data-vista-altamira="plantilla"],[data-vista-altamira="avisos"]){padding-inline:clamp(10px,3vw,16px);}
+    #root .b1-panel{padding:12px;}
+  }
+  @media(max-width:360px){
+    #root .b1-estad-filtros{grid-template-columns:minmax(0,1fr);}
+    #root .b1-estad-reset{grid-column:auto;}
+    #root .b1-recientes li{gap:6px;}
+    #root .b1-recientes li>img{width:32px;height:32px;}
+    #root .altamira-ficha-retrato .avatar-circular-box{width:54px!important;height:54px!important;min-width:54px!important;min-height:54px!important;}
+  }
+  @media(prefers-reduced-motion:reduce){
+    #root :is(.b1-centro-estadisticas,.altamira-ficha-retrato) *{animation:none!important;transition:none!important;}
+  }
+}
