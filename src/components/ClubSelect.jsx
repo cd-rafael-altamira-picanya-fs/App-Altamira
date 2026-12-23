@@ -17,6 +17,7 @@ export default function ClubSelect({ children, value: valorControlado, defaultVa
   const botonRef = useRef(null);
   const nativeRef = useRef(null);
   const menuRef = useRef(null);
+  const popupRef = useRef(null);
   const busqueda = useRef({ texto: '', tiempo: 0 });
   const uid = useId();
   const menuId = uid + '-opciones';
@@ -52,7 +53,7 @@ export default function ClubSelect({ children, value: valorControlado, defaultVa
 
   // El control nativo oculto conserva validación, nombre, envío del formulario y autocompletado.
   useEffect(() => {
-    const label = nativeRef.current?.labels?.[0] || contenedorRef.current?.closest('label');
+    const label = botonRef.current?.labels?.[0] || contenedorRef.current?.closest('label');
     if (!label) return;
     const copia = label.cloneNode(true);
     copia.querySelectorAll('.club-select, input, select, textarea, button').forEach(n => n.remove());
@@ -70,6 +71,20 @@ export default function ClubSelect({ children, value: valorControlado, defaultVa
     if (!puedeAbrir || botonRef.current?.matches(':disabled')) { cerrar(); return; }
     if (!habilitados.includes(activo)) setActivo(habilitados.includes(seleccionado) ? seleccionado : habilitados[0]);
   });
+  useEffect(() => {
+    if (!abierto || !puedeAbrir) return;
+    const popup=popupRef.current;
+    const dialogo=botonRef.current?.closest('dialog[open]');
+    // Un dialog nativo ocupa la top layer: el portal debe pertenecer a él.
+    // Popover manual evita el recorte de los contenedores desplazables.
+    if (popup?.showPopover) {
+      popup.setAttribute('popover','manual');
+      try { popup.showPopover(); } catch { popup.removeAttribute('popover'); }
+    }
+    const cerrarPadre=()=>cerrar();
+    dialogo?.addEventListener('close',cerrarPadre);
+    return ()=>{dialogo?.removeEventListener('close',cerrarPadre);if(popup?.hidePopover){try{popup.hidePopover();}catch{}}};
+  }, [abierto, puedeAbrir]);
   useEffect(() => {
     if (abierto) menuRef.current?.querySelector('[data-option-index="' + activo + '"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [abierto, activo]);
@@ -111,7 +126,18 @@ export default function ClubSelect({ children, value: valorControlado, defaultVa
 
   return (
     <div ref={contenedorRef} className={`club-select ${className}`} style={style}>
-      <select {...props} ref={nativeRef} className="club-select-native" value={value}
+      <button ref={botonRef} id={props.id} type="button" className="club-select-trigger" role="combobox"
+        disabled={disabled} aria-haspopup="listbox" aria-expanded={abierto && puedeAbrir}
+        aria-label={props['aria-labelledby'] ? undefined : nombre} aria-labelledby={props['aria-labelledby']}
+        aria-describedby={[props['aria-describedby'], valorId].filter(Boolean).join(' ')}
+        aria-required={required || undefined} aria-invalid={invalido || props['aria-invalid'] || undefined}
+        aria-controls={abierto && puedeAbrir ? menuId : undefined} aria-activedescendant={abierto && activo >= 0 ? menuId + '-' + activo : undefined}
+        onClick={() => abierto ? cerrar() : abrir()} onKeyDown={teclado}
+        onBlur={event => { if (!menuRef.current?.contains(event.relatedTarget)) cerrar(); }}>
+        <span id={valorId} className={seleccionada ? '' : 'club-select-placeholder'}>{seleccionada ? mostrar(seleccionada.label) : placeholder}</span>
+        <span className="club-select-chevron" aria-hidden="true">{abierto ? '⌃' : '⌄'}</span>
+      </button>
+      <select {...props} id={undefined} ref={nativeRef} className="club-select-native" value={value}
         disabled={disabled} required={required} tabIndex={-1} aria-hidden="true"
         onFocus={() => botonRef.current?.focus({ preventScroll: true })}
         onChange={event => {
@@ -127,19 +153,8 @@ export default function ClubSelect({ children, value: valorControlado, defaultVa
         }}>
         {children}
       </select>
-      <button ref={botonRef} type="button" className="club-select-trigger" role="combobox"
-        disabled={disabled} aria-haspopup="listbox" aria-expanded={abierto && puedeAbrir}
-        aria-label={props['aria-labelledby'] ? undefined : nombre} aria-labelledby={props['aria-labelledby']}
-        aria-describedby={[props['aria-describedby'], valorId].filter(Boolean).join(' ')}
-        aria-required={required || undefined} aria-invalid={invalido || props['aria-invalid'] || undefined}
-        aria-controls={abierto && puedeAbrir ? menuId : undefined} aria-activedescendant={abierto && activo >= 0 ? menuId + '-' + activo : undefined}
-        onClick={() => abierto ? cerrar() : abrir()} onKeyDown={teclado}
-        onBlur={event => { if (!menuRef.current?.contains(event.relatedTarget)) cerrar(); }}>
-        <span id={valorId} className={seleccionada ? '' : 'club-select-placeholder'}>{seleccionada ? mostrar(seleccionada.label) : placeholder}</span>
-        <span className="club-select-chevron" aria-hidden="true">{abierto ? '⌃' : '⌄'}</span>
-      </button>
       {abierto && puedeAbrir && createPortal(
-        <div className="club-select club-select-popup" onClick={event => event.stopPropagation()} onPointerDown={event => { event.stopPropagation(); if (event.target === event.currentTarget) { event.preventDefault(); cerrar(); botonRef.current?.focus({ preventScroll: true }); } }}>
+        <div ref={popupRef} className="club-select club-select-popup" onClick={event => event.stopPropagation()} onPointerDown={event => { event.stopPropagation(); if (event.target === event.currentTarget) { event.preventDefault(); cerrar(); botonRef.current?.focus({ preventScroll: true }); } }}>
           <div id={menuId} ref={menuRef} className="club-select-menu" role="listbox" aria-label={nombre}>
             {opciones.map((opcion, i) => <div key={i} id={menuId + '-' + i} data-option-index={i} role="option"
               aria-selected={i === seleccionado} aria-disabled={opcion.disabled || undefined}
@@ -149,7 +164,7 @@ export default function ClubSelect({ children, value: valorControlado, defaultVa
               <span>{mostrar(opcion.label)}</span>{i === seleccionado && <span aria-hidden="true">✓</span>}
             </div>)}
           </div>
-        </div>, document.getElementById('root') || document.body)}
+        </div>, botonRef.current?.closest('dialog[open]') || document.getElementById('root') || document.body)}
     </div>
   );
 }

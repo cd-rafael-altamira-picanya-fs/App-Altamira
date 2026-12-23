@@ -1,3 +1,5 @@
+import ClubDate from './components/ClubDate.jsx';
+import { nacimientoValido } from './fecha-altamira.js';
 import ClubSelectCompartido from './components/ClubSelect.jsx';
 import {NavegacionMovilAltamira,PortadaDeportivaAltamira,CuentaAtrasEncuentro,RachaVisualAltamira} from './components/PresentacionDeportivaAltamira.jsx';
 import {instanteEncuentro} from './presentacion-deportiva.js';
@@ -306,33 +308,6 @@ function inicioTemporadaInforme(fecha) {
 }
 
 const ESTILO_BOTON_EXPORTACION = Object.freeze({minHeight:44,flex:'1 1 180px',whiteSpace:'normal',overflowWrap:'anywhere',background:'#102b55',color:'#fff',border:'1px solid #CAAA35',borderRadius:10,padding:'10px 12px'});
-
-function ClubDate({value='',onChange,required,style,className,min,max,disabled,readOnly,...props}) {
- const [open,setOpen]=useState(false);
- const [month,setMonth]=useState(()=>new Date());
- const [draft,setDraft]=useState('');
- const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
- const permitida=date=>/^\d{4}-\d{2}-\d{2}$/.test(date)&&(!min||date>=min)&&(!max||date<=max);
- const start=()=>{if(disabled||readOnly)return;setDraft(value);const fecha=value?new Date(value+'T12:00:00'):new Date();setMonth(Number.isNaN(fecha.getTime())?new Date():fecha);setOpen(true)};
- const first=new Date(month.getFullYear(),month.getMonth(),1);
- const offset=(first.getDay()+6)%7;
- const days=new Date(month.getFullYear(),month.getMonth()+1,0).getDate();
- const btn={background:'#102b4e',color:'#f4d36a',border:'1px solid #CAAA35',borderRadius:8,padding:8,cursor:'pointer'};
- return <div style={{position:'relative',width:'100%'}}>
- <input {...props} className={className} type="text" inputMode="none" disabled={disabled} readOnly={readOnly} required={required} value={value} onChange={onChange} onClick={start} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();start()}}} placeholder="AAAA-MM-DD" style={{...style,width:'100%',boxSizing:'border-box',background:'#102b4e',color:'#fff',WebkitTextFillColor:'#fff',border:'1px solid #CAAA35'}}/>
- {open&&<div role="dialog" aria-modal="true" aria-label="Seleccionar fecha" onKeyDown={e=>{if(e.key==='Escape')setOpen(false)}} style={{position:'fixed',inset:0,zIndex:99999,background:'#0009',display:'flex',alignItems:'center',justifyContent:'center',padding:12}} onClick={()=>setOpen(false)}>
- <div onClick={e=>e.stopPropagation()} style={{width:'100%',maxWidth:360,maxHeight:'90vh',overflow:'auto',background:'linear-gradient(145deg,#173b65,#091b36)',border:'2px solid #CAAA35',borderRadius:16,padding:16,color:'#fff',boxSizing:'border-box'}}>
- <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:6}}>
- <button type="button" style={btn} aria-label="Mes anterior" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))}>‹</button>
- <strong style={{color:'#f4d36a',textTransform:'capitalize'}}>{month.toLocaleDateString('es-ES',{month:'long',year:'numeric'})}</strong>
- <button type="button" style={btn} aria-label="Mes siguiente" onClick={()=>setMonth(new Date(month.getFullYear(),month.getMonth()+1,1))}>›</button></div>
- <div style={{display:'grid',gridTemplateColumns:'repeat(7,minmax(0,1fr))',gap:4,margin:'12px 0'}}>
- {['L','M','X','J','V','S','D'].map(d=><span key={d} style={{textAlign:'center',color:'#f4d36a'}}>{d}</span>)}
- {Array.from({length:offset},(_,i)=><span key={'blank'+i}/>)}
- {Array.from({length:days},(_,i)=>{const date=iso(new Date(month.getFullYear(),month.getMonth(),i+1));return <button key={date} type="button" disabled={!permitida(date)} aria-pressed={draft===date} onClick={()=>setDraft(date)} style={{...btn,padding:'9px 0',opacity:permitida(date)?1:0.35,color:draft===date?'#102b4e':'#fff',background:draft===date?'#CAAA35':'#102b4e',border:'1px solid '+(draft===date?'#CAAA35':'#355274')}}>{i+1}</button>})}</div>
- <div style={{display:'flex',justifyContent:'space-between',gap:8}}><button type="button" style={btn} onClick={()=>setOpen(false)}>Cancelar</button>{!required&&<button type="button" style={btn} onClick={()=>{onChange?.({target:{value:''}});setOpen(false)}}>Borrar</button>}<button type="button" disabled={!permitida(draft)} style={{...btn,background:'#CAAA35',color:'#102b4e'}} onClick={()=>{onChange?.({target:{value:draft}});setOpen(false)}}>Aceptar</button></div></div></div>}
- </div>
-}
 
 function CampoDirectivaFecha({type,...props}) { return type==='date'? <ClubDate {...props}/>: <input type={type} {...props}/>; }
 
@@ -4888,7 +4863,7 @@ function ConsentimientoMentoriaDirectiva({perfilId,solicitudId,estadoSolicitud,d
     <label>Temporada<input className="field-input" value={temporada} maxLength={7} placeholder="2026/27" disabled={bloqueado} onChange={e=>{setTemporada(e.target.value);setEstadoRegistro(null);setFechaCaducidad(/^20\d{2}\/\d{2}$/.test(e.target.value)?String(Number(e.target.value.slice(0,4))+1)+'-06-30':'');limpiarConfirmaciones();}}/></label>
     <button type="button" className="btn-rsvp" disabled={bloqueado||!/^20\d{2}\/\d{2}$/.test(temporada)} onClick={consultar}>Consultar autorización de la temporada</button>
     {estadoRegistro&&<p role="status">{({sin_registro:'No consta autorización registrada',registrado:'Autorización registrada (la participación se valida por separado)',caducado:'Autorización caducada',revocado:'Autorización revocada',no_disponible:'Autorización no disponible'})[estadoRegistro.estado]||'Estado no reconocido'}{estadoRegistro.caducidad?' · Caducidad: '+estadoRegistro.caducidad:''}</p>}
-    {registrar&&<><label>Fecha del consentimiento<input className="field-input" type="date" value={fechaConsentimiento} disabled={bloqueado} onChange={e=>{setFechaConsentimiento(e.target.value);limpiarConfirmaciones();}}/></label><label>Fecha de caducidad<input className="field-input" type="date" min={fechaConsentimiento||undefined} value={fechaCaducidad} disabled={bloqueado} onChange={e=>{setFechaCaducidad(e.target.value);limpiarConfirmaciones();}}/></label>
+    {registrar&&<><label>Fecha del consentimiento<ClubDate className="field-input" value={fechaConsentimiento} disabled={bloqueado} onChange={e=>{setFechaConsentimiento(e.target.value);limpiarConfirmaciones();}}/></label><label>Fecha de caducidad<ClubDate className="field-input" min={fechaConsentimiento||undefined} value={fechaCaducidad} disabled={bloqueado} onChange={e=>{setFechaCaducidad(e.target.value);limpiarConfirmaciones();}}/></label>
     <label><input type="checkbox" checked={evidencia} disabled={bloqueado} onChange={e=>{setEvidencia(e.target.checked);setConfirmacion(false);}}/> He comprobado la autorización expresa, específica y fechada del representante legal.</label>
     <label><input type="checkbox" checked={voluntad} disabled={bloqueado} onChange={e=>{setVoluntad(e.target.checked);setConfirmacion(false);}}/> He comprobado que la participación es voluntaria.</label></>}
     <label><input type="checkbox" checked={confirmacion} disabled={bloqueado} onChange={e=>setConfirmacion(e.target.checked)}/> Confirmo {registrar?'el registro documental':'la revocación'} de esta temporada.</label>
@@ -5032,7 +5007,7 @@ function PanelComprobacionEdad({perfiles}){
     <div className="info-card-title">Comprobación documental de edad</div>
     <p className="info-card-sub">Introduce únicamente la fecha comprobada presencialmente. No adjuntes documentos de identidad. Esta revisión no concede acceso familiar.</p>
     <label>Jugador<ClubSelect className="field-input" disabled={ocupado} value={id} onChange={e=>{setId(e.target.value);setFecha('');setConfirmado(false);setMensaje('');}}><option value="">Seleccionar jugador</option>{(Array.isArray(perfiles)?perfiles:[]).filter(p=>p?.rol==='Jugador'&&p.id).map(p=><option key={p.id} value={p.id}>{p.nombre} · {p.categoria}</option>)}</ClubSelect></label>
-    <label>Fecha comprobada<input className="field-input" type="date" disabled={ocupado||!id} value={fecha} max={new Date().toISOString().slice(0,10)} onChange={e=>{setFecha(e.target.value);setConfirmado(false);setMensaje('');}}/></label>
+    <label>Fecha comprobada<ClubDate className="field-input" disabled={ocupado||!id} value={fecha} max={new Date().toISOString().slice(0,10)} onChange={e=>{setFecha(e.target.value);setConfirmado(false);setMensaje('');}}/></label>
     <label><input type="checkbox" disabled={ocupado||!id||!fecha} checked={confirmado} onChange={e=>setConfirmado(e.target.checked)}/> He comprobado la identidad y la fecha de nacimiento mediante documentación válida.</label>
     <button type="button" className="btn-primary" disabled={ocupado||!id||!fecha||!confirmado} onClick={guardar}>Registrar comprobación</button>
     {mensaje&&<p role="status">{mensaje}</p>}
@@ -7510,12 +7485,13 @@ export default function App() {
         const correo = usuario.email.trim().toLowerCase();
         // La cuenta compartida nunca representa a un jugador, aunque exista una ficha antigua con su UID.
         if (correo === 'texterdgc@gmail.com') return;
-        const snap = await getDocs(query(collection(db, 'perfiles'), where('authUid', '==', usuario.uid), limit(2)));
-        if (cancelado || accesoEnCursoRef.current || controlAusencia.caducada() || auth.currentUser?.uid !== usuario.uid || snap.size !== 1) return;
-        const docPerfil = snap.docs[0];
-        const ficha = docPerfil.data();
-        if (ficha.rol !== 'Jugador' || ficha.gestionProfileId || ficha.esReservaDirectiva || String(ficha.correo || '').trim().toLowerCase() !== correo) return;
-        const restaurado = { ...ficha, id: docPerfil.id, authUid: usuario.uid, pinUsuario: '' };
+        const respuesta=await fetch('/api/historial-jugadores?tipo=mis-perfiles',{headers:{Authorization:'Bearer '+await usuario.getIdToken()},cache:'no-store'});
+        if(!respuesta.ok)return;
+        const datos=await respuesta.json();
+        if(cancelado||accesoEnCursoRef.current||controlAusencia.caducada()||auth.currentUser?.uid!==usuario.uid||!Array.isArray(datos.perfiles)||datos.perfiles.length!==1)return;
+        const ficha=datos.perfiles[0];
+        if(ficha.rol!=='Jugador'||ficha.authUid!==usuario.uid||ficha.gestionProfileId||ficha.esReservaDirectiva||String(ficha.correo||'').trim().toLowerCase()!==correo)return;
+        const restaurado={...ficha,authUid:usuario.uid,pinUsuario:''};
         guardarLocalSeguro('cdra_perfil', restaurado);
         guardarLocalSeguro('cdra_sesion_activa', '1');
         localStorage.removeItem('cdra_admin_activa');
@@ -7692,6 +7668,7 @@ export default function App() {
   const [identificadorLoginInput, setIdentificadorLoginInput] = useState('');
   const [pinLoginInput, setPinLoginInput] = useState('');
   const [modoRegistroJugador, setModoRegistroJugador] = useState(false);
+  const [guardandoAltaJugador,setGuardandoAltaJugador]=useState(false);
   const [formFechaNacimiento, setFormFechaNacimiento] = useState('');
   const [solicitudFechaNacimiento, setSolicitudFechaNacimiento] = useState(false);
   const [fechaNacimientoExistente, setFechaNacimientoExistente] = useState('');
@@ -9538,7 +9515,10 @@ export default function App() {
         const perfilesCorreo = deduplicarPerfilesLista(Array.isArray(datosPerfiles.perfiles) ? datosPerfiles.perfiles : []).filter(item => item.authUid === credencial.user.uid && item.rol === 'Jugador');
         if (!perfilesCorreo.length) {
           await signOut(auth);
-          mostrarAlerta('El acceso está verificado, pero no encontramos la ficha del club asociada a ese correo. Contacta con la directiva.');
+          prepararFormularioRegistroNuevo();
+          setFormCorreo(idIntroducido);setFormCorreoConfirm(idIntroducido);
+          setModoRegistroJugador(true);setMostrarAccesoPublico(true);
+          mostrarAlerta('Tu cuenta está verificada, pero falta la ficha del club. Completa los datos de registro usando el mismo correo y contraseña; no se creará otra cuenta.');
           return;
         }
         controlAusencia.reactivar();
@@ -9813,18 +9793,19 @@ export default function App() {
     // Alta inicial simplificada: los datos deportivos se completan más tarde en Mi perfil.
     if (modoRegistroJugador) {
       const nombreAlta = formNombre.trim();
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(formFechaNacimiento) || formFechaNacimiento > new Date().toISOString().slice(0, 10)) { mostrarAlerta('Introduce una fecha de nacimiento válida.'); return; }
+      if (!nacimientoValido(formFechaNacimiento)) { mostrarAlerta('Introduce una fecha de nacimiento válida.'); return; }
       const correoAlta = formCorreo.trim().toLowerCase();
       const correoConfirmAlta = formCorreoConfirm.trim().toLowerCase();
+      if(correoAlta==='texterdgc@gmail.com'){mostrarAlerta('La cuenta común de gestión no puede registrarse como jugador.');return;}
       const telefonoAlta = limpiarTelefono(formTelefono);
       const claveAlta = String(formPinNuevo || '');
       const claveValida = /^(?=.*[a-z])(?=.*[A-Z])[A-Za-z0-9@#€_&+()\\\/*"':;.!?=%\\~-]{8,}$/.test(claveAlta);
 
-      if (nombreAlta.length < 2) {
+      if (nombreAlta.length < 2 || nombreAlta.length > 120 || /[\u0000-\u001f\u007f]/.test(nombreAlta)) {
         mostrarAlerta('Introduce tu nombre y apellidos.');
         return;
       }
-      if (!correoAlta || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoAlta)) {
+      if (!correoAlta || correoAlta.length > 160 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correoAlta)) {
         mostrarAlerta('Introduce un correo electrónico válido.');
         return;
       }
@@ -9832,7 +9813,7 @@ export default function App() {
         mostrarAlerta('La confirmación del correo electrónico no coincide.');
         return;
       }
-      if (telefonoAlta.length < 6) {
+      if (!/^\+?\d{6,20}$/.test(telefonoAlta)) {
         mostrarAlerta('Introduce un teléfono de contacto válido (mínimo 6 dígitos).');
         return;
       }
@@ -9844,95 +9825,58 @@ export default function App() {
         mostrarAlerta('La confirmación de la contraseña no coincide.');
         return;
       }
-      // En pruebas se permite reutilizar una cuenta Firebase existente para crear otra ficha.
-      // La contraseña debe ser la de esa cuenta; nunca se crea una segunda cuenta con el mismo correo.
-      let credencialNueva;
-      let cuentaExistente = false;
+      if(accesoEnCursoRef.current)return;
+      accesoEnCursoRef.current=true;
+      setGuardandoAltaJugador(true);
+      let credencialNueva,fichaGuardada=false;
       try {
-        try {
-          credencialNueva = await createUserWithEmailAndPassword(auth, correoAlta, claveAlta);
-          await sendEmailVerification(credencialNueva.user);
-        } catch (errorAlta) {
-          if (errorAlta?.code !== 'auth/email-already-in-use') throw errorAlta;
-          const credencialExistente = await signInWithEmailAndPassword(auth, correoAlta, claveAlta);
-          await reload(credencialExistente.user);
-          if (!credencialExistente.user.emailVerified) {
-            await sendEmailVerification(credencialExistente.user).catch(() => {});
-            await signOut(auth);
-            setCorreoPendienteVerificacion(correoAlta);
-            setIdentificadorLoginInput(correoAlta);
-            setModoRegistroJugador(false);
-            mostrarAlerta('Esta cuenta todavía no está verificada. Te hemos enviado de nuevo el correo de verificación. Confírmalo antes de añadir otro jugador.');
-            return;
-          }
-          credencialNueva = credencialExistente;
-          cuentaExistente = true;
+        // Comprobar el aislamiento antes de crear también la cuenta Auth:
+        // una configuración incorrecta no debe dejar otra cuenta sin ficha.
+        const estado=await fetch('/api/historial-jugadores?tipo=alta-jugador-disponibilidad',{cache:'no-store'});
+        const disponibilidad=await estado.json().catch(()=>({}));
+        if(!estado.ok||!disponibilidad.disponible||disponibilidad.proyecto!==auth.app.options.projectId){
+          mostrarAlerta('El registro está temporalmente protegido: falta confirmar que Firebase de pruebas está aislado. No se ha creado ninguna cuenta ni ficha.');return;
         }
-      } catch (error) {
-        if (auth.currentUser) await signOut(auth).catch(() => {});
-        const mensajes = {
-          'auth/invalid-credential': 'El correo o la contraseña de la cuenta existente no son correctos.',
-          'auth/invalid-email': 'El correo electrónico no es válido.',
-          'auth/weak-password': 'Firebase considera que la contraseña es demasiado débil.',
-          'auth/operation-not-allowed': 'El acceso por correo y contraseña no está activado en Firebase.',
-          'auth/unauthorized-continue-uri': 'Firebase no ha autorizado el dominio de pruebas. Revisa Authentication > Configuración > Dominios autorizados.',
-          'auth/network-request-failed': 'No hay conexión. Comprueba internet e inténtalo de nuevo.'
+        try {
+          credencialNueva=await createUserWithEmailAndPassword(auth,correoAlta,claveAlta);
+        } catch(errorAlta) {
+          if(errorAlta?.code!=='auth/email-already-in-use')throw errorAlta;
+          credencialNueva=await signInWithEmailAndPassword(auth,correoAlta,claveAlta);
+          await reload(credencialNueva.user);
+        }
+        const usuario=credencialNueva.user;
+        const respuesta=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await usuario.getIdToken(true)},body:JSON.stringify({action:'registrar-ficha-jugador',nombre:nombreAlta,telefono:telefonoAlta,fechaNacimiento:formFechaNacimiento})});
+        const datos=await respuesta.json().catch(()=>({}));
+        if(!respuesta.ok||!datos.ok||!datos.id)throw Object.assign(new Error(datos.error||'No se pudo confirmar la ficha.'),{esAlta:true});
+        fichaGuardada=true;
+        let correoEnviado=true;
+        if(!usuario.emailVerified){try{await sendEmailVerification(usuario);}catch{correoEnviado=false;}}
+        setCorreoPendienteVerificacion(usuario.emailVerified?'':correoAlta);
+        setModoRegistroJugador(false);
+        setSesionIniciada(false);
+        setForzarOnboarding(false);
+        setIdentificadorLoginInput(correoAlta);
+        setPinLoginInput('');
+        setFormPinNuevo('');setFormPinConfirm('');
+        mostrarAlerta(usuario.emailVerified
+          ? (datos.existente?'Tu ficha ya está guardada. Puedes iniciar sesión con tu contraseña.':'Ficha de jugador guardada. Ya puedes iniciar sesión con tu contraseña.')
+          : correoEnviado?'Cuenta y ficha guardadas. Confirma tu correo para acceder a la aplicación.':'Cuenta y ficha guardadas. No se pudo enviar el correo de verificación: utiliza Reenviar correo de verificación.');
+      } catch(error) {
+        const mensajes={
+          'auth/invalid-credential':'El correo o la contraseña de la cuenta existente no son correctos.',
+          'auth/email-already-in-use':'La cuenta ya existe. Comprueba tu contraseña.',
+          'auth/invalid-email':'El correo electrónico no es válido.',
+          'auth/weak-password':'Firebase considera que la contraseña es demasiado débil.',
+          'auth/network-request-failed':'No hay conexión. Comprueba internet e inténtalo de nuevo.'
         };
-        mostrarAlerta(mensajes[error?.code] || 'No se pudo completar el registro. ' + (error?.message || ''));
-        return;
+        if(credencialNueva?.user&&!fichaGuardada){
+          setIdentificadorLoginInput(correoAlta);
+          mostrarAlerta((error.esAlta?error.message:'No se pudo confirmar la ficha del club.')+' Tu cuenta existe. Puedes reintentar desde este mismo formulario con el mismo correo y contraseña sin crear otra cuenta.');
+        }else mostrarAlerta(mensajes[error?.code]||'No se pudo completar el registro. Inténtalo de nuevo.');
+      } finally {
+        if(credencialNueva?.user)await signOut(auth).catch(()=>{});
+        accesoEnCursoRef.current=false;setGuardandoAltaJugador(false);
       }
-
-      const perfilNuevo = {
-        nombre: nombreAlta,
-        correo: correoAlta,
-        rol: 'Jugador',
-        categoria: '',
-        dorsal: '',
-        telefono: telefonoAlta,
-        edad: '',
-        foto: '',
-        pinUsuario: '',
-        authUid: credencialNueva.user.uid,
-        esReservaDirectiva: false
-      };
-      const idPerfilNuevo = `${crearIdPerfil(nombreAlta, '', correoAlta, 'Jugador')}_${credencialNueva.user.uid.slice(0, 8)}_${Date.now().toString(36)}`;
-      const perfilPublico = {
-        id: idPerfilNuevo,
-        nombre: nombreAlta,
-        correo: correoAlta,
-        rol: 'Jugador',
-        categoria: '',
-        dorsal: '',
-        telefono: telefonoAlta,
-        edad: '',
-        foto: '',
-        authUid: credencialNueva.user.uid,
-        esReservaDirectiva: false,
-        actualizadoEn: serverTimestamp()
-      };
-
-      try {
-        await setDoc(doc(db, 'perfiles', idPerfilNuevo), perfilPublico, { merge: true });
-        const respuestaNacimiento = await fetch('/api/historial-jugadores', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await credencialNueva.user.getIdToken()}` }, body: JSON.stringify({ action: 'guardar-fecha-nacimiento', perfilId: idPerfilNuevo, fechaNacimiento: formFechaNacimiento }) });
-        if (!respuestaNacimiento.ok) throw new Error('No se pudo guardar la fecha de nacimiento.');
-        const listaNueva = deduplicarPerfilesLista([perfilPublico, ...perfilesClub]);
-        guardarPerfilesLocal(listaNueva);
-      } catch (error) {
-        await signOut(auth);
-        mostrarAlerta('La cuenta se ha creado, pero no se pudo guardar la ficha del club. No vuelvas a registrarte: contacta con la directiva para completar el alta.');
-        return;
-      }
-
-      await signOut(auth);
-      setCorreoPendienteVerificacion(cuentaExistente ? '' : correoAlta);
-      setModoRegistroJugador(false);
-      setSesionIniciada(false);
-      setForzarOnboarding(false);
-      setIdentificadorLoginInput(correoAlta);
-      setPinLoginInput('');
-      mostrarAlerta(cuentaExistente
-        ? 'Nueva ficha de jugador creada con el correo ya existente. Puedes iniciar sesión con la misma contraseña y elegir el jugador.'
-        : 'Cuenta creada. Te hemos enviado un correo de verificación. No podrás entrar en la aplicación hasta confirmar tu dirección de correo.');
       return;
     }
 
@@ -11635,10 +11579,11 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                 />
               </div>
 
-              <button type="submit" className="btn-primary" style={{border:'2px solid #CAAA35'}}>Completar Registro y Entrar</button>
+              <button type="submit" className="btn-primary" disabled={guardandoAltaJugador} style={{border:'2px solid #CAAA35'}}>{guardandoAltaJugador?'Guardando cuenta y ficha…':'Completar registro'}</button>
               <button
                 type="button"
                 className="btn-rsvp auth-secondary-btn"
+                disabled={guardandoAltaJugador}
                 onClick={() => setModoRegistroJugador(false)}
               >
                 Inicio de sesión
@@ -14741,7 +14686,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
           </div>
         )}
 
-        {tab === 'inscripciones' && <React.Suspense fallback={<IndicadorCarga texto="Cargando inscripciones…" corporativo/>}><InscripcionesPublicas esDirectiva={Boolean(isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId))} /></React.Suspense>}
+        {tab === 'inscripciones' && <React.Suspense fallback={<IndicadorCarga texto="Cargando inscripciones…" corporativo/>}><InscripcionesPublicas esDirectiva={Boolean(isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId))} onVolver={()=>{setTab('inicio');setMostrarAccesoPublico(false);}} /></React.Suspense>}
 
         {tab === 'patrocinadores' && (
           <section className="patrocinadores-page altamira-patrocinio-v2"><details className="altamira-panel-colaboradores"><summary>Espacio de colaboradores</summary><EspacioColaboradores colaboradores={[]} onContacto={()=>{window.location.href='mailto:altamirafutbolsala@gmail.com?subject=Colaboraci%C3%B3n%20Altamira';}}/><small>Directorio pendiente de registros autorizados.</small></details>
@@ -14776,11 +14721,12 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               .altamira-patrocinio-v2 .ap-panel summary::after{content:'+';margin-left:auto;}
               .altamira-patrocinio-v2 .ap-panel details[open] summary::after{content:'−';}
               .altamira-patrocinio-v2 .ap-contacto{scroll-margin-top:160px;}
-              html body #root .altamira-patrocinio-v2 dialog.ap-dialogo-colab{position:fixed;inset:0;margin:auto;width:min(94vw,620px);max-width:94vw;max-height:88vh;max-height:88dvh;box-sizing:border-box;padding:14px;border:1px solid #d5b34d;border-radius:16px;background:linear-gradient(145deg,#193c65,#0b203b)!important;color:#fff!important;overflow:auto;overscroll-behavior:contain;box-shadow:0 12px 50px #0008;}
+              html body #root .altamira-patrocinio-v2 dialog.ap-dialogo-colab{position:fixed;inset:0;margin:auto;width:min(94vw,620px);max-width:94vw;max-height:88vh;max-height:88dvh;box-sizing:border-box;padding:0;border:1px solid #d5b34d;border-radius:16px;background:linear-gradient(145deg,#193c65,#0b203b)!important;color:#fff!important;overflow:hidden;overscroll-behavior:contain;box-shadow:0 12px 50px #0008;}
+              .altamira-patrocinio-v2 dialog.ap-dialogo-colab[open]{display:flex;flex-direction:column;}
               .altamira-patrocinio-v2 dialog.ap-dialogo-colab:not([open]){display:none!important;}
               .altamira-patrocinio-v2 dialog.ap-dialogo-colab::backdrop{background:rgba(3,12,25,.76);}
-              .altamira-patrocinio-v2 .ap-dialogo-cabecera{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;}
-              html body #root .altamira-patrocinio-v2 .ap-dialogo-colab .ap-dialogo-contenido{padding:0!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important;}
+              .altamira-patrocinio-v2 .ap-dialogo-cabecera{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0;padding:14px;flex-shrink:0;border-bottom:1px solid #8e793c;background:#102b49;}
+              html body #root .altamira-patrocinio-v2 .ap-dialogo-colab .ap-dialogo-contenido{padding:14px!important;margin:0!important;min-height:0;overflow:auto;overscroll-behavior:contain;scroll-padding-block:16px;background:transparent!important;border:0!important;box-shadow:none!important;}
               html body #root .altamira-patrocinio-v2 .ap-dialogo-colab :is(h3,.patrocinadores-etiqueta,.ap-gold){color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important;}
               html body #root .altamira-patrocinio-v2 .ap-dialogo-colab :is(p,label,label span){color:#fff!important;-webkit-text-fill-color:#fff!important;}
               .altamira-patrocinio-v2 .ap-dialogo-campos{min-inline-size:0;padding:0;border:0;margin:0;}
@@ -16449,7 +16395,7 @@ function FormularioPlanDesplazamiento({solicitar}) {
     <button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>operar(false)}>Consultar planificación</button>
     {plan&&<form onSubmit={e=>{e.preventDefault();operar(true);}} style={{display:'grid',gap:10}}>
       <label>Punto de reunión<input required maxLength={200} disabled={ocupado} value={plan.punto||''} onChange={e=>setPlan(p=>({...p,punto:e.target.value}))}/></label>
-      <label>Fecha de reunión<input required type="date" disabled={ocupado} value={plan.fecha||''} onChange={e=>setPlan(p=>({...p,fecha:e.target.value}))}/></label>
+      <label>Fecha de reunión<ClubDate required disabled={ocupado} value={plan.fecha||''} onChange={e=>setPlan(p=>({...p,fecha:e.target.value}))}/></label>
       <label>Hora de reunión<input required type="time" disabled={ocupado} value={plan.hora||''} onChange={e=>setPlan(p=>({...p,hora:e.target.value}))}/></label>
       <label>Hora de salida (opcional)<input type="time" min={plan.hora||undefined} disabled={ocupado} value={plan.horaSalida||''} onChange={e=>setPlan(p=>({...p,horaSalida:e.target.value}))}/></label>
       <button type="submit" className="btn-rsvp" disabled={ocupado}>Guardar planificación</button>
@@ -16510,7 +16456,7 @@ function PanelEventosDeportivos({solicitar}) {
       <form style={{display:'grid',gap:8}} onSubmit={e=>{e.preventDefault();operar(true);}}>
         <label>Tipo<ClubSelect value={evento.tipo} disabled={ocupado||!!editando} onChange={e=>setEvento(p=>({...p,tipo:e.target.value}))}><option value="amistoso">Amistoso</option><option value="torneo">Torneo</option></ClubSelect></label>
         { [['nombre','Nombre del evento',150],['categoria','Categoría',80],['lugar','Lugar',200]].map(([campo,titulo,max])=><label key={campo}>{titulo}<input required maxLength={max} disabled={ocupado} value={evento[campo]} onChange={e=>setEvento(p=>({...p,[campo]:e.target.value}))}/></label>) }
-        <label>Fecha<input required type="date" disabled={ocupado} value={evento.fecha} onChange={e=>setEvento(p=>({...p,fecha:e.target.value}))}/></label>
+        <label>Fecha<ClubDate required disabled={ocupado} value={evento.fecha} onChange={e=>setEvento(p=>({...p,fecha:e.target.value}))}/></label>
         {editando&&<label>Estado<ClubSelect value={estado} disabled={ocupado} onChange={e=>setEstado(e.target.value)}>{estadosEventoDisponibles(lista.find(v=>v.id===editando)?.estado).map(v=><option key={v} value={v}>{estados[v]||v}</option>)}</ClubSelect></label>}
         <button type="submit" className="btn-rsvp" disabled={ocupado}>{editando?'Guardar cambios':'Crear evento'}</button>
         {editando&&<button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setEditando(null);setEvento(inicial);setEstado('planificado');}}>Salir de edición</button>}

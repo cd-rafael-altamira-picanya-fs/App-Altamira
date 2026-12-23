@@ -1,3 +1,4 @@
+import { proyectoAltaPruebas, prepararAltaJugador, guardarAltaJugador } from '../server/alta-jugador.js';
 import { COLECCION_TECNICA, entornoTecnicoPruebas, claveArchivoTecnico, proyectarArchivoTecnico, actualizarArchivoTecnico, codificarArchivoTecnico } from '../server/trabajo-tecnico.js';
 import { COLECCION_FOTOS, LOTE_VALENTA, prepararLoteValenta, esValenta, fotoUnicaValenta, registrosFotosValenta, grupoFotos, loteFotos, fotosGoleadoresPrivadas } from '../server/fotos-valenta.js';
 import { fotoAlbumValida, MAX_FOTOS_ALBUM } from '../server/album-fotos.js';
@@ -249,7 +250,26 @@ export default async function handler(req, res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
   try {
+    if (req.method === 'GET' && req.query?.tipo === 'alta-jugador-disponibilidad') {
+      const proyecto=proyectoAltaPruebas(process.env);
+      return res.status(200).json({disponible:Boolean(proyecto),proyecto:proyecto||null});
+    }
     const { auth, db } = services();
+
+    if (req.method === 'POST' && req.body?.action === 'registrar-ficha-jugador') {
+      // La cuenta Firebase acredita el UID y el correo; no se aceptan roles,
+      // dorsales, categorías, vínculos o permisos enviados por el cliente.
+      if(!proyectoAltaPruebas(process.env))return res.status(403).json({error:'El registro requiere el Firebase aislado de pruebas. No se ha modificado ninguna ficha.'});
+      const token=String(req.headers.authorization||'').replace(/^Bearer /,'');
+      if(!token||!String(req.headers.authorization||'').startsWith('Bearer '))return res.status(401).json({error:'Inicia sesión con tu cuenta.'});
+      let identity;
+      try{identity=await auth.verifyIdToken(token,true);}catch{return res.status(401).json({error:'No se pudo verificar tu sesión. Vuelve a iniciar sesión.'});}
+      const alta=prepararAltaJugador(identity,req.body);
+      if(alta.error)return res.status(alta.error==='identidad'?403:400).json({error:alta.error==='identidad'?'Cuenta individual no autorizada.':'Comprueba el nombre, teléfono y fecha de nacimiento.'});
+      const resultado=await guardarAltaJugador(db,alta,()=>FieldValue.serverTimestamp());
+      if(resultado.error)return res.status(409).json({error:resultado.error==='verificar'?'Confirma primero tu correo electrónico.':resultado.error==='conflicto_fecha'?'Ya existe una fecha distinta en esta ficha. La Directiva debe revisar la corrección.':'No se puede asociar esta ficha de forma inequívoca. Contacta con Directiva.'});
+      return res.status(200).json({ok:true,id:resultado.id,existente:resultado.existente});
+    }
 
     if (req.method === 'GET' && req.query?.tipo === 'mis-perfiles') {
       const bearer = String(req.headers.authorization || '');
@@ -258,7 +278,7 @@ export default async function handler(req, res) {
       if (!identity.uid || identity.email_verified !== true) return res.status(403).json({error:'Correo no verificado.'});
       const email = String(identity.email || '').trim().toLowerCase();
       const snap = await db.collection('perfiles').where('authUid','==',identity.uid).limit(100).get();
-      const perfiles = snap.docs.filter(d => d.get('rol') === 'Jugador' && String(d.get('correo') || '').trim().toLowerCase() === email).map(d => {
+      const perfiles = snap.docs.filter(d => d.get('rol') === 'Jugador' && !d.get('gestionProfileId') && !d.get('esReservaDirectiva') && String(d.get('correo') || '').trim().toLowerCase() === email).map(d => {
         const p = d.data();
         return {id:d.id, authUid:identity.uid, correo:email, rol:'Jugador', nombre:p.nombre || '', categoria:p.categoria || '', dorsal:p.dorsal || '', telefono:p.telefono || '', edad:p.edad || '', foto:p.foto || ''};
       });

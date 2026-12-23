@@ -1,3 +1,4 @@
+import ClubDate from './ClubDate.jsx';
 import React,{useEffect,useRef,useState,useMemo} from 'react';
 import {auth} from '../firebase';
 import ClubSelect from './ClubSelect.jsx';
@@ -22,7 +23,7 @@ function ObjetivoEditor({registroInicial,onGuardar,onCambio}){
  const bloqueo=useRef(false);
  const cambiar=(k,v)=>{onCambio();setDatos(p=>({...p,[k]:v}));};
  async function guardar(e){e.preventDefault();if(bloqueo.current)return;bloqueo.current=true;setOcupado(true);try{await onGuardar(datos);setEstado('Objetivo guardado.');}catch(e){setEstado(e.message);}finally{bloqueo.current=false;setOcupado(false);}}
- return <form className="b2-editor" onSubmit={guardar}><fieldset disabled={ocupado}><label>Objetivo<input required maxLength={100} value={datos.titulo} onChange={e=>cambiar('titulo',e.target.value)}/></label><label>Plan de acción<textarea maxLength={1200} value={datos.descripcion} onChange={e=>cambiar('descripcion',e.target.value)}/></label><label>Fecha objetivo<input type="date" value={datos.fechaLimite} onChange={e=>cambiar('fechaLimite',e.target.value)}/></label><label>Progreso: {datos.progreso}%<input type="range" min="0" max="100" step="5" value={datos.progreso} onChange={e=>cambiar('progreso',Number(e.target.value))}/></label><progress value={datos.progreso} max={100}/><button type="submit" className="btn-primary" disabled={!datos.titulo.trim()}>Guardar objetivo</button><button type="button" onClick={()=>descargarRegistro(datos)}>Descargar copia</button></fieldset><p role="status">{estado}</p></form>;
+ return <form className="b2-editor" onSubmit={guardar}><fieldset disabled={ocupado}><label>Objetivo<input required maxLength={100} value={datos.titulo} onChange={e=>cambiar('titulo',e.target.value)}/></label><label>Plan de acción<textarea maxLength={1200} value={datos.descripcion} onChange={e=>cambiar('descripcion',e.target.value)}/></label><label>Fecha objetivo<ClubDate value={datos.fechaLimite} onChange={e=>cambiar('fechaLimite',e.target.value)}/></label><label>Progreso: {datos.progreso}%<input type="range" min="0" max="100" step="5" value={datos.progreso} onChange={e=>cambiar('progreso',Number(e.target.value))}/></label><progress value={datos.progreso} max={100}/><button type="submit" className="btn-primary" disabled={!datos.titulo.trim()}>Guardar objetivo</button><button type="button" onClick={()=>descargarRegistro(datos)}>Descargar copia</button></fieldset><p role="status">{estado}</p></form>;
 }
 function ArchivoTecnico({categoria,clase,partidos,esClub,perfilKey,sucio,setSucio,ocupado,setOcupado}){
  const [registros,setRegistros]=useState([]),[editor,setEditor]=useState(null),[estado,setEstado]=useState('Consultando archivo…'),[listo,setListo]=useState(false),[carga,setCarga]=useState(0);

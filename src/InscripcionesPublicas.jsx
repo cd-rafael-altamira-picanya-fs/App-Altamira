@@ -1,5 +1,7 @@
+import ClubDate from './components/ClubDate.jsx';
+import {fechaMadrid} from './fecha-altamira.js';
 import ClubSelect from './components/ClubSelect.jsx';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { getAuth } from 'firebase/auth';
 async function cabecerasGestionInscripciones(){const usuario=getAuth().currentUser;if(!usuario)throw new Error('Inicia sesión con la cuenta de gestión.');return {Authorization:'Bearer '+await usuario.getIdToken(),'Content-Type':'application/json'};}
 
@@ -15,10 +17,13 @@ const inicial = {
 const categorias=['Benjamín','Alevín','Juvenil','Valenta','Otra / Por determinar'];
 const campo=(label,name,opts={})=>({label,name,...opts});
 
-export default function InscripcionesPublicas({ esDirectiva=false }) {
+export default function InscripcionesPublicas({ esDirectiva=false, onVolver }) {
   const [form,setForm]=useState(inicial);
   const [enviando,setEnviando]=useState(false);
   const [mensaje,setMensaje]=useState('');
+  const [recibida,setRecibida]=useState(false);
+  const envioRef=useRef(false),resultadoRef=useRef(null);
+  useEffect(()=>{if(recibida||mensaje){resultadoRef.current?.focus({preventScroll:true});resultadoRef.current?.scrollIntoView({block:'center',behavior:'smooth'});}},[recibida,mensaje]);
   const [solicitudes,setSolicitudes]=useState([]);
   const [filtroEstado,setFiltroEstado]=useState('todos');
   const [filtroCategoria,setFiltroCategoria]=useState('todas');
@@ -40,19 +45,19 @@ export default function InscripcionesPublicas({ esDirectiva=false }) {
   },[esDirectiva,recargar]);
   const actualizar=(name,value)=>setForm(v=>({...v,[name]:value}));
   const enviar=async e=>{
-    e.preventDefault(); if(enviando)return; setEnviando(true);setMensaje('');
+    e.preventDefault(); if(envioRef.current||recibida)return; envioRef.current=true;setEnviando(true);setMensaje('');
     try{
       const r=await fetch('/api/solicitudes-inscripcion-jugadores',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(menor?form:{...form,tutorNombre:'',tutorDni:'',tutorParentesco:'',tutorTelefono:'',tutorEmail:''})});
       const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||'No se pudo enviar la solicitud.');
-      setForm(inicial);setMensaje('¡Solicitud recibida! La Directiva del C.D. Rafael Altamira Picanya la revisará y se pondrá en contacto contigo. Esta solicitud no crea todavía una ficha ni garantiza una plaza.');
-    }catch(err){setMensaje(err.message||'No se pudo enviar la solicitud.');}finally{setEnviando(false);}
+      setRecibida(true);setForm(inicial);
+    }catch(err){setMensaje(err.message||'No se pudo enviar la solicitud.');}finally{envioRef.current=false;setEnviando(false);}
   };
   const guardar=async item=>{
     const b=borradores[item.id]||{estado:item.estado||'pendiente',observaciones:''};setGuardando(item.id);
     try{const r=await fetch('/api/solicitudes-inscripcion-jugadores',{method:'PATCH',credentials:'same-origin',headers:await cabecerasGestionInscripciones(),body:JSON.stringify({id:item.id,...b})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||'No se pudo guardar.');setSolicitudes(v=>v.map(x=>x.id===item.id?d.solicitud:x));}
     catch(e){setError(e.message);}finally{setGuardando('');}
   };
-  const inp=(label,name,type='text',required=false,extra={})=><label style={estilos.label}>{label}{required?' *':''}<input style={estilos.input} type={type} required={required} maxLength={extra.maxLength||160} value={form[name]||''} onChange={e=>actualizar(name,e.target.value)} autoComplete={extra.autoComplete||'off'}/></label>;
+  const inp=(label,name,type='text',required=false,extra={})=><label style={estilos.label}>{label}{required?' *':''}{type==='date'?<ClubDate aria-label={label} required={required} value={form[name]||''} max={name==='fechaNacimiento'?fechaMadrid():undefined} onChange={e=>actualizar(name,e.target.value)}/>:<input style={estilos.input} type={type} required={required} maxLength={extra.maxLength||160} value={form[name]||''} onChange={e=>actualizar(name,e.target.value)} autoComplete={extra.autoComplete||'off'}/>}</label>;
   const sel=(label,name,items,required=false)=><label style={estilos.label}>{label}{required?' *':''}<ClubSelect aria-label={label} required={required} value={form[name]||''} onChange={e=>actualizar(name,e.target.value)}><option value="">Selecciona…</option>{items.map(x=><option key={x} value={x}>{x}</option>)}</ClubSelect></label>;
   const check=(label,name,required=false)=><label style={estilos.check}><input type="checkbox" required={required} checked={!!form[name]} onChange={e=>actualizar(name,e.target.checked)}/><span>{label}{required?' *':''}</span></label>;
   if(esDirectiva)return <section style={estilos.wrap}>
@@ -67,6 +72,17 @@ export default function InscripcionesPublicas({ esDirectiva=false }) {
     {!cargando && !solicitudesVisibles.length && solicitudes.length>0 && <p>No hay solicitudes que coincidan con los filtros.</p>}
     {solicitudesVisibles.map(x=><article key={x.id} style={estilos.card}><div style={estilos.flex}><h3>{x.nombreCompleto}</h3><small>{x.creadoEn?new Date(x.creadoEn).toLocaleString('es-ES'):'Fecha no disponible'}</small></div><p><b>Fecha nacimiento:</b> {x.fechaNacimiento||'—'} · <b>Categoría:</b> {x.categoria||'—'} · {x.genero||''} · <b>DNI/NIE:</b> {x.dni||'No indicado'}</p><p><b>Contacto:</b> {x.telefono} · {x.email}</p><p><b>Dirección:</b> {[x.direccion,x.codigoPostal,x.localidad].filter(Boolean).join(', ')||'—'}</p>{x.tutorNombre&&<p><b>Tutor/a:</b> {x.tutorNombre} · {x.tutorParentesco||''} · DNI/NIE: {x.tutorDni||'No indicado'} · {x.tutorTelefono} · {x.tutorEmail}</p>}<p><b>Emergencia:</b> {x.emergenciaNombre} ({x.emergenciaParentesco}) · {x.emergenciaTelefono} {x.emergenciaTelefono2}</p><p><b>Deportivo:</b> {x.posicion||'—'} · Experiencia: {x.experiencia||'—'} · Club anterior: {x.clubAnterior||'—'}</p><p><b>Tallas:</b> Camiseta {x.tallaCamiseta||'—'} · Pantalón {x.tallaPantalon||'—'} · Sudadera {x.tallaSudadera||'—'}</p><p><b>Observaciones:</b> {x.observaciones||'—'}</p><p><b>Aviso al correo del club:</b> {x.notificacionEnviada?'Enviado':'No confirmado; revisar esta solicitud'}</p><p><b>Permisos:</b> Entrenos {x.permisoEntrenamientos?'Sí':'No'} · Partidos {x.permisoPartidos?'Sí':'No'} · Desplazamientos {x.permisoDesplazamientos?'Sí':'No'} · Imágenes {x.permisoImagenes?'Sí':'No'}</p><div style={estilos.admin}><label style={estilos.label}>Estado<ClubSelect value={(borradores[x.id]||{}).estado||x.estado} onChange={e=>setBorradores(v=>({...v,[x.id]:{...(v[x.id]||{}),estado:e.target.value}}))}><option value="pendiente">Pendiente</option><option value="en_contacto">En contacto</option><option value="lista_espera">Lista de espera</option><option value="aceptada">Aceptada</option><option value="descartada">Descartada</option></ClubSelect></label><label style={estilos.label}>Notas internas<textarea style={estilos.input} rows="2" maxLength="2000" value={(borradores[x.id]||{}).observaciones||''} onChange={e=>setBorradores(v=>({...v,[x.id]:{...(v[x.id]||{}),observaciones:e.target.value}}))}/></label><button style={estilos.boton} disabled={guardando===x.id} onClick={()=>guardar(x)}>{guardando===x.id?'Guardando…':'Guardar seguimiento'}</button></div></article>)}
   </section>;
+  if(recibida)return <section className="alta-publica-premium" style={estilos.wrap}>
+    <style>{altaPublicaCss}</style>
+    <div ref={resultadoRef} tabIndex={-1} role="status" className="alta-confirmacion">
+      <span className="alta-confirmacion-icono" aria-hidden="true">✓</span>
+      <h2>¡Solicitud recibida!</h2>
+      <p>La Directiva revisará tu inscripción y se pondrá en contacto contigo.</p>
+      <p>La solicitud no crea una cuenta de acceso ni garantiza una plaza. No necesitas volver a enviarla.</p>
+      {onVolver&&<button type="button" className="alta-confirmacion-accion" onClick={onVolver}>Volver a la portada</button>}
+      <button type="button" className="btn-rsvp" onClick={()=>{setMensaje('');setRecibida(false);}}>Iniciar una nueva solicitud</button>
+    </div>
+  </section>;
   const camposObligatorios=['nombre','apellido1','fechaNacimiento','direccion','codigoPostal','localidad','telefono','email','categoria','genero','emergenciaNombre','emergenciaParentesco','emergenciaTelefono','permisoEntrenamientos','permisoPartidos','permisoDesplazamientos','aceptaNormas','aceptaPrivacidad',...(menor?['tutorNombre','tutorParentesco','tutorTelefono','tutorEmail']:[])];
   const rellenados=camposObligatorios.filter(k=>typeof form[k]==='boolean'?form[k]:String(form[k]??'').trim().length>0).length;
   const secciones=[['datos','Datos personales'],...(menor?[['tutor','Tutor legal']]:[]),['deportivo','Información deportiva'],['tallas','Equipación'],['emergencia','Emergencia'],['permisos','Autorizaciones'],['adicional','Información adicional']];
@@ -80,7 +96,6 @@ export default function InscripcionesPublicas({ esDirectiva=false }) {
       <div className="alta-hero-intro"><h3>Formulario de inscripción</h3><p>Solicitud para jugadores y jugadoras. La Directiva revisará tus datos y contactará contigo para continuar el proceso.</p><small>Los campos con * son obligatorios.</small></div>
     </header>
     <aside className="alta-documentos" style={estilos.nota}><div className="alta-eyebrow">ANTES DE EMPEZAR</div><strong>Documentación que deberás entregar presencialmente en el club para completar la inscripción:</strong><ul style={{margin:'8px 0 0',paddingLeft:22}}>{menor&&<><li>DNI original y en vigor del jugador o jugadora menor de edad.</li><li>DNI original y en vigor del padre, madre o tutor legal.</li></>}<li>Certificado acreditativo de titularidad de la cuenta bancaria donde se domiciliarán los recibos.</li></ul></aside>
-    {mensaje&&<p role="status" style={estilos.feedback}>{mensaje}</p>}
     <form className="alta-form" onSubmit={enviar} style={estilos.form}>
       <section className="alta-progreso" aria-label="Progreso de inscripción">
         <div className="alta-progreso-cabecera"><strong>Progreso del formulario</strong><span>{rellenados} de {camposObligatorios.length} campos obligatorios rellenados</span></div>
@@ -100,7 +115,7 @@ export default function InscripcionesPublicas({ esDirectiva=false }) {
       <p style={estilos.nota}>Responsable: C.D. Rafael Altamira Picanya F.S. Finalidad: tramitar y valorar la solicitud de inscripción y contactar con la familia. Los datos serán accesibles únicamente por personal autorizado de Directiva y se conservarán durante el tiempo necesario para gestionar la solicitud y las obligaciones legales. Puedes ejercer tus derechos escribiendo a altamirafutbolsala@gmail.com. Los datos de salud no deben facilitarse por este formulario.</p></section>
       <section className="alta-bloque" id="inscripcion-adicional"><h3>{menor?'7':'6'}. Información adicional</h3><label style={estilos.label}>Observaciones (opcional)<textarea style={estilos.input} rows="3" maxLength="1500" value={form.observaciones} onChange={e=>actualizar('observaciones',e.target.value)} placeholder="Información que quieras trasladar al club…"/></label></section>
       <div style={{position:'absolute',left:'-10000px'}} aria-hidden="true"><label>No rellenar<input tabIndex="-1" autoComplete="off" value={form.website} onChange={e=>actualizar('website',e.target.value)}/></label></div>
-      <div className="alta-envio"><button style={estilos.boton} type="submit" disabled={enviando}>{enviando?'Enviando solicitud…':'Enviar solicitud de inscripción'}</button>
+      <div className="alta-envio">{mensaje&&<p className="alta-error-envio" ref={resultadoRef} tabIndex={-1} role="alert">{mensaje}</p>}<button style={estilos.boton} type="submit" disabled={enviando}>{enviando?'Enviando solicitud…':'Enviar solicitud de inscripción'}</button>
       <p style={estilos.nota}>Enviar esta solicitud no crea una cuenta de acceso, no incorpora automáticamente al jugador/a a la plantilla y no garantiza una plaza.</p></div>
     </form>
   </section>;
@@ -155,7 +170,7 @@ const altaPublicaCss = `
 .alta-publica-premium .alta-bloque p,.alta-publica-premium .alta-envio p{background:#ffffff0b!important;border:1px solid #b2c4d424;color:#edf3fa!important;font-size:13px!important;line-height:1.6!important;border-radius:11px!important;padding:13px!important;margin:10px 0!important;overflow-wrap:anywhere}
 .alta-publica-premium .alta-bloque label:has(input[type=checkbox]){background:#081a2e66;border:1px solid #a6b9cf28;border-radius:11px;padding:12px!important;margin:9px 0!important;align-items:flex-start!important;gap:10px!important;font-weight:500!important}
 .alta-publica-premium .alta-bloque input[type=checkbox]{width:19px!important;height:19px!important;min-width:19px;flex-shrink:0;margin:2px 0 0;accent-color:#e4c577;cursor:pointer}
-.alta-publica-premium .alta-bloque textarea{resize:vertical;min-height:104px!important}
+.alta-publica-premium .alta-bloque textarea{resize:vertical;min-height:88px!important}
 .alta-publica-premium .alta-envio button{width:100%!important;min-height:48px;color:#0b1c30!important;background:linear-gradient(110deg,#d2ac59,#f0d99b)!important;border:1px solid #e4c577!important;border-radius:12px!important;font-size:15px!important;font-weight:850!important;line-height:1.4;margin:0!important;padding:13px 10px!important;box-shadow:0 4px 12px #0002}
 .alta-publica-premium .alta-envio button:disabled{opacity:.6;cursor:not-allowed}
 .alta-publica-premium .alta-envio p{margin:12px 0 0!important}
