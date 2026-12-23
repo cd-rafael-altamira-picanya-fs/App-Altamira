@@ -7444,7 +7444,11 @@ export default function App() {
     }
   };
 
-  // La consulta de reconocimientos se inicia únicamente desde los botones manuales.
+  // La galería general se carga al entrar; las fichas individuales solo por pulsación.
+  useEffect(() => {
+    if (tab !== 'premios' || !premiosRequierenDatos || !sesionIniciada || !auth.currentUser) return;
+    void cargarMedallasClub();
+  }, [tab, premiosRequierenDatos, sesionIniciada, perfil?.gestionProfileId, cargarMedallasClub]);
 
   useEffect(() => {
     if (avisosSubtab !== 'notificaciones' || !sesionIniciada || !auth.currentUser) return;
@@ -14053,8 +14057,8 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             <div id="premios-reconocimientos" data-hall-destino tabIndex={-1} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginTop:12}}>
               <strong style={{color:'#ffffff'}}>Reconocimientos por jugador/a</strong>
               <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
-                <button type="button" className="btn-rsvp premios-boton-actualizar" onClick={()=>cargarMedallasClub()} disabled={medallasCargando}>{medallasCargando?'Actualizando…':'Actualizar'}</button>
-                {['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) && <button type="button" className="btn-rsvp premios-boton-actualizar" onClick={actualizarLogrosAutomaticos} disabled={guardandoMedalla}>{guardandoMedalla?'Calculando logros…':'Actualizar logros automáticos'}</button>}
+                <button type="button" className="btn-rsvp premios-boton-actualizar" onClick={()=>cargarMedallasClub()} disabled={medallasCargando||guardandoMedalla}>{medallasCargando?'Actualizando…':'Actualizar'}</button>
+                {['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) && <button type="button" className="btn-rsvp premios-boton-actualizar" onClick={()=>actualizarLogrosAutomaticos()} disabled={guardandoMedalla||medallasCargando}>{guardandoMedalla?'Calculando logros…':'Actualizar logros automáticos'}</button>}
               </div>
             </div>
             {medallasError && <p role="status" style={{color:'#ffffff',background:'#173557',border:'1px solid #caaa35',borderRadius:9,padding:'9px 11px'}}>{medallasError}</p>}
