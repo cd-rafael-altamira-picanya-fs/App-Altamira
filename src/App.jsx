@@ -10574,6 +10574,7 @@ export default function App() {
                       <p>Goles acreditados en actas: {j.soloActa ? j.goles : (golesPorJugadorHistorial.get(String(j.id)) ?? 0)}</p>
                       <p>Goles acreditados esta temporada: {j.soloActa ? (estadisticasCarnetActas(partidosEstadisticos,[...plantilla,j],j.id,medallasDatos.temporadaActual)?.goles ?? 'Sin datos suficientes') : (golesPorJugadorHistorial.temporadaActual.get(String(j.id)) ?? 0)}</p>
                       </div><h4 style={{color:'#f4d36a'}}>🏆 Premios y reconocimientos</h4>
+                      <button type="button" className="btn-rsvp" disabled={medallasCargando||guardandoMedalla} onClick={async()=>{if(['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))&&!actualizacionMedallasAutomaticaRef.current){actualizacionMedallasAutomaticaRef.current=true;try{await actualizarLogrosAutomaticos();}finally{actualizacionMedallasAutomaticaRef.current=false;}}else{await cargarMedallasClub();}}}>{medallasCargando||guardandoMedalla?'Actualizando reconocimientos…':'Actualizar medallas y reconocimientos'}</button>{medallasError&&<p role="status">{medallasError}</p>}
                       {(() => {
                         const registros=[...(medallasDatos.registros||[]),...(medallasDatos.automaticas||[])];
                         const vistos=new Set();
@@ -10595,7 +10596,7 @@ export default function App() {
                           return <div key={m.id||i}><span>{info?.icono||'🏅'} {info?.nombre||'Reconocimiento'}</span><small> · {info?.familia||'Reconocimiento deportivo'}</small></div>;
                         })}</div>)}<button type="button" className="btn-rsvp" onClick={()=>{setTab('premios');setVistaPremios('premios-fichas');setMedallasCategoria(j.categoria);setMedallasTemporada('todas');}}>Consultar diplomas</button></div>:<p>{medallasCargando?'Cargando reconocimientos…':medallasError&&!/^(Los logros automáticos|Se han concedido:)/.test(medallasError)?'No se han podido consultar los reconocimientos.':j.soloActa?'Ficha oficial pendiente de vinculación con la plantilla para conceder reconocimientos.':'No hay reconocimientos disponibles para mostrar.'}</p>;
                       })()}
-                      <button type="button" className="btn-rsvp" disabled={medallasCargando||guardandoMedalla} onClick={async()=>{if(['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))&&!actualizacionMedallasAutomaticaRef.current){actualizacionMedallasAutomaticaRef.current=true;try{await actualizarLogrosAutomaticos();}finally{actualizacionMedallasAutomaticaRef.current=false;}}else{await cargarMedallasClub();}}}>{medallasCargando||guardandoMedalla?'Actualizando reconocimientos…':'Actualizar medallas y reconocimientos'}</button>{medallasError&&<p role="status">{medallasError}</p>}
+                      
                       <h4 style={{color:'#f4d36a'}}>Trayectoria acreditada · Libro de recuerdos</h4><p>El esfuerzo, el compañerismo y la superación forman parte de tu historia deportiva.</p>
                       {(() => {
                         const actual=String(medallasDatos.temporadaActual || '2026/27');
