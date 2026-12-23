@@ -9558,7 +9558,7 @@ export default function App() {
             'auth/too-many-requests': 'Se han realizado demasiados intentos. Espera un poco y vuelve a probar.',
             'auth/network-request-failed': 'No hay conexión. Comprueba internet e inténtalo de nuevo.'
           };
-          mostrarAlerta(mensajes[error?.code] || 'No se pudo iniciar sesión con Firebase. Comprueba tus datos e inténtalo de nuevo.');
+          mostrarAlerta(error?.name === 'TimeoutError' || error?.name === 'AbortError' || /timed out|timeout/i.test(error?.message || '') ? 'El servidor tarda en responder. Inténtalo de nuevo sin cambiar tu contraseña.' : mensajes[error?.code] || 'No se pudo iniciar sesión con Firebase. Comprueba tus datos e inténtalo de nuevo.');
           return;
         }
         // La cuenta compartida tampoco puede usar el acceso antiguo por PIN.
@@ -11820,7 +11820,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                     const usuario = auth.currentUser;
                     if (!usuario || usuario.uid !== selectorPerfilesGestion?.uid || String(usuario.email || '').trim().toLowerCase() !== 'texterdgc@gmail.com') { setErrorGestionAuth('La cuenta del club ha cambiado. Vuelve a iniciar sesión.'); return; }
                     const firebaseToken = await usuario.getIdToken();
-                    const response = await fetch('/api/gestion-perfil-auth',{method:'POST',credentials:'same-origin',signal:typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(15000) : undefined,headers:{'Content-Type':'application/json','Authorization':'Bearer '+firebaseToken},body:JSON.stringify({action:'login',profileId,password:claveReal})});
+                    const response = await fetch('/api/gestion-perfil-auth',{method:'POST',credentials:'same-origin',signal:typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(45000) : undefined,headers:{'Content-Type':'application/json','Authorization':'Bearer '+firebaseToken},body:JSON.stringify({action:'login',profileId,password:claveReal})});
                     const data = await response.json().catch(()=>null);
                     if(!response.ok || !data?.ok) {
                       setErrorGestionAuth(typeof data?.error === 'string' ? data.error : 'No se pudo validar el acceso (HTTP '+response.status+').');
@@ -11836,7 +11836,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                     setCorreoPendienteVerificacion(''); setPinLoginInput(''); setSelectorPerfilesGestion(null); setPerfilGestionPendiente(null); setClaveGestionInput('');
                     setForzarCambioClaveGestion(Boolean(data.mustChangePassword));
                     if(!data.mustChangePassword) irAAvisosAlEntrar();
-                  } catch(err) { setErrorGestionAuth(err?.code === 'auth/network-request-failed' || err instanceof TypeError ? 'No se pudo conectar. Comprueba tu conexión e inténtalo de nuevo.' : 'No se pudo comprobar la sesión de Firebase. Vuelve al selector e inténtalo de nuevo.'); }
+                  } catch(err) { setErrorGestionAuth(err?.name === 'TimeoutError' || err?.name === 'AbortError' ? 'El servidor tarda en responder. Vuelve a intentarlo sin cambiar tu contraseña.' : err?.code === 'auth/network-request-failed' || err instanceof TypeError ? 'No se pudo conectar. Comprueba tu conexión e inténtalo de nuevo.' : 'No se pudo comprobar la sesión de Firebase. Vuelve al selector e inténtalo de nuevo.'); }
                 }}>Entrar</button>
                 {String(perfilGestionPendiente.nombre||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes('jose') && (
                   <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:10}} onClick={async()=>{
