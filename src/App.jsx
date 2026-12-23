@@ -13762,7 +13762,10 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     </div>
                     {(() => { const normal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).sort().join(' ');
                       const exactas=plantilla.filter(p=>normalizarCategoria(p.categoria)===normalizarCategoria(j.categoria||categoriaActiva)&&normal(p.nombre)===normal(j.nombre));
-                      const ficha=plantilla.find(p=>j.jugadorId && String(p.id)===j.jugadorId)||(exactas.length===1?exactas[0]:null);
+                      const nombreSecuencial=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().replace(/\s+/g,' ');
+                      const nombreActa=nombreSecuencial(j.nombre);
+                      const abreviadas=plantilla.filter(p=>{const n=nombreSecuencial(p.nombre);return normalizarCategoria(p.categoria)===normalizarCategoria(j.categoria||categoriaActiva)&&n.split(' ').length>=2&&nombreActa.startsWith(n+' ')&&j.dorsal&&p.dorsal&&normalizarDorsal(j.dorsal)===normalizarDorsal(p.dorsal);});
+                      const ficha=plantilla.find(p=>j.jugadorId && String(p.id)===j.jugadorId)||(exactas.length===1?exactas[0]:exactas.length===0&&abreviadas.length===1?abreviadas[0]:null);
                       return ficha ? renderFichaCompartida(ficha) : renderFichaCompartida({...j,categoria:j.categoria||categoriaActiva,id:'acta:'+normal(j.nombre),soloActa:true}); })()}
                   </div>
                 ))}
