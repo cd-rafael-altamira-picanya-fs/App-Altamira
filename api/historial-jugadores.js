@@ -1164,8 +1164,8 @@ export default async function handler(req, res) {
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management?.profileId || '', actorRole:user.management?.rol || 'Jugador', action:'consultar_medallas', resource:'medallas_jugadores', resourceId:'galeria' });
 
       if (String(req.query?.soloGuardadas || '') === '1') {
-        const jugadorId = cleanPartidoId(req.query?.jugadorId);
-        if (!jugadorId) return res.status(400).json({error:'Ficha no válida.'});
+        const jugadorId = String(req.query?.jugadorId || '').trim();
+        if (!jugadorId || jugadorId.length > 180 || /[\/\\\x00-\x1f]/.test(jugadorId) || jugadorId === '.' || jugadorId === '..' || jugadorId.startsWith('acta:')) return res.status(400).json({error:'Ficha no válida.'});
         const ficha = await db.collection('plantilla').doc(jugadorId).get();
         if (!ficha.exists) return res.status(404).json({error:'Ficha no encontrada.'});
         const snap = await db.collection('medallas_jugadores').where('jugadorId','==',jugadorId).limit(2001).get();
