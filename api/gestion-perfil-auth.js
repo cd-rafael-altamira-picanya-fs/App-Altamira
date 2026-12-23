@@ -135,7 +135,14 @@ export default async function handler(req, res) {
         return res.status(401).json({ error: 'La contraseña individual no es correcta.' });
       }
       setSessionCookie(res, makeSession(profileId, decoded.uid, record.sessionVersion || 0));
-      await db.collection('auditoria_seguridad').add({ actorUid: decoded.uid, actorProfileId: profileId, actorRole: PROFILES[profileId].rol, action: 'inicio_sesion_gestion', resource: 'gestion_seguridad', resourceId: profileId, createdAt: FieldValue.serverTimestamp() });
+      let auditTimer;
+      try {
+        await Promise.race([
+          db.collection('auditoria_seguridad').add({ actorUid: decoded.uid, actorProfileId: profileId, actorRole: PROFILES[profileId].rol, action: 'inicio_sesion_gestion', resource: 'gestion_seguridad', resourceId: profileId, createdAt: FieldValue.serverTimestamp() }),
+          new Promise((_, reject) => { auditTimer = setTimeout(() => reject(new Error('AUDIT_TIMEOUT')), 2500); })
+        ]);
+      } catch (error) { console.warn('Auditoria inicio gestion:', codigoErrorSeguro(error)); }
+      finally { clearTimeout(auditTimer); }
       return res.status(200).json({ ok: true, profileId, nombre: PROFILES[profileId].nombre, rol: PROFILES[profileId].rol, mustChangePassword: Boolean(record.mustChangePassword) });
     }
     if (action === 'change') {
