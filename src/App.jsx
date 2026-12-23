@@ -13750,9 +13750,9 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     </div>
                     </div>
                     {(() => { const normal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).sort().join(' ');
-                      const exactas=plantilla.filter(p=>normalizarCategoria(p.categoria)===normalizarCategoria(j.categoria)&&normal(p.nombre)===normal(j.nombre)&&(!j.dorsal||!p.dorsal||normalizarDorsal(p.dorsal)===normalizarDorsal(j.dorsal)));
+                      const exactas=plantilla.filter(p=>normalizarCategoria(p.categoria)===normalizarCategoria(j.categoria||categoriaActiva)&&normal(p.nombre)===normal(j.nombre));
                       const ficha=plantilla.find(p=>j.jugadorId && String(p.id)===j.jugadorId)||(exactas.length===1?exactas[0]:null);
-                      return ficha ? renderFichaCompartida(ficha) : renderFichaCompartida({...j,id:'acta:'+normal(j.nombre),soloActa:true}); })()}
+                      return ficha ? renderFichaCompartida(ficha) : renderFichaCompartida({...j,categoria:j.categoria||categoriaActiva,id:'acta:'+normal(j.nombre),soloActa:true}); })()}
                   </div>
                 ))}
               </div>
