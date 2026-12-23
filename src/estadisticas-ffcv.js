@@ -70,7 +70,14 @@ export function partidosParaEstadisticas(partidos, resultados, respaldo) {
           (q.jornada && p.jornada && Number(q.jornada) !== Number(p.jornada))) {
         return {...p, goleadores:null, goleadoresContrastadosFfcv:false};
       }
-      const goles = golesParaEstadisticas(q);
+      // Una consulta parcial no invalida una versión oficial previamente contrastada
+      // del mismo encuentro, siempre que el marcador siga siendo idéntico.
+      const goles = golesParaEstadisticas(q) || (
+        p.goleadoresContrastadosFfcv === true &&
+        p.fuenteActa === 'Acta oficial FFCV' &&
+        String(p.codActa) === String(q.codActa)
+          ? golesParaEstadisticas(p) : null
+      );
       return {...p, fuenteActa:q.fuenteActa, goleadores:goles, goleadoresContrastadosFfcv:!!goles,
         actaMarcadorConsultado:q.resultado, actaLocal:q.actaLocal || p.actaLocal,
         actaVisitante:q.actaVisitante || p.actaVisitante, tarjetas:conservarTarjetasActa(p.tarjetas,q.tarjetas)};
