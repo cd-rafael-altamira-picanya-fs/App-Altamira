@@ -122,22 +122,28 @@ export default async function handler(req, res) {
       const bearer = String(req.headers.authorization || '');
       const firebaseToken = bearer.startsWith('Bearer ') ? bearer.slice(7) : '';
       if (!firebaseToken) return res.status(401).json({ error: 'Inicia sesión con la cuenta del club.' });
+      console.info('gestion-login: validar-token');
       const decoded = await auth.verifyIdToken(firebaseToken, true);
+      console.info('gestion-login: token-validado');
       if (decoded.email_verified !== true || String(decoded.email || '').toLowerCase() !== 'texterdgc@gmail.com') {
         return res.status(403).json({ error: 'Cuenta común de gestión no autorizada.' });
       }
       const profileId = String(req.body?.profileId || '');
       const password = String(req.body?.password || '');
       if (!PROFILES[profileId]) return res.status(400).json({ error: 'Perfil no válido.' });
+      console.info('gestion-login: leer-credenciales');
       const snap = await db.collection('gestion_seguridad').doc('perfiles').get();
+      console.info('gestion-login: credenciales-leidas');
       if (!snap.exists || !snap.data()?.inicializado) return res.status(409).json({ error: 'Aún no se han configurado las contraseñas. Empieza desde Directiva.' });
       const record = snap.data()?.credenciales?.[profileId];
       if (!validPassword(password) || !verifyPassword(password, record)) {
         await db.collection('auditoria_seguridad').add({ actorUid:decoded.uid, actorProfileId:profileId, actorRole:PROFILES[profileId].rol, action:'fallo_acceso_gestion', resource:'gestion_seguridad', resourceId:profileId, createdAt:FieldValue.serverTimestamp() });
         return res.status(401).json({ error: 'La contraseña individual no es correcta.' });
       }
-      setSessionCookie(res, makeSession(profileId, decoded.uid, record.sessionVersion || 0));
+      console.info('gestion-login: clave-validada');
       await db.collection('auditoria_seguridad').add({ actorUid: decoded.uid, actorProfileId: profileId, actorRole: PROFILES[profileId].rol, action: 'inicio_sesion_gestion', resource: 'gestion_seguridad', resourceId: profileId, createdAt: FieldValue.serverTimestamp() });
+      console.info('gestion-login: auditoria-completada');
+      setSessionCookie(res, makeSession(profileId, decoded.uid, record.sessionVersion || 0));
       return res.status(200).json({ ok: true, profileId, nombre: PROFILES[profileId].nombre, rol: PROFILES[profileId].rol, mustChangePassword: Boolean(record.mustChangePassword) });
     }
     if (action === 'change') {
