@@ -1164,7 +1164,21 @@ export default async function handler(req, res) {
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management?.profileId || '', actorRole:user.management?.rol || 'Jugador', action:'consultar_medallas', resource:'medallas_jugadores', resourceId:'galeria' });
 
       if (String(req.query?.soloGuardadas || '') === '1') {
-        const jugadorId = String(req.query?.jugadorId || '').trim();
+        let jugadorId = String(req.query?.jugadorId || '').trim();
+        if (req.query?.nombreFicha && req.query?.categoriaFicha) {
+          const tokens=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).filter(Boolean);
+          const nombre=tokens(req.query.nombreFicha);
+          const cat=categoriaConvocatoria(req.query.categoriaFicha);
+          const dorsal=v=>String(v||'').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'');
+          const roster=await db.collection('plantilla').limit(1001).get();
+          if(roster.size>1000)return res.status(409).json({error:'Plantilla demasiado extensa.'});
+          const candidatos=roster.docs.filter(d=>{
+            const p=d.data(), n=tokens(p.nombre);
+            return cat && categoriaConvocatoria(p.categoria)===cat && !/directiva|entrenador|reserva|delegado|staff|tecnico/i.test(String(p.rol||'')) && nombre.length>=2 && n.length>=2 && (!p.dorsal||!req.query.dorsalFicha||dorsal(p.dorsal)===dorsal(req.query.dorsalFicha)) && (n.every(t=>nombre.includes(t))||nombre.every(t=>n.includes(t)));
+          });
+          if(candidatos.length!==1)return res.status(409).json({error:'No se ha encontrado una ficha única en la plantilla del servidor.'});
+          jugadorId=candidatos[0].id;
+        }
         if (!jugadorId || jugadorId.length > 180 || /[\/\\\x00-\x1f]/.test(jugadorId) || jugadorId === '.' || jugadorId === '..' || jugadorId.startsWith('acta:')) return res.status(400).json({error:'Ficha no válida.'});
         const ficha = await db.collection('plantilla').doc(jugadorId).get();
         if (!ficha.exists) return res.status(404).json({error:'Ficha no encontrada.'});
@@ -1180,7 +1194,7 @@ export default async function handler(req, res) {
         });
         const now = new Date(), year = now.getUTCFullYear();
         const temporadaActual = now.getUTCMonth() >= 6 ? year+'/'+String(year+1).slice(-2) : (year-1)+'/'+String(year).slice(-2);
-        return res.status(200).json({ok:true,registros:todos.filter(m=>m.origen!=='automatico'),automaticas:todos.filter(m=>m.origen==='automatico'),temporadaActual});
+        return res.status(200).json({ok:true,jugadorId,registros:todos.filter(m=>m.origen!=='automatico'),automaticas:todos.filter(m=>m.origen==='automatico'),temporadaActual});
       }
 
       // Lectura original de premios automáticos: se calculan al consultar la galería,
