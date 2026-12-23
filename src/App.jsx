@@ -10585,6 +10585,7 @@ export default function App() {
                           return <div key={m.id||i}><span>{info?.icono||'🏅'} {info?.nombre||'Reconocimiento'}</span><small> · {info?.familia||'Reconocimiento deportivo'}</small></div>;
                         })}</div>)}<button type="button" className="btn-rsvp" onClick={()=>{setTab('premios');setVistaPremios('premios-fichas');setMedallasCategoria(j.categoria);setMedallasTemporada('todas');}}>Consultar diplomas</button></div>:<p>{medallasCargando?'Cargando reconocimientos…':medallasError?'No se han podido consultar los reconocimientos.':j.soloActa?'Ficha oficial pendiente de vinculación con la plantilla para conceder reconocimientos.':'No hay reconocimientos disponibles para mostrar.'}</p>;
                       })()}
+                      <button type="button" className="btn-rsvp" disabled={medallasCargando} onClick={cargarMedallasClub}>{medallasCargando?'Consultando medallas…':'Actualizar medallas y reconocimientos'}</button>
                       <h4 style={{color:'#f4d36a'}}>Trayectoria acreditada · Libro de recuerdos</h4><p>El esfuerzo, el compañerismo y la superación forman parte de tu historia deportiva.</p>
                       {(() => {
                         const actual=String(medallasDatos.temporadaActual || '2026/27');
@@ -10602,7 +10603,7 @@ export default function App() {
                         })}<small>Comparativa por temporadas: consulta los partidos y goles acreditados de cada periodo. Los datos parciales no equivalen a totales definitivos. Según las actas oficiales disponibles desde 2026/27; las temporadas sin evidencias no se muestran.</small></div>;
                       })()}
 
-                      <details><summary>Diploma final de temporada</summary><DiplomaFinalTemporada/></details><h4 style={{color:"#f4d36a"}}>Hitos deportivos · Goles acreditados</h4>{(golesPorJugadorHistorial.detallesTemporada.get(String(j.id)) || []).map((gol,i)=><div className="ficha-gol-premium" key={i}>⚽ {gol.fecha} · {gol.rival} · Minuto: {gol.minuto}</div>)}
+                      <details><summary>Diplomas y reconocimientos emitidos</summary><p>Consulta los diplomas oficiales disponibles en las fichas individuales de reconocimiento.</p><button type="button" className="btn-rsvp" onClick={()=>{setTab('premios');setVistaPremios('premios-fichas');setMedallasCategoria(j.categoria);setMedallasTemporada('todas');}}>Ver diplomas emitidos</button></details><h4 style={{color:"#f4d36a"}}>Hitos deportivos · Goles acreditados</h4>{(golesPorJugadorHistorial.detallesTemporada.get(String(j.id)) || []).map((gol,i)=><div className="ficha-gol-premium" key={i}>⚽ {gol.fecha} · {gol.rival} · Minuto: {gol.minuto}</div>)}
                     </details>
                   );
   const golesPorJugadorHistorial = useMemo(() => {
