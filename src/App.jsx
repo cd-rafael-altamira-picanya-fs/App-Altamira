@@ -7519,6 +7519,7 @@ export default function App() {
     if (!vigente()) return;
     const consultar = action => fetch('/api/gestion-perfil-auth', {
       method: 'POST', credentials: 'same-origin', cache: 'no-store',
+      signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(15000) : undefined,
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
       body: JSON.stringify({ action })
     });
@@ -9473,11 +9474,13 @@ export default function App() {
 
   const handleIniciarSesion = async (e) => {
     e.preventDefault();
-    if (cierreEnCursoRef.current || accesoEnCursoRef.current) return;
+    if (cierreEnCursoRef.current || accesoEnCursoRef.current) { mostrarAlerta('Hay una operación de acceso en curso. Espera unos segundos o recarga la página si no termina.'); return; }
     const revision = revisionSesionRef.current;
-    const idRaw = identificadorLoginInput.trim();
+    const formulario = e.currentTarget;
+    const idRaw = String(formulario.querySelector('#altamira-login-usuario')?.value ?? identificadorLoginInput).trim();
     const idIntroducido = idRaw.toLowerCase();
-    const pinIntroducido = idIntroducido.includes('@') ? pinLoginInput : pinLoginInput.trim();
+    const claveReal = String(formulario.querySelector('#altamira-login-clave')?.value ?? pinLoginInput);
+    const pinIntroducido = idIntroducido.includes('@') ? claveReal : claveReal.trim();
 
     if (!pinIntroducido) {
       mostrarAlerta('Introduce tu contraseña o PIN.');
@@ -11498,7 +11501,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
           <ConsultaDeporteOffline/>
           <AjustesAccesibilidadAltamira/>
           {!modoRegistroJugador ? (
-            <form className="card auth-card altamira-acceso-form" onSubmit={handleIniciarSesion}>
+            <form className="card auth-card altamira-acceso-form" onSubmit={handleIniciarSesion} noValidate>
               <div className="section-title">
                 <Lock size={19} /> Iniciar Sesión
               </div>
