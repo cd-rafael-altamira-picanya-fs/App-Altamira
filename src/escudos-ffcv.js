@@ -78,3 +78,16 @@ export function resolverEscudoEquipo(nombre,codigoEquipo){
   return porNombre.get(n)||porClub.get(baseClub(nombre))||undefined;
 }
 export const TOTAL_EQUIPOS_ESCUDOS=EQUIPOS.length;
+
+// El enlace sólo se construye a partir de un equipo del catálogo oficial.
+// Si existen varios códigos para el mismo club (p. ej. Benjamín y Alevín),
+// no se elige una plantilla al azar.
+export function resolverFichaEquipoFfcv(nombre,codigoEquipo){
+  const n=normalizar(nombre),base=baseClub(nombre);
+  if(!n||!base)return undefined;
+  const codigo=String(codigoEquipo??'').trim();
+  const compatibles=EQUIPOS.filter(([,equipo])=>normalizar(equipo)===n||baseClub(equipo)===base);
+  const coincidencias=codigo?compatibles.filter(([id])=>id===codigo):compatibles;
+  if(coincidencias.length!==1)return undefined;
+  return 'https://competiciones.ffcv.es/equipos/equipo.php?codigo_equipo='+encodeURIComponent(coincidencias[0][0]);
+}

@@ -43,6 +43,7 @@ import InsigniasValores from './components/InsigniasValores.jsx';
 import GaleriaEquipaciones from './components/GaleriaEquipaciones.jsx';
 import IndicadoresClasificacion from './components/IndicadoresClasificacion.jsx';
 import EscudoOficial from './components/EscudoOficial.jsx';
+import AvatarJugadorCompeticion,{EnlacePlantillaFfcv} from './components/AvatarJugadorCompeticion.jsx';
 import './marcador-manual.css';
 import './directiva-acordeon.css';
 import { crearControlAusencia } from './sesion-ausencia.js';
@@ -5920,11 +5921,7 @@ function EscudoEquipoDetalle({ nombreEquipo, codigoEquipo, tamano = 42 }) {
   return <EscudoOficial equipo={nombreEquipo} codigoEquipo={codigoEquipo} size={tamano}/>;
 }
 
-function FilaJugadorAlineacion({ jugador, mostrarDorsal = true, temaAzul = false, temaGenero = false, tonoFemenino = false }) {
-  const partesNombre = String(jugador?.nombre || '').trim().split(/\s+/).filter(Boolean);
-  const inicial = partesNombre.length > 1
-    ? `${partesNombre[0][0]}${partesNombre[1][0]}`.toUpperCase()
-    : (partesNombre[0]?.[0] || 'J').toUpperCase();
+function FilaJugadorAlineacion({ jugador, mostrarDorsal = true, temaAzul = false, temaGenero = false, tonoFemenino = false, equipo, codigoEquipo, esPropio=false, fotoAutorizada='' }) {
   return (
     <div
       style={{
@@ -5940,33 +5937,7 @@ function FilaJugadorAlineacion({ jugador, mostrarDorsal = true, temaAzul = false
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 11, minWidth: 0 }}>
-        <div
-          style={{
-            width: 42,
-            height: 42,
-            borderRadius: '9999px',
-            overflow: 'hidden',
-            background: temaAzul ? 'linear-gradient(145deg, #1d4ed8, #102b68)' : temaGenero ? (tonoFemenino ? '#fbcfe8' : '#bfdbfe') : '#e2e8f0',
-            color: temaAzul ? '#f4d36a' : tonoFemenino && temaGenero ? '#831843' : '#0f172a',
-            fontWeight: 800,
-            fontSize: 15,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0,
-            border: temaAzul ? '2px solid #f4d36a' : temaGenero ? (tonoFemenino ? '1.5px solid #f9a8d4' : '1.5px solid #93c5fd') : '1.5px solid #cbd5e1'
-          }}
-        >
-          {jugador?.foto ? (
-            <img
-              src={jugador.foto}
-              alt={jugador.nombre}
-              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-            />
-          ) : (
-            <span>{inicial}</span>
-          )}
-        </div>
+        <AvatarJugadorCompeticion equipo={equipo} codigoEquipo={codigoEquipo} esPropio={esPropio} fotoAutorizada={fotoAutorizada} size={42}/>
 
         <div style={{ minWidth: 0 }}>
           <div
@@ -5974,9 +5945,8 @@ function FilaJugadorAlineacion({ jugador, mostrarDorsal = true, temaAzul = false
               fontSize: 13.5,
               fontWeight: 800,
               color: temaAzul ? '#f4d36a' : temaGenero && tonoFemenino ? '#831843' : temaGenero ? '#1e3a8a' : '#0f172a',
-              whiteSpace: 'nowrap',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis'
+              whiteSpace: 'normal',
+              overflowWrap: 'break-word'
             }}
           >
             {jugador?.nombre || ''}
@@ -11016,13 +10986,14 @@ export default function App() {
       if (!partido) continue;
       const identidadActa = identidadFederativaLiga(partido);
       const lados = [
-        { lado: 'local', equipo: String(partido.local || '').trim() },
-        { lado: 'visitante', equipo: String(partido.visitante || '').trim() }
+        { lado: 'local', equipo: String(partido.local || '').trim(), codigo:partido.codEquipoLocal },
+        { lado: 'visitante', equipo: String(partido.visitante || '').trim(), codigo:partido.codEquipoVisitante }
       ];
-      for (const { equipo } of lados) {
+      for (const { equipo,codigo } of lados) {
         if (!equipo || /^(descansa|descanso)$/i.test(equipo)) continue;
         const claveEquipo = normalizarNombreLiga(equipo);
-        if (!equipos.has(claveEquipo)) equipos.set(claveEquipo, { equipo, jugadores: new Map(), cobertura:{partidos:0,actasValidadas:0,actasPendientes:0,golesMarcador:0,golesSinDesgloseValidado:0} });
+        if (!equipos.has(claveEquipo)) equipos.set(claveEquipo, { equipo, codigos:new Set(), jugadores: new Map(), cobertura:{partidos:0,actasValidadas:0,actasPendientes:0,golesMarcador:0,golesSinDesgloseValidado:0} });
+        if(/^\d+$/.test(String(codigo??'')))equipos.get(claveEquipo).codigos.add(String(codigo));
       }
 
       if (!['jugado', 'jugados', 'finalizado', 'disputado'].includes(String(partido.estado || '').toLowerCase())) continue;
@@ -11048,11 +11019,11 @@ export default function App() {
     }
 
     return [...equipos.values()]
-      .map(({ equipo, jugadores, cobertura }) => {
+      .map(({ equipo, codigos, jugadores, cobertura }) => {
         const ordenados = [...jugadores.values()].sort((a, b) => b.goles - a.goles || a.nombre.localeCompare(b.nombre, 'es'));
         const corteTop5 = ordenados[4]?.goles || 0;
         return {
-          equipo, cobertura, goleadoresTodos:ordenados,
+          equipo,codigoEquipo:codigos.size===1?[...codigos][0]:undefined,codigoAmbiguo:codigos.size>1,cobertura, goleadoresTodos:ordenados,
           goleadores: ordenados.filter((jugador, indice) => indice < 5 || (corteTop5 > 0 && jugador.goles === corteTop5))
         };
       })
@@ -13719,10 +13690,11 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   const maximo=equipo.goleadores[0]?.goles||0;
                   return <details key={normalizarCategoria(categoriaActiva)+'|'+normalizarCategoria(equipo.equipo)} className={`card ranking-gol-equipo ${altamira?'ranking-altamira':''}`} open={altamira||undefined}>
                     <summary>
-                      {altamira?<img src="/escudo.png" alt="" loading="lazy" decoding="async" style={{width:36,height:36,borderRadius:'50%',objectFit:'cover',flexShrink:0}}/>:<Trophy size={21} color="#e4c36e" style={{flexShrink:0}}/>}
+                      <EscudoOficial equipo={equipo.equipo} codigoEquipo={equipo.codigoEquipo} size={36}/>
                       <span style={{flex:1,minWidth:0}}><span className="ranking-nombre-equipo">{equipo.equipo}</span><small className="ranking-categoria">{categoriaActiva} · RANKING GOLEADOR</small></span>
                     </summary>
                     <div className="ranking-cuerpo">
+                      {!equipo.codigoAmbiguo&&<EnlacePlantillaFfcv equipo={equipo.equipo} codigoEquipo={equipo.codigoEquipo}/>}
                       <div className="ranking-fila" style={{fontSize:12,color:equipo.cobertura.actasPendientes?'#f4d36a':'#d9e7f2'}}>Actas cargadas contrastadas: {equipo.cobertura.actasValidadas} de {equipo.cobertura.partidos}. {equipo.cobertura.actasPendientes>0 && <>Pendientes: {equipo.cobertura.actasPendientes}. Goles en marcadores sin desglose validado: {equipo.cobertura.golesSinDesgloseValidado}.</>} No incluye partidos aún sin descargar.</div>
                       {equipo.goleadores.length===0?<p className="info-card-sub">Sin goleadores identificados en las actas consultadas.</p>:equipo.goleadores.map((jugador,indice)=>{
                         const puesto=equipo.goleadores.findIndex(j=>j.goles===jugador.goles)+1;
@@ -13731,7 +13703,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                           {puesto===1&&<div className="ranking-lider-label"><Trophy size={14}/> {equipo.goleadores.filter(j=>j.goles===maximo).length>1?'LIDERATO COMPARTIDO':'MÁXIMO GOLEADOR'}</div>}
                           <div className="ranking-fila-main">
                             <span className="ranking-pos" style={{color}} aria-label={`Puesto ${puesto}`}>{puesto}</span>
-                            {altamira&&fotoGolPrivada(fotosGolesLiga?.fotos,jugador.nombre,jugador.dorsal)&&<AvatarCircular src={fotoGolPrivada(fotosGolesLiga?.fotos,jugador.nombre,jugador.dorsal)} alt={jugador.nombre} letra={jugador.nombre?.[0]} tamano={34} />}
+                            <AvatarJugadorCompeticion equipo={equipo.equipo} codigoEquipo={equipo.codigoEquipo} esPropio={altamira} fotoAutorizada={altamira?fotoGolPrivada(fotosGolesLiga?.fotos,jugador.nombre,jugador.dorsal):''} size={36}/>
                             <span className="ranking-nombre-jugador">{jugador.nombre}</span>
                             <span className="ranking-cifra" style={{color}}>{jugador.goles}<small>{jugador.goles===1?'GOL':'GOLES'}<br/>EN ACTAS</small></span>
                           </div>

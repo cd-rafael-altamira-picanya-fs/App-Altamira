@@ -2,6 +2,7 @@ import ProximoDesplazamiento from './components/ProximoDesplazamiento.jsx';
 import AnadirCalendario from './components/AnadirCalendario.jsx';
 import CronologiaOficial from './components/CronologiaOficial.jsx';
 import AlineacionPista from './components/AlineacionPista.jsx';
+import AvatarJugadorCompeticion,{EnlacePlantillaFfcv} from './components/AvatarJugadorCompeticion.jsx';
 import { coincideEquipoFederativoFfcv } from './identidad-ffcv.js';
 import { conservarMetadatosActaFfcv, estadoEspecialEncuentroFfcv } from './metadatos-ffcv.js';
 import { arbitrosParaMostrar, camposPendientesActaFfcv, camposOpcionalesSinConfirmarActaFfcv, conservarTarjetasActa, conservarArbitrosActa, conservarIncidenciasActa, construirCronologiaActa, seleccionarGolesActaFfcv, etiquetasTarjetasFfcv, minutoEventoActaFfcv, golesCoincidenMarcadorFfcv, conservarPlantillaEnActaFfcv } from './actas-ffcv.js';
@@ -187,6 +188,10 @@ export default function PantallaDetallePartidoSeleccionado({
   const nombreEquipoActual =
     equipoAlineacionTab === 'visitante' && equipoVisitante ? equipoVisitante : equipoLocal;
 
+  const codigoEquipoActual=equipoAlineacionTab==='visitante'?partido?.codEquipoVisitante:partido?.codEquipoLocal;
+  const esEquipoActualPropio=Boolean(esEquipoClub(nombreEquipoActual));
+  const fotoActual=jug=>esEquipoActualPropio?fotoGoleador(jug?.nombre,jug?.dorsal):'';
+  const contextoJugador=(jug,mostrarFoto=true)=>({equipo:nombreEquipoActual,codigoEquipo:codigoEquipoActual,esPropio:esEquipoActualPropio,fotoAutorizada:mostrarFoto?fotoActual(jug):''});
   const pestanasDisponibles = [
     { id: 'info', label: 'Información', Icono: Info },
     ...(esPartidoJugado && !esDescanso
@@ -277,46 +282,23 @@ export default function PantallaDetallePartidoSeleccionado({
             </section>
           )}
           {seccionActiva === 'goleadores' && esPartidoJugado && !esDescanso && (
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: equipoVisitante ? '1fr 1fr' : '1fr',
-                gap: 10,
-                backgroundColor: '#10234d',
-                border: '1px solid rgba(147, 197, 253, 0.25)',
-                borderRadius: 12,
-                padding: '9px 12px',
-                marginBottom: 12,
-                fontSize: 12
-              }}
-            >
-              <h3 style={{gridColumn:'1 / -1',color:'#D4AF37',fontSize:14,margin:0}}>Goleadores del partido</h3>
-              {!golesVisibles && <div style={{gridColumn:'1 / -1',color:'#cbd5e1'}}>No hay goles identificados en el acta sincronizada.</div>}
-              <div>
-                <div style={{ fontSize: 10.5, fontWeight: 800, color: '#93c5fd', marginBottom: 3 }}>
-                  ⚽ Goleadores local
-                </div>
-                {(golesVisibles?.local || []).map((g, idx) => (
-                  <div key={`gl_${idx}`} style={{ color: '#f8fafc', fontWeight: 600 }}>
-                    {esEquipoClub(equipoLocal)&&!g.ownGoal&&fotoGoleador(g.nombre,g.dorsal)&&<img src={fotoGoleador(g.nombre,g.dorsal)} alt="" loading="lazy" style={{width:32,height:32,borderRadius:'50%',objectFit:'cover',verticalAlign:'middle',marginRight:5}}/>}
-                    {g.nombre}{g.ownGoal?' (propia puerta)':''} <span style={{ color: '#fde047' }}>{g.minutos}</span>
-                  </div>
-                ))}
-              </div>
-              {equipoVisitante && (
-                <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: 10.5, fontWeight: 800, color: '#93c5fd', marginBottom: 3 }}>
-                    ⚽ Goleadores visitante
-                  </div>
-                  {(golesVisibles?.visitante || []).map((g, idx) => (
-                    <div key={`gv_${idx}`} style={{ color: '#f8fafc', fontWeight: 600 }}>
-                    {esEquipoClub(equipoVisitante)&&!g.ownGoal&&fotoGoleador(g.nombre,g.dorsal)&&<img src={fotoGoleador(g.nombre,g.dorsal)} alt="" loading="lazy" style={{width:32,height:32,borderRadius:'50%',objectFit:'cover',verticalAlign:'middle',marginRight:5}}/>}
-                      {g.nombre}{g.ownGoal?' (propia puerta)':''} <span style={{ color: '#fde047' }}>{g.minutos}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            <section className="competicion-goleadores-panel" aria-label="Goleadores del partido">
+              <h3>Goleadores del partido</h3>
+              {!golesVisibles&&<p>No hay goles identificados en el acta sincronizada.</p>}
+              {[[equipoLocal,partido?.codEquipoLocal,'local'],[equipoVisitante,partido?.codEquipoVisitante,'visitante']].filter(([nombre])=>Boolean(nombre)).map(([equipo,codigo,lado])=>{
+                const propios=Boolean(esEquipoClub(equipo));
+                const lista=golesVisibles?.[lado]||[];
+                return <div key={lado} className="competicion-equipo-goles">
+                  <div className="competicion-equipo-goles-cabecera"><EscudoEquipoDetalle nombreEquipo={equipo} codigoEquipo={codigo} tamano={30}/><strong>{equipo}</strong><small>{lado==='local'?'Local':'Visitante'}</small></div>
+                  <EnlacePlantillaFfcv equipo={equipo} codigoEquipo={codigo}/>
+                  {lista.length?lista.map((g,i)=><div key={lado+'_'+i} className="competicion-goleador-fila">
+                    <AvatarJugadorCompeticion equipo={g.ownGoal?undefined:equipo} codigoEquipo={g.ownGoal?undefined:codigo} esPropio={propios&&!g.ownGoal} fotoAutorizada={propios&&!g.ownGoal?fotoGoleador(g.nombre,g.dorsal):''} size={42}/>
+                    <div className="competicion-goleador-nombre"><strong>{g.nombre}{g.ownGoal?' (propia puerta)':''}</strong>{g.dorsal&&!g.ownGoal&&<small>#{g.dorsal}</small>}</div>
+                    <span className="competicion-goleador-minutos">{g.minutos||'—'}</span>
+                  </div>):<p>Sin goleadores identificados en el acta.</p>}
+                </div>;
+              })}
+            </section>
           )}
 
           {seccionActiva === 'cronologia' && esPartidoJugado && !esDescanso && (
@@ -335,12 +317,13 @@ export default function PantallaDetallePartidoSeleccionado({
                 {cronologia.map((e,i)=>{
                   const tipo=e.tipo==='gol'?(e.ownGoal?'Gol en propia puerta':'Gol'):etiquetasTarjetasFfcv[e.tipo];
                   const icono=e.tipo==='gol'?<span style={{fontSize:17}}>⚽</span>:<span style={{display:'inline-flex',gap:2,alignItems:'center'}}>{(e.tipo==='doble_amarilla'?['#facc15','#dc2626']:[e.tipo==='roja'?'#dc2626':'#facc15']).map((color,j)=><span key={j} style={{width:11,height:16,borderRadius:2,backgroundColor:color,display:'inline-block'}}/>)}</span>;
-                  const evento=<div style={{display:'flex',flexDirection:e.lado==='local'?'row':'row-reverse',alignItems:'center',gap:4,minWidth:0}}>
+                  const evento=<div className="competicion-cronologia-evento" style={{display:'flex',flexDirection:e.lado==='local'?'row':'row-reverse',alignItems:'center',gap:4,minWidth:0}}>
                     <div style={{flex:1,minWidth:0,textAlign:e.lado==='local'?'right':'left',overflowWrap:'anywhere'}}>
                       <div style={{fontWeight:700,fontSize:11,lineHeight:1.35}}>{e.dorsal?'N.º '+e.dorsal+' · ':''}{e.nombre}{e.rol?' · '+e.rol:''}</div>
                       <div style={{fontSize:10,color:'#cbd5e1',lineHeight:1.3}}>{tipo}</div>
                     </div>
                     <span aria-hidden="true" style={{fontSize:14,flexShrink:0}}>{icono}</span>
+                    {!e.ownGoal&&['local','visitante'].includes(e.lado)&&<AvatarJugadorCompeticion equipo={e.lado==='local'?equipoLocal:equipoVisitante} codigoEquipo={e.lado==='local'?partido?.codEquipoLocal:partido?.codEquipoVisitante} esPropio={Boolean(esEquipoClub(e.lado==='local'?equipoLocal:equipoVisitante))} fotoAutorizada={e.tipo==='gol'&&esEquipoClub(e.lado==='local'?equipoLocal:equipoVisitante)?fotoGoleador(e.nombre,e.dorsal):''} size={28}/>} 
                   </div>;
                   return <div key={i} style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) 46px minmax(0,1fr)',gap:5,alignItems:'center',minHeight:39,padding:'6px 0'}}>
                     <div>{e.lado==='local'?evento:null}</div>
@@ -496,13 +479,14 @@ export default function PantallaDetallePartidoSeleccionado({
                         </h4>
                       </div>
 
-                      <details className="premium-pista-desplegable" open style={{marginBottom:16}}><summary style={{color:"#f4d36a",fontWeight:800,cursor:"pointer"}}>Alineación visual en pista</summary><AlineacionPista titulares={alineacionActual.titulares} suplentes={alineacionActual.suplentes}/></details>
+                      <EnlacePlantillaFfcv equipo={nombreEquipoActual} codigoEquipo={codigoEquipoActual}/>
+                      <details className="premium-pista-desplegable" open style={{marginBottom:16}}><summary style={{color:"#f4d36a",fontWeight:800,cursor:"pointer"}}>Alineación visual en pista</summary><AlineacionPista titulares={alineacionActual.titulares} suplentes={alineacionActual.suplentes} contextoJugador={contextoJugador}/></details>
                       {alineacionActual.titulares.length > 0 && (
                         <>
                           <div style={{ background: 'linear-gradient(125deg, #102b68 0%, #17458a 55%, #0c2458 100%)', border: '1px solid rgba(244, 211, 106, 0.62)', borderRadius: 9, padding: '8px 11px', fontSize: 15, fontWeight: 900, color: '#f4d36a', marginBottom: 10 }}>Titulares</div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
                             {alineacionActual.titulares.map((jug, i) => (
-                              <div key={`tit_${i}`} onClick={e=>{if(e.target.closest?.("button,a,input,select,textarea,details,label"))return;const ficha=e.currentTarget.querySelector("details[data-ficha-deportiva]");if(ficha)ficha.open=!ficha.open;}}><FilaJugadorAlineacion key={`tit_${i}`} jugador={jug} mostrarDorsal={true} temaGenero={true} tonoFemenino={esCategoriaFemenina} />{renderFichaDeportiva?.(jug,nombreEquipoActual,partido?.categoria||categoriaActiva)}</div>
+                              <div key={`tit_${i}`} onClick={e=>{if(e.target.closest?.("button,a,input,select,textarea,details,label"))return;const ficha=e.currentTarget.querySelector("details[data-ficha-deportiva]");if(ficha)ficha.open=!ficha.open;}}><FilaJugadorAlineacion key={`tit_${i}`} jugador={jug} {...contextoJugador(jug)} mostrarDorsal={true} temaGenero={true} tonoFemenino={esCategoriaFemenina} />{renderFichaDeportiva?.(jug,nombreEquipoActual,partido?.categoria||categoriaActiva)}</div>
                             ))}
                           </div>
                         </>
@@ -516,7 +500,7 @@ export default function PantallaDetallePartidoSeleccionado({
                           </div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
                             {alineacionActual.suplentes.map((jug, i) => (
-                              <div key={`sup_${i}`} onClick={e=>{if(e.target.closest?.("button,a,input,select,textarea,details,label"))return;const ficha=e.currentTarget.querySelector("details[data-ficha-deportiva]");if(ficha)ficha.open=!ficha.open;}}><FilaJugadorAlineacion key={`sup_${i}`} jugador={jug} mostrarDorsal={true} temaGenero={true} tonoFemenino={esCategoriaFemenina} />{renderFichaDeportiva?.(jug,nombreEquipoActual,partido?.categoria||categoriaActiva)}</div>
+                              <div key={`sup_${i}`} onClick={e=>{if(e.target.closest?.("button,a,input,select,textarea,details,label"))return;const ficha=e.currentTarget.querySelector("details[data-ficha-deportiva]");if(ficha)ficha.open=!ficha.open;}}><FilaJugadorAlineacion key={`sup_${i}`} jugador={jug} {...contextoJugador(jug)} mostrarDorsal={true} temaGenero={true} tonoFemenino={esCategoriaFemenina} />{renderFichaDeportiva?.(jug,nombreEquipoActual,partido?.categoria||categoriaActiva)}</div>
                             ))}
                           </div>
                         </>
@@ -528,7 +512,7 @@ export default function PantallaDetallePartidoSeleccionado({
                           <div style={{fontSize:12,color:'#dbeafe',marginBottom:8}}>No se asigna titularidad ni suplencia si la información oficial es contradictoria o incompleta.</div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 18 }}>
                             {alineacionActual.sinClasificar.map((jug, i) => (
-                              <div key={`sc_${i}`} onClick={e=>{if(e.target.closest?.("button,a,input,select,textarea,details,label"))return;const ficha=e.currentTarget.querySelector("details[data-ficha-deportiva]");if(ficha)ficha.open=!ficha.open;}}><FilaJugadorAlineacion key={`sc_${i}`} jugador={jug} mostrarDorsal={true} temaGenero={true} tonoFemenino={esCategoriaFemenina} />{renderFichaDeportiva?.(jug,nombreEquipoActual,partido?.categoria||categoriaActiva)}</div>
+                              <div key={`sc_${i}`} onClick={e=>{if(e.target.closest?.("button,a,input,select,textarea,details,label"))return;const ficha=e.currentTarget.querySelector("details[data-ficha-deportiva]");if(ficha)ficha.open=!ficha.open;}}><FilaJugadorAlineacion key={`sc_${i}`} jugador={jug} {...contextoJugador(jug)} mostrarDorsal={true} temaGenero={true} tonoFemenino={esCategoriaFemenina} />{renderFichaDeportiva?.(jug,nombreEquipoActual,partido?.categoria||categoriaActiva)}</div>
                             ))}
                           </div>
                         </>
@@ -541,7 +525,7 @@ export default function PantallaDetallePartidoSeleccionado({
                           </div>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                             {alineacionActual.cuerpoTecnico.map((miembro, i) => (
-                              <FilaJugadorAlineacion key={`ct_${i}`} jugador={miembro} mostrarDorsal={false} temaGenero={true} tonoFemenino={esCategoriaFemenina} />
+                              <FilaJugadorAlineacion key={`ct_${i}`} jugador={miembro} {...contextoJugador(miembro,false)} mostrarDorsal={false} temaGenero={true} tonoFemenino={esCategoriaFemenina} />
                             ))}
                           </div>
                         </>
@@ -633,14 +617,15 @@ export default function PantallaDetallePartidoSeleccionado({
                 {['local','visitante'].map(lado=><button key={lado} type="button" aria-pressed={equipoAlineacionTab===lado} onClick={()=>setEquipoAlineacionTab(lado)} style={{minHeight:44,borderRadius:10,border:equipoAlineacionTab===lado?'1px solid #D4AF37':'1px solid #647da5',backgroundColor:'#10234d',color:equipoAlineacionTab===lado?'#f4d36a':'#ffffff',fontWeight:700,fontSize:12,padding:8,cursor:'pointer',overflowWrap:'anywhere'}}>{lado==='local'?equipoLocal:equipoVisitante}</button>)}
               </div>}
               <div style={{fontWeight:900,color:'#f4d36a',fontSize:15}}>Plantilla federativa · {nombreEquipoActual}</div>
-              {alineacionActual?.plantillaFederativa?.length ? alineacionActual.plantillaFederativa.map((jug,i)=><FilaJugadorAlineacion key={'plantilla_'+i} jugador={jug} mostrarDorsal={true} temaAzul={true}/>) : <div style={{color:'#dbeafe',fontSize:12}}>Plantilla federativa no disponible en la ficha sincronizada.</div>}
+              <EnlacePlantillaFfcv equipo={nombreEquipoActual} codigoEquipo={codigoEquipoActual}/>
+              {alineacionActual?.plantillaFederativa?.length ? alineacionActual.plantillaFederativa.map((jug,i)=><FilaJugadorAlineacion key={'plantilla_'+i} jugador={jug} {...contextoJugador(jug)} mostrarDorsal={true} temaAzul={true}/>) : <div style={{color:'#dbeafe',fontSize:12}}>Plantilla federativa no disponible en la ficha sincronizada.</div>}
               <div style={{borderTop:'1px solid rgba(244,211,106,.55)',marginTop:8,paddingTop:10,fontWeight:900,color:'#f4d36a',fontSize:15}}>Convocados del partido</div>
               {alineacionActual&&<div style={{fontSize:12,color:'#dbeafe'}}>Titulares: {alineacionActual.titulares.length} · Suplentes: {alineacionActual.suplentes.length} · Sin clasificar: {alineacionActual.sinClasificar?.length||0}</div>}
               {alineacionActual &&
               [...alineacionActual.titulares, ...alineacionActual.suplentes].length > 0 ? (
                 <>
                    {[...alineacionActual.titulares, ...alineacionActual.suplentes].map((jug, i) => (
-                    <div key={`conv_${i}`} onClick={e=>{if(e.target.closest?.("button,a,input,select,textarea,details,label"))return;const ficha=e.currentTarget.querySelector("details[data-ficha-deportiva]");if(ficha)ficha.open=!ficha.open;}}><FilaJugadorAlineacion key={`conv_${i}`} jugador={jug} mostrarDorsal={true} temaAzul={true} />{renderFichaDeportiva?.(jug,nombreEquipoActual,partido?.categoria||categoriaActiva)}</div>
+                    <div key={`conv_${i}`} onClick={e=>{if(e.target.closest?.("button,a,input,select,textarea,details,label"))return;const ficha=e.currentTarget.querySelector("details[data-ficha-deportiva]");if(ficha)ficha.open=!ficha.open;}}><FilaJugadorAlineacion key={`conv_${i}`} jugador={jug} {...contextoJugador(jug)} mostrarDorsal={true} temaAzul={true} />{renderFichaDeportiva?.(jug,nombreEquipoActual,partido?.categoria||categoriaActiva)}</div>
                   ))}
                 </>
               ) : (
@@ -648,7 +633,7 @@ export default function PantallaDetallePartidoSeleccionado({
                   Sin convocados identificados en el acta de este partido.
                 </div>
               )}
-              {alineacionActual?.sinClasificar?.length>0&&<><div style={{fontWeight:800,color:'#f4d36a',fontSize:13}}>Jugadores sin titularidad confirmada</div>{alineacionActual.sinClasificar.map((jug,i)=><FilaJugadorAlineacion key={'pendiente_'+i} jugador={jug} mostrarDorsal={true} temaAzul={true}/>)}</>}
+              {alineacionActual?.sinClasificar?.length>0&&<><div style={{fontWeight:800,color:'#f4d36a',fontSize:13}}>Jugadores sin titularidad confirmada</div>{alineacionActual.sinClasificar.map((jug,i)=><FilaJugadorAlineacion key={'pendiente_'+i} jugador={jug} {...contextoJugador(jug)} mostrarDorsal={true} temaAzul={true}/>)}</>}
             </div>
           )}
         </div>

@@ -1,10 +1,11 @@
 import React from 'react';
+import AvatarJugadorCompeticion from './AvatarJugadorCompeticion.jsx';
 
-export default function AlineacionPista({ titulares = [], suplentes = [] }) {
+export default function AlineacionPista({ titulares = [], suplentes = [], contextoJugador }) {
   titulares=Array.isArray(titulares)?titulares.filter(p=>p&&typeof p==='object'):[];
   suplentes=Array.isArray(suplentes)?suplentes.filter(p=>p&&typeof p==='object'):[];
   const nombre = p => p.nombreCompleto || p.nombre || 'Nombre no disponible';
-  const ficha = (p, i) => <li key={String(p.id??'jugador')+'-'+i} className="premium-pista-jugador"><span className="premium-pista-dorsal">{p.dorsal ?? '—'}</span><strong>{nombre(p)}</strong></li>;
+  const ficha = (p, i) => <li key={String(p.id??'jugador')+'-'+i} className="premium-pista-jugador">{typeof contextoJugador==='function'&&<AvatarJugadorCompeticion {...contextoJugador(p)} size={42}/>}<span className="premium-pista-dorsal">{p.dorsal ?? '—'}</span><strong>{nombre(p)}</strong></li>;
   return <section aria-label="Alineación oficial" className="premium-pista">
     <h3>Titulares ({titulares.length})</h3>
     <p>Distribución ilustrativa; las posiciones tácticas no están confirmadas.</p>
