@@ -13587,14 +13587,14 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                         {categoriaActiva} · todas las jornadas disponibles · actas oficiales FFCV.
                       </p>
                     </div>
-                    <button type="button" className="btn-rsvp" onClick={() => sincronizarTodasJornadasResultadosFfcv(categoriaActiva, true)} disabled={sincronizandoResultadosFfcv}>
+                    <button type="button" className="btn-rsvp" onClick={async () => { if (actualizacionCompletaActasRef.current || sincronizacionResultadosEnCursoRef.current) { mostrarAlerta('Ya hay una sincronización de actas en curso. Espera a que termine.'); return; } const informe = await sincronizarTodasJornadasResultadosFfcv(categoriaActiva, true); if (informe) mostrarAlerta(`Actas de ${categoriaActiva}: ${informe.actasRecuperadas || 0} recuperadas, ${informe.actasParciales || 0} parciales, ${informe.actasPendientes || 0} pendientes y ${(informe.erroresActas || 0) + (informe.erroresJornadas || 0)} errores.`); else mostrarAlerta('No se pudo iniciar la consulta de actas.'); }} disabled={sincronizandoResultadosFfcv}>
                       <RefreshCw size={15} /> {sincronizandoResultadosFfcv ? 'Consultando…' : 'Actualizar actas'}
                     </button>
                   </div>
                   <p style={{ color: 'rgba(255,255,255,.78)', fontSize: 11, margin: '10px 0 0' }}>
                     Solo se suman los goles de actas contrastadas. El total oficial del ranking FFCV puede ser distinto. Los empates en el quinto puesto se incluyen.
                   </p>
-                  {['benjamin','alevin'].includes(normalizarCategoria(categoriaActiva)) ? <p className="info-card-sub" style={{margin:'10px 0 0'}}>La FFCV no publica un ranking individual para esta categoría de formación. Los datos de esta vista proceden únicamente de las actas cargadas.</p> : urlRankingOficialFfcv(categoriaActiva) && <a className="btn-rsvp" style={{display:'inline-flex',marginTop:10,textDecoration:'none'}} href={urlRankingOficialFfcv(categoriaActiva)} target="_blank" rel="noopener noreferrer">Consultar ranking oficial FFCV</a>}
+                  {['benjamin','alevin'].includes(normalizarCategoria(categoriaActiva)) ? <p className="info-card-sub" style={{margin:'10px 0 0'}}>La FFCV no publica un ranking individual para esta categoría de formación. Los datos de esta vista proceden únicamente de las actas cargadas.</p> : null}
                 </div>
 
                 {['juvenil','promocion valenta'].includes(normalizarCategoria(categoriaActiva)) && (() => {
