@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import ProximoDesplazamiento from './components/ProximoDesplazamiento.jsx';
 import AnadirCalendario from './components/AnadirCalendario.jsx';
 import CronologiaOficial from './components/CronologiaOficial.jsx';
@@ -207,8 +208,8 @@ export default function PantallaDetallePartidoSeleccionado({
       : [])
   ];
 
-  return (
-    <div className="premium-encuentro-fondo" onClick={onCerrar}>
+  return createPortal(
+    <div className="premium-encuentro-fondo" style={{position:"fixed",inset:0,zIndex:2147483000}} onClick={onCerrar}>
       <div className="premium-encuentro" role="dialog" aria-modal="true" aria-labelledby="premium-encuentro-titulo"
         onClick={e=>e.stopPropagation()} onKeyDown={e=>{
           if(e.key==='Escape'){e.stopPropagation();onCerrar();}
@@ -639,5 +640,6 @@ export default function PantallaDetallePartidoSeleccionado({
         </div>
       </div>
     </div>
+    , document.body
   );
 }
