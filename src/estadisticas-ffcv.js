@@ -54,13 +54,16 @@ export function partidosParaEstadisticas(partidos, resultados, respaldo) {
       if (!q?.codActa || q.fuenteActa !== 'Acta oficial FFCV') continue;
       const id = cat + '|' + q.codActa;
       const previo = porActa.get(id);
-      if (!previo || String(q.actaConsultadaEn || '') > String(previo.actaConsultadaEn || '')) porActa.set(id, q);
+      // Conservar también las versiones oficiales anteriores para recuperar un
+      // desglose completo si la consulta más reciente es incompleta.
+      porActa.set(id, [...(previo || []), q]);
     }
   }
   return (Array.isArray(partidos) ? partidos : []).map(p => {
     if (!jugado(p)) return p ? {...p, goleadores:null, goleadoresContrastadosFfcv:false} : p;
     const cat = categoria(p.categoria);
-    const q = porActa.get(cat + '|' + p.codActa);
+    const versiones = (porActa.get(cat + '|' + p.codActa) || []).sort((a,b) => String(b.actaConsultadaEn || '').localeCompare(String(a.actaConsultadaEn || '')));
+    const q = versiones[0];
     const lado = String(p.condicion || '').trim().toLowerCase();
     if (!['local','visitante'].includes(lado)) return {...p, goleadores:null, goleadoresContrastadosFfcv:false};
     if (q) {
@@ -72,7 +75,14 @@ export function partidosParaEstadisticas(partidos, resultados, respaldo) {
       }
       // Una consulta parcial no invalida una versión oficial previamente contrastada
       // del mismo encuentro, siempre que el marcador siga siendo idéntico.
-      const goles = golesParaEstadisticas(q) || (
+      const anterior = versiones.find(v => {
+        const cod = lado === 'local' ? v.codEquipoLocal : v.codEquipoVisitante;
+        return (cod ? String(cod) === equiposEstadisticas[cat].equipo : /\brafael\s+altamira\b/i.test(v[lado] || ''))
+          && marcador(v.resultado) === marcador(q.resultado)
+          && (!v.jornada || !p.jornada || Number(v.jornada) === Number(p.jornada))
+          && golesParaEstadisticas(v);
+      });
+      const goles = golesParaEstadisticas(q) || (anterior ? golesParaEstadisticas(anterior) : null) || (
         p.goleadoresContrastadosFfcv === true &&
         p.fuenteActa === 'Acta oficial FFCV' &&
         String(p.codActa) === String(q.codActa)
