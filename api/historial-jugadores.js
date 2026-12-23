@@ -1170,7 +1170,8 @@ export default async function handler(req, res) {
           const nombre=tokens(req.query.nombreFicha);
           const cat=categoriaConvocatoria(req.query.categoriaFicha);
           const dorsal=v=>String(v||'').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'');
-          const roster=await db.collection('plantilla').limit(1001).get();
+          const fichaDirecta = jugadorId && jugadorId.length <= 180 && !/[\/\\\x00-\x1f]/.test(jugadorId) && jugadorId !== '.' && jugadorId !== '..' && !jugadorId.startsWith('acta:') ? await db.collection('plantilla').doc(jugadorId).get() : null;
+          const roster = fichaDirecta?.exists ? {docs:[fichaDirecta],size:1} : await db.collection('plantilla').where('categoria','==',String(req.query.categoriaFicha)).limit(1001).get();
           if(roster.size>1000)return res.status(409).json({error:'Plantilla demasiado extensa.'});
           const candidatos=roster.docs.filter(d=>{
             const p=d.data(), n=tokens(p.nombre);
