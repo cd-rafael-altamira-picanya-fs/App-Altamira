@@ -3,7 +3,7 @@ import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { readManagementCookie } from '../server/management-session.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
-import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+import { initializeFirestore, FieldValue } from 'firebase-admin/firestore';
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 
 const PROFILES = {
@@ -14,11 +14,13 @@ const PROFILES = {
 const COOKIE_NAME = 'cdra_gestion_session';
 const SESSION_SECONDS = 60 * 60 * 12;
 
+let gestionDb;
 function services() {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
   if (!raw) throw new Error('Falta FIREBASE_SERVICE_ACCOUNT.');
   const app = getApps()[0] || initializeApp({ credential: cert(JSON.parse(raw)) });
-  return { auth: getAuth(app), db: getFirestore(app) };
+  gestionDb ||= initializeFirestore(app, { preferRest: true });
+  return { auth: getAuth(app), db: gestionDb };
 }
 function hashPassword(password, salt = randomBytes(16).toString('hex')) {
   const hash = scryptSync(password, salt, 64).toString('hex');
