@@ -7439,19 +7439,7 @@ export default function App() {
     }
   };
 
-  useEffect(() => {
-    if (!sesionIniciada || (tab === 'premios' && !premiosRequierenDatos)) return undefined;
-    let cancelado = false;
-    // Espera a que Firebase restaure la sesión antes de consultar los logros.
-    // Así, al volver a esta pestaña, no se queda vacía por un auth.currentUser temporalmente nulo.
-    const cancelarEscucha = onAuthStateChanged(auth, usuario => {
-      if (usuario && !cancelado) cargarMedallasClub();
-    });
-    return () => {
-      cancelado = true;
-      cancelarEscucha();
-    };
-  }, [tab, sesionIniciada, cargarMedallasClub, premiosRequierenDatos]);
+  // La consulta de reconocimientos se inicia únicamente desde los botones manuales.
 
   useEffect(() => {
     if (avisosSubtab !== 'notificaciones' || !sesionIniciada || !auth.currentUser) return;
@@ -10579,7 +10567,7 @@ export default function App() {
                       <p>Goles acreditados en actas: {(j.soloActa||j.identidadActa) ? j.goles : (golesPorJugadorHistorial.get(String(j.id)) ?? 0)}</p>
                       <p>Goles acreditados esta temporada: {(j.soloActa||j.identidadActa) ? (estadisticasCarnetActas(partidosEstadisticos,[...plantilla.filter(p=>String(p.id)!==String(j.id)),j],j.id,medallasDatos.temporadaActual)?.goles ?? 'Sin datos suficientes') : (golesPorJugadorHistorial.temporadaActual.get(String(j.id)) ?? 0)}</p>
                       </div><h4 style={{color:'#f4d36a'}}>🏆 Premios y reconocimientos</h4>
-                      <button type="button" className="btn-rsvp" disabled={medallasCargando||guardandoMedalla} onClick={async()=>{if(['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))&&!actualizacionMedallasAutomaticaRef.current){actualizacionMedallasAutomaticaRef.current=true;try{await actualizarLogrosAutomaticos();}finally{actualizacionMedallasAutomaticaRef.current=false;}}else{await cargarMedallasClub();}}}>{medallasCargando||guardandoMedalla?'Actualizando reconocimientos…':'Actualizar medallas y reconocimientos'}</button>{medallasError&&<p role="status">{medallasError}</p>}
+                      <button type="button" className="btn-rsvp" disabled={medallasCargando||guardandoMedalla} onClick={async()=>{if(['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))&&!actualizacionMedallasAutomaticaRef.current){actualizacionMedallasAutomaticaRef.current=true;try{await actualizarLogrosAutomaticos();}finally{actualizacionMedallasAutomaticaRef.current=false;}}else{await cargarMedallasClub();}}}>{guardandoMedalla?'Actualizando reconocimientos…':medallasCargando?'Consultando reconocimientos…':'Actualizar medallas y reconocimientos'}</button>{medallasError&&<p role="status">{medallasError}</p>}
                       {(() => {
                         const registros=[...(medallasDatos.registros||[]),...(medallasDatos.automaticas||[])];
                         const vistos=new Set();
