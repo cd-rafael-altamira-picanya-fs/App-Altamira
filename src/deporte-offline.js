@@ -1,23 +1,26 @@
-const CLAVE='altamira_deporte_publico_v1';
-const LIMITE=300;
+import {CATEGORIAS_TECNICAS} from './trabajo-tecnico.js';
+const CLAVE='altamira_deporte_publico_v2',LIMITE=300,TTL=7*86400000;
 const texto=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+const jugados=['jugado','jugados','finalizado','disputado'],pendientes=['pendiente','programado','por-jugar','por disputar','por jugar'];
 export function prepararDeporteOffline(partidos){
- return (Array.isArray(partidos)?partidos:[]).filter(p=>p&&typeof p==='object'&&['jugado','jugados','finalizado','disputado','pendiente','programado','por-jugar'].includes(String(p.estado||'').toLowerCase())).slice(0,LIMITE).map(p=>({
- categoria:texto(p.categoria,80),fecha:texto(p.fecha,40),hora:texto(p.hora,10),
- local:texto(p.local,120),visitante:texto(p.visitante,120),
- rival:texto(p.rival,120),condicion:texto(p.condicion,20),
- resultado:texto(p.resultado,20),estado:texto(p.estado,30)
- }));
+ const mapa=new Map();
+ for(const p of Array.isArray(partidos)?partidos:[]){
+  const estado=String(p?.estado||'').trim().toLowerCase(),codActa=String(p?.codActa||'');
+  if(!p||!CATEGORIAS_TECNICAS.includes(p.categoria)||!/^\d{1,15}$/.test(codActa)||p.estadoFederativoEspecial||(!jugados.includes(estado)&&!pendientes.includes(estado))||!p.local||!p.visitante)continue;
+  const jugado=jugados.includes(estado);
+  if(jugado&&(p.fuenteActa!=='Acta oficial FFCV'||!/^\s*\d+\s*[-–—:]\s*\d+\s*$/.test(String(p.resultado||''))))continue;
+  const fila={codActa,categoria:p.categoria,fecha:texto(p.fecha,40),hora:texto(p.hora,10),local:texto(p.local,120),visitante:texto(p.visitante,120),resultado:jugado?texto(p.resultado,20):'',estado:jugado?'jugados':'pendiente',fuenteActa:jugado?'Acta oficial FFCV':'',pabellon:jugado?'':texto(p.pabellon,180)};
+  const clave=p.categoria+'|'+codActa;
+  const anterior=mapa.get(clave);if(!anterior||fila.estado==='jugados')mapa.set(clave,fila);
+ }
+ const orden=f=>{const m=f.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):f;};
+ return [...mapa.values()].sort((a,b)=>a.estado==='pendiente'&&b.estado==='pendiente'?orden(a.fecha).localeCompare(orden(b.fecha)):a.estado===b.estado?orden(b.fecha).localeCompare(orden(a.fecha)):a.estado==='pendiente'?-1:1).slice(0,LIMITE);
 }
-export function guardarDeporteOffline(partidos,storage=localStorage){
- const datos=prepararDeporteOffline(partidos);
- if(!datos.length)return false;
- try{storage.setItem(CLAVE,JSON.stringify({fecha:Date.now(),partidos:datos}));return true;}catch{return false;}
+export function guardarDeporteOffline(partidos,storage=globalThis.localStorage,ahora=Date.now()){
+ const datos=prepararDeporteOffline(partidos);if(!datos.length)return false;
+ try{const previo=JSON.parse(storage.getItem(CLAVE)||'null');if(previo&&JSON.stringify(prepararDeporteOffline(previo.partidos))===JSON.stringify(datos))return false;
+ storage.setItem(CLAVE,JSON.stringify({fecha:ahora,partidos:datos}));return true;}catch{return false;}
 }
-export function leerDeporteOffline(storage=localStorage){
- try{
- const datos=JSON.parse(storage.getItem(CLAVE)||'null');
- if(!datos||!Number.isFinite(datos.fecha)||datos.fecha>Date.now()||Date.now()-datos.fecha>7*86400000)return null;
- return {fecha:datos.fecha,partidos:prepararDeporteOffline(datos.partidos)};
- }catch{return null;}
+export function leerDeporteOffline(storage=globalThis.localStorage,ahora=Date.now()){
+ try{const datos=JSON.parse(storage.getItem(CLAVE)||'null');if(!datos||!Number.isFinite(datos.fecha)||datos.fecha>ahora||ahora-datos.fecha>TTL)return null;return {fecha:datos.fecha,partidos:prepararDeporteOffline(datos.partidos)};}catch{return null;}
 }

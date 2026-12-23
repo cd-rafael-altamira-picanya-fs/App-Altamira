@@ -1,3 +1,4 @@
+import { COLECCION_TECNICA, entornoTecnicoPruebas, claveArchivoTecnico, proyectarArchivoTecnico, actualizarArchivoTecnico, codificarArchivoTecnico } from '../server/trabajo-tecnico.js';
 import { COLECCION_FOTOS, LOTE_VALENTA, prepararLoteValenta, esValenta, fotoUnicaValenta, registrosFotosValenta, grupoFotos, loteFotos, fotosGoleadoresPrivadas } from '../server/fotos-valenta.js';
 import { fotoAlbumValida, MAX_FOTOS_ALBUM } from '../server/album-fotos.js';
 import { consentimientoMentoriaVigente } from './_mentoria-consentimiento.mjs';
@@ -265,7 +266,43 @@ export default async function handler(req, res) {
     }
 
 
+    // Archivo técnico: nuevas escrituras exclusivamente en el Firebase de pruebas.
+    // No usa archivos públicos, almacenamiento privado del navegador ni otra función Vercel.
+    if (req.query?.tipo === 'trabajo-tecnico') {
+      if(!['GET','POST'].includes(req.method))return res.status(405).json({error:'Método no permitido.'});
+      if(!entornoTecnicoPruebas(process.env))return res.status(403).json({error:'El archivo compartido requiere el Firebase aislado de pruebas. No se ha modificado ningún dato.'});
+      const user=await authorizeAttendance(req,auth,true);
+      if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Acceso reservado a gestión y cuerpo técnico.'});
+      const {categoria,clase}=req.query;
+      const clave=claveArchivoTecnico(categoria,clase);
+      if(!clave)return res.status(400).json({error:'Categoría o archivo no válido.'});
+      const ref=db.collection(COLECCION_TECNICA).doc(clave);
+      if(req.method==='GET'){
+        const snap=await ref.get();
+        const registros=proyectarArchivoTecnico(snap.exists?snap.get('registros'):[],categoria,clase);
+        if(registros===null)return res.status(409).json({error:'El archivo requiere revisión; se conservan todos los registros.'});
+        return res.status(200).json({ok:true,registros});
+      }
+      const {id,revision,contenido}=req.body||{};
+      const ahora=new Date().toISOString();
+      const resultado=await db.runTransaction(async tx=>{
+        const snap=await tx.get(ref);
+        const r=actualizarArchivoTecnico({registros:snap.exists?snap.get('registros'):[],categoria,clase,id,revision,contenido,ahora});
+        if(r.estado==='guardado'){
+          tx.set(ref,{categoria,clase,registros:codificarArchivoTecnico(r.registros),actualizadoEn:FieldValue.serverTimestamp()},{merge:true});
+          tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'guardar_archivo_tecnico',resource:COLECCION_TECNICA,resourceId:clave+'|'+id,createdAt:FieldValue.serverTimestamp()});
+        }
+        return r;
+      });
+      if(['guardado','duplicado'].includes(resultado.estado))return res.status(200).json({ok:true,registro:resultado.registro,duplicado:resultado.estado==='duplicado'});
+      if(resultado.estado==='conflicto')return res.status(409).json({error:'Otro miembro del cuerpo técnico ha guardado este documento. Descarga el borrador y vuelve a abrir el registro.'});
+      if(resultado.estado==='limite')return res.status(409).json({error:'Se alcanzó el límite de almacenamiento de este archivo. Se conservan todos los registros.'});
+      if(resultado.estado==='archivo_invalido')return res.status(409).json({error:'El archivo requiere revisión. No se ha modificado.'});
+      return res.status(400).json({error:'Revisa los datos del documento.'});
+    }
+
     if (req.query?.tipo === 'cuaderno-entrenador' && ['GET','POST'].includes(req.method)) {
+      if(req.method==='POST'&&!entornoTecnicoPruebas(process.env))return res.status(403).json({error:'El guardado del cuaderno está limitado al Firebase de pruebas.'});
       const user = await authorizeAttendance(req, auth, true);
       if (user.error || !esGestionCompartida(user.management?.profileId)) return res.status(403).json({error:'Acceso reservado al cuerpo técnico.'});
       const categoria = req.query.categoria;

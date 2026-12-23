@@ -1,3 +1,5 @@
+import {normalizarCambioCompartido,firmaCambio} from '../src/cambios-partidos-compartidos.js';
+import {createHash as hashCambioCompartido} from 'node:crypto';
 import { solicitudMutacionPermitida, protegerRespuestaApi } from '../server/proteccion-api.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { resolverDestinatarioCuota, reservarRecordatorioCuota, entornoCuotasAislado, listarCandidatosRecordatorio, procesarPaginaRecordatorios, secretoProgramadorValido } from '../server/cuotas-recordatorios.js';
@@ -236,10 +238,8 @@ export default async function handler(req, res) {
         return 'publicado';
       });
       if(!['publicado','duplicado'].includes(resultado))return res.status(409).json({error:'Aviso no disponible para publicar.'});
-      // Reutilizar el envío autorizado y su reserva idempotente, nunca texto del cliente.
-      const publicado=(await aviso.get()).data();
-      if(!publicado || ![publicado.categoria,publicado.titulo,publicado.mensaje].every(v=>typeof v==='string'&&v.trim())) return res.status(409).json({error:'Aviso publicado sin datos válidos.'});
-      req.body={avisoId:id,categoria:publicado.categoria,titulo:publicado.titulo,mensaje:publicado.mensaje,urgente:publicado.urgente===true};
+      // La publicación interna no autoriza el envío externo.
+      return res.status(200).json({ok:true,publicado:true,correoEnviado:false});
     }
 
     if (req.body?.accion === 'listar_cambios_pendientes') {
@@ -255,12 +255,15 @@ export default async function handler(req, res) {
     if (req.body?.accion === 'registrar_cambio_partido') {
       const proyecto = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || '{}').project_id;
       if (proyecto !== 'altamira-pruebas' || process.env.VERCEL_ENV !== 'preview' || process.env.VERCEL_GIT_COMMIT_REF !== 'pruebas' || !esGestionCompartida(sesionGestion.profileId)) return res.status(403).json({error:'Registro limitado a gestión de pruebas.'});
-      const {id,categoria,titulo,mensaje,encuentroId} = req.body;
-      if (!/^cambio_[a-f0-9]{64}$/.test(id || '') || ![categoria,titulo,mensaje,encuentroId].every(v=>typeof v==='string' && v.trim()) || categoria.length>100 || titulo.length>180 || mensaje.length>4000 || encuentroId.length>200 || !encuentroId.startsWith(categoria+'|')) return res.status(400).json({error:'Cambio no válido.'});
+      const {id,categoria,encuentroId,rival,cambios} = req.body;
+      const cambio=normalizarCambioCompartido({id:encuentroId,categoria,rival,cambios});
+      if(!cambio||id!=='cambio_'+hashCambioCompartido('sha256').update(firmaCambio(cambio)).digest('hex'))return res.status(400).json({error:'Cambio no válido.'});
+      const titulo='Cambio de encuentro: '+cambio.rival;
+      const mensaje=cambio.cambios.map(c=>c.etiqueta+': '+c.antes+' → '+c.despues).join('\n');
       const ref = adminDb.collection('avisos_cambios_pendientes').doc(id);
       const creado = await adminDb.runTransaction(async tx=>{
         if ((await tx.get(ref)).exists) return false;
-        tx.create(ref,{categoria,titulo,mensaje,encuentroId,estado:'pendiente_revision',autorUid:decoded.uid,createdAt:FieldValue.serverTimestamp()});
+        tx.create(ref,{categoria,titulo,mensaje,encuentroId,cambios:cambio.cambios,estado:'pendiente_revision',autorUid:decoded.uid,createdAt:FieldValue.serverTimestamp()});
         return true;
       });
       return res.status(200).json({ok:true,duplicado:!creado});

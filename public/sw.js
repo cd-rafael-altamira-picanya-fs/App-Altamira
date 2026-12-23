@@ -1,4 +1,4 @@
-const CACHE_NAME = "altamira-fs-cache-v8";
+const CACHE_NAME = "altamira-fs-cache-v9";
 const ARCHIVOS_BASE = [
   "/",
   "/index.html",
@@ -52,7 +52,7 @@ self.addEventListener("fetch", (event) => {
 
   if (esArchivoEstatico) {
     event.respondWith(
-      caches.match(request).then((cached) => {
+      caches.open(CACHE_NAME).then(cache=>cache.match(request)).then((cached) => {
         if (cached) return cached;
         return fetch(request).then((response) => {
           if (response && response.status === 200) {
@@ -79,8 +79,8 @@ self.addEventListener("fetch", (event) => {
         }
         return response;
       })
-      .catch(async () => (await caches.match(request)) ||
-        (request.mode === "navigate" && await caches.match("/index.html")) ||
+      .catch(async () => (await caches.open(CACHE_NAME).then(cache=>cache.match(request))) ||
+        (request.mode === "navigate" && await caches.open(CACHE_NAME).then(cache=>cache.match("/index.html"))) ||
         Response.error())
   );
 });

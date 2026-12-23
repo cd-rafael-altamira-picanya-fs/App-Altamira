@@ -124,3 +124,5 @@ ReactDOM.createRoot(document.getElementById("root")).render(
     </AppErrorBoundary>
   </React.StrictMode>
 );
+
+import './altamira-bloque-tecnico.css';
