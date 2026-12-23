@@ -7292,7 +7292,7 @@ export default function App() {
   const actualizacionMedallasAutomaticaRef = useRef(false);
 
   const cargarMedallasClub = useCallback(async () => {
-    if (!auth.currentUser) return;
+    if (!auth.currentUser) return false;
     setMedallasCargando(true);
     setMedallasError('');
     try {
@@ -7309,8 +7309,10 @@ export default function App() {
         salonFama: Array.isArray(data.salonFama) ? data.salonFama : [],
         temporadaActual: String(data.temporadaActual || '2026/27')
       });
+      return true;
     } catch (error) {
-      setMedallasError('No se pudieron cargar los premios.');
+      setMedallasError('No se pudieron cargar los premios: '+(error.message||'Error de consulta'));
+      return false;
     } finally {
       setMedallasCargando(false);
     }
@@ -7381,7 +7383,8 @@ export default function App() {
       const fechaCalculo = new Date().toISOString();
       setUltimaActualizacionPremios(fechaCalculo);
       try { localStorage.setItem('cdra_premios_ultimo_calculo', fechaCalculo); } catch {}
-      await cargarMedallasClub();
+      const premiosCargados = await cargarMedallasClub();
+      if (!premiosCargados) return;
       const nuevosPremiosGoles = Number(data.nuevasGoles) || 0;
       const nuevosOtrosLogros = Math.max(0, (Number(data.nuevas) || 0) - nuevosPremiosGoles);
       const resumenLogros = [];
@@ -10590,7 +10593,7 @@ export default function App() {
                         return premios.length?<div><p>Total de reconocimientos disponibles: {premios.length}</p><details><summary>Reconocimiento al esfuerzo</summary><ReconocimientoEsfuerzo reconocimientos={premios.filter(m=>['nunca-se-rinde','superacion','esfuerzo-jornada','compromiso','constancia'].includes(m.medallaId)).map(m=>({id:m.id,validado:true,tipo:({'nunca-se-rinde':'esfuerzo',superacion:'esfuerzo','esfuerzo-jornada':'esfuerzo',compromiso:'compromiso',constancia:'constancia'})[m.medallaId],nombreJugador:j.nombre}))}/></details><details><summary>Hitos individuales</summary><HitosIndividuales jugadorId={j.id} hitos={premios.filter(m=>['primer-gol','debut','primer-partido','superacion'].includes(m.medallaId)).map(m=>({id:m.id,jugadorId:j.id,validado:true,tipo:({'primer-gol':'primerGol',debut:'debut','primer-partido':'debut',superacion:'superacion'})[m.medallaId],fecha:m.fecha}))}/></details><details><summary>Insignias de valores</summary><InsigniasValores jugadorId={j.id} insignias={premios.filter(m=>['respeto','mejor-companero','companero-jornada','juego-limpio','compromiso','nunca-se-rinde'].includes(m.medallaId)).map(m=>({jugadorId:j.id,validado:true,tipo:({respeto:'respeto','mejor-companero':'companerismo','companero-jornada':'companerismo','juego-limpio':'juegoLimpio',compromiso:'compromiso','nunca-se-rinde':'esfuerzo'})[m.medallaId]}))}/></details><div aria-label="Vitrina de reconocimientos" style={{display:"flex",flexWrap:"wrap",gap:8,margin:"10px 0"}}>{premios.map((m,i)=><span className="altamira-vitrina-medalla" role="img" aria-label={CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId)?.nombre||"Reconocimiento"} key={m.id||i} title={CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId)?.nombre||"Reconocimiento"} style={{padding:10,border:"1px solid #caaa35",borderRadius:12,fontSize:24}}>{CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId)?.icono||"🏅"}</span>)}</div><style>{`@media screen and (prefers-reduced-motion:no-preference){.altamira-vitrina-medalla{animation:altamiraMedallaEntrada .4s ease-out}@keyframes altamiraMedallaEntrada{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}}@media (prefers-reduced-motion:reduce){.altamira-vitrina-medalla{animation:none!important;transition:none!important;transform:none!important}}@media print{.altamira-vitrina-medalla{animation:none!important;opacity:1!important;transform:none!important}}`}</style>{[...new Set(premios.map(m=>m.temporada||'Sin temporada'))].sort().reverse().map(temporada=><div key={temporada}><strong>{temporada}</strong>{premios.filter(m=>(m.temporada||'Sin temporada')===temporada).map((m,i)=>{
                           const info=CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId);
                           return <div key={m.id||i}><span>{info?.icono||'🏅'} {info?.nombre||'Reconocimiento'}</span><small> · {info?.familia||'Reconocimiento deportivo'}</small></div>;
-                        })}</div>)}<button type="button" className="btn-rsvp" onClick={()=>{setTab('premios');setVistaPremios('premios-fichas');setMedallasCategoria(j.categoria);setMedallasTemporada('todas');}}>Consultar diplomas</button></div>:<p>{medallasCargando?'Cargando reconocimientos…':medallasError?'No se han podido consultar los reconocimientos.':j.soloActa?'Ficha oficial pendiente de vinculación con la plantilla para conceder reconocimientos.':'No hay reconocimientos disponibles para mostrar.'}</p>;
+                        })}</div>)}<button type="button" className="btn-rsvp" onClick={()=>{setTab('premios');setVistaPremios('premios-fichas');setMedallasCategoria(j.categoria);setMedallasTemporada('todas');}}>Consultar diplomas</button></div>:<p>{medallasCargando?'Cargando reconocimientos…':medallasError&&!/^(Los logros automáticos|Se han concedido:)/.test(medallasError)?'No se han podido consultar los reconocimientos.':j.soloActa?'Ficha oficial pendiente de vinculación con la plantilla para conceder reconocimientos.':'No hay reconocimientos disponibles para mostrar.'}</p>;
                       })()}
                       <button type="button" className="btn-rsvp" disabled={medallasCargando||guardandoMedalla} onClick={async()=>{if(['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))&&!actualizacionMedallasAutomaticaRef.current){actualizacionMedallasAutomaticaRef.current=true;try{await actualizarLogrosAutomaticos();}finally{actualizacionMedallasAutomaticaRef.current=false;}}else{await cargarMedallasClub();}}}>{medallasCargando||guardandoMedalla?'Actualizando reconocimientos…':'Actualizar medallas y reconocimientos'}</button>{medallasError&&<p role="status">{medallasError}</p>}
                       <h4 style={{color:'#f4d36a'}}>Trayectoria acreditada · Libro de recuerdos</h4><p>El esfuerzo, el compañerismo y la superación forman parte de tu historia deportiva.</p>
