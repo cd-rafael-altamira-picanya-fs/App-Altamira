@@ -14026,7 +14026,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             })()}
 
 </>}
-            {premiosRequierenDatos && medallasError && <p role="status" style={{color:'#000000',background:'#ffffff',border:'1px solid rgba(202,170,53,.45)',borderRadius:9,padding:'9px 11px',fontWeight:700,marginTop:10}}>{medallasError}</p>}
+            {premiosRequierenDatos && !['premios-reconocimientos','premios-gestion'].includes(vistaPremios) && medallasError && <p role="status" className="info-card-sub">{medallasError}</p>}
 {['premios-fichas','premios-reconocimientos','premios-gala','premios-gestion'].includes(vistaPremios) && <>
             <div id="premios-fichas" data-hall-destino tabIndex={-1}>
             <React.Suspense fallback={<IndicadorCarga texto="Cargando reconocimientos…"/>}>
@@ -14051,12 +14051,13 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
 </>}
 {(vistaPremios==='premios-reconocimientos'||(vistaPremios==='premios-gestion'&&gestionPremiosVisible)) && <>
             <div id="premios-reconocimientos" data-hall-destino tabIndex={-1} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginTop:12}}>
-              <strong style={{color:'#000000'}}>Reconocimientos por jugador/a</strong>
+              <strong style={{color:'#ffffff'}}>Reconocimientos por jugador/a</strong>
               <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
-                <button type="button" className="btn-rsvp premios-boton-actualizar" onClick={cargarMedallasClub} disabled={medallasCargando}>{medallasCargando?'Actualizando…':'Actualizar'}</button>
+                <button type="button" className="btn-rsvp premios-boton-actualizar" onClick={()=>cargarMedallasClub()} disabled={medallasCargando}>{medallasCargando?'Actualizando…':'Actualizar'}</button>
                 {['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) && <button type="button" className="btn-rsvp premios-boton-actualizar" onClick={actualizarLogrosAutomaticos} disabled={guardandoMedalla}>{guardandoMedalla?'Calculando logros…':'Actualizar logros automáticos'}</button>}
               </div>
             </div>
+            {medallasError && <p role="status" style={{color:'#ffffff',background:'#173557',border:'1px solid #caaa35',borderRadius:9,padding:'9px 11px'}}>{medallasError}</p>}
             {medallasCargando && <p className="info-card-sub">Cargando reconocimientos del club…</p>}
             {!medallasCargando && (() => {
               const lista = [...(medallasDatos.registros||[]), ...(medallasDatos.automaticas||[])].filter(m=>!m.archivado).filter(m=>
@@ -14150,7 +14151,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
 
 </>}
 {(vistaPremios==='premios-reconocimientos'||(vistaPremios==='premios-gestion'&&gestionPremiosVisible)) && <>
-            <h3 style={{color:'#000000',margin:'18px 0 9px'}}>Galería de reconocimientos</h3>
+            <h3 style={{color:'#ffffff',margin:'18px 0 9px'}}>Galería de reconocimientos</h3>
             {(() => {
               const lista = [...(medallasDatos.registros||[]), ...(medallasDatos.automaticas||[])].filter(m=>!m.archivado).filter(m=>
                 (medallasTemporada==='todas' || String(m.temporada||'')===medallasDatos.temporadaActual) &&
