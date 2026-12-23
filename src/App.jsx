@@ -9105,7 +9105,7 @@ export default function App() {
   // Al abrir el Top 5 o cambiar de categoría, consultar todas las jornadas y
   // las actas oficiales del grupo. La consulta reutiliza el lector existente.
   useEffect(() => {
-    if (tab === 'liga' && ligaSubtab === 'top3') {
+    if (tab === 'liga' && ['top3','goles'].includes(ligaSubtab)) {
       const cat = normalizarCategoria(categoriaActiva || '');
       const prefijo = ['benjamin', 'alevin', 'juvenil', 'copa', 'valenta'].find(c => cat.includes(c));
       const guardados = Object.entries(resultadosFfcvRef.current || {}).some(([clave, jornada]) => prefijo && clave.startsWith(prefijo + '-') && jornada?.partidos?.some(p => p.goleadores?.local?.length || p.goleadores?.visitante?.length));
@@ -13710,7 +13710,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               <div>
                 {goleadoresOrdenados.length>0&&<section aria-label="Podio de goleadores" style={{padding:12,marginBottom:12,border:'1px solid #caaa35',borderRadius:16,background:'linear-gradient(145deg,#193c65,#0a1d38)',color:'#fff'}}><h3 style={{textAlign:'center',color:'#f4d36a',margin:'0 0 12px'}}>🏆 Podio Pichichi</h3><div style={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:6,alignItems:'stretch'}}>{goleadoresOrdenados.filter(j=>goleadoresOrdenados.findIndex(p=>p.goles===j.goles)<3).map(j=>{const i=goleadoresOrdenados.findIndex(p=>p.goles===j.goles);return <div key={j.id} style={{textAlign:'center',padding:'10px 4px',minWidth:0,boxSizing:'border-box',flex:'0 0 calc((100% - 12px) / 3)',minHeight:190,display:'flex',flexDirection:'column',alignItems:'center',border:'3px solid '+['#FFD700','#C0C0C0','#CD7F32'][i],borderRadius:10}}><div role="img" aria-label={"Posición "+(i+1)} style={{fontSize:24}}>{['🥇','🥈','🥉'][i]}</div><strong style={{display:'flex',flex:'1 0 auto',alignItems:'center',justifyContent:'center',width:'100%',minHeight:84,overflowWrap:'anywhere',fontSize:12,lineHeight:1.25}}>{j.nombre}</strong><div style={{color:['#FFD700','#C0C0C0','#CD7F32'][i],fontSize:22,fontWeight:800}}>{j.goles}</div><small>Goles en actas</small></div>})}</div><p style={{fontSize:11,textAlign:'center',margin:'8px 0 0'}}>Clasificación según goles acreditados. Los empates comparten posición. Fichas deportivas debajo.</p></section>}
                 {goleadoresOrdenados.length === 0 ? (
-                  <div className="card empty-state-card liga-goleador-card">Todavía no hay goles registrados en las actas de {categoriaActiva}.</div>
+                  <div className="card empty-state-card liga-goleador-card">{revisandoActas ? 'Consultando actas oficiales…' : 'No hay goles acreditados disponibles en las actas cargadas de '+categoriaActiva+'.'}</div>
                 ) : goleadoresOrdenados.map((j, idx) => (
                   <div key={j.id} className="card liga-goleador-card ficha-tarjeta-vertical" style={{display:'block',minWidth:0,maxWidth:'100%'}} tabIndex={0} role="group" aria-label={"Ficha deportiva de "+j.nombre} aria-keyshortcuts="Enter Space" onKeyDown={e=>{if(e.target===e.currentTarget && (e.key==="Enter"||e.key===" ")){e.preventDefault();abrirFichaDesdeTarjeta(e);}}} onClick={abrirFichaDesdeTarjeta}>
                     <div className="player-row" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,minWidth:0}}>
