@@ -1158,14 +1158,24 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true,vinculado:true,jugadorId,registros,altaClub});
     }
 
+    // Plazos de lectura acotados: no mantener la galería esperando reintentos del SDK.
+    const plazoPremios = async (operacion, ejecutar, ms = 8000) => {
+      let timer;
+      try {
+        return await Promise.race([
+          Promise.resolve().then(ejecutar),
+          new Promise((_, reject) => { timer = setTimeout(() => { const e = new Error('Plazo agotado: '+operacion); e.code='PREMIOS_TIMEOUT'; reject(e); }, ms); })
+        ]);
+      } finally { clearTimeout(timer); }
+    };
     // Galería interna: solo gestión autorizada o jugador con ficha vinculada activa.
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'medallas') {
-      const user = await authorizeAttendance(req, auth, false);
+      const user = await plazoPremios('autorizacion',()=>authorizeAttendance(req, auth, false));
       if (user.error) return res.status(403).json({ error: user.error });
-      const miembroPremios=await perteneceClubPremios(db,user);
+      const miembroPremios=await plazoPremios('pertenencia',()=>perteneceClubPremios(db,user));
       if(!miembroPremios)return res.status(403).json({error:'La galería es privada del club. Solicita a Directiva la vinculación de tu ficha deportiva.'});
       // Cache-Control privado ya establecido por protegerRespuestaApi al entrar.
-      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management?.profileId || '', actorRole:user.management?.rol || 'Jugador', action:'consultar_medallas', resource:'medallas_jugadores', resourceId:'galeria' });
+      await plazoPremios('auditoria',()=>registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management?.profileId || '', actorRole:user.management?.rol || 'Jugador', action:'consultar_medallas', resource:'medallas_jugadores', resourceId:'galeria' }));
 
       if (String(req.query?.soloGuardadas || '') === '1') {
         let jugadorId = String(req.query?.jugadorId || '').trim();
@@ -1194,7 +1204,7 @@ export default async function handler(req, res) {
         const coleccion = db.collection('medallas_jugadores');
         const consultas = [coleccion.where('jugadorId','==',jugadorId).limit(2001).get()];
         if(playerKey) consultas.push(coleccion.where('playerKey','==',playerKey).limit(2001).get());
-        const resultados = await Promise.all(consultas);
+        const resultados = await plazoPremios('medallas_individuales',()=>Promise.all(consultas));
         const docs = [...new Map(resultados.flatMap(q=>q.docs).map(d=>[d.id,d])).values()];
         const snap = {docs,size:docs.length};
         if (snap.size > 2000) return res.status(409).json({error:'Se supera el límite de consulta.'});
@@ -1213,9 +1223,9 @@ export default async function handler(req, res) {
 
       // Lectura original de premios automáticos: se calculan al consultar la galería,
       // sin crear, actualizar ni retirar documentos de Firestore.
-      const medallasSnap = await db.collection('medallas_jugadores').limit(2001).get();
+      const medallasSnap = await plazoPremios('medallas',()=>db.collection('medallas_jugadores').limit(2001).get());
       const lecturaAuxiliar = async (nombre, consulta) => {
-        try { return await consulta.get(); }
+        try { return await plazoPremios(nombre,()=>consulta.get()); }
         catch (error) {
           console.warn('premios: lectura auxiliar fallida', nombre, codigoErrorSeguro(error));
           return {docs:[],size:0,fallida:true};
@@ -3715,6 +3725,7 @@ export default async function handler(req, res) {
       codigo: /^[a-zA-Z0-9_/-]{1,60}$/.test(String(error?.code || '')) ? String(error.code) : '',
       ubicacion: String(error?.stack || '').split('\n').slice(1,5).map(l=>l.match(/(?:historial-jugadores\.js|[a-zA-Z0-9_-]+\.mjs):\d+:\d+/)?.[0] || '').filter(Boolean)
     });
+    if(error?.code==='PREMIOS_TIMEOUT') return res.status(503).json({error:'La consulta de premios no ha respondido a tiempo. No se han eliminado reconocimientos.'});
     const detalleTecnico = String(error?.message || '');
     const errorInternoDeRuta = /documentPath|resource path|Value for argument/i.test(detalleTecnico);
     const mensaje = errorInternoDeRuta
