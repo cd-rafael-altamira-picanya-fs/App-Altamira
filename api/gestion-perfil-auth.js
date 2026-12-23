@@ -236,8 +236,17 @@ export default async function handler(req, res) {
     }
     if (action === 'logout') {
       const session = readSession(req);
-      if (session) await db.collection('auditoria_seguridad').add({ actorUid:session.uid, actorProfileId:session.profileId, actorRole:session.rol, action:'cerrar_sesion_gestion', resource:'gestion_seguridad', resourceId:session.profileId, createdAt:FieldValue.serverTimestamp() });
       clearSessionCookie(res);
+      if (session) {
+        let timer;
+        try {
+          await Promise.race([
+            db.collection('auditoria_seguridad').add({ actorUid:session.uid, actorProfileId:session.profileId, actorRole:session.rol, action:'cerrar_sesion_gestion', resource:'gestion_seguridad', resourceId:session.profileId, createdAt:FieldValue.serverTimestamp() }),
+            new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('AUDIT_TIMEOUT')), 2500); })
+          ]);
+        } catch (error) { console.warn('Auditoria cierre gestion:', codigoErrorSeguro(error)); }
+        finally { clearTimeout(timer); }
+      }
       return res.status(200).json({ ok: true });
     }
     return res.status(400).json({ error: 'Acción no válida.' });
