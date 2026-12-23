@@ -3696,7 +3696,12 @@ export default async function handler(req, res) {
     await registrarAuditoriaSeguridad(db, { actorUid:profile.uid, actorProfileId:profile.profileId, actorRole:profile.rol, action:evento.tipo === 'baja' ? 'baja_jugador' : 'registrar_movimiento_jugador', resource:'historial_jugadores', resourceId:eventId });
     return res.status(200).json({ ok: true, id: eventId, duplicado: false });
   } catch (error) {
-    console.error('historial-jugadores:', codigoErrorSeguro(error));
+    console.error('historial-jugadores:', codigoErrorSeguro(error), {
+      operacion: req.query?.tipo === 'medallas' ? 'consulta_medallas' : req.body?.action === 'actualizar-medallas-automaticas' ? 'actualizar_medallas' : 'otra',
+      clase: String(error?.name || '').replace(/[^a-zA-Z0-9_]/g,'').slice(0,60),
+      codigo: /^[a-zA-Z0-9_/-]{1,60}$/.test(String(error?.code || '')) ? String(error.code) : '',
+      ubicacion: String(error?.stack || '').split('\n').slice(1,5).map(l=>l.match(/(?:historial-jugadores\.js|[a-zA-Z0-9_-]+\.mjs):\d+:\d+/)?.[0] || '').filter(Boolean)
+    });
     const detalleTecnico = String(error?.message || '');
     const errorInternoDeRuta = /documentPath|resource path|Value for argument/i.test(detalleTecnico);
     const mensaje = errorInternoDeRuta
