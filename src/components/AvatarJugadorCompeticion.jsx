@@ -1,7 +1,5 @@
 import React,{useState} from 'react';
-import {ExternalLink} from 'lucide-react';
 import EscudoOficial from './EscudoOficial.jsx';
-import {resolverFichaEquipoFfcv} from '../escudos-ffcv.js';
 import {fotoDeportivaAutorizada} from '../fotos-competicion-seguras.js';
 
 export default function AvatarJugadorCompeticion({equipo,codigoEquipo,esPropio=false,fotoAutorizada='',size=42}){
@@ -12,7 +10,7 @@ export default function AvatarJugadorCompeticion({equipo,codigoEquipo,esPropio=f
       :<EscudoOficial equipo={equipo} codigoEquipo={codigoEquipo} size={Math.max(20,size-6)}/>
   }</span>;
 }
-export function EnlacePlantillaFfcv({equipo,codigoEquipo}){
-  const url=resolverFichaEquipoFfcv(equipo,codigoEquipo);
-  return url?<a className="competicion-enlace-ffcv" href={url} target="_blank" rel="noopener noreferrer">Plantilla oficial FFCV <ExternalLink size={14} aria-hidden="true"/></a>:null;
+// Las tarjetas deportivas no deben abrir páginas externas.
+export function EnlacePlantillaFfcv(){
+  return null;
 }
