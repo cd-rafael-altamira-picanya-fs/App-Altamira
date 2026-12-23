@@ -10194,6 +10194,34 @@ export default function App() {
     urgente: false
   });
 
+  const [cambioManual, setCambioManual] = useState(null);
+  const [enviandoCambioManual, setEnviandoCambioManual] = useState(false);
+  const partidosCambioManual = cambioManual ? (partidosLista || []).filter(p=>p.id && p.categoria===cambioManual.categoria && !['jugado','jugados','finalizado'].includes(String(p.estado).toLowerCase()) && esNombreEquipoAltamira(p.local) !== esNombreEquipoAltamira(p.visitante)) : [];
+  const partidoCambioManual = partidosCambioManual.find(p=>String(p.id)===cambioManual?.partidoId);
+  const enviarCambioManual = async (e) => {
+    e.preventDefault();
+    if(enviandoCambioManual || !puedePublicarAvisos || !['directiva','dani','sergio'].includes(perfil?.gestionProfileId) || !sesionIniciada || !auth.currentUser || !firebaseOk || auth.app.options.projectId!=='altamira-pruebas' || !partidoCambioManual) return;
+    const c=cambioManual;
+    if(!c.fecha && !c.hora && !c.pabellon.trim()) return mostrarAlerta('Indica al menos un cambio.');
+    const titulo='Cambio de partido · '+c.categoria;
+    const mensaje=['Encuentro: '+partidoCambioManual.local+' - '+partidoCambioManual.visitante,c.fecha?'Nueva fecha: '+c.fecha:'',c.hora?'Nueva hora: '+c.hora:'',c.pabellon.trim()?'Nuevo pabellón: '+c.pabellon.trim():'',c.observacion.trim()].filter(Boolean).join('\n');
+    if(!window.confirm(titulo+'\n'+mensaje+'\n\nPublicar en Noticias y enviar a jugadores verificados de esta categoría?')) return;
+    setEnviandoCambioManual(true);
+    let publicado=false;
+    try {
+      const item={titulo,mensaje,categoria:c.categoria,urgente:true,autor:perfil.nombre||'Directiva',rolAutor:perfil.rol||'Directiva',createdAt:serverTimestamp()};
+      const ref=await addDoc(collection(db,'avisos'),item);
+      publicado=true;
+      setCambioManual(null);
+      const token=await auth.currentUser.getIdToken();
+      const respuesta=await fetch('/api/send-aviso',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({avisoId:ref.id,titulo,mensaje,categoria:c.categoria,urgente:true})});
+      const resultado=await respuesta.json().catch(()=>({}));
+      if(!respuesta.ok) throw new Error(resultado.error||'Correo no confirmado');
+      mostrarAlerta('Aviso publicado. Correos enviados: '+(resultado.destinatarios||0));
+    } catch(error) {mostrarAlerta((publicado?'Aviso publicado, correo no confirmado. ':'No se pudo publicar. ')+(error?.message||''));}
+    finally {setEnviandoCambioManual(false);}
+  };
+
   useEffect(() => {
     if (!sesionIniciada) return;
     cargarDatosUnaVez(false, false);
@@ -14439,6 +14467,18 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               </button>
             </div>
 
+            {avisosSubtab==='avisos' && puedePublicarAvisos && sesionIniciada && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && <section className="card">
+              <button type="button" className="subtab active" style={{width:'100%',background:'#173454',color:'#f4d36a',border:'1px solid #caaa35',borderBottom:'5px solid #caaa35',borderRadius:12,padding:12}} onClick={()=>setCambioManual(cambioManual?null:{categoria:'',partidoId:'',fecha:'',hora:'',pabellon:'',observacion:''})}><Bell size={18}/> Notificar cambio de partido</button>
+              {cambioManual && <form className="form-box" onSubmit={enviarCambioManual}>
+                <label>Categoría<ClubSelect required value={cambioManual.categoria} onChange={e=>setCambioManual({...cambioManual,categoria:e.target.value,partidoId:''})}><option value="">Seleccionar categoría</option>{CATEGORIAS_VISIBLES_CLUB.map(c=><option key={c} value={c}>{c}</option>)}</ClubSelect></label>
+                <label>Partido<ClubSelect required value={cambioManual.partidoId} onChange={e=>setCambioManual({...cambioManual,partidoId:e.target.value})}><option value="">Seleccionar partido</option>{partidosCambioManual.map(p=><option key={p.id} value={String(p.id)}>{p.fecha} · {p.local} - {p.visitante}</option>)}</ClubSelect></label>
+                <label>Nueva fecha<input type="date" value={cambioManual.fecha} onChange={e=>setCambioManual({...cambioManual,fecha:e.target.value})}/></label>
+                <label>Nueva hora<input type="time" value={cambioManual.hora} onChange={e=>setCambioManual({...cambioManual,hora:e.target.value})}/></label>
+                <label>Nuevo pabellón<input maxLength={200} value={cambioManual.pabellon} onChange={e=>setCambioManual({...cambioManual,pabellon:e.target.value})}/></label>
+                <label>Observaciones<textarea maxLength={1000} value={cambioManual.observacion} onChange={e=>setCambioManual({...cambioManual,observacion:e.target.value})}/></label>
+                <button className="btn-primary" type="submit" disabled={enviandoCambioManual||!partidoCambioManual}>{enviandoCambioManual?'Enviando…':'Revisar y enviar aviso'}</button>
+              </form>}
+            </section>}
             {avisosSubtab === 'avisos' && <div className="card"><AvisosCambiosPartidos SelectorCategoria={ClubSelect} categoriasPermitidas={COMPETICIONES_FFCV} avisos={avisosCambiosCalendario} reintentarCambios={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))?()=>reintentarCambios():undefined} consultarPendientes={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))?async()=>(await solicitarCambioCompartido({accion:'listar_cambios_pendientes'})).avisos:undefined} publicarPendiente={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))?id=>solicitarCambioCompartido({accion:'publicar_cambio_partido',id}):undefined}/></div>}
             {avisosSubtab === 'avisos' && (
               <>
