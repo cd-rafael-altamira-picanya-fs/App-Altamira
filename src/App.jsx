@@ -7300,7 +7300,7 @@ export default function App() {
       const response = await fetch('/api/historial-jugadores?tipo=medallas', {
         headers: { Authorization: 'Bearer ' + token },
         cache: 'no-store',
-        signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(12000) : undefined
+        signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(45000) : undefined
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudieron cargar los premios.');
@@ -7312,7 +7312,7 @@ export default function App() {
       });
       return true;
     } catch (error) {
-      setMedallasError('No se pudieron cargar los premios: '+(error.message||'Error de consulta'));
+      setMedallasError(error?.name === 'TimeoutError' || error?.name === 'AbortError' ? 'La consulta de premios tarda demasiado. Los reconocimientos guardados se conservan; vuelve a intentarlo.' : 'No se pudieron cargar los premios: '+(error.message||'Error de consulta'));
       return false;
     } finally {
       setMedallasCargando(false);
@@ -7376,7 +7376,7 @@ export default function App() {
         .filter(item => Number.isInteger(item.goles) && item.goles > 0);
       const response = await fetch('/api/historial-jugadores', {
         method: 'POST',
-        signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(25000) : undefined,
+        signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(60000) : undefined,
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
         body: JSON.stringify({ action: 'actualizar-medallas-automaticas', golesJugadores })
       });
