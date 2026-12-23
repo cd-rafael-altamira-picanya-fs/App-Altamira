@@ -1209,11 +1209,18 @@ export default async function handler(req, res) {
 
       // Lectura original de premios automáticos: se calculan al consultar la galería,
       // sin crear, actualizar ni retirar documentos de Firestore.
-      const [medallasSnap, historialSnap, asistenciasSnap, plantillaSnap] = await Promise.all([
-        db.collection('medallas_jugadores').limit(2001).get(),
-        db.collection('historial_jugadores').limit(1000).get(),
-        db.collection('asistencias_sesiones').orderBy('fecha', 'desc').limit(5001).get(),
-        db.collection('plantilla').limit(1001).get()
+      const medallasSnap = await db.collection('medallas_jugadores').limit(2001).get();
+      const lecturaAuxiliar = async (nombre, consulta) => {
+        try { return await consulta.get(); }
+        catch (error) {
+          console.warn('premios: lectura auxiliar fallida', nombre, codigoErrorSeguro(error));
+          return {docs:[],size:0,fallida:true};
+        }
+      };
+      const [historialSnap, asistenciasSnap, plantillaSnap] = await Promise.all([
+        lecturaAuxiliar('historial', db.collection('historial_jugadores').limit(1000)),
+        lecturaAuxiliar('asistencias', db.collection('asistencias_sesiones').orderBy('fecha', 'desc').limit(5001)),
+        lecturaAuxiliar('plantilla', db.collection('plantilla').limit(1001))
       ]);
 
       const todos = medallasSnap.docs.map(d => ({ id: d.id, ...d.data() }))
@@ -1221,10 +1228,10 @@ export default async function handler(req, res) {
       const automaticasGuardadas = todos.filter(m => m.origen === 'automatico');
 
       const slugBasePremios = value => String(value || '').toLowerCase()
-        .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
       const normalizarDorsalPremios = value => String(value || '').trim()
-        .replace(/^#/, '').replace(/^0+(?=\\d)/, '');
+        .replace(/^#/, '').replace(/^0+(?=\d)/, '');
       const clavePlantillaPremios = jugador => {
         const nombre = slugBasePremios(jugador?.nombre);
         const rol = String(jugador?.rol || '').toLowerCase();
@@ -1247,7 +1254,7 @@ export default async function handler(req, res) {
 
       const temporadaDeFecha = fecha => {
         const texto = String(fecha || '').trim();
-        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(texto)) return '';
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(texto)) return '';
         const [year, month, day] = texto.split('-').map(Number);
         const fechaReal = new Date(Date.UTC(year, month - 1, day));
         if (fechaReal.getUTCFullYear() !== year || fechaReal.getUTCMonth() !== month - 1 ||
@@ -1259,7 +1266,9 @@ export default async function handler(req, res) {
 
       const automaticasCalculadas = [];
       let avisoAutomaticas = '';
-      if (medallasSnap.size > 2000 || asistenciasSnap.size > 5000 || plantillaSnap.size > 1000) {
+      if (asistenciasSnap.fallida || plantillaSnap.fallida) {
+        avisoAutomaticas = 'No se pudieron consultar las fuentes de logros automáticos. Se muestran los premios guardados.';
+      } else if (medallasSnap.size > 2000 || asistenciasSnap.size > 5000 || plantillaSnap.size > 1000) {
         avisoAutomaticas = 'No se han calculado los premios automáticos porque se ha alcanzado el límite seguro de lectura.';
       } else {
         // Una sola marca por jugador y sesión. Las identidades duplicadas o
