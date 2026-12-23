@@ -10579,7 +10579,7 @@ export default function App() {
                       <p>Goles acreditados en actas: {(j.soloActa||j.identidadActa) ? j.goles : (golesPorJugadorHistorial.get(String(j.id)) ?? 0)}</p>
                       <p>Goles acreditados esta temporada: {(j.soloActa||j.identidadActa) ? (estadisticasCarnetActas(partidosEstadisticos,[...plantilla.filter(p=>String(p.id)!==String(j.id)),j],j.id,medallasDatos.temporadaActual)?.goles ?? 'Sin datos suficientes') : (golesPorJugadorHistorial.temporadaActual.get(String(j.id)) ?? 0)}</p>
                       </div><h4 style={{color:'#f4d36a'}}>🏆 Premios y reconocimientos</h4>
-                      <button type="button" className="btn-rsvp" disabled={medallasCargando||guardandoMedalla} onClick={async()=>{if(['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))&&!actualizacionMedallasAutomaticaRef.current){actualizacionMedallasAutomaticaRef.current=true;try{await cargarMedallasClub();await actualizarLogrosAutomaticos();}finally{actualizacionMedallasAutomaticaRef.current=false;}}else{await cargarMedallasClub();}}}>{medallasCargando||guardandoMedalla?'Actualizando reconocimientos…':'Actualizar medallas y reconocimientos'}</button>{medallasError&&<p role="status">{medallasError}</p>}
+                      <button type="button" className="btn-rsvp" disabled={medallasCargando||guardandoMedalla} onClick={async()=>{if(['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))&&!actualizacionMedallasAutomaticaRef.current){actualizacionMedallasAutomaticaRef.current=true;try{await actualizarLogrosAutomaticos();}finally{actualizacionMedallasAutomaticaRef.current=false;}}else{await cargarMedallasClub();}}}>{medallasCargando||guardandoMedalla?'Actualizando reconocimientos…':'Actualizar medallas y reconocimientos'}</button>{medallasError&&<p role="status">{medallasError}</p>}
                       {(() => {
                         const registros=[...(medallasDatos.registros||[]),...(medallasDatos.automaticas||[])];
                         const vistos=new Set();
@@ -10744,18 +10744,7 @@ export default function App() {
     return totales;
   }, [partidosEstadisticos, plantilla, medallasDatos.temporadaActual]);
 
-  // Concede los premios de goles al sincronizar actas oficiales y cuando
-  // se incorpora una nueva ficha de jugador. La API deduplica por jugador,
-  // temporada y premio, por lo que repetir este cálculo no duplica medallas.
-  useEffect(() => {
-    if (revisandoActas || !sesionIniciada || !auth.currentUser ||
-        !['directiva', 'dani', 'sergio'].includes(String(perfil?.gestionProfileId || '')) ||
-        !plantilla.length || actualizacionMedallasAutomaticaRef.current) return;
-    actualizacionMedallasAutomaticaRef.current = true;
-    actualizarLogrosAutomaticos({ silencioso: true }).finally(() => {
-      actualizacionMedallasAutomaticaRef.current = false;
-    });
-  }, [revisandoActas, golesPorJugadorHistorial, plantilla, sesionIniciada, perfil?.gestionProfileId]);
+  // Los reconocimientos se recalculan exclusivamente por solicitud manual.
 
   // Pichichi calculado desde los goleadores de las actas de los partidos
   // jugados de la categoría seleccionada. Solo suma los goles del C.D. Rafael Altamira.
