@@ -1,11 +1,14 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App.jsx";
+import {AplicarPreferenciasAltamira} from "./components/PersonalizacionGlobalAltamira.jsx";
 import "./index.css";
 import "./altamira-diseno.css";
 import "./altamira-presentacion.css";
 import "./altamira-premium.css";
 import "./altamira-bloque-visual.css";
+import './altamira-bloque-tecnico.css';
+import './altamira-bloque-final.css';
 
 class AppErrorBoundary extends React.Component {
   constructor(props) {
@@ -18,7 +21,8 @@ class AppErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, info) {
-    console.error("Error de renderizado de C.D. Rafael Altamira Picanya:", error, info);
+    if(import.meta.env.DEV) console.error("Error de renderizado de C.D. Rafael Altamira Picanya:", error, info);
+    else console.error("ALTAMIRA_ERROR_RENDER");
     // Recover at most once per minute from stale chunks after a deployment.
     if (/Failed to fetch dynamically imported module|Importing a module script failed|ChunkLoadError|error loading dynamically imported module/i.test(String(error?.message || error))) {
       try {
@@ -80,7 +84,7 @@ class AppErrorBoundary extends React.Component {
                 margin: "0 0 18px"
               }}
             >
-              {this.state.error ? String(this.state.error.stack || this.state.error.message || this.state.error) : "Error sin detalle disponible"}
+              ALTAMIRA_ERROR_RENDER · No se muestran datos internos en este aviso.
             </pre>
             </details>
             <button type="button" onClick={() => this.setState({ hasError: false, error: null })} style={{ border: "1px solid #f4d36a", borderRadius: 10, background: "transparent", color: "#f4d36a", padding: "12px 20px", minHeight: 46, margin: "0 8px 8px 0", cursor: "pointer" }}>
@@ -120,9 +124,8 @@ if ("serviceWorker" in navigator) {
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <AppErrorBoundary>
-      <App />
+      <AplicarPreferenciasAltamira><App /></AplicarPreferenciasAltamira>
     </AppErrorBoundary>
   </React.StrictMode>
 );
 
-import './altamira-bloque-tecnico.css';

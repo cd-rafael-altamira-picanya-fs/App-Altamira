@@ -28,7 +28,7 @@ export function NavegacionMovilAltamira({tab,onAbrir,oculta=false}){
 
 function useReloj(){
   const [ahora,setAhora]=useState(()=>Date.now());
-  useEffect(()=>{const actualizar=()=>setAhora(Date.now());const id=setInterval(actualizar,15000);document.addEventListener('visibilitychange',actualizar);return()=>{clearInterval(id);document.removeEventListener('visibilitychange',actualizar);};},[]);
+  useEffect(()=>{let id=null;const actualizar=()=>setAhora(Date.now());const detener=()=>{if(id!==null)clearInterval(id);id=null;};const ajustar=()=>{detener();if(document.visibilityState!=='hidden'){actualizar();id=setInterval(actualizar,15000);}};ajustar();document.addEventListener('visibilitychange',ajustar);return()=>{detener();document.removeEventListener('visibilitychange',ajustar);};},[]);
   return ahora;
 }
 function BloquesCuenta({restante}){
