@@ -7291,25 +7291,25 @@ export default function App() {
   const [guardandoMedalla, setGuardandoMedalla] = useState(false);
   const actualizacionMedallasAutomaticaRef = useRef(false);
 
-  const cargarMedallasClub = useCallback(async (soloGuardadas = false) => {
+  const cargarMedallasClub = useCallback(async (jugadorId = '') => {
     if (!auth.currentUser) return false;
     setMedallasCargando(true);
     setMedallasError('');
     try {
       const token = await auth.currentUser.getIdToken();
-      const response = await fetch('/api/historial-jugadores?tipo=medallas'+(soloGuardadas?'&soloGuardadas=1':''), {
+      const response = await fetch('/api/historial-jugadores?tipo=medallas'+(jugadorId?'&soloGuardadas=1&jugadorId='+encodeURIComponent(jugadorId):''), {
         headers: { Authorization: 'Bearer ' + token },
         cache: 'no-store',
         signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(45000) : undefined
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudieron cargar los premios.');
-      setMedallasDatos({
-        registros: Array.isArray(data.registros) ? data.registros : [],
-        automaticas: Array.isArray(data.automaticas) ? data.automaticas : [],
-        salonFama: Array.isArray(data.salonFama) ? data.salonFama : [],
+      setMedallasDatos(prev => ({
+        registros: [...(jugadorId?(prev.registros||[]).filter(m=>String(m.jugadorId)!==jugadorId):[]), ...(Array.isArray(data.registros)?data.registros:[])],
+        automaticas: [...(jugadorId?(prev.automaticas||[]).filter(m=>String(m.jugadorId)!==jugadorId):[]), ...(Array.isArray(data.automaticas)?data.automaticas:[])],
+        salonFama: jugadorId ? prev.salonFama : (Array.isArray(data.salonFama)?data.salonFama:[]),
         temporadaActual: String(data.temporadaActual || '2026/27')
-      });
+      }));
       return true;
     } catch (error) {
       setMedallasError(error?.name === 'TimeoutError' || error?.name === 'AbortError' ? 'La consulta de premios tarda demasiado. Los reconocimientos guardados se conservan; vuelve a intentarlo.' : 'No se pudieron cargar los premios: '+(error.message||'Error de consulta'));
@@ -10567,7 +10567,7 @@ export default function App() {
                       <p>Goles acreditados en actas: {(j.soloActa||j.identidadActa) ? j.goles : (golesPorJugadorHistorial.get(String(j.id)) ?? 0)}</p>
                       <p>Goles acreditados esta temporada: {(j.soloActa||j.identidadActa) ? (estadisticasCarnetActas(partidosEstadisticos,[...plantilla.filter(p=>String(p.id)!==String(j.id)),j],j.id,medallasDatos.temporadaActual)?.goles ?? 'Sin datos suficientes') : (golesPorJugadorHistorial.temporadaActual.get(String(j.id)) ?? 0)}</p>
                       </div><h4 style={{color:'#f4d36a'}}>🏆 Premios y reconocimientos</h4>
-                      <button type="button" className="btn-rsvp" disabled={medallasCargando||guardandoMedalla} onClick={async()=>{if(['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))&&!actualizacionMedallasAutomaticaRef.current){actualizacionMedallasAutomaticaRef.current=true;try{await cargarMedallasClub(true);}finally{actualizacionMedallasAutomaticaRef.current=false;}}else{await cargarMedallasClub();}}}>{guardandoMedalla?'Actualizando reconocimientos…':medallasCargando?'Consultando reconocimientos…':'Actualizar medallas y reconocimientos'}</button>{medallasError&&<p role="status">{medallasError}</p>}
+                      <button type="button" className="btn-rsvp" disabled={medallasCargando||guardandoMedalla} onClick={()=>cargarMedallasClub(String(j.id))}}>{guardandoMedalla?'Actualizando reconocimientos…':medallasCargando?'Consultando reconocimientos…':'Actualizar medallas y reconocimientos'}</button>{medallasError&&<p role="status">{medallasError}</p>}
                       {(() => {
                         const registros=[...(medallasDatos.registros||[]),...(medallasDatos.automaticas||[])];
                         const vistos=new Set();
