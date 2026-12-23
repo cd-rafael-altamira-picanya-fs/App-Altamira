@@ -141,7 +141,17 @@ export default async function handler(req, res) {
         return res.status(401).json({ error: 'La contraseña individual no es correcta.' });
       }
       console.info('gestion-login: clave-validada');
-      await db.collection('auditoria_seguridad').add({ actorUid: decoded.uid, actorProfileId: profileId, actorRole: PROFILES[profileId].rol, action: 'inicio_sesion_gestion', resource: 'gestion_seguridad', resourceId: profileId, createdAt: FieldValue.serverTimestamp() });
+      // Registrar el acceso en el log protegido del servidor si Firestore no responde.
+      const eventoAuditoria = { actorUid: decoded.uid, actorProfileId: profileId, actorRole: PROFILES[profileId].rol, action: 'inicio_sesion_gestion', resource: 'gestion_seguridad', resourceId: profileId };
+      let relojAuditoria;
+      try {
+        await Promise.race([
+          db.collection('auditoria_seguridad').add({ ...eventoAuditoria, createdAt: FieldValue.serverTimestamp() }),
+          new Promise((_, reject) => { relojAuditoria = setTimeout(() => reject(new Error('AUDITORIA_TIMEOUT')), 2500); })
+        ]);
+      } catch {
+        console.warn('gestion-auditoria-respaldo', JSON.stringify({...eventoAuditoria, createdAt: new Date().toISOString()}));
+      } finally { clearTimeout(relojAuditoria); }
       console.info('gestion-login: auditoria-completada');
       setSessionCookie(res, makeSession(profileId, decoded.uid, record.sessionVersion || 0));
       return res.status(200).json({ ok: true, profileId, nombre: PROFILES[profileId].nombre, rol: PROFILES[profileId].rol, mustChangePassword: Boolean(record.mustChangePassword) });
