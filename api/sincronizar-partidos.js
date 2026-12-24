@@ -5,6 +5,22 @@ import { estadoEspecialEncuentroFfcv } from '../src/metadatos-ffcv.js';
 import { conservarMetadatosActaFfcv } from '../src/metadatos-ffcv.js';
 import { totalEquiposClasificacionFfcv, validarClasificacionRecibidaFfcv, interpretarPuntosSancionFfcv, interpretarDiferenciaGolesFfcv, interpretarRachaClasificacionFfcv } from '../src/clasificacion-ffcv.js';
 import { extraerArbitrosActa, conservarArbitrosActa, datosParticipacionActa, tipoTarjetaActa, golPropiaPuerta, detectarIncidenciasActa, conservarIncidenciasActa, conservarTarjetasActa, contarGolesMarcadorFfcv, golesCoincidenMarcadorFfcv, reconciliarGolesActaFfcv, conservarPlantillasFederativasFfcv, conservarPlantillaEnActaFfcv, fusionarConvocatoriaFfcv, normalizarDorsalActaFfcv, normalizarPosicionActaFfcv, funcionesJugadorActaFfcv, insigniasJugadorActaFfcv, conservarCuerpoTecnicoFfcv, normalizarRolTecnicoFfcv, coberturaTarjetasActaFfcv } from '../src/actas-ffcv.js';
+// Evidencia firmada de la descarga oficial, sin escrituras en Firebase.
+// La clave debe configurarse exclusivamente en el servidor de pruebas.
+import { createHmac } from 'node:crypto';
+function firmarEvidenciaActaFfcv(codigoActa, lectura) {
+  const clave = process.env.FFCV_EVIDENCIA_SECRET;
+  if (process.env.VERCEL_ENV !== 'preview' || !clave || clave.length < 32) return null;
+  if (!/^\d{1,20}$/.test(String(codigoActa)) || !lectura.resultado ||
+      !lectura.actaLocal || !lectura.actaVisitante ||
+      !golesCoincidenMarcadorFfcv(lectura.goleadores, lectura.resultado)) return null;
+  const datos = JSON.stringify({version:1, codigoActa:String(codigoActa),
+    resultado:lectura.resultado, goleadores:lectura.goleadores,
+    actaLocal:lectura.actaLocal, actaVisitante:lectura.actaVisitante,
+    metadatos:lectura.metadatosActa || null});
+  return {datos, firma:createHmac('sha256', clave).update(datos).digest('hex')};
+}
+
 const URL_PARTIDO_J3_FFCV =
   'https://ffcv.es/competiciones/partidos/partido.php?cod_partido=26577319#alineaciones';
 
@@ -5267,6 +5283,7 @@ export default async function handler(req, res) {
           origen: equiposDirectos.origen || '', equipos: { local: equiposDirectos.equipoLocal || '', visitante: equiposDirectos.equipoVisitante || '' },
           equiposCoinciden: Boolean(equiposDirectos.coincideLocal && equiposDirectos.coincideVisitante),
           marcador: marcadorDirecto, golesDetectados: golesDirectos,
+          evidenciaFirmada: firmarEvidenciaActaFfcv(codActaSolicitada, lecturaDirecta),
           jugadoresLocal: lecturaDirecta.recuento?.local || 0,
           jugadoresVisitante: lecturaDirecta.recuento?.visitante || 0,
           actaLocal: lecturaDirecta.actaLocal || null, actaVisitante: lecturaDirecta.actaVisitante || null,
