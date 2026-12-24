@@ -1370,6 +1370,8 @@ export default async function handler(req, res) {
         return res.status(403).json({ error: 'Solo Directiva y entrenadores pueden actualizar los logros automáticos.' });
       }
 
+      const objetivo = String(req.body?.jugadorId || '').trim();
+      if (objetivo && !/^[a-zA-Z0-9_-]{1,180}$/.test(objetivo)) return res.status(400).json({error:'Identificador de jugador inválido.'});
       // Límites de seguridad explícitos: si se superan, se aborta sin conceder
       // premios en vez de calcular con datos parciales o hacer lecturas ilimitadas.
       const [asistenciasSnap, medallasSnap, plantillaSnap] = await Promise.all([
@@ -1409,6 +1411,7 @@ export default async function handler(req, res) {
         else jugadoresPorClave.set(clave, { id, nombre, categoria });
         jugadoresPorId.set(id, { id, nombre, categoria, clave, dorsal: jugador.dorsal });
       }
+      if (objetivo && !jugadoresPorId.has(objetivo)) return res.status(404).json({error:'Jugador no vinculado a la plantilla.'});
       const temporadaDeFecha = fecha => {
         const texto = String(fecha || '').trim();
         if (!/^\d{4}-\d{2}-\d{2}$/.test(texto)) return '';
@@ -1431,7 +1434,7 @@ export default async function handler(req, res) {
             !['asistio', 'falto'].includes(estado) ||
             !['entrenamiento', 'partido'].includes(tipo)) continue;
         const jugador = jugadoresPorClave.get(playerKey);
-        if (!jugador) continue;
+        if (!jugador || (objetivo && jugador.id !== objetivo)) continue;
         const key = playerKey + '::' + sessionId;
         const previo = marcasPorSesion.get(key);
         if (!marcasPorSesion.has(key)) {
@@ -1527,6 +1530,7 @@ export default async function handler(req, res) {
       const resumenGolesValidado = [];
       for (const item of (Array.isArray(golesJugadores) ? golesJugadores : [])) {
         const jugadorId = String(item?.jugadorId || '').trim();
+        if (objetivo && jugadorId !== objetivo) return res.status(400).json({error:'La consulta individual contiene otro jugador.'});
         const playerKey = String(item?.playerKey || '').trim();
         const goles = Number(item?.goles);
         if (!/^[a-zA-Z0-9_-]{1,180}$/.test(jugadorId) ||
