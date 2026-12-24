@@ -7359,6 +7359,8 @@ export default function App() {
 
   const actualizarLogrosAutomaticos = async (opciones = {}) => {
     const silencioso = Boolean(opciones.silencioso);
+    const objetivo = opciones.jugador || null;
+    if(objetivo?.soloActa){setMedallasError('Ficha pendiente de vinculación con la plantilla.');return;}
     if (!auth.currentUser) return;
     setGuardandoMedalla(true);
     if (!silencioso) setMedallasError('');
@@ -7366,18 +7368,18 @@ export default function App() {
       const token = await auth.currentUser.getIdToken();
       const golesTemporada = golesPorJugadorHistorial?.temporadaActual instanceof Map
         ? golesPorJugadorHistorial.temporadaActual : new Map();
-      const golesJugadores = plantilla
+      const golesJugadores = (objetivo ? [objetivo] : plantilla)
         .filter(jugador => jugador?.id && !esRolSinDorsal(jugador?.rol) && jugador?.nombre && jugador?.categoria)
         .map(jugador => ({
           jugadorId: String(jugador.id),
           playerKey: obtenerClaveUnicaPerfil(jugador),
-          goles: Number(golesTemporada.get(String(jugador.id)) || estadisticasCarnetActas(partidosEstadisticos,plantilla,jugador.id,medallasDatos.temporadaActual)?.goles || 0)
+          goles: Number(jugador.actaOrigen?.goles || golesTemporada.get(String(jugador.id)) || estadisticasCarnetActas(partidosEstadisticos,plantilla,jugador.id,medallasDatos.temporadaActual)?.goles || 0)
         }))
         .filter(item => Number.isInteger(item.goles) && item.goles > 0);
       const response = await fetch('/api/historial-jugadores', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-        body: JSON.stringify({ action: 'actualizar-medallas-automaticas', golesJugadores })
+        body: JSON.stringify({ action: 'actualizar-medallas-automaticas', golesJugadores, ...(objetivo ? {jugadorId:String(objetivo.id)} : {}) })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudieron actualizar los logros automáticos.');
@@ -7396,7 +7398,7 @@ export default function App() {
         : 'Los logros automáticos están actualizados. No hay nuevos objetivos alcanzados.');
     } catch (error) {
       if (silencioso) console.warn('[medallas-automaticas] No se pudieron actualizar:', error.message || error);
-      else setMedallasError('No se pudieron actualizar los logros automáticos.');
+      else setMedallasError(error.message || 'No se pudieron actualizar los logros automáticos.');
     } finally {
       setGuardandoMedalla(false);
     }
@@ -10570,7 +10572,7 @@ export default function App() {
                       <p>Goles acreditados en actas: {j.actaOrigen ? j.actaOrigen.goles : j.soloActa ? j.goles : (golesPorJugadorHistorial.get(String(j.id)) ?? 0)}</p>
                       <p>Goles acreditados esta temporada: {(j.soloActa||j.actaOrigen) ? (estadisticasCarnetActas(partidosEstadisticos,[...plantilla,j.actaOrigen||j],(j.actaOrigen||j).id,medallasDatos.temporadaActual)?.goles ?? 'Sin datos suficientes') : (golesPorJugadorHistorial.temporadaActual.get(String(j.id)) ?? 0)}</p>
                       </div><h4 style={{color:'#f4d36a'}}>🏆 Premios y reconocimientos</h4>
-                      <button type="button" className="btn-rsvp" disabled={medallasCargando||guardandoMedalla} onClick={async()=>{if(['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))&&!actualizacionMedallasAutomaticaRef.current){actualizacionMedallasAutomaticaRef.current=true;try{await actualizarLogrosAutomaticos();}finally{actualizacionMedallasAutomaticaRef.current=false;}}else{await cargarMedallasClub();}}}>{medallasCargando||guardandoMedalla?'Actualizando reconocimientos…':'Actualizar medallas y reconocimientos'}</button>{medallasError&&<p role="status">{medallasError}</p>}
+                      <button type="button" className="btn-rsvp" disabled={medallasCargando||guardandoMedalla} onClick={async()=>{if(['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))&&!actualizacionMedallasAutomaticaRef.current){actualizacionMedallasAutomaticaRef.current=true;try{await actualizarLogrosAutomaticos({jugador:j});}finally{actualizacionMedallasAutomaticaRef.current=false;}}else{await cargarMedallasClub();}}}>{medallasCargando||guardandoMedalla?'Actualizando reconocimientos…':'Actualizar medallas y reconocimientos'}</button>{medallasError&&<p role="status">{medallasError}</p>}
                       {(() => {
                         const registros=[...(medallasDatos.registros||[]),...(medallasDatos.automaticas||[])];
                         const vistos=new Set();
