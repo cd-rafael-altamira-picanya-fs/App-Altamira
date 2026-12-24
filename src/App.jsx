@@ -8931,7 +8931,7 @@ export default function App() {
               local: partido.local || anterior.local || '',
               visitante: partido.visitante || anterior.visitante || '',
               ...estadoFusionado,
-              ...(resultadoEntrante && resultadoEntrante.replace(/\s/g,'') !== String(anterior.resultado||'').replace(/\s/g,'') ? {actaConsultadaEn:null,actaMarcadorConsultado:null} : {}),
+              ...(resultadoEntrante && resultadoEntrante.replace(/\s/g,'') !== String(anterior.resultado||'').replace(/\s/g,'') ? {actaConsultadaEn:null,actaMarcadorConsultado:null,evidenciaFirmada:null} : {}),
               urlPartido: partido.urlPartido || anterior.urlPartido || '',
               codActa: partido.codActa || anterior.codActa || '',
               competicion: partido.competicion || anterior.competicion || data.codigos?.competicionTexto || '', grupo: partido.grupo || anterior.grupo || data.codigos?.grupoTexto || '', temporada: partido.temporada || anterior.temporada || data.codigos?.temporadaTexto || '',
@@ -8997,7 +8997,7 @@ export default function App() {
             if(!resp.ok||!d.ok||String(d.codigoActa)!==codigo||!d.equiposCoinciden||!coincide(d.equipos?.local,p.local)||!coincide(d.equipos?.visitante,p.visitante)||!d.marcador||normal(d.marcador)!==normal(p.resultado))throw Error(d.error||(!resp.ok?'HTTP '+resp.status:'Identidad o marcador no confirmado'));
             const actual=(nuevos[clave]?.partidos||[]).find(x=>String(x.codActa)===codigo)||p;
             const golesActualizados=reconciliarGolesActaFfcv(d,actual,d.marcador,true);
-            const nuevo={...actual,actaLocal:fusionarActasEquipo(d.actaLocal,actual.actaLocal),actaVisitante:fusionarActasEquipo(d.actaVisitante,actual.actaVisitante),...golesActualizados,revisionGolesFfcv:2,tarjetas:conservarTarjetasFfcv(d.tarjetas,actual.tarjetas),arbitros:conservarArbitrosActa(d.arbitros,actual.arbitros),incidenciasActa:conservarIncidenciasActa(d.incidenciasActa,actual.incidenciasActa),metadatosActa:conservarMetadatosActaFfcv(d.metadatosActa,actual.metadatosActa),coberturaTarjetas:d.coberturaTarjetas||actual.coberturaTarjetas||null,revisionDisciplinaActa:d.revisionDisciplinaActa||actual.revisionDisciplinaActa,actaConsultadaEn:new Date().toISOString(),actaMarcadorConsultado:d.marcador,actaIntentadaEn:new Date().toISOString(),actaMarcadorIntentado:p.resultado,actaUltimoIntento:'ok',revisionParcialFfcv:1,fuenteActa:'Acta oficial FFCV'};
+            const nuevo={...actual,evidenciaFirmada:d.evidenciaFirmada||null,actaLocal:fusionarActasEquipo(d.actaLocal,actual.actaLocal),actaVisitante:fusionarActasEquipo(d.actaVisitante,actual.actaVisitante),...golesActualizados,revisionGolesFfcv:2,tarjetas:conservarTarjetasFfcv(d.tarjetas,actual.tarjetas),arbitros:conservarArbitrosActa(d.arbitros,actual.arbitros),incidenciasActa:conservarIncidenciasActa(d.incidenciasActa,actual.incidenciasActa),metadatosActa:conservarMetadatosActaFfcv(d.metadatosActa,actual.metadatosActa),coberturaTarjetas:d.coberturaTarjetas||actual.coberturaTarjetas||null,revisionDisciplinaActa:d.revisionDisciplinaActa||actual.revisionDisciplinaActa,actaConsultadaEn:new Date().toISOString(),actaMarcadorConsultado:d.marcador,actaIntentadaEn:new Date().toISOString(),actaMarcadorIntentado:p.resultado,actaUltimoIntento:'ok',revisionParcialFfcv:1,fuenteActa:'Acta oficial FFCV'};
             nuevos[clave]={...nuevos[clave],partidos:nuevos[clave].partidos.map(x=>String(x.codActa)===codigo?nuevo:x)};
             guardarResultados();
             if(actaConDatosBasicosFfcv(nuevo))actasRecuperadas++;else {actasParciales++;describirParcial(nuevo);}
@@ -10593,7 +10593,29 @@ export default function App() {
                             const goles=Number(j.goles);
                             if(!Number.isInteger(goles)||goles<0)throw Error('No hay estadísticas sincronizadas suficientes para esta ficha.');
                             const hitos=[1,5,10,15,20].filter(n=>goles>=n);
-                            publicar(false,'Resultados sincronizados: '+goles+' goles. '+(hitos.length?'Méritos deportivos pendientes de validación: '+hitos.map(n=>n===1?'Primer gol':n+' goles').join(', ')+'. ':'Sin hitos de goles. ')+'No se han concedido ni guardado medallas nuevas.');
+                            const evidencias=[];
+                            for(const jornada of Object.values(resultadosFfcv||{})){
+                              for(const partido of jornada?.partidos||[]){
+                                const evidencia=partido.evidenciaFirmada;
+                                if(!evidencia||normalizarCategoria(partido.categoria||jornada.categoria||'')!==normalizarCategoria(j.categoria))continue;
+                                const lado=ladoAltamiraParaPodio(partido);
+                                if(!lado)continue;
+                                const acta=lado==='local'?partido.actaLocal:partido.actaVisitante;
+                                const texto=JSON.stringify(acta||{}).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+                                const palabras=tokensIdentidad(j.nombre).filter(t=>t.length>1);
+                                if(palabras.length<2||!palabras.every(t=>texto.includes(t)))continue;
+                                evidencias.push(evidencia);
+                              }
+                            }
+                            let comprobacion='No hay evidencias firmadas de esta ficha; se obtendrán durante la sincronización oficial.';
+                            if(evidencias.length){
+                              const token=await auth.currentUser.getIdToken();
+                              const r=await fetch('/api/historial-jugadores',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'verificar-evidencias-ffcv',evidencias:evidencias.slice(0,100)})});
+                              const d=await r.json();
+                              if(!r.ok||!d.ok)throw Error(d.error||'No se pudieron verificar las evidencias.');
+                              comprobacion='Actas con firma verificada: '+d.actasVerificadas.length+'. Rechazadas: '+d.rechazadas+'. Conflictos: '+d.conflictos.length+'.';
+                            }
+                            publicar(false,comprobacion+' Resultados sincronizados: '+goles+' goles. '+(hitos.length?'Méritos deportivos pendientes de validación: '+hitos.map(n=>n===1?'Primer gol':n+' goles').join(', ')+'. ':'Sin hitos de goles. ')+'No se han concedido ni guardado medallas nuevas.');
                             return;
                           }
                           if(['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))){
