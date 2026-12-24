@@ -10744,7 +10744,7 @@ export default function App() {
 
   // Pichichi calculado desde los goleadores de las actas de los partidos
   // jugados de la categoría seleccionada. Solo suma los goles del C.D. Rafael Altamira.
-  const goleadoresOrdenados = useMemo(() => {
+  const calcularGoleadoresCategoria = (categoriaActiva) => {
     const normalizarNombreGol = (valor) => String(valor || '')
       .trim()
       .toLowerCase()
@@ -10894,7 +10894,17 @@ export default function App() {
         partidos: item.partidos.size
       }))
       .sort((a, b) => b.goles - a.goles || a.nombre.localeCompare(b.nombre, 'es'));
-  }, [partidosEstadisticos, resultadosFfcv, categoriaActiva, plantilla]);
+  };
+  const goleadoresTodasCategorias = useMemo(() => {
+    const categorias = new Map();
+    for (const partido of partidosEstadisticos) {
+      const categoria = partido?.categoria;
+      const clave = normalizarCategoria(categoria);
+      if (clave && !categorias.has(clave)) categorias.set(clave, categoria);
+    }
+    return new Map([...categorias].map(([clave, categoria]) => [clave, calcularGoleadoresCategoria(categoria)]));
+  }, [partidosEstadisticos, resultadosFfcv, plantilla]);
+  const goleadoresOrdenados = useMemo(() => calcularGoleadoresCategoria(categoriaActiva), [partidosEstadisticos, resultadosFfcv, categoriaActiva, plantilla]);
 
 
   // Top 5 de goleadores de cada equipo, calculado exclusivamente con las actas
