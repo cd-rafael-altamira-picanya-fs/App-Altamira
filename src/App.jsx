@@ -13753,10 +13753,10 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     </div>
                     {(() => { const normal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).sort().join(' ');
                       const exactas=plantilla.filter(p=>normalizarCategoria(p.categoria)===normalizarCategoria(j.categoria||categoriaActiva)&&normal(p.nombre)===normal(j.nombre));
-                      const nombreSecuencial=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().replace(/\s+/g,' ');
-                      const nombreActa=nombreSecuencial(j.nombre);
-                      const abreviadas=plantilla.filter(p=>{const n=nombreSecuencial(p.nombre);return normalizarCategoria(p.categoria)===normalizarCategoria(j.categoria||categoriaActiva)&&n.split(' ').length>=2&&nombreActa.startsWith(n+' ')&&j.dorsal&&p.dorsal&&normalizarDorsal(j.dorsal)===normalizarDorsal(p.dorsal);});
-                      const ficha=plantilla.find(p=>j.jugadorId && String(p.id)===j.jugadorId)||(exactas.length===1?exactas[0]:exactas.length===0&&abreviadas.length===1?abreviadas[0]:null);
+                      const tokens=v=>normal(v).split(' ').filter(Boolean);
+                      const compatible=(a,b)=>{if(a.length>b.length)return false;const usados=new Set();const buscar=i=>i===a.length||b.some((t,k)=>{if(usados.has(k)||!(a[i]===t||(a[i].length===1&&t.startsWith(a[i]))||(t.length===1&&a[i].startsWith(t))))return false;usados.add(k);const ok=buscar(i+1);usados.delete(k);return ok;});return buscar(0);};
+                      const abreviadas=plantilla.filter(p=>{const a=tokens(p.nombre),b=tokens(j.nombre);return normalizarCategoria(p.categoria)===normalizarCategoria(j.categoria||categoriaActiva)&&a.length>=2&&b.length>=2&&a.some(t=>t.length>1&&b.includes(t))&&j.dorsal&&p.dorsal&&normalizarDorsal(j.dorsal)===normalizarDorsal(p.dorsal)&&(compatible(a,b)||compatible(b,a));});
+                      const ficha=plantilla.find(p=>j.jugadorId && String(p.id)===String(j.jugadorId)&&normalizarCategoria(p.categoria)===normalizarCategoria(j.categoria||categoriaActiva))||(exactas.length===1?exactas[0]:exactas.length===0&&abreviadas.length===1?abreviadas[0]:null);
                       return ficha ? renderFichaCompartida(ficha) : renderFichaCompartida({...j,categoria:j.categoria||categoriaActiva,id:'acta:'+normal(j.nombre),soloActa:true}); })()}
                   </div>
                 ))}
