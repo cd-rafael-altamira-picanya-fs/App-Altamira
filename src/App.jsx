@@ -10849,7 +10849,8 @@ export default function App() {
         const nombreOficial = nombreCanonico.includes(',') ? nombreCanonico.split(',').map(x => x.trim()).reverse().join(' ') : nombreCanonico;
         const identidadActaJugador = identidadDeportivaActa({nombre:nombreOficial,categoria:partido.categoria,dorsal:dorsalOficial},plantilla,normalizarCategoria);
         const fichaVisible = ficha || { nombre: nombreOficial, dorsal: dorsalOficial };
-        const claveJugador = String(ficha?.id || normalizarNombreGol(nombreOficial).split(' ').sort().join(' '));
+        // No fusionar homónimos sin ficha: conservar categoría y dorsal del acta.
+        const claveJugador = String(ficha?.id || identidadActaJugador.identidad?.clave || JSON.stringify(['pendiente', normalizarCategoria(partido.categoria), normalizarNombreGol(nombreOficial).split(' ').sort().join(' '), String(dorsalOficial || '')]));
         const minutosTexto = String(gol.minutos || '').trim();
         const minutosIndividuales = minutosTexto
           ? minutosTexto.split(',').map((minuto) => minuto.trim()).filter(Boolean)
@@ -10873,6 +10874,10 @@ export default function App() {
           golesNuevos += 1;
         }
         if (golesNuevos > 0) {
+          if (previo.identidadDeportiva?.clave !== identidadActaJugador.identidad?.clave || identidadActaJugador.motivo === 'ambiguo') {
+            previo.identidadDeportiva = null;
+            previo.motivoIdentidadDeportiva = 'ambiguo';
+          }
           previo.goles += golesNuevos;
           previo.partidos.add(identidadPartido);
           acumulado.set(claveJugador, previo);
