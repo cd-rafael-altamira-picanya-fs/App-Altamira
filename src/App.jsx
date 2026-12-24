@@ -1,4 +1,4 @@
-import { resolverIdentidadJugador, tokensIdentidad } from './identidad-jugador.js';
+import { resolverIdentidadJugador, tokensIdentidad, identidadDeportivaActa } from './identidad-jugador.js';
 import ClubDate from './components/ClubDate.jsx';
 import { nacimientoValido } from './fecha-altamira.js';
 import ClubSelectCompartido from './components/ClubSelect.jsx';
