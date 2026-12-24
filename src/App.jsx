@@ -7260,6 +7260,7 @@ export default function App() {
   });
   const [medallasError, setMedallasError] = useState('');
   const [jugadorDiplomasSeleccionado,setJugadorDiplomasSeleccionado] = useState(null);
+  const [estadoConsultaFicha,setEstadoConsultaFicha] = useState({});
   const [medallasCategoria, setMedallasCategoriaState] = useState(() => { try { const v = sessionStorage.getItem('cdra_medallas_categoria') || localStorage.getItem('cdra_medallas_categoria'); return ['todo', ...CATEGORIAS_VISIBLES_CLUB].includes(v) ? v : 'todo'; } catch { return 'todo'; } });
   const setMedallasCategoria = (v) => { setMedallasCategoriaState(v); try { sessionStorage.setItem('cdra_medallas_categoria',v); localStorage.setItem('cdra_medallas_categoria',v); } catch {} };
   const [medallasTemporada, setMedallasTemporadaState] = useState(() => { try { const v = sessionStorage.getItem('cdra_medallas_temporada') || localStorage.getItem('cdra_medallas_temporada'); return ['actual','todas'].includes(v) ? v : 'actual'; } catch { return 'actual'; } });
@@ -7395,12 +7396,13 @@ export default function App() {
       const resumenLogros = [];
       if (nuevosPremiosGoles) resumenLogros.push(nuevosPremiosGoles + ' premio(s) por goles oficiales');
       if (nuevosOtrosLogros) resumenLogros.push(nuevosOtrosLogros + ' otro(s) logro(s) automático(s)');
-      if (!silencioso) setMedallasError(resumenLogros.length
-        ? 'Se han concedido: ' + resumenLogros.join(' y ') + '.'
-        : 'Los logros automáticos están actualizados. No hay nuevos objetivos alcanzados.');
+      const mensajeResultado=resumenLogros.length ? 'Se han concedido: '+resumenLogros.join(' y ')+'.' : 'Los logros automáticos están actualizados. No hay nuevos objetivos alcanzados.';
+      if(!silencioso)setMedallasError(mensajeResultado);
+      return mensajeResultado;
     } catch (error) {
       if (silencioso) console.warn('[medallas-automaticas] No se pudieron actualizar:', error.message || error);
       else setMedallasError(error.message || 'No se pudieron actualizar los logros automáticos.');
+      return error.message || 'No se pudieron actualizar los logros automáticos.';
     } finally {
       setGuardandoMedalla(false);
     }
@@ -10579,7 +10581,21 @@ export default function App() {
                       <p>Goles acreditados en actas: {j.actaOrigen ? j.actaOrigen.goles : j.soloActa ? j.goles : (golesPorJugadorHistorial.get(String(j.id)) ?? 0)}</p>
                       <p>Goles acreditados esta temporada: {(j.soloActa||j.actaOrigen) ? (estadisticasCarnetActas(partidosEstadisticos,[...plantilla.filter(p=>String(p.id)!==String(j.id)),j.actaOrigen||j],(j.actaOrigen||j).id,medallasDatos.temporadaActual)?.goles ?? 'Sin datos suficientes') : (golesPorJugadorHistorial.temporadaActual.get(String(j.id)) ?? 0)}</p>
                       </div><h4 style={{color:'#f4d36a'}}>🏆 Premios y reconocimientos</h4>
-                      <button type="button" className="btn-rsvp" disabled={medallasCargando||guardandoMedalla} onClick={async()=>{if(['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))&&!actualizacionMedallasAutomaticaRef.current){actualizacionMedallasAutomaticaRef.current=true;try{await actualizarLogrosAutomaticos({jugador:j});}finally{actualizacionMedallasAutomaticaRef.current=false;}}else{await cargarMedallasClub();}}}>{medallasCargando||guardandoMedalla?'Actualizando reconocimientos…':'Actualizar medallas y reconocimientos'}</button>{medallasError&&<p role="status">{medallasError}</p>}
+                      <button type="button" className="btn-rsvp" disabled={estadoConsultaFicha[String(j.id)]?.cargando===true} onClick={async(e)=>{
+                        e.stopPropagation();
+                        const clave=String(j.id);
+                        const publicar=(cargando,mensaje)=>setEstadoConsultaFicha(prev=>({...prev,[clave]:{cargando,mensaje}}));
+                        publicar(true,'Consultando reconocimientos de '+j.nombre+'…');
+                        try {
+                          const vinculo=j.soloActa?resolverIdentidadJugador(j,plantilla,normalizarCategoria).jugador:j;
+                          if(!vinculo){publicar(false,'No se ha encontrado una ficha de plantilla inequívoca para '+j.nombre+'. No se han concedido medallas.');return;}
+                          if(['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))){
+                            if(actualizacionMedallasAutomaticaRef.current){publicar(false,'Hay otra actualización en curso. Inténtalo de nuevo cuando termine.');return;}
+                            actualizacionMedallasAutomaticaRef.current=true;
+                            try{const resultado=await actualizarLogrosAutomaticos({jugador:{...vinculo,actaOrigen:j.actaOrigen||(j.soloActa?j:undefined)}});publicar(false,resultado||'Consulta finalizada. Revisa los reconocimientos de esta ficha.');}finally{actualizacionMedallasAutomaticaRef.current=false;}
+                          }else{const ok=await cargarMedallasClub();publicar(false,ok?'Reconocimientos consultados.':'No se pudieron consultar los reconocimientos.');}
+                        }catch(error){publicar(false,error?.message||'Error al consultar reconocimientos.');}
+                      }}>{estadoConsultaFicha[String(j.id)]?.cargando?'Consultando…':'Actualizar medallas y reconocimientos'}</button>{estadoConsultaFicha[String(j.id)]?.mensaje&&<p role="status" aria-live="polite">{estadoConsultaFicha[String(j.id)].mensaje}</p>}
                       {(() => {
                         const registros=[...(medallasDatos.registros||[]),...(medallasDatos.automaticas||[])];
                         const vistos=new Set();
