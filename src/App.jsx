@@ -7304,6 +7304,7 @@ export default function App() {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudieron cargar los premios.');
+      if (!Array.isArray(data.registros) || !Array.isArray(data.automaticas) || !Array.isArray(data.salonFama)) throw new Error('Respuesta incompleta: se conservan los reconocimientos anteriores.');
       setMedallasDatos({
         registros: Array.isArray(data.registros) ? data.registros : [],
         automaticas: Array.isArray(data.automaticas) ? data.automaticas : [],
