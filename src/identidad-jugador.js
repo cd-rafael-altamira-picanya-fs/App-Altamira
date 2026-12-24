@@ -51,3 +51,16 @@ export function resolverIdentidadJugador(origen, plantilla, normalizarCategoria=
   }
   return {jugador:null,motivo:'sin-coincidencia'};
 }
+
+ // Identidad deportiva independiente de la cuenta. No crea usuarios ni concede premios.
+export function identidadDeportivaActa(origen, plantilla=[], normalizarCategoria=normal) {
+  const categoria=normalizarCategoria(origen?.categoria);
+  const nombre=normal(origen?.nombre);
+  const numero=dorsal(origen?.dorsal);
+  const fid=federativo(origen);
+  if(!categoria||tokensIdentidad(nombre).filter(t=>t.length>1).length<2||(!fid&&!/^\d{1,3}$/.test(numero)))return {identidad:null,motivo:'datos-insuficientes'};
+  const vinculo=resolverIdentidadJugador(origen,plantilla,normalizarCategoria);
+  if(vinculo.motivo==='ambiguo')return {identidad:null,motivo:'ambiguo'};
+  const clave=JSON.stringify(fid?['ffcv',fid]:['acta',categoria,nombre,numero]);
+  return {identidad:{clave,nombre:origen.nombre,categoria,dorsal:numero,jugadorId:vinculo.jugador?.id||null},motivo:vinculo.jugador?'vinculado':'sin-cuenta'};
+}
