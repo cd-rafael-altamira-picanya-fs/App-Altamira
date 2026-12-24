@@ -10558,6 +10558,10 @@ export default function App() {
     }
     return posiciones.size===1?[...posiciones][0]:'Pendiente de confirmar';
   };
+  const vincularPremioParaVista = m => {
+    const j=resolverIdentidadJugador({...m,nombre:m.jugadorNombre||m.nombre},plantilla,normalizarCategoria).jugador;
+    return j ? {...m,playerKey:obtenerClaveUnicaPerfil(j),jugadorId:String(j.id)} : m;
+  };
   const renderFichaCompartida = (j) => sesionIniciada && (
                     <details data-ficha-deportiva="true" className="ficha-deportiva-premium" style={{width:'100%',minWidth:0,maxWidth:'100%',boxSizing:'border-box',flex:'0 0 100%',gridColumn:'1 / -1',order:99,overflowWrap:'anywhere',marginTop:8,borderTop:'1px solid rgba(202,170,53,.35)',paddingTop:8}}>
                       <style>{`.altamira-ficha-identidad{display:flex;align-items:center;gap:14px;padding:14px;margin:8px 0 12px;border:1px solid #caaa35;border-radius:14px;background:linear-gradient(120deg,#193c65,#0c1f3b);color:#fff}.altamira-ficha-identidad>div{min-width:0;flex:1;display:grid;gap:4px;overflow-wrap:break-word}.altamira-ficha-identidad strong{font-size:1.05rem;color:#f4d36a;overflow-wrap:anywhere}.altamira-ficha-identidad small{letter-spacing:.08em;margin:0!important}.altamira-ficha-dorsal{font-size:2.4rem;font-weight:900;color:#f4d36a;line-height:1;flex-shrink:0}.ficha-deportiva-premium .ficha-datos-premium p{padding:12px!important;border-radius:12px!important;background:linear-gradient(145deg,#193c65,#0c1f3b)!important}.ficha-deportiva-premium .btn-rsvp{margin-top:12px;min-height:44px;width:100%;background:#d4af37!important;color:#0c1f3b!important;font-weight:800}.ficha-deportiva-premium .ficha-gol-premium{border-left-width:4px;border-radius:0 12px 12px 0}.ficha-tarjeta-vertical{border-radius:16px!important;box-shadow:0 4px 14px #0003!important}.liga-goleador-card:nth-child(-n+3) .goal-controls .tag{border:1px solid #d4af37!important;color:#f4d36a!important;font-weight:900}.ficha-deportiva-premium summary{min-height:44px;box-sizing:border-box;cursor:pointer}.ficha-deportiva-premium summary:focus-visible{outline:2px solid #f4d36a;outline-offset:2px}.ficha-datos-premium{font-variant-numeric:tabular-nums}.ficha-deportiva-premium h4{letter-spacing:.02em}.ficha-deportiva-premium summary{color:#f4d36a!important;font-size:1rem;padding:10px 0}.ficha-deportiva-premium h4{font-size:.95rem!important;margin:16px 0 8px!important;padding-bottom:6px;border-bottom:1px solid rgba(244,211,106,.35)}.ficha-deportiva-premium p{font-size:.85rem!important;line-height:1.45;margin:0!important}.ficha-datos-premium{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}.ficha-datos-premium p{padding:10px;background:rgba(5,20,40,.35);border:1px solid rgba(244,211,106,.2);border-radius:10px;overflow-wrap:anywhere}.ficha-temporada-premium>strong{display:inline-block;color:#f4d36a;background:rgba(244,211,106,.1);border-radius:8px;padding:5px 10px}.ficha-gol-premium{font-size:.82rem!important;line-height:1.4;padding:9px 10px;margin-top:6px;border-left:3px solid #d5b65b;background:rgba(5,20,40,.25);border-radius:0 8px 8px 0}.ficha-deportiva-premium small{display:block;font-size:.75rem!important;line-height:1.4;margin:8px 0;opacity:.85}@media(max-width:340px){.ficha-datos-premium{grid-template-columns:1fr}}`}</style><summary style={{color:'#f4d36a',fontWeight:700,cursor:'pointer'}}>Ver ficha deportiva</summary>
@@ -13899,6 +13903,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 210px),1fr))',gap:9,marginTop:13}}>
                   {medallasDatos.salonFama.map(j=>{
                     const premios = (Array.isArray(j.reconocimientos) ? j.reconocimientos : []).filter(p=>p&&!p.archivado&&!p.retirado&&!p.privado&&p.visible!==false);
+                    const fichaHistorica=resolverIdentidadJugador(j,plantilla,normalizarCategoria).jugador;
                     return <article key={j.jugadorId} className="altamira-salon-fama-ficha" onClick={abrirFichaDesdeTarjeta} style={{background:'rgba(255,255,255,.97)',color:'#111827',borderRadius:11,padding:12,border:'1px solid rgba(202,170,53,.65)',minWidth:0}}>
                       <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:8}}>
                         <div style={{minWidth:0}}>
@@ -13915,6 +13920,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       <p>Dorsal: {j.dorsal||'Sin datos'}</p>
                       <p style={{color:'#111827',WebkitTextFillColor:'#111827',overflowWrap:'anywhere'}}>Temporadas con reconocimientos: {[...new Set(premios.map(p=>p.temporada).filter(Boolean))].sort().join(', ')||'Sin datos'}</p>
                       <p>Reconocimientos disponibles: {premios.length}</p>
+                      {fichaHistorica&&renderFichaCompartida(fichaHistorica)}
                       </details>
                       <strong style={{fontSize:11,color:'#102b4e',WebkitTextFillColor:'#102b4e',background:'#ffffff'}}>Reconocimientos ({premios.length})</strong>
                       {premios.length ? (
@@ -14025,8 +14031,8 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 partidosPremios={partidosEstadisticos}
                 obtenerActaPremio={obtenerActaRespaldoPorCategoria}
                 detallesGolesPremios={golesPorJugadorHistorial.detallesTemporada}
-                registros={medallasDatos.registros || []}
-                automaticas={medallasDatos.automaticas || []}
+                registros={(medallasDatos.registros || []).map(vincularPremioParaVista)}
+                automaticas={(medallasDatos.automaticas || []).map(vincularPremioParaVista)}
                 temporadaActual={medallasDatos.temporadaActual}
                 categoria={medallasCategoria}
                 temporada={medallasTemporada}
