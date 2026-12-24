@@ -9111,16 +9111,7 @@ export default function App() {
     }
   }, [tab, partidosSubtab, categoriaResultadosActiva]);
 
-  // Al abrir el Top 5 o cambiar de categoría, consultar todas las jornadas y
-  // las actas oficiales del grupo. La consulta reutiliza el lector existente.
-  useEffect(() => {
-    if (tab === 'liga' && ligaSubtab === 'top3') {
-      const cat = normalizarCategoria(categoriaActiva || '');
-      const prefijo = ['benjamin', 'alevin', 'juvenil', 'copa', 'valenta'].find(c => cat.includes(c));
-      const guardados = Object.entries(resultadosFfcvRef.current || {}).some(([clave, jornada]) => prefijo && clave.startsWith(prefijo + '-') && jornada?.partidos?.some(p => p.goleadores?.local?.length || p.goleadores?.visitante?.length));
-      if (!guardados) sincronizarTodasJornadasResultadosFfcv(categoriaActiva);
-    }
-  }, [tab, ligaSubtab, categoriaActiva]);
+  // Top 5: consulta manual mediante Actualizar actas; navegar no sincroniza.
 
   const dispararNotificacionMovilAviso = useCallback((avisoObj) => {
     if (!avisoObj) return;
@@ -13622,7 +13613,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     </button>
                   </div>
                   <p style={{ color: 'rgba(255,255,255,.78)', fontSize: 11, margin: '10px 0 0' }}>
-                    Solo se suman los goles de actas contrastadas. El total oficial del ranking FFCV puede ser distinto. Los empates en el quinto puesto se incluyen.
+                    Consulta manual: pulsa Actualizar actas para buscar datos de esta categoría. Solo se suman los goles de actas contrastadas. El total oficial del ranking FFCV puede ser distinto. Los empates en el quinto puesto se incluyen.
                   </p>
                   {['benjamin','alevin'].includes(normalizarCategoria(categoriaActiva)) ? <p className="info-card-sub" style={{margin:'10px 0 0'}}>La FFCV no publica un ranking individual para esta categoría de formación. Los datos de esta vista proceden únicamente de las actas cargadas.</p> : null}
                 </div>
