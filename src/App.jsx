@@ -13696,11 +13696,10 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                             <span className="ranking-cifra" style={{color}}>{jugador.goles}<small>{jugador.goles===1?'GOL':'GOLES'}<br/>EN ACTAS</small></span>
                           </div>
                           {altamira&&sesionIniciada&&(()=>{
-                            const normal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).sort().join(' ');
-                            const candidatos=plantilla.filter(p=>p.id&&!esRolSinDorsal(p.rol)&&normalizarCategoria(p.categoria)===normalizarCategoria(categoriaActiva)&&normal(p.nombre)===normal(jugador.nombre));
-                            if(candidatos.length!==1)return null;
-                            const j=candidatos[0];
-                            return <>{/* Ficha deportiva del jugador identificado */}{renderFichaCompartida(j)}</>;
+                            const origen={...jugador,categoria:categoriaActiva};
+                            const ficha=resolverIdentidadJugador(origen,plantilla,normalizarCategoria).jugador;
+                            const acta={...origen,id:'acta:'+tokensIdentidad(jugador.nombre).sort().join(' '),soloActa:true};
+                            return renderFichaCompartida(ficha?{...ficha,actaOrigen:acta}:acta);
                           })()}
                           <div className="ranking-barra" aria-hidden="true"><span style={{width:(maximo?jugador.goles/maximo*100:0)+'%',background:color}}/></div>
                         </div>;
@@ -14153,9 +14152,8 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       <div className="medallas-galeria-texto medallas-galeria-titulo" style={{textAlign:'center',fontWeight:900,marginTop:4}}>{info.nombre}</div>
                       <div className="medallas-galeria-texto medallas-galeria-jugador" style={{textAlign:'center',fontSize:12,fontWeight:750,marginTop:4}}>{m.jugadorNombre||m.nombre||'Jugador/a'}</div>
                       {sesionIniciada&&!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false&&(()=>{
-                        const candidatos=plantilla.filter(p=>p.id&&String(p.id)===String(m.jugadorId||m.playerKey||''));
-                        if(candidatos.length!==1)return null;
-                        const j=candidatos[0];
+                        const j=resolverIdentidadJugador({...m,nombre:m.jugadorNombre||m.nombre},plantilla,normalizarCategoria).jugador;
+                        if(!j)return null;
                         return <div style={{textAlign:'left'}}>{renderFichaCompartida(j)}</div>;
                       })()}
 
