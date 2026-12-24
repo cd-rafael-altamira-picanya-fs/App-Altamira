@@ -10572,13 +10572,10 @@ export default function App() {
                         const vistos=new Set();
                         const premios=registros.filter(m=>{
                           if(!m||m.archivado||m.retirado||m.privado||m.visible===false||!m.medallaId||!j.id)return false;
-                          const normalPremio=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().split(/\s+/).sort().join(' ');
                           const identidadDirecta=!j.soloActa&&(String(m.jugadorId||'')===String(j.id)||(m.playerKey&&String(m.playerKey)===obtenerClaveUnicaPerfil(j)&&plantilla.filter(p=>obtenerClaveUnicaPerfil(p)===m.playerKey).length===1));
-                          const nombre=normalPremio(j.nombre);
-                          const categoria=normalizarCategoria(j.categoria||categoriaActiva);
-                          const coincidencias=plantilla.filter(p=>normalPremio(p.nombre)===nombre&&normalizarCategoria(p.categoria)===categoria);
-                          const identidadPremio=nombre.split(' ').length>=2&&categoria&&normalPremio(m.jugadorNombre||m.nombre)===nombre&&normalizarCategoria(m.categoria)===categoria&&coincidencias.length<=1;
-                          if(!identidadDirecta&&!identidadPremio)return false;
+                          const origenPremio={nombre:m.jugadorNombre||m.nombre,categoria:m.categoria,dorsal:m.dorsal,jugadorId:m.jugadorId};
+                          const vinculo=resolverIdentidadJugador(origenPremio,plantilla,normalizarCategoria).jugador;
+                          if(!identidadDirecta&&(j.soloActa||!vinculo||String(vinculo.id)!==String(j.id)))return false;
                           const clave=String(m.id||[m.medallaId,m.temporada,m.fecha].join('|'));
                           if(vistos.has(clave))return false;
                           vistos.add(clave);return true;
