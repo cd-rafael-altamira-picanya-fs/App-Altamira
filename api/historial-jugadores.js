@@ -1363,6 +1363,28 @@ export default async function handler(req, res) {
       });
     }
 
+    if (req.method === 'POST' && req.body?.action === 'comprobar-meritos-acta') {
+      const user=await authorizeAttendance(req,auth,true);
+      if(user.error||!['directiva','dani','sergio'].includes(String(user.management?.profileId||'')))return res.status(403).json({error:'Consulta reservada a Directiva y entrenadores.'});
+      const nombre=String(req.body?.nombre||'').trim(), categoria=String(req.body?.categoria||'').trim(), dorsal=String(req.body?.dorsal||'').trim();
+      const cat=Object.keys(CATEGORIAS_RETOS).find(k=>categoriaConvocatoria(CATEGORIAS_RETOS[k])===categoriaConvocatoria(categoria));
+      if(!cat||nombre.length>180||nombre.split(/\\s+/).length<2||!/^\\d{1,3}$/.test(dorsal))return res.status(400).json({error:'Identidad deportiva incompleta.'});
+      const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+      const temporada=temporadaReto(hoy);
+      const snap=await db.collection('partidos').limit(1001).get();
+      if(snap.size>1000)return res.status(409).json({error:'Historial demasiado amplio para comprobarlo de forma segura.'});
+      const evidencias=new Map(), repetidas=new Set();
+      for(const doc of snap.docs){
+        const p=doc.data(), acta=String(p.codActa||'');
+        if(!acta)continue;
+        if(evidencias.has(acta))repetidas.add(acta);
+        evidencias.set(acta,extraerEvidenciaRecord(p,cat,temporada,hoy,{nombre,categoria,dorsal}));
+      }
+      const validas=[...evidencias].filter(([a,e])=>!repetidas.has(a)&&Number.isInteger(e?.goles));
+      const goles=validas.reduce((n,[,e])=>n+e.goles,0);
+      return res.status(200).json({ok:true,goles,actas:validas.length,temporada,hitos:[1,5,10,15,20].filter(n=>goles>=n),soloConsulta:true});
+    }
+
     if (req.method === 'POST' && req.body?.action === 'actualizar-medallas-automaticas') {
       const user = await authorizeAttendance(req, auth, true);
       if (user.error) return res.status(403).json({ error: user.error });
