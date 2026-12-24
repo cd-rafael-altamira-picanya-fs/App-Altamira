@@ -10588,7 +10588,15 @@ export default function App() {
                         publicar(true,'Consultando reconocimientos de '+j.nombre+'…');
                         try {
                           const vinculo=j.soloActa?resolverIdentidadJugador(j,plantilla,normalizarCategoria).jugador:j;
-                          if(!vinculo){const ok=await cargarMedallasClub();publicar(false,ok?'Reconocimientos existentes consultados. Para conceder nuevos premios falta vincular la ficha de '+j.nombre+'.':'No se pudieron consultar los reconocimientos existentes.');return;}
+                          if(!vinculo){
+                            if(!['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))){await cargarMedallasClub();publicar(false,'Reconocimientos existentes consultados.');return;}
+                            const token=await auth.currentUser.getIdToken();
+                            const respuesta=await fetch('/api/historial-jugadores',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'comprobar-meritos-acta',nombre:j.nombre,categoria:j.categoria,dorsal:j.dorsal})});
+                            const datos=await respuesta.json();
+                            if(!respuesta.ok||!datos.ok)throw Error(datos.error||'No se pudo verificar el acta.');
+                            publicar(false,'Verificación oficial del servidor: '+datos.goles+' goles en '+datos.actas+' actas contrastadas. '+(datos.hitos.length?'Méritos acreditados: '+datos.hitos.map(n=>n===1?'Primer gol':n+' goles').join(', ')+'. ':'No se han acreditado hitos con los datos del servidor. ')+'Consulta sin guardar medallas.');
+                            return;
+                          }
                           if(['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))){
                             if(actualizacionMedallasAutomaticaRef.current){publicar(false,'Hay otra actualización en curso. Inténtalo de nuevo cuando termine.');return;}
                             actualizacionMedallasAutomaticaRef.current=true;
