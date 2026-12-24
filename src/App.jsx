@@ -10625,40 +10625,8 @@ export default function App() {
     const particulas = new Set(['de', 'del', 'la', 'las', 'los', 'y', 'van', 'von']);
     const tokensNombre = (valor) => normalizarNombre(valor).split(' ').filter(Boolean);
     const categoriaCompatible = (a, b) => normalizarCategoria(a) === normalizarCategoria(b);
-    const resolverJugador = (nombreGol, categoria, dorsal) => {
-      const tokensGol = tokensNombre(nombreGol);
-      const iniciales = tokensGol.filter(token => token.length === 1);
-      const palabras = tokensGol.filter(token => token.length > 1 && !particulas.has(token));
-      if (!palabras.length) return null;
-      const coincideNombre = (jugador) => {
-        const tokensFicha = tokensNombre(jugador.nombre);
-        const fichaCompleta = tokensFicha.join(' ');
-        const golCompleto = tokensGol.join(' ');
-        if (fichaCompleta === golCompleto || [...tokensFicha].sort().join(' ') === [...tokensGol].sort().join(' ')) return true;
-        const apellidosCoinciden = palabras.every(token => tokensFicha.includes(token));
-        const inicialesCoinciden = iniciales.every(inicial =>
-          tokensFicha.some(token => token.startsWith(inicial))
-        );
-        return apellidosCoinciden && inicialesCoinciden;
-      };
-      const candidatos = plantilla.filter(jugador =>
-        categoriaCompatible(jugador.categoria, categoria) && coincideNombre(jugador) && (!dorsal || !jugador.dorsal || normalizarDorsal(dorsal)===normalizarDorsal(jugador.dorsal))
-      );
-      if (candidatos.length === 1) return candidatos[0];
-      if (candidatos.length > 1) return null;
-
-      // Si no hay coincidencia por categoría, permitir únicamente una
-      // coincidencia EXACTA del nombre completo y única en toda la plantilla.
-      // Esto cubre fichas que han cambiado de categoría (p. ej. Alevín actual
-      // con goles anotados cuando figuraban en Juvenil), sin usar iniciales ni
-      // coincidencias parciales que puedan mezclar jugadores distintos.
-      if (iniciales.length || tokensGol.length<2) return null;
-      const completo = [...tokensGol].sort().join(' ');
-      const coincidenciasExactas = plantilla.filter(jugador =>
-        tokensNombre(jugador.nombre).sort().join(' ') === completo
-      );
-      return coincidenciasExactas.length === 1 ? coincidenciasExactas[0] : null;
-    };
+    const resolverJugador = (nombreGol, categoria, dorsal) =>
+      resolverIdentidadJugador({nombre:nombreGol,categoria,dorsal},plantilla,normalizarCategoria).jugador;
 
     const totales = new Map();
     const totalesTemporada = new Map();
