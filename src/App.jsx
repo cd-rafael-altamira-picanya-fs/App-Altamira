@@ -10514,6 +10514,11 @@ export default function App() {
         if (!anterior || String(p.actaConsultadaEn || '') >= String(anterior.actaConsultadaEn || '')) porActaRanking.set(id,{...candidato,estado:'jugados',condicion:lado,rival:lado==='local'?p.visitante:p.local,goleadores:goles,goleadoresContrastadosFfcv:true});
       }
     }
+    // Una copia local no debe sustituir un acta oficial compartida con goles contrastados.
+    for (const p of base) {
+      if (!p.codActa || p.fuenteActa !== 'Acta oficial FFCV' || p.goleadoresContrastadosFfcv !== true || !ladoAltamiraParaPodio(p) || !Array.isArray(p.goleadores?.[ladoAltamiraParaPodio(p)])) continue;
+      porActaRanking.set(normalizarCategoria(p.categoria)+'|'+String(p.codActa),p);
+    }
     return [...porActaRanking.values(), ...base.filter(p => !porActaRanking.has(normalizarCategoria(p.categoria)+'|'+String(p.codActa)))];
   }, [partidosLista, resultadosFfcv]);
   const revisandoActas = Boolean(progresoActasCompleto || sincronizandoResultadosFfcv || actualizandoPartidosFfcv);
@@ -10707,15 +10712,7 @@ export default function App() {
   // Concede los premios de goles al sincronizar actas oficiales y cuando
   // se incorpora una nueva ficha de jugador. La API deduplica por jugador,
   // temporada y premio, por lo que repetir este cálculo no duplica medallas.
-  useEffect(() => {
-    if (revisandoActas || !sesionIniciada || !auth.currentUser ||
-        !['directiva', 'dani', 'sergio'].includes(String(perfil?.gestionProfileId || '')) ||
-        !plantilla.length || actualizacionMedallasAutomaticaRef.current) return;
-    actualizacionMedallasAutomaticaRef.current = true;
-    actualizarLogrosAutomaticos({ silencioso: true }).finally(() => {
-      actualizacionMedallasAutomaticaRef.current = false;
-    });
-  }, [revisandoActas, golesPorJugadorHistorial, plantilla, sesionIniciada, perfil?.gestionProfileId]);
+  // Los reconocimientos se actualizan únicamente mediante una acción explícita.
 
   // Pichichi calculado desde los goleadores de las actas de los partidos
   // jugados de la categoría seleccionada. Solo suma los goles del C.D. Rafael Altamira.
