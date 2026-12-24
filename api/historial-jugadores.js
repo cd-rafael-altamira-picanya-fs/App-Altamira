@@ -1489,6 +1489,7 @@ export default async function handler(req, res) {
       const nuevas = [];
       let nuevasGoles = 0;
       const crearAutomatica = (grupo, medallaId, motivo) => {
+        if (objetivo && String(grupo.jugadorId || '') !== objetivo) return false;
         const identidad = String(grupo.jugadorId || grupo.playerKey || '');
         if (!identidad || !grupo.temporada) return false;
         const clavePremio = [identidad, grupo.temporada, medallaId].join('::');
@@ -1554,7 +1555,10 @@ export default async function handler(req, res) {
       const hoyPremios = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
       for (const item of resumenGolesValidado) {
         const jugador = jugadoresPorId.get(item.jugadorId);
-        if (!jugador || jugador.clave !== item.playerKey || !jugadoresPorClave.get(jugador.clave)) continue;
+        if (!jugador || jugador.clave !== item.playerKey || !jugadoresPorClave.get(jugador.clave)) {
+          if (objetivo) return res.status(409).json({error:'La identidad del jugador no coincide con la plantilla oficial. No se han concedido reconocimientos.'});
+          continue;
+        }
         const categoriaActa = Object.keys(CATEGORIAS_RETOS).find(k=>categoriaConvocatoria(CATEGORIAS_RETOS[k])===categoriaConvocatoria(jugador.categoria));
         if (!categoriaActa) continue;
         const evidencias = new Map(), repetidas = new Set();
