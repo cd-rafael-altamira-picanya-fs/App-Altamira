@@ -1476,7 +1476,10 @@ export default async function handler(req, res) {
         const medallaId = String(premio.medallaId || '');
         // Compatibilidad con medallas antiguas: antes las de asistencia guardaban
         // solo playerKey y las de goles guardaban jugadorId.
-        for (const identidad of [premio.jugadorId, premio.playerKey]) {
+        const porId = jugadoresPorId.get(String(premio.jugadorId || ''));
+        const porClave = jugadoresPorClave.get(String(premio.playerKey || ''));
+        const vinculo = porId && porClave && porId.id !== porClave.id ? null : (porId || porClave);
+        for (const identidad of [premio.jugadorId, premio.playerKey, vinculo?.id, vinculo?.clave || (vinculo && jugadoresPorId.get(vinculo.id)?.clave)]) {
           if (identidad) premiosPorJugador.add([String(identidad), temporada, medallaId].join('::'));
         }
       }
