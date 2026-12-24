@@ -1374,17 +1374,6 @@ export default async function handler(req, res) {
       if (objetivo && !/^[a-zA-Z0-9_-]{1,180}$/.test(objetivo)) return res.status(400).json({error:'Identificador de jugador inválido.'});
       // Límites de seguridad explícitos: si se superan, se aborta sin conceder
       // premios en vez de calcular con datos parciales o hacer lecturas ilimitadas.
-      const [asistenciasSnap, medallasSnap, plantillaSnap] = await Promise.all([
-        db.collection('asistencias_sesiones').orderBy('fecha', 'desc').limit(5001).get(),
-        db.collection('medallas_jugadores').limit(2001).get(),
-        db.collection('plantilla').limit(1001).get()
-      ]);
-      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'actualizar_medallas_automaticas', resource:'medallas_jugadores', resourceId:'calculo' });
-      if (asistenciasSnap.size > 5000 || medallasSnap.size > 2000 || plantillaSnap.size > 1000) {
-        return res.status(409).json({
-          error: 'La actualización automática se ha detenido por superar el límite seguro de registros. No se ha concedido ninguna medalla; solicita una revisión antes de continuar.'
-        });
-      }
       const slugBasePremios = value => String(value || '').toLowerCase()
         .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
@@ -1398,6 +1387,20 @@ export default async function handler(req, res) {
         const categoria = slugBasePremios(jugador?.categoria || '');
         return categoria ? 'jugador:' + nombre + ':' + categoria + ':' + dorsal : '';
       };
+      const plantillaSnap = await db.collection('plantilla').limit(1001).get();
+      const objetivoDoc = objetivo ? plantillaSnap.docs.find(d=>d.id===objetivo) : null;
+      const claveObjetivo = objetivoDoc ? clavePlantillaPremios(objetivoDoc.data()) : '';
+      if (objetivo && !claveObjetivo) return res.status(404).json({error:'Jugador no vinculado a la plantilla.'});
+      const [asistenciasSnap, medallasSnap] = await Promise.all([
+        objetivo ? db.collection('asistencias_sesiones').where('playerKey','==',claveObjetivo).limit(5001).get() : db.collection('asistencias_sesiones').orderBy('fecha','desc').limit(5001).get(),
+        db.collection('medallas_jugadores').limit(2001).get()
+      ]);
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'actualizar_medallas_automaticas', resource:'medallas_jugadores', resourceId:'calculo' });
+      if (asistenciasSnap.size > 5000 || medallasSnap.size > 2000 || plantillaSnap.size > 1000) {
+        return res.status(409).json({
+          error: 'La actualización automática se ha detenido por superar el límite seguro de registros. No se ha concedido ninguna medalla; solicita una revisión antes de continuar.'
+        });
+      }
       const jugadoresPorClave = new Map();
       const jugadoresPorId = new Map();
       for (const doc of plantillaSnap.docs) {
