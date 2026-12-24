@@ -18,7 +18,7 @@ import {SUEÑOS_ALTAMIRA,ETAPAS_ALTAMIRA,GRATITUD_ALTAMIRA,ARENGAS_ALTAMIRA,MENT
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore, Timestamp, GeoPoint, DocumentReference } from 'firebase-admin/firestore';
-import { createHash } from 'node:crypto';
+import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
 const ROLES = {
   directiva: { nombre: 'José Lázaro López', rol: 'Directiva' },
@@ -1361,6 +1361,30 @@ export default async function handler(req, res) {
           { id: 'entrenamiento-ejemplar', minimo: 20, fuente: 'asistencias_sesiones' }
         ]
       });
+    }
+
+    // Verificación de las evidencias del sincronizador, sin conceder premios.
+    if (req.method === 'POST' && req.body?.action === 'verificar-evidencias-ffcv') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error || !esGestionCompartida(user.management?.profileId)) return res.status(403).json({error:'Consulta reservada a gestión.'});
+      const clave = process.env.FFCV_EVIDENCIA_SECRET;
+      if (process.env.VERCEL_ENV !== 'preview' || !clave || clave.length < 32) return res.status(503).json({error:'Firma de evidencias no configurada en pruebas.'});
+      const entradas = req.body?.evidencias;
+      if (!Array.isArray(entradas) || entradas.length > 100) return res.status(400).json({error:'Lote de evidencias no válido.'});
+      const verificadas = new Map(), conflictos = new Set();
+      let rechazadas = 0;
+      for (const e of entradas) {
+        if (typeof e?.datos !== 'string' || Buffer.byteLength(e.datos) > 250000 || typeof e.firma !== 'string' || !/^[a-f0-9]{64}$/.test(e.firma)) { rechazadas++; continue; }
+        const esperada = createHmac('sha256', clave).update(e.datos).digest();
+        if (!timingSafeEqual(esperada, Buffer.from(e.firma, 'hex'))) { rechazadas++; continue; }
+        let d;
+        try { d = JSON.parse(e.datos); } catch { rechazadas++; continue; }
+        if (d?.version !== 1 || !/^\d{1,20}$/.test(String(d.codigoActa)) || !d.resultado || !d.actaLocal || !d.actaVisitante) { rechazadas++; continue; }
+        const id = String(d.codigoActa);
+        if (verificadas.has(id) && verificadas.get(id) !== e.datos) conflictos.add(id);
+        verificadas.set(id, e.datos);
+      }
+      return res.status(200).json({ok:true,actasVerificadas:[...verificadas.keys()].filter(id=>!conflictos.has(id)),conflictos:[...conflictos],rechazadas,soloConsulta:true});
     }
 
     if (req.method === 'POST' && req.body?.action === 'comprobar-meritos-acta') {
