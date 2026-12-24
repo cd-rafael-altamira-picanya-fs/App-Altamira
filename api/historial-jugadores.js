@@ -1508,6 +1508,16 @@ export default async function handler(req, res) {
           if (identidad) premiosPorJugador.add([String(identidad), temporada, medallaId].join('::'));
         }
       }
+      // Protección adicional: conservar premios históricos incluso si cambia el ID de cuenta.
+      const identidadHistoricaPremio = (nombre, categoria, temporada, medallaId) => {
+        const tokens = String(nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).sort();
+        return tokens.length >= 2 && categoria && temporada && medallaId
+          ? JSON.stringify([tokens, categoriaConvocatoria(categoria), String(temporada), String(medallaId)]) : '';
+      };
+      const premiosHistoricos = new Set(medallasSnap.docs.map(doc => {
+        const p = doc.data() || {};
+        return identidadHistoricaPremio(p.jugadorNombre || p.nombre, p.categoria, p.temporada, p.medallaId);
+      }).filter(Boolean));
       const nuevas = [];
       let nuevasGoles = 0;
       const crearAutomatica = (grupo, medallaId, motivo) => {
@@ -1518,10 +1528,13 @@ export default async function handler(req, res) {
         const clavePlayer = grupo.playerKey
           ? [String(grupo.playerKey), grupo.temporada, medallaId].join('::') : '';
         if (premiosPorJugador.has(clavePremio) || (clavePlayer && premiosPorJugador.has(clavePlayer))) return false;
+        const claveHistorica = identidadHistoricaPremio(grupo.nombre, grupo.categoria, grupo.temporada, medallaId);
+        if (claveHistorica && premiosHistoricos.has(claveHistorica)) return false;
         const hash = createHash('sha256').update([identidad, grupo.temporada, medallaId].join(':')).digest('hex').slice(0, 32);
         const id = 'auto-' + hash;
         if (existentes.has(id)) return false;
         existentes.add(id);
+        if (claveHistorica) premiosHistoricos.add(claveHistorica);
         premiosPorJugador.add(clavePremio);
         if (clavePlayer) premiosPorJugador.add(clavePlayer);
         nuevas.push({
