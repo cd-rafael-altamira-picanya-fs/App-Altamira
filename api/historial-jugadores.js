@@ -1368,7 +1368,7 @@ export default async function handler(req, res) {
       if(user.error||!['directiva','dani','sergio'].includes(String(user.management?.profileId||'')))return res.status(403).json({error:'Consulta reservada a Directiva y entrenadores.'});
       const nombre=String(req.body?.nombre||'').trim(), categoria=String(req.body?.categoria||'').trim(), dorsal=String(req.body?.dorsal||'').trim();
       const cat=Object.keys(CATEGORIAS_RETOS).find(k=>categoriaConvocatoria(CATEGORIAS_RETOS[k])===categoriaConvocatoria(categoria));
-      if(!cat||nombre.length>180||nombre.split(/\\s+/).length<2||!/^\\d{1,3}$/.test(dorsal))return res.status(400).json({error:'Identidad deportiva incompleta.'});
+      if(!cat||nombre.length>180||nombre.split(/\s+/).length<2||!/^\d{1,3}$/.test(dorsal))return res.status(400).json({error:'Identidad deportiva incompleta.'});
       const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
       const temporada=temporadaReto(hoy);
       const snap=await db.collection('partidos').limit(1001).get();
