@@ -10847,6 +10847,7 @@ export default function App() {
         }
         if (!ficha && normalizarCategoria(partido.categoria || '') !== categoriaSeleccionada) continue;
         const nombreOficial = nombreCanonico.includes(',') ? nombreCanonico.split(',').map(x => x.trim()).reverse().join(' ') : nombreCanonico;
+        const identidadActaJugador = identidadDeportivaActa({nombre:nombreOficial,categoria:partido.categoria,dorsal:dorsalOficial},plantilla,normalizarCategoria);
         const fichaVisible = ficha || { nombre: nombreOficial, dorsal: dorsalOficial };
         const claveJugador = String(ficha?.id || normalizarNombreGol(nombreOficial).split(' ').sort().join(' '));
         const minutosTexto = String(gol.minutos || '').trim();
@@ -10856,6 +10857,7 @@ export default function App() {
         const previo = acumulado.get(claveJugador) || {
           id: claveJugador, nombre: fichaVisible.nombre, goles: 0, categoria: categoriaActiva,
           dorsal: fichaVisible.dorsal || '', foto: fichaVisible.foto || '', posicion: fichaVisible.posicion || '',
+          identidadDeportiva: identidadActaJugador.identidad, motivoIdentidadDeportiva: identidadActaJugador.motivo,
           partidos: new Set()
         };
         let golesNuevos = 0;
