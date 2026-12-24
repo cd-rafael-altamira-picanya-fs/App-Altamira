@@ -27,9 +27,22 @@ export function resolverIdentidadJugador(origen, plantilla, normalizarCategoria=
     ['federativo',compatibles.filter(p=>fid&&federativo(p)===fid)],
     ['id-plantilla',compatibles.filter(p=>id&&String(p.id)===id)],
     ['nombre-completo',compatibles.filter(p=>tokensIdentidad(origen.nombre).length>=2&&normal(p.nombre)===normal(origen.nombre))],
+    ['nombre-abreviado-dorsal',compatibles.filter(p=>{
+      const a=tokensIdentidad(origen.nombre), b=tokensIdentidad(p.nombre);
+      const d=dorsal(origen.dorsal);
+      if(!d||d!==dorsal(p.dorsal)||candidatos.filter(q=>dorsal(q.dorsal)===d).length!==1)return false;
+      const comunes=new Set(a.filter(t=>t.length>1&&b.includes(t)));
+      const iniciales=a.filter(t=>t.length===1).some(t=>b.some(u=>u.length>1&&u.startsWith(t)))||b.filter(t=>t.length===1).some(t=>a.some(u=>u.length>1&&u.startsWith(t)));
+      return comunes.size>=1&&iniciales&&compatible(a,b);
+    })],
     ['nombre-dorsal',compatibles.filter(p=>{
       const a=tokensIdentidad(origen.nombre),b=tokensIdentidad(p.nombre);
       return a.length>=2&&b.length>=2&&a.some(t=>t.length>1&&b.includes(t))&&dorsal(origen.dorsal)&&dorsal(origen.dorsal)===dorsal(p.dorsal)&& (compatible(a,b) || (new Set(a.filter(t=>t.length>1&&b.includes(t))).size>=2 && candidatos.filter(q=>dorsal(q.dorsal)===dorsal(origen.dorsal)).length===1));
+    })],
+    ['nombre-abreviado-unico',compatibles.filter(p=>{
+      const a=tokensIdentidad(origen.nombre),b=tokensIdentidad(p.nombre);
+      if(dorsal(origen.dorsal)&&dorsal(p.dorsal)&&dorsal(origen.dorsal)!==dorsal(p.dorsal))return false;
+      return new Set(a.filter(t=>t.length>1&&b.includes(t))).size>=2&&compatible(a,b);
     })]
   ];
   for(const [motivo,lista] of niveles){
