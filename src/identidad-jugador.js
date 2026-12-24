@@ -29,7 +29,7 @@ export function resolverIdentidadJugador(origen, plantilla, normalizarCategoria=
     ['nombre-completo',compatibles.filter(p=>tokensIdentidad(origen.nombre).length>=2&&normal(p.nombre)===normal(origen.nombre))],
     ['nombre-dorsal',compatibles.filter(p=>{
       const a=tokensIdentidad(origen.nombre),b=tokensIdentidad(p.nombre);
-      return a.length>=2&&b.length>=2&&a.some(t=>t.length>1&&b.includes(t))&&dorsal(origen.dorsal)&&dorsal(origen.dorsal)===dorsal(p.dorsal)&&compatible(a,b);
+      return a.length>=2&&b.length>=2&&a.some(t=>t.length>1&&b.includes(t))&&dorsal(origen.dorsal)&&dorsal(origen.dorsal)===dorsal(p.dorsal)&& (compatible(a,b) || (new Set(a.filter(t=>t.length>1&&b.includes(t))).size>=2 && candidatos.filter(q=>dorsal(q.dorsal)===dorsal(origen.dorsal)).length===1));
     })]
   ];
   for(const [motivo,lista] of niveles){
