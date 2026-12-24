@@ -1,0 +1,40 @@
+// Resolución conservadora de identidad, sin acceso a red ni escrituras.
+export function tokensIdentidad(v) {
+  return String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().split(/\s+/).filter(Boolean);
+}
+const normal = v => tokensIdentidad(v).sort().join(' ');
+const dorsal = v => String(v ?? '').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'');
+const federativo = p => String(p?.idFederativo ?? p?.licenciaFederativa ?? '').trim();
+function compatible(a,b) {
+  if(a.length>b.length) return compatible(b,a);
+  const usados=new Set();
+  function buscar(i) {
+    if(i===a.length)return true;
+    return b.some((t,k)=>{
+      if(usados.has(k)||!(a[i]===t||(a[i].length===1&&t.startsWith(a[i]))||(t.length===1&&a[i].startsWith(t))))return false;
+      usados.add(k);const ok=buscar(i+1);usados.delete(k);return ok;
+    });
+  }
+  return buscar(0);
+}
+export function resolverIdentidadJugador(origen, plantilla, normalizarCategoria=normal) {
+  const categoria=normalizarCategoria(origen?.categoria);
+  if(!categoria)return {jugador:null,motivo:'categoria-ausente'};
+  const candidatos=(plantilla||[]).filter(p=>p?.id&&normalizarCategoria(p.categoria)===categoria&&!/directiva|entrenador|reserva|delegado|staff|tecnico/.test(normal(p.rol)));
+  const fid=federativo(origen), id=String(origen?.jugadorId??'');
+  const compatibles=candidatos.filter(p=>!fid||!federativo(p)||fid===federativo(p));
+  const niveles=[
+    ['federativo',compatibles.filter(p=>fid&&federativo(p)===fid)],
+    ['id-plantilla',compatibles.filter(p=>id&&String(p.id)===id)],
+    ['nombre-completo',compatibles.filter(p=>tokensIdentidad(origen.nombre).length>=2&&normal(p.nombre)===normal(origen.nombre))],
+    ['nombre-dorsal',compatibles.filter(p=>{
+      const a=tokensIdentidad(origen.nombre),b=tokensIdentidad(p.nombre);
+      return a.length>=2&&b.length>=2&&a.some(t=>t.length>1&&b.includes(t))&&dorsal(origen.dorsal)&&dorsal(origen.dorsal)===dorsal(p.dorsal)&&compatible(a,b);
+    })]
+  ];
+  for(const [motivo,lista] of niveles){
+    if(lista.length>1)return {jugador:null,motivo:'ambiguo'};
+    if(lista.length===1)return {jugador:lista[0],motivo};
+  }
+  return {jugador:null,motivo:'sin-coincidencia'};
+}
