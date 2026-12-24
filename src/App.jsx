@@ -10889,6 +10889,8 @@ export default function App() {
         dorsal: item.dorsal,
         foto: item.foto,
         posicion: item.posicion,
+        identidadDeportiva: item.identidadDeportiva,
+        motivoIdentidadDeportiva: item.motivoIdentidadDeportiva,
         partidos: item.partidos.size
       }))
       .sort((a, b) => b.goles - a.goles || a.nombre.localeCompare(b.nombre, 'es'));
