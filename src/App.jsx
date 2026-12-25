@@ -10643,7 +10643,9 @@ export default function App() {
                             if(!/^[a-zA-Z0-9_-]{1,180}$/.test(jugadorId))throw new Error('Ficha pendiente de vinculación.');
                             const token=await auth.currentUser.getIdToken();
                             const inicioConsulta=Date.now();
-const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+encodeURIComponent(jugadorId),{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+const controladorConsulta=new AbortController();
+const limiteConsulta=setTimeout(()=>controladorConsulta.abort(),20000);
+const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+encodeURIComponent(jugadorId),{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:controladorConsulta.signal}).catch(error=>{if(error.name==='AbortError')throw new Error('La consulta ha superado 20 segundos. Puedes volver a intentarlo.');throw error;}).finally(()=>clearTimeout(limiteConsulta));
                             const datos=await respuesta.json().catch(()=>({}));
                             if(!respuesta.ok||!datos.ok||datos.jugadorId!==jugadorId||!Array.isArray(datos.registros)||!Array.isArray(datos.automaticas))throw new Error(datos.error||'Respuesta individual incompleta.');
                             const fusionar=(anteriores,nuevos)=>{
