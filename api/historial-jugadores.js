@@ -1850,6 +1850,8 @@ export default async function handler(req, res) {
 
       // Conceder hitos a identidades federativas sin cuenta, únicamente en pruebas.
       for(const jugador of candidatosSinCuenta.values()) {
+        // No conceder automáticamente si hay variantes de identidad en el mismo dorsal y categoría.
+        if([...candidatosSinCuenta.values()].some(otro=>otro.clave!==jugador.clave&&categoriaConvocatoria(otro.categoria)===categoriaConvocatoria(jugador.categoria)&&otro.dorsal===jugador.dorsal)) continue;
         const cat=Object.keys(CATEGORIAS_RETOS).find(k=>categoriaConvocatoria(CATEGORIAS_RETOS[k])===categoriaConvocatoria(jugador.categoria));
         const evidencias=new Map(), conflictos=new Set();
         for(const doc of partidosPremios.docs){
