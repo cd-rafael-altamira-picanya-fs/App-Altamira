@@ -1553,6 +1553,7 @@ export default async function handler(req, res) {
       const categoriaHistoricaObjetivo = objetivoDoc ? categoriaConvocatoria(objetivoDoc.data().categoria) : '';
       const premiosHistoricos = new Set(medallasSnap.docs.map(doc => {
         const p = doc.data() || {};
+        if (objetivo && p.jugadorId && String(p.jugadorId)!==objetivo && jugadoresPorId.has(String(p.jugadorId))) return '';
         if (objetivo && categoriaConvocatoria(p.categoria)!==categoriaHistoricaObjetivo) return '';
         return identidadHistoricaPremio(p.jugadorNombre || p.nombre, p.categoria, p.temporada, p.medallaId);
       }).filter(Boolean));
