@@ -1491,7 +1491,7 @@ export default async function handler(req, res) {
         if (!timingSafeEqual(esperada, Buffer.from(e.firma, 'hex'))) { rechazadas++; continue; }
         let d;
         try { d = JSON.parse(e.datos); } catch { rechazadas++; continue; }
-        if (d?.version !== 1 || !/^\d{1,20}$/.test(String(d.codigoActa)) || !d.resultado || !d.actaLocal || !d.actaVisitante) { rechazadas++; continue; }
+        if (d?.version !== 1 || !/^\d{1,20}$/.test(String(d.codigoActa)) || typeof d.resultado !== 'string' || !/^\d{1,2}\s*[-–—:]\s*\d{1,2}$/.test(d.resultado.trim()) || !d.actaLocal || !d.actaVisitante) { rechazadas++; continue; }
         const id = String(d.codigoActa);
         if (verificadas.has(id) && verificadas.get(id) !== e.datos) conflictos.add(id);
         verificadas.set(id, e.datos);
