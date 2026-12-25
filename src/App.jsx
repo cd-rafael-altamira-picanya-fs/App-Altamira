@@ -7464,7 +7464,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (!sesionIniciada || (tab === 'premios' && !premiosRequierenDatos)) return undefined;
+    if (!sesionIniciada || tab !== 'premios' || !premiosRequierenDatos) return undefined;
     let cancelado = false;
     // Espera a que Firebase restaure la sesión antes de consultar los logros.
     // Así, al volver a esta pestaña, no se queda vacía por un auth.currentUser temporalmente nulo.
