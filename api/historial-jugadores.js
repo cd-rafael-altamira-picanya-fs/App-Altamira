@@ -1183,7 +1183,7 @@ export default async function handler(req, res) {
           dorsalActual?db.collection('medallas_jugadores').where('dorsal','==',dorsalActual).limit(2001).get():Promise.resolve({docs:[],size:0})
         ]);
         if(exactos.size>2000||federativos.size>2000)return res.status(409).json({error:'Se requiere paginación de reconocimientos históricos.'});
-        const candidatosFederativos=federativos.docs.filter(d=>d.id.startsWith('auto-ffcv-')&&slug(d.data().categoria)===slug(jugador.categoria));
+        const candidatosFederativos=federativos.docs.filter(d=>d.id.startsWith('auto-ffcv-')&&categoriaConvocatoria(d.data().categoria)===categoriaConvocatoria(jugador.categoria));
         const docsAnteriores=[...new Map([...exactos.docs,...candidatosFederativos].map(d=>[d.id,d])).values()];
         const anteriores={docs:docsAnteriores,size:docsAnteriores.length};
         const duracionLecturaPremiosMs=Date.now()-inicioConsultaIndividual-duracionAccesoMs;
@@ -1223,10 +1223,10 @@ export default async function handler(req, res) {
             if(m.archivado||m.retirado||m.privado||m.visible===false||docs.has(d.id))continue;
             const id=String(m.jugadorId||'').trim();
             const nombreHistorico=slug(m.jugadorNombre||m.nombre);
-            const categoriaHistorica=slug(m.categoria);
+            const categoriaHistorica=d.id.startsWith('auto-ffcv-')&&categoriaConvocatoria(m.categoria)===categoriaConvocatoria(jugador.categoria)?categoriaActual:slug(m.categoria);
             const identidadCompatible=nombreHistorico===nombreActual&&categoriaHistorica===categoriaActual;
             if(d.id.startsWith('auto-ffcv-')){
-              const posibles=jugadoresActivos.filter(p=>slug(p.categoria)===categoriaActual&&String(p.dorsal||'').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'')===dorsalActual&&(slug(p.nombre)===nombreHistorico||compatible(m.jugadorNombre||m.nombre,p.nombre)));
+              const posibles=jugadoresActivos.filter(p=>categoriaConvocatoria(p.categoria)===categoriaConvocatoria(jugador.categoria)&&String(p.dorsal||'').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'')===dorsalActual&&(slug(p.nombre)===nombreHistorico||compatible(m.jugadorNombre||m.nombre,p.nombre)));
               if(posibles.length!==1||slug(posibles[0].nombre)!==nombreActual)continue;
             }
             if(d.id.startsWith('auto-ffcv-')&&String(m.dorsal||'').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'')!==dorsalActual)continue;
