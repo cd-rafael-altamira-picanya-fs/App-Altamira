@@ -1149,9 +1149,21 @@ export default async function handler(req, res) {
       if (vinculo?.estado !== 'activo' || vinculo.perfilId !== perfil.id || vinculo.authUid !== user.uid) return res.status(200).json({ok:true,vinculado:false,motivo:'vinculo_inconsistente',registros:[]});
       const snap = await db.collection('medallas_jugadores').where('jugadorId','==',jugadorId).limit(2001).get();
       if(snap.size>2000)return res.status(409).json({error:'Se requiere paginación de reconocimientos personales.'});
-      const registros = snap.docs.filter(d=>{const m=d.data();return !m.archivado&&!m.retirado&&!m.privado&&m.visible!==false;}).map(d=>{const m=d.data();return {id:d.id,medallaId:m.medallaId||'',motivo:m.motivo||'',categoria:m.categoria||'',temporada:m.temporada||'',fecha:m.fecha||'',jugadorNombre:m.jugadorNombre||'',acreditadoManual:m.origen==='manual'&&Boolean(m.concedidoPorPerfil),alcance:m.alcance||'',periodo:m.periodo||'',codActa:m.codActa||'',fechaPartido:m.fechaPartido||'',jornada:m.jornada||'',rival:m.rival||''};});
       const fichaAlta = await db.collection('plantilla').doc(jugadorId).get();
       const jugadorAlta = fichaAlta.data();
+      const slugPersonal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+      const dorsalPersonal=v=>String(v??'').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'');
+      const clavePersonal=j=>j&&slugPersonal(j.nombre)&&slugPersonal(j.categoria)&&/^\d{1,3}$/.test(dorsalPersonal(j.dorsal))?'jugador:'+slugPersonal(j.nombre)+':'+slugPersonal(j.categoria)+':'+dorsalPersonal(j.dorsal):'';
+      const claveActualPersonal=clavePersonal(jugadorAlta);
+      const docsPersonales=new Map(snap.docs.map(d=>[d.id,d]));
+      if(claveActualPersonal && !/directiva|entrenador|reserva|delegado|staff|tecnico/i.test(String(jugadorAlta?.rol||''))){
+        const [plantillaPersonal,historicosPersonales]=await Promise.all([db.collection('plantilla').select('nombre','categoria','dorsal').limit(1001).get(),db.collection('medallas_jugadores').where('playerKey','==',claveActualPersonal).limit(2001).get()]);
+        if(plantillaPersonal.size<=1000&&historicosPersonales.size<=2000&&plantillaPersonal.docs.filter(d=>clavePersonal(d.data())===claveActualPersonal).length===1){
+          for(const d of historicosPersonales.docs){const m=d.data();if(!m.jugadorId&&slugPersonal(m.jugadorNombre||m.nombre)===slugPersonal(jugadorAlta.nombre)&&categoriaConvocatoria(m.categoria)===categoriaConvocatoria(jugadorAlta.categoria)&&dorsalPersonal(m.dorsal)===dorsalPersonal(jugadorAlta.dorsal))docsPersonales.set(d.id,d);}
+        }
+      }
+      const hitosPersonales=new Set();
+      const registros = [...docsPersonales.values()].filter(d=>{const m=d.data();if(m.archivado||m.retirado||m.privado||m.visible===false||!m.medallaId)return false;const h=m.origen==='automatico'&&m.temporada?JSON.stringify([m.temporada,m.medallaId]):'';if(h&&hitosPersonales.has(h))return false;if(h)hitosPersonales.add(h);return true;}).map(d=>{const m=d.data();return {id:d.id,medallaId:m.medallaId||'',motivo:m.motivo||'',categoria:m.categoria||'',temporada:m.temporada||'',fecha:m.fecha||'',jugadorNombre:m.jugadorNombre||'',acreditadoManual:m.origen==='manual'&&Boolean(m.concedidoPorPerfil),alcance:m.alcance||'',periodo:m.periodo||'',codActa:m.codActa||'',fechaPartido:m.fechaPartido||'',jornada:m.jornada||'',rival:m.rival||''};});
       const altaClub = fichaAlta.exists && !/directiva|entrenador|reserva|delegado|staff|tecnico/i.test(String(jugadorAlta?.rol||'')) && Object.values(CATEGORIAS_RETOS).some(c=>categoriaConvocatoria(c)===categoriaConvocatoria(jugadorAlta?.categoria));
       return res.status(200).json({ok:true,vinculado:true,jugadorId,registros,altaClub});
     }
