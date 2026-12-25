@@ -12,3 +12,6 @@ test('admite inicial de apellido',()=>assert.equal(compatible('Rosa G.','Rosa Ga
 test('rechaza otro nombre',()=>assert.equal(compatible('Sara G.','Rosa García López'),false));
 test('rechaza iniciales sin nombre completo',()=>assert.equal(compatible('R G','Rosa García'),false));
 test('detecta abreviatura ambigua',()=>assert.equal(['Rosa García','Rosa Gómez'].filter(n=>compatible('Rosa G.',n)).length,2));
+
+test('rechaza apellido incompatible',()=>assert.equal(compatible('Rosa Pérez','Rosa García López'),false));
+test('admite espacios y puntuación',()=>assert.equal(compatible('  Rosa   G.  ','Rosa García López'),true));
