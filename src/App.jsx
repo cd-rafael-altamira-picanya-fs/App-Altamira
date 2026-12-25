@@ -13835,7 +13835,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     {(() => {
  const origen={...j,categoria:j.categoria||categoriaActiva};
  const ficha=resolverIdentidadJugador(origen,plantilla,normalizarCategoria).jugador;
- const acta={...origen,id:'acta:'+tokensIdentidad(j.nombre).sort().join(' '),soloActa:true};
+ const acta={...origen,id:'acta:'+JSON.stringify([normalizarCategoria(origen.categoria),normalizarDorsal(origen.dorsal),tokensIdentidad(j.nombre).sort()]),soloActa:true};
  return renderFichaCompartida(ficha?{...ficha,actaOrigen:acta}:acta);
  })()}
                   </div>
