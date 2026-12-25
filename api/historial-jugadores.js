@@ -1681,6 +1681,7 @@ export default async function handler(req, res) {
       if (nuevas.length) await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'crear_medallas_automaticas', resource:'medallas_jugadores', resourceId:String(nuevas.length) });
       return res.status(200).json({
         ok: true, nuevas: nuevas.length, nuevasGoles, golesOficialesObjetivo,
+        ...(objetivo ? {reconocimientosNuevos:nuevas.map(({creadoEn,...premio})=>premio)} : {}),
         totalCalculadas: grupos.size, jugadoresGolesCalculados: jugadoresGolesUnicos.size
       });
     }
