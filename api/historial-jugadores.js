@@ -1615,6 +1615,13 @@ export default async function handler(req, res) {
         resumenGolesValidado.push({ jugadorId, playerKey, goles });
       }
       // Nunca acreditar goles a partir de un total enviado por el cliente.
+      // La consulta individual no depende de que el cliente haya calculado goles.
+      if (objetivo && !jugadoresGolesUnicos.has(objetivo)) {
+        const jugador = jugadoresPorId.get(objetivo);
+        if (!jugador || !jugadoresPorClave.get(jugador.clave)) return res.status(409).json({error:'Identidad deportiva ambigua.'});
+        resumenGolesValidado.push({jugadorId:objetivo,playerKey:jugador.clave});
+        jugadoresGolesUnicos.add(objetivo);
+      }
       const partidosPremios = resumenGolesValidado.length ? await db.collection('partidos').limit(1001).get() : null;
       if (partidosPremios && partidosPremios.size > 1000) return res.status(409).json({error:'El historial de actas supera el límite seguro de revisión.'});
       const hoyPremios = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
