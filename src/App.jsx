@@ -10640,9 +10640,10 @@ export default function App() {
                       {(() => {
                         const registros=[...(medallasDatos.registros||[]),...(medallasDatos.automaticas||[])];
                         const vistos=new Set();
+                        const fichaVinculada=j.soloActa?resolverIdentidadJugador(j,plantilla,normalizarCategoria).jugador:j;
                         const premios=registros.filter(m=>{
                           if(!m||m.archivado||m.retirado||m.privado||m.visible===false||!m.medallaId||!j.id)return false;
-                          const fichaVinculada=j.soloActa?resolverIdentidadJugador(j,plantilla,normalizarCategoria).jugador:j;
+                          
                           const identidadDirecta=Boolean(fichaVinculada&&(String(m.jugadorId||'')===String(fichaVinculada.id)||(m.playerKey&&String(m.playerKey)===obtenerClaveUnicaPerfil(fichaVinculada)&&plantilla.filter(p=>obtenerClaveUnicaPerfil(p)===m.playerKey).length===1)));
                           const origenPremio={nombre:m.jugadorNombre||m.nombre,categoria:m.categoria,dorsal:m.dorsal,jugadorId:m.jugadorId};
                           const vinculo=resolverIdentidadJugador(origenPremio,plantilla,normalizarCategoria).jugador;
@@ -10650,7 +10651,7 @@ export default function App() {
                           const nombre=nombreNormal(j.actaOrigen?.nombre||j.nombre);
                           const categoria=normalizarCategoria(j.categoria);
                           const coincidencias=plantilla.filter(p=>nombreNormal(p.nombre)===nombre&&normalizarCategoria(p.categoria)===categoria);
-                          const identidadHistorica=nombre.split(' ').length>=2&&categoria&&nombreNormal(m.jugadorNombre||m.nombre)===nombre&&normalizarCategoria(m.categoria)===categoria&&coincidencias.length<=1&&(!m.dorsal||!j.dorsal||normalizarDorsal(m.dorsal)===normalizarDorsal(j.dorsal))&&(!vinculo||j.soloActa||String(vinculo.id)===String(j.id));
+                          const identidadHistorica=nombre.split(' ').length>=2&&categoria&&nombreNormal(m.jugadorNombre||m.nombre)===nombre&&normalizarCategoria(m.categoria)===categoria&&coincidencias.length<=1&&(!m.dorsal||!j.dorsal||normalizarDorsal(m.dorsal)===normalizarDorsal(j.dorsal))&&(!vinculo||(fichaVinculada&&String(vinculo.id)===String(fichaVinculada.id)));
                           if(!identidadDirecta&&!identidadHistorica&&(j.soloActa||!vinculo||String(vinculo.id)!==String(j.id)))return false;
                           const clave=String(m.id||[m.medallaId,m.temporada,m.fecha].join('|'));
                           if(vistos.has(clave))return false;
