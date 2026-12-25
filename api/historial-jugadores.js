@@ -1504,8 +1504,9 @@ export default async function handler(req, res) {
         const p=doc.data(), acta=String(p.codActa||'');
         if(categoriaConvocatoria(p?.categoria)!==categoriaConvocatoria(categoria))continue;
         if(!acta)continue;
-        if(evidencias.has(acta))repetidas.add(acta);
-        evidencias.set(acta,extraerEvidenciaRecord(p,cat,temporada,hoy,{nombre,categoria,dorsal}));
+        const evidencia=extraerEvidenciaRecord(p,cat,temporada,hoy,{nombre,categoria,dorsal});
+        if(evidencias.has(acta)&&JSON.stringify(evidencias.get(acta))!==JSON.stringify(evidencia))repetidas.add(acta);
+        evidencias.set(acta,evidencia);
       }
       const validas=[...evidencias].filter(([a,e])=>!repetidas.has(a)&&Number.isInteger(e?.goles));
       const goles=validas.reduce((n,[,e])=>n+e.goles,0);
