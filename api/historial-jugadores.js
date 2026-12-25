@@ -1174,14 +1174,16 @@ export default async function handler(req, res) {
         const slug = v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
         const clave = j=>slug(j.nombre)&&slug(j.categoria)?'jugador:'+slug(j.nombre)+':'+slug(j.categoria)+':'+(String(j.dorsal||'').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'')||'sin_dorsal'):'';
         const claveActual=clave(jugador);
-        const plantilla=claveActual?await db.collection('plantilla').select('nombre','categoria','dorsal','rol').limit(1001).get():{docs:[],size:0};
+        const anteriores=claveActual?await db.collection('medallas_jugadores').where('playerKey','==',claveActual).limit(2001).get():{docs:[],size:0};
+        if(anteriores.size>2000)return res.status(409).json({error:'Se requiere paginación de reconocimientos históricos.'});
+        const requiereVinculo=anteriores.docs.some(d=>String(d.data().jugadorId||'').trim()!==jugadorId);
+        const plantilla=requiereVinculo?await db.collection('plantilla').select('nombre','categoria','dorsal','rol').limit(1001).get():{docs:[],size:0};
         const docs=new Map(snap.docs.map(d=>[d.id,d]));
         const idsActivos=new Set(plantilla.docs.map(d=>d.id));
         const mismaCategoria=plantilla.docs.filter(p=>slug(p.data().categoria)===slug(jugador.categoria)).map(p=>p.data().nombre);
         const coincidenciasHistoricas=new Map();
         if(claveActual&&plantilla.size<=1000&&plantilla.docs.filter(d=>clave(d.data())===claveActual).length===1){
-          const anteriores=await db.collection('medallas_jugadores').where('playerKey','==',claveActual).limit(2001).get();
-          if(anteriores.size>2000)return res.status(409).json({error:'Se requiere paginación de reconocimientos históricos.'});
+          
           for(const d of anteriores.docs){
             const id=String(d.data().jugadorId||'').trim();
             const m=d.data();
