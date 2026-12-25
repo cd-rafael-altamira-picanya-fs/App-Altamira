@@ -1169,12 +1169,16 @@ export default async function handler(req, res) {
         if (!ficha.exists) return res.status(404).json({error:'Ficha deportiva no disponible.'});
         const jugador = ficha.data();
         if (/directiva|entrenador|reserva|delegado|staff|tecnico/i.test(String(jugador.rol||''))) return res.status(400).json({error:'Selecciona una ficha deportiva.'});
-        const snap = await db.collection('medallas_jugadores').where('jugadorId','==',jugadorId).limit(2001).get();
-        if (snap.size > 2000) return res.status(409).json({error:'Se requiere paginación de reconocimientos.'});
+        
+        
         const slug = v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
         const clave = j=>slug(j.nombre)&&slug(j.categoria)?'jugador:'+slug(j.nombre)+':'+slug(j.categoria)+':'+(String(j.dorsal||'').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'')||'sin_dorsal'):'';
         const claveActual=clave(jugador);
-        const anteriores=claveActual?await db.collection('medallas_jugadores').where('playerKey','==',claveActual).limit(2001).get():{docs:[],size:0};
+        const [snap,anteriores]=await Promise.all([
+          db.collection('medallas_jugadores').where('jugadorId','==',jugadorId).limit(2001).get(),
+          claveActual?db.collection('medallas_jugadores').where('playerKey','==',claveActual).limit(2001).get():Promise.resolve({docs:[],size:0})
+        ]);
+        if(snap.size>2000)return res.status(409).json({error:'Se requiere paginación de reconocimientos.'});
         if(anteriores.size>2000)return res.status(409).json({error:'Se requiere paginación de reconocimientos históricos.'});
         const requiereVinculo=anteriores.docs.some(d=>{
           const m=d.data();
