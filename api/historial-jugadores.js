@@ -1558,6 +1558,7 @@ export default async function handler(req, res) {
       for(const doc of guardados.docs){
         const p=doc.data();
         if(p.temporada!==temporada)continue;
+        if(typeof p.medallaId!=='string'||!p.medallaId.trim())continue;
         const previo=porHito.get(p.medallaId);
         const oculto=p.archivado||p.retirado||p.privado||p.visible===false;
         porHito.set(p.medallaId,{id:doc.id,origen:p.origen||'manual',oculto:Boolean(oculto||previo?.oculto)});
