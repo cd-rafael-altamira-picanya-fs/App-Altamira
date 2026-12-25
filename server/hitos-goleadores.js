@@ -71,3 +71,17 @@ export function dorsalGoleadorNormalizado(valor) {
   const texto=String(valor??'').trim().replace(/^#/,'').trim();
   return /^\d{1,3}$/.test(texto)?String(Number(texto)):'';
 }
+
+
+// Resolver únicamente coincidencias inequívocas de nombre y dorsal oficial.
+export function vincularGoleadorAlineacion(gol, candidatos) {
+  const nombre=nombreGoleadorNormalizado(gol?.nombre), dorsal=dorsalGoleadorNormalizado(gol?.dorsal);
+  if(!nombre)return null;
+  const compatibles=(candidatos||[]).filter(p=>{
+    const d=dorsalGoleadorNormalizado(p.dorsal);
+    return d!==''&&(!dorsal||d===dorsal)&&nombreAbreviadoCompatible(gol.nombre,p.nombre);
+  });
+  const exactos=compatibles.filter(p=>nombreGoleadorNormalizado(p.nombre)===nombre);
+  const seleccion=exactos.length?exactos:compatibles;
+  return seleccion.length===1?seleccion[0]:null;
+}
