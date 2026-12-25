@@ -1561,7 +1561,7 @@ export default async function handler(req, res) {
         if(typeof p.medallaId!=='string'||!p.medallaId.trim())continue;
         const previo=porHito.get(p.medallaId);
         const oculto=p.archivado||p.retirado||p.privado||p.visible===false;
-        porHito.set(p.medallaId,{id:doc.id,origen:p.origen||'manual',oculto:Boolean(oculto||previo?.oculto)});
+        porHito.set(p.medallaId,{id:previo?.id||doc.id,origen:previo?.origen||p.origen||'manual',oculto:Boolean(oculto||previo?.oculto)});
       }
       let disponibles=reconocimientos.filter(m=>!porHito.get(m.medallaId)?.oculto).map(m=>({...m,id:porHito.get(m.medallaId)?.id||m.id,origen:porHito.get(m.medallaId)?.origen||m.origen}));
       // Escritura explícita, solo en pruebas y únicamente para méritos acreditados.
