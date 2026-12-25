@@ -1684,7 +1684,8 @@ export default async function handler(req, res) {
         ...(objetivo ? {reconocimientosNuevos:[
           ...medallasSnap.docs.map(d=>({...d.data(),id:d.id})).filter(p=>{
             const id=String(p.jugadorId||''), clave=String(p.playerKey||'');
-            return (id===objetivo||(!id&&clave===claveObjetivo))&&(!clave||clave===claveObjetivo);
+            // El identificador estable prevalece sobre claves antiguas por cambios de dorsal.
+            return id ? id===objetivo : Boolean(claveObjetivo&&clave===claveObjetivo);
           }),
           ...nuevas.map(({creadoEn,...premio})=>premio)
         ]} : {}),
