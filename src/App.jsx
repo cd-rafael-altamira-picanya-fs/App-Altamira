@@ -10621,7 +10621,7 @@ export default function App() {
                             if(!respuesta.ok||!datos.ok||!Array.isArray(datos.reconocimientos)||(soloPremiosGuardados&&datos.soloPremiosGuardados!==true))throw Error(datos.error||'No se pudieron recuperar los reconocimientos de Premios.');
                             const idsConsultaIndividual=new Set();
                             const nuevas=datos.reconocimientos.filter(m=>{
-                              if(!m||!m.id||!m.playerKey||!m.medallaId||m.archivado||m.retirado||m.privado||m.visible===false)return false;
+                              if(!m||!m.id||!m.playerKey||typeof m.medallaId!=='string'||!m.medallaId.trim()||m.archivado||m.retirado||m.privado||m.visible===false)return false;
                               const id=String(m.id);
                               if(idsConsultaIndividual.has(id))return false;
                               idsConsultaIndividual.add(id);
