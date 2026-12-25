@@ -1252,6 +1252,7 @@ export default async function handler(req, res) {
           for(const k of ['id','medallaId','jugadorId','jugadorNombre','nombre','playerKey','categoria','temporada','fecha','origen','titulo','alcance','periodo','codActa','fechaPartido','jornada','rival','soloLectura']){
             if(typeof m[k]==='string'||typeof m[k]==='boolean')salida[k]=m[k];
           }
+          if(typeof m.dorsal==='string'||Number.isInteger(m.dorsal))salida.dorsal=String(m.dorsal);
           salida.archivado=false;
           salida.acreditadoManual=m.origen==='manual'&&Boolean(m.concedidoPorPerfil);
           salida.motivoAcreditado=typeof m.motivo==='string'&&m.motivo.trim().length>=5;
