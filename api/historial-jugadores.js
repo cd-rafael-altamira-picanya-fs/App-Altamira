@@ -1527,6 +1527,7 @@ export default async function handler(req, res) {
       }
 
       const existentes = new Set(medallasSnap.docs.map(d => d.id));
+      // Mantener la comprobación global de IDs deterministas, pero no atribuir claves contradictorias a otro jugador.
       const premiosPorJugador = new Set();
       for (const doc of medallasSnap.docs) {
         const premio = doc.data() || {};
@@ -1537,8 +1538,9 @@ export default async function handler(req, res) {
         const porId = jugadoresPorId.get(String(premio.jugadorId || ''));
         const porClave = jugadoresPorClave.get(String(premio.playerKey || ''));
         if (objetivo && String(premio.jugadorId||'')!==objetivo && String(premio.playerKey||'')!==claveObjetivo && porId?.id!==objetivo && porClave?.id!==objetivo) continue;
-        const vinculo = porId && porClave && porId.id !== porClave.id ? null : (porId || porClave);
-        for (const identidad of [premio.jugadorId, premio.playerKey, vinculo?.id, vinculo?.clave || (vinculo && jugadoresPorId.get(vinculo.id)?.clave)]) {
+        const conflicto = Boolean(porId && porClave && porId.id !== porClave.id);
+        const vinculo = conflicto ? porId : (porId || porClave);
+        for (const identidad of [premio.jugadorId, conflicto ? '' : premio.playerKey, vinculo?.id, vinculo?.clave || (vinculo && jugadoresPorId.get(vinculo.id)?.clave)]) {
           if (identidad) premiosPorJugador.add([String(identidad), temporada, medallaId].join('::'));
         }
       }
