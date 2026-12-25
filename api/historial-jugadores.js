@@ -1499,7 +1499,19 @@ export default async function handler(req, res) {
         m.playerKey=playerKey;
         m.id='auto-ffcv-'+createHash('sha256').update(JSON.stringify([playerKey,temporada,m.medallaId])).digest('hex').slice(0,32);
       }
-      return res.status(200).json({ok:true,goles,actas:validas.length,temporada,hitos,reconocimientos,soloConsulta:true});
+      // Recuperar reconocimientos existentes por identidad deportiva, sin consultar la galería.
+      const guardados=await db.collection('medallas_jugadores').where('playerKey','==',playerKey).limit(201).get();
+      if(guardados.size>200)return res.status(409).json({error:'Demasiados reconocimientos para esta identidad deportiva.'});
+      const porHito=new Map();
+      for(const doc of guardados.docs){
+        const p=doc.data();
+        if(p.origen!=='automatico'||p.temporada!==temporada)continue;
+        const previo=porHito.get(p.medallaId);
+        const oculto=p.archivado||p.retirado||p.privado||p.visible===false;
+        porHito.set(p.medallaId,{id:doc.id,oculto:Boolean(oculto||previo?.oculto)});
+      }
+      const disponibles=reconocimientos.filter(m=>!porHito.get(m.medallaId)?.oculto).map(m=>({...m,id:porHito.get(m.medallaId)?.id||m.id}));
+      return res.status(200).json({ok:true,goles,actas:validas.length,temporada,hitos,reconocimientos:disponibles,soloConsulta:true});
     }
 
     if (req.method === 'POST' && req.body?.action === 'actualizar-medallas-automaticas') {
