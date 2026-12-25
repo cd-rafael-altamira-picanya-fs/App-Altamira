@@ -1184,7 +1184,12 @@ export default async function handler(req, res) {
             const m=d.data();
             const nombreHistorico=slug(m.jugadorNombre||m.nombre);
             const identidadCompatible=nombreHistorico===slug(jugador.nombre)&&slug(m.categoria)===slug(jugador.categoria);
-            if(id===jugadorId||(!id&&identidadCompatible)||(id&&identidadCompatible&&!plantilla.docs.some(p=>p.id===id)))docs.set(d.id,d);
+            const compatible=(abreviado,completo)=>{
+              const a=slug(abreviado).split('_').filter(Boolean),b=slug(completo).split('_').filter(Boolean);
+              return a.length>=2&&a.length===b.length&&a.every((t,i)=>t===b[i]||(t.length===1&&b[i].startsWith(t)));
+            };
+            const nombreCompatible=identidadCompatible||(slug(m.categoria)===slug(jugador.categoria)&&compatible(m.jugadorNombre||m.nombre,jugador.nombre)&&plantilla.docs.filter(p=>slug(p.data().categoria)===slug(jugador.categoria)&&compatible(m.jugadorNombre||m.nombre,p.data().nombre)).length===1);
+            if(id===jugadorId||(!id&&nombreCompatible)||(id&&nombreCompatible&&!plantilla.docs.some(p=>p.id===id)))docs.set(d.id,d);
           }
         }
         const registros = [...docs.values()].map(d=>({...d.data(),id:d.id,jugadorId})).filter(m=>!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false).map(m=>{
