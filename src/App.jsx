@@ -7364,7 +7364,7 @@ export default function App() {
     const silencioso = Boolean(opciones.silencioso);
     const objetivo = opciones.jugador || null;
     if(objetivo?.soloActa){setMedallasError('Ficha pendiente de vinculación con la plantilla.');return;}
-    if (!auth.currentUser) return;
+    if (!auth.currentUser) return 'Sesión caducada. Vuelve a iniciar sesión para consultar los reconocimientos.';
     setGuardandoMedalla(true);
     if (!silencioso) setMedallasError('');
     try {
@@ -7411,7 +7411,7 @@ export default function App() {
       if (nuevosPremiosGoles) resumenLogros.push(nuevosPremiosGoles + ' premio(s) por goles oficiales');
       if (nuevosOtrosLogros) resumenLogros.push(nuevosOtrosLogros + ' otro(s) logro(s) automático(s)');
       const detalleOficial = objetivo && Number.isInteger(data.golesOficialesObjetivo) ? ' Goles oficiales comprobados: '+data.golesOficialesObjetivo+'.' : '';
-      const detalleRecuperados = objetivo && Array.isArray(data.reconocimientosNuevos) ? ' Reconocimientos activos recuperados: '+new Set(data.reconocimientosNuevos.filter(p=>p.medallaId&&!p.archivado&&!p.retirado&&!p.privado&&p.visible!==false).map(p=>p.origen==='automatico'&&p.temporada?['auto',p.medallaId,p.temporada].join('|'):String(p.id||[p.medallaId,p.temporada,p.fecha].join('|')))).size+'.' : '';
+      const detalleRecuperados = objetivo && Array.isArray(data.reconocimientosNuevos) ? ' Reconocimientos activos recuperados del servidor: '+new Set(data.reconocimientosNuevos.filter(p=>p.medallaId&&!p.archivado&&!p.retirado&&!p.privado&&p.visible!==false).map(p=>p.origen==='automatico'&&p.temporada?['auto',p.medallaId,p.temporada].join('|'):String(p.id||[p.medallaId,p.temporada,p.fecha].join('|')))).size+'.' : '';
       const mensajeResultado=(resumenLogros.length ? 'Se han concedido: '+resumenLogros.join(' y ')+'.' : 'Los logros automáticos están actualizados. No hay nuevos objetivos alcanzados.')+detalleOficial+detalleRecuperados;
       if(!silencioso)setMedallasError(mensajeResultado);
       return mensajeResultado;
