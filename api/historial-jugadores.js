@@ -1653,7 +1653,7 @@ export default async function handler(req, res) {
           if (categoriaConvocatoria(p?.categoria)!==categoriaJugadorPremios) continue;
           const acta = String(p?.codActa || '').trim();
           if (!acta) continue;
-          if (evidencias.has(acta)) repetidas.add(acta);
+          if (evidencias.has(acta)) { repetidas.add(acta); continue; }
           const evidencia = extraerEvidenciaRecord(p,categoriaActa,temporadaActual,hoyPremios,jugador);
           evidencias.set(acta,evidencia);
         }
