@@ -1,7 +1,7 @@
 import { vincularGoleadorAlineacion, nombreAbreviadoCompatible, dorsalGoleadorNormalizado } from './hitos-goleadores.js';
 import {categoriaConvocatoria,convocatoriaCompatible} from './convocatorias.js';
 import {CATEGORIAS_RETOS,fechaReto,temporadaReto} from './retos-altamira.js';
-import {golesCoincidenMarcadorFfcv} from '../src/actas-ffcv.js';
+import {golesParaEstadisticas} from '../src/estadisticas-ffcv.js';
 
 const normal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).sort().join(' ');
 const dorsal=v=>String(v??'').trim().replace(/^0+(?=\d)/,'');
@@ -20,13 +20,14 @@ export function extraerEvidenciaRecord(p,categoria,temporada,hoy,jugador=null){
  const equipo=lado==='local'?p.actaLocal:p.actaVisitante;
  const titulares=Array.isArray(equipo?.titulares)?equipo.titulares:[],suplentes=Array.isArray(equipo?.suplentes)?equipo.suplentes:[];
  const alineacion=[...titulares,...suplentes];
+ const golesValidados=golesParaEstadisticas(p);
  const candidatos=alineacion.filter(f=>nombreAbreviadoCompatible(f?.nombre,jugador.nombre)&&dorsalGoleadorNormalizado(f?.dorsal)===dorsalGoleadorNormalizado(numero));
  if(candidatos.length>1)return null;
  // Sin alineación vinculada, solo aceptar goleadores con nombre completo exacto y dorsal explícito.
  if(!candidatos.length){
   if(alineacion.some(f=>nombreAbreviadoCompatible(f?.nombre,jugador.nombre)||dorsalGoleadorNormalizado(f?.dorsal)===dorsalGoleadorNormalizado(numero)))return null;
-  if(!Array.isArray(p.goleadores?.local)||!Array.isArray(p.goleadores?.visitante)||!golesCoincidenMarcadorFfcv(p.goleadores,p.resultado))return null;
-  const propios=p.goleadores[lado].filter(g=>g&&!g.ownGoal&&normal(g.nombre)===nombre&&dorsalGoleadorNormalizado(g.dorsal)===dorsalGoleadorNormalizado(numero));
+  if(!golesValidados)return null;
+  const propios=golesValidados[lado].filter(g=>g&&!g.ownGoal&&normal(g.nombre)===nombre&&dorsalGoleadorNormalizado(g.dorsal)===dorsalGoleadorNormalizado(numero));
   if(propios.length!==1)return null;
   const marcas=String(propios[0].minutos||'').split(',').map(m=>m.trim().replace(/['’′\s]/g,'')).filter(Boolean);
   if(marcas.length&&(!marcas.every(m=>/^\d{1,3}$/.test(m)&&Number(m)<=120)||new Set(marcas.map(Number)).size!==marcas.length))return null;
@@ -34,9 +35,9 @@ export function extraerEvidenciaRecord(p,categoria,temporada,hoy,jugador=null){
  }
  const ficha=candidatos[0],participacion=ficha.participacion==='confirmada'||(titulares.includes(ficha)&&ficha.participacion!=='no_disputada')?'confirmada':ficha.participacion==='no_disputada'?'no_disputada':'no_consta';
  let goles=null;
- if(Array.isArray(p.goleadores?.local)&&Array.isArray(p.goleadores?.visitante)&&['local','visitante'].every(l=>p.goleadores[l].every(g=>g&&typeof g==='object'&&normal(g.nombre)))&&golesCoincidenMarcadorFfcv(p.goleadores,p.resultado)){
-  const propios=p.goleadores[lado].filter(g=>g&&!g.ownGoal&&vincularGoleadorAlineacion(g,alineacion)===ficha);
-  const ambiguos=p.goleadores[lado].some(g=>g&&!g.ownGoal&&nombreAbreviadoCompatible(g.nombre,ficha.nombre)&&!vincularGoleadorAlineacion(g,alineacion));
+ if(golesValidados){
+  const propios=golesValidados[lado].filter(g=>g&&!g.ownGoal&&vincularGoleadorAlineacion(g,alineacion)===ficha);
+  const ambiguos=golesValidados[lado].some(g=>g&&!g.ownGoal&&nombreAbreviadoCompatible(g.nombre,ficha.nombre)&&!vincularGoleadorAlineacion(g,alineacion));
   if(ambiguos)return {...base,participacion,goles:null};
   const marcas=propios.flatMap(g=>String(g.minutos||'').split(',').map(m=>m.trim().replace(/['’′\s]/g,'')).filter(Boolean));
   if(!propios.length)goles=0;
