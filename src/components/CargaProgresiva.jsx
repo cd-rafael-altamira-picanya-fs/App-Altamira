@@ -19,7 +19,7 @@ function ImagenProgresivaInterna({src,alt='',width,height,prioritaria=false,fit=
  const dimensionesValidas=Number.isFinite(Number(width))&&Number.isFinite(Number(height))&&Number(width)>0&&Number(height)>0;
  const visible=valida && fallida!==src;
  return <div style={{position:'relative',width:'100%',aspectRatio:dimensionesValidas?Number(width)+'/'+Number(height):'4/3',background:'#142740',borderRadius:8,overflow:'hidden'}}>
-  {(!visible || cargada!==src) && <div aria-hidden={visible} style={{position:'absolute',inset:0,display:'grid',placeItems:'center',color:'#fff'}}>{visible?'Cargando imagen…':'Imagen no disponible'}</div>}
-  {visible && <img src={src} alt={alt} width={width} height={height} loading={prioritaria?'eager':'lazy'} fetchPriority={prioritaria?'high':'auto'} decoding="async" referrerPolicy="no-referrer" onLoad={()=>setCargada(src)} onError={()=>setFallida(src)} style={{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:fit,opacity:cargada===src?1:0}}/>}
+  {(!visible || cargada!==src) && <div aria-hidden={visible} style={{position:'absolute',inset:0,display:'grid',placeItems:'center',color:'#fff'}}>{visible?'Cargando imagen…':(alt?`Imagen no disponible: ${alt}`:'Imagen no disponible')}</div>}
+  {visible && <img src={src} alt={alt} width={dimensionesValidas?Number(width):undefined} height={dimensionesValidas?Number(height):undefined} loading={prioritaria?'eager':'lazy'} fetchPriority={prioritaria?'high':'auto'} decoding="async" referrerPolicy="no-referrer" onLoad={()=>setCargada(src)} onError={()=>setFallida(src)} style={{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:fit,opacity:cargada===src?1:0}}/>}
  </div>;
 }
