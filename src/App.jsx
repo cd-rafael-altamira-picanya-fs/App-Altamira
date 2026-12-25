@@ -7396,9 +7396,10 @@ export default function App() {
       }
       if (objetivo && Array.isArray(data.reconocimientosNuevos)) {
         const claveObjetivo = obtenerClaveUnicaPerfil(objetivo);
-        const nuevas = data.reconocimientosNuevos.filter(p=>p.id&&(String(p.jugadorId||'')===String(objetivo.id)||(!p.jugadorId&&claveObjetivo&&p.playerKey===claveObjetivo))).map(p=>({...p,jugadorId:String(objetivo.id)}));
+        const claveObjetivoUnica = Boolean(claveObjetivo && plantilla.filter(p=>obtenerClaveUnicaPerfil(p)===claveObjetivo).length===1);
+        const nuevas = data.reconocimientosNuevos.filter(p=>p?.id&&p.medallaId&&!p.archivado&&!p.retirado&&!p.privado&&p.visible!==false&&(String(p.jugadorId||'')===String(objetivo.id)||(!p.jugadorId&&claveObjetivoUnica&&p.playerKey===claveObjetivo))).map(p=>({...p,jugadorId:String(objetivo.id)}));
         setMedallasDatos(prev=>{
-          const esObjetivo = p => String(p.jugadorId||'')===String(objetivo.id)||(!p.jugadorId&&claveObjetivo&&p.playerKey===claveObjetivo);
+          const esObjetivo = p => String(p.jugadorId||'')===String(objetivo.id)||(!p.jugadorId&&claveObjetivoUnica&&p.playerKey===claveObjetivo);
           const combinar = (lista, premios) => [...new Map([...(lista||[]).filter(p=>!esObjetivo(p)),...premios].map(p=>[p.id,p])).values()];
           return {...prev,registros:combinar(prev.registros,nuevas),automaticas:combinar(prev.automaticas,nuevas.filter(p=>p.origen==='automatico'))};
         });
