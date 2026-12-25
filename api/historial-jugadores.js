@@ -1528,7 +1528,7 @@ export default async function handler(req, res) {
       const snap=await db.collection('partidos').where('estado','in',['jugado','jugados']).limit(1001).get();
       if(snap.size>1000)return res.status(409).json({error:'Historial demasiado amplio para comprobarlo de forma segura.'});
       const evidencias=new Map(), repetidas=new Set();
-      const partidosCategoria=snap.docs.map(doc=>doc.data()).filter(p=>categoriaConvocatoria(p?.categoria)===categoriaConvocatoria(categoria)||(cat==='valenta'&&categoriaConvocatoria(p?.categoria)==='copa valenta|f'));
+      const partidosCategoria=snap.docs.map(doc=>doc.data()).filter(p=>{const fecha=fechaReto(p?.fecha||p?.fechaPartido||p?.fechaISO);return fecha&&fecha<=hoy&&temporadaReto(fecha)===temporada&&(categoriaConvocatoria(p?.categoria)===categoriaConvocatoria(categoria)||(cat==='valenta'&&categoriaConvocatoria(p?.categoria)==='copa valenta|f'));});
       const actasCalendario=new Set(partidosCategoria.map(p=>String(p?.codActa||'').trim()).filter(id=>/^\d{1,20}$/.test(id)));
       const firmaEvidencia=e=>e?JSON.stringify([e.fecha,e.gf,e.gc,e.participacion,e.goles]):'null';
       for(const p of partidosCategoria){
