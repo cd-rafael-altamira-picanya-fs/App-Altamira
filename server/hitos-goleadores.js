@@ -25,3 +25,11 @@ export function ladoAltamiraEvidencia(evidencia) {
   const visitante = esClub(evidencia?.equiposOficiales?.visitante);
   return local === visitante ? null : local ? 'local' : 'visitante';
 }
+
+
+// Extraer exclusivamente los goles propios del lado acreditado.
+export function golesAltamiraEvidencia(evidencia) {
+  const lado = ladoAltamiraEvidencia(evidencia);
+  if (!lado || !Array.isArray(evidencia?.goleadores?.[lado])) return [];
+  return evidencia.goleadores[lado].filter(g=>g && typeof g.nombre==='string' && g.nombre.trim() && !g.ownGoal);
+}
