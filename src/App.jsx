@@ -10612,12 +10612,12 @@ export default function App() {
                             const token=await auth.currentUser.getIdToken();
                             const origen=j.actaOrigen||j;
                             const dorsal=String(origen.dorsal??j.dorsal??'').trim().replace(/^#/,'');
-                            const respuesta=await fetch('/api/historial-jugadores',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'comprobar-meritos-acta',nombre:origen.nombre||j.nombre,categoria:j.categoria,dorsal})});
+                            const respuesta=await fetch('/api/historial-jugadores',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'comprobar-meritos-acta',nombre:origen.nombre||j.nombre,categoria:j.categoria,dorsal,guardar:true})});
                             const datos=await respuesta.json();
                             if(!respuesta.ok||!datos.ok||!Array.isArray(datos.reconocimientos))throw Error(datos.error||'No se pudieron acreditar los méritos federativos.');
                             const nuevas=datos.reconocimientos.filter(m=>m.id&&m.playerKey&&m.medallaId).map(m=>({...m,jugadorId:clave,soloLectura:true}));
                             setMedallasDatos(prev=>({...prev,automaticas:[...(prev.automaticas||[]).filter(m=>!(m.soloLectura===true&&String(m.jugadorId)===clave&&(/^(acta\||auto-ffcv-)/.test(String(m.id||''))))),...nuevas]}));
-                            publicar(false,'Goles oficiales acreditados: '+datos.goles+'. Medallas disponibles: '+nuevas.length+'. Consulta individual, sin modificar registros.');
+                            publicar(false,'Goles oficiales acreditados: '+datos.goles+'. Medallas disponibles: '+nuevas.length+'. Nuevas medallas guardadas: '+(Number(datos.nuevas)||0)+'. Consulta individual.');
                             return;
                           }
                           if(['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))){
