@@ -10618,7 +10618,7 @@ export default function App() {
                             const limiteFederativo=setTimeout(()=>controladorFederativo.abort(),20000);
                             const respuesta=await fetch('/api/historial-jugadores',{method:'POST',signal:controladorFederativo.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'comprobar-meritos-acta',nombre:origen.nombre||j.nombre,categoria:j.categoria,dorsal,guardar:puedeGuardar,soloPremiosGuardados})}).catch(error=>{clearTimeout(limiteFederativo);if(error.name==='AbortError')throw new Error('La consulta individual ha superado 20 segundos. Puedes volver a intentarlo.');throw error;});
                             const datos=await respuesta.json().catch(error=>{if(error.name==='AbortError')throw new Error('La consulta individual ha superado 20 segundos. Puedes volver a intentarlo.');throw error;}).finally(()=>clearTimeout(limiteFederativo));
-                            if(!respuesta.ok||!datos.ok||!Array.isArray(datos.reconocimientos))throw Error(datos.error||'No se pudieron acreditar los méritos federativos.');
+                            if(!respuesta.ok||!datos.ok||!Array.isArray(datos.reconocimientos)||(soloPremiosGuardados&&datos.soloPremiosGuardados!==true))throw Error(datos.error||'No se pudieron recuperar los reconocimientos de Premios.');
                             const idsConsultaIndividual=new Set();
                             const nuevas=datos.reconocimientos.filter(m=>{
                               if(!m||!m.id||!m.playerKey||!m.medallaId||m.archivado||m.retirado||m.privado||m.visible===false)return false;
