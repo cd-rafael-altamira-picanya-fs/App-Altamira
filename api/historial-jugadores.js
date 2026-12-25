@@ -1502,7 +1502,7 @@ export default async function handler(req, res) {
       const evidencias=new Map(), repetidas=new Set();
       for(const doc of snap.docs){
         const p=doc.data(), acta=String(p.codActa||'');
-        if(categoriaConvocatoria(p?.categoria)!==categoriaConvocatoria(categoria))continue;
+        if(categoriaConvocatoria(p?.categoria)!==categoriaConvocatoria(categoria)&&!(cat==='valenta'&&categoriaConvocatoria(p?.categoria)==='copa valenta|f'))continue;
         if(!acta)continue;
         const evidencia=extraerEvidenciaRecord(p,cat,temporada,hoy,{nombre,categoria,dorsal});
         if(evidencias.has(acta)&&JSON.stringify(evidencias.get(acta))!==JSON.stringify(evidencia))repetidas.add(acta);
