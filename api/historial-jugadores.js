@@ -1495,6 +1495,15 @@ export default async function handler(req, res) {
       const nombre=String(req.body?.nombre||'').trim(), categoria=String(req.body?.categoria||'').trim(), dorsal=String(req.body?.dorsal??'').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'');
       const cat=Object.keys(CATEGORIAS_RETOS).find(k=>categoriaConvocatoria(CATEGORIAS_RETOS[k])===categoriaConvocatoria(categoria));
       if(!cat||nombre.length>180||nombre.split(/\s+/).length<2||!/^\d{1,3}$/.test(dorsal))return res.status(400).json({error:'Identidad deportiva incompleta.'});
+      if(req.body?.soloPremiosGuardados===true){
+        if(guardar)return res.status(400).json({error:'Consulta de premios exclusivamente de lectura.'});
+        const slug=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+        const playerKey='jugador:'+slug(nombre)+':'+slug(CATEGORIAS_RETOS[cat])+':'+String(Number(dorsal));
+        const snap=await db.collection('medallas_jugadores').where('playerKey','==',playerKey).limit(201).get();
+        if(snap.size>200)return res.status(409).json({error:'Demasiados reconocimientos para esta identidad deportiva.'});
+        const reconocimientos=snap.docs.map(d=>({...d.data(),id:d.id})).filter(m=>!m.jugadorId&&typeof m.medallaId==='string'&&m.medallaId.trim()&&!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false).map(m=>Object.fromEntries(['id','medallaId','playerKey','jugadorNombre','nombre','categoria','dorsal','temporada','fecha','origen','titulo'].filter(k=>typeof m[k]==='string').map(k=>[k,m[k]])));
+        return res.status(200).json({ok:true,reconocimientos,soloConsulta:true,soloPremiosGuardados:true});
+      }
       const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
       const temporada=temporadaReto(hoy);
       const snap=await db.collection('partidos').where('estado','in',['jugado','jugados']).limit(1001).get();
