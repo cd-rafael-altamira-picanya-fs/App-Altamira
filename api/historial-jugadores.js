@@ -1508,10 +1508,10 @@ export default async function handler(req, res) {
       const validas=[...evidencias].filter(([a,e])=>!repetidas.has(a)&&Number.isInteger(e?.goles));
       const goles=validas.reduce((n,[,e])=>n+e.goles,0);
       const hitos=[1,5,10,15,20].filter(n=>goles>=n);
-      const reconocimientos=hitos.map(n=>({medallaId:n===1?'primer-gol':'goleador-'+n,temporada,origen:'automatico',jugadorNombre:nombre,categoria,dorsal,soloLectura:true,motivo:n===1?'Primer gol oficial acreditado mediante actas FFCV.':'Ha alcanzado '+n+' goles oficiales acreditados mediante actas FFCV.'}));
+      const reconocimientos=hitos.map(n=>({medallaId:n===1?'primer-gol':'goleador-'+n,temporada,origen:'automatico',jugadorNombre:nombre,categoria:CATEGORIAS_RETOS[cat],dorsal,soloLectura:true,motivo:n===1?'Primer gol oficial acreditado mediante actas FFCV.':'Ha alcanzado '+n+' goles oficiales acreditados mediante actas FFCV.'}));
       // Identidad estable independiente de la cuenta; no se escribe en Firestore desde esta consulta.
       const normalizarIdentidad=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
-      const playerKey='jugador:'+normalizarIdentidad(nombre)+':'+normalizarIdentidad(categoria)+':'+String(Number(dorsal));
+      const playerKey='jugador:'+normalizarIdentidad(nombre)+':'+normalizarIdentidad(CATEGORIAS_RETOS[cat])+':'+String(Number(dorsal));
       for(const m of reconocimientos){
         m.playerKey=playerKey;
         m.id='auto-ffcv-'+createHash('sha256').update(JSON.stringify([playerKey,temporada,m.medallaId])).digest('hex').slice(0,32);
