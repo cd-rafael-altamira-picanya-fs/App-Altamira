@@ -7371,7 +7371,7 @@ export default function App() {
       const token = await auth.currentUser.getIdToken();
       const golesTemporada = golesPorJugadorHistorial?.temporadaActual instanceof Map
         ? golesPorJugadorHistorial.temporadaActual : new Map();
-      const golesJugadores = (objetivo ? [objetivo] : plantilla)
+      const golesJugadores = (objetivo ? [] : plantilla)
         .filter(jugador => jugador?.id && !esRolSinDorsal(jugador?.rol) && jugador?.nombre && jugador?.categoria)
         .map(jugador => ({
           jugadorId: String(jugador.id),
@@ -7396,7 +7396,8 @@ export default function App() {
       const resumenLogros = [];
       if (nuevosPremiosGoles) resumenLogros.push(nuevosPremiosGoles + ' premio(s) por goles oficiales');
       if (nuevosOtrosLogros) resumenLogros.push(nuevosOtrosLogros + ' otro(s) logro(s) automático(s)');
-      const mensajeResultado=resumenLogros.length ? 'Se han concedido: '+resumenLogros.join(' y ')+'.' : 'Los logros automáticos están actualizados. No hay nuevos objetivos alcanzados.';
+      const detalleOficial = objetivo && Number.isInteger(data.golesOficialesObjetivo) ? ' Goles oficiales comprobados: '+data.golesOficialesObjetivo+'.' : '';
+      const mensajeResultado=(resumenLogros.length ? 'Se han concedido: '+resumenLogros.join(' y ')+'.' : 'Los logros automáticos están actualizados. No hay nuevos objetivos alcanzados.')+detalleOficial;
       if(!silencioso)setMedallasError(mensajeResultado);
       return mensajeResultado;
     } catch (error) {
