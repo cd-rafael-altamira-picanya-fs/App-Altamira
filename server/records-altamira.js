@@ -28,10 +28,10 @@ export function extraerEvidenciaRecord(p,categoria,temporada,hoy,jugador=null){
   if(alineacion.some(f=>nombreAbreviadoCompatible(f?.nombre,jugador.nombre)||dorsalGoleadorNormalizado(f?.dorsal)===dorsalGoleadorNormalizado(numero)))return null;
   if(!golesValidados)return null;
   const propios=golesValidados[lado].filter(g=>g&&!g.ownGoal&&normal(g.nombre)===nombre&&dorsalGoleadorNormalizado(g.dorsal)===dorsalGoleadorNormalizado(numero));
-  if(propios.length!==1)return null;
-  const marcas=String(propios[0].minutos||'').split(',').map(m=>m.trim().replace(/['’′\s]/g,'')).filter(Boolean);
+  if(!propios.length)return null;
+  const marcas=propios.flatMap(g=>String(g.minutos||'').split(',').map(m=>m.trim().replace(/['’′\s]/g,'')).filter(Boolean));
   if(marcas.length&&(!marcas.every(m=>/^\d{1,3}$/.test(m)&&Number(m)<=120)))return null;
-  return {...base,participacion:'confirmada',goles:marcas.length||1};
+  return {...base,participacion:'confirmada',goles:propios.reduce((n,g)=>n+Math.max(1,String(g.minutos||'').split(',').filter(m=>m.trim()).length),0)};
  }
  const ficha=candidatos[0],participacion=!ficha.participacionEnRevision&&(ficha.participacion==='confirmada'||(titulares.includes(ficha)&&ficha.participacion!=='no_disputada'))?'confirmada':ficha.participacion==='no_disputada'?'no_disputada':'no_consta';
  let goles=null;
