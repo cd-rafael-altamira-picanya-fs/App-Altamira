@@ -10631,7 +10631,7 @@ export default function App() {
                             publicar(false,'Goles oficiales acreditados: '+datos.goles+'. Partidos con participación confirmada: '+(Number(datos.participacionesConfirmadas)||0)+'. Medallas disponibles: '+nuevas.length+(puedeGuardar?'. Nuevas medallas guardadas: '+(Number(datos.nuevas)||0):'')+'. Consulta individual.'+(incidenciasActas?' '+incidenciasActas:''));
                             return;
                           }
-                          if(['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))){
+                          if(tab==='premios'&&['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))){
                             if(actualizacionMedallasAutomaticaRef.current){publicar(false,'Hay otra actualización en curso. Inténtalo de nuevo cuando termine.');return;}
                             actualizacionMedallasAutomaticaRef.current=true;
                             try{const resultado=await actualizarLogrosAutomaticos({jugador:{...vinculo,actaOrigen:j.actaOrigen||(j.soloActa?j:undefined)}});publicar(false,resultado||'Consulta finalizada. Revisa los reconocimientos de esta ficha.');}finally{actualizacionMedallasAutomaticaRef.current=false;}
