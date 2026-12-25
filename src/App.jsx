@@ -10648,8 +10648,8 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
                             const fusionar=(anteriores,nuevos)=>{
                               const premiosValidos=nuevos.filter(m=>m?.id&&m.medallaId&&String(m.jugadorId)===jugadorId&&!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false);
                               const idsNuevos=new Set(premiosValidos.map(m=>String(m.id)));
-                              const mapa=new Map((anteriores||[]).filter(m=>!idsNuevos.has(String(m.id))&&(String(m.jugadorId||'')!==jugadorId||m.soloLectura===true)).map(m=>[String(m.id),m]));
-                              for(const m of premiosValidos)mapa.set(String(m.id),m);
+                              const mapa=new Map((anteriores||[]).filter(m=>m?.id&&(String(m.jugadorId||'')!==jugadorId||m.soloLectura===true)&&(!idsNuevos.has(String(m.id))||String(m.jugadorId||'')!==jugadorId)).map(m=>[JSON.stringify([String(m.jugadorId||''),String(m.id)]),m]));
+                              for(const m of premiosValidos)mapa.set(JSON.stringify([jugadorId,String(m.id)]),m);
                               return [...mapa.values()];
                             };
                             setMedallasDatos(prev=>({...prev,registros:fusionar(prev.registros,datos.registros),automaticas:fusionar(prev.automaticas,datos.automaticas)}));
