@@ -1272,10 +1272,10 @@ export default async function handler(req, res) {
       const automaticasGuardadas = todos.filter(m => m.origen === 'automatico');
 
       const slugBasePremios = value => String(value || '').toLowerCase()
-        .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
       const normalizarDorsalPremios = value => String(value || '').trim()
-        .replace(/^#/, '').replace(/^0+(?=\\d)/, '');
+        .replace(/^#/, '').replace(/^0+(?=\d)/, '');
       const clavePlantillaPremios = jugador => {
         const nombre = slugBasePremios(jugador?.nombre);
         const rol = String(jugador?.rol || '').toLowerCase();
@@ -1298,7 +1298,7 @@ export default async function handler(req, res) {
 
       const temporadaDeFecha = fecha => {
         const texto = String(fecha || '').trim();
-        if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(texto)) return '';
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(texto)) return '';
         const [year, month, day] = texto.split('-').map(Number);
         const fechaReal = new Date(Date.UTC(year, month - 1, day));
         if (fechaReal.getUTCFullYear() !== year || fechaReal.getUTCMonth() !== month - 1 ||
