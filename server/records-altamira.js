@@ -30,7 +30,7 @@ export function extraerEvidenciaRecord(p,categoria,temporada,hoy,jugador=null){
   const propios=golesValidados[lado].filter(g=>g&&!g.ownGoal&&normal(g.nombre)===nombre&&dorsalGoleadorNormalizado(g.dorsal)===dorsalGoleadorNormalizado(numero));
   if(propios.length!==1)return null;
   const marcas=String(propios[0].minutos||'').split(',').map(m=>m.trim().replace(/['’′\s]/g,'')).filter(Boolean);
-  if(marcas.length&&(!marcas.every(m=>/^\d{1,3}$/.test(m)&&Number(m)<=120)||new Set(marcas.map(Number)).size!==marcas.length))return null;
+  if(marcas.length&&(!marcas.every(m=>/^\d{1,3}$/.test(m)&&Number(m)<=120)))return null;
   return {...base,participacion:'confirmada',goles:marcas.length||1};
  }
  const ficha=candidatos[0],participacion=ficha.participacion==='confirmada'||(titulares.includes(ficha)&&ficha.participacion!=='no_disputada')?'confirmada':ficha.participacion==='no_disputada'?'no_disputada':'no_consta';
@@ -42,7 +42,7 @@ export function extraerEvidenciaRecord(p,categoria,temporada,hoy,jugador=null){
   const marcas=propios.flatMap(g=>String(g.minutos||'').split(',').map(m=>m.trim().replace(/['’′\s]/g,'')).filter(Boolean));
   if(!propios.length)goles=0;
   else if(propios.length===1&&!marcas.length)goles=1;
-  else if(marcas.length&&propios.every(g=>String(g.minutos||'').trim())&&new Set(marcas.map(Number)).size===marcas.length&&marcas.every(m=>/^\d{1,3}$/.test(m)&&Number(m)<=120))goles=marcas.length;
+  else if(marcas.length&&propios.every(g=>String(g.minutos||'').trim())&&marcas.every(m=>/^\d{1,3}$/.test(m)&&Number(m)<=120))goles=marcas.length;
  }
  if(participacion==='no_disputada'&&goles>0)return null;
  return {...base,participacion,goles};
