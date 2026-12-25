@@ -7363,7 +7363,7 @@ export default function App() {
   const actualizarLogrosAutomaticos = async (opciones = {}) => {
     const silencioso = Boolean(opciones.silencioso);
     const objetivo = opciones.jugador || null;
-    if(objetivo?.soloActa|| (objetivo&&!objetivo.id)) return 'Ficha pendiente de vinculación con la plantilla.';
+    if(objetivo?.soloActa|| (objetivo&&!/^[a-zA-Z0-9_-]{1,180}$/.test(String(objetivo.id||'').trim()))) return 'Ficha pendiente de vinculación con la plantilla.';
     if (!auth.currentUser) return 'Sesión caducada. Vuelve a iniciar sesión para consultar los reconocimientos.';
     setGuardandoMedalla(true);
     if (!silencioso&&!objetivo) setMedallasError('');
