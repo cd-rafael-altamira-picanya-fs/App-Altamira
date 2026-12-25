@@ -1176,7 +1176,10 @@ export default async function handler(req, res) {
         const claveActual=clave(jugador);
         const anteriores=claveActual?await db.collection('medallas_jugadores').where('playerKey','==',claveActual).limit(2001).get():{docs:[],size:0};
         if(anteriores.size>2000)return res.status(409).json({error:'Se requiere paginación de reconocimientos históricos.'});
-        const requiereVinculo=anteriores.docs.some(d=>String(d.data().jugadorId||'').trim()!==jugadorId);
+        const requiereVinculo=anteriores.docs.some(d=>{
+          const m=d.data();
+          return !m.archivado&&!m.retirado&&!m.privado&&m.visible!==false&&String(m.jugadorId||'').trim()!==jugadorId;
+        });
         const plantilla=requiereVinculo?await db.collection('plantilla').select('nombre','categoria','dorsal','rol').limit(1001).get():{docs:[],size:0};
         const docs=new Map(snap.docs.map(d=>[d.id,d]));
         const idsActivos=new Set(plantilla.docs.map(d=>d.id));
