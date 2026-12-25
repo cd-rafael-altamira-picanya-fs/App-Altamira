@@ -33,3 +33,9 @@ export function golesAltamiraEvidencia(evidencia) {
   if (!lado || !Array.isArray(evidencia?.goleadores?.[lado])) return [];
   return evidencia.goleadores[lado].filter(g=>g && typeof g.nombre==='string' && g.nombre.trim() && !g.ownGoal);
 }
+
+
+// Clave de comparación de nombres oficiales, sin depender de tildes ni orden.
+export function nombreGoleadorNormalizado(nombre) {
+  return String(nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().split(/\s+/).filter(Boolean).sort().join(' ');
+}
