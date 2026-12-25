@@ -1221,7 +1221,7 @@ export default async function handler(req, res) {
           salida.archivado=false;
           salida.acreditadoManual=m.origen==='manual'&&Boolean(m.concedidoPorPerfil);
           salida.motivoAcreditado=typeof m.motivo==='string'&&m.motivo.trim().length>=5;
-          if(miembroPremios===true&&typeof m.motivo==='string')salida.motivo=m.motivo;
+          if((miembroPremios===true||miembroPremios===jugadorId)&&typeof m.motivo==='string')salida.motivo=m.motivo;
           return salida;
         });
         return res.status(200).json({ok:true,jugadorId,registros:registros.filter(m=>m.origen!=='automatico'),automaticas:registros.filter(m=>m.origen==='automatico'),soloPersistidos:true});
