@@ -1555,7 +1555,7 @@ export default async function handler(req, res) {
       const guardados=await db.collection('medallas_jugadores').where('playerKey','==',playerKey).limit(201).get();
       if(guardados.size>200)return res.status(409).json({error:'Demasiados reconocimientos para esta identidad deportiva.'});
       const porHito=new Map();
-      for(const doc of guardados.docs){
+      for(const doc of [...guardados.docs].sort((a,b)=>a.id.localeCompare(b.id))){
         const p=doc.data();
         if(p.temporada!==temporada)continue;
         if(typeof p.medallaId!=='string'||!p.medallaId.trim())continue;
