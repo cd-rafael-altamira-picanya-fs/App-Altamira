@@ -10617,7 +10617,14 @@ export default function App() {
                             const respuesta=await fetch('/api/historial-jugadores',{method:'POST',signal:controladorFederativo.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'comprobar-meritos-acta',nombre:origen.nombre||j.nombre,categoria:j.categoria,dorsal,guardar:puedeGuardar})}).catch(error=>{clearTimeout(limiteFederativo);if(error.name==='AbortError')throw new Error('La consulta individual ha superado 20 segundos. Puedes volver a intentarlo.');throw error;});
                             const datos=await respuesta.json().catch(error=>{if(error.name==='AbortError')throw new Error('La consulta individual ha superado 20 segundos. Puedes volver a intentarlo.');throw error;}).finally(()=>clearTimeout(limiteFederativo));
                             if(!respuesta.ok||!datos.ok||!Array.isArray(datos.reconocimientos))throw Error(datos.error||'No se pudieron acreditar los méritos federativos.');
-                            const nuevas=datos.reconocimientos.filter(m=>m.id&&m.playerKey&&m.medallaId&&!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false).map(m=>({...m,jugadorId:clave,soloLectura:true}));
+                            const idsConsultaIndividual=new Set();
+                            const nuevas=datos.reconocimientos.filter(m=>{
+                              if(!m||!m.id||!m.playerKey||!m.medallaId||m.archivado||m.retirado||m.privado||m.visible===false)return false;
+                              const id=String(m.id);
+                              if(idsConsultaIndividual.has(id))return false;
+                              idsConsultaIndividual.add(id);
+                              return true;
+                            }).map(m=>({...m,jugadorId:clave,soloLectura:true}));
                             setMedallasDatos(prev=>({...prev,automaticas:[...(prev.automaticas||[]).filter(m=>!(m.soloLectura===true&&String(m.jugadorId)===clave&&(/^(acta\||auto-ffcv-)/.test(String(m.id||''))))),...nuevas]}));
                             const incidenciasActas=[Number(datos.actasSinEvidencia)>0?'Actas sin información goleadora suficiente: '+Number(datos.actasSinEvidencia)+'.':'',Number(datos.actasEnConflicto)>0?'Actas contradictorias excluidas: '+Number(datos.actasEnConflicto)+'.':''].filter(Boolean).join(' ');
                             publicar(false,'Goles oficiales acreditados: '+datos.goles+'. Partidos con participación confirmada: '+(Number(datos.participacionesConfirmadas)||0)+'. Medallas disponibles: '+nuevas.length+(puedeGuardar?'. Nuevas medallas guardadas: '+(Number(datos.nuevas)||0):'')+'. Consulta individual.'+(incidenciasActas?' '+incidenciasActas:''));
