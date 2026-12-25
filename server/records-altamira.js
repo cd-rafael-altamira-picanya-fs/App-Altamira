@@ -41,8 +41,7 @@ export function extraerEvidenciaRecord(p,categoria,temporada,hoy,jugador=null){
   if(ambiguos)return {...base,participacion,goles:null};
   const marcas=propios.flatMap(g=>String(g.minutos||'').split(',').map(m=>m.trim().replace(/['’′\s]/g,'')).filter(Boolean));
   if(!propios.length)goles=0;
-  else if(propios.length===1&&!marcas.length)goles=1;
-  else if(marcas.length&&propios.every(g=>String(g.minutos||'').trim())&&marcas.every(m=>/^\d{1,3}$/.test(m)&&Number(m)<=120))goles=marcas.length;
+  else if(marcas.every(m=>/^\d{1,3}$/.test(m)&&Number(m)<=120))goles=propios.reduce((total,g)=>total+Math.max(1,String(g.minutos||'').split(',').filter(m=>m.trim()).length),0);
  }
  if(participacion==='no_disputada'&&goles>0)return null;
  return {...base,participacion,goles};
