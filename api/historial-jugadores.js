@@ -1177,6 +1177,8 @@ export default async function handler(req, res) {
         const plantilla=await db.collection('plantilla').select('nombre','categoria','dorsal','rol').limit(1001).get();
         const docs=new Map(snap.docs.map(d=>[d.id,d]));
         const idsActivos=new Set(plantilla.docs.map(d=>d.id));
+        const mismaCategoria=plantilla.docs.filter(p=>slug(p.data().categoria)===slug(jugador.categoria)).map(p=>p.data().nombre);
+        const coincidenciasHistoricas=new Map();
         if(claveActual&&plantilla.size<=1000&&plantilla.docs.filter(d=>clave(d.data())===claveActual).length===1){
           const anteriores=await db.collection('medallas_jugadores').where('playerKey','==',claveActual).limit(2001).get();
           if(anteriores.size>2000)return res.status(409).json({error:'Se requiere paginación de reconocimientos históricos.'});
@@ -1198,7 +1200,7 @@ export default async function handler(req, res) {
               }
               return true;
             };
-            const nombreCompatible=identidadCompatible||(slug(m.categoria)===slug(jugador.categoria)&&compatible(m.jugadorNombre||m.nombre,jugador.nombre)&&plantilla.docs.filter(p=>slug(p.data().categoria)===slug(jugador.categoria)&&compatible(m.jugadorNombre||m.nombre,p.data().nombre)).length===1);
+            const nombreCompatible=identidadCompatible||(slug(m.categoria)===slug(jugador.categoria)&&compatible(m.jugadorNombre||m.nombre,jugador.nombre)&&(()=>{if(!coincidenciasHistoricas.has(nombreHistorico))coincidenciasHistoricas.set(nombreHistorico,mismaCategoria.filter(n=>compatible(m.jugadorNombre||m.nombre,n)).length===1);return coincidenciasHistoricas.get(nombreHistorico);})());
             if(id===jugadorId||(!id&&nombreCompatible)||(id&&nombreCompatible&&!idsActivos.has(id)))docs.set(d.id,d);
           }
         }
