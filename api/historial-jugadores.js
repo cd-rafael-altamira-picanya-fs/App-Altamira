@@ -1635,7 +1635,10 @@ export default async function handler(req, res) {
           continue;
         }
         const categoriaActa = Object.keys(CATEGORIAS_RETOS).find(k=>categoriaConvocatoria(CATEGORIAS_RETOS[k])===categoriaConvocatoria(jugador.categoria));
-        if (!categoriaActa) continue;
+        if (!categoriaActa) {
+          if (objetivo) return res.status(409).json({error:'Categoría deportiva no reconocida. No se han concedido reconocimientos.'});
+          continue;
+        }
         const evidencias = new Map(), repetidas = new Set();
         for (const doc of partidosPremios.docs) {
           const p = doc.data();
