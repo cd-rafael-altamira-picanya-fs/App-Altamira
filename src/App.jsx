@@ -10539,7 +10539,8 @@ export default function App() {
     // Una copia local no debe sustituir un acta oficial compartida con goles contrastados.
     for (const p of base) {
       if (!p.codActa || p.fuenteActa !== 'Acta oficial FFCV' || p.goleadoresContrastadosFfcv !== true || !ladoAltamiraParaPodio(p) || !Array.isArray(p.goleadores?.[ladoAltamiraParaPodio(p)])) continue;
-      porActaRanking.set(normalizarCategoria(p.categoria)+'|'+String(p.codActa),p);
+      const claveActa=normalizarCategoria(p.categoria)+'|'+String(p.codActa);
+      if(!porActaRanking.has(claveActa))porActaRanking.set(claveActa,p);
     }
     return [...porActaRanking.values(), ...base.filter(p => !porActaRanking.has(normalizarCategoria(p.categoria)+'|'+String(p.codActa)))];
   }, [partidosLista, resultadosFfcv]);
