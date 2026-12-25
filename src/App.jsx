@@ -10659,8 +10659,8 @@ export default function App() {
                           const origenPremio={nombre:m.jugadorNombre||m.nombre,categoria:m.categoria,dorsal:m.dorsal,jugadorId:m.jugadorId};
                           const vinculo=identidadDirecta?fichaVinculada:resolverIdentidadJugador(origenPremio,plantilla,normalizarCategoria).jugador;
                           
-                          const identidadHistorica=nombre.split(' ').length>=2&&categoria&&nombreNormal(m.jugadorNombre||m.nombre)===nombre&&normalizarCategoria(m.categoria)===categoria&&coincidencias.length<=1&&(!m.dorsal||!j.dorsal||normalizarDorsal(m.dorsal)===normalizarDorsal(j.dorsal))&&(!vinculo||(fichaVinculada&&String(vinculo.id)===String(fichaVinculada.id)));
-                          if(!identidadDirecta&&!identidadHistorica&&(j.soloActa||!vinculo||String(vinculo.id)!==String(j.id)))return false;
+                          const identidadHistorica=!identidadDirecta&&nombre.split(' ').length>=2&&categoria&&nombreNormal(m.jugadorNombre||m.nombre)===nombre&&normalizarCategoria(m.categoria)===categoria&&coincidencias.length<=1&&(!m.dorsal||!j.dorsal||normalizarDorsal(m.dorsal)===normalizarDorsal(j.dorsal))&&(!vinculo||(fichaVinculada&&String(vinculo.id)===String(fichaVinculada.id)));
+                          if(!identidadDirecta&&!identidadHistorica&&(!fichaVinculada||!vinculo||String(vinculo.id)!==String(fichaVinculada.id)))return false;
                           const clave=m.origen==='automatico'&&m.temporada ? ['auto',m.medallaId,m.temporada].join('|') : String(m.id||[m.medallaId,m.temporada,m.fecha].join('|'));
                           if(vistos.has(clave))return false;
                           vistos.add(clave);return true;
