@@ -1527,7 +1527,7 @@ export default async function handler(req, res) {
         const oculto=p.archivado||p.retirado||p.privado||p.visible===false;
         porHito.set(p.medallaId,{id:doc.id,oculto:Boolean(oculto||previo?.oculto)});
       }
-      const disponibles=reconocimientos.filter(m=>!porHito.get(m.medallaId)?.oculto).map(m=>({...m,id:porHito.get(m.medallaId)?.id||m.id}));
+      let disponibles=reconocimientos.filter(m=>!porHito.get(m.medallaId)?.oculto).map(m=>({...m,id:porHito.get(m.medallaId)?.id||m.id}));
       // Escritura explícita, solo en pruebas y únicamente para méritos acreditados.
       let nuevas=0;
       if(req.body?.guardar===true){
@@ -1539,6 +1539,8 @@ export default async function handler(req, res) {
           const candidatos=reconocimientos.filter(m=>!existentes.has(m.medallaId));
           const refs=candidatos.map(m=>db.collection('medallas_jugadores').doc(m.id));
           const docs=await Promise.all(refs.map(ref=>tx.get(ref)));
+          const ocultos=new Set(actuales.docs.map(doc=>doc.data()).filter(p=>p.temporada===temporada&&(p.archivado||p.retirado||p.privado||p.visible===false)).map(p=>p.medallaId));
+          disponibles=disponibles.filter(m=>!ocultos.has(m.medallaId));
           let total=0;
           candidatos.forEach((m,i)=>{
             if(docs[i].exists)return;
