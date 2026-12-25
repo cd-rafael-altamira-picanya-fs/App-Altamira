@@ -25,6 +25,7 @@ export function extraerEvidenciaRecord(p,categoria,temporada,hoy,jugador=null){
  if(candidatos.length>1)return null;
  // Sin alineación vinculada, solo aceptar goleadores con nombre completo exacto y dorsal explícito.
  if(!candidatos.length){
+  if(nombre.split(' ').filter(t=>t.length>1).length<2)return null;
   if(alineacion.some(f=>nombreAbreviadoCompatible(f?.nombre,jugador.nombre)||dorsalGoleadorNormalizado(f?.dorsal)===dorsalGoleadorNormalizado(numero)))return null;
   if(!golesValidados)return null;
   const propios=golesValidados[lado].filter(g=>g&&!g.ownGoal&&normal(g.nombre)===nombre&&dorsalGoleadorNormalizado(g.dorsal)===dorsalGoleadorNormalizado(numero));
