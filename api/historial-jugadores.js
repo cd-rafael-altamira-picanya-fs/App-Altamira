@@ -1372,6 +1372,7 @@ export default async function handler(req, res) {
       const entradas = req.body?.evidencias;
       if (!Array.isArray(entradas) || entradas.length > 100) return res.status(400).json({error:'Lote de evidencias no válido.'});
       const verificadas = new Map(), conflictos = new Set();
+      const equiposVerificados = new Map();
       let rechazadas = 0;
       for (const e of entradas) {
         if (typeof e?.datos !== 'string' || Buffer.byteLength(e.datos) > 250000 || typeof e.firma !== 'string' || !/^[a-f0-9]{64}$/.test(e.firma)) { rechazadas++; continue; }
@@ -1383,8 +1384,9 @@ export default async function handler(req, res) {
         const id = String(d.codigoActa);
         if (verificadas.has(id) && verificadas.get(id) !== e.datos) conflictos.add(id);
         verificadas.set(id, e.datos);
+        if (typeof d.equiposOficiales?.local === 'string' && typeof d.equiposOficiales?.visitante === 'string' && d.equiposOficiales.local.trim() && d.equiposOficiales.visitante.trim()) equiposVerificados.set(id, {equipos:d.equiposOficiales, metadatos:d.metadatos || null});
       }
-      return res.status(200).json({ok:true,actasVerificadas:[...verificadas.keys()].filter(id=>!conflictos.has(id)),conflictos:[...conflictos],rechazadas,soloConsulta:true});
+      return res.status(200).json({ok:true,actasVerificadas:[...verificadas.keys()].filter(id=>!conflictos.has(id)),conflictos:[...conflictos],rechazadas,actasConEquipos:[...equiposVerificados].filter(([id])=>!conflictos.has(id)).map(([id,datos])=>({id,...datos})),soloConsulta:true});
     }
 
     if (req.method === 'POST' && req.body?.action === 'comprobar-meritos-acta') {
