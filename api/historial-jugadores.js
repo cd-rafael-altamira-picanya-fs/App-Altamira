@@ -1496,7 +1496,7 @@ export default async function handler(req, res) {
         if (verificadas.has(id) && verificadas.get(id) !== e.datos) conflictos.add(id);
         verificadas.set(id, e.datos);
         contenidoVerificado.set(id, d);
-        if (typeof d.equiposOficiales?.local === 'string' && typeof d.equiposOficiales?.visitante === 'string' && d.equiposOficiales.local.trim() && d.equiposOficiales.visitante.trim()) equiposVerificados.set(id, {equipos:d.equiposOficiales, metadatos:d.metadatos || null});
+        if (typeof d.equiposOficiales?.local === 'string' && typeof d.equiposOficiales?.visitante === 'string' && d.equiposOficiales.local.trim() && d.equiposOficiales.visitante.trim() && d.equiposOficiales.local.trim().normalize('NFC').toLowerCase() !== d.equiposOficiales.visitante.trim().normalize('NFC').toLowerCase()) equiposVerificados.set(id, {equipos:d.equiposOficiales, metadatos:d.metadatos || null});
       }
       const actasAcreditadas = [...contenidoVerificado].filter(([id])=>!conflictos.has(id)&&equiposVerificados.has(id));
       // Una firma válida no acredita por sí sola la pertenencia del encuentro al club.
