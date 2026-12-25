@@ -7411,7 +7411,8 @@ export default function App() {
       if (nuevosPremiosGoles) resumenLogros.push(nuevosPremiosGoles + ' premio(s) por goles oficiales');
       if (nuevosOtrosLogros) resumenLogros.push(nuevosOtrosLogros + ' otro(s) logro(s) automático(s)');
       const detalleOficial = objetivo && Number.isInteger(data.golesOficialesObjetivo) ? ' Goles oficiales comprobados: '+data.golesOficialesObjetivo+'.' : '';
-      const mensajeResultado=(resumenLogros.length ? 'Se han concedido: '+resumenLogros.join(' y ')+'.' : 'Los logros automáticos están actualizados. No hay nuevos objetivos alcanzados.')+detalleOficial;
+      const detalleRecuperados = objetivo && Array.isArray(data.reconocimientosNuevos) ? ' Reconocimientos activos recuperados: '+data.reconocimientosNuevos.filter(p=>!p.archivado&&!p.retirado&&!p.privado&&p.visible!==false).length+'.' : '';
+      const mensajeResultado=(resumenLogros.length ? 'Se han concedido: '+resumenLogros.join(' y ')+'.' : 'Los logros automáticos están actualizados. No hay nuevos objetivos alcanzados.')+detalleOficial+detalleRecuperados;
       if(!silencioso)setMedallasError(mensajeResultado);
       return mensajeResultado;
     } catch (error) {
