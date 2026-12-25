@@ -1555,7 +1555,7 @@ export default async function handler(req, res) {
           return total;
         });
       }
-      return res.status(200).json({ok:true,goles,actas:validas.length,temporada,hitos,reconocimientos:disponibles,nuevas,soloConsulta:req.body?.guardar!==true});
+      return res.status(200).json({ok:true,goles,actas:validas.length,actasSinEvidencia:[...evidencias].filter(([a,e])=>!repetidas.has(a)&&e&&!Number.isInteger(e.goles)).length,actasEnConflicto:repetidas.size,temporada,hitos,reconocimientos:disponibles,nuevas,soloConsulta:req.body?.guardar!==true});
     }
 
     if (req.method === 'POST' && req.body?.action === 'actualizar-medallas-automaticas') {
