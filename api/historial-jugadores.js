@@ -1688,11 +1688,7 @@ export default async function handler(req, res) {
           ...medallasSnap.docs.filter(d=>{
             const p=d.data()||{};
             return p.jugadorId ? String(p.jugadorId)===objetivo : Boolean(claveObjetivo&&String(p.playerKey||'')===claveObjetivo);
-          }).map(d=>({...d.data(),id:d.id})).filter(p=>{
-            const id=String(p.jugadorId||''), clave=String(p.playerKey||'');
-            // El identificador estable prevalece sobre claves antiguas por cambios de dorsal.
-            return id ? id===objetivo : Boolean(claveObjetivo&&clave===claveObjetivo);
-          }),
+          }).map(d=>({...d.data(),id:d.id})),
           ...nuevas.map(({creadoEn,...premio})=>premio)
         ]} : {}),
         totalCalculadas: grupos.size, jugadoresGolesCalculados: jugadoresGolesUnicos.size
