@@ -1796,7 +1796,7 @@ export default async function handler(req, res) {
           const p=doc.data();
           const cat=Object.keys(CATEGORIAS_RETOS).find(k=>categoriaConvocatoria(CATEGORIAS_RETOS[k])===categoriaConvocatoria(p.categoria));
           if(!cat || !extraerEvidenciaRecord(p,cat,temporadaActual,hoyPremios)) continue;
-          const equipo=p.condicion==='local'?p.actaLocal:p.actaVisitante;
+          const equipo=String(p.condicion||'').trim().toLowerCase()==='local'?p.actaLocal:p.actaVisitante;
           for(const f of [...(Array.isArray(equipo?.titulares)?equipo.titulares:[]),...(Array.isArray(equipo?.suplentes)?equipo.suplentes:[])]) {
             const nombre=String(f?.nombre||'').trim(), dorsal=normalizarDorsalPremios(f?.dorsal), categoria=CATEGORIAS_RETOS[cat];
             if(nombre.split(/\s+/).length<2 || !/^\d{1,3}$/.test(dorsal)) continue;
