@@ -1226,7 +1226,9 @@ export default async function handler(req, res) {
           if((miembroPremios===true||miembroPremios===jugadorId)&&typeof m.motivo==='string')salida.motivo=m.motivo;
           return salida;
         });
-        return res.status(200).json({ok:true,jugadorId,registros:registros.filter(m=>m.origen!=='automatico'),automaticas:registros.filter(m=>m.origen==='automatico'),soloPersistidos:true,duracionMs:Date.now()-inicioConsultaIndividual});
+        const manuales=[],automaticas=[];
+        for(const registro of registros)(registro.origen==='automatico'?automaticas:manuales).push(registro);
+        return res.status(200).json({ok:true,jugadorId,registros:manuales,automaticas,soloPersistidos:true,duracionMs:Date.now()-inicioConsultaIndividual});
       }
       // Cache-Control privado ya establecido por protegerRespuestaApi al entrar.
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management?.profileId || '', actorRole:user.management?.rol || 'Jugador', action:'consultar_medallas', resource:'medallas_jugadores', resourceId:'galeria' });
