@@ -1548,9 +1548,10 @@ export default async function handler(req, res) {
         return tokens.length >= 2 && categoria && temporada && medallaId
           ? JSON.stringify([tokens, categoriaConvocatoria(categoria), String(temporada), String(medallaId)]) : '';
       };
+      const categoriaHistoricaObjetivo = objetivoDoc ? categoriaConvocatoria(objetivoDoc.data().categoria) : '';
       const premiosHistoricos = new Set(medallasSnap.docs.map(doc => {
         const p = doc.data() || {};
-        if (objetivo && categoriaConvocatoria(p.categoria)!==categoriaConvocatoria(objetivoDoc.data().categoria)) return '';
+        if (objetivo && categoriaConvocatoria(p.categoria)!==categoriaHistoricaObjetivo) return '';
         return identidadHistoricaPremio(p.jugadorNombre || p.nombre, p.categoria, p.temporada, p.medallaId);
       }).filter(Boolean));
       const nuevas = [];
