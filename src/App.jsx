@@ -10609,32 +10609,15 @@ export default function App() {
                           const vinculo=j.soloActa?resolverIdentidadJugador(j,plantilla,normalizarCategoria).jugador:j;
                           if(!vinculo){
                             if(!['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))){publicar(false,'Ficha pendiente de vinculación con la plantilla. No se ha realizado una consulta general.');return;}
-                            const goles=Number(j.goles);
-                            if(!Number.isInteger(goles)||goles<0)throw Error('No hay estadísticas sincronizadas suficientes para esta ficha.');
-                            const hitos=[1,5,10,15,20].filter(n=>goles>=n);
-                            const evidencias=[];
-                            for(const jornada of Object.values(resultadosFfcv||{})){
-                              for(const partido of jornada?.partidos||[]){
-                                const evidencia=partido.evidenciaFirmada;
-                                if(!evidencia||normalizarCategoria(partido.categoria||jornada.categoria||'')!==normalizarCategoria(j.categoria))continue;
-                                const lado=ladoAltamiraParaPodio(partido);
-                                if(!lado)continue;
-                                const acta=lado==='local'?partido.actaLocal:partido.actaVisitante;
-                                const texto=JSON.stringify(acta||{}).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-                                const palabras=tokensIdentidad(j.nombre).filter(t=>t.length>1);
-                                if(palabras.length<2||!palabras.every(t=>texto.includes(t)))continue;
-                                evidencias.push(evidencia);
-                              }
-                            }
-                            let comprobacion='No hay evidencias firmadas de esta ficha; se obtendrán durante la sincronización oficial.';
-                            if(evidencias.length){
-                              const token=await auth.currentUser.getIdToken();
-                              const r=await fetch('/api/historial-jugadores',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'verificar-evidencias-ffcv',evidencias:evidencias.slice(0,100)})});
-                              const d=await r.json();
-                              if(!r.ok||!d.ok)throw Error(d.error||'No se pudieron verificar las evidencias.');
-                              comprobacion='Actas con firma verificada: '+d.actasVerificadas.length+'. Rechazadas: '+d.rechazadas+'. Conflictos: '+d.conflictos.length+'.';
-                            }
-                            publicar(false,comprobacion+' Resultados sincronizados: '+goles+' goles. '+(hitos.length?'Méritos deportivos pendientes de validación: '+hitos.map(n=>n===1?'Primer gol':n+' goles').join(', ')+'. ':'Sin hitos de goles. ')+'No se han concedido ni guardado medallas nuevas.');
+                            const token=await auth.currentUser.getIdToken();
+                            const origen=j.actaOrigen||j;
+                            const dorsal=String(origen.dorsal??j.dorsal??'').trim().replace(/^#/,'');
+                            const respuesta=await fetch('/api/historial-jugadores',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'comprobar-meritos-acta',nombre:origen.nombre||j.nombre,categoria:j.categoria,dorsal})});
+                            const datos=await respuesta.json();
+                            if(!respuesta.ok||!datos.ok||!Array.isArray(datos.reconocimientos))throw Error(datos.error||'No se pudieron acreditar los méritos federativos.');
+                            const nuevas=datos.reconocimientos.map(m=>({...m,id:['acta',clave,m.temporada,m.medallaId].join('|'),jugadorId:clave,soloLectura:true}));
+                            setMedallasDatos(prev=>({...prev,automaticas:[...(prev.automaticas||[]).filter(m=>!(m.soloLectura===true&&String(m.jugadorId)===clave&&String(m.id||'').startsWith('acta|'))),...nuevas]}));
+                            publicar(false,'Goles oficiales acreditados: '+datos.goles+'. Medallas disponibles: '+nuevas.length+'. Consulta individual, sin modificar registros.');
                             return;
                           }
                           if(['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))){
