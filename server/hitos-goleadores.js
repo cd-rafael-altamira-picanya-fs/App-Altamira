@@ -39,3 +39,12 @@ export function golesAltamiraEvidencia(evidencia) {
 export function nombreGoleadorNormalizado(nombre) {
   return String(nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().split(/\s+/).filter(Boolean).sort().join(' ');
 }
+
+
+// Obtener candidatos de la alineación oficial; nunca resolver por dorsal solo.
+export function candidatosAlineacionEvidencia(evidencia) {
+  const lado = ladoAltamiraEvidencia(evidencia);
+  if (!lado) return [];
+  const equipo = lado === 'local' ? evidencia.actaLocal : evidencia.actaVisitante;
+  return ['titulares','suplentes'].flatMap(k=>Array.isArray(equipo?.[k])?equipo[k]:[]).filter(p=>p && nombreGoleadorNormalizado(p.nombre));
+}
