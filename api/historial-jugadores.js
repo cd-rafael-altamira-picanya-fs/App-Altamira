@@ -1480,7 +1480,7 @@ export default async function handler(req, res) {
       const clave = process.env.FFCV_EVIDENCIA_SECRET;
       if (process.env.VERCEL_ENV !== 'preview' || !clave || clave.length < 32) return res.status(503).json({error:'Firma de evidencias no configurada en pruebas.'});
       const entradas = req.body?.evidencias;
-      if (!Array.isArray(entradas) || entradas.length > 100) return res.status(400).json({error:'Lote de evidencias no válido.'});
+      if (!Array.isArray(entradas) || entradas.length > 100 || entradas.reduce((n,e)=>n+(typeof e?.datos==='string'?Buffer.byteLength(e.datos):0),0)>3000000) return res.status(400).json({error:'Lote de evidencias no válido.'});
       const verificadas = new Map(), conflictos = new Set();
       const equiposVerificados = new Map();
       const contenidoVerificado = new Map();
