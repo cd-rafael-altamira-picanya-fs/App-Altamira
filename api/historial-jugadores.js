@@ -1163,6 +1163,7 @@ export default async function handler(req, res) {
       if(!miembroPremios)return res.status(403).json({error:'La galería es privada del club. Solicita a Directiva la vinculación de tu ficha deportiva.'});
       // Consulta individual de reconocimientos persistidos, sin calcular la galería.
       if (req.query?.jugadorId !== undefined) {
+        const inicioConsultaIndividual=Date.now();
         const jugadorId = cleanPartidoId(req.query.jugadorId);
         if (!jugadorId) return res.status(400).json({error:'Selecciona un jugador válido.'});
         const ficha = await db.collection('plantilla').doc(jugadorId).get();
@@ -1225,7 +1226,7 @@ export default async function handler(req, res) {
           if((miembroPremios===true||miembroPremios===jugadorId)&&typeof m.motivo==='string')salida.motivo=m.motivo;
           return salida;
         });
-        return res.status(200).json({ok:true,jugadorId,registros:registros.filter(m=>m.origen!=='automatico'),automaticas:registros.filter(m=>m.origen==='automatico'),soloPersistidos:true});
+        return res.status(200).json({ok:true,jugadorId,registros:registros.filter(m=>m.origen!=='automatico'),automaticas:registros.filter(m=>m.origen==='automatico'),soloPersistidos:true,duracionMs:Date.now()-inicioConsultaIndividual});
       }
       // Cache-Control privado ya establecido por protegerRespuestaApi al entrar.
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management?.profileId || '', actorRole:user.management?.rol || 'Jugador', action:'consultar_medallas', resource:'medallas_jugadores', resourceId:'galeria' });
