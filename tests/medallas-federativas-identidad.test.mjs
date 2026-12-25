@@ -12,3 +12,5 @@ test('cinco goles acreditan dos hitos',()=>assert.deepEqual(ejecutar(5).map(m=>m
 test('veinte goles acreditan cinco hitos',()=>assert.equal(ejecutar(20).length,5));
 test('identidad estable ante tildes, mayúsculas y ceros',()=>assert.equal(ejecutar(1)[0].id,ejecutar(1,'ALEX PEREZ','07')[0].id));
 test('temporadas y dorsales distintos no comparten identificador',()=>{assert.notEqual(ejecutar(1)[0].id,ejecutar(1,'Àlex Pérez','8')[0].id);assert.notEqual(ejecutar(1)[0].id,ejecutar(1,'Àlex Pérez','7','2027/28')[0].id);});
+
+test('las cuatro categorías tienen identificadores independientes',()=>{const categorias={benjamin:'Benjamín ♂',alevin:'Alevín ♂',juvenil:'Juvenil ♂',valenta:'Promoción Valenta ♀'};const premios=Object.keys(categorias).map(cat=>calcular(5,'Àlex Pérez',categorias[cat],'7','2026/27',categorias,cat,createHash));assert.equal(new Set(premios.flat().map(m=>m.id)).size,8);for(const [i,cat] of Object.keys(categorias).entries()){assert.equal(premios[i].length,2);assert.ok(premios[i].every(m=>m.categoria===categorias[cat]));}});
