@@ -48,3 +48,19 @@ export function candidatosAlineacionEvidencia(evidencia) {
   const equipo = lado === 'local' ? evidencia.actaLocal : evidencia.actaVisitante;
   return ['titulares','suplentes'].flatMap(k=>Array.isArray(equipo?.[k])?equipo[k]:[]).filter(p=>p && nombreGoleadorNormalizado(p.nombre));
 }
+
+
+// Coincidencia conservadora: cada inicial consume un token distinto y exige un apellido/nombre completo común.
+export function nombreAbreviadoCompatible(a,b) {
+  const x=nombreGoleadorNormalizado(a).split(' ').filter(Boolean);
+  const y=nombreGoleadorNormalizado(b).split(' ').filter(Boolean);
+  if(x.length<2||y.length<2||!x.some(t=>t.length>1&&y.includes(t)))return false;
+  const [corto,largo]=x.length<=y.length?[x,y]:[y,x];
+  const disponibles=[...largo];
+  for(const t of [...corto].sort((a,b)=>b.length-a.length)){
+    const i=disponibles.findIndex(v=>v===t||(t.length===1&&v.startsWith(t))||(v.length===1&&t.startsWith(v)));
+    if(i<0)return false;
+    disponibles.splice(i,1);
+  }
+  return true;
+}
