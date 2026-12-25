@@ -10671,7 +10671,7 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
                           const categoria=normalizarCategoria(j.categoria);
                           const coincidencias=plantilla.filter(p=>nombreNormal(p.nombre)===nombre&&normalizarCategoria(p.categoria)===categoria);
                         const premios=registros.filter(m=>{
-                          if(!m||m.archivado||m.retirado||m.privado||m.visible===false||!m.medallaId||!j.id)return false;
+                          if(!m||m.archivado||m.retirado||m.privado||m.visible===false||typeof m.medallaId!=='string'||!m.medallaId.trim()||!j.id)return false;
                           
                           const identidadDirecta=Boolean((j.soloActa&&m.soloLectura===true&&String(m.jugadorId||'')===String(j.id)&&nombreNormal(m.jugadorNombre||m.nombre)===nombre&&normalizarCategoria(m.categoria)===categoria&&normalizarDorsal(m.dorsal)===normalizarDorsal(j.actaOrigen?.dorsal||j.dorsal))||fichaVinculada&&(String(m.jugadorId||'')===String(fichaVinculada.id)||(!m.jugadorId&&m.playerKey&&String(m.playerKey)===claveFichaPremios&&claveFichaUnica)));
                           if(m.jugadorId&&fichaVinculada&&String(m.jugadorId)!==String(fichaVinculada.id)&&idsPlantillaPremios.has(String(m.jugadorId)))return false;
