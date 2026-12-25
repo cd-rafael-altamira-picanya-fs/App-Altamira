@@ -1189,7 +1189,7 @@ export default async function handler(req, res) {
         const idsActivos=new Set(plantilla.docs.map(d=>d.id));
         const mismaCategoria=plantilla.docs.filter(p=>slug(p.data().categoria)===slug(jugador.categoria)&&!/directiva|entrenador|reserva|delegado|staff|tecnico/i.test(String(p.data().rol||''))).map(p=>p.data().nombre);
         const coincidenciasHistoricas=new Map();
-        if(claveActual&&plantilla.size<=1000&&plantilla.docs.filter(d=>clave(d.data())===claveActual).length===1){
+        if(claveActual&&plantilla.size<=1000&&plantilla.docs.filter(d=>clave(d.data())===claveActual&&!/directiva|entrenador|reserva|delegado|staff|tecnico/i.test(String(d.data().rol||''))).length===1){
           
           for(const d of anteriores.docs){
             const id=String(d.data().jugadorId||'').trim();
