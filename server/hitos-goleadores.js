@@ -116,3 +116,10 @@ export function registrosGolesActa(evidencia,categoria,temporada) {
   }
   return [...grupos.values()].filter(g=>!g.invalido&&g.sinMinuto<=1&&!(g.sinMinuto&&g.minutos.size)).map(g=>({identidad:g.identidad,temporada,acta:String(evidencia.codigoActa),goles:g.minutos.size+g.sinMinuto}));
 }
+
+
+// Recibe exclusivamente actas ya verificadas y clasificadas por el servidor.
+export function calcularHitosActasVerificadas(actas) {
+  const registros=(Array.isArray(actas)?actas:[]).flatMap(a=>registrosGolesActa(a.evidencia,a.categoria,a.temporada));
+  return calcularHitosGoleadores(registros);
+}
