@@ -1147,7 +1147,8 @@ export default async function handler(req, res) {
       if (!jugadorId || inverso.estado !== 'activo') return res.status(200).json({ok:true,vinculado:false,motivo:'vinculo_pendiente',registros:[]});
       const vinculo = (await db.collection('vinculos_convocatorias_privados').doc(jugadorId).get()).data();
       if (vinculo?.estado !== 'activo' || vinculo.perfilId !== perfil.id || vinculo.authUid !== user.uid) return res.status(200).json({ok:true,vinculado:false,motivo:'vinculo_inconsistente',registros:[]});
-      const snap = await db.collection('medallas_jugadores').where('jugadorId','==',jugadorId).get();
+      const snap = await db.collection('medallas_jugadores').where('jugadorId','==',jugadorId).limit(2001).get();
+      if(snap.size>2000)return res.status(409).json({error:'Se requiere paginación de reconocimientos personales.'});
       const registros = snap.docs.filter(d=>{const m=d.data();return !m.archivado&&!m.retirado&&!m.privado&&m.visible!==false;}).map(d=>{const m=d.data();return {id:d.id,medallaId:m.medallaId||'',motivo:m.motivo||'',categoria:m.categoria||'',temporada:m.temporada||'',fecha:m.fecha||'',jugadorNombre:m.jugadorNombre||'',acreditadoManual:m.origen==='manual'&&Boolean(m.concedidoPorPerfil),alcance:m.alcance||'',periodo:m.periodo||'',codActa:m.codActa||'',fechaPartido:m.fechaPartido||'',jornada:m.jornada||'',rival:m.rival||''};});
       const fichaAlta = await db.collection('plantilla').doc(jugadorId).get();
       const jugadorAlta = fichaAlta.data();
