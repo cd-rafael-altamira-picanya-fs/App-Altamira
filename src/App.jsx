@@ -10605,7 +10605,7 @@ export default function App() {
                         try {
                           const vinculo=j.soloActa?resolverIdentidadJugador(j,plantilla,normalizarCategoria).jugador:j;
                           if(!vinculo){
-                            if(!['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))){await cargarMedallasClub();publicar(false,'Reconocimientos existentes consultados.');return;}
+                            if(!['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))){publicar(false,'Ficha pendiente de vinculación con la plantilla. No se ha realizado una consulta general.');return;}
                             const goles=Number(j.goles);
                             if(!Number.isInteger(goles)||goles<0)throw Error('No hay estadísticas sincronizadas suficientes para esta ficha.');
                             const hitos=[1,5,10,15,20].filter(n=>goles>=n);
