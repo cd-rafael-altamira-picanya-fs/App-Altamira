@@ -10646,9 +10646,10 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
                             const datos=await respuesta.json().catch(error=>{if(error.name==='AbortError')throw new Error('La consulta ha superado 20 segundos. Puedes volver a intentarlo.');return {};}).finally(()=>clearTimeout(limiteConsulta));
                             if(!respuesta.ok||!datos.ok||datos.jugadorId!==jugadorId||!Array.isArray(datos.registros)||!Array.isArray(datos.automaticas))throw new Error(datos.error||'Respuesta individual incompleta.');
                             const fusionar=(anteriores,nuevos)=>{
-                              const idsNuevos=new Set(nuevos.filter(m=>String(m.jugadorId)===jugadorId&&m.id).map(m=>String(m.id)));
+                              const premiosValidos=nuevos.filter(m=>m?.id&&m.medallaId&&String(m.jugadorId)===jugadorId&&!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false);
+                              const idsNuevos=new Set(premiosValidos.map(m=>String(m.id)));
                               const mapa=new Map((anteriores||[]).filter(m=>!idsNuevos.has(String(m.id))&&(String(m.jugadorId||'')!==jugadorId||m.soloLectura===true)).map(m=>[String(m.id),m]));
-                              for(const m of nuevos)if(String(m.jugadorId)===jugadorId&&m.id)mapa.set(String(m.id),m);
+                              for(const m of premiosValidos)mapa.set(String(m.id),m);
                               return [...mapa.values()];
                             };
                             setMedallasDatos(prev=>({...prev,registros:fusionar(prev.registros,datos.registros),automaticas:fusionar(prev.automaticas,datos.automaticas)}));
