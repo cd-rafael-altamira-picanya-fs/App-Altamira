@@ -1723,8 +1723,9 @@ export default async function handler(req, res) {
         if (premiosPorJugador.has(clavePremio) || (clavePlayer && premiosPorJugador.has(clavePlayer))) return false;
         const claveHistorica = identidadHistoricaPremio(grupo.nombre, grupo.categoria, grupo.temporada, medallaId);
         if (claveHistorica && premiosHistoricos.has(claveHistorica)) return false;
-        const hash = createHash('sha256').update([identidad, grupo.temporada, medallaId].join(':')).digest('hex').slice(0, 32);
-        const id = 'auto-' + hash;
+        const sinCuenta=!grupo.jugadorId;
+        const hash = createHash('sha256').update(sinCuenta?JSON.stringify([identidad,grupo.temporada,medallaId]):[identidad, grupo.temporada, medallaId].join(':')).digest('hex').slice(0, 32);
+        const id = (sinCuenta?'auto-ffcv-':'auto-') + hash;
         if (existentes.has(id)) return false;
         existentes.add(id);
         if (claveHistorica) premiosHistoricos.add(claveHistorica);
