@@ -1443,6 +1443,8 @@ export default async function handler(req, res) {
       const plantillaSnap = await db.collection('plantilla').limit(1001).get();
       const objetivoDoc = objetivo ? plantillaSnap.docs.find(d=>d.id===objetivo) : null;
       const claveObjetivo = objetivoDoc ? clavePlantillaPremios(objetivoDoc.data()) : '';
+      if (plantillaSnap.size > 1000) return res.status(409).json({error:'La plantilla supera el límite seguro de revisión.'});
+      if (objetivo && claveObjetivo && plantillaSnap.docs.filter(d=>clavePlantillaPremios(d.data())===claveObjetivo).length!==1) return res.status(409).json({error:'Identidad deportiva duplicada. No se han concedido reconocimientos.'});
       if (objetivo && !claveObjetivo) return res.status(404).json({error:'Jugador no vinculado a la plantilla.'});
       const [asistenciasSnap, medallasSnap] = await Promise.all([
         objetivo ? db.collection('asistencias_sesiones').where('playerKey','==',claveObjetivo).limit(5001).get() : db.collection('asistencias_sesiones').orderBy('fecha','desc').limit(5001).get(),
