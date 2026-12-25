@@ -1181,7 +1181,10 @@ export default async function handler(req, res) {
           if(anteriores.size>2000)return res.status(409).json({error:'Se requiere paginación de reconocimientos históricos.'});
           for(const d of anteriores.docs){
             const id=String(d.data().jugadorId||'').trim();
-            if(!id||id===jugadorId)docs.set(d.id,d);
+            const m=d.data();
+            const nombreHistorico=slug(m.jugadorNombre||m.nombre);
+            const identidadCompatible=nombreHistorico===slug(jugador.nombre)&&slug(m.categoria)===slug(jugador.categoria);
+            if(id===jugadorId||(!id&&identidadCompatible)||(id&&identidadCompatible&&!plantilla.docs.some(p=>p.id===id)))docs.set(d.id,d);
           }
         }
         const registros = [...docs.values()].map(d=>({...d.data(),id:d.id,jugadorId})).filter(m=>!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false).map(m=>{
@@ -1192,7 +1195,7 @@ export default async function handler(req, res) {
           salida.archivado=false;
           salida.acreditadoManual=m.origen==='manual'&&Boolean(m.concedidoPorPerfil);
           salida.motivoAcreditado=typeof m.motivo==='string'&&m.motivo.trim().length>=5;
-          if((miembroPremios===true||miembroPremios===jugadorId)&&typeof m.motivo==='string')salida.motivo=m.motivo;
+          if(miembroPremios===true&&typeof m.motivo==='string')salida.motivo=m.motivo;
           return salida;
         });
         return res.status(200).json({ok:true,jugadorId,registros:registros.filter(m=>m.origen!=='automatico'),automaticas:registros.filter(m=>m.origen==='automatico'),soloPersistidos:true});
