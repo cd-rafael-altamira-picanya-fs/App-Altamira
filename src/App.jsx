@@ -10644,11 +10644,14 @@ export default function App() {
                         const registros=[...(medallasDatos.registros||[]),...(medallasDatos.automaticas||[])];
                         const vistos=new Set();
                         const fichaVinculada=j.soloActa?resolverIdentidadJugador(j,plantilla,normalizarCategoria).jugador:j;
+                        const idsPlantillaPremios=new Set(plantilla.map(p=>String(p.id)));
+                        const claveFichaPremios=fichaVinculada?obtenerClaveUnicaPerfil(fichaVinculada):'';
+                        const claveFichaUnica=Boolean(claveFichaPremios&&plantilla.filter(p=>obtenerClaveUnicaPerfil(p)===claveFichaPremios).length===1);
                         const premios=registros.filter(m=>{
                           if(!m||m.archivado||m.retirado||m.privado||m.visible===false||!m.medallaId||!j.id)return false;
                           
-                          const identidadDirecta=Boolean(fichaVinculada&&(String(m.jugadorId||'')===String(fichaVinculada.id)||(!m.jugadorId&&m.playerKey&&String(m.playerKey)===obtenerClaveUnicaPerfil(fichaVinculada)&&plantilla.filter(p=>obtenerClaveUnicaPerfil(p)===m.playerKey).length===1)));
-                          if(m.jugadorId&&fichaVinculada&&String(m.jugadorId)!==String(fichaVinculada.id)&&plantilla.some(p=>String(p.id)===String(m.jugadorId)))return false;
+                          const identidadDirecta=Boolean(fichaVinculada&&(String(m.jugadorId||'')===String(fichaVinculada.id)||(!m.jugadorId&&m.playerKey&&String(m.playerKey)===claveFichaPremios&&claveFichaUnica)));
+                          if(m.jugadorId&&fichaVinculada&&String(m.jugadorId)!==String(fichaVinculada.id)&&idsPlantillaPremios.has(String(m.jugadorId)))return false;
                           const origenPremio={nombre:m.jugadorNombre||m.nombre,categoria:m.categoria,dorsal:m.dorsal,jugadorId:m.jugadorId};
                           const vinculo=resolverIdentidadJugador(origenPremio,plantilla,normalizarCategoria).jugador;
                           const nombreNormal=valor=>tokensIdentidad(valor).sort().join(' ');
