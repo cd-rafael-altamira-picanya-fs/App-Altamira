@@ -1165,6 +1165,10 @@ export default async function handler(req, res) {
       if (req.query?.jugadorId !== undefined) {
         const jugadorId = cleanPartidoId(req.query.jugadorId);
         if (!jugadorId) return res.status(400).json({error:'Selecciona un jugador válido.'});
+        const ficha = await db.collection('plantilla').doc(jugadorId).get();
+        if (!ficha.exists) return res.status(404).json({error:'Ficha deportiva no disponible.'});
+        const jugador = ficha.data();
+        if (/directiva|entrenador|reserva|delegado|staff|tecnico/i.test(String(jugador.rol||''))) return res.status(400).json({error:'Selecciona una ficha deportiva.'});
         const snap = await db.collection('medallas_jugadores').where('jugadorId','==',jugadorId).limit(2001).get();
         if (snap.size > 2000) return res.status(409).json({error:'Se requiere paginación de reconocimientos.'});
         const registros = snap.docs.map(d=>({...d.data(),id:d.id})).filter(m=>!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false).map(m=>{
