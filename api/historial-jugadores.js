@@ -1225,6 +1225,10 @@ export default async function handler(req, res) {
             const nombreHistorico=slug(m.jugadorNombre||m.nombre);
             const categoriaHistorica=slug(m.categoria);
             const identidadCompatible=nombreHistorico===nombreActual&&categoriaHistorica===categoriaActual;
+            if(d.id.startsWith('auto-ffcv-')){
+              const posibles=jugadoresActivos.filter(p=>slug(p.categoria)===categoriaActual&&String(p.dorsal||'').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'')===dorsalActual&&(slug(p.nombre)===nombreHistorico||compatible(m.jugadorNombre||m.nombre,p.nombre)));
+              if(posibles.length!==1||slug(posibles[0].nombre)!==nombreActual)continue;
+            }
             if(d.id.startsWith('auto-ffcv-')&&String(m.dorsal||'').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'')!==dorsalActual)continue;
             const nombreCompatible=identidadCompatible||(categoriaHistorica===categoriaActual&&compatible(m.jugadorNombre||m.nombre,jugador.nombre)&&(()=>{if(!coincidenciasHistoricas.has(nombreHistorico))coincidenciasHistoricas.set(nombreHistorico,mismaCategoria.filter(n=>compatible(m.jugadorNombre||m.nombre,n)).length===1);return coincidenciasHistoricas.get(nombreHistorico);})());
             if(id===jugadorId||(!id&&nombreCompatible)||(id&&nombreCompatible&&!idsActivos.has(id)))docs.set(d.id,d);
@@ -1241,8 +1245,14 @@ export default async function handler(req, res) {
           if((miembroPremios===true||miembroPremios===jugadorId)&&typeof m.motivo==='string')salida.motivo=m.motivo;
           return salida;
         });
-        const manuales=[],automaticas=[];
-        for(const registro of registros)(registro.origen==='automatico'?automaticas:manuales).push(registro);
+        const manuales=[],automaticas=[],hitosVistos=new Set();
+        for(const registro of registros){
+          if(registro.origen!=='automatico'){manuales.push(registro);continue;}
+          const hito=registro.temporada&&registro.medallaId?JSON.stringify([registro.temporada,registro.medallaId]):'';
+          if(hito&&hitosVistos.has(hito))continue;
+          if(hito)hitosVistos.add(hito);
+          automaticas.push(registro);
+        }
         return res.status(200).json({ok:true,jugadorId,registros:manuales,automaticas,soloPersistidos:true,duracionAccesoMs,duracionLecturaPremiosMs,duracionVinculoHistoricoMs,duracionMs:Date.now()-inicioConsultaIndividual});
       }
       // Cache-Control privado ya establecido por protegerRespuestaApi al entrar.
