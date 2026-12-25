@@ -10609,14 +10609,14 @@ export default function App() {
                         try {
                           const vinculo=j.soloActa?resolverIdentidadJugador(j,plantilla,normalizarCategoria).jugador:j;
                           if(!vinculo){
-                            if(tab!=='premios'){publicar(false,'Consulta los reconocimientos disponibles en esta ficha. La actualización de méritos de jugadores sin registrar se realiza desde Premios.');return;}
+                            const soloPremiosGuardados=tab!=='premios';
                             const puedeGuardar=false; // Consulta individual sin escritura mientras se verifica la equivalencia de actas.
                             const token=await auth.currentUser.getIdToken();
                             const origen=j.actaOrigen||j;
                             const dorsal=String(origen.dorsal??j.dorsal??'').trim().replace(/^#/,'');
                             const controladorFederativo=new AbortController();
                             const limiteFederativo=setTimeout(()=>controladorFederativo.abort(),20000);
-                            const respuesta=await fetch('/api/historial-jugadores',{method:'POST',signal:controladorFederativo.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'comprobar-meritos-acta',nombre:origen.nombre||j.nombre,categoria:j.categoria,dorsal,guardar:puedeGuardar})}).catch(error=>{clearTimeout(limiteFederativo);if(error.name==='AbortError')throw new Error('La consulta individual ha superado 20 segundos. Puedes volver a intentarlo.');throw error;});
+                            const respuesta=await fetch('/api/historial-jugadores',{method:'POST',signal:controladorFederativo.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'comprobar-meritos-acta',nombre:origen.nombre||j.nombre,categoria:j.categoria,dorsal,guardar:puedeGuardar,soloPremiosGuardados})}).catch(error=>{clearTimeout(limiteFederativo);if(error.name==='AbortError')throw new Error('La consulta individual ha superado 20 segundos. Puedes volver a intentarlo.');throw error;});
                             const datos=await respuesta.json().catch(error=>{if(error.name==='AbortError')throw new Error('La consulta individual ha superado 20 segundos. Puedes volver a intentarlo.');throw error;}).finally(()=>clearTimeout(limiteFederativo));
                             if(!respuesta.ok||!datos.ok||!Array.isArray(datos.reconocimientos))throw Error(datos.error||'No se pudieron acreditar los méritos federativos.');
                             const idsConsultaIndividual=new Set();
@@ -10629,6 +10629,7 @@ export default function App() {
                             }).map(m=>({...m,jugadorId:clave,soloLectura:true}));
                             setMedallasDatos(prev=>({...prev,automaticas:[...(prev.automaticas||[]).filter(m=>!(m.soloLectura===true&&String(m.jugadorId)===clave&&(/^(acta\||auto-ffcv-)/.test(String(m.id||''))))),...nuevas]}));
                             const incidenciasActas=[Number(datos.actasSinEvidencia)>0?'Actas sin información goleadora suficiente: '+Number(datos.actasSinEvidencia)+'.':'',Number(datos.actasEnConflicto)>0?'Actas contradictorias excluidas: '+Number(datos.actasEnConflicto)+'.':''].filter(Boolean).join(' ');
+                            if(soloPremiosGuardados){publicar(false,'Medallas recuperadas de Premios: '+nuevas.length+'.');return;}
                             publicar(false,'Goles oficiales acreditados: '+datos.goles+'. Partidos con participación confirmada: '+(Number(datos.participacionesConfirmadas)||0)+'. Medallas disponibles: '+nuevas.length+(puedeGuardar?'. Nuevas medallas guardadas: '+(Number(datos.nuevas)||0):'')+'. Consulta individual.'+(incidenciasActas?' '+incidenciasActas:''));
                             return;
                           }
