@@ -1499,7 +1499,9 @@ export default async function handler(req, res) {
         if (typeof d.equiposOficiales?.local === 'string' && typeof d.equiposOficiales?.visitante === 'string' && d.equiposOficiales.local.trim() && d.equiposOficiales.visitante.trim()) equiposVerificados.set(id, {equipos:d.equiposOficiales, metadatos:d.metadatos || null});
       }
       const actasAcreditadas = [...contenidoVerificado].filter(([id])=>!conflictos.has(id)&&equiposVerificados.has(id));
-      return res.status(200).json({ok:true,actasVerificadas:[...verificadas.keys()].filter(id=>!conflictos.has(id)),conflictos:[...conflictos],rechazadas,actasConEquipos:[...equiposVerificados].filter(([id])=>!conflictos.has(id)).map(([id,datos])=>({id,...datos})),soloConsulta:true});
+      // Una firma válida no acredita por sí sola la pertenencia del encuentro al club.
+      // Los consumidores de méritos deben contrastar equipo, categoría y temporada antes de conceder premios.
+      return res.status(200).json({ok:true,actasVerificadas:[...verificadas.keys()].filter(id=>!conflictos.has(id)),actasAcreditadas:actasAcreditadas.map(([id])=>id),conflictos:[...conflictos],rechazadas,actasConEquipos:[...equiposVerificados].filter(([id])=>!conflictos.has(id)).map(([id,datos])=>({id,...datos})),soloConsulta:true});
     }
 
     if (req.method === 'POST' && req.body?.action === 'comprobar-meritos-acta') {
