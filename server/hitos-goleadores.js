@@ -83,6 +83,8 @@ export function vincularGoleadorAlineacion(gol, candidatos) {
   });
   const exactos=compatibles.filter(p=>nombreGoleadorNormalizado(p.nombre)===nombre);
   const seleccion=exactos.length?exactos:compatibles;
+  // Un dorsal explícito inválido no debe convertirse en una búsqueda sin dorsal.
+  if(String(gol?.dorsal??'').trim()&&!dorsal)return null;
   return seleccion.length===1?seleccion[0]:null;
 }
 
