@@ -1527,7 +1527,7 @@ export default async function handler(req, res) {
       const porHito=new Map();
       for(const doc of guardados.docs){
         const p=doc.data();
-        if(p.origen!=='automatico'||p.temporada!==temporada)continue;
+        if(p.temporada!==temporada)continue;
         const previo=porHito.get(p.medallaId);
         const oculto=p.archivado||p.retirado||p.privado||p.visible===false;
         porHito.set(p.medallaId,{id:doc.id,oculto:Boolean(oculto||previo?.oculto)});
