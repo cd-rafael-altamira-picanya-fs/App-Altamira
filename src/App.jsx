@@ -7392,10 +7392,11 @@ export default function App() {
         try { localStorage.setItem('cdra_premios_ultimo_calculo', fechaCalculo); } catch {}
       }
       if (objetivo && Array.isArray(data.reconocimientosNuevos)) {
-        const nuevas = data.reconocimientosNuevos.filter(p=>String(p.jugadorId)===String(objetivo.id)&&p.id);
+        const claveObjetivo = obtenerClaveUnicaPerfil(objetivo);
+        const nuevas = data.reconocimientosNuevos.filter(p=>p.id&&(String(p.jugadorId||'')===String(objetivo.id)||(!p.jugadorId&&claveObjetivo&&p.playerKey===claveObjetivo))).map(p=>({...p,jugadorId:String(objetivo.id)}));
         setMedallasDatos(prev=>{
           const combinar = lista => [...new Map([...(lista||[]),...nuevas].map(p=>[p.id,p])).values()];
-          return {...prev,registros:combinar(prev.registros),automaticas:combinar(prev.automaticas)};
+          return {...prev,registros:combinar(prev.registros),automaticas:[...new Map([...(prev.automaticas||[]),...nuevas.filter(p=>p.origen==='automatico')].map(p=>[p.id,p])).values()]};
         });
       } else {
         const premiosCargados = await cargarMedallasClub();
