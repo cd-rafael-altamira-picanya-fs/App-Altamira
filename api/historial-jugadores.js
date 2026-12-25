@@ -1504,7 +1504,7 @@ export default async function handler(req, res) {
       const actasConFecha = actasAcreditadas.filter(([,d])=>Boolean(fechaReto(d.metadatos?.fecha)));
       // Una firma válida no acredita por sí sola la pertenencia del encuentro al club.
       // Los consumidores de méritos deben contrastar equipo, categoría y temporada antes de conceder premios.
-      return res.status(200).json({ok:true,actasVerificadas:[...verificadas.keys()].filter(id=>!conflictos.has(id)),actasAcreditadas:actasAcreditadas.map(([id])=>id),actasConFecha:actasConFecha.map(([id])=>id),conflictos:[...conflictos],rechazadas,actasConEquipos:[...equiposVerificados].filter(([id])=>!conflictos.has(id)).map(([id,datos])=>({id,...datos})),soloConsulta:true});
+      return res.status(200).json({ok:true,actasVerificadas:[...verificadas.keys()].filter(id=>!conflictos.has(id)),actasAcreditadas:actasAcreditadas.map(([id])=>id),actasConFecha:actasConFecha.map(([id])=>id),tipoFirma:'integridad-descarga-hmac',conflictos:[...conflictos],rechazadas,actasConEquipos:[...equiposVerificados].filter(([id])=>!conflictos.has(id)).map(([id,datos])=>({id,...datos})),soloConsulta:true});
     }
 
     if (req.method === 'POST' && req.body?.action === 'comprobar-meritos-acta') {
