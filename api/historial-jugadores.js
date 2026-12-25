@@ -1636,6 +1636,7 @@ export default async function handler(req, res) {
         const evidencias = new Map(), repetidas = new Set();
         for (const doc of partidosPremios.docs) {
           const p = doc.data();
+          if (categoriaConvocatoria(p?.categoria)!==categoriaConvocatoria(jugador.categoria)) continue;
           const acta = String(p?.codActa || '').trim();
           if (!acta) continue;
           if (evidencias.has(acta)) repetidas.add(acta);
