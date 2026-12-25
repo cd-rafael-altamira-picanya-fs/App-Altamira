@@ -10642,7 +10642,8 @@ export default function App() {
                             const jugadorId=String(vinculo.id||'').trim();
                             if(!/^[a-zA-Z0-9_-]{1,180}$/.test(jugadorId))throw new Error('Ficha pendiente de vinculación.');
                             const token=await auth.currentUser.getIdToken();
-                            const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+encodeURIComponent(jugadorId),{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+                            const inicioConsulta=Date.now();
+const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+encodeURIComponent(jugadorId),{headers:{Authorization:'Bearer '+token},cache:'no-store'});
                             const datos=await respuesta.json().catch(()=>({}));
                             if(!respuesta.ok||!datos.ok||datos.jugadorId!==jugadorId||!Array.isArray(datos.registros)||!Array.isArray(datos.automaticas))throw new Error(datos.error||'Respuesta individual incompleta.');
                             const fusionar=(anteriores,nuevos)=>{
@@ -10651,7 +10652,7 @@ export default function App() {
                               return [...mapa.values()];
                             };
                             setMedallasDatos(prev=>({...prev,registros:fusionar(prev.registros,datos.registros),automaticas:fusionar(prev.automaticas,datos.automaticas)}));
-                            publicar(false,'Reconocimientos guardados del jugador consultados.'+(Number.isFinite(datos.duracionMs)?' Consulta del servidor: '+(datos.duracionMs/1000).toFixed(2)+' s.':''));
+                            publicar(false,'Reconocimientos guardados del jugador consultados. Tiempo total de consulta: '+((Date.now()-inicioConsulta)/1000).toFixed(2)+' s.'+(Number.isFinite(datos.duracionMs)?' Servidor: '+(datos.duracionMs/1000).toFixed(2)+' s.':''));
                           }
                         }catch(error){publicar(false,error?.message||'Error al consultar reconocimientos.');}
                       }}>{estadoConsultaFicha[String(j.id)]?.cargando?'Consultando…':'Actualizar medallas y reconocimientos'}</button>{estadoConsultaFicha[String(j.id)]?.mensaje&&<p role="status" aria-live="polite">{estadoConsultaFicha[String(j.id)].mensaje}</p>}
