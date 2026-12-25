@@ -3,5 +3,5 @@ import React,{useState} from 'react';
 // Después de la primera apertura se conserva el estado de los filtros de lectura.
 export default function ModuloLecturaDiferido({titulo,render}){
  const [montado,setMontado]=useState(false);
- return <details onToggle={e=>{if(e.target===e.currentTarget && e.currentTarget.open)setMontado(true);}}><summary>{titulo}</summary>{montado&&typeof render==='function'?render():null}</details>;
+ return <details ref={elemento=>{if(elemento?.open)setMontado(true);}} onToggle={e=>{if(e.target===e.currentTarget && e.currentTarget.open)setMontado(true);}}><summary>{titulo}</summary>{montado&&typeof render==='function'?render():null}</details>;
 }
