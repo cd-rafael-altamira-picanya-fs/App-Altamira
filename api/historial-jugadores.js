@@ -1515,7 +1515,8 @@ export default async function handler(req, res) {
         if(categoriaConvocatoria(p?.categoria)!==categoriaConvocatoria(categoria)&&!(cat==='valenta'&&categoriaConvocatoria(p?.categoria)==='copa valenta|f'))continue;
         if(!/^\d{1,20}$/.test(acta))continue;
         const evidencia=extraerEvidenciaRecord(p,cat,temporada,hoy,{nombre,categoria,dorsal});
-        if(evidencias.has(acta)&&firmaEvidencia(evidencias.get(acta))!==firmaEvidencia(evidencia))repetidas.add(acta);
+        if(!evidencia){if(!evidencias.has(acta))evidencias.set(acta,null);continue;}
+        if(evidencias.get(acta)&&firmaEvidencia(evidencias.get(acta))!==firmaEvidencia(evidencia))repetidas.add(acta);
         evidencias.set(acta,evidencia);
       }
       const validas=[...evidencias].filter(([a,e])=>!repetidas.has(a)&&Number.isInteger(e?.goles));
