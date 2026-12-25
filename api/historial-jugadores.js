@@ -1495,10 +1495,10 @@ export default async function handler(req, res) {
       const nombre=String(req.body?.nombre||'').trim(), categoria=String(req.body?.categoria||'').trim(), dorsal=String(req.body?.dorsal??'').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'');
       const cat=Object.keys(CATEGORIAS_RETOS).find(k=>categoriaConvocatoria(CATEGORIAS_RETOS[k])===categoriaConvocatoria(categoria));
       if(!cat||nombre.length>180||nombre.split(/\s+/).length<2||!/^\d{1,3}$/.test(dorsal))return res.status(400).json({error:'Identidad deportiva incompleta.'});
+      const normalizarIdentidad=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+      const playerKey='jugador:'+normalizarIdentidad(nombre)+':'+normalizarIdentidad(CATEGORIAS_RETOS[cat])+':'+String(Number(dorsal));
       if(req.body?.soloPremiosGuardados===true){
         if(guardar)return res.status(400).json({error:'Consulta de premios exclusivamente de lectura.'});
-        const slug=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
-        const playerKey='jugador:'+slug(nombre)+':'+slug(CATEGORIAS_RETOS[cat])+':'+String(Number(dorsal));
         const snap=await db.collection('medallas_jugadores').where('playerKey','==',playerKey).limit(201).get();
         if(snap.size>200)return res.status(409).json({error:'Demasiados reconocimientos para esta identidad deportiva.'});
         const reconocimientos=snap.docs.map(d=>({...d.data(),id:d.id})).filter(m=>!m.jugadorId&&typeof m.medallaId==='string'&&m.medallaId.trim()&&!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false).map(m=>Object.fromEntries(['id','medallaId','playerKey','jugadorNombre','nombre','categoria','dorsal','temporada','fecha','origen','titulo'].filter(k=>typeof m[k]==='string'||(k==='dorsal'&&Number.isInteger(m[k]))).map(k=>[k,k==='dorsal'?String(m[k]):m[k]])));
@@ -1525,8 +1525,6 @@ export default async function handler(req, res) {
       const reconocimientos=hitos.map(n=>({medallaId:n===1?'primer-gol':'goleador-'+n,temporada,origen:'automatico',jugadorNombre:nombre,categoria:CATEGORIAS_RETOS[cat],dorsal,soloLectura:true,motivo:n===1?'Primer gol oficial acreditado mediante actas FFCV.':'Ha alcanzado '+n+' goles oficiales acreditados mediante actas FFCV.'}));
       if(participacionesConfirmadas>0)reconocimientos.push({medallaId:'primer-partido',temporada,origen:'automatico',jugadorNombre:nombre,categoria:CATEGORIAS_RETOS[cat],dorsal,soloLectura:true,motivo:'Participación en un partido oficial acreditada mediante acta FFCV.'});
       // Identidad estable independiente de la cuenta; no se escribe en Firestore desde esta consulta.
-      const normalizarIdentidad=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
-      const playerKey='jugador:'+normalizarIdentidad(nombre)+':'+normalizarIdentidad(CATEGORIAS_RETOS[cat])+':'+String(Number(dorsal));
       for(const m of reconocimientos){
         m.playerKey=playerKey;
         m.id='auto-ffcv-'+createHash('sha256').update(JSON.stringify([playerKey,temporada,m.medallaId])).digest('hex').slice(0,32);
