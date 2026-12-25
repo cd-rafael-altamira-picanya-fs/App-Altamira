@@ -1509,6 +1509,7 @@ export default async function handler(req, res) {
         evidencias.set(acta,evidencia);
       }
       const validas=[...evidencias].filter(([a,e])=>!repetidas.has(a)&&Number.isInteger(e?.goles));
+      const participacionesConfirmadas=[...evidencias].filter(([a,e])=>!repetidas.has(a)&&(e?.participacion==='confirmada'||Number.isInteger(e?.goles)&&e.goles>0)).length;
       const goles=validas.reduce((n,[,e])=>n+e.goles,0);
       const hitos=[1,5,10,15,20].filter(n=>goles>=n);
       const reconocimientos=hitos.map(n=>({medallaId:n===1?'primer-gol':'goleador-'+n,temporada,origen:'automatico',jugadorNombre:nombre,categoria:CATEGORIAS_RETOS[cat],dorsal,soloLectura:true,motivo:n===1?'Primer gol oficial acreditado mediante actas FFCV.':'Ha alcanzado '+n+' goles oficiales acreditados mediante actas FFCV.'}));
@@ -1555,7 +1556,7 @@ export default async function handler(req, res) {
           return total;
         });
       }
-      return res.status(200).json({ok:true,goles,actas:validas.length,actasSinEvidencia:[...evidencias].filter(([a,e])=>!repetidas.has(a)&&e&&!Number.isInteger(e.goles)).length,actasEnConflicto:repetidas.size,temporada,hitos,reconocimientos:disponibles,nuevas,soloConsulta:req.body?.guardar!==true});
+      return res.status(200).json({ok:true,goles,participacionesConfirmadas,actas:validas.length,actasSinEvidencia:[...evidencias].filter(([a,e])=>!repetidas.has(a)&&e&&!Number.isInteger(e.goles)).length,actasEnConflicto:repetidas.size,temporada,hitos,reconocimientos:disponibles,nuevas,soloConsulta:req.body?.guardar!==true});
     }
 
     if (req.method === 'POST' && req.body?.action === 'actualizar-medallas-automaticas') {
