@@ -10608,7 +10608,7 @@ export default function App() {
                         try {
                           const vinculo=j.soloActa?resolverIdentidadJugador(j,plantilla,normalizarCategoria).jugador:j;
                           if(!vinculo){
-                            const puedeGuardar=['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''));
+                            const puedeGuardar=false; // Consulta individual sin escritura mientras se verifica la equivalencia de actas.
                             const token=await auth.currentUser.getIdToken();
                             const origen=j.actaOrigen||j;
                             const dorsal=String(origen.dorsal??j.dorsal??'').trim().replace(/^#/,'');
