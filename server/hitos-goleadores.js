@@ -64,3 +64,10 @@ export function nombreAbreviadoCompatible(a,b) {
   }
   return true;
 }
+
+
+// Dorsal oficial canónico; no inferirlo de nombres ni de posiciones.
+export function dorsalGoleadorNormalizado(valor) {
+  const texto=String(valor??'').trim().replace(/^#/,'').trim();
+  return /^\d{1,3}$/.test(texto)?String(Number(texto)):'';
+}
