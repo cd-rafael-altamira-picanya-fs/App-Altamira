@@ -1732,7 +1732,7 @@ export default async function handler(req, res) {
         if (clavePlayer) premiosPorJugador.add(clavePlayer);
         nuevas.push({
           id, jugadorId: grupo.jugadorId || '', jugadorNombre: grupo.nombre,
-          categoria: grupo.categoria, playerKey: grupo.playerKey, medallaId, motivo,
+          categoria: grupo.categoria, playerKey: grupo.playerKey, ...(grupo.dorsal ? {dorsal:grupo.dorsal} : {}), medallaId, motivo,
           temporada: grupo.temporada, fecha: grupo.ultimaFecha || new Date().toISOString(),
           origen: 'automatico', archivado: false, concedidoPor: 'Sistema automático',
           creadoEn: FieldValue.serverTimestamp()
@@ -1846,6 +1846,22 @@ export default async function handler(req, res) {
         for (const hito of hitos) {
           if (golesOficiales >= hito.goles && crearAutomatica(grupo, hito.id, hito.motivo)) nuevasGoles += 1;
         }
+      }
+
+      // Conceder hitos a identidades federativas sin cuenta, únicamente en pruebas.
+      for(const jugador of candidatosSinCuenta.values()) {
+        const cat=Object.keys(CATEGORIAS_RETOS).find(k=>categoriaConvocatoria(CATEGORIAS_RETOS[k])===categoriaConvocatoria(jugador.categoria));
+        const evidencias=new Map(), conflictos=new Set();
+        for(const doc of partidosPremios.docs){
+          const p=doc.data();
+          const e=extraerEvidenciaRecord(p,cat,temporadaActual,hoyPremios,jugador);
+          if(!e || !Number.isInteger(e.goles)) continue;
+          if(evidencias.has(e.acta)&&evidencias.get(e.acta)!==e.goles) conflictos.add(e.acta);
+          evidencias.set(e.acta,e.goles);
+        }
+        const goles=[...evidencias].reduce((n,[acta,g])=>n+(conflictos.has(acta)?0:g),0);
+        const grupo={jugadorId:'',playerKey:jugador.clave,nombre:jugador.nombre,categoria:jugador.categoria,dorsal:jugador.dorsal,temporada:temporadaActual,ultimaFecha:hoyPremios};
+        for(const n of [1,5,10,15,20]) if(goles>=n && crearAutomatica(grupo,n===1?'primer-gol':'goleador-'+n,'Goles oficiales acreditados mediante actas FFCV: '+n+'.')) nuevasGoles++;
       }
 
       // batch.create evita sobrescribir un reconocimiento preexistente ante concurrencia.
