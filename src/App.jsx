@@ -10638,7 +10638,21 @@ export default function App() {
                             if(actualizacionMedallasAutomaticaRef.current){publicar(false,'Hay otra actualización en curso. Inténtalo de nuevo cuando termine.');return;}
                             actualizacionMedallasAutomaticaRef.current=true;
                             try{const resultado=await actualizarLogrosAutomaticos({jugador:{...vinculo,actaOrigen:j.actaOrigen||(j.soloActa?j:undefined)}});publicar(false,resultado||'Consulta finalizada. Revisa los reconocimientos de esta ficha.');}finally{actualizacionMedallasAutomaticaRef.current=false;}
-                          }else{const ok=await cargarMedallasClub();publicar(false,ok?'Reconocimientos consultados.':'No se pudieron consultar los reconocimientos.');}
+                          }else{
+                            const jugadorId=String(vinculo.id||'').trim();
+                            if(!/^[a-zA-Z0-9_-]{1,180}$/.test(jugadorId))throw new Error('Ficha pendiente de vinculación.');
+                            const token=await auth.currentUser.getIdToken();
+                            const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+encodeURIComponent(jugadorId),{headers:{Authorization:'Bearer '+token},cache:'no-store'});
+                            const datos=await respuesta.json().catch(()=>({}));
+                            if(!respuesta.ok||!datos.ok||datos.jugadorId!==jugadorId||!Array.isArray(datos.registros)||!Array.isArray(datos.automaticas))throw new Error(datos.error||'Respuesta individual incompleta.');
+                            const fusionar=(anteriores,nuevos)=>{
+                              const mapa=new Map((anteriores||[]).map(m=>[String(m.id),m]));
+                              for(const m of nuevos)if(String(m.jugadorId)===jugadorId&&m.id)mapa.set(String(m.id),m);
+                              return [...mapa.values()];
+                            };
+                            setMedallasDatos(prev=>({...prev,registros:fusionar(prev.registros,datos.registros),automaticas:fusionar(prev.automaticas,datos.automaticas)}));
+                            publicar(false,'Reconocimientos guardados del jugador consultados.');
+                          }
                         }catch(error){publicar(false,error?.message||'Error al consultar reconocimientos.');}
                       }}>{estadoConsultaFicha[String(j.id)]?.cargando?'Consultando…':'Actualizar medallas y reconocimientos'}</button>{estadoConsultaFicha[String(j.id)]?.mensaje&&<p role="status" aria-live="polite">{estadoConsultaFicha[String(j.id)].mensaje}</p>}
                       {(() => {
