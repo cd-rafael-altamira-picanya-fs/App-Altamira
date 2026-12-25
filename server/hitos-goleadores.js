@@ -95,3 +95,24 @@ export function identidadGoleadorOficial(jugador,categoria) {
   if(!['benjamin','alevin','juvenil','valenta','copa'].includes(cat)||nombre.split(' ').filter(t=>t.length>1).length<2||!dorsal)return null;
   return {clave:JSON.stringify(['acta',cat,nombre,dorsal]),nombre:jugador.nombre,dorsal,categoria:cat};
 }
+
+
+// Agrupar eventos de una sola acta previamente validada por el servidor.
+// Los minutos repetidos no se cuentan dos veces; los conflictos se descartan.
+export function registrosGolesActa(evidencia,categoria,temporada) {
+  if(!/^\d{1,20}$/.test(String(evidencia?.codigoActa||''))||!/^20\d{2}\/\d{2}$/.test(String(temporada||'')))return [];
+  const candidatos=candidatosAlineacionEvidencia(evidencia), grupos=new Map();
+  for(const gol of golesAltamiraEvidencia(evidencia)){
+    const identidad=identidadGoleadorOficial(vincularGoleadorAlineacion(gol,candidatos),categoria);
+    if(!identidad)continue;
+    if(!grupos.has(identidad.clave))grupos.set(identidad.clave,{identidad,minutos:new Set(),sinMinuto:0,invalido:false});
+    const g=grupos.get(identidad.clave);
+    const marcas=String(gol.minutos||'').split(',').map(m=>m.trim().replace(/['’′\s]/g,'')).filter(Boolean);
+    if(!marcas.length)g.sinMinuto++;
+    for(const m of marcas){
+      if(!/^\d{1,3}$/.test(m)||Number(m)>120||g.minutos.has(Number(m)))g.invalido=true;
+      else g.minutos.add(Number(m));
+    }
+  }
+  return [...grupos.values()].filter(g=>!g.invalido&&g.sinMinuto<=1&&!(g.sinMinuto&&g.minutos.size)).map(g=>({identidad:g.identidad,temporada,acta:String(evidencia.codigoActa),goles:g.minutos.size+g.sinMinuto}));
+}
