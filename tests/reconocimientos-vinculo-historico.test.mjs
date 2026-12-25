@@ -15,3 +15,6 @@ test('detecta abreviatura ambigua',()=>assert.equal(['Rosa García','Rosa Gómez
 
 test('rechaza apellido incompatible',()=>assert.equal(compatible('Rosa Pérez','Rosa García López'),false));
 test('admite espacios y puntuación',()=>assert.equal(compatible('  Rosa   G.  ','Rosa García López'),true));
+
+test('rechaza nombre vacío',()=>assert.equal(compatible('','Rosa García'),false));
+test('rechaza tokens adicionales',()=>assert.equal(compatible('Rosa García Pérez','Rosa García'),false));
