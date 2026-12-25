@@ -7391,8 +7391,16 @@ export default function App() {
         setUltimaActualizacionPremios(fechaCalculo);
         try { localStorage.setItem('cdra_premios_ultimo_calculo', fechaCalculo); } catch {}
       }
-      const premiosCargados = await cargarMedallasClub();
-      if (!premiosCargados) return 'Cálculo realizado, pero no se pudieron recargar los reconocimientos. Inténtalo de nuevo.';
+      if (objetivo && Array.isArray(data.reconocimientosNuevos)) {
+        const nuevas = data.reconocimientosNuevos.filter(p=>String(p.jugadorId)===String(objetivo.id)&&p.id);
+        setMedallasDatos(prev=>{
+          const combinar = lista => [...new Map([...(lista||[]),...nuevas].map(p=>[p.id,p])).values()];
+          return {...prev,registros:combinar(prev.registros),automaticas:combinar(prev.automaticas)};
+        });
+      } else {
+        const premiosCargados = await cargarMedallasClub();
+        if (!premiosCargados) return 'Cálculo realizado, pero no se pudieron recargar los reconocimientos. Inténtalo de nuevo.';
+      }
       const nuevosPremiosGoles = Number(data.nuevasGoles) || 0;
       const nuevosOtrosLogros = Math.max(0, (Number(data.nuevas) || 0) - nuevosPremiosGoles);
       const resumenLogros = [];
