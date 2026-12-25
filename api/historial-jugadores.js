@@ -13,7 +13,7 @@ import { resolverDestinatarioFamiliar, prepararConfirmacionFamiliar, aceptarConf
 import { convocatoriaCompatible, categoriaConvocatoria } from '../server/convocatorias.js';
 import { CATEGORIAS_RETOS, retoPorId, fechaReto, temporadaReto, temporadaValidaReto, estadoRetoPermitido } from '../server/retos-altamira.js';
 import {extraerEvidenciaRecord,resumirRecords} from '../server/records-altamira.js';
-import { calcularHitosGoleadores } from '../server/hitos-goleadores.js';
+import { calcularHitosActasVerificadas } from '../server/hitos-goleadores.js';
 import {LEGENDARIOS,SORPRESAS,sorpresaVerificada} from '../server/distinciones-altamira.js';
 import {SUEÑOS_ALTAMIRA,ETAPAS_ALTAMIRA,GRATITUD_ALTAMIRA,ARENGAS_ALTAMIRA,MENTORIA_ALTAMIRA,tieneOpcion,transicionVoluntaria} from '../server/vida-altamira.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
