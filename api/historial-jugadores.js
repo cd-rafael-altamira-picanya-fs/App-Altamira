@@ -1528,6 +1528,7 @@ export default async function handler(req, res) {
       const snap=await db.collection('partidos').where('estado','in',['jugado','jugados']).limit(1001).get();
       if(snap.size>1000)return res.status(409).json({error:'Historial demasiado amplio para comprobarlo de forma segura.'});
       const evidencias=new Map(), repetidas=new Set();
+      const actasCalendario=new Set(snap.docs.map(doc=>String(doc.data()?.codActa||'').trim()).filter(id=>/^\d{1,20}$/.test(id)));
       const firmaEvidencia=e=>e?JSON.stringify([e.fecha,e.gf,e.gc,e.participacion,e.goles]):'null';
       for(const doc of snap.docs){
         const p=doc.data(), acta=String(p.codActa||'').trim();
@@ -1585,7 +1586,7 @@ export default async function handler(req, res) {
           return total;
         });
       }
-      return res.status(200).json({ok:true,goles,participacionesConfirmadas,actas:validas.length,actasSinEvidencia:[...evidencias].filter(([a,e])=>!repetidas.has(a)&&e&&!Number.isInteger(e.goles)).length,actasEnConflicto:repetidas.size,temporada,hitos,reconocimientos:disponibles,nuevas,soloConsulta:req.body?.guardar!==true});
+      return res.status(200).json({ok:true,goles,participacionesConfirmadas,actas:validas.length,actasCalendario:actasCalendario.size,actasSinEvidencia:[...evidencias].filter(([a,e])=>!repetidas.has(a)&&e&&!Number.isInteger(e.goles)).length,actasEnConflicto:repetidas.size,temporada,hitos,reconocimientos:disponibles,nuevas,soloConsulta:req.body?.guardar!==true});
     }
 
     if (req.method === 'POST' && req.body?.action === 'actualizar-medallas-automaticas') {
