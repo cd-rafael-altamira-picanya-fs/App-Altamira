@@ -10626,7 +10626,7 @@ export default function App() {
                               if(idsConsultaIndividual.has(id))return false;
                               idsConsultaIndividual.add(id);
                               return true;
-                            }).map(m=>({...m,jugadorId:clave,soloLectura:true}));
+                            }).map(m=>({...m,jugadorId:clave,soloLectura:true,premioPersistido:soloPremiosGuardados}));
                             setMedallasDatos(prev=>({...prev,automaticas:[...(prev.automaticas||[]).filter(m=>!(m?.soloLectura===true&&String(m.jugadorId)===clave&&(soloPremiosGuardados||/^(acta\||auto-ffcv-)/.test(String(m.id||''))))),...nuevas]}));
                             const incidenciasActas=[Number(datos.actasSinEvidencia)>0?'Actas sin información goleadora suficiente: '+Number(datos.actasSinEvidencia)+'.':'',Number(datos.actasEnConflicto)>0?'Actas contradictorias excluidas: '+Number(datos.actasEnConflicto)+'.':''].filter(Boolean).join(' ');
                             if(soloPremiosGuardados){publicar(false,'Medallas recuperadas de Premios: '+nuevas.length+'.');return;}
@@ -10671,6 +10671,7 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
                           const categoria=normalizarCategoria(j.categoria);
                           const coincidencias=plantilla.filter(p=>nombreNormal(p.nombre)===nombre&&normalizarCategoria(p.categoria)===categoria);
                         const premios=registros.filter(m=>{
+                          if(tab==='liga'&&ligaSubtab==='goles'&&m?.soloLectura===true&&m.premioPersistido!==true)return false;
                           if(!m||m.archivado||m.retirado||m.privado||m.visible===false||typeof m.medallaId!=='string'||!m.medallaId.trim()||!j.id)return false;
                           
                           const identidadDirecta=Boolean((j.soloActa&&m.soloLectura===true&&String(m.jugadorId||'')===String(j.id)&&nombreNormal(m.jugadorNombre||m.nombre)===nombre&&normalizarCategoria(m.categoria)===categoria&&normalizarDorsal(m.dorsal)===normalizarDorsal(j.actaOrigen?.dorsal||j.dorsal))||fichaVinculada&&(String(m.jugadorId||'')===String(fichaVinculada.id)||(!m.jugadorId&&m.playerKey&&String(m.playerKey)===claveFichaPremios&&claveFichaUnica)));
