@@ -7413,11 +7413,11 @@ export default function App() {
       const detalleOficial = objetivo && Number.isInteger(data.golesOficialesObjetivo) ? ' Goles oficiales comprobados: '+data.golesOficialesObjetivo+'.' : '';
       const detalleRecuperados = objetivo && Array.isArray(data.reconocimientosNuevos) ? ' Reconocimientos activos recuperados del servidor: '+new Set(data.reconocimientosNuevos.filter(p=>p.medallaId&&!p.archivado&&!p.retirado&&!p.privado&&p.visible!==false).map(p=>p.origen==='automatico'&&p.temporada?['auto',p.medallaId,p.temporada].join('|'):String(p.id||[p.medallaId,p.temporada,p.fecha].join('|')))).size+'.' : '';
       const mensajeResultado=(resumenLogros.length ? 'Se han concedido: '+resumenLogros.join(' y ')+'.' : 'Los logros automáticos están actualizados. No hay nuevos objetivos alcanzados.')+detalleOficial+detalleRecuperados;
-      if(!silencioso)setMedallasError(mensajeResultado);
+      if(!silencioso&&!objetivo)setMedallasError(mensajeResultado);
       return mensajeResultado;
     } catch (error) {
       if (silencioso) console.warn('[medallas-automaticas] No se pudieron actualizar:', error.message || error);
-      else setMedallasError(error.message || 'No se pudieron actualizar los logros automáticos.');
+      else if(!objetivo) setMedallasError(error.message || 'No se pudieron actualizar los logros automáticos.');
       return error.message || 'No se pudieron actualizar los logros automáticos.';
     } finally {
       setGuardandoMedalla(false);
