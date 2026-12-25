@@ -1213,7 +1213,7 @@ export default async function handler(req, res) {
             if(id===jugadorId||(!id&&nombreCompatible)||(id&&nombreCompatible&&!idsActivos.has(id)))docs.set(d.id,d);
           }
         }
-        const registros = [...docs.values()].map(d=>({...d.data(),id:d.id,jugadorId})).filter(m=>!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false).map(m=>{
+        const registros = [...docs.values()].map(d=>({...d.data(),id:d.id,jugadorId})).filter(m=>!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false).sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||''))||String(a.id).localeCompare(String(b.id))).map(m=>{
           const salida={};
           for(const k of ['id','medallaId','jugadorId','jugadorNombre','nombre','playerKey','categoria','temporada','fecha','origen','titulo','alcance','periodo','codActa','fechaPartido','jornada','rival','soloLectura']){
             if(typeof m[k]==='string'||typeof m[k]==='boolean')salida[k]=m[k];
