@@ -1188,9 +1188,11 @@ export default async function handler(req, res) {
         const plantilla=requiereVinculo?await db.collection('plantilla').select('nombre','categoria','dorsal','rol').limit(1001).get():{docs:[],size:0};
         const docs=new Map(snap.docs.map(d=>[d.id,d]));
         const idsActivos=new Set(plantilla.docs.map(d=>d.id));
-        const mismaCategoria=plantilla.docs.filter(p=>slug(p.data().categoria)===slug(jugador.categoria)&&!/directiva|entrenador|reserva|delegado|staff|tecnico/i.test(String(p.data().rol||''))).map(p=>p.data().nombre);
+        const categoriaActual=slug(jugador.categoria);
+        const jugadoresActivos=plantilla.docs.map(p=>p.data()).filter(p=>!/directiva|entrenador|reserva|delegado|staff|tecnico/i.test(String(p.rol||'')));
+        const mismaCategoria=jugadoresActivos.filter(p=>slug(p.categoria)===categoriaActual).map(p=>p.nombre);
         const coincidenciasHistoricas=new Map();
-        if(claveActual&&plantilla.size<=1000&&plantilla.docs.filter(d=>clave(d.data())===claveActual&&!/directiva|entrenador|reserva|delegado|staff|tecnico/i.test(String(d.data().rol||''))).length===1){
+        if(claveActual&&plantilla.size<=1000&&jugadoresActivos.filter(p=>clave(p)===claveActual).length===1){
           
           for(const d of anteriores.docs){
             const m=d.data();
