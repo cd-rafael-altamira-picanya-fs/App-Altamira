@@ -4,7 +4,7 @@ import {CATEGORIAS_RETOS,fechaReto,temporadaReto} from './retos-altamira.js';
 import {golesParaEstadisticas} from '../src/estadisticas-ffcv.js';
 
 const normal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).sort().join(' ');
-const dorsal=v=>String(v??'').trim().replace(/^0+(?=\d)/,'');
+const dorsal=v=>dorsalGoleadorNormalizado(v);
 export function extraerEvidenciaRecord(p,categoria,temporada,hoy,jugador=null){
  const fecha=fechaReto(p?.fecha||p?.fechaPartido||p?.fechaISO),acta=String(p?.codActa||'').trim(),lado=String(p?.condicion||'').toLowerCase();
  const esperado=categoriaConvocatoria(CATEGORIAS_RETOS[categoria]);
