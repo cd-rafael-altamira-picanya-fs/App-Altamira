@@ -1450,7 +1450,7 @@ export default async function handler(req, res) {
         objetivo ? db.collection('asistencias_sesiones').where('playerKey','==',claveObjetivo).limit(5001).get() : db.collection('asistencias_sesiones').orderBy('fecha','desc').limit(5001).get(),
         db.collection('medallas_jugadores').limit(2001).get()
       ]);
-      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'actualizar_medallas_automaticas', resource:'medallas_jugadores', resourceId:'calculo' });
+      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'actualizar_medallas_automaticas', resource:'medallas_jugadores', resourceId:objetivo || 'calculo' });
       if (asistenciasSnap.size > 5000 || medallasSnap.size > 2000 || plantillaSnap.size > 1000) {
         return res.status(409).json({
           error: 'La actualización automática se ha detenido por superar el límite seguro de registros. No se ha concedido ninguna medalla; solicita una revisión antes de continuar.'
@@ -1536,6 +1536,7 @@ export default async function handler(req, res) {
         // solo playerKey y las de goles guardaban jugadorId.
         const porId = jugadoresPorId.get(String(premio.jugadorId || ''));
         const porClave = jugadoresPorClave.get(String(premio.playerKey || ''));
+        if (objetivo && String(premio.jugadorId||'')!==objetivo && String(premio.playerKey||'')!==claveObjetivo && porId?.id!==objetivo && porClave?.id!==objetivo) continue;
         const vinculo = porId && porClave && porId.id !== porClave.id ? null : (porId || porClave);
         for (const identidad of [premio.jugadorId, premio.playerKey, vinculo?.id, vinculo?.clave || (vinculo && jugadoresPorId.get(vinculo.id)?.clave)]) {
           if (identidad) premiosPorJugador.add([String(identidad), temporada, medallaId].join('::'));
