@@ -10651,7 +10651,7 @@ export default function App() {
                               return [...mapa.values()];
                             };
                             setMedallasDatos(prev=>({...prev,registros:fusionar(prev.registros,datos.registros),automaticas:fusionar(prev.automaticas,datos.automaticas)}));
-                            publicar(false,'Reconocimientos guardados del jugador consultados.');
+                            publicar(false,'Reconocimientos guardados del jugador consultados.'+(Number.isFinite(datos.duracionMs)?' Consulta del servidor: '+(datos.duracionMs/1000).toFixed(2)+' s.':''));
                           }
                         }catch(error){publicar(false,error?.message||'Error al consultar reconocimientos.');}
                       }}>{estadoConsultaFicha[String(j.id)]?.cargando?'Consultando…':'Actualizar medallas y reconocimientos'}</button>{estadoConsultaFicha[String(j.id)]?.mensaje&&<p role="status" aria-live="polite">{estadoConsultaFicha[String(j.id)].mensaje}</p>}
