@@ -14042,7 +14042,8 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 const info = CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId) || {nombre:m.titulo||'Reconocimiento',familia:'Especial'};
                 familias.set(info.familia,(familias.get(info.familia)||0)+1);
                 tipos.set(info.nombre,(tipos.get(info.nombre)||0)+1);
-                const key=String(m.playerKey||m.jugadorId||m.jugadorNombre||m.nombre||'');
+                const vinculado=vincularPremioParaVista(m);
+                const key=String(vinculado.playerKey||vinculado.jugadorId||JSON.stringify([normalizarCategoria(m.categoria),normalizarDorsal(m.dorsal),tokensIdentidad(m.jugadorNombre||m.nombre).sort()]));
                 if(key) {
                   const actual=jugadores.get(key)||{nombre:m.jugadorNombre||m.nombre||'Jugador/a',categoria:m.categoria||'',total:0};
                   actual.total+=1;
