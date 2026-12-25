@@ -1501,7 +1501,7 @@ export default async function handler(req, res) {
         const playerKey='jugador:'+slug(nombre)+':'+slug(CATEGORIAS_RETOS[cat])+':'+String(Number(dorsal));
         const snap=await db.collection('medallas_jugadores').where('playerKey','==',playerKey).limit(201).get();
         if(snap.size>200)return res.status(409).json({error:'Demasiados reconocimientos para esta identidad deportiva.'});
-        const reconocimientos=snap.docs.map(d=>({...d.data(),id:d.id})).filter(m=>!m.jugadorId&&typeof m.medallaId==='string'&&m.medallaId.trim()&&!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false).map(m=>Object.fromEntries(['id','medallaId','playerKey','jugadorNombre','nombre','categoria','dorsal','temporada','fecha','origen','titulo'].filter(k=>typeof m[k]==='string').map(k=>[k,m[k]])));
+        const reconocimientos=snap.docs.map(d=>({...d.data(),id:d.id})).filter(m=>!m.jugadorId&&typeof m.medallaId==='string'&&m.medallaId.trim()&&!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false).map(m=>Object.fromEntries(['id','medallaId','playerKey','jugadorNombre','nombre','categoria','dorsal','temporada','fecha','origen','titulo'].filter(k=>typeof m[k]==='string'||(k==='dorsal'&&Number.isInteger(m[k]))).map(k=>[k,k==='dorsal'?String(m[k]):m[k]])));
         return res.status(200).json({ok:true,reconocimientos,soloConsulta:true,soloPremiosGuardados:true});
       }
       const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
