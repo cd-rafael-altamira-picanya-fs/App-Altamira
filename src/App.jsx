@@ -10611,7 +10611,7 @@ export default function App() {
                           const vinculo=j.soloActa?resolverIdentidadJugador(j,plantilla,normalizarCategoria).jugador:j;
                           if(!vinculo){
                             const soloPremiosGuardados=tab!=='premios';
-                            const puedeGuardar=false; // Consulta individual sin escritura mientras se verifica la equivalencia de actas.
+                            const puedeGuardar=!soloPremiosGuardados&&['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||'')); // Concesión explícita únicamente desde Premios por personal autorizado.
                             const token=await auth.currentUser.getIdToken();
                             const origen=j.actaOrigen||j;
                             const dorsal=String(origen.dorsal??j.dorsal??'').trim().replace(/^#/,'');
