@@ -12,10 +12,10 @@ function firmarEvidenciaActaFfcv(codigoActa, lectura) {
   const clave = process.env.FFCV_EVIDENCIA_SECRET;
   if (process.env.VERCEL_ENV !== 'preview' || !clave || clave.length < 32) return null;
   if (!/^\d{1,20}$/.test(String(codigoActa)) || !lectura.resultado ||
-      !lectura.actaLocal || !lectura.actaVisitante ||
+      !lectura.actaLocal || !lectura.actaVisitante || !lectura.equiposOficiales?.local || !lectura.equiposOficiales?.visitante ||
       !golesCoincidenMarcadorFfcv(lectura.goleadores, lectura.resultado)) return null;
   const datos = JSON.stringify({version:1, codigoActa:String(codigoActa),
-    resultado:lectura.resultado, goleadores:lectura.goleadores,
+    equiposOficiales:lectura.equiposOficiales, resultado:lectura.resultado, goleadores:lectura.goleadores,
     actaLocal:lectura.actaLocal, actaVisitante:lectura.actaVisitante,
     metadatos:lectura.metadatosActa || null});
   return {datos, firma:createHmac('sha256', clave).update(datos).digest('hex')};
@@ -5022,7 +5022,7 @@ export function extraerActaCompletaFfcv(fuenteActa,equipoLocalEsperado,equipoVis
  const tl=staff('local'),tv=staff('visitante'),make=(p,e,t,plantillaFederativa)=>p.titulares.length||p.suplentes.length||p.sinClasificar.length||t.length||plantillaFederativa.length?{sistema:e||'',titulares:p.titulares,suplentes:p.suplentes,sinClasificar:p.sinClasificar.filter(j=>![...p.titulares,...p.suplentes].some(k=>normalizarClave(k.nombre)===normalizarClave(j.nombre)&&k.dorsal===j.dorsal)),cuerpoTecnico:t,...(plantillaFederativa.length?{plantillaFederativa}:{})}:null;
  const al=make(pl,leerCampoJsonActaFfcv(fuente,'esquema_local'),tl,plantillaLocal),av=make(pv,leerCampoJsonActaFfcv(fuente,'esquema_visitante'),tv,plantillaVisitante),marcador=extraerMarcadorActaFfcv(fuente,equipoLocalEsperado,equipoVisitanteEsperado);
  const tarjetas=extraerTarjetasActaFfcv(obj);
- return {resultado:marcador.resultado||'',metadatosActa:extraerMetadatosActaFfcv(obj),goleadores:extraerGoleadoresActaFfcv(fuente,marcador),tarjetas,coberturaTarjetas:coberturaTarjetasActaFfcv(obj,tarjetas),arbitros:extraerArbitrosActa(obj),incidenciasActa:detectarIncidenciasActa(obj),actaLocal:al,actaVisitante:av,recuento:{local:pl.titulares.length+pl.suplentes.length,visitante:pv.titulares.length+pv.suplentes.length},motivo:!al&&!av?'El acta oficial no contiene listas interpretables.':''};
+ return {equiposOficiales:{local,visitante:visita},resultado:marcador.resultado||'',metadatosActa:extraerMetadatosActaFfcv(obj),goleadores:extraerGoleadoresActaFfcv(fuente,marcador),tarjetas,coberturaTarjetas:coberturaTarjetasActaFfcv(obj,tarjetas),arbitros:extraerArbitrosActa(obj),incidenciasActa:detectarIncidenciasActa(obj),actaLocal:al,actaVisitante:av,recuento:{local:pl.titulares.length+pl.suplentes.length,visitante:pv.titulares.length+pv.suplentes.length},motivo:!al&&!av?'El acta oficial no contiene listas interpretables.':''};
 }
 
 function extraerMarcadorActaFfcv(fuenteActa, equipoLocalEsperado, equipoVisitanteEsperado) {
