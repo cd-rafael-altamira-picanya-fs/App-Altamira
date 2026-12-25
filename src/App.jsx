@@ -10645,8 +10645,8 @@ export default function App() {
                             const inicioConsulta=Date.now();
 const controladorConsulta=new AbortController();
 const limiteConsulta=setTimeout(()=>controladorConsulta.abort(),20000);
-const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+encodeURIComponent(jugadorId),{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:controladorConsulta.signal}).catch(error=>{if(error.name==='AbortError')throw new Error('La consulta ha superado 20 segundos. Puedes volver a intentarlo.');throw error;}).finally(()=>clearTimeout(limiteConsulta));
-                            const datos=await respuesta.json().catch(()=>({}));
+const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+encodeURIComponent(jugadorId),{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:controladorConsulta.signal}).catch(error=>{if(error.name==='AbortError')throw new Error('La consulta ha superado 20 segundos. Puedes volver a intentarlo.');throw error;}).catch(error=>{clearTimeout(limiteConsulta);throw error;});
+                            const datos=await respuesta.json().catch(error=>{if(error.name==='AbortError')throw new Error('La consulta ha superado 20 segundos. Puedes volver a intentarlo.');return {};}).finally(()=>clearTimeout(limiteConsulta));
                             if(!respuesta.ok||!datos.ok||datos.jugadorId!==jugadorId||!Array.isArray(datos.registros)||!Array.isArray(datos.automaticas))throw new Error(datos.error||'Respuesta individual incompleta.');
                             const fusionar=(anteriores,nuevos)=>{
                               const mapa=new Map((anteriores||[]).filter(m=>String(m.jugadorId||'')!==jugadorId||m.soloLectura===true).map(m=>[String(m.id),m]));
