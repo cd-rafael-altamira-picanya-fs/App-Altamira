@@ -1446,6 +1446,7 @@ export default async function handler(req, res) {
       const esGestion=miembroPremios===true;
       const visible=m=>{
         const salida={};
+        if(typeof m.dorsal==='string'||Number.isInteger(m.dorsal))salida.dorsal=String(m.dorsal);
         for(const k of ['id','medallaId','jugadorId','jugadorNombre','nombre','playerKey','categoria','temporada','fecha','origen','titulo','alcance','periodo','codActa','fechaPartido','jornada','rival','soloLectura']){
           if(typeof m[k]==='string'||typeof m[k]==='boolean')salida[k]=m[k];
         }
