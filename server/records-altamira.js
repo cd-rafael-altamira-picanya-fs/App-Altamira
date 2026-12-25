@@ -9,7 +9,7 @@ export function extraerEvidenciaRecord(p,categoria,temporada,hoy,jugador=null){
  const fecha=fechaReto(p?.fecha||p?.fechaPartido||p?.fechaISO),acta=String(p?.codActa||'').trim(),lado=String(p?.condicion||'').toLowerCase();
  const esperado=categoriaConvocatoria(CATEGORIAS_RETOS[categoria]);
  const marcador=/^(\d{1,2})\s*[-–:]\s*(\d{1,2})$/.exec(String(p?.resultado||'').trim());
- if(!esperado||categoriaConvocatoria(p?.categoria)!==esperado||!fecha||fecha>hoy||temporadaReto(fecha)!==temporada||!/^\d{1,20}$/.test(acta)||!['local','visitante'].includes(lado)||!marcador||!['jugado','jugados'].includes(p?.estado)||p?.fuenteActa!=='Acta oficial FFCV'||p?.estadoFederativoEspecial||/descansa|aplaz|suspend|cancel|anulad/i.test(String(p?.estadoFederativoOriginal||'')+' '+String(p?.rival||'')))return null;
+ if(!esperado||!(categoriaConvocatoria(p?.categoria)===esperado||(jugador&&categoria==='valenta'&&categoriaConvocatoria(p?.categoria)==='copa valenta|f'))||!fecha||fecha>hoy||temporadaReto(fecha)!==temporada||!/^\d{1,20}$/.test(acta)||!['local','visitante'].includes(lado)||!marcador||!['jugado','jugados'].includes(p?.estado)||p?.fuenteActa!=='Acta oficial FFCV'||p?.estadoFederativoEspecial||/descansa|aplaz|suspend|cancel|anulad/i.test(String(p?.estadoFederativoOriginal||'')+' '+String(p?.rival||'')))return null;
  const gf=Number(marcador[lado==='local'?1:2]),gc=Number(marcador[lado==='local'?2:1]);
  if(['benjamin','alevin'].includes(categoria)&&gf===0&&gc===0)return null;
  const base={categoria,temporada,acta,fecha,jornada:String(p.jornada||'').slice(0,20),rival:String(p.rival||'').slice(0,100),gf,gc};
