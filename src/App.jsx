@@ -10609,6 +10609,7 @@ export default function App() {
                         try {
                           const vinculo=j.soloActa?resolverIdentidadJugador(j,plantilla,normalizarCategoria).jugador:j;
                           if(!vinculo){
+                            if(tab!=='premios'){publicar(false,'Consulta los reconocimientos disponibles en esta ficha. La actualización de méritos de jugadores sin registrar se realiza desde Premios.');return;}
                             const puedeGuardar=false; // Consulta individual sin escritura mientras se verifica la equivalencia de actas.
                             const token=await auth.currentUser.getIdToken();
                             const origen=j.actaOrigen||j;
