@@ -1533,7 +1533,6 @@ export default async function handler(req, res) {
       const firmaEvidencia=e=>e?JSON.stringify([e.fecha,e.gf,e.gc,e.participacion,e.goles]):'null';
       for(const p of partidosCategoria){
         const acta=String(p.codActa||'').trim();
-        if(categoriaConvocatoria(p?.categoria)!==categoriaConvocatoria(categoria)&&!(cat==='valenta'&&categoriaConvocatoria(p?.categoria)==='copa valenta|f'))continue;
         if(!/^\d{1,20}$/.test(acta))continue;
         const evidencia=extraerEvidenciaRecord(p,cat,temporada,hoy,{nombre,categoria,dorsal});
         if(!evidencia){if(evidencias.get(acta))repetidas.add(acta);if(!evidencias.has(acta))evidencias.set(acta,null);continue;}
