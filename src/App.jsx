@@ -10646,7 +10646,7 @@ export default function App() {
                             const datos=await respuesta.json().catch(()=>({}));
                             if(!respuesta.ok||!datos.ok||datos.jugadorId!==jugadorId||!Array.isArray(datos.registros)||!Array.isArray(datos.automaticas))throw new Error(datos.error||'Respuesta individual incompleta.');
                             const fusionar=(anteriores,nuevos)=>{
-                              const mapa=new Map((anteriores||[]).map(m=>[String(m.id),m]));
+                              const mapa=new Map((anteriores||[]).filter(m=>String(m.jugadorId||'')!==jugadorId||m.soloLectura===true).map(m=>[String(m.id),m]));
                               for(const m of nuevos)if(String(m.jugadorId)===jugadorId&&m.id)mapa.set(String(m.id),m);
                               return [...mapa.values()];
                             };
