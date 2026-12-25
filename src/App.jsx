@@ -7363,10 +7363,10 @@ export default function App() {
   const actualizarLogrosAutomaticos = async (opciones = {}) => {
     const silencioso = Boolean(opciones.silencioso);
     const objetivo = opciones.jugador || null;
-    if(objetivo?.soloActa){setMedallasError('Ficha pendiente de vinculación con la plantilla.');return;}
+    if(objetivo?.soloActa|| (objetivo&&!objetivo.id)) return 'Ficha pendiente de vinculación con la plantilla.';
     if (!auth.currentUser) return 'Sesión caducada. Vuelve a iniciar sesión para consultar los reconocimientos.';
     setGuardandoMedalla(true);
-    if (!silencioso) setMedallasError('');
+    if (!silencioso&&!objetivo) setMedallasError('');
     try {
       const token = await auth.currentUser.getIdToken();
       const golesTemporada = golesPorJugadorHistorial?.temporadaActual instanceof Map
