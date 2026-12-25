@@ -7386,11 +7386,13 @@ export default function App() {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudieron actualizar los logros automáticos.');
-      const fechaCalculo = new Date().toISOString();
-      setUltimaActualizacionPremios(fechaCalculo);
-      try { localStorage.setItem('cdra_premios_ultimo_calculo', fechaCalculo); } catch {}
+      if (!objetivo) {
+        const fechaCalculo = new Date().toISOString();
+        setUltimaActualizacionPremios(fechaCalculo);
+        try { localStorage.setItem('cdra_premios_ultimo_calculo', fechaCalculo); } catch {}
+      }
       const premiosCargados = await cargarMedallasClub();
-      if (!premiosCargados) return;
+      if (!premiosCargados) return 'Cálculo realizado, pero no se pudieron recargar los reconocimientos. Inténtalo de nuevo.';
       const nuevosPremiosGoles = Number(data.nuevasGoles) || 0;
       const nuevosOtrosLogros = Math.max(0, (Number(data.nuevas) || 0) - nuevosPremiosGoles);
       const resumenLogros = [];
