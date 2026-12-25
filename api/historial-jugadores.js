@@ -1488,8 +1488,10 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'POST' && req.body?.action === 'comprobar-meritos-acta') {
-      const user=await authorizeAttendance(req,auth,true);
-      if(user.error||!['directiva','dani','sergio'].includes(String(user.management?.profileId||'')))return res.status(403).json({error:'Consulta reservada a Directiva y entrenadores.'});
+      const guardar=req.body?.guardar===true;
+      const user=await authorizeAttendance(req,auth,guardar);
+      if(user.error||!(await perteneceClubPremios(db,user)))return res.status(403).json({error:'Consulta reservada a miembros autorizados del club.'});
+      if(guardar&&!['directiva','dani','sergio'].includes(String(user.management?.profileId||'')))return res.status(403).json({error:'Concesión reservada a Directiva y entrenadores.'});
       const nombre=String(req.body?.nombre||'').trim(), categoria=String(req.body?.categoria||'').trim(), dorsal=String(req.body?.dorsal??'').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'');
       const cat=Object.keys(CATEGORIAS_RETOS).find(k=>categoriaConvocatoria(CATEGORIAS_RETOS[k])===categoriaConvocatoria(categoria));
       if(!cat||nombre.length>180||nombre.split(/\s+/).length<2||!/^\d{1,3}$/.test(dorsal))return res.status(400).json({error:'Identidad deportiva incompleta.'});
