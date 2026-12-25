@@ -1176,10 +1176,16 @@ export default async function handler(req, res) {
         const slug = v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
         const clave = j=>slug(j.nombre)&&slug(j.categoria)?'jugador:'+slug(j.nombre)+':'+slug(j.categoria)+':'+(String(j.dorsal||'').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'')||'sin_dorsal'):'';
         const claveActual=clave(jugador);
-        const [snap,anteriores]=await Promise.all([
+        const dorsalActual=String(jugador.dorsal||'').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'');
+        const [snap,exactos,federativos]=await Promise.all([
           db.collection('medallas_jugadores').where('jugadorId','==',jugadorId).limit(2001).get(),
-          claveActual?db.collection('medallas_jugadores').where('playerKey','==',claveActual).limit(2001).get():Promise.resolve({docs:[],size:0})
+          claveActual?db.collection('medallas_jugadores').where('playerKey','==',claveActual).limit(2001).get():Promise.resolve({docs:[],size:0}),
+          dorsalActual?db.collection('medallas_jugadores').where('dorsal','==',dorsalActual).limit(2001).get():Promise.resolve({docs:[],size:0})
         ]);
+        if(exactos.size>2000||federativos.size>2000)return res.status(409).json({error:'Se requiere paginación de reconocimientos históricos.'});
+        const candidatosFederativos=federativos.docs.filter(d=>d.id.startsWith('auto-ffcv-')&&slug(d.data().categoria)===slug(jugador.categoria));
+        const docsAnteriores=[...new Map([...exactos.docs,...candidatosFederativos].map(d=>[d.id,d])).values()];
+        const anteriores={docs:docsAnteriores,size:docsAnteriores.length};
         const duracionLecturaPremiosMs=Date.now()-inicioConsultaIndividual-duracionAccesoMs;
         if(snap.size>2000)return res.status(409).json({error:'Se requiere paginación de reconocimientos.'});
         if(anteriores.size>2000)return res.status(409).json({error:'Se requiere paginación de reconocimientos históricos.'});
@@ -1219,6 +1225,7 @@ export default async function handler(req, res) {
             const nombreHistorico=slug(m.jugadorNombre||m.nombre);
             const categoriaHistorica=slug(m.categoria);
             const identidadCompatible=nombreHistorico===nombreActual&&categoriaHistorica===categoriaActual;
+            if(d.id.startsWith('auto-ffcv-')&&String(m.dorsal||'').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'')!==dorsalActual)continue;
             const nombreCompatible=identidadCompatible||(categoriaHistorica===categoriaActual&&compatible(m.jugadorNombre||m.nombre,jugador.nombre)&&(()=>{if(!coincidenciasHistoricas.has(nombreHistorico))coincidenciasHistoricas.set(nombreHistorico,mismaCategoria.filter(n=>compatible(m.jugadorNombre||m.nombre,n)).length===1);return coincidenciasHistoricas.get(nombreHistorico);})());
             if(id===jugadorId||(!id&&nombreCompatible)||(id&&nombreCompatible&&!idsActivos.has(id)))docs.set(d.id,d);
           }
