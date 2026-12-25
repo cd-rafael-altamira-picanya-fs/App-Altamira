@@ -10973,7 +10973,7 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
     }
     return new Map([...categorias].map(([clave, categoria]) => [clave, calcularGoleadoresCategoria(categoria)]));
   }, [partidosEstadisticos, resultadosFfcv, plantilla]);
-  const goleadoresOrdenados = useMemo(() => goleadoresTodasCategorias.get(normalizarCategoria(categoriaActiva)) || [], [goleadoresTodasCategorias, categoriaActiva]);
+  const goleadoresOrdenados = useMemo(() => (goleadoresTodasCategorias.get(normalizarCategoria(categoriaActiva)) || []).map(j=>({...j,categoria:categoriaActiva})), [goleadoresTodasCategorias, categoriaActiva]);
 
 
   // Top 5 de goleadores de cada equipo, calculado exclusivamente con las actas
