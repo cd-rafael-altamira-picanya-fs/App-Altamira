@@ -1541,7 +1541,7 @@ export default async function handler(req, res) {
         evidencias.set(acta,evidencia);
       }
       const validas=[...evidencias].filter(([a,e])=>!repetidas.has(a)&&Number.isSafeInteger(e?.goles)&&e.goles>=0);
-      const participacionesConfirmadas=[...evidencias].filter(([a,e])=>!repetidas.has(a)&&(e?.participacion==='confirmada'||Number.isInteger(e?.goles)&&e.goles>0)).length;
+      const participacionesConfirmadas=[...evidencias].filter(([a,e])=>!repetidas.has(a)&&(e?.participacion==='confirmada'||Number.isSafeInteger(e?.goles)&&e.goles>0)).length;
       const goles=validas.reduce((n,[,e])=>n+e.goles,0);
       const hitos=[1,5,10,15,20].filter(n=>goles>=n);
       const reconocimientos=hitos.map(n=>({medallaId:n===1?'primer-gol':'goleador-'+n,temporada,origen:'automatico',jugadorNombre:nombre,categoria:CATEGORIAS_RETOS[cat],dorsal,soloLectura:true,motivo:n===1?'Primer gol oficial acreditado mediante actas FFCV.':'Ha alcanzado '+n+' goles oficiales acreditados mediante actas FFCV.'}));
