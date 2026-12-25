@@ -10612,7 +10612,9 @@ export default function App() {
                             const token=await auth.currentUser.getIdToken();
                             const origen=j.actaOrigen||j;
                             const dorsal=String(origen.dorsal??j.dorsal??'').trim().replace(/^#/,'');
-                            const respuesta=await fetch('/api/historial-jugadores',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'comprobar-meritos-acta',nombre:origen.nombre||j.nombre,categoria:j.categoria,dorsal,guardar:puedeGuardar})});
+                            const controladorFederativo=new AbortController();
+                            const limiteFederativo=setTimeout(()=>controladorFederativo.abort(),20000);
+                            const respuesta=await fetch('/api/historial-jugadores',{method:'POST',signal:controladorFederativo.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'comprobar-meritos-acta',nombre:origen.nombre||j.nombre,categoria:j.categoria,dorsal,guardar:puedeGuardar})}).finally(()=>clearTimeout(limiteFederativo));
                             const datos=await respuesta.json();
                             if(!respuesta.ok||!datos.ok||!Array.isArray(datos.reconocimientos))throw Error(datos.error||'No se pudieron acreditar los méritos federativos.');
                             const nuevas=datos.reconocimientos.filter(m=>m.id&&m.playerKey&&m.medallaId&&!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false).map(m=>({...m,jugadorId:clave,soloLectura:true}));
