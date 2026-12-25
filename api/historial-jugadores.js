@@ -1440,7 +1440,7 @@ export default async function handler(req, res) {
         const categoria = slugBasePremios(jugador?.categoria || '');
         return categoria ? 'jugador:' + nombre + ':' + categoria + ':' + dorsal : '';
       };
-      const plantillaSnap = await db.collection('plantilla').limit(1001).get();
+      const plantillaSnap = await db.collection('plantilla').select('nombre','categoria','dorsal','rol').limit(1001).get();
       const objetivoDoc = objetivo ? plantillaSnap.docs.find(d=>d.id===objetivo) : null;
       const claveObjetivo = objetivoDoc ? clavePlantillaPremios(objetivoDoc.data()) : '';
       if (plantillaSnap.size > 1000) return res.status(409).json({error:'La plantilla supera el límite seguro de revisión.'});
