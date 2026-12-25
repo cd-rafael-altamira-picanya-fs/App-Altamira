@@ -1511,7 +1511,28 @@ export default async function handler(req, res) {
         porHito.set(p.medallaId,{id:doc.id,oculto:Boolean(oculto||previo?.oculto)});
       }
       const disponibles=reconocimientos.filter(m=>!porHito.get(m.medallaId)?.oculto).map(m=>({...m,id:porHito.get(m.medallaId)?.id||m.id}));
-      return res.status(200).json({ok:true,goles,actas:validas.length,temporada,hitos,reconocimientos:disponibles,soloConsulta:true});
+      // Escritura explícita, solo en pruebas y únicamente para méritos acreditados.
+      let nuevas=0;
+      if(req.body?.guardar===true){
+        if(process.env.VERCEL_ENV!=='preview')return res.status(403).json({error:'Concesión federativa habilitada únicamente en pruebas.'});
+        nuevas=await db.runTransaction(async tx=>{
+          const actuales=await tx.get(db.collection('medallas_jugadores').where('playerKey','==',playerKey).limit(201));
+          if(actuales.size>200)throw Error('Demasiados reconocimientos para esta identidad deportiva.');
+          const existentes=new Set(actuales.docs.map(doc=>doc.data()).filter(p=>p.temporada===temporada).map(p=>p.medallaId));
+          const candidatos=reconocimientos.filter(m=>!existentes.has(m.medallaId));
+          const refs=candidatos.map(m=>db.collection('medallas_jugadores').doc(m.id));
+          const docs=await Promise.all(refs.map(ref=>tx.get(ref)));
+          let total=0;
+          candidatos.forEach((m,i)=>{
+            if(docs[i].exists)return;
+            const {id,soloLectura,...premio}=m;
+            tx.create(refs[i],{...premio,jugadorId:'',archivado:false,concedidoPor:'Sistema automático',fecha:hoy,creadoEn:FieldValue.serverTimestamp()});
+            total++;
+          });
+          return total;
+        });
+      }
+      return res.status(200).json({ok:true,goles,actas:validas.length,temporada,hitos,reconocimientos:disponibles,nuevas,soloConsulta:req.body?.guardar!==true});
     }
 
     if (req.method === 'POST' && req.body?.action === 'actualizar-medallas-automaticas') {
