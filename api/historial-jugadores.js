@@ -1171,7 +1171,20 @@ export default async function handler(req, res) {
         if (/directiva|entrenador|reserva|delegado|staff|tecnico/i.test(String(jugador.rol||''))) return res.status(400).json({error:'Selecciona una ficha deportiva.'});
         const snap = await db.collection('medallas_jugadores').where('jugadorId','==',jugadorId).limit(2001).get();
         if (snap.size > 2000) return res.status(409).json({error:'Se requiere paginación de reconocimientos.'});
-        const registros = snap.docs.map(d=>({...d.data(),id:d.id})).filter(m=>!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false).map(m=>{
+        const slug = v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
+        const clave = j=>slug(j.nombre)&&slug(j.categoria)?'jugador:'+slug(j.nombre)+':'+slug(j.categoria)+':'+(String(j.dorsal||'').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'')||'sin_dorsal'):'';
+        const claveActual=clave(jugador);
+        const plantilla=await db.collection('plantilla').select('nombre','categoria','dorsal','rol').limit(1001).get();
+        const docs=new Map(snap.docs.map(d=>[d.id,d]));
+        if(claveActual&&plantilla.size<=1000&&plantilla.docs.filter(d=>clave(d.data())===claveActual).length===1){
+          const anteriores=await db.collection('medallas_jugadores').where('playerKey','==',claveActual).limit(2001).get();
+          if(anteriores.size>2000)return res.status(409).json({error:'Se requiere paginación de reconocimientos históricos.'});
+          for(const d of anteriores.docs){
+            const id=String(d.data().jugadorId||'').trim();
+            if(!id||id===jugadorId)docs.set(d.id,d);
+          }
+        }
+        const registros = [...docs.values()].map(d=>({...d.data(),id:d.id,jugadorId})).filter(m=>!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false).map(m=>{
           const salida={};
           for(const k of ['id','medallaId','jugadorId','jugadorNombre','nombre','playerKey','categoria','temporada','fecha','origen','titulo','alcance','periodo','codActa','fechaPartido','jornada','rival','soloLectura']){
             if(typeof m[k]==='string'||typeof m[k]==='boolean')salida[k]=m[k];
