@@ -20,10 +20,12 @@ async function recorrer(dir){
 await recorrer(raiz);
 const app=await readFile(join(raiz,'src/App.jsx'),'utf8');
 const detalle=await readFile(join(raiz,'src/PantallaDetallePartidoSeleccionado.jsx'),'utf8');
-for(const nombre of ['EscudoOficial','IndicadoresClasificacion','GaleriaEquipaciones','ReconocimientoEsfuerzo','HitosIndividuales','InsigniasValores','LibroRecuerdos','DiplomaFinalTemporada','ResumenSemanalClub','GuiaBienvenidaFamilias','IndicadorSincronizacion','RecuperacionErrores','CentroAyuda','AltamiraTV','AlineacionPista','CronologiaOficial','ProximoDesplazamiento','AnadirCalendario']){
+for(const nombre of ['EscudoOficial','IndicadoresClasificacion','GaleriaEquipaciones','ReconocimientoEsfuerzo','HitosIndividuales','InsigniasValores','LibroRecuerdos','ResumenSemanalClub','GuiaBienvenidaFamilias','IndicadorSincronizacion','RecuperacionErrores','CentroAyuda','AltamiraTV','AlineacionPista','CronologiaOficial','ProximoDesplazamiento','AnadirCalendario']){
  if(!new RegExp('<'+nombre+'(?:\\s|/|>)').test(app+'\\n'+detalle))hallazgos.push({archivo:'src',tipo:'Integración JSX no localizada: '+nombre});
 }
 
+// Excepción explícita: el diploma aprobado se conserva sin cambios; no exigir el componente alternativo DiplomaFinalTemporada.
+const excepciones=[{componente:'DiplomaFinalTemporada',motivo:'Diploma aprobado protegido por decisión del responsable del club'}];
 const pkg=JSON.parse(await readFile(join(raiz,'package.json'),'utf8'));
-console.log(JSON.stringify({alcance:'Revisión estática preliminar; no sustituye pruebas de permisos, dependencias, compilación ni rendimiento',scriptsDisponibles:Object.keys(pkg.scripts||{}),hallazgos},null,2));
+console.log(JSON.stringify({alcance:'Revisión estática preliminar; no sustituye pruebas de permisos, dependencias, compilación ni rendimiento',scriptsDisponibles:Object.keys(pkg.scripts||{}),excepciones,hallazgos},null,2));
 if(hallazgos.length)process.exitCode=1;
