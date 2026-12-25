@@ -1530,9 +1530,9 @@ export default async function handler(req, res) {
         if(p.temporada!==temporada)continue;
         const previo=porHito.get(p.medallaId);
         const oculto=p.archivado||p.retirado||p.privado||p.visible===false;
-        porHito.set(p.medallaId,{id:doc.id,oculto:Boolean(oculto||previo?.oculto)});
+        porHito.set(p.medallaId,{id:doc.id,origen:p.origen||'manual',oculto:Boolean(oculto||previo?.oculto)});
       }
-      let disponibles=reconocimientos.filter(m=>!porHito.get(m.medallaId)?.oculto).map(m=>({...m,id:porHito.get(m.medallaId)?.id||m.id}));
+      let disponibles=reconocimientos.filter(m=>!porHito.get(m.medallaId)?.oculto).map(m=>({...m,id:porHito.get(m.medallaId)?.id||m.id,origen:porHito.get(m.medallaId)?.origen||m.origen}));
       // Escritura explícita, solo en pruebas y únicamente para méritos acreditados.
       let nuevas=0;
       if(req.body?.guardar===true){
