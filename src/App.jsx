@@ -10657,7 +10657,7 @@ export default function App() {
                           const identidadDirecta=Boolean(fichaVinculada&&(String(m.jugadorId||'')===String(fichaVinculada.id)||(!m.jugadorId&&m.playerKey&&String(m.playerKey)===claveFichaPremios&&claveFichaUnica)));
                           if(m.jugadorId&&fichaVinculada&&String(m.jugadorId)!==String(fichaVinculada.id)&&idsPlantillaPremios.has(String(m.jugadorId)))return false;
                           const origenPremio={nombre:m.jugadorNombre||m.nombre,categoria:m.categoria,dorsal:m.dorsal,jugadorId:m.jugadorId};
-                          const vinculo=resolverIdentidadJugador(origenPremio,plantilla,normalizarCategoria).jugador;
+                          const vinculo=identidadDirecta?fichaVinculada:resolverIdentidadJugador(origenPremio,plantilla,normalizarCategoria).jugador;
                           
                           const identidadHistorica=nombre.split(' ').length>=2&&categoria&&nombreNormal(m.jugadorNombre||m.nombre)===nombre&&normalizarCategoria(m.categoria)===categoria&&coincidencias.length<=1&&(!m.dorsal||!j.dorsal||normalizarDorsal(m.dorsal)===normalizarDorsal(j.dorsal))&&(!vinculo||(fichaVinculada&&String(vinculo.id)===String(fichaVinculada.id)));
                           if(!identidadDirecta&&!identidadHistorica&&(j.soloActa||!vinculo||String(vinculo.id)!==String(j.id)))return false;
