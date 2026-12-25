@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const source=readFileSync(new URL('../api/historial-jugadores.js',import.meta.url),'utf8');
+const i=source.indexOf('const salida={};',source.indexOf('// Consulta individual de reconocimientos persistidos'));
+const j=source.indexOf('return salida;',i);
+assert.ok(i>=0&&j>i);
+const project=new Function('m','miembroPremios','jugadorId',source.slice(i,j+14));
+const sample={id:'p',motivo:'Motivo privado',telefono:'123',correo:'x',concedidoPorPerfil:'admin',origen:'manual'};
+test('oculta motivo a otro jugador',()=>assert.equal(project(sample,'otro','p').motivo,undefined));
+test('permite motivo al titular',()=>assert.equal(project(sample,'p','p').motivo,sample.motivo));
+test('permite motivo a perfil autorizado',()=>assert.equal(project(sample,true,'p').motivo,sample.motivo));
+test('excluye teléfono',()=>assert.equal(Object.hasOwn(project(sample,true,'p'),'telefono'),false));
+test('excluye correo',()=>assert.equal(Object.hasOwn(project(sample,true,'p'),'correo'),false));
