@@ -10628,7 +10628,7 @@ export default function App() {
                               if(idsConsultaIndividual.has(id))return false;
                               idsConsultaIndividual.add(id);
                               return true;
-                            }).map(m=>({...m,jugadorId:clave,soloLectura:true,premioPersistido:soloPremiosGuardados}));
+                            }).map(m=>({...m,jugadorId:clave,soloLectura:true,premioPersistido:soloPremiosGuardados||(puedeGuardar&&datos.soloConsulta===false)}));
                             setMedallasDatos(prev=>({...prev,automaticas:[...(prev.automaticas||[]).filter(m=>!(m?.soloLectura===true&&String(m.jugadorId)===clave&&(soloPremiosGuardados||(m.premioPersistido!==true&&/^(acta\||auto-ffcv-)/.test(String(m.id||'')))))),...nuevas]}));
                             const incidenciasActas=[Number(datos.actasSinEvidencia)>0?'Actas sin información goleadora suficiente: '+Number(datos.actasSinEvidencia)+'.':'',Number(datos.actasEnConflicto)>0?'Actas contradictorias excluidas: '+Number(datos.actasEnConflicto)+'.':''].filter(Boolean).join(' ');
                             if(soloPremiosGuardados){publicar(false,'Medallas recuperadas de Premios: '+nuevas.length+'.');return;}
