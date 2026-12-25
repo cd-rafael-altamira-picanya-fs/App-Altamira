@@ -56,6 +56,8 @@ export function nombreAbreviadoCompatible(a,b) {
   const y=nombreGoleadorNormalizado(b).split(' ').filter(Boolean);
   if(x.length<2||y.length<2||!x.some(t=>t.length>1&&y.includes(t)))return false;
   const [corto,largo]=x.length<=y.length?[x,y]:[y,x];
+  // Dos nombres completos distintos no son abreviaturas entre sí.
+  if(corto.length===largo.length&&corto.every(t=>t.length>1)&&largo.every(t=>t.length>1))return corto.join(' ')===largo.join(' ');
   const disponibles=[...largo];
   for(const t of [...corto].sort((a,b)=>b.length-a.length)){
     const i=disponibles.findIndex(v=>v===t||(t.length===1&&v.startsWith(t))||(v.length===1&&t.startsWith(v)));
