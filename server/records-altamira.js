@@ -16,7 +16,7 @@ export function extraerEvidenciaRecord(p,categoria,temporada,hoy,jugador=null){
  if(!jugador)return base;
  if(!convocatoriaCompatible(p,jugador))return null;
  const nombre=normal(jugador.nombre),numero=dorsal(jugador.dorsal);
- if(!nombre||!/^\d{1,3}$/.test(numero))return null;
+ if(nombre.split(' ').filter(t=>t.length>1).length<2||!/^\d{1,3}$/.test(numero))return null;
  const equipo=lado==='local'?p.actaLocal:p.actaVisitante;
  const titulares=Array.isArray(equipo?.titulares)?equipo.titulares:[],suplentes=Array.isArray(equipo?.suplentes)?equipo.suplentes:[];
  const alineacion=[...titulares,...suplentes];
