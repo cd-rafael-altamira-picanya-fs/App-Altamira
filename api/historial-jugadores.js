@@ -1180,6 +1180,7 @@ export default async function handler(req, res) {
           db.collection('medallas_jugadores').where('jugadorId','==',jugadorId).limit(2001).get(),
           claveActual?db.collection('medallas_jugadores').where('playerKey','==',claveActual).limit(2001).get():Promise.resolve({docs:[],size:0})
         ]);
+        const duracionLecturaPremiosMs=Date.now()-inicioConsultaIndividual-duracionAccesoMs;
         if(snap.size>2000)return res.status(409).json({error:'Se requiere paginación de reconocimientos.'});
         if(anteriores.size>2000)return res.status(409).json({error:'Se requiere paginación de reconocimientos históricos.'});
         const requiereVinculo=anteriores.docs.some(d=>{
@@ -1187,6 +1188,7 @@ export default async function handler(req, res) {
           return !m.archivado&&!m.retirado&&!m.privado&&m.visible!==false&&String(m.jugadorId||'').trim()!==jugadorId;
         });
         const plantilla=requiereVinculo?await db.collection('plantilla').select('nombre','categoria','dorsal','rol').limit(1001).get():{docs:[],size:0};
+        const duracionVinculoHistoricoMs=Date.now()-inicioConsultaIndividual-duracionAccesoMs-duracionLecturaPremiosMs;
         const docs=new Map(snap.docs.map(d=>[d.id,d]));
         const idsActivos=new Set(plantilla.docs.map(d=>d.id));
         const categoriaActual=slug(jugador.categoria);
@@ -1231,7 +1233,7 @@ export default async function handler(req, res) {
         });
         const manuales=[],automaticas=[];
         for(const registro of registros)(registro.origen==='automatico'?automaticas:manuales).push(registro);
-        return res.status(200).json({ok:true,jugadorId,registros:manuales,automaticas,soloPersistidos:true,duracionAccesoMs,duracionMs:Date.now()-inicioConsultaIndividual});
+        return res.status(200).json({ok:true,jugadorId,registros:manuales,automaticas,soloPersistidos:true,duracionAccesoMs,duracionLecturaPremiosMs,duracionVinculoHistoricoMs,duracionMs:Date.now()-inicioConsultaIndividual});
       }
       // Cache-Control privado ya establecido por protegerRespuestaApi al entrar.
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management?.profileId || '', actorRole:user.management?.rol || 'Jugador', action:'consultar_medallas', resource:'medallas_jugadores', resourceId:'galeria' });
