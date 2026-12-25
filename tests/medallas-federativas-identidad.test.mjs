@@ -16,3 +16,5 @@ test('temporadas y dorsales distintos no comparten identificador',()=>{assert.no
 test('las cuatro categorías tienen identificadores independientes',()=>{const categorias={benjamin:'Benjamín ♂',alevin:'Alevín ♂',juvenil:'Juvenil ♂',valenta:'Promoción Valenta ♀'};const premios=Object.keys(categorias).map(cat=>calcular(5,'Àlex Pérez',categorias[cat],'7','2026/27',categorias,cat,createHash,0));assert.equal(new Set(premios.flat().map(m=>m.id)).size,8);for(const [i,cat] of Object.keys(categorias).entries()){assert.equal(premios[i].length,2);assert.ok(premios[i].every(m=>m.categoria===categorias[cat]));}});
 
 test('participación confirmada sin goles concede primer partido',()=>assert.deepEqual(calcular(0,'Àlex Pérez','Juvenil','7','2026/27',{juvenil:'Juvenil'},'juvenil',createHash,1).map(m=>m.medallaId),['primer-partido']));
+
+test('participaciones repetidas no multiplican el hito de primer partido',()=>{const premios=calcular(5,'Àlex Pérez','Juvenil','7','2026/27',{juvenil:'Juvenil'},'juvenil',createHash,8);assert.equal(premios.filter(m=>m.medallaId==='primer-partido').length,1);assert.equal(premios.length,3);assert.equal(new Set(premios.map(m=>m.id)).size,3);});
