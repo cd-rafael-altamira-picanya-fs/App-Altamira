@@ -7399,6 +7399,8 @@ export default function App() {
           const combinar = (lista, premios) => [...new Map([...(lista||[]).filter(p=>!esObjetivo(p)),...premios].map(p=>[p.id,p])).values()];
           return {...prev,registros:combinar(prev.registros,nuevas),automaticas:combinar(prev.automaticas,nuevas.filter(p=>p.origen==='automatico'))};
         });
+      } else if (objetivo) {
+        return 'Cálculo realizado, pero el servidor todavía no devuelve los reconocimientos individuales. No se ha consultado la galería general.';
       } else {
         const premiosCargados = await cargarMedallasClub();
         if (!premiosCargados) return 'Cálculo realizado, pero no se pudieron recargar los reconocimientos. Inténtalo de nuevo.';
