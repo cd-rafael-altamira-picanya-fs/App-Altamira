@@ -14030,7 +14030,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
 {vistaPremios==='premios-reconocimientos' && <>
             {(() => {
               const premiosActivos = [...(medallasDatos.registros||[]), ...(medallasDatos.automaticas||[])].filter(m =>
-                !m.archivado &&
+                m && !m.archivado && !m.retirado && !m.privado && m.visible!==false && typeof m.medallaId==='string' && m.medallaId.trim() &&
                 (medallasTemporada==='todas' || String(m.temporada||'')===medallasDatos.temporadaActual) &&
                 (medallasCategoria==='todo' || normalizarCategoria(m.categoria)===normalizarCategoria(medallasCategoria))
               );
