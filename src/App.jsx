@@ -13782,7 +13782,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                           {altamira&&sesionIniciada&&(()=>{
                             const origen={...jugador,categoria:categoriaActiva};
                             const ficha=resolverIdentidadJugador(origen,plantilla,normalizarCategoria).jugador;
-                            const acta={...origen,id:'acta:'+tokensIdentidad(jugador.nombre).sort().join(' '),soloActa:true};
+                            const acta={...origen,id:'acta:'+JSON.stringify([normalizarCategoria(origen.categoria),normalizarDorsal(origen.dorsal),tokensIdentidad(jugador.nombre).sort()]),soloActa:true};
                             return renderFichaCompartida(ficha?{...ficha,actaOrigen:acta}:acta);
                           })()}
                           <div className="ranking-barra" aria-hidden="true"><span style={{width:(maximo?jugador.goles/maximo*100:0)+'%',background:color}}/></div>
