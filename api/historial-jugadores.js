@@ -1174,7 +1174,7 @@ export default async function handler(req, res) {
         const slug = v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
         const clave = j=>slug(j.nombre)&&slug(j.categoria)?'jugador:'+slug(j.nombre)+':'+slug(j.categoria)+':'+(String(j.dorsal||'').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'')||'sin_dorsal'):'';
         const claveActual=clave(jugador);
-        const plantilla=await db.collection('plantilla').select('nombre','categoria','dorsal','rol').limit(1001).get();
+        const plantilla=claveActual?await db.collection('plantilla').select('nombre','categoria','dorsal','rol').limit(1001).get():{docs:[],size:0};
         const docs=new Map(snap.docs.map(d=>[d.id,d]));
         const idsActivos=new Set(plantilla.docs.map(d=>d.id));
         const mismaCategoria=plantilla.docs.filter(p=>slug(p.data().categoria)===slug(jugador.categoria)).map(p=>p.data().nombre);
