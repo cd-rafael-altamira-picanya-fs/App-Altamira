@@ -1513,6 +1513,7 @@ export default async function handler(req, res) {
       const goles=validas.reduce((n,[,e])=>n+e.goles,0);
       const hitos=[1,5,10,15,20].filter(n=>goles>=n);
       const reconocimientos=hitos.map(n=>({medallaId:n===1?'primer-gol':'goleador-'+n,temporada,origen:'automatico',jugadorNombre:nombre,categoria:CATEGORIAS_RETOS[cat],dorsal,soloLectura:true,motivo:n===1?'Primer gol oficial acreditado mediante actas FFCV.':'Ha alcanzado '+n+' goles oficiales acreditados mediante actas FFCV.'}));
+      if(participacionesConfirmadas>0)reconocimientos.push({medallaId:'primer-partido',temporada,origen:'automatico',jugadorNombre:nombre,categoria:CATEGORIAS_RETOS[cat],dorsal,soloLectura:true,motivo:'Participación en un partido oficial acreditada mediante acta FFCV.'});
       // Identidad estable independiente de la cuenta; no se escribe en Firestore desde esta consulta.
       const normalizarIdentidad=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
       const playerKey='jugador:'+normalizarIdentidad(nombre)+':'+normalizarIdentidad(CATEGORIAS_RETOS[cat])+':'+String(Number(dorsal));
