@@ -1540,7 +1540,7 @@ export default async function handler(req, res) {
         if(evidencias.get(acta)&&firmaEvidencia(evidencias.get(acta))!==firmaEvidencia(evidencia))repetidas.add(acta);
         evidencias.set(acta,evidencia);
       }
-      const validas=[...evidencias].filter(([a,e])=>!repetidas.has(a)&&Number.isInteger(e?.goles));
+      const validas=[...evidencias].filter(([a,e])=>!repetidas.has(a)&&Number.isSafeInteger(e?.goles)&&e.goles>=0);
       const participacionesConfirmadas=[...evidencias].filter(([a,e])=>!repetidas.has(a)&&(e?.participacion==='confirmada'||Number.isInteger(e?.goles)&&e.goles>0)).length;
       const goles=validas.reduce((n,[,e])=>n+e.goles,0);
       const hitos=[1,5,10,15,20].filter(n=>goles>=n);
