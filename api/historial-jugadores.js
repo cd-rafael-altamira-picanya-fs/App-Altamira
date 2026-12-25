@@ -1157,13 +1157,13 @@ export default async function handler(req, res) {
 
     // Galería interna: solo gestión autorizada o jugador con ficha vinculada activa.
     if (req.method === 'GET' && String(req.query?.tipo || '') === 'medallas') {
+      const inicioConsultaIndividual=Date.now();
       const user = await authorizeAttendance(req, auth, false);
       if (user.error) return res.status(403).json({ error: user.error });
       const miembroPremios=await perteneceClubPremios(db,user);
       if(!miembroPremios)return res.status(403).json({error:'La galería es privada del club. Solicita a Directiva la vinculación de tu ficha deportiva.'});
       // Consulta individual de reconocimientos persistidos, sin calcular la galería.
       if (req.query?.jugadorId !== undefined) {
-        const inicioConsultaIndividual=Date.now();
         const jugadorId = cleanPartidoId(req.query.jugadorId);
         if (!jugadorId) return res.status(400).json({error:'Selecciona un jugador válido.'});
         const ficha = await db.collection('plantilla').doc(jugadorId).get();
