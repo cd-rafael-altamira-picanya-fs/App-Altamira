@@ -1501,7 +1501,7 @@ export default async function handler(req, res) {
       if(snap.size>1000)return res.status(409).json({error:'Historial demasiado amplio para comprobarlo de forma segura.'});
       const evidencias=new Map(), repetidas=new Set();
       for(const doc of snap.docs){
-        const p=doc.data(), acta=String(p.codActa||'');
+        const p=doc.data(), acta=String(p.codActa||'').trim();
         if(categoriaConvocatoria(p?.categoria)!==categoriaConvocatoria(categoria)&&!(cat==='valenta'&&categoriaConvocatoria(p?.categoria)==='copa valenta|f'))continue;
         if(!acta)continue;
         const evidencia=extraerEvidenciaRecord(p,cat,temporada,hoy,{nombre,categoria,dorsal});
