@@ -9,7 +9,10 @@ export function IndicadorCarga({texto='Cargando contenido…',corporativo=false}
 export function PantallaProgresiva({children,texto}){
  return <Suspense fallback={<IndicadorCarga texto={texto}/>}>{children}</Suspense>;
 }
-export function ImagenProgresiva({src,alt='',width,height,prioritaria=false,fit='contain'}){
+export function ImagenProgresiva(props){
+ return <ImagenProgresivaInterna key={typeof props.src==='string'?props.src:''} {...props}/>;
+}
+function ImagenProgresivaInterna({src,alt='',width,height,prioritaria=false,fit='contain'}){
  const [cargada,setCargada]=useState(null);
  const [fallida,setFallida]=useState(null);
  const valida=typeof src==='string' && src.trim().length>0;
