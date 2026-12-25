@@ -15,3 +15,13 @@ export function calcularHitosGoleadores(registros) {
     return {identidad:g.identidad,temporada:g.temporada,goles,actas:g.actas.size,hitos:[1,5,10,15,20].filter(n=>goles>=n)};
   });
 }
+
+
+// Solo nombres oficiales incluidos en la evidencia firmada; no usar etiquetas del cliente.
+export function ladoAltamiraEvidencia(evidencia) {
+  const normal = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+  const esClub = v => /\brafael altamira picanya\b/.test(normal(v));
+  const local = esClub(evidencia?.equiposOficiales?.local);
+  const visitante = esClub(evidencia?.equiposOficiales?.visitante);
+  return local === visitante ? null : local ? 'local' : 'visitante';
+}
