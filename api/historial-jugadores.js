@@ -1186,7 +1186,16 @@ export default async function handler(req, res) {
             const identidadCompatible=nombreHistorico===slug(jugador.nombre)&&slug(m.categoria)===slug(jugador.categoria);
             const compatible=(abreviado,completo)=>{
               const a=slug(abreviado).split('_').filter(Boolean),b=slug(completo).split('_').filter(Boolean);
-              return a.length>=2&&a.length===b.length&&a.every((t,i)=>t===b[i]||(t.length===1&&b[i].startsWith(t)));
+              if(a.length<2||a.length>b.length||!a.some(t=>t.length>1))return false;
+              const coincide=(t,v)=>t===v||(t.length===1&&v.startsWith(t));
+              if(!coincide(a[0],b[0]))return false;
+              let pos=1;
+              for(const t of a.slice(1)){
+                while(pos<b.length&&!coincide(t,b[pos]))pos++;
+                if(pos===b.length)return false;
+                pos++;
+              }
+              return true;
             };
             const nombreCompatible=identidadCompatible||(slug(m.categoria)===slug(jugador.categoria)&&compatible(m.jugadorNombre||m.nombre,jugador.nombre)&&plantilla.docs.filter(p=>slug(p.data().categoria)===slug(jugador.categoria)&&compatible(m.jugadorNombre||m.nombre,p.data().nombre)).length===1);
             if(id===jugadorId||(!id&&nombreCompatible)||(id&&nombreCompatible&&!plantilla.docs.some(p=>p.id===id)))docs.set(d.id,d);
