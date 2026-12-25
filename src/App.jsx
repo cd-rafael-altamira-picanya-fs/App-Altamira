@@ -7395,8 +7395,9 @@ export default function App() {
         const claveObjetivo = obtenerClaveUnicaPerfil(objetivo);
         const nuevas = data.reconocimientosNuevos.filter(p=>p.id&&(String(p.jugadorId||'')===String(objetivo.id)||(!p.jugadorId&&claveObjetivo&&p.playerKey===claveObjetivo))).map(p=>({...p,jugadorId:String(objetivo.id)}));
         setMedallasDatos(prev=>{
-          const combinar = lista => [...new Map([...(lista||[]),...nuevas].map(p=>[p.id,p])).values()];
-          return {...prev,registros:combinar(prev.registros),automaticas:[...new Map([...(prev.automaticas||[]),...nuevas.filter(p=>p.origen==='automatico')].map(p=>[p.id,p])).values()]};
+          const esObjetivo = p => String(p.jugadorId||'')===String(objetivo.id)||(!p.jugadorId&&claveObjetivo&&p.playerKey===claveObjetivo);
+          const combinar = (lista, premios) => [...new Map([...(lista||[]).filter(p=>!esObjetivo(p)),...premios].map(p=>[p.id,p])).values()];
+          return {...prev,registros:combinar(prev.registros,nuevas),automaticas:combinar(prev.automaticas,nuevas.filter(p=>p.origen==='automatico'))};
         });
       } else {
         const premiosCargados = await cargarMedallasClub();
