@@ -1196,6 +1196,20 @@ export default async function handler(req, res) {
         const mismaCategoria=jugadoresActivos.filter(p=>slug(p.categoria)===categoriaActual).map(p=>p.nombre);
         const coincidenciasHistoricas=new Map();
         const nombreActual=slug(jugador.nombre);
+        const compatible=(abreviado,completo)=>{
+          const a=slug(abreviado).split('_').filter(Boolean),b=slug(completo).split('_').filter(Boolean);
+          if(a.length<2||a.length>b.length||!a.some(t=>t.length>1))return false;
+          const coincide=(t,v)=>t===v||(t.length===1&&v.startsWith(t));
+          if(!coincide(a[0],b[0]))return false;
+          let pos=1;
+          for(const t of a.slice(1)){
+            while(pos<b.length&&!coincide(t,b[pos]))pos++;
+            if(pos===b.length)return false;
+            pos++;
+          }
+          return true;
+        };
+
         if(claveActual&&plantilla.size<=1000&&jugadoresActivos.filter(p=>clave(p)===claveActual).length===1){
           
           for(const d of anteriores.docs){
@@ -1205,19 +1219,6 @@ export default async function handler(req, res) {
             const nombreHistorico=slug(m.jugadorNombre||m.nombre);
             const categoriaHistorica=slug(m.categoria);
             const identidadCompatible=nombreHistorico===nombreActual&&categoriaHistorica===categoriaActual;
-            const compatible=(abreviado,completo)=>{
-              const a=slug(abreviado).split('_').filter(Boolean),b=slug(completo).split('_').filter(Boolean);
-              if(a.length<2||a.length>b.length||!a.some(t=>t.length>1))return false;
-              const coincide=(t,v)=>t===v||(t.length===1&&v.startsWith(t));
-              if(!coincide(a[0],b[0]))return false;
-              let pos=1;
-              for(const t of a.slice(1)){
-                while(pos<b.length&&!coincide(t,b[pos]))pos++;
-                if(pos===b.length)return false;
-                pos++;
-              }
-              return true;
-            };
             const nombreCompatible=identidadCompatible||(categoriaHistorica===categoriaActual&&compatible(m.jugadorNombre||m.nombre,jugador.nombre)&&(()=>{if(!coincidenciasHistoricas.has(nombreHistorico))coincidenciasHistoricas.set(nombreHistorico,mismaCategoria.filter(n=>compatible(m.jugadorNombre||m.nombre,n)).length===1);return coincidenciasHistoricas.get(nombreHistorico);})());
             if(id===jugadorId||(!id&&nombreCompatible)||(id&&nombreCompatible&&!idsActivos.has(id)))docs.set(d.id,d);
           }
