@@ -19,3 +19,12 @@ test('elimina duplicados por identificador y registros propios obsoletos', () =>
   const fresh = {id:'m1', jugadorId:'rosa'};
   assert.deepEqual(merge([{id:'antiguo', jugadorId:'rosa'}], [fresh, fresh]), [fresh]);
 });
+
+test('una respuesta vacía conserva los registros históricos de solo lectura y los ajenos', () => {
+  const historical = {id:'h1', jugadorId:'rosa', soloLectura:true};
+  const other = {id:'m2', jugadorId:'otro'};
+  assert.deepEqual(merge([historical, other, {id:'m3', jugadorId:'rosa'}], []), [historical, other]);
+});
+test('ignora reconocimientos nuevos sin identificador', () => {
+  assert.deepEqual(merge([], [{jugadorId:'rosa'}, {id:'', jugadorId:'rosa'}]), []);
+});
