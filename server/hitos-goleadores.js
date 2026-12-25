@@ -82,6 +82,8 @@ export function vincularGoleadorAlineacion(gol, candidatos) {
     return d!==''&&(!dorsal||d===dorsal)&&nombreAbreviadoCompatible(gol.nombre,p.nombre);
   });
   const exactos=compatibles.filter(p=>nombreGoleadorNormalizado(p.nombre)===nombre);
+  // Sin dorsal, una abreviatura compatible adicional impide acreditar la identidad.
+  if(!dorsal&&compatibles.length!==1)return null;
   const seleccion=exactos.length?exactos:compatibles;
   // Un dorsal explícito inválido no debe convertirse en una búsqueda sin dorsal.
   if(String(gol?.dorsal??'').trim()&&!dorsal)return null;
