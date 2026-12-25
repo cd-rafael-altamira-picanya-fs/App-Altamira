@@ -1187,7 +1187,7 @@ export default async function handler(req, res) {
         const plantilla=requiereVinculo?await db.collection('plantilla').select('nombre','categoria','dorsal','rol').limit(1001).get():{docs:[],size:0};
         const docs=new Map(snap.docs.map(d=>[d.id,d]));
         const idsActivos=new Set(plantilla.docs.map(d=>d.id));
-        const mismaCategoria=plantilla.docs.filter(p=>slug(p.data().categoria)===slug(jugador.categoria)).map(p=>p.data().nombre);
+        const mismaCategoria=plantilla.docs.filter(p=>slug(p.data().categoria)===slug(jugador.categoria)&&!/directiva|entrenador|reserva|delegado|staff|tecnico/i.test(String(p.data().rol||''))).map(p=>p.data().nombre);
         const coincidenciasHistoricas=new Map();
         if(claveActual&&plantilla.size<=1000&&plantilla.docs.filter(d=>clave(d.data())===claveActual).length===1){
           
