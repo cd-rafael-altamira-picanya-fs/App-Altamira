@@ -10620,7 +10620,7 @@ export default function App() {
                             const nuevas=datos.reconocimientos.filter(m=>m.id&&m.playerKey&&m.medallaId&&!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false).map(m=>({...m,jugadorId:clave,soloLectura:true}));
                             setMedallasDatos(prev=>({...prev,automaticas:[...(prev.automaticas||[]).filter(m=>!(m.soloLectura===true&&String(m.jugadorId)===clave&&(/^(acta\||auto-ffcv-)/.test(String(m.id||''))))),...nuevas]}));
                             const incidenciasActas=[Number(datos.actasSinEvidencia)>0?'Actas sin información goleadora suficiente: '+Number(datos.actasSinEvidencia)+'.':'',Number(datos.actasEnConflicto)>0?'Actas contradictorias excluidas: '+Number(datos.actasEnConflicto)+'.':''].filter(Boolean).join(' ');
-                            publicar(false,'Goles oficiales acreditados: '+datos.goles+'. Medallas disponibles: '+nuevas.length+(puedeGuardar?'. Nuevas medallas guardadas: '+(Number(datos.nuevas)||0):'')+'. Consulta individual.'+(incidenciasActas?' '+incidenciasActas:''));
+                            publicar(false,'Goles oficiales acreditados: '+datos.goles+'. Partidos con participación confirmada: '+(Number(datos.participacionesConfirmadas)||0)+'. Medallas disponibles: '+nuevas.length+(puedeGuardar?'. Nuevas medallas guardadas: '+(Number(datos.nuevas)||0):'')+'. Consulta individual.'+(incidenciasActas?' '+incidenciasActas:''));
                             return;
                           }
                           if(['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))){
