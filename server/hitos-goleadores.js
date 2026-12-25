@@ -85,3 +85,13 @@ export function vincularGoleadorAlineacion(gol, candidatos) {
   const seleccion=exactos.length?exactos:compatibles;
   return seleccion.length===1?seleccion[0]:null;
 }
+
+
+// Identidad provisional independiente de cuentas, dentro de una categoría acreditada.
+export function identidadGoleadorOficial(jugador,categoria) {
+  const nombre=nombreGoleadorNormalizado(jugador?.nombre);
+  const dorsal=dorsalGoleadorNormalizado(jugador?.dorsal);
+  const cat=String(categoria||'').trim();
+  if(!['benjamin','alevin','juvenil','valenta','copa'].includes(cat)||nombre.split(' ').filter(t=>t.length>1).length<2||!dorsal)return null;
+  return {clave:JSON.stringify(['acta',cat,nombre,dorsal]),nombre:jugador.nombre,dorsal,categoria:cat};
+}
