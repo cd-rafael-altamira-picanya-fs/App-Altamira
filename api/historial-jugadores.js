@@ -1553,6 +1553,7 @@ export default async function handler(req, res) {
       }).filter(Boolean));
       const nuevas = [];
       let nuevasGoles = 0;
+      let golesOficialesObjetivo = null;
       const crearAutomatica = (grupo, medallaId, motivo) => {
         if (objetivo && String(grupo.jugadorId || '') !== objetivo) return false;
         const identidad = String(grupo.jugadorId || grupo.playerKey || '');
@@ -1650,6 +1651,7 @@ export default async function handler(req, res) {
           evidencias.set(acta,evidencia);
         }
         const golesOficiales = [...evidencias].reduce((total,[acta,e])=>total+(!repetidas.has(acta)&&Number.isInteger(e?.goles)?e.goles:0),0);
+        if (objetivo === jugador.id) golesOficialesObjetivo = golesOficiales;
         const grupo = {
           jugadorId: jugador.id, playerKey: item.playerKey, nombre: jugador.nombre,
           categoria: jugador.categoria, temporada: temporadaActual,
@@ -1678,7 +1680,7 @@ export default async function handler(req, res) {
       }
       if (nuevas.length) await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'crear_medallas_automaticas', resource:'medallas_jugadores', resourceId:String(nuevas.length) });
       return res.status(200).json({
-        ok: true, nuevas: nuevas.length, nuevasGoles,
+        ok: true, nuevas: nuevas.length, nuevasGoles, golesOficialesObjetivo,
         totalCalculadas: grupos.size, jugadoresGolesCalculados: jugadoresGolesUnicos.size
       });
     }
