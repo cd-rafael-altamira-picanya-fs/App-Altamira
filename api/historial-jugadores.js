@@ -1490,7 +1490,9 @@ export default async function handler(req, res) {
       }
       const validas=[...evidencias].filter(([a,e])=>!repetidas.has(a)&&Number.isInteger(e?.goles));
       const goles=validas.reduce((n,[,e])=>n+e.goles,0);
-      return res.status(200).json({ok:true,goles,actas:validas.length,temporada,hitos:[1,5,10,15,20].filter(n=>goles>=n),soloConsulta:true});
+      const hitos=[1,5,10,15,20].filter(n=>goles>=n);
+      const reconocimientos=hitos.map(n=>({medallaId:n===1?'primer-gol':'goleador-'+n,temporada,origen:'automatico',jugadorNombre:nombre,categoria,dorsal,soloLectura:true,motivo:n===1?'Primer gol oficial acreditado mediante actas FFCV.':'Ha alcanzado '+n+' goles oficiales acreditados mediante actas FFCV.'}));
+      return res.status(200).json({ok:true,goles,actas:validas.length,temporada,hitos,reconocimientos,soloConsulta:true});
     }
 
     if (req.method === 'POST' && req.body?.action === 'actualizar-medallas-automaticas') {
