@@ -1169,6 +1169,7 @@ export default async function handler(req, res) {
         const ficha = await db.collection('plantilla').doc(jugadorId).get();
         if (!ficha.exists) return res.status(404).json({error:'Ficha deportiva no disponible.'});
         const jugador = ficha.data();
+        const duracionAccesoMs=Date.now()-inicioConsultaIndividual;
         if (/directiva|entrenador|reserva|delegado|staff|tecnico/i.test(String(jugador.rol||''))) return res.status(400).json({error:'Selecciona una ficha deportiva.'});
         
         
@@ -1230,7 +1231,7 @@ export default async function handler(req, res) {
         });
         const manuales=[],automaticas=[];
         for(const registro of registros)(registro.origen==='automatico'?automaticas:manuales).push(registro);
-        return res.status(200).json({ok:true,jugadorId,registros:manuales,automaticas,soloPersistidos:true,duracionMs:Date.now()-inicioConsultaIndividual});
+        return res.status(200).json({ok:true,jugadorId,registros:manuales,automaticas,soloPersistidos:true,duracionAccesoMs,duracionMs:Date.now()-inicioConsultaIndividual});
       }
       // Cache-Control privado ya establecido por protegerRespuestaApi al entrar.
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management?.profileId || '', actorRole:user.management?.rol || 'Jugador', action:'consultar_medallas', resource:'medallas_jugadores', resourceId:'galeria' });
