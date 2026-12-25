@@ -1447,7 +1447,7 @@ export default async function handler(req, res) {
       if (objetivo && claveObjetivo && plantillaSnap.docs.filter(d=>clavePlantillaPremios(d.data())===claveObjetivo).length!==1) return res.status(409).json({error:'Identidad deportiva duplicada. No se han concedido reconocimientos.'});
       if (objetivo && !claveObjetivo) return res.status(404).json({error:'Jugador no vinculado a la plantilla.'});
       const [asistenciasSnap, medallasSnap] = await Promise.all([
-        objetivo ? db.collection('asistencias_sesiones').where('playerKey','==',claveObjetivo).limit(5001).get() : db.collection('asistencias_sesiones').orderBy('fecha','desc').limit(5001).get(),
+        objetivo ? db.collection('asistencias_sesiones').where('playerKey','==',claveObjetivo).select('playerKey','sessionId','fecha','estado','tipo').limit(5001).get() : db.collection('asistencias_sesiones').orderBy('fecha','desc').limit(5001).get(),
         db.collection('medallas_jugadores').select('jugadorId','playerKey','jugadorNombre','nombre','categoria','dorsal','temporada','medallaId','fecha','motivo','origen','archivado','retirado','privado','visible','concedidoPor').limit(2001).get()
       ]);
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'actualizar_medallas_automaticas', resource:'medallas_jugadores', resourceId:objetivo || 'calculo' });
