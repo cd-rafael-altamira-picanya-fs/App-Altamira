@@ -1,3 +1,4 @@
+import { vincularGoleadorAlineacion, nombreAbreviadoCompatible, dorsalGoleadorNormalizado } from './hitos-goleadores.js';
 import {categoriaConvocatoria,convocatoriaCompatible} from './convocatorias.js';
 import {CATEGORIAS_RETOS,fechaReto,temporadaReto} from './retos-altamira.js';
 import {golesCoincidenMarcadorFfcv} from '../src/actas-ffcv.js';
@@ -18,12 +19,15 @@ export function extraerEvidenciaRecord(p,categoria,temporada,hoy,jugador=null){
  if(!nombre||!/^\d{1,3}$/.test(numero))return null;
  const equipo=lado==='local'?p.actaLocal:p.actaVisitante;
  const titulares=Array.isArray(equipo?.titulares)?equipo.titulares:[],suplentes=Array.isArray(equipo?.suplentes)?equipo.suplentes:[];
- const candidatos=[...titulares,...suplentes].filter(f=>normal(f?.nombre)===nombre);
- if(candidatos.length!==1||dorsal(candidatos[0].dorsal)!==numero)return null;
+ const alineacion=[...titulares,...suplentes];
+ const candidatos=alineacion.filter(f=>nombreAbreviadoCompatible(f?.nombre,jugador.nombre)&&dorsalGoleadorNormalizado(f?.dorsal)===dorsalGoleadorNormalizado(numero));
+ if(candidatos.length!==1)return null;
  const ficha=candidatos[0],participacion=ficha.participacion==='confirmada'||(titulares.includes(ficha)&&ficha.participacion!=='no_disputada')?'confirmada':ficha.participacion==='no_disputada'?'no_disputada':'no_consta';
  let goles=null;
  if(Array.isArray(p.goleadores?.local)&&Array.isArray(p.goleadores?.visitante)&&['local','visitante'].every(l=>p.goleadores[l].every(g=>g&&typeof g==='object'&&normal(g.nombre)))&&golesCoincidenMarcadorFfcv(p.goleadores,p.resultado)){
-  const propios=p.goleadores[lado].filter(g=>g&&!g.ownGoal&&normal(g.nombre)===nombre);
+  const propios=p.goleadores[lado].filter(g=>g&&!g.ownGoal&&vincularGoleadorAlineacion(g,alineacion)===ficha);
+  const ambiguos=p.goleadores[lado].some(g=>g&&!g.ownGoal&&nombreAbreviadoCompatible(g.nombre,ficha.nombre)&&!vincularGoleadorAlineacion(g,alineacion));
+  if(ambiguos)return {...base,participacion,goles:null};
   const marcas=propios.flatMap(g=>String(g.minutos||'').split(',').map(m=>m.trim().replace(/['’′\s]/g,'')).filter(Boolean));
   if(!propios.length)goles=0;
   else if(propios.length===1&&!marcas.length)goles=1;
