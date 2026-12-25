@@ -44,7 +44,7 @@ export function extraerEvidenciaRecord(p,categoria,temporada,hoy,jugador=null){
   if(!propios.length)goles=0;
   else if(marcas.every(m=>/^\d{1,3}$/.test(m)&&Number(m)<=120))goles=propios.reduce((total,g)=>total+Math.max(1,String(g.minutos||'').split(',').filter(m=>m.trim()).length),0);
  }
- if(participacion==='no_disputada'&&goles>0)return null;
+ if(participacion==='no_disputada'&&goles>0)return {...base,participacion,goles:null};
  return {...base,participacion,goles};
 }
 // Una revisión distinta se conserva pero el acta en conflicto no computa.
