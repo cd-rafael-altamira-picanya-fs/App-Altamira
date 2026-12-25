@@ -1406,6 +1406,7 @@ export default async function handler(req, res) {
       const evidencias=new Map(), repetidas=new Set();
       for(const doc of snap.docs){
         const p=doc.data(), acta=String(p.codActa||'');
+        if(categoriaConvocatoria(p?.categoria)!==categoriaConvocatoria(categoria))continue;
         if(!acta)continue;
         if(evidencias.has(acta))repetidas.add(acta);
         evidencias.set(acta,extraerEvidenciaRecord(p,cat,temporada,hoy,{nombre,categoria,dorsal}));
