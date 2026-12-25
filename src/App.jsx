@@ -10662,7 +10662,7 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
                         }catch(error){publicar(false,error?.message||'Error al consultar reconocimientos.');}
                       }}>{estadoConsultaFicha[String(j.id)]?.cargando?'Consultando…':'Actualizar medallas y reconocimientos'}</button>{estadoConsultaFicha[String(j.id)]?.mensaje&&<p role="status" aria-live="polite">{estadoConsultaFicha[String(j.id)].mensaje}</p>}
                       {(() => {
-                        const registros=[...(medallasDatos.registros||[]),...(medallasDatos.automaticas||[])].filter(Boolean).sort((a,b)=>Number(Boolean(a.soloLectura))-Number(Boolean(b.soloLectura)));
+                        const registros=[...(medallasDatos.registros||[]),...(medallasDatos.automaticas||[])].filter(Boolean).sort((a,b)=>Number(Boolean(a.soloLectura)&&a.premioPersistido!==true)-Number(Boolean(b.soloLectura)&&b.premioPersistido!==true));
                         const vistos=new Set(), idsPremiosVistos=new Set();
                         const fichaVinculada=j.soloActa?resolverIdentidadJugador(j,plantilla,normalizarCategoria).jugador:j;
                         const idsPlantillaPremios=new Set(plantilla.map(p=>String(p.id)));
