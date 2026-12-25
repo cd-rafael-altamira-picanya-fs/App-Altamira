@@ -1542,11 +1542,11 @@ export default async function handler(req, res) {
           if(actuales.size>200)throw Error('Demasiados reconocimientos para esta identidad deportiva.');
           const existentes=new Set(actuales.docs.map(doc=>doc.data()).filter(p=>p.temporada===temporada).map(p=>p.medallaId));
           const candidatos=reconocimientos.filter(m=>!existentes.has(m.medallaId));
-          const idsActuales=new Map(actuales.docs.filter(doc=>doc.data().temporada===temporada).map(doc=>[doc.data().medallaId,doc.id]));
+          const idsActuales=new Map(actuales.docs.filter(doc=>doc.data().temporada===temporada).map(doc=>[doc.data().medallaId,{id:doc.id,origen:doc.data().origen||'manual'}]));
           const refs=candidatos.map(m=>db.collection('medallas_jugadores').doc(m.id));
           const docs=await Promise.all(refs.map(ref=>tx.get(ref)));
           const ocultos=new Set(actuales.docs.map(doc=>doc.data()).filter(p=>p.temporada===temporada&&(p.archivado||p.retirado||p.privado||p.visible===false)).map(p=>p.medallaId));
-          disponibles=reconocimientos.filter(m=>!ocultos.has(m.medallaId)).map(m=>({...m,id:idsActuales.get(m.medallaId)||m.id}));
+          disponibles=reconocimientos.filter(m=>!ocultos.has(m.medallaId)).map(m=>({...m,id:idsActuales.get(m.medallaId)?.id||m.id,origen:idsActuales.get(m.medallaId)?.origen||m.origen}));
           let total=0;
           candidatos.forEach((m,i)=>{
             if(docs[i].exists)return;
