@@ -1192,8 +1192,9 @@ export default async function handler(req, res) {
         if(claveActual&&plantilla.size<=1000&&plantilla.docs.filter(d=>clave(d.data())===claveActual&&!/directiva|entrenador|reserva|delegado|staff|tecnico/i.test(String(d.data().rol||''))).length===1){
           
           for(const d of anteriores.docs){
-            const id=String(d.data().jugadorId||'').trim();
             const m=d.data();
+            if(m.archivado||m.retirado||m.privado||m.visible===false||docs.has(d.id))continue;
+            const id=String(m.jugadorId||'').trim();
             const nombreHistorico=slug(m.jugadorNombre||m.nombre);
             const identidadCompatible=nombreHistorico===slug(jugador.nombre)&&slug(m.categoria)===slug(jugador.categoria);
             const compatible=(abreviado,completo)=>{
