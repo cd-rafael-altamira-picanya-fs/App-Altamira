@@ -10622,6 +10622,7 @@ export default function App() {
                             const idsConsultaIndividual=new Set();
                             const nuevas=datos.reconocimientos.filter(m=>{
                               if(!m||!m.id||!m.playerKey||typeof m.medallaId!=='string'||!m.medallaId.trim()||m.archivado||m.retirado||m.privado||m.visible===false)return false;
+                              if(soloPremiosGuardados&&(normalizarCategoria(m.categoria)!==normalizarCategoria(j.categoria)||normalizarDorsal(m.dorsal)!==normalizarDorsal(dorsal)||tokensIdentidad(m.jugadorNombre||m.nombre).sort().join(' ')!==tokensIdentidad(origen.nombre||j.nombre).sort().join(' ')))return false;
                               const id=String(m.id);
                               if(idsConsultaIndividual.has(id))return false;
                               idsConsultaIndividual.add(id);
