@@ -1788,6 +1788,25 @@ export default async function handler(req, res) {
       const partidosPremios = (resumenGolesValidado.length || (!objetivo && process.env.VERCEL_ENV==='preview')) ? await db.collection('partidos').where('estado','in',['jugado','jugados']).limit(1001).get() : null;
       if (partidosPremios && partidosPremios.size > 1000) return res.status(409).json({error:'El historial de actas supera el límite seguro de revisión.'});
       const hoyPremios = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
+      // Candidatos federativos independientes de una cuenta; solo actas internas verificables.
+      const candidatosSinCuenta = new Map();
+      if (!objetivo && process.env.VERCEL_ENV==='preview' && partidosPremios) {
+        for (const doc of partidosPremios.docs) {
+          const p=doc.data();
+          const cat=Object.keys(CATEGORIAS_RETOS).find(k=>categoriaConvocatoria(CATEGORIAS_RETOS[k])===categoriaConvocatoria(p.categoria));
+          if(!cat || !extraerEvidenciaRecord(p,cat,temporadaActual,hoyPremios)) continue;
+          const equipo=p.condicion==='local'?p.actaLocal:p.actaVisitante;
+          for(const f of [...(Array.isArray(equipo?.titulares)?equipo.titulares:[]),...(Array.isArray(equipo?.suplentes)?equipo.suplentes:[])]) {
+            const nombre=String(f?.nombre||'').trim(), dorsal=normalizarDorsalPremios(f?.dorsal), categoria=CATEGORIAS_RETOS[cat];
+            if(nombre.split(/\s+/).length<2 || !/^\d{1,3}$/.test(dorsal)) continue;
+            const clave=clavePlantillaPremios({nombre,categoria,dorsal});
+            if(!clave || jugadoresPorClave.has(clave)) continue;
+            // Si el dorsal ya corresponde a una ficha, no crear otra identidad automáticamente.
+            if([...jugadoresPorId.values()].some(j=>categoriaConvocatoria(j.categoria)===categoriaConvocatoria(categoria)&&normalizarDorsalPremios(j.dorsal)===dorsal)) continue;
+            candidatosSinCuenta.set(clave,{nombre,categoria,dorsal,clave});
+          }
+        }
+      }
       for (const item of resumenGolesValidado) {
         const jugador = jugadoresPorId.get(item.jugadorId);
         if (!jugador || jugador.clave !== item.playerKey || !jugadoresPorClave.get(jugador.clave)) {
