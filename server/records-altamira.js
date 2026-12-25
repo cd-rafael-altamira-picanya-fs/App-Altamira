@@ -6,7 +6,7 @@ import {golesParaEstadisticas} from '../src/estadisticas-ffcv.js';
 const normal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).sort().join(' ');
 const dorsal=v=>dorsalGoleadorNormalizado(v);
 export function extraerEvidenciaRecord(p,categoria,temporada,hoy,jugador=null){
- const fecha=fechaReto(p?.fecha||p?.fechaPartido||p?.fechaISO),acta=String(p?.codActa||'').trim(),lado=String(p?.condicion||'').toLowerCase();
+ const fecha=fechaReto(p?.fecha||p?.fechaPartido||p?.fechaISO),acta=String(p?.codActa||'').trim(),lado=String(p?.condicion||'').trim().toLowerCase();
  const esperado=categoriaConvocatoria(CATEGORIAS_RETOS[categoria]);
  const marcador=/^(\d{1,2})\s*[-–:]\s*(\d{1,2})$/.exec(String(p?.resultado||'').trim());
  if(!esperado||!(categoriaConvocatoria(p?.categoria)===esperado||(jugador&&categoria==='valenta'&&categoriaConvocatoria(p?.categoria)==='copa valenta|f'))||!fecha||fecha>hoy||temporadaReto(fecha)!==temporada||!/^\d{1,20}$/.test(acta)||!['local','visitante'].includes(lado)||!marcador||!['jugado','jugados'].includes(p?.estado)||p?.fuenteActa!=='Acta oficial FFCV'||p?.estadoFederativoEspecial||/descansa|aplaz|suspend|cancel|anulad/i.test(String(p?.estadoFederativoOriginal||'')+' '+String(p?.rival||'')))return null;
