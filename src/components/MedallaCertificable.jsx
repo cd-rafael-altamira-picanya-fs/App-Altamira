@@ -6,7 +6,7 @@ export default function MedallaCertificable({premio,info,nombre,categoria,classN
   const [abierto,setAbierto]=useState(false);
   const titulo=info?.nombre||'Reconocimiento';
   const icono=info?.icono||'🏅';
-  const sorpresa=premio?.sorpresa===true;
+  const sorpresa=premio?.sorpresa===true||String(premio?.medallaId||'').startsWith('sorpresa-');
   const [revelada,setRevelada]=useState(false);
   const oculta=sorpresa&&!revelada;
   const permitido=Boolean(premio&&!premio.retirado&&!premio.archivado&&!premio.privado&&premio.visible!==false&&!(premio.soloLectura&&premio.premioPersistido===false));
