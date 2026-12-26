@@ -1,3 +1,4 @@
+import ReconocimientosColectivos from './components/ReconocimientosColectivos.jsx';
 import RecordsPersonales from './components/RecordsPersonales.jsx';
 import EstrellasSemana from './components/EstrellasSemana.jsx';
 import MedallasPorDesbloquear from './components/MedallasPorDesbloquear.jsx';
@@ -14294,6 +14295,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
 {(vistaPremios==='premios-reconocimientos'||(vistaPremios==='premios-gestion'&&gestionPremiosVisible)) && <>
             <h3 style={{color:'#000000',margin:'18px 0 9px'}}>Galería de reconocimientos</h3>
             <EstrellasSemana premios={[...(medallasDatos.registros||[]), ...(medallasDatos.automaticas||[])].filter(m=>(medallasTemporada==='todas'||String(m.temporada||'')===medallasDatos.temporadaActual)&&(medallasCategoria==='todo'||normalizarCategoria(m.categoria)===normalizarCategoria(medallasCategoria)))} catalogo={CATALOGO_MEDALLAS}/>
+<ReconocimientosColectivos premios={[...(medallasDatos.registros||[]), ...(medallasDatos.automaticas||[])].filter(m=>(medallasTemporada==='todas'||String(m.temporada||'')===medallasDatos.temporadaActual)&&(medallasCategoria==='todo'||normalizarCategoria(m.categoria)===normalizarCategoria(medallasCategoria)))}/>
             {(() => {
               const lista = [...(medallasDatos.registros||[]), ...(medallasDatos.automaticas||[])].filter(m=>!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false).filter(m=>
                 (medallasTemporada==='todas' || String(m.temporada||'')===medallasDatos.temporadaActual) &&
