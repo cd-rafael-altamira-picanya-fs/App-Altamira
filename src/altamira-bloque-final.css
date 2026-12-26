@@ -78,3 +78,32 @@ html[data-altamira-movimiento="true"] *,html[data-altamira-movimiento="true"] *:
  html body #root .club-date .club-date-native,html body #root .club-select .club-select-native{position:absolute!important;width:1px!important;height:1px!important;min-width:1px!important;min-height:1px!important;max-width:1px!important;padding:0!important;margin:0!important;opacity:0!important;pointer-events:none!important;clip-path:inset(50%)!important;border:0!important;}
  html body #root .alta-form .alta-envio .alta-error-envio{background:#391d28!important;border-color:#fca5a5!important;color:#fff!important;}
 }
+
+/* Movimiento de reconocimientos: ficha individual y galería de Premios. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  #root .altamira-vitrina-medalla,
+  #root .medallas-galeria-icono {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transform-origin: center;
+    animation: altamiraReconocimientoVivo 3s ease-in-out 2 !important;
+  }
+  #root .altamira-vitrina-medalla:nth-child(even),
+  #root .medallas-galeria-tarjeta:nth-child(even) .medallas-galeria-icono {
+    animation-delay: .18s !important;
+  }
+  @keyframes altamiraReconocimientoVivo {
+    0%, 100% { transform: translateY(0) rotate(0); filter: none; }
+    35% { transform: translateY(-3px) rotate(-5deg); filter: drop-shadow(0 0 5px #d4af37); }
+    65% { transform: translateY(-2px) rotate(5deg); filter: drop-shadow(0 0 3px #f4d36a); }
+  }
+}
+@media (prefers-reduced-motion: reduce), print {
+  #root .altamira-vitrina-medalla,
+  #root .medallas-galeria-icono {
+    animation: none !important;
+    transform: none !important;
+    filter: none !important;
+  }
+}
