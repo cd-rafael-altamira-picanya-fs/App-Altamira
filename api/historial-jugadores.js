@@ -2024,6 +2024,7 @@ export default async function handler(req, res) {
       if (premiosSoloDirectiva.has(medallaId) && !['directiva', 'dani', 'sergio'].includes(profileId)) {
         return res.status(403).json({ error: 'Este reconocimiento especial solo puede concederlo la Directiva.' });
       }
+      if (CONMEMORACIONES.some(m=>m.id===medallaId) && motivo.length<30) return res.status(400).json({error:'Describe la conmemoración acreditada en al menos 30 caracteres.'});
       const distincionesFamilia = new Set(['sangre-azul','hermandad-altamira','corazon-indomable','ejemplo-altamira','defensor-escudo','altamira-para-siempre','leyenda-familia-altamira']);
       if (distincionesFamilia.has(medallaId) && motivo.length < 30) {
         return res.status(400).json({error:'Explica la acción o trayectoria acreditada en al menos 30 caracteres para esta distinción especial.'});
