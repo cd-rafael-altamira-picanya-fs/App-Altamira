@@ -1,3 +1,4 @@
+import {CONMEMORACIONES} from '../src/conmemoraciones.js';
 import {partidosParaPremios,candidatosActa,nombreUnicoActas} from '../server/actas-premios-ffcv.js';
 import {resolverIdentidadJugador} from '../src/identidad-jugador.js';
 import { proyectoAltaPruebas, prepararAltaJugador, guardarAltaJugador } from '../server/alta-jugador.js';
@@ -1990,6 +1991,7 @@ export default async function handler(req, res) {
       }
 
       const catalogoValido = new Set([
+        ...CONMEMORACIONES.map(m=>m.id),
         'goleador', 'muro-defensivo', 'guante-oro', 'mvp', 'nunca-se-rinde',
         'superacion', 'progreso-mes', 'entrenamiento-ejemplar', 'mejor-companero',
         'espiritu-equipo', 'juego-limpio', 'respeto', 'siempre-presente',
@@ -2008,6 +2010,7 @@ export default async function handler(req, res) {
         'jugador-semana', 'jugador-mes', 'trofeo-vestuario-semanal', 'mvp-jornada', 'esfuerzo-jornada', 'companero-jornada', ...Object.keys(LEGENDARIOS), ...Object.keys(SORPRESAS)
       ]);
       const premiosSoloDirectiva = new Set([
+        ...CONMEMORACIONES.map(m=>m.id),
         'compromiso-colectivo', 'espiritu-altamira', 'reconocimiento-directiva',
         'orgullo-club', 'leyenda-altamira', 'orgullo-equipo', 'embajador-altamira',
         'sangre-azul', 'hermandad-altamira', 'corazon-indomable', 'ejemplo-altamira', 'defensor-escudo', 'altamira-para-siempre', 'leyenda-familia-altamira', 'adn-altamira'
