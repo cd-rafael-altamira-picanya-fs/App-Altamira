@@ -55,7 +55,10 @@ export default function CertificadoReconocimiento({titulo, icono='🏅', nombre,
     <ReaccionPositiva nombre={nombre} titulo={titulo}/>
     <style>{`@media screen and (prefers-reduced-motion:no-preference) { .altamira-celebracion-certificado {animation:altamiraCelebrarCertificado 1.1s ease-out both;} @keyframes altamiraCelebrarCertificado {0%{transform:scale(.75);opacity:.5} 40%{transform:scale(1.16);filter:drop-shadow(0 0 14px #d4af37)} 75%{transform:scale(.97)} 100%{transform:scale(1);opacity:1;filter:none}} }\n@media print {
       @page {size:A4 portrait;margin:5mm;}
+      html:has(.altamira-certificado-dialogo[open]) body > :not(.altamira-certificado-dialogo):not(:has(.altamira-certificado-dialogo[open])) {display:none!important;}
+      html:has(.altamira-certificado-dialogo[open]),html:has(.altamira-certificado-dialogo[open]) body {margin:0!important;padding:0!important;height:auto!important;min-height:0!important;overflow:visible!important;}
       html:has(.altamira-certificado-dialogo[open]) body * {visibility:hidden!important;}
+      .altamira-certificado-dialogo[open] > :not(.altamira-certificado-papel) {display:none!important;}
       html:has(.altamira-certificado-dialogo[open]) .altamira-certificado-papel,html:has(.altamira-certificado-dialogo[open]) .altamira-certificado-papel * {visibility:visible!important;}
       .altamira-certificado-dialogo[open] {position:absolute!important;inset:0!important;margin:0!important;padding:0!important;border:0!important;width:200mm!important;max-width:none!important;height:287mm!important;max-height:none!important;overflow:visible!important;background:transparent!important;}
       .altamira-certificado-dialogo::backdrop {display:none!important;}
