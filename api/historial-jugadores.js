@@ -1,3 +1,5 @@
+import {partidosParaPremios,candidatosActa,nombreUnicoActas} from '../server/actas-premios-ffcv.js';
+import {resolverIdentidadJugador} from '../src/identidad-jugador.js';
 import { proyectoAltaPruebas, prepararAltaJugador, guardarAltaJugador } from '../server/alta-jugador.js';
 import { COLECCION_TECNICA, entornoTecnicoPruebas, claveArchivoTecnico, proyectarArchivoTecnico, actualizarArchivoTecnico, codificarArchivoTecnico } from '../server/trabajo-tecnico.js';
 import { COLECCION_FOTOS, LOTE_VALENTA, prepararLoteValenta, esValenta, fotoUnicaValenta, registrosFotosValenta, grupoFotos, loteFotos, fotosGoleadoresPrivadas } from '../server/fotos-valenta.js';
@@ -1241,10 +1243,13 @@ export default async function handler(req, res) {
             const categoriaHistorica=d.id.startsWith('auto-ffcv-')&&categoriaConvocatoria(m.categoria)===categoriaConvocatoria(jugador.categoria)?categoriaActual:slug(m.categoria);
             const identidadCompatible=nombreHistorico===nombreActual&&categoriaHistorica===categoriaActual;
             if(d.id.startsWith('auto-ffcv-')){
-              const posibles=jugadoresActivos.filter(p=>categoriaConvocatoria(p.categoria)===categoriaConvocatoria(jugador.categoria)&&String(p.dorsal||'').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'')===dorsalActual&&(slug(p.nombre)===nombreHistorico||compatible(m.jugadorNombre||m.nombre,p.nombre)));
-              if(posibles.length!==1||slug(posibles[0].nombre)!==nombreActual)continue;
+              const dorsalMedalla=String(m.dorsal??'').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'');
+              if(!dorsalActual || dorsalActual!==dorsalMedalla || (id && id!==jugadorId))continue;
+              const candidata=resolverIdentidadJugador({...m,nombre:m.jugadorNombre||m.nombre},
+                plantilla.docs.map(p=>({...p.data(),id:p.id})),categoriaConvocatoria).jugador;
+              if(candidata?.id===jugadorId)docs.set(d.id,d);
+              continue;
             }
-            if(d.id.startsWith('auto-ffcv-')&&String(m.dorsal||'').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'')!==dorsalActual)continue;
             const nombreCompatible=identidadCompatible||(categoriaHistorica===categoriaActual&&compatible(m.jugadorNombre||m.nombre,jugador.nombre)&&(()=>{if(!coincidenciasHistoricas.has(nombreHistorico))coincidenciasHistoricas.set(nombreHistorico,mismaCategoria.filter(n=>compatible(m.jugadorNombre||m.nombre,n)).length===1);return coincidenciasHistoricas.get(nombreHistorico);})());
             if(id===jugadorId||(!id&&nombreCompatible)||(id&&nombreCompatible&&!idsActivos.has(id)))docs.set(d.id,d);
           }
@@ -1514,7 +1519,7 @@ export default async function handler(req, res) {
       if(user.error||!(await perteneceClubPremios(db,user)))return res.status(403).json({error:'Consulta reservada a miembros autorizados del club.'});
       if(guardar&&!['directiva','dani','sergio'].includes(String(user.management?.profileId||'')))return res.status(403).json({error:'Concesión reservada a Directiva y entrenadores.'});
       const nombre=String(req.body?.nombre||'').trim(), categoria=String(req.body?.categoria||'').trim(), dorsal=String(req.body?.dorsal??'').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'');
-      const cat=Object.keys(CATEGORIAS_RETOS).find(k=>categoriaConvocatoria(CATEGORIAS_RETOS[k])===categoriaConvocatoria(categoria));
+      const cat=categoriaConvocatoria(categoria)==='copa valenta|f'?'valenta':Object.keys(CATEGORIAS_RETOS).find(k=>categoriaConvocatoria(CATEGORIAS_RETOS[k])===categoriaConvocatoria(categoria));
       if(!cat||nombre.length>180||nombre.split(/\s+/).length<2||!/^\d{1,3}$/.test(dorsal))return res.status(400).json({error:'Identidad deportiva incompleta.'});
       const normalizarIdentidad=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');
       const playerKey='jugador:'+normalizarIdentidad(nombre)+':'+normalizarIdentidad(CATEGORIAS_RETOS[cat])+':'+String(Number(dorsal));
@@ -1530,14 +1535,25 @@ export default async function handler(req, res) {
       const snap=await db.collection('partidos').where('estado','in',['jugado','jugados']).limit(1001).get();
       if(snap.size>1000)return res.status(409).json({error:'Historial demasiado amplio para comprobarlo de forma segura.'});
       const evidencias=new Map(), repetidas=new Set();
-      const partidosCategoria=snap.docs.map(doc=>doc.data()).filter(p=>{const fecha=fechaReto(p?.fecha||p?.fechaPartido||p?.fechaISO);return fecha&&fecha<=hoy&&temporadaReto(fecha)===temporada&&(categoriaConvocatoria(p?.categoria)===categoriaConvocatoria(categoria)||(cat==='valenta'&&categoriaConvocatoria(p?.categoria)==='copa valenta|f'));});
+      const partidosCategoria=partidosParaPremios(snap.docs,req.body?.evidencias,process.env.VERCEL_ENV==="preview"?process.env.FFCV_EVIDENCIA_SECRET:null).filter(p=>{const fecha=fechaReto(p?.fecha||p?.fechaPartido||p?.fechaISO);return fecha&&fecha<=hoy&&temporadaReto(fecha)===temporada&&(categoriaConvocatoria(p?.categoria)===categoriaConvocatoria(CATEGORIAS_RETOS[cat])||(cat==='valenta'&&categoriaConvocatoria(p?.categoria)==='copa valenta|f'));});
       const actasCalendario=new Set();
+      const nombresActa=partidosCategoria.filter(p=>p.fuenteActa==='Acta oficial FFCV'&&codigoActaMeritos(p))
+        .flatMap(p=>candidatosActa(p).filter(f=>f.dorsal===dorsal).map(f=>f.nombre));
+      const nombreOficial=nombreUnicoActas(nombresActa);
+      const puedeAcreditar=Boolean(nombreOficial&&normalizarIdentidad(nombreOficial)===normalizarIdentidad(nombre));
+      if(guardar && puedeAcreditar){
+        const plantillaActual=await db.collection('plantilla').select('nombre','categoria','dorsal','rol').limit(1001).get();
+        if(plantillaActual.size>1000||plantillaActual.docs.some(doc=>{
+          const p=doc.data();
+          return categoriaConvocatoria(p.categoria)===categoriaConvocatoria(CATEGORIAS_RETOS[cat])&&String(p.dorsal??'').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'')===dorsal;
+        }))return res.status(409).json({error:'Revisa la vinculación de este dorsal con la plantilla antes de guardar.'});
+      }
       const firmaEvidencia=e=>e?JSON.stringify([e.fecha,e.gf,e.gc,e.participacion,e.goles]):'null';
       for(const p of partidosCategoria){
         const acta=codigoActaMeritos(p);
         if(!acta)continue;
         actasCalendario.add(acta);
-        const evidencia=extraerEvidenciaRecord({...p,codActa:acta},cat,temporada,hoy,{nombre,categoria,dorsal});
+        const evidencia=extraerEvidenciaRecord({...p,codActa:acta},cat,temporada,hoy,{nombre,categoria:CATEGORIAS_RETOS[cat],dorsal});
         if(!evidencia){if(evidencias.get(acta))repetidas.add(acta);if(!evidencias.has(acta))evidencias.set(acta,null);continue;}
         if(evidencias.has(acta)&&!evidencias.get(acta))repetidas.add(acta);
         if(evidencias.get(acta)&&firmaEvidencia(evidencias.get(acta))!==firmaEvidencia(evidencia))repetidas.add(acta);
@@ -1569,7 +1585,7 @@ export default async function handler(req, res) {
       let disponibles=reconocimientos.filter(m=>!porHito.get(m.medallaId)?.oculto).map(m=>({...m,id:porHito.get(m.medallaId)?.id||m.id,origen:porHito.get(m.medallaId)?.origen||m.origen}));
       // Escritura explícita, solo en pruebas y únicamente para méritos acreditados.
       let nuevas=0;
-      if(req.body?.guardar===true){
+      if(guardar&&puedeAcreditar){
         if(process.env.VERCEL_ENV!=='preview')return res.status(403).json({error:'Concesión federativa habilitada únicamente en pruebas.'});
         nuevas=await db.runTransaction(async tx=>{
           const actuales=await tx.get(db.collection('medallas_jugadores').where('playerKey','==',playerKey).limit(201));
@@ -1592,7 +1608,12 @@ export default async function handler(req, res) {
           return total;
         });
       }
-      return res.status(200).json({ok:true,goles,participacionesConfirmadas,actas:validas.length,actasCalendario:actasCalendario.size,actasSinEvidencia:[...evidencias].filter(([a,e])=>!repetidas.has(a)&&(!Number.isSafeInteger(e?.goles)||e.goles<0)).length,actasEnConflicto:repetidas.size,temporada,hitos,reconocimientos:disponibles,nuevas,soloConsulta:req.body?.guardar!==true});
+      const visibles=guardados.docs.map(doc=>({...doc.data(),id:doc.id})).filter(m=>!m.jugadorId&&m.medallaId&&!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false&&
+        (m.temporada!==temporada||!porHito.get(m.medallaId)?.oculto)).map(m=>Object.fromEntries(['id','medallaId','playerKey','jugadorNombre','nombre','categoria','dorsal','temporada','fecha','origen','titulo'].filter(k=>typeof m[k]==='string'||(k==='dorsal'&&Number.isInteger(m[k]))).map(k=>[k,m[k]])));
+      const unidos=new Map(visibles.map(m=>[m.id,{...m,premioPersistido:true}]));
+      for(const m of disponibles)if(!unidos.has(m.id)&&!porHito.has(m.medallaId))unidos.set(m.id,{...m,premioPersistido:guardar&&puedeAcreditar});
+      const hitosDisponibles=[1,5,10,15,20].filter(n=>!porHito.has(n===1?'primer-gol':'goleador-'+n));
+      return res.status(200).json({ok:true,hitosDisponibles,goles,participacionesConfirmadas,actas:validas.length,actasCalendario:actasCalendario.size,actasSinEvidencia:[...evidencias].filter(([a,e])=>!repetidas.has(a)&&(!Number.isSafeInteger(e?.goles)||e.goles<0)).length,actasEnConflicto:repetidas.size,temporada,hitos,reconocimientos:[...unidos.values()],nuevas,soloConsulta:!guardar||!puedeAcreditar});
     }
 
     if (req.method === 'POST' && req.body?.action === 'actualizar-medallas-automaticas') {
@@ -1708,6 +1729,13 @@ export default async function handler(req, res) {
       const existentes = new Set(medallasSnap.docs.map(d => d.id));
       // Mantener la comprobación global de IDs deterministas, pero no atribuir claves contradictorias a otro jugador.
       const premiosPorJugador = new Set();
+      const vinculosFederativos=new Map();
+      for(const doc of medallasSnap.docs){
+        const m=doc.data();
+        if(m.jugadorId || !doc.id.startsWith('auto-ffcv-'))continue;
+        const vinculo=resolverIdentidadJugador({...m,nombre:m.jugadorNombre||m.nombre},[...jugadoresPorId.values()],categoriaConvocatoria).jugador;
+        if(vinculo&&normalizarDorsalPremios(vinculo.dorsal)===normalizarDorsalPremios(m.dorsal))vinculosFederativos.set(doc.id,vinculo);
+      }
       for (const doc of medallasSnap.docs) {
         const premio = doc.data() || {};
         const temporada = String(premio.temporada || '');
@@ -1715,7 +1743,7 @@ export default async function handler(req, res) {
         // Compatibilidad con medallas antiguas: antes las de asistencia guardaban
         // solo playerKey y las de goles guardaban jugadorId.
         const porId = jugadoresPorId.get(String(premio.jugadorId || ''));
-        const porClave = jugadoresPorClave.get(String(premio.playerKey || ''));
+        const porClave = jugadoresPorClave.get(String(premio.playerKey || '')) || vinculosFederativos.get(doc.id);
         if (objetivo && String(premio.jugadorId||'')!==objetivo && String(premio.playerKey||'')!==claveObjetivo && porId?.id!==objetivo && porClave?.id!==objetivo) continue;
         const conflicto = Boolean(porId && porClave && porId.id !== porClave.id);
         const vinculo = conflicto ? porId : (porId || porClave);
@@ -1816,22 +1844,25 @@ export default async function handler(req, res) {
       if (partidosPremios && partidosPremios.size > 1000) return res.status(409).json({error:'El historial de actas supera el límite seguro de revisión.'});
       const hoyPremios = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
       // Candidatos federativos independientes de una cuenta; solo actas internas verificables.
+      const actasPremios=partidosParaPremios(partidosPremios?.docs||[],req.body?.evidencias,process.env.VERCEL_ENV==='preview'?process.env.FFCV_EVIDENCIA_SECRET:null);
       const candidatosSinCuenta = new Map();
       if (!objetivo && process.env.VERCEL_ENV==='preview' && partidosPremios) {
-        for (const doc of partidosPremios.docs) {
-          const p=doc.data();
-          const cat=Object.keys(CATEGORIAS_RETOS).find(k=>categoriaConvocatoria(CATEGORIAS_RETOS[k])===categoriaConvocatoria(p.categoria));
-          if(!cat || !extraerEvidenciaRecord(p,cat,temporadaActual,hoyPremios)) continue;
-          const equipo=String(p.condicion||'').trim().toLowerCase()==='local'?p.actaLocal:p.actaVisitante;
-          for(const f of [...(Array.isArray(equipo?.titulares)?equipo.titulares:[]),...(Array.isArray(equipo?.suplentes)?equipo.suplentes:[])]) {
-            const nombre=String(f?.nombre||'').trim(), dorsal=normalizarDorsalPremios(f?.dorsal), categoria=CATEGORIAS_RETOS[cat];
-            if(nombre.split(/\s+/).length<2 || !/^\d{1,3}$/.test(dorsal)) continue;
-            const clave=clavePlantillaPremios({nombre,categoria,dorsal});
-            if(!clave || jugadoresPorClave.has(clave)) continue;
-            // Si el dorsal ya corresponde a una ficha, no crear otra identidad automáticamente.
-            if([...jugadoresPorId.values()].some(j=>categoriaConvocatoria(j.categoria)===categoriaConvocatoria(categoria)&&normalizarDorsalPremios(j.dorsal)===dorsal)) continue;
-            candidatosSinCuenta.set(clave,{nombre,categoria,dorsal,clave});
+        const porDorsal=new Map();
+        for(const p of actasPremios) {
+          const copa=categoriaConvocatoria(p.categoria)==='copa valenta|f';
+          const cat=copa?'valenta':Object.keys(CATEGORIAS_RETOS).find(k=>categoriaConvocatoria(CATEGORIAS_RETOS[k])===categoriaConvocatoria(p.categoria));
+          if(!cat || !extraerEvidenciaRecord(copa?{...p,categoria:CATEGORIAS_RETOS.valenta}:p,cat,temporadaActual,hoyPremios)) continue;
+          for(const {nombre,dorsal} of candidatosActa(p)){
+            const categoria=CATEGORIAS_RETOS[cat], key=cat+'|'+dorsal;
+            if(!porDorsal.has(key))porDorsal.set(key,{categoria,dorsal,nombres:[]});
+            porDorsal.get(key).nombres.push(nombre);
           }
+        }
+        for(const {categoria,dorsal,nombres} of porDorsal.values()){
+          const nombre=nombreUnicoActas(nombres);
+          if(!nombre || [...jugadoresPorId.values()].some(j=>categoriaConvocatoria(j.categoria)===categoriaConvocatoria(categoria)&&normalizarDorsalPremios(j.dorsal)===dorsal))continue;
+          const clave=clavePlantillaPremios({nombre,categoria,dorsal});
+          if(clave&&!jugadoresPorClave.has(clave))candidatosSinCuenta.set(clave,{nombre,categoria,dorsal,clave});
         }
       }
       for (const item of resumenGolesValidado) {
@@ -1847,8 +1878,7 @@ export default async function handler(req, res) {
         }
         const evidencias = new Map(), repetidas = new Set();
         const categoriaJugadorPremios = categoriaConvocatoria(jugador.categoria);
-        for (const doc of partidosPremios.docs) {
-          const p = doc.data();
+        for (const p of actasPremios) {
           if (categoriaConvocatoria(p?.categoria)!==categoriaJugadorPremios) continue;
           const acta = String(p?.codActa || '').trim();
           if (!acta) continue;
@@ -1877,12 +1907,9 @@ export default async function handler(req, res) {
 
       // Conceder hitos a identidades federativas sin cuenta, únicamente en pruebas.
       for(const jugador of candidatosSinCuenta.values()) {
-        // No conceder automáticamente si hay variantes de identidad en el mismo dorsal y categoría.
-        if([...candidatosSinCuenta.values()].some(otro=>otro.clave!==jugador.clave&&categoriaConvocatoria(otro.categoria)===categoriaConvocatoria(jugador.categoria)&&otro.dorsal===jugador.dorsal)) continue;
         const cat=Object.keys(CATEGORIAS_RETOS).find(k=>categoriaConvocatoria(CATEGORIAS_RETOS[k])===categoriaConvocatoria(jugador.categoria));
         const evidencias=new Map(), conflictos=new Set();
-        for(const doc of partidosPremios.docs){
-          const p=doc.data();
+        for(const p of actasPremios){
           const e=extraerEvidenciaRecord(p,cat,temporadaActual,hoyPremios,jugador);
           if(!e || !Number.isInteger(e.goles)) continue;
           if(evidencias.has(e.acta)&&evidencias.get(e.acta)!==e.goles) conflictos.add(e.acta);
@@ -1908,8 +1935,8 @@ export default async function handler(req, res) {
         ...(objetivo ? {reconocimientosNuevos:[
           ...medallasSnap.docs.filter(d=>{
             const p=d.data()||{};
-            return p.jugadorId ? String(p.jugadorId)===objetivo : Boolean(claveObjetivo&&String(p.playerKey||'')===claveObjetivo);
-          }).map(d=>({...d.data(),id:d.id})),
+            return p.jugadorId ? String(p.jugadorId)===objetivo : vinculosFederativos.get(d.id)?.id===objetivo||Boolean(claveObjetivo&&String(p.playerKey||'')===claveObjetivo);
+          }).map(d=>({...d.data(),id:d.id,jugadorId:objetivo})),
           ...nuevas.map(({creadoEn,...premio})=>premio)
         ]} : {}),
         totalCalculadas: grupos.size, jugadoresGolesCalculados: jugadoresGolesUnicos.size

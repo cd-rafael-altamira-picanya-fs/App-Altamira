@@ -1,0 +1,73 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createHmac} from 'node:crypto';
+import {partidosParaPremios,candidatosActa,nombreUnicoActas} from '../server/actas-premios-ffcv.js';
+import {extraerEvidenciaRecord} from '../server/records-altamira.js';
+import {conservarPendientes,hitosLocales,fichaPremios,integrarFicha,evidenciasPremios} from '../src/premios-federativos.js';
+import {categoriaConvocatoria as cat} from '../server/convocatorias.js';
+
+const categoria='Promoción Valenta ♀', temporada='2026/27';
+const j={nombre:'ANA MARÍA PRUEBA RUIZ',dorsal:'5',categoria};
+const base={categoria,estado:'jugados',fecha:'2026-10-12',resultado:'4-0',condicion:'local',cod_acta:'42'};
+const datos={version:1,codigoActa:'42',resultado:'4-0',actaLocal:{titulares:[j]},actaVisitante:{titulares:[]},
+  equiposOficiales:{local:'C.D. Rafael Altamira',visitante:'Rival'},metadatos:{fecha:'12/10/2026'},
+  goleadores:{local:[{...j,minutos:'1,2,3,4'}],visitante:[]}};
+const clave='clave-ficticia-para-pruebas-locales'.repeat(2);
+const firmar=d=>({datos:JSON.stringify(d),firma:createHmac('sha256',clave).update(JSON.stringify(d)).digest('hex')});
+const copia=firmar(datos);
+const leer=(p=base,entradas=[copia])=>partidosParaPremios([{data:()=>p}],entradas,clave)[0];
+test('acta firmada y calendario permiten acreditar cuatro goles sin cuenta',()=>{
+  const p=leer();
+  assert.equal(extraerEvidenciaRecord(p,'valenta',temporada,'2026-12-26',j).goles,4);
+  assert.deepEqual(candidatosActa(p),[{nombre:j.nombre,dorsal:'5'}]);
+  assert.equal(base.goleadores,undefined);
+});
+test('descarta firma inválida, fecha, equipo, marcador, código o versiones incompatibles',()=>{
+  for(const p of [leer(base,[{...copia,firma:'0'.repeat(64)}]),leer({...base,fecha:'2026-11-12'}),
+    leer({...base,condicion:'visitante'}),leer({...base,resultado:'3-0'}),leer({...base,cod_acta:'43'}),
+    leer(base,[copia,firmar({...datos,resultado:'5-0'})])])assert.equal(p.goleadores,undefined);
+});
+test('admite goleador inequívoco sin alineación y normaliza nombre de acta',()=>{
+  const p=leer(base,[firmar({...datos,actaLocal:{}})]);
+  assert.equal(candidatosActa(p)[0].nombre,j.nombre);
+  assert.equal(nombreUnicoActas(['A. Prueba',j.nombre]),j.nombre);
+  assert.equal(nombreUnicoActas(['Otra Persona',j.nombre]),'');
+});
+test('hitos por goles de las capturas, retiradas y actualizaciones repetidas',()=>{
+  for(const [goles,total] of [[7,2],[4,1],[3,1],[0,0],[10,3],[20,5]]){
+    const premios=hitosLocales(j,goles,temporada,[],cat);
+    assert.equal(premios.length,total);
+    assert.equal(hitosLocales(j,goles,temporada,premios,cat).length,0);
+  }
+  assert.equal(hitosLocales(j,4,temporada,[],cat,[]).length,0);
+  assert.equal(hitosLocales({...j,motivoIdentidadDeportiva:'ambiguo'},4,temporada,[],cat).length,0);
+  const [m]=hitosLocales(j,4,temporada,[],cat);
+  assert.equal(hitosLocales(j,4,temporada,[{...m,retirado:true}],cat).length,0);
+});
+test('ficha de galería antes y después del registro, sin asignar homónimos',()=>{
+  const [m]=hitosLocales(j,4,temporada,[],cat);
+  assert.equal(fichaPremios(m,[],cat).soloActa,true);
+  const alta={...j,id:'registro',dorsal:'#05',nombre:'Ana Prueba'};
+  assert.equal(fichaPremios(m,[alta],cat).id,'registro');
+  assert.equal(fichaPremios(m,[alta,{...alta,id:'otra'}],cat),null);
+  assert.notEqual(fichaPremios(m,[{...alta,dorsal:8}],cat)?.id,'registro');
+});
+test('consulta individual conserva las otras fichas y sustituye el cálculo local',()=>{
+  const [m]=hitosLocales(j,4,temporada,[],cat);
+  const otra={id:'otra',jugadorId:'otro',medallaId:'primer-gol'};
+  const prev={automaticas:[otra,m],registros:[]};
+  const guardada={...m,id:'guardada',premioPersistido:true};
+  const una=integrarFicha(prev,j,[guardada],cat);
+  assert.deepEqual(integrarFicha(una,j,[guardada],cat).automaticas,[otra,guardada]);
+});
+test('consulta de categoría solo incluye copias firmadas únicas de la categoría',()=>{
+  const p={evidenciaFirmada:copia};
+  assert.deepEqual(evidenciasPremios({'valenta-1':{partidos:[p,p]},'juvenil-1':{partidos:[{evidenciaFirmada:firmar({})}]}},cat,categoria),[copia]);
+});
+test('la galería conserva el cálculo solo hasta guardar o retirar la medalla',()=>{
+  const [m]=hitosLocales(j,4,temporada,[],cat);
+  const datos={registros:[],automaticas:[],temporadaActual:temporada};
+  assert.deepEqual(conservarPendientes([m],datos,cat),[m]);
+  const retirada={...m,id:'guardada',archivado:true};
+  assert.deepEqual(conservarPendientes([m],{...datos,automaticas:[retirada]},cat),[retirada]);
+});
