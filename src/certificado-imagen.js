@@ -3,6 +3,8 @@ import {qrReferencia} from './qr-reconocimiento.js';
 import {felicitacionReconocimiento,nombreArchivoReconocimiento} from './certificados-reconocimientos.js';
 
 export async function generarImagenCertificado({titulo,icono='🏅',nombre,categoria,temporada,fecha,referencia,marco='clasico'}){
+  const provisional=/^PROVISIONAL\s*·\s*/i.test(titulo);
+  titulo=String(titulo||'').replace(/^PROVISIONAL\s*·\s*/i,'');
   const c=document.createElement('canvas');c.width=2480;c.height=3508;
   const x=c.getContext('2d');if(!x)throw new Error('Canvas no disponible');
   x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
@@ -12,8 +14,8 @@ export async function generarImagenCertificado({titulo,icono='🏅',nombre,categ
   const esquinas=[[165,165],[2315,165],[165,3343],[2315,3343]];
   x.font='120px Arial, sans-serif';
   marcoReconocimiento(marco).simbolos.forEach((simbolo,i)=>x.fillText(simbolo,...esquinas[i]));
-  function lineas(valor,y,tam,color='#fff',peso='normal',maxLineas=Infinity){
-    x.font=peso+' '+tam+'px Arial, sans-serif';x.fillStyle=color;
+  function lineas(valor,y,tam,color='#fff',peso='normal',maxLineas=Infinity,familia='Arial, sans-serif'){
+    x.font=peso+' '+tam+'px '+familia;x.fillStyle=color;
     const words=String(valor||'').split(/\s+/);let linea='';let usadas=0;
     for(const word of words){const siguiente=linea?linea+' '+word:word;if(linea&&x.measureText(siguiente).width>2000){x.fillText(linea,1240,y,2000);y+=tam*1.35;usadas++;if(usadas>=maxLineas)return y;linea=word;}else linea=siguiente;}
     if(linea){x.fillText(linea,1240,y,2000);y+=tam*1.35;}return y;
@@ -23,15 +25,17 @@ export async function generarImagenCertificado({titulo,icono='🏅',nombre,categ
   lineas(temporada,800,65);
   lineas('CERTIFICADO DE RECONOCIMIENTO',1130,82,'#f4d36a','bold');
   lineas(icono,1450,300);
-  let y=lineas(titulo,1710,110,'#f4d36a','bold')+45;
-  y=lineas(nombre,y,100,'#fff','bold')+35;
+  let y=lineas(titulo,1710,110,'#f4d36a','bold',Infinity,'Georgia, serif')+65;
+  y=lineas(nombre,y,135,'#fff','bold',Infinity,'Georgia, serif')+45;
   y=lineas(categoria,y,75)+40;
   y=lineas(felicitacionReconocimiento(titulo),y,75)+35;
-  lineas('¡Enhorabuena!',y,75,'#f4d36a','bold');
+  y=lineas('¡Enhorabuena!',y,80,'#f4d36a','bold')+30;
+  if(y<2530)y=lineas('Cada paso cuenta. Tu ilusión hace grande a nuestro club.',y,55,'#fff','italic');
+  if(provisional)lineas('Reconocimiento pendiente de confirmación · no oficial',3060,38,'#f4d36a');
   if(referencia&&y+130<2730){
     try{const url=await qrReferencia(referencia);if(url){const qr=new Image();qr.src=url;await qr.decode();x.drawImage(qr,1120,2740,240,240);lineas('QR de referencia · no acredita autenticidad',3020,35);}}catch{}
   }
-  lineas(fecha,3100,60);
+  lineas(fecha,3160,50);
   lineas('UN ESCUDO · UNA FAMILIA',3260,70,'#f4d36a','bold');
   const blob=await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(new Error('PNG no disponible')),'image/png'));
   return new File([blob],nombreArchivoReconocimiento(titulo).replace(/\.png$/i,'')+'.png',{type:'image/png'});
