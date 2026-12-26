@@ -1,3 +1,4 @@
+import {comprobarReconocimiento} from '../server/comprobar-reconocimiento.js';
 import {CONMEMORACIONES} from '../src/conmemoraciones.js';
 import {partidosParaPremios,candidatosActa,nombreUnicoActas} from '../server/actas-premios-ffcv.js';
 import {resolverIdentidadJugador} from '../src/identidad-jugador.js';
@@ -1961,6 +1962,13 @@ export default async function handler(req, res) {
       if (estado !== 200) return res.status(estado).json({error:'Solo se pueden eliminar reconocimientos manuales retirados que existan.'});
       await registrarAuditoriaSeguridad(db, {actorUid:user.uid, actorProfileId:profileId, actorRole:user.management.rol, action:'eliminar_medalla_retirada', resource:'medallas_jugadores', resourceId:registroId});
       return res.status(200).json({ok:true, registroId});
+    }
+
+    if (req.method === 'POST' && req.body?.action === 'comprobar-reconocimiento') {
+      const user = await authorizeAttendance(req, auth, true);
+      if (user.error || !['directiva','dani','sergio'].includes(String(user.management?.profileId || ''))) return res.status(403).json({error:'Consulta reservada a gestión autorizada.'});
+      const resultado = await comprobarReconocimiento(db, req.body?.referencia, () => true);
+      return res.status(200).json(resultado);
     }
 
     if (req.method === 'POST' && ['conceder-medalla', 'revocar-medalla'].includes(String(req.body?.action || ''))) {
