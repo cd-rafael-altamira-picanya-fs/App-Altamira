@@ -1,3 +1,4 @@
+import QRReconocimiento from './QRReconocimiento.jsx';
 import ReaccionPositiva from './ReaccionPositiva.jsx';
 import {generarTarjetaReconocimiento} from '../tarjeta-reconocimiento.js';
 import {generarImagenCertificado} from '../certificado-imagen.js';
@@ -51,6 +52,7 @@ export default function CertificadoReconocimiento({titulo, icono='🏅', nombre,
     <p role="status">{aviso}</p>
     {mensaje?.trim()&&<section style={{border:'1px solid #d4af37',borderRadius:10,padding:12,margin:'12px 0'}}><strong style={{color:'#f4d36a'}}>Motivo del reconocimiento</strong><p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{mensaje}</p></section>}
     {referencia&&<p style={{fontSize:12,overflowWrap:'anywhere'}}>Referencia del registro: {referencia}. No acredita autenticidad por sí sola.</p>}
+    {referencia&&<QRReconocimiento referencia={referencia}/>}
     <ReaccionPositiva nombre={nombre} titulo={titulo}/>
     <style>{`@media screen and (prefers-reduced-motion:no-preference) { .altamira-celebracion-certificado {animation:altamiraCelebrarCertificado 1.1s ease-out both;} @keyframes altamiraCelebrarCertificado {0%{transform:scale(.75);opacity:.5} 40%{transform:scale(1.16);filter:drop-shadow(0 0 14px #d4af37)} 75%{transform:scale(.97)} 100%{transform:scale(1);opacity:1;filter:none}} }\n@media print {
       @page {size:A4 portrait;margin:5mm;}
