@@ -41,7 +41,7 @@ export default function CertificadoReconocimiento({titulo, icono='🏅', nombre,
       <section style={{height:'100%',boxSizing:'border-box',background:'#102747',color:'#fff',border:'3px double #d4af37',padding:'6%',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'space-between',textAlign:'center',overflowWrap:'anywhere'}}>
         <header><img src="/escudo.png" alt="Escudo del club" style={{width:'18%',minWidth:44,borderRadius:'50%'}}/><h3 style={{color:'#f4d36a'}}>C.D. RAFAEL ALTAMIRA PICANYA</h3><p>{temporada}</p></header>
         <div><h4 style={{color:'#f4d36a'}}>CERTIFICADO DE RECONOCIMIENTO</h4><div className="altamira-celebracion-certificado" style={{fontSize:'clamp(36px,10vw,90px)'}}>{icono}</div><h2 style={{color:'#f4d36a'}}>{titulo}</h2><h3>{nombre}</h3><p>{categoria}</p><p>{felicitacionReconocimiento(titulo)}</p><strong style={{color:'#f4d36a'}}>¡Enhorabuena!</strong></div>
-        <footer><p>{fecha}</p><strong style={{color:'#f4d36a'}}>UN ESCUDO · UNA FAMILIA</strong></footer>
+        <footer>{referencia&&<QRReconocimiento referencia={referencia}/>}<p>{fecha}</p><strong style={{color:'#f4d36a'}}>UN ESCUDO · UNA FAMILIA</strong></footer>
       </section>
     </div>
     <button type="button" onClick={()=>window.print()} style={{marginTop:12}}>Imprimir / Guardar PDF</button>
@@ -52,7 +52,6 @@ export default function CertificadoReconocimiento({titulo, icono='🏅', nombre,
     <p role="status">{aviso}</p>
     {mensaje?.trim()&&<section style={{border:'1px solid #d4af37',borderRadius:10,padding:12,margin:'12px 0'}}><strong style={{color:'#f4d36a'}}>Motivo del reconocimiento</strong><p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{mensaje}</p></section>}
     {referencia&&<p style={{fontSize:12,overflowWrap:'anywhere'}}>Referencia del registro: {referencia}. No acredita autenticidad por sí sola.</p>}
-    {referencia&&<QRReconocimiento referencia={referencia}/>}
     <ReaccionPositiva nombre={nombre} titulo={titulo}/>
     <style>{`@media screen and (prefers-reduced-motion:no-preference) { .altamira-celebracion-certificado {animation:altamiraCelebrarCertificado 1.1s ease-out both;} @keyframes altamiraCelebrarCertificado {0%{transform:scale(.75);opacity:.5} 40%{transform:scale(1.16);filter:drop-shadow(0 0 14px #d4af37)} 75%{transform:scale(.97)} 100%{transform:scale(1);opacity:1;filter:none}} }\n@media print {
       @page {size:A4 portrait;margin:5mm;}
