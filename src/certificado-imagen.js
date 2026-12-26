@@ -8,10 +8,10 @@ export async function generarImagenCertificado({titulo,icono='🏅',nombre,categ
   const m=59;x.fillStyle='#102747';x.fillRect(m,m,c.width-2*m,c.height-2*m);
   x.strokeStyle='#d4af37';x.lineWidth=8;x.strokeRect(m+24,m+24,c.width-2*m-48,c.height-2*m-48);
   x.textAlign='center';x.textBaseline='middle';
-  function lineas(valor,y,tam,color='#fff',peso='normal'){
+  function lineas(valor,y,tam,color='#fff',peso='normal',maxLineas=Infinity){
     x.font=peso+' '+tam+'px Arial, sans-serif';x.fillStyle=color;
-    const words=String(valor||'').split(/\s+/);let linea='';
-    for(const word of words){const siguiente=linea?linea+' '+word:word;if(linea&&x.measureText(siguiente).width>2000){x.fillText(linea,1240,y,2000);y+=tam*1.35;linea=word;}else linea=siguiente;}
+    const words=String(valor||'').split(/\s+/);let linea='';let usadas=0;
+    for(const word of words){const siguiente=linea?linea+' '+word:word;if(linea&&x.measureText(siguiente).width>2000){x.fillText(linea,1240,y,2000);y+=tam*1.35;usadas++;if(usadas>=maxLineas)return y;linea=word;}else linea=siguiente;}
     if(linea){x.fillText(linea,1240,y,2000);y+=tam*1.35;}return y;
   }
   try{const img=new Image();img.src='/escudo.png';await img.decode();const escala=Math.min(360/img.width,360/img.height);x.drawImage(img,1240-img.width*escala/2,170,img.width*escala,img.height*escala);}catch{}
@@ -19,11 +19,11 @@ export async function generarImagenCertificado({titulo,icono='🏅',nombre,categ
   lineas(temporada,800,65);
   lineas('CERTIFICADO DE RECONOCIMIENTO',1020,72,'#f4d36a','bold');
   lineas(icono,1320,240);
-  let y=lineas(titulo,1580,120,'#f4d36a','bold')+110;
-  y=lineas(nombre,y,105,'#fff','bold')+70;
-  y=lineas(categoria,y,72)+120;
-  y=lineas(felicitacionReconocimiento(titulo),y,75)+90;
-  lineas('¡Enhorabuena!',y,95,'#f4d36a','bold');
+  let y=lineas(titulo,1500,90,'#f4d36a','bold')+45;
+  y=lineas(nombre,y,80,'#fff','bold')+35;
+  y=lineas(categoria,y,60)+40;
+  y=lineas(felicitacionReconocimiento(titulo),y,60)+35;
+  lineas('¡Enhorabuena!',y,75,'#f4d36a','bold');
   if(referencia&&y+130<2730){
     try{const url=await qrReferencia(referencia);if(url){const qr=new Image();qr.src=url;await qr.decode();x.drawImage(qr,1120,2740,240,240);lineas('QR de referencia · no acredita autenticidad',3020,35);}}catch{}
   }
