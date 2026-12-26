@@ -1,13 +1,17 @@
+import {marcoReconocimiento} from './marcos-reconocimiento.js';
 import {qrReferencia} from './qr-reconocimiento.js';
 import {felicitacionReconocimiento,nombreArchivoReconocimiento} from './certificados-reconocimientos.js';
 
-export async function generarImagenCertificado({titulo,icono='🏅',nombre,categoria,temporada,fecha,referencia}){
+export async function generarImagenCertificado({titulo,icono='🏅',nombre,categoria,temporada,fecha,referencia,marco='clasico'}){
   const c=document.createElement('canvas');c.width=2480;c.height=3508;
   const x=c.getContext('2d');if(!x)throw new Error('Canvas no disponible');
   x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
   const m=59;x.fillStyle='#102747';x.fillRect(m,m,c.width-2*m,c.height-2*m);
   x.strokeStyle='#d4af37';x.lineWidth=8;x.strokeRect(m+24,m+24,c.width-2*m-48,c.height-2*m-48);
   x.textAlign='center';x.textBaseline='middle';
+  const esquinas=[[165,165],[2315,165],[165,3343],[2315,3343]];
+  x.font='120px Arial, sans-serif';
+  marcoReconocimiento(marco).simbolos.forEach((simbolo,i)=>x.fillText(simbolo,...esquinas[i]));
   function lineas(valor,y,tam,color='#fff',peso='normal',maxLineas=Infinity){
     x.font=peso+' '+tam+'px Arial, sans-serif';x.fillStyle=color;
     const words=String(valor||'').split(/\s+/);let linea='';let usadas=0;
