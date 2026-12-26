@@ -12,6 +12,7 @@ import { validarCambioSancion } from '../server/sanciones-federativas.js';
 import { resolverDestinatarioFamiliar, prepararConfirmacionFamiliar, aceptarConfirmacionFamiliar, entornoCuotasAislado } from '../server/cuotas-recordatorios.js';
 import { convocatoriaCompatible, categoriaConvocatoria } from '../server/convocatorias.js';
 import { CATEGORIAS_RETOS, retoPorId, fechaReto, temporadaReto, temporadaValidaReto, estadoRetoPermitido } from '../server/retos-altamira.js';
+import {codigoActaMeritos} from '../server/codigo-acta-meritos.js';
 import {extraerEvidenciaRecord,resumirRecords} from '../server/records-altamira.js';
 import {golesCoincidenMarcadorFfcv} from '../src/actas-ffcv.js';
 import { calcularHitosActasVerificadas } from '../server/hitos-goleadores.js';
@@ -1530,12 +1531,13 @@ export default async function handler(req, res) {
       if(snap.size>1000)return res.status(409).json({error:'Historial demasiado amplio para comprobarlo de forma segura.'});
       const evidencias=new Map(), repetidas=new Set();
       const partidosCategoria=snap.docs.map(doc=>doc.data()).filter(p=>{const fecha=fechaReto(p?.fecha||p?.fechaPartido||p?.fechaISO);return fecha&&fecha<=hoy&&temporadaReto(fecha)===temporada&&(categoriaConvocatoria(p?.categoria)===categoriaConvocatoria(categoria)||(cat==='valenta'&&categoriaConvocatoria(p?.categoria)==='copa valenta|f'));});
-      const actasCalendario=new Set(partidosCategoria.map(p=>String(p?.codActa||'').trim()).filter(id=>/^\d{1,20}$/.test(id)));
+      const actasCalendario=new Set();
       const firmaEvidencia=e=>e?JSON.stringify([e.fecha,e.gf,e.gc,e.participacion,e.goles]):'null';
       for(const p of partidosCategoria){
-        const acta=String(p.codActa||'').trim();
-        if(!/^\d{1,20}$/.test(acta))continue;
-        const evidencia=extraerEvidenciaRecord(p,cat,temporada,hoy,{nombre,categoria,dorsal});
+        const acta=codigoActaMeritos(p);
+        if(!acta)continue;
+        actasCalendario.add(acta);
+        const evidencia=extraerEvidenciaRecord({...p,codActa:acta},cat,temporada,hoy,{nombre,categoria,dorsal});
         if(!evidencia){if(evidencias.get(acta))repetidas.add(acta);if(!evidencias.has(acta))evidencias.set(acta,null);continue;}
         if(evidencias.has(acta)&&!evidencias.get(acta))repetidas.add(acta);
         if(evidencias.get(acta)&&firmaEvidencia(evidencias.get(acta))!==firmaEvidencia(evidencia))repetidas.add(acta);
