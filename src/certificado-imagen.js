@@ -14,15 +14,15 @@ export async function generarImagenCertificado({titulo,icono='🏅',nombre,categ
     for(const word of words){const siguiente=linea?linea+' '+word:word;if(linea&&x.measureText(siguiente).width>2000){x.fillText(linea,1240,y,2000);y+=tam*1.35;usadas++;if(usadas>=maxLineas)return y;linea=word;}else linea=siguiente;}
     if(linea){x.fillText(linea,1240,y,2000);y+=tam*1.35;}return y;
   }
-  try{const img=new Image();img.src='/escudo.png';await img.decode();const escala=Math.min(360/img.width,360/img.height);x.drawImage(img,1240-img.width*escala/2,170,img.width*escala,img.height*escala);}catch{}
+  try{const img=new Image();img.src='/escudo.png';await img.decode();const escala=Math.min(360/img.width,360/img.height);x.save();x.beginPath();x.arc(1240,170+img.height*escala/2,Math.min(img.width,img.height)*escala/2,0,Math.PI*2);x.clip();x.drawImage(img,1240-img.width*escala/2,170,img.width*escala,img.height*escala);x.restore();}catch{}
   lineas('C.D. RAFAEL ALTAMIRA PICANYA',650,82,'#f4d36a','bold');
   lineas(temporada,800,65);
-  lineas('CERTIFICADO DE RECONOCIMIENTO',1020,72,'#f4d36a','bold');
-  lineas(icono,1320,240);
-  let y=lineas(titulo,1500,90,'#f4d36a','bold')+45;
-  y=lineas(nombre,y,80,'#fff','bold')+35;
-  y=lineas(categoria,y,60)+40;
-  y=lineas(felicitacionReconocimiento(titulo),y,60)+35;
+  lineas('CERTIFICADO DE RECONOCIMIENTO',1130,82,'#f4d36a','bold');
+  lineas(icono,1450,300);
+  let y=lineas(titulo,1710,110,'#f4d36a','bold')+45;
+  y=lineas(nombre,y,100,'#fff','bold')+35;
+  y=lineas(categoria,y,75)+40;
+  y=lineas(felicitacionReconocimiento(titulo),y,75)+35;
   lineas('¡Enhorabuena!',y,75,'#f4d36a','bold');
   if(referencia&&y+130<2730){
     try{const url=await qrReferencia(referencia);if(url){const qr=new Image();qr.src=url;await qr.decode();x.drawImage(qr,1120,2740,240,240);lineas('QR de referencia · no acredita autenticidad',3020,35);}}catch{}
