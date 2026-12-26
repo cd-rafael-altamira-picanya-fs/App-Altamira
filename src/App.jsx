@@ -1,3 +1,5 @@
+import {ladoClubPichichi,prepararPartidoClub,resumenPichichi} from './pichichi-actas.js';
+import {codigoActaMeritos} from '../server/codigo-acta-meritos.js';
 import {conservarPendientes,evidenciasPremios,fichaPremios,hitosLocales,integrarFicha} from './premios-federativos.js';
 import { resolverIdentidadJugador, tokensIdentidad, identidadDeportivaActa } from './identidad-jugador.js';
 import ClubDate from './components/ClubDate.jsx';
@@ -5579,21 +5581,13 @@ const gruposCalendarioFfcv = {
   copa: {equipo:'26848', grupo:'908272186', total:5, id:'ffcv_26848_copa'}
 };
 
+function codigoEquipoPichichi(categoria) {
+  const cat=normalizarCategoria(categoria);
+  const clave=cat==='promocion valenta'?'valenta':cat==='copa valenta'?'copa':cat;
+  return gruposCalendarioFfcv[clave]?.equipo;
+}
 function ladoAltamiraParaPodio(partido) {
-  const categoria = normalizarCategoria(partido.categoria || '');
-  const clave = categoria === 'promocion valenta' ? 'valenta' : categoria === 'copa valenta' ? 'copa' : categoria;
-  const codigo = gruposCalendarioFfcv[clave]?.equipo;
-  const local = String(partido.codEquipoLocal || '').trim();
-  const visitante = String(partido.codEquipoVisitante || '').trim();
-  if (codigo && (local === codigo || visitante === codigo)) {
-    if (local === visitante) return null;
-    return local === codigo ? 'local' : 'visitante';
-  }
-  const nombreLocal = esNombreEquipoAltamira(partido.local || '');
-  const nombreVisitante = esNombreEquipoAltamira(partido.visitante || '');
-  if (nombreLocal === nombreVisitante) return null;
-  if (codigo && (nombreLocal ? local : visitante)) return null;
-  return nombreLocal ? 'local' : 'visitante';
+  return ladoClubPichichi(partido,codigoEquipoPichichi(partido?.categoria));
 }
 
 async function calendarioGrupoFfcv(categoria, anteriores, lecturas, progreso) {
@@ -10523,15 +10517,19 @@ export default function App() {
 
   // Vista de lectura compartida. Las fichas y los premios usan la misma revisión de cada acta.
   const partidosEstadisticos = useMemo(() => {
-    const base = partidosParaEstadisticas(partidosLista, resultadosFfcv, obtenerActaRespaldoPorCategoria);
+    const calendario = partidosLista.filter(Boolean).map(p=>prepararPartidoClub(p,codigoEquipoPichichi(p.categoria)));
+    const archivo = Object.fromEntries(Object.entries(resultadosFfcv||{}).map(([clave,jornada])=>[
+      clave,{...jornada,partidos:(Array.isArray(jornada?.partidos)?jornada.partidos:[]).filter(Boolean).map(p=>({...p,codActa:codigoActaMeritos(p)}))}
+    ]));
+    const base = partidosParaEstadisticas(calendario, archivo, obtenerActaRespaldoPorCategoria);
     // Priorizar las actas oficiales del mismo archivo que alimenta el Top 5.
     const porActaRanking = new Map();
     const categoriasRanking = {benjamin:'Benjamín',alevin:'Alevín',juvenil:'Juvenil',valenta:'Promoción Valenta',copa:'Copa Valenta'};
-    for (const [clave, jornada] of Object.entries(resultadosFfcv || {})) {
+    for (const [clave, jornada] of Object.entries(archivo)) {
       const cat = categoriasRanking[clave.split('-')[0]];
       if (!cat) continue;
       for (const p of jornada?.partidos || []) {
-        if (!p.codActa || p.fuenteActa !== 'Acta oficial FFCV') continue;
+        if (!p.codActa || (p.fuenteActa !== 'Acta oficial FFCV' && p.goleadoresContrastadosFfcv!==true)) continue;
         const candidato = {...p,categoria:cat};
         const goles = golesParaEstadisticas(candidato);
         const lado = ladoAltamiraParaPodio(candidato);
@@ -13823,7 +13821,11 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               <div>
                 {goleadoresOrdenados.length>0&&<section aria-label="Podio de goleadores" style={{padding:12,marginBottom:12,border:'1px solid #caaa35',borderRadius:16,background:'linear-gradient(145deg,#193c65,#0a1d38)',color:'#fff'}}><h3 style={{textAlign:'center',color:'#f4d36a',margin:'0 0 12px'}}>🏆 Podio Pichichi</h3><div style={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:6,alignItems:'stretch'}}>{goleadoresOrdenados.filter(j=>goleadoresOrdenados.findIndex(p=>p.goles===j.goles)<3).map(j=>{const i=goleadoresOrdenados.findIndex(p=>p.goles===j.goles);return <div key={j.id} style={{textAlign:'center',padding:'10px 4px',minWidth:0,boxSizing:'border-box',flex:'0 0 calc((100% - 12px) / 3)',minHeight:190,display:'flex',flexDirection:'column',alignItems:'center',border:'3px solid '+['#FFD700','#C0C0C0','#CD7F32'][i],borderRadius:10}}><div role="img" aria-label={"Posición "+(i+1)} style={{fontSize:24}}>{['🥇','🥈','🥉'][i]}</div><strong style={{display:'flex',flex:'1 0 auto',alignItems:'center',justifyContent:'center',width:'100%',minHeight:84,overflowWrap:'anywhere',fontSize:12,lineHeight:1.25}}>{j.nombre}</strong><div style={{color:['#FFD700','#C0C0C0','#CD7F32'][i],fontSize:22,fontWeight:800}}>{j.goles}</div><small>Goles en actas</small></div>})}</div><p style={{fontSize:11,textAlign:'center',margin:'8px 0 0'}}>Clasificación según goles acreditados. Los empates comparten posición. Fichas deportivas debajo.</p></section>}
                 {goleadoresOrdenados.length === 0 ? (
-                  <div className="card empty-state-card liga-goleador-card">Todavía no hay goles registrados en las actas de {categoriaActiva}.</div>
+                  <div className="card empty-state-card liga-goleador-card" style={{display:'grid',gap:12}}>
+                    <p role="status">{resumenPichichi(partidosEstadisticos.filter(p=>normalizarCategoria(p.categoria)===normalizarCategoria(categoriaActiva)),codigoEquipoPichichi(categoriaActiva))}</p>
+                    <button type="button" className="btn-rsvp" onClick={()=>setLigaSubtab('top3')}>Ver actas en Top 5 por equipo</button>
+                    <small>Si faltan actas, pulsa «Actualizar actas» en Top 5 y vuelve a Pichichi.</small>
+                  </div>
                 ) : goleadoresOrdenados.map((j, idx) => (
                   <div key={j.id} className="card liga-goleador-card ficha-tarjeta-vertical" style={{display:'block',minWidth:0,maxWidth:'100%'}} tabIndex={0} role="group" aria-label={"Ficha deportiva de "+j.nombre} aria-keyshortcuts="Enter Space" onKeyDown={e=>{if(e.target===e.currentTarget && (e.key==="Enter"||e.key===" ")){e.preventDefault();abrirFichaDesdeTarjeta(e);}}} onClick={abrirFichaDesdeTarjeta}>
                     <div className="player-row" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,minWidth:0}}>
