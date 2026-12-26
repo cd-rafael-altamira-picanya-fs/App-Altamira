@@ -9,7 +9,7 @@ export const NIVELES_RECONOCIMIENTO=Object.freeze([
 
 export function progresoReconocimientos(premios=[]){
   const vistos=new Set();
-  for(const p of premios){
+  for(const p of (Array.isArray(premios)?premios:[])){
     if(!p||p.retirado||p.archivado||p.privado||p.visible===false||p.premioPersistido===false||!p.medallaId)continue;
     vistos.add([p.medallaId,p.temporada||''].join('|'));
   }
