@@ -1,7 +1,6 @@
 import {MARCOS_RECONOCIMIENTO,marcoReconocimiento} from '../marcos-reconocimiento.js';
 import QRReconocimiento from './QRReconocimiento.jsx';
 import ReaccionPositiva from './ReaccionPositiva.jsx';
-import {generarTarjetaReconocimiento} from '../tarjeta-reconocimiento.js';
 import {generarImagenCertificado} from '../certificado-imagen.js';
 import React, {useRef} from 'react';
 import {felicitacionReconocimiento} from '../certificados-reconocimientos.js';
@@ -10,20 +9,11 @@ export default function CertificadoReconocimiento({titulo, icono='🏅', nombre,
   const dialogo=useRef(null);
   const [marco,setMarco]=React.useState('clasico');
   const simbolos=marcoReconocimiento(marco).simbolos;
-  const [menuCompartir,setMenuCompartir]=React.useState(false);
   const [aviso,setAviso]=React.useState('');
   const [imagen,setImagen]=React.useState(null);
   const [vistaImagen,setVistaImagen]=React.useState('');
   React.useEffect(()=>{if(!imagen){setVistaImagen('');return;}const url=URL.createObjectURL(imagen);setVistaImagen(url);return ()=>URL.revokeObjectURL(url);},[imagen]);
   React.useEffect(()=>{let activo=true;setImagen(null);generarImagenCertificado({titulo,icono,nombre,categoria,temporada,fecha,referencia,marco}).then(f=>{if(activo)setImagen(f);}).catch(()=>{if(activo)setAviso('No se pudo preparar la imagen. Puedes imprimir el certificado.');});return ()=>{activo=false;};},[titulo,icono,nombre,categoria,temporada,fecha,referencia,marco]);
-  const [tarjeta,setTarjeta]=React.useState(null);
-  React.useEffect(()=>{let activo=true;setTarjeta(null);generarTarjetaReconocimiento({titulo,icono,nombre,categoria,temporada}).then(f=>{if(activo)setTarjeta(f);}).catch(()=>{if(activo)setAviso('No se pudo preparar la tarjeta social.');});return ()=>{activo=false;};},[titulo,icono,nombre,categoria,temporada]);
-  async function compartirTarjeta(){
-    if(!tarjeta)return;
-    try{if(navigator.canShare?.({files:[tarjeta]})){await navigator.share({files:[tarjeta],title:'Reconocimiento Altamira'});}
-    else{const url=URL.createObjectURL(tarjeta);const a=document.createElement('a');a.href=url;a.download=tarjeta.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);setAviso('Tarjeta descargada para compartir.');}}
-    catch(e){if(e.name!=='AbortError')setAviso('No se pudo compartir la tarjeta.');}
-  }
   function descargar(){
     if(!imagen)return;
     const url=URL.createObjectURL(imagen);const a=document.createElement('a');a.href=url;a.download=imagen.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
@@ -31,14 +21,6 @@ export default function CertificadoReconocimiento({titulo, icono='🏅', nombre,
   async function compartirImagen(){
     if(!imagen)return;
     try{if(navigator.canShare?.({files:[imagen]})){await navigator.share({files:[imagen],title:'Certificado Altamira'});}else{descargar();setAviso('Imagen descargada. Puedes adjuntarla en WhatsApp.');}}catch(e){if(e.name!=='AbortError')setAviso('No se pudo compartir. Utiliza Descargar imagen.');}
-  }
-  async function compartir(){
-    const texto=[titulo,nombre,categoria,temporada,felicitacionReconocimiento(titulo),'C.D. Rafael Altamira Picanya'].filter(Boolean).join('\n');
-    try {
-      if(navigator.share){await navigator.share({title:'Reconocimiento Altamira',text:texto});setAviso('Reconocimiento compartido');}
-      else if(navigator.clipboard){await navigator.clipboard.writeText(texto);setAviso('Texto copiado para compartir');}
-      else setAviso('Utiliza Imprimir / Guardar PDF para compartir el certificado.');
-    } catch(e){if(e.name!=='AbortError')setAviso('No se pudo compartir. Puedes guardar el PDF.');}
   }
   React.useEffect(()=>{const d=dialogo.current;if(d&&!d.open)d.showModal();return ()=>{if(d?.open)d.close();};},[]);
   return <dialog className="altamira-certificado-dialogo" ref={dialogo} onCancel={onCerrar} aria-label="Certificado de reconocimiento" style={{width:'min(94vw,760px)',maxHeight:'90vh',padding:12,border:'1px solid #d4af37',borderRadius:12,background:'#102747',color:'#fff'}}>
@@ -55,12 +37,7 @@ export default function CertificadoReconocimiento({titulo, icono='🏅', nombre,
     <div className="altamira-certificado-acciones">
       <button type="button" disabled={!vistaImagen} onClick={()=>window.print()}>Imprimir / PDF</button>
       <button type="button" disabled={!imagen} onClick={descargar}>Descargar</button>
-      <button type="button" aria-expanded={menuCompartir} onClick={()=>setMenuCompartir(v=>!v)}>Compartir</button>
-      {menuCompartir&&<div className="altamira-certificado-formatos" role="group" aria-label="Formato para compartir">
-        <button type="button" disabled={!imagen} onClick={compartirImagen}>Certificado A4</button>
-        <button type="button" disabled={!tarjeta} onClick={compartirTarjeta}>Tarjeta deportiva</button>
-        <button type="button" onClick={compartir}>Mensaje de texto</button>
-      </div>}
+      <button type="button" disabled={!imagen} onClick={compartirImagen}>Compartir certificado</button>
     </div>
     <p role="status">{aviso}</p>
     {mensaje?.trim()&&<section style={{border:'1px solid #d4af37',borderRadius:10,padding:12,margin:'12px 0'}}><strong style={{color:'#f4d36a'}}>Motivo del reconocimiento</strong><p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{mensaje}</p></section>}
@@ -103,8 +80,8 @@ export default function CertificadoReconocimiento({titulo, icono='🏅', nombre,
       .altamira-certificado-dialogo::backdrop {display:none!important;}
       .altamira-certificado-render{width:210mm!important;height:297mm!important;object-fit:fill!important;}
       .altamira-certificado-papel:has(.altamira-certificado-render){overflow:hidden!important;}
-      .altamira-certificado-render{transform:none!important;object-fit:contain!important;}
-      .altamira-certificado-papel {position:absolute!important;top:0!important;left:0!important;width:210mm!important;height:297mm!important;padding:0!important;aspect-ratio:auto!important;print-color-adjust:exact;-webkit-print-color-adjust:exact;}
+      .altamira-certificado-render{transform:none!important;object-fit:fill!important;max-width:none!important;max-height:none!important;aspect-ratio:auto!important;}
+      .altamira-certificado-papel {position:absolute!important;top:0!important;left:0!important;width:210mm!important;height:297mm!important;max-width:none!important;max-height:none!important;margin:0!important;border:0!important;box-sizing:border-box!important;padding:0!important;aspect-ratio:auto!important;print-color-adjust:exact;-webkit-print-color-adjust:exact;}
     }`}</style>
   </dialog>;
 }
