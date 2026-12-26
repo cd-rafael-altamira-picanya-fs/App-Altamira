@@ -1,4 +1,4 @@
-import {MARCOS_RECONOCIMIENTO,marcoReconocimiento} from '../marcos-reconocimiento.js';
+import {marcoReconocimiento} from '../marcos-reconocimiento.js';
 import QRReconocimiento from './QRReconocimiento.jsx';
 import ReaccionPositiva from './ReaccionPositiva.jsx';
 import {generarImagenCertificado} from '../certificado-imagen.js';
@@ -7,13 +7,27 @@ import {felicitacionReconocimiento} from '../certificados-reconocimientos.js';
 
 export default function CertificadoReconocimiento({titulo, icono='🏅', nombre, categoria, temporada, fecha, mensaje, referencia, onCerrar}) {
   const dialogo=useRef(null);
-  const [marco,setMarco]=React.useState('clasico');
+  const marco='clasico';
   const simbolos=marcoReconocimiento(marco).simbolos;
   const [aviso,setAviso]=React.useState('');
   const [imagen,setImagen]=React.useState(null);
   const [vistaImagen,setVistaImagen]=React.useState('');
   React.useEffect(()=>{if(!imagen){setVistaImagen('');return;}const url=URL.createObjectURL(imagen);setVistaImagen(url);return ()=>URL.revokeObjectURL(url);},[imagen]);
   React.useEffect(()=>{let activo=true;setImagen(null);generarImagenCertificado({titulo,icono,nombre,categoria,temporada,fecha,referencia,marco}).then(f=>{if(activo)setImagen(f);}).catch(()=>{if(activo)setAviso('No se pudo preparar la imagen. Puedes imprimir el certificado.');});return ()=>{activo=false;};},[titulo,icono,nombre,categoria,temporada,fecha,referencia,marco]);
+  function imprimir(){
+    if(!vistaImagen)return;
+    const ventana=window.open('','_blank');
+    if(!ventana){setAviso('Permite ventanas emergentes para imprimir el A4.');return;}
+    const doc=ventana.document;
+    doc.open();
+    doc.write('<!doctype html><html><head><title>Certificado Altamira</title><style>@page{size:A4 portrait;margin:0}html,body{margin:0;padding:0;width:210mm;height:297mm}img{display:block;width:210mm;height:297mm;max-width:none;object-fit:fill;print-color-adjust:exact;-webkit-print-color-adjust:exact}</style></head><body></body></html>');
+    doc.close();
+    const img=doc.createElement('img');
+    img.alt='Certificado A4';
+    img.onload=()=>{ventana.focus();ventana.print();};
+    img.src=vistaImagen;
+    doc.body.appendChild(img);
+  }
   function descargar(){
     if(!imagen)return;
     const url=URL.createObjectURL(imagen);const a=document.createElement('a');a.href=url;a.download=imagen.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
@@ -25,7 +39,6 @@ export default function CertificadoReconocimiento({titulo, icono='🏅', nombre,
   React.useEffect(()=>{const d=dialogo.current;if(d&&!d.open)d.showModal();return ()=>{if(d?.open)d.close();};},[]);
   return <dialog className="altamira-certificado-dialogo" ref={dialogo} onCancel={onCerrar} aria-label="Certificado de reconocimiento" style={{width:'min(94vw,760px)',maxHeight:'90vh',padding:12,border:'1px solid #d4af37',borderRadius:12,background:'#102747',color:'#fff'}}>
     <button type="button" onClick={onCerrar} style={{display:'block',margin:'0 0 12px auto'}}>Cerrar ×</button>
-    <fieldset className="altamira-selector-marcos"><legend>Elegir marco A4</legend>{MARCOS_RECONOCIMIENTO.map(m=><button type="button" key={m.id} aria-pressed={marco===m.id} onClick={()=>setMarco(m.id)}>{m.simbolos.length?m.simbolos.slice(0,2).join(' '):'◇'} {m.nombre}</button>)}</fieldset>
     <div className="altamira-certificado-papel" style={{background:'#fff',padding:'2.38095%',boxSizing:'border-box',aspectRatio:'210 / 297'}}>
       {vistaImagen?<img className="altamira-certificado-render" src={vistaImagen} alt={'Certificado A4 de '+nombre+' · '+titulo}/>:<section style={{height:'100%',boxSizing:'border-box',background:'#102747',color:'#fff',border:'3px double #d4af37',padding:'6%',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'space-between',textAlign:'center',overflowWrap:'anywhere'}}>
         {simbolos.map((simbolo,i)=><span key={i} aria-hidden="true" className={'altamira-marco-esquina esquina-'+i}>{simbolo}</span>)}
@@ -35,7 +48,7 @@ export default function CertificadoReconocimiento({titulo, icono='🏅', nombre,
       </section>}
     </div>
     <div className="altamira-certificado-acciones">
-      <button type="button" disabled={!vistaImagen} onClick={()=>window.print()}>Imprimir / PDF</button>
+      <button type="button" disabled={!vistaImagen} onClick={imprimir}>Imprimir / PDF</button>
       <button type="button" disabled={!imagen} onClick={descargar}>Descargar</button>
       <button type="button" disabled={!imagen} onClick={compartirImagen}>Compartir certificado</button>
     </div>
