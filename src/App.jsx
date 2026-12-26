@@ -1,3 +1,4 @@
+import RecordsPersonales from './components/RecordsPersonales.jsx';
 import EstrellasSemana from './components/EstrellasSemana.jsx';
 import MedallasPorDesbloquear from './components/MedallasPorDesbloquear.jsx';
 import NivelReconocimientos from './components/NivelReconocimientos.jsx';
@@ -10618,7 +10619,7 @@ export default function App() {
                       <p>Posición: {posicionFichaDeportiva(j)}</p>
                       <p>Goles acreditados en actas: {j.actaOrigen ? j.actaOrigen.goles : j.soloActa ? (j.goles??golesActaPremios(j,medallasDatos.temporadaActual)??'Sin datos suficientes') : (golesPorJugadorHistorial.get(String(j.id)) ?? 0)}</p>
                       <p>Goles acreditados esta temporada: {(j.soloActa||j.actaOrigen) ? (estadisticasCarnetActas(partidosEstadisticos,[...plantilla.filter(p=>String(p.id)!==String(j.id)),j.actaOrigen||j],(j.actaOrigen||j).id,medallasDatos.temporadaActual)?.goles ?? 'Sin datos suficientes') : (golesPorJugadorHistorial.temporadaActual.get(String(j.id)) ?? 0)}</p>
-                      </div><h4 style={{color:'#f4d36a'}}>🏆 Premios y reconocimientos</h4>
+                      </div>{!j.soloActa&&!j.actaOrigen&&<RecordsPersonales temporadas={(()=>{const actual=medallasDatos.temporadaActual;const temporadas=new Set([actual]);for(const p of partidosEstadisticos||[]){const f=fechaPremiosISO(p.fecha||p.fechaPartido||p.fechaISO);if(!f)continue;const y=Number(f.slice(0,4))-(Number(f.slice(5,7))<7?1:0);if(y>=2026)temporadas.add(y+'/'+String(y+1).slice(-2));}return [...temporadas].map(temporada=>{const e=estadisticasCarnetActas(partidosEstadisticos,plantilla,j.id,temporada);return {temporada,goles:e?.goles,partidos:e?.partidos};});})()}/>}<h4 style={{color:'#f4d36a'}}>🏆 Premios y reconocimientos</h4>
                       <button type="button" className="btn-rsvp" disabled={estadoConsultaFicha[String(j.id)]?.cargando===true} onClick={async(e)=>{
                         e.stopPropagation();
                         const clave=String(j.id);
