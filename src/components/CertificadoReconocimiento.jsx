@@ -7,6 +7,7 @@ import {felicitacionReconocimiento} from '../certificados-reconocimientos.js';
 
 export default function CertificadoReconocimiento({titulo, icono='🏅', nombre, categoria, temporada, fecha, mensaje, referencia, onCerrar}) {
   const dialogo=useRef(null);
+  const [menuCompartir,setMenuCompartir]=React.useState(false);
   const [aviso,setAviso]=React.useState('');
   const [imagen,setImagen]=React.useState(null);
   React.useEffect(()=>{let activo=true;setImagen(null);generarImagenCertificado({titulo,icono,nombre,categoria,temporada,fecha,referencia}).then(f=>{if(activo)setImagen(f);}).catch(()=>{if(activo)setAviso('No se pudo preparar la imagen. Puedes imprimir el certificado.');});return ()=>{activo=false;};},[titulo,icono,nombre,categoria,temporada,fecha,referencia]);
@@ -44,11 +45,16 @@ export default function CertificadoReconocimiento({titulo, icono='🏅', nombre,
         <footer>{referencia&&<QRReconocimiento referencia={referencia}/>}<p>{fecha}</p><strong style={{color:'#f4d36a'}}>UN ESCUDO · UNA FAMILIA</strong></footer>
       </section>
     </div>
-    <button type="button" onClick={()=>window.print()} style={{marginTop:12}}>Imprimir / Guardar PDF</button>
-    <button type="button" onClick={compartir} style={{margin:12}}>Compartir reconocimiento</button>
-    <button type="button" disabled={!imagen} onClick={descargar}>Descargar imagen</button>
-    <button type="button" disabled={!imagen} onClick={compartirImagen} style={{margin:8}}>Compartir certificado</button>
-    <button type="button" disabled={!tarjeta} onClick={compartirTarjeta} style={{margin:8}}>Compartir tarjeta deportiva</button>
+    <div className="altamira-certificado-acciones">
+      <button type="button" onClick={()=>window.print()}>Imprimir / PDF</button>
+      <button type="button" disabled={!imagen} onClick={descargar}>Descargar</button>
+      <button type="button" aria-expanded={menuCompartir} onClick={()=>setMenuCompartir(v=>!v)}>Compartir</button>
+      {menuCompartir&&<div className="altamira-certificado-formatos" role="group" aria-label="Formato para compartir">
+        <button type="button" disabled={!imagen} onClick={compartirImagen}>Certificado A4</button>
+        <button type="button" disabled={!tarjeta} onClick={compartirTarjeta}>Tarjeta deportiva</button>
+        <button type="button" onClick={compartir}>Mensaje de texto</button>
+      </div>}
+    </div>
     <p role="status">{aviso}</p>
     {mensaje?.trim()&&<section style={{border:'1px solid #d4af37',borderRadius:10,padding:12,margin:'12px 0'}}><strong style={{color:'#f4d36a'}}>Motivo del reconocimiento</strong><p style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{mensaje}</p></section>}
     {referencia&&<p style={{fontSize:12,overflowWrap:'anywhere'}}>Referencia del registro: {referencia}. No acredita autenticidad por sí sola.</p>}
@@ -56,8 +62,12 @@ export default function CertificadoReconocimiento({titulo, icono='🏅', nombre,
     <style>{`
 .altamira-certificado-dialogo[open]{position:fixed;inset:0;margin:auto;box-sizing:border-box;overflow-y:auto;max-width:94vw;}
 .altamira-certificado-dialogo::backdrop{background:rgba(0,0,0,.65)}
-.altamira-certificado-dialogo > button{appearance:none;background:#d4af37;color:#102747;border:1px solid #f4d36a;border-radius:10px;padding:10px 12px;font:inherit;font-weight:700;min-height:44px;max-width:100%;margin:8px 4px!important;}
-.altamira-certificado-dialogo > button:disabled{opacity:.5}
+.altamira-certificado-dialogo > button,.altamira-certificado-acciones button{appearance:none;background:#d4af37;color:#102747;border:1px solid #f4d36a;border-radius:10px;padding:10px 12px;font:inherit;font-weight:700;min-height:44px;max-width:100%;margin:8px 4px!important;}
+.altamira-certificado-dialogo > button:disabled,.altamira-certificado-acciones button:disabled{opacity:.5}
+.altamira-certificado-dialogo > button:first-child{margin:0 0 12px auto!important;}
+.altamira-certificado-acciones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0;}
+.altamira-certificado-acciones button{margin:0!important;font-size:clamp(12px,3.3vw,16px);padding:8px 4px;overflow-wrap:anywhere;}
+.altamira-certificado-formatos{grid-column:1/-1;display:grid;gap:6px;padding:8px;border:1px solid #d4af37;border-radius:10px;}
 .altamira-certificado-papel{container-type:inline-size;width:100%;margin-bottom:12px;}
 .altamira-certificado-papel section{font-size:4cqw;line-height:1.2;gap:2cqw;min-height:0;padding:4%!important;}
 .altamira-certificado-papel :is(h2,h3,h4,p,strong){margin:1cqw 0!important;line-height:1.2!important;}
