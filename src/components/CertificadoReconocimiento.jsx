@@ -3,6 +3,15 @@ import {felicitacionReconocimiento} from '../certificados-reconocimientos.js';
 
 export default function CertificadoReconocimiento({titulo, icono='🏅', nombre, categoria, temporada, fecha, onCerrar}) {
   const dialogo=useRef(null);
+  const [aviso,setAviso]=React.useState('');
+  async function compartir(){
+    const texto=[titulo,nombre,categoria,temporada,felicitacionReconocimiento(titulo),'C.D. Rafael Altamira Picanya'].filter(Boolean).join('\n');
+    try {
+      if(navigator.share){await navigator.share({title:'Reconocimiento Altamira',text:texto});setAviso('Reconocimiento compartido');}
+      else if(navigator.clipboard){await navigator.clipboard.writeText(texto);setAviso('Texto copiado para compartir');}
+      else setAviso('Utiliza Imprimir / Guardar PDF para compartir el certificado.');
+    } catch(e){if(e.name!=='AbortError')setAviso('No se pudo compartir. Puedes guardar el PDF.');}
+  }
   React.useEffect(()=>{const d=dialogo.current;if(d&&!d.open)d.showModal();return ()=>{if(d?.open)d.close();};},[]);
   return <dialog className="altamira-certificado-dialogo" ref={dialogo} onCancel={onCerrar} aria-label="Certificado de reconocimiento" style={{width:'min(94vw,760px)',maxHeight:'90vh',padding:12,border:'1px solid #d4af37',borderRadius:12,background:'#102747',color:'#fff'}}>
     <button type="button" onClick={onCerrar} style={{display:'block',margin:'0 0 12px auto'}}>Cerrar ×</button>
@@ -14,6 +23,8 @@ export default function CertificadoReconocimiento({titulo, icono='🏅', nombre,
       </section>
     </div>
     <button type="button" onClick={()=>window.print()} style={{marginTop:12}}>Imprimir / Guardar PDF</button>
+    <button type="button" onClick={compartir} style={{margin:12}}>Compartir reconocimiento</button>
+    <p role="status">{aviso}</p>
     <style>{`@media print {
       @page {size:A4 portrait;margin:5mm;}
       html:has(.altamira-certificado-dialogo[open]) body * {visibility:hidden!important;}
