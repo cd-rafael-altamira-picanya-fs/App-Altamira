@@ -1,8 +1,8 @@
 import React from 'react';
 const OBJETIVOS=['primer-gol','debut','primer-partido','superacion','compromiso','constancia','respeto','juego-limpio','mejor-companero'];
 export default function MedallasPorDesbloquear({premios=[],catalogo=[]}){
-  const obtenidas=new Set(premios.filter(p=>p&&!p.retirado&&!p.archivado&&!p.privado&&p.visible!==false&&p.premioPersistido!==false).map(p=>p.medallaId));
-  const pendientes=catalogo.filter(m=>OBJETIVOS.includes(m.id)&&!obtenidas.has(m.id));
+  const obtenidas=new Set((Array.isArray(premios)?premios:[]).filter(p=>p&&!p.retirado&&!p.archivado&&!p.privado&&p.visible!==false&&p.premioPersistido!==false).map(p=>p.medallaId));
+  const pendientes=(Array.isArray(catalogo)?catalogo:[]).filter((m,i,lista)=>m&&OBJETIVOS.includes(m.id)&&!obtenidas.has(m.id)&&lista.findIndex(x=>x?.id===m.id)===i);
   if(!pendientes.length)return null;
   return <details style={{border:'1px solid #d4af37',borderRadius:12,padding:12,margin:'12px 0',color:'inherit'}}>
     <summary style={{color:'#f4d36a',cursor:'pointer'}}>Medallas por descubrir · {pendientes.length}</summary>
