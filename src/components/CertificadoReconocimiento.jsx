@@ -1,9 +1,20 @@
+import {generarImagenCertificado} from '../certificado-imagen.js';
 import React, {useRef} from 'react';
 import {felicitacionReconocimiento} from '../certificados-reconocimientos.js';
 
 export default function CertificadoReconocimiento({titulo, icono='🏅', nombre, categoria, temporada, fecha, onCerrar}) {
   const dialogo=useRef(null);
   const [aviso,setAviso]=React.useState('');
+  const [imagen,setImagen]=React.useState(null);
+  React.useEffect(()=>{let activo=true;setImagen(null);generarImagenCertificado({titulo,icono,nombre,categoria,temporada,fecha}).then(f=>{if(activo)setImagen(f);}).catch(()=>{if(activo)setAviso('No se pudo preparar la imagen. Puedes imprimir el certificado.');});return ()=>{activo=false;};},[titulo,icono,nombre,categoria,temporada,fecha]);
+  function descargar(){
+    if(!imagen)return;
+    const url=URL.createObjectURL(imagen);const a=document.createElement('a');a.href=url;a.download=imagen.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }
+  async function compartirImagen(){
+    if(!imagen)return;
+    try{if(navigator.canShare?.({files:[imagen]})){await navigator.share({files:[imagen],title:'Certificado Altamira'});}else{descargar();setAviso('Imagen descargada. Puedes adjuntarla en WhatsApp.');}}catch(e){if(e.name!=='AbortError')setAviso('No se pudo compartir. Utiliza Descargar imagen.');}
+  }
   async function compartir(){
     const texto=[titulo,nombre,categoria,temporada,felicitacionReconocimiento(titulo),'C.D. Rafael Altamira Picanya'].filter(Boolean).join('\n');
     try {
@@ -24,6 +35,8 @@ export default function CertificadoReconocimiento({titulo, icono='🏅', nombre,
     </div>
     <button type="button" onClick={()=>window.print()} style={{marginTop:12}}>Imprimir / Guardar PDF</button>
     <button type="button" onClick={compartir} style={{margin:12}}>Compartir reconocimiento</button>
+    <button type="button" disabled={!imagen} onClick={descargar}>Descargar imagen</button>
+    <button type="button" disabled={!imagen} onClick={compartirImagen} style={{margin:8}}>Compartir certificado</button>
     <p role="status">{aviso}</p>
     <style>{`@media print {
       @page {size:A4 portrait;margin:5mm;}
