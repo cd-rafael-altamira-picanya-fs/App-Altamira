@@ -1,3 +1,4 @@
+import {generarTarjetaReconocimiento} from '../tarjeta-reconocimiento.js';
 import {generarImagenCertificado} from '../certificado-imagen.js';
 import React, {useRef} from 'react';
 import {felicitacionReconocimiento} from '../certificados-reconocimientos.js';
@@ -7,6 +8,14 @@ export default function CertificadoReconocimiento({titulo, icono='🏅', nombre,
   const [aviso,setAviso]=React.useState('');
   const [imagen,setImagen]=React.useState(null);
   React.useEffect(()=>{let activo=true;setImagen(null);generarImagenCertificado({titulo,icono,nombre,categoria,temporada,fecha}).then(f=>{if(activo)setImagen(f);}).catch(()=>{if(activo)setAviso('No se pudo preparar la imagen. Puedes imprimir el certificado.');});return ()=>{activo=false;};},[titulo,icono,nombre,categoria,temporada,fecha]);
+  const [tarjeta,setTarjeta]=React.useState(null);
+  React.useEffect(()=>{let activo=true;setTarjeta(null);generarTarjetaReconocimiento({titulo,icono,nombre,categoria,temporada}).then(f=>{if(activo)setTarjeta(f);}).catch(()=>{if(activo)setAviso('No se pudo preparar la tarjeta social.');});return ()=>{activo=false;};},[titulo,icono,nombre,categoria,temporada]);
+  async function compartirTarjeta(){
+    if(!tarjeta)return;
+    try{if(navigator.canShare?.({files:[tarjeta]})){await navigator.share({files:[tarjeta],title:'Reconocimiento Altamira'});}
+    else{const url=URL.createObjectURL(tarjeta);const a=document.createElement('a');a.href=url;a.download=tarjeta.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);setAviso('Tarjeta descargada para compartir.');}}
+    catch(e){if(e.name!=='AbortError')setAviso('No se pudo compartir la tarjeta.');}
+  }
   function descargar(){
     if(!imagen)return;
     const url=URL.createObjectURL(imagen);const a=document.createElement('a');a.href=url;a.download=imagen.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
@@ -37,6 +46,7 @@ export default function CertificadoReconocimiento({titulo, icono='🏅', nombre,
     <button type="button" onClick={compartir} style={{margin:12}}>Compartir reconocimiento</button>
     <button type="button" disabled={!imagen} onClick={descargar}>Descargar imagen</button>
     <button type="button" disabled={!imagen} onClick={compartirImagen} style={{margin:8}}>Compartir certificado</button>
+    <button type="button" disabled={!tarjeta} onClick={compartirTarjeta} style={{margin:8}}>Compartir tarjeta deportiva</button>
     <p role="status">{aviso}</p>
     <style>{`@media screen and (prefers-reduced-motion:no-preference) { .altamira-celebracion-certificado {animation:altamiraCelebrarCertificado 1.1s ease-out both;} @keyframes altamiraCelebrarCertificado {0%{transform:scale(.75);opacity:.5} 40%{transform:scale(1.16);filter:drop-shadow(0 0 14px #d4af37)} 75%{transform:scale(.97)} 100%{transform:scale(1);opacity:1;filter:none}} }\n@media print {
       @page {size:A4 portrait;margin:5mm;}
