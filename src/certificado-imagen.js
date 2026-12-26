@@ -1,6 +1,7 @@
+import {qrReferencia} from './qr-reconocimiento.js';
 import {felicitacionReconocimiento,nombreArchivoReconocimiento} from './certificados-reconocimientos.js';
 
-export async function generarImagenCertificado({titulo,icono='🏅',nombre,categoria,temporada,fecha}){
+export async function generarImagenCertificado({titulo,icono='🏅',nombre,categoria,temporada,fecha,referencia}){
   const c=document.createElement('canvas');c.width=2480;c.height=3508;
   const x=c.getContext('2d');if(!x)throw new Error('Canvas no disponible');
   x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
@@ -23,6 +24,9 @@ export async function generarImagenCertificado({titulo,icono='🏅',nombre,categ
   y=lineas(categoria,y,72)+120;
   y=lineas(felicitacionReconocimiento(titulo),y,75)+90;
   lineas('¡Enhorabuena!',y,95,'#f4d36a','bold');
+  if(referencia&&y+130<2730){
+    try{const url=await qrReferencia(referencia);if(url){const qr=new Image();qr.src=url;await qr.decode();x.drawImage(qr,1120,2740,240,240);lineas('QR de referencia · no acredita autenticidad',3020,35);}}catch{}
+  }
   lineas(fecha,3100,60);
   lineas('UN ESCUDO · UNA FAMILIA',3260,70,'#f4d36a','bold');
   const blob=await new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(new Error('PNG no disponible')),'image/png'));
