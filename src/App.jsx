@@ -1,3 +1,4 @@
+import ComprobarReconocimiento from './components/ComprobarReconocimiento.jsx';
 import {CONMEMORACIONES} from './conmemoraciones.js';
 import AlbumReconocimientos from './components/AlbumReconocimientos.jsx';
 import ReconocimientosColectivos from './components/ReconocimientosColectivos.jsx';
@@ -14296,7 +14297,13 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
 
 </>}
 {(vistaPremios==='premios-reconocimientos'||(vistaPremios==='premios-gestion'&&gestionPremiosVisible)) && <>
-            <h3 style={{color:'#000000',margin:'18px 0 9px'}}>Galería de reconocimientos</h3>
+            {vistaPremios==='premios-gestion'&&gestionPremiosVisible&&['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))&&<ComprobarReconocimiento consultar={async referencia=>{
+ const token=await auth.currentUser.getIdToken();
+ const response=await fetch('/api/historial-jugadores',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'comprobar-reconocimiento',referencia})});
+ if(!response.ok)throw new Error('Consulta no disponible');
+ return response.json();
+}}/>}
+<h3 style={{color:'#000000',margin:'18px 0 9px'}}>Galería de reconocimientos</h3>
             <EstrellasSemana premios={[...(medallasDatos.registros||[]), ...(medallasDatos.automaticas||[])].filter(m=>(medallasTemporada==='todas'||String(m.temporada||'')===medallasDatos.temporadaActual)&&(medallasCategoria==='todo'||normalizarCategoria(m.categoria)===normalizarCategoria(medallasCategoria)))} catalogo={CATALOGO_MEDALLAS}/>
 <ReconocimientosColectivos premios={[...(medallasDatos.registros||[]), ...(medallasDatos.automaticas||[])].filter(m=>(medallasTemporada==='todas'||String(m.temporada||'')===medallasDatos.temporadaActual)&&(medallasCategoria==='todo'||normalizarCategoria(m.categoria)===normalizarCategoria(medallasCategoria)))}/>
             {(() => {
