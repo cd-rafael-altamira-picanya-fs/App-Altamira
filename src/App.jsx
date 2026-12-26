@@ -13930,6 +13930,10 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               @media screen {
                 .premios-navegacion{min-width:0}
                 .premios-navegacion .medallas-galeria-tarjeta{min-width:0;overflow-wrap:break-word}
+                .premios-navegacion .medallas-galeria-tarjeta{height:auto!important;align-self:start}
+                .premios-navegacion .medallas-galeria-tarjeta:has(details[data-ficha-deportiva][open]){grid-column:1 / -1;width:100%;max-width:100%;min-width:0}
+                .premios-navegacion .medallas-galeria-tarjeta .ficha-deportiva-premium{overflow-wrap:break-word!important;word-break:normal}
+                @media(max-width:600px){.premios-navegacion .medallas-galeria-tarjeta .ficha-datos-premium{grid-template-columns:1fr!important}.premios-navegacion .medallas-galeria-tarjeta .ficha-deportiva-premium p{overflow-wrap:break-word!important;word-break:normal!important}}
                 .premios-navegacion .medallas-galeria-tarjeta :is(.medallas-galeria-titulo,.medallas-galeria-jugador){line-height:1.35}
                 .premios-navegacion .medallas-ranking-fila{min-width:0;font-variant-numeric:tabular-nums;overflow-wrap:break-word}
                 .premios-navegacion .premios-resumen-nombre{min-width:0;line-height:1.35}
@@ -14312,7 +14316,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 (medallasCategoria==='todo' || normalizarCategoria(m.categoria)===normalizarCategoria(medallasCategoria))
               ).sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')));
               return lista.length ? (
-                <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 145px),1fr))',gridAutoRows:'1fr',alignItems:'stretch',gap:9}}>
+                <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 145px),1fr))',gridAutoRows:'auto',alignItems:'start',gap:9}}>
                   {lista.map(m=>{
                     const info=CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId)||{nombre:m.titulo||'Reconocimiento',icono:'🏅',familia:'Especial'};
                     return <article key={m.id} className="card medallas-galeria-tarjeta" onClick={abrirFichaDesdeTarjeta} style={{padding:11,border:'1px solid rgba(202,170,53,.45)',background:'#ffffff',color:'#000000',display:'flex',flexDirection:'column',height:'100%',boxSizing:'border-box'}}>
