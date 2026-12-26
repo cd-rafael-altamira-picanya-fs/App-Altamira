@@ -1,3 +1,4 @@
+import {CONMEMORACIONES} from './conmemoraciones.js';
 import AlbumReconocimientos from './components/AlbumReconocimientos.jsx';
 import ReconocimientosColectivos from './components/ReconocimientosColectivos.jsx';
 import RecordsPersonales from './components/RecordsPersonales.jsx';
@@ -360,6 +361,7 @@ function ClubSelect(props) {
 
 
 const CATALOGO_MEDALLAS = [
+  ...CONMEMORACIONES,
   {
     "id": "goleador",
     "nombre": "Goleador/a",
