@@ -4,14 +4,23 @@ import {felicitacionReconocimiento} from '../certificados-reconocimientos.js';
 export default function CertificadoReconocimiento({titulo, icono='🏅', nombre, categoria, temporada, fecha, onCerrar}) {
   const dialogo=useRef(null);
   React.useEffect(()=>{const d=dialogo.current;if(d&&!d.open)d.showModal();return ()=>{if(d?.open)d.close();};},[]);
-  return <dialog ref={dialogo} onCancel={onCerrar} aria-label="Certificado de reconocimiento" style={{width:'min(94vw,760px)',maxHeight:'90vh',padding:12,border:'1px solid #d4af37',borderRadius:12,background:'#102747',color:'#fff'}}>
+  return <dialog className="altamira-certificado-dialogo" ref={dialogo} onCancel={onCerrar} aria-label="Certificado de reconocimiento" style={{width:'min(94vw,760px)',maxHeight:'90vh',padding:12,border:'1px solid #d4af37',borderRadius:12,background:'#102747',color:'#fff'}}>
     <button type="button" onClick={onCerrar} style={{display:'block',margin:'0 0 12px auto'}}>Cerrar ×</button>
-    <div style={{background:'#fff',padding:'2.38095%',boxSizing:'border-box',aspectRatio:'210 / 297'}}>
+    <div className="altamira-certificado-papel" style={{background:'#fff',padding:'2.38095%',boxSizing:'border-box',aspectRatio:'210 / 297'}}>
       <section style={{height:'100%',boxSizing:'border-box',background:'#102747',color:'#fff',border:'3px double #d4af37',padding:'6%',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'space-between',textAlign:'center',overflowWrap:'anywhere'}}>
         <header><img src="/escudo.png" alt="Escudo del club" style={{width:'18%',minWidth:44,borderRadius:'50%'}}/><h3 style={{color:'#f4d36a'}}>C.D. RAFAEL ALTAMIRA PICANYA</h3><p>{temporada}</p></header>
         <div><h4 style={{color:'#f4d36a'}}>CERTIFICADO DE RECONOCIMIENTO</h4><div style={{fontSize:'clamp(36px,10vw,90px)'}}>{icono}</div><h2 style={{color:'#f4d36a'}}>{titulo}</h2><h3>{nombre}</h3><p>{categoria}</p><p>{felicitacionReconocimiento(titulo)}</p><strong style={{color:'#f4d36a'}}>¡Enhorabuena!</strong></div>
         <footer><p>{fecha}</p><strong style={{color:'#f4d36a'}}>UN ESCUDO · UNA FAMILIA</strong></footer>
       </section>
     </div>
+    <button type="button" onClick={()=>window.print()} style={{marginTop:12}}>Imprimir / Guardar PDF</button>
+    <style>{`@media print {
+      @page {size:A4 portrait;margin:5mm;}
+      html:has(.altamira-certificado-dialogo[open]) body * {visibility:hidden!important;}
+      html:has(.altamira-certificado-dialogo[open]) .altamira-certificado-papel,html:has(.altamira-certificado-dialogo[open]) .altamira-certificado-papel * {visibility:visible!important;}
+      .altamira-certificado-dialogo[open] {position:absolute!important;inset:0!important;margin:0!important;padding:0!important;border:0!important;width:200mm!important;max-width:none!important;height:287mm!important;max-height:none!important;overflow:visible!important;background:transparent!important;}
+      .altamira-certificado-dialogo::backdrop {display:none!important;}
+      .altamira-certificado-papel {position:absolute!important;top:0!important;left:0!important;width:200mm!important;height:287mm!important;padding:0!important;aspect-ratio:auto!important;print-color-adjust:exact;-webkit-print-color-adjust:exact;}
+    }`}</style>
   </dialog>;
 }
