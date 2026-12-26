@@ -6,9 +6,12 @@ export default function MedallaCertificable({premio,info,nombre,categoria,classN
   const [abierto,setAbierto]=useState(false);
   const titulo=info?.nombre||'Reconocimiento';
   const icono=info?.icono||'🏅';
+  const sorpresa=premio?.sorpresa===true;
+  const [revelada,setRevelada]=useState(false);
+  const oculta=sorpresa&&!revelada;
   const permitido=Boolean(premio&&!premio.retirado&&!premio.archivado&&!premio.privado&&premio.visible!==false&&!(premio.soloLectura&&premio.premioPersistido===false));
   return <>
-    <button type="button" className={className} style={{background:'transparent',color:'inherit',...style}} disabled={!permitido} title={titulo} aria-label={permitido?'Ver certificado: '+titulo:titulo+' (certificado no disponible)'} onClick={e=>{e.stopPropagation();setAbierto(true);}}>{icono}</button>
+    <button type="button" className={className} style={{background:'transparent',color:'inherit',...style}} disabled={!permitido} title={oculta?'Medalla sorpresa':titulo} aria-label={permitido?(oculta?'Descubrir medalla sorpresa':'Ver certificado: '+titulo):(oculta?'Medalla sorpresa':titulo)+' (certificado no disponible)'} onClick={e=>{e.stopPropagation();setRevelada(true);setAbierto(true);}}>{oculta?'🎁':icono}</button>
     {abierto&&permitido&&createPortal(<div onClick={e=>e.stopPropagation()}><CertificadoReconocimiento titulo={titulo} icono={icono} nombre={nombre||premio.jugadorNombre||premio.nombre} categoria={categoria||premio.categoria} temporada={premio.temporada} fecha={typeof premio.fecha==='string'?premio.fecha:''} onCerrar={()=>setAbierto(false)}/></div>,document.body)}
   </>;
 }
