@@ -14198,7 +14198,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
 </>}
 {(vistaPremios==='premios-reconocimientos'||(vistaPremios==='premios-gestion'&&gestionPremiosVisible)) && <>
             <div id="premios-reconocimientos" data-hall-destino tabIndex={-1} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginTop:12}}>
-              <strong style={{color:'#000000'}}>Reconocimientos por jugador/a</strong>
+              <strong style={{color:'#ffffff'}}>Reconocimientos por jugador/a</strong>
               <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
                 <button type="button" className="btn-rsvp premios-boton-actualizar" onClick={()=>cargarMedallasClub(proyectarPremiosClub)} disabled={medallasCargando}>{medallasCargando?'Actualizando…':'Actualizar'}</button>
                 {['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) && <button type="button" className="btn-rsvp premios-boton-actualizar" onClick={actualizarLogrosAutomaticos} disabled={guardandoMedalla}>{guardandoMedalla?'Calculando logros…':'Actualizar logros automáticos'}</button>}
@@ -14304,7 +14304,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
  if(!response.ok)throw new Error('Consulta no disponible');
  return response.json();
 }}/>}
-<h3 style={{color:'#000000',margin:'18px 0 9px'}}>Galería de reconocimientos</h3>
+<h3 style={{color:'#ffffff',margin:'18px 0 9px'}}>Galería de reconocimientos</h3>
             <EstrellasSemana premios={[...(medallasDatos.registros||[]), ...(medallasDatos.automaticas||[])].filter(m=>(medallasTemporada==='todas'||String(m.temporada||'')===medallasDatos.temporadaActual)&&(medallasCategoria==='todo'||normalizarCategoria(m.categoria)===normalizarCategoria(medallasCategoria)))} catalogo={CATALOGO_MEDALLAS}/>
 <ReconocimientosColectivos premios={[...(medallasDatos.registros||[]), ...(medallasDatos.automaticas||[])].filter(m=>(medallasTemporada==='todas'||String(m.temporada||'')===medallasDatos.temporadaActual)&&(medallasCategoria==='todo'||normalizarCategoria(m.categoria)===normalizarCategoria(medallasCategoria)))}/>
             {(() => {
@@ -14313,10 +14313,10 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 (medallasCategoria==='todo' || normalizarCategoria(m.categoria)===normalizarCategoria(medallasCategoria))
               ).sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')));
               return lista.length ? (
-                <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 145px),1fr))',gridAutoRows:'auto',alignItems:'start',gap:9}}>
+                <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 145px),1fr))',gridAutoRows:'1fr',alignItems:'stretch',gap:9}}>
                   {lista.map(m=>{
                     const info=CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId)||{nombre:m.titulo||'Reconocimiento',icono:'🏅',familia:'Especial'};
-                    return <article key={m.id} className="card medallas-galeria-tarjeta" onClick={abrirFichaDesdeTarjeta} style={{padding:11,border:'1px solid rgba(202,170,53,.45)',background:'#ffffff',color:'#000000',display:'flex',flexDirection:'column',height:'100%',boxSizing:'border-box'}}>
+                    return <article key={m.id} className="card medallas-galeria-tarjeta" onClick={abrirFichaDesdeTarjeta} style={{padding:11,border:'1px solid rgba(202,170,53,.45)',background:'#ffffff',color:'#000000',display:'flex',flexDirection:'column',height:'100%',alignSelf:'stretch',margin:0,boxSizing:'border-box'}}>
                       <div className="medallas-galeria-icono" style={{fontSize:30,textAlign:'center'}}><MedallaCertificable premio={m} info={info} nombre={m.jugadorNombre||m.nombre} categoria={m.categoria} style={{fontSize:30,border:0,padding:4}}/></div>
                       {(['partidos-10','partidos-25','partidos-50','partidos-100'].includes(m.medallaId)) && <span style={{alignSelf:'center',fontSize:9,fontWeight:900,letterSpacing:.5,padding:'3px 8px',borderRadius:20,background:m.medallaId==='partidos-10'?'#9a5b32':m.medallaId==='partidos-25'?'#64748b':m.medallaId==='partidos-50'?'#b7791f':'#334155',color:'#fff'}}>{m.medallaId==='partidos-10'?'BRONCE':m.medallaId==='partidos-25'?'PLATA':m.medallaId==='partidos-50'?'ORO':'PLATINO'}</span>}
                       <div className="medallas-galeria-texto medallas-galeria-titulo" style={{textAlign:'center',fontWeight:900,marginTop:4}}>{info.nombre}</div>
