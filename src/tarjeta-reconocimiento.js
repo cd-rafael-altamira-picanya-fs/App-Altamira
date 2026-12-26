@@ -6,7 +6,7 @@ export async function generarTarjetaReconocimiento({titulo,icono='🏅',nombre,c
   x.strokeStyle='#d4af37';x.lineWidth=5;x.strokeRect(25,25,1030,1030);
   x.textAlign='center';x.textBaseline='middle';
   function texto(t,y,tam,color='#fff'){x.fillStyle=color;x.font='bold '+tam+'px Arial, sans-serif';x.fillText(String(t||''),540,y,960);}
-  try{const img=new Image();img.src='/escudo.png';await img.decode();const k=Math.min(125/img.width,125/img.height);x.drawImage(img,540-img.width*k/2,55,img.width*k,img.height*k);}catch{}
+  try{const img=new Image();img.src='/escudo.png';await img.decode();const k=Math.min(125/img.width,125/img.height);x.save();x.beginPath();x.arc(540,55+img.height*k/2,Math.min(img.width,img.height)*k/2,0,Math.PI*2);x.clip();x.drawImage(img,540-img.width*k/2,55,img.width*k,img.height*k);x.restore();}catch{}
   texto('ALTAMIRA · RECONOCIMIENTOS',225,40,'#f4d36a');
   texto(icono,410,210);
   texto(titulo,590,65,'#f4d36a');
