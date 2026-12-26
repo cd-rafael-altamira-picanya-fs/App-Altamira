@@ -9,5 +9,5 @@ export function felicitacionReconocimiento(titulo = '') {
   return 'Celebramos tu dedicación, ilusión y compromiso con el Altamira. ¡Enhorabuena por este merecido reconocimiento!';
 }
 export function nombreArchivoReconocimiento(titulo) {
-  return 'Altamira-' + (String(titulo || 'reconocimiento').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'') || 'reconocimiento');
+  return 'Altamira-' + (String(titulo || 'reconocimiento').slice(0,120).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'') || 'reconocimiento');
 }
