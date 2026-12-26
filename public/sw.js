@@ -1,4 +1,4 @@
-const CACHE_NAME="altamira-fs-cache-v10";
+const CACHE_NAME="altamira-fs-cache-v11";
 const BASE=["/manifest.json","/escudo.png"];
 const ESTATICO=/^\/assets\/[A-Za-z0-9_.-]+-[A-Za-z0-9_-]{6,}\.(?:js|css|woff2?|ttf)$/i;
 const esShell=url=>url.pathname==="/"||url.pathname==="/index.html";
