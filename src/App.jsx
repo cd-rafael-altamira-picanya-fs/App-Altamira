@@ -49,7 +49,6 @@ import AvatarJugadorCompeticion,{EnlacePlantillaFfcv} from './components/AvatarJ
 import './marcador-manual.css';
 import './directiva-acordeon.css';
 import { crearControlAusencia } from './sesion-ausencia.js';
-import { compararJugadorRanking } from './ranking-oficial-ffcv.js';
 import { coincideEquipoFederativoFfcv, identidadCompatibleEncuentroFfcv, categoriaFederativaFfcv } from './identidad-ffcv.js';
 import { fusionarEstadoEncuentroFfcv, marcadorParaConservarActaFfcv } from './estado-encuentro-ffcv.js';
 import { conservarMetadatosActaFfcv, fechaOficialFfcv, horaOficialFfcv } from './metadatos-ffcv.js';
@@ -57,7 +56,7 @@ import { validarClasificacionRecibidaFfcv, mostrarPuntosSancionFfcv, diferenciaP
 import PanelGestionAcceso from './PanelGestionAcceso.jsx';
 import PanelDerechoAcceso from './PanelDerechoAcceso.jsx';
 import BibliotecaEjercicios from './BibliotecaEjercicios.jsx';
-import { golesParaEstadisticas, partidosParaEstadisticas, ordinalGol, minutosDelJugador, coberturaActaRanking, urlRankingOficialFfcv } from './estadisticas-ffcv.js';
+import { golesParaEstadisticas, partidosParaEstadisticas, ordinalGol, minutosDelJugador, coberturaActaRanking } from './estadisticas-ffcv.js';
 import { conservarArbitrosActa, datosParticipacionActa, conservarIncidenciasActa, conservarTarjetasActa, reutilizarJornadaFfcv, planActaFfcv, planificarConsultasActasFfcv, actaConDatosBasicosFfcv, describirPendientesActaFfcv, golesCoincidenMarcadorFfcv, reconciliarGolesActaFfcv, conservarPlantillasFederativasFfcv, fusionarConvocatoriaFfcv, normalizarDorsalActaFfcv, normalizarPosicionActaFfcv, funcionesJugadorActaFfcv, insigniasJugadorActaFfcv, conservarCuerpoTecnicoFfcv } from './actas-ffcv.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { jugadoresCertificables, seleccionarJugadorCertificado } from './certificados-jugador.js';
@@ -6426,22 +6425,6 @@ export default function App() {
   const resultadosFfcvRef = useRef(resultadosFfcv);
   const [sincronizandoResultadosFfcv, setSincronizandoResultadosFfcv] = useState(false);
   const [progresoRankingActas, setProgresoRankingActas] = useState(null);
-  const [rankingOficial, setRankingOficial] = useState({});
-  const consultarRankingOficial = async categoria => {
-    const clave = normalizarCategoria(categoria);
-    if (!['juvenil','promocion valenta'].includes(clave)) return;
-    setRankingOficial(prev=>({...prev,[clave]:{...prev[clave],cargando:true,error:''}}));
-    try {
-      const query = new URLSearchParams({diagnostico:'ffcv',ranking:'1',categoria});
-      const resp = await fetch(ENDPOINT_SINCRONIZAR_PARTIDOS+'?'+query,{cache:'no-store',signal:AbortSignal.timeout(25000)});
-      const datos = await resp.json();
-      const grupo = clave==='juvenil'?'905431686':'905431730';
-      if(!resp.ok||!datos.ok||datos.grupo!==grupo||datos.temporada!=='22'||!Array.isArray(datos.filas))throw Error(datos.etapas?.at(-1)?.mensaje||datos.error||'No se pudo confirmar el ranking oficial.');
-      setRankingOficial(prev=>({...prev,[clave]:{datos,cargando:false,error:''}}));
-    } catch(e) {
-      setRankingOficial(prev=>({...prev,[clave]:{...prev[clave],cargando:false,error:e?.message||'No se pudo consultar la FFCV.'}}));
-    }
-  };
   // Evita perder el cambio de categoría si el usuario pulsa otra mientras FFCV responde.
   const sincronizacionResultadosEnCursoRef = useRef(false);
   const categoriaResultadosPendienteRef = useRef(null);
@@ -11143,6 +11126,16 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
       })
       .sort((a, b) => Number(esNombreEquipoAltamira(b.equipo)) - Number(esNombreEquipoAltamira(a.equipo)) || a.equipo.localeCompare(b.equipo, 'es'));
   }, [resultadosFfcv, categoriaActiva, partidosEstadisticos]);
+  const top10Competicion = useMemo(() => {
+    // Incluir a toda la plantilla goleadora antes de aplicar el corte general.
+    const filas = top5GoleadoresLiga.flatMap(({equipo, goleadoresTodos}) =>
+      goleadoresTodos.map(({nombre, goles}) => ({nombre, equipo, goles}))
+    ).sort((a,b) => b.goles - a.goles || a.nombre.localeCompare(b.nombre,'es') || a.equipo.localeCompare(b.equipo,'es'));
+    return filas.slice(0,10).map(j => ({
+      ...j, puesto: filas.findIndex(f => f.goles === j.goles) + 1
+    }));
+  }, [top5GoleadoresLiga]);
+
   const {
     directivasVisibles,
     entrenadoresVisibles,
@@ -13770,36 +13763,34 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     {!!progresoRankingActas.errores && <div>Incidencias: {progresoRankingActas.errores} · {progresoRankingActas.detalle}</div>}
                   </div>}
                   <p style={{ color: 'rgba(255,255,255,.78)', fontSize: 11, margin: '10px 0 0' }}>
-                    Consulta manual: pulsa Actualizar actas para buscar datos de esta categoría. Solo se suman los goles de actas contrastadas. El total oficial del ranking FFCV puede ser distinto. Los empates en el quinto puesto se incluyen.
+                    «Actualizar actas» consulta la FFCV solo al pulsarlo. El Top 5 de cada equipo incluye los empates en el quinto puesto.
                   </p>
-                  {['benjamin','alevin'].includes(normalizarCategoria(categoriaActiva)) ? <p className="info-card-sub" style={{margin:'10px 0 0'}}>La FFCV no publica un ranking individual para esta categoría de formación. Los datos de esta vista proceden únicamente de las actas cargadas.</p> : null}
                 </div>
 
-                {['juvenil','promocion valenta'].includes(normalizarCategoria(categoriaActiva)) && (() => {
-                  const clave = normalizarCategoria(categoriaActiva);
-                  const r = rankingOficial[clave] || {};
-                  return <div className="card" style={{padding:14,background:'#102944',border:'1px solid #aa925b'}}>
-                    <div className="info-card-title">Contraste de goleadores FFCV</div>
-                    <p className="info-card-sub">Primeros 10 de la competición publicados por FFCV. El recuento en actas cargadas no se sustituye por estos totales.</p>
-                    <button className="btn-rsvp" type="button" onClick={()=>consultarRankingOficial(categoriaActiva)} disabled={r.cargando}>{r.cargando?'Consultando…':'Comparar ranking oficial'}</button>
-                    {r.error && <p role="status" style={{color:'#f4d36a'}}>{r.error} {r.datos?'Se conserva la consulta anterior.':''}</p>}
-                    {r.datos && <><p className="info-card-sub">Consultado: {new Date(r.datos.consultadoEn).toLocaleString('es-ES')}</p>
-                      {r.datos.filas.map((j,i)=>{
-                        const c=compararJugadorRanking(j,top5GoleadoresLiga);
-                        return <div key={i} style={{padding:'9px 0',borderTop:'1px solid #ffffff22'}}>
-                          <div style={{fontWeight:700,color:'#fff'}}>{j.puesto}. {j.nombre}</div>
-                          <div className="info-card-sub">{j.equipo}</div>
-                          <div style={{color:'#e4c36e'}}>FFCV: {j.goles} · Actas: {c.golesActas ?? 'Sin coincidencia inequívoca'}{c.diferencia!==null?' · Diferencia: '+c.diferencia:''}</div>
-                        </div>;
+                <section className="card" aria-label="Top 10 de la competición" style={{padding:14,background:'linear-gradient(145deg,#173b60,#0a1b30)',border:'1px solid #aa925b'}}>
+                  <h3 style={{display:'flex',gap:8,alignItems:'center',color:'#f4d36a',fontSize:18,margin:0}}>
+                    <Trophy size={20}/> Top 10 de goleadores
+                  </h3>
+                  <p style={{fontSize:13,color:'#d9e7f2',margin:'6px 0 12px'}}>{categoriaActiva} · Todos los equipos</p>
+                  {top10Competicion.length ? <>
+                    <ol style={{listStyle:'none',padding:0,margin:0}}>
+                      {top10Competicion.map(({puesto,nombre,equipo,goles},i)=>{
+                        const color=['#f4d36a','#d5dfe9','#e4aa78'][puesto-1] || '#c5d6e8';
+                        return <li key={i} style={{display:'grid',gridTemplateColumns:'28px minmax(0,1fr) auto',alignItems:'center',gap:9,padding:'11px 0',borderTop:'1px solid #ffffff25'}}>
+                          <strong style={{color,textAlign:'center'}}>{puesto}º</strong>
+                          <div style={{overflowWrap:'anywhere'}}>
+                            <strong style={{fontSize:14,color:'#fff'}}>{nombre}</strong>
+                            <div style={{fontSize:12,color:esNombreEquipoAltamira(equipo)?'#f4d36a':'#c5d6e8',marginTop:3}}>{equipo}</div>
+                          </div>
+                          <strong style={{color,fontSize:19,textAlign:'center'}}>{goles}<small style={{display:'block',fontSize:10}}>{goles===1?'GOL':'GOLES'}</small></strong>
+                        </li>;
                       })}
-                    </>}
-                  </div>;
-                })()}
-                {!sincronizandoResultadosFfcv && top5GoleadoresLiga.length === 0 && (
-                  <div className="card empty-state-card">
-                    No hay equipos ni actas cargadas para esta categoría. Pulsa «Actualizar actas» para volver a consultar la competición oficial.
-                  </div>
-                )}
+                    </ol>
+                    <p style={{fontSize:12,color:'#c5d6e8',margin:'8px 0 0'}}>Solo cuentan los goles contrastados de las actas guardadas en la app. A igualdad de goles se comparte puesto y se aplica el orden alfabético hasta completar diez.</p>
+                  </> : <p role="status" style={{color:'#d9e7f2',marginBottom:0}}>
+                    {sincronizandoResultadosFfcv && progresoRankingActas?.categoria===categoriaActiva ? 'Actualizando las actas de esta competición…' : 'Todavía no hay goleadores confirmados en las actas guardadas de esta competición.'}
+                  </p>}
+                </section>
 
                 <style>{`
                   .ranking-gol-equipo{overflow:hidden;padding:0!important;background:linear-gradient(145deg,#173b60,#0a1b30)!important;border:1px solid #aa925b!important;border-radius:17px!important;color:#fff}
