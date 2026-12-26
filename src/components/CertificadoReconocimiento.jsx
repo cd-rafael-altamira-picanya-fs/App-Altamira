@@ -13,7 +13,7 @@ export default function CertificadoReconocimiento({titulo, icono='🏅', nombre,
   const [menuCompartir,setMenuCompartir]=React.useState(false);
   const [aviso,setAviso]=React.useState('');
   const [imagen,setImagen]=React.useState(null);
-  React.useEffect(()=>{let activo=true;setImagen(null);generarImagenCertificado({titulo,icono,nombre,categoria,temporada,fecha,referencia}).then(f=>{if(activo)setImagen(f);}).catch(()=>{if(activo)setAviso('No se pudo preparar la imagen. Puedes imprimir el certificado.');});return ()=>{activo=false;};},[titulo,icono,nombre,categoria,temporada,fecha,referencia]);
+  React.useEffect(()=>{let activo=true;setImagen(null);generarImagenCertificado({titulo,icono,nombre,categoria,temporada,fecha,referencia,marco}).then(f=>{if(activo)setImagen(f);}).catch(()=>{if(activo)setAviso('No se pudo preparar la imagen. Puedes imprimir el certificado.');});return ()=>{activo=false;};},[titulo,icono,nombre,categoria,temporada,fecha,referencia,marco]);
   const [tarjeta,setTarjeta]=React.useState(null);
   React.useEffect(()=>{let activo=true;setTarjeta(null);generarTarjetaReconocimiento({titulo,icono,nombre,categoria,temporada}).then(f=>{if(activo)setTarjeta(f);}).catch(()=>{if(activo)setAviso('No se pudo preparar la tarjeta social.');});return ()=>{activo=false;};},[titulo,icono,nombre,categoria,temporada]);
   async function compartirTarjeta(){
