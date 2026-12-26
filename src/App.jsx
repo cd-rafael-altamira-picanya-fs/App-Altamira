@@ -58,7 +58,7 @@ import PanelGestionAcceso from './PanelGestionAcceso.jsx';
 import PanelDerechoAcceso from './PanelDerechoAcceso.jsx';
 import BibliotecaEjercicios from './BibliotecaEjercicios.jsx';
 import { golesParaEstadisticas, partidosParaEstadisticas, ordinalGol, minutosDelJugador, coberturaActaRanking, urlRankingOficialFfcv } from './estadisticas-ffcv.js';
-import { conservarArbitrosActa, datosParticipacionActa, conservarIncidenciasActa, conservarTarjetasActa, reutilizarJornadaFfcv, planificarConsultasActasFfcv, actaConDatosBasicosFfcv, describirPendientesActaFfcv, golesCoincidenMarcadorFfcv, reconciliarGolesActaFfcv, conservarPlantillasFederativasFfcv, fusionarConvocatoriaFfcv, normalizarDorsalActaFfcv, normalizarPosicionActaFfcv, funcionesJugadorActaFfcv, insigniasJugadorActaFfcv, conservarCuerpoTecnicoFfcv } from './actas-ffcv.js';
+import { conservarArbitrosActa, datosParticipacionActa, conservarIncidenciasActa, conservarTarjetasActa, reutilizarJornadaFfcv, planActaFfcv, planificarConsultasActasFfcv, actaConDatosBasicosFfcv, describirPendientesActaFfcv, golesCoincidenMarcadorFfcv, reconciliarGolesActaFfcv, conservarPlantillasFederativasFfcv, fusionarConvocatoriaFfcv, normalizarDorsalActaFfcv, normalizarPosicionActaFfcv, funcionesJugadorActaFfcv, insigniasJugadorActaFfcv, conservarCuerpoTecnicoFfcv } from './actas-ffcv.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { jugadoresCertificables, seleccionarJugadorCertificado } from './certificados-jugador.js';
 import { descargarExcelResumen } from './exportar-resumen-excel.js';
@@ -8856,21 +8856,19 @@ export default function App() {
     let erroresActas = 0;
     let jornadasReutilizadas=0, actasReutilizadas=0, actasRecuperadas=0, actasParciales=0, actasPendientes=0;
     let errorGuardado=false;
-    const publicarContadores=()=>setProgresoRankingActas(prev=>prev?({...prev,jornadasRevisadas:bloquesCompletados,jornadasReutilizadas,actasReutilizadas,actasRecuperadas,actasParciales,actasPendientes,errores:jornadasConError+erroresActas}):prev);
+    const manual=forzar && !desdeCompleta;
+    let actaActual=0,totalActas=0,jornadasProcesadas=0;
+    const publicarContadores=()=>setProgresoRankingActas({categoria:categoriaConsultada,jornada:jornadasProcesadas,total:limite,actaActual,totalActas,detalle:detallesErrores[0],jornadasRevisadas:bloquesCompletados,jornadasReutilizadas,actasReutilizadas,actasRecuperadas,actasParciales,actasPendientes,errores:jornadasConError+erroresActas});
     const detallesErrores=[], detallesParciales=[];
     const describirParcial=p=>detallesParciales.push('Acta '+p.codActa+' · J'+p.jornada+' · '+describirPendientesActaFfcv(p));
     const guardarResultados = () => {
       resultadosFfcvRef.current = nuevos;
       setResultadosFfcv(nuevos);
+      nuevos = { ...nuevos };
       try { const serializado=JSON.stringify(nuevos); if(localStorage.getItem('cdra_resultados_liga_ffcv')!==serializado)localStorage.setItem('cdra_resultados_liga_ffcv',serializado); } catch { errorGuardado=true; }
     };
     try {
-      // Reutilizar jornadas válidas recientes, y consultar por separado las pendientes.
-      for (let inicio = 1; inicio <= limite; inicio += 1) {
-        setProgresoRankingActas(prev=>({...prev,categoria:categoriaConsultada,jornada:inicio,total:limite}));
-        publicarContadores();
-        if(!forzar && reutilizarJornadaFfcv(nuevos[prefijo+'-'+inicio])){jornadasReutilizadas++;ultimaJornadaConPartidos=inicio;continue;}
-        if(desdeCompleta)setProgresoActasCompleto(prev=>({...prev,detalle:'Jornada '+inicio+'/'+limite}));
+      const consultarJornada = async inicio => {
         const jornadasBloque = [inicio];
         let data = lecturas?.get(prefijo+'-'+inicio);
         if (!data) {
@@ -8903,6 +8901,22 @@ export default function App() {
             clearTimeout(timeout);
           }
         }
+        return data;
+      };
+      // Leer en paralelo solo en Top 5. Fusionar en orden para conservar los cortes por errores.
+      const lote = new Map();
+      for (let inicio = 1; inicio <= limite; inicio += 1) {
+        if(!forzar && reutilizarJornadaFfcv(nuevos[prefijo+'-'+inicio])){
+          jornadasReutilizadas++;ultimaJornadaConPartidos=inicio;jornadasProcesadas++;publicarContadores();continue;
+        }
+        if(desdeCompleta)setProgresoActasCompleto(prev=>({...prev,detalle:'Jornada '+inicio+'/'+limite}));
+        if(!lote.has(inicio)){
+          lote.clear();
+          const ancho=manual ? (inicio===1 ? 2 : 3) : 1;
+          const numeros=Array.from({length:Math.min(ancho,limite-inicio+1)},(_,i)=>inicio+i);
+          await Promise.all(numeros.map(async n=>lote.set(n,await consultarJornada(n))));
+        }
+        const data=lote.get(inicio);
         erroresActas += Array.isArray(data.debugActas?.errores) ? data.debugActas.errores.length : 0;
         const consultado = new Date().toISOString();
         const claveCat = normalizarCategoria(categoria || '');
@@ -8987,26 +9001,35 @@ export default function App() {
             error: item.error || errorIdentidad || ''
           };
         }
-        if (!lecturas || inicio===limite || inicio%5===0) guardarResultados();
+        if ((!manual && !lecturas) || inicio===limite || inicio%5===0) guardarResultados();
         if (!(data.jornadas || []).every(j => j.error)) bloquesCompletados += 1;
+        jornadasProcesadas++;
+        publicarContadores();
         if (actualizacionCompletaActasRef.current && !desdeCompleta) break;
         if (!lecturas && jornadasConError >= 2 && bloquesCompletados === 0 && jornadasReutilizadas===0) break;
         if (!limitesTemporada[prefijo] && ultimaJornadaConPartidos > 0 && jornadasVaciasSeguidas >= 3) break;
       }
       if (!actualizacionCompletaActasRef.current || desdeCompleta) {
         const cola=planificarConsultasActasFfcv(nuevos,prefijo,limite,{forzar,maximo:6});
-        const pendientes=cola.consultar;
+        // Reintentar parciales y errores. Respetar cambios de marcador y la revisión completa.
+        const ahora=Date.now();
+        const pendientes=cola.consultar.filter(({p})=> {
+          if(!manual || p.actaUltimoIntento!=='ok' || !p.actaMarcadorConsultado ||
+             ahora-Date.parse(p.actaConsultadaEn)>=15*60000 || planActaFfcv(p,ahora)!=='reutilizada')return true;
+          actasReutilizadas++;
+          return false;
+        });
         actasReutilizadas+=cola.reutilizadas.length;
         actasParciales+=cola.parciales.length;
         cola.parciales.forEach(({p})=>describirParcial(p));
         actasPendientes+=cola.aplazadas.length+cola.enEspera.length;
         for(const {p} of cola.sinCodigo){erroresActas++;detallesErrores.push('Jornada '+p.jornada+': sin código de acta');}
         for(const {p,codigo} of cola.conflictos){erroresActas++;detallesErrores.push('Acta '+codigo+' · J'+p.jornada+': código asociado a encuentros distintos; no se mezcla.');}
+        totalActas=pendientes.length;
         publicarContadores();
-        for(let i=0;i<pendientes.length;i++){
-          setProgresoRankingActas(prev=>prev?({...prev,actaActual:i+1,totalActas:pendientes.length}):prev);
-          const {clave,p,codigo}=pendientes[i];
-          if(desdeCompleta)setProgresoActasCompleto(prev=>({...prev,detalle:'Acta '+(i+1)+'/'+pendientes.length}));
+        let siguiente=0;
+        const consultarActa=async ({clave,p,codigo})=>{
+          if(desdeCompleta)setProgresoActasCompleto(prev=>({...prev,detalle:'Acta '+(actaActual+1)+'/'+totalActas}));
           try{
             const query=new URLSearchParams({diagnostico:'ffcv',categoria,jornada:String(p.jornada||1),codActa:codigo});
             const resp=await fetch(ENDPOINT_SINCRONIZAR_PARTIDOS+'?'+query.toString(),{signal:AbortSignal.timeout(35000),cache:'no-store'});
@@ -9018,18 +9041,22 @@ export default function App() {
             const golesActualizados=reconciliarGolesActaFfcv(d,actual,d.marcador,true);
             const nuevo={...actual,evidenciaFirmada:d.evidenciaFirmada||null,actaLocal:fusionarActasEquipo(d.actaLocal,actual.actaLocal),actaVisitante:fusionarActasEquipo(d.actaVisitante,actual.actaVisitante),...golesActualizados,revisionGolesFfcv:2,tarjetas:conservarTarjetasFfcv(d.tarjetas,actual.tarjetas),arbitros:conservarArbitrosActa(d.arbitros,actual.arbitros),incidenciasActa:conservarIncidenciasActa(d.incidenciasActa,actual.incidenciasActa),metadatosActa:conservarMetadatosActaFfcv(d.metadatosActa,actual.metadatosActa),coberturaTarjetas:d.coberturaTarjetas||actual.coberturaTarjetas||null,revisionDisciplinaActa:d.revisionDisciplinaActa||actual.revisionDisciplinaActa,actaConsultadaEn:new Date().toISOString(),actaMarcadorConsultado:d.marcador,actaIntentadaEn:new Date().toISOString(),actaMarcadorIntentado:p.resultado,actaUltimoIntento:'ok',revisionParcialFfcv:1,fuenteActa:'Acta oficial FFCV'};
             nuevos[clave]={...nuevos[clave],partidos:nuevos[clave].partidos.map(x=>String(x.codActa)===codigo?nuevo:x)};
-            guardarResultados();
             if(actaConDatosBasicosFfcv(nuevo))actasRecuperadas++;else {actasParciales++;describirParcial(nuevo);}
           }catch(error){
-            erroresActas++;detallesErrores.push('Acta '+codigo+': '+(error.message||'Error'));
+            erroresActas++;detallesErrores.push('Acta '+codigo+' · J'+p.jornada+' · '+(['TimeoutError','AbortError'].includes(error.name)?'Tiempo de espera agotado':error.message||'Error'));
             const actual=nuevos[clave];
             if(actual?.partidos){
               nuevos[clave]={...actual,partidos:actual.partidos.map(x=>String(x.codActa)===codigo?{...x,actaIntentadaEn:new Date().toISOString(),actaMarcadorIntentado:p.resultado,actaUltimoIntento:'error'}:x)};
-              guardarResultados();
             }
           }
+          actaActual++;
+          if(!manual || actaActual%5===0 || actaActual===totalActas)guardarResultados();
           publicarContadores();
-        }
+        };
+        const procesarCola=async ()=>{
+          while(siguiente<totalActas)await consultarActa(pendientes[siguiente++]);
+        };
+        await Promise.all(Array.from({length:Math.min(manual?3:1,totalActas)},procesarCola));
       }
       if (bloquesCompletados+jornadasReutilizadas > 0 && nuevos[prefijo + '-1']) {
         const instante=new Date().toISOString();
@@ -9037,7 +9064,7 @@ export default function App() {
         nuevos = { ...nuevos, [prefijo + '-1']: { ...nuevos[prefijo + '-1'], ultimaConsultaIncrementalEn:instante, ...(completa?{consultaCompletaEn:instante}:{}) } };
         guardarResultados();
       }
-      if (!desdeCompleta && !actualizacionCompletaActasRef.current && (jornadasConError || erroresActas)) {
+      if (!forzar && !actualizacionCompletaActasRef.current && (jornadasConError || erroresActas)) {
         mostrarAlerta(`Consulta de ${categoria}: ${bloquesCompletados} jornada(s) revisada(s), ${jornadasConError} con error de calendario y ${erroresActas} consultas de acta con error. Se conservan los datos anteriores.`);
       }
       if(errorGuardado)detallesErrores.unshift('No se pudo guardar todo en el navegador; no borrar datos ni recargar hasta comprobar el almacenamiento.');
@@ -9048,9 +9075,9 @@ export default function App() {
       resultadosFfcvRef.current = nuevos;
       setResultadosFfcv(nuevos);
       guardarLocalSeguro('cdra_resultados_liga_ffcv', nuevos);
-      if (!desdeCompleta && !actualizacionCompletaActasRef.current) mostrarAlerta(`La consulta de ${categoria} se ha detenido tras ${bloquesCompletados} bloque(s): ${error?.message || 'error'}. Los datos anteriores no se han borrado.`);
+      if (!forzar && !actualizacionCompletaActasRef.current) mostrarAlerta(`La consulta de ${categoria} se ha detenido tras ${bloquesCompletados} bloque(s): ${error?.message || 'error'}. Los datos anteriores no se han borrado.`);
       registrarControlFfcv(categoria,'error',jornadasConError+1+erroresActas,bloquesCompletados,jornadasReutilizadas);
-      return {categoria,jornadasRevisadas:bloquesCompletados,jornadasReutilizadas,actasReutilizadas,actasRecuperadas,actasParciales,actasPendientes,detallesParciales,errorGuardado,erroresJornadas:jornadasConError+1,erroresActas,detallesErrores:[...detallesErrores,error?.message||'Error inesperado']};
+      return {categoria,interrumpida:true,jornadasRevisadas:bloquesCompletados,jornadasReutilizadas,actasReutilizadas,actasRecuperadas,actasParciales,actasPendientes,detallesParciales,errorGuardado,erroresJornadas:jornadasConError+1,erroresActas,detallesErrores:[...detallesErrores,error?.message||'Error inesperado']};
     } finally {
       sincronizacionResultadosEnCursoRef.current = false;
       setSincronizandoResultadosFfcv(false);
@@ -12739,8 +12766,8 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                           <div>{progresoActasCompleto.categoria} · {progresoActasCompleto.detalle||"Consultando datos oficiales…"}</div>
                           <progress aria-label="Fases de sincronización finalizadas" max={11} value={progresoActasCompleto.completadas||0} style={{width:"100%",accentColor:"#e9c873"}}/>
                           <small>{progresoActasCompleto.completadas||0}/11 fases finalizadas · {Math.floor((progresoActasCompleto.completadas||0)*100/11)} %</small>
-                          {progresoRankingActas&&<div><small>Jornada en consulta: {progresoRankingActas.jornada}/{progresoRankingActas.total}</small>
-                            {progresoRankingActas.totalActas>0&&<div>Acta en consulta: {progresoRankingActas.actaActual}/{progresoRankingActas.totalActas}</div>}
+                          {progresoRankingActas&&<div><small>Jornadas procesadas: {progresoRankingActas.jornada}/{progresoRankingActas.total}</small>
+                            {progresoRankingActas.totalActas>0&&<div>Actas procesadas: {progresoRankingActas.actaActual}/{progresoRankingActas.totalActas}</div>}
                             <div style={{fontSize:12,marginTop:6}}>Jornadas revisadas: {progresoRankingActas.jornadasRevisadas||0} · Reutilizadas: {progresoRankingActas.jornadasReutilizadas||0}</div>
                             <div style={{fontSize:12}}>Actas recuperadas: {progresoRankingActas.actasRecuperadas||0} · Reutilizadas: {progresoRankingActas.actasReutilizadas||0} · Parciales: {progresoRankingActas.actasParciales||0} · Aplazadas o en espera: {progresoRankingActas.actasPendientes||0} · Errores: {progresoRankingActas.errores||0}</div>
                           </div>}
@@ -13712,10 +13739,36 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                         {categoriaActiva} · todas las jornadas disponibles · actas oficiales FFCV.
                       </p>
                     </div>
-                    <button type="button" className="btn-rsvp" onClick={async () => { if (actualizacionCompletaActasRef.current || sincronizacionResultadosEnCursoRef.current) { mostrarAlerta('Ya hay una sincronización de actas en curso. Espera a que termine.'); return; } const informe = await sincronizarTodasJornadasResultadosFfcv(categoriaActiva, true); if (informe) mostrarAlerta(`Actas de ${categoriaActiva}: ${informe.actasRecuperadas || 0} recuperadas, ${informe.actasParciales || 0} parciales, ${informe.actasPendientes || 0} pendientes y ${(informe.erroresActas || 0) + (informe.erroresJornadas || 0)} errores.`, (informe.erroresActas || 0) + (informe.erroresJornadas || 0) || informe.errorGuardado ? 'error' : (informe.actasParciales || 0) + (informe.actasPendientes || 0) ? 'info' : 'success'); else mostrarAlerta('No se pudo iniciar la consulta de actas.', 'error'); }} disabled={sincronizandoResultadosFfcv}>
+                    <button type="button" className="btn-rsvp" onClick={async () => { if (actualizacionCompletaActasRef.current || sincronizacionResultadosEnCursoRef.current) { mostrarAlerta('Ya hay una sincronización de actas en curso. Espera a que termine.'); return; } const inicioConsulta=Date.now();
+                      const informe = await sincronizarTodasJornadasResultadosFfcv(categoriaActiva, true);
+                      if (!informe) return mostrarAlerta('No se pudo iniciar la consulta de actas.', 'error');
+                      const fallos=informe.erroresActas+informe.erroresJornadas;
+                      const parcial=fallos || informe.actasParciales || informe.actasPendientes;
+                      const grave=informe.interrumpida || informe.errorGuardado || (fallos && !informe.actasRecuperadas && !informe.actasReutilizadas && !informe.actasParciales);
+                      const detalle=informe.detallesErrores.slice(0,2).join(' · ');
+                      mostrarAlerta([
+                        (informe.interrumpida?'Consulta interrumpida · ':'')+categoriaActiva+' · '+Math.round((Date.now()-inicioConsulta)/1000)+' s',
+                        'Actas recuperadas: '+informe.actasRecuperadas+' · Parciales: '+informe.actasParciales+' · Pendientes: '+informe.actasPendientes,
+                        informe.actasReutilizadas ? 'Actas recientes reutilizadas: '+informe.actasReutilizadas : '',
+                        fallos ? 'Incidencias en jornadas: '+informe.erroresJornadas+' · En actas: '+informe.erroresActas : '',
+                        detalle
+                      ].filter(Boolean).join('\n'),grave?'error':parcial?'info':'success');
+                    }} disabled={sincronizandoResultadosFfcv}>
                       <RefreshCw size={15} /> {sincronizandoResultadosFfcv ? 'Consultando…' : 'Actualizar actas'}
                     </button>
                   </div>
+                  {progresoRankingActas && <div role="status" style={{marginTop:12,color:'#fff',fontSize:13,overflowWrap:'anywhere'}}>
+                    <strong style={{color:'#f4d36a'}}>{progresoRankingActas.categoria}</strong>
+                    {progresoRankingActas.totalActas ? <>
+                      <div>Actas revisadas · {progresoRankingActas.actaActual} de {progresoRankingActas.totalActas}</div>
+                      <progress aria-label="Actas revisadas" value={progresoRankingActas.actaActual} max={progresoRankingActas.totalActas} style={{width:'100%',accentColor:'#e9c873'}}/>
+                      <div>Recuperadas: {progresoRankingActas.actasRecuperadas} · Parciales: {progresoRankingActas.actasParciales} · Reutilizadas: {progresoRankingActas.actasReutilizadas}</div>
+                    </> : <>
+                      <div>Jornadas procesadas · {progresoRankingActas.jornada} de {progresoRankingActas.total}</div>
+                      <progress aria-label="Jornadas procesadas" value={progresoRankingActas.jornada} max={progresoRankingActas.total} style={{width:'100%',accentColor:'#e9c873'}}/>
+                    </>}
+                    {!!progresoRankingActas.errores && <div>Incidencias: {progresoRankingActas.errores} · {progresoRankingActas.detalle}</div>}
+                  </div>}
                   <p style={{ color: 'rgba(255,255,255,.78)', fontSize: 11, margin: '10px 0 0' }}>
                     Consulta manual: pulsa Actualizar actas para buscar datos de esta categoría. Solo se suman los goles de actas contrastadas. El total oficial del ranking FFCV puede ser distinto. Los empates en el quinto puesto se incluyen.
                   </p>
@@ -13742,14 +13795,6 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     </>}
                   </div>;
                 })()}
-                {sincronizandoResultadosFfcv && (
-                  <div className="card" role="status" style={{padding:14,background:'#102944',border:'1px solid #b99a50',borderRadius:14}}>
-                    <div style={{fontWeight:800,color:'#e9c873',marginBottom:8}}>Actualizando actas de {progresoRankingActas?.categoria || 'la categoría en curso'}</div>
-                    {progresoRankingActas && <><div style={{fontSize:12,color:'#fff'}}>Jornada {progresoRankingActas.jornada} de {progresoRankingActas.total}</div><progress aria-label="Jornada en revisión" value={progresoRankingActas.jornada} max={progresoRankingActas.total} style={{width:'100%',height:10,accentColor:'#e9c873'}}/></>}
-                    <p style={{fontSize:12,color:'#e2e8f0',margin:'7px 0 0'}}>Los datos disponibles de {categoriaActiva} siguen visibles.</p>
-                  </div>
-                )}
-
                 {!sincronizandoResultadosFfcv && top5GoleadoresLiga.length === 0 && (
                   <div className="card empty-state-card">
                     No hay equipos ni actas cargadas para esta categoría. Pulsa «Actualizar actas» para volver a consultar la competición oficial.
