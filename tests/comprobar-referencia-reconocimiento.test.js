@@ -12,3 +12,8 @@ test('excluye registros retirados, privados y no persistidos',()=>{
  for(const v of [null,{archivado:true},{retirado:true},{privado:true},{visible:false},{premioPersistido:false},{calculadoLocal:true}])assert.equal(estadoReconocimientoRegistrado(v),'no-verificable');
  assert.equal(estadoReconocimientoRegistrado({id:'abc'}),'registrado');
 });
+
+test('rechaza valores no textuales y registros malformados',()=>{
+ for(const v of [123,true,['abc'],{toString:()=> 'abc'}])assert.equal(extraerReferenciaReconocimiento(v),null);
+ for(const v of [true,123,'abc',[]])assert.equal(estadoReconocimientoRegistrado(v),'no-verificable');
+});
