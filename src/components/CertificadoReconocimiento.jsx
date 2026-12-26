@@ -1,3 +1,4 @@
+import {MARCOS_RECONOCIMIENTO,marcoReconocimiento} from '../marcos-reconocimiento.js';
 import QRReconocimiento from './QRReconocimiento.jsx';
 import ReaccionPositiva from './ReaccionPositiva.jsx';
 import {generarTarjetaReconocimiento} from '../tarjeta-reconocimiento.js';
@@ -7,6 +8,8 @@ import {felicitacionReconocimiento} from '../certificados-reconocimientos.js';
 
 export default function CertificadoReconocimiento({titulo, icono='🏅', nombre, categoria, temporada, fecha, mensaje, referencia, onCerrar}) {
   const dialogo=useRef(null);
+  const [marco,setMarco]=React.useState('clasico');
+  const simbolos=marcoReconocimiento(marco).simbolos;
   const [menuCompartir,setMenuCompartir]=React.useState(false);
   const [aviso,setAviso]=React.useState('');
   const [imagen,setImagen]=React.useState(null);
@@ -38,8 +41,10 @@ export default function CertificadoReconocimiento({titulo, icono='🏅', nombre,
   React.useEffect(()=>{const d=dialogo.current;if(d&&!d.open)d.showModal();return ()=>{if(d?.open)d.close();};},[]);
   return <dialog className="altamira-certificado-dialogo" ref={dialogo} onCancel={onCerrar} aria-label="Certificado de reconocimiento" style={{width:'min(94vw,760px)',maxHeight:'90vh',padding:12,border:'1px solid #d4af37',borderRadius:12,background:'#102747',color:'#fff'}}>
     <button type="button" onClick={onCerrar} style={{display:'block',margin:'0 0 12px auto'}}>Cerrar ×</button>
+    <fieldset className="altamira-selector-marcos"><legend>Elegir marco A4</legend>{MARCOS_RECONOCIMIENTO.map(m=><button type="button" key={m.id} aria-pressed={marco===m.id} onClick={()=>setMarco(m.id)}>{m.simbolos.length?m.simbolos.slice(0,2).join(' '):'◇'} {m.nombre}</button>)}</fieldset>
     <div className="altamira-certificado-papel" style={{background:'#fff',padding:'2.38095%',boxSizing:'border-box',aspectRatio:'210 / 297'}}>
       <section style={{height:'100%',boxSizing:'border-box',background:'#102747',color:'#fff',border:'3px double #d4af37',padding:'6%',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'space-between',textAlign:'center',overflowWrap:'anywhere'}}>
+        {simbolos.map((simbolo,i)=><span key={i} aria-hidden="true" className={'altamira-marco-esquina esquina-'+i}>{simbolo}</span>)}
         <header><img src="/escudo.png" alt="Escudo del club" style={{width:'18%',borderRadius:'50%'}}/><h3 style={{color:'#f4d36a'}}>C.D. RAFAEL ALTAMIRA PICANYA</h3><p>{temporada}</p></header>
         <div><h4 style={{color:'#f4d36a'}}>CERTIFICADO DE RECONOCIMIENTO</h4><div className="altamira-celebracion-certificado" style={{fontSize:'12cqw'}}>{icono}</div><h2 style={{color:'#f4d36a'}}>{titulo}</h2><h3>{nombre}</h3><p>{categoria}</p><p>{felicitacionReconocimiento(titulo)}</p><strong style={{color:'#f4d36a'}}>¡Enhorabuena!</strong></div>
         <footer>{referencia&&<QRReconocimiento referencia={referencia}/>}<p>{fecha}</p><strong style={{color:'#f4d36a'}}>UN ESCUDO · UNA FAMILIA</strong></footer>
@@ -69,6 +74,12 @@ export default function CertificadoReconocimiento({titulo, icono='🏅', nombre,
 .altamira-certificado-acciones button{margin:0!important;font-size:clamp(12px,3.3vw,16px);padding:8px 4px;overflow-wrap:anywhere;}
 .altamira-certificado-formatos{grid-column:1/-1;display:grid;gap:6px;padding:8px;border:1px solid #d4af37;border-radius:10px;}
 .altamira-certificado-papel{container-type:inline-size;width:100%;margin-bottom:12px;}
+.altamira-selector-marcos{display:flex;flex-wrap:wrap;gap:6px;border:1px solid #d4af37;border-radius:10px;margin:0 0 12px;padding:8px;}
+.altamira-selector-marcos button{background:#102747;color:#fff;border:1px solid #d4af37;border-radius:8px;padding:8px;min-height:44px;font:inherit;}
+.altamira-selector-marcos button[aria-pressed=true]{background:#d4af37;color:#102747;font-weight:bold;}
+.altamira-certificado-papel section{position:relative;}
+.altamira-marco-esquina{position:absolute;font-size:5cqw;line-height:1;pointer-events:none;}
+.altamira-marco-esquina.esquina-0{top:2%;left:2%}.altamira-marco-esquina.esquina-1{top:2%;right:2%}.altamira-marco-esquina.esquina-2{bottom:2%;left:2%}.altamira-marco-esquina.esquina-3{bottom:2%;right:2%}
 .altamira-certificado-papel section{font-size:4cqw;line-height:1.2;gap:2cqw;min-height:0;padding:4%!important;}
 .altamira-certificado-papel :is(h2,h3,h4,p,strong){margin:1cqw 0!important;line-height:1.2!important;}
 .altamira-certificado-papel h2{font-size:6cqw!important;}
