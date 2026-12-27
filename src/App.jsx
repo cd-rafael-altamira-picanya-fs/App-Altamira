@@ -11994,9 +11994,9 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
               <div className="card" style={{width:'100%',maxWidth:420,padding:22,border:'1px solid rgba(202,170,53,.7)'}}>
                 <h2 id="gestion-auth-title" style={{marginTop:0}}>Acceso individual · {perfilGestionPendiente.nombre}</h2>
                 <p style={{fontSize:13,opacity:.8}}>Introduce tu contraseña personal para acceder a este perfil.</p>
-                <div style={{marginTop:12,borderRadius:12,overflow:'hidden'}}><PasswordInput value={claveGestionInput} onChange={e=>setClaveGestionInput(e.target.value)} autoComplete="current-password" placeholder="Contraseña individual" style={{width:'100%',padding:12,borderRadius:12,margin:0}} /></div>
+                <PasswordInput value={claveGestionInput} onChange={e=>setClaveGestionInput(e.target.value)} autoComplete="current-password" placeholder="Contraseña individual" style={{width:'100%',padding:12,marginBottom:10}} />
                 {errorGestionAuth && <p role="alert" style={{color:'#d9534f',fontSize:13}}>{errorGestionAuth}</p>}
-                <button type="button" className="btn-primary" style={{width:'100%',border:'2px solid #CAAA35',marginTop:12}} onClick={async()=>{
+                <button type="button" className="btn-primary" style={{width:'100%',border:'2px solid #CAAA35'}} onClick={async()=>{
                   try {
                     setErrorGestionAuth('');
                     const ids = {'jose lazaro lopez':'directiva','dani lazaro':'dani','sergio lazaro':'sergio'};
@@ -12005,7 +12005,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                     if (!['directiva','dani','sergio'].includes(profileId)) { setErrorGestionAuth('Perfil de gestión no válido. Vuelve al selector.'); return; }
                     if (!claveGestionInput) { setErrorGestionAuth('Introduce tu contraseña personal.'); return; }
                     const revision = revisionSesionRef.current;
-                    if (controlAusencia.caducada() || cierreEnCursoRef.current) return;
+                    if (controlAusencia.caducada() || cierreEnCursoRef.current) { setErrorGestionAuth('La sesión ha caducado o se está cerrando. Vuelve a iniciar sesión.'); return; }
                     const usuario = auth.currentUser;
                     if (!usuario || usuario.uid !== selectorPerfilesGestion?.uid || String(usuario.email || '').trim().toLowerCase() !== 'texterdgc@gmail.com') { setErrorGestionAuth('La cuenta del club ha cambiado. Vuelve a iniciar sesión.'); return; }
                     const firebaseToken = await usuario.getIdToken();
@@ -12015,7 +12015,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                       setErrorGestionAuth(typeof data?.error === 'string' ? data.error : 'No se pudo validar el acceso (HTTP '+response.status+').');
                       return;
                     }
-                    if (revision !== revisionSesionRef.current || controlAusencia.caducada()) return;
+                    if (revision !== revisionSesionRef.current || controlAusencia.caducada()) { setErrorGestionAuth('La sesión ha caducado. Vuelve a iniciar sesión.'); return; }
                     if (auth.currentUser?.uid !== usuario.uid || data.profileId !== profileId) { setErrorGestionAuth('La identidad del perfil no coincide. Vuelve al selector.'); return; }
                     const perfilGestion = {...perfilGestionPendiente,nombre:data.nombre,rol:data.rol,authUid:usuario.uid,correo:'texterdgc@gmail.com',pinUsuario:'',esReservaDirectiva:true,gestionProfileId:profileId};
                     if (profileId === 'dani' && !perfilGestion.foto) perfilGestion.foto = 'data:image/webp;base64,UklGRkgFAABXRUJQVlA4IDwFAAAQHgCdASpgAGAAPt1cpk4opKMiLVd8kRAbiWYAwFwwFEEKPqbhFb1m6VfJCedcbE3ev4FEF3d/xJHL5zcnfzwUhdVCoMTTonSCRHtzqPswCp7ayhxnFS05GnX5piV5k1v7wtbVDSge7Im7vuTRTdzt8eUQj2VMQMxk5+RZtYMhu3tvp5kCCMrSvVJdTE8jOWi/J/g8TxTypNPe5CT65mMXYlnyk3DHOuFSrM4RJCNRHwi1ndkszvMBeZwIXL8UlAa7oH84P6CoOZyAs2QKdvg2Burs5mlTW17OzYnJfbOzUPQtAdomt1mEiWGJuG/D0aB1Bpp/yvcR3AAA/v4uomwIew70PN7RmA2OFhLSxetWyYS+43FmJROllUlzn9KzF8VC5bWw9jjVWfntXl1OTtYdinSKBzYeRRt1aocKilrE6dekTJ1PLszRPtZ6aalt71IHeEIYCUe5i04MlLl5PuWRUOjKFW05r0i5UW4VRsqx4MLSNUNCWHv95uqin086qA4annAPgp2EprWso/6DHIAFDDOdB/w/cHnS2WZofmcqEBPI62oOLhfOn2GGKGfqJX5U/OQsylEDjV2aRvVnfE5x/63DZ/uRa9aBTvm4RX++y7EkQkj9JH3cnUSm3UforOZ7uv/5UgWmQiSJoOd/NGPmnBQc6jTBh7wy4bLzunamiBQMRhmktaYit2m1rMQcCQQdf4rf//Gv4tCsOG3m+f/xz+TSkqh8LfrBye5seR+emDUPT0M2+AtrqXkyiJ0Y31nGUQP4H2+EvFREkK2uOg02uU2FEqbYY939hpD0v+BTxpCCP5nr6EIRr4CyegEt8w7lF0EkSW7h9arbk4CZ84sc7AFmPac8I32DjHjk0qsMAIvwJv9E70dbnQhfX1ln3UOpiN0CRz/vKQDOcy6D21pp2zpSyBSJm/VsJBgD0gyvA3D0z5RiyyycpLo3ZX0TLVu2uS18H1AnHLJFVXoquOmUELTxwPV8CULG2N6pluWft7ktXO7oIS1k3r95j40K6z04h0PSfHetStQfUL/iMNED/B5IdNGD0drPe+/LzfKy7wiwmthOral/0uLVTZnosnSbWZLo79+FcgweLNQuKb2iRpu0J/ZWAFeo9oOReBPdMbnYRNmHlb2xqNVly24B3dwZQlVYx7fsbVdZiLtjRI3SNI6w+wSN31t1RNUHG8sgcZXL+X8HU9dg6KGKk7voJZIGNLctKTdp5sSBNtjMT4WpGPN734VK/ZCsEoqffQ6wV3wc1mPzQRHSp8dcJr7rJsrW7xxFmEb3DrWZsZGi4Ue6RzHNhqlArlmt1iklOwAZu55sfjNRABTqdumuxR7UAQ435WpkQRwsoHY5bgXutba/bUs8nAqVrB3qNmV+JKGiszSQpL6DwjATkxC1CjrKSzSCE4gHDgixtF+CE0VrJ341vfTUVtr9DtE/DRRk0quoNKMKCQwR/VdxtMfqFK7GX0yWgHNwPoKLLmIrePHn1Pej7moze0JJB19t/YZ67oNFS6W1p3PDWJOIFZhWnlm4ZmJOea6AAA87qb0GjYy+sK8rKtgyRZz+SPl1c+hIcSXWosCJXRZAp/WpKydSKUi7a33IpQiXKvQiHwqr07vIvy2YNucLfII89Q1T+ePOSjH54e2n03gGDHpNO5XXlq0fn0FB3RrGegeqNlRdHcBuTvhitDNXbDiGQ1X+7V+C6CxbchkVWL4S2pErrSq5C8Ic9zSZeO4d38VSdCnw5RRedUrJkhKuEXZz8TJwAYIm4KQrfCmNPZojUhbeLgAAAA==';
@@ -12031,7 +12031,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                   } catch(err) { setErrorGestionAuth(err?.code === 'auth/network-request-failed' || err instanceof TypeError ? 'No se pudo conectar. Comprueba tu conexión e inténtalo de nuevo.' : 'No se pudo comprobar la sesión de Firebase. Vuelve al selector e inténtalo de nuevo.'); }
                 }}>Entrar</button>
                 {String(perfilGestionPendiente.nombre||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes('jose') && (
-                  <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:12}} onClick={async()=>{
+                  <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:10}} onClick={async()=>{
                     try {
                       setErrorGestionAuth('');
                       const token=await auth.currentUser?.getIdToken();
@@ -12042,7 +12042,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                     } catch(err) { setErrorGestionAuth('No se pudo configurar.'); }
                   }}>Generar las tres contraseñas iniciales</button>
                 )}
-                <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:12}} onClick={()=>{setPerfilGestionPendiente(null);setClaveGestionInput('');setErrorGestionAuth('');}}>Volver al selector</button>
+                <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:10}} onClick={()=>{setPerfilGestionPendiente(null);setClaveGestionInput('');setErrorGestionAuth('');}}>Volver al selector</button>
               </div>
             </div>
           )}
