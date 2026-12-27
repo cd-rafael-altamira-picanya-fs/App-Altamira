@@ -18,7 +18,7 @@ export default function HitosIndividuales({ jugadorId, hitos = [] }) {
       {visibles.map((h,i)=><li key={h.id || i} style={{padding:12,marginBottom:8,border:'1px solid #d4af3760',borderRadius:10,background:'#142740',color:'#fff'}}>
         <strong style={{color:'#d4af37'}}>{tipos[h.tipo].join(' ')}</strong>
         {typeof h.valor==='number' && Number.isFinite(h.valor) && <div>{h.valor}</div>}
-        {h.fechaLogro && <div>{h.tipo==='primerPartido'?'Primer partido acreditado en las actas disponibles: ':'Primer gol acreditado en las actas disponibles: '}<time dateTime={h.fechaLogro}>{fechaLegible(h.fechaLogro)}</time></div>}
+        {h.fechaLogro && <div>{h.tipo==='primerPartido'?'Primer partido acreditado en las actas disponibles: ':h.tipo==='debut'?'Fecha del debut registrada: ':'Primer gol acreditado en las actas disponibles: '}<time dateTime={h.fechaLogro}>{fechaLegible(h.fechaLogro)}</time></div>}
         {h.fecha && <div>{h.fechaEsConcesion?'Concedido el: ':''}<time dateTime={h.fecha} style={{display:'inline'}}>{fechaLegible(h.fecha)}</time></div>}
         {h.rival && <div>Rival: {h.rival}</div>}
       </li>)}
