@@ -81,7 +81,9 @@ export default async function handler(req, res) {
       const pendientes = [];
       const normalizar = value => String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
       const roles = [...new Set(Object.values(PROFILES).map(p=>p.rol))];
-      const porRol = new Map(await Promise.all(roles.map(async rol=>[rol,await db.collection('perfiles').where('rol','==',rol).limit(101).get()])));
+      console.info('gestion-list: token-validado');
+      const porRol = new Map(await Promise.all(roles.map(async rol=>[rol,await db.collection('perfiles').where('rol','==',rol).select('nombre','categoria').limit(101).get()])));
+      console.info('gestion-list: perfiles-leidos');
       for (const [profileId, p] of Object.entries(PROFILES)) {
         const snap = porRol.get(p.rol);
         const matches = snap.docs.filter(d=>normalizar(d.data().nombre)===normalizar(p.nombre));
