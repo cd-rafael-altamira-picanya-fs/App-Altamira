@@ -167,7 +167,13 @@ function useFotosValentaPlantilla(perfil, vista, revision,grupo,tipo='plantilla'
 
 function grupoFotosEstadisticas(categoria){
  const c=categoriaConvocatoria(categoria);
- return ({'benjamin|m':'benjamin','alevin|m':'alevin','juvenil|m':'juvenil','promocion valenta|f':'valenta'})[c]||null;
+ const exacto=({'benjamin|m':'benjamin','alevin|m':'alevin','juvenil|m':'juvenil','promocion valenta|f':'valenta','copa valenta|f':'valenta'})[c];
+ if(exacto)return exacto;
+ const base=c.split('|')[0];
+ if(c.endsWith('|f'))return /\bvalenta\b/.test(base)?'valenta':null;
+ if(!c.endsWith('|m')||/pre[ -]?benjamin/.test(base))return null;
+ const grupos=['benjamin','alevin','juvenil'].filter(g=>new RegExp('\\b'+g+'\\b').test(base));
+ return grupos.length===1?grupos[0]:null;
 }
 function fotoGolPrivada(mapa,nombre,dorsal){
  const raw=String(dorsal??'').trim();
