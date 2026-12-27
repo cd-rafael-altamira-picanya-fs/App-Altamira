@@ -6356,6 +6356,22 @@ function mensajeResultadoAltamira(p, categoria, codigoAltamira, fechaFormateada)
 }
 
 export default function App() {
+  const [visitasGlobales,setVisitasGlobales]=useState(null);
+  useEffect(()=>{
+    let activo=true,version=0;
+    const cancelar=onAuthStateChanged(auth,async usuario=>{
+      const actual=++version;
+      if(!usuario?.emailVerified){if(activo)setVisitasGlobales(null);return;}
+      try{
+        const token=await usuario.getIdToken();
+        const respuesta=await fetch('/api/historial-jugadores',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'visita-global'})});
+        const datos=await respuesta.json();
+        if(activo&&actual===version&&respuesta.ok&&Number.isSafeInteger(datos.total))setVisitasGlobales(datos.total);
+      }catch{}
+    });
+    return ()=>{activo=false;cancelar();};
+  },[]);
+
   // Recuperar la pestaña seleccionada para que un refresco de página
   // (incluido deslizar hacia abajo en el móvil) no devuelva al usuario a Inicio.
   const [tab, setTabState] = useState(() => {
@@ -11533,7 +11549,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
           )}
           <div className="header-content header-branding">
             <h1>{NOMBRE_CLUB_APP}</h1>
-            <p className="header-subtitle">PICANYA · FÚTBOL SALA</p>
+            <p className="header-subtitle">PICANYA · FÚTBOL SALA</p><div aria-label="Visitas totales" style={{color:'#f4d36a',fontSize:'12px',fontWeight:700,marginTop:4,fontVariantNumeric:'tabular-nums'}}>VISITAS TOTALES · {visitasGlobales===null?'—':visitasGlobales.toLocaleString('es-ES')}</div>
           </div>
         </header>
         <main className="container">
@@ -11631,7 +11647,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
             <div className="badge-escudo">CDRA</div>
           )}
           <div className="header-content">
-            <div className="header-branding"><h1>{NOMBRE_CLUB_APP}</h1><p className="header-subtitle">PICANYA · FÚTBOL SALA</p></div>
+            <div className="header-branding"><h1>{NOMBRE_CLUB_APP}</h1><p className="header-subtitle">PICANYA · FÚTBOL SALA</p><div aria-label="Visitas totales" style={{color:'#f4d36a',fontSize:'12px',fontWeight:700,marginTop:4,fontVariantNumeric:'tabular-nums'}}>VISITAS TOTALES · {visitasGlobales===null?'—':visitasGlobales.toLocaleString('es-ES')}</div></div>
             <p className="header-usuario">Acceso del Club</p>
           </div>
         </header>
@@ -12180,7 +12196,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
             <div className="badge-escudo">CDRA</div>
           )}
           <div className="header-content">
-            <div className="header-branding"><h1>{NOMBRE_CLUB_APP}</h1><p className="header-subtitle">PICANYA · FÚTBOL SALA</p></div>
+            <div className="header-branding"><h1>{NOMBRE_CLUB_APP}</h1><p className="header-subtitle">PICANYA · FÚTBOL SALA</p><div aria-label="Visitas totales" style={{color:'#f4d36a',fontSize:'12px',fontWeight:700,marginTop:4,fontVariantNumeric:'tabular-nums'}}>VISITAS TOTALES · {visitasGlobales===null?'—':visitasGlobales.toLocaleString('es-ES')}</div></div>
             <div className="header-actions">
               <button type="button" className="admin-btn" onClick={handleCerrarSesion}>
                 <LogOut size={14} /> Salir
@@ -12458,7 +12474,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
         )}
 
         <div className="header-content">
-          <div className="header-branding"><h1>{NOMBRE_CLUB_APP}</h1><p className="header-subtitle">PICANYA · FÚTBOL SALA</p></div>
+          <div className="header-branding"><h1>{NOMBRE_CLUB_APP}</h1><p className="header-subtitle">PICANYA · FÚTBOL SALA</p><div aria-label="Visitas totales" style={{color:'#f4d36a',fontSize:'12px',fontWeight:700,marginTop:4,fontVariantNumeric:'tabular-nums'}}>VISITAS TOTALES · {visitasGlobales===null?'—':visitasGlobales.toLocaleString('es-ES')}</div></div>
 
           {sesionIniciada && <div className="header-actions">
             <button
