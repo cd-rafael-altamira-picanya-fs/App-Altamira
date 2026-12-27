@@ -3,9 +3,11 @@
 export const MEDALLAS_AUTOMATICAS=Object.freeze([
   'compromiso','constancia','primer-partido','primer-gol',
   'goleador-5','goleador-10','goleador-15','goleador-20',
-  'hat-trick','partidos-10','partidos-25','partidos-50','partidos-100'
+  'hat-trick','partidos-10','partidos-25','partidos-50','partidos-100',
+  'legendario-tres-hattricks','legendario-cinco-temporadas','tres-temporadas'
 ]);
 export const esMedallaAutomatica=id=>MEDALLAS_AUTOMATICAS.includes(id);
+export const esMedallaDeTrayectoria=id=>['legendario-tres-hattricks','legendario-cinco-temporadas','tres-temporadas'].includes(id);
 
 // Se reciben actas verificadas por el servidor, no totales del cliente.
 // Un acta contradictoria se descarta; una convocatoria sola no acredita participación.
@@ -24,7 +26,9 @@ export function hitosAutomaticosActas(registros,temporada){
   const agregar=(medallaId,motivo)=>resultado.push({medallaId,motivo});
   if(partidos.length)agregar('primer-partido','Participación oficial acreditada mediante acta FFCV en la temporada '+temporada+'.');
   for(const n of [1,5,10,15,20])if(goles>=n)agregar(n===1?'primer-gol':'goleador-'+n,n===1?'Ha marcado su primer gol oficial con el C.D. Rafael Altamira en la temporada '+temporada+'.':'Ha alcanzado '+n+' goles oficiales con el C.D. Rafael Altamira en la temporada '+temporada+'.');
-  if(propias.some(e=>e.goles>=3))agregar('hat-trick','Tres o más goles propios en un mismo partido oficial, acreditados mediante acta FFCV.');
+  const triples=propias.filter(e=>e.goles>=3).length;
+  if(triples>=1)agregar('hat-trick','Tres o más goles propios en un mismo partido oficial, acreditados mediante acta FFCV.');
+  if(triples>=3)agregar('legendario-tres-hattricks','Tres hat-tricks en tres partidos oficiales diferentes de la temporada, acreditados por actas FFCV.');
   // Umbrales conservadores: únicamente partidos confirmados de la temporada.
   // El historial incompleto de campañas anteriores nunca se rellena con supuestos.
   for(const n of [10,25,50,100])if(partidos.length>=n)agregar('partidos-'+n,n+' partidos realmente disputados y acreditados mediante actas FFCV en la temporada '+temporada+'.');
