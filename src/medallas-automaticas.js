@@ -1,7 +1,7 @@
 // Política común del formulario y del servidor. Los premios de valoración humana
 // no se infieren de estadísticas. Los reconocimientos históricos no se modifican.
 export const MEDALLAS_AUTOMATICAS=Object.freeze([
-  'compromiso','constancia','primer-partido','primer-gol',
+  'compromiso','constancia','siempre-presente','primer-partido','primer-gol',
   'goleador-5','goleador-10','goleador-15','goleador-20',
   'hat-trick','porteria-cero','partidos-10','partidos-25','partidos-50','partidos-100',
   'legendario-tres-hattricks','legendario-cinco-temporadas','legendario-debut-gol','tres-temporadas',
