@@ -71,3 +71,30 @@ test('la galería conserva el cálculo solo hasta guardar o retirar la medalla',
   const retirada={...m,id:'guardada',archivado:true};
   assert.deepEqual(conservarPendientes([m],{...datos,automaticas:[retirada]},cat),[retirada]);
 });
+
+test('acta firmada con metadatos completos permite reconocer las cinco competiciones sin calendario compartido',()=>{
+  const casos=[
+    ['Campionat Benjamí Futsal Escolar','Grup 4','Benjamín ♂'],
+    ['Campionat Aleví Futsal Escolar','Grup 4','Alevín ♂'],
+    ['2ª Juvenil Futsal','Grupo 3','Juvenil ♂'],
+    ['Lliga Promoció Valenta Futsal','Grup 2','Promoción Valenta ♀'],
+    ['V La Nostra Copa Valenta Futsal','Grup 2','Copa Valenta ♀']
+  ];
+  for(const [competicion,grupo,categoria] of casos){
+    const evidencia=firmar({...datos,metadatos:{competicion,grupo,fecha:'12/10/2026',jornada:'2',temporada:'2026/27'}});
+    const p=partidosParaPremios([], [evidencia],clave);
+    assert.equal(p.length,1,categoria);assert.equal(p[0].categoria,categoria);assert.equal(p[0].rival,'Rival');
+  }
+});
+test('sin calendario exige firma, categoría, grupo, fecha y equipos verificables; no reemplaza contradicciones',()=>{
+  const d={...datos,metadatos:{competicion:'Lliga Promoció Valenta Futsal',grupo:'Grup 2',fecha:'12/10/2026',jornada:'2',temporada:'2026/27'}};
+  for(const entrada of [
+    {...firmar(d),firma:'0'.repeat(64)},
+    firmar({...d,metadatos:{...d.metadatos,grupo:'Grup 8'}}),
+    firmar({...d,metadatos:{...d.metadatos,competicion:''}}),
+    firmar({...d,metadatos:{...d.metadatos,fecha:'12/10/2025'}}),
+    firmar({...d,equiposOficiales:{local:'Otro club',visitante:'Rival'}})
+  ])assert.deepEqual(partidosParaPremios([], [entrada],clave),[]);
+  assert.equal(partidosParaPremios([], [firmar(d),firmar({...d,metadatos:{...d.metadatos,fecha:'13/10/2026'}})],clave).length,0);
+  assert.equal(partidosParaPremios([{data:()=>({...base,resultado:'3-0'})}], [firmar(d)],clave).length,1);
+});
