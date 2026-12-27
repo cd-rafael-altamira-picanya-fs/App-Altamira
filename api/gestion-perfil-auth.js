@@ -61,6 +61,18 @@ function clearSessionCookie(res) {
 function validPassword(value) {
   return typeof value === 'string' && value.length >= 8 && value.length <= 128;
 }
+// La auditoría conserva un respaldo de servidor sin bloquear indefinidamente el acceso.
+async function registrarAuditoria(db, evento) {
+  let reloj;
+  try {
+    await Promise.race([
+      db.collection('auditoria_seguridad').add({ ...evento, createdAt: FieldValue.serverTimestamp() }),
+      new Promise((_, reject) => { reloj = setTimeout(() => reject(new Error('AUDITORIA_TIMEOUT')), 2500); })
+    ]);
+  } catch {
+    console.warn('gestion-auditoria-respaldo', JSON.stringify({...evento, createdAt: new Date().toISOString()}));
+  } finally { clearTimeout(reloj); }
+}
 export default async function handler(req, res) {
   protegerRespuestaApi(res);
   if(!solicitudMutacionPermitida(req))return res.status(403).json({error:'Solicitud desde un origen no autorizado.'});
@@ -139,21 +151,11 @@ export default async function handler(req, res) {
       if (!snap.exists || !snap.data()?.inicializado) return res.status(409).json({ error: 'Aún no se han configurado las contraseñas. Empieza desde Directiva.' });
       const record = snap.data()?.credenciales?.[profileId];
       if (!validPassword(password) || !verifyPassword(password, record)) {
-        await db.collection('auditoria_seguridad').add({ actorUid:decoded.uid, actorProfileId:profileId, actorRole:PROFILES[profileId].rol, action:'fallo_acceso_gestion', resource:'gestion_seguridad', resourceId:profileId, createdAt:FieldValue.serverTimestamp() });
+        await registrarAuditoria(db, { actorUid:decoded.uid, actorProfileId:profileId, actorRole:PROFILES[profileId].rol, action:'fallo_acceso_gestion', resource:'gestion_seguridad', resourceId:profileId });
         return res.status(401).json({ error: 'La contraseña individual no es correcta.' });
       }
       console.info('gestion-login: clave-validada');
-      // Registrar el acceso en el log protegido del servidor si Firestore no responde.
-      const eventoAuditoria = { actorUid: decoded.uid, actorProfileId: profileId, actorRole: PROFILES[profileId].rol, action: 'inicio_sesion_gestion', resource: 'gestion_seguridad', resourceId: profileId };
-      let relojAuditoria;
-      try {
-        await Promise.race([
-          db.collection('auditoria_seguridad').add({ ...eventoAuditoria, createdAt: FieldValue.serverTimestamp() }),
-          new Promise((_, reject) => { relojAuditoria = setTimeout(() => reject(new Error('AUDITORIA_TIMEOUT')), 2500); })
-        ]);
-      } catch {
-        console.warn('gestion-auditoria-respaldo', JSON.stringify({...eventoAuditoria, createdAt: new Date().toISOString()}));
-      } finally { clearTimeout(relojAuditoria); }
+      await registrarAuditoria(db, { actorUid: decoded.uid, actorProfileId: profileId, actorRole: PROFILES[profileId].rol, action: 'inicio_sesion_gestion', resource: 'gestion_seguridad', resourceId: profileId });
       console.info('gestion-login: auditoria-completada');
       setSessionCookie(res, makeSession(profileId, decoded.uid, record.sessionVersion || 0));
       return res.status(200).json({ ok: true, profileId, nombre: PROFILES[profileId].nombre, rol: PROFILES[profileId].rol, mustChangePassword: Boolean(record.mustChangePassword) });
@@ -184,7 +186,7 @@ export default async function handler(req, res) {
       });
       if (nextVersion === null) return res.status(401).json({error:'Contraseña incorrecta o sesión revocada.'});
       setSessionCookie(res, makeSession(session.profileId, decoded.uid, nextVersion));
-      await db.collection('auditoria_seguridad').add({ actorUid: decoded.uid, actorProfileId: session.profileId, actorRole: session.rol, action: 'cambio_contrasena_gestion', resource: 'gestion_seguridad', resourceId: session.profileId, createdAt: FieldValue.serverTimestamp() });
+      await registrarAuditoria(db, { actorUid: decoded.uid, actorProfileId: session.profileId, actorRole: session.rol, action: 'cambio_contrasena_gestion', resource: 'gestion_seguridad', resourceId: session.profileId });
       return res.status(200).json({ ok: true, mustChangePassword: false });
     }
     if (action === 'audit-list') {
@@ -215,7 +217,7 @@ export default async function handler(req, res) {
       if (!token) return res.status(401).json({ ok: false });
       const decoded = await auth.verifyIdToken(token, true);
       const session = readSession(req);
-      if (!session || !(await sessionIsCurrent(db, session)) || session.uid !== decoded.uid || decoded.email_verified !== true ||
+      if (!session || session.uid !== decoded.uid || decoded.email_verified !== true ||
           String(decoded.email || '').toLowerCase() !== 'texterdgc@gmail.com') return res.status(401).json({ ok: false });
       const record = (await db.collection('gestion_seguridad').doc('perfiles').get()).data()?.credenciales?.[session.profileId];
       if (!record || (record.sessionVersion || 0) !== (session.sessionVersion || 0)) return res.status(401).json({ok:false});
@@ -256,13 +258,16 @@ export default async function handler(req, res) {
     }
     if (action === 'logout') {
       const session = readSession(req);
-      if (session) await db.collection('auditoria_seguridad').add({ actorUid:session.uid, actorProfileId:session.profileId, actorRole:session.rol, action:'cerrar_sesion_gestion', resource:'gestion_seguridad', resourceId:session.profileId, createdAt:FieldValue.serverTimestamp() });
       clearSessionCookie(res);
+      if (session) await registrarAuditoria(db, { actorUid:session.uid, actorProfileId:session.profileId, actorRole:session.rol, action:'cerrar_sesion_gestion', resource:'gestion_seguridad', resourceId:session.profileId });
       return res.status(200).json({ ok: true });
     }
     return res.status(400).json({ error: 'Acción no válida.' });
   } catch (error) {
     if (error?.message === 'BOOTSTRAP_ALREADY_DONE') return res.status(409).json({ error: 'Las contraseñas iniciales ya se han generado. No se pueden volver a mostrar.' });
+    if (['auth/id-token-expired','auth/id-token-revoked','auth/invalid-id-token','auth/user-disabled','auth/user-not-found'].includes(error?.code)) {
+      return res.status(401).json({ error: 'La sesión de Firebase ha caducado o ya no es válida. Vuelve a identificarte.' });
+    }
     console.error('gestion-perfil-auth:', codigoErrorSeguro(error));
     return res.status(500).json({ error: 'No se pudo completar la operación de seguridad.' });
   }
