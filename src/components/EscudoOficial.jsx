@@ -6,8 +6,10 @@ function ImagenEscudo({ fuentes, nombre, size, iniciales }) {
   const src=fuentes[indice];
   const propio=src==='/escudo.png';
   const estilo={width:size,height:size,flexShrink:0,objectFit:'contain',borderRadius:'50%',clipPath:'circle(49.5% at 50% 50%)'};
+  const alzira=!propio && /\balzira\b/i.test(nombre||'');
+  const estiloImagen=alzira?{...estilo,backgroundColor:'#ffffff',padding:Math.max(2,Math.round(size*0.12)),boxSizing:'border-box'}:estilo;
   return src
-    ? <img className={propio?'altamira-escudo-circular':'altamira-escudo-rival'} src={src} alt={'Escudo de '+(nombre||'equipo')} width={size} height={size} style={estilo} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={()=>setIndice(actual=>actual+1)}/>
+    ? <img className={propio?'altamira-escudo-circular':'altamira-escudo-rival'} src={src} alt={'Escudo de '+(nombre||'equipo')} width={size} height={size} style={estiloImagen} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={()=>setIndice(actual=>actual+1)}/>
     : <span className="altamira-escudo-pendiente" role="img" aria-label={'Escudo no disponible: '+(nombre||'equipo')} title={nombre} style={{...estilo,display:'inline-grid',placeItems:'center',fontWeight:750,fontSize:size/3}}>{iniciales}</span>;
 }
 export default function EscudoOficial({ equipo, codigoEquipo, escudoOficial, size=44 }) {
