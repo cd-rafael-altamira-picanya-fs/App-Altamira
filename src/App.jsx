@@ -7647,11 +7647,20 @@ export default function App() {
       if (cancelado) return;
       try {
         const token = usuario ? await usuario.getIdToken() : '';
-        const response = token ? await fetch('/api/gestion-perfil-auth', {
+        const consultarEstado = () => fetch('/api/gestion-perfil-auth', {
           method: 'POST', credentials: 'same-origin', cache: 'no-store',
+          signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(12000) : undefined,
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
           body: JSON.stringify({ action: 'status' })
-        }) : null;
+        });
+        let response = null;
+        if (token) {
+          try { response = await consultarEstado(); } catch { /* Reintento único, solo de lectura. */ }
+          if ((!response || response.status >= 500) && !cancelado && !controlAusencia.caducada() && auth.currentUser?.uid === usuario.uid) {
+            response = await consultarEstado();
+          }
+          if (!response || response.status >= 500) throw new Error('Comprobación de sesión no disponible.');
+        }
         const data = response?.ok ? await response.json() : null;
         if (cancelado || controlAusencia.caducada()) return;
         if (data?.ok && perfil?.gestionProfileId && data.profileId === perfil.gestionProfileId) {
@@ -7753,6 +7762,8 @@ export default function App() {
   const [selectorPerfilesJugador, setSelectorPerfilesJugador] = useState(null);
   const [perfilGestionPendiente, setPerfilGestionPendiente] = useState(null);
   const [claveGestionInput, setClaveGestionInput] = useState('');
+  const accesoGestionEnCursoRef = useRef(false);
+  const [accesoGestionEnCurso, setAccesoGestionEnCurso] = useState(false);
   const [errorGestionAuth, setErrorGestionAuth] = useState('');
   const [credencialesInicialesGestion, setCredencialesInicialesGestion] = useState(null);
   const [claveActualGestion, setClaveActualGestion] = useState('');
@@ -9608,12 +9619,13 @@ export default function App() {
         const respuestaPerfiles = await fetch('/api/historial-jugadores?tipo=mis-perfiles', {
           headers: { Authorization: 'Bearer ' + await credencial.user.getIdToken() },
           cache: 'no-store',
-          signal: AbortSignal.timeout(15000)
+          signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(15000) : undefined
         });
         if (!respuestaPerfiles.ok) throw new Error('No se pudo consultar la ficha autorizada.');
         const datosPerfiles = await respuestaPerfiles.json();
-        if (revision !== revisionSesionRef.current) return;
-        const perfilesCorreo = deduplicarPerfilesLista(Array.isArray(datosPerfiles.perfiles) ? datosPerfiles.perfiles : []).filter(item => item.authUid === credencial.user.uid && item.rol === 'Jugador');
+        if (revision !== revisionSesionRef.current || auth.currentUser?.uid !== credencial.user.uid) return;
+        if (!Array.isArray(datosPerfiles.perfiles)) throw new Error('Respuesta de fichas no válida.');
+        const perfilesCorreo = deduplicarPerfilesLista(datosPerfiles.perfiles).filter(item => item.authUid === credencial.user.uid && item.rol === 'Jugador');
         if (!perfilesCorreo.length) {
           await signOut(auth);
           prepararFormularioRegistroNuevo();
@@ -12011,7 +12023,10 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                 <p style={{fontSize:13,opacity:.8}}>Introduce tu contraseña personal para acceder a este perfil.</p>
                 <div style={{marginTop:12,marginBottom:12,borderRadius:12,overflow:'hidden'}}><PasswordInput value={claveGestionInput} onChange={e=>setClaveGestionInput(e.target.value)} autoComplete="current-password" placeholder="Contraseña individual" style={{width:'100%',padding:12,borderRadius:12,border:'1px solid #a9bfd9'}} /></div>
                 {errorGestionAuth && <p role="alert" style={{color:'#d9534f',fontSize:13}}>{errorGestionAuth}</p>}
-                <button type="button" className="btn-primary" style={{width:'100%',border:'2px solid #CAAA35'}} onClick={async()=>{
+                <button type="button" className="btn-primary" disabled={accesoGestionEnCurso} aria-busy={accesoGestionEnCurso} style={{width:'100%',border:'2px solid #CAAA35'}} onClick={async()=>{
+                  if (accesoGestionEnCursoRef.current) return;
+                  accesoGestionEnCursoRef.current = true;
+                  setAccesoGestionEnCurso(true);
                   try {
                     setErrorGestionAuth('');
                     const ids = {'jose lazaro lopez':'directiva','dani lazaro':'dani','sergio lazaro':'sergio'};
@@ -12024,7 +12039,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                     const usuario = auth.currentUser;
                     if (!usuario || usuario.uid !== selectorPerfilesGestion?.uid || String(usuario.email || '').trim().toLowerCase() !== 'texterdgc@gmail.com') { setErrorGestionAuth('La cuenta del club ha cambiado. Vuelve a iniciar sesión.'); return; }
                     const firebaseToken = await usuario.getIdToken();
-                    const response = await fetch('/api/gestion-perfil-auth',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','Authorization':'Bearer '+firebaseToken},body:JSON.stringify({action:'login',profileId,password:claveGestionInput})});
+                    const response = await fetch('/api/gestion-perfil-auth',{method:'POST',credentials:'same-origin',cache:'no-store',signal:typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(20000) : undefined,headers:{'Content-Type':'application/json','Authorization':'Bearer '+firebaseToken},body:JSON.stringify({action:'login',profileId,password:claveGestionInput})});
                     const data = await response.json().catch(()=>null);
                     if(!response.ok || !data?.ok) {
                       setErrorGestionAuth(typeof data?.error === 'string' ? data.error : 'No se pudo validar el acceso (HTTP '+response.status+').');
@@ -12043,10 +12058,11 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                     setCorreoPendienteVerificacion(''); setPinLoginInput(''); setSelectorPerfilesGestion(null); setPerfilGestionPendiente(null); setClaveGestionInput('');
                     setForzarCambioClaveGestion(Boolean(data.mustChangePassword));
                     if(!data.mustChangePassword) irAAvisosAlEntrar();
-                  } catch(err) { setErrorGestionAuth(err?.code === 'auth/network-request-failed' || err instanceof TypeError ? 'No se pudo conectar. Comprueba tu conexión e inténtalo de nuevo.' : 'No se pudo comprobar la sesión de Firebase. Vuelve al selector e inténtalo de nuevo.'); }
-                }}>Entrar</button>
+                  } catch(err) { setErrorGestionAuth(err?.name === 'TimeoutError' || err?.name === 'AbortError' ? 'El servidor tarda demasiado en responder. Vuelve a pulsar Entrar.' : err?.code === 'auth/network-request-failed' || err instanceof TypeError ? 'No se pudo conectar. Comprueba tu conexión e inténtalo de nuevo.' : 'No se pudo comprobar la sesión de Firebase. Vuelve al selector e inténtalo de nuevo.'); }
+                  finally { accesoGestionEnCursoRef.current = false; setAccesoGestionEnCurso(false); }
+                }}>{accesoGestionEnCurso ? 'Entrando…' : 'Entrar'}</button>
                 {String(perfilGestionPendiente.nombre||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes('jose') && (
-                  <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:10}} onClick={async()=>{
+                  <button type="button" className="btn-rsvp" disabled={accesoGestionEnCurso} style={{width:'100%',marginTop:10}} onClick={async()=>{
                     try {
                       setErrorGestionAuth('');
                       const token=await auth.currentUser?.getIdToken();
@@ -12057,7 +12073,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                     } catch(err) { setErrorGestionAuth('No se pudo configurar.'); }
                   }}>Generar las tres contraseñas iniciales</button>
                 )}
-                <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:10}} onClick={()=>{setPerfilGestionPendiente(null);setClaveGestionInput('');setErrorGestionAuth('');}}>Volver al selector</button>
+                <button type="button" className="btn-rsvp" disabled={accesoGestionEnCurso} style={{width:'100%',marginTop:10}} onClick={()=>{setPerfilGestionPendiente(null);setClaveGestionInput('');setErrorGestionAuth('');}}>Volver al selector</button>
               </div>
             </div>
           )}
