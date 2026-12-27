@@ -1930,8 +1930,23 @@ export default async function handler(req, res) {
           categoria: jugador.categoria, temporada: temporadaActual,
           ultimaFecha: new Date().toISOString()
         };
-        for(const h of hitosAutomaticosActas([...evidencias].filter(([acta])=>!repetidas.has(acta)).map(([,e])=>e),temporadaActual)){
+        const actasJugador=[...evidencias].filter(([acta])=>!repetidas.has(acta)).map(([,e])=>e).filter(Boolean);
+        for(const h of hitosAutomaticosActas(actasJugador,temporadaActual)){
           if(crearAutomatica(grupo,h.medallaId,h.motivo,h)&&/^(primer-gol|goleador-\d+)$/.test(h.medallaId))nuevasGoles++;
+        }
+        // El debut real nunca se infiere del primer partido disponible.
+        // Si un responsable ya lo validó expresamente, el gol de ese día sí se comprueba automáticamente.
+        const primerasActas=actasJugador.filter(e=>e.participacion==='confirmada'||e.participacion!=='no_disputada'&&Number.isSafeInteger(e.goles)&&e.goles>0).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+        const primera=primerasActas[0];
+        if(primera&&primera.temporada===temporadaActual&&primera.goles>0&&primerasActas.filter(e=>e.fecha===primera.fecha).length===1){
+          const debuts=medallasSnap.docs.map(doc=>doc.data()).filter(m=>String(m.jugadorId||'')===jugador.id&&m.medallaId==='debut'&&m.temporada===primera.temporada&&m.origen==='manual'&&m.concedidoPorPerfil&&!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false);
+          const literal=new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(primera.fecha+'T12:00:00Z'));
+          const coincideDebut=m=>{
+            if(m.fechaPartido)return fechaReto(m.fechaPartido)===primera.fecha;
+            const texto=String(m.motivo||'').trim().toLowerCase().replace(/^(lunes|martes|miércoles|jueves|viernes|sábado|domingo),?\s+/u,'');
+            return texto.startsWith(literal)&&!/^\d/.test(texto.slice(literal.length));
+          };
+          if(debuts.length===1&&coincideDebut(debuts[0]))crearAutomatica(grupo,'legendario-debut-gol','Debut validado por un responsable del club y gol propio acreditado en su acta oficial.',{alcance:'partido',periodo:primera.acta,codActa:primera.acta,fechaPartido:primera.fecha,rival:primera.rival,jornada:primera.jornada});
         }
       }
 
