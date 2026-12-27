@@ -7578,6 +7578,7 @@ export default function App() {
     if (!vigente()) return;
     const consultar = action => fetch('/api/gestion-perfil-auth', {
       method: 'POST', credentials: 'same-origin', cache: 'no-store',
+      signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(15000) : undefined,
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
       body: JSON.stringify({ action })
     });
@@ -9556,7 +9557,8 @@ export default function App() {
 
   const handleIniciarSesion = async (e) => {
     e.preventDefault();
-    if (cierreEnCursoRef.current || accesoEnCursoRef.current) return;
+    if (cierreEnCursoRef.current) { mostrarAlerta('Se está cerrando la sesión anterior. Espera unos segundos y vuelve a pulsar Entrar.'); return; }
+    if (accesoEnCursoRef.current) { mostrarAlerta('Ya hay un acceso en curso. Espera a que termine.'); return; }
     const revision = revisionSesionRef.current;
     const idRaw = identificadorLoginInput.trim();
     const idIntroducido = idRaw.toLowerCase();
@@ -9636,7 +9638,7 @@ export default function App() {
             'auth/too-many-requests': 'Se han realizado demasiados intentos. Espera un poco y vuelve a probar.',
             'auth/network-request-failed': 'No hay conexión. Comprueba internet e inténtalo de nuevo.'
           };
-          mostrarAlerta(mensajes[error?.code] || 'No se pudo iniciar sesión con Firebase. Comprueba tus datos e inténtalo de nuevo.');
+          mostrarAlerta(mensajes[error?.code] || (error?.name === 'TimeoutError' ? 'El servidor tarda demasiado en responder. Vuelve a pulsar Entrar.' : 'No se pudo completar el acceso. Comprueba la conexión e inténtalo de nuevo.'));
           return;
         }
         // La cuenta compartida tampoco puede usar el acceso antiguo por PIN.
