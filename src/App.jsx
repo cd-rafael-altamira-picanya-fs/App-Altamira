@@ -13959,44 +13959,19 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             <div id="premios-navegacion-superior" tabIndex={-1} style={{outline:'none'}}/>
             <div className="section-header club-themed-header" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
               <h2 className="section-title"><Award size={20}/> Premios y medallas</h2>
-              {vistaPremios==='premios-gestion' && gestionPremiosVisible && (
-                <button type="button" className="btn-primary" onClick={() => setMostrarFormularioMedalla(v => !v)}>
-                  <Award size={16}/> {mostrarFormularioMedalla ? 'Cerrar' : 'Conceder medalla'}
-                </button>
-              )}
             </div>
             {vistaPremios!=='inicio'&&<div className="premios-no-print" style={{margin:'10px 0',display:'grid',gap:8}}>
               <button type="button" className="premios-menu-accion" onClick={()=>abrirVistaPremios('inicio')}>← Volver a Hall of Fame</button>
               <h3 style={{color:'#f4d36a',background:'#132744',borderRadius:8,padding:'6px 8px',margin:'4px 0',textAlign:'center',overflowWrap:'anywhere'}}>{titulosVistaPremios[vistaPremios]}</h3>
             </div>}
-            <React.Suspense fallback={<IndicadorCarga texto="Cargando Hall of Fame…"/>}>
-              {['inicio','premios-misiones','premios-familia'].includes(vistaPremios)&&<PremiosHallOfFame temporada={medallasDatos.temporadaActual} vista={vistaPremios} onNavegar={abrirVistaPremios} puedeGestionar={gestionPremiosVisible}/>}
-              {vistaPremios==='premios-colectivos'&&<TarjetasColectivasCompartibles temporada={medallasDatos.temporadaActual}/>}
-              {vistaPremios==='premios-colectivos'&&<PremiosColectivos resultados={resultadosFfcv} temporada={medallasDatos.temporadaActual} puedePrepararArenga={Boolean(puedePublicarAvisos)} puedeGestionarRetos={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))} plantillaRetos={plantilla} partidosRetos={partidosEstadisticos}/>}
-              {vistaPremios==='premios-gestion'&&gestionPremiosVisible&&<VidaAltamira key={String(perfil.gestionProfileId)+'-'+medallasDatos.temporadaActual} temporadaActual={medallasDatos.temporadaActual} gestion plantilla={plantilla} partidos={partidosLista}/>}
-            </React.Suspense>
-
-            {vistaPremios==='premios-palmares'&&<React.Suspense fallback={<IndicadorCarga texto="Cargando palmarés…"/>}><PalmaresAltamira key={medallasDatos.temporadaActual+'-'+String(perfil?.gestionProfileId||'jugador')} temporadaActual={medallasDatos.temporadaActual} puedeGestionar={gestionPremiosVisible}/></React.Suspense>}
-
-            {vistaPremios==='premios-gestion' && gestionPremiosVisible && !medallasCargando && <div className="card" style={{padding:14,marginTop:12,background:'#102b55',color:'#fff'}}>
-              <strong style={{color:'#f4d36a'}}>Resumen de reconocimientos cargados</strong>
-              <p>Registros de reconocimientos: {medallasDatos.registros.length} · Logros automáticos: {medallasDatos.automaticas.length} · Jugadores en Hall of Fame: {medallasDatos.salonFama.length}</p>
-              <small>Recuento de las listas recibidas; no suma premios ni acredita títulos oficiales.</small>
-              <h4 style={{color:'#f4d36a'}}>Memoria anual · reconocimientos</h4>
-              {(() => {
-                const temporadas=new Map();
-                for(const m of [...medallasDatos.registros,...medallasDatos.automaticas]){
-                  const temporada=String(m.temporada||'Sin temporada');
-                  const total=temporadas.get(temporada)||{activos:0,retirados:0};
-                  total[m.archivado?'retirados':'activos']++;
-                  temporadas.set(temporada,total);
-                }
-                return temporadas.size?[...temporadas.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([temporada,total])=><p key={temporada}><strong>{temporada}</strong> · Registros activos: {total.activos} · Archivados: {total.retirados}</p>):<p>No hay reconocimientos cargados.</p>;
-              })()}
-              <small>Memoria parcial de las listas cargadas, no balance deportivo ni económico anual.</small>
+            {vistaPremios==='premios-gestion' && gestionPremiosVisible && <div className="premios-no-print" style={{margin:'10px 0 14px',display:'grid',gap:8}}>
+              <button type="button" className="btn-primary" aria-expanded={mostrarFormularioMedalla} aria-controls={mostrarFormularioMedalla?'gestion-conceder-medalla':undefined} onClick={()=>setMostrarFormularioMedalla(v=>!v)} style={{width:'100%',minHeight:44,display:'flex',alignItems:'center',justifyContent:'center',gap:8}}>
+                <Award size={18} aria-hidden="true"/> {mostrarFormularioMedalla?'Cerrar formulario':'Conceder medalla'}
+              </button>
+              {medallasError&&<p role="status" aria-live="polite" style={{color:'#fff',background:'#102747',border:'1px solid #d4af37',borderRadius:10,padding:10,margin:0}}>{medallasError}</p>}
             </div>}
             {vistaPremios==='premios-gestion' && mostrarFormularioMedalla && gestionPremiosVisible && (
-              <form className="card directiva-area-form medallas-conceder-form" onSubmit={concederMedallaManual} style={{padding:14,marginTop:12}}>
+              <form id="gestion-conceder-medalla" className="card directiva-area-form medallas-conceder-form" onSubmit={concederMedallaManual} style={{padding:14,marginTop:12}}>
                 <style>{`.medallas-conceder-form > strong,.medallas-conceder-form label,.medallas-conceder-form .medallas-temporada-ayuda{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}.medallas-conceder-form .club-select-trigger,.medallas-conceder-form .club-select-trigger span,.medallas-conceder-form .club-select-placeholder{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}.medallas-conceder-form .club-select-option{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}`}</style>
                 <strong style={{color:"#ffffff",WebkitTextFillColor:"#ffffff"}}>Conceder reconocimiento manual</strong>
                 <label style={{color:"#ffffff",WebkitTextFillColor:"#ffffff"}}>Jugador o jugadora
@@ -14033,6 +14008,33 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 </div>
               </form>
             )}
+            <React.Suspense fallback={<IndicadorCarga texto="Cargando Hall of Fame…"/>}>
+              {['inicio','premios-misiones','premios-familia'].includes(vistaPremios)&&<PremiosHallOfFame temporada={medallasDatos.temporadaActual} vista={vistaPremios} onNavegar={abrirVistaPremios} puedeGestionar={gestionPremiosVisible}/>}
+              {vistaPremios==='premios-colectivos'&&<TarjetasColectivasCompartibles temporada={medallasDatos.temporadaActual}/>}
+              {vistaPremios==='premios-colectivos'&&<PremiosColectivos resultados={resultadosFfcv} temporada={medallasDatos.temporadaActual} puedePrepararArenga={Boolean(puedePublicarAvisos)} puedeGestionarRetos={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))} plantillaRetos={plantilla} partidosRetos={partidosEstadisticos}/>}
+              {vistaPremios==='premios-gestion'&&gestionPremiosVisible&&<VidaAltamira key={String(perfil.gestionProfileId)+'-'+medallasDatos.temporadaActual} temporadaActual={medallasDatos.temporadaActual} gestion plantilla={plantilla} partidos={partidosLista}/>}
+            </React.Suspense>
+
+            {vistaPremios==='premios-palmares'&&<React.Suspense fallback={<IndicadorCarga texto="Cargando palmarés…"/>}><PalmaresAltamira key={medallasDatos.temporadaActual+'-'+String(perfil?.gestionProfileId||'jugador')} temporadaActual={medallasDatos.temporadaActual} puedeGestionar={gestionPremiosVisible}/></React.Suspense>}
+
+            {vistaPremios==='premios-gestion' && gestionPremiosVisible && !medallasCargando && <div className="card" style={{padding:14,marginTop:12,background:'#102b55',color:'#fff'}}>
+              <strong style={{color:'#f4d36a'}}>Resumen de reconocimientos cargados</strong>
+              <p>Registros de reconocimientos: {medallasDatos.registros.length} · Logros automáticos: {medallasDatos.automaticas.length} · Jugadores en Hall of Fame: {medallasDatos.salonFama.length}</p>
+              <small>Recuento de las listas recibidas; no suma premios ni acredita títulos oficiales.</small>
+              <h4 style={{color:'#f4d36a'}}>Memoria anual · reconocimientos</h4>
+              {(() => {
+                const temporadas=new Map();
+                for(const m of [...medallasDatos.registros,...medallasDatos.automaticas]){
+                  const temporada=String(m.temporada||'Sin temporada');
+                  const total=temporadas.get(temporada)||{activos:0,retirados:0};
+                  total[m.archivado?'retirados':'activos']++;
+                  temporadas.set(temporada,total);
+                }
+                return temporadas.size?[...temporadas.entries()].sort((a,b)=>b[0].localeCompare(a[0])).map(([temporada,total])=><p key={temporada}><strong>{temporada}</strong> · Registros activos: {total.activos} · Archivados: {total.retirados}</p>):<p>No hay reconocimientos cargados.</p>;
+              })()}
+              <small>Memoria parcial de las listas cargadas, no balance deportivo ni económico anual.</small>
+            </div>}
+
 
 {['premios-reconocimientos','premios-gala','premios-fichas','premios-distinciones','premios-gestion'].includes(vistaPremios) && <>
             <div className="subtabs section-switcher" style={{marginTop:12}}>
@@ -14175,7 +14177,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             })()}
 
 </>}
-            {premiosRequierenDatos && medallasError && <p role="status" style={{color:'#000000',background:'#ffffff',border:'1px solid rgba(202,170,53,.45)',borderRadius:9,padding:'9px 11px',fontWeight:700,marginTop:10}}>{medallasError}</p>}
+            {premiosRequierenDatos && vistaPremios!=='premios-gestion' && medallasError && <p role="status" style={{color:'#000000',background:'#ffffff',border:'1px solid rgba(202,170,53,.45)',borderRadius:9,padding:'9px 11px',fontWeight:700,marginTop:10}}>{medallasError}</p>}
 {['premios-fichas','premios-reconocimientos','premios-gala','premios-gestion'].includes(vistaPremios) && <>
             <div id="premios-fichas" data-hall-destino tabIndex={-1}>
               {vistaPremios==='premios-fichas'&&jugadorDiplomasSeleccionado&&<div><p>Diplomas de {jugadorDiplomasSeleccionado.nombre}</p><button type="button" className="btn-rsvp" onClick={()=>setJugadorDiplomasSeleccionado(null)}>Ver todos los jugadores</button></div>}
