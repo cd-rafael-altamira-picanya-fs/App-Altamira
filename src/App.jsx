@@ -7652,7 +7652,7 @@ export default function App() {
   useEffect(() => {
     if (!sesionIniciada) return undefined;
 
-    const pestañasDeslizables = ['inicio', 'partidos', 'plantilla', 'avisos', 'perfil', 'liga', 'resultados-liga'];
+    const pestañasDeslizables = ['inicio', 'avisos', 'partidos', 'liga', 'plantilla', 'perfil'];
     let inicioX = 0;
     let inicioY = 0;
     let objetivoInicio = null;
