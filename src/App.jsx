@@ -6260,7 +6260,7 @@ const PABELLONES = [
 
 const ENTRENOS = [
   {
-    sede: 'Colegio Baladre',
+    sede: 'Polideportivo',
     grupos: [
       {
         dias: 'Martes y jueves',
@@ -14920,15 +14920,15 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
 
                 <div className="info-card-title training-main-title">Días y horas de entrenamientos</div>
                 {ENTRENOS.map((sede) => (
-                  <div key={sede.sede} className={`card training-location-card${['Colegio Baladre', 'Polideportivo · Pista semicubierta'].includes(sede.sede) ? ' training-location-black' : ''}`}>
+                  <div key={sede.sede} className={`card training-location-card${['Polideportivo', 'Polideportivo · Pista semicubierta'].includes(sede.sede) ? ' training-location-black' : ''}`}>
                     <div className="training-location-title">{sede.sede}</div>
                     {sede.grupos.map((grupo) => (
                       <div key={grupo.dias} className="training-day-group">
-                        <div className="training-day-title" style={(sede.sede === 'Colegio Baladre' || sede.sede === 'Polideportivo · Pista semicubierta') ? { color: '#000000' } : undefined}>{grupo.dias}</div>
+                        <div className="training-day-title" style={(sede.sede === 'Polideportivo' || sede.sede === 'Polideportivo · Pista semicubierta') ? { color: '#000000' } : undefined}>{grupo.dias}</div>
                         {grupo.sesiones.map((sesion) => (
                           <div key={sesion.categoria} className="training-session">
-                            <span className="training-session-time" style={(sede.sede === 'Colegio Baladre' || sede.sede === 'Polideportivo · Pista semicubierta') ? { color: '#000000' } : undefined}>{sesion.horario}</span>
-                            <span className="training-session-category" style={(sede.sede === 'Colegio Baladre' || sede.sede === 'Polideportivo · Pista semicubierta') ? { color: '#000000' } : undefined}>{sesion.categoria}</span>
+                            <span className="training-session-time" style={(sede.sede === 'Polideportivo' || sede.sede === 'Polideportivo · Pista semicubierta') ? { color: '#000000' } : undefined}>{sesion.horario}</span>
+                            <span className="training-session-category" style={(sede.sede === 'Polideportivo' || sede.sede === 'Polideportivo · Pista semicubierta') ? { color: '#000000' } : undefined}>{sesion.categoria}</span>
                           </div>
                         ))}
                       </div>
