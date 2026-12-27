@@ -13930,7 +13930,16 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               @media screen {
                 .premios-navegacion{min-width:0}
                 .premios-navegacion .medallas-galeria-tarjeta{min-width:0;overflow-wrap:break-word}
-                .premios-navegacion .medallas-galeria-tarjeta{height:auto!important;align-self:start}
+                .premios-navegacion .medallas-galeria-tarjeta{height:auto!important;min-height:0!important;align-self:stretch}
+                html body #root .premios-navegacion .medallas-galeria-grid{grid-auto-rows:auto!important;align-items:stretch}
+                html body #root .premios-navegacion .medallas-galeria-tarjeta.medallas-galeria-tarjeta{min-height:0!important;height:auto!important;gap:4px}
+                html body #root .premios-navegacion .medallas-galeria-tarjeta .medallas-galeria-motivo{white-space:pre-line;overflow-wrap:break-word;line-height:1.45;font-size:.85rem!important;font-weight:400!important}
+                html body #root .premios-navegacion .medallas-galeria-tarjeta :is(.medallas-galeria-categoria,.medallas-galeria-concesion){font-size:.8rem!important;line-height:1.4}
+                html body #root .premios-navegacion .medallas-galeria-tarjeta details[data-ficha-deportiva]:not([open])>summary{font-size:.9rem!important;line-height:1.3;padding:8px 0!important;min-height:44px}
+                html body #root .premios-navegacion .medallas-galeria-tarjeta .medallas-galeria-retirar{background:#842b38!important;border:1px solid #eea2a9!important;color:#fff!important;-webkit-text-fill-color:#fff!important;opacity:1!important;min-height:44px;font-weight:700}
+                html body #root .premios-navegacion .medallas-conceder-accion{background:#d4af37!important;border:1px solid #f4d36a!important;color:#102747!important;-webkit-text-fill-color:#102747!important;font-weight:800;border-radius:10px}
+                html body #root .premios-navegacion .medallas-conceder-accion svg{color:#102747!important;stroke:#102747!important}
+                html body #root .premios-navegacion :is(.medallas-conceder-accion,.medallas-galeria-retirar):focus-visible{outline:2px solid #f4d36a;outline-offset:3px}
                 .premios-navegacion .medallas-galeria-tarjeta:has(details[data-ficha-deportiva][open]){grid-column:1 / -1;width:100%;max-width:100%;min-width:0}
                 .premios-navegacion .medallas-galeria-tarjeta .ficha-deportiva-premium{overflow-wrap:break-word!important;word-break:normal}
                 @media(max-width:600px){.premios-navegacion .medallas-galeria-tarjeta .ficha-datos-premium{grid-template-columns:1fr!important}.premios-navegacion .medallas-galeria-tarjeta .ficha-deportiva-premium p{overflow-wrap:break-word!important;word-break:normal!important}}
@@ -13965,7 +13974,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               <h3 style={{color:'#f4d36a',background:'#132744',borderRadius:8,padding:'6px 8px',margin:'4px 0',textAlign:'center',overflowWrap:'anywhere'}}>{titulosVistaPremios[vistaPremios]}</h3>
             </div>}
             {vistaPremios==='premios-gestion' && gestionPremiosVisible && <div className="premios-no-print" style={{margin:'10px 0 14px',display:'grid',gap:8}}>
-              <button type="button" className="btn-primary" aria-expanded={mostrarFormularioMedalla} aria-controls={mostrarFormularioMedalla?'gestion-conceder-medalla':undefined} onClick={()=>setMostrarFormularioMedalla(v=>!v)} style={{width:'100%',minHeight:44,display:'flex',alignItems:'center',justifyContent:'center',gap:8}}>
+              <button type="button" className="btn-primary medallas-conceder-accion" aria-expanded={mostrarFormularioMedalla} aria-controls={mostrarFormularioMedalla?'gestion-conceder-medalla':undefined} onClick={()=>setMostrarFormularioMedalla(v=>!v)} style={{width:'100%',minHeight:44,display:'flex',alignItems:'center',justifyContent:'center',gap:8}}>
                 <Award size={18} aria-hidden="true"/> {mostrarFormularioMedalla?'Cerrar formulario':'Conceder medalla'}
               </button>
               {medallasError&&<p role="status" aria-live="polite" style={{color:'#fff',background:'#102747',border:'1px solid #d4af37',borderRadius:10,padding:10,margin:0}}>{medallasError}</p>}
@@ -14318,10 +14327,10 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 (medallasCategoria==='todo' || normalizarCategoria(m.categoria)===normalizarCategoria(medallasCategoria))
               ).sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')));
               return lista.length ? (
-                <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 145px),1fr))',gridAutoRows:'1fr',alignItems:'stretch',gap:9}}>
+                <div className="medallas-galeria-grid" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 145px),1fr))',gridAutoRows:'auto',alignItems:'stretch',gap:9}}>
                   {lista.map(m=>{
                     const info=CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId)||{nombre:m.titulo||'Reconocimiento',icono:'🏅',familia:'Especial'};
-                    return <article key={m.id} className="card medallas-galeria-tarjeta" onClick={abrirFichaDesdeTarjeta} style={{padding:11,border:'1px solid rgba(202,170,53,.45)',background:'#ffffff',color:'#000000',display:'flex',flexDirection:'column',height:'100%',alignSelf:'stretch',margin:0,boxSizing:'border-box'}}>
+                    return <article key={m.id} className="card medallas-galeria-tarjeta" onClick={abrirFichaDesdeTarjeta} style={{padding:11,border:'1px solid rgba(202,170,53,.45)',background:'#ffffff',color:'#000000',display:'flex',flexDirection:'column',height:'auto',alignSelf:'stretch',margin:0,boxSizing:'border-box'}}>
                       <div className="medallas-galeria-icono" style={{fontSize:30,textAlign:'center'}}><MedallaCertificable premio={m} info={info} nombre={m.jugadorNombre||m.nombre} categoria={m.categoria} style={{fontSize:30,border:0,padding:4}}/></div>
                       {(['partidos-10','partidos-25','partidos-50','partidos-100'].includes(m.medallaId)) && <span style={{alignSelf:'center',fontSize:9,fontWeight:900,letterSpacing:.5,padding:'3px 8px',borderRadius:20,background:m.medallaId==='partidos-10'?'#9a5b32':m.medallaId==='partidos-25'?'#64748b':m.medallaId==='partidos-50'?'#b7791f':'#334155',color:'#fff'}}>{m.medallaId==='partidos-10'?'BRONCE':m.medallaId==='partidos-25'?'PLATA':m.medallaId==='partidos-50'?'ORO':'PLATINO'}</span>}
                       <div className="medallas-galeria-texto medallas-galeria-titulo" style={{textAlign:'center',fontWeight:900,marginTop:4}}>{info.nombre}</div>
@@ -14333,7 +14342,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       })()}
 
                       <div className="medallas-galeria-texto medallas-galeria-categoria" style={{textAlign:'center',fontSize:10,marginTop:3}}>{m.categoria} · {m.temporada}</div>
-                      {m.motivo && <p className="medallas-galeria-texto medallas-galeria-motivo" style={{fontSize:11,margin:'8px 0',textAlign:'center'}}>{m.motivo}</p>}
+                      {m.motivo && <p className="medallas-galeria-texto medallas-galeria-motivo" style={{fontSize:11,margin:'8px 0',textAlign:'center'}}>{String(m.motivo).replace(/(\bJornada\s+\d+)(?=\p{L})/gu,'$1\n').replace(/\s+-\s+(?=(?:Dorsal:|Posición en la alineación:|Titular\b|Suplente\b|⚽))/gu,'\n')}</p>}
                       <div className="medallas-galeria-texto medallas-galeria-concesion" style={{fontSize:10,textAlign:'center'}}>{m.soloLectura&&m.premioPersistido===false?'Pendiente de guardar':m.origen==='automatico'?'Conseguida automáticamente':'Concedida por '+(m.concedidoPor||'Entrenador/Directiva')}</div>
                       {m.origen!=='automatico' && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && <button type="button" className="btn-danger medallas-galeria-retirar" style={{width:'100%',marginTop:'auto',paddingTop:8,display:'flex',alignItems:'center',justifyContent:'center',textAlign:'center',flexShrink:0}} onClick={()=>revocarMedallaManual(m)}>Retirar</button>}
                     </article>;
