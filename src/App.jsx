@@ -12009,7 +12009,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
               <div className="card" style={{width:'100%',maxWidth:420,padding:22,border:'1px solid rgba(202,170,53,.7)'}}>
                 <h2 id="gestion-auth-title" style={{marginTop:0}}>Acceso individual · {perfilGestionPendiente.nombre}</h2>
                 <p style={{fontSize:13,opacity:.8}}>Introduce tu contraseña personal para acceder a este perfil.</p>
-                <PasswordInput value={claveGestionInput} onChange={e=>setClaveGestionInput(e.target.value)} autoComplete="current-password" placeholder="Contraseña individual" style={{width:'100%',padding:12,marginBottom:10}} />
+                <div style={{marginTop:12,marginBottom:12,borderRadius:12,overflow:'hidden'}}><PasswordInput value={claveGestionInput} onChange={e=>setClaveGestionInput(e.target.value)} autoComplete="current-password" placeholder="Contraseña individual" style={{width:'100%',padding:12,borderRadius:12,border:'1px solid #a9bfd9'}} /></div>
                 {errorGestionAuth && <p role="alert" style={{color:'#d9534f',fontSize:13}}>{errorGestionAuth}</p>}
                 <button type="button" className="btn-primary" style={{width:'100%',border:'2px solid #CAAA35'}} onClick={async()=>{
                   try {
