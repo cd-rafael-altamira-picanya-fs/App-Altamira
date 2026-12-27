@@ -3,7 +3,7 @@
 export const MEDALLAS_AUTOMATICAS=Object.freeze([
   'compromiso','constancia','primer-partido','primer-gol',
   'goleador-5','goleador-10','goleador-15','goleador-20',
-  'hat-trick','partidos-10','partidos-25','partidos-50','partidos-100',
+  'hat-trick','porteria-cero','partidos-10','partidos-25','partidos-50','partidos-100',
   'legendario-tres-hattricks','legendario-cinco-temporadas','tres-temporadas'
 ]);
 export const esMedallaAutomatica=id=>MEDALLAS_AUTOMATICAS.includes(id);
@@ -15,7 +15,7 @@ export function hitosAutomaticosActas(registros,temporada){
   const vistos=new Map(),conflictos=new Set();
   for(const e of registros||[]){
     if(!e||!/^\d{1,20}$/.test(String(e.acta||''))||!/^20\d{2}\/\d{2}$/.test(String(e.temporada||''))||e.temporada<'2026/27'||e.temporada>temporada)continue;
-    const k=String(e.acta),firma=JSON.stringify([e.temporada,e.fecha,e.gf,e.gc,e.participacion,e.goles]);
+    const k=String(e.acta),firma=JSON.stringify([e.temporada,e.fecha,e.gf,e.gc,e.participacion,e.goles,e.porteroConfirmado===true]);
     if(vistos.has(k)&&vistos.get(k).firma!==firma)conflictos.add(k);
     else vistos.set(k,{e,firma});
   }
@@ -28,6 +28,7 @@ export function hitosAutomaticosActas(registros,temporada){
   const agregar=(medallaId,motivo)=>resultado.push({medallaId,motivo});
   if(partidos.length)agregar('primer-partido','Participación oficial acreditada mediante acta FFCV en la temporada '+temporada+'.');
   for(const n of [1,5,10,15,20])if(goles>=n)agregar(n===1?'primer-gol':'goleador-'+n,n===1?'Ha marcado su primer gol oficial con el C.D. Rafael Altamira en la temporada '+temporada+'.':'Ha alcanzado '+n+' goles oficiales con el C.D. Rafael Altamira en la temporada '+temporada+'.');
+  if(filas.some(e=>e.porteroConfirmado===true&&e.gc===0&&e.participacion==='confirmada'))agregar('porteria-cero','Participación acreditada como portero/a en un partido oficial en el que el equipo no recibió goles.');
   const triples=propias.filter(e=>e.goles>=3).length;
   if(triples>=1)agregar('hat-trick','Tres o más goles propios en un mismo partido oficial, acreditados mediante acta FFCV.');
   if(triples>=3)agregar('legendario-tres-hattricks','Tres hat-tricks en tres partidos oficiales diferentes de la temporada, acreditados por actas FFCV.');
