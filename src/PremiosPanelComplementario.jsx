@@ -1244,7 +1244,9 @@ export default function PremiosPanelComplementario({
         <div className="premios-estado-sincronizacion" style={{padding:10,borderRadius:9,background:'#f1f5f9',fontSize:11,color:'#111827'}}>
           <strong>Último cálculo automático registrado en este dispositivo:</strong>
           <div style={{marginTop:4}}>{ultimaActualizacion ? formatoFecha(ultimaActualizacion) + ' · ' + (fechaSegura(ultimaActualizacion)?.toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}) || '') : 'Todavía no consta una fecha local de cálculo.'}</div>
-          <div style={{marginTop:5,color:'#64748b'}}>Premios leídos: {premiosTodos.length} · Automáticos: {automaticas.length} · Manuales: {registros.length}</div>
+          <div style={{marginTop:8,color:'#64748b'}}>Reconocimientos activos en la selección: {activos.length}</div>
+          <div style={{marginTop:4,color:'#64748b'}}>Automáticos: {activos.filter(p=>p.origen==='automatico').length} · Manuales: {activos.filter(p=>p.origen!=='automatico').length}</div>
+          {premiosTodos.length!==activos.length&&<div style={{marginTop:6,color:'#64748b'}}>Registros recibidos sin aplicar los filtros: {premiosTodos.length} (incluye otras categorías, temporadas o estados, si los hay).</div>}
         </div>
       </section>
 
@@ -1333,7 +1335,8 @@ export default function PremiosPanelComplementario({
               <span style={{fontSize:19}}>{info.icono}</span>
               <div style={{minWidth:0,flex:1}}>
                 <strong style={{fontSize:11,display:'block'}}><span className="premios-historial-nombre">{p.jugadorNombre || p.nombre || 'Jugador/a'}</span> · {info.nombre}</strong>
-                <span style={{fontSize:10,color:'#64748b'}}>{p.categoria || 'Sin categoría'} · {p.temporada || 'Temporada no indicada'} · {formatoFecha(p.archivado ? p.retiradoEn || p.fecha : p.fecha)}</span>
+                <span style={{fontSize:10,color:'#64748b'}}>{p.categoria || 'Sin categoría'} · {p.temporada || 'Temporada no indicada'}</span>
+                <span style={{display:'block',fontSize:10,marginTop:3,color:'#64748b'}}>{p.archivado?'Retirado el: ':p.origen==='manual'?'Concedido el: ':'Fecha del reconocimiento: '}{formatoFecha(p.archivado ? p.retiradoEn || p.fecha : p.fecha)}</span>
                 {p.motivo && <span style={{display:'block',fontSize:10,color:'#475569',marginTop:2}}>{p.motivo}</span>}
                 {p.archivado && <span style={{display:'block',fontSize:10,color:'#991b1b',fontWeight:700}}>RETIRADO{p.retiradoPor ? ' · ' + p.retiradoPor : ''}</span>}
                 {p.archivado === true && p.origen === 'manual' && onEliminarRetirado && <button type="button" disabled={eliminandoRetirado} onKeyDown={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();onEliminarRetirado(p);}} style={{display:'block',marginTop:8,padding:'8px 12px',border:'1px solid #ef4444',borderRadius:8,background:'#b91c1c',color:'#fff',fontSize:12,fontWeight:700}}>🗑️ Eliminar definitivamente</button>}
