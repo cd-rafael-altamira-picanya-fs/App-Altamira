@@ -1,6 +1,6 @@
 import {comprobarReconocimiento} from '../server/comprobar-reconocimiento.js';
 import {CONMEMORACIONES} from '../src/conmemoraciones.js';
-import {esMedallaAutomatica,hitosAutomaticosActas} from '../src/medallas-automaticas.js';
+import {esMedallaAutomatica,esMedallaDeTrayectoria,hitosAutomaticosActas} from '../src/medallas-automaticas.js';
 import {partidosParaPremios,candidatosActa,nombreUnicoActas} from '../server/actas-premios-ffcv.js';
 import {resolverIdentidadJugador} from '../src/identidad-jugador.js';
 import { proyectoAltaPruebas, prepararAltaJugador, guardarAltaJugador } from '../server/alta-jugador.js';
@@ -1567,7 +1567,7 @@ export default async function handler(req, res) {
       // Identidad estable independiente de la cuenta; no se escribe en Firestore desde esta consulta.
       for(const m of reconocimientos){
         m.playerKey=playerKey;
-        m.id='auto-ffcv-'+createHash('sha256').update(JSON.stringify([playerKey,temporada,m.medallaId])).digest('hex').slice(0,32);
+        m.id='auto-ffcv-'+createHash('sha256').update(JSON.stringify([playerKey,esMedallaDeTrayectoria(m.medallaId)?'trayectoria':temporada,m.medallaId])).digest('hex').slice(0,32);
       }
       // Recuperar reconocimientos existentes por identidad deportiva, sin consultar la galería.
       const guardados=await db.collection('medallas_jugadores').where('playerKey','==',playerKey).limit(201).get();
@@ -1575,7 +1575,7 @@ export default async function handler(req, res) {
       const porHito=new Map();
       for(const doc of [...guardados.docs].sort((a,b)=>a.id.localeCompare(b.id))){
         const p=doc.data();
-        if(p.temporada!==temporada)continue;
+        if(p.temporada!==temporada&&!esMedallaDeTrayectoria(p.medallaId))continue;
         if(typeof p.medallaId!=='string'||!p.medallaId.trim())continue;
         const previo=porHito.get(p.medallaId);
         const oculto=p.archivado||p.retirado||p.privado||p.visible===false;
@@ -1589,13 +1589,13 @@ export default async function handler(req, res) {
         nuevas=await db.runTransaction(async tx=>{
           const actuales=await tx.get(db.collection('medallas_jugadores').where('playerKey','==',playerKey).limit(201));
           if(actuales.size>200)throw Error('Demasiados reconocimientos para esta identidad deportiva.');
-          const existentes=new Set(actuales.docs.map(doc=>doc.data()).filter(p=>p.temporada===temporada).map(p=>p.medallaId));
+          const existentes=new Set(actuales.docs.map(doc=>doc.data()).filter(p=>p.temporada===temporada||esMedallaDeTrayectoria(p.medallaId)).map(p=>p.medallaId));
           const candidatos=reconocimientos.filter(m=>!existentes.has(m.medallaId));
           const idsActuales=new Map();
-          for(const doc of [...actuales.docs].sort((a,b)=>a.id.localeCompare(b.id))){const p=doc.data();if(p.temporada===temporada&&!idsActuales.has(p.medallaId))idsActuales.set(p.medallaId,{id:doc.id,origen:p.origen||'manual'});}
+          for(const doc of [...actuales.docs].sort((a,b)=>a.id.localeCompare(b.id))){const p=doc.data();if((p.temporada===temporada||esMedallaDeTrayectoria(p.medallaId))&&!idsActuales.has(p.medallaId))idsActuales.set(p.medallaId,{id:doc.id,origen:p.origen||'manual'});}
           const refs=candidatos.map(m=>db.collection('medallas_jugadores').doc(m.id));
           const docs=await Promise.all(refs.map(ref=>tx.get(ref)));
-          const ocultos=new Set(actuales.docs.map(doc=>doc.data()).filter(p=>p.temporada===temporada&&(p.archivado||p.retirado||p.privado||p.visible===false)).map(p=>p.medallaId));
+          const ocultos=new Set(actuales.docs.map(doc=>doc.data()).filter(p=>(p.temporada===temporada||esMedallaDeTrayectoria(p.medallaId))&&(p.archivado||p.retirado||p.privado||p.visible===false)).map(p=>p.medallaId));
           disponibles=reconocimientos.filter(m=>!ocultos.has(m.medallaId)).map(m=>({...m,id:idsActuales.get(m.medallaId)?.id||m.id,origen:idsActuales.get(m.medallaId)?.origen||m.origen}));
           let total=0;
           candidatos.forEach((m,i)=>{
@@ -1647,7 +1647,7 @@ export default async function handler(req, res) {
       if (objetivo && !claveObjetivo) return res.status(404).json({error:'Jugador no vinculado a la plantilla.'});
       const [asistenciasSnap, medallasSnap] = await Promise.all([
         objetivo ? db.collection('asistencias_sesiones').where('playerKey','==',claveObjetivo).select('playerKey','sessionId','fecha','estado','tipo').limit(5001).get() : db.collection('asistencias_sesiones').orderBy('fecha','desc').limit(5001).get(),
-        db.collection('medallas_jugadores').select('jugadorId','playerKey','jugadorNombre','nombre','categoria','dorsal','temporada','medallaId','fecha','motivo','origen','archivado','retirado','privado','visible','concedidoPor').limit(2001).get()
+        db.collection('medallas_jugadores').select('jugadorId','playerKey','jugadorNombre','nombre','categoria','dorsal','temporada','medallaId','fecha','motivo','origen','archivado','retirado','privado','visible','concedidoPor','concedidoPorPerfil').limit(2001).get()
       ]);
       await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'actualizar_medallas_automaticas', resource:'medallas_jugadores', resourceId:objetivo || 'calculo' });
       if (asistenciasSnap.size > 5000 || medallasSnap.size > 2000 || plantillaSnap.size > 1000) {
@@ -1737,8 +1737,8 @@ export default async function handler(req, res) {
       }
       for (const doc of medallasSnap.docs) {
         const premio = doc.data() || {};
-        const temporada = String(premio.temporada || '');
         const medallaId = String(premio.medallaId || '');
+        const temporada = esMedallaDeTrayectoria(medallaId)?'trayectoria':String(premio.temporada || '');
         // Compatibilidad con medallas antiguas: antes las de asistencia guardaban
         // solo playerKey y las de goles guardaban jugadorId.
         const porId = jugadoresPorId.get(String(premio.jugadorId || ''));
@@ -1761,7 +1761,7 @@ export default async function handler(req, res) {
         const p = doc.data() || {};
         if (objetivo && p.jugadorId && String(p.jugadorId)!==objetivo && jugadoresPorId.has(String(p.jugadorId))) return '';
         if (objetivo && categoriaConvocatoria(p.categoria)!==categoriaHistoricaObjetivo) return '';
-        return identidadHistoricaPremio(p.jugadorNombre || p.nombre, p.categoria, p.temporada, p.medallaId);
+        return identidadHistoricaPremio(p.jugadorNombre || p.nombre, p.categoria, esMedallaDeTrayectoria(p.medallaId)?'trayectoria':p.temporada, p.medallaId);
       }).filter(Boolean));
       const nuevas = [];
       let nuevasGoles = 0;
@@ -1770,14 +1770,15 @@ export default async function handler(req, res) {
         if (objetivo && String(grupo.jugadorId || '') !== objetivo) return false;
         const identidad = String(grupo.jugadorId || grupo.playerKey || '');
         if (!identidad || !grupo.temporada) return false;
-        const clavePremio = [identidad, grupo.temporada, medallaId].join('::');
+        const alcanceTemporada=esMedallaDeTrayectoria(medallaId)?'trayectoria':grupo.temporada;
+        const clavePremio = [identidad, alcanceTemporada, medallaId].join('::');
         const clavePlayer = grupo.playerKey
-          ? [String(grupo.playerKey), grupo.temporada, medallaId].join('::') : '';
+          ? [String(grupo.playerKey), alcanceTemporada, medallaId].join('::') : '';
         if (premiosPorJugador.has(clavePremio) || (clavePlayer && premiosPorJugador.has(clavePlayer))) return false;
-        const claveHistorica = identidadHistoricaPremio(grupo.nombre, grupo.categoria, grupo.temporada, medallaId);
+        const claveHistorica = identidadHistoricaPremio(grupo.nombre, grupo.categoria, alcanceTemporada, medallaId);
         if (claveHistorica && premiosHistoricos.has(claveHistorica)) return false;
         const sinCuenta=!grupo.jugadorId;
-        const hash = createHash('sha256').update(sinCuenta?JSON.stringify([identidad,grupo.temporada,medallaId]):[identidad, grupo.temporada, medallaId].join(':')).digest('hex').slice(0, 32);
+        const hash = createHash('sha256').update(sinCuenta?JSON.stringify([identidad,alcanceTemporada,medallaId]):[identidad, alcanceTemporada, medallaId].join(':')).digest('hex').slice(0, 32);
         const id = (sinCuenta?'auto-ffcv-':'auto-') + hash;
         if (existentes.has(id)) return false;
         existentes.add(id);
@@ -1814,6 +1815,22 @@ export default async function handler(req, res) {
       const temporadaActual = now.getUTCMonth() >= 6
         ? year + '/' + String(year + 1).slice(-2)
         : (year - 1) + '/' + String(year).slice(-2);
+      // Las temporadas completas necesitan validación humana; alcanzar los umbrales
+      // de trayectoria a partir de esas validaciones ya no requiere otra concesión manual.
+      const temporadasValidadas=new Map();
+      for(const doc of medallasSnap.docs){
+        const m=doc.data()||{},id=String(m.jugadorId||'');
+        if(!jugadoresPorId.has(id)||m.medallaId!=='temporada-completada'||m.origen!=='manual'||!m.concedidoPorPerfil||m.archivado||m.retirado||m.privado||m.visible===false||!temporadaValidaReto(m.temporada)||m.temporada>temporadaActual)continue;
+        if(!temporadasValidadas.has(id))temporadasValidadas.set(id,new Set());
+        temporadasValidadas.get(id).add(m.temporada);
+      }
+      for(const [id,temporadas] of temporadasValidadas){
+        const j=jugadoresPorId.get(id);
+        if(!jugadoresPorClave.get(j.clave)||objetivo&&id!==objetivo)continue;
+        const grupo={jugadorId:id,playerKey:j.clave,nombre:j.nombre,categoria:j.categoria,temporada:temporadaActual,ultimaFecha:now.toISOString()};
+        if(temporadas.size>=3)crearAutomatica(grupo,'tres-temporadas','Tres temporadas distintas completadas y validadas por los responsables del club.');
+        if(temporadas.size>=5)crearAutomatica(grupo,'legendario-cinco-temporadas','Cinco temporadas distintas completadas y validadas por los responsables del club.');
+      }
       const jugadoresGolesUnicos = new Set();
       const resumenGolesValidado = [];
       for (const item of (Array.isArray(golesJugadores) ? golesJugadores : [])) {
