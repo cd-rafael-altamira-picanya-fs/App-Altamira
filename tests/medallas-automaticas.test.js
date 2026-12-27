@@ -4,7 +4,7 @@ import {hitosAutomaticosActas,hitosAutomaticosAsistencia,esMedallaAutomatica,esM
 const t='2026/27';
 const fila=(acta,goles,participacion='confirmada',extra={})=>({acta:String(acta),temporada:t,fecha:'2026-10-03',gf:6,gc:2,participacion,goles,...extra});
 const ids=(filas,temporada=t)=>hitosAutomaticosActas(filas,temporada).map(h=>h.medallaId);
-test('los goles y el hat-trick se calculan con actas únicas',()=>assert.deepEqual(ids([fila(1,3),fila(1,3),fila(2,2)]),['primer-partido','debut','legendario-debut-gol','primer-gol','goleador-5','hat-trick']));
+test('los goles y el hat-trick se calculan con actas únicas',()=>assert.deepEqual(ids([fila(1,3),fila(1,3),fila(2,2,'confirmada',{fecha:'2026-10-04'})]),['primer-partido','debut','legendario-debut-gol','primer-gol','goleador-5','hat-trick']));
 test('un conflicto en acta y una convocatoria sin participación no conceden premios',()=>assert.deepEqual(ids([fila(1,3),fila(1,2),fila(2,0,'no_consta')]),[]));
 test('los goles de una participación excluida no se contabilizan',()=>assert.deepEqual(ids([fila(1,5,'no_disputada')]),[]));
 test('diez partidos distintos desbloquean Bronce',()=>assert(ids(Array.from({length:10},(_,i)=>fila(i+1,0))).includes('partidos-10')));
