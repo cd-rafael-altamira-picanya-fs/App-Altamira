@@ -8278,12 +8278,13 @@ export default function App() {
     </div>
   );
 
-  const cargarEventosClub = useCallback(async () => {
+  const agendaCargadaSesion = useRef('');
+  const cargarEventosClub = useCallback(async (opciones) => {
     if (!auth.currentUser) {
       setErrorEventosClub('Inicia sesión con tu cuenta verificada para consultar los eventos del club.');
       return;
     }
-    setCargandoEventosClub(true);
+    if (!opciones?.silencioso) setCargandoEventosClub(true);
     setErrorEventosClub('');
     try {
       const token = await auth.currentUser.getIdToken();
@@ -8323,7 +8324,12 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (tab === 'partidos' && partidosSubtab === 'calendario' && sesionIniciada) cargarEventosClub();
+    if (!sesionIniciada) { agendaCargadaSesion.current = ''; return; }
+    const uid = auth.currentUser?.uid;
+    if (uid && tab === 'partidos' && partidosSubtab === 'calendario' && agendaCargadaSesion.current !== uid) {
+      agendaCargadaSesion.current = uid;
+      cargarEventosClub({ silencioso: true });
+    }
   }, [tab, partidosSubtab, sesionIniciada, cargarEventosClub]);
 
   // Mantiene sincronizados partidos, entrenamientos y eventos para los recordatorios.
