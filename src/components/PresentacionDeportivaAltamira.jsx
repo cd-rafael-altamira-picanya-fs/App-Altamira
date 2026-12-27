@@ -47,25 +47,29 @@ export function PortadaDeportivaAltamira({perfil,partidos,esEquipoClub,normaliza
   const categoria=perfil?.categoria;
   const jugador=perfil?.rol==='Jugador'&&!esGestor&&!esTecnico;
   const aceptaCategoria=p=>!jugador||Boolean(categoria)&&normalizarCategoria(p.categoria)===normalizarCategoria(categoria);
-  const siguiente=siguienteEncuentro(partidos,ahora,p=>(esEquipoClub(p.local)||esEquipoClub(p.visitante)||!p.local&&!p.visitante&&/^(local|visitante)$/i.test(String(p.condicion||'')))&&aceptaCategoria(p));
+  const aceptaPartido=p=>(esEquipoClub(p.local)||esEquipoClub(p.visitante)||!p.local&&!p.visitante&&/^(local|visitante)$/i.test(String(p.condicion||'')))&&aceptaCategoria(p);
+  const categorias=[...new Set((Array.isArray(partidos)?partidos:[]).filter(p=>p&&p.categoria&&aceptaPartido(p)).map(p=>normalizarCategoria(p.categoria)))];
+  const siguientes=categorias.map(c=>siguienteEncuentro(partidos,ahora,p=>aceptaPartido(p)&&normalizarCategoria(p.categoria)===c)).filter(Boolean).sort((a,b)=>a.orden-b.orden);
+  const carteles=siguientes.length?siguientes:[null];
   const ultimo=(Array.isArray(partidos)?partidos:[]).flatMap(p=>{
     if(!p||!aceptaCategoria(p)||!['jugado','jugados','finalizado','disputado'].includes(String(p.estado||'').trim().toLowerCase())||p.estadoFederativoEspecial||/descans|aplazad|suspendid|cancelad|anulad/i.test([p.local,p.visitante,p.rival,p.estadoFederativoOriginal].join(' ')))return [];
     if(!p.local||!p.visitante||Boolean(esEquipoClub(p.local))===Boolean(esEquipoClub(p.visitante)))return [];
     const fecha=fechaEncuentro(p.fecha),marcador=String(p.resultado||'').trim().match(/^(\d+)\s*[-–—]\s*(\d+)$/);
     return fecha&&marcador&&fecha.utc<=ahora?[{p,fecha,marcador:marcador.slice(1)}]:[];
   }).sort((a,b)=>b.fecha.utc-a.fecha.utc)[0]||null;
-  const p=siguiente?.partido;
   const nombre=String(perfil?.nombre||'').trim().split(/\s+/)[0]||'';
   const accesos=esGestor?[['gestion','Gestión del club',UsersRound],['asistencia','Asistencia',CheckCircle2],['calendario','Calendario',Calendar],['avisos','Noticias',Bell]]:esTecnico?[['asistencia','Asistencia',CheckCircle2],['plantilla','Plantilla',UsersRound],['calendario','Calendario',Calendar],['perfil','Mi perfil',User]]:[['perfil','Mi perfil',User],['plantilla','Mi equipo',Shield],['calendario','Calendario',Calendar],['avisos','Noticias',Bell]];
-  const visitante=String(p?.condicion||'').toLowerCase()==='visitante';
-  const local=p?.local||(visitante?p?.rival:nombreClub), fuera=p?.visitante||(visitante?nombreClub:p?.rival);
-  const fecha=siguiente?new Intl.DateTimeFormat('es-ES',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(siguiente.fecha.utc)):'';
   return <section className="altamira-portada-deportiva" aria-label="Resumen de inicio">
     <div className="altamira-portada-saludo portada-impacto-saludo">
       <div className="portada-impacto-saludo-texto"><p>{esGestor?'Directiva':esTecnico?'Cuerpo técnico':categoria||'Tu espacio deportivo'}</p><h3>{nombre?'Hola, '+nombre:'Bienvenido al club'}</h3><span>Un escudo. Una familia.</span></div>
       <div className="portada-impacto-saludo-emblema"><img className="altamira-escudo-circular" src="/escudo.png" alt="" width="96" height="96"/></div>
     </div>
-    <article className="altamira-cartel-encuentro">
+    {carteles.map((siguiente,i)=>{
+  const p=siguiente?.partido;
+  const visitante=String(p?.condicion||'').toLowerCase()==='visitante';
+  const local=p?.local||(visitante?p?.rival:nombreClub), fuera=p?.visitante||(visitante?nombreClub:p?.rival);
+  const fecha=siguiente?new Intl.DateTimeFormat('es-ES',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(siguiente.fecha.utc)):'';
+    return <article className="altamira-cartel-encuentro" key={p?normalizarCategoria(p.categoria):i}>
       <div className="altamira-cartel-cabecera"><span>Próximo partido{jugador?' de tu categoría':''}</span>{p&&<span className={String(p.categoria||'').includes('♀')?'signo-mujer':String(p.categoria||'').includes('♂')?'signo-hombre':''}>{p.categoria}</span>}</div>
       {!p?<div className="altamira-cartel-vacio"><Calendar size={28} aria-hidden="true"/><p>No hay próximos encuentros con fecha disponible{jugador?' para tu categoría':''}.</p><button type="button" onClick={()=>onAbrir('calendario')}>Consultar calendario <ArrowRight size={17} aria-hidden="true"/></button></div>:<>
         <div className="altamira-cartel-equipos">{[[local,'Local',p.codEquipoLocal],[fuera,'Visitante',p.codEquipoVisitante]].map(([equipo,condicion,codigoEquipo],i)=><React.Fragment key={condicion}>{i===1&&<strong className="altamira-cartel-vs">VS</strong>}<div><EscudoOficial equipo={equipo} codigoEquipo={codigoEquipo} size={72}/><strong>{equipo||'Por confirmar'}</strong><small>{condicion}</small></div></React.Fragment>)}</div>
@@ -74,7 +78,8 @@ export function PortadaDeportivaAltamira({perfil,partidos,esEquipoClub,normaliza
         <BloquesCuenta restante={restanteEncuentro(siguiente.instante,ahora)}/>
         <button type="button" onClick={()=>onPartido(p)}>Ver partido <ArrowRight size={17} aria-hidden="true"/></button>
       </>}
-    </article>
+    </article>;
+    })}
     <div className="portada-impacto-accesos"><h3>Accesos rápidos</h3><div className="altamira-accesos-rapidos">{accesos.map(([id,texto,Icono])=><button type="button" key={id} onClick={()=>onAbrir(id)}><Icono size={21} aria-hidden="true"/><span>{texto}</span>{id==='avisos'&&avisosSinLeer>0&&<small aria-label={avisosSinLeer+' avisos sin leer'}>{avisosSinLeer}</small>}</button>)}</div></div>
     {ultimo&&<article className="portada-impacto-ultimo">
       <div className="portada-impacto-ultimo-cabecera"><h3>Último resultado</h3><span>{ultimo.p.categoria}</span></div>
