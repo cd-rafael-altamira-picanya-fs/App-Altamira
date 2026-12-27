@@ -6302,7 +6302,7 @@ const ENTRENOS_VISUALES = [{
   sede: 'Polideportivo de Picanya',
   grupos: [
     { dias: 'Lunes y miércoles', sesiones: ENTRENOS[1].grupos[0].sesiones.map(x => ({...x, pista:'Pista semicubierta'})) },
-    { dias: 'Martes y jueves', sesiones: [...ENTRENOS[0].grupos[0].sesiones, ...ENTRENOS[1].grupos[2].sesiones.map(x => ({...x, pista:'Pista semicubierta'}))] }
+    { dias: 'Martes y jueves', sesiones: [...ENTRENOS[0].grupos[0].sesiones.map(x => ({...x, pista:'Pista semicubierta'})), ...ENTRENOS[1].grupos[2].sesiones.map(x => ({...x, pista:'Pista semicubierta'}))] }
   ]
 }];
 function HorariosEntrenamientosUnificados() {
