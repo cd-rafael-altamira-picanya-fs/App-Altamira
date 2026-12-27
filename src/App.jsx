@@ -14370,6 +14370,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               <ul style={{paddingLeft:18,margin:'8px 0 0',fontSize:12,lineHeight:1.6}}>
                 <li><strong>Compromiso:</strong> 10 asistencias reales registradas en una temporada.</li>
                 <li><strong>Constancia:</strong> al menos 10 sesiones registradas y un 90% de asistencia.</li>
+                <li><strong>Siempre presente:</strong> asistencia a todas las sesiones reales registradas de la temporada, con un mínimo de 10.</li>
                 <li><strong>Goles oficiales:</strong> primer gol y 5, 10, 15 o 20 goles, además del hat-trick (tres goles o más en un partido) y tres hat-tricks en partidos distintos de una temporada. Gol relámpago y gol decisivo requieren cronología oficial completa.</li>
                 <li><strong>Trayectoria:</strong> primer partido de la temporada y umbrales de 10, 25, 50 y 100 partidos acumulados en actas disponibles desde 2026/27. Solo cuentan participaciones confirmadas, no convocatorias; los cambios históricos de categoría requieren vinculación acreditada.</li>
                 <li><strong>Temporadas:</strong> «Temporada completada» requiere validación humana; las medallas de tres y cinco temporadas se consiguen automáticamente a partir de temporadas completas validadas.</li>
