@@ -7,7 +7,33 @@ import {dorsalGoleadorNormalizado,nombreGoleadorNormalizado,nombreAbreviadoCompa
 const marcador = s => String(s||'').replace(/\s/g,'').replace(/[–—:]/g,'-');
 const club = s => /\brafael\s+altamira\b/.test(String(s||'').toLowerCase());
 
-// Las copias del navegador solo completan un encuentro del calendario del servidor.
+// Solo los metadatos incluidos en una evidencia firmada pueden acreditar un
+// encuentro que todavía no está en el calendario compartido. Los grupos se
+// corresponden con la configuración oficial de la temporada 2026/27.
+const normalTexto=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s+/g,' ');
+const gruposOficiales=[
+  {competicion:/^campionat benjami futsal escolar$/,grupo:4,categoria:'Benjamín ♂'},
+  {competicion:/^campionat alevi futsal escolar$/,grupo:4,categoria:'Alevín ♂'},
+  {competicion:/^2ª juvenil futsal$/,grupo:3,categoria:'Juvenil ♂'},
+  {competicion:/^lliga promocio valenta futsal$/,grupo:2,categoria:'Promoción Valenta ♀'},
+  {competicion:/^v la nostra copa valenta futsal$/,grupo:2,categoria:'Copa Valenta ♀'}
+];
+export function partidoDesdeActaFirmada(d){
+  const m=d?.metadatos,fecha=fechaReto(m?.fecha),competicion=normalTexto(m?.competicion);
+  const grupo=/^(?:grup(?:o)?\s*)?(\d+)$/.exec(normalTexto(m?.grupo));
+  const categoria=gruposOficiales.find(c=>c.competicion.test(competicion)&&c.grupo===Number(grupo?.[1]))?.categoria;
+  const jornada=String(m?.jornada||'').trim();
+  if(!categoria||!fecha||fecha<'2026-07-01'||fecha>'2027-06-30'||!/^\d{1,2}$/.test(jornada)||Number(jornada)<1)return null;
+  if(m?.temporada&&!/^(?:temporada\s+)?2026\s*[-/]\s*(?:20)?27$/.test(normalTexto(m.temporada)))return null;
+  const local=d.equiposOficiales?.local,visitante=d.equiposOficiales?.visitante;
+  if(!local||!visitante||club(local)===club(visitante))return null;
+  const condicion=club(local)?'local':'visitante';
+  const p={codActa:String(d.codigoActa),categoria,fecha,jornada,local,visitante,condicion,rival:condicion==='local'?visitante:local,estado:'jugados',fuenteActa:'Acta oficial FFCV',resultado:d.resultado,actaLocal:d.actaLocal,actaVisitante:d.actaVisitante,goleadores:d.goleadores,goleadoresContrastadosFfcv:true,actaMarcadorConsultado:d.resultado};
+  return golesParaEstadisticas(p)?p:null;
+}
+
+// Las evidencias deben estar firmadas y coincidir con el calendario o acreditar
+// inequívocamente la competición, grupo, fecha y equipos en el acta oficial.
 export function partidosParaPremios(docs, entradas, clave) {
   const firmadas=new Map(), conflictos=new Set();
   if (clave?.length>=32 && Array.isArray(entradas) && entradas.length<=100) {
@@ -25,7 +51,8 @@ export function partidosParaPremios(docs, entradas, clave) {
       firmadas.set(id,{datos:e.datos,d});
     }
   }
-  return docs.map(doc=>{
+  const existentes=new Set(docs.map(doc=>codigoActaMeritos(doc.data())).filter(Boolean));
+  const partidos=docs.map(doc=>{
     const original=doc.data(), codActa=codigoActaMeritos(original);
     const p={...original,codActa};
     const d=firmadas.get(codActa)?.d;
@@ -41,6 +68,12 @@ export function partidosParaPremios(docs, entradas, clave) {
       goleadores:d.goleadores,goleadoresContrastadosFfcv:true,actaMarcadorConsultado:d.resultado};
     return golesParaEstadisticas(candidato)?candidato:p;
   });
+  for(const [id,{d}] of firmadas){
+    if(existentes.has(id)||conflictos.has(id))continue;
+    const p=partidoDesdeActaFirmada(d);
+    if(p)partidos.push(p);
+  }
+  return partidos;
 }
 
 export function candidatosActa(p) {
