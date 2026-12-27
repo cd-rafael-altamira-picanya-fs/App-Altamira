@@ -4,5 +4,35 @@ import MedallaCertificable from './MedallaCertificable.jsx';
 export default function AlbumReconocimientos({premios=[],catalogo=[],nombre,categoria}){
  const album=albumReconocimientos(premios);
  if(!album.length)return null;
- return <details style={{border:'1px solid #d4af37',borderRadius:12,padding:12,margin:'12px 0',background:'#102747',color:'#fff'}}><summary style={{color:'#f4d36a',fontWeight:700}}>📖 Álbum de reconocimientos</summary>{album.map(a=><section key={a.temporada}><h4>{a.temporada} · {a.premios.length} reconocimientos</h4><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(110px,1fr))',gap:8}}>{a.premios.map(p=>{const info=catalogo.find(m=>m.id===p.medallaId);return <div key={p.id} style={{textAlign:'center',border:'1px solid #d4af37',borderRadius:8,padding:8}}><MedallaCertificable premio={p} info={info} nombre={nombre} categoria={categoria} style={{fontSize:28,border:'1px solid #d4af37',borderRadius:12,padding:8,background:'#102747',boxShadow:'none',appearance:'none'}}/><div>{info?.nombre||'Reconocimiento'}</div></div>;})}</div></section>)}</details>;
+ return <details className="altamira-album-reconocimientos" style={{border:'1px solid #d4af37',borderRadius:12,padding:12,margin:'12px 0',background:'#102747',color:'#fff'}}><summary style={{color:'#f4d36a',fontWeight:700}}>📖 Álbum de reconocimientos</summary><style>{`
+ html body #root details[data-ficha-deportiva] div:has(> details.altamira-album-reconocimientos) > details {
+   box-sizing: border-box;
+   width: 100%;
+   min-width: 0;
+   border: 1px solid #d4af37 !important;
+   border-radius: 12px !important;
+   padding: 12px !important;
+   margin: 12px 0 !important;
+   background: #102747 !important;
+   color: #fff !important;
+ }
+ html body #root details[data-ficha-deportiva] div:has(> details.altamira-album-reconocimientos) > details > summary {
+   box-sizing: border-box;
+   display: list-item !important;
+   min-height: 40px;
+   padding: 8px 0 !important;
+   margin: 0 !important;
+   color: #fff !important;
+   -webkit-text-fill-color: #fff !important;
+   font-weight: 700 !important;
+   line-height: 1.4;
+   cursor: pointer;
+   overflow-wrap: anywhere;
+ }
+ html body #root details[data-ficha-deportiva] div:has(> details.altamira-album-reconocimientos) > details > summary:focus-visible {
+   outline: 2px solid #f4d36a;
+   outline-offset: 3px;
+   border-radius: 4px;
+ }
+ `}</style>{album.map(a=><section key={a.temporada}><h4>{a.temporada} · {a.premios.length} reconocimientos</h4><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(110px,1fr))',gap:8}}>{a.premios.map(p=>{const info=catalogo.find(m=>m.id===p.medallaId);return <div key={p.id} style={{textAlign:'center',border:'1px solid #d4af37',borderRadius:8,padding:8}}><MedallaCertificable premio={p} info={info} nombre={nombre} categoria={categoria} style={{fontSize:28,border:'1px solid #d4af37',borderRadius:12,padding:8,background:'#102747',boxShadow:'none',appearance:'none'}}/><div>{info?.nombre||'Reconocimiento'}</div></div>;})}</div></section>)}</details>;
 }
