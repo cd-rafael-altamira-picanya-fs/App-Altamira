@@ -271,6 +271,27 @@ export default async function handler(req, res) {
       return res.status(200).json({disponible:Boolean(proyecto),proyecto:proyecto||null});
     }
     const { auth, db } = services();
+    if (req.method === 'POST' && req.body?.action === 'visita-global') {
+      if (!proyectoAltaPruebas(process.env)) return res.status(403).json({error:'Entorno no aislado'});
+      const token=String(req.headers.authorization||'');
+      if(!token.startsWith('Bearer '))return res.status(401).json({error:'Sesión requerida'});
+      let identity;
+      try { identity=await auth.verifyIdToken(token.slice(7)); } catch { return res.status(401).json({error:'Sesión inválida'}); }
+      if(!identity.uid||!identity.email_verified||!identity.auth_time)return res.status(403).json({error:'Sesión no verificada'});
+      const ref=db.collection('estadisticas_app').doc('visitas_pruebas');
+      const key=createHash('sha256').update(identity.uid).digest('hex');
+      const marker=ref.collection('sesiones').doc(key);
+      const total=await db.runTransaction(async tx=>{
+        const [count,last]=await Promise.all([tx.get(ref),tx.get(marker)]);
+        const n=Number(count.data()?.total||0);
+        if(Number(last.data()?.authTime||0)>=identity.auth_time)return n;
+        tx.set(marker,{authTime:identity.auth_time});
+        tx.set(ref,{total:n+1},{merge:true});
+        return n+1;
+      });
+      return res.status(200).json({total});
+    }
+
 
     if (req.method === 'POST' && req.body?.action === 'registrar-ficha-jugador') {
       // La cuenta Firebase acredita el UID y el correo; no se aceptan roles,
