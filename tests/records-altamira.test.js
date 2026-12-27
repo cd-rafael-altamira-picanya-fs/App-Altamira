@@ -25,3 +25,14 @@ test('conserva empates, deduplica evidencias iguales y excluye versiones contrad
  const individual=extraer(p,jugador);
  assert.equal(resumirRecords([individual,individual],true).records.find(x=>x.id==='hat-tricks').valor,1);
 });
+
+test('las medallas aceptan suplentes inscritos en acta disputada según regla del club, sin modificar la estadística estándar',()=>{
+ const suplente={...p,actaLocal:{titulares:[],suplentes:[{nombre:jugador.nombre,dorsal:7}]},resultado:'1-0',goleadores:{local:[{nombre:'Otro Jugador',minutos:'10'}],visitante:[]}};
+ assert.equal(extraer(suplente,jugador).participacion,'no_consta');
+ const medalla=partido=>extraerEvidenciaRecord(partido,'juvenil','2026/27','2026-12-17',jugador,{contarConvocados:true});
+ assert.equal(medalla(suplente).participacion,'confirmada');
+ assert.equal(medalla({...suplente,estado:'por-jugar'}),null);
+ assert.equal(medalla({...suplente,actaLocal:{titulares:[],suplentes:[{nombre:jugador.nombre,dorsal:7,participacion:'no_disputada'}]}}).participacion,'no_disputada');
+ assert.equal(medalla({...suplente,actaLocal:{titulares:[],suplentes:[{nombre:jugador.nombre,dorsal:7,participacionEnRevision:true}]}}).participacion,'no_consta');
+ assert.equal(medalla({...suplente,actaLocal:{titulares:[],suplentes:[{nombre:jugador.nombre,dorsal:7},{nombre:jugador.nombre,dorsal:7}]}}),null);
+});
