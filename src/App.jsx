@@ -7373,7 +7373,7 @@ export default function App() {
           playerKey: obtenerClaveUnicaPerfil(jugador),
           goles: Number(jugador.actaOrigen?.goles || golesTemporada.get(String(jugador.id)) || estadisticasCarnetActas(partidosEstadisticos,plantilla,jugador.id,medallasDatos.temporadaActual)?.goles || 0)
         }))
-        .filter(item => Number.isInteger(item.goles) && item.goles >= 0);
+        .filter(item => /^[a-zA-Z0-9_-]{1,180}$/.test(item.jugadorId) && item.playerKey && item.playerKey.length<=180 && Number.isInteger(item.goles) && item.goles >= 0 && item.goles<=1000);
       const response = await fetch('/api/historial-jugadores', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
