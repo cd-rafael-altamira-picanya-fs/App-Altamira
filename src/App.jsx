@@ -179,7 +179,12 @@ function fotoGolPrivada(mapa,nombre,dorsal){
  const raw=String(dorsal??'').trim();
  if(raw&&!/^\d{1,3}$/.test(raw))return '';
  const n=nombreRankingLiga(nombre).clave;
- return mapa?.get(n+'|'+(Number(raw)>0?String(Number(raw)):''))||'';
+ const numero=Number(raw)>0?String(Number(raw)):'';
+ const exacta=mapa?.get(n+'|'+numero); if(exacta)return exacta;
+ if(!mapa||!n||!numero)return '';
+ const tokens=v=>v.split(' ').filter(Boolean).sort().join(' ');
+ const coincidencias=[...mapa.entries()].filter(([id])=>{const [nombreId,dorsalId]=id.split('|');return dorsalId===numero&&tokens(nombreId)===tokens(n);});
+ return coincidencias.length===1?coincidencias[0][1]:'';
 }
 function PanelFotosValenta({grupo='valenta'}){
   const categoria=grupo==='juvenil'?'Juvenil':grupo==='alevin'?'Alevín':grupo==='benjamin'?'Benjamín':'Valenta';
@@ -7866,7 +7871,7 @@ export default function App() {
   const revisionFotosValenta=JSON.stringify(plantilla.filter(j=>normalizarCategoria(j.categoria||'')===normalizarCategoria(categoriaPlantillaActiva)).map(j=>[j.id,j.nombre,j.dorsal,j.categoria,j.rol]));
   const fotosPlantillaValenta=useFotosValentaPlantilla(perfil,sesionIniciada&&isAdmin&&tab==='plantilla'&&vistaPlantilla==='activa'&&Boolean(grupoFotosPlantilla),revisionFotosValenta,grupoFotosPlantilla);
   const grupoGolesLiga=grupoFotosEstadisticas(categoriaActiva);
-  const grupoGolesDetalle=grupoFotosEstadisticas(partidoSeleccionadoDetalle?.categoria||categoriaActiva);
+  const grupoGolesDetalle=grupoFotosEstadisticas(partidoSeleccionadoDetalle?.categoria)||grupoFotosEstadisticas(categoriaActiva);
   const revisionFotosGoles=JSON.stringify(plantilla.map(j=>[j.id,j.nombre,j.dorsal,j.categoria,j.rol]));
   const fotosGolesLiga=useFotosValentaPlantilla(perfil,sesionIniciada&&isAdmin&&tab==='liga'&&['goles','top3'].includes(ligaSubtab)&&!partidoSeleccionadoDetalle,revisionFotosGoles,grupoGolesLiga,'goles');
   const fotosGolesDetalle=useFotosValentaPlantilla(perfil,sesionIniciada&&isAdmin&&Boolean(partidoSeleccionadoDetalle),revisionFotosGoles,grupoGolesDetalle,'goles');
