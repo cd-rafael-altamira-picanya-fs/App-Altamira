@@ -1781,12 +1781,27 @@ export default async function handler(req, res) {
         return identidadHistoricaPremio(p.jugadorNombre || p.nombre, p.categoria, esMedallaDeTrayectoria(p.medallaId)?'trayectoria':p.temporada, claveMedallaPeriodo(p));
       }).filter(Boolean));
       const nuevas = [];
+      const metadatosHitos=new Map();
+      const completarHitoExistente=(grupo,medallaId,detalle)=>{
+        if(!['primer-partido','debut'].includes(medallaId)||!detalle.fechaPartido)return;
+        for(const doc of medallasSnap.docs){
+          const m=doc.data()||{},id=String(m.jugadorId||'');
+          if(m.medallaId!==medallaId||m.temporada!==(detalle.temporada||grupo.temporada)||m.archivado||m.retirado||m.privado||m.visible===false)continue;
+          if(id?(!grupo.jugadorId||id!==grupo.jugadorId):(!grupo.playerKey||m.playerKey!==grupo.playerKey))continue;
+          if(m.fechaPartido&&fechaReto(m.fechaPartido)!==detalle.fechaPartido)continue;
+          // No sustituir fechas o rivales previamente acreditados ni alterar el autor o la fecha de concesión.
+          const datos={};
+          for(const k of ['alcance','periodo','codActa','fechaPartido','rival','jornada'])if(!m[k]&&detalle[k])datos[k]=detalle[k];
+          if(Object.keys(datos).length)metadatosHitos.set(doc.id,{ref:doc.ref,datos});
+        }
+      };
       let nuevasGoles = 0;
       let golesOficialesObjetivo = null;
       const crearAutomatica = (grupo, medallaId, motivo, detalle={}) => {
         if (objetivo && String(grupo.jugadorId || '') !== objetivo) return false;
         const identidad = String(grupo.jugadorId || grupo.playerKey || '');
         if (!identidad || !grupo.temporada) return false;
+        completarHitoExistente(grupo,medallaId,detalle);
         const temporadaPremio=detalle.temporada||grupo.temporada;
         const alcanceTemporada=esMedallaDeTrayectoria(medallaId)?'trayectoria':temporadaPremio;
         const tipoPremio=claveMedallaPeriodo({medallaId,...detalle});
@@ -1955,6 +1970,13 @@ export default async function handler(req, res) {
         }
       }
 
+      // Completar solo datos deportivos ausentes de los hitos ya guardados.
+      const completar=[...metadatosHitos.values()];
+      for(let inicio=0;inicio<completar.length;inicio+=450){
+        const batch=db.batch();
+        for(const {ref,datos} of completar.slice(inicio,inicio+450))batch.update(ref,datos);
+        await batch.commit();
+      }
       // batch.create evita sobrescribir un reconocimiento preexistente ante concurrencia.
       for (let inicio = 0; inicio < nuevas.length; inicio += 450) {
         const batch = db.batch();
@@ -1971,7 +1993,7 @@ export default async function handler(req, res) {
           ...medallasSnap.docs.filter(d=>{
             const p=d.data()||{};
             return p.jugadorId ? String(p.jugadorId)===objetivo : vinculosFederativos.get(d.id)?.id===objetivo||Boolean(claveObjetivo&&String(p.playerKey||'')===claveObjetivo);
-          }).map(d=>({...d.data(),id:d.id,jugadorId:objetivo})),
+          }).map(d=>({...d.data(),...(metadatosHitos.get(d.id)?.datos||{}),id:d.id,jugadorId:objetivo})),
           ...nuevas.map(({creadoEn,...premio})=>premio)
         ]} : {}),
         totalCalculadas: grupos.size, jugadoresGolesCalculados: jugadoresGolesUnicos.size
