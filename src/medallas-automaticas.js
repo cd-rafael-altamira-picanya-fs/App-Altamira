@@ -7,21 +7,23 @@ export const MEDALLAS_AUTOMATICAS=Object.freeze([
   'legendario-tres-hattricks','legendario-cinco-temporadas','tres-temporadas'
 ]);
 export const esMedallaAutomatica=id=>MEDALLAS_AUTOMATICAS.includes(id);
-export const esMedallaDeTrayectoria=id=>['legendario-tres-hattricks','legendario-cinco-temporadas','tres-temporadas'].includes(id);
+export const esMedallaDeTrayectoria=id=>['partidos-10','partidos-25','partidos-50','partidos-100','legendario-tres-hattricks','legendario-cinco-temporadas','tres-temporadas'].includes(id);
 
 // Se reciben actas verificadas por el servidor, no totales del cliente.
 // Un acta contradictoria se descarta; una convocatoria sola no acredita participación.
 export function hitosAutomaticosActas(registros,temporada){
   const vistos=new Map(),conflictos=new Set();
   for(const e of registros||[]){
-    if(!e||!/^\d{1,20}$/.test(String(e.acta||''))||e.temporada!==temporada)continue;
-    const k=String(e.acta),firma=JSON.stringify([e.fecha,e.gf,e.gc,e.participacion,e.goles]);
+    if(!e||!/^\d{1,20}$/.test(String(e.acta||''))||!/^20\d{2}\/\d{2}$/.test(String(e.temporada||''))||e.temporada<'2026/27'||e.temporada>temporada)continue;
+    const k=String(e.acta),firma=JSON.stringify([e.temporada,e.fecha,e.gf,e.gc,e.participacion,e.goles]);
     if(vistos.has(k)&&vistos.get(k).firma!==firma)conflictos.add(k);
     else vistos.set(k,{e,firma});
   }
-  const filas=[...vistos].filter(([k])=>!conflictos.has(k)).map(([,v])=>v.e);
+  const historial=[...vistos].filter(([k])=>!conflictos.has(k)).map(([,v])=>v.e);
+  const filas=historial.filter(e=>e.temporada===temporada);
   const propias=filas.filter(e=>e.participacion!=='no_disputada'&&Number.isSafeInteger(e.goles)&&e.goles>=0);
-  const partidos=filas.filter(e=>e.participacion==='confirmada'||e.participacion!=='no_disputada'&&Number.isSafeInteger(e.goles)&&e.goles>0);
+  const jugo=e=>e.participacion==='confirmada'||e.participacion!=='no_disputada'&&Number.isSafeInteger(e.goles)&&e.goles>0;
+  const partidos=filas.filter(jugo),partidosTrayectoria=historial.filter(jugo);
   const goles=propias.reduce((n,e)=>n+e.goles,0),resultado=[];
   const agregar=(medallaId,motivo)=>resultado.push({medallaId,motivo});
   if(partidos.length)agregar('primer-partido','Participación oficial acreditada mediante acta FFCV en la temporada '+temporada+'.');
@@ -29,8 +31,7 @@ export function hitosAutomaticosActas(registros,temporada){
   const triples=propias.filter(e=>e.goles>=3).length;
   if(triples>=1)agregar('hat-trick','Tres o más goles propios en un mismo partido oficial, acreditados mediante acta FFCV.');
   if(triples>=3)agregar('legendario-tres-hattricks','Tres hat-tricks en tres partidos oficiales diferentes de la temporada, acreditados por actas FFCV.');
-  // Umbrales conservadores: únicamente partidos confirmados de la temporada.
-  // El historial incompleto de campañas anteriores nunca se rellena con supuestos.
-  for(const n of [10,25,50,100])if(partidos.length>=n)agregar('partidos-'+n,n+' partidos realmente disputados y acreditados mediante actas FFCV en la temporada '+temporada+'.');
+  // Trayectoria acumulada desde la primera temporada con actas disponibles.
+  for(const n of [10,25,50,100])if(partidosTrayectoria.length>=n)agregar('partidos-'+n,n+' partidos realmente disputados y acreditados mediante actas FFCV en el historial disponible desde 2026/27.');
   return resultado;
 }
