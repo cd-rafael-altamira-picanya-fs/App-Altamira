@@ -1561,6 +1561,7 @@ export default async function handler(req, res) {
       const validas=[...evidencias].filter(([a,e])=>!repetidas.has(a)&&Number.isSafeInteger(e?.goles)&&e.goles>=0);
       const participacionesConfirmadas=[...evidencias].filter(([a,e])=>!repetidas.has(a)&&(e?.participacion==='confirmada'||Number.isSafeInteger(e?.goles)&&e.goles>0)).length;
       const goles=validas.reduce((n,[,e])=>n+e.goles,0);
+      const hitos=[1,5,10,15,20].filter(n=>goles>=n);
       const hitosAutomaticos=hitosAutomaticosActas([...evidencias].filter(([a])=>!repetidas.has(a)).map(([,e])=>e),temporada);
       const reconocimientos=hitosAutomaticos.map(h=>({...h,temporada,origen:'automatico',jugadorNombre:nombre,categoria:CATEGORIAS_RETOS[cat],dorsal,soloLectura:true}));
       // Identidad estable independiente de la cuenta; no se escribe en Firestore desde esta consulta.
