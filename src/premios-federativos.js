@@ -1,4 +1,5 @@
 import {resolverIdentidadJugador,tokensIdentidad} from './identidad-jugador.js';
+import {claveMedallaPeriodo,esMedallaDeTrayectoria} from './medallas-automaticas.js';
 
 const numero=v=>String(v??'').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'');
 const nombre=v=>tokensIdentidad(v).sort().join(' ');
@@ -62,7 +63,7 @@ export function integrarFicha(prev,j,nuevas,normalizar){
 export function conservarPendientes(anteriores,data,normalizar){
   const guardadas=[...data.registros,...data.automaticas];
   const pendientes=anteriores.filter(m=>m.premioPersistido===false&&m.temporada===data.temporadaActual&&
-    !guardadas.some(p=>p.medallaId===m.medallaId&&p.temporada===m.temporada&&
+    !guardadas.some(p=>claveMedallaPeriodo(p)===claveMedallaPeriodo(m)&&(p.temporada===m.temporada||esMedallaDeTrayectoria(m.medallaId))&&
       (p.playerKey===m.playerKey||normalizar(p.categoria)===normalizar(m.categoria)&&
         nombre(p.jugadorNombre||p.nombre)===nombre(m.jugadorNombre||m.nombre))));
   return [...data.automaticas,...pendientes];
