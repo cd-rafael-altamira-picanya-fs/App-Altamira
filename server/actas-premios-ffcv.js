@@ -20,7 +20,7 @@ const gruposOficiales=[
 ];
 export function partidoDesdeActaFirmada(d){
   const m=d?.metadatos,fecha=fechaReto(m?.fecha),competicion=normalTexto(m?.competicion);
-  const grupo=/^(?:grup(?:o)?\s*)?(\d+)$/.exec(normalTexto(m?.grupo));
+  const grupo=/^(?:grup(?:o)?\s*[-:]?\s*)?(\d+)$/.exec(normalTexto(m?.grupo));
   const categoria=gruposOficiales.find(c=>c.competicion.test(competicion)&&c.grupo===Number(grupo?.[1]))?.categoria;
   const jornada=String(m?.jornada||'').trim();
   if(!categoria||!fecha||fecha<'2026-07-01'||fecha>'2027-06-30'||!/^\d{1,2}$/.test(jornada)||Number(jornada)<1)return null;

@@ -10,7 +10,7 @@ import NivelReconocimientos from './components/NivelReconocimientos.jsx';
 import MedallaCertificable from './components/MedallaCertificable.jsx';
 import {ladoClubPichichi,prepararPartidoClub,resumenPichichi} from './pichichi-actas.js';
 import {codigoActaMeritos} from '../server/codigo-acta-meritos.js';
-import {conservarPendientes,evidenciasPremios,fichaPremios,hitosLocales,integrarFicha} from './premios-federativos.js';
+import {conservarPendientes,evidenciasPremios,fichaPremios,hitosLocales,integrarFicha,recuperarEvidenciasJugador} from './premios-federativos.js';
 import { resolverIdentidadJugador, tokensIdentidad, identidadDeportivaActa } from './identidad-jugador.js';
 import ClubDate from './components/ClubDate.jsx';
 import { nacimientoValido } from './fecha-altamira.js';
@@ -7376,10 +7376,11 @@ export default function App() {
           goles: Number(jugador.actaOrigen?.goles || golesTemporada.get(String(jugador.id)) || estadisticasCarnetActas(partidosEstadisticos,plantilla,jugador.id,medallasDatos.temporadaActual)?.goles || 0)
         }))
         .filter(item => /^[a-zA-Z0-9_-]{1,180}$/.test(item.jugadorId) && item.playerKey && item.playerKey.length<=180 && Number.isInteger(item.goles) && item.goles >= 0 && item.goles<=1000);
+      const evidencias=objetivo?(opciones.evidencias|| (await recuperarEvidenciasJugador(resultadosFfcv,normalizarCategoria,objetivo)).evidencias):evidenciasPremios(resultadosFfcv,normalizarCategoria);
       const response = await fetch('/api/historial-jugadores', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-        body: JSON.stringify({ action: 'actualizar-medallas-automaticas', golesJugadores, evidencias:evidenciasPremios(resultadosFfcv,normalizarCategoria,objetivo?.categoria), ...(objetivo ? {jugadorId:String(objetivo.id)} : {}) })
+        body: JSON.stringify({ action: 'actualizar-medallas-automaticas', golesJugadores, evidencias, ...(objetivo ? {jugadorId:String(objetivo.id)} : {}) })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudieron actualizar los logros automáticos.');
@@ -10639,9 +10640,11 @@ export default function App() {
                             const token=await auth.currentUser.getIdToken();
                             const origen=j.actaOrigen||j;
                             const dorsal=String(origen.dorsal??j.dorsal??'').trim().replace(/^#/,'');
+                            const revision=puedeGuardar?await recuperarEvidenciasJugador(resultadosFfcv,normalizarCategoria,j,{progreso:(n,total)=>publicar(true,'Verificando actas oficiales: '+n+'/'+total+'…')}):{evidencias:evidenciasPremios(resultadosFfcv,normalizarCategoria,j.categoria),consultadas:0,verificadas:0};
+                            publicar(true,'Guardando reconocimientos acreditados…');
                             const controladorFederativo=new AbortController();
                             const limiteFederativo=setTimeout(()=>controladorFederativo.abort(),20000);
-                            const respuesta=await fetch('/api/historial-jugadores',{method:'POST',signal:controladorFederativo.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'comprobar-meritos-acta',nombre:origen.nombre||j.nombre,categoria:j.categoria,dorsal,guardar:puedeGuardar,evidencias:evidenciasPremios(resultadosFfcv,normalizarCategoria,j.categoria)})}).catch(error=>{clearTimeout(limiteFederativo);if(error.name==='AbortError')throw new Error('La consulta individual ha superado 20 segundos. Puedes volver a intentarlo.');throw error;});
+                            const respuesta=await fetch('/api/historial-jugadores',{method:'POST',signal:controladorFederativo.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'comprobar-meritos-acta',nombre:origen.nombre||j.nombre,categoria:j.categoria,dorsal,guardar:puedeGuardar,evidencias:revision.evidencias})}).catch(error=>{clearTimeout(limiteFederativo);if(error.name==='AbortError')throw new Error('La consulta individual ha superado 20 segundos. Puedes volver a intentarlo.');throw error;});
                             const datos=await respuesta.json().catch(error=>{if(error.name==='AbortError')throw new Error('La consulta individual ha superado 20 segundos. Puedes volver a intentarlo.');throw error;}).finally(()=>clearTimeout(limiteFederativo));
                             if(!respuesta.ok||!datos.ok||!Array.isArray(datos.reconocimientos))throw Error(datos.error||'No se pudieron recuperar los reconocimientos.');
                             const nuevas=datos.reconocimientos.filter(m=>m?.id&&m.playerKey&&m.medallaId&&!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false&&
@@ -10654,7 +10657,8 @@ export default function App() {
                             const pendientes=todas.filter(m=>!m.premioPersistido).length;
                             publicar(false,(Number.isInteger(golesFicha)?'Goles en la ficha: '+golesFicha+'. ':'')+
                               'Reconocimientos disponibles: '+todas.length+'. '+(pendientes?(pendientes===1?'Un reconocimiento pendiente de guardar en Premios. ':pendientes+' pendientes de guardar en Premios. '):'')+
-                              (puedeGuardar?'Nuevos guardados: '+(Number(datos.nuevas)||0)+'. ':'')+
+                              (puedeGuardar?'Nuevos guardados: '+(Number(datos.nuevas)||0)+'. Actas verificadas: '+revision.verificadas+'/'+revision.consultadas+'. ':'')+
+                              (puedeGuardar&&datos.identidadAcreditada===false?'El servidor aún no ha acreditado la identidad deportiva. ':'')+
                               (locales.length?'Hay actas en este dispositivo sin confirmar en el servidor. ':'')+
                               (datos.actasEnConflicto?'Actas contradictorias excluidas: '+datos.actasEnConflicto+'.':''));
                             return;
@@ -10662,7 +10666,7 @@ export default function App() {
                           if(gestionPremiosVisible){
                             if(actualizacionMedallasAutomaticaRef.current){publicar(false,'Hay otra actualización en curso. Inténtalo de nuevo cuando termine.');return;}
                             actualizacionMedallasAutomaticaRef.current=true;
-                            try{const resultado=await actualizarLogrosAutomaticos({jugador:{...vinculo,actaOrigen:j.actaOrigen||(j.soloActa?j:undefined)}});publicar(false,resultado||'Consulta finalizada. Revisa los reconocimientos de esta ficha.');}finally{actualizacionMedallasAutomaticaRef.current=false;}
+                            try{const objetivo={...vinculo,actaOrigen:j.actaOrigen||(j.soloActa?j:undefined)};const revision=await recuperarEvidenciasJugador(resultadosFfcv,normalizarCategoria,objetivo,{progreso:(n,total)=>publicar(true,'Verificando actas oficiales: '+n+'/'+total+'…')});const resultado=await actualizarLogrosAutomaticos({jugador:objetivo,evidencias:revision.evidencias});publicar(false,resultado||'Consulta finalizada. Revisa los reconocimientos de esta ficha.');}finally{actualizacionMedallasAutomaticaRef.current=false;}
                           }else{
                             const jugadorId=String(vinculo.id||'').trim();
                             if(!/^[a-zA-Z0-9_-]{1,180}$/.test(jugadorId))throw new Error('Ficha pendiente de vinculación.');

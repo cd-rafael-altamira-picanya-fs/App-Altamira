@@ -31,6 +31,57 @@ export function evidenciasPremios(resultados,normalizar,categoria) {
   return [...unicas.values()];
 }
 
+// Solo en la acción explícita de actualizar una ficha. El dorsal local permite
+// elegir qué actas consultar, pero nunca acredita el mérito: lo decide el servidor.
+export async function recuperarEvidenciasJugador(resultados,normalizar,jugador,{consultar=fetch,progreso=()=>{}}={}){
+  const origen=jugador.actaOrigen||jugador;
+  const dorsal=numero(origen.dorsal??jugador.dorsal), objetivo=nombre(origen.nombre||jugador.nombre);
+  const cat=normalizar(jugador.categoria), candidatas=new Map();
+  const agrupar=c=>normalizar(c)==='copa'||normalizar(c)==='copa valenta'?'promocion valenta':normalizar(c);
+  const club=v=>/\brafael\s+altamira\b|\baltamira\s+picanya\b/i.test(String(v||''));
+  for(const [key,jornada] of Object.entries(resultados||{})){
+    const prefijo=key.split('-')[0];
+    const categoria={benjamin:'Benjamín',alevin:'Alevín',juvenil:'Juvenil',valenta:'Promoción Valenta',copa:'Copa Valenta'}[prefijo];
+    if(!categoria||agrupar(categoria)!==agrupar(cat))continue;
+    for(const p of jornada?.partidos||[]){
+      const codigo=String(p.codActa||p.codigoActa||'').trim();
+      const j=Number(p.jornada||jornada.jornada||key.split('-')[1]);
+      if(!/^\d{1,20}$/.test(codigo)||!Number.isInteger(j)||j<1||j>40||
+        !['jugado','jugados'].includes(p.estado)||p.estadoFederativoEspecial||club(p.local)===club(p.visitante))continue;
+      const lado=club(p.local)?'local':'visitante';
+      const equipo=lado==='local'?p.actaLocal:p.actaVisitante;
+      const fichas=[...(equipo?.titulares||[]),...(equipo?.suplentes||[]),...(p.goleadores?.[lado]||[])];
+      if(!fichas.some(f=>numero(f.dorsal)===dorsal||nombre(f.nombre)===objetivo))continue;
+      candidatas.set(codigo,{codigo,categoria,jornada:j});
+    }
+  }
+  const anteriores=evidenciasPremios(resultados,normalizar,jugador.categoria);
+  const porCodigo=new Map();
+  for(const e of anteriores)try{const d=JSON.parse(e.datos);if(d.codigoActa)porCodigo.set(String(d.codigoActa),e);}catch{}
+  const cola=[...candidatas.values()];let indice=0,terminadas=0,verificadas=0;
+  progreso(0,cola.length);
+  async function procesar(){
+    while(indice<cola.length){
+      const p=cola[indice++];
+      try{
+        const q=new URLSearchParams({diagnostico:'ffcv',categoria:p.categoria,jornada:String(p.jornada),codActa:p.codigo,verificarPremios:'1'});
+        const r=await consultar('/api/sincronizar-partidos?'+q.toString(),{cache:'no-store',signal:AbortSignal.timeout(35000)});
+        const d=await r.json();
+        if(r.ok&&d.ok&&d.calendarioPremiosVerificado&&String(d.codigoActa)===p.codigo&&typeof d.evidenciaFirmada?.datos==='string'&&typeof d.evidenciaFirmada?.firma==='string'){
+          porCodigo.set(p.codigo,d.evidenciaFirmada);verificadas++;
+        }
+      }catch{}
+      progreso(++terminadas,cola.length);
+    }
+  }
+  await Promise.all(Array.from({length:Math.min(3,cola.length)},procesar));
+  // Priorizar las actas de la ficha frente a evidencias de otros encuentros.
+  const ordenadas=[...porCodigo.entries()].sort((a,b)=>Number(candidatas.has(b[0]))-Number(candidatas.has(a[0])));
+  let bytes=0;const evidencias=[];
+  for(const [,e] of ordenadas){const n=new TextEncoder().encode(JSON.stringify(e)).length;if(n>250000||bytes+n>2900000||evidencias.length>=100)continue;bytes+=n;evidencias.push(e);}
+  return {evidencias,consultadas:cola.length,verificadas};
+}
+
 // Proyección de lectura para actas que solo están disponibles en este dispositivo.
 // Nunca se envían estos totales al servidor para conceder medallas.
 export function hitosLocales(j,goles,temporada,previos,normalizar,permitidos=[1,5,10,15,20]) {

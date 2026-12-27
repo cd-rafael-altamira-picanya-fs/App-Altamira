@@ -20,7 +20,7 @@ import { CATEGORIAS_RETOS, retoPorId, fechaReto, temporadaReto, temporadaValidaR
 import {codigoActaMeritos} from '../server/codigo-acta-meritos.js';
 import {extraerEvidenciaRecord,resumirRecords} from '../server/records-altamira.js';
 import {golesCoincidenMarcadorFfcv} from '../src/actas-ffcv.js';
-import { calcularHitosActasVerificadas } from '../server/hitos-goleadores.js';
+import { calcularHitosActasVerificadas,nombreGoleadorNormalizado } from '../server/hitos-goleadores.js';
 import {LEGENDARIOS,SORPRESAS,sorpresaVerificada} from '../server/distinciones-altamira.js';
 import {SUEÑOS_ALTAMIRA,ETAPAS_ALTAMIRA,GRATITUD_ALTAMIRA,ARENGAS_ALTAMIRA,MENTORIA_ALTAMIRA,tieneOpcion,transicionVoluntaria} from '../server/vida-altamira.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
@@ -1546,7 +1546,7 @@ export default async function handler(req, res) {
       const nombresActa=partidosCategoria.filter(p=>p.fuenteActa==='Acta oficial FFCV'&&codigoActaMeritos(p))
         .flatMap(p=>candidatosActa(p).filter(f=>f.dorsal===dorsal).map(f=>f.nombre));
       const nombreOficial=nombreUnicoActas(nombresActa);
-      const puedeAcreditar=Boolean(nombreOficial&&normalizarIdentidad(nombreOficial)===normalizarIdentidad(nombre));
+      const puedeAcreditar=Boolean(nombreOficial&&nombreGoleadorNormalizado(nombreOficial)===nombreGoleadorNormalizado(nombre));
       if(guardar && puedeAcreditar){
         const plantillaActual=await db.collection('plantilla').select('nombre','categoria','dorsal','rol').limit(1001).get();
         if(plantillaActual.size>1000||plantillaActual.docs.some(doc=>{
@@ -1627,7 +1627,7 @@ export default async function handler(req, res) {
       const unidos=new Map(visibles.map(m=>[m.id,{...m,premioPersistido:true}]));
       for(const m of disponibles)if(!unidos.has(m.id)&&!porHito.has(claveMedallaPeriodo(m)))unidos.set(m.id,{...m,premioPersistido:guardar&&puedeAcreditar});
       const hitosDisponibles=[1,5,10,15,20].filter(n=>!porHito.has(n===1?'primer-gol':'goleador-'+n));
-      return res.status(200).json({ok:true,hitosDisponibles,goles,participacionesConfirmadas,actas:validas.length,actasCalendario:actasCalendario.size,actasSinEvidencia:[...evidencias].filter(([a,e])=>!repetidas.has(a)&&(!Number.isSafeInteger(e?.goles)||e.goles<0)).length,actasEnConflicto:repetidas.size,temporada,hitos,reconocimientos:[...unidos.values()],nuevas,soloConsulta:!guardar||!puedeAcreditar});
+      return res.status(200).json({ok:true,hitosDisponibles,goles,participacionesConfirmadas,actas:validas.length,identidadAcreditada:puedeAcreditar,actasCalendario:actasCalendario.size,actasSinEvidencia:[...evidencias].filter(([a,e])=>!repetidas.has(a)&&(!Number.isSafeInteger(e?.goles)||e.goles<0)).length,actasEnConflicto:repetidas.size,temporada,hitos,reconocimientos:[...unidos.values()],nuevas,soloConsulta:!guardar||!puedeAcreditar});
     }
 
     if (req.method === 'POST' && req.body?.action === 'actualizar-medallas-automaticas') {

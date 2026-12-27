@@ -8,7 +8,7 @@ import { extraerArbitrosActa, conservarArbitrosActa, datosParticipacionActa, tip
 // Evidencia firmada de la descarga oficial, sin escrituras en Firebase.
 // La clave debe configurarse exclusivamente en el servidor de pruebas.
 import { createHmac } from 'node:crypto';
-function firmarEvidenciaActaFfcv(codigoActa, lectura) {
+function firmarEvidenciaActaFfcv(codigoActa, lectura, metadatosVerificados = null) {
   const clave = process.env.FFCV_EVIDENCIA_SECRET;
   if (process.env.VERCEL_ENV !== 'preview' || !clave || clave.length < 32) return null;
   if (!/^\d{1,20}$/.test(String(codigoActa)) || !lectura.resultado ||
@@ -17,7 +17,7 @@ function firmarEvidenciaActaFfcv(codigoActa, lectura) {
   const datos = JSON.stringify({version:1, codigoActa:String(codigoActa),
     equiposOficiales:lectura.equiposOficiales, resultado:lectura.resultado, goleadores:lectura.goleadores,
     actaLocal:lectura.actaLocal, actaVisitante:lectura.actaVisitante,
-    metadatos:lectura.metadatosActa || null});
+    metadatos:metadatosVerificados || lectura.metadatosActa || null});
   return {datos, firma:createHmac('sha256', clave).update(datos).digest('hex')};
 }
 
@@ -5278,12 +5278,30 @@ export default async function handler(req, res) {
         const marcadorDirecto = String(lecturaDirecta.resultado || '');
         if(lecturaDirecta.metadatosActa?.jornada&&Number(lecturaDirecta.metadatosActa.jornada)!==jornadaDiagnostico)return res.status(409).json({ok:false,error:'La jornada publicada en el acta no coincide con la solicitada.'});
 
+        // Para premios, acreditar competición y jornada desde el calendario oficial,
+        // nunca desde los parámetros del navegador ni desde una copia local.
+        let metadatosVerificados=null;
+        if(String(req.query?.verificarPremios||'')==='1'){
+          const calendario=await leerResultadosJornadaFfcv({categoria:categoriaDiagnostico,jornada:jornadaDiagnostico,soloCalendario:true});
+          const filas=(calendario.jornadas||[]).flatMap(j=>j.partidos||[]).filter(p=>String(p.codActa)===codActaSolicitada);
+          const cfg=calendario.codigos;
+          const normalMarcador=v=>String(v||'').replace(/\s/g,'').replace(/[:–—]/g,'-');
+          const p=filas.length===1?filas[0]:null;
+          const mismoClub=p&&[p.codEquipoLocal,p.codEquipoVisitante].filter(c=>String(c)===String(cfg?.equipoCodigo)).length===1;
+          if(!p||!mismoClub||p.estado!=='jugado'||p.estadoFederativoEspecial||
+            !coincideEquipoFederativoFfcv(p.local,lecturaDirecta.equiposOficiales?.local)||
+            !coincideEquipoFederativoFfcv(p.visitante,lecturaDirecta.equiposOficiales?.visitante)||
+            normalMarcador(p.resultado)!==normalMarcador(marcadorDirecto))
+            return res.status(409).json({ok:false,error:'El acta no coincide con un partido disputado del calendario oficial del equipo.'});
+          metadatosVerificados={...lecturaDirecta.metadatosActa,fecha:p.fecha,jornada:String(p.jornada),competicion:p.competicion,grupo:p.grupo,temporada:p.temporada};
+        }
         return res.status(200).json({
           ok: true, categoria: categoriaDiagnostico, codigoActa: codActaSolicitada,
           origen: equiposDirectos.origen || '', equipos: { local: equiposDirectos.equipoLocal || '', visitante: equiposDirectos.equipoVisitante || '' },
           equiposCoinciden: Boolean(equiposDirectos.coincideLocal && equiposDirectos.coincideVisitante),
           marcador: marcadorDirecto, golesDetectados: golesDirectos,
-          evidenciaFirmada: firmarEvidenciaActaFfcv(codActaSolicitada, lecturaDirecta),
+          evidenciaFirmada: firmarEvidenciaActaFfcv(codActaSolicitada, lecturaDirecta, metadatosVerificados),
+          calendarioPremiosVerificado:Boolean(metadatosVerificados),
           jugadoresLocal: lecturaDirecta.recuento?.local || 0,
           jugadoresVisitante: lecturaDirecta.recuento?.visitante || 0,
           actaLocal: lecturaDirecta.actaLocal || null, actaVisitante: lecturaDirecta.actaVisitante || null,

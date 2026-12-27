@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
 import {partidosParaPremios,candidatosActa,nombreUnicoActas} from '../server/actas-premios-ffcv.js';
 import {extraerEvidenciaRecord} from '../server/records-altamira.js';
-import {conservarPendientes,hitosLocales,fichaPremios,integrarFicha,evidenciasPremios} from '../src/premios-federativos.js';
+import {conservarPendientes,hitosLocales,fichaPremios,integrarFicha,evidenciasPremios,recuperarEvidenciasJugador} from '../src/premios-federativos.js';
 import {categoriaConvocatoria as cat} from '../server/convocatorias.js';
 
 const categoria='Promoción Valenta ♀', temporada='2026/27';
@@ -97,4 +97,34 @@ test('sin calendario exige firma, categoría, grupo, fecha y equipos verificable
   ])assert.deepEqual(partidosParaPremios([], [entrada],clave),[]);
   assert.equal(partidosParaPremios([], [firmar(d),firmar({...d,metadatos:{...d.metadatos,fecha:'13/10/2026'}})],clave).length,0);
   assert.equal(partidosParaPremios([{data:()=>({...base,resultado:'3-0'})}], [firmar(d)],clave).length,1);
+});
+
+test('calendario oficial con grupos escritos Grup - y Grupo - se acredita en cinco competiciones',()=>{
+  const casos=[
+    ['Campionat Benjamí Futsal Escolar','Grup - 4','Benjamín ♂'],
+    ['Campionat Aleví Futsal Escolar','Grup - 4','Alevín ♂'],
+    ['2ª Juvenil Futsal','Grupo - 3','Juvenil ♂'],
+    ['Lliga Promoció Valenta Futsal','Grup - 2','Promoción Valenta ♀'],
+    ['V La Nostra Copa Valenta Futsal','Grup - 2','Copa Valenta ♀']
+  ];
+  for(const [competicion,grupo,categoria] of casos){
+    const evidencia=firmar({...datos,metadatos:{competicion,grupo,fecha:'12/10/2026',jornada:'2',temporada:'2026-2027'}});
+    assert.equal(partidosParaPremios([], [evidencia],clave)[0]?.categoria,categoria);
+  }
+});
+test('refresca solo las actas del jugador seleccionado, incluyendo copa, y sustituye evidencia anterior',async()=>{
+  const normal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[♂♀]/g,'').trim().replace(/^valenta$/,'promocion valenta');
+  const partido={codActa:'42',jornada:2,estado:'jugado',local:'C.D. Rafael Altamira',visitante:'Rival',actaLocal:{titulares:[],suplentes:[j]},evidenciaFirmada:copia};
+  const otra={...partido,codActa:'43',actaLocal:{titulares:[{nombre:'OTRA PERSONA',dorsal:8}]},evidenciaFirmada:null};
+  const copa={...partido,codActa:'44',evidenciaFirmada:null};
+  const visitas=[],progreso=[];
+  const nueva=firmar({...datos,metadatos:{competicion:'Lliga Promoció Valenta Futsal',grupo:'Grup - 2',fecha:'12/10/2026',jornada:'2'}});
+  const resultado=await recuperarEvidenciasJugador({'valenta-2':{partidos:[partido,otra]},'copa-2':{partidos:[copa]},'juvenil-2':{partidos:[{...partido,codActa:'45'}]}},normal,j,{
+    progreso:(n,total)=>progreso.push([n,total]),
+    consultar:async url=>{const q=new URL(url,'https://pruebas.invalid').searchParams;visitas.push(q.get('codActa'));assert.equal(q.get('verificarPremios'),'1');return {ok:true,json:async()=>({ok:true,codigoActa:q.get('codActa'),calendarioPremiosVerificado:true,evidenciaFirmada:q.get('codActa')==='42'?nueva:firmar({...datos,codigoActa:'44'})})};}
+  });
+  assert.deepEqual(visitas.sort(),['42','44']);
+  assert.equal(resultado.verificadas,2);assert.equal(resultado.evidencias.length,2);
+  assert.ok(resultado.evidencias.some(e=>e.firma===nueva.firma));assert.ok(!resultado.evidencias.some(e=>e.firma===copia.firma));
+  assert.deepEqual(progreso.at(-1),[2,2]);
 });
