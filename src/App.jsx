@@ -10640,7 +10640,7 @@ export default function App() {
                             const token=await auth.currentUser.getIdToken();
                             const origen=j.actaOrigen||j;
                             const dorsal=String(origen.dorsal??j.dorsal??'').trim().replace(/^#/,'');
-                            const revision=puedeGuardar?await recuperarEvidenciasJugador(resultadosFfcv,normalizarCategoria,j,{progreso:(n,total)=>publicar(true,'Verificando actas oficiales: '+n+'/'+total+'…')}):{evidencias:evidenciasPremios(resultadosFfcv,normalizarCategoria,j.categoria),consultadas:0,verificadas:0};
+                            const revision=puedeGuardar?await recuperarEvidenciasJugador(resultadosFfcv,normalizarCategoria,j,{progreso:(n,total,reutilizadas)=>publicar(true,total?'Verificando actas pendientes: '+n+'/'+total+' · '+reutilizadas+' reutilizadas.':'Actas disponibles verificadas: '+reutilizadas+'. Guardando premios…')}):{evidencias:evidenciasPremios(resultadosFfcv,normalizarCategoria,j.categoria),consultadas:0,verificadas:0};
                             publicar(true,'Guardando reconocimientos acreditados…');
                             const controladorFederativo=new AbortController();
                             const limiteFederativo=setTimeout(()=>controladorFederativo.abort(),20000);
@@ -10657,7 +10657,7 @@ export default function App() {
                             const pendientes=todas.filter(m=>!m.premioPersistido).length;
                             publicar(false,(Number.isInteger(golesFicha)?'Goles en la ficha: '+golesFicha+'. ':'')+
                               'Reconocimientos disponibles: '+todas.length+'. '+(pendientes?(pendientes===1?'Un reconocimiento pendiente de guardar en Premios. ':pendientes+' pendientes de guardar en Premios. '):'')+
-                              (puedeGuardar?'Nuevos guardados: '+(Number(datos.nuevas)||0)+'. Actas verificadas: '+revision.verificadas+'/'+revision.consultadas+'. ':'')+
+                              (puedeGuardar?'Nuevos guardados: '+(Number(datos.nuevas)||0)+'. Actas verificadas: '+revision.verificadas+'/'+revision.consultadas+' · Reutilizadas: '+(revision.reutilizadas||0)+'. ':'')+
                               (puedeGuardar&&datos.identidadAcreditada===false?'El servidor aún no ha acreditado la identidad deportiva. ':'')+
                               (locales.length?'Hay actas en este dispositivo sin confirmar en el servidor. ':'')+
                               (datos.actasEnConflicto?'Actas contradictorias excluidas: '+datos.actasEnConflicto+'.':''));
@@ -10666,7 +10666,7 @@ export default function App() {
                           if(gestionPremiosVisible){
                             if(actualizacionMedallasAutomaticaRef.current){publicar(false,'Hay otra actualización en curso. Inténtalo de nuevo cuando termine.');return;}
                             actualizacionMedallasAutomaticaRef.current=true;
-                            try{const objetivo={...vinculo,actaOrigen:j.actaOrigen||(j.soloActa?j:undefined)};const revision=await recuperarEvidenciasJugador(resultadosFfcv,normalizarCategoria,objetivo,{progreso:(n,total)=>publicar(true,'Verificando actas oficiales: '+n+'/'+total+'…')});const resultado=await actualizarLogrosAutomaticos({jugador:objetivo,evidencias:revision.evidencias});publicar(false,resultado||'Consulta finalizada. Revisa los reconocimientos de esta ficha.');}finally{actualizacionMedallasAutomaticaRef.current=false;}
+                            try{const objetivo={...vinculo,actaOrigen:j.actaOrigen||(j.soloActa?j:undefined)};const revision=await recuperarEvidenciasJugador(resultadosFfcv,normalizarCategoria,objetivo,{progreso:(n,total,reutilizadas)=>publicar(true,total?'Verificando actas pendientes: '+n+'/'+total+' · '+reutilizadas+' reutilizadas.':'Actas disponibles verificadas: '+reutilizadas+'. Guardando premios…')});const resultado=await actualizarLogrosAutomaticos({jugador:objetivo,evidencias:revision.evidencias});publicar(false,resultado||'Consulta finalizada. Revisa los reconocimientos de esta ficha.');}finally{actualizacionMedallasAutomaticaRef.current=false;}
                           }else{
                             const jugadorId=String(vinculo.id||'').trim();
                             if(!/^[a-zA-Z0-9_-]{1,180}$/.test(jugadorId))throw new Error('Ficha pendiente de vinculación.');

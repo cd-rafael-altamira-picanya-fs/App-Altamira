@@ -128,3 +128,21 @@ test('refresca solo las actas del jugador seleccionado, incluyendo copa, y susti
   assert.ok(resultado.evidencias.some(e=>e.firma===nueva.firma));assert.ok(!resultado.evidencias.some(e=>e.firma===copia.firma));
   assert.deepEqual(progreso.at(-1),[2,2]);
 });
+
+test('reutiliza actas firmadas con metadatos completos y no vuelve a consultar FFCV',async()=>{
+  const normal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[♂♀]/g,'').trim().replace(/^valenta$/,'promocion valenta');
+  const completa=firmar({...datos,codigoActa:'9876',metadatos:{competicion:'Lliga Promoció Valenta Futsal',grupo:'Grup - 2',fecha:'12/10/2026',jornada:'2',temporada:'2026-2027'}});
+  const p={codActa:'9876',jornada:2,estado:'jugado',fecha:'2026-10-12',resultado:'4 - 0',local:'C.D. Rafael Altamira',visitante:'Rival',actaLocal:{titulares:[j]},actaConsultadaEn:'revision-1'};
+  const memoria=new Map(),storage={getItem:k=>memoria.get(k),setItem:(k,v)=>memoria.set(k,v)};
+  const resultados={'valenta-2':{partidos:[p]}};
+  let llamadas=0;
+  const consultar=async()=>{llamadas++;return {ok:true,json:async()=>({ok:true,codigoActa:'9876',calendarioPremiosVerificado:true,evidenciaFirmada:completa})};};
+  const primera=await recuperarEvidenciasJugador(resultados,normal,j,{consultar,storage});
+  assert.equal(primera.verificadas,1);
+  const segunda=await recuperarEvidenciasJugador(resultados,normal,j,{consultar,storage});
+  assert.equal(segunda.reutilizadas,1);assert.equal(segunda.consultadas,0);assert.equal(llamadas,1);
+  const tercera=await recuperarEvidenciasJugador({'valenta-2':{partidos:[{...p,actaConsultadaEn:'revision-2'}]}},normal,j,{consultar,storage});
+  assert.equal(tercera.consultadas,1);assert.equal(llamadas,2);
+  const cuarta=await recuperarEvidenciasJugador({'valenta-2':{partidos:[{...p,evidenciaFirmada:completa}]}},normal,j,{consultar,storage});
+  assert.equal(cuarta.reutilizadas,1);assert.equal(llamadas,2);
+});

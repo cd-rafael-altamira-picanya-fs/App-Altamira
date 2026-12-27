@@ -5270,7 +5270,13 @@ export default async function handler(req, res) {
       if (codActaSolicitada) {
         if (!/^\d+$/.test(codActaSolicitada)) return res.status(400).json({ ok: false, error: 'Código de acta no válido.' });
         const urlActaDirecta = 'https://competiciones.ffcv.es/partidos/partido.php?cod_partido=' + encodeURIComponent(codActaSolicitada);
-        const descargaDirecta = await fetchActaHtmlFfcv(urlActaDirecta);
+        // La descarga del acta y la consulta de su jornada son independientes.
+        // Ejecutarlas en paralelo evita sumar ambos tiempos de espera.
+        const verificarPremios=String(req.query?.verificarPremios||'')==='1';
+        const [descargaDirecta,calendarioPremios]=await Promise.all([
+          fetchActaHtmlFfcv(urlActaDirecta),
+          verificarPremios?leerResultadosJornadaFfcv({categoria:categoriaDiagnostico,jornada:jornadaDiagnostico,soloCalendario:true}):Promise.resolve(null)
+        ]);
         const equiposDirectos = descargaDirecta.diagnostico || {};
         const lecturaDirecta = extraerActaCompletaFfcv(descargaDirecta.html, equiposDirectos.equipoLocal || '', equiposDirectos.equipoVisitante || '');
         const conteoDirecto=contarGolesMarcadorFfcv(lecturaDirecta.goleadores);
@@ -5281,8 +5287,8 @@ export default async function handler(req, res) {
         // Para premios, acreditar competición y jornada desde el calendario oficial,
         // nunca desde los parámetros del navegador ni desde una copia local.
         let metadatosVerificados=null;
-        if(String(req.query?.verificarPremios||'')==='1'){
-          const calendario=await leerResultadosJornadaFfcv({categoria:categoriaDiagnostico,jornada:jornadaDiagnostico,soloCalendario:true});
+        if(verificarPremios){
+          const calendario=calendarioPremios;
           const filas=(calendario.jornadas||[]).flatMap(j=>j.partidos||[]).filter(p=>String(p.codActa)===codActaSolicitada);
           const cfg=calendario.codigos;
           const normalMarcador=v=>String(v||'').replace(/\s/g,'').replace(/[:–—]/g,'-');

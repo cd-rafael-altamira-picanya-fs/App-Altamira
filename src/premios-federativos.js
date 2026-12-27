@@ -1,5 +1,6 @@
 import {resolverIdentidadJugador,tokensIdentidad} from './identidad-jugador.js';
 import {claveMedallaPeriodo,esMedallaDeTrayectoria} from './medallas-automaticas.js';
+import {coincideEquipoFederativoFfcv} from './identidad-ffcv.js';
 
 const numero=v=>String(v??'').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'');
 const nombre=v=>tokensIdentidad(v).sort().join(' ');
@@ -31,9 +32,52 @@ export function evidenciasPremios(resultados,normalizar,categoria) {
   return [...unicas.values()];
 }
 
+// Caché de evidencias firmadas, compartida entre fichas del mismo encuentro.
+// No es una autorización: el servidor vuelve a validar el HMAC y la identidad.
+const CLAVE_CACHE_PREMIOS='cdra_premios_actas_verificadas_v1';
+const cacheActasPremios=new Map();
+const texto=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/\s+/g,' ');
+const marcador=v=>String(v||'').replace(/\s+/g,'').replace(/[:–—]/g,'-');
+const fecha=v=>{const x=String(v||'').trim();const m=/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(x);return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):x.slice(0,10);};
+const competicionesPremios={
+ 'benjamin':['campionat benjami futsal escolar',4],
+ 'alevin':['campionat alevi futsal escolar',4],
+ 'juvenil':['2ª juvenil futsal',3],
+ 'promocion valenta':['lliga promocio valenta futsal',2],
+ 'copa valenta':['v la nostra copa valenta futsal',2]
+};
+function evidenciaReutilizable(e,p){
+  try{
+    if(!/^[a-f0-9]{64}$/.test(e?.firma||''))return false;
+    const d=JSON.parse(e.datos),m=d.metadatos||{},cfg=competicionesPremios[texto(p.categoria)];
+    const grupo=/^(?:grup(?:o)?\s*[-:]?\s*)?(\d+)$/.exec(texto(m.grupo));
+    return Boolean(cfg&&d.version===1&&String(d.codigoActa)===p.codigo&&d.actaLocal&&d.actaVisitante&&
+      texto(m.competicion)===cfg[0]&&Number(grupo?.[1])===cfg[1]&&
+      Number(m.jornada)===p.jornada&&p.fecha&&fecha(m.fecha)===fecha(p.fecha)&&
+      /^\d{1,2}-\d{1,2}$/.test(marcador(p.resultado))&&marcador(d.resultado)===marcador(p.resultado)&&
+      (!m.temporada||/^(?:temporada\s+)?2026\s*[-/]\s*(?:20)?27$/.test(texto(m.temporada)))&&coincideEquipoFederativoFfcv(d.equiposOficiales?.local,p.local)&&coincideEquipoFederativoFfcv(d.equiposOficiales?.visitante,p.visitante));
+  }catch{return false;}
+}
+const huellaActa=p=>JSON.stringify([p.categoria,p.jornada,fecha(p.fecha),marcador(p.resultado),texto(p.local),texto(p.visitante),p.revision]);
+function cargarCachePremios(storage){
+  try{for(const [id,d] of Object.entries(JSON.parse(storage?.getItem(CLAVE_CACHE_PREMIOS)||'{}')))if(d?.huella&&d?.evidencia&&!cacheActasPremios.has(id))cacheActasPremios.set(id,d);}catch{}
+}
+function guardarCachePremios(storage,p,e){
+  cacheActasPremios.delete(p.codigo);cacheActasPremios.set(p.codigo,{huella:huellaActa(p),evidencia:e});
+  let bytes=0;const datos={};
+  for(const [id,d] of [...cacheActasPremios.entries()].reverse()){
+    const n=new TextEncoder().encode(JSON.stringify(d)).length;
+    if(bytes+n>1600000||Object.keys(datos).length>=100){cacheActasPremios.delete(id);continue;}
+    datos[id]=d;bytes+=n;
+  }
+  try{storage?.setItem(CLAVE_CACHE_PREMIOS,JSON.stringify(datos));}catch{}
+}
+
 // Solo en la acción explícita de actualizar una ficha. El dorsal local permite
 // elegir qué actas consultar, pero nunca acredita el mérito: lo decide el servidor.
-export async function recuperarEvidenciasJugador(resultados,normalizar,jugador,{consultar=fetch,progreso=()=>{}}={}){
+export async function recuperarEvidenciasJugador(resultados,normalizar,jugador,{consultar=fetch,progreso=()=>{},storage=undefined}={}){
+  if(storage===undefined){try{storage=globalThis.localStorage;}catch{}}
+  cargarCachePremios(storage);
   const origen=jugador.actaOrigen||jugador;
   const dorsal=numero(origen.dorsal??jugador.dorsal), objetivo=nombre(origen.nombre||jugador.nombre);
   const cat=normalizar(jugador.categoria), candidatas=new Map();
@@ -52,14 +96,20 @@ export async function recuperarEvidenciasJugador(resultados,normalizar,jugador,{
       const equipo=lado==='local'?p.actaLocal:p.actaVisitante;
       const fichas=[...(equipo?.titulares||[]),...(equipo?.suplentes||[]),...(p.goleadores?.[lado]||[])];
       if(!fichas.some(f=>numero(f.dorsal)===dorsal||nombre(f.nombre)===objetivo))continue;
-      candidatas.set(codigo,{codigo,categoria,jornada:j});
+      candidatas.set(codigo,{codigo,categoria,jornada:j,fecha:p.fecha||p.fechaPartido||p.fechaISO,resultado:p.resultado,local:p.local,visitante:p.visitante,revision:String(p.actaConsultadaEn||''),evidencia:p.evidenciaFirmada});
     }
   }
   const anteriores=evidenciasPremios(resultados,normalizar,jugador.categoria);
   const porCodigo=new Map();
   for(const e of anteriores)try{const d=JSON.parse(e.datos);if(d.codigoActa)porCodigo.set(String(d.codigoActa),e);}catch{}
-  const cola=[...candidatas.values()];let indice=0,terminadas=0,verificadas=0;
-  progreso(0,cola.length);
+  const cola=[];let reutilizadas=0;
+  for(const p of candidatas.values()){
+    const cache=cacheActasPremios.get(p.codigo);
+    const e=cache?.huella===huellaActa(p)&&evidenciaReutilizable(cache.evidencia,p)?cache.evidencia:evidenciaReutilizable(p.evidencia,p)?p.evidencia:null;
+    if(e){porCodigo.set(p.codigo,e);reutilizadas++;}else cola.push(p);
+  }
+  let indice=0,terminadas=0,verificadas=0;
+  progreso(0,cola.length,reutilizadas);
   async function procesar(){
     while(indice<cola.length){
       const p=cola[indice++];
@@ -69,9 +119,10 @@ export async function recuperarEvidenciasJugador(resultados,normalizar,jugador,{
         const d=await r.json();
         if(r.ok&&d.ok&&d.calendarioPremiosVerificado&&String(d.codigoActa)===p.codigo&&typeof d.evidenciaFirmada?.datos==='string'&&typeof d.evidenciaFirmada?.firma==='string'){
           porCodigo.set(p.codigo,d.evidenciaFirmada);verificadas++;
+          if(evidenciaReutilizable(d.evidenciaFirmada,p))guardarCachePremios(storage,p,d.evidenciaFirmada);
         }
       }catch{}
-      progreso(++terminadas,cola.length);
+      progreso(++terminadas,cola.length,reutilizadas);
     }
   }
   await Promise.all(Array.from({length:Math.min(3,cola.length)},procesar));
@@ -79,7 +130,7 @@ export async function recuperarEvidenciasJugador(resultados,normalizar,jugador,{
   const ordenadas=[...porCodigo.entries()].sort((a,b)=>Number(candidatas.has(b[0]))-Number(candidatas.has(a[0])));
   let bytes=0;const evidencias=[];
   for(const [,e] of ordenadas){const n=new TextEncoder().encode(JSON.stringify(e)).length;if(n>250000||bytes+n>2900000||evidencias.length>=100)continue;bytes+=n;evidencias.push(e);}
-  return {evidencias,consultadas:cola.length,verificadas};
+  return {evidencias,consultadas:cola.length,verificadas,reutilizadas};
 }
 
 // Proyección de lectura para actas que solo están disponibles en este dispositivo.
