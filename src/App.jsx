@@ -11992,9 +11992,9 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
               <div className="card" style={{width:'100%',maxWidth:420,padding:22,border:'1px solid rgba(202,170,53,.7)'}}>
                 <h2 id="gestion-auth-title" style={{marginTop:0}}>Acceso individual · {perfilGestionPendiente.nombre}</h2>
                 <p style={{fontSize:13,opacity:.8}}>Introduce tu contraseña personal para acceder a este perfil.</p>
-                <PasswordInput value={claveGestionInput} onChange={e=>setClaveGestionInput(e.target.value)} autoComplete="current-password" placeholder="Contraseña individual" style={{width:'100%',padding:12,marginBottom:10}} />
+                <div style={{marginTop:12,borderRadius:12,overflow:'hidden'}}><PasswordInput value={claveGestionInput} onChange={e=>setClaveGestionInput(e.target.value)} autoComplete="current-password" placeholder="Contraseña individual" style={{width:'100%',padding:12,borderRadius:12,margin:0}} /></div>
                 {errorGestionAuth && <p role="alert" style={{color:'#d9534f',fontSize:13}}>{errorGestionAuth}</p>}
-                <button type="button" className="btn-primary" style={{width:'100%',border:'2px solid #CAAA35'}} onClick={async()=>{
+                <button type="button" className="btn-primary" style={{width:'100%',border:'2px solid #CAAA35',marginTop:12}} onClick={async()=>{
                   try {
                     setErrorGestionAuth('');
                     const ids = {'jose lazaro lopez':'directiva','dani lazaro':'dani','sergio lazaro':'sergio'};
@@ -12029,7 +12029,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                   } catch(err) { setErrorGestionAuth(err?.code === 'auth/network-request-failed' || err instanceof TypeError ? 'No se pudo conectar. Comprueba tu conexión e inténtalo de nuevo.' : 'No se pudo comprobar la sesión de Firebase. Vuelve al selector e inténtalo de nuevo.'); }
                 }}>Entrar</button>
                 {String(perfilGestionPendiente.nombre||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes('jose') && (
-                  <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:10}} onClick={async()=>{
+                  <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:12}} onClick={async()=>{
                     try {
                       setErrorGestionAuth('');
                       const token=await auth.currentUser?.getIdToken();
@@ -12040,7 +12040,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                     } catch(err) { setErrorGestionAuth('No se pudo configurar.'); }
                   }}>Generar las tres contraseñas iniciales</button>
                 )}
-                <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:10}} onClick={()=>{setPerfilGestionPendiente(null);setClaveGestionInput('');setErrorGestionAuth('');}}>Volver al selector</button>
+                <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:12}} onClick={()=>{setPerfilGestionPendiente(null);setClaveGestionInput('');setErrorGestionAuth('');}}>Volver al selector</button>
               </div>
             </div>
           )}
