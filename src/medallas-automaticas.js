@@ -4,7 +4,7 @@ export const MEDALLAS_AUTOMATICAS=Object.freeze([
   'compromiso','constancia','primer-partido','primer-gol',
   'goleador-5','goleador-10','goleador-15','goleador-20',
   'hat-trick','porteria-cero','partidos-10','partidos-25','partidos-50','partidos-100',
-  'legendario-tres-hattricks','legendario-cinco-temporadas','tres-temporadas',
+  'legendario-tres-hattricks','legendario-cinco-temporadas','legendario-debut-gol','tres-temporadas',
   'sorpresa-relampago','sorpresa-decisivo'
 ]);
 export const esMedallaAutomatica=id=>MEDALLAS_AUTOMATICAS.includes(id);
@@ -13,7 +13,7 @@ export function claveMedallaPeriodo(m){
   const id=String(m?.medallaId||''),acta=String(m?.periodo||m?.codActa||'');
   return esMedallaAutomaticaPorActa(id)&&/^\d{1,20}$/.test(acta)?id+'@'+acta:id;
 }
-export const esMedallaDeTrayectoria=id=>['partidos-10','partidos-25','partidos-50','partidos-100','legendario-tres-hattricks','legendario-cinco-temporadas','tres-temporadas'].includes(id);
+export const esMedallaDeTrayectoria=id=>['partidos-10','partidos-25','partidos-50','partidos-100','legendario-tres-hattricks','legendario-cinco-temporadas','legendario-debut-gol','tres-temporadas'].includes(id);
 
 // Se reciben actas verificadas por el servidor, no totales del cliente.
 // Un acta contradictoria se descarta; una convocatoria sola no acredita participación.
