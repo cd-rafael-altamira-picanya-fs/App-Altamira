@@ -1279,7 +1279,7 @@ export default async function handler(req, res) {
         const manuales=[],automaticas=[],hitosVistos=new Set();
         for(const registro of registros){
           if(registro.origen!=='automatico'){manuales.push(registro);continue;}
-          const hito=registro.temporada&&registro.medallaId?JSON.stringify([registro.temporada,registro.medallaId]):'';
+          const hito=registro.temporada&&registro.medallaId?JSON.stringify([esMedallaDeTrayectoria(registro.medallaId)?'trayectoria':registro.temporada,claveMedallaPeriodo(registro)]):'';
           if(hito&&hitosVistos.has(hito))continue;
           if(hito)hitosVistos.add(hito);
           automaticas.push(registro);
