@@ -1,5 +1,12 @@
 import React from 'react';
 
+// Las fechas de concesión son distintas de las fechas deportivas.
+function fechaLegible(valor) {
+  const s=String(valor||'').trim();
+  const iso=s.match(/^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/);
+  if(iso)return iso[3]+'/'+iso[2]+'/'+iso[1];
+  return /^\d{2}\/\d{2}\/\d{4}$/.test(s)?s:'Fecha no disponible';
+}
 const tipos = {primerGol:['⚽','Primer gol'],debut:['👟','Debut oficial'],partidos:['🏟️','Partidos disputados'],goles:['⚽','Goles acumulados'],asistencia:['🤝','Compromiso'],superacion:['🌟','Superación personal']};
 export default function HitosIndividuales({ jugadorId, hitos = [] }) {
   const lista = jugadorId != null && Array.isArray(hitos) ? hitos.filter(h=>h && h.jugadorId===jugadorId && h.validado===true && h.retirado!==true && Object.hasOwn(tipos,h.tipo)) : [];
@@ -11,7 +18,8 @@ export default function HitosIndividuales({ jugadorId, hitos = [] }) {
       {visibles.map((h,i)=><li key={h.id || i} style={{padding:12,marginBottom:8,border:'1px solid #d4af3760',borderRadius:10,background:'#142740',color:'#fff'}}>
         <strong style={{color:'#d4af37'}}>{tipos[h.tipo].join(' ')}</strong>
         {typeof h.valor==='number' && Number.isFinite(h.valor) && <div>{h.valor}</div>}
-        {h.fecha && <time dateTime={h.fecha} style={{display:'block'}}>{h.fecha}</time>}
+        {h.fechaLogro && <div>Primer gol acreditado en las actas disponibles: <time dateTime={h.fechaLogro}>{fechaLegible(h.fechaLogro)}</time></div>}
+        {h.fecha && <div>{h.fechaEsConcesion?'Concedido el: ':''}<time dateTime={h.fecha} style={{display:'inline'}}>{fechaLegible(h.fecha)}</time></div>}
         {h.rival && <div>Rival: {h.rival}</div>}
       </li>)}
     </ol>}
