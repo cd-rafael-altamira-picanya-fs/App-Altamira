@@ -5,7 +5,7 @@ import {golesParaEstadisticas} from '../src/estadisticas-ffcv.js';
 
 const normal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).sort().join(' ');
 const dorsal=v=>dorsalGoleadorNormalizado(v);
-export function extraerEvidenciaRecord(p,categoria,temporada,hoy,jugador=null){
+export function extraerEvidenciaRecord(p,categoria,temporada,hoy,jugador=null,{contarConvocados=false}={}){
  const fecha=fechaReto(p?.fecha||p?.fechaPartido||p?.fechaISO),acta=String(p?.codActa||'').trim(),lado=String(p?.condicion||'').trim().toLowerCase();
  const esperado=categoriaConvocatoria(CATEGORIAS_RETOS[categoria]);
  const marcador=/^(\d{1,2})\s*[-–—:]\s*(\d{1,2})$/.exec(String(p?.resultado||'').trim());
@@ -37,7 +37,7 @@ export function extraerEvidenciaRecord(p,categoria,temporada,hoy,jugador=null){
   if(total>gf)return null;
   return {...base,participacion:'confirmada',goles:total};
  }
- const ficha=candidatos[0],participacion=!ficha.participacionEnRevision&&(ficha.participacion==='confirmada'||(titulares.includes(ficha)&&ficha.participacion!=='no_disputada'))?'confirmada':ficha.participacion==='no_disputada'?'no_disputada':'no_consta';
+ const ficha=candidatos[0],participacion=!ficha.participacionEnRevision&&(ficha.participacion==='confirmada'||((contarConvocados||titulares.includes(ficha))&&ficha.participacion!=='no_disputada'))?'confirmada':ficha.participacion==='no_disputada'?'no_disputada':'no_consta';
  const porteroConfirmado=participacion==='confirmada'&&gc===0&&/^(portero(?:\/a)?|portera)$/.test(String(ficha.posicion||'').trim().toLowerCase());
  const extraPorteria=porteroConfirmado?{porteroConfirmado:true}:{};
  let goles=null;
