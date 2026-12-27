@@ -1,7 +1,7 @@
 // Política común del formulario y del servidor. Los premios de valoración humana
 // no se infieren de estadísticas. Los reconocimientos históricos no se modifican.
 export const MEDALLAS_AUTOMATICAS=Object.freeze([
-  'compromiso','constancia','siempre-presente','primer-partido','primer-gol',
+  'compromiso','constancia','siempre-presente','primer-partido','debut','primer-gol',
   'goleador-5','goleador-10','goleador-15','goleador-20',
   'hat-trick','porteria-cero','partidos-10','partidos-25','partidos-50','partidos-100',
   'legendario-tres-hattricks','legendario-cinco-temporadas','legendario-debut-gol','tres-temporadas',
@@ -13,7 +13,7 @@ export function claveMedallaPeriodo(m){
   const id=String(m?.medallaId||''),acta=String(m?.periodo||m?.codActa||'');
   return esMedallaAutomaticaPorActa(id)&&/^\d{1,20}$/.test(acta)?id+'@'+acta:id;
 }
-export const esMedallaDeTrayectoria=id=>['partidos-10','partidos-25','partidos-50','partidos-100','legendario-tres-hattricks','legendario-cinco-temporadas','legendario-debut-gol','tres-temporadas'].includes(id);
+export const esMedallaDeTrayectoria=id=>['debut','partidos-10','partidos-25','partidos-50','partidos-100','legendario-tres-hattricks','legendario-cinco-temporadas','legendario-debut-gol','tres-temporadas'].includes(id);
 
 // Las sesiones recibidas ya han sido validadas y deduplicadas por el servidor.
 export function hitosAutomaticosAsistencia({total,asistio}={}){
@@ -26,12 +26,12 @@ export function hitosAutomaticosAsistencia({total,asistio}={}){
 }
 
 // Se reciben actas verificadas por el servidor, no totales del cliente.
-// Un acta contradictoria se descarta; una convocatoria sola no acredita participación.
+// Un acta contradictoria se descarta. La participación se resuelve en servidor según las actas del club.
 export function hitosAutomaticosActas(registros,temporada){
   const vistos=new Map(),conflictos=new Set();
   for(const e of registros||[]){
     if(!e||!/^\d{1,20}$/.test(String(e.acta||''))||!/^20\d{2}\/\d{2}$/.test(String(e.temporada||''))||e.temporada<'2026/27'||e.temporada>temporada)continue;
-    const k=String(e.acta),firma=JSON.stringify([e.temporada,e.fecha,e.gf,e.gc,e.participacion,e.goles,e.porteroConfirmado===true,Array.isArray(e.sorpresas)?[...e.sorpresas].sort():[]]);
+    const k=String(e.acta),firma=JSON.stringify([e.temporada,e.fecha,e.rival||'',e.gf,e.gc,e.participacion,e.goles,e.porteroConfirmado===true,Array.isArray(e.sorpresas)?[...e.sorpresas].sort():[]]);
     if(vistos.has(k)&&vistos.get(k).firma!==firma)conflictos.add(k);
     else vistos.set(k,{e,firma});
   }
@@ -42,7 +42,20 @@ export function hitosAutomaticosActas(registros,temporada){
   const partidos=filas.filter(jugo),partidosTrayectoria=historial.filter(jugo);
   const goles=propias.reduce((n,e)=>n+e.goles,0),resultado=[];
   const agregar=(medallaId,motivo)=>resultado.push({medallaId,motivo});
-  if(partidos.length)agregar('primer-partido','Participación oficial acreditada mediante acta FFCV en la temporada '+temporada+'.');
+  const primerPartido=actas=>{
+    const fechas=actas.filter(e=>/^\d{4}-\d{2}-\d{2}$/.test(String(e.fecha||''))).sort((a,b)=>a.fecha.localeCompare(b.fecha)||String(a.acta).localeCompare(String(b.acta)));
+    if(!fechas.length)return null;
+    const primera=fechas[0],mismoDia=fechas.filter(e=>e.fecha===primera.fecha);
+    // Si hay dos encuentros el mismo día y no consta su orden, no elegir rival arbitrariamente.
+    const detalle={alcance:'partido',fechaPartido:primera.fecha,rival:mismoDia.length===1?String(primera.rival||''):'',jornada:mismoDia.length===1?String(primera.jornada||''):'',codActa:mismoDia.length===1?String(primera.acta):'',periodo:mismoDia.length===1?String(primera.acta):'',temporada:primera.temporada};
+    return {primera,detalle,unica:mismoDia.length===1};
+  };
+  const primero=primerPartido(partidos),debut=primerPartido(partidosTrayectoria);
+  if(primero)resultado.push({medallaId:'primer-partido',motivo:'Primer partido oficial acreditado mediante acta FFCV en la temporada '+temporada+'.',...primero.detalle});
+  if(debut){
+    resultado.push({medallaId:'debut',motivo:'Debut acreditado en el historial disponible del club desde 2026/27.',...debut.detalle});
+    if(debut.unica&&Number.isSafeInteger(debut.primera.goles)&&debut.primera.goles>0)resultado.push({medallaId:'legendario-debut-gol',motivo:'Gol propio acreditado en el primer partido oficial del historial disponible del club.',...debut.detalle});
+  }
   for(const n of [1,5,10,15,20])if(goles>=n)agregar(n===1?'primer-gol':'goleador-'+n,n===1?'Ha marcado su primer gol oficial con el C.D. Rafael Altamira en la temporada '+temporada+'.':'Ha alcanzado '+n+' goles oficiales con el C.D. Rafael Altamira en la temporada '+temporada+'.');
   if(filas.some(e=>e.porteroConfirmado===true&&e.gc===0&&e.participacion==='confirmada'))agregar('porteria-cero','Participación acreditada como portero/a en un partido oficial en el que el equipo no recibió goles.');
   for(const e of propias){
