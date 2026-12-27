@@ -1534,7 +1534,8 @@ export default async function handler(req, res) {
       const snap=await db.collection('partidos').where('estado','in',['jugado','jugados']).limit(1001).get();
       if(snap.size>1000)return res.status(409).json({error:'Historial demasiado amplio para comprobarlo de forma segura.'});
       const evidencias=new Map(), repetidas=new Set();
-      const partidosCategoria=partidosParaPremios(snap.docs,req.body?.evidencias,process.env.VERCEL_ENV==="preview"?process.env.FFCV_EVIDENCIA_SECRET:null).filter(p=>{const fecha=fechaReto(p?.fecha||p?.fechaPartido||p?.fechaISO);return fecha&&fecha<=hoy&&temporadaReto(fecha)===temporada&&(categoriaConvocatoria(p?.categoria)===categoriaConvocatoria(CATEGORIAS_RETOS[cat])||(cat==='valenta'&&categoriaConvocatoria(p?.categoria)==='copa valenta|f'));});
+      const partidosCandidatos=partidosParaPremios(snap.docs,req.body?.evidencias,process.env.VERCEL_ENV==="preview"?process.env.FFCV_EVIDENCIA_SECRET:null);
+      const partidosCategoria=partidosCandidatos.filter(p=>{const fecha=fechaReto(p?.fecha||p?.fechaPartido||p?.fechaISO);return fecha&&fecha<=hoy&&temporadaReto(fecha)===temporada&&(categoriaConvocatoria(p?.categoria)===categoriaConvocatoria(CATEGORIAS_RETOS[cat])||(cat==='valenta'&&categoriaConvocatoria(p?.categoria)==='copa valenta|f'));});
       const actasCalendario=new Set();
       const nombresActa=partidosCategoria.filter(p=>p.fuenteActa==='Acta oficial FFCV'&&codigoActaMeritos(p))
         .flatMap(p=>candidatosActa(p).filter(f=>f.dorsal===dorsal).map(f=>f.nombre));
@@ -1562,7 +1563,15 @@ export default async function handler(req, res) {
       const participacionesConfirmadas=[...evidencias].filter(([a,e])=>!repetidas.has(a)&&(e?.participacion==='confirmada'||Number.isSafeInteger(e?.goles)&&e.goles>0)).length;
       const goles=validas.reduce((n,[,e])=>n+e.goles,0);
       const hitos=[1,5,10,15,20].filter(n=>goles>=n);
-      const hitosAutomaticos=hitosAutomaticosActas([...evidencias].filter(([a])=>!repetidas.has(a)).map(([,e])=>e),temporada);
+      const historicas=[];
+      for(const p of partidosCandidatos){
+        const fecha=fechaReto(p?.fecha||p?.fechaPartido||p?.fechaISO),campana=fecha?temporadaReto(fecha):'';
+        if(!campana||campana<'2026/27'||campana>=temporada)continue;
+        // La identidad histórica debe concordar con nombre y dorsal, sin inferir cambios de categoría.
+        const e=extraerEvidenciaRecord(p,cat,campana,hoy,{nombre,categoria:CATEGORIAS_RETOS[cat],dorsal});
+        if(e)historicas.push(e);
+      }
+      const hitosAutomaticos=hitosAutomaticosActas([...evidencias].filter(([a])=>!repetidas.has(a)).map(([,e])=>e).concat(historicas.filter(e=>!repetidas.has(e.acta))),temporada);
       const reconocimientos=hitosAutomaticos.map(h=>({...h,temporada,origen:'automatico',jugadorNombre:nombre,categoria:CATEGORIAS_RETOS[cat],dorsal,soloLectura:true}));
       // Identidad estable independiente de la cuenta; no se escribe en Firestore desde esta consulta.
       for(const m of reconocimientos){
@@ -1898,12 +1907,14 @@ export default async function handler(req, res) {
           if (catPartido!==categoriaJugadorPremios && !(categoriaActa==='valenta'&&catPartido==='copa valenta|f')) continue;
           const acta = String(p?.codActa || '').trim();
           if (!acta) continue;
-          const evidencia = extraerEvidenciaRecord(p,categoriaActa,temporadaActual,hoyPremios,jugador);
+          const fecha=fechaReto(p?.fecha||p?.fechaPartido||p?.fechaISO),campana=fecha?temporadaReto(fecha):'';
+          if(!campana||campana<'2026/27'||campana>temporadaActual)continue;
+          const evidencia = extraerEvidenciaRecord(p,categoriaActa,campana,hoyPremios,jugador);
           const firma=e=>e?JSON.stringify([e.fecha,e.gf,e.gc,e.participacion,e.goles]):'null';
           if(evidencias.has(acta)&&firma(evidencias.get(acta))!==firma(evidencia)){repetidas.add(acta);continue;}
           evidencias.set(acta,evidencia);
         }
-        const golesOficiales = [...evidencias].reduce((total,[acta,e])=>total+(!repetidas.has(acta)&&Number.isInteger(e?.goles)?e.goles:0),0);
+        const golesOficiales = [...evidencias].reduce((total,[acta,e])=>total+(!repetidas.has(acta)&&e?.temporada===temporadaActual&&Number.isInteger(e.goles)?e.goles:0),0);
         if (objetivo === jugador.id) golesOficialesObjetivo = golesOficiales;
         const grupo = {
           jugadorId: jugador.id, playerKey: item.playerKey, nombre: jugador.nombre,
@@ -1920,13 +1931,14 @@ export default async function handler(req, res) {
         const cat=Object.keys(CATEGORIAS_RETOS).find(k=>categoriaConvocatoria(CATEGORIAS_RETOS[k])===categoriaConvocatoria(jugador.categoria));
         const evidencias=new Map(), conflictos=new Set();
         for(const p of actasPremios){
-          const e=extraerEvidenciaRecord(p,cat,temporadaActual,hoyPremios,jugador);
+          const fecha=fechaReto(p?.fecha||p?.fechaPartido||p?.fechaISO),campana=fecha?temporadaReto(fecha):'';
+          if(!campana||campana<'2026/27'||campana>temporadaActual)continue;
+          const e=extraerEvidenciaRecord(p,cat,campana,hoyPremios,jugador);
           if(!e) continue;
           const firma=v=>JSON.stringify([v.fecha,v.gf,v.gc,v.participacion,v.goles]);
           if(evidencias.has(e.acta)&&firma(evidencias.get(e.acta))!==firma(e)) conflictos.add(e.acta);
           evidencias.set(e.acta,e);
         }
-        const goles=[...evidencias].reduce((n,[acta,e])=>n+(!conflictos.has(acta)&&Number.isInteger(e.goles)?e.goles:0),0);
         const grupo={jugadorId:'',playerKey:jugador.clave,nombre:jugador.nombre,categoria:jugador.categoria,dorsal:jugador.dorsal,temporada:temporadaActual,ultimaFecha:hoyPremios};
         for(const h of hitosAutomaticosActas([...evidencias].filter(([acta])=>!conflictos.has(acta)).map(([,e])=>e),temporadaActual)){
           if(crearAutomatica(grupo,h.medallaId,h.motivo)&&/^(primer-gol|goleador-\d+)$/.test(h.medallaId))nuevasGoles++;
