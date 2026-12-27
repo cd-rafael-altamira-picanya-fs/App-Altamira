@@ -107,3 +107,40 @@ html[data-altamira-movimiento="true"] *,html[data-altamira-movimiento="true"] *:
     filter: none !important;
   }
 }
+
+/* Liga: selector compacto de cinco categorías (3 + 2), solo en pantallas estrechas. */
+@media screen and (max-width: 640px) {
+  html body #root main.altamira-tema-corporativo[data-vista-altamira="liga"] .category-bar.section-switcher:has(> button.category-pill:nth-child(5):last-child) {
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    grid-auto-rows: minmax(44px, auto);
+    gap: 5px !important;
+    padding: 5px !important;
+  }
+  html body #root main.altamira-tema-corporativo[data-vista-altamira="liga"] .category-bar.section-switcher:has(> button.category-pill:nth-child(5):last-child) > button.category-pill {
+    grid-column: span 2;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 44px !important;
+    margin: 0 !important;
+    padding: 6px 3px !important;
+    box-sizing: border-box !important;
+    font-size: clamp(11px, 3.2vw, 14px) !important;
+    line-height: 1.2 !important;
+    white-space: normal !important;
+  }
+  html body #root main.altamira-tema-corporativo[data-vista-altamira="liga"] .category-bar.section-switcher:has(> button.category-pill:nth-child(5):last-child) > button.category-pill:nth-child(n+4) {
+    grid-column: span 3;
+  }
+  html body #root main.altamira-tema-corporativo[data-vista-altamira="liga"] .category-bar.section-switcher > button.category-pill :is(.signo-mujer, .signo-hombre, .valenta-symbol) {
+    flex: 0 0 auto !important;
+    font-size: 1em !important;
+    line-height: 1.2 !important;
+  }
+}
