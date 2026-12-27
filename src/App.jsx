@@ -13988,6 +13988,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               <button type="button" className="btn-primary medallas-conceder-accion" aria-expanded={mostrarFormularioMedalla} aria-controls={mostrarFormularioMedalla?'gestion-conceder-medalla':undefined} onClick={()=>setMostrarFormularioMedalla(v=>!v)} style={{width:'100%',minHeight:44,display:'flex',alignItems:'center',justifyContent:'center',gap:8}}>
                 <Award size={18} aria-hidden="true"/> {mostrarFormularioMedalla?'Cerrar formulario':'Conceder medalla'}
               </button>
+              <button type="button" className="btn-rsvp premios-boton-actualizar" onClick={()=>actualizarLogrosAutomaticos()} disabled={guardandoMedalla||medallasCargando}>{guardandoMedalla?'Calculando logros…':'Actualizar logros automáticos del club'}</button>
               {medallasError&&<p role="status" aria-live="polite" style={{color:'#fff',background:'#102747',border:'1px solid #d4af37',borderRadius:10,padding:10,margin:0}}>{medallasError}</p>}
             </div>}
             {vistaPremios==='premios-gestion' && mostrarFormularioMedalla && gestionPremiosVisible && (
@@ -14227,7 +14228,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               <strong style={{color:'#ffffff'}}>Reconocimientos por jugador/a</strong>
               <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
                 <button type="button" className="btn-rsvp premios-boton-actualizar" onClick={()=>cargarMedallasClub(proyectarPremiosClub)} disabled={medallasCargando}>{medallasCargando?'Actualizando…':'Actualizar'}</button>
-                {['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) && <button type="button" className="btn-rsvp premios-boton-actualizar" onClick={actualizarLogrosAutomaticos} disabled={guardandoMedalla}>{guardandoMedalla?'Calculando logros…':'Actualizar logros automáticos'}</button>}
+                {vistaPremios!=='premios-gestion'&&['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) && <button type="button" className="btn-rsvp premios-boton-actualizar" onClick={()=>actualizarLogrosAutomaticos()} disabled={guardandoMedalla}>{guardandoMedalla?'Calculando logros…':'Actualizar logros automáticos'}</button>}
               </div>
             </div>
             {medallasCargando && <p className="info-card-sub">Cargando reconocimientos del club…</p>}
@@ -14374,9 +14375,9 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 <li><strong>Temporadas:</strong> «Temporada completada» requiere validación humana; las medallas de tres y cinco temporadas se consiguen automáticamente a partir de temporadas completas validadas.</li>
                 <li><strong>Porteros:</strong> Portería a cero requiere participación acreditada como portero/a en un partido sin goles en contra. «Reflejos de acero», «Muro Altamira» y «Guardián/a del equipo» son reconocimientos del entrenador.</li>
                 <li><strong>Distinciones de temporada:</strong> Jugador/a, Portero/a y Revelación de la temporada se conceden al cierre de cada campaña con motivo escrito. También se muestran las distinciones de regularidad, compañerismo y superación ya existentes.</li>
-                <li><strong>Niveles acumulados:</strong> Bronce (1–2 reconocimientos), Plata (3–5), Oro (6–9) y Platino (10 o más). Es un nivel visual calculado; no modifica ni sustituye ninguna medalla concedida.</li>
+                <li><strong>Niveles acumulados:</strong> Bronce (1–4 reconocimientos), Plata (5–9), Oro (10–19) y Leyenda Altamira (20 o más). Es un nivel visual calculado; no modifica ni sustituye ninguna medalla concedida.</li>
               </ul>
-              <p style={{fontSize:11,opacity:.72,marginBottom:0}}>Las confirmaciones «Asisto / No asisto» no cuentan. Los logros objetivos se conceden automáticamente al actualizar los reconocimientos con registros reales y actas verificadas. Esfuerzo, entrenamiento ejemplar, espíritu, valores y distinciones del club requieren valoración humana. El debut real necesita acreditación documental; el primer partido disponible no demuestra por sí solo un debut.</p>
+              <p style={{fontSize:11,opacity:.72,marginBottom:0}}>Las confirmaciones «Asisto / No asisto» no cuentan. Los logros objetivos se conceden automáticamente al actualizar los reconocimientos con registros reales y actas verificadas. Esfuerzo, entrenamiento ejemplar, espíritu, valores y distinciones del club requieren valoración humana. El debut real necesita acreditación documental; el primer partido disponible no demuestra por sí solo un debut. Cuando ya está validado, el gol en el debut se concede automáticamente si el acta lo acredita.</p>
             </div>
 </>}
           </section>
