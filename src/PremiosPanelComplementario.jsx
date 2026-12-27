@@ -231,7 +231,7 @@ function TrofeosLegendariosPersonales({registros}){
   <summary style={{cursor:'pointer',fontSize:15,fontWeight:800,color:'#f4d36a'}}>👑 Mis trofeos legendarios</summary>
   <article style={{padding:10,margin:'10px 0',border:'1px solid '+(leyendas.length?'#caaa35':'#547092'),borderRadius:9,background:'#193c65'}}><strong style={{color:'#f4d36a'}}>👑 Leyenda Altamira</strong><p style={{fontSize:12,color:'#fff',margin:'5px 0'}}>{leyendas.length?'✓ Reconocimiento registrado':'Pendiente de valoración autorizada'}</p></article>
   {retos.map(([icono,nombre,criterio,id])=><article key={nombre} style={{padding:10,margin:'7px 0',border:'1px solid #547092',borderRadius:9,background:'#193c65'}}><strong style={{color:'#f4d36a'}}>{icono} {nombre}</strong><p style={{fontSize:12,color:'#fff',margin:'5px 0'}}>{criterio}</p><small style={{color:'#dbeafe'}}>{registros.some(p=>p&&!p.archivado&&p.medallaId===id)?'✓ Distinción concedida':'Pendiente de acreditación y concesión'}</small></article>)}
-  <p style={{fontSize:11,color:'#dbeafe',marginBottom:0}}>Los tres hat-tricks y las cinco temporadas acreditadas se conceden automáticamente al actualizar. El gol en el debut sigue necesitando acreditación documental del debut y comprobación del gol en acta. Leyenda Altamira requiere valoración autorizada.</p>
+  <p style={{fontSize:11,color:'#dbeafe',marginBottom:0}}>Los tres hat-tricks y las cinco temporadas acreditadas se conceden automáticamente al actualizar. El gol en el debut se concede al comprobar el gol en el acta y un debut previamente validado por un responsable. Leyenda Altamira requiere valoración autorizada.</p>
  </details>;
 }
 function InsigniasFidelidad({registros}){
