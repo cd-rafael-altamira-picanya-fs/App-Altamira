@@ -1,0 +1,32 @@
+// Política común del formulario y del servidor. Los premios de valoración humana
+// no se infieren de estadísticas. Los reconocimientos históricos no se modifican.
+export const MEDALLAS_AUTOMATICAS=Object.freeze([
+  'compromiso','constancia','primer-partido','primer-gol',
+  'goleador-5','goleador-10','goleador-15','goleador-20',
+  'hat-trick','partidos-10','partidos-25','partidos-50','partidos-100'
+]);
+export const esMedallaAutomatica=id=>MEDALLAS_AUTOMATICAS.includes(id);
+
+// Se reciben actas verificadas por el servidor, no totales del cliente.
+// Un acta contradictoria se descarta; una convocatoria sola no acredita participación.
+export function hitosAutomaticosActas(registros,temporada){
+  const vistos=new Map(),conflictos=new Set();
+  for(const e of registros||[]){
+    if(!e||!/^\d{1,20}$/.test(String(e.acta||''))||e.temporada!==temporada)continue;
+    const k=String(e.acta),firma=JSON.stringify([e.fecha,e.gf,e.gc,e.participacion,e.goles]);
+    if(vistos.has(k)&&vistos.get(k).firma!==firma)conflictos.add(k);
+    else vistos.set(k,{e,firma});
+  }
+  const filas=[...vistos].filter(([k])=>!conflictos.has(k)).map(([,v])=>v.e);
+  const propias=filas.filter(e=>e.participacion!=='no_disputada'&&Number.isSafeInteger(e.goles)&&e.goles>=0);
+  const partidos=filas.filter(e=>e.participacion==='confirmada'||e.participacion!=='no_disputada'&&Number.isSafeInteger(e.goles)&&e.goles>0);
+  const goles=propias.reduce((n,e)=>n+e.goles,0),resultado=[];
+  const agregar=(medallaId,motivo)=>resultado.push({medallaId,motivo});
+  if(partidos.length)agregar('primer-partido','Participación oficial acreditada mediante acta FFCV en la temporada '+temporada+'.');
+  for(const n of [1,5,10,15,20])if(goles>=n)agregar(n===1?'primer-gol':'goleador-'+n,n===1?'Ha marcado su primer gol oficial con el C.D. Rafael Altamira en la temporada '+temporada+'.':'Ha alcanzado '+n+' goles oficiales con el C.D. Rafael Altamira en la temporada '+temporada+'.');
+  if(propias.some(e=>e.goles>=3))agregar('hat-trick','Tres o más goles propios en un mismo partido oficial, acreditados mediante acta FFCV.');
+  // Umbrales conservadores: únicamente partidos confirmados de la temporada.
+  // El historial incompleto de campañas anteriores nunca se rellena con supuestos.
+  for(const n of [10,25,50,100])if(partidos.length>=n)agregar('partidos-'+n,n+' partidos realmente disputados y acreditados mediante actas FFCV en la temporada '+temporada+'.');
+  return resultado;
+}
