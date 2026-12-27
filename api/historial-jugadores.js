@@ -1346,12 +1346,14 @@ export default async function handler(req, res) {
       } else {
         // Una sola marca por jugador y sesión. Las identidades duplicadas o
         // las marcas contradictorias se excluyen para no conceder premios incorrectos.
-        const marcasPorSesion = new Map();
+        const hoyAsistencia=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+      const marcasPorSesion = new Map();
         for (const item of asistenciasSnap.docs) {
           const registro = item.data() || {};
           const playerKey = String(registro.playerKey || '').trim();
           const sessionId = String(registro.sessionId || '').trim();
           const temporada = temporadaDeFecha(registro.fecha);
+        if(String(registro.fecha||'')>hoyAsistencia)continue;
           const estado = String(registro.estado || '').trim();
           const tipo = String(registro.tipo || '').trim();
           if (!playerKey || !sessionId || !temporada ||
@@ -1691,12 +1693,14 @@ export default async function handler(req, res) {
       };
 
       // Una única marca por jugador y sesión; conflictos o identidades dudosas se excluyen.
+      const hoyAsistencia=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
       const marcasPorSesion = new Map();
       for (const item of asistenciasSnap.docs) {
         const registro = item.data() || {};
         const playerKey = String(registro.playerKey || '').trim();
         const sessionId = String(registro.sessionId || '').trim();
         const temporada = temporadaDeFecha(registro.fecha);
+        if(String(registro.fecha||'')>hoyAsistencia)continue;
         const estado = String(registro.estado || '').trim();
         const tipo = String(registro.tipo || '').trim();
         if (!playerKey || !sessionId || !temporada ||
