@@ -1,6 +1,6 @@
 import ComprobarReconocimiento from './components/ComprobarReconocimiento.jsx';
 import {CONMEMORACIONES} from './conmemoraciones.js';
-import {esMedallaAutomatica} from './medallas-automaticas.js';
+import {esMedallaAutomatica,esMedallaDeTrayectoria,claveMedallaPeriodo,MEDALLAS_AUTOMATICAS} from './medallas-automaticas.js';
 import AlbumReconocimientos from './components/AlbumReconocimientos.jsx';
 import ReconocimientosColectivos from './components/ReconocimientosColectivos.jsx';
 import RecordsPersonales from './components/RecordsPersonales.jsx';
@@ -7409,7 +7409,7 @@ export default function App() {
       if (nuevosPremiosGoles) resumenLogros.push(nuevosPremiosGoles + ' premio(s) por goles oficiales');
       if (nuevosOtrosLogros) resumenLogros.push(nuevosOtrosLogros + ' otro(s) logro(s) automático(s)');
       const detalleOficial = objetivo && Number.isInteger(data.golesOficialesObjetivo) ? ' Goles oficiales comprobados: '+data.golesOficialesObjetivo+'.' : '';
-      const detalleRecuperados = objetivo && Array.isArray(data.reconocimientosNuevos) ? ' Reconocimientos activos recuperados del servidor: '+new Set(data.reconocimientosNuevos.filter(p=>p?.id&&p.medallaId&&!p.archivado&&!p.retirado&&!p.privado&&p.visible!==false&&(String(p.jugadorId||'')===String(objetivo.id)||(!p.jugadorId&&p.playerKey&&p.playerKey===obtenerClaveUnicaPerfil(objetivo)&&plantilla.filter(j=>obtenerClaveUnicaPerfil(j)===p.playerKey).length===1))).map(p=>p.origen==='automatico'&&p.temporada?['auto',p.medallaId,p.temporada].join('|'):String(p.id||[p.medallaId,p.temporada,p.fecha].join('|')))).size+'.' : '';
+      const detalleRecuperados = objetivo && Array.isArray(data.reconocimientosNuevos) ? ' Reconocimientos activos recuperados del servidor: '+new Set(data.reconocimientosNuevos.filter(p=>p?.id&&p.medallaId&&!p.archivado&&!p.retirado&&!p.privado&&p.visible!==false&&(String(p.jugadorId||'')===String(objetivo.id)||(!p.jugadorId&&p.playerKey&&p.playerKey===obtenerClaveUnicaPerfil(objetivo)&&plantilla.filter(j=>obtenerClaveUnicaPerfil(j)===p.playerKey).length===1))).map(p=>p.origen==='automatico'&&p.temporada?['auto',claveMedallaPeriodo(p),esMedallaDeTrayectoria(p.medallaId)?'trayectoria':p.temporada].join('|'):String(p.id||[p.medallaId,p.temporada,p.fecha].join('|')))).size+'.' : '';
       const mensajeResultado=(resumenLogros.length ? 'Se han concedido: '+resumenLogros.join(' y ')+'.' : 'Los logros automáticos están actualizados. No hay nuevos objetivos alcanzados.')+detalleOficial+detalleRecuperados;
       if(!silencioso&&!objetivo)setMedallasError(mensajeResultado);
       return mensajeResultado;
@@ -10708,7 +10708,7 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
                           
                           const identidadHistorica=!identidadDirecta&&(!(tab==='liga'&&ligaSubtab==='goles'&&!fichaVinculada)||Boolean(m.dorsal&&j.dorsal&&normalizarDorsal(m.dorsal)===normalizarDorsal(j.dorsal)))&&(!String(m.id||'').startsWith('auto-ffcv-')||Boolean(m.dorsal&&j.dorsal&&normalizarDorsal(m.dorsal)===normalizarDorsal(j.dorsal)))&&nombre.split(' ').length>=2&&categoria&&nombreNormal(m.jugadorNombre||m.nombre)===nombre&&categoriaPremiosActa(m.categoria)===categoria&&coincidencias.length<=1&&(!m.dorsal||!j.dorsal||normalizarDorsal(m.dorsal)===normalizarDorsal(j.dorsal))&&(!vinculo||(fichaVinculada&&String(vinculo.id)===String(fichaVinculada.id)));
                           if(!identidadDirecta&&!identidadHistorica&&(!fichaVinculada||!vinculo||String(vinculo.id)!==String(fichaVinculada.id)))return false;
-                          const clave=m.origen==='automatico'&&m.temporada ? ['auto',m.medallaId,m.temporada].join('|') : String(m.id||[m.medallaId,m.temporada,m.fecha].join('|'));
+                          const clave=m.origen==='automatico'&&m.temporada ? ['auto',claveMedallaPeriodo(m),esMedallaDeTrayectoria(m.medallaId)?'trayectoria':m.temporada].join('|') : String(m.id||[m.medallaId,m.temporada,m.fecha].join('|'));
                           if(vistos.has(clave)||(m.id&&idsPremiosVistos.has(String(m.id))))return false;
                           vistos.add(clave);if(m.id)idsPremiosVistos.add(String(m.id));return true;
                         });
@@ -14004,7 +14004,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   <ClubSelect value={medallaCatalogoId} onChange={e=>{setMedallaCatalogoId(e.target.value);setMedallaPartidoId('');setDebutConfirmado(false);}}>
                     {CATALOGO_MEDALLAS.filter(m=>!esMedallaAutomatica(m.id)).map(m=><option key={m.id} value={m.id}>{m.icono} {m.nombre} · {m.familia} · {m.modalidad==='directiva'?'Directiva':'Entrenador'}</option>)}
                   </ClubSelect>
-                  <small>Los logros acreditados automáticamente no aparecen en este selector. Aquí se conceden premios de valoración o que necesitan validación documental.</small>
+                  <small>Los {MEDALLAS_AUTOMATICAS.length} tipos de logros acreditados automáticamente no aparecen en este selector. Aquí se conceden premios de valoración o que necesitan validación documental.</small>
                 </label>
                 {medallaPorPartido&&<label style={{color:"#ffffff",WebkitTextFillColor:"#ffffff"}}>Encuentro con acta oficial
                   <ClubSelect value={medallaPartidoId} onChange={e=>{setMedallaPartidoId(e.target.value);setDebutConfirmado(false);}} placeholder="Selecciona encuentro">
@@ -14369,10 +14369,10 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               <ul style={{paddingLeft:18,margin:'8px 0 0',fontSize:12,lineHeight:1.6}}>
                 <li><strong>Compromiso:</strong> 10 asistencias reales registradas en una temporada.</li>
                 <li><strong>Constancia:</strong> al menos 10 sesiones registradas y un 90% de asistencia.</li>
-                <li><strong>Goles oficiales:</strong> primer gol y 5, 10, 15 o 20 goles, además del hat-trick (tres goles o más en un partido), comprobados en actas.</li>
-                <li><strong>Trayectoria:</strong> primer partido y umbrales de 10, 25, 50 y 100 partidos acreditados en una temporada. Solo se cuentan participaciones confirmadas, no convocatorias; la trayectoria histórica anterior requiere evidencia adicional.</li>
-                <li><strong>Temporadas:</strong> «Temporada completada» y «Tres temporadas en el club» requieren comprobar el historial deportivo.</li>
-                <li><strong>Porteros:</strong> «Reflejos de acero», «Muro Altamira» y «Guardián/a del equipo» son reconocimientos del entrenador, no estadísticas automáticas.</li>
+                <li><strong>Goles oficiales:</strong> primer gol y 5, 10, 15 o 20 goles, además del hat-trick (tres goles o más en un partido) y tres hat-tricks en partidos distintos de una temporada. Gol relámpago y gol decisivo requieren cronología oficial completa.</li>
+                <li><strong>Trayectoria:</strong> primer partido de la temporada y umbrales de 10, 25, 50 y 100 partidos acumulados en actas disponibles desde 2026/27. Solo cuentan participaciones confirmadas, no convocatorias; los cambios históricos de categoría requieren vinculación acreditada.</li>
+                <li><strong>Temporadas:</strong> «Temporada completada» requiere validación humana; las medallas de tres y cinco temporadas se consiguen automáticamente a partir de temporadas completas validadas.</li>
+                <li><strong>Porteros:</strong> Portería a cero requiere participación acreditada como portero/a en un partido sin goles en contra. «Reflejos de acero», «Muro Altamira» y «Guardián/a del equipo» son reconocimientos del entrenador.</li>
                 <li><strong>Distinciones de temporada:</strong> Jugador/a, Portero/a y Revelación de la temporada se conceden al cierre de cada campaña con motivo escrito. También se muestran las distinciones de regularidad, compañerismo y superación ya existentes.</li>
                 <li><strong>Niveles acumulados:</strong> Bronce (1–2 reconocimientos), Plata (3–5), Oro (6–9) y Platino (10 o más). Es un nivel visual calculado; no modifica ni sustituye ninguna medalla concedida.</li>
               </ul>
