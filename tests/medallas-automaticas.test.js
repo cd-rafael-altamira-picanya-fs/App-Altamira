@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {hitosAutomaticosActas,esMedallaAutomatica,esMedallaDeTrayectoria,claveMedallaPeriodo,MEDALLAS_AUTOMATICAS} from '../src/medallas-automaticas.js';
+import {hitosAutomaticosActas,hitosAutomaticosAsistencia,esMedallaAutomatica,esMedallaDeTrayectoria,claveMedallaPeriodo,MEDALLAS_AUTOMATICAS} from '../src/medallas-automaticas.js';
 const t='2026/27';
 const fila=(acta,goles,participacion='confirmada',extra={})=>({acta:String(acta),temporada:t,fecha:'2026-10-03',gf:6,gc:2,participacion,goles,...extra});
 const ids=(filas,temporada=t)=>hitosAutomaticosActas(filas,temporada).map(h=>h.medallaId);
@@ -34,4 +34,12 @@ test('la política conserva los valores y validaciones humanas fuera de los auto
  for(const id of ['entrenamiento-ejemplar','esfuerzo-jornada','espiritu-altamira','corazon-indomable','mejor-companero','debut','temporada-completada','mvp','sorpresa-union','sorpresa-recuperacion','sorpresa-precision'])assert(!esMedallaAutomatica(id),id);
  assert.equal(new Set(MEDALLAS_AUTOMATICAS).size,MEDALLAS_AUTOMATICAS.length);
  assert(esMedallaDeTrayectoria('legendario-debut-gol'));assert(esMedallaDeTrayectoria('partidos-100'));assert(!esMedallaDeTrayectoria('primer-gol'));
+});
+
+test('siempre presente exige diez sesiones únicas registradas y asistencia a todas',()=>{
+ const ids=grupo=>hitosAutomaticosAsistencia(grupo).map(h=>h.medallaId);
+ assert(!ids({total:9,asistio:9}).includes('siempre-presente'));
+ assert.deepEqual(ids({total:10,asistio:10}),['compromiso','constancia','siempre-presente']);
+ assert.deepEqual(ids({total:10,asistio:9}),['constancia']);
+ assert.deepEqual(ids({total:9,asistio:10}),[]);
 });
