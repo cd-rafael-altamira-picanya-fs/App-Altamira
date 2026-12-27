@@ -38,17 +38,19 @@ export function extraerEvidenciaRecord(p,categoria,temporada,hoy,jugador=null){
   return {...base,participacion:'confirmada',goles:total};
  }
  const ficha=candidatos[0],participacion=!ficha.participacionEnRevision&&(ficha.participacion==='confirmada'||(titulares.includes(ficha)&&ficha.participacion!=='no_disputada'))?'confirmada':ficha.participacion==='no_disputada'?'no_disputada':'no_consta';
+ const porteroConfirmado=participacion==='confirmada'&&gc===0&&/^(portero(?:\/a)?|portera)$/.test(String(ficha.posicion||'').trim().toLowerCase());
+ const extraPorteria=porteroConfirmado?{porteroConfirmado:true}:{};
  let goles=null;
  if(golesValidados){
   const propios=golesValidados[lado].filter(g=>g&&!g.ownGoal&&vincularGoleadorAlineacion(g,alineacion)===ficha);
   const ambiguos=golesValidados[lado].some(g=>g&&!g.ownGoal&&nombreAbreviadoCompatible(g.nombre,ficha.nombre)&&!vincularGoleadorAlineacion(g,alineacion));
-  if(ambiguos)return {...base,participacion,goles:null};
+  if(ambiguos)return {...base,participacion,goles:null,...extraPorteria};
   const marcas=propios.flatMap(g=>String(g.minutos||'').split(',').map(m=>m.trim().replace(/['’′\s]/g,'')).filter(Boolean));
   if(!propios.length)goles=0;
   else if(marcas.every(m=>/^\d{1,3}$/.test(m)&&Number(m)<=120))goles=propios.reduce((total,g)=>total+Math.max(1,String(g.minutos||'').split(',').filter(m=>m.trim()).length),0);
  }
- if(goles>gf||(participacion==='no_disputada'&&goles>0))return {...base,participacion,goles:null};
- return {...base,participacion,goles};
+ if(goles>gf||(participacion==='no_disputada'&&goles>0))return {...base,participacion,goles:null,...extraPorteria};
+ return {...base,participacion,goles,...extraPorteria};
 }
 // Una revisión distinta se conserva pero el acta en conflicto no computa.
 export function resumirRecords(registros,individual=false){
