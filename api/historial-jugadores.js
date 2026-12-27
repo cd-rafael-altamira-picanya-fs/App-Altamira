@@ -1,5 +1,6 @@
 import {comprobarReconocimiento} from '../server/comprobar-reconocimiento.js';
 import {CONMEMORACIONES} from '../src/conmemoraciones.js';
+import {esMedallaAutomatica,hitosAutomaticosActas} from '../src/medallas-automaticas.js';
 import {partidosParaPremios,candidatosActa,nombreUnicoActas} from '../server/actas-premios-ffcv.js';
 import {resolverIdentidadJugador} from '../src/identidad-jugador.js';
 import { proyectoAltaPruebas, prepararAltaJugador, guardarAltaJugador } from '../server/alta-jugador.js';
@@ -1414,9 +1415,6 @@ export default async function handler(req, res) {
           if (grupo.total >= 10 && grupo.asistio / grupo.total >= 0.9) {
             crearAutomatica(grupo, 'constancia', 'Ha conseguido al menos un 90% de asistencia con un mínimo de 10 sesiones únicas registradas.');
           }
-          if (grupo.entrenamientos >= 20) {
-            crearAutomatica(grupo, 'entrenamiento-ejemplar', 'Ha asistido a 20 entrenamientos reales y únicos en esta temporada.');
-          }
         }
       }
 
@@ -1476,8 +1474,7 @@ export default async function handler(req, res) {
         avisoAutomaticas,
         reglasAutomaticas: [
           { id: 'compromiso', minimo: 10, fuente: 'asistencias_sesiones' },
-          { id: 'constancia', minimo: 10, porcentaje: 90, fuente: 'asistencias_sesiones' },
-          { id: 'entrenamiento-ejemplar', minimo: 20, fuente: 'asistencias_sesiones' }
+          { id: 'constancia', minimo: 10, porcentaje: 90, fuente: 'asistencias_sesiones' }
         ]
       });
     }
@@ -1564,9 +1561,8 @@ export default async function handler(req, res) {
       const validas=[...evidencias].filter(([a,e])=>!repetidas.has(a)&&Number.isSafeInteger(e?.goles)&&e.goles>=0);
       const participacionesConfirmadas=[...evidencias].filter(([a,e])=>!repetidas.has(a)&&(e?.participacion==='confirmada'||Number.isSafeInteger(e?.goles)&&e.goles>0)).length;
       const goles=validas.reduce((n,[,e])=>n+e.goles,0);
-      const hitos=[1,5,10,15,20].filter(n=>goles>=n);
-      const reconocimientos=hitos.map(n=>({medallaId:n===1?'primer-gol':'goleador-'+n,temporada,origen:'automatico',jugadorNombre:nombre,categoria:CATEGORIAS_RETOS[cat],dorsal,soloLectura:true,motivo:n===1?'Primer gol oficial acreditado mediante actas FFCV.':'Ha alcanzado '+n+' goles oficiales acreditados mediante actas FFCV.'}));
-      if(participacionesConfirmadas>0)reconocimientos.push({medallaId:'primer-partido',temporada,origen:'automatico',jugadorNombre:nombre,categoria:CATEGORIAS_RETOS[cat],dorsal,soloLectura:true,motivo:'Participación en un partido oficial acreditada mediante acta FFCV.'});
+      const hitosAutomaticos=hitosAutomaticosActas([...evidencias].filter(([a])=>!repetidas.has(a)).map(([,e])=>e),temporada);
+      const reconocimientos=hitosAutomaticos.map(h=>({...h,temporada,origen:'automatico',jugadorNombre:nombre,categoria:CATEGORIAS_RETOS[cat],dorsal,soloLectura:true}));
       // Identidad estable independiente de la cuenta; no se escribe en Firestore desde esta consulta.
       for(const m of reconocimientos){
         m.playerKey=playerKey;
@@ -1801,7 +1797,6 @@ export default async function handler(req, res) {
         if (grupo.total >= 10 && grupo.asistio / grupo.total >= 0.9) {
           crearAutomatica(grupo, 'constancia', 'Ha conseguido al menos un 90% de asistencia con un mínimo de 10 sesiones únicas registradas.');
         }
-        if (grupo.entrenamientos >= 20) crearAutomatica(grupo, 'entrenamiento-ejemplar', 'Ha asistido a 20 entrenamientos reales y únicos en esta temporada.');
       }
 
       // Los goles deben llegar desde actas oficiales FFCV y superar la validación
@@ -1897,17 +1892,8 @@ export default async function handler(req, res) {
           categoria: jugador.categoria, temporada: temporadaActual,
           ultimaFecha: new Date().toISOString()
         };
-        const participacionOficial=[...evidencias].some(([acta,e])=>!repetidas.has(acta)&&(e?.participacion==='confirmada'||Number.isInteger(e?.goles)&&e.goles>0));
-        if(participacionOficial) crearAutomatica(grupo,'primer-partido','Participación oficial acreditada mediante acta FFCV en la temporada '+temporadaActual+'.');
-        const hitos = [
-          { goles: 1, id: 'primer-gol', motivo: 'Ha marcado su primer gol oficial con el C.D. Rafael Altamira en la temporada ' + temporadaActual + '.' },
-          { goles: 5, id: 'goleador-5', motivo: 'Ha alcanzado 5 goles oficiales con el C.D. Rafael Altamira en la temporada ' + temporadaActual + '.' },
-          { goles: 10, id: 'goleador-10', motivo: 'Ha alcanzado 10 goles oficiales con el C.D. Rafael Altamira en la temporada ' + temporadaActual + '.' },
-          { goles: 15, id: 'goleador-15', motivo: 'Ha alcanzado 15 goles oficiales con el C.D. Rafael Altamira en la temporada ' + temporadaActual + '.' },
-          { goles: 20, id: 'goleador-20', motivo: 'Ha alcanzado 20 goles oficiales con el C.D. Rafael Altamira en la temporada ' + temporadaActual + '.' }
-        ];
-        for (const hito of hitos) {
-          if (golesOficiales >= hito.goles && crearAutomatica(grupo, hito.id, hito.motivo)) nuevasGoles += 1;
+        for(const h of hitosAutomaticosActas([...evidencias].filter(([acta])=>!repetidas.has(acta)).map(([,e])=>e),temporadaActual)){
+          if(crearAutomatica(grupo,h.medallaId,h.motivo)&&/^(primer-gol|goleador-\d+)$/.test(h.medallaId))nuevasGoles++;
         }
       }
 
@@ -1924,8 +1910,9 @@ export default async function handler(req, res) {
         }
         const goles=[...evidencias].reduce((n,[acta,e])=>n+(!conflictos.has(acta)&&Number.isInteger(e.goles)?e.goles:0),0);
         const grupo={jugadorId:'',playerKey:jugador.clave,nombre:jugador.nombre,categoria:jugador.categoria,dorsal:jugador.dorsal,temporada:temporadaActual,ultimaFecha:hoyPremios};
-        if([...evidencias].some(([acta,e])=>!conflictos.has(acta)&&(e.participacion==='confirmada'||Number.isInteger(e.goles)&&e.goles>0)))crearAutomatica(grupo,'primer-partido','Participación oficial acreditada mediante acta FFCV en la temporada '+temporadaActual+'.');
-        for(const n of [1,5,10,15,20]) if(goles>=n && crearAutomatica(grupo,n===1?'primer-gol':'goleador-'+n,'Goles oficiales acreditados mediante actas FFCV: '+n+'.')) nuevasGoles++;
+        for(const h of hitosAutomaticosActas([...evidencias].filter(([acta])=>!conflictos.has(acta)).map(([,e])=>e),temporadaActual)){
+          if(crearAutomatica(grupo,h.medallaId,h.motivo)&&/^(primer-gol|goleador-\d+)$/.test(h.medallaId))nuevasGoles++;
+        }
       }
 
       // batch.create evita sobrescribir un reconocimiento preexistente ante concurrencia.
@@ -2035,6 +2022,7 @@ export default async function handler(req, res) {
       if (!/^[a-zA-Z0-9_-]{1,180}$/.test(jugadorId) || !catalogoValido.has(medallaId) || motivo.length < 5) {
         return res.status(400).json({ error: 'El jugador, la medalla o el motivo no son válidos.' });
       }
+      if (esMedallaAutomatica(medallaId)) return res.status(400).json({error:'Este reconocimiento se concede automáticamente al comprobar los registros deportivos.'});
       if (premiosSoloDirectiva.has(medallaId) && !['directiva', 'dani', 'sergio'].includes(profileId)) {
         return res.status(403).json({ error: 'Este reconocimiento especial solo puede concederlo la Directiva.' });
       }
