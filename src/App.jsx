@@ -1,5 +1,6 @@
 import ComprobarReconocimiento from './components/ComprobarReconocimiento.jsx';
 import {CONMEMORACIONES} from './conmemoraciones.js';
+import {esMedallaAutomatica} from './medallas-automaticas.js';
 import AlbumReconocimientos from './components/AlbumReconocimientos.jsx';
 import ReconocimientosColectivos from './components/ReconocimientosColectivos.jsx';
 import RecordsPersonales from './components/RecordsPersonales.jsx';
@@ -7319,6 +7320,7 @@ export default function App() {
 
   const concederMedallaManual = async (event) => {
     event?.preventDefault?.();
+    if(esMedallaAutomatica(medallaCatalogoId)){setMedallasError('Esta medalla se concede automáticamente al actualizar los reconocimientos.');return;}
     const jugador = plantilla.find(j => String(j.id) === String(medallaJugadorId));
     if (!jugador) { setMedallasError('Selecciona un jugador o jugadora de la plantilla.'); return; }
     if (!String(medallaMotivo || '').trim()) { setMedallasError('Explica brevemente el motivo del reconocimiento.'); return; }
@@ -14000,8 +14002,9 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 </label>
                 <label style={{color:"#ffffff",WebkitTextFillColor:"#ffffff"}}>Medalla
                   <ClubSelect value={medallaCatalogoId} onChange={e=>{setMedallaCatalogoId(e.target.value);setMedallaPartidoId('');setDebutConfirmado(false);}}>
-                    {CATALOGO_MEDALLAS.map(m=><option key={m.id} value={m.id}>{m.icono} {m.nombre} · {m.familia} · {m.modalidad==='directiva'?'Directiva':'Entrenador'}</option>)}
+                    {CATALOGO_MEDALLAS.filter(m=>!esMedallaAutomatica(m.id)).map(m=><option key={m.id} value={m.id}>{m.icono} {m.nombre} · {m.familia} · {m.modalidad==='directiva'?'Directiva':'Entrenador'}</option>)}
                   </ClubSelect>
+                  <small>Los logros acreditados automáticamente no aparecen en este selector. Aquí se conceden premios de valoración o que necesitan validación documental.</small>
                 </label>
                 {medallaPorPartido&&<label style={{color:"#ffffff",WebkitTextFillColor:"#ffffff"}}>Encuentro con acta oficial
                   <ClubSelect value={medallaPartidoId} onChange={e=>{setMedallaPartidoId(e.target.value);setDebutConfirmado(false);}} placeholder="Selecciona encuentro">
@@ -14366,14 +14369,14 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               <ul style={{paddingLeft:18,margin:'8px 0 0',fontSize:12,lineHeight:1.6}}>
                 <li><strong>Compromiso:</strong> 10 asistencias reales registradas en una temporada.</li>
                 <li><strong>Constancia:</strong> al menos 10 sesiones registradas y un 90% de asistencia.</li>
-                <li><strong>Entrenamiento ejemplar:</strong> 20 asistencias reales a entrenamientos en una temporada.</li>
-                <li><strong>Trayectoria:</strong> los hitos de 10, 25, 50 y 100 partidos se conceden tras comprobar partidos realmente disputados en actas oficiales; las convocatorias no cuentan. Sus niveles son bronce, plata, oro y platino.</li>
+                <li><strong>Goles oficiales:</strong> primer gol y 5, 10, 15 o 20 goles, además del hat-trick (tres goles o más en un partido), comprobados en actas.</li>
+                <li><strong>Trayectoria:</strong> primer partido y umbrales de 10, 25, 50 y 100 partidos acreditados en una temporada. Solo se cuentan participaciones confirmadas, no convocatorias; la trayectoria histórica anterior requiere evidencia adicional.</li>
                 <li><strong>Temporadas:</strong> «Temporada completada» y «Tres temporadas en el club» requieren comprobar el historial deportivo.</li>
                 <li><strong>Porteros:</strong> «Reflejos de acero», «Muro Altamira» y «Guardián/a del equipo» son reconocimientos del entrenador, no estadísticas automáticas.</li>
                 <li><strong>Distinciones de temporada:</strong> Jugador/a, Portero/a y Revelación de la temporada se conceden al cierre de cada campaña con motivo escrito. También se muestran las distinciones de regularidad, compañerismo y superación ya existentes.</li>
                 <li><strong>Niveles acumulados:</strong> Bronce (1–2 reconocimientos), Plata (3–5), Oro (6–9) y Platino (10 o más). Es un nivel visual calculado; no modifica ni sustituye ninguna medalla concedida.</li>
               </ul>
-              <p style={{fontSize:11,opacity:.72,marginBottom:0}}>Las confirmaciones «Asisto / No asisto» no cuentan. Los premios automáticos se calculan con registros reales de asistencia del club. Los hitos deportivos se conceden manualmente hasta disponer de un recuento fiable de actas.</p>
+              <p style={{fontSize:11,opacity:.72,marginBottom:0}}>Las confirmaciones «Asisto / No asisto» no cuentan. Los logros objetivos se conceden automáticamente al actualizar los reconocimientos con registros reales y actas verificadas. Esfuerzo, entrenamiento ejemplar, espíritu, valores y distinciones del club requieren valoración humana. El debut real necesita acreditación documental; el primer partido disponible no demuestra por sí solo un debut.</p>
             </div>
 </>}
           </section>
