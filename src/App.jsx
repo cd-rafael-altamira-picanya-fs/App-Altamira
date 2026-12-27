@@ -7275,6 +7275,7 @@ export default function App() {
   }, [sesionIniciada, perfil?.gestionProfileId, perfil?.authUid, perfil?.correo]);
   const fotoPrivadaValenta=useFotoValentaVerificada(perfil,sesionIniciada,tab==='perfil'&&perfilSubtab==='mi-perfil');
   const accesoEnCursoRef = useRef(false);
+  const [iniciandoSesion,setIniciandoSesion] = useState(false);
   const cierreEnCursoRef = useRef(null);
   const revisionSesionRef = useRef(0);
   const sesionActivaRef = useRef(false);
@@ -9564,7 +9565,7 @@ export default function App() {
   const handleIniciarSesion = async (e) => {
     e.preventDefault();
     if (cierreEnCursoRef.current) { mostrarAlerta('Se está cerrando la sesión anterior. Espera unos segundos y vuelve a pulsar Entrar.'); return; }
-    if (accesoEnCursoRef.current) { mostrarAlerta('Ya hay un acceso en curso. Espera a que termine.'); return; }
+    if (accesoEnCursoRef.current) return;
     const revision = revisionSesionRef.current;
     const idRaw = identificadorLoginInput.trim();
     const idIntroducido = idRaw.toLowerCase();
@@ -9580,6 +9581,7 @@ export default function App() {
     if (idIntroducido.includes('@')) {
       if (accesoEnCursoRef.current) return;
       accesoEnCursoRef.current = true;
+      setIniciandoSesion(true);
       try {
         const credencial = await signInWithEmailAndPassword(auth, idIntroducido, pinIntroducido);
         await reload(credencial.user);
@@ -9600,7 +9602,8 @@ export default function App() {
 
         const respuestaPerfiles = await fetch('/api/historial-jugadores?tipo=mis-perfiles', {
           headers: { Authorization: 'Bearer ' + await credencial.user.getIdToken() },
-          cache: 'no-store'
+          cache: 'no-store',
+          signal: AbortSignal.timeout(15000)
         });
         if (!respuestaPerfiles.ok) throw new Error('No se pudo consultar la ficha autorizada.');
         const datosPerfiles = await respuestaPerfiles.json();
@@ -9652,6 +9655,7 @@ export default function App() {
         // Si no existe en Firebase, se permite continuar con el acceso antiguo por PIN.
       } finally {
         accesoEnCursoRef.current = false;
+        setIniciandoSesion(false);
       }
     }
 
@@ -11727,7 +11731,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                   required
                 />
               </div>
-              <button type="submit" className="btn-primary altamira-acceso-entrar" style={{border:'2px solid #CAAA35'}}>Entrar</button>
+              <button type="submit" disabled={iniciandoSesion} aria-busy={iniciandoSesion} className="btn-primary altamira-acceso-entrar" style={{border:'2px solid #CAAA35'}}>{iniciandoSesion ? 'Entrando…' : 'Entrar'}</button>
               <button type="button" className="btn-rsvp auth-secondary-btn altamira-acceso-enlace" onClick={handleRecuperarContrasena}>
                 ¿Has olvidado tu contraseña?
               </button>
