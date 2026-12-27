@@ -1548,7 +1548,7 @@ export default async function handler(req, res) {
           return categoriaConvocatoria(p.categoria)===categoriaConvocatoria(CATEGORIAS_RETOS[cat])&&String(p.dorsal??'').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'')===dorsal;
         }))return res.status(409).json({error:'Revisa la vinculación de este dorsal con la plantilla antes de guardar.'});
       }
-      const firmaEvidencia=e=>e?JSON.stringify([e.fecha,e.gf,e.gc,e.participacion,e.goles]):'null';
+      const firmaEvidencia=e=>e?JSON.stringify([e.fecha,e.gf,e.gc,e.participacion,e.goles,e.porteroConfirmado===true]):'null';
       for(const p of partidosCategoria){
         const acta=codigoActaMeritos(p);
         if(!acta)continue;
@@ -1910,7 +1910,7 @@ export default async function handler(req, res) {
           const fecha=fechaReto(p?.fecha||p?.fechaPartido||p?.fechaISO),campana=fecha?temporadaReto(fecha):'';
           if(!campana||campana<'2026/27'||campana>temporadaActual)continue;
           const evidencia = extraerEvidenciaRecord(p,categoriaActa,campana,hoyPremios,jugador);
-          const firma=e=>e?JSON.stringify([e.fecha,e.gf,e.gc,e.participacion,e.goles]):'null';
+          const firma=e=>e?JSON.stringify([e.fecha,e.gf,e.gc,e.participacion,e.goles,e.porteroConfirmado===true]):'null';
           if(evidencias.has(acta)&&firma(evidencias.get(acta))!==firma(evidencia)){repetidas.add(acta);continue;}
           evidencias.set(acta,evidencia);
         }
@@ -1935,7 +1935,7 @@ export default async function handler(req, res) {
           if(!campana||campana<'2026/27'||campana>temporadaActual)continue;
           const e=extraerEvidenciaRecord(p,cat,campana,hoyPremios,jugador);
           if(!e) continue;
-          const firma=v=>JSON.stringify([v.fecha,v.gf,v.gc,v.participacion,v.goles]);
+          const firma=v=>JSON.stringify([v.fecha,v.gf,v.gc,v.participacion,v.goles,v.porteroConfirmado===true]);
           if(evidencias.has(e.acta)&&firma(evidencias.get(e.acta))!==firma(e)) conflictos.add(e.acta);
           evidencias.set(e.acta,e);
         }
