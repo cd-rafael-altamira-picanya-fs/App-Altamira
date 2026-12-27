@@ -15,6 +15,16 @@ export function claveMedallaPeriodo(m){
 }
 export const esMedallaDeTrayectoria=id=>['partidos-10','partidos-25','partidos-50','partidos-100','legendario-tres-hattricks','legendario-cinco-temporadas','legendario-debut-gol','tres-temporadas'].includes(id);
 
+// Las sesiones recibidas ya han sido validadas y deduplicadas por el servidor.
+export function hitosAutomaticosAsistencia({total,asistio}={}){
+  if(!Number.isSafeInteger(total)||!Number.isSafeInteger(asistio)||total<0||asistio<0||asistio>total)return [];
+  const hitos=[];
+  if(asistio>=10)hitos.push({medallaId:'compromiso',motivo:'Ha alcanzado 10 asistencias reales y únicas en esta temporada.'});
+  if(total>=10&&asistio/total>=.9)hitos.push({medallaId:'constancia',motivo:'Ha conseguido al menos un 90% de asistencia con un mínimo de 10 sesiones únicas registradas.'});
+  if(total>=10&&asistio===total)hitos.push({medallaId:'siempre-presente',motivo:'Ha asistido a todas las sesiones registradas de la temporada, con un mínimo de 10 sesiones reales y únicas.'});
+  return hitos;
+}
+
 // Se reciben actas verificadas por el servidor, no totales del cliente.
 // Un acta contradictoria se descarta; una convocatoria sola no acredita participación.
 export function hitosAutomaticosActas(registros,temporada){
