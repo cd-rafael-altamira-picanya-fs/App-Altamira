@@ -1827,7 +1827,7 @@ export default async function handler(req, res) {
         const goles = Number(item?.goles);
         if (!/^[a-zA-Z0-9_-]{1,180}$/.test(jugadorId) ||
             !playerKey || playerKey.length > 180 ||
-            !Number.isInteger(goles) || goles < 1 || goles > 1000 ||
+            !Number.isInteger(goles) || goles < 0 || goles > 1000 ||
             jugadoresGolesUnicos.has(jugadorId)) {
           return res.status(400).json({ error: 'Hay un registro de goles inválido o duplicado.' });
         }
@@ -1881,11 +1881,13 @@ export default async function handler(req, res) {
         const evidencias = new Map(), repetidas = new Set();
         const categoriaJugadorPremios = categoriaConvocatoria(jugador.categoria);
         for (const p of actasPremios) {
-          if (categoriaConvocatoria(p?.categoria)!==categoriaJugadorPremios) continue;
+          const catPartido=categoriaConvocatoria(p?.categoria);
+          if (catPartido!==categoriaJugadorPremios && !(categoriaActa==='valenta'&&catPartido==='copa valenta|f')) continue;
           const acta = String(p?.codActa || '').trim();
           if (!acta) continue;
-          if (evidencias.has(acta)) { repetidas.add(acta); continue; }
           const evidencia = extraerEvidenciaRecord(p,categoriaActa,temporadaActual,hoyPremios,jugador);
+          const firma=e=>e?JSON.stringify([e.fecha,e.gf,e.gc,e.participacion,e.goles]):'null';
+          if(evidencias.has(acta)&&firma(evidencias.get(acta))!==firma(evidencia)){repetidas.add(acta);continue;}
           evidencias.set(acta,evidencia);
         }
         const golesOficiales = [...evidencias].reduce((total,[acta,e])=>total+(!repetidas.has(acta)&&Number.isInteger(e?.goles)?e.goles:0),0);
@@ -1895,6 +1897,8 @@ export default async function handler(req, res) {
           categoria: jugador.categoria, temporada: temporadaActual,
           ultimaFecha: new Date().toISOString()
         };
+        const participacionOficial=[...evidencias].some(([acta,e])=>!repetidas.has(acta)&&(e?.participacion==='confirmada'||Number.isInteger(e?.goles)&&e.goles>0));
+        if(participacionOficial) crearAutomatica(grupo,'primer-partido','Participación oficial acreditada mediante acta FFCV en la temporada '+temporadaActual+'.');
         const hitos = [
           { goles: 1, id: 'primer-gol', motivo: 'Ha marcado su primer gol oficial con el C.D. Rafael Altamira en la temporada ' + temporadaActual + '.' },
           { goles: 5, id: 'goleador-5', motivo: 'Ha alcanzado 5 goles oficiales con el C.D. Rafael Altamira en la temporada ' + temporadaActual + '.' },
@@ -1913,12 +1917,14 @@ export default async function handler(req, res) {
         const evidencias=new Map(), conflictos=new Set();
         for(const p of actasPremios){
           const e=extraerEvidenciaRecord(p,cat,temporadaActual,hoyPremios,jugador);
-          if(!e || !Number.isInteger(e.goles)) continue;
-          if(evidencias.has(e.acta)&&evidencias.get(e.acta)!==e.goles) conflictos.add(e.acta);
-          evidencias.set(e.acta,e.goles);
+          if(!e) continue;
+          const firma=v=>JSON.stringify([v.fecha,v.gf,v.gc,v.participacion,v.goles]);
+          if(evidencias.has(e.acta)&&firma(evidencias.get(e.acta))!==firma(e)) conflictos.add(e.acta);
+          evidencias.set(e.acta,e);
         }
-        const goles=[...evidencias].reduce((n,[acta,g])=>n+(conflictos.has(acta)?0:g),0);
+        const goles=[...evidencias].reduce((n,[acta,e])=>n+(!conflictos.has(acta)&&Number.isInteger(e.goles)?e.goles:0),0);
         const grupo={jugadorId:'',playerKey:jugador.clave,nombre:jugador.nombre,categoria:jugador.categoria,dorsal:jugador.dorsal,temporada:temporadaActual,ultimaFecha:hoyPremios};
+        if([...evidencias].some(([acta,e])=>!conflictos.has(acta)&&(e.participacion==='confirmada'||Number.isInteger(e.goles)&&e.goles>0)))crearAutomatica(grupo,'primer-partido','Participación oficial acreditada mediante acta FFCV en la temporada '+temporadaActual+'.');
         for(const n of [1,5,10,15,20]) if(goles>=n && crearAutomatica(grupo,n===1?'primer-gol':'goleador-'+n,'Goles oficiales acreditados mediante actas FFCV: '+n+'.')) nuevasGoles++;
       }
 
