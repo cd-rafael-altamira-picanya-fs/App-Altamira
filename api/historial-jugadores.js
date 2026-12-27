@@ -1,6 +1,6 @@
 import {comprobarReconocimiento} from '../server/comprobar-reconocimiento.js';
 import {CONMEMORACIONES} from '../src/conmemoraciones.js';
-import {esMedallaAutomatica,esMedallaDeTrayectoria,claveMedallaPeriodo,hitosAutomaticosActas} from '../src/medallas-automaticas.js';
+import {esMedallaAutomatica,esMedallaDeTrayectoria,claveMedallaPeriodo,hitosAutomaticosActas,hitosAutomaticosAsistencia} from '../src/medallas-automaticas.js';
 import {partidosParaPremios,candidatosActa,nombreUnicoActas} from '../server/actas-premios-ffcv.js';
 import {resolverIdentidadJugador} from '../src/identidad-jugador.js';
 import { proyectoAltaPruebas, prepararAltaJugador, guardarAltaJugador } from '../server/alta-jugador.js';
@@ -1416,12 +1416,7 @@ export default async function handler(req, res) {
           });
         };
         for (const grupo of grupos.values()) {
-          if (grupo.asistio >= 10) {
-            crearAutomatica(grupo, 'compromiso', 'Ha alcanzado 10 asistencias reales y únicas en esta temporada.');
-          }
-          if (grupo.total >= 10 && grupo.asistio / grupo.total >= 0.9) {
-            crearAutomatica(grupo, 'constancia', 'Ha conseguido al menos un 90% de asistencia con un mínimo de 10 sesiones únicas registradas.');
-          }
+          for(const h of hitosAutomaticosAsistencia(grupo))crearAutomatica(grupo,h.medallaId,h.motivo);
         }
       }
 
@@ -1481,7 +1476,8 @@ export default async function handler(req, res) {
         avisoAutomaticas,
         reglasAutomaticas: [
           { id: 'compromiso', minimo: 10, fuente: 'asistencias_sesiones' },
-          { id: 'constancia', minimo: 10, porcentaje: 90, fuente: 'asistencias_sesiones' }
+          { id: 'constancia', minimo: 10, porcentaje: 90, fuente: 'asistencias_sesiones' },
+          { id: 'siempre-presente', minimo: 10, porcentaje: 100, fuente: 'asistencias_sesiones' }
         ]
       });
     }
@@ -1813,10 +1809,7 @@ export default async function handler(req, res) {
         return true;
       };
       for (const grupo of grupos.values()) {
-        if (grupo.asistio >= 10) crearAutomatica(grupo, 'compromiso', 'Ha alcanzado 10 asistencias reales y únicas en esta temporada.');
-        if (grupo.total >= 10 && grupo.asistio / grupo.total >= 0.9) {
-          crearAutomatica(grupo, 'constancia', 'Ha conseguido al menos un 90% de asistencia con un mínimo de 10 sesiones únicas registradas.');
-        }
+        for(const h of hitosAutomaticosAsistencia(grupo))crearAutomatica(grupo,h.medallaId,h.motivo);
       }
 
       // Los goles deben llegar desde actas oficiales FFCV y superar la validación
