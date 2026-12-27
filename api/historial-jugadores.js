@@ -30,10 +30,11 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
 // Las sorpresas objetivas se contrastan con la secuencia completa del marcador.
 function evidenciaParaMedallas(p,categoria,temporada,hoy,jugador){
-  const e=extraerEvidenciaRecord(p,categoria,temporada,hoy,jugador);
+  const e=extraerEvidenciaRecord(p,categoria,temporada,hoy,jugador,{contarConvocados:true});
   if(!e)return null;
   const sorpresas=['sorpresa-relampago','sorpresa-decisivo'].filter(id=>sorpresaVerificada(id,p,e,jugador));
-  return {...e,sorpresas};
+  const rival=e.rival||String(String(p.condicion||'').toLowerCase()==='local'?p.visitante||'':p.local||'').slice(0,100);
+  return {...e,rival,sorpresas};
 }
 const ROLES = {
   directiva: { nombre: 'José Lázaro López', rol: 'Directiva' },
@@ -1553,7 +1554,7 @@ export default async function handler(req, res) {
           return categoriaConvocatoria(p.categoria)===categoriaConvocatoria(CATEGORIAS_RETOS[cat])&&String(p.dorsal??'').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'')===dorsal;
         }))return res.status(409).json({error:'Revisa la vinculación de este dorsal con la plantilla antes de guardar.'});
       }
-      const firmaEvidencia=e=>e?JSON.stringify([e.fecha,e.gf,e.gc,e.participacion,e.goles,e.porteroConfirmado===true,e.sorpresas||[]]):'null';
+      const firmaEvidencia=e=>e?JSON.stringify([e.fecha,e.rival||'',e.gf,e.gc,e.participacion,e.goles,e.porteroConfirmado===true,e.sorpresas||[]]):'null';
       for(const p of partidosCategoria){
         const acta=codigoActaMeritos(p);
         if(!acta)continue;
@@ -1577,7 +1578,7 @@ export default async function handler(req, res) {
         if(e)historicas.push(e);
       }
       const hitosAutomaticos=hitosAutomaticosActas([...evidencias].filter(([a])=>!repetidas.has(a)).map(([,e])=>e).concat(historicas.filter(e=>!repetidas.has(e.acta))),temporada);
-      const reconocimientos=hitosAutomaticos.map(h=>({...h,temporada,origen:'automatico',jugadorNombre:nombre,categoria:CATEGORIAS_RETOS[cat],dorsal,soloLectura:true}));
+      const reconocimientos=hitosAutomaticos.map(h=>({...h,temporada:h.temporada||temporada,origen:'automatico',jugadorNombre:nombre,categoria:CATEGORIAS_RETOS[cat],dorsal,soloLectura:true}));
       // Identidad estable independiente de la cuenta; no se escribe en Firestore desde esta consulta.
       for(const m of reconocimientos){
         m.playerKey=playerKey;
@@ -1786,7 +1787,8 @@ export default async function handler(req, res) {
         if (objetivo && String(grupo.jugadorId || '') !== objetivo) return false;
         const identidad = String(grupo.jugadorId || grupo.playerKey || '');
         if (!identidad || !grupo.temporada) return false;
-        const alcanceTemporada=esMedallaDeTrayectoria(medallaId)?'trayectoria':grupo.temporada;
+        const temporadaPremio=detalle.temporada||grupo.temporada;
+        const alcanceTemporada=esMedallaDeTrayectoria(medallaId)?'trayectoria':temporadaPremio;
         const tipoPremio=claveMedallaPeriodo({medallaId,...detalle});
         const clavePremio = [identidad, alcanceTemporada, tipoPremio].join('::');
         const clavePlayer = grupo.playerKey
@@ -1806,7 +1808,7 @@ export default async function handler(req, res) {
           id, jugadorId: grupo.jugadorId || '', jugadorNombre: grupo.nombre,
           categoria: grupo.categoria, playerKey: grupo.playerKey, ...(grupo.dorsal ? {dorsal:grupo.dorsal} : {}), medallaId, motivo,
           ...(detalle.alcance==='partido'?{alcance:'partido',periodo:detalle.periodo,codActa:detalle.codActa,fechaPartido:detalle.fechaPartido,rival:detalle.rival,jornada:detalle.jornada}:{}),
-          temporada: grupo.temporada, fecha: grupo.ultimaFecha || new Date().toISOString(),
+          temporada: temporadaPremio, fecha: grupo.ultimaFecha || new Date().toISOString(),
           origen: 'automatico', archivado: false, concedidoPor: 'Sistema automático',
           creadoEn: FieldValue.serverTimestamp()
         });
@@ -1916,7 +1918,7 @@ export default async function handler(req, res) {
           const fecha=fechaReto(p?.fecha||p?.fechaPartido||p?.fechaISO),campana=fecha?temporadaReto(fecha):'';
           if(!campana||campana<'2026/27'||campana>temporadaActual)continue;
           const evidencia = evidenciaParaMedallas(p,categoriaActa,campana,hoyPremios,jugador);
-          const firma=e=>e?JSON.stringify([e.fecha,e.gf,e.gc,e.participacion,e.goles,e.porteroConfirmado===true,e.sorpresas||[]]):'null';
+          const firma=e=>e?JSON.stringify([e.fecha,e.rival||'',e.gf,e.gc,e.participacion,e.goles,e.porteroConfirmado===true,e.sorpresas||[]]):'null';
           if(evidencias.has(acta)&&firma(evidencias.get(acta))!==firma(evidencia)){repetidas.add(acta);continue;}
           evidencias.set(acta,evidencia);
         }
@@ -1931,20 +1933,7 @@ export default async function handler(req, res) {
         for(const h of hitosAutomaticosActas(actasJugador,temporadaActual)){
           if(crearAutomatica(grupo,h.medallaId,h.motivo,h)&&/^(primer-gol|goleador-\d+)$/.test(h.medallaId))nuevasGoles++;
         }
-        // El debut real nunca se infiere del primer partido disponible.
-        // Si un responsable ya lo validó expresamente, el gol de ese día sí se comprueba automáticamente.
-        const primerasActas=actasJugador.filter(e=>e.participacion==='confirmada'||e.participacion!=='no_disputada'&&Number.isSafeInteger(e.goles)&&e.goles>0).sort((a,b)=>a.fecha.localeCompare(b.fecha));
-        const primera=primerasActas[0];
-        if(primera&&primera.temporada===temporadaActual&&primera.goles>0&&primerasActas.filter(e=>e.fecha===primera.fecha).length===1){
-          const debuts=medallasSnap.docs.map(doc=>doc.data()).filter(m=>String(m.jugadorId||'')===jugador.id&&m.medallaId==='debut'&&m.temporada===primera.temporada&&m.origen==='manual'&&m.concedidoPorPerfil&&!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false);
-          const literal=new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(primera.fecha+'T12:00:00Z'));
-          const coincideDebut=m=>{
-            if(m.fechaPartido)return fechaReto(m.fechaPartido)===primera.fecha;
-            const texto=String(m.motivo||'').trim().toLowerCase().replace(/^(lunes|martes|miércoles|jueves|viernes|sábado|domingo),?\s+/u,'');
-            return texto.startsWith(literal)&&!/^\d/.test(texto.slice(literal.length));
-          };
-          if(debuts.length===1&&coincideDebut(debuts[0]))crearAutomatica(grupo,'legendario-debut-gol','Debut validado por un responsable del club y gol propio acreditado en su acta oficial.',{alcance:'partido',periodo:primera.acta,codActa:primera.acta,fechaPartido:primera.fecha,rival:primera.rival,jornada:primera.jornada});
-        }
+
       }
 
       // Conceder hitos a identidades federativas sin cuenta, únicamente en pruebas.
@@ -1956,7 +1945,7 @@ export default async function handler(req, res) {
           if(!campana||campana<'2026/27'||campana>temporadaActual)continue;
           const e=evidenciaParaMedallas(p,cat,campana,hoyPremios,jugador);
           if(!e) continue;
-          const firma=v=>JSON.stringify([v.fecha,v.gf,v.gc,v.participacion,v.goles,v.porteroConfirmado===true,v.sorpresas||[]]);
+          const firma=v=>JSON.stringify([v.fecha,v.rival||'',v.gf,v.gc,v.participacion,v.goles,v.porteroConfirmado===true,v.sorpresas||[]]);
           if(evidencias.has(e.acta)&&firma(evidencias.get(e.acta))!==firma(e)) conflictos.add(e.acta);
           evidencias.set(e.acta,e);
         }
