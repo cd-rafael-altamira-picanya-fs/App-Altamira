@@ -6298,6 +6298,27 @@ const ENTRENOS = [
     ]
   }
 ];
+const ENTRENOS_VISUALES = [{
+  sede: 'Polideportivo de Picanya',
+  grupos: [
+    { dias: 'Lunes y miércoles', sesiones: ENTRENOS[1].grupos[0].sesiones.map(x => ({...x, pista:'Pista semicubierta'})) },
+    { dias: 'Martes y jueves', sesiones: [...ENTRENOS[0].grupos[0].sesiones, ...ENTRENOS[1].grupos[2].sesiones.map(x => ({...x, pista:'Pista semicubierta'}))] }
+  ]
+}];
+function HorariosEntrenamientosUnificados() {
+  return <div style={{background:'#11294b',border:'1px solid #caaa35',borderRadius:16,padding:14,color:'#fff'}}>
+    {ENTRENOS_VISUALES.map(sede => <div key={sede.sede}>
+      <div style={{fontWeight:800,color:'#f4d36a',marginBottom:12}}>{sede.sede}</div>
+      {sede.grupos.map(grupo => <div key={grupo.dias} style={{borderTop:'1px solid #caaa35',paddingTop:10,marginTop:10}}>
+        <div style={{fontWeight:800,color:'#f4d36a',marginBottom:8}}>{grupo.dias}</div>
+        {grupo.sesiones.map(sesion => <div key={sesion.categoria} style={{display:'flex',justifyContent:'space-between',gap:8,padding:'6px 0',borderBottom:'1px solid rgba(255,255,255,.1)'}}>
+          <span style={{color:sesion.categoria==='Senior Femenino'?'#f3a8cf':'#fff'}}>{sesion.categoria}{sesion.pista && <small style={{display:'block',color:'#cbd5e1'}}>{sesion.pista}</small>}</span><strong style={{whiteSpace:'nowrap',color:'#fff'}}>{sesion.horario}</strong>
+        </div>)}
+      </div>)}
+    </div>)}
+  </div>;
+}
+
 
 function perfilJugadorCompleto(p) {
   if (!p) return false;
@@ -13736,21 +13757,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     <div className="info-card-title"><Calendar size={18} /> Horarios semanales de entrenamientos</div>
                     <p className="info-card-sub">Horarios generales publicados actualmente en la sección El club.</p>
                     <div style={{ display: 'grid', gap: 12, marginTop: 12 }}>
-                      {ENTRENOS.map(sede => (
-                        <div key={sede.sede} style={{ borderLeft: '3px solid #CAAA35', paddingLeft: 12 }}>
-                          <div style={{ color: '#f4d36a', fontWeight: 800, marginBottom: 7 }}>{sede.sede}</div>
-                          {sede.grupos.map(grupo => (
-                            <div key={grupo.dias} style={{ marginBottom: 9 }}>
-                              <div style={{ fontWeight: 800, marginBottom: 5 }}>{grupo.dias}</div>
-                              {grupo.sesiones.map(sesion => (
-                                <div key={sesion.categoria} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '5px 0', borderBottom: '1px solid rgba(255,255,255,.08)' }}>
-                                  <span>{sesion.categoria}</span><strong style={{ whiteSpace: 'nowrap', color: '#f4d36a' }}>{sesion.horario}</strong>
-                                </div>
-                              ))}
-                            </div>
-                          ))}
-                        </div>
-                      ))}
+                      <HorariosEntrenamientosUnificados />
                     </div>
                   </section>
                 </div>
@@ -14925,22 +14932,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 ))}
 
                 <div className="info-card-title training-main-title">Días y horas de entrenamientos</div>
-                {ENTRENOS.map((sede) => (
-                  <div key={sede.sede} className={`card training-location-card${['Polideportivo', 'Polideportivo · Pista semicubierta'].includes(sede.sede) ? ' training-location-black' : ''}`}>
-                    <div className="training-location-title">{sede.sede}</div>
-                    {sede.grupos.map((grupo) => (
-                      <div key={grupo.dias} className="training-day-group">
-                        <div className="training-day-title" style={(sede.sede === 'Polideportivo' || sede.sede === 'Polideportivo · Pista semicubierta') ? { color: '#000000' } : undefined}>{grupo.dias}</div>
-                        {grupo.sesiones.map((sesion) => (
-                          <div key={sesion.categoria} className="training-session">
-                            <span className="training-session-time" style={(sede.sede === 'Polideportivo' || sede.sede === 'Polideportivo · Pista semicubierta') ? { color: '#000000' } : undefined}>{sesion.horario}</span>
-                            <span className="training-session-category" style={(sede.sede === 'Polideportivo' || sede.sede === 'Polideportivo · Pista semicubierta') ? { color: '#000000' } : undefined}>{sesion.categoria}</span>
-                          </div>
-                        ))}
-                      </div>
-                    ))}
-                  </div>
-                ))}
+                <HorariosEntrenamientosUnificados />
               </div>
             )}
           </div>
