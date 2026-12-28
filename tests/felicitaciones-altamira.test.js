@@ -7,3 +7,5 @@ test('mensaje personal requiere moderación',()=>assert.equal(prepararFelicitaci
 test('rechaza autofelicitación, rutas, exceso y reacción desconocida',()=>{for(const p of [{destinatario:'a'},{destinatario:'a/b'},{mensaje:'x'.repeat(281)},{reaccion:'x'}])assert.equal(prepararFelicitacion({emisor:'a',destinatario:'b',...p},ahora),null);});
 
 test('rechaza identificadores ambiguos',()=>{for(const id of ['.','..',' jugador','jugador '])assert.equal(prepararFelicitacion({emisor:'a',destinatario:id}),null);});
+
+test('rechaza mensajes vacíos y caracteres de control',()=>{for(const mensaje of ['   ','hola\ntexto','\u0000'])assert.equal(prepararFelicitacion({emisor:'a',destinatario:'b',mensaje},ahora),null);});
