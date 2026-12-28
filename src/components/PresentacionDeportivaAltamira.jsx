@@ -1,10 +1,10 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Home,Bell,Calendar,Trophy,Menu,Shield,Award,Handshake,User,UsersRound,ArrowRight,CheckCircle2,Clock,Navigation} from 'lucide-react';
+import {Home,Bell,Calendar,Trophy,Menu,Shield,Award,Handshake,User,UsersRound,ArrowRight,CheckCircle2,Clock,Navigation,Cake} from 'lucide-react';
 import EscudoOficial from './EscudoOficial.jsx';
 import {siguienteEncuentro,restanteEncuentro,rachaNormalizada,fechaEncuentro} from '../presentacion-deportiva.js';
 
 const principales=[['inicio','Inicio',Home],['avisos','Noticias',Bell],['partidos','Partidos',Calendar],['liga','Liga',Trophy]];
-const secundarios=[['plantilla','Plantilla',Shield],['premios','Premios',Award],['patrocinadores','Patrocinadores',Handshake],['perfil','El club',User]];
+const secundarios=[['plantilla','Plantilla',Shield],['premios','Premios',Award],['patrocinadores','Patrocinadores',Handshake],['perfil','El club',User],['cumpleanos','Altamira Celebra',Cake]];
 export function NavegacionMovilAltamira({tab,onAbrir,oculta=false}){
   const [abierto,setAbierto]=useState(false);
   const nav=useRef(null), mas=useRef(null);

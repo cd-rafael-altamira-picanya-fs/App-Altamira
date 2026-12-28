@@ -1,3 +1,4 @@
+import AltamiraCelebra from './components/AltamiraCelebra.jsx';
 import CumpleanosCompanerosGestion from './components/CumpleanosCompanerosGestion.jsx';
 import AutorizacionCumpleanos from './components/AutorizacionCumpleanos.jsx';
 import ModeracionCumpleanos from './components/ModeracionCumpleanos.jsx';
@@ -6523,7 +6524,7 @@ export default function App() {
   // Recuperar la pestaña seleccionada para que un refresco de página
   // (incluido deslizar hacia abajo en el móvil) no devuelva al usuario a Inicio.
   const [tab, setTabState] = useState(() => {
-    const pestañasValidas = ['inicio', 'partidos', 'resultados-liga', 'plantilla', 'avisos', 'perfil', 'liga', 'patrocinadores', 'inscripciones', 'premios'];
+    const pestañasValidas = ['inicio', 'partidos', 'resultados-liga', 'plantilla', 'avisos', 'perfil', 'liga', 'patrocinadores', 'inscripciones', 'premios', 'cumpleanos'];
     try {
       if (new URLSearchParams(window.location.search).get('vista') === 'patrocinadores') return 'patrocinadores';
       const guardada = sessionStorage.getItem('cdra_tab_activa') || localStorage.getItem('cdra_tab_activa');
@@ -15106,6 +15107,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
           </div>
         )}
 
+        {tab === 'cumpleanos' && sesionIniciada && auth.currentUser && <AltamiraCelebra key={String(perfil?.gestionProfileId||perfil?.id)+':'+auth.currentUser.uid} hoy={perfil?.gestionProfileId?<CumpleanosCompanerosGestion perfilId={perfil.gestionProfileId} usuario={auth.currentUser}/>:perfil?.rol==='Jugador'?<CumpleanosCompaneros usuario={auth.currentUser} perfil={perfil}/>:null} recuerdos={perfil?.rol==='Jugador'?<MisCumpleanos usuario={auth.currentUser} perfil={perfil}/>:null} privacidad={perfil?.rol==='Jugador'?<ConsentimientoCumpleanos usuario={auth.currentUser} perfil={perfil}/>:null} administracion={perfil?.gestionProfileId==='directiva'?<><ModeracionCumpleanos usuario={auth.currentUser}/><AutorizacionCumpleanos usuario={auth.currentUser}/></>:null}/>}
         {tab === 'avisos' && (
           <div>
             <div className="section-header club-themed-header">
@@ -15141,9 +15143,6 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 <button className="subtab active" style={{background:"#173454",color:"#f4d36a",border:"1px solid #caaa35",borderBottom:"5px solid #caaa35",borderRadius:12,padding:12}} type="submit" disabled={enviandoCambioManual||!partidoCambioManual}>{enviandoCambioManual?'Enviando…':'Revisar y enviar aviso'}</button>
               </form>}
             </section>}
-            {avisosSubtab === 'avisos' && sesionIniciada && perfil?.gestionProfileId && auth.currentUser && <CumpleanosCompanerosGestion key={perfil.gestionProfileId+':'+auth.currentUser.uid} perfilId={perfil.gestionProfileId} usuario={auth.currentUser}/>}
-            {avisosSubtab === 'avisos' && sesionIniciada && perfil?.gestionProfileId === 'directiva' && auth.currentUser && <><ModeracionCumpleanos usuario={auth.currentUser}/><AutorizacionCumpleanos usuario={auth.currentUser}/></>}
-            {avisosSubtab === 'avisos' && sesionIniciada && perfil?.rol === 'Jugador' && auth.currentUser && <CumpleanosCompaneros key={String(perfil.id)+':'+auth.currentUser.uid} usuario={auth.currentUser} perfil={perfil}/>}
             {avisosSubtab === 'avisos' && <div className="card"><AvisosCambiosPartidos SelectorCategoria={ClubSelect} categoriasPermitidas={COMPETICIONES_FFCV} avisos={avisosCambiosCalendario} reintentarCambios={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))?()=>reintentarCambios():undefined} consultarPendientes={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))?async()=>(await solicitarCambioCompartido({accion:'listar_cambios_pendientes'})).avisos:undefined} publicarPendiente={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))?id=>solicitarCambioCompartido({accion:'publicar_cambio_partido',id}):undefined}/></div>}
             {avisosSubtab === 'avisos' && (
               <>
