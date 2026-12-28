@@ -1,0 +1,21 @@
+import {createHash} from 'node:crypto';
+import {prepararFelicitacion} from './felicitaciones-altamira.js';
+import {esCumpleanosAltamira} from '../src/utils/cumpleanosAltamira.js';
+
+// El llamador debe autenticar al emisor y resolver su perfil en servidor.
+export async function guardarFelicitacionCompanero(db,{emisor,destinatario,mensaje,reaccion},ahora=new Date()){
+ const datos=prepararFelicitacion({emisor,destinatario,mensaje,reaccion},ahora);
+ if(!datos)return {ok:false};
+ const id=createHash('sha256').update(JSON.stringify([emisor,destinatario,datos.dia])).digest('hex');
+ const ref=db.collection('felicitaciones_cumpleanos').doc(id);
+ return db.runTransaction(async tx=>{
+  const [origen,destino,privado,previo]=await Promise.all([
+   tx.get(db.collection('perfiles').doc(emisor)),tx.get(db.collection('perfiles').doc(destinatario)),
+   tx.get(db.collection('fechas_nacimiento_privadas').doc(destinatario)),tx.get(ref)]);
+  const a=origen.data(),b=destino.data(),p=privado.data();
+  if(!a||!b||a.rol!=='Jugador'||b.rol!=='Jugador'||!a.authUid||!b.authUid||p?.authUid!==b.authUid||!esCumpleanosAltamira(p.fechaNacimiento,ahora)||b.consentimientoCumpleanos!==true)return {ok:false};
+  if(previo.exists)return {ok:true,estado:previo.data().estado,duplicada:true};
+  tx.create(ref,{...datos,creadoEn:ahora});
+  return {ok:true,estado:datos.estado};
+ });
+}
