@@ -1,3 +1,4 @@
+import {registrarAutorizacionCumpleanos} from '../server/autorizacion-cumpleanos.js';
 import {avisosAgradecimientos} from '../server/avisos-cumpleanos.js';
 import {agradecerCumpleanos} from '../server/agradecimientos-cumpleanos.js';
 import {historialCumpleanos} from '../server/historial-cumpleanos-altamira.js';
@@ -937,6 +938,13 @@ export default async function handler(req, res) {
     }
 
     // Registro documental privado de mentoría. No habilita participación ni acceso.
+    if(req.method==='POST' && ['registrar-autorizacion-cumpleanos','revocar-autorizacion-cumpleanos'].includes(req.body?.action)){
+      const user=await authorizeAttendance(req,auth,true);
+      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({ok:false});
+      const q=req.body;
+      const ok=await registrarAutorizacionCumpleanos(db,{id:String(q.perfilId||''),revisionId:q.revisionId,fechaConsentimiento:q.fechaConsentimiento,fechaCaducidad:q.fechaCaducidad,confirmacion:q.confirmacion,evidenciaVerificada:q.evidenciaVerificada,revocar:q.action==='revocar-autorizacion-cumpleanos',gestion:user.management});
+      return res.status(ok?200:409).json({ok});
+    }
     if(req.method==='POST' && ['registrar-consentimiento-mentoria','revocar-consentimiento-mentoria'].includes(req.body?.action)){
       const user=await authorizeAttendance(req,auth,true);
       if(user.error||!esGestionCompartida(user.management?.profileId))return res.status(403).json({error:'Solo Directiva.'});
