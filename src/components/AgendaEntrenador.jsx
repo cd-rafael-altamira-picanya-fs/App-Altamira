@@ -66,7 +66,7 @@ function HerramientasEntrenador({categoriasPermitidas=[],onPendiente,onOcupado})
   }catch(error){setMensaje(error.message);}finally{bloqueoGuardado.current=false;setGuardando(false);}
  }
  const registro=categoria&&Object.prototype.hasOwnProperty.call(datos,categoria)?datos[categoria]:nuevoRegistro();
- const actualizar=fn=>{setPendiente(true);if(categoria)setDatos(prev=>({...prev,[categoria]:fn(Object.prototype.hasOwnProperty.call(prev,categoria)?prev[categoria]:nuevoRegistro())}));};
+ const actualizar=fn=>{if(!categoria||revision===null||bloqueoGuardado.current||bloqueoCategoria.current)return;setPendiente(true);if(categoria)setDatos(prev=>({...prev,[categoria]:fn(Object.prototype.hasOwnProperty.call(prev,categoria)?prev[categoria]:nuevoRegistro())}));};
  const actualizarSesion=(id,fn)=>actualizar(r=>({...r,sesiones:r.sesiones.map(s=>s.id===id?fn(s):s)}));
  const balance=calcularBalanceEntrenador(registro.sesiones);
  const sesionesOrdenadas=[...registro.sesiones].sort((a,b)=>(String(a.fecha||'')+' '+String(a.hora||'')).localeCompare(String(b.fecha||'')+' '+String(b.hora||'')));
@@ -79,12 +79,12 @@ function HerramientasEntrenador({categoriasPermitidas=[],onPendiente,onOcupado})
  const materialValido=!!texto(material.nombre)&&cantidad!==null&&registro.material.length<100;
  const sesionValida=fechaValida(sesion.fecha)&&/^([01]\d|2[0-3]):[0-5]\d$/.test(sesion.hora)&&!!texto(sesion.lugar)&&!!texto(sesion.objetivo)&&previstos!==null&&registro.sesiones.length<100;
  function agregarMaterial(){
-  if(!materialValido)return;
+  if(!materialValido||bloqueoGuardado.current||bloqueoCategoria.current)return;
   actualizar(r=>({...r,material:[...r.material,{id:crypto.randomUUID(),nombre:texto(material.nombre),cantidad,estado:material.estado}]}));
   setMaterial({nombre:'',cantidad:'',estado:'Disponible'});setMensaje('Material añadido al registro temporal.');
  }
  function convocar(){
-  if(!sesionValida)return;
+  if(!sesionValida||bloqueoGuardado.current||bloqueoCategoria.current)return;
   actualizar(r=>({...r,sesiones:[...r.sesiones,{id:crypto.randomUUID(),fecha:sesion.fecha,hora:sesion.hora,lugar:texto(sesion.lugar),objetivo:texto(sesion.objetivo,200),previstos,asistentes:null,evaluacion:null}]}));
   setSesion({fecha:'',hora:'',lugar:'',objetivo:'',previstos:''});setMensaje('Convocatoria preparada. No se ha enviado ninguna notificación.');
  }
