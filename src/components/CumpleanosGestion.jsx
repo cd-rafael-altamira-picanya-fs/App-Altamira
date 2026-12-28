@@ -6,6 +6,7 @@ import {nacimientoValido,fechaMadrid} from '../fecha-altamira.js';
 export default function CumpleanosGestion({perfil,usuario,escudo,mostrarFormulario=false}) {
   const id=perfil?.gestionProfileId;
   const bloqueo=useRef(false);
+  const revision=useRef(0);
   const [estado,setEstado]=useState(null);
   const [fecha,setFecha]=useState('');
   const [error,setError]=useState('');
@@ -21,7 +22,7 @@ export default function CumpleanosGestion({perfil,usuario,escudo,mostrarFormular
     if(!id||!usuario)return;
     const c=new AbortController();
     let dia='';
-    const actualizar=()=>{const hoy=fechaMadrid();if(dia===hoy)return;dia=hoy;consultar('birthday-status',undefined,c.signal).then(d=>{if(!c.signal.aborted)setEstado(d);}).catch(()=>{dia='';});};
+    const actualizar=()=>{const hoy=fechaMadrid();if(dia===hoy)return;dia=hoy;const version=revision.current;consultar('birthday-status',undefined,c.signal).then(d=>{if(!c.signal.aborted&&version===revision.current&&!bloqueo.current)setEstado(d);}).catch(()=>{dia='';});};
     actualizar();
     const timer=setInterval(actualizar,60000);
     window.addEventListener('focus',actualizar);
@@ -33,7 +34,7 @@ export default function CumpleanosGestion({perfil,usuario,escudo,mostrarFormular
   return <section className="card altamira-cumple-panel altamira-cumple-alta" style={{border:'1px solid #CAAA35',padding:16}}>
     <h3 style={{color:'#f4d36a'}}>Tu cumpleaños Altamira</h3>
     <p>Completa tu fecha de nacimiento para recibir tu felicitación. Se guarda de forma privada.</p>
-    <form onSubmit={async e=>{e.preventDefault();if(ocupado||bloqueo.current)return;if(!nacimientoValido(fecha)){setError('Introduce una fecha válida.');return;}bloqueo.current=true;setOcupado(true);setError('');try{setEstado(await consultar('birthday-save',fecha));setFecha('');}catch{setError('No se pudo guardar. Inténtalo de nuevo.');}finally{bloqueo.current=false;setOcupado(false);}}}>
+    <form onSubmit={async e=>{e.preventDefault();if(ocupado||bloqueo.current)return;if(!nacimientoValido(fecha)){setError('Introduce una fecha válida.');return;}bloqueo.current=true;revision.current++;setOcupado(true);setError('');try{setEstado(await consultar('birthday-save',fecha));setFecha('');}catch{setError('No se pudo guardar. Inténtalo de nuevo.');}finally{bloqueo.current=false;setOcupado(false);}}}>
       <label>Fecha de nacimiento <input disabled={ocupado} type="date" required max={fechaMadrid()} value={fecha} onChange={e=>setFecha(e.target.value)}/></label>
       {error&&<p role="alert">{error}</p>}
       <button className="btn-primary" disabled={ocupado} type="submit">{ocupado?'Guardando…':'Guardar fecha'}</button>
