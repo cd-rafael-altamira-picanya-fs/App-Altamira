@@ -1,21 +1,21 @@
 import React,{useState} from 'react';
 export default function MisCumpleanos({usuario,perfil}){
  const [datos,setDatos]=useState(null),[cargando,setCargando]=useState(false),[error,setError]=useState('');
- async function cargar(){
+ async function cargar(cursor){
   if(!usuario||!perfil?.id||cargando)return;
   setCargando(true);setError('');
   try{
    const token=await usuario.getIdToken();
-   const r=await fetch('/api/historial-jugadores?'+new URLSearchParams({tipo:'mis-cumpleanos',perfilId:String(perfil.id)}),{cache:'no-store',headers:{Authorization:'Bearer '+token}});
-   const d=await r.json();if(!r.ok||!d.ok)throw Error();setDatos(d);
+   const r=await fetch('/api/historial-jugadores?'+new URLSearchParams({tipo:'mis-cumpleanos',perfilId:String(perfil.id),...(cursor?{cursor}:{})}),{cache:'no-store',headers:{Authorization:'Bearer '+token}});
+   const d=await r.json();if(!r.ok||!d.ok)throw Error();setDatos(prev=>{if(!cursor||!prev)return d;const grupos=new Map(prev.cumpleanos.map(g=>[g.dia,g]));for(const g of d.cumpleanos){const p=grupos.get(g.dia);grupos.set(g.dia,p?{...g,total:p.total+g.total,mensajes:[...p.mensajes,...g.mensajes],reacciones:Object.fromEntries(Object.keys(g.reacciones).map(k=>[k,(p.reacciones[k]||0)+g.reacciones[k]]))}:g);}return {...d,cumpleanos:[...grupos.values()].sort((a,b)=>b.dia.localeCompare(a.dia))};});
   }catch{setError('No se pudo consultar el historial.');}finally{setCargando(false);}
  }
  return <section className="card" style={{border:'1px solid #CAAA35',padding:16}}>
  <h3 style={{color:'#f4d36a'}}>🎂 Mis cumpleaños</h3>
- <button type="button" className="btn-rsvp" onClick={cargar} disabled={cargando}>{cargando?'Consultando…':'Ver mis felicitaciones'}</button>
+ <button type="button" className="btn-rsvp" onClick={()=>cargar()} disabled={cargando}>{cargando?'Consultando…':'Ver mis felicitaciones'}</button>
  {error&&<p role="alert">{error}</p>}
  {datos?.cumpleanos?.length===0&&<p>Aún no tienes felicitaciones.</p>}
- {datos?.limiteAlcanzado&&<p>Historial parcial: límite de consulta alcanzado.</p>}
+ {datos?.limiteAlcanzado&&<button type="button" className="btn-rsvp" disabled={cargando} onClick={()=>cargar(datos.nextCursor)}>Cargar más felicitaciones</button>}
  {datos?.cumpleanos?.map(g=><article key={g.dia}><h4>{g.dia.slice(0,4)} · {g.total} felicitaciones</h4><button type="button" className="btn-rsvp" onClick={()=>{const mensaje='¡Muchas gracias, familia Altamira, por todas vuestras felicitaciones! 💙💛';window.open('https://wa.me/?text='+encodeURIComponent(mensaje),'_blank','noopener,noreferrer');}}>Compartir agradecimiento por WhatsApp</button><p>{Object.entries(g.reacciones).map(([r,n])=>r+' '+n).join(' · ')}</p>{g.mensajes.map((m,i)=><p key={i}>{m.reaccion} {m.mensaje}</p>)}</article>)}
  </section>;
 }
