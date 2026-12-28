@@ -18,3 +18,9 @@ test('emisor inválido no puede felicitar',()=>assert.equal(prepararFelicitacion
 
 test('rechaza carácter DEL en emisor',()=>assert.equal(prepararFelicitacion({emisor:'a\u007f',destinatario:'b'},ahora),null));
 test('rechaza carácter DEL en destinatario',()=>assert.equal(prepararFelicitacion({emisor:'a',destinatario:'b\u007f'},ahora),null));
+
+import {contieneInsultosFelicitacion} from '../src/utils/moderacionFelicitaciones.js';
+import {test as pruebaFiltro} from 'node:test';
+import assertFiltro from 'node:assert/strict';
+pruebaFiltro('bloquea insultos, variantes y separaciones',()=>{for(const t of ['IDIOTA','imbécil','g1l1p0ll4s','i.d.i.o.t.a','hijo de puta'])assertFiltro.equal(contieneInsultosFelicitacion(t),true);});
+pruebaFiltro('permite felicitaciones normales',()=>{for(const t of ['Feliz cumpleaños','Que pases un gran día','Eres un campeón','Disfruta de tu día'])assertFiltro.equal(contieneInsultosFelicitacion(t),false);});

@@ -1,3 +1,4 @@
+import {contieneInsultosFelicitacion} from '../utils/moderacionFelicitaciones.js';
 import './CumpleanosPanel.css';
 import React,{useState,useRef} from 'react';
 export default function FelicitarCompanero({nombre,categoria,onEnviar}){
@@ -9,6 +10,7 @@ export default function FelicitarCompanero({nombre,categoria,onEnviar}){
  const [enviado,setEnviado]=useState(false);
  async function enviar(texto){
   if(enviando.current||ocupado||enviado)return;
+  if(contieneInsultosFelicitacion(texto)){setEstado('Utiliza un mensaje respetuoso. No se permiten insultos ni expresiones ofensivas.');return;}
   enviando.current=true;
   setOcupado(true);setEstado('');
   try{const r=await onEnviar({mensaje:texto,reaccion});if(!r?.ok)throw Error();setEnviado(true);setEstado(r.duplicada?'Ya has felicitado a esta persona hoy.':r.estado==='pendiente_moderacion'?'Felicitación pendiente de revisión.':'¡Felicitación enviada!');}catch{setEstado('No se pudo enviar. Inténtalo de nuevo.');}finally{enviando.current=false;setOcupado(false);}
@@ -19,7 +21,7 @@ export default function FelicitarCompanero({nombre,categoria,onEnviar}){
  <button type="button" className="btn-primary" disabled={ocupado||enviado} onClick={()=>enviar('¡Feliz cumpleaños, compañero! 🎉')}>🎉 Enviar felicitación</button>
  <form onSubmit={e=>{e.preventDefault();if(mensaje.trim())enviar(mensaje.trim());}}>
  <label>Mensaje personal<textarea value={mensaje} maxLength={280} onChange={e=>setMensaje(e.target.value)} disabled={ocupado||enviado}/></label>
- <small>Los mensajes personales se revisan antes de publicarse.</small>
+ <small>No se permiten insultos. Los mensajes personales se revisan antes de publicarse.</small>
  <button className="btn-rsvp" disabled={ocupado||enviado||!mensaje.trim()}>Enviar mensaje</button>
  </form><p role="status">{estado}</p></section>;
 }
