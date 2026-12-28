@@ -28,3 +28,7 @@ test('fecha de nacimiento con espacios se normaliza',()=>assert.equal(normalizar
 test('claves de perfiles de gestión no colisionan',()=>assert.notEqual(claveFelicitacionAltamira('gestion:dani'),claveFelicitacionAltamira('gestion:sergio')));
 test('fecha de nacimiento no admite formatos ambiguos',()=>assert.equal(normalizarNacimiento('28/12/2000'),null));
 test('cumpleaños bisiesto en año bisiesto',()=>assert.equal(esCumpleanosAltamira('2000-02-29',new Date('2028-02-29T12:00:00Z')),true));
+
+test('nacidos el 29 de febrero celebran el 28 en años no bisiestos',()=>assert.equal(esCumpleanosAltamira('2000-02-29',new Date('2027-02-28T12:00:00Z')),true));
+test('en año bisiesto no se adelanta la felicitación',()=>assert.equal(esCumpleanosAltamira('2000-02-29',new Date('2028-02-28T12:00:00Z')),false));
+test('no se repite la felicitación el 1 de marzo',()=>assert.equal(esCumpleanosAltamira('2000-02-29',new Date('2027-03-01T12:00:00Z')),false));

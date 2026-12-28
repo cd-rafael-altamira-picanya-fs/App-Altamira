@@ -20,7 +20,11 @@ export function normalizarNacimiento(valor) {
 export function esCumpleanosAltamira(nacimiento, ahora = new Date()) {
   const fecha = normalizarNacimiento(nacimiento);
   const hoy = fechaLocalAltamira(ahora);
-  return Boolean(fecha && nacimientoValido(fecha, ahora) && fecha.slice(5) === hoy.slice(5));
+  if (!fecha || !nacimientoValido(fecha, ahora)) return false;
+  if (fecha.slice(5) === hoy.slice(5)) return true;
+  const year = Number(hoy.slice(0, 4));
+  const bisiesto = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  return fecha.slice(5) === '02-29' && hoy.slice(5) === '02-28' && !bisiesto;
 }
 
 export function claveFelicitacionAltamira(uid, ahora = new Date()) {
