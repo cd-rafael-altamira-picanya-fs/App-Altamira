@@ -1,3 +1,5 @@
+import {agradecerCumpleanos} from '../server/agradecimientos-cumpleanos.js';
+import {avisosAgradecimientos} from '../server/avisos-cumpleanos.js';
 import {historialCumpleanos} from '../server/historial-cumpleanos-altamira.js';
 import {felicitarDesdeGestion} from '../server/felicitar-desde-gestion.js';
 import {listarCumpleanosVisibles} from '../server/listado-cumpleanos-altamira.js';
@@ -217,7 +219,7 @@ export default async function handler(req, res) {
       });
       return res.status(200).json({ ok: true, events });
     }
-    if (['birthday-status','birthday-save','birthday-moderation-list','birthday-moderation-save','birthday-player-list','birthday-player-send','birthday-consent','birthday-history'].includes(action)) {
+    if (['birthday-status','birthday-save','birthday-moderation-list','birthday-moderation-save','birthday-player-list','birthday-player-send','birthday-consent','birthday-history','birthday-thanks','birthday-notices'].includes(action)) {
       const token = String(req.headers.authorization || '').replace(/^Bearer /, '');
       if (!token) return res.status(401).json({ok:false});
       const decoded = await auth.verifyIdToken(token, true);
@@ -236,6 +238,8 @@ export default async function handler(req, res) {
         return res.status(resultado.ok?200:409).json(resultado);
       }
       const fechaRef = db.collection('gestion_seguridad').doc('nacimiento_' + session.profileId);
+      if(action==='birthday-thanks'){const resultado=await agradecerCumpleanos(db,'gestion:'+session.profileId,req.body?.dia);return res.status(resultado.ok?200:400).json(resultado);}
+      if(action==='birthday-notices')return res.status(200).json({ok:true,avisos:await avisosAgradecimientos(db,'gestion:'+session.profileId)});
       if(action==='birthday-history'){
         const cursor=req.body?.cursor;
         if(cursor&&!/^[a-f0-9]{64}$/.test(cursor))return res.status(400).json({ok:false});
