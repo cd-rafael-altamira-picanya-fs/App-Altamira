@@ -25,6 +25,7 @@ export function calcularBalanceEntrenador(sesiones=[]){
 function HerramientasEntrenador({categoriasPermitidas=[],onPendiente,onOcupado}){
  const categorias=Array.isArray(categoriasPermitidas)?[...new Set(categoriasPermitidas.filter(c=>typeof c==='string'&&c))]:[];
  const [seleccion,setSeleccion]=useState('');
+ const bloqueoCategoria=React.useRef(false);
  const [datos,setDatos]=useState({});
  const [material,setMaterial]=useState({nombre:'',cantidad:'',estado:'Disponible'});
  const [sesion,setSesion]=useState({fecha:'',hora:'',lugar:'',objetivo:'',previstos:''});
@@ -56,7 +57,7 @@ function HerramientasEntrenador({categoriasPermitidas=[],onPendiente,onOcupado})
   return ()=>{vigente=false;};
  },[categoria,intentoCarga]);
  async function guardar(){
-  if(bloqueoGuardado.current||guardando||revision===null||!categoria||!pendiente)return;
+  if(bloqueoCategoria.current||bloqueoGuardado.current||guardando||revision===null||!categoria||!pendiente)return;
   bloqueoGuardado.current=true;
   setGuardando(true);
   try{
@@ -97,7 +98,7 @@ function HerramientasEntrenador({categoriasPermitidas=[],onPendiente,onOcupado})
  return h('section',{style:{background:'#142740',color:'#fff',padding:12,border:'1px solid #d4af37',borderRadius:12,marginTop:12,textAlign:'left'}},
   h('h3',{style:{color:'#f4d36a'}},'Gestión de entrenamientos y partidos'),
   h('p',null,'Guarda los cambios para que el cuerpo técnico pueda consultarlos desde otro dispositivo. Registra solo datos de equipo.'),
-  selector('Categoría',categoria,async c=>{if(bloqueoGuardado.current||guardando || (pendiente&&!await confirmarAltamira('¿Salir de esta categoría sin guardar los cambios?')))return;setRevision(null);setPendiente(false);setSeleccion(c);setMaterial({nombre:'',cantidad:'',estado:'Disponible'});setSesion({fecha:'',hora:'',lugar:'',objetivo:'',previstos:''});setMensaje('');},[['','Seleccionar categoría'],...categorias.map(c=>[c,c])]),
+  selector('Categoría',categoria,async c=>{if(bloqueoCategoria.current||bloqueoGuardado.current||guardando||c===categoria)return;bloqueoCategoria.current=true;try{if(pendiente&&!await confirmarAltamira('¿Salir de esta categoría sin guardar los cambios?'))return;if(bloqueoGuardado.current)return;setRevision(null);setPendiente(false);setSeleccion(c);setMaterial({nombre:'',cantidad:'',estado:'Disponible'});setSesion({fecha:'',hora:'',lugar:'',objetivo:'',previstos:''});setMensaje('');}finally{bloqueoCategoria.current=false;}},[['','Seleccionar categoría'],...categorias.map(c=>[c,c])]),
   !categoria?h('p',null,'Selecciona una categoría autorizada.'):revision===null?h('div',null,h('p',{role:'status'},mensaje?'Cuaderno no disponible.':'Cargando cuaderno…'),mensaje&&boton('Reintentar carga',()=>setIntentoCarga(n=>n+1))):h('fieldset',{disabled:guardando,style:{minWidth:0}},
    boton(guardando?'Guardando…':pendiente?'Guardar cambios pendientes':'Cambios guardados',guardar,guardando||!pendiente),
    panel('Control de material deportivo',
