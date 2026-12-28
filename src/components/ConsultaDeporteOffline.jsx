@@ -4,7 +4,13 @@ import {guardarDeporteOffline,leerDeporteOffline} from '../deporte-offline.js';
 import ClubSelect from './ClubSelect.jsx';
 export default function ConsultaDeporteOffline({partidos,guardar=false}){
  const conectado=useConexionAltamira(),[copia,setCopia]=useState(null),[categoria,setCategoria]=useState(''),[estado,setEstado]=useState('pendiente'),[limite,setLimite]=useState(15);
- useEffect(()=>{if(conectado&&guardar)guardarDeporteOffline(partidos);},[conectado,partidos,guardar]);
+ useEffect(()=>{
+  if(!conectado||!guardar)return;
+  const renovar=()=>{if(document.visibilityState==='visible')guardarDeporteOffline(partidos);};
+  guardarDeporteOffline(partidos);
+  document.addEventListener('visibilitychange',renovar);
+  return()=>document.removeEventListener('visibilitychange',renovar);
+ },[conectado,partidos,guardar]);
  useEffect(()=>{
   const actualizar=()=>{if(document.visibilityState==='visible')setCopia(conectado?null:leerDeporteOffline());};
   setCopia(conectado?null:leerDeporteOffline());
