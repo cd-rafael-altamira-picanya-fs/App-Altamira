@@ -1,6 +1,6 @@
 // Invocar únicamente desde una operación de gestión autorizada en servidor.
 export async function moderarFelicitacion(db,{id,decision,moderador}){
- if(typeof id!=='string'||!/^[a-f0-9]{64}$/.test(id)||!['visible','rechazada'].includes(decision)||!moderador)return {ok:false};
+ if(typeof id!=='string'||!/^[a-f0-9]{64}$/.test(id)||!['visible','rechazada'].includes(decision)||moderador!=='directiva')return {ok:false};
  const ref=db.collection('felicitaciones_cumpleanos').doc(id);
  return db.runTransaction(async tx=>{
   const d=await tx.get(ref);
