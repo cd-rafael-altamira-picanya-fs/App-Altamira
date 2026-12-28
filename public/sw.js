@@ -56,6 +56,9 @@ self.addEventListener("fetch",event=>{
     try{const cache=await caches.open(CACHE_NAME);await cache.put("/index.html",r.clone());}catch{}
    }
    return r;
-  }catch{const cache=await caches.open(CACHE_NAME);return (await cache.match("/index.html"))||Response.error();}
+  }catch{
+   try{const cache=await caches.open(CACHE_NAME);const guardado=await cache.match("/index.html");if(guardado)return guardado;}catch{}
+   return new Response("Sin conexión. Vuelve a intentarlo cuando recuperes Internet.",{status:503,headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}});
+  }
  })());
 });
