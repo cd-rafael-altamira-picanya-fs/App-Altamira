@@ -555,6 +555,26 @@ export default async function handler(req, res) {
       return resultado.ok ? res.status(200).json(resultado) : res.status(409).json({error:'No se pudo confirmar. Comprueba los requisitos con Directiva.'});
     }
 
+    if(req.method==='POST' && req.body?.action==='consentimiento-cumpleanos'){
+      const token=String(req.headers.authorization||'').replace(/^Bearer /,'');
+      if(!token)return res.status(401).json({ok:false});
+      const decoded=await auth.verifyIdToken(token,true);
+      const id=String(req.body?.perfilId||'');
+      if(!decoded.uid||decoded.email_verified!==true||!id||id.includes('/')||id.length>180||typeof req.body?.acepta!=='boolean')return res.status(403).json({ok:false});
+      const ref=db.collection('perfiles').doc(id);
+      const ok=await db.runTransaction(async tx=>{
+        const ficha=(await tx.get(ref)).data();
+        if(ficha?.authUid!==decoded.uid||ficha?.rol!=='Jugador')return false;
+        const privado=(await tx.get(db.collection('fechas_nacimiento_privadas').doc(id))).data();
+        const fecha=privado?.fechaNacimiento;
+        const hoy=fechaLocalAltamira();
+        const adulto=privado?.authUid===decoded.uid&&/^\d{4}-\d{2}-\d{2}$/.test(fecha||'')&&Number(hoy.slice(0,4))-Number(fecha.slice(0,4))-(hoy.slice(5)<fecha.slice(5)?1:0)>=18;
+        if(req.body.acepta&&!adulto)return false;
+        tx.update(ref,{consentimientoCumpleanos:req.body.acepta});
+        return true;
+      });
+      return res.status(ok?200:403).json({ok});
+    }
     if(req.method==='POST' && req.body?.action==='felicitar-cumpleanos'){
       const token=String(req.headers.authorization||'').replace(/^Bearer /,'');
       if(!token)return res.status(401).json({ok:false});
