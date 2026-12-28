@@ -1,3 +1,4 @@
+import { nacimientoValido } from '../src/fecha-altamira.js';
 import { normalizarNacimiento, esCumpleanosAltamira, fechaLocalAltamira } from '../src/utils/cumpleanosAltamira.js';
 import { solicitudMutacionPermitida, protegerRespuestaApi, codigoErrorSeguro } from '../server/proteccion-api.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
@@ -212,7 +213,7 @@ export default async function handler(req, res) {
       });
       return res.status(200).json({ ok: true, events });
     }
-    if (action === 'birthday-status') {
+    if (action === 'birthday-status' || action === 'birthday-save') {
       const token = String(req.headers.authorization || '').replace(/^Bearer /, '');
       if (!token) return res.status(401).json({ok:false});
       const decoded = await auth.verifyIdToken(token, true);
@@ -222,7 +223,14 @@ export default async function handler(req, res) {
           !(await sessionIsCurrent(db, session))) return res.status(403).json({ok:false});
       const record = (await db.collection('gestion_seguridad').doc('perfiles').get()).data()?.credenciales?.[session.profileId];
       if (record?.mustChangePassword !== false) return res.status(403).json({ok:false});
-      const fecha = (await db.collection('gestion_seguridad').doc('nacimiento_' + session.profileId).get()).data()?.fechaNacimiento;
+      const fechaRef = db.collection('gestion_seguridad').doc('nacimiento_' + session.profileId);
+      if (action === 'birthday-save') {
+        const fecha = normalizarNacimiento(req.body?.fechaNacimiento);
+        if (!fecha || !nacimientoValido(fecha)) return res.status(400).json({error:'Introduce una fecha de nacimiento válida.'});
+        await fechaRef.set({fechaNacimiento:fecha, actualizadoEn:FieldValue.serverTimestamp()}, {merge:true});
+        return res.status(200).json({ok:true,profileId:session.profileId,completa:true,cumpleanosHoy:esCumpleanosAltamira(fecha),diaCumpleanosConsulta:fechaLocalAltamira()});
+      }
+      const fecha = (await fechaRef.get()).data()?.fechaNacimiento;
       return res.status(200).json({ok:true, profileId:session.profileId, completa:Boolean(normalizarNacimiento(fecha)), cumpleanosHoy:esCumpleanosAltamira(fecha), diaCumpleanosConsulta:fechaLocalAltamira()});
     }
     if (action === 'status') {
