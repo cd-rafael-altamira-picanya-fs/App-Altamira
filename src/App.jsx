@@ -16570,6 +16570,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             {perfilSubtab === 'directiva-convocatorias' && isAdmin && esGestionCompartida(perfil?.gestionProfileId) && (
               <PanelConvocatoriasClub partidos={partidosLista} jugadores={plantilla} perfiles={perfilesClub} />
             )}
+            {perfilSubtab === 'mi-perfil' && sesionIniciada && perfil?.gestionProfileId && auth.currentUser && <React.Fragment key={perfil.gestionProfileId+':'+auth.currentUser.uid}><ConsentimientoCumpleanos gestion usuario={auth.currentUser} perfil={perfil}/><MisCumpleanos gestion usuario={auth.currentUser} perfil={perfil}/></React.Fragment>}
             {perfilSubtab === 'mi-perfil' && sesionIniciada && perfil?.rol === 'Jugador' && auth.currentUser && <MisCumpleanos key={String(perfil.id)+':'+auth.currentUser.uid} usuario={auth.currentUser} perfil={perfil}/>}
             {perfilSubtab === 'mi-perfil' && sesionIniciada && perfil?.rol === 'Jugador' && auth.currentUser && <ConsentimientoCumpleanos key={String(perfil.id)+':'+auth.currentUser.uid} usuario={auth.currentUser} perfil={perfil}/>}
             {perfilSubtab === 'mi-perfil' && (
