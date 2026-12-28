@@ -42,8 +42,9 @@ self.addEventListener("fetch",event=>{
  if(url.pathname==="/api"||url.pathname.startsWith("/api/"))return;
  if(solicitudCacheable(request,url)){
   event.respondWith((async()=>{
-   const cache=await caches.open(CACHE_NAME),guardado=await cache.match(request);if(guardado)return guardado;
-   const r=await fetch(request);if(respuestaCacheable(r)&&tipoEstaticoCorrecto(url,r)){try{await cache.put(request,r.clone());}catch{}}
+   let cache;
+   try{cache=await caches.open(CACHE_NAME);const guardado=await cache.match(request);if(guardado)return guardado;}catch{}
+   const r=await fetch(request);if(cache&&respuestaCacheable(r)&&tipoEstaticoCorrecto(url,r)){try{await cache.put(request,r.clone());}catch{}}
    return r;
   })());return;
  }
