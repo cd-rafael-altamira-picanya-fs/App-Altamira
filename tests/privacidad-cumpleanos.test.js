@@ -13,3 +13,5 @@ test('menor requiere autorización específica, vigente y vinculada',()=>{
  assert.equal(puedeCompartirCumpleanos(perfil,f,ahora,c),true);
  for(const cambio of [{estado:'revocado'},{finalidad:'mentoria_deportiva'},{fechaCaducidad:'2026-12-27'},{authUid:'b'},{evidenciaVerificada:false}])assert.equal(puedeCompartirCumpleanos(perfil,f,ahora,{...c,...cambio}),false);
 });
+
+test('no publica fechas futuras ni edades imposibles',()=>{for(const fechaNacimiento of ['2030-01-01','1800-01-01','2001-02-29'])assert.equal(puedeCompartirCumpleanos(perfil,{authUid:'a',fechaNacimiento},ahora),false);});
