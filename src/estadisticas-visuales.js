@@ -31,7 +31,7 @@ export function prepararResultadosVisuales(partidos) {
   return {partidos:[...grupo].filter(([clave])=>!conflictos.has(clave)).map(([,p])=>p),conflictos:conflictos.size};
 }
 export function resumirResultadosVisuales(partidos) {
-  const l=Array.isArray(partidos)?partidos:[];
+  const l=(Array.isArray(partidos)?partidos:[]).filter(p=>p&&Number.isSafeInteger(p.golesFavor)&&p.golesFavor>=0&&Number.isSafeInteger(p.golesContra)&&p.golesContra>=0);
   let v=0,e=0,gf=0,gc=0,porteriasCero=0,marcando=0,maxGF=0;
   for(const p of l){
     if(p.golesFavor>p.golesContra)v++;
@@ -45,9 +45,9 @@ export function resumirResultadosVisuales(partidos) {
 }
 export function evolucionMensual(partidos) {
   const meses=new Map();
-  for(const p of partidos){if(!p.mes)continue;if(!meses.has(p.mes))meses.set(p.mes,[]);meses.get(p.mes).push(p);}
+  for(const p of Array.isArray(partidos)?partidos:[]){if(!p?.mes)continue;if(!meses.has(p.mes))meses.set(p.mes,[]);meses.get(p.mes).push(p);}
   return [...meses].sort(([a],[b])=>a.localeCompare(b)).map(([mes,lista])=>({mes,...resumirResultadosVisuales(lista)}));
 }
 export function ultimosResultadosVisuales(partidos,limite=5) {
-  return partidos.filter(p=>p.fechaIso).sort((a,b)=>b.fechaIso.localeCompare(a.fechaIso)||String(a.id).localeCompare(String(b.id))).slice(0,limite);
+  return (Array.isArray(partidos)?partidos:[]).filter(p=>p?.fechaIso).sort((a,b)=>b.fechaIso.localeCompare(a.fechaIso)||String(a.id).localeCompare(String(b.id))).slice(0,limite);
 }
