@@ -1,0 +1,23 @@
+import React,{useState} from 'react';
+export default function AutorizacionCumpleanos({usuario}){
+ const [id,setId]=useState(''),[revisiones,setRevisiones]=useState([]),[revision,setRevision]=useState(''),[inicio,setInicio]=useState(''),[fin,setFin]=useState(''),[confirmado,setConfirmado]=useState(false),[estado,setEstado]=useState(''),[ocupado,setOcupado]=useState(false);
+ async function operar(action){
+  if(ocupado||!id.trim())return;setOcupado(true);setEstado('');
+  try{
+   const token=await usuario.getIdToken(),headers={Authorization:'Bearer '+token,'Content-Type':'application/json'};
+   const r=action==='consultar'?await fetch('/api/historial-jugadores?'+new URLSearchParams({tipo:'revisiones-representacion-directiva',perfilId:id.trim()}),{headers,cache:'no-store'}):await fetch('/api/historial-jugadores',{method:'POST',headers,body:JSON.stringify({action,perfilId:id.trim(),revisionId:revision,fechaConsentimiento:inicio,fechaCaducidad:fin,confirmacion:confirmado,evidenciaVerificada:confirmado})});
+   const d=await r.json();if(!r.ok||!d.ok)throw Error();
+   if(action==='consultar'){setRevisiones(d.revisiones||[]);setRevision('');}else{setEstado('Decisión guardada.');setConfirmado(false);}
+  }catch{setEstado('No se pudo completar. Comprueba los datos y la revisión documental.');}finally{setOcupado(false);}
+ }
+ return <section className="card"><h3>Autorizaciones familiares de cumpleaños</h3>
+ <label>Identificador de ficha<input value={id} onChange={e=>{setId(e.target.value);setRevisiones([]);setRevision('');setConfirmado(false);}} disabled={ocupado}/></label>
+ <button type="button" disabled={ocupado||!id.trim()} onClick={()=>operar('consultar')}>Consultar revisiones verificadas</button>
+ <label>Revisión documental<select value={revision} onChange={e=>{setRevision(e.target.value);setConfirmado(false);}}><option value="">Seleccionar</option>{revisiones.map(r=><option key={r.id} value={r.id}>{r.nombre} · {r.relacion}</option>)}</select></label>
+ <label>Fecha de consentimiento<input type="date" value={inicio} onChange={e=>{setInicio(e.target.value);setConfirmado(false);}}/></label>
+ <label>Caducidad<input type="date" value={fin} onChange={e=>{setFin(e.target.value);setConfirmado(false);}}/></label>
+ <label><input type="checkbox" checked={confirmado} onChange={e=>setConfirmado(e.target.checked)}/> Confirmo que dispongo de evidencia documental de la decisión del representante para esta finalidad.</label>
+ <button type="button" disabled={ocupado||!revision||!inicio||!fin||!confirmado} onClick={()=>operar('registrar-autorizacion-cumpleanos')}>Registrar autorización</button>
+ <button type="button" disabled={ocupado||!id.trim()||!confirmado} onClick={()=>operar('revocar-autorizacion-cumpleanos')}>Revocar autorización</button>
+ <p role="status">{estado}</p></section>;
+}
