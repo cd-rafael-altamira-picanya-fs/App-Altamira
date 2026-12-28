@@ -9,6 +9,6 @@ export async function agradecerCumpleanos(db,destinatario,dia){
   const [previo,recibidas]=await Promise.all([tx.get(ref),tx.get(consulta)]);
   if(recibidas.empty)return {ok:false};
   if(!previo.exists)tx.create(ref,{destinatario,dia,mensaje:'¡Muchas gracias, familia Altamira! 💙💛',creadoEn:new Date()});
-  return {ok:true};
+  return {ok:true,duplicado:previo.exists};
  });
 }
