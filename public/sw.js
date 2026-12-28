@@ -26,7 +26,7 @@ self.addEventListener("install",event=>{
   await cache.put("/index.html",html);
   const recursos=[...texto.matchAll(/(?:src|href)=["'](\/assets\/[^"'?#]+\.(?:js|css))["']/g)].map(m=>m[1]).filter(p=>ESTATICO.test(p));
   await Promise.all([...new Set([...BASE,...recursos])].map(async p=>{
-   const request=new Request(p,{cache:"reload",credentials:"omit"}),r=await fetch(request);
+   const request=new Request(new URL(p,self.location.origin),{cache:"reload",credentials:"omit"}),r=await fetch(request);
    if(!respuestaCacheable(r)||!tipoEstaticoCorrecto(new URL(request.url),r))throw Error("Recurso estático no válido.");
    await cache.put(request,r);
   }));
