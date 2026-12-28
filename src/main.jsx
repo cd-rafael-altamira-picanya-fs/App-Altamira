@@ -28,7 +28,7 @@ class AppErrorBoundary extends React.Component {
       try {
         const key = "cdra_chunk_reload_at";
         const last = Number(sessionStorage.getItem(key) || 0);
-        if (navigator.onLine !== false && Date.now() - last > 60000) {
+        if (navigator.onLine !== false && (!Number.isFinite(last) || last > Date.now() || Date.now() - last > 60000)) {
           sessionStorage.setItem(key, String(Date.now()));
           window.location.reload();
         }
