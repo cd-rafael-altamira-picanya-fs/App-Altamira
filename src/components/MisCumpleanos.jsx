@@ -16,6 +16,6 @@ export default function MisCumpleanos({usuario,perfil}){
  {error&&<p role="alert">{error}</p>}
  {datos?.cumpleanos?.length===0&&<p>Aún no tienes felicitaciones.</p>}
  {datos?.limiteAlcanzado&&<p>Historial parcial: límite de consulta alcanzado.</p>}
- {datos?.cumpleanos?.map(g=><article key={g.dia}><h4>{g.dia.slice(0,4)} · {g.total} felicitaciones</h4><p>{Object.entries(g.reacciones).map(([r,n])=>r+' '+n).join(' · ')}</p>{g.mensajes.map((m,i)=><p key={i}>{m.reaccion} {m.mensaje}</p>)}</article>)}
+ {datos?.cumpleanos?.map(g=><article key={g.dia}><h4>{g.dia.slice(0,4)} · {g.total} felicitaciones</h4><button type="button" className="btn-rsvp" onClick={()=>{const mensaje='¡Muchas gracias, familia Altamira, por todas vuestras felicitaciones! 💙💛';window.open('https://wa.me/?text='+encodeURIComponent(mensaje),'_blank','noopener,noreferrer');}}>Compartir agradecimiento por WhatsApp</button><p>{Object.entries(g.reacciones).map(([r,n])=>r+' '+n).join(' · ')}</p>{g.mensajes.map((m,i)=><p key={i}>{m.reaccion} {m.mensaje}</p>)}</article>)}
  </section>;
 }
