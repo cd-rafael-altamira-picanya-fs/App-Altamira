@@ -1,3 +1,4 @@
+import { esCumpleanosAltamira, fechaLocalAltamira } from '../src/utils/cumpleanosAltamira.js';
 import {comprobarReconocimiento} from '../server/comprobar-reconocimiento.js';
 import {CONMEMORACIONES} from '../src/conmemoraciones.js';
 import {esMedallaAutomatica,esMedallaDeTrayectoria,claveMedallaPeriodo,hitosAutomaticosActas,hitosAutomaticosAsistencia} from '../src/medallas-automaticas.js';
@@ -571,7 +572,7 @@ export default async function handler(req, res) {
       if (req.method === 'GET') {
         const fechaSnap = await fechaRef.get();
         await registrarAuditoriaSeguridad(db, { actorUid:decoded.uid, actorRole:'Jugador', action:'consultar_estado_fecha_nacimiento', resource:'fechas_nacimiento_privadas', resourceId:perfilId });
-        return res.status(200).json({ ok: true, completa: Boolean(fechaSnap.exists && /^\d{4}-\d{2}-\d{2}$/.test(String(fechaSnap.data()?.fechaNacimiento || ''))) });
+        return res.status(200).json({ ok: true, completa: Boolean(fechaSnap.exists && /^\d{4}-\d{2}-\d{2}$/.test(String(fechaSnap.data()?.fechaNacimiento || ''))) , cumpleanosHoy: fechaSnap.data()?.authUid === decoded.uid && esCumpleanosAltamira(fechaSnap.data()?.fechaNacimiento), diaCumpleanosConsulta: fechaLocalAltamira() });
       }
       const fechaNacimiento = String(req.body?.fechaNacimiento || '');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaNacimiento)) return res.status(400).json({ error: 'Indica día, mes y año.' });
