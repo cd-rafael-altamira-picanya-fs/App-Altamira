@@ -10,7 +10,7 @@ export function fechaLocalAltamira(ahora = new Date()) {
 export function normalizarNacimiento(valor) {
   if (typeof valor !== 'string') return null;
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor.trim());
-  if (!m) return null;
+  if (!m || m[1] === '0000') return null;
   const [, y, mes, dia] = m;
   const fecha = new Date(`${y}-${mes}-${dia}T00:00:00Z`);
   if (!Number.isFinite(fecha.getTime()) || fecha.toISOString().slice(0, 10) !== `${y}-${mes}-${dia}`) return null;
