@@ -9,3 +9,5 @@ test('rechaza autofelicitación, rutas, exceso y reacción desconocida',()=>{for
 test('rechaza identificadores ambiguos',()=>{for(const id of ['.','..',' jugador','jugador '])assert.equal(prepararFelicitacion({emisor:'a',destinatario:id}),null);});
 
 test('rechaza mensajes vacíos y caracteres de control',()=>{for(const mensaje of ['   ','hola\ntexto','\u0000'])assert.equal(prepararFelicitacion({emisor:'a',destinatario:'b',mensaje},ahora),null);});
+
+test('solicitud nula o ausente no provoca excepción',()=>{for(const entrada of [null,undefined,42,'texto'])assert.equal(prepararFelicitacion(entrada,ahora),null);});
