@@ -1,3 +1,4 @@
+import {fotoCalendarioAutorizada} from '../server/calendario-cumpleanos.js';
 import {fotoFichaVerificada} from '../server/foto-ficha-verificada.js';
 import {puedeCompartirCalendario} from '../server/privacidad-cumpleanos.js';
 import {edadEnCumpleanos} from '../src/utils/cumpleanosAltamira.js';
@@ -587,7 +588,7 @@ export default async function handler(req, res) {
       if(cursor!==undefined&&(typeof cursor!=='string'||!/^[a-f0-9]{64}$/.test(cursor)))return res.status(400).json({ok:false});
       return res.status(200).json({ok:true,...await historialCumpleanos(db,id,cursor)});
     }
-    if(req.method==='GET' && ['cumpleanos-visibles','calendario-cumpleanos'].includes(req.query?.tipo)){
+    if(req.method==='GET' && ['cumpleanos-visibles','calendario-cumpleanos','foto-calendario-cumpleanos'].includes(req.query?.tipo)){
       const token=String(req.headers.authorization||'').replace(/^Bearer /,'');
       if(!token)return res.status(401).json({ok:false});
       const decoded=await auth.verifyIdToken(token,true);
@@ -595,6 +596,7 @@ export default async function handler(req, res) {
       if(!decoded.uid||decoded.email_verified!==true||!id||id.includes('/')||id.length>180)return res.status(403).json({ok:false});
       const ficha=(await db.collection('perfiles').doc(id).get()).data();
       if(ficha?.authUid!==decoded.uid||ficha?.rol!=='Jugador')return res.status(403).json({ok:false});
+      if(req.query?.tipo==='foto-calendario-cumpleanos')return res.status(200).json({ok:true,foto:await fotoCalendarioAutorizada(db,req.query?.destinatario)});
       if(req.query?.tipo==='calendario-cumpleanos')return res.status(200).json({ok:true,cumpleanos:await listarCalendarioCumpleanos(db)});
       return res.status(200).json({ok:true,cumpleanos:await listarCumpleanosVisibles(db)});
     }

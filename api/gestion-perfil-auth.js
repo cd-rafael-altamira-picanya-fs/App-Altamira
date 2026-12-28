@@ -1,3 +1,4 @@
+import {fotoCalendarioAutorizada} from '../server/calendario-cumpleanos.js';
 import {edadEnCumpleanos} from '../src/utils/cumpleanosAltamira.js';
 import {listarCalendarioCumpleanos} from '../server/calendario-cumpleanos.js';
 import {agradecerCumpleanos} from '../server/agradecimientos-cumpleanos.js';
@@ -221,7 +222,7 @@ export default async function handler(req, res) {
       });
       return res.status(200).json({ ok: true, events });
     }
-    if (['birthday-status','birthday-save','birthday-moderation-list','birthday-moderation-save','birthday-player-list','birthday-player-send','birthday-consent','birthday-calendar-consent','birthday-calendar-list','birthday-history','birthday-thanks','birthday-notices'].includes(action)) {
+    if (['birthday-status','birthday-save','birthday-moderation-list','birthday-moderation-save','birthday-player-list','birthday-player-send','birthday-consent','birthday-calendar-consent','birthday-calendar-list','birthday-calendar-photo','birthday-history','birthday-thanks','birthday-notices'].includes(action)) {
       const token = String(req.headers.authorization || '').replace(/^Bearer /, '');
       if (!token) return res.status(401).json({ok:false});
       const decoded = await auth.verifyIdToken(token, true);
@@ -241,6 +242,7 @@ export default async function handler(req, res) {
       }
       const fechaRef = db.collection('gestion_seguridad').doc('nacimiento_' + session.profileId);
       if(action==='birthday-thanks'){const resultado=await agradecerCumpleanos(db,'gestion:'+session.profileId,req.body?.dia);return res.status(resultado.ok?200:400).json(resultado);}
+      if(action==='birthday-calendar-photo')return res.status(200).json({ok:true,foto:await fotoCalendarioAutorizada(db,req.body?.destinatario)});
       if(action==='birthday-calendar-list')return res.status(200).json({ok:true,cumpleanos:await listarCalendarioCumpleanos(db)});
       if(action==='birthday-notices')return res.status(200).json({ok:true,avisos:await avisosAgradecimientos(db,'gestion:'+session.profileId)});
       if(action==='birthday-history'){
