@@ -1,3 +1,4 @@
+import CumpleanosGestion from './components/CumpleanosGestion.jsx';
 import CumpleanosPersonal from './components/CumpleanosPersonal.jsx';
 import ComprobarReconocimiento from './components/ComprobarReconocimiento.jsx';
 import {CONMEMORACIONES} from './conmemoraciones.js';
@@ -12694,6 +12695,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
     <div className={sesionIniciada ? "altamira-app-autenticada" : ""}
       style={{ touchAction: 'pan-y' }}
     >
+      {sesionIniciada && perfil?.gestionProfileId && auth.currentUser && <CumpleanosGestion key={perfil.gestionProfileId} perfil={perfil} usuario={auth.currentUser} escudo={escudoCargado}/>}
       {sesionIniciada && perfil?.rol === 'Jugador' && indicadorCumpleanos?.perfilId === String(perfil.id) && indicadorCumpleanos?.authUid === auth.currentUser?.uid && <CumpleanosPersonal uid={String(perfil.id)} nombre={perfil.nombre} foto={perfil.foto} escudo={escudoCargado} indicadorPrivado={indicadorCumpleanos}/>}
       {partidoSeleccionadoDetalle && (
         <RecuperacionErrores><React.Suspense fallback={<IndicadorCarga texto="Cargando acta del partido…" corporativo/>}>
