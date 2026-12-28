@@ -634,7 +634,7 @@ export default async function handler(req, res) {
       if(!emisor||emisor.includes('/')||emisor.length>180)return res.status(400).json({ok:false});
       const ficha=(await db.collection('perfiles').doc(emisor).get()).data();
       if(ficha?.authUid!==decoded.uid||ficha?.rol!=='Jugador')return res.status(403).json({ok:false});
-      const resultado=await guardarFelicitacionCompanero(db,{emisor,destinatario:req.body?.destinatario,mensaje:req.body?.mensaje,reaccion:req.body?.reaccion});
+      const resultado=await guardarFelicitacionCompanero(db,{emisor,authUid:decoded.uid,destinatario:req.body?.destinatario,mensaje:req.body?.mensaje,reaccion:req.body?.reaccion});
       return res.status(resultado.ok?200:403).json(resultado);
     }
     // Recogida privada de fecha de nacimiento para el propio jugador autenticado.
