@@ -1,3 +1,4 @@
+import {historialCumpleanos} from '../server/historial-cumpleanos-altamira.js';
 import {listarCumpleanosVisibles} from '../server/listado-cumpleanos-altamira.js';
 import {guardarFelicitacionCompanero} from '../server/cumpleanos-companeros.js';
 import { esCumpleanosAltamira, fechaLocalAltamira } from '../src/utils/cumpleanosAltamira.js';
@@ -556,6 +557,16 @@ export default async function handler(req, res) {
       return resultado.ok ? res.status(200).json(resultado) : res.status(409).json({error:'No se pudo confirmar. Comprueba los requisitos con Directiva.'});
     }
 
+    if(req.method==='GET' && req.query?.tipo==='mis-cumpleanos'){
+      const token=String(req.headers.authorization||'').replace(/^Bearer /,'');
+      if(!token)return res.status(401).json({ok:false});
+      const decoded=await auth.verifyIdToken(token,true);
+      const id=String(req.query?.perfilId||'');
+      if(!decoded.uid||decoded.email_verified!==true||!id||id.includes('/')||id.length>180)return res.status(403).json({ok:false});
+      const ficha=(await db.collection('perfiles').doc(id).get()).data();
+      if(ficha?.authUid!==decoded.uid||ficha?.rol!=='Jugador')return res.status(403).json({ok:false});
+      return res.status(200).json({ok:true,...await historialCumpleanos(db,id)});
+    }
     if(req.method==='GET' && req.query?.tipo==='cumpleanos-visibles'){
       const token=String(req.headers.authorization||'').replace(/^Bearer /,'');
       if(!token)return res.status(401).json({ok:false});
