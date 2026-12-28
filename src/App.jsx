@@ -15141,7 +15141,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               </form>}
             </section>}
             {avisosSubtab === 'avisos' && sesionIniciada && perfil?.gestionProfileId === 'directiva' && auth.currentUser && <><ModeracionCumpleanos usuario={auth.currentUser}/><AutorizacionCumpleanos usuario={auth.currentUser}/></>}
-            {avisosSubtab === 'avisos' && sesionIniciada && perfil?.rol === 'Jugador' && auth.currentUser && <CumpleanosCompaneros key={perfil.id} usuario={auth.currentUser} perfil={perfil}/>}
+            {avisosSubtab === 'avisos' && sesionIniciada && perfil?.rol === 'Jugador' && auth.currentUser && <CumpleanosCompaneros key={String(perfil.id)+':'+auth.currentUser.uid} usuario={auth.currentUser} perfil={perfil}/>}
             {avisosSubtab === 'avisos' && <div className="card"><AvisosCambiosPartidos SelectorCategoria={ClubSelect} categoriasPermitidas={COMPETICIONES_FFCV} avisos={avisosCambiosCalendario} reintentarCambios={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))?()=>reintentarCambios():undefined} consultarPendientes={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))?async()=>(await solicitarCambioCompartido({accion:'listar_cambios_pendientes'})).avisos:undefined} publicarPendiente={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))?id=>solicitarCambioCompartido({accion:'publicar_cambio_partido',id}):undefined}/></div>}
             {avisosSubtab === 'avisos' && (
               <>
@@ -16568,8 +16568,8 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             {perfilSubtab === 'directiva-convocatorias' && isAdmin && esGestionCompartida(perfil?.gestionProfileId) && (
               <PanelConvocatoriasClub partidos={partidosLista} jugadores={plantilla} perfiles={perfilesClub} />
             )}
-            {perfilSubtab === 'mi-perfil' && sesionIniciada && perfil?.rol === 'Jugador' && auth.currentUser && <MisCumpleanos key={perfil.id} usuario={auth.currentUser} perfil={perfil}/>}
-            {perfilSubtab === 'mi-perfil' && sesionIniciada && perfil?.rol === 'Jugador' && auth.currentUser && <ConsentimientoCumpleanos key={perfil.id} usuario={auth.currentUser} perfil={perfil}/>}
+            {perfilSubtab === 'mi-perfil' && sesionIniciada && perfil?.rol === 'Jugador' && auth.currentUser && <MisCumpleanos key={String(perfil.id)+':'+auth.currentUser.uid} usuario={auth.currentUser} perfil={perfil}/>}
+            {perfilSubtab === 'mi-perfil' && sesionIniciada && perfil?.rol === 'Jugador' && auth.currentUser && <ConsentimientoCumpleanos key={String(perfil.id)+':'+auth.currentUser.uid} usuario={auth.currentUser} perfil={perfil}/>}
             {perfilSubtab === 'mi-perfil' && (
               <div>
                 <AjustesAccesibilidadAltamira/>
