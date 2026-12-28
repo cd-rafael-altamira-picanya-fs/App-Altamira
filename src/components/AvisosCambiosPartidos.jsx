@@ -26,8 +26,9 @@ export default function AvisosCambiosPartidos({avisos=[],consultarPendientes,pub
  const [pendientes,setPendientes]=React.useState([]);
  const [estadoConsulta,setEstadoConsulta]=React.useState('');
  async function cargarPendientes(){
-   setEstadoConsulta('Consultando…');setPendientes([]);
-   try{const datos=await consultarPendientes();setPendientes(Array.isArray(datos)?datos:[]);setEstadoConsulta(datos.length?'Avisos pendientes de revisión.':'No hay avisos pendientes.');}
+   if(estadoConsulta==='Consultando…'||publicando)return;
+   setEstadoConsulta('Consultando…');
+   try{const datos=await consultarPendientes();if(!Array.isArray(datos))throw Error('Respuesta no válida');setPendientes(datos);setEstadoConsulta(datos.length?'Avisos pendientes de revisión.':'No hay avisos pendientes.');}
    catch{setEstadoConsulta('No se pudo consultar. Comprueba tu sesión de gestión.');}
  }
 
@@ -42,6 +43,6 @@ export default function AvisosCambiosPartidos({avisos=[],consultarPendientes,pub
  <label>Filtrar por categoría <Selector aria-label="Filtrar por categoría" value={categoria} onChange={e=>setCategoria(e.target.value)}><option value="">Todas</option>{categorias.map(c=><option key={c} value={c}>{c}</option>)}</Selector></label>
  {!visibles.length?<p>No hay cambios confirmados para esta selección.</p>:visibles.map((a,i)=><article key={(a.id || '')+'|'+i} style={{padding:12,border:'1px solid #d4af37',borderRadius:10,marginBottom:8,background:'#142740',color:'#fff'}}><strong>{a.rival || 'Encuentro'} {a.categoria || ''}</strong>{a.cambios.map(c=><div key={c.campo}><strong>{c.etiqueta}</strong><div>Anterior: {mostrar(c.campo,c.antes)}</div><div>Nuevo: {mostrar(c.campo,c.despues)}</div></div>)}{reintentarCambios&&<small>{a.sincronizado?'Compartido con gestión':'Pendiente de sincronizar'}</small>}<button className="btn-rsvp" type="button" onClick={()=>copiar(a)} style={{marginTop:8}}>Copiar aviso</button></article>)}
  {reintentarCambios&&<button type="button" className="btn-rsvp" disabled={reintentando||!avisos.some(a=>!a.sincronizado)} onClick={async()=>{setReintentando(true);try{const r=await reintentarCambios();setMensaje(r.firmas.length+' sincronizados · '+r.fallos+' sin confirmar.');}catch(e){setMensaje(e.message);}finally{setReintentando(false);}}}>{reintentando?'Sincronizando…':'Reintentar cambios pendientes'}</button>}
- {consultarPendientes && <section><h4>Avisos pendientes de gestión</h4><button className="btn-rsvp" type="button" onClick={cargarPendientes} disabled={estadoConsulta==='Consultando…'}>Consultar pendientes</button><p role="status">{estadoConsulta}</p>{pendientes.map(p=><article key={p.id}><strong>{p.titulo} · {p.categoria}</strong><p style={{whiteSpace:'pre-wrap'}}>{p.mensaje}</p>{publicarPendiente&&<button className="btn-rsvp" type="button" disabled={publicando} onClick={()=>publicar(p)}>Publicar aviso</button>}</article>)}</section>}
+ {consultarPendientes && <section><h4>Avisos pendientes de gestión</h4><button className="btn-rsvp" type="button" onClick={cargarPendientes} disabled={estadoConsulta==='Consultando…'||publicando}>Consultar pendientes</button><p role="status">{estadoConsulta}</p>{pendientes.map(p=><article key={p.id}><strong>{p.titulo} · {p.categoria}</strong><p style={{whiteSpace:'pre-wrap'}}>{p.mensaje}</p>{publicarPendiente&&<button className="btn-rsvp" type="button" disabled={publicando||estadoConsulta==='Consultando…'} onClick={()=>publicar(p)}>Publicar aviso</button>}</article>)}</section>}
  <p role="status">{mensaje}</p><small>Comparación de registros confirmados. No implica envío de notificaciones externas.</small></section>;
 }
