@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {guardarFelicitacionCompanero} from '../server/cumpleanos-companeros.js';
+import {felicitarDesdeGestion} from '../server/felicitar-desde-gestion.js';
+import {listarCumpleanosGestion} from '../server/listado-cumpleanos-gestion.js';
+import {moderarFelicitacion} from '../server/moderacion-cumpleanos.js';
+import {agradecerCumpleanos} from '../server/agradecimientos-cumpleanos.js';
+const ahora=new Date('2026-12-28T12:00:00Z');
+function mock(cambios={}){
+ const datos=new Map(Object.entries({
+ 'perfiles/a':{rol:'Jugador',authUid:'uid-a'},
+ 'perfiles/b':{rol:'Jugador',authUid:'uid-b',consentimientoCumpleanos:true},
+ 'fechas_nacimiento_privadas/b':{authUid:'uid-b',fechaNacimiento:'1990-12-28'},
+ 'gestion_seguridad/perfiles':{credenciales:{directiva:{mustChangePassword:false,sessionVersion:1}}},
+ 'gestion_seguridad/nacimiento_dani':{fechaNacimiento:'1990-12-28',consentimientoCumpleanos:true},
+ ...cambios}));
+ const snap=k=>({exists:datos.has(k),data:()=>datos.get(k)});
+ const db={collection:c=>({doc:id=>({key:c+'/'+id,get:async()=>snap(c+'/'+id)})}),runTransaction:async fn=>fn({get:async r=>snap(r.key),create:(r,d)=>datos.set(r.key,d),update:(r,d)=>datos.set(r.key,{...datos.get(r.key),...d})})};
+ return {db,datos};
+}
+const enviar=(db,c={})=>guardarFelicitacionCompanero(db,{emisor:'a',destinatario:'b',authUid:'uid-a',...c},ahora);
+const gestion=(db,c={},s={})=>felicitarDesdeGestion(db,{profileId:'directiva',sessionVersion:1,...s},{destinatario:'b',...c},ahora);
+test('jugador autorizado envía',async()=>assert.equal((await enviar(mock().db)).ok,true));
+test('jugador no puede suplantar otro UID',async()=>assert.equal((await enviar(mock().db,{authUid:'otro'})).ok,false));
+test('jugador sin UID no envía',async()=>assert.equal((await enviar(mock().db,{authUid:null})).ok,false));
+test('jugador no se felicita a sí mismo',async()=>assert.equal((await enviar(mock().db,{destinatario:'a'})).ok,false));
+test('jugador no felicita fuera de fecha',async()=>assert.equal((await enviar(mock({'fechas_nacimiento_privadas/b':{authUid:'uid-b',fechaNacimiento:'1990-12-27'}}).db)).ok,false));
+test('jugador respeta consentimiento retirado',async()=>assert.equal((await enviar(mock({'perfiles/b':{rol:'Jugador',authUid:'uid-b',consentimientoCumpleanos:false}}).db)).ok,false));
+test('duplicado no crea otra felicitación',async()=>{const {db,datos}=mock();await enviar(db);assert.equal((await enviar(db)).duplicada,true);assert.equal([...datos.keys()].filter(k=>k.startsWith('felicitaciones_cumpleanos/')).length,1);});
+test('mensaje personal queda pendiente',async()=>assert.equal((await enviar(mock().db,{mensaje:'Felicidades'})).estado,'pendiente_moderacion'));
+test('jugador felicita a gestión autorizada',async()=>assert.equal((await enviar(mock().db,{destinatario:'gestion:dani'})).ok,true));
+test('gestión desconocida no recibe',async()=>assert.equal((await enviar(mock().db,{destinatario:'gestion:otro'})).ok,false));
+test('gestión con fecha malformada no recibe',async()=>assert.equal((await enviar(mock({'gestion_seguridad/nacimiento_dani':{fechaNacimiento:123,consentimientoCumpleanos:true}}).db,{destinatario:'gestion:dani'})).ok,false));
+test('gestión autorizada felicita jugador',async()=>assert.equal((await gestion(mock().db)).ok,true));
+test('gestión con sesión antigua no envía',async()=>assert.equal((await gestion(mock().db,{}, {sessionVersion:0})).ok,false));
+test('gestión con cambio de contraseña pendiente no envía',async()=>assert.equal((await gestion(mock({'gestion_seguridad/perfiles':{credenciales:{directiva:{mustChangePassword:true,sessionVersion:1}}}}).db)).ok,false));
+test('gestión felicita a otro perfil de gestión',async()=>assert.equal((await gestion(mock().db,{destinatario:'gestion:dani'})).ok,true));
+test('gestión no se felicita a sí misma',async()=>assert.equal((await gestion(mock().db,{destinatario:'gestion:directiva'})).ok,false));
+test('listado omite fecha de nacimiento malformada',async()=>assert.deepEqual(await listarCumpleanosGestion(mock({'gestion_seguridad/nacimiento_dani':{fechaNacimiento:123,consentimientoCumpleanos:true}}).db,ahora),[]));
+test('moderación rechaza perfil no autorizado',async()=>assert.equal((await moderarFelicitacion(mock().db,{id:'a'.repeat(64),decision:'visible',moderador:'dani'})).ok,false));
+test('moderación rechaza identificador incorrecto',async()=>assert.equal((await moderarFelicitacion(mock().db,{id:'a',decision:'visible',moderador:'directiva'})).ok,false));
+test('agradecimiento rechaza destinatario ambiguo',async()=>assert.equal((await agradecerCumpleanos(mock().db,' a','2026-12-28')).ok,false));
