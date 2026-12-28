@@ -40,3 +40,19 @@ test('listado omite fecha de nacimiento malformada',async()=>assert.deepEqual(aw
 test('moderación rechaza perfil no autorizado',async()=>assert.equal((await moderarFelicitacion(mock().db,{id:'a'.repeat(64),decision:'visible',moderador:'dani'})).ok,false));
 test('moderación rechaza identificador incorrecto',async()=>assert.equal((await moderarFelicitacion(mock().db,{id:'a',decision:'visible',moderador:'directiva'})).ok,false));
 test('agradecimiento rechaza destinatario ambiguo',async()=>assert.equal((await agradecerCumpleanos(mock().db,' a','2026-12-28')).ok,false));
+
+test('destinatario inexistente',async()=>assert.equal((await enviar(mock().db,{destinatario:'inexistente'})).ok,false));
+test('emisor inexistente',async()=>assert.equal((await enviar(mock().db,{emisor:'inexistente'})).ok,false));
+test('emisor con rol incorrecto',async()=>assert.equal((await enviar(mock({'perfiles/a':{rol:'Otro',authUid:'uid-a'}}).db)).ok,false));
+test('destinatario con rol incorrecto',async()=>assert.equal((await enviar(mock({'perfiles/b':{rol:'Otro',authUid:'uid-b',consentimientoCumpleanos:true}}).db)).ok,false));
+test('destinatario sin fecha privada',async()=>assert.equal((await enviar(mock({'fechas_nacimiento_privadas/b':null}).db)).ok,false));
+test('gestión sin credenciales',async()=>assert.equal((await gestion(mock({'gestion_seguridad/perfiles':{}}).db)).ok,false));
+test('gestión con perfil desconocido',async()=>assert.equal((await gestion(mock().db,{}, {profileId:'otro'})).ok,false));
+test('gestión con destinatario inexistente',async()=>assert.equal((await gestion(mock().db,{destinatario:'otro'})).ok,false));
+test('gestión respeta consentimiento retirado',async()=>assert.equal((await gestion(mock({'perfiles/b':{rol:'Jugador',authUid:'uid-b',consentimientoCumpleanos:false}}).db)).ok,false));
+test('gestión no felicita fuera de fecha',async()=>assert.equal((await gestion(mock({'fechas_nacimiento_privadas/b':{authUid:'uid-b',fechaNacimiento:'1990-12-27'}}).db)).ok,false));
+test('gestión duplicada no crea otro registro',async()=>{const {db,datos}=mock();await gestion(db);assert.equal((await gestion(db)).duplicada,true);assert.equal([...datos.keys()].filter(k=>k.startsWith('felicitaciones_cumpleanos/')).length,1);});
+test('gestión mensaje personal pendiente',async()=>assert.equal((await gestion(mock().db,{mensaje:'Felicidades'})).estado,'pendiente_moderacion'));
+test('moderación rechaza decisión desconocida',async()=>assert.equal((await moderarFelicitacion(mock().db,{id:'a'.repeat(64),decision:'otro',moderador:'directiva'})).ok,false));
+test('moderación rechaza documento inexistente',async()=>assert.equal((await moderarFelicitacion(mock().db,{id:'a'.repeat(64),decision:'visible',moderador:'directiva'})).ok,false));
+test('agradecimiento rechaza fecha imposible',async()=>assert.equal((await agradecerCumpleanos(mock().db,'a','2026-02-30')).ok,false));
