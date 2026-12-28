@@ -14371,6 +14371,13 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               <form id="gestion-conceder-medalla" className="card directiva-area-form medallas-conceder-form" onSubmit={concederMedallaManual} style={{padding:14,marginTop:12}}>
                 <style>{`.medallas-conceder-form > strong,.medallas-conceder-form label,.medallas-conceder-form .medallas-temporada-ayuda{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}.medallas-conceder-form .club-select-trigger,.medallas-conceder-form .club-select-trigger span,.medallas-conceder-form .club-select-placeholder{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}.medallas-conceder-form .club-select-option{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}`}</style>
                 <strong style={{color:"#ffffff",WebkitTextFillColor:"#ffffff"}}>Conceder reconocimiento manual</strong>
+                <details style={{border:'1px solid #caaa35',borderRadius:10,padding:10,color:'#fff',background:'#102b55'}}>
+                  <summary style={{cursor:'pointer',minHeight:36,color:'#f4d36a',fontWeight:800}}>{MEDALLAS_AUTOMATICAS.length} medallas que se conceden automáticamente</summary>
+                  <p style={{fontSize:12,margin:'4px 0 8px',color:'#fff'}}>Usa «Actualizar logros automáticos del club» para comprobar actas oficiales, asistencia registrada y temporadas validadas. Solo se conceden méritos acreditados y no se duplican premios existentes.</p>
+                  <ul style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 180px),1fr))',gap:6,listStyle:'none',padding:0,margin:0}}>
+                    {CATALOGO_MEDALLAS.filter(m=>esMedallaAutomatica(m.id)).map(m=><li key={m.id} style={{padding:7,borderRadius:6,background:'rgba(255,255,255,.09)',color:'#fff',fontSize:12}}><span aria-hidden="true">{m.icono}</span> {m.nombre}</li>)}
+                  </ul>
+                </details>
                 <label style={{color:"#ffffff",WebkitTextFillColor:"#ffffff"}}>Jugador o jugadora
                   <ClubSelect value={medallaJugadorId} onChange={e=>{setMedallaJugadorId(e.target.value);setMedallaPartidoId('');setDebutConfirmado(false);}} placeholder="Selecciona jugador/a">
                     <option value="">Selecciona jugador/a</option>
@@ -14381,7 +14388,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   <ClubSelect value={medallaCatalogoId} onChange={e=>{setMedallaCatalogoId(e.target.value);setMedallaPartidoId('');setDebutConfirmado(false);}}>
                     {CATALOGO_MEDALLAS.filter(m=>!esMedallaAutomatica(m.id)).map(m=><option key={m.id} value={m.id}>{m.icono} {m.nombre} · {m.familia} · {m.modalidad==='directiva'?'Directiva':'Entrenador'}</option>)}
                   </ClubSelect>
-                  <small>Los {MEDALLAS_AUTOMATICAS.length} tipos de logros acreditados automáticamente no aparecen en este selector. Aquí se conceden premios de valoración o que necesitan validación documental.</small>
+                  <small>Selecciona únicamente reconocimientos que requieren valoración técnica o validación documental. Las medallas automáticas se calculan por separado.</small>
                 </label>
                 {medallaPorPartido&&<label style={{color:"#ffffff",WebkitTextFillColor:"#ffffff"}}>Encuentro con acta oficial
                   <ClubSelect value={medallaPartidoId} onChange={e=>{setMedallaPartidoId(e.target.value);setDebutConfirmado(false);}} placeholder="Selecciona encuentro">
