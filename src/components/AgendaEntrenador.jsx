@@ -19,10 +19,11 @@ const texto = (s,max=100) => String(s||'').trim().slice(0,max);
 const entero = (s) => /^\d+$/.test(String(s)) && Number(s)<=1000 ? Number(s) : null;
 const fechaValida = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s+'T00:00:00Z')) && new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
 export function calcularBalanceEntrenador(sesiones=[]){
- const registradas=sesiones.filter(s=>s.asistentes!==null);
+ sesiones=(Array.isArray(sesiones)?sesiones:[]).filter(s=>s&&Number.isInteger(s.previstos)&&s.previstos>=0);
+ const registradas=sesiones.filter(s=>Number.isInteger(s.asistentes)&&s.asistentes>=0&&s.asistentes<=s.previstos);
  const previstos=registradas.reduce((n,s)=>n+s.previstos,0);
  const asistentes=registradas.reduce((n,s)=>n+s.asistentes,0);
- return {convocadas:sesiones.length,registradas:registradas.length,previstos,asistentes,porcentaje:previstos?Math.round(asistentes*100/previstos):null,evaluadas:sesiones.filter(s=>s.evaluacion!==null).length};
+ return {convocadas:sesiones.length,registradas:registradas.length,previstos,asistentes,porcentaje:previstos?Math.round(asistentes*100/previstos):null,evaluadas:sesiones.filter(s=>['No alcanzado','Parcial','Alcanzado'].includes(s.evaluacion)).length};
 }
 function HerramientasEntrenador({categoriasPermitidas=[],onPendiente,onOcupado}){
  const categorias=Array.isArray(categoriasPermitidas)?[...new Set(categoriasPermitidas.filter(c=>typeof c==='string'&&c))]:[];
