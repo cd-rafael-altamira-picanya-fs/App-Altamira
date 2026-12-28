@@ -37,3 +37,11 @@ import {plazoAgradecimientoCumpleanos} from '../src/utils/cumpleanosAltamira.js'
 import {test as pruebaPlazo} from 'node:test';
 import assertPlazo from 'node:assert/strict';
 pruebaPlazo('agradecimientos abiertos durante cumpleaños y día siguiente en Madrid',()=>{const ahora=new Date('2027-01-01T22:59:59Z');assertPlazo.equal(plazoAgradecimientoCumpleanos('2026-12-31',ahora),true);assertPlazo.equal(plazoAgradecimientoCumpleanos('2027-01-01',ahora),true);assertPlazo.equal(plazoAgradecimientoCumpleanos('2026-12-31',new Date('2027-01-01T23:00:00Z')),false);assertPlazo.equal(plazoAgradecimientoCumpleanos('2027-01-02',ahora),false);});
+
+import {edadEnCumpleanos} from '../src/utils/cumpleanosAltamira.js';
+import {nacimientoValido} from '../src/fecha-altamira.js';
+
+test('edad exacta de cumpleaños habitual',()=>assert.equal(edadEnCumpleanos('2000-12-28',new Date('2026-12-28T12:00:00Z')),26));
+test('edad en celebración de nacimiento bisiesto',()=>{assert.equal(edadEnCumpleanos('2000-02-29',new Date('2027-02-28T12:00:00Z')),27);assert.equal(edadEnCumpleanos('2000-02-29',new Date('2028-02-29T12:00:00Z')),28);});
+test('no expone edad fuera del cumpleaños ni con nacimiento inválido',()=>{const ahora=new Date('2026-12-28T12:00:00Z');for(const nacimiento of ['2000-12-27','2000-12-29','2027-12-28','1900-12-28',null,'2001-02-29'])assert.equal(edadEnCumpleanos(nacimiento,ahora),null);});
+test('límites de fecha de nacimiento y edad',()=>{const ahora=new Date('2026-12-28T12:00:00Z');assert.equal(nacimientoValido('1906-12-28',ahora),true);assert.equal(edadEnCumpleanos('1906-12-28',ahora),120);assert.equal(nacimientoValido('1905-12-28',ahora),false);assert.equal(edadEnCumpleanos('2026-12-28',ahora),0);assert.equal(nacimientoValido('2026-12-29',ahora),false);});
