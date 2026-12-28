@@ -6,8 +6,8 @@ export default function MisCumpleanos({usuario,perfil,gestion=false}){
  return fetch('/api/gestion-perfil-auth',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action,...extra})});
  }
  async function agradecer(dia){
-  if(agradecidos[dia])return;
-  setAgradecidos(p=>({...p,[dia]:'Enviando…'}));
+  if(!usuario||(!gestion&&!perfil?.id)||agradecidos[dia])return;
+  setError('');setAgradecidos(p=>({...p,[dia]:'Enviando…'}));
   try{
    const token=await usuario.getIdToken();
    const r=gestion?await gestionFetch('birthday-thanks',{dia},token):await fetch('/api/historial-jugadores',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'agradecer-cumpleanos',perfilId:String(perfil.id),dia})});
