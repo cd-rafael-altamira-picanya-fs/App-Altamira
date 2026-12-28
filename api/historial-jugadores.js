@@ -2384,7 +2384,7 @@ export default async function handler(req, res) {
         const ok=await db.runTransaction(async tx=>{
           const [p,previo]=await Promise.all([tx.get(db.collection('partidos').doc(partidoId)),tx.get(ref)]);
           const x=p.data(),fecha=fechaReto(x?.fecha||x?.fechaPartido||x?.fechaISO);
-          if(!p.exists||categoriaConvocatoria(x?.categoria)!==categoriaConvocatoria(CATEGORIAS_RETOS[categoria])||!fecha||fecha<hoy||temporadaReto(fecha)!==temporada||!['pendiente','pendientes','programado','por disputar'].includes(String(x?.estado||''))||x?.estadoFederativoEspecial||/descansa|aplaz|suspend|cancel|anulad/i.test(String(x?.estadoFederativoOriginal||'')+' '+String(x?.rival||'')))return false;
+          if(!p.exists||categoriaConvocatoria(x?.categoria)!==categoriaConvocatoria(CATEGORIAS_RETOS[categoria])||!fecha||fecha<hoy||temporadaReto(fecha)!==temporada||!['pendiente','pendientes','programado','por disputar','por-disputar','por jugar','por-jugar'].includes(String(x?.estado||'').trim().toLowerCase())||x?.estadoFederativoEspecial||/descans|aplaz|suspend|cancel|anulad/i.test([x?.estadoFederativoOriginal,x?.rival,x?.condicion,x?.local,x?.visitante].filter(Boolean).join(' ')))return false;
           if(!previo.exists){
             tx.create(ref,{categoria,temporada,opcion,estado:'validado',fecha:hoy,partidoId,fechaPartido:fecha,jornada:String(x.jornada||'').slice(0,20),autor:user.management.profileId,creadoEn:FieldValue.serverTimestamp()});
             tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,action:'publicar_arenga',resource:'vida_altamira',resourceId:ref.id,createdAt:FieldValue.serverTimestamp()});
