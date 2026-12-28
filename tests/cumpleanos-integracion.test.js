@@ -60,3 +60,49 @@ test('agradecimiento rechaza fecha imposible',async()=>assert.equal((await agrad
 test('jugador rechaza titularidad privada incoherente',async()=>assert.equal((await enviar(mock({'fechas_nacimiento_privadas/b':{authUid:'otro',fechaNacimiento:'1990-12-28'}}).db)).ok,false));
 test('gestión rechaza titularidad privada incoherente',async()=>assert.equal((await gestion(mock({'fechas_nacimiento_privadas/b':{authUid:'otro',fechaNacimiento:'1990-12-28'}}).db)).ok,false));
 test('gestión rechaza destinatario sin UID',async()=>assert.equal((await gestion(mock({'perfiles/b':{rol:'Jugador',consentimientoCumpleanos:true}}).db)).ok,false));
+
+import {listarCumpleanosVisibles} from '../server/listado-cumpleanos-altamira.js';
+import {listarCalendarioCumpleanos,fotoCalendarioAutorizada} from '../server/calendario-cumpleanos.js';
+function mockListados(cambios={},antesDeTransaccion=()=>{}){
+ const datos=new Map(Object.entries({
+ 'perfiles/adulto':{rol:'Jugador',authUid:'uid-adulto',nombre:'Adulto ficticio',categoria:'Juvenil',consentimientoCumpleanos:true,consentimientoCalendarioCumpleanos:true},
+ 'fechas_nacimiento_privadas/adulto':{authUid:'uid-adulto',fechaNacimiento:'1990-12-28'},
+ 'perfiles/otroDia':{rol:'Jugador',authUid:'uid-otro',nombre:'Otro día',consentimientoCumpleanos:true,consentimientoCalendarioCumpleanos:true},
+ 'fechas_nacimiento_privadas/otroDia':{authUid:'uid-otro',fechaNacimiento:'1990-01-03'},
+ 'perfiles/sinVinculo':{rol:'Jugador',authUid:'uid-distinto',consentimientoCumpleanos:true,consentimientoCalendarioCumpleanos:true},
+ 'fechas_nacimiento_privadas/sinVinculo':{authUid:'uid-anterior',fechaNacimiento:'1990-12-28'},
+ 'gestion_seguridad/nacimiento_dani':{fechaNacimiento:'1990-12-28',consentimientoCumpleanos:true,consentimientoCalendarioCumpleanos:true},
+ ...cambios}));
+ const snap=k=>({id:k.split('/').at(-1),exists:datos.has(k),data:()=>datos.get(k)});
+ const collection=c=>({doc:id=>({key:c+'/'+id,get:async()=>snap(c+'/'+id),collection:n=>collection(c+'/'+id+'/'+n)}),where:(campo,op,v)=>({limit:n=>({get:async()=>({docs:[...datos.keys()].filter(k=>k.startsWith(c+'/')&&k.split('/').length===c.split('/').length+1&&datos.get(k)?.[campo]===v).slice(0,n).map(snap)})})})});
+ const db={collection,getAll:async(...refs)=>refs.map(r=>snap(r.key)),runTransaction:async fn=>{antesDeTransaccion(datos);return fn({get:async r=>snap(r.key)});}};
+ return {db,datos};
+}
+test('protagonistas vincula jugador y gestión sin publicar fecha o edad',async()=>{
+ const lista=await listarCumpleanosVisibles(mockListados().db,ahora);
+ assert.deepEqual(lista.map(p=>p.id).sort(),['adulto','gestion:dani']);
+ for(const p of lista){assert.equal('fechaNacimiento' in p,false);assert.equal('edad' in p,false);}
+});
+test('protagonistas no publica tras retirar consentimiento durante consulta',async()=>{
+ const {db}=mockListados({},datos=>{datos.get('perfiles/adulto').consentimientoCumpleanos=false;});
+ const lista=await listarCumpleanosVisibles(db,ahora);
+ assert.equal(lista.some(p=>p.id==='adulto'),false);
+});
+test('protagonistas no publica si cambia la titularidad durante consulta',async()=>{
+ const {db}=mockListados({},datos=>{datos.get('perfiles/adulto').authUid='nuevo';});
+ assert.equal((await listarCumpleanosVisibles(db,ahora)).some(p=>p.id==='adulto'),false);
+});
+test('calendario incorpora próximas fechas autorizadas sin año ni edad',async()=>{
+ const lista=await listarCalendarioCumpleanos(mockListados().db,ahora);
+ assert.deepEqual(lista.map(p=>[p.id,p.mesDia]),[['otroDia','01-03'],['adulto','12-28'],['gestion:dani','12-28']]);
+ for(const p of lista){assert.equal('fechaNacimiento' in p,false);assert.equal('edad' in p,false);}
+});
+test('calendario y fotografía respetan retirada del permiso independiente',async()=>{
+ const {db}=mockListados({'perfiles/adulto':{rol:'Jugador',authUid:'uid-adulto',consentimientoCumpleanos:true,consentimientoCalendarioCumpleanos:false}});
+ assert.equal((await listarCalendarioCumpleanos(db,ahora)).some(p=>p.id==='adulto'),false);
+ assert.equal(await fotoCalendarioAutorizada(db,'adulto',ahora),null);
+});
+test('calendario no publica menores sin permiso familiar específico',async()=>{
+ const {db}=mockListados({'fechas_nacimiento_privadas/adulto':{authUid:'uid-adulto',fechaNacimiento:'2015-12-28'}});
+ assert.equal((await listarCalendarioCumpleanos(db,ahora)).some(p=>p.id==='adulto'),false);
+});
