@@ -1,3 +1,4 @@
+import {guardarFelicitacionCompanero} from '../server/cumpleanos-companeros.js';
 import { esCumpleanosAltamira, fechaLocalAltamira } from '../src/utils/cumpleanosAltamira.js';
 import {comprobarReconocimiento} from '../server/comprobar-reconocimiento.js';
 import {CONMEMORACIONES} from '../src/conmemoraciones.js';
@@ -554,6 +555,18 @@ export default async function handler(req, res) {
       return resultado.ok ? res.status(200).json(resultado) : res.status(409).json({error:'No se pudo confirmar. Comprueba los requisitos con Directiva.'});
     }
 
+    if(req.method==='POST' && req.body?.action==='felicitar-cumpleanos'){
+      const token=String(req.headers.authorization||'').replace(/^Bearer /,'');
+      if(!token)return res.status(401).json({ok:false});
+      const decoded=await auth.verifyIdToken(token,true);
+      if(!decoded.uid||decoded.email_verified!==true)return res.status(403).json({ok:false});
+      const emisor=String(req.body?.perfilId||'');
+      if(!emisor||emisor.includes('/')||emisor.length>180)return res.status(400).json({ok:false});
+      const ficha=(await db.collection('perfiles').doc(emisor).get()).data();
+      if(ficha?.authUid!==decoded.uid||ficha?.rol!=='Jugador')return res.status(403).json({ok:false});
+      const resultado=await guardarFelicitacionCompanero(db,{emisor,destinatario:req.body?.destinatario,mensaje:req.body?.mensaje,reaccion:req.body?.reaccion});
+      return res.status(resultado.ok?200:403).json(resultado);
+    }
     // Recogida privada de fecha de nacimiento para el propio jugador autenticado.
     if ((req.method === 'GET' && String(req.query?.tipo || '') === 'fecha-nacimiento') ||
         (req.method === 'POST' && req.body?.action === 'guardar-fecha-nacimiento')) {
