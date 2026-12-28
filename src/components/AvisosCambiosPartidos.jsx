@@ -31,7 +31,7 @@ export default function AvisosCambiosPartidos({avisos=[],consultarPendientes,pub
    if(bloqueoConsulta.current||bloqueoPublicacion.current||estadoConsulta==='Consultando…'||publicando)return;
    bloqueoConsulta.current=true;
    setEstadoConsulta('Consultando…');
-   try{const datos=await consultarPendientes();if(!Array.isArray(datos))throw Error('Respuesta no válida');setPendientes(datos);setEstadoConsulta(datos.length?'Avisos pendientes de revisión.':'No hay avisos pendientes.');}
+   try{const datos=await consultarPendientes();if(!Array.isArray(datos)||datos.some(a=>!a||a.id==null||typeof a.categoria!=='string'||typeof a.mensaje!=='string'))throw Error('Respuesta no válida');setPendientes(datos);setEstadoConsulta(datos.length?'Avisos pendientes de revisión.':'No hay avisos pendientes.');}
    catch{setEstadoConsulta('No se pudo consultar. Comprueba tu sesión de gestión.');}
    finally{bloqueoConsulta.current=false;}
  }
