@@ -7424,6 +7424,12 @@ export default function App() {
   const cargaMedallasRef = useRef(null);
   const consultasFichaPremiosRef = useRef(new Map());
   const [ultimaLecturaPremios,setUltimaLecturaPremios] = useState('');
+  const [vistaPreviaPremios,setVistaPreviaPremios]=useState(null);
+  const [revisionPremios,setRevisionPremios]=useState(null);
+  const [fasePremios,setFasePremios]=useState('');
+  const [premiosNuevosSesion,setPremiosNuevosSesion]=useState([]);
+  const [filtroEstadoPremios,setFiltroEstadoPremios]=useState('todos');
+  const ultimaCargaPremiosRef=useRef(null);
   const [busquedaPremios,setBusquedaPremios] = useState('');
   const [mostrarPremiosRetirados, setMostrarPremiosRetirados] = useState(false);
   const [ultimaActualizacionPremios, setUltimaActualizacionPremios] = useState(() => {
@@ -7451,7 +7457,7 @@ export default function App() {
     if(id!=='inicio'&&!Object.prototype.hasOwnProperty.call(titulosVistaPremios,id))return;
     if(id==='premios-gestion'&&!gestionPremiosVisible)return;
     setMostrarFormularioMedalla(false);
-    setBusquedaPremios('');
+    setBusquedaPremios('');setFiltroEstadoPremios('todos');
     setVistaPremios(id);
   };
   useEffect(()=>{
@@ -7472,6 +7478,7 @@ export default function App() {
     const revision=revisionSesionRef.current;
     const anterior=cargaMedallasRef.current;
     if(!forzar && anterior?.uid===usuario.uid && anterior.revision===revision) return anterior.promesa;
+    if(!forzar&&!proyectar&&ultimaCargaPremiosRef.current?.uid===usuario.uid&&ultimaCargaPremiosRef.current.revision===revision&&Date.now()-ultimaCargaPremiosRef.current.fecha<60000)return Promise.resolve(true);
     anterior?.controlador.abort();
     const controlador=new AbortController();
     const carga={uid:usuario.uid,revision,controlador,promesa:null};
@@ -7492,6 +7499,7 @@ export default function App() {
         const automaticas=typeof proyectar==='function'?proyectar(data):data.automaticas;
         const uid=usuario.uid;
         setMedallasDatos(prev=>({uid,registros:data.registros,automaticas:typeof proyectar==='function'||prev.uid!==uid?automaticas:conservarPendientes(prev.automaticas,data,normalizarCategoria),salonFama:data.salonFama,temporadaActual:String(data.temporadaActual||'2026/27')}));
+        ultimaCargaPremiosRef.current={uid,revision,fecha:Date.now()};
         setUltimaLecturaPremios(new Date().toISOString());
         return true;
       } catch(error) {
@@ -7547,37 +7555,38 @@ export default function App() {
   const actualizarLogrosAutomaticos = async (opciones = {}) => {
     const silencioso = Boolean(opciones.silencioso);
     const objetivo = opciones.jugador || null;
+    const previsualizar=!objetivo&&!opciones.huella;
     if(objetivo?.soloActa|| (objetivo&&!/^[a-zA-Z0-9_-]{1,180}$/.test(String(objetivo.id||'').trim()))) return 'Ficha pendiente de vinculación con la plantilla.';
     if (!auth.currentUser || !gestionPremiosVisible) return 'Se necesita una sesión de gestión activa para calcular reconocimientos.';
     if (!objetivo && actualizacionMedallasAutomaticaRef.current) { const mensaje='Ya hay una actualización de reconocimientos en curso.';setMedallasError(mensaje);return mensaje; }
     const usuario=auth.currentUser, revision=revisionSesionRef.current;
     const vigente=()=>auth.currentUser?.uid===usuario.uid&&revisionSesionRef.current===revision&&!cierreEnCursoRef.current;
-    if(!objetivo)actualizacionMedallasAutomaticaRef.current=true;
+    if(!objetivo){actualizacionMedallasAutomaticaRef.current=true;setFasePremios(previsualizar?'Comprobando actas y méritos…':'Guardando reconocimientos acreditados…');if(previsualizar){setVistaPreviaPremios(null);setRevisionPremios(null);}}
     setGuardandoMedalla(true);
     if (!silencioso&&!objetivo) setMedallasError('');
     try {
       const token = await usuario.getIdToken();
-      const golesTemporada = golesPorJugadorHistorial?.temporadaActual instanceof Map
-        ? golesPorJugadorHistorial.temporadaActual : new Map();
-      const golesJugadores = (objetivo ? [] : plantilla)
-        .filter(jugador => jugador?.id && !esRolSinDorsal(jugador?.rol) && jugador?.nombre && jugador?.categoria)
-        .map(jugador => ({
-          jugadorId: String(jugador.id),
-          playerKey: obtenerClaveUnicaPerfil(jugador),
-          goles: Number(jugador.actaOrigen?.goles || golesTemporada.get(String(jugador.id)) || estadisticasCarnetActas(partidosEstadisticos,plantilla,jugador.id,medallasDatos.temporadaActual)?.goles || 0)
-        }))
-        .filter(item => /^[a-zA-Z0-9_-]{1,180}$/.test(item.jugadorId) && item.playerKey && item.playerKey.length<=180 && Number.isInteger(item.goles) && item.goles >= 0 && item.goles<=1000);
+      const golesJugadores=[]; // La plantilla y los méritos se validan en el servidor.
       const evidencias=objetivo?(opciones.evidencias|| (await recuperarEvidenciasJugador(resultadosFfcv,normalizarCategoria,objetivo)).evidencias):evidenciasPremios(resultadosFfcv,normalizarCategoria);
       if(!vigente())return 'La sesión ha cambiado.';
       const response = await fetch('/api/historial-jugadores', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-        body: JSON.stringify({ action: 'actualizar-medallas-automaticas', golesJugadores, evidencias, ...(objetivo ? {jugadorId:String(objetivo.id)} : {}) })
+        body: JSON.stringify({ action: 'actualizar-medallas-automaticas', golesJugadores, evidencias, ...(objetivo ? {jugadorId:String(objetivo.id)} : previsualizar?{soloPrevisualizar:true}:{huellaPrevia:opciones.huella}) })
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudieron actualizar los logros automáticos.');
       if(!vigente())return 'La sesión ha cambiado.';
+      if(previsualizar){
+        if(data.soloPrevisualizar!==true||!/^([a-f0-9]{64})$/.test(data.huella||'')||!Array.isArray(data.propuestas)||!Array.isArray(data.revision?.categorias))throw new Error('Vista previa incompleta. No se han concedido premios desde este formulario.');
+        setVistaPreviaPremios(data);setRevisionPremios(data.revision);
+        const mensaje='Vista previa: '+data.propuestas.length+' premios nuevos. No se ha modificado ningún premio.';
+        setMedallasError(mensaje);return mensaje;
+      }
       if (!objetivo) {
+        if(vistaPreviaPremios?.huella===opciones.huella)setPremiosNuevosSesion(prev=>[...new Set([...prev,...vistaPreviaPremios.propuestas.map(p=>p.id)])]);
+        setVistaPreviaPremios(null);if(data.revision)setRevisionPremios(data.revision);
+        setFasePremios('Recargando reconocimientos guardados…');
         const fechaCalculo = new Date().toISOString();
         setUltimaActualizacionPremios(fechaCalculo);
         try { localStorage.setItem('cdra_premios_ultimo_calculo', fechaCalculo); } catch {}
@@ -7610,11 +7619,11 @@ export default function App() {
       return mensajeResultado;
     } catch (error) {
       if (silencioso) console.warn('[medallas-automaticas] No se pudieron actualizar:', error.message || error);
-      else if(!objetivo&&vigente()) setMedallasError(error.message || 'No se pudieron actualizar los logros automáticos.');
+      else if(!objetivo&&vigente()) {setVistaPreviaPremios(null);setMedallasError(error.message || 'No se pudieron actualizar los logros automáticos.');}
       return error.message || 'No se pudieron actualizar los logros automáticos.';
     } finally {
       if(!objetivo)actualizacionMedallasAutomaticaRef.current=false;
-      if(vigente())setGuardandoMedalla(false);
+      if(vigente()){setGuardandoMedalla(false);if(!objetivo)setFasePremios('');}
     }
   };
 
@@ -10386,7 +10395,7 @@ export default function App() {
     cargaMedallasRef.current=null;
     consultasFichaPremiosRef.current.clear();
     setMedallasDatos({registros:[],automaticas:[],salonFama:[],temporadaActual:'2026/27'});
-    setMedallasCargando(false);setMedallasError('');setUltimaLecturaPremios('');setGuardandoMedalla(false);
+    setMedallasCargando(false);setMedallasError('');setUltimaLecturaPremios('');setGuardandoMedalla(false);setVistaPreviaPremios(null);setRevisionPremios(null);setFasePremios('');setPremiosNuevosSesion([]);setFiltroEstadoPremios('todos');ultimaCargaPremiosRef.current=null;
     setEstadoConsultaFicha({});setBusquedaPremios('');setJugadorDiplomasSeleccionado(null);setMostrarPremiosRetirados(false);
     controlAusencia.cerrar();
     accesoEnCursoRef.current = true;
@@ -10907,7 +10916,7 @@ export default function App() {
     return consulta.split(/\s+/).every(p=>texto.includes(p));
   };
   const filtroPremiosVista=m=>(medallasTemporada==='todas'||String(m.temporada||'')===medallasDatos.temporadaActual)&&(medallasCategoria==='todo'||normalizarCategoria(m.categoria)===normalizarCategoria(medallasCategoria))&&coincideBusquedaPremios(m);
-  const premiosSeleccionados=tab==='premios'?[...(medallasDatos.registros||[]),...(medallasDatos.automaticas||[])].filter(premioVisibleVista).filter(filtroPremiosVista):[];
+  const premiosSeleccionados=tab==='premios'?[...(medallasDatos.registros||[]),...(medallasDatos.automaticas||[])].filter(premioVisibleVista).filter(filtroPremiosVista).filter(m=>vistaPremios!=='premios-reconocimientos'||filtroEstadoPremios==='todos'||(filtroEstadoPremios==='confirmados'&&premioConfirmadoVista(m))||(filtroEstadoPremios==='pendientes'&&m.premioPersistido===false)):[];
   const premiosConfirmadosSeleccionados=premiosSeleccionados.filter(premioConfirmadoVista);
   const claveRankingPremios=m=>{
     const asociado=vincularPremioParaVista(m);
@@ -14364,16 +14373,55 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               <button type="button" className="btn-primary medallas-conceder-accion" aria-expanded={mostrarFormularioMedalla} aria-controls={mostrarFormularioMedalla?'gestion-conceder-medalla':undefined} onClick={()=>setMostrarFormularioMedalla(v=>!v)} style={{width:'100%',minHeight:44,display:'flex',alignItems:'center',justifyContent:'center',gap:8}}>
                 <Award size={18} aria-hidden="true"/> {mostrarFormularioMedalla?'Cerrar formulario':'Conceder medalla'}
               </button>
-              <button type="button" className="btn-rsvp premios-boton-actualizar" onClick={()=>actualizarLogrosAutomaticos()} disabled={guardandoMedalla||medallasCargando}>{guardandoMedalla?'Calculando logros…':'Actualizar logros automáticos del club'}</button>
+              <button type="button" className="btn-rsvp premios-boton-actualizar" onClick={()=>actualizarLogrosAutomaticos()} disabled={guardandoMedalla||medallasCargando}>{guardandoMedalla?'Calculando logros…':'Actualizar logros del club · vista previa'}</button>
               {medallasError&&<p role="status" aria-live="polite" style={{color:'#fff',background:'#102747',border:'1px solid #d4af37',borderRadius:10,padding:10,margin:0}}>{medallasError}</p>}
             </div>}
+            {['premios-gestion','premios-reconocimientos'].includes(vistaPremios)&&gestionPremiosVisible&&<section className="card premios-no-print" style={{padding:12,marginTop:10,display:'grid',gap:10,border:'1px solid #d4af37'}}>
+              {fasePremios&&<div role="status" aria-live="polite"><strong>{fasePremios}</strong><progress aria-label={fasePremios} style={{width:'100%',accentColor:'#d4af37'}}/></div>}
+              {vistaPreviaPremios&&<div style={{display:'grid',gap:8}}>
+                <strong>Vista previa · {vistaPreviaPremios.propuestas.length} nuevas medallas</strong>
+                <small>No se guardan premios hasta confirmar. Si cambian las evidencias, se pedirá repetir la consulta.</small>
+                {vistaPreviaPremios.propuestas.length>0&&<div style={{maxHeight:340,overflowY:'auto',display:'grid',gap:8}}>
+                  {vistaPreviaPremios.propuestas.map(p=><article key={p.id} style={{border:'1px solid #d4af37',padding:9,borderRadius:8}}><strong>{p.jugadorNombre||p.nombre} · {CATALOGO_MEDALLAS.find(m=>m.id===p.medallaId)?.nombre||p.medallaId}</strong><p style={{margin:'4px 0'}}>{p.categoria} · {p.temporada}</p><small>{p.motivo}{p.codActa?' · Acta '+p.codActa:''}{p.jugadorId?'':' · Ficha de acta sin cuenta vinculada'}</small></article>)}
+                </div>}
+                {vistaPreviaPremios.metadatosPendientes>0&&<small>También se completarán {vistaPreviaPremios.metadatosPendientes} fichas con evidencia oficial que les faltaba.</small>}
+                {!vistaPreviaPremios.propuestas.length&&!vistaPreviaPremios.metadatosPendientes&&<small>No hay méritos nuevos acreditados en los datos disponibles.</small>}
+                {(vistaPreviaPremios.propuestas.length>0||vistaPreviaPremios.metadatosPendientes>0)&&<button type="button" className="btn-primary medallas-conceder-accion" disabled={guardandoMedalla||medallasCargando} onClick={()=>actualizarLogrosAutomaticos({huella:vistaPreviaPremios.huella})}>Confirmar y guardar reconocimientos</button>}
+                <button type="button" className="btn-rsvp" disabled={guardandoMedalla} onClick={()=>setVistaPreviaPremios(null)}>Cerrar vista previa</button>
+              </div>}
+              {revisionPremios&&<details><summary style={{cursor:'pointer',minHeight:44,color:'#f4d36a',fontWeight:800}}>Auditoría de actas · {revisionPremios.temporada}</summary>
+                <p style={{fontSize:12}}>Solo actas disponibles en el sistema; no garantiza que todas las actas de la FFCV estén sincronizadas. No se acreditan goles a partir de marcadores sin evidencia individual.</p>
+                <div style={{display:'grid',gap:8}}>{revisionPremios.categorias.map(c=><article key={c.id} style={{border:'1px solid #d4af37',padding:9,borderRadius:8}}>
+                  <strong>{c.categoria}</strong><div>Actas disponibles: {c.actas} · utilizables: {c.validas} · excluidas: {c.excluidas}</div>
+                  <div>Marcador concordante: {c.golesVerificados} · sin candidatos: {c.sinCandidatos}</div>
+                  <div>Plantilla: {c.registrados} · con evidencia: {c.conEvidencia} · sin cuenta vinculada: {c.identidadesSinCuenta} · ambiguas: {c.identidadesAmbiguas}</div>
+                  <div>Premios nuevos detectados: {c.premiosPendientes}</div>
+                  {!c.actas&&<small>Sin actas disponibles; revisar sincronización.</small>}
+                </article>)}</div>
+              </details>}
+              {revisionPremios?.progreso?.length>0&&<details><summary style={{cursor:'pointer',minHeight:44,color:'#f4d36a',fontWeight:800}}>Progreso de los próximos logros</summary><p style={{fontSize:12}}>Goles acreditados de esta temporada y partidos acreditados de trayectoria. El dato puede aumentar al completar actas.</p>
+                {revisionPremios.progreso.filter(p=>medallasCategoria==='todo'||normalizarCategoria(p.categoria)===normalizarCategoria(medallasCategoria)).filter(p=>!busquedaPremios||normalizarBusquedaPremios(p.nombre+' '+p.categoria).includes(normalizarBusquedaPremios(busquedaPremios))).map((p,i)=>{const metaGol=[1,5,10,15,20].find(n=>n>p.goles),metaPartido=[10,25,50,100].find(n=>n>p.partidos);return <article key={p.jugadorId||p.playerKey||i} style={{padding:8,borderBottom:'1px solid #d4af37'}}><strong>{p.nombre} · {p.categoria}</strong>{!p.jugadorId&&<small> · sin cuenta vinculada</small>}
+                  <div>{p.goles} goles acreditados{metaGol?' / '+metaGol+' para el siguiente objetivo':' · último hito de goles alcanzado'}</div>{metaGol&&<progress value={p.goles} max={metaGol} aria-label="Progreso de goles" style={{width:'100%',accentColor:'#d4af37'}}/>}
+                  <div>{p.partidos} partidos acreditados{metaPartido?' / '+metaPartido+' para el siguiente objetivo':' · último hito de partidos alcanzado'}</div>{metaPartido&&<progress value={p.partidos} max={metaPartido} aria-label="Progreso de partidos" style={{width:'100%',accentColor:'#d4af37'}}/>}
+                  {p.golesSinConfirmar>0&&<small>{p.golesSinConfirmar} acta(s) sin goles individuales confirmados.</small>}
+                </article>})}
+              </details>}
+              {!revisionPremios&&!fasePremios&&<small>Usa la vista previa para comprobar méritos, cobertura de actas y objetivos pendientes.</small>}
+            </section>}
+            {vistaPremios==='premios-reconocimientos'&&<section className="card premios-no-print" style={{padding:12,marginTop:10,display:'grid',gap:8}}>
+              <strong>Estado de los reconocimientos</strong><div style={{display:'flex',flexWrap:'wrap',gap:6}}>{[['todos','Todos'],['confirmados','Conseguidos'],['pendientes','Pendientes de guardar']].map(([id,titulo])=><button type="button" key={id} className="btn-rsvp" aria-pressed={filtroEstadoPremios===id} style={{minHeight:44,border:filtroEstadoPremios===id?'2px solid #d4af37':undefined}} onClick={()=>setFiltroEstadoPremios(id)}>{titulo}</button>)}</div>
+              <details><summary style={{minHeight:44,cursor:'pointer'}}>Medallas disponibles en el catálogo</summary><ul style={{paddingLeft:20}}>{CATALOGO_MEDALLAS.map(m=><li key={m.id}>{m.nombre} · {esMedallaAutomatica(m.id)?'Automática':'Manual'}</li>)}</ul><small>El catálogo no implica que todos los requisitos hayan sido alcanzados.</small></details>
+            </section>}
+            {vistaPremios==='premios-gestion'&&gestionPremiosVisible&&<details className="card premios-no-print" style={{padding:12,marginTop:10}}><summary style={{minHeight:44,cursor:'pointer',color:'#f4d36a',fontWeight:800}}>Actividad de concesión y retirada</summary><small>Reconocimientos registrados actualmente; no incluye registros eliminados definitivamente.</small>
+              {[...(medallasDatos.registros||[]),...(medallasDatos.automaticas||[])].filter(m=>m.premioPersistido!==false&&(m.archivado||premioConfirmadoVista(m))).sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||''))).map(m=><article key={m.id} style={{padding:8,borderBottom:'1px solid #d4af37'}}><strong>{m.jugadorNombre||m.nombre} · {CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId)?.nombre||m.medallaId}</strong><div>{m.fecha||'Fecha no disponible'} · {m.origen==='automatico'?'Automática':m.concedidoPor||'Concesión manual'}</div>{m.archivado&&<small>Retirado {m.retiradoEn?.seconds?new Date(m.retiradoEn.seconds*1000).toLocaleDateString('es-ES'):typeof m.retiradoEn==='string'?m.retiradoEn:''}{m.retiradoPor?' por '+m.retiradoPor:''}</small>}</article>)}
+            </details>}
             {vistaPremios==='premios-gestion' && mostrarFormularioMedalla && gestionPremiosVisible && (
               <form id="gestion-conceder-medalla" className="card directiva-area-form medallas-conceder-form" onSubmit={concederMedallaManual} style={{padding:14,marginTop:12}}>
                 <style>{`.medallas-conceder-form > strong,.medallas-conceder-form label,.medallas-conceder-form .medallas-temporada-ayuda{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}.medallas-conceder-form .club-select-trigger,.medallas-conceder-form .club-select-trigger span,.medallas-conceder-form .club-select-placeholder{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}.medallas-conceder-form .club-select-option{color:#ffffff!important;-webkit-text-fill-color:#ffffff!important}`}</style>
                 <strong style={{color:"#ffffff",WebkitTextFillColor:"#ffffff"}}>Conceder reconocimiento manual</strong>
                 <details style={{border:'1px solid #caaa35',borderRadius:10,padding:10,color:'#fff',background:'#102b55'}}>
                   <summary style={{cursor:'pointer',minHeight:36,color:'#f4d36a',fontWeight:800}}>{MEDALLAS_AUTOMATICAS.length} medallas que se conceden automáticamente</summary>
-                  <p style={{fontSize:12,margin:'4px 0 8px',color:'#fff'}}>Usa «Actualizar logros automáticos del club» para comprobar actas oficiales, asistencia registrada y temporadas validadas. Solo se conceden méritos acreditados y no se duplican premios existentes.</p>
+                  <p style={{fontSize:12,margin:'4px 0 8px',color:'#fff'}}>Usa «Actualizar logros del club · vista previa» para comprobar actas oficiales, asistencia registrada y temporadas validadas. Solo se conceden méritos acreditados y no se duplican premios existentes.</p>
                   <ul style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 180px),1fr))',gap:6,listStyle:'none',padding:0,margin:0}}>
                     {CATALOGO_MEDALLAS.filter(m=>esMedallaAutomatica(m.id)).map(m=><li key={m.id} style={{padding:7,borderRadius:6,background:'rgba(255,255,255,.09)',color:'#fff',fontSize:12}}><span aria-hidden="true">{m.icono}</span> {m.nombre}</li>)}
                   </ul>
@@ -14591,8 +14639,8 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 partidosPremios={partidosEstadisticos}
                 obtenerActaPremio={obtenerActaRespaldoPorCategoria}
                 detallesGolesPremios={golesPorJugadorHistorial.detallesTemporada}
-                registros={(medallasDatos.registros || []).filter(m=>premioConfirmadoVista(m)||(vistaPremios==='premios-gestion'&&gestionPremiosVisible&&m?.archivado)).filter(m=>vistaPremios!=='premios-reconocimientos'||coincideBusquedaPremios(m)).map(vincularPremioParaVista).filter(m=>vistaPremios!=='premios-fichas'||!jugadorDiplomasSeleccionado||(jugadorDiplomasSeleccionado.id&&String(m.jugadorId||'')===jugadorDiplomasSeleccionado.id&&normalizarCategoria(m.categoria)===normalizarCategoria(jugadorDiplomasSeleccionado.categoria)))}
-                automaticas={(medallasDatos.automaticas || []).filter(m=>premioConfirmadoVista(m)||(vistaPremios==='premios-gestion'&&gestionPremiosVisible&&m?.archivado)).filter(m=>vistaPremios!=='premios-reconocimientos'||coincideBusquedaPremios(m)).map(vincularPremioParaVista).filter(m=>vistaPremios!=='premios-fichas'||!jugadorDiplomasSeleccionado||(jugadorDiplomasSeleccionado.id&&String(m.jugadorId||'')===jugadorDiplomasSeleccionado.id&&normalizarCategoria(m.categoria)===normalizarCategoria(jugadorDiplomasSeleccionado.categoria)))}
+                registros={(medallasDatos.registros || []).filter(m=>premioConfirmadoVista(m)||(vistaPremios==='premios-gestion'&&gestionPremiosVisible&&m?.archivado)).filter(m=>vistaPremios!=='premios-reconocimientos'||(filtroEstadoPremios!=='pendientes'&&coincideBusquedaPremios(m))).map(vincularPremioParaVista).filter(m=>vistaPremios!=='premios-fichas'||!jugadorDiplomasSeleccionado||(jugadorDiplomasSeleccionado.id&&String(m.jugadorId||'')===jugadorDiplomasSeleccionado.id&&normalizarCategoria(m.categoria)===normalizarCategoria(jugadorDiplomasSeleccionado.categoria)))}
+                automaticas={(medallasDatos.automaticas || []).filter(m=>premioConfirmadoVista(m)||(vistaPremios==='premios-gestion'&&gestionPremiosVisible&&m?.archivado)).filter(m=>vistaPremios!=='premios-reconocimientos'||(filtroEstadoPremios!=='pendientes'&&coincideBusquedaPremios(m))).map(vincularPremioParaVista).filter(m=>vistaPremios!=='premios-fichas'||!jugadorDiplomasSeleccionado||(jugadorDiplomasSeleccionado.id&&String(m.jugadorId||'')===jugadorDiplomasSeleccionado.id&&normalizarCategoria(m.categoria)===normalizarCategoria(jugadorDiplomasSeleccionado.categoria)))}
                 temporadaActual={medallasDatos.temporadaActual}
                 categoria={medallasCategoria}
                 temporada={medallasTemporada}
@@ -14605,7 +14653,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             <div id="premios-reconocimientos" data-hall-destino tabIndex={-1} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginTop:12}}>
               <strong style={{color:'#ffffff'}}>Reconocimientos por jugador/a</strong>
               <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
-                {vistaPremios!=='premios-gestion'&&['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) && <button type="button" className="btn-rsvp premios-boton-actualizar" onClick={()=>actualizarLogrosAutomaticos()} disabled={guardandoMedalla}>{guardandoMedalla?'Calculando logros…':'Actualizar logros automáticos'}</button>}
+                {vistaPremios!=='premios-gestion'&&['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) && <button type="button" className="btn-rsvp premios-boton-actualizar" onClick={()=>actualizarLogrosAutomaticos()} disabled={guardandoMedalla||medallasCargando}>{guardandoMedalla?'Calculando logros…':'Actualizar logros · vista previa'}</button>}
               </div>
             </div>
             {medallasCargando && <p className="info-card-sub">Cargando reconocimientos del club…</p>}
@@ -14727,6 +14775,8 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       <div className="medallas-galeria-texto medallas-galeria-categoria" style={{textAlign:'center',fontSize:10,marginTop:3}}>{m.categoria} · {m.temporada}</div>
                       {['debut','primer-partido'].includes(m.medallaId)&&m.fechaPartido&&<div className="medallas-galeria-texto" style={{textAlign:'center',fontSize:12,lineHeight:1.4,marginTop:4}}><strong>{String(m.fechaPartido).split('T')[0].split('-').reverse().join('/')}</strong>{m.rival&&<div>Contra: {m.rival}</div>}</div>}
                       {m.motivo && <p className="medallas-galeria-texto medallas-galeria-motivo" style={{fontSize:11,margin:'8px 0',textAlign:'center'}}>{String(m.motivo).replace(/(\bJornada\s+\d+)(?=\p{L})/gu,'$1\n').replace(/\s+-\s+(?=(?:Dorsal:|Posición en la alineación:|Titular\b|Suplente\b|⚽))/gu,'\n')}</p>}
+                      {premioConfirmadoVista(m)&&(premiosNuevosSesion.includes(m.id)||(Date.now()-Date.parse(m.fecha)>=0&&Date.now()-Date.parse(m.fecha)<7*86400000))&&<span style={{color:'#102747',background:'#f4d36a',borderRadius:8,padding:'3px 8px',fontWeight:800,fontSize:11,alignSelf:'center'}}>{premiosNuevosSesion.includes(m.id)?'Nuevo':'Reciente'}</span>}
+                      {gestionPremiosVisible&&(m.codActa||m.fechaPartido||m.rival)&&<details style={{fontSize:11}}><summary>Prueba del mérito</summary><div>{m.codActa?'Acta '+m.codActa:''}{m.fechaPartido?' · '+m.fechaPartido:''}{m.rival?' · '+m.rival:''}</div></details>}
                       <div className="medallas-galeria-texto medallas-galeria-concesion" style={{fontSize:10,textAlign:'center'}}>{m.premioPersistido===false?'Pendiente de guardar':m.origen==='automatico'?'Conseguida automáticamente':'Concedida por '+(m.concedidoPor||'Entrenador/Directiva')}</div>
                       {m.origen!=='automatico' && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && <button type="button" className="btn-danger medallas-galeria-retirar" style={{width:'100%',marginTop:'auto',paddingTop:8,display:'flex',alignItems:'center',justifyContent:'center',textAlign:'center',flexShrink:0}} onClick={()=>revocarMedallaManual(m)}>Retirar</button>}
                     </article>;
