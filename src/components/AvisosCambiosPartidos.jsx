@@ -4,10 +4,10 @@ const campos={fechaHora:'Fecha y hora',pabellon:'Pabellón',direccion:'Direcció
 const normalizar=v=>typeof v==='string'?v.trim().replace(/\s+/g,' '):'';
 const valor=(campo,v)=>campo==='fechaHora' && /(?:Z|[+-]\d{2}:\d{2})$/.test(v) && Number.isFinite(Date.parse(v))?String(Date.parse(v)):v;
 export function detectarCambiosPartidos(anteriores=[],actuales=[]) {
- const previos=new Map((Array.isArray(anteriores)?anteriores:[]).filter(p=>p && p.id!=null).map(p=>[String(p.id),p]));
+ const previos=new Map((Array.isArray(anteriores)?anteriores:[]).filter(p=>p && p.id!=null).map(p=>[JSON.stringify([p.categoria||'',String(p.id)]),p]));
  return (Array.isArray(actuales)?actuales:[]).flatMap(p=>{
   if(!p || p.id==null || p.estado!=='pendiente' || p.confirmado!==true) return [];
-  const anterior=previos.get(String(p.id));
+  const anterior=previos.get(JSON.stringify([p.categoria||'',String(p.id)]));
   if(!anterior || anterior.confirmado!==true) return [];
   const cambios=Object.entries(campos).flatMap(([campo,etiqueta])=>{
    const antes=normalizar(anterior[campo]),despues=normalizar(p[campo]);
