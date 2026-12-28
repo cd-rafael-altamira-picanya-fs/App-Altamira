@@ -16,11 +16,13 @@ function Pista({n,max,color}){
  return <span className="b1-pista" aria-hidden="true"><i style={{width:Math.max(0,Math.min(100,n/Math.max(1,max)*100))+'%',background:color}}/></span>;
 }
 export default function CentroEstadisticas({partidos=[],puedeVer=false}){
- const [categoria,setCategoria]=useState(''),[periodo,setPeriodo]=useState('');
+ const [categoriaElegida,setCategoria]=useState(''),[periodoElegido,setPeriodo]=useState('');
  const {partidos:unicos,conflictos}=useMemo(()=>prepararResultadosVisuales(puedeVer?partidos:[]),[partidos,puedeVer]);
  if(!puedeVer)return null;
  const categorias=[...new Set(unicos.map(p=>p.categoria).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+ const categoria=categorias.includes(categoriaElegida)?categoriaElegida:'';
  const meses=[...new Set(unicos.filter(p=>!categoria||p.categoria===categoria).map(p=>p.mes).filter(Boolean))].sort().reverse();
+ const periodo=meses.includes(periodoElegido)&&categoria===categoriaElegida?periodoElegido:'';
  const lista=unicos.filter(p=>(!categoria||p.categoria===categoria)&&(!periodo||p.mes===periodo));
  const r=resumirResultadosVisuales(lista),{pj,v,e,d,gf,gc}=r;
  const tendencia=evolucionMensual(lista);
