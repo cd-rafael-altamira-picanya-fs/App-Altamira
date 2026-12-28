@@ -11,3 +11,5 @@
 .altamira-celebra nav button small{display:block;font-size:.78rem;font-weight:400;color:#dce7f5}.altamira-celebra nav button.celebra-admin{grid-column:1/-1}.celebra-volver{margin-bottom:12px;padding:10px 14px;border:1px solid #d7b75a;border-radius:12px;color:#f4d36a;background:#142e50;font:inherit}.altamira-celebra nav button strong{display:block}
 
 .altamira-celebra .celebra-cal-grid button{min-width:0;padding:8px 0;border-radius:8px;background:#19395e;color:white;border:1px solid transparent}.altamira-celebra .celebra-cal-grid button.celebra-dia-cumple{border-color:#d7b75a;color:#f4d36a}.altamira-celebra .celebra-cal-grid button[aria-pressed=true],.altamira-celebra .celebra-cal-grid button[aria-current=date]{background:#d7b75a;color:#102747}.altamira-celebra .celebra-cal-evento{display:flex;align-items:center;gap:12px}.celebra-cal-evento small{display:block}
+
+.altamira-celebra .celebra-avatar{position:relative;overflow:hidden;flex-shrink:0}.altamira-celebra .celebra-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%}.altamira-celebra .celebra-avatar img[hidden]{display:none}
