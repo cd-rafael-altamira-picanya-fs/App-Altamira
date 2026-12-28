@@ -4,7 +4,7 @@ import { esCumpleanosAltamira, claveFelicitacionAltamira, fechaLocalAltamira } f
 
 const vistasSesion = new Set();
 
-export default function CumpleanosPersonal({ uid, nacimiento, nombre, foto, escudo }) {
+export default function CumpleanosPersonal({ uid, nacimiento, nombre, foto, escudo, indicadorPrivado }) {
   const [ahora, setAhora] = useState(() => new Date());
   const [cerrada, setCerrada] = useState(null);
   useEffect(() => {
@@ -19,7 +19,8 @@ export default function CumpleanosPersonal({ uid, nacimiento, nombre, foto, escu
     };
   }, []);
   const clave = uid ? claveFelicitacionAltamira(uid, ahora) : null;
-  if (!clave || !nombre || !esCumpleanosAltamira(nacimiento, ahora)) return null;
+  const cumple = indicadorPrivado ? indicadorPrivado.cumpleanosHoy === true && indicadorPrivado.diaCumpleanosConsulta === fechaLocalAltamira(ahora) : esCumpleanosAltamira(nacimiento, ahora);
+  if (!clave || !nombre || !cumple) return null;
   let vista = vistasSesion.has(clave);
   try { vista = vista || localStorage.getItem(clave) === '1'; } catch {}
   if (vista || cerrada === clave) return null;
