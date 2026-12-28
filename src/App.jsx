@@ -14423,6 +14423,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   {!!c.soloParticipacion&&<small>Actas escolares · solo participación acreditada: {c.soloParticipacion}. No acreditan goles ni marcador.</small>}
                   <div>Plantilla: {c.registrados} · con evidencia: {c.conEvidencia} · sin cuenta vinculada: {c.identidadesSinCuenta} · ambiguas: {c.identidadesAmbiguas}</div>
                   <div>Premios nuevos detectados: {c.premiosPendientes}</div>
+                  {!!c.detalleAmbiguas?.length&&<details style={{marginTop:8}}><summary style={{cursor:'pointer',minHeight:36}}>Identidades que requieren revisión</summary><ul style={{paddingLeft:20,margin:'8px 0'}}>{c.detalleAmbiguas.map((x,i)=><li key={i}><strong>{x.dorsal?'Dorsal '+x.dorsal+' · ':''}{x.motivo}</strong><div>{x.nombres.join(' / ')}</div></li>)}</ul><small>No se vinculan ni se conceden méritos por coincidencias ambiguas.</small></details>}
                   {c.excluidas>0&&<small>Sin acta oficial: {c.sinActaOficial||0} · marcador escolar 0-0 sin participación acreditada: {c.marcadorEscolarCero||0} · otras incidencias: {c.otrasExclusiones||0}.</small>}
                   {!c.actas&&<small>Sin actas disponibles; verifica las actas o revisa la sincronización de Resultados.</small>}
                 </article>)}</div>

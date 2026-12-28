@@ -2014,7 +2014,7 @@ export default async function handler(req, res) {
       // Candidatos federativos independientes de una cuenta; solo actas internas verificables.
       const actasPremios=partidosParaPremios(partidosPremios?.docs||[],req.body?.evidencias,process.env.VERCEL_ENV==='preview'?process.env.FFCV_EVIDENCIA_SECRET:null);
       const candidatosSinCuenta = new Map();
-      const auditoriaCategorias=Object.entries(CATEGORIAS_RETOS).map(([id,categoria])=>({id,categoria,actas:0,validas:0,golesVerificados:0,sinCandidatos:0,excluidas:0,soloParticipacion:0,sinActaOficial:0,marcadorEscolarCero:0,otrasExclusiones:0,identidadesSinCuenta:0,identidadesAmbiguas:0,registrados:0,conEvidencia:0,premiosPendientes:0}));
+      const auditoriaCategorias=Object.entries(CATEGORIAS_RETOS).map(([id,categoria])=>({id,categoria,actas:0,validas:0,golesVerificados:0,sinCandidatos:0,excluidas:0,soloParticipacion:0,sinActaOficial:0,marcadorEscolarCero:0,otrasExclusiones:0,identidadesSinCuenta:0,identidadesAmbiguas:0,detalleAmbiguas:[],registrados:0,conEvidencia:0,premiosPendientes:0}));
       const auditoriaPorCategoria=cat=>auditoriaCategorias.find(x=>categoriaConvocatoria(x.categoria)===categoriaConvocatoria(cat)||(x.id==='valenta'&&categoriaConvocatoria(cat)==='copa valenta|f'));
       const datosProgreso=[];
       const actasVistas=new Set();
@@ -2031,7 +2031,10 @@ export default async function handler(req, res) {
         else if(golesCoincidenMarcadorFfcv(p.goleadores,p.resultado))fila.golesVerificados++;
         if(!candidatosActa(p).length)fila.sinCandidatos++;
       }
-      for(const j of jugadoresPorId.values()){const f=auditoriaPorCategoria(j.categoria);if(f){f.registrados++;if(!jugadoresPorClave.get(j.clave))f.identidadesAmbiguas++;}}
+      const mostrarConflictos=!objetivo&&user.management?.profileId==='directiva';
+      const registrarConflicto=(fila,motivo,dorsal,nombres)=>{if(!fila)return;fila.identidadesAmbiguas++;if(mostrarConflictos&&fila.detalleAmbiguas.length<50)fila.detalleAmbiguas.push({motivo,dorsal:String(dorsal||'').slice(0,12),nombres:[...new Set(nombres)].slice(0,8).map(n=>String(n).slice(0,120))});};
+      const clavesAmbiguasVistas=new Set();
+      for(const j of jugadoresPorId.values()){const f=auditoriaPorCategoria(j.categoria);if(f){f.registrados++;if(!jugadoresPorClave.get(j.clave)){if(clavesAmbiguasVistas.has(j.clave))f.identidadesAmbiguas++;else{clavesAmbiguasVistas.add(j.clave);registrarConflicto(f,'Identidad duplicada en plantilla',j.dorsal,[j.nombre]);}}}}
       const registrarProgreso=(grupo,actas)=>{
         const f=auditoriaPorCategoria(grupo.categoria);if(f&&actas.length)f.conEvidencia++;
         const actuales=actas.filter(e=>e.temporada===temporadaActual&&e.participacion!=='no_disputada');
@@ -2053,7 +2056,7 @@ export default async function handler(req, res) {
         }
         for(const {categoria,dorsal,nombres} of porDorsal.values()){
           const nombre=nombreUnicoActas(nombres);
-          if(!nombre){const f=auditoriaPorCategoria(categoria);if(f)f.identidadesAmbiguas++;continue;}
+          if(!nombre){registrarConflicto(auditoriaPorCategoria(categoria),'Dorsal utilizado por nombres incompatibles en actas',dorsal,nombres);continue;}
           if([...jugadoresPorId.values()].some(j=>categoriaConvocatoria(j.categoria)===categoriaConvocatoria(categoria)&&normalizarDorsalPremios(j.dorsal)===dorsal))continue;
           const clave=clavePlantillaPremios({nombre,categoria,dorsal});
           if(clave&&!jugadoresPorClave.has(clave)){candidatosSinCuenta.set(clave,{nombre,categoria,dorsal,clave});const f=auditoriaPorCategoria(categoria);if(f)f.identidadesSinCuenta++;}

@@ -8,9 +8,12 @@ import { extraerArbitrosActa, conservarArbitrosActa, datosParticipacionActa, tip
 // Evidencia firmada de la descarga oficial, sin escrituras en Firebase.
 // La clave debe configurarse exclusivamente en el servidor de pruebas.
 import { createHmac } from 'node:crypto';
+import { datosEscolaresParaFirma } from '../server/actas-premios-ffcv.js';
 function firmarEvidenciaActaFfcv(codigoActa, lectura, metadatosVerificados = null) {
   const clave = process.env.FFCV_EVIDENCIA_SECRET;
   if (process.env.VERCEL_ENV !== 'preview' || !clave || clave.length < 32) return null;
+  const escolar=datosEscolaresParaFirma(codigoActa,lectura,metadatosVerificados);
+  if(escolar){const datos=JSON.stringify(escolar);return {datos,firma:createHmac('sha256',clave).update(datos).digest('hex')};}
   if (!/^\d{1,20}$/.test(String(codigoActa)) || !lectura.resultado ||
       !lectura.actaLocal || !lectura.actaVisitante || !lectura.equiposOficiales?.local || !lectura.equiposOficiales?.visitante ||
       !golesCoincidenMarcadorFfcv(lectura.goleadores, lectura.resultado)) return null;
@@ -5294,12 +5297,14 @@ export default async function handler(req, res) {
           const normalMarcador=v=>String(v||'').replace(/\s/g,'').replace(/[:–—]/g,'-');
           const p=filas.length===1?filas[0]:null;
           const mismoClub=p&&[p.codEquipoLocal,p.codEquipoVisitante].filter(c=>String(c)===String(cfg?.equipoCodigo)).length===1;
+          const metadatosCandidatos=p?{...lecturaDirecta.metadatosActa,fecha:p.fecha,jornada:String(p.jornada),competicion:p.competicion,grupo:p.grupo,temporada:p.temporada,resultadoCalendario:p.resultado}:null;
+          const escolar=datosEscolaresParaFirma(codActaSolicitada,lecturaDirecta,metadatosCandidatos);
           if(!p||!mismoClub||p.estado!=='jugado'||p.estadoFederativoEspecial||
             !coincideEquipoFederativoFfcv(p.local,lecturaDirecta.equiposOficiales?.local)||
             !coincideEquipoFederativoFfcv(p.visitante,lecturaDirecta.equiposOficiales?.visitante)||
-            normalMarcador(p.resultado)!==normalMarcador(marcadorDirecto))
+            (normalMarcador(p.resultado)!==normalMarcador(marcadorDirecto)&&!escolar))
             return res.status(409).json({ok:false,error:'El acta no coincide con un partido disputado del calendario oficial del equipo.'});
-          metadatosVerificados={...lecturaDirecta.metadatosActa,fecha:p.fecha,jornada:String(p.jornada),competicion:p.competicion,grupo:p.grupo,temporada:p.temporada};
+          metadatosVerificados=metadatosCandidatos;
         }
         return res.status(200).json({
           ok: true, categoria: categoriaDiagnostico, codigoActa: codActaSolicitada,

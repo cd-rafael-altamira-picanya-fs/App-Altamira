@@ -51,7 +51,9 @@ function evidenciaReutilizable(e,p){
     if(!/^[a-f0-9]{64}$/.test(e?.firma||''))return false;
     const d=JSON.parse(e.datos),m=d.metadatos||{},cfg=competicionesPremios[texto(p.categoria)];
     const grupo=/^(?:grup(?:o)?\s*[-:]?\s*)?(\d+)$/.exec(texto(m.grupo));
-    return Boolean(cfg&&d.version===1&&String(d.codigoActa)===p.codigo&&d.actaLocal&&d.actaVisitante&&
+    const escolar=['benjamin','alevin'].includes(texto(p.categoria))&&marcador(p.resultado)==='0-0';
+    const actaCompleta=escolar?d.soloParticipacionEscolar===true&&Boolean(d.actaLocal||d.actaVisitante):Boolean(d.actaLocal&&d.actaVisitante);
+    return Boolean(cfg&&d.version===1&&String(d.codigoActa)===p.codigo&&actaCompleta&&
       texto(m.competicion)===cfg[0]&&Number(grupo?.[1])===cfg[1]&&
       Number(m.jornada)===p.jornada&&p.fecha&&fecha(m.fecha)===fecha(p.fecha)&&
       /^\d{1,2}-\d{1,2}$/.test(marcador(p.resultado))&&marcador(d.resultado)===marcador(p.resultado)&&
