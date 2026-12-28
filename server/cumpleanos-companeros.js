@@ -1,3 +1,4 @@
+import {fechaMadrid} from '../src/fecha-altamira.js';
 import {leerAutorizacionCumpleanos} from './leer-autorizacion-cumpleanos.js';
 import {puedeCompartirCumpleanos} from './privacidad-cumpleanos.js';
 import {createHash} from 'node:crypto';
@@ -16,7 +17,7 @@ export async function guardarFelicitacionCompanero(db,{emisor,destinatario,mensa
    if(!['directiva','dani','sergio'].includes(gid))return {ok:false};
    const [origen,fecha,previo]=await Promise.all([tx.get(db.collection('perfiles').doc(emisor)),tx.get(db.collection('gestion_seguridad').doc('nacimiento_'+gid)),tx.get(ref)]);
    const a=origen.data(),f=fecha.data();
-   if(a?.rol!=='Jugador'||!authUid||a.authUid!==authUid||f?.consentimientoCumpleanos!==true||!esCumpleanosAltamira(f.fechaNacimiento,ahora))return {ok:false};
+   if(a?.rol!=='Jugador'||!authUid||a.authUid!==authUid||f?.consentimientoCumpleanos!==true||Number(fechaMadrid(ahora).slice(0,4))-Number((f.fechaNacimiento||'').slice(0,4))-(fechaMadrid(ahora).slice(5)<(f.fechaNacimiento||'').slice(5)?1:0)<18||!esCumpleanosAltamira(f.fechaNacimiento,ahora))return {ok:false};
    if(previo.exists)return {ok:true,estado:previo.data().estado,duplicada:true};
    tx.create(ref,{...datos,creadoEn:ahora});return {ok:true,estado:datos.estado};
   }
