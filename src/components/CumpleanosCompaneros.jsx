@@ -27,11 +27,11 @@ export default function CumpleanosCompaneros({usuario,perfil}){
   }catch{if(actual===revision.current)setError('No se pudieron consultar los cumpleaños.');}finally{if(actual===revision.current){consultaActiva.current=false;setCargando(false);}}
  }
  return <section className="card altamira-cumple-panel" style={{border:'1px solid #CAAA35',padding:16}}>
- <h3 style={{color:'#f4d36a'}}>🎂 Cumpleaños del club</h3>
+ <h3 style={{color:'#f4d36a'}}>⭐ Protagonistas del día</h3>
  <button className="btn-rsvp" type="button" disabled={cargando} onClick={consultar}>{cargando?'Consultando…':'Ver cumpleaños de hoy'}</button>
  {error&&<p role="alert">{error}</p>}
  {avisos.map(a=><p key={a.id} role="status">{a.mensaje}</p>)}
  {lista?.length===0&&<p>No hay cumpleaños compartidos hoy.</p>}
- {lista?.map(p=><div key={p.id}><p>{p.categoria}</p><FelicitarCompanero nombre={p.nombre} onEnviar={datos=>enviarFelicitacionAltamira(usuario,id,p.id,datos)}/></div>)}
+ {lista?.map(p=><div key={p.id}><FelicitarCompanero nombre={p.nombre} categoria={p.categoria} onEnviar={datos=>enviarFelicitacionAltamira(usuario,id,p.id,datos)}/></div>)}
  </section>;
 }
