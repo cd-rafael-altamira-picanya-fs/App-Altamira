@@ -55,5 +55,9 @@ jobs:
         run: node --test tests/firebase-aislamiento.test.mjs
       - name: Probar derecho de acceso RGPD
         run: node --test tests/derecho-acceso.test.mjs
+      - name: Probar consulta deportiva sin conexión
+        run: node --test tests/deporte-offline.test.mjs
+      - name: Probar estadísticas visuales
+        run: node --test tests/bloque-visual-estadisticas.test.mjs
       - name: Compilar aplicacion
         run: npm run build
