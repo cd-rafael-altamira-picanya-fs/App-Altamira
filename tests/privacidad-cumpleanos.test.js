@@ -19,3 +19,8 @@ test('no publica fechas futuras ni edades imposibles',()=>{for(const fechaNacimi
 test('sin datos privados no se publica',()=>assert.equal(puedeCompartirCumpleanos(perfil,null,ahora),false));
 test('sin perfil no se publica',()=>assert.equal(puedeCompartirCumpleanos(null,{authUid:'a',fechaNacimiento:'1990-12-28'},ahora),false));
 test('consentimiento debe ser booleano explícito',()=>assert.equal(puedeCompartirCumpleanos({...perfil,consentimientoCumpleanos:'true'},{authUid:'a',fechaNacimiento:'1990-12-28'},ahora),false));
+
+import {puedeCompartirCalendario} from '../server/privacidad-cumpleanos.js';
+import {test as pruebaCalendario} from 'node:test';
+import assertCalendario from 'node:assert/strict';
+pruebaCalendario('calendario de menores exige finalidad específica y permiso vigente',()=>{const ahora=new Date('2026-12-28T12:00:00Z');const p={authUid:'u',consentimientoCumpleanos:true,consentimientoCalendarioCumpleanos:true};const f={authUid:'u',fechaNacimiento:'2012-01-01',fechaVerificada:'2012-01-01'};const a={estado:'vigente',finalidad:'calendario_cumpleanos',authUid:'u',fechaNacimientoVerificada:f.fechaNacimiento,evidenciaVerificada:true,fechaConsentimiento:'2026-01-01',fechaCaducidad:'2027-01-01'};assertCalendario.equal(puedeCompartirCalendario(p,f,ahora,a),true);assertCalendario.equal(puedeCompartirCalendario(p,f,ahora,{...a,finalidad:'felicitaciones_cumpleanos'}),false);assertCalendario.equal(puedeCompartirCalendario(p,f,ahora,{...a,estado:'revocado'}),false);assertCalendario.equal(puedeCompartirCalendario({...p,consentimientoCalendarioCumpleanos:false},f,ahora,a),false);});

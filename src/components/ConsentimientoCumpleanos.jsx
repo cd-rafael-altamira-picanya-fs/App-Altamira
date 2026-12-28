@@ -10,7 +10,7 @@ export default function ConsentimientoCumpleanos({usuario,perfil,gestion=false})
    const token=await usuario.getIdToken();
    const res=await fetch(gestion?'/api/gestion-perfil-auth':'/api/historial-jugadores',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(gestion?{action:calendario?'birthday-calendar-consent':'birthday-consent',acepta}:{action:calendario?'consentimiento-calendario-cumpleanos':'consentimiento-cumpleanos',perfilId:String(perfil.id),acepta})});
    const datos=await res.json();
-   if(!res.ok||!datos.ok){setEstado('No se pudo guardar. Para menores se requiere autorización del representante legal.');return;}
+   if(!res.ok||!datos.ok){setEstado('No se pudo guardar. Comprueba los permisos existentes; para menores se requiere autorización familiar vigente para esta finalidad.');return;}
    setEstado(calendario?(acepta?'Permiso de calendario guardado.':'Permiso de calendario retirado.'):acepta?'Cumpleaños compartido con el club.':'Cumpleaños privado.');
   }catch{setEstado('No se pudo guardar. Inténtalo de nuevo.');}finally{guardando.current=false;setOcupado(false);}
  }
@@ -19,5 +19,5 @@ export default function ConsentimientoCumpleanos({usuario,perfil,gestion=false})
  <p>Compartir es voluntario. Solo se muestra tu nombre y categoría el día de tu cumpleaños, nunca tu edad ni tu fecha completa. Si eres menor, también se necesita autorización vigente de tu representante legal. Puedes retirar tu consentimiento en cualquier momento.</p>
  <button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>guardar(true)}>Permitir felicitaciones</button>
  <button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>guardar(false)}>Mantener privado</button>
- <div className="celebra-permiso-calendario"><h4>🗓️ Próximos cumpleaños</h4><p>Permiso opcional e independiente, desactivado por defecto. Disponible para mayores de edad que hayan permitido felicitaciones. No se publica el año de nacimiento ni la edad.</p><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>guardar(true,true)}>Permitir aparecer en el calendario</button><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>guardar(false,true)}>No aparecer en el calendario</button></div><p role="status">{estado}</p></section>;
+ <div className="celebra-permiso-calendario"><h4>🗓️ Próximos cumpleaños</h4><p>Permiso opcional e independiente, desactivado por defecto. Disponible para adultos y menores con autorización familiar vigente que hayan permitido felicitaciones. No se publica el año de nacimiento ni la edad.</p><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>guardar(true,true)}>Permitir aparecer en el calendario</button><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>guardar(false,true)}>No aparecer en el calendario</button></div><p role="status">{estado}</p></section>;
 }
