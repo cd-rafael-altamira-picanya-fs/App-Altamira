@@ -1,3 +1,4 @@
+import { normalizarNacimiento, esCumpleanosAltamira, fechaLocalAltamira } from '../src/utils/cumpleanosAltamira.js';
 import { solicitudMutacionPermitida, protegerRespuestaApi, codigoErrorSeguro } from '../server/proteccion-api.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { readManagementCookie } from '../server/management-session.js';
@@ -210,6 +211,19 @@ export default async function handler(req, res) {
           action: d.action || null, resource: d.resource || null, createdAt: d.createdAt?.toDate?.().toISOString() || null };
       });
       return res.status(200).json({ ok: true, events });
+    }
+    if (action === 'birthday-status') {
+      const token = String(req.headers.authorization || '').replace(/^Bearer /, '');
+      if (!token) return res.status(401).json({ok:false});
+      const decoded = await auth.verifyIdToken(token, true);
+      const session = readSession(req);
+      if (!session || session.uid !== decoded.uid || decoded.email_verified !== true ||
+          String(decoded.email || '').toLowerCase() !== 'texterdgc@gmail.com' ||
+          !(await sessionIsCurrent(db, session))) return res.status(403).json({ok:false});
+      const record = (await db.collection('gestion_seguridad').doc('perfiles').get()).data()?.credenciales?.[session.profileId];
+      if (record?.mustChangePassword !== false) return res.status(403).json({ok:false});
+      const fecha = (await db.collection('gestion_seguridad').doc('nacimiento_' + session.profileId).get()).data()?.fechaNacimiento;
+      return res.status(200).json({ok:true, profileId:session.profileId, completa:Boolean(normalizarNacimiento(fecha)), cumpleanosHoy:esCumpleanosAltamira(fecha), diaCumpleanosConsulta:fechaLocalAltamira()});
     }
     if (action === 'status') {
       const bearer = String(req.headers.authorization || '');
