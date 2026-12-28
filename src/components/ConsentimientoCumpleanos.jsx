@@ -13,7 +13,7 @@ export default function ConsentimientoCumpleanos({usuario,perfil}){
  }
  return <section className="card" style={{border:'1px solid #CAAA35',padding:16}}>
  <h3 style={{color:'#f4d36a'}}>Privacidad de mi cumpleaños</h3>
- <p>Compartir es voluntario. Solo se muestra tu nombre y categoría el día de tu cumpleaños, nunca tu edad ni tu fecha completa.</p>
+ <p>Compartir es voluntario. Solo se muestra tu nombre y categoría el día de tu cumpleaños, nunca tu edad ni tu fecha completa. Si eres menor, también se necesita autorización vigente de tu representante legal. Puedes retirar tu consentimiento en cualquier momento.</p>
  <button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>guardar(true)}>Permitir felicitaciones</button>
  <button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>guardar(false)}>Mantener privado</button>
  <p role="status">{estado}</p></section>;
