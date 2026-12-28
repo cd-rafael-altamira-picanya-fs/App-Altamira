@@ -234,7 +234,15 @@ export default async function handler(req, res) {
       if (action === 'birthday-save') {
         const fecha = normalizarNacimiento(req.body?.fechaNacimiento);
         if (!fecha || !nacimientoValido(fecha)) return res.status(400).json({error:'Introduce una fecha de nacimiento válida.'});
-        await fechaRef.set({fechaNacimiento:fecha, actualizadoEn:FieldValue.serverTimestamp()}, {merge:true});
+        const guardada=await db.runTransaction(async tx=>{
+          const cred=(await tx.get(db.collection('gestion_seguridad').doc('perfiles'))).data()?.credenciales?.[session.profileId];
+          const anterior=await tx.get(fechaRef);
+          if(!cred||cred.mustChangePassword!==false||(cred.sessionVersion||0)!==(session.sessionVersion||0))return false;
+          if(anterior.data()?.fechaNacimiento)return anterior.data().fechaNacimiento===fecha;
+          tx.set(fechaRef,{fechaNacimiento:fecha,actualizadoEn:FieldValue.serverTimestamp()},{merge:true});
+          return true;
+        });
+        if(!guardada)return res.status(409).json({ok:false,error:'La fecha ya está registrada o la sesión ha caducado.'});
         return res.status(200).json({ok:true,profileId:session.profileId,completa:true,cumpleanosHoy:esCumpleanosAltamira(fecha),diaCumpleanosConsulta:fechaLocalAltamira()});
       }
       const fecha = (await fechaRef.get()).data()?.fechaNacimiento;
