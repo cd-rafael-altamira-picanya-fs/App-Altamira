@@ -23,14 +23,17 @@ function mostrar(campo,v){return campo==='fechaHora' && /(?:Z|[+-]\d{2}:\d{2})$/
 export default function AvisosCambiosPartidos({avisos=[],consultarPendientes,publicarPendiente, reintentarCambios, categoriasPermitidas=[], SelectorCategoria}) {
  const [publicando,setPublicando]=React.useState(false);
  const bloqueoPublicacion=React.useRef(false);
- async function publicar(p){if(bloqueoPublicacion.current||publicando||estadoConsulta==='Consultando…'||!publicarPendiente||!window.confirm('¿Publicar este aviso de '+p.categoria+'? No enviará correos ni notificaciones externas.'))return;bloqueoPublicacion.current=true;setPublicando(true);try{const r=await publicarPendiente(p.id);if(r?.publicado!==true||r.correoEnviado!==false)throw Error();setPendientes(prev=>prev.filter(a=>a.id!==p.id));setEstadoConsulta('Aviso publicado.');}catch{setEstadoConsulta('No se pudo confirmar la publicación. Consulta de nuevo.');}finally{bloqueoPublicacion.current=false;setPublicando(false);}}
+ async function publicar(p){if(bloqueoConsulta.current||bloqueoPublicacion.current||publicando||estadoConsulta==='Consultando…'||!publicarPendiente||!window.confirm('¿Publicar este aviso de '+p.categoria+'? No enviará correos ni notificaciones externas.'))return;bloqueoPublicacion.current=true;setPublicando(true);try{const r=await publicarPendiente(p.id);if(r?.publicado!==true||r.correoEnviado!==false)throw Error();setPendientes(prev=>prev.filter(a=>a.id!==p.id));setEstadoConsulta('Aviso publicado.');}catch{setEstadoConsulta('No se pudo confirmar la publicación. Consulta de nuevo.');}finally{bloqueoPublicacion.current=false;setPublicando(false);}}
  const [pendientes,setPendientes]=React.useState([]);
+ const bloqueoConsulta=React.useRef(false);
  const [estadoConsulta,setEstadoConsulta]=React.useState('');
  async function cargarPendientes(){
-   if(estadoConsulta==='Consultando…'||publicando)return;
+   if(bloqueoConsulta.current||bloqueoPublicacion.current||estadoConsulta==='Consultando…'||publicando)return;
+   bloqueoConsulta.current=true;
    setEstadoConsulta('Consultando…');
    try{const datos=await consultarPendientes();if(!Array.isArray(datos))throw Error('Respuesta no válida');setPendientes(datos);setEstadoConsulta(datos.length?'Avisos pendientes de revisión.':'No hay avisos pendientes.');}
    catch{setEstadoConsulta('No se pudo consultar. Comprueba tu sesión de gestión.');}
+   finally{bloqueoConsulta.current=false;}
  }
 
  const [reintentando,setReintentando]=React.useState(false);
