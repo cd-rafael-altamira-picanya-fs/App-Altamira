@@ -36,8 +36,9 @@ export default function CentroEstadisticas({partidos=[],puedeVer=false}){
   <div className="b1-estad-filtros">
    <label>Categoría <ClubSelect value={categoria} onChange={ev=>{setCategoria(ev.target.value);setPeriodo('');}}><option value="">Todas</option>{categorias.map(cat=><option key={cat} value={cat}>{cat}</option>)}</ClubSelect></label>
    <label>Mes <ClubSelect value={periodo} onChange={ev=>setPeriodo(ev.target.value)}><option value="">Todos</option>{meses.map(m=><option key={m} value={m}>{mesTexto(m)}</option>)}</ClubSelect></label>
-   <button type="button" className="b1-estad-reset" disabled={!categoria&&!periodo} onClick={()=>{setCategoria('');setPeriodo('');}}><RotateCcw size={16} aria-hidden="true"/> Limpiar filtros</button>
+   <button type="button" className="b1-estad-reset" disabled={!categoriaElegida&&!periodoElegido} onClick={()=>{setCategoria('');setPeriodo('');}}><RotateCcw size={16} aria-hidden="true"/> Limpiar filtros</button>
   </div>
+  <p role="status" aria-live="polite">{pj} {pj===1?'partido oficial':'partidos oficiales'} en la selección{categoria?' · '+categoria:''}{periodo?' · '+mesTexto(periodo):''}.</p>
   {!pj?<div className="b1-estad-vacio"><CalendarDays size={28} aria-hidden="true"/><p>No hay resultados oficiales disponibles para este filtro.</p></div>:<>
    <dl className="b1-metricas-principales">
     <TarjetaMetrica icono={CalendarDays} label="Partidos" valor={pj}/>
