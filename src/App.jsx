@@ -1,3 +1,4 @@
+import PrivacidadCumpleanosGestion from './components/PrivacidadCumpleanosGestion.jsx';
 import AltamiraCelebra from './components/AltamiraCelebra.jsx';
 import CumpleanosCompanerosGestion from './components/CumpleanosCompanerosGestion.jsx';
 import AutorizacionCumpleanos from './components/AutorizacionCumpleanos.jsx';
@@ -15107,7 +15108,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
           </div>
         )}
 
-        {tab === 'cumpleanos' && sesionIniciada && auth.currentUser && <AltamiraCelebra key={String(perfil?.gestionProfileId||perfil?.id)+':'+auth.currentUser.uid} hoy={perfil?.gestionProfileId?<CumpleanosCompanerosGestion perfilId={perfil.gestionProfileId} usuario={auth.currentUser}/>:perfil?.rol==='Jugador'?<CumpleanosCompaneros usuario={auth.currentUser} perfil={perfil}/>:null} recuerdos={perfil?.rol==='Jugador'?<MisCumpleanos usuario={auth.currentUser} perfil={perfil}/>:null} privacidad={perfil?.rol==='Jugador'?<ConsentimientoCumpleanos usuario={auth.currentUser} perfil={perfil}/>:null} administracion={perfil?.gestionProfileId==='directiva'?<><ModeracionCumpleanos usuario={auth.currentUser}/><AutorizacionCumpleanos usuario={auth.currentUser}/></>:null}/>}
+        {tab === 'cumpleanos' && sesionIniciada && auth.currentUser && <AltamiraCelebra key={String(perfil?.gestionProfileId||perfil?.id)+':'+auth.currentUser.uid} hoy={perfil?.gestionProfileId?<CumpleanosCompanerosGestion perfilId={perfil.gestionProfileId} usuario={auth.currentUser}/>:perfil?.rol==='Jugador'?<CumpleanosCompaneros usuario={auth.currentUser} perfil={perfil}/>:null} buzon={(perfil?.gestionProfileId||perfil?.rol==='Jugador')?<MisCumpleanos key="buzon" vista="buzon" gestion={Boolean(perfil.gestionProfileId)} usuario={auth.currentUser} perfil={perfil}/>:null} recuerdos={(perfil?.gestionProfileId||perfil?.rol==='Jugador')?<MisCumpleanos key="recuerdos" gestion={Boolean(perfil.gestionProfileId)} usuario={auth.currentUser} perfil={perfil}/>:null} privacidad={perfil?.gestionProfileId?<PrivacidadCumpleanosGestion usuario={auth.currentUser}/>:perfil?.rol==='Jugador'?<ConsentimientoCumpleanos usuario={auth.currentUser} perfil={perfil}/>:null} administracion={perfil?.gestionProfileId==='directiva'?<><ModeracionCumpleanos usuario={auth.currentUser}/><AutorizacionCumpleanos usuario={auth.currentUser}/></>:null}/>}
         {tab === 'avisos' && (
           <div>
             <div className="section-header club-themed-header">
@@ -16569,9 +16570,6 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             {perfilSubtab === 'directiva-convocatorias' && isAdmin && esGestionCompartida(perfil?.gestionProfileId) && (
               <PanelConvocatoriasClub partidos={partidosLista} jugadores={plantilla} perfiles={perfilesClub} />
             )}
-            {perfilSubtab === 'mi-perfil' && sesionIniciada && perfil?.gestionProfileId && auth.currentUser && <React.Fragment key={perfil.gestionProfileId+':'+auth.currentUser.uid}><ConsentimientoCumpleanos gestion usuario={auth.currentUser} perfil={perfil}/><MisCumpleanos gestion usuario={auth.currentUser} perfil={perfil}/></React.Fragment>}
-            {perfilSubtab === 'mi-perfil' && sesionIniciada && perfil?.rol === 'Jugador' && auth.currentUser && <MisCumpleanos key={String(perfil.id)+':'+auth.currentUser.uid} usuario={auth.currentUser} perfil={perfil}/>}
-            {perfilSubtab === 'mi-perfil' && sesionIniciada && perfil?.rol === 'Jugador' && auth.currentUser && <ConsentimientoCumpleanos key={String(perfil.id)+':'+auth.currentUser.uid} usuario={auth.currentUser} perfil={perfil}/>}
             {perfilSubtab === 'mi-perfil' && (
               <div>
                 <AjustesAccesibilidadAltamira/>
