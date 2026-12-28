@@ -4,5 +4,5 @@ export function puedeCompartirCumpleanos(perfil,privado,ahora=new Date(),autoriz
  const hoy=fechaMadrid(ahora),f=privado.fechaNacimiento;
  const edad=Number(hoy.slice(0,4))-Number(f.slice(0,4))-(hoy.slice(5)<f.slice(5)?1:0);
  // Los menores requieren autorización específica, verificada y vigente; no se reutiliza la de mentoría.
- return edad>=18 || (privado.fechaVerificada===privado.fechaNacimiento && autorizacion?.estado==='vigente' && autorizacion?.finalidad==='felicitaciones_cumpleanos' && autorizacion?.authUid===perfil.authUid && autorizacion?.fechaNacimientoVerificada===privado.fechaNacimiento && autorizacion?.evidenciaVerificada===true && fechaIsoValida(autorizacion?.fechaCaducidad,hoy) && fechaIsoValida(autorizacion?.fechaConsentimiento,undefined,hoy));
+ return edad>=18 || (privado.fechaVerificada===privado.fechaNacimiento && autorizacion?.estado==='vigente' && autorizacion?.finalidad==='felicitaciones_cumpleanos' && autorizacion?.authUid===perfil.authUid && autorizacion?.fechaNacimientoVerificada===privado.fechaNacimiento && autorizacion?.evidenciaVerificada===true && fechaIsoValida(autorizacion?.fechaCaducidad,hoy) && fechaIsoValida(autorizacion?.fechaConsentimiento,undefined,hoy) && autorizacion.fechaConsentimiento<=autorizacion.fechaCaducidad);
 }
