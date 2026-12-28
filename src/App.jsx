@@ -1,3 +1,4 @@
+import MisCumpleanos from './components/MisCumpleanos.jsx';
 import CumpleanosCompaneros from './components/CumpleanosCompaneros.jsx';
 import ConsentimientoCumpleanos from './components/ConsentimientoCumpleanos.jsx';
 import CumpleanosGestion from './components/CumpleanosGestion.jsx';
@@ -16564,6 +16565,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             {perfilSubtab === 'directiva-convocatorias' && isAdmin && esGestionCompartida(perfil?.gestionProfileId) && (
               <PanelConvocatoriasClub partidos={partidosLista} jugadores={plantilla} perfiles={perfilesClub} />
             )}
+            {perfilSubtab === 'mi-perfil' && sesionIniciada && perfil?.rol === 'Jugador' && auth.currentUser && <MisCumpleanos key={perfil.id} usuario={auth.currentUser} perfil={perfil}/>}
             {perfilSubtab === 'mi-perfil' && sesionIniciada && perfil?.rol === 'Jugador' && auth.currentUser && <ConsentimientoCumpleanos key={perfil.id} usuario={auth.currentUser} perfil={perfil}/>}
             {perfilSubtab === 'mi-perfil' && (
               <div>
