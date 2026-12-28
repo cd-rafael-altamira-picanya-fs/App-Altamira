@@ -1922,7 +1922,7 @@ export default async function handler(req, res) {
       // Candidatos federativos independientes de una cuenta; solo actas internas verificables.
       const actasPremios=partidosParaPremios(partidosPremios?.docs||[],req.body?.evidencias,process.env.VERCEL_ENV==='preview'?process.env.FFCV_EVIDENCIA_SECRET:null);
       const candidatosSinCuenta = new Map();
-      const auditoriaCategorias=Object.entries(CATEGORIAS_RETOS).map(([id,categoria])=>({id,categoria,actas:0,validas:0,golesVerificados:0,sinCandidatos:0,excluidas:0,identidadesSinCuenta:0,identidadesAmbiguas:0,registrados:0,conEvidencia:0,premiosPendientes:0}));
+      const auditoriaCategorias=Object.entries(CATEGORIAS_RETOS).map(([id,categoria])=>({id,categoria,actas:0,validas:0,golesVerificados:0,sinCandidatos:0,excluidas:0,sinActaOficial:0,marcadorEscolarCero:0,otrasExclusiones:0,identidadesSinCuenta:0,identidadesAmbiguas:0,registrados:0,conEvidencia:0,premiosPendientes:0}));
       const auditoriaPorCategoria=cat=>auditoriaCategorias.find(x=>categoriaConvocatoria(x.categoria)===categoriaConvocatoria(cat)||(x.id==='valenta'&&categoriaConvocatoria(cat)==='copa valenta|f'));
       const datosProgreso=[];
       const actasVistas=new Set();
@@ -1933,7 +1933,7 @@ export default async function handler(req, res) {
         if(codigo)actasVistas.add(fila.id+'|'+codigo);
         fila.actas++;
         const base=extraerEvidenciaRecord(categoriaConvocatoria(p.categoria)==='copa valenta|f'?{...p,categoria:CATEGORIAS_RETOS.valenta}:p,fila.id,temporadaActual,hoyPremios);
-        if(!base){fila.excluidas++;continue;}
+        if(!base){fila.excluidas++;if(['benjamin','alevin'].includes(fila.id)&&/^0\s*[-–—:]\s*0$/.test(String(p.resultado||'').trim()))fila.marcadorEscolarCero++;else if(!/^\d{1,20}$/.test(codigo)||p.fuenteActa!=='Acta oficial FFCV')fila.sinActaOficial++;else fila.otrasExclusiones++;continue;}
         fila.validas++;
         if(golesCoincidenMarcadorFfcv(p.goleadores,p.resultado))fila.golesVerificados++;
         if(!candidatosActa(p).length)fila.sinCandidatos++;
