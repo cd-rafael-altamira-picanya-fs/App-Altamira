@@ -30,3 +30,11 @@ test('una copia fechada en el futuro no se utiliza',()=>{
  assert.equal(guardarDeporteOffline([partido],s,ahora),true);
  assert.equal(leerDeporteOffline(s,ahora-1000),null);
 });
+
+test('la copia idéntica se renueva después de un día, no antes',()=>{
+ const s=memoria(),ahora=1800000000000;
+ assert.equal(guardarDeporteOffline([partido],s,ahora),true);
+ assert.equal(guardarDeporteOffline([partido],s,ahora+1000),false);
+ assert.equal(guardarDeporteOffline([partido],s,ahora+86400000),true);
+ assert.equal(leerDeporteOffline(s,ahora+86400000).fecha,ahora+86400000);
+});
