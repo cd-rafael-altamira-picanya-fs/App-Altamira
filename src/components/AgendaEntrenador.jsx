@@ -31,6 +31,7 @@ function HerramientasEntrenador({categoriasPermitidas=[],onPendiente,onOcupado})
  const [mensaje,setMensaje]=useState('');
  const categoria=categorias.includes(seleccion)?seleccion:'';
  const [revision,setRevision]=useState(null);
+ const [intentoCarga,setIntentoCarga]=useState(0);
  const [guardando,setGuardando]=useState(false);
  const bloqueoGuardado=React.useRef(false);
  const [pendiente,setPendiente]=useState(false);
@@ -47,13 +48,13 @@ function HerramientasEntrenador({categoriasPermitidas=[],onPendiente,onOcupado})
  }
  React.useEffect(()=>{
   let vigente=true;
-  if(categoria) solicitar().then(data=>{
+  if(categoria){setRevision(null);setMensaje('');solicitar().then(data=>{
    if(!vigente)return;
    setDatos(prev=>({...prev,[categoria]:data.registro||nuevoRegistro()}));
    setRevision(data.revision);
-  }).catch(error=>{if(vigente)setMensaje(error.message);});
+  }).catch(error=>{if(vigente)setMensaje(error.message);});}
   return ()=>{vigente=false;};
- },[categoria]);
+ },[categoria,intentoCarga]);
  async function guardar(){
   if(bloqueoGuardado.current||guardando||revision===null||!categoria||!pendiente)return;
   bloqueoGuardado.current=true;
@@ -96,7 +97,7 @@ function HerramientasEntrenador({categoriasPermitidas=[],onPendiente,onOcupado})
   h('h3',{style:{color:'#f4d36a'}},'Gestión de entrenamientos y partidos'),
   h('p',null,'Guarda los cambios para que el cuerpo técnico pueda consultarlos desde otro dispositivo. Registra solo datos de equipo.'),
   selector('Categoría',categoria,async c=>{if(bloqueoGuardado.current||guardando || (pendiente&&!await confirmarAltamira('¿Salir de esta categoría sin guardar los cambios?')))return;setRevision(null);setPendiente(false);setSeleccion(c);setMaterial({nombre:'',cantidad:'',estado:'Disponible'});setSesion({fecha:'',hora:'',lugar:'',objetivo:'',previstos:''});setMensaje('');},[['','Seleccionar categoría'],...categorias.map(c=>[c,c])]),
-  !categoria?h('p',null,'Selecciona una categoría autorizada.'):revision===null?h('p',null,mensaje?'Cuaderno no disponible.':'Cargando cuaderno…'):h('fieldset',{disabled:guardando,style:{minWidth:0}},
+  !categoria?h('p',null,'Selecciona una categoría autorizada.'):revision===null?h('div',null,h('p',{role:'status'},mensaje?'Cuaderno no disponible.':'Cargando cuaderno…'),mensaje&&boton('Reintentar carga',()=>setIntentoCarga(n=>n+1))):h('fieldset',{disabled:guardando,style:{minWidth:0}},
    boton(guardando?'Guardando…':pendiente?'Guardar cambios pendientes':'Cambios guardados',guardar,guardando||!pendiente),
    panel('Control de material deportivo',
     campo('Material',{value:material.nombre,maxLength:100,onChange:e=>setMaterial({...material,nombre:e.target.value})}),
