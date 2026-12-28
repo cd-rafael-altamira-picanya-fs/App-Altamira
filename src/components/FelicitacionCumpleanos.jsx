@@ -23,6 +23,7 @@ export default function FelicitacionCumpleanos({ nombre, foto, escudo, onCerrar,
         <p>Hoy celebramos algo más que un cumpleaños. Celebramos tenerte en nuestro equipo.</p>
         <strong>¡Que todos tus sueños se conviertan en goles!</strong>
         <p>Un equipo, una familia, un sentimiento. 💙💛</p>
+        <button type="button" onClick={()=>window.open("https://wa.me/?text="+encodeURIComponent("¡Hoy celebro mi cumpleaños con la familia Altamira! Un equipo, una familia, un sentimiento. 💙💛"),"_blank","noopener,noreferrer")}>Compartir por WhatsApp</button>
         <button type="button" onClick={onCerrar} autoFocus>¡Muchas gracias!</button>
       </div>
     </dialog>

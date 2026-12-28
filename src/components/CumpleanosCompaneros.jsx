@@ -36,6 +36,6 @@ export default function CumpleanosCompaneros({usuario,perfil}){
  {error&&<p role="alert">{error}</p>}
  {avisos.map(a=><p key={a.id} role="status">{a.mensaje}</p>)}
  {lista?.length===0&&<p>No hay cumpleaños compartidos hoy.</p>}
- {diaConsulta===fechaLocalAltamira()&&lista?.map(p=><div key={p.id}><FelicitarCompanero nombre={p.nombre} categoria={p.categoria} foto={p.foto} onEnviar={datos=>enviarFelicitacionAltamira(usuario,id,p.id,datos)}/></div>)}
+ {diaConsulta===fechaLocalAltamira()&&lista?.map(p=><div key={diaConsulta+':'+p.id}><FelicitarCompanero nombre={p.nombre} categoria={p.categoria} foto={p.foto} onEnviar={datos=>enviarFelicitacionAltamira(usuario,id,p.id,datos)}/></div>)}
  </section>;
 }
