@@ -4606,7 +4606,7 @@ function golesUnicosRankingLiga(lista) {
     const variante=String(gol.nombre).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');
     const jugador=porJugador.get(identidad.clave)||{...identidad,variantes:new Map(),dorsales:new Set()};
     const dorsal=normalizarDorsal(gol.dorsal);
-    if(dorsal)jugador.dorsales.add(dorsal);
+    if(/^\d+$/.test(dorsal)&&Number(dorsal)>0)jugador.dorsales.add(dorsal);
     const eventos=jugador.variantes.get(variante)||new Map();
     const minutos=String(gol.minutos??gol.minuto??'').trim().split(',').map(m=>m.toLowerCase().replace(/\s+/g,'').replace(/['’′.]/g,'').replace(/min/g,'')).filter(Boolean);
     for(const minuto of minutos.length?minutos:['sin-minuto'])eventos.set(minuto,(eventos.get(minuto)||0)+1);
@@ -6029,7 +6029,8 @@ const CLASIFICACIONES_FFCV_INICIALES = {
 };
 
 function TablaClasificacionFFCV({ filas = [] }) {
-  if (!Array.isArray(filas) || filas.length === 0) {
+  filas=Array.isArray(filas)?filas.filter(f=>f&&typeof f==='object'&&String(f.equipo||'').trim()):[];
+  if (filas.length === 0) {
     return <div className="card clasificacion-card" style={{ padding: 14, color: '#ffffff', borderLeft: '4px solid #eab308' }}>Todavía no hay una clasificación cargada para esta categoría.</div>;
   }
   const haySancionesPublicadas = filas.some(f => mostrarPuntosSancionFfcv(f) !== '—');
@@ -6486,6 +6487,9 @@ export default function App() {
   const resultadosFfcvRef = useRef(resultadosFfcv);
   const [sincronizandoResultadosFfcv, setSincronizandoResultadosFfcv] = useState(false);
   const [progresoRankingActas, setProgresoRankingActas] = useState(null);
+  const actualizandoClasificacionLigaRef=useRef(false);
+  const [actualizandoClasificacionLiga,setActualizandoClasificacionLiga]=useState(false);
+  const [estadoClasificacionLiga,setEstadoClasificacionLiga]=useState(null);
   // Evita perder el cambio de categoría si el usuario pulsa otra mientras FFCV responde.
   const sincronizacionResultadosEnCursoRef = useRef(false);
   const categoriaResultadosPendienteRef = useRef(null);
@@ -8712,7 +8716,7 @@ export default function App() {
   };
 
   const sincronizarPartidosDesdeFfcv = useCallback(async (integral = false, lecturas = new Map()) => {
-    if (actualizandoPartidosFfcv) return;
+    if (actualizandoPartidosFfcv || actualizandoClasificacionLigaRef.current) return;
     setActualizandoPartidosFfcv(true);
 
     const categoriasSincronizacion = [
@@ -9160,8 +9164,53 @@ export default function App() {
     }
   };
 
+  // Consulta de solo lectura y de una única categoría; no descarga actas ni altera el calendario.
+  const actualizarClasificacionLiga = async (categoria) => {
+    if (actualizandoClasificacionLigaRef.current || actualizacionCompletaActasRef.current || actualizandoPartidosFfcv || sincronizacionResultadosEnCursoRef.current) return;
+    const clave=normalizarCategoria(categoria), prefijo=clave==='promocion valenta'?'valenta':clave==='copa valenta'?'copa':clave;
+    const grupoDatos=gruposCalendarioFfcv[prefijo];
+    const competicion=({benjamin:'905431808',alevin:'905431795',juvenil:'905431683',valenta:'905431728',copa:'905432516'})[prefijo];
+    if(!grupoDatos||!competicion)return;
+    const {grupo,equipo,total}=grupoDatos;
+    const previa=clasificacionesPorCategoria[clave]||[];
+    const confirmadas=Object.entries(resultadosFfcvRef.current||{}).filter(([k,v])=>k.startsWith(prefijo+'-')&&!v?.error&&v?.partidos?.some(p=>['jugado','jugados','finalizado','disputado'].includes(String(p?.estado||'').trim().toLowerCase())&&!p.estadoFederativoEspecial)).map(([k])=>Number(k.slice(prefijo.length+1)));
+    const jornadaPrevia=previa[0]?.fuente==='FFCV oficial'&&String(previa[0]?.grupoCodigo)===grupo?Number(previa[0].jornadaOficial):0;
+    const jornada=Math.max(0,...[jornadaPrevia,...confirmadas].filter(n=>Number.isInteger(n)&&n>0&&n<=total));
+    if(!jornada){setEstadoClasificacionLiga({clave,mensaje:'No hay una jornada disputada confirmada. Consulta primero las actas de esta competición en Top 5. Se conserva la tabla anterior.'});return;}
+    actualizandoClasificacionLigaRef.current=true;
+    setActualizandoClasificacionLiga(true);
+    setEstadoClasificacionLiga({clave,mensaje:'Consultando la clasificación oficial de la jornada '+jornada+'…'});
+    const controller=new AbortController();
+    const reloj=setTimeout(()=>controller.abort(),25000);
+    try{
+      const query=new URLSearchParams({diagnostico:'ffcv',clasificacion:'1',categoria,jornada:String(jornada)});
+      const resp=await fetch(ENDPOINT_SINCRONIZAR_PARTIDOS+'?'+query,{signal:controller.signal,cache:'no-store'});
+      const d=await resp.json().catch(()=>({}));
+      if(!resp.ok)throw Error(d.error||'HTTP '+resp.status);
+      const nueva=validarClasificacionRecibidaFfcv(d,{grupo,competicion,equipo,jornada},previa);
+      if(previa.length&&previa[0]?.fuente!=='FFCV oficial'){
+        const respaldo=JSON.parse(localStorage.getItem('cdra_clasificaciones_ffcv_respaldo')||'{}');
+        if(!respaldo[clave])localStorage.setItem('cdra_clasificaciones_ffcv_respaldo',JSON.stringify({...respaldo,[clave]:previa}));
+      }
+      const compatible=previa[0]?.fuente==='FFCV oficial'&&String(previa[0]?.grupoCodigo)===grupo&&String(previa[0]?.competicionCodigo)===competicion;
+      const salto=compatible?jornada-Number(previa[0].jornadaOficial):-1;
+      const filas=nueva.map(f=>{
+        const coincidencias=previa.filter(p=>String(p.codigoEquipo||'')===String(f.codigoEquipo));
+        return {...f,posicionAnterior:coincidencias.length===1?(salto===1?coincidencias[0].posicion:salto===0?coincidencias[0].posicionAnterior??null:null):null};
+      });
+      const siguiente={...clasificacionesPorCategoria,[clave]:filas};
+      localStorage.setItem('cdra_clasificaciones_ffcv',JSON.stringify(siguiente));
+      setClasificacionesPorCategoria(siguiente);
+      setEstadoClasificacionLiga({clave,mensaje:'FFCV oficial · Jornada '+jornada+' · '+filas.length+' equipos confirmados.'});
+    }catch(error){
+      setEstadoClasificacionLiga({clave,mensaje:'No se pudo actualizar: '+(error?.name==='AbortError'?'tiempo de espera agotado':error?.message||'consulta no disponible')+'. Se conserva la clasificación anterior.'});
+    }finally{
+      clearTimeout(reloj);actualizandoClasificacionLigaRef.current=false;setActualizandoClasificacionLiga(false);
+    }
+  };
+
   const actualizarActasCompeticiones = async () => {
-    if (actualizacionCompletaActasRef.current || actualizandoPartidosFfcv) return;
+    if (actualizacionCompletaActasRef.current || actualizandoPartidosFfcv || actualizandoClasificacionLigaRef.current) return;
     actualizacionCompletaActasRef.current = true;
     const categorias=['Benjamín ♂','Alevín ♂','Juvenil ♂','Promoción Valenta ♀','Copa Valenta ♀'];
     const resumen=[];
@@ -13828,7 +13877,17 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             </div>
 
             {ligaSubtab === 'tabla' && (
-              categoriaActiva==='Copa Valenta ♀' && !clasificacionesPorCategoria['copa valenta']?.length ? <div className="card">La clasificación de Copa estará disponible cuando la FFCV publique resultados.</div> : <TablaClasificacionFFCV filas={clasificacionesPorCategoria[normalizarCategoria(categoriaActiva)] || []} />
+              <section style={{display:'grid',gap:10}}>
+                <div className="card" style={{padding:12,border:'1px solid rgba(202,170,53,.4)'}}>
+                  <div style={{display:'flex',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:10}}>
+                    <strong style={{color:'#f4d36a'}}>{categoriaActiva}</strong>
+                    <button type="button" className="btn-rsvp" onClick={()=>actualizarClasificacionLiga(categoriaActiva)} disabled={actualizandoClasificacionLiga||sincronizandoResultadosFfcv||actualizandoPartidosFfcv||Boolean(progresoActasCompleto)} aria-busy={actualizandoClasificacionLiga}><RefreshCw size={15}/> {actualizandoClasificacionLiga?'Consultando…':'Actualizar clasificación'}</button>
+                  </div>
+                  <p className="info-card-sub" style={{margin:'8px 0 0'}}>Consulta la última jornada confirmada de esta categoría sin volver a descargar las actas.</p>
+                  {estadoClasificacionLiga?.clave===normalizarCategoria(categoriaActiva)&&<p role="status" style={{margin:'8px 0 0',overflowWrap:'anywhere'}}>{estadoClasificacionLiga.mensaje}</p>}
+                </div>
+                {categoriaActiva==='Copa Valenta ♀' && !clasificacionesPorCategoria['copa valenta']?.length ? <div className="card">La clasificación de Copa estará disponible cuando la FFCV publique resultados.</div> : <TablaClasificacionFFCV filas={clasificacionesPorCategoria[normalizarCategoria(categoriaActiva)] || []}/>}
+              </section>
             )}
 
             {ligaSubtab === 'top3' && (
@@ -13924,6 +13983,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   .ranking-gol-equipo .ranking-lider-label{display:flex;align-items:center;gap:5px;color:#f4d36a!important;font-size:10px;font-weight:800;letter-spacing:.08em;margin-bottom:8px}
                   .ranking-gol-equipo .ranking-lema{color:#e4c36e!important;text-align:center;font-size:11px;margin:6px 0 0;padding-top:10px;border-top:1px solid #e4c36e30}
                 `}</style>
+                {top5GoleadoresLiga.length===0&&<div className="card" role="status">No hay equipos con partidos guardados en esta competición. Pulsa «Actualizar actas» para consultar los datos disponibles.</div>}
                 {top5GoleadoresLiga.map((equipo) => {
                   const altamira=esNombreEquipoAltamira(equipo.equipo);
                   const maximo=equipo.goleadores[0]?.goles||0;
@@ -13965,6 +14025,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             {ligaSubtab === 'goles' && (
               <div>
                 <p className="info-card-sub" style={{margin:'0 0 12px'}}>{categoriaActiva} · Goles contrastados de esta competición. La Copa y la Liga se cuentan por separado.</p>
+                {(()=>{const club=top5GoleadoresLiga.find(e=>esNombreEquipoAltamira(e.equipo));const cobertura=club?.cobertura;return cobertura?.partidos>0?<p role="status" className="info-card-sub" style={{margin:'0 0 12px'}}>Actas contrastadas: {cobertura.actasValidadas} de {cobertura.partidos} partidos cargados.{cobertura.actasPendientes>0?' Hay actas pendientes; el ranking puede estar incompleto.':''}</p>:null;})()}
                 {goleadoresOrdenados.length>0&&<section aria-label="Podio de goleadores" style={{padding:12,marginBottom:12,border:'1px solid #caaa35',borderRadius:16,background:'linear-gradient(145deg,#193c65,#0a1d38)',color:'#fff'}}><h3 style={{textAlign:'center',color:'#f4d36a',margin:'0 0 12px'}}>🏆 Podio Pichichi</h3><div style={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:6,alignItems:'stretch'}}>{goleadoresOrdenados.filter(j=>goleadoresOrdenados.findIndex(p=>p.goles===j.goles)<3).map(j=>{const i=goleadoresOrdenados.findIndex(p=>p.goles===j.goles);return <div key={j.id} style={{textAlign:'center',padding:'10px 4px',minWidth:0,boxSizing:'border-box',flex:'0 0 calc((100% - 12px) / 3)',minHeight:190,display:'flex',flexDirection:'column',alignItems:'center',border:'3px solid '+['#FFD700','#C0C0C0','#CD7F32'][i],borderRadius:10}}><div role="img" aria-label={"Posición "+(i+1)} style={{fontSize:24}}>{['🥇','🥈','🥉'][i]}</div><strong style={{display:'flex',flex:'1 0 auto',alignItems:'center',justifyContent:'center',width:'100%',minHeight:84,overflowWrap:'anywhere',fontSize:12,lineHeight:1.25}}>{j.nombre}</strong><div style={{color:['#FFD700','#C0C0C0','#CD7F32'][i],fontSize:22,fontWeight:800}}>{j.goles}</div><small>Goles en actas</small></div>})}</div><p style={{fontSize:11,textAlign:'center',margin:'8px 0 0'}}>Clasificación según goles acreditados. Los empates comparten posición. Fichas deportivas debajo.</p></section>}
                 {goleadoresOrdenados.length === 0 ? (
                   <div className="card empty-state-card liga-goleador-card" style={{display:'grid',gap:12}}>
