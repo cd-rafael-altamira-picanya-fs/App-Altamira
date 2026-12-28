@@ -565,7 +565,9 @@ export default async function handler(req, res) {
       if(!decoded.uid||decoded.email_verified!==true||!id||id.includes('/')||id.length>180)return res.status(403).json({ok:false});
       const ficha=(await db.collection('perfiles').doc(id).get()).data();
       if(ficha?.authUid!==decoded.uid||ficha?.rol!=='Jugador')return res.status(403).json({ok:false});
-      return res.status(200).json({ok:true,...await historialCumpleanos(db,id)});
+      const cursor=req.query?.cursor;
+      if(cursor!==undefined&&(typeof cursor!=='string'||!/^[a-f0-9]{64}$/.test(cursor)))return res.status(400).json({ok:false});
+      return res.status(200).json({ok:true,...await historialCumpleanos(db,id,cursor)});
     }
     if(req.method==='GET' && req.query?.tipo==='cumpleanos-visibles'){
       const token=String(req.headers.authorization||'').replace(/^Bearer /,'');
