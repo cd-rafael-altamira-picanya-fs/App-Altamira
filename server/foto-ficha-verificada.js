@@ -4,7 +4,7 @@ export async function fotoFichaVerificada(db,tx,id,uid,limpiarId){
  if(!id||!uid)return null;
         const inv=(await tx.get(db.collection('vinculos_convocatorias_perfiles').doc(id))).data();
         const jugadorId=limpiarId(inv?.jugadorId);
-        if(!jugadorId||inv.estado!=='activo')return null;
+        if(!jugadorId||inv?.estado!=='activo')return null;
         const v=(await tx.get(db.collection('vinculos_convocatorias_privados').doc(jugadorId))).data();
         if(v?.estado!=='activo'||v.perfilId!==id||v.authUid!==uid)return null;
         const j=(await tx.get(db.collection('plantilla').doc(jugadorId))).data();
