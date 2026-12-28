@@ -18,8 +18,12 @@ export default function CumpleanosGestion({perfil,usuario,escudo}) {
   useEffect(()=>{
     if(!id||!usuario)return;
     const c=new AbortController();
-    consultar('birthday-status',undefined,c.signal).then(d=>{if(!c.signal.aborted)setEstado(d);}).catch(()=>{});
-    return ()=>c.abort();
+    let dia='';
+    const actualizar=()=>{const hoy=fechaMadrid();if(dia===hoy)return;dia=hoy;consultar('birthday-status',undefined,c.signal).then(d=>{if(!c.signal.aborted)setEstado(d);}).catch(()=>{dia='';});};
+    actualizar();
+    const timer=setInterval(actualizar,60000);
+    window.addEventListener('focus',actualizar);
+    return ()=>{c.abort();clearInterval(timer);window.removeEventListener('focus',actualizar);};
   },[id,usuario]);
   if(!id||estado?.profileId!==id)return null;
   if(estado.completa)return <CumpleanosPersonal uid={'gestion:'+id} nombre={perfil.nombre} foto={perfil.foto} escudo={escudo} indicadorPrivado={estado}/>;
