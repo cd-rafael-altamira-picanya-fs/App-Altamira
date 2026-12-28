@@ -6,7 +6,7 @@ export async function historialCumpleanos(db,destinatario,cursor){
  const grupos=new Map();
  for(const doc of snap.docs){
   const d=doc.data();
-  if(d.estado!=='visible'||!/^\d{4}-\d{2}-\d{2}$/.test(d.dia||''))continue;
+  if(d.destinatario!==destinatario||d.estado!=='visible'||!/^\d{4}-\d{2}-\d{2}$/.test(d.dia||''))continue;
   if(!grupos.has(d.dia))grupos.set(d.dia,{dia:d.dia,total:0,reacciones:Object.fromEntries(REACCIONES_CUMPLEANOS.map(r=>[r,0])),mensajes:[]});
   const g=grupos.get(d.dia);g.total++;
   if(REACCIONES_CUMPLEANOS.includes(d.reaccion))g.reacciones[d.reaccion]++;
