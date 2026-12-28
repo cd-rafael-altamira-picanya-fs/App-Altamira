@@ -32,6 +32,7 @@ function HerramientasEntrenador({categoriasPermitidas=[],onPendiente,onOcupado})
  const categoria=categorias.includes(seleccion)?seleccion:'';
  const [revision,setRevision]=useState(null);
  const [guardando,setGuardando]=useState(false);
+ const bloqueoGuardado=React.useRef(false);
  const [pendiente,setPendiente]=useState(false);
  React.useEffect(()=>{onPendiente?.(pendiente);},[pendiente,onPendiente]);
  React.useEffect(()=>{onOcupado?.(guardando);},[guardando,onOcupado]);
@@ -54,12 +55,13 @@ function HerramientasEntrenador({categoriasPermitidas=[],onPendiente,onOcupado})
   return ()=>{vigente=false;};
  },[categoria]);
  async function guardar(){
-  if(guardando||revision===null)return;
+  if(bloqueoGuardado.current||guardando||revision===null||!categoria||!pendiente)return;
+  bloqueoGuardado.current=true;
   setGuardando(true);
   try{
    const data=await solicitar({method:'POST',body:JSON.stringify({revision,registro})});
    setRevision(data.revision);setPendiente(false);setMensaje('Cambios guardados en el cuaderno compartido.');
-  }catch(error){setMensaje(error.message);}finally{setGuardando(false);}
+  }catch(error){setMensaje(error.message);}finally{bloqueoGuardado.current=false;setGuardando(false);}
  }
  const registro=categoria&&Object.prototype.hasOwnProperty.call(datos,categoria)?datos[categoria]:nuevoRegistro();
  const actualizar=fn=>{setPendiente(true);if(categoria)setDatos(prev=>({...prev,[categoria]:fn(Object.prototype.hasOwnProperty.call(prev,categoria)?prev[categoria]:nuevoRegistro())}));};
@@ -93,7 +95,7 @@ function HerramientasEntrenador({categoriasPermitidas=[],onPendiente,onOcupado})
  return h('section',{style:{background:'#142740',color:'#fff',padding:12,border:'1px solid #d4af37',borderRadius:12,marginTop:12,textAlign:'left'}},
   h('h3',{style:{color:'#f4d36a'}},'Gestión de entrenamientos y partidos'),
   h('p',null,'Guarda los cambios para que el cuerpo técnico pueda consultarlos desde otro dispositivo. Registra solo datos de equipo.'),
-  selector('Categoría',categoria,async c=>{if(guardando || (pendiente&&!await confirmarAltamira('¿Salir de esta categoría sin guardar los cambios?')))return;setRevision(null);setPendiente(false);setSeleccion(c);setMaterial({nombre:'',cantidad:'',estado:'Disponible'});setSesion({fecha:'',hora:'',lugar:'',objetivo:'',previstos:''});setMensaje('');},[['','Seleccionar categoría'],...categorias.map(c=>[c,c])]),
+  selector('Categoría',categoria,async c=>{if(bloqueoGuardado.current||guardando || (pendiente&&!await confirmarAltamira('¿Salir de esta categoría sin guardar los cambios?')))return;setRevision(null);setPendiente(false);setSeleccion(c);setMaterial({nombre:'',cantidad:'',estado:'Disponible'});setSesion({fecha:'',hora:'',lugar:'',objetivo:'',previstos:''});setMensaje('');},[['','Seleccionar categoría'],...categorias.map(c=>[c,c])]),
   !categoria?h('p',null,'Selecciona una categoría autorizada.'):revision===null?h('p',null,mensaje?'Cuaderno no disponible.':'Cargando cuaderno…'):h('fieldset',{disabled:guardando,style:{minWidth:0}},
    boton(guardando?'Guardando…':pendiente?'Guardar cambios pendientes':'Cambios guardados',guardar,guardando||!pendiente),
    panel('Control de material deportivo',
