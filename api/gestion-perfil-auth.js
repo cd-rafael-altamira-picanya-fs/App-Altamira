@@ -1,3 +1,4 @@
+import {historialCumpleanos} from '../server/historial-cumpleanos-altamira.js';
 import {felicitarDesdeGestion} from '../server/felicitar-desde-gestion.js';
 import {listarCumpleanosVisibles} from '../server/listado-cumpleanos-altamira.js';
 import {moderarFelicitacion,pendientesFelicitaciones} from '../server/moderacion-cumpleanos.js';
@@ -216,7 +217,7 @@ export default async function handler(req, res) {
       });
       return res.status(200).json({ ok: true, events });
     }
-    if (['birthday-status','birthday-save','birthday-moderation-list','birthday-moderation-save','birthday-player-list','birthday-player-send'].includes(action)) {
+    if (['birthday-status','birthday-save','birthday-moderation-list','birthday-moderation-save','birthday-player-list','birthday-player-send','birthday-consent','birthday-history'].includes(action)) {
       const token = String(req.headers.authorization || '').replace(/^Bearer /, '');
       if (!token) return res.status(401).json({ok:false});
       const decoded = await auth.verifyIdToken(token, true);
@@ -235,6 +236,23 @@ export default async function handler(req, res) {
         return res.status(resultado.ok?200:409).json(resultado);
       }
       const fechaRef = db.collection('gestion_seguridad').doc('nacimiento_' + session.profileId);
+      if(action==='birthday-history'){
+        const cursor=req.body?.cursor;
+        if(cursor&&!/^[a-f0-9]{64}$/.test(cursor))return res.status(400).json({ok:false});
+        return res.status(200).json({ok:true,...await historialCumpleanos(db,'gestion:'+session.profileId,cursor)});
+      }
+      if(action==='birthday-consent'){
+        if(typeof req.body?.acepta!=='boolean')return res.status(400).json({ok:false});
+        const ok=await db.runTransaction(async tx=>{
+          const cred=(await tx.get(db.collection('gestion_seguridad').doc('perfiles'))).data()?.credenciales?.[session.profileId];
+          const d=(await tx.get(fechaRef)).data();
+          if(!cred||cred.mustChangePassword!==false||(cred.sessionVersion||0)!==(session.sessionVersion||0)||!nacimientoValido(d?.fechaNacimiento))return false;
+          const hoy=fechaLocalAltamira(),f=d.fechaNacimiento;
+          if(req.body.acepta&&Number(hoy.slice(0,4))-Number(f.slice(0,4))-(hoy.slice(5)<f.slice(5)?1:0)<18)return false;
+          tx.update(fechaRef,{consentimientoCumpleanos:req.body.acepta});return true;
+        });
+        return res.status(ok?200:403).json({ok});
+      }
       if (action === 'birthday-save') {
         const fecha = normalizarNacimiento(req.body?.fechaNacimiento);
         if (!fecha || !nacimientoValido(fecha)) return res.status(400).json({error:'Introduce una fecha de nacimiento válida.'});
