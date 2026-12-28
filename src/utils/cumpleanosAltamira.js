@@ -37,3 +37,8 @@ export function plazoAgradecimientoCumpleanos(dia,ahora=new Date()){
  const anterior=new Date(hoy+'T00:00:00Z');anterior.setUTCDate(anterior.getUTCDate()-1);
  return dia===hoy||dia===anterior.toISOString().slice(0,10);
 }
+
+export function edadEnCumpleanos(nacimiento,ahora=new Date()){
+ if(!esCumpleanosAltamira(nacimiento,ahora))return null;
+ return Number(fechaLocalAltamira(ahora).slice(0,4))-Number(normalizarNacimiento(nacimiento).slice(0,4));
+}

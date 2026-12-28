@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import './FelicitacionCumpleanos.css';
 
-export default function FelicitacionCumpleanos({ nombre, foto, escudo, onCerrar }) {
+export default function FelicitacionCumpleanos({ nombre, foto, escudo, onCerrar, edad }) {
   const dialogo = useRef(null);
   useEffect(() => {
     const nodo = dialogo.current;
@@ -17,7 +17,7 @@ export default function FelicitacionCumpleanos({ nombre, foto, escudo, onCerrar 
         {escudo && <img className="altamira-cumple-escudo" src={escudo} alt="Escudo Altamira" />}
         <p>FAMILIA ALTAMIRA</p>
         <div className="altamira-cumple-tarta" aria-hidden="true">🎈 🎂 🎈</div>
-        <h2 id="altamira-cumple-titulo">¡Feliz cumpleaños!</h2>
+        <h2 id="altamira-cumple-titulo">{Number.isInteger(edad)&&edad>0&&edad<=120?`¡Felices ${edad} años!`:'¡Feliz cumpleaños!'}</h2>
         {foto && <img className="altamira-cumple-foto" src={foto} alt="" loading="lazy" />}
         <h3>{nombre}</h3>
         <p>Hoy celebramos algo más que un cumpleaños. Celebramos tenerte en nuestro equipo.</p>

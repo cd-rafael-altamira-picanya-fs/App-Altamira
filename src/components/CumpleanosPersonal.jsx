@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useRef } from 'react';
 import FelicitacionCumpleanos from './FelicitacionCumpleanos.jsx';
-import { esCumpleanosAltamira, claveFelicitacionAltamira, fechaLocalAltamira } from '../utils/cumpleanosAltamira.js';
+import { edadEnCumpleanos, esCumpleanosAltamira, claveFelicitacionAltamira, fechaLocalAltamira } from '../utils/cumpleanosAltamira.js';
 
 const vistasSesion = new Set();
 
@@ -36,5 +36,5 @@ export default function CumpleanosPersonal({ uid, nacimiento, nombre, foto, escu
     try { localStorage.setItem(clave, '1'); } catch {}
     setCerrada(clave);
   };
-  return <FelicitacionCumpleanos key={clave} nombre={nombre} foto={foto} escudo={escudo} onCerrar={cerrar} />;
+  return <FelicitacionCumpleanos key={clave} nombre={nombre} edad={indicadorPrivado!=null?indicadorPrivado.edadCumpleanos:edadEnCumpleanos(nacimiento,ahora)} foto={foto} escudo={escudo} onCerrar={cerrar} />;
 }

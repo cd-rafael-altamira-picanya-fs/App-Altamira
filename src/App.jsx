@@ -10089,7 +10089,7 @@ export default function App() {
       if (!response.ok) throw new Error('No se pudo comprobar la fecha de nacimiento.');
       const data = await response.json();
       if (auth.currentUser?.uid !== uidConsulta) return;
-      setIndicadorCumpleanos({ perfilId: String(perfilJugador.id), authUid: uidConsulta, cumpleanosHoy: data.cumpleanosHoy === true, diaCumpleanosConsulta: data.diaCumpleanosConsulta });
+      setIndicadorCumpleanos({ perfilId: String(perfilJugador.id), authUid: uidConsulta, cumpleanosHoy: data.cumpleanosHoy === true, edadCumpleanos:data.edadCumpleanos, diaCumpleanosConsulta: data.diaCumpleanosConsulta });
       if (!data.completa) {
         setFechaNacimientoExistente('');
         setErrorFechaNacimiento('');

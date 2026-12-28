@@ -1,3 +1,4 @@
+import {edadEnCumpleanos} from '../src/utils/cumpleanosAltamira.js';
 import {listarCalendarioCumpleanos} from '../server/calendario-cumpleanos.js';
 import {agradecerCumpleanos} from '../server/agradecimientos-cumpleanos.js';
 import {avisosAgradecimientos} from '../server/avisos-cumpleanos.js';
@@ -274,10 +275,10 @@ export default async function handler(req, res) {
           return true;
         });
         if(!guardada)return res.status(409).json({ok:false,error:'La fecha ya está registrada o la sesión ha caducado.'});
-        return res.status(200).json({ok:true,profileId:session.profileId,completa:true,cumpleanosHoy:esCumpleanosAltamira(fecha),diaCumpleanosConsulta:fechaLocalAltamira()});
+        return res.status(200).json({ok:true,profileId:session.profileId,completa:true,cumpleanosHoy:esCumpleanosAltamira(fecha),edadCumpleanos:edadEnCumpleanos(fecha),diaCumpleanosConsulta:fechaLocalAltamira()});
       }
       const fecha = (await fechaRef.get()).data()?.fechaNacimiento;
-      return res.status(200).json({ok:true, profileId:session.profileId, completa:Boolean(normalizarNacimiento(fecha)), cumpleanosHoy:esCumpleanosAltamira(fecha), diaCumpleanosConsulta:fechaLocalAltamira()});
+      return res.status(200).json({ok:true, profileId:session.profileId, completa:Boolean(normalizarNacimiento(fecha)), cumpleanosHoy:esCumpleanosAltamira(fecha),edadCumpleanos:edadEnCumpleanos(fecha), diaCumpleanosConsulta:fechaLocalAltamira()});
     }
     if (action === 'status') {
       const bearer = String(req.headers.authorization || '');
