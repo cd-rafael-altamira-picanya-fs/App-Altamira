@@ -19,3 +19,14 @@ test('caduca la copia después de siete días',()=>{
  assert.equal(guardarDeporteOffline([partido],s,ahora),true);
  assert.equal(leerDeporteOffline(s,ahora+8*86400000),null);
 });
+
+test('almacenamiento bloqueado no interrumpe la aplicación',()=>{
+ const s={getItem(){throw Error('bloqueado')},setItem(){throw Error('bloqueado')}};
+ assert.equal(guardarDeporteOffline([partido],s),false);
+ assert.equal(leerDeporteOffline(s),null);
+});
+test('una copia fechada en el futuro no se utiliza',()=>{
+ const s=memoria(),ahora=1800000000000;
+ assert.equal(guardarDeporteOffline([partido],s,ahora),true);
+ assert.equal(leerDeporteOffline(s,ahora-1000),null);
+});
