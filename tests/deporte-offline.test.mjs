@@ -38,3 +38,11 @@ test('la copia idéntica se renueva después de un día, no antes',()=>{
  assert.equal(guardarDeporteOffline([partido],s,ahora+86400000),true);
  assert.equal(leerDeporteOffline(s,ahora+86400000).fecha,ahora+86400000);
 });
+
+test('un resultado oficial sustituye al pendiente sin duplicar encuentros',()=>{
+ const oficial={...partido,estado:'jugado',resultado:'2-1',fuenteActa:'Acta oficial FFCV'};
+ const filas=prepararDeporteOffline([oficial,partido]);
+ assert.equal(filas.length,1);
+ assert.equal(filas[0].estado,'jugados');
+ assert.equal(filas[0].resultado,'2-1');
+});
