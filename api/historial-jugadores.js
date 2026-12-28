@@ -1,3 +1,4 @@
+import {avisosAgradecimientos} from '../server/avisos-cumpleanos.js';
 import {agradecerCumpleanos} from '../server/agradecimientos-cumpleanos.js';
 import {historialCumpleanos} from '../server/historial-cumpleanos-altamira.js';
 import {listarCumpleanosVisibles} from '../server/listado-cumpleanos-altamira.js';
@@ -568,6 +569,16 @@ export default async function handler(req, res) {
       if(ficha?.authUid!==decoded.uid||ficha?.rol!=='Jugador')return res.status(403).json({ok:false});
       const resultado=await agradecerCumpleanos(db,id,req.body?.dia);
       return res.status(resultado.ok?200:403).json(resultado);
+    }
+    if(req.method==='GET' && req.query?.tipo==='avisos-cumpleanos'){
+      const token=String(req.headers.authorization||'').replace(/^Bearer /,'');
+      if(!token)return res.status(401).json({ok:false});
+      const decoded=await auth.verifyIdToken(token,true);
+      const id=String(req.query?.perfilId||'');
+      if(!decoded.uid||decoded.email_verified!==true||!id||id.includes('/')||id.length>180)return res.status(403).json({ok:false});
+      const ficha=(await db.collection('perfiles').doc(id).get()).data();
+      if(ficha?.authUid!==decoded.uid||ficha?.rol!=='Jugador')return res.status(403).json({ok:false});
+      return res.status(200).json({ok:true,avisos:await avisosAgradecimientos(db,id)});
     }
     if(req.method==='GET' && req.query?.tipo==='mis-cumpleanos'){
       const token=String(req.headers.authorization||'').replace(/^Bearer /,'');
