@@ -8,7 +8,7 @@ export async function listarCumpleanosVisibles(db,ahora=new Date()){
  const fechas=await Promise.all(candidatos.map(d=>db.collection('fechas_nacimiento_privadas').doc(d.id).get()));
  const resultados=await Promise.all(candidatos.map(async(d,i)=>{
   const p=d.data(),f=fechas[i].data();
-  if(!f||!esCumpleanosAltamira(f.fechaNacimiento,ahora))return [];
+  if(!f||f.authUid!==p.authUid||!esCumpleanosAltamira(f.fechaNacimiento,ahora))return [];
   if(!puedeCompartirCumpleanos(p,f,ahora)&&!puedeCompartirCumpleanos(p,f,ahora,await leerAutorizacionCumpleanos(db,d.id)))return [];
   return [{id:d.id,nombre:String(p.nombre||'Jugador'),categoria:String(p.categoria||'')}];
  }));

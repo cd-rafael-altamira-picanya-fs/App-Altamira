@@ -26,6 +26,7 @@ export async function guardarFelicitacionCompanero(db,{emisor,destinatario,mensa
    tx.get(db.collection('fechas_nacimiento_privadas').doc(destinatario)),tx.get(ref)]);
   const a=origen.data(),b=destino.data(),p=privado.data();
   if(!a||!b||a.rol!=='Jugador'||b.rol!=='Jugador'||!a.authUid||a.authUid!==authUid||!b.authUid||!p||!esCumpleanosAltamira(p.fechaNacimiento,ahora)||b.consentimientoCumpleanos!==true)return {ok:false};
+  if(p.authUid!==b.authUid)return {ok:false};
   if(!puedeCompartirCumpleanos(b,p,ahora)&&!puedeCompartirCumpleanos(b,p,ahora,await leerAutorizacionCumpleanos(db,destinatario,r=>tx.get(r))))return {ok:false};
   if(previo.exists)return {ok:true,estado:previo.data().estado,duplicada:true};
   tx.create(ref,{...datos,creadoEn:ahora});
