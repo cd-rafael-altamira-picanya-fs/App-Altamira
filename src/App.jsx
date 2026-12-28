@@ -7421,6 +7421,10 @@ export default function App() {
 
   const [medallasDatos, setMedallasDatos] = useState({ registros: [], automaticas: [], salonFama: [], temporadaActual: '2026/27' });
   const [medallasCargando, setMedallasCargando] = useState(false);
+  const cargaMedallasRef = useRef(null);
+  const consultasFichaPremiosRef = useRef(new Map());
+  const [ultimaLecturaPremios,setUltimaLecturaPremios] = useState('');
+  const [busquedaPremios,setBusquedaPremios] = useState('');
   const [mostrarPremiosRetirados, setMostrarPremiosRetirados] = useState(false);
   const [ultimaActualizacionPremios, setUltimaActualizacionPremios] = useState(() => {
     try { return localStorage.getItem('cdra_premios_ultimo_calculo') || ''; } catch { return ''; }
@@ -7441,12 +7445,13 @@ export default function App() {
   const [mostrarFormularioMedalla, setMostrarFormularioMedalla] = useState(false);
   const [vistaPremios, setVistaPremios] = useState('inicio');
   const titulosVistaPremios = {"premios-colectivos":"Operación Gloria","premios-misiones":"Misiones Altamira","premios-familia":"Orgullo Altamira","premios-reconocimientos":"Reconocimientos","premios-gala":"Gala anual","premios-fichas":"Fichas y diplomas","premios-palmares":"Palmarés del club","premios-salon":"Salón de la Fama","premios-distinciones":"Distinciones","premios-guia":"Cómo conseguir medallas","premios-gestion":"Gestión de premios"};
-  const gestionPremiosVisible = ['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || ''));
+  const gestionPremiosVisible = sesionIniciada && isAdmin && ['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || ''));
   const premiosRequierenDatos = ['premios-reconocimientos','premios-gala','premios-fichas','premios-salon','premios-distinciones','premios-gestion'].includes(vistaPremios);
   const abrirVistaPremios = id => {
     if(id!=='inicio'&&!Object.prototype.hasOwnProperty.call(titulosVistaPremios,id))return;
     if(id==='premios-gestion'&&!gestionPremiosVisible)return;
     setMostrarFormularioMedalla(false);
+    setBusquedaPremios('');
     setVistaPremios(id);
   };
   useEffect(()=>{
@@ -7461,36 +7466,43 @@ export default function App() {
   const [guardandoMedalla, setGuardandoMedalla] = useState(false);
   const actualizacionMedallasAutomaticaRef = useRef(false);
 
-  const cargarMedallasClub = useCallback(async (proyectar) => {
-    if (!auth.currentUser) return false;
+  const cargarMedallasClub = useCallback((proyectar, forzar=false) => {
+    const usuario=auth.currentUser;
+    if (!usuario || cierreEnCursoRef.current) return Promise.resolve(false);
+    const revision=revisionSesionRef.current;
+    const anterior=cargaMedallasRef.current;
+    if(!forzar && anterior?.uid===usuario.uid && anterior.revision===revision) return anterior.promesa;
+    anterior?.controlador.abort();
+    const controlador=new AbortController();
+    const carga={uid:usuario.uid,revision,controlador,promesa:null};
+    const vigente=()=>cargaMedallasRef.current===carga && auth.currentUser?.uid===usuario.uid && revisionSesionRef.current===revision && !cierreEnCursoRef.current;
+    cargaMedallasRef.current=carga;
     setMedallasCargando(true);
     setMedallasError('');
-    try {
-      const token = await auth.currentUser.getIdToken();
-      const response = await fetch('/api/historial-jugadores?tipo=medallas', {
-        headers: { Authorization: 'Bearer ' + token },
-        cache: 'no-store'
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudieron cargar los premios.');
-      if (!Array.isArray(data.registros) || !Array.isArray(data.automaticas) || !Array.isArray(data.salonFama)) throw new Error('Respuesta incompleta: se conservan los reconocimientos anteriores.');
-      const automaticas=typeof proyectar==='function'?proyectar(data):data.automaticas;
-      const uid=auth.currentUser?.uid;
-      setMedallasDatos(prev=>({
-        uid,
-        registros:data.registros,
-        automaticas:typeof proyectar==='function'||!uid||prev.uid!==uid?automaticas:
-          conservarPendientes(prev.automaticas,data,normalizarCategoria),
-        salonFama: Array.isArray(data.salonFama) ? data.salonFama : [],
-        temporadaActual: String(data.temporadaActual || '2026/27')
-      }));
-      return true;
-    } catch (error) {
-      setMedallasError('No se pudieron cargar los premios: '+(error.message||'Error de consulta'));
-      return false;
-    } finally {
-      setMedallasCargando(false);
-    }
+    carga.promesa=(async()=>{
+      let agotado=false;
+      const limite=setTimeout(()=>{agotado=true;controlador.abort();},25000);
+      try {
+        const token=await usuario.getIdToken();
+        const response=await fetch('/api/historial-jugadores?tipo=medallas',{headers:{Authorization:'Bearer '+token},cache:'no-store',signal:controlador.signal});
+        const data=await response.json().catch(()=>({}));
+        if(!response.ok||!data.ok)throw new Error(data.error||'No se pudieron cargar los premios.');
+        if(!Array.isArray(data.registros)||!Array.isArray(data.automaticas)||!Array.isArray(data.salonFama))throw new Error('Respuesta incompleta: se conservan los reconocimientos anteriores.');
+        if(!vigente()||controlador.signal.aborted)return false;
+        const automaticas=typeof proyectar==='function'?proyectar(data):data.automaticas;
+        const uid=usuario.uid;
+        setMedallasDatos(prev=>({uid,registros:data.registros,automaticas:typeof proyectar==='function'||prev.uid!==uid?automaticas:conservarPendientes(prev.automaticas,data,normalizarCategoria),salonFama:data.salonFama,temporadaActual:String(data.temporadaActual||'2026/27')}));
+        setUltimaLecturaPremios(new Date().toISOString());
+        return true;
+      } catch(error) {
+        if(vigente()&&(!controlador.signal.aborted||agotado))setMedallasError(agotado?'La consulta ha superado 25 segundos. Se conservan los datos anteriores; puedes volver a intentarlo.':'No se pudieron cargar los premios: '+(error.message||'Error de consulta'));
+        return false;
+      } finally {
+        clearTimeout(limite);
+        if(cargaMedallasRef.current===carga){cargaMedallasRef.current=null;setMedallasCargando(false);}
+      }
+    })();
+    return carga.promesa;
   }, []);
 
   const concederMedallaManual = async (event) => {
@@ -7523,7 +7535,7 @@ export default function App() {
       setMedallaPartidoId('');
       setDebutConfirmado(false);
       setMostrarFormularioMedalla(false);
-      await cargarMedallasClub();
+      await cargarMedallasClub(undefined,true);
       setMedallasError('Reconocimiento concedido correctamente.');
     } catch (error) {
       setMedallasError('No se pudo conceder la medalla.');
@@ -7536,11 +7548,15 @@ export default function App() {
     const silencioso = Boolean(opciones.silencioso);
     const objetivo = opciones.jugador || null;
     if(objetivo?.soloActa|| (objetivo&&!/^[a-zA-Z0-9_-]{1,180}$/.test(String(objetivo.id||'').trim()))) return 'Ficha pendiente de vinculación con la plantilla.';
-    if (!auth.currentUser) return 'Sesión caducada. Vuelve a iniciar sesión para consultar los reconocimientos.';
+    if (!auth.currentUser || !gestionPremiosVisible) return 'Se necesita una sesión de gestión activa para calcular reconocimientos.';
+    if (!objetivo && actualizacionMedallasAutomaticaRef.current) { const mensaje='Ya hay una actualización de reconocimientos en curso.';setMedallasError(mensaje);return mensaje; }
+    const usuario=auth.currentUser, revision=revisionSesionRef.current;
+    const vigente=()=>auth.currentUser?.uid===usuario.uid&&revisionSesionRef.current===revision&&!cierreEnCursoRef.current;
+    if(!objetivo)actualizacionMedallasAutomaticaRef.current=true;
     setGuardandoMedalla(true);
     if (!silencioso&&!objetivo) setMedallasError('');
     try {
-      const token = await auth.currentUser.getIdToken();
+      const token = await usuario.getIdToken();
       const golesTemporada = golesPorJugadorHistorial?.temporadaActual instanceof Map
         ? golesPorJugadorHistorial.temporadaActual : new Map();
       const golesJugadores = (objetivo ? [] : plantilla)
@@ -7552,6 +7568,7 @@ export default function App() {
         }))
         .filter(item => /^[a-zA-Z0-9_-]{1,180}$/.test(item.jugadorId) && item.playerKey && item.playerKey.length<=180 && Number.isInteger(item.goles) && item.goles >= 0 && item.goles<=1000);
       const evidencias=objetivo?(opciones.evidencias|| (await recuperarEvidenciasJugador(resultadosFfcv,normalizarCategoria,objetivo)).evidencias):evidenciasPremios(resultadosFfcv,normalizarCategoria);
+      if(!vigente())return 'La sesión ha cambiado.';
       const response = await fetch('/api/historial-jugadores', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
@@ -7559,6 +7576,7 @@ export default function App() {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudieron actualizar los logros automáticos.');
+      if(!vigente())return 'La sesión ha cambiado.';
       if (!objetivo) {
         const fechaCalculo = new Date().toISOString();
         setUltimaActualizacionPremios(fechaCalculo);
@@ -7570,13 +7588,14 @@ export default function App() {
         const nuevas = data.reconocimientosNuevos.filter(p=>p?.id&&p.medallaId&&!p.archivado&&!p.retirado&&!p.privado&&p.visible!==false&&(String(p.jugadorId||'')===String(objetivo.id)||(!p.jugadorId&&claveObjetivoUnica&&p.playerKey===claveObjetivo))).map(p=>({...p,jugadorId:String(objetivo.id)}));
         setMedallasDatos(prev=>{
           const esObjetivo = p => String(p.jugadorId||'')===String(objetivo.id)||(!p.jugadorId&&claveObjetivoUnica&&p.playerKey===claveObjetivo);
-          const combinar = (lista, premios) => [...new Map([...(lista||[]).filter(p=>!esObjetivo(p)),...premios].map(p=>[p.id,p])).values()];
+          const combinar = (lista, premios) => [...new Map([...(lista||[]).filter(p=>!esObjetivo(p)||p.archivado||p.retirado||p.privado||p.visible===false),...premios].map(p=>[p.id,p])).values()];
           return {...prev,registros:combinar(prev.registros,nuevas.filter(p=>p.origen!=='automatico')),automaticas:combinar(prev.automaticas,nuevas.filter(p=>p.origen==='automatico'))};
         });
       } else if (objetivo) {
         return 'Cálculo realizado, pero el servidor todavía no devuelve los reconocimientos individuales. No se ha consultado la galería general.';
       } else {
-        const premiosCargados = await cargarMedallasClub(proyectarPremiosClub);
+        const premiosCargados = await cargarMedallasClub(proyectarPremiosClub,true);
+        if(!vigente())return 'La sesión ha cambiado.';
         if (!premiosCargados) return 'Cálculo realizado, pero no se pudieron recargar los reconocimientos. Inténtalo de nuevo.';
       }
       const nuevosPremiosGoles = Number(data.nuevasGoles) || 0;
@@ -7591,10 +7610,11 @@ export default function App() {
       return mensajeResultado;
     } catch (error) {
       if (silencioso) console.warn('[medallas-automaticas] No se pudieron actualizar:', error.message || error);
-      else if(!objetivo) setMedallasError(error.message || 'No se pudieron actualizar los logros automáticos.');
+      else if(!objetivo&&vigente()) setMedallasError(error.message || 'No se pudieron actualizar los logros automáticos.');
       return error.message || 'No se pudieron actualizar los logros automáticos.';
     } finally {
-      setGuardandoMedalla(false);
+      if(!objetivo)actualizacionMedallasAutomaticaRef.current=false;
+      if(vigente())setGuardandoMedalla(false);
     }
   };
 
@@ -7610,7 +7630,7 @@ export default function App() {
       });
       const data = await response.json().catch(()=>({}));
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo eliminar el reconocimiento.');
-      await cargarMedallasClub();
+      await cargarMedallasClub(undefined,true);
       setMedallasError('Reconocimiento eliminado definitivamente.');
     } catch(error) { setMedallasError('No se pudo eliminar el reconocimiento.'); }
     finally { setGuardandoMedalla(false); }
@@ -7628,7 +7648,7 @@ export default function App() {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo retirar el reconocimiento.');
-      await cargarMedallasClub();
+      await cargarMedallasClub(undefined,true);
     } catch (error) {
       setMedallasError('No se pudo retirar el reconocimiento.');
     }
@@ -10362,6 +10382,12 @@ export default function App() {
   const handleCerrarSesion = () => {
     if (cierreEnCursoRef.current) return cierreEnCursoRef.current;
     revisionSesionRef.current++;
+    cargaMedallasRef.current?.controlador.abort();
+    cargaMedallasRef.current=null;
+    consultasFichaPremiosRef.current.clear();
+    setMedallasDatos({registros:[],automaticas:[],salonFama:[],temporadaActual:'2026/27'});
+    setMedallasCargando(false);setMedallasError('');setUltimaLecturaPremios('');setGuardandoMedalla(false);
+    setEstadoConsultaFicha({});setBusquedaPremios('');setJugadorDiplomasSeleccionado(null);setMostrarPremiosRetirados(false);
     controlAusencia.cerrar();
     accesoEnCursoRef.current = true;
     const cierre = Promise.allSettled([
@@ -10871,6 +10897,22 @@ export default function App() {
     const j=fichaPremios(m,plantilla,normalizarCategoria);
     return j&&!j.soloActa ? {...m,playerKey:obtenerClaveUnicaPerfil(j),jugadorId:String(j.id)} : m;
   };
+  const premioVisibleVista=m=>Boolean(m&&m.medallaId&&!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false);
+  const premioConfirmadoVista=m=>premioVisibleVista(m)&&m.premioPersistido!==false;
+  const normalizarBusquedaPremios=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  const coincideBusquedaPremios=m=>{
+    const consulta=normalizarBusquedaPremios(busquedaPremios);
+    if(!consulta)return true;
+    const texto=normalizarBusquedaPremios([m.jugadorNombre,m.nombre,m.categoria,m.dorsal,m.titulo,CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId)?.nombre].filter(v=>v!=null).join(' '));
+    return consulta.split(/\s+/).every(p=>texto.includes(p));
+  };
+  const filtroPremiosVista=m=>(medallasTemporada==='todas'||String(m.temporada||'')===medallasDatos.temporadaActual)&&(medallasCategoria==='todo'||normalizarCategoria(m.categoria)===normalizarCategoria(medallasCategoria))&&coincideBusquedaPremios(m);
+  const premiosSeleccionados=tab==='premios'?[...(medallasDatos.registros||[]),...(medallasDatos.automaticas||[])].filter(premioVisibleVista).filter(filtroPremiosVista):[];
+  const premiosConfirmadosSeleccionados=premiosSeleccionados.filter(premioConfirmadoVista);
+  const claveRankingPremios=m=>{
+    const asociado=vincularPremioParaVista(m);
+    return asociado.jugadorId?'id:'+String(asociado.jugadorId):asociado.playerKey?'clave:'+normalizarCategoria(asociado.categoria)+':'+asociado.playerKey:'';
+  };
   const renderFichaCompartida = (j) => sesionIniciada && (
                     <details data-ficha-deportiva="true" className="ficha-deportiva-premium" style={{width:'100%',minWidth:0,maxWidth:'100%',boxSizing:'border-box',flex:'0 0 100%',gridColumn:'1 / -1',order:99,overflowWrap:'anywhere',marginTop:8,borderTop:'1px solid rgba(202,170,53,.35)',paddingTop:8}}>
                       <style>{`.altamira-ficha-identidad{display:flex;align-items:center;gap:14px;padding:14px;margin:8px 0 12px;border:1px solid #caaa35;border-radius:14px;background:linear-gradient(120deg,#193c65,#0c1f3b);color:#fff}.altamira-ficha-identidad>div{min-width:0;flex:1;display:grid;gap:4px;overflow-wrap:break-word}.altamira-ficha-identidad strong{font-size:1.05rem;color:#f4d36a;overflow-wrap:anywhere}.altamira-ficha-identidad small{letter-spacing:.08em;margin:0!important}.altamira-ficha-dorsal{font-size:2.4rem;font-weight:900;color:#f4d36a;line-height:1;flex-shrink:0}.ficha-deportiva-premium .ficha-datos-premium p{padding:12px!important;border-radius:12px!important;background:linear-gradient(145deg,#193c65,#0c1f3b)!important}.ficha-deportiva-premium .btn-rsvp{margin-top:12px;min-height:44px;width:100%;background:#d4af37!important;color:#0c1f3b!important;font-weight:800}.ficha-deportiva-premium .ficha-gol-premium{border-left-width:4px;border-radius:0 12px 12px 0}.ficha-tarjeta-vertical{border-radius:16px!important;box-shadow:0 4px 14px #0003!important}.liga-goleador-card:nth-child(-n+3) .goal-controls .tag{border:1px solid #d4af37!important;color:#f4d36a!important;font-weight:900}.ficha-deportiva-premium summary{min-height:44px;box-sizing:border-box;cursor:pointer}.ficha-deportiva-premium summary:focus-visible{outline:2px solid #f4d36a;outline-offset:2px}.ficha-datos-premium{font-variant-numeric:tabular-nums}.ficha-deportiva-premium h4{letter-spacing:.02em}.ficha-deportiva-premium summary{color:#f4d36a!important;font-size:1rem;padding:10px 0}.ficha-deportiva-premium h4{font-size:.95rem!important;margin:16px 0 8px!important;padding-bottom:6px;border-bottom:1px solid rgba(244,211,106,.35)}.ficha-deportiva-premium p{font-size:.85rem!important;line-height:1.45;margin:0!important}.ficha-datos-premium{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}.ficha-datos-premium p{padding:10px;background:rgba(5,20,40,.35);border:1px solid rgba(244,211,106,.2);border-radius:10px;overflow-wrap:anywhere}.ficha-temporada-premium>strong{display:inline-block;color:#f4d36a;background:rgba(244,211,106,.1);border-radius:8px;padding:5px 10px}.ficha-gol-premium{font-size:.82rem!important;line-height:1.4;padding:9px 10px;margin-top:6px;border-left:3px solid #d5b65b;background:rgba(5,20,40,.25);border-radius:0 8px 8px 0}.ficha-deportiva-premium small{display:block;font-size:.75rem!important;line-height:1.4;margin:8px 0;opacity:.85}@media(max-width:340px){.ficha-datos-premium{grid-template-columns:1fr}}`}</style><summary style={{color:'#f4d36a',fontWeight:700,cursor:'pointer'}}>Ver ficha deportiva</summary>
@@ -10881,7 +10923,12 @@ export default function App() {
                       <button type="button" className="btn-rsvp" disabled={estadoConsultaFicha[String(j.id)]?.cargando===true} onClick={async(e)=>{
                         e.stopPropagation();
                         const clave=String(j.id);
-                        const publicar=(cargando,mensaje)=>setEstadoConsultaFicha(prev=>({...prev,[clave]:{cargando,mensaje}}));
+                        const usuario=auth.currentUser, revisionSesion=revisionSesionRef.current;
+                        if(!usuario||consultasFichaPremiosRef.current.has(clave))return;
+                        const consulta={usuario,revisionSesion};
+                        consultasFichaPremiosRef.current.set(clave,consulta);
+                        const vigenteFicha=()=>auth.currentUser?.uid===usuario.uid&&revisionSesionRef.current===revisionSesion&&!cierreEnCursoRef.current;
+                        const publicar=(cargando,mensaje)=>{if(vigenteFicha())setEstadoConsultaFicha(prev=>({...prev,[clave]:{cargando,mensaje}}));};
                         publicar(true,'Consultando reconocimientos de '+j.nombre+'…');
                         try {
                           const vinculo=j.soloActa?resolverIdentidadJugador(j,plantilla,normalizarCategoria).jugador:j;
@@ -10892,6 +10939,7 @@ export default function App() {
                             const origen=j.actaOrigen||j;
                             const dorsal=String(origen.dorsal??j.dorsal??'').trim().replace(/^#/,'');
                             const revision=puedeGuardar?await recuperarEvidenciasJugador(resultadosFfcv,normalizarCategoria,j,{progreso:(n,total,reutilizadas)=>publicar(true,total?'Verificando actas pendientes: '+n+'/'+total+' · '+reutilizadas+' reutilizadas.':'Actas disponibles verificadas: '+reutilizadas+'. Guardando premios…')}):{evidencias:evidenciasPremios(resultadosFfcv,normalizarCategoria,j.categoria),consultadas:0,verificadas:0};
+                            if(!vigenteFicha())return;
                             publicar(true,'Guardando reconocimientos acreditados…');
                             const controladorFederativo=new AbortController();
                             const limiteFederativo=setTimeout(()=>controladorFederativo.abort(),20000);
@@ -10904,7 +10952,8 @@ export default function App() {
                             const golesFicha=golesActaPremios(j,datos.temporada);
                             const locales=hitosLocales(j,golesFicha,datos.temporada,nuevas,categoriaPremiosActa,datos.hitosDisponibles||[]);
                             const todas=[...nuevas,...locales];
-                            setMedallasDatos(prev=>({...integrarFicha(prev,j,todas,categoriaPremiosActa),uid:auth.currentUser?.uid}));
+                            if(!vigenteFicha())return;
+                            setMedallasDatos(prev=>({...integrarFicha(prev,j,todas,categoriaPremiosActa),uid:usuario.uid}));
                             const pendientes=todas.filter(m=>!m.premioPersistido).length;
                             publicar(false,(Number.isInteger(golesFicha)?'Goles en la ficha: '+golesFicha+'. ':'')+
                               'Reconocimientos disponibles: '+todas.length+'. '+(pendientes?(pendientes===1?'Un reconocimiento pendiente de guardar en Premios. ':pendientes+' pendientes de guardar en Premios. '):'')+
@@ -10917,7 +10966,7 @@ export default function App() {
                           if(gestionPremiosVisible){
                             if(actualizacionMedallasAutomaticaRef.current){publicar(false,'Hay otra actualización en curso. Inténtalo de nuevo cuando termine.');return;}
                             actualizacionMedallasAutomaticaRef.current=true;
-                            try{const objetivo={...vinculo,actaOrigen:j.actaOrigen||(j.soloActa?j:undefined)};const revision=await recuperarEvidenciasJugador(resultadosFfcv,normalizarCategoria,objetivo,{progreso:(n,total,reutilizadas)=>publicar(true,total?'Verificando actas pendientes: '+n+'/'+total+' · '+reutilizadas+' reutilizadas.':'Actas disponibles verificadas: '+reutilizadas+'. Guardando premios…')});const resultado=await actualizarLogrosAutomaticos({jugador:objetivo,evidencias:revision.evidencias});publicar(false,resultado||'Consulta finalizada. Revisa los reconocimientos de esta ficha.');}finally{actualizacionMedallasAutomaticaRef.current=false;}
+                            try{const objetivo={...vinculo,actaOrigen:j.actaOrigen||(j.soloActa?j:undefined)};const revision=await recuperarEvidenciasJugador(resultadosFfcv,normalizarCategoria,objetivo,{progreso:(n,total,reutilizadas)=>publicar(true,total?'Verificando actas pendientes: '+n+'/'+total+' · '+reutilizadas+' reutilizadas.':'Actas disponibles verificadas: '+reutilizadas+'. Guardando premios…')});if(!vigenteFicha())return;const resultado=await actualizarLogrosAutomaticos({jugador:objetivo,evidencias:revision.evidencias});publicar(false,resultado||'Consulta finalizada. Revisa los reconocimientos de esta ficha.');}finally{actualizacionMedallasAutomaticaRef.current=false;}
                           }else{
                             const jugadorId=String(vinculo.id||'').trim();
                             if(!/^[a-zA-Z0-9_-]{1,180}$/.test(jugadorId))throw new Error('Ficha pendiente de vinculación.');
@@ -10934,11 +10983,12 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
                               for(const m of premiosValidos)mapa.set(JSON.stringify([jugadorId,String(m.id)]),m);
                               return [...mapa.values()];
                             };
-                            setMedallasDatos(prev=>({...prev,registros:fusionar(prev.registros,datos.registros),automaticas:fusionar(prev.automaticas,datos.automaticas)}));
+                            if(!vigenteFicha())return;
+                            setMedallasDatos(prev=>({...prev,uid:usuario.uid,registros:fusionar(prev.registros,datos.registros),automaticas:fusionar(prev.automaticas,datos.automaticas)}));
                             const desgloseConsulta=[['Acceso',datos.duracionAccesoMs],['Premios',datos.duracionLecturaPremiosMs],['Plantilla histórica',datos.duracionVinculoHistoricoMs]].filter(([,ms])=>Number.isFinite(ms)&&ms>=0).map(([nombre,ms])=>nombre+': '+(ms/1000).toFixed(2)+' s.').join(' ');
                             publicar(false,'Reconocimientos guardados del jugador consultados. Tiempo total de consulta: '+((Date.now()-inicioConsulta)/1000).toFixed(2)+' s.'+(Number.isFinite(datos.duracionMs)?' Servidor: '+(datos.duracionMs/1000).toFixed(2)+' s.':'')+(desgloseConsulta?' '+desgloseConsulta:''));
                           }
-                        }catch(error){publicar(false,error?.message||'Error al consultar reconocimientos.');}
+                        }catch(error){publicar(false,error?.message||'Error al consultar reconocimientos.');}finally{if(consultasFichaPremiosRef.current.get(clave)===consulta)consultasFichaPremiosRef.current.delete(clave);}
                       }}>{estadoConsultaFicha[String(j.id)]?.cargando?'Consultando…':'Actualizar medallas y reconocimientos'}</button>{estadoConsultaFicha[String(j.id)]?.mensaje&&<p role="status" aria-live="polite">{estadoConsultaFicha[String(j.id)].mensaje}</p>}
                       {(() => {
                         const registros=[...(medallasDatos.registros||[]),...(medallasDatos.automaticas||[])].filter(Boolean).sort((a,b)=>Number(Boolean(a.soloLectura)&&a.premioPersistido!==true)-Number(Boolean(b.soloLectura)&&b.premioPersistido!==true));
@@ -14303,6 +14353,13 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               <button type="button" className="premios-menu-accion" onClick={()=>abrirVistaPremios('inicio')}>← Volver a Hall of Fame</button>
               <h3 style={{color:'#f4d36a',background:'#132744',borderRadius:8,padding:'6px 8px',margin:'4px 0',textAlign:'center',overflowWrap:'anywhere'}}>{titulosVistaPremios[vistaPremios]}</h3>
             </div>}
+            {premiosRequierenDatos&&<div className="card premios-no-print" style={{marginTop:10,padding:12,display:'grid',gap:8,border:'1px solid #caaa35'}}>
+              <button type="button" className="btn-rsvp premios-boton-actualizar" onClick={()=>cargarMedallasClub(proyectarPremiosClub,true)} disabled={medallasCargando||guardandoMedalla}>{medallasCargando?'Consultando premios…':'Actualizar reconocimientos guardados'}</button>
+              <small role="status">{medallasCargando?'Cargando datos sin modificar los premios.':ultimaLecturaPremios?'Última consulta: '+new Date(ultimaLecturaPremios).toLocaleString('es-ES'):'Todavía no se ha completado una consulta.'}</small>
+              {vistaPremios!=='premios-gestion'&&medallasError&&<p role="status" style={{margin:0}}>{medallasError}</p>}
+              {['premios-reconocimientos','premios-distinciones','premios-salon'].includes(vistaPremios)&&<><label htmlFor="buscar-premios">Buscar {vistaPremios==='premios-salon'?'jugador/a':'jugador/a o reconocimiento'}</label><input id="buscar-premios" type="search" value={busquedaPremios} onChange={e=>setBusquedaPremios(e.target.value)} placeholder="Nombre, dorsal o categoría" style={{width:'100%',minHeight:44,boxSizing:'border-box',borderRadius:8,padding:9}}/>{busquedaPremios&&<button type="button" className="btn-rsvp" onClick={()=>setBusquedaPremios('')}>Limpiar búsqueda</button>}</>}
+              {vistaPremios==='premios-reconocimientos'&&premiosSeleccionados.length!==premiosConfirmadosSeleccionados.length&&<small>Hay {premiosSeleccionados.length-premiosConfirmadosSeleccionados.length} reconocimiento(s) pendientes de guardar. Se muestran en la galería, pero no cuentan en las estadísticas oficiales.</small>}
+            </div>}
             {vistaPremios==='premios-gestion' && gestionPremiosVisible && <div className="premios-no-print" style={{margin:'10px 0 14px',display:'grid',gap:8}}>
               <button type="button" className="btn-primary medallas-conceder-accion" aria-expanded={mostrarFormularioMedalla} aria-controls={mostrarFormularioMedalla?'gestion-conceder-medalla':undefined} onClick={()=>setMostrarFormularioMedalla(v=>!v)} style={{width:'100%',minHeight:44,display:'flex',alignItems:'center',justifyContent:'center',gap:8}}>
                 <Award size={18} aria-hidden="true"/> {mostrarFormularioMedalla?'Cerrar formulario':'Conceder medalla'}
@@ -14398,9 +14455,9 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 </div>
                 <span className="premios-texto-dorado" style={{color:'#f4d36a',fontWeight:900,fontSize:13}}>{medallasDatos.salonFama.length} históricos</span>
               </div>
-              {medallasDatos.salonFama.length ? (
+              {medallasDatos.salonFama.filter(coincideBusquedaPremios).length ? (
                 <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 210px),1fr))',gap:9,marginTop:13}}>
-                  {medallasDatos.salonFama.map(j=>{
+                  {medallasDatos.salonFama.filter(coincideBusquedaPremios).map(j=>{
                     const premios = (Array.isArray(j.reconocimientos) ? j.reconocimientos : []).filter(p=>p&&!p.archivado&&!p.retirado&&!p.privado&&p.visible!==false);
                     const fichaHistorica=resolverIdentidadJugador(j,plantilla,normalizarCategoria).jugador;
                     return <article key={j.jugadorId} className="altamira-salon-fama-ficha" onClick={abrirFichaDesdeTarjeta} style={{background:'rgba(255,255,255,.97)',color:'#111827',borderRadius:11,padding:12,border:'1px solid rgba(202,170,53,.65)',minWidth:0}}>
@@ -14440,17 +14497,13 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     </article>;
                   })}
                 </div>
-              ) : <p style={{fontSize:12,color:'#e2e8f0',margin:'12px 0 0'}}>Todavía no hay bajas históricas registradas para mostrar. Cuando existan registros reales, aparecerán aquí con sus reconocimientos vinculados.</p>}
+              ) : <p style={{fontSize:12,color:'#e2e8f0',margin:'12px 0 0'}}>{busquedaPremios?'No hay jugadores históricos que coincidan con la búsqueda.':'Todavía no hay bajas históricas registradas para mostrar.'}</p>}
             </section>
 
 </>}
 {vistaPremios==='premios-reconocimientos' && <>
             {(() => {
-              const premiosActivos = [...(medallasDatos.registros||[]), ...(medallasDatos.automaticas||[])].filter(m =>
-                m && !m.archivado && !m.retirado && !m.privado && m.visible!==false && typeof m.medallaId==='string' && m.medallaId.trim() &&
-                (medallasTemporada==='todas' || String(m.temporada||'')===medallasDatos.temporadaActual) &&
-                (medallasCategoria==='todo' || normalizarCategoria(m.categoria)===normalizarCategoria(medallasCategoria))
-              );
+              const premiosActivos = premiosConfirmadosSeleccionados;
               const familias = new Map();
               const tipos = new Map();
               const jugadores = new Map();
@@ -14459,10 +14512,9 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 const info = CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId) || {nombre:m.titulo||'Reconocimiento',familia:'Especial'};
                 familias.set(info.familia,(familias.get(info.familia)||0)+1);
                 tipos.set(info.nombre,(tipos.get(info.nombre)||0)+1);
-                const vinculado=vincularPremioParaVista(m);
-                const key=String(vinculado.playerKey||vinculado.jugadorId||JSON.stringify([normalizarCategoria(m.categoria),normalizarDorsal(m.dorsal),tokensIdentidad(m.jugadorNombre||m.nombre).sort()]));
+                const key=claveRankingPremios(m);
                 if(key) {
-                  const actual=jugadores.get(key)||{nombre:m.jugadorNombre||m.nombre||'Jugador/a',categoria:m.categoria||'',total:0};
+                  const actual=jugadores.get(key)||{key,nombre:m.jugadorNombre||m.nombre||'Jugador/a',categoria:m.categoria||'',total:0};
                   actual.total+=1;
                   jugadores.set(key,actual);
                 }
@@ -14498,7 +14550,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   {([...jugadores.values()].sort((x,y)=>y.total-x.total||x.nombre.localeCompare(y.nombre,'es')).slice(0,8)).map(j=>{
                     const nivel=nivelColeccion(j.total);
                     const progreso=nivel.siguiente?Math.min(100,Math.round(j.total/nivel.siguiente*100)):100;
-                    return <div key={j.nombre+'-'+j.categoria} style={{marginTop:8}}>
+                    return <div key={j.key} style={{marginTop:8}}>
                       <div style={{display:'flex',justifyContent:'space-between',gap:8,fontSize:11}}><strong>{j.nombre}</strong><span style={{color:nivel.color,fontWeight:900}}>{nivel.nombre} · {j.total}</span></div>
                       <div style={{height:6,background:'#e2e8f0',borderRadius:8,overflow:'hidden',marginTop:4}}><div style={{height:'100%',width:progreso+'%',background:'linear-gradient(90deg, #ef4444 0%, #f97316 25%, #facc15 50%, #a3e635 75%, #22c55e 100%)',backgroundSize:progreso>0?(10000/progreso)+'% 100%':'100% 100%',backgroundRepeat:'no-repeat',borderRadius:8}}/></div>
                     </div>;
@@ -14518,7 +14570,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             })()}
 
 </>}
-            {premiosRequierenDatos && vistaPremios!=='premios-gestion' && medallasError && <p role="status" style={{color:'#000000',background:'#ffffff',border:'1px solid rgba(202,170,53,.45)',borderRadius:9,padding:'9px 11px',fontWeight:700,marginTop:10}}>{medallasError}</p>}
+
 {['premios-fichas','premios-reconocimientos','premios-gala','premios-gestion'].includes(vistaPremios) && <>
             <div id="premios-fichas" data-hall-destino tabIndex={-1}>
               {vistaPremios==='premios-fichas'&&jugadorDiplomasSeleccionado&&<div><p>Diplomas de {jugadorDiplomasSeleccionado.nombre}</p><button type="button" className="btn-rsvp" onClick={()=>setJugadorDiplomasSeleccionado(null)}>Ver todos los jugadores</button></div>}
@@ -14532,8 +14584,8 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 partidosPremios={partidosEstadisticos}
                 obtenerActaPremio={obtenerActaRespaldoPorCategoria}
                 detallesGolesPremios={golesPorJugadorHistorial.detallesTemporada}
-                registros={(medallasDatos.registros || []).map(vincularPremioParaVista).filter(m=>vistaPremios!=='premios-fichas'||!jugadorDiplomasSeleccionado||(jugadorDiplomasSeleccionado.id&&String(m.jugadorId||'')===jugadorDiplomasSeleccionado.id&&normalizarCategoria(m.categoria)===normalizarCategoria(jugadorDiplomasSeleccionado.categoria)))}
-                automaticas={(medallasDatos.automaticas || []).filter(m=>m.premioPersistido!==false).map(vincularPremioParaVista).filter(m=>vistaPremios!=='premios-fichas'||!jugadorDiplomasSeleccionado||(jugadorDiplomasSeleccionado.id&&String(m.jugadorId||'')===jugadorDiplomasSeleccionado.id&&normalizarCategoria(m.categoria)===normalizarCategoria(jugadorDiplomasSeleccionado.categoria)))}
+                registros={(medallasDatos.registros || []).filter(m=>premioConfirmadoVista(m)||(vistaPremios==='premios-gestion'&&gestionPremiosVisible&&m?.archivado)).filter(m=>vistaPremios!=='premios-reconocimientos'||coincideBusquedaPremios(m)).map(vincularPremioParaVista).filter(m=>vistaPremios!=='premios-fichas'||!jugadorDiplomasSeleccionado||(jugadorDiplomasSeleccionado.id&&String(m.jugadorId||'')===jugadorDiplomasSeleccionado.id&&normalizarCategoria(m.categoria)===normalizarCategoria(jugadorDiplomasSeleccionado.categoria)))}
+                automaticas={(medallasDatos.automaticas || []).filter(m=>premioConfirmadoVista(m)||(vistaPremios==='premios-gestion'&&gestionPremiosVisible&&m?.archivado)).filter(m=>vistaPremios!=='premios-reconocimientos'||coincideBusquedaPremios(m)).map(vincularPremioParaVista).filter(m=>vistaPremios!=='premios-fichas'||!jugadorDiplomasSeleccionado||(jugadorDiplomasSeleccionado.id&&String(m.jugadorId||'')===jugadorDiplomasSeleccionado.id&&normalizarCategoria(m.categoria)===normalizarCategoria(jugadorDiplomasSeleccionado.categoria)))}
                 temporadaActual={medallasDatos.temporadaActual}
                 categoria={medallasCategoria}
                 temporada={medallasTemporada}
@@ -14546,20 +14598,15 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             <div id="premios-reconocimientos" data-hall-destino tabIndex={-1} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginTop:12}}>
               <strong style={{color:'#ffffff'}}>Reconocimientos por jugador/a</strong>
               <div style={{display:'flex',gap:7,flexWrap:'wrap'}}>
-                <button type="button" className="btn-rsvp premios-boton-actualizar" onClick={()=>cargarMedallasClub(proyectarPremiosClub)} disabled={medallasCargando}>{medallasCargando?'Actualizando…':'Actualizar'}</button>
                 {vistaPremios!=='premios-gestion'&&['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId || '')) && <button type="button" className="btn-rsvp premios-boton-actualizar" onClick={()=>actualizarLogrosAutomaticos()} disabled={guardandoMedalla}>{guardandoMedalla?'Calculando logros…':'Actualizar logros automáticos'}</button>}
               </div>
             </div>
             {medallasCargando && <p className="info-card-sub">Cargando reconocimientos del club…</p>}
             {!medallasCargando && (() => {
-              const lista = [...(medallasDatos.registros||[]), ...(medallasDatos.automaticas||[])].filter(m=>!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false).filter(m=>
-                (medallasTemporada==='todas' || String(m.temporada||'')===medallasDatos.temporadaActual) &&
-                (medallasCategoria==='todo' || normalizarCategoria(m.categoria)===normalizarCategoria(medallasCategoria))
-              );
+              const lista = premiosConfirmadosSeleccionados;
               const ranking = new Map();
               lista.forEach(m=>{
-                const asociado=vincularPremioParaVista(m);
-                    const key=String(asociado.playerKey||asociado.jugadorId||m.nombre||m.jugadorNombre||'');
+                const key=claveRankingPremios(m);
                 if(!key)return;
                 const actual=ranking.get(key)||{key,nombre:m.jugadorNombre||m.nombre||'Jugador/a',categoria:m.categoria||'',total:0,medallas:[]};
                 actual.total+=1;actual.medallas.push(m);ranking.set(key,actual);
@@ -14637,7 +14684,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               <p style={{fontSize:11,color:'#e2e8f0',margin:'5px 0 10px'}}>Reconocimientos especiales para cerrar cada temporada. Se conceden manualmente por el cuerpo técnico, con motivo y temporada guardados.</p>
               {(() => {
                 const ids=['mejor-jugador-temporada','mejor-portero-temporada','revelacion-temporada','jugador-regular','mejor-companero','superacion','progreso-temporada'];
-                const premios=[...(medallasDatos.registros||[]),...(medallasDatos.automaticas||[])].filter(m=>!m.archivado&&ids.includes(m.medallaId)&&(medallasTemporada==='todas'||String(m.temporada||'')===medallasDatos.temporadaActual)&&(medallasCategoria==='todo'||normalizarCategoria(m.categoria)===normalizarCategoria(medallasCategoria))).sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')));
+                const premios=premiosConfirmadosSeleccionados.filter(m=>ids.includes(m.medallaId)).sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')));
                 return premios.length ? <div style={{display:'grid',gap:7}}>{premios.map(m=>{const info=CATALOGO_MEDALLAS.find(x=>x.id===m.medallaId)||{nombre:'Distinción',icono:'🏅'};return <div key={m.id} style={{display:'flex',gap:8,alignItems:'center',background:'rgba(255,255,255,.1)',padding:8,borderRadius:9}}><span style={{fontSize:22}}>{info.icono}</span><div style={{minWidth:0,flex:1}}><strong style={{fontSize:12,color:'#fff'}}>{info.nombre}</strong><span style={{display:'block',fontSize:10,color:'#e2e8f0'}}>{m.jugadorNombre||m.nombre||'Jugador/a'} · {m.temporada||'Temporada no indicada'}</span></div></div>;})}</div> : <p style={{fontSize:11,color:'#e2e8f0',margin:0}}>Aún no hay distinciones de temporada concedidas en esta selección.</p>;
               })()}
             </section>
@@ -14651,13 +14698,10 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
  return response.json();
 }}/>}
 <h3 style={{color:'#ffffff',margin:'18px 0 9px'}}>Galería de reconocimientos</h3>
-            <EstrellasSemana premios={[...(medallasDatos.registros||[]), ...(medallasDatos.automaticas||[])].filter(m=>(medallasTemporada==='todas'||String(m.temporada||'')===medallasDatos.temporadaActual)&&(medallasCategoria==='todo'||normalizarCategoria(m.categoria)===normalizarCategoria(medallasCategoria)))} catalogo={CATALOGO_MEDALLAS}/>
-<ReconocimientosColectivos premios={[...(medallasDatos.registros||[]), ...(medallasDatos.automaticas||[])].filter(m=>(medallasTemporada==='todas'||String(m.temporada||'')===medallasDatos.temporadaActual)&&(medallasCategoria==='todo'||normalizarCategoria(m.categoria)===normalizarCategoria(medallasCategoria)))}/>
+            <EstrellasSemana premios={premiosConfirmadosSeleccionados} catalogo={CATALOGO_MEDALLAS}/>
+<ReconocimientosColectivos premios={premiosConfirmadosSeleccionados}/>
             {(() => {
-              const lista = [...(medallasDatos.registros||[]), ...(medallasDatos.automaticas||[])].filter(m=>!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false).filter(m=>
-                (medallasTemporada==='todas' || String(m.temporada||'')===medallasDatos.temporadaActual) &&
-                (medallasCategoria==='todo' || normalizarCategoria(m.categoria)===normalizarCategoria(medallasCategoria))
-              ).sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')));
+              const lista = [...premiosSeleccionados].sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||'')));
               return lista.length ? (
                 <div className="medallas-galeria-grid" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 145px),1fr))',gridAutoRows:'auto',alignItems:'stretch',gap:9}}>
                   {lista.map(m=>{
@@ -14676,7 +14720,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       <div className="medallas-galeria-texto medallas-galeria-categoria" style={{textAlign:'center',fontSize:10,marginTop:3}}>{m.categoria} · {m.temporada}</div>
                       {['debut','primer-partido'].includes(m.medallaId)&&m.fechaPartido&&<div className="medallas-galeria-texto" style={{textAlign:'center',fontSize:12,lineHeight:1.4,marginTop:4}}><strong>{String(m.fechaPartido).split('T')[0].split('-').reverse().join('/')}</strong>{m.rival&&<div>Contra: {m.rival}</div>}</div>}
                       {m.motivo && <p className="medallas-galeria-texto medallas-galeria-motivo" style={{fontSize:11,margin:'8px 0',textAlign:'center'}}>{String(m.motivo).replace(/(\bJornada\s+\d+)(?=\p{L})/gu,'$1\n').replace(/\s+-\s+(?=(?:Dorsal:|Posición en la alineación:|Titular\b|Suplente\b|⚽))/gu,'\n')}</p>}
-                      <div className="medallas-galeria-texto medallas-galeria-concesion" style={{fontSize:10,textAlign:'center'}}>{m.soloLectura&&m.premioPersistido===false?'Pendiente de guardar':m.origen==='automatico'?'Conseguida automáticamente':'Concedida por '+(m.concedidoPor||'Entrenador/Directiva')}</div>
+                      <div className="medallas-galeria-texto medallas-galeria-concesion" style={{fontSize:10,textAlign:'center'}}>{m.premioPersistido===false?'Pendiente de guardar':m.origen==='automatico'?'Conseguida automáticamente':'Concedida por '+(m.concedidoPor||'Entrenador/Directiva')}</div>
                       {m.origen!=='automatico' && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && <button type="button" className="btn-danger medallas-galeria-retirar" style={{width:'100%',marginTop:'auto',paddingTop:8,display:'flex',alignItems:'center',justifyContent:'center',textAlign:'center',flexShrink:0}} onClick={()=>revocarMedallaManual(m)}>Retirar</button>}
                     </article>;
                   })}
