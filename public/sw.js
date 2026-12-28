@@ -7,7 +7,7 @@ function solicitudCacheable(request,url){
  return ESTATICO.test(url.pathname)&&["script","style","font"].includes(request.destination)||["/manifest.json","/escudo.png"].includes(url.pathname);
 }
 function respuestaCacheable(response){
- return response?.status===200&&!response.redirected&&response.type!=="opaque"&&!/(?:private|no-store)/i.test(response.headers.get("cache-control")||"")&&!response.headers.has("set-cookie");
+ return response?.status===200&&!response.redirected&&response.type!=="opaque"&&!/(?:private|no-store|no-cache)/i.test(response.headers.get("cache-control")||"")&&!response.headers.has("set-cookie")&&!/(?:^|,)\s*\*\s*(?:,|$)/.test(response.headers.get("vary")||"");
 }
 function tipoEstaticoCorrecto(url,response){
  const tipo=(response.headers.get("content-type")||"").toLowerCase();
