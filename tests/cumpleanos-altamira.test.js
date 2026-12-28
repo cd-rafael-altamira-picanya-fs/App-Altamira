@@ -19,3 +19,5 @@ test('clave diaria separada por usuario', () => {
  assert.notEqual(claveFelicitacionAltamira('a', ahora), claveFelicitacionAltamira('b', ahora));
  assert.equal(claveFelicitacionAltamira('a', ahora), 'altamira:cumpleanos:a:2026-12-28');
 });
+
+test('cambio de día en horario de verano',()=>assert.equal(fechaLocalAltamira(new Date('2026-07-01T22:01:00Z')),'2026-07-02'));
