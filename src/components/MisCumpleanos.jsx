@@ -1,6 +1,17 @@
 import React,{useState} from 'react';
 export default function MisCumpleanos({usuario,perfil}){
  const [datos,setDatos]=useState(null),[cargando,setCargando]=useState(false),[error,setError]=useState('');
+ const [agradecidos,setAgradecidos]=useState({});
+ async function agradecer(dia){
+  if(agradecidos[dia])return;
+  setAgradecidos(p=>({...p,[dia]:'Enviando…'}));
+  try{
+   const token=await usuario.getIdToken();
+   const r=await fetch('/api/historial-jugadores',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'agradecer-cumpleanos',perfilId:String(perfil.id),dia})});
+   const d=await r.json();if(!r.ok||!d.ok)throw Error();
+   setAgradecidos(p=>({...p,[dia]:'¡Agradecimiento guardado!'}));
+  }catch{setAgradecidos(p=>({...p,[dia]:''}));setError('No se pudo guardar el agradecimiento.');}
+ }
  async function cargar(cursor){
   if(!usuario||!perfil?.id||cargando)return;
   setCargando(true);setError('');
@@ -16,6 +27,6 @@ export default function MisCumpleanos({usuario,perfil}){
  {error&&<p role="alert">{error}</p>}
  {datos?.cumpleanos?.length===0&&<p>Aún no tienes felicitaciones.</p>}
  {datos?.limiteAlcanzado&&<button type="button" className="btn-rsvp" disabled={cargando} onClick={()=>cargar(datos.nextCursor)}>Cargar más felicitaciones</button>}
- {datos?.cumpleanos?.map(g=><article key={g.dia}><h4>{g.dia.slice(0,4)} · {g.total} felicitaciones</h4><button type="button" className="btn-rsvp" onClick={()=>{const mensaje='¡Muchas gracias, familia Altamira, por todas vuestras felicitaciones! 💙💛';window.open('https://wa.me/?text='+encodeURIComponent(mensaje),'_blank','noopener,noreferrer');}}>Compartir agradecimiento por WhatsApp</button><p>{Object.entries(g.reacciones).map(([r,n])=>r+' '+n).join(' · ')}</p>{g.mensajes.map((m,i)=><p key={i}>{m.reaccion} {m.mensaje}</p>)}</article>)}
+ {datos?.cumpleanos?.map(g=><article key={g.dia}><h4>{g.dia.slice(0,4)} · {g.total} felicitaciones</h4><button type="button" className="btn-primary" disabled={!!agradecidos[g.dia]} onClick={()=>agradecer(g.dia)}>{agradecidos[g.dia]||'Agradecer a todos'}</button><button type="button" className="btn-rsvp" onClick={()=>{const mensaje='¡Muchas gracias, familia Altamira, por todas vuestras felicitaciones! 💙💛';window.open('https://wa.me/?text='+encodeURIComponent(mensaje),'_blank','noopener,noreferrer');}}>Compartir agradecimiento por WhatsApp</button><p>{Object.entries(g.reacciones).map(([r,n])=>r+' '+n).join(' · ')}</p>{g.mensajes.map((m,i)=><p key={i}>{m.reaccion} {m.mensaje}</p>)}</article>)}
  </section>;
 }
