@@ -4,13 +4,14 @@ import {enviarFelicitacionAltamira} from '../utils/enviarFelicitacionAltamira.js
 export default function CumpleanosCompaneros({usuario,perfil}){
  const [lista,setLista]=useState(null),[error,setError]=useState(''),[cargando,setCargando]=useState(false);
  const [avisos,setAvisos]=useState([]);
- const revision=useRef(0);
+ const revision=useRef(0),consultaActiva=useRef(false);
  const id=String(perfil?.id||'');
- useEffect(()=>{revision.current++;setLista(null);setAvisos([]);setError('');setCargando(false);return ()=>{revision.current++;};},[id,usuario?.uid]);
+ useEffect(()=>{revision.current++;consultaActiva.current=false;setLista(null);setAvisos([]);setError('');setCargando(false);return ()=>{revision.current++;};},[id,usuario?.uid]);
  async function consultar(){
-  if(!usuario||!id||cargando)return;
+  if(!usuario||!id||cargando||consultaActiva.current)return;
+  consultaActiva.current=true;
   const actual=++revision.current;
-  setCargando(true);setError('');setAvisos([]);
+  setCargando(true);setError('');setAvisos([]);setLista(null);
   try{
    const token=await usuario.getIdToken();
    const res=await fetch('/api/historial-jugadores?'+new URLSearchParams({tipo:'cumpleanos-visibles',perfilId:id}),{cache:'no-store',headers:{Authorization:'Bearer '+token}});
@@ -20,9 +21,9 @@ export default function CumpleanosCompaneros({usuario,perfil}){
    setLista(d.cumpleanos.filter(p=>p.id!==id));
    try{
     const a=await fetch('/api/historial-jugadores?'+new URLSearchParams({tipo:'avisos-cumpleanos',perfilId:id}),{cache:'no-store',headers:{Authorization:'Bearer '+token}});
-    const v=await a.json();if(actual===revision.current&&a.ok&&v.ok&&Array.isArray(v.avisos))setAvisos(v.avisos);
+    const v=await a.json();if(!a.ok||!v.ok||!Array.isArray(v.avisos))throw Error();if(actual===revision.current)setAvisos(v.avisos);
    }catch{if(actual===revision.current)setError('No se pudieron consultar los agradecimientos.');}
-  }catch{if(actual===revision.current)setError('No se pudieron consultar los cumpleaños.');}finally{if(actual===revision.current)setCargando(false);}
+  }catch{if(actual===revision.current)setError('No se pudieron consultar los cumpleaños.');}finally{if(actual===revision.current){consultaActiva.current=false;setCargando(false);}}
  }
  return <section className="card" style={{border:'1px solid #CAAA35',padding:16}}>
  <h3 style={{color:'#f4d36a'}}>🎂 Cumpleaños del club</h3>
