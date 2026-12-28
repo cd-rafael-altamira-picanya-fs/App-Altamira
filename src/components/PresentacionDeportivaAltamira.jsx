@@ -18,7 +18,7 @@ export function NavegacionMovilAltamira({tab,onAbrir,oculta=false}){
     return()=>{document.removeEventListener('pointerdown',fuera);document.removeEventListener('keydown',tecla);};
   },[abierto]);
   const abrir=id=>{setAbierto(false);onAbrir(id);};
-  const boton=([id,texto,Icono])=><button type="button" className={'altamira-nav-movil-btn'+(tab===id?' actual':'')} key={id} aria-current={tab===id?'page':undefined} onClick={()=>abrir(id)}><Icono size={21} aria-hidden="true"/><span>{texto}</span></button>;
+  const boton=([id,texto,Icono])=><button type="button" className={'altamira-nav-movil-btn'+(tab===id?' actual':'')} key={id} style={id==='cumpleanos'?{gridColumn:'1 / -1',width:'100%',maxWidth:'none'}:undefined} aria-current={tab===id?'page':undefined} onClick={()=>abrir(id)}><Icono size={21} aria-hidden="true"/><span>{texto}</span></button>;
   if(oculta)return null;
   return <nav className="altamira-nav-movil" aria-label="Navegación móvil" ref={nav}>
     {abierto&&<div className="altamira-nav-movil-extra" id="altamira-nav-extra" aria-label="Más secciones">{secundarios.map(boton)}</div>}
