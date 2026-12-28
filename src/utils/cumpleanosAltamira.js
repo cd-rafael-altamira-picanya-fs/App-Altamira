@@ -1,4 +1,6 @@
 // Cumpleaños Altamira: lógica pura, sin escrituras ni consultas externas.
+import { nacimientoValido } from '../fecha-altamira.js';
+
 export function fechaLocalAltamira(ahora = new Date()) {
   const partes = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(ahora);
   const valor = tipo => partes.find(p => p.type === tipo)?.value;
@@ -18,7 +20,7 @@ export function normalizarNacimiento(valor) {
 export function esCumpleanosAltamira(nacimiento, ahora = new Date()) {
   const fecha = normalizarNacimiento(nacimiento);
   const hoy = fechaLocalAltamira(ahora);
-  return Boolean(fecha && fecha <= hoy && fecha.slice(5) === hoy.slice(5));
+  return Boolean(fecha && nacimientoValido(fecha, ahora) && fecha.slice(5) === hoy.slice(5));
 }
 
 export function claveFelicitacionAltamira(uid, ahora = new Date()) {
