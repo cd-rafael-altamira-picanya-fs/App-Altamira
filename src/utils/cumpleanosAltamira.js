@@ -30,3 +30,10 @@ export function esCumpleanosAltamira(nacimiento, ahora = new Date()) {
 export function claveFelicitacionAltamira(uid, ahora = new Date()) {
   return `altamira:cumpleanos:${encodeURIComponent(String(uid))}:${fechaLocalAltamira(ahora)}`;
 }
+
+export function plazoAgradecimientoCumpleanos(dia,ahora=new Date()){
+ if(normalizarNacimiento(dia)!==dia||typeof dia!=='string')return false;
+ const hoy=fechaLocalAltamira(ahora);
+ const anterior=new Date(hoy+'T00:00:00Z');anterior.setUTCDate(anterior.getUTCDate()-1);
+ return dia===hoy||dia===anterior.toISOString().slice(0,10);
+}

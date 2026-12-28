@@ -32,3 +32,8 @@ test('cumpleaños bisiesto en año bisiesto',()=>assert.equal(esCumpleanosAltami
 test('nacidos el 29 de febrero celebran el 28 en años no bisiestos',()=>assert.equal(esCumpleanosAltamira('2000-02-29',new Date('2027-02-28T12:00:00Z')),true));
 test('en año bisiesto no se adelanta la felicitación',()=>assert.equal(esCumpleanosAltamira('2000-02-29',new Date('2028-02-28T12:00:00Z')),false));
 test('no se repite la felicitación el 1 de marzo',()=>assert.equal(esCumpleanosAltamira('2000-02-29',new Date('2027-03-01T12:00:00Z')),false));
+
+import {plazoAgradecimientoCumpleanos} from '../src/utils/cumpleanosAltamira.js';
+import {test as pruebaPlazo} from 'node:test';
+import assertPlazo from 'node:assert/strict';
+pruebaPlazo('agradecimientos abiertos durante cumpleaños y día siguiente en Madrid',()=>{const ahora=new Date('2027-01-01T22:59:59Z');assertPlazo.equal(plazoAgradecimientoCumpleanos('2026-12-31',ahora),true);assertPlazo.equal(plazoAgradecimientoCumpleanos('2027-01-01',ahora),true);assertPlazo.equal(plazoAgradecimientoCumpleanos('2026-12-31',new Date('2027-01-01T23:00:00Z')),false);assertPlazo.equal(plazoAgradecimientoCumpleanos('2027-01-02',ahora),false);});

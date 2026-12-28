@@ -1,6 +1,9 @@
+import {plazoAgradecimientoCumpleanos} from '../utils/cumpleanosAltamira.js';
 import './CumpleanosPanel.css';
-import React,{useState,useRef} from 'react';
+import React,{useState,useRef,useEffect} from 'react';
 export default function MisCumpleanos({usuario,perfil,gestion=false,vista='recuerdos'}){
+ const [ahora,setAhora]=useState(()=>new Date());
+ useEffect(()=>{const actualizar=()=>setAhora(new Date());const timer=setInterval(actualizar,15000);window.addEventListener('focus',actualizar);return()=>{clearInterval(timer);window.removeEventListener('focus',actualizar);};},[]);
  const consultaActiva=useRef(false),enviosActivos=useRef(new Set());
  const [datos,setDatos]=useState(null),[cargando,setCargando]=useState(false),[error,setError]=useState('');
  const [agradecidos,setAgradecidos]=useState({});
@@ -8,7 +11,7 @@ export default function MisCumpleanos({usuario,perfil,gestion=false,vista='recue
  return fetch('/api/gestion-perfil-auth',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action,...extra})});
  }
  async function agradecer(dia){
-  if(!usuario||(!gestion&&!perfil?.id)||agradecidos[dia]||enviosActivos.current.has(dia))return;
+  if(!plazoAgradecimientoCumpleanos(dia)||!usuario||(!gestion&&!perfil?.id)||agradecidos[dia]||enviosActivos.current.has(dia))return;
   enviosActivos.current.add(dia);
   setError('');setAgradecidos(p=>({...p,[dia]:'Enviando…'}));
   try{
@@ -34,6 +37,6 @@ export default function MisCumpleanos({usuario,perfil,gestion=false,vista='recue
  {error&&<p role="alert">{error}</p>}
  {datos?.cumpleanos?.length===0&&<p>Aún no tienes felicitaciones.</p>}
  {datos?.limiteAlcanzado&&<button type="button" className="btn-rsvp" disabled={cargando} onClick={()=>cargar(datos.nextCursor)}>Cargar más felicitaciones</button>}
- {datos?.cumpleanos?.map(g=><article key={g.dia}><h4>{g.dia.slice(0,4)} · {g.total} felicitaciones</h4><button type="button" className="btn-primary" disabled={!!agradecidos[g.dia]} onClick={()=>agradecer(g.dia)}>{agradecidos[g.dia]||'Agradecer a todos'}</button><button type="button" className="btn-rsvp" onClick={()=>{const mensaje='¡Muchas gracias, familia Altamira, por todas vuestras felicitaciones! 💙💛';window.open('https://wa.me/?text='+encodeURIComponent(mensaje),'_blank','noopener,noreferrer');}}>Compartir agradecimiento por WhatsApp</button><p>{Object.entries(g.reacciones).map(([r,n])=>r+' '+n).join(' · ')}</p>{vista==='buzon'&&g.mensajes.map((m,i)=><p key={i}>{m.reaccion} {m.mensaje}</p>)}</article>)}
+ {datos?.cumpleanos?.map(g=><article key={g.dia}><h4>{g.dia.slice(0,4)} · {g.total} felicitaciones</h4>{plazoAgradecimientoCumpleanos(g.dia,ahora)?<button type="button" className="btn-primary" disabled={!!agradecidos[g.dia]} onClick={()=>agradecer(g.dia)}>{agradecidos[g.dia]||'Agradecer a todos'}</button>:<small>Plazo de agradecimiento finalizado.</small>}<button type="button" className="btn-rsvp" onClick={()=>{const mensaje='¡Muchas gracias, familia Altamira, por todas vuestras felicitaciones! 💙💛';window.open('https://wa.me/?text='+encodeURIComponent(mensaje),'_blank','noopener,noreferrer');}}>Compartir agradecimiento por WhatsApp</button><p>{Object.entries(g.reacciones).map(([r,n])=>r+' '+n).join(' · ')}</p>{vista==='buzon'&&g.mensajes.map((m,i)=><p key={i}>{m.reaccion} {m.mensaje}</p>)}</article>)}
  </section>;
 }
