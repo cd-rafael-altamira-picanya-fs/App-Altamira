@@ -60,6 +60,7 @@ function HerramientasEntrenador({categoriasPermitidas=[],onPendiente,onOcupado})
    setDatos(prev=>({...prev,[categoria]:recibido}));
    setRevision(data.revision);
   }).catch(error=>{if(vigente)setMensaje(error.message);});}
+  else{setRevision(null);setPendiente(false);setMensaje('');}
   return ()=>{vigente=false;};
  },[categoria,intentoCarga]);
  async function guardar(){
