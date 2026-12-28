@@ -18,7 +18,7 @@ export default function MisCumpleanos({usuario,perfil}){
   try{
    const token=await usuario.getIdToken();
    const r=await fetch('/api/historial-jugadores?'+new URLSearchParams({tipo:'mis-cumpleanos',perfilId:String(perfil.id),...(cursor?{cursor}:{})}),{cache:'no-store',headers:{Authorization:'Bearer '+token}});
-   const d=await r.json();if(!r.ok||!d.ok)throw Error();setDatos(prev=>{if(!cursor||!prev)return d;const grupos=new Map(prev.cumpleanos.map(g=>[g.dia,g]));for(const g of d.cumpleanos){const p=grupos.get(g.dia);grupos.set(g.dia,p?{...g,total:p.total+g.total,mensajes:[...p.mensajes,...g.mensajes],reacciones:Object.fromEntries(Object.keys(g.reacciones).map(k=>[k,(p.reacciones[k]||0)+g.reacciones[k]]))}:g);}return {...d,cumpleanos:[...grupos.values()].sort((a,b)=>b.dia.localeCompare(a.dia))};});
+   const d=await r.json();if(!r.ok||!d.ok)throw Error();setDatos(prev=>{if(!cursor||!prev)return d;const grupos=new Map(prev.cumpleanos.map(g=>[g.dia,g]));for(const g of d.cumpleanos){const p=grupos.get(g.dia);grupos.set(g.dia,p?{...g,total:p.total+g.total,mensajes:[...p.mensajes,...g.mensajes],reacciones:Object.fromEntries([...new Set([...Object.keys(p.reacciones),...Object.keys(g.reacciones)])].map(k=>[k,(p.reacciones[k]||0)+(g.reacciones[k]||0)]))}:g);}return {...d,cumpleanos:[...grupos.values()].sort((a,b)=>b.dia.localeCompare(a.dia))};});
   }catch{setError('No se pudo consultar el historial.');}finally{setCargando(false);}
  }
  return <section className="card" style={{border:'1px solid #CAAA35',padding:16}}>
