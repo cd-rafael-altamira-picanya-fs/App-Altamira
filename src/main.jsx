@@ -116,9 +116,11 @@ class AppErrorBoundary extends React.Component {
 }
 
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
+  const registrarSW = () => {
     navigator.serviceWorker.register("/sw.js",{updateViaCache:"none"}).then(registration=>registration.update()).catch(() => {});
-  });
+  };
+  if(document.readyState==="complete") registrarSW();
+  else window.addEventListener("load", registrarSW, {once:true});
 }
 
 ReactDOM.createRoot(document.getElementById("root")).render(
