@@ -1,0 +1,20 @@
+import React,{useState} from 'react';
+export default function ConsentimientoCumpleanos({usuario,perfil}){
+ const [estado,setEstado]=useState(''),[ocupado,setOcupado]=useState(false);
+ async function guardar(acepta){
+  if(ocupado||!usuario||!perfil?.id)return;
+  setOcupado(true);setEstado('');
+  try{
+   const token=await usuario.getIdToken();
+   const res=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'consentimiento-cumpleanos',perfilId:String(perfil.id),acepta})});
+   if(!res.ok){setEstado('No se pudo guardar. Para menores se requiere autorización del representante legal.');return;}
+   setEstado(acepta?'Cumpleaños compartido con el club.':'Cumpleaños privado.');
+  }catch{setEstado('No se pudo guardar. Inténtalo de nuevo.');}finally{setOcupado(false);}
+ }
+ return <section className="card" style={{border:'1px solid #CAAA35',padding:16}}>
+ <h3 style={{color:'#f4d36a'}}>Privacidad de mi cumpleaños</h3>
+ <p>Compartir es voluntario. Solo se muestra tu nombre y categoría el día de tu cumpleaños, nunca tu edad ni tu fecha completa.</p>
+ <button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>guardar(true)}>Permitir felicitaciones</button>
+ <button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>guardar(false)}>Mantener privado</button>
+ <p role="status">{estado}</p></section>;
+}
