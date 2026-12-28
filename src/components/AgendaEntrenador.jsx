@@ -47,7 +47,8 @@ function HerramientasEntrenador({categoriasPermitidas=[],onPendiente,onOcupado})
   if(!token) throw new Error('Vuelve a iniciar sesión.');
   const respuesta=await fetch(url,{...opciones,cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'}});
   const data=await respuesta.json();
-  if(!respuesta.ok || !data.ok) throw new Error(data.error||'No se pudo acceder al cuaderno.');
+  if(!respuesta.ok || !data?.ok) throw new Error(data?.error||'No se pudo acceder al cuaderno.');
+  if(!Number.isSafeInteger(data.revision)||data.revision<0)throw new Error('Revisión del cuaderno no válida.');
   return data;
  }
  React.useEffect(()=>{
