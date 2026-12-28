@@ -1,23 +1,26 @@
 import React,{useState} from 'react';
-export default function MisCumpleanos({usuario,perfil}){
+export default function MisCumpleanos({usuario,perfil,gestion=false}){
  const [datos,setDatos]=useState(null),[cargando,setCargando]=useState(false),[error,setError]=useState('');
  const [agradecidos,setAgradecidos]=useState({});
+ async function gestionFetch(action,extra,token){
+ return fetch('/api/gestion-perfil-auth',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action,...extra})});
+ }
  async function agradecer(dia){
   if(agradecidos[dia])return;
   setAgradecidos(p=>({...p,[dia]:'Enviando…'}));
   try{
    const token=await usuario.getIdToken();
-   const r=await fetch('/api/historial-jugadores',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'agradecer-cumpleanos',perfilId:String(perfil.id),dia})});
+   const r=gestion?await gestionFetch('birthday-thanks',{dia},token):await fetch('/api/historial-jugadores',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'agradecer-cumpleanos',perfilId:String(perfil.id),dia})});
    const d=await r.json();if(!r.ok||!d.ok)throw Error();
    setAgradecidos(p=>({...p,[dia]:d.duplicado?'Ya agradeciste estas felicitaciones':'¡Agradecimiento guardado!'}));
   }catch{setAgradecidos(p=>({...p,[dia]:''}));setError('No se pudo guardar el agradecimiento.');}
  }
  async function cargar(cursor){
-  if(!usuario||!perfil?.id||cargando)return;
+  if(!usuario||(!gestion&&!perfil?.id)||cargando)return;
   setCargando(true);setError('');
   try{
    const token=await usuario.getIdToken();
-   const r=await fetch('/api/historial-jugadores?'+new URLSearchParams({tipo:'mis-cumpleanos',perfilId:String(perfil.id),...(cursor?{cursor}:{})}),{cache:'no-store',headers:{Authorization:'Bearer '+token}});
+   const r=gestion?await gestionFetch('birthday-history',{cursor},token):await fetch('/api/historial-jugadores?'+new URLSearchParams({tipo:'mis-cumpleanos',perfilId:String(perfil.id),...(cursor?{cursor}:{})}),{cache:'no-store',headers:{Authorization:'Bearer '+token}});
    const d=await r.json();if(!r.ok||!d.ok)throw Error();setDatos(prev=>{if(!cursor||!prev)return d;const grupos=new Map(prev.cumpleanos.map(g=>[g.dia,g]));for(const g of d.cumpleanos){const p=grupos.get(g.dia);grupos.set(g.dia,p?{...g,total:p.total+g.total,mensajes:[...p.mensajes,...g.mensajes],reacciones:Object.fromEntries([...new Set([...Object.keys(p.reacciones),...Object.keys(g.reacciones)])].map(k=>[k,(p.reacciones[k]||0)+(g.reacciones[k]||0)]))}:g);}return {...d,cumpleanos:[...grupos.values()].sort((a,b)=>b.dia.localeCompare(a.dia))};});
   }catch{setError('No se pudo consultar el historial.');}finally{setCargando(false);}
  }
