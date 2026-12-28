@@ -1,7 +1,7 @@
 import {createHash} from 'node:crypto';
 import {fechaIsoValida,fechaMadrid} from '../src/fecha-altamira.js';
 export async function registrarAutorizacionCumpleanos(db,{id,revisionId,fechaConsentimiento,fechaCaducidad,confirmacion,evidenciaVerificada,revocar,gestion}){
- if(gestion?.profileId!=='directiva'||!id||id.includes('/')||id==='.'||id==='..'||confirmacion!==true)return false;
+ if(gestion?.profileId!=='directiva'||!id||id.includes('/')||id==='.'||id==='..'||Buffer.byteLength(id,'utf8')>1500||confirmacion!==true)return false;
  const ref=db.collection('autorizaciones_cumpleanos_privadas').doc(id);
  const hoy=fechaMadrid();
  return db.runTransaction(async tx=>{
@@ -20,7 +20,7 @@ export async function registrarAutorizacionCumpleanos(db,{id,revisionId,fechaCon
    if(!contacto?.verificado||!['madre','padre','tutor_legal'].includes(contacto.relacion)||createHash('sha256').update(JSON.stringify([contacto.nombre,contacto.telefono,contacto.relacion])).digest('hex')!==revision.huellaContacto)return false;
    tx.set(ref,{estado:'vigente',finalidad:'felicitaciones_cumpleanos',authUid:perfil.authUid,fechaNacimientoVerificada:privado.fechaNacimiento,revisionId,huellaContacto:revision.huellaContacto,evidenciaVerificada:true,fechaConsentimiento,fechaCaducidad,registradoEn:new Date()});
   }
-  tx.create(db.collection('auditoria_seguridad').doc(),{actorProfileId:gestion.profileId,action:revocar?'revocar_autorizacion_cumpleanos':'registrar_autorizacion_cumpleanos',resourceId:id,createdAt:new Date()});
+  tx.create(db.collection('auditoria_seguridad').doc(),{actorProfileId:gestion.profileId,action:revocar?'revocar_autorizacion_cumpleanos':'registrar_autorizacion_cumpleanos',resource:'autorizaciones_cumpleanos_privadas',resourceId:id,createdAt:new Date()});
   return true;
  });
 }
