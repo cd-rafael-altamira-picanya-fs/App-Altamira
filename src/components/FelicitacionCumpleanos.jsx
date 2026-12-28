@@ -18,7 +18,7 @@ export default function FelicitacionCumpleanos({ nombre, foto, escudo, onCerrar 
         <p>FAMILIA ALTAMIRA</p>
         <div className="altamira-cumple-tarta" aria-hidden="true">🎈 🎂 🎈</div>
         <h2 id="altamira-cumple-titulo">¡Feliz cumpleaños!</h2>
-        {foto && <img className="altamira-cumple-foto" src={foto} alt="" />}
+        {foto && <img className="altamira-cumple-foto" src={foto} alt="" loading="lazy" />}
         <h3>{nombre}</h3>
         <p>Hoy celebramos algo más que un cumpleaños. Celebramos tenerte en nuestro equipo.</p>
         <strong>¡Que todos tus sueños se conviertan en goles!</strong>
