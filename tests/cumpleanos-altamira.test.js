@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { fechaLocalAltamira, normalizarNacimiento, esCumpleanosAltamira, claveFelicitacionAltamira } from '../src/utils/cumpleanosAltamira.js';
+
+test('Madrid cambia de día antes que UTC', () => {
+ const ahora = new Date('2026-12-27T23:30:00Z');
+ assert.equal(fechaLocalAltamira(ahora), '2026-12-28');
+ assert.equal(esCumpleanosAltamira('2000-12-28', ahora), true);
+ assert.equal(esCumpleanosAltamira('2000-12-27', ahora), false);
+});
+test('rechaza fechas inexistentes, futuras y ausentes', () => {
+ assert.equal(normalizarNacimiento('2001-02-29'), null);
+ assert.equal(normalizarNacimiento('2000-02-29'), '2000-02-29');
+ assert.equal(esCumpleanosAltamira(null), false);
+ assert.equal(esCumpleanosAltamira('2030-12-28', new Date('2026-12-28T12:00:00Z')), false);
+});
+test('clave diaria separada por usuario', () => {
+ const ahora = new Date('2026-12-28T12:00:00Z');
+ assert.notEqual(claveFelicitacionAltamira('a', ahora), claveFelicitacionAltamira('b', ahora));
+ assert.equal(claveFelicitacionAltamira('a', ahora), 'altamira:cumpleanos:a:2026-12-28');
+});
