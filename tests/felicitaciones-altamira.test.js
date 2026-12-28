@@ -11,3 +11,7 @@ test('rechaza identificadores ambiguos',()=>{for(const id of ['.','..',' jugador
 test('rechaza mensajes vacíos y caracteres de control',()=>{for(const mensaje of ['   ','hola\ntexto','\u0000'])assert.equal(prepararFelicitacion({emisor:'a',destinatario:'b',mensaje},ahora),null);});
 
 test('solicitud nula o ausente no provoca excepción',()=>{for(const entrada of [null,undefined,42,'texto'])assert.equal(prepararFelicitacion(entrada,ahora),null);});
+
+test('reacciones permitidas conservan su valor',()=>{for(const reaccion of ['🎉','💙','👏','🎂'])assert.equal(prepararFelicitacion({emisor:'a',destinatario:'b',reaccion},ahora).reaccion,reaccion);});
+test('mensaje personal de longitud máxima',()=>assert.equal(prepararFelicitacion({emisor:'a',destinatario:'b',mensaje:'x'.repeat(280)},ahora).estado,'pendiente_moderacion'));
+test('emisor inválido no puede felicitar',()=>assert.equal(prepararFelicitacion({emisor:'a/b',destinatario:'b'},ahora),null));

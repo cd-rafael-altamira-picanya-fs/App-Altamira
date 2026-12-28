@@ -23,3 +23,8 @@ test('clave diaria separada por usuario', () => {
 test('cambio de día en horario de verano',()=>assert.equal(fechaLocalAltamira(new Date('2026-07-01T22:01:00Z')),'2026-07-02'));
 
 test('rechaza año cero',()=>assert.equal(normalizarNacimiento('0000-01-01'),null));
+
+test('fecha de nacimiento con espacios se normaliza',()=>assert.equal(normalizarNacimiento(' 2000-12-28 '),'2000-12-28'));
+test('claves de perfiles de gestión no colisionan',()=>assert.notEqual(claveFelicitacionAltamira('gestion:dani'),claveFelicitacionAltamira('gestion:sergio')));
+test('fecha de nacimiento no admite formatos ambiguos',()=>assert.equal(normalizarNacimiento('28/12/2000'),null));
+test('cumpleaños bisiesto en año bisiesto',()=>assert.equal(esCumpleanosAltamira('2000-02-29',new Date('2028-02-29T12:00:00Z')),true));

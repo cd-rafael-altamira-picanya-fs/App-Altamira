@@ -15,3 +15,7 @@ test('menor requiere autorización específica, vigente y vinculada',()=>{
 });
 
 test('no publica fechas futuras ni edades imposibles',()=>{for(const fechaNacimiento of ['2030-01-01','1800-01-01','2001-02-29'])assert.equal(puedeCompartirCumpleanos(perfil,{authUid:'a',fechaNacimiento},ahora),false);});
+
+test('sin datos privados no se publica',()=>assert.equal(puedeCompartirCumpleanos(perfil,null,ahora),false));
+test('sin perfil no se publica',()=>assert.equal(puedeCompartirCumpleanos(null,{authUid:'a',fechaNacimiento:'1990-12-28'},ahora),false));
+test('consentimiento debe ser booleano explícito',()=>assert.equal(puedeCompartirCumpleanos({...perfil,consentimientoCumpleanos:'true'},{authUid:'a',fechaNacimiento:'1990-12-28'},ahora),false));
