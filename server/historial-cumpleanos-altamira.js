@@ -1,8 +1,8 @@
 import {REACCIONES_CUMPLEANOS} from './felicitaciones-altamira.js';
 // Solo invocar después de verificar la titularidad del destinatario.
-export async function historialCumpleanos(db,destinatario){
+export async function historialCumpleanos(db,destinatario,cursor){
  const consulta=db.collection('felicitaciones_cumpleanos').where('destinatario','==',destinatario).orderBy('__name__');
- const snap=await consulta.limit(500).get();
+ const snap=await (cursor?consulta.startAfter(cursor):consulta).limit(100).get();
  const grupos=new Map();
  for(const doc of snap.docs){
   const d=doc.data();
@@ -12,5 +12,5 @@ export async function historialCumpleanos(db,destinatario){
   if(REACCIONES_CUMPLEANOS.includes(d.reaccion))g.reacciones[d.reaccion]++;
   g.mensajes.push({mensaje:String(d.mensaje||''),reaccion:d.reaccion});
  }
- return {cumpleanos:[...grupos.values()].sort((a,b)=>b.dia.localeCompare(a.dia)),limiteAlcanzado:snap.size===500};
+ return {cumpleanos:[...grupos.values()].sort((a,b)=>b.dia.localeCompare(a.dia)),limiteAlcanzado:snap.size===100,nextCursor:snap.size===100?snap.docs[snap.size-1].id:null};
 }
