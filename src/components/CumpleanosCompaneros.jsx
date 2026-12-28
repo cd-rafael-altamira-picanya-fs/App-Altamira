@@ -1,3 +1,4 @@
+import './CumpleanosPanel.css';
 import React,{useEffect,useState,useRef} from 'react';
 import FelicitarCompanero from './FelicitarCompanero.jsx';
 import {enviarFelicitacionAltamira} from '../utils/enviarFelicitacionAltamira.js';
@@ -25,7 +26,7 @@ export default function CumpleanosCompaneros({usuario,perfil}){
    }catch{if(actual===revision.current)setError('No se pudieron consultar los agradecimientos.');}
   }catch{if(actual===revision.current)setError('No se pudieron consultar los cumpleaños.');}finally{if(actual===revision.current){consultaActiva.current=false;setCargando(false);}}
  }
- return <section className="card" style={{border:'1px solid #CAAA35',padding:16}}>
+ return <section className="card altamira-cumple-panel" style={{border:'1px solid #CAAA35',padding:16}}>
  <h3 style={{color:'#f4d36a'}}>🎂 Cumpleaños del club</h3>
  <button className="btn-rsvp" type="button" disabled={cargando} onClick={consultar}>{cargando?'Consultando…':'Ver cumpleaños de hoy'}</button>
  {error&&<p role="alert">{error}</p>}

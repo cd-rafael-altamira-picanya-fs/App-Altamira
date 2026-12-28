@@ -1,0 +1,12 @@
+.altamira-cumple-panel{box-sizing:border-box;min-width:0;display:grid;gap:12px;padding:16px!important;overflow-wrap:anywhere}
+.altamira-cumple-panel h3{color:#f4d36a;margin:0}
+.altamira-cumple-panel p{margin:0;line-height:1.45}
+.altamira-cumple-panel form{display:grid;gap:12px;min-width:0}
+.altamira-cumple-panel label{display:grid;gap:6px;min-width:0}
+.altamira-cumple-panel input:not([type=checkbox]),.altamira-cumple-panel select,.altamira-cumple-panel textarea{box-sizing:border-box;width:100%;min-width:0;max-width:100%;padding:12px;border:1px solid #caaa35;border-radius:12px;background:#102747;color:#fff;color-scheme:dark;font:inherit}
+.altamira-cumple-panel button{box-sizing:border-box;max-width:100%;white-space:normal;min-height:44px;padding:12px 16px;border:1px solid #caaa35;border-bottom:4px solid #caaa35;border-radius:14px;background:#17385d;color:#f4d36a;font:inherit;font-weight:600;line-height:1.3}
+.altamira-cumple-panel button:disabled{opacity:.55;cursor:not-allowed}
+.altamira-cumple-panel :focus-visible{outline:2px solid #f4d36a;outline-offset:3px}
+.altamira-cumple-panel .altamira-cumple-check{display:flex;align-items:flex-start;gap:10px}
+.altamira-cumple-check input{flex:none;width:20px;height:20px;accent-color:#caaa35}
+.altamira-cumple-alta{margin:12px}

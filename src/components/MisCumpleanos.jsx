@@ -1,3 +1,4 @@
+import './CumpleanosPanel.css';
 import React,{useState,useRef} from 'react';
 export default function MisCumpleanos({usuario,perfil,gestion=false}){
  const consultaActiva=useRef(false),enviosActivos=useRef(new Set());
@@ -27,7 +28,7 @@ export default function MisCumpleanos({usuario,perfil,gestion=false}){
    const d=await r.json();if(!r.ok||!d.ok)throw Error();setDatos(prev=>{if(!cursor||!prev)return d;const grupos=new Map(prev.cumpleanos.map(g=>[g.dia,g]));for(const g of d.cumpleanos){const p=grupos.get(g.dia);grupos.set(g.dia,p?{...g,total:p.total+g.total,mensajes:[...p.mensajes,...g.mensajes],reacciones:Object.fromEntries([...new Set([...Object.keys(p.reacciones),...Object.keys(g.reacciones)])].map(k=>[k,(p.reacciones[k]||0)+(g.reacciones[k]||0)]))}:g);}return {...d,cumpleanos:[...grupos.values()].sort((a,b)=>b.dia.localeCompare(a.dia))};});
   }catch{setError('No se pudo consultar el historial.');}finally{consultaActiva.current=false;setCargando(false);}
  }
- return <section className="card" style={{border:'1px solid #CAAA35',padding:16}}>
+ return <section className="card altamira-cumple-panel" style={{border:'1px solid #CAAA35',padding:16}}>
  <h3 style={{color:'#f4d36a'}}>🎂 Mis cumpleaños</h3>
  <button type="button" className="btn-rsvp" onClick={()=>cargar()} disabled={cargando}>{cargando?'Consultando…':'Ver mis felicitaciones'}</button>
  {error&&<p role="alert">{error}</p>}

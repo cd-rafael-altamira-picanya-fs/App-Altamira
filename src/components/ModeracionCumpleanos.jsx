@@ -1,3 +1,4 @@
+import './CumpleanosPanel.css';
 import React,{useState,useRef} from 'react';
 export default function ModeracionCumpleanos({usuario}){
  const operando=useRef(false);
@@ -12,7 +13,7 @@ export default function ModeracionCumpleanos({usuario}){
    else setLista(p=>(p||[]).filter(x=>x.id!==extra.id));
   }catch{setError('No se pudo completar la operación.');}finally{operando.current=false;setOcupado(false);}
  }
- return <section className="card" style={{border:'1px solid #CAAA35',padding:16}}>
+ return <section className="card altamira-cumple-panel" style={{border:'1px solid #CAAA35',padding:16}}>
  <h3 style={{color:'#f4d36a'}}>Moderación de felicitaciones</h3>
  <button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>operar('birthday-moderation-list')}>Consultar pendientes</button>
  {error&&<p role="alert">{error}</p>}
