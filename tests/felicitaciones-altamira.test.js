@@ -15,3 +15,6 @@ test('solicitud nula o ausente no provoca excepción',()=>{for(const entrada of 
 test('reacciones permitidas conservan su valor',()=>{for(const reaccion of ['🎉','💙','👏','🎂'])assert.equal(prepararFelicitacion({emisor:'a',destinatario:'b',reaccion},ahora).reaccion,reaccion);});
 test('mensaje personal de longitud máxima',()=>assert.equal(prepararFelicitacion({emisor:'a',destinatario:'b',mensaje:'x'.repeat(280)},ahora).estado,'pendiente_moderacion'));
 test('emisor inválido no puede felicitar',()=>assert.equal(prepararFelicitacion({emisor:'a/b',destinatario:'b'},ahora),null));
+
+test('rechaza carácter DEL en emisor',()=>assert.equal(prepararFelicitacion({emisor:'a\u007f',destinatario:'b'},ahora),null));
+test('rechaza carácter DEL en destinatario',()=>assert.equal(prepararFelicitacion({emisor:'a',destinatario:'b\u007f'},ahora),null));

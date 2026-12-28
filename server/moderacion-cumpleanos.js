@@ -4,7 +4,7 @@ export async function moderarFelicitacion(db,{id,decision,moderador}){
  const ref=db.collection('felicitaciones_cumpleanos').doc(id);
  return db.runTransaction(async tx=>{
   const d=await tx.get(ref);
-  if(!d.exists||d.data().estado!=='pendiente_moderacion')return {ok:false};
+  if(!d.exists||d.data()?.estado!=='pendiente_moderacion')return {ok:false};
   tx.update(ref,{estado:decision,moderadoPor:moderador,moderadoEn:new Date()});
   return {ok:true};
  });
