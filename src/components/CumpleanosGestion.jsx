@@ -3,7 +3,7 @@ import React,{useEffect,useState,useRef} from 'react';
 import CumpleanosPersonal from './CumpleanosPersonal.jsx';
 import {nacimientoValido,fechaMadrid} from '../fecha-altamira.js';
 
-export default function CumpleanosGestion({perfil,usuario,escudo}) {
+export default function CumpleanosGestion({perfil,usuario,escudo,mostrarFormulario=false}) {
   const id=perfil?.gestionProfileId;
   const bloqueo=useRef(false);
   const [estado,setEstado]=useState(null);
@@ -29,6 +29,7 @@ export default function CumpleanosGestion({perfil,usuario,escudo}) {
   },[id,usuario]);
   if(!id||estado?.profileId!==id)return null;
   if(estado.completa)return <CumpleanosPersonal uid={'gestion:'+id} nombre={perfil.nombre} foto={perfil.foto} escudo={escudo} indicadorPrivado={estado}/>;
+  if(!mostrarFormulario)return null;
   return <section className="card altamira-cumple-panel altamira-cumple-alta" style={{border:'1px solid #CAAA35',padding:16}}>
     <h3 style={{color:'#f4d36a'}}>Tu cumpleaños Altamira</h3>
     <p>Completa tu fecha de nacimiento para recibir tu felicitación. Se guarda de forma privada.</p>
