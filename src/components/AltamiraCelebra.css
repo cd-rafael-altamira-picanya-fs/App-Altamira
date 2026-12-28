@@ -5,3 +5,5 @@
 .altamira-acceso-celebra{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin:0 0 12px;padding:14px;border:1px solid #d7b75a;border-radius:14px;background:#142e50;color:#f4d36a;font:inherit;font-weight:700}.altamira-acceso-celebra:focus-visible{outline:2px solid #f4d36a;outline-offset:3px}
 
 .celebra-cal-nav{display:flex;align-items:center;justify-content:space-between;gap:8px}.celebra-cal-nav strong{text-transform:capitalize;color:#f4d36a}.celebra-cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.celebra-cal-grid span,.celebra-cal-grid small{padding:8px 0;border-radius:8px}.celebra-cal-grid span[aria-current=date]{background:#d7b75a;color:#102747;font-weight:800}
+
+.celebra-cal-grid .celebra-dia-cumple{border:1px solid #d7b75a;font-weight:700}.celebra-cal-evento{display:grid;gap:4px;padding:10px;border-bottom:1px solid #d7b75a55}.celebra-cal-evento strong{color:#f4d36a}
