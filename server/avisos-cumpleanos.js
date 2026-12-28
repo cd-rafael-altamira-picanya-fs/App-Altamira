@@ -5,5 +5,5 @@ export async function avisosAgradecimientos(db,emisor){
  const refs=visibles.map(d=>db.collection('agradecimientos_cumpleanos').doc(createHash('sha256').update(JSON.stringify([d.destinatario,d.dia])).digest('hex')));
  if(!refs.length)return [];
  const agradecimientos=await db.getAll(...refs);
- return agradecimientos.flatMap((d,i)=>d.exists?[{id:d.id,dia:visibles[i].dia,mensaje:'Un compañero agradece tu felicitación. 💙💛'}]:[]);
+ return agradecimientos.flatMap((d,i)=>d.exists?[{id:d.id,dia:visibles[i].dia,mensaje:'Un compañero agradece tu felicitación. 💙💛'}]:[]).sort((a,b)=>b.dia.localeCompare(a.dia));
 }
