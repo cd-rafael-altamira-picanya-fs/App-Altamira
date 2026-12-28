@@ -41,3 +41,11 @@ test('si falla la imagen se puede reintentar el mismo recurso sin el parámetro'
  assert.deepEqual(candidatosEscudoEquipo('Equipo desconocido',null,'javascript:alert(1)'),[]);
  assert.deepEqual(candidatosEscudoEquipo('Equipo desconocido',null,'https://usuario:clave@example.com/escudo.png'),[]);
 });
+
+test('resúmenes toleran entradas inválidas sin contaminar totales',()=>{
+ const valido=p('1',2,0,'2026-12-01');
+ assert.equal(resumirResultadosVisuales([null,valido,{golesFavor:-1,golesContra:0},{golesFavor:'2',golesContra:0}]).pj,1);
+ assert.equal(resumirResultadosVisuales([null,valido]).gf,2);
+ assert.deepEqual(evolucionMensual(null),[]);
+ assert.deepEqual(ultimosResultadosVisuales([null]),[]);
+});
