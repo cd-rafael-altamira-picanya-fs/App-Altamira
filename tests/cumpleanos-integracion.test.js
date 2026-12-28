@@ -56,3 +56,7 @@ test('gestión mensaje personal pendiente',async()=>assert.equal((await gestion(
 test('moderación rechaza decisión desconocida',async()=>assert.equal((await moderarFelicitacion(mock().db,{id:'a'.repeat(64),decision:'otro',moderador:'directiva'})).ok,false));
 test('moderación rechaza documento inexistente',async()=>assert.equal((await moderarFelicitacion(mock().db,{id:'a'.repeat(64),decision:'visible',moderador:'directiva'})).ok,false));
 test('agradecimiento rechaza fecha imposible',async()=>assert.equal((await agradecerCumpleanos(mock().db,'a','2026-02-30')).ok,false));
+
+test('jugador rechaza titularidad privada incoherente',async()=>assert.equal((await enviar(mock({'fechas_nacimiento_privadas/b':{authUid:'otro',fechaNacimiento:'1990-12-28'}}).db)).ok,false));
+test('gestión rechaza titularidad privada incoherente',async()=>assert.equal((await gestion(mock({'fechas_nacimiento_privadas/b':{authUid:'otro',fechaNacimiento:'1990-12-28'}}).db)).ok,false));
+test('gestión rechaza destinatario sin UID',async()=>assert.equal((await gestion(mock({'perfiles/b':{rol:'Jugador',consentimientoCumpleanos:true}}).db)).ok,false));
