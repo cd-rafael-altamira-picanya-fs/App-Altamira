@@ -1,10 +1,11 @@
 import './CumpleanosPanel.css';
-import React,{useEffect,useState} from 'react';
+import React,{useEffect,useState,useRef} from 'react';
 import CumpleanosPersonal from './CumpleanosPersonal.jsx';
 import {nacimientoValido,fechaMadrid} from '../fecha-altamira.js';
 
 export default function CumpleanosGestion({perfil,usuario,escudo}) {
   const id=perfil?.gestionProfileId;
+  const bloqueo=useRef(false);
   const [estado,setEstado]=useState(null);
   const [fecha,setFecha]=useState('');
   const [error,setError]=useState('');
@@ -31,7 +32,7 @@ export default function CumpleanosGestion({perfil,usuario,escudo}) {
   return <section className="card altamira-cumple-panel altamira-cumple-alta" style={{border:'1px solid #CAAA35',padding:16}}>
     <h3 style={{color:'#f4d36a'}}>Tu cumpleaños Altamira</h3>
     <p>Completa tu fecha de nacimiento para recibir tu felicitación. Se guarda de forma privada.</p>
-    <form onSubmit={async e=>{e.preventDefault();if(ocupado)return;if(!nacimientoValido(fecha)){setError('Introduce una fecha válida.');return;}setOcupado(true);setError('');try{setEstado(await consultar('birthday-save',fecha));setFecha('');}catch{setError('No se pudo guardar. Inténtalo de nuevo.');}finally{setOcupado(false);}}}>
+    <form onSubmit={async e=>{e.preventDefault();if(ocupado||bloqueo.current)return;if(!nacimientoValido(fecha)){setError('Introduce una fecha válida.');return;}bloqueo.current=true;setOcupado(true);setError('');try{setEstado(await consultar('birthday-save',fecha));setFecha('');}catch{setError('No se pudo guardar. Inténtalo de nuevo.');}finally{bloqueo.current=false;setOcupado(false);}}}>
       <label>Fecha de nacimiento <input disabled={ocupado} type="date" required max={fechaMadrid()} value={fecha} onChange={e=>setFecha(e.target.value)}/></label>
       {error&&<p role="alert">{error}</p>}
       <button className="btn-primary" disabled={ocupado} type="submit">{ocupado?'Guardando…':'Guardar fecha'}</button>
