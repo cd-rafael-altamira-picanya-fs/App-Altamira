@@ -75,18 +75,23 @@ function guardarCachePremios(storage,p,e){
 
 // Solo en la acción explícita de actualizar una ficha. El dorsal local permite
 // elegir qué actas consultar, pero nunca acredita el mérito: lo decide el servidor.
-export async function recuperarEvidenciasJugador(resultados,normalizar,jugador,{consultar=fetch,progreso=()=>{},storage=undefined}={}){
+export async function recuperarEvidenciasJugador(resultados,normalizar,jugador,{consultar=fetch,progreso=()=>{},storage=undefined,clubCompleto=false,calendario=[],vigente=()=>true}={}){
   if(storage===undefined){try{storage=globalThis.localStorage;}catch{}}
   cargarCachePremios(storage);
-  const origen=jugador.actaOrigen||jugador;
-  const dorsal=numero(origen.dorsal??jugador.dorsal), objetivo=nombre(origen.nombre||jugador.nombre);
-  const cat=normalizar(jugador.categoria), candidatas=new Map();
+  const origen=jugador?.actaOrigen||jugador||{};
+  const dorsal=numero(origen.dorsal??jugador?.dorsal), objetivo=nombre(origen.nombre||jugador?.nombre);
+  const cat=normalizar(jugador?.categoria), candidatas=new Map();
   const agrupar=c=>normalizar(c)==='copa'||normalizar(c)==='copa valenta'?'promocion valenta':normalizar(c);
   const club=v=>/\brafael\s+altamira\b|\baltamira\s+picanya\b/i.test(String(v||''));
-  for(const [key,jornada] of Object.entries(resultados||{})){
+  const fuentes=Object.entries(resultados||{});
+  if(clubCompleto){
+    const prefijos={benjamin:'benjamin',alevin:'alevin',juvenil:'juvenil','promocion valenta':'valenta','copa valenta':'copa'};
+    for(const p of calendario||[]){const prefijo=prefijos[normalizar(p?.categoria)];if(prefijo&&p?.jornada)fuentes.unshift([prefijo+'-'+p.jornada,{jornada:p.jornada,partidos:[p]}]);}
+  }
+  for(const [key,jornada] of fuentes){
     const prefijo=key.split('-')[0];
     const categoria={benjamin:'Benjamín',alevin:'Alevín',juvenil:'Juvenil',valenta:'Promoción Valenta',copa:'Copa Valenta'}[prefijo];
-    if(!categoria||agrupar(categoria)!==agrupar(cat))continue;
+    if(!categoria||(!clubCompleto&&agrupar(categoria)!==agrupar(cat)))continue;
     for(const p of jornada?.partidos||[]){
       const codigo=String(p.codActa||p.codigoActa||'').trim();
       const j=Number(p.jornada||jornada.jornada||key.split('-')[1]);
@@ -95,11 +100,12 @@ export async function recuperarEvidenciasJugador(resultados,normalizar,jugador,{
       const lado=club(p.local)?'local':'visitante';
       const equipo=lado==='local'?p.actaLocal:p.actaVisitante;
       const fichas=[...(equipo?.titulares||[]),...(equipo?.suplentes||[]),...(p.goleadores?.[lado]||[])];
-      if(!fichas.some(f=>numero(f.dorsal)===dorsal||nombre(f.nombre)===objetivo))continue;
+      if(!clubCompleto&&!fichas.some(f=>numero(f.dorsal)===dorsal||nombre(f.nombre)===objetivo))continue;
+      if(clubCompleto&&['benjamin','alevin'].includes(prefijo)&&marcador(p.resultado)==='0-0')continue;
       candidatas.set(codigo,{codigo,categoria,jornada:j,fecha:p.fecha||p.fechaPartido||p.fechaISO,resultado:p.resultado,local:p.local,visitante:p.visitante,revision:String(p.actaConsultadaEn||''),evidencia:p.evidenciaFirmada});
     }
   }
-  const anteriores=evidenciasPremios(resultados,normalizar,jugador.categoria);
+  const anteriores=evidenciasPremios(resultados,normalizar,clubCompleto?undefined:jugador?.categoria);
   const porCodigo=new Map();
   for(const e of anteriores)try{const d=JSON.parse(e.datos);if(d.codigoActa)porCodigo.set(String(d.codigoActa),e);}catch{}
   const cola=[];let reutilizadas=0;
@@ -108,11 +114,14 @@ export async function recuperarEvidenciasJugador(resultados,normalizar,jugador,{
     const e=cache?.huella===huellaActa(p)&&evidenciaReutilizable(cache.evidencia,p)?cache.evidencia:evidenciaReutilizable(p.evidencia,p)?p.evidencia:null;
     if(e){porCodigo.set(p.codigo,e);reutilizadas++;}else cola.push(p);
   }
+  const limite=clubCompleto?40:cola.length;
+  const pendientesPorLimite=Math.max(0,cola.length-limite);
+  const trabajo=cola.slice(0,limite);
   let indice=0,terminadas=0,verificadas=0;
-  progreso(0,cola.length,reutilizadas);
+  progreso(0,trabajo.length,reutilizadas);
   async function procesar(){
-    while(indice<cola.length){
-      const p=cola[indice++];
+    while(indice<trabajo.length&&vigente()){
+      const p=trabajo[indice++];
       try{
         const q=new URLSearchParams({diagnostico:'ffcv',categoria:p.categoria,jornada:String(p.jornada),codActa:p.codigo,verificarPremios:'1'});
         const r=await consultar('/api/sincronizar-partidos?'+q.toString(),{cache:'no-store',signal:AbortSignal.timeout(35000)});
@@ -122,15 +131,19 @@ export async function recuperarEvidenciasJugador(resultados,normalizar,jugador,{
           if(evidenciaReutilizable(d.evidenciaFirmada,p))guardarCachePremios(storage,p,d.evidenciaFirmada);
         }
       }catch{}
-      progreso(++terminadas,cola.length,reutilizadas);
+      progreso(++terminadas,trabajo.length,reutilizadas);
     }
   }
-  await Promise.all(Array.from({length:Math.min(3,cola.length)},procesar));
+  await Promise.all(Array.from({length:Math.min(3,trabajo.length)},procesar));
   // Priorizar las actas de la ficha frente a evidencias de otros encuentros.
   const ordenadas=[...porCodigo.entries()].sort((a,b)=>Number(candidatas.has(b[0]))-Number(candidatas.has(a[0])));
   let bytes=0;const evidencias=[];
   for(const [,e] of ordenadas){const n=new TextEncoder().encode(JSON.stringify(e)).length;if(n>250000||bytes+n>2900000||evidencias.length>=100)continue;bytes+=n;evidencias.push(e);}
-  return {evidencias,consultadas:cola.length,verificadas,reutilizadas};
+  return {evidencias,consultadas:terminadas,verificadas,reutilizadas,pendientesPorLimite,sinVerificar:terminadas-verificadas};
+}
+
+export function recuperarEvidenciasClub(resultados,normalizar,calendario,opciones={}){
+  return recuperarEvidenciasJugador(resultados,normalizar,null,{...opciones,clubCompleto:true,calendario});
 }
 
 // Proyección de lectura para actas que solo están disponibles en este dispositivo.
