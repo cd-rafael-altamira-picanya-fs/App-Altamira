@@ -1,12 +1,12 @@
 import React,{useState} from 'react';
-export default function ConsentimientoCumpleanos({usuario,perfil}){
+export default function ConsentimientoCumpleanos({usuario,perfil,gestion=false}){
  const [estado,setEstado]=useState(''),[ocupado,setOcupado]=useState(false);
  async function guardar(acepta){
-  if(ocupado||!usuario||!perfil?.id)return;
+  if(ocupado||!usuario||(!gestion&&!perfil?.id))return;
   setOcupado(true);setEstado('');
   try{
    const token=await usuario.getIdToken();
-   const res=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'consentimiento-cumpleanos',perfilId:String(perfil.id),acepta})});
+   const res=await fetch(gestion?'/api/gestion-perfil-auth':'/api/historial-jugadores',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(gestion?{action:'birthday-consent',acepta}:{action:'consentimiento-cumpleanos',perfilId:String(perfil.id),acepta})});
    if(!res.ok){setEstado('No se pudo guardar. Para menores se requiere autorización del representante legal.');return;}
    setEstado(acepta?'Cumpleaños compartido con el club.':'Cumpleaños privado.');
   }catch{setEstado('No se pudo guardar. Inténtalo de nuevo.');}finally{setOcupado(false);}
