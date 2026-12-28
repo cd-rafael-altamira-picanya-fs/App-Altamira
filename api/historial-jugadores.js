@@ -1288,7 +1288,7 @@ export default async function handler(req, res) {
         }
         const registros = [...docs.values()].map(d=>({...d.data(),id:d.id,jugadorId})).filter(m=>typeof m.medallaId==='string'&&m.medallaId.trim()&&!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false).sort((a,b)=>String(b.fecha||'').localeCompare(String(a.fecha||''))||String(a.id).localeCompare(String(b.id))).map(m=>{
           const salida={};
-          for(const k of ['id','medallaId','jugadorId','jugadorNombre','nombre','playerKey','categoria','temporada','fecha','origen','titulo','alcance','periodo','codActa','fechaPartido','jornada','rival','soloLectura']){
+          for(const k of ['id','medallaId','jugadorId','jugadorNombre','nombre','playerKey','categoria','temporada','fecha','origen','titulo','alcance','periodo','codActa','fechaPartido','jornada','rival','soloLectura','premioPersistido']){
             if(typeof m[k]==='string'||typeof m[k]==='boolean')salida[k]=m[k];
           }
           if(typeof m.dorsal==='string'||Number.isInteger(m.dorsal))salida.dorsal=String(m.dorsal);
@@ -1436,7 +1436,7 @@ export default async function handler(req, res) {
             jugadorId: grupo.jugadorId, jugadorNombre: grupo.nombre, nombre: grupo.nombre,
             playerKey: grupo.playerKey, categoria: grupo.categoria,
             temporada: grupo.temporada, fecha: grupo.ultimaFecha,
-            motivo, archivado: false, soloLectura: true
+            motivo, archivado: false, soloLectura: true, premioPersistido:false
           });
         };
         for (const grupo of grupos.values()) {
@@ -1481,7 +1481,7 @@ export default async function handler(req, res) {
       const visible=m=>{
         const salida={};
         if(typeof m.dorsal==='string'||Number.isInteger(m.dorsal))salida.dorsal=String(m.dorsal);
-        for(const k of ['id','medallaId','jugadorId','jugadorNombre','nombre','playerKey','categoria','temporada','fecha','origen','titulo','alcance','periodo','codActa','fechaPartido','jornada','rival','soloLectura']){
+        for(const k of ['id','medallaId','jugadorId','jugadorNombre','nombre','playerKey','categoria','temporada','fecha','origen','titulo','alcance','periodo','codActa','fechaPartido','jornada','rival','soloLectura','premioPersistido']){
           if(typeof m[k]==='string'||typeof m[k]==='boolean')salida[k]=m[k];
         }
         salida.archivado=false;
@@ -1659,6 +1659,9 @@ export default async function handler(req, res) {
       }
 
       const objetivo = String(req.body?.jugadorId || '').trim();
+      const soloPrevisualizar=req.body?.soloPrevisualizar===true;
+      const huellaPrevia=String(req.body?.huellaPrevia||'');
+      if(huellaPrevia&&!/^[a-f0-9]{64}$/.test(huellaPrevia))return res.status(400).json({error:'Vista previa inválida.'});
       if (objetivo && !/^[a-zA-Z0-9_-]{1,180}$/.test(objetivo)) return res.status(400).json({error:'Identificador de jugador inválido.'});
       // Límites de seguridad explícitos: si se superan, se aborta sin conceder
       // premios en vez de calcular con datos parciales o hacer lecturas ilimitadas.
@@ -1685,7 +1688,7 @@ export default async function handler(req, res) {
         objetivo ? db.collection('asistencias_sesiones').where('playerKey','==',claveObjetivo).select('playerKey','sessionId','fecha','estado','tipo').limit(5001).get() : db.collection('asistencias_sesiones').orderBy('fecha','desc').limit(5001).get(),
         db.collection('medallas_jugadores').select('jugadorId','playerKey','jugadorNombre','nombre','categoria','dorsal','temporada','medallaId','fecha','motivo','origen','archivado','retirado','privado','visible','concedidoPor','concedidoPorPerfil','alcance','periodo','codActa','fechaPartido','rival','jornada').limit(2001).get()
       ]);
-      await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'actualizar_medallas_automaticas', resource:'medallas_jugadores', resourceId:objetivo || 'calculo' });
+      // Una previsualización no escribe premios ni modifica registros históricos.
       if (asistenciasSnap.size > 5000 || medallasSnap.size > 2000 || plantillaSnap.size > 1000) {
         return res.status(409).json({
           error: 'La actualización automática se ha detenido por superar el límite seguro de registros. No se ha concedido ninguna medalla; solicita una revisión antes de continuar.'
@@ -1908,12 +1911,41 @@ export default async function handler(req, res) {
         resumenGolesValidado.push({jugadorId:objetivo,playerKey:jugador.clave});
         jugadoresGolesUnicos.add(objetivo);
       }
+      // El cálculo de club usa la plantilla autorizada del servidor, no el filtro ni el total de goles enviado por el cliente.
+      if(!objetivo){
+        resumenGolesValidado.length=0; jugadoresGolesUnicos.clear();
+        for(const j of jugadoresPorId.values())if(jugadoresPorClave.get(j.clave)?.id===j.id){resumenGolesValidado.push({jugadorId:j.id,playerKey:j.clave});jugadoresGolesUnicos.add(j.id);}
+      }
       const partidosPremios = (resumenGolesValidado.length || (!objetivo && process.env.VERCEL_ENV==='preview')) ? await db.collection('partidos').where('estado','in',['jugado','jugados']).limit(1001).get() : null;
       if (partidosPremios && partidosPremios.size > 1000) return res.status(409).json({error:'El historial de actas supera el límite seguro de revisión.'});
       const hoyPremios = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
       // Candidatos federativos independientes de una cuenta; solo actas internas verificables.
       const actasPremios=partidosParaPremios(partidosPremios?.docs||[],req.body?.evidencias,process.env.VERCEL_ENV==='preview'?process.env.FFCV_EVIDENCIA_SECRET:null);
       const candidatosSinCuenta = new Map();
+      const auditoriaCategorias=Object.entries(CATEGORIAS_RETOS).map(([id,categoria])=>({id,categoria,actas:0,validas:0,golesVerificados:0,sinCandidatos:0,excluidas:0,identidadesSinCuenta:0,identidadesAmbiguas:0,registrados:0,conEvidencia:0,premiosPendientes:0}));
+      const auditoriaPorCategoria=cat=>auditoriaCategorias.find(x=>categoriaConvocatoria(x.categoria)===categoriaConvocatoria(cat)||(x.id==='valenta'&&categoriaConvocatoria(cat)==='copa valenta|f'));
+      const datosProgreso=[];
+      const actasVistas=new Set();
+      for(const p of actasPremios){
+        const fila=auditoriaPorCategoria(p.categoria), fecha=fechaReto(p.fecha||p.fechaPartido||p.fechaISO);
+        if(!fila||temporadaReto(fecha)!==temporadaActual)continue;
+        const codigo=String(p.codActa||'');if(codigo&&actasVistas.has(fila.id+'|'+codigo))continue;
+        if(codigo)actasVistas.add(fila.id+'|'+codigo);
+        fila.actas++;
+        const base=extraerEvidenciaRecord(categoriaConvocatoria(p.categoria)==='copa valenta|f'?{...p,categoria:CATEGORIAS_RETOS.valenta}:p,fila.id,temporadaActual,hoyPremios);
+        if(!base){fila.excluidas++;continue;}
+        fila.validas++;
+        if(golesCoincidenMarcadorFfcv(p.goleadores,p.resultado))fila.golesVerificados++;
+        if(!candidatosActa(p).length)fila.sinCandidatos++;
+      }
+      for(const j of jugadoresPorId.values()){const f=auditoriaPorCategoria(j.categoria);if(f){f.registrados++;if(!jugadoresPorClave.get(j.clave))f.identidadesAmbiguas++;}}
+      const registrarProgreso=(grupo,actas)=>{
+        const f=auditoriaPorCategoria(grupo.categoria);if(f&&actas.length)f.conEvidencia++;
+        const actuales=actas.filter(e=>e.temporada===temporadaActual&&e.participacion!=='no_disputada');
+        const goles=actuales.reduce((n,e)=>n+(Number.isInteger(e.goles)?e.goles:0),0);
+        const partidos=actas.filter(e=>e.participacion==='confirmada'||(e.participacion!=='no_disputada'&&Number.isInteger(e.goles)&&e.goles>0)).length;
+        if(actas.length)datosProgreso.push({jugadorId:grupo.jugadorId||'',playerKey:grupo.playerKey,nombre:grupo.nombre,categoria:grupo.categoria,goles,partidos,actas:actas.length,golesSinConfirmar:actuales.filter(e=>!Number.isInteger(e.goles)).length});
+      };
       if (!objetivo && process.env.VERCEL_ENV==='preview' && partidosPremios) {
         const porDorsal=new Map();
         for(const p of actasPremios) {
@@ -1928,9 +1960,10 @@ export default async function handler(req, res) {
         }
         for(const {categoria,dorsal,nombres} of porDorsal.values()){
           const nombre=nombreUnicoActas(nombres);
-          if(!nombre || [...jugadoresPorId.values()].some(j=>categoriaConvocatoria(j.categoria)===categoriaConvocatoria(categoria)&&normalizarDorsalPremios(j.dorsal)===dorsal))continue;
+          if(!nombre){const f=auditoriaPorCategoria(categoria);if(f)f.identidadesAmbiguas++;continue;}
+          if([...jugadoresPorId.values()].some(j=>categoriaConvocatoria(j.categoria)===categoriaConvocatoria(categoria)&&normalizarDorsalPremios(j.dorsal)===dorsal))continue;
           const clave=clavePlantillaPremios({nombre,categoria,dorsal});
-          if(clave&&!jugadoresPorClave.has(clave))candidatosSinCuenta.set(clave,{nombre,categoria,dorsal,clave});
+          if(clave&&!jugadoresPorClave.has(clave)){candidatosSinCuenta.set(clave,{nombre,categoria,dorsal,clave});const f=auditoriaPorCategoria(categoria);if(f)f.identidadesSinCuenta++;}
         }
       }
       for (const item of resumenGolesValidado) {
@@ -1966,6 +1999,7 @@ export default async function handler(req, res) {
           ultimaFecha: new Date().toISOString()
         };
         const actasJugador=[...evidencias].filter(([acta])=>!repetidas.has(acta)).map(([,e])=>e).filter(Boolean);
+        registrarProgreso(grupo,actasJugador);
         for(const h of hitosAutomaticosActas(actasJugador,temporadaActual)){
           if(crearAutomatica(grupo,h.medallaId,h.motivo,h)&&/^(primer-gol|goleador-\d+)$/.test(h.medallaId))nuevasGoles++;
         }
@@ -1986,13 +2020,25 @@ export default async function handler(req, res) {
           evidencias.set(e.acta,e);
         }
         const grupo={jugadorId:'',playerKey:jugador.clave,nombre:jugador.nombre,categoria:jugador.categoria,dorsal:jugador.dorsal,temporada:temporadaActual,ultimaFecha:hoyPremios};
-        for(const h of hitosAutomaticosActas([...evidencias].filter(([acta])=>!conflictos.has(acta)).map(([,e])=>e),temporadaActual)){
+        const actasJugador=[...evidencias].filter(([acta])=>!conflictos.has(acta)).map(([,e])=>e);
+        registrarProgreso(grupo,actasJugador);
+        for(const h of hitosAutomaticosActas(actasJugador,temporadaActual)){
           if(crearAutomatica(grupo,h.medallaId,h.motivo,h)&&/^(primer-gol|goleador-\d+)$/.test(h.medallaId))nuevasGoles++;
         }
       }
 
-      // Completar solo datos deportivos ausentes de los hitos ya guardados.
+      for(const p of nuevas){const f=auditoriaPorCategoria(p.categoria);if(f)f.premiosPendientes++;}
       const completar=[...metadatosHitos.values()];
+      // Confirmación recalculada en servidor: no se aceptan propuestas ni méritos del cliente.
+      const huella=createHash('sha256').update(JSON.stringify([
+        nuevas.map(p=>[p.id,p.jugadorId,p.playerKey,p.medallaId,p.temporada,p.motivo,p.codActa||'',p.fechaPartido||'',p.rival||'',p.jornada||'']).sort((a,b)=>a[0].localeCompare(b[0])),
+        [...metadatosHitos.entries()].map(([id,v])=>[id,v.datos]).sort((a,b)=>a[0].localeCompare(b[0]))
+      ])).digest('hex');
+      const revision={categorias:auditoriaCategorias,progreso:datosProgreso,temporada:temporadaActual,actasDisponibles:actasPremios.length,soloDatosDisponibles:true};
+      if(soloPrevisualizar)return res.status(200).json({ok:true,soloPrevisualizar:true,huella,nuevas:nuevas.length,nuevasGoles,metadatosPendientes:completar.length,revision,propuestas:nuevas.map(({creadoEn,...p})=>p)});
+      if(huellaPrevia&&huellaPrevia!==huella)return res.status(409).json({error:'Los méritos han cambiado desde la vista previa. Repite la comprobación antes de conceder premios.'});
+      await registrarAuditoriaSeguridad(db, {actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'actualizar_medallas_automaticas',resource:'medallas_jugadores',resourceId:objetivo||'calculo'});
+      // Completar únicamente campos ausentes, sin modificar premios históricos.
       for(let inicio=0;inicio<completar.length;inicio+=450){
         const batch=db.batch();
         for(const {ref,datos} of completar.slice(inicio,inicio+450))batch.update(ref,datos);
@@ -2009,7 +2055,7 @@ export default async function handler(req, res) {
       }
       if (nuevas.length) await registrarAuditoriaSeguridad(db, { actorUid:user.uid, actorProfileId:user.management.profileId, actorRole:user.management.rol, action:'crear_medallas_automaticas', resource:'medallas_jugadores', resourceId:String(nuevas.length) });
       return res.status(200).json({
-        ok: true, nuevas: nuevas.length, nuevasGoles, golesOficialesObjetivo,
+        ok: true, nuevas: nuevas.length, nuevasGoles, golesOficialesObjetivo, revision,
         ...(objetivo ? {reconocimientosNuevos:[
           ...medallasSnap.docs.filter(d=>{
             const p=d.data()||{};
