@@ -1,3 +1,4 @@
+import {moderarFelicitacion,pendientesFelicitaciones} from '../server/moderacion-cumpleanos.js';
 import { nacimientoValido } from '../src/fecha-altamira.js';
 import { normalizarNacimiento, esCumpleanosAltamira, fechaLocalAltamira } from '../src/utils/cumpleanosAltamira.js';
 import { solicitudMutacionPermitida, protegerRespuestaApi, codigoErrorSeguro } from '../server/proteccion-api.js';
@@ -213,7 +214,7 @@ export default async function handler(req, res) {
       });
       return res.status(200).json({ ok: true, events });
     }
-    if (action === 'birthday-status' || action === 'birthday-save') {
+    if (['birthday-status','birthday-save','birthday-moderation-list','birthday-moderation-save'].includes(action)) {
       const token = String(req.headers.authorization || '').replace(/^Bearer /, '');
       if (!token) return res.status(401).json({ok:false});
       const decoded = await auth.verifyIdToken(token, true);
@@ -223,6 +224,12 @@ export default async function handler(req, res) {
           !(await sessionIsCurrent(db, session))) return res.status(403).json({ok:false});
       const record = (await db.collection('gestion_seguridad').doc('perfiles').get()).data()?.credenciales?.[session.profileId];
       if (record?.mustChangePassword !== false) return res.status(403).json({ok:false});
+      if(action.startsWith('birthday-moderation-')){
+        if(session.profileId!=='directiva')return res.status(403).json({ok:false});
+        if(action==='birthday-moderation-list')return res.status(200).json({ok:true,pendientes:await pendientesFelicitaciones(db)});
+        const resultado=await moderarFelicitacion(db,{id:req.body?.id,decision:req.body?.decision,moderador:session.profileId});
+        return res.status(resultado.ok?200:409).json(resultado);
+      }
       const fechaRef = db.collection('gestion_seguridad').doc('nacimiento_' + session.profileId);
       if (action === 'birthday-save') {
         const fecha = normalizarNacimiento(req.body?.fechaNacimiento);
