@@ -605,7 +605,7 @@ export default async function handler(req, res) {
       if(ficha?.authUid!==decoded.uid||ficha?.rol!=='Jugador')return res.status(403).json({ok:false});
       return res.status(200).json({ok:true,cumpleanos:await listarCumpleanosVisibles(db)});
     }
-    if(req.method==='POST' && req.body?.action==='consentimiento-cumpleanos'){
+    if(req.method==='POST' && ['consentimiento-cumpleanos','consentimiento-calendario-cumpleanos'].includes(req.body?.action)){
       const token=String(req.headers.authorization||'').replace(/^Bearer /,'');
       if(!token)return res.status(401).json({ok:false});
       const decoded=await auth.verifyIdToken(token,true);
@@ -620,7 +620,10 @@ export default async function handler(req, res) {
         const hoy=fechaLocalAltamira();
         const adulto=privado?.authUid===decoded.uid&&/^\d{4}-\d{2}-\d{2}$/.test(fecha||'')&&Number(hoy.slice(0,4))-Number(fecha.slice(0,4))-(hoy.slice(5)<fecha.slice(5)?1:0)>=18;
         if(req.body.acepta&&!puedeCompartirCumpleanos({...ficha,consentimientoCumpleanos:true},privado,new Date(),adulto?null:await leerAutorizacionCumpleanos(db,id,r=>tx.get(r))))return false;
-        tx.update(ref,{consentimientoCumpleanos:req.body.acepta});
+        if(req.body.action==='consentimiento-calendario-cumpleanos'){
+          if(req.body.acepta&&(!adulto||ficha.consentimientoCumpleanos!==true))return false;
+          tx.update(ref,{consentimientoCalendarioCumpleanos:req.body.acepta});
+        }else tx.update(ref,{consentimientoCumpleanos:req.body.acepta,...(!req.body.acepta?{consentimientoCalendarioCumpleanos:false}:{})});
         return true;
       });
       return res.status(ok?200:403).json({ok});
