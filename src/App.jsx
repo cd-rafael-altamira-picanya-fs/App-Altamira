@@ -6028,7 +6028,111 @@ const CLASIFICACIONES_FFCV_INICIALES = {
   ]
 };
 
-function TablaClasificacionFFCV({ filas = [] }) {
+
+// Indicadores de Liga: solo lecturas del archivo de resultados de la competición.
+const claveLigaIndicadores=cat=>({ 'promocion valenta':'valenta','copa valenta':'copa' })[normalizarCategoria(cat)]||normalizarCategoria(cat);
+const normalLigaBusqueda=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const coincideLigaBusqueda=(consulta,...campos)=>normalLigaBusqueda(consulta).split(' ').filter(Boolean).every(t=>campos.some(c=>normalLigaBusqueda(c).includes(t)));
+function limiteVueltaLiga(categoria,cache){
+  const clave=claveLigaIndicadores(categoria);
+  if(!['benjamin','alevin','juvenil','valenta'].includes(clave))return 0;
+  const total=Number(cache?.[clave+'-1']?.totalJornadasVerificado)||Number(gruposCalendarioFfcv[clave]?.total);
+  return Number.isInteger(total)&&total>=2&&total<=40&&total%2===0?total/2:0;
+}
+function partidoEnVueltaLiga(p,vuelta,mitad){
+  if(vuelta==='todas'||!mitad)return true;
+  const j=obtenerNumeroJornada(p);
+  return Number.isInteger(j)&&j>=1&&j<=mitad*2&&(vuelta==='primera'?j<=mitad:j>mitad);
+}
+function marcadorLiga(p){
+  if(!p||!['jugado','jugados','finalizado','disputado'].includes(String(p.estado||'').trim().toLowerCase())||p.estadoFederativoEspecial||/aplaz|suspend|cancel|anulad/i.test(String(p.estadoFederativoOriginal||'')))return null;
+  const m=String(p.resultado||'').match(/^\s*(\d+)\s*[-:–—]\s*(\d+)\s*$/);
+  return m?[Number(m[1]),Number(m[2])]:null;
+}
+function resumenLocalVisitanteLiga(cache,categoria,vuelta,mitad){
+  const clave=claveLigaIndicadores(categoria), encuentros=new Map(), equipos=new Map();
+  for(const [k,b] of Object.entries(cache||{})){
+    if(!k.startsWith(clave+'-')||!Array.isArray(b?.partidos))continue;
+    const j=Number(k.slice(clave.length+1));
+    for(const raw of b.partidos){
+      if(!raw?.local||!raw.visitante)continue;
+      const p={...raw,jornada:raw.jornada||j};
+      if(!partidoEnVueltaLiga(p,vuelta,mitad))continue;
+      const id=codigoActaMeritos(p)||[j,normalLigaBusqueda(p.local),normalLigaBusqueda(p.visitante)].join('|');
+      const anterior=encuentros.get(id);
+      if(!anterior||String(p.actaConsultadaEn||'')>=String(anterior.actaConsultadaEn||''))encuentros.set(id,p);
+    }
+  }
+  const fila=()=>({pj:0,pg:0,pe:0,pp:0,gf:0,gc:0,pts:0});
+  const sumar=(f,gf,gc)=>{f.pj++;f.gf+=gf;f.gc+=gc;if(gf>gc){f.pg++;f.pts+=3;}else if(gf===gc){f.pe++;f.pts++;}else f.pp++;};
+  for(const p of encuentros.values()){
+    const m=marcadorLiga(p);
+    if(!m||/^(descansa|descanso)$/i.test(p.local)||/^(descansa|descanso)$/i.test(p.visitante))continue;
+    for(const [lado,otro,i,codigo] of [['local','visitante',0,p.codEquipoLocal],['visitante','local',1,p.codEquipoVisitante]]){
+      const k=normalLigaBusqueda(p[lado]);
+      if(!k)continue;
+      if(!equipos.has(k))equipos.set(k,{equipo:p[lado],codigoEquipo:codigo,local:fila(),visitante:fila(),total:fila()});
+      const e=equipos.get(k);sumar(e[lado],m[i],m[1-i]);sumar(e.total,m[i],m[1-i]);
+    }
+  }
+  return [...equipos.values()];
+}
+function historicoPosicionLiga(anterior,clasificaciones){
+  const siguiente={...(anterior||{})};
+  for(const [cat,filas] of Object.entries(clasificaciones||{})){
+    const club=Array.isArray(filas)?filas.find(f=>f?.fuente==='FFCV oficial'&&esNombreEquipoAltamira(f.equipo)):null;
+    const j=Number(club?.jornadaOficial),pos=Number(club?.posicion);
+    if(!Number.isInteger(j)||j<1||!Number.isInteger(pos)||pos<1||!club.grupoCodigo||!club.competicionCodigo)continue;
+    const grupo=String(club.grupoCodigo)+'|'+String(club.competicionCodigo);
+    const previo=siguiente[cat]?.grupo===grupo?siguiente[cat].puntos||{}:{};
+    const puntos={...previo,[j]:pos};
+    if(j>1&&Number.isInteger(club.posicionAnterior)&&club.posicionAnterior>0&&puntos[j-1]==null)puntos[j-1]=club.posicionAnterior;
+    siguiente[cat]={grupo,puntos};
+  }
+  return siguiente;
+}
+function resumenRachaLiga(eventos){
+  const jornadas=Object.keys(eventos||{}).map(Number).filter(n=>Number.isInteger(n)&&n>0&&Number(eventos[n])>0).sort((a,b)=>a-b);
+  let acumulado=0,racha=0,maxima=0,previa=0;
+  const evolucion=jornadas.map(j=>{racha=j===previa+1?racha+1:1;maxima=Math.max(maxima,racha);previa=j;acumulado+=Number(eventos[j]);return {j,goles:Number(eventos[j]),acumulado};});
+  return {evolucion,maxima};
+}
+const fechaHoraLiga=v=>{const t=Date.parse(v||'');return Number.isFinite(t)?new Date(t).toLocaleString('es-ES',{timeZone:'Europe/Madrid',dateStyle:'short',timeStyle:'short'}):'Sin registro'};
+function IndicadoresExtraLiga({filas,partidos,cache,categoria,vuelta,mitad,historico,side,setSide,busqueda}){
+  const tabla=Array.isArray(filas)?filas.filter(f=>f&&f.equipo):[];
+  const club=tabla.find(f=>esNombreEquipoAltamira(f.equipo));
+  const candidato=(partidos||[]).filter(p=>p&&normalizarCategoria(p.categoria)===normalizarCategoria(categoria)&&['por-jugar','pendiente','programado','por disputar','por jugar'].includes(String(p.estado||'').trim().toLowerCase())&&!p.estadoFederativoEspecial&&!/descans/i.test(String(p.rival||''))&&fechaPremiosISO(p.fecha)>=hoyPremios()).sort((a,b)=>fechaPremiosISO(a.fecha).localeCompare(fechaPremiosISO(b.fecha))||String(a.hora||'').localeCompare(String(b.hora||'')))[0];
+  const rivales=candidato?tabla.filter(f=>normalLigaBusqueda(f.equipo)===normalLigaBusqueda(candidato.rival)||String(f.codigoEquipo||'')&&String(f.codigoEquipo)===String(candidato.codigoRival||'')):[];
+  const rival=rivales.length===1?rivales[0]:null;
+  const filasLado=resumenLocalVisitanteLiga(cache,categoria,vuelta,mitad);
+  const estadisticas=filasLado.filter(f=>f[side].pj>0).sort((a,b)=>b[side].pts-a[side].pts||(b[side].gf-b[side].gc)-(a[side].gf-a[side].gc)||b[side].gf-a[side].gf||a.equipo.localeCompare(b.equipo,'es'));
+  const defensas=tabla.filter(f=>Number.isSafeInteger(f.gc)&&Number.isSafeInteger(f.pj)&&f.pj>0).sort((a,b)=>a.gc/a.pj-b.gc/b.pj||a.gc-b.gc||a.equipo.localeCompare(b.equipo,'es'));
+  const puntos=Object.entries(historico?.puntos||{}).map(([j,pos])=>({j:Number(j),pos:Number(pos)})).filter(p=>Number.isInteger(p.j)&&Number.isInteger(p.pos)&&p.j>0&&p.pos>0).sort((a,b)=>a.j-b.j);
+  const oficial=club?.fuente==='FFCV oficial';
+  const media=(v,pj)=>Number.isFinite(v)&&Number.isFinite(pj)&&pj>0?(v/pj).toFixed(2):'—';
+  const titulo={color:'#f4d36a',fontSize:15,margin:0};
+  const caja={padding:12,border:'1px solid #aa925b',background:'linear-gradient(145deg,#173b60,#0a1b30)',color:'#fff',minWidth:0};
+  const mini={fontSize:12,color:'#d9e7f2',margin:'8px 0 0'};
+  return <section style={{display:'grid',gap:10}}>
+    <details className="card" style={caja}><summary style={{...titulo,cursor:'pointer',fontWeight:800}}>Próximo rival y medias de goles</summary>
+      {candidato?<><p style={mini}>{candidato.rival} · {candidato.fecha} {candidato.hora||''}</p>{club&&rival?<div style={{display:'grid',gridTemplateColumns:'minmax(0,1fr) minmax(0,1fr)',gap:8,marginTop:10}}>{[club,rival].map(f=><div key={f.equipo} style={{padding:8,border:'1px solid #ffffff30',borderRadius:10,minWidth:0,overflowWrap:'anywhere'}}><EscudoOficial equipo={f.equipo} codigoEquipo={f.codigoEquipo} size={30}/><strong style={{display:'block'}}>{f.equipo}</strong><p style={mini}>{f.posicion}º · {f.pts} pts · {f.pj} PJ</p><p style={mini}>GF/PJ: {media(f.gf,f.pj)} · GC/PJ: {media(f.gc,f.pj)}</p></div>)}</div>:<p style={mini}>Faltan datos comparables del rival en la tabla guardada.</p>}</>:<p style={mini}>No hay un próximo partido confirmado en el calendario.</p>}
+      {club&&<p style={mini}>Altamira: {media(club.gf,club.pj)} goles a favor y {media(club.gc,club.pj)} en contra por partido. {oficial?'Tabla oficial guardada.':'Tabla de referencia pendiente de contraste.'}</p>}
+    </details>
+    <details className="card" style={caja}><summary style={{...titulo,cursor:'pointer',fontWeight:800}}>Evolución de la posición</summary>
+      {puntos.length?<><div style={{display:'flex',gap:6,overflowX:'auto',padding:'12px 0'}}>{puntos.map(p=><div key={p.j} style={{minWidth:54,textAlign:'center',border:'1px solid #aa925b',borderRadius:8,padding:6}}><small>J{p.j}</small><strong style={{display:'block',color:'#f4d36a',fontSize:18}}>{p.pos}º</strong></div>)}</div><p style={mini}>Posiciones oficiales guardadas; no se estiman jornadas sin datos.</p></>:<p style={mini}>Se mostrará al guardar clasificaciones oficiales. No se inventan posiciones anteriores.</p>}
+    </details>
+    <details className="card" style={caja}><summary style={{...titulo,cursor:'pointer',fontWeight:800}}>Clasificación local y visitante</summary>
+      <div style={{display:'flex',gap:8,margin:'12px 0'}}>{[['local','Local'],['visitante','Visitante']].map(([k,t])=><button type="button" className={'btn-rsvp '+(side===k?'active':'')} aria-pressed={side===k} key={k} onClick={()=>setSide(k)} style={{flex:1,border:side===k?'2px solid #CAAA35':undefined}}>{t}</button>)}</div>
+      {estadisticas.length?<div style={{overflowX:'auto'}}><table style={{width:'100%',fontSize:12,borderCollapse:'collapse'}}><thead><tr>{['Equipo','PJ','Pts','GF','GC'].map(t=><th key={t} style={{padding:6,textAlign:t==='Equipo'?'left':'center'}}>{t}</th>)}</tr></thead><tbody>{estadisticas.filter(f=>coincideLigaBusqueda(busqueda,f.equipo)).map(f=><tr key={f.equipo} style={{borderTop:'1px solid #ffffff30',color:esNombreEquipoAltamira(f.equipo)?'#f4d36a':'#fff'}}><td style={{padding:'8px 3px'}}>{f.equipo}</td>{['pj','pts','gf','gc'].map(k=><td key={k} style={{textAlign:'center',padding:3}}>{f[side][k]}</td>)}</tr>)}</tbody></table></div>:<p style={mini}>Sin marcadores guardados para este tramo.</p>}
+      <p style={mini}>Cálculo orientativo con marcadores cargados (3/1/0), sin sanciones ni desempates oficiales.</p>
+    </details>
+    <details className="card" style={caja}><summary style={{...titulo,cursor:'pointer',fontWeight:800}}>Equipos menos goleados</summary>
+      {defensas.length?<><ol style={{paddingLeft:20,margin:'10px 0'}}>{defensas.filter(f=>coincideLigaBusqueda(busqueda,f.equipo)).map(f=><li key={f.equipo} style={{padding:'7px 0',borderBottom:'1px solid #ffffff25'}}>{f.equipo} · {f.gc} GC / {f.pj} PJ · <strong>{media(f.gc,f.pj)}</strong></li>)}</ol><p style={mini}>Orden por goles en contra por partido · tabla completa guardada{oficial?' (FFCV oficial)':' (pendiente de contraste)'}.</p></>:<p style={mini}>No hay estadísticas de defensa disponibles.</p>}
+    </details>
+  </section>;
+}
+
+function TablaClasificacionFFCV({ filas = [], busqueda='' }) {
   filas=Array.isArray(filas)?filas.filter(f=>f&&typeof f==='object'&&String(f.equipo||'').trim()):[];
   if (filas.length === 0) {
     return <div className="card clasificacion-card" style={{ padding: 14, color: '#ffffff', borderLeft: '4px solid #eab308' }}>Todavía no hay una clasificación cargada para esta categoría.</div>;
@@ -6046,7 +6150,7 @@ function TablaClasificacionFFCV({ filas = [] }) {
           <thead><tr>
             {['Pos', 'Equipo', 'Pts', ...(haySancionesPublicadas ? ['Sanc. pts'] : []), 'PJ', 'PG', 'PE', 'PP', 'GF', 'GC', 'DG', 'Racha'].map((h) => <th key={h} style={th}>{h}</th>)}
           </tr></thead>
-          <tbody>{filas.map((f) => {
+          <tbody>{filas.filter(f=>coincideLigaBusqueda(busqueda,f.equipo)).map((f) => {
             const esAltamira = String(f.equipo || '').toLowerCase().includes('rafael altamira');
             const tdFila = esAltamira ? { ...td, fontWeight: 800 } : td;
             const avisosFila = incidenciasEstadisticasClasificacionFfcv(f);
@@ -6061,6 +6165,7 @@ function TablaClasificacionFFCV({ filas = [] }) {
           })}</tbody>
         </table>
       </div>
+      {busqueda&&!filas.some(f=>coincideLigaBusqueda(busqueda,f.equipo))&&<p role="status">No hay equipos que coincidan con la búsqueda.</p>}
       <div style={{ color: '#dbeafe', fontSize: 11, marginTop: 9 }}>{filas[0]?.fuente === 'FFCV oficial' ? 'Puntos oficiales de la FFCV; no se recalculan.' : 'Datos guardados pendientes de contraste.'} {haySancionesPublicadas ? 'Sanc. pts: valor publicado de sanciones en puntos (—: no consta). No se vuelve a descontar.' : 'Sanciones en puntos: no constan en la tabla disponible.'} Desliza horizontalmente para ver todas las columnas.</div>
       <div style={{color:'#dbeafe',fontSize:11,marginTop:6}}>PJ: jugados · PG: ganados · PE: empatados · PP: perdidos · GF: goles a favor · GC: goles en contra · DG: diferencia de goles.{hayDgCalculada?' Si no consta DG publicada, se obtiene de GF − GC.':''} Racha: orden publicado por la FFCV.</div>
       {incidencias.length>0&&<div style={{color:'#fde68a',fontSize:11,marginTop:6}}>* Datos pendientes de contraste: {incidencias.join(' · ')}. Se conservan las cifras publicadas.</div>}
@@ -6550,6 +6655,13 @@ export default function App() {
   });
 
   const [actualizandoPartidosFfcv, setActualizandoPartidosFfcv] = useState(false);
+  const [ligaBusqueda,setLigaBusqueda]=useState('');
+  const [ligaVuelta,setLigaVuelta]=useState('todas');
+  const [ligaLado,setLigaLado]=useState('local');
+  const [estadoConsultaLiga,setEstadoConsultaLiga]=useState(null);
+  useEffect(()=>{setLigaBusqueda('');setLigaVuelta('todas');},[categoriaActiva]);
+  const mitadLiga=limiteVueltaLiga(categoriaActiva,resultadosFfcv);
+  const vueltaLiga=mitadLiga?ligaVuelta:'todas';
   const [ligaSubtab, setLigaSubtabState] = useState(() => {
     try {
       const guardada = sessionStorage.getItem('cdra_liga_subtab') || localStorage.getItem('cdra_liga_subtab');
@@ -6597,6 +6709,14 @@ export default function App() {
       return { ...CLASIFICACIONES_FFCV_INICIALES };
     }
   });
+  const [historialPosicionesLiga,setHistorialPosicionesLiga]=useState(()=>{try{const d=JSON.parse(localStorage.getItem('cdra_historial_posiciones_liga_v1')||'{}');return d&&typeof d==='object'&&!Array.isArray(d)?d:{}}catch{return {}}});
+  useEffect(()=>{
+    const nuevo=historicoPosicionLiga(historialPosicionesLiga,clasificacionesPorCategoria);
+    if(JSON.stringify(nuevo)!==JSON.stringify(historialPosicionesLiga)){
+      setHistorialPosicionesLiga(nuevo);
+      guardarLocalSeguro('cdra_historial_posiciones_liga_v1',nuevo);
+    }
+  },[clasificacionesPorCategoria,historialPosicionesLiga]);
   const [avisosSubtab, setAvisosSubtabState] = useState(() => {
     try {
       const guardada = sessionStorage.getItem('cdra_avisos_subtab') || localStorage.getItem('cdra_avisos_subtab');
@@ -9204,7 +9324,7 @@ export default function App() {
       const salto=compatible?jornada-Number(previa[0].jornadaOficial):-1;
       const filas=nueva.map(f=>{
         const coincidencias=previa.filter(p=>String(p.codigoEquipo||'')===String(f.codigoEquipo));
-        return {...f,posicionAnterior:coincidencias.length===1?(salto===1?coincidencias[0].posicion:salto===0?coincidencias[0].posicionAnterior??null:null):null};
+        return {...f,consultadaEnLiga:new Date().toISOString(),posicionAnterior:coincidencias.length===1?(salto===1?coincidencias[0].posicion:salto===0?coincidencias[0].posicionAnterior??null:null):null};
       });
       const siguiente={...clasificacionesPorCategoria,[clave]:filas};
       localStorage.setItem('cdra_clasificaciones_ffcv',JSON.stringify(siguiente));
@@ -9261,7 +9381,7 @@ export default function App() {
           }
           const comparable=previa?.[0]?.fuente==='FFCV oficial' && nueva[0]?.fuente==='FFCV oficial' && String(previa[0].grupoCodigo)===String(nueva[0].grupoCodigo) && Number(previa[0].jornadaOficial)===Number(nueva[0].jornadaOficial)-1;
           const misma=previa?.[0]?.fuente==='FFCV oficial' && String(previa[0].grupoCodigo)===String(nueva[0]?.grupoCodigo) && Number(previa[0].jornadaOficial)===Number(nueva[0]?.jornadaOficial);
-          const siguiente={...clasificacionesNuevas,[clave]:nueva.map(f=>{const coincidencias=(previa||[]).filter(p=>p.equipo===f.equipo);return {...f,posicionAnterior:coincidencias.length===1?(comparable?coincidencias[0].posicion:misma?coincidencias[0].posicionAnterior??null:null):null};})};
+          const siguiente={...clasificacionesNuevas,[clave]:nueva.map(f=>{const coincidencias=(previa||[]).filter(p=>p.equipo===f.equipo);return {...f,consultadaEnLiga:new Date().toISOString(),posicionAnterior:coincidencias.length===1?(comparable?coincidencias[0].posicion:misma?coincidencias[0].posicionAnterior??null:null):null};})};
           localStorage.setItem('cdra_clasificaciones_ffcv',JSON.stringify(siguiente));
           clasificacionesNuevas=siguiente;
           setClasificacionesPorCategoria(siguiente);
@@ -10989,7 +11109,7 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
 
   // Pichichi calculado desde los goleadores de las actas de los partidos
   // jugados de la categoría seleccionada. Solo suma los goles del C.D. Rafael Altamira.
-  const calcularGoleadoresCategoria = (categoriaActiva, soloCompeticion = false) => {
+  const calcularGoleadoresCategoria = (categoriaActiva, soloCompeticion = false, vuelta='todas', mitad=0) => {
     const normalizarNombreGol = (valor) => String(valor || '')
       .trim()
       .toLowerCase()
@@ -11049,6 +11169,7 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
     const acumulado = new Map();
     const eventosVistos = new Set();
     for (const partido of partidosDeCategoria) {
+      if(soloCompeticion&&!partidoEnVueltaLiga(partido,vuelta,mitad))continue;
       const actaRespaldo = obtenerActaRespaldoPorCategoria(partido);
       const goleadores = partido.goleadores;
       const repeticiones = new Map();
@@ -11105,7 +11226,7 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
           id: claveJugador, nombre: fichaVisible.nombre, goles: 0, categoria: categoriaActiva,
           dorsal: fichaVisible.dorsal || '', foto: fichaVisible.foto || '', posicion: fichaVisible.posicion || '',
           identidadDeportiva: identidadActaJugador.identidad, motivoIdentidadDeportiva: identidadActaJugador.motivo,
-          partidos: new Set()
+          partidos: new Set(), eventosJornadas:{}
         };
         let golesNuevos = 0;
         for (const minuto of minutosIndividuales) {
@@ -11125,6 +11246,7 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
             previo.motivoIdentidadDeportiva = 'ambiguo';
           }
           previo.goles += golesNuevos;
+          if(soloCompeticion){const j=obtenerNumeroJornada(partido);if(Number.isInteger(j)&&j>0)previo.eventosJornadas[j]=(previo.eventosJornadas[j]||0)+golesNuevos;}
           previo.partidos.add(identidadPartido);
           acumulado.set(claveJugador, previo);
         }
@@ -11142,7 +11264,8 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
         posicion: item.posicion,
         identidadDeportiva: item.identidadDeportiva,
         motivoIdentidadDeportiva: item.motivoIdentidadDeportiva,
-        partidos: item.partidos.size
+        partidos: item.partidos.size,
+        ...(soloCompeticion?{eventosJornadas:item.eventosJornadas,rachaLiga:resumenRachaLiga(item.eventosJornadas)}:{})
       }))
       .sort((a, b) => b.goles - a.goles || a.nombre.localeCompare(b.nombre, 'es'));
   };
@@ -11172,7 +11295,7 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
     return automaticas;
   };
   // Liga y Copa tienen rankings independientes; los históricos y los premios conservan sus cálculos.
-  const goleadoresOrdenados = useMemo(() => calcularGoleadoresCategoria(categoriaActiva,true), [partidosEstadisticos, resultadosFfcv, plantilla, categoriaActiva]);
+  const goleadoresOrdenados = useMemo(() => calcularGoleadoresCategoria(categoriaActiva,true,vueltaLiga,mitadLiga), [partidosEstadisticos, resultadosFfcv, plantilla, categoriaActiva,vueltaLiga,mitadLiga]);
 
 
   // Top 5 de goleadores de cada equipo, calculado exclusivamente con las actas
@@ -11192,7 +11315,7 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
       .replace(/\s+/g, ' ').trim();
     const jornadasCategoria = Object.entries(resultadosFfcv || {})
       .filter(([clave]) => clave.startsWith(claveCategoria + '-'))
-      .flatMap(([, item]) => Array.isArray(item?.partidos) ? item.partidos : []);
+      .flatMap(([k,item]) => Array.isArray(item?.partidos) ? item.partidos.filter(Boolean).map(p=>({...p,jornada:p.jornada||Number(k.split('-').at(-1))})) : []);
     // Recuperar también las actas ya sincronizadas en Partidos, sin descargar de nuevo.
     const partidosGuardados = partidosEstadisticos.filter(p =>
       p && normalizarCategoria(p.categoria || '') === categoriaNormalizada &&
@@ -11248,7 +11371,7 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
     }
 
     for (const partido of jornadaPorActa.values()) {
-      if (!partido) continue;
+      if (!partido || !partidoEnVueltaLiga(partido,vueltaLiga,mitadLiga)) continue;
       const identidadActa = identidadFederativaLiga(partido);
       const lados = [
         { lado: 'local', equipo: String(partido.local || '').trim(), codigo:partido.codEquipoLocal },
@@ -11295,7 +11418,7 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
         };
       })
       .sort((a, b) => Number(esNombreEquipoAltamira(b.equipo)) - Number(esNombreEquipoAltamira(a.equipo)) || a.equipo.localeCompare(b.equipo, 'es'));
-  }, [resultadosFfcv, categoriaActiva, partidosEstadisticos]);
+  }, [resultadosFfcv, categoriaActiva, partidosEstadisticos,vueltaLiga,mitadLiga]);
   const top10Competicion = useMemo(() => {
     // Incluir a toda la plantilla goleadora antes de aplicar el corte general.
     const filas = top5GoleadoresLiga.flatMap(({equipo, goleadoresTodos}) =>
@@ -11305,6 +11428,13 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
       ...j, puesto: filas.findIndex(f => f.goles === j.goles) + 1
     }));
   }, [top5GoleadoresLiga]);
+  const consultaLigaActiva=normalLigaBusqueda(ligaBusqueda);
+  const equiposLigaVisibles=top5GoleadoresLiga.filter(e=>coincideLigaBusqueda(ligaBusqueda,e.equipo)||e.goleadoresTodos.some(j=>coincideLigaBusqueda(ligaBusqueda,j.nombre,j.dorsal)));
+  const pichichiLigaVisible=goleadoresOrdenados.filter(j=>coincideLigaBusqueda(ligaBusqueda,j.nombre,j.dorsal,'C.D. Rafael Altamira Picanya'));
+  const top10LigaVisible=top10Competicion.filter(j=>coincideLigaBusqueda(ligaBusqueda,j.nombre,j.equipo));
+  const tablaLigaActual=clasificacionesPorCategoria[normalizarCategoria(categoriaActiva)]||[];
+  const datosSyncLiga=resultadosFfcv?.[claveLigaIndicadores(categoriaActiva)+'-1']||{};
+  const liderLiga=Array.isArray(tablaLigaActual)?tablaLigaActual.find(f=>f?.fuente==='FFCV oficial'&&f.posicion===1):null;
 
   const {
     directivasVisibles,
@@ -13884,17 +14014,31 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               </button>
             </div>
 
+            <div className="card" style={{padding:12,display:'grid',gap:8,border:'1px solid #aa925b'}}>
+              <label htmlFor="liga-busqueda" style={{fontWeight:700,color:'#f4d36a'}}>{ligaSubtab==='tabla'?'Buscar equipo':'Buscar jugador o equipo'}</label>
+              <div style={{display:'flex',gap:6,minWidth:0}}>
+                <input id="liga-busqueda" type="search" value={ligaBusqueda} onChange={e=>setLigaBusqueda(e.target.value)} placeholder={ligaSubtab==='tabla'?'Nombre del equipo':'Nombre, dorsal o equipo'} style={{flex:1,minWidth:0,width:'100%',padding:10,borderRadius:8,border:'1px solid #aa925b',background:'#102a4b',color:'#fff'}}/>
+                {ligaBusqueda&&<button type="button" className="btn-rsvp" onClick={()=>setLigaBusqueda('')} aria-label="Borrar búsqueda">Limpiar</button>}
+              </div>
+              {mitadLiga>0&&<div role="group" aria-label="Filtro por vuelta" style={{display:'flex',flexWrap:'wrap',gap:6}}>
+                {[['todas','Todas'],['primera','1.ª vuelta'],['segunda','2.ª vuelta']].map(([key,label])=><button type="button" className="btn-rsvp" key={key} aria-pressed={vueltaLiga===key} onClick={()=>setLigaVuelta(key)} style={{flex:'1 1 90px',border:vueltaLiga===key?'2px solid #CAAA35':undefined}}>{label}</button>)}
+              </div>}
+              {mitadLiga>0&&vueltaLiga!=='todas'&&<small style={{color:'#d9e7f2'}}>Jornadas {vueltaLiga==='primera'?'1–'+mitadLiga:(mitadLiga+1)+'–'+(mitadLiga*2)}. {ligaSubtab==='tabla'?'La tabla oficial permanece completa; el filtro se aplica a local/visitante.':'Solo goles acreditados con jornada identificada.'}</small>}
+            </div>
+
             {ligaSubtab === 'tabla' && (
-              <section style={{display:'grid',gap:10}}>
+              <section style={{display:'grid',gap:10}}> 
                 <div className="card" style={{padding:12,border:'1px solid rgba(202,170,53,.4)'}}>
                   <div style={{display:'flex',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:10}}>
                     <strong style={{color:'#f4d36a'}}>{categoriaActiva}</strong>
                     <button type="button" className="btn-rsvp" onClick={()=>actualizarClasificacionLiga(categoriaActiva)} disabled={actualizandoClasificacionLiga||sincronizandoResultadosFfcv||actualizandoPartidosFfcv||Boolean(progresoActasCompleto)} aria-busy={actualizandoClasificacionLiga}><RefreshCw size={15}/> {actualizandoClasificacionLiga?'Consultando…':'Actualizar clasificación'}</button>
                   </div>
-                  <p className="info-card-sub" style={{margin:'8px 0 0'}}>Consulta la clasificación oficial de la última jornada conocida en resultados o calendario, sin descargar las actas.</p>
+                  <p className="info-card-sub" style={{margin:'8px 0 0'}}>Última consulta guardada: {fechaHoraLiga(tablaLigaActual[0]?.consultadaEnLiga)}.</p>
                   {estadoClasificacionLiga?.clave===normalizarCategoria(categoriaActiva)&&<p role="status" style={{margin:'8px 0 0',overflowWrap:'anywhere'}}>{estadoClasificacionLiga.mensaje}</p>}
                 </div>
-                {categoriaActiva==='Copa Valenta ♀' && !clasificacionesPorCategoria['copa valenta']?.length ? <div className="card">La clasificación de Copa estará disponible cuando la FFCV publique resultados.</div> : <TablaClasificacionFFCV filas={clasificacionesPorCategoria[normalizarCategoria(categoriaActiva)] || []}/>}
+                {liderLiga&&<div className="card" style={{display:'flex',alignItems:'center',gap:10,padding:12,border:'2px solid #CAAA35',color:'#f4d36a'}}><Trophy size={20}/><EscudoOficial equipo={liderLiga.equipo} codigoEquipo={liderLiga.codigoEquipo} size={32}/><div><strong>Líder de la competición</strong><div style={{color:'#fff'}}>{liderLiga.equipo} · {liderLiga.pts} pts</div></div></div>}
+                {categoriaActiva==='Copa Valenta ♀' && !clasificacionesPorCategoria['copa valenta']?.length ? <div className="card">La clasificación de Copa estará disponible cuando la FFCV publique resultados.</div> : <TablaClasificacionFFCV filas={tablaLigaActual} busqueda={ligaBusqueda}/>}
+                <IndicadoresExtraLiga filas={tablaLigaActual} partidos={partidosLista} cache={resultadosFfcv} categoria={categoriaActiva} vuelta={vueltaLiga} mitad={mitadLiga} historico={historialPosicionesLiga[normalizarCategoria(categoriaActiva)]} side={ligaLado} setSide={setLigaLado} busqueda={ligaBusqueda}/>
               </section>
             )}
 
@@ -13905,27 +14049,29 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     <div>
                       <div className="info-card-title"><Trophy size={17} /> Top 5 de goleadores por equipo</div>
                       <p className="info-card-sub" style={{ marginBottom: 0 }}>
-                        {categoriaActiva} · todas las jornadas disponibles · actas oficiales FFCV.
+                        {categoriaActiva} · {vueltaLiga==='todas'?'Todas las jornadas disponibles':vueltaLiga==='primera'?'Primera vuelta':'Segunda vuelta'} · actas oficiales FFCV.
                       </p>
                     </div>
                     <button type="button" className="btn-rsvp" onClick={async () => { if (actualizacionCompletaActasRef.current || sincronizacionResultadosEnCursoRef.current) { mostrarAlerta('Ya hay una sincronización de actas en curso. Espera a que termine.'); return; } const inicioConsulta=Date.now();
                       const informe = await sincronizarTodasJornadasResultadosFfcv(categoriaActiva, true);
-                      if (!informe) return mostrarAlerta('No se pudo iniciar la consulta de actas.', 'error');
+                      if (!informe) {setEstadoConsultaLiga({categoria:categoriaActiva,mensaje:'No se pudo iniciar la consulta de actas.'});return;}
                       const fallos=informe.erroresActas+informe.erroresJornadas;
                       const parcial=fallos || informe.actasParciales || informe.actasPendientes;
                       const grave=informe.interrumpida || informe.errorGuardado || (fallos && !informe.actasRecuperadas && !informe.actasReutilizadas && !informe.actasParciales);
                       const detalle=informe.detallesErrores.slice(0,2).join(' · ');
-                      mostrarAlerta([
+                      setEstadoConsultaLiga({categoria:categoriaActiva,grave,parcial,mensaje:[
                         (informe.interrumpida?'Consulta interrumpida · ':'')+categoriaActiva+' · '+Math.round((Date.now()-inicioConsulta)/1000)+' s',
                         'Actas recuperadas: '+informe.actasRecuperadas+' · Parciales: '+informe.actasParciales+' · Pendientes: '+informe.actasPendientes,
                         informe.actasReutilizadas ? 'Actas recientes reutilizadas: '+informe.actasReutilizadas : '',
                         fallos ? 'Incidencias en jornadas: '+informe.erroresJornadas+' · En actas: '+informe.erroresActas : '',
                         detalle
-                      ].filter(Boolean).join('\n'),grave?'error':parcial?'info':'success');
-                    }} disabled={sincronizandoResultadosFfcv}>
+                      ].filter(Boolean).join('\n')});
+                    }} disabled={sincronizandoResultadosFfcv||actualizandoClasificacionLiga||Boolean(progresoActasCompleto)}>
                       <RefreshCw size={15} /> {sincronizandoResultadosFfcv ? 'Consultando…' : 'Actualizar actas'}
                     </button>
                   </div>
+                  <p className="info-card-sub" style={{margin:'8px 0 0'}}>Última consulta de actas guardada: {fechaHoraLiga(datosSyncLiga.ultimaConsultaIncrementalEn||datosSyncLiga.consultaCompletaEn)}.</p>
+                  {estadoConsultaLiga?.categoria===categoriaActiva&&<p role="status" style={{whiteSpace:'pre-line',overflowWrap:'anywhere',fontSize:12,color:estadoConsultaLiga.grave?'#ffd0d0':estadoConsultaLiga.parcial?'#f4d36a':'#d9e7f2'}}>{estadoConsultaLiga.mensaje}</p>}
                   {progresoRankingActas && <div role="status" style={{marginTop:12,color:'#fff',fontSize:13,overflowWrap:'anywhere'}}>
                     <strong style={{color:'#f4d36a'}}>{progresoRankingActas.categoria}</strong>
                     {progresoRankingActas.totalActas ? <>
@@ -13939,10 +14085,15 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     {!!progresoRankingActas.errores && <div>Incidencias: {progresoRankingActas.errores} · {progresoRankingActas.detalle}</div>}
                   </div>}
                   <p style={{ color: 'rgba(255,255,255,.78)', fontSize: 11, margin: '10px 0 0' }}>
-                    «Actualizar actas» consulta la FFCV solo al pulsarlo. El Top 5 de cada equipo incluye los empates en el quinto puesto.
+                    Consulta manual · empates incluidos en el quinto puesto.
                   </p>
                 </div>
 
+                <details className="card" style={{padding:12,border:'1px solid #aa925b',background:'#102a4b'}}>
+                  <summary style={{cursor:'pointer',color:'#f4d36a',fontWeight:800}}>Resumen de actas por equipo</summary>
+                  {top5GoleadoresLiga.length?<ul style={{listStyle:'none',padding:0,margin:'10px 0 0'}}>{equiposLigaVisibles.map(e=><li key={e.equipo} style={{padding:'8px 0',borderTop:'1px solid #ffffff25',fontSize:12,display:'flex',justifyContent:'space-between',gap:8}}><span>{e.equipo}</span><strong style={{color:e.cobertura.actasPendientes?'#f4d36a':'#d9e7f2',textAlign:'right',flexShrink:0}}>{e.cobertura.actasValidadas}/{e.cobertura.partidos} · {e.cobertura.actasPendientes} pendientes</strong></li>)}</ul>:<p className="info-card-sub">No existen actas guardadas en esta selección.</p>}
+                  <small>Solo partidos cargados; no estima actas que aún no se han descargado.</small>
+                </details>
                 <section className="card" aria-label="Top 10 de la competición" style={{padding:14,background:'linear-gradient(145deg,#173b60,#0a1b30)',border:'1px solid #aa925b'}}>
                   <h3 style={{display:'flex',gap:8,alignItems:'center',color:'#f4d36a',fontSize:18,margin:0}}>
                     <Trophy size={20}/> Top 10 de goleadores
@@ -13950,7 +14101,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   <p style={{fontSize:13,color:'#d9e7f2',margin:'6px 0 12px'}}>{categoriaActiva} · Todos los equipos</p>
                   {top10Competicion.length ? <>
                     <ol style={{listStyle:'none',padding:0,margin:0}}>
-                      {top10Competicion.map(({puesto,nombre,equipo,goles},i)=>{
+                      {top10LigaVisible.map(({puesto,nombre,equipo,goles},i)=>{
                         const color=['#f4d36a','#d5dfe9','#e4aa78'][puesto-1] || '#c5d6e8';
                         return <li key={i} style={{display:'grid',gridTemplateColumns:'28px minmax(0,1fr) auto',alignItems:'center',gap:9,padding:'11px 0',borderTop:'1px solid #ffffff25'}}>
                           <strong style={{color,textAlign:'center'}}>{puesto}º</strong>
@@ -13962,7 +14113,8 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                         </li>;
                       })}
                     </ol>
-                    <p style={{fontSize:12,color:'#c5d6e8',margin:'8px 0 0'}}>Solo cuentan los goles contrastados de las actas guardadas en la app. A igualdad de goles se comparte puesto y se aplica el orden alfabético hasta completar diez.</p>
+                    {!top10LigaVisible.length&&<p role="status">Ningún goleador del Top 10 coincide con la búsqueda.</p>}
+                    <p style={{fontSize:12,color:'#c5d6e8',margin:'8px 0 0'}}>Goles contrastados · los empates comparten puesto.</p>
                   </> : <p role="status" style={{color:'#d9e7f2',marginBottom:0}}>
                     {sincronizandoResultadosFfcv && progresoRankingActas?.categoria===categoriaActiva ? 'Actualizando las actas de esta competición…' : 'Todavía no hay goleadores confirmados en las actas guardadas de esta competición.'}
                   </p>}
@@ -13992,10 +14144,12 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   .ranking-gol-equipo .ranking-lema{color:#e4c36e!important;text-align:center;font-size:11px;margin:6px 0 0;padding-top:10px;border-top:1px solid #e4c36e30}
                 `}</style>
                 {top5GoleadoresLiga.length===0&&<div className="card" role="status">No hay equipos con partidos guardados en esta competición. Pulsa «Actualizar actas» para consultar los datos disponibles.</div>}
-                {top5GoleadoresLiga.map((equipo) => {
+                {!!consultaLigaActiva&&!equiposLigaVisibles.length&&<p role="status">No hay equipos ni goleadores que coincidan con la búsqueda.</p>}
+                {equiposLigaVisibles.map((equipo) => {
                   const altamira=esNombreEquipoAltamira(equipo.equipo);
                   const maximo=equipo.goleadores[0]?.goles||0;
-                  return <details key={normalizarCategoria(categoriaActiva)+'|'+normalizarCategoria(equipo.equipo)} className={`card ranking-gol-equipo ${altamira?'ranking-altamira':''}`} open={altamira||undefined}>
+                  const jugadoresVisibles=consultaLigaActiva&&!coincideLigaBusqueda(ligaBusqueda,equipo.equipo)?equipo.goleadoresTodos.filter(j=>coincideLigaBusqueda(ligaBusqueda,j.nombre,j.dorsal)):equipo.goleadores;
+                  return <details key={normalizarCategoria(categoriaActiva)+'|'+normalizarCategoria(equipo.equipo)} className={`card ranking-gol-equipo ${altamira?'ranking-altamira':''}`} open={altamira||!!consultaLigaActiva||undefined}>
                     <summary>
                       <EscudoOficial equipo={equipo.equipo} codigoEquipo={equipo.codigoEquipo} size={36}/>
                       <span style={{flex:1,minWidth:0}}><span className="ranking-nombre-equipo">{equipo.equipo}</span><small className="ranking-categoria">{categoriaActiva} · RANKING GOLEADOR</small></span>
@@ -14003,8 +14157,8 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     <div className="ranking-cuerpo">
                       {!equipo.codigoAmbiguo&&<EnlacePlantillaFfcv equipo={equipo.equipo} codigoEquipo={equipo.codigoEquipo}/>}
                       <div className="ranking-fila" style={{fontSize:12,color:equipo.cobertura.actasPendientes?'#f4d36a':'#d9e7f2'}}>Actas cargadas contrastadas: {equipo.cobertura.actasValidadas} de {equipo.cobertura.partidos}. {equipo.cobertura.actasPendientes>0 && <>Pendientes: {equipo.cobertura.actasPendientes}. Goles en marcadores sin desglose validado: {equipo.cobertura.golesSinDesgloseValidado}.</>} No incluye partidos aún sin descargar.</div>
-                      {equipo.goleadores.length===0?<p className="info-card-sub">Sin goleadores identificados en las actas consultadas.</p>:equipo.goleadores.map((jugador,indice)=>{
-                        const puesto=equipo.goleadores.findIndex(j=>j.goles===jugador.goles)+1;
+                      {jugadoresVisibles.length===0?<p className="info-card-sub">Sin goleadores identificados en las actas consultadas.</p>:jugadoresVisibles.map((jugador,indice)=>{
+                        const puesto=equipo.goleadoresTodos.findIndex(j=>j.goles===jugador.goles)+1;
                         const color=puesto===1?'#e9c36a':puesto===2?'#ced8e4':puesto===3?'#d9a475':'#a9bfd5';
                         return <div key={nombreRankingLiga(jugador.nombre).clave+'-'+indice} className={`ranking-fila ${puesto===1?'ranking-fila-lider':''}`} tabIndex={0} role="group" aria-label={"Ficha deportiva de "+jugador.nombre} aria-keyshortcuts="Enter Space" onKeyDown={e=>{if(e.target===e.currentTarget && (e.key==="Enter"||e.key===" ")){e.preventDefault();abrirFichaDesdeTarjeta(e);}}} onClick={abrirFichaDesdeTarjeta}>
                           {puesto===1&&<div className="ranking-lider-label"><Trophy size={14}/> {equipo.goleadores.filter(j=>j.goles===maximo).length>1?'LIDERATO COMPARTIDO':'MÁXIMO GOLEADOR'}</div>}
@@ -14023,7 +14177,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                           <div className="ranking-barra" aria-hidden="true"><span style={{width:(maximo?jugador.goles/maximo*100:0)+'%',background:color}}/></div>
                         </div>;
                       })}
-                      {altamira&&equipo.goleadores.length>0&&<p className="ranking-lema">Cada gol cuenta. Cada esfuerzo suma.</p>}
+
                     </div>
                   </details>;
                 })}
@@ -14032,16 +14186,22 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
 
             {ligaSubtab === 'goles' && (
               <div>
-                <p className="info-card-sub" style={{margin:'0 0 12px'}}>{categoriaActiva} · Goles contrastados de esta competición. La Copa y la Liga se cuentan por separado.</p>
+                <p className="info-card-sub" style={{margin:'0 0 12px'}}>{categoriaActiva} · Goles contrastados · {vueltaLiga==='todas'?'Todas las jornadas':vueltaLiga==='primera'?'Primera vuelta':'Segunda vuelta'}.</p>
+                {goleadoresOrdenados.length>0&&<details className="card" style={{padding:12,border:'1px solid #aa925b',background:'#102a4b',marginBottom:10}}>
+                  <summary style={{color:'#f4d36a',fontWeight:800,cursor:'pointer'}}>Evolución del Pichichi por jornadas</summary>
+                  {pichichiLigaVisible.slice(0,5).map(j=><div key={j.id} style={{padding:'10px 0',borderTop:'1px solid #ffffff25'}}><strong>{j.nombre}</strong><div style={{display:'flex',gap:6,overflowX:'auto',marginTop:8}}>{j.rachaLiga?.evolucion?.length?j.rachaLiga.evolucion.map(p=><div key={p.j} style={{minWidth:58,textAlign:'center',border:'1px solid #aa925b',borderRadius:8,padding:6}}><small>J{p.j}</small><strong style={{display:'block',color:'#f4d36a'}}>{p.acumulado}</strong><small>+{p.goles}</small></div>):<small>Sin jornadas identificadas.</small>}</div></div>)}
+                  {!pichichiLigaVisible.length&&<p role="status">Sin coincidencias.</p>}
+                  <small>Goles acumulados de hasta cinco jugadores visibles; solo jornadas con goles identificados.</small>
+                </details>}
                 {(()=>{const club=top5GoleadoresLiga.find(e=>esNombreEquipoAltamira(e.equipo));const cobertura=club?.cobertura;return cobertura?.partidos>0?<p role="status" className="info-card-sub" style={{margin:'0 0 12px'}}>Actas contrastadas: {cobertura.actasValidadas} de {cobertura.partidos} partidos cargados.{cobertura.actasPendientes>0?' Hay actas pendientes; el ranking puede estar incompleto.':''}</p>:null;})()}
-                {goleadoresOrdenados.length>0&&<section aria-label="Podio de goleadores" style={{padding:12,marginBottom:12,border:'1px solid #caaa35',borderRadius:16,background:'linear-gradient(145deg,#193c65,#0a1d38)',color:'#fff'}}><h3 style={{textAlign:'center',color:'#f4d36a',margin:'0 0 12px'}}>🏆 Podio Pichichi</h3><div style={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:6,alignItems:'stretch'}}>{goleadoresOrdenados.filter(j=>goleadoresOrdenados.findIndex(p=>p.goles===j.goles)<3).map(j=>{const i=goleadoresOrdenados.findIndex(p=>p.goles===j.goles);return <div key={j.id} style={{textAlign:'center',padding:'10px 4px',minWidth:0,boxSizing:'border-box',flex:'0 0 calc((100% - 12px) / 3)',minHeight:190,display:'flex',flexDirection:'column',alignItems:'center',border:'3px solid '+['#FFD700','#C0C0C0','#CD7F32'][i],borderRadius:10}}><div role="img" aria-label={"Posición "+(i+1)} style={{fontSize:24}}>{['🥇','🥈','🥉'][i]}</div><strong style={{display:'flex',flex:'1 0 auto',alignItems:'center',justifyContent:'center',width:'100%',minHeight:84,overflowWrap:'anywhere',fontSize:12,lineHeight:1.25}}>{j.nombre}</strong><div style={{color:['#FFD700','#C0C0C0','#CD7F32'][i],fontSize:22,fontWeight:800}}>{j.goles}</div><small>Goles en actas</small></div>})}</div><p style={{fontSize:11,textAlign:'center',margin:'8px 0 0'}}>Clasificación según goles acreditados. Los empates comparten posición. Fichas deportivas debajo.</p></section>}
+                {goleadoresOrdenados.length>0&&!consultaLigaActiva&&<section aria-label="Podio de goleadores" style={{padding:12,marginBottom:12,border:'1px solid #caaa35',borderRadius:16,background:'linear-gradient(145deg,#193c65,#0a1d38)',color:'#fff'}}><h3 style={{textAlign:'center',color:'#f4d36a',margin:'0 0 12px'}}>🏆 Podio Pichichi</h3><div style={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:6,alignItems:'stretch'}}>{goleadoresOrdenados.filter(j=>goleadoresOrdenados.findIndex(p=>p.goles===j.goles)<3).map(j=>{const i=goleadoresOrdenados.findIndex(p=>p.goles===j.goles);return <div key={j.id} style={{textAlign:'center',padding:'10px 4px',minWidth:0,boxSizing:'border-box',flex:'0 0 calc((100% - 12px) / 3)',minHeight:190,display:'flex',flexDirection:'column',alignItems:'center',border:'3px solid '+['#FFD700','#C0C0C0','#CD7F32'][i],borderRadius:10}}><div role="img" aria-label={"Posición "+(i+1)} style={{fontSize:24}}>{['🥇','🥈','🥉'][i]}</div><strong style={{display:'flex',flex:'1 0 auto',alignItems:'center',justifyContent:'center',width:'100%',minHeight:84,overflowWrap:'anywhere',fontSize:12,lineHeight:1.25}}>{j.nombre}</strong><div style={{color:['#FFD700','#C0C0C0','#CD7F32'][i],fontSize:22,fontWeight:800}}>{j.goles}</div><small>Goles en actas</small></div>})}</div><p style={{fontSize:11,textAlign:'center',margin:'8px 0 0'}}>Clasificación según goles acreditados. Los empates comparten posición. Fichas deportivas debajo.</p></section>}
                 {goleadoresOrdenados.length === 0 ? (
                   <div className="card empty-state-card liga-goleador-card" style={{display:'grid',gap:12}}>
                     <p role="status">{resumenPichichi(partidosEstadisticos.filter(p=>normalizarCategoria(p.categoria)===normalizarCategoria(categoriaActiva)),codigoEquipoPichichi(categoriaActiva))}</p>
                     <button type="button" className="btn-rsvp" onClick={()=>setLigaSubtab('top3')}>Ver actas en Top 5 por equipo</button>
                     <small>Si faltan actas, pulsa «Actualizar actas» en Top 5 y vuelve a Pichichi.</small>
                   </div>
-                ) : goleadoresOrdenados.map((j, idx) => (
+                ) : pichichiLigaVisible.length===0?<p role="status">Ningún jugador coincide con la búsqueda.</p>:pichichiLigaVisible.map((j, idx) => (
                   <div key={j.id} className="card liga-goleador-card ficha-tarjeta-vertical" style={{display:'block',minWidth:0,maxWidth:'100%'}} tabIndex={0} role="group" aria-label={"Ficha deportiva de "+j.nombre} aria-keyshortcuts="Enter Space" onKeyDown={e=>{if(e.target===e.currentTarget && (e.key==="Enter"||e.key===" ")){e.preventDefault();abrirFichaDesdeTarjeta(e);}}} onClick={abrirFichaDesdeTarjeta}>
                     <div className="player-row" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,minWidth:0}}>
                     <div className="player-info">
@@ -14071,6 +14231,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     <div className="goal-controls">
                       <span className="tag result"><Award size={12} className="goal-award-icon" /> {j.goles}</span>
                       <span className="player-sub" style={{ textAlign: 'right' }}>{j.partidos} {j.partidos === 1 ? 'partido con gol' : 'partidos con gol'}</span>
+                      {j.rachaLiga?.maxima>0&&<span className="player-sub" style={{color:'#f4d36a',textAlign:'right'}}>🔥 Mejor racha: {j.rachaLiga.maxima} {j.rachaLiga.maxima===1?'jornada':'jornadas'} consecutivas con gol</span>}
                     </div>
                     </div>
                     {(() => {
