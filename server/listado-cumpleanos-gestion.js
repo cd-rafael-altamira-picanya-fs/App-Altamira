@@ -1,3 +1,4 @@
+import {fotoGestionCelebra} from './fotos-gestion-celebra.js';
 import {fechaMadrid} from '../src/fecha-altamira.js';
 import {esCumpleanosAltamira} from '../src/utils/cumpleanosAltamira.js';
 export async function listarCumpleanosGestion(db,ahora=new Date()){
@@ -8,6 +9,6 @@ export async function listarCumpleanosGestion(db,ahora=new Date()){
  if(typeof d?.fechaNacimiento!=='string')return [];
  const hoy=fechaMadrid(ahora),f=d?.fechaNacimiento||'';
  const adulto=Number(hoy.slice(0,4))-Number(f.slice(0,4))-(hoy.slice(5)<f.slice(5)?1:0)>=18;
- return adulto&&d?.consentimientoCumpleanos===true&&esCumpleanosAltamira(d.fechaNacimiento,ahora)?[{id:'gestion:'+id,nombre,categoria}]:[];
+ return adulto&&d?.consentimientoCumpleanos===true&&esCumpleanosAltamira(d.fechaNacimiento,ahora)?[{id:'gestion:'+id,nombre,categoria,foto:fotoGestionCelebra(id)}]:[];
  });
 }
