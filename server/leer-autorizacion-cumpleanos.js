@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
-export async function leerAutorizacionCumpleanos(db,id,leer=ref=>ref.get()){
- const a=(await leer(db.collection('autorizaciones_cumpleanos_privadas').doc(id))).data();
+export async function leerAutorizacionCumpleanos(db,id,leer=ref=>ref.get(),calendario=false){
+ const a=(await leer(db.collection(calendario?'autorizaciones_calendario_cumpleanos_privadas':'autorizaciones_cumpleanos_privadas').doc(id))).data();
  if(a?.estado!=='vigente'||!/^[A-Za-z0-9]{20}$/.test(a.revisionId||''))return null;
  const r=(await leer(db.collection('revisiones_representacion_privadas').doc(id).collection('revisiones').doc(a.revisionId))).data();
  if(r?.estado!=='revision_documental_registrada'||r.huellaContacto!==a.huellaContacto)return null;
