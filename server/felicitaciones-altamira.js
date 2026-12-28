@@ -1,7 +1,9 @@
 import {fechaLocalAltamira} from '../src/utils/cumpleanosAltamira.js';
 export const REACCIONES_CUMPLEANOS=Object.freeze(['🎉','💙','👏','🎂']);
 export const MENSAJE_RAPIDO='¡Feliz cumpleaños, compañero! 🎉';
-export function prepararFelicitacion({emisor,destinatario,mensaje=MENSAJE_RAPIDO,reaccion='🎉'},ahora=new Date()){
+export function prepararFelicitacion(entrada,ahora=new Date()){
+  if(!entrada||typeof entrada!=='object')return null;
+  const {emisor,destinatario,mensaje=MENSAJE_RAPIDO,reaccion='🎉'}=entrada;
   if(typeof emisor!=='string'||typeof destinatario!=='string'||!emisor||!destinatario||emisor===destinatario||['.','..'].includes(emisor)||['.','..'].includes(destinatario)||emisor.trim()!==emisor||destinatario.trim()!==destinatario||emisor.length>180||destinatario.length>180||/[\/\u0000-\u001f]/.test(emisor+destinatario))return null;
   if(typeof mensaje!=='string'||!REACCIONES_CUMPLEANOS.includes(reaccion))return null;
   const texto=mensaje.trim();
