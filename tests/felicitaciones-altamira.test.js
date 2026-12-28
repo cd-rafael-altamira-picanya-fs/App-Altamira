@@ -24,3 +24,7 @@ import {test as pruebaFiltro} from 'node:test';
 import assertFiltro from 'node:assert/strict';
 pruebaFiltro('bloquea insultos, variantes y separaciones',()=>{for(const t of ['IDIOTA','imbécil','g1l1p0ll4s','i.d.i.o.t.a','hijo de puta'])assertFiltro.equal(contieneInsultosFelicitacion(t),true);});
 pruebaFiltro('permite felicitaciones normales',()=>{for(const t of ['Feliz cumpleaños','Que pases un gran día','Eres un campeón','Disfruta de tu día'])assertFiltro.equal(contieneInsultosFelicitacion(t),false);});
+
+// Regresión: la moderación no debe publicar mensajes ofensivos almacenados previamente.
+import {moderarFelicitacion as moderarRevision} from '../server/moderacion-cumpleanos.js';
+test('moderación impide aprobar mensajes ofensivos antiguos',async()=>{let cambios=0;const db={collection:()=>({doc:()=>({})}),runTransaction:fn=>fn({get:async()=>({exists:true,data:()=>({estado:'pendiente_moderacion',mensaje:'eres un gilipollas'})}),update:()=>{cambios++;}})};assert.equal((await moderarRevision(db,{id:'a'.repeat(64),decision:'visible',moderador:'directiva'})).ok,false);assert.equal(cambios,0);});
