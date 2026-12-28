@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import FelicitacionCumpleanos from './FelicitacionCumpleanos.jsx';
 import { esCumpleanosAltamira, claveFelicitacionAltamira, fechaLocalAltamira } from '../utils/cumpleanosAltamira.js';
 
@@ -6,6 +6,8 @@ const vistasSesion = new Set();
 
 export default function CumpleanosPersonal({ uid, nacimiento, nombre, foto, escudo, indicadorPrivado, onCambioDia }) {
   const [ahora, setAhora] = useState(() => new Date());
+  const cambioDiaRef=useRef(onCambioDia);
+  cambioDiaRef.current=onCambioDia;
   const [cerrada, setCerrada] = useState(null);
   useEffect(() => {
     const actualizar = () => setAhora(new Date());
@@ -20,7 +22,7 @@ export default function CumpleanosPersonal({ uid, nacimiento, nombre, foto, escu
   }, []);
   const dia=fechaLocalAltamira(ahora);
   useEffect(()=>{
-    if(indicadorPrivado?.diaCumpleanosConsulta && indicadorPrivado.diaCumpleanosConsulta!==dia && onCambioDia)onCambioDia();
+    if(indicadorPrivado?.diaCumpleanosConsulta && indicadorPrivado.diaCumpleanosConsulta!==dia && cambioDiaRef.current)cambioDiaRef.current();
   },[dia,indicadorPrivado?.diaCumpleanosConsulta]);
   const clave = uid && String(uid).trim() ? claveFelicitacionAltamira(uid, ahora) : null;
   const cumple = indicadorPrivado != null ? indicadorPrivado.cumpleanosHoy === true && indicadorPrivado.diaCumpleanosConsulta === fechaLocalAltamira(ahora) : esCumpleanosAltamira(nacimiento, ahora);
