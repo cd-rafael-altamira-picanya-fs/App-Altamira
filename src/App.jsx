@@ -10072,12 +10072,14 @@ export default function App() {
   const comprobarFechaNacimientoPendiente = async (perfilJugador) => {
     if (perfilJugador?.rol !== 'Jugador' || !perfilJugador?.id || !auth.currentUser) return;
     try {
+      const uidConsulta = auth.currentUser.uid;
       const token = await auth.currentUser.getIdToken();
       const params = new URLSearchParams({ tipo: 'fecha-nacimiento', perfilId: String(perfilJugador.id) });
       const response = await fetch('/api/historial-jugadores?' + params.toString(), { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' });
       if (!response.ok) throw new Error('No se pudo comprobar la fecha de nacimiento.');
       const data = await response.json();
-      setIndicadorCumpleanos({ perfilId: String(perfilJugador.id), authUid: auth.currentUser?.uid, cumpleanosHoy: data.cumpleanosHoy === true, diaCumpleanosConsulta: data.diaCumpleanosConsulta });
+      if (auth.currentUser?.uid !== uidConsulta) return;
+      setIndicadorCumpleanos({ perfilId: String(perfilJugador.id), authUid: uidConsulta, cumpleanosHoy: data.cumpleanosHoy === true, diaCumpleanosConsulta: data.diaCumpleanosConsulta });
       if (!data.completa) {
         setFechaNacimientoExistente('');
         setErrorFechaNacimiento('');
@@ -10109,6 +10111,7 @@ export default function App() {
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.guardada) throw new Error(data.error || 'No se pudo guardar la fecha.');
       setSolicitudFechaNacimiento(false);
+      await comprobarFechaNacimientoPendiente(perfil);
       mostrarAlerta('Fecha de nacimiento guardada de forma privada.');
     } catch (error) {
       setErrorFechaNacimiento('No se pudo guardar la fecha. Inténtalo de nuevo.');
