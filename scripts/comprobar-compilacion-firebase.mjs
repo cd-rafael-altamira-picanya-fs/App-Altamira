@@ -31,3 +31,10 @@ if(process.env.ALTAMIRA_BENJAMIN_FOTOS_PRIVADAS){
  if(n!==10){console.error('Paquete privado de Benjamín no disponible o incompleto para pruebas.');process.exitCode=1;}
  else console.log('Benjamín: '+n+' fotografías privadas verificadas en pruebas; sin escritura en Firebase.');
 }
+
+// Ejecutar pruebas de celebraciones únicamente en CI de la rama pruebas, sin conexiones a Firebase.
+if(process.env.GITHUB_ACTIONS==='true'&&process.env.GITHUB_REF==='refs/heads/pruebas'){
+ const {spawnSync}=await import('node:child_process');
+ const r=spawnSync('npm',['run','test:cumpleanos'],{stdio:'inherit'});
+ if(r.status!==0)process.exitCode=1;
+}
