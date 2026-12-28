@@ -1,3 +1,4 @@
+import {listarCumpleanosGestion} from './listado-cumpleanos-gestion.js';
 import {leerAutorizacionCumpleanos} from './leer-autorizacion-cumpleanos.js';
 import {puedeCompartirCumpleanos} from './privacidad-cumpleanos.js';
 import {esCumpleanosAltamira} from '../src/utils/cumpleanosAltamira.js';
@@ -11,5 +12,5 @@ export async function listarCumpleanosVisibles(db,ahora=new Date()){
   if(!puedeCompartirCumpleanos(p,f,ahora)&&!puedeCompartirCumpleanos(p,f,ahora,await leerAutorizacionCumpleanos(db,d.id)))return [];
   return [{id:d.id,nombre:String(p.nombre||'Jugador'),categoria:String(p.categoria||'')}];
  }));
- return resultados.flat();
+ return [...resultados.flat(),...await listarCumpleanosGestion(db,ahora)];
 }
