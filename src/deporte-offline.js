@@ -16,11 +16,11 @@ export function prepararDeporteOffline(partidos){
  const orden=f=>{const m=f.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):f;};
  return [...mapa.values()].sort((a,b)=>a.estado==='pendiente'&&b.estado==='pendiente'?orden(a.fecha).localeCompare(orden(b.fecha)):a.estado===b.estado?orden(b.fecha).localeCompare(orden(a.fecha)):a.estado==='pendiente'?-1:1).slice(0,LIMITE);
 }
-export function guardarDeporteOffline(partidos,storage=globalThis.localStorage,ahora=Date.now()){
+export function guardarDeporteOffline(partidos,storage,ahora=Date.now()){
  const datos=prepararDeporteOffline(partidos);if(!datos.length)return false;
- try{const previo=JSON.parse(storage.getItem(CLAVE)||'null');if(previo&&Number.isFinite(previo.fecha)&&previo.fecha<=ahora&&ahora-previo.fecha<86400000&&JSON.stringify(prepararDeporteOffline(previo.partidos))===JSON.stringify(datos))return false;
+ try{if(storage===undefined)storage=globalThis.localStorage;const previo=JSON.parse(storage.getItem(CLAVE)||'null');if(previo&&Number.isFinite(previo.fecha)&&previo.fecha<=ahora&&ahora-previo.fecha<86400000&&JSON.stringify(prepararDeporteOffline(previo.partidos))===JSON.stringify(datos))return false;
  storage.setItem(CLAVE,JSON.stringify({fecha:ahora,partidos:datos}));return true;}catch{return false;}
 }
-export function leerDeporteOffline(storage=globalThis.localStorage,ahora=Date.now()){
- try{const datos=JSON.parse(storage.getItem(CLAVE)||'null');if(!datos||!Number.isFinite(datos.fecha)||datos.fecha>ahora||ahora-datos.fecha>TTL)return null;return {fecha:datos.fecha,partidos:prepararDeporteOffline(datos.partidos)};}catch{return null;}
+export function leerDeporteOffline(storage,ahora=Date.now()){
+ try{if(storage===undefined)storage=globalThis.localStorage;const datos=JSON.parse(storage.getItem(CLAVE)||'null');if(!datos||!Number.isFinite(datos.fecha)||datos.fecha>ahora||ahora-datos.fecha>TTL)return null;return {fecha:datos.fecha,partidos:prepararDeporteOffline(datos.partidos)};}catch{return null;}
 }
