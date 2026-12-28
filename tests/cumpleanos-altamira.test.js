@@ -21,3 +21,5 @@ test('clave diaria separada por usuario', () => {
 });
 
 test('cambio de día en horario de verano',()=>assert.equal(fechaLocalAltamira(new Date('2026-07-01T22:01:00Z')),'2026-07-02'));
+
+test('rechaza año cero',()=>assert.equal(normalizarNacimiento('0000-01-01'),null));
