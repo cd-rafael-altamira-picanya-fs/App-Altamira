@@ -1,7 +1,8 @@
 import {REACCIONES_CUMPLEANOS} from './felicitaciones-altamira.js';
 // Solo invocar después de verificar la titularidad del destinatario.
 export async function historialCumpleanos(db,destinatario){
- const snap=await db.collection('felicitaciones_cumpleanos').where('destinatario','==',destinatario).limit(500).get();
+ const consulta=db.collection('felicitaciones_cumpleanos').where('destinatario','==',destinatario).orderBy('__name__');
+ const snap=await consulta.limit(500).get();
  const grupos=new Map();
  for(const doc of snap.docs){
   const d=doc.data();
