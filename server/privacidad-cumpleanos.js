@@ -6,3 +6,9 @@ export function puedeCompartirCumpleanos(perfil,privado,ahora=new Date(),autoriz
  // Los menores requieren autorización específica, verificada y vigente; no se reutiliza la de mentoría.
  return edad>=18 || (privado.fechaVerificada===privado.fechaNacimiento && autorizacion?.estado==='vigente' && autorizacion?.finalidad==='felicitaciones_cumpleanos' && autorizacion?.authUid===perfil.authUid && autorizacion?.fechaNacimientoVerificada===privado.fechaNacimiento && autorizacion?.evidenciaVerificada===true && fechaIsoValida(autorizacion?.fechaCaducidad,hoy) && fechaIsoValida(autorizacion?.fechaConsentimiento,undefined,hoy) && autorizacion.fechaConsentimiento<=autorizacion.fechaCaducidad);
 }
+
+export function puedeCompartirCalendario(perfil,privado,ahora=new Date(),autorizacion=null){
+ if(perfil?.consentimientoCalendarioCumpleanos!==true)return false;
+ if(autorizacion?.finalidad!=='calendario_cumpleanos')autorizacion=null;
+ return puedeCompartirCumpleanos(perfil,privado,ahora,autorizacion?{...autorizacion,finalidad:'felicitaciones_cumpleanos'}:null);
+}

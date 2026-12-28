@@ -1,3 +1,4 @@
+import {puedeCompartirCalendario} from '../server/privacidad-cumpleanos.js';
 import {edadEnCumpleanos} from '../src/utils/cumpleanosAltamira.js';
 import {listarCalendarioCumpleanos} from '../server/calendario-cumpleanos.js';
 import {leerAutorizacionCumpleanos} from '../server/leer-autorizacion-cumpleanos.js';
@@ -624,7 +625,7 @@ export default async function handler(req, res) {
         const adulto=privado?.authUid===decoded.uid&&/^\d{4}-\d{2}-\d{2}$/.test(fecha||'')&&Number(hoy.slice(0,4))-Number(fecha.slice(0,4))-(hoy.slice(5)<fecha.slice(5)?1:0)>=18;
         if(req.body.acepta&&!puedeCompartirCumpleanos({...ficha,consentimientoCumpleanos:true},privado,new Date(),adulto?null:await leerAutorizacionCumpleanos(db,id,r=>tx.get(r))))return false;
         if(req.body.action==='consentimiento-calendario-cumpleanos'){
-          if(req.body.acepta&&(!adulto||ficha.consentimientoCumpleanos!==true))return false;
+          if(req.body.acepta&&!puedeCompartirCalendario({...ficha,consentimientoCalendarioCumpleanos:true},privado,new Date(),adulto?null:await leerAutorizacionCumpleanos(db,id,r=>tx.get(r),true)))return false;
           tx.update(ref,{consentimientoCalendarioCumpleanos:req.body.acepta});
         }else tx.update(ref,{consentimientoCumpleanos:req.body.acepta,...(!req.body.acepta?{consentimientoCalendarioCumpleanos:false}:{})});
         return true;
