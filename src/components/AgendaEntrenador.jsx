@@ -55,7 +55,9 @@ function HerramientasEntrenador({categoriasPermitidas=[],onPendiente,onOcupado})
   let vigente=true;
   if(categoria){setRevision(null);setMensaje('');solicitar().then(data=>{
    if(!vigente)return;
-   setDatos(prev=>({...prev,[categoria]:data.registro||nuevoRegistro()}));
+   const recibido=data.registro||nuevoRegistro();
+   if(!Array.isArray(recibido.material)||!Array.isArray(recibido.sesiones)||!Array.isArray(recibido.preparacion))throw new Error('Contenido del cuaderno no válido.');
+   setDatos(prev=>({...prev,[categoria]:recibido}));
    setRevision(data.revision);
   }).catch(error=>{if(vigente)setMensaje(error.message);});}
   return ()=>{vigente=false;};
