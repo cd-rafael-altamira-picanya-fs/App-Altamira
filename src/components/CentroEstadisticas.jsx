@@ -4,8 +4,8 @@ import {BarChart3,CalendarDays,Target,ShieldCheck,TrendingUp,RotateCcw} from 'lu
 import EscudoOficial from './EscudoOficial.jsx';
 import {prepararResultadosVisuales,resumirResultadosVisuales,evolucionMensual,ultimosResultadosVisuales} from '../estadisticas-visuales.js';
 
-const mesTexto=mes=>{const fecha=new Date(mes+'-01T00:00:00Z');return Number.isFinite(fecha.getTime())?new Intl.DateTimeFormat('es-ES',{month:'short',year:'numeric',timeZone:'UTC'}).format(fecha):'Mes sin confirmar';};
-const fechaTexto=iso=>{const fecha=new Date(iso+'T00:00:00Z');return Number.isFinite(fecha.getTime())?new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(fecha):'Fecha sin confirmar';};
+const mesTexto=mes=>{if(!/^\d{4}-\d{2}$/.test(mes||''))return 'Mes sin confirmar';const fecha=new Date(mes+'-01T00:00:00Z');return Number.isFinite(fecha.getTime())?new Intl.DateTimeFormat('es-ES',{month:'short',year:'numeric',timeZone:'UTC'}).format(fecha):'Mes sin confirmar';};
+const fechaTexto=iso=>{if(!iso)return 'Fecha sin confirmar';const fecha=new Date(iso+'T00:00:00Z');return Number.isFinite(fecha.getTime())?new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(fecha):'Fecha sin confirmar';};
 const diferencia=n=>n>0?'+'+n:String(n);
 const resultado=p=>p.golesFavor>p.golesContra?'Victoria':p.golesFavor===p.golesContra?'Empate':'Derrota';
 
