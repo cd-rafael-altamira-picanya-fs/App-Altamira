@@ -5,3 +5,5 @@ const ahora=new Date('2026-12-28T12:00:00Z');
 test('felicitación rápida visible',()=>{const r=prepararFelicitacion({emisor:'a',destinatario:'b'},ahora);assert.equal(r.estado,'visible');assert.equal(r.mensaje,MENSAJE_RAPIDO);assert.equal(r.dia,'2026-12-28');});
 test('mensaje personal requiere moderación',()=>assert.equal(prepararFelicitacion({emisor:'a',destinatario:'b',mensaje:'Felicidades'},ahora).estado,'pendiente_moderacion'));
 test('rechaza autofelicitación, rutas, exceso y reacción desconocida',()=>{for(const p of [{destinatario:'a'},{destinatario:'a/b'},{mensaje:'x'.repeat(281)},{reaccion:'x'}])assert.equal(prepararFelicitacion({emisor:'a',destinatario:'b',...p},ahora),null);});
+
+test('rechaza identificadores ambiguos',()=>{for(const id of ['.','..',' jugador','jugador '])assert.equal(prepararFelicitacion({emisor:'a',destinatario:id}),null);});
