@@ -18,7 +18,7 @@ export function prepararDeporteOffline(partidos){
 }
 export function guardarDeporteOffline(partidos,storage,ahora=Date.now()){
  const datos=prepararDeporteOffline(partidos);if(!datos.length)return false;
- try{if(storage===undefined)storage=globalThis.localStorage;const previo=JSON.parse(storage.getItem(CLAVE)||'null');if(previo&&Number.isFinite(previo.fecha)&&previo.fecha<=ahora&&ahora-previo.fecha<86400000&&JSON.stringify(prepararDeporteOffline(previo.partidos))===JSON.stringify(datos))return false;
+ try{if(storage===undefined)storage=globalThis.localStorage;let previo=null;try{previo=JSON.parse(storage.getItem(CLAVE)||'null');}catch{}if(previo&&Number.isFinite(previo.fecha)&&previo.fecha<=ahora&&ahora-previo.fecha<86400000&&JSON.stringify(prepararDeporteOffline(previo.partidos))===JSON.stringify(datos))return false;
  storage.setItem(CLAVE,JSON.stringify({fecha:ahora,partidos:datos}));return true;}catch{return false;}
 }
 export function leerDeporteOffline(storage,ahora=Date.now()){
