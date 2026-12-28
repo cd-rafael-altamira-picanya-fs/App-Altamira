@@ -9175,7 +9175,15 @@ export default function App() {
     const previa=clasificacionesPorCategoria[clave]||[];
     const confirmadas=Object.entries(resultadosFfcvRef.current||{}).filter(([k,v])=>k.startsWith(prefijo+'-')&&!v?.error&&v?.partidos?.some(p=>['jugado','jugados','finalizado','disputado'].includes(String(p?.estado||'').trim().toLowerCase())&&!p.estadoFederativoEspecial)).map(([k])=>Number(k.slice(prefijo.length+1)));
     const jornadaPrevia=previa[0]?.fuente==='FFCV oficial'&&String(previa[0]?.grupoCodigo)===grupo?Number(previa[0].jornadaOficial):0;
-    const jornada=Math.max(0,...[jornadaPrevia,...confirmadas].filter(n=>Number.isInteger(n)&&n>0&&n<=total));
+    // Un móvil nuevo puede tener el calendario, pero aún no el archivo de actas.
+    // Una jornada identificada en un marcador guardado sirve para pedir la tabla
+    // a FFCV; no se presenta como oficial hasta validar la respuesta del servidor.
+    const jornadasCalendario=(partidosLista||[]).filter(p=>p&&normalizarCategoria(p.categoria)===clave&&
+      ['jugado','jugados','finalizado','disputado'].includes(String(p.estado||'').trim().toLowerCase())&&
+      !p.estadoFederativoEspecial&&/^\s*\d+\s*[-:–—]\s*\d+\s*$/.test(String(p.resultado||''))&&
+      !/descans/i.test(String(p.rival||''))
+    ).map(p=>obtenerNumeroJornada(p));
+    const jornada=Math.max(0,...[jornadaPrevia,...confirmadas,...jornadasCalendario].filter(n=>Number.isInteger(n)&&n>0&&n<=total));
     if(!jornada){setEstadoClasificacionLiga({clave,mensaje:'No hay una jornada disputada confirmada. Consulta primero las actas de esta competición en Top 5. Se conserva la tabla anterior.'});return;}
     actualizandoClasificacionLigaRef.current=true;
     setActualizandoClasificacionLiga(true);
@@ -13883,7 +13891,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     <strong style={{color:'#f4d36a'}}>{categoriaActiva}</strong>
                     <button type="button" className="btn-rsvp" onClick={()=>actualizarClasificacionLiga(categoriaActiva)} disabled={actualizandoClasificacionLiga||sincronizandoResultadosFfcv||actualizandoPartidosFfcv||Boolean(progresoActasCompleto)} aria-busy={actualizandoClasificacionLiga}><RefreshCw size={15}/> {actualizandoClasificacionLiga?'Consultando…':'Actualizar clasificación'}</button>
                   </div>
-                  <p className="info-card-sub" style={{margin:'8px 0 0'}}>Consulta la última jornada confirmada de esta categoría sin volver a descargar las actas.</p>
+                  <p className="info-card-sub" style={{margin:'8px 0 0'}}>Consulta la clasificación oficial de la última jornada conocida en resultados o calendario, sin descargar las actas.</p>
                   {estadoClasificacionLiga?.clave===normalizarCategoria(categoriaActiva)&&<p role="status" style={{margin:'8px 0 0',overflowWrap:'anywhere'}}>{estadoClasificacionLiga.mensaje}</p>}
                 </div>
                 {categoriaActiva==='Copa Valenta ♀' && !clasificacionesPorCategoria['copa valenta']?.length ? <div className="card">La clasificación de Copa estará disponible cuando la FFCV publique resultados.</div> : <TablaClasificacionFFCV filas={clasificacionesPorCategoria[normalizarCategoria(categoriaActiva)] || []}/>}
