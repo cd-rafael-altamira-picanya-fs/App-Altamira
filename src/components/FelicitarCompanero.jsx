@@ -1,14 +1,16 @@
-import React,{useState} from 'react';
+import React,{useState,useRef} from 'react';
 export default function FelicitarCompanero({nombre,onEnviar}){
+ const enviando=useRef(false);
  const [mensaje,setMensaje]=useState('');
  const [reaccion,setReaccion]=useState('🎉');
  const [estado,setEstado]=useState('');
  const [ocupado,setOcupado]=useState(false);
  const [enviado,setEnviado]=useState(false);
  async function enviar(texto){
-  if(ocupado||enviado)return;
+  if(enviando.current||ocupado||enviado)return;
+  enviando.current=true;
   setOcupado(true);setEstado('');
-  try{const r=await onEnviar({mensaje:texto,reaccion});if(!r?.ok)throw Error();setEnviado(true);setEstado(r.duplicada?'Ya has felicitado a esta persona hoy.':r.estado==='pendiente_moderacion'?'Felicitación pendiente de revisión.':'¡Felicitación enviada!');}catch{setEstado('No se pudo enviar. Inténtalo de nuevo.');}finally{setOcupado(false);}
+  try{const r=await onEnviar({mensaje:texto,reaccion});if(!r?.ok)throw Error();setEnviado(true);setEstado(r.duplicada?'Ya has felicitado a esta persona hoy.':r.estado==='pendiente_moderacion'?'Felicitación pendiente de revisión.':'¡Felicitación enviada!');}catch{setEstado('No se pudo enviar. Inténtalo de nuevo.');}finally{enviando.current=false;setOcupado(false);}
  }
  return <section className="card" style={{border:'1px solid #CAAA35',padding:16}}>
  <h3 style={{color:'#f4d36a'}}>🎂 ¡Feliz cumpleaños, {nombre}!</h3>
