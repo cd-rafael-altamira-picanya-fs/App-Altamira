@@ -22,8 +22,8 @@ export default function CumpleanosPersonal({ uid, nacimiento, nombre, foto, escu
   useEffect(()=>{
     if(indicadorPrivado?.diaCumpleanosConsulta && indicadorPrivado.diaCumpleanosConsulta!==dia && onCambioDia)onCambioDia();
   },[dia,indicadorPrivado?.diaCumpleanosConsulta]);
-  const clave = uid ? claveFelicitacionAltamira(uid, ahora) : null;
-  const cumple = indicadorPrivado ? indicadorPrivado.cumpleanosHoy === true && indicadorPrivado.diaCumpleanosConsulta === fechaLocalAltamira(ahora) : esCumpleanosAltamira(nacimiento, ahora);
+  const clave = uid && String(uid).trim() ? claveFelicitacionAltamira(uid, ahora) : null;
+  const cumple = indicadorPrivado != null ? indicadorPrivado.cumpleanosHoy === true && indicadorPrivado.diaCumpleanosConsulta === fechaLocalAltamira(ahora) : esCumpleanosAltamira(nacimiento, ahora);
   if (!clave || !nombre || !cumple) return null;
   // No compartir la confirmación entre perfiles familiares o de gestión.
   let vista = vistasSesion.has(clave);
