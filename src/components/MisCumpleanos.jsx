@@ -9,7 +9,7 @@ export default function MisCumpleanos({usuario,perfil}){
    const token=await usuario.getIdToken();
    const r=await fetch('/api/historial-jugadores',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'agradecer-cumpleanos',perfilId:String(perfil.id),dia})});
    const d=await r.json();if(!r.ok||!d.ok)throw Error();
-   setAgradecidos(p=>({...p,[dia]:'¡Agradecimiento guardado!'}));
+   setAgradecidos(p=>({...p,[dia]:d.duplicado?'Ya agradeciste estas felicitaciones':'¡Agradecimiento guardado!'}));
   }catch{setAgradecidos(p=>({...p,[dia]:''}));setError('No se pudo guardar el agradecimiento.');}
  }
  async function cargar(cursor){
