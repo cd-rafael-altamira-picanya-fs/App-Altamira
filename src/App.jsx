@@ -4604,18 +4604,20 @@ function golesUnicosRankingLiga(lista) {
     const identidad=nombreRankingLiga(gol.nombre);
     if(!identidad.clave)continue;
     const variante=String(gol.nombre).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');
-    const jugador=porJugador.get(identidad.clave)||{...identidad,variantes:new Map()};
+    const jugador=porJugador.get(identidad.clave)||{...identidad,variantes:new Map(),dorsales:new Set()};
+    const dorsal=normalizarDorsal(gol.dorsal);
+    if(dorsal)jugador.dorsales.add(dorsal);
     const eventos=jugador.variantes.get(variante)||new Map();
     const minutos=String(gol.minutos??gol.minuto??'').trim().split(',').map(m=>m.toLowerCase().replace(/\s+/g,'').replace(/['’′.]/g,'').replace(/min/g,'')).filter(Boolean);
     for(const minuto of minutos.length?minutos:['sin-minuto'])eventos.set(minuto,(eventos.get(minuto)||0)+1);
     jugador.variantes.set(variante,eventos);
     porJugador.set(identidad.clave,jugador);
   }
-  return [...porJugador.values()].map(({clave,nombre,variantes})=>{
+  return [...porJugador.values()].map(({clave,nombre,variantes,dorsales})=>{
     // La entrada es una única acta contrastada con el marcador: cada evento cuenta,
     // incluso sin minuto o con una variante del nombre del mismo goleador.
     const goles=[...variantes.values()].reduce((total,eventos)=>total+[...eventos.values()].reduce((a,b)=>a+b,0),0);
-    return {clave,nombre,goles};
+    return {clave,nombre,goles,dorsal:dorsales.size===1?[...dorsales][0]:'',dorsalAmbiguo:dorsales.size>1};
   });
 }
 
@@ -10930,7 +10932,7 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
 
   // Pichichi calculado desde los goleadores de las actas de los partidos
   // jugados de la categoría seleccionada. Solo suma los goles del C.D. Rafael Altamira.
-  const calcularGoleadoresCategoria = (categoriaActiva) => {
+  const calcularGoleadoresCategoria = (categoriaActiva, soloCompeticion = false) => {
     const normalizarNombreGol = (valor) => String(valor || '')
       .trim()
       .toLowerCase()
@@ -10966,7 +10968,8 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
     const listaPartidos = partidosEstadisticos;
     const partidosDeCategoria = listaPartidos.filter((partido) =>
       partido?.goleadoresContrastadosFfcv === true && ['jugados','jugado','finalizado','disputado'].includes(String(partido.estado||'').trim().toLowerCase()) &&
-      !String(partido.rival || '').toLowerCase().includes('descansa')
+      !String(partido.rival || '').toLowerCase().includes('descansa') &&
+      (!soloCompeticion || normalizarCategoria(partido.categoria) === categoriaSeleccionada)
     );
     const nombresOficiales = new Map();
     for (const p of partidosDeCategoria) {
@@ -10995,7 +10998,7 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
       const ladoClub = ladoAltamiraParaPodio(partido);
       if (!ladoClub || !Array.isArray(partido.goleadores?.[ladoClub])) continue;
       const urlFederativa = String(partido.urlPartido || '');
-      const codigoPartidoFederativo = urlFederativa.match(/[?&]cod_partido=(\d+)/i)?.[1];
+      const codigoPartidoFederativo = codigoActaMeritos(partido);
       const identidadActa = String(codigoPartidoFederativo ? `ffcv:${codigoPartidoFederativo}` : partido.codActa || urlFederativa.split('#')[0] || partido.id || '').trim();
       const identidadPartido = identidadActa || [
         normalizarCategoria(partido.categoria),
@@ -11111,7 +11114,8 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
     }
     return automaticas;
   };
-  const goleadoresOrdenados = useMemo(() => (goleadoresTodasCategorias.get(normalizarCategoria(categoriaActiva)) || []).map(j=>({...j,categoria:categoriaActiva})), [goleadoresTodasCategorias, categoriaActiva]);
+  // Liga y Copa tienen rankings independientes; los históricos y los premios conservan sus cálculos.
+  const goleadoresOrdenados = useMemo(() => calcularGoleadoresCategoria(categoriaActiva,true), [partidosEstadisticos, resultadosFfcv, plantilla, categoriaActiva]);
 
 
   // Top 5 de goleadores de cada equipo, calculado exclusivamente con las actas
@@ -11149,7 +11153,7 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
     const identidadLiga = p => [String(p.jornada || '').trim(), normalizarNombreLiga(p.local), normalizarNombreLiga(p.visitante)].join('|');
     const identidadFederativaLiga = p => {
       const url = String(p.urlPartido || '');
-      const codigo = url.match(/[?&]cod_partido=(\d+)/i)?.[1];
+      const codigo = codigoActaMeritos(p);
       return String(codigo ? `ffcv:${codigo}` : p.codActa || url.split('#')[0] || [p.jornada || '', p.fecha || '', normalizarNombreLiga(p.local), normalizarNombreLiga(p.visitante)].join('|')).trim();
     };
     for (const p of partidosGuardados) {
@@ -11159,8 +11163,9 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
         const q = jornadasCategoria[i];
         // Un acta oficial revisada prevalece incluso cuando faltan goles por contrastar.
         if (q.fuenteActa !== 'Acta oficial FFCV' && q.goleadoresContrastadosFfcv !== false &&
-            !golesParaEstadisticas(q) && p.goleadoresContrastadosFfcv === true) {
-          jornadasCategoria[i] = { ...q, goleadores:p.goleadores };
+            !golesParaEstadisticas(q) && p.goleadoresContrastadosFfcv === true && golesParaEstadisticas(p) &&
+            String(q.resultado||'').replace(/\s/g,'')===String(p.resultado||'').replace(/\s/g,'')) {
+          jornadasCategoria[i] = { ...q, goleadores:p.goleadores, goleadoresContrastadosFfcv:true, actaMarcadorConsultado:p.actaMarcadorConsultado, fuenteActa:p.fuenteActa || q.fuenteActa };
         }
       } else if (p.codActa && !jornadasCategoria.some(q => String(q.codActa || '') === String(p.codActa))) {
         jornadasCategoria.push(p);
@@ -11214,7 +11219,9 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
         if (!goleadores) continue;
         const listaGoles = Array.isArray(goleadores[lado]) ? goleadores[lado] : [];
         for (const jugador of golesUnicosRankingLiga(listaGoles)) {
-          const previo = registroEquipo.jugadores.get(jugador.clave) || { nombre: jugador.nombre, goles: 0 };
+          const previo = registroEquipo.jugadores.get(jugador.clave) || { nombre: jugador.nombre, goles: 0, dorsal:'', dorsalAmbiguo:false };
+          if(jugador.dorsalAmbiguo || (previo.dorsal && jugador.dorsal && previo.dorsal!==jugador.dorsal))previo.dorsalAmbiguo=true;
+          previo.dorsal=previo.dorsalAmbiguo?'':(previo.dorsal||jugador.dorsal||'');
           previo.goles += jugador.goles;
           registroEquipo.jugadores.set(jugador.clave, previo);
         }
@@ -13809,13 +13816,13 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             {renderSelectorCategorias('liga-category-switcher')}
 
             <div className="subtabs section-switcher">
-              <button className={`subtab ${ligaSubtab === 'tabla' ? 'active' : ''}`} onClick={() => setLigaSubtab('tabla')}>
+              <button type="button" aria-pressed={ligaSubtab === 'tabla'} className={`subtab ${ligaSubtab === 'tabla' ? 'active' : ''}`} onClick={() => setLigaSubtab('tabla')}>
                 {categoriaActiva==='Copa Valenta ♀' ? 'Tabla de Copa' : 'Tabla de Liga'}
               </button>
-              <button className={`subtab ${ligaSubtab === 'goles' ? 'active' : ''}`} onClick={() => setLigaSubtab('goles')}>
+              <button type="button" aria-pressed={ligaSubtab === 'goles'} className={`subtab ${ligaSubtab === 'goles' ? 'active' : ''}`} onClick={() => setLigaSubtab('goles')}>
                 Pichichi Altamira
               </button>
-              <button className={`subtab ${ligaSubtab === 'top3' ? 'active' : ''}`} onClick={() => setLigaSubtab('top3')}>
+              <button type="button" aria-pressed={ligaSubtab === 'top3'} className={`subtab ${ligaSubtab === 'top3' ? 'active' : ''}`} onClick={() => setLigaSubtab('top3')}>
                 Top 5 por equipo
               </button>
             </div>
@@ -13957,6 +13964,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
 
             {ligaSubtab === 'goles' && (
               <div>
+                <p className="info-card-sub" style={{margin:'0 0 12px'}}>{categoriaActiva} · Goles contrastados de esta competición. La Copa y la Liga se cuentan por separado.</p>
                 {goleadoresOrdenados.length>0&&<section aria-label="Podio de goleadores" style={{padding:12,marginBottom:12,border:'1px solid #caaa35',borderRadius:16,background:'linear-gradient(145deg,#193c65,#0a1d38)',color:'#fff'}}><h3 style={{textAlign:'center',color:'#f4d36a',margin:'0 0 12px'}}>🏆 Podio Pichichi</h3><div style={{display:'flex',flexWrap:'wrap',justifyContent:'center',gap:6,alignItems:'stretch'}}>{goleadoresOrdenados.filter(j=>goleadoresOrdenados.findIndex(p=>p.goles===j.goles)<3).map(j=>{const i=goleadoresOrdenados.findIndex(p=>p.goles===j.goles);return <div key={j.id} style={{textAlign:'center',padding:'10px 4px',minWidth:0,boxSizing:'border-box',flex:'0 0 calc((100% - 12px) / 3)',minHeight:190,display:'flex',flexDirection:'column',alignItems:'center',border:'3px solid '+['#FFD700','#C0C0C0','#CD7F32'][i],borderRadius:10}}><div role="img" aria-label={"Posición "+(i+1)} style={{fontSize:24}}>{['🥇','🥈','🥉'][i]}</div><strong style={{display:'flex',flex:'1 0 auto',alignItems:'center',justifyContent:'center',width:'100%',minHeight:84,overflowWrap:'anywhere',fontSize:12,lineHeight:1.25}}>{j.nombre}</strong><div style={{color:['#FFD700','#C0C0C0','#CD7F32'][i],fontSize:22,fontWeight:800}}>{j.goles}</div><small>Goles en actas</small></div>})}</div><p style={{fontSize:11,textAlign:'center',margin:'8px 0 0'}}>Clasificación según goles acreditados. Los empates comparten posición. Fichas deportivas debajo.</p></section>}
                 {goleadoresOrdenados.length === 0 ? (
                   <div className="card empty-state-card liga-goleador-card" style={{display:'grid',gap:12}}>
