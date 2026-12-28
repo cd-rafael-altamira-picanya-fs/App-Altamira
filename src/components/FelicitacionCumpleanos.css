@@ -1,0 +1,17 @@
+.altamira-cumple{box-sizing:border-box;width:min(92vw,440px);max-height:90dvh;overflow:auto;border:2px solid #d6b45e;border-radius:22px;padding:24px;color:#fff;background:radial-gradient(ellipse at center,#254a80,#081831);text-align:center;isolation:isolate}
+.altamira-cumple::backdrop{background:#030b18b8}
+.altamira-cumple-contenido{position:relative;z-index:1;animation:altamira-cumple-entrada .7s ease-out}
+.altamira-cumple h2,.altamira-cumple strong{color:#f5d485}
+.altamira-cumple h3{font-size:1.8rem;margin:10px 0}
+.altamira-cumple p{line-height:1.5}
+.altamira-cumple-escudo,.altamira-cumple-foto{display:block;margin:10px auto;width:76px;height:76px;object-fit:contain;border-radius:50%}
+.altamira-cumple-foto{object-fit:cover;border:2px solid #d6b45e}
+.altamira-cumple-tarta{font-size:3rem;animation:altamira-cumple-flotar 2s ease-in-out infinite}
+.altamira-cumple button{background:#e5c779;color:#10264c;border:0;border-radius:12px;padding:12px 20px;font:inherit;font-weight:700;cursor:pointer}
+.altamira-cumple button:focus-visible{outline:3px solid white;outline-offset:3px}
+.altamira-cumple-confeti{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.altamira-cumple-confeti i{position:absolute;left:var(--x);top:-12px;width:6px;height:10px;background:var(--tono);animation:altamira-cumple-caer var(--dur) linear var(--delay) infinite}
+@keyframes altamira-cumple-caer{to{transform:translateY(90dvh) rotate(540deg)}}
+@keyframes altamira-cumple-flotar{50%{transform:translateY(-8px)}}
+@keyframes altamira-cumple-entrada{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.altamira-cumple *{animation:none!important}.altamira-cumple-confeti{display:none}}
