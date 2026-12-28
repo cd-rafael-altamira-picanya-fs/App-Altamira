@@ -68,6 +68,7 @@ function HerramientasEntrenador({categoriasPermitidas=[],onPendiente,onOcupado})
  const actualizar=fn=>{setPendiente(true);if(categoria)setDatos(prev=>({...prev,[categoria]:fn(Object.prototype.hasOwnProperty.call(prev,categoria)?prev[categoria]:nuevoRegistro())}));};
  const actualizarSesion=(id,fn)=>actualizar(r=>({...r,sesiones:r.sesiones.map(s=>s.id===id?fn(s):s)}));
  const balance=calcularBalanceEntrenador(registro.sesiones);
+ const sesionesOrdenadas=[...registro.sesiones].sort((a,b)=>(String(a.fecha||'')+' '+String(a.hora||'')).localeCompare(String(b.fecha||'')+' '+String(b.hora||'')));
  const campo=(nombre,props)=>h('label',{style:{display:'grid',gap:4,margin:'8px 0',textAlign:'left'}},nombre,h(props.type==='date'?ClubDate:'input',{...props,style:{width:'100%',boxSizing:'border-box'}}));
  const selector=(nombre,valor,onChange,opciones)=>h('label',{style:{display:'grid',gap:4,margin:'8px 0',textAlign:'left'}},nombre,h(ClubSelect,{value:valor,onChange:e=>onChange(e.target.value)},opciones.map(([v,t])=>h('option',{key:v,value:v},t))));
  const boton=(texto,onClick,disabled=false)=>h('button',{type:'button',className:'btn-rsvp',onClick,disabled},texto);
@@ -113,15 +114,15 @@ function HerramientasEntrenador({categoriasPermitidas=[],onPendiente,onOcupado})
     campo('Objetivo deportivo',{value:sesion.objetivo,maxLength:200,onChange:e=>setSesion({...sesion,objetivo:e.target.value})}),
     campo('Participantes previstos (total)',{type:'number',min:0,max:1000,value:sesion.previstos,onChange:e=>setSesion({...sesion,previstos:e.target.value})}),
     boton('Preparar convocatoria',convocar,!sesionValida),
-    ...registro.sesiones.map(s=>h('p',{key:s.id},s.fecha+' · '+s.hora+' · '+s.lugar+' · '+s.objetivo+' · '+s.previstos+' previstos',boton('Compartir convocatoria',async()=>{const texto=categoria+' · Entrenamiento '+s.fecha+' a las '+s.hora+' · '+s.lugar+' · '+s.objetivo;try{if(navigator.share)await navigator.share({text:texto});else{await navigator.clipboard.writeText(texto);setMensaje('Convocatoria copiada para compartir.');}}catch(e){if(e.name!=='AbortError')setMensaje('No se pudo compartir la convocatoria.');}}))),
+    ...sesionesOrdenadas.map(s=>h('p',{key:s.id},s.fecha+' · '+s.hora+' · '+s.lugar+' · '+s.objetivo+' · '+s.previstos+' previstos',boton('Compartir convocatoria',async()=>{const texto=categoria+' · Entrenamiento '+s.fecha+' a las '+s.hora+' · '+s.lugar+' · '+s.objetivo;try{if(navigator.share)await navigator.share({text:texto});else{await navigator.clipboard.writeText(texto);setMensaje('Convocatoria copiada para compartir.');}}catch(e){if(e.name!=='AbortError')setMensaje('No se pudo compartir la convocatoria.');}}))),
     h('small',null,'Comparte la convocatoria con las familias del equipo.')),
    panel('Balance de asistencia a entrenamientos',
     h('p',null,balance.registradas+' de '+balance.convocadas+' sesiones con asistencia registrada · '+(balance.porcentaje===null?'Sin porcentaje disponible':balance.porcentaje+' % de asistencia')),
-    ...registro.sesiones.map(s=>h('article',{key:s.id},h('p',null,s.fecha+' · '+s.hora+' · '+s.objetivo+' ('+s.previstos+' previstos)'),
+    ...sesionesOrdenadas.map(s=>h('article',{key:s.id},h('p',null,s.fecha+' · '+s.hora+' · '+s.objetivo+' ('+s.previstos+' previstos)'),
      campo('Asistentes (vacío = sin registrar)',{type:'number',min:0,max:s.previstos,step:1,value:s.asistentes===null?'':s.asistentes,onChange:e=>{const v=e.target.value;if(v===''){actualizarSesion(s.id,x=>({...x,asistentes:null}));return;}const n=entero(v);if(n!==null&&n<=s.previstos)actualizarSesion(s.id,x=>({...x,asistentes:n}));else setMensaje('La asistencia no puede superar los participantes previstos.');}}))),
     !registro.sesiones.length&&h('p',null,'Prepara primero una sesión.')),
    panel('Evaluación de entrenamientos',
-    ...registro.sesiones.map(s=>h('article',{key:s.id},h('p',null,s.fecha+' · '+s.hora+' · '+s.objetivo),selector('Cumplimiento del objetivo',s.evaluacion||'',v=>actualizarSesion(s.id,x=>({...x,evaluacion:v||null})),[['','Sin evaluar'],['No alcanzado','No alcanzado'],['Parcial','Parcial'],['Alcanzado','Alcanzado']]))),
+    ...sesionesOrdenadas.map(s=>h('article',{key:s.id},h('p',null,s.fecha+' · '+s.hora+' · '+s.objetivo),selector('Cumplimiento del objetivo',s.evaluacion||'',v=>actualizarSesion(s.id,x=>({...x,evaluacion:v||null})),[['','Sin evaluar'],['No alcanzado','No alcanzado'],['Parcial','Parcial'],['Alcanzado','Alcanzado']]))),
     !registro.sesiones.length&&h('p',null,'No hay entrenamientos que evaluar.')),
    panel('Resumen de actividad del entrenador',
     h('ul',null,h('li',null,'Convocatorias preparadas: '+balance.convocadas),h('li',null,'Asistencias registradas: '+balance.registradas),h('li',null,'Total asistentes / previstos registrados: '+balance.asistentes+' / '+balance.previstos),h('li',null,'Entrenamientos evaluados: '+balance.evaluadas),h('li',null,'Material pendiente de revisión: '+registro.material.filter(x=>x.estado!=='Disponible').length),h('li',null,'Preparación del partido: '+registro.preparacion.length+' / '+checklistPartido.length)),
