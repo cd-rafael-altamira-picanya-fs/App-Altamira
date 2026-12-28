@@ -1,3 +1,4 @@
+import CumpleanosPersonal from './components/CumpleanosPersonal.jsx';
 import ComprobarReconocimiento from './components/ComprobarReconocimiento.jsx';
 import {CONMEMORACIONES} from './conmemoraciones.js';
 import {esMedallaAutomatica,esMedallaDeTrayectoria,claveMedallaPeriodo,MEDALLAS_AUTOMATICAS} from './medallas-automaticas.js';
@@ -7915,6 +7916,7 @@ export default function App() {
   const [formFechaNacimiento, setFormFechaNacimiento] = useState('');
   const [solicitudFechaNacimiento, setSolicitudFechaNacimiento] = useState(false);
   const [fechaNacimientoExistente, setFechaNacimientoExistente] = useState('');
+  const [indicadorCumpleanos, setIndicadorCumpleanos] = useState(null);
   const [guardandoFechaNacimiento, setGuardandoFechaNacimiento] = useState(false);
   const [errorFechaNacimiento, setErrorFechaNacimiento] = useState('');
   const [correoPendienteVerificacion, setCorreoPendienteVerificacion] = useState('');
@@ -10075,6 +10077,7 @@ export default function App() {
       const response = await fetch('/api/historial-jugadores?' + params.toString(), { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' });
       if (!response.ok) throw new Error('No se pudo comprobar la fecha de nacimiento.');
       const data = await response.json();
+      setIndicadorCumpleanos({ perfilId: String(perfilJugador.id), authUid: auth.currentUser?.uid, cumpleanosHoy: data.cumpleanosHoy === true, diaCumpleanosConsulta: data.diaCumpleanosConsulta });
       if (!data.completa) {
         setFechaNacimientoExistente('');
         setErrorFechaNacimiento('');
@@ -12688,6 +12691,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
     <div className={sesionIniciada ? "altamira-app-autenticada" : ""}
       style={{ touchAction: 'pan-y' }}
     >
+      {sesionIniciada && perfil?.rol === 'Jugador' && indicadorCumpleanos?.perfilId === String(perfil.id) && indicadorCumpleanos?.authUid === auth.currentUser?.uid && <CumpleanosPersonal uid={String(perfil.id)} nombre={perfil.nombre} foto={perfil.foto} escudo={escudoCargado} indicadorPrivado={indicadorCumpleanos}/>}
       {partidoSeleccionadoDetalle && (
         <RecuperacionErrores><React.Suspense fallback={<IndicadorCarga texto="Cargando acta del partido…" corporativo/>}>
           <PantallaDetallePartidoSeleccionado
