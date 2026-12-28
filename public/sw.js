@@ -1,4 +1,4 @@
-const CACHE_NAME="altamira-fs-cache-v11";
+const CACHE_NAME="altamira-fs-cache-v12";
 const BASE=["/manifest.json","/escudo.png"];
 const ESTATICO=/^\/assets\/[A-Za-z0-9_.-]+-[A-Za-z0-9_-]{6,}\.(?:js|css|woff2?|ttf)$/i;
 const esShell=url=>url.pathname==="/"||url.pathname==="/index.html";
@@ -34,7 +34,7 @@ self.addEventListener("install",event=>{
  })());
 });
 self.addEventListener("activate",event=>{
- event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith("altamira-fs-cache-")&&k!==CACHE_NAME).map(k=>caches.delete(k)));await self.clients.claim();})());
+ event.waitUntil((async()=>{const keys=await caches.keys();await Promise.allSettled(keys.filter(k=>k.startsWith("altamira-fs-cache-")&&k!==CACHE_NAME).map(k=>caches.delete(k)));await self.clients.claim();})());
 });
 self.addEventListener("fetch",event=>{
  const request=event.request,url=new URL(request.url);
