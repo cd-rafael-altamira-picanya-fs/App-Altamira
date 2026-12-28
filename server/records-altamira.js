@@ -5,14 +5,31 @@ import {golesParaEstadisticas} from '../src/estadisticas-ffcv.js';
 
 const normal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).sort().join(' ');
 const dorsal=v=>dorsalGoleadorNormalizado(v);
-export function extraerEvidenciaRecord(p,categoria,temporada,hoy,jugador=null,{contarConvocados=false}={}){
+export function extraerEvidenciaRecord(p,categoria,temporada,hoy,jugador=null,{contarConvocados=false,soloParticipacionEscolar=false}={}){
  const fecha=fechaReto(p?.fecha||p?.fechaPartido||p?.fechaISO),acta=String(p?.codActa||'').trim(),lado=String(p?.condicion||'').trim().toLowerCase();
  const esperado=categoriaConvocatoria(CATEGORIAS_RETOS[categoria]);
  const marcador=/^(\d{1,2})\s*[-–—:]\s*(\d{1,2})$/.exec(String(p?.resultado||'').trim());
  if(!esperado||!(categoriaConvocatoria(p?.categoria)===esperado||(jugador&&categoria==='valenta'&&categoriaConvocatoria(p?.categoria)==='copa valenta|f'))||!fecha||fecha>hoy||temporadaReto(fecha)!==temporada||!/^\d{1,20}$/.test(acta)||!['local','visitante'].includes(lado)||!marcador||!['jugado','jugados'].includes(p?.estado)||p?.fuenteActa!=='Acta oficial FFCV'||p?.estadoFederativoEspecial||/descansa|aplaz|suspend|cancel|anulad/i.test(String(p?.estadoFederativoOriginal||'')+' '+String(p?.rival||'')))return null;
  const gf=Number(marcador[lado==='local'?1:2]),gc=Number(marcador[lado==='local'?2:1]);
- if(['benjamin','alevin'].includes(categoria)&&gf===0&&gc===0)return null;
- const base={categoria,temporada,acta,fecha,jornada:String(p.jornada||'').slice(0,20),rival:String(p.rival||'').slice(0,100),gf,gc};
+ const escolarSinMarcador=['benjamin','alevin'].includes(categoria)&&gf===0&&gc===0;
+ if(escolarSinMarcador&&!soloParticipacionEscolar)return null;
+ const base={categoria,temporada,acta,fecha,jornada:String(p.jornada||'').slice(0,20),rival:String(p.rival||'').slice(0,100),gf:escolarSinMarcador?null:gf,gc:escolarSinMarcador?null:gc};
+ // El 0-0 escolar puede ocultar el resultado real. Solo se admite para
+ // participación oficial, nunca para goles, portería a cero o récords.
+ if(escolarSinMarcador){
+  const equipo=lado==='local'?p.actaLocal:p.actaVisitante;
+  const titulares=Array.isArray(equipo?.titulares)?equipo.titulares:[],suplentes=Array.isArray(equipo?.suplentes)?equipo.suplentes:[];
+  const alineacion=[...titulares,...suplentes];
+  const confirmada=f=>f&&!f.participacionEnRevision&&f.participacion!=='no_disputada'&&(titulares.includes(f)||f.participacion==='confirmada');
+  const identificable=f=>confirmada(f)&&normal(f.nombre).split(' ').filter(t=>t.length>1).length>=2&&/^\d{1,3}$/.test(dorsal(f.dorsal))&&alineacion.filter(a=>dorsal(a?.dorsal)===dorsal(f.dorsal)||nombreAbreviadoCompatible(a?.nombre,f.nombre)).length===1;
+  const acreditados=alineacion.filter(identificable);
+  if(!acreditados.length)return null;
+  const evidencia={...base,soloParticipacion:true};
+  if(!jugador)return evidencia;
+  if(!convocatoriaCompatible(p,jugador))return null;
+  const coincidencias=acreditados.filter(f=>dorsal(f.dorsal)===dorsal(jugador.dorsal)&&nombreAbreviadoCompatible(f.nombre,jugador.nombre));
+  return coincidencias.length===1?{...evidencia,participacion:'confirmada',goles:null}:null;
+ }
  if(!jugador)return base;
  if(!convocatoriaCompatible(p,jugador))return null;
  const nombre=normal(jugador.nombre),numero=dorsal(jugador.dorsal);

@@ -14420,9 +14420,10 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 <div style={{display:'grid',gap:8}}>{revisionPremios.categorias.map(c=><article key={c.id} style={{border:'1px solid #d4af37',padding:9,borderRadius:8}}>
                   <strong>{c.categoria}</strong><div>Encuentros recibidos: {c.actas} · actas utilizables: {c.validas} · excluidos: {c.excluidas}</div>
                   <div>Marcador concordante: {c.golesVerificados} · sin candidatos: {c.sinCandidatos}</div>
+                  {!!c.soloParticipacion&&<small>Actas escolares · solo participación acreditada: {c.soloParticipacion}. No acreditan goles ni marcador.</small>}
                   <div>Plantilla: {c.registrados} · con evidencia: {c.conEvidencia} · sin cuenta vinculada: {c.identidadesSinCuenta} · ambiguas: {c.identidadesAmbiguas}</div>
                   <div>Premios nuevos detectados: {c.premiosPendientes}</div>
-                  {c.excluidas>0&&<small>Sin acta oficial: {c.sinActaOficial||0} · marcador escolar 0-0 no acreditable: {c.marcadorEscolarCero||0} · otras incidencias: {c.otrasExclusiones||0}.</small>}
+                  {c.excluidas>0&&<small>Sin acta oficial: {c.sinActaOficial||0} · marcador escolar 0-0 sin participación acreditada: {c.marcadorEscolarCero||0} · otras incidencias: {c.otrasExclusiones||0}.</small>}
                   {!c.actas&&<small>Sin actas disponibles; verifica las actas o revisa la sincronización de Resultados.</small>}
                 </article>)}</div>
               </details>}

@@ -45,9 +45,9 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
 // Las sorpresas objetivas se contrastan con la secuencia completa del marcador.
 function evidenciaParaMedallas(p,categoria,temporada,hoy,jugador){
-  const e=extraerEvidenciaRecord(p,categoria,temporada,hoy,jugador,{contarConvocados:true});
+  const e=extraerEvidenciaRecord(p,categoria,temporada,hoy,jugador,{contarConvocados:true,soloParticipacionEscolar:true});
   if(!e)return null;
-  const sorpresas=['sorpresa-relampago','sorpresa-decisivo'].filter(id=>sorpresaVerificada(id,p,e,jugador));
+  const sorpresas=e.soloParticipacion?[]:['sorpresa-relampago','sorpresa-decisivo'].filter(id=>sorpresaVerificada(id,p,e,jugador));
   const rival=e.rival||String(String(p.condicion||'').toLowerCase()==='local'?p.visitante||'':p.local||'').slice(0,100);
   return {...e,rival,sorpresas};
 }
@@ -2014,7 +2014,7 @@ export default async function handler(req, res) {
       // Candidatos federativos independientes de una cuenta; solo actas internas verificables.
       const actasPremios=partidosParaPremios(partidosPremios?.docs||[],req.body?.evidencias,process.env.VERCEL_ENV==='preview'?process.env.FFCV_EVIDENCIA_SECRET:null);
       const candidatosSinCuenta = new Map();
-      const auditoriaCategorias=Object.entries(CATEGORIAS_RETOS).map(([id,categoria])=>({id,categoria,actas:0,validas:0,golesVerificados:0,sinCandidatos:0,excluidas:0,sinActaOficial:0,marcadorEscolarCero:0,otrasExclusiones:0,identidadesSinCuenta:0,identidadesAmbiguas:0,registrados:0,conEvidencia:0,premiosPendientes:0}));
+      const auditoriaCategorias=Object.entries(CATEGORIAS_RETOS).map(([id,categoria])=>({id,categoria,actas:0,validas:0,golesVerificados:0,sinCandidatos:0,excluidas:0,soloParticipacion:0,sinActaOficial:0,marcadorEscolarCero:0,otrasExclusiones:0,identidadesSinCuenta:0,identidadesAmbiguas:0,registrados:0,conEvidencia:0,premiosPendientes:0}));
       const auditoriaPorCategoria=cat=>auditoriaCategorias.find(x=>categoriaConvocatoria(x.categoria)===categoriaConvocatoria(cat)||(x.id==='valenta'&&categoriaConvocatoria(cat)==='copa valenta|f'));
       const datosProgreso=[];
       const actasVistas=new Set();
@@ -2024,10 +2024,11 @@ export default async function handler(req, res) {
         const codigo=String(p.codActa||'');if(codigo&&actasVistas.has(fila.id+'|'+codigo))continue;
         if(codigo)actasVistas.add(fila.id+'|'+codigo);
         fila.actas++;
-        const base=extraerEvidenciaRecord(categoriaConvocatoria(p.categoria)==='copa valenta|f'?{...p,categoria:CATEGORIAS_RETOS.valenta}:p,fila.id,temporadaActual,hoyPremios);
-        if(!base){fila.excluidas++;if(['benjamin','alevin'].includes(fila.id)&&/^0\s*[-–—:]\s*0$/.test(String(p.resultado||'').trim()))fila.marcadorEscolarCero++;else if(!/^\d{1,20}$/.test(codigo)||p.fuenteActa!=='Acta oficial FFCV')fila.sinActaOficial++;else fila.otrasExclusiones++;continue;}
+        const base=extraerEvidenciaRecord(categoriaConvocatoria(p.categoria)==='copa valenta|f'?{...p,categoria:CATEGORIAS_RETOS.valenta}:p,fila.id,temporadaActual,hoyPremios,null,{soloParticipacionEscolar:true});
+        if(!base){fila.excluidas++;if(!/^\d{1,20}$/.test(codigo)||p.fuenteActa!=='Acta oficial FFCV')fila.sinActaOficial++;else if(['benjamin','alevin'].includes(fila.id)&&/^0\s*[-–—:]\s*0$/.test(String(p.resultado||'').trim()))fila.marcadorEscolarCero++;else fila.otrasExclusiones++;continue;}
         fila.validas++;
-        if(golesCoincidenMarcadorFfcv(p.goleadores,p.resultado))fila.golesVerificados++;
+        if(base.soloParticipacion)fila.soloParticipacion++;
+        else if(golesCoincidenMarcadorFfcv(p.goleadores,p.resultado))fila.golesVerificados++;
         if(!candidatosActa(p).length)fila.sinCandidatos++;
       }
       for(const j of jugadoresPorId.values()){const f=auditoriaPorCategoria(j.categoria);if(f){f.registrados++;if(!jugadoresPorClave.get(j.clave))f.identidadesAmbiguas++;}}
@@ -2043,7 +2044,7 @@ export default async function handler(req, res) {
         for(const p of actasPremios) {
           const copa=categoriaConvocatoria(p.categoria)==='copa valenta|f';
           const cat=copa?'valenta':Object.keys(CATEGORIAS_RETOS).find(k=>categoriaConvocatoria(CATEGORIAS_RETOS[k])===categoriaConvocatoria(p.categoria));
-          if(!cat || !extraerEvidenciaRecord(copa?{...p,categoria:CATEGORIAS_RETOS.valenta}:p,cat,temporadaActual,hoyPremios)) continue;
+          if(!cat || !extraerEvidenciaRecord(copa?{...p,categoria:CATEGORIAS_RETOS.valenta}:p,cat,temporadaActual,hoyPremios,null,{soloParticipacionEscolar:true})) continue;
           for(const {nombre,dorsal} of candidatosActa(p)){
             const categoria=CATEGORIAS_RETOS[cat], key=cat+'|'+dorsal;
             if(!porDorsal.has(key))porDorsal.set(key,{categoria,dorsal,nombres:[]});

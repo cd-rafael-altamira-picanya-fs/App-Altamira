@@ -36,3 +36,28 @@ test('las medallas aceptan suplentes inscritos en acta disputada según regla de
  assert.equal(medalla({...suplente,actaLocal:{titulares:[],suplentes:[{nombre:jugador.nombre,dorsal:7,participacionEnRevision:true}]}}).participacion,'no_consta');
  assert.equal(medalla({...suplente,actaLocal:{titulares:[],suplentes:[{nombre:jugador.nombre,dorsal:7},{nombre:jugador.nombre,dorsal:7}]}}),null);
 });
+
+test('0-0 escolar: solo medallas de participación con alineación oficial inequívoca',async()=>{
+ const {hitosAutomaticosActas}=await import('../src/medallas-automaticas.js');
+ for(const [cat,categoria] of [['benjamin','Benjamín ♂'],['alevin','Alevín ♂']]){
+  const escolar={...p,categoria,resultado:'0-0',goleadores:{local:[],visitante:[]},actaLocal:{titulares:[{nombre:jugador.nombre,dorsal:7,posicion:'Portero'}],suplentes:[]}};
+  const j={...jugador,categoria};
+  const premio=(partido=escolar,persona=j)=>extraerEvidenciaRecord(partido,cat,'2026/27','2026-12-17',persona,{contarConvocados:true,soloParticipacionEscolar:true});
+  assert.equal(extraerEvidenciaRecord(escolar,cat,'2026/27','2026-12-17',j),null);
+  const e=premio();assert.equal(e.participacion,'confirmada');assert.equal(e.goles,null);assert.equal(e.gf,null);assert.equal(e.gc,null);assert.equal(e.porteroConfirmado,undefined);
+  assert.deepEqual(hitosAutomaticosActas([e],'2026/27').map(x=>x.medallaId),['primer-partido','debut']);
+  assert.equal(premio(escolar,null).soloParticipacion,true);
+  const diez=Array.from({length:10},(_,i)=>({...e,acta:String(2000+i)}));
+  assert.deepEqual(hitosAutomaticosActas(diez,'2026/27').map(x=>x.medallaId),['primer-partido','debut','partidos-10']);
+  assert.equal(premio({...escolar,fuenteActa:'Sin verificar'}),null);
+  assert.equal(premio({...escolar,estado:'por-jugar'}),null);
+  assert.equal(premio({...escolar,fecha:'2026-12-18'}),null);
+  assert.equal(premio(escolar,{...j,dorsal:8}),null);
+  assert.equal(premio({...escolar,actaLocal:{titulares:[],suplentes:[{nombre:j.nombre,dorsal:7}]}}),null);
+  assert.equal(premio({...escolar,actaLocal:{titulares:[],suplentes:[{nombre:j.nombre,dorsal:7,participacion:'confirmada'}]}}).participacion,'confirmada');
+  for(const ficha of [{nombre:j.nombre,dorsal:7,participacion:'no_disputada'},{nombre:j.nombre,dorsal:7,participacionEnRevision:true}]){
+   assert.equal(premio({...escolar,actaLocal:{titulares:[ficha],suplentes:[]}}),null);
+  }
+  assert.equal(premio({...escolar,actaLocal:{titulares:[{nombre:j.nombre,dorsal:7},{nombre:'Otro Jugador Distinto',dorsal:7}],suplentes:[]}}),null);
+ }
+});

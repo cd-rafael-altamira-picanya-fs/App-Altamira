@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
 import {partidosParaPremios,candidatosActa,nombreUnicoActas} from '../server/actas-premios-ffcv.js';
 import {extraerEvidenciaRecord} from '../server/records-altamira.js';
-import {conservarPendientes,hitosLocales,fichaPremios,integrarFicha,evidenciasPremios,recuperarEvidenciasJugador} from '../src/premios-federativos.js';
+import {conservarPendientes,hitosLocales,fichaPremios,integrarFicha,evidenciasPremios,recuperarEvidenciasJugador,recuperarEvidenciasClub} from '../src/premios-federativos.js';
 import {categoriaConvocatoria as cat} from '../server/convocatorias.js';
 
 const categoria='Promoción Valenta ♀', temporada='2026/27';
@@ -145,4 +145,23 @@ test('reutiliza actas firmadas con metadatos completos y no vuelve a consultar F
   assert.equal(tercera.consultadas,1);assert.equal(llamadas,2);
   const cuarta=await recuperarEvidenciasJugador({'valenta-2':{partidos:[{...p,evidenciaFirmada:completa}]}},normal,j,{consultar,storage});
   assert.equal(cuarta.reutilizadas,1);assert.equal(llamadas,2);
+});
+
+test('la verificación del club consulta también los 0-0 escolares sin inventar goles',async()=>{
+ const normal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[♂♀]/g,'').trim();
+ const partido={jornada:2,estado:'jugado',fecha:'2026-10-12',resultado:'0-0',local:'C.D. Rafael Altamira',visitante:'Rival'};
+ const filas=[{...partido,codActa:'7651',categoria:'Benjamín ♂'},{...partido,codActa:'7652',categoria:'Alevín ♂'},{...partido,codActa:'7653',categoria:'Alevín ♂',estado:'por-jugar'}];
+ const vistos=[];
+ const resultado=await recuperarEvidenciasClub({},normal,filas,{storage:null,consultar:async url=>{
+  const q=new URL(url,'https://pruebas.invalid').searchParams; const codigo=q.get('codActa');vistos.push(codigo);
+  const escolar=firmar({...datos,codigoActa:codigo,resultado:'0-0',goleadores:{local:[],visitante:[]},actaLocal:{titulares:[{nombre:'Jugador de Prueba',dorsal:7}],suplentes:[]},metadatos:{competicion:codigo==='7651'?'Campionat Benjamí Futsal Escolar':'Campionat Aleví Futsal Escolar',grupo:'Grup 4',fecha:'2026-10-12',jornada:'2'}});
+  return {ok:true,json:async()=>({ok:true,codigoActa:codigo,calendarioPremiosVerificado:true,evidenciaFirmada:escolar})};
+ }});
+ assert.deepEqual(vistos.sort(),['7651','7652']);assert.equal(resultado.verificadas,2);
+ const partidos=partidosParaPremios([],resultado.evidencias,clave);assert.equal(partidos.length,2);
+ for(const p of partidos){
+  const categoria=normal(p.categoria);
+  const e=extraerEvidenciaRecord(p,categoria,'2026/27','2026-12-17',{nombre:'Jugador de Prueba',dorsal:7,categoria:p.categoria},{soloParticipacionEscolar:true});
+  assert.equal(e?.participacion,'confirmada');assert.equal(e.goles,null);
+ }
 });

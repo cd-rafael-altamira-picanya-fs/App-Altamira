@@ -101,7 +101,6 @@ export async function recuperarEvidenciasJugador(resultados,normalizar,jugador,{
       const equipo=lado==='local'?p.actaLocal:p.actaVisitante;
       const fichas=[...(equipo?.titulares||[]),...(equipo?.suplentes||[]),...(p.goleadores?.[lado]||[])];
       if(!clubCompleto&&!fichas.some(f=>numero(f.dorsal)===dorsal||nombre(f.nombre)===objetivo))continue;
-      if(clubCompleto&&['benjamin','alevin'].includes(prefijo)&&marcador(p.resultado)==='0-0')continue;
       candidatas.set(codigo,{codigo,categoria,jornada:j,fecha:p.fecha||p.fechaPartido||p.fechaISO,resultado:p.resultado,local:p.local,visitante:p.visitante,revision:String(p.actaConsultadaEn||''),evidencia:p.evidenciaFirmada});
     }
   }
