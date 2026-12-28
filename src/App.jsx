@@ -1,3 +1,5 @@
+import CumpleanosCompaneros from './components/CumpleanosCompaneros.jsx';
+import ConsentimientoCumpleanos from './components/ConsentimientoCumpleanos.jsx';
 import CumpleanosGestion from './components/CumpleanosGestion.jsx';
 import CumpleanosPersonal from './components/CumpleanosPersonal.jsx';
 import ComprobarReconocimiento from './components/ComprobarReconocimiento.jsx';
@@ -15135,6 +15137,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 <button className="subtab active" style={{background:"#173454",color:"#f4d36a",border:"1px solid #caaa35",borderBottom:"5px solid #caaa35",borderRadius:12,padding:12}} type="submit" disabled={enviandoCambioManual||!partidoCambioManual}>{enviandoCambioManual?'Enviando…':'Revisar y enviar aviso'}</button>
               </form>}
             </section>}
+            {avisosSubtab === 'avisos' && sesionIniciada && perfil?.rol === 'Jugador' && auth.currentUser && <CumpleanosCompaneros key={perfil.id} usuario={auth.currentUser} perfil={perfil}/>}
             {avisosSubtab === 'avisos' && <div className="card"><AvisosCambiosPartidos SelectorCategoria={ClubSelect} categoriasPermitidas={COMPETICIONES_FFCV} avisos={avisosCambiosCalendario} reintentarCambios={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))?()=>reintentarCambios():undefined} consultarPendientes={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))?async()=>(await solicitarCambioCompartido({accion:'listar_cambios_pendientes'})).avisos:undefined} publicarPendiente={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))?id=>solicitarCambioCompartido({accion:'publicar_cambio_partido',id}):undefined}/></div>}
             {avisosSubtab === 'avisos' && (
               <>
@@ -16561,6 +16564,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             {perfilSubtab === 'directiva-convocatorias' && isAdmin && esGestionCompartida(perfil?.gestionProfileId) && (
               <PanelConvocatoriasClub partidos={partidosLista} jugadores={plantilla} perfiles={perfilesClub} />
             )}
+            {perfilSubtab === 'mi-perfil' && sesionIniciada && perfil?.rol === 'Jugador' && auth.currentUser && <ConsentimientoCumpleanos key={perfil.id} usuario={auth.currentUser} perfil={perfil}/>}
             {perfilSubtab === 'mi-perfil' && (
               <div>
                 <AjustesAccesibilidadAltamira/>
