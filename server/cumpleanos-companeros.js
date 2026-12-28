@@ -11,6 +11,15 @@ export async function guardarFelicitacionCompanero(db,{emisor,destinatario,mensa
  const id=createHash('sha256').update(JSON.stringify([emisor,destinatario,datos.dia])).digest('hex');
  const ref=db.collection('felicitaciones_cumpleanos').doc(id);
  return db.runTransaction(async tx=>{
+  if(destinatario.startsWith('gestion:')){
+   const gid=destinatario.slice(8);
+   if(!['directiva','dani','sergio'].includes(gid))return {ok:false};
+   const [origen,fecha,previo]=await Promise.all([tx.get(db.collection('perfiles').doc(emisor)),tx.get(db.collection('gestion_seguridad').doc('nacimiento_'+gid)),tx.get(ref)]);
+   const a=origen.data(),f=fecha.data();
+   if(a?.rol!=='Jugador'||!authUid||a.authUid!==authUid||f?.consentimientoCumpleanos!==true||!esCumpleanosAltamira(f.fechaNacimiento,ahora))return {ok:false};
+   if(previo.exists)return {ok:true,estado:previo.data().estado,duplicada:true};
+   tx.create(ref,{...datos,creadoEn:ahora});return {ok:true,estado:datos.estado};
+  }
   const [origen,destino,privado,previo]=await Promise.all([
    tx.get(db.collection('perfiles').doc(emisor)),tx.get(db.collection('perfiles').doc(destinatario)),
    tx.get(db.collection('fechas_nacimiento_privadas').doc(destinatario)),tx.get(ref)]);
