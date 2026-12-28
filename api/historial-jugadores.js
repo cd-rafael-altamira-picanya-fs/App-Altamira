@@ -1,3 +1,4 @@
+import {fotoFichaVerificada} from '../server/foto-ficha-verificada.js';
 import {puedeCompartirCalendario} from '../server/privacidad-cumpleanos.js';
 import {edadEnCumpleanos} from '../src/utils/cumpleanosAltamira.js';
 import {listarCalendarioCumpleanos} from '../server/calendario-cumpleanos.js';
@@ -496,19 +497,7 @@ export default async function handler(req, res) {
       const foto=await db.runTransaction(async tx=>{
         const perfil=(await tx.get(db.collection('perfiles').doc(id))).data();
         if(!perfil||perfil.rol!=='Jugador'||perfil.authUid!==user.uid)return null;
-        const inv=(await tx.get(db.collection('vinculos_convocatorias_perfiles').doc(id))).data();
-        const jugadorId=cleanPartidoId(inv?.jugadorId);
-        if(!jugadorId||inv.estado!=='activo')return null;
-        const v=(await tx.get(db.collection('vinculos_convocatorias_privados').doc(jugadorId))).data();
-        if(v?.estado!=='activo'||v.perfilId!==id||v.authUid!==user.uid)return null;
-        const j=(await tx.get(db.collection('plantilla').doc(jugadorId))).data();
-        const grupo=grupoFotos(j?.categoria);
-        if(!grupo)return null;
-        const registros=registrosFotosValenta((await tx.get(db.collection(COLECCION_FOTOS).doc(loteFotos(grupo)))).data()?.registros,process.env,grupo);
-        if(!registros.length)return null;
-        const plantilla=await tx.get(db.collection('plantilla').limit(1001));
-        if(plantilla.size>1000)return null;
-        return fotoUnicaValenta(registros,j,plantilla.docs.map(d=>d.data()),grupo);
+        return fotoFichaVerificada(db,tx,id,user.uid,cleanPartidoId);
       });
       return res.status(200).json({ok:true,foto});
     }
