@@ -4,7 +4,7 @@ import { esCumpleanosAltamira, claveFelicitacionAltamira, fechaLocalAltamira } f
 
 const vistasSesion = new Set();
 
-export default function CumpleanosPersonal({ uid, nacimiento, nombre, foto, escudo, indicadorPrivado }) {
+export default function CumpleanosPersonal({ uid, nacimiento, nombre, foto, escudo, indicadorPrivado, onCambioDia }) {
   const [ahora, setAhora] = useState(() => new Date());
   const [cerrada, setCerrada] = useState(null);
   useEffect(() => {
@@ -18,6 +18,10 @@ export default function CumpleanosPersonal({ uid, nacimiento, nombre, foto, escu
       document.removeEventListener('visibilitychange', actualizar);
     };
   }, []);
+  const dia=fechaLocalAltamira(ahora);
+  useEffect(()=>{
+    if(indicadorPrivado?.diaCumpleanosConsulta && indicadorPrivado.diaCumpleanosConsulta!==dia && onCambioDia)onCambioDia();
+  },[dia,indicadorPrivado?.diaCumpleanosConsulta]);
   const clave = uid ? claveFelicitacionAltamira(uid, ahora) : null;
   const cumple = indicadorPrivado ? indicadorPrivado.cumpleanosHoy === true && indicadorPrivado.diaCumpleanosConsulta === fechaLocalAltamira(ahora) : esCumpleanosAltamira(nacimiento, ahora);
   if (!clave || !nombre || !cumple) return null;
