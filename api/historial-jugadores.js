@@ -31,6 +31,7 @@ import { solicitudMutacionPermitida, protegerRespuestaApi, codigoErrorSeguro } f
 import { prepararEscrituraAviso, guardarAvisoSeguro } from '../server/escrituras-avisos-club.js';
 import { leerFichasClub } from '../server/lecturas-fichas-club.js';
 import { prepararEdicionFicha, guardarEdicionFicha } from '../server/edicion-ficha-personal.js';
+import { prepararAltaDeportiva, guardarAltaDeportiva } from '../server/alta-deportiva-segura.js';
 import { alcanceLecturaAvisos, proyectarAvisosClub } from '../server/lecturas-avisos-club.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { readManagementCookie } from '../server/management-session.js';
@@ -430,6 +431,18 @@ export default async function handler(req, res) {
       await db.runTransaction(async tx=>{if(!(await tx.get(ref)).exists)tx.create(ref,{uid:user.uid,tipo,mensaje:mensaje.trim(),fecha:FieldValue.serverTimestamp()});});
       return res.status(200).json({ok:true});
     }
+    // Alta deportiva de una cuenta verificada, sin modificar fichas ya vinculadas.
+    if(req.method==='POST'&&req.body?.action==='alta-deportiva-segura'){
+      if(!proyectoAltaPruebas(process.env))return res.status(403).json({error:'Alta deportiva reservada al Firebase aislado.'});
+      const user=await authorizeAttendance(req,auth,true);
+      const op=prepararAltaDeportiva(user,req.body);
+      if(op.error)return res.status(op.error==='permiso'?403:400).json({error:op.error==='permiso'?'Solo gestión autorizada.':'Selecciona una ficha nueva, categoría y dorsal válidos y confirma el alta.'});
+      const resultado=await guardarAltaDeportiva(db,op,uid=>auth.getUser(uid),()=>FieldValue.serverTimestamp());
+      const errores={denegado:'Ficha individual no autorizada.',no_verificada:'El correo de esa cuenta aún no está verificado.',conflicto:'La ficha ya tiene datos deportivos o un vínculo. No se modificarán.',limite:'El listado requiere paginación.',dorsal_ocupado:'Ese dorsal ya está ocupado en la categoría.',identidad_ambigua:'Ya existe un jugador con ese nombre en la categoría. Revisa la vinculación.'};
+      if(errores[resultado.estado])return res.status(resultado.estado==='denegado'?403:409).json({error:errores[resultado.estado]});
+      return res.status(200).json({ok:true,...resultado});
+    }
+
     // Edición de datos de contacto de la ficha propia: solo en el piloto aislado.
     if(req.method==='POST'&&req.body?.action==='editar-ficha-personal-segura'){
       if(!proyectoAltaPruebas(process.env))return res.status(403).json({error:'Edición reservada al Firebase aislado.'});

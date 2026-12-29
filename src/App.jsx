@@ -6461,6 +6461,41 @@ function HorariosEntrenamientosUnificados() {
 }
 
 
+function PanelAltaDeportivaPruebas({perfiles,onActualizar}){
+  const [id,setId]=useState(''),[categoria,setCategoria]=useState(''),[dorsal,setDorsal]=useState(''),[confirmacion,setConfirmacion]=useState(false),[ocupado,setOcupado]=useState(false),[mensaje,setMensaje]=useState('');
+  const enCurso=useRef(false),montado=useRef(true);
+  useEffect(()=>{montado.current=true;return()=>{montado.current=false;};},[]);
+  const pendientes=perfiles.filter(p=>/^alta_[a-f0-9]{64}$/.test(p.id||'')&&p.rol==='Jugador'&&p.authUid&&!p.categoria&&!p.dorsal&&!p.gestionProfileId&&!p.esReservaDirectiva);
+  const seleccionado=pendientes.find(p=>p.id===id);
+  const enviar=async e=>{
+    e.preventDefault();
+    if(enCurso.current||!seleccionado||!categoria||!dorsal||!confirmacion)return;
+    const usuario=auth.currentUser;
+    if(!usuario?.emailVerified){setMensaje('Inicia sesión con la cuenta de gestión.');return;}
+    enCurso.current=true;setOcupado(true);setMensaje('');
+    try{
+      const res=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await usuario.getIdToken()},body:JSON.stringify({action:'alta-deportiva-segura',perfilId:id,categoria,dorsal,confirmacion:true})});
+      const data=await res.json().catch(()=>({}));
+      if(!res.ok||data.ok!==true||!['creada','sin_cambios'].includes(data.estado)||data.jugadorId!=='reg_'+id)throw new Error(data.error||'El servidor no ha confirmado el alta.');
+      if(!montado.current||auth.currentUser?.uid!==usuario.uid)return;
+      setMensaje('Alta confirmada en la plantilla de pruebas.');setId('');setCategoria('');setDorsal('');setConfirmacion(false);void onActualizar();
+    }catch(error){if(montado.current&&auth.currentUser?.uid===usuario.uid)setMensaje(error.message||'No se confirmó el alta.');}
+    finally{enCurso.current=false;if(montado.current)setOcupado(false);}
+  };
+  return <section className="card">
+    <h3 style={{color:'#f4d36a'}}>Altas deportivas pendientes</h3>
+    <p>Asigna categoría y dorsal a una ficha nueva con correo verificado. El alta se realiza solo en Firebase de pruebas.</p>
+    {!pendientes.length?<p>No hay fichas nuevas pendientes en este listado.</p>:<form onSubmit={enviar}>
+      <label className="field-label">Ficha pendiente<ClubSelect className="field-input" value={id} disabled={ocupado} onChange={e=>{setId(e.target.value);setConfirmacion(false);setMensaje('');}} required><option value="">Seleccionar ficha</option>{pendientes.map(p=><option key={p.id} value={p.id}>{p.nombre} · {p.correo}</option>)}</ClubSelect></label>
+      <label className="field-label">Categoría<ClubSelect className="field-input" value={categoria} disabled={ocupado} onChange={e=>{setCategoria(e.target.value);setConfirmacion(false);}} required><option value="">Seleccionar categoría</option>{CATEGORIAS_VISIBLES_CLUB.map(c=><option key={c} value={c}>{c}</option>)}</ClubSelect></label>
+      <label className="field-label">Dorsal<input className="field-input" inputMode="numeric" pattern="[0-9]{1,2}" value={dorsal} disabled={ocupado} onChange={e=>{setDorsal(e.target.value);setConfirmacion(false);}} required /></label>
+      <label style={{display:'flex',gap:8,alignItems:'center',margin:'12px 0'}}><input type="checkbox" checked={confirmacion} disabled={ocupado} onChange={e=>setConfirmacion(e.target.checked)} /> Confirmo la identidad y los datos deportivos.</label>
+      <button type="submit" className="btn-primary" disabled={ocupado||!seleccionado||!categoria||!dorsal||!confirmacion}>{ocupado?'Guardando…':'Confirmar alta deportiva'}</button>
+    </form>}
+    {mensaje&&<p role="status">{mensaje}</p>}
+  </section>;
+}
+
 function perfilJugadorCompleto(p) {
   if (!p) return false;
   if (esRolSinDorsal(p.rol)) {
@@ -15881,6 +15916,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 <GrupoDirectiva titulo="Administración del club" icono={<Pencil size={20} aria-hidden="true" />}>
                   <AccesoDirectiva destino="directiva-actas" titulo="Actas de reuniones" icono={<Pencil size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-actas');}} />
                   <AccesoDirectiva destino="directiva-agenda" titulo="Agenda interna" icono={<Pencil size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-agenda');}} />
+                  {REGISTRO_AISLADO_ACTIVO&&fichasSegurasActuales.alcance==='gestion'&&<SeccionDirectiva titulo="Altas deportivas de pruebas" icono={<UserPlus size={19} aria-hidden="true" />}><PanelAltaDeportivaPruebas key={alcanceFichasClave} perfiles={perfilesClub} onActualizar={cargarFichasSeguras}/></SeccionDirectiva>}
                   <SeccionDirectiva titulo="Centro de gestión del club" icono={<Shield size={19} aria-hidden="true" />}>
                 <div className="card gestion-colaboraciones-cabecera">
                   <div className="info-card-title"><Shield size={19} /> Centro de gestión del club</div>
