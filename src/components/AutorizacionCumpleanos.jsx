@@ -1,5 +1,27 @@
 import './CumpleanosPanel.css';
 import React,{useState,useRef} from 'react';
+function ContratosCelebra({usuario}){
+ const [lista,setLista]=useState(null),[seleccion,setSeleccion]=useState([]),[fin,setFin]=useState(''),[confirmado,setConfirmado]=useState(false),[estado,setEstado]=useState(''),[ocupado,setOcupado]=useState(false);
+ const bloqueo=useRef(false);
+ async function operar(guardar=false){
+  if(!usuario||bloqueo.current)return;
+  bloqueo.current=true;setOcupado(true);setEstado('');
+  try{
+   const token=await usuario.getIdToken(),headers={Authorization:'Bearer '+token,'Content-Type':'application/json'};
+   const r=guardar?await fetch('/api/historial-jugadores',{method:'POST',headers,cache:'no-store',body:JSON.stringify({action:'confirmar-contratos-celebra',seleccion:lista.filter(x=>seleccion.includes(x.id)).map(({id,fechaNacimiento,huella})=>({id,fechaNacimiento,huella})),confirmacion:confirmado,fechaCaducidad:fin})}):await fetch('/api/historial-jugadores?tipo=contratos-celebra-directiva',{headers,cache:'no-store'});
+   const d=await r.json();if(!r.ok||!d.ok)throw Error();
+   if(guardar){setEstado(seleccion.length+' autorizaciones registradas. El calendario y las felicitaciones se activarán automáticamente.');setLista(null);}else{setLista(d.candidatos||[]);setEstado(d.candidatos?.length?'Selecciona solo contratos firmados y vigentes.':'No hay fichas nuevas elegibles. Los permisos previos y las retiradas se conservan.');}
+   setSeleccion([]);setConfirmado(false);
+  }catch{setEstado('No se pudo completar. Actualiza la lista y revisa la sesión, las fechas y los permisos anteriores.');}finally{bloqueo.current=false;setOcupado(false);}
+ }
+ return <details className="altamira-cumple-panel"><summary>Confirmar contratos en papel · por lote</summary><p>Para menores con ficha vinculada y fecha de nacimiento registrada. No hay que subir contratos ni pedir otra firma. Solo selecciona las fichas cuya documentación coincida y autorice expresamente ambas funciones. Las fechas completas de esta lista son privadas de Directiva.</p>
+ <button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>operar()}>Consultar jugadores pendientes</button>
+ {lista?.length>0&&<><p>{seleccion.length} de {lista.length} seleccionados (hasta 50 por lote).</p><button type="button" disabled={ocupado} onClick={()=>{setSeleccion(lista.slice(0,50).map(x=>x.id));setConfirmado(false);}}>Seleccionar hasta 50</button> <button type="button" disabled={ocupado} onClick={()=>{setSeleccion([]);setConfirmado(false);}}>Desmarcar todos</button>
+ <div style={{maxHeight:320,overflowY:'auto'}}>{lista.map(x=><label key={x.id} className="altamira-cumple-check"><input type="checkbox" disabled={ocupado||(!seleccion.includes(x.id)&&seleccion.length>=50)} checked={seleccion.includes(x.id)} onChange={e=>{setSeleccion(v=>e.target.checked?[...v,x.id]:v.filter(id=>id!==x.id));setConfirmado(false);}}/>{x.nombre} · {x.categoria} · {x.fechaNacimiento.split('-').reverse().join('/')}</label>)}</div>
+ <label>Autorizaciones vigentes al menos hasta<input type="date" disabled={ocupado} value={fin} onChange={e=>{setFin(e.target.value);setConfirmado(false);}}/></label><label className="altamira-cumple-check"><input type="checkbox" disabled={ocupado} checked={confirmado} onChange={e=>setConfirmado(e.target.checked)}/> Confirmo que los contratos en papel seleccionados están firmados por sus representantes legales, que las fechas de nacimiento coinciden, y que autorizan las felicitaciones y la publicación anticipada del nombre, día, mes y fotografía autorizada en el calendario hasta la fecha indicada. No consta ninguna retirada.</label>
+ <button className="btn-rsvp" type="button" disabled={ocupado||!seleccion.length||!fin||!confirmado} onClick={()=>operar(true)}>Confirmar autorizaciones seleccionadas</button></>}
+ <p role="status">{estado}</p></details>;
+}
 export default function AutorizacionCumpleanos({usuario}){
  const bloqueo=useRef(false);
  const [calendario,setCalendario]=useState(false);
@@ -13,7 +35,7 @@ export default function AutorizacionCumpleanos({usuario}){
    if(action==='consultar'){setRevisiones(Array.isArray(d.revisiones)?d.revisiones:[]);setRevision('');setEstado(d.revisiones?.length?'Selecciona una revisión documental.':'No hay revisiones documentales verificadas.');}else{setEstado('Decisión guardada.');setConfirmado(false);}
   }catch{setEstado('No se pudo completar. Comprueba los datos y la revisión documental.');}finally{bloqueo.current=false;setOcupado(false);}
  }
- return <section className="card altamira-cumple-panel"><h3>Autorizaciones familiares de cumpleaños</h3><p>Registra los consentimientos existentes del club sin pedir una nueva firma cuando el documento vigente cubra esta finalidad. Selecciona la ficha y su revisión documental verificada.</p>
+ return <section className="card altamira-cumple-panel"><h3>Autorizaciones familiares de cumpleaños</h3><ContratosCelebra usuario={usuario}/><p>Registra los consentimientos existentes del club sin pedir una nueva firma cuando el documento vigente cubra esta finalidad. Selecciona la ficha y su revisión documental verificada.</p>
  <label>Finalidad de la autorización<select disabled={ocupado} value={calendario?'calendario':'felicitaciones'} onChange={e=>{setCalendario(e.target.value==='calendario');setConfirmado(false);}}><option value="felicitaciones">Felicitaciones el día del cumpleaños</option><option value="calendario">Publicación anticipada en calendario (nombre, día, mes y fotografía autorizada)</option></select></label>
  <label>Identificador de ficha<input value={id} onChange={e=>{setId(e.target.value);setRevisiones([]);setRevision('');setInicio('');setFin('');setConfirmado(false);}} disabled={ocupado}/></label>
  <button type="button" disabled={ocupado||!id.trim()} onClick={()=>operar('consultar')}>Consultar revisiones verificadas</button>

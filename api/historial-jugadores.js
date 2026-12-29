@@ -9,6 +9,7 @@ import {nacimientoValido} from '../src/fecha-altamira.js';
 import {listarCalendarioCumpleanos} from '../server/calendario-cumpleanos.js';
 import {leerAutorizacionCumpleanos} from '../server/leer-autorizacion-cumpleanos.js';
 import {puedeCompartirCumpleanos} from '../server/privacidad-cumpleanos.js';
+import {listarContratosCelebra,registrarContratosCelebra} from '../server/contratos-cumpleanos.js';
 import {registrarAutorizacionCumpleanos} from '../server/autorizacion-cumpleanos.js';
 import {avisosAgradecimientos} from '../server/avisos-cumpleanos.js';
 import {agradecerCumpleanos} from '../server/agradecimientos-cumpleanos.js';
@@ -623,11 +624,11 @@ export default async function handler(req, res) {
         const fecha=privado?.fechaNacimiento;
         const hoy=fechaLocalAltamira();
         const adulto=privado?.authUid===decoded.uid&&/^\d{4}-\d{2}-\d{2}$/.test(fecha||'')&&Number(hoy.slice(0,4))-Number(fecha.slice(0,4))-(hoy.slice(5)<fecha.slice(5)?1:0)>=18;
-        if(req.body.acepta&&!puedeCompartirCumpleanos({...ficha,consentimientoCumpleanos:true},privado,new Date(),adulto?null:await leerAutorizacionCumpleanos(db,id,r=>tx.get(r))))return false;
+        if(req.body.acepta&&!puedeCompartirCumpleanos({...ficha,consentimientoCumpleanos:true,...(adulto&&req.body.action==='consentimiento-cumpleanos'?{celebraContratoFamiliar:false}:{})},privado,new Date(),adulto?null:await leerAutorizacionCumpleanos(db,id,r=>tx.get(r))))return false;
         if(req.body.action==='consentimiento-calendario-cumpleanos'){
           if(req.body.acepta&&!puedeCompartirCalendario({...ficha,consentimientoCalendarioCumpleanos:true},privado,new Date(),adulto?null:await leerAutorizacionCumpleanos(db,id,r=>tx.get(r),true)))return false;
           tx.update(ref,{consentimientoCalendarioCumpleanos:req.body.acepta});
-        }else tx.update(ref,{consentimientoCumpleanos:req.body.acepta,...(!req.body.acepta?{consentimientoCalendarioCumpleanos:false}:{})});
+        }else tx.update(ref,{consentimientoCumpleanos:req.body.acepta,...(adulto&&ficha.celebraContratoFamiliar===true?{celebraContratoFamiliar:false,consentimientoCalendarioCumpleanos:false}:{}),...(!req.body.acepta?{consentimientoCalendarioCumpleanos:false}:{})});
         return true;
       });
       return res.status(ok?200:403).json({ok});
@@ -949,6 +950,17 @@ export default async function handler(req, res) {
     }
 
     // Registro documental privado de mentoría. No habilita participación ni acceso.
+    if((req.method==='GET'&&req.query?.tipo==='contratos-celebra-directiva')||(req.method==='POST'&&req.body?.action==='confirmar-contratos-celebra')){
+      const user=await authorizeAttendance(req,auth,true);
+      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({ok:false});
+      res.setHeader('Cache-Control','private, no-store');
+      if(req.method==='GET'){
+        const candidatos=await listarContratosCelebra(db,user.management);
+        return candidatos===null?res.status(409).json({ok:false}):res.status(200).json({ok:true,candidatos});
+      }
+      const ok=await registrarContratosCelebra(db,{gestion:user.management,seleccion:req.body?.seleccion,confirmacion:req.body?.confirmacion,fechaCaducidad:req.body?.fechaCaducidad});
+      return res.status(ok?200:409).json({ok});
+    }
     if(req.method==='POST' && ['registrar-autorizacion-cumpleanos','revocar-autorizacion-cumpleanos'].includes(req.body?.action)){
       const user=await authorizeAttendance(req,auth,true);
       if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({ok:false});

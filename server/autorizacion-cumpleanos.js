@@ -10,7 +10,10 @@ export async function registrarAutorizacionCumpleanos(db,{id,revisionId,fechaCon
   const previo=await tx.get(ref);
   if(revocar){
    if(!previo.exists||previo.data().estado!=='vigente')return false;
+   const perfilRef=db.collection('perfiles').doc(id);
+   const p=(await tx.get(perfilRef)).data();
    tx.update(ref,{estado:'revocado',revocadoEn:new Date()});
+   if(p?.authUid===previo.data().authUid)tx.update(perfilRef,calendario?{consentimientoCalendarioCumpleanos:false}:{consentimientoCumpleanos:false,consentimientoCalendarioCumpleanos:false});
   }else{
    if(evidenciaVerificada!==true||!/^[A-Za-z0-9]{20}$/.test(revisionId||'')||!fechaIsoValida(fechaConsentimiento,undefined,hoy)||!fechaIsoValida(fechaCaducidad,hoy))return false;
    const [p,d,r]=await Promise.all([tx.get(db.collection('perfiles').doc(id)),tx.get(db.collection('fechas_nacimiento_privadas').doc(id)),tx.get(db.collection('revisiones_representacion_privadas').doc(id).collection('revisiones').doc(revisionId))]);
