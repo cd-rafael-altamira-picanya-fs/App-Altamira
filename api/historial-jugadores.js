@@ -9,7 +9,7 @@ import {nacimientoValido} from '../src/fecha-altamira.js';
 import {listarCalendarioCumpleanos} from '../server/calendario-cumpleanos.js';
 import {leerAutorizacionCumpleanos} from '../server/leer-autorizacion-cumpleanos.js';
 import {puedeCompartirCumpleanos} from '../server/privacidad-cumpleanos.js';
-import {listarContratosCelebra,registrarContratosCelebra,prepararContratoAlta,guardarContratoCelebra,consultarContratoAlta} from '../server/contratos-cumpleanos.js';
+import {auditarContratosCelebra,registrarContratosCelebra,prepararContratoAlta,guardarContratoCelebra,consultarContratoAlta} from '../server/contratos-cumpleanos.js';
 import {registrarAutorizacionCumpleanos} from '../server/autorizacion-cumpleanos.js';
 import {avisosAgradecimientos} from '../server/avisos-cumpleanos.js';
 import {agradecerCumpleanos} from '../server/agradecimientos-cumpleanos.js';
@@ -955,8 +955,8 @@ export default async function handler(req, res) {
       if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({ok:false});
       res.setHeader('Cache-Control','private, no-store');
       if(req.method==='GET'){
-        const candidatos=await listarContratosCelebra(db,user.management);
-        return candidatos===null?res.status(409).json({ok:false}):res.status(200).json({ok:true,candidatos});
+        const resultado=await auditarContratosCelebra(db,user.management);
+        return resultado===null?res.status(409).json({ok:false}):res.status(200).json({ok:true,...resultado});
       }
       const ok=await registrarContratosCelebra(db,{gestion:user.management,seleccion:req.body?.seleccion,confirmacion:req.body?.confirmacion,fechaCaducidad:req.body?.fechaCaducidad});
       return res.status(ok?200:409).json({ok});

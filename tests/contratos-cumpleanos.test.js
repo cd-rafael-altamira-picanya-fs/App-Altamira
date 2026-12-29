@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {candidatoContrato,registrarContratosCelebra,listarContratosCelebra,prepararContratoAlta,guardarContratoCelebra,consultarContratoAlta} from '../server/contratos-cumpleanos.js';
+import {candidatoContrato,motivoContratoCelebra,auditarContratosCelebra,registrarContratosCelebra,listarContratosCelebra,prepararContratoAlta,guardarContratoCelebra,consultarContratoAlta} from '../server/contratos-cumpleanos.js';
 import {leerAutorizacionCumpleanos} from '../server/leer-autorizacion-cumpleanos.js';
 import {puedeCompartirCumpleanos,puedeCompartirCalendario} from '../server/privacidad-cumpleanos.js';
 const ahora=new Date('2026-12-29T12:00:00Z'),g={profileId:'directiva',sessionVersion:3},p={rol:'Jugador',authUid:'uid1',nombre:'Prueba',categoria:'Alevín'},f={authUid:'uid1',fechaNacimiento:'2015-04-02'};
@@ -85,4 +85,19 @@ test('fecha de nacimiento del alta solo se devuelve a Directiva con sesión vige
  assert.equal(await consultarContratoAlta(db,{...g,profileId:'dani'},'uno',p,ahora),null);
  assert.equal(await consultarContratoAlta(db,{...g,sessionVersion:2},'uno',p,ahora),null);
  assert.equal(await consultarContratoAlta(db,g,'uno',{...p,consentimientoCalendarioCumpleanos:false},ahora),null);
+});
+
+test('diagnóstico agregado distingue ausencia de fecha, cuenta, adulto y retirada sin mostrar datos de excluidos',async()=>{
+ const {db,m}=fixture();
+ assert.equal(motivoContratoCelebra(p,undefined,[],ahora),'sinFecha');
+ assert.equal(motivoContratoCelebra({...p,authUid:null},f,[],ahora),'sinCuenta');
+ assert.equal(motivoContratoCelebra(p,{...f,authUid:'otro'},[],ahora),'identidadNoCoincide');
+ assert.equal(motivoContratoCelebra(p,{...f,fechaNacimiento:'1990-01-01'},[],ahora),'adultos');
+ assert.equal(motivoContratoCelebra({...p,consentimientoCalendarioCumpleanos:false},f,[undefined,undefined],ahora),'privadosORevocados');
+ m.delete('fechas_nacimiento_privadas/uno');
+ const r=await auditarContratosCelebra(db,g,ahora);
+ assert.equal(r.diagnostico.sinFecha,1);
+ assert.equal(r.diagnostico.total,1);
+ assert.deepEqual(r.candidatos,[]);
+ assert.equal(await auditarContratosCelebra(db,{...g,profileId:'dani'},ahora),null);
 });
