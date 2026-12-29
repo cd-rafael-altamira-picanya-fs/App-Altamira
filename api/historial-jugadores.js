@@ -29,6 +29,7 @@ import { fotoAlbumValida, MAX_FOTOS_ALBUM } from '../server/album-fotos.js';
 import { consentimientoMentoriaVigente } from './_mentoria-consentimiento.mjs';
 import { solicitudMutacionPermitida, protegerRespuestaApi, codigoErrorSeguro } from '../server/proteccion-api.js';
 import { prepararEscrituraAviso, guardarAvisoSeguro } from '../server/escrituras-avisos-club.js';
+import { leerFichasClub } from '../server/lecturas-fichas-club.js';
 import { alcanceLecturaAvisos, proyectarAvisosClub } from '../server/lecturas-avisos-club.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { readManagementCookie } from '../server/management-session.js';
@@ -448,6 +449,16 @@ export default async function handler(req, res) {
       const snap=await db.collection('avisos').orderBy('createdAt','desc').limit(8).get();
       const avisos=proyectarAvisosClub(snap.docs.map(d=>({...d.data(),id:d.id})),alcance);
       return res.status(200).json({ok:true,avisos});
+    }
+
+    // Lectura de fichas y plantilla: piloto aislado, datos mínimos según el perfil seleccionado.
+    if(req.method==='GET' && req.query?.tipo==='fichas-club-seguras'){
+      if(!proyectoAltaPruebas(process.env))return res.status(403).json({error:'Consulta piloto reservada al entorno aislado.'});
+      const user=await authorizeAttendance(req,auth);
+      const resultado=await leerFichasClub(db,user,req.query?.perfilId);
+      if(resultado.estado==='denegado')return res.status(403).json({error:'No tienes permiso para consultar esta ficha.'});
+      if(resultado.estado==='limite')return res.status(409).json({error:'El listado requiere paginación. No se ha modificado ningún dato.'});
+      return res.status(200).json({ok:true,alcance:resultado.alcance,plantilla:resultado.plantilla,perfiles:resultado.perfiles});
     }
 
     // Proyección deportiva: nunca enviar contactos ni documentos completos a jugadores.
