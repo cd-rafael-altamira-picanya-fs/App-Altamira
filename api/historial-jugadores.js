@@ -333,7 +333,7 @@ export default async function handler(req, res) {
       const alta=prepararAltaJugador(identity,req.body);
       if(alta.error)return res.status(alta.error==='identidad'?403:400).json({error:alta.error==='identidad'?'Cuenta individual no autorizada.':'Comprueba el nombre, teléfono y fecha de nacimiento.'});
       const resultado=await guardarAltaJugador(db,alta,()=>FieldValue.serverTimestamp());
-      if(resultado.error)return res.status(409).json({error:resultado.error==='verificar'?'Confirma primero tu correo electrónico.':resultado.error==='conflicto_fecha'?'Ya existe una fecha distinta en esta ficha. La Directiva debe revisar la corrección.':'No se puede asociar esta ficha de forma inequívoca. Contacta con Directiva.'});
+      if(resultado.error)return res.status(409).json({error:resultado.error==='verificar'?'Confirma primero tu correo electrónico.':resultado.error==='conflicto_fecha'?'Ya existe una fecha distinta en esta ficha. La Directiva debe revisar la corrección.':resultado.error==='limite'?'Esta cuenta ha alcanzado el límite de 20 fichas. Contacta con Directiva.':'No se puede asociar esta ficha de forma inequívoca. Contacta con Directiva.'});
       return res.status(200).json({ok:true,id:resultado.id,existente:resultado.existente});
     }
 

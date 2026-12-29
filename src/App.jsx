@@ -1,5 +1,6 @@
 import {claveLecturaAvisos, avisosDeAlcance, consultarAvisosSeguros, escribirAvisoSeguro} from './avisos-seguros.js';
 import {fichasDeAlcance, consultarFichasSeguras, editarFichaPersonalSegura} from './fichas-seguras.js';
+import {fichasPropiasPorId,autenticarAlta,reenviarVerificacionCuenta} from './registro-familiar.js';
 import ResultadosInternosLiga from './components/ResultadosInternosLiga.jsx';
 import NormativaLiga,{leerLigaInterna} from './components/NormativaLiga.jsx';
 import {esCompeticionFormativa,marcadorEscolarNoPublicado,modoCompeticion,temporadaEncuentro,categoriaEscolar,buscarResultadoInterno} from './resultados-internos.js';
@@ -8015,6 +8016,9 @@ export default function App() {
   const [guardandoFechaNacimiento, setGuardandoFechaNacimiento] = useState(false);
   const [errorFechaNacimiento, setErrorFechaNacimiento] = useState('');
   const [correoPendienteVerificacion, setCorreoPendienteVerificacion] = useState('');
+  const [altaCuentaExistente,setAltaCuentaExistente]=useState(false);
+  const [reenviandoVerificacion,setReenviandoVerificacion]=useState(false);
+  const ultimoReenvioRef=useRef(new Map());
   const [selectorPerfilesGestion, setSelectorPerfilesGestion] = useState(null);
   const [selectorPerfilesJugador, setSelectorPerfilesJugador] = useState(null);
   const [perfilGestionPendiente, setPerfilGestionPendiente] = useState(null);
@@ -10001,7 +10005,7 @@ export default function App() {
         }
 
         const respuestaPerfiles = await fetch('/api/historial-jugadores?tipo=mis-perfiles', {
-          headers: { Authorization: 'Bearer ' + await credencial.user.getIdToken() },
+          headers: { Authorization: 'Bearer ' + await credencial.user.getIdToken(true) },
           cache: 'no-store',
           signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(15000) : undefined
         });
@@ -10009,11 +10013,11 @@ export default function App() {
         const datosPerfiles = await respuestaPerfiles.json();
         if (revision !== revisionSesionRef.current || auth.currentUser?.uid !== credencial.user.uid) return;
         if (!Array.isArray(datosPerfiles.perfiles)) throw new Error('Respuesta de fichas no válida.');
-        const perfilesCorreo = deduplicarPerfilesLista(datosPerfiles.perfiles).filter(item => item.authUid === credencial.user.uid && item.rol === 'Jugador');
+        const perfilesCorreo = REGISTRO_AISLADO_ACTIVO?fichasPropiasPorId(datosPerfiles.perfiles,credencial.user):deduplicarPerfilesLista(datosPerfiles.perfiles).filter(item => item.authUid === credencial.user.uid && item.rol === 'Jugador');
         if (!perfilesCorreo.length) {
           await signOut(auth);
           prepararFormularioRegistroNuevo();
-          setFormCorreo(idIntroducido);setFormCorreoConfirm(idIntroducido);
+          setFormCorreo(idIntroducido);setFormCorreoConfirm(idIntroducido);setAltaCuentaExistente(REGISTRO_AISLADO_ACTIVO);
           setModoRegistroJugador(true);setMostrarAccesoPublico(true);
           mostrarAlerta('Tu cuenta está verificada, pero falta la ficha del club. Completa los datos de registro usando el mismo correo y contraseña; no se creará otra cuenta.');
           return;
@@ -10207,34 +10211,22 @@ export default function App() {
   };
 
   const handleReenviarVerificacion = async () => {
-    const correo = (correoPendienteVerificacion || identificadorLoginInput).trim().toLowerCase();
+    const correo = (identificadorLoginInput || correoPendienteVerificacion).trim().toLowerCase();
     const clave = pinLoginInput;
-    if (!correo || !correo.includes('@')) {
-      mostrarAlerta('Escribe el correo de la cuenta que está pendiente de verificación.');
-      return;
-    }
-    if (!clave) {
-      mostrarAlerta('Introduce tu contraseña para reenviar el correo de verificación.');
-      return;
-    }
-    try {
-      const credencial = await signInWithEmailAndPassword(auth, correo, clave);
-      await reload(credencial.user);
-      if (credencial.user.emailVerified) {
-        await signOut(auth);
-        setCorreoPendienteVerificacion('');
-        mostrarAlerta('Este correo ya está verificado. Ahora puedes iniciar sesión.');
-        return;
-      }
-      await sendEmailVerification(credencial.user);
-      await signOut(auth);
-      setCorreoPendienteVerificacion(correo);
-      mostrarAlerta('Hemos enviado otro correo de verificación.');
-    } catch (error) {
-      mostrarAlerta(error?.code === 'auth/invalid-credential'
-        ? 'El correo o la contraseña no son correctos.'
-        : 'No se pudo reenviar el correo. Comprueba los datos y la conexión.');
-    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo))return mostrarAlerta('Escribe el correo de la cuenta que está pendiente de verificación.');
+    if (!clave)return mostrarAlerta('Introduce tu contraseña para reenviar el correo de verificación.');
+    if(accesoEnCursoRef.current||cierreEnCursoRef.current||sesionIniciada)return;
+    const espera=60000-(Date.now()-(ultimoReenvioRef.current.get(correo)||0));
+    if(espera>0)return mostrarAlerta('Espera '+Math.ceil(espera/1000)+' segundos antes de volver a solicitar el correo.');
+    accesoEnCursoRef.current=true;setReenviandoVerificacion(true);
+    try{
+      const estado=await reenviarVerificacionCuenta({correo,clave,entrar:(c,k)=>signInWithEmailAndPassword(auth,c,k),recargar:reload,enviar:sendEmailVerification,salir:()=>signOut(auth)});
+      if(estado==='verificado'){setCorreoPendienteVerificacion('');mostrarAlerta('Este correo ya está verificado. Ahora puedes iniciar sesión.');}
+      else{ultimoReenvioRef.current.set(correo,Date.now());setCorreoPendienteVerificacion(correo);mostrarAlerta('Firebase ha aceptado el envío. Revisa Recibidos y Spam.');}
+    }catch(error){
+      if(error?.code==='auth/too-many-requests'){ultimoReenvioRef.current.set(correo,Date.now());mostrarAlerta('Firebase ha limitado temporalmente los envíos. Espera antes de reintentar.');}
+      else mostrarAlerta(error?.code==='auth/invalid-credential'?'El correo o la contraseña no son correctos.':'No se pudo solicitar el correo. Comprueba los datos y la conexión.');
+    }finally{accesoEnCursoRef.current=false;setReenviandoVerificacion(false);}
   };
 
   const nacimientoPerfilActual = indicadorCumpleanos?.clave === claveNacimientoPerfil ? indicadorCumpleanos : null;
@@ -10357,13 +10349,7 @@ export default function App() {
           const detalle = REGISTRO_AISLADO_ACTIVO ? (estado.ok ? 'El servidor no ha confirmado el proyecto de este formulario.' : 'El servidor de pruebas ha devuelto HTTP '+estado.status+'.') : 'Este formulario pertenece a la base del club, no al entorno de altas ficticias.';
           mostrarAlerta(detalle+' No se ha creado ninguna cuenta ni ficha. '+(REGISTRO_DESDE_PREVIEW_ORIGINAL?'Pulsa Abrir registro independiente.':'Comprueba que estás en Altamira registros pruebas.'));return;
         }
-        try {
-          credencialNueva=await createUserWithEmailAndPassword(auth,correoAlta,claveAlta);
-        } catch(errorAlta) {
-          if(errorAlta?.code!=='auth/email-already-in-use')throw errorAlta;
-          credencialNueva=await signInWithEmailAndPassword(auth,correoAlta,claveAlta);
-          await reload(credencialNueva.user);
-        }
+        credencialNueva=await autenticarAlta({correo:correoAlta,clave:claveAlta,existente:REGISTRO_AISLADO_ACTIVO&&altaCuentaExistente,crear:(c,k)=>createUserWithEmailAndPassword(auth,c,k),entrar:(c,k)=>signInWithEmailAndPassword(auth,c,k),recargar:async u=>{try{await reload(u);}catch(error){await signOut(auth).catch(()=>{});throw error;}}});
         const usuario=credencialNueva.user;
         const respuesta=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await usuario.getIdToken(true)},body:JSON.stringify({action:'registrar-ficha-jugador',nombre:nombreAlta,telefono:telefonoAlta,fechaNacimiento:formFechaNacimiento})});
         const datos=await respuesta.json().catch(()=>({}));
@@ -10603,6 +10589,7 @@ export default function App() {
   };
 
   const prepararFormularioRegistroNuevo = () => {
+    setAltaCuentaExistente(false);
     setFormFechaNacimiento('');
     setFormNombre('');
     setFormCorreo('');
@@ -12285,9 +12272,9 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
               <button type="button" className="btn-rsvp auth-secondary-btn altamira-acceso-enlace" onClick={handleRecuperarContrasena}>
                 ¿Has olvidado tu contraseña?
               </button>
-              {correoPendienteVerificacion && (
-                <button type="button" className="btn-rsvp auth-secondary-btn" onClick={handleReenviarVerificacion}>
-                  Reenviar correo de verificación
+              {(REGISTRO_AISLADO_ACTIVO||correoPendienteVerificacion) && (
+                <button type="button" className="btn-rsvp auth-secondary-btn" disabled={reenviandoVerificacion||iniciandoSesion} onClick={handleReenviarVerificacion}>
+                  {reenviandoVerificacion?'Solicitando correo…':'Reenviar correo de verificación'}
                 </button>
               )}
               <button type="button" className="btn-rsvp auth-secondary-btn altamira-acceso-enlace" onClick={() => setMostrarAccesoPublico(false)}>Volver a la portada</button>
@@ -12307,6 +12294,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
               <div className="section-title">
                 <UserPlus size={19} /> Registro de Jugador
               </div>
+              {REGISTRO_AISLADO_ACTIVO&&<label className="field-label" style={{display:'flex',gap:8,alignItems:'center',marginBottom:12}}><input type="checkbox" checked={altaCuentaExistente} onChange={e=>setAltaCuentaExistente(e.target.checked)} /> Añadir otro jugador a una cuenta existente</label>}
               {REGISTRO_AISLADO_ACTIVO && <div role="status" style={{padding:12,border:'1px solid #CAAA35',borderRadius:10,color:'#f4d36a',background:'#10234d',margin:'0 0 16px'}}><strong>REGISTROS DE PRUEBA · Firebase independiente</strong><p style={{margin:'8px 0 0',color:'#fff'}}>Usa datos ficticios. Puedes crear una cuenta con otro correo, o añadir otra ficha con el mismo correo y contraseña tras verificarlo. Las fichas anteriores del club no se copian aquí.</p></div>}
               {REGISTRO_DESDE_PREVIEW_ORIGINAL && <div role="status" style={{padding:12,border:'1px solid #CAAA35',borderRadius:10,background:'#10234d',color:'#fff',margin:'0 0 16px'}}><p>Los nuevos registros ficticios se guardan en el entorno independiente, sin modificar las fichas del club.</p><a className="btn-primary" style={{display:'block',textAlign:'center',padding:12,textDecoration:'none'}} href={REGISTRO_AISLADO_URL}>Abrir registro independiente</a></div>}
 
@@ -12531,6 +12519,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                     </button>
                   ))}
                 </div>
+                {REGISTRO_AISLADO_ACTIVO&&<button type="button" className="btn-rsvp" style={{width:'100%',marginTop:16}} onClick={async()=>{const correo=selectorPerfilesJugador.correo;setSelectorPerfilesJugador(null);await signOut(auth).catch(()=>{});prepararFormularioRegistroNuevo();setAltaCuentaExistente(true);setFormCorreo(correo);setFormCorreoConfirm(correo);setModoRegistroJugador(true);setMostrarAccesoPublico(true);}}>Añadir otro jugador a esta cuenta</button>}
                 <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:16}} onClick={async()=>{setSelectorPerfilesJugador(null);await signOut(auth).catch(()=>{});}}>Cancelar</button>
               </div>
             </div>

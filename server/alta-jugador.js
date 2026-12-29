@@ -24,7 +24,9 @@ export function prepararAltaJugador(identity,body,ahora=new Date()){
  return {id,nombre,correo,telefono,fechaNacimiento,uid,verificada:identity.email_verified===true};
 }
 export function candidatoAlta(docs,alta){
- if(!Array.isArray(docs)||docs.length>=20)return {error:'limite'};
+ if(!Array.isArray(docs)||docs.length>20)return {error:'limite'};
+ // No unir fichas con identidad incoherente ni permitir que una cuenta de gestión cree jugadores.
+ if(docs.some(d=>{const p=d.data();return p.authUid!==alta.uid||correoNormal(p.correo)!==alta.correo||p.rol!=='Jugador'||p.gestionProfileId||p.esReservaDirectiva;}))return {error:'conflicto'};
  const propios=docs.filter(d=>d.data().authUid===alta.uid&&correoNormal(d.data().correo)===alta.correo);
  const iguales=propios.filter(d=>nombreNormal(d.data().nombre)===nombreNormal(alta.nombre));
  if(iguales.length>1)return {error:'conflicto'};
@@ -35,14 +37,12 @@ export function candidatoAlta(docs,alta){
  }
  // Las cuentas sin verificar solo pueden preparar una ficha propia sin acceso.
  if(!alta.verificada&&docs.length>0)return {error:'verificar'};
- // Los perfiles de gestión, incluso con un correo común antiguo, no pueden
- // obtener una ficha individual por este flujo.
- if(docs.some(d=>d.data().rol!=='Jugador'||d.data().gestionProfileId||d.data().esReservaDirectiva))return {error:'conflicto'};
+ if(docs.length>=20)return {error:'limite'};
  return {existente:null};
 }
 export async function guardarAltaJugador(db,alta,marcaTiempo){
  return db.runTransaction(async tx=>{
-  const encontrados=await tx.get(db.collection('perfiles').where('authUid','==',alta.uid).limit(20));
+  const encontrados=await tx.get(db.collection('perfiles').where('authUid','==',alta.uid).limit(21));
   const candidato=candidatoAlta(encontrados.docs,alta);
   if(candidato.error)return candidato;
   const id=candidato.existente?.id||alta.id;
