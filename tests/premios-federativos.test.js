@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHmac} from 'node:crypto';
-import {partidosParaPremios,candidatosActa,nombreUnicoActas,datosEscolaresParaFirma} from '../server/actas-premios-ffcv.js';
+import {partidosParaPremios,candidatosActa,nombreUnicoActas,datosEscolaresParaFirma,separarNombresDorsal,dorsalExactoEnActa} from '../server/actas-premios-ffcv.js';
 import {extraerEvidenciaRecord} from '../server/records-altamira.js';
 import {conservarPendientes,hitosLocales,fichaPremios,integrarFicha,evidenciasPremios,recuperarEvidenciasJugador,recuperarEvidenciasClub} from '../src/premios-federativos.js';
 import {categoriaConvocatoria as cat} from '../server/convocatorias.js';
@@ -215,4 +215,17 @@ test('criterio Altamira: convocados escolares de acta firmada cuentan para parti
  assert.equal(partidosParaPremios([], [firmar({...d,criterioClubEscolar:false})],clave).length,0);
  assert.equal(partidosParaPremios([{data:()=>p}],[],clave)[0].criterioClubEscolar,undefined);
  assert.equal(extraerEvidenciaRecord({...p,estado:'aplazado'},'benjamin','2026/27','2026-12-17',j,{soloParticipacionEscolar:true}),null);
+});
+
+test('un dorsal prestado no fusiona nombres completos y un nombre incompleto sigue en revisión',()=>{
+ const a='Persona Apellido Uno',b='Otro Jugador Distinto';
+ assert.deepEqual(separarNombresDorsal([a,b]),[{nombre:a,exacto:true},{nombre:b,exacto:true}]);
+ assert.deepEqual(separarNombresDorsal(['Marcos']),[]);
+ assert.deepEqual(separarNombresDorsal([a,'Persona']),[]);
+ const p={condicion:'local',actaLocal:{titulares:[{nombre:a,dorsal:18}]}};
+ assert.deepEqual(dorsalExactoEnActa(p,a),{estado:'exacto',dorsal:'18'});
+ assert.deepEqual(dorsalExactoEnActa({...p,actaLocal:{titulares:[{nombre:a,dorsal:19}]}},a),{estado:'exacto',dorsal:'19'});
+ assert.equal(dorsalExactoEnActa({...p,actaLocal:{titulares:[{nombre:a,dorsal:18},{nombre:b,dorsal:18}]}},a).estado,'ambiguo');
+ assert.equal(dorsalExactoEnActa({...p,actaLocal:{titulares:[{nombre:a,dorsal:18},{nombre:a,dorsal:19}]}},a).estado,'ambiguo');
+ assert.equal(dorsalExactoEnActa(p,b).estado,'sin-coincidencia');
 });

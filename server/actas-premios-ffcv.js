@@ -132,3 +132,31 @@ export function nombreUnicoActas(nombres) {
   if (!completo || nombreGoleadorNormalizado(completo).split(' ').filter(t=>t.length>1).length<2) return '';
   return lista.every(n=>nombreAbreviadoCompatible(n,completo))?completo:'';
 }
+
+// Dorsal de partido, no identificador permanente. Un nombre incompleto
+// nunca se convierte por sí solo en una identidad de otra convocatoria.
+export function nombreCompletoActas(nombre){
+  const tokens=nombreGoleadorNormalizado(nombre).split(' ').filter(Boolean);
+  return tokens.length>=2&&tokens.every(t=>t.length>1);
+}
+export function separarNombresDorsal(nombres){
+  const unico=nombreUnicoActas(nombres);
+  if(unico)return [{nombre:unico,exacto:false}];
+  const completos=new Map();
+  for(const n of nombres){
+    if(!nombreCompletoActas(n))return [];
+    completos.set(nombreGoleadorNormalizado(n),n);
+  }
+  const lista=[...completos.values()];
+  if(lista.some((n,i)=>lista.some((otro,j)=>i!==j&&nombreAbreviadoCompatible(n,otro))))return [];
+  return lista.map(nombre=>({nombre,exacto:true}));
+}
+export function dorsalExactoEnActa(p,nombre){
+  if(!nombreCompletoActas(nombre))return {estado:'sin-coincidencia'};
+  const n=nombreGoleadorNormalizado(nombre), candidatos=candidatosActa(p);
+  const coincidencias=candidatos.filter(c=>nombreGoleadorNormalizado(c.nombre)===n);
+  if(!coincidencias.length)return {estado:'sin-coincidencia'};
+  const numeros=[...new Set(coincidencias.map(c=>c.dorsal))];
+  if(numeros.length!==1||candidatos.some(c=>c.dorsal===numeros[0]&&nombreGoleadorNormalizado(c.nombre)!==n))return {estado:'ambiguo'};
+  return {estado:'exacto',dorsal:numeros[0]};
+}

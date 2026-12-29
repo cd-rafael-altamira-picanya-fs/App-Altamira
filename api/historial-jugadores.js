@@ -16,7 +16,7 @@ import { esCumpleanosAltamira, fechaLocalAltamira } from '../src/utils/cumpleano
 import {comprobarReconocimiento} from '../server/comprobar-reconocimiento.js';
 import {CONMEMORACIONES} from '../src/conmemoraciones.js';
 import {esMedallaAutomatica,esMedallaDeTrayectoria,claveMedallaPeriodo,hitosAutomaticosActas,hitosAutomaticosAsistencia} from '../src/medallas-automaticas.js';
-import {partidosParaPremios,candidatosActa,nombreUnicoActas} from '../server/actas-premios-ffcv.js';
+import {partidosParaPremios,candidatosActa,nombreUnicoActas,nombreCompletoActas,separarNombresDorsal,dorsalExactoEnActa} from '../server/actas-premios-ffcv.js';
 import {resolverIdentidadJugador} from '../src/identidad-jugador.js';
 import { proyectoAltaPruebas, prepararAltaJugador, guardarAltaJugador } from '../server/alta-jugador.js';
 import { COLECCION_TECNICA, entornoTecnicoPruebas, claveArchivoTecnico, proyectarArchivoTecnico, actualizarArchivoTecnico, codificarArchivoTecnico } from '../server/trabajo-tecnico.js';
@@ -35,7 +35,7 @@ import { CATEGORIAS_RETOS, retoPorId, fechaReto, temporadaReto, temporadaValidaR
 import {codigoActaMeritos} from '../server/codigo-acta-meritos.js';
 import {extraerEvidenciaRecord,resumirRecords} from '../server/records-altamira.js';
 import {golesCoincidenMarcadorFfcv} from '../src/actas-ffcv.js';
-import { calcularHitosActasVerificadas,nombreGoleadorNormalizado } from '../server/hitos-goleadores.js';
+import { calcularHitosActasVerificadas,nombreGoleadorNormalizado,nombreAbreviadoCompatible } from '../server/hitos-goleadores.js';
 import {LEGENDARIOS,SORPRESAS,sorpresaVerificada} from '../server/distinciones-altamira.js';
 import {SUEÑOS_ALTAMIRA,ETAPAS_ALTAMIRA,GRATITUD_ALTAMIRA,ARENGAS_ALTAMIRA,MENTORIA_ALTAMIRA,tieneOpcion,transicionVoluntaria} from '../server/vida-altamira.js';
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
@@ -44,7 +44,12 @@ import { FieldValue, getFirestore, Timestamp, GeoPoint, DocumentReference } from
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 
 // Las sorpresas objetivas se contrastan con la secuencia completa del marcador.
-function evidenciaParaMedallas(p,categoria,temporada,hoy,jugador){
+function evidenciaParaMedallas(p,categoria,temporada,hoy,jugador,{dorsalVariable=false,soloExacto=false}={}){
+  if(dorsalVariable){
+    const encontrado=dorsalExactoEnActa(p,jugador.nombre);
+    if(encontrado.estado==='ambiguo'||(soloExacto&&encontrado.estado!=='exacto'))return null;
+    if(encontrado.estado==='exacto')jugador={...jugador,dorsal:encontrado.dorsal};
+  }
   const e=extraerEvidenciaRecord(p,categoria,temporada,hoy,jugador,{contarConvocados:true,soloParticipacionEscolar:true});
   if(!e)return null;
   const sorpresas=e.soloParticipacion?[]:['sorpresa-relampago','sorpresa-decisivo'].filter(id=>sorpresaVerificada(id,p,e,jugador));
@@ -2054,12 +2059,29 @@ export default async function handler(req, res) {
             porDorsal.get(key).nombres.push(nombre);
           }
         }
+        // Un dorsal prestado no es una identidad: agrupar nombres completos
+        // y calcular con el dorsal exacto de cada acta. Nunca unir nombres distintos.
+        const porNombre=new Map();
         for(const {categoria,dorsal,nombres} of porDorsal.values()){
-          const nombre=nombreUnicoActas(nombres);
-          if(!nombre){registrarConflicto(auditoriaPorCategoria(categoria),'Dorsal utilizado por nombres incompatibles en actas',dorsal,nombres);continue;}
-          if([...jugadoresPorId.values()].some(j=>categoriaConvocatoria(j.categoria)===categoriaConvocatoria(categoria)&&normalizarDorsalPremios(j.dorsal)===dorsal))continue;
-          const clave=clavePlantillaPremios({nombre,categoria,dorsal});
-          if(clave&&!jugadoresPorClave.has(clave)){candidatosSinCuenta.set(clave,{nombre,categoria,dorsal,clave});const f=auditoriaPorCategoria(categoria);if(f)f.identidadesSinCuenta++;}
+          const identificados=separarNombresDorsal(nombres);
+          if(!identificados.length){registrarConflicto(auditoriaPorCategoria(categoria),nombres.every(n=>!nombreCompletoActas(n))?'Nombre incompleto: faltan apellidos en el acta':'Identidad ambigua: nombres o abreviaturas incompatibles',dorsal,nombres);continue;}
+          for(const {nombre,exacto} of identificados){
+            const k=categoriaConvocatoria(categoria)+'|'+nombreGoleadorNormalizado(nombre);
+            if(!porNombre.has(k))porNombre.set(k,{nombre,categoria,dorsales:new Set(),exacto:false});
+            const g=porNombre.get(k);g.dorsales.add(dorsal);g.exacto||=exacto;
+          }
+        }
+        for(const {nombre,categoria,dorsales,exacto} of porNombre.values()){
+          const lista=[...dorsales].sort((a,b)=>Number(a)-Number(b)),dorsal=lista[0];
+          const plantilla=[...jugadoresPorId.values()].filter(j=>categoriaConvocatoria(j.categoria)===categoriaConvocatoria(categoria));
+          // Una ficha registrada con nombre compatible debe procesarse por su ID.
+          if(plantilla.some(j=>nombreAbreviadoCompatible(j.nombre,nombre)))continue;
+          if(plantilla.some(j=>lista.includes(normalizarDorsalPremios(j.dorsal))&&(!exacto||!nombreCompletoActas(j.nombre))))continue;
+          const hist=medallasSnap.docs.map(d=>d.data()).filter(m=>!m.jugadorId&&m.playerKey&&categoriaConvocatoria(m.categoria)===categoriaConvocatoria(categoria)&&nombreGoleadorNormalizado(m.jugadorNombre||m.nombre)===nombreGoleadorNormalizado(nombre));
+          const claves=[...new Set(hist.map(m=>m.playerKey))];
+          if(claves.length>1){registrarConflicto(auditoriaPorCategoria(categoria),'Varias fichas históricas: revisar antes de vincular',dorsal,[nombre]);continue;}
+          const clave=claves[0]||clavePlantillaPremios({nombre,categoria,dorsal});
+          if(clave&&!jugadoresPorClave.has(clave)){candidatosSinCuenta.set(clave,{nombre,categoria,dorsal:hist.find(m=>m.playerKey===clave)?.dorsal||dorsal,clave,dorsalVariable:exacto||lista.length>1,soloExacto:exacto||lista.length>1});const f=auditoriaPorCategoria(categoria);if(f)f.identidadesSinCuenta++;}
         }
       }
       for (const item of resumenGolesValidado) {
@@ -2082,7 +2104,8 @@ export default async function handler(req, res) {
           if (!acta) continue;
           const fecha=fechaReto(p?.fecha||p?.fechaPartido||p?.fechaISO),campana=fecha?temporadaReto(fecha):'';
           if(!campana||campana<'2026/27'||campana>temporadaActual)continue;
-          const evidencia = evidenciaParaMedallas(p,categoriaActa,campana,hoyPremios,jugador);
+          const dorsalVariable=process.env.VERCEL_ENV==='preview'&&nombreCompletoActas(jugador.nombre)&&[...jugadoresPorId.values()].filter(j=>categoriaConvocatoria(j.categoria)===categoriaJugadorPremios&&nombreAbreviadoCompatible(j.nombre,jugador.nombre)).length===1;
+          const evidencia = evidenciaParaMedallas(p,categoriaActa,campana,hoyPremios,jugador,{dorsalVariable});
           const firma=e=>e?JSON.stringify([e.fecha,e.rival||'',e.gf,e.gc,e.participacion,e.goles,e.porteroConfirmado===true,e.sorpresas||[]]):'null';
           if(evidencias.has(acta)&&firma(evidencias.get(acta))!==firma(evidencia)){repetidas.add(acta);continue;}
           evidencias.set(acta,evidencia);
@@ -2109,7 +2132,7 @@ export default async function handler(req, res) {
         for(const p of actasPremios){
           const fecha=fechaReto(p?.fecha||p?.fechaPartido||p?.fechaISO),campana=fecha?temporadaReto(fecha):'';
           if(!campana||campana<'2026/27'||campana>temporadaActual)continue;
-          const e=evidenciaParaMedallas(p,cat,campana,hoyPremios,jugador);
+          const e=evidenciaParaMedallas(p,cat,campana,hoyPremios,jugador,{dorsalVariable:jugador.dorsalVariable,soloExacto:jugador.soloExacto});
           if(!e) continue;
           const firma=v=>JSON.stringify([v.fecha,v.rival||'',v.gf,v.gc,v.participacion,v.goles,v.porteroConfirmado===true,v.sorpresas||[]]);
           if(evidencias.has(e.acta)&&firma(evidencias.get(e.acta))!==firma(e)) conflictos.add(e.acta);
