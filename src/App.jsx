@@ -342,6 +342,12 @@ import {
 } from 'lucide-react';
 
 
+// Las cuentas del club y las fichas ficticias nunca comparten el destino de alta.
+const REGISTRO_AISLADO_URL = 'https://altamira-registros-pruebas-git-pruebas-app-altamira.vercel.app/?registroPruebas=1';
+const REGISTRO_AISLADO_ACTIVO = import.meta.env.VITE_ALTAMIRA_FIREBASE_AISLADO === 'true' && auth.app.options.projectId === 'altamira-pruebas';
+const REGISTRO_DESDE_PREVIEW_ORIGINAL = !REGISTRO_AISLADO_ACTIVO && import.meta.env.VITE_VERCEL_ENV === 'preview' && import.meta.env.VITE_VERCEL_GIT_COMMIT_REF === 'pruebas';
+const ABRIR_REGISTRO_AISLADO = REGISTRO_AISLADO_ACTIVO && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('registroPruebas') === '1';
+
 function inicioTemporadaInforme(fecha) {
   const m=/^(\d{4})-(0[1-9]|1[0-2])-\d{2}$/.exec(fecha);
   return m?Number(m[1])-(Number(m[2])<7?1:0):null;
@@ -7954,7 +7960,7 @@ export default function App() {
 
   const [identificadorLoginInput, setIdentificadorLoginInput] = useState('');
   const [pinLoginInput, setPinLoginInput] = useState('');
-  const [modoRegistroJugador, setModoRegistroJugador] = useState(false);
+  const [modoRegistroJugador, setModoRegistroJugador] = useState(ABRIR_REGISTRO_AISLADO);
   const [guardandoAltaJugador,setGuardandoAltaJugador]=useState(false);
   const [formFechaNacimiento, setFormFechaNacimiento] = useState('');
   const consultaNacimientoRef = useRef(0);
@@ -7982,7 +7988,7 @@ export default function App() {
   const [claveConfirmGestion, setClaveConfirmGestion] = useState('');
   const [forzarCambioClaveGestion, setForzarCambioClaveGestion] = useState(false);
   const [mostrarCambioClaveGestion, setMostrarCambioClaveGestion] = useState(false);
-  const [mostrarAccesoPublico, setMostrarAccesoPublico] = useState(false);
+  const [mostrarAccesoPublico, setMostrarAccesoPublico] = useState(ABRIR_REGISTRO_AISLADO);
   const [forzarOnboarding, setForzarOnboarding] = useState(false);
   const dialogoColaboradorRef=useRef(null);
   const [mostrarEnlacePatrocinio,setMostrarEnlacePatrocinio]=useState(false);
@@ -10233,7 +10239,8 @@ export default function App() {
         const estado=await fetch('/api/historial-jugadores?tipo=alta-jugador-disponibilidad',{cache:'no-store'});
         const disponibilidad=await estado.json().catch(()=>({}));
         if(!estado.ok||!disponibilidad.disponible||disponibilidad.proyecto!==auth.app.options.projectId){
-          mostrarAlerta('El registro está temporalmente protegido: falta confirmar que Firebase de pruebas está aislado. No se ha creado ninguna cuenta ni ficha.');return;
+          const detalle = REGISTRO_AISLADO_ACTIVO ? (estado.ok ? 'El servidor no ha confirmado el proyecto de este formulario.' : 'El servidor de pruebas ha devuelto HTTP '+estado.status+'.') : 'Este formulario pertenece a la base del club, no al entorno de altas ficticias.';
+          mostrarAlerta(detalle+' No se ha creado ninguna cuenta ni ficha. '+(REGISTRO_DESDE_PREVIEW_ORIGINAL?'Pulsa Abrir registro independiente.':'Comprueba que estás en Altamira registros pruebas.'));return;
         }
         try {
           credencialNueva=await createUserWithEmailAndPassword(auth,correoAlta,claveAlta);
@@ -12120,6 +12127,8 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
               <div className="section-title">
                 <UserPlus size={19} /> Registro de Jugador
               </div>
+              {REGISTRO_AISLADO_ACTIVO && <div role="status" style={{padding:12,border:'1px solid #CAAA35',borderRadius:10,color:'#f4d36a',background:'#10234d',margin:'0 0 16px'}}><strong>REGISTROS DE PRUEBA · Firebase independiente</strong><p style={{margin:'8px 0 0',color:'#fff'}}>Usa datos ficticios. Puedes crear una cuenta con otro correo, o añadir otra ficha con el mismo correo y contraseña tras verificarlo. Las fichas anteriores del club no se copian aquí.</p></div>}
+              {REGISTRO_DESDE_PREVIEW_ORIGINAL && <div role="status" style={{padding:12,border:'1px solid #CAAA35',borderRadius:10,background:'#10234d',color:'#fff',margin:'0 0 16px'}}><p>Los nuevos registros ficticios se guardan en el entorno independiente, sin modificar las fichas del club.</p><a className="btn-primary" style={{display:'block',textAlign:'center',padding:12,textDecoration:'none'}} href={REGISTRO_AISLADO_URL}>Abrir registro independiente</a></div>}
 
               <div className="field-group">
                 <label className="field-label" htmlFor="registro-nombre">Nombre y apellidos *</label>
@@ -12204,7 +12213,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                 />
               </div>
 
-              <button type="submit" className="btn-primary" disabled={guardandoAltaJugador} style={{border:'2px solid #CAAA35'}}>{guardandoAltaJugador?'Guardando cuenta y ficha…':'Completar registro'}</button>
+              <button type="submit" className="btn-primary" disabled={guardandoAltaJugador || REGISTRO_DESDE_PREVIEW_ORIGINAL} style={{border:'2px solid #CAAA35'}}>{guardandoAltaJugador?'Guardando cuenta y ficha…':'Completar registro'}</button>
               <button
                 type="button"
                 className="btn-rsvp auth-secondary-btn"
