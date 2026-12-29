@@ -605,7 +605,7 @@ export default function PantallaDetallePartidoSeleccionado({
           )}
 
           {seccionActiva === 'clasificacion' && esPartidoJugado && (
-            {marcadorEscolarNoPublicado(partido,partido?.categoria||categoriaActiva,reglasLiga)?<p>Competición formativa: consulta la clasificación interna en Liga. No hay clasificación oficial.</p>:<TablaClasificacionFFCV filas={clasificacionCategoria || []} />}
+            marcadorEscolarNoPublicado(partido,partido?.categoria||categoriaActiva,reglasLiga)?<p>Competición formativa: consulta la clasificación interna en Liga. No hay clasificación oficial.</p>:<TablaClasificacionFFCV filas={clasificacionCategoria || []} />
           )}
 
           {seccionActiva === 'plantillas' && esPartidoJugado && (
