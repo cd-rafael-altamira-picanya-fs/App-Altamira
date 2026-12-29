@@ -1,4 +1,5 @@
 import {claveLecturaAvisos, avisosDeAlcance, consultarAvisosSeguros, escribirAvisoSeguro} from './avisos-seguros.js';
+import {fichasDeAlcance, consultarFichasSeguras} from './fichas-seguras.js';
 import ResultadosInternosLiga from './components/ResultadosInternosLiga.jsx';
 import NormativaLiga,{leerLigaInterna} from './components/NormativaLiga.jsx';
 import {esCompeticionFormativa,marcadorEscolarNoPublicado,modoCompeticion,temporadaEncuentro,categoriaEscolar,buscarResultadoInterno} from './resultados-internos.js';
@@ -7408,12 +7409,16 @@ export default function App() {
     nombreUsuarioActualRef.current = (perfil?.nombre || '').trim().toLowerCase();
   }, [perfil?.nombre]);
 
-  const [perfilesClub, setPerfilesClub] = useState(() =>
-    deduplicarPerfilesLista(leerListaLocal('cdra_perfiles_club', []))
+  const [perfilesLocales, setPerfilesClub] = useState(() =>
+    REGISTRO_AISLADO_ACTIVO ? [] : deduplicarPerfilesLista(leerListaLocal('cdra_perfiles_club', []))
   );
 
   // La identidad almacenada no prueba que sea la cuenta actual de Firebase.
   const [sesionIniciada, setSesionIniciada] = useState(false);
+  const [lecturaFichasPiloto,setLecturaFichasPiloto]=useState(null);
+  const alcanceFichasClave=REGISTRO_AISLADO_ACTIVO?claveLecturaAvisos(auth.currentUser,perfil,sesionIniciada):'';
+  const fichasSegurasActuales=fichasDeAlcance(lecturaFichasPiloto,alcanceFichasClave);
+  const perfilesClub=REGISTRO_AISLADO_ACTIVO?fichasSegurasActuales.perfiles:perfilesLocales;
   const generacionAsistenciaRef=useRef(0);
   useEffect(() => {
     generacionAsistenciaRef.current+=1;
@@ -8077,9 +8082,10 @@ export default function App() {
 
   const [categoriaPlantillaActiva, setCategoriaPlantillaActivaState] = useState(() => { try { const v=sessionStorage.getItem('cdra_categoria_plantilla') || localStorage.getItem('cdra_categoria_plantilla'); if (CATEGORIAS_CLUB.includes(v)) return v; } catch {} const categoriaPerfil = String(perfil?.categoria || '').trim(); return CATEGORIAS_CLUB.find((cat) => cat === categoriaPerfil) || CATEGORIAS_CLUB[0]; });
   const [mostrarMenuCategoriasPlantilla, setMostrarMenuCategoriasPlantilla] = useState(false);
-  const [plantilla, setPlantilla] = useState(() =>
-    leerListaLocal('cdra_plantilla_local', []).filter((jugador) => !esJugadorDeDemostracion(jugador))
+  const [plantillaLocal, setPlantilla] = useState(() =>
+    REGISTRO_AISLADO_ACTIVO ? [] : leerListaLocal('cdra_plantilla_local', []).filter((jugador) => !esJugadorDeDemostracion(jugador))
   );
+  const plantilla=REGISTRO_AISLADO_ACTIVO?fichasSegurasActuales.plantilla:plantillaLocal;
   useEffect(() => {
     if (tab !== 'perfil' || perfilSubtab !== 'directiva-seguimiento' || !isAdmin || !['directiva','dani','sergio'].includes(perfil?.gestionProfileId)) {
       versionSeguimientoJugador.current++;
@@ -9549,6 +9555,7 @@ export default function App() {
   };
 
   const guardarPlantillaLocal = (lista) => {
+    if (REGISTRO_AISLADO_ACTIVO) return;
     setPlantilla(lista);
     guardarLocalSeguro('cdra_plantilla_local', lista);
   };
@@ -9560,6 +9567,7 @@ export default function App() {
   };
 
   const guardarPerfilesLocal = (lista) => {
+    if (REGISTRO_AISLADO_ACTIVO) return;
     const limpia = deduplicarPerfilesLista(lista);
     setPerfilesClub(limpia);
     guardarLocalSeguro('cdra_perfiles_club', limpia);
@@ -9567,6 +9575,7 @@ export default function App() {
 
   const cargaPerfilesEnCursoRef = useRef(false);
   const cargarPerfilesSiToca = useCallback(async (forzar = false) => {
+    if (REGISTRO_AISLADO_ACTIVO) return;
     const ahora = Date.now();
     const ultimaSyncPerfiles = Number(localStorage.getItem('cdra_last_sync_perfiles_at') || '0');
     if (!forzar && ahora - ultimaSyncPerfiles < TTL_SINCRONIZACION_MS) {
@@ -9624,9 +9633,38 @@ export default function App() {
     return () => lecturaAvisosAbortRef.current?.abort();
   }, [alcanceAvisosClave,cargarAvisosSeguros]);
 
+  const lecturaFichasAbortRef=useRef(null);
+  const cargarFichasSeguras=useCallback(async()=>{
+    if(!REGISTRO_AISLADO_ACTIVO||!alcanceFichasClave)return;
+    lecturaFichasAbortRef.current?.abort();
+    const controlador=new AbortController();
+    lecturaFichasAbortRef.current=controlador;
+    const clave=alcanceFichasClave;
+    setLecturaFichasPiloto({clave,estado:'cargando'});
+    try{
+      const resultado=await consultarFichasSeguras({usuario:auth.currentUser,perfilId:perfil?.id,signal:controlador.signal});
+      if(!controlador.signal.aborted)setLecturaFichasPiloto({...resultado,clave,estado:'ok'});
+    }catch(error){
+      if(!controlador.signal.aborted)setLecturaFichasPiloto({clave,estado:'error',error:error.message});
+    }
+  },[alcanceFichasClave,perfil?.id]);
+  useEffect(()=>{
+    if(!REGISTRO_AISLADO_ACTIVO)return;
+    setLecturaFichasPiloto(null);
+    if(alcanceFichasClave)void cargarFichasSeguras();
+    return ()=>lecturaFichasAbortRef.current?.abort();
+  },[alcanceFichasClave,cargarFichasSeguras]);
+
   const cargaDatosEnCursoRef = useRef(false);
   const cargarDatosUnaVez = useCallback(async (forzar = false, incluirPerfiles = false) => {
-    if (REGISTRO_AISLADO_ACTIVO && forzar) void cargarAvisosSeguros();
+    if (REGISTRO_AISLADO_ACTIVO) {
+      if(forzar){
+        setRefrescandoDatos(true);
+        try{await Promise.all([cargarFichasSeguras(),cargarAvisosSeguros()]);}
+        finally{setRefrescandoDatos(false);}
+      }
+      return;
+    }
     const ahora = Date.now();
     const ultimaSync = Number(localStorage.getItem('cdra_last_sync_at') || '0');
     const tieneDatosLocales = plantillaLenRef.current > 0;
@@ -9702,7 +9740,7 @@ export default function App() {
       cargaDatosEnCursoRef.current = false;
       setRefrescandoDatos(false);
     }
-  }, [cargarPerfilesSiToca, dispararNotificacionMovilAviso, cargarAvisosSeguros]);
+  }, [cargarPerfilesSiToca, dispararNotificacionMovilAviso, cargarAvisosSeguros, cargarFichasSeguras]);
 
   useEffect(() => {
     if (sesionIniciada && tab === 'perfil') {
@@ -10325,6 +10363,7 @@ export default function App() {
       return;
     }
 
+    if(REGISTRO_AISLADO_ACTIVO)return mostrarAlerta('La edición de fichas todavía está protegida durante la migración segura. No se han guardado cambios.');
     const nombreLimpio = formNombre.trim();
     const correoLimpio = formCorreo.trim().toLowerCase();
     const esEspecial = esRolSinDorsal(formRol);
@@ -10447,6 +10486,7 @@ export default function App() {
 
   const handleCrearPerfilEspecialDirectiva = async (e) => {
     e.preventDefault();
+    if(REGISTRO_AISLADO_ACTIVO)return mostrarAlerta('La creación de perfiles de gestión todavía está protegida durante la migración segura.');
     const perfilesEspecialesActuales = deduplicarPerfilesLista(
       perfilesClub.filter((p) => p.esReservaDirectiva || esRolSinDorsal(p.rol))
     );
@@ -10733,6 +10773,7 @@ export default function App() {
 
   const sumarGol = async (jugador, delta) => {
     if (!puedeGestionarAlaYGoles) return;
+    if(REGISTRO_AISLADO_ACTIVO)return mostrarAlerta('La edición de goles todavía está protegida durante la migración segura.');
     const nuevosGoles = Math.max(0, Number(jugador.goles || 0) + delta);
     const actualizada = plantilla.map((j) => (j.id === jugador.id ? { ...j, goles: nuevosGoles } : j));
     guardarPlantillaLocal(actualizada);
@@ -10944,6 +10985,7 @@ export default function App() {
   };
 
   const handleDelete = async (col, id) => {
+    if(REGISTRO_AISLADO_ACTIVO&&['plantilla','perfiles'].includes(col))return mostrarAlerta('La eliminación de fichas no está habilitada en la migración segura.');
     if (col === 'avisos' && REGISTRO_AISLADO_ACTIVO) return mostrarAlerta('La eliminación de avisos todavía no está habilitada durante la migración segura.');
     if (col === 'avisos' && editandoAvisoId === id) {
       handleCancelarEdicionAviso();
@@ -15012,6 +15054,12 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
           </section>
         )}
 
+        {REGISTRO_AISLADO_ACTIVO && ['plantilla','perfil'].includes(tab) && alcanceFichasClave && (
+          <section className="card" role="status" style={{marginBottom:12}}>
+            {lecturaFichasPiloto?.clave!==alcanceFichasClave||lecturaFichasPiloto.estado==='cargando'?'Consultando fichas autorizadas…':lecturaFichasPiloto.estado==='error'?lecturaFichasPiloto.error:fichasSegurasActuales.alcance==='propio'?'Tu ficha está disponible. La plantilla se habilita cuando se vincule tu categoría.':'Fichas de pruebas consultadas de forma segura.'}
+            {lecturaFichasPiloto?.estado!=='cargando'&&<button type="button" className="btn-rsvp" onClick={cargarFichasSeguras}>Actualizar fichas</button>}
+          </section>
+        )}
         {tab === 'plantilla' && (
           <div><section style={{padding:14,border:'1px solid #caaa35',borderRadius:14,background:'#102b55',color:'#f4d36a',textAlign:'center'}}><strong>PLANTILLAS OFICIALES · ALTAMIRA</strong><p style={{color:'#fff'}}>Temporada {medallasDatos.temporadaActual||'2026/27'}</p></section>
             <div className="section-header club-themed-header">
