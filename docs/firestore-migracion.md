@@ -1,0 +1,22 @@
+# Migración de reglas de Firestore — rama pruebas
+Estado auditado: 29/12/2026. La regla objetivo es denegar lectura y escritura directa (`firestore.rules`). No tiene fecha de caducidad. El servidor debe autorizar cada operación.
+ 
+| Operación heredada en App.jsx | Estado en Firebase aislado |
+| --- | --- |
+| 4 lecturas: plantilla, perfiles, avisos | Servicio de lectura segura; no caché compartida de estas listas |
+| Escritura de plantilla y perfiles | Alta inicial y datos de contacto vía API; edición deportiva posterior pendiente |
+| Creación de perfiles especiales de gestión | Bloqueada; pendiente de revisión de identidad y permisos |
+| Edición manual de goles | Bloqueada; pendiente de una operación autorizada |
+| Creación y edición de avisos | API de gestión, sin envío automático de correo en pruebas |
+| Eliminación genérica | Bloqueada; no se deben eliminar documentos |
+ 
+Las 11 llamadas de red heredadas del archivo principal pasan por `firestore-legado.js`, que deniega el piloto y las configuraciones incoherentes antes de llegar al SDK. Se conserva temporalmente la ruta histórica solo para el proyecto original. La búsqueda de importaciones Firestore en la rama predeterminada devolvió App.jsx y firebase.js; no es una enumeración exhaustiva de la rama pruebas.
+ 
+## Condiciones antes de producción
+- Verificar despliegue aislado y reglas publicadas en la consola correspondiente.
+- Verificar registro, selector, lectura, edición autorizada, acceso denegado de usuarios ajenos y manejo de errores en navegador.
+- Auditar los módulos servidor y completar operaciones pendientes; validar permisos de cuentas familiares y de menores.
+- Revisar la configuración IAM y reglas efectivas del proyecto original, sin utilizar datos reales para pruebas.
+- Solicitar aprobación expresa antes de modificar el entorno original. No extender el plazo de las reglas abiertas.
+ 
+No se han publicado reglas ni realizado escrituras en Firebase. Las pruebas actuales son unitarias y de revisión estática, no una prueba real de autorización contra Firestore.

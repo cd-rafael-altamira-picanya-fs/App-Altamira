@@ -285,6 +285,7 @@ const PalmaresAltamira = React.lazy(() => import('./PalmaresAltamira.jsx'));
 const InscripcionesPublicas = React.lazy(() => import('./InscripcionesPublicas.jsx'));
 const PantallaDetallePartidoSeleccionado = React.lazy(() => import('./PantallaDetallePartidoSeleccionado.jsx'));
 import { db, auth } from './firebase';
+import {crearAccesoFirestoreLegado,permitirFirestoreLegado} from './firestore-legado.js';
 import {
   createUserWithEmailAndPassword,
   sendEmailVerification,
@@ -297,13 +298,12 @@ import {
 } from 'firebase/auth';
 import {
   collection,
-  addDoc,
-  deleteDoc,
+  addDoc as addDocLegado,
+  deleteDoc as deleteDocLegado,
   doc,
-  updateDoc,
-  setDoc,
-  getDocs,
-  getDocsFromServer,
+  updateDoc as updateDocLegado,
+  setDoc as setDocLegado,
+  getDocs as getDocsLegado,
   query,
   where,
   orderBy,
@@ -350,6 +350,9 @@ const REGISTRO_AISLADO_URL = 'https://altamira-registros-pruebas-git-pruebas-app
 const REGISTRO_AISLADO_ACTIVO = import.meta.env.VITE_ALTAMIRA_FIREBASE_AISLADO === 'true' && auth.app.options.projectId === 'altamira-pruebas';
 const REGISTRO_DESDE_PREVIEW_ORIGINAL = !REGISTRO_AISLADO_ACTIVO && import.meta.env.VITE_VERCEL_ENV === 'preview' && import.meta.env.VITE_VERCEL_GIT_COMMIT_REF === 'pruebas';
 const ABRIR_REGISTRO_AISLADO = REGISTRO_AISLADO_ACTIVO && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('registroPruebas') === '1';
+const CONFIG_FIRESTORE_LEGADO={proyectoAuth:auth.app.options.projectId,proyectoDb:db.app.options.projectId,aislado:import.meta.env.VITE_ALTAMIRA_FIREBASE_AISLADO==='true'};
+const FIRESTORE_LEGADO_PERMITIDO=permitirFirestoreLegado(CONFIG_FIRESTORE_LEGADO);
+const {getDocs,addDoc,setDoc,updateDoc,deleteDoc}=crearAccesoFirestoreLegado(CONFIG_FIRESTORE_LEGADO,{getDocs:getDocsLegado,addDoc:addDocLegado,setDoc:setDocLegado,updateDoc:updateDocLegado,deleteDoc:deleteDocLegado});
 
 function inicioTemporadaInforme(fecha) {
   const m=/^(\d{4})-(0[1-9]|1[0-2])-\d{2}$/.exec(fecha);
@@ -9596,19 +9599,19 @@ export default function App() {
   };
 
   const guardarPlantillaLocal = (lista) => {
-    if (REGISTRO_AISLADO_ACTIVO) return;
+    if (!FIRESTORE_LEGADO_PERMITIDO) return;
     setPlantilla(lista);
     guardarLocalSeguro('cdra_plantilla_local', lista);
   };
 
   const guardarAvisosLocal = (lista) => {
-    if (REGISTRO_AISLADO_ACTIVO) return; // Piloto: no persistir avisos privados en caché compartida.
+    if (!FIRESTORE_LEGADO_PERMITIDO) return; // No persistir avisos privados en caché compartida.
     setAvisos(lista);
     guardarLocalSeguro('cdra_avisos_local', lista);
   };
 
   const guardarPerfilesLocal = (lista) => {
-    if (REGISTRO_AISLADO_ACTIVO) return;
+    if (!FIRESTORE_LEGADO_PERMITIDO) return;
     const limpia = deduplicarPerfilesLista(lista);
     setPerfilesClub(limpia);
     guardarLocalSeguro('cdra_perfiles_club', limpia);
@@ -9616,7 +9619,7 @@ export default function App() {
 
   const cargaPerfilesEnCursoRef = useRef(false);
   const cargarPerfilesSiToca = useCallback(async (forzar = false) => {
-    if (REGISTRO_AISLADO_ACTIVO) return;
+    if (!FIRESTORE_LEGADO_PERMITIDO) return;
     const ahora = Date.now();
     const ultimaSyncPerfiles = Number(localStorage.getItem('cdra_last_sync_perfiles_at') || '0');
     if (!forzar && ahora - ultimaSyncPerfiles < TTL_SINCRONIZACION_MS) {
@@ -9706,6 +9709,7 @@ export default function App() {
       }
       return;
     }
+    if(!FIRESTORE_LEGADO_PERMITIDO)return;
     const ahora = Date.now();
     const ultimaSync = Number(localStorage.getItem('cdra_last_sync_at') || '0');
     const tieneDatosLocales = plantillaLenRef.current > 0;
@@ -9832,6 +9836,7 @@ export default function App() {
   };
 
   const sincronizarJugadorEnPlantilla = async (perfilDatos, incluirFoto = true) => {
+    if (!FIRESTORE_LEGADO_PERMITIDO) throw new Error('La sincronización antigua de plantilla está deshabilitada.');
     if (esRolSinDorsal(perfilDatos.rol)) return;
     const correoJugador = String(perfilDatos.correo || '').trim().toLowerCase();
     const idCalculado = `reg_${crearIdPerfil(perfilDatos.nombre, perfilDatos.dorsal, correoJugador, perfilDatos.rol || '')}`;
@@ -9912,6 +9917,7 @@ export default function App() {
   };
 
   const sincronizarPerfilEnClub = async (perfilDatos, fotoAnterior = '') => {
+    if (!FIRESTORE_LEGADO_PERMITIDO) throw new Error('La sincronización antigua de perfiles está deshabilitada.');
     const esEspecial = esRolSinDorsal(perfilDatos.rol);
     const dorsalRaw = String(perfilDatos.dorsal || '').trim();
     const dorsalLimpio = (esEspecial || dorsalRaw === '0') ? '' : dorsalRaw;
@@ -10063,6 +10069,7 @@ export default function App() {
       }
     }
 
+    if(!FIRESTORE_LEGADO_PERMITIDO)return mostrarAlerta('En el entorno protegido solo puedes acceder con tu correo verificado y contraseña.');
     const candidatos = deduplicarPerfilesLista([
       ...perfilesClub,
       ...(perfil && perfil.nombre ? [perfil] : [])
@@ -10405,6 +10412,7 @@ export default function App() {
       finally{guardandoFichaPersonalRef.current=false;setGuardandoFichaPersonal(false);}
       return;
     }
+    if(!FIRESTORE_LEGADO_PERMITIDO)return mostrarAlerta('Configuración de Firestore no autorizada. No se ha guardado la ficha.');
     const nombreLimpio = formNombre.trim();
     const correoLimpio = formCorreo.trim().toLowerCase();
     const esEspecial = esRolSinDorsal(formRol);
@@ -10527,7 +10535,7 @@ export default function App() {
 
   const handleCrearPerfilEspecialDirectiva = async (e) => {
     e.preventDefault();
-    if(REGISTRO_AISLADO_ACTIVO)return mostrarAlerta('La creación de perfiles de gestión todavía está protegida durante la migración segura.');
+    if(!FIRESTORE_LEGADO_PERMITIDO)return mostrarAlerta('La creación de perfiles de gestión todavía está protegida durante la migración segura.');
     const perfilesEspecialesActuales = deduplicarPerfilesLista(
       perfilesClub.filter((p) => p.esReservaDirectiva || esRolSinDorsal(p.rol))
     );
@@ -10815,7 +10823,7 @@ export default function App() {
 
   const sumarGol = async (jugador, delta) => {
     if (!puedeGestionarAlaYGoles) return;
-    if(REGISTRO_AISLADO_ACTIVO)return mostrarAlerta('La edición de goles todavía está protegida durante la migración segura.');
+    if(!FIRESTORE_LEGADO_PERMITIDO)return mostrarAlerta('La edición de goles todavía está protegida durante la migración segura.');
     const nuevosGoles = Math.max(0, Number(jugador.goles || 0) + delta);
     const actualizada = plantilla.map((j) => (j.id === jugador.id ? { ...j, goles: nuevosGoles } : j));
     guardarPlantillaLocal(actualizada);
@@ -10843,6 +10851,7 @@ export default function App() {
       return;
     }
 
+    if(!FIRESTORE_LEGADO_PERMITIDO)return mostrarAlerta('Configuración de Firestore no autorizada. No se ha publicado el aviso.');
     const autorAviso = perfil.nombre || (isAdmin ? 'Directiva' : perfil.rol || 'Entrenador');
     const item = {
       ...nuevoAviso,
@@ -10976,6 +10985,7 @@ export default function App() {
       }catch(error){mostrarAlerta(error.message||'No se confirmó la edición. Se conserva el borrador.');}
       return;
     }
+    if(!FIRESTORE_LEGADO_PERMITIDO)return mostrarAlerta('Configuración de Firestore no autorizada. No se ha actualizado el aviso.');
     const actualizada = avisos.map((a) => (a.id === avisoId ? { ...a, ...cambios } : a));
     guardarAvisosLocal(actualizada);
     setEditandoAvisoId(null);
@@ -11027,8 +11037,7 @@ export default function App() {
   };
 
   const handleDelete = async (col, id) => {
-    if(REGISTRO_AISLADO_ACTIVO&&['plantilla','perfiles'].includes(col))return mostrarAlerta('La eliminación de fichas no está habilitada en la migración segura.');
-    if (col === 'avisos' && REGISTRO_AISLADO_ACTIVO) return mostrarAlerta('La eliminación de avisos todavía no está habilitada durante la migración segura.');
+    if(!FIRESTORE_LEGADO_PERMITIDO)return mostrarAlerta('La eliminación directa no está habilitada durante la migración segura. No se ha eliminado ningún dato.');
     if (col === 'avisos' && editandoAvisoId === id) {
       handleCancelarEdicionAviso();
     }
