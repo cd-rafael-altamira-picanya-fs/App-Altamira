@@ -12,12 +12,12 @@ function fixture(){
  const db={collection:c=>({doc:id=>ref(c+'/'+(id??++auto)),where:()=>({limit:()=>({get:async()=>({size:1,docs:[{id:'uno',data:()=>m.get('perfiles/uno')}]})})})}),runTransaction:async fn=>fn({get:r=>r.get(),update:(r,v)=>m.set(r.key,{...m.get(r.key),...v}),set:(r,v)=>m.set(r.key,v),create:(r,v)=>m.set(r.key,v)})};
  return {m,db};
 }
-test('solo menor vinculado sin negativas ni permisos previos',()=>{
+test('jugador vinculado sin negativas ni permisos previos',()=>{
  assert.equal(candidatoContrato(p,f,[undefined,undefined],ahora),true);
  assert.equal(candidatoContrato({...p,consentimientoCumpleanos:false},f,[undefined,undefined],ahora),false);
  assert.equal(candidatoContrato(p,{...f,authUid:'otra'},[undefined,undefined],ahora),false);
  assert.equal(candidatoContrato(p,f,[{estado:'revocado'},undefined],ahora),false);
- assert.equal(candidatoContrato(p,{...f,fechaNacimiento:'2000-01-01'},[undefined,undefined],ahora),false);
+ assert.equal(candidatoContrato(p,{...f,fechaNacimiento:'2000-01-01'},[undefined,undefined],ahora),true);
 });
 test('lote confirmado habilita ambas funciones y conserva la expiración',async()=>{
  const {db,m}=fixture();
@@ -92,7 +92,7 @@ test('diagnóstico agregado distingue ausencia de fecha, cuenta, adulto y retira
  assert.equal(motivoContratoCelebra(p,undefined,[],ahora),'sinFecha');
  assert.equal(motivoContratoCelebra({...p,authUid:null},f,[],ahora),'sinCuenta');
  assert.equal(motivoContratoCelebra(p,{...f,authUid:'otro'},[],ahora),'identidadNoCoincide');
- assert.equal(motivoContratoCelebra(p,{...f,fechaNacimiento:'1990-01-01'},[],ahora),'adultos');
+ assert.equal(motivoContratoCelebra(p,{...f,fechaNacimiento:'1990-01-01'},[undefined,undefined],ahora),'elegibles');
  assert.equal(motivoContratoCelebra({...p,consentimientoCalendarioCumpleanos:false},f,[undefined,undefined],ahora),'privadosORevocados');
  m.delete('fechas_nacimiento_privadas/uno');
  const r=await auditarContratosCelebra(db,g,ahora);
@@ -100,4 +100,21 @@ test('diagnóstico agregado distingue ausencia de fecha, cuenta, adulto y retira
  assert.equal(r.diagnostico.total,1);
  assert.deepEqual(r.candidatos,[]);
  assert.equal(await auditarContratosCelebra(db,{...g,profileId:'dani'},ahora),null);
+});
+
+test('adulto con contrato firmado personalmente: alta conjunta, retirada y caducidad',async()=>{
+ const {db,m}=fixture();
+ m.set('fechas_nacimiento_privadas/uno',{...f,fechaNacimiento:'1990-04-02'});
+ const seleccion=await listarContratosCelebra(db,g,ahora);
+ assert.equal(seleccion.length,1);
+ assert.equal(await registrarContratosCelebra(db,{gestion:g,seleccion,confirmacion:true,fechaCaducidad:'2027-06-30'},ahora),true);
+ const perfil=m.get('perfiles/uno'),priv=m.get('fechas_nacimiento_privadas/uno'),auth=await leerAutorizacionCumpleanos(db,'uno'),cal=await leerAutorizacionCumpleanos(db,'uno',undefined,true);
+ assert.equal(auth.firmante,'titular_adulto');
+ assert.equal(perfil.celebraContratoAdulto,true);
+ assert.equal(puedeCompartirCumpleanos(perfil,priv,ahora),false);
+ assert.equal(puedeCompartirCumpleanos(perfil,priv,ahora,auth),true);
+ assert.equal(puedeCompartirCalendario(perfil,priv,ahora,cal),true);
+ assert.equal(puedeCompartirCalendario({...perfil,consentimientoCalendarioCumpleanos:false},priv,ahora,cal),false);
+ assert.equal(puedeCompartirCalendario(perfil,priv,new Date('2027-07-01T10:00:00Z'),cal),false);
+ assert.equal(puedeCompartirCumpleanos(perfil,priv,ahora,{...auth,firmante:'representante_legal'}),false);
 });

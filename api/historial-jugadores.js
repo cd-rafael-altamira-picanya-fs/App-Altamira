@@ -610,7 +610,7 @@ export default async function handler(req, res) {
       if(req.query?.tipo==='calendario-cumpleanos')return res.status(200).json({ok:true,cumpleanos:await listarCalendarioCumpleanos(db)});
       return res.status(200).json({ok:true,cumpleanos:await listarCumpleanosVisibles(db)});
     }
-    if(req.method==='POST' && ['consentimiento-cumpleanos','consentimiento-calendario-cumpleanos'].includes(req.body?.action)){
+    if(req.method==='POST' && ['consentimiento-cumpleanos','consentimiento-calendario-cumpleanos','consentimiento-celebra-completo'].includes(req.body?.action)){
       const token=String(req.headers.authorization||'').replace(/^Bearer /,'');
       if(!token)return res.status(401).json({ok:false});
       const decoded=await auth.verifyIdToken(token,true);
@@ -624,11 +624,21 @@ export default async function handler(req, res) {
         const fecha=privado?.fechaNacimiento;
         const hoy=fechaLocalAltamira();
         const adulto=privado?.authUid===decoded.uid&&/^\d{4}-\d{2}-\d{2}$/.test(fecha||'')&&Number(hoy.slice(0,4))-Number(fecha.slice(0,4))-(hoy.slice(5)<fecha.slice(5)?1:0)>=18;
-        if(req.body.acepta&&!puedeCompartirCumpleanos({...ficha,consentimientoCumpleanos:true,...(adulto&&req.body.action==='consentimiento-cumpleanos'?{celebraContratoFamiliar:false}:{})},privado,new Date(),adulto?null:await leerAutorizacionCumpleanos(db,id,r=>tx.get(r))))return false;
+        if(req.body.action==='consentimiento-celebra-completo'){
+          if(req.body.acepta){
+            const candidato={...ficha,consentimientoCumpleanos:true,consentimientoCalendarioCumpleanos:true,...(adulto?{celebraContratoFamiliar:false,celebraContratoAdulto:false}:{})};
+            const ahora=new Date();
+            const permisoHoy=adulto?null:await leerAutorizacionCumpleanos(db,id,r=>tx.get(r));
+            const permisoCal=adulto?null:await leerAutorizacionCumpleanos(db,id,r=>tx.get(r),true);
+            if(!puedeCompartirCumpleanos(candidato,privado,ahora,permisoHoy)||!puedeCompartirCalendario(candidato,privado,ahora,permisoCal))return false;
+          }
+          tx.update(ref,{consentimientoCumpleanos:req.body.acepta,consentimientoCalendarioCumpleanos:req.body.acepta,...(req.body.acepta?{celebraContratoFamiliar:!adulto,celebraContratoAdulto:false}:{})});return true;
+        }
+        if(req.body.acepta&&!puedeCompartirCumpleanos({...ficha,consentimientoCumpleanos:true,...(adulto&&req.body.action==='consentimiento-cumpleanos'?{celebraContratoFamiliar:false,celebraContratoAdulto:false}:{})},privado,new Date(),adulto&&(req.body.action==='consentimiento-cumpleanos'||ficha.celebraContratoAdulto!==true)?null:await leerAutorizacionCumpleanos(db,id,r=>tx.get(r))))return false;
         if(req.body.action==='consentimiento-calendario-cumpleanos'){
-          if(req.body.acepta&&!puedeCompartirCalendario({...ficha,consentimientoCalendarioCumpleanos:true},privado,new Date(),adulto?null:await leerAutorizacionCumpleanos(db,id,r=>tx.get(r),true)))return false;
+          if(req.body.acepta&&!puedeCompartirCalendario({...ficha,consentimientoCalendarioCumpleanos:true},privado,new Date(),adulto&&ficha.celebraContratoAdulto!==true?null:await leerAutorizacionCumpleanos(db,id,r=>tx.get(r),true)))return false;
           tx.update(ref,{consentimientoCalendarioCumpleanos:req.body.acepta});
-        }else tx.update(ref,{consentimientoCumpleanos:req.body.acepta,...(adulto&&ficha.celebraContratoFamiliar===true?{celebraContratoFamiliar:false,consentimientoCalendarioCumpleanos:false}:{}),...(!req.body.acepta?{consentimientoCalendarioCumpleanos:false}:{})});
+        }else tx.update(ref,{consentimientoCumpleanos:req.body.acepta,...(!adulto&&req.body.acepta?{celebraContratoFamiliar:true}:{}),...(adulto&&req.body.acepta&&(ficha.celebraContratoFamiliar===true||ficha.celebraContratoAdulto===true)?{celebraContratoFamiliar:false,celebraContratoAdulto:false,consentimientoCalendarioCumpleanos:false}:{}),...(!req.body.acepta?{consentimientoCalendarioCumpleanos:false}:{})});
         return true;
       });
       return res.status(ok?200:403).json({ok});

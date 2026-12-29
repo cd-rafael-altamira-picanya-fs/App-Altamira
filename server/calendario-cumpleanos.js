@@ -18,7 +18,7 @@ export async function listarCalendarioCumpleanos(db,ahora=new Date()){
    const actual=(await tx.get(db.collection('perfiles').doc(d.id))).data();
    const privada=(await tx.get(db.collection('fechas_nacimiento_privadas').doc(d.id))).data();
    if(actual?.rol!=='Jugador'||actual.authUid!==p.authUid||privada?.authUid!==p.authUid)return null;
-   const permiso=adulto(privada.fechaNacimiento)?null:await leerAutorizacionCumpleanos(db,d.id,r=>tx.get(r),true);
+   const permiso=adulto(privada.fechaNacimiento)&&actual.celebraContratoAdulto!==true?null:await leerAutorizacionCumpleanos(db,d.id,r=>tx.get(r),true);
    return puedeCompartirCalendario(actual,privada,ahora,permiso)?{id:d.id,nombre:String(actual.nombre||'Jugador'),categoria:String(actual.categoria||''),mesDia:privada.fechaNacimiento.slice(5)}:null;
   });
  }))).filter(Boolean);

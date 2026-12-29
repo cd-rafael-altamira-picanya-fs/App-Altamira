@@ -222,7 +222,7 @@ export default async function handler(req, res) {
       });
       return res.status(200).json({ ok: true, events });
     }
-    if (['birthday-status','birthday-save','birthday-moderation-list','birthday-moderation-save','birthday-player-list','birthday-player-send','birthday-consent','birthday-calendar-consent','birthday-calendar-list','birthday-calendar-photo','birthday-history','birthday-thanks','birthday-notices'].includes(action)) {
+    if (['birthday-status','birthday-save','birthday-moderation-list','birthday-moderation-save','birthday-player-list','birthday-player-send','birthday-consent','birthday-calendar-consent','birthday-full-consent','birthday-calendar-list','birthday-calendar-photo','birthday-history','birthday-thanks','birthday-notices'].includes(action)) {
       const token = String(req.headers.authorization || '').replace(/^Bearer /, '');
       if (!token) return res.status(401).json({ok:false});
       const decoded = await auth.verifyIdToken(token, true);
@@ -250,7 +250,7 @@ export default async function handler(req, res) {
         if(cursor&&!/^[a-f0-9]{64}$/.test(cursor))return res.status(400).json({ok:false});
         return res.status(200).json({ok:true,...await historialCumpleanos(db,'gestion:'+session.profileId,cursor)});
       }
-      if(['birthday-consent','birthday-calendar-consent'].includes(action)){
+      if(['birthday-consent','birthday-calendar-consent','birthday-full-consent'].includes(action)){
         if(typeof req.body?.acepta!=='boolean')return res.status(400).json({ok:false});
         const ok=await db.runTransaction(async tx=>{
           const cred=(await tx.get(db.collection('gestion_seguridad').doc('perfiles'))).data()?.credenciales?.[session.profileId];
@@ -258,6 +258,9 @@ export default async function handler(req, res) {
           if(!cred||cred.mustChangePassword!==false||(cred.sessionVersion||0)!==(session.sessionVersion||0)||!nacimientoValido(d?.fechaNacimiento))return false;
           const hoy=fechaLocalAltamira(),f=d.fechaNacimiento;
           if(req.body.acepta&&Number(hoy.slice(0,4))-Number(f.slice(0,4))-(hoy.slice(5)<f.slice(5)?1:0)<18)return false;
+          if(action==='birthday-full-consent'){
+            tx.update(fechaRef,{consentimientoCumpleanos:req.body.acepta,consentimientoCalendarioCumpleanos:req.body.acepta});return true;
+          }
           if(action==='birthday-calendar-consent'){
             if(req.body.acepta&&d.consentimientoCumpleanos!==true)return false;
             tx.update(fechaRef,{consentimientoCalendarioCumpleanos:req.body.acepta});

@@ -12,9 +12,9 @@ export function candidatoContrato(p,d,permisos,ahora=new Date()){
  const hoy=fechaMadrid(ahora),f=d.fechaNacimiento;
  const edad=Number(hoy.slice(0,4))-Number(f.slice(0,4))-(hoy.slice(5)<f.slice(5)?1:0);
  // Nunca reactivar una retirada. Solo se puede renovar un par de contratos en papel caducado y de la misma identidad.
- const nuevos=permisos.length===2&&permisos.every(a=>!a);
+ const nuevos=permisos.length===2&&permisos.every(a=>!a)&&!(edad>=18&&p.consentimientoCumpleanos===true&&p.consentimientoCalendarioCumpleanos===true);
  const renovables=permisos.length===2&&permisos.every((a,i)=>a?.estado==='vigente'&&a.origen==='contrato_papel_club'&&a.registradoPor==='directiva'&&a.authUid===p.authUid&&a.fechaNacimientoVerificada===d.fechaNacimiento&&a.finalidad===(i===0?'felicitaciones_cumpleanos':'calendario_cumpleanos')&&fechaIsoValida(a.fechaCaducidad)&&a.fechaCaducidad<hoy);
- return edad<18&&p.consentimientoCumpleanos!==false&&p.consentimientoCalendarioCumpleanos!==false&&(nuevos||renovables);
+ return p.consentimientoCumpleanos!==false&&p.consentimientoCalendarioCumpleanos!==false&&(nuevos||renovables);
 }
 export function motivoContratoCelebra(p,d,permisos,ahora=new Date()){
  if(!p?.authUid)return 'sinCuenta';
@@ -24,8 +24,8 @@ export function motivoContratoCelebra(p,d,permisos,ahora=new Date()){
  const hoy=fechaMadrid(ahora),f=d.fechaNacimiento;
  const edad=Number(hoy.slice(0,4))-Number(f.slice(0,4))-(hoy.slice(5)<f.slice(5)?1:0);
  if(p.consentimientoCumpleanos===false||p.consentimientoCalendarioCumpleanos===false||permisos.some(a=>a?.estado==='revocado'))return 'privadosORevocados';
- if(edad>=18)return 'adultos';
  if(candidatoContrato(p,d,permisos,ahora))return 'elegibles';
+ if(edad>=18&&p.consentimientoCumpleanos===true&&p.consentimientoCalendarioCumpleanos===true&&!p.celebraContratoAdulto)return 'adultos';
  return 'permisosExistentes';
 }
 export async function auditarContratosCelebra(db,gestion,ahora=new Date()){
@@ -78,11 +78,13 @@ export async function prepararContratoAlta(db,tx,{gestion,id,perfil,contrato},ah
 export function guardarContratoCelebra(db,tx,f,fechaCaducidad,ahora=new Date()){
  const hoy=fechaMadrid(ahora);
  // La fecha de confirmación es el inicio del permiso digital, no la fecha de firma del papel.
- const base={estado:'vigente',origen:'contrato_papel_club',authUid:f.p.authUid,fechaNacimientoVerificada:f.d.fechaNacimiento,evidenciaVerificada:true,fechaConsentimiento:hoy,fechaConfirmacionContrato:hoy,fechaCaducidad,registradoEn:ahora,registradoPor:'directiva'};
+ const edad=Number(hoy.slice(0,4))-Number(f.d.fechaNacimiento.slice(0,4))-(hoy.slice(5)<f.d.fechaNacimiento.slice(5)?1:0);
+ const adulto=edad>=18;
+ const base={firmante:adulto?'titular_adulto':'representante_legal',estado:'vigente',origen:'contrato_papel_club',authUid:f.p.authUid,fechaNacimientoVerificada:f.d.fechaNacimiento,evidenciaVerificada:true,fechaConsentimiento:hoy,fechaConfirmacionContrato:hoy,fechaCaducidad,registradoEn:ahora,registradoPor:'directiva'};
  tx.update(f.privada,{fechaVerificada:f.d.fechaNacimiento,verificadaEn:ahora,verificadaPor:'directiva'});
  tx.set(f.refs[0],{...base,finalidad:'felicitaciones_cumpleanos'});
  tx.set(f.refs[1],{...base,finalidad:'calendario_cumpleanos'});
- tx.update(f.perfil,{consentimientoCumpleanos:true,consentimientoCalendarioCumpleanos:true,celebraContratoFamiliar:true});
+ tx.update(f.perfil,{consentimientoCumpleanos:true,consentimientoCalendarioCumpleanos:true,celebraContratoFamiliar:!adulto,celebraContratoAdulto:adulto});
  tx.create(db.collection('auditoria_seguridad').doc(),{actorProfileId:'directiva',action:'confirmar_contrato_papel_celebra',resource:'perfiles',resourceId:f.x.id,createdAt:ahora});
 }
 

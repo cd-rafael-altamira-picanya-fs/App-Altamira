@@ -115,3 +115,18 @@ test('calendario no publica si cambia la titularidad antes de responder',async()
  const {db}=mockListados({},datos=>{datos.get('perfiles/adulto').authUid='nuevo';});
  assert.equal((await listarCalendarioCumpleanos(db,ahora)).some(p=>p.id==='adulto'),false);
 });
+
+test('contrato de adulto firmado por titular habilita ambos listados, salvo retirada o caducidad',async()=>{
+ const perfil={rol:'Jugador',authUid:'uid-adulto',nombre:'Adulto ficticio',consentimientoCumpleanos:true,consentimientoCalendarioCumpleanos:true,celebraContratoAdulto:true};
+ const fecha={authUid:'uid-adulto',fechaNacimiento:'1990-12-28',fechaVerificada:'1990-12-28'};
+ const base={authUid:'uid-adulto',fechaNacimientoVerificada:fecha.fechaNacimiento,estado:'vigente',origen:'contrato_papel_club',firmante:'titular_adulto',registradoPor:'directiva',evidenciaVerificada:true,fechaConsentimiento:'2026-01-01',fechaConfirmacionContrato:'2026-01-01',fechaCaducidad:'2027-01-01'};
+ const {db,datos}=mockListados({'perfiles/adulto':perfil,'fechas_nacimiento_privadas/adulto':fecha,'autorizaciones_cumpleanos_privadas/adulto':{...base,finalidad:'felicitaciones_cumpleanos'},'autorizaciones_calendario_cumpleanos_privadas/adulto':{...base,finalidad:'calendario_cumpleanos'}});
+ assert.equal((await listarCumpleanosVisibles(db,ahora)).some(p=>p.id==='adulto'),true);
+ assert.equal((await listarCalendarioCumpleanos(db,ahora)).some(p=>p.id==='adulto'),true);
+ datos.get('perfiles/adulto').consentimientoCalendarioCumpleanos=false;
+ assert.equal((await listarCalendarioCumpleanos(db,ahora)).some(p=>p.id==='adulto'),false);
+ assert.equal((await listarCumpleanosVisibles(db,ahora)).some(p=>p.id==='adulto'),true);
+ datos.get('perfiles/adulto').consentimientoCalendarioCumpleanos=true;
+ datos.get('autorizaciones_calendario_cumpleanos_privadas/adulto').fechaCaducidad='2026-12-27';
+ assert.equal((await listarCalendarioCumpleanos(db,ahora)).some(p=>p.id==='adulto'),false);
+});
