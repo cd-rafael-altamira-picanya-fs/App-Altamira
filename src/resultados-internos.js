@@ -6,7 +6,18 @@ const normal = v => String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,''
 export const categoriaEscolar = v => {
   const cat=normal(v).replace(/\b(masculino|masculina|femenino|femenina|masc|fem)\b/g,'').trim(); return ({benjamin:'benjamin',benjami:'benjamin',alevin:'alevin',alevi:'alevin'})[cat]||'';
 };
-export const esCompeticionFormativa = (temporada,categoria) => REGLAS_COMPETICION[temporada]?.[categoriaEscolar(categoria)]==='formativa';
+export const temporadaLigaValida = t => /^20\d{2}\/\d{2}$/.test(t||'')&&Number(t.slice(-2))===(Number(t.slice(0,4))+1)%100&&t>='2026/27';
+export function modoCompeticion(temporada,categoria,reglas={}){
+ const cat=categoriaEscolar(categoria);
+ if(!cat)return 'oficial';
+ return REGLAS_COMPETICION[temporada]?.[cat] || (temporadaLigaValida(temporada)&&['formativa','oficial','pendiente'].includes(reglas?.[temporada]?.[cat])?reglas[temporada][cat]:'pendiente');
+}
+export const esCompeticionFormativa = (temporada,categoria,reglas) => modoCompeticion(temporada,categoria,reglas)==='formativa';
+export function validarCambioNormativa(temporada,categoria,modo){
+ const cat=categoriaEscolar(categoria);
+ if(!temporadaLigaValida(temporada)||!cat||!['formativa','oficial','pendiente'].includes(modo)||REGLAS_COMPETICION[temporada]?.[cat])throw Error('Normativa no editable o datos inválidos. La temporada 2026/27 está fijada por la circular vigente.');
+ return {temporada,categoria:cat,modo};
+}
 export function temporadaDeFechaPartido(fecha) {
   const f=String(fecha??'').trim();
   const iso=/^(\d{4})-(\d{1,2})-\d{1,2}(?:$|T)/.exec(f);
@@ -17,7 +28,16 @@ export function temporadaDeFechaPartido(fecha) {
   const inicio=m>=7?y:y-1;
   return inicio+'/'+String(inicio+1).slice(-2);
 }
-export const marcadorEscolarNoPublicado = (p,categoria) => esCompeticionFormativa(temporadaDeFechaPartido(p?.fecha||p?.fechaPartido||p?.fechaHora),p?.categoria||categoria);
+export const temporadaEncuentro=p=>temporadaDeFechaPartido(p?.fecha||p?.fechaPartido||p?.fechaHora||p?.fechaISO);
+export const marcadorEscolarNoPublicado = (p,categoria,reglas) => esCompeticionFormativa(temporadaEncuentro(p),p?.categoria||categoria,reglas);
+export function buscarResultadoInterno(p,filas,categoria,temporada){
+ if(!p||temporadaEncuentro(p)!==temporada||categoriaEscolar(p.categoria||categoria)!==categoriaEscolar(categoria)||!categoriaEscolar(categoria))return null;
+ if(!['jugado','jugados','finalizado','disputado'].includes(normal(p.estado))||p.estadoFederativoEspecial)return null;
+ const n=String(p.jornada??'').match(/^(?:jornada\s+|j\s*)?(\d+)$/i),j=Number(n?.[1]);
+ if(!Number.isSafeInteger(j)||j<1||!normal(p.local)||!normal(p.visitante))return null;
+ const coincidencias=(filas||[]).filter(f=>f.jornada===j&&normal(f.local)===normal(p.local)&&normal(f.visitante)===normal(p.visitante));
+ return coincidencias.length===1?coincidencias[0]:null;
+}
 const equipo = v => typeof v==='string'?v.trim().replace(/\s+/g,' '):'';
 export const claveResultadoInterno = p => [p.jornada,normal(p.local),normal(p.visitante)].join('|');
 export function validarResultadosInternos(filas) {

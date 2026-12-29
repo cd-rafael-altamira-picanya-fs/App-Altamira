@@ -1,4 +1,5 @@
-import {esCompeticionFormativa,categoriaEscolar,fusionarResultadosInternos,validarResultadosInternos} from '../src/resultados-internos.js';
+import {auditarMedallasEscolares} from '../server/auditoria-medallas-escolares.js';
+import {esCompeticionFormativa,categoriaEscolar,fusionarResultadosInternos,validarResultadosInternos,validarCambioNormativa} from '../src/resultados-internos.js';
 import {fotoCalendarioAutorizada} from '../server/calendario-cumpleanos.js';
 import {fotoFichaVerificada} from '../server/foto-ficha-verificada.js';
 import {puedeCompartirCalendario} from '../server/privacidad-cumpleanos.js';
@@ -2154,7 +2155,7 @@ export default async function handler(req, res) {
         nuevas.map(p=>[p.id,p.jugadorId,p.playerKey,p.medallaId,p.temporada,p.motivo,p.codActa||'',p.fechaPartido||'',p.rival||'',p.jornada||'']).sort((a,b)=>a[0].localeCompare(b[0])),
         [...metadatosHitos.entries()].map(([id,v])=>[id,v.datos]).sort((a,b)=>a[0].localeCompare(b[0]))
       ])).digest('hex');
-      const revision={categorias:auditoriaCategorias,progreso:datosProgreso,temporada:temporadaActual,actasDisponibles:actasPremios.length,soloDatosDisponibles:true};
+      const revision={categorias:auditoriaCategorias,progreso:datosProgreso,temporada:temporadaActual,actasDisponibles:actasPremios.length,soloDatosDisponibles:true, ...(!objetivo&&soloPrevisualizar?{auditoriaEscolares:auditarMedallasEscolares(medallasSnap.docs.map(d=>({...d.data(),id:d.id})),actasPremios,temporadaActual,hoyPremios)}:{})};
       if(soloPrevisualizar)return res.status(200).json({ok:true,soloPrevisualizar:true,huella,nuevas:nuevas.length,nuevasGoles,metadatosPendientes:completar.length,revision,propuestas:nuevas.map(({creadoEn,...p})=>p)});
       if(huellaPrevia&&huellaPrevia!==huella)return res.status(409).json({error:'Los méritos han cambiado desde la vista previa. Repite la comprobación antes de conceder premios.'});
       await registrarAuditoriaSeguridad(db, {actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'actualizar_medallas_automaticas',resource:'medallas_jugadores',resourceId:objetivo||'calculo'});
@@ -2555,6 +2556,30 @@ export default async function handler(req, res) {
       return ok?res.status(200).json({ok:true}):res.status(409).json({error:'La solicitud ya existe o no puede cambiarse en ese estado.'});
     }
 
+    // Configuración explícita por temporada: 2026/27 permanece fijada; las siguientes requieren confirmación de Directiva.
+    if(req.query?.tipo==='normativa-liga-interna'){
+      if(!['GET','POST'].includes(req.method))return res.status(405).json({error:'Método no permitido.'});
+      if(!entornoTecnicoPruebas(process.env))return res.status(403).json({error:'Configuración habilitada únicamente en pruebas.'});
+      const escritura=req.method==='POST',user=await authorizeAttendance(req,auth,escritura);
+      if(user.error||(escritura?user.management?.profileId!=='directiva':!await perteneceClubPremios(db,user)))return res.status(403).json({error:'Solo Directiva puede modificar la normativa; consulta reservada a miembros vinculados.'});
+      const ref=db.collection('normativa_liga_interna').doc('temporadas');
+      const proyectar=snap=>({ok:true,reglas:snap.data()?.reglas||{},revision:snap.data()?.revision||0});
+      if(!escritura)return res.status(200).json(proyectar(await ref.get()));
+      let cambio;try{cambio=validarCambioNormativa(req.body?.temporada,req.body?.categoria,req.body?.modo);}catch(e){return res.status(400).json({error:e.message});}
+      if(!Number.isSafeInteger(req.body?.revision)||req.body.revision<0)return res.status(400).json({error:'Actualiza la configuración antes de modificarla.'});
+      const resultado=await db.runTransaction(async tx=>{
+        const anterior=proyectar(await tx.get(ref));
+        if(anterior.revision!==req.body.revision)return null;
+        const {temporada,categoria,modo}=cambio;
+        if(anterior.reglas[temporada]?.[categoria]===modo)return anterior;
+        const reglas={...anterior.reglas,[temporada]:{...anterior.reglas[temporada],[categoria]:modo}},revision=anterior.revision+1;
+        tx.set(ref,{reglas,revision,actualizadoEn:FieldValue.serverTimestamp(),actualizadoPor:user.management.profileId});
+        tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'actualizar_normativa_liga',resource:'normativa_liga_interna',resourceId:temporada+'_'+categoria,createdAt:FieldValue.serverTimestamp()});
+        return {ok:true,reglas,revision};
+      });
+      return resultado?res.status(200).json(resultado):res.status(409).json({error:'La configuración cambió; vuelve a consultar antes de guardar.'});
+    }
+
     // Archivo interno separado de los marcadores y actas FFCV. Solo Firebase aislado de pruebas.
     if(req.query?.tipo==='resultados-internos-liga'){
       if(!['GET','POST'].includes(req.method))return res.status(405).json({error:'Método no permitido.'});
@@ -2562,7 +2587,8 @@ export default async function handler(req, res) {
       const escritura=req.method==='POST',user=await authorizeAttendance(req,auth,escritura);
       if(user.error||(!escritura&&!await perteneceClubPremios(db,user))||(escritura&&!esGestionCompartida(user.management?.profileId)))return res.status(403).json({error:'Acceso reservado a miembros vinculados; solo gestión y entrenadores pueden editar.'});
       const temporada=String(req.query.temporada||''),categoria=categoriaEscolar(req.query.categoria);
-      if(!esCompeticionFormativa(temporada,categoria))return res.status(400).json({error:'No existe una configuración formativa para esta temporada y categoría.'});
+      const reglas=temporada==='2026/27'?{}:((await db.collection('normativa_liga_interna').doc('temporadas').get()).data()?.reglas||{});
+      if(!esCompeticionFormativa(temporada,categoria,reglas))return res.status(400).json({error:'No existe una configuración formativa para esta temporada y categoría.'});
       const id=temporada.replace('/','-')+'_'+categoria,ref=db.collection('resultados_internos_liga').doc(id);
       const proyectar=snap=>({ok:true,revision:snap.data()?.revision||0,registros:snap.exists?validarResultadosInternos(snap.data().registros):[]});
       if(!escritura)return res.status(200).json(proyectar(await ref.get()));

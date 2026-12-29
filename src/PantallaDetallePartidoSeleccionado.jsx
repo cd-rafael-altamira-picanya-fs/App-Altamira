@@ -13,6 +13,8 @@ import { Navigation, ExternalLink, Info, UsersRound, Clock3, Square, CircleDot, 
 
 export default function PantallaDetallePartidoSeleccionado({
   partido,
+  resultadoInterno=null,
+  reglasLiga={},
   fotoGoleador=()=>'',
   esEquipoClub=()=>false,
   partidosCategoria = [],
@@ -166,15 +168,16 @@ export default function PantallaDetallePartidoSeleccionado({
   const eventoCalendario = (()=>{if(!mostrarMapa||!esEquipoClub(equipoLocal)&&!esEquipoClub(equipoVisitante))return null;const fechaHora=partido.fechaHora; if(typeof fechaHora!=='string'||!/(?:Z|[+-]\d{2}:\d{2})$/.test(fechaHora)||!Number.isFinite(Date.parse(fechaHora)))return null;return {id:partido.id||partido.codActa,estado:'pendiente',fechaHora,esVisitante:esEquipoClub(equipoVisitante)&&!esEquipoClub(equipoLocal),rival:esEquipoClub(equipoLocal)?equipoVisitante:equipoLocal,categoria:partido.categoria,pabellon:pabellonTexto||partido.pabellon};})();
   const resultadoRespaldo = respaldoValenta?.resultado;
   const resultadoPropio =
-    esPartidoJugado && marcadorEscolarNoPublicado(partido,partido?.categoria) ? 'No publicado' :
+    esPartidoJugado && marcadorEscolarNoPublicado(partido,partido?.categoria||categoriaActiva,reglasLiga) ? 'No publicado' :
     esPartidoJugado && esMarcadorValidoPartido(partido.resultado)
       ? String(partido.resultado).trim()
       : esPartidoJugado && esMarcadorValidoPartido(resultadoRespaldo)
       ? String(resultadoRespaldo).trim()
       : '';
 
-  const partesMarcador = /^\d+\s*-\s*\d+$/.test(resultadoPropio)
-    ? resultadoPropio.split(/\s*-\s*/)
+  const marcadorVista=resultadoInterno?resultadoInterno.golesLocal+' - '+resultadoInterno.golesVisitante:resultadoPropio;
+  const partesMarcador = /^\d+\s*-\s*\d+$/.test(marcadorVista)
+    ? marcadorVista.split(/\s*-\s*/)
     : null;
 
   const competicionOficial = datosEncuentro.competicion || '';
@@ -239,7 +242,7 @@ export default function PantallaDetallePartidoSeleccionado({
             </div>
             <div className={'premium-marcador-centro'+(resultadoPropio?' premium-marcador-jugado':'')}>
               {partesMarcador ? <div className="premium-marcador-resultado" aria-label={'Resultado '+partesMarcador.join(' a ')}><span>{partesMarcador[0]}</span><span aria-hidden="true">–</span><span>{partesMarcador[1]}</span></div> : <strong>{resultadoPropio || (esPartidoJugado?'Sin marcador':horaPartido || 'Por jugar')}</strong>}
-              <small>{esDescanso?'Descanso':esPartidoJugado?'Final':'Horario'}</small>
+              <small>{resultadoInterno?'Interno · no oficial':esDescanso?'Descanso':esPartidoJugado?'Final':'Horario'}</small>
             </div>
             <div className="premium-marcador-equipo">
               {equipoVisitante ? <><EscudoEquipoDetalle nombreEquipo={equipoVisitante} codigoEquipo={partido?.codEquipoVisitante} escudoCargado={escudoCargado} tamano={68}/><strong>{equipoVisitante}</strong><small>Visitante</small></> : <strong>Descansa</strong>}
@@ -340,7 +343,7 @@ export default function PantallaDetallePartidoSeleccionado({
                 <div style={{textAlign:'center',fontSize:11,fontWeight:700,color:'#cbd5e1',padding:'8px 0 2px',borderTop:'1px solid rgba(147,197,253,.12)'}}>Final{resultadoPropio?' · '+resultadoPropio:''}</div>
                 {cronologia.some(e=>!Number.isFinite(e.orden)) && <div style={{fontSize:10,color:'#cbd5e1',textAlign:'center',marginTop:5}}>Los eventos sin minuto confirmado aparecen al final.</div>}
               </> : <div style={{fontSize:12,color:'#cbd5e1',textAlign:'center'}}>Todavía no hay eventos identificados en el acta.</div>}
-              {partesMarcador && !golesCoincidenMarcadorFfcv(golesVisibles,resultadoPropio) && <div style={{fontSize:11,color:'#fde047',textAlign:'center',marginTop:8}}>Goles pendientes de contrastar con el marcador oficial.</div>}
+              {!resultadoInterno&&partesMarcador && !golesCoincidenMarcadorFfcv(golesVisibles,resultadoPropio) && <div style={{fontSize:11,color:'#fde047',textAlign:'center',marginTop:8}}>Goles pendientes de contrastar con el marcador oficial.</div>}
               {disciplinaConsultada?.estado==='cargando' && <div role="status" style={{fontSize:11,color:'#cbd5e1',textAlign:'center',marginTop:6}}>Consultando el acta oficial…</div>}
               <div style={{fontSize:10,color:'#cbd5e1',textAlign:'center',marginTop:8}}>Eventos identificados en el acta FFCV · mismo minuto: orden no confirmado.</div>
             </section>
@@ -602,7 +605,7 @@ export default function PantallaDetallePartidoSeleccionado({
           )}
 
           {seccionActiva === 'clasificacion' && esPartidoJugado && (
-            <TablaClasificacionFFCV filas={clasificacionCategoria || []} />
+            {marcadorEscolarNoPublicado(partido,partido?.categoria||categoriaActiva,reglasLiga)?<p>Competición formativa: consulta la clasificación interna en Liga. No hay clasificación oficial.</p>:<TablaClasificacionFFCV filas={clasificacionCategoria || []} />}
           )}
 
           {seccionActiva === 'plantillas' && esPartidoJugado && (

@@ -2,7 +2,7 @@ import React,{useEffect,useState} from 'react';
 import {auth} from '../firebase.js';
 import {leerResultadosInternos,tablaResultadosInternos,claveResultadoInterno} from '../resultados-internos.js';
 const serializar=p=>[p.jornada,p.local,p.visitante,p.golesLocal,p.golesVisitante].join(';');
-export default function ResultadosInternosLiga({temporada,categoria,puedeEditar,busqueda='',partidos=[]}){
+export default function ResultadosInternosLiga({temporada,categoria,puedeEditar,busqueda='',partidos=[],onDatos=()=>{}}){
  const [datos,setDatos]=useState(null),[texto,setTexto]=useState(''),[mensaje,setMensaje]=useState(''),[ocupado,setOcupado]=useState(false),[previa,setPrevia]=useState(null);
  const endpoint='/api/historial-jugadores?'+new URLSearchParams({tipo:'resultados-internos-liga',temporada,categoria});
  async function consultar(opciones={}){
@@ -13,19 +13,19 @@ export default function ResultadosInternosLiga({temporada,categoria,puedeEditar,
   return d;
  }
  useEffect(()=>{let vivo=true;setDatos(null);setTexto('');setPrevia(null);setMensaje('');
-  consultar().then(d=>{if(vivo)setDatos(d)}).catch(e=>{if(vivo)setMensaje(e.message)});
+  consultar().then(d=>{if(vivo){setDatos(d);onDatos(d)}}).catch(e=>{if(vivo)setMensaje(e.message)});
   return()=>{vivo=false};
  },[temporada,categoria]);
  const filas=datos?.registros||[],tabla=tablaResultadosInternos(filas);
  const filtrar=n=>String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(String(busqueda||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase());
- async function recargar(){setOcupado(true);setMensaje('');try{setDatos(await consultar());setPrevia(null)}catch(e){setMensaje(e.message)}finally{setOcupado(false)}}
+ async function recargar(){setOcupado(true);setMensaje('');try{const d=await consultar();setDatos(d);onDatos(d);setPrevia(null)}catch(e){setMensaje(e.message)}finally{setOcupado(false)}}
  function revisar(){setMensaje('');try{
    const p=leerResultadosInternos(texto);setPrevia(p);
  }catch(e){setPrevia(null);setMensaje(e.message)}}
  async function guardar(){
    if(!datos||!previa||ocupado)return;
    setOcupado(true);setMensaje('');
-   try{const d=await consultar({method:'POST',body:JSON.stringify({resultados:previa,revision:datos.revision})});setDatos(d);setTexto('');setPrevia(null);setMensaje('Resultados internos guardados. Las actas FFCV no se han modificado.');}
+   try{const d=await consultar({method:'POST',body:JSON.stringify({resultados:previa,revision:datos.revision})});setDatos(d);onDatos(d);setTexto('');setPrevia(null);setMensaje('Resultados internos guardados. Las actas FFCV no se han modificado.');}
    catch(e){setMensaje(e.message)}finally{setOcupado(false)}
  }
  return <section className="card" style={{padding:14,display:'grid',gap:12,minWidth:0}}>
