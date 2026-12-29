@@ -1,3 +1,4 @@
+import {marcadorEscolarNoPublicado} from './resultados-internos.js';
 import { createPortal } from 'react-dom';
 import ProximoDesplazamiento from './components/ProximoDesplazamiento.jsx';
 import AnadirCalendario from './components/AnadirCalendario.jsx';
@@ -165,6 +166,7 @@ export default function PantallaDetallePartidoSeleccionado({
   const eventoCalendario = (()=>{if(!mostrarMapa||!esEquipoClub(equipoLocal)&&!esEquipoClub(equipoVisitante))return null;const fechaHora=partido.fechaHora; if(typeof fechaHora!=='string'||!/(?:Z|[+-]\d{2}:\d{2})$/.test(fechaHora)||!Number.isFinite(Date.parse(fechaHora)))return null;return {id:partido.id||partido.codActa,estado:'pendiente',fechaHora,esVisitante:esEquipoClub(equipoVisitante)&&!esEquipoClub(equipoLocal),rival:esEquipoClub(equipoLocal)?equipoVisitante:equipoLocal,categoria:partido.categoria,pabellon:pabellonTexto||partido.pabellon};})();
   const resultadoRespaldo = respaldoValenta?.resultado;
   const resultadoPropio =
+    esPartidoJugado && marcadorEscolarNoPublicado(partido,partido?.categoria) ? 'No publicado' :
     esPartidoJugado && esMarcadorValidoPartido(partido.resultado)
       ? String(partido.resultado).trim()
       : esPartidoJugado && esMarcadorValidoPartido(resultadoRespaldo)

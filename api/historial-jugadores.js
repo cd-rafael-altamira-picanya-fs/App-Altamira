@@ -1,3 +1,4 @@
+import {esCompeticionFormativa,categoriaEscolar,fusionarResultadosInternos,validarResultadosInternos} from '../src/resultados-internos.js';
 import {fotoCalendarioAutorizada} from '../server/calendario-cumpleanos.js';
 import {fotoFichaVerificada} from '../server/foto-ficha-verificada.js';
 import {puedeCompartirCalendario} from '../server/privacidad-cumpleanos.js';
@@ -2552,6 +2553,35 @@ export default async function handler(req, res) {
         return true;
       });
       return ok?res.status(200).json({ok:true}):res.status(409).json({error:'La solicitud ya existe o no puede cambiarse en ese estado.'});
+    }
+
+    // Archivo interno separado de los marcadores y actas FFCV. Solo Firebase aislado de pruebas.
+    if(req.query?.tipo==='resultados-internos-liga'){
+      if(!['GET','POST'].includes(req.method))return res.status(405).json({error:'Método no permitido.'});
+      if(!entornoTecnicoPruebas(process.env))return res.status(403).json({error:'Archivo interno disponible únicamente en el entorno aislado de pruebas.'});
+      const escritura=req.method==='POST',user=await authorizeAttendance(req,auth,escritura);
+      if(user.error||(!escritura&&!await perteneceClubPremios(db,user))||(escritura&&!esGestionCompartida(user.management?.profileId)))return res.status(403).json({error:'Acceso reservado a miembros vinculados; solo gestión y entrenadores pueden editar.'});
+      const temporada=String(req.query.temporada||''),categoria=categoriaEscolar(req.query.categoria);
+      if(!esCompeticionFormativa(temporada,categoria))return res.status(400).json({error:'No existe una configuración formativa para esta temporada y categoría.'});
+      const id=temporada.replace('/','-')+'_'+categoria,ref=db.collection('resultados_internos_liga').doc(id);
+      const proyectar=snap=>({ok:true,revision:snap.data()?.revision||0,registros:snap.exists?validarResultadosInternos(snap.data().registros):[]});
+      if(!escritura)return res.status(200).json(proyectar(await ref.get()));
+      let nuevos;
+      try{nuevos=validarResultadosInternos(req.body?.resultados);}catch(e){return res.status(400).json({error:e.message});}
+      if(!Number.isSafeInteger(req.body?.revision)||req.body.revision<0)return res.status(400).json({error:'Revisión inválida. Actualiza el archivo.'});
+      const resultado=await db.runTransaction(async tx=>{
+        const anterior=proyectar(await tx.get(ref));
+        if(anterior.revision!==req.body.revision)return {conflicto:true};
+        let registros;try{registros=fusionarResultadosInternos(anterior.registros,nuevos)}catch(e){return {error:e.message};}
+        if(JSON.stringify(registros)===JSON.stringify(anterior.registros))return anterior;
+        const revision=anterior.revision+1;
+        tx.set(ref,{temporada,categoria,registros,revision,actualizadoEn:FieldValue.serverTimestamp(),actualizadoPor:user.management.profileId});
+        tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'guardar_resultados_internos',resource:'resultados_internos_liga',resourceId:id,createdAt:FieldValue.serverTimestamp()});
+        return {ok:true,revision,registros};
+      });
+      if(resultado.conflicto)return res.status(409).json({error:'Otro responsable ha actualizado los resultados. Consulta de nuevo antes de guardar.'});
+      if(resultado.error)return res.status(400).json({error:resultado.error});
+      return res.status(200).json(resultado);
     }
 
     // Archivo histórico de evidencias de acta. Sin lecturas periódicas ni escrituras automáticas.

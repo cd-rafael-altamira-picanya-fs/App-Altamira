@@ -1,3 +1,4 @@
+import {marcadorEscolarNoPublicado} from './resultados-internos.js';
 import { golesCoincidenMarcadorFfcv, golPropiaPuerta, conservarTarjetasActa } from './actas-ffcv.js';
 import { EQUIPOS_PREMIOS_2026 } from './premios-colectivos.js';
 
@@ -8,7 +9,7 @@ const jugado = p => ['jugado','jugados','finalizado','disputado'].includes(Strin
 // Una sola versión del acta por partido. No completar goles dudosos con una copia antigua.
 // null indica información pendiente, y dos listas vacías representan un 0-0 validado.
 export function golesParaEstadisticas(p) {
-  if (!jugado(p) || p.goleadoresContrastadosFfcv === false ||
+  if (marcadorEscolarNoPublicado(p,p?.categoria) || !jugado(p) || p.goleadoresContrastadosFfcv === false ||
       (p.actaMarcadorConsultado && marcador(p.actaMarcadorConsultado) !== marcador(p.resultado))) return null;
   const listas = {};
   for (const lado of ['local','visitante']) {
