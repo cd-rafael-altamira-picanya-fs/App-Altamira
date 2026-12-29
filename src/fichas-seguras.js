@@ -17,3 +17,16 @@ export async function consultarFichasSeguras({usuario,perfilId='',signal,fetchIm
   if(cuerpo.alcance==='propio'&&cuerpo.plantilla.length!==0)throw new Error('Respuesta de fichas no válida.');
   return {alcance:cuerpo.alcance,plantilla:cuerpo.plantilla,perfiles:cuerpo.perfiles};
 }
+
+export async function editarFichaPersonalSegura({usuario,datos,fetchImpl=fetch}){
+  if(!usuario?.uid||usuario.emailVerified!==true)throw new Error('Necesitas una cuenta verificada.');
+  const token=await usuario.getIdToken();
+  const res=await fetchImpl('/api/historial-jugadores',{
+    method:'POST',credentials:'same-origin',cache:'no-store',
+    headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+    body:JSON.stringify({action:'editar-ficha-personal-segura',perfilId:datos.perfilId,nombre:datos.nombre,telefono:datos.telefono,nombreAnterior:datos.nombreAnterior,telefonoAnterior:datos.telefonoAnterior})
+  });
+  const cuerpo=await res.json().catch(()=>({}));
+  if(!res.ok||cuerpo.ok!==true||cuerpo.id!==datos.perfilId||!['guardada','sin_cambios'].includes(cuerpo.estado)||typeof cuerpo.nombre!=='string'||typeof cuerpo.telefono!=='string')throw new Error(cuerpo.error||'El servidor no ha confirmado la edición.');
+  return cuerpo;
+}

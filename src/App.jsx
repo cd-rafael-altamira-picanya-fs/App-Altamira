@@ -1,5 +1,5 @@
 import {claveLecturaAvisos, avisosDeAlcance, consultarAvisosSeguros, escribirAvisoSeguro} from './avisos-seguros.js';
-import {fichasDeAlcance, consultarFichasSeguras} from './fichas-seguras.js';
+import {fichasDeAlcance, consultarFichasSeguras, editarFichaPersonalSegura} from './fichas-seguras.js';
 import ResultadosInternosLiga from './components/ResultadosInternosLiga.jsx';
 import NormativaLiga,{leerLigaInterna} from './components/NormativaLiga.jsx';
 import {esCompeticionFormativa,marcadorEscolarNoPublicado,modoCompeticion,temporadaEncuentro,categoriaEscolar,buscarResultadoInterno} from './resultados-internos.js';
@@ -7968,6 +7968,8 @@ export default function App() {
   const [pinLoginInput, setPinLoginInput] = useState('');
   const [modoRegistroJugador, setModoRegistroJugador] = useState(ABRIR_REGISTRO_AISLADO);
   const [guardandoAltaJugador,setGuardandoAltaJugador]=useState(false);
+  const [guardandoFichaPersonal,setGuardandoFichaPersonal]=useState(false);
+  const guardandoFichaPersonalRef=useRef(false);
   const [formFechaNacimiento, setFormFechaNacimiento] = useState('');
   const consultaNacimientoRef = useRef(0);
   const perfilNacimientoRef = useRef('');
@@ -10363,7 +10365,25 @@ export default function App() {
       return;
     }
 
-    if(REGISTRO_AISLADO_ACTIVO)return mostrarAlerta('La edición de fichas todavía está protegida durante la migración segura. No se han guardado cambios.');
+    if(REGISTRO_AISLADO_ACTIVO){
+      const usuario=auth.currentUser, revision=revisionSesionRef.current, ficha=perfil;
+      if(!usuario?.emailVerified||!ficha?.id||ficha.authUid!==usuario.uid||ficha.rol!=='Jugador'||ficha.gestionProfileId)return mostrarAlerta('Inicia sesión con la cuenta verificada de esta ficha.');
+      if(guardandoFichaPersonalRef.current)return;
+      const nombre=formNombre.trim().replace(/\s+/g,' '),telefono=limpiarTelefono(formTelefono);
+      if(nombre.length<2||nombre.length>120||!/^\+?\d{6,20}$/.test(telefono))return mostrarAlerta('Comprueba el nombre y el teléfono de contacto.');
+      guardandoFichaPersonalRef.current=true;setGuardandoFichaPersonal(true);
+      const vigente=()=>auth.currentUser?.uid===usuario.uid&&revisionSesionRef.current===revision&&!cierreEnCursoRef.current;
+      try{
+        const resultado=await editarFichaPersonalSegura({usuario,datos:{perfilId:ficha.id,nombre,telefono,nombreAnterior:String(ficha.nombre||''),telefonoAnterior:String(ficha.telefono||'')}});
+        if(!vigente())return;
+        setPerfil(actual=>actual?.id===ficha.id&&actual.authUid===usuario.uid?{...actual,nombre:resultado.nombre,telefono:resultado.telefono}:actual);
+        setForzarOnboarding(false);
+        void cargarFichasSeguras();
+        mostrarAlerta('Datos de contacto guardados en Firebase de pruebas.');
+      }catch(error){if(vigente())mostrarAlerta(error.message||'No se confirmó el guardado.');}
+      finally{guardandoFichaPersonalRef.current=false;setGuardandoFichaPersonal(false);}
+      return;
+    }
     const nombreLimpio = formNombre.trim();
     const correoLimpio = formCorreo.trim().toLowerCase();
     const esEspecial = esRolSinDorsal(formRol);
@@ -12742,6 +12762,24 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
               <KeyRound size={19} /> {editandoEspecial ? `Editar Perfil (${formRol})` : 'Completa tu Perfil de Jugador'}
             </div>
 
+            {REGISTRO_AISLADO_ACTIVO ? (
+              <>
+                <p style={{color:'#f4d36a'}}>Datos de contacto de tu ficha de pruebas. Los cambios de equipo, dorsal, foto y contraseña no se realizan desde este formulario.</p>
+                <div className="field-group">
+                  <label className="field-label" htmlFor="ficha-segura-nombre">Nombre *</label>
+                  <input id="ficha-segura-nombre" className="field-input" value={formNombre} maxLength={120} readOnly={Boolean(perfil.categoria||perfil.dorsal)} onChange={e=>setFormNombre(e.target.value)} required />
+                </div>
+                <div className="field-group">
+                  <label className="field-label" htmlFor="ficha-segura-correo">Correo verificado</label>
+                  <input id="ficha-segura-correo" className="field-input" value={perfil.correo||''} readOnly />
+                </div>
+                <div className="field-group">
+                  <label className="field-label" htmlFor="ficha-segura-telefono">Teléfono de contacto *</label>
+                  <input id="ficha-segura-telefono" className="field-input" type="tel" value={formTelefono} onChange={e=>setFormTelefono(e.target.value)} required />
+                </div>
+                <button type="submit" className="btn-primary" disabled={guardandoFichaPersonal||perfil.rol!=='Jugador'||Boolean(perfil.gestionProfileId)}>{guardandoFichaPersonal?'Guardando…':'Guardar datos de contacto'}</button>
+              </>
+            ) : <>
             <div className="avatar-upload-box">
               <AvatarCircular
                 src={formFoto}
@@ -12869,6 +12907,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
             </div>
 
             <button type="submit" className="btn-primary" disabled={guardandoFechaNacimiento} style={{border:'2px solid #CAAA35'}}>{guardandoFechaNacimiento ? 'Guardando…' : 'Guardar y Entrar a la App'}</button>
+            </>}
 {forzarOnboarding && (sinDorsalUsuarioActual || perfilJugadorCompleto(perfil)) && <button type="button" className="btn-rsvp" onClick={()=>{setFormPinNuevo('');setFormPinConfirm('');setForzarOnboarding(false);}}>← Volver sin guardar</button>}
           </form>
         <footer style={{margin:'24px auto 16px',padding:'18px 12px',maxWidth:480,textAlign:'center',borderTop:'1px solid #caaa35',color:'#f4d36a'}}><div style={{fontSize:12,color:'#ffffff'}}>© 2026 · App Altamira</div><div style={{fontWeight:800,fontSize:15,marginTop:8}}>Desarrollada por @Dagakol</div><p style={{fontSize:12,color:'#ffffff',margin:'8px 0'}}>¿Quieres una aplicación para tu negocio o proyecto?</p><a href="https://wa.me/34610304636?text=Hola%20David%2C%20he%20visto%20la%20app%20de%20Altamira%20y%20estoy%20interesado%2Fa%20en%20crear%20una%20aplicaci%C3%B3n%20para%20mi%20empresa%2C%20negocio%2C%20club%20o%20proyecto.%20%C2%BFPodr%C3%ADas%20informarme%3F" target="_blank" rel="noopener noreferrer" aria-label="Solicita información por WhatsApp a @Dagakol" style={{display:'inline-block',border:'1px solid #f4d36a',borderRadius:10,padding:'8px 14px',color:'#f4d36a',background:'#10234d',fontSize:13,textDecoration:'none'}}>💬 Solicita información</a></footer>

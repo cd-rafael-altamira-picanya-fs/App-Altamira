@@ -30,6 +30,7 @@ import { consentimientoMentoriaVigente } from './_mentoria-consentimiento.mjs';
 import { solicitudMutacionPermitida, protegerRespuestaApi, codigoErrorSeguro } from '../server/proteccion-api.js';
 import { prepararEscrituraAviso, guardarAvisoSeguro } from '../server/escrituras-avisos-club.js';
 import { leerFichasClub } from '../server/lecturas-fichas-club.js';
+import { prepararEdicionFicha, guardarEdicionFicha } from '../server/edicion-ficha-personal.js';
 import { alcanceLecturaAvisos, proyectarAvisosClub } from '../server/lecturas-avisos-club.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { readManagementCookie } from '../server/management-session.js';
@@ -429,6 +430,20 @@ export default async function handler(req, res) {
       await db.runTransaction(async tx=>{if(!(await tx.get(ref)).exists)tx.create(ref,{uid:user.uid,tipo,mensaje:mensaje.trim(),fecha:FieldValue.serverTimestamp()});});
       return res.status(200).json({ok:true});
     }
+    // Edición de datos de contacto de la ficha propia: solo en el piloto aislado.
+    if(req.method==='POST'&&req.body?.action==='editar-ficha-personal-segura'){
+      if(!proyectoAltaPruebas(process.env))return res.status(403).json({error:'Edición reservada al Firebase aislado.'});
+      const user=await authorizeAttendance(req,auth);
+      const op=prepararEdicionFicha(user,req.body);
+      if(op.error)return res.status(op.error==='permiso'?403:400).json({error:op.error==='permiso'?'Acceso reservado a tu ficha de jugador.':'Comprueba los datos de contacto.'});
+      const resultado=await guardarEdicionFicha(db,op,()=>FieldValue.serverTimestamp());
+      if(resultado.estado==='denegado')return res.status(403).json({error:'No puedes modificar esta ficha.'});
+      if(resultado.estado==='nombre_protegido')return res.status(409).json({error:'El nombre de una ficha deportiva vinculada debe corregirlo Directiva.'});
+      if(resultado.estado==='nombre_duplicado')return res.status(409).json({error:'Ya existe una ficha con ese nombre en tu cuenta o se alcanzó el límite.'});
+      if(resultado.estado==='conflicto')return res.status(409).json({error:'La ficha ha cambiado. Vuelve a abrirla antes de guardar.'});
+      return res.status(200).json({ok:true,id:op.id,...resultado});
+    }
+
     // Escrituras piloto de Noticias sin activar correos ni modificar producción.
     if (req.method==='POST' && req.body?.action==='guardar-aviso-club-seguro') {
       if (!proyectoAltaPruebas(process.env)) return res.status(403).json({error:'Escritura reservada al Firebase aislado.'});
