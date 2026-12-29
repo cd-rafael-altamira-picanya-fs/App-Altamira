@@ -42,3 +42,15 @@ export function edadEnCumpleanos(nacimiento,ahora=new Date()){
  if(!esCumpleanosAltamira(nacimiento,ahora))return null;
  return Number(fechaLocalAltamira(ahora).slice(0,4))-Number(normalizarNacimiento(nacimiento).slice(0,4));
 }
+
+// Proyección de fechas públicas mes-día sobre un calendario concreto.
+export function cumpleanosDelMes(lista,ano,mes){
+ if(!Number.isInteger(ano)||ano<1||ano>9999||!Number.isInteger(mes)||mes<1||mes>12||!Array.isArray(lista))return [];
+ const bisiesto=ano%4===0&&(ano%100!==0||ano%400===0);
+ const maximo=[31,29,31,30,31,30,31,31,30,31,30,31][mes-1];
+ return lista.flatMap(p=>{
+  const m=/^(\d{2})-(\d{2})$/.exec(p?.mesDia||'');
+  if(!m||Number(m[1])!==mes||Number(m[2])<1||Number(m[2])>maximo)return [];
+  return [{...p,dia:mes===2&&Number(m[2])===29&&!bisiesto?28:Number(m[2])}];
+ }).sort((a,b)=>a.dia-b.dia||String(a.nombre||'').localeCompare(String(b.nombre||''),'es'));
+}

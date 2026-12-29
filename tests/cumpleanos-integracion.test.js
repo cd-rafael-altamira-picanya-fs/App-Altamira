@@ -106,3 +106,12 @@ test('calendario no publica menores sin permiso familiar específico',async()=>{
  const {db}=mockListados({'fechas_nacimiento_privadas/adulto':{authUid:'uid-adulto',fechaNacimiento:'2015-12-28'}});
  assert.equal((await listarCalendarioCumpleanos(db,ahora)).some(p=>p.id==='adulto'),false);
 });
+
+test('calendario omite cambios de consentimiento concurrentes',async()=>{
+ const {db}=mockListados({},datos=>{datos.get('perfiles/adulto').consentimientoCalendarioCumpleanos=false;});
+ assert.equal((await listarCalendarioCumpleanos(db,ahora)).some(p=>p.id==='adulto'),false);
+});
+test('calendario no publica si cambia la titularidad antes de responder',async()=>{
+ const {db}=mockListados({},datos=>{datos.get('perfiles/adulto').authUid='nuevo';});
+ assert.equal((await listarCalendarioCumpleanos(db,ahora)).some(p=>p.id==='adulto'),false);
+});

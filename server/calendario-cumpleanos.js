@@ -9,7 +9,19 @@ export async function listarCalendarioCumpleanos(db,ahora=new Date()){
  const snap=await db.collection('perfiles').where('consentimientoCalendarioCumpleanos','==',true).limit(200).get();
  const refs=snap.docs.filter(d=>d.data().rol==='Jugador'&&d.data().authUid&&d.data().consentimientoCumpleanos===true);
  const fechas=refs.length?await db.getAll(...refs.map(d=>db.collection('fechas_nacimiento_privadas').doc(d.id))):[];
- const lista=(await Promise.all(refs.map(async(d,i)=>{const p=d.data(),f=fechas[i].data();if(!f||f.authUid!==p.authUid)return null;const permiso=adulto(f.fechaNacimiento)?null:await leerAutorizacionCumpleanos(db,d.id,ref=>ref.get(),true);return puedeCompartirCalendario(p,f,ahora,permiso)?{id:d.id,nombre:String(p.nombre||'Jugador'),categoria:String(p.categoria||''),mesDia:f.fechaNacimiento.slice(5)}:null;}))).filter(Boolean);
+ const lista=(await Promise.all(refs.map(async(d,i)=>{
+  const p=d.data(),f=fechas[i].data();
+  if(!f||f.authUid!==p.authUid||!nacimientoValido(f.fechaNacimiento,ahora))return null;
+  // Revalidar la titularidad, fecha y autorizaciones al preparar la respuesta.
+  // La consulta inicial solo identifica candidatos; no acredita el permiso vigente.
+  return db.runTransaction(async tx=>{
+   const actual=(await tx.get(db.collection('perfiles').doc(d.id))).data();
+   const privada=(await tx.get(db.collection('fechas_nacimiento_privadas').doc(d.id))).data();
+   if(actual?.rol!=='Jugador'||actual.authUid!==p.authUid||privada?.authUid!==p.authUid)return null;
+   const permiso=adulto(privada.fechaNacimiento)?null:await leerAutorizacionCumpleanos(db,d.id,r=>tx.get(r),true);
+   return puedeCompartirCalendario(actual,privada,ahora,permiso)?{id:d.id,nombre:String(actual.nombre||'Jugador'),categoria:String(actual.categoria||''),mesDia:privada.fechaNacimiento.slice(5)}:null;
+  });
+ }))).filter(Boolean);
  const gestion=[['directiva','José Lázaro López','Directiva'],['dani','Dani Lázaro','Entrenador'],['sergio','Sergio Lázaro','Entrenador']];
  const privadas=await db.getAll(...gestion.map(([id])=>db.collection('gestion_seguridad').doc('nacimiento_'+id)));
  gestion.forEach(([id,nombre,categoria],i)=>{const f=privadas[i].data();if(f?.consentimientoCalendarioCumpleanos===true&&f.consentimientoCumpleanos===true&&adulto(f.fechaNacimiento))lista.push({id:'gestion:'+id,nombre,categoria,mesDia:f.fechaNacimiento.slice(5)});});

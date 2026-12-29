@@ -12,3 +12,6 @@ test('claves distintas',()=>assert.notEqual(claveFelicitacionAltamira('a',ahora)
 for(const [c,e] of [[{},'visible'],[{mensaje:'Hola'},'pendiente_moderacion'],[{mensaje:' '},null],[{mensaje:'x'.repeat(281)},null],[{destinatario:'a'},null],[{destinatario:'a/b'},null],[{reaccion:'x'},null]])test('envío '+JSON.stringify(c),()=>assert.equal(prepararFelicitacion({emisor:'a',destinatario:'b',...c},ahora)?.estado??null,e));
 const p={authUid:'a',consentimientoCumpleanos:true};const f={authUid:'a',fechaNacimiento:'1990-12-28'};
 for(const [pp,ff,e] of [[p,f,true],[p,{...f,authUid:'b'},false],[p,{...f,fechaNacimiento:'2010-12-28'},false],[{...p,consentimientoCumpleanos:false},f,false],[p,null,false]])test('privacidad '+JSON.stringify([pp,ff]),()=>assert.equal(puedeCompartirCumpleanos(pp,ff,ahora),e));
+
+import {cumpleanosDelMes} from '../src/utils/cumpleanosAltamira.js';
+test('calendario filtra el mes y evita fechas inválidas',()=>{const l=[{id:'a',mesDia:'01-03'},{id:'b',mesDia:'02-29'},{id:'c',mesDia:'02-30'},{id:'d',mesDia:'02-01'}];assert.deepEqual(cumpleanosDelMes(l,2027,2).map(p=>[p.id,p.dia]),[['d',1],['b',28]]);assert.deepEqual(cumpleanosDelMes(l,2028,2).map(p=>p.dia),[1,29]);assert.deepEqual(cumpleanosDelMes(l,2027,1).map(p=>p.id),['a']);});
