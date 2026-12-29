@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {candidatoContrato,motivoContratoCelebra,auditarContratosCelebra,registrarContratosCelebra,listarContratosCelebra,prepararContratoAlta,guardarContratoCelebra,consultarContratoAlta} from '../server/contratos-cumpleanos.js';
+import {candidatoContrato,motivoContratoCelebra,motivoCalendarioCelebra,auditarContratosCelebra,registrarContratosCelebra,listarContratosCelebra,prepararContratoAlta,guardarContratoCelebra,consultarContratoAlta} from '../server/contratos-cumpleanos.js';
 import {leerAutorizacionCumpleanos} from '../server/leer-autorizacion-cumpleanos.js';
 import {puedeCompartirCumpleanos,puedeCompartirCalendario} from '../server/privacidad-cumpleanos.js';
 const ahora=new Date('2026-12-29T12:00:00Z'),g={profileId:'directiva',sessionVersion:3},p={rol:'Jugador',authUid:'uid1',nombre:'Prueba',categoria:'Alevín'},f={authUid:'uid1',fechaNacimiento:'2015-04-02'};
@@ -117,4 +117,21 @@ test('adulto con contrato firmado personalmente: alta conjunta, retirada y caduc
  assert.equal(puedeCompartirCalendario({...perfil,consentimientoCalendarioCumpleanos:false},priv,ahora,cal),false);
  assert.equal(puedeCompartirCalendario(perfil,priv,new Date('2027-07-01T10:00:00Z'),cal),false);
  assert.equal(puedeCompartirCumpleanos(perfil,priv,ahora,{...auth,firmante:'representante_legal'}),false);
+});
+
+
+test('diagnóstico individual diferencia fecha, permiso y visibilidad sin exponer fechas privadas',async()=>{
+ const {db,m}=fixture();
+ const r=await auditarContratosCelebra(db,g,ahora);
+ assert.deepEqual(r.estadoCalendario.find(x=>x.nombre==='Prueba'),{nombre:'Prueba',categoria:'Alevín',motivo:'permisoPendiente'});
+ assert.equal(r.estadoCalendario.find(x=>x.categoria==='Directiva').motivo,'sinFecha');
+ assert.equal(motivoCalendarioCelebra(p,{...f,authUid:'otra'},null,null,ahora),'identidadNoCoincide');
+ assert.equal(motivoCalendarioCelebra({...p,consentimientoCalendarioCumpleanos:false},f,null,null,ahora),'privadosORevocados');
+ assert.equal(motivoCalendarioCelebra(p,f,{fechaCaducidad:'2026-01-01'},null,ahora),'permisoCaducado');
+ assert.equal(motivoCalendarioCelebra(p,{...f,fechaNacimiento:'1990-04-02'},null,null,ahora),'preferenciaPendiente');
+ assert.ok(await registrarContratosCelebra(db,{gestion:g,seleccion:r.candidatos,confirmacion:true,fechaCaducidad:'2027-06-30'},ahora));
+ const nuevo=await auditarContratosCelebra(db,g,ahora);
+ assert.equal(nuevo.estadoCalendario.find(x=>x.nombre==='Prueba').motivo,'visible');
+ assert.ok(nuevo.estadoCalendario.every(x=>Object.keys(x).sort().join(',')==='categoria,motivo,nombre'));
+ assert.equal(await auditarContratosCelebra(db,{...g,sessionVersion:0},ahora),null);
 });

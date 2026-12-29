@@ -1,5 +1,7 @@
 import {createHash} from 'node:crypto';
-import {fechaMadrid,fechaIsoValida,nacimientoValido} from '../src/fecha-altamira.js';
+import {fechaMadrid,fechaIsoValida,nacimientoValido,edadNacimiento} from '../src/fecha-altamira.js';
+import {puedeCompartirCalendario} from './privacidad-cumpleanos.js';
+import {leerAutorizacionCumpleanos} from './leer-autorizacion-cumpleanos.js';
 export const coleccionesCelebra=['autorizaciones_cumpleanos_privadas','autorizaciones_calendario_cumpleanos_privadas'];
 const idValido=id=>typeof id==='string'&&id.length>0&&id.length<=180&&id!=='.'&&id!=='..'&&!/[\\/\x00-\x1f]/.test(id);
 const huella=(id,p,d)=>createHash('sha256').update(JSON.stringify([id,p.authUid,d.fechaNacimiento,p.nombre,p.categoria])).digest('hex');
@@ -28,21 +30,43 @@ export function motivoContratoCelebra(p,d,permisos,ahora=new Date()){
  if(edad>=18&&p.consentimientoCumpleanos===true&&p.consentimientoCalendarioCumpleanos===true&&!p.celebraContratoAdulto)return 'adultos';
  return 'permisosExistentes';
 }
+export function motivoCalendarioCelebra(p,f,bruto,verificado,ahora=new Date()){
+ if(!p?.authUid)return 'sinCuenta';
+ if(!f?.fechaNacimiento)return 'sinFecha';
+ if(f.authUid!==p.authUid)return 'identidadNoCoincide';
+ if(!nacimientoValido(f.fechaNacimiento,ahora))return 'fechaInvalida';
+ if(puedeCompartirCalendario(p,f,ahora,verificado))return 'visible';
+ if(p.consentimientoCumpleanos===false||p.consentimientoCalendarioCumpleanos===false||bruto?.estado==='revocado')return 'privadosORevocados';
+ if(edadNacimiento(f.fechaNacimiento,ahora)>=18&&p.celebraContratoAdulto!==true&&p.celebraContratoFamiliar!==true)return 'preferenciaPendiente';
+ if(bruto?.fechaCaducidad&&bruto.fechaCaducidad<fechaMadrid(ahora))return 'permisoCaducado';
+ if(!bruto)return 'permisoPendiente';
+ if(!verificado||!puedeCompartirCalendario({...p,consentimientoCumpleanos:true,consentimientoCalendarioCumpleanos:true},f,ahora,verificado))return 'permisoNoVerificado';
+ return 'preferenciaPendiente';
+}
 export async function auditarContratosCelebra(db,gestion,ahora=new Date()){
- if(!credencialValida(gestion,(await db.collection('gestion_seguridad').doc('perfiles').get()).data()))return null;
+ const config=(await db.collection('gestion_seguridad').doc('perfiles').get()).data();
+ if(!credencialValida(gestion,config))return null;
  const s=await db.collection('perfiles').where('rol','==','Jugador').limit(201).get();
  if(s.size>200)return null;
  const motivos={sinCuenta:0,sinFecha:0,identidadNoCoincide:0,fechaInvalida:0,adultos:0,privadosORevocados:0,permisosExistentes:0,elegibles:0,fichaInvalida:0};
- const lista=await Promise.all(s.docs.map(async x=>{
-  const p=x.data();
-  if(!idValido(x.id)){motivos.fichaInvalida++;return null;}
-  if(!p.authUid){motivos.sinCuenta++;return null;}
+ const filas=await Promise.all(s.docs.map(async x=>{
+  const p=x.data(),info={nombre:String(p.nombre||'Jugador'),categoria:String(p.categoria||'')};
+  if(!idValido(x.id)){motivos.fichaInvalida++;return {estado:{...info,motivo:'fichaInvalida'}};}
+  if(!p.authUid){motivos.sinCuenta++;return {estado:{...info,motivo:'sinCuenta'}};}
   const [d,...a]=await Promise.all([db.collection('fechas_nacimiento_privadas').doc(x.id).get(),...coleccionesCelebra.map(c=>db.collection(c).doc(x.id).get())]);
   const f=d.data(),permisos=a.map(x=>x.data()),motivo=motivoContratoCelebra(p,f,permisos,ahora);
   motivos[motivo]++;
-  return motivo==='elegibles'?{id:x.id,nombre:String(p.nombre||'Jugador'),categoria:String(p.categoria||''),fechaNacimiento:f.fechaNacimiento,huella:huella(x.id,p,f),renovacion:permisos.every(Boolean)}:null;
+  const verificado=permisos[1]&&!puedeCompartirCalendario(p,f,ahora)?await leerAutorizacionCumpleanos(db,x.id,undefined,true):null;
+  return {estado:{...info,motivo:motivoCalendarioCelebra(p,f,permisos[1],verificado,ahora)},candidato:motivo==='elegibles'?{id:x.id,...info,fechaNacimiento:f.fechaNacimiento,huella:huella(x.id,p,f),renovacion:permisos.every(Boolean)}:null};
  }));
- return {candidatos:lista.filter(Boolean).sort((a,b)=>a.categoria.localeCompare(b.categoria,'es')||a.nombre.localeCompare(b.nombre,'es')),diagnostico:{total:s.size,...motivos}};
+ const gestionPerfiles=[['directiva','José Lázaro López','Directiva'],['dani','Dani Lázaro','Entrenador'],['sergio','Sergio Lázaro','Entrenador']];
+ const estadosGestion=await Promise.all(gestionPerfiles.filter(([id])=>config?.credenciales?.[id]).map(async([id,nombre,categoria])=>{
+  const f=(await db.collection('gestion_seguridad').doc('nacimiento_'+id).get()).data();
+  const edad=edadNacimiento(f?.fechaNacimiento,ahora);
+  return {nombre,categoria,motivo:!f?.fechaNacimiento?'sinFecha':edad===null?'fechaInvalida':edad<18?'permisoPendiente':f.consentimientoCumpleanos===true&&f.consentimientoCalendarioCumpleanos===true?'visible':f.consentimientoCumpleanos===false||f.consentimientoCalendarioCumpleanos===false?'privadosORevocados':'preferenciaPendiente'};
+ }));
+ const ordenar=(a,b)=>a.categoria.localeCompare(b.categoria,'es')||a.nombre.localeCompare(b.nombre,'es');
+ return {candidatos:filas.map(x=>x.candidato).filter(Boolean).sort(ordenar),diagnostico:{total:s.size,...motivos},estadoCalendario:[...filas.map(x=>x.estado),...estadosGestion].sort(ordenar)};
 }
 export async function listarContratosCelebra(db,gestion,ahora=new Date()){
  const resultado=await auditarContratosCelebra(db,gestion,ahora);
@@ -95,3 +119,4 @@ export async function consultarContratoAlta(db,gestion,id,perfil,ahora=new Date(
  if(!candidatoContrato(perfil,f,a.map(x=>x.data()),ahora))return null;
  return {fechaNacimiento:f.fechaNacimiento};
 }
+
