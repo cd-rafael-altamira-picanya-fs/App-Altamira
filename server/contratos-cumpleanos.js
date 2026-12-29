@@ -50,7 +50,7 @@ export async function auditarContratosCelebra(db,gestion,ahora=new Date()){
  if(s.size>200)return null;
  const motivos={sinCuenta:0,sinFecha:0,identidadNoCoincide:0,fechaInvalida:0,adultos:0,privadosORevocados:0,permisosExistentes:0,elegibles:0,fichaInvalida:0};
  const filas=await Promise.all(s.docs.map(async x=>{
-  const p=x.data(),info={nombre:String(p.nombre||'Jugador'),categoria:String(p.categoria||'')};
+  const p=x.data(),info={nombre:String(p.nombre||'Jugador'),categoria:String(p.categoria||''),dorsal:String(p.dorsal??'').trim().slice(0,8),referencia:String(x.id).slice(-8)};
   if(!idValido(x.id)){motivos.fichaInvalida++;return {estado:{...info,motivo:'fichaInvalida'}};}
   if(!p.authUid){motivos.sinCuenta++;return {estado:{...info,motivo:'sinCuenta'}};}
   const [d,...a]=await Promise.all([db.collection('fechas_nacimiento_privadas').doc(x.id).get(),...coleccionesCelebra.map(c=>db.collection(c).doc(x.id).get())]);
@@ -63,7 +63,7 @@ export async function auditarContratosCelebra(db,gestion,ahora=new Date()){
  const estadosGestion=await Promise.all(gestionPerfiles.filter(([id])=>config?.credenciales?.[id]).map(async([id,nombre,categoria])=>{
   const f=(await db.collection('gestion_seguridad').doc('nacimiento_'+id).get()).data();
   const edad=edadNacimiento(f?.fechaNacimiento,ahora);
-  return {nombre,categoria,motivo:!f?.fechaNacimiento?'sinFecha':edad===null?'fechaInvalida':edad<18?'permisoPendiente':f.consentimientoCumpleanos===true&&f.consentimientoCalendarioCumpleanos===true?'visible':f.consentimientoCumpleanos===false||f.consentimientoCalendarioCumpleanos===false?'privadosORevocados':'preferenciaPendiente'};
+  return {nombre,categoria,dorsal:'',referencia:'gestión:'+id,motivo:!f?.fechaNacimiento?'sinFecha':edad===null?'fechaInvalida':edad<18?'permisoPendiente':f.consentimientoCumpleanos===true&&f.consentimientoCalendarioCumpleanos===true?'visible':f.consentimientoCumpleanos===false||f.consentimientoCalendarioCumpleanos===false?'privadosORevocados':'preferenciaPendiente'};
  }));
  const ordenar=(a,b)=>a.categoria.localeCompare(b.categoria,'es')||a.nombre.localeCompare(b.nombre,'es');
  return {candidatos:filas.map(x=>x.candidato).filter(Boolean).sort(ordenar),diagnostico:{total:s.size,...motivos},estadoCalendario:[...filas.map(x=>x.estado),...estadosGestion].sort(ordenar)};
@@ -119,4 +119,5 @@ export async function consultarContratoAlta(db,gestion,id,perfil,ahora=new Date(
  if(!candidatoContrato(perfil,f,a.map(x=>x.data()),ahora))return null;
  return {fechaNacimiento:f.fechaNacimiento};
 }
+
 

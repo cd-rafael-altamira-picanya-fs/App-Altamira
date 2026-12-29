@@ -123,7 +123,7 @@ test('adulto con contrato firmado personalmente: alta conjunta, retirada y caduc
 test('diagnóstico individual diferencia fecha, permiso y visibilidad sin exponer fechas privadas',async()=>{
  const {db,m}=fixture();
  const r=await auditarContratosCelebra(db,g,ahora);
- assert.deepEqual(r.estadoCalendario.find(x=>x.nombre==='Prueba'),{nombre:'Prueba',categoria:'Alevín',motivo:'permisoPendiente'});
+ assert.deepEqual(r.estadoCalendario.find(x=>x.nombre==='Prueba'),{nombre:'Prueba',categoria:'Alevín',dorsal:'',referencia:'uno',motivo:'permisoPendiente'});
  assert.equal(r.estadoCalendario.find(x=>x.categoria==='Directiva').motivo,'sinFecha');
  assert.equal(motivoCalendarioCelebra(p,{...f,authUid:'otra'},null,null,ahora),'identidadNoCoincide');
  assert.equal(motivoCalendarioCelebra({...p,consentimientoCalendarioCumpleanos:false},f,null,null,ahora),'privadosORevocados');
@@ -132,6 +132,17 @@ test('diagnóstico individual diferencia fecha, permiso y visibilidad sin expone
  assert.ok(await registrarContratosCelebra(db,{gestion:g,seleccion:r.candidatos,confirmacion:true,fechaCaducidad:'2027-06-30'},ahora));
  const nuevo=await auditarContratosCelebra(db,g,ahora);
  assert.equal(nuevo.estadoCalendario.find(x=>x.nombre==='Prueba').motivo,'visible');
- assert.ok(nuevo.estadoCalendario.every(x=>Object.keys(x).sort().join(',')==='categoria,motivo,nombre'));
+ assert.ok(nuevo.estadoCalendario.every(x=>Object.keys(x).sort().join(',')==='categoria,dorsal,motivo,nombre,referencia'));
  assert.equal(await auditarContratosCelebra(db,{...g,sessionVersion:0},ahora),null);
+});
+
+
+test('diagnóstico y selección identifican fichas homónimas por dorsal y referencia',async()=>{
+ const {db,m}=fixture();
+ m.set('perfiles/uno',{...p,dorsal:'33'});
+ const r=await auditarContratosCelebra(db,g,ahora);
+ assert.equal(r.estadoCalendario.find(x=>x.nombre==='Prueba').dorsal,'33');
+ assert.equal(r.candidatos[0].dorsal,'33');
+ assert.equal(r.candidatos[0].referencia,'uno');
+ assert.equal(r.estadoCalendario.find(x=>x.nombre==='Prueba').referencia,r.candidatos[0].referencia);
 });

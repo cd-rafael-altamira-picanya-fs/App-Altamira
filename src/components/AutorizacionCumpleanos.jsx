@@ -3,8 +3,8 @@ import React,{useState,useRef} from 'react';
 import ClubSelect from './ClubSelect.jsx';
 import ClubDate from './ClubDate.jsx';
 import {fechaMadrid} from '../fecha-altamira.js';
-function ContratosCelebra({usuario}){
- const [lista,setLista]=useState(null),[diagnostico,setDiagnostico]=useState(null),[seleccion,setSeleccion]=useState([]),[fin,setFin]=useState(''),[confirmado,setConfirmado]=useState(false),[estado,setEstado]=useState(''),[ocupado,setOcupado]=useState(false);
+export function ContratosCelebra({usuario,inicial=null,onSaved}){
+ const [lista,setLista]=useState(inicial?.candidatos??null),[diagnostico,setDiagnostico]=useState(inicial?.diagnostico??null),[seleccion,setSeleccion]=useState([]),[fin,setFin]=useState(''),[confirmado,setConfirmado]=useState(false),[estado,setEstado]=useState(''),[ocupado,setOcupado]=useState(false);
  const bloqueo=useRef(false);
  async function operar(guardar=false){
   if(!usuario||bloqueo.current)return;
@@ -13,7 +13,7 @@ function ContratosCelebra({usuario}){
    const token=await usuario.getIdToken(),headers={Authorization:'Bearer '+token,'Content-Type':'application/json'};
    const r=guardar?await fetch('/api/historial-jugadores',{method:'POST',headers,cache:'no-store',body:JSON.stringify({action:'confirmar-contratos-celebra',seleccion:lista.filter(x=>seleccion.includes(x.id)).map(({id,fechaNacimiento,huella})=>({id,fechaNacimiento,huella})),confirmacion:confirmado,fechaCaducidad:fin})}):await fetch('/api/historial-jugadores?tipo=contratos-celebra-directiva',{headers,cache:'no-store'});
    const d=await r.json();if(!r.ok||!d.ok)throw Error();
-   if(guardar){setEstado(seleccion.length+' autorizaciones registradas. El calendario y las felicitaciones se activarán automáticamente.');setLista(null);setDiagnostico(null);}else{setLista(d.candidatos||[]);setDiagnostico(d.diagnostico||null);setEstado(d.candidatos?.length?'Selecciona solo contratos firmados y vigentes.':'No hay contratos pendientes o caducados elegibles. Los permisos vigentes y las retiradas se conservan.');}
+   if(guardar){setEstado(seleccion.length+' autorizaciones registradas. El calendario y las felicitaciones se activarán automáticamente.');setLista(null);setDiagnostico(null);onSaved?.();}else{setLista(d.candidatos||[]);setDiagnostico(d.diagnostico||null);setEstado(d.candidatos?.length?'Selecciona solo contratos firmados y vigentes.':'No hay contratos pendientes o caducados elegibles. Los permisos vigentes y las retiradas se conservan.');}
    setSeleccion([]);setConfirmado(false);
   }catch{setEstado('No se pudo completar. Actualiza la lista y revisa la sesión, las fechas y los permisos anteriores.');}finally{bloqueo.current=false;setOcupado(false);}
  }
@@ -21,7 +21,7 @@ function ContratosCelebra({usuario}){
  <button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>operar()}>Consultar contratos pendientes o caducados</button>
  {diagnostico&&<div className="info-card-sub"><strong>Diagnóstico de fichas · {diagnostico.total} jugadores registrados</strong><ul>{[['elegibles','Contratos pendientes o caducados elegibles'],['sinCuenta','Sin cuenta vinculada'],['sinFecha','Sin fecha de nacimiento registrada'],['identidadNoCoincide','Fecha vinculada a otra cuenta'],['fechaInvalida','Fecha no válida'],['adultos','Mayores de edad (preferencias personales)'],['privadosORevocados','Preferencias privadas o autorización retirada'],['permisosExistentes','Permisos existentes o parcialmente registrados'],['fichaInvalida','Ficha no válida']].filter(([k])=>diagnostico[k]>0).map(([k,label])=><li key={k}>{label}: {diagnostico[k]}</li>)}</ul><p>El diagnóstico no cambia ningún permiso. Si falta la fecha de nacimiento, deberá completarla el titular en su perfil.</p></div>}
  {lista?.length>0&&<><p>{seleccion.length} de {lista.length} seleccionados (hasta 50 por lote).</p><button type="button" disabled={ocupado} onClick={()=>{setSeleccion(lista.slice(0,50).map(x=>x.id));setConfirmado(false);}}>Seleccionar hasta 50</button> <button type="button" disabled={ocupado} onClick={()=>{setSeleccion([]);setConfirmado(false);}}>Desmarcar todos</button>
- <div style={{maxHeight:320,overflowY:'auto'}}>{lista.map(x=><label key={x.id} className="altamira-cumple-check"><input type="checkbox" disabled={ocupado||(!seleccion.includes(x.id)&&seleccion.length>=50)} checked={seleccion.includes(x.id)} onChange={e=>{setSeleccion(v=>e.target.checked?[...v,x.id]:v.filter(id=>id!==x.id));setConfirmado(false);}}/>{x.nombre} · {x.categoria} · {x.fechaNacimiento.split('-').reverse().join('/')}{x.renovacion?' · Renovación':''}</label>)}</div>
+ <div style={{maxHeight:320,overflowY:'auto'}}>{lista.map(x=><label key={x.id} className="altamira-cumple-check"><input type="checkbox" disabled={ocupado||(!seleccion.includes(x.id)&&seleccion.length>=50)} checked={seleccion.includes(x.id)} onChange={e=>{setSeleccion(v=>e.target.checked?[...v,x.id]:v.filter(id=>id!==x.id));setConfirmado(false);}}/>{x.nombre} · {x.categoria||'Sin categoría'}{x.dorsal?' · #'+x.dorsal:''}{x.referencia?' · Ref. '+x.referencia:''} · {x.fechaNacimiento.split('-').reverse().join('/')}{x.renovacion?' · Renovación':''}</label>)}</div>
  <label>Autorizaciones vigentes al menos hasta<ClubDate aria-label="Autorizaciones vigentes al menos hasta" min={fechaMadrid()} disabled={ocupado} value={fin} onChange={e=>{setFin(e.target.value);setConfirmado(false);}}/></label><label className="altamira-cumple-check"><input type="checkbox" disabled={ocupado} checked={confirmado} onChange={e=>setConfirmado(e.target.checked)}/> Confirmo que los contratos en papel seleccionados están firmados por los propios adultos o, en el caso de menores, por sus representantes legales, que las fechas de nacimiento coinciden, y que autorizan las felicitaciones y la publicación anticipada del nombre, día, mes y fotografía autorizada en el calendario hasta la fecha indicada. No consta ninguna retirada.</label>
  <button className="btn-rsvp" type="button" disabled={ocupado||!seleccion.length||!fin||fin<fechaMadrid()||!confirmado} onClick={()=>operar(true)}>Confirmar autorizaciones seleccionadas</button></>}
  <p role="status">{estado}</p></details>;
@@ -51,4 +51,5 @@ export default function AutorizacionCumpleanos({usuario}){
  <button type="button" disabled={ocupado||!id.trim()||!confirmado} onClick={()=>operar('revocar-autorizacion-cumpleanos')}>Revocar autorización</button>
  {inicio&&fin&&inicio>fin&&<p role="alert">La caducidad no puede ser anterior al consentimiento.</p>}<p role="status">{estado}</p></section>;
 }
+
 
