@@ -13574,7 +13574,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                         <div className="partido-equipos">
                           <div className={`partido-equipo partido-equipo-local ${esNombreEquipoAltamira(localMarcador) ? "partido-equipo-club" : ""}`}>{<EscudoOficial equipo={localMarcador} codigoEquipo={pt?.codEquipoLocal} size={38}/>}<span className="altamira-equipo-nombre">{localMarcador}</span></div>
                           <div className="partido-centro">
-                            <span className="partido-marcador">{marcador || 'Marcador no disponible'}</span>{interno&&<small>Interno · no oficial</small>
+                            <span className="partido-marcador">{marcador || 'Marcador no disponible'}</span>{interno&&<small>Interno · no oficial</small>}
                           </div>
                           <div className={`partido-equipo partido-equipo-visitante ${esNombreEquipoAltamira(visitanteMarcador) ? "partido-equipo-club" : ""}`}>{<EscudoOficial equipo={visitanteMarcador} codigoEquipo={pt?.codEquipoVisitante} size={38}/>}<span className="altamira-equipo-nombre">{visitanteMarcador}</span></div>
                         </div>
