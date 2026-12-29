@@ -1,3 +1,4 @@
+import {fuenteExternaValida} from '../src/fuentes-escolares.js';
 import {auditarMedallasEscolares} from '../server/auditoria-medallas-escolares.js';
 import {esCompeticionFormativa,categoriaEscolar,fusionarResultadosInternos,validarResultadosInternos,validarCambioNormativa} from '../src/resultados-internos.js';
 import {fotoCalendarioAutorizada} from '../server/calendario-cumpleanos.js';
@@ -2593,7 +2594,7 @@ export default async function handler(req, res) {
       const proyectar=snap=>({ok:true,revision:snap.data()?.revision||0,registros:snap.exists?validarResultadosInternos(snap.data().registros):[]});
       if(!escritura)return res.status(200).json(proyectar(await ref.get()));
       let nuevos;
-      try{nuevos=validarResultadosInternos(req.body?.resultados);}catch(e){return res.status(400).json({error:e.message});}
+      try{nuevos=validarResultadosInternos(req.body?.resultados);if(nuevos.some(f=>!fuenteExternaValida(f,categoria,temporada)))throw Error('Resultado externo no coincide con la fuente registrada o con esta categoría.');}catch(e){return res.status(400).json({error:e.message});}
       if(!Number.isSafeInteger(req.body?.revision)||req.body.revision<0)return res.status(400).json({error:'Revisión inválida. Actualiza el archivo.'});
       const resultado=await db.runTransaction(async tx=>{
         const anterior=proyectar(await tx.get(ref));

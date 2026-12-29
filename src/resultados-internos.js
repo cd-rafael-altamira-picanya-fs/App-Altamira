@@ -46,7 +46,12 @@ export function validarResultadosInternos(filas) {
   return filas.map((p,i)=>{
     const {jornada,golesLocal,golesVisitante}=p||{},local=equipo(p?.local),visitante=equipo(p?.visitante);
     if(!Number.isSafeInteger(jornada)||jornada<1||jornada>100||!local||!visitante||local.length>120||visitante.length>120||!normal(local)||!normal(visitante)||normal(local)===normal(visitante)||[local,visitante].some(n=>/^(descansa|descanso|pendiente)$/i.test(n))||![golesLocal,golesVisitante].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=99))throw Error('Fila '+(i+1)+': jornada, equipos o goles no válidos.');
-    const fila={jornada,local,visitante,golesLocal,golesVisitante},clave=claveResultadoInterno(fila);
+    const fila={jornada,local,visitante,golesLocal,golesVisitante};
+    if(p.fuente!==undefined){
+      if(p.fuente!=='Futbuteo'||typeof p.fuenteUrl!=='string'||!/^https:\/\/futbuteo\.com\/valencia\/partido\/\d+$/.test(p.fuenteUrl)||!/^2026-\d{2}-\d{2}$/.test(p.fechaFuente||'')&& !/^2027-\d{2}-\d{2}$/.test(p.fechaFuente||'')||temporadaDeFechaPartido(p.fechaFuente)!=='2026/27')throw Error('Fuente externa inválida.');
+      Object.assign(fila,{fuente:p.fuente,fuenteUrl:p.fuenteUrl,fechaFuente:p.fechaFuente});
+    }
+    const clave=claveResultadoInterno(fila);
     const ocupados=[local,visitante].map(n=>jornada+'|'+normal(n));
     if(claves.has(clave)||ocupados.some(k=>ocupacion.has(k)))throw Error('Fila '+(i+1)+': partido duplicado o equipo repetido en la jornada.');
     claves.add(clave);ocupados.forEach(k=>ocupacion.add(k));
@@ -63,7 +68,14 @@ export function leerResultadosInternos(texto) {
 }
 export function fusionarResultadosInternos(previos,nuevos) {
   const mapa=new Map((previos||[]).map(p=>[claveResultadoInterno(p),p]));
-  validarResultadosInternos(nuevos).forEach(p=>mapa.set(claveResultadoInterno(p),p));
+  validarResultadosInternos(nuevos).forEach(p=>{
+    const k=claveResultadoInterno(p),anterior=mapa.get(k);
+    if(p.fuente&&anterior){
+      if(anterior.golesLocal!==p.golesLocal||anterior.golesVisitante!==p.golesVisitante)throw Error('La fuente externa discrepa de un resultado ya registrado. Requiere revisión manual.');
+      return;
+    }
+    mapa.set(k,p);
+  });
   return validarResultadosInternos([...mapa.values()]).sort((a,b)=>a.jornada-b.jornada||a.local.localeCompare(b.local,'es'));
 }
 export function tablaResultadosInternos(filas) {
