@@ -34,3 +34,27 @@ export async function fotoCalendarioAutorizada(db,id,ahora=new Date()){
  if(typeof id!=='string'||!id||id.length>180||id==='.'||id==='..'||/[\\/\x00-\x1f]/.test(id))return null;
  return db.runTransaction(async tx=>{const p=(await tx.get(db.collection('perfiles').doc(id))).data();const f=(await tx.get(db.collection('fechas_nacimiento_privadas').doc(id))).data();if(p?.rol!=='Jugador'||!p.authUid||f?.authUid!==p.authUid)return null;const permiso=puedeCompartirCalendario(p,f,ahora)?null:await leerAutorizacionCumpleanos(db,id,r=>tx.get(r),true);if(!puedeCompartirCalendario(p,f,ahora,permiso))return null;return fotoFichaVerificada(db,tx,id,p.authUid,v=>typeof v==='string'&&v.length<=180&&v!=='.'&&v!=='..'&&!/[\\/\x00-\x1f]/.test(v)?v:null);});
 }
+
+
+// Estado exclusivo del perfil autenticado; no expone fechas completas ni permisos ajenos.
+export async function estadoCalendarioPropio(db,id,uid,ahora=new Date()){
+ if(id.startsWith('gestion:')){
+  const gid=id.slice(8);
+  if(!['directiva','dani','sergio'].includes(gid))return {estado:'sin_fecha'};
+  const f=(await db.collection('gestion_seguridad').doc('nacimiento_'+gid).get()).data();
+  if(!nacimientoValido(f?.fechaNacimiento,ahora))return {estado:'sin_fecha'};
+  const hoy=fechaMadrid(ahora),n=f.fechaNacimiento;
+  const adulto=Number(hoy.slice(0,4))-Number(n.slice(0,4))-(hoy.slice(5)<n.slice(5)?1:0)>=18;
+  return {estado:!adulto?'permiso_pendiente':f.consentimientoCalendarioCumpleanos===true&&f.consentimientoCumpleanos===true?'visible':'privado',activable:adulto};
+ }
+ return db.runTransaction(async tx=>{
+  const p=(await tx.get(db.collection('perfiles').doc(id))).data(),f=(await tx.get(db.collection('fechas_nacimiento_privadas').doc(id))).data();
+  if(p?.rol!=='Jugador'||p.authUid!==uid||f?.authUid!==uid||!nacimientoValido(f.fechaNacimiento,ahora))return {estado:'sin_fecha'};
+  const permiso=puedeCompartirCalendario(p,f,ahora)?null:await leerAutorizacionCumpleanos(db,id,r=>tx.get(r),true);
+  if(puedeCompartirCalendario(p,f,ahora,permiso))return {estado:'visible'};
+  const hoy=fechaMadrid(ahora),n=f.fechaNacimiento,adulto=Number(hoy.slice(0,4))-Number(n.slice(0,4))-(hoy.slice(5)<n.slice(5)?1:0)>=18;
+  const candidato={...p,consentimientoCumpleanos:true,consentimientoCalendarioCumpleanos:true};
+  const activable=adulto||puedeCompartirCalendario(candidato,f,ahora,permiso);
+  return {estado:activable?'privado':'permiso_pendiente',activable};
+ });
+}

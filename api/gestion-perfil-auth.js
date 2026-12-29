@@ -1,8 +1,8 @@
 import {fotoCalendarioAutorizada} from '../server/calendario-cumpleanos.js';
 import {edadEnCumpleanos} from '../src/utils/cumpleanosAltamira.js';
-import {listarCalendarioCumpleanos} from '../server/calendario-cumpleanos.js';
+import {listarCalendarioCumpleanos,estadoCalendarioPropio} from '../server/calendario-cumpleanos.js';
 import {agradecerCumpleanos} from '../server/agradecimientos-cumpleanos.js';
-import {avisosAgradecimientos} from '../server/avisos-cumpleanos.js';
+import {buzonEnviadosCumpleanos} from '../server/avisos-cumpleanos.js';
 import {historialCumpleanos} from '../server/historial-cumpleanos-altamira.js';
 import {felicitarDesdeGestion} from '../server/felicitar-desde-gestion.js';
 import {listarCumpleanosVisibles} from '../server/listado-cumpleanos-altamira.js';
@@ -243,8 +243,8 @@ export default async function handler(req, res) {
       const fechaRef = db.collection('gestion_seguridad').doc('nacimiento_' + session.profileId);
       if(action==='birthday-thanks'){const resultado=await agradecerCumpleanos(db,'gestion:'+session.profileId,req.body?.dia);return res.status(resultado.ok?200:400).json(resultado);}
       if(action==='birthday-calendar-photo')return res.status(200).json({ok:true,foto:await fotoCalendarioAutorizada(db,req.body?.destinatario)});
-      if(action==='birthday-calendar-list')return res.status(200).json({ok:true,cumpleanos:await listarCalendarioCumpleanos(db)});
-      if(action==='birthday-notices')return res.status(200).json({ok:true,avisos:await avisosAgradecimientos(db,'gestion:'+session.profileId)});
+      if(action==='birthday-calendar-list')return res.status(200).json({ok:true,cumpleanos:await listarCalendarioCumpleanos(db),estadoPropio:await estadoCalendarioPropio(db,'gestion:'+session.profileId,decoded.uid)});
+      if(action==='birthday-notices')return res.status(200).json({ok:true,...await buzonEnviadosCumpleanos(db,'gestion:'+session.profileId)});
       if(action==='birthday-history'){
         const cursor=req.body?.cursor;
         if(cursor&&!/^[a-f0-9]{64}$/.test(cursor))return res.status(400).json({ok:false});
@@ -346,3 +346,4 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'No se pudo completar la operación de seguridad.' });
   }
 }
+

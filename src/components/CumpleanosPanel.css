@@ -10,3 +10,5 @@
 .altamira-cumple-panel .altamira-cumple-check{display:flex;align-items:flex-start;gap:10px}
 .altamira-cumple-check input{flex:none;width:20px;height:20px;accent-color:#caaa35}
 .altamira-cumple-alta{margin:12px}
+
+.celebra-buzon-tabs{display:grid;grid-template-columns:1fr;gap:8px}.celebra-buzon-tabs button[aria-pressed=true]{background:#f4d36a;color:#102747}.celebra-nuevos{display:inline-block;margin-left:8px;background:#102747;color:#fff;border-radius:20px;padding:2px 9px;border:1px solid #f4d36a}.celebra-buzon-mensaje{display:grid;gap:8px;border:1px solid #caaa35;border-radius:14px;padding:12px;background:#102747;min-width:0}.celebra-buzon-mensaje strong{color:#f4d36a}.celebra-buzon-mensaje small{color:#c6d5e8}.celebra-cal-grid button[aria-current=date]{outline:3px solid #f4d36a;outline-offset:-4px}
