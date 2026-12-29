@@ -5,7 +5,7 @@ import {fotoCalendarioAutorizada} from '../server/calendario-cumpleanos.js';
 import {fotoFichaVerificada} from '../server/foto-ficha-verificada.js';
 import {puedeCompartirCalendario} from '../server/privacidad-cumpleanos.js';
 import {edadEnCumpleanos} from '../src/utils/cumpleanosAltamira.js';
-import {nacimientoValido} from '../src/fecha-altamira.js';
+import {nacimientoValido,edadNacimiento} from '../src/fecha-altamira.js';
 import {listarCalendarioCumpleanos} from '../server/calendario-cumpleanos.js';
 import {leerAutorizacionCumpleanos} from '../server/leer-autorizacion-cumpleanos.js';
 import {puedeCompartirCumpleanos} from '../server/privacidad-cumpleanos.js';
@@ -665,7 +665,7 @@ export default async function handler(req, res) {
         await registrarAuditoriaSeguridad(db, { actorUid:decoded.uid, actorRole:'Jugador', action:'consultar_estado_fecha_nacimiento', resource:'fechas_nacimiento_privadas', resourceId:perfilId });
         const privada=fechaSnap.data();
         const completa=privada?.authUid===decoded.uid&&nacimientoValido(privada.fechaNacimiento);
-        return res.status(200).json({ok:true,completa,cumpleanosHoy:completa&&esCumpleanosAltamira(privada.fechaNacimiento),edadCumpleanos:completa?edadEnCumpleanos(privada.fechaNacimiento):null,diaCumpleanosConsulta:fechaLocalAltamira()});
+        return res.status(200).json({ok:true,completa,cumpleanosHoy:completa&&esCumpleanosAltamira(privada.fechaNacimiento),edadActual:completa?edadNacimiento(privada.fechaNacimiento):null,edadCumpleanos:completa?edadEnCumpleanos(privada.fechaNacimiento):null,diaCumpleanosConsulta:fechaLocalAltamira()});
       }
       const fechaNacimiento = String(req.body?.fechaNacimiento || '');
       if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaNacimiento)) return res.status(400).json({ error: 'Indica día, mes y año.' });
@@ -679,11 +679,13 @@ export default async function handler(req, res) {
         if(ficha?.authUid!==decoded.uid||ficha?.rol!=='Jugador')return 'no_autorizado';
         const anterior=(await tx.get(fechaRef)).data();
         if(anterior?.authUid===decoded.uid&&anterior.fechaNacimiento===fechaNacimiento)return 'sin_cambios';
+        if(req.body?.soloSiFalta===true&&anterior?.authUid===decoded.uid&&nacimientoValido(anterior.fechaNacimiento))return 'ya_registrada';
         if(anterior?.authUid===decoded.uid&&anterior.fechaNacimiento&&anterior.fechaVerificada===anterior.fechaNacimiento)return 'requiere_revision';
         tx.set(fechaRef,{fechaNacimiento,authUid:decoded.uid,fechaVerificada:null,verificadaEn:null,verificadaPor:null,actualizadoEn:FieldValue.serverTimestamp()},{merge:true});
         return 'guardada';
       });
       if(resultadoFecha==='no_autorizado')return res.status(403).json({error:'Ficha no autorizada.'});
+      if(resultadoFecha==='ya_registrada')return res.status(409).json({error:'Esta ficha ya tiene fecha registrada. Consulta de nuevo su estado; no se ha reemplazado.'});
       if(resultadoFecha==='requiere_revision')return res.status(409).json({error:'La fecha está verificada documentalmente. Solicita a Directiva su rectificación.'});
       if(resultadoFecha==='sin_cambios')return res.status(200).json({ok:true,guardada:true,sinCambios:true});
       await registrarAuditoriaSeguridad(db, { actorUid: decoded.uid, actorRole: 'Jugador', action: 'guardar_fecha_nacimiento', resource: 'fechas_nacimiento_privadas', resourceId: perfilId });

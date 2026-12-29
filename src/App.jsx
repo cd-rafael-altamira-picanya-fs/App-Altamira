@@ -27,7 +27,7 @@ import {codigoActaMeritos} from '../server/codigo-acta-meritos.js';
 import {conservarPendientes,evidenciasPremios,fichaPremios,hitosLocales,integrarFicha,recuperarEvidenciasJugador,recuperarEvidenciasClub} from './premios-federativos.js';
 import { resolverIdentidadJugador, tokensIdentidad, identidadDeportivaActa } from './identidad-jugador.js';
 import ClubDate from './components/ClubDate.jsx';
-import { nacimientoValido } from './fecha-altamira.js';
+import { nacimientoValido, edadNacimiento } from './fecha-altamira.js';
 import ClubSelectCompartido from './components/ClubSelect.jsx';
 import {NavegacionMovilAltamira,PortadaDeportivaAltamira,CuentaAtrasEncuentro,RachaVisualAltamira} from './components/PresentacionDeportivaAltamira.jsx';
 import {instanteEncuentro} from './presentacion-deportiva.js';
@@ -7957,7 +7957,10 @@ export default function App() {
   const [modoRegistroJugador, setModoRegistroJugador] = useState(false);
   const [guardandoAltaJugador,setGuardandoAltaJugador]=useState(false);
   const [formFechaNacimiento, setFormFechaNacimiento] = useState('');
-  const [solicitudFechaNacimiento, setSolicitudFechaNacimiento] = useState(false);
+  const consultaNacimientoRef = useRef(0);
+  const perfilNacimientoRef = useRef('');
+  const claveNacimientoPerfil = sesionIniciada && perfil?.rol === 'Jugador' && perfil?.id && perfil?.authUid ? perfil.authUid + ':' + perfil.id : '';
+  perfilNacimientoRef.current = claveNacimientoPerfil;
   const [fechaNacimientoExistente, setFechaNacimientoExistente] = useState('');
   const [indicadorCumpleanos, setIndicadorCumpleanos] = useState(null);
   const [guardandoFechaNacimiento, setGuardandoFechaNacimiento] = useState(false);
@@ -9911,7 +9914,6 @@ export default function App() {
         setCorreoPendienteVerificacion('');
         setPinLoginInput('');
         irAAvisosAlEntrar();
-        await comprobarFechaNacimientoPendiente(perfilRecuperado);
         return;
       } catch (error) {
         if (revision !== revisionSesionRef.current) return;
@@ -10114,55 +10116,73 @@ export default function App() {
     }
   };
 
+  const nacimientoPerfilActual = indicadorCumpleanos?.clave === claveNacimientoPerfil ? indicadorCumpleanos : null;
+  const nacimientoRegistrado = nacimientoPerfilActual?.completa === true;
   const comprobarFechaNacimientoPendiente = async (perfilJugador) => {
-    if (perfilJugador?.rol !== 'Jugador' || !perfilJugador?.id || !auth.currentUser) return;
+    const uid = auth.currentUser?.uid;
+    if (perfilJugador?.rol !== 'Jugador' || !perfilJugador?.id || !uid || perfilJugador.authUid !== uid) return null;
+    const clave = uid + ':' + perfilJugador.id;
+    const revision = ++consultaNacimientoRef.current;
+    const vigente = () => consultaNacimientoRef.current === revision && perfilNacimientoRef.current === clave && auth.currentUser?.uid === uid;
     try {
-      const uidConsulta = auth.currentUser.uid;
       const token = await auth.currentUser.getIdToken();
       const params = new URLSearchParams({ tipo: 'fecha-nacimiento', perfilId: String(perfilJugador.id) });
       const response = await fetch('/api/historial-jugadores?' + params.toString(), { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' });
-      if (!response.ok) throw new Error('No se pudo comprobar la fecha de nacimiento.');
       const data = await response.json();
-      if (auth.currentUser?.uid !== uidConsulta) return;
-      setIndicadorCumpleanos({ perfilId: String(perfilJugador.id), authUid: uidConsulta, cumpleanosHoy: data.cumpleanosHoy === true, edadCumpleanos:data.edadCumpleanos, diaCumpleanosConsulta: data.diaCumpleanosConsulta });
-      if (!data.completa) {
-        setFechaNacimientoExistente('');
-        setErrorFechaNacimiento('');
-        setSolicitudFechaNacimiento(true);
-      }
-    } catch (error) {
-      mostrarAlerta('No se pudo comprobar la fecha de nacimiento. Vuelve a iniciar sesión.');
+      if (!response.ok || data.ok !== true || typeof data.completa !== 'boolean') throw Error('No se pudo comprobar la fecha de nacimiento.');
+      if (!vigente()) return null;
+      setIndicadorCumpleanos({ clave, perfilId: String(perfilJugador.id), authUid: uid, completa: data.completa, edadActual: data.edadActual, cumpleanosHoy: data.cumpleanosHoy === true, edadCumpleanos: data.edadCumpleanos, diaCumpleanosConsulta: data.diaCumpleanosConsulta });
+      return data;
+    } catch {
+      if (vigente()) setIndicadorCumpleanos({ clave, error: true });
+      return null;
     }
   };
 
+  useEffect(() => {
+    ++consultaNacimientoRef.current;
+    setIndicadorCumpleanos(null);
+    setFechaNacimientoExistente('');
+    setErrorFechaNacimiento('');
+    if (claveNacimientoPerfil) comprobarFechaNacimientoPendiente(perfil);
+    return () => { ++consultaNacimientoRef.current; };
+  }, [claveNacimientoPerfil]);
+
+  const persistirFechaNacimiento = async (fechaNacimiento) => {
+    const usuario = auth.currentUser;
+    const id = String(perfil?.id || '');
+    const clave = claveNacimientoPerfil;
+    if (!nacimientoValido(fechaNacimiento)) throw Error('Selecciona una fecha completa y válida; no puede ser futura.');
+    if (!usuario?.emailVerified || !id || !clave || usuario.uid !== perfil?.authUid) throw Error('Inicia sesión con el correo verificado asociado a esta ficha.');
+    const token = await usuario.getIdToken();
+    if (perfilNacimientoRef.current !== clave || auth.currentUser?.uid !== usuario.uid) throw Error('La ficha activa ha cambiado. Vuelve a intentarlo.');
+    const response = await fetch('/api/historial-jugadores', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ action: 'guardar-fecha-nacimiento', perfilId: id, fechaNacimiento, soloSiFalta: true })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.guardada) {
+      if (response.status === 409) await comprobarFechaNacimientoPendiente(perfil);
+      throw Error(data.error || 'No se pudo guardar la fecha.');
+    }
+    if (perfilNacimientoRef.current !== clave || auth.currentUser?.uid !== usuario.uid) throw Error('La ficha activa ha cambiado.');
+    const comprobacion = await comprobarFechaNacimientoPendiente(perfil);
+    if (!comprobacion?.completa) throw Error('Falta confirmar el guardado. Consulta de nuevo el estado.');
+    setFechaNacimientoExistente('');
+    return comprobacion;
+  };
+
   const guardarFechaNacimientoPendiente = async () => {
-    if (!fechaNacimientoExistente || fechaNacimientoExistente > new Date().toISOString().slice(0, 10)) {
-      setErrorFechaNacimiento('Selecciona una fecha completa y válida; no puede ser futura.');
-      return;
-    }
-    if (!auth.currentUser || !perfil?.id) {
-      setErrorFechaNacimiento('La sesión ha caducado. Cierra sesión y vuelve a entrar.');
-      return;
-    }
+    if (guardandoFechaNacimiento) return;
     setGuardandoFechaNacimiento(true);
     setErrorFechaNacimiento('');
     try {
-      const token = await auth.currentUser.getIdToken();
-      const response = await fetch('/api/historial-jugadores', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-        body: JSON.stringify({ action: 'guardar-fecha-nacimiento', perfilId: String(perfil.id), fechaNacimiento: fechaNacimientoExistente })
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.guardada) throw new Error(data.error || 'No se pudo guardar la fecha.');
-      setSolicitudFechaNacimiento(false);
-      await comprobarFechaNacimientoPendiente(perfil);
+      await persistirFechaNacimiento(fechaNacimientoExistente);
       mostrarAlerta('Fecha de nacimiento guardada de forma privada.');
     } catch (error) {
-      setErrorFechaNacimiento('No se pudo guardar la fecha. Inténtalo de nuevo.');
-    } finally {
-      setGuardandoFechaNacimiento(false);
-    }
+      setErrorFechaNacimiento(error.message || 'No se pudo guardar la fecha.');
+    } finally { setGuardandoFechaNacimiento(false); }
   };
 
   const handleGuardarConfiguracionObligatoria = async (e) => {
@@ -10265,7 +10285,7 @@ export default function App() {
     const dorsalLimpio = (esEspecial || dorsalRaw === '0') ? '' : dorsalRaw;
     const categoriaLimpia = esEspecial ? (formRol || 'Entrenador') : String(formCategoria).trim();
     const telefonoLimpio = limpiarTelefono(formTelefono);
-    const edadLimpia = esEspecial ? '' : normalizarEdad(formEdad);
+    const edadLimpia = esEspecial ? '' : normalizarEdad(nacimientoRegistrado ? nacimientoPerfilActual.edadActual : edadNacimiento(fechaNacimientoExistente));
     const pinLimpio = String(formPinNuevo || '').trim();
     const pinFinal = pinLimpio || String(perfil?.pinUsuario || '');
     const patronNuevaContrasena = /^(?=.*[a-z])(?=.*[A-Z])[A-Za-z0-9@#€_&+()\\\/*"':;.!?=%\\~-]{8,}$/;
@@ -10290,9 +10310,11 @@ export default function App() {
       mostrarAlerta('El campo Teléfono * es obligatorio para la ficha del club (mínimo 6 dígitos).');
       return;
     }
-    if (!esEspecial && !edadLimpia) {
-      mostrarAlerta('El campo Edad * es obligatorio (entre 1 y 99 años).');
-      return;
+    if (!esEspecial) {
+      if (!claveNacimientoPerfil || !auth.currentUser?.emailVerified) { mostrarAlerta('Para guardar la fecha de nacimiento, entra con el correo verificado asociado a esta ficha.'); return; }
+      if (!nacimientoPerfilActual || nacimientoPerfilActual.error) { mostrarAlerta('Es necesario comprobar el estado de la fecha de nacimiento. Pulsa Consultar de nuevo.'); return; }
+      if (!nacimientoRegistrado && !nacimientoValido(fechaNacimientoExistente)) { mostrarAlerta('Introduce la fecha de nacimiento completa.'); return; }
+      if (!edadLimpia) { mostrarAlerta('La edad calculada debe estar entre 1 y 99 años.'); return; }
     }
     const idActualPerfil = perfil?.nombre
       ? crearIdPerfil(perfil.nombre, perfil.dorsal, perfil.correo || '', perfil.rol || '')
@@ -10334,6 +10356,15 @@ export default function App() {
           : 'No se pudo actualizar la contraseña en Firebase. ' + (error?.message || ''));
         return;
       }
+    }
+
+    if (!esEspecial && !nacimientoRegistrado) {
+      if (guardandoFechaNacimiento) return;
+      setGuardandoFechaNacimiento(true);
+      setErrorFechaNacimiento('');
+      try { await persistirFechaNacimiento(fechaNacimientoExistente); }
+      catch (error) { setErrorFechaNacimiento(error.message || 'No se pudo guardar la fecha.'); return; }
+      finally { setGuardandoFechaNacimiento(false); }
     }
 
     const fotoAnterior = perfil?.foto || '';
@@ -10480,7 +10511,11 @@ export default function App() {
     setClaveNuevaGestion('');
     setClaveConfirmGestion('');
     setMostrarCambioClaveGestion(false);
-    setSolicitudFechaNacimiento(false);
+    ++consultaNacimientoRef.current;
+    perfilNacimientoRef.current = '';
+    setIndicadorCumpleanos(null);
+    setFechaNacimientoExistente('');
+    setErrorFechaNacimiento('');
     setCredencialesInicialesGestion(null);
     setSelectorPerfilesGestion(null);
     setPerfilGestionPendiente(null);
@@ -12284,20 +12319,6 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
             </div>
           )}
 
-          {solicitudFechaNacimiento && (
-            <div role="dialog" aria-modal="true" aria-labelledby="fecha-nacimiento-obligatoria-titulo" style={{position:'fixed',inset:0,zIndex:10020,display:'flex',alignItems:'center',justifyContent:'center',padding:18,background:'rgba(5,12,25,.9)',backdropFilter:'blur(5px)'}}>
-              <form className="card" onSubmit={(e)=>{e.preventDefault();guardarFechaNacimientoPendiente();}} style={{width:'100%',maxWidth:440,padding:24,border:'2px solid #CAAA35',background:'#102a4b'}}>
-                <div style={{color:'#f4d36a',fontWeight:900,letterSpacing:1,fontSize:12}}>C.D. RAFAEL ALTAMIRA PICANYA</div>
-                <h2 id="fecha-nacimiento-obligatoria-titulo" style={{color:'#f4d36a',margin:'10px 0'}}>Fecha de nacimiento obligatoria</h2>
-                <p style={{color:'#fff'}}>Para completar tu ficha del club, necesitamos tu fecha de nacimiento completa. El dato se guardará de forma privada.</p>
-                <label htmlFor="fecha-nacimiento-existente" style={{display:'block',color:'#fff',fontWeight:700,marginBottom:8}}>Fecha de nacimiento (día/mes/año) *</label>
-                <SelectorNacimientoAltamira id="fecha-nacimiento-existente" value={fechaNacimientoExistente} onChange={setFechaNacimientoExistente} />
-                {errorFechaNacimiento && <p role="alert" style={{color:'#ffd0d0',fontWeight:700}}>{errorFechaNacimiento}</p>}
-                <button type="submit" className="btn-primary" disabled={guardandoFechaNacimiento} style={{width:'100%',marginTop:16,border:'2px solid #CAAA35'}}>{guardandoFechaNacimiento ? 'Guardando…' : 'Guardar fecha y continuar'}</button>
-              </form>
-            </div>
-          )}
-
           {selectorPerfilesJugador && (
             <div role="dialog" aria-modal="true" aria-labelledby="selector-jugador-titulo" style={{position:'fixed',inset:0,zIndex:10000,display:'flex',alignItems:'center',justifyContent:'center',padding:20,background:'rgba(5,12,25,.86)',backdropFilter:'blur(5px)'}}>
               <div className="card" style={{width:'100%',maxWidth:420,padding:22,border:'1px solid rgba(202,170,53,.7)'}}>
@@ -12315,7 +12336,6 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                       localStorage.removeItem('cdra_admin_activa'); sessionStorage.removeItem('cdra_admin_activa'); setIsAdmin(false); setSesionIniciada(true);
                       setForzarOnboarding(!perfilJugadorCompleto(elegido)); setSelectorPerfilesJugador(null);
                       setCorreoPendienteVerificacion(''); setPinLoginInput(''); irAAvisosAlEntrar();
-                      await comprobarFechaNacimientoPendiente(elegido);
                     }}>
                       <span style={{display:'grid',gap:4}}><strong>{item.nombre || 'Jugador sin nombre'}</strong><span style={{fontSize:12,opacity:.8}}>{item.categoria || 'Categoría pendiente'}{item.dorsal ? ' · Dorsal '+item.dorsal : ''}</span></span>
                       <span style={{color:'#CAAA35',fontWeight:900}}>ENTRAR</span>
@@ -12649,17 +12669,19 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                 </div>
 
                 <div className="field-group">
-                  <label className="field-label">Edad *</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="99"
-                    className="field-input"
-                    placeholder="Ej. 16 *"
-                    value={formEdad}
-                    onChange={(e) => setFormEdad(e.target.value)}
-                    required
-                  />
+                  <label className="field-label" htmlFor="fecha-nacimiento-configuracion">Fecha de nacimiento *</label>
+                  {nacimientoRegistrado ? (
+                    <p role="status" id="fecha-nacimiento-configuracion" style={{color:'#f4d36a'}}>✓ Fecha registrada de forma privada. No necesitas volver a introducirla.</p>
+                  ) : (
+                    <>
+                      <SelectorNacimientoAltamira key={claveNacimientoPerfil || 'sin-cuenta'} id="fecha-nacimiento-configuracion" value={fechaNacimientoExistente} onChange={setFechaNacimientoExistente} />
+                      {!claveNacimientoPerfil ? <p role="status">Para guardar este dato, inicia sesión con el correo verificado de esta ficha.</p> : !nacimientoPerfilActual ? <p role="status">Comprobando si ya existe una fecha…</p> : nacimientoPerfilActual.error ? <button type="button" className="btn-rsvp" onClick={()=>comprobarFechaNacimientoPendiente(perfil)}>Consultar de nuevo</button> : null}
+                      <p style={{fontSize:13}}>La fecha completa será privada. Altamira Celebra mostrará solo el día y mes.</p>
+                    </>
+                  )}
+                  <label className="field-label" htmlFor="edad-calculada-perfil">Edad (calculada automáticamente)</label>
+                  <input id="edad-calculada-perfil" className="field-input" readOnly value={nacimientoRegistrado ? String(nacimientoPerfilActual.edadActual ?? '') : String(edadNacimiento(fechaNacimientoExistente) ?? '')} placeholder="Completa la fecha de nacimiento" />
+                  {errorFechaNacimiento && <p role="alert" style={{color:'#ffd0d0'}}>{errorFechaNacimiento}</p>}
                 </div>
 
                 <div className="field-group">
@@ -12712,7 +12734,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
               />
             </div>
 
-            <button type="submit" className="btn-primary" style={{border:'2px solid #CAAA35'}}>Guardar y Entrar a la App</button>
+            <button type="submit" className="btn-primary" disabled={guardandoFechaNacimiento} style={{border:'2px solid #CAAA35'}}>{guardandoFechaNacimiento ? 'Guardando…' : 'Guardar y Entrar a la App'}</button>
 {forzarOnboarding && (sinDorsalUsuarioActual || perfilJugadorCompleto(perfil)) && <button type="button" className="btn-rsvp" onClick={()=>{setFormPinNuevo('');setFormPinConfirm('');setForzarOnboarding(false);}}>← Volver sin guardar</button>}
           </form>
         <footer style={{margin:'24px auto 16px',padding:'18px 12px',maxWidth:480,textAlign:'center',borderTop:'1px solid #caaa35',color:'#f4d36a'}}><div style={{fontSize:12,color:'#ffffff'}}>© 2026 · App Altamira</div><div style={{fontWeight:800,fontSize:15,marginTop:8}}>Desarrollada por @Dagakol</div><p style={{fontSize:12,color:'#ffffff',margin:'8px 0'}}>¿Quieres una aplicación para tu negocio o proyecto?</p><a href="https://wa.me/34610304636?text=Hola%20David%2C%20he%20visto%20la%20app%20de%20Altamira%20y%20estoy%20interesado%2Fa%20en%20crear%20una%20aplicaci%C3%B3n%20para%20mi%20empresa%2C%20negocio%2C%20club%20o%20proyecto.%20%C2%BFPodr%C3%ADas%20informarme%3F" target="_blank" rel="noopener noreferrer" aria-label="Solicita información por WhatsApp a @Dagakol" style={{display:'inline-block',border:'1px solid #f4d36a',borderRadius:10,padding:'8px 14px',color:'#f4d36a',background:'#10234d',fontSize:13,textDecoration:'none'}}>💬 Solicita información</a></footer>
@@ -12741,6 +12763,22 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
     <div className={sesionIniciada ? "altamira-app-autenticada" : ""}
       style={{ touchAction: 'pan-y' }}
     >
+          {sesionIniciada && claveNacimientoPerfil && nacimientoPerfilActual?.completa === false && !nacimientoPerfilActual.error && (
+            <div role="dialog" aria-modal="true" aria-labelledby="fecha-nacimiento-obligatoria-titulo" style={{position:'fixed',inset:0,zIndex:10020,display:'flex',alignItems:'center',justifyContent:'center',padding:18,overflowY:'auto',background:'rgba(5,12,25,.9)',backdropFilter:'blur(5px)'}}>
+              <form className="card" onSubmit={(e)=>{e.preventDefault();guardarFechaNacimientoPendiente();}} style={{width:'100%',maxWidth:440,padding:24,border:'2px solid #CAAA35',background:'#102a4b'}}>
+                <div style={{color:'#f4d36a',fontWeight:900,letterSpacing:1,fontSize:12}}>C.D. RAFAEL ALTAMIRA PICANYA</div>
+                <h2 id="fecha-nacimiento-obligatoria-titulo" style={{color:'#f4d36a',margin:'10px 0'}}>Fecha de nacimiento obligatoria</h2>
+                <p style={{color:'#fff'}}>Para completar tu ficha del club, necesitamos tu fecha de nacimiento completa. El dato se guardará de forma privada.</p>
+                <label htmlFor="fecha-nacimiento-existente" style={{display:'block',color:'#fff',fontWeight:700,marginBottom:8}}>Fecha de nacimiento (día/mes/año) *</label>
+                <SelectorNacimientoAltamira key={claveNacimientoPerfil} id="fecha-nacimiento-existente" value={fechaNacimientoExistente} onChange={setFechaNacimientoExistente} />
+                {errorFechaNacimiento && <p role="alert" style={{color:'#ffd0d0',fontWeight:700}}>{errorFechaNacimiento}</p>}
+                <button type="submit" className="btn-primary" disabled={guardandoFechaNacimiento} style={{width:'100%',marginTop:16,border:'2px solid #CAAA35'}}>{guardandoFechaNacimiento ? 'Guardando…' : 'Guardar fecha y continuar'}</button>
+                <button type="button" className="btn-rsvp" disabled={guardandoFechaNacimiento} style={{width:'100%',marginTop:8}} onClick={handleCerrarSesion}>Cambiar de ficha / salir</button>
+              </form>
+            </div>
+          )}
+
+      {sesionIniciada && claveNacimientoPerfil && nacimientoPerfilActual?.error && <div role="status" className="card">No se pudo comprobar la fecha de nacimiento de tu ficha. <button type="button" className="btn-rsvp" onClick={()=>comprobarFechaNacimientoPendiente(perfil)}>Consultar de nuevo</button></div>}
       {sesionIniciada && perfil?.gestionProfileId && auth.currentUser && <CumpleanosGestion key={perfil.gestionProfileId} perfil={perfil} usuario={auth.currentUser} mostrarFormulario={tab==='perfil' && perfilSubtab==='mi-perfil'} escudo={escudoCargado ? '/escudo.png' : undefined}/>}
       {sesionIniciada && perfil?.rol === 'Jugador' && indicadorCumpleanos?.perfilId === String(perfil.id) && indicadorCumpleanos?.authUid === auth.currentUser?.uid && <CumpleanosPersonal uid={String(perfil.id)} nombre={perfil.nombre} foto={perfil.foto} escudo={escudoCargado ? '/escudo.png' : undefined} indicadorPrivado={indicadorCumpleanos} onCambioDia={()=>comprobarFechaNacimientoPendiente(perfil)}/>}
       {partidoSeleccionadoDetalle && (
