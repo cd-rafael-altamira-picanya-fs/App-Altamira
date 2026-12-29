@@ -19,3 +19,16 @@ export async function consultarAvisosSeguros({usuario,perfilId='',signal,fetchIm
   if(!res.ok||cuerpo.ok!==true||!Array.isArray(cuerpo.avisos)) throw new Error('No se pudieron consultar los avisos del club.');
   return cuerpo.avisos;
 }
+
+export async function escribirAvisoSeguro({usuario,datos,fetchImpl=fetch}) {
+  if (!usuario?.uid) throw new Error('Inicia sesión con tu cuenta de gestión.');
+  const token=await usuario.getIdToken();
+  const res=await fetchImpl('/api/historial-jugadores',{
+    method:'POST', credentials:'same-origin', cache:'no-store',
+    headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+    body:JSON.stringify({...datos,action:'guardar-aviso-club-seguro'})
+  });
+  const cuerpo=await res.json().catch(()=>({}));
+  if(!res.ok||cuerpo.ok!==true||cuerpo.correoEnviado!==false||!['creado','editado','duplicado'].includes(cuerpo.estado))throw new Error(cuerpo.error||'El servidor no ha confirmado el guardado del aviso.');
+  return cuerpo;
+}

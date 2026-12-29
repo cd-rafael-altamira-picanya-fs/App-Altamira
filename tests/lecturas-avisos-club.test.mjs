@@ -33,7 +33,7 @@ test('rechaza vínculo revocado o incoherente',async()=>{
 test('gestión acreditada puede consultar noticias sin datos internos adicionales',async()=>{
   assert.deepEqual(await alcanceLecturaAvisos(fakeDb({}),{uid:'g',management:{profileId:'directiva'}},''),{gestion:true});
   const avisos=proyectarAvisosClub([{id:'a',titulo:'Título',mensaje:'Aviso',correo:'privado',pinUsuario:'secreto',recordatorioId:'interno',createdAt:{seconds:4}}],{gestion:true});
-  assert.deepEqual(avisos,[{id:'a',titulo:'Título',mensaje:'Aviso',autor:'',rolAutor:'',categoria:'',urgente:false,createdAt:{seconds:4}}]);
+  assert.deepEqual(avisos,[{id:'a',titulo:'Título',mensaje:'Aviso',autor:'',rolAutor:'',categoria:'',urgente:false,revision:0,createdAt:{seconds:4}}]);
 });
 test('jugador solo recibe noticias generales y de su categoría, no recordatorios internos',()=>{
   const avisos=[{id:'g'},{id:'j',categoria:'Juvenil ♂'},{id:'v',categoria:'Promoción Valenta ♀'},{id:'r',tipo:'recordatorio'},{id:'x',categoria:123}];

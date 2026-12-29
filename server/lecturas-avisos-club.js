@@ -40,6 +40,7 @@ export function proyectarAvisosClub(avisos, alcance) {
     id: texto(a.id,180), titulo:texto(a.titulo,250), mensaje:texto(a.mensaje,12000),
     autor:texto(a.autor,150), rolAutor:texto(a.rolAutor,60),
     categoria:texto(a.categoria,80), urgente:a.urgente===true,
+    revision:Number.isSafeInteger(a.revision)&&a.revision>=0?a.revision:0,
     ...(Number.isFinite(a.createdAt?.seconds)?{createdAt:{seconds:a.createdAt.seconds}}:{})
   }));
 }

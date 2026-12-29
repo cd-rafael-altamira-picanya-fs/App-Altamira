@@ -28,6 +28,7 @@ import { COLECCION_FOTOS, LOTE_VALENTA, prepararLoteValenta, esValenta, fotoUnic
 import { fotoAlbumValida, MAX_FOTOS_ALBUM } from '../server/album-fotos.js';
 import { consentimientoMentoriaVigente } from './_mentoria-consentimiento.mjs';
 import { solicitudMutacionPermitida, protegerRespuestaApi, codigoErrorSeguro } from '../server/proteccion-api.js';
+import { prepararEscrituraAviso, guardarAvisoSeguro } from '../server/escrituras-avisos-club.js';
 import { alcanceLecturaAvisos, proyectarAvisosClub } from '../server/lecturas-avisos-club.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { readManagementCookie } from '../server/management-session.js';
@@ -427,6 +428,17 @@ export default async function handler(req, res) {
       await db.runTransaction(async tx=>{if(!(await tx.get(ref)).exists)tx.create(ref,{uid:user.uid,tipo,mensaje:mensaje.trim(),fecha:FieldValue.serverTimestamp()});});
       return res.status(200).json({ok:true});
     }
+    // Escrituras piloto de Noticias sin activar correos ni modificar producción.
+    if (req.method==='POST' && req.body?.action==='guardar-aviso-club-seguro') {
+      if (!proyectoAltaPruebas(process.env)) return res.status(403).json({error:'Escritura reservada al Firebase aislado.'});
+      const user=await authorizeAttendance(req,auth,true);
+      const op=prepararEscrituraAviso(user,req.body);
+      if(op.error) return res.status(op.error==='permiso'?403:400).json({error:op.error==='permiso'?'Solo gestión autorizada puede publicar avisos.':'Revisa título, mensaje y categoría.'});
+      const resultado=await guardarAvisoSeguro(db,op,()=>FieldValue.serverTimestamp());
+      if(!['creado','editado','duplicado'].includes(resultado.estado))return res.status(409).json({error:'No se guardó el aviso: se modificó, no existe o es un aviso protegido. Actualiza y revisa el contenido.'});
+      return res.status(200).json({ok:true,id:resultado.id,estado:resultado.estado,correoEnviado:false});
+    }
+
     // Lectura privada de noticias: fase piloto exclusivamente en el Firebase aislado.
     if (req.method==='GET' && req.query?.tipo==='avisos-club-seguros') {
       if (!proyectoAltaPruebas(process.env)) return res.status(403).json({error:'Consulta piloto reservada al entorno aislado.'});

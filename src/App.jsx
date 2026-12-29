@@ -1,4 +1,4 @@
-import {claveLecturaAvisos, avisosDeAlcance, consultarAvisosSeguros} from './avisos-seguros.js';
+import {claveLecturaAvisos, avisosDeAlcance, consultarAvisosSeguros, escribirAvisoSeguro} from './avisos-seguros.js';
 import ResultadosInternosLiga from './components/ResultadosInternosLiga.jsx';
 import NormativaLiga,{leerLigaInterna} from './components/NormativaLiga.jsx';
 import {esCompeticionFormativa,marcadorEscolarNoPublicado,modoCompeticion,temporadaEncuentro,categoriaEscolar,buscarResultadoInterno} from './resultados-internos.js';
@@ -10661,33 +10661,57 @@ export default function App() {
     urgente: false
   });
 
+  const [guardandoAvisoPiloto,setGuardandoAvisoPiloto]=useState(false);
+  const escrituraAvisoPilotoRef=useRef(false);
+  const borradorAvisoPilotoRef=useRef(null);
+  const revisionAvisoEdicionRef=useRef(0);
+  const alcanceEscrituraActualRef=useRef(alcanceAvisosClave);
+  alcanceEscrituraActualRef.current=alcanceAvisosClave;
+  const guardarAvisoPiloto=async(datos)=>{
+    if(!REGISTRO_AISLADO_ACTIVO||!alcanceAvisosClave||!auth.currentUser||!['directiva','dani','sergio'].includes(perfil?.gestionProfileId))throw new Error('La escritura requiere gestión autorizada en Firebase de pruebas.');
+    if(escrituraAvisoPilotoRef.current)throw new Error('Ya se está guardando un aviso.');
+    const alcance=alcanceAvisosClave;
+    escrituraAvisoPilotoRef.current=true;
+    setGuardandoAvisoPiloto(true);
+    try{
+      let solicitud={...datos};
+      if(datos.operacion==='crear'){
+        const firma=JSON.stringify([alcance,datos]);
+        if(borradorAvisoPilotoRef.current?.firma!==firma)borradorAvisoPilotoRef.current={firma,id:'av_'+crypto.randomUUID()};
+        solicitud.id=borradorAvisoPilotoRef.current.id;
+      }
+      const resultado=await escribirAvisoSeguro({usuario:auth.currentUser,datos:solicitud});
+      if(datos.operacion==='crear')borradorAvisoPilotoRef.current=null;
+      if(alcanceEscrituraActualRef.current!==alcance)throw new Error('La sesión cambió. Comprueba el aviso al volver al perfil original.');
+      await cargarAvisosSeguros();
+      if(alcanceEscrituraActualRef.current!==alcance)throw new Error('La sesión cambió. Comprueba el aviso al volver al perfil original.');
+      return resultado;
+    }finally{
+      escrituraAvisoPilotoRef.current=false;
+      setGuardandoAvisoPiloto(false);
+    }
+  };
+
   const [cambioManual, setCambioManual] = useState(null);
   const [enviandoCambioManual, setEnviandoCambioManual] = useState(false);
   const partidosCambioManual = cambioManual ? (partidosLista || []).filter(p=>p.id && p.categoria===cambioManual.categoria && !['jugado','jugados','finalizado'].includes(String(p.estado).toLowerCase()) && esNombreEquipoAltamira(p.local) !== esNombreEquipoAltamira(p.visitante)) : [];
   const partidoCambioManual = partidosCambioManual.find(p=>String(p.id)===cambioManual?.partidoId);
   const enviarCambioManual = async (e) => {
     e.preventDefault();
-    if (REGISTRO_AISLADO_ACTIVO) return mostrarAlerta('La escritura de avisos aún no está habilitada en la migración segura. No se ha modificado ni enviado ningún aviso.');
-    if(enviandoCambioManual || !puedePublicarAvisos || !['directiva','dani','sergio'].includes(perfil?.gestionProfileId) || !sesionIniciada || !auth.currentUser || !firebaseOk || auth.app.options.projectId!=='altamira-pruebas' || !partidoCambioManual) return;
+    if(enviandoCambioManual||guardandoAvisoPiloto||!puedePublicarAvisos||!sesionIniciada||!partidoCambioManual)return;
+    if(!REGISTRO_AISLADO_ACTIVO)return mostrarAlerta('La publicación de cambios requiere el Firebase aislado de pruebas.');
     const c=cambioManual;
-    if(!c.fecha && !c.hora && !c.pabellon.trim()) return mostrarAlerta('Indica al menos un cambio.');
+    if(!c.fecha&&!c.hora&&!c.pabellon.trim())return mostrarAlerta('Indica al menos un cambio.');
     const titulo='Cambio de partido · '+c.categoria;
     const mensaje=['Encuentro: '+partidoCambioManual.local+' - '+partidoCambioManual.visitante,c.fecha?'Nueva fecha: '+c.fecha:'',c.hora?'Nueva hora: '+c.hora:'',c.pabellon.trim()?'Nuevo pabellón: '+c.pabellon.trim():'',c.observacion.trim()].filter(Boolean).join('\n');
-    if(!window.confirm(titulo+'\n'+mensaje+'\n\nPublicar en Noticias y enviar a jugadores verificados de esta categoría?')) return;
+    if(!window.confirm(titulo+'\n'+mensaje+'\n\n¿Publicar solo en Noticias de pruebas, sin enviar correos?'))return;
     setEnviandoCambioManual(true);
-    let publicado=false;
-    try {
-      const item={titulo,mensaje,categoria:c.categoria,urgente:true,autor:perfil.nombre||'Directiva',rolAutor:perfil.rol||'Directiva',createdAt:serverTimestamp()};
-      const ref=await addDoc(collection(db,'avisos'),item);
-      publicado=true;
+    try{
+      await guardarAvisoPiloto({operacion:'crear',titulo,mensaje,categoria:c.categoria,urgente:true});
       setCambioManual(null);
-      const token=await auth.currentUser.getIdToken();
-      const respuesta=await fetch('/api/send-aviso',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({avisoId:ref.id,titulo,mensaje,categoria:c.categoria,urgente:true})});
-      const resultado=await respuesta.json().catch(()=>({}));
-      if(!respuesta.ok) throw new Error(resultado.error||'Correo no confirmado');
-      mostrarAlerta('Aviso publicado. Correos enviados: '+(resultado.destinatarios||0));
-    } catch(error) {mostrarAlerta((publicado?'Aviso publicado, correo no confirmado. ':'No se pudo publicar. ')+(error?.message||''));}
-    finally {setEnviandoCambioManual(false);}
+      mostrarAlerta('Cambio publicado en Noticias de pruebas. No se han enviado correos.');
+    }catch(error){mostrarAlerta(error.message||'No se confirmó la publicación del cambio.');}
+    finally{setEnviandoCambioManual(false);}
   };
 
   useEffect(() => {
@@ -10722,12 +10746,19 @@ export default function App() {
 
   const handleAddAviso = async (e) => {
     e.preventDefault();
-    if (REGISTRO_AISLADO_ACTIVO) return mostrarAlerta('La escritura de avisos aún no está habilitada en la migración segura. No se ha modificado ni enviado ningún aviso.');
     if (!puedePublicarAvisos) {
       mostrarAlerta('Solo Directiva o un entrenador pueden publicar avisos.');
       return;
     }
     if (!nuevoAviso.titulo || !nuevoAviso.mensaje) return;
+    if(REGISTRO_AISLADO_ACTIVO){
+      try{
+        await guardarAvisoPiloto({operacion:'crear',titulo:nuevoAviso.titulo,mensaje:nuevoAviso.mensaje,urgente:Boolean(nuevoAviso.urgente),categoria:''});
+        setShowForm(false);setNuevoAviso({titulo:'',mensaje:'',urgente:false});
+        mostrarAlerta('Aviso publicado en Noticias de pruebas. No se han enviado correos.');
+      }catch(error){mostrarAlerta(error.message||'No se confirmó la publicación. Se conserva el borrador.');}
+      return;
+    }
 
     const autorAviso = perfil.nombre || (isAdmin ? 'Directiva' : perfil.rol || 'Entrenador');
     const item = {
@@ -10822,6 +10853,7 @@ export default function App() {
     if (!puedePublicarAvisos) return;
     setShowForm(false);
     setEditandoAvisoId(aviso.id);
+    revisionAvisoEdicionRef.current=Number.isSafeInteger(aviso.revision)?aviso.revision:0;
     setFormEdicionAviso({
       titulo: aviso.titulo || '',
       mensaje: aviso.mensaje || '',
@@ -10836,7 +10868,6 @@ export default function App() {
 
   const handleGuardarEdicionAviso = async (e, avisoId) => {
     e.preventDefault();
-    if (REGISTRO_AISLADO_ACTIVO) return mostrarAlerta('La escritura de avisos aún no está habilitada en la migración segura. No se ha modificado ni enviado ningún aviso.');
     if (!puedePublicarAvisos) {
       mostrarAlerta('Solo Directiva o un entrenador pueden editar avisos.');
       return;
@@ -10854,6 +10885,14 @@ export default function App() {
       urgente: Boolean(formEdicionAviso.urgente)
     };
 
+    if(REGISTRO_AISLADO_ACTIVO){
+      try{
+        await guardarAvisoPiloto({operacion:'editar',id:avisoId,...cambios,revision:revisionAvisoEdicionRef.current});
+        handleCancelarEdicionAviso();
+        mostrarAlerta('Aviso actualizado en Firebase de pruebas. No se han enviado correos.');
+      }catch(error){mostrarAlerta(error.message||'No se confirmó la edición. Se conserva el borrador.');}
+      return;
+    }
     const actualizada = avisos.map((a) => (a.id === avisoId ? { ...a, ...cambios } : a));
     guardarAvisosLocal(actualizada);
     setEditandoAvisoId(null);
@@ -15277,7 +15316,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             {REGISTRO_AISLADO_ACTIVO && ['avisos','notificaciones'].includes(avisosSubtab) && <div className="card" role="status" style={{marginTop:12}}>
               {lecturaAvisosPiloto.clave!==alcanceAvisosClave || !alcanceAvisosClave ? 'Selecciona una ficha vinculada para consultar Noticias.' : lecturaAvisosPiloto.estado==='cargando' ? 'Consultando avisos…' : lecturaAvisosPiloto.estado==='error' ? lecturaAvisosPiloto.error : 'Lectura segura de avisos.'}
               {alcanceAvisosClave && lecturaAvisosPiloto.estado!=='cargando' && <button type="button" className="btn-rsvp" onClick={cargarAvisosSeguros}>Actualizar avisos</button>}
-              {puedePublicarAvisos && <p className="info-card-sub">Publicación y edición pendientes de migración segura.</p>}
+              {puedePublicarAvisos && <p className="info-card-sub">Publicación y edición solo en Firebase de pruebas, sin correos. La eliminación aún está protegida.</p>}
             </div>}
             {avisosSubtab==='avisos' && puedePublicarAvisos && sesionIniciada && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && <section className="card">
               <button type="button" className="subtab active" style={{width:'100%',background:'#173454',color:'#f4d36a',border:'1px solid #caaa35',borderBottom:'5px solid #caaa35',borderRadius:12,padding:12}} onClick={()=>setCambioManual(cambioManual?null:{categoria:'',partidoId:'',fecha:'',hora:'',pabellon:'',observacion:''})}><Bell size={18}/> Notificar cambio de partido</button>
@@ -15288,7 +15327,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 <label style={{color:"#f4d36a",display:"grid",gap:6}}>Nueva hora<input style={{background:'#132b49',color:'#fff',border:'1px solid #caaa35',borderRadius:10,padding:12,width:'100%',boxSizing:'border-box',colorScheme:'dark'}} type="time" value={cambioManual.hora} onChange={e=>setCambioManual({...cambioManual,hora:e.target.value})}/></label>
                 <label style={{color:"#f4d36a",display:"grid",gap:6}}>Nuevo pabellón<input style={{background:'#132b49',color:'#fff',border:'1px solid #caaa35',borderRadius:10,padding:12,width:'100%',boxSizing:'border-box',colorScheme:'dark'}} maxLength={200} value={cambioManual.pabellon} onChange={e=>setCambioManual({...cambioManual,pabellon:e.target.value})}/></label>
                 <label style={{color:"#f4d36a",display:"grid",gap:6}}>Observaciones<textarea style={{background:'#132b49',color:'#fff',border:'1px solid #caaa35',borderRadius:10,padding:12,width:'100%',boxSizing:'border-box',colorScheme:'dark'}} maxLength={1000} value={cambioManual.observacion} onChange={e=>setCambioManual({...cambioManual,observacion:e.target.value})}/></label>
-                <button className="subtab active" style={{background:"#173454",color:"#f4d36a",border:"1px solid #caaa35",borderBottom:"5px solid #caaa35",borderRadius:12,padding:12}} type="submit" disabled={enviandoCambioManual||!partidoCambioManual}>{enviandoCambioManual?'Enviando…':'Revisar y enviar aviso'}</button>
+                <button className="subtab active" style={{background:"#173454",color:"#f4d36a",border:"1px solid #caaa35",borderBottom:"5px solid #caaa35",borderRadius:12,padding:12}} type="submit" disabled={enviandoCambioManual||guardandoAvisoPiloto||!partidoCambioManual}>{enviandoCambioManual?'Enviando…':'Revisar y enviar aviso'}</button>
               </form>}
             </section>}
             {avisosSubtab === 'avisos' && <div className="card"><AvisosCambiosPartidos SelectorCategoria={ClubSelect} categoriasPermitidas={COMPETICIONES_FFCV} avisos={avisosCambiosCalendario} reintentarCambios={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))?()=>reintentarCambios():undefined} consultarPendientes={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))?async()=>(await solicitarCambioCompartido({accion:'listar_cambios_pendientes'})).avisos:undefined} publicarPendiente={['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))?id=>solicitarCambioCompartido({accion:'publicar_cambio_partido',id}):undefined}/></div>}
@@ -15302,7 +15341,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       <input type="checkbox" className="checkbox-auto" checked={nuevoAviso.urgente} onChange={(e) => setNuevoAviso({ ...nuevoAviso, urgente: e.target.checked })} />
                       Marcar como Urgente
                     </label>
-                    <button type="submit" className="btn-primary">Publicar Aviso</button>
+                    <button type="submit" className="btn-primary" disabled={REGISTRO_AISLADO_ACTIVO&&guardandoAvisoPiloto}>{guardandoAvisoPiloto?'Guardando…':'Publicar Aviso'}</button>
                   </form>
                 )}
 
