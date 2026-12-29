@@ -40,3 +40,17 @@ test('estado calendario personal distingue visible, privado, falta de fecha y pe
  m.get('fechas_nacimiento_privadas/b').fechaNacimiento='2011-12-29';
  assert.deepEqual(await estadoCalendarioPropio(db,'b','uid-b',ahora),{estado:'permiso_pendiente',activable:false});
 });
+
+
+test('adulto sin preferencia aparece por defecto, puede ocultarse y gestión también',async()=>{
+ const {db,m}=fixture();
+ delete m.get('perfiles/b').consentimientoCumpleanos;
+ delete m.get('perfiles/b').consentimientoCalendarioCumpleanos;
+ assert.equal((await estadoCalendarioPropio(db,'b','uid-b',ahora)).estado,'visible');
+ m.get('perfiles/b').consentimientoCalendarioCumpleanos=false;
+ assert.equal((await estadoCalendarioPropio(db,'b','uid-b',ahora)).estado,'privado');
+ m.set('gestion_seguridad/nacimiento_directiva',{fechaNacimiento:'1980-01-01'});
+ assert.equal((await estadoCalendarioPropio(db,'gestion:directiva','uid',ahora)).estado,'visible');
+ m.get('gestion_seguridad/nacimiento_directiva').consentimientoCalendarioCumpleanos=false;
+ assert.equal((await estadoCalendarioPropio(db,'gestion:directiva','uid',ahora)).estado,'privado');
+});

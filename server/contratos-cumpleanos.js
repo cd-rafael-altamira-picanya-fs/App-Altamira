@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import {fechaMadrid,fechaIsoValida,nacimientoValido,edadNacimiento} from '../src/fecha-altamira.js';
-import {puedeCompartirCalendario} from './privacidad-cumpleanos.js';
+import {puedeCompartirCalendario,visibilidadCalendarioPorDefecto,visibilidadGestionCalendario} from './privacidad-cumpleanos.js';
 import {leerAutorizacionCumpleanos} from './leer-autorizacion-cumpleanos.js';
 export const coleccionesCelebra=['autorizaciones_cumpleanos_privadas','autorizaciones_calendario_cumpleanos_privadas'];
 const idValido=id=>typeof id==='string'&&id.length>0&&id.length<=180&&id!=='.'&&id!=='..'&&!/[\\/\x00-\x1f]/.test(id);
@@ -30,13 +30,13 @@ export function motivoContratoCelebra(p,d,permisos,ahora=new Date()){
  if(edad>=18&&p.consentimientoCumpleanos===true&&p.consentimientoCalendarioCumpleanos===true&&!p.celebraContratoAdulto)return 'adultos';
  return 'permisosExistentes';
 }
-export function motivoCalendarioCelebra(p,f,bruto,verificado,ahora=new Date()){
+export function motivoCalendarioCelebra(p,f,bruto,verificado,ahora=new Date(),otros=[]){
  if(!p?.authUid)return 'sinCuenta';
  if(!f?.fechaNacimiento)return 'sinFecha';
  if(f.authUid!==p.authUid)return 'identidadNoCoincide';
  if(!nacimientoValido(f.fechaNacimiento,ahora))return 'fechaInvalida';
- if(puedeCompartirCalendario(p,f,ahora,verificado))return 'visible';
- if(p.consentimientoCumpleanos===false||p.consentimientoCalendarioCumpleanos===false||bruto?.estado==='revocado')return 'privadosORevocados';
+ if(visibilidadCalendarioPorDefecto(p,f,ahora,verificado,otros[1]||null,[otros[0],bruto]))return 'visible';
+ if(p.consentimientoCumpleanos===false||p.consentimientoCalendarioCumpleanos===false||bruto?.estado==='revocado'||otros[0]?.estado==='revocado')return 'privadosORevocados';
  if(edadNacimiento(f.fechaNacimiento,ahora)>=18&&p.celebraContratoAdulto!==true&&p.celebraContratoFamiliar!==true)return 'preferenciaPendiente';
  if(bruto?.fechaCaducidad&&bruto.fechaCaducidad<fechaMadrid(ahora))return 'permisoCaducado';
  if(!bruto)return 'permisoPendiente';
@@ -57,13 +57,14 @@ export async function auditarContratosCelebra(db,gestion,ahora=new Date()){
   const f=d.data(),permisos=a.map(x=>x.data()),motivo=motivoContratoCelebra(p,f,permisos,ahora);
   motivos[motivo]++;
   const verificado=permisos[1]&&!puedeCompartirCalendario(p,f,ahora)?await leerAutorizacionCumpleanos(db,x.id,undefined,true):null;
-  return {estado:{...info,motivo:motivoCalendarioCelebra(p,f,permisos[1],verificado,ahora)},candidato:motivo==='elegibles'?{id:x.id,...info,fechaNacimiento:f.fechaNacimiento,huella:huella(x.id,p,f),renovacion:permisos.every(Boolean)}:null};
+  const permisoHoy=permisos[0]&&!puedeCompartirCalendario(p,f,ahora,verificado)?await leerAutorizacionCumpleanos(db,x.id):null;
+  return {estado:{...info,motivo:motivoCalendarioCelebra(p,f,permisos[1],verificado,ahora,[permisos[0],permisoHoy])},candidato:motivo==='elegibles'?{id:x.id,...info,fechaNacimiento:f.fechaNacimiento,huella:huella(x.id,p,f),renovacion:permisos.every(Boolean)}:null};
  }));
  const gestionPerfiles=[['directiva','José Lázaro López','Directiva'],['dani','Dani Lázaro','Entrenador'],['sergio','Sergio Lázaro','Entrenador']];
  const estadosGestion=await Promise.all(gestionPerfiles.filter(([id])=>config?.credenciales?.[id]).map(async([id,nombre,categoria])=>{
   const f=(await db.collection('gestion_seguridad').doc('nacimiento_'+id).get()).data();
   const edad=edadNacimiento(f?.fechaNacimiento,ahora);
-  return {nombre,categoria,dorsal:'',referencia:'gestión:'+id,motivo:!f?.fechaNacimiento?'sinFecha':edad===null?'fechaInvalida':edad<18?'permisoPendiente':f.consentimientoCumpleanos===true&&f.consentimientoCalendarioCumpleanos===true?'visible':f.consentimientoCumpleanos===false||f.consentimientoCalendarioCumpleanos===false?'privadosORevocados':'preferenciaPendiente'};
+  return {nombre,categoria,dorsal:'',referencia:'gestión:'+id,motivo:!f?.fechaNacimiento?'sinFecha':edad===null?'fechaInvalida':edad<18?'permisoPendiente':visibilidadGestionCalendario(f,ahora)?'visible':f.consentimientoCumpleanos===false||f.consentimientoCalendarioCumpleanos===false?'privadosORevocados':'preferenciaPendiente'};
  }));
  const ordenar=(a,b)=>a.categoria.localeCompare(b.categoria,'es')||a.nombre.localeCompare(b.nombre,'es');
  return {candidatos:filas.map(x=>x.candidato).filter(Boolean).sort(ordenar),diagnostico:{total:s.size,...motivos},estadoCalendario:[...filas.map(x=>x.estado),...estadosGestion].sort(ordenar)};
@@ -119,5 +120,6 @@ export async function consultarContratoAlta(db,gestion,id,perfil,ahora=new Date(
  if(!candidatoContrato(perfil,f,a.map(x=>x.data()),ahora))return null;
  return {fechaNacimiento:f.fechaNacimiento};
 }
+
 
 

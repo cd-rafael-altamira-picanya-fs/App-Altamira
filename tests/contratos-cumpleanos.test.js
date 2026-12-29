@@ -128,7 +128,7 @@ test('diagnóstico individual diferencia fecha, permiso y visibilidad sin expone
  assert.equal(motivoCalendarioCelebra(p,{...f,authUid:'otra'},null,null,ahora),'identidadNoCoincide');
  assert.equal(motivoCalendarioCelebra({...p,consentimientoCalendarioCumpleanos:false},f,null,null,ahora),'privadosORevocados');
  assert.equal(motivoCalendarioCelebra(p,f,{fechaCaducidad:'2026-01-01'},null,ahora),'permisoCaducado');
- assert.equal(motivoCalendarioCelebra(p,{...f,fechaNacimiento:'1990-04-02'},null,null,ahora),'preferenciaPendiente');
+ assert.equal(motivoCalendarioCelebra(p,{...f,fechaNacimiento:'1990-04-02'},null,null,ahora),'visible');
  assert.ok(await registrarContratosCelebra(db,{gestion:g,seleccion:r.candidatos,confirmacion:true,fechaCaducidad:'2027-06-30'},ahora));
  const nuevo=await auditarContratosCelebra(db,g,ahora);
  assert.equal(nuevo.estadoCalendario.find(x=>x.nombre==='Prueba').motivo,'visible');
@@ -146,3 +146,4 @@ test('diagnóstico y selección identifican fichas homónimas por dorsal y refer
  assert.equal(r.candidatos[0].referencia,'uno');
  assert.equal(r.estadoCalendario.find(x=>x.nombre==='Prueba').referencia,r.candidatos[0].referencia);
 });
+

@@ -130,3 +130,20 @@ test('contrato de adulto firmado por titular habilita ambos listados, salvo reti
  datos.get('autorizaciones_calendario_cumpleanos_privadas/adulto').fechaCaducidad='2026-12-27';
  assert.equal((await listarCalendarioCumpleanos(db,ahora)).some(p=>p.id==='adulto'),false);
 });
+
+
+test('calendario incorpora adultos por defecto sin inventar consentimiento, y conserva retiradas',async()=>{
+ const perfil={rol:'Jugador',authUid:'uid-adulto',nombre:'Adulto ficticio'};
+ const {db,datos}=mockListados({'perfiles/adulto':perfil});
+ assert.equal((await listarCalendarioCumpleanos(db,ahora)).some(p=>p.id==='adulto'),true);
+ assert.equal(datos.get('perfiles/adulto').consentimientoCalendarioCumpleanos,undefined);
+ assert.equal(await fotoCalendarioAutorizada(db,'adulto',ahora),null);
+ datos.get('perfiles/adulto').consentimientoCalendarioCumpleanos=false;
+ assert.equal((await listarCalendarioCumpleanos(db,ahora)).some(p=>p.id==='adulto'),false);
+ delete datos.get('perfiles/adulto').consentimientoCalendarioCumpleanos;
+ datos.set('autorizaciones_calendario_cumpleanos_privadas/adulto',{estado:'revocado'});
+ assert.equal((await listarCalendarioCumpleanos(db,ahora)).some(p=>p.id==='adulto'),false);
+ datos.delete('autorizaciones_calendario_cumpleanos_privadas/adulto');
+ datos.get('fechas_nacimiento_privadas/adulto').fechaNacimiento='2012-12-29';
+ assert.equal((await listarCalendarioCumpleanos(db,ahora)).some(p=>p.id==='adulto'),false);
+});
