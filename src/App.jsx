@@ -16619,7 +16619,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               </section>
             )}
             {perfilSubtab === 'directiva-convocatorias' && isAdmin && esGestionCompartida(perfil?.gestionProfileId) && (
-              <PanelConvocatoriasClub partidos={partidosLista} jugadores={plantilla} perfiles={perfilesClub} />
+              <PanelConvocatoriasClub key={perfil?.gestionProfileId} partidos={partidosLista} jugadores={plantilla} perfiles={perfilesClub} permiteCelebra={perfil?.gestionProfileId==='directiva'} />
             )}
             {perfilSubtab === 'mi-perfil' && (
               <div>
@@ -17181,12 +17181,14 @@ function PanelEventosDeportivos({solicitar}) {
 function confirmarDialogoAltamira(mensaje){return new Promise(resolver=>window.dispatchEvent(new CustomEvent('altamira-dialogo',{detail:{tipo:'confirm',mensaje,resolver}})));}
 function avisarDialogoAltamira(mensaje){window.dispatchEvent(new CustomEvent('altamira-dialogo',{detail:{tipo:'alert',mensaje}}));}
 
-function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
+function PanelConvocatoriasClub({partidos,jugadores,perfiles,permiteCelebra=false}) {
   const [categoriaConvocatoria,setCategoriaConvocatoria]=useState('todo');
   const fechaConvocatoriaOrden=p=>{const f=String(p.fecha||'');const m=f.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);return m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):f;};
   const partidosConvocables=(Array.isArray(partidos)?partidos:[]).filter(p=>p?.id&&!p.descansa&&!/descans|cancelad|anulad/i.test([p.rival,p.local,p.visitante,p.estado,p.estadoFederativoEspecial,p.estadoFederativoOriginal].join(' '))&&(categoriaConvocatoria==='todo'||normalizarCategoria(p.categoria)===normalizarCategoria(categoriaConvocatoria))).sort((a,b)=>fechaConvocatoriaOrden(a).localeCompare(fechaConvocatoriaOrden(b)));
   const [perfilId,setPerfilId]=useState('');
   const [vinculo,setVinculo]=useState(null);
+  const [contratoCelebra,setContratoCelebra]=useState(false);
+  const [finCelebra,setFinCelebra]=useState('');
   const [vinculoConsultado,setVinculoConsultado]=useState('');
   const [partidoId,setPartidoId]=useState('');
   const [jugadorId,setJugadorId]=useState('');
@@ -17195,6 +17197,7 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
   const [mensaje,setMensaje]=useState('');
   const [cargado,setCargado]=useState('');
   const [seleccionMultiple,setSeleccionMultiple]=useState([]);
+  React.useEffect(()=>{setContratoCelebra(false);setFinCelebra('');},[jugadorId,perfilId,permiteCelebra]);
   const elegibles=jugadores.filter(j=>j.id&&j.nombre&&convocatoriaCompatible(partidos.find(p=>String(p.id)===partidoId),j));
   async function convocarGrupo(){
     if(ocupado||!partidoId||cargado!==partidoId)return;
@@ -17240,6 +17243,7 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
     if(jugadorId)solicitar('cuentas-vinculables',{jugadorId}).then(d=>{if(activo)setCuentasVinculables({jugadorId,cuentas:d.cuentas||[],motivo:d.motivo||''});}).catch(e=>{if(activo)setCuentasVinculables({jugadorId,cuentas:[],motivo:e.message});});
     return()=>{activo=false;};
   },[jugadorId]);
+  const nacimientoCelebra=permiteCelebra&&cuentasVinculables.jugadorId===jugadorId?(cuentasVinculables.cuentas.find(p=>String(p.id)===perfilId)?.celebra?.fechaNacimiento||''):'';
   async function revisarVinculo(revocar=false) {
     if(ocupado||!jugadorId)return;
     if(revocar&&(!vinculo||vinculoConsultado!==jugadorId||!await confirmarDialogoAltamira('¿Revocar este vínculo? Se conservará el historial.')))return;
@@ -17253,11 +17257,11 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
     finally{setOcupado(false);}
   }
   async function vincular() {
-    if(ocupado||!jugadorId||!perfilId)return;
+    if(ocupado||!jugadorId||!perfilId||(contratoCelebra&&(!nacimientoCelebra||!finCelebra)))return;
     const j=jugadores.find(x=>String(x.id)===jugadorId),p=(cuentasVinculables.jugadorId===jugadorId?cuentasVinculables.cuentas:[]).find(x=>String(x.id)===perfilId);
     if(!j||!p||!await confirmarDialogoAltamira('Confirma que '+j.nombre+' y '+p.nombre+' corresponden a la misma persona.'))return;
     setOcupado(true);setConfirmaciones(null);setMensaje('');
-    try{await solicitar('vincular-ficha-convocatoria',{jugadorId,perfilId,confirmacion:true});setMensaje('Vínculo registrado.');setVinculo({perfilId});setVinculoConsultado(jugadorId);setPerfilId('');}
+    try{const datos=await solicitar('vincular-ficha-convocatoria',{jugadorId,perfilId,confirmacion:true,...(permiteCelebra&&contratoCelebra?{contratoCelebra:{confirmacion:true,fechaNacimiento:nacimientoCelebra,fechaCaducidad:finCelebra}}:{})});setMensaje(datos.celebraActivado?'Alta confirmada y Altamira Celebra activado.':'Vínculo registrado.');setVinculo({perfilId});setVinculoConsultado(jugadorId);setPerfilId('');}
     catch(e){setMensaje(e.message);}
     finally{setOcupado(false);}
   }
@@ -17309,7 +17313,10 @@ function PanelConvocatoriasClub({partidos,jugadores,perfiles}) {
     <p>Directiva debe comprobar la identidad antes de confirmar.</p>
     <ClubSelect aria-label="Cuenta del jugador" value={perfilId} disabled={ocupado||!jugadorId} onChange={e=>setPerfilId(e.target.value)}><option value="">Seleccionar cuenta</option>{(cuentasVinculables.jugadorId===jugadorId?cuentasVinculables.cuentas:[]).map(p=><option key={p.id} value={String(p.id)}>{p.nombre} · {p.categoria} · {p.correo}</option>)}</ClubSelect>
     {cuentasVinculables.jugadorId===jugadorId&&cuentasVinculables.motivo&&<p role="status">{cuentasVinculables.motivo}</p>}
-    <button type="button" className="btn-rsvp" disabled={ocupado||!jugadorId||!perfilId} onClick={vincular}>Confirmar vínculo</button>
+    <label style={{display:permiteCelebra&&perfilId&&nacimientoCelebra?'flex':'none',gap:8,alignItems:'flex-start'}}><input type="checkbox" checked={contratoCelebra} disabled={ocupado} onChange={e=>setContratoCelebra(e.target.checked)}/> El contrato firmado del menor autoriza las felicitaciones y la publicación anticipada del nombre, día, mes y fotografía autorizada en Altamira Celebra. He comprobado que la fecha de nacimiento coincide con el contrato, que sigue vigente y que no consta ninguna retirada.</label>
+    {permiteCelebra&&perfilId&&nacimientoCelebra&&<p>Fecha de nacimiento registrada: {nacimientoCelebra.split('-').reverse().join('/')}. Compruébala con el contrato antes de marcar la autorización.</p>}
+    {permiteCelebra&&perfilId&&contratoCelebra&&nacimientoCelebra&&<div style={{display:'grid',gap:8}}><label>Autorización vigente al menos hasta<input className="field-input" type="date" disabled={ocupado} value={finCelebra} onChange={e=>setFinCelebra(e.target.value)}/></label><p>Al confirmar el alta también se activarán el calendario y las felicitaciones. No se sube ningún documento.</p></div>}
+    <button type="button" className="btn-rsvp" disabled={ocupado||!jugadorId||!perfilId||(contratoCelebra&&(!nacimientoCelebra||!finCelebra))} onClick={vincular}>{permiteCelebra&&contratoCelebra?'Confirmar alta y activar Celebra':'Confirmar vínculo'}</button>
     {mensaje&&<p role="status">{mensaje}</p>}
     {cargado===partidoId&&partidoId&&(()=>{
       const partido=partidos.find(p=>String(p.id)===partidoId);

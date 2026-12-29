@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {candidatoContrato,registrarContratosCelebra,listarContratosCelebra} from '../server/contratos-cumpleanos.js';
+import {candidatoContrato,registrarContratosCelebra,listarContratosCelebra,prepararContratoAlta,guardarContratoCelebra,consultarContratoAlta} from '../server/contratos-cumpleanos.js';
 import {leerAutorizacionCumpleanos} from '../server/leer-autorizacion-cumpleanos.js';
 import {puedeCompartirCumpleanos,puedeCompartirCalendario} from '../server/privacidad-cumpleanos.js';
 const ahora=new Date('2026-12-29T12:00:00Z'),g={profileId:'directiva',sessionVersion:3},p={rol:'Jugador',authUid:'uid1',nombre:'Prueba',categoria:'Alevín'},f={authUid:'uid1',fechaNacimiento:'2015-04-02'};
@@ -43,4 +43,46 @@ test('lote rechazado con sesión inválida, sin confirmación o identidad cambia
  m.set('perfiles/uno',{...p,authUid:'uid2'});m.set('fechas_nacimiento_privadas/uno',{...f,authUid:'uid2'});
  assert.equal(await registrarContratosCelebra(db,q,ahora),false);
  assert.equal(m.has(colec[0]+'/uno'),false);
+});
+
+test('alta habitual: valida el contrato y activa ambas funciones en la misma transacción',async()=>{
+ const {db,m}=fixture();
+ const contrato={confirmacion:true,fechaNacimiento:f.fechaNacimiento,fechaCaducidad:'2027-06-30'};
+ await db.runTransaction(async tx=>{
+  const preparado=await prepararContratoAlta(db,tx,{gestion:g,id:'uno',perfil:p,contrato},ahora);
+  assert.ok(preparado);
+  guardarContratoCelebra(db,tx,preparado,contrato.fechaCaducidad,ahora);
+  tx.set(db.collection('vinculos_convocatorias_privados').doc('jugador'),{perfilId:'uno',estado:'activo'});
+ });
+ assert.equal(m.get('vinculos_convocatorias_privados/jugador').estado,'activo');
+ const perfil=m.get('perfiles/uno'),priv=m.get('fechas_nacimiento_privadas/uno');
+ assert.equal(puedeCompartirCumpleanos(perfil,priv,ahora,await leerAutorizacionCumpleanos(db,'uno')),true);
+ assert.equal(puedeCompartirCalendario(perfil,priv,ahora,await leerAutorizacionCumpleanos(db,'uno',undefined,true)),true);
+});
+test('alta: no activa Celebra sin confirmación, fecha coincidente o Directiva',async()=>{
+ const {db,m}=fixture();
+ const contrato={confirmacion:true,fechaNacimiento:f.fechaNacimiento,fechaCaducidad:'2027-06-30'};
+ for(const q of [{gestion:g,id:'uno',perfil:p,contrato:{...contrato,confirmacion:false}},{gestion:g,id:'uno',perfil:p,contrato:{...contrato,fechaNacimiento:'2014-04-02'}},{gestion:{...g,profileId:'dani'},id:'uno',perfil:p,contrato},{gestion:g,id:'uno',perfil:{...p,consentimientoCumpleanos:false},contrato}]){
+  await db.runTransaction(async tx=>assert.equal(await prepararContratoAlta(db,tx,q,ahora),null));
+ }
+ assert.equal(m.has(colec[0]+'/uno'),false);
+});
+test('renovar contratos caducados sin reactivar revocaciones',async()=>{
+ const {db,m}=fixture();
+ const q={gestion:g,seleccion:await listarContratosCelebra(db,g,ahora),confirmacion:true,fechaCaducidad:'2027-06-30'};
+ assert.equal(await registrarContratosCelebra(db,q,ahora),true);
+ const manana=new Date('2027-07-01T10:00:00Z'),lista=await listarContratosCelebra(db,g,manana);
+ assert.equal(lista[0].renovacion,true);
+ assert.equal(await registrarContratosCelebra(db,{...q,seleccion:lista,fechaCaducidad:'2028-06-30'},manana),true);
+ const cal=m.get(colec[1]+'/uno');
+ m.set(colec[1]+'/uno',{...cal,estado:'revocado'});
+ assert.deepEqual(await listarContratosCelebra(db,g,new Date('2028-07-01T12:00:00Z')),[]);
+});
+
+test('fecha de nacimiento del alta solo se devuelve a Directiva con sesión vigente y ficha elegible',async()=>{
+ const {db}=fixture();
+ assert.deepEqual(await consultarContratoAlta(db,g,'uno',p,ahora),{fechaNacimiento:f.fechaNacimiento});
+ assert.equal(await consultarContratoAlta(db,{...g,profileId:'dani'},'uno',p,ahora),null);
+ assert.equal(await consultarContratoAlta(db,{...g,sessionVersion:2},'uno',p,ahora),null);
+ assert.equal(await consultarContratoAlta(db,g,'uno',{...p,consentimientoCalendarioCumpleanos:false},ahora),null);
 });

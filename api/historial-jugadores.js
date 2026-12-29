@@ -9,7 +9,7 @@ import {nacimientoValido} from '../src/fecha-altamira.js';
 import {listarCalendarioCumpleanos} from '../server/calendario-cumpleanos.js';
 import {leerAutorizacionCumpleanos} from '../server/leer-autorizacion-cumpleanos.js';
 import {puedeCompartirCumpleanos} from '../server/privacidad-cumpleanos.js';
-import {listarContratosCelebra,registrarContratosCelebra} from '../server/contratos-cumpleanos.js';
+import {listarContratosCelebra,registrarContratosCelebra,prepararContratoAlta,guardarContratoCelebra,consultarContratoAlta} from '../server/contratos-cumpleanos.js';
 import {registrarAutorizacionCumpleanos} from '../server/autorizacion-cumpleanos.js';
 import {avisosAgradecimientos} from '../server/avisos-cumpleanos.js';
 import {agradecerCumpleanos} from '../server/agradecimientos-cumpleanos.js';
@@ -3969,7 +3969,8 @@ export default async function handler(req, res) {
       if(!normal(ficha.correo))return res.status(200).json({ok:true,cuentas:[],motivo:'La ficha oficial no tiene correo electrónico.'});
       const snap=await db.collection('perfiles').where('rol','==','Jugador').limit(1001).get();
       if(snap.size>1000)return res.status(409).json({error:'Demasiadas fichas; requiere revisión.'});
-      const cuentas=snap.docs.filter(d=>{const p=d.data();return p.authUid&&normal(p.nombre)===normal(ficha.nombre)&&normal(p.correo)===normal(ficha.correo)&&convocatoriaCompatible(ficha,p);}).map(d=>{const p=d.data();return {id:d.id,nombre:p.nombre,categoria:p.categoria,correo:p.correo};});
+      const cuentas=await Promise.all(snap.docs.filter(d=>{const p=d.data();return p.authUid&&normal(p.nombre)===normal(ficha.nombre)&&normal(p.correo)===normal(ficha.correo)&&convocatoriaCompatible(ficha,p);}).map(async d=>{const p=d.data();const celebra=user.management.profileId==='directiva'?await consultarContratoAlta(db,user.management,d.id,p):null;return {id:d.id,nombre:p.nombre,categoria:p.categoria,correo:p.correo,...(celebra?{celebra}:{})};}));
+      res.setHeader('Cache-Control','private, no-store');
       return res.status(200).json({ok:true,cuentas,motivo:cuentas.length?'':'No hay cuentas con nombre, correo y categoría coincidentes.'});
     }
 
@@ -3978,6 +3979,8 @@ export default async function handler(req, res) {
       if (user.error || !esGestionCompartida(user.management?.profileId)) return res.status(403).json({error:'Solo Directiva.'});
       const jugadorId=cleanPartidoId(req.body?.jugadorId), perfilId=cleanPartidoId(req.body?.perfilId);
       if(!jugadorId||!perfilId||req.body?.confirmacion!==true)return res.status(400).json({error:'Selecciona ambas fichas y confirma la identidad.'});
+      const contrato=req.body?.contratoCelebra;
+      if(contrato!==undefined&&(user.management.profileId!=='directiva'||contrato?.confirmacion!==true))return res.status(403).json({error:'Solo Directiva puede confirmar el contrato de Altamira Celebra.'});
       const ref=db.collection('vinculos_convocatorias_privados').doc(jugadorId);
       const inverso=db.collection('vinculos_convocatorias_perfiles').doc(perfilId);
       const ok=await db.runTransaction(async tx=>{
@@ -3987,13 +3990,18 @@ export default async function handler(req, res) {
         const normal=x=>String(x||'').trim().normalize('NFC').toLowerCase();
         if(!normal(ficha.nombre)||normal(ficha.nombre)!==normal(perfil.nombre)||!normal(ficha.correo)||normal(ficha.correo)!==normal(perfil.correo))return false;
         if((v.exists&&v.data()?.estado!=='revocado')||(i.exists&&i.data()?.estado!=='revocado'))return false;
+        const ahora=new Date();
+        const permiso=contrato===undefined?null:await prepararContratoAlta(db,tx,{gestion:user.management,id:perfilId,perfil,contrato},ahora);
+        if(contrato!==undefined&&!permiso)return 'contrato_no_valido';
+        if(permiso)guardarContratoCelebra(db,tx,permiso,contrato.fechaCaducidad,ahora);
         tx.set(ref,{perfilId,authUid:perfil.authUid,estado:'activo',creadoPor:user.management.profileId,creadoEn:FieldValue.serverTimestamp()});
         tx.set(inverso,{jugadorId,estado:'activo',creadoEn:FieldValue.serverTimestamp()});
         tx.create(db.collection('auditoria_seguridad').doc(),{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'vincular_ficha_convocatoria',resource:'vinculos_convocatorias_privados',resourceId:jugadorId,createdAt:FieldValue.serverTimestamp()});
         return true;
       });
+      if(ok==='contrato_no_valido')return res.status(409).json({error:'No se pudo confirmar Altamira Celebra: verifica la fecha de nacimiento, la vigencia y las preferencias existentes. Puedes confirmar el alta sin activar Celebra.'});
       if(!ok)return res.status(409).json({error:'Las fichas no coinciden o ya existe un vínculo. Requiere revisión.'});
-      return res.status(201).json({ok:true});
+      return res.status(201).json({ok:true,celebraActivado:contrato!==undefined});
     }
 
     if (req.method === 'POST' && req.body?.action === 'mi-convocatoria') {
