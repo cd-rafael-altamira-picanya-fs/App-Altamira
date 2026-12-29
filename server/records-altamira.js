@@ -21,14 +21,17 @@ export function extraerEvidenciaRecord(p,categoria,temporada,hoy,jugador=null,{c
   const titulares=Array.isArray(equipo?.titulares)?equipo.titulares:[],suplentes=Array.isArray(equipo?.suplentes)?equipo.suplentes:[];
   const alineacion=[...titulares,...suplentes];
   const confirmada=f=>f&&!f.participacionEnRevision&&f.participacion!=='no_disputada'&&(titulares.includes(f)||f.participacion==='confirmada');
-  const identificable=f=>confirmada(f)&&normal(f.nombre).split(' ').filter(t=>t.length>1).length>=2&&/^\d{1,3}$/.test(dorsal(f.dorsal))&&alineacion.filter(a=>dorsal(a?.dorsal)===dorsal(f.dorsal)||nombreAbreviadoCompatible(a?.nombre,f.nombre)).length===1;
+  // Criterio del club: todos los convocados del acta escolar disputada salen a jugar.
+  // Solo con calendario oficialmente contrastado y evidencia firmada; no afirma minutos.
+  const criterioClub=f=>p.criterioClubEscolar===true&&f&&!f.participacionEnRevision&&!f.titularidadEnRevision&&f.minutosDisputados==null&&!confirmada(f);
+  const identificable=f=>(confirmada(f)||criterioClub(f))&&!f.titularidadEnRevision&&normal(f.nombre).split(' ').filter(t=>t.length>1).length>=2&&/^\d{1,3}$/.test(dorsal(f.dorsal))&&alineacion.filter(a=>dorsal(a?.dorsal)===dorsal(f.dorsal)||nombreAbreviadoCompatible(a?.nombre,f.nombre)).length===1;
   const acreditados=alineacion.filter(identificable);
   if(!acreditados.length)return null;
   const evidencia={...base,soloParticipacion:true};
   if(!jugador)return evidencia;
   if(!convocatoriaCompatible(p,jugador))return null;
   const coincidencias=acreditados.filter(f=>dorsal(f.dorsal)===dorsal(jugador.dorsal)&&nombreAbreviadoCompatible(f.nombre,jugador.nombre));
-  return coincidencias.length===1?{...evidencia,participacion:'confirmada',goles:null}:null;
+  return coincidencias.length===1?{...evidencia,participacion:'confirmada',goles:null,...(criterioClub(coincidencias[0])?{criterioParticipacion:'convocatoria-club'}:{})}:null;
  }
  if(!jugador)return base;
  if(!convocatoriaCompatible(p,jugador))return null;

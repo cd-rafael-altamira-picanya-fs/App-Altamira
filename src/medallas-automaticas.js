@@ -51,9 +51,9 @@ export function hitosAutomaticosActas(registros,temporada){
     return {primera,detalle,unica:mismoDia.length===1};
   };
   const primero=primerPartido(partidos),debut=primerPartido(partidosTrayectoria);
-  if(primero)resultado.push({medallaId:'primer-partido',motivo:'Primer partido oficial acreditado mediante acta FFCV en la temporada '+temporada+'.',...primero.detalle});
+  if(primero)resultado.push({medallaId:'primer-partido',motivo:primero.primera.criterioParticipacion==='convocatoria-club'?'Primer partido oficial de la temporada '+temporada+' según convocatoria del acta y criterio de participación del club (minutos no certificados por FFCV).':'Primer partido oficial acreditado mediante acta FFCV en la temporada '+temporada+'.',...primero.detalle});
   if(debut){
-    resultado.push({medallaId:'debut',motivo:'Debut acreditado en el historial disponible del club desde 2026/27.',...debut.detalle});
+    resultado.push({medallaId:'debut',motivo:debut.primera.criterioParticipacion==='convocatoria-club'?'Debut según convocatoria del acta y criterio de participación del club (minutos no certificados por FFCV).':'Debut acreditado en el historial disponible del club desde 2026/27.',...debut.detalle});
     if(debut.unica&&Number.isSafeInteger(debut.primera.goles)&&debut.primera.goles>0)resultado.push({medallaId:'legendario-debut-gol',motivo:'Gol propio acreditado en el primer partido oficial del historial disponible del club.',...debut.detalle});
   }
   for(const n of [1,5,10,15,20])if(goles>=n)agregar(n===1?'primer-gol':'goleador-'+n,n===1?'Ha marcado su primer gol oficial con el C.D. Rafael Altamira en la temporada '+temporada+'.':'Ha alcanzado '+n+' goles oficiales con el C.D. Rafael Altamira en la temporada '+temporada+'.');
@@ -69,6 +69,6 @@ export function hitosAutomaticosActas(registros,temporada){
   if(triples>=1)agregar('hat-trick','Tres o más goles propios en un mismo partido oficial, acreditados mediante acta FFCV.');
   if(triples>=3)agregar('legendario-tres-hattricks','Tres hat-tricks en tres partidos oficiales diferentes de la temporada, acreditados por actas FFCV.');
   // Trayectoria acumulada desde la primera temporada con actas disponibles.
-  for(const n of [10,25,50,100])if(partidosTrayectoria.length>=n)agregar('partidos-'+n,n+' partidos realmente disputados y acreditados mediante actas FFCV en el historial disponible desde 2026/27.');
+  for(const n of [10,25,50,100])if(partidosTrayectoria.length>=n)agregar('partidos-'+n,partidosTrayectoria.some(e=>e.criterioParticipacion==='convocatoria-club')?n+' partidos según actas oficiales y criterio de participación del club; los minutos de algunas convocatorias escolares no están certificados por FFCV.':n+' partidos realmente disputados y acreditados mediante actas FFCV en el historial disponible desde 2026/27.');
   return resultado;
 }

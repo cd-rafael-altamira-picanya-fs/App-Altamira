@@ -199,3 +199,20 @@ test('la caché escolar anterior sin evidencia de participación se vuelve a con
  const segunda=await recuperarEvidenciasClub({},normal,[{...partido,evidenciaFirmada:vieja}],opciones);
  assert.equal(segunda.reutilizadas,1);assert.equal(llamadas,1);
 });
+
+test('criterio Altamira: convocados escolares de acta firmada cuentan para participación sin certificar minutos',()=>{
+ const metadatos={competicion:'Campionat Benjamí Futsal Escolar',grupo:'Grup 4',fecha:'2026-10-12',jornada:'2',temporada:'2026/27',resultadoCalendario:'0-0'};
+ const j={nombre:'Jugador de Prueba',dorsal:7,categoria:'Benjamín ♂'};
+ const suplente={nombre:'Otro Jugador Distinto',dorsal:8,categoria:j.categoria};
+ const lesionado={nombre:'Tercero Jugador Prueba',dorsal:9,categoria:j.categoria};
+ const lectura={resultado:'0-0',equiposOficiales:{local:'C.D. Rafael Altamira',visitante:'Rival'},actaLocal:{titulares:[{...j,participacion:'no_disputada'}],suplentes:[{...suplente,participacion:'no_disputada'},{...lesionado,minutosDisputados:0,participacion:'no_disputada'}]}};
+ const d=datosEscolaresParaFirma('7656',lectura,metadatos);
+ assert.ok(d?.criterioClubEscolar);
+ const p=partidosParaPremios([], [firmar(d)],clave)[0];
+ const e=j=>extraerEvidenciaRecord(p,'benjamin','2026/27','2026-12-17',j,{soloParticipacionEscolar:true});
+ for(const persona of [j,suplente]){assert.equal(e(persona)?.criterioParticipacion,'convocatoria-club');assert.equal(e(persona)?.participacion,'confirmada');assert.equal(e(persona)?.goles,null);assert.equal(e(persona)?.gc,null);}
+ assert.equal(e(lesionado),null);
+ assert.equal(partidosParaPremios([], [firmar({...d,criterioClubEscolar:false})],clave).length,0);
+ assert.equal(partidosParaPremios([{data:()=>p}],[],clave)[0].criterioClubEscolar,undefined);
+ assert.equal(extraerEvidenciaRecord({...p,estado:'aplazado'},'benjamin','2026/27','2026-12-17',j,{soloParticipacionEscolar:true}),null);
+});

@@ -52,7 +52,7 @@ function evidenciaReutilizable(e,p){
     const d=JSON.parse(e.datos),m=d.metadatos||{},cfg=competicionesPremios[texto(p.categoria)];
     const grupo=/^(?:grup(?:o)?\s*[-:]?\s*)?(\d+)$/.exec(texto(m.grupo));
     const escolar=['benjamin','alevin'].includes(texto(p.categoria))&&marcador(p.resultado)==='0-0';
-    const actaCompleta=escolar?d.soloParticipacionEscolar===true&&Boolean(d.actaLocal||d.actaVisitante):Boolean(d.actaLocal&&d.actaVisitante);
+    const actaCompleta=escolar?d.soloParticipacionEscolar===true&&d.criterioClubEscolar===true&&Boolean(d.actaLocal||d.actaVisitante):Boolean(d.actaLocal&&d.actaVisitante);
     return Boolean(cfg&&d.version===1&&String(d.codigoActa)===p.codigo&&actaCompleta&&
       texto(m.competicion)===cfg[0]&&Number(grupo?.[1])===cfg[1]&&
       Number(m.jornada)===p.jornada&&p.fecha&&fecha(m.fecha)===fecha(p.fecha)&&

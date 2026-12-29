@@ -36,6 +36,7 @@ export function partidoDesdeActaFirmada(d){
     const cat=categoriaConvocatoria(categoria).split('|')[0];
     if(!['benjamin','alevin'].includes(cat)||marcador(d.resultado)!=='0-0'||d.goleadores!==null||marcador(m.resultadoCalendario)!=='0-0')return null;
     p.goleadoresContrastadosFfcv=false;
+    p.criterioClubEscolar=d.criterioClubEscolar===true;
     const e=extraerEvidenciaRecord(p,cat,temporadaReto(fecha),fecha,null,{soloParticipacionEscolar:true});
     return e?.soloParticipacion?p:null;
   }
@@ -48,7 +49,7 @@ export function partidoDesdeActaFirmada(d){
 export function datosEscolaresParaFirma(codigoActa,lectura,metadatosVerificados){
   if(!metadatosVerificados||marcador(metadatosVerificados.resultadoCalendario)!=='0-0'||!/^\d{1,20}$/.test(String(codigoActa)))return null;
   if(lectura.resultado&&marcador(lectura.resultado)!=='0-0')return null;
-  const d={version:1,codigoActa:String(codigoActa),equiposOficiales:lectura.equiposOficiales,resultado:'0-0',goleadores:null,actaLocal:lectura.actaLocal||null,actaVisitante:lectura.actaVisitante||null,metadatos:metadatosVerificados,soloParticipacionEscolar:true};
+  const d={version:1,codigoActa:String(codigoActa),equiposOficiales:lectura.equiposOficiales,resultado:'0-0',goleadores:null,actaLocal:lectura.actaLocal||null,actaVisitante:lectura.actaVisitante||null,metadatos:metadatosVerificados,soloParticipacionEscolar:true,criterioClubEscolar:true};
   return partidoDesdeActaFirmada(d)?d:null;
 }
 
@@ -75,6 +76,8 @@ export function partidosParaPremios(docs, entradas, clave) {
   const partidos=docs.map(doc=>{
     const original=doc.data(), codActa=codigoActaMeritos(original);
     const p={...original,codActa};
+    // La autorización solo procede de una evidencia del servidor, no de documentos existentes.
+    delete p.criterioClubEscolar;
     const d=firmadas.get(codActa)?.d;
     if (!d || conflictos.has(codActa)) return p;
     if(d.soloParticipacionEscolar===true){
@@ -84,7 +87,7 @@ export function partidosParaPremios(docs, entradas, clave) {
         (p.jornada&&Number(p.jornada)!==Number(verificado.jornada))||
         (p.local&&!coincideEquipoFederativoFfcv(p.local,verificado.local))||(p.visitante&&!coincideEquipoFederativoFfcv(p.visitante,verificado.visitante))||
         (p.rival&&!coincideEquipoFederativoFfcv(p.rival,verificado.rival)))return p;
-      return {...p,fuenteActa:verificado.fuenteActa,actaLocal:verificado.actaLocal,actaVisitante:verificado.actaVisitante,goleadores:null,goleadoresContrastadosFfcv:false,actaMarcadorConsultado:'0-0'};
+      return {...p,criterioClubEscolar:verificado.criterioClubEscolar,fuenteActa:verificado.fuenteActa,actaLocal:verificado.actaLocal,actaVisitante:verificado.actaVisitante,goleadores:null,goleadoresContrastadosFfcv:false,actaMarcadorConsultado:'0-0'};
     }
     if(p.fuenteActa==='Acta oficial FFCV' && golesParaEstadisticas(p))return p;
     const lado=String(p.condicion||'').trim().toLowerCase();
