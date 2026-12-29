@@ -28,6 +28,7 @@ import { COLECCION_FOTOS, LOTE_VALENTA, prepararLoteValenta, esValenta, fotoUnic
 import { fotoAlbumValida, MAX_FOTOS_ALBUM } from '../server/album-fotos.js';
 import { consentimientoMentoriaVigente } from './_mentoria-consentimiento.mjs';
 import { solicitudMutacionPermitida, protegerRespuestaApi, codigoErrorSeguro } from '../server/proteccion-api.js';
+import { alcanceLecturaAvisos, proyectarAvisosClub } from '../server/lecturas-avisos-club.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
 import { readManagementCookie } from '../server/management-session.js';
 import { validarCambioEvento } from '../server/eventos-deportivos.js';
@@ -426,6 +427,17 @@ export default async function handler(req, res) {
       await db.runTransaction(async tx=>{if(!(await tx.get(ref)).exists)tx.create(ref,{uid:user.uid,tipo,mensaje:mensaje.trim(),fecha:FieldValue.serverTimestamp()});});
       return res.status(200).json({ok:true});
     }
+    // Lectura privada de noticias: fase piloto exclusivamente en el Firebase aislado.
+    if (req.method==='GET' && req.query?.tipo==='avisos-club-seguros') {
+      if (!proyectoAltaPruebas(process.env)) return res.status(403).json({error:'Consulta piloto reservada al entorno aislado.'});
+      const user=await authorizeAttendance(req,auth);
+      const alcance=await alcanceLecturaAvisos(db,user,req.query?.perfilId);
+      if (!alcance) return res.status(403).json({error:'Noticias reservadas a fichas vinculadas y gestión autorizada.'});
+      const snap=await db.collection('avisos').orderBy('createdAt','desc').limit(8).get();
+      const avisos=proyectarAvisosClub(snap.docs.map(d=>({...d.data(),id:d.id})),alcance);
+      return res.status(200).json({ok:true,avisos});
+    }
+
     // Proyección deportiva: nunca enviar contactos ni documentos completos a jugadores.
     if(req.method==='GET' && req.query?.tipo==='plantilla-deportiva'){
       const user=await authorizeAttendance(req,auth);
