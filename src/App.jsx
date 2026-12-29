@@ -1,3 +1,4 @@
+import {claveLecturaAvisos, avisosDeAlcance, consultarAvisosSeguros} from './avisos-seguros.js';
 import ResultadosInternosLiga from './components/ResultadosInternosLiga.jsx';
 import NormativaLiga,{leerLigaInterna} from './components/NormativaLiga.jsx';
 import {esCompeticionFormativa,marcadorEscolarNoPublicado,modoCompeticion,temporadaEncuentro,categoriaEscolar,buscarResultadoInterno} from './resultados-internos.js';
@@ -8115,7 +8116,10 @@ export default function App() {
       (!generoJugador || generoJugador === generoSeleccionado);
   });
   const jugadoresSinCategoria = plantilla.filter((jugador) => !esRolSinDorsal(jugador.rol) && !String(jugador.categoria || '').trim());
-  const [avisos, setAvisos] = useState(() => leerListaLocal('cdra_avisos_local', DEMO_AVISOS));
+  const [avisosLocales, setAvisos] = useState(() => REGISTRO_AISLADO_ACTIVO ? [] : leerListaLocal('cdra_avisos_local', DEMO_AVISOS));
+  const [lecturaAvisosPiloto, setLecturaAvisosPiloto] = useState({clave:'',estado:'',avisos:[],error:''});
+  const alcanceAvisosClave = REGISTRO_AISLADO_ACTIVO ? claveLecturaAvisos(auth.currentUser,perfil,sesionIniciada) : '';
+  const avisos = REGISTRO_AISLADO_ACTIVO ? avisosDeAlcance(lecturaAvisosPiloto,alcanceAvisosClave) : avisosLocales;
   const [editandoAvisoId, setEditandoAvisoId] = useState(null);
   const [formEdicionAviso, setFormEdicionAviso] = useState({
     titulo: '',
@@ -9550,6 +9554,7 @@ export default function App() {
   };
 
   const guardarAvisosLocal = (lista) => {
+    if (REGISTRO_AISLADO_ACTIVO) return; // Piloto: no persistir avisos privados en caché compartida.
     setAvisos(lista);
     guardarLocalSeguro('cdra_avisos_local', lista);
   };
@@ -9585,8 +9590,43 @@ export default function App() {
     }
   }, []);
 
+  const lecturaAvisosAbortRef = useRef(null);
+  const ultimosAvisosSegurosRef = useRef({clave:'',ids:new Set()});
+  const cargarAvisosSeguros = useCallback(async () => {
+    if (!REGISTRO_AISLADO_ACTIVO || !alcanceAvisosClave) return;
+    lecturaAvisosAbortRef.current?.abort();
+    const controlador = new AbortController();
+    lecturaAvisosAbortRef.current = controlador;
+    const clave = alcanceAvisosClave;
+    setLecturaAvisosPiloto({clave,estado:'cargando',avisos:[],error:''});
+    try {
+      const lista=await consultarAvisosSeguros({usuario:auth.currentUser,perfilId:perfil?.id,signal:controlador.signal});
+      if (controlador.signal.aborted) return;
+      const anteriores=ultimosAvisosSegurosRef.current;
+      if (anteriores.clave===clave) {
+        const nuevo=lista.find(a=>!anteriores.ids.has(a.id));
+        if (nuevo && (!nombreUsuarioActualRef.current || !nuevo.autor || nombreUsuarioActualRef.current!==nuevo.autor.trim().toLowerCase())) dispararNotificacionMovilAviso(nuevo);
+      }
+      ultimosAvisosSegurosRef.current={clave,ids:new Set(lista.map(a=>a.id))};
+      setLecturaAvisosPiloto({clave,estado:'ok',avisos:lista,error:''});
+    } catch (error) {
+      if (controlador.signal.aborted) return;
+      ultimosAvisosSegurosRef.current={clave:'',ids:new Set()};
+      setLecturaAvisosPiloto({clave,estado:'error',avisos:[],error:error.message||'No se pudo consultar Noticias.'});
+    }
+  }, [alcanceAvisosClave, perfil?.id, dispararNotificacionMovilAviso]);
+  useEffect(() => {
+    if (!REGISTRO_AISLADO_ACTIVO) return;
+    ultimosAvisosSegurosRef.current={clave:'',ids:new Set()};
+    setAlertaAvisoEntrante(null);
+    setLecturaAvisosPiloto({clave:'',estado:'',avisos:[],error:''});
+    if (alcanceAvisosClave) void cargarAvisosSeguros();
+    return () => lecturaAvisosAbortRef.current?.abort();
+  }, [alcanceAvisosClave,cargarAvisosSeguros]);
+
   const cargaDatosEnCursoRef = useRef(false);
   const cargarDatosUnaVez = useCallback(async (forzar = false, incluirPerfiles = false) => {
+    if (REGISTRO_AISLADO_ACTIVO && forzar) void cargarAvisosSeguros();
     const ahora = Date.now();
     const ultimaSync = Number(localStorage.getItem('cdra_last_sync_at') || '0');
     const tieneDatosLocales = plantillaLenRef.current > 0;
@@ -9605,7 +9645,7 @@ export default function App() {
     try {
       const peticiones = [
         getDocs(query(collection(db, 'plantilla'), orderBy('createdAt', 'asc'), limit(100))),
-        getDocs(query(collection(db, 'avisos'), orderBy('createdAt', 'desc'), limit(8)))
+        REGISTRO_AISLADO_ACTIVO ? Promise.resolve(null) : getDocs(query(collection(db, 'avisos'), orderBy('createdAt', 'desc'), limit(8)))
       ];
       if (incluirPerfiles || forzar) {
         peticiones.push(getDocs(query(collection(db, 'perfiles'), limit(100))));
@@ -9625,7 +9665,7 @@ export default function App() {
       setPlantilla(docsPlantilla);
       guardarLocalSeguro('cdra_plantilla_local', docsPlantilla);
 
-      if (!snapAvisos.empty) {
+      if (snapAvisos && !snapAvisos.empty) {
         const docsAvisos = snapAvisos.docs.map((d) => ({ id: d.id, ...d.data() }));
         setAvisos(docsAvisos);
         guardarLocalSeguro('cdra_avisos_local', docsAvisos);
@@ -9662,7 +9702,7 @@ export default function App() {
       cargaDatosEnCursoRef.current = false;
       setRefrescandoDatos(false);
     }
-  }, [cargarPerfilesSiToca, dispararNotificacionMovilAviso]);
+  }, [cargarPerfilesSiToca, dispararNotificacionMovilAviso, cargarAvisosSeguros]);
 
   useEffect(() => {
     if (sesionIniciada && tab === 'perfil') {
@@ -10627,6 +10667,7 @@ export default function App() {
   const partidoCambioManual = partidosCambioManual.find(p=>String(p.id)===cambioManual?.partidoId);
   const enviarCambioManual = async (e) => {
     e.preventDefault();
+    if (REGISTRO_AISLADO_ACTIVO) return mostrarAlerta('La escritura de avisos aún no está habilitada en la migración segura. No se ha modificado ni enviado ningún aviso.');
     if(enviandoCambioManual || !puedePublicarAvisos || !['directiva','dani','sergio'].includes(perfil?.gestionProfileId) || !sesionIniciada || !auth.currentUser || !firebaseOk || auth.app.options.projectId!=='altamira-pruebas' || !partidoCambioManual) return;
     const c=cambioManual;
     if(!c.fecha && !c.hora && !c.pabellon.trim()) return mostrarAlerta('Indica al menos un cambio.');
@@ -10681,6 +10722,7 @@ export default function App() {
 
   const handleAddAviso = async (e) => {
     e.preventDefault();
+    if (REGISTRO_AISLADO_ACTIVO) return mostrarAlerta('La escritura de avisos aún no está habilitada en la migración segura. No se ha modificado ni enviado ningún aviso.');
     if (!puedePublicarAvisos) {
       mostrarAlerta('Solo Directiva o un entrenador pueden publicar avisos.');
       return;
@@ -10794,6 +10836,7 @@ export default function App() {
 
   const handleGuardarEdicionAviso = async (e, avisoId) => {
     e.preventDefault();
+    if (REGISTRO_AISLADO_ACTIVO) return mostrarAlerta('La escritura de avisos aún no está habilitada en la migración segura. No se ha modificado ni enviado ningún aviso.');
     if (!puedePublicarAvisos) {
       mostrarAlerta('Solo Directiva o un entrenador pueden editar avisos.');
       return;
@@ -10862,6 +10905,7 @@ export default function App() {
   };
 
   const handleDelete = async (col, id) => {
+    if (col === 'avisos' && REGISTRO_AISLADO_ACTIVO) return mostrarAlerta('La eliminación de avisos todavía no está habilitada durante la migración segura.');
     if (col === 'avisos' && editandoAvisoId === id) {
       handleCancelarEdicionAviso();
     }
@@ -15230,6 +15274,11 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               </button>
             </div>
 
+            {REGISTRO_AISLADO_ACTIVO && ['avisos','notificaciones'].includes(avisosSubtab) && <div className="card" role="status" style={{marginTop:12}}>
+              {lecturaAvisosPiloto.clave!==alcanceAvisosClave || !alcanceAvisosClave ? 'Selecciona una ficha vinculada para consultar Noticias.' : lecturaAvisosPiloto.estado==='cargando' ? 'Consultando avisos…' : lecturaAvisosPiloto.estado==='error' ? lecturaAvisosPiloto.error : 'Lectura segura de avisos.'}
+              {alcanceAvisosClave && lecturaAvisosPiloto.estado!=='cargando' && <button type="button" className="btn-rsvp" onClick={cargarAvisosSeguros}>Actualizar avisos</button>}
+              {puedePublicarAvisos && <p className="info-card-sub">Publicación y edición pendientes de migración segura.</p>}
+            </div>}
             {avisosSubtab==='avisos' && puedePublicarAvisos && sesionIniciada && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && <section className="card">
               <button type="button" className="subtab active" style={{width:'100%',background:'#173454',color:'#f4d36a',border:'1px solid #caaa35',borderBottom:'5px solid #caaa35',borderRadius:12,padding:12}} onClick={()=>setCambioManual(cambioManual?null:{categoria:'',partidoId:'',fecha:'',hora:'',pabellon:'',observacion:''})}><Bell size={18}/> Notificar cambio de partido</button>
               {cambioManual && <form className="form-box" style={{background:"#10243e",color:"#fff",border:"1px solid #caaa35",borderRadius:14,padding:14,display:"grid",gap:12}} onSubmit={enviarCambioManual}>
