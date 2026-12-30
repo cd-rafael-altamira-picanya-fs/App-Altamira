@@ -20,3 +20,9 @@ test('12 envío simulado completo',async()=>assert.deepEqual(await transportarCo
 test('13 rechazo detiene lote',async()=>assert.deepEqual(await transportarComunica({...lote,fetchImpl:async()=>({ok:false,status:403})}),{previstos:2,enviados:0,rechazados:1,inciertos:0,noIntentados:1}));
 test('14 fallo de red sin reintento',async()=>{let llamadas=0;const r=await transportarComunica({...lote,fetchImpl:async()=>{llamadas++;throw Error('red')}});assert.equal(llamadas,1);assert.equal(r.inciertos,1);assert.equal(r.noIntentados,1)});
 test('15 resultado parcial',async()=>{let llamadas=0;const r=await transportarComunica({...lote,fetchImpl:async()=>++llamadas===1?ok():({ok:false,status:503})});assert.equal(r.enviados,1);assert.equal(r.inciertos,1);assert.equal(r.noIntentados,0)});
+
+test('16 MIME alternativo',()=>{const raw=Buffer.from(prepararMimeComunica({...base,html:'<p>Altamira</p>'}),'base64url').toString();assert.ok(raw.includes('multipart/alternative'));assert.ok(raw.includes('Content-Type: text/plain;'));assert.ok(raw.includes('Content-Type: text/html;'));});
+test('17 HTML conserva UTF8',()=>{const html='<p>Información 💙💛</p>';const raw=Buffer.from(prepararMimeComunica({...base,html}),'base64url').toString();assert.ok(raw.includes(Buffer.from(html).toString('base64')));});
+test('18 HTML vacío rechazado',()=>assert.throws(()=>prepararMimeComunica({...base,html:' '})));
+test('19 HTML excesivo rechazado',()=>assert.throws(()=>prepararMimeComunica({...base,html:'x'.repeat(100001)})));
+test('20 transporte HTML individual',async()=>{let llamadas=0;const resultado=await transportarComunica({...lote,html:'<p>Altamira</p>',fetchImpl:async(url,op)=>{const raw=Buffer.from(JSON.parse(op.body).raw,'base64url').toString();assert.ok(raw.includes('multipart/alternative'));assert.ok(!raw.includes('Bcc:'));llamadas++;return ok();}});assert.equal(llamadas,2);assert.equal(resultado.enviados,2);});
