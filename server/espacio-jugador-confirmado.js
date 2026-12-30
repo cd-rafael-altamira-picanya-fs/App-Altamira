@@ -30,7 +30,7 @@ export async function leerEspacioJugador(db,identity,perfilId,seccion){
   const categorias=[estado.categoria,estado.categoria.replace(/[♂♀]/g,'').trim()];
   if(alcance.categoria==='promocion valenta|f')categorias.push('Valenta','Copa Valenta ♀','Copa Valenta');
   const q=await db.collection('partidos').where('categoria','in',[...new Set(categorias)]).limit(201).get();
-  const normalizados=prepararPartidosJugador(q.docs.slice(0,200).map(d=>({...d.data(),id:d.id})),estado.categoria);
+  const normalizados=prepararPartidosJugador(q.docs.slice(0,200).map(d=>{const p=d.data();return {...p,idOrigen:p.id,id:d.id};}),estado.categoria);
   if(seccion==='partidos')return {...normalizados,parcial:q.size>200||normalizados.conflictos>0};
   // El correo compartido no concede acceso a convocatorias de otras fichas.
   return db.runTransaction(async tx=>{

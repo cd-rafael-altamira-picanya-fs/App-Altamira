@@ -26,3 +26,11 @@ test('no muestra partidos ajenos, descansos ni entradas sin temporada fiable',()
  const c={...base,id:'incompleto',fecha:'Domingo 24 Ene',local:'C.D. Rafael Altamira FS',visitante:base.rival};
  assert.equal(prepararPartidosJugador([a,b,c],categoria).filas.length,0);
 });
+test('recupera calendario base de Altamira con id ffcv_ben_j y el identificador original de Firestore',()=>{
+ const legacy={id:'ffcv_ben_j1',categoria,condicion:'Local',rival:"Col. Trinitarias Valencia 'A'",fecha:'07/11/2026',estado:'jugados',resultado:'0 - 0'};
+ const a=prepararPartidosJugador([legacy],categoria);
+ assert.equal(a.filas.length,1);assert.equal(a.filas[0].jornada,1);assert.equal(a.filas[0].resultado,'');
+ const b=prepararPartidosJugador([{...legacy,id:'documento_123',idOrigen:legacy.id}],categoria);
+ assert.equal(b.filas.length,1);assert.equal(b.filas[0].id,'documento_123');
+ assert.equal(prepararPartidosJugador([{...legacy,id:'ffcv_ben_j1',categoria:'Alevín ♂'}],'Alevín ♂').filas.length,0);
+});
