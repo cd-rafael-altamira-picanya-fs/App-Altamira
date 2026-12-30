@@ -98,8 +98,9 @@ export default function EditorComunicado(){
  const seleccionar=id=>{if(id===tipo)return;setPendiente(id);setConfirmarCambio(true);};
  const copiar=async()=>{if(!valido||confirmarCambio)return;try{await navigator.clipboard.writeText(asunto+'\n\n'+comunicado.texto);setEstado('Texto copiado. No se ha enviado ningún correo.');}catch{setEstado('No se pudo copiar. Puedes seleccionar el texto de la vista previa.');}};
  const [borrador,setBorrador]=useState(null);
- const guardarBorrador=()=>{if(confirmarCambio)return;setBorrador({tipo,saludo,mensaje,asunto,alcance,categoria,destinatario,temporada,incluirEnlace});setEstado('Borrador guardado en esta sesión.');};
- const recuperarBorrador=()=>{if(!borrador||validando)return;setConfirmacion(null);setValidacionServidor(null);setConfirmarCambio(false);setPendiente('');setTemporada(borrador.temporada);setIncluirEnlace(borrador.incluirEnlace);setTipo(borrador.tipo);setSaludo(borrador.saludo);setMensaje(borrador.mensaje);setAsunto(borrador.asunto);setAlcance(borrador.alcance);setCategoria(borrador.categoria);setDestinatario(borrador.destinatario);setEstado('Borrador recuperado.');};
+ const [estadoBorrador,setEstadoBorrador]=useState('');
+ const guardarBorrador=()=>{if(confirmarCambio)return;setBorrador({tipo,saludo,mensaje,asunto,alcance,categoria,destinatario,temporada,incluirEnlace});setEstadoBorrador('Borrador guardado correctamente en esta sesión.');};
+ const recuperarBorrador=()=>{if(!borrador||validando)return;setConfirmacion(null);setValidacionServidor(null);setConfirmarCambio(false);setPendiente('');setTemporada(borrador.temporada);setIncluirEnlace(borrador.incluirEnlace);setTipo(borrador.tipo);setSaludo(borrador.saludo);setMensaje(borrador.mensaje);setAsunto(borrador.asunto);setAlcance(borrador.alcance);setCategoria(borrador.categoria);setDestinatario(borrador.destinatario);setEstadoBorrador('Borrador recuperado correctamente.');};
  const valido=Boolean(uidCatalogo&&auth.currentUser?.uid===uidCatalogo&&['club','categoria','individual'].includes(alcance)&&(alcance!=='categoria'||['Benjamín','Alevín','Juvenil','Valenta'].includes(categoria))&&asunto.trim()&&mensaje.trim()&&carga==='ok'&&seleccionados.length>0);
  const huellaPreparacion=JSON.stringify([tipo,asunto,saludo,mensaje,temporada,incluirEnlace,alcance,categoria,destinatario,seleccionados.map(j=>j.id),recuento]);
  const preparacionValida=valido&&recuentoValido&&recuento.correosUnicos>0&&!confirmarCambio;
@@ -176,6 +177,7 @@ export default function EditorComunicado(){
    setResultadoEnvio(null);
    setPermisoEnvio(null);
    setBorrador(null);
+   setEstadoBorrador('');
  }),[]);
  const huellaActual=useRef(huellaPreparacion);huellaActual.current=huellaPreparacion;
  useEffect(()=>{if(!permisoEnvio)return;const timer=setTimeout(()=>{setPermisoEnvio(null);setEstado('La autorización de envío ha caducado. Confirma de nuevo.');},Math.max(0,permisoEnvio.venceEn-Date.now()));return ()=>clearTimeout(timer);},[permisoEnvio]);
@@ -261,9 +263,10 @@ export default function EditorComunicado(){
  <p>Asunto: {asunto}</p>
  <label>Formato de vista previa<select style={estilo} value={vista} onChange={e=>setVista(e.target.value)}><option value="html">Correo corporativo</option><option value="texto">Texto sencillo</option></select></label>
  {vista==='texto'?<pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{comunicado.texto}</pre>:<iframe title="Vista previa del comunicado" sandbox="" srcDoc={comunicado.html} style={{width:'100%',height:520,border:0,borderRadius:8,background:'white'}}/>}
- <button type="button" style={estilo} disabled={confirmarCambio||enviando} onClick={guardarBorrador}>Guardar borrador de sesión</button>
- <button type="button" style={estilo} disabled={!borrador||validando||enviando} onClick={recuperarBorrador}>Recuperar borrador</button>
- <button type="button" style={estilo} disabled={!borrador||enviando} onClick={()=>{setBorrador(null);setEstado('Borrador eliminado.');}}>Eliminar borrador</button>
+ <button type="button" style={{...estilo,userSelect:"none",WebkitUserSelect:"none",touchAction:"manipulation"}} disabled={confirmarCambio||enviando} onClick={guardarBorrador}>Guardar borrador de sesión</button>
+ <button type="button" style={{...estilo,userSelect:"none",WebkitUserSelect:"none",touchAction:"manipulation"}} disabled={!borrador||validando||enviando} onClick={recuperarBorrador}>Recuperar borrador</button>
+ <button type="button" style={{...estilo,userSelect:"none",WebkitUserSelect:"none",touchAction:"manipulation"}} disabled={!borrador||enviando} onClick={()=>{setBorrador(null);setEstadoBorrador('Borrador eliminado correctamente.');}}>Eliminar borrador</button>
+ <div role="status" aria-live="polite" style={{padding:10,border:'1px solid #D4AF37',borderRadius:8,color:'#E4BD61'}}>{estadoBorrador|| (borrador?'Hay un borrador guardado.':'No hay ningún borrador guardado.')}</div>
  <small>Los borradores no se guardan en Firebase ni en el dispositivo y se pierden al cerrar la sesión.</small>
  {!valido&&<p role="status">Carga los destinatarios y completa el asunto, mensaje y alcance.</p>}
  <button type="button" disabled={!valido||confirmarCambio} style={{...estilo,cursor:'pointer'}} onClick={copiar}>Copiar comunicado</button>
