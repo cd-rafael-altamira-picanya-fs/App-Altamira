@@ -215,7 +215,7 @@ export default function EditorComunicado(){
  <label>Mensaje<textarea style={estilo} rows={6} value={mensaje} maxLength={10000} onChange={e=>setMensaje(e.target.value)}/></label>
  <small>{asunto.length}/150 caracteres de asunto · {mensaje.length}/10000 caracteres de mensaje</small>
  <p>Remitente previsto: {comunicado.remitente}</p>
- <button type="button" style={estilo} disabled={carga==='cargando'||validando} onClick={cargarCatalogo}>{carga==='cargando'?'Consultando plantilla…':carga==='ok'?'Actualizar destinatarios':'Cargar destinatarios del club'}</button>
+ <button type="button" style={estilo} disabled={carga==='cargando'||validando||enviando} onClick={cargarCatalogo}>{carga==='cargando'?'Consultando plantilla…':carga==='ok'?'Actualizar destinatarios':'Cargar destinatarios del club'}</button>
  {carga==='error'&&<p role="alert">No se pudo consultar la plantilla autorizada. Reintenta la carga.</p>}
  {carga==='ok'&&<p role="status">{catalogo.length} fichas disponibles. No equivale a correos verificados.</p>}
  <label>Destinatarios previstos<select style={estilo} value={alcance} onChange={e=>{setAlcance(e.target.value);setCategoria('');setDestinatario('');setEstado('');}}><option value="">Selecciona el alcance</option><option value="club">Todo el club</option><option value="categoria">Por categoría</option><option value="individual">Individual</option></select></label>
@@ -227,7 +227,7 @@ export default function EditorComunicado(){
  <h3 style={{color:'#E4BD61'}}>Preparar comunicado</h3>
  <p>Destino: {destino}</p>
  {recuentoValido&&<p>{recuento.correosUnicos} correos únicos previstos · {recuento.duplicados} duplicados detectados · {sinCorreo} fichas sin correo válido</p>}
- <button type="button" style={estilo} disabled={!preparacionValida||preparacionConfirmada||validando} onClick={confirmarPreparacion}>{validando?'Validando destinatarios…':'Simular entrega'}</button>
+ <button type="button" style={estilo} disabled={!preparacionValida||preparacionConfirmada||validando||enviando} onClick={confirmarPreparacion}>{validando?'Validando destinatarios…':'Simular entrega'}</button>
  {preparacionConfirmada&&<><p role="status">Simulación de entrega validada durante un máximo de dos minutos.</p><div aria-label="Resultado de la simulación"><p>Mensajes previstos: {validacionServidor.ensayo?.mensajesPrevistos}</p><p>Fichas cubiertas: {validacionServidor.ensayo?.fichasCubiertas}</p><p>Correos enviados: 0</p></div><button type="button" style={estilo} onClick={()=>{setConfirmacion(null);setValidacionServidor(null);}}>Cancelar confirmación</button></>}
  {confirmacion&&!preparacionConfirmada&&<p role="status">La preparación ha cambiado. Confirma de nuevo antes de continuar.</p>}
  {validacionServidor?.huella===huellaPreparacion&&validacionServidor.estado==='cambio'&&<p role="alert">Los destinatarios han cambiado. Actualiza el catálogo y vuelve a confirmar.</p>}
@@ -253,9 +253,9 @@ export default function EditorComunicado(){
  <p>Asunto: {asunto}</p>
  <label>Formato de vista previa<select style={estilo} value={vista} onChange={e=>setVista(e.target.value)}><option value="html">Correo corporativo</option><option value="texto">Texto sencillo</option></select></label>
  {vista==='texto'?<pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{comunicado.texto}</pre>:<iframe title="Vista previa del comunicado" sandbox="" srcDoc={comunicado.html} style={{width:'100%',height:520,border:0,borderRadius:8,background:'white'}}/>}
- <button type="button" style={estilo} disabled={confirmarCambio} onClick={guardarBorrador}>Guardar borrador de sesión</button>
- <button type="button" style={estilo} disabled={!borrador||validando} onClick={recuperarBorrador}>Recuperar borrador</button>
- <button type="button" style={estilo} disabled={!borrador} onClick={()=>{setBorrador(null);setEstado('Borrador eliminado.');}}>Eliminar borrador</button>
+ <button type="button" style={estilo} disabled={confirmarCambio||enviando} onClick={guardarBorrador}>Guardar borrador de sesión</button>
+ <button type="button" style={estilo} disabled={!borrador||validando||enviando} onClick={recuperarBorrador}>Recuperar borrador</button>
+ <button type="button" style={estilo} disabled={!borrador||enviando} onClick={()=>{setBorrador(null);setEstado('Borrador eliminado.');}}>Eliminar borrador</button>
  <small>Los borradores no se guardan en Firebase ni en el dispositivo y se pierden al cerrar la sesión.</small>
  {!valido&&<p role="status">Carga los destinatarios y completa el asunto, mensaje y alcance.</p>}
  <button type="button" disabled={!valido||confirmarCambio} style={{...estilo,cursor:'pointer'}} onClick={copiar}>Copiar comunicado</button>
