@@ -576,12 +576,29 @@ export default async function handler(req, res) {
       destinatarios.sort((a,b)=>a.categoria.localeCompare(b.categoria,'es')||a.nombre.localeCompare(b.nombre,'es'));
       // Resolver únicamente vínculos activos y recíprocos, nunca por nombre o dorsal.
       const perfilesPorId=new Map(fichas.perfiles.map(p=>[p.id,p]));
+      // Consultas por lotes: conservar las comprobaciones recíprocas sin una lectura secuencial por jugador.
+      const leerDocumentos=async(coleccion,ids)=>{
+        const resultado=new Map();
+        const unicos=[...new Set(ids)];
+        for(let i=0;i<unicos.length;i+=25){
+          const refs=unicos.slice(i,i+25).map(id=>db.collection(coleccion).doc(id));
+          const docs=await db.getAll(...refs);
+          for(const doc of docs)if(doc.exists)resultado.set(doc.id,doc.data());
+        }
+        return resultado;
+      };
+      const vinculos=await leerDocumentos('vinculos_convocatorias_privados',destinatarios.map(d=>d.id));
+      const candidatos=[];
       for(const d of destinatarios){
-        const vinculo=(await db.collection('vinculos_convocatorias_privados').doc(d.id).get()).data();
+        const vinculo=vinculos.get(d.id);
         if(vinculo?.estado!=='activo'||!idValido(vinculo.perfilId))continue;
         const perfil=perfilesPorId.get(vinculo.perfilId);
         if(!perfil||perfil.rol!=='Jugador'||perfil.gestionProfileId||perfil.esReservaDirectiva||!perfil.authUid||perfil.authUid!==vinculo.authUid)continue;
-        const inverso=(await db.collection('vinculos_convocatorias_perfiles').doc(perfil.id).get()).data();
+        candidatos.push({d,perfil});
+      }
+      const inversos=await leerDocumentos('vinculos_convocatorias_perfiles',candidatos.map(c=>c.perfil.id));
+      for(const {d,perfil} of candidatos){
+        const inverso=inversos.get(perfil.id);
         if(inverso?.estado!=='activo'||inverso.jugadorId!==d.id)continue;
         d.correoDisponible=correoValido(perfil.correo);
         correosPorFicha.delete(d.id);
