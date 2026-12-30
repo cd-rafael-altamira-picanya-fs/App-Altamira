@@ -64,6 +64,13 @@ export function consolidarPlantillasAltamira({fichas=[],lotes={},partidos=[],cat
    }
   }
  }
+ // Alias confirmado por el club para la temporada 2026/27.
+ // El Rubén del dorsal 7 es otra persona y no participa en esta unión.
+ const ruben=nom('Rubén Layunta Ortega');
+ const fichaRuben=porNombre.get('alevin|'+ruben);
+ if(fichaRuben&&fichaRuben.dorsales.size===1&&fichaRuben.dorsales.has('4')){
+  fichaRuben.nombre='Rubén Layunta Ortega';
+ }
  const lista=[...porNombre.values()];
  return lista.filter(r=>{
   // Si el jugador ya figura, su ficha de cuenta tiene precedencia en la interfaz.
