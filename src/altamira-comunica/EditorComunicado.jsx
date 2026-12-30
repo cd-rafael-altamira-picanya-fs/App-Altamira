@@ -20,8 +20,10 @@ export default function EditorComunicado(){
  const [catalogo,setCatalogo]=useState([]);
  const [resumen,setResumen]=useState(null);
  const [confirmacion,setConfirmacion]=useState(null);
+ const [validacionServidor,setValidacionServidor]=useState(null);
+ const [validando,setValidando]=useState(false);
  const [carga,setCarga]=useState('pendiente');
- const cargarCatalogo=async()=>{if(carga==='cargando')return;setCarga('cargando');setCatalogo([]);setResumen(null);setConfirmacion(null);setDestinatario('');try{const usuario=auth.currentUser;if(!usuario)throw Error('Sesión no disponible');const token=await usuario.getIdToken();const r=await fetch('/api/historial-jugadores?tipo=comunica-destinatarios',{credentials:'same-origin',cache:'no-store',headers:{Authorization:'Bearer '+token}});const datos=await r.json();if(!r.ok||!datos.ok||!Array.isArray(datos.destinatarios))throw Error('Catálogo no disponible');setCatalogo(datos.destinatarios);setResumen(datos.resumen||null);setCarga('ok');}catch{setCarga('error');}};
+ const cargarCatalogo=async()=>{if(carga==='cargando')return;setCarga('cargando');setCatalogo([]);setResumen(null);setConfirmacion(null);setValidacionServidor(null);setDestinatario('');try{const usuario=auth.currentUser;if(!usuario)throw Error('Sesión no disponible');const token=await usuario.getIdToken();const r=await fetch('/api/historial-jugadores?tipo=comunica-destinatarios',{credentials:'same-origin',cache:'no-store',headers:{Authorization:'Bearer '+token}});const datos=await r.json();if(!r.ok||!datos.ok||!Array.isArray(datos.destinatarios))throw Error('Catálogo no disponible');setCatalogo(datos.destinatarios);setResumen(datos.resumen||null);setCarga('ok');}catch{setCarga('error');}};
  const seleccionados=catalogo.filter(j=>alcance==='club'||(alcance==='categoria'&&j.categoria===categoria)||(alcance==='individual'&&j.id===destinatario));
  const conCorreo=seleccionados.filter(j=>j.correoDisponible===true).length;
  const sinCorreo=seleccionados.length-conCorreo;
@@ -39,7 +41,31 @@ export default function EditorComunicado(){
  const valido=Boolean(['club','categoria','individual'].includes(alcance)&&(alcance!=='categoria'||['Benjamín','Alevín','Juvenil','Valenta'].includes(categoria))&&asunto.trim()&&mensaje.trim()&&carga==='ok'&&seleccionados.length>0);
  const huellaPreparacion=JSON.stringify([tipo,asunto,saludo,mensaje,temporada,incluirEnlace,alcance,categoria,destinatario,seleccionados.map(j=>j.id),recuento]);
  const preparacionValida=valido&&recuentoValido&&recuento.correosUnicos>0&&!confirmarCambio;
- const preparacionConfirmada=preparacionValida&&confirmacion===huellaPreparacion;
+ const preparacionConfirmada=preparacionValida&&confirmacion===huellaPreparacion&&validacionServidor?.huella===huellaPreparacion&&validacionServidor?.estado==='ok';
+ const confirmarPreparacion=async()=>{
+   if(!preparacionValida||validando)return;
+   const huella=huellaPreparacion;
+   setConfirmacion(null);setValidacionServidor(null);setValidando(true);
+   try{
+     const usuario=auth.currentUser;
+     if(!usuario)throw Error('Sesión no disponible');
+     const token=await usuario.getIdToken();
+     const q=new URLSearchParams({tipo:'comunica-destinatarios',alcance});
+     if(alcance==='categoria')q.set('categoria',categoria);
+     if(alcance==='individual')q.set('destinatario',destinatario);
+     const r=await fetch('/api/historial-jugadores?'+q.toString(),{credentials:'same-origin',cache:'no-store',headers:{Authorization:'Bearer '+token}});
+     const datos=await r.json();
+     if(!r.ok||datos.ok!==true||datos.alcance!==alcance||datos.envioHabilitado!==false)throw Error('Validación no disponible');
+     const campos=['fichas','conCorreo','sinCorreo','correosUnicos','duplicados'];
+     if(!datos.recuento||!campos.every(k=>Number.isInteger(datos.recuento[k])&&datos.recuento[k]===recuento[k])){
+       setValidacionServidor({huella,estado:'cambio'});return;
+     }
+     if(datos.preparacionDisponible!==true)throw Error('Sin destinatarios válidos');
+     if(auth.currentUser?.uid!==usuario.uid)throw Error('Sesión modificada');
+     setValidacionServidor({huella,estado:'ok'});setConfirmacion(huella);
+   }catch{setValidacionServidor({huella,estado:'error'});}
+   finally{setValidando(false);}
+ };
  const descargar=(formato='html')=>{if(!valido||confirmarCambio)return;const blob=new Blob([formato==='txt'?asunto+'\n\n'+comunicado.texto:comunicado.html],{type:formato==='txt'?'text/plain;charset=utf-8':'text/html;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='altamira-comunicado.'+formato;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setEstado('Comunicado preparado para descarga. No se ha enviado.');};
  const estilo={width:'100%',boxSizing:'border-box',padding:12,border:'1px solid #D4AF37',borderRadius:8,background:'#10264B',color:'white',fontSize:16};
  return <section aria-label="Altamira Comunica" style={{background:'#10264B',color:'white',padding:16,borderRadius:16,display:'grid',gap:12,minWidth:0,overflowWrap:'anywhere'}}>
@@ -54,7 +80,7 @@ export default function EditorComunicado(){
  <label>Mensaje<textarea style={estilo} rows={6} value={mensaje} maxLength={10000} onChange={e=>setMensaje(e.target.value)}/></label>
  <small>{asunto.length}/150 caracteres de asunto · {mensaje.length}/10000 caracteres de mensaje</small>
  <p>Remitente previsto: {comunicado.remitente}</p>
- <button type="button" style={estilo} disabled={carga==='cargando'} onClick={cargarCatalogo}>{carga==='cargando'?'Consultando plantilla…':carga==='ok'?'Actualizar destinatarios':'Cargar destinatarios del club'}</button>
+ <button type="button" style={estilo} disabled={carga==='cargando'||validando} onClick={cargarCatalogo}>{carga==='cargando'?'Consultando plantilla…':carga==='ok'?'Actualizar destinatarios':'Cargar destinatarios del club'}</button>
  {carga==='error'&&<p role="alert">No se pudo consultar la plantilla autorizada. Reintenta la carga.</p>}
  {carga==='ok'&&<p role="status">{catalogo.length} fichas disponibles. No equivale a correos verificados.</p>}
  <label>Destinatarios previstos<select style={estilo} value={alcance} onChange={e=>{setAlcance(e.target.value);setCategoria('');setDestinatario('');setEstado('');}}><option value="">Selecciona el alcance</option><option value="club">Todo el club</option><option value="categoria">Por categoría</option><option value="individual">Individual</option></select></label>
@@ -66,10 +92,12 @@ export default function EditorComunicado(){
  <h3 style={{color:'#E4BD61'}}>Preparar comunicado</h3>
  <p>Destino: {destino}</p>
  {recuentoValido&&<p>{recuento.correosUnicos} correos únicos previstos · {recuento.duplicados} duplicados detectados · {sinCorreo} fichas sin correo válido</p>}
- <button type="button" style={estilo} disabled={!preparacionValida||preparacionConfirmada} onClick={()=>setConfirmacion(huellaPreparacion)}>Confirmar preparación</button>
- {preparacionConfirmada&&<><p role="status">Preparación confirmada. No se ha enviado ningún correo.</p><button type="button" style={estilo} onClick={()=>setConfirmacion(null)}>Cancelar confirmación</button></>}
+ <button type="button" style={estilo} disabled={!preparacionValida||preparacionConfirmada||validando} onClick={confirmarPreparacion}>{validando?'Validando destinatarios…':'Confirmar preparación'}</button>
+ {preparacionConfirmada&&<><p role="status">Preparación validada por el servidor. No se ha enviado ningún correo.</p><button type="button" style={estilo} onClick={()=>{setConfirmacion(null);setValidacionServidor(null);}}>Cancelar confirmación</button></>}
  {confirmacion&&!preparacionConfirmada&&<p role="status">La preparación ha cambiado. Confirma de nuevo antes de continuar.</p>}
- <small>Confirmación local, no autorización de envío. El servidor deberá volver a resolver y deduplicar los destinatarios antes de cualquier envío.</small>
+ {validacionServidor?.huella===huellaPreparacion&&validacionServidor.estado==='cambio'&&<p role="alert">Los destinatarios han cambiado. Actualiza el catálogo y vuelve a confirmar.</p>}
+ {validacionServidor?.huella===huellaPreparacion&&validacionServidor.estado==='error'&&<p role="alert">No se pudo validar la preparación. Comprueba la sesión y reintenta.</p>}
+ <small>La validación comprueba los recuentos actuales, no autoriza el envío. El servidor deberá resolver de nuevo los destinatarios antes de enviar.</small>
  </div>
  <h3 style={{color:'#E4BD61'}}>Vista previa</h3>
  <p>Asunto: {asunto}</p>
