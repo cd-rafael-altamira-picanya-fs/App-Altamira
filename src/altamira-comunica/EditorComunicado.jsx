@@ -1,3 +1,4 @@
+import EscudoOficial from '../components/EscudoOficial.jsx';
 import React, {useState, useMemo} from 'react';
 import {PLANTILLAS, prepararComunicado} from './plantillas.js';
 
@@ -17,7 +18,7 @@ export default function EditorComunicado(){
  const copiar=async()=>{try{await navigator.clipboard.writeText(asunto+'\n\n'+comunicado.texto);setEstado('Texto copiado. No se ha enviado ningún correo.');}catch{setEstado('No se pudo copiar. Puedes seleccionar el texto de la vista previa.');}};
  const estilo={width:'100%',boxSizing:'border-box',padding:12,border:'1px solid #D4AF37',borderRadius:8,background:'#10264B',color:'white',fontSize:16};
  return <section aria-label="Altamira Comunica" style={{background:'#10264B',color:'white',padding:16,borderRadius:16,display:'grid',gap:12}}>
- <h2 style={{color:'#E4BD61',margin:0}}>Altamira Comunica</h2>
+ <div style={{display:'flex',alignItems:'center',gap:12}}><EscudoOficial equipo="C.D. Rafael Altamira Picanya FS" escudoOficial="/escudo.png" size={64}/><h2 style={{color:'#E4BD61',margin:0}}>Altamira Comunica</h2></div>
  <p>Centro de comunicación corporativa · Preparación local</p>
  <label>Plantilla<select style={estilo} value={tipo} onChange={e=>seleccionar(e.target.value)}>{PLANTILLAS.map(p=><option key={p.id} value={p.id}>{p.titulo}</option>)}</select></label>
  <label>Asunto<input style={estilo} value={asunto} maxLength={150} onChange={e=>setAsunto(e.target.value)}/></label>
