@@ -57,7 +57,13 @@ export default function EditorComunicado(){
  },[uidCatalogo]);
  const normalizarBusqueda=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
  const terminos=normalizarBusqueda(buscarJugador).split(/\s+/).filter(Boolean);
- const catalogoFiltrado=catalogo.filter(j=>j.id===destinatario||terminos.every(t=>normalizarBusqueda([j.nombre,j.categoria,j.dorsal].join(' ')).includes(t)));
+ const catalogoFiltrado=catalogo.filter(j=>{
+   if(j.id===destinatario)return true;
+   const nombre=normalizarBusqueda(j.nombre);
+   const iniciales=nombre.split(/\s+/).map(p=>p[0]||'').join('');
+   const campos=normalizarBusqueda([j.nombre,j.categoria,j.dorsal,iniciales].join(' '));
+   return terminos.every(t=>/^#?\d+$/.test(t)?String(j.dorsal??'')===t.replace(/^#/,''):campos.includes(t));
+ });
  const seleccionados=catalogo.filter(j=>alcance==='club'||(alcance==='categoria'&&j.categoria===categoria)||(alcance==='individual'&&j.id===destinatario));
  const conCorreo=seleccionados.filter(j=>j.correoDisponible===true).length;
  const sinCorreo=seleccionados.length-conCorreo;
@@ -134,7 +140,7 @@ export default function EditorComunicado(){
  {carga==='ok'&&<p role="status">{catalogo.length} fichas disponibles. No equivale a correos verificados.</p>}
  <label>Destinatarios previstos<select style={estilo} value={alcance} onChange={e=>{setAlcance(e.target.value);setCategoria('');setDestinatario('');setEstado('');}}><option value="">Selecciona el alcance</option><option value="club">Todo el club</option><option value="categoria">Por categoría</option><option value="individual">Individual</option></select></label>
  {alcance==='categoria'&&<label>Categoría<select style={estilo} value={categoria} onChange={e=>{setCategoria(e.target.value);setEstado('');}}><option value="">Selecciona categoría</option>{['Benjamín','Alevín','Juvenil','Valenta'].map(c=><option key={c}>{c}</option>)}</select></label>}
- {alcance==='individual'&&<><label>Buscar jugador<input style={estilo} value={buscarJugador} maxLength={100} onChange={e=>setBuscarJugador(e.target.value)} placeholder="Nombre, categoría o dorsal"/></label><label>Jugador<select style={estilo} value={destinatario} onChange={e=>{setDestinatario(e.target.value);setEstado('');}}><option value="">Selecciona jugador</option>{catalogoFiltrado.map(j=><option key={j.id} value={j.id}>{j.nombre} · {j.categoria} · {j.dorsal}</option>)}</select></label></>}
+ {alcance==='individual'&&<><label>Buscar jugador<input style={estilo} value={buscarJugador} maxLength={100} onChange={e=>setBuscarJugador(e.target.value)} placeholder="Nombre, iniciales, categoría o dorsal"/></label><small role="status">{catalogoFiltrado.length} fichas visibles{buscarJugador&&destinatario?" · Se conserva la selección actual":""}.</small>{buscarJugador&&<button type="button" style={estilo} onClick={()=>setBuscarJugador('')}>Limpiar búsqueda</button>}<label>Jugador<select style={estilo} value={destinatario} onChange={e=>{setDestinatario(e.target.value);setEstado('');}}><option value="">Selecciona jugador</option>{catalogoFiltrado.map(j=><option key={j.id} value={j.id}>{j.nombre} · {j.categoria} · {j.dorsal}</option>)}</select></label></>}
  <p>Alcance previsto: {destino}. {seleccionados.length} fichas seleccionadas. No se muestran direcciones privadas.</p>
  {carga==='ok'&&seleccionados.length>0&&<div role="status"><p>Fichas con correo de formato válido: {conCorreo}</p><p>Fichas sin correo válido: {sinCorreo}</p>{recuentoValido?<><p style={{color:"#E4BD61",fontWeight:700}}>Correos únicos previstos: {recuento.correosUnicos}</p><p>Duplicados detectados: {recuento.duplicados}</p>{recuento.correosUnicos===0&&<p>No hay destinatarios con correo válido.</p>}</>:<p role="alert">Recuento de correos únicos no disponible. Actualiza los destinatarios.</p>}<small>Recuento preliminar basado en fichas y perfiles vinculados. No verifica la entrega ni realiza envíos.</small></div>}
  <div role="group" aria-label="Confirmación previa del comunicado" style={{border:'1px solid #D4AF37',borderRadius:8,padding:12}}>
