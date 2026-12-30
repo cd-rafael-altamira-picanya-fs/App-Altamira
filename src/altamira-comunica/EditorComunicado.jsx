@@ -3,6 +3,29 @@ import React, {useState, useMemo, useEffect, useRef} from 'react';
 import {auth} from '../firebase.js';
 import {PLANTILLAS, prepararComunicado} from './plantillas.js';
 
+// Selector corporativo: evita el diálogo nativo de Android.
+function SelectorAltamira({children,value,onChange,disabled,style}){
+ const [abierto,setAbierto]=useState(false);
+ const raiz=useRef(null);
+ const opciones=React.Children.toArray(children).filter(React.isValidElement);
+ const valor=o=>String(o.props.value??o.props.children);
+ const actual=opciones.find(o=>valor(o)===String(value));
+ useEffect(()=>{
+  if(!abierto)return;
+  const cerrar=e=>{if(!raiz.current?.contains(e.target))setAbierto(false);};
+  document.addEventListener('pointerdown',cerrar);
+  return ()=>document.removeEventListener('pointerdown',cerrar);
+ },[abierto]);
+ useEffect(()=>{if(disabled)setAbierto(false);},[disabled]);
+ return <span ref={raiz} style={{display:'block',position:'relative'}} onKeyDown={e=>{if(e.key==='Escape'){e.stopPropagation();setAbierto(false);}}}>
+ <button type="button" disabled={disabled} aria-expanded={abierto} onClick={()=>setAbierto(v=>!v)} style={{...style,width:'100%',display:'flex',justifyContent:'space-between',alignItems:'center',textAlign:'left',color:'#fff',background:'#10264B',border:'1px solid #D4AF37',minHeight:48}}><span>{actual?.props.children??'Selecciona'}</span><span aria-hidden="true">{abierto?'▴':'▾'}</span></button>
+ {abierto&&!disabled&&<span role="group" aria-label="Opciones" style={{display:'block',maxHeight:'min(45vh,320px)',overflowY:'auto',background:'#10264B',border:'1px solid #D4AF37',borderRadius:10,marginTop:4,padding:4}}>
+ {opciones.map(o=><button key={valor(o)} type="button" disabled={o.props.disabled} aria-pressed={valor(o)===String(value)} onClick={()=>{setAbierto(false);onChange?.({target:{value:valor(o)}});}} style={{display:'block',width:'100%',minHeight:48,padding:'12px',textAlign:'left',font:'inherit',color:valor(o)===String(value)?'#10264B':'#fff',background:valor(o)===String(value)?'#D4AF37':'transparent',border:0,borderBottom:'1px solid #D4AF3740',borderRadius:6,whiteSpace:'normal',overflowWrap:'anywhere'}}>{o.props.children}{valor(o)===String(value)?' ✓':''}</button>)}
+ </span>}
+ </span>;
+}
+
+
 export default function EditorComunicado(){
  const [tipo,setTipo]=useState('oficial');
  const [saludo,setSaludo]=useState('¡Hola, familia Altamira!');
@@ -216,7 +239,7 @@ export default function EditorComunicado(){
  return <section aria-label="Altamira Comunica" style={{background:'#10264B',color:'white',padding:16,borderRadius:16,display:'grid',gap:12,minWidth:0,overflowWrap:'anywhere'}}>
  <div style={{display:'flex',alignItems:'center',gap:12}}><EscudoOficial equipo="C.D. Rafael Altamira Picanya FS" escudoOficial="/escudo.png" size={64}/><h2 style={{color:'#E4BD61',margin:0}}>Altamira Comunica</h2></div>
  <p>Centro de comunicación corporativa · Preparación local</p>
- <label>Plantilla<select disabled={enviando} style={estilo} value={tipo} onChange={e=>seleccionar(e.target.value)}>{PLANTILLAS.map(p=><option key={p.id} value={p.id}>{p.titulo}</option>)}</select></label>
+ <label>Plantilla<SelectorAltamira disabled={enviando} style={estilo} value={tipo} onChange={e=>seleccionar(e.target.value)}>{PLANTILLAS.map(p=><option key={p.id} value={p.id}>{p.titulo}</option>)}</SelectorAltamira></label>
  {confirmarCambio&&<div role="group" aria-label="Confirmar cambio de plantilla"><p>El cambio sustituye el asunto y el mensaje actuales.</p><button type="button" style={estilo} onClick={()=>{aplicarPlantilla(pendiente);setConfirmarCambio(false);setPendiente('');}}>Cambiar plantilla</button><button type="button" style={estilo} onClick={()=>{setConfirmarCambio(false);setPendiente('');}}>Cancelar cambio</button></div>}
  <label>Temporada (opcional)<input disabled={enviando} style={estilo} value={temporada} maxLength={30} onChange={e=>setTemporada(e.target.value)} placeholder="2026/27"/></label>
  <label><input type="checkbox" checked={incluirEnlace} onChange={e=>setIncluirEnlace(e.target.checked)}/> Incluir enlace oficial de la app</label>
@@ -228,9 +251,9 @@ export default function EditorComunicado(){
  <button type="button" style={estilo} disabled={carga==='cargando'||validando||enviando} onClick={cargarCatalogo}>{carga==='cargando'?'Consultando plantilla…':carga==='ok'?'Actualizar destinatarios':'Cargar destinatarios del club'}</button>
  {carga==='error'&&<p role="alert">No se pudo consultar la plantilla autorizada. Reintenta la carga.</p>}
  {carga==='ok'&&<p role="status">{catalogo.length} fichas disponibles. No equivale a correos verificados.</p>}
- <label>Destinatarios previstos<select style={estilo} value={alcance} onChange={e=>{setAlcance(e.target.value);setCategoria('');setDestinatario('');setEstado('');}}><option value="">Selecciona el alcance</option><option value="club">Todo el club</option><option value="categoria">Por categoría</option><option value="individual">Individual</option></select></label>
- {alcance==='categoria'&&<label>Categoría<select style={estilo} value={categoria} onChange={e=>{setCategoria(e.target.value);setEstado('');}}><option value="">Selecciona categoría</option>{['Benjamín','Alevín','Juvenil','Valenta'].map(c=><option key={c}>{c}</option>)}</select></label>}
- {alcance==='individual'&&<><label>Filtrar jugadores por categoría<select style={estilo} value={filtroCategoria} onChange={e=>setFiltroCategoria(e.target.value)}><option value="">Todas las categorías</option>{['Benjamín','Alevín','Juvenil','Valenta'].map(c=><option key={c} value={c}>{c}</option>)}</select></label><label>Buscar jugador<input style={estilo} value={buscarJugador} maxLength={100} onChange={e=>setBuscarJugador(e.target.value)} placeholder="Nombre, iniciales, categoría o dorsal"/></label><small role="status">{catalogoFiltrado.length} fichas visibles{buscarJugador&&destinatario?" · Se conserva la selección actual":""}.</small>{(buscarJugador||filtroCategoria)&&<button type="button" style={estilo} onClick={()=>{setBuscarJugador('');setFiltroCategoria('');}}>Limpiar filtros</button>}<label>Jugador<select style={estilo} value={destinatario} onChange={e=>{setDestinatario(e.target.value);setEstado('');}}><option value="">Selecciona jugador</option>{catalogoFiltrado.map(j=><option key={j.id} value={j.id}>{j.nombre} · {j.categoria} · {j.dorsal}</option>)}</select></label></>}
+ <label>Destinatarios previstos<SelectorAltamira style={estilo} value={alcance} onChange={e=>{setAlcance(e.target.value);setCategoria('');setDestinatario('');setEstado('');}}><option value="">Selecciona el alcance</option><option value="club">Todo el club</option><option value="categoria">Por categoría</option><option value="individual">Individual</option></SelectorAltamira></label>
+ {alcance==='categoria'&&<label>Categoría<SelectorAltamira style={estilo} value={categoria} onChange={e=>{setCategoria(e.target.value);setEstado('');}}><option value="">Selecciona categoría</option>{['Benjamín','Alevín','Juvenil','Valenta'].map(c=><option key={c}>{c}</option>)}</SelectorAltamira></label>}
+ {alcance==='individual'&&<><label>Filtrar jugadores por categoría<SelectorAltamira style={estilo} value={filtroCategoria} onChange={e=>setFiltroCategoria(e.target.value)}><option value="">Todas las categorías</option>{['Benjamín','Alevín','Juvenil','Valenta'].map(c=><option key={c} value={c}>{c}</option>)}</SelectorAltamira></label><label>Buscar jugador<input style={estilo} value={buscarJugador} maxLength={100} onChange={e=>setBuscarJugador(e.target.value)} placeholder="Nombre, iniciales, categoría o dorsal"/></label><small role="status">{catalogoFiltrado.length} fichas visibles{buscarJugador&&destinatario?" · Se conserva la selección actual":""}.</small>{(buscarJugador||filtroCategoria)&&<button type="button" style={estilo} onClick={()=>{setBuscarJugador('');setFiltroCategoria('');}}>Limpiar filtros</button>}<label>Jugador<SelectorAltamira style={estilo} value={destinatario} onChange={e=>{setDestinatario(e.target.value);setEstado('');}}><option value="">Selecciona jugador</option>{catalogoFiltrado.map(j=><option key={j.id} value={j.id}>{j.nombre} · {j.categoria} · {j.dorsal}</option>)}</SelectorAltamira></label></>}
  <p>Alcance previsto: {destino}. {seleccionados.length} fichas seleccionadas. No se muestran direcciones privadas.</p>
  {carga==='ok'&&seleccionados.length>0&&<div role="status"><p>Fichas con correo de formato válido: {conCorreo}</p><p>Fichas sin correo válido: {sinCorreo}</p>{recuentoValido?<><p style={{color:"#E4BD61",fontWeight:700}}>Correos únicos previstos: {recuento.correosUnicos}</p><p>Duplicados detectados: {recuento.duplicados}</p>{recuento.correosUnicos===0&&<p>No hay destinatarios con correo válido.</p>}</>:<p role="alert">Recuento de correos únicos no disponible. Actualiza los destinatarios.</p>}<small>Recuento preliminar basado en fichas y perfiles vinculados. No verifica la entrega ni realiza envíos.</small></div>}
  <div role="group" aria-label="Confirmación previa del comunicado" style={{border:'1px solid #D4AF37',borderRadius:8,padding:12}}>
@@ -261,7 +284,7 @@ export default function EditorComunicado(){
  </section>
  <h3 style={{color:'#E4BD61'}}>Vista previa</h3>
  <p>Asunto: {asunto}</p>
- <label>Formato de vista previa<select style={estilo} value={vista} onChange={e=>setVista(e.target.value)}><option value="html">Correo corporativo</option><option value="texto">Texto sencillo</option></select></label>
+ <label>Formato de vista previa<SelectorAltamira style={estilo} value={vista} onChange={e=>setVista(e.target.value)}><option value="html">Correo corporativo</option><option value="texto">Texto sencillo</option></SelectorAltamira></label>
  {vista==='texto'?<pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{comunicado.texto}</pre>:<iframe title="Vista previa del comunicado" sandbox="" srcDoc={comunicado.html} style={{width:'100%',height:520,border:0,borderRadius:8,background:'white'}}/>}
  <button type="button" style={{...estilo,userSelect:"none",WebkitUserSelect:"none",touchAction:"manipulation"}} disabled={confirmarCambio||enviando} onClick={guardarBorrador}>Guardar borrador de sesión</button>
  <button type="button" style={{...estilo,userSelect:"none",WebkitUserSelect:"none",touchAction:"manipulation"}} disabled={!borrador||validando||enviando} onClick={recuperarBorrador}>Recuperar borrador</button>
