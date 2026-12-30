@@ -32,6 +32,7 @@ import { prepararEscrituraAviso, guardarAvisoSeguro } from '../server/escrituras
 import { leerFichasClub } from '../server/lecturas-fichas-club.js';
 import { leerPerfilesRegistroPropios } from '../server/perfiles-registro-propios.js';
 import { permitirRutaClubEnPiloto } from '../server/acceso-registro-pendiente.js';
+import { leerEstadoAlta, listarAltasPendientes } from '../server/estado-alta-registro.js';
 import { entornoPreparacionReal, verificarPreparacionReal } from '../server/preparacion-registro-real.js';
 import { prepararEdicionFicha, guardarEdicionFicha } from '../server/edicion-ficha-personal.js';
 import { prepararAltaDeportiva, guardarAltaDeportiva } from '../server/alta-deportiva-segura.js';
@@ -338,12 +339,24 @@ export default async function handler(req, res) {
       return res.status(200).json(resultado);
     }
 
+    // Consulta individual del estado del alta, accesible incluso antes de la
+    // aprobación deportiva. Nunca se devuelve una ficha de otro UID.
+    if(req.method==='GET'&&req.query?.tipo==='estado-alta-registro'){
+      if(!destinoRegistroSeguro(process.env))return res.status(403).json({error:'Registro no habilitado.'});
+      const bearer=String(req.headers.authorization||'');
+      if(!bearer.startsWith('Bearer '))return res.status(401).json({error:'Sesión requerida.'});
+      const seguro=serviciosRegistroSeguro(process.env,{getApps,initializeApp,cert,getAuth,getFirestore});
+      let identity;
+      try{identity=await seguro.auth.verifyIdToken(bearer.slice(7),true);}catch{return res.status(401).json({error:'Sesión inválida.'});}
+      const estado=await leerEstadoAlta(seguro.db,identity,req.query?.perfilId);
+      return estado.error?res.status(403).json({error:'Ficha no autorizada.'}):res.status(200).json({ok:true,...estado});
+    }
+
     // En el piloto real, las cuentas recién creadas solo tienen acceso a
     // registrar sus propias fichas y consultarlas en mis-perfiles (arriba).
     // Las rutas con identidad de gestión o jugador histórico siguen aplicando
     // sus comprobaciones particulares. El registro real sigue desactivado.
-    if (destinoRegistroSeguro(process.env)?.modo === 'real-autorizado' &&
-        req.headers.authorization) {
+    if (destinoRegistroSeguro(process.env)?.modo === 'real-autorizado') {
       const bearer=String(req.headers.authorization);
       if(!bearer.startsWith('Bearer '))return res.status(401).json({error:'Sesión inválida.'});
       const seguro=serviciosRegistroSeguro(process.env,{getApps,initializeApp,cert,getAuth,getFirestore});
@@ -457,13 +470,26 @@ export default async function handler(req, res) {
       await db.runTransaction(async tx=>{if(!(await tx.get(ref)).exists)tx.create(ref,{uid:user.uid,tipo,mensaje:mensaje.trim(),fecha:FieldValue.serverTimestamp()});});
       return res.status(200).json({ok:true});
     }
+    if(req.method==='GET'&&req.query?.tipo==='altas-registro-pendientes'){
+      if(!destinoRegistroSeguro(process.env))return res.status(403).json({error:'Registro no habilitado.'});
+      const seguro=serviciosRegistroSeguro(process.env,{getApps,initializeApp,cert,getAuth,getFirestore});
+      const user=await authorizeAttendance(req,seguro.auth,true);
+      const resultado=await listarAltasPendientes(seguro.db,user);
+      if(resultado.error)return res.status(resultado.error==='limite'?409:403).json({error:resultado.error==='limite'?'El listado requiere paginación.':'Solo Directiva.'});
+      return res.status(200).json({ok:true,...resultado});
+    }
+
     // Alta deportiva de una cuenta verificada, sin modificar fichas ya vinculadas.
     if(req.method==='POST'&&req.body?.action==='alta-deportiva-segura'){
-      if(!proyectoAltaPruebas(process.env))return res.status(403).json({error:'Alta deportiva reservada al Firebase aislado.'});
-      const user=await authorizeAttendance(req,auth,true);
+      const destino=destinoRegistroSeguro(process.env);
+      if(!destino)return res.status(403).json({error:'Alta deportiva no habilitada.'});
+      const seguro=serviciosRegistroSeguro(process.env,{getApps,initializeApp,cert,getAuth,getFirestore});
+      const user=await authorizeAttendance(req,seguro.auth,true);
+      const real=destino.modo==='real-autorizado';
+      if(real&&user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
       const op=prepararAltaDeportiva(user,req.body);
       if(op.error)return res.status(op.error==='permiso'?403:400).json({error:op.error==='permiso'?'Solo gestión autorizada.':'Selecciona una ficha nueva, categoría y dorsal válidos y confirma el alta.'});
-      const resultado=await guardarAltaDeportiva(db,op,uid=>auth.getUser(uid),()=>FieldValue.serverTimestamp());
+      const resultado=await guardarAltaDeportiva(seguro.db,op,uid=>seguro.auth.getUser(uid),()=>FieldValue.serverTimestamp(),{real});
       const errores={denegado:'Ficha individual no autorizada.',no_verificada:'El correo de esa cuenta aún no está verificado.',conflicto:'La ficha ya tiene datos deportivos o un vínculo. No se modificarán.',limite:'El listado requiere paginación.',dorsal_ocupado:'Ese dorsal ya está ocupado en la categoría.',identidad_ambigua:'Ya existe un jugador con ese nombre en la categoría. Revisa la vinculación.'};
       if(errores[resultado.estado])return res.status(resultado.estado==='denegado'?403:409).json({error:errores[resultado.estado]});
       return res.status(200).json({ok:true,...resultado});

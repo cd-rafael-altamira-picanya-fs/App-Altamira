@@ -354,7 +354,7 @@ const REGISTRO_REAL_PREPARADO = MODO_REGISTRO_FAMILIAR === 'real-autorizado';
 const REGISTRO_FAMILIAR_ACTIVO = Boolean(MODO_REGISTRO_FAMILIAR);
 const REGISTRO_DESDE_PREVIEW_ORIGINAL = !REGISTRO_FAMILIAR_ACTIVO && import.meta.env.VITE_VERCEL_ENV === 'preview' && import.meta.env.VITE_VERCEL_GIT_COMMIT_REF === 'pruebas';
 const ABRIR_REGISTRO_AISLADO = REGISTRO_AISLADO_ACTIVO && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('registroPruebas') === '1';
-const CONFIG_FIRESTORE_LEGADO={proyectoAuth:auth.app.options.projectId,proyectoDb:db.app.options.projectId,aislado:import.meta.env.VITE_ALTAMIRA_FIREBASE_AISLADO==='true'};
+const CONFIG_FIRESTORE_LEGADO={proyectoAuth:auth.app.options.projectId,proyectoDb:db.app.options.projectId,aislado:import.meta.env.VITE_ALTAMIRA_FIREBASE_AISLADO==='true'||REGISTRO_REAL_PREPARADO};
 const FIRESTORE_LEGADO_PERMITIDO=permitirFirestoreLegado(CONFIG_FIRESTORE_LEGADO);
 const {getDocs,addDoc,setDoc,updateDoc,deleteDoc}=crearAccesoFirestoreLegado(CONFIG_FIRESTORE_LEGADO,{getDocs:getDocsLegado,addDoc:addDocLegado,setDoc:setDocLegado,updateDoc:updateDocLegado,deleteDoc:deleteDocLegado});
 
@@ -6469,11 +6469,54 @@ function HorariosEntrenamientosUnificados() {
 }
 
 
-function PanelAltaDeportivaPruebas({perfiles,onActualizar}){
+function PortalAltaReal({perfil,onSalir}){
+  const [estado,setEstado]=useState(null),[error,setError]=useState(''),[revision,setRevision]=useState(0);
+  useEffect(()=>{
+    let vigente=true;setEstado(null);setError('');
+    const usuario=auth.currentUser;
+    if(!usuario?.emailVerified||usuario.uid!==perfil.authUid){setError('Vuelve a iniciar sesión con tu cuenta.');return;}
+    (async()=>{try{
+      const res=await fetch('/api/historial-jugadores?tipo=estado-alta-registro&perfilId='+encodeURIComponent(perfil.id),{headers:{Authorization:'Bearer '+await usuario.getIdToken()},cache:'no-store'});
+      const data=await res.json();
+      if(!res.ok||data.ok!==true||data.id!==perfil.id||!['pendiente','confirmada'].includes(data.estado))throw new Error('No se pudo confirmar el estado de tu ficha.');
+      if(vigente&&auth.currentUser?.uid===usuario.uid)setEstado(data);
+    }catch(e){if(vigente)setError(e.message||'No se pudo consultar la ficha.');}})();
+    return()=>{vigente=false;};
+  },[perfil.id,perfil.authUid,revision]);
+  return <main style={{minHeight:'100dvh',background:'#0b192c',color:'#fff',padding:24,display:'grid',placeItems:'center'}}>
+    <section style={{maxWidth:440,width:'100%',background:'#132d4b',border:'1px solid #CAAA35',borderRadius:18,padding:24,boxSizing:'border-box'}}>
+      <p style={{color:'#CAAA35',fontWeight:700}}>C.D. RAFAEL ALTAMIRA PICANYA</p>
+      <h1>{estado?.estado==='confirmada'?'Mi ficha deportiva':estado?.estado==='pendiente'?'Alta pendiente de confirmar':'Mi inscripción'}</h1>
+      {estado&&<p>{estado.nombre}</p>}
+      {estado?.estado==='confirmada'&&<p>{estado.categoria} · Dorsal {estado.dorsal}</p>}
+      {estado?.estado==='confirmada'?<p>Tu alta deportiva está confirmada. El acceso a los demás módulos se habilitará después de validar sus permisos.</p>:estado?.estado==='pendiente'?<p>Tu correo está verificado. La Directiva debe confirmar tu ficha.</p>:!error?<p role="status">Comprobando inscripción…</p>:null}
+      {error&&<p role="alert">{error}</p>}
+      <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:16}} onClick={()=>setRevision(r=>r+1)}>Actualizar estado</button>
+      <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:12}} onClick={onSalir}>Cerrar sesión</button>
+    </section>
+  </main>;
+}
+
+function PanelAltasReales(){
+  const [perfiles,setPerfiles]=useState([]),[error,setError]=useState('');
+  const cargar=async()=>{
+    const usuario=auth.currentUser;
+    if(!usuario?.emailVerified)return;
+    try{
+      const res=await fetch('/api/historial-jugadores?tipo=altas-registro-pendientes',{headers:{Authorization:'Bearer '+await usuario.getIdToken()},credentials:'same-origin',cache:'no-store'});
+      const datos=await res.json();
+      if(!res.ok||datos.ok!==true||!Array.isArray(datos.perfiles))throw new Error(datos.error||'No se pudo consultar.');
+      if(auth.currentUser?.uid===usuario.uid){setPerfiles(datos.perfiles);setError('');}
+    }catch(e){if(auth.currentUser?.uid===usuario.uid){setPerfiles([]);setError(e.message);}}
+  };
+  return <><button type="button" className="btn-rsvp" onClick={cargar}>Consultar altas pendientes</button>{error&&<p role="alert">{error}</p>}<PanelAltaDeportivaPruebas perfiles={perfiles} onActualizar={cargar} real/></>;
+}
+
+function PanelAltaDeportivaPruebas({perfiles,onActualizar,real=false}){
   const [id,setId]=useState(''),[categoria,setCategoria]=useState(''),[dorsal,setDorsal]=useState(''),[confirmacion,setConfirmacion]=useState(false),[ocupado,setOcupado]=useState(false),[mensaje,setMensaje]=useState('');
   const enCurso=useRef(false),montado=useRef(true);
   useEffect(()=>{montado.current=true;return()=>{montado.current=false;};},[]);
-  const pendientes=perfiles.filter(p=>/^alta_[a-f0-9]{64}$/.test(p.id||'')&&p.rol==='Jugador'&&p.authUid&&!p.categoria&&!p.dorsal&&!p.gestionProfileId&&!p.esReservaDirectiva);
+  const pendientes=perfiles.filter(p=>/^alta_[a-f0-9]{64}$/.test(p.id||'')&&p.rol==='Jugador'&&(real?p.pendiente===true:p.authUid)&&!p.categoria&&!p.dorsal&&!p.gestionProfileId&&!p.esReservaDirectiva);
   const seleccionado=pendientes.find(p=>p.id===id);
   const enviar=async e=>{
     e.preventDefault();
@@ -6484,15 +6527,15 @@ function PanelAltaDeportivaPruebas({perfiles,onActualizar}){
     try{
       const res=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await usuario.getIdToken()},body:JSON.stringify({action:'alta-deportiva-segura',perfilId:id,categoria,dorsal,confirmacion:true})});
       const data=await res.json().catch(()=>({}));
-      if(!res.ok||data.ok!==true||!['creada','sin_cambios'].includes(data.estado)||data.jugadorId!=='reg_'+id)throw new Error(data.error||'El servidor no ha confirmado el alta.');
+      if(!res.ok||data.ok!==true||!(real?['creada','sin_cambios','vinculada']:['creada','sin_cambios']).includes(data.estado)||(!real&&data.jugadorId!=='reg_'+id))throw new Error(data.error||'El servidor no ha confirmado el alta.');
       if(!montado.current||auth.currentUser?.uid!==usuario.uid)return;
-      setMensaje('Alta confirmada en la plantilla de pruebas.');setId('');setCategoria('');setDorsal('');setConfirmacion(false);void onActualizar();
+      setMensaje(real?'Alta confirmada por Directiva.':'Alta confirmada en la plantilla de pruebas.');setId('');setCategoria('');setDorsal('');setConfirmacion(false);void onActualizar();
     }catch(error){if(montado.current&&auth.currentUser?.uid===usuario.uid)setMensaje(error.message||'No se confirmó el alta.');}
     finally{enCurso.current=false;if(montado.current)setOcupado(false);}
   };
   return <section className="card">
     <h3 style={{color:'#f4d36a'}}>Altas deportivas pendientes</h3>
-    <p>Asigna categoría y dorsal a una ficha nueva con correo verificado. El alta se realiza solo en Firebase de pruebas.</p>
+    <p>Asigna categoría y dorsal a una ficha nueva con correo verificado. {real?'Comprueba la identidad; solo se enlaza una coincidencia exacta.':'El alta se realiza solo en Firebase de pruebas.'}</p>
     {!pendientes.length?<p>No hay fichas nuevas pendientes en este listado.</p>:<form onSubmit={enviar}>
       <label className="field-label">Ficha pendiente<ClubSelect className="field-input" value={id} disabled={ocupado} onChange={e=>{setId(e.target.value);setConfirmacion(false);setMensaje('');}} required><option value="">Seleccionar ficha</option>{pendientes.map(p=><option key={p.id} value={p.id}>{p.nombre} · {p.correo}</option>)}</ClubSelect></label>
       <label className="field-label">Categoría<ClubSelect className="field-input" value={categoria} disabled={ocupado} onChange={e=>{setCategoria(e.target.value);setConfirmacion(false);}} required><option value="">Seleccionar categoría</option>{CATEGORIAS_VISIBLES_CLUB.map(c=><option key={c} value={c}>{c}</option>)}</ClubSelect></label>
@@ -12068,20 +12111,10 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
     perfilesClub.filter((p) => p.esReservaDirectiva || esRolSinDorsal(p.rol))
   );
 
-  // No mostrar módulos, datos del club ni onboarding heredado a una ficha
-  // nueva del piloto real. El correo verificado no equivale a ser jugador.
+  // Las altas del piloto real permanecen en una vista propia, incluso una
+  // vez confirmadas, hasta auditar los permisos de todos los módulos.
   if (REGISTRO_REAL_PREPARADO && sesionIniciada && esAltaPendiente(perfil?.id)) {
-    return (
-      <main style={{minHeight:'100dvh',background:'#0b192c',color:'#fff',padding:24,display:'grid',placeItems:'center'}}>
-        <section style={{maxWidth:440,width:'100%',background:'#132d4b',border:'1px solid #CAAA35',borderRadius:18,padding:24,boxSizing:'border-box'}}>
-          <p style={{color:'#CAAA35',fontWeight:700}}>C.D. RAFAEL ALTAMIRA PICANYA</p>
-          <h1>Alta pendiente de confirmar</h1>
-          <p>{perfil.nombre}</p>
-          <p>Tu correo está verificado. La Directiva debe confirmar tu ficha antes de darte acceso a los datos del club.</p>
-          <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:16}} onClick={handleCerrarSesion}>Cerrar sesión</button>
-        </section>
-      </main>
-    );
+    return <PortalAltaReal key={perfil.id} perfil={perfil} onSalir={handleCerrarSesion}/>;
   }
 
   if (!sesionIniciada && !mostrarAccesoPublico && tab !== 'patrocinadores' && tab !== 'inscripciones') {
@@ -15935,6 +15968,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 <GrupoDirectiva titulo="Administración del club" icono={<Pencil size={20} aria-hidden="true" />}>
                   <AccesoDirectiva destino="directiva-actas" titulo="Actas de reuniones" icono={<Pencil size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-actas');}} />
                   <AccesoDirectiva destino="directiva-agenda" titulo="Agenda interna" icono={<Pencil size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-agenda');}} />
+                  {REGISTRO_REAL_PREPARADO&&perfil?.gestionProfileId==='directiva'&&<SeccionDirectiva titulo="Altas deportivas pendientes" icono={<UserPlus size={19} aria-hidden="true" />}><PanelAltasReales/></SeccionDirectiva>}
                   {REGISTRO_AISLADO_ACTIVO&&fichasSegurasActuales.alcance==='gestion'&&<SeccionDirectiva titulo="Altas deportivas de pruebas" icono={<UserPlus size={19} aria-hidden="true" />}><PanelAltaDeportivaPruebas key={alcanceFichasClave} perfiles={perfilesClub} onActualizar={cargarFichasSeguras}/></SeccionDirectiva>}
                   <SeccionDirectiva titulo="Altamira Comunica" icono={<Pencil size={19} aria-hidden="true" />}><EditorComunicado /></SeccionDirectiva>
                   <SeccionDirectiva titulo="Centro de gestión del club" icono={<Shield size={19} aria-hidden="true" />}>
