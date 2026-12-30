@@ -45,6 +45,25 @@ export function consolidarPlantillasAltamira({fichas=[],lotes={},partidos=[],cat
   for(const j of acta?.plantillaFederativa||[])incluir(grupo,j.nombre,j.dorsal,j.posicion,'plantilla-acta');
   for(const j of [...(acta?.titulares||[]),...(acta?.suplentes||[])])incluir(grupo,j.nombre,j.dorsal,j.posicion,'convocatoria');
  }
+ // Los alias completos y federativos de los lotes autorizados identifican
+ // a la misma persona solo cuando coinciden categoría y dorsal.
+ for(const [grupo,registros] of Object.entries(lotes)){
+  for(const r of registros||[]){
+   if(r.activa!==true||r.pendienteIdentidad===true||r.nombreParcial===true)continue;
+   const d=normalizarDorsalActaFfcv(r.dorsal);
+   const nombres=new Set([r.nombre,r.nombreFederativo,...(r.alias||[])].map(nom).filter(n=>n&&n.split(' ').length>=2));
+   if(!d||!nombres.size)continue;
+   const candidatos=[...porNombre.values()].filter(o=>o.grupo===grupo&&o.dorsales.size===1&&o.dorsales.has(d)&&nombres.has(o.n));
+   if(candidatos.length<2)continue;
+   const principal=candidatos.find(o=>o.n===nom(r.nombre))||candidatos[0];
+   for(const otro of candidatos){
+    if(otro===principal)continue;
+    for(const p of otro.posiciones)principal.posiciones.add(p);
+    for(const f of otro.fuentes)principal.fuentes.add(f);
+    porNombre.delete(grupo+'|'+otro.n);
+   }
+  }
+ }
  const lista=[...porNombre.values()];
  return lista.filter(r=>{
   // Si el jugador ya figura, su ficha de cuenta tiene precedencia en la interfaz.
