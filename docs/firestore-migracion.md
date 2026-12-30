@@ -20,3 +20,13 @@ Las 11 llamadas de red heredadas del archivo principal pasan por `firestore-lega
 - Solicitar aprobación expresa antes de modificar el entorno original. No extender el plazo de las reglas abiertas.
  
 No se han publicado reglas ni realizado escrituras en Firebase. Las pruebas actuales son unitarias y de revisión estática, no una prueba real de autorización contra Firestore.
+
+## Validación de las reglas en emulador local (sin Firebase real)
+La prueba opcional `scripts/probar-reglas-firestore.mjs` usa únicamente un host de bucle local y el proyecto ficticio `demo-altamira-reglas`. No usar claves privadas ni seleccionar los proyectos del club. Comprueba 100 denegaciones (cuatro identidades, cinco rutas incluidas subcolecciones y cinco operaciones), y confirma que los documentos ficticios siguen intactos. La identidad de directiva tampoco puede acceder directamente: debe usar la API autorizada.
+
+Desde una copia local de la rama pruebas, con Java, Node y las dependencias del repositorio:
+```sh
+npm install --no-save --package-lock=false @firebase/rules-unit-testing@3
+npx firebase-tools emulators:exec --only firestore --project demo-altamira-reglas --config firebase.rules-test.json "node scripts/probar-reglas-firestore.mjs"
+```
+No usar `firebase deploy`. El comando requiere descargar herramientas si no están instaladas; no activa facturación. La matriz comprueba las reglas del archivo, no las reglas publicadas ni los controles de autorización de la API. Su resultado debe ser 100 denegaciones antes de considerar la revisión de producción.
