@@ -1,5 +1,6 @@
 import EscudoOficial from '../components/EscudoOficial.jsx';
 import React, {useState, useMemo} from 'react';
+import {auth} from '../firebase.js';
 import {PLANTILLAS, prepararComunicado} from './plantillas.js';
 
 export default function EditorComunicado(){
@@ -16,7 +17,11 @@ export default function EditorComunicado(){
  const [alcance,setAlcance]=useState('');
  const [categoria,setCategoria]=useState('');
  const [destinatario,setDestinatario]=useState('');
- const destino=!alcance?'Sin seleccionar':alcance==='club'?'Todo el club':alcance==='categoria'?categoria:destinatario.trim()||'Sin seleccionar';
+ const [catalogo,setCatalogo]=useState([]);
+ const [carga,setCarga]=useState('pendiente');
+ const cargarCatalogo=async()=>{if(carga==='cargando')return;setCarga('cargando');setCatalogo([]);setDestinatario('');try{const usuario=auth.currentUser;if(!usuario)throw Error('Sesión no disponible');const token=await usuario.getIdToken();const r=await fetch('/api/historial-jugadores?tipo=comunica-destinatarios',{credentials:'same-origin',cache:'no-store',headers:{Authorization:'Bearer '+token}});const datos=await r.json();if(!r.ok||!datos.ok||!Array.isArray(datos.destinatarios))throw Error('Catálogo no disponible');setCatalogo(datos.destinatarios);setCarga('ok');}catch{setCarga('error');}};
+ const seleccionados=catalogo.filter(j=>alcance==='club'||(alcance==='categoria'&&j.categoria===categoria)||(alcance==='individual'&&j.id===destinatario));
+ const destino=!alcance?'Sin seleccionar':alcance==='club'?'Todo el club':alcance==='categoria'?categoria:catalogo.find(j=>j.id===destinatario)?.nombre||'Sin seleccionar';
 
  const comunicado=useMemo(()=>prepararComunicado({tipo,saludo,mensaje,temporada,enlace:incluirEnlace?'https://app-altamira-fuj8.vercel.app':''}),[tipo,saludo,mensaje,temporada,incluirEnlace]);
  const aplicarPlantilla=id=>{const p=PLANTILLAS.find(x=>x.id===id);if(!p)return;setTipo(id);setMensaje(p.mensaje);setAsunto(p.titulo);setEstado('');};
@@ -25,7 +30,7 @@ export default function EditorComunicado(){
  const [borrador,setBorrador]=useState(null);
  const guardarBorrador=()=>{if(confirmarCambio)return;setBorrador({tipo,saludo,mensaje,asunto,alcance,categoria,destinatario,temporada,incluirEnlace});setEstado('Borrador guardado en esta sesión.');};
  const recuperarBorrador=()=>{if(!borrador)return;setConfirmarCambio(false);setPendiente('');setTemporada(borrador.temporada);setIncluirEnlace(borrador.incluirEnlace);setTipo(borrador.tipo);setSaludo(borrador.saludo);setMensaje(borrador.mensaje);setAsunto(borrador.asunto);setAlcance(borrador.alcance);setCategoria(borrador.categoria);setDestinatario(borrador.destinatario);setEstado('Borrador recuperado.');};
- const valido=Boolean(['club','categoria','individual'].includes(alcance)&&(alcance!=='categoria'||['Benjamín','Alevín','Juvenil','Valenta'].includes(categoria))&&asunto.trim()&&mensaje.trim()&&(alcance!=='individual'||destinatario.trim()));
+ const valido=Boolean(['club','categoria','individual'].includes(alcance)&&(alcance!=='categoria'||['Benjamín','Alevín','Juvenil','Valenta'].includes(categoria))&&asunto.trim()&&mensaje.trim()&&carga==='ok'&&seleccionados.length>0);
  const descargar=(formato='html')=>{if(!valido||confirmarCambio)return;const blob=new Blob([formato==='txt'?asunto+'\n\n'+comunicado.texto:comunicado.html],{type:formato==='txt'?'text/plain;charset=utf-8':'text/html;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='altamira-comunicado.'+formato;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setEstado('Comunicado preparado para descarga. No se ha enviado.');};
  const estilo={width:'100%',boxSizing:'border-box',padding:12,border:'1px solid #D4AF37',borderRadius:8,background:'#10264B',color:'white',fontSize:16};
  return <section aria-label="Altamira Comunica" style={{background:'#10264B',color:'white',padding:16,borderRadius:16,display:'grid',gap:12,minWidth:0,overflowWrap:'anywhere'}}>
@@ -40,10 +45,13 @@ export default function EditorComunicado(){
  <label>Mensaje<textarea style={estilo} rows={6} value={mensaje} maxLength={10000} onChange={e=>setMensaje(e.target.value)}/></label>
  <small>{asunto.length}/150 caracteres de asunto · {mensaje.length}/10000 caracteres de mensaje</small>
  <p>Remitente previsto: {comunicado.remitente}</p>
+ <button type="button" style={estilo} disabled={carga==='cargando'} onClick={cargarCatalogo}>{carga==='cargando'?'Consultando plantilla…':carga==='ok'?'Actualizar destinatarios':'Cargar destinatarios del club'}</button>
+ {carga==='error'&&<p role="alert">No se pudo consultar la plantilla autorizada. Reintenta la carga.</p>}
+ {carga==='ok'&&<p role="status">{catalogo.length} fichas disponibles. No equivale a correos verificados.</p>}
  <label>Destinatarios previstos<select style={estilo} value={alcance} onChange={e=>{setAlcance(e.target.value);setCategoria('');setDestinatario('');setEstado('');}}><option value="">Selecciona el alcance</option><option value="club">Todo el club</option><option value="categoria">Por categoría</option><option value="individual">Individual</option></select></label>
  {alcance==='categoria'&&<label>Categoría<select style={estilo} value={categoria} onChange={e=>{setCategoria(e.target.value);setEstado('');}}><option value="">Selecciona categoría</option>{['Benjamín','Alevín','Juvenil','Valenta'].map(c=><option key={c}>{c}</option>)}</select></label>}
- {alcance==='individual'&&<label>Referencia del destinatario<input style={estilo} value={destinatario} maxLength={150} onChange={e=>{setDestinatario(e.target.value);setEstado('');}} placeholder="Nombre o referencia"/></label>}
- <p>Alcance previsto: {destino}. No se consultan direcciones privadas.</p>
+ {alcance==='individual'&&<label>Jugador<select style={estilo} value={destinatario} onChange={e=>{setDestinatario(e.target.value);setEstado('');}}><option value="">Selecciona jugador</option>{catalogo.map(j=><option key={j.id} value={j.id}>{j.nombre} · {j.categoria} · {j.dorsal}</option>)}</select></label>}
+ <p>Alcance previsto: {destino}. {seleccionados.length} fichas seleccionadas. No se muestran direcciones privadas.</p>
  <h3 style={{color:'#E4BD61'}}>Vista previa</h3>
  <p>Asunto: {asunto}</p>
  <label>Formato de vista previa<select style={estilo} value={vista} onChange={e=>setVista(e.target.value)}><option value="html">Correo corporativo</option><option value="texto">Texto sencillo</option></select></label>
@@ -52,7 +60,7 @@ export default function EditorComunicado(){
  <button type="button" style={estilo} disabled={!borrador} onClick={recuperarBorrador}>Recuperar borrador</button>
  <button type="button" style={estilo} disabled={!borrador} onClick={()=>{setBorrador(null);setEstado('Borrador eliminado.');}}>Eliminar borrador</button>
  <small>Los borradores no se guardan en Firebase ni en el dispositivo y se pierden al cerrar la sesión.</small>
- {!valido&&<p role="status">Completa el asunto, mensaje, alcance y referencia individual si corresponde.</p>}
+ {!valido&&<p role="status">Carga los destinatarios y completa el asunto, mensaje y alcance.</p>}
  <button type="button" disabled={!valido||confirmarCambio} style={{...estilo,cursor:'pointer'}} onClick={copiar}>Copiar comunicado</button>
  <button type="button" disabled={!valido||confirmarCambio} style={estilo} onClick={()=>descargar('html')}>Descargar comunicado HTML</button>
  <button type="button" disabled={!valido||confirmarCambio} style={estilo} onClick={()=>descargar('txt')}>Descargar texto sencillo</button>
@@ -68,6 +76,6 @@ export default function EditorComunicado(){
  <p>Los enlaces se abren en otra pestaña para conservar el borrador mientras permanezca abierto el editor.</p>
  <p>Estado del envío de comunicados: deshabilitado. La conexión y la recepción efectiva aún deben verificarse.</p>
  </details>
- <small>La selección es preliminar. No se resuelven direcciones ni se realizan envíos.</small>
+ <small>La selección utiliza fichas del club. Todavía no se resuelven direcciones ni se realizan envíos.</small>
  </section>;
 }
