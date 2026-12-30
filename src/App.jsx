@@ -6476,6 +6476,7 @@ function HorariosEntrenamientosUnificados() {
 
 function PortalAltaReal({perfil,onSalir}){
   const [estado,setEstado]=useState(null),[error,setError]=useState(''),[revision,setRevision]=useState(0);
+  const [categoria,setCategoria]=useState(''),[dorsal,setDorsal]=useState(''),[posicion,setPosicion]=useState(''),[resultadoPre,setResultadoPre]=useState(''),[comprobando,setComprobando]=useState(false);
   useEffect(()=>{
     let vigente=true;setEstado(null);setError('');
     const usuario=auth.currentUser;
@@ -6488,13 +6489,33 @@ function PortalAltaReal({perfil,onSalir}){
     }catch(e){if(vigente)setError(e.message||'No se pudo consultar la ficha.');}})();
     return()=>{vigente=false;};
   },[perfil.id,perfil.authUid,revision]);
+  const prevalidar=async e=>{
+    e.preventDefault();if(comprobando||!categoria||!dorsal||!posicion)return;
+    const usuario=auth.currentUser;if(!usuario?.emailVerified||usuario.uid!==perfil.authUid)return;
+    setComprobando(true);setResultadoPre('');
+    try{
+      const res=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await usuario.getIdToken()},body:JSON.stringify({action:'prevalidar-inscripcion-interna',perfilId:perfil.id,categoria,dorsal,posicion})});
+      const data=await res.json();
+      if(auth.currentUser?.uid!==usuario.uid)return;
+      if(!res.ok||data.ok!==true)throw Error('No se pudo completar la comprobación.');
+      setResultadoPre(data.estado==='datos-coinciden'?'Los datos deportivos coinciden. El acceso aún no se ha habilitado.':'No se ha podido confirmar tu ficha con los registros internos disponibles. Revisa los datos.');
+    }catch{if(auth.currentUser?.uid===usuario.uid)setResultadoPre('No se pudo completar la comprobación. Inténtalo más tarde.');}
+    finally{setComprobando(false);}
+  };
   return <main style={{minHeight:'100dvh',background:'#0b192c',color:'#fff',padding:24,display:'grid',placeItems:'center'}}>
     <section style={{maxWidth:440,width:'100%',background:'#132d4b',border:'1px solid #CAAA35',borderRadius:18,padding:24,boxSizing:'border-box'}}>
       <p style={{color:'#CAAA35',fontWeight:700}}>C.D. RAFAEL ALTAMIRA PICANYA</p>
       <h1>{estado?.estado==='confirmada'?'Mi ficha deportiva':estado?.estado==='pendiente'?'Alta pendiente de confirmar':'Mi inscripción'}</h1>
       {estado&&<p>{estado.nombre}</p>}
       {estado?.estado==='confirmada'&&<p>{estado.categoria} · Dorsal {estado.dorsal}</p>}
-      {estado?.estado==='confirmada'?<p>Tu alta deportiva está confirmada. El acceso a los demás módulos se habilitará después de validar sus permisos.</p>:estado?.estado==='pendiente'?<p>Tu correo está verificado. La Directiva debe confirmar tu ficha.</p>:!error?<p role="status">Comprobando inscripción…</p>:null}
+      {estado?.estado==='confirmada'?<p>Tu alta deportiva está confirmada. El acceso a los demás módulos se habilitará después de validar sus permisos.</p>:estado?.estado==='pendiente'?<p>Tu correo está verificado. Completa los datos deportivos para contrastarlos con la plantilla de Altamira.</p>:!error?<p role="status">Comprobando inscripción…</p>:null}
+      {estado?.estado==='pendiente'&&<form onSubmit={prevalidar} style={{display:'grid',gap:12}}>
+        <label>Categoría<select required value={categoria} onChange={e=>{setCategoria(e.target.value);setResultadoPre('')}} style={{width:'100%',padding:10,borderRadius:8}}><option value="">Selecciona categoría</option>{['Benjamín ♂','Alevín ♂','Juvenil ♂','Promoción Valenta ♀'].map(c=><option key={c}>{c}</option>)}</select></label>
+        <label>Dorsal<input required type="text" inputMode="numeric" pattern="[0-9]{1,2}" maxLength={2} value={dorsal} onChange={e=>{setDorsal(e.target.value);setResultadoPre('')}} style={{width:'100%',padding:10,borderRadius:8,boxSizing:'border-box'}}/></label>
+        <label>Posición<select required value={posicion} onChange={e=>{setPosicion(e.target.value);setResultadoPre('')}} style={{width:'100%',padding:10,borderRadius:8}}><option value="">Selecciona posición</option>{['Portero/a','Cierre','Ala','Pivot'].map(p=><option key={p}>{p}</option>)}</select></label>
+        <button type="submit" className="btn-primary" disabled={comprobando||!categoria||!dorsal||!posicion}>{comprobando?'Comprobando…':'Comprobar datos deportivos'}</button>
+        {resultadoPre&&<p role="status">{resultadoPre}</p>}
+      </form>}
       {error&&<p role="alert">{error}</p>}
       <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:16}} onClick={()=>setRevision(r=>r+1)}>Actualizar estado</button>
       <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:12}} onClick={onSalir}>Cerrar sesión</button>
@@ -15401,7 +15422,14 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               );
             })}
 
-            {catalogoPlantillaVisible.length>0&&<p className="info-card-sub">La cobertura depende de los registros disponibles; una convocatoria no equivale a una plantilla completa.</p>}
+            {fichasSegurasActuales.cobertura?.categorias?.filter(c=>categoriaConvocatoria(c.categoria)===categoriaConvocatoria(categoriaPlantillaActiva)).map(c=><section key={c.categoria} className="card" style={{padding:12,border:'1px solid #aa925b'}} aria-label="Cobertura de la plantilla">
+              <strong style={{color:'#f4d36a'}}>Estado de la plantilla</strong>
+              <p className="info-card-sub">{c.fichas} fichas localizadas · {c.datosCompletos} con nombre, dorsal y posición · {c.pendientes} pendientes de completar o contrastar.</p>
+              {c.actas!=='consultado'&&<p className="info-card-sub" role="status">{c.actas==='parcial'?'Archivo de actas consultado parcialmente.':'Archivo de actas no disponible en esta consulta.'}</p>}
+              {c.lote==='no-disponible'&&<p className="info-card-sub">No se pudo consultar el lote de jugadores.</p>}
+              <small>Los registros localizados no garantizan la cobertura total del equipo.</small>
+            </section>)}
+            {catalogoPlantillaVisible.length>0&&!fichasSegurasActuales.cobertura&&<p className="info-card-sub">La cobertura depende de los registros disponibles; una convocatoria no equivale a una plantilla completa.</p>}
             {lecturaFichasPiloto?.errorActualizacion&&<p role="status">No se pudo actualizar la plantilla. Se mantienen los últimos datos consultados.</p>}
 
             {jugadoresSinCategoriaVisibles.length > 0 && (

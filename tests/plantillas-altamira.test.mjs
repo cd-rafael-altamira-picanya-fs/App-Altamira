@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { consolidarPlantillasAltamira } from '../server/plantillas-altamira.js';
+import { consolidarPlantillasAltamira, leerCatalogoPlantillas } from '../server/plantillas-altamira.js';
 const oficial={fuenteActa:'Acta oficial FFCV',fecha:'2026-12-01',categoria:'Promoción Valenta ♀',local:'CD Rafael Altamira',visitante:'Otro club',actaLocal:{plantillaFederativa:[{nombre:'Persona Prueba Completa',dorsal:99,posicion:'Cierre',dni:'no'}]},actaVisitante:{plantillaFederativa:[{nombre:'Rival Prueba',dorsal:98}]}};
 test('incluye plantillas y convocatorias propias sin exponer datos privados o rivales',()=>{
  const r=consolidarPlantillasAltamira({partidos:[oficial],categoria:'promocion valenta|f'});
@@ -39,4 +39,16 @@ test('no transfiere posiciones por dorsal incorrecto ni nombres ambiguos',()=>{
  assert.equal(r.posicion,'');assert.equal(r.posicionEnRevision,true);
  const [x,y]=consolidarPlantillasAltamira({partidos:[oficial],fichas:[{...ficha,dorsal:'99'},{...ficha,id:'j2',dorsal:'99'}],categoria:oficial.categoria,incluirFichas:true});
  assert.ok(x.posicionEnRevision&&y.posicionEnRevision);assert.equal(x.posicion,'');
+});
+
+test('archivo parcial conserva los registros consultados y no asegura cobertura completa',async()=>{
+ const docs=[{data:()=>oficial},...Array.from({length:200},()=>({data:()=>({})}))];
+ const db={collection:col=>col==='partidos'?{where:()=>({limit:()=>({get:async()=>({size:docs.length,docs})})})}:{doc:()=>({get:async()=>({exists:false,data:()=>undefined})})}};
+ const r=await leerCatalogoPlantillas(db,[],oficial.categoria,{}, {incluirFichas:true,conCobertura:true});
+ assert.equal(r.plantilla.length,1);assert.equal(r.cobertura.actas,'parcial');assert.equal(r.cobertura.categorias[0].datosCompletos,1);assert.equal(r.cobertura.categorias[0].lote,'sin-lote');
+});
+test('fallo de archivo y lotes se comunica sin inventar cobertura',async()=>{
+ const db={collection:()=>({where:()=>({limit:()=>({get:async()=>{throw Error('offline')}})}),doc:()=>({get:async()=>{throw Error('offline')}})})};
+ const r=await leerCatalogoPlantillas(db,[],oficial.categoria,{}, {conCobertura:true});
+ assert.equal(r.cobertura.actas,'no-disponible');assert.equal(r.cobertura.categorias[0].lote,'no-disponible');assert.equal(r.plantilla.length,0);
 });

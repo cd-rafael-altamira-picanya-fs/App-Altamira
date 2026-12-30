@@ -3,7 +3,7 @@ import { categoriaConvocatoria } from './convocatorias.js';
 
 import { leerCatalogoPlantillas } from './plantillas-altamira.js';
 const catalogoActivo=()=>process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_GIT_COMMIT_REF==='pruebas';
-const conCatalogo=async(db,lista,categoria=null)=>catalogoActivo()?await leerCatalogoPlantillas(db,lista,categoria,process.env,{incluirFichas:true}):lista;
+const conCatalogo=async(db,lista,categoria=null)=>catalogoActivo()?await leerCatalogoPlantillas(db,lista,categoria,process.env,{incluirFichas:true,conCobertura:true}):{plantilla:lista};
 
 const MAX_FICHAS=100;
 const idValido=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,180}$/.test(v);
@@ -43,7 +43,7 @@ export async function leerFichasClub(db,user,perfilId){
     if(!alcance?.gestion)return {estado:'denegado'};
     const [plantilla,perfiles]=await Promise.all([listadoAcotado(db,'plantilla'),listadoAcotado(db,'perfiles')]);
     if(!plantilla||!perfiles)return {estado:'limite'};
-    return {estado:'ok',alcance:'gestion',plantilla:await conCatalogo(db,plantilla.map(d=>proyectarFichaClub(d,{privada:true})).filter(Boolean)),
+    return {estado:'ok',alcance:'gestion',...await conCatalogo(db,plantilla.map(d=>proyectarFichaClub(d,{privada:true})).filter(Boolean)),
       perfiles:perfiles.map(d=>proyectarFichaClub(d,{privada:true,perfil:true,gestion:true})).filter(Boolean)};
   }
   if(!idValido(perfilId))return {estado:'denegado'};
@@ -57,5 +57,5 @@ export async function leerFichasClub(db,user,perfilId){
   if(!lista)return {estado:'limite'};
   const plantilla=lista.filter(d=>{const j=d.data();return esJugador(j)&&categoriaConvocatoria(j.categoria)===alcance.categoria;})
     .map(d=>proyectarFichaClub(d)).filter(Boolean);
-  return {estado:'ok',alcance:'equipo',plantilla:await conCatalogo(db,plantilla,alcance.categoria),perfiles:[propio]};
+  return {estado:'ok',alcance:'equipo',...await conCatalogo(db,plantilla,alcance.categoria),perfiles:[propio]};
 }

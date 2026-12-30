@@ -32,6 +32,7 @@ import { prepararEscrituraAviso, guardarAvisoSeguro } from '../server/escrituras
 import { leerFichasClub } from '../server/lecturas-fichas-club.js';
 import { leerPerfilesRegistroPropios } from '../server/perfiles-registro-propios.js';
 import { permitirRutaClubEnPiloto } from '../server/acceso-registro-pendiente.js';
+import { prevalidarInscripcionInterna } from '../server/prevalidacion-plantilla.js';
 import { leerEstadoAlta, listarAltasPendientes } from '../server/estado-alta-registro.js';
 import { entornoPreparacionReal, verificarPreparacionReal } from '../server/preparacion-registro-real.js';
 import { prepararEdicionFicha, guardarEdicionFicha } from '../server/edicion-ficha-personal.js';
@@ -359,6 +360,20 @@ export default async function handler(req, res) {
       return estado.error?res.status(403).json({error:'Ficha no autorizada.'}):res.status(200).json({ok:true,...estado});
     }
 
+    // Prevalidación de solo lectura: no activa permisos ni escribe fichas.
+    if(req.method==='POST'&&req.body?.action==='prevalidar-inscripcion-interna'){
+      if(!destinoRegistroSeguro(process.env))return res.status(403).json({error:'Registro no habilitado.'});
+      const bearer=String(req.headers.authorization||'');
+      if(!bearer.startsWith('Bearer '))return res.status(401).json({error:'Sesión requerida.'});
+      const seguro=serviciosRegistroSeguro(process.env,{getApps,initializeApp,cert,getAuth,getFirestore});
+      let identity;
+      try{identity=await seguro.auth.verifyIdToken(bearer.slice(7),true);}catch{return res.status(401).json({error:'Sesión inválida.'});}
+      const resultado=await prevalidarInscripcionInterna(seguro.db,identity,req.body);
+      if(resultado.estado==='denegada')return res.status(403).json({error:'Ficha no autorizada.'});
+      if(resultado.estado==='datos-invalidos')return res.status(400).json({error:'Datos deportivos no válidos.'});
+      return res.status(200).json({ok:true,estado:resultado.estado});
+    }
+
     // En el piloto real, las cuentas recién creadas solo tienen acceso a
     // registrar sus propias fichas y consultarlas en mis-perfiles (arriba).
     // Las rutas con identidad de gestión o jugador histórico siguen aplicando
@@ -545,7 +560,7 @@ export default async function handler(req, res) {
       const resultado=await leerFichasClub(db,user,req.query?.perfilId);
       if(resultado.estado==='denegado')return res.status(403).json({error:'No tienes permiso para consultar esta ficha.'});
       if(resultado.estado==='limite')return res.status(409).json({error:'El listado requiere paginación. No se ha modificado ningún dato.'});
-      return res.status(200).json({ok:true,alcance:resultado.alcance,plantilla:resultado.plantilla,perfiles:resultado.perfiles});
+      return res.status(200).json({ok:true,alcance:resultado.alcance,plantilla:resultado.plantilla,perfiles:resultado.perfiles,cobertura:resultado.cobertura||null});
     }
 
     // Altamira Comunica: catálogo mínimo, sin contactos ni envío de mensajes.

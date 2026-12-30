@@ -16,7 +16,7 @@ const actual=p=>{
  return /^\d{4}-\d{2}-\d{2}$/.test(iso)&&iso>='2026-07-01'&&iso<='2027-06-30';
 };
 const dorsalCanonico=v=>{const d=normalizarDorsalActaFfcv(v);return d!==''?String(Number(d)):''};
-const posicionCanonica=v=>{const p=normalizarPosicionActaFfcv(v),k=nom(p).replace(/ /g,'');return ({portero:'Portero/a',portera:'Portero/a',porteroa:'Portero/a',guardameta:'Portero/a',ala:'Ala',cierre:'Cierre',pivot:'Pivot'})[k]||'';};
+const posicionCanonica=v=>{const p=normalizarPosicionActaFfcv(v),k=nom(p).replace(/ /g,'');return ({portero:'Portero/a',portera:'Portero/a',porteroa:'Portero/a',aportero:'Portero/a',guardameta:'Portero/a',ala:'Ala',cierre:'Cierre',pivot:'Pivot'})[k]||'';};
 const esJugador=p=>!p?.gestionProfileId&&!/directiva|entrenador|reserva|delegado|staff|tecnico/i.test(String(p?.rol||''));
 
 /** Proyección deportiva; no crea cuentas, no concede permisos ni modifica fichas. */
@@ -111,20 +111,27 @@ async function leerActas(db){
  if(previo&&Date.now()-previo.at<TTL)return previo.promise;
  const promise=(async()=>{
   const col=db.collection('partidos');
-  if(typeof col.where!=='function')return [];
+  if(typeof col.where!=='function')throw Error('Archivo de actas no disponible');
   const s=await col.where('estado','in',['jugado','jugados']).limit(201).get();
-  if(s.size>200)throw Error('Archivo de actas requiere paginación');
-  return s.docs.map(d=>d.data());
+  return {partidos:s.docs.slice(0,200).map(d=>d.data()),estado:s.size>200?'parcial':'consultado'};
  })();
  cache.set(db,{at:Date.now(),promise});
  try{return await promise}catch(e){cache.delete(db);throw e}
 }
-export async function leerCatalogoPlantillas(db,fichas,categoria=null,env=process.env,{incluirFichas=false}={}){
+export async function leerCatalogoPlantillas(db,fichas,categoria=null,env=process.env,{incluirFichas=false,conCobertura=false}={}){
  const grupos=Object.keys(CATS).filter(k=>!categoria||catKey(categoria)===k);
- const lotes={};
+ const lotes={},estadoLotes={};
  await Promise.all(grupos.map(async g=>{
-  try{const d=await db.collection(COLECCION_FOTOS).doc(loteFotos(g)).get();lotes[g]=registrosFotosValenta(d.data()?.registros,env,g)}catch{}
+  try{const d=await db.collection(COLECCION_FOTOS).doc(loteFotos(g)).get();lotes[g]=registrosFotosValenta(d.data()?.registros,env,g);estadoLotes[g]=d.exists===false?'sin-lote':'consultado'}catch{estadoLotes[g]='no-disponible'}
  }));
- let partidos=[];try{partidos=await leerActas(db)}catch{}
- return consolidarPlantillasAltamira({fichas,lotes,partidos,categoria,incluirFichas});
+ let archivo={partidos:[],estado:'no-disponible'};try{if(grupos.length)archivo=await leerActas(db)}catch{}
+ const plantilla=consolidarPlantillasAltamira({fichas,lotes,partidos:archivo.partidos,categoria,incluirFichas});
+ if(!conCobertura)return plantilla;
+ const categorias=grupos.map(g=>{
+  const filas=plantilla.filter(j=>esJugador(j)&&catKey(j.categoria)===g);
+  const completas=filas.filter(j=>dorsalCanonico(j.dorsal)!==''&&posicionCanonica(j.posicion)&&!j.identidadPendiente&&!j.posicionEnRevision&&nom(j.nombre).split(' ').length>=2);
+  return {categoria:CATS[g],fichas:filas.length,catalogo:filas.filter(j=>j.soloCatalogo).length,datosCompletos:completas.length,pendientes:filas.length-completas.length,lote:estadoLotes[g],actas:archivo.estado};
+ });
+ return {plantilla,cobertura:{categorias,actas:archivo.estado}};
+
 }

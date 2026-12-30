@@ -15,7 +15,7 @@ export async function consultarFichasSeguras({usuario,perfilId='',signal,fetchIm
   if(res.status===409)throw new Error('El listado requiere paginación.');
   if(!res.ok||cuerpo.ok!==true||!['gestion','equipo','propio'].includes(cuerpo.alcance)||!Array.isArray(cuerpo.plantilla)||!Array.isArray(cuerpo.perfiles))throw new Error('No se pudieron consultar las fichas del club.');
   if(cuerpo.alcance==='propio'&&cuerpo.plantilla.length!==0)throw new Error('Respuesta de fichas no válida.');
-  return {alcance:cuerpo.alcance,plantilla:cuerpo.plantilla,perfiles:cuerpo.perfiles};
+  return {alcance:cuerpo.alcance,plantilla:cuerpo.plantilla,perfiles:cuerpo.perfiles,cobertura:cuerpo.alcance!=='propio'&&Array.isArray(cuerpo.cobertura?.categorias)?cuerpo.cobertura:null};
 }
 
 export async function editarFichaPersonalSegura({usuario,datos,fetchImpl=fetch}){
