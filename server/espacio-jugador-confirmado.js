@@ -1,7 +1,8 @@
 import { leerEstadoAlta } from './estado-alta-registro.js';
 import { alcanceLecturaAvisos, proyectarAvisosClub } from './lecturas-avisos-club.js';
 import { leerFichasClub } from './lecturas-fichas-club.js';
-import { categoriaConvocatoria, convocatoriaCompatible } from './convocatorias.js';
+import { categoriaConvocatoria } from './convocatorias.js';
+import { prepararPartidosJugador } from './partidos-jugador-confirmado.js';
 const texto=(v,n=150)=>typeof v==='string'||typeof v==='number'?String(v).slice(0,n):'';
 const secciones=new Set(['plantilla','avisos','partidos','premios']);
 export async function leerEspacioJugador(db,identity,perfilId,seccion){
@@ -23,7 +24,8 @@ export async function leerEspacioJugador(db,identity,perfilId,seccion){
   const categorias=[estado.categoria,estado.categoria.replace(/[♂♀]/g,'').trim()];
   if(alcance.categoria==='promocion valenta|f')categorias.push('Valenta','Copa Valenta ♀','Copa Valenta');
   const q=await db.collection('partidos').where('categoria','in',[...new Set(categorias)]).limit(201).get();
-  return {filas:q.docs.slice(0,200).map(d=>({id:d.id,...d.data()})).filter(p=>convocatoriaCompatible(p,{categoria:estado.categoria,rol:'Jugador'})).map(p=>({id:p.id,local:texto(p.local),visitante:texto(p.visitante),fecha:texto(p.fechaISO||p.fechaPartido||p.fecha,40),hora:texto(p.hora,20),resultado:texto(p.resultado,30),estado:texto(p.estado,30),categoria:texto(p.categoria,80)})),parcial:q.size>200};
+  const normalizados=prepararPartidosJugador(q.docs.slice(0,200).map(d=>({...d.data(),id:d.id})),estado.categoria);
+  return {...normalizados,parcial:q.size>200||normalizados.conflictos>0};
  }
  const inv=(await db.collection('vinculos_convocatorias_perfiles').doc(perfilId).get()).data();
  if(!inv?.jugadorId||inv.estado!=='activo')return {error:'denegado'};
