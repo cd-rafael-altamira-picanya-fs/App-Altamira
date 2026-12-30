@@ -8202,7 +8202,7 @@ export default function App() {
 
   const [vistaPlantilla, setVistaPlantillaState] = useState(() => { try { const v=sessionStorage.getItem('cdra_vista_plantilla') || localStorage.getItem('cdra_vista_plantilla'); return ['activa','historial'].includes(v) ? v : 'activa'; } catch { return 'activa'; } });
   const grupoFotosPlantilla=normalizarCategoria(categoriaPlantillaActiva)===normalizarCategoria('Promoción Valenta ♀')?'valenta':normalizarCategoria(categoriaPlantillaActiva)===normalizarCategoria('Juvenil ♂')?'juvenil':normalizarCategoria(categoriaPlantillaActiva)===normalizarCategoria('Alevín ♂')?'alevin':normalizarCategoria(categoriaPlantillaActiva)===normalizarCategoria('Benjamín ♂')?'benjamin':null;
-  const revisionFotosValenta=JSON.stringify(plantilla.filter(j=>normalizarCategoria(j.categoria||'')===normalizarCategoria(categoriaPlantillaActiva)).map(j=>[j.id,j.nombre,j.dorsal,j.categoria,j.rol]));
+  const revisionFotosValenta=JSON.stringify([...plantilla,...plantillaCatalogo].filter(j=>normalizarCategoria(j.categoria||'')===normalizarCategoria(categoriaPlantillaActiva)).map(j=>[j.id,j.nombre,j.dorsal,j.categoria,j.rol]));
   const fotosPlantillaValenta=useFotosValentaPlantilla(perfil,sesionIniciada&&isAdmin&&tab==='plantilla'&&vistaPlantilla==='activa'&&Boolean(grupoFotosPlantilla),revisionFotosValenta,grupoFotosPlantilla);
   const grupoGolesLiga=grupoFotosEstadisticas(categoriaActiva);
   const grupoGolesDetalle=grupoFotosEstadisticas(partidoSeleccionadoDetalle?.categoria)||grupoFotosEstadisticas(categoriaActiva);
@@ -15337,7 +15337,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               </div>
             ) : plantillaIntegralVisible.map((j) => {
               if(j.soloCatalogo){
-                const foto=!j.identidadPendiente&&Number(j.dorsal)>0?fotoGolPrivada(fotosPlantillaValenta?.fotosCatalogo,j.nombre,j.dorsal):'';
+                const foto=!j.identidadPendiente?fotoGolPrivada(fotosPlantillaValenta?.fotosCatalogo,j.nombre,j.dorsal):'';
                 const plantillaCompleta=[...plantilla,...plantillaCatalogo];
                 const actas=partidosEstadisticos.filter(p=>actaCatalogoConfirmada(p,j,plantillaCompleta));
                 const estadistica=actas.length?estadisticasCarnetActas(actas,plantillaCompleta,j.id,medallasDatos.temporadaActual):null;
@@ -15365,7 +15365,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   <div className="player-row" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,minWidth:0}}>
                   <div className="player-info" style={{minWidth:0,flex:1,gap:10}}>
                     <div className="player-avatar-col">
-                      <AvatarCircular src={j.foto || fotosPlantillaValenta?.fotos.get(String(j.id))} alt={j.nombre} letra={j.nombre?.[0] || 'J'} tamano={44} colorBorde={String(j.categoria||'').includes('♀')?'#f3a6c8':'#8fd3ff'}/>
+                      <AvatarCircular src={j.foto || fotosPlantillaValenta?.fotos.get(String(j.id)) || (!j.identidadPendiente?fotoGolPrivada(fotosPlantillaValenta?.fotosCatalogo,j.nombre,j.dorsal):'')} alt={j.nombre} letra={j.nombre?.[0] || 'J'} tamano={44} colorBorde={String(j.categoria||'').includes('♀')?'#f3a6c8':'#8fd3ff'}/>
                       {String(j.dorsal ?? '').trim().replace(/^#/, '') && String(j.dorsal ?? '').trim().replace(/^#/, '') !== '0' && (
                         <span className="player-dorsal-label">#{String(j.dorsal).trim().replace(/^#/, '')}</span>
                       )}
