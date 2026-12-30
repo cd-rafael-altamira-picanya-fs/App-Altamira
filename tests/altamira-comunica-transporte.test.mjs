@@ -5,7 +5,7 @@ import {transportarComunica} from '../server/comunica-transporte.js';
 const base={correo:'a@example.org',asunto:'Información del club',texto:'Hola, familia'};
 const lote={correos:['a@example.org','b@example.org'],asunto:base.asunto,texto:base.texto,accessToken:'simulado',autorizado:true};
 const ok=async()=>({ok:true,json:async()=>({id:'simulado'})});
-test('01 MIME individual',()=>assert.ok(Buffer.from(prepararMimeComunica(base).includes('base64url')).toString(),'To: a@example.org'));
+test('01 MIME individual',()=>{const raw=Buffer.from(prepararMimeComunica(base),'base64url').toString('utf8');assert.ok(raw.split('\r\n').includes('To: a@example.org'));});
 test('02 rechaza inyección destinatario',()=>assert.throws(()=>prepararMimeComunica({...base,correo:'a@example.org\r\nBcc: b@example.org'})));
 test('03 rechaza inyección asunto',()=>assert.throws(()=>prepararMimeComunica({...base,asunto:'Hola\r\nBcc: b@example.org'})));
 test('04 rechaza asunto vacío',()=>assert.throws(()=>prepararMimeComunica({...base,asunto:' '})));
