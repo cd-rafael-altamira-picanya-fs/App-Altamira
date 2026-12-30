@@ -603,11 +603,22 @@ export default async function handler(req, res) {
         correosPorFicha.delete(d.id);
         if(d.correoDisponible)correosPorFicha.set(d.id,perfil.correo.trim().toLowerCase());
       }
+      // Preparación de entrega: resolver direcciones únicamente en memoria del servidor.
+      const resolverEntrega=lista=>{
+        const grupos=new Map();
+        for(const ficha of lista){
+          const correo=correosPorFicha.get(ficha.id);
+          if(!correo)continue;
+          if(!grupos.has(correo))grupos.set(correo,[]);
+          grupos.get(correo).push(ficha.id);
+        }
+        return grupos;
+      };
       const conCorreo=destinatarios.filter(d=>d.correoDisponible).length;
       // Agrupar solo en memoria y devolver recuentos, nunca direcciones ni hashes.
       const resumir=lista=>{
         const correos=lista.map(d=>correosPorFicha.get(d.id)).filter(Boolean);
-        const unicos=new Set(correos).size;
+        const unicos=resolverEntrega(lista).size;
         return {fichas:lista.length,conCorreo:correos.length,sinCorreo:lista.length-correos.length,correosUnicos:unicos,duplicados:correos.length-unicos};
       };
       const resumen={club:resumir(destinatarios),categorias:Object.fromEntries(categorias.map(c=>[c,resumir(destinatarios.filter(d=>d.categoria===c))]))};
@@ -620,7 +631,11 @@ export default async function handler(req, res) {
         const seleccion=destinatarios.filter(d=>alcance==='club'||(alcance==='categoria'&&d.categoria===categoria)||(alcance==='individual'&&d.id===destinatario));
         if(!seleccion.length)return res.status(404).json({error:'No hay fichas autorizadas para esta selección.'});
         const recuento=resumir(seleccion);
-        return res.status(200).json({ok:true,alcance,recuento,preparacionDisponible:recuento.correosUnicos>0,envioHabilitado:false});
+        // Ensayo sin envío: verificar que cada dirección única corresponde a fichas seleccionadas.
+        const entrega=resolverEntrega(seleccion);
+        if(entrega.size!==recuento.correosUnicos||[...entrega.values()].reduce((n,ids)=>n+ids.length,0)!==recuento.conCorreo)return res.status(409).json({error:'Recuento de entrega incoherente.'});
+        const ensayo={modo:'simulacion',mensajesPrevistos:entrega.size,fichasCubiertas:recuento.conCorreo,enviosRealizados:0};
+        return res.status(200).json({ok:true,alcance,recuento,preparacionDisponible:recuento.correosUnicos>0,envioHabilitado:false,ensayo});
       }
       return res.status(200).json({ok:true,destinatarios,total:destinatarios.length,categorias,conCorreo,sinCorreo:destinatarios.length-conCorreo,resumen});
     }
