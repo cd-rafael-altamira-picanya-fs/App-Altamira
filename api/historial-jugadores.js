@@ -572,6 +572,17 @@ export default async function handler(req, res) {
         destinatarios.push({id:f.id,nombre:f.nombre,categoria,dorsal:f.dorsal,correoDisponible:correoValido(f.correo)});
       }
       destinatarios.sort((a,b)=>a.categoria.localeCompare(b.categoria,'es')||a.nombre.localeCompare(b.nombre,'es'));
+      // Resolver únicamente vínculos activos y recíprocos, nunca por nombre o dorsal.
+      const perfilesPorId=new Map(fichas.perfiles.map(p=>[p.id,p]));
+      for(const d of destinatarios){
+        const vinculo=(await db.collection('vinculos_convocatorias_privados').doc(d.id).get()).data();
+        if(vinculo?.estado!=='activo'||!idValido(vinculo.perfilId))continue;
+        const perfil=perfilesPorId.get(vinculo.perfilId);
+        if(!perfil||perfil.rol!=='Jugador'||perfil.gestionProfileId||perfil.esReservaDirectiva||!perfil.authUid||perfil.authUid!==vinculo.authUid)continue;
+        const inverso=(await db.collection('vinculos_convocatorias_perfiles').doc(perfil.id).get()).data();
+        if(inverso?.estado!=='activo'||inverso.jugadorId!==d.id)continue;
+        d.correoDisponible=correoValido(perfil.correo);
+      }
       const conCorreo=destinatarios.filter(d=>d.correoDisponible).length;
       return res.status(200).json({ok:true,destinatarios,total:destinatarios.length,categorias,conCorreo,sinCorreo:destinatarios.length-conCorreo});
     }
