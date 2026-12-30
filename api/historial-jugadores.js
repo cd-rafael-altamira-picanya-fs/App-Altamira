@@ -562,12 +562,14 @@ export default async function handler(req, res) {
       const categorias=Object.values(etiquetas);
       const vistos=new Set();
       const destinatarios=[];
+      const correosPorFicha=new Map();
       const idValido=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,180}$/.test(v);
       const correoValido=v=>typeof v==='string'&&v.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
       for(const f of fichas.plantilla){
         const categoria=etiquetas[categoriaConvocatoria(f.categoria)];
         if(!categoria||!idValido(f.id)||!String(f.nombre||'').trim()||normalizar(f.rol)!=='jugador'||vistos.has(f.id))continue;
         vistos.add(f.id);
+        if(correoValido(f.correo))correosPorFicha.set(f.id,f.correo.trim().toLowerCase());
         // Solo una indicación de disponibilidad; nunca devolver el correo.
         destinatarios.push({id:f.id,nombre:f.nombre,categoria,dorsal:f.dorsal,correoDisponible:correoValido(f.correo)});
       }
@@ -582,9 +584,18 @@ export default async function handler(req, res) {
         const inverso=(await db.collection('vinculos_convocatorias_perfiles').doc(perfil.id).get()).data();
         if(inverso?.estado!=='activo'||inverso.jugadorId!==d.id)continue;
         d.correoDisponible=correoValido(perfil.correo);
+        correosPorFicha.delete(d.id);
+        if(d.correoDisponible)correosPorFicha.set(d.id,perfil.correo.trim().toLowerCase());
       }
       const conCorreo=destinatarios.filter(d=>d.correoDisponible).length;
-      return res.status(200).json({ok:true,destinatarios,total:destinatarios.length,categorias,conCorreo,sinCorreo:destinatarios.length-conCorreo});
+      // Agrupar solo en memoria y devolver recuentos, nunca direcciones ni hashes.
+      const resumir=lista=>{
+        const correos=lista.map(d=>correosPorFicha.get(d.id)).filter(Boolean);
+        const unicos=new Set(correos).size;
+        return {fichas:lista.length,conCorreo:correos.length,sinCorreo:lista.length-correos.length,correosUnicos:unicos,duplicados:correos.length-unicos};
+      };
+      const resumen={club:resumir(destinatarios),categorias:Object.fromEntries(categorias.map(c=>[c,resumir(destinatarios.filter(d=>d.categoria===c))]))};
+      return res.status(200).json({ok:true,destinatarios,total:destinatarios.length,categorias,conCorreo,sinCorreo:destinatarios.length-conCorreo,resumen});
     }
 
     // Proyección deportiva: nunca enviar contactos ni documentos completos a jugadores.
