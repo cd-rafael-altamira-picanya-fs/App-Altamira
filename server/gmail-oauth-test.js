@@ -32,6 +32,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true,conectado,configurado,pruebaRegistrada:conectado&&connection?.ultimaPrueba==='correcta',envioHabilitado:false});
     }catch{return res.status(503).json({error:'Estado de Gmail no disponible.'});}
   }
+  if(process.env.VERCEL_ENV!=='preview'||process.env.VERCEL_GIT_COMMIT_REF!=='pruebas')return res.status(403).send('Prueba reservada a la rama pruebas.');
   if (!['GET','POST'].includes(req.method)) {res.setHeader('Allow','GET, POST');return res.status(405).send('Método no permitido.');}
   const session = readDirectivaSession(req);
   if (!session) {
@@ -63,6 +64,7 @@ export default async function handler(req, res) {
 
     const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
       method: 'POST',
+      signal: AbortSignal.timeout(10000),
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
         client_id: clientId, client_secret: clientSecret,
@@ -92,6 +94,7 @@ export default async function handler(req, res) {
     const raw = Buffer.from(mime, 'utf8').toString('base64url');
     const sendResponse = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
       method: 'POST',
+      signal: AbortSignal.timeout(10000),
       headers: {
         Authorization: 'Bearer ' + tokenData.access_token,
         'Content-Type': 'application/json'
