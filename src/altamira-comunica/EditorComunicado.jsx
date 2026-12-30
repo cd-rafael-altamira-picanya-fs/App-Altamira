@@ -57,7 +57,17 @@ export default function EditorComunicado(){
  <button type="button" disabled={!valido} style={estilo} onClick={()=>descargar('html')}>Descargar comunicado HTML</button>
  <button type="button" disabled={!valido} style={estilo} onClick={()=>descargar('txt')}>Descargar texto sencillo</button>
  <p role="status" aria-live="polite">{estado}</p>
- <details><summary>Conexión de correo del club</summary><p>Se utilizará la autorización Gmail existente. El envío permanece desactivado hasta verificar permisos y destinatarios.</p></details>
+ <details><summary>Conexión de correo del club</summary>
+ <p>Cuenta autorizada de gestión: texterdgc@gmail.com.</p>
+ <p>La autorización se realiza mediante Google OAuth. No introduzcas aquí la contraseña de Gmail.</p>
+ <a href="/api/gmail-oauth-start" target="_blank" rel="noopener noreferrer" style={{...estilo,display:'block',textAlign:'center'}}>Conectar o renovar Gmail</a>
+ <a href="/api/gmail-oauth-test?confirm=altamira-gmail-test" target="_blank" rel="noopener noreferrer" style={{...estilo,display:'block',textAlign:'center',marginTop:8}}>Abrir prueba de correo</a>
+ <p>La prueba requiere confirmación adicional y solo envía a la cuenta de gestión. No utiliza los destinatarios seleccionados en el editor.</p>
+ <p>Comprueba la bandeja de entrada y spam después de confirmar la prueba.</p>
+ <p>Si la sesión ha caducado, vuelve a iniciar sesión como Directiva antes de abrir los enlaces.</p>
+ <p>Los enlaces se abren en otra pestaña para conservar el borrador mientras permanezca abierto el editor.</p>
+ <p>Estado del envío de comunicados: deshabilitado. La conexión y la recepción efectiva aún deben verificarse.</p>
+ </details>
  <small>La selección es preliminar. No se resuelven direcciones ni se realizan envíos.</small>
  </section>;
 }
