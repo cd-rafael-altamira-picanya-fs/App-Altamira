@@ -8,27 +8,37 @@ export default function EditorComunicado(){
  const [mensaje,setMensaje]=useState(PLANTILLAS[0].mensaje);
  const [asunto,setAsunto]=useState(PLANTILLAS[0].titulo);
  const [estado,setEstado]=useState('');
+ const [temporada,setTemporada]=useState('');
+ const [vista,setVista]=useState('html');
+ const [confirmarCambio,setConfirmarCambio]=useState(false);
+ const [pendiente,setPendiente]=useState('');
+ const [incluirEnlace,setIncluirEnlace]=useState(false);
  const [alcance,setAlcance]=useState('club');
  const [categoria,setCategoria]=useState('Benjamín');
  const [destinatario,setDestinatario]=useState('');
  const destino=alcance==='club'?'Todo el club':alcance==='categoria'?categoria:destinatario.trim()||'Sin seleccionar';
 
- const comunicado=useMemo(()=>prepararComunicado({tipo,saludo,mensaje}),[tipo,saludo,mensaje]);
- const seleccionar=id=>{const p=PLANTILLAS.find(x=>x.id===id);if(!p)return;setTipo(id);setMensaje(p.mensaje);setAsunto(p.titulo);setEstado('');};
+ const comunicado=useMemo(()=>prepararComunicado({tipo,saludo,mensaje,temporada,enlace:incluirEnlace?'https://app-altamira-fuj8.vercel.app':''}),[tipo,saludo,mensaje,temporada,incluirEnlace]);
+ const aplicarPlantilla=id=>{const p=PLANTILLAS.find(x=>x.id===id);if(!p)return;setTipo(id);setMensaje(p.mensaje);setAsunto(p.titulo);setEstado('');};
+ const seleccionar=id=>{if(id===tipo)return;setPendiente(id);setConfirmarCambio(true);};
  const copiar=async()=>{try{await navigator.clipboard.writeText(asunto+'\n\n'+comunicado.texto);setEstado('Texto copiado. No se ha enviado ningún correo.');}catch{setEstado('No se pudo copiar. Puedes seleccionar el texto de la vista previa.');}};
  const [borrador,setBorrador]=useState(null);
- const guardarBorrador=()=>{setBorrador({tipo,saludo,mensaje,asunto,alcance,categoria,destinatario});setEstado('Borrador guardado en esta sesión.');};
- const recuperarBorrador=()=>{if(!borrador)return;setTipo(borrador.tipo);setSaludo(borrador.saludo);setMensaje(borrador.mensaje);setAsunto(borrador.asunto);setAlcance(borrador.alcance);setCategoria(borrador.categoria);setDestinatario(borrador.destinatario);setEstado('Borrador recuperado.');};
+ const guardarBorrador=()=>{setBorrador({tipo,saludo,mensaje,asunto,alcance,categoria,destinatario,temporada,incluirEnlace});setEstado('Borrador guardado en esta sesión.');};
+ const recuperarBorrador=()=>{if(!borrador)return;setTemporada(borrador.temporada);setIncluirEnlace(borrador.incluirEnlace);setTipo(borrador.tipo);setSaludo(borrador.saludo);setMensaje(borrador.mensaje);setAsunto(borrador.asunto);setAlcance(borrador.alcance);setCategoria(borrador.categoria);setDestinatario(borrador.destinatario);setEstado('Borrador recuperado.');};
  const valido=Boolean(asunto.trim()&&mensaje.trim()&&(alcance!=='individual'||destinatario.trim()));
- const descargar=()=>{if(!valido)return;const blob=new Blob([comunicado.html],{type:'text/html;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='altamira-comunicado.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setEstado('Comunicado preparado para descarga. No se ha enviado.');};
+ const descargar=(formato='html')=>{if(!valido)return;const blob=new Blob([formato==='txt'?asunto+'\n\n'+comunicado.texto:comunicado.html],{type:formato==='txt'?'text/plain;charset=utf-8':'text/html;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='altamira-comunicado.'+formato;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setEstado('Comunicado preparado para descarga. No se ha enviado.');};
  const estilo={width:'100%',boxSizing:'border-box',padding:12,border:'1px solid #D4AF37',borderRadius:8,background:'#10264B',color:'white',fontSize:16};
  return <section aria-label="Altamira Comunica" style={{background:'#10264B',color:'white',padding:16,borderRadius:16,display:'grid',gap:12}}>
  <div style={{display:'flex',alignItems:'center',gap:12}}><EscudoOficial equipo="C.D. Rafael Altamira Picanya FS" escudoOficial="/escudo.png" size={64}/><h2 style={{color:'#E4BD61',margin:0}}>Altamira Comunica</h2></div>
  <p>Centro de comunicación corporativa · Preparación local</p>
  <label>Plantilla<select style={estilo} value={tipo} onChange={e=>seleccionar(e.target.value)}>{PLANTILLAS.map(p=><option key={p.id} value={p.id}>{p.titulo}</option>)}</select></label>
+ {confirmarCambio&&<div role="group" aria-label="Confirmar cambio de plantilla"><p>El cambio sustituye el asunto y el mensaje actuales.</p><button type="button" style={estilo} onClick={()=>{aplicarPlantilla(pendiente);setConfirmarCambio(false);}}>Cambiar plantilla</button><button type="button" style={estilo} onClick={()=>setConfirmarCambio(false)}>Cancelar cambio</button></div>}
+ <label>Temporada (opcional)<input style={estilo} value={temporada} maxLength={30} onChange={e=>setTemporada(e.target.value)} placeholder="2026/27"/></label>
+ <label><input type="checkbox" checked={incluirEnlace} onChange={e=>setIncluirEnlace(e.target.checked)}/> Incluir enlace oficial de la app</label>
  <label>Asunto<input style={estilo} value={asunto} maxLength={150} onChange={e=>setAsunto(e.target.value)}/></label>
  <label>Saludo<input style={estilo} value={saludo} maxLength={200} onChange={e=>setSaludo(e.target.value)}/></label>
  <label>Mensaje<textarea style={estilo} rows={6} value={mensaje} maxLength={10000} onChange={e=>setMensaje(e.target.value)}/></label>
+ <small>{asunto.length}/150 caracteres de asunto · {mensaje.length}/10000 caracteres de mensaje</small>
  <p>Remitente previsto: {comunicado.remitente}</p>
  <label>Destinatarios previstos<select style={estilo} value={alcance} onChange={e=>setAlcance(e.target.value)}><option value="club">Todo el club</option><option value="categoria">Por categoría</option><option value="individual">Individual</option></select></label>
  {alcance==='categoria'&&<label>Categoría<select style={estilo} value={categoria} onChange={e=>setCategoria(e.target.value)}>{['Benjamín','Alevín','Juvenil','Valenta'].map(c=><option key={c}>{c}</option>)}</select></label>}
@@ -36,15 +46,17 @@ export default function EditorComunicado(){
  <p>Alcance previsto: {destino}. No se consultan direcciones privadas.</p>
  <h3 style={{color:'#E4BD61'}}>Vista previa</h3>
  <p>Asunto: {asunto}</p>
- <iframe title="Vista previa del comunicado" sandbox="" srcDoc={comunicado.html} style={{width:'100%',height:520,border:0,borderRadius:8,background:'white'}}/>
+ <label>Formato de vista previa<select style={estilo} value={vista} onChange={e=>setVista(e.target.value)}><option value="html">Correo corporativo</option><option value="texto">Texto sencillo</option></select></label>
+ {vista==='texto'?<pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{comunicado.texto}</pre>:<iframe title="Vista previa del comunicado" sandbox="" srcDoc={comunicado.html} style={{width:'100%',height:520,border:0,borderRadius:8,background:'white'}}/>}
  <button type="button" style={estilo} onClick={guardarBorrador}>Guardar borrador de sesión</button>
  <button type="button" style={estilo} disabled={!borrador} onClick={recuperarBorrador}>Recuperar borrador</button>
  <button type="button" style={estilo} disabled={!borrador} onClick={()=>{setBorrador(null);setEstado('Borrador eliminado.');}}>Eliminar borrador</button>
  <small>Los borradores no se guardan en Firebase ni en el dispositivo y se pierden al cerrar la sesión.</small>
  {!valido&&<p role="status">Completa el asunto, mensaje y referencia individual si corresponde.</p>}
  <button type="button" disabled={!valido} style={{...estilo,cursor:'pointer'}} onClick={copiar}>Copiar comunicado</button>
- <button type="button" disabled={!valido} style={estilo} onClick={descargar}>Descargar comunicado HTML</button>
- <p role="status">{estado}</p>
+ <button type="button" disabled={!valido} style={estilo} onClick={()=>descargar('html')}>Descargar comunicado HTML</button>
+ <button type="button" disabled={!valido} style={estilo} onClick={()=>descargar('txt')}>Descargar texto sencillo</button>
+ <p role="status" aria-live="polite">{estado}</p>
  <details><summary>Conexión de correo del club</summary><p>Se utilizará la autorización Gmail existente. El envío permanece desactivado hasta verificar permisos y destinatarios.</p></details>
  <small>La selección es preliminar. No se resuelven direcciones ni se realizan envíos.</small>
  </section>;
