@@ -18,6 +18,7 @@ export default function EditorComunicado(){
  const [categoria,setCategoria]=useState('');
  const [destinatario,setDestinatario]=useState('');
  const [catalogo,setCatalogo]=useState([]);
+ const [uidCatalogo,setUidCatalogo]=useState(null);
  const [resumen,setResumen]=useState(null);
  const [confirmacion,setConfirmacion]=useState(null);
  const [validacionServidor,setValidacionServidor]=useState(null);
@@ -31,7 +32,7 @@ export default function EditorComunicado(){
    const controlador=new AbortController();
    catalogoActivo.current=controlador;
    const limite=setTimeout(()=>controlador.abort(),30000);
-   setCarga('cargando');setCatalogo([]);setResumen(null);setConfirmacion(null);setValidacionServidor(null);setDestinatario('');
+   setCarga('cargando');setUidCatalogo(null);setCatalogo([]);setResumen(null);setConfirmacion(null);setValidacionServidor(null);setDestinatario('');
    try{
      const usuario=auth.currentUser;if(!usuario)throw Error('Sesión no disponible');
      const token=await usuario.getIdToken();
@@ -40,10 +41,19 @@ export default function EditorComunicado(){
      const datos=await r.json();
      if(catalogoActivo.current!==controlador)return;
      if(controlador.signal.aborted||auth.currentUser?.uid!==usuario.uid||!r.ok||!datos.ok||!Array.isArray(datos.destinatarios))throw Error('Catálogo no disponible');
-     setCatalogo(datos.destinatarios);setResumen(datos.resumen||null);setCarga('ok');
+     setUidCatalogo(usuario.uid);setCatalogo(datos.destinatarios);setResumen(datos.resumen||null);setCarga('ok');
    }catch{if(catalogoActivo.current===controlador)setCarga('error');}
    finally{clearTimeout(limite);if(catalogoActivo.current===controlador)catalogoActivo.current=null;}
  };
+ useEffect(()=>{
+   return auth.onAuthStateChanged(usuario=>{
+     if(uidCatalogo&&usuario?.uid!==uidCatalogo){
+       catalogoActivo.current?.abort();catalogoActivo.current=null;
+       consultaActiva.current?.abort();consultaActiva.current=null;
+       setUidCatalogo(null);setCatalogo([]);setResumen(null);setConfirmacion(null);setValidacionServidor(null);setDestinatario('');setCarga('pendiente');
+     }
+   });
+ },[uidCatalogo]);
  const seleccionados=catalogo.filter(j=>alcance==='club'||(alcance==='categoria'&&j.categoria===categoria)||(alcance==='individual'&&j.id===destinatario));
  const conCorreo=seleccionados.filter(j=>j.correoDisponible===true).length;
  const sinCorreo=seleccionados.length-conCorreo;
@@ -81,7 +91,7 @@ export default function EditorComunicado(){
    setConfirmacion(null);setValidacionServidor(null);setValidando(true);
    try{
      const usuario=auth.currentUser;
-     if(!usuario)throw Error('Sesión no disponible');
+     if(!usuario||usuario.uid!==uidCatalogo)throw Error('Sesión no disponible');
      const token=await usuario.getIdToken();
      if(controlador.signal.aborted)return;
      const q=new URLSearchParams({tipo:'comunica-destinatarios',alcance});
