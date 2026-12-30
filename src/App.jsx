@@ -1,6 +1,6 @@
 import {claveLecturaAvisos, avisosDeAlcance, consultarAvisosSeguros, escribirAvisoSeguro} from './avisos-seguros.js';
 import {fichasDeAlcance, consultarFichasSeguras, editarFichaPersonalSegura} from './fichas-seguras.js';
-import {fichasPropiasPorId,autenticarAlta,reenviarVerificacionCuenta} from './registro-familiar.js';
+import {fichasPropiasPorId,autenticarAlta,reenviarVerificacionCuenta,modoRegistroCliente,disponibilidadRegistroCompatible} from './registro-familiar.js';
 import ResultadosInternosLiga from './components/ResultadosInternosLiga.jsx';
 import NormativaLiga,{leerLigaInterna} from './components/NormativaLiga.jsx';
 import {esCompeticionFormativa,marcadorEscolarNoPublicado,modoCompeticion,temporadaEncuentro,categoriaEscolar,buscarResultadoInterno} from './resultados-internos.js';
@@ -347,8 +347,11 @@ import {
 
 // Las cuentas del club y las fichas ficticias nunca comparten el destino de alta.
 const REGISTRO_AISLADO_URL = 'https://altamira-registros-pruebas-git-pruebas-app-altamira.vercel.app/?registroPruebas=1';
-const REGISTRO_AISLADO_ACTIVO = import.meta.env.VITE_ALTAMIRA_FIREBASE_AISLADO === 'true' && auth.app.options.projectId === 'altamira-pruebas';
-const REGISTRO_DESDE_PREVIEW_ORIGINAL = !REGISTRO_AISLADO_ACTIVO && import.meta.env.VITE_VERCEL_ENV === 'preview' && import.meta.env.VITE_VERCEL_GIT_COMMIT_REF === 'pruebas';
+const MODO_REGISTRO_FAMILIAR = modoRegistroCliente(import.meta.env,auth.app.options.projectId);
+const REGISTRO_AISLADO_ACTIVO = MODO_REGISTRO_FAMILIAR === 'aislado';
+const REGISTRO_REAL_PREPARADO = MODO_REGISTRO_FAMILIAR === 'real-autorizado';
+const REGISTRO_FAMILIAR_ACTIVO = Boolean(MODO_REGISTRO_FAMILIAR);
+const REGISTRO_DESDE_PREVIEW_ORIGINAL = !REGISTRO_FAMILIAR_ACTIVO && import.meta.env.VITE_VERCEL_ENV === 'preview' && import.meta.env.VITE_VERCEL_GIT_COMMIT_REF === 'pruebas';
 const ABRIR_REGISTRO_AISLADO = REGISTRO_AISLADO_ACTIVO && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('registroPruebas') === '1';
 const CONFIG_FIRESTORE_LEGADO={proyectoAuth:auth.app.options.projectId,proyectoDb:db.app.options.projectId,aislado:import.meta.env.VITE_ALTAMIRA_FIREBASE_AISLADO==='true'};
 const FIRESTORE_LEGADO_PERMITIDO=permitirFirestoreLegado(CONFIG_FIRESTORE_LEGADO);
@@ -10019,11 +10022,11 @@ export default function App() {
         const datosPerfiles = await respuestaPerfiles.json();
         if (revision !== revisionSesionRef.current || auth.currentUser?.uid !== credencial.user.uid) return;
         if (!Array.isArray(datosPerfiles.perfiles)) throw new Error('Respuesta de fichas no válida.');
-        const perfilesCorreo = REGISTRO_AISLADO_ACTIVO?fichasPropiasPorId(datosPerfiles.perfiles,credencial.user):deduplicarPerfilesLista(datosPerfiles.perfiles).filter(item => item.authUid === credencial.user.uid && item.rol === 'Jugador');
+        const perfilesCorreo = REGISTRO_FAMILIAR_ACTIVO?fichasPropiasPorId(datosPerfiles.perfiles,credencial.user):deduplicarPerfilesLista(datosPerfiles.perfiles).filter(item => item.authUid === credencial.user.uid && item.rol === 'Jugador');
         if (!perfilesCorreo.length) {
           await signOut(auth);
           prepararFormularioRegistroNuevo();
-          setFormCorreo(idIntroducido);setFormCorreoConfirm(idIntroducido);setAltaCuentaExistente(REGISTRO_AISLADO_ACTIVO);
+          setFormCorreo(idIntroducido);setFormCorreoConfirm(idIntroducido);setAltaCuentaExistente(REGISTRO_FAMILIAR_ACTIVO);
           setModoRegistroJugador(true);setMostrarAccesoPublico(true);
           mostrarAlerta('Tu cuenta está verificada, pero falta la ficha del club. Completa los datos de registro usando el mismo correo y contraseña; no se creará otra cuenta.');
           return;
@@ -10352,11 +10355,11 @@ export default function App() {
         // una configuración incorrecta no debe dejar otra cuenta sin ficha.
         const estado=await fetch('/api/historial-jugadores?tipo=alta-jugador-disponibilidad',{cache:'no-store'});
         const disponibilidad=await estado.json().catch(()=>({}));
-        if(!estado.ok||!disponibilidad.disponible||disponibilidad.proyecto!==auth.app.options.projectId){
-          const detalle = REGISTRO_AISLADO_ACTIVO ? (estado.ok ? 'El servidor no ha confirmado el proyecto de este formulario.' : 'El servidor de pruebas ha devuelto HTTP '+estado.status+'.') : 'Este formulario pertenece a la base del club, no al entorno de altas ficticias.';
-          mostrarAlerta(detalle+' No se ha creado ninguna cuenta ni ficha. '+(REGISTRO_DESDE_PREVIEW_ORIGINAL?'Pulsa Abrir registro independiente.':'Comprueba que estás en Altamira registros pruebas.'));return;
+        if(!disponibilidadRegistroCompatible({estadoOk:estado.ok,disponibilidad,proyecto:auth.app.options.projectId,modo:MODO_REGISTRO_FAMILIAR})){
+          const detalle = REGISTRO_FAMILIAR_ACTIVO ? (estado.ok ? 'El servidor no ha confirmado el proyecto y modo de este formulario.' : 'El servidor ha devuelto HTTP '+estado.status+'.') : 'El registro seguro no está habilitado en este entorno.';
+          mostrarAlerta(detalle+' No se ha creado ninguna cuenta ni ficha. '+(REGISTRO_DESDE_PREVIEW_ORIGINAL?'Pulsa Abrir registro independiente.':'Contacta con la Directiva si persiste el aviso.'));return;
         }
-        credencialNueva=await autenticarAlta({correo:correoAlta,clave:claveAlta,existente:REGISTRO_AISLADO_ACTIVO&&altaCuentaExistente,crear:(c,k)=>createUserWithEmailAndPassword(auth,c,k),entrar:(c,k)=>signInWithEmailAndPassword(auth,c,k),recargar:async u=>{try{await reload(u);}catch(error){await signOut(auth).catch(()=>{});throw error;}}});
+        credencialNueva=await autenticarAlta({correo:correoAlta,clave:claveAlta,existente:REGISTRO_FAMILIAR_ACTIVO&&altaCuentaExistente,crear:(c,k)=>createUserWithEmailAndPassword(auth,c,k),entrar:(c,k)=>signInWithEmailAndPassword(auth,c,k),recargar:async u=>{try{await reload(u);}catch(error){await signOut(auth).catch(()=>{});throw error;}}});
         const usuario=credencialNueva.user;
         const respuesta=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await usuario.getIdToken(true)},body:JSON.stringify({action:'registrar-ficha-jugador',nombre:nombreAlta,telefono:telefonoAlta,fechaNacimiento:formFechaNacimiento})});
         const datos=await respuesta.json().catch(()=>({}));
@@ -12281,7 +12284,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
               <button type="button" className="btn-rsvp auth-secondary-btn altamira-acceso-enlace" onClick={handleRecuperarContrasena}>
                 ¿Has olvidado tu contraseña?
               </button>
-              {(REGISTRO_AISLADO_ACTIVO||correoPendienteVerificacion) && (
+              {(REGISTRO_FAMILIAR_ACTIVO||correoPendienteVerificacion) && (
                 <button type="button" className="btn-rsvp auth-secondary-btn" disabled={reenviandoVerificacion||iniciandoSesion} onClick={handleReenviarVerificacion}>
                   {reenviandoVerificacion?'Solicitando correo…':'Reenviar correo de verificación'}
                 </button>
@@ -12303,8 +12306,9 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
               <div className="section-title">
                 <UserPlus size={19} /> Registro de Jugador
               </div>
-              {REGISTRO_AISLADO_ACTIVO&&<label className="field-label" style={{display:'flex',gap:8,alignItems:'center',marginBottom:12}}><input type="checkbox" checked={altaCuentaExistente} onChange={e=>setAltaCuentaExistente(e.target.checked)} /> Añadir otro jugador a una cuenta existente</label>}
+              {REGISTRO_FAMILIAR_ACTIVO&&<label className="field-label" style={{display:'flex',gap:8,alignItems:'center',marginBottom:12}}><input type="checkbox" checked={altaCuentaExistente} onChange={e=>setAltaCuentaExistente(e.target.checked)} /> Añadir otro jugador a una cuenta existente</label>}
               {REGISTRO_AISLADO_ACTIVO && <div role="status" style={{padding:12,border:'1px solid #CAAA35',borderRadius:10,color:'#f4d36a',background:'#10234d',margin:'0 0 16px'}}><strong>REGISTROS DE PRUEBA · Firebase independiente</strong><p style={{margin:'8px 0 0',color:'#fff'}}>Usa datos ficticios. Puedes crear una cuenta con otro correo, o añadir otra ficha con el mismo correo y contraseña tras verificarlo. Las fichas anteriores del club no se copian aquí.</p></div>}
+              {REGISTRO_REAL_PREPARADO && <div role="status" style={{padding:12,border:'1px solid #CAAA35',borderRadius:10,color:'#f4d36a',background:'#10234d',margin:'0 0 16px'}}><strong>Registro del club</strong><p style={{margin:'8px 0 0',color:'#fff'}}>Usa únicamente tus datos autorizados. Para añadir otra ficha familiar, utiliza la cuenta existente con correo verificado.</p></div>}
               {REGISTRO_DESDE_PREVIEW_ORIGINAL && <div role="status" style={{padding:12,border:'1px solid #CAAA35',borderRadius:10,background:'#10234d',color:'#fff',margin:'0 0 16px'}}><p>Los nuevos registros ficticios se guardan en el entorno independiente, sin modificar las fichas del club.</p><a className="btn-primary" style={{display:'block',textAlign:'center',padding:12,textDecoration:'none'}} href={REGISTRO_AISLADO_URL}>Abrir registro independiente</a></div>}
 
               <div className="field-group">
@@ -12528,7 +12532,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                     </button>
                   ))}
                 </div>
-                {REGISTRO_AISLADO_ACTIVO&&<button type="button" className="btn-rsvp" style={{width:'100%',marginTop:16}} onClick={async()=>{const correo=selectorPerfilesJugador.correo;setSelectorPerfilesJugador(null);await signOut(auth).catch(()=>{});prepararFormularioRegistroNuevo();setAltaCuentaExistente(true);setFormCorreo(correo);setFormCorreoConfirm(correo);setModoRegistroJugador(true);setMostrarAccesoPublico(true);}}>Añadir otro jugador a esta cuenta</button>}
+                {REGISTRO_FAMILIAR_ACTIVO&&<button type="button" className="btn-rsvp" style={{width:'100%',marginTop:16}} onClick={async()=>{const correo=selectorPerfilesJugador.correo;setSelectorPerfilesJugador(null);await signOut(auth).catch(()=>{});prepararFormularioRegistroNuevo();setAltaCuentaExistente(true);setFormCorreo(correo);setFormCorreoConfirm(correo);setModoRegistroJugador(true);setMostrarAccesoPublico(true);}}>Añadir otro jugador a esta cuenta</button>}
                 <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:16}} onClick={async()=>{setSelectorPerfilesJugador(null);await signOut(auth).catch(()=>{});}}>Cancelar</button>
               </div>
             </div>

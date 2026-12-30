@@ -31,3 +31,14 @@ export async function reenviarVerificacionCuenta({correo,clave,entrar,recargar,e
   if(credencial?.user)await salir().catch(()=>{});
  }
 }
+
+// No confundir la prueba aislada con el piloto real. El interruptor del
+// navegador no autoriza escrituras: el servidor debe confirmar el destino.
+export function modoRegistroCliente(env,proyecto){
+ if(env.VITE_ALTAMIRA_FIREBASE_AISLADO==='true')return proyecto==='altamira-pruebas'?'aislado':null;
+ if(env.VITE_ALTAMIRA_REGISTRO_REAL_HABILITADO==='true'&&env.VITE_VERCEL_ENV==='preview'&&env.VITE_VERCEL_GIT_COMMIT_REF==='pruebas'&&proyecto==='cd-rafael-altamira-picanya-fs')return 'real-autorizado';
+ return null;
+}
+export function disponibilidadRegistroCompatible({estadoOk,disponibilidad,proyecto,modo}){
+ return estadoOk===true&&Boolean(modo)&&disponibilidad?.disponible===true&&disponibilidad.proyecto===proyecto&&disponibilidad.modo===modo;
+}
