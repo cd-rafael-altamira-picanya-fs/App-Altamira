@@ -31,6 +31,7 @@ import { solicitudMutacionPermitida, protegerRespuestaApi, codigoErrorSeguro } f
 import { prepararEscrituraAviso, guardarAvisoSeguro } from '../server/escrituras-avisos-club.js';
 import { leerFichasClub } from '../server/lecturas-fichas-club.js';
 import { leerPerfilesRegistroPropios } from '../server/perfiles-registro-propios.js';
+import { entornoPreparacionReal, verificarPreparacionReal } from '../server/preparacion-registro-real.js';
 import { prepararEdicionFicha, guardarEdicionFicha } from '../server/edicion-ficha-personal.js';
 import { prepararAltaDeportiva, guardarAltaDeportiva } from '../server/alta-deportiva-segura.js';
 import { alcanceLecturaAvisos, proyectarAvisosClub } from '../server/lecturas-avisos-club.js';
@@ -296,6 +297,11 @@ export default async function handler(req, res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
   try {
+    if (req.method === 'GET' && req.query?.tipo === 'preparacion-registro-real') {
+      if(!entornoPreparacionReal(process.env))return res.status(403).json({error:'Diagnóstico reservado al preview de pruebas.'});
+      const estado=await verificarPreparacionReal(process.env,{getApps,initializeApp,cert,getAuth,getFirestore});
+      return res.status(200).json(estado);
+    }
     if (req.method === 'GET' && req.query?.tipo === 'alta-jugador-disponibilidad') {
       const destino=destinoRegistroSeguro(process.env);
       return res.status(200).json({disponible:Boolean(destino),proyecto:destino?.proyecto||null,modo:destino?.modo||null});

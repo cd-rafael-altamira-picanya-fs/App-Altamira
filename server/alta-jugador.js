@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto';
 import {configuracionFirebaseAislada} from '../src/firebase-aislamiento.js';
 import {nacimientoValido} from '../src/fecha-altamira.js';
+import {configuracionPreparacionReal,cuentaPreparacionReal} from './preparacion-registro-real.js';
 
 // No emplear el proyecto histórico en una prueba de alta; debe coincidir
 // exactamente el proyecto compilado del cliente con la cuenta del servidor.
@@ -18,14 +19,8 @@ export function proyectoAltaPruebas(env){
 export function destinoRegistroSeguro(env){
  const aislado=proyectoAltaPruebas(env);
  if(aislado)return {proyecto:aislado,modo:'aislado'};
- if(env.VERCEL_ENV!=='preview'||env.VERCEL_GIT_COMMIT_REF!=='pruebas'||env.ALTAMIRA_REGISTRO_REAL_HABILITADO!=='true'||env.VITE_ALTAMIRA_REGISTRO_REAL_HABILITADO!=='true'||env.VITE_ALTAMIRA_FIREBASE_AISLADO==='true')return null;
- const proyecto='cd-rafael-altamira-picanya-fs';
- if(env.VITE_FIREBASE_PROJECT_ID!==proyecto||env.VITE_FIREBASE_AUTH_DOMAIN!==proyecto+'.firebaseapp.com'||env.VITE_ALTAMIRA_FIREBASE_PRODUCCION_PROJECT_ID!==proyecto||env.ALTAMIRA_FIREBASE_PRODUCCION_PROJECT_ID!==proyecto)return null;
- try{
-  const c=JSON.parse(env.FIREBASE_SERVICE_ACCOUNT||'{}');
-  if(c.project_id!==proyecto||typeof c.client_email!=='string'||!c.client_email.endsWith('@'+proyecto+'.iam.gserviceaccount.com')||typeof c.private_key!=='string'||!c.private_key.includes('BEGIN PRIVATE KEY'))return null;
- }catch{return null;}
- return {proyecto,modo:'real-autorizado'};
+ if(env.ALTAMIRA_REGISTRO_REAL_HABILITADO!=='true'||env.VITE_ALTAMIRA_REGISTRO_REAL_HABILITADO!=='true'||!configuracionPreparacionReal(env)||!cuentaPreparacionReal(env))return null;
+ return {proyecto:'cd-rafael-altamira-picanya-fs',modo:'real-autorizado'};
 }
 
 // Se fija el proyecto al inicializar Admin, sin reutilizar una app con
