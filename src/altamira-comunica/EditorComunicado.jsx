@@ -126,6 +126,10 @@ export default function EditorComunicado(){
  const recuperarBorrador=()=>{if(!borrador||validando)return;setConfirmacion(null);setValidacionServidor(null);setConfirmarCambio(false);setPendiente('');setTemporada(borrador.temporada);setIncluirEnlace(borrador.incluirEnlace);setTipo(borrador.tipo);setSaludo(borrador.saludo);setMensaje(borrador.mensaje);setAsunto(borrador.asunto);setAlcance(borrador.alcance);setCategoria(borrador.categoria);setDestinatario(borrador.destinatario);setEstadoBorrador('Borrador recuperado correctamente.');};
  const valido=Boolean(uidCatalogo&&auth.currentUser?.uid===uidCatalogo&&['club','categoria','individual'].includes(alcance)&&(alcance!=='categoria'||['Benjamín','Alevín','Juvenil','Valenta'].includes(categoria))&&asunto.trim()&&mensaje.trim()&&carga==='ok'&&seleccionados.length>0);
  const huellaPreparacion=JSON.stringify([tipo,asunto,saludo,mensaje,temporada,incluirEnlace,alcance,categoria,destinatario,seleccionados.map(j=>j.id),recuento]);
+ const [permisoEnvio,setPermisoEnvio]=useState(null);
+ const [resultadoEnvio,setResultadoEnvio]=useState(null);
+ const [enviando,setEnviando]=useState(false);
+ const [estadoEnvio,setEstadoEnvio]=useState('');
  const preparacionValida=valido&&recuentoValido&&recuento.correosUnicos>0&&!confirmarCambio;
  const preparacionConfirmada=preparacionValida&&confirmacion===huellaPreparacion&&validacionServidor?.huella===huellaPreparacion&&validacionServidor?.estado==='ok';
  // Una edición invalida la confirmación incluso si después se recupera el texto anterior.
@@ -134,10 +138,10 @@ export default function EditorComunicado(){
    return ()=>{consultaActiva.current?.abort();consultaActiva.current=null;};
  },[huellaPreparacion]);
  useEffect(()=>{
-   if(!preparacionConfirmada)return;
+   if(!preparacionConfirmada||enviando||permisoEnvio)return;
    const timer=setTimeout(()=>{setConfirmacion(null);setValidacionServidor(null);setEstado('La validación ha caducado. Confirma de nuevo.');},120000);
    return ()=>clearTimeout(timer);
- },[preparacionConfirmada,huellaPreparacion]);
+ },[preparacionConfirmada,huellaPreparacion,enviando,permisoEnvio]);
  const confirmarPreparacion=async()=>{
    if(!preparacionValida||validando||consultaActiva.current)return;
    const huella=huellaPreparacion;
@@ -188,9 +192,7 @@ export default function EditorComunicado(){
    }catch{if(consultaHistorial.current===c)setHistorialEnvios({error:true});}
    finally{clearTimeout(timer);if(consultaHistorial.current===c){consultaHistorial.current=null;setCargandoHistorial(false);}}
  };
- const [permisoEnvio,setPermisoEnvio]=useState(null);
- const [resultadoEnvio,setResultadoEnvio]=useState(null);
- const [enviando,setEnviando]=useState(false);
+
  const exportacionValida=Boolean(asunto.trim()&&mensaje.trim()&&!confirmarCambio&&!enviando);
  const bloqueoEnvio=useRef(false);
  const uidSesionEnvio=useRef(auth.currentUser?.uid??null);
@@ -209,17 +211,18 @@ export default function EditorComunicado(){
  const solicitarEnvio=async(operacion)=>{
    if(bloqueoEnvio.current||!preparacionConfirmada||resultadoEnvio?.incierto)return;
    if(operacion==='enviar'&&(!permisoEnvio||permisoEnvio.huella!==huellaPreparacion||permisoEnvio.venceEn<=Date.now()))return;
-   bloqueoEnvio.current=true;setEnviando(true);
+   bloqueoEnvio.current=true;setEnviando(true);setEstadoEnvio('');
+   const control=new AbortController();const limite=setTimeout(()=>control.abort(),45000);
    const huella=huellaPreparacion;
    const usuario=auth.currentUser;
    try{
      if(!usuario||usuario.uid!==uidCatalogo)throw Error('Sesión no disponible');
      const token=await usuario.getIdToken();
      if(auth.currentUser?.uid!==usuario.uid)throw Error('Sesión modificada');
-     const r=await fetch('/api/historial-jugadores?tipo=comunica-destinatarios',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({operacion,alcance,categoria,destinatario,asunto,plantilla:{tipo,saludo,mensaje,temporada,incluirEnlace},...(operacion==='enviar'?{confirmacion:permisoEnvio.confirmacion}:{})})});
+     const r=await fetch('/api/historial-jugadores?tipo=comunica-destinatarios',{method:'POST',signal:control.signal,credentials:'same-origin',cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({operacion,alcance,categoria,destinatario,asunto,plantilla:{tipo,saludo,mensaje,temporada,incluirEnlace},...(operacion==='enviar'?{confirmacion:permisoEnvio.confirmacion}:{})})});
      const d=await r.json();
      if(auth.currentUser?.uid!==usuario.uid)return;
-     if(!r.ok||d.ok!==true)throw Error('Operación no disponible');
+     if(!r.ok||d.ok!==true)throw Error('Servidor: HTTP '+r.status);
      if(operacion==='confirmar'){
        if(huellaActual.current!==huella)throw Error('Preparación modificada');
        if(typeof d.confirmacion!=='string'||!Number.isFinite(d.venceEn)||d.venceEn<=Date.now()||!['fichas','conCorreo','sinCorreo','correosUnicos','duplicados'].every(k=>d.recuento?.[k]===recuento[k]))throw Error('Confirmación incoherente');
@@ -229,11 +232,11 @@ export default function EditorComunicado(){
        setConfirmacion(null);
        setResultadoEnvio({estado:d.estado,resultado:d.resultado,incierto:d.estado!=='completo'});
      }
-   }catch{
+   }catch(error){
      setPermisoEnvio(null);
      if(operacion==='enviar'&&auth.currentUser?.uid===usuario?.uid)setResultadoEnvio({estado:'incierto',incierto:true});
-     else setEstado('No se pudo autorizar el envío. Puede estar deshabilitado.');
-   }finally{bloqueoEnvio.current=false;setEnviando(false);}
+     else setEstadoEnvio(control.signal.aborted?'El servidor no respondió en 45 segundos. No se ha solicitado un envío real.':'No se pudo autorizar el envío. '+(String(error.message).startsWith('Servidor: HTTP ')?error.message:'Comprueba la sesión y la configuración del servidor.'));
+   }finally{clearTimeout(limite);bloqueoEnvio.current=false;setEnviando(false);}
  };
  const descargar=(formato='html')=>{if(!exportacionValida)return;const blob=new Blob([formato==='txt'?asunto+'\n\n'+comunicado.texto:comunicado.html],{type:formato==='txt'?'text/plain;charset=utf-8':'text/html;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='altamira-comunicado.'+formato;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);setEstado('Comunicado preparado para descarga. No se ha enviado.');};
  const estilo={width:'100%',boxSizing:'border-box',padding:12,border:'1px solid #D4AF37',borderRadius:8,background:'#10264B',color:'white',fontSize:16};
@@ -273,6 +276,7 @@ export default function EditorComunicado(){
  <legend>Envío efectivo · Directiva</legend>
  <p>Se preparará el diseño corporativo HTML con texto alternativo. El servidor debe habilitar expresamente el envío.</p>
  <button type="button" style={estilo} disabled={!preparacionConfirmada||Boolean(resultadoEnvio?.incierto)||Boolean(permisoEnvio)} onClick={()=>solicitarEnvio('confirmar')}>Solicitar autorización de envío</button>
+  {estadoEnvio&&<p role="alert" style={{color:'#f4d77c'}}>{estadoEnvio}</p>}
  {permisoEnvio&&permisoEnvio.huella===huellaPreparacion&&<><p>Confirmación definitiva: {destino} · {recuento?.correosUnicos} correos únicos.</p><button type="button" style={estilo} onClick={()=>solicitarEnvio('enviar')}>Confirmar y enviar correos reales</button><button type="button" style={estilo} onClick={()=>setPermisoEnvio(null)}>Cancelar envío</button></>}
  {enviando&&<p role="status">Procesando operación. No cierres esta ventana ni repitas el envío.</p>}
  {resultadoEnvio&&<div role="status"><p>Resultado: {resultadoEnvio.estado}</p>{resultadoEnvio.resultado&&<p>Enviados: {resultadoEnvio.resultado.enviados} · Rechazados: {resultadoEnvio.resultado.rechazados} · Inciertos: {resultadoEnvio.resultado.inciertos} · No intentados: {resultadoEnvio.resultado.noIntentados}</p>}{resultadoEnvio.incierto&&<p>Comprueba el historial antes de intentar otro envío.</p>}</div>}
