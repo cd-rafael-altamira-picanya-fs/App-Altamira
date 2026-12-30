@@ -540,7 +540,7 @@ export default async function handler(req, res) {
 
     // Lectura de fichas y plantilla: piloto aislado, datos mínimos según el perfil seleccionado.
     if(req.method==='GET' && req.query?.tipo==='fichas-club-seguras'){
-      if(!proyectoAltaPruebas(process.env))return res.status(403).json({error:'Consulta piloto reservada al entorno aislado.'});
+      if(!destinoRegistroSeguro(process.env))return res.status(403).json({error:'Consulta reservada al entorno autorizado.'});
       const user=await authorizeAttendance(req,auth);
       const resultado=await leerFichasClub(db,user,req.query?.perfilId);
       if(resultado.estado==='denegado')return res.status(403).json({error:'No tienes permiso para consultar esta ficha.'});
@@ -612,14 +612,15 @@ export default async function handler(req, res) {
       const resultado=await db.runTransaction(async tx=>{
         const registros=registrosFotosValenta((await tx.get(db.collection(COLECCION_FOTOS).doc(loteFotos(grupoFotosSolicitado)))).data()?.registros,process.env,grupoFotosSolicitado);
         const activas=registros.filter(r=>r.activa===true);
-        if(!activas.length)return {fotos:[],importadas:0};
+        if(!activas.length)return {fotos:[],fotosCatalogo:[],importadas:0};
         const snap=await tx.get(db.collection('plantilla').limit(1001));
         if(snap.size>1000)throw Error('No se pudo verificar la unicidad de la plantilla.');
         const plantilla=snap.docs.map(d=>({...d.data(),id:d.id}));
         const fotos=paraGoles?fotosGoleadoresPrivadas(activas,plantilla,grupoFotosSolicitado):plantilla.filter(j=>grupoFotos(j.categoria)===grupoFotosSolicitado).map(j=>({id:j.id,foto:fotoUnicaValenta(activas,j,plantilla,grupoFotosSolicitado)})).filter(j=>j.foto);
-        return {fotos,importadas:activas.length};
+        const fotosCatalogo=!paraGoles&&destinoRegistroSeguro(process.env)?fotosGoleadoresPrivadas(activas,plantilla,grupoFotosSolicitado):[];
+        return {fotos,fotosCatalogo,importadas:activas.length};
       });
-      if(resultado.fotos.length)await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'consultar_fotos_'+(paraGoles?'goles_':'plantilla_')+grupoFotosSolicitado,resource:COLECCION_FOTOS,resourceId:loteFotos(grupoFotosSolicitado)});
+      if(resultado.fotos.length||resultado.fotosCatalogo?.length)await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'consultar_fotos_'+(paraGoles?'goles_':'plantilla_')+grupoFotosSolicitado,resource:COLECCION_FOTOS,resourceId:loteFotos(grupoFotosSolicitado)});
       return res.status(200).json({ok:true,...resultado});
     }
     if(req.method==='GET'&&req.query?.tipo==='mi-foto-verificada'){

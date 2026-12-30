@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ordenarPlantillaIntegral, actaCatalogoConfirmada, premiosCatalogoConfirmados } from '../src/plantilla-integral.js';
+const j={id:'cat',nombre:'Jugador Ejemplo',categoria:'Juvenil ♂',dorsal:'5',soloCatalogo:true};
+const p={fuenteActa:'Acta oficial FFCV',categoria:'Juvenil ♂',condicion:'local',local:'CD Rafael Altamira',visitante:'Rival',actaLocal:{titulares:[{nombre:'Ejemplo Jugador',dorsal:5}]}};
+const m={id:'premio',medallaId:'debut',jugadorNombre:'Jugador Ejemplo',categoria:'Juvenil ♂',dorsal:5};
+test('ordena dorsales y conserva fichas sin dorsal al final',()=>assert.deepEqual(ordenarPlantillaIntegral([{id:'a',dorsal:''},j,{id:'b',dorsal:'0'}]).map(x=>x.id),['b','cat','a']));
+test('acta certifica nombre, dorsal, categoría y equipo',()=>{assert.equal(actaCatalogoConfirmada(p,j,[j]),true);assert.equal(actaCatalogoConfirmada({...p,local:'Otro club'},j,[j]),false);assert.equal(actaCatalogoConfirmada({...p,actaLocal:{titulares:[{nombre:j.nombre,dorsal:6}]}},j,[j]),false)});
+test('identidades ambiguas no reciben estadísticas ni premios',()=>{const lista=[j,{...j,id:'otro',nombre:'Otro Jugador'}];assert.equal(actaCatalogoConfirmada(p,j,lista),false);assert.deepEqual(premiosCatalogoConfirmados([m],j,lista),[]);assert.equal(actaCatalogoConfirmada(p,{...j,identidadPendiente:true},[j]),false)});
+test('premios privados, retirados, duplicados y de otro jugador no se enlazan',()=>{const otro={...j,id:'otro',nombre:'Otro Jugador',dorsal:'7'};assert.deepEqual(premiosCatalogoConfirmados([m,m,{...m,id:'p2',privado:true},{...m,id:'p3',retirado:true},{...m,id:'p4',jugadorId:'otro'},{...m,id:'p5',dorsal:6}],j,[j,otro]),[m])});

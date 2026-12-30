@@ -1,6 +1,7 @@
 import EditorComunicado from './altamira-comunica/EditorComunicado.jsx';
 import {claveLecturaAvisos, avisosDeAlcance, consultarAvisosSeguros, escribirAvisoSeguro} from './avisos-seguros.js';
 import {fichasDeAlcance, consultarFichasSeguras, editarFichaPersonalSegura} from './fichas-seguras.js';
+import {ordenarPlantillaIntegral, premiosCatalogoConfirmados, actaCatalogoConfirmada} from './plantilla-integral.js';
 import { posicionesCapturasFfcv } from './posiciones-plantilla.js';
 import { categoriasPlantillaVisibles, coincideBusquedaPlantilla } from './busqueda-plantilla.js';
 import {fichasPropiasPorId,autenticarAlta,reenviarVerificacionCuenta,modoRegistroCliente,disponibilidadRegistroCompatible,esAltaPendiente} from './registro-familiar.js';
@@ -174,7 +175,8 @@ function useFotosValentaPlantilla(perfil, vista, revision,grupo,tipo='plantilla'
         if(control.signal.aborted||actual!==version||auth.currentUser?.uid!==uid)return;
         if(!r.ok||!data.ok)throw Error('No se pudieron consultar las fotos privadas.');
         const fotos=new Map((Array.isArray(data.fotos)?data.fotos:[]).filter(x=>typeof x.id==='string'&&typeof x.foto==='string'&&x.foto.startsWith('data:image/webp;base64,')).map(x=>[x.id,x.foto]));
-        setResultado({uid,gestor,revision,grupo,tipo,fotos,importadas:data.importadas,error:false});
+        const fotosCatalogo=new Map((Array.isArray(data.fotosCatalogo)?data.fotosCatalogo:[]).filter(x=>typeof x.id==='string'&&typeof x.foto==='string'&&x.foto.startsWith('data:image/webp;base64,')).map(x=>[x.id,x.foto]));
+        setResultado({uid,gestor,revision,grupo,tipo,fotos,fotosCatalogo,importadas:data.importadas,error:false});
       }catch{if(!control.signal.aborted&&actual===version)setResultado({uid,gestor,revision,grupo,tipo,fotos:new Map(),error:true});}
     };
     consultar();
@@ -353,6 +355,7 @@ const REGISTRO_AISLADO_URL = 'https://altamira-registros-pruebas-git-pruebas-app
 const MODO_REGISTRO_FAMILIAR = modoRegistroCliente(import.meta.env,auth.app.options.projectId);
 const REGISTRO_AISLADO_ACTIVO = MODO_REGISTRO_FAMILIAR === 'aislado';
 const REGISTRO_REAL_PREPARADO = MODO_REGISTRO_FAMILIAR === 'real-autorizado';
+const LECTURA_PLANTILLA_SEGURA = REGISTRO_AISLADO_ACTIVO || REGISTRO_REAL_PREPARADO;
 const REGISTRO_FAMILIAR_ACTIVO = Boolean(MODO_REGISTRO_FAMILIAR);
 const REGISTRO_DESDE_PREVIEW_ORIGINAL = !REGISTRO_FAMILIAR_ACTIVO && import.meta.env.VITE_VERCEL_ENV === 'preview' && import.meta.env.VITE_VERCEL_GIT_COMMIT_REF === 'pruebas';
 const ABRIR_REGISTRO_AISLADO = REGISTRO_AISLADO_ACTIVO && typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('registroPruebas') === '1';
@@ -7504,7 +7507,7 @@ export default function App() {
   // La identidad almacenada no prueba que sea la cuenta actual de Firebase.
   const [sesionIniciada, setSesionIniciada] = useState(false);
   const [lecturaFichasPiloto,setLecturaFichasPiloto]=useState(null);
-  const alcanceFichasClave=REGISTRO_AISLADO_ACTIVO?claveLecturaAvisos(auth.currentUser,perfil,sesionIniciada):'';
+  const alcanceFichasClave=LECTURA_PLANTILLA_SEGURA?claveLecturaAvisos(auth.currentUser,perfil,sesionIniciada):'';
   const fichasSegurasActuales=fichasDeAlcance(lecturaFichasPiloto,alcanceFichasClave);
   const perfilesClub=REGISTRO_AISLADO_ACTIVO?fichasSegurasActuales.perfiles:perfilesLocales;
   const generacionAsistenciaRef=useRef(0);
@@ -7813,7 +7816,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (!sesionIniciada || tab !== 'premios' || !premiosRequierenDatos) return undefined;
+    if (!sesionIniciada || !(tab==='plantilla'&&LECTURA_PLANTILLA_SEGURA || tab==='premios'&&premiosRequierenDatos)) return undefined;
     let cancelado = false;
     // Espera a que Firebase restaure la sesión antes de consultar los logros.
     // Así, al volver a esta pestaña, no se queda vacía por un auth.currentUser temporalmente nulo.
@@ -8178,8 +8181,8 @@ export default function App() {
   const [plantillaLocal, setPlantilla] = useState(() =>
     REGISTRO_AISLADO_ACTIVO ? [] : leerListaLocal('cdra_plantilla_local', []).filter((jugador) => !esJugadorDeDemostracion(jugador))
   );
-  const plantilla=useMemo(()=>REGISTRO_AISLADO_ACTIVO?fichasSegurasActuales.plantilla.filter(j=>!j.soloCatalogo):plantillaLocal,[fichasSegurasActuales.plantilla,plantillaLocal]);
-  const plantillaCatalogo=useMemo(()=>REGISTRO_AISLADO_ACTIVO?fichasSegurasActuales.plantilla.filter(j=>j.soloCatalogo):[],[fichasSegurasActuales.plantilla]);
+  const plantilla=useMemo(()=>LECTURA_PLANTILLA_SEGURA?fichasSegurasActuales.plantilla.filter(j=>!j.soloCatalogo):plantillaLocal,[fichasSegurasActuales.plantilla,plantillaLocal]);
+  const plantillaCatalogo=useMemo(()=>LECTURA_PLANTILLA_SEGURA?fichasSegurasActuales.plantilla.filter(j=>j.soloCatalogo):[],[fichasSegurasActuales.plantilla]);
   const categoriasPlantilla=useMemo(()=>categoriasPlantillaVisibles(CATEGORIAS_VISIBLES_CLUB,CATEGORIAS_CLUB,[...plantilla,...plantillaCatalogo]),[plantilla,plantillaCatalogo]);
   useEffect(()=>{
     if(tab==='plantilla'&&!categoriasPlantilla.includes(categoriaPlantillaActiva))setCategoriaPlantillaActiva(categoriasPlantilla[0]);
@@ -8223,6 +8226,7 @@ export default function App() {
   const jugadoresSinCategoria = plantilla.filter((jugador) => !esRolSinDorsal(jugador.rol) && !String(jugador.categoria || '').trim());
   const jugadoresPlantillaVisibles=jugadoresCategoriaActiva.filter(j=>coincideBusquedaPlantilla(j,busquedaPlantilla));
   const catalogoPlantillaVisible=catalogoCategoriaActiva.filter(j=>coincideBusquedaPlantilla(j,busquedaPlantilla));
+  const plantillaIntegralVisible=ordenarPlantillaIntegral([...jugadoresPlantillaVisibles,...catalogoPlantillaVisible]);
   const jugadoresSinCategoriaVisibles=jugadoresSinCategoria.filter(j=>coincideBusquedaPlantilla(j,busquedaPlantilla));
   const [avisosLocales, setAvisos] = useState(() => REGISTRO_AISLADO_ACTIVO ? [] : leerListaLocal('cdra_avisos_local', DEMO_AVISOS));
   const [lecturaAvisosPiloto, setLecturaAvisosPiloto] = useState({clave:'',estado:'',avisos:[],error:''});
@@ -9737,7 +9741,7 @@ export default function App() {
 
   const lecturaFichasAbortRef=useRef(null);
   const cargarFichasSeguras=useCallback(async()=>{
-    if(!REGISTRO_AISLADO_ACTIVO||!alcanceFichasClave)return;
+    if(!LECTURA_PLANTILLA_SEGURA||!alcanceFichasClave)return;
     lecturaFichasAbortRef.current?.abort();
     const controlador=new AbortController();
     lecturaFichasAbortRef.current=controlador;
@@ -9751,24 +9755,26 @@ export default function App() {
     }
   },[alcanceFichasClave,perfil?.id]);
   useEffect(()=>{
-    if(!REGISTRO_AISLADO_ACTIVO)return;
+    if(!LECTURA_PLANTILLA_SEGURA)return;
     setLecturaFichasPiloto(null);
     if(alcanceFichasClave)void cargarFichasSeguras();
     return ()=>lecturaFichasAbortRef.current?.abort();
   },[alcanceFichasClave,cargarFichasSeguras]);
 
   useEffect(()=>{
-    if(!REGISTRO_AISLADO_ACTIVO||!alcanceFichasClave||tab!=='plantilla')return;
-    const timer=setInterval(()=>{if(document.visibilityState==='visible')void cargarFichasSeguras()},30*60*1000);
-    return()=>clearInterval(timer);
+    if(!LECTURA_PLANTILLA_SEGURA||!alcanceFichasClave||tab!=='plantilla')return;
+    const refrescar=()=>{if(document.visibilityState==='visible')void cargarFichasSeguras()};
+    const timer=setInterval(refrescar,30*60*1000);
+    document.addEventListener('visibilitychange',refrescar);
+    return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refrescar)};
   },[alcanceFichasClave,tab,cargarFichasSeguras]);
 
   const cargaDatosEnCursoRef = useRef(false);
   const cargarDatosUnaVez = useCallback(async (forzar = false, incluirPerfiles = false) => {
-    if (REGISTRO_AISLADO_ACTIVO) {
+    if (LECTURA_PLANTILLA_SEGURA) {
       if(forzar){
         setRefrescandoDatos(true);
-        try{await Promise.all([cargarFichasSeguras(),cargarAvisosSeguros()]);}
+        try{await Promise.all([cargarFichasSeguras(),...(REGISTRO_AISLADO_ACTIVO?[cargarAvisosSeguros()]:[])]);}
         finally{setRefrescandoDatos(false);}
       }
       return;
@@ -15197,9 +15203,9 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
           </section>
         )}
 
-        {REGISTRO_AISLADO_ACTIVO && ['plantilla','perfil'].includes(tab) && alcanceFichasClave && (
+        {LECTURA_PLANTILLA_SEGURA && ['plantilla','perfil'].includes(tab) && alcanceFichasClave && (
           <section className="card" role="status" style={{marginBottom:12}}>
-            {lecturaFichasPiloto?.clave!==alcanceFichasClave||lecturaFichasPiloto.estado==='cargando'?'Consultando fichas autorizadas…':lecturaFichasPiloto.estado==='error'?lecturaFichasPiloto.error:fichasSegurasActuales.alcance==='propio'?'Tu ficha está disponible. La plantilla se habilita cuando se vincule tu categoría.':'Fichas de pruebas consultadas de forma segura.'}
+            {lecturaFichasPiloto?.clave!==alcanceFichasClave||lecturaFichasPiloto.estado==='cargando'?'Consultando fichas autorizadas…':lecturaFichasPiloto.estado==='error'?lecturaFichasPiloto.error:fichasSegurasActuales.alcance==='propio'?'Tu ficha está disponible. La plantilla se habilita cuando se vincule tu categoría.':'Fichas del club consultadas de forma segura.'}
             {lecturaFichasPiloto?.estado!=='cargando'&&<button type="button" className="btn-rsvp" onClick={cargarFichasSeguras}>Actualizar fichas</button>}
           </section>
         )}
@@ -15320,7 +15326,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 <input id="plantilla-busqueda" type="search" value={busquedaPlantilla} onChange={e=>setBusquedaPlantilla(e.target.value)} placeholder="Nombre, dorsal o posición" style={{flex:1,minWidth:0,width:'100%',padding:10,borderRadius:8,border:'1px solid #aa925b',background:'#102a4b',color:'#fff'}}/>
                 {busquedaPlantilla&&<button type="button" className="btn-rsvp" onClick={()=>setBusquedaPlantilla('')} aria-label="Borrar búsqueda de jugadores">Limpiar</button>}
               </div>
-              <div className="info-card-sub" role="status">{REGISTRO_AISLADO_ACTIVO&&alcanceFichasClave&&lecturaFichasPiloto?.estado==="cargando"?"Consultando plantilla…":REGISTRO_AISLADO_ACTIVO&&lecturaFichasPiloto?.estado==="error"?"No se pudo consultar la plantilla.":`${jugadoresPlantillaVisibles.length+catalogoPlantillaVisible.length} de ${jugadoresCategoriaActiva.length+catalogoCategoriaActiva.length} fichas en esta categoría`}</div>
+              <div className="info-card-sub" role="status">{LECTURA_PLANTILLA_SEGURA&&alcanceFichasClave&&lecturaFichasPiloto?.estado==="cargando"?"Consultando plantilla…":LECTURA_PLANTILLA_SEGURA&&lecturaFichasPiloto?.estado==="error"?"No se pudo consultar la plantilla.":`${jugadoresPlantillaVisibles.length+catalogoPlantillaVisible.length} de ${jugadoresCategoriaActiva.length+catalogoCategoriaActiva.length} fichas en esta categoría`}</div>
             </div>
 
             {fotosPlantillaValenta?.error ? <p className="info-card-sub">No se pudieron consultar las fotos privadas.</p> : fotosPlantillaValenta?.importadas===0 ? <p className="info-card-sub">No hay fotos privadas disponibles en esta categoría.</p> : null}
@@ -15329,7 +15335,29 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 <strong><TextoConSignoGenero texto={categoriaPlantillaActiva} colorTexto={categoriaPlantillaActiva.includes('♀') ? '#f3a6c8' : categoriaPlantillaActiva.includes('♂') ? '#8fd3ff' : '#ffffff'} colorMasculino="#8fd3ff" colorFemenino="#f3a6c8" /></strong>
                 <span>{busquedaPlantilla.trim()?'No hay jugadores que coincidan con la búsqueda.':'No hay fichas deportivas disponibles en esta categoría.'}</span>
               </div>
-            ) : jugadoresPlantillaVisibles.map((j) => {
+            ) : plantillaIntegralVisible.map((j) => {
+              if(j.soloCatalogo){
+                const foto=!j.identidadPendiente&&Number(j.dorsal)>0?fotoGolPrivada(fotosPlantillaValenta?.fotosCatalogo,j.nombre,j.dorsal):'';
+                const plantillaCompleta=[...plantilla,...plantillaCatalogo];
+                const actas=partidosEstadisticos.filter(p=>actaCatalogoConfirmada(p,j,plantillaCompleta));
+                const estadistica=actas.length?estadisticasCarnetActas(actas,plantillaCompleta,j.id,medallasDatos.temporadaActual):null;
+                const premios=medallasDatos.uid===auth.currentUser?.uid&&medallasDatos.uid?premiosCatalogoConfirmados([...(medallasDatos.registros||[]),...(medallasDatos.automaticas||[])],j,plantillaCompleta):[];
+                return <details key={j.id} className="card ficha-tarjeta-vertical" style={{minWidth:0,maxWidth:'100%'}}>
+                  <summary style={{cursor:'pointer',color:'#f4d36a'}}>
+                    <span style={{display:'inline-flex',gap:12,alignItems:'center',verticalAlign:'middle',maxWidth:'92%'}}>
+                      <AvatarCircular src={foto} letra={j.nombre?.[0]||'J'} alt={j.nombre} tamano={48} colorBorde={j.categoria.includes('♀')?'#f3a6c8':'#8fd3ff'}/>
+                      <span style={{minWidth:0,overflowWrap:'anywhere'}}><strong>{j.nombre}</strong><span style={{display:'block',color:'#fff'}}>{j.dorsal!==''?'Dorsal '+j.dorsal:'Dorsal pendiente'} · {j.posicion||'Posición pendiente'}</span><small>{j.identidadPendiente?'Datos deportivos en revisión':'Ficha del catálogo deportivo'}</small></span>
+                    </span>
+                  </summary>
+                  <div style={{paddingTop:12,color:'#fff'}}>
+                    <p>{j.categoria} · {j.fuentes?.includes('plantilla-acta')?'Plantilla federativa archivada':j.fuentes?.includes('lote-club')||j.fuentes?.includes('captura-club')?'Registro del club':'Convocatoria archivada'}</p>
+                    <p>Partidos acreditados: {estadistica?.actas>0?estadistica.partidos:'Sin datos suficientes'}</p>
+                    <p>Goles acreditados: {estadistica?.goles??'Sin datos suficientes'}</p>
+                    {premios.length>0?<AlbumReconocimientos premios={premios} catalogo={CATALOGO_MEDALLAS} nombre={j.nombre} categoria={j.categoria}/>:<p>{medallasCargando?'Consultando reconocimientos…':'Sin reconocimientos vinculados de forma inequívoca.'}</p>}
+                    <p className="info-card-sub">Ficha deportiva de consulta. No crea una cuenta ni concede acceso.</p>
+                  </div>
+                </details>;
+              }
               const telJugador = limpiarTelefono(j.telefono || '');
               const edadJugador = normalizarEdad(j.edad || '');
               return (
@@ -15373,18 +15401,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               );
             })}
 
-            {catalogoPlantillaVisible.length>0&&<section className="card" aria-label="Plantilla deportiva del club">
-              <h3 style={{color:'#f4d36a'}}>Plantilla deportiva del club · {catalogoPlantillaVisible.length} fichas adicionales</h3>
-              <p className="info-card-sub">Jugadores recogidos en los registros de Altamira. Los datos no confirmados se indican expresamente. Estas fichas no conceden acceso ni crean cuentas.</p>
-              {catalogoPlantillaVisible.map(j=><article key={j.id} className="player-row" style={{padding:'12px 0',borderTop:'1px solid rgba(202,170,53,.35)',display:'flex',gap:12,alignItems:'center'}}>
-                <AvatarCircular letra={j.nombre?.[0]||'J'} alt={j.nombre} tamano={48} colorBorde={j.categoria.includes('♀')?'#f3a6c8':'#8fd3ff'}/>
-                <div style={{minWidth:0}}><strong>{j.nombre}</strong><div>{j.dorsal!==''?'Dorsal '+j.dorsal:'Dorsal pendiente de comprobar'} · {j.posicion||'Posición pendiente de confirmar'}</div>
-                {j.identidadPendiente&&<small>Datos deportivos en revisión</small>}
-                {!j.identidadPendiente&&<small>{j.fuentes?.includes('plantilla-acta')?'Plantilla federativa archivada':j.fuentes?.includes('lote-club')||j.fuentes?.includes('captura-club')?'Registro del club':'Consta en una convocatoria archivada'}</small>}
-                </div>
-              </article>)}
-              <p className="info-card-sub">La cobertura depende de las fuentes disponibles. No se presupone que una convocatoria sea una plantilla completa.</p>
-            </section>}
+            {catalogoPlantillaVisible.length>0&&<p className="info-card-sub">La cobertura depende de los registros disponibles; una convocatoria no equivale a una plantilla completa.</p>}
             {lecturaFichasPiloto?.errorActualizacion&&<p role="status">No se pudo actualizar la plantilla. Se mantienen los últimos datos consultados.</p>}
 
             {jugadoresSinCategoriaVisibles.length > 0 && (
