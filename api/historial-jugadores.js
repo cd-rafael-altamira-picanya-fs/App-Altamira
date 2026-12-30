@@ -548,6 +548,29 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true,alcance:resultado.alcance,plantilla:resultado.plantilla,perfiles:resultado.perfiles});
     }
 
+    // Altamira Comunica: catálogo mínimo, sin contactos ni envío de mensajes.
+    if(req.query?.tipo==='comunica-destinatarios'){
+      res.setHeader('Cache-Control','private, no-store');
+      if(req.method!=='GET')return res.status(405).json({error:'Método no permitido.'});
+      if(process.env.VERCEL_ENV!=='preview'||process.env.VERCEL_GIT_COMMIT_REF!=='pruebas'||!destinoRegistroSeguro(process.env))return res.status(403).json({error:'Consulta reservada a pruebas autorizadas.'});
+      const actor=await authorizeAttendance(req,auth);
+      if(actor.error||!esGestionCompartida(actor.management?.profileId))return res.status(403).json({error:'Solo gestión autorizada.'});
+      const fichas=await leerFichasClub(db,actor,req.query?.perfilId);
+      if(fichas.estado!=='ok'||fichas.alcance!=='gestion')return res.status(fichas.estado==='limite'?409:403).json({error:'No se pudo consultar el catálogo autorizado.'});
+      const normalizar=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+      const categorias=['Benjamín','Alevín','Juvenil','Valenta'];
+      const vistos=new Set();
+      const destinatarios=[];
+      for(const f of fichas.plantilla){
+        const categoria=categorias.find(c=>normalizar(c)===normalizar(f.categoria));
+        if(!categoria||!f.id||!String(f.nombre||'').trim()||normalizar(f.rol)!=='jugador'||vistos.has(f.id))continue;
+        vistos.add(f.id);
+        destinatarios.push({id:f.id,nombre:f.nombre,categoria,dorsal:f.dorsal});
+      }
+      destinatarios.sort((a,b)=>a.categoria.localeCompare(b.categoria,'es')||a.nombre.localeCompare(b.nombre,'es'));
+      return res.status(200).json({ok:true,destinatarios,total:destinatarios.length,categorias});
+    }
+
     // Proyección deportiva: nunca enviar contactos ni documentos completos a jugadores.
     if(req.method==='GET' && req.query?.tipo==='plantilla-deportiva'){
       const user=await authorizeAttendance(req,auth);
