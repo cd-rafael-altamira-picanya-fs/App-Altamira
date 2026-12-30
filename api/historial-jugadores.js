@@ -30,6 +30,7 @@ import { consentimientoMentoriaVigente } from './_mentoria-consentimiento.mjs';
 import { solicitudMutacionPermitida, protegerRespuestaApi, codigoErrorSeguro } from '../server/proteccion-api.js';
 import { prepararEscrituraAviso, guardarAvisoSeguro } from '../server/escrituras-avisos-club.js';
 import { leerFichasClub } from '../server/lecturas-fichas-club.js';
+import { leerPerfilesRegistroPropios } from '../server/perfiles-registro-propios.js';
 import { prepararEdicionFicha, guardarEdicionFicha } from '../server/edicion-ficha-personal.js';
 import { prepararAltaDeportiva, guardarAltaDeportiva } from '../server/alta-deportiva-segura.js';
 import { alcanceLecturaAvisos, proyectarAvisosClub } from '../server/lecturas-avisos-club.js';
@@ -315,6 +316,21 @@ export default async function handler(req, res) {
       return res.status(200).json({ok:true,id:resultado.id,existente:resultado.existente});
     }
 
+    if (req.method === 'GET' && req.query?.tipo === 'mis-perfiles') {
+      const bearer = String(req.headers.authorization || '');
+      if (!bearer.startsWith('Bearer ')) return res.status(401).json({error:'Inicia sesión.'});
+      const registro = destinoRegistroSeguro(process.env);
+      const {auth,db} = registro
+        ? serviciosRegistroSeguro(process.env,{getApps,initializeApp,cert,getAuth,getFirestore})
+        : services();
+      let identity;
+      try { identity = await auth.verifyIdToken(bearer.slice(7), true); }
+      catch { return res.status(401).json({error:'Sesión inválida. Vuelve a iniciar sesión.'}); }
+      const resultado = await leerPerfilesRegistroPropios(db,identity);
+      if (resultado.error) return res.status(resultado.error==='limite'?409:403).json({error:resultado.error==='limite'?'Demasiadas fichas asociadas. Contacta con Directiva.':'Correo no verificado.'});
+      return res.status(200).json(resultado);
+    }
+
     const { auth, db } = services();
     if (req.method === 'POST' && req.body?.action === 'visita-global') {
       if (!proyectoAltaPruebas(process.env)) return res.status(403).json({error:'Entorno no aislado'});
@@ -338,19 +354,6 @@ export default async function handler(req, res) {
     }
 
 
-    if (req.method === 'GET' && req.query?.tipo === 'mis-perfiles') {
-      const bearer = String(req.headers.authorization || '');
-      if (!bearer.startsWith('Bearer ')) return res.status(401).json({error:'Inicia sesión.'});
-      const identity = await auth.verifyIdToken(bearer.slice(7), true);
-      if (!identity.uid || identity.email_verified !== true) return res.status(403).json({error:'Correo no verificado.'});
-      const email = String(identity.email || '').trim().toLowerCase();
-      const snap = await db.collection('perfiles').where('authUid','==',identity.uid).limit(100).get();
-      const perfiles = snap.docs.filter(d => d.get('rol') === 'Jugador' && !d.get('gestionProfileId') && !d.get('esReservaDirectiva') && String(d.get('correo') || '').trim().toLowerCase() === email).map(d => {
-        const p = d.data();
-        return {id:d.id, authUid:identity.uid, correo:email, rol:'Jugador', nombre:p.nombre || '', categoria:p.categoria || '', dorsal:p.dorsal || '', telefono:p.telefono || '', edad:p.edad || '', foto:p.foto || ''};
-      });
-      return res.status(200).json({perfiles});
-    }
 
 
     // Archivo técnico: nuevas escrituras exclusivamente en el Firebase de pruebas.
