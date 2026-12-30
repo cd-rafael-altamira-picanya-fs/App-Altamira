@@ -8,6 +8,9 @@ on:
       - 'tests/altamira-comunica-*.test.mjs'
       - 'api/historial-jugadores.js'
       - 'server/proteccion-api.js'
+      - 'server/gmail-oauth-test.js'
+      - 'server/gmail-sesion.js'
+      - 'vercel.json'
       - 'package.json'
       - '.github/workflows/comunica-pruebas.yml'
 permissions:
