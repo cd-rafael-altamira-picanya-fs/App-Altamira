@@ -24,7 +24,26 @@ export default function EditorComunicado(){
  const [validando,setValidando]=useState(false);
  const consultaActiva=useRef(null);
  const [carga,setCarga]=useState('pendiente');
- const cargarCatalogo=async()=>{if(carga==='cargando')return;setCarga('cargando');setCatalogo([]);setResumen(null);setConfirmacion(null);setValidacionServidor(null);setDestinatario('');try{const usuario=auth.currentUser;if(!usuario)throw Error('Sesión no disponible');const token=await usuario.getIdToken();const r=await fetch('/api/historial-jugadores?tipo=comunica-destinatarios',{credentials:'same-origin',cache:'no-store',headers:{Authorization:'Bearer '+token}});const datos=await r.json();if(!r.ok||!datos.ok||!Array.isArray(datos.destinatarios))throw Error('Catálogo no disponible');setCatalogo(datos.destinatarios);setResumen(datos.resumen||null);setCarga('ok');}catch{setCarga('error');}};
+ const catalogoActivo=useRef(null);
+ useEffect(()=>()=>{catalogoActivo.current?.abort();catalogoActivo.current=null;},[]);
+ const cargarCatalogo=async()=>{
+   if(catalogoActivo.current)return;
+   const controlador=new AbortController();
+   catalogoActivo.current=controlador;
+   const limite=setTimeout(()=>controlador.abort(),30000);
+   setCarga('cargando');setCatalogo([]);setResumen(null);setConfirmacion(null);setValidacionServidor(null);setDestinatario('');
+   try{
+     const usuario=auth.currentUser;if(!usuario)throw Error('Sesión no disponible');
+     const token=await usuario.getIdToken();
+     if(controlador.signal.aborted)throw Error('Consulta cancelada');
+     const r=await fetch('/api/historial-jugadores?tipo=comunica-destinatarios',{signal:controlador.signal,credentials:'same-origin',cache:'no-store',headers:{Authorization:'Bearer '+token}});
+     const datos=await r.json();
+     if(catalogoActivo.current!==controlador)return;
+     if(controlador.signal.aborted||auth.currentUser?.uid!==usuario.uid||!r.ok||!datos.ok||!Array.isArray(datos.destinatarios))throw Error('Catálogo no disponible');
+     setCatalogo(datos.destinatarios);setResumen(datos.resumen||null);setCarga('ok');
+   }catch{if(catalogoActivo.current===controlador)setCarga('error');}
+   finally{clearTimeout(limite);if(catalogoActivo.current===controlador)catalogoActivo.current=null;}
+ };
  const seleccionados=catalogo.filter(j=>alcance==='club'||(alcance==='categoria'&&j.categoria===categoria)||(alcance==='individual'&&j.id===destinatario));
  const conCorreo=seleccionados.filter(j=>j.correoDisponible===true).length;
  const sinCorreo=seleccionados.length-conCorreo;
