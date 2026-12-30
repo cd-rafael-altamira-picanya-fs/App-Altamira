@@ -31,6 +31,7 @@ import { solicitudMutacionPermitida, protegerRespuestaApi, codigoErrorSeguro } f
 import { prepararEscrituraAviso, guardarAvisoSeguro } from '../server/escrituras-avisos-club.js';
 import { leerFichasClub } from '../server/lecturas-fichas-club.js';
 import { leerPerfilesRegistroPropios } from '../server/perfiles-registro-propios.js';
+import { permitirRutaClubEnPiloto } from '../server/acceso-registro-pendiente.js';
 import { entornoPreparacionReal, verificarPreparacionReal } from '../server/preparacion-registro-real.js';
 import { prepararEdicionFicha, guardarEdicionFicha } from '../server/edicion-ficha-personal.js';
 import { prepararAltaDeportiva, guardarAltaDeportiva } from '../server/alta-deportiva-segura.js';
@@ -335,6 +336,21 @@ export default async function handler(req, res) {
       const resultado = await leerPerfilesRegistroPropios(db,identity);
       if (resultado.error) return res.status(resultado.error==='limite'?409:403).json({error:resultado.error==='limite'?'Demasiadas fichas asociadas. Contacta con Directiva.':'Correo no verificado.'});
       return res.status(200).json(resultado);
+    }
+
+    // En el piloto real, las cuentas recién creadas solo tienen acceso a
+    // registrar sus propias fichas y consultarlas en mis-perfiles (arriba).
+    // Las rutas con identidad de gestión o jugador histórico siguen aplicando
+    // sus comprobaciones particulares. El registro real sigue desactivado.
+    if (destinoRegistroSeguro(process.env)?.modo === 'real-autorizado' &&
+        req.headers.authorization) {
+      const bearer=String(req.headers.authorization);
+      if(!bearer.startsWith('Bearer '))return res.status(401).json({error:'Sesión inválida.'});
+      const seguro=serviciosRegistroSeguro(process.env,{getApps,initializeApp,cert,getAuth,getFirestore});
+      let identity;
+      try{identity=await seguro.auth.verifyIdToken(bearer.slice(7),true);}
+      catch{return res.status(401).json({error:'Sesión inválida.'});}
+      if(!await permitirRutaClubEnPiloto(seguro.db,identity))return res.status(403).json({error:'El alta está pendiente de autorización de Directiva.'});
     }
 
     const { auth, db } = services();

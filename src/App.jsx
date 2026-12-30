@@ -1,7 +1,7 @@
 import EditorComunicado from './altamira-comunica/EditorComunicado.jsx';
 import {claveLecturaAvisos, avisosDeAlcance, consultarAvisosSeguros, escribirAvisoSeguro} from './avisos-seguros.js';
 import {fichasDeAlcance, consultarFichasSeguras, editarFichaPersonalSegura} from './fichas-seguras.js';
-import {fichasPropiasPorId,autenticarAlta,reenviarVerificacionCuenta,modoRegistroCliente,disponibilidadRegistroCompatible} from './registro-familiar.js';
+import {fichasPropiasPorId,autenticarAlta,reenviarVerificacionCuenta,modoRegistroCliente,disponibilidadRegistroCompatible,esAltaPendiente} from './registro-familiar.js';
 import ResultadosInternosLiga from './components/ResultadosInternosLiga.jsx';
 import NormativaLiga,{leerLigaInterna} from './components/NormativaLiga.jsx';
 import {esCompeticionFormativa,marcadorEscolarNoPublicado,modoCompeticion,temporadaEncuentro,categoriaEscolar,buscarResultadoInterno} from './resultados-internos.js';
@@ -12067,6 +12067,22 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
   const perfilesEspecialesCreados = deduplicarPerfilesLista(
     perfilesClub.filter((p) => p.esReservaDirectiva || esRolSinDorsal(p.rol))
   );
+
+  // No mostrar módulos, datos del club ni onboarding heredado a una ficha
+  // nueva del piloto real. El correo verificado no equivale a ser jugador.
+  if (REGISTRO_REAL_PREPARADO && sesionIniciada && esAltaPendiente(perfil?.id)) {
+    return (
+      <main style={{minHeight:'100dvh',background:'#0b192c',color:'#fff',padding:24,display:'grid',placeItems:'center'}}>
+        <section style={{maxWidth:440,width:'100%',background:'#132d4b',border:'1px solid #CAAA35',borderRadius:18,padding:24,boxSizing:'border-box'}}>
+          <p style={{color:'#CAAA35',fontWeight:700}}>C.D. RAFAEL ALTAMIRA PICANYA</p>
+          <h1>Alta pendiente de confirmar</h1>
+          <p>{perfil.nombre}</p>
+          <p>Tu correo está verificado. La Directiva debe confirmar tu ficha antes de darte acceso a los datos del club.</p>
+          <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:16}} onClick={handleCerrarSesion}>Cerrar sesión</button>
+        </section>
+      </main>
+    );
+  }
 
   if (!sesionIniciada && !mostrarAccesoPublico && tab !== 'patrocinadores' && tab !== 'inscripciones') {
     return (

@@ -42,3 +42,7 @@ export function modoRegistroCliente(env,proyecto){
 export function disponibilidadRegistroCompatible({estadoOk,disponibilidad,proyecto,modo}){
  return estadoOk===true&&Boolean(modo)&&disponibilidad?.disponible===true&&disponibilidad.proyecto===proyecto&&disponibilidad.modo===modo;
 }
+
+// Las altas nuevas permanecen pendientes hasta implementar y verificar
+// la aprobación de Directiva por ficha; nunca se deduce de su categoría.
+export const esAltaPendiente = id => typeof id === 'string' && /^alta_[a-f0-9]{64}$/.test(id);
