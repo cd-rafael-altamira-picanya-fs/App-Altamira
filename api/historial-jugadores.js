@@ -618,6 +618,18 @@ export default async function handler(req, res) {
         correosPorFicha.delete(d.id);
         if(d.correoDisponible)correosPorFicha.set(d.id,perfil.correo.trim().toLowerCase());
       }
+      // Alias confirmado por gestión: unificar solo la proyección de Comunica.
+      // No modificar documentos, vínculos ni estadísticas; no inferir otros alias.
+      const rosaCorta=destinatarios.filter(d=>d.categoria==='Valenta'&&normalizar(d.nombre)==='rosa poveda'&&String(d.dorsal)==='6');
+      const rosaCompleta=destinatarios.filter(d=>d.categoria==='Valenta'&&normalizar(d.nombre)==='rosa poveda valero'&&!String(d.dorsal??'').trim());
+      if(rosaCorta.length===1&&rosaCompleta.length===1){
+        const principal=rosaCorta[0],alias=rosaCompleta[0];
+        // Conservar la ficha deportiva con correo; no transferir contactos ni ocultar conflictos.
+        if(correosPorFicha.has(principal.id)&&!correosPorFicha.has(alias.id)&&!vinculos.has(alias.id)){
+          principal.nombre=alias.nombre;
+          destinatarios.splice(destinatarios.indexOf(alias),1);
+        }
+      }
       // Preparación de entrega: resolver direcciones únicamente en memoria del servidor.
       const resolverEntrega=lista=>{
         const grupos=new Map();
