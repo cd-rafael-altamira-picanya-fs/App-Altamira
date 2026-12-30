@@ -1,5 +1,5 @@
 import EscudoOficial from '../components/EscudoOficial.jsx';
-import React, {useState, useMemo, useEffect} from 'react';
+import React, {useState, useMemo, useEffect, useRef} from 'react';
 import {auth} from '../firebase.js';
 import {PLANTILLAS, prepararComunicado} from './plantillas.js';
 
@@ -22,6 +22,7 @@ export default function EditorComunicado(){
  const [confirmacion,setConfirmacion]=useState(null);
  const [validacionServidor,setValidacionServidor]=useState(null);
  const [validando,setValidando]=useState(false);
+ const consultaActiva=useRef(null);
  const [carga,setCarga]=useState('pendiente');
  const cargarCatalogo=async()=>{if(carga==='cargando')return;setCarga('cargando');setCatalogo([]);setResumen(null);setConfirmacion(null);setValidacionServidor(null);setDestinatario('');try{const usuario=auth.currentUser;if(!usuario)throw Error('Sesión no disponible');const token=await usuario.getIdToken();const r=await fetch('/api/historial-jugadores?tipo=comunica-destinatarios',{credentials:'same-origin',cache:'no-store',headers:{Authorization:'Bearer '+token}});const datos=await r.json();if(!r.ok||!datos.ok||!Array.isArray(datos.destinatarios))throw Error('Catálogo no disponible');setCatalogo(datos.destinatarios);setResumen(datos.resumen||null);setCarga('ok');}catch{setCarga('error');}};
  const seleccionados=catalogo.filter(j=>alcance==='club'||(alcance==='categoria'&&j.categoria===categoria)||(alcance==='individual'&&j.id===destinatario));
@@ -43,27 +44,33 @@ export default function EditorComunicado(){
  const preparacionValida=valido&&recuentoValido&&recuento.correosUnicos>0&&!confirmarCambio;
  const preparacionConfirmada=preparacionValida&&confirmacion===huellaPreparacion&&validacionServidor?.huella===huellaPreparacion&&validacionServidor?.estado==='ok';
  // Una edición invalida la confirmación incluso si después se recupera el texto anterior.
- useEffect(()=>{setConfirmacion(null);setValidacionServidor(null);},[huellaPreparacion]);
+ useEffect(()=>{
+   setConfirmacion(null);setValidacionServidor(null);
+   return ()=>{consultaActiva.current?.abort();consultaActiva.current=null;};
+ },[huellaPreparacion]);
  useEffect(()=>{
    if(!preparacionConfirmada)return;
    const timer=setTimeout(()=>{setConfirmacion(null);setValidacionServidor(null);setEstado('La validación ha caducado. Confirma de nuevo.');},120000);
    return ()=>clearTimeout(timer);
  },[preparacionConfirmada,huellaPreparacion]);
  const confirmarPreparacion=async()=>{
-   if(!preparacionValida||validando)return;
+   if(!preparacionValida||validando||consultaActiva.current)return;
    const huella=huellaPreparacion;
    const controlador=new AbortController();
+   consultaActiva.current=controlador;
    const limite=setTimeout(()=>controlador.abort(),30000);
    setConfirmacion(null);setValidacionServidor(null);setValidando(true);
    try{
      const usuario=auth.currentUser;
      if(!usuario)throw Error('Sesión no disponible');
      const token=await usuario.getIdToken();
+     if(controlador.signal.aborted)return;
      const q=new URLSearchParams({tipo:'comunica-destinatarios',alcance});
      if(alcance==='categoria')q.set('categoria',categoria);
      if(alcance==='individual')q.set('destinatario',destinatario);
      const r=await fetch('/api/historial-jugadores?'+q.toString(),{signal:controlador.signal,credentials:'same-origin',cache:'no-store',headers:{Authorization:'Bearer '+token}});
      const datos=await r.json();
+     if(controlador.signal.aborted||consultaActiva.current!==controlador)return;
      if(!r.ok||datos.ok!==true||datos.alcance!==alcance||datos.envioHabilitado!==false)throw Error('Validación no disponible');
      const campos=['fichas','conCorreo','sinCorreo','correosUnicos','duplicados'];
      if(!datos.recuento||!campos.every(k=>Number.isInteger(datos.recuento[k])&&datos.recuento[k]===recuento[k])){
@@ -72,8 +79,8 @@ export default function EditorComunicado(){
      if(datos.preparacionDisponible!==true)throw Error('Sin destinatarios válidos');
      if(auth.currentUser?.uid!==usuario.uid)throw Error('Sesión modificada');
      setValidacionServidor({huella,estado:'ok'});setConfirmacion(huella);
-   }catch{setValidacionServidor({huella,estado:'error'});}
-   finally{clearTimeout(limite);setValidando(false);}
+   }catch{if(consultaActiva.current===controlador)setValidacionServidor({huella,estado:'error'});}
+   finally{clearTimeout(limite);if(consultaActiva.current===controlador)consultaActiva.current=null;setValidando(false);}
  };
  const descargar=(formato='html')=>{if(!valido||confirmarCambio)return;const blob=new Blob([formato==='txt'?asunto+'\n\n'+comunicado.texto:comunicado.html],{type:formato==='txt'?'text/plain;charset=utf-8':'text/html;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='altamira-comunicado.'+formato;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setEstado('Comunicado preparado para descarga. No se ha enviado.');};
  const estilo={width:'100%',boxSizing:'border-box',padding:12,border:'1px solid #D4AF37',borderRadius:8,background:'#10264B',color:'white',fontSize:16};
