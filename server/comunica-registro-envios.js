@@ -9,6 +9,11 @@ export async function reservarEnvioComunica({db,operacionId,actorUid,huella,prev
   return db.runTransaction(async tx=>{
     const snap=await tx.get(ref);
     if(snap.exists)return {reservado:false};
+    // Bloqueo persistente por contenido: no repetir operaciones con resultado incierto.
+    const bloqueo=db.collection('comunica_envios_privados').doc('bloqueo_'+huella);
+    const previo=await tx.get(bloqueo);
+    if(previo.exists)return {reservado:false};
+    tx.create(bloqueo,{operacionId,huella,estado:'bloqueo',creadoEn:new Date(ahora)});
     tx.create(ref,{actorUid,huella,previstos,estado:'reservado',creadoEn:new Date(ahora)});
     return {reservado:true};
   });
@@ -23,6 +28,11 @@ export async function finalizarEnvioComunica({db,operacionId,actorUid,huella,res
     const d=snap.data();
     if(!snap.exists||d.estado!=='reservado'||d.actorUid!==actorUid||d.huella!==huella||d.previstos!==resultado.previstos)throw Error('Reserva no válida');
     const estado=resultado.inciertos?'incierto':resultado.enviados===resultado.previstos?'completo':resultado.enviados?'parcial':'interrumpido';
+    const bloqueo=db.collection('comunica_envios_privados').doc('bloqueo_'+huella);
+    const previo=await tx.get(bloqueo);
+    if(!previo.exists||previo.data()?.operacionId!==operacionId)throw Error('Bloqueo no válido');
+    if(!resultado.inciertos&&!resultado.enviados)tx.delete(bloqueo);
+    else tx.update(bloqueo,{estado:'bloqueo',resultadoEstado:estado});
     tx.update(ref,{estado,resultado:Object.fromEntries(campos.map(k=>[k,resultado[k]])),finalizadoEn:new Date(ahora)});
     return {estado};
   });
