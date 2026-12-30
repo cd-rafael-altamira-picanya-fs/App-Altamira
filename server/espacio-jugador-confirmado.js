@@ -2,9 +2,10 @@ import { leerEstadoAlta } from './estado-alta-registro.js';
 import { alcanceLecturaAvisos, proyectarAvisosClub } from './lecturas-avisos-club.js';
 import { leerFichasClub } from './lecturas-fichas-club.js';
 import { categoriaConvocatoria } from './convocatorias.js';
+import { proyectarAsistenciaPropia, proyectarConvocatoriasPropias, leerLigaInternaJugador } from './modulos-jugador-confirmado.js';
 import { prepararPartidosJugador } from './partidos-jugador-confirmado.js';
 const texto=(v,n=150)=>typeof v==='string'||typeof v==='number'?String(v).slice(0,n):'';
-const secciones=new Set(['plantilla','avisos','partidos','premios']);
+const secciones=new Set(['plantilla','avisos','partidos','premios','liga','asistencia','convocatorias']);
 export async function leerEspacioJugador(db,identity,perfilId,seccion){
  if(!secciones.has(seccion))return {error:'seccion'};
  const estado=await leerEstadoAlta(db,identity,perfilId);
@@ -20,12 +21,26 @@ export async function leerEspacioJugador(db,identity,perfilId,seccion){
   const q=await db.collection('avisos').orderBy('createdAt','desc').limit(50).get();
   return {filas:proyectarAvisosClub(q.docs.map(d=>({...d.data(),id:d.id})),alcance),parcial:q.size===50};
  }
- if(seccion==='partidos'){
+ if(seccion==='liga')return leerLigaInternaJugador(db,estado.categoria);
+ if(seccion==='asistencia'){
+  const q=await db.collection('asistencias_sesiones').where('perfilId','==',perfilId).limit(201).get();
+  return {filas:proyectarAsistenciaPropia(q.docs.slice(0,200),perfilId),parcial:q.size>200};
+ }
+ if(seccion==='partidos'||seccion==='convocatorias'){
   const categorias=[estado.categoria,estado.categoria.replace(/[♂♀]/g,'').trim()];
   if(alcance.categoria==='promocion valenta|f')categorias.push('Valenta','Copa Valenta ♀','Copa Valenta');
   const q=await db.collection('partidos').where('categoria','in',[...new Set(categorias)]).limit(201).get();
   const normalizados=prepararPartidosJugador(q.docs.slice(0,200).map(d=>({...d.data(),id:d.id})),estado.categoria);
-  return {...normalizados,parcial:q.size>200||normalizados.conflictos>0};
+  if(seccion==='partidos')return {...normalizados,parcial:q.size>200||normalizados.conflictos>0};
+  // El correo compartido no concede acceso a convocatorias de otras fichas.
+  return db.runTransaction(async tx=>{
+   const inv=(await tx.get(db.collection('vinculos_convocatorias_perfiles').doc(perfilId))).data();
+   if(inv?.estado!=='activo'||typeof inv.jugadorId!=='string'||!/^[a-zA-Z0-9_-]{1,180}$/.test(inv.jugadorId))return {error:'denegado'};
+   const v=(await tx.get(db.collection('vinculos_convocatorias_privados').doc(inv.jugadorId))).data();
+   if(v?.estado!=='activo'||v.authUid!==identity.uid||v.perfilId!==perfilId)return {error:'denegado'};
+   const c=await tx.get(db.collection('convocatorias_club').where('jugadorId','==',inv.jugadorId).limit(201));
+   return {filas:proyectarConvocatoriasPropias(c.docs.slice(0,200),inv.jugadorId,normalizados.filas),parcial:c.size>200||q.size>200||normalizados.conflictos>0};
+  });
  }
  const inv=(await db.collection('vinculos_convocatorias_perfiles').doc(perfilId).get()).data();
  if(!inv?.jugadorId||inv.estado!=='activo')return {error:'denegado'};
