@@ -179,7 +179,7 @@ export default function EditorComunicado(){
      if(!usuario||usuario.uid!==uidCatalogo)throw Error('Sesión no disponible');
      const token=await usuario.getIdToken();
      if(auth.currentUser?.uid!==usuario.uid)throw Error('Sesión modificada');
-     const r=await fetch('/api/historial-jugadores?tipo=comunica-destinatarios',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({operacion,alcance,categoria,destinatario,asunto,texto:comunicado.texto,...(operacion==='enviar'?{confirmacion:permisoEnvio.confirmacion}:{})})});
+     const r=await fetch('/api/historial-jugadores?tipo=comunica-destinatarios',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({operacion,alcance,categoria,destinatario,asunto,plantilla:{tipo,saludo,mensaje,temporada,incluirEnlace},...(operacion==='enviar'?{confirmacion:permisoEnvio.confirmacion}:{})})});
      const d=await r.json();
      if(auth.currentUser?.uid!==usuario.uid)throw Error('Sesión modificada');
      if(!r.ok||d.ok!==true)throw Error('Operación no disponible');
@@ -232,7 +232,7 @@ export default function EditorComunicado(){
  </div>
  <fieldset disabled={enviando} style={{border:'1px solid #D4AF37',borderRadius:8,padding:12}}>
  <legend>Envío efectivo · Directiva</legend>
- <p>Se enviará el texto sencillo, no el diseño HTML. El servidor debe habilitar expresamente esta función.</p>
+ <p>Se preparará el diseño corporativo HTML con texto alternativo. El servidor debe habilitar expresamente el envío.</p>
  <button type="button" style={estilo} disabled={!preparacionConfirmada||Boolean(resultadoEnvio?.incierto)||Boolean(permisoEnvio)} onClick={()=>solicitarEnvio('confirmar')}>Solicitar autorización de envío</button>
  {permisoEnvio&&permisoEnvio.huella===huellaPreparacion&&<><p>Confirmación definitiva: {destino} · {recuento?.correosUnicos} correos únicos.</p><button type="button" style={estilo} onClick={()=>solicitarEnvio('enviar')}>Confirmar y enviar correos reales</button><button type="button" style={estilo} onClick={()=>setPermisoEnvio(null)}>Cancelar envío</button></>}
  {enviando&&<p role="status">Procesando operación. No cierres esta ventana ni repitas el envío.</p>}
