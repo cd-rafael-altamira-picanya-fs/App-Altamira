@@ -18,6 +18,7 @@ export default function EditorComunicado(){
  const [categoria,setCategoria]=useState('');
  const [destinatario,setDestinatario]=useState('');
  const [buscarJugador,setBuscarJugador]=useState('');
+ const [filtroCategoria,setFiltroCategoria]=useState('');
  const [catalogo,setCatalogo]=useState([]);
  const [uidCatalogo,setUidCatalogo]=useState(null);
  const [resumen,setResumen]=useState(null);
@@ -33,7 +34,7 @@ export default function EditorComunicado(){
    const controlador=new AbortController();
    catalogoActivo.current=controlador;
    const limite=setTimeout(()=>controlador.abort(),30000);
-   setCarga('cargando');setUidCatalogo(null);setBuscarJugador('');setCatalogo([]);setResumen(null);setConfirmacion(null);setValidacionServidor(null);setDestinatario('');
+   setCarga('cargando');setUidCatalogo(null);setBuscarJugador('');setFiltroCategoria('');setCatalogo([]);setResumen(null);setConfirmacion(null);setValidacionServidor(null);setDestinatario('');
    try{
      const usuario=auth.currentUser;if(!usuario)throw Error('Sesión no disponible');
      const token=await usuario.getIdToken();
@@ -59,6 +60,7 @@ export default function EditorComunicado(){
  const terminos=normalizarBusqueda(buscarJugador).split(/\s+/).filter(Boolean);
  const catalogoFiltrado=catalogo.filter(j=>{
    if(j.id===destinatario)return true;
+   if(filtroCategoria&&j.categoria!==filtroCategoria)return false;
    const nombre=normalizarBusqueda(j.nombre);
    const iniciales=nombre.split(/\s+/).map(p=>p[0]||'').join('');
    const campos=normalizarBusqueda([j.nombre,j.categoria,j.dorsal,iniciales].join(' '));
@@ -140,7 +142,7 @@ export default function EditorComunicado(){
  {carga==='ok'&&<p role="status">{catalogo.length} fichas disponibles. No equivale a correos verificados.</p>}
  <label>Destinatarios previstos<select style={estilo} value={alcance} onChange={e=>{setAlcance(e.target.value);setCategoria('');setDestinatario('');setEstado('');}}><option value="">Selecciona el alcance</option><option value="club">Todo el club</option><option value="categoria">Por categoría</option><option value="individual">Individual</option></select></label>
  {alcance==='categoria'&&<label>Categoría<select style={estilo} value={categoria} onChange={e=>{setCategoria(e.target.value);setEstado('');}}><option value="">Selecciona categoría</option>{['Benjamín','Alevín','Juvenil','Valenta'].map(c=><option key={c}>{c}</option>)}</select></label>}
- {alcance==='individual'&&<><label>Buscar jugador<input style={estilo} value={buscarJugador} maxLength={100} onChange={e=>setBuscarJugador(e.target.value)} placeholder="Nombre, iniciales, categoría o dorsal"/></label><small role="status">{catalogoFiltrado.length} fichas visibles{buscarJugador&&destinatario?" · Se conserva la selección actual":""}.</small>{buscarJugador&&<button type="button" style={estilo} onClick={()=>setBuscarJugador('')}>Limpiar búsqueda</button>}<label>Jugador<select style={estilo} value={destinatario} onChange={e=>{setDestinatario(e.target.value);setEstado('');}}><option value="">Selecciona jugador</option>{catalogoFiltrado.map(j=><option key={j.id} value={j.id}>{j.nombre} · {j.categoria} · {j.dorsal}</option>)}</select></label></>}
+ {alcance==='individual'&&<><label>Filtrar jugadores por categoría<select style={estilo} value={filtroCategoria} onChange={e=>setFiltroCategoria(e.target.value)}><option value="">Todas las categorías</option>{['Benjamín','Alevín','Juvenil','Valenta'].map(c=><option key={c} value={c}>{c}</option>)}</select></label><label>Buscar jugador<input style={estilo} value={buscarJugador} maxLength={100} onChange={e=>setBuscarJugador(e.target.value)} placeholder="Nombre, iniciales, categoría o dorsal"/></label><small role="status">{catalogoFiltrado.length} fichas visibles{buscarJugador&&destinatario?" · Se conserva la selección actual":""}.</small>{(buscarJugador||filtroCategoria)&&<button type="button" style={estilo} onClick={()=>{setBuscarJugador('');setFiltroCategoria('');}}>Limpiar filtros</button>}<label>Jugador<select style={estilo} value={destinatario} onChange={e=>{setDestinatario(e.target.value);setEstado('');}}><option value="">Selecciona jugador</option>{catalogoFiltrado.map(j=><option key={j.id} value={j.id}>{j.nombre} · {j.categoria} · {j.dorsal}</option>)}</select></label></>}
  <p>Alcance previsto: {destino}. {seleccionados.length} fichas seleccionadas. No se muestran direcciones privadas.</p>
  {carga==='ok'&&seleccionados.length>0&&<div role="status"><p>Fichas con correo de formato válido: {conCorreo}</p><p>Fichas sin correo válido: {sinCorreo}</p>{recuentoValido?<><p style={{color:"#E4BD61",fontWeight:700}}>Correos únicos previstos: {recuento.correosUnicos}</p><p>Duplicados detectados: {recuento.duplicados}</p>{recuento.correosUnicos===0&&<p>No hay destinatarios con correo válido.</p>}</>:<p role="alert">Recuento de correos únicos no disponible. Actualiza los destinatarios.</p>}<small>Recuento preliminar basado en fichas y perfiles vinculados. No verifica la entrega ni realiza envíos.</small></div>}
  <div role="group" aria-label="Confirmación previa del comunicado" style={{border:'1px solid #D4AF37',borderRadius:8,padding:12}}>
