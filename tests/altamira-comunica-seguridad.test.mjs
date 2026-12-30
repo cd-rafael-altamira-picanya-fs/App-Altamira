@@ -39,3 +39,10 @@ test('27 resultado incierto',async()=>{const r=await ejecutarEnvioComunica({...e
 test('28 OAuth bloqueado en producción',async()=>await assert.rejects(accesoGmailComunica({env:{VERCEL_ENV:'production'}})));
 test('29 OAuth sin configuración',async()=>await assert.rejects(accesoGmailComunica({env})));
 test('30 OAuth sin conexión',async()=>await assert.rejects(accesoGmailComunica({env:{...env,GMAIL_OAUTH_CLIENT_ID:'simulado',GMAIL_OAUTH_CLIENT_SECRET:'simulado'},db:{collection:()=>({doc:()=>({get:async()=>({exists:false,data:()=>undefined})})})}})));
+
+const baseHtml={...base,html:'<p>Altamira</p>'};
+test('31 firma HTML válida',()=>assert.ok(verificarConfirmacionComunica(baseHtml,emitirConfirmacionComunica(baseHtml,now).confirmacion,now)));
+test('32 modificación HTML invalida firma',()=>assert.equal(verificarConfirmacionComunica({...baseHtml,html:'<p>Otro</p>'},emitirConfirmacionComunica(baseHtml,now).confirmacion,now),null));
+test('33 eliminar HTML invalida firma',()=>assert.equal(verificarConfirmacionComunica(base,emitirConfirmacionComunica(baseHtml,now).confirmacion,now),null));
+test('34 añadir HTML invalida firma previa',()=>assert.equal(verificarConfirmacionComunica(baseHtml,token(),now),null));
+test('35 HTML excesivo impide confirmación',()=>assert.throws(()=>emitirConfirmacionComunica({...baseHtml,html:'x'.repeat(100001)},now)));
