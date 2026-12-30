@@ -3,7 +3,7 @@ import { categoriaConvocatoria } from './convocatorias.js';
 
 import { leerCatalogoPlantillas } from './plantillas-altamira.js';
 const catalogoActivo=()=>process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_GIT_COMMIT_REF==='pruebas';
-const conCatalogo=async(db,lista,categoria=null)=>catalogoActivo()?[...lista,...await leerCatalogoPlantillas(db,lista,categoria)]:lista;
+const conCatalogo=async(db,lista,categoria=null)=>catalogoActivo()?await leerCatalogoPlantillas(db,lista,categoria,process.env,{incluirFichas:true}):lista;
 
 const MAX_FICHAS=100;
 const idValido=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,180}$/.test(v);

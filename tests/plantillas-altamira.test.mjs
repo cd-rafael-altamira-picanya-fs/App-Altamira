@@ -22,3 +22,21 @@ test('el lote del club no filtra contactos, fotos ni identidades retiradas',()=>
  const r=consolidarPlantillasAltamira({lotes:{valenta:[{nombre:'Otra Persona',dorsal:98,activa:true,foto:'privado',correo:'no'},{nombre:'Retirada Persona',dorsal:97,activa:false}]},categoria:oficial.categoria});
  assert.equal(r.length,1);assert.equal(r[0].foto,undefined);assert.equal(r[0].correo,undefined);
 });
+
+test('rellena posición de ficha existente sin duplicar ni modificar datos originales',()=>{
+ const ficha={id:'j1',nombre:'Completa Persona Prúeba',categoria:oficial.categoria,dorsal:'099',posicion:'Sin asignar'};
+ const r=consolidarPlantillasAltamira({partidos:[oficial],fichas:[ficha],categoria:oficial.categoria,incluirFichas:true});
+ assert.equal(r.length,1);assert.equal(r[0].id,'j1');assert.equal(r[0].posicion,'Cierre');assert.equal(r[0].posicionOrigen,'catalogo-altamira');assert.equal(ficha.posicion,'Sin asignar');
+});
+test('conserva posición existente ante discrepancias y marca revisión',()=>{
+ const ficha={id:'j1',nombre:'Completa Persona Prúeba',categoria:oficial.categoria,dorsal:'99',posicion:'Ala'};
+ const [r]=consolidarPlantillasAltamira({partidos:[oficial],fichas:[ficha],categoria:oficial.categoria,incluirFichas:true});
+ assert.equal(r.posicion,'Ala');assert.equal(r.posicionEnRevision,true);
+});
+test('no transfiere posiciones por dorsal incorrecto ni nombres ambiguos',()=>{
+ const ficha={id:'j1',nombre:'Completa Persona Prúeba',categoria:oficial.categoria,dorsal:'98',posicion:''};
+ const [r]=consolidarPlantillasAltamira({partidos:[oficial],fichas:[ficha],categoria:oficial.categoria,incluirFichas:true});
+ assert.equal(r.posicion,'');assert.equal(r.posicionEnRevision,true);
+ const [x,y]=consolidarPlantillasAltamira({partidos:[oficial],fichas:[{...ficha,dorsal:'99'},{...ficha,id:'j2',dorsal:'99'}],categoria:oficial.categoria,incluirFichas:true});
+ assert.ok(x.posicionEnRevision&&y.posicionEnRevision);assert.equal(x.posicion,'');
+});
