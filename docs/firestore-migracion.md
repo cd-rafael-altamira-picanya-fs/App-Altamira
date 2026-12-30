@@ -30,3 +30,10 @@ npm install --no-save --package-lock=false @firebase/rules-unit-testing@3
 npx firebase-tools emulators:exec --only firestore --project demo-altamira-reglas --config firebase.rules-test.json "node scripts/probar-reglas-firestore.mjs"
 ```
 No usar `firebase deploy`. El comando requiere descargar herramientas si no están instaladas; no activa facturación. La matriz comprueba las reglas del archivo, no las reglas publicadas ni los controles de autorización de la API. Su resultado debe ser 100 denegaciones antes de considerar la revisión de producción.
+
+## Verificación en consola Firebase (30/12/2026)
+
+- Proyecto aislado `altamira-pruebas`: reglas publicadas con denegación permanente; lectura anónima simulada de `/plantilla/demo-jugador` rechazada.
+- Proyecto real `cd-rafael-altamira-picanya-fs`: regla temporal publicada con vencimiento el 22/12/2026. La lectura y la creación simuladas en `/plantilla/demo-jugador`, con identidad ficticia autenticada, fueron rechazadas.
+- Las operaciones se ejecutaron solo en la zona de pruebas de reglas, sin crear documentos, modificar datos ni publicar nuevas reglas. No se activó facturación.
+- Para la fecha de comprobación, la regla temporal caducada y la propuesta de denegación permanente tienen el mismo efecto sobre clientes. La propuesta no restablece por sí sola el registro ni los accesos directos heredados. La API Admin necesita autorización propia; queda pendiente verificar la compatibilidad completa y ejecutar la matriz de 100 pruebas en emulador. No publicar en el proyecto real sin autorización y revisión.
