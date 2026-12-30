@@ -119,13 +119,14 @@ export default function EditorComunicado(){
  const comunicado=useMemo(()=>prepararComunicado({tipo,saludo,mensaje,temporada,enlace:incluirEnlace?'https://app-altamira-fuj8.vercel.app':''}),[tipo,saludo,mensaje,temporada,incluirEnlace]);
  const aplicarPlantilla=id=>{const p=PLANTILLAS.find(x=>x.id===id);if(!p)return;setTipo(id);setMensaje(p.mensaje);setAsunto(p.titulo);setEstado('');};
  const seleccionar=id=>{if(id===tipo)return;setPendiente(id);setConfirmarCambio(true);};
- const copiar=async()=>{if(!valido||confirmarCambio)return;try{await navigator.clipboard.writeText(asunto+'\n\n'+comunicado.texto);setEstado('Texto copiado. No se ha enviado ningún correo.');}catch{setEstado('No se pudo copiar. Puedes seleccionar el texto de la vista previa.');}};
+ const copiar=async()=>{if(!exportacionValida)return;try{await navigator.clipboard.writeText(asunto+'\n\n'+comunicado.texto);setEstado('Texto copiado. No se ha enviado ningún correo.');}catch{setEstado('No se pudo copiar. Puedes seleccionar el texto de la vista previa.');}};
  const [borrador,setBorrador]=useState(null);
  const [estadoBorrador,setEstadoBorrador]=useState('');
  const guardarBorrador=()=>{if(confirmarCambio)return;setBorrador({tipo,saludo,mensaje,asunto,alcance,categoria,destinatario,temporada,incluirEnlace});setEstadoBorrador('Borrador guardado correctamente en esta sesión.');};
  const recuperarBorrador=()=>{if(!borrador||validando)return;setConfirmacion(null);setValidacionServidor(null);setConfirmarCambio(false);setPendiente('');setTemporada(borrador.temporada);setIncluirEnlace(borrador.incluirEnlace);setTipo(borrador.tipo);setSaludo(borrador.saludo);setMensaje(borrador.mensaje);setAsunto(borrador.asunto);setAlcance(borrador.alcance);setCategoria(borrador.categoria);setDestinatario(borrador.destinatario);setEstadoBorrador('Borrador recuperado correctamente.');};
  const valido=Boolean(uidCatalogo&&auth.currentUser?.uid===uidCatalogo&&['club','categoria','individual'].includes(alcance)&&(alcance!=='categoria'||['Benjamín','Alevín','Juvenil','Valenta'].includes(categoria))&&asunto.trim()&&mensaje.trim()&&carga==='ok'&&seleccionados.length>0);
  const huellaPreparacion=JSON.stringify([tipo,asunto,saludo,mensaje,temporada,incluirEnlace,alcance,categoria,destinatario,seleccionados.map(j=>j.id),recuento]);
+ const exportacionValida=Boolean(asunto.trim()&&mensaje.trim()&&!confirmarCambio&&!enviando);
  const preparacionValida=valido&&recuentoValido&&recuento.correosUnicos>0&&!confirmarCambio;
  const preparacionConfirmada=preparacionValida&&confirmacion===huellaPreparacion&&validacionServidor?.huella===huellaPreparacion&&validacionServidor?.estado==='ok';
  // Una edición invalida la confirmación incluso si después se recupera el texto anterior.
@@ -234,9 +235,10 @@ export default function EditorComunicado(){
      else setEstado('No se pudo autorizar el envío. Puede estar deshabilitado.');
    }finally{bloqueoEnvio.current=false;setEnviando(false);}
  };
- const descargar=(formato='html')=>{if(!valido||confirmarCambio)return;const blob=new Blob([formato==='txt'?asunto+'\n\n'+comunicado.texto:comunicado.html],{type:formato==='txt'?'text/plain;charset=utf-8':'text/html;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='altamira-comunicado.'+formato;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setEstado('Comunicado preparado para descarga. No se ha enviado.');};
+ const descargar=(formato='html')=>{if(!exportacionValida)return;const blob=new Blob([formato==='txt'?asunto+'\n\n'+comunicado.texto:comunicado.html],{type:formato==='txt'?'text/plain;charset=utf-8':'text/html;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='altamira-comunicado.'+formato;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);setEstado('Comunicado preparado para descarga. No se ha enviado.');};
  const estilo={width:'100%',boxSizing:'border-box',padding:12,border:'1px solid #D4AF37',borderRadius:8,background:'#10264B',color:'white',fontSize:16};
  return <section aria-label="Altamira Comunica" style={{background:'#10264B',color:'white',padding:16,borderRadius:16,display:'grid',gap:12,minWidth:0,overflowWrap:'anywhere'}}>
+ <style>{`section[aria-label="Altamira Comunica"] button { user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; touch-action:manipulation; cursor:pointer; } section[aria-label="Altamira Comunica"] button:active:not(:disabled) { background:#D4AF37 !important; color:#10264B !important; transform:scale(.98); } section[aria-label="Altamira Comunica"] button:disabled { opacity:.48; cursor:not-allowed; }`}</style>
  <div style={{display:'flex',alignItems:'center',gap:12}}><EscudoOficial equipo="C.D. Rafael Altamira Picanya FS" escudoOficial="/escudo.png" size={64}/><h2 style={{color:'#E4BD61',margin:0}}>Altamira Comunica</h2></div>
  <p>Centro de comunicación corporativa · Preparación local</p>
  <label>Plantilla<SelectorAltamira disabled={enviando} style={estilo} value={tipo} onChange={e=>seleccionar(e.target.value)}>{PLANTILLAS.map(p=><option key={p.id} value={p.id}>{p.titulo}</option>)}</SelectorAltamira></label>
@@ -291,10 +293,10 @@ export default function EditorComunicado(){
  <button type="button" style={{...estilo,userSelect:"none",WebkitUserSelect:"none",touchAction:"manipulation"}} disabled={!borrador||enviando} onClick={()=>{setBorrador(null);setEstadoBorrador('Borrador eliminado correctamente.');}}>Eliminar borrador</button>
  <div role="status" aria-live="polite" style={{padding:10,border:'1px solid #D4AF37',borderRadius:8,color:'#E4BD61'}}>{estadoBorrador|| (borrador?'Hay un borrador guardado.':'No hay ningún borrador guardado.')}</div>
  <small>Los borradores no se guardan en Firebase ni en el dispositivo y se pierden al cerrar la sesión.</small>
- {!valido&&<p role="status">Carga los destinatarios y completa el asunto, mensaje y alcance.</p>}
- <button type="button" disabled={!valido||confirmarCambio} style={{...estilo,cursor:'pointer'}} onClick={copiar}>Copiar comunicado</button>
- <button type="button" disabled={!valido||confirmarCambio} style={estilo} onClick={()=>descargar('html')}>Descargar comunicado HTML</button>
- <button type="button" disabled={!valido||confirmarCambio} style={estilo} onClick={()=>descargar('txt')}>Descargar texto sencillo</button>
+ {!exportacionValida&&<p role="status">Completa el asunto y mensaje para copiar o descargar.</p>}
+ <button type="button" disabled={!exportacionValida} style={{...estilo,cursor:'pointer'}} onClick={copiar}>Copiar comunicado</button>
+ <button type="button" disabled={!exportacionValida} style={estilo} onClick={()=>descargar('html')}>Descargar comunicado HTML</button>
+ <button type="button" disabled={!exportacionValida} style={estilo} onClick={()=>descargar('txt')}>Descargar texto sencillo</button>
  <p role="status" aria-live="polite">{estado}</p>
  <details><summary>Conexión de correo del club</summary>
  <p>Cuenta autorizada de gestión: texterdgc@gmail.com.</p>
