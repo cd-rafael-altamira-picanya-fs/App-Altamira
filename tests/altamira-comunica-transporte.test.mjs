@@ -37,3 +37,5 @@ test('Integral enlace oficial',()=>assert.ok(prepararComunicado({enlace:'https:/
 test('Integral enlace ajeno rechazado',()=>assert.ok(!prepararComunicado({enlace:'https://example.org'}).html.includes('example.org')));
 test('Integral plantilla desconocida',()=>assert.throws(()=>prepararComunicado({tipo:'desconocida'})));
 test('Integral identidad corporativa',()=>{const c=prepararComunicado();assert.ok(c.html.includes(IDENTIDAD.azul));assert.ok(c.html.includes(IDENTIDAD.dorado));assert.ok(c.texto.includes(IDENTIDAD.cierre));});
+
+for(const p of PLANTILLAS)test('Integral paridad temporada '+p.id,()=>{const c=prepararComunicado({tipo:p.id,temporada:'2026/27'});assert.ok(c.texto.includes('2026/27'));assert.ok(c.html.includes('2026/27'));});
