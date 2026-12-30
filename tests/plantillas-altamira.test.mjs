@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { consolidarPlantillasAltamira } from '../server/plantillas-altamira.js';
+const oficial={fuenteActa:'Acta oficial FFCV',fecha:'2026-12-01',categoria:'Promoción Valenta ♀',local:'CD Rafael Altamira',visitante:'Otro club',actaLocal:{plantillaFederativa:[{nombre:'Persona Prueba Completa',dorsal:99,posicion:'Cierre',dni:'no'}]},actaVisitante:{plantillaFederativa:[{nombre:'Rival Prueba',dorsal:98}]}};
+test('incluye plantillas y convocatorias propias sin exponer datos privados o rivales',()=>{
+ const r=consolidarPlantillasAltamira({partidos:[oficial],categoria:'promocion valenta|f'});
+ assert.equal(r.length,1);assert.equal(r[0].nombre,'Persona Prueba Completa');assert.equal(r[0].posicion,'Cierre');assert.equal(r[0].dorsal,'99');assert.equal(r[0].dni,undefined);assert.equal(r[0].soloCatalogo,true);
+});
+test('omite temporadas pasadas, fuentes manuales y categorías fuera del alcance',()=>{
+ assert.equal(consolidarPlantillasAltamira({partidos:[{...oficial,fecha:'2025-12-01'},{...oficial,fuenteActa:'manual'}],categoria:'promocion valenta|f'}).length,0);
+ assert.equal(consolidarPlantillasAltamira({partidos:[oficial],categoria:'juvenil|m'}).some(j=>j.nombre===oficial.actaLocal.plantillaFederativa[0].nombre),false);
+});
+test('no duplica una ficha de plantilla por orden de nombre, acentos o mayúsculas',()=>{
+ const r=consolidarPlantillasAltamira({partidos:[oficial],fichas:[{nombre:'Completa Persona Prúeba',categoria:oficial.categoria,dorsal:'99'}],categoria:oficial.categoria});
+ assert.equal(r.length,0);
+});
+test('no confunde dos jugadores con el mismo dorsal ni concede acceso',()=>{
+ const r=consolidarPlantillasAltamira({partidos:[{...oficial,actaLocal:{plantillaFederativa:[...oficial.actaLocal.plantillaFederativa,{nombre:'Otra Persona',dorsal:99}]}}],categoria:oficial.categoria});
+ assert.equal(r.length,2);assert.ok(r.every(j=>j.identidadPendiente&&j.dorsal===''&&j.authUid===undefined));
+});
+test('el lote del club no filtra contactos, fotos ni identidades retiradas',()=>{
+ const r=consolidarPlantillasAltamira({lotes:{valenta:[{nombre:'Otra Persona',dorsal:98,activa:true,foto:'privado',correo:'no'},{nombre:'Retirada Persona',dorsal:97,activa:false}]},categoria:oficial.categoria});
+ assert.equal(r.length,1);assert.equal(r[0].foto,undefined);assert.equal(r[0].correo,undefined);
+});

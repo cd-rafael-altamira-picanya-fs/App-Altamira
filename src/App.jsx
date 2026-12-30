@@ -1,6 +1,7 @@
 import EditorComunicado from './altamira-comunica/EditorComunicado.jsx';
 import {claveLecturaAvisos, avisosDeAlcance, consultarAvisosSeguros, escribirAvisoSeguro} from './avisos-seguros.js';
 import {fichasDeAlcance, consultarFichasSeguras, editarFichaPersonalSegura} from './fichas-seguras.js';
+import { posicionesCapturasFfcv } from './posiciones-plantilla.js';
 import {fichasPropiasPorId,autenticarAlta,reenviarVerificacionCuenta,modoRegistroCliente,disponibilidadRegistroCompatible,esAltaPendiente} from './registro-familiar.js';
 import ResultadosInternosLiga from './components/ResultadosInternosLiga.jsx';
 import NormativaLiga,{leerLigaInterna} from './components/NormativaLiga.jsx';
@@ -8176,7 +8177,9 @@ export default function App() {
   const [plantillaLocal, setPlantilla] = useState(() =>
     REGISTRO_AISLADO_ACTIVO ? [] : leerListaLocal('cdra_plantilla_local', []).filter((jugador) => !esJugadorDeDemostracion(jugador))
   );
-  const plantilla=REGISTRO_AISLADO_ACTIVO?fichasSegurasActuales.plantilla:plantillaLocal;
+  const plantilla=useMemo(()=>REGISTRO_AISLADO_ACTIVO?fichasSegurasActuales.plantilla.filter(j=>!j.soloCatalogo):plantillaLocal,[fichasSegurasActuales.plantilla,plantillaLocal]);
+  const plantillaCatalogo=useMemo(()=>REGISTRO_AISLADO_ACTIVO?fichasSegurasActuales.plantilla.filter(j=>j.soloCatalogo):[],[fichasSegurasActuales.plantilla]);
+  const catalogoCategoriaActiva=plantillaCatalogo.filter(j=>categoriaConvocatoria(j.categoria)===categoriaConvocatoria(categoriaPlantillaActiva));
   useEffect(() => {
     if (tab !== 'perfil' || perfilSubtab !== 'directiva-seguimiento' || !isAdmin || !['directiva','dani','sergio'].includes(perfil?.gestionProfileId)) {
       versionSeguimientoJugador.current++;
@@ -9731,12 +9734,12 @@ export default function App() {
     const controlador=new AbortController();
     lecturaFichasAbortRef.current=controlador;
     const clave=alcanceFichasClave;
-    setLecturaFichasPiloto({clave,estado:'cargando'});
+    setLecturaFichasPiloto(prev=>prev?.clave===clave&&prev.estado==='ok'?prev:{clave,estado:'cargando'});
     try{
       const resultado=await consultarFichasSeguras({usuario:auth.currentUser,perfilId:perfil?.id,signal:controlador.signal});
       if(!controlador.signal.aborted)setLecturaFichasPiloto({...resultado,clave,estado:'ok'});
     }catch(error){
-      if(!controlador.signal.aborted)setLecturaFichasPiloto({clave,estado:'error',error:error.message});
+      if(!controlador.signal.aborted)setLecturaFichasPiloto(prev=>prev?.clave===clave&&prev.estado==='ok'?{...prev,errorActualizacion:error.message}:{clave,estado:'error',error:error.message});
     }
   },[alcanceFichasClave,perfil?.id]);
   useEffect(()=>{
@@ -9745,6 +9748,12 @@ export default function App() {
     if(alcanceFichasClave)void cargarFichasSeguras();
     return ()=>lecturaFichasAbortRef.current?.abort();
   },[alcanceFichasClave,cargarFichasSeguras]);
+
+  useEffect(()=>{
+    if(!REGISTRO_AISLADO_ACTIVO||!alcanceFichasClave||tab!=='plantilla')return;
+    const timer=setInterval(()=>{if(document.visibilityState==='visible')void cargarFichasSeguras()},30*60*1000);
+    return()=>clearInterval(timer);
+  },[alcanceFichasClave,tab,cargarFichasSeguras]);
 
   const cargaDatosEnCursoRef = useRef(false);
   const cargarDatosUnaVez = useCallback(async (forzar = false, incluirPerfiles = false) => {
@@ -11186,7 +11195,6 @@ export default function App() {
     if(ficha)ficha.open=!ficha.open;
   };
   // Posiciones de las capturas de plantilla FFCV aportadas por el club; solo coincidencias inequívocas.
-  const posicionesCapturasFfcv = [["benjamin","23","SANCHEZ GUILLEM LUCAS","Portero/a"],["benjamin","7","ACERO BENITEZ MARC","Cierre"],["benjamin","31","MORENO LOPEZ GAEL","Cierre"],["benjamin","8","ZABALA ABAD CHRISTOPHER","Ala"],["benjamin","12","PEREZ PASCUAL PAULA","Ala"],["benjamin","19","CHITA ADRIAN","Ala"],["benjamin","2","FERNANDEZ CALZADO ADAY","Pivot"],["benjamin","6","RODRIGUEZ BURDEUS THIAGO","Pivot"],["benjamin","10","LAZARO FERNANDEZ MATEO","Pivot"],["alevin","1","ABAD PLAZA GUILLERMO","Portero/a"],["alevin","5","AXEL","Portero/a"],["alevin","4","LAYUNTA ORTEGA RUBEN","Cierre"],["alevin","10","LAZARO FERNANDEZ DYLAN","Cierre"],["alevin","2","MARCOS","Ala"],["alevin","8","GABRIEL","Ala"],["alevin","14","QUESADA MAESTRO MANEL","Ala"],["alevin","15","MARTINEZ ORTELLS SERGIO","Ala"],["alevin","18","ROMERO ESCAMILLA AITANA","Ala"],["alevin","21","MARTINEZ MORENO ERIK","Ala"],["alevin","25","BARRABINO BENNETT SIMON","Ala"],["alevin","7","RUBEN","Pivot"],["alevin","9","DIDAC","Pivot"],["alevin","11","VISO BRAULIO ALEIX","Pivot"],["alevin","13","CHAMORRO ARRIBAS MARC","Pivot"],["alevin","74","ARGUELLO MARTINEZ ERIC","Pivot"],["juvenil","10","BAIROUKI ZAROUKI ALI","Cierre"],["juvenil","14","NAVARRO PEREZ MARIO","Cierre"],["juvenil","7","LOPEZ MORO FRANCISCO JOSE","Ala"],["juvenil","8","VERA HERRAIZ PAU","Ala"],["juvenil","9","COLMENA GIMENEZ DANIEL","Ala"],["juvenil","19","ANCHEL CANALES DANIEL","Ala"],["juvenil","27","COLMENA GIMENEZ JAVIER","Ala"],["juvenil","28","VERGARA BEJARANO SEBASTIAN","Ala"],["juvenil","11","CORONADO MAMANY EMANUEL","Pivot"]];
   const auditoriaIdentidadFfcv = () => {
     const normal = v => String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).filter(Boolean).sort().join(' ');
     const grupos = new Map();
@@ -14651,7 +14659,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                             colorFemenino="#f3a6c8"
                           />
                           </span>
-                          {puedeGestionarAlaYGoles && j.posicion && j.posicion !== 'Sin asignar' ? ` · ${j.posicion}` : ''}
+                          {` · ${posicionFichaDeportiva(j)}`}
                         </div>
                       </div>
                     </div>
@@ -15320,7 +15328,8 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       return generoA - generoB;
                     })
                     .map((categoria) => {
-                    const cuenta = plantilla.filter((jugador) => {
+                    const cuenta = [...plantilla,...plantillaCatalogo].filter((jugador) => {
+                      if(esRolSinDorsal(jugador.rol))return false;
                       const catJugador = String(jugador.categoria || '').trim();
                       if (!catJugador) return false;
                       const generoJugador = catJugador.endsWith('♀') ? '♀' : catJugador.endsWith('♂') ? '♂' : '';
@@ -15353,10 +15362,10 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
 
             <div className="plantilla-selected-heading">{String(categoriaPlantillaActiva || '').replace(/[♂♀]/g, '').trim()}</div>
             {fotosPlantillaValenta?.error ? <p className="info-card-sub">No se pudieron consultar las fotos privadas.</p> : fotosPlantillaValenta?.importadas===0 ? <p className="info-card-sub">No hay fotos privadas disponibles en esta categoría.</p> : null}
-            {jugadoresCategoriaActiva.length === 0 ? (
+            {jugadoresCategoriaActiva.length === 0 && catalogoCategoriaActiva.length === 0 ? (
               <div className="card empty-state-card plantilla-empty-state">
                 <strong><TextoConSignoGenero texto={categoriaPlantillaActiva} colorTexto={categoriaPlantillaActiva.includes('♀') ? '#f3a6c8' : categoriaPlantillaActiva.includes('♂') ? '#8fd3ff' : '#ffffff'} colorMasculino="#8fd3ff" colorFemenino="#f3a6c8" /></strong>
-                <span>Todavía no hay jugadores registrados en esta categoría.</span>
+                <span>No hay fichas deportivas disponibles en esta categoría.</span>
               </div>
             ) : jugadoresCategoriaActiva.map((j) => {
               const telJugador = limpiarTelefono(j.telefono || '');
@@ -15401,6 +15410,20 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 </div>
               );
             })}
+
+            {catalogoCategoriaActiva.length>0&&<section className="card" aria-label="Plantilla deportiva del club">
+              <h3 style={{color:'#f4d36a'}}>Plantilla deportiva del club · {catalogoCategoriaActiva.length} fichas adicionales</h3>
+              <p className="info-card-sub">Jugadores recogidos en los registros de Altamira. Los datos no confirmados se indican expresamente. Estas fichas no conceden acceso ni crean cuentas.</p>
+              {catalogoCategoriaActiva.map(j=><article key={j.id} className="player-row" style={{padding:'12px 0',borderTop:'1px solid rgba(202,170,53,.35)',display:'flex',gap:12,alignItems:'center'}}>
+                <AvatarCircular letra={j.nombre?.[0]||'J'} alt={j.nombre} tamano={48} colorBorde={j.categoria.includes('♀')?'#f3a6c8':'#8fd3ff'}/>
+                <div style={{minWidth:0}}><strong>{j.nombre}</strong><div>{j.dorsal!==''?'Dorsal '+j.dorsal:'Dorsal pendiente de comprobar'} · {j.posicion||'Posición pendiente de confirmar'}</div>
+                {j.identidadPendiente&&<small>Datos deportivos en revisión</small>}
+                {!j.identidadPendiente&&<small>{j.fuentes?.includes('plantilla-acta')?'Plantilla federativa archivada':j.fuentes?.includes('lote-club')||j.fuentes?.includes('captura-club')?'Registro del club':'Consta en una convocatoria archivada'}</small>}
+                </div>
+              </article>)}
+              <p className="info-card-sub">La cobertura depende de las fuentes disponibles. No se presupone que una convocatoria sea una plantilla completa.</p>
+            </section>}
+            {lecturaFichasPiloto?.errorActualizacion&&<p role="status">No se pudo actualizar la plantilla. Se mantienen los últimos datos consultados.</p>}
 
             {jugadoresSinCategoria.length > 0 && (
               <section className="plantilla-unassigned-section">
