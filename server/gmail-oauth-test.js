@@ -41,6 +41,9 @@ export default async function handler(req, res) {
   if(req.method==='GET'){
     if(req.query?.confirm!=='altamira-gmail-test')return res.status(400).send('Para ejecutar la prueba abre el enlace de prueba completo.');
     res.setHeader('Content-Security-Policy',"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
+    // Un formulario POST con no-referrer puede emitir Origin: null en Chrome.
+    // Conservamos el origen en navegación interna sin revelarlo a terceros.
+    res.setHeader('Referrer-Policy','same-origin');
     res.setHeader('Content-Type','text/html; charset=utf-8');
     return res.status(200).send('<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Confirmar prueba Gmail</title><body style="font:16px Arial,sans-serif;background:#102b4e;color:white;padding:24px;line-height:1.6"><h1 style="color:#f4d36a">Prueba de Gmail</h1><p>Solo se enviará un correo de prueba a la cuenta de gestión. No se enviará a jugadores ni familias.</p><form method="post" action="/api/gmail-oauth-test?confirm=altamira-gmail-test"><button type="submit" name="confirmacion" value="enviar" style="padding:14px 20px;font-size:16px">Confirmar envío de prueba</button></form></body></html>');
   }
