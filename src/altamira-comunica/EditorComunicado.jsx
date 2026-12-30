@@ -126,7 +126,6 @@ export default function EditorComunicado(){
  const recuperarBorrador=()=>{if(!borrador||validando)return;setConfirmacion(null);setValidacionServidor(null);setConfirmarCambio(false);setPendiente('');setTemporada(borrador.temporada);setIncluirEnlace(borrador.incluirEnlace);setTipo(borrador.tipo);setSaludo(borrador.saludo);setMensaje(borrador.mensaje);setAsunto(borrador.asunto);setAlcance(borrador.alcance);setCategoria(borrador.categoria);setDestinatario(borrador.destinatario);setEstadoBorrador('Borrador recuperado correctamente.');};
  const valido=Boolean(uidCatalogo&&auth.currentUser?.uid===uidCatalogo&&['club','categoria','individual'].includes(alcance)&&(alcance!=='categoria'||['Benjamín','Alevín','Juvenil','Valenta'].includes(categoria))&&asunto.trim()&&mensaje.trim()&&carga==='ok'&&seleccionados.length>0);
  const huellaPreparacion=JSON.stringify([tipo,asunto,saludo,mensaje,temporada,incluirEnlace,alcance,categoria,destinatario,seleccionados.map(j=>j.id),recuento]);
- const exportacionValida=Boolean(asunto.trim()&&mensaje.trim()&&!confirmarCambio&&!enviando);
  const preparacionValida=valido&&recuentoValido&&recuento.correosUnicos>0&&!confirmarCambio;
  const preparacionConfirmada=preparacionValida&&confirmacion===huellaPreparacion&&validacionServidor?.huella===huellaPreparacion&&validacionServidor?.estado==='ok';
  // Una edición invalida la confirmación incluso si después se recupera el texto anterior.
@@ -192,6 +191,7 @@ export default function EditorComunicado(){
  const [permisoEnvio,setPermisoEnvio]=useState(null);
  const [resultadoEnvio,setResultadoEnvio]=useState(null);
  const [enviando,setEnviando]=useState(false);
+ const exportacionValida=Boolean(asunto.trim()&&mensaje.trim()&&!confirmarCambio&&!enviando);
  const bloqueoEnvio=useRef(false);
  const uidSesionEnvio=useRef(auth.currentUser?.uid??null);
  useEffect(()=>auth.onAuthStateChanged(usuario=>{
