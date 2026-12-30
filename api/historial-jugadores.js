@@ -557,6 +557,18 @@ export default async function handler(req, res) {
       const actor=await authorizeAttendance(req,auth);
       if(actor.error||!esGestionCompartida(actor.management?.profileId))return res.status(403).json({error:'Solo gestión autorizada.'});
       if(operacion&&(actor.management?.profileId!=='directiva'||process.env.COMUNICA_ENVIO_HABILITADO!=='true'))return res.status(403).json({error:'Envío no habilitado para esta sesión.'});
+      if(req.method==='GET'&&req.query?.historial==='1'){
+        if(actor.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
+        const docs=await db.collection('comunica_envios_privados').orderBy('creadoEn','desc').limit(30).get();
+        const historial=docs.docs.map(doc=>{
+          const d=doc.data();
+          const fecha=v=>typeof v?.toDate==='function'?v.toDate().toISOString():null;
+          const campos=['previstos','enviados','rechazados','inciertos','noIntentados'];
+          const resultado=d.resultado?Object.fromEntries(campos.map(k=>[k,Number.isInteger(d.resultado[k])?d.resultado[k]:0])):null;
+          return {id:doc.id,estado:['reservado','completo','parcial','interrumpido','incierto'].includes(d.estado)?d.estado:'desconocido',previstos:d.previstos,creadoEn:fecha(d.creadoEn),finalizadoEn:fecha(d.finalizadoEn),resultado};
+        });
+        return res.status(200).json({ok:true,historial});
+      }
       const fichas=await leerFichasClub(db,actor,req.query?.perfilId);
       if(fichas.estado!=='ok'||fichas.alcance!=='gestion')return res.status(fichas.estado==='limite'?409:403).json({error:'No se pudo consultar el catálogo autorizado.'});
       const normalizar=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
