@@ -6,9 +6,13 @@ export async function transportarComunica({correos,asunto,texto,accessToken,auto
   const mensajes=prepararLoteComunica({correos,asunto,texto});
   const resultado={previstos:mensajes.length,enviados:0,rechazados:0,inciertos:0,noIntentados:mensajes.length};
   // Secuencial, sin reintentos automáticos: un timeout puede haber sido aceptado por Gmail.
+  // Presupuesto total conservador: no iniciar otra entrega si queda poco tiempo.
+  const limite=Date.now()+15000;
   for(const raw of mensajes){
+    const restante=limite-Date.now();
+    if(restante<1000)break;
     const c=new AbortController();
-    const timer=setTimeout(()=>c.abort(),10000);
+    const timer=setTimeout(()=>c.abort(),Math.min(10000,restante));
     resultado.noIntentados--;
     try{
       const r=await fetchImpl('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',{method:'POST',headers:{Authorization:'Bearer '+accessToken,'Content-Type':'application/json'},body:JSON.stringify({raw}),signal:c.signal,redirect:'error'});
