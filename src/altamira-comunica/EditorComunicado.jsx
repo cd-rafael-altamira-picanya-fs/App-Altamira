@@ -19,8 +19,9 @@ export default function EditorComunicado(){
  const [destinatario,setDestinatario]=useState('');
  const [catalogo,setCatalogo]=useState([]);
  const [resumen,setResumen]=useState(null);
+ const [confirmacion,setConfirmacion]=useState(null);
  const [carga,setCarga]=useState('pendiente');
- const cargarCatalogo=async()=>{if(carga==='cargando')return;setCarga('cargando');setCatalogo([]);setResumen(null);setDestinatario('');try{const usuario=auth.currentUser;if(!usuario)throw Error('Sesión no disponible');const token=await usuario.getIdToken();const r=await fetch('/api/historial-jugadores?tipo=comunica-destinatarios',{credentials:'same-origin',cache:'no-store',headers:{Authorization:'Bearer '+token}});const datos=await r.json();if(!r.ok||!datos.ok||!Array.isArray(datos.destinatarios))throw Error('Catálogo no disponible');setCatalogo(datos.destinatarios);setResumen(datos.resumen||null);setCarga('ok');}catch{setCarga('error');}};
+ const cargarCatalogo=async()=>{if(carga==='cargando')return;setCarga('cargando');setCatalogo([]);setResumen(null);setConfirmacion(null);setDestinatario('');try{const usuario=auth.currentUser;if(!usuario)throw Error('Sesión no disponible');const token=await usuario.getIdToken();const r=await fetch('/api/historial-jugadores?tipo=comunica-destinatarios',{credentials:'same-origin',cache:'no-store',headers:{Authorization:'Bearer '+token}});const datos=await r.json();if(!r.ok||!datos.ok||!Array.isArray(datos.destinatarios))throw Error('Catálogo no disponible');setCatalogo(datos.destinatarios);setResumen(datos.resumen||null);setCarga('ok');}catch{setCarga('error');}};
  const seleccionados=catalogo.filter(j=>alcance==='club'||(alcance==='categoria'&&j.categoria===categoria)||(alcance==='individual'&&j.id===destinatario));
  const conCorreo=seleccionados.filter(j=>j.correoDisponible===true).length;
  const sinCorreo=seleccionados.length-conCorreo;
@@ -36,6 +37,9 @@ export default function EditorComunicado(){
  const guardarBorrador=()=>{if(confirmarCambio)return;setBorrador({tipo,saludo,mensaje,asunto,alcance,categoria,destinatario,temporada,incluirEnlace});setEstado('Borrador guardado en esta sesión.');};
  const recuperarBorrador=()=>{if(!borrador)return;setConfirmarCambio(false);setPendiente('');setTemporada(borrador.temporada);setIncluirEnlace(borrador.incluirEnlace);setTipo(borrador.tipo);setSaludo(borrador.saludo);setMensaje(borrador.mensaje);setAsunto(borrador.asunto);setAlcance(borrador.alcance);setCategoria(borrador.categoria);setDestinatario(borrador.destinatario);setEstado('Borrador recuperado.');};
  const valido=Boolean(['club','categoria','individual'].includes(alcance)&&(alcance!=='categoria'||['Benjamín','Alevín','Juvenil','Valenta'].includes(categoria))&&asunto.trim()&&mensaje.trim()&&carga==='ok'&&seleccionados.length>0);
+ const huellaPreparacion=JSON.stringify([tipo,asunto,saludo,mensaje,temporada,incluirEnlace,alcance,categoria,destinatario,seleccionados.map(j=>j.id),recuento]);
+ const preparacionValida=valido&&recuentoValido&&recuento.correosUnicos>0&&!confirmarCambio;
+ const preparacionConfirmada=preparacionValida&&confirmacion===huellaPreparacion;
  const descargar=(formato='html')=>{if(!valido||confirmarCambio)return;const blob=new Blob([formato==='txt'?asunto+'\n\n'+comunicado.texto:comunicado.html],{type:formato==='txt'?'text/plain;charset=utf-8':'text/html;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='altamira-comunicado.'+formato;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setEstado('Comunicado preparado para descarga. No se ha enviado.');};
  const estilo={width:'100%',boxSizing:'border-box',padding:12,border:'1px solid #D4AF37',borderRadius:8,background:'#10264B',color:'white',fontSize:16};
  return <section aria-label="Altamira Comunica" style={{background:'#10264B',color:'white',padding:16,borderRadius:16,display:'grid',gap:12,minWidth:0,overflowWrap:'anywhere'}}>
@@ -58,6 +62,15 @@ export default function EditorComunicado(){
  {alcance==='individual'&&<label>Jugador<select style={estilo} value={destinatario} onChange={e=>{setDestinatario(e.target.value);setEstado('');}}><option value="">Selecciona jugador</option>{catalogo.map(j=><option key={j.id} value={j.id}>{j.nombre} · {j.categoria} · {j.dorsal}</option>)}</select></label>}
  <p>Alcance previsto: {destino}. {seleccionados.length} fichas seleccionadas. No se muestran direcciones privadas.</p>
  {carga==='ok'&&seleccionados.length>0&&<div role="status"><p>Fichas con correo de formato válido: {conCorreo}</p><p>Fichas sin correo válido: {sinCorreo}</p>{recuentoValido?<><p style={{color:"#E4BD61",fontWeight:700}}>Correos únicos previstos: {recuento.correosUnicos}</p><p>Duplicados detectados: {recuento.duplicados}</p>{recuento.correosUnicos===0&&<p>No hay destinatarios con correo válido.</p>}</>:<p role="alert">Recuento de correos únicos no disponible. Actualiza los destinatarios.</p>}<small>Recuento preliminar basado en fichas y perfiles vinculados. No verifica la entrega ni realiza envíos.</small></div>}
+ <div role="group" aria-label="Confirmación previa del comunicado" style={{border:'1px solid #D4AF37',borderRadius:8,padding:12}}>
+ <h3 style={{color:'#E4BD61'}}>Preparar comunicado</h3>
+ <p>Destino: {destino}</p>
+ {recuentoValido&&<p>{recuento.correosUnicos} correos únicos previstos · {recuento.duplicados} duplicados detectados · {sinCorreo} fichas sin correo válido</p>}
+ <button type="button" style={estilo} disabled={!preparacionValida||preparacionConfirmada} onClick={()=>setConfirmacion(huellaPreparacion)}>Confirmar preparación</button>
+ {preparacionConfirmada&&<><p role="status">Preparación confirmada. No se ha enviado ningún correo.</p><button type="button" style={estilo} onClick={()=>setConfirmacion(null)}>Cancelar confirmación</button></>}
+ {confirmacion&&!preparacionConfirmada&&<p role="status">La preparación ha cambiado. Confirma de nuevo antes de continuar.</p>}
+ <small>Confirmación local, no autorización de envío. El servidor deberá volver a resolver y deduplicar los destinatarios antes de cualquier envío.</small>
+ </div>
  <h3 style={{color:'#E4BD61'}}>Vista previa</h3>
  <p>Asunto: {asunto}</p>
  <label>Formato de vista previa<select style={estilo} value={vista} onChange={e=>setVista(e.target.value)}><option value="html">Correo corporativo</option><option value="texto">Texto sencillo</option></select></label>
