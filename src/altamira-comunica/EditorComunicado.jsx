@@ -18,11 +18,14 @@ export default function EditorComunicado(){
  const [categoria,setCategoria]=useState('');
  const [destinatario,setDestinatario]=useState('');
  const [catalogo,setCatalogo]=useState([]);
+ const [resumen,setResumen]=useState(null);
  const [carga,setCarga]=useState('pendiente');
- const cargarCatalogo=async()=>{if(carga==='cargando')return;setCarga('cargando');setCatalogo([]);setDestinatario('');try{const usuario=auth.currentUser;if(!usuario)throw Error('Sesión no disponible');const token=await usuario.getIdToken();const r=await fetch('/api/historial-jugadores?tipo=comunica-destinatarios',{credentials:'same-origin',cache:'no-store',headers:{Authorization:'Bearer '+token}});const datos=await r.json();if(!r.ok||!datos.ok||!Array.isArray(datos.destinatarios))throw Error('Catálogo no disponible');setCatalogo(datos.destinatarios);setCarga('ok');}catch{setCarga('error');}};
+ const cargarCatalogo=async()=>{if(carga==='cargando')return;setCarga('cargando');setCatalogo([]);setResumen(null);setDestinatario('');try{const usuario=auth.currentUser;if(!usuario)throw Error('Sesión no disponible');const token=await usuario.getIdToken();const r=await fetch('/api/historial-jugadores?tipo=comunica-destinatarios',{credentials:'same-origin',cache:'no-store',headers:{Authorization:'Bearer '+token}});const datos=await r.json();if(!r.ok||!datos.ok||!Array.isArray(datos.destinatarios))throw Error('Catálogo no disponible');setCatalogo(datos.destinatarios);setResumen(datos.resumen||null);setCarga('ok');}catch{setCarga('error');}};
  const seleccionados=catalogo.filter(j=>alcance==='club'||(alcance==='categoria'&&j.categoria===categoria)||(alcance==='individual'&&j.id===destinatario));
  const conCorreo=seleccionados.filter(j=>j.correoDisponible===true).length;
  const sinCorreo=seleccionados.length-conCorreo;
+ const recuento=alcance==='club'?resumen?.club:alcance==='categoria'?resumen?.categorias?.[categoria]:alcance==='individual'?{fichas:seleccionados.length,conCorreo,sinCorreo,correosUnicos:conCorreo,duplicados:0}:null;
+ const recuentoValido=carga==='ok'&&recuento?.fichas===seleccionados.length&&recuento?.conCorreo===conCorreo&&recuento?.sinCorreo===sinCorreo&&Number.isInteger(recuento?.correosUnicos)&&recuento.correosUnicos>=0&&recuento.correosUnicos<=conCorreo&&recuento.duplicados===conCorreo-recuento.correosUnicos;
  const destino=!alcance?'Sin seleccionar':alcance==='club'?'Todo el club':alcance==='categoria'?categoria:catalogo.find(j=>j.id===destinatario)?.nombre||'Sin seleccionar';
 
  const comunicado=useMemo(()=>prepararComunicado({tipo,saludo,mensaje,temporada,enlace:incluirEnlace?'https://app-altamira-fuj8.vercel.app':''}),[tipo,saludo,mensaje,temporada,incluirEnlace]);
@@ -54,7 +57,7 @@ export default function EditorComunicado(){
  {alcance==='categoria'&&<label>Categoría<select style={estilo} value={categoria} onChange={e=>{setCategoria(e.target.value);setEstado('');}}><option value="">Selecciona categoría</option>{['Benjamín','Alevín','Juvenil','Valenta'].map(c=><option key={c}>{c}</option>)}</select></label>}
  {alcance==='individual'&&<label>Jugador<select style={estilo} value={destinatario} onChange={e=>{setDestinatario(e.target.value);setEstado('');}}><option value="">Selecciona jugador</option>{catalogo.map(j=><option key={j.id} value={j.id}>{j.nombre} · {j.categoria} · {j.dorsal}</option>)}</select></label>}
  <p>Alcance previsto: {destino}. {seleccionados.length} fichas seleccionadas. No se muestran direcciones privadas.</p>
- {carga==='ok'&&seleccionados.length>0&&<div role="status"><p>Con correo de formato válido en plantilla: {conCorreo}</p><p>Sin correo válido en plantilla: {sinCorreo}</p><small>La vinculación con perfiles registrados y la eliminación de correos duplicados aún están pendientes. No se realizará ningún envío.</small></div>}
+ {carga==='ok'&&seleccionados.length>0&&<div role="status"><p>Fichas con correo de formato válido: {conCorreo}</p><p>Fichas sin correo válido: {sinCorreo}</p>{recuentoValido?<><p style={{color:"#E4BD61",fontWeight:700}}>Correos únicos previstos: {recuento.correosUnicos}</p><p>Duplicados detectados: {recuento.duplicados}</p>{recuento.correosUnicos===0&&<p>No hay destinatarios con correo válido.</p>}</>:<p role="alert">Recuento de correos únicos no disponible. Actualiza los destinatarios.</p>}<small>Recuento preliminar basado en fichas y perfiles vinculados. No verifica la entrega ni realiza envíos.</small></div>}
  <h3 style={{color:'#E4BD61'}}>Vista previa</h3>
  <p>Asunto: {asunto}</p>
  <label>Formato de vista previa<select style={estilo} value={vista} onChange={e=>setVista(e.target.value)}><option value="html">Correo corporativo</option><option value="texto">Texto sencillo</option></select></label>
@@ -79,6 +82,6 @@ export default function EditorComunicado(){
  <p>Los enlaces se abren en otra pestaña para conservar el borrador mientras permanezca abierto el editor.</p>
  <p>Estado del envío de comunicados: deshabilitado. La conexión y la recepción efectiva aún deben verificarse.</p>
  </details>
- <small>La selección utiliza fichas del club. Todavía no se resuelven direcciones ni se realizan envíos.</small>
+ <small>La selección utiliza fichas del club y perfiles vinculados. Las direcciones se mantienen en el servidor. El envío efectivo sigue deshabilitado.</small>
  </section>;
 }
