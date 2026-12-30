@@ -1,5 +1,5 @@
 import EscudoOficial from '../components/EscudoOficial.jsx';
-import React, {useState, useMemo} from 'react';
+import React, {useState, useMemo, useEffect} from 'react';
 import {auth} from '../firebase.js';
 import {PLANTILLAS, prepararComunicado} from './plantillas.js';
 
@@ -37,14 +37,23 @@ export default function EditorComunicado(){
  const copiar=async()=>{if(!valido||confirmarCambio)return;try{await navigator.clipboard.writeText(asunto+'\n\n'+comunicado.texto);setEstado('Texto copiado. No se ha enviado ningún correo.');}catch{setEstado('No se pudo copiar. Puedes seleccionar el texto de la vista previa.');}};
  const [borrador,setBorrador]=useState(null);
  const guardarBorrador=()=>{if(confirmarCambio)return;setBorrador({tipo,saludo,mensaje,asunto,alcance,categoria,destinatario,temporada,incluirEnlace});setEstado('Borrador guardado en esta sesión.');};
- const recuperarBorrador=()=>{if(!borrador)return;setConfirmarCambio(false);setPendiente('');setTemporada(borrador.temporada);setIncluirEnlace(borrador.incluirEnlace);setTipo(borrador.tipo);setSaludo(borrador.saludo);setMensaje(borrador.mensaje);setAsunto(borrador.asunto);setAlcance(borrador.alcance);setCategoria(borrador.categoria);setDestinatario(borrador.destinatario);setEstado('Borrador recuperado.');};
+ const recuperarBorrador=()=>{if(!borrador||validando)return;setConfirmacion(null);setValidacionServidor(null);setConfirmarCambio(false);setPendiente('');setTemporada(borrador.temporada);setIncluirEnlace(borrador.incluirEnlace);setTipo(borrador.tipo);setSaludo(borrador.saludo);setMensaje(borrador.mensaje);setAsunto(borrador.asunto);setAlcance(borrador.alcance);setCategoria(borrador.categoria);setDestinatario(borrador.destinatario);setEstado('Borrador recuperado.');};
  const valido=Boolean(['club','categoria','individual'].includes(alcance)&&(alcance!=='categoria'||['Benjamín','Alevín','Juvenil','Valenta'].includes(categoria))&&asunto.trim()&&mensaje.trim()&&carga==='ok'&&seleccionados.length>0);
  const huellaPreparacion=JSON.stringify([tipo,asunto,saludo,mensaje,temporada,incluirEnlace,alcance,categoria,destinatario,seleccionados.map(j=>j.id),recuento]);
  const preparacionValida=valido&&recuentoValido&&recuento.correosUnicos>0&&!confirmarCambio;
  const preparacionConfirmada=preparacionValida&&confirmacion===huellaPreparacion&&validacionServidor?.huella===huellaPreparacion&&validacionServidor?.estado==='ok';
+ // Una edición invalida la confirmación incluso si después se recupera el texto anterior.
+ useEffect(()=>{setConfirmacion(null);setValidacionServidor(null);},[huellaPreparacion]);
+ useEffect(()=>{
+   if(!preparacionConfirmada)return;
+   const timer=setTimeout(()=>{setConfirmacion(null);setValidacionServidor(null);setEstado('La validación ha caducado. Confirma de nuevo.');},120000);
+   return ()=>clearTimeout(timer);
+ },[preparacionConfirmada,huellaPreparacion]);
  const confirmarPreparacion=async()=>{
    if(!preparacionValida||validando)return;
    const huella=huellaPreparacion;
+   const controlador=new AbortController();
+   const limite=setTimeout(()=>controlador.abort(),30000);
    setConfirmacion(null);setValidacionServidor(null);setValidando(true);
    try{
      const usuario=auth.currentUser;
@@ -53,7 +62,7 @@ export default function EditorComunicado(){
      const q=new URLSearchParams({tipo:'comunica-destinatarios',alcance});
      if(alcance==='categoria')q.set('categoria',categoria);
      if(alcance==='individual')q.set('destinatario',destinatario);
-     const r=await fetch('/api/historial-jugadores?'+q.toString(),{credentials:'same-origin',cache:'no-store',headers:{Authorization:'Bearer '+token}});
+     const r=await fetch('/api/historial-jugadores?'+q.toString(),{signal:controlador.signal,credentials:'same-origin',cache:'no-store',headers:{Authorization:'Bearer '+token}});
      const datos=await r.json();
      if(!r.ok||datos.ok!==true||datos.alcance!==alcance||datos.envioHabilitado!==false)throw Error('Validación no disponible');
      const campos=['fichas','conCorreo','sinCorreo','correosUnicos','duplicados'];
@@ -64,7 +73,7 @@ export default function EditorComunicado(){
      if(auth.currentUser?.uid!==usuario.uid)throw Error('Sesión modificada');
      setValidacionServidor({huella,estado:'ok'});setConfirmacion(huella);
    }catch{setValidacionServidor({huella,estado:'error'});}
-   finally{setValidando(false);}
+   finally{clearTimeout(limite);setValidando(false);}
  };
  const descargar=(formato='html')=>{if(!valido||confirmarCambio)return;const blob=new Blob([formato==='txt'?asunto+'\n\n'+comunicado.texto:comunicado.html],{type:formato==='txt'?'text/plain;charset=utf-8':'text/html;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='altamira-comunicado.'+formato;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setEstado('Comunicado preparado para descarga. No se ha enviado.');};
  const estilo={width:'100%',boxSizing:'border-box',padding:12,border:'1px solid #D4AF37',borderRadius:8,background:'#10264B',color:'white',fontSize:16};
@@ -93,7 +102,7 @@ export default function EditorComunicado(){
  <p>Destino: {destino}</p>
  {recuentoValido&&<p>{recuento.correosUnicos} correos únicos previstos · {recuento.duplicados} duplicados detectados · {sinCorreo} fichas sin correo válido</p>}
  <button type="button" style={estilo} disabled={!preparacionValida||preparacionConfirmada||validando} onClick={confirmarPreparacion}>{validando?'Validando destinatarios…':'Confirmar preparación'}</button>
- {preparacionConfirmada&&<><p role="status">Preparación validada por el servidor. No se ha enviado ningún correo.</p><button type="button" style={estilo} onClick={()=>{setConfirmacion(null);setValidacionServidor(null);}}>Cancelar confirmación</button></>}
+ {preparacionConfirmada&&<><p role="status">Preparación validada por el servidor durante un máximo de dos minutos. No se ha enviado ningún correo.</p><button type="button" style={estilo} onClick={()=>{setConfirmacion(null);setValidacionServidor(null);}}>Cancelar confirmación</button></>}
  {confirmacion&&!preparacionConfirmada&&<p role="status">La preparación ha cambiado. Confirma de nuevo antes de continuar.</p>}
  {validacionServidor?.huella===huellaPreparacion&&validacionServidor.estado==='cambio'&&<p role="alert">Los destinatarios han cambiado. Actualiza el catálogo y vuelve a confirmar.</p>}
  {validacionServidor?.huella===huellaPreparacion&&validacionServidor.estado==='error'&&<p role="alert">No se pudo validar la preparación. Comprueba la sesión y reintenta.</p>}
@@ -104,7 +113,7 @@ export default function EditorComunicado(){
  <label>Formato de vista previa<select style={estilo} value={vista} onChange={e=>setVista(e.target.value)}><option value="html">Correo corporativo</option><option value="texto">Texto sencillo</option></select></label>
  {vista==='texto'?<pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{comunicado.texto}</pre>:<iframe title="Vista previa del comunicado" sandbox="" srcDoc={comunicado.html} style={{width:'100%',height:520,border:0,borderRadius:8,background:'white'}}/>}
  <button type="button" style={estilo} disabled={confirmarCambio} onClick={guardarBorrador}>Guardar borrador de sesión</button>
- <button type="button" style={estilo} disabled={!borrador} onClick={recuperarBorrador}>Recuperar borrador</button>
+ <button type="button" style={estilo} disabled={!borrador||validando} onClick={recuperarBorrador}>Recuperar borrador</button>
  <button type="button" style={estilo} disabled={!borrador} onClick={()=>{setBorrador(null);setEstado('Borrador eliminado.');}}>Eliminar borrador</button>
  <small>Los borradores no se guardan en Firebase ni en el dispositivo y se pierden al cerrar la sesión.</small>
  {!valido&&<p role="status">Carga los destinatarios y completa el asunto, mensaje y alcance.</p>}
