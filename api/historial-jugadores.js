@@ -550,10 +550,13 @@ export default async function handler(req, res) {
 
     // Altamira Comunica: catálogo mínimo, sin contactos ni envío de mensajes.
     if(req.query?.tipo==='comunica-destinatarios'){
-      if(req.method!=='GET')return res.status(405).json({error:'Método no permitido.'});
+      const operacion=req.method==='POST'?req.body?.operacion:null;
+      if(req.method!=='GET'&&!(req.method==='POST'&&['confirmar','enviar'].includes(operacion)))return res.status(405).json({error:'Método no permitido.'});
+      if(operacion&&(!solicitudMutacionPermitida(req)||(!req.headers?.origin&&req.headers?.['sec-fetch-site']!=='same-origin')))return res.status(403).json({error:'Origen no autorizado.'});
       if(process.env.VERCEL_ENV!=='preview'||process.env.VERCEL_GIT_COMMIT_REF!=='pruebas'||!destinoRegistroSeguro(process.env))return res.status(403).json({error:'Consulta reservada a pruebas autorizadas.'});
       const actor=await authorizeAttendance(req,auth);
       if(actor.error||!esGestionCompartida(actor.management?.profileId))return res.status(403).json({error:'Solo gestión autorizada.'});
+      if(operacion&&(actor.management?.profileId!=='directiva'||process.env.COMUNICA_ENVIO_HABILITADO!=='true'))return res.status(403).json({error:'Envío no habilitado para esta sesión.'});
       const fichas=await leerFichasClub(db,actor,req.query?.perfilId);
       if(fichas.estado!=='ok'||fichas.alcance!=='gestion')return res.status(fichas.estado==='limite'?409:403).json({error:'No se pudo consultar el catálogo autorizado.'});
       const normalizar=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
@@ -623,8 +626,8 @@ export default async function handler(req, res) {
       };
       const resumen={club:resumir(destinatarios),categorias:Object.fromEntries(categorias.map(c=>[c,resumir(destinatarios.filter(d=>d.categoria===c))]))};
       // Prevalidación de un alcance concreto, sin enviar ni revelar contactos.
-      if(req.query?.alcance!==undefined){
-        const {alcance,categoria,destinatario}=req.query;
+      if(operacion||req.query?.alcance!==undefined){
+        const {alcance,categoria,destinatario}=operacion?req.body:req.query;
         if(!['club','categoria','individual'].includes(alcance))return res.status(400).json({error:'Alcance no válido.'});
         if(alcance==='categoria'&&!categorias.includes(categoria))return res.status(400).json({error:'Categoría no válida.'});
         if(alcance==='individual'&&!idValido(destinatario))return res.status(400).json({error:'Ficha no válida.'});
@@ -634,6 +637,24 @@ export default async function handler(req, res) {
         // Ensayo sin envío: verificar que cada dirección única corresponde a fichas seleccionadas.
         const entrega=resolverEntrega(seleccion);
         if(entrega.size!==recuento.correosUnicos||[...entrega.values()].reduce((n,ids)=>n+ids.length,0)!==recuento.conCorreo)return res.status(409).json({error:'Recuento de entrega incoherente.'});
+        if(operacion){
+          const {asunto,texto,confirmacion}=req.body;
+          const correos=[...entrega.keys()];
+          const datos={secret:process.env.GESTION_SESSION_SECRET,actorUid:actor.management.uid,perfilId:actor.management.profileId,alcance,categoria,destinatario,correos,asunto,texto};
+          try{
+            const {emitirConfirmacionComunica,verificarConfirmacionComunica}=await import('../server/comunica-confirmacion.js');
+            const {prepararLoteComunica}=await import('../server/comunica-mime.js');
+            prepararLoteComunica({correos,asunto,texto});
+            if(operacion==='confirmar')return res.status(200).json({ok:true,...emitirConfirmacionComunica(datos),recuento});
+            const verificada=verificarConfirmacionComunica(datos,confirmacion);
+            if(!verificada)return res.status(409).json({error:'Confirmación caducada o selección modificada.'});
+            const {accesoGmailComunica}=await import('../server/comunica-acceso-gmail.js');
+            const {ejecutarEnvioComunica}=await import('../server/comunica-ejecutar-envio.js');
+            const accessToken=await accesoGmailComunica({db});
+            const resultado=await ejecutarEnvioComunica({db,actorUid:datos.actorUid,operacionId:verificada.operacionId,correos,asunto,texto,accessToken,autorizado:true});
+            return res.status(200).json({ok:true,...resultado});
+          }catch{return res.status(409).json({error:'No se pudo completar la operación. No reintentes un envío sin comprobar su estado.'});}
+        }
         const ensayo={modo:'simulacion',mensajesPrevistos:entrega.size,fichasCubiertas:recuento.conCorreo,enviosRealizados:0};
         return res.status(200).json({ok:true,alcance,recuento,preparacionDisponible:recuento.correosUnicos>0,envioHabilitado:false,ensayo});
       }
