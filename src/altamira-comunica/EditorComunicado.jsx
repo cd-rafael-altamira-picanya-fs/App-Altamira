@@ -50,7 +50,7 @@ export default function EditorComunicado(){
      if(uidCatalogo&&usuario?.uid!==uidCatalogo){
        catalogoActivo.current?.abort();catalogoActivo.current=null;
        consultaActiva.current?.abort();consultaActiva.current=null;
-       setUidCatalogo(null);setCatalogo([]);setResumen(null);setConfirmacion(null);setValidacionServidor(null);setDestinatario('');setCarga('pendiente');
+       setUidCatalogo(null);setCatalogo([]);setResumen(null);setConfirmacion(null);setValidacionServidor(null);setDestinatario('');setCarga('pendiente');setValidando(false);setEstado('La sesión ha cambiado. Carga de nuevo los destinatarios.');
      }
    });
  },[uidCatalogo]);
@@ -68,7 +68,7 @@ export default function EditorComunicado(){
  const [borrador,setBorrador]=useState(null);
  const guardarBorrador=()=>{if(confirmarCambio)return;setBorrador({tipo,saludo,mensaje,asunto,alcance,categoria,destinatario,temporada,incluirEnlace});setEstado('Borrador guardado en esta sesión.');};
  const recuperarBorrador=()=>{if(!borrador||validando)return;setConfirmacion(null);setValidacionServidor(null);setConfirmarCambio(false);setPendiente('');setTemporada(borrador.temporada);setIncluirEnlace(borrador.incluirEnlace);setTipo(borrador.tipo);setSaludo(borrador.saludo);setMensaje(borrador.mensaje);setAsunto(borrador.asunto);setAlcance(borrador.alcance);setCategoria(borrador.categoria);setDestinatario(borrador.destinatario);setEstado('Borrador recuperado.');};
- const valido=Boolean(['club','categoria','individual'].includes(alcance)&&(alcance!=='categoria'||['Benjamín','Alevín','Juvenil','Valenta'].includes(categoria))&&asunto.trim()&&mensaje.trim()&&carga==='ok'&&seleccionados.length>0);
+ const valido=Boolean(uidCatalogo&&auth.currentUser?.uid===uidCatalogo&&['club','categoria','individual'].includes(alcance)&&(alcance!=='categoria'||['Benjamín','Alevín','Juvenil','Valenta'].includes(categoria))&&asunto.trim()&&mensaje.trim()&&carga==='ok'&&seleccionados.length>0);
  const huellaPreparacion=JSON.stringify([tipo,asunto,saludo,mensaje,temporada,incluirEnlace,alcance,categoria,destinatario,seleccionados.map(j=>j.id),recuento]);
  const preparacionValida=valido&&recuentoValido&&recuento.correosUnicos>0&&!confirmarCambio;
  const preparacionConfirmada=preparacionValida&&confirmacion===huellaPreparacion&&validacionServidor?.huella===huellaPreparacion&&validacionServidor?.estado==='ok';
@@ -109,7 +109,7 @@ export default function EditorComunicado(){
      if(auth.currentUser?.uid!==usuario.uid)throw Error('Sesión modificada');
      setValidacionServidor({huella,estado:'ok'});setConfirmacion(huella);
    }catch{if(consultaActiva.current===controlador)setValidacionServidor({huella,estado:'error'});}
-   finally{clearTimeout(limite);if(consultaActiva.current===controlador)consultaActiva.current=null;setValidando(false);}
+   finally{clearTimeout(limite);if(consultaActiva.current===controlador){consultaActiva.current=null;setValidando(false);}else if(!consultaActiva.current){setValidando(false);}}
  };
  const descargar=(formato='html')=>{if(!valido||confirmarCambio)return;const blob=new Blob([formato==='txt'?asunto+'\n\n'+comunicado.texto:comunicado.html],{type:formato==='txt'?'text/plain;charset=utf-8':'text/html;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='altamira-comunicado.'+formato;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setEstado('Comunicado preparado para descarga. No se ha enviado.');};
  const estilo={width:'100%',boxSizing:'border-box',padding:12,border:'1px solid #D4AF37',borderRadius:8,background:'#10264B',color:'white',fontSize:16};
