@@ -11,7 +11,13 @@ export async function ejecutarEnvioComunica({db,actorUid,operacionId,correos,asu
   const huella=createHash('sha256').update(JSON.stringify([...mensajes].sort())).digest('hex');
   const reserva=await reservarEnvioComunica({db,operacionId,actorUid,huella,previstos:mensajes.length});
   if(!reserva.reservado)return {estado:'duplicado',envioIntentado:false};
-  const resultado=await transportarComunica({correos,asunto,texto,accessToken,autorizado:true,fetchImpl});
+  let resultado;
+  try{
+    resultado=await transportarComunica({correos,asunto,texto,accessToken,autorizado:true,fetchImpl});
+  }catch{
+    // No sabemos si el transporte alcanzó Gmail: conservar la reserva y no repetir.
+    return {estado:'registro_incierto',envioIntentado:true,registroConfirmado:false};
+  }
   try{
     const final=await finalizarEnvioComunica({db,operacionId,actorUid,huella,resultado});
     return {...final,resultado,envioIntentado:true,registroConfirmado:true};
