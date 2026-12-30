@@ -133,6 +133,13 @@ async function authorizeAttendance(req, adminAuth, requireManagement = false) {
   if (requireManagement && !management) {
     return { error: 'Solo Directiva y entrenadores pueden consultar el control de asistencia.' };
   }
+  // Firebase Auth verifica el correo, no la pertenencia al club. Esta
+  // comprobación protege también la app histórica con las altas apagadas.
+  // El piloto aislado mantiene sus rutas propias, limitadas y verificadas.
+  if (!management && !proyectoAltaPruebas(process.env) &&
+      !await permitirRutaClubEnPiloto(getFirestore(),decoded)) {
+    return {error:'Acceso reservado a una cuenta con ficha autorizada del club.'};
+  }
   return {
     uid: decoded.uid,
     actorKey: management ? `gestion:${management.profileId}` : `uid:${decoded.uid}`,
