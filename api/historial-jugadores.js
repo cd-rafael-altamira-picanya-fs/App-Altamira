@@ -1029,7 +1029,7 @@ export default async function handler(req, res) {
     if((req.method==='GET'&&req.query?.tipo==='contratos-celebra-directiva')||(req.method==='POST'&&req.body?.action==='confirmar-contratos-celebra')){
       const user=await authorizeAttendance(req,auth,true);
       if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({ok:false});
-      res.setHeader('Cache-Control','private, no-store');
+      // Cache-Control privado ya establecido por protegerRespuestaApi al entrar.
       if(req.method==='GET'){
         const resultado=await auditarContratosCelebra(db,user.management);
         return resultado===null?res.status(409).json({ok:false}):res.status(200).json({ok:true,...resultado});
@@ -4046,7 +4046,7 @@ export default async function handler(req, res) {
       const snap=await db.collection('perfiles').where('rol','==','Jugador').limit(1001).get();
       if(snap.size>1000)return res.status(409).json({error:'Demasiadas fichas; requiere revisión.'});
       const cuentas=await Promise.all(snap.docs.filter(d=>{const p=d.data();return p.authUid&&normal(p.nombre)===normal(ficha.nombre)&&normal(p.correo)===normal(ficha.correo)&&convocatoriaCompatible(ficha,p);}).map(async d=>{const p=d.data();const celebra=user.management.profileId==='directiva'?await consultarContratoAlta(db,user.management,d.id,p):null;return {id:d.id,nombre:p.nombre,categoria:p.categoria,correo:p.correo,...(celebra?{celebra}:{})};}));
-      res.setHeader('Cache-Control','private, no-store');
+      // Cache-Control privado ya establecido por protegerRespuestaApi al entrar.
       return res.status(200).json({ok:true,cuentas,motivo:cuentas.length?'':'No hay cuentas con nombre, correo y categoría coincidentes.'});
     }
 
