@@ -9,6 +9,26 @@ export default function EditorComunicado(){
  const [mensaje,setMensaje]=useState(PLANTILLAS[0].mensaje);
  const [asunto,setAsunto]=useState(PLANTILLAS[0].titulo);
  const [estado,setEstado]=useState('');
+ const [estadoGmail,setEstadoGmail]=useState(null);
+ const consultaGmail=useRef(null);
+ useEffect(()=>()=>{consultaGmail.current?.abort();consultaGmail.current=null;},[]);
+ const comprobarGmail=async()=>{
+   if(consultaGmail.current)return;
+   const uid=auth.currentUser?.uid;
+   if(!uid){setEstadoGmail({error:true});return;}
+   const c=new AbortController();consultaGmail.current=c;
+   const timer=setTimeout(()=>c.abort(),15000);
+   setEstadoGmail({cargando:true});
+   try{
+     const r=await fetch('/api/gmail-oauth-test?estado=comunica',{credentials:'same-origin',cache:'no-store',signal:c.signal});
+     const d=await r.json();
+     if(!r.ok||d.ok!==true||d.envioHabilitado!==false||!['conectado','configurado','pruebaRegistrada'].every(k=>typeof d[k]==='boolean'))throw Error('Estado no disponible');
+     if(consultaGmail.current===c&&auth.currentUser?.uid===uid)setEstadoGmail({conectado:d.conectado,configurado:d.configurado,pruebaRegistrada:d.pruebaRegistrada});
+   }catch{if(consultaGmail.current===c)setEstadoGmail({error:true});}
+   finally{clearTimeout(timer);if(consultaGmail.current===c)consultaGmail.current=null;}
+ };
+ useEffect(()=>auth.onAuthStateChanged(()=>{consultaGmail.current?.abort();consultaGmail.current=null;setEstadoGmail(null);}),[]);
+
  const [temporada,setTemporada]=useState('');
  const [vista,setVista]=useState('html');
  const [confirmarCambio,setConfirmarCambio]=useState(false);
@@ -180,7 +200,9 @@ export default function EditorComunicado(){
  <p>Comprueba la bandeja de entrada y spam después de confirmar la prueba.</p>
  <p>Si la sesión ha caducado, vuelve a iniciar sesión como Directiva antes de abrir los enlaces.</p>
  <p>Los enlaces se abren en otra pestaña para conservar el borrador mientras permanezca abierto el editor.</p>
- <p>Estado del envío de comunicados: deshabilitado. La conexión y la recepción efectiva aún deben verificarse.</p>
+ <button type="button" style={estilo} disabled={estadoGmail?.cargando} onClick={comprobarGmail}>{estadoGmail?.cargando?'Comprobando Gmail…':'Comprobar conexión sin enviar'}</button>
+ <div role="status">{estadoGmail?.error?<p>No se pudo consultar Gmail. Comprueba tu sesión de Directiva y reintenta.</p>:estadoGmail&&!estadoGmail.cargando?<><p>Conexión registrada: {estadoGmail.conectado?'Sí':'No'}</p><p>Configuración OAuth: {estadoGmail.configurado?'Disponible':'Incompleta'}</p><p>Prueba de envío anterior: {estadoGmail.pruebaRegistrada?'Registrada como correcta':'Sin confirmación registrada'}</p></>:null}</div>
+ <p>Envío de comunicados deshabilitado. La consulta no verifica la vigencia del token ni envía mensajes.</p>
  </details>
  <small>La selección utiliza fichas del club y perfiles vinculados. Las direcciones se mantienen en el servidor. El envío efectivo sigue deshabilitado.</small>
  </section>;
