@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {protegerRespuestaApi} from '../server/proteccion-api.js';
 const source=readFileSync(new URL('../api/historial-jugadores.js',import.meta.url),'utf8');
 const start=source.indexOf("// Altamira Comunica: catálogo mínimo");
 const end=source.indexOf('// Proyección deportiva:',start);
@@ -11,6 +12,7 @@ async function consultar({plantilla=[],perfiles=[],privados={},inversos={},query
  let status=200,body,headers={};
  const res={setHeader:(k,v)=>{headers[k]=v},status:n=>{status=n;return res},json:v=>{body=v;return res}};
  const db={collection:n=>({doc:id=>({n,id})}),getAll:async(...refs)=>refs.map(({n,id})=>{const data=(n==='vinculos_convocatorias_privados'?privados:inversos)[id];return {id,exists:!!data,data:()=>data}})};
+ protegerRespuestaApi(res);
  await ejecutar({method,query:{tipo:'comunica-destinatarios',...query}},res,{env:{VERCEL_ENV:env,VERCEL_GIT_COMMIT_REF:branch}},db,{},()=>seguro,async()=>actor,id=>id==='directiva',async()=>({estado,alcance,plantilla,perfiles}),v=>v);
  return {status,body,headers};
 }
@@ -34,7 +36,7 @@ test('16 ficha inexistente',async()=>assert.equal((await consultar({query:{alcan
 test('17 correo inválido no cuenta',async()=>assert.equal((await consultar({plantilla:[jugador('a','incorrecto')]})).body.sinCorreo,1));
 test('18 ficha duplicada no cuenta dos veces',async()=>assert.equal((await consultar({plantilla:[dos[0],dos[0]]})).body.total,1));
 test('19 perfil recíproco sustituye correo de ficha',async()=>{const r=await consultar({plantilla:dos,perfiles:[{id:'p',rol:'Jugador',authUid:'u',correo:'otro@example.org'}],privados:{a:{estado:'activo',perfilId:'p',authUid:'u'}},inversos:{p:{estado:'activo',jugadorId:'a'}}});assert.equal(r.body.resumen.club.correosUnicos,2);});
-test('20 prevalidación no revela correos ni habilita envío',async()=>{const r=await consultar({plantilla:dos,query:{alcance:'club'}});assert.equal(r.body.envioHabilitado,false);assert.equal(r.headers['Cache-Control'],'private, no-store');assert.ok(!JSON.stringify(r.body).includes('@'));assert.equal(r.body.recuento.duplicados,1);});
+test('20 prevalidación no revela correos ni habilita envío',async()=>{const r=await consultar({plantilla:dos,query:{alcance:'club'}});assert.equal(r.body.envioHabilitado,false);assert.equal(r.headers['Cache-Control'],'private, no-store, max-age=0');assert.ok(!JSON.stringify(r.body).includes('@'));assert.equal(r.body.recuento.duplicados,1);});
 
 test("21 correo vacío",async()=>assert.equal((await consultar({plantilla:[jugador('a','')]})).body.sinCorreo,1));
 test("22 correo nulo",async()=>assert.equal((await consultar({plantilla:[jugador('a',null)]})).body.sinCorreo,1));
