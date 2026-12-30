@@ -558,17 +558,22 @@ export default async function handler(req, res) {
       const fichas=await leerFichasClub(db,actor,req.query?.perfilId);
       if(fichas.estado!=='ok'||fichas.alcance!=='gestion')return res.status(fichas.estado==='limite'?409:403).json({error:'No se pudo consultar el catálogo autorizado.'});
       const normalizar=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
-      const categorias=['Benjamín','Alevín','Juvenil','Valenta'];
+      const etiquetas={'benjamin|m':'Benjamín','alevin|m':'Alevín','juvenil|m':'Juvenil','promocion valenta|f':'Valenta'};
+      const categorias=Object.values(etiquetas);
       const vistos=new Set();
       const destinatarios=[];
+      const idValido=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,180}$/.test(v);
+      const correoValido=v=>typeof v==='string'&&v.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
       for(const f of fichas.plantilla){
-        const categoria=categorias.find(c=>normalizar(c)===normalizar(f.categoria));
-        if(!categoria||!f.id||!String(f.nombre||'').trim()||normalizar(f.rol)!=='jugador'||vistos.has(f.id))continue;
+        const categoria=etiquetas[categoriaConvocatoria(f.categoria)];
+        if(!categoria||!idValido(f.id)||!String(f.nombre||'').trim()||normalizar(f.rol)!=='jugador'||vistos.has(f.id))continue;
         vistos.add(f.id);
-        destinatarios.push({id:f.id,nombre:f.nombre,categoria,dorsal:f.dorsal});
+        // Solo una indicación de disponibilidad; nunca devolver el correo.
+        destinatarios.push({id:f.id,nombre:f.nombre,categoria,dorsal:f.dorsal,correoDisponible:correoValido(f.correo)});
       }
       destinatarios.sort((a,b)=>a.categoria.localeCompare(b.categoria,'es')||a.nombre.localeCompare(b.nombre,'es'));
-      return res.status(200).json({ok:true,destinatarios,total:destinatarios.length,categorias});
+      const conCorreo=destinatarios.filter(d=>d.correoDisponible).length;
+      return res.status(200).json({ok:true,destinatarios,total:destinatarios.length,categorias,conCorreo,sinCorreo:destinatarios.length-conCorreo});
     }
 
     // Proyección deportiva: nunca enviar contactos ni documentos completos a jugadores.
