@@ -15342,11 +15342,11 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 const actas=partidosEstadisticos.filter(p=>actaCatalogoConfirmada(p,j,plantillaCompleta));
                 const estadistica=actas.length?estadisticasCarnetActas(actas,plantillaCompleta,j.id,medallasDatos.temporadaActual):null;
                 const premios=medallasDatos.uid===auth.currentUser?.uid&&medallasDatos.uid?premiosCatalogoConfirmados([...(medallasDatos.registros||[]),...(medallasDatos.automaticas||[])],j,plantillaCompleta):[];
-                return <details key={j.id} className="card ficha-tarjeta-vertical" style={{minWidth:0,maxWidth:'100%'}}>
+                return <details key={j.id} className="card ficha-tarjeta-vertical" style={{minWidth:0,maxWidth:'100%',padding:10}}>
                   <summary style={{cursor:'pointer',color:'#f4d36a'}}>
-                    <span style={{display:'inline-flex',gap:12,alignItems:'center',verticalAlign:'middle',maxWidth:'92%'}}>
-                      <AvatarCircular src={foto} letra={j.nombre?.[0]||'J'} alt={j.nombre} tamano={48} colorBorde={j.categoria.includes('♀')?'#f3a6c8':'#8fd3ff'}/>
-                      <span style={{minWidth:0,overflowWrap:'anywhere'}}><strong>{j.nombre}</strong><span style={{display:'block',color:'#fff'}}>{j.dorsal!==''?'Dorsal '+j.dorsal:'Dorsal pendiente'} · {j.posicion||'Posición pendiente'}</span><small>{j.identidadPendiente?'Datos deportivos en revisión':'Ficha del catálogo deportivo'}</small></span>
+                    <span style={{display:'inline-flex',gap:10,alignItems:'center',verticalAlign:'middle',width:'92%',minWidth:0}}>
+                      <AvatarCircular src={foto} letra={j.nombre?.[0]||'J'} alt={j.nombre} tamano={44} colorBorde={categoriaConvocatoria(j.categoria).endsWith('|f')?'#f3a6c8':'#8fd3ff'}/>
+                      <span style={{minWidth:0,flex:1}}><strong title={j.nombre} style={{display:'block',fontSize:'clamp(11px,3.2vw,15px)',color:'#D4AF37',WebkitTextFillColor:'#D4AF37',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',textTransform:'uppercase'}}>{j.nombre}</strong><span style={{display:'block',color:'#fff'}}>{j.dorsal!==''?'Dorsal '+j.dorsal:'Dorsal pendiente'} · {j.posicion||'Posición pendiente'}</span><small>{j.identidadPendiente?'Datos deportivos en revisión':'Ficha del catálogo deportivo'}</small></span>
                     </span>
                   </summary>
                   <div style={{paddingTop:12,color:'#fff'}}>
@@ -15361,17 +15361,17 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               const telJugador = limpiarTelefono(j.telefono || '');
               const edadJugador = normalizarEdad(j.edad || '');
               return (
-                <div key={j.id} className="card ficha-tarjeta-vertical" data-genero-deportivo={String(j.categoria||'').includes('♀')?'femenino':String(j.categoria||'').includes('♂')?'masculino':'sin-genero'} style={{display:'block',minWidth:0,maxWidth:'100%'}} tabIndex={0} role="group" aria-label={"Ficha deportiva de "+j.nombre} aria-keyshortcuts="Enter Space" onKeyDown={e=>{if(e.target===e.currentTarget && (e.key==="Enter"||e.key===" ")){e.preventDefault();abrirFichaDesdeTarjeta(e);}}} onClick={abrirFichaDesdeTarjeta}>
+                <div key={j.id} className="card ficha-tarjeta-vertical" data-genero-deportivo={String(j.categoria||'').includes('♀')?'femenino':String(j.categoria||'').includes('♂')?'masculino':'sin-genero'} style={{display:'block',minWidth:0,maxWidth:'100%',padding:10}} tabIndex={0} role="group" aria-label={"Ficha deportiva de "+j.nombre} aria-keyshortcuts="Enter Space" onKeyDown={e=>{if(e.target===e.currentTarget && (e.key==="Enter"||e.key===" ")){e.preventDefault();abrirFichaDesdeTarjeta(e);}}} onClick={abrirFichaDesdeTarjeta}>
                   <div className="player-row" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,minWidth:0}}>
-                  <div className="player-info">
+                  <div className="player-info" style={{minWidth:0,flex:1,gap:10}}>
                     <div className="player-avatar-col">
-                      <AvatarCircular src={j.foto || fotosPlantillaValenta?.fotos.get(String(j.id))} alt={j.nombre} letra={j.nombre?.[0] || 'J'} tamano={60} colorBorde={String(j.categoria||'').includes('♀')?'#f3a6c8':'#8fd3ff'}/>
+                      <AvatarCircular src={j.foto || fotosPlantillaValenta?.fotos.get(String(j.id))} alt={j.nombre} letra={j.nombre?.[0] || 'J'} tamano={44} colorBorde={String(j.categoria||'').includes('♀')?'#f3a6c8':'#8fd3ff'}/>
                       {String(j.dorsal ?? '').trim().replace(/^#/, '') && String(j.dorsal ?? '').trim().replace(/^#/, '') !== '0' && (
                         <span className="player-dorsal-label">#{String(j.dorsal).trim().replace(/^#/, '')}</span>
                       )}
                     </div>
-                    <div>
-                      <div className="player-name">{j.nombre}</div>
+                    <div style={{minWidth:0,flex:1}}>
+                      <div className="player-name" title={j.nombre} style={{fontSize:'clamp(11px,3.2vw,15px)',color:'#D4AF37',WebkitTextFillColor:'#D4AF37',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',textTransform:'uppercase'}}>{j.nombre}</div>
                       <div className="player-sub">
                         <span className="plantilla-player-category" style={{ fontWeight: 700 }}>
                           <span style={{ color: String(j.categoria || '').includes('♀') ? '#f3a6c8' : String(j.categoria || '').includes('♂') ? '#8fd3ff' : '#ffffff', WebkitTextFillColor: String(j.categoria || '').includes('♀') ? '#f3a6c8' : String(j.categoria || '').includes('♂') ? '#8fd3ff' : '#ffffff' }}>{String(j.categoria || '').replace(/[♂♀]/g, '').trim()}</span>
@@ -15447,7 +15447,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               </section>
             )}
 
-            <div className="plantilla-profile-footer">
+            {!isAdmin && <div className="plantilla-profile-footer">
               <p>Para entrar en una categoría, debes terminar el proceso de registro y completar los datos que faltan en tu perfil.</p>
               <button
                 type="button"
@@ -15458,7 +15458,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               >
                 <User size={15} /> Completar mi perfil
               </button>
-            </div>
+            </div>}
             </>
             )}
           </div>
