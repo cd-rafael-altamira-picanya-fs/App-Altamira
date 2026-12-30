@@ -550,7 +550,6 @@ export default async function handler(req, res) {
 
     // Altamira Comunica: catálogo mínimo, sin contactos ni envío de mensajes.
     if(req.query?.tipo==='comunica-destinatarios'){
-      res.setHeader('Cache-Control','private, no-store');
       if(req.method!=='GET')return res.status(405).json({error:'Método no permitido.'});
       if(process.env.VERCEL_ENV!=='preview'||process.env.VERCEL_GIT_COMMIT_REF!=='pruebas'||!destinoRegistroSeguro(process.env))return res.status(403).json({error:'Consulta reservada a pruebas autorizadas.'});
       const actor=await authorizeAttendance(req,auth);
