@@ -206,13 +206,13 @@ export default function EditorComunicado(){
  return <section aria-label="Altamira Comunica" style={{background:'#10264B',color:'white',padding:16,borderRadius:16,display:'grid',gap:12,minWidth:0,overflowWrap:'anywhere'}}>
  <div style={{display:'flex',alignItems:'center',gap:12}}><EscudoOficial equipo="C.D. Rafael Altamira Picanya FS" escudoOficial="/escudo.png" size={64}/><h2 style={{color:'#E4BD61',margin:0}}>Altamira Comunica</h2></div>
  <p>Centro de comunicación corporativa · Preparación local</p>
- <label>Plantilla<select style={estilo} value={tipo} onChange={e=>seleccionar(e.target.value)}>{PLANTILLAS.map(p=><option key={p.id} value={p.id}>{p.titulo}</option>)}</select></label>
+ <label>Plantilla<select disabled={enviando} style={estilo} value={tipo} onChange={e=>seleccionar(e.target.value)}>{PLANTILLAS.map(p=><option key={p.id} value={p.id}>{p.titulo}</option>)}</select></label>
  {confirmarCambio&&<div role="group" aria-label="Confirmar cambio de plantilla"><p>El cambio sustituye el asunto y el mensaje actuales.</p><button type="button" style={estilo} onClick={()=>{aplicarPlantilla(pendiente);setConfirmarCambio(false);setPendiente('');}}>Cambiar plantilla</button><button type="button" style={estilo} onClick={()=>{setConfirmarCambio(false);setPendiente('');}}>Cancelar cambio</button></div>}
- <label>Temporada (opcional)<input style={estilo} value={temporada} maxLength={30} onChange={e=>setTemporada(e.target.value)} placeholder="2026/27"/></label>
+ <label>Temporada (opcional)<input disabled={enviando} style={estilo} value={temporada} maxLength={30} onChange={e=>setTemporada(e.target.value)} placeholder="2026/27"/></label>
  <label><input type="checkbox" checked={incluirEnlace} onChange={e=>setIncluirEnlace(e.target.checked)}/> Incluir enlace oficial de la app</label>
- <label>Asunto<input style={estilo} value={asunto} maxLength={150} onChange={e=>setAsunto(e.target.value)}/></label>
- <label>Saludo<input style={estilo} value={saludo} maxLength={200} onChange={e=>setSaludo(e.target.value)}/></label>
- <label>Mensaje<textarea style={estilo} rows={6} value={mensaje} maxLength={10000} onChange={e=>setMensaje(e.target.value)}/></label>
+ <label>Asunto<input disabled={enviando} style={estilo} value={asunto} maxLength={150} onChange={e=>setAsunto(e.target.value)}/></label>
+ <label>Saludo<input disabled={enviando} style={estilo} value={saludo} maxLength={200} onChange={e=>setSaludo(e.target.value)}/></label>
+ <label>Mensaje<textarea disabled={enviando} style={estilo} rows={6} value={mensaje} maxLength={10000} onChange={e=>setMensaje(e.target.value)}/></label>
  <small>{asunto.length}/150 caracteres de asunto · {mensaje.length}/10000 caracteres de mensaje</small>
  <p>Remitente previsto: {comunicado.remitente}</p>
  <button type="button" style={estilo} disabled={carga==='cargando'||validando||enviando} onClick={cargarCatalogo}>{carga==='cargando'?'Consultando plantilla…':carga==='ok'?'Actualizar destinatarios':'Cargar destinatarios del club'}</button>
