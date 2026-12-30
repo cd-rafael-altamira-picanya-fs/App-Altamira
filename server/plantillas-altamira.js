@@ -105,7 +105,7 @@ export function consolidarPlantillasAltamira({fichas=[],lotes={},partidos=[],cat
 // Las actas ya archivadas en Altamira y los lotes del club son las únicas fuentes.
 // Caché en memoria acotada para evitar volver a leer todas las actas por cada sesión.
 const cache=new WeakMap();
-const TTL=60*60*1000;
+const TTL=5*60*1000;
 async function leerActas(db){
  const previo=cache.get(db);
  if(previo&&Date.now()-previo.at<TTL)return previo.promise;
@@ -113,7 +113,7 @@ async function leerActas(db){
   const col=db.collection('partidos');
   if(typeof col.where!=='function')throw Error('Archivo de actas no disponible');
   const s=await col.where('estado','in',['jugado','jugados']).limit(201).get();
-  return {partidos:s.docs.slice(0,200).map(d=>d.data()),estado:s.size>200?'parcial':'consultado'};
+  return {partidos:s.docs.slice(0,200).map(d=>d.data()),estado:s.size>200?'parcial':'consultado',consultadoEn:new Date().toISOString()};
  })();
  cache.set(db,{at:Date.now(),promise});
  try{return await promise}catch(e){cache.delete(db);throw e}
@@ -132,6 +132,6 @@ export async function leerCatalogoPlantillas(db,fichas,categoria=null,env=proces
   const completas=filas.filter(j=>dorsalCanonico(j.dorsal)!==''&&posicionCanonica(j.posicion)&&!j.identidadPendiente&&!j.posicionEnRevision&&nom(j.nombre).split(' ').length>=2);
   return {categoria:CATS[g],fichas:filas.length,catalogo:filas.filter(j=>j.soloCatalogo).length,datosCompletos:completas.length,pendientes:filas.length-completas.length,lote:estadoLotes[g],actas:archivo.estado};
  });
- return {plantilla,cobertura:{categorias,actas:archivo.estado}};
+ return {plantilla,cobertura:{categorias,actas:archivo.estado,consultadoEn:archivo.consultadoEn||null}};
 
 }

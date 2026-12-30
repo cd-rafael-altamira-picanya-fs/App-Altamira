@@ -31,8 +31,9 @@ import { solicitudMutacionPermitida, protegerRespuestaApi, codigoErrorSeguro } f
 import { prepararEscrituraAviso, guardarAvisoSeguro } from '../server/escrituras-avisos-club.js';
 import { leerFichasClub } from '../server/lecturas-fichas-club.js';
 import { leerPerfilesRegistroPropios } from '../server/perfiles-registro-propios.js';
+import { leerEspacioJugador } from '../server/espacio-jugador-confirmado.js';
 import { permitirRutaClubEnPiloto } from '../server/acceso-registro-pendiente.js';
-import { prevalidarInscripcionInterna, confirmarInscripcionInterna } from '../server/prevalidacion-plantilla.js';
+import { prevalidarInscripcionInterna, confirmarInscripcionInterna, emitirInvitacionAlta } from '../server/prevalidacion-plantilla.js';
 import { leerEstadoAlta, listarAltasPendientes } from '../server/estado-alta-registro.js';
 import { entornoPreparacionReal, verificarPreparacionReal } from '../server/preparacion-registro-real.js';
 import { prepararEdicionFicha, guardarEdicionFicha } from '../server/edicion-ficha-personal.js';
@@ -386,6 +387,25 @@ export default async function handler(req, res) {
       if(resultado.estado==='denegada')return res.status(403).json({error:'Ficha no autorizada.'});
       if(resultado.estado==='datos-invalidos')return res.status(400).json({error:'Datos deportivos no válidos.'});
       return res.status(200).json({ok:true,estado:resultado.estado});
+    }
+
+    if(req.method==='POST'&&req.body?.action==='emitir-invitacion-alta'){
+      if(destinoRegistroSeguro(process.env)?.modo!=='real-autorizado')return res.status(403).json({error:'Registro no habilitado.'});
+      const seguro=serviciosRegistroSeguro(process.env,{getApps,initializeApp,cert,getAuth,getFirestore});
+      const user=await authorizeAttendance(req,seguro.auth,true);
+      if(user.error||user.management?.profileId!=='directiva')return res.status(403).json({error:'Solo Directiva.'});
+      const r=await emitirInvitacionAlta(seguro.db,user,req.body,()=>FieldValue.serverTimestamp());
+      return r.estado==='emitida'?res.status(200).json({ok:true,...r}):res.status(403).json({error:'No se pudo emitir el código.'});
+    }
+    if(req.method==='GET'&&req.query?.tipo==='mi-espacio-confirmado'){
+      if(!destinoRegistroSeguro(process.env))return res.status(403).json({error:'Registro no habilitado.'});
+      const bearer=String(req.headers.authorization||'');
+      if(!bearer.startsWith('Bearer '))return res.status(401).json({error:'Sesión requerida.'});
+      const seguro=serviciosRegistroSeguro(process.env,{getApps,initializeApp,cert,getAuth,getFirestore});
+      let identity;
+      try{identity=await seguro.auth.verifyIdToken(bearer.slice(7),true);}catch{return res.status(401).json({error:'Sesión inválida.'});}
+      const r=await leerEspacioJugador(seguro.db,identity,req.query?.perfilId,req.query?.seccion);
+      return r.error?res.status(403).json({error:'Consulta no autorizada.'}):res.status(200).json({ok:true,...r});
     }
 
     // El portal permite consultar exclusivamente la plantilla del equipo del
