@@ -4,6 +4,7 @@ on:
     branches: [pruebas]
     paths:
       - 'server/comunica-*.js'
+      - 'src/altamira-comunica/**'
       - 'tests/altamira-comunica-*.test.mjs'
       - 'api/historial-jugadores.js'
       - 'server/proteccion-api.js'
