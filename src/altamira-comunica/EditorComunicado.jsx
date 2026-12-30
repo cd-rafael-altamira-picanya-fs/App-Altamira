@@ -168,6 +168,7 @@ export default function EditorComunicado(){
  const [resultadoEnvio,setResultadoEnvio]=useState(null);
  const [enviando,setEnviando]=useState(false);
  const bloqueoEnvio=useRef(false);
+ useEffect(()=>{if(!permisoEnvio)return;const timer=setTimeout(()=>{setPermisoEnvio(null);setEstado('La autorización de envío ha caducado. Confirma de nuevo.');},Math.max(0,permisoEnvio.venceEn-Date.now()));return ()=>clearTimeout(timer);},[permisoEnvio]);
  useEffect(()=>{setPermisoEnvio(null);},[huellaPreparacion,uidCatalogo,preparacionConfirmada]);
  const solicitarEnvio=async(operacion)=>{
    if(bloqueoEnvio.current||!preparacionConfirmada||resultadoEnvio?.incierto)return;
