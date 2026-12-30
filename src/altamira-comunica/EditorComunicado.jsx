@@ -168,7 +168,15 @@ export default function EditorComunicado(){
  const [resultadoEnvio,setResultadoEnvio]=useState(null);
  const [enviando,setEnviando]=useState(false);
  const bloqueoEnvio=useRef(false);
- useEffect(()=>{setResultadoEnvio(null);setPermisoEnvio(null);setBorrador(null);},[uidCatalogo]);
+ const uidSesionEnvio=useRef(auth.currentUser?.uid??null);
+ useEffect(()=>auth.onAuthStateChanged(usuario=>{
+   const uid=usuario?.uid??null;
+   if(uid===uidSesionEnvio.current)return;
+   uidSesionEnvio.current=uid;
+   setResultadoEnvio(null);
+   setPermisoEnvio(null);
+   setBorrador(null);
+ }),[]);
  const huellaActual=useRef(huellaPreparacion);huellaActual.current=huellaPreparacion;
  useEffect(()=>{if(!permisoEnvio)return;const timer=setTimeout(()=>{setPermisoEnvio(null);setEstado('La autorización de envío ha caducado. Confirma de nuevo.');},Math.max(0,permisoEnvio.venceEn-Date.now()));return ()=>clearTimeout(timer);},[permisoEnvio]);
  useEffect(()=>{setPermisoEnvio(null);},[huellaPreparacion,uidCatalogo,preparacionConfirmada]);
