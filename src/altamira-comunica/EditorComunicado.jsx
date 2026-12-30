@@ -119,7 +119,9 @@ export default function EditorComunicado(){
      }
      if(datos.preparacionDisponible!==true)throw Error('Sin destinatarios válidos');
      if(auth.currentUser?.uid!==usuario.uid)throw Error('Sesión modificada');
-     setValidacionServidor({huella,estado:'ok'});setConfirmacion(huella);
+     const ensayo=datos.ensayo;
+     if(ensayo?.modo!=='simulacion'||ensayo.enviosRealizados!==0||ensayo.mensajesPrevistos!==recuento.correosUnicos||ensayo.fichasCubiertas!==recuento.conCorreo)throw Error('Simulación incoherente');
+     setValidacionServidor({huella,estado:'ok',ensayo:{mensajesPrevistos:ensayo.mensajesPrevistos,fichasCubiertas:ensayo.fichasCubiertas,enviosRealizados:0}});setConfirmacion(huella);
    }catch{if(consultaActiva.current===controlador)setValidacionServidor({huella,estado:'error'});}
    finally{clearTimeout(limite);if(consultaActiva.current===controlador){consultaActiva.current=null;setValidando(false);}else if(!consultaActiva.current){setValidando(false);}}
  };
@@ -149,12 +151,12 @@ export default function EditorComunicado(){
  <h3 style={{color:'#E4BD61'}}>Preparar comunicado</h3>
  <p>Destino: {destino}</p>
  {recuentoValido&&<p>{recuento.correosUnicos} correos únicos previstos · {recuento.duplicados} duplicados detectados · {sinCorreo} fichas sin correo válido</p>}
- <button type="button" style={estilo} disabled={!preparacionValida||preparacionConfirmada||validando} onClick={confirmarPreparacion}>{validando?'Validando destinatarios…':'Confirmar preparación'}</button>
- {preparacionConfirmada&&<><p role="status">Preparación validada por el servidor durante un máximo de dos minutos. No se ha enviado ningún correo.</p><button type="button" style={estilo} onClick={()=>{setConfirmacion(null);setValidacionServidor(null);}}>Cancelar confirmación</button></>}
+ <button type="button" style={estilo} disabled={!preparacionValida||preparacionConfirmada||validando} onClick={confirmarPreparacion}>{validando?'Validando destinatarios…':'Simular entrega'}</button>
+ {preparacionConfirmada&&<><p role="status">Simulación de entrega validada durante un máximo de dos minutos.</p><div aria-label="Resultado de la simulación"><p>Mensajes previstos: {validacionServidor.ensayo?.mensajesPrevistos}</p><p>Fichas cubiertas: {validacionServidor.ensayo?.fichasCubiertas}</p><p>Correos enviados: 0</p></div><button type="button" style={estilo} onClick={()=>{setConfirmacion(null);setValidacionServidor(null);}}>Cancelar confirmación</button></>}
  {confirmacion&&!preparacionConfirmada&&<p role="status">La preparación ha cambiado. Confirma de nuevo antes de continuar.</p>}
  {validacionServidor?.huella===huellaPreparacion&&validacionServidor.estado==='cambio'&&<p role="alert">Los destinatarios han cambiado. Actualiza el catálogo y vuelve a confirmar.</p>}
  {validacionServidor?.huella===huellaPreparacion&&validacionServidor.estado==='error'&&<p role="alert">No se pudo validar la preparación. Comprueba la sesión y reintenta.</p>}
- <small>La validación comprueba los recuentos actuales, no autoriza el envío. El servidor deberá resolver de nuevo los destinatarios antes de enviar.</small>
+ <small>La simulación comprueba los recuentos actuales sin contactar con Gmail y no autoriza el envío. El servidor deberá resolver de nuevo los destinatarios antes de enviar.</small>
  </div>
  <h3 style={{color:'#E4BD61'}}>Vista previa</h3>
  <p>Asunto: {asunto}</p>
