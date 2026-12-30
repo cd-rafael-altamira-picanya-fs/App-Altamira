@@ -22,7 +22,7 @@ import {CONMEMORACIONES} from '../src/conmemoraciones.js';
 import {esMedallaAutomatica,esMedallaDeTrayectoria,claveMedallaPeriodo,hitosAutomaticosActas,hitosAutomaticosAsistencia} from '../src/medallas-automaticas.js';
 import {partidosParaPremios,candidatosActa,nombreUnicoActas,nombreCompletoActas,separarNombresDorsal,dorsalExactoEnActa} from '../server/actas-premios-ffcv.js';
 import {resolverIdentidadJugador} from '../src/identidad-jugador.js';
-import { proyectoAltaPruebas, prepararAltaJugador, guardarAltaJugador } from '../server/alta-jugador.js';
+import { proyectoAltaPruebas, destinoRegistroSeguro, serviciosRegistroSeguro, prepararAltaJugador, guardarAltaJugador } from '../server/alta-jugador.js';
 import { COLECCION_TECNICA, entornoTecnicoPruebas, claveArchivoTecnico, proyectarArchivoTecnico, actualizarArchivoTecnico, codificarArchivoTecnico } from '../server/trabajo-tecnico.js';
 import { COLECCION_FOTOS, LOTE_VALENTA, prepararLoteValenta, esValenta, fotoUnicaValenta, registrosFotosValenta, grupoFotos, loteFotos, fotosGoleadoresPrivadas } from '../server/fotos-valenta.js';
 import { fotoAlbumValida, MAX_FOTOS_ALBUM } from '../server/album-fotos.js';
@@ -74,7 +74,7 @@ const ROLES = {
 function services() {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
   if (!raw) throw new Error('Falta FIREBASE_SERVICE_ACCOUNT.');
-  const app = getApps()[0] || initializeApp({ credential: cert(JSON.parse(raw)) });
+  const app = getApps().find(a=>a.name==='[DEFAULT]') || initializeApp({ credential: cert(JSON.parse(raw)) });
   return { auth: getAuth(app), db: getFirestore(app) };
 }
 
@@ -296,9 +296,25 @@ export default async function handler(req, res) {
   res.setHeader('Referrer-Policy', 'no-referrer');
   try {
     if (req.method === 'GET' && req.query?.tipo === 'alta-jugador-disponibilidad') {
-      const proyecto=proyectoAltaPruebas(process.env);
-      return res.status(200).json({disponible:Boolean(proyecto),proyecto:proyecto||null});
+      const destino=destinoRegistroSeguro(process.env);
+      return res.status(200).json({disponible:Boolean(destino),proyecto:destino?.proyecto||null,modo:destino?.modo||null});
     }
+    if (req.method === 'POST' && req.body?.action === 'registrar-ficha-jugador') {
+      // La cuenta Firebase acredita el UID y el correo; no se aceptan roles,
+      // dorsales, categorías, vínculos o permisos enviados por el cliente.
+      if(!destinoRegistroSeguro(process.env))return res.status(403).json({error:'El registro seguro no está habilitado en este entorno. No se ha modificado ninguna ficha.'});
+      const token=String(req.headers.authorization||'').replace(/^Bearer /,'');
+      if(!token||!String(req.headers.authorization||'').startsWith('Bearer '))return res.status(401).json({error:'Inicia sesión con tu cuenta.'});
+      const {auth,db}=serviciosRegistroSeguro(process.env,{getApps,initializeApp,cert,getAuth,getFirestore});
+      let identity;
+      try{identity=await auth.verifyIdToken(token,true);}catch{return res.status(401).json({error:'No se pudo verificar tu sesión. Vuelve a iniciar sesión.'});}
+      const alta=prepararAltaJugador(identity,req.body);
+      if(alta.error)return res.status(alta.error==='identidad'?403:400).json({error:alta.error==='identidad'?'Cuenta individual no autorizada.':'Comprueba el nombre, teléfono y fecha de nacimiento.'});
+      const resultado=await guardarAltaJugador(db,alta,()=>FieldValue.serverTimestamp());
+      if(resultado.error)return res.status(409).json({error:resultado.error==='verificar'?'Confirma primero tu correo electrónico.':resultado.error==='conflicto_fecha'?'Ya existe una fecha distinta en esta ficha. La Directiva debe revisar la corrección.':resultado.error==='limite'?'Esta cuenta ha alcanzado el límite de 20 fichas. Contacta con Directiva.':'No se puede asociar esta ficha de forma inequívoca. Contacta con Directiva.'});
+      return res.status(200).json({ok:true,id:resultado.id,existente:resultado.existente});
+    }
+
     const { auth, db } = services();
     if (req.method === 'POST' && req.body?.action === 'visita-global') {
       if (!proyectoAltaPruebas(process.env)) return res.status(403).json({error:'Entorno no aislado'});
@@ -321,21 +337,6 @@ export default async function handler(req, res) {
       return res.status(200).json({total});
     }
 
-
-    if (req.method === 'POST' && req.body?.action === 'registrar-ficha-jugador') {
-      // La cuenta Firebase acredita el UID y el correo; no se aceptan roles,
-      // dorsales, categorías, vínculos o permisos enviados por el cliente.
-      if(!proyectoAltaPruebas(process.env))return res.status(403).json({error:'El registro requiere el Firebase aislado de pruebas. No se ha modificado ninguna ficha.'});
-      const token=String(req.headers.authorization||'').replace(/^Bearer /,'');
-      if(!token||!String(req.headers.authorization||'').startsWith('Bearer '))return res.status(401).json({error:'Inicia sesión con tu cuenta.'});
-      let identity;
-      try{identity=await auth.verifyIdToken(token,true);}catch{return res.status(401).json({error:'No se pudo verificar tu sesión. Vuelve a iniciar sesión.'});}
-      const alta=prepararAltaJugador(identity,req.body);
-      if(alta.error)return res.status(alta.error==='identidad'?403:400).json({error:alta.error==='identidad'?'Cuenta individual no autorizada.':'Comprueba el nombre, teléfono y fecha de nacimiento.'});
-      const resultado=await guardarAltaJugador(db,alta,()=>FieldValue.serverTimestamp());
-      if(resultado.error)return res.status(409).json({error:resultado.error==='verificar'?'Confirma primero tu correo electrónico.':resultado.error==='conflicto_fecha'?'Ya existe una fecha distinta en esta ficha. La Directiva debe revisar la corrección.':resultado.error==='limite'?'Esta cuenta ha alcanzado el límite de 20 fichas. Contacta con Directiva.':'No se puede asociar esta ficha de forma inequívoca. Contacta con Directiva.'});
-      return res.status(200).json({ok:true,id:resultado.id,existente:resultado.existente});
-    }
 
     if (req.method === 'GET' && req.query?.tipo === 'mis-perfiles') {
       const bearer = String(req.headers.authorization || '');

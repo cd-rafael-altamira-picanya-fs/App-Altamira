@@ -11,6 +11,36 @@ export function proyectoAltaPruebas(env){
   return service.project_id===config.projectId&&(!env.ALTAMIRA_FIREBASE_PRODUCCION_PROJECT_ID||env.ALTAMIRA_FIREBASE_PRODUCCION_PROJECT_ID===env.VITE_ALTAMIRA_FIREBASE_PRODUCCION_PROJECT_ID)?config.projectId:null;
  }catch{return null;}
 }
+
+// El piloto del proyecto histórico se prepara sin activarlo. Requiere dos
+// interruptores coherentes (servidor y compilación web) y solo la rama pruebas.
+// No reutilizar esta autorización para avisos, gestión u otras escrituras.
+export function destinoRegistroSeguro(env){
+ const aislado=proyectoAltaPruebas(env);
+ if(aislado)return {proyecto:aislado,modo:'aislado'};
+ if(env.VERCEL_ENV!=='preview'||env.VERCEL_GIT_COMMIT_REF!=='pruebas'||env.ALTAMIRA_REGISTRO_REAL_HABILITADO!=='true'||env.VITE_ALTAMIRA_REGISTRO_REAL_HABILITADO!=='true'||env.VITE_ALTAMIRA_FIREBASE_AISLADO==='true')return null;
+ const proyecto='cd-rafael-altamira-picanya-fs';
+ if(env.VITE_FIREBASE_PROJECT_ID!==proyecto||env.VITE_FIREBASE_AUTH_DOMAIN!==proyecto+'.firebaseapp.com'||env.VITE_ALTAMIRA_FIREBASE_PRODUCCION_PROJECT_ID!==proyecto||env.ALTAMIRA_FIREBASE_PRODUCCION_PROJECT_ID!==proyecto)return null;
+ try{
+  const c=JSON.parse(env.FIREBASE_SERVICE_ACCOUNT||'{}');
+  if(c.project_id!==proyecto||typeof c.client_email!=='string'||!c.client_email.endsWith('@'+proyecto+'.iam.gserviceaccount.com')||typeof c.private_key!=='string'||!c.private_key.includes('BEGIN PRIVATE KEY'))return null;
+ }catch{return null;}
+ return {proyecto,modo:'real-autorizado'};
+}
+
+// Se fija el proyecto al inicializar Admin, sin reutilizar una app con
+// nombre o destino distintos. Las funciones inyectadas permiten probar sin red.
+export function serviciosRegistroSeguro(env,sdk){
+ const destino=destinoRegistroSeguro(env);
+ if(!destino)throw new Error('Registro no habilitado.');
+ const cuenta=JSON.parse(env.FIREBASE_SERVICE_ACCOUNT||'{}');
+ if(cuenta.project_id!==destino.proyecto)throw new Error('Proyecto de registro incoherente.');
+ const nombre='altamira-registro-'+destino.proyecto;
+ const app=sdk.getApps().find(a=>a.name===nombre)||sdk.initializeApp({credential:sdk.cert(cuenta),projectId:destino.proyecto},nombre);
+ if(app.name!==nombre||app.options?.projectId!==destino.proyecto)throw new Error('Instancia de registro incoherente.');
+ return {destino,auth:sdk.getAuth(app),db:sdk.getFirestore(app)};
+}
+
 const correoNormal=v=>String(v||'').trim().toLowerCase();
 const nombreNormal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+/g,' ').toLowerCase();
 export function prepararAltaJugador(identity,body,ahora=new Date()){
