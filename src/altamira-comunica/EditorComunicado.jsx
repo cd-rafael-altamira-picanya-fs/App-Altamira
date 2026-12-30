@@ -168,6 +168,7 @@ export default function EditorComunicado(){
  const [resultadoEnvio,setResultadoEnvio]=useState(null);
  const [enviando,setEnviando]=useState(false);
  const bloqueoEnvio=useRef(false);
+ const huellaActual=useRef(huellaPreparacion);huellaActual.current=huellaPreparacion;
  useEffect(()=>{if(!permisoEnvio)return;const timer=setTimeout(()=>{setPermisoEnvio(null);setEstado('La autorización de envío ha caducado. Confirma de nuevo.');},Math.max(0,permisoEnvio.venceEn-Date.now()));return ()=>clearTimeout(timer);},[permisoEnvio]);
  useEffect(()=>{setPermisoEnvio(null);},[huellaPreparacion,uidCatalogo,preparacionConfirmada]);
  const solicitarEnvio=async(operacion)=>{
@@ -185,6 +186,7 @@ export default function EditorComunicado(){
      if(auth.currentUser?.uid!==usuario.uid)throw Error('Sesión modificada');
      if(!r.ok||d.ok!==true)throw Error('Operación no disponible');
      if(operacion==='confirmar'){
+       if(huellaActual.current!==huella)throw Error('Preparación modificada');
        if(typeof d.confirmacion!=='string'||!Number.isFinite(d.venceEn)||d.venceEn<=Date.now()||!['fichas','conCorreo','sinCorreo','correosUnicos','duplicados'].every(k=>d.recuento?.[k]===recuento[k]))throw Error('Confirmación incoherente');
        setPermisoEnvio({huella,confirmacion:d.confirmacion,venceEn:d.venceEn});
      }else{
