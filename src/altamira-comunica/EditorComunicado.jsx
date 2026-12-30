@@ -20,6 +20,7 @@ export default function EditorComunicado(){
  const guardarBorrador=()=>{setBorrador({tipo,saludo,mensaje,asunto,alcance,categoria,destinatario});setEstado('Borrador guardado en esta sesión.');};
  const recuperarBorrador=()=>{if(!borrador)return;setTipo(borrador.tipo);setSaludo(borrador.saludo);setMensaje(borrador.mensaje);setAsunto(borrador.asunto);setAlcance(borrador.alcance);setCategoria(borrador.categoria);setDestinatario(borrador.destinatario);setEstado('Borrador recuperado.');};
  const valido=Boolean(asunto.trim()&&mensaje.trim()&&(alcance!=='individual'||destinatario.trim()));
+ const descargar=()=>{if(!valido)return;const blob=new Blob([comunicado.html],{type:'text/html;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='altamira-comunicado.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setEstado('Comunicado preparado para descarga. No se ha enviado.');};
  const estilo={width:'100%',boxSizing:'border-box',padding:12,border:'1px solid #D4AF37',borderRadius:8,background:'#10264B',color:'white',fontSize:16};
  return <section aria-label="Altamira Comunica" style={{background:'#10264B',color:'white',padding:16,borderRadius:16,display:'grid',gap:12}}>
  <div style={{display:'flex',alignItems:'center',gap:12}}><EscudoOficial equipo="C.D. Rafael Altamira Picanya FS" escudoOficial="/escudo.png" size={64}/><h2 style={{color:'#E4BD61',margin:0}}>Altamira Comunica</h2></div>
@@ -42,6 +43,7 @@ export default function EditorComunicado(){
  <small>Los borradores no se guardan en Firebase ni en el dispositivo y se pierden al cerrar la sesión.</small>
  {!valido&&<p role="status">Completa el asunto, mensaje y referencia individual si corresponde.</p>}
  <button type="button" disabled={!valido} style={{...estilo,cursor:'pointer'}} onClick={copiar}>Copiar comunicado</button>
+ <button type="button" disabled={!valido} style={estilo} onClick={descargar}>Descargar comunicado HTML</button>
  <p role="status">{estado}</p>
  <details><summary>Conexión de correo del club</summary><p>Se utilizará la autorización Gmail existente. El envío permanece desactivado hasta verificar permisos y destinatarios.</p></details>
  <small>La selección es preliminar. No se resuelven direcciones ni se realizan envíos.</small>
