@@ -1,0 +1,26 @@
+name: Altamira Comunica - pruebas aisladas
+on:
+  push:
+    branches: [pruebas]
+    paths:
+      - 'server/comunica-*.js'
+      - 'tests/altamira-comunica-*.test.mjs'
+      - 'api/historial-jugadores.js'
+      - 'server/proteccion-api.js'
+      - 'package.json'
+      - '.github/workflows/comunica-pruebas.yml'
+permissions:
+  contents: read
+concurrency:
+  group: comunica-pruebas
+  cancel-in-progress: true
+jobs:
+  comunica:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run test:comunica
