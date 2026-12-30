@@ -32,7 +32,7 @@ import { prepararEscrituraAviso, guardarAvisoSeguro } from '../server/escrituras
 import { leerFichasClub } from '../server/lecturas-fichas-club.js';
 import { leerPerfilesRegistroPropios } from '../server/perfiles-registro-propios.js';
 import { permitirRutaClubEnPiloto } from '../server/acceso-registro-pendiente.js';
-import { prevalidarInscripcionInterna } from '../server/prevalidacion-plantilla.js';
+import { prevalidarInscripcionInterna, confirmarInscripcionInterna } from '../server/prevalidacion-plantilla.js';
 import { leerEstadoAlta, listarAltasPendientes } from '../server/estado-alta-registro.js';
 import { entornoPreparacionReal, verificarPreparacionReal } from '../server/preparacion-registro-real.js';
 import { prepararEdicionFicha, guardarEdicionFicha } from '../server/edicion-ficha-personal.js';
@@ -372,6 +372,38 @@ export default async function handler(req, res) {
       if(resultado.estado==='denegada')return res.status(403).json({error:'Ficha no autorizada.'});
       if(resultado.estado==='datos-invalidos')return res.status(400).json({error:'Datos deportivos no válidos.'});
       return res.status(200).json({ok:true,estado:resultado.estado});
+    }
+
+    // Alta interna: únicamente en el piloto autorizado y con vínculo previo acreditado.
+    if(req.method==='POST'&&req.body?.action==='confirmar-inscripcion-interna'){
+      if(!destinoRegistroSeguro(process.env))return res.status(403).json({error:'Registro no habilitado.'});
+      const bearer=String(req.headers.authorization||'');
+      if(!bearer.startsWith('Bearer '))return res.status(401).json({error:'Sesión requerida.'});
+      const seguro=serviciosRegistroSeguro(process.env,{getApps,initializeApp,cert,getAuth,getFirestore});
+      let identity;
+      try{identity=await seguro.auth.verifyIdToken(bearer.slice(7),true);}catch{return res.status(401).json({error:'Sesión inválida.'});}
+      const resultado=await confirmarInscripcionInterna(seguro.db,identity,req.body,()=>FieldValue.serverTimestamp());
+      if(resultado.estado==='denegada')return res.status(403).json({error:'Ficha no autorizada.'});
+      if(resultado.estado==='datos-invalidos')return res.status(400).json({error:'Datos deportivos no válidos.'});
+      return res.status(200).json({ok:true,estado:resultado.estado});
+    }
+
+    // El portal permite consultar exclusivamente la plantilla del equipo del
+    // perfil confirmado, sin abrir todavía el resto de rutas históricas.
+    if(req.method==='GET'&&req.query?.tipo==='mi-plantilla-confirmada'){
+      if(!destinoRegistroSeguro(process.env))return res.status(403).json({error:'Registro no habilitado.'});
+      const bearer=String(req.headers.authorization||'');
+      if(!bearer.startsWith('Bearer '))return res.status(401).json({error:'Sesión requerida.'});
+      const seguro=serviciosRegistroSeguro(process.env,{getApps,initializeApp,cert,getAuth,getFirestore});
+      let identity;
+      try{identity=await seguro.auth.verifyIdToken(bearer.slice(7),true);}catch{return res.status(401).json({error:'Sesión inválida.'});}
+      const estado=await leerEstadoAlta(seguro.db,identity,req.query?.perfilId);
+      if(estado.error||estado.estado!=='confirmada')return res.status(403).json({error:'Ficha no autorizada.'});
+      const resultado=await leerFichasClub(seguro.db,{uid:identity.uid},req.query.perfilId);
+      if(resultado.estado!=='ok'||resultado.alcance!=='equipo')return res.status(403).json({error:'Equipo no autorizado.'});
+      const categoria=categoriaConvocatoria(estado.categoria);
+      const plantilla=resultado.plantilla.filter(j=>categoriaConvocatoria(j.categoria)===categoria).map(j=>({id:j.id,nombre:j.nombre,dorsal:j.dorsal,posicion:j.posicion,identidadPendiente:Boolean(j.identidadPendiente||j.posicionEnRevision)}));
+      return res.status(200).json({ok:true,plantilla,categoria:estado.categoria});
     }
 
     // En el piloto real, las cuentas recién creadas solo tienen acceso a

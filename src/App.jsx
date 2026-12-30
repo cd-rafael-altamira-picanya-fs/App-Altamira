@@ -6476,9 +6476,10 @@ function HorariosEntrenamientosUnificados() {
 
 function PortalAltaReal({perfil,onSalir}){
   const [estado,setEstado]=useState(null),[error,setError]=useState(''),[revision,setRevision]=useState(0);
-  const [categoria,setCategoria]=useState(''),[dorsal,setDorsal]=useState(''),[posicion,setPosicion]=useState(''),[resultadoPre,setResultadoPre]=useState(''),[comprobando,setComprobando]=useState(false);
+  const [categoria,setCategoria]=useState(''),[dorsal,setDorsal]=useState(''),[posicion,setPosicion]=useState(''),[resultadoPre,setResultadoPre]=useState(''),[comprobando,setComprobando]=useState(false),[prevalidada,setPrevalidada]=useState(false);
+  const [equipo,setEquipo]=useState(null),[cargandoEquipo,setCargandoEquipo]=useState(false),[errorEquipo,setErrorEquipo]=useState('');
   useEffect(()=>{
-    let vigente=true;setEstado(null);setError('');
+    let vigente=true;setEstado(null);setError('');setEquipo(null);setErrorEquipo('');setPrevalidada(false);
     const usuario=auth.currentUser;
     if(!usuario?.emailVerified||usuario.uid!==perfil.authUid){setError('Vuelve a iniciar sesión con tu cuenta.');return;}
     (async()=>{try{
@@ -6489,33 +6490,49 @@ function PortalAltaReal({perfil,onSalir}){
     }catch(e){if(vigente)setError(e.message||'No se pudo consultar la ficha.');}})();
     return()=>{vigente=false;};
   },[perfil.id,perfil.authUid,revision]);
-  const prevalidar=async e=>{
+  const prevalidar=async (e,confirmar=false)=>{
     e.preventDefault();if(comprobando||!categoria||!dorsal||!posicion)return;
     const usuario=auth.currentUser;if(!usuario?.emailVerified||usuario.uid!==perfil.authUid)return;
-    setComprobando(true);setResultadoPre('');
+    setComprobando(true);setResultadoPre('');setPrevalidada(false);
     try{
-      const res=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await usuario.getIdToken()},body:JSON.stringify({action:'prevalidar-inscripcion-interna',perfilId:perfil.id,categoria,dorsal,posicion})});
+      const res=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await usuario.getIdToken()},body:JSON.stringify({action:confirmar?'confirmar-inscripcion-interna':'prevalidar-inscripcion-interna',perfilId:perfil.id,categoria,dorsal,posicion})});
       const data=await res.json();
       if(auth.currentUser?.uid!==usuario.uid)return;
       if(!res.ok||data.ok!==true)throw Error('No se pudo completar la comprobación.');
-      setResultadoPre(data.estado==='datos-coinciden'?'Los datos deportivos coinciden. El acceso aún no se ha habilitado.':'No se ha podido confirmar tu ficha con los registros internos disponibles. Revisa los datos.');
+      if(data.estado==='confirmada'){setRevision(r=>r+1);return;}
+      setPrevalidada(data.estado==='datos-coinciden');
+      setResultadoPre(data.estado==='datos-coinciden'?'Los datos deportivos coinciden. Confirma la vinculación a tu ficha.':'No se ha podido confirmar tu ficha con los registros internos disponibles. Revisa los datos.');
     }catch{if(auth.currentUser?.uid===usuario.uid)setResultadoPre('No se pudo completar la comprobación. Inténtalo más tarde.');}
     finally{setComprobando(false);}
+  };
+  const consultarEquipo=async()=>{
+    if(cargandoEquipo)return;
+    const usuario=auth.currentUser;if(!usuario?.emailVerified||usuario.uid!==perfil.authUid||estado?.estado!=='confirmada')return;
+    setCargandoEquipo(true);setErrorEquipo('');
+    try{
+      const res=await fetch('/api/historial-jugadores?tipo=mi-plantilla-confirmada&perfilId='+encodeURIComponent(perfil.id),{headers:{Authorization:'Bearer '+await usuario.getIdToken()},cache:'no-store'});
+      const data=await res.json();
+      if(!res.ok||data.ok!==true||!Array.isArray(data.plantilla))throw Error('No se pudo consultar la plantilla.');
+      if(auth.currentUser?.uid===usuario.uid)setEquipo(data.plantilla.sort((a,b)=>Number(a.dorsal||999)-Number(b.dorsal||999)||String(a.nombre).localeCompare(String(b.nombre),'es')));
+    }catch{if(auth.currentUser?.uid===usuario.uid){setEquipo(null);setErrorEquipo('No se pudo consultar tu equipo.');}}
+    finally{setCargandoEquipo(false);}
   };
   return <main style={{minHeight:'100dvh',background:'#0b192c',color:'#fff',padding:24,display:'grid',placeItems:'center'}}>
     <section style={{maxWidth:440,width:'100%',background:'#132d4b',border:'1px solid #CAAA35',borderRadius:18,padding:24,boxSizing:'border-box'}}>
       <p style={{color:'#CAAA35',fontWeight:700}}>C.D. RAFAEL ALTAMIRA PICANYA</p>
       <h1>{estado?.estado==='confirmada'?'Mi ficha deportiva':estado?.estado==='pendiente'?'Alta pendiente de confirmar':'Mi inscripción'}</h1>
       {estado&&<p>{estado.nombre}</p>}
-      {estado?.estado==='confirmada'&&<p>{estado.categoria} · Dorsal {estado.dorsal}</p>}
-      {estado?.estado==='confirmada'?<p>Tu alta deportiva está confirmada. El acceso a los demás módulos se habilitará después de validar sus permisos.</p>:estado?.estado==='pendiente'?<p>Tu correo está verificado. Completa los datos deportivos para contrastarlos con la plantilla de Altamira.</p>:!error?<p role="status">Comprobando inscripción…</p>:null}
-      {estado?.estado==='pendiente'&&<form onSubmit={prevalidar} style={{display:'grid',gap:12}}>
-        <label>Categoría<select required value={categoria} onChange={e=>{setCategoria(e.target.value);setResultadoPre('')}} style={{width:'100%',padding:10,borderRadius:8}}><option value="">Selecciona categoría</option>{['Benjamín ♂','Alevín ♂','Juvenil ♂','Promoción Valenta ♀'].map(c=><option key={c}>{c}</option>)}</select></label>
+      {estado?.estado==='confirmada'&&<p>{estado.categoria} · Dorsal {estado.dorsal}{estado.posicion?' · '+estado.posicion:''}</p>}
+      {estado?.estado==='confirmada'?<p>Tu alta deportiva está confirmada. Ya puedes consultar la plantilla de tu equipo. Los demás módulos siguen pendientes de validar sus permisos.</p>:estado?.estado==='pendiente'?<p>Tu correo está verificado. Completa los datos deportivos para contrastarlos con la plantilla de Altamira.</p>:!error?<p role="status">Comprobando inscripción…</p>:null}
+      {estado?.estado==='pendiente'&&<form onSubmit={e=>prevalidar(e,false)} style={{display:'grid',gap:12}}>
+        <label>Categoría<select required value={categoria} onChange={e=>{setCategoria(e.target.value);setResultadoPre('');setPrevalidada(false)}} style={{width:'100%',padding:10,borderRadius:8}}><option value="">Selecciona categoría</option>{['Benjamín ♂','Alevín ♂','Juvenil ♂','Promoción Valenta ♀'].map(c=><option key={c}>{c}</option>)}</select></label>
         <label>Dorsal<input required type="text" inputMode="numeric" pattern="[0-9]{1,2}" maxLength={2} value={dorsal} onChange={e=>{setDorsal(e.target.value);setResultadoPre('')}} style={{width:'100%',padding:10,borderRadius:8,boxSizing:'border-box'}}/></label>
         <label>Posición<select required value={posicion} onChange={e=>{setPosicion(e.target.value);setResultadoPre('')}} style={{width:'100%',padding:10,borderRadius:8}}><option value="">Selecciona posición</option>{['Portero/a','Cierre','Ala','Pivot'].map(p=><option key={p}>{p}</option>)}</select></label>
         <button type="submit" className="btn-primary" disabled={comprobando||!categoria||!dorsal||!posicion}>{comprobando?'Comprobando…':'Comprobar datos deportivos'}</button>
         {resultadoPre&&<p role="status">{resultadoPre}</p>}
+        {prevalidada&&<button type="button" className="btn-primary" disabled={comprobando} onClick={e=>prevalidar(e,true)}>Confirmar mi alta deportiva</button>}
       </form>}
+      {estado?.estado==='confirmada'&&<section style={{marginTop:16}}><button type="button" className="btn-rsvp" style={{width:'100%'}} disabled={cargandoEquipo} onClick={consultarEquipo}>{cargandoEquipo?'Consultando…':'Ver plantilla de mi equipo'}</button>{errorEquipo&&<p role="alert">{errorEquipo}</p>}{equipo&&<ul style={{listStyle:'none',padding:0}}>{equipo.map(j=><li key={j.id} style={{padding:10,borderBottom:'1px solid #aa925b'}}><strong style={{color:'#f4d36a'}}>{j.nombre}</strong><small style={{display:'block'}}>{j.dorsal?'Dorsal '+j.dorsal:'Dorsal pendiente'} · {j.posicion||'Posición pendiente'}</small></li>)}</ul>}</section>}
       {error&&<p role="alert">{error}</p>}
       <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:16}} onClick={()=>setRevision(r=>r+1)}>Actualizar estado</button>
       <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:12}} onClick={onSalir}>Cerrar sesión</button>

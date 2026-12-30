@@ -1,5 +1,6 @@
 import {esAltaPendiente} from '../src/registro-familiar.js';
 import {categoriaConvocatoria} from './convocatorias.js';
+import {tokensIdentidad} from '../src/identidad-jugador.js';
 const correo=v=>String(v||'').trim().toLowerCase();
 const nombre=v=>String(v||'').trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').toLowerCase();
 const dorsal=v=>/^\d{1,3}$/.test(String(v||'').trim())?String(Number(v)):'';
@@ -19,10 +20,10 @@ export async function leerEstadoAlta(db,identity,id){
   const [v,j]=await Promise.all([tx.get(db.collection('vinculos_convocatorias_privados').doc(inv.jugadorId)),tx.get(db.collection('plantilla').doc(inv.jugadorId))]);
   const vinculo=v.data(),ficha=j.data(),cat=categoriaConvocatoria(p.categoria);
   if(vinculo?.estado!=='activo'||vinculo.authUid!==identity.uid||vinculo.perfilId!==id||
-    !jugador(ficha)||!categoriaValida(cat)||cat!==categoriaConvocatoria(ficha.categoria)||
+    !jugador(ficha)||(vinculo.creadoPor==='verificacion-interna'&&(ficha.authUid&&ficha.authUid!==identity.uid||!p.posicion||p.posicion!==vinculo.posicionValidada))||!categoriaValida(cat)||cat!==categoriaConvocatoria(ficha.categoria)||
     !dorsal(p.dorsal)||dorsal(p.dorsal)!==dorsal(ficha.dorsal)||
-    !nombre(p.nombre)||nombre(p.nombre)!==nombre(ficha.nombre)||!correo(ficha.correo)||correo(ficha.correo)!==correo(identity.email))return base;
-  return {...base,estado:'confirmada',categoria:String(p.categoria).slice(0,80),dorsal:dorsal(p.dorsal)};
+    !nombre(p.nombre)||(vinculo.creadoPor==='verificacion-interna'?tokensIdentidad(p.nombre).sort().join(' ')!==tokensIdentidad(ficha.nombre).sort().join(' '):nombre(p.nombre)!==nombre(ficha.nombre))||!correo(ficha.correo)||correo(ficha.correo)!==correo(identity.email))return base;
+  return {...base,estado:'confirmada',categoria:String(p.categoria).slice(0,80),dorsal:dorsal(p.dorsal),...(vinculo.creadoPor==='verificacion-interna'&&p.posicion===vinculo.posicionValidada?{posicion:String(p.posicion).slice(0,80),vinculacionAutomatica:true}:{})};
  });
 }
 
