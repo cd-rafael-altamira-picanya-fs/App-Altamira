@@ -168,6 +168,7 @@ export default function EditorComunicado(){
  const [resultadoEnvio,setResultadoEnvio]=useState(null);
  const [enviando,setEnviando]=useState(false);
  const bloqueoEnvio=useRef(false);
+ useEffect(()=>{setResultadoEnvio(null);setPermisoEnvio(null);setBorrador(null);},[uidCatalogo]);
  const huellaActual=useRef(huellaPreparacion);huellaActual.current=huellaPreparacion;
  useEffect(()=>{if(!permisoEnvio)return;const timer=setTimeout(()=>{setPermisoEnvio(null);setEstado('La autorización de envío ha caducado. Confirma de nuevo.');},Math.max(0,permisoEnvio.venceEn-Date.now()));return ()=>clearTimeout(timer);},[permisoEnvio]);
  useEffect(()=>{setPermisoEnvio(null);},[huellaPreparacion,uidCatalogo,preparacionConfirmada]);
@@ -183,7 +184,7 @@ export default function EditorComunicado(){
      if(auth.currentUser?.uid!==usuario.uid)throw Error('Sesión modificada');
      const r=await fetch('/api/historial-jugadores?tipo=comunica-destinatarios',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({operacion,alcance,categoria,destinatario,asunto,plantilla:{tipo,saludo,mensaje,temporada,incluirEnlace},...(operacion==='enviar'?{confirmacion:permisoEnvio.confirmacion}:{})})});
      const d=await r.json();
-     if(auth.currentUser?.uid!==usuario.uid)throw Error('Sesión modificada');
+     if(auth.currentUser?.uid!==usuario.uid)return;
      if(!r.ok||d.ok!==true)throw Error('Operación no disponible');
      if(operacion==='confirmar'){
        if(huellaActual.current!==huella)throw Error('Preparación modificada');
@@ -196,7 +197,7 @@ export default function EditorComunicado(){
      }
    }catch{
      setPermisoEnvio(null);
-     if(operacion==='enviar')setResultadoEnvio({estado:'incierto',incierto:true});
+     if(operacion==='enviar'&&auth.currentUser?.uid===usuario?.uid)setResultadoEnvio({estado:'incierto',incierto:true});
      else setEstado('No se pudo autorizar el envío. Puede estar deshabilitado.');
    }finally{bloqueoEnvio.current=false;setEnviando(false);}
  };
@@ -272,8 +273,8 @@ export default function EditorComunicado(){
  <p>Los enlaces se abren en otra pestaña para conservar el borrador mientras permanezca abierto el editor.</p>
  <button type="button" style={estilo} disabled={estadoGmail?.cargando} onClick={comprobarGmail}>{estadoGmail?.cargando?'Comprobando Gmail…':'Comprobar conexión sin enviar'}</button>
  <div role="status">{estadoGmail?.error?<p>No se pudo consultar Gmail. Comprueba tu sesión de Directiva y reintenta.</p>:estadoGmail&&!estadoGmail.cargando?<><p>Conexión registrada: {estadoGmail.conectado?'Sí':'No'}</p><p>Configuración OAuth: {estadoGmail.configurado?'Disponible':'Incompleta'}</p><p>Prueba de envío anterior: {estadoGmail.pruebaRegistrada?'Registrada como correcta':'Sin confirmación registrada'}</p></>:null}</div>
- <p>Envío de comunicados deshabilitado. La consulta no verifica la vigencia del token ni envía mensajes.</p>
+ <p>La consulta no verifica la vigencia del token ni envía mensajes. La autorización efectiva depende del servidor.</p>
  </details>
- <small>La selección utiliza fichas del club y perfiles vinculados. Las direcciones se mantienen en el servidor. El envío efectivo sigue deshabilitado.</small>
+ <small>La selección utiliza fichas del club y perfiles vinculados. Las direcciones se mantienen en el servidor. Solo se envía tras autorización expresa del servidor y confirmación de Directiva.</small>
  </section>;
 }
