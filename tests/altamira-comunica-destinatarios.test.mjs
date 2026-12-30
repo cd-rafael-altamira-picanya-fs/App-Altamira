@@ -79,3 +79,9 @@ test("57 perfil reserva",async()=>assert.equal((await consultar(vinculado({esRes
 test("58 inverso inactivo",async()=>assert.equal((await consultar(vinculado({},{},{estado:'pendiente'}))).body.resumen.club.correosUnicos,1));
 test("59 inverso de otro jugador",async()=>assert.equal((await consultar(vinculado({},{},{jugadorId:'b'}))).body.resumen.club.correosUnicos,1));
 test("60 vínculo correcto con correo nuevo",async()=>assert.equal((await consultar(vinculado())).body.resumen.club.correosUnicos,2));
+
+test('61 simulación deduplica familia',async()=>assert.deepEqual((await consultar({plantilla:dos,query:{alcance:'club'}})).body.ensayo,{modo:'simulacion',mensajesPrevistos:1,fichasCubiertas:2,enviosRealizados:0}));
+test('62 simulación excluye correos inválidos',async()=>assert.deepEqual((await consultar({plantilla:[...dos,jugador('c','')],query:{alcance:'club'}})).body.ensayo,{modo:'simulacion',mensajesPrevistos:1,fichasCubiertas:2,enviosRealizados:0}));
+test('63 simulación respeta categoría',async()=>assert.equal((await consultar({plantilla:dos,query:{alcance:'categoria',categoria:'Alevín'}})).body.ensayo.fichasCubiertas,1));
+test('64 simulación usa vínculo recíproco',async()=>assert.equal((await consultar({...vinculado(),query:{alcance:'club'}})).body.ensayo.mensajesPrevistos,2));
+test('65 simulación sin correo no envía',async()=>assert.deepEqual((await consultar({plantilla:[jugador('a','')],query:{alcance:'club'}})).body.ensayo,{modo:'simulacion',mensajesPrevistos:0,fichasCubiertas:0,enviosRealizados:0}));
