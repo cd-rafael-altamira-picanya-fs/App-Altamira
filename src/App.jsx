@@ -2,6 +2,7 @@ import EditorComunicado from './altamira-comunica/EditorComunicado.jsx';
 import {claveLecturaAvisos, avisosDeAlcance, consultarAvisosSeguros, escribirAvisoSeguro} from './avisos-seguros.js';
 import {fichasDeAlcance, consultarFichasSeguras, editarFichaPersonalSegura} from './fichas-seguras.js';
 import { posicionesCapturasFfcv } from './posiciones-plantilla.js';
+import { categoriasPlantillaVisibles, coincideBusquedaPlantilla } from './busqueda-plantilla.js';
 import {fichasPropiasPorId,autenticarAlta,reenviarVerificacionCuenta,modoRegistroCliente,disponibilidadRegistroCompatible,esAltaPendiente} from './registro-familiar.js';
 import ResultadosInternosLiga from './components/ResultadosInternosLiga.jsx';
 import NormativaLiga,{leerLigaInterna} from './components/NormativaLiga.jsx';
@@ -8173,12 +8174,16 @@ export default function App() {
   const sinDorsalUsuarioActual = esRolSinDorsal(perfil?.rol);
 
   const [categoriaPlantillaActiva, setCategoriaPlantillaActivaState] = useState(() => { try { const v=sessionStorage.getItem('cdra_categoria_plantilla') || localStorage.getItem('cdra_categoria_plantilla'); if (CATEGORIAS_CLUB.includes(v)) return v; } catch {} const categoriaPerfil = String(perfil?.categoria || '').trim(); return CATEGORIAS_CLUB.find((cat) => cat === categoriaPerfil) || CATEGORIAS_CLUB[0]; });
-  const [mostrarMenuCategoriasPlantilla, setMostrarMenuCategoriasPlantilla] = useState(false);
+  const [busquedaPlantilla, setBusquedaPlantilla] = useState('');
   const [plantillaLocal, setPlantilla] = useState(() =>
     REGISTRO_AISLADO_ACTIVO ? [] : leerListaLocal('cdra_plantilla_local', []).filter((jugador) => !esJugadorDeDemostracion(jugador))
   );
   const plantilla=useMemo(()=>REGISTRO_AISLADO_ACTIVO?fichasSegurasActuales.plantilla.filter(j=>!j.soloCatalogo):plantillaLocal,[fichasSegurasActuales.plantilla,plantillaLocal]);
   const plantillaCatalogo=useMemo(()=>REGISTRO_AISLADO_ACTIVO?fichasSegurasActuales.plantilla.filter(j=>j.soloCatalogo):[],[fichasSegurasActuales.plantilla]);
+  const categoriasPlantilla=useMemo(()=>categoriasPlantillaVisibles(CATEGORIAS_VISIBLES_CLUB,CATEGORIAS_CLUB,[...plantilla,...plantillaCatalogo]),[plantilla,plantillaCatalogo]);
+  useEffect(()=>{
+    if(tab==='plantilla'&&!categoriasPlantilla.includes(categoriaPlantillaActiva))setCategoriaPlantillaActiva(categoriasPlantilla[0]);
+  },[tab,categoriasPlantilla,categoriaPlantillaActiva]);
   const catalogoCategoriaActiva=plantillaCatalogo.filter(j=>categoriaConvocatoria(j.categoria)===categoriaConvocatoria(categoriaPlantillaActiva));
   useEffect(() => {
     if (tab !== 'perfil' || perfilSubtab !== 'directiva-seguimiento' || !isAdmin || !['directiva','dani','sergio'].includes(perfil?.gestionProfileId)) {
@@ -8216,6 +8221,9 @@ export default function App() {
       (!generoJugador || generoJugador === generoSeleccionado);
   });
   const jugadoresSinCategoria = plantilla.filter((jugador) => !esRolSinDorsal(jugador.rol) && !String(jugador.categoria || '').trim());
+  const jugadoresPlantillaVisibles=jugadoresCategoriaActiva.filter(j=>coincideBusquedaPlantilla(j,busquedaPlantilla));
+  const catalogoPlantillaVisible=catalogoCategoriaActiva.filter(j=>coincideBusquedaPlantilla(j,busquedaPlantilla));
+  const jugadoresSinCategoriaVisibles=jugadoresSinCategoria.filter(j=>coincideBusquedaPlantilla(j,busquedaPlantilla));
   const [avisosLocales, setAvisos] = useState(() => REGISTRO_AISLADO_ACTIVO ? [] : leerListaLocal('cdra_avisos_local', DEMO_AVISOS));
   const [lecturaAvisosPiloto, setLecturaAvisosPiloto] = useState({clave:'',estado:'',avisos:[],error:''});
   const alcanceAvisosClave = REGISTRO_AISLADO_ACTIVO ? claveLecturaAvisos(auth.currentUser,perfil,sesionIniciada) : '';
@@ -11952,12 +11960,12 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
       ? usuariosFemeninosOrdenados
       : usuariosMasculinosOrdenados;
 
-  const renderSelectorCategorias = (forzarResultados = false) => (
-    <div className="category-bar section-switcher" style={{display:"flex",flexWrap:"wrap",justifyContent:"center"}}>
-      {(forzarResultados === true ? COMPETICIONES_FFCV : categoriasDisponibles).map((cat) => {
+  const renderSelectorCategorias = (forzarResultados = false, selectorPlantilla = false) => (
+    <div className="category-bar section-switcher" role={selectorPlantilla?"group":undefined} aria-label={selectorPlantilla?"Categorías de plantilla":undefined} style={{display:"flex",flexWrap:"wrap",justifyContent:"center"}}>
+      {(selectorPlantilla ? categoriasPlantilla : forzarResultados === true ? COMPETICIONES_FFCV : categoriasDisponibles).map((cat) => {
         const selectorResultados = forzarResultados === true || (tab === 'partidos' && partidosSubtab === 'marcadores');
-        const categoriaSeleccionada = selectorResultados ? categoriaResultadosActiva : categoriaActiva;
-        const activa = normalizarCategoria(categoriaSeleccionada) === normalizarCategoria(cat);
+        const categoriaSeleccionada = selectorPlantilla ? categoriaPlantillaActiva : selectorResultados ? categoriaResultadosActiva : categoriaActiva;
+        const activa = selectorPlantilla ? categoriaConvocatoria(categoriaSeleccionada) === categoriaConvocatoria(cat) : normalizarCategoria(categoriaSeleccionada) === normalizarCategoria(cat);
         return (
           <button
             key={cat}
@@ -11965,7 +11973,8 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
             className={`category-pill ${activa ? 'active' : ''}`}
             aria-pressed={activa}
             onClick={() => {
-              if (selectorResultados) setCategoriaResultadosActiva(cat);
+              if (selectorPlantilla) setCategoriaPlantillaActiva(cat);
+              else if (selectorResultados) setCategoriaResultadosActiva(cat);
               else seleccionarCategoria(cat);
             }}
           >
@@ -15304,70 +15313,23 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               </section>
             ) : (
             <>
-            <div className="plantilla-category-picker club-themed-picker">
-              <button
-                type="button"
-                className="plantilla-category-trigger"
-                onClick={() => setMostrarMenuCategoriasPlantilla((abierto) => !abierto)}
-                aria-expanded={mostrarMenuCategoriasPlantilla}
-                aria-controls="plantilla-category-menu"
-              >
-                <span>{categoriaPlantillaActiva ? <TextoConSignoGenero texto={categoriaPlantillaActiva}/> : "Seleccionar categoría"}</span>
-                <span className={`plantilla-category-chevron ${mostrarMenuCategoriasPlantilla ? 'open' : ''}`}>▾</span>
-              </button>
-              {mostrarMenuCategoriasPlantilla && (
-                <div id="plantilla-category-menu" className="plantilla-category-menu">
-                  {[...CATEGORIAS_CLUB]
-                    .sort((a, b) => {
-                      const baseA = a.replace(/[♂♀]/g, '').trim();
-                      const baseB = b.replace(/[♂♀]/g, '').trim();
-                      const ordenBase = baseA.localeCompare(baseB, 'es', { sensitivity: 'base' });
-                      if (ordenBase !== 0) return ordenBase;
-                      const generoA = a.endsWith('♂') ? 0 : 1;
-                      const generoB = b.endsWith('♂') ? 0 : 1;
-                      return generoA - generoB;
-                    })
-                    .map((categoria) => {
-                    const cuenta = [...plantilla,...plantillaCatalogo].filter((jugador) => {
-                      if(esRolSinDorsal(jugador.rol))return false;
-                      const catJugador = String(jugador.categoria || '').trim();
-                      if (!catJugador) return false;
-                      const generoJugador = catJugador.endsWith('♀') ? '♀' : catJugador.endsWith('♂') ? '♂' : '';
-                      const generoCategoria = categoria.endsWith('♀') ? '♀' : '♂';
-                      return normalizarCategoria(catJugador) === normalizarCategoria(categoria) &&
-                        (!generoJugador || generoJugador === generoCategoria);
-                    }).length;
-                    return (
-                      <button
-                        key={categoria}
-                        type="button"
-                        aria-pressed={categoriaPlantillaActiva === categoria}
-                        className={`plantilla-category-option ${categoriaPlantillaActiva === categoria ? 'active' : ''}`}
-                        onClick={() => {
-                          setCategoriaPlantillaActiva(categoria);
-                          setMostrarMenuCategoriasPlantilla(false);
-                        }}
-                      >
-                        <span className="plantilla-category-label">
-                          <span className="plantilla-category-name">{categoria.replace(/[♂♀]/g, '').trim()}</span>
-                          {categoria.endsWith('♀') ? <span className="plantilla-category-symbol signo-mujer">♀</span> : categoria.endsWith('♂') ? <span className="plantilla-category-symbol signo-hombre">♂</span> : null}
-                        </span>
-                        <span className="plantilla-category-count">{cuenta}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
+            {renderSelectorCategorias(false,true)}
+            <div className="card" style={{padding:12,display:'grid',gap:8,border:'1px solid #aa925b'}}>
+              <label htmlFor="plantilla-busqueda" style={{fontWeight:700,color:'#f4d36a'}}>Buscar jugador</label>
+              <div style={{display:'flex',gap:6,minWidth:0}}>
+                <input id="plantilla-busqueda" type="search" value={busquedaPlantilla} onChange={e=>setBusquedaPlantilla(e.target.value)} placeholder="Nombre, dorsal o posición" style={{flex:1,minWidth:0,width:'100%',padding:10,borderRadius:8,border:'1px solid #aa925b',background:'#102a4b',color:'#fff'}}/>
+                {busquedaPlantilla&&<button type="button" className="btn-rsvp" onClick={()=>setBusquedaPlantilla('')} aria-label="Borrar búsqueda de jugadores">Limpiar</button>}
+              </div>
+              <div className="info-card-sub" role="status">{REGISTRO_AISLADO_ACTIVO&&alcanceFichasClave&&lecturaFichasPiloto?.estado==="cargando"?"Consultando plantilla…":REGISTRO_AISLADO_ACTIVO&&lecturaFichasPiloto?.estado==="error"?"No se pudo consultar la plantilla.":`${jugadoresPlantillaVisibles.length+catalogoPlantillaVisible.length} de ${jugadoresCategoriaActiva.length+catalogoCategoriaActiva.length} fichas en esta categoría`}</div>
             </div>
 
-            <div className="plantilla-selected-heading">{String(categoriaPlantillaActiva || '').replace(/[♂♀]/g, '').trim()}</div>
             {fotosPlantillaValenta?.error ? <p className="info-card-sub">No se pudieron consultar las fotos privadas.</p> : fotosPlantillaValenta?.importadas===0 ? <p className="info-card-sub">No hay fotos privadas disponibles en esta categoría.</p> : null}
-            {jugadoresCategoriaActiva.length === 0 && catalogoCategoriaActiva.length === 0 ? (
+            {jugadoresPlantillaVisibles.length === 0 && catalogoPlantillaVisible.length === 0 ? (
               <div className="card empty-state-card plantilla-empty-state">
                 <strong><TextoConSignoGenero texto={categoriaPlantillaActiva} colorTexto={categoriaPlantillaActiva.includes('♀') ? '#f3a6c8' : categoriaPlantillaActiva.includes('♂') ? '#8fd3ff' : '#ffffff'} colorMasculino="#8fd3ff" colorFemenino="#f3a6c8" /></strong>
-                <span>No hay fichas deportivas disponibles en esta categoría.</span>
+                <span>{busquedaPlantilla.trim()?'No hay jugadores que coincidan con la búsqueda.':'No hay fichas deportivas disponibles en esta categoría.'}</span>
               </div>
-            ) : jugadoresCategoriaActiva.map((j) => {
+            ) : jugadoresPlantillaVisibles.map((j) => {
               const telJugador = limpiarTelefono(j.telefono || '');
               const edadJugador = normalizarEdad(j.edad || '');
               return (
@@ -15411,10 +15373,10 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               );
             })}
 
-            {catalogoCategoriaActiva.length>0&&<section className="card" aria-label="Plantilla deportiva del club">
-              <h3 style={{color:'#f4d36a'}}>Plantilla deportiva del club · {catalogoCategoriaActiva.length} fichas adicionales</h3>
+            {catalogoPlantillaVisible.length>0&&<section className="card" aria-label="Plantilla deportiva del club">
+              <h3 style={{color:'#f4d36a'}}>Plantilla deportiva del club · {catalogoPlantillaVisible.length} fichas adicionales</h3>
               <p className="info-card-sub">Jugadores recogidos en los registros de Altamira. Los datos no confirmados se indican expresamente. Estas fichas no conceden acceso ni crean cuentas.</p>
-              {catalogoCategoriaActiva.map(j=><article key={j.id} className="player-row" style={{padding:'12px 0',borderTop:'1px solid rgba(202,170,53,.35)',display:'flex',gap:12,alignItems:'center'}}>
+              {catalogoPlantillaVisible.map(j=><article key={j.id} className="player-row" style={{padding:'12px 0',borderTop:'1px solid rgba(202,170,53,.35)',display:'flex',gap:12,alignItems:'center'}}>
                 <AvatarCircular letra={j.nombre?.[0]||'J'} alt={j.nombre} tamano={48} colorBorde={j.categoria.includes('♀')?'#f3a6c8':'#8fd3ff'}/>
                 <div style={{minWidth:0}}><strong>{j.nombre}</strong><div>{j.dorsal!==''?'Dorsal '+j.dorsal:'Dorsal pendiente de comprobar'} · {j.posicion||'Posición pendiente de confirmar'}</div>
                 {j.identidadPendiente&&<small>Datos deportivos en revisión</small>}
@@ -15425,11 +15387,11 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             </section>}
             {lecturaFichasPiloto?.errorActualizacion&&<p role="status">No se pudo actualizar la plantilla. Se mantienen los últimos datos consultados.</p>}
 
-            {jugadoresSinCategoria.length > 0 && (
+            {jugadoresSinCategoriaVisibles.length > 0 && (
               <section className="plantilla-unassigned-section">
                 <h3>Jugadores pendientes de categoría</h3>
                 <p>Estos jugadores aparecerán aquí hasta que completen los datos de su perfil y se les asigne un equipo. Su trayectoria solo refleja actas acreditadas; la falta de datos no equivale a cero partidos.</p>
-                {jugadoresSinCategoria.map((j) => {
+                {jugadoresSinCategoriaVisibles.map((j) => {
                   const telJugador = limpiarTelefono(j.telefono || '');
                   const edadJugador = normalizarEdad(j.edad || '');
                   return (
@@ -15474,7 +15436,6 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 type="button"
                 className="btn-primary"
                 onClick={() => {
-                  setMostrarMenuCategoriasPlantilla(false);
                   handleAbrirEditarPerfil();
                 }}
               >
