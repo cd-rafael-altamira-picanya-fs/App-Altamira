@@ -650,20 +650,29 @@ export default async function handler(req, res) {
         const entrega=resolverEntrega(seleccion);
         if(entrega.size!==recuento.correosUnicos||[...entrega.values()].reduce((n,ids)=>n+ids.length,0)!==recuento.conCorreo)return res.status(409).json({error:'Recuento de entrega incoherente.'});
         if(operacion){
-          const {asunto,texto,confirmacion}=req.body;
+          const {asunto,confirmacion,plantilla}=req.body;
           const correos=[...entrega.keys()];
-          const datos={secret:process.env.GESTION_SESSION_SECRET,actorUid:actor.management.uid,perfilId:actor.management.profileId,alcance,categoria,destinatario,correos,asunto,texto};
           try{
+            let texto=req.body.texto,html;
+            if(plantilla!==undefined){
+              if(!plantilla||typeof plantilla!=='object'||Array.isArray(plantilla))throw Error('Plantilla inválida');
+              const {tipo,saludo,mensaje,temporada,incluirEnlace}=plantilla;
+              if(![tipo,saludo,mensaje,temporada].every(v=>typeof v==='string')||typeof incluirEnlace!=='boolean'||saludo.length>300||mensaje.length>20000||temporada.length>100)throw Error('Plantilla inválida');
+              const {prepararComunicado}=await import('../src/altamira-comunica/plantillas.js');
+              const comunicado=prepararComunicado({tipo,saludo,mensaje,temporada,enlace:incluirEnlace?'https://app-altamira-fuj8.vercel.app':''});
+              texto=comunicado.texto;html=comunicado.html;
+            }
+            const datos={secret:process.env.GESTION_SESSION_SECRET,actorUid:actor.management.uid,perfilId:actor.management.profileId,alcance,categoria,destinatario,correos,asunto,texto,html};
             const {emitirConfirmacionComunica,verificarConfirmacionComunica}=await import('../server/comunica-confirmacion.js');
             const {prepararLoteComunica}=await import('../server/comunica-mime.js');
-            prepararLoteComunica({correos,asunto,texto});
+            prepararLoteComunica({correos,asunto,texto,html});
             if(operacion==='confirmar')return res.status(200).json({ok:true,...emitirConfirmacionComunica(datos),recuento});
             const verificada=verificarConfirmacionComunica(datos,confirmacion);
             if(!verificada)return res.status(409).json({error:'Confirmación caducada o selección modificada.'});
             const {accesoGmailComunica}=await import('../server/comunica-acceso-gmail.js');
             const {ejecutarEnvioComunica}=await import('../server/comunica-ejecutar-envio.js');
             const accessToken=await accesoGmailComunica({db});
-            const resultado=await ejecutarEnvioComunica({db,actorUid:datos.actorUid,operacionId:verificada.operacionId,correos,asunto,texto,accessToken,autorizado:true});
+            const resultado=await ejecutarEnvioComunica({db,actorUid:datos.actorUid,operacionId:verificada.operacionId,correos,asunto,texto,html,accessToken,autorizado:true});
             return res.status(200).json({ok:true,...resultado});
           }catch{return res.status(409).json({error:'No se pudo completar la operación. No reintentes un envío sin comprobar su estado.'});}
         }
