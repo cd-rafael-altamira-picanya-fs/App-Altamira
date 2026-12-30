@@ -21,6 +21,8 @@ export default function EditorComunicado(){
  const [carga,setCarga]=useState('pendiente');
  const cargarCatalogo=async()=>{if(carga==='cargando')return;setCarga('cargando');setCatalogo([]);setDestinatario('');try{const usuario=auth.currentUser;if(!usuario)throw Error('Sesión no disponible');const token=await usuario.getIdToken();const r=await fetch('/api/historial-jugadores?tipo=comunica-destinatarios',{credentials:'same-origin',cache:'no-store',headers:{Authorization:'Bearer '+token}});const datos=await r.json();if(!r.ok||!datos.ok||!Array.isArray(datos.destinatarios))throw Error('Catálogo no disponible');setCatalogo(datos.destinatarios);setCarga('ok');}catch{setCarga('error');}};
  const seleccionados=catalogo.filter(j=>alcance==='club'||(alcance==='categoria'&&j.categoria===categoria)||(alcance==='individual'&&j.id===destinatario));
+ const conCorreo=seleccionados.filter(j=>j.correoDisponible===true).length;
+ const sinCorreo=seleccionados.length-conCorreo;
  const destino=!alcance?'Sin seleccionar':alcance==='club'?'Todo el club':alcance==='categoria'?categoria:catalogo.find(j=>j.id===destinatario)?.nombre||'Sin seleccionar';
 
  const comunicado=useMemo(()=>prepararComunicado({tipo,saludo,mensaje,temporada,enlace:incluirEnlace?'https://app-altamira-fuj8.vercel.app':''}),[tipo,saludo,mensaje,temporada,incluirEnlace]);
@@ -52,6 +54,7 @@ export default function EditorComunicado(){
  {alcance==='categoria'&&<label>Categoría<select style={estilo} value={categoria} onChange={e=>{setCategoria(e.target.value);setEstado('');}}><option value="">Selecciona categoría</option>{['Benjamín','Alevín','Juvenil','Valenta'].map(c=><option key={c}>{c}</option>)}</select></label>}
  {alcance==='individual'&&<label>Jugador<select style={estilo} value={destinatario} onChange={e=>{setDestinatario(e.target.value);setEstado('');}}><option value="">Selecciona jugador</option>{catalogo.map(j=><option key={j.id} value={j.id}>{j.nombre} · {j.categoria} · {j.dorsal}</option>)}</select></label>}
  <p>Alcance previsto: {destino}. {seleccionados.length} fichas seleccionadas. No se muestran direcciones privadas.</p>
+ {carga==='ok'&&seleccionados.length>0&&<div role="status"><p>Con correo de formato válido en plantilla: {conCorreo}</p><p>Sin correo válido en plantilla: {sinCorreo}</p><small>La vinculación con perfiles registrados y la eliminación de correos duplicados aún están pendientes. No se realizará ningún envío.</small></div>}
  <h3 style={{color:'#E4BD61'}}>Vista previa</h3>
  <p>Asunto: {asunto}</p>
  <label>Formato de vista previa<select style={estilo} value={vista} onChange={e=>setVista(e.target.value)}><option value="html">Correo corporativo</option><option value="texto">Texto sencillo</option></select></label>
