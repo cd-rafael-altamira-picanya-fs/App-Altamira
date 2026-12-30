@@ -18,7 +18,7 @@ test('14 destinatario inválido',()=>assert.throws(()=>emitirConfirmacionComunic
 test('15 confirmaciones distintas',()=>assert.notEqual(token(),token()));
 function memoria(){
  const docs=new Map();
- return {docs,collection:()=>({doc:id=>id}),runTransaction:async fn=>fn({get:async id=>({exists:docs.has(id),data:()=>docs.get(id)}),create:(id,d)=>docs.set(id,d),update:(id,d)=>docs.set(id,{...docs.get(id),...d})})};
+ return {docs,collection:()=>({doc:id=>id}),runTransaction:async fn=>fn({get:async id=>({exists:docs.has(id),data:()=>docs.get(id)}),create:(id,d)=>docs.set(id,d),delete:id=>docs.delete(id),update:(id,d)=>docs.set(id,{...docs.get(id),...d})})};
 }
 const reserva={operacionId:'a'.repeat(32),actorUid:'actor',huella:'b'.repeat(64),previstos:2};
 const resultado={previstos:2,enviados:2,rechazados:0,inciertos:0,noIntentados:0};
@@ -67,3 +67,16 @@ for(const patch of [{VERCEL_ENV:'production'},{VERCEL_GIT_COMMIT_REF:'main'},{CO
 for(const [enviados,rechazados,inciertos,noIntentados,estado] of [[2,0,0,0,'completo'],[1,1,0,0,'parcial'],[1,0,1,0,'incierto'],[1,0,0,1,'parcial'],[0,1,0,1,'interrumpido'],[0,0,1,1,'incierto'],[0,0,0,2,'interrumpido'],[0,2,0,0,'interrumpido'],[0,0,2,0,'incierto'],[0,1,1,0,'incierto']])test('Integral balance de registro '+[enviados,rechazados,inciertos,noIntentados].join('/'),async()=>{const db=memoria();await reservarEnvioComunica({...reserva,db});const r=await finalizarEnvioComunica({...reserva,db,resultado:{previstos:2,enviados,rechazados,inciertos,noIntentados}});assert.equal(r.estado,estado);assert.equal(db.docs.get(reserva.operacionId).estado,estado);});
 for(const patch of [{previstos:0},{previstos:3},{enviados:-1},{enviados:1.5},{rechazados:-1},{inciertos:101},{noIntentados:1},{enviados:'2'}])test('Integral registro rechaza balance '+JSON.stringify(patch),async()=>{const db=memoria();await reservarEnvioComunica({...reserva,db});await assert.rejects(finalizarEnvioComunica({...reserva,db,resultado:{...resultado,...patch}}));assert.equal(db.docs.get(reserva.operacionId).estado,'reservado');});
 for(const patch of [{operacionId:'../x'},{actorUid:''},{actorUid:'x'.repeat(129)},{huella:'x'.repeat(64)},{previstos:0},{previstos:101},{previstos:1.5}])test('Integral reserva inválida '+JSON.stringify(patch),async()=>{const db=memoria();await assert.rejects(reservarEnvioComunica({...reserva,...patch,db}));assert.equal(db.docs.size,0);});
+
+for(const [nombre,balance,permitido] of [
+ ['reservado',null,false],
+ ['incierto',{previstos:2,enviados:0,rechazados:0,inciertos:1,noIntentados:1},false],
+ ['completo',resultado,false],
+ ['parcial',{previstos:2,enviados:1,rechazados:1,inciertos:0,noIntentados:0},false],
+ ['sin entrega',{previstos:2,enviados:0,rechazados:2,inciertos:0,noIntentados:0},true]
+])test('Bloqueo persistente: '+nombre,async()=>{
+ const db=memoria();
+ await reservarEnvioComunica({...reserva,db});
+ if(balance)await finalizarEnvioComunica({...reserva,db,resultado:balance});
+ assert.equal((await reservarEnvioComunica({...reserva,db,operacionId:'c'.repeat(32)})).reservado,permitido);
+});
