@@ -1,9 +1,9 @@
 // Transporte Gmail de Comunica: solo se invoca desde una operación autorizada.
 import {prepararLoteComunica} from './comunica-mime.js';
-export async function transportarComunica({correos,asunto,texto,accessToken,autorizado=false,fetchImpl=fetch}){
+export async function transportarComunica({correos,asunto,texto,html,accessToken,autorizado=false,fetchImpl=fetch}){
   if(autorizado!==true)throw Error('Envío no autorizado');
   if(typeof accessToken!=='string'||!accessToken.trim()||/[\r\n]/.test(accessToken))throw Error('Acceso OAuth inválido');
-  const mensajes=prepararLoteComunica({correos,asunto,texto});
+  const mensajes=prepararLoteComunica({correos,asunto,texto,html});
   const resultado={previstos:mensajes.length,enviados:0,rechazados:0,inciertos:0,noIntentados:mensajes.length};
   // Secuencial, sin reintentos automáticos: un timeout puede haber sido aceptado por Gmail.
   // Presupuesto total conservador: no iniciar otra entrega si queda poco tiempo.
