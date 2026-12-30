@@ -17,6 +17,21 @@ function getDb() {
 
 export default async function handler(req, res) {
   protegerRespuestaApi(res);
+  // Estado de conexión de solo lectura: nunca renueva tokens ni envía correo.
+  if(req.method==='GET'&&req.query?.estado==='comunica'){
+    if(process.env.VERCEL_ENV!=='preview'||process.env.VERCEL_GIT_COMMIT_REF!=='pruebas')return res.status(403).json({error:'Consulta reservada a pruebas.'});
+    const session=readDirectivaSession(req);
+    if(!session)return res.status(403).json({error:'Sesión de Directiva requerida.'});
+    try{
+      const db=getDb();
+      const record=(await db.collection('gestion_seguridad').doc('perfiles').get()).data()?.credenciales?.[session.profileId];
+      if(!sesionGmailVigente(session,record))return res.status(403).json({error:'Sesión individual no vigente.'});
+      const connection=(await db.collection('configuracion_privada').doc('gmail_oauth').get()).data();
+      const conectado=Boolean(connection?.conectado&&connection?.refreshToken&&String(connection.email||'').toLowerCase()==='texterdgc@gmail.com');
+      const configurado=Boolean(process.env.GMAIL_OAUTH_CLIENT_ID&&process.env.GMAIL_OAUTH_CLIENT_SECRET);
+      return res.status(200).json({ok:true,conectado,configurado,pruebaRegistrada:conectado&&connection?.ultimaPrueba==='correcta',envioHabilitado:false});
+    }catch{return res.status(503).json({error:'Estado de Gmail no disponible.'});}
+  }
   if (!['GET','POST'].includes(req.method)) {res.setHeader('Allow','GET, POST');return res.status(405).send('Método no permitido.');}
   const session = readDirectivaSession(req);
   if (!session) {
