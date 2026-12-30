@@ -595,6 +595,17 @@ export default async function handler(req, res) {
         return {fichas:lista.length,conCorreo:correos.length,sinCorreo:lista.length-correos.length,correosUnicos:unicos,duplicados:correos.length-unicos};
       };
       const resumen={club:resumir(destinatarios),categorias:Object.fromEntries(categorias.map(c=>[c,resumir(destinatarios.filter(d=>d.categoria===c))]))};
+      // Prevalidación de un alcance concreto, sin enviar ni revelar contactos.
+      if(req.query?.alcance!==undefined){
+        const {alcance,categoria,destinatario}=req.query;
+        if(!['club','categoria','individual'].includes(alcance))return res.status(400).json({error:'Alcance no válido.'});
+        if(alcance==='categoria'&&!categorias.includes(categoria))return res.status(400).json({error:'Categoría no válida.'});
+        if(alcance==='individual'&&!idValido(destinatario))return res.status(400).json({error:'Ficha no válida.'});
+        const seleccion=destinatarios.filter(d=>alcance==='club'||(alcance==='categoria'&&d.categoria===categoria)||(alcance==='individual'&&d.id===destinatario));
+        if(!seleccion.length)return res.status(404).json({error:'No hay fichas autorizadas para esta selección.'});
+        const recuento=resumir(seleccion);
+        return res.status(200).json({ok:true,alcance,recuento,preparacionDisponible:recuento.correosUnicos>0,envioHabilitado:false});
+      }
       return res.status(200).json({ok:true,destinatarios,total:destinatarios.length,categorias,conCorreo,sinCorreo:destinatarios.length-conCorreo,resumen});
     }
 
