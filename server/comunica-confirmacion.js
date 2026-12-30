@@ -1,7 +1,7 @@
 // Confirmaciones firmadas, de corta duración y vinculadas al contenido y destinatarios.
 import {createHmac,timingSafeEqual,randomBytes} from 'node:crypto';
 const firma=(secret,payload)=>createHmac('sha256',secret).update(payload).digest('base64url');
-function validar({secret,actorUid,perfilId,alcance,categoria='',destinatario='',correos,asunto,texto}){
+function validar({secret,actorUid,perfilId,alcance,categoria='',destinatario='',correos,asunto,texto,html}){
  if(typeof secret!=='string'||secret.length<32)throw Error('Firma no disponible');
  if(typeof actorUid!=='string'||!actorUid||actorUid.length>128||perfilId!=='directiva')throw Error('Actor no autorizado');
  if(!['club','categoria','individual'].includes(alcance))throw Error('Alcance inválido');
@@ -9,7 +9,8 @@ function validar({secret,actorUid,perfilId,alcance,categoria='',destinatario='',
  if(alcance==='individual'&&(typeof destinatario!=='string'||!/^[a-zA-Z0-9_-]{1,180}$/.test(destinatario)))throw Error('Ficha inválida');
  if(!Array.isArray(correos)||!correos.length||correos.length>100||correos.some(c=>typeof c!=='string'||!c.trim()||c.length>254))throw Error('Destinatarios inválidos');
  if(typeof asunto!=='string'||!asunto.trim()||asunto.length>150||typeof texto!=='string'||!texto.trim()||Buffer.byteLength(texto)>50000)throw Error('Contenido inválido');
- return firma(secret,JSON.stringify(['comunica-v1',actorUid,perfilId,alcance,alcance==='categoria'?categoria:'',alcance==='individual'?destinatario:'',[...new Set(correos.map(c=>c.trim().toLowerCase()))].sort(),asunto,texto]));
+ if(html!==undefined&&(typeof html!=='string'||!html.trim()||Buffer.byteLength(html)>100000))throw Error('HTML inválido');
+ return firma(secret,JSON.stringify(['comunica-v1',actorUid,perfilId,alcance,alcance==='categoria'?categoria:'',alcance==='individual'?destinatario:'',[...new Set(correos.map(c=>c.trim().toLowerCase()))].sort(),asunto,texto,html??null]));
 }
 export function emitirConfirmacionComunica(datos,ahora=Date.now()){
  const huella=validar(datos);
