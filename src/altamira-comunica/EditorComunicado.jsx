@@ -1,0 +1,29 @@
+import React, {useState, useMemo} from 'react';
+import {PLANTILLAS, prepararComunicado} from './plantillas.js';
+
+export default function EditorComunicado(){
+ const [tipo,setTipo]=useState('oficial');
+ const [saludo,setSaludo]=useState('¡Hola, familia Altamira!');
+ const [mensaje,setMensaje]=useState(PLANTILLAS[0].mensaje);
+ const [asunto,setAsunto]=useState(PLANTILLAS[0].titulo);
+ const [estado,setEstado]=useState('');
+ const comunicado=useMemo(()=>prepararComunicado({tipo,saludo,mensaje}),[tipo,saludo,mensaje]);
+ const seleccionar=id=>{const p=PLANTILLAS.find(x=>x.id===id);if(!p)return;setTipo(id);setMensaje(p.mensaje);setAsunto(p.titulo);setEstado('');};
+ const copiar=async()=>{try{await navigator.clipboard.writeText(asunto+'\n\n'+comunicado.texto);setEstado('Texto copiado. No se ha enviado ningún correo.');}catch{setEstado('No se pudo copiar. Puedes seleccionar el texto de la vista previa.');}};
+ const estilo={width:'100%',boxSizing:'border-box',padding:12,border:'1px solid #D4AF37',borderRadius:8,background:'#10264B',color:'white',fontSize:16};
+ return <section aria-label="Altamira Comunica" style={{background:'#10264B',color:'white',padding:16,borderRadius:16,display:'grid',gap:12}}>
+ <h2 style={{color:'#E4BD61',margin:0}}>Altamira Comunica</h2>
+ <p>Centro de comunicación corporativa · Preparación local</p>
+ <label>Plantilla<select style={estilo} value={tipo} onChange={e=>seleccionar(e.target.value)}>{PLANTILLAS.map(p=><option key={p.id} value={p.id}>{p.titulo}</option>)}</select></label>
+ <label>Asunto<input style={estilo} value={asunto} maxLength={150} onChange={e=>setAsunto(e.target.value)}/></label>
+ <label>Saludo<input style={estilo} value={saludo} maxLength={200} onChange={e=>setSaludo(e.target.value)}/></label>
+ <label>Mensaje<textarea style={estilo} rows={6} value={mensaje} maxLength={10000} onChange={e=>setMensaje(e.target.value)}/></label>
+ <p>Remitente previsto: {comunicado.remitente}</p>
+ <h3 style={{color:'#E4BD61'}}>Vista previa</h3>
+ <p>Asunto: {asunto}</p>
+ <iframe title="Vista previa del comunicado" sandbox="" srcDoc={comunicado.html} style={{width:'100%',height:520,border:0,borderRadius:8,background:'white'}}/>
+ <button type="button" style={{...estilo,cursor:'pointer'}} onClick={copiar}>Copiar comunicado</button>
+ <p role="status">{estado}</p>
+ <small>El envío real y la selección de destinatarios aún no están habilitados.</small>
+ </section>;
+}
