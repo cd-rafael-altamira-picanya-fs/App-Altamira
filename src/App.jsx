@@ -1,3 +1,4 @@
+import EditorComunicado from './altamira-comunica/EditorComunicado.jsx';
 import {claveLecturaAvisos, avisosDeAlcance, consultarAvisosSeguros, escribirAvisoSeguro} from './avisos-seguros.js';
 import {fichasDeAlcance, consultarFichasSeguras, editarFichaPersonalSegura} from './fichas-seguras.js';
 import {fichasPropiasPorId,autenticarAlta,reenviarVerificacionCuenta,modoRegistroCliente,disponibilidadRegistroCompatible} from './registro-familiar.js';
@@ -15919,6 +15920,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   <AccesoDirectiva destino="directiva-actas" titulo="Actas de reuniones" icono={<Pencil size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-actas');}} />
                   <AccesoDirectiva destino="directiva-agenda" titulo="Agenda interna" icono={<Pencil size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-agenda');}} />
                   {REGISTRO_AISLADO_ACTIVO&&fichasSegurasActuales.alcance==='gestion'&&<SeccionDirectiva titulo="Altas deportivas de pruebas" icono={<UserPlus size={19} aria-hidden="true" />}><PanelAltaDeportivaPruebas key={alcanceFichasClave} perfiles={perfilesClub} onActualizar={cargarFichasSeguras}/></SeccionDirectiva>}
+                  <SeccionDirectiva titulo="Altamira Comunica" icono={<Pencil size={19} aria-hidden="true" />}><EditorComunicado /></SeccionDirectiva>
                   <SeccionDirectiva titulo="Centro de gestión del club" icono={<Shield size={19} aria-hidden="true" />}>
                 <div className="card gestion-colaboraciones-cabecera">
                   <div className="info-card-title"><Shield size={19} /> Centro de gestión del club</div>
