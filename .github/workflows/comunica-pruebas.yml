@@ -13,7 +13,7 @@ permissions:
   contents: read
 concurrency:
   group: comunica-pruebas
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   comunica:
     runs-on: ubuntu-latest
