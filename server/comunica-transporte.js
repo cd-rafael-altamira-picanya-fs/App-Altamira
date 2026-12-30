@@ -1,0 +1,27 @@
+// Transporte Gmail de Comunica: solo se invoca desde una operación autorizada.
+import {prepararLoteComunica} from './comunica-mime.js';
+export async function transportarComunica({correos,asunto,texto,accessToken,autorizado=false,fetchImpl=fetch}){
+  if(autorizado!==true)throw Error('Envío no autorizado');
+  if(typeof accessToken!=='string'||!accessToken.trim()||/[\r\n]/.test(accessToken))throw Error('Acceso OAuth inválido');
+  const mensajes=prepararLoteComunica({correos,asunto,texto});
+  const resultado={previstos:mensajes.length,enviados:0,rechazados:0,inciertos:0,noIntentados:mensajes.length};
+  // Secuencial, sin reintentos automáticos: un timeout puede haber sido aceptado por Gmail.
+  for(const raw of mensajes){
+    const c=new AbortController();
+    const timer=setTimeout(()=>c.abort(),10000);
+    resultado.noIntentados--;
+    try{
+      const r=await fetchImpl('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',{method:'POST',headers:{Authorization:'Bearer '+accessToken,'Content-Type':'application/json'},body:JSON.stringify({raw}),signal:c.signal,redirect:'error'});
+      if(!r.ok){
+        if(r.status>=500||r.status===408)resultado.inciertos++;
+        else resultado.rechazados++;
+        break;
+      }
+      const d=await r.json();
+      if(typeof d?.id!=='string'||!d.id){resultado.inciertos++;break;}
+      resultado.enviados++;
+    }catch{resultado.inciertos++;break;}
+    finally{clearTimeout(timer);}
+  }
+  return resultado;
+}
