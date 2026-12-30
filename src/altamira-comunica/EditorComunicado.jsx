@@ -16,6 +16,10 @@ export default function EditorComunicado(){
  const comunicado=useMemo(()=>prepararComunicado({tipo,saludo,mensaje}),[tipo,saludo,mensaje]);
  const seleccionar=id=>{const p=PLANTILLAS.find(x=>x.id===id);if(!p)return;setTipo(id);setMensaje(p.mensaje);setAsunto(p.titulo);setEstado('');};
  const copiar=async()=>{try{await navigator.clipboard.writeText(asunto+'\n\n'+comunicado.texto);setEstado('Texto copiado. No se ha enviado ningún correo.');}catch{setEstado('No se pudo copiar. Puedes seleccionar el texto de la vista previa.');}};
+ const [borrador,setBorrador]=useState(null);
+ const guardarBorrador=()=>{setBorrador({tipo,saludo,mensaje,asunto,alcance,categoria,destinatario});setEstado('Borrador guardado en esta sesión.');};
+ const recuperarBorrador=()=>{if(!borrador)return;setTipo(borrador.tipo);setSaludo(borrador.saludo);setMensaje(borrador.mensaje);setAsunto(borrador.asunto);setAlcance(borrador.alcance);setCategoria(borrador.categoria);setDestinatario(borrador.destinatario);setEstado('Borrador recuperado.');};
+ const valido=Boolean(asunto.trim()&&mensaje.trim()&&(alcance!=='individual'||destinatario.trim()));
  const estilo={width:'100%',boxSizing:'border-box',padding:12,border:'1px solid #D4AF37',borderRadius:8,background:'#10264B',color:'white',fontSize:16};
  return <section aria-label="Altamira Comunica" style={{background:'#10264B',color:'white',padding:16,borderRadius:16,display:'grid',gap:12}}>
  <div style={{display:'flex',alignItems:'center',gap:12}}><EscudoOficial equipo="C.D. Rafael Altamira Picanya FS" escudoOficial="/escudo.png" size={64}/><h2 style={{color:'#E4BD61',margin:0}}>Altamira Comunica</h2></div>
@@ -32,7 +36,12 @@ export default function EditorComunicado(){
  <h3 style={{color:'#E4BD61'}}>Vista previa</h3>
  <p>Asunto: {asunto}</p>
  <iframe title="Vista previa del comunicado" sandbox="" srcDoc={comunicado.html} style={{width:'100%',height:520,border:0,borderRadius:8,background:'white'}}/>
- <button type="button" style={{...estilo,cursor:'pointer'}} onClick={copiar}>Copiar comunicado</button>
+ <button type="button" style={estilo} onClick={guardarBorrador}>Guardar borrador de sesión</button>
+ <button type="button" style={estilo} disabled={!borrador} onClick={recuperarBorrador}>Recuperar borrador</button>
+ <button type="button" style={estilo} disabled={!borrador} onClick={()=>{setBorrador(null);setEstado('Borrador eliminado.');}}>Eliminar borrador</button>
+ <small>Los borradores no se guardan en Firebase ni en el dispositivo y se pierden al cerrar la sesión.</small>
+ {!valido&&<p role="status">Completa el asunto, mensaje y referencia individual si corresponde.</p>}
+ <button type="button" disabled={!valido} style={{...estilo,cursor:'pointer'}} onClick={copiar}>Copiar comunicado</button>
  <p role="status">{estado}</p>
  <details><summary>Conexión de correo del club</summary><p>Se utilizará la autorización Gmail existente. El envío permanece desactivado hasta verificar permisos y destinatarios.</p></details>
  <small>La selección es preliminar. No se resuelven direcciones ni se realizan envíos.</small>
