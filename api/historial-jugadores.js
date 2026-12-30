@@ -578,7 +578,7 @@ export default async function handler(req, res) {
       const destinatarios=[];
       const correosPorFicha=new Map();
       const idValido=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,180}$/.test(v);
-      const correoValido=v=>typeof v==='string'&&v.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
+      const correoValido=v=>typeof v==='string'&&v.trim().length<=254&&/^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(v.trim())&&!/[\r\n]/.test(v);
       for(const f of fichas.plantilla){
         const categoria=etiquetas[categoriaConvocatoria(f.categoria)];
         if(!categoria||!idValido(f.id)||!String(f.nombre||'').trim()||normalizar(f.rol)!=='jugador'||vistos.has(f.id))continue;
