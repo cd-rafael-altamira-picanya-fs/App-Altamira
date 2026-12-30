@@ -145,6 +145,25 @@ export default function EditorComunicado(){
    }catch{if(consultaActiva.current===controlador)setValidacionServidor({huella,estado:'error'});}
    finally{clearTimeout(limite);if(consultaActiva.current===controlador){consultaActiva.current=null;setValidando(false);}else if(!consultaActiva.current){setValidando(false);}}
  };
+ const [historialEnvios,setHistorialEnvios]=useState(null);
+ const [cargandoHistorial,setCargandoHistorial]=useState(false);
+ const consultaHistorial=useRef(null);
+ useEffect(()=>{setHistorialEnvios(null);setCargandoHistorial(false);return ()=>{consultaHistorial.current?.abort();consultaHistorial.current=null;};},[uidCatalogo]);
+ const cargarHistorial=async()=>{
+   if(consultaHistorial.current)return;
+   const usuario=auth.currentUser;if(!usuario)return;
+   const c=new AbortController();consultaHistorial.current=c;
+   const timer=setTimeout(()=>c.abort(),15000);
+   setCargandoHistorial(true);
+   try{
+     const token=await usuario.getIdToken();
+     const r=await fetch('/api/historial-jugadores?tipo=comunica-destinatarios&historial=1',{credentials:'same-origin',cache:'no-store',signal:c.signal,headers:{Authorization:'Bearer '+token}});
+     const d=await r.json();
+     if(!r.ok||d.ok!==true||!Array.isArray(d.historial))throw Error('Historial no disponible');
+     if(consultaHistorial.current===c&&auth.currentUser?.uid===usuario.uid)setHistorialEnvios({registros:d.historial});
+   }catch{if(consultaHistorial.current===c)setHistorialEnvios({error:true});}
+   finally{clearTimeout(timer);if(consultaHistorial.current===c){consultaHistorial.current=null;setCargandoHistorial(false);}}
+ };
  const [permisoEnvio,setPermisoEnvio]=useState(null);
  const [resultadoEnvio,setResultadoEnvio]=useState(null);
  const [enviando,setEnviando]=useState(false);
@@ -219,6 +238,13 @@ export default function EditorComunicado(){
  {enviando&&<p role="status">Procesando operación. No cierres esta ventana ni repitas el envío.</p>}
  {resultadoEnvio&&<div role="status"><p>Resultado: {resultadoEnvio.estado}</p>{resultadoEnvio.resultado&&<p>Enviados: {resultadoEnvio.resultado.enviados} · Rechazados: {resultadoEnvio.resultado.rechazados} · Inciertos: {resultadoEnvio.resultado.inciertos} · No intentados: {resultadoEnvio.resultado.noIntentados}</p>}{resultadoEnvio.incierto&&<p>Comprueba el historial antes de intentar otro envío.</p>}</div>}
  </fieldset>
+ <section aria-label="Historial de envíos" style={{border:'1px solid #D4AF37',borderRadius:8,padding:12}}>
+ <h3 style={{color:'#E4BD61'}}>Historial de envíos</h3>
+ <button type="button" style={estilo} disabled={cargandoHistorial||enviando} onClick={cargarHistorial}>{cargandoHistorial?'Consultando…':'Consultar historial'}</button>
+ {historialEnvios?.error&&<p role="alert">Historial no disponible para esta sesión.</p>}
+ {historialEnvios?.registros?.length===0&&<p>No hay operaciones registradas.</p>}
+ {historialEnvios?.registros?.map(h=><article key={h.id} style={{borderBottom:'1px solid #D4AF37',padding:'8px 0'}}><strong>{{reservado:'Pendiente de comprobación',completo:'Completado',parcial:'Parcial',interrumpido:'Interrumpido',incierto:'Resultado incierto'}[h.estado]||'Desconocido'}</strong><p>{h.creadoEn?new Date(h.creadoEn).toLocaleString('es-ES',{timeZone:'Europe/Madrid'}):'Fecha no disponible'} · Previstos: {h.previstos}</p>{h.resultado&&<p>Enviados: {h.resultado.enviados} · Rechazados: {h.resultado.rechazados} · Inciertos: {h.resultado.inciertos} · No intentados: {h.resultado.noIntentados}</p>}</article>)}
+ </section>
  <h3 style={{color:'#E4BD61'}}>Vista previa</h3>
  <p>Asunto: {asunto}</p>
  <label>Formato de vista previa<select style={estilo} value={vista} onChange={e=>setVista(e.target.value)}><option value="html">Correo corporativo</option><option value="texto">Texto sencillo</option></select></label>
