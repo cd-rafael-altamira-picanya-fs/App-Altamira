@@ -26,3 +26,14 @@ test('17 HTML conserva UTF8',()=>{const html='<p>Información 💙💛</p>';cons
 test('18 HTML vacío rechazado',()=>assert.throws(()=>prepararMimeComunica({...base,html:' '})));
 test('19 HTML excesivo rechazado',()=>assert.throws(()=>prepararMimeComunica({...base,html:'x'.repeat(100001)})));
 test('20 transporte HTML individual',async()=>{let llamadas=0;const resultado=await transportarComunica({...lote,html:'<p>Altamira</p>',fetchImpl:async(url,op)=>{const raw=Buffer.from(JSON.parse(op.body).raw,'base64url').toString();assert.ok(raw.includes('multipart/alternative'));assert.ok(!raw.includes('Bcc:'));llamadas++;return ok();}});assert.equal(llamadas,2);assert.equal(resultado.enviados,2);});
+
+// plantillas corporativas integrales
+import {prepararComunicado,PLANTILLAS,IDENTIDAD} from '../src/altamira-comunica/plantillas.js';
+for(const p of PLANTILLAS)test('Integral plantilla '+p.id,async()=>{const c=prepararComunicado({tipo:p.id,saludo:'Hola familia',mensaje:'Mensaje de prueba',temporada:'2026/27'});assert.equal(c.asunto,p.titulo);assert.ok(c.html.includes(IDENTIDAD.nombre));assert.ok(c.html.includes('2026/27'));assert.ok(c.texto.includes('Mensaje de prueba'));const r=await transportarComunica({...lote,asunto:c.asunto,texto:c.texto,html:c.html,fetchImpl:async(url,op)=>{const raw=Buffer.from(JSON.parse(op.body).raw,'base64url').toString();assert.ok(raw.includes('multipart/alternative'));return ok();}});assert.equal(r.enviados,2);});
+test('Integral escapa mensaje',()=>assert.ok(prepararComunicado({mensaje:'<script>alert(1)</script>'}).html.includes('&lt;script&gt;')));
+test('Integral escapa saludo',()=>assert.ok(prepararComunicado({saludo:'<img src=x>'}).html.includes('&lt;img src=x&gt;')));
+test('Integral escapa temporada',()=>assert.ok(prepararComunicado({temporada:'<b>2026</b>'}).html.includes('&lt;b&gt;')));
+test('Integral enlace oficial',()=>assert.ok(prepararComunicado({enlace:'https://app-altamira-fuj8.vercel.app'}).html.includes('href="https://app-altamira-fuj8.vercel.app"')));
+test('Integral enlace ajeno rechazado',()=>assert.ok(!prepararComunicado({enlace:'https://example.org'}).html.includes('example.org')));
+test('Integral plantilla desconocida',()=>assert.throws(()=>prepararComunicado({tipo:'desconocida'})));
+test('Integral identidad corporativa',()=>{const c=prepararComunicado();assert.ok(c.html.includes(IDENTIDAD.azul));assert.ok(c.html.includes(IDENTIDAD.dorado));assert.ok(c.texto.includes(IDENTIDAD.cierre));});
