@@ -145,6 +145,39 @@ export default function EditorComunicado(){
    }catch{if(consultaActiva.current===controlador)setValidacionServidor({huella,estado:'error'});}
    finally{clearTimeout(limite);if(consultaActiva.current===controlador){consultaActiva.current=null;setValidando(false);}else if(!consultaActiva.current){setValidando(false);}}
  };
+ const [permisoEnvio,setPermisoEnvio]=useState(null);
+ const [resultadoEnvio,setResultadoEnvio]=useState(null);
+ const [enviando,setEnviando]=useState(false);
+ const bloqueoEnvio=useRef(false);
+ useEffect(()=>{setPermisoEnvio(null);},[huellaPreparacion,uidCatalogo,preparacionConfirmada]);
+ const solicitarEnvio=async(operacion)=>{
+   if(bloqueoEnvio.current||!preparacionConfirmada||resultadoEnvio?.incierto)return;
+   if(operacion==='enviar'&&(!permisoEnvio||permisoEnvio.huella!==huellaPreparacion||permisoEnvio.venceEn<=Date.now()))return;
+   bloqueoEnvio.current=true;setEnviando(true);
+   const huella=huellaPreparacion;
+   const usuario=auth.currentUser;
+   try{
+     if(!usuario||usuario.uid!==uidCatalogo)throw Error('Sesión no disponible');
+     const token=await usuario.getIdToken();
+     if(auth.currentUser?.uid!==usuario.uid)throw Error('Sesión modificada');
+     const r=await fetch('/api/historial-jugadores?tipo=comunica-destinatarios',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({operacion,alcance,categoria,destinatario,asunto,texto:comunicado.texto,...(operacion==='enviar'?{confirmacion:permisoEnvio.confirmacion}:{})})});
+     const d=await r.json();
+     if(auth.currentUser?.uid!==usuario.uid)throw Error('Sesión modificada');
+     if(!r.ok||d.ok!==true)throw Error('Operación no disponible');
+     if(operacion==='confirmar'){
+       if(typeof d.confirmacion!=='string'||!Number.isFinite(d.venceEn)||d.venceEn<=Date.now()||!['fichas','conCorreo','sinCorreo','correosUnicos','duplicados'].every(k=>d.recuento?.[k]===recuento[k]))throw Error('Confirmación incoherente');
+       setPermisoEnvio({huella,confirmacion:d.confirmacion,venceEn:d.venceEn});
+     }else{
+       setPermisoEnvio(null);
+       setConfirmacion(null);
+       setResultadoEnvio({estado:d.estado,resultado:d.resultado,incierto:d.estado!=='completo'});
+     }
+   }catch{
+     setPermisoEnvio(null);
+     if(operacion==='enviar')setResultadoEnvio({estado:'incierto',incierto:true});
+     else setEstado('No se pudo autorizar el envío. Puede estar deshabilitado.');
+   }finally{bloqueoEnvio.current=false;setEnviando(false);}
+ };
  const descargar=(formato='html')=>{if(!valido||confirmarCambio)return;const blob=new Blob([formato==='txt'?asunto+'\n\n'+comunicado.texto:comunicado.html],{type:formato==='txt'?'text/plain;charset=utf-8':'text/html;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='altamira-comunicado.'+formato;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setEstado('Comunicado preparado para descarga. No se ha enviado.');};
  const estilo={width:'100%',boxSizing:'border-box',padding:12,border:'1px solid #D4AF37',borderRadius:8,background:'#10264B',color:'white',fontSize:16};
  return <section aria-label="Altamira Comunica" style={{background:'#10264B',color:'white',padding:16,borderRadius:16,display:'grid',gap:12,minWidth:0,overflowWrap:'anywhere'}}>
@@ -178,6 +211,14 @@ export default function EditorComunicado(){
  {validacionServidor?.huella===huellaPreparacion&&validacionServidor.estado==='error'&&<p role="alert">No se pudo validar la preparación. Comprueba la sesión y reintenta.</p>}
  <small>La simulación comprueba los recuentos actuales sin contactar con Gmail y no autoriza el envío. El servidor deberá resolver de nuevo los destinatarios antes de enviar.</small>
  </div>
+ <fieldset disabled={enviando} style={{border:'1px solid #D4AF37',borderRadius:8,padding:12}}>
+ <legend>Envío efectivo · Directiva</legend>
+ <p>Se enviará el texto sencillo, no el diseño HTML. El servidor debe habilitar expresamente esta función.</p>
+ <button type="button" style={estilo} disabled={!preparacionConfirmada||Boolean(resultadoEnvio?.incierto)||Boolean(permisoEnvio)} onClick={()=>solicitarEnvio('confirmar')}>Solicitar autorización de envío</button>
+ {permisoEnvio&&permisoEnvio.huella===huellaPreparacion&&<><p>Confirmación definitiva: {destino} · {recuento?.correosUnicos} correos únicos.</p><button type="button" style={estilo} onClick={()=>solicitarEnvio('enviar')}>Confirmar y enviar correos reales</button><button type="button" style={estilo} onClick={()=>setPermisoEnvio(null)}>Cancelar envío</button></>}
+ {enviando&&<p role="status">Procesando operación. No cierres esta ventana ni repitas el envío.</p>}
+ {resultadoEnvio&&<div role="status"><p>Resultado: {resultadoEnvio.estado}</p>{resultadoEnvio.resultado&&<p>Enviados: {resultadoEnvio.resultado.enviados} · Rechazados: {resultadoEnvio.resultado.rechazados} · Inciertos: {resultadoEnvio.resultado.inciertos} · No intentados: {resultadoEnvio.resultado.noIntentados}</p>}{resultadoEnvio.incierto&&<p>Comprueba el historial antes de intentar otro envío.</p>}</div>}
+ </fieldset>
  <h3 style={{color:'#E4BD61'}}>Vista previa</h3>
  <p>Asunto: {asunto}</p>
  <label>Formato de vista previa<select style={estilo} value={vista} onChange={e=>setVista(e.target.value)}><option value="html">Correo corporativo</option><option value="texto">Texto sencillo</option></select></label>
