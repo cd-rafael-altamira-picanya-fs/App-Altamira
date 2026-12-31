@@ -1,0 +1,102 @@
+import {categoriaConvocatoria} from '../server/convocatorias.js';
+import {tokensIdentidad} from './identidad-jugador.js';
+import {premiosCatalogoConfirmados} from './plantilla-integral.js';
+import {fechaPremiosISO} from './premios-colectivos.js';
+
+const nombre = valor => tokensIdentidad(valor).sort().join(' ');
+const dorsal = valor => String(valor ?? '').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'');
+const categoria = valor => {
+  const clave = categoriaConvocatoria(valor);
+  return clave === 'copa valenta|f' ? 'promocion valenta|f' : clave;
+};
+
+// La selección es temporal. Al recargar se vuelve a comprobar la identidad con
+// la lista autorizada de la sesión, sin almacenar una copia de los premios.
+export function seleccionDiplomas(j) {
+  return {
+    id: j.soloActa || j.soloCatalogo ? '' : String(j.id || ''),
+    catalogoId: j.soloCatalogo ? String(j.id || '') : '',
+    soloActa: Boolean(j.soloActa || j.soloCatalogo),
+    pendiente: Boolean(j.identidadPendiente || j.dorsalAmbiguo || j.motivoIdentidadDeportiva==='ambiguo'),
+    nombre: j.nombre, dorsal: j.dorsal,
+    categoria: categoriaConvocatoria(j.categoria)==='copa valenta|f'?'Promoción Valenta ♀':j.categoria
+  };
+}
+
+export function premiosParaDiploma(registros,seleccion,lista) {
+  if(!seleccion || seleccion.pendiente || !categoria(seleccion.categoria))return [];
+  const cat=categoria(seleccion.categoria), n=nombre(seleccion.nombre), d=dorsal(seleccion.dorsal);
+  const vistos=new Set();
+  const visibles=registros.filter(m=>m?.id && m.medallaId && !m.archivado && !m.retirado && !m.privado &&
+    m.visible!==false && !m.calculadoLocal && m.premioPersistido!==false &&
+    (!m.soloLectura || m.premioPersistido===true) && categoria(m.categoria)===cat);
+  let elegidos;
+  if(seleccion.id){
+    elegidos=visibles.filter(m=>String(m.jugadorId||'')===seleccion.id);
+  }else{
+    if(!seleccion.soloActa || !/^\d{1,3}$/.test(d) || n.split(' ').filter(t=>t.length>1).length<2)return [];
+    const posibles=lista.filter(j=>categoria(j.categoria)===cat && (dorsal(j.dorsal)===d || nombre(j.nombre)===n));
+    if(posibles.length>1)return [];
+    const j=posibles[0];
+    if(seleccion.catalogoId && String(j?.id||'')!==seleccion.catalogoId)return [];
+    if(j){
+      if(!j.soloCatalogo || j.identidadPendiente || nombre(j.nombre)!==n || dorsal(j.dorsal)!==d)return [];
+      elegidos=premiosCatalogoConfirmados(visibles.filter(m=>!m.jugadorId||String(m.jugadorId)===String(j.id)),j,lista);
+    }else{
+      elegidos=visibles.filter(m=>!m.jugadorId && m.playerKey && nombre(m.jugadorNombre||m.nombre)===n && dorsal(m.dorsal)===d);
+      if(new Set(elegidos.map(m=>m.playerKey)).size>1)return [];
+    }
+  }
+  // El panel agrupa por clave deportiva y filtra por la etiqueta literal de categoría.
+  return elegidos.filter(m=>{
+    if(vistos.has(m.id))return false;
+    vistos.add(m.id);
+    return true;
+  }).map(m=>({...m,categoria:seleccion.categoria}));
+}
+
+const enTemporada=(f,t)=>f && f>=t.slice(0,4)+'-07-01' && f<=(Number(t.slice(0,4))+1)+'-06-30';
+
+// Proyección para el álbum y la trayectoria. No altera la concesión ni
+// sustituye un hito anterior por otro posterior si falta alguna jornada.
+export function fechasDeportivas(premios,estadistica,temporada) {
+  const goles=(estadistica?.detallesGoles||[]).map(g=>({...g,fecha:fechaPremiosISO(g.fecha)}))
+    .filter(g=>enTemporada(g.fecha,temporada)).sort((a,b)=>a.fecha.localeCompare(b.fecha));
+  const gol=goles[0];
+  const mismoDia=gol?goles.filter(g=>g.fecha===gol.fecha):[];
+  const datosGol=gol && new Set(mismoDia.map(g=>g.codActa||g.rival)).size===1 ? gol : {fecha:gol?.fecha};
+  const fecha=fechaPremiosISO(estadistica?.primerPartidoFecha);
+  const partido=enTemporada(fecha,temporada) && (!gol || fecha<=gol.fecha)
+    ? {fecha,rival:estadistica.primerPartidoRival,codActa:estadistica.primerPartidoActa,jornada:estadistica.primerPartidoJornada}
+    : datosGol;
+  return premios.map(m=>{
+    if(m.origen!=='automatico'||m.temporada!==temporada||!['primer-gol','primer-partido','debut'].includes(m.medallaId))return m;
+    const hito=m.medallaId==='primer-gol'?datosGol:partido;
+    const anterior=fechaPremiosISO(m.fechaPartido);
+    if(!hito?.fecha || (anterior && anterior<hito.fecha))return m;
+    if(anterior===hito.fecha && m.rival)return m;
+    const acta=String(hito.codActa||'');
+    return {...m,alcance:'partido',fechaPartido:hito.fecha,rival:hito.rival||'',
+      codActa:acta,periodo:acta,jornada:String(hito.jornada||'')};
+  });
+}
+
+export function resumenActualizacionFicha(estadistica,datos) {
+  const partes=[];
+  const total=Number.isSafeInteger(estadistica?.goles)?estadistica.goles:null;
+  const partidos=Number.isSafeInteger(estadistica?.partidos)?estadistica.partidos:null;
+  if(total!==null)partes.push('Goles en la ficha: '+total+'.');
+  if(partidos!==null && estadistica.actas>0)partes.push('Partidos con participación confirmada: '+partidos+'.');
+  if(!datos.identidadAcreditada)return partes.join(' ');
+  const revisados=datos.actas>0 && Number.isSafeInteger(datos.goles)?datos.goles:null;
+  const jugados=datos.participacionesConfirmadas;
+  if(revisados!==null && revisados!==total)partes.push('Goles validados para premios: '+revisados+'.');
+  if(Number.isSafeInteger(jugados) && jugados!==partidos)partes.push('Participaciones validadas para premios: '+jugados+'.');
+  const fechas=[...new Set((datos.fechasParticipacionContradictoria||[]).map(fechaPremiosISO).filter(Boolean))].sort();
+  if(fechas.length)partes.push('Pendiente de revisión para premios. El acta atribuye un gol y marca que no participó el '+
+    fechas.map(f=>f.split('-').reverse().join('/')).join(', ')+'.');
+  else if((total!==null && revisados!==null && total!==revisados) ||
+    (partidos!==null && Number.isSafeInteger(jugados) && partidos!==jugados))
+    partes.push('Los datos de la ficha y los validados para premios aún difieren.');
+  return partes.join(' ');
+}

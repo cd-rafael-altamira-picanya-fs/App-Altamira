@@ -69,7 +69,10 @@ export function extraerEvidenciaRecord(p,categoria,temporada,hoy,jugador=null,{c
   if(!propios.length)goles=0;
   else if(marcas.every(m=>/^\d{1,3}$/.test(m)&&Number(m)<=120))goles=propios.reduce((total,g)=>total+Math.max(1,String(g.minutos||'').split(',').filter(m=>m.trim()).length),0);
  }
- if(goles>gf||(participacion==='no_disputada'&&goles>0))return {...base,participacion,goles:null,...extraPorteria};
+ if(goles>gf)return {...base,participacion,goles:null,...extraPorteria};
+ // Informar de la contradicción sin conceder medallas por un partido excluido.
+ if(participacion==='no_disputada'&&goles>0)return {...base,participacion,goles:null,
+   ...(contarConvocados?{participacionContradictoria:true}:{}),...extraPorteria};
  return {...base,participacion,goles,...extraPorteria};
 }
 // Una revisión distinta se conserva pero el acta en conflicto no computa.
