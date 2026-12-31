@@ -1,4 +1,5 @@
-import EditorComunicado from './altamira-comunica/EditorComunicado.jsx';
+import { crearConsultaCompartida } from './consulta-compartida.js';
+const EditorComunicado = React.lazy(() => import('./altamira-comunica/EditorComunicado.jsx'));
 import {claveLecturaAvisos, avisosDeAlcance, consultarAvisosSeguros, escribirAvisoSeguro} from './avisos-seguros.js';
 import {fichasDeAlcance, consultarFichasSeguras, editarFichaPersonalSegura} from './fichas-seguras.js';
 import {ordenarPlantillaIntegral, premiosCatalogoConfirmados, actaCatalogoConfirmada} from './plantilla-integral.js';
@@ -8,15 +9,15 @@ import {fichasPropiasPorId,autenticarAlta,reenviarVerificacionCuenta,modoRegistr
 import ResultadosInternosLiga from './components/ResultadosInternosLiga.jsx';
 import NormativaLiga,{leerLigaInterna} from './components/NormativaLiga.jsx';
 import {esCompeticionFormativa,marcadorEscolarNoPublicado,modoCompeticion,temporadaEncuentro,categoriaEscolar,buscarResultadoInterno} from './resultados-internos.js';
-import CalendarioCumpleanos from './components/CalendarioCumpleanos.jsx';
-import PrivacidadCumpleanosGestion from './components/PrivacidadCumpleanosGestion.jsx';
-import AltamiraCelebra from './components/AltamiraCelebra.jsx';
-import CumpleanosCompanerosGestion from './components/CumpleanosCompanerosGestion.jsx';
-import AutorizacionCumpleanos from './components/AutorizacionCumpleanos.jsx';
-import ModeracionCumpleanos from './components/ModeracionCumpleanos.jsx';
-import MisCumpleanos from './components/MisCumpleanos.jsx';
-import CumpleanosCompaneros from './components/CumpleanosCompaneros.jsx';
-import ConsentimientoCumpleanos from './components/ConsentimientoCumpleanos.jsx';
+const CalendarioCumpleanos = React.lazy(() => import('./components/CalendarioCumpleanos.jsx'));
+const PrivacidadCumpleanosGestion = React.lazy(() => import('./components/PrivacidadCumpleanosGestion.jsx'));
+const AltamiraCelebra = React.lazy(() => import('./components/AltamiraCelebra.jsx'));
+const CumpleanosCompanerosGestion = React.lazy(() => import('./components/CumpleanosCompanerosGestion.jsx'));
+const AutorizacionCumpleanos = React.lazy(() => import('./components/AutorizacionCumpleanos.jsx'));
+const ModeracionCumpleanos = React.lazy(() => import('./components/ModeracionCumpleanos.jsx'));
+const MisCumpleanos = React.lazy(() => import('./components/MisCumpleanos.jsx'));
+const CumpleanosCompaneros = React.lazy(() => import('./components/CumpleanosCompaneros.jsx'));
+const ConsentimientoCumpleanos = React.lazy(() => import('./components/ConsentimientoCumpleanos.jsx'));
 import CumpleanosGestion from './components/CumpleanosGestion.jsx';
 import CumpleanosPersonal from './components/CumpleanosPersonal.jsx';
 import ComprobarReconocimiento from './components/ComprobarReconocimiento.jsx';
@@ -99,26 +100,29 @@ import { fechaPremiosISO, hoyPremios } from './premios-colectivos.js';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 
 
-// Los apartados se pliegan sin desmontar formularios ni alterar sus permisos o datos.
+// Abrir por primera vez monta el contenido; cerrar conserva formularios y filtros.
 function SeccionDirectiva({titulo, icono, children}) {
+  const [montado,setMontado]=useState(false);
+  const recuperarApertura=useCallback(el=>{if(el?.open)setMontado(true);},[]);
   return (
-    <details className="directiva-acordeon" style={{minWidth:0,overflowWrap:'anywhere'}}>
+    <details className="directiva-acordeon" ref={recuperarApertura} onToggle={e=>{if(e.target===e.currentTarget&&e.currentTarget.open)setMontado(true);}} style={{minWidth:0,overflowWrap:'anywhere'}}>
       <summary className="directiva-acordeon-titulo">
         <span className="directiva-acordeon-etiqueta">{icono}{titulo}</span>
       </summary>
-      <div className="directiva-acordeon-contenido" style={{minWidth:0,maxWidth:'100%'}}>{children}</div>
+      <div className="directiva-acordeon-contenido" style={{minWidth:0,maxWidth:'100%'}}>{montado&&<RecuperacionErrores><React.Suspense fallback={<IndicadorCarga texto="Cargando apartado…" corporativo/>}>{children}</React.Suspense></RecuperacionErrores>}</div>
     </details>
   );
 }
 
-// Navegación única: los módulos existentes siguen montados dentro de su área.
 function GrupoDirectiva({titulo, icono, children}) {
+  const [montado,setMontado]=useState(false);
+  const recuperarApertura=useCallback(el=>{if(el?.open)setMontado(true);},[]);
   return (
-    <details className="directiva-acordeon directiva-grupo" style={{minWidth:0,overflowWrap:'anywhere'}}>
+    <details className="directiva-acordeon directiva-grupo" ref={recuperarApertura} onToggle={e=>{if(e.target===e.currentTarget&&e.currentTarget.open)setMontado(true);}} style={{minWidth:0,overflowWrap:'anywhere'}}>
       <summary className="directiva-acordeon-titulo">
         <span className="directiva-acordeon-etiqueta">{icono}{titulo}</span>
       </summary>
-      <div className="directiva-grupo-contenido" style={{minWidth:0,maxWidth:'100%'}}>{children}</div>
+      <div className="directiva-grupo-contenido" style={{minWidth:0,maxWidth:'100%'}}>{montado&&children}</div>
     </details>
   );
 }
@@ -9543,15 +9547,14 @@ export default function App() {
     }
   }, []);
 
-  const lecturaAvisosAbortRef = useRef(null);
+  const lecturaAvisosConsultaRef=useRef(null);
+  if(!lecturaAvisosConsultaRef.current)lecturaAvisosConsultaRef.current=crearConsultaCompartida();
   const ultimosAvisosSegurosRef = useRef({clave:'',ids:new Set()});
   const cargarAvisosSeguros = useCallback(async () => {
     if (!lecturaAvisosSegura || !alcanceAvisosClave) return;
-    lecturaAvisosAbortRef.current?.abort();
-    const controlador = new AbortController();
-    lecturaAvisosAbortRef.current = controlador;
     const clave = alcanceAvisosClave;
-    setLecturaAvisosPiloto({clave,estado:'cargando',avisos:[],error:''});
+    return lecturaAvisosConsultaRef.current.ejecutar(clave,async controlador=>{
+    setLecturaAvisosPiloto(prev=>prev.clave===clave&&prev.estado==='ok'?prev:{clave,estado:'cargando',avisos:[],error:''});
     try {
       const lista=await consultarAvisosSeguros({usuario:auth.currentUser,perfilId:perfil?.id,signal:controlador.signal});
       if (controlador.signal.aborted) return;
@@ -9564,9 +9567,9 @@ export default function App() {
       setLecturaAvisosPiloto({clave,estado:'ok',avisos:lista,error:''});
     } catch (error) {
       if (controlador.signal.aborted) return;
-      ultimosAvisosSegurosRef.current={clave:'',ids:new Set()};
-      setLecturaAvisosPiloto({clave,estado:'error',avisos:[],error:error.message||'No se pudo consultar Noticias.'});
+      setLecturaAvisosPiloto(prev=>prev.clave===clave&&prev.estado==='ok'?{...prev,errorActualizacion:error.message||'No se pudo actualizar Noticias.'}:{clave,estado:'error',avisos:[],error:error.message||'No se pudo consultar Noticias.'});
     }
+    });
   }, [lecturaAvisosSegura, alcanceAvisosClave, perfil?.id, dispararNotificacionMovilAviso]);
   useEffect(() => {
     if (!lecturaAvisosSegura) return;
@@ -9574,16 +9577,15 @@ export default function App() {
     setAlertaAvisoEntrante(null);
     setLecturaAvisosPiloto({clave:'',estado:'',avisos:[],error:''});
     if (alcanceAvisosClave) void cargarAvisosSeguros();
-    return () => lecturaAvisosAbortRef.current?.abort();
+    return () => lecturaAvisosConsultaRef.current.cancelar();
   }, [lecturaAvisosSegura,alcanceAvisosClave,cargarAvisosSeguros]);
 
-  const lecturaFichasAbortRef=useRef(null);
+  const lecturaFichasConsultaRef=useRef(null);
+  if(!lecturaFichasConsultaRef.current)lecturaFichasConsultaRef.current=crearConsultaCompartida();
   const cargarFichasSeguras=useCallback(async()=>{
     if(!LECTURA_PLANTILLA_SEGURA||!alcanceFichasClave)return;
-    lecturaFichasAbortRef.current?.abort();
-    const controlador=new AbortController();
-    lecturaFichasAbortRef.current=controlador;
     const clave=alcanceFichasClave;
+    return lecturaFichasConsultaRef.current.ejecutar(clave,async controlador=>{
     setLecturaFichasPiloto(prev=>prev?.clave===clave&&prev.estado==='ok'?prev:{clave,estado:'cargando'});
     try{
       const resultado=await consultarFichasSeguras({usuario:auth.currentUser,perfilId:perfil?.id,signal:controlador.signal});
@@ -9591,17 +9593,19 @@ export default function App() {
     }catch(error){
       if(!controlador.signal.aborted)setLecturaFichasPiloto(prev=>prev?.clave===clave&&prev.estado==='ok'?{...prev,errorActualizacion:error.message}:{clave,estado:'error',error:error.message});
     }
+    });
   },[alcanceFichasClave,perfil?.id]);
   useEffect(()=>{
     if(!LECTURA_PLANTILLA_SEGURA)return;
     setLecturaFichasPiloto(null);
     if(alcanceFichasClave)void cargarFichasSeguras();
-    return ()=>lecturaFichasAbortRef.current?.abort();
+    return ()=>lecturaFichasConsultaRef.current.cancelar();
   },[alcanceFichasClave,cargarFichasSeguras]);
 
   useEffect(()=>{
     if(!LECTURA_PLANTILLA_SEGURA||!alcanceFichasClave||tab!=='plantilla')return;
-    const refrescar=()=>{if(document.visibilityState==='visible')void cargarFichasSeguras()};
+    let ultima=Date.now();
+    const refrescar=()=>{if(document.visibilityState==='visible'&&Date.now()-ultima>=60000){ultima=Date.now();void cargarFichasSeguras();}};
     const timer=setInterval(refrescar,30*60*1000);
     document.addEventListener('visibilitychange',refrescar);
     return()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refrescar)};
@@ -15317,7 +15321,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
           </div>
         )}
 
-        {tab === 'cumpleanos' && sesionIniciada && auth.currentUser && <AltamiraCelebra key={String(perfil?.gestionProfileId||perfil?.id)+':'+auth.currentUser.uid} hoy={perfil?.gestionProfileId?<CumpleanosCompanerosGestion perfilId={perfil.gestionProfileId} usuario={auth.currentUser}/>:perfil?.rol==='Jugador'?<CumpleanosCompaneros usuario={auth.currentUser} perfil={perfil}/>:null} buzon={(perfil?.gestionProfileId||perfil?.rol==='Jugador')?<MisCumpleanos key="buzon" vista="buzon" gestion={Boolean(perfil.gestionProfileId)} usuario={auth.currentUser} perfil={perfil}/>:null} recuerdos={(perfil?.gestionProfileId||perfil?.rol==='Jugador')?<MisCumpleanos key="recuerdos" gestion={Boolean(perfil.gestionProfileId)} usuario={auth.currentUser} perfil={perfil}/>:null} privacidad={perfil?.gestionProfileId?<PrivacidadCumpleanosGestion usuario={auth.currentUser}/>:perfil?.rol==='Jugador'?<ConsentimientoCumpleanos usuario={auth.currentUser} perfil={perfil}/>:null} calendario={<CalendarioCumpleanos key={String(perfil?.id||perfil?.gestionProfileId)+':'+auth.currentUser.uid} usuario={auth.currentUser} perfil={perfil}/>} administracion={perfil?.gestionProfileId==='directiva'?<><ModeracionCumpleanos usuario={auth.currentUser}/><AutorizacionCumpleanos usuario={auth.currentUser}/></>:null}/>}
+        {tab === 'cumpleanos' && sesionIniciada && auth.currentUser && <RecuperacionErrores><React.Suspense fallback={<IndicadorCarga texto="Cargando Altamira Celebra…" corporativo/>}><AltamiraCelebra key={String(perfil?.gestionProfileId||perfil?.id)+':'+auth.currentUser.uid} hoy={perfil?.gestionProfileId?<CumpleanosCompanerosGestion perfilId={perfil.gestionProfileId} usuario={auth.currentUser}/>:perfil?.rol==='Jugador'?<CumpleanosCompaneros usuario={auth.currentUser} perfil={perfil}/>:null} buzon={(perfil?.gestionProfileId||perfil?.rol==='Jugador')?<MisCumpleanos key="buzon" vista="buzon" gestion={Boolean(perfil.gestionProfileId)} usuario={auth.currentUser} perfil={perfil}/>:null} recuerdos={(perfil?.gestionProfileId||perfil?.rol==='Jugador')?<MisCumpleanos key="recuerdos" gestion={Boolean(perfil.gestionProfileId)} usuario={auth.currentUser} perfil={perfil}/>:null} privacidad={perfil?.gestionProfileId?<PrivacidadCumpleanosGestion usuario={auth.currentUser}/>:perfil?.rol==='Jugador'?<ConsentimientoCumpleanos usuario={auth.currentUser} perfil={perfil}/>:null} calendario={<CalendarioCumpleanos key={String(perfil?.id||perfil?.gestionProfileId)+':'+auth.currentUser.uid} usuario={auth.currentUser} perfil={perfil}/>} administracion={perfil?.gestionProfileId==='directiva'?<><ModeracionCumpleanos usuario={auth.currentUser}/><AutorizacionCumpleanos usuario={auth.currentUser}/></>:null}/></React.Suspense></RecuperacionErrores>}
         {tab === 'avisos' && (
           <div>
             <div className="section-header club-themed-header">
@@ -15344,6 +15348,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
             {lecturaAvisosSegura && ['avisos','notificaciones'].includes(avisosSubtab) && <div className="card" role="status" style={{marginTop:12}}>
               {lecturaAvisosPiloto.clave!==alcanceAvisosClave || !alcanceAvisosClave ? 'Selecciona una ficha vinculada para consultar Noticias.' : lecturaAvisosPiloto.estado==='cargando' ? 'Consultando avisos…' : lecturaAvisosPiloto.estado==='error' ? lecturaAvisosPiloto.error : 'Lectura segura de avisos.'}
               {alcanceAvisosClave && lecturaAvisosPiloto.estado!=='cargando' && <button type="button" className="btn-rsvp" onClick={cargarAvisosSeguros}>Actualizar avisos</button>}
+              {lecturaAvisosPiloto.clave===alcanceAvisosClave&&lecturaAvisosPiloto.errorActualizacion&&<p role="status">{lecturaAvisosPiloto.errorActualizacion} Se muestran los últimos avisos consultados.</p>}
               {puedePublicarAvisos && <p className="info-card-sub">Publicación y edición solo en Firebase de pruebas, sin correos. La eliminación aún está protegida.</p>}
             </div>}
             {avisosSubtab==='avisos' && puedePublicarAvisos && sesionIniciada && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && <section className="card">
@@ -15879,29 +15884,12 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 <div className="card form-box" style={{marginTop:12,border:'1px solid rgba(202,170,53,.35)'}}>
                   <section style={{padding:12,border:'1px solid #caaa35',borderRadius:12,marginBottom:12}}>
 
-                    {(()=>{
-                      const recomendaciones=[
-                        {nivel:1,titulo:'Revisar comunicaciones urgentes',n:resumenPanelDirectiva.avisosUrgentes,detalle:'Comprobar si requieren actuación o seguimiento.',destino:null},
-                        {nivel:2,titulo:'Confirmar fechas de encuentros',n:resumenPanelDirectiva.partidosPendientes.filter(p=>!p.fechaPanel).length,detalle:'Revisar el calendario y contrastar la información federativa.',destino:null},
-                        {nivel:3,titulo:'Completar categorías de plantilla',n:resumenPanelDirectiva.jugadoresSinCategoria,detalle:'Revisar las fichas antes de utilizar estadísticas por categoría.',destino:null},
-                        {nivel:4,titulo:'Revisar comunicaciones pendientes',n:resumenPanelDirectiva.avisosSinLeer,detalle:'Consultar los avisos no leídos de esta cuenta.',destino:null}
-                      ].filter(x=>x.n>0).sort((a,b)=>a.nivel-b.nivel);
-                      return <details style={{margin:'10px 0',padding:10,border:'1px solid rgba(202,170,53,.35)',borderRadius:10}}>
-                        <summary style={{color:'#f4d36a',fontWeight:800}}>Asistente inteligente de gestión</summary>
-                        {recomendaciones.map(x=><article key={x.nivel} style={{padding:'8px 0'}}>
-                          <strong style={{color:x.nivel===1?'#fca5a5':x.nivel<=3?'#f4d36a':'#93c5fd'}}>{x.titulo} · {x.n}</strong>
-                          <p className="info-card-sub">{x.detalle}</p>
-                        </article>)}
-                        {!recomendaciones.length&&<p style={{color:'#86efac'}}>Sin recomendaciones pendientes según estos cuatro indicadores cargados.</p>}
-                        <p className="info-card-sub">Asistente basado en reglas locales. No utiliza IA externa, no modifica registros y no evalúa datos que no están cargados.</p>
-                      </details>;
-                    })()}
                     {[
-                      {titulo:'Avisos marcados urgentes',n:resumenPanelDirectiva.avisosUrgentes,color:'#fca5a5'},
-                      {titulo:'Fichas sin categoría',n:resumenPanelDirectiva.jugadoresSinCategoria,color:'#f4d36a'},
-                      {titulo:'Partidos pendientes sin fecha interpretada',n:resumenPanelDirectiva.partidosPendientes.filter(p=>!p.fechaPanel).length,color:'#f4d36a'},
-                      {titulo:'Avisos sin leer en esta cuenta',n:resumenPanelDirectiva.avisosSinLeer,color:'#93c5fd'}
-                    ].map(x=><div key={x.titulo} style={{display:'flex',justifyContent:'space-between',gap:8,padding:'6px 0'}}><span>{x.titulo}</span><strong style={{color:x.n?x.color:'#86efac'}}>{x.n}</strong></div>)}
+                      {titulo:'Avisos urgentes',n:resumenPanelDirectiva.avisosUrgentes,color:'#fca5a5',destino:'avisos'},
+                      {titulo:'Fichas sin categoría',n:resumenPanelDirectiva.jugadoresSinCategoria,color:'#f4d36a',destino:'plantilla'},
+                      {titulo:'Partidos pendientes sin fecha interpretada',n:resumenPanelDirectiva.partidosPendientes.filter(p=>!p.fechaPanel).length,color:'#f4d36a',destino:'partidos'},
+                      {titulo:'Avisos sin leer en esta cuenta',n:resumenPanelDirectiva.avisosSinLeer,color:'#93c5fd',destino:'avisos'}
+                    ].map(x=><button type="button" className="btn-rsvp" key={x.titulo} onClick={()=>setTab(x.destino)} style={{display:'flex',justifyContent:'space-between',gap:8,margin:'6px 0',width:'100%'}}><span>{x.titulo}</span><strong style={{color:x.n?x.color:'#86efac'}}>{x.n}</strong></button>)}
                     <h5 style={{color:'#f4d36a'}}>Consultar alertas por apartado</h5>
                     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 130px),1fr))',gap:8}}>
                       {[
@@ -16000,28 +15988,6 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       <p className="info-card-sub">Indicadores de la sesión actual, no una valoración global del rendimiento ni de la lectura de avisos por todos los socios.</p>
                     </section>;
                   })()}
-                  <details style={{padding:10,border:'1px solid #caaa35',borderRadius:10,marginTop:8}}>
-                    <summary style={{color:'#f4d36a',fontWeight:800}}>📋 Prioridades de gestión</summary>
-                    {(()=>{
-                      const alertas=[
-                        {n:resumenPanelDirectiva.jugadoresSinCategoria,t:'Revisar fichas sin categoría'},
-                        {n:resumenPanelDirectiva.avisosUrgentes,t:'Revisar avisos marcados urgentes'},
-                        {n:resumenPanelDirectiva.partidosPendientes.filter(p=>!p.fechaPanel).length,t:'Confirmar fechas de partidos pendientes'}
-                      ].filter(x=>x.n>0);
-                      return <div role="status" style={{marginTop:8,padding:10,border:'1px solid rgba(202,170,53,.35)',borderRadius:8}}>
-                        <strong style={{color:'#f4d36a'}}>Detección automática de prioridades</strong>
-                        {alertas.length?alertas.map(x=><p key={x.t} style={{margin:'6px 0'}}>{x.t}: <strong>{x.n}</strong></p>):<p className="info-card-sub">Sin alertas de estos tipos en los datos cargados.</p>}
-                        <p className="info-card-sub">Se recalcula al actualizar los datos de la sesión. No ejecuta acciones ni envía mensajes automáticamente.</p>
-                      </div>;
-                    })()}
-                    <p className="info-card-sub">Indicadores de esta sesión, sin consultas adicionales ni cambios en los registros.</p>
-                    <div style={{display:'grid',gap:8}}>
-                      <div>Fichas sin categoría: <strong>{resumenPanelDirectiva.jugadoresSinCategoria}</strong></div>
-                      <div>Avisos urgentes cargados: <strong>{resumenPanelDirectiva.avisosUrgentes}</strong></div>
-                      <div>Avisos sin leer en esta cuenta: <strong>{resumenPanelDirectiva.avisosSinLeer}</strong></div>
-                      <div>Partidos pendientes sin fecha interpretada: <strong>{resumenPanelDirectiva.partidosPendientes.filter(p=>!p.fechaPanel).length}</strong></div>
-                    </div>
-                  </details>
                   {resumenPanelDirectiva.equipos.length ? (
                     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 145px),1fr))',gap:8,marginTop:10}}>
                       {resumenPanelDirectiva.equipos.map(([categoria,cantidad]) => (

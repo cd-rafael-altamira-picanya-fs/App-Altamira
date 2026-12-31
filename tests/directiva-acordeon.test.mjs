@@ -31,11 +31,12 @@ test('23 paneles y 24 destinos activos sin pérdidas deportivas',()=>{
  assert.doesNotMatch(app,/menuDirectivaAbierto|areaMenuDirectiva|Abrir menú de Directiva/);
  assert.match(app,/className="directiva-volver-panel"/);
 });
-test('plegado nativo sin desmontar formularios',()=>{
+test('montaje al abrir y plegado nativo sin desmontar formularios',()=>{
  assert.match(app,/<details className="directiva-acordeon"[^>]*>/);
  assert.match(app,/<details className="directiva-acordeon directiva-grupo"[^>]*>/);
- assert.match(app,/<div className="directiva-acordeon-contenido"[^>]*>\{children\}<\/div>/);
- assert.match(app,/<div className="directiva-grupo-contenido"[^>]*>\{children\}<\/div>/);
+ assert.match(app,/<div className="directiva-acordeon-contenido"[^>]*>\{montado&&<RecuperacionErrores>[\s\S]*?\{children\}<\/React\.Suspense><\/RecuperacionErrores>\}<\/div>/);
+ assert.match(app,/<div className="directiva-grupo-contenido"[^>]*>\{montado&&children\}<\/div>/);
+ assert.match(app,/e\.target===e\.currentTarget&&e\.currentTarget\.open\)setMontado\(true\)/);
  assert.match(css,/\.directiva-acordeon\[open\] > summary::after/);
  assert.match(css,/summary:focus-visible/);
 });

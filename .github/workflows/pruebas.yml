@@ -27,37 +27,7 @@ jobs:
           node-version: 20
       - name: Instalar dependencias
         run: npm install --no-audit --no-fund
-      - name: Probar serializacion de copias Firestore
-        run: npm run test:backup
-      - name: Probar seguridad de sesiones
-        run: npm run test:security
-      - name: Probar control privado de sanciones
-        run: node --test tests/sanciones-federativas.test.mjs
-      - name: Probar duración de entrenamientos
-        run: node --test tests/planes-entrenamiento.test.mjs
-      - name: Probar pizarra táctica local
-        run: node --test tests/pizarra-tactica.test.mjs
-      - name: Probar gestión de eventos deportivos
-        run: node --test tests/eventos-deportivos.test.mjs
-      - name: Probar calculadora local de Firebase
-        run: node --test tests/consumo-firebase.test.mjs
-      - name: Probar exportación Excel real
-        run: node --test tests/exportar-resumen-excel.test.mjs
-      - name: Probar identidad de certificados
-        run: node --test tests/certificados-jugador.test.mjs
-      - name: Probar recordatorios privados de cuotas
-        run: npm run test:cuotas
-      - name: Probar gestión compartida autorizada
-        run: node --test tests/gestion-compartida.test.mjs
-      - name: Probar protección de respuestas privadas
-        run: node --test tests/proteccion-api.test.mjs
-      - name: Probar coherencia de Firebase aislado
-        run: node --test tests/firebase-aislamiento.test.mjs
-      - name: Probar derecho de acceso RGPD
-        run: node --test tests/derecho-acceso.test.mjs
-      - name: Probar consulta deportiva sin conexión
-        run: node --test tests/deporte-offline.test.mjs
-      - name: Probar estadísticas visuales
-        run: node --test tests/bloque-visual-estadisticas.test.mjs
+      - name: Ejecutar todas las pruebas automatizadas
+        run: npm test
       - name: Compilar aplicacion
         run: npm run build

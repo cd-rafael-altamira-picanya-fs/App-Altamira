@@ -20,3 +20,10 @@ test('protege todas las funciones deportivas, familiares y de comunicación',()=
  for(const accion of ['recordatorio_cuota','programar_recordatorios_cuotas'])assert.equal(avisoEconomicoRetirado({method:'POST',body:{accion}}),true);
  assert.equal(avisoEconomicoRetirado({method:'POST',body:{accion:'publicar_cambio_partido'}}),false);
 });
+
+test('bloquea parámetros repetidos convertibles en las rutas retiradas',()=>{
+ assert.equal(peticionAdministrativaRetirada({method:'GET',query:{tipo:['gestion-directiva'],area:['cuotas']}}),true);
+ assert.equal(peticionAdministrativaRetirada({method:'POST',body:{action:['guardar-registro-directiva'],area:['cuotas']}}),true);
+ assert.equal(peticionAdministrativaRetirada({method:'GET',query:{tipo:['tareas-directiva']}}),true);
+ assert.equal(avisoEconomicoRetirado({method:'POST',body:{accion:['recordatorio_cuota']}}),true);
+});
