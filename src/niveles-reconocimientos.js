@@ -17,5 +17,5 @@ export function progresoReconocimientos(premios=[]){
   const indice=NIVELES_RECONOCIMIENTO.reduce((i,n,k)=>total>=n.minimo?k:i,0);
   const nivel=NIVELES_RECONOCIMIENTO[indice];
   const siguiente=NIVELES_RECONOCIMIENTO[indice+1]||null;
-  return {total,nivel,siguiente,pendientes:siguiente?siguiente.minimo-total:0,porcentaje:siguiente?Math.round(100*(total-nivel.minimo)/(siguiente.minimo-nivel.minimo)):100};
+  return {total,nivel,siguiente,pendientes:siguiente?siguiente.minimo-total:0,porcentaje:siguiente?Math.round(100*total/siguiente.minimo):100};
 }
