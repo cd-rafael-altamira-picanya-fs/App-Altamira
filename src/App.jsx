@@ -17049,7 +17049,7 @@ function estadisticasCarnetActas(partidos,plantilla,jugadorId,temporada){
     const acta=lado==='local'?p.actaLocal:p.actaVisitante;
     const titulares=(Array.isArray(acta?.titulares)?acta.titulares:[]).filter(x=>identifica(x?.nombre,p,x?.dorsal??x?.numero));
     const suplentes=(Array.isArray(acta?.suplentes)?acta.suplentes:[]).filter(x=>identifica(x?.nombre,p,x?.dorsal??x?.numero));
-    const minutos=minutosDelJugador(p, lado, n=>identifica(n,p));
+    const minutos=minutosDelJugador(p, lado, (n,d)=>identifica(n,p,d));
     const goles=minutos?.length ?? null;
     const presenciaIdentificada=titulares.length+suplentes.length===1;
     if(!presenciaIdentificada&&!(goles>0))continue;
