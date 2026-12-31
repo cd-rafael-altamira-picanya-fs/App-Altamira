@@ -2057,7 +2057,20 @@ export default async function handler(req, res) {
       const snap=await db.collection('partidos').where('estado','in',['jugado','jugados']).limit(1001).get();
       if(snap.size>1000)return res.status(409).json({error:'Historial demasiado amplio para comprobarlo de forma segura.'});
       const evidencias=new Map(), repetidas=new Set();
-      const partidosCandidatos=partidosParaPremios(snap.docs,req.body?.evidencias,process.env.VERCEL_ENV==="preview"?process.env.FFCV_EVIDENCIA_SECRET:null);
+      const claveArchivo=process.env.VERCEL_ENV==="preview"&&process.env.VERCEL_GIT_COMMIT_REF==="pruebas"?process.env.FFCV_EVIDENCIA_SECRET:null;
+      const entradasArchivo=[];
+      if(claveArchivo?.length>=32){
+        const archivo=await db.collection('actas_ffcv_archivo_pruebas').limit(101).get();
+        if(archivo.size<=100)for(const doc of archivo.docs){
+          const e=doc.data();
+          if(typeof e.datos!=='string'||typeof e.firma!=='string')continue;
+          try{const p=JSON.parse(e.datos);const fecha=fechaReto(p.metadatos?.fecha);if(fecha&&temporadaReto(fecha)===temporada)entradasArchivo.push({datos:e.datos,firma:e.firma});}catch{}
+        }
+      }
+      const entradasActuales=Array.isArray(req.body?.evidencias)?req.body.evidencias:[];
+      const firmasActuales=new Set(entradasActuales.map(e=>e?.firma));
+      const entradasCombinadas=[...entradasActuales,...entradasArchivo.filter(e=>!firmasActuales.has(e.firma))];
+      const partidosCandidatos=partidosParaPremios(snap.docs,entradasCombinadas.length<=100?entradasCombinadas:entradasActuales,process.env.VERCEL_ENV==="preview"?process.env.FFCV_EVIDENCIA_SECRET:null);
       const partidosCategoria=partidosCandidatos.filter(p=>{const fecha=fechaReto(p?.fecha||p?.fechaPartido||p?.fechaISO);return fecha&&fecha<=hoy&&temporadaReto(fecha)===temporada&&(categoriaConvocatoria(p?.categoria)===categoriaConvocatoria(CATEGORIAS_RETOS[cat])||(cat==='valenta'&&categoriaConvocatoria(p?.categoria)==='copa valenta|f'));});
       const actasCalendario=new Set();
       const nombresActa=partidosCategoria.filter(p=>p.fuenteActa==='Acta oficial FFCV'&&codigoActaMeritos(p))
