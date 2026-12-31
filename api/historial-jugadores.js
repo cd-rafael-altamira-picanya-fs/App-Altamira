@@ -2018,6 +2018,18 @@ export default async function handler(req, res) {
       }
       const actasAcreditadas = [...contenidoVerificado].filter(([id])=>!conflictos.has(id)&&equiposVerificados.has(id));
       const actasConFecha = actasAcreditadas.filter(([,d])=>Boolean(fechaReto(d.metadatos?.fecha)));
+      // Archivo privado de evidencias verificadas; nunca sustituir una copia previa automáticamente.
+      if(req.body?.archivar===true && process.env.VERCEL_GIT_COMMIT_REF==='pruebas'){
+        for(const [id,d] of actasConFecha){
+          const datos=verificadas.get(id);
+          const ref=db.collection('actas_ffcv_archivo_pruebas').doc(id);
+          await db.runTransaction(async tx=>{
+            const anterior=await tx.get(ref);
+            if(anterior.exists)return;
+            tx.create(ref,{codigoActa:id,datos,firma:createHmac('sha256',clave).update(datos).digest('hex'),guardadoEn:new Date().toISOString()});
+          });
+        }
+      }
       // Una firma válida no acredita por sí sola la pertenencia del encuentro al club.
       // Los consumidores de méritos deben contrastar equipo, categoría y temporada antes de conceder premios.
       return res.status(200).json({ok:true,actasVerificadas:[...verificadas.keys()].filter(id=>!conflictos.has(id)),actasAcreditadas:actasAcreditadas.map(([id])=>id),actasConFecha:actasConFecha.map(([id])=>id),tipoFirma:'integridad-descarga-hmac',conflictos:[...conflictos],rechazadas,actasConEquipos:[...equiposVerificados].filter(([id])=>!conflictos.has(id)).map(([id,datos])=>({id,...datos})),soloConsulta:true});
