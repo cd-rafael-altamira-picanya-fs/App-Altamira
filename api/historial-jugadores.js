@@ -1,3 +1,4 @@
+import {claveArchivoPruebas,leerPaginaArchivo,guardarActasVerificadas,combinarArchivoPremios} from '../server/archivo-actas-ffcv.js';
 import { peticionAdministrativaRetirada } from '../server/modulos-administrativos-retirados.js';
 import {fuenteExternaValida} from '../src/fuentes-escolares.js';
 import {auditarMedallasEscolares} from '../server/auditoria-medallas-escolares.js';
@@ -1993,20 +1994,11 @@ export default async function handler(req, res) {
     if(req.method==='POST'&&req.body?.action==='leer-archivo-actas-ffcv'){
       const user=await authorizeAttendance(req,auth,false);
       if(user.error||!esGestionCompartida(user.management?.profileId)||!await perteneceClubPremios(db,user))return res.status(403).json({error:'Archivo íntegro reservado a gestión.'});
-      const clave=process.env.FFCV_EVIDENCIA_SECRET;
-      if(process.env.VERCEL_ENV!=='preview'||process.env.VERCEL_GIT_COMMIT_REF!=='pruebas'||!clave||clave.length<32)return res.status(503).json({error:'Archivo no disponible.'});
-      const cursor=String(req.body?.cursor||'');
-      if(cursor&&!/^\d{1,20}$/.test(cursor))return res.status(400).json({error:'Cursor inválido.'});
-      let consulta=db.collection('actas_ffcv_archivo_pruebas').orderBy('codigoActa').limit(20);
-      if(cursor)consulta=consulta.startAfter(cursor);
-      const snap=await consulta.get();
-      const evidencias=[];
-      for(const doc of snap.docs){
-        const e=doc.data();
-        if(typeof e.datos!=='string'||typeof e.firma!=='string'||!/^[a-f0-9]{64}$/.test(e.firma)||!timingSafeEqual(createHmac('sha256',clave).update(e.datos).digest(),Buffer.from(e.firma,'hex')))continue;
-        evidencias.push({datos:e.datos,firma:e.firma});
-      }
-      return res.status(200).json({ok:true,evidencias,cursor:snap.size===20?snap.docs[snap.size-1].data().codigoActa:null});
+      const clave=claveArchivoPruebas(process.env);
+      if(!clave)return res.status(503).json({error:'Archivo no disponible.'});
+      const cursor=req.body?.cursor??null;
+      if(cursor!==null&&(typeof cursor!=='string'||!/^[1-9]\d{0,19}$/.test(cursor)))return res.status(400).json({error:'Cursor inválido.'});
+      return res.status(200).json({ok:true,...await leerPaginaArchivo(db,clave,cursor)});
     }
 
     // Verificación de las evidencias del sincronizador, sin conceder premios.
@@ -2015,6 +2007,7 @@ export default async function handler(req, res) {
       if (user.error || !esGestionCompartida(user.management?.profileId)) return res.status(403).json({error:'Consulta reservada a gestión.'});
       const clave = process.env.FFCV_EVIDENCIA_SECRET;
       if (process.env.VERCEL_ENV !== 'preview' || !clave || clave.length < 32) return res.status(503).json({error:'Firma de evidencias no configurada en pruebas.'});
+      if(req.body?.archivar===true&&!claveArchivoPruebas(process.env))return res.status(503).json({error:'Archivo no disponible en este entorno.'});
       const entradas = req.body?.evidencias;
       if (!Array.isArray(entradas) || entradas.length > 100 || entradas.reduce((n,e)=>n+(typeof e?.datos==='string'?Buffer.byteLength(e.datos):0),0)>3000000) return res.status(400).json({error:'Lote de evidencias no válido.'});
       const verificadas = new Map(), conflictos = new Set();
@@ -2027,8 +2020,9 @@ export default async function handler(req, res) {
         if (!timingSafeEqual(esperada, Buffer.from(e.firma, 'hex'))) { rechazadas++; continue; }
         let d;
         try { d = JSON.parse(e.datos); } catch { rechazadas++; continue; }
+        if(d?.version!==1||!/^[1-9]\d{0,19}$/.test(String(d.codigoActa))){rechazadas++;continue;}
         if(d?.soloParticipacionEscolar===true && partidoDesdeActaFirmada(d)){ /* participación escolar acreditada */ }
-        else if (d?.version !== 1 || !/^\d{1,20}$/.test(String(d.codigoActa)) || typeof d.resultado !== 'string' || !/^\d{1,2}\s*[-–—:]\s*\d{1,2}$/.test(d.resultado.trim()) || !d.actaLocal || !d.actaVisitante || !golesCoincidenMarcadorFfcv(d.goleadores,d.resultado)) { rechazadas++; continue; }
+        else if (d.soloParticipacionEscolar===true || typeof d.resultado !== 'string' || !/^\d{1,2}\s*[-–—:]\s*\d{1,2}$/.test(d.resultado.trim()) || !d.actaLocal || !d.actaVisitante || !golesCoincidenMarcadorFfcv(d.goleadores,d.resultado)) { rechazadas++; continue; }
         const id = String(d.codigoActa);
         if (verificadas.has(id) && verificadas.get(id) !== e.datos) { conflictos.add(id); equiposVerificados.delete(id); contenidoVerificado.delete(id); continue; }
         if (conflictos.has(id)) continue;
@@ -2040,23 +2034,15 @@ export default async function handler(req, res) {
       const actasConFecha = actasAcreditadas.filter(([,d])=>Boolean(fechaReto(d.metadatos?.fecha)));
       const actasArchivables=actasConFecha.filter(([,d])=>Boolean(partidoDesdeActaFirmada(d)));
       // Archivo privado de evidencias verificadas; nunca sustituir una copia previa automáticamente.
-      let archivadas=0,reutilizadasArchivo=0,conflictosArchivo=0;
-      if(req.body?.archivar===true && process.env.VERCEL_GIT_COMMIT_REF==='pruebas'){
-        for(const [id,d] of actasArchivables){
-          const datos=verificadas.get(id);
-          const ref=db.collection('actas_ffcv_archivo_pruebas').doc(id);
-          const estado=await db.runTransaction(async tx=>{
-            const anterior=await tx.get(ref);
-            if(anterior.exists)return anterior.data().datos===datos?'reutilizada':'conflicto';
-            tx.create(ref,{codigoActa:id,datos,firma:createHmac('sha256',clave).update(datos).digest('hex'),guardadoEn:new Date().toISOString()});
-            return 'archivada';
-          });
-          if(estado==='archivada')archivadas++;else if(estado==='reutilizada')reutilizadasArchivo++;else conflictosArchivo++;
-        }
-      }
+      const confirmaciones=req.body?.archivar===true
+        ? await guardarActasVerificadas(db,clave,actasArchivables.map(([id])=>[id,verificadas.get(id)]))
+        : null;
+      const archivadas=confirmaciones?.archivadas.length||0;
+      const reutilizadasArchivo=confirmaciones?.reutilizadas.length||0;
+      const conflictosArchivo=confirmaciones?.conflictos.length||0;
       // Una firma válida no acredita por sí sola la pertenencia del encuentro al club.
       // Los consumidores de méritos deben contrastar equipo, categoría y temporada antes de conceder premios.
-      return res.status(200).json({ok:true,actasVerificadas:[...verificadas.keys()].filter(id=>!conflictos.has(id)),actasAcreditadas:actasAcreditadas.map(([id])=>id),actasConFecha:actasConFecha.map(([id])=>id),archivadas,reutilizadasArchivo,conflictosArchivo,tipoFirma:'integridad-descarga-hmac',conflictos:[...conflictos],rechazadas,actasConEquipos:[...equiposVerificados].filter(([id])=>!conflictos.has(id)).map(([id,datos])=>({id,...datos})),soloConsulta:req.body?.archivar!==true});
+      return res.status(200).json({ok:true,actasVerificadas:[...verificadas.keys()].filter(id=>!conflictos.has(id)),actasAcreditadas:actasAcreditadas.map(([id])=>id),actasConFecha:actasConFecha.map(([id])=>id),archivadas,reutilizadasArchivo,conflictosArchivo,confirmaciones,tipoFirma:'integridad-descarga-hmac',conflictos:[...conflictos],rechazadas,actasConEquipos:[...equiposVerificados].filter(([id])=>!conflictos.has(id)).map(([id,datos])=>({id,...datos})),soloConsulta:req.body?.archivar!==true});
     }
 
     if (req.method === 'POST' && req.body?.action === 'comprobar-meritos-acta') {
@@ -2081,8 +2067,7 @@ export default async function handler(req, res) {
       const snap=await db.collection('partidos').where('estado','in',['jugado','jugados']).limit(1001).get();
       if(snap.size>1000)return res.status(409).json({error:'Historial demasiado amplio para comprobarlo de forma segura.'});
       const evidencias=new Map(), repetidas=new Set();
-      const claveArchivo=process.env.VERCEL_ENV==="preview"&&process.env.VERCEL_GIT_COMMIT_REF==="pruebas"?process.env.FFCV_EVIDENCIA_SECRET:null;
-      const entradasArchivo=[];
+      const claveArchivo=claveArchivoPruebas(process.env);
       const correspondeCategoria=e=>{
         if(typeof e?.datos!=='string'||typeof e.firma!=='string')return false;
         try{
@@ -2090,25 +2075,12 @@ export default async function handler(req, res) {
           return p&&p.fecha<=hoy&&temporadaReto(p.fecha)===temporada&&(categoriaConvocatoria(p.categoria)===categoriaConvocatoria(CATEGORIAS_RETOS[cat])||(cat==='valenta'&&categoriaConvocatoria(p.categoria)==='copa valenta|f'));
         }catch{return false;}
       };
-      if(claveArchivo?.length>=32){
-        let cursorArchivo=null;
-        for(let pagina=0;pagina<50;pagina++){
-          let consulta=db.collection('actas_ffcv_archivo_pruebas').orderBy('codigoActa').limit(20);
-          if(cursorArchivo)consulta=consulta.startAfter(cursorArchivo);
-          const archivo=await consulta.get();
-          for(const doc of archivo.docs){
-            const e=doc.data();
-            if(correspondeCategoria(e))entradasArchivo.push({datos:e.datos,firma:e.firma});
-          }
-          if(archivo.size<20)break;
-          cursorArchivo=archivo.docs[archivo.size-1].data().codigoActa;
-          if(pagina===49)return res.status(409).json({error:'Archivo demasiado amplio; revisión pendiente.'});
-        }
+      let entradasCombinadas;
+      try{
+        entradasCombinadas=await combinarArchivoPremios(db,claveArchivo,req.body?.evidencias,correspondeCategoria);
+      }catch{
+        return res.status(409).json({error:'No se pudo verificar el archivo completo. No se conceden méritos parciales.'});
       }
-      const entradasActuales=Array.isArray(req.body?.evidencias)?req.body.evidencias.filter(correspondeCategoria):[];
-      const unicasArchivo=new Map([...entradasActuales,...entradasArchivo].map(e=>[e.firma,e]));
-      const entradasCombinadas=[...unicasArchivo.values()];
-      if(entradasCombinadas.length>100||entradasCombinadas.reduce((n,e)=>n+Buffer.byteLength(e.datos),0)>3000000)return res.status(409).json({error:'Evidencias de categoría demasiado amplias; no se conceden méritos parciales.'});
       const partidosCandidatos=partidosParaPremios(snap.docs,entradasCombinadas,process.env.VERCEL_ENV==="preview"?process.env.FFCV_EVIDENCIA_SECRET:null);
       const partidosCategoria=partidosCandidatos.filter(p=>{const fecha=fechaReto(p?.fecha||p?.fechaPartido||p?.fechaISO);return fecha&&fecha<=hoy&&temporadaReto(fecha)===temporada&&(categoriaConvocatoria(p?.categoria)===categoriaConvocatoria(CATEGORIAS_RETOS[cat])||(cat==='valenta'&&categoriaConvocatoria(p?.categoria)==='copa valenta|f'));});
       const actasCalendario=new Set();
@@ -2469,7 +2441,28 @@ export default async function handler(req, res) {
       if (partidosPremios && partidosPremios.size > 1000) return res.status(409).json({error:'El historial de actas supera el límite seguro de revisión.'});
       const hoyPremios = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(now);
       // Candidatos federativos independientes de una cuenta; solo actas internas verificables.
-      const actasPremios=partidosParaPremios(partidosPremios?.docs||[],req.body?.evidencias,process.env.VERCEL_ENV==='preview'?process.env.FFCV_EVIDENCIA_SECRET:null);
+      let entradasPremios=req.body?.evidencias;
+      const claveActas=claveArchivoPruebas(process.env);
+      if(claveActas){
+        const categoriaObjetivo=objetivo?categoriaConvocatoria(jugadoresPorId.get(objetivo)?.categoria):'';
+        const codigosCalendario=new Set((partidosPremios?.docs||[]).map(doc=>codigoActaMeritos(doc.data())).filter(Boolean));
+        try{
+          entradasPremios=await combinarArchivoPremios(db,claveActas,entradasPremios,e=>{
+            try{
+              const d=JSON.parse(e.datos);
+              const p=partidoDesdeActaFirmada(d);
+              // Algunas copias antiguas solo son válidas junto con el calendario compartido.
+              if(!p)return codigosCalendario.has(codigoActaMeritos(d));
+              const categoria=categoriaConvocatoria(p.categoria);
+              return p.fecha<=hoyPremios&&temporadaReto(p.fecha)===temporadaActual&&
+                (!categoriaObjetivo||categoria===categoriaObjetivo||(categoriaObjetivo==='promocion valenta|f'&&categoria==='copa valenta|f'));
+            }catch{return false;}
+          });
+        }catch{
+          return res.status(409).json({error:'No se pudo verificar el archivo completo. Se conservan los reconocimientos anteriores.'});
+        }
+      }
+      const actasPremios=partidosParaPremios(partidosPremios?.docs||[],entradasPremios,process.env.VERCEL_ENV==='preview'?process.env.FFCV_EVIDENCIA_SECRET:null);
       const candidatosSinCuenta = new Map();
       const auditoriaCategorias=Object.entries(CATEGORIAS_RETOS).map(([id,categoria])=>({id,categoria,actas:0,validas:0,golesVerificados:0,sinCandidatos:0,excluidas:0,soloParticipacion:0,sinActaOficial:0,marcadorEscolarCero:0,otrasExclusiones:0,identidadesSinCuenta:0,identidadesAmbiguas:0,detalleAmbiguas:[],registrados:0,conEvidencia:0,premiosPendientes:0}));
       const auditoriaPorCategoria=cat=>auditoriaCategorias.find(x=>categoriaConvocatoria(x.categoria)===categoriaConvocatoria(cat)||(x.id==='valenta'&&categoriaConvocatoria(cat)==='copa valenta|f'));

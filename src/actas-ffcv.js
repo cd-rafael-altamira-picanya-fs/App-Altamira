@@ -293,7 +293,7 @@ export function planActaFfcv(p,ahora=Date.now()){
 
 
 /** Cola incremental: los partidos pendientes no tienen acta y los errores no bloquean la recuperación de otros encuentros. */
-export function planificarConsultasActasFfcv(jornadas,prefijo,limite,{forzar=false,ahora=Date.now(),maximo=6}={}){
+export function planificarConsultasActasFfcv(jornadas,prefijo,limite,{forzar=false,ahora=Date.now(),maximo=6,reutilizar}={}){
  const candidatos=[],sinCodigo=[],conflictos=[],porCodigo=new Map(),reutilizadas=[],parciales=[],enEspera=[];
  for(const [claveJ,item] of Object.entries(jornadas||{})){
   if(!claveJ.startsWith(prefijo+'-'))continue;
@@ -309,7 +309,10 @@ export function planificarConsultasActasFfcv(jornadas,prefijo,limite,{forzar=fal
  for(const grupo of porCodigo.values()){
   const primero=grupo[0],firma=r=>[r.clave,clave(r.p.local),clave(r.p.visitante),String(r.p.resultado||'').replace(/\s/g,'').replace(/[:–—]/g,'-')].join('|');
   if(grupo.some(r=>firma(r)!==firma(primero))){conflictos.push(...grupo);continue;}
-  const plan=forzar?'consultar':planActaFfcv(primero.p,ahora);
+  // Resolver la reutilización antes del límite para que las actas del archivo
+  // no consuman los turnos de las nuevas o corregidas.
+  const decision=reutilizar?.(primero);
+  const plan=decision || (forzar?'consultar':planActaFfcv(primero.p,ahora));
   if(plan==='reutilizada')reutilizadas.push(primero);
   else if(plan==='parcial')parciales.push(primero);
   else if(plan==='espera')enEspera.push(primero);

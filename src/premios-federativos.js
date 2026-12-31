@@ -1,3 +1,4 @@
+import {codigoActaMeritos} from '../server/codigo-acta-meritos.js';
 import {resolverIdentidadJugador,tokensIdentidad} from './identidad-jugador.js';
 import {claveMedallaPeriodo,esMedallaDeTrayectoria} from './medallas-automaticas.js';
 import {coincideEquipoFederativoFfcv} from './identidad-ffcv.js';
@@ -46,7 +47,7 @@ const competicionesPremios={
  'promocion valenta':['lliga promocio valenta futsal',2],
  'copa valenta':['v la nostra copa valenta futsal',2]
 };
-function evidenciaReutilizable(e,p){
+export function evidenciaReutilizable(e,p){
   try{
     if(!/^[a-f0-9]{64}$/.test(e?.firma||''))return false;
     const d=JSON.parse(e.datos),m=d.metadatos||{},cfg=competicionesPremios[texto(p.categoria)];
@@ -86,23 +87,30 @@ export async function recuperarEvidenciasJugador(resultados,normalizar,jugador,{
   const agrupar=c=>normalizar(c)==='copa'||normalizar(c)==='copa valenta'?'promocion valenta':normalizar(c);
   const club=v=>/\brafael\s+altamira\b|\baltamira\s+picanya\b/i.test(String(v||''));
   const fuentes=Object.entries(resultados||{});
-  if(clubCompleto){
+  if(clubCompleto||calendario?.length){
     const prefijos={benjamin:'benjamin',alevin:'alevin',juvenil:'juvenil','promocion valenta':'valenta','copa valenta':'copa'};
-    for(const p of calendario||[]){const prefijo=prefijos[normalizar(p?.categoria)];if(prefijo&&p?.jornada)fuentes.unshift([prefijo+'-'+p.jornada,{jornada:p.jornada,partidos:[p]}]);}
+    const presentes=new Set(fuentes.flatMap(([,bloque])=>(bloque?.partidos||[]).map(codigoActaMeritos)).filter(Boolean));
+    for(const p of calendario||[]){
+      const prefijo=prefijos[normalizar(p?.categoria)],codigo=codigoActaMeritos(p);
+      if(prefijo&&p?.jornada&&codigo&&!presentes.has(codigo))fuentes.push([prefijo+'-'+p.jornada,{jornada:p.jornada,partidos:[p]}]);
+    }
   }
   for(const [key,jornada] of fuentes){
     const prefijo=key.split('-')[0];
     const categoria={benjamin:'Benjamín',alevin:'Alevín',juvenil:'Juvenil',valenta:'Promoción Valenta',copa:'Copa Valenta'}[prefijo];
     if(!categoria||(!clubCompleto&&agrupar(categoria)!==agrupar(cat)))continue;
     for(const p of jornada?.partidos||[]){
-      const codigo=String(p.codActa||p.codigoActa||'').trim();
+      if(!p)continue;
+      const codigo=codigoActaMeritos(p);
       const j=Number(p.jornada||jornada.jornada||key.split('-')[1]);
       if(!/^\d{1,20}$/.test(codigo)||!Number.isInteger(j)||j<1||j>40||
-        !['jugado','jugados'].includes(p.estado)||p.estadoFederativoEspecial||club(p.local)===club(p.visitante))continue;
+        !['jugado','jugados','finalizado','disputado'].includes(p.estado)||p.estadoFederativoEspecial||club(p.local)===club(p.visitante))continue;
       const lado=club(p.local)?'local':'visitante';
       const equipo=lado==='local'?p.actaLocal:p.actaVisitante;
-      const fichas=[...(equipo?.titulares||[]),...(equipo?.suplentes||[]),...(p.goleadores?.[lado]||[])];
-      if(!clubCompleto&&!fichas.some(f=>numero(f.dorsal)===dorsal||nombre(f.nombre)===objetivo))continue;
+      const fichas=[equipo?.titulares,equipo?.suplentes,equipo?.sinClasificar,p.goleadores?.[lado]].filter(Array.isArray).flat().filter(Boolean);
+      // Si aún no hay alineación local, la pertenencia se comprueba al leer el
+      // acta oficial. Una lista conocida de otro jugador no activa la consulta.
+      if(!clubCompleto&&(!objetivo||!dorsal||fichas.length&&!fichas.some(f=>numero(f.dorsal)===dorsal||nombre(f.nombre)===objetivo)))continue;
       candidatas.set(codigo,{codigo,categoria,jornada:j,fecha:p.fecha||p.fechaPartido||p.fechaISO,resultado:p.resultado,local:p.local,visitante:p.visitante,revision:String(p.actaConsultadaEn||''),evidencia:p.evidenciaFirmada});
     }
   }
@@ -113,7 +121,7 @@ export async function recuperarEvidenciasJugador(resultados,normalizar,jugador,{
   for(const p of candidatas.values()){
     const cache=cacheActasPremios.get(p.codigo);
     const e=cache?.huella===huellaActa(p)&&evidenciaReutilizable(cache.evidencia,p)?cache.evidencia:evidenciaReutilizable(p.evidencia,p)?p.evidencia:null;
-    if(e){porCodigo.set(p.codigo,e);reutilizadas++;}else cola.push(p);
+    if(e){porCodigo.set(p.codigo,e);reutilizadas++;}else {porCodigo.delete(p.codigo);cola.push(p);}
   }
   const limite=clubCompleto?40:cola.length;
   const pendientesPorLimite=Math.max(0,cola.length-limite);
@@ -127,6 +135,7 @@ export async function recuperarEvidenciasJugador(resultados,normalizar,jugador,{
         const q=new URLSearchParams({diagnostico:'ffcv',categoria:p.categoria,jornada:String(p.jornada),codActa:p.codigo,verificarPremios:'1'});
         const r=await consultar('/api/sincronizar-partidos?'+q.toString(),{cache:'no-store',signal:AbortSignal.timeout(35000)});
         const d=await r.json();
+        if(!vigente())return;
         if(r.ok&&d.ok&&d.calendarioPremiosVerificado&&String(d.codigoActa)===p.codigo&&typeof d.evidenciaFirmada?.datos==='string'&&typeof d.evidenciaFirmada?.firma==='string'){
           porCodigo.set(p.codigo,d.evidenciaFirmada);verificadas++;
           if(evidenciaReutilizable(d.evidenciaFirmada,p))guardarCachePremios(storage,p,d.evidenciaFirmada);

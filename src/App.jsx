@@ -1,3 +1,4 @@
+import {peticionArchivoLiga,recuperarArchivoClub,leerArchivoLiga,restaurarArchivoLiga,confirmarArchivoLiga,textoArchivoLiga,partidoDelClub,evidenciaArchivo,marcadorArchivo} from './archivo-actas-ffcv.js';
 import { crearConsultaCompartida } from './consulta-compartida.js';
 const EditorComunicado = React.lazy(() => import('./altamira-comunica/EditorComunicado.jsx'));
 import {claveLecturaAvisos, avisosDeAlcance, consultarAvisosSeguros, escribirAvisoSeguro} from './avisos-seguros.js';
@@ -9066,49 +9067,46 @@ export default function App() {
   }, [actualizandoPartidosFfcv, categoriaActiva, partidosLista, clasificacionesPorCategoria]);
 
 
-  const sincronizarTodasJornadasResultadosFfcv = async (categoria = categoriaResultadosActiva, forzar = false, desdeCompleta = false, lecturas = null) => {
+  const [consultaArchivo,setConsultaArchivo]=useState(null);
+  const consultarArchivoClub=async()=>{
+    if(!gestionPremiosVisible||!auth.currentUser||sincronizacionResultadosEnCursoRef.current||
+      actualizacionCompletaActasRef.current||actualizandoPartidosFfcv||actualizandoClasificacionLigaRef.current)return;
+    const usuario=auth.currentUser,revision=revisionSesionRef.current;
+    const vigente=()=>auth.currentUser?.uid===usuario.uid&&revisionSesionRef.current===revision&&!cierreEnCursoRef.current;
+    sincronizacionResultadosEnCursoRef.current=true;
+    setSincronizandoResultadosFfcv(true);
+    setConsultaArchivo({cuenta:cuentaLiga,leyendo:true});
+    try{
+      const archivo=await leerArchivoLiga(peticionArchivoLiga(usuario,vigente));
+      if(!vigente())return;
+      const {nuevos,lineas}=recuperarArchivoClub(resultadosFfcvRef.current,archivo,fusionarActasEquipo);
+      if(archivo.porCodigo.size){
+        resultadosFfcvRef.current=nuevos;
+        setResultadosFfcv(nuevos);
+        try{localStorage.setItem('cdra_resultados_liga_ffcv',JSON.stringify(nuevos));}
+        catch{lineas.push('No se pudo guardar la copia en el móvil. El archivo de Firebase sigue disponible.');}
+      }else if(!archivo.omitidas)lineas.push('Todavía no hay actas en el archivo. Pulsa «Sincronizar las 5 categorías» para buscar las pendientes.');
+      setConsultaArchivo({cuenta:cuentaLiga,lineas});
+    }catch{
+      if(vigente())setConsultaArchivo({cuenta:cuentaLiga,lineas:['No se pudo leer el archivo de Firebase. Se conserva la copia del móvil.']});
+    }finally{
+      sincronizacionResultadosEnCursoRef.current=false;
+      setSincronizandoResultadosFfcv(false);
+      const pendiente=categoriaResultadosPendienteRef.current;
+      categoriaResultadosPendienteRef.current=null;
+      if(pendiente&&vigente()&&!actualizacionCompletaActasRef.current)sincronizarTodasJornadasResultadosFfcv(pendiente);
+    }
+  };
+
+  const sincronizarTodasJornadasResultadosFfcv = async (categoria = categoriaResultadosActiva, forzar = false, desdeCompleta = false, lecturas = null, ciclo = {}) => {
     if (actualizacionCompletaActasRef.current && !desdeCompleta) return;
     const catNormalizada = normalizarCategoria(categoria || '');
     const prefijo = ['benjamin', 'alevin', 'juvenil', 'copa', 'valenta'].find(c => catNormalizada.includes(c)) || 'categoria';
     if(sincronizacionResultadosEnCursoRef.current){categoriaResultadosPendienteRef.current=categoria;return;}
-    // Recuperar primero el archivo remoto; conservar cualquier copia local existente.
-    if(auth.currentUser&&['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))){
-      try{
-        const token=await auth.currentUser.getIdToken();
-        let cursor=null; const cursores=new Set(); const uidArchivo=auth.currentUser.uid;
-        const recuperados={...resultadosFfcvRef.current};
-        for(let pagina=0;pagina<50;pagina++){
-          const resp=await fetch('/api/historial-jugadores',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'leer-archivo-actas-ffcv',cursor})});
-          if(!resp.ok)throw Error('Archivo remoto no disponible: '+resp.status);
-          const lote=await resp.json();
-          if(!lote.ok||!Array.isArray(lote.evidencias)||lote.evidencias.length>20)throw Error('Respuesta de archivo inválida');
-          for(const e of lote.evidencias||[]){
-            if(typeof e?.datos!=='string'||typeof e.firma!=='string'||!/^[a-f0-9]{64}$/.test(e.firma))continue;
-            let d;try{d=JSON.parse(e.datos);}catch{continue;}
-            if(d?.version!==1||!/^\d{1,20}$/.test(String(d.codigoActa)))continue;
-            const m=d.metadatos||{};
-            const competicion=normalizarCategoria(m.competicion||'');
-            const cat=/copa/.test(competicion)?'copa':/valenta/.test(competicion)?'valenta':/juvenil/.test(competicion)?'juvenil':/benjam/.test(competicion)?'benjamin':/alev/.test(competicion)?'alevin':'';
-            if(!cat||Number(m.jornada)<1||m.fecha<'2026-07-01'||m.fecha>'2027-06-30'||!/^\d{1,2}$/.test(String(m.jornada))||!/^202[67]-\d{2}-\d{2}$/.test(String(m.fecha)))continue;
-            if(!d.equiposOficiales?.local||!d.equiposOficiales?.visitante||!/^\d{1,2}\s*[-–—:]\s*\d{1,2}$/.test(String(d.resultado)))continue;
-            const key=cat+'-'+Number(m.jornada),prev=recuperados[key]||{},lista=[...(prev.partidos||[])];
-            const indice=lista.findIndex(p=>String(p.codActa)===String(d.codigoActa));
-            if(indice>=0&&(lista[indice].evidenciaFirmada||String(lista[indice].resultado||'').replace(/\s/g,'')!==String(d.resultado||'').replace(/\s/g,'')))continue;
-            const recuperado={codActa:String(d.codigoActa),fecha:m.fecha,jornada:Number(m.jornada),local:d.equiposOficiales?.local,visitante:d.equiposOficiales?.visitante,resultado:d.resultado,estado:'jugados',fuenteActa:'Acta oficial FFCV',actaLocal:d.actaLocal,actaVisitante:d.actaVisitante,goleadores:d.goleadores,goleadoresContrastadosFfcv:!d.soloParticipacionEscolar,actaMarcadorConsultado:d.resultado,evidenciaFirmada:e};
-            if(indice>=0){
-              const anterior=lista[indice];
-              if(!coincideEquipoFederativoFfcv(anterior.local,recuperado.local)||!coincideEquipoFederativoFfcv(anterior.visitante,recuperado.visitante))continue;
-              lista[indice]={...anterior,...recuperado,actaLocal:fusionarActasEquipo(recuperado.actaLocal,anterior.actaLocal),actaVisitante:fusionarActasEquipo(recuperado.actaVisitante,anterior.actaVisitante)};
-            }else lista.push(recuperado);
-            recuperados[key]={...prev,partidos:lista};
-          }
-          cursor=lote.cursor;if(!cursor)break;
-          if(!/^\d{1,20}$/.test(String(cursor))||cursores.has(cursor)||pagina===49)throw Error('Paginación incompleta');
-          cursores.add(cursor);
-        }
-        if(auth.currentUser?.uid===uidArchivo&&!sincronizacionResultadosEnCursoRef.current){resultadosFfcvRef.current=recuperados;setResultadosFfcv(recuperados);guardarLocalSeguro('cdra_resultados_liga_ffcv',recuperados);}
-      }catch(error){mostrarAlerta('No se pudo recuperar el archivo remoto de actas. Se conserva la copia local.');}
-    }
+    const usuario=auth.currentUser, revision=revisionSesionRef.current;
+    const vigente=()=>auth.currentUser?.uid===usuario?.uid&&revisionSesionRef.current===revision&&!cierreEnCursoRef.current;
+    const gestionarArchivo=usuario&&['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''));
+    const pedirArchivo=peticionArchivoLiga(usuario,vigente);
     const cache = resultadosFfcvRef.current || {};
     const totalConocido = Number(cache[prefijo + '-1']?.totalJornadasVerificado) || 0;
     // Totales contrastados con el selector oficial FFCV para los grupos configurados de 2026/27.
@@ -9119,6 +9117,7 @@ export default function App() {
     categoriaResultadosPendienteRef.current = categoria;
     if (sincronizacionResultadosEnCursoRef.current) return;
     sincronizacionResultadosEnCursoRef.current = true;
+    setConsultaArchivo(null);
     const categoriaConsultada = categoria;
     setProgresoRankingActas({categoria:categoriaConsultada,jornada:0,total:limite});
     setSincronizandoResultadosFfcv(true);
@@ -9129,19 +9128,30 @@ export default function App() {
     let bloquesCompletados = 0;
     let erroresActas = 0;
     let jornadasReutilizadas=0, actasReutilizadas=0, actasRecuperadas=0, actasParciales=0, actasPendientes=0;
-    let errorGuardado=false;
+    let errorGuardado=false,archivoFirebase=null,errorArchivo=false,conflictosArchivo=new Set();
     const manual=forzar && !desdeCompleta;
     let actaActual=0,totalActas=0,jornadasProcesadas=0;
     const publicarContadores=()=>setProgresoRankingActas({categoria:categoriaConsultada,jornada:jornadasProcesadas,total:limite,actaActual,totalActas,detalle:detallesErrores[0],jornadasRevisadas:bloquesCompletados,jornadasReutilizadas,actasReutilizadas,actasRecuperadas,actasParciales,actasPendientes,errores:jornadasConError+erroresActas});
     const detallesErrores=[], detallesParciales=[];
     const describirParcial=p=>detallesParciales.push('Acta '+p.codActa+' · J'+p.jornada+' · '+describirPendientesActaFfcv(p));
     const guardarResultados = () => {
+      if(!vigente())return;
       resultadosFfcvRef.current = nuevos;
       setResultadosFfcv(nuevos);
       nuevos = { ...nuevos };
       try { const serializado=JSON.stringify(nuevos); if(localStorage.getItem('cdra_resultados_liga_ffcv')!==serializado)localStorage.setItem('cdra_resultados_liga_ffcv',serializado); } catch { errorGuardado=true; }
     };
     try {
+      // El bloqueo ya está activo antes de la primera petición. Compartir la
+      // lectura paginada entre las cinco competiciones de una misma revisión.
+      if(gestionarArchivo){
+        ciclo.archivo??=await leerArchivoLiga(pedirArchivo).catch(()=>({porCodigo:new Map(),lecturaFallida:true}));
+        if(!vigente())return;
+        const restauracion=restaurarArchivoLiga(nuevos,ciclo.archivo,prefijo,fusionarActasEquipo);
+        nuevos=restauracion.nuevos;
+        conflictosArchivo=restauracion.conflictos;
+        guardarResultados();
+      }
       const consultarJornada = async inicio => {
         const jornadasBloque = [inicio];
         let data = lecturas?.get(prefijo+'-'+inicio);
@@ -9180,6 +9190,7 @@ export default function App() {
       // Leer en paralelo solo en Top 5. Fusionar en orden para conservar los cortes por errores.
       const lote = new Map();
       for (let inicio = 1; inicio <= limite; inicio += 1) {
+        if(!vigente())return;
         if(!forzar && reutilizarJornadaFfcv(nuevos[prefijo+'-'+inicio])){
           jornadasReutilizadas++;ultimaJornadaConPartidos=inicio;jornadasProcesadas++;publicarContadores();continue;
         }
@@ -9190,6 +9201,7 @@ export default function App() {
           const numeros=Array.from({length:Math.min(ancho,limite-inicio+1)},(_,i)=>inicio+i);
           await Promise.all(numeros.map(async n=>lote.set(n,await consultarJornada(n))));
         }
+        if(!vigente())return;
         const data=lote.get(inicio);
         erroresActas += Array.isArray(data.debugActas?.errores) ? data.debugActas.errores.length : 0;
         const consultado = new Date().toISOString();
@@ -9229,7 +9241,6 @@ export default function App() {
             const provisional = !fusionados.has(idPartido) && coincidencias.length === 1 ? coincidencias[0] : null;
             const anterior = fusionados.get(idPartido) || provisional?.[1] || {};
             if (provisional) fusionados.delete(provisional[0]);
-            const resultadoEntrante = String(partido.resultado || '').trim();
             const estadoFusionado=fusionarEstadoEncuentroFfcv(partido,anterior);
             fusionados.set(idPartido, {
               ...anterior, ...partido,
@@ -9238,7 +9249,9 @@ export default function App() {
               local: partido.local || anterior.local || '',
               visitante: partido.visitante || anterior.visitante || '',
               ...estadoFusionado,
-              ...(resultadoEntrante && resultadoEntrante.replace(/\s/g,'') !== String(anterior.resultado||'').replace(/\s/g,'') ? {actaConsultadaEn:null,actaMarcadorConsultado:null,evidenciaFirmada:null} : {}),
+              ...((anterior.resultado&&marcadorArchivo(estadoFusionado.resultado)!==marcadorArchivo(anterior.resultado))||
+                  (partido.fecha&&anterior.fecha&&conservarMetadatosActaFfcv(partido).fecha!==conservarMetadatosActaFfcv(anterior).fecha)
+                ? {actaConsultadaEn:null,actaMarcadorConsultado:null,evidenciaFirmada:null,criterioClubEscolar:false} : {}),
               urlPartido: partido.urlPartido || anterior.urlPartido || '',
               codActa: partido.codActa || anterior.codActa || '',
               competicion: partido.competicion || anterior.competicion || data.codigos?.competicionTexto || '', grupo: partido.grupo || anterior.grupo || data.codigos?.grupoTexto || '', temporada: partido.temporada || anterior.temporada || data.codigos?.temporadaTexto || '',
@@ -9284,16 +9297,22 @@ export default function App() {
         if (!limitesTemporada[prefijo] && ultimaJornadaConPartidos > 0 && jornadasVaciasSeguidas >= 3) break;
       }
       if (!actualizacionCompletaActasRef.current || desdeCompleta) {
-        const cola=planificarConsultasActasFfcv(nuevos,prefijo,limite,{forzar,maximo:6});
-        // Reintentar parciales y errores. Respetar cambios de marcador y la revisión completa.
-        const ahora=Date.now();
-        const pendientes=cola.consultar.filter(({p})=> {
-          if(p.evidenciaFirmada&&p.goleadoresContrastadosFfcv===true&&actaConDatosBasicosFfcv(p)&&String(p.actaMarcadorConsultado||'').replace(/\s/g,'')===String(p.resultado||'').replace(/\s/g,'')){actasReutilizadas++;return false;}
-          if(!manual || p.actaUltimoIntento!=='ok' || !p.actaMarcadorConsultado ||
-             ahora-Date.parse(p.actaConsultadaEn)>=15*60000 || planActaFfcv(p,ahora)!=='reutilizada')return true;
-          actasReutilizadas++;
-          return false;
+        const cola=planificarConsultasActasFfcv(nuevos,prefijo,limite,{
+          forzar,maximo:6,
+          reutilizar:({p,clave})=>{
+            if(gestionarArchivo&&partidoDelClub(p,prefijo)){
+              const e=evidenciaArchivo(p,prefijo,Number(clave.split('-')[1]));
+              if(e&&(p.goleadoresContrastadosFfcv===true&&!p.revisionGolesPendienteFfcv||
+                 (p.criterioClubEscolar===true&&marcadorArchivo(p.resultado)==='0-0')))return 'reutilizada';
+              if(!e&&planActaFfcv(p)==='reutilizada')return 'consultar';
+              return;
+            }
+            // Conservar los datos del Top 5. Una parcial sigue figurando como tal.
+            if(p.actaUltimoIntento==='ok'&&marcadorArchivo(p.actaMarcadorConsultado)===marcadorArchivo(p.resultado))
+              return planActaFfcv(p);
+          }
         });
+        const pendientes=cola.consultar;
         actasReutilizadas+=cola.reutilizadas.length;
         actasParciales+=cola.parciales.length;
         cola.parciales.forEach(({p})=>describirParcial(p));
@@ -9306,15 +9325,25 @@ export default function App() {
         const consultarActa=async ({clave,p,codigo})=>{
           if(desdeCompleta)setProgresoActasCompleto(prev=>({...prev,detalle:'Acta '+(actaActual+1)+'/'+totalActas}));
           try{
-            const query=new URLSearchParams({diagnostico:'ffcv',categoria,jornada:String(p.jornada||1),codActa:codigo});
+            const delClub=gestionarArchivo&&partidoDelClub(p,prefijo);
+            const jornada=Number(clave.split('-')[1]);
+            const query=new URLSearchParams({diagnostico:'ffcv',categoria,jornada:String(jornada),codActa:codigo});
+            if(delClub)query.set('verificarPremios','1');
             const resp=await fetch(ENDPOINT_SINCRONIZAR_PARTIDOS+'?'+query.toString(),{signal:AbortSignal.timeout(35000),cache:'no-store'});
             const d=await resp.json().catch(()=>({}));
-            const normal=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+            if(!vigente())return;
             const coincide=coincideEquipoFederativoFfcv;
-            if(!resp.ok||!d.ok||String(d.codigoActa)!==codigo||!d.equiposCoinciden||!coincide(d.equipos?.local,p.local)||!coincide(d.equipos?.visitante,p.visitante)||!d.marcador||normal(d.marcador)!==normal(p.resultado))throw Error(d.error||(!resp.ok?'HTTP '+resp.status:'Identidad o marcador no confirmado'));
+            const firmada=delClub&&d.calendarioPremiosVerificado===true&&evidenciaArchivo({...p,evidenciaFirmada:d.evidenciaFirmada},prefijo,jornada);
+            const escolar=firmada&&JSON.parse(firmada.datos).soloParticipacionEscolar===true;
+            const marcador=d.marcador||(escolar?p.resultado:'');
+            if(!resp.ok||!d.ok||String(d.codigoActa)!==codigo||!d.equiposCoinciden||
+              !coincide(d.equipos?.local,p.local)||!coincide(d.equipos?.visitante,p.visitante)||
+              !marcador||marcadorArchivo(marcador)!==marcadorArchivo(p.resultado)||
+              (delClub&&d.calendarioPremiosVerificado!==true))throw Error(d.error||(!resp.ok?'HTTP '+resp.status:'Identidad o marcador no confirmado'));
             const actual=(nuevos[clave]?.partidos||[]).find(x=>String(x.codActa)===codigo)||p;
-            const golesActualizados=reconciliarGolesActaFfcv(d,actual,d.marcador,true);
-            const nuevo={...actual,evidenciaFirmada:d.evidenciaFirmada||null,actaLocal:fusionarActasEquipo(d.actaLocal,actual.actaLocal),actaVisitante:fusionarActasEquipo(d.actaVisitante,actual.actaVisitante),...golesActualizados,revisionGolesFfcv:2,tarjetas:conservarTarjetasFfcv(d.tarjetas,actual.tarjetas),arbitros:conservarArbitrosActa(d.arbitros,actual.arbitros),incidenciasActa:conservarIncidenciasActa(d.incidenciasActa,actual.incidenciasActa),metadatosActa:conservarMetadatosActaFfcv(d.metadatosActa,actual.metadatosActa),coberturaTarjetas:d.coberturaTarjetas||actual.coberturaTarjetas||null,revisionDisciplinaActa:d.revisionDisciplinaActa||actual.revisionDisciplinaActa,actaConsultadaEn:new Date().toISOString(),actaMarcadorConsultado:d.marcador,actaIntentadaEn:new Date().toISOString(),actaMarcadorIntentado:p.resultado,actaUltimoIntento:'ok',revisionParcialFfcv:1,fuenteActa:'Acta oficial FFCV'};
+            const golesActualizados=escolar?{goleadoresContrastadosFfcv:false,criterioClubEscolar:true}:
+              reconciliarGolesActaFfcv(d,actual,marcador,true);
+            const nuevo={...actual,evidenciaFirmada:delClub?(firmada||null):(d.evidenciaFirmada||null),actaLocal:fusionarActasEquipo(d.actaLocal,actual.actaLocal),actaVisitante:fusionarActasEquipo(d.actaVisitante,actual.actaVisitante),...golesActualizados,revisionGolesFfcv:2,tarjetas:conservarTarjetasFfcv(d.tarjetas,actual.tarjetas),arbitros:conservarArbitrosActa(d.arbitros,actual.arbitros),incidenciasActa:conservarIncidenciasActa(d.incidenciasActa,actual.incidenciasActa),metadatosActa:conservarMetadatosActaFfcv(d.metadatosActa,actual.metadatosActa),coberturaTarjetas:d.coberturaTarjetas||actual.coberturaTarjetas||null,revisionDisciplinaActa:d.revisionDisciplinaActa||actual.revisionDisciplinaActa,actaConsultadaEn:new Date().toISOString(),actaMarcadorConsultado:marcador,actaIntentadaEn:new Date().toISOString(),actaMarcadorIntentado:p.resultado,actaUltimoIntento:'ok',revisionParcialFfcv:1,fuenteActa:'Acta oficial FFCV'};
             nuevos[clave]={...nuevos[clave],partidos:nuevos[clave].partidos.map(x=>String(x.codActa)===codigo?nuevo:x)};
             if(actaConDatosBasicosFfcv(nuevo))actasRecuperadas++;else {actasParciales++;describirParcial(nuevo);}
           }catch(error){
@@ -9329,10 +9358,11 @@ export default function App() {
           publicarContadores();
         };
         const procesarCola=async ()=>{
-          while(siguiente<totalActas)await consultarActa(pendientes[siguiente++]);
+          while(vigente()&&siguiente<totalActas)await consultarActa(pendientes[siguiente++]);
         };
         await Promise.all(Array.from({length:Math.min(manual?3:1,totalActas)},procesarCola));
       }
+      if(!vigente())return;
       if (bloquesCompletados+jornadasReutilizadas > 0 && nuevos[prefijo + '-1']) {
         const instante=new Date().toISOString();
         const completa=!jornadasConError&&!erroresActas&&!actasPendientes&&!actasParciales&&bloquesCompletados+jornadasReutilizadas===limite;
@@ -9342,40 +9372,32 @@ export default function App() {
       if (!forzar && !actualizacionCompletaActasRef.current && (jornadasConError || erroresActas)) {
         mostrarAlerta(`Consulta de ${categoria}: ${bloquesCompletados} jornada(s) revisada(s), ${jornadasConError} con error de calendario y ${erroresActas} consultas de acta con error. Se conservan los datos anteriores.`);
       }
-      if(['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))&&auth.currentUser){
-        try{
-          const evidencias=evidenciasPremios(nuevos,normalizarCategoria,categoriaConsultada);
-          if(evidencias.length){
-            const token=await auth.currentUser.getIdToken();
-            const respuesta=await fetch('/api/historial-jugadores',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'verificar-evidencias-ffcv',archivar:true,evidencias})});
-            if(!respuesta.ok)throw Error('Archivo remoto no confirmado');
-            const confirmacion=await respuesta.json();
-            const archivadas=Number(confirmacion.archivadas)||0,reutilizadas=Number(confirmacion.reutilizadasArchivo)||0,conflictos=Number(confirmacion.conflictosArchivo)||0;
-            if(archivadas+reutilizadas!==evidencias.length||conflictos){
-              errorGuardado=true;
-              detallesErrores.push('Archivo Firebase: '+archivadas+' nuevas, '+reutilizadas+' conservadas, '+conflictos+' conflictos; '+Math.max(0,evidencias.length-archivadas-reutilizadas-conflictos)+' sin confirmar.');
-            }
-          }
-        }catch{errorGuardado=true;detallesErrores.push('Archivo remoto pendiente; se conserva la copia local.');}
+      if(gestionarArchivo){
+        archivoFirebase=await confirmarArchivoLiga(nuevos,prefijo,ciclo.archivo,pedirArchivo,conflictosArchivo);
+        if(archivoFirebase.conflictos)detallesErrores.unshift('Revisar actas con versiones distintas: '+archivoFirebase.codigosConflicto.join(', '));
+        if(!vigente())return;
+        errorArchivo=Boolean(archivoFirebase.conflictos||archivoFirebase.pendientes||archivoFirebase.lecturaFallida||archivoFirebase.omitidas||archivoFirebase.escrituraFallida);
+        if(errorArchivo&&!forzar&&!actualizacionCompletaActasRef.current)mostrarAlerta(textoArchivoLiga(archivoFirebase));
       }
       if(errorGuardado)detallesErrores.unshift('No se pudo guardar todo en el navegador; no borrar datos ni recargar hasta comprobar el almacenamiento.');
-      registrarControlFfcv(categoria,(jornadasConError||erroresActas||actasParciales||actasPendientes||errorGuardado)?'parcial':'completada',jornadasConError+erroresActas,bloquesCompletados,jornadasReutilizadas);
-      return {categoria,jornadasRevisadas:bloquesCompletados,jornadasReutilizadas,actasReutilizadas,actasRecuperadas,actasParciales,actasPendientes,detallesParciales,errorGuardado,erroresJornadas:jornadasConError,erroresActas,detallesErrores};
+      registrarControlFfcv(categoria,(jornadasConError||erroresActas||actasParciales||actasPendientes||errorGuardado||errorArchivo)?'parcial':'completada',jornadasConError+erroresActas,bloquesCompletados,jornadasReutilizadas);
+      return {categoria,jornadasRevisadas:bloquesCompletados,jornadasReutilizadas,actasReutilizadas,actasRecuperadas,actasParciales,actasPendientes,detallesParciales,errorGuardado,errorArchivo,archivoFirebase,erroresJornadas:jornadasConError,erroresActas,detallesErrores};
     } catch (error) {
+      if(!vigente())return;
       // Los bloques ya guardados se mantienen aunque falle una petición posterior.
       resultadosFfcvRef.current = nuevos;
       setResultadosFfcv(nuevos);
       guardarLocalSeguro('cdra_resultados_liga_ffcv', nuevos);
       if (!forzar && !actualizacionCompletaActasRef.current) mostrarAlerta(`La consulta de ${categoria} se ha detenido tras ${bloquesCompletados} bloque(s): ${error?.message || 'error'}. Los datos anteriores no se han borrado.`);
       registrarControlFfcv(categoria,'error',jornadasConError+1+erroresActas,bloquesCompletados,jornadasReutilizadas);
-      return {categoria,interrumpida:true,jornadasRevisadas:bloquesCompletados,jornadasReutilizadas,actasReutilizadas,actasRecuperadas,actasParciales,actasPendientes,detallesParciales,errorGuardado,erroresJornadas:jornadasConError+1,erroresActas,detallesErrores:[...detallesErrores,error?.message||'Error inesperado']};
+      return {categoria,interrumpida:true,jornadasRevisadas:bloquesCompletados,jornadasReutilizadas,actasReutilizadas,actasRecuperadas,actasParciales,actasPendientes,detallesParciales,errorGuardado,errorArchivo,archivoFirebase,erroresJornadas:jornadasConError+1,erroresActas,detallesErrores:[...detallesErrores,error?.message||'Error inesperado']};
     } finally {
       sincronizacionResultadosEnCursoRef.current = false;
       setSincronizandoResultadosFfcv(false);
       setProgresoRankingActas(null);
       const categoriaPendiente = categoriaResultadosPendienteRef.current;
       if (
-        !actualizacionCompletaActasRef.current && categoriaPendiente &&
+        vigente() && !actualizacionCompletaActasRef.current && categoriaPendiente &&
         normalizarCategoria(categoriaPendiente) !== normalizarCategoria(categoriaConsultada)
       ) {
         categoriaResultadosPendienteRef.current = null;
@@ -9443,19 +9465,25 @@ export default function App() {
   const actualizarActasCompeticiones = async () => {
     if (actualizacionCompletaActasRef.current || actualizandoPartidosFfcv || actualizandoClasificacionLigaRef.current) return;
     actualizacionCompletaActasRef.current = true;
+    setConsultaArchivo(null);
     const categorias=['Benjamín ♂','Alevín ♂','Juvenil ♂','Promoción Valenta ♀','Copa Valenta ♀'];
     const resumen=[];
-    const lecturas = new Map();
+    const lecturas = new Map(),ciclo={};
+    const uid=auth.currentUser?.uid,revision=revisionSesionRef.current;
+    const vigente=()=>uid===auth.currentUser?.uid&&revision===revisionSesionRef.current&&!cierreEnCursoRef.current;
     let informeCalendario='';
     try {
       setProgresoActasCompleto({actual:0,total:5,categoria:'Preparando sincronización'});
-      while(sincronizacionResultadosEnCursoRef.current)await new Promise(resolve=>setTimeout(resolve,300));
+      while(vigente()&&sincronizacionResultadosEnCursoRef.current)await new Promise(resolve=>setTimeout(resolve,300));
+      if(!vigente())return;
       setProgresoActasCompleto({actual:0,total:5,categoria:'Calendario y clasificación'});
       try { informeCalendario=await sincronizarPartidosDesdeFfcv(true, lecturas) || 'Calendario: sin informe de actualización.'; }
       catch(error){informeCalendario='Calendario: '+(error?.message || 'Error de consulta')+'. Se conservan los datos existentes.';}
       for(let i=0;i<categorias.length;i++){
         setProgresoActasCompleto({actual:i+1,total:5,categoria:categorias[i],completadas:i+1});
-        const r=await sincronizarTodasJornadasResultadosFfcv(categorias[i],true,true,lecturas);
+        if(!vigente())return;
+        const r=await sincronizarTodasJornadasResultadosFfcv(categorias[i],true,true,lecturas,ciclo);
+        if(!vigente())return;
         resumen.push(r || {categoria:categorias[i],erroresJornadas:1,erroresActas:0,jornadasRevisadas:0});
       }
       const competicionesOficiales={benjamin:'905431808',alevin:'905431795',juvenil:'905431683',valenta:'905431728',copa:'905432516'};
@@ -9463,6 +9491,7 @@ export default function App() {
       let clasificacionesNuevas={...clasificacionesPorCategoria};
       let erroresClasificaciones=0;
       for(let i=0;i<categorias.length;i++){
+        if(!vigente())return;
         const categoria=categorias[i],clave=normalizarCategoria(categoria),prefijo=clave==='promocion valenta'?'valenta':clave==='copa valenta'?'copa':clave;
         if(modoCompeticion(medallasDatos.temporadaActual,categoria,reglasLiga)!=='oficial'){detalleClasificaciones.push(categoria+' · Sin clasificación oficial confirmada para esta temporada');continue;}
         const {grupo,equipo}=gruposCalendarioFfcv[prefijo];
@@ -9492,12 +9521,13 @@ export default function App() {
           detalleClasificaciones.push('✓ '+categoria+': '+d.clasificacion.length+' equipos · Jornada '+ultimaJornada+' · FFCV oficial');
         }catch(e){erroresClasificaciones++;detalleClasificaciones.push('✕ '+categoria+': '+(e.message||'Error')+'; clasificación anterior conservada');}
       }
-      const fallos=resumen.reduce((n,r)=>n+r.erroresJornadas+r.erroresActas+(r.errorGuardado?1:0),0)+erroresClasificaciones;
+      if(!vigente())return;
+      const fallos=resumen.reduce((n,r)=>n+r.erroresJornadas+r.erroresActas+(r.errorGuardado||r.errorArchivo?1:0),0)+erroresClasificaciones;
       const calendarioCorrecto=informeCalendario.startsWith('Sincronización completa de las cinco categorías.');
       const parciales=resumen.reduce((n,r)=>n+(r.actasParciales||0),0);
       const detalle=resumen.flatMap(r=>(r.detallesParciales||[]).map(t=>r.categoria+': '+t));
-      const estado=fallos||!calendarioCorrecto?'error':parciales?'info':'success';
-      mostrarAlerta(informeCalendario+'\n\nRevisión de actas de las cinco categorías:\n'+resumen.map(r=>r.categoria+': '+r.jornadasRevisadas+' jornadas consultadas, '+(r.jornadasReutilizadas||0)+' reutilizadas; '+(r.actasRecuperadas||0)+' actas con datos básicos, '+(r.actasReutilizadas||0)+' reutilizadas, '+(r.actasParciales||0)+' parciales; '+(r.actasPendientes||0)+' pendientes de consulta; '+(r.erroresJornadas+r.erroresActas)+' errores'+(r.detallesErrores?.length?' ('+r.detallesErrores.slice(0,2).join('; ')+')':'')).join('\n')+(detalle.length?'\n\nActas con campos pendientes:\n'+detalle.join('\n'):'')+'\n\nClasificaciones oficiales:\n'+detalleClasificaciones.join('\n')+(fallos?'\nDatos anteriores conservados.':'\nConsultas finalizadas sin errores de descarga. Los campos pendientes no se dan por confirmados.'),estado);
+      const estado=fallos||!calendarioCorrecto?'error':parciales||resumen.some(r=>r.actasPendientes)?'info':'success';
+      mostrarAlerta(informeCalendario+'\n\nRevisión de actas de las cinco categorías:\n'+resumen.map(r=>r.categoria+': '+r.jornadasRevisadas+' jornadas consultadas, '+(r.jornadasReutilizadas||0)+' reutilizadas; '+(r.actasRecuperadas||0)+' actas con datos básicos, '+(r.actasReutilizadas||0)+' reutilizadas, '+(r.actasParciales||0)+' parciales; '+(r.actasPendientes||0)+' pendientes de consulta; '+(r.erroresJornadas+r.erroresActas)+' errores'+(r.detallesErrores?.length?' ('+r.detallesErrores.slice(0,2).join('; ')+')':'')+(r.archivoFirebase?'\n'+textoArchivoLiga(r.archivoFirebase):'')).join('\n')+(detalle.length?'\n\nActas con campos pendientes:\n'+detalle.join('\n'):'')+'\n\nClasificaciones oficiales:\n'+detalleClasificaciones.join('\n')+(fallos?'\nDatos anteriores conservados.':'\nConsultas finalizadas sin errores de descarga. Los campos pendientes no se dan por confirmados.'),estado);
     } finally {
       actualizacionCompletaActasRef.current=false;
       setProgresoActasCompleto(null);
@@ -10583,6 +10613,7 @@ export default function App() {
   const handleCerrarSesion = () => {
     if (cierreEnCursoRef.current) return cierreEnCursoRef.current;
     revisionSesionRef.current++;
+    setConsultaArchivo(null);
     setAltaConfirmadaServidor(null);
     cargaMedallasRef.current?.controlador.abort();
     cargaMedallasRef.current=null;
@@ -11200,7 +11231,7 @@ export default function App() {
                             const token=await auth.currentUser.getIdToken();
                             const origen=j.actaOrigen||j;
                             const dorsal=String(origen.dorsal??j.dorsal??'').trim().replace(/^#/,'');
-                            const revision=puedeGuardar?await recuperarEvidenciasJugador(resultadosFfcv,normalizarCategoria,j,{progreso:(n,total,reutilizadas)=>publicar(true,total?'Verificando actas pendientes: '+n+'/'+total+' · '+reutilizadas+' reutilizadas.':'Actas disponibles verificadas: '+reutilizadas+'. Guardando premios…')}):{evidencias:evidenciasPremios(resultadosFfcv,normalizarCategoria,j.categoria),consultadas:0,verificadas:0};
+                            const revision=puedeGuardar?await recuperarEvidenciasJugador(resultadosFfcv,normalizarCategoria,j,{vigente:vigenteFicha,calendario:partidosLista,progreso:(n,total,reutilizadas)=>publicar(true,total?'Verificando actas pendientes: '+n+'/'+total+' · '+reutilizadas+' reutilizadas.':'Actas disponibles verificadas: '+reutilizadas+'. Guardando premios…')}):{evidencias:evidenciasPremios(resultadosFfcv,normalizarCategoria,j.categoria),consultadas:0,verificadas:0};
                             if(!vigenteFicha())return;
                             publicar(true,'Guardando reconocimientos acreditados…');
                             const controladorFederativo=new AbortController();
@@ -11211,7 +11242,8 @@ export default function App() {
                             const nuevas=datos.reconocimientos.filter(m=>m?.id&&m.playerKey&&m.medallaId&&!m.archivado&&!m.retirado&&!m.privado&&m.visible!==false&&
                               categoriaPremiosActa(m.categoria)===categoriaPremiosActa(j.categoria)&&normalizarDorsal(m.dorsal)===normalizarDorsal(dorsal)&&
                               tokensIdentidad(m.jugadorNombre||m.nombre).sort().join(' ')===tokensIdentidad(origen.nombre||j.nombre).sort().join(' '));
-                            const golesFicha=golesActaPremios(j,datos.temporada);
+                            const golesFicha=datos.identidadAcreditada&&datos.actas>0&&Number.isInteger(datos.goles)
+                              ? datos.goles : golesActaPremios(j,datos.temporada);
                             const locales=hitosLocales(j,golesFicha,datos.temporada,nuevas,categoriaPremiosActa,datos.hitosDisponibles||[]);
                             const todas=[...nuevas,...locales];
                             if(!vigenteFicha())return;
@@ -11219,7 +11251,8 @@ export default function App() {
                             const pendientes=todas.filter(m=>!m.premioPersistido).length;
                             publicar(false,(Number.isInteger(golesFicha)?'Goles en la ficha: '+golesFicha+'. ':'')+
                               'Reconocimientos disponibles: '+todas.length+'. '+(pendientes?(pendientes===1?'Un reconocimiento pendiente de guardar en Premios. ':pendientes+' pendientes de guardar en Premios. '):'')+
-                              (puedeGuardar?'Nuevos guardados: '+(Number(datos.nuevas)||0)+'. Actas verificadas: '+revision.verificadas+'/'+revision.consultadas+' · Reutilizadas: '+(revision.reutilizadas||0)+'. ':'')+
+                              (puedeGuardar?'Nuevos guardados: '+(Number(datos.nuevas)||0)+'. '+(revision.consultadas?'Verificadas en FFCV: '+revision.verificadas+'/'+revision.consultadas+'. ':'')+
+                                'Actas reutilizadas en el móvil: '+(revision.reutilizadas||0)+'. Actas con marcador contrastado: '+(datos.actas||0)+'. Participaciones confirmadas: '+(datos.participacionesConfirmadas||0)+'. ':'')+
                               (puedeGuardar&&datos.identidadAcreditada===false?'El servidor aún no ha acreditado la identidad deportiva. ':'')+
                               (locales.length?'Hay actas en este dispositivo sin confirmar en el servidor. ':'')+
                               (datos.actasEnConflicto?'Actas contradictorias excluidas: '+datos.actasEnConflicto+'.':''));
@@ -11228,7 +11261,7 @@ export default function App() {
                           if(gestionPremiosVisible){
                             if(actualizacionMedallasAutomaticaRef.current){publicar(false,'Hay otra actualización en curso. Inténtalo de nuevo cuando termine.');return;}
                             actualizacionMedallasAutomaticaRef.current=true;
-                            try{const objetivo={...vinculo,actaOrigen:j.actaOrigen||(j.soloActa?j:undefined)};const revision=await recuperarEvidenciasJugador(resultadosFfcv,normalizarCategoria,objetivo,{progreso:(n,total,reutilizadas)=>publicar(true,total?'Verificando actas pendientes: '+n+'/'+total+' · '+reutilizadas+' reutilizadas.':'Actas disponibles verificadas: '+reutilizadas+'. Guardando premios…')});if(!vigenteFicha())return;const resultado=await actualizarLogrosAutomaticos({jugador:objetivo,evidencias:revision.evidencias});publicar(false,resultado||'Consulta finalizada. Revisa los reconocimientos de esta ficha.');}finally{actualizacionMedallasAutomaticaRef.current=false;}
+                            try{const objetivo={...vinculo,actaOrigen:j.actaOrigen||(j.soloActa?j:undefined)};const revision=await recuperarEvidenciasJugador(resultadosFfcv,normalizarCategoria,objetivo,{vigente:vigenteFicha,calendario:partidosLista,progreso:(n,total,reutilizadas)=>publicar(true,total?'Verificando actas pendientes: '+n+'/'+total+' · '+reutilizadas+' reutilizadas.':'Actas disponibles verificadas: '+reutilizadas+'. Guardando premios…')});if(!vigenteFicha())return;const resultado=await actualizarLogrosAutomaticos({jugador:objetivo,evidencias:revision.evidencias});publicar(false,resultado||'Consulta finalizada. Revisa los reconocimientos de esta ficha.');}finally{actualizacionMedallasAutomaticaRef.current=false;}
                           }else{
                             const jugadorId=String(vinculo.id||'').trim();
                             if(!/^[a-zA-Z0-9_-]{1,180}$/.test(jugadorId))throw new Error('Ficha pendiente de vinculación.');
@@ -13417,12 +13450,22 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 className="btn-rsvp partidos-sync-button"
                 title="Sincronizar las cinco categorías desde la FFCV"
                 onClick={actualizarActasCompeticiones}
-                disabled={actualizandoPartidosFfcv || Boolean(progresoActasCompleto)}
+                disabled={actualizandoPartidosFfcv || Boolean(progresoActasCompleto) || consultaArchivo?.leyendo}
               >
                 <RefreshCw size={14} /> {progresoActasCompleto ? (progresoActasCompleto.actual === 0 ? 'Sincronizando calendario y clasificación…' : progresoActasCompleto.actual+'/5 · '+progresoActasCompleto.categoria+' · '+(progresoActasCompleto.detalle||'Preparando')) : 'Sincronizar las 5 categorías'}
               </button>
             </div>
 
+            {gestionPremiosVisible&&<div style={{margin:'8px 0 12px'}}>
+              <button type="button" className="btn-rsvp" onClick={consultarArchivoClub}
+                disabled={revisandoActas||actualizandoClasificacionLiga} aria-busy={Boolean(consultaArchivo?.leyendo)}>
+                {consultaArchivo?.leyendo?'Consultando Firebase…':'Recuperar actas de Firebase'}
+              </button>
+              {consultaArchivo?.cuenta===cuentaLiga&&consultaArchivo.lineas&&
+                <div role="status" className="info-card-sub" style={{marginTop:8,color:'#fff',whiteSpace:'pre-line',overflowWrap:'anywhere'}}>
+                  {consultaArchivo.lineas.join('\n')}
+                </div>}
+            </div>}
                         {progresoActasCompleto&&<div role="status" aria-live="polite" style={{margin:"10px 0",color:"#fff"}}>
                           <IndicadorSincronizacion general={{nombre:progresoActasCompleto.categoria||"FFCV",estado:"procesando"}}/>
                           <div>{progresoActasCompleto.categoria} · {progresoActasCompleto.detalle||"Consultando datos oficiales…"}</div>
@@ -14424,12 +14467,13 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       if (!informe) {setEstadoConsultaLiga({categoria:categoriaActiva,mensaje:'No se pudo iniciar la consulta de actas.'});return;}
                       const fallos=informe.erroresActas+informe.erroresJornadas;
                       const parcial=fallos || informe.actasParciales || informe.actasPendientes;
-                      const grave=informe.interrumpida || informe.errorGuardado || (fallos && !informe.actasRecuperadas && !informe.actasReutilizadas && !informe.actasParciales);
+                      const grave=informe.interrumpida || informe.errorGuardado || informe.errorArchivo || (fallos && !informe.actasRecuperadas && !informe.actasReutilizadas && !informe.actasParciales);
                       const detalle=informe.detallesErrores.slice(0,2).join(' · ');
                       setEstadoConsultaLiga({categoria:categoriaActiva,grave,parcial,mensaje:[
                         (informe.interrumpida?'Consulta interrumpida · ':'')+categoriaActiva+' · '+Math.round((Date.now()-inicioConsulta)/1000)+' s',
                         'Actas recuperadas: '+informe.actasRecuperadas+' · Parciales: '+informe.actasParciales+' · Pendientes: '+informe.actasPendientes,
-                        informe.actasReutilizadas ? 'Actas recientes reutilizadas: '+informe.actasReutilizadas : '',
+                        textoArchivoLiga(informe.archivoFirebase),
+                        informe.actasReutilizadas ? 'Actas reutilizadas: '+informe.actasReutilizadas : '',
                         fallos ? 'Incidencias en jornadas: '+informe.erroresJornadas+' · En actas: '+informe.erroresActas : '',
                         detalle
                       ].filter(Boolean).join('\n')});
