@@ -4,20 +4,23 @@ import { normalizarDorsalActaFfcv,normalizarPosicionActaFfcv } from '../src/acta
 import { tokensIdentidad } from '../src/identidad-jugador.js';
 import { posicionesCapturasFfcv } from '../src/posiciones-plantilla.js';
 import { createHash } from 'node:crypto';
+import { fechaIsoValida } from '../src/fecha-altamira.js';
 
 const CATS={'benjamin':'Benjamín ♂','alevin':'Alevín ♂','juvenil':'Juvenil ♂','valenta':'Promoción Valenta ♀'};
-const catKey=c=>Object.keys(CATS).find(k=>categoriaConvocatoria(CATS[k])===(String(c||'').includes('|')?c:categoriaConvocatoria(c)));
+const catKey=c=>Object.keys(CATS).find(k=>categoriaConvocatoria(CATS[k])===categoriaConvocatoria(c));
+const grupoActa=c=>categoriaConvocatoria(c)==='copa valenta|f'?'valenta':catKey(c);
+const filas=v=>Array.isArray(v)?v.filter(x=>x&&typeof x==='object'):[];
 const nom=v=>tokensIdentidad(v).sort().join(' ');
 const club=v=>/rafael\s+altamira/i.test(String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,''));
 const actual=p=>{
  const f=String(p.fechaISO||p.fechaPartido||p.fecha||'').trim();
  const m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(f);
  const iso=m?m[3]+'-'+m[2]+'-'+m[1]:f.slice(0,10);
- return /^\d{4}-\d{2}-\d{2}$/.test(iso)&&iso>='2026-07-01'&&iso<='2027-06-30';
+ return fechaIsoValida(iso,'2026-07-01','2027-06-30');
 };
 const dorsalCanonico=v=>{const d=normalizarDorsalActaFfcv(v);return d!==''?String(Number(d)):''};
 const posicionCanonica=v=>{const p=normalizarPosicionActaFfcv(v),k=nom(p).replace(/ /g,'');return ({portero:'Portero/a',portera:'Portero/a',porteroa:'Portero/a',aportero:'Portero/a',guardameta:'Portero/a',ala:'Ala',cierre:'Cierre',pivot:'Pivot'})[k]||'';};
-const esJugador=p=>!p?.gestionProfileId&&!/directiva|entrenador|reserva|delegado|staff|tecnico/i.test(String(p?.rol||''));
+const esJugador=p=>Boolean(p&&typeof p==='object')&&!p.gestionProfileId&&!/directiva|entrenador|reserva|delegado|staff|tecnico/i.test(String(p?.rol||''));
 
 /** Proyección deportiva; no crea cuentas, no concede permisos ni modifica fichas. */
 export function consolidarPlantillasAltamira({fichas=[],lotes={},partidos=[],categoria=null,incluirFichas=false}={}){
@@ -35,29 +38,31 @@ export function consolidarPlantillasAltamira({fichas=[],lotes={},partidos=[],cat
   const r=porNombre.get(key);r.dorsales.add(d);if(p)r.posiciones.add(p);r.fuentes.add(fuente);
  };
  for(const [grupo,d,n,p] of posicionesCapturasFfcv)incluir(grupo,n,d,p,'captura-club');
- for(const [grupo,registros] of Object.entries(lotes))for(const r of registros||[]){
+ for(const [grupo,registros] of Object.entries(lotes))for(const r of filas(registros)){
   if(r.activa===true&&r.pendienteIdentidad!==true)incluir(grupo,r.nombre||r.nombreFederativo,r.dorsal,'','lote-club');
  }
  for(const p of partidos){
-  if(p.fuenteActa!=='Acta oficial FFCV'||!actual(p))continue;
-  const grupo=catKey(p.categoria);
+  if(!p||p.fuenteActa!=='Acta oficial FFCV'||!actual(p))continue;
+  const grupo=grupoActa(p.categoria);
   const lado=club(p.local)&&!club(p.visitante)?'local':club(p.visitante)&&!club(p.local)?'visitante':'';
   if(!lado)continue;
   const acta=lado==='local'?p.actaLocal:p.actaVisitante;
-  for(const j of acta?.plantillaFederativa||[])incluir(grupo,j.nombre,j.dorsal,j.posicion,'plantilla-acta');
-  for(const j of [...(acta?.titulares||[]),...(acta?.suplentes||[])])incluir(grupo,j.nombre,j.dorsal,j.posicion,'convocatoria');
+  for(const j of filas(acta?.plantillaFederativa))incluir(grupo,j.nombre,j.dorsal,j.posicion,'plantilla-acta');
+  for(const j of [...filas(acta?.titulares),...filas(acta?.suplentes)])incluir(grupo,j.nombre,j.dorsal,j.posicion,'convocatoria');
  }
  // Los alias completos y federativos de los lotes autorizados identifican
  // a la misma persona solo cuando coinciden categoría y dorsal.
  for(const [grupo,registros] of Object.entries(lotes)){
-  for(const r of registros||[]){
+  for(const r of filas(registros)){
    if(r.activa!==true||r.pendienteIdentidad===true||r.nombreParcial===true)continue;
    const d=dorsalCanonico(r.dorsal);
    const nombres=new Set([r.nombre,r.nombreFederativo,...(r.alias||[])].map(nom).filter(n=>n&&n.split(' ').length>=2));
    if(!d||!nombres.size)continue;
    const candidatos=[...porNombre.values()].filter(o=>o.grupo===grupo&&o.dorsales.size===1&&o.dorsales.has(d)&&nombres.has(o.n));
-   if(candidatos.length<2)continue;
+   if(!candidatos.length)continue;
    const principal=candidatos.find(o=>o.n===nom(r.nombre))||candidatos[0];
+   // El lote puede acreditar un alias de una única ficha del catálogo.
+   principal.aliasConfirmados=new Set([...(principal.aliasConfirmados||[]),...nombres]);
    for(const otro of candidatos){
     if(otro===principal)continue;
     for(const p of otro.posiciones)principal.posiciones.add(p);
@@ -75,7 +80,7 @@ export function consolidarPlantillasAltamira({fichas=[],lotes={},partidos=[],cat
   fichaRuben.nombre='Rubén Layunta Ortega';
  }
  const lista=[...porNombre.values()];
- const coincide=(r,j)=>catKey(j.categoria)===r.grupo&&(nom(j.nombre)===r.n||r.aliasConfirmados?.has(nom(j.nombre)));
+ const coincide=(r,j)=>catKey(j.categoria)===r.grupo&&(nom(j.nombre)===r.n||(r.dorsales.size===1&&r.dorsales.has(dorsalCanonico(j.dorsal))&&r.aliasConfirmados?.has(nom(j.nombre))));
  const conflictoDorsal=r=>r.dorsales.size!==1||lista.some(o=>o!==r&&o.grupo===r.grupo&&[...r.dorsales].some(d=>o.dorsales.has(d)))||existentes.some(j=>catKey(j.categoria)===r.grupo&&r.dorsales.has(dorsalCanonico(j.dorsal))&&!coincide(r,j));
  const registradas=incluirFichas?fichas.map(j=>{
   if(!esJugador(j))return j;
@@ -129,9 +134,10 @@ export async function leerCatalogoPlantillas(db,fichas,categoria=null,env=proces
  if(!conCobertura)return plantilla;
  const categorias=grupos.map(g=>{
   const filas=plantilla.filter(j=>esJugador(j)&&catKey(j.categoria)===g);
-  const completas=filas.filter(j=>dorsalCanonico(j.dorsal)!==''&&posicionCanonica(j.posicion)&&!j.identidadPendiente&&!j.posicionEnRevision&&nom(j.nombre).split(' ').length>=2);
+  const completas=filas.filter(j=>dorsalCanonico(j.dorsal)!==''&&posicionCanonica(j.posicion)&&!j.identidadPendiente&&!j.posicionEnRevision&&tokensIdentidad(j.nombre).length>=2&&!tokensIdentidad(j.nombre).some(t=>t.length===1));
   return {categoria:CATS[g],fichas:filas.length,catalogo:filas.filter(j=>j.soloCatalogo).length,datosCompletos:completas.length,pendientes:filas.length-completas.length,lote:estadoLotes[g],actas:archivo.estado};
  });
  return {plantilla,cobertura:{categorias,actas:archivo.estado,consultadoEn:archivo.consultadoEn||null}};
 
 }
+

@@ -16,5 +16,6 @@ export function categoriasPlantillaVisibles(base,disponibles,fichas){
 }
 export function coincideBusquedaPlantilla(j,consulta){
  const nombre=tokens(j?.nombre), resto=tokens([j?.categoria,j?.posicion].filter(Boolean).join(' '));
- return tokens(consulta).every(t=>/^\d+$/.test(t)?dorsal(j?.dorsal)===dorsal(t):[...nombre,...resto].some(p=>p.includes(t)));
+ return tokens(consulta).every(t=>/^\d+$/.test(t)?dorsal(j?.dorsal)===dorsal(t):[...nombre,...resto].some(p=>(t.length===1?p.startsWith(t):p.includes(t))));
 }
+

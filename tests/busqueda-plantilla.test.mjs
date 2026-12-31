@@ -17,3 +17,12 @@ test('el dorsal es exacto y no confunde búsquedas inexistentes',()=>{
  assert.equal(coincideBusquedaPlantilla({dorsal:0},'0'),true);
  assert.equal(coincideBusquedaPlantilla({dorsal:''},'0'),false);
 });
+
+
+test('las claves canónicas conservan la categoría y no duplican filtros',()=>{
+ assert.deepEqual(categoriasPlantillaVisibles(base,['juvenil|m','promocion valenta|f','copa valenta|f'],[{categoria:'juvenil|m'},{categoria:'copa valenta|f'}]),base);
+});
+test('iniciales buscan el comienzo de las palabras, no letras interiores',()=>{
+ assert.equal(coincideBusquedaPlantilla(j,'a g 23'),true);
+ assert.equal(coincideBusquedaPlantilla(j,'x 23'),false);
+});

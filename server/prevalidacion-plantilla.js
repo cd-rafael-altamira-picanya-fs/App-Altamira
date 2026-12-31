@@ -23,7 +23,7 @@ export function compararInscripcionInterna({solicitud,nombrePerfil,correoVerific
  const posibles=equipo.filter(j=>nombre(j.nombre)===n||dorsal(j.dorsal)===solicitud.dorsal);
  if(posibles.length!==1)return no;
  const ficha=posibles[0];
- if(nombre(ficha.nombre)!==n||dorsal(ficha.dorsal)!==solicitud.dorsal||correo(ficha.correo)!==correo(correoVerificado)||ficha.authUid&&ficha.authUid!==uid)return no;
+ if(ficha.identidadPendiente||ficha.posicionEnRevision||nombre(ficha.nombre)!==n||dorsal(ficha.dorsal)!==solicitud.dorsal||correo(ficha.correo)!==correo(correoVerificado)||ficha.authUid&&ficha.authUid!==uid)return no;
  const registros=catalogo.filter(j=>categoriaConvocatoria(j.categoria)===solicitud.categoria&&(nombre(j.nombre)===n||dorsal(j.dorsal)===solicitud.dorsal));
  if(registros.length!==1)return no;
  const c=registros[0];
@@ -121,3 +121,4 @@ export async function confirmarInscripcionInterna(db,identity,body,marcaTiempo,e
   return {estado:'confirmada'};
  });
 }
+

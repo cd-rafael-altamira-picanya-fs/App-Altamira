@@ -52,3 +52,22 @@ test('fallo de archivo y lotes se comunica sin inventar cobertura',async()=>{
  const r=await leerCatalogoPlantillas(db,[],oficial.categoria,{}, {conCobertura:true});
  assert.equal(r.cobertura.actas,'no-disponible');assert.equal(r.cobertura.categorias[0].lote,'no-disponible');assert.equal(r.plantilla.length,0);
 });
+
+
+test('Copa Valenta alimenta la misma plantilla sin crear otra categoría ni incluir rivales',()=>{
+ const copa={...oficial,categoria:'Copa Valenta ♀'};
+ const r=consolidarPlantillasAltamira({partidos:[copa],categoria:'promocion valenta|f'});
+ assert.equal(r.length,1);assert.equal(r[0].categoria,'Promoción Valenta ♀');assert.equal(r[0].posicion,'Cierre');
+});
+test('un alias autorizado del lote identifica la ficha existente incluso sin dos filas en el catálogo',()=>{
+ const ficha={id:'j1',rol:'Jugador',nombre:'Nombre Apellido',categoria:oficial.categoria,dorsal:'99',posicion:''};
+ const lote={activa:true,nombre:'Persona Prueba Completa',nombreFederativo:'Nombre Apellido',dorsal:99};
+ const [r,...extras]=consolidarPlantillasAltamira({partidos:[oficial],fichas:[ficha],lotes:{valenta:[lote]},categoria:oficial.categoria,incluirFichas:true});
+ assert.equal(extras.length,0);assert.equal(r.id,ficha.id);assert.equal(r.posicion,'Cierre');
+ const otro=consolidarPlantillasAltamira({partidos:[oficial],fichas:[{...ficha,dorsal:'98'}],lotes:{valenta:[lote]},categoria:oficial.categoria,incluirFichas:true});
+ assert.equal(otro.length,2);assert.equal(otro[0].posicion,'');
+});
+test('el catálogo ignora fechas imposibles, filas nulas y convocatorias mal formadas',()=>{
+ const r=consolidarPlantillasAltamira({partidos:[null,{...oficial,fecha:'2026-02-31'},{...oficial,fecha:'2026-11-31'},{...oficial,actaLocal:{plantillaFederativa:[null,...oficial.actaLocal.plantillaFederativa],titulares:{},suplentes:null}}],categoria:oficial.categoria});
+ assert.equal(r.length,1);assert.equal(r[0].dorsal,'99');
+});
