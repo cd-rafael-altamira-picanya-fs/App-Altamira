@@ -1992,7 +1992,7 @@ export default async function handler(req, res) {
 
     if(req.method==='POST'&&req.body?.action==='leer-archivo-actas-ffcv'){
       const user=await authorizeAttendance(req,auth,false);
-      if(user.error||!await perteneceClubPremios(db,user))return res.status(403).json({error:'Acceso reservado al club.'});
+      if(user.error||!esGestionCompartida(user.management?.profileId)||!await perteneceClubPremios(db,user))return res.status(403).json({error:'Archivo íntegro reservado a gestión.'});
       const clave=process.env.FFCV_EVIDENCIA_SECRET;
       if(process.env.VERCEL_ENV!=='preview'||process.env.VERCEL_GIT_COMMIT_REF!=='pruebas'||!clave||clave.length<32)return res.status(503).json({error:'Archivo no disponible.'});
       const cursor=String(req.body?.cursor||'');
