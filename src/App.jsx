@@ -11281,7 +11281,7 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
     const tokensNombre = (valor) => normalizarNombre(valor).split(' ').filter(Boolean);
     const categoriaCompatible = (a, b) => normalizarCategoria(a) === normalizarCategoria(b);
     const resolverJugador = (nombreGol, categoria, dorsal) =>
-      resolverIdentidadJugador({nombre:nombreGol,categoria:normalizarCategoria(categoria)==='copa valenta'?'Promoción Valenta ♀':categoria,dorsal},plantilla,normalizarCategoria).jugador;
+      resolverIdentidadJugador({nombre:nombreGol,categoria:normalizarCategoria(categoria)==='copa valenta'?'Promoción Valenta ♀':categoria,dorsal},[...plantilla,...plantillaCatalogo.filter(j=>!j.identidadPendiente)],normalizarCategoria).jugador;
 
     const totales = new Map();
     const totalesTemporada = new Map();
@@ -11356,7 +11356,7 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
     totales.temporadaActual = totalesTemporada;
     totales.detallesTemporada = detallesTemporada;
     return totales;
-  }, [partidosEstadisticos, plantilla, medallasDatos.temporadaActual]);
+  }, [partidosEstadisticos, plantilla, plantillaCatalogo, medallasDatos.temporadaActual]);
 
   // Concede los premios de goles al sincronizar actas oficiales y cuando
   // se incorpora una nueva ficha de jugador. La API deduplica por jugador,
