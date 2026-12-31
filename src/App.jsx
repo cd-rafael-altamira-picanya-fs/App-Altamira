@@ -9089,7 +9089,11 @@ export default function App() {
             const indice=lista.findIndex(p=>String(p.codActa)===String(d.codigoActa));
             if(indice>=0&&(lista[indice].evidenciaFirmada||String(lista[indice].resultado||'').replace(/\s/g,'')!==String(d.resultado||'').replace(/\s/g,'')))continue;
             const recuperado={codActa:String(d.codigoActa),fecha:m.fecha,jornada:Number(m.jornada),local:d.equiposOficiales?.local,visitante:d.equiposOficiales?.visitante,resultado:d.resultado,estado:'jugados',fuenteActa:'Acta oficial FFCV',actaLocal:d.actaLocal,actaVisitante:d.actaVisitante,goleadores:d.goleadores,goleadoresContrastadosFfcv:!d.soloParticipacionEscolar,actaMarcadorConsultado:d.resultado,evidenciaFirmada:e};
-            if(indice>=0)lista[indice]={...lista[indice],...recuperado};else lista.push(recuperado);
+            if(indice>=0){
+              const anterior=lista[indice];
+              if(!coincideEquipoFederativoFfcv(anterior.local,recuperado.local)||!coincideEquipoFederativoFfcv(anterior.visitante,recuperado.visitante))continue;
+              lista[indice]={...anterior,...recuperado,actaLocal:fusionarActasEquipo(recuperado.actaLocal,anterior.actaLocal),actaVisitante:fusionarActasEquipo(recuperado.actaVisitante,anterior.actaVisitante)};
+            }else lista.push(recuperado);
             recuperados[key]={...prev,partidos:lista};
           }
           cursor=lote.cursor;if(!cursor)break;
