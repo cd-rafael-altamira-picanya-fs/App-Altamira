@@ -9078,7 +9078,7 @@ export default function App() {
         const recuperados={...resultadosFfcvRef.current};
         for(let pagina=0;pagina<20;pagina++){
           const resp=await fetch('/api/historial-jugadores',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'leer-archivo-actas-ffcv',cursor})});
-          if(!resp.ok)break;
+          if(!resp.ok)throw Error('Archivo remoto no disponible: '+resp.status);
           const lote=await resp.json();
           for(const e of lote.evidencias||[]){
             const d=JSON.parse(e.datos),m=d.metadatos||{};
@@ -9095,7 +9095,7 @@ export default function App() {
           cursor=lote.cursor;if(!cursor)break;
         }
         resultadosFfcvRef.current=recuperados;setResultadosFfcv(recuperados);guardarLocalSeguro('cdra_resultados_liga_ffcv',recuperados);
-      }catch{/* conservar copia local */}
+      }catch(error){mostrarAlerta('No se pudo recuperar el archivo remoto de actas. Se conserva la copia local.');}
     }
     const cache = resultadosFfcvRef.current || {};
     const totalConocido = Number(cache[prefijo + '-1']?.totalJornadasVerificado) || 0;
