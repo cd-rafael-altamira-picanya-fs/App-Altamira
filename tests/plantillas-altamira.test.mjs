@@ -71,3 +71,31 @@ test('el catálogo ignora fechas imposibles, filas nulas y convocatorias mal for
  const r=consolidarPlantillasAltamira({partidos:[null,{...oficial,fecha:'2026-02-31'},{...oficial,fecha:'2026-11-31'},{...oficial,actaLocal:{plantillaFederativa:[null,...oficial.actaLocal.plantillaFederativa],titulares:{},suplentes:null}}],categoria:oficial.categoria});
  assert.equal(r.length,1);assert.equal(r[0].dorsal,'99');
 });
+
+test('recupera posición explícita de filas archivadas sin clasificar y portero acreditado',()=>{
+ const partido={...oficial,actaLocal:{sinClasificar:[
+  {nombre:'Persona Prueba Completa',dorsal:99,posicion:'Cierre'},
+  {nombre:'Portero Prueba Completo',dorsal:90,portero:true},
+  {nombre:'Insignia Prueba Completa',dorsal:91,badge:'PT'},
+  {nombre:'Dorsal Prueba Completo',dorsal:1},
+ ]}};
+ const r=consolidarPlantillasAltamira({partidos:[partido],categoria:oficial.categoria});
+ assert.equal(r.length,4);
+ assert.equal(r.find(j=>j.dorsal==='99').posicion,'Cierre');
+ assert.equal(r.find(j=>j.dorsal==='90').posicion,'Portero/a');
+ assert.equal(r.find(j=>j.dorsal==='91').posicion,'Portero/a');
+ assert.equal(r.find(j=>j.dorsal==='1').posicion,'');
+ assert.ok(r.every(j=>j.soloCatalogo&&j.authUid===undefined&&j.participacion===undefined));
+});
+test('no confirma posiciones contradictorias ni las transfiere a una ficha existente',()=>{
+ const partido={...oficial,actaLocal:{plantillaFederativa:[
+  {nombre:'Persona Prueba Completa',dorsal:99,posicion:'Cierre',portero:true},
+  {nombre:'Otras Pruebas Completas',dorsal:98,funcionesEnRevision:['portero']},
+ ]}};
+ const r=consolidarPlantillasAltamira({partidos:[partido],categoria:oficial.categoria});
+ assert.equal(r.length,2);assert.ok(r.every(j=>j.posicion===''&&j.posicionEnRevision&&j.identidadPendiente));
+ const ficha={id:'j1',rol:'Jugador',nombre:'Persona Prueba Completa',categoria:oficial.categoria,dorsal:'99',posicion:''};
+ const [x]=consolidarPlantillasAltamira({partidos:[partido],fichas:[ficha],categoria:oficial.categoria,incluirFichas:true});
+ assert.equal(x.posicion,'');assert.equal(x.posicionEnRevision,true);
+ assert.equal(ficha.posicionEnRevision,undefined);
+});
