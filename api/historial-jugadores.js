@@ -1990,6 +1990,25 @@ export default async function handler(req, res) {
       });
     }
 
+    if(req.method==='POST'&&req.body?.action==='leer-archivo-actas-ffcv'){
+      const user=await authorizeAttendance(req,auth,false);
+      if(user.error||!await perteneceClubPremios(db,user))return res.status(403).json({error:'Acceso reservado al club.'});
+      const clave=process.env.FFCV_EVIDENCIA_SECRET;
+      if(process.env.VERCEL_ENV!=='preview'||process.env.VERCEL_GIT_COMMIT_REF!=='pruebas'||!clave||clave.length<32)return res.status(503).json({error:'Archivo no disponible.'});
+      const cursor=String(req.body?.cursor||'');
+      if(cursor&&!/^\d{1,20}$/.test(cursor))return res.status(400).json({error:'Cursor inválido.'});
+      let consulta=db.collection('actas_ffcv_archivo_pruebas').orderBy('codigoActa').limit(20);
+      if(cursor)consulta=consulta.startAfter(cursor);
+      const snap=await consulta.get();
+      const evidencias=[];
+      for(const doc of snap.docs){
+        const e=doc.data();
+        if(typeof e.datos!=='string'||typeof e.firma!=='string'||!/^[a-f0-9]{64}$/.test(e.firma)||!timingSafeEqual(createHmac('sha256',clave).update(e.datos).digest(),Buffer.from(e.firma,'hex')))continue;
+        evidencias.push({datos:e.datos,firma:e.firma});
+      }
+      return res.status(200).json({ok:true,evidencias,cursor:snap.size===20?snap.docs[snap.size-1].data().codigoActa:null});
+    }
+
     // Verificación de las evidencias del sincronizador, sin conceder premios.
     if (req.method === 'POST' && req.body?.action === 'verificar-evidencias-ffcv') {
       const user = await authorizeAttendance(req, auth, true);
