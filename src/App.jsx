@@ -9335,6 +9335,12 @@ export default function App() {
             const token=await auth.currentUser.getIdToken();
             const respuesta=await fetch('/api/historial-jugadores',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'verificar-evidencias-ffcv',archivar:true,evidencias})});
             if(!respuesta.ok)throw Error('Archivo remoto no confirmado');
+            const confirmacion=await respuesta.json();
+            const archivadas=Number(confirmacion.archivadas)||0,reutilizadas=Number(confirmacion.reutilizadasArchivo)||0,conflictos=Number(confirmacion.conflictosArchivo)||0;
+            if(archivadas+reutilizadas!==evidencias.length||conflictos){
+              errorGuardado=true;
+              detallesErrores.push('Archivo Firebase: '+archivadas+' nuevas, '+reutilizadas+' conservadas, '+conflictos+' conflictos; '+Math.max(0,evidencias.length-archivadas-reutilizadas-conflictos)+' sin confirmar.');
+            }
           }
         }catch{errorGuardado=true;detallesErrores.push('Archivo remoto pendiente; se conserva la copia local.');}
       }
