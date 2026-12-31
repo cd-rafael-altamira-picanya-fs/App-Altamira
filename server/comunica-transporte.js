@@ -7,7 +7,7 @@ export async function transportarComunica({correos,asunto,texto,html,accessToken
   const resultado={previstos:mensajes.length,enviados:0,rechazados:0,inciertos:0,noIntentados:mensajes.length};
   // Secuencial, sin reintentos automáticos: un timeout puede haber sido aceptado por Gmail.
   // Presupuesto total conservador: no iniciar otra entrega si queda poco tiempo.
-  const limite=Date.now()+15000;
+  const limite=Date.now()+25000;
   for(const raw of mensajes){
     const restante=limite-Date.now();
     if(restante<1000)break;
