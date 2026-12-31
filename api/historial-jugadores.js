@@ -2027,7 +2027,8 @@ export default async function handler(req, res) {
         if (!timingSafeEqual(esperada, Buffer.from(e.firma, 'hex'))) { rechazadas++; continue; }
         let d;
         try { d = JSON.parse(e.datos); } catch { rechazadas++; continue; }
-        if (d?.version !== 1 || !/^\d{1,20}$/.test(String(d.codigoActa)) || typeof d.resultado !== 'string' || !/^\d{1,2}\s*[-–—:]\s*\d{1,2}$/.test(d.resultado.trim()) || !d.actaLocal || !d.actaVisitante || !golesCoincidenMarcadorFfcv(d.goleadores,d.resultado)) { rechazadas++; continue; }
+        if(d?.soloParticipacionEscolar===true && partidoDesdeActaFirmada(d)){ /* participación escolar acreditada */ }
+        else if (d?.version !== 1 || !/^\d{1,20}$/.test(String(d.codigoActa)) || typeof d.resultado !== 'string' || !/^\d{1,2}\s*[-–—:]\s*\d{1,2}$/.test(d.resultado.trim()) || !d.actaLocal || !d.actaVisitante || !golesCoincidenMarcadorFfcv(d.goleadores,d.resultado)) { rechazadas++; continue; }
         const id = String(d.codigoActa);
         if (verificadas.has(id) && verificadas.get(id) !== e.datos) { conflictos.add(id); equiposVerificados.delete(id); contenidoVerificado.delete(id); continue; }
         if (conflictos.has(id)) continue;
@@ -2037,10 +2038,11 @@ export default async function handler(req, res) {
       }
       const actasAcreditadas = [...contenidoVerificado].filter(([id])=>!conflictos.has(id)&&equiposVerificados.has(id));
       const actasConFecha = actasAcreditadas.filter(([,d])=>Boolean(fechaReto(d.metadatos?.fecha)));
+      const actasArchivables=actasConFecha.filter(([,d])=>Boolean(partidoDesdeActaFirmada(d)));
       // Archivo privado de evidencias verificadas; nunca sustituir una copia previa automáticamente.
       let archivadas=0,reutilizadasArchivo=0,conflictosArchivo=0;
       if(req.body?.archivar===true && process.env.VERCEL_GIT_COMMIT_REF==='pruebas'){
-        for(const [id,d] of actasConFecha){
+        for(const [id,d] of actasArchivables){
           const datos=verificadas.get(id);
           const ref=db.collection('actas_ffcv_archivo_pruebas').doc(id);
           const estado=await db.runTransaction(async tx=>{
@@ -2054,7 +2056,7 @@ export default async function handler(req, res) {
       }
       // Una firma válida no acredita por sí sola la pertenencia del encuentro al club.
       // Los consumidores de méritos deben contrastar equipo, categoría y temporada antes de conceder premios.
-      return res.status(200).json({ok:true,actasVerificadas:[...verificadas.keys()].filter(id=>!conflictos.has(id)),actasAcreditadas:actasAcreditadas.map(([id])=>id),actasConFecha:actasConFecha.map(([id])=>id),archivadas,reutilizadasArchivo,conflictosArchivo,tipoFirma:'integridad-descarga-hmac',conflictos:[...conflictos],rechazadas,actasConEquipos:[...equiposVerificados].filter(([id])=>!conflictos.has(id)).map(([id,datos])=>({id,...datos})),soloConsulta:true});
+      return res.status(200).json({ok:true,actasVerificadas:[...verificadas.keys()].filter(id=>!conflictos.has(id)),actasAcreditadas:actasAcreditadas.map(([id])=>id),actasConFecha:actasConFecha.map(([id])=>id),archivadas,reutilizadasArchivo,conflictosArchivo,tipoFirma:'integridad-descarga-hmac',conflictos:[...conflictos],rechazadas,actasConEquipos:[...equiposVerificados].filter(([id])=>!conflictos.has(id)).map(([id,datos])=>({id,...datos})),soloConsulta:req.body?.archivar!==true});
     }
 
     if (req.method === 'POST' && req.body?.action === 'comprobar-meritos-acta') {
