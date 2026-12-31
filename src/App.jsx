@@ -9070,6 +9070,31 @@ export default function App() {
     if (actualizacionCompletaActasRef.current && !desdeCompleta) return;
     const catNormalizada = normalizarCategoria(categoria || '');
     const prefijo = ['benjamin', 'alevin', 'juvenil', 'copa', 'valenta'].find(c => catNormalizada.includes(c)) || 'categoria';
+    // Recuperar primero el archivo remoto; conservar cualquier copia local existente.
+    if(auth.currentUser){
+      try{
+        const token=await auth.currentUser.getIdToken();
+        let cursor=null;
+        const recuperados={...resultadosFfcvRef.current};
+        for(let pagina=0;pagina<20;pagina++){
+          const resp=await fetch('/api/historial-jugadores',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'leer-archivo-actas-ffcv',cursor})});
+          if(!resp.ok)break;
+          const lote=await resp.json();
+          for(const e of lote.evidencias||[]){
+            const d=JSON.parse(e.datos),m=d.metadatos||{};
+            const competicion=normalizarCategoria(m.competicion||'');
+            const cat=/copa/.test(competicion)?'copa':/valenta/.test(competicion)?'valenta':/juvenil/.test(competicion)?'juvenil':/benjam/.test(competicion)?'benjamin':/alev/.test(competicion)?'alevin':'';
+            if(!cat||!/^\d{1,2}$/.test(String(m.jornada))||!/^202[67]-\d{2}-\d{2}$/.test(String(m.fecha)))continue;
+            const key=cat+'-'+Number(m.jornada),prev=recuperados[key]||{},lista=[...(prev.partidos||[])];
+            if(lista.some(p=>String(p.codActa)===String(d.codigoActa)))continue;
+            lista.push({codActa:String(d.codigoActa),fecha:m.fecha,jornada:Number(m.jornada),local:d.equiposOficiales?.local,visitante:d.equiposOficiales?.visitante,resultado:d.resultado,estado:'jugados',fuenteActa:'Acta oficial FFCV',actaLocal:d.actaLocal,actaVisitante:d.actaVisitante,goleadores:d.goleadores,goleadoresContrastadosFfcv:!d.soloParticipacionEscolar,actaMarcadorConsultado:d.resultado,evidenciaFirmada:e});
+            recuperados[key]={...prev,partidos:lista};
+          }
+          cursor=lote.cursor;if(!cursor)break;
+        }
+        resultadosFfcvRef.current=recuperados;setResultadosFfcv(recuperados);guardarLocalSeguro('cdra_resultados_liga_ffcv',recuperados);
+      }catch{/* conservar copia local */}
+    }
     const cache = resultadosFfcvRef.current || {};
     const totalConocido = Number(cache[prefijo + '-1']?.totalJornadasVerificado) || 0;
     // Totales contrastados con el selector oficial FFCV para los grupos configurados de 2026/27.
