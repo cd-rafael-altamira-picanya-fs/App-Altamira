@@ -11033,6 +11033,14 @@ export default function App() {
         const id = normalizarCategoria(cat)+'|'+String(p.codActa);
         const anterior = porActaRanking.get(id);
         const nueva={...candidato,estado:'jugados',condicion:lado,rival:lado==='local'?p.visitante:p.local,goleadores:goles,goleadoresContrastadosFfcv:!!goles};
+        const normalEquipo=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+        const equipoCompatible=(campo,codigo)=>anterior[codigo]&&nueva[codigo]?String(anterior[codigo])===String(nueva[codigo]):!!normalEquipo(anterior[campo])&&normalEquipo(anterior[campo])===normalEquipo(nueva[campo]);
+        const fechaPartido=q=>fechaPremiosISO(q.fecha||q.fechaPartido||q.fechaISO);
+        if(anterior&&(!equipoCompatible('local','codEquipoLocal')||!equipoCompatible('visitante','codEquipoVisitante')||String(anterior.resultado||'').replace(/\s/g,'').replace(/[–—:]/g,'-')!==String(nueva.resultado||'').replace(/\s/g,'').replace(/[–—:]/g,'-')||(fechaPartido(anterior)&&fechaPartido(nueva)&&fechaPartido(anterior)!==fechaPartido(nueva)))) {
+          porActaRanking.set(id,{...anterior,goleadores:null,goleadoresContrastadosFfcv:false,actaLocal:null,actaVisitante:null,conflictoCopiasActa:true});
+          continue;
+        }
+        if(anterior?.conflictoCopiasActa) continue;
         const prioridad=q=>Number(q?.fuenteActa==='Acta oficial FFCV');
         const fechaNueva=String(nueva.actaConsultadaEn||''),fechaAnterior=String(anterior?.actaConsultadaEn||'');
         if(!anterior||prioridad(nueva)>prioridad(anterior)||(prioridad(nueva)===prioridad(anterior)&&(fechaNueva>fechaAnterior||(fechaNueva===fechaAnterior&&!goles&&anterior.goleadoresContrastadosFfcv)))) porActaRanking.set(id,nueva);
