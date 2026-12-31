@@ -21,7 +21,7 @@ import { esCumpleanosAltamira, fechaLocalAltamira } from '../src/utils/cumpleano
 import {comprobarReconocimiento} from '../server/comprobar-reconocimiento.js';
 import {CONMEMORACIONES} from '../src/conmemoraciones.js';
 import {esMedallaAutomatica,esMedallaDeTrayectoria,claveMedallaPeriodo,hitosAutomaticosActas,hitosAutomaticosAsistencia} from '../src/medallas-automaticas.js';
-import {partidosParaPremios,candidatosActa,nombreUnicoActas,nombreCompletoActas,separarNombresDorsal,dorsalExactoEnActa} from '../server/actas-premios-ffcv.js';
+import {partidosParaPremios,candidatosActa,nombreUnicoActas,nombreCompletoActas,separarNombresDorsal,dorsalExactoEnActa,partidoDesdeActaFirmada} from '../server/actas-premios-ffcv.js';
 import {resolverIdentidadJugador} from '../src/identidad-jugador.js';
 import { proyectoAltaPruebas, destinoRegistroSeguro, serviciosRegistroSeguro, prepararAltaJugador, guardarAltaJugador } from '../server/alta-jugador.js';
 import { COLECCION_TECNICA, entornoTecnicoPruebas, claveArchivoTecnico, proyectarArchivoTecnico, actualizarArchivoTecnico, codificarArchivoTecnico } from '../server/trabajo-tecnico.js';
@@ -2081,18 +2081,33 @@ export default async function handler(req, res) {
       const evidencias=new Map(), repetidas=new Set();
       const claveArchivo=process.env.VERCEL_ENV==="preview"&&process.env.VERCEL_GIT_COMMIT_REF==="pruebas"?process.env.FFCV_EVIDENCIA_SECRET:null;
       const entradasArchivo=[];
+      const correspondeCategoria=e=>{
+        if(typeof e?.datos!=='string'||typeof e.firma!=='string')return false;
+        try{
+          const d=JSON.parse(e.datos),p=partidoDesdeActaFirmada(d);
+          return p&&p.fecha<=hoy&&temporadaReto(p.fecha)===temporada&&(categoriaConvocatoria(p.categoria)===categoriaConvocatoria(CATEGORIAS_RETOS[cat])||(cat==='valenta'&&categoriaConvocatoria(p.categoria)==='copa valenta|f'));
+        }catch{return false;}
+      };
       if(claveArchivo?.length>=32){
-        const archivo=await db.collection('actas_ffcv_archivo_pruebas').limit(101).get();
-        if(archivo.size<=100)for(const doc of archivo.docs){
-          const e=doc.data();
-          if(typeof e.datos!=='string'||typeof e.firma!=='string')continue;
-          try{const p=JSON.parse(e.datos);const fecha=fechaReto(p.metadatos?.fecha);if(fecha&&temporadaReto(fecha)===temporada)entradasArchivo.push({datos:e.datos,firma:e.firma});}catch{}
+        let cursorArchivo=null;
+        for(let pagina=0;pagina<50;pagina++){
+          let consulta=db.collection('actas_ffcv_archivo_pruebas').orderBy('codigoActa').limit(20);
+          if(cursorArchivo)consulta=consulta.startAfter(cursorArchivo);
+          const archivo=await consulta.get();
+          for(const doc of archivo.docs){
+            const e=doc.data();
+            if(correspondeCategoria(e))entradasArchivo.push({datos:e.datos,firma:e.firma});
+          }
+          if(archivo.size<20)break;
+          cursorArchivo=archivo.docs[archivo.size-1].data().codigoActa;
+          if(pagina===49)return res.status(409).json({error:'Archivo demasiado amplio; revisión pendiente.'});
         }
       }
-      const entradasActuales=Array.isArray(req.body?.evidencias)?req.body.evidencias:[];
-      const firmasActuales=new Set(entradasActuales.map(e=>e?.firma));
-      const entradasCombinadas=[...entradasActuales,...entradasArchivo.filter(e=>!firmasActuales.has(e.firma))];
-      const partidosCandidatos=partidosParaPremios(snap.docs,entradasCombinadas.length<=100?entradasCombinadas:entradasActuales,process.env.VERCEL_ENV==="preview"?process.env.FFCV_EVIDENCIA_SECRET:null);
+      const entradasActuales=Array.isArray(req.body?.evidencias)?req.body.evidencias.filter(correspondeCategoria):[];
+      const unicasArchivo=new Map([...entradasActuales,...entradasArchivo].map(e=>[e.firma,e]));
+      const entradasCombinadas=[...unicasArchivo.values()];
+      if(entradasCombinadas.length>100||entradasCombinadas.reduce((n,e)=>n+Buffer.byteLength(e.datos),0)>3000000)return res.status(409).json({error:'Evidencias de categoría demasiado amplias; no se conceden méritos parciales.'});
+      const partidosCandidatos=partidosParaPremios(snap.docs,entradasCombinadas,process.env.VERCEL_ENV==="preview"?process.env.FFCV_EVIDENCIA_SECRET:null);
       const partidosCategoria=partidosCandidatos.filter(p=>{const fecha=fechaReto(p?.fecha||p?.fechaPartido||p?.fechaISO);return fecha&&fecha<=hoy&&temporadaReto(fecha)===temporada&&(categoriaConvocatoria(p?.categoria)===categoriaConvocatoria(CATEGORIAS_RETOS[cat])||(cat==='valenta'&&categoriaConvocatoria(p?.categoria)==='copa valenta|f'));});
       const actasCalendario=new Set();
       const nombresActa=partidosCategoria.filter(p=>p.fuenteActa==='Acta oficial FFCV'&&codigoActaMeritos(p))
