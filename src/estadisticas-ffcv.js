@@ -31,7 +31,7 @@ export function ordinalGol(contadores, firma) {
 export function minutosDelJugador(p, lado, coincide) {
   const lista = golesParaEstadisticas(p)?.[lado];
   if (!lista) return null;
-  return lista.filter(g => !g.ownGoal && coincide(g.nombre)).flatMap(g => {
+  return lista.filter(g => !g.ownGoal && coincide(g.nombre,g.dorsal??g.numero)).flatMap(g => {
     const minutos = g.minutos.split(',').map(m => m.trim()).filter(Boolean);
     return minutos.length ? minutos : ['No consta'];
   });
