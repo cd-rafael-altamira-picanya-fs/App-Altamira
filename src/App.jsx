@@ -90,7 +90,6 @@ import BibliotecaEjercicios from './BibliotecaEjercicios.jsx';
 import { golesParaEstadisticas, partidosParaEstadisticas, ordinalGol, minutosDelJugador, coberturaActaRanking } from './estadisticas-ffcv.js';
 import { conservarArbitrosActa, datosParticipacionActa, conservarIncidenciasActa, conservarTarjetasActa, reutilizarJornadaFfcv, planActaFfcv, planificarConsultasActasFfcv, actaConDatosBasicosFfcv, describirPendientesActaFfcv, golesCoincidenMarcadorFfcv, reconciliarGolesActaFfcv, conservarPlantillasFederativasFfcv, fusionarConvocatoriaFfcv, normalizarDorsalActaFfcv, normalizarPosicionActaFfcv, funcionesJugadorActaFfcv, insigniasJugadorActaFfcv, conservarCuerpoTecnicoFfcv } from './actas-ffcv.js';
 import { esGestionCompartida } from '../server/gestion-compartida.js';
-import { jugadoresCertificables, seleccionarJugadorCertificado } from './certificados-jugador.js';
 import { descargarExcelResumen } from './exportar-resumen-excel.js';
 import { LIMITES_FIRESTORE, calcularConsumoFirestore } from './consumo-firebase.js';
 import { estadosEventoDisponibles } from '../server/eventos-deportivos.js';
@@ -4788,32 +4787,6 @@ function PanelRevisionAsistencia({ perfiles }) {
 }
 
 
-function ConfirmacionCuotasDirectiva({perfilId,solicitudId}){
-  const [correo,setCorreo]=useState('');
-  const [confirmado,setConfirmado]=useState(false);
-  const [ocupado,setOcupado]=useState(false);
-  const [codigo,setCodigo]=useState('');
-  const [mensaje,setMensaje]=useState('');
-  async function preparar(){
-    if(ocupado||!confirmado||!correo.trim()||codigo)return;
-    setOcupado(true);setMensaje('');
-    try{
-      const token=await auth.currentUser?.getIdToken();
-      if(!token)throw new Error('Inicia sesión.');
-      const res=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action:'preparar-confirmacion-cuotas-familiar',perfilId,solicitudId,correo:correo.trim(),confirmacion:true})});
-      const data=await res.json();
-      if(!res.ok||!data.ok||!/^[a-f0-9]{48}$/.test(data.codigo||''))throw new Error(data.error||'No se pudo preparar la confirmación.');
-      setCodigo(data.codigo);setCorreo('');setConfirmado(false);
-    }catch(e){setMensaje(e.message);}finally{setOcupado(false);}
-  }
-  return <details className="card form-box" onToggle={e=>{if(!e.currentTarget.open){setCodigo('');setCorreo('');setConfirmado(false);setMensaje('');}}}>
-    <summary>Confirmar destinatario económico familiar (pruebas)</summary>
-    <p className="info-card-sub">Comprueba presencialmente la identidad del representante y su cuenta de correo verificada. Entrega el identificador y el código únicamente a esa persona. Esta operación no concede acceso a fichas ni envía correos.</p>
-    {!codigo&&<><label>Correo de la cuenta del familiar<input type="email" autoComplete="off" maxLength={254} className="field-input" value={correo} disabled={ocupado} onChange={e=>{setCorreo(e.target.value);setConfirmado(false);}}/></label><label><input type="checkbox" checked={confirmado} disabled={ocupado} onChange={e=>setConfirmado(e.target.checked)}/> He comprobado documentalmente al representante y la titularidad de su cuenta.</label><button type="button" className="btn-primary" disabled={ocupado||!confirmado||!correo.trim()} onClick={preparar}>{ocupado?'Comprobando…':'Generar código privado'}</button></>}
-    {codigo&&<div style={{overflowWrap:'anywhere'}}><p>Identificador: <strong>{perfilId}</strong></p><p>Código privado (24 horas): <strong>{codigo}</strong></p><p>Entrégalo por un canal privado al representante verificado. No lo compartas con grupos. No se volverá a mostrar al cerrar.</p><button type="button" className="btn-rsvp" onClick={()=>setCodigo('')}>Ocultar código</button></div>}
-    {mensaje&&<p role="status">{mensaje}</p>}
-  </details>;
-}
 function MarcadorManualAltamira({categoria,partidos}){
   const lista=(Array.isArray(partidos)?partidos:[]).filter(p=>p&&normalizarCategoria(p.categoria||'')===normalizarCategoria(categoria||'')&&['por-jugar','pendiente','programado','por disputar','por jugar'].includes(String(p.estado||'').trim().toLowerCase())&&!/descans/i.test(String(p.rival||'')+' '+String(p.condicion||''))&&!p.estadoFederativoEspecial);
   const [partido,setPartido]=useState(null);
@@ -4844,38 +4817,6 @@ function EquiposFavoritosAltamira({uid}){
   return <details className="card form-box"><summary style={{color:'#f4d36a',fontWeight:800}}>⭐ Mis equipos favoritos</summary><p>Elige las categorías que animas. Esta preferencia no concede permisos ni activa avisos.</p><div style={{display:'grid',gap:8}}>{equipos.map(e=><button key={e} type="button" className="btn-rsvp" aria-pressed={favoritos.includes(e)} onClick={()=>alternar(e)}>{favoritos.includes(e)?'★':'☆'} {e}</button>)}</div><p role="status">{mensaje}</p><small>Preferencias privadas de esta cuenta en este navegador.</small></details>;
 }
 
-function ConfirmacionCuotasFamiliar(){
-  const [perfilId,setPerfilId]=useState('');
-  const [codigo,setCodigo]=useState('');
-  const [confirmado,setConfirmado]=useState(false);
-  const [ocupado,setOcupado]=useState(false);
-  const [mensaje,setMensaje]=useState('');
-  async function aceptar(e){
-    e.preventDefault();
-    if(ocupado||!confirmado||!perfilId.trim()||!/^[a-f0-9]{48}$/.test(codigo.trim()))return;
-    setOcupado(true);setMensaje('');
-    try{
-      const token=await auth.currentUser?.getIdToken();
-      if(!token)throw new Error('Inicia sesión con tu propia cuenta verificada.');
-      const res=await fetch('/api/historial-jugadores',{method:'POST',credentials:'same-origin',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({action:'aceptar-confirmacion-cuotas-familiar',perfilId:perfilId.trim(),codigo:codigo.trim(),confirmacion:true})});
-      const data=await res.json();
-      if(!res.ok||!data.ok)throw new Error(data.error||'No se pudo confirmar.');
-      setMensaje('Confirmación registrada. No se concede acceso a fichas de jugadores.');
-      setCodigo('');setPerfilId('');setConfirmado(false);
-    }catch(e){setMensaje(e.message);}finally{setOcupado(false);}
-  }
-  return <details className="card form-box" onToggle={e=>{if(!e.currentTarget.open){setCodigo('');setPerfilId('');setConfirmado(false);setMensaje('');}}}>
-    <summary>Confirmar comunicaciones económicas como familiar (pruebas)</summary>
-    <p className="info-card-sub">Solo si Directiva te ha entregado personalmente un código privado y has iniciado sesión con tu propia cuenta verificada. La confirmación es exclusivamente para recibir comunicaciones económicas privadas del club.</p>
-    <form onSubmit={aceptar} autoComplete="off" style={{display:'grid',gap:8}}>
-      <label>Identificador facilitado por Directiva<input className="field-input" required maxLength={180} value={perfilId} disabled={ocupado} onChange={e=>{setPerfilId(e.target.value);setConfirmado(false);}}/></label>
-      <label>Código privado<input type="password" className="field-input" required maxLength={48} autoComplete="off" value={codigo} disabled={ocupado} onChange={e=>{setCodigo(e.target.value);setConfirmado(false);}}/></label>
-      <label><input type="checkbox" checked={confirmado} disabled={ocupado} onChange={e=>setConfirmado(e.target.checked)}/> Acepto recibir comunicaciones económicas privadas para la autorización indicada.</label>
-      <button type="submit" className="btn-primary" disabled={ocupado||!confirmado||!perfilId.trim()||!/^[a-f0-9]{48}$/.test(codigo.trim())}>{ocupado?'Comprobando…':'Confirmar autorización'}</button>
-    </form>
-    {mensaje&&<p role="status">{mensaje}</p>}
-  </details>;
-}
 
 function ConsentimientoMentoriaDirectiva({perfilId,solicitudId,estadoSolicitud,deshabilitado}){
   const [temporada,setTemporada]=useState(()=>{const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());const y=Number(hoy.slice(0,4))-(Number(hoy.slice(5,7))<7?1:0);return y+'/'+String(y+1).slice(-2);});
@@ -4999,9 +4940,9 @@ function PanelSolicitudesFamiliares({perfiles}){
     <p className="info-card-sub">Solo Directiva. Registrar o aprobar una solicitud interna no concede permisos ni sustituye el consentimiento específico y documentado del representante legal.</p>
     <label>Jugador<ClubSelect className="field-input" disabled={ocupado} value={id} onChange={e=>{setId(e.target.value);setSolicitudes(null);setDecision(null);setLista(null);setRevision('');setConfirmado(false);setMensaje('');}}><option value="">Seleccionar jugador</option>{(Array.isArray(perfiles)?perfiles:[]).filter(p=>p?.rol==='Jugador'&&p.id).map(p=><option key={p.id} value={p.id}>{p.nombre} · {p.categoria}</option>)}</ClubSelect></label>
     <button type="button" className="btn-primary" disabled={ocupado||!id} onClick={()=>operar(false)}>Consultar revisiones</button>
-    {lista&&<div>{!lista.length&&<p>No hay revisiones disponibles.</p>}<label>Representante y revisión<ClubSelect className="field-input" disabled={ocupado} value={revision} onChange={e=>{setRevision(e.target.value);setConfirmado(false);}}><option value="">Seleccionar revisión</option>{lista.map(c=><option key={c.id} value={c.id}>{c.nombre} · {c.relacion} · {String(c.fecha||'').slice(0,10)}</option>)}</ClubSelect></label><label>Finalidad<ClubSelect className="field-input" disabled={ocupado} value={finalidad} onChange={e=>{setFinalidad(e.target.value);setConfirmado(false);}}><option value="asistencia">Consulta de asistencia</option><option value="comunicaciones_deportivas">Comunicaciones deportivas</option><option value="desplazamientos">Desplazamientos deportivos</option><option value="derechos_imagen">Derechos de imagen</option><option value="mentoria_deportiva">Mentoría deportiva grupal (revisión documental)</option><option value="torneos_amistosos">Torneos y amistosos</option><option value="comunicaciones_economicas">Comunicaciones económicas privadas</option></ClubSelect></label><label><input type="checkbox" disabled={ocupado||!revision} checked={confirmado} onChange={e=>setConfirmado(e.target.checked)}/> Confirmo que procede tramitar esta solicitud específica.</label><button type="button" className="btn-rsvp" disabled={ocupado||!revision||!confirmado} onClick={()=>operar(true)}>Registrar solicitud</button><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setLista(null);setRevision('');setConfirmado(false);}}>Ocultar datos</button></div>}
+    {lista&&<div>{!lista.length&&<p>No hay revisiones disponibles.</p>}<label>Representante y revisión<ClubSelect className="field-input" disabled={ocupado} value={revision} onChange={e=>{setRevision(e.target.value);setConfirmado(false);}}><option value="">Seleccionar revisión</option>{lista.map(c=><option key={c.id} value={c.id}>{c.nombre} · {c.relacion} · {String(c.fecha||'').slice(0,10)}</option>)}</ClubSelect></label><label>Finalidad<ClubSelect className="field-input" disabled={ocupado} value={finalidad} onChange={e=>{setFinalidad(e.target.value);setConfirmado(false);}}><option value="asistencia">Consulta de asistencia</option><option value="comunicaciones_deportivas">Comunicaciones deportivas</option><option value="desplazamientos">Desplazamientos deportivos</option><option value="derechos_imagen">Derechos de imagen</option><option value="mentoria_deportiva">Mentoría deportiva grupal (revisión documental)</option><option value="torneos_amistosos">Torneos y amistosos</option></ClubSelect></label><label><input type="checkbox" disabled={ocupado||!revision} checked={confirmado} onChange={e=>setConfirmado(e.target.checked)}/> Confirmo que procede tramitar esta solicitud específica.</label><button type="button" className="btn-rsvp" disabled={ocupado||!revision||!confirmado} onClick={()=>operar(true)}>Registrar solicitud</button><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setLista(null);setRevision('');setConfirmado(false);}}>Ocultar datos</button></div>}
     <button type="button" className="btn-primary" disabled={ocupado||!id} onClick={consultarSolicitudes}>Consultar solicitudes registradas</button>
-    {solicitudes&&<div>{!solicitudes.length&&<p>No hay solicitudes registradas.</p>}{solicitudes.map(c=><div key={c.id}><strong>{({asistencia:'Asistencia',comunicaciones_deportivas:'Comunicaciones deportivas',desplazamientos:'Desplazamientos deportivos',derechos_imagen:'Derechos de imagen',mentoria_deportiva:'Mentoría deportiva grupal',torneos_amistosos:'Torneos y amistosos',comunicaciones_economicas:'Comunicaciones económicas privadas'})[c.finalidad]||'Finalidad no reconocida'}</strong>{c.finalidad==='comunicaciones_economicas'&&<p role="note">La resolución administrativa no verifica el correo del familiar ni habilita el envío de recordatorios económicos.</p>}{c.finalidad==='comunicaciones_economicas'&&c.estado==='aprobada_sin_acceso'&&<ConfirmacionCuotasDirectiva key={id+':'+c.id} perfilId={id} solicitudId={c.id}/>}{c.finalidad==='mentoria_deportiva'&&['aprobada_sin_acceso','revocada'].includes(c.estado)&&<ConsentimientoMentoriaDirectiva key={id+':'+c.id} perfilId={id} solicitudId={c.id} estadoSolicitud={c.estado} deshabilitado={ocupado}/>}<p>{({pendiente_revision:'Pendiente de revisión',aprobada_sin_acceso:'Aprobada sin acceso',denegada:'Denegada',revocada:'Revocada'})[c.estado]||'Estado no reconocido'}</p>{(c.estado==='pendiente_revision'?['aprobar','denegar','revocar']:c.estado==='aprobada_sin_acceso'?['revocar']:[]).map(accion=><button key={accion} type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>setDecision({id:c.id,accion,confirmada:false})}>{({aprobar:'Aprobar',denegar:'Denegar',revocar:'Revocar'})[accion]}</button>)}{decision?.id===c.id&&<div><label><input type="checkbox" disabled={ocupado} checked={decision.confirmada} onChange={e=>setDecision({...decision,confirmada:e.target.checked})}/> Confirmo la decisión de {decision.accion} esta solicitud. No concede acceso.</label><button type="button" className="btn-primary" disabled={ocupado||!decision.confirmada} onClick={resolver}>Confirmar resolución</button><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>setDecision(null)}>Cancelar</button></div>}</div>)}<button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setSolicitudes(null);setDecision(null);}}>Ocultar solicitudes</button></div>}
+    {solicitudes&&<div>{!solicitudes.length&&<p>No hay solicitudes registradas.</p>}{solicitudes.map(c=><div key={c.id}><strong>{({asistencia:'Asistencia',comunicaciones_deportivas:'Comunicaciones deportivas',desplazamientos:'Desplazamientos deportivos',derechos_imagen:'Derechos de imagen',mentoria_deportiva:'Mentoría deportiva grupal',torneos_amistosos:'Torneos y amistosos',comunicaciones_economicas:'Comunicaciones económicas privadas'})[c.finalidad]||'Finalidad no reconocida'}</strong>{c.finalidad==='comunicaciones_economicas'&&<p role="note">La resolución administrativa no verifica el correo del familiar ni habilita el envío de recordatorios económicos.</p>}{c.finalidad==='mentoria_deportiva'&&['aprobada_sin_acceso','revocada'].includes(c.estado)&&<ConsentimientoMentoriaDirectiva key={id+':'+c.id} perfilId={id} solicitudId={c.id} estadoSolicitud={c.estado} deshabilitado={ocupado}/>}<p>{({pendiente_revision:'Pendiente de revisión',aprobada_sin_acceso:'Aprobada sin acceso',denegada:'Denegada',revocada:'Revocada'})[c.estado]||'Estado no reconocido'}</p>{(c.estado==='pendiente_revision'?['aprobar','denegar','revocar']:c.estado==='aprobada_sin_acceso'?['revocar']:[]).map(accion=><button key={accion} type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>setDecision({id:c.id,accion,confirmada:false})}>{({aprobar:'Aprobar',denegar:'Denegar',revocar:'Revocar'})[accion]}</button>)}{decision?.id===c.id&&<div><label><input type="checkbox" disabled={ocupado} checked={decision.confirmada} onChange={e=>setDecision({...decision,confirmada:e.target.checked})}/> Confirmo la decisión de {decision.accion} esta solicitud. No concede acceso.</label><button type="button" className="btn-primary" disabled={ocupado||!decision.confirmada} onClick={resolver}>Confirmar resolución</button><button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>setDecision(null)}>Cancelar</button></div>}</div>)}<button type="button" className="btn-rsvp" disabled={ocupado} onClick={()=>{setSolicitudes(null);setDecision(null);}}>Ocultar solicitudes</button></div>}
     {mensaje&&<p role="status">{mensaje}</p>}
   </section>;
 }
@@ -6927,7 +6868,6 @@ export default function App() {
   const setCalendarioDiaSeleccionado = valor => { setCalendarioDiaSeleccionadoState(valor); guardarPreferenciaNavegacion('cdra_calendario_dia', valor); };
   const setAvisosSubtab = valor => { setAvisosSubtabState(valor); guardarPreferenciaNavegacion('cdra_avisos_subtab', valor); };
   const setPerfilSubtab = valor => { setPerfilSubtabState(valor); guardarPreferenciaNavegacion('cdra_perfil_subtab', valor); };
-  const setFiltroTareasDirectiva = valor => { setFiltroTareasDirectivaState(valor); guardarPreferenciaNavegacion('cdra_filtro_tareas_directiva', valor); };
   const setFiltroAreaDirectiva = valor => { setFiltroAreaDirectivaState(valor); guardarPreferenciaNavegacion('cdra_filtro_area_directiva', valor); };
   const setMostrarArchivadosSeguimiento = valor => { setMostrarArchivadosSeguimientoState(valor); guardarPreferenciaNavegacion('cdra_seguimiento_archivados', valor ? '1' : '0'); };
   const setGeneroPerfilesTab = valor => { setGeneroPerfilesTabState(valor); guardarPreferenciaNavegacion('cdra_genero_perfiles', valor); };
@@ -6984,119 +6924,7 @@ export default function App() {
     guardarLocalSeguro(claveLecturasAvisos, JSON.stringify(Array.from(siguiente)));
     enviarLecturasAvisosCompartidas(ids);
   };
-  const [tareasDirectiva, setTareasDirectiva] = useState([]);
-  const [cargandoTareasDirectiva, setCargandoTareasDirectiva] = useState(false);
-  const [guardandoTareaDirectiva, setGuardandoTareaDirectiva] = useState(false);
-  const [errorTareasDirectiva, setErrorTareasDirectiva] = useState('');
-  const [filtroTareasDirectiva, setFiltroTareasDirectivaState] = useState(() => { try { const v=sessionStorage.getItem('cdra_filtro_tareas_directiva') || localStorage.getItem('cdra_filtro_tareas_directiva'); return ['activas','todas','pendiente','en_curso','completada','archivadas'].includes(v) ? v : 'activas'; } catch { return 'activas'; } });
-  const [editandoTareaDirectiva, setEditandoTareaDirectiva] = useState('');
-  const [nuevaTareaDirectiva, setNuevaTareaDirectiva] = useState({ titulo: '', descripcion: '', responsable: '', fechaLimite: '', prioridad: 'media' });
-  const cargarTareasDirectiva = useCallback(async () => {
-    if (!auth.currentUser) return;
-    setCargandoTareasDirectiva(true);
-    setErrorTareasDirectiva('');
-    try {
-      const token = await auth.currentUser.getIdToken();
-      const response = await fetch('/api/historial-jugadores?tipo=tareas-directiva', {
-        method: 'GET', credentials: 'same-origin',
-        headers: { Authorization: 'Bearer ' + token }, cache: 'no-store'
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudieron cargar las tareas.');
-      setTareasDirectiva(Array.isArray(data.tareas) ? data.tareas : []);
-    } catch (error) {
-      setErrorTareasDirectiva('No se pudieron cargar las tareas.');
-    } finally {
-      setCargandoTareasDirectiva(false);
-    }
-  }, []);
-  const guardarTareaDirectiva = async (event) => {
-    event?.preventDefault?.();
-    if (!auth.currentUser) { setErrorTareasDirectiva('Inicia sesión con la cuenta de Directiva.'); return; }
-    if (!String(nuevaTareaDirectiva.titulo || '').trim()) { setErrorTareasDirectiva('Escribe un título para la tarea.'); return; }
-    const eraEdicion = Boolean(editandoTareaDirectiva);
-    setGuardandoTareaDirectiva(true);
-    setErrorTareasDirectiva('');
-    try {
-      const token = await auth.currentUser.getIdToken();
-      const response = await fetch('/api/historial-jugadores', {
-        method: 'POST', credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-        body: JSON.stringify({
-          action: eraEdicion ? 'actualizar-tarea-directiva' : 'crear-tarea-directiva',
-          tareaId: eraEdicion ? editandoTareaDirectiva : undefined,
-          tarea: nuevaTareaDirectiva
-        })
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo guardar la tarea.');
-      setNuevaTareaDirectiva({ titulo: '', descripcion: '', responsable: '', fechaLimite: '', prioridad: 'media' });
-      setEditandoTareaDirectiva('');
-      await cargarTareasDirectiva();
-      setErrorTareasDirectiva(eraEdicion ? 'Tarea actualizada.' : 'Tarea creada correctamente.');
-    } catch (error) {
-      setErrorTareasDirectiva('No se pudo guardar la tarea.');
-    } finally {
-      setGuardandoTareaDirectiva(false);
-    }
-  };
-  const cambiarEstadoTareaDirectiva = async (tareaId, estado) => {
-    if (!auth.currentUser) return;
-    setErrorTareasDirectiva('');
-    try {
-      const token = await auth.currentUser.getIdToken();
-      const response = await fetch('/api/historial-jugadores', {
-        method: 'POST', credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-        body: JSON.stringify({ action: 'estado-tarea-directiva', tareaId, estado })
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo cambiar el estado.');
-      await cargarTareasDirectiva();
-    } catch (error) {
-      setErrorTareasDirectiva('No se pudo cambiar el estado.');
-    }
-  };
-  const archivarTareaDirectiva = async (tarea) => {
-    if (!tarea?.id || !await confirmarClub('¿Archivar la tarea «' + String(tarea.titulo || '') + '»? Se conservará en el archivo y no se eliminará definitivamente.')) return;
-    if (!auth.currentUser) return;
-    setErrorTareasDirectiva('');
-    try {
-      const token = await auth.currentUser.getIdToken();
-      const response = await fetch('/api/historial-jugadores', {
-        method: 'POST', credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-        body: JSON.stringify({ action: 'archivar-tarea-directiva', tareaId: tarea.id })
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.ok) throw new Error(data.error || 'No se pudo archivar la tarea.');
-      if (editandoTareaDirectiva === tarea.id) {
-        setEditandoTareaDirectiva('');
-        setNuevaTareaDirectiva({ titulo: '', descripcion: '', responsable: '', fechaLimite: '', prioridad: 'media' });
-      }
-      await cargarTareasDirectiva();
-      setErrorTareasDirectiva('Tarea archivada. Se conserva en el historial.');
-    } catch (error) {
-      setErrorTareasDirectiva('No se pudo archivar la tarea.');
-    }
-  };
   const AREAS_GESTION_DIRECTIVA = {
-    'directiva-cuotas': { area:'cuotas', titulo:'Control de cuotas', descripcion:'Seguimiento de cuotas por jugador, temporada, importe y estado de pago.', campos:[
-      {key:'jugador',label:'Jugador / familia',required:true},{key:'categoria',label:'Categoría'},{key:'temporada',label:'Temporada',placeholder:'2026/27'},
-      {key:'jugadorPerfilId',label:'Perfil vinculado (opcional)',type:'perfil-cuota'},
-      {key:'importe',label:'Importe (€)',type:'number',required:true},{key:'estado',label:'Estado',type:'select',options:[['pendiente','Pendiente'],['pagada','Pagada'],['parcial','Pago parcial']]},
-      {key:'fecha',label:'Fecha de pago / vencimiento',type:'date'},{key:'observaciones',label:'Observaciones',type:'textarea'}
-    ]},
-    'directiva-renovaciones': { area:'renovaciones', titulo:'Renovaciones de jugadores', descripcion:'Seguimiento individual de renovaciones de temporada, documentación pendiente y fechas límite. No almacena documentos personales.', campos:[
-      {key:'jugador',label:'Jugador / familia',required:true},{key:'categoria',label:'Categoría',required:true},{key:'temporada',label:'Temporada',placeholder:'2026/27',required:true},
-      {key:'estado',label:'Estado',type:'select',required:true,options:[['pendiente','Pendiente'],['documentacion','Documentación pendiente'],['en_revision','En revisión'],['completada','Completada'],['no_renueva','No renueva']]},
-      {key:'fechaLimite',label:'Fecha límite',type:'date'},{key:'responsable',label:'Responsable'},{key:'observaciones',label:'Observaciones',type:'textarea'}
-    ]},
-    'directiva-documentacion-jugadores': { area:'documentacion_jugadores', titulo:'Documentación de jugadores', descripcion:'Control privado de documentación pendiente y fechas de vigencia. Solo se registra el estado y los metadatos; no se suben ni almacenan documentos personales.', campos:[
-      {key:'jugador',label:'Jugador / familia',required:true},{key:'categoria',label:'Categoría',required:true},{key:'temporada',label:'Temporada',placeholder:'2026/27',required:true},
-      {key:'tipoDocumento',label:'Clase de documento',type:'select',options:[['licencia_federativa','Licencia federativa'],['certificado','Certificado'],['justificante','Justificante'],['otro','Otro']]},{key:'documento',label:'Nombre del documento',required:true,placeholder:'Licencia, certificado o justificante'},{key:'estado',label:'Estado',type:'select',required:true,options:[['pendiente','Pendiente'],['recibido','Recibido'],['verificado','Verificado'],['caducado','Caducado'],['no_aplica','No aplicable'],['solicitado','Certificado solicitado'],['en_revision','Certificado en revisión'],['autorizado','Emisión autorizada'],['emitido','Emitido'],['denegado','Denegado']]},
-      {key:'fechaVencimiento',label:'Fecha de vencimiento',type:'date'},{key:'responsable',label:'Responsable'},{key:'observaciones',label:'Observaciones',type:'textarea'}
-    ]},
     'directiva-botiquines': { area:'botiquines', titulo:'Botiquines y material sanitario', descripcion:'Control de existencias y caducidades. Registrar material por lote o fecha de vencimiento; no incluir datos de pacientes.', campos:[
       {key:'articulo',label:'Material / lote',required:true},{key:'cantidad',label:'Unidades',type:'number',required:true},{key:'ubicacion',label:'Ubicación del botiquín',required:true},
       {key:'estado',label:'Estado',type:'select',required:true,options:[['disponible','Disponible'],['reponer','Necesita reposición'],['retirado','Retirado']]},
@@ -7216,28 +7044,6 @@ export default function App() {
       {key:'prioridad',label:'Prioridad',type:'select',options:[['baja','Baja'],['media','Media'],['alta','Alta'],['urgente','Urgente']]},
       {key:'estado',label:'Estado',type:'select',options:[['abierta','Abierta'],['en_curso','En curso'],['resuelta','Resuelta']]},{key:'fecha',label:'Fecha',type:'date'},{key:'descripcion',label:'Descripción',type:'textarea',required:true}
     ]},
-    'directiva-documentos': { area:'documentos', titulo:'Documentación y vencimientos', descripcion:'Control de documentos del club, persona responsable y fechas de caducidad o renovación.', campos:[
-      {key:'documento',label:'Documento',required:true},{key:'tipo',label:'Tipo / categoría'},{key:'responsable',label:'Responsable'},{key:'fechaVencimiento',label:'Fecha de vencimiento',type:'date'},
-      {key:'estado',label:'Estado',type:'select',options:[['vigente','Vigente'],['pendiente','Pendiente'],['renovar','Renovar'],['caducado','Caducado']]},{key:'notas',label:'Notas',type:'textarea'}
-    ]},
-    'directiva-actas': { area:'actas', titulo:'Actas de reuniones', descripcion:'Actas internas, asistentes, acuerdos adoptados y responsables de seguimiento.', campos:[
-      {key:'reunion',label:'Reunión',required:true},{key:'fecha',label:'Fecha',type:'date',required:true},{key:'asistentes',label:'Asistentes',type:'textarea'},
-      {key:'acuerdos',label:'Acuerdos',type:'textarea',required:true},{key:'responsable',label:'Responsable de seguimiento'},{key:'seguimiento',label:'Fecha de seguimiento',type:'date'}
-    ]},
-    'directiva-colaboradores': { area:'colaboradores', titulo:'Registro de colaboradores', descripcion:'Contactos y disponibilidad de personas que colaboran con el club. Información visible solo para Directiva.', campos:[
-      {key:'nombre',label:'Nombre',required:true},{key:'tipo',label:'Colaboración / función'},{key:'telefono',label:'Teléfono',type:'tel'},{key:'email',label:'Correo electrónico',type:'email'},
-      {key:'disponibilidad',label:'Disponibilidad'},{key:'acuerdo',label:'Acuerdo de colaboración o patrocinio',type:'textarea'},{key:'estadoAcuerdo',label:'Estado del acuerdo',type:'select',options:[['propuesto','Propuesto'],['negociacion','En negociación'],['vigente','Vigente'],['finalizado','Finalizado']]},{key:'fechaInicioAcuerdo',label:'Fecha de inicio del acuerdo',type:'date'},{key:'responsableAcuerdo',label:'Responsable del seguimiento'},{key:'fechaFinAcuerdo',label:'Vencimiento del acuerdo',type:'date'},{key:'estadoRenovacion',label:'Estado de renovación',type:'select',options:[['pendiente','Pendiente'],['negociacion','En negociación'],['renovado','Renovado'],['no_renueva','No renueva']]},{key:'fechaRevisionAcuerdo',label:'Próxima revisión del acuerdo',type:'date'},{key:'compromisoClub',label:'Compromisos del club',type:'textarea'},{key:'compromisoColaborador',label:'Compromisos del colaborador',type:'textarea'},{key:'fechaLimiteCompromiso',label:'Fecha límite de cumplimiento',type:'date'},{key:'estadoCompromiso',label:'Estado de cumplimiento',type:'select',options:[['pendiente','Pendiente'],['en_curso','En curso'],['cumplido','Cumplido'],['incumplido','Incumplido']]},{key:'responsableCompromiso',label:'Responsable del cumplimiento'},{key:'observaciones',label:'Observaciones',type:'textarea'}
-    ]},
-    'directiva-economia': { area:'economia', titulo:'Presupuesto y gastos', descripcion:'Registro de ingresos y gastos del club con importes y fechas. No sustituye la contabilidad oficial.', campos:[
-      {key:'concepto',label:'Concepto',required:true},{key:'tipo',label:'Movimiento',type:'select',options:[['ingreso','Ingreso'],['gasto','Gasto']],required:true},
-      {key:'categoria',label:'Categoría'},{key:'importe',label:'Importe (€)',type:'number',required:true},{key:'fecha',label:'Fecha',type:'date',required:true},
-      {key:'comprobante',label:'Referencia del justificante (sin datos bancarios)'},{key:'notas',label:'Notas',type:'textarea'}
-    ]},
-    'directiva-agenda': { area:'agenda', titulo:'Agenda interna', descripcion:'Organiza reuniones, actividades, plazos y recordatorios internos del club. Solo visible y gestionable por Directiva.', campos:[
-      {key:'titulo',label:'Asunto / actividad',required:true},{key:'tipo',label:'Tipo de evento',type:'select',required:true,options:[['aviso_previsto','Aviso previsto (publicación manual)'],['reunion','Reunión'],['actividad','Actividad del club'],['plazo','Plazo / vencimiento'],['organizacion','Organización'],['otro','Otro']]},
-      {key:'fecha',label:'Fecha',type:'date',required:true},{key:'hora',label:'Hora',type:'time'},{key:'lugar',label:'Lugar'},
-      {key:'responsable',label:'Persona responsable'},{key:'descripcion',label:'Detalles y notas',type:'textarea'}
-    ]}
   };
   const [registrosAreaDirectiva, setRegistrosAreaDirectiva] = useState([]);
   const [formAreaDirectiva, setFormAreaDirectiva] = useState({});
@@ -7246,7 +7052,6 @@ export default function App() {
   const [guardandoAreaDirectiva, setGuardandoAreaDirectiva] = useState(false);
   const [errorAreaDirectiva, setErrorAreaDirectiva] = useState('');
   const [filtroAreaDirectiva, setFiltroAreaDirectivaState] = useState(() => { try { const v=sessionStorage.getItem('cdra_filtro_area_directiva') || localStorage.getItem('cdra_filtro_area_directiva'); return ['activos','todos'].includes(v) ? v : 'activos'; } catch { return 'activos'; } });
-  const [filtroTipoDocumento,setFiltroTipoDocumento] = useState('todos');
   const [busquedaAreaDirectiva, setBusquedaAreaDirectiva] = useState('');
   const [jugadorSeguimientoId, setJugadorSeguimientoId] = useState('');
   const [notasSeguimientoJugador, setNotasSeguimientoJugador] = useState([]);
@@ -7277,10 +7082,6 @@ export default function App() {
     const camposObligatorios = areaDirectivaActual.campos.filter(c=>c.required);
     const campoVacio = camposObligatorios.find(c=>!String(formAreaDirectiva[c.key] ?? '').trim());
     if (campoVacio) { setErrorAreaDirectiva('Completa el campo «'+campoVacio.label+'».'); return; }
-    if (areaDirectivaActual.area === 'cuotas' || areaDirectivaActual.area === 'economia') {
-      const importe = Number(formAreaDirectiva.importe);
-      if (!Number.isFinite(importe) || importe <= 0) { setErrorAreaDirectiva('El importe debe ser mayor que cero.'); return; }
-    }
     if (areaDirectivaActual.area === 'inventario') {
       const cantidad = Number(formAreaDirectiva.cantidad);
       if (!Number.isInteger(cantidad) || cantidad < 0) { setErrorAreaDirectiva('La cantidad debe ser un número entero igual o superior a cero.'); return; }
@@ -7375,10 +7176,8 @@ export default function App() {
   const [perfilSubtab, setPerfilSubtabState] = useState(() => {
     const opcionesPerfil = [
       'panel-directiva', 'mi-perfil', 'usuarios', 'colaboraciones',
-      'directiva-tareas', 'directiva-cuotas', 'directiva-renovaciones', 'directiva-documentacion-jugadores', 'directiva-altas-bajas', 'directiva-disponibilidad', 'directiva-protocolo-accidentes', 'directiva-seguro-deportivo', 'directiva-botiquines', 'directiva-convocatorias', 'directiva-inventario',
-      'directiva-consumo-firebase', 'directiva-plan-temporada', 'directiva-pospartido', 'directiva-minutos', 'directiva-evaluaciones', 'directiva-rivales', 'directiva-pizarra', 'directiva-entrenamientos', 'directiva-sanciones', 'directiva-incidencias', 'directiva-actas', 'directiva-colaboradores',
-      'directiva-documentos', 'directiva-economia', 'directiva-seguimiento',
-      'directiva-agenda'
+      'directiva-altas-bajas', 'directiva-disponibilidad', 'directiva-protocolo-accidentes', 'directiva-seguro-deportivo', 'directiva-botiquines', 'directiva-convocatorias', 'directiva-inventario',
+      'directiva-consumo-firebase', 'directiva-plan-temporada', 'directiva-pospartido', 'directiva-minutos', 'directiva-evaluaciones', 'directiva-rivales', 'directiva-pizarra', 'directiva-entrenamientos', 'directiva-sanciones', 'directiva-incidencias', 'directiva-seguimiento'
     ];
     try {
       const guardado = JSON.parse(localStorage.getItem('cdra_perfil') || 'null');
@@ -7445,10 +7244,6 @@ export default function App() {
     cargarRegistrosAreaDirectiva(areaDirectivaActual.area);
   }, [tab, perfilSubtab, isAdmin, perfil?.gestionProfileId]);
 
-  useEffect(() => {
-    if (tab !== 'perfil' || perfilSubtab !== 'directiva-tareas' || !isAdmin || !['directiva','dani','sergio'].includes(perfil?.gestionProfileId)) return;
-    cargarTareasDirectiva();
-  }, [tab, perfilSubtab, isAdmin, perfil?.gestionProfileId, cargarTareasDirectiva]);
   const [firebaseOk, setFirebaseOk] = useState(false);
   const [refrescandoDatos, setRefrescandoDatos] = useState(false);
   const [showForm, setShowForm] = useState(false);
@@ -15897,7 +15692,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               {mostrarEnlacePatrocinio&&<div style={{marginTop:8}}><input className="ap-link-input" aria-label="Enlace público de patrocinadores" readOnly value={window.location.origin+window.location.pathname+'?vista=patrocinadores'} onFocus={e=>e.target.select()}/><p role="status" className="ap-small">{mensajeEnlacePatrocinio}</p></div>}
               <p className="ap-small" style={{marginTop:8}}>Comparte el enlace de esta versión del club con quien esté interesado en colaborar.</p>
             </section>
-            {sesionIniciada&&isAdmin&&['directiva','dani','sergio'].includes(perfil?.gestionProfileId)&&<section className="ap-panel"><h3>Gestión privada · Directiva</h3><div className="ap-actions"><button type="button" className="ap-action" onClick={()=>{setPerfilSubtab('colaboraciones');setTab('perfil');}}>Solicitudes recibidas</button><button type="button" className="ap-action" onClick={()=>{setPerfilSubtab('directiva-colaboradores');setTab('perfil');}}>Acuerdos y renovaciones</button></div></section>}
+            {sesionIniciada&&isAdmin&&['directiva','dani','sergio'].includes(perfil?.gestionProfileId)&&<section className="ap-panel"><h3>Gestión privada · Directiva</h3><div className="ap-actions"><button type="button" className="ap-action" onClick={()=>{setPerfilSubtab('colaboraciones');setTab('perfil');}}>Solicitudes recibidas</button></div></section>}
             <dialog ref={dialogoColaboradorRef} id="formulario-colaboracion" aria-labelledby="ap-colab-titulo" className="ap-dialogo-colab" onCancel={e=>{if(enviandoColaborador)e.preventDefault();}}>
               <div className="ap-dialogo-cabecera"><span className="ap-kicker ap-gold">C.D. RAFAEL ALTAMIRA PICANYA</span><button type="button" className="ap-action" disabled={enviandoColaborador} aria-label="Cerrar formulario de colaboración" onClick={()=>dialogoColaboradorRef.current?.close()}>✕</button></div>
               <section className="patrocinadores-formulario ap-dialogo-contenido">
@@ -16024,9 +15819,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
 
             {perfilSubtab === 'panel-directiva' && isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && (
               <section className="gestion-colaboraciones-panel directiva-panel-unificado"><style>{`@media screen{.directiva-panel-unificado .directiva-grupo{border:1px solid #caaa3588!important;border-radius:16px!important;overflow:hidden;margin-bottom:10px}.directiva-panel-unificado .directiva-grupo>.directiva-acordeon-titulo{background:linear-gradient(145deg,#244b76,#0c1f3b)!important;color:#f4d36a!important;min-height:48px}.directiva-panel-unificado .directiva-grupo>.directiva-acordeon-titulo .directiva-acordeon-etiqueta{color:#f4d36a!important;-webkit-text-fill-color:#f4d36a!important}.directiva-panel-unificado .directiva-acceso{min-height:48px;border-radius:12px!important;gap:10px;white-space:normal}.directiva-panel-unificado .directiva-acceso-texto{min-width:0;overflow-wrap:anywhere}.directiva-panel-unificado{min-width:0}.directiva-panel-unificado .directiva-acceso-texto{line-height:1.4}.directiva-panel-unificado :is(.directiva-acceso,.directiva-acordeon-titulo):focus-visible{outline:2px solid #f4d36a;outline-offset:-3px}.directiva-panel-unificado .gestion-colaboraciones-resumen span{font-size:12px;line-height:1.35;overflow-wrap:break-word}.directiva-panel-unificado .gestion-colaboraciones-resumen{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.directiva-panel-unificado .gestion-colaboraciones-resumen>div{border:1px solid #caaa3566;border-radius:12px;padding:12px 6px;min-width:0;text-align:center}.directiva-panel-unificado .gestion-colaboraciones-resumen strong{font-size:clamp(20px,6vw,30px);color:#caaa35!important;font-variant-numeric:tabular-nums}}`}</style>
-                <GrupoDirectiva titulo="Administración del club" icono={<Pencil size={20} aria-hidden="true" />}>
-                  <AccesoDirectiva destino="directiva-actas" titulo="Actas de reuniones" icono={<Pencil size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-actas');}} />
-                  <AccesoDirectiva destino="directiva-agenda" titulo="Agenda interna" icono={<Pencil size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-agenda');}} />
+                <GrupoDirectiva titulo="Actividad y gestión del club" icono={<Pencil size={20} aria-hidden="true" />}>
                   {REGISTRO_REAL_PREPARADO&&perfil?.gestionProfileId==='directiva'&&<SeccionDirectiva titulo="Altas deportivas pendientes" icono={<UserPlus size={19} aria-hidden="true" />}><PanelAltasReales/></SeccionDirectiva>}
                   {REGISTRO_AISLADO_ACTIVO&&fichasSegurasActuales.alcance==='gestion'&&<SeccionDirectiva titulo="Altas deportivas de pruebas" icono={<UserPlus size={19} aria-hidden="true" />}><PanelAltaDeportivaPruebas key={alcanceFichasClave} perfiles={perfilesClub} onActualizar={cargarFichasSeguras}/></SeccionDirectiva>}
                   <SeccionDirectiva titulo="Altamira Comunica" icono={<Pencil size={19} aria-hidden="true" />}><EditorComunicado /></SeccionDirectiva>
@@ -16043,42 +15836,6 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   <p className="info-card-sub" style={{marginTop:10}}>Las cifras reflejan los datos que ya están cargados en esta sesión; abrir este panel no ejecuta sincronizaciones ni modifica registros.</p>
                 </div>
                 </SeccionDirectiva>
-                  <SeccionDirectiva titulo="Certificados y justificantes internos" icono={<FileBadge size={19} aria-hidden="true" />}>
-                <section className="card form-box">
-                  <div className="info-card-title">Certificados y justificantes internos</div>
-                  <p className="info-card-sub">Genera un borrador de pertenencia al club a partir de un perfil registrado. Revisa y firma el documento antes de entregarlo.</p>
-                  <form onSubmit={e=>{
-                    e.preventDefault();
-                    const datos=new FormData(e.currentTarget);
-                    const jugador=seleccionarJugadorCertificado(perfilesClub,datos.get('jugador'));
-                    if(!jugador){avisarDialogoAltamira('El perfil seleccionado ya no está disponible o no es único. Selecciona de nuevo.');return;}
-                    if(!jugador || !perfil?.nombre || !['directiva','dani','sergio'].includes(perfil?.gestionProfileId) || !isAdmin || !sesionIniciada) return;
-                    const tipo=datos.get('tipo')==='justificante'?'JUSTIFICANTE INTERNO DE PERTENENCIA':'CERTIFICADO INTERNO DE PERTENENCIA';
-                    const fecha=new Date().toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Europe/Madrid'});
-                    const contenido=['C.D. Rafael Altamira Picanya FS',tipo,'BORRADOR PENDIENTE DE FIRMA','Consta un perfil de jugador registrado a nombre de '+jugador.nombre+'.','Categoría registrada: '+(jugador.categoria||'No indicada'),'Fecha de emisión: '+fecha,'Documento gestionado por '+perfil.nombre+' con fecha '+fecha,'No acredita licencia federativa vigente, asistencia ni pagos.','Firma de la persona responsable: __________________'].join('\n\n');
-                    if(e.nativeEvent.submitter?.value==='pdf'){
-                      const ventana=window.open('','_blank');
-                      if(!ventana){avisarDialogoAltamira('Permite las ventanas emergentes para imprimir el documento.');return;}
-                      ventana.opener=null;
-                      const doc=ventana.document;
-                      doc.title='Documento interno Altamira';
-                      const estilo=doc.createElement('style');
-                      estilo.textContent='@page{size:A4;margin:25mm}body{font:16px/1.6 Arial,sans-serif;color:#142b45;margin:24px}h1{font-size:23px;border-bottom:2px solid #aa862c;padding-bottom:12px}p{white-space:pre-wrap;overflow-wrap:anywhere}';
-                      doc.head.appendChild(estilo);
-                      const titulo=doc.createElement('h1');titulo.textContent='C.D. Rafael Altamira Picanya FS';doc.body.appendChild(titulo);
-                      const cuerpo=doc.createElement('p');cuerpo.textContent=contenido.split('\n\n').slice(1).join('\n\n');doc.body.appendChild(cuerpo);
-                      ventana.focus();ventana.print();return;
-                    }
-                    const url=URL.createObjectURL(new Blob([contenido],{type:'text/plain;charset=utf-8'}));
-                    const enlace=document.createElement('a'); enlace.href=url; enlace.download='documento-interno-altamira.txt'; document.body.appendChild(enlace); enlace.click(); enlace.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
-                  }} style={{display:'grid',gap:8}}>
-                    <label>Jugador<ClubSelect className="field-input" name="jugador" required defaultValue=""><option value="" disabled>Seleccionar jugador</option>{jugadoresCertificables(perfilesClub).map(p=><option key={p.id} value={p.id}>{p.nombre} · {p.categoria||'Sin categoría'}</option>)}</ClubSelect></label>
-                    <label>Tipo de documento<ClubSelect className="field-input" name="tipo"><option value="certificado">Certificado de pertenencia</option><option value="justificante">Justificante de pertenencia</option></ClubSelect></label>
-                    <button className="btn-primary" type="submit">Descargar borrador</button><button className="btn-rsvp" type="submit" value="pdf">Imprimir / guardar como PDF</button>
-                  </form>
-                </section>
-                </SeccionDirectiva>
-                  <AccesoDirectiva destino="directiva-documentos" titulo="Documentos y vencimientos" icono={<Pencil size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-documentos');}} />
                   <AccesoDirectiva destino="directiva-incidencias" titulo="Gestión de incidencias" icono={<Pencil size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-incidencias');}} />
                   <AccesoDirectiva destino="directiva-inventario" titulo="Inventario de material" icono={<Pencil size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-inventario');}} />
                   <SeccionDirectiva titulo="Resumen semanal de gestión" icono={<Calendar size={19} aria-hidden="true" />}>
@@ -16103,7 +15860,6 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                   })()}
                 </div>
                 </SeccionDirectiva>
-                  <AccesoDirectiva destino="directiva-tareas" titulo="Tareas de Directiva" icono={<Pencil size={19} aria-hidden="true" />} indicador={`${tareasDirectiva.filter(t=>!t.archivada&&['pendiente','en_curso'].includes(t.estado)).length} tareas abiertas cargadas`} alAbrir={()=>{setPerfilSubtab('directiva-tareas');}} />
                 </GrupoDirectiva>
 
                 <GrupoDirectiva titulo="Asistencia y convocatorias" icono={<Calendar size={20} aria-hidden="true" />}>
@@ -16137,8 +15893,6 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                           <p className="info-card-sub">{x.detalle}</p>
                         </article>)}
                         {!recomendaciones.length&&<p style={{color:'#86efac'}}>Sin recomendaciones pendientes según estos cuatro indicadores cargados.</p>}
-                        <p className="info-card-sub">Revisiones complementarias: consulta las tareas, vencimientos documentales y compromisos en sus módulos.</p>
-                        <button type="button" className="btn-rsvp" onClick={()=>setPerfilSubtab('directiva-tareas')}>Revisar tareas y plazos</button>
                         <p className="info-card-sub">Asistente basado en reglas locales. No utiliza IA externa, no modifica registros y no evalúa datos que no están cargados.</p>
                       </details>;
                     })()}
@@ -16151,9 +15905,6 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     <h5 style={{color:'#f4d36a'}}>Consultar alertas por apartado</h5>
                     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 130px),1fr))',gap:8}}>
                       {[
-                        ['directiva-tareas','Tareas y plazos'],
-                        ['directiva-documentos','Documentación'],
-                        ['directiva-colaboradores','Colaboradores'],
                         ['directiva-consumo-firebase','Consumo Firebase']
                       ].map(([id,titulo])=><button key={id} type="button" className="btn-rsvp" onClick={()=>setPerfilSubtab(id)}>{titulo}</button>)}
                     </div>
@@ -16187,21 +15938,14 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 </GrupoDirectiva>
 
                 <GrupoDirectiva titulo="Colaboradores y patrocinadores" icono={<Handshake size={20} aria-hidden="true" />}>
-                  <AccesoDirectiva destino="directiva-colaboradores" titulo="Registro de colaboradores" icono={<Handshake size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-colaboradores');}} />
                   <AccesoDirectiva destino="colaboraciones" titulo="Solicitudes de colaboración" icono={<Handshake size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('colaboraciones');}} />
                 </GrupoDirectiva>
 
-                <GrupoDirectiva titulo="Economía y cuotas" icono={<Lock size={20} aria-hidden="true" />}>
-                  <AccesoDirectiva destino="directiva-cuotas" titulo="Control de cuotas" icono={<Lock size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-cuotas');}} />
-                  <AccesoDirectiva destino="directiva-economia" titulo="Economía del club" icono={<Lock size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-economia');}} />
-                </GrupoDirectiva>
 
                 <GrupoDirectiva titulo="Gestión de jugadores" icono={<User size={20} aria-hidden="true" />}>
                   <AccesoDirectiva destino="directiva-altas-bajas" titulo="Altas y bajas de jugadores" icono={<User size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-altas-bajas');}} />
                   <AccesoDirectiva destino="directiva-seguimiento" titulo="Cuaderno del entrenador" icono={<Pencil size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-seguimiento');}} />
-                  <AccesoDirectiva destino="directiva-documentacion-jugadores" titulo="Documentación de jugadores" icono={<User size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-documentacion-jugadores');}} />
                   <AccesoDirectiva destino="plantilla" titulo="Equipos y plantilla" icono={<User size={19} aria-hidden="true" />} alAbrir={()=>{setTab('plantilla');}} />
-                  <AccesoDirectiva destino="directiva-renovaciones" titulo="Renovaciones de jugadores" icono={<User size={19} aria-hidden="true" />} alAbrir={()=>{setPerfilSubtab('directiva-renovaciones');}} />
                 </GrupoDirectiva>
 
                 <GrupoDirectiva titulo="Gestión deportiva" icono={<Trophy size={20} aria-hidden="true" />}>
@@ -16256,14 +16000,6 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       <p className="info-card-sub">Indicadores de la sesión actual, no una valoración global del rendimiento ni de la lectura de avisos por todos los socios.</p>
                     </section>;
                   })()}
-                  <button type="button" className="btn-secondary" style={{marginTop:8}} onClick={()=>{
-                    const fecha=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-                    const filas=[['C.D. Rafael Altamira · Informe interno de gestión',fecha],['Indicador','Cantidad'],['Fichas de plantilla',plantilla.length],['Fichas sin categoría',resumenPanelDirectiva.jugadoresSinCategoria],['Avisos publicados',avisos.length],['Avisos urgentes',resumenPanelDirectiva.avisosUrgentes],['Avisos sin leer en esta cuenta',resumenPanelDirectiva.avisosSinLeer],['Eventos del club',eventosClub.length],['Partidos pendientes',resumenPanelDirectiva.partidosPendientes.length],...resumenPanelDirectiva.equipos.map(([categoria,cantidad])=>['Fichas · '+categoria,cantidad]),['Alcance','Datos cargados en esta sesión; no es una auditoría completa']];
-                    const celda=v=>{let t=String(v??'');if(/^[\s]*[=+@-]/.test(t)||/^[\t\r\n]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';};
-                    const blob=new Blob(['\uFEFF'+filas.map(f=>f.map(celda).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
-                    const url=URL.createObjectURL(blob);const enlace=document.createElement('a');enlace.href=url;enlace.download='altamira-informe-gestion-'+fecha+'.csv';document.body.appendChild(enlace);enlace.click();enlace.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
-                  }}>Descargar informe de gestión (CSV)</button>
-                  <p className="info-card-sub">Informe interno de indicadores agregados, compatible con Excel. No incluye nombres de jugadores ni datos de contacto.</p>
                   <details style={{padding:10,border:'1px solid #caaa35',borderRadius:10,marginTop:8}}>
                     <summary style={{color:'#f4d36a',fontWeight:800}}>📋 Prioridades de gestión</summary>
                     {(()=>{
@@ -16285,7 +16021,6 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       <div>Avisos sin leer en esta cuenta: <strong>{resumenPanelDirectiva.avisosSinLeer}</strong></div>
                       <div>Partidos pendientes sin fecha interpretada: <strong>{resumenPanelDirectiva.partidosPendientes.filter(p=>!p.fechaPanel).length}</strong></div>
                     </div>
-                    <button type="button" className="btn-secondary" onClick={()=>setPerfilSubtab('directiva-tareas')}>Consultar tareas de Directiva</button>
                   </details>
                   {resumenPanelDirectiva.equipos.length ? (
                     <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 145px),1fr))',gap:8,marginTop:10}}>
@@ -16361,227 +16096,17 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
 
             {perfilSubtab === 'directiva-pizarra' && sesionIniciada && isAdmin && ['directiva','dani','sergio'].includes(perfil?.gestionProfileId) && <PizarraTacticaAltamira />}
 
-            {(['directiva-tareas','directiva-documentos','directiva-economia','directiva-seguimiento','directiva-agenda'].includes(perfilSubtab) || Boolean(AREAS_GESTION_DIRECTIVA[perfilSubtab])) && isAdmin && esGestionCompartida(perfil?.gestionProfileId) && (
+            {(perfilSubtab === 'directiva-seguimiento' || Boolean(AREAS_GESTION_DIRECTIVA[perfilSubtab])) && isAdmin && esGestionCompartida(perfil?.gestionProfileId) && (
               <section className="gestion-colaboraciones-panel">
                 <div className="card gestion-colaboraciones-cabecera">
                   <div className="info-card-title"><Shield size={19}/> Área de gestión de Directiva</div>
                   <h3 style={{color:'#f4d36a',margin:'10px 0 6px'}}>
-                    {perfilSubtab === 'directiva-tareas' ? 'Tareas pendientes de Directiva' :
-                     areaDirectivaActual?.titulo ||
-                     (perfilSubtab === 'directiva-documentos' ? 'Documentos y vencimientos' :
-                     perfilSubtab === 'directiva-economia' ? 'Economía del club' :
-                     perfilSubtab === 'directiva-seguimiento' ? '📒 Cuaderno del entrenador' : 'Agenda interna')}
+                    {areaDirectivaActual?.titulo || '📒 Cuaderno del entrenador'}
                   </h3>
                   <p className="info-card-sub">
-                    {perfilSubtab === 'directiva-tareas' ? 'Aquí organizaremos las tareas, responsables, prioridades, fechas límite y su estado.' :
-                     areaDirectivaActual?.descripcion ||
-                     (perfilSubtab === 'directiva-documentos' ? 'Aquí organizaremos los documentos del club y sus fechas de caducidad o renovación.' :
-                     perfilSubtab === 'directiva-economia' ? 'Aquí llevaremos el registro económico, cuotas, ingresos, gastos y resúmenes.' :
-                     perfilSubtab === 'directiva-seguimiento' ? 'Anotaciones privadas, evolución deportiva y objetivos individuales con revisión del cuerpo técnico.' :
-                     'Aquí centralizaremos reuniones, actos y recordatorios, aprovechando la agenda de eventos que ya existe en la aplicación.')}
+                    {areaDirectivaActual?.descripcion || 'Anotaciones privadas, evolución deportiva y objetivos individuales con revisión del cuerpo técnico.'}
                   </p>
-                  {perfilSubtab==='directiva-colaboradores'&&!cargandoAreaDirectiva&&(()=>{
-                    const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-                    const limite=new Date(hoy+'T00:00:00Z');limite.setUTCDate(limite.getUTCDate()+30);
-                    const hasta=limite.toISOString().slice(0,10);
-                    const activos=registrosAreaDirectiva.filter(r=>!r.archivado);
-                    const vigentes=activos.filter(r=>r.estadoAcuerdo==='vigente');
-                    const fechaValida=f=>{if(typeof f!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(f))return false;const d=new Date(f+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===f;};
-                    const vencimientos=vigentes.filter(r=>fechaValida(r.fechaFinAcuerdo)&&r.fechaFinAcuerdo<=hasta);
-                    const revisiones=activos.filter(r=>r.estadoAcuerdo!=='finalizado'&&fechaValida(r.fechaRevisionAcuerdo)&&r.fechaRevisionAcuerdo<=hasta);
-                    const compromisos=activos.filter(r=>['pendiente','en_curso','incumplido'].includes(r.estadoCompromiso)&&fechaValida(r.fechaLimiteCompromiso)&&r.fechaLimiteCompromiso<hoy);
-                    const avisos=[...vencimientos.map(r=>({r,t:'Vencimiento de acuerdo',f:r.fechaFinAcuerdo})),...revisiones.map(r=>({r,t:'Revisión de acuerdo',f:r.fechaRevisionAcuerdo})),...compromisos.map(r=>({r,t:'Compromiso vencido',f:r.fechaLimiteCompromiso}))].sort((a,b)=>a.f.localeCompare(b.f));
-                    return <section style={{marginTop:12,padding:12,border:'1px solid #caaa35',borderRadius:12}}>
-                      <h4 style={{color:'#f4d36a'}}>Seguimiento de colaboradores y patrocinadores</h4>
-                      <div className="gestion-colaboraciones-resumen">
-                        <div><strong>{activos.length}</strong><span>Colaboradores registrados</span></div>
-                        <div><strong style={{color:'#86efac'}}>{vigentes.length}</strong><span>Acuerdos marcados vigentes</span></div>
-                        <div><strong>{activos.filter(r=>['propuesto','negociacion'].includes(r.estadoAcuerdo)).length}</strong><span>Propuestas y negociaciones</span></div>
-                        <div><strong style={{color:'#f4d36a'}}>{vencimientos.length}</strong><span>Vencidos o próximos 30 días</span></div>
-                        <div><strong style={{color:'#fca5a5'}}>{compromisos.length}</strong><span>Compromisos vencidos</span></div>
-                      </div>
-                      <div style={{display:'grid',gap:8,marginTop:10}}>
-                        {avisos.map(({r,t,f})=><article key={r.id+'-'+t} style={{padding:8,border:'1px solid rgba(202,170,53,.35)',borderRadius:8}}>
-                          <strong>{r.nombre||'Colaborador sin nombre'}</strong>
-                          <p style={{color:f<hoy?'#fca5a5':'#f4d36a',margin:'4px 0'}}>{t} · {f.split('-').reverse().join('/')}</p>
-                          <span className="info-card-sub">Responsable: {(t==='Compromiso vencido'?r.responsableCompromiso:r.responsableAcuerdo)||'Sin asignar'}</span>
-                        </article>)}
-                        {!avisos.length&&<p className="info-card-sub">No hay alertas de fechas válidas en los registros cargados.</p>}
-                      </div>
-                      <p className="info-card-sub">Resumen privado de registros no archivados (máximo 500). Alertas visuales, sin envío automático ni modificación de acuerdos.</p>
-                    </section>;
-                  })()}
-                  {perfilSubtab==='directiva-documentos'&&!cargandoAreaDirectiva&&(()=>{
-                    const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-                    const limite=new Date(hoy+'T00:00:00Z');limite.setUTCDate(limite.getUTCDate()+30);
-                    const hasta=limite.toISOString().slice(0,10);
-                    const activos=registrosAreaDirectiva.filter(r=>!r.archivado);
-                    const fechaValida=r=>{const f=String(r.fechaVencimiento||'');if(!/^\d{4}-\d{2}-\d{2}$/.test(f))return false;const d=new Date(f+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===f;};
-                    const vencidos=activos.filter(r=>fechaValida(r)&&r.fechaVencimiento<hoy);
-                    const proximos=activos.filter(r=>fechaValida(r)&&r.fechaVencimiento>=hoy&&r.fechaVencimiento<=hasta);
-                    return <section style={{marginTop:12,padding:12,border:'1px solid #caaa35',borderRadius:12}}>
-                      <h4 style={{color:'#f4d36a'}}>Control de vencimientos documentales</h4>
-                      <div className="gestion-colaboraciones-resumen">
-                        <div><strong style={{color:'#fca5a5'}}>{vencidos.length}</strong><span>Vencidos</span></div>
-                        <div><strong style={{color:'#f4d36a'}}>{proximos.length}</strong><span>Próximos 30 días</span></div>
-                        <div><strong>{activos.filter(r=>!fechaValida(r)).length}</strong><span>Sin fecha válida</span></div>
-                        <div><strong>{activos.filter(r=>!String(r.responsable||'').trim()).length}</strong><span>Sin responsable</span></div>
-                      </div>
-                      <div style={{display:'grid',gap:8,marginTop:10}}>
-                        {[...vencidos,...proximos].sort((a,b)=>a.fechaVencimiento.localeCompare(b.fechaVencimiento)).map(r=><article key={r.id} style={{padding:8,border:'1px solid rgba(202,170,53,.35)',borderRadius:8}}>
-                          <strong>{r.documento||'Documento sin nombre'}</strong>
-                          <p style={{color:r.fechaVencimiento<hoy?'#fca5a5':'#f4d36a',margin:'4px 0'}}>{r.fechaVencimiento<hoy?'Vencido':'Próximo vencimiento'} · {r.fechaVencimiento.split('-').reverse().join('/')}</p>
-                          <span className="info-card-sub">Responsable: {r.responsable||'Sin asignar'}</span>
-                        </article>)}
-                        {!vencidos.length&&!proximos.length&&<p className="info-card-sub">No hay vencimientos próximos ni vencidos entre los registros cargados con fecha válida.</p>}
-                      </div>
-                      <p className="info-card-sub">Revisión de documentos activos cargados (máximo 500). Las fechas ausentes o inválidas requieren revisión; no se envían avisos automáticos.</p>
-                    </section>;
-                  })()}
-                  {perfilSubtab==='directiva-economia'&&!cargandoAreaDirectiva&&(()=>{
-                    const activos=registrosAreaDirectiva.filter(r=>!r.archivado);
-                    const validos=activos.filter(r=>['ingreso','gasto'].includes(r.tipo)&&r.importe!==null&&String(r.importe??'').trim()!==''&&Number.isFinite(Number(r.importe))&&Number(r.importe)>0);
-                    const total=tipo=>validos.filter(r=>r.tipo===tipo).reduce((s,r)=>s+Math.round(Number(r.importe)*100),0);
-                    const ingresos=total('ingreso'),gastos=total('gasto');
-                    const euros=n=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(n/100);
-                    return <section style={{marginTop:12,padding:12,border:'1px solid #caaa35',borderRadius:12}}>
-                      <h4 style={{color:'#f4d36a'}}>Resumen económico de registros cargados</h4>
-                      <div className="gestion-colaboraciones-resumen">
-                        <div><strong style={{color:'#86efac'}}>{euros(ingresos)}</strong><span>Ingresos</span></div>
-                        <div><strong style={{color:'#fca5a5'}}>{euros(gastos)}</strong><span>Gastos</span></div>
-                        <div><strong style={{color:ingresos>=gastos?'#86efac':'#fca5a5'}}>{euros(ingresos-gastos)}</strong><span>Balance de movimientos</span></div>
-                      </div>
-                      <p className="info-card-sub">{validos.length} movimientos válidos · {activos.length-validos.length} excluidos por datos inválidos. No incluye archivados ni saldo inicial; no equivale al saldo bancario. El servidor limita la consulta a 500 registros.</p>
-                    </section>;
-                  })()}
-                  {perfilSubtab === 'directiva-tareas' ? (
-                    <div className="directiva-tareas-content" style={{marginTop:14,display:'grid',gap:12}}>
-                      <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:8}}>
-                        {[
-                          {label:'Pendientes',value:tareasDirectiva.filter(t=>!t.archivada&&t.estado==='pendiente').length},
-                          {label:'En curso',value:tareasDirectiva.filter(t=>!t.archivada&&t.estado==='en_curso').length},
-                          {label:'Completadas',value:tareasDirectiva.filter(t=>!t.archivada&&t.estado==='completada').length},
-                          {label:'Archivadas',value:tareasDirectiva.filter(t=>t.archivada).length},
-                          {label:'Vencidas',value:tareasDirectiva.filter(t=>!t.archivada&&t.estado!=='completada'&&/^\d{4}-\d{2}-\d{2}$/.test(t.fechaLimite||'')&&t.fechaLimite<new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())).length},
-                          {label:'Sin responsable',value:tareasDirectiva.filter(t=>!t.archivada&&t.estado!=='completada'&&!String(t.responsable||'').trim()).length}
-                        ].map(item=><div key={item.label} style={{background:'rgba(255,255,255,.07)',border:'1px solid rgba(202,170,53,.28)',borderRadius:10,padding:10}}>
-                          <strong style={{display:'block',fontSize:22,color:'#f4d36a'}}>{item.value}</strong>
-                          <span className="info-card-sub">{item.label}</span>
-                        </div>)}
-                      </div>
-                      {(()=>{
-                        const activas=tareasDirectiva.filter(t=>!t.archivada);
-                        const hechas=activas.filter(t=>t.estado==='completada').length;
-                        const porcentaje=activas.length?Math.round(hechas*100/activas.length):0;
-                        const responsables=new Map();
-                        activas.filter(t=>t.estado!=='completada').forEach(t=>{const nombre=String(t.responsable||'').trim()||'Sin asignar';responsables.set(nombre,(responsables.get(nombre)||0)+1);});
-                        return <section style={{padding:12,border:'1px solid #caaa35',borderRadius:12}}>
-                          <h4 style={{color:'#f4d36a'}}>Seguimiento de tareas y acuerdos</h4>
-                          {(()=>{
-                            const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-                            const limite=new Date(hoy+'T00:00:00Z');limite.setUTCDate(limite.getUTCDate()+7);
-                            const hasta=limite.toISOString().slice(0,10);
-                            const valida=f=>{if(typeof f!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(f))return false;const d=new Date(f+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===f;};
-                            const recordatorios=activas.filter(t=>t.estado!=='completada'&&valida(t.fechaLimite)&&t.fechaLimite<=hasta).sort((a,b)=>a.fechaLimite.localeCompare(b.fechaLimite));
-                            return <div style={{margin:'10px 0',padding:10,border:'1px solid rgba(202,170,53,.35)',borderRadius:8}}>
-                              <strong style={{color:'#f4d36a'}}>Recordatorios · vencidas y próximos 7 días</strong>
-                              {recordatorios.map(t=><div key={t.id} style={{padding:'6px 0'}}>
-                                <strong style={{color:t.fechaLimite<hoy?'#fca5a5':'#f4d36a'}}>{t.fechaLimite<hoy?'Vencida':t.fechaLimite===hoy?'Vence hoy':'Próximo vencimiento'} · {t.fechaLimite.split('-').reverse().join('/')}</strong>
-                                <div>{t.titulo||'Tarea sin título'} · {t.responsable||'Sin responsable'}</div>
-                              </div>)}
-                              {!recordatorios.length&&<p className="info-card-sub">No hay tareas abiertas con vencimiento válido en este intervalo.</p>}
-                              <p className="info-card-sub">Recordatorios visuales calculados al consultar el panel, sin notificaciones externas ni tareas programadas.</p>
-                            </div>;
-                          })()}
-                          <p className="info-card-sub">{hechas} de {activas.length} tareas no archivadas completadas</p>
-                          <progress aria-label="Progreso de tareas" max={100} value={porcentaje} style={{width:'100%',accentColor:'#4ade80'}}/>
-                          <strong>{activas.length?porcentaje+' %':'Sin tareas registradas'}</strong>
-                          <h5 style={{color:'#f4d36a'}}>Carga pendiente por responsable</h5>
-                          {Array.from(responsables.entries()).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'es')).map(([nombre,n])=><div key={nombre} style={{display:'flex',justifyContent:'space-between',gap:8,padding:'4px 0'}}><span>{nombre}</span><strong>{n}</strong></div>)}
-                          {!responsables.size&&<p className="info-card-sub">No hay tareas abiertas en los datos cargados.</p>}
-                          <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:10}}>
-                            <button type="button" className="btn-rsvp" onClick={()=>setPerfilSubtab('directiva-actas')}>Consultar actas y acuerdos</button>
-                            <button type="button" className="btn-rsvp" onClick={()=>setPerfilSubtab('directiva-colaboradores')}>Consultar compromisos de colaboradores</button>
-                          </div>
-                          <p className="info-card-sub">Indicadores de tareas cargadas. Los acuerdos se consultan en sus apartados originales; no se crean vínculos ni se modifican registros automáticamente.</p>
-                        </section>;
-                      })()}
-                      <form onSubmit={guardarTareaDirectiva} className="form-box directiva-tareas-form" style={{color:'#111',display:'grid',gap:9,border:'1px solid rgba(202,170,53,.35)',borderRadius:12,padding:12}}>
-                        <strong>{editandoTareaDirectiva ? 'Editar tarea' : 'Crear nueva tarea'}</strong>
-                        <label style={{display:'grid',gap:5,color:'#111',fontSize:13}}>Título *
-                          <input required maxLength={120} value={nuevaTareaDirectiva.titulo} onChange={e=>setNuevaTareaDirectiva(v=>({...v,titulo:e.target.value}))} placeholder="Ej. Preparar documentación de la temporada" style={{width:'100%',padding:10,borderRadius:8,boxSizing:'border-box',color:'#111',background:'#fff'}}/>
-                        </label>
-                        <label style={{display:'grid',gap:5,color:'#111',fontSize:13}}>Descripción
-                          <textarea maxLength={1000} rows={3} value={nuevaTareaDirectiva.descripcion} onChange={e=>setNuevaTareaDirectiva(v=>({...v,descripcion:e.target.value}))} placeholder="Detalles, notas o pasos que hay que realizar…" style={{width:'100%',padding:10,borderRadius:8,boxSizing:'border-box',resize:'vertical',color:'#111',background:'#fff'}}/>
-                        </label>
-                        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(100%, 145px),1fr))',gap:9}}>
-                          <label style={{display:'grid',gap:5,color:'#111',fontSize:13}}>Responsable
-                            <input maxLength={100} value={nuevaTareaDirectiva.responsable} onChange={e=>setNuevaTareaDirectiva(v=>({...v,responsable:e.target.value}))} list="responsables-tareas-directiva" placeholder="Persona encargada" style={{width:'100%',padding:10,borderRadius:8,boxSizing:'border-box',color:'#111',background:'#fff'}}/>
-                            <datalist id="responsables-tareas-directiva">{Array.from(new Set(tareasDirectiva.map(t=>String(t.responsable||'').trim()).filter(Boolean))).sort((a,b)=>a.localeCompare(b,'es')).map(nombre=><option key={nombre} value={nombre}/>)}</datalist>
-                          </label>
-                          <label style={{display:'grid',gap:5,color:'#111',fontSize:13}}>Fecha límite
-                            <ClubDate  value={nuevaTareaDirectiva.fechaLimite} onChange={e=>setNuevaTareaDirectiva(v=>({...v,fechaLimite:e.target.value}))} style={{width:'100%',padding:10,borderRadius:8,boxSizing:'border-box',color:'#111',background:'#fff'}}/>
-                          </label>
-                          <label style={{display:'grid',gap:5,color:'#111',fontSize:13}}>Prioridad
-                            <ClubSelect value={nuevaTareaDirectiva.prioridad} onChange={e=>setNuevaTareaDirectiva(v=>({...v,prioridad:e.target.value}))} style={{width:'100%',padding:10,borderRadius:8,color:'#111',background:'#fff'}}>
-                              <option value="baja">Baja</option><option value="media">Media</option><option value="alta">Alta</option><option value="urgente">Urgente</option>
-                            </ClubSelect>
-                          </label>
-                        </div>
-                        <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
-                          <button type="submit" className="btn-primary" style={{color:'#111'}} disabled={guardandoTareaDirectiva}>{guardandoTareaDirectiva ? 'Guardando…' : editandoTareaDirectiva ? 'Guardar cambios' : 'Crear tarea'}</button>
-                          {editandoTareaDirectiva && <button type="button" className="btn-rsvp" onClick={()=>{setEditandoTareaDirectiva('');setNuevaTareaDirectiva({titulo:'',descripcion:'',responsable:'',fechaLimite:'',prioridad:'media'});}}>Cancelar edición</button>}
-                        </div>
-                      </form>
-                      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
-                        <strong>Listado de tareas</strong>
-                        <ClubSelect aria-label="Filtrar tareas" value={filtroTareasDirectiva} onChange={e=>setFiltroTareasDirectiva(e.target.value)} style={{padding:9,borderRadius:8}}>
-                          <option value="activas">Tareas activas</option><option value="vencidas">Vencidas</option><option value="sin_responsable">Sin responsable</option><option value="todas">Todas</option><option value="pendiente">Pendientes</option><option value="en_curso">En curso</option><option value="completada">Completadas</option><option value="archivadas">Archivadas</option>
-                        </ClubSelect>
-                      </div>
-                      {errorTareasDirectiva && <p role="status" className="info-card-sub" style={{margin:0}}>{errorTareasDirectiva}</p>}
-                      {cargandoTareasDirectiva ? <p className="info-card-sub">Cargando tareas…</p> : (() => {
-                        const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-                        const vencida=t=>!t.archivada&&t.estado!=='completada'&&/^\d{4}-\d{2}-\d{2}$/.test(t.fechaLimite||'')&&t.fechaLimite<hoy;
-                        const ordenPrioridad={urgente:4,alta:3,media:2,baja:1};
-                        const visibles=tareasDirectiva.filter(t=>filtroTareasDirectiva==='vencidas'?vencida(t):filtroTareasDirectiva==='sin_responsable'?!t.archivada&&t.estado!=='completada'&&!String(t.responsable||'').trim():filtroTareasDirectiva==='todas'?true:filtroTareasDirectiva==='activas'?!t.archivada:filtroTareasDirectiva==='archivadas'?Boolean(t.archivada):!t.archivada&&t.estado===filtroTareasDirectiva).sort((a,b)=>Number(vencida(b))-Number(vencida(a))||(ordenPrioridad[b.prioridad]||2)-(ordenPrioridad[a.prioridad]||2)||String(a.fechaLimite||'9999').localeCompare(String(b.fechaLimite||'9999')));
-                        if(!visibles.length)return <div className="info-card-sub" style={{padding:12,border:'1px dashed rgba(202,170,53,.4)',borderRadius:10}}>No hay tareas en este apartado. Puedes crear la primera desde el formulario.</div>;
-                        return <div style={{display:'grid',gap:9}}>
-                          {visibles.map(t=>{
-                            const prioridadColor=t.prioridad==='urgente'?'#ff8b8b':t.prioridad==='alta'?'#ffc078':'#f4d36a';
-                            const estadoTexto=t.estado==='completada'?'Completada':t.estado==='en_curso'?'En curso':'Pendiente';
-                            return <article key={t.id} className="card" style={{padding:12,border:'1px solid rgba(202,170,53,.3)',background:'rgba(255,255,255,.045)'}}>
-                              <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'flex-start'}}>
-                                <div style={{minWidth:0}}>
-                                  <strong style={{overflowWrap:'anywhere'}}>{t.titulo}</strong>
-                                  <div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:6}}>
-                                    <span style={{fontSize:11,border:'1px solid currentColor',borderRadius:20,padding:'2px 7px'}}>Prioridad {String(t.prioridad||'media')}</span>{vencida(t)&&<span style={{color:'#ffaaaa',fontSize:12,fontWeight:700}}>Vencida</span>}
-                                    <span style={{fontSize:11,border:'1px solid rgba(219,231,245,.35)',borderRadius:20,padding:'2px 7px'}}>{t.archivada?'Archivada':estadoTexto}</span>
-                                  </div>
-                                </div>
-                                {!t.archivada&&<button type="button" className="btn-rsvp" onClick={()=>{setEditandoTareaDirectiva(t.id);setNuevaTareaDirectiva({titulo:t.titulo||'',descripcion:t.descripcion||'',responsable:t.responsable||'',fechaLimite:t.fechaLimite||'',prioridad:t.prioridad||'media'});window.scrollTo({top:0,behavior:'smooth'});}}>Editar</button>}
-                              </div>
-                              {t.descripcion&&<p className="info-card-sub" style={{whiteSpace:'pre-wrap',margin:'8px 0'}}>{t.descripcion}</p>}
-                              <div className="info-card-sub" style={{display:'grid',gap:3,marginTop:7}}>
-                                {t.responsable&&<span>Responsable: <strong>{t.responsable}</strong></span>}
-                                {t.fechaLimite&&<span>Fecha límite: <strong>{String(t.fechaLimite).split('-').reverse().join('/')}</strong></span>}
-                                {t.firmaDocumento?.texto ? <span>{t.firmaDocumento.texto}</span> : t.creadoPor ? <span>Registrado por: {t.creadoPor}</span> : null}
-                                {t.firmaUltimaGestion?.texto && t.firmaUltimaGestion.texto !== t.firmaDocumento?.texto && <span>Última modificación: {t.firmaUltimaGestion.nombre} · {t.firmaUltimaGestion.fecha}</span>}
-                              </div>
-                              {!t.archivada&&<div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center',marginTop:10}}>
-                                <label className="info-card-sub" style={{display:'flex',gap:6,alignItems:'center'}}>Estado
-                                  <ClubSelect value={t.estado||'pendiente'} onChange={e=>cambiarEstadoTareaDirectiva(t.id,e.target.value)} style={{padding:7,borderRadius:8,color:'#111',background:'#fff'}}>
-                                    <option value="pendiente">Pendiente</option><option value="en_curso">En curso</option><option value="completada">Completada</option>
-                                  </ClubSelect>
-                                </label>
-                                <button type="button" className="btn-rsvp" onClick={()=>archivarTareaDirectiva(t)}>Archivar</button>
-                              </div>}
-                            </article>;
-                          })}
-                        </div>;
-                      })()}
-                    </div>
-                  ) : perfilSubtab === 'directiva-seguimiento' ? (
+                  {perfilSubtab === 'directiva-seguimiento' ? (
                     <div className="directiva-area-management" style={{marginTop:14,display:'grid',gap:12}}>
                       <div className="form-box" style={{padding:12,border:'1px solid rgba(202,170,53,.35)',borderRadius:12}}>
                         <label style={{display:'grid',gap:7,fontSize:13,color:'#000000',WebkitTextFillColor:'#000000'}}>Seleccionar jugador
@@ -16678,12 +16203,12 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                     </div>
                   ) : areaDirectivaActual ? (
                     <div className="directiva-area-management" style={{marginTop:14,display:'grid',gap:12}}>
-                      <form onSubmit={guardarRegistroAreaDirectiva} className={`form-box directiva-area-form ${perfilSubtab === 'directiva-cuotas' ? 'directiva-cuotas-form' : perfilSubtab === 'directiva-inventario' ? 'directiva-inventario-form' : perfilSubtab === 'directiva-colaboradores' ? 'directiva-colaboradores-form' : ''}`} style={{display:'grid',gap:10,border:'1px solid rgba(202,170,53,.35)',borderRadius:12,padding:12}}>
+                      <form onSubmit={guardarRegistroAreaDirectiva} className={`form-box directiva-area-form ${perfilSubtab === 'directiva-inventario' ? 'directiva-inventario-form' : ''}`} style={{display:'grid',gap:10,border:'1px solid rgba(202,170,53,.35)',borderRadius:12,padding:12}}>
                         <strong style={{color:'#000000',WebkitTextFillColor:'#000000'}}>{editandoRegistroArea ? 'Editar registro' : 'Nuevo registro'}</strong>
                         {areaDirectivaActual.campos.map(campo => (
                           <label key={campo.key} style={{display:'grid',gap:5,fontSize:13}}>
                             {campo.label}{campo.required ? ' *' : ''}
-                            {campo.type === 'perfil-cuota' ? <ClubSelect className="directiva-area-field" value={formAreaDirectiva.jugadorPerfilId||''} onChange={e=>{const id=e.target.value;const p=perfilesClub.find(p=>String(p.id)===id&&p.rol==='Jugador'&&!p.gestionProfileId);setFormAreaDirectiva(v=>({...v,jugadorPerfilId:id,...(p?{jugador:p.nombre,categoria:p.categoria||v.categoria}: {})}));}}><option value="">Sin vincular</option>{perfilesClub.filter(p=>p.id&&p.nombre&&p.rol==='Jugador'&&!p.gestionProfileId).map(p=><option key={p.id} value={p.id}>{p.nombre} · {p.categoria||'Sin categoría'}</option>)}{formAreaDirectiva.jugadorPerfilId&&!perfilesClub.some(p=>String(p.id)===formAreaDirectiva.jugadorPerfilId&&p.rol==='Jugador'&&!p.gestionProfileId)&&<option value={formAreaDirectiva.jugadorPerfilId}>Perfil vinculado no disponible</option>}</ClubSelect> : campo.type === 'textarea' ? <textarea className="directiva-area-field" rows={3} maxLength={1500} required={Boolean(campo.required)} value={formAreaDirectiva[campo.key] || ''} onChange={e=>setFormAreaDirectiva(v=>({...v,[campo.key]:e.target.value}))} style={{padding:10,borderRadius:8,color:'#111',background:'#fff'}}/> :
+                            {campo.type === 'textarea' ? <textarea className="directiva-area-field" rows={3} maxLength={1500} required={Boolean(campo.required)} value={formAreaDirectiva[campo.key] || ''} onChange={e=>setFormAreaDirectiva(v=>({...v,[campo.key]:e.target.value}))} style={{padding:10,borderRadius:8,color:'#111',background:'#fff'}}/> :
                              campo.type === 'select' ? <ClubSelect className="directiva-area-field" required={Boolean(campo.required)} value={formAreaDirectiva[campo.key] || ''} onChange={e=>setFormAreaDirectiva(v=>({...v,[campo.key]:e.target.value}))} style={{padding:10,borderRadius:8,color:'#111',background:'#fff'}}><option value="">Selecciona…</option>{campo.options.map(op=><option key={op[0]} value={op[0]}>{op[1]}</option>)}</ClubSelect> :
                              <CampoDirectivaFecha className="directiva-area-field" required={Boolean(campo.required)} type={campo.type || 'text'} min={campo.type==='number' ? (campo.key==='importe' ? '0.01' : '0') : undefined} step={campo.type==='number' ? (campo.key==='cantidad' || campo.key.startsWith('minutos') ? '1' : '0.01') : undefined} maxLength={campo.type==='number' || campo.type==='date' ? undefined : 180} placeholder={campo.placeholder || ''} value={formAreaDirectiva[campo.key] || ''} onChange={e=>setFormAreaDirectiva(v=>({...v,[campo.key]:e.target.value}))} style={{padding:10,borderRadius:8,color:'#111',background:'#fff',width:'100%',boxSizing:'border-box'}}/>}
                           </label>
@@ -16699,114 +16224,22 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                         <strong>Registros guardados</strong>
                         <input className="directiva-area-filter" aria-label="Buscar registros por jugador, categoría, temporada o texto" placeholder={areaDirectivaActual.area==='analisis_rivales'?'Buscar rival, categoría o sistema…':'Buscar jugador, categoría, temporada…'} value={busquedaAreaDirectiva} onChange={e=>setBusquedaAreaDirectiva(e.target.value)} style={{padding:10,borderRadius:8,minWidth:0,width:"100%",boxSizing:"border-box",minHeight:44,background:"#102b4e",color:"#ffffff",border:"1px solid #caaa35"}} />
                         <ClubSelect className="directiva-area-filter" aria-label="Filtrar registros" value={filtroAreaDirectiva} onChange={e=>setFiltroAreaDirectiva(e.target.value)} style={{padding:8,borderRadius:8}}>
-                          <option value="activos">Activos</option><option value="todos">Todos, incluidos archivados</option>{['documentacion_jugadores','renovaciones','disponibilidad_deportiva','seguro_deportivo','botiquines'].includes(areaDirectivaActual.area) && <><option value="caducados">{areaDirectivaActual.area==='disponibilidad_deportiva'?'Revisión atrasada':areaDirectivaActual.area==='renovaciones'?'Plazo vencido':'Caducados'}</option><option value="proximos">{areaDirectivaActual.area==='disponibilidad_deportiva'?'Revisión en 30 días':'Vencen en 30 días'}</option></>}
+                          <option value="activos">Activos</option><option value="todos">Todos, incluidos archivados</option>{['disponibilidad_deportiva','seguro_deportivo','botiquines'].includes(areaDirectivaActual.area) && <><option value="caducados">{areaDirectivaActual.area==='disponibilidad_deportiva'?'Revisión atrasada':'Caducados'}</option><option value="proximos">{areaDirectivaActual.area==='disponibilidad_deportiva'?'Revisión en 30 días':'Vencen en 30 días'}</option></>}
                         </ClubSelect>
                       </div>
-                      {areaDirectivaActual.area==='documentacion_jugadores' && <ClubSelect className="directiva-area-filter" aria-label="Filtrar por clase de documento" value={filtroTipoDocumento} onChange={e=>setFiltroTipoDocumento(e.target.value)} style={{padding:8,borderRadius:8}}>
-                        <option value="todos">Todas las clases</option><option value="licencia_federativa">Licencias federativas</option><option value="certificado">Certificados</option><option value="justificante">Justificantes</option><option value="otro">Otros</option><option value="sin_clasificar">Sin clasificar</option>
-                      </ClubSelect>}
                       {cargandoAreaDirectiva ? <p className="info-card-sub">Cargando registros…</p> : (() => {
                         const termino=busquedaAreaDirectiva.trim().toLocaleLowerCase('es');
                         const hoyMadrid = new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
                         const diasVencimiento = registro => {
-                          const renovacion = areaDirectivaActual.area === 'renovaciones';
                           const disponibilidad = areaDirectivaActual.area === 'disponibilidad_deportiva';
-                          if (!['documentacion_jugadores','renovaciones','disponibilidad_deportiva','seguro_deportivo','botiquines'].includes(areaDirectivaActual.area) || registro.archivado || ['no_aplica','denegado','completada','no_renueva','retirado'].includes(registro.datos?.estado)) return null;
+                          if (!['disponibilidad_deportiva','seguro_deportivo','botiquines'].includes(areaDirectivaActual.area) || registro.archivado || ['no_aplica','denegado','completada','no_renueva','retirado'].includes(registro.datos?.estado)) return null;
                           if (disponibilidad && registro.datos?.estado === 'disponible') return null;
-                          const fecha = renovacion || disponibilidad ? registro.datos?.fechaLimite : registro.datos?.fechaVencimiento;
+                          const fecha = disponibilidad ? registro.datos?.fechaLimite : registro.datos?.fechaVencimiento;
                           if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha || '')) return null;
                           const dias = (Date.parse(fecha+'T00:00:00Z')-Date.parse(hoyMadrid+'T00:00:00Z'))/86400000;
                           return Number.isFinite(dias) ? dias : null;
                         };
-                        const visibles=registrosAreaDirectiva.filter(r=>(filtroAreaDirectiva==='todos'||!r.archivado)&&(areaDirectivaActual.area!=='documentacion_jugadores'||filtroTipoDocumento==='todos'||(r.datos?.tipoDocumento||'sin_clasificar')===filtroTipoDocumento)&&(!['documentacion_jugadores','renovaciones','disponibilidad_deportiva','seguro_deportivo','botiquines'].includes(areaDirectivaActual.area)||!['caducados','proximos'].includes(filtroAreaDirectiva)||(diasVencimiento(r)!==null&&(filtroAreaDirectiva==='caducados'?diasVencimiento(r)<0:diasVencimiento(r)>=0&&diasVencimiento(r)<=30)))&&(!termino||Object.values(r.datos||{}).some(v=>String(v??'').toLocaleLowerCase('es').includes(termino)))).sort((a,b)=>areaDirectivaActual.area==='agenda' ? String(a.datos?.fecha||'9999-12-31').localeCompare(String(b.datos?.fecha||'9999-12-31')) || String(a.datos?.hora||'').localeCompare(String(b.datos?.hora||'')) : 0);
-                        const balanceEconomico = areaDirectivaActual.area === 'economia' ? (() => {
-                          let ingresos=0, gastos=0, omitidos=0;
-                          for (const registro of registrosAreaDirectiva) {
-                            if (registro.archivado) continue;
-                            const datos=registro.datos || {};
-                            const importe=Number(datos.importe);
-                            const centimos=Math.round(importe*100);
-                            if (datos.importe==null || String(datos.importe).trim()==='' || !Number.isSafeInteger(centimos) || importe<0 || !['ingreso','gasto'].includes(datos.tipo)) { omitidos++; continue; }
-                            if (datos.tipo==='ingreso') ingresos+=centimos; else gastos+=centimos;
-                          }
-                          const euros=valor=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(valor/100);
-                          return <div className="card" style={{padding:12,marginBottom:12,background:"linear-gradient(145deg,#173b65,#102b55)",color:"#fff",border:"1px solid rgba(202,170,53,.45)",borderRadius:12,overflowWrap:"anywhere"}}>
-                            <strong style={{color:'#f4d36a'}}>Balance de registros activos cargados</strong>
-                            <div style={{display:'grid',gap:6,marginTop:8}}>
-                              <span>Ingresos: {euros(ingresos)}</span>
-                              <span>Gastos: {euros(gastos)}</span>
-                              <strong style={{color:ingresos>=gastos?'#a7f3d0':'#ffb4b4'}}>Saldo: {euros(ingresos-gastos)}</strong>
-                            </div>
-                            <p className="info-card-sub">Excluye archivados. No depende del filtro de búsqueda ni representa necesariamente el saldo bancario.</p>
-                            {omitidos>0 && <p className="info-card-sub">Movimientos no incluidos por datos inválidos: {omitidos}</p>}
-                          </div>;
-                        })() : null;
-                        const resumenCuotas = areaDirectivaActual.area === 'cuotas' ? (() => {
-                          const activos=registrosAreaDirectiva.filter(r=>!r.archivado);
-                          const pendientes=activos.filter(r=>r.datos?.estado==='pendiente');
-                          const parciales=activos.filter(r=>r.datos?.estado==='parcial');
-                          const pagadas=activos.filter(r=>r.datos?.estado==='pagada');
-                          const sinEstado=activos.length-pendientes.length-parciales.length-pagadas.length;
-                          let centimos=0, invalidos=0;
-                          for (const r of pendientes) {
-                            const raw=r.datos?.importe;
-                            const importe=Number(raw);
-                            const valor=Math.round(importe*100);
-                            if(raw==null || String(raw).trim()==='' || importe<0 || !Number.isSafeInteger(valor)){invalidos++;continue;}
-                            centimos+=valor;
-                          }
-                          return <div className="card" style={{padding:12,marginBottom:12,background:"linear-gradient(145deg,#173b65,#102b55)",color:"#fff",border:"1px solid rgba(202,170,53,.45)",borderRadius:12,overflowWrap:"anywhere"}}>
-                            <strong style={{color:'#f4d36a'}}>Control de cuotas activas cargadas</strong>
-                            <div style={{display:'grid',gap:6,marginTop:8}}>
-                              <span>Cuotas pendientes: {pendientes.length}</span>
-                              <span>Pagos parciales: {parciales.length}</span>
-                              <span>Cuotas pagadas: {pagadas.length}</span>
-                              <strong style={{color:'#ffb4b4'}}>Importe de cuotas totalmente pendientes: {new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(centimos/100)}</strong>
-                            </div>
-                            <p className="info-card-sub">No incluye el saldo de pagos parciales, que requiere conocer el importe abonado. Excluye archivados y no depende de la búsqueda.</p>
-                            {(sinEstado>0 || invalidos>0) && <p className="info-card-sub">Sin estado reconocido: {sinEstado}. Pendientes con importe inválido: {invalidos}.</p>}
-                          </div>;
-                        })() : null;
-                        const resumenTemporadas = ['economia','cuotas'].includes(areaDirectivaActual.area) ? (() => {
-                          const esCuotas=areaDirectivaActual.area==='cuotas';
-                          const grupos=new Map();
-                          for(const r of registrosAreaDirectiva){
-                            if(r.archivado) continue;
-                            const d=r.datos||{};
-                            const fecha=String(d.fecha||'');
-                            const m=/^(\d{4})-(0[1-9]|1[0-2])-\d{2}$/.exec(fecha);
-                            const inicio=m ? Number(m[1])-(Number(m[2])<7?1:0) : null;
-                            const temporada=esCuotas ? String(d.temporada||'').trim()||'Sin temporada' : inicio===null?'Sin temporada':inicio+'/'+String(inicio+1).slice(-2);
-                            if(!grupos.has(temporada)) grupos.set(temporada,{ingreso:0,gasto:0,pagada:0,pendiente:0,parcial:0,omitidos:0});
-                            const g=grupos.get(temporada);
-                            const tipo=esCuotas?d.estado:d.tipo;
-                            const valor=Math.round(Number(d.importe)*100);
-                            if(d.importe==null||String(d.importe).trim()===''||Number(d.importe)<0||!Number.isSafeInteger(valor)||!(esCuotas?['pagada','pendiente','parcial']:['ingreso','gasto']).includes(tipo)){g.omitidos++;continue;}
-                            g[tipo]+=valor;
-                          }
-                          const euros=v=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(v/100);
-                          return <div className="card" style={{padding:12,marginBottom:12,background:"linear-gradient(145deg,#173b65,#102b55)",color:"#fff",border:"1px solid rgba(202,170,53,.45)",borderRadius:12,overflowWrap:"anywhere"}}>
-                            <strong style={{color:'#f4d36a'}}>Resumen por temporada</strong>
-                            <p className="info-card-sub">{esCuotas?'Cuotas según temporada registrada. Los importes parciales son nominales, no cobros efectivos.':'Movimientos agrupados de julio a junio según su fecha.'} Solo registros activos cargados.</p>
-                            {[...grupos.entries()].sort((a,b)=>a[0]==='Sin temporada'?1:b[0]==='Sin temporada'?-1:b[0].localeCompare(a[0])).map(([temporada,g])=><div key={temporada} style={{padding:'8px 0',borderTop:'1px solid rgba(202,170,53,.3)'}}>
-                              <strong>{temporada}</strong>
-                              <div className="info-card-sub">{esCuotas?'Pagadas: '+euros(g.pagada)+' · Pendientes: '+euros(g.pendiente)+' · Parciales (nominal): '+euros(g.parcial):'Ingresos: '+euros(g.ingreso)+' · Gastos: '+euros(g.gasto)+' · Saldo: '+euros(g.ingreso-g.gasto)}</div>
-                              {g.omitidos>0&&<div className="info-card-sub">Registros inválidos omitidos: {g.omitidos}</div>}
-                            </div>)}
-                          </div>;
-                        })() : null;
-                        const recordatoriosAgenda = areaDirectivaActual.area==='agenda' ? (() => {
-                          const hoy=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-                          const limite=new Date(hoy+'T00:00:00Z'); limite.setUTCDate(limite.getUTCDate()+7);
-                          const hasta=limite.toISOString().slice(0,10);
-                          const horaActual=new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
-                          const avisosVencidos=registrosAreaDirectiva.filter(r=>!r.archivado && r.datos?.tipo==='aviso_previsto' && /^\d{4}-\d{2}-\d{2}$/.test(r.datos.fecha||'') && (r.datos.fecha<hoy || (r.datos.fecha===hoy && (!r.datos.hora || r.datos.hora<=horaActual))));
-                          const proximos=registrosAreaDirectiva.filter(r=>!r.archivado && /^\d{4}-\d{2}-\d{2}$/.test(r.datos?.fecha||'') && r.datos.fecha>=hoy && r.datos.fecha<=hasta).sort((a,b)=>a.datos.fecha.localeCompare(b.datos.fecha));
-                          return <div className="card" style={{padding:12,marginBottom:12,background:"linear-gradient(145deg,#173b65,#102b55)",color:"#fff",border:"1px solid rgba(202,170,53,.45)",borderRadius:12,overflowWrap:"anywhere"}}><strong style={{color:'#f4d36a'}}>Recordatorios de agenda · próximos 7 días</strong>
-                            {avisosVencidos.length>0&&<div role="status" style={{padding:8,color:'#f4d36a'}}><strong>Avisos previstos cuya fecha ha llegado: {avisosVencidos.length}</strong><p>Comprueba si ya se publicaron antes de enviarlos manualmente.</p>{avisosVencidos.map(r=><div key={r.id}>{r.datos.fecha} · {r.datos.titulo}</div>)}</div>}
-                            {proximos.length===0?<p className="info-card-sub">No hay eventos próximos entre los registros cargados.</p>:proximos.map(r=><div key={r.id} style={{padding:'6px 0'}}><strong>{r.datos.fecha===hoy?'Hoy':r.datos.fecha}</strong> · {r.datos.hora||'Sin hora'} · {r.datos.titulo}</div>)}
-                          </div>;
-                        })() : null;
+                        const visibles=registrosAreaDirectiva.filter(r=>(filtroAreaDirectiva==='todos'||!r.archivado)&&(!['disponibilidad_deportiva','seguro_deportivo','botiquines'].includes(areaDirectivaActual.area)||!['caducados','proximos'].includes(filtroAreaDirectiva)||(diasVencimiento(r)!==null&&(filtroAreaDirectiva==='caducados'?diasVencimiento(r)<0:diasVencimiento(r)>=0&&diasVencimiento(r)<=30)))&&(!termino||Object.values(r.datos||{}).some(v=>String(v??'').toLocaleLowerCase('es').includes(termino))));
                         const filasResumenExportacion = ()=>{
                           const filas=[['Apartado','Fecha','Registros visibles','Activos','Archivados'],[areaDirectivaActual.titulo,new Date().toLocaleDateString('es-ES'),visibles.length,visibles.filter(r=>!r.archivado).length,visibles.filter(r=>r.archivado).length]];
                           const grupos=new Map();
@@ -16854,26 +16287,6 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                           for(const [temporada,g] of [...grupos.entries()].sort((a,b)=>b[0].localeCompare(a[0]))){
                             const linea=doc.createElement('p'); linea.textContent=temporada+' · Activos: '+g.activos+' · Archivados: '+g.archivados; doc.body.appendChild(linea);
                           }
-                          if(['economia','cuotas'].includes(areaDirectivaActual.area)){
-                            const esCuotas=areaDirectivaActual.area==='cuotas';
-                            const totales=new Map();
-                            for(const registro of visibles){
-                              if(registro.archivado)continue;
-                              const d=registro.datos||{};
-                              const inicio=inicioTemporadaInforme(String(d.fecha||''));
-                              const temporada=esCuotas?String(d.temporada||'').trim()||'Sin temporada':inicio===null?'Sin temporada':inicio+'/'+String(inicio+1).slice(-2);
-                              const g=totales.get(temporada)||{ingreso:0,gasto:0,pagada:0,pendiente:0,parcial:0,omitidos:0};
-                              const tipo=esCuotas?d.estado:d.tipo;
-                              const valor=Math.round(Number(d.importe)*100);
-                              if(d.importe==null||String(d.importe).trim()===''||Number(d.importe)<0||!Number.isSafeInteger(valor)||!(esCuotas?['pagada','pendiente','parcial']:['ingreso','gasto']).includes(tipo))g.omitidos++;else g[tipo]+=valor;
-                              totales.set(temporada,g);
-                            }
-                            const euros=v=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(v/100);
-                            const titulo=doc.createElement('h2');titulo.textContent='Resumen económico por temporada (registros activos visibles)';doc.body.appendChild(titulo);
-                            for(const [temporada,g] of [...totales.entries()].sort((a,b)=>b[0].localeCompare(a[0]))){
-                              const p=doc.createElement('p');p.textContent=temporada+' · '+(esCuotas?'Pagadas: '+euros(g.pagada)+' · Pendientes: '+euros(g.pendiente)+' · Parciales (importe nominal, no cobrado): '+euros(g.parcial):'Ingresos: '+euros(g.ingreso)+' · Gastos: '+euros(g.gasto)+' · Saldo: '+euros(g.ingreso-g.gasto))+' · Registros inválidos omitidos: '+g.omitidos;doc.body.appendChild(p);
-                            }
-                          }
                           const categoriasInforme=new Map();
                           for(const registro of visibles){
                             const categoria=String(registro.datos?.categoria||'').trim();
@@ -16881,7 +16294,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                             const g=categoriasInforme.get(categoria)||{activos:0,archivados:0};
                             g[registro.archivado?'archivados':'activos']++;categoriasInforme.set(categoria,g);
                           }
-                          if(areaDirectivaActual.campos.some(c=>c.key==='categoria') && !['economia','cuotas'].includes(areaDirectivaActual.area) && categoriasInforme.size){
+                          if(areaDirectivaActual.campos.some(c=>c.key==='categoria') && categoriasInforme.size){
                             const h=doc.createElement('h2');h.textContent='Desglose por categoría registrada';doc.body.appendChild(h);
                             for(const [categoria,g] of [...categoriasInforme.entries()].sort((a,b)=>a[0].localeCompare(b[0],'es'))){
                               const p=doc.createElement('p');p.textContent=categoria+' · Activos: '+g.activos+' · Archivados: '+g.archivados;doc.body.appendChild(p);
@@ -16891,25 +16304,8 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                           const estilo=doc.createElement('style');estilo.textContent='body{font-family:Arial,sans-serif;color:#142d50;margin:24px;line-height:1.45}h1{font-size:22px;border-bottom:2px solid #aa842b;padding-bottom:8px}h2{font-size:17px}p{overflow-wrap:anywhere} @media print{body{margin:0}h2{break-after:avoid}}';doc.head.appendChild(estilo);
                           ventana.focus(); ventana.print();
                         }}>Imprimir resumen / guardar PDF</button>;
-                        const exportarAgenda = areaDirectivaActual.area==='agenda' ? <button type="button" className="btn-rsvp" style={ESTILO_BOTON_EXPORTACION} onClick={()=>{
-                          const escapar=v=>String(v||'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');
-                          const sello=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}Z$/,'Z');
-                          const lineas=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Altamira//Agenda interna//ES','CALSCALE:GREGORIAN'];
-                          for(const r of registrosAreaDirectiva){
-                            const d=r.datos||{};
-                            if(r.archivado || !/^\d{4}-\d{2}-\d{2}$/.test(d.fecha||'')) continue;
-                            const dia=d.fecha.replace(/-/g,'');
-                            lineas.push('BEGIN:VEVENT','UID:'+escapar(r.id)+'@altamira','DTSTAMP:'+sello);
-                            lineas.push(/^([01]\d|2[0-3]):[0-5]\d$/.test(d.hora||'')?'DTSTART;TZID=Europe/Madrid:'+dia+'T'+d.hora.replace(':','')+'00':'DTSTART;VALUE=DATE:'+dia);
-                            lineas.push('SUMMARY:'+escapar(d.titulo),'CLASS:PRIVATE');
-                            lineas.push('BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:-P1D','DESCRIPTION:Recordatorio de agenda Altamira','END:VALARM','END:VEVENT');
-                          }
-                          lineas.push('END:VCALENDAR');
-                          const url=URL.createObjectURL(new Blob([lineas.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'}));
-                          const enlace=document.createElement('a'); enlace.href=url; enlace.download='agenda-altamira.ics'; document.body.appendChild(enlace); enlace.click(); enlace.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
-                        }}>Exportar agenda privada (.ics)</button> : null;
-                        if(!visibles.length)return <>{balanceEconomico}{resumenCuotas}{resumenTemporadas}{recordatoriosAgenda}<details style={{margin:'8px 0',border:'1px solid rgba(202,170,53,.45)',borderRadius:10,padding:10}}><summary style={{color:'#f4d36a',fontWeight:800,cursor:'pointer'}}>Exportar informes</summary><div role="group" aria-label="Exportación de informes" style={{display:'flex',flexWrap:'wrap',gap:8,marginTop:10,alignItems:'stretch'}}>{exportarAgenda}{exportarInforme}{exportarExcel}</div></details><p className="info-card-sub">No hay registros que coincidan con los filtros.</p></>;
-                        return <div style={{display:'grid',gap:9}}>{balanceEconomico}{resumenCuotas}{resumenTemporadas}{recordatoriosAgenda}<details style={{margin:'8px 0',border:'1px solid rgba(202,170,53,.45)',borderRadius:10,padding:10}}><summary style={{color:'#f4d36a',fontWeight:800,cursor:'pointer'}}>Exportar informes</summary><div role="group" aria-label="Exportación de informes" style={{display:'flex',flexWrap:'wrap',gap:8,marginTop:10,alignItems:'stretch'}}>{exportarAgenda}{exportarInforme}{exportarExcel}</div></details>{visibles.map(registro=>(
+                        if(!visibles.length)return <><details style={{margin:'8px 0',border:'1px solid rgba(202,170,53,.45)',borderRadius:10,padding:10}}><summary style={{color:'#f4d36a',fontWeight:800,cursor:'pointer'}}>Exportar informes</summary><div role="group" aria-label="Exportación de informes" style={{display:'flex',flexWrap:'wrap',gap:8,marginTop:10,alignItems:'stretch'}}>{exportarInforme}{exportarExcel}</div></details><p className="info-card-sub">No hay registros que coincidan con los filtros.</p></>;
+                        return <div style={{display:'grid',gap:9}}><details style={{margin:'8px 0',border:'1px solid rgba(202,170,53,.45)',borderRadius:10,padding:10}}><summary style={{color:'#f4d36a',fontWeight:800,cursor:'pointer'}}>Exportar informes</summary><div role="group" aria-label="Exportación de informes" style={{display:'flex',flexWrap:'wrap',gap:8,marginTop:10,alignItems:'stretch'}}>{exportarInforme}{exportarExcel}</div></details>{visibles.map(registro=>(
                           <article key={registro.id} className="card" style={{padding:12,border:'1px solid rgba(202,170,53,.3)'}}>
                             <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center',flexWrap:'wrap'}}>
                               <strong style={{color:'#f4d36a'}}>{registro.datos?.[areaDirectivaActual.campos[0].key] || 'Registro'}</strong>
@@ -16923,37 +16319,6 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                               {registro.firmaDocumento?.texto ? <span>{registro.firmaDocumento.texto}</span> : registro.creadoPor ? <span>Registrado por: {registro.creadoPor}</span> : null}
                               {registro.firmaUltimaGestion?.texto && registro.firmaUltimaGestion.texto !== registro.firmaDocumento?.texto && <span>Última modificación: {registro.firmaUltimaGestion.nombre} · {registro.firmaUltimaGestion.fecha}</span>}
                             </div>
-                            {areaDirectivaActual.area==='cuotas' && !registro.archivado && registro.datos?.estado==='pagada' && String(registro.datos?.importe ?? '').trim()!=='' && Number.isFinite(Number(registro.datos.importe)) && Number(registro.datos.importe)>0 && <button type="button" className="btn-rsvp" onClick={()=>{
-                              const d=registro.datos;
-                              const importe=new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(Number(d.importe));
-                              const contenido=['C.D. Rafael Altamira Picanya FS','JUSTIFICANTE INTERNO DE CUOTA PAGADA','Referencia del registro: '+registro.id,'Jugador / familia: '+String(d.jugador||''),'Categoría: '+String(d.categoria||''),'Temporada: '+String(d.temporada||''),'Importe: '+importe,'Fecha registrada: '+String(d.fecha||'No indicada'),'Estado registrado: Pagada','Documento gestionado por '+String(perfil?.nombre||'Directiva')+' con fecha '+new Date().toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Europe/Madrid'}),'Documento informativo generado a partir del registro del club. No es factura fiscal ni acreditación bancaria.'].join('\n');
-                              const url=URL.createObjectURL(new Blob([contenido],{type:'text/plain;charset=utf-8'}));
-                              const enlace=document.createElement('a');
-                              enlace.href=url; enlace.download='recibo-cuota-'+registro.id+'.txt';
-                              document.body.appendChild(enlace); enlace.click(); enlace.remove();
-                              setTimeout(()=>URL.revokeObjectURL(url),1000);
-                            }}>Descargar justificante de cuota</button>}
-                            {areaDirectivaActual.area==='cuotas' && !registro.archivado && ['pendiente','parcial'].includes(registro.datos?.estado) && <details style={{marginTop:10}}>
-                              <summary style={{color:'#f4d36a',cursor:'pointer',fontWeight:700}}>Preparar aviso privado de cuota</summary>
-                              <p className="info-card-sub">Revisa el destinatario y el estado del pago antes de enviar. No se publica ni se envía automáticamente.</p>
-                              <textarea className="field-input" readOnly rows={6} value={['Hola, '+String(registro.datos?.jugador||'familia')+'.','Desde el C.D. Rafael Altamira Picanya FS os recordamos que consta una cuota '+(registro.datos?.estado==='parcial'?'con pago parcial':'pendiente de pago')+'.',registro.datos?.temporada?'Temporada: '+registro.datos.temporada:'',registro.datos?.estado==='pendiente' && String(registro.datos?.importe??'').trim()!=='' && Number.isFinite(Number(registro.datos?.importe)) && Number(registro.datos?.importe)>0?'Importe registrado: '+new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(Number(registro.datos.importe)):'', 'Si ya habéis realizado el pago, contactad con Directiva para revisar el registro. Gracias.'].filter(Boolean).join('\n')}/>
-                              <p className="info-card-sub">Puedes seleccionar y copiar el texto para enviarlo por un canal privado autorizado.</p>
-                              {registro.datos?.jugadorPerfilId && <button type="button" className="btn-rsvp" onClick={async e=>{
-                                const boton=e.currentTarget;
-                                if(!await confirmarDialogoAltamira('¿Solicitar un recordatorio privado al titular verificado de esta cuota?'))return;
-                                boton.disabled=true;
-                                try {
-                                  const token=await auth.currentUser?.getIdToken();
-                                  if(!token)throw new Error('Debes iniciar sesión.');
-                                  const respuesta=await fetch('/api/send-aviso',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({accion:'recordatorio_cuota',registroId:registro.id})});
-                                  const resultado=await respuesta.json();
-                                  if(!respuesta.ok||!resultado.ok)throw new Error(resultado.error||'No se ha confirmado el envío.');
-                                  avisarDialogoAltamira('Recordatorio privado enviado.');
-                                }catch(error){avisarDialogoAltamira('No se ha confirmado el envío.');}
-                                finally{boton.disabled=false;}
-                              }}>Enviar recordatorio privado</button>}
-
-                            </details>}
                             {!registro.archivado && <div style={{display:'flex',gap:8,marginTop:10,flexWrap:'wrap'}}>
                               <button type="button" className="btn-rsvp" onClick={()=>{setEditandoRegistroArea(registro.id);setFormAreaDirectiva(registro.datos || {});window.scrollTo({top:0,behavior:'smooth'});}}>Editar</button>
                               <button type="button" className="btn-rsvp" onClick={()=>archivarRegistroAreaDirectiva(registro)}>Archivar</button>
@@ -17041,7 +16406,6 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 {sesionIniciada && esGestionCompartida(perfil?.gestionProfileId) && <PanelGestionAcceso key={perfil.gestionProfileId} auth={auth}/>}
                 {sesionIniciada && esGestionCompartida(perfil?.gestionProfileId) && <ComprobadorCarnetAltamira key={perfil.gestionProfileId}/> }
                 {sesionIniciada && !perfil?.gestionProfileId && <PanelDerechoAcceso key={perfil?.authUid||'acceso'} auth={auth}/>}
-                {sesionIniciada && !perfil?.gestionProfileId && <ConfirmacionCuotasFamiliar key={perfil?.authUid||'familiar'}/>}
                 {perfil?.rol === 'Jugador' && !perfil?.gestionProfileId && (<details className="card" style={{padding:14}}><summary style={{color:'#f4d36a',fontWeight:800}}>👨‍👩‍👧‍👦 Mi información familiar</summary>
 {perfil?.rol === 'Jugador' && perfil.id && <PanelContactoTutor key={perfil.id} perfilId={perfil.id} />}
                 {perfil?.rol === 'Jugador' && perfil.id && <PanelFamiliaresAdicionales key={perfil.id} perfilId={perfil.id} />}

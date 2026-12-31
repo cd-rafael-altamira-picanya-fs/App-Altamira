@@ -1,3 +1,4 @@
+import { peticionAdministrativaRetirada } from '../server/modulos-administrativos-retirados.js';
 import {fuenteExternaValida} from '../src/fuentes-escolares.js';
 import {auditarMedallasEscolares} from '../server/auditoria-medallas-escolares.js';
 import {esCompeticionFormativa,categoriaEscolar,fusionarResultadosInternos,validarResultadosInternos,validarCambioNormativa} from '../src/resultados-internos.js';
@@ -305,6 +306,7 @@ function cleanEvent(raw, profile) {
 export default async function handler(req, res) {
   protegerRespuestaApi(res);
   if(!solicitudMutacionPermitida(req))return res.status(403).json({error:'Solicitud desde un origen no autorizado.'});
+  if(peticionAdministrativaRetirada(req))return res.status(410).json({error:'Este módulo administrativo se ha retirado. Los registros históricos se conservan.'});
 
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');

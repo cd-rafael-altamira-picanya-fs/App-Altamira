@@ -1,3 +1,4 @@
+import { avisoEconomicoRetirado } from '../server/modulos-administrativos-retirados.js';
 import {normalizarCambioCompartido,firmaCambio} from '../src/cambios-partidos-compartidos.js';
 import {createHash as hashCambioCompartido} from 'node:crypto';
 import { solicitudMutacionPermitida, protegerRespuestaApi } from '../server/proteccion-api.js';
@@ -160,6 +161,7 @@ async function enviarRecordatorioPrivado({adminDb,adminAuth,registroId,opciones,
 export default async function handler(req, res) {
   protegerRespuestaApi(res);
   if(!solicitudMutacionPermitida(req))return res.status(403).json({error:'Solicitud desde un origen no autorizado.'});
+  if(avisoEconomicoRetirado(req))return res.status(410).json({error:'Este módulo administrativo se ha retirado. Los registros históricos se conservan.'});
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Método no permitido.' });
