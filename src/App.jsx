@@ -11036,7 +11036,7 @@ export default function App() {
         const normalEquipo=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
         const equipoCompatible=(campo,codigo)=>anterior[codigo]&&nueva[codigo]?String(anterior[codigo])===String(nueva[codigo]):!!normalEquipo(anterior[campo])&&normalEquipo(anterior[campo])===normalEquipo(nueva[campo]);
         const fechaPartido=q=>fechaPremiosISO(q.fecha||q.fechaPartido||q.fechaISO);
-        if(anterior&&(!equipoCompatible('local','codEquipoLocal')||!equipoCompatible('visitante','codEquipoVisitante')||String(anterior.resultado||'').replace(/\s/g,'').replace(/[–—:]/g,'-')!==String(nueva.resultado||'').replace(/\s/g,'').replace(/[–—:]/g,'-')||(fechaPartido(anterior)&&fechaPartido(nueva)&&fechaPartido(anterior)!==fechaPartido(nueva)))) {
+        if(anterior&&(!equipoCompatible('local','codEquipoLocal')||!equipoCompatible('visitante','codEquipoVisitante')||String(anterior.resultado||'').replace(/\s/g,'').replace(/[–—:]/g,'-')!==String(nueva.resultado||'').replace(/\s/g,'').replace(/[–—:]/g,'-')||(!fechaPartido(anterior)||!fechaPartido(nueva)||fechaPartido(anterior)!==fechaPartido(nueva)))) {
           porActaRanking.set(id,{...anterior,goleadores:null,goleadoresContrastadosFfcv:false,actaLocal:null,actaVisitante:null,conflictoCopiasActa:true});
           continue;
         }
