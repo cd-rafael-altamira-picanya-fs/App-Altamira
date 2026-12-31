@@ -208,6 +208,7 @@ export default function EditorComunicado(){
  const huellaActual=useRef(huellaPreparacion);huellaActual.current=huellaPreparacion;
  useEffect(()=>{if(!permisoEnvio)return;const timer=setTimeout(()=>{setPermisoEnvio(null);setEstado('La autorización de envío ha caducado. Confirma de nuevo.');},Math.max(0,permisoEnvio.venceEn-Date.now()));return ()=>clearTimeout(timer);},[permisoEnvio]);
  useEffect(()=>{setPermisoEnvio(null);},[huellaPreparacion,uidCatalogo,preparacionConfirmada]);
+  useEffect(()=>{setResultadoEnvio(prev=>prev?.estado==='duplicado'?null:prev);},[huellaPreparacion,uidCatalogo]);
  const solicitarEnvio=async(operacion)=>{
    if(bloqueoEnvio.current||!preparacionConfirmada||resultadoEnvio?.incierto)return;
    if(operacion==='enviar'&&(!permisoEnvio||permisoEnvio.huella!==huellaPreparacion||permisoEnvio.venceEn<=Date.now()))return;
@@ -230,7 +231,7 @@ export default function EditorComunicado(){
      }else{
        setPermisoEnvio(null);
        setConfirmacion(null);
-       setResultadoEnvio({estado:d.estado,resultado:d.resultado,incierto:d.estado!=='completo'});
+       setResultadoEnvio({estado:d.estado,resultado:d.resultado,incierto:!['completo','duplicado'].includes(d.estado)});
      }
    }catch(error){
      setPermisoEnvio(null);
