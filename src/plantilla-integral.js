@@ -1,5 +1,6 @@
 import { categoriaConvocatoria, convocatoriaCompatible } from '../server/convocatorias.js';
 import { tokensIdentidad } from './identidad-jugador.js';
+import { golesParaEstadisticas } from './estadisticas-ffcv.js';
 
 const nombre=v=>tokensIdentidad(v).sort().join(' ');
 const dorsal=v=>{const s=String(v??'').trim().replace(/^#/,'');return /^\d{1,3}$/.test(s)?String(Number(s)):''};
@@ -27,6 +28,29 @@ export function actaCatalogoConfirmada(p,j,lista){
  const filas=[...(Array.isArray(acta?.titulares)?acta.titulares:[]),...(Array.isArray(acta?.suplentes)?acta.suplentes:[])];
  const posibles=filas.filter(f=>mismoNombre(f.nombre,j.nombre)||dorsal(f.dorsal)===dorsal(j.dorsal));
  return posibles.length===1&&mismoNombre(posibles[0].nombre,j.nombre)&&dorsal(posibles[0].dorsal)===dorsal(j.dorsal);
+}
+// Un gol sin dorsal solo se vincula si su propia acta acredita la ficha del club.
+export function fichaCatalogoGoleador(origen,lista,partidos){
+ if(!origen?.nombre||origen.dorsalAmbiguo||origen.motivoIdentidadDeportiva==='ambiguo'||origen.jugadorId)return null;
+ const candidatas=lista.filter(j=>convocatoriaCompatible(origen,j)&&mismoNombre(j.nombre,origen.nombre));
+ if(candidatas.length!==1)return null;
+ const ficha=candidatas[0];
+ if(!ficha.id||!identidadInequivoca(ficha,lista))return null;
+ const numero=dorsal(ficha.dorsal);
+ const incompatible=v=>String(v??'').trim()!==''&&dorsal(v)!==numero;
+ if(incompatible(origen.dorsal))return null;
+ let confirmada=false;
+ for(const p of partidos){
+  if(!p||p.conflictoCopiasActa||!mismaCategoria(p.categoria,origen.categoria)||p.fuenteActa!=='Acta oficial FFCV')continue;
+  const lado=String(p.condicion||'').toLowerCase();
+  if(!['local','visitante'].includes(lado))continue;
+  const goles=golesParaEstadisticas(p)?.[lado]?.filter(g=>!g.ownGoal&&mismoNombre(g.nombre,origen.nombre));
+  if(!goles?.length)continue;
+  if(goles.some(g=>incompatible(g.dorsal??g.numero))||!actaCatalogoConfirmada(p,ficha,lista))return null;
+  confirmada=true;
+ }
+ if(!confirmada)return null;
+ return {...ficha,soloActa:true,actaOrigen:{...origen,id:ficha.id,soloActa:true,categoria:ficha.categoria,dorsal:ficha.dorsal}};
 }
 export function premiosCatalogoConfirmados(registros,j,lista){
  if(!identidadInequivoca(j,lista))return [];

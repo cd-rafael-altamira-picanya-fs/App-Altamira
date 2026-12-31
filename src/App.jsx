@@ -3,7 +3,7 @@ import { crearConsultaCompartida } from './consulta-compartida.js';
 const EditorComunicado = React.lazy(() => import('./altamira-comunica/EditorComunicado.jsx'));
 import {claveLecturaAvisos, avisosDeAlcance, consultarAvisosSeguros, escribirAvisoSeguro} from './avisos-seguros.js';
 import {fichasDeAlcance, consultarFichasSeguras, editarFichaPersonalSegura} from './fichas-seguras.js';
-import {ordenarPlantillaIntegral, premiosCatalogoConfirmados, actaCatalogoConfirmada} from './plantilla-integral.js';
+import {ordenarPlantillaIntegral, premiosCatalogoConfirmados, actaCatalogoConfirmada, fichaCatalogoGoleador} from './plantilla-integral.js';
 import { posicionesCapturasFfcv } from './posiciones-plantilla.js';
 import { categoriasPlantillaVisibles, coincideBusquedaPlantilla } from './busqueda-plantilla.js';
 import {fichasPropiasPorId,autenticarAlta,reenviarVerificacionCuenta,modoRegistroCliente,disponibilidadRegistroCompatible,esAltaPendiente,altaConfirmadaParaPerfil} from './registro-familiar.js';
@@ -7658,8 +7658,9 @@ export default function App() {
     }
   };
 
+  const consultarPremiosLiga=tab==='liga'&&LECTURA_PLANTILLA_SEGURA&&['top3','goles'].includes(ligaSubtab);
   useEffect(() => {
-    if (!sesionIniciada || !(tab==='plantilla'&&LECTURA_PLANTILLA_SEGURA || tab==='premios'&&premiosRequierenDatos)) return undefined;
+    if (!sesionIniciada || !(consultarPremiosLiga || tab==='plantilla'&&LECTURA_PLANTILLA_SEGURA || tab==='premios'&&premiosRequierenDatos)) return undefined;
     let cancelado = false;
     // Espera a que Firebase restaure la sesión antes de consultar los logros.
     // Así, al volver a esta pestaña, no se queda vacía por un auth.currentUser temporalmente nulo.
@@ -7670,7 +7671,7 @@ export default function App() {
       cancelado = true;
       cancelarEscucha();
     };
-  }, [tab, sesionIniciada, cargarMedallasClub, premiosRequierenDatos]);
+  }, [tab, sesionIniciada, cargarMedallasClub, premiosRequierenDatos, consultarPremiosLiga]);
 
   useEffect(() => {
     if (avisosSubtab !== 'notificaciones' || !sesionIniciada || !auth.currentUser) return;
@@ -11764,6 +11765,15 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
       })
       .sort((a, b) => Number(esNombreEquipoAltamira(b.equipo)) - Number(esNombreEquipoAltamira(a.equipo)) || a.equipo.localeCompare(b.equipo, 'es'));
   }, [resultadosFfcv, categoriaActiva, partidosEstadisticos,vueltaLiga,mitadLiga]);
+  const fichaGoleadorLiga = (origen,equipoAmbiguo=false) => {
+    const {jugador,motivo}=resolverIdentidadJugador(origen,plantilla,normalizarCategoria);
+    if(!equipoAmbiguo&&motivo==='sin-coincidencia'&&plantillaCatalogo.length){
+      const catalogo=fichaCatalogoGoleador(origen,[...plantilla,...plantillaCatalogo],partidosEstadisticos);
+      if(catalogo)return catalogo;
+    }
+    const acta={...origen,id:'acta:'+JSON.stringify([normalizarCategoria(origen.categoria),normalizarDorsal(origen.dorsal),tokensIdentidad(origen.nombre).sort()]),soloActa:true};
+    return jugador?{...jugador,actaOrigen:acta}:acta;
+  };
   const top10Competicion = useMemo(() => {
     // Incluir a toda la plantilla goleadora antes de aplicar el corte general.
     const filas = top5GoleadoresLiga.flatMap(({equipo, goleadoresTodos}) =>
@@ -14579,12 +14589,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                             <span className="ranking-nombre-jugador">{jugador.nombre}</span>
                             <span className="ranking-cifra" style={{color}}>{jugador.goles}<small>{jugador.goles===1?'GOL':'GOLES'}<br/>EN ACTAS</small></span>
                           </div>
-                          {altamira&&sesionIniciada&&(()=>{
-                            const origen={...jugador,categoria:categoriaActiva};
-                            const ficha=resolverIdentidadJugador(origen,plantilla,normalizarCategoria).jugador;
-                            const acta={...origen,id:'acta:'+JSON.stringify([normalizarCategoria(origen.categoria),normalizarDorsal(origen.dorsal),tokensIdentidad(jugador.nombre).sort()]),soloActa:true};
-                            return renderFichaCompartida(ficha?{...ficha,actaOrigen:acta}:acta);
-                          })()}
+                          {altamira&&sesionIniciada&&renderFichaCompartida(fichaGoleadorLiga({...jugador,categoria:categoriaActiva},equipo.codigoAmbiguo))}
                           <div className="ranking-barra" aria-hidden="true"><span style={{width:(maximo?jugador.goles/maximo*100:0)+'%',background:color}}/></div>
                         </div>;
                       })}
@@ -14645,12 +14650,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                       {j.rachaLiga?.maxima>0&&<span className="player-sub" style={{color:'#f4d36a',textAlign:'right'}}>🔥 Mejor racha: {j.rachaLiga.maxima} {j.rachaLiga.maxima===1?'jornada':'jornadas'} consecutivas con gol</span>}
                     </div>
                     </div>
-                    {(() => {
- const origen={...j,categoria:j.categoria||categoriaActiva};
- const ficha=resolverIdentidadJugador(origen,plantilla,normalizarCategoria).jugador;
- const acta={...origen,id:'acta:'+JSON.stringify([normalizarCategoria(origen.categoria),normalizarDorsal(origen.dorsal),tokensIdentidad(j.nombre).sort()]),soloActa:true};
- return renderFichaCompartida(ficha?{...ficha,actaOrigen:acta}:acta);
- })()}
+                    {renderFichaCompartida(fichaGoleadorLiga({...j,categoria:j.categoria||categoriaActiva}))}
                   </div>
                 ))}
               </div>
