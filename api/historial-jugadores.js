@@ -34,6 +34,7 @@ import { leerPerfilesRegistroPropios } from '../server/perfiles-registro-propios
 import { leerEspacioJugador } from '../server/espacio-jugador-confirmado.js';
 import { permitirRutaClubEnPiloto } from '../server/acceso-registro-pendiente.js';
 import { prevalidarInscripcionInterna, confirmarInscripcionInterna, emitirInvitacionAlta } from '../server/prevalidacion-plantilla.js';
+import { esAltaPendiente } from '../src/registro-familiar.js';
 import { leerEstadoAlta, listarAltasPendientes } from '../server/estado-alta-registro.js';
 import { entornoPreparacionReal, verificarPreparacionReal } from '../server/preparacion-registro-real.js';
 import { prepararEdicionFicha, guardarEdicionFicha } from '../server/edicion-ficha-personal.js';
@@ -424,6 +425,27 @@ export default async function handler(req, res) {
       const categoria=categoriaConvocatoria(estado.categoria);
       const plantilla=resultado.plantilla.filter(j=>categoriaConvocatoria(j.categoria)===categoria).map(j=>({id:j.id,nombre:j.nombre,dorsal:j.dorsal,posicion:j.posicion,identidadPendiente:Boolean(j.identidadPendiente||j.posicionEnRevision)}));
       return res.status(200).json({ok:true,plantilla,categoria:estado.categoria});
+    }
+
+    // El jugador recién confirmado usa las mismas vistas de plantilla y
+    // Noticias que el resto del club. Autorizar únicamente estas lecturas
+    // proyectadas tras verificar los dos vínculos de su ficha en el servidor.
+    if(req.method==='GET'&&destinoRegistroSeguro(process.env)?.modo==='real-autorizado'&&
+       ['fichas-club-seguras','avisos-club-seguros'].includes(req.query?.tipo)&&esAltaPendiente(req.query?.perfilId)){
+      const bearer=String(req.headers.authorization||'');
+      if(!bearer.startsWith('Bearer '))return res.status(401).json({error:'Sesión requerida.'});
+      const seguro=serviciosRegistroSeguro(process.env,{getApps,initializeApp,cert,getAuth,getFirestore});
+      let identity;
+      try{identity=await seguro.auth.verifyIdToken(bearer.slice(7),true);}catch{return res.status(401).json({error:'Sesión inválida.'});}
+      const estado=await leerEstadoAlta(seguro.db,identity,req.query.perfilId);
+      if(estado.error||estado.estado!=='confirmada')return res.status(403).json({error:'Ficha no autorizada.'});
+      if(req.query.tipo==='avisos-club-seguros'){
+        const r=await leerEspacioJugador(seguro.db,identity,req.query.perfilId,'avisos');
+        return r.error?res.status(403).json({error:'Noticias no autorizadas.'}):res.status(200).json({ok:true,avisos:r.filas});
+      }
+      const resultado=await leerFichasClub(seguro.db,{uid:identity.uid},req.query.perfilId);
+      if(resultado.estado!=='ok'||resultado.alcance!=='equipo')return res.status(403).json({error:'Equipo no autorizado.'});
+      return res.status(200).json({ok:true,alcance:'equipo',plantilla:resultado.plantilla,perfiles:resultado.perfiles,cobertura:resultado.cobertura||null});
     }
 
     // En el piloto real, las cuentas recién creadas solo tienen acceso a

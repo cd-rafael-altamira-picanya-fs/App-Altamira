@@ -46,3 +46,9 @@ export function disponibilidadRegistroCompatible({estadoOk,disponibilidad,proyec
 // Las altas nuevas permanecen pendientes hasta implementar y verificar
 // la aprobación de Directiva por ficha; nunca se deduce de su categoría.
 export const esAltaPendiente = id => typeof id === 'string' && /^alta_[a-f0-9]{64}$/.test(id);
+
+// Solo una confirmación recibida del servidor para la ficha y cuenta activas
+// permite abandonar el formulario de alta. No se guarda en el navegador.
+export function altaConfirmadaParaPerfil(estado,perfil,usuario){
+ return Boolean(estado?.ok===true&&estado.estado==='confirmada'&&esAltaPendiente(perfil?.id)&&estado.id===perfil.id&&usuario?.emailVerified===true&&usuario.uid&&perfil.authUid===usuario.uid&&perfil.rol==='Jugador'&&!perfil.gestionProfileId&&!perfil.esReservaDirectiva&&correoNormal(perfil.correo)===correoNormal(usuario.email)&&correoNormal(usuario.email)&&estado.categoria&&estado.dorsal);
+}

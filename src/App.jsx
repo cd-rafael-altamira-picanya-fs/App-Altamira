@@ -4,7 +4,7 @@ import {fichasDeAlcance, consultarFichasSeguras, editarFichaPersonalSegura} from
 import {ordenarPlantillaIntegral, premiosCatalogoConfirmados, actaCatalogoConfirmada} from './plantilla-integral.js';
 import { posicionesCapturasFfcv } from './posiciones-plantilla.js';
 import { categoriasPlantillaVisibles, coincideBusquedaPlantilla } from './busqueda-plantilla.js';
-import {fichasPropiasPorId,autenticarAlta,reenviarVerificacionCuenta,modoRegistroCliente,disponibilidadRegistroCompatible,esAltaPendiente} from './registro-familiar.js';
+import {fichasPropiasPorId,autenticarAlta,reenviarVerificacionCuenta,modoRegistroCliente,disponibilidadRegistroCompatible,esAltaPendiente,altaConfirmadaParaPerfil} from './registro-familiar.js';
 import ResultadosInternosLiga from './components/ResultadosInternosLiga.jsx';
 import NormativaLiga,{leerLigaInterna} from './components/NormativaLiga.jsx';
 import {esCompeticionFormativa,marcadorEscolarNoPublicado,modoCompeticion,temporadaEncuentro,categoriaEscolar,buscarResultadoInterno} from './resultados-internos.js';
@@ -6474,20 +6474,23 @@ function HorariosEntrenamientosUnificados() {
 }
 
 
-function PortalAltaReal({perfil,onSalir}){
+function PortalAltaReal({perfil,onSalir,onConfirmada}){
   const [estado,setEstado]=useState(null),[error,setError]=useState(''),[revision,setRevision]=useState(0);
   const [categoria,setCategoria]=useState(''),[dorsal,setDorsal]=useState(''),[posicion,setPosicion]=useState(''),[resultadoPre,setResultadoPre]=useState(''),[comprobando,setComprobando]=useState(false),[prevalidada,setPrevalidada]=useState(false);
-  const [codigoInvitacion,setCodigoInvitacion]=useState(''),[seccion,setSeccion]=useState('plantilla'),[contenido,setContenido]=useState(null),[busquedaEquipo,setBusquedaEquipo]=useState('');
-  const [equipo,setEquipo]=useState(null),[cargandoEquipo,setCargandoEquipo]=useState(false),[errorEquipo,setErrorEquipo]=useState('');
+  const [codigoInvitacion,setCodigoInvitacion]=useState('');
   useEffect(()=>{
-    let vigente=true;setEstado(null);setError('');setEquipo(null);setErrorEquipo('');setPrevalidada(false);
+    let vigente=true;setEstado(null);setError('');setPrevalidada(false);
     const usuario=auth.currentUser;
     if(!usuario?.emailVerified||usuario.uid!==perfil.authUid){setError('Vuelve a iniciar sesión con tu cuenta.');return;}
     (async()=>{try{
       const res=await fetch('/api/historial-jugadores?tipo=estado-alta-registro&perfilId='+encodeURIComponent(perfil.id),{headers:{Authorization:'Bearer '+await usuario.getIdToken()},cache:'no-store'});
       const data=await res.json();
       if(!res.ok||data.ok!==true||data.id!==perfil.id||!['pendiente','confirmada'].includes(data.estado))throw new Error('No se pudo confirmar el estado de tu ficha.');
-      if(vigente&&auth.currentUser?.uid===usuario.uid)setEstado(data);
+      if(vigente&&auth.currentUser===usuario){
+        if(altaConfirmadaParaPerfil(data,perfil,usuario))onConfirmada(data,usuario);
+        else if(data.estado==='pendiente')setEstado(data);
+        else setError('No se pudo confirmar la identidad de tu ficha.');
+      }
     }catch(e){if(vigente)setError(e.message||'No se pudo consultar la ficha.');}})();
     return()=>{vigente=false;};
   },[perfil.id,perfil.authUid,revision]);
@@ -6506,25 +6509,12 @@ function PortalAltaReal({perfil,onSalir}){
     }catch{if(auth.currentUser?.uid===usuario.uid)setResultadoPre('No se pudo completar la comprobación. Inténtalo más tarde.');}
     finally{setComprobando(false);}
   };
-  const consultarEquipo=async(tipo='plantilla')=>{
-    if(cargandoEquipo)return;
-    const usuario=auth.currentUser;if(!usuario?.emailVerified||usuario.uid!==perfil.authUid||estado?.estado!=='confirmada')return;
-    setCargandoEquipo(true);setErrorEquipo('');setSeccion(tipo);setContenido(null);setEquipo(null);setBusquedaEquipo('');
-    try{
-      const res=await fetch('/api/historial-jugadores?tipo=mi-espacio-confirmado&seccion='+encodeURIComponent(tipo)+'&perfilId='+encodeURIComponent(perfil.id),{headers:{Authorization:'Bearer '+await usuario.getIdToken()},cache:'no-store'});
-      const data=await res.json();
-      if(!res.ok||data.ok!==true||!Array.isArray(data.filas))throw Error('No se pudo consultar esta sección.');
-      if(auth.currentUser?.uid===usuario.uid){setContenido(data);if(tipo==='plantilla')setEquipo(data.filas.sort((a,b)=>Number(a.dorsal||999)-Number(b.dorsal||999)||String(a.nombre).localeCompare(String(b.nombre),'es')));}
-    }catch{if(auth.currentUser?.uid===usuario.uid){setEquipo(null);setErrorEquipo('No se pudo consultar esta sección. Inténtalo de nuevo.');}}
-    finally{setCargandoEquipo(false);}
-  };
   return <main style={{minHeight:'100dvh',background:'#0b192c',color:'#fff',padding:24,display:'grid',placeItems:'center'}}>
     <section style={{maxWidth:440,width:'100%',background:'#132d4b',border:'1px solid #CAAA35',borderRadius:18,padding:24,boxSizing:'border-box'}}>
       <p style={{color:'#CAAA35',fontWeight:700}}>C.D. RAFAEL ALTAMIRA PICANYA</p>
-      <h1>{estado?.estado==='confirmada'?'Mi ficha deportiva':estado?.estado==='pendiente'?'Alta pendiente de confirmar':'Mi inscripción'}</h1>
+      <h1>{estado?.estado==='pendiente'?'Alta pendiente de confirmar':'Mi inscripción'}</h1>
       {estado&&<p>{estado.nombre}</p>}
-      {estado?.estado==='confirmada'&&<p>{estado.categoria} · Dorsal {estado.dorsal}{estado.posicion?' · '+estado.posicion:''}</p>}
-      {estado?.estado==='confirmada'?<p>Tu alta deportiva está confirmada. Consulta las secciones disponibles de tu equipo y tus reconocimientos.</p>:estado?.estado==='pendiente'?<p>Tu correo está verificado. Completa los datos deportivos para contrastarlos con la plantilla de Altamira.</p>:!error?<p role="status">Comprobando inscripción…</p>:null}
+      {estado?.estado==='pendiente'?<p>Tu correo está verificado. Completa los datos deportivos para contrastarlos con la plantilla de Altamira.</p>:!error?<p role="status">Comprobando inscripción…</p>:null}
       {estado?.estado==='pendiente'&&<form onSubmit={e=>prevalidar(e,Boolean(codigoInvitacion.trim()))} style={{display:'grid',gap:12}}>
         <label>Categoría<select required value={categoria} onChange={e=>{setCategoria(e.target.value);setResultadoPre('');setPrevalidada(false)}} style={{width:'100%',padding:10,borderRadius:8}}><option value="">Selecciona categoría</option>{['Benjamín ♂','Alevín ♂','Juvenil ♂','Promoción Valenta ♀'].map(c=><option key={c}>{c}</option>)}</select></label>
         <label>Dorsal<input required type="text" inputMode="numeric" pattern="[0-9]{1,2}" maxLength={2} value={dorsal} onChange={e=>{setDorsal(e.target.value);setResultadoPre('');setPrevalidada(false)}} style={{width:'100%',padding:10,borderRadius:8,boxSizing:'border-box'}}/></label>
@@ -6534,7 +6524,6 @@ function PortalAltaReal({perfil,onSalir}){
         {resultadoPre&&<p role="status">{resultadoPre}</p>}
         {prevalidada&&<button type="button" className="btn-primary" disabled={comprobando} onClick={e=>prevalidar(e,true)}>Confirmar mi alta deportiva</button>}
       </form>}
-      {estado?.estado==='confirmada'&&<section style={{marginTop:16}}><button type="button" className="btn-rsvp" style={{width:'100%'}} disabled={cargandoEquipo} onClick={()=>consultarEquipo('plantilla')}>{cargandoEquipo?'Consultando…':'Ver plantilla de mi equipo'}</button>{['avisos','partidos','liga','convocatorias','asistencia','premios'].map((tipo,i)=><button key={tipo} type="button" className="btn-rsvp" style={{width:'100%',marginTop:8}} disabled={cargandoEquipo} onClick={()=>consultarEquipo(tipo)}>{['Noticias','Partidos','Liga','Mis convocatorias','Mi asistencia','Mis reconocimientos'][i]}</button>)}{errorEquipo&&<p role="alert">{errorEquipo}</p>}{contenido&&<div role="status">{contenido.parcial&&<p>Consulta parcial. Algunos datos requieren revisión.</p>}{seccion==='partidos'&&contenido.conflictos>0&&<p>{contenido.conflictos} jornadas con datos contradictorios pendientes de comprobar.</p>}{seccion==='partidos'&&contenido.omitidos>0&&<p>{contenido.omitidos} registros descartados por datos incompletos o no deportivos.</p>}{contenido.mensaje&&<p>{contenido.mensaje}</p>}{seccion==='plantilla'&&contenido.cobertura?.categorias?.map(c=><p key={c.categoria}>{c.fichas} fichas · {c.pendientes} con datos pendientes · Actas: {c.actas}</p>)}{!contenido.filas.length&&<p>No hay registros disponibles.</p>}{seccion!=='plantilla'&&contenido.filas.map(f=><article key={f.id} style={{padding:12,borderBottom:'1px solid #aa925b',overflowWrap:'anywhere'}}><strong style={{color:'#f4d36a'}}>{f.titulo||f.medallaId||[f.local,f.visitante].filter(Boolean).join(' – ')}</strong><p>{seccion==='liga'?'Puesto '+f.posicion+' · '+f.pts+' puntos · PJ '+f.pj+' · GF '+f.gf+' · GC '+f.gc:[f.mensaje||f.motivo,f.jornada?'Jornada '+f.jornada:'',f.fecha&&seccion!=='convocatorias'?f.fecha:'',f.hora&&seccion!=='convocatorias'?f.hora:'',f.estado,f.resultado].filter(Boolean).join(' · ')}</p></article>)}</div>}{equipo&&<><label>Buscar jugador<input type="search" placeholder="Nombre o dorsal" value={busquedaEquipo} onChange={e=>setBusquedaEquipo(e.target.value)} style={{width:'100%',boxSizing:'border-box',padding:10,borderRadius:8}}/></label><ul style={{listStyle:'none',padding:0}}>{equipo.filter(j=>[j.nombre,j.dorsal,j.posicion].some(v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().includes(busquedaEquipo.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase()))).map(j=><li key={j.id} style={{padding:10,borderBottom:'1px solid #aa925b'}}><strong style={{color:'#f4d36a'}}>{j.nombre}</strong><small style={{display:'block'}}>{j.dorsal?'Dorsal '+j.dorsal:'Dorsal pendiente'} · {j.posicion||'Posición pendiente'}</small></li>)}</ul></>}</section>}
       {error&&<p role="alert">{error}</p>}
       <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:16}} onClick={()=>setRevision(r=>r+1)}>Actualizar estado</button>
       <button type="button" className="btn-rsvp" style={{width:'100%',marginTop:12}} onClick={onSalir}>Cerrar sesión</button>
@@ -7549,10 +7538,21 @@ export default function App() {
 
   // La identidad almacenada no prueba que sea la cuenta actual de Firebase.
   const [sesionIniciada, setSesionIniciada] = useState(false);
+  const [altaConfirmadaServidor,setAltaConfirmadaServidor]=useState(null);
+  const altaRealSeleccionada=REGISTRO_REAL_PREPARADO&&sesionIniciada&&esAltaPendiente(perfil?.id);
+  const altaRealEnApp=altaRealSeleccionada&&altaConfirmadaServidor?.uid===auth.currentUser?.uid&&altaConfirmadaParaPerfil(altaConfirmadaServidor?.estado,perfil,auth.currentUser);
+  const lecturaAvisosSegura=REGISTRO_AISLADO_ACTIVO||altaRealEnApp;
+  useEffect(()=>{
+    if(!sesionIniciada||!altaRealSeleccionada)setAltaConfirmadaServidor(null);
+  },[sesionIniciada,altaRealSeleccionada]);
+  useEffect(()=>onAuthStateChanged(auth,u=>{
+    if(!u||!u.emailVerified)setAltaConfirmadaServidor(null);
+    else setAltaConfirmadaServidor(prev=>prev?.uid===u.uid?prev:null);
+  }),[]);
   const [lecturaFichasPiloto,setLecturaFichasPiloto]=useState(null);
-  const alcanceFichasClave=LECTURA_PLANTILLA_SEGURA?claveLecturaAvisos(auth.currentUser,perfil,sesionIniciada):'';
+  const alcanceFichasClave=LECTURA_PLANTILLA_SEGURA&&(!altaRealSeleccionada||altaRealEnApp)?claveLecturaAvisos(auth.currentUser,perfil,sesionIniciada):'';
   const fichasSegurasActuales=fichasDeAlcance(lecturaFichasPiloto,alcanceFichasClave);
-  const perfilesClub=REGISTRO_AISLADO_ACTIVO?fichasSegurasActuales.perfiles:perfilesLocales;
+  const perfilesClub=(REGISTRO_AISLADO_ACTIVO||altaRealSeleccionada)?fichasSegurasActuales.perfiles:perfilesLocales;
   const generacionAsistenciaRef=useRef(0);
   useEffect(() => {
     generacionAsistenciaRef.current+=1;
@@ -8273,8 +8273,8 @@ export default function App() {
   const jugadoresSinCategoriaVisibles=jugadoresSinCategoria.filter(j=>coincideBusquedaPlantilla(j,busquedaPlantilla));
   const [avisosLocales, setAvisos] = useState(() => REGISTRO_AISLADO_ACTIVO ? [] : leerListaLocal('cdra_avisos_local', DEMO_AVISOS));
   const [lecturaAvisosPiloto, setLecturaAvisosPiloto] = useState({clave:'',estado:'',avisos:[],error:''});
-  const alcanceAvisosClave = REGISTRO_AISLADO_ACTIVO ? claveLecturaAvisos(auth.currentUser,perfil,sesionIniciada) : '';
-  const avisos = REGISTRO_AISLADO_ACTIVO ? avisosDeAlcance(lecturaAvisosPiloto,alcanceAvisosClave) : avisosLocales;
+  const alcanceAvisosClave = lecturaAvisosSegura ? claveLecturaAvisos(auth.currentUser,perfil,sesionIniciada) : '';
+  const avisos = (lecturaAvisosSegura||altaRealSeleccionada) ? avisosDeAlcance(lecturaAvisosPiloto,alcanceAvisosClave) : avisosLocales;
   const [editandoAvisoId, setEditandoAvisoId] = useState(null);
   const [formEdicionAviso, setFormEdicionAviso] = useState({
     titulo: '',
@@ -9751,7 +9751,7 @@ export default function App() {
   const lecturaAvisosAbortRef = useRef(null);
   const ultimosAvisosSegurosRef = useRef({clave:'',ids:new Set()});
   const cargarAvisosSeguros = useCallback(async () => {
-    if (!REGISTRO_AISLADO_ACTIVO || !alcanceAvisosClave) return;
+    if (!lecturaAvisosSegura || !alcanceAvisosClave) return;
     lecturaAvisosAbortRef.current?.abort();
     const controlador = new AbortController();
     lecturaAvisosAbortRef.current = controlador;
@@ -9772,15 +9772,15 @@ export default function App() {
       ultimosAvisosSegurosRef.current={clave:'',ids:new Set()};
       setLecturaAvisosPiloto({clave,estado:'error',avisos:[],error:error.message||'No se pudo consultar Noticias.'});
     }
-  }, [alcanceAvisosClave, perfil?.id, dispararNotificacionMovilAviso]);
+  }, [lecturaAvisosSegura, alcanceAvisosClave, perfil?.id, dispararNotificacionMovilAviso]);
   useEffect(() => {
-    if (!REGISTRO_AISLADO_ACTIVO) return;
+    if (!lecturaAvisosSegura) return;
     ultimosAvisosSegurosRef.current={clave:'',ids:new Set()};
     setAlertaAvisoEntrante(null);
     setLecturaAvisosPiloto({clave:'',estado:'',avisos:[],error:''});
     if (alcanceAvisosClave) void cargarAvisosSeguros();
     return () => lecturaAvisosAbortRef.current?.abort();
-  }, [alcanceAvisosClave,cargarAvisosSeguros]);
+  }, [lecturaAvisosSegura,alcanceAvisosClave,cargarAvisosSeguros]);
 
   const lecturaFichasAbortRef=useRef(null);
   const cargarFichasSeguras=useCallback(async()=>{
@@ -9817,7 +9817,7 @@ export default function App() {
     if (LECTURA_PLANTILLA_SEGURA) {
       if(forzar){
         setRefrescandoDatos(true);
-        try{await Promise.all([cargarFichasSeguras(),...(REGISTRO_AISLADO_ACTIVO?[cargarAvisosSeguros()]:[])]);}
+        try{await Promise.all([cargarFichasSeguras(),...(lecturaAvisosSegura?[cargarAvisosSeguros()]:[])]);}
         finally{setRefrescandoDatos(false);}
       }
       return;
@@ -9898,7 +9898,7 @@ export default function App() {
       cargaDatosEnCursoRef.current = false;
       setRefrescandoDatos(false);
     }
-  }, [cargarPerfilesSiToca, dispararNotificacionMovilAviso, cargarAvisosSeguros, cargarFichasSeguras]);
+  }, [cargarPerfilesSiToca, dispararNotificacionMovilAviso, cargarAvisosSeguros, cargarFichasSeguras, lecturaAvisosSegura]);
 
   useEffect(() => {
     if (sesionIniciada && tab === 'perfil') {
@@ -10728,6 +10728,7 @@ export default function App() {
   const handleCerrarSesion = () => {
     if (cierreEnCursoRef.current) return cierreEnCursoRef.current;
     revisionSesionRef.current++;
+    setAltaConfirmadaServidor(null);
     cargaMedallasRef.current?.controlador.abort();
     cargaMedallasRef.current=null;
     consultasFichaPremiosRef.current.clear();
@@ -12177,10 +12178,17 @@ const respuesta=await fetch('/api/historial-jugadores?tipo=medallas&jugadorId='+
     perfilesClub.filter((p) => p.esReservaDirectiva || esRolSinDorsal(p.rol))
   );
 
-  // Las altas del piloto real permanecen en una vista propia, incluso una
-  // vez confirmadas, hasta auditar los permisos de todos los módulos.
-  if (REGISTRO_REAL_PREPARADO && sesionIniciada && esAltaPendiente(perfil?.id)) {
-    return <PortalAltaReal key={perfil.id} perfil={perfil} onSalir={handleCerrarSesion}/>;
+  // Solo el alta pendiente usa el formulario especial. La confirmación
+  // del servidor abre la aplicación habitual, siempre con rol Jugador.
+  if (altaRealSeleccionada && !altaRealEnApp) {
+    return <PortalAltaReal key={perfil.id} perfil={perfil} onSalir={handleCerrarSesion} onConfirmada={(estado,usuario)=>{
+      if(cierreEnCursoRef.current||auth.currentUser!==usuario||!altaConfirmadaParaPerfil(estado,perfil,usuario))return;
+      const actualizado={...perfil,nombre:estado.nombre,categoria:estado.categoria,dorsal:estado.dorsal,...(estado.posicion?{posicion:estado.posicion}:{})};
+      setPerfil(actualizado);
+      setIsAdmin(false);
+      setForzarOnboarding(false);
+      setAltaConfirmadaServidor({uid:usuario.uid,estado});
+    }}/>;
   }
 
   if (!sesionIniciada && !mostrarAccesoPublico && tab !== 'patrocinadores' && tab !== 'inscripciones') {
@@ -12833,7 +12841,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
     );
   }
 
-  if (sesionIniciada && (forzarOnboarding || (!sinDorsalUsuarioActual && !perfilJugadorCompleto(perfil)))) {
+  if (sesionIniciada && (forzarOnboarding || (!altaRealEnApp && !sinDorsalUsuarioActual && !perfilJugadorCompleto(perfil)))) {
     const editandoEspecial = esRolSinDorsal(formRol);
     return (
       <div>
@@ -15538,7 +15546,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               </button>
             </div>
 
-            {REGISTRO_AISLADO_ACTIVO && ['avisos','notificaciones'].includes(avisosSubtab) && <div className="card" role="status" style={{marginTop:12}}>
+            {lecturaAvisosSegura && ['avisos','notificaciones'].includes(avisosSubtab) && <div className="card" role="status" style={{marginTop:12}}>
               {lecturaAvisosPiloto.clave!==alcanceAvisosClave || !alcanceAvisosClave ? 'Selecciona una ficha vinculada para consultar Noticias.' : lecturaAvisosPiloto.estado==='cargando' ? 'Consultando avisos…' : lecturaAvisosPiloto.estado==='error' ? lecturaAvisosPiloto.error : 'Lectura segura de avisos.'}
               {alcanceAvisosClave && lecturaAvisosPiloto.estado!=='cargando' && <button type="button" className="btn-rsvp" onClick={cargarAvisosSeguros}>Actualizar avisos</button>}
               {puedePublicarAvisos && <p className="info-card-sub">Publicación y edición solo en Firebase de pruebas, sin correos. La eliminación aún está protegida.</p>}
