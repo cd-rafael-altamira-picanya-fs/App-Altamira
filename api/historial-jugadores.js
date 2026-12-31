@@ -2051,7 +2051,8 @@ export default async function handler(req, res) {
       const nombresActa=partidosCategoria.filter(p=>p.fuenteActa==='Acta oficial FFCV'&&codigoActaMeritos(p))
         .flatMap(p=>candidatosActa(p).filter(f=>f.dorsal===dorsal).map(f=>f.nombre));
       const nombreOficial=nombreUnicoActas(nombresActa);
-      const puedeAcreditar=Boolean(nombreOficial&&nombreGoleadorNormalizado(nombreOficial)===nombreGoleadorNormalizado(nombre));
+      const identidadOficial=nombreOficial?resolverIdentidadJugador({nombre,categoria:CATEGORIAS_RETOS[cat],dorsal},[{id:'acta-verificada',nombre:nombreOficial,categoria:CATEGORIAS_RETOS[cat],dorsal}],categoriaConvocatoria):null;
+      const puedeAcreditar=identidadOficial?.jugador?.id==='acta-verificada';
       if(guardar && puedeAcreditar){
         const plantillaActual=await db.collection('plantilla').select('nombre','categoria','dorsal','rol').limit(1001).get();
         if(plantillaActual.size>1000||plantillaActual.docs.some(doc=>{
