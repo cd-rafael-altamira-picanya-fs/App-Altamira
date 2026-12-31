@@ -15193,12 +15193,7 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 const estadistica=actas.length?estadisticasCarnetActas(actas,plantillaCompleta,j.id,medallasDatos.temporadaActual):null;
                 const premios=medallasDatos.uid===auth.currentUser?.uid&&medallasDatos.uid?premiosCatalogoConfirmados([...(medallasDatos.registros||[]),...(medallasDatos.automaticas||[])],j,plantillaCompleta):[];
                 return <details key={j.id} className="card ficha-tarjeta-vertical" style={{minWidth:0,maxWidth:'100%',padding:10}}>
-                  <summary style={{cursor:'pointer',color:'#f4d36a'}}>
-                    <span style={{display:'inline-flex',gap:10,alignItems:'center',verticalAlign:'middle',width:'92%',minWidth:0}}>
-                      <AvatarCircular src={foto} letra={j.nombre?.[0]||'J'} alt={j.nombre} tamano={44} colorBorde={categoriaConvocatoria(j.categoria).endsWith('|f')?'#f3a6c8':'#8fd3ff'}/>
-                      <span style={{minWidth:0,flex:1}}><strong title={j.nombre} style={{display:'block',fontSize:'clamp(11px,3.2vw,15px)',color:'#D4AF37',WebkitTextFillColor:'#D4AF37',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',textTransform:'uppercase'}}>{j.nombre}</strong><span style={{display:'block',color:'#fff'}}>{j.dorsal!==''?'Dorsal '+j.dorsal:'Dorsal pendiente'} · {j.posicion||'Posición pendiente'}</span><small>{j.identidadPendiente?'Datos deportivos en revisión':'Ficha del catálogo deportivo'}</small></span>
-                    </span>
-                  </summary>
+                  <summary style={{cursor:'pointer',listStyle:'none'}}><CabeceraPlantillaCompacta jugador={j} foto={foto}/></summary>
                   <div style={{paddingTop:12,color:'#fff'}}>
                     <p>{j.categoria} · {j.fuentes?.includes('plantilla-acta')?'Plantilla federativa archivada':j.fuentes?.includes('lote-club')||j.fuentes?.includes('captura-club')?'Registro del club':'Convocatoria archivada'}</p>
                     <p>Partidos acreditados: {estadistica?.actas>0?estadistica.partidos:'Sin datos suficientes'}</p>
@@ -15212,40 +15207,8 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               const edadJugador = normalizarEdad(j.edad || '');
               return (
                 <div key={j.id} className="card ficha-tarjeta-vertical" data-genero-deportivo={String(j.categoria||'').includes('♀')?'femenino':String(j.categoria||'').includes('♂')?'masculino':'sin-genero'} style={{display:'block',minWidth:0,maxWidth:'100%',padding:10}} tabIndex={0} role="group" aria-label={"Ficha deportiva de "+j.nombre} aria-keyshortcuts="Enter Space" onKeyDown={e=>{if(e.target===e.currentTarget && (e.key==="Enter"||e.key===" ")){e.preventDefault();abrirFichaDesdeTarjeta(e);}}} onClick={abrirFichaDesdeTarjeta}>
-                  <div className="player-row" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,minWidth:0}}>
-                  <div className="player-info" style={{minWidth:0,flex:1,gap:10}}>
-                    <div className="player-avatar-col">
-                      <AvatarCircular src={j.foto || fotosPlantillaValenta?.fotos.get(String(j.id)) || (!j.identidadPendiente?fotoGolPrivada(fotosPlantillaValenta?.fotosCatalogo,j.nombre,j.dorsal):'')} alt={j.nombre} letra={j.nombre?.[0] || 'J'} tamano={44} colorBorde={String(j.categoria||'').includes('♀')?'#f3a6c8':'#8fd3ff'}/>
-                      {String(j.dorsal ?? '').trim().replace(/^#/, '') && String(j.dorsal ?? '').trim().replace(/^#/, '') !== '0' && (
-                        <span className="player-dorsal-label">#{String(j.dorsal).trim().replace(/^#/, '')}</span>
-                      )}
-                    </div>
-                    <div style={{minWidth:0,flex:1}}>
-                      <div className="player-name" title={j.nombre} style={{fontSize:'clamp(11px,3.2vw,15px)',color:'#D4AF37',WebkitTextFillColor:'#D4AF37',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',textTransform:'uppercase'}}>{j.nombre}</div>
-                      <div className="player-sub">
-                        <span className="plantilla-player-category" style={{ fontWeight: 700 }}>
-                          <span style={{ color: String(j.categoria || '').includes('♀') ? '#f3a6c8' : String(j.categoria || '').includes('♂') ? '#8fd3ff' : '#ffffff', WebkitTextFillColor: String(j.categoria || '').includes('♀') ? '#f3a6c8' : String(j.categoria || '').includes('♂') ? '#8fd3ff' : '#ffffff' }}>{String(j.categoria || '').replace(/[♂♀]/g, '').trim()}</span>
-                          {String(j.categoria || '').trim().endsWith('♀') ? <span style={{ color: '#f3a6c8', WebkitTextFillColor: '#f3a6c8' }}> ♀</span> : String(j.categoria || '').trim().endsWith('♂') ? <span style={{ color: '#8fd3ff', WebkitTextFillColor: '#8fd3ff' }}> ♂</span> : null}
-                        </span>
-                        {edadJugador ? <span style={{ color: '#ffffff' }}> · {edadJugador} años</span> : ''}
-                        {puedeGestionarAlaYGoles && j.posicion && j.posicion !== 'Sin asignar' ? ` · ${j.posicion}` : ''}
-                        {puedeGestionarAlaYGoles ? <span style={{ color: '#ffffff', WebkitTextFillColor: '#ffffff' }}>{` · ${golesPorJugadorHistorial.get(String(j.id)) ?? 0} goles`}</span> : ''}
-                      </div>
-                      {puedeVerTelefonosPrivados && telJugador && (
-                        <div className="player-phone">
-                          <a href={`tel:${telJugador}`} className="player-phone-link">
-                            <Phone size={12} /> {telJugador}
-                          </a>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  {isAdmin && (
-                    <button className="btn-danger" onClick={() => handleDelete('plantilla', j.id)}>
-                      <Trash2 size={14} />
-                    </button>
-                  )}
-                  </div>
+                  <CabeceraPlantillaCompacta jugador={j} foto={j.foto || fotosPlantillaValenta?.fotos.get(String(j.id)) || (!j.identidadPendiente?fotoGolPrivada(fotosPlantillaValenta?.fotosCatalogo,j.nombre,j.dorsal):'')}/>
+                  {(puedeVerTelefonosPrivados&&telJugador||isAdmin)&&<details onClick={e=>e.stopPropagation()} style={{marginTop:6}}><summary style={{fontSize:12,cursor:'pointer'}}>Gestión del jugador</summary>{puedeVerTelefonosPrivados&&telJugador&&<a href={`tel:${telJugador}`}><Phone size={12}/> {telJugador}</a>}{isAdmin&&<button type="button" className="btn-danger" aria-label="Eliminar jugador" onClick={()=>handleDelete('plantilla',j.id)}><Trash2 size={14}/></button>}</details>}
                   {renderFichaCompartida(j)}
                 </div>
               );
@@ -17509,4 +17472,12 @@ function EscudoAnimadoBienvenida({activo}) {
   const animado = activo && !fallo;
   const repetir = () => { if(animado && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) setRepeticion(n=>n+1); };
   return <img key={repeticion} className="altamira-bienvenida-escudo" src={animado ? '/escudo-animado.svg?v='+repeticion : '/escudo.png'} alt="Escudo del club" width="96" height="96" style={{borderRadius:'50%',objectFit:'contain',cursor:animado?'pointer':undefined}} role={animado?'button':undefined} tabIndex={animado?0:undefined} aria-label={animado?'Escudo del club: repetir animación':undefined} onClick={repetir} onKeyDown={e=>{if(animado&&(e.key==='Enter'||e.key===' ')){e.preventDefault();repetir();}}} onError={animado?()=>setFallo(true):undefined}/>;
+}
+
+function CabeceraPlantillaCompacta({jugador:j,foto}) {
+ const femenina=String(j.categoria||'').includes('♀')||/valenta|femenin/i.test(String(j.categoria||''));
+ const dorsal=String(j.dorsal??'').trim().replace(/^#/,'');
+ return <span style={{display:'flex',alignItems:'center',gap:10,minWidth:0,width:'100%',minHeight:54}}>
+ <AvatarCircular src={foto} alt={j.nombre} letra={j.nombre?.[0]||'J'} tamano={44} colorBorde={femenina?'#f3a6c8':'#8fd3ff'}/>
+ <span style={{flex:1,minWidth:0}}><strong title={j.nombre} style={{display:'block',fontSize:'clamp(11px,3.2vw,15px)',color:'#D4AF37',WebkitTextFillColor:'#D4AF37',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',textTransform:'uppercase'}}>{j.nombre}</strong><span style={{display:'block',fontSize:13,color:'#fff',WebkitTextFillColor:'#fff'}}>{dorsal&&dorsal!=='0'?'Dorsal '+dorsal:'Dorsal pendiente'} · {j.posicion||'Posición pendiente'}</span></span><span aria-hidden="true" style={{color:'#D4AF37',fontSize:24}}>›</span></span>;
 }
