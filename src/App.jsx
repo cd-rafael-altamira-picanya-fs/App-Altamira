@@ -9302,6 +9302,16 @@ export default function App() {
       if (!forzar && !actualizacionCompletaActasRef.current && (jornadasConError || erroresActas)) {
         mostrarAlerta(`Consulta de ${categoria}: ${bloquesCompletados} jornada(s) revisada(s), ${jornadasConError} con error de calendario y ${erroresActas} consultas de acta con error. Se conservan los datos anteriores.`);
       }
+      if(['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))&&auth.currentUser){
+        try{
+          const evidencias=evidenciasPremios(nuevos,normalizarCategoria,categoriaConsultada);
+          if(evidencias.length){
+            const token=await auth.currentUser.getIdToken();
+            const respuesta=await fetch('/api/historial-jugadores',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'verificar-evidencias-ffcv',archivar:true,evidencias})});
+            if(!respuesta.ok)throw Error('Archivo remoto no confirmado');
+          }
+        }catch{errorGuardado=true;detallesErrores.push('Archivo remoto pendiente; se conserva la copia local.');}
+      }
       if(errorGuardado)detallesErrores.unshift('No se pudo guardar todo en el navegador; no borrar datos ni recargar hasta comprobar el almacenamiento.');
       registrarControlFfcv(categoria,(jornadasConError||erroresActas||actasParciales||actasPendientes||errorGuardado)?'parcial':'completada',jornadasConError+erroresActas,bloquesCompletados,jornadasReutilizadas);
       return {categoria,jornadasRevisadas:bloquesCompletados,jornadasReutilizadas,actasReutilizadas,actasRecuperadas,actasParciales,actasPendientes,detallesParciales,errorGuardado,erroresJornadas:jornadasConError,erroresActas,detallesErrores};
