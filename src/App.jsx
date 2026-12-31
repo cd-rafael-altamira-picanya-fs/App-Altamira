@@ -9070,6 +9070,7 @@ export default function App() {
     if (actualizacionCompletaActasRef.current && !desdeCompleta) return;
     const catNormalizada = normalizarCategoria(categoria || '');
     const prefijo = ['benjamin', 'alevin', 'juvenil', 'copa', 'valenta'].find(c => catNormalizada.includes(c)) || 'categoria';
+    if(sincronizacionResultadosEnCursoRef.current){categoriaResultadosPendienteRef.current=categoria;return;}
     // Recuperar primero el archivo remoto; conservar cualquier copia local existente.
     if(auth.currentUser&&['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))){
       try{
@@ -9098,7 +9099,7 @@ export default function App() {
           }
           cursor=lote.cursor;if(!cursor)break;
         }
-        resultadosFfcvRef.current=recuperados;setResultadosFfcv(recuperados);guardarLocalSeguro('cdra_resultados_liga_ffcv',recuperados);
+        if(!sincronizacionResultadosEnCursoRef.current){resultadosFfcvRef.current=recuperados;setResultadosFfcv(recuperados);guardarLocalSeguro('cdra_resultados_liga_ffcv',recuperados);}
       }catch(error){mostrarAlerta('No se pudo recuperar el archivo remoto de actas. Se conserva la copia local.');}
     }
     const cache = resultadosFfcvRef.current || {};
