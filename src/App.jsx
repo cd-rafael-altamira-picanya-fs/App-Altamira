@@ -11032,7 +11032,10 @@ export default function App() {
         if (!lado || candidato.estado!=='jugados') continue;
         const id = normalizarCategoria(cat)+'|'+String(p.codActa);
         const anterior = porActaRanking.get(id);
-        if (!anterior || String(p.actaConsultadaEn || '') >= String(anterior.actaConsultadaEn || '')) porActaRanking.set(id,{...candidato,estado:'jugados',condicion:lado,rival:lado==='local'?p.visitante:p.local,goleadores:goles,goleadoresContrastadosFfcv:!!goles});
+        const nueva={...candidato,estado:'jugados',condicion:lado,rival:lado==='local'?p.visitante:p.local,goleadores:goles,goleadoresContrastadosFfcv:!!goles};
+        const prioridad=q=>Number(q?.fuenteActa==='Acta oficial FFCV');
+        const fechaNueva=String(nueva.actaConsultadaEn||''),fechaAnterior=String(anterior?.actaConsultadaEn||'');
+        if(!anterior||prioridad(nueva)>prioridad(anterior)||(prioridad(nueva)===prioridad(anterior)&&(fechaNueva>fechaAnterior||(fechaNueva===fechaAnterior&&!goles&&anterior.goleadoresContrastadosFfcv)))) porActaRanking.set(id,nueva);
       }
     }
     // Una copia local no debe sustituir un acta oficial compartida con goles contrastados.
