@@ -17,7 +17,7 @@ test('consulta sin cache y con token y perfil seleccionado',async()=>{
  assert.equal(url,'/api/historial-jugadores?tipo=fichas-club-seguras&perfilId=p%20%2B');
  assert.equal(opt.method,'GET');assert.equal(opt.cache,'no-store');assert.equal(opt.credentials,'same-origin');assert.equal(opt.signal,signal);assert.equal(opt.headers.Authorization,'Bearer token');return respuesta(200,datos);
  }});
- assert.deepEqual(resultado,{alcance:'equipo',plantilla:datos.plantilla,perfiles:datos.perfiles});
+ assert.deepEqual(resultado,{alcance:'equipo',plantilla:datos.plantilla,perfiles:datos.perfiles,cobertura:null});
 });
 test('rechaza falta de identidad, permisos, limite y resultados inválidos',async()=>{
  await assert.rejects(consultarFichasSeguras({usuario:null}),/Inicia sesión/);
@@ -29,4 +29,11 @@ test('cancelación antes y después de consultar impide entregar información',a
  await assert.rejects(consultarFichasSeguras({usuario,signal:a.signal,fetchImpl:async()=>assert.fail('no debe consultar')}),/cancelada/);
  const b=new AbortController();
  await assert.rejects(consultarFichasSeguras({usuario,signal:b.signal,fetchImpl:async()=>{b.abort();return respuesta(200,{ok:true,alcance:'propio',plantilla:[],perfiles:[{}]});}}),/cancelada/);
+});
+
+test('devuelve cobertura solo en ámbitos autorizados',async()=>{
+ const datos={ok:true,alcance:'equipo',plantilla:[],perfiles:[],cobertura:{categorias:['Juvenil']}};
+ const leer=alcance=>consultarFichasSeguras({usuario,fetchImpl:async()=>respuesta(200,{...datos,alcance})});
+ assert.deepEqual((await leer('equipo')).cobertura,datos.cobertura);
+ assert.equal((await leer('propio')).cobertura,null);
 });

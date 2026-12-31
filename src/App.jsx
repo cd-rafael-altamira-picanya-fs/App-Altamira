@@ -783,7 +783,7 @@ const CATALOGO_MEDALLAS = [
   },
   {
     "id": "estrella-emergente",
-    "nombre": "Estrella emergente",
+    "nombre": "Jugador/a revelación Altamira",
     "icono": "🌟",
     "familia": "Esfuerzo",
     "modalidad": "entrenador"
@@ -7739,7 +7739,7 @@ export default function App() {
     if (!vigente()) return;
     const consultar = action => fetch('/api/gestion-perfil-auth', {
       method: 'POST', credentials: 'same-origin', cache: 'no-store',
-      signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(15000) : undefined,
+      signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(15000) : undefined,
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
       body: JSON.stringify({ action })
     });
@@ -7798,7 +7798,7 @@ export default function App() {
         const token = usuario ? await usuario.getIdToken() : '';
         const consultarEstado = () => fetch('/api/gestion-perfil-auth', {
           method: 'POST', credentials: 'same-origin', cache: 'no-store',
-          signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(12000) : undefined,
+          signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(12000) : undefined,
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
           body: JSON.stringify({ action: 'status' })
         });
@@ -9925,7 +9925,7 @@ export default function App() {
         const respuestaPerfiles = await fetch('/api/historial-jugadores?tipo=mis-perfiles', {
           headers: { Authorization: 'Bearer ' + await credencial.user.getIdToken(true) },
           cache: 'no-store',
-          signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(15000) : undefined
+          signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(15000) : undefined
         });
         if (!respuestaPerfiles.ok) throw new Error('No se pudo consultar la ficha autorizada.');
         const datosPerfiles = await respuestaPerfiles.json();
@@ -10537,7 +10537,7 @@ export default function App() {
     controlAusencia.cerrar();
     accesoEnCursoRef.current = true;
     const cierre = Promise.allSettled([
-      fetch('/api/gestion-perfil-auth', { method: 'POST', credentials: 'same-origin', keepalive: true, signal: typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(10000) : undefined, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout' }) }),
+      fetch('/api/gestion-perfil-auth', { method: 'POST', credentials: 'same-origin', keepalive: true, signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(10000) : undefined, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout' }) }),
       (async()=>{
         try {
           if (auth.currentUser && auth.app.options.projectId==='altamira-pruebas' && 'serviceWorker' in navigator) {
@@ -12484,7 +12484,7 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
                     const usuario = auth.currentUser;
                     if (!usuario || usuario.uid !== selectorPerfilesGestion?.uid || String(usuario.email || '').trim().toLowerCase() !== 'texterdgc@gmail.com') { setErrorGestionAuth('La cuenta del club ha cambiado. Vuelve a iniciar sesión.'); return; }
                     const firebaseToken = await usuario.getIdToken();
-                    const response = await fetch('/api/gestion-perfil-auth',{method:'POST',credentials:'same-origin',cache:'no-store',signal:typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(20000) : undefined,headers:{'Content-Type':'application/json','Authorization':'Bearer '+firebaseToken},body:JSON.stringify({action:'login',profileId,password:claveGestionInput})});
+                    const response = await fetch('/api/gestion-perfil-auth',{method:'POST',credentials:'same-origin',cache:'no-store',signal:typeof AbortSignal !== 'undefined' && typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(20000) : undefined,headers:{'Content-Type':'application/json','Authorization':'Bearer '+firebaseToken},body:JSON.stringify({action:'login',profileId,password:claveGestionInput})});
                     const data = await response.json().catch(()=>null);
                     if(!response.ok || !data?.ok) {
                       setErrorGestionAuth(typeof data?.error === 'string' ? data.error : 'No se pudo validar el acceso (HTTP '+response.status+').');

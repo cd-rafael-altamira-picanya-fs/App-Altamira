@@ -14,8 +14,10 @@ for(const [categoria,codigo] of clubes)test(categoria+' identifica el lado del c
   const [p]=partidosParaEstadisticas([prepararPartidoClub(original,codigo)],{});
   assert.equal(p.codActa,'42');
   assert.equal(ladoClubPichichi(p,codigo),'visitante');
-  assert.equal(p.goleadoresContrastadosFfcv,true);
-  assert.equal(p.goleadores.visitante[0].nombre,'A. Ejemplo');
+  const formativa=/Benjamín|Alevín/.test(categoria);
+  assert.equal(p.goleadoresContrastadosFfcv,!formativa);
+  if(formativa)assert.equal(p.goleadores,null);
+  else assert.equal(p.goleadores.visitante[0].nombre,'A. Ejemplo');
   assert.equal(ladoClubPichichi(prepararPartidoClub({...original,condicion:'Local'},codigo),codigo),'local');
   assert.equal(original.local,undefined);
 });

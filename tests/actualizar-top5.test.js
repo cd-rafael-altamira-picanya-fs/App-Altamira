@@ -26,7 +26,7 @@ async function simular(juvenil){
     resultadosFfcvRef,actualizacionCompletaActasRef:{},categoriaResultadosPendienteRef:{},sincronizacionResultadosEnCursoRef:{},
     categoriaActiva:juvenil?'Juvenil':'Alevín',normalizarCategoria:()=>clave.split('-')[0],gruposCalendarioFfcv:{copa:{}},
     setProgresoRankingActas:p=>progreso.push(typeof p==='function'?p(progreso.at(-1)):p),
-    setSincronizandoResultadosFfcv:nada,setResultadosFfcv:nada,registrarControlFfcv:nada,
+    setEstadoConsultaLiga:p=>alertas.push(p),setSincronizandoResultadosFfcv:nada,setResultadosFfcv:nada,registrarControlFfcv:nada,
     mostrarAlerta:(...args)=>alertas.push(args),localStorage:{getItem:nada,setItem:()=>escrituras++},
     planActaFfcv:p=>juvenil && +p.codActa>48?'parcial':'reutilizada',planificarConsultasActasFfcv,coincideEquipoFederativoFfcv:(a,b)=>a===b,actaConDatosBasicosFfcv:p=>!juvenil || +p.codActa<=48,describirPendientesActaFfcv:()=>'Árbitro',
     reconciliarGolesActaFfcv:()=>({}),fusionarActasEquipo:nada,conservarTarjetasFfcv:nada,
@@ -49,16 +49,16 @@ async function simular(juvenil){
   assert.equal(pico,3);
   assert.ok(escrituras<(juvenil?30:15));
   assert.equal(alertas.length,1);
-  assert.equal(alertas[0][1],'info');
+  assert.ok(alertas[0].parcial);
   if(juvenil){
-    assert.match(alertas[0][0],/48 · Parciales: 10 .*\nIncidencias en jornadas: 0 · En actas: 38/);
+    assert.match(alertas[0].mensaje,/48 · Parciales: 10 .*\nIncidencias en jornadas: 0 · En actas: 38/);
     consultas.clear();
     await runInNewContext('(async()=>{'+sincronizar+aviso+'})()',ctx);
     assert.equal(consultas.size,78);
-    assert.match(alertas[1][0],/reutilizadas: 48/);
+    assert.match(alertas[1].mensaje,/reutilizadas: 48/);
     return;
   }
-  assert.match(alertas[0][0],/27.*\nIncidencias en jornadas: 0 · En actas: 1\nActa 4 · J1 · HTTP 503/);
+  assert.match(alertas[0].mensaje,/27.*\nIncidencias en jornadas: 0 · En actas: 1\nActa 4 · J1 · HTTP 503/);
   const final=resultadosFfcvRef.current['alevin-1'].partidos;
   assert.equal(final.filter(p=>p.actaUltimoIntento==='ok').length,27);
   assert.ok(final[3].anterior && final[3].actaUltimoIntento==='error');
@@ -69,5 +69,5 @@ async function simular(juvenil){
   await runInNewContext('(async()=>{'+sincronizar+aviso+'})()',ctx);
   assert.equal(consultas.size,23);
   assert.ok(consultas.has('4'));
-  assert.match(alertas[1][0],/reutilizadas: 27/);
+  assert.match(alertas[1].mensaje,/reutilizadas: 27/);
 }

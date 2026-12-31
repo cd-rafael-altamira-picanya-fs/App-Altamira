@@ -12,8 +12,8 @@ test('rachas y deduplicación',()=>{
  cache['juvenil-6']=bloque('juvenil',6,'4-0',{codActa:'1005'});
  cache['juvenil-7']=bloque('juvenil',7,'2-1');
  const e=calcularEquipoPremios(cache,'juvenil',hoy);
- assert.equal(e.victorias,6);assert.equal(e.mejorVictorias,5);assert.equal(e.rachaVictorias,1);
- assert.equal(e.retos.find(r=>r.id==='imparables').conseguido,true);
+ assert.equal(e.victorias,5);assert.equal(e.mejorVictorias,4);assert.equal(e.rachaVictorias,1);
+ assert.equal(e.retos.find(r=>r.id==='imparables').conseguido,false);
 });
 test('descanso conserva racha y hueco la interrumpe',()=>{
  const c={'juvenil-1':bloque('juvenil',1,'1-0'),'juvenil-2':bloque('juvenil',2,'Descansa',{visitante:'Descansa',estado:'descanso'}),'juvenil-3':bloque('juvenil',3,'2-1'),'juvenil-5':bloque('juvenil',5,'2-1')};

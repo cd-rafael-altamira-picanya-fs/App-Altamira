@@ -4,12 +4,15 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {golesParaEstadisticas,coberturaActaRanking} from '../src/estadisticas-ffcv.js';
 
+import {codigoActaMeritos} from '../server/codigo-acta-meritos.js';
 const app=readFileSync(new URL('../src/App.jsx',import.meta.url),'utf8');
+const filtroVuelta=app.slice(app.indexOf('function partidoEnVueltaLiga('),app.indexOf('function marcadorLiga('));
+const normalizarDorsal=app.slice(app.indexOf('function normalizarDorsal('),app.indexOf('\n}',app.indexOf('function normalizarDorsal('))+2);
 const helpers=app.slice(app.indexOf('function nombreRankingLiga('),app.indexOf('function combinarListasGoleadores('));
-const ranking=app.slice(app.indexOf('const top5GoleadoresLiga ='),app.indexOf('  const {\n    directivasVisibles',app.indexOf('const top10Competicion =')));
+const ranking=app.slice(app.indexOf('const top5GoleadoresLiga ='),app.indexOf('  const consultaLigaActiva=',app.indexOf('const top10Competicion =')));
 function calcular(categoriaActiva,resultadosFfcv){
-  return runInNewContext(helpers+ranking+';({top10Competicion,top5GoleadoresLiga})',{
-    categoriaActiva,resultadosFfcv,partidosEstadisticos:[],golesParaEstadisticas,coberturaActaRanking,
+  return runInNewContext(normalizarDorsal+filtroVuelta+helpers+ranking+';({top10Competicion,top5GoleadoresLiga})',{
+    categoriaActiva,resultadosFfcv,partidosEstadisticos:[],vueltaLiga:'todas',mitadLiga:0,codigoActaMeritos,golesParaEstadisticas,coberturaActaRanking,
     useMemo:f=>f(),normalizarCategoria:s=>s,esNombreEquipoAltamira:()=>false
   });
 }
