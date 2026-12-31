@@ -9075,17 +9075,22 @@ export default function App() {
     if(auth.currentUser&&['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))){
       try{
         const token=await auth.currentUser.getIdToken();
-        let cursor=null;
+        let cursor=null; const cursores=new Set(); const uidArchivo=auth.currentUser.uid;
         const recuperados={...resultadosFfcvRef.current};
-        for(let pagina=0;pagina<20;pagina++){
+        for(let pagina=0;pagina<50;pagina++){
           const resp=await fetch('/api/historial-jugadores',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({action:'leer-archivo-actas-ffcv',cursor})});
           if(!resp.ok)throw Error('Archivo remoto no disponible: '+resp.status);
           const lote=await resp.json();
+          if(!lote.ok||!Array.isArray(lote.evidencias)||lote.evidencias.length>20)throw Error('Respuesta de archivo inválida');
           for(const e of lote.evidencias||[]){
-            const d=JSON.parse(e.datos),m=d.metadatos||{};
+            if(typeof e?.datos!=='string'||typeof e.firma!=='string'||!/^[a-f0-9]{64}$/.test(e.firma))continue;
+            let d;try{d=JSON.parse(e.datos);}catch{continue;}
+            if(d?.version!==1||!/^\d{1,20}$/.test(String(d.codigoActa)))continue;
+            const m=d.metadatos||{};
             const competicion=normalizarCategoria(m.competicion||'');
             const cat=/copa/.test(competicion)?'copa':/valenta/.test(competicion)?'valenta':/juvenil/.test(competicion)?'juvenil':/benjam/.test(competicion)?'benjamin':/alev/.test(competicion)?'alevin':'';
-            if(!cat||!/^\d{1,2}$/.test(String(m.jornada))||!/^202[67]-\d{2}-\d{2}$/.test(String(m.fecha)))continue;
+            if(!cat||Number(m.jornada)<1||m.fecha<'2026-07-01'||m.fecha>'2027-06-30'||!/^\d{1,2}$/.test(String(m.jornada))||!/^202[67]-\d{2}-\d{2}$/.test(String(m.fecha)))continue;
+            if(!d.equiposOficiales?.local||!d.equiposOficiales?.visitante||!/^\d{1,2}\s*[-–—:]\s*\d{1,2}$/.test(String(d.resultado)))continue;
             const key=cat+'-'+Number(m.jornada),prev=recuperados[key]||{},lista=[...(prev.partidos||[])];
             const indice=lista.findIndex(p=>String(p.codActa)===String(d.codigoActa));
             if(indice>=0&&(lista[indice].evidenciaFirmada||String(lista[indice].resultado||'').replace(/\s/g,'')!==String(d.resultado||'').replace(/\s/g,'')))continue;
@@ -9098,8 +9103,10 @@ export default function App() {
             recuperados[key]={...prev,partidos:lista};
           }
           cursor=lote.cursor;if(!cursor)break;
+          if(!/^\d{1,20}$/.test(String(cursor))||cursores.has(cursor)||pagina===49)throw Error('Paginación incompleta');
+          cursores.add(cursor);
         }
-        if(!sincronizacionResultadosEnCursoRef.current){resultadosFfcvRef.current=recuperados;setResultadosFfcv(recuperados);guardarLocalSeguro('cdra_resultados_liga_ffcv',recuperados);}
+        if(auth.currentUser?.uid===uidArchivo&&!sincronizacionResultadosEnCursoRef.current){resultadosFfcvRef.current=recuperados;setResultadosFfcv(recuperados);guardarLocalSeguro('cdra_resultados_liga_ffcv',recuperados);}
       }catch(error){mostrarAlerta('No se pudo recuperar el archivo remoto de actas. Se conserva la copia local.');}
     }
     const cache = resultadosFfcvRef.current || {};
