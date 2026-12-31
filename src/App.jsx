@@ -9071,7 +9071,7 @@ export default function App() {
     const catNormalizada = normalizarCategoria(categoria || '');
     const prefijo = ['benjamin', 'alevin', 'juvenil', 'copa', 'valenta'].find(c => catNormalizada.includes(c)) || 'categoria';
     // Recuperar primero el archivo remoto; conservar cualquier copia local existente.
-    if(auth.currentUser){
+    if(auth.currentUser&&['directiva','dani','sergio'].includes(String(perfil?.gestionProfileId||''))){
       try{
         const token=await auth.currentUser.getIdToken();
         let cursor=null;
@@ -9086,8 +9086,10 @@ export default function App() {
             const cat=/copa/.test(competicion)?'copa':/valenta/.test(competicion)?'valenta':/juvenil/.test(competicion)?'juvenil':/benjam/.test(competicion)?'benjamin':/alev/.test(competicion)?'alevin':'';
             if(!cat||!/^\d{1,2}$/.test(String(m.jornada))||!/^202[67]-\d{2}-\d{2}$/.test(String(m.fecha)))continue;
             const key=cat+'-'+Number(m.jornada),prev=recuperados[key]||{},lista=[...(prev.partidos||[])];
-            if(lista.some(p=>String(p.codActa)===String(d.codigoActa)))continue;
-            lista.push({codActa:String(d.codigoActa),fecha:m.fecha,jornada:Number(m.jornada),local:d.equiposOficiales?.local,visitante:d.equiposOficiales?.visitante,resultado:d.resultado,estado:'jugados',fuenteActa:'Acta oficial FFCV',actaLocal:d.actaLocal,actaVisitante:d.actaVisitante,goleadores:d.goleadores,goleadoresContrastadosFfcv:!d.soloParticipacionEscolar,actaMarcadorConsultado:d.resultado,evidenciaFirmada:e});
+            const indice=lista.findIndex(p=>String(p.codActa)===String(d.codigoActa));
+            if(indice>=0&&(lista[indice].evidenciaFirmada||String(lista[indice].resultado||'').replace(/\s/g,'')!==String(d.resultado||'').replace(/\s/g,'')))continue;
+            const recuperado={codActa:String(d.codigoActa),fecha:m.fecha,jornada:Number(m.jornada),local:d.equiposOficiales?.local,visitante:d.equiposOficiales?.visitante,resultado:d.resultado,estado:'jugados',fuenteActa:'Acta oficial FFCV',actaLocal:d.actaLocal,actaVisitante:d.actaVisitante,goleadores:d.goleadores,goleadoresContrastadosFfcv:!d.soloParticipacionEscolar,actaMarcadorConsultado:d.resultado,evidenciaFirmada:e};
+            if(indice>=0)lista[indice]={...lista[indice],...recuperado};else lista.push(recuperado);
             recuperados[key]={...prev,partidos:lista};
           }
           cursor=lote.cursor;if(!cursor)break;
