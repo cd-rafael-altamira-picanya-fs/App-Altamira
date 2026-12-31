@@ -9274,6 +9274,7 @@ export default function App() {
         // Reintentar parciales y errores. Respetar cambios de marcador y la revisión completa.
         const ahora=Date.now();
         const pendientes=cola.consultar.filter(({p})=> {
+          if(p.evidenciaFirmada&&p.goleadoresContrastadosFfcv===true&&actaConDatosBasicosFfcv(p)&&String(p.actaMarcadorConsultado||'').replace(/\s/g,'')===String(p.resultado||'').replace(/\s/g,'')){actasReutilizadas++;return false;}
           if(!manual || p.actaUltimoIntento!=='ok' || !p.actaMarcadorConsultado ||
              ahora-Date.parse(p.actaConsultadaEn)>=15*60000 || planActaFfcv(p,ahora)!=='reutilizada')return true;
           actasReutilizadas++;
