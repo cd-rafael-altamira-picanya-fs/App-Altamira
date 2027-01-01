@@ -1,4 +1,5 @@
-import {createHmac,timingSafeEqual} from 'node:crypto';
+import {createHash,createHmac,timingSafeEqual} from 'node:crypto';
+import {clavesPremiosActa,esMedallaDeTrayectoria,claveMedallaPeriodo,hitosAutomaticosActas} from '../src/medallas-automaticas.js';
 import {codigoActaMeritos} from './codigo-acta-meritos.js';
 import {fechaReto,temporadaReto} from './retos-altamira.js';
 import {extraerEvidenciaRecord} from './records-altamira.js';
@@ -159,4 +160,25 @@ export function dorsalExactoEnActa(p,nombre){
   const numeros=[...new Set(coincidencias.map(c=>c.dorsal))];
   if(numeros.length!==1||candidatos.some(c=>c.dorsal===numeros[0]&&nombreGoleadorNormalizado(c.nombre)!==n))return {estado:'ambiguo'};
   return {estado:'exacto',dorsal:numeros[0]};
+}
+
+// La consulta respeta el orden del nombre. Para los nuevos documentos elegimos
+// siempre la misma clave, incluso si otra acta trae los apellidos delante.
+export function prepararPremiosActa(nombre,categoria,dorsal){
+  const claves=clavesPremiosActa(nombre,categoria,dorsal);
+  const playerKey=claves[0];
+  const claveNuevosHitos=[...claves].sort()[0];
+
+  function calcularReconocimientos({temporada,evidencias,repetidas,historicas}){
+    const actas=[...evidencias].filter(([a])=>!repetidas.has(a)).map(([,e])=>e)
+      .concat(historicas.filter(e=>!repetidas.has(e.acta)));
+    return hitosAutomaticosActas(actas,temporada).map(h=>{
+      const periodo=esMedallaDeTrayectoria(h.medallaId)?'trayectoria':temporada;
+      const clave=JSON.stringify([claveNuevosHitos,periodo,claveMedallaPeriodo(h)]);
+      const id='auto-ffcv-'+createHash('sha256').update(clave).digest('hex').slice(0,32);
+      return {...h,temporada:h.temporada||temporada,origen:'automatico',
+        jugadorNombre:nombre,categoria,dorsal,soloLectura:true,playerKey,id};
+    });
+  }
+  return {claves,playerKey,calcularReconocimientos};
 }

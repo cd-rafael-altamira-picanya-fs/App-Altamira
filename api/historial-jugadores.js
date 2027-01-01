@@ -24,7 +24,7 @@ import { esCumpleanosAltamira, fechaLocalAltamira } from '../src/utils/cumpleano
 import {comprobarReconocimiento} from '../server/comprobar-reconocimiento.js';
 import {CONMEMORACIONES} from '../src/conmemoraciones.js';
 import {clavesPremiosActa,premiosUnicosDeFicha,esMedallaAutomatica,esMedallaDeTrayectoria,claveMedallaPeriodo,hitosAutomaticosActas,hitosAutomaticosAsistencia} from '../src/medallas-automaticas.js';
-import {partidosParaPremios,candidatosActa,nombreUnicoActas,nombreCompletoActas,separarNombresDorsal,dorsalExactoEnActa,partidoDesdeActaFirmada} from '../server/actas-premios-ffcv.js';
+import {prepararPremiosActa,partidosParaPremios,candidatosActa,nombreUnicoActas,nombreCompletoActas,separarNombresDorsal,dorsalExactoEnActa,partidoDesdeActaFirmada} from '../server/actas-premios-ffcv.js';
 import {resolverIdentidadJugador} from '../src/identidad-jugador.js';
 import { proyectoAltaPruebas, destinoRegistroSeguro, serviciosRegistroSeguro, prepararAltaJugador, guardarAltaJugador } from '../server/alta-jugador.js';
 import { COLECCION_TECNICA, claveArchivoTecnico, proyectarArchivoTecnico, actualizarArchivoTecnico, codificarArchivoTecnico } from '../server/trabajo-tecnico.js';
@@ -2087,11 +2087,7 @@ export default async function handler(req, res) {
       if(!cat||nombre.length>180||nombre.split(/\s+/).length<2||!/^\d{1,3}$/.test(dorsal))return res.status(400).json({error:'Identidad deportiva incompleta.'});
       // Usar la misma consulta en la lectura y dentro de la transacción evita
       // conceder dos veces el mismo hito si el acta invierte nombre y apellidos.
-      const claves=clavesPremiosActa(nombre,CATEGORIAS_RETOS[cat],dorsal);
-      const playerKey=claves[0];
-      // Dos actualizaciones simultáneas deben apuntar al mismo documento,
-      // aunque lleguen con distinto orden. Se conservan los ID ya guardados.
-      const claveNuevosHitos=[...claves].sort()[0];
+      const {claves,playerKey,calcularReconocimientos}=prepararPremiosActa(nombre,CATEGORIAS_RETOS[cat],dorsal);
       const consultaIdentidad=db.collection('medallas_jugadores').where('playerKey','in',claves).limit(201);
       const deIdentidad=snap=>snap.docs.filter(doc=>{
         const m=doc.data();
@@ -2168,13 +2164,7 @@ export default async function handler(req, res) {
         const e=evidenciaParaMedallas(p,cat,campana,hoy,{nombre,categoria:CATEGORIAS_RETOS[cat],dorsal});
         if(e)historicas.push(e);
       }
-      const hitosAutomaticos=hitosAutomaticosActas([...evidencias].filter(([a])=>!repetidas.has(a)).map(([,e])=>e).concat(historicas.filter(e=>!repetidas.has(e.acta))),temporada);
-      const reconocimientos=hitosAutomaticos.map(h=>({...h,temporada:h.temporada||temporada,origen:'automatico',jugadorNombre:nombre,categoria:CATEGORIAS_RETOS[cat],dorsal,soloLectura:true}));
-      // Identidad estable independiente de la cuenta; no se escribe en Firestore desde esta consulta.
-      for(const m of reconocimientos){
-        m.playerKey=playerKey;
-        m.id='auto-ffcv-'+createHash('sha256').update(JSON.stringify([claveNuevosHitos,esMedallaDeTrayectoria(m.medallaId)?'trayectoria':temporada,claveMedallaPeriodo(m)])).digest('hex').slice(0,32);
-      }
+      const reconocimientos=calcularReconocimientos({temporada,evidencias,repetidas,historicas});
       // Recuperar reconocimientos existentes por identidad deportiva, sin consultar la galería.
       const guardados=await consultaIdentidad.get();
       if(guardados.size>200)return res.status(409).json({error:'Demasiados reconocimientos para esta identidad deportiva.'});

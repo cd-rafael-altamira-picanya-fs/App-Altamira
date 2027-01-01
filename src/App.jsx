@@ -9348,9 +9348,12 @@ export default function App() {
               if(!e&&planActaFfcv(p)==='reutilizada')return 'consultar';
               return;
             }
-            // Conservar los datos del Top 5. Una parcial sigue figurando como tal.
-            if(p.actaUltimoIntento==='ok'&&marcadorArchivo(p.actaMarcadorConsultado)===marcadorArchivo(p.resultado))
-              return planActaFfcv(p);
+            // Al pulsar «Actualizar actas» se reintentan también las parciales.
+            // La revisión automática mantiene su espera y las completas se reutilizan.
+            if(p.actaUltimoIntento==='ok'&&marcadorArchivo(p.actaMarcadorConsultado)===marcadorArchivo(p.resultado)){
+              const plan=planActaFfcv(p);
+              return manual && plan==='parcial' ? 'consultar' : plan;
+            }
           }
         });
         const pendientes=cola.consultar;
