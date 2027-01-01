@@ -92,6 +92,15 @@ export function resumenActualizacionFicha(estadistica,datos) {
   const jugados=datos.participacionesConfirmadas;
   if(revisados!==null && revisados!==total)partes.push('Goles validados para premios: '+revisados+'.');
   if(Number.isSafeInteger(jugados) && jugados!==partidos)partes.push('Participaciones validadas para premios: '+jugados+'.');
+  const porGol=[...new Set((datos.fechasParticipacionPorGol||[]).map(fechaPremiosISO).filter(Boolean))].sort();
+  if(porGol.length){
+    if(revisados===total && revisados!==null && jugados===partidos && partidos!==null){
+      partes.length=0;
+      partes.push('La ficha y los premios coinciden en '+revisados+(revisados===1?' gol':' goles')+' y '+jugados+(jugados===1?' partido.':' partidos.'));
+    }
+    const dias=porGol.map(f=>f.split('-').reverse().join('/'));
+    partes.push('Participación confirmada por gol el '+new Intl.ListFormat('es').format(dias)+'.');
+  }
   const fechas=[...new Set((datos.fechasParticipacionContradictoria||[]).map(fechaPremiosISO).filter(Boolean))].sort();
   if(fechas.length)partes.push('Pendiente de revisión para premios. El acta atribuye un gol y marca que no participó el '+
     fechas.map(f=>f.split('-').reverse().join('/')).join(', ')+'.');

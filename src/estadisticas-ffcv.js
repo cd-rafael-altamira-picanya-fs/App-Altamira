@@ -1,6 +1,8 @@
 import {marcadorEscolarNoPublicado} from './resultados-internos.js';
 import { golesCoincidenMarcadorFfcv, golPropiaPuerta, conservarTarjetasActa } from './actas-ffcv.js';
 import { EQUIPOS_PREMIOS_2026 } from './premios-colectivos.js';
+import { convocatoriaCompatible } from '../server/convocatorias.js';
+import { dorsalGoleadorNormalizado, nombreAbreviadoCompatible, nombreGoleadorNormalizado, vincularGoleadorAlineacion } from '../server/hitos-goleadores.js';
 
 const marcador = valor => String(valor ?? '').replace(/\s/g, '').replace(/[–—:]/g, '-');
 const jugado = p => ['jugado','jugados','finalizado','disputado'].includes(String(p?.estado || '').trim().toLowerCase())
@@ -35,6 +37,42 @@ export function minutosDelJugador(p, lado, coincide) {
     const minutos = g.minutos.split(',').map(m => m.trim()).filter(Boolean);
     return minutos.length ? minutos : ['No consta'];
   });
+}
+
+// Un gol propio en un acta contrastada puede acreditar participación aunque
+// figure «no disputada». Los minutos son los del gol, nunca tiempo de juego.
+export function minutosGolAcreditado(p, ficha, jugador) {
+  const lado = String(p?.condicion || '').trim().toLowerCase();
+  if (!['local','visitante'].includes(lado) || p.fuenteActa !== 'Acta oficial FFCV' ||
+      !/^\d{1,20}$/.test(String(p.codActa || '')) || p.conflictoCopiasActa ||
+      !convocatoriaCompatible(p,jugador) || !ficha || ficha.participacionEnRevision || ficha.titularidadEnRevision) return null;
+  const rival = lado === 'local' ? 'visitante' : 'local';
+  const club = nombre => /\brafael\s+altamira\b/i.test(nombre || '');
+  if ((p[lado] && !club(p[lado])) || club(p[rival]) || club(p.rival)) return null;
+  const lista = golesParaEstadisticas(p)?.[lado];
+  if (!lista) return null;
+  const equipo = lado === 'local' ? p.actaLocal : p.actaVisitante;
+  const alineacion = ['titulares','suplentes','sinClasificar'].flatMap(k=>Array.isArray(equipo?.[k]) ? equipo[k] : []).filter(Boolean);
+  const dorsal = dorsalGoleadorNormalizado(ficha.dorsal);
+  if (!dorsal || dorsal !== dorsalGoleadorNormalizado(jugador.dorsal) ||
+      nombreGoleadorNormalizado(ficha.nombre).split(' ').filter(t=>t.length>1).length < 2 ||
+      !nombreAbreviadoCompatible(jugador.nombre,ficha.nombre) ||
+      alineacion.filter(f=>dorsalGoleadorNormalizado(f?.dorsal) === dorsal).length !== 1 ||
+      !alineacion.includes(ficha)) return null;
+  const minutos = [];
+  for (const g of lista) {
+    if (g.ownGoal || !nombreAbreviadoCompatible(g.nombre,ficha.nombre)) continue;
+    const numero = g.dorsal ?? g.numero;
+    if (String(g.numero ?? '').trim() && dorsalGoleadorNormalizado(g.numero) !== dorsal) return null;
+    if (vincularGoleadorAlineacion({...g,dorsal:numero},alineacion) !== ficha) return null;
+    if (!String(numero ?? '').trim() &&
+        (nombreGoleadorNormalizado(g.nombre) !== nombreGoleadorNormalizado(ficha.nombre) ||
+         alineacion.some(f=>f!==ficha && nombreAbreviadoCompatible(g.nombre,f?.nombre)))) return null;
+    const marcas = g.minutos.split(',').map(m=>m.trim()).filter(Boolean);
+    if (marcas.some(m=>!/^\d{1,3}['’′]?$/.test(m) || parseInt(m,10)>120)) return null;
+    minutos.push(...(marcas.length ? marcas : ['No consta']));
+  }
+  return minutos;
 }
 
 // La Copa comparte equipo con la liga, pero conserva su propio archivo de actas.

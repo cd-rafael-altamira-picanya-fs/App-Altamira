@@ -2109,6 +2109,8 @@ export default async function handler(req, res) {
       }
       const validas=[...evidencias].filter(([a,e])=>!repetidas.has(a)&&Number.isSafeInteger(e?.goles)&&e.goles>=0);
       const participacionesConfirmadas=[...evidencias].filter(([a,e])=>!repetidas.has(a)&&(e?.participacion==='confirmada'||Number.isSafeInteger(e?.goles)&&e.goles>0)).length;
+      const fechasParticipacionPorGol=puedeAcreditar&&guardar?validas
+        .filter(([,e])=>e.criterioParticipacion==='gol-oficial').map(([,e])=>e.fecha):[];
       const fechasParticipacionContradictoria=puedeAcreditar&&guardar?[...evidencias]
         .filter(([a,e])=>!repetidas.has(a)&&e?.participacionContradictoria===true).map(([,e])=>e.fecha):[];
       const goles=validas.reduce((n,[,e])=>n+e.goles,0);
@@ -2171,7 +2173,7 @@ export default async function handler(req, res) {
       const unidos=new Map(visibles.map(m=>[m.id,{...m,premioPersistido:true}]));
       for(const m of disponibles)if(!unidos.has(m.id)&&!porHito.has(claveMedallaPeriodo(m)))unidos.set(m.id,{...m,premioPersistido:guardar&&puedeAcreditar});
       const hitosDisponibles=[1,5,10,15,20].filter(n=>!porHito.has(n===1?'primer-gol':'goleador-'+n));
-      return res.status(200).json({ok:true,hitosDisponibles,goles,participacionesConfirmadas,fechasParticipacionContradictoria,actas:validas.length,identidadAcreditada:puedeAcreditar,actasCalendario:actasCalendario.size,actasSinEvidencia:[...evidencias].filter(([a,e])=>!repetidas.has(a)&&(!Number.isSafeInteger(e?.goles)||e.goles<0)).length,actasEnConflicto:repetidas.size,temporada,hitos,reconocimientos:[...unidos.values()],nuevas,soloConsulta:!guardar||!puedeAcreditar});
+      return res.status(200).json({ok:true,hitosDisponibles,goles,participacionesConfirmadas,fechasParticipacionPorGol,fechasParticipacionContradictoria,actas:validas.length,identidadAcreditada:puedeAcreditar,actasCalendario:actasCalendario.size,actasSinEvidencia:[...evidencias].filter(([a,e])=>!repetidas.has(a)&&(!Number.isSafeInteger(e?.goles)||e.goles<0)).length,actasEnConflicto:repetidas.size,temporada,hitos,reconocimientos:[...unidos.values()],nuevas,soloConsulta:!guardar||!puedeAcreditar});
     }
 
     if (req.method === 'POST' && req.body?.action === 'actualizar-medallas-automaticas') {

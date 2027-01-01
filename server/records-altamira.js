@@ -1,7 +1,7 @@
 import { vincularGoleadorAlineacion, nombreAbreviadoCompatible, dorsalGoleadorNormalizado } from './hitos-goleadores.js';
 import {categoriaConvocatoria,convocatoriaCompatible} from './convocatorias.js';
 import {CATEGORIAS_RETOS,fechaReto,temporadaReto} from './retos-altamira.js';
-import {golesParaEstadisticas} from '../src/estadisticas-ffcv.js';
+import {golesParaEstadisticas,minutosGolAcreditado} from '../src/estadisticas-ffcv.js';
 
 const normal=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').trim().split(/\s+/).sort().join(' ');
 const dorsal=v=>dorsalGoleadorNormalizado(v);
@@ -70,9 +70,13 @@ export function extraerEvidenciaRecord(p,categoria,temporada,hoy,jugador=null,{c
   else if(marcas.every(m=>/^\d{1,3}$/.test(m)&&Number(m)<=120))goles=propios.reduce((total,g)=>total+Math.max(1,String(g.minutos||'').split(',').filter(m=>m.trim()).length),0);
  }
  if(goles>gf)return {...base,participacion,goles:null,...extraPorteria};
- // Informar de la contradicción sin conceder medallas por un partido excluido.
- if(participacion==='no_disputada'&&goles>0)return {...base,participacion,goles:null,
-   ...(contarConvocados?{participacionContradictoria:true}:{}),...extraPorteria};
+ // Solo la autoría inequívoca en el acta oficial prevalece sobre «no disputada».
+ // Conservar intactos el acta original, el rol y los minutos de juego.
+ if(participacion==='no_disputada'&&goles>0){
+  const acreditados=minutosGolAcreditado(p,ficha,jugador);
+  if(acreditados?.length===goles)return {...base,participacion:'confirmada',goles,criterioParticipacion:'gol-oficial'};
+  return {...base,participacion,goles:null,...(contarConvocados?{participacionContradictoria:true}:{})};
+ }
  return {...base,participacion,goles,...extraPorteria};
 }
 // Una revisión distinta se conserva pero el acta en conflicto no computa.

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {seleccionDiplomas,premiosParaDiploma,fechasDeportivas,resumenActualizacionFicha} from '../src/ficha-reconocimientos.js';
+import {minutosGolAcreditado} from '../src/estadisticas-ffcv.js';
+import {sorpresaVerificada} from '../server/distinciones-altamira.js';
 import {extraerEvidenciaRecord} from '../server/records-altamira.js';
 import {hitosAutomaticosActas} from '../src/medallas-automaticas.js';
 import {albumReconocimientos} from '../src/album-reconocimientos.js';
@@ -85,8 +87,33 @@ test('si coinciden dos partidos el mismo día se omite el rival ambiguo',()=>{
     assert.equal(p.codActa,'');
   }
 });
-test('8 alineaciones, 4 goles deportivos y 2 para premios se distinguen sin conceder por actas contradictorias',()=>{
-  const evidencias=partidos.map(p=>extraerEvidenciaRecord(p,'valenta',temporada,'2026-12-31',jugadora,{contarConvocados:true}));
+const acreditar=(p,j=jugadora)=>extraerEvidenciaRecord(p,'valenta',temporada,'2026-12-31',j,{contarConvocados:true});
+test('8 alineaciones con dos suplencias acreditadas por gol dan 4 goles y 4 partidos para premios',()=>{
+  const antes=JSON.stringify(partidos);
+  const evidencias=partidos.map(p=>acreditar(p));
+  const porGol=evidencias.filter(e=>e.criterioParticipacion==='gol-oficial');
+  assert.deepEqual(porGol.map(e=>e.fecha),['2026-10-31','2026-11-28']);
+  assert.ok(porGol.every(e=>e.goles===1 && e.participacion==='confirmada'));
+  assert.ok(!evidencias.some(e=>e.participacionContradictoria));
+  const goles=evidencias.reduce((n,e)=>n+e.goles,0);
+  const participacionesConfirmadas=evidencias.filter(e=>e.participacion==='confirmada').length;
+  assert.deepEqual([evidencias.length,goles,participacionesConfirmadas,evidencias.filter(e=>e.goles>0).length],[8,4,4,3]);
+  const resumen=resumenActualizacionFicha(estadistica,{identidadAcreditada:true,actas:8,goles,participacionesConfirmadas,
+    fechasParticipacionPorGol:porGol.map(e=>e.fecha).reverse()});
+  assert.match(resumen,/La ficha y los premios coinciden en 4 goles y 4 partidos/);
+  assert.match(resumen,/Participación confirmada por gol el 31\/10\/2026 y 28\/11\/2026/);
+  assert.doesNotMatch(resumen,/revisión|difieren/);
+  assert.equal(antes,JSON.stringify(partidos));
+  const filas=evidencias.map((e,i)=>({...e,sorpresas:['sorpresa-relampago'].filter(id=>sorpresaVerificada(id,partidos[i],e,jugadora))}));
+  const hitos=hitosAutomaticosActas(filas,temporada);
+  assert.deepEqual(hitosAutomaticosActas([...filas,...filas],temporada),hitos);
+  assert.deepEqual(hitos.map(h=>h.medallaId).sort(),['debut','legendario-debut-gol','primer-gol','primer-partido','sorpresa-relampago']);
+  assert.equal(hitos.find(h=>h.medallaId==='sorpresa-relampago').codActa,'6');
+  assert.equal(hitos.find(h=>h.medallaId==='debut').fechaPartido,'2026-10-31');
+});
+test('un dorsal repetido deja el caso pendiente y fuera de premios',()=>{
+  const evidencias=partidos.map(p=>acreditar({...p,actaLocal:{...p.actaLocal,
+    sinClasificar:[{dorsal:5,nombre:'Otra Persona'}]}}));
   const conflictivas=evidencias.filter(e=>e.participacionContradictoria);
   assert.deepEqual(conflictivas.map(e=>e.fecha),['2026-10-31','2026-11-28']);
   assert.ok(conflictivas.every(e=>e.goles===null && e.participacion==='no_disputada'));
@@ -103,4 +130,51 @@ test('con datos insuficientes no anuncia ceros ni inventa la causa del desfase',
   const datos={identidadAcreditada:true,goles:2,actas:6,participacionesConfirmadas:2};
   assert.doesNotMatch(resumenActualizacionFicha(estadistica,datos),/no participó/);
   assert.doesNotMatch(resumenActualizacionFicha(estadistica,{...datos,goles:4,participacionesConfirmadas:4}),/difieren|validado/);
+});
+test('misma regla en casa y fuera, con y sin cuenta, en las cuatro categorías y Copa con marcador publicado',()=>{
+  for(const [cat,categoria] of [['benjamin','Benjamín ♂'],['alevin','Alevín ♂'],['juvenil','Juvenil ♂'],['valenta','Promoción Valenta ♀'],['valenta','Copa Valenta ♀']]){
+    const escolar=['alevin','benjamin'].includes(cat);
+    const campana=escolar?'2027/28':temporada;
+    for(const condicion of ['local','visitante']){
+      const local=condicion==='local',contrario=local?'visitante':'local';
+      const p={...partidos[0],categoria,condicion,fecha:escolar?'2027-10-31':partidos[0].fecha,
+        [condicion]:'C.D. Rafael Altamira Picanya',[contrario]:'Rival',resultado:local?'2-0':'0-2',
+        actaLocal:local?partidos[0].actaLocal:null,actaVisitante:local?null:partidos[0].actaLocal,
+        goleadores:{[condicion]:[{nombre:'PEREZ EJEMPLO, SARA',minutos:"2', 17'"}],[contrario]:[]}};
+      for(const soloCatalogo of [false,true]){
+        const j={...jugadora,soloCatalogo,dorsal:'#05',categoria:categoria.startsWith('Copa')?jugadora.categoria:categoria};
+        const e=extraerEvidenciaRecord(p,cat,campana,'2027-12-31',j,{contarConvocados:soloCatalogo});
+        assert.deepEqual([e?.goles,e?.participacion,e?.criterioParticipacion],[2,'confirmada','gol-oficial'],categoria);
+      }
+    }
+  }
+});
+test('la marca de no participación se mantiene sin un gol propio válido y sin autoría inequívoca',()=>{
+  const p=partidos[0],f=p.actaLocal.suplentes[0];
+  const gol=cambios=>({goleadores:{local:[{...p.goleadores.local[0],...cambios}],visitante:[]}});
+  for(const cambios of [gol({dorsal:'9'}),gol({numero:'9'}),gol({dorsal:'?'}),gol({nombre:'S. Pérez'}),
+    gol({nombre:'Otra Persona'}),gol({minutos:'151'}),{...gol({tipo_gol:'102'}),resultado:'0-1'},
+    {resultado:'2-0'},{actaMarcadorConsultado:'3-2'},{fuenteActa:'Manual'},{goleadoresContrastadosFfcv:false},
+    {estado:'por-jugar'},{conflictoCopiasActa:true},{local:'Otro club',visitante:p.local},
+    {actaLocal:{suplentes:[f,{...f,dorsal:'7'}]}},{actaLocal:{suplentes:[f],titulares:[f]}},
+    {actaLocal:{suplentes:[{...f,participacionEnRevision:true}]}},{actaLocal:{suplentes:[{...f,titularidadEnRevision:true}]}}]){
+    const partido={...p,...cambios};
+    const e=acreditar(partido);
+    assert.ok(!e || (e.participacion!=='confirmada' && !e.goles),JSON.stringify(cambios));
+    assert.deepEqual(hitosAutomaticosActas([e],temporada),[]);
+    assert.ok(!minutosGolAcreditado(partido,partido.actaLocal.suplentes[0],jugadora)?.length);
+  }
+  assert.equal(acreditar({...p,fecha:'2027-01-03'}),null);
+  assert.equal(acreditar(p,{...jugadora,dorsal:'8'}),null);
+  assert.equal(acreditar(p,{...jugadora,categoria:'Juvenil ♂'}),null);
+  assert.equal(acreditar({...p,...gol({dorsal:5,nombre:'S. Pérez'})}).participacion,'confirmada');
+});
+test('el marcador oculto escolar de 2026/27 sigue sin generar goles',()=>{
+  for(const [cat,categoria] of [['benjamin','Benjamín ♂'],['alevin','Alevín ♂']]){
+    const p={...partidos[0],categoria,criterioClubEscolar:true,resultado:'0-0'};
+    const e=extraerEvidenciaRecord(p,cat,temporada,'2026-12-31',{...jugadora,categoria},{soloParticipacionEscolar:true,contarConvocados:true});
+    assert.equal(e.criterioParticipacion,'convocatoria-club');
+    assert.equal(e.goles,null);
+    assert.ok(!hitosAutomaticosActas([e],temporada).some(m=>m.medallaId.includes('gol')));
+  }
 });
