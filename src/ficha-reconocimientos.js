@@ -2,6 +2,7 @@ import {categoriaConvocatoria} from '../server/convocatorias.js';
 import {tokensIdentidad} from './identidad-jugador.js';
 import {premiosCatalogoConfirmados} from './plantilla-integral.js';
 import {fechaPremiosISO} from './premios-colectivos.js';
+import {esMedallaAutomatica} from './medallas-automaticas.js';
 
 const nombre = valor => tokensIdentidad(valor).sort().join(' ');
 const dorsal = valor => String(valor ?? '').trim().replace(/^#/,'').replace(/^0+(?=\d)/,'');
@@ -79,6 +80,31 @@ export function fechasDeportivas(premios,estadistica,temporada) {
     return {...m,alcance:'partido',fechaPartido:hito.fecha,rival:hito.rival||'',
       codActa:acta,periodo:acta,jornada:String(hito.jornada||'')};
   });
+}
+
+// Recibe los premios ya vinculados a una sola ficha, también si procede del acta.
+// Cada concesión conserva su identificador, incluso dos goles relámpago en partidos distintos.
+const tiposHito = new Map([
+  ['primer-gol','primerGol'], ['primer-partido','primerPartido'], ['debut','debut'], ['superacion','superacion']
+]);
+export function hitosDeFicha(guardados,jugadorId,catalogo,temporada,primerGol) {
+  if(!jugadorId || !Array.isArray(guardados))return [];
+  const vistos=new Set(),hitos=[];
+  for(const m of guardados){
+    if(!m?.id || vistos.has(m.id) || m.archivado || m.retirado || m.privado || m.visible===false ||
+       m.calculadoLocal || m.premioPersistido===false || (m.soloLectura && m.premioPersistido!==true))continue;
+    const info=catalogo.find(item=>item.id===m.medallaId);
+    if(!info)continue;
+    const tipo=tiposHito.get(m.medallaId);
+    const deportivo=info.familia==='Hitos' || (esMedallaAutomatica(m.medallaId) && info.familia!=='Compromiso');
+    if(!tipo && !deportivo)continue;
+    const fechaPartido=fechaPremiosISO(m.fechaPartido);
+    const fechaLogro=fechaPartido || (tipo==='primerGol' && m.temporada===temporada ? fechaPremiosISO(primerGol) : '');
+    vistos.add(m.id);
+    hitos.push({id:m.id,jugadorId,validado:true,tipo:tipo||'deportivo',nombre:info.nombre,icono:info.icono,
+      fecha:m.fecha,fechaEsConcesion:true,fechaLogro,rival:m.rival,temporada:m.temporada});
+  }
+  return hitos;
 }
 
 export function resumenActualizacionFicha(estadistica,datos) {

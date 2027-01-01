@@ -175,7 +175,7 @@ function PrestigioPersonal({jugador,temporadaActual}){
     <div role="progressbar" aria-label="Áreas de reconocimiento personal" aria-valuemin={0} aria-valuemax={3} aria-valuenow={n} style={{height:8,background:'#415675',borderRadius:8,overflow:'hidden'}}><div style={{height:'100%',width:(n/3*100)+'%',background:'#dfbd5c'}}/></div>
     <div style={{display:'grid',gap:5,marginTop:9}}>{dimensiones.map(([icono,familia])=><div key={familia} style={{display:'flex',justifyContent:'space-between',gap:6,fontSize:11,color:'#fff'}}><span>{icono} {familia}</span><span>{acreditadas.has(familia)?'✓ Reconocido':'Por descubrir'}</span></div>)}</div>
     <p style={{fontSize:11,color:'#fff',margin:'8px 0 0'}}>{n===3?'¡Gracias por crecer y ayudar a tu equipo!':'Cada gesto cuenta. Sigue disfrutando, aprendiendo y apoyando a tus compañeros.'}</p>
-    <p style={{fontSize:10,color:'#dbeafe',margin:'6px 0 0'}}>Orientativo según reconocimientos activos de esta temporada con identidad de jugador registrada; no mide tu valor, no concede premios y no es una clasificación.</p>
+    <p style={{fontSize:10,color:'#dbeafe',margin:'6px 0 0'}}>Aquí cuentan los reconocimientos de esfuerzo, valores y compromiso de esta temporada. Los goles y los partidos se muestran en la trayectoria deportiva.</p>
   </details>;
 }
 
@@ -1265,7 +1265,7 @@ export default function PremiosPanelComplementario({
         {jugadores.length ? <div style={{display:'grid',gap:9}}>
           {jugadores.map(j => <article key={j.key} className="premios-ficha-jugador" style={{padding:10,borderRadius:10,border:'1px solid #dbe3ec',background:'#f8fafc'}}>
             <div style={{display:'flex',justifyContent:'space-between',gap:8,alignItems:'center'}}>
-              <div style={{minWidth:0}}><strong className="premios-ficha-dorado" style={{fontSize:13}}>{j.nombre}</strong><div style={{fontSize:10,color:'#64748b'}}>{j.categoria} · {j.premios.length} reconocimiento(s)</div></div>
+              <div style={{minWidth:0}}><strong className="premios-ficha-dorado" style={{fontSize:13}}>{j.nombre}</strong><div style={{fontSize:10,color:'#64748b'}}>{j.categoria} · {j.premios.length} {j.premios.length===1?'reconocimiento':'reconocimientos'}</div></div>
               <button type="button" className="btn-rsvp premios-no-print" onClick={() => setJugadorDiploma(j)} style={{flexShrink:0,fontSize:10}}>Ver diploma</button>
             </div>
             {j.premios.some(p=>String(p.playerKey||p.jugadorId||'')===j.key&&p.temporada===temporadaActual&&p.categoria===j.categoria)&&<PrestigioPersonal jugador={j} temporadaActual={temporadaActual}/>}

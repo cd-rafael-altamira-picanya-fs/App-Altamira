@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {seleccionDiplomas,premiosParaDiploma,fechasDeportivas,resumenActualizacionFicha} from '../src/ficha-reconocimientos.js';
+import {seleccionDiplomas,premiosParaDiploma,fechasDeportivas,hitosDeFicha,resumenActualizacionFicha} from '../src/ficha-reconocimientos.js';
 import {minutosGolAcreditado} from '../src/estadisticas-ffcv.js';
 import {sorpresaVerificada} from '../server/distinciones-altamira.js';
 import {extraerEvidenciaRecord} from '../server/records-altamira.js';
@@ -177,4 +177,48 @@ test('el marcador oculto escolar de 2026/27 sigue sin generar goles',()=>{
     assert.equal(e.goles,null);
     assert.ok(!hitosAutomaticosActas([e],temporada).some(m=>m.medallaId.includes('gol')));
   }
+});
+
+const catalogoHitos=[
+  ['primer-partido','Primer partido','Hitos'],['debut','Debut con el equipo','Hitos'],
+  ['primer-gol','Primer gol','Goleadores'],['legendario-debut-gol','Gol en el debut','Especial'],
+  ['sorpresa-relampago','Gol relámpago','Especial'],['sorpresa-decisivo','Gol decisivo final','Especial'],
+  ['partidos-10','10 partidos','Hitos'],['hat-trick','Hat-trick','Goleadores'],
+  ['goleador-5','5 goles','Goleadores'],['porteria-cero','Portería a cero','Porteros'],
+  ['constancia','Constancia','Compromiso'],['respeto','Respeto','Valores'],['superacion','Superación personal','Esfuerzo']
+].map(([id,nombre,familia])=>({id,nombre,familia}));
+const nuevos=[
+  {id:'debut-gol',medallaId:'legendario-debut-gol',fechaPartido:'2026-10-31',rival:'Rival 1',codActa:'1'},
+  {id:'relampago',medallaId:'sorpresa-relampago',fechaPartido:'2026-11-28',rival:'Rival 6',codActa:'6'}
+].map(m=>Object.freeze({...premios[2],...m,fecha:'2027-01-01',alcance:'partido',soloLectura:true,premioPersistido:true}));
+test('los cinco logros de la ficha tienen las mismas fechas y rivales en álbum, trayectoria y selección de diploma',()=>{
+  const seleccionados=premiosParaDiploma([...premios,...nuevos],seleccion,[jugadora]);
+  const guardados=fechasDeportivas(seleccionados,estadistica,temporada);
+  const album=albumReconocimientos(guardados)[0].premios;
+  const hitos=hitosDeFicha(guardados,jugadora.id,catalogoHitos,temporada);
+  assert.deepEqual([seleccionados.length,album.length,hitos.length],[5,5,5]);
+  for(const p of album){
+    const h=hitos.find(h=>h.id===p.id);
+    assert.deepEqual([h.jugadorId,h.validado,h.fechaLogro,h.rival,h.fecha],
+      [jugadora.id,true,p.fechaPartido,p.rival,p.fecha]);
+  }
+  assert.deepEqual(hitos.slice(-2).map(h=>h.nombre),['Gol en el debut','Gol relámpago']);
+  assert.deepEqual(nuevos.map(m=>m.fecha),['2027-01-01','2027-01-01']);
+});
+test('la trayectoria descarta pendientes y retirados y conserva el mismo premio en dos actas distintas',()=>{
+  const p=nuevos[1];
+  const otra={...p,id:'otro',codActa:'8',fechaPartido:'2026-12-01'};
+  const excluidos=[{retirado:true},{archivado:true},{privado:true},{visible:false},{calculadoLocal:true},
+    {premioPersistido:false},{premioPersistido:undefined},{medallaId:'inventada'},{medallaId:'constancia'},
+    {medallaId:'respeto'}].map((c,i)=>({...p,...c,id:'excluido-'+i}));
+  const lista=[p,...excluidos,p,otra];
+  const hitos=hitosDeFicha(lista,jugadora.id,catalogoHitos,temporada);
+  assert.deepEqual(hitos.map(h=>h.id),['relampago','otro']);
+  assert.deepEqual(hitosDeFicha(lista,null,catalogoHitos,temporada),[]);
+});
+test('los hitos acumulados sin acta no heredan la fecha del primer gol ni la de concesión',()=>{
+  const registros=['partidos-10','hat-trick','goleador-5','porteria-cero','superacion'].map(medallaId=>({...premios[2],id:medallaId,medallaId}));
+  const hitos=hitosDeFicha(registros,jugadora.id,catalogoHitos,temporada,'2026-10-31');
+  assert.equal(hitos.length,5);
+  assert.ok(hitos.every(h=>!h.fechaLogro && h.temporada===temporada && h.fecha==='2026-12-27'));
 });
