@@ -26,7 +26,7 @@ import {partidosParaPremios,candidatosActa,nombreUnicoActas,nombreCompletoActas,
 import {resolverIdentidadJugador} from '../src/identidad-jugador.js';
 import { proyectoAltaPruebas, destinoRegistroSeguro, serviciosRegistroSeguro, prepararAltaJugador, guardarAltaJugador } from '../server/alta-jugador.js';
 import { COLECCION_TECNICA, entornoTecnicoPruebas, claveArchivoTecnico, proyectarArchivoTecnico, actualizarArchivoTecnico, codificarArchivoTecnico } from '../server/trabajo-tecnico.js';
-import { COLECCION_FOTOS, LOTE_VALENTA, prepararLoteValenta, esValenta, fotoUnicaValenta, registrosFotosValenta, grupoFotos, loteFotos, fotosGoleadoresPrivadas } from '../server/fotos-valenta.js';
+import { COLECCION_FOTOS, LOTE_VALENTA, prepararLoteValenta, esValenta, fotoUnicaValenta, registrosFotosValenta, grupoFotos, loteFotos, fotosGoleadoresPrivadas, fotosCatalogoPlantilla } from '../server/fotos-valenta.js';
 import { fotoAlbumValida, MAX_FOTOS_ALBUM } from '../server/album-fotos.js';
 import { consentimientoMentoriaVigente } from './_mentoria-consentimiento.mjs';
 import { solicitudMutacionPermitida, protegerRespuestaApi, codigoErrorSeguro } from '../server/proteccion-api.js';
@@ -855,7 +855,7 @@ export default async function handler(req, res) {
         if(snap.size>1000)throw Error('No se pudo verificar la unicidad de la plantilla.');
         const plantilla=snap.docs.map(d=>({...d.data(),id:d.id}));
         const fotos=paraGoles?fotosGoleadoresPrivadas(activas,plantilla,grupoFotosSolicitado):plantilla.filter(j=>grupoFotos(j.categoria)===grupoFotosSolicitado).map(j=>({id:j.id,foto:fotoUnicaValenta(activas,j,plantilla,grupoFotosSolicitado)})).filter(j=>j.foto);
-        const fotosCatalogo=!paraGoles&&destinoRegistroSeguro(process.env)?fotosGoleadoresPrivadas(activas,plantilla,grupoFotosSolicitado):[];
+        const fotosCatalogo=!paraGoles&&destinoRegistroSeguro(process.env)?fotosCatalogoPlantilla(activas,plantilla,grupoFotosSolicitado):[];
         return {fotos,fotosCatalogo,importadas:activas.length};
       });
       if(resultado.fotos.length||resultado.fotosCatalogo?.length)await registrarAuditoriaSeguridad(db,{actorUid:user.uid,actorProfileId:user.management.profileId,actorRole:user.management.rol,action:'consultar_fotos_'+(paraGoles?'goles_':'plantilla_')+grupoFotosSolicitado,resource:COLECCION_FOTOS,resourceId:loteFotos(grupoFotosSolicitado)});

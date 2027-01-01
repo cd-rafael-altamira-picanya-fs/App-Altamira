@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {prepararLoteValenta,fotoUnicaValenta,fotoValentaValida,registrosFotosValenta,fotosGoleadoresPrivadas} from '../server/fotos-valenta.js';
+import {prepararLoteValenta,fotoUnicaValenta,fotoValentaValida,registrosFotosValenta,fotosGoleadoresPrivadas,fotosCatalogoPlantilla,nombreFoto} from '../server/fotos-valenta.js';
+import {posicionesCapturasFfcv} from '../src/posiciones-plantilla.js';
 const b=Buffer.alloc(32);b.write('RIFF');b.writeUInt32LE(24,4);b.write('WEBP',8);
 const foto='data:image/webp;base64,'+b.toString('base64');
 const r={nombre:'Nombre Apellido',nombreFederativo:'Apellido, Nombre',dorsal:'07',foto};
@@ -110,4 +111,45 @@ test('goleadores: nombre oficial completo aun sin ficha, nunca otro nombre por d
  const m=new Map(fotosGoleadoresPrivadas(parcial,[jugador],'alevin').map(x=>[x.id,x.foto]));
  assert.equal(m.get('nombre apellido|7'),foto);
  assert.equal(m.get('nombre apellido|'),undefined);
+});
+
+const parciales=posicionesCapturasFfcv.filter(([grupo,,nombre])=>grupo==='alevin'&&!nombre.includes(' '));
+function fotoDePrueba(numero){
+ const buffer=Buffer.from(b);
+ buffer.writeUInt8(Number(numero),20);
+ return 'data:image/webp;base64,'+buffer.toString('base64');
+}
+const loteParcial=prepararLoteValenta(parciales.map(([,d,n])=>({
+ nombre:n.toLowerCase(),dorsal:d.padStart(2,'0'),pendienteIdentidad:true,foto:fotoDePrueba(d)
+})),'alevin');
+
+test('plantilla privada muestra los cinco dorsales con nombre de pila sin alta ni alias para goles',()=>{
+ assert.deepEqual(parciales.map(([,d])=>Number(d)).sort((a,b)=>a-b),[2,5,7,8,9]);
+ const fotos=fotosCatalogoPlantilla(loteParcial,[],'alevin');
+ assert.equal(fotos.length,parciales.length);
+ for(const [,d,n] of parciales){
+  assert.deepEqual(fotos.find(f=>f.id===nombreFoto(n)+'|'+d),{id:nombreFoto(n)+'|'+d,foto:fotoDePrueba(d)});
+ }
+ assert.deepEqual(fotosGoleadoresPrivadas(loteParcial,[],'alevin'),[]);
+ assert.deepEqual(fotosCatalogoPlantilla(loteParcial,[],'benjamin'),[]);
+});
+
+test('no basta el dorsal si hay un conflicto, otra identidad, retirada o foto inválida',()=>{
+ const [r]=loteParcial, otra={nombre:'Otra Persona',dorsal:r.dorsal,categoria:'Alevín ♂'};
+ for(const cambio of [{activa:false},{pendienteIdentidad:true},{foto:'sin imagen'},{nombre:'Otro'},{dorsal:'0'}]){
+  assert.deepEqual(fotosCatalogoPlantilla([{...r,...cambio}],[],'alevin'),[]);
+ }
+ assert.deepEqual(fotosCatalogoPlantilla([r,{...r,id:'otra'}],[],'alevin'),[]);
+ assert.deepEqual(fotosCatalogoPlantilla([r],[otra],'alevin'),[]);
+ assert.equal(fotosCatalogoPlantilla([r],[{...otra,categoria:'Juvenil ♂'}],'alevin').length,1);
+});
+
+test('la variante corta de una foto con nombre completo exige dorsal y respeta las tildes y el orden federativo',()=>{
+ const [,dorsal,nombre]=parciales.find(([,d])=>d==='7');
+ const nombreConTilde=nombre.replace('E','É');
+ const lote=prepararLoteValenta([{nombre:nombreConTilde+' Apellido',nombreFederativo:'Apellido, '+nombreConTilde,dorsal,foto}],'alevin');
+ const mapa=new Map(fotosCatalogoPlantilla(lote,[],'alevin').map(f=>[f.id,f.foto]));
+ assert.equal(mapa.get(nombreFoto(nombre)+'|7'),foto);
+ assert.equal(mapa.get(nombreFoto(nombre)+'|4'),undefined);
+ assert.equal(mapa.has(nombreFoto(nombre)+'|'),false);
 });

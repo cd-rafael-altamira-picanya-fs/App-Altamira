@@ -213,6 +213,22 @@ function fotoGolPrivada(mapa,nombre,dorsal){
  const coincidencias=[...mapa.entries()].filter(([id])=>{const [nombreId,dorsalId]=id.split('|');return dorsalId===numero&&tokens(nombreId)===tokens(n);});
  return coincidencias.length===1?coincidencias[0][1]:'';
 }
+function fotoTarjetaPlantilla(j, paquete, categoriaCompleta){
+  if(!j.soloCatalogo&&j.foto)return j.foto;
+  if(!paquete||paquete.tipo!=='plantilla'||grupoFotosEstadisticas(j.categoria)!==paquete.grupo)return '';
+  const asignada=!j.soloCatalogo&&paquete.fotos?.get(String(j.id));
+  if(asignada)return asignada;
+  const numero=normalizarDorsal(j.dorsal);
+  if(j.identidadPendiente){
+    // Una foto del catálogo no valida la identidad para las actas ni los premios.
+    const nombre=nombreRankingLiga(j.nombre).clave;
+    if(!j.soloCatalogo||!/^[a-z]{2,}$/.test(nombre)||!/^[1-9]\d{0,2}$/.test(numero))return '';
+    const candidatas=categoriaCompleta.filter(p=>normalizarDorsal(p.dorsal)===numero);
+    if(candidatas.length!==1||candidatas[0].id!==j.id)return '';
+    return paquete.fotosCatalogo?.get(nombre+'|'+numero)||'';
+  }
+  return fotoGolPrivada(paquete.fotosCatalogo,j.nombre,numero);
+}
 function PanelFotosValenta({grupo='valenta'}){
   const categoria=grupo==='juvenil'?'Juvenil':grupo==='alevin'?'Alevín':grupo==='benjamin'?'Benjamín':'Valenta';
   const [archivo,setArchivo]=useState(null),[autorizada,setAutorizada]=useState(false),[lista,setLista]=useState(null),[mensaje,setMensaje]=useState(''),[ocupado,setOcupado]=useState(false);
@@ -8073,6 +8089,7 @@ export default function App() {
       (!generoJugador || generoJugador === generoSeleccionado);
   });
   const jugadoresSinCategoria = plantilla.filter((jugador) => !esRolSinDorsal(jugador.rol) && !String(jugador.categoria || '').trim());
+  const plantillaCategoriaCompleta=[...jugadoresCategoriaActiva,...catalogoCategoriaActiva];
   const jugadoresPlantillaVisibles=jugadoresCategoriaActiva.filter(j=>coincideBusquedaPlantilla(j,busquedaPlantilla));
   const catalogoPlantillaVisible=catalogoCategoriaActiva.filter(j=>coincideBusquedaPlantilla(j,busquedaPlantilla));
   const plantillaIntegralVisible=ordenarPlantillaIntegral([...jugadoresPlantillaVisibles,...catalogoPlantillaVisible]);
@@ -13245,6 +13262,9 @@ main.container .category-bar.section-switcher .category-pill, main.container .su
             html body #root main.altamira-tema-corporativo :is(.card,.medallas-ranking-fila,.premios-retirados-fila,.premios-ficha-jugador,.premios-historial-fila) :is(.player-name,.mi-perfil-nombre,.info-card-title,.plantilla-category-name,.partido-descanso-nombre,.aviso-club-titulo,.premios-ficha-dorado,.premios-historial-nombre,.premios-resumen-nombre,.premios-retirados-nombre,.medallas-galeria-titulo,.medallas-galeria-jugador,.premios-texto-dorado,.gestion-solicitud-titulo):not(:is(.premios-diploma-modelo1 *,.premios-diploma-hoja *,[role="dialog"] *)) {
               color:#caaa35 !important; -webkit-text-fill-color:#caaa35 !important;
             }
+            html body #root main.altamira-tema-corporativo[data-vista-altamira] .card :is(.plantilla-nombre,.altamira-ficha-identidad strong,.ranking-nombre-jugador,.pichichi-nombre) {
+              color:#f4d36a !important; -webkit-text-fill-color:#f4d36a !important;
+            }
           }
         
  @media screen {
@@ -15354,8 +15374,8 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
                 <span>{busquedaPlantilla.trim()?'No hay jugadores que coincidan con la búsqueda.':'No hay fichas deportivas disponibles en esta categoría.'}</span>
               </div>
             ) : plantillaIntegralVisible.map((j) => {
+              const foto=fotoTarjetaPlantilla(j,fotosPlantillaValenta,plantillaCategoriaCompleta);
               if(j.soloCatalogo){
-                const foto=!j.identidadPendiente?fotoGolPrivada(fotosPlantillaValenta?.fotosCatalogo,j.nombre,j.dorsal):'';
                 return <div key={j.id} className="card ficha-tarjeta-vertical plantilla-compacta-unificada" data-genero-deportivo={/valenta|femenin|♀/i.test(String(j.categoria||''))?'femenino':'masculino'} style={{display:'block',minWidth:0,maxWidth:'100%',padding:10}} tabIndex={0} role="group" aria-label={"Ficha deportiva de "+j.nombre} onKeyDown={e=>{if(e.target===e.currentTarget&&(e.key==='Enter'||e.key===' ')){e.preventDefault();abrirFichaDesdeTarjeta(e);}}} onClick={abrirFichaDesdeTarjeta}>
                   <CabeceraPlantillaCompacta jugador={j} foto={foto}/>
                   {renderFichaCompartida({...j,foto,soloActa:true})}
@@ -15365,9 +15385,9 @@ html body #root main.altamira-tema-corporativo .section-title:not(:is(.premios-d
               const edadJugador = normalizarEdad(j.edad || '');
               return (
                 <div key={j.id} className="card ficha-tarjeta-vertical plantilla-compacta-unificada" data-genero-deportivo={String(j.categoria||'').includes('♀')?'femenino':String(j.categoria||'').includes('♂')?'masculino':'sin-genero'} style={{display:'block',minWidth:0,maxWidth:'100%',padding:10}} tabIndex={0} role="group" aria-label={"Ficha deportiva de "+j.nombre} aria-keyshortcuts="Enter Space" onKeyDown={e=>{if(e.target===e.currentTarget && (e.key==="Enter"||e.key===" ")){e.preventDefault();abrirFichaDesdeTarjeta(e);}}} onClick={abrirFichaDesdeTarjeta}>
-                  <CabeceraPlantillaCompacta jugador={j} foto={j.foto || fotosPlantillaValenta?.fotos.get(String(j.id)) || (!j.identidadPendiente?fotoGolPrivada(fotosPlantillaValenta?.fotosCatalogo,j.nombre,j.dorsal):'')}/>
+                  <CabeceraPlantillaCompacta jugador={j} foto={foto}/>
                   
-                  {renderFichaCompartida(j, (puedeVerTelefonosPrivados&&telJugador||isAdmin)&&<details onClick={e=>e.stopPropagation()} style={{marginTop:6}}><summary style={{fontSize:12,cursor:'pointer'}}>Gestión del jugador</summary>{puedeVerTelefonosPrivados&&telJugador&&<a href={`tel:${telJugador}`}><Phone size={12}/> {telJugador}</a>}{isAdmin&&<button type="button" className="btn-danger" aria-label="Eliminar jugador" onClick={()=>handleDelete('plantilla',j.id)}><Trash2 size={14}/></button>}</details>)}
+                  {renderFichaCompartida({...j,foto}, (puedeVerTelefonosPrivados&&telJugador||isAdmin)&&<details onClick={e=>e.stopPropagation()} style={{marginTop:6}}><summary style={{fontSize:12,cursor:'pointer'}}>Gestión del jugador</summary>{puedeVerTelefonosPrivados&&telJugador&&<a href={`tel:${telJugador}`}><Phone size={12}/> {telJugador}</a>}{isAdmin&&<button type="button" className="btn-danger" aria-label="Eliminar jugador" onClick={()=>handleDelete('plantilla',j.id)}><Trash2 size={14}/></button>}</details>)}
                 </div>
               );
             })}
@@ -17632,5 +17652,5 @@ function CabeceraPlantillaCompacta({jugador:j,foto}) {
  const dorsal=String(j.dorsal??'').trim().replace(/^#/,'');
  return <span style={{display:'flex',alignItems:'center',gap:10,minWidth:0,width:'100%',minHeight:54}}>
  <AvatarCircular src={foto} alt={j.nombre} letra={j.nombre?.[0]||'J'} tamano={44} colorBorde={femenina?'#f3a6c8':'#8fd3ff'}/>
- <span style={{flex:1,minWidth:0}}><strong title={j.nombre} style={{display:'block',fontSize:'clamp(11px,3.2vw,15px)',color:'#D4AF37',WebkitTextFillColor:'#D4AF37',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',textTransform:'uppercase'}}>{j.nombre}</strong><span style={{display:'block',fontSize:13,color:'#fff',WebkitTextFillColor:'#fff'}}>{dorsal&&dorsal!=='0'?'Dorsal '+dorsal:'Dorsal pendiente'} · {j.posicion||'Posición pendiente'}</span></span><span aria-hidden="true" style={{color:'#D4AF37',fontSize:24}}>›</span></span>;
+ <span style={{flex:1,minWidth:0}}><strong className="plantilla-nombre" title={j.nombre} style={{display:'block',fontSize:'clamp(11px,3.2vw,15px)',color:'#D4AF37',WebkitTextFillColor:'#D4AF37',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis',textTransform:'uppercase'}}>{j.nombre}</strong><span style={{display:'block',fontSize:13,color:'#fff',WebkitTextFillColor:'#fff'}}>{dorsal&&dorsal!=='0'?'Dorsal '+dorsal:'Dorsal pendiente'} · {j.posicion||'Posición pendiente'}</span></span><span aria-hidden="true" style={{color:'#D4AF37',fontSize:24}}>›</span></span>;
 }
